@@ -335,6 +335,15 @@ describe('cuando ya hay otro igual', () => {
     expect(await movil.marcas.marcadores()).toHaveLength(1);
   });
 
+  it('se reconoce por el pasaje, con el nombre del libro', async () => {
+    const { id } = await movil.marcas.marcar(LEJOS);
+    await movil.marcas.quitarMarcador(id);
+
+    montar();
+
+    expect(await screen.findByText('Juan 3:16')).toBeTruthy();
+  });
+
   it('uno de otro versículo no estorba', async () => {
     const viejo = await movil.marcas.marcar(LEJOS);
     await movil.marcas.quitarMarcador(viejo.id);

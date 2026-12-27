@@ -53,7 +53,11 @@ const DIAS = [1, 2, 3, 4, 5, 6, 7].map((numero) => ({
   day_number: numero,
   title: `Día ${numero}`,
   content: `Texto del día ${numero}.`,
-  bible_references: [{ libro: 'MAT', capitulo: 6 }],
+  // El mismo capítulo dos veces: son dos lecturas.
+  bible_references: [
+    { libro: 'MAT', capitulo: 6 },
+    { libro: 'MAT', capitulo: 6, versiculoInicial: 25, versiculoFinal: 34 },
+  ],
   reflection_questions: ['¿Qué te preocupa hoy?'],
 }));
 
@@ -175,7 +179,8 @@ describe('leer un día', () => {
     await pulsar('Empezar este plan');
     await pulsar('Continuar');
 
-    expect(await screen.findByText('MAT 6')).toBeTruthy();
+    expect(await screen.findByText('Mateo 6')).toBeTruthy();
+    expect(screen.getByText('Mateo 6:25-34')).toBeTruthy();
     expect(await screen.findByText('Texto del día 1.')).toBeTruthy();
     expect(await screen.findByText('¿Qué te preocupa hoy?')).toBeTruthy();
   });

@@ -92,9 +92,10 @@ create table public.reading_plan_days (
   title text,
   content text,
 
-  -- Referencias como `[{"libro": "SAL", "capitulo": 23}]`. En JSON y no en
+  -- Referencias como `[{"libro": "PSA", "capitulo": 23}]`. En JSON y no en
   -- texto libre para que la pantalla pueda abrir el pasaje en lugar de
-  -- enseñar una cadena que alguien tenga que buscar a mano.
+  -- enseñar una cadena que alguien tenga que buscar a mano. El libro va con su
+  -- código internacional (USFM), igual que `bible_books.book_code`.
   bible_references jsonb not null default '[]'::jsonb,
   reflection_questions jsonb,
 

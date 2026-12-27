@@ -108,13 +108,13 @@ describe('describir', () => {
   });
 
   it.each([
-    ['bible_notes', { chapter_number: 3, verse_start: 16, verse_end: 18 }, 'JHN 3:16-18'],
-    ['bible_notes', { chapter_number: 3, verse_start: null, verse_end: null }, 'JHN 3'],
-    ['bible_bookmarks', { chapter_number: 3, verse_number: 16 }, 'JHN 3:16'],
-    ['bible_bookmarks', { chapter_number: 3, verse_number: null }, 'JHN 3'],
-  ] as const)('%s dice a qué pasaje pertenece', (tipo, pasaje, esperado) => {
+    ['bible_notes', { chapter_number: 3, verse_start: 16, verse_end: 18 }, 16, 18],
+    ['bible_notes', { chapter_number: 3, verse_start: null, verse_end: null }, null, null],
+    ['bible_bookmarks', { chapter_number: 3, verse_number: 16 }, 16, null],
+    ['bible_bookmarks', { chapter_number: 3, verse_number: null }, null, null],
+  ] as const)('%s dice a qué pasaje pertenece', (tipo, pasaje, versiculoInicio, versiculoFin) => {
     const { referencia } = describir(tipo, {}, { book_code: 'JHN', ...pasaje });
-    expect(referencia).toBe(esperado);
+    expect(referencia).toEqual({ libro: 'JHN', capitulo: 3, versiculoInicio, versiculoFin });
   });
 
   it('un día de un hábito se reconoce por el día', () => {
@@ -151,9 +151,7 @@ describe('el rótulo para una lista', () => {
     expect(rotuloDe(describir('journal_entries', { titulo: '', cuerpo: 'Una\nDos' }))).toBe('Una');
   });
 
-  it('si no se escribió nada, el pasaje; y si no hay, nada', () => {
-    const metadatos = { book_code: 'JHN', chapter_number: 3, verse_start: 16, verse_end: 16 };
-    expect(rotuloDe(describir('bible_highlights', { nota: '' }, metadatos))).toBe('JHN 3:16');
+  it('si no se escribió nada, no hay', () => {
     expect(rotuloDe(describir('spiritual_pulses', { nota: '' }))).toBeNull();
   });
 

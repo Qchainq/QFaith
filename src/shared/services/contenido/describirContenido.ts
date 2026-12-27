@@ -13,7 +13,7 @@ import type { SobreCifrado } from '@shared/services/crypto/tipos';
 
 import { abrirContenido, type LlaveDeContenido } from './abrirContenido';
 import { esTipoDeContenido, type TipoContenido } from './catalogo';
-import { formatearReferencia } from './referencia';
+import type { Referencia } from './referencia';
 
 /** Cómo se enseña un dato. Con `opciones`, la clave donde están traducidas. */
 type Formato = 'fecha' | 'hora' | 'siNo' | 'numero' | { readonly opciones: string };
@@ -202,7 +202,7 @@ export interface Descripcion {
   readonly titulo: string;
   readonly texto: string;
   readonly lista: readonly string[];
-  readonly referencia: string | null;
+  readonly referencia: Referencia | null;
   /** El dato que lo identifica, si no tiene título. */
   readonly identidad: Dato | null;
   readonly datos: readonly Dato[];
@@ -233,15 +233,16 @@ function valorVisible(valor: ValorMetadato | undefined, formato: Formato): Valor
 const numeroONulo = (valor: ValorMetadato | undefined): number | null =>
   typeof valor === 'number' ? valor : null;
 
-function referenciaDe(ficha: Ficha, metadatos: Metadatos): string | null {
+function referenciaDe(ficha: Ficha, metadatos: Metadatos): Referencia | null {
   const capitulo = metadatos.chapter_number;
   if (ficha.pasaje === undefined || typeof capitulo !== 'number') return null;
   const [inicio, fin] = ficha.pasaje;
-  return formatearReferencia(String(metadatos.book_code), {
+  return {
+    libro: String(metadatos.book_code),
     capitulo,
     versiculoInicio: numeroONulo(metadatos[inicio]),
     versiculoFin: fin === null ? null : numeroONulo(metadatos[fin]),
-  });
+  };
 }
 
 export function describirContenido(
@@ -298,7 +299,7 @@ export function rotuloDe(descripcion: Descripcion): string | null {
   if (descripcion.protegida) return null;
   const primeraLinea = descripcion.texto.split('\n', 1)[0]?.trim() ?? '';
   const rotulo = descripcion.titulo || primeraLinea;
-  if (rotulo === '') return descripcion.referencia;
+  if (rotulo === '') return null;
   // Por letras y no por unidades: cortar un emoji por la mitad lo rompe.
   const letras = [...rotulo];
   return letras.length > LARGO_DEL_ROTULO

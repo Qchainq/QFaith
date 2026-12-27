@@ -1,29 +1,53 @@
-// Cómo se escribe una referencia es lo que la hace reconocible. Un fallo aquí
-// no rompe nada, pero deja al usuario sin saber a qué pasaje pertenece su nota.
-import { formatearReferencia } from '../referencia';
+import { inicializarI18n } from '@shared/i18n';
+import en from '@shared/i18n/locales/en.json';
+import es from '@shared/i18n/locales/es.json';
 
-describe('formato de una referencia', () => {
-  it('un capítulo entero se escribe sin versículo', () => {
-    expect(
-      formatearReferencia('Juan', { capitulo: 3, versiculoInicio: null, versiculoFin: null }),
-    ).toBe('Juan 3');
+import { referenciaLegible } from '../referencia';
+
+const i18n = inicializarI18n();
+
+const escribir = (
+  libro: string,
+  versiculoInicio: number | null = null,
+  versiculoFin: number | null = null,
+  idioma = 'es',
+) =>
+  referenciaLegible(i18n.getFixedT(idioma), { libro, capitulo: 3, versiculoInicio, versiculoFin });
+
+describe('escribir una referencia', () => {
+  it('un capítulo entero no lleva versículo', () => {
+    expect(escribir('JHN')).toBe('Juan 3');
   });
 
-  it('un versículo suelto lleva su número', () => {
-    expect(
-      formatearReferencia('Juan', { capitulo: 3, versiculoInicio: 16, versiculoFin: 16 }),
-    ).toBe('Juan 3:16');
+  it('un solo versículo no se escribe como rango', () => {
+    expect(escribir('JHN', 16, 16)).toBe('Juan 3:16');
+    expect(escribir('JHN', 16)).toBe('Juan 3:16');
   });
 
-  it('un rango se escribe con guion', () => {
-    expect(
-      formatearReferencia('Juan', { capitulo: 3, versiculoInicio: 16, versiculoFin: 18 }),
-    ).toBe('Juan 3:16-18');
+  it('varios versículos sí', () => {
+    expect(escribir('JHN', 16, 18)).toBe('Juan 3:16-18');
   });
 
-  it('un inicio sin fin no arrastra un guion suelto', () => {
-    expect(
-      formatearReferencia('Salmos', { capitulo: 23, versiculoInicio: 1, versiculoFin: null }),
-    ).toBe('Salmos 23:1');
+  it('el libro va en el idioma de la persona', () => {
+    expect(escribir('PSA')).toBe('Salmos 3');
+    expect(escribir('PSA', null, null, 'en')).toBe('Psalms 3');
+  });
+
+  it('un libro que no se conoce se enseña como está', () => {
+    expect(escribir('XYZ', 16)).toBe('XYZ 3:16');
+  });
+});
+
+describe('los libros', () => {
+  it.each([
+    ['es', es.biblia.libros],
+    ['en', en.biblia.libros],
+  ])('en «%s» están los 66, cada uno con su nombre', (_idioma, libros) => {
+    expect(Object.keys(libros)).toHaveLength(66);
+    expect(new Set(Object.values(libros)).size).toBe(66);
+    // El número de la carta sale del código. Es lo más fácil de cruzar.
+    for (const [codigo, nombre] of Object.entries(libros)) {
+      expect(/^\d/.exec(nombre)?.[0]).toBe(/^\d/.exec(codigo)?.[0]);
+    }
   });
 });

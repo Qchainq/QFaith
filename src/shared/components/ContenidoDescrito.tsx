@@ -9,6 +9,7 @@ import { View } from 'react-native';
 import { Texto } from '@shared/components/Texto';
 import { fechaLegible } from '@shared/i18n/fechas';
 import type { Dato, Descripcion } from '@shared/services/contenido/describirContenido';
+import { referenciaLegible } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 /** «Categoría: Familia», en el idioma de la persona. */
@@ -46,7 +47,7 @@ export function ContenidoDescrito({ contenido, datos }: PropsContenidoDescrito) 
       {contenido.titulo === '' ? null : <Texto nivel="subtitulo">{contenido.titulo}</Texto>}
       {contenido.referencia === null ? null : (
         <Texto nivel="nota" tono="secundario">
-          {contenido.referencia}
+          {referenciaLegible(t, contenido.referencia)}
         </Texto>
       )}
       {contenido.texto === '' ? null : <Texto nivel="texto">{contenido.texto}</Texto>}

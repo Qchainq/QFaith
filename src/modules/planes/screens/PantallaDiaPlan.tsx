@@ -22,6 +22,7 @@ import { PunteoDorado } from '@shared/components/PunteoDorado';
 import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import { referenciaLegible } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import { posicionDelDia, type DiaCompletado, type DiaPlan } from '../models/plan';
@@ -129,20 +130,20 @@ function DiaAbierto({
                 <Texto nivel="etiqueta" tono="secundario">
                   {t(yaLeido ? 'planes.lecturaDelDia' : 'planes.pasajes')}
                 </Texto>
-                {dia.referencias.map((referencia) => (
-                  <Texto
-                    key={`${referencia.libro}-${referencia.capitulo}`}
-                    nivel="subtitulo"
-                    espiritual
-                  >
-                    {referencia.versiculoInicial === undefined
-                      ? `${referencia.libro} ${referencia.capitulo}`
-                      : `${referencia.libro} ${referencia.capitulo}:${referencia.versiculoInicial}` +
-                        (referencia.versiculoFinal === undefined
-                          ? ''
-                          : `-${referencia.versiculoFinal}`)}
-                  </Texto>
-                ))}
+                {dia.referencias
+                  .map(({ libro, capitulo, versiculoInicial, versiculoFinal }) =>
+                    referenciaLegible(t, {
+                      libro,
+                      capitulo,
+                      versiculoInicio: versiculoInicial ?? null,
+                      versiculoFin: versiculoFinal ?? null,
+                    }),
+                  )
+                  .map((lectura) => (
+                    <Texto key={lectura} nivel="subtitulo" espiritual>
+                      {lectura}
+                    </Texto>
+                  ))}
               </Superficie>
             )}
 

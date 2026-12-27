@@ -121,6 +121,10 @@ indexar y sincronizar: fechas, estados, `category_code`, `visibility`,
 pertenece al usuario y su almacenamiento depende de la licencia registrada en
 `bible_translations`.
 
+`book_code` es el código USFM del libro (`PSA`, `JHN`), también dentro de
+`bible_references`. Los nombres que ve la persona salen de `biblia.libros`, en
+los textos de la aplicación.
+
 ## Búsqueda
 
 - Diario, oraciones, memorial y Biblioteca de Vida: **búsqueda local** sobre

@@ -166,7 +166,7 @@ describe('días de un plan', () => {
           filaDia({
             bible_references: [
               { libro: 'MAT', capitulo: 6 },
-              { libro: 'SAL' },
+              { libro: 'PSA' },
               'esto no es una referencia',
               null,
             ],

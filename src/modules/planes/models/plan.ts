@@ -30,6 +30,7 @@ export type EstadoInscripcion = (typeof ESTADOS_INSCRIPCION)[number];
 
 /** Una referencia bíblica de un día del plan. */
 export interface ReferenciaPlan {
+  /** Su código internacional, `PSA`. El nombre lo pone el idioma. */
   readonly libro: string;
   readonly capitulo: number;
   readonly versiculoInicial?: number;

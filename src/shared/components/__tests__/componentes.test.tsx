@@ -23,6 +23,7 @@ import { Aviso } from '../Aviso';
 import { Boton } from '../Boton';
 import { CampoTexto } from '../CampoTexto';
 import { Casilla } from '../Casilla';
+import { ContenidoDescrito } from '../ContenidoDescrito';
 import { Desplazable } from '../Desplazable';
 import { Icono } from '../Icono';
 import { Lista, type PropsLista } from '../Lista';
@@ -677,5 +678,29 @@ describe('un aviso de fallo', () => {
     enPlataforma('ios');
     renderizar(<Aviso texto="Se cifra en tu teléfono" />);
     expect(decir).not.toHaveBeenCalled();
+  });
+});
+
+describe('ContenidoDescrito', () => {
+  it('dice de qué pasaje es, con el nombre del libro', () => {
+    renderizar(
+      <ContenidoDescrito
+        contenido={{
+          tipo: 'bible_notes',
+          legible: true,
+          titulo: '',
+          texto: 'Para releer',
+          lista: [],
+          referencia: { libro: 'PSA', capitulo: 23, versiculoInicio: 1, versiculoFin: 3 },
+          identidad: null,
+          datos: [],
+          protegida: false,
+        }}
+        datos={[]}
+      />,
+    );
+
+    expect(screen.getByText('Salmos 23:1-3')).toBeTruthy();
+    expect(screen.getByText('Para releer')).toBeTruthy();
   });
 });

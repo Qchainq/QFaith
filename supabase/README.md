@@ -50,6 +50,20 @@ transacción se deshace entera y el registro no puede mentir. La tabla no tiene
 políticas ni privilegios para `anon` ni `authenticated`; es información de
 operación, no del usuario.
 
+## Escribir un plan de lectura
+
+Las lecturas de cada día van en `reading_plan_days.bible_references`:
+
+```json
+[{ "libro": "MAT", "capitulo": 6, "versiculoInicial": 25, "versiculoFinal": 34 }]
+```
+
+El libro se escribe con su código internacional (USFM): `GEN`, `PSA`, `MAT`,
+`JHN`, `1CO`… La lista completa está en `biblia.libros`, dentro de
+`src/shared/i18n/locales/es.json`. La aplicación pone el nombre en el idioma de
+la persona. Un código que no esté en la lista se enseña tal cual. Los versículos
+son opcionales.
+
 ## Correo de «Olvidé mi contraseña»
 
 La aplicación pide un **código**, no un enlace. Supabase manda un enlace si no

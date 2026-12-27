@@ -44,7 +44,7 @@ const dia = (
   contenido,
   // Una con versículos y otra sin ellos: lo que no está no puede volver como nulo.
   referencias: [
-    { libro: 'SAL', capitulo: 23 },
+    { libro: 'PSA', capitulo: 23 },
     { libro: 'MAT', capitulo: 6, versiculoInicial: 25, versiculoFinal: 34 },
   ],
   preguntas: ['¿Qué te llevas?'],
