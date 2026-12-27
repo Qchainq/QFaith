@@ -11,8 +11,8 @@
 // megas de fotografías dentro no lo abre nadie. Llevarse las fotos necesita la
 // pantalla de adjuntos, que todavía no existe.
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
-import { DOMINIO_POR_TIPO, TIPOS_DE_CONTENIDO } from '@shared/services/contenido/catalogo';
-import { descifrar } from '@shared/services/crypto/servicioCriptografia';
+import { abrirContenido } from '@shared/services/contenido/abrirContenido';
+import { TIPOS_DE_CONTENIDO } from '@shared/services/contenido/catalogo';
 import type { ClaveContenido, DominioCifrado } from '@shared/services/crypto/tipos';
 
 import {
@@ -74,28 +74,17 @@ export async function exportarContenido(
     let ilegibles = 0;
 
     for (const registro of registros) {
-      let contenido: unknown = null;
-
-      if (registro.sobre.encryptedPayload.length > 0) {
-        try {
-          contenido = JSON.parse(
-            descifrar({
-              sobre: registro.sobre,
-              clave: dependencias.claveDeDominio(DOMINIO_POR_TIPO[tipo]),
-              vinculo: {
-                usuarioId: dependencias.usuarioId,
-                tipoEntidad: tipo,
-                entidadId: registro.id,
-              },
-            }),
-          );
-        } catch {
-          // Un registro que no abre no detiene la exportación: el resto de la
-          // vida de la persona sí se puede llevar. Se cuenta para poder
-          // decírselo, que es lo que no se puede callar.
-          ilegibles += 1;
-          continue;
-        }
+      const abierto = abrirContenido(dependencias, {
+        tipo,
+        id: registro.id,
+        sobre: registro.sobre,
+      });
+      if (!abierto.legible) {
+        // Un registro que no abre no detiene la exportación: el resto de la
+        // vida de la persona sí se puede llevar. Se cuenta para poder
+        // decírselo, que es lo que no se puede callar.
+        ilegibles += 1;
+        continue;
       }
 
       exportados.push({
@@ -103,7 +92,7 @@ export async function exportarContenido(
         creadoEn: registro.creadoEn,
         actualizadoEn: registro.actualizadoEn,
         ...(registro.eliminadoEn === null ? {} : { enPapeleraDesde: registro.eliminadoEn }),
-        contenido,
+        contenido: abierto.contenido,
         datos: datosVisibles(registro),
       });
     }

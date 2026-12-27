@@ -1,0 +1,223 @@
+// Lo que la sincronización no puede resolver sola.
+//
+// Hay dos casos y se enseñan juntos porque para la persona son lo mismo —algo
+// suyo que no ha llegado a sus otros dispositivos—:
+//
+//   · **Dos versiones.** Cambió lo mismo aquí y allí. Se guardan las dos y
+//     elige (invariante 5).
+//   · **Rechazado.** El servidor no lo ha querido y no hay otra versión con la
+//     que compararlo.
+import type { AlmacenLocal, ConflictoLocal, RegistroLocal } from '@shared/database/tipos';
+import { cerrarConOtroId, type LlaveDeContenido } from '@shared/services/contenido/abrirContenido';
+import { esTipoDeContenido, type TipoContenido } from '@shared/services/contenido/catalogo';
+import {
+  deQueCuelga,
+  describirContenido,
+  type Dato,
+  type Descripcion,
+} from '@shared/services/contenido/describirContenido';
+import { generarUuid } from '@shared/services/crypto/aleatoriedad';
+import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
+
+export interface DependenciasPorDecidir extends LlaveDeContenido {
+  readonly motor: MotorSincronizacion;
+  readonly almacen: AlmacenLocal;
+  readonly claveHash: () => Uint8Array;
+}
+
+/**
+ * Los que se pueden quedar por duplicado.
+ *
+ * Son los que la persona escribe y pueden convivir. De un hábito duplicado
+ * habría que marcar dos cada día, y un día de un plan no puede existir dos
+ * veces: ahí hay que elegir.
+ */
+const PUEDEN_SER_DOS: readonly TipoContenido[] = [
+  'journal_entries',
+  'prayers',
+  'memorials',
+  'bible_notes',
+  'sermon_notes',
+  'sermon_actions',
+];
+
+export interface VersionParaElegir {
+  readonly contenido: Descripcion;
+  /** Solo los datos que no coinciden con los de la otra: el resto distrae. */
+  readonly datosDistintos: readonly Dato[];
+  readonly borradaEn: string | null;
+}
+
+export interface DosVersiones {
+  readonly clase: 'dosVersiones';
+  readonly id: string;
+  readonly tipo: TipoContenido;
+  /** De qué hábito o de qué petición cuelga. */
+  readonly de: string | null;
+  readonly local: VersionParaElegir;
+  readonly remota: VersionParaElegir;
+  /** Si elegir una significa perder algo que la persona escribió. */
+  readonly cambiaLoEscrito: boolean;
+  readonly puedenSerDos: boolean;
+}
+
+export interface Rechazado {
+  readonly clase: 'rechazado';
+  readonly id: string;
+  readonly tipo: TipoContenido;
+  readonly de: string | null;
+  readonly contenido: Descripcion;
+}
+
+export type PorDecidir = DosVersiones | Rechazado;
+
+const loEscrito = ({ titulo, texto, lista }: Descripcion): string =>
+  JSON.stringify([titulo, texto, lista]);
+
+const mismoDato = (uno: Dato, otro: Dato | undefined): boolean =>
+  JSON.stringify(uno.valor) === JSON.stringify(otro?.valor);
+
+const distintosDe = (propia: Descripcion, otra: Descripcion): readonly Dato[] =>
+  propia.datos.filter(
+    (dato) =>
+      !mismoDato(
+        dato,
+        otra.datos.find((candidato) => candidato.campo === dato.campo),
+      ),
+  );
+
+function compararVersiones(
+  dependencias: DependenciasPorDecidir,
+  conflicto: ConflictoLocal,
+  tipo: TipoContenido,
+  registro: RegistroLocal,
+): Omit<DosVersiones, 'de'> {
+  // La de aquí es la del registro y no la que se guardó al chocar: ha podido
+  // seguir escribiendo.
+  const local = describirContenido(dependencias, { ...registro, tipo });
+  const remota = describirContenido(dependencias, {
+    tipo,
+    id: registro.id,
+    sobre: conflicto.sobreRemoto,
+    metadatos: conflicto.metadatosRemotos ?? registro.metadatos,
+  });
+  const borradaAlli = conflicto.eliminadoRemotoEn ?? null;
+  const cambiaLoEscrito =
+    !local.legible || !remota.legible || loEscrito(local) !== loEscrito(remota);
+
+  return {
+    clase: 'dosVersiones',
+    id: conflicto.id,
+    tipo,
+    local: {
+      contenido: local,
+      datosDistintos: distintosDe(local, remota),
+      borradaEn: registro.eliminadoEn,
+    },
+    remota: {
+      contenido: remota,
+      datosDistintos: distintosDe(remota, local),
+      borradaEn: borradaAlli,
+    },
+    cambiaLoEscrito,
+    puedenSerDos:
+      PUEDEN_SER_DOS.includes(tipo) &&
+      cambiaLoEscrito &&
+      // Para duplicar la de aquí hay que poder abrirla.
+      local.legible &&
+      registro.eliminadoEn === null &&
+      borradaAlli === null,
+  };
+}
+
+export async function listarPorDecidir(
+  dependencias: DependenciasPorDecidir,
+): Promise<readonly PorDecidir[]> {
+  const { motor, almacen } = dependencias;
+  const lista: PorDecidir[] = [];
+
+  for (const conflicto of await motor.conflictosPendientes()) {
+    const registro = await almacen.obtener(conflicto.tipoEntidad, conflicto.entidadId);
+    if (registro === null || !esTipoDeContenido(conflicto.tipoEntidad)) continue;
+    lista.push({
+      ...compararVersiones(dependencias, conflicto, conflicto.tipoEntidad, registro),
+      de: await deQueCuelga(dependencias, registro),
+    });
+  }
+
+  for (const registro of await motor.rechazadosPendientes()) {
+    if (!esTipoDeContenido(registro.tipoEntidad)) continue;
+    const tipo = registro.tipoEntidad;
+    lista.push({
+      clase: 'rechazado',
+      id: registro.id,
+      tipo,
+      de: await deQueCuelga(dependencias, registro),
+      contenido: describirContenido(dependencias, { ...registro, tipo }),
+    });
+  }
+
+  return lista;
+}
+
+export type Decision =
+  | {
+      readonly clase: 'dosVersiones';
+      readonly id: string;
+      readonly quedarseCon: 'local' | 'remota' | 'ambas';
+    }
+  | {
+      readonly clase: 'rechazado';
+      readonly id: string;
+      readonly tipo: TipoContenido;
+      readonly hacer: 'reintentar' | 'borrar';
+    };
+
+export async function decidir(
+  dependencias: DependenciasPorDecidir,
+  decision: Decision,
+): Promise<void> {
+  const { motor } = dependencias;
+
+  if (decision.clase === 'rechazado') {
+    await (decision.hacer === 'reintentar'
+      ? motor.registrarReintento(decision.tipo, decision.id)
+      : motor.registrarEliminacionLocal(decision.tipo, decision.id));
+    return;
+  }
+
+  if (decision.quedarseCon !== 'ambas') {
+    await motor.resolverConflicto({
+      conflictoId: decision.id,
+      eleccion: decision.quedarseCon === 'local' ? 'conservar_local' : 'conservar_remoto',
+    });
+    return;
+  }
+
+  await motor.resolverConflicto({
+    conflictoId: decision.id,
+    eleccion: 'conservar_ambas',
+    ...(await prepararCopia(dependencias, decision.id)),
+  });
+}
+
+/** La versión de aquí, cerrada otra vez para vivir con un identificador nuevo. */
+async function prepararCopia(dependencias: DependenciasPorDecidir, conflictoId: string) {
+  const conflicto = (await dependencias.motor.conflictosPendientes()).find(
+    (candidato) => candidato.id === conflictoId,
+  );
+  // Ya se decidió: el motor no hará nada, y aquí tampoco hay nada que copiar.
+  if (conflicto === undefined || !esTipoDeContenido(conflicto.tipoEntidad)) return {};
+
+  const registro = await dependencias.almacen.obtener(conflicto.tipoEntidad, conflicto.entidadId);
+  const id = generarUuid();
+  const sobre =
+    registro === null
+      ? null
+      : cerrarConOtroId(
+          dependencias,
+          { tipo: conflicto.tipoEntidad, id: registro.id, sobre: registro.sobre },
+          id,
+        );
+  return sobre === null ? {} : { copia: { id, sobre } };
+}

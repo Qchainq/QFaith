@@ -68,21 +68,6 @@ export const esquemaBorradorNota = z.object({
   versiculoFin: z.number().int().positive().nullable(),
 });
 
-/** Cómo se escribe una referencia para mostrarla: «Juan 3:16» o «Juan 3». */
-export function formatearReferencia(
-  nombreLibro: string,
-  referencia: Pick<Referencia, 'capitulo' | 'versiculoInicio' | 'versiculoFin'>,
-): string {
-  if (referencia.versiculoInicio === null) {
-    return `${nombreLibro} ${referencia.capitulo}`;
-  }
-  const fin =
-    referencia.versiculoFin === null || referencia.versiculoFin === referencia.versiculoInicio
-      ? ''
-      : `-${referencia.versiculoFin}`;
-  return `${nombreLibro} ${referencia.capitulo}:${referencia.versiculoInicio}${fin}`;
-}
-
 // ── Subrayados y marcadores ──────────────────────────────────────────────
 //
 // Van aquí y no en un módulo aparte porque subrayar y marcar son parte de

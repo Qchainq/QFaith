@@ -38,6 +38,7 @@ import { crearNotificacionesExpo } from '@shared/services/notificaciones/notific
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import { eliminacionesCompletadas } from '@shared/services/supabase/eliminacionesCompletadas';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import i18n from '@shared/i18n';
 
 import { ProveedorAnalitica } from '@modules/analitica/services/contextoAnalitica';
@@ -105,6 +106,7 @@ export function Arranque() {
       // Lo que se leyó está descifrado en la caché, y ahí seguiría varios
       // minutos después de salir.
       consultas.clear();
+      useEstadoSincronizacion.getState().reiniciar();
       setCargando(false);
     }
   }, [olvidarSesion, consultas]);

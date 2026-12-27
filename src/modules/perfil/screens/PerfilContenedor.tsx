@@ -1,13 +1,15 @@
 // Contenedor del módulo de Perfil.
 //
-// Las cuatro pantallas viven en una máquina de estados local en vez de en una
+// Las pantallas viven en una máquina de estados local en vez de en una
 // pila de navegación: son vistas de la misma cosa, y meterlas en la pila
 // llenaría el botón «atrás» de pasos que nadie quiere deshacer uno a uno.
 import { useState } from 'react';
 import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContenedor';
+import { PorDecidirContenedor } from '@modules/sincronizacion/screens/PorDecidirContenedor';
 import { SuscripcionContenedor } from '@modules/suscripcion/screens/SuscripcionContenedor';
 
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import { esErrorApp } from '@shared/errores/erroresApp';
 import type { RepositorioPerfil } from '@shared/services/supabase/repositorioPerfil';
 
@@ -31,7 +33,14 @@ import { PantallaEliminarCuenta } from './PantallaEliminarCuenta';
 import { PantallaPerfil } from './PantallaPerfil';
 
 type Vista =
-  'portada' | 'editar' | 'configuracion' | 'dispositivos' | 'eliminar' | 'exportar' | 'suscripcion';
+  | 'portada'
+  | 'editar'
+  | 'configuracion'
+  | 'dispositivos'
+  | 'eliminar'
+  | 'exportar'
+  | 'suscripcion'
+  | 'porDecidir';
 
 export interface PropsPerfilContenedor {
   /** Inyectable para las pruebas: evita depender de la red. */
@@ -50,6 +59,8 @@ export function PerfilContenedor({
   const [errorAjustes, setErrorAjustes] = useState<string | null>(null);
 
   const correo = useEstadoSesion((estado) => estado.usuario?.correo ?? '');
+
+  const porDecidir = useEstadoSincronizacion((estado) => estado.porDecidir);
 
   const perfil = usePerfil(repositorio);
   const ajustes = useAjustes(repositorio);
@@ -109,6 +120,10 @@ export function PerfilContenedor({
     return <ExportarContenedor alVolver={volver} />;
   }
 
+  if (vista === 'porDecidir') {
+    return <PorDecidirContenedor alVolver={volver} />;
+  }
+
   if (vista === 'dispositivos') {
     return (
       <PantallaDispositivos
@@ -153,6 +168,7 @@ export function PerfilContenedor({
       perfil={perfil.data ?? null}
       correo={correo}
       eliminacionPendiente={pendiente.data ?? null}
+      porDecidir={porDecidir}
       cargando={perfil.isPending}
       alEditar={() => setVista('editar')}
       alAbrirConfiguracion={() => setVista('configuracion')}
@@ -160,6 +176,7 @@ export function PerfilContenedor({
       alAbrirEliminacion={() => setVista('eliminar')}
       alAbrirExportacion={() => setVista('exportar')}
       alAbrirSuscripcion={() => setVista('suscripcion')}
+      alAbrirPorDecidir={() => setVista('porDecidir')}
       alCerrarSesion={() => alCerrarSesion?.()}
       {...conAhora}
     />

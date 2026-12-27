@@ -1,0 +1,363 @@
+// Decidir entre dos versiones, por pantalla y con dos dispositivos de verdad.
+//
+// Lo que importa no es que el botón llame a algo, sino cómo quedan los dos
+// dispositivos después: iguales, y sin que haya desaparecido nada que la
+// persona no eligiera perder.
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+
+import type { Metadatos } from '@shared/database/tipos';
+import { abrirContenido } from '@shared/services/contenido/abrirContenido';
+import { DOMINIO_POR_TIPO, type TipoContenido } from '@shared/services/contenido/catalogo';
+import { cifrar } from '@shared/services/crypto/servicioCriptografia';
+import {
+  bloquear,
+  claveDeDominio,
+  clavesDerivadas,
+  inicializarCuenta,
+  olvidarDispositivo,
+} from '@shared/services/keys/servicioClaves';
+import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import type { PuertoRemoto } from '@shared/services/sync/puertoRemoto';
+import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
+import { renderizar } from '@shared/testing/renderizar';
+
+import { PorDecidirContenedor } from '../screens/PorDecidirContenedor';
+import { ProveedorSincronizacion } from '../services/contextoSincronizacion';
+import { crearSincronizacionDePrueba } from './sincronizacionDePrueba';
+
+const USUARIO = 'usuario-1';
+const ID = '22222222-2222-4222-8222-222222222222';
+const PETICION: Metadatos = { status: 'active', category_code: null };
+
+function dispositivo(remoto: PuertoRemoto, nombre: string) {
+  const sincronizacion = crearSincronizacionDePrueba({
+    usuarioId: USUARIO,
+    remoto,
+    dispositivoId: nombre,
+  });
+  const { motor, almacen } = sincronizacion;
+  return {
+    sincronizacion,
+    motor,
+    escribir: (tipo: TipoContenido, contenido: object, metadatos: Metadatos = {}, id = ID) =>
+      motor.registrarCambioLocal({
+        id,
+        tipoEntidad: tipo,
+        metadatos,
+        sobre: cifrar({
+          contenido: JSON.stringify(contenido),
+          clave: claveDeDominio(DOMINIO_POR_TIPO[tipo]),
+          claveHash: clavesDerivadas().claveHash,
+          vinculo: { usuarioId: USUARIO, tipoEntidad: tipo, entidadId: id },
+        }),
+      }),
+    borrar: (tipo: TipoContenido) => motor.registrarEliminacionLocal(tipo, ID),
+    /** Los títulos que se leen, con una marca en los que están en la papelera. */
+    titulos: async (tipo: TipoContenido) =>
+      (await almacen.listar(tipo, { incluirEliminados: true }))
+        .map(({ id, sobre, eliminadoEn }) => {
+          const abierto = abrirContenido(
+            { usuarioId: USUARIO, claveDeDominio },
+            { tipo, id, sobre },
+          );
+          const titulo = abierto.legible
+            ? (abierto.contenido as { titulo: string }).titulo
+            : 'ilegible';
+          return eliminadoEn === null ? titulo : `${titulo} (papelera)`;
+        })
+        .sort(),
+    metadatos: async (tipo: TipoContenido) => (await almacen.obtener(tipo, ID))?.metadatos,
+  };
+}
+
+let servidor: ReturnType<typeof crearServidorEnMemoria>;
+let movil: ReturnType<typeof dispositivo>;
+let tableta: ReturnType<typeof dispositivo>;
+const alVolver = jest.fn();
+
+beforeEach(async () => {
+  alVolver.mockClear();
+  useEstadoSincronizacion.getState().reiniciar();
+  bloquear();
+  await olvidarDispositivo();
+  await inicializarCuenta({
+    usuarioId: USUARIO,
+    ajustesKdf: { algoritmo: 'argon2id', memoriaKiB: 256, iteraciones: 1, paralelismo: 1 },
+  });
+  servidor = crearServidorEnMemoria();
+  movil = dispositivo(servidor, 'movil');
+  tableta = dispositivo(servidor, 'tableta');
+});
+
+const montar = () =>
+  renderizar(
+    <ProveedorSincronizacion
+      usuarioId={USUARIO}
+      dispositivoId="movil"
+      construir={async () => movil.sincronizacion}
+    >
+      <PorDecidirContenedor alVolver={alVolver} />
+    </ProveedorSincronizacion>,
+  );
+
+const pulsar = async (nombre: string) =>
+  fireEvent.press(await screen.findByRole('button', { name: nombre }));
+
+/** Los dos tienen lo mismo; la tableta cambia y sube primero, el móvil choca. */
+async function chocar(enLaTableta: () => Promise<unknown>, enElMovil: () => Promise<unknown>) {
+  await tableta.motor.sincronizar();
+  await enLaTableta();
+  await tableta.motor.sincronizar();
+  await enElMovil();
+  await movil.motor.sincronizar();
+}
+
+async function chocarEnElTexto() {
+  await movil.escribir('prayers', { titulo: 'Antes' }, PETICION);
+  await movil.motor.sincronizar();
+  await chocar(
+    () => tableta.escribir('prayers', { titulo: 'De la tableta' }, PETICION),
+    () => movil.escribir('prayers', { titulo: 'Del móvil' }, PETICION),
+  );
+}
+
+async function sincronizarLosDos() {
+  await movil.motor.sincronizar();
+  await tableta.motor.sincronizar();
+}
+
+describe('las dos versiones dicen cosas distintas', () => {
+  beforeEach(async () => {
+    await chocarEnElTexto();
+    montar();
+    await pulsar('Ver las dos versiones');
+    await screen.findByText('De la tableta');
+    expect(screen.getByText('Del móvil')).toBeTruthy();
+  });
+
+  it('quedarse con la de este dispositivo la lleva al otro', async () => {
+    await pulsar('Quedarme con la de este dispositivo');
+    // Nada se ha decidido todavía: la otra se perdería.
+    expect(await movil.motor.conflictosPendientes()).toHaveLength(1);
+    await pulsar('Sí, quedarme con esta');
+
+    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    await sincronizarLosDos();
+    expect(await movil.titulos('prayers')).toEqual(['Del móvil']);
+    expect(await tableta.titulos('prayers')).toEqual(['Del móvil']);
+  });
+
+  it('quedarse con la del otro la trae aquí', async () => {
+    await pulsar('Quedarme con la del otro dispositivo');
+    await pulsar('Sí, quedarme con esta');
+
+    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    await sincronizarLosDos();
+    expect(await movil.titulos('prayers')).toEqual(['De la tableta']);
+    expect(await tableta.titulos('prayers')).toEqual(['De la tableta']);
+  });
+
+  it('conservar las dos deja dos, legibles en ambos', async () => {
+    await pulsar('Conservar las dos');
+
+    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    await sincronizarLosDos();
+    const dos = ['De la tableta', 'Del móvil'];
+    expect(await movil.titulos('prayers')).toEqual(dos);
+    expect(await tableta.titulos('prayers')).toEqual(dos);
+  });
+
+  it('arrepentirse antes de confirmar no decide nada', async () => {
+    await pulsar('Quedarme con la del otro dispositivo');
+    await pulsar('Cancelar');
+
+    expect(
+      screen.getByRole('button', { name: 'Quedarme con la del otro dispositivo' }),
+    ).toBeTruthy();
+    expect(await movil.motor.conflictosPendientes()).toHaveLength(1);
+  });
+
+  it('volver lleva a la lista, y de ahí a donde estaba', async () => {
+    await pulsar('Volver');
+    expect(await screen.findByText('Cambios por decidir')).toBeTruthy();
+    await pulsar('Volver');
+    expect(alVolver).toHaveBeenCalledTimes(1);
+  });
+
+  it('el aviso se apaga al decidir', async () => {
+    useEstadoSincronizacion.getState().anotarPorDecidir(1);
+    await pulsar('Conservar las dos');
+    await waitFor(() => expect(useEstadoSincronizacion.getState().porDecidir).toBe(0));
+  });
+});
+
+it('si no se puede guardar la decisión, se dice y siguen las dos', async () => {
+  await chocarEnElTexto();
+  jest.spyOn(movil.sincronizacion.motor, 'resolverConflicto').mockRejectedValue(new Error('disco'));
+  montar();
+  await pulsar('Ver las dos versiones');
+  await pulsar('Conservar las dos');
+
+  expect(await screen.findByText(/No pudimos guardar tu decisión/)).toBeTruthy();
+  expect(screen.queryByText(/disco/)).toBeNull();
+  expect(screen.getByText('De la tableta')).toBeTruthy();
+  expect(screen.getByText('Del móvil')).toBeTruthy();
+});
+
+describe('solo cambian los datos', () => {
+  beforeEach(async () => {
+    const con = (category_code: string | null) => ({ ...PETICION, category_code });
+    await movil.escribir('prayers', { titulo: 'La misma' }, con(null));
+    await movil.motor.sincronizar();
+    await chocar(
+      () => tableta.escribir('prayers', { titulo: 'La misma' }, con('familia')),
+      () => movil.escribir('prayers', { titulo: 'La misma' }, con('salud')),
+    );
+    montar();
+    await pulsar('Ver las dos versiones');
+  });
+
+  it('se enseña lo que cambia y nada más', async () => {
+    expect(await screen.findByText('Categoría: Salud')).toBeTruthy();
+    expect(screen.getByText('Categoría: Familia')).toBeTruthy();
+    expect(screen.queryByText(/Estado:/)).toBeNull();
+    expect(screen.getByText('El texto es el mismo en las dos.')).toBeTruthy();
+    // Tener dos peticiones idénticas no le sirve a nadie.
+    expect(screen.queryByText('Conservar las dos')).toBeNull();
+  });
+
+  it('no hace falta confirmar: no se pierde nada escrito', async () => {
+    await pulsar('Quedarme con la del otro dispositivo');
+    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    expect(await movil.metadatos('prayers')).toMatchObject({ category_code: 'familia' });
+  });
+});
+
+describe('una de las dos se borró', () => {
+  async function borrarAlliYEscribirAqui() {
+    await movil.escribir('memorials', { titulo: 'Antes' });
+    await movil.motor.sincronizar();
+    await chocar(
+      () => tableta.borrar('memorials'),
+      () => movil.escribir('memorials', { titulo: 'Con más detalle' }),
+    );
+    montar();
+    await pulsar('Ver las dos versiones');
+  }
+
+  it('conservarlo lo devuelve al otro dispositivo', async () => {
+    await borrarAlliYEscribirAqui();
+    expect(await screen.findByText(/Lo borraste en otro dispositivo el \d{4}-/)).toBeTruthy();
+    expect(screen.queryByText('Conservar las dos')).toBeNull();
+
+    await pulsar('Conservarlo');
+    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    await sincronizarLosDos();
+    expect(await movil.titulos('memorials')).toEqual(['Con más detalle']);
+    expect(await tableta.titulos('memorials')).toEqual(['Con más detalle']);
+  });
+
+  it('dejarlo en la papelera guarda ahí lo último que se escribió', async () => {
+    await borrarAlliYEscribirAqui();
+    await pulsar('Dejarlo en la papelera');
+    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    await sincronizarLosDos();
+    expect(await movil.titulos('memorials')).toEqual(['Con más detalle (papelera)']);
+    expect(await tableta.titulos('memorials')).toEqual(['Con más detalle (papelera)']);
+  });
+
+  it('si se borró aquí, conservarlo trae la del otro', async () => {
+    await movil.escribir('memorials', { titulo: 'Antes' });
+    await movil.motor.sincronizar();
+    await chocar(
+      () => tableta.escribir('memorials', { titulo: 'Con más detalle' }),
+      () => movil.borrar('memorials'),
+    );
+    montar();
+    await pulsar('Ver las dos versiones');
+    expect(await screen.findByText(/Lo borraste en este dispositivo el \d{4}-/)).toBeTruthy();
+
+    await pulsar('Conservarlo');
+    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    await sincronizarLosDos();
+    expect(await movil.titulos('memorials')).toEqual(['Con más detalle']);
+    expect(await tableta.titulos('memorials')).toEqual(['Con más detalle']);
+  });
+});
+
+describe('lo que el servidor no quiere', () => {
+  let rechaza: boolean;
+
+  beforeEach(async () => {
+    rechaza = true;
+    movil = dispositivo(
+      {
+        ...servidor,
+        enviar: async (cambios) =>
+          rechaza
+            ? cambios.map(({ id }) => ({
+                estado: 'rechazado' as const,
+                id,
+                motivo: '23505',
+                reintentable: false,
+              }))
+            : servidor.enviar(cambios),
+      },
+      'movil',
+    );
+    await movil.escribir('prayers', { titulo: 'No llegó' }, PETICION);
+    await movil.motor.sincronizar();
+    montar();
+    await screen.findByText('No llegó');
+    expect(screen.queryByText(/23505/)).toBeNull();
+  });
+
+  it('intentarlo de nuevo lo sube', async () => {
+    rechaza = false;
+    await pulsar('Intentarlo de nuevo');
+    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    await sincronizarLosDos();
+    expect(await tableta.titulos('prayers')).toEqual(['No llegó']);
+  });
+
+  it('moverlo a la papelera no lo destruye', async () => {
+    await pulsar('Moverlo a la papelera');
+    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    expect(await movil.titulos('prayers')).toEqual(['No llegó (papelera)']);
+  });
+});
+
+it('de un día de un hábito se dice de cuál es y qué día', async () => {
+  const HABITO = '33333333-3333-4333-8333-333333333333';
+  const dia = { habit_id: HABITO, completion_date: '2026-08-01', completed: true };
+  await movil.escribir('habits', { titulo: 'Leer un salmo' }, {}, HABITO);
+  await movil.escribir('habit_logs', { nota: '' }, dia);
+  await movil.motor.sincronizar();
+  await chocar(
+    () => tableta.escribir('habit_logs', { nota: 'Por la tarde' }, dia),
+    () => movil.escribir('habit_logs', { nota: 'Por la mañana' }, dia),
+  );
+  montar();
+
+  expect(
+    await screen.findByText('Día de un hábito · Día: 2026-08-01 · De «Leer un salmo»'),
+  ).toBeTruthy();
+  await pulsar('Ver las dos versiones');
+  expect(await screen.findAllByText('Día: 2026-08-01')).toHaveLength(2);
+  // Dos veces el mismo día no puede existir.
+  expect(screen.queryByText('Conservar las dos')).toBeNull();
+});
+
+it('en la lista no se lee nada de lo que está en el Arca', async () => {
+  const arca = { entry_type: 'general', is_ark_protected: true };
+  await movil.escribir('journal_entries', { titulo: 'Antes' }, arca);
+  await movil.motor.sincronizar();
+  await chocar(
+    () => tableta.escribir('journal_entries', { titulo: 'Reservado A' }, arca),
+    () => movil.escribir('journal_entries', { titulo: 'Reservado B' }, arca),
+  );
+  montar();
+
+  expect(await screen.findByText('Entrada del diario · Protegida con el Arca')).toBeTruthy();
+  expect(screen.queryByText(/Reservado/)).toBeNull();
+});

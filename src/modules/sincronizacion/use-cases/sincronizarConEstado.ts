@@ -62,14 +62,9 @@ export async function sincronizarConEstado(
     for (const tarea of tareas) {
       await tarea().catch(() => undefined);
     }
-    // Los conflictos pendientes se cuentan aparte del resumen: puede haber de
-    // rondas anteriores que nadie ha resuelto todavía.
-    const pendientes = await motor.conflictosPendientes();
-
     useEstadoSincronizacion.getState().terminar({
       enviados: resumen.enviados,
       recibidos: resumen.recibidos,
-      conflictos: pendientes.length,
       instante: ahora(),
     });
 
@@ -79,5 +74,18 @@ export async function sincronizarConEstado(
       .getState()
       .fallar(esErrorApp(causa) ? causa.claveMensaje : 'errores.sinConexion');
     return { correcta: false };
+  } finally {
+    // También si falló: lo que quedó por decidir en otras rondas sigue ahí
+    // aunque hoy no haya red.
+    await contarPorDecidir(motor).catch(() => undefined);
   }
+}
+
+/** Actualiza cuántas cosas esperan una decisión de la persona. */
+export async function contarPorDecidir(motor: MotorSincronizacion): Promise<void> {
+  const [conflictos, rechazados] = await Promise.all([
+    motor.conflictosPendientes(),
+    motor.rechazadosPendientes(),
+  ]);
+  useEstadoSincronizacion.getState().anotarPorDecidir(conflictos.length + rechazados.length);
 }

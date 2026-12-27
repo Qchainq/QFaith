@@ -41,10 +41,10 @@ describe('sincronización correcta', () => {
     expect(estado.claveError).toBeNull();
   });
 
-  it('cuenta los conflictos pendientes, no solo los de esta ronda', async () => {
+  it('cuenta todo lo que queda por decidir, no solo lo de esta ronda', async () => {
     // Puede haber conflictos de rondas anteriores que nadie ha resuelto. Si
     // solo se contaran los nuevos, el aviso desaparecería sin que nadie
-    // hubiera decidido nada.
+    // hubiera decidido nada. Y lo rechazado tampoco se sube solo.
     const motor = motorReal();
     const conConflictos: MotorSincronizacion = {
       ...motor,
@@ -56,12 +56,13 @@ describe('sincronización correcta', () => {
         revisionFinal: 5,
       }),
       conflictosPendientes: async () => [{ id: 'c1' }, { id: 'c2' }] as never,
+      rechazadosPendientes: async () => [{ id: 'r1' }] as never,
     };
 
     await sincronizarConEstado(conConflictos, () => AHORA);
 
     const estado = useEstadoSincronizacion.getState();
-    expect(estado.conflictosPendientes).toBe(2);
+    expect(estado.porDecidir).toBe(3);
     expect(estado.cambiosSubidos).toBe(1);
     expect(estado.cambiosRecibidos).toBe(2);
   });
@@ -77,6 +78,15 @@ describe('sincronización fallida', () => {
       },
     };
   };
+
+  it('sin red también se dice lo que quedó por decidir', async () => {
+    await sincronizarConEstado({
+      ...motorQueFalla(new Error('sin red')),
+      conflictosPendientes: async () => [{ id: 'c1' }] as never,
+    });
+
+    expect(useEstadoSincronizacion.getState().porDecidir).toBe(1);
+  });
 
   it('no lanza hacia arriba: quien llama suele ser un temporizador', async () => {
     const resultado = await sincronizarConEstado(motorQueFalla(new Error('sin red')));

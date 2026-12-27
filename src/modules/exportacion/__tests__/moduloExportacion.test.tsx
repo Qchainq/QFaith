@@ -315,7 +315,6 @@ describe('si no se pudo comprobar con el servidor', () => {
     useEstadoSincronizacion.getState().terminar({
       enviados: 0,
       recibidos: 0,
-      conflictos: 0,
       instante: '2026-08-04T10:00:00.000Z',
     });
 

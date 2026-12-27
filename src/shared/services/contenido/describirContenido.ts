@@ -1,0 +1,324 @@
+// Contar en palabras qué hay en un registro, sea del tipo que sea.
+//
+// Los cambios por decidir y la papelera enseñan de todo, y para elegir o para
+// restaurar hay que reconocer lo que se está mirando. La tabla dice de cada
+// tipo qué parte del contenido es el título, cuál el texto y qué datos se
+// enseñan. Los que no se enseñan **se nombran** en `internos`: así una columna
+// nueva no se queda sin decidir, porque la prueba falla.
+//
+// No traduce: devuelve claves y valores, y quien pinta pone el idioma.
+import type { AlmacenLocal, Metadatos, RegistroLocal, ValorMetadato } from '@shared/database/tipos';
+import type { SobreCifrado } from '@shared/services/crypto/tipos';
+
+import { abrirContenido, type LlaveDeContenido } from './abrirContenido';
+import { esTipoDeContenido, type TipoContenido } from './catalogo';
+import { formatearReferencia } from './referencia';
+
+/** Cómo se enseña un dato. Con `opciones`, la clave donde están traducidas. */
+type Formato = 'fecha' | 'hora' | 'siNo' | 'numero' | { readonly opciones: string };
+
+export interface Ficha {
+  readonly titulo?: string;
+  readonly texto?: string;
+  readonly lista?: string;
+  /** Dónde está escrito a qué pasaje pertenece. */
+  readonly pasaje?: readonly [inicio: string, fin: string | null];
+  /** El dato que lo identifica cuando no tiene título: el día de un hábito. */
+  readonly identidad?: string;
+  readonly pertenece?: { readonly campo: string; readonly tipo: TipoContenido };
+  readonly datos: Readonly<Record<string, Formato>>;
+  readonly internos: readonly string[];
+}
+
+const RANGO = ['verse_start', 'verse_end'] as const;
+const DEL_PASAJE = ['translation_id', 'book_code', 'chapter_number'] as const;
+
+export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
+  journal_entries: {
+    titulo: 'titulo',
+    texto: 'cuerpo',
+    lista: 'etiquetas',
+    datos: {
+      entry_type: { opciones: 'diario.tipos' },
+      entry_date: 'fecha',
+      is_favorite: 'siNo',
+    },
+    internos: ['is_ark_protected'],
+  },
+  prayers: {
+    titulo: 'titulo',
+    texto: 'detalle',
+    lista: 'personas',
+    datos: {
+      status: { opciones: 'oracion.estados' },
+      category_code: { opciones: 'oracion.categorias' },
+      reminder_enabled: 'siNo',
+      next_reminder_at: 'fecha',
+      answered_at: 'fecha',
+      archived_at: 'fecha',
+    },
+    // Todavía no hay ninguna pantalla donde se cambie.
+    internos: ['visibility'],
+  },
+  prayer_updates: {
+    texto: 'texto',
+    pertenece: { campo: 'prayer_id', tipo: 'prayers' },
+    datos: {},
+    internos: ['prayer_id'],
+  },
+  habits: {
+    titulo: 'titulo',
+    texto: 'descripcion',
+    datos: {
+      category_code: { opciones: 'habitos.categorias' },
+      frequency: { opciones: 'habitos.frecuencias' },
+      start_date: 'fecha',
+      end_date: 'fecha',
+      reminder_enabled: 'siNo',
+      reminder_time: 'hora',
+      is_active: 'siNo',
+    },
+    internos: ['schedule_config', 'sort_order'],
+  },
+  habit_logs: {
+    texto: 'nota',
+    identidad: 'completion_date',
+    pertenece: { campo: 'habit_id', tipo: 'habits' },
+    datos: { completion_date: 'fecha', completed: 'siNo' },
+    internos: ['habit_id', 'completed_at'],
+  },
+  bible_notes: {
+    texto: 'texto',
+    pasaje: RANGO,
+    datos: {},
+    internos: [...DEL_PASAJE, ...RANGO],
+  },
+  bible_highlights: {
+    texto: 'nota',
+    pasaje: RANGO,
+    datos: { highlight_style: { opciones: 'biblia.marcas.estilos' } },
+    internos: [...DEL_PASAJE, ...RANGO],
+  },
+  bible_bookmarks: {
+    pasaje: ['verse_number', null],
+    datos: {},
+    internos: [...DEL_PASAJE, 'verse_number'],
+  },
+  life_library_items: {
+    titulo: 'titulo',
+    texto: 'resumen',
+    datos: { occurred_at: 'fecha', is_favorite: 'siNo' },
+    internos: ['source_type', 'source_id'],
+  },
+  memorials: {
+    titulo: 'titulo',
+    texto: 'relato',
+    lista: 'personas',
+    datos: { occurred_on: 'fecha', is_favorite: 'siNo' },
+    internos: ['prayer_id'],
+  },
+  ai_conversations: {
+    titulo: 'titulo',
+    datos: {},
+    internos: ['conversation_type', 'provider_reference_hash'],
+  },
+  ai_messages: {
+    texto: 'texto',
+    pertenece: { campo: 'conversation_id', tipo: 'ai_conversations' },
+    datos: {},
+    internos: ['conversation_id', 'role', 'safety_category'],
+  },
+  sermon_notes: {
+    texto: 'texto',
+    lista: 'destacados',
+    datos: {},
+    internos: ['sermon_id'],
+  },
+  sermon_actions: {
+    texto: 'texto',
+    datos: { due_date: 'fecha', completed_at: 'fecha', reminder_enabled: 'siNo' },
+    internos: ['sermon_note_id'],
+  },
+  spiritual_pulses: {
+    texto: 'nota',
+    identidad: 'pulse_date',
+    datos: {
+      pulse_date: 'fecha',
+      mood_code: { opciones: 'pulso.estados' },
+      intensity: 'numero',
+    },
+    internos: [],
+  },
+  user_reading_plans: {
+    identidad: 'started_at',
+    datos: {
+      status: { opciones: 'planes.estado' },
+      started_at: 'fecha',
+      current_day: 'numero',
+      completed_at: 'fecha',
+    },
+    internos: ['plan_id'],
+  },
+  reading_progress: {
+    texto: 'reflexion',
+    identidad: 'day_number',
+    datos: { day_number: 'numero', completed_at: 'fecha' },
+    internos: ['user_plan_id'],
+  },
+  private_media: {
+    titulo: 'nombre',
+    datos: {},
+    internos: [
+      'owner_type',
+      'owner_id',
+      'storage_path',
+      'encrypted_file_key',
+      'file_nonce',
+      'mime_type',
+      'file_size_bytes',
+      'content_hash',
+      'upload_status',
+      'key_id',
+      'encryption_version',
+    ],
+  },
+};
+
+export type ValorVisible =
+  | { readonly clase: 'literal'; readonly texto: string }
+  | { readonly clase: 'clave'; readonly clave: string; readonly siFalta: string }
+  | { readonly clase: 'vacio' };
+
+export interface Dato {
+  readonly campo: string;
+  readonly valor: ValorVisible;
+}
+
+export interface Descripcion {
+  readonly tipo: TipoContenido;
+  readonly legible: boolean;
+  readonly titulo: string;
+  readonly texto: string;
+  readonly lista: readonly string[];
+  readonly referencia: string | null;
+  /** El dato que lo identifica, si no tiene título. */
+  readonly identidad: Dato | null;
+  readonly datos: readonly Dato[];
+  /** Entrada en el Arca: no se enseña nada suyo en una lista. */
+  readonly protegida: boolean;
+}
+
+const VACIO: ValorVisible = { clase: 'vacio' };
+
+function valorVisible(valor: ValorMetadato | undefined, formato: Formato): ValorVisible {
+  if (valor === null || valor === undefined || valor === '') {
+    // Lo que no se ha tocado nunca llega sin valor, y eso es «no».
+    return formato === 'siNo' ? { clase: 'clave', clave: 'contenido.no', siFalta: '' } : VACIO;
+  }
+  if (formato === 'siNo') {
+    const clave = valor === true ? 'contenido.si' : 'contenido.no';
+    return { clase: 'clave', clave, siFalta: '' };
+  }
+  const texto = String(valor);
+  if (typeof formato === 'object') {
+    return { clase: 'clave', clave: `${formato.opciones}.${texto}`, siFalta: texto };
+  }
+  if (formato === 'fecha') return { clase: 'literal', texto: texto.slice(0, 10) };
+  if (formato === 'hora') return { clase: 'literal', texto: texto.slice(0, 5) };
+  return { clase: 'literal', texto };
+}
+
+const numeroONulo = (valor: ValorMetadato | undefined): number | null =>
+  typeof valor === 'number' ? valor : null;
+
+function referenciaDe(ficha: Ficha, metadatos: Metadatos): string | null {
+  const capitulo = metadatos.chapter_number;
+  if (ficha.pasaje === undefined || typeof capitulo !== 'number') return null;
+  const [inicio, fin] = ficha.pasaje;
+  return formatearReferencia(String(metadatos.book_code), {
+    capitulo,
+    versiculoInicio: numeroONulo(metadatos[inicio]),
+    versiculoFin: fin === null ? null : numeroONulo(metadatos[fin]),
+  });
+}
+
+export function describirContenido(
+  llave: LlaveDeContenido,
+  registro: {
+    readonly tipo: TipoContenido;
+    readonly id: string;
+    readonly sobre: SobreCifrado;
+    readonly metadatos: Metadatos;
+  },
+): Descripcion {
+  const ficha = FICHAS[registro.tipo];
+  const abierto = abrirContenido(llave, registro);
+  const contenido =
+    abierto.legible && typeof abierto.contenido === 'object' && abierto.contenido !== null
+      ? (abierto.contenido as Readonly<Record<string, unknown>>)
+      : {};
+
+  const textoDe = (campo: string | undefined): string => {
+    const valor = campo === undefined ? undefined : contenido[campo];
+    return typeof valor === 'string' ? valor.trim() : '';
+  };
+  const lista = ficha.lista === undefined ? undefined : contenido[ficha.lista];
+
+  const datos = Object.entries(ficha.datos).map(([campo, formato]) => ({
+    campo,
+    valor: valorVisible(registro.metadatos[campo], formato),
+  }));
+
+  return {
+    tipo: registro.tipo,
+    legible: abierto.legible,
+    titulo: textoDe(ficha.titulo),
+    texto: textoDe(ficha.texto),
+    lista: Array.isArray(lista)
+      ? lista.filter((elemento): elemento is string => typeof elemento === 'string')
+      : [],
+    referencia: referenciaDe(ficha, registro.metadatos),
+    identidad: datos.find((dato) => dato.campo === ficha.identidad) ?? null,
+    datos,
+    protegida: registro.metadatos.is_ark_protected === true,
+  };
+}
+
+const LARGO_DEL_ROTULO = 80;
+
+/**
+ * Una línea con la que reconocerlo en una lista, o `null` si no hay ninguna.
+ *
+ * De lo protegido con el Arca no se dice nada: en una lista se ve sin haberlo
+ * abierto.
+ */
+export function rotuloDe(descripcion: Descripcion): string | null {
+  if (descripcion.protegida) return null;
+  const primeraLinea = descripcion.texto.split('\n', 1)[0]?.trim() ?? '';
+  const rotulo = descripcion.titulo || primeraLinea;
+  if (rotulo === '') return descripcion.referencia;
+  // Por letras y no por unidades: cortar un emoji por la mitad lo rompe.
+  const letras = [...rotulo];
+  return letras.length > LARGO_DEL_ROTULO
+    ? `${letras.slice(0, LARGO_DEL_ROTULO).join('').trimEnd()}…`
+    : rotulo;
+}
+
+/**
+ * Cómo se llama aquello de lo que cuelga un registro: la petición de un avance,
+ * el hábito de un día. `null` si no cuelga de nada o no se puede saber.
+ */
+export async function deQueCuelga(
+  llave: LlaveDeContenido & { readonly almacen: Pick<AlmacenLocal, 'obtener'> },
+  registro: Pick<RegistroLocal, 'tipoEntidad' | 'metadatos'>,
+): Promise<string | null> {
+  if (!esTipoDeContenido(registro.tipoEntidad)) return null;
+  const { pertenece } = FICHAS[registro.tipoEntidad];
+  const id = pertenece === undefined ? undefined : registro.metadatos[pertenece.campo];
+  if (pertenece === undefined || typeof id !== 'string') return null;
+
+  const padre = await llave.almacen.obtener(pertenece.tipo, id);
+  return padre === null
+    ? null
+    : rotuloDe(describirContenido(llave, { ...padre, tipo: pertenece.tipo }));
+}

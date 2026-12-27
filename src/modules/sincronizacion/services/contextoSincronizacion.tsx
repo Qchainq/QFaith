@@ -161,8 +161,10 @@ export function ProveedorSincronizacion({
         ({ resumen }) => {
           // Lo que llega de otro dispositivo cambia la base por debajo de las
           // consultas: sin esto no se vería, ni se programarían sus avisos,
-          // hasta volver a abrir la aplicación.
-          if (vigente && resumen !== undefined && resumen.recibidos > 0) {
+          // hasta volver a abrir la aplicación. Tampoco la lista de lo que hay
+          // por decidir, que cambia aunque no llegue nada.
+          if (!vigente || resumen === undefined) return;
+          if (resumen.recibidos + resumen.conflictos + resumen.rechazados > 0) {
             void consultas.invalidateQueries();
           }
         },

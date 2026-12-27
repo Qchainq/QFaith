@@ -12,6 +12,9 @@ import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 export interface PropsPantallaInicio {
+  /** Cuántas cosas cambiaron en dos dispositivos y esperan a que elija. */
+  readonly porDecidir?: number;
+  readonly alAbrirPorDecidir?: () => void;
   readonly alAbrirDiario?: () => void;
   readonly alAbrirHabitos?: () => void;
   readonly alAbrirBiblioteca?: () => void;
@@ -23,6 +26,8 @@ export interface PropsPantallaInicio {
 }
 
 export function PantallaInicio({
+  porDecidir = 0,
+  alAbrirPorDecidir,
   alAbrirDiario,
   alAbrirHabitos,
   alAbrirBiblioteca,
@@ -37,9 +42,18 @@ export function PantallaInicio({
 
   return (
     <PantallaBase titulo={t('navegacion.inicio')}>
-      <Texto nivel="texto" tono="secundario">
-        {t('inicio.sinPendientes')}
-      </Texto>
+      {porDecidir > 0 && alAbrirPorDecidir !== undefined ? (
+        <>
+          <Texto nivel="texto" tono="secundario">
+            {t('porDecidir.aviso', { count: porDecidir })}
+          </Texto>
+          <Boton variante="texto" etiqueta={t('porDecidir.revisar')} onPress={alAbrirPorDecidir} />
+        </>
+      ) : (
+        <Texto nivel="texto" tono="secundario">
+          {t('inicio.sinPendientes')}
+        </Texto>
+      )}
 
       {/* El pulso va primero: es la pregunta del día y lo demás puede esperar. */}
       {alAbrirPulso === undefined ? null : (

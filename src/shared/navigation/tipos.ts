@@ -14,6 +14,7 @@ export type InicioParamList = {
   Sermones: undefined;
   Pulso: undefined;
   Planes: undefined;
+  PorDecidir: undefined;
 };
 
 export type PestanasParamList = {

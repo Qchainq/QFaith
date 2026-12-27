@@ -19,6 +19,8 @@ export interface PropsPantallaPerfil {
   readonly perfil: Perfil | null;
   readonly correo: string;
   readonly eliminacionPendiente: SolicitudEliminacion | null;
+  /** Cuántos cambios esperan a que elija. Sin ninguno, no hay fila. */
+  readonly porDecidir?: number;
   readonly cargando?: boolean;
   readonly alEditar: () => void;
   readonly alAbrirConfiguracion: () => void;
@@ -26,6 +28,7 @@ export interface PropsPantallaPerfil {
   readonly alAbrirEliminacion: () => void;
   readonly alAbrirExportacion: () => void;
   readonly alAbrirSuscripcion: () => void;
+  readonly alAbrirPorDecidir: () => void;
   readonly alCerrarSesion: () => void;
   /** Inyectable para que la prueba no dependa del día en que se ejecute. */
   readonly ahora?: Date;
@@ -35,6 +38,7 @@ export function PantallaPerfil({
   perfil,
   correo,
   eliminacionPendiente,
+  porDecidir = 0,
   cargando = false,
   alEditar,
   alAbrirConfiguracion,
@@ -42,6 +46,7 @@ export function PantallaPerfil({
   alAbrirEliminacion,
   alAbrirExportacion,
   alAbrirSuscripcion,
+  alAbrirPorDecidir,
   alCerrarSesion,
   ahora = new Date(),
 }: PropsPantallaPerfil) {
@@ -74,6 +79,17 @@ export function PantallaPerfil({
                 count: diasHastaElBorrado(eliminacionPendiente, ahora),
               })}
             </Texto>
+          </Superficie>
+        )}
+
+        {porDecidir === 0 ? null : (
+          <Superficie>
+            <Texto nivel="texto">{t('porDecidir.aviso', { count: porDecidir })}</Texto>
+            <Boton
+              variante="texto"
+              etiqueta={t('porDecidir.revisar')}
+              onPress={alAbrirPorDecidir}
+            />
           </Superficie>
         )}
 

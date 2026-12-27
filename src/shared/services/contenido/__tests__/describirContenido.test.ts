@@ -1,0 +1,229 @@
+// Que se reconozca lo que se está mirando, sea lo que sea, y que nada nuevo se
+// quede sin decidir si se enseña.
+import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
+import type { Metadatos } from '@shared/database/tipos';
+import es from '@shared/i18n/locales/es.json';
+import { cifrar, crearClaveContenido } from '@shared/services/crypto/servicioCriptografia';
+import { MAPEO_ENTIDADES } from '@shared/services/supabase/puertoRemotoSupabase';
+
+import { abrirContenido, cerrarConOtroId } from '../abrirContenido';
+import { DOMINIO_POR_TIPO, TIPOS_DE_CONTENIDO, type TipoContenido } from '../catalogo';
+import { deQueCuelga, describirContenido, FICHAS, rotuloDe } from '../describirContenido';
+
+const USUARIO = 'usuario';
+const ID = 'registro';
+const claveHash = new Uint8Array(32).fill(7);
+
+const claves = Object.fromEntries(
+  TIPOS_DE_CONTENIDO.map((tipo) => [
+    DOMINIO_POR_TIPO[tipo],
+    crearClaveContenido(DOMINIO_POR_TIPO[tipo]),
+  ]),
+);
+const llave = {
+  usuarioId: USUARIO,
+  claveDeDominio: (dominio: string) => claves[dominio]!,
+  claveHash: () => claveHash,
+};
+
+const cerrar = (tipo: TipoContenido, contenido: unknown, id = ID) =>
+  cifrar({
+    contenido: JSON.stringify(contenido),
+    clave: llave.claveDeDominio(DOMINIO_POR_TIPO[tipo]),
+    claveHash,
+    vinculo: { usuarioId: USUARIO, tipoEntidad: tipo, entidadId: id },
+  });
+
+const describir = (tipo: TipoContenido, contenido: unknown, metadatos: Metadatos = {}) =>
+  describirContenido(llave, { tipo, id: ID, sobre: cerrar(tipo, contenido), metadatos });
+
+describe('la tabla cubre todo lo que se sincroniza', () => {
+  it.each(TIPOS_DE_CONTENIDO)('%s: cada columna se enseña o se dice que es interna', (tipo) => {
+    const { datos, internos } = FICHAS[tipo];
+    // Una columna nueva sin clasificar dejaría a alguien eligiendo entre dos
+    // versiones que parecen iguales.
+    expect([...Object.keys(datos), ...internos].sort()).toEqual(
+      [...MAPEO_ENTIDADES[tipo]!.columnasMetadatos].sort(),
+    );
+  });
+
+  it.each(TIPOS_DE_CONTENIDO)('%s: todo lo que se enseña tiene su texto', (tipo) => {
+    expect(es.contenido.tipos).toHaveProperty(tipo);
+    Object.entries(FICHAS[tipo].datos).forEach(([campo, formato]) => {
+      expect(es.contenido.campos).toHaveProperty(campo);
+      if (typeof formato === 'object') expect(es).toHaveProperty(formato.opciones);
+    });
+  });
+});
+
+describe('describir', () => {
+  it('una petición: título, texto, personas y datos legibles', () => {
+    const descripcion = describir(
+      'prayers',
+      { titulo: 'Por la entrevista ', detalle: 'Del martes', personas: ['Ana'] },
+      {
+        status: 'answered',
+        category_code: null,
+        reminder_enabled: true,
+        answered_at: '2026-08-02T10:00:00.000Z',
+      },
+    );
+
+    expect(descripcion).toMatchObject({
+      legible: true,
+      titulo: 'Por la entrevista',
+      texto: 'Del martes',
+      lista: ['Ana'],
+      referencia: null,
+      identidad: null,
+      protegida: false,
+    });
+    const valor = (campo: string) => descripcion.datos.find((dato) => dato.campo === campo)?.valor;
+    expect(valor('status')).toMatchObject({ clave: 'oracion.estados.answered' });
+    expect(valor('category_code')).toEqual({ clase: 'vacio' });
+    expect(valor('reminder_enabled')).toMatchObject({ clave: 'contenido.si' });
+    expect(valor('answered_at')).toEqual({ clase: 'literal', texto: '2026-08-02' });
+  });
+
+  it('una opción que este teléfono no conoce se enseña tal cual, no como una clave', () => {
+    const [categoria] = describir('habits', {}, { category_code: 'nueva' }).datos;
+    expect(categoria?.valor).toMatchObject({ siFalta: 'nueva' });
+  });
+
+  it('un «sí o no» que nunca se tocó es «no», y no «sin poner»', () => {
+    const { datos } = describir('memorials', {}, { occurred_on: null });
+    expect(datos).toEqual([
+      { campo: 'occurred_on', valor: { clase: 'vacio' } },
+      { campo: 'is_favorite', valor: expect.objectContaining({ clave: 'contenido.no' }) },
+    ]);
+  });
+
+  it('las horas se escriben sin segundos, vengan de aquí o del servidor', () => {
+    const hora = (valor: string) =>
+      describir('habits', {}, { reminder_time: valor }).datos.find(
+        ({ campo }) => campo === 'reminder_time',
+      )?.valor;
+    expect(hora('08:30:00')).toEqual(hora('08:30'));
+  });
+
+  it.each([
+    ['bible_notes', { chapter_number: 3, verse_start: 16, verse_end: 18 }, 'JHN 3:16-18'],
+    ['bible_notes', { chapter_number: 3, verse_start: null, verse_end: null }, 'JHN 3'],
+    ['bible_bookmarks', { chapter_number: 3, verse_number: 16 }, 'JHN 3:16'],
+    ['bible_bookmarks', { chapter_number: 3, verse_number: null }, 'JHN 3'],
+  ] as const)('%s dice a qué pasaje pertenece', (tipo, pasaje, esperado) => {
+    const { referencia } = describir(tipo, {}, { book_code: 'JHN', ...pasaje });
+    expect(referencia).toBe(esperado);
+  });
+
+  it('un día de un hábito se reconoce por el día', () => {
+    const { identidad } = describir('habit_logs', { nota: '' }, { completion_date: '2026-08-01' });
+    expect(identidad).toEqual({
+      campo: 'completion_date',
+      valor: { clase: 'literal', texto: '2026-08-01' },
+    });
+  });
+
+  it('lo que no se puede abrir lo dice, y no inventa nada', () => {
+    const ajeno = cerrar('prayers', { titulo: 'Secreto' }, 'otro-registro');
+    const descripcion = describirContenido(llave, {
+      tipo: 'prayers',
+      id: ID,
+      sobre: ajeno,
+      metadatos: {},
+    });
+    expect(descripcion).toMatchObject({ legible: false, titulo: '', texto: '', lista: [] });
+  });
+
+  it('lo que no lleva nada escrito es legible', () => {
+    const vacio = { ...cerrar('bible_bookmarks', {}), encryptedPayload: '' };
+    expect(abrirContenido(llave, { tipo: 'bible_bookmarks', id: ID, sobre: vacio })).toEqual({
+      legible: true,
+      contenido: null,
+    });
+  });
+});
+
+describe('el rótulo para una lista', () => {
+  it('es el título; si no hay, la primera línea', () => {
+    expect(rotuloDe(describir('journal_entries', { titulo: 'Hoy', cuerpo: 'Texto' }))).toBe('Hoy');
+    expect(rotuloDe(describir('journal_entries', { titulo: '', cuerpo: 'Una\nDos' }))).toBe('Una');
+  });
+
+  it('si no se escribió nada, el pasaje; y si no hay, nada', () => {
+    const metadatos = { book_code: 'JHN', chapter_number: 3, verse_start: 16, verse_end: 16 };
+    expect(rotuloDe(describir('bible_highlights', { nota: '' }, metadatos))).toBe('JHN 3:16');
+    expect(rotuloDe(describir('spiritual_pulses', { nota: '' }))).toBeNull();
+  });
+
+  it('un texto largo se corta sin partir un emoji', () => {
+    const rotulo = rotuloDe(describir('prayer_updates', { texto: '🙏'.repeat(100) }));
+    expect(rotulo).toBe(`${'🙏'.repeat(80)}…`);
+    expect(rotuloDe(describir('prayer_updates', { texto: 'a'.repeat(80) }))).toBe('a'.repeat(80));
+  });
+
+  it('de lo que está en el Arca no dice nada', () => {
+    const protegida = describir('journal_entries', { titulo: 'Mío' }, { is_ark_protected: true });
+    expect(protegida.protegida).toBe(true);
+    expect(rotuloDe(protegida)).toBeNull();
+  });
+});
+
+describe('de qué cuelga', () => {
+  const guardar = async (tipo: TipoContenido, id: string, contenido: unknown) => {
+    const almacen = crearAlmacenEnMemoria();
+    await almacen.guardar({
+      id,
+      usuarioId: USUARIO,
+      tipoEntidad: tipo,
+      sobre: cerrar(tipo, contenido, id),
+      metadatos: {},
+      version: 1,
+      revisionRemota: 1,
+      estado: 'sincronizado',
+      creadoEn: '2026-08-01T00:00:00.000Z',
+      actualizadoEn: '2026-08-01T00:00:00.000Z',
+      eliminadoEn: null,
+      dispositivoId: null,
+    });
+    return { ...llave, almacen };
+  };
+
+  it('un avance dice de qué petición es', async () => {
+    const dependencias = await guardar('prayers', 'p1', { titulo: 'Por la entrevista' });
+    const de = (metadatos: Metadatos) =>
+      deQueCuelga(dependencias, { tipoEntidad: 'prayer_updates', metadatos });
+
+    expect(await de({ prayer_id: 'p1' })).toBe('Por la entrevista');
+    expect(await de({ prayer_id: 'no-está' })).toBeNull();
+    expect(await de({})).toBeNull();
+  });
+
+  it('lo que no cuelga de nada no lo dice', async () => {
+    const dependencias = await guardar('prayers', 'p1', { titulo: 'x' });
+    expect(
+      await deQueCuelga(dependencias, { tipoEntidad: 'memorials', metadatos: { prayer_id: 'p1' } }),
+    ).toBeNull();
+  });
+});
+
+describe('cerrar con otro identificador', () => {
+  const contenido = { titulo: 'Dos veces', cuerpo: 'Lo mismo', etiquetas: [] };
+
+  it('se abre con el nuevo y no con el viejo', () => {
+    const sobre = cerrar('journal_entries', contenido);
+    const copia = cerrarConOtroId(llave, { tipo: 'journal_entries', id: ID, sobre }, 'nuevo')!;
+
+    const abrir = (id: string) =>
+      abrirContenido(llave, { tipo: 'journal_entries', id, sobre: copia });
+    expect(abrir('nuevo')).toEqual({ legible: true, contenido });
+    expect(abrir(ID)).toEqual({ legible: false });
+    expect(copia.contentHash).toBe(sobre.contentHash);
+    expect(copia.encryptedPayload).not.toBe(sobre.encryptedPayload);
+  });
+
+  it('lo que no se puede abrir no se copia', () => {
+    const sobre = cerrar('journal_entries', contenido, 'otro');
+    expect(cerrarConOtroId(llave, { tipo: 'journal_entries', id: ID, sobre }, 'nuevo')).toBeNull();
+  });
+});

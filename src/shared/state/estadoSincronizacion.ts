@@ -17,8 +17,8 @@ interface EstadoSincronizacion {
   readonly ultimaCorrecta: string | null;
   readonly cambiosSubidos: number;
   readonly cambiosRecibidos: number;
-  /** Conflictos que esperan una decisión del usuario. */
-  readonly conflictosPendientes: number;
+  /** Lo que no se sube hasta que la persona decida algo. */
+  readonly porDecidir: number;
   /**
    * Clave de i18n del último error. Nunca el mensaje técnico: puede llevar
    * dentro identificadores o rutas (invariante 2).
@@ -29,10 +29,11 @@ interface EstadoSincronizacion {
   terminar(resumen: {
     readonly enviados: number;
     readonly recibidos: number;
-    readonly conflictos: number;
     readonly instante: string;
   }): void;
   fallar(claveError: string): void;
+  /** Aparte de `terminar`: lo que hay por decidir no depende de tener red. */
+  anotarPorDecidir(cuantos: number): void;
   reiniciar(): void;
 }
 
@@ -41,7 +42,7 @@ const INICIAL = {
   ultimaCorrecta: null,
   cambiosSubidos: 0,
   cambiosRecibidos: 0,
-  conflictosPendientes: 0,
+  porDecidir: 0,
   claveError: null,
 };
 
@@ -56,13 +57,14 @@ export const useEstadoSincronizacion = create<EstadoSincronizacion>((set) => ({
       ultimaCorrecta: resumen.instante,
       cambiosSubidos: resumen.enviados,
       cambiosRecibidos: resumen.recibidos,
-      conflictosPendientes: resumen.conflictos,
       claveError: null,
     }),
 
   // Un fallo de sincronización no es un fallo del usuario ni le interrumpe:
   // su cambio ya está guardado en local (invariante 4). Solo se anota.
   fallar: (claveError) => set({ fase: 'error', claveError }),
+
+  anotarPorDecidir: (cuantos) => set({ porDecidir: cuantos }),
 
   reiniciar: () => set(INICIAL),
 }));
