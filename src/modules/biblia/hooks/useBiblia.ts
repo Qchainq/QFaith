@@ -35,7 +35,12 @@ import {
  * volver a pedirlo cada vez: es contenido público, y el Documento 9 lo
  * permite expresamente solo para este caso.
  */
-const CACHE_TEXTO_PUBLICO = 24 * 60 * 60 * 1000;
+const TEXTO_PUBLICO = {
+  staleTime: 24 * 60 * 60 * 1000,
+  // Sin esto, lo leído se olvida a los cinco minutos de pasar de capítulo, y
+  // volver atrás sin red diría que no está.
+  gcTime: Infinity,
+};
 
 export const clavesConsulta = {
   traducciones: () => ['biblia', 'traducciones'] as const,
@@ -77,7 +82,7 @@ export function useTraducciones() {
   return useQuery({
     queryKey: clavesConsulta.traducciones(),
     queryFn: () => listarTraducciones(repositorio),
-    staleTime: CACHE_TEXTO_PUBLICO,
+    ...TEXTO_PUBLICO,
   });
 }
 
@@ -87,7 +92,7 @@ export function useLibros(traduccionId: string | null) {
     queryKey: clavesConsulta.libros(traduccionId ?? ''),
     queryFn: () => listarLibros(repositorio, traduccionId ?? ''),
     enabled: traduccionId !== null,
-    staleTime: CACHE_TEXTO_PUBLICO,
+    ...TEXTO_PUBLICO,
   });
 }
 
@@ -112,7 +117,7 @@ export function useCapitulo(parametros: {
         capitulo: parametros.capitulo,
       }),
     enabled: habilitada,
-    staleTime: CACHE_TEXTO_PUBLICO,
+    ...TEXTO_PUBLICO,
   });
 }
 

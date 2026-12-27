@@ -213,25 +213,29 @@ describe('una petición de oración', () => {
 describe('la nota de un capítulo', () => {
   const capitulo = (
     <PantallaCapitulo
-      nombreLibro="Libro de prueba"
-      capitulo={1}
+      titulo="Libro de prueba 2"
       versiculos={[]}
       notas={[]}
       alGuardarNota={nada}
       alEliminarNota={nada}
+      anterior={{ nombre: 'Libro de prueba 1', alIr: salir }}
+      siguiente={{ nombre: 'Libro de prueba 3', alIr: salir }}
       alVolver={salir}
     />
   );
 
-  it.each(['Volver', biblia.volverALibros])('«%s» pregunta si está a medias', (boton) => {
-    renderizar(capitulo);
-    fireEvent.changeText(screen.getByLabelText(biblia.campoNota), 'Para pensarlo');
+  it.each(['Volver', biblia.volverALibros, 'Libro de prueba 1', 'Libro de prueba 3'])(
+    '«%s» pregunta si está a medias',
+    (boton) => {
+      renderizar(capitulo);
+      fireEvent.changeText(screen.getByLabelText(biblia.campoNota), 'Para pensarlo');
 
-    pulsar(boton);
+      pulsar(boton);
 
-    expect(pregunta()).toBeTruthy();
-    expect(salir).not.toHaveBeenCalled();
-  });
+      expect(pregunta()).toBeTruthy();
+      expect(salir).not.toHaveBeenCalled();
+    },
+  );
 
   it('en blanco no pregunta nada', () => {
     renderizar(capitulo);

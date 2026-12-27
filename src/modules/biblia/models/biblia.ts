@@ -49,6 +49,43 @@ export function lugarDeClave(clave: string): Lugar {
   return { traduccionId, libro, capitulo: Number(capitulo) };
 }
 
+/**
+ * El capítulo de antes y el de después. Al acabar un libro sigue el siguiente, como
+ * al pasar la hoja. `null` si no hay más, o si aún no se sabe qué libros hay.
+ */
+export function vecinosDe(
+  libros: readonly Libro[],
+  lugar: Lugar,
+): { readonly anterior: Lugar | null; readonly siguiente: Lugar | null } {
+  const { traduccionId, capitulo } = lugar;
+  const posicion = libros.findIndex(({ codigo }) => codigo === lugar.libro);
+  const libro = libros[posicion];
+  if (libro === undefined) return { anterior: null, siguiente: null };
+
+  const deAntes = libros[posicion - 1];
+  const deDespues = libros[posicion + 1];
+  const en = (codigo: string, numero: number): Lugar => ({
+    traduccionId,
+    libro: codigo,
+    capitulo: numero,
+  });
+
+  return {
+    anterior:
+      capitulo > 1
+        ? en(libro.codigo, capitulo - 1)
+        : deAntes === undefined
+          ? null
+          : en(deAntes.codigo, deAntes.capitulos),
+    siguiente:
+      capitulo < libro.capitulos
+        ? en(libro.codigo, capitulo + 1)
+        : deDespues === undefined
+          ? null
+          : en(deDespues.codigo, 1),
+  };
+}
+
 /** Dónde está una nota. Se guarda en claro para poder situarla sin descifrar. */
 export interface Referencia {
   readonly libro: string;

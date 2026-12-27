@@ -36,9 +36,15 @@ import {
   type Versiculo,
 } from '../models/biblia';
 
+export interface OtroCapitulo {
+  /** «Salmos 2». */
+  readonly nombre: string;
+  readonly alIr: () => void;
+}
+
 export interface PropsPantallaCapitulo {
-  readonly nombreLibro: string;
-  readonly capitulo: number;
+  /** «Salmos 1». */
+  readonly titulo: string;
   readonly versiculos: readonly Versiculo[];
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
@@ -59,13 +65,15 @@ export interface PropsPantallaCapitulo {
   readonly alMarcar?: () => void;
   readonly marcadorId?: string | null;
   readonly alQuitarMarcador?: (id: string) => void;
+  /** `null` cuando no hay a dónde ir. */
+  readonly anterior: OtroCapitulo | null;
+  readonly siguiente: OtroCapitulo | null;
   readonly alVolver: () => void;
   readonly alReintentar?: () => void;
 }
 
 export function PantallaCapitulo({
-  nombreLibro,
-  capitulo,
+  titulo,
   versiculos,
   fallo = null,
   notas,
@@ -82,6 +90,8 @@ export function PantallaCapitulo({
   alMarcar,
   marcadorId = null,
   alQuitarMarcador,
+  anterior,
+  siguiente,
   alVolver,
   alReintentar,
 }: PropsPantallaCapitulo) {
@@ -102,8 +112,6 @@ export function PantallaCapitulo({
   // Qué versículo tiene abierta la paleta. Uno cada vez: dos abiertas a la vez
   // taparían el texto, que es lo que se ha venido a leer.
   const [eligiendo, setEligiendo] = useState<number | null>(null);
-
-  const titulo = `${nombreLibro} ${capitulo}`;
 
   const guardar = () =>
     intentar(async () => {
@@ -153,6 +161,33 @@ export function PantallaCapitulo({
       />
     </Seccion>
   );
+
+  // Dicen a dónde llevan: al acabar un libro, el siguiente capítulo es de otro.
+  const pasarDeCapitulo =
+    anterior === null && siguiente === null ? null : (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.espaciado.sm }}>
+        {anterior === null ? null : (
+          <BotonDeSalida
+            variante="secundario"
+            icono="volver"
+            etiqueta={anterior.nombre}
+            accessibilityHint={t('biblia.capituloAnterior')}
+            onPress={anterior.alIr}
+            estilo={{ flexGrow: 1 }}
+          />
+        )}
+        {siguiente === null ? null : (
+          <BotonDeSalida
+            variante="secundario"
+            iconoFinal="seguir"
+            etiqueta={siguiente.nombre}
+            accessibilityHint={t('biblia.capituloSiguiente')}
+            onPress={siguiente.alIr}
+            estilo={{ flexGrow: 1 }}
+          />
+        )}
+      </View>
+    );
 
   // Es lo único que viene de fuera. Las notas están en el teléfono, y ni esperan a
   // que llegue ni desaparecen si no llega.
@@ -271,6 +306,8 @@ export function PantallaCapitulo({
       <Desplazable separacion="lg">
         {notasPrimero ? misNotas : null}
         {elTexto()}
+        {/* También sin texto: lo escrito en los demás capítulos sí está aquí. */}
+        {pasarDeCapitulo}
         {notasPrimero ? null : misNotas}
 
         <BotonDeSalida variante="texto" etiqueta={t('biblia.volverALibros')} onPress={alVolver} />

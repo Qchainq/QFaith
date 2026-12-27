@@ -29,6 +29,8 @@ export interface PropsBoton extends Pick<AccessibilityProps, 'accessibilityHint'
   readonly onPress: () => void;
   readonly variante?: VarianteBoton;
   readonly icono?: NombreIcono;
+  /** Detrás del texto: hacia dónde lleva. */
+  readonly iconoFinal?: NombreIcono;
   /** Quita o termina algo. Cambia el color, no la forma: sigue siendo el mismo. */
   readonly destructivo?: boolean;
   readonly deshabilitado?: boolean;
@@ -41,6 +43,7 @@ export function Boton({
   onPress,
   variante = 'primario',
   icono,
+  iconoFinal,
   destructivo = false,
   deshabilitado = false,
   cargando = false,
@@ -101,6 +104,9 @@ export function Boton({
             <Texto nivel="boton" style={[styles.texto, { color: colorTexto }]}>
               {etiqueta}
             </Texto>
+            {iconoFinal === undefined ? null : (
+              <Icono nombre={iconoFinal} color={colorTexto} tamano={19} />
+            )}
           </>
         )}
       </View>

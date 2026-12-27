@@ -68,6 +68,21 @@ describe('Boton', () => {
     expect(screen.queryByText('Guardar')).toBeNull();
   });
 
+  it('el icono final va detrás del texto, y el otro delante', () => {
+    const enOrden = (): string[] =>
+      screen.UNSAFE_root.findAll(({ type }) => type === Icono || type === Texto).map(
+        ({ type, props }) => (type === Icono ? String(props['nombre']) : 'texto'),
+      );
+
+    const { rerender } = renderizar(
+      <Boton etiqueta="Rut 3" iconoFinal="seguir" onPress={jest.fn()} />,
+    );
+    expect(enOrden()).toEqual(['texto', 'seguir']);
+
+    rerender(<Boton etiqueta="Rut 1" icono="volver" onPress={jest.fn()} />);
+    expect(enOrden()).toEqual(['volver', 'texto']);
+  });
+
   it('responde al gesto sin quedarse encogido', () => {
     renderizar(<Boton etiqueta="Guardar" onPress={jest.fn()} />);
     const boton = screen.getByRole('button', { name: 'Guardar' });

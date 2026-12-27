@@ -25,6 +25,7 @@ import {
   claveDeLugar,
   esquemaContenidoNota,
   lugarDeClave,
+  vecinosDe,
   type ContenidoNota,
   type Lugar,
 } from '../models/biblia';
@@ -68,6 +69,14 @@ export function BibliaContenedor({ porSeguir }: PropsBibliaContenedor = {}) {
   const marcar = useMarcar();
   const quitarMarcador = useQuitarMarcador();
 
+  /** A otro capítulo, o a los libros. Lo que falló en este se queda en este. */
+  const irA = (otro: Lugar | null): void => {
+    for (const accion of [subrayar, quitarSubrayado, marcar, quitarMarcador, eliminar]) {
+      accion.reset();
+    }
+    setLugar(otro);
+  };
+
   if (lugar === null) {
     return (
       <PantallaLibros
@@ -88,29 +97,28 @@ export function BibliaContenedor({ porSeguir }: PropsBibliaContenedor = {}) {
     );
   }
 
-  const nombreLibro =
-    libros.data?.find(({ codigo }) => codigo === lugar.libro)?.nombre ??
-    nombreDeLibro(t, lugar.libro);
-  const volver = (): void => {
-    for (const accion of [subrayar, quitarSubrayado, marcar, quitarMarcador, eliminar]) {
-      accion.reset();
-    }
-    setLugar(null);
+  const nombreDe = ({ libro: buscado, capitulo: numero }: Lugar): string => {
+    const nombre =
+      libros.data?.find(({ codigo }) => codigo === buscado)?.nombre ?? nombreDeLibro(t, buscado);
+    return `${nombre} ${numero}`;
   };
+  const volver = (): void => irA(null);
+  const { anterior, siguiente } = vecinosDe(libros.data ?? [], lugar);
+  const paso = (otro: Lugar | null) =>
+    otro === null ? null : { nombre: nombreDe(otro), alIr: () => irA(otro) };
 
   return (
     <FormularioAbierto<ContenidoNota, never>
       tipo="bible_notes"
       clave={claveDeLugar(lugar)}
       esquema={esquemaContenidoNota}
-      titulo={`${nombreLibro} ${capitulo}`}
+      titulo={nombreDe(lugar)}
       alVolver={volver}
       alTocar={setSinGuardar}
     >
       {({ aMedias }) => (
         <PantallaCapitulo
-          nombreLibro={nombreLibro}
-          capitulo={capitulo}
+          titulo={nombreDe(lugar)}
           versiculos={versiculos.data ?? []}
           notas={notas.data ?? []}
           subrayados={subrayados.data ?? []}
@@ -158,6 +166,8 @@ export function BibliaContenedor({ porSeguir }: PropsBibliaContenedor = {}) {
             });
           }}
           alEliminarNota={(id) => eliminar.mutate(id)}
+          anterior={paso(anterior)}
+          siguiente={paso(siguiente)}
           alVolver={volver}
         />
       )}

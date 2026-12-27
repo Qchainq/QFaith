@@ -187,6 +187,187 @@ describe('sin conexión', () => {
   });
 });
 
+describe('pasar de capítulo', () => {
+  const { biblia, salida } = es;
+  const boton = (nombre: string) => screen.queryByRole('button', { name: nombre });
+  const pulsar = async (nombre: string) =>
+    void fireEvent.press(await screen.findByRole('button', { name: nombre }));
+  const estaEn = async (titulo: string) => {
+    expect(await screen.findByRole('header', { name: titulo })).toBeTruthy();
+    // El título sale antes de saber si había algo a medias.
+    await screen.findByLabelText(biblia.campoNota);
+  };
+  /** El texto de cada capítulo dice de cuál es. */
+  const versiculo = (libro: string, capitulo: number) => `Un versículo de ${libro} ${capitulo}.`;
+
+  beforeEach(() => {
+    const otras = mockPeticion.getMockImplementation();
+    mockPeticion.mockImplementation(async (peticion: { ruta: string }) => {
+      const { ruta } = peticion;
+      if (ruta.includes('bible_books')) {
+        const libro = (codigo: string, orden: number, capitulos: number) => ({
+          book_code: codigo,
+          book_name: `Libro ${codigo}`,
+          testament: 'nuevo',
+          book_order: orden,
+          chapter_count: capitulos,
+        });
+        return {
+          estado: 200,
+          codigo: null,
+          filas: [libro('UNO', 1, 2), libro('DOS', 2, 1), libro('TRES', 3, 2)],
+        };
+      }
+      if (ruta.includes('bible_verses')) {
+        const codigo = /book_code=eq\.(\w+)/.exec(ruta)?.[1] ?? '';
+        const numero = Number(/chapter_number=eq\.(\d+)/.exec(ruta)?.[1]);
+        return {
+          estado: 200,
+          codigo: null,
+          filas: [
+            {
+              book_code: codigo,
+              chapter_number: numero,
+              verse_number: 1,
+              verse_text: versiculo(codigo, numero),
+            },
+          ],
+        };
+      }
+      return otras?.(peticion);
+    });
+  });
+
+  const abrir = async (libro: string): Promise<void> => {
+    montar();
+    await pulsar('Traducción de prueba');
+    await pulsar(libro);
+    await estaEn(`${libro} 1`);
+  };
+
+  it('adelante y atrás, cada uno con su texto', async () => {
+    await abrir('Libro UNO');
+    expect(await screen.findByText(new RegExp(versiculo('UNO', 1)))).toBeTruthy();
+
+    await pulsar('Libro UNO 2');
+    await estaEn('Libro UNO 2');
+    expect(await screen.findByText(new RegExp(versiculo('UNO', 2)))).toBeTruthy();
+    expect(screen.queryByText(new RegExp(versiculo('UNO', 1)))).toBeNull();
+
+    await pulsar('Libro UNO 1');
+    await estaEn('Libro UNO 1');
+    expect(await screen.findByText(new RegExp(versiculo('UNO', 1)))).toBeTruthy();
+  });
+
+  it('al acabar un libro sigue el siguiente, y al volver se entra por el final', async () => {
+    await abrir('Libro UNO');
+    await pulsar('Libro UNO 2');
+    await pulsar('Libro DOS 1');
+    await estaEn('Libro DOS 1');
+    expect(await screen.findByText(new RegExp(versiculo('DOS', 1)))).toBeTruthy();
+
+    await pulsar('Libro UNO 2');
+    await estaEn('Libro UNO 2');
+  });
+
+  it('en los extremos no ofrece ir a donde no hay nada', async () => {
+    await abrir('Libro UNO');
+    const alPrincipio = screen.getAllByRole('button').map((uno) => uno.props.accessibilityHint);
+    expect(alPrincipio).toContain(biblia.capituloSiguiente);
+    expect(alPrincipio).not.toContain(biblia.capituloAnterior);
+
+    await pulsar('Volver');
+    await pulsar('Libro TRES');
+    await pulsar('Libro TRES 2');
+    await estaEn('Libro TRES 2');
+    const alFinal = screen.getAllByRole('button').map((uno) => uno.props.accessibilityHint);
+    expect(alFinal).toContain(biblia.capituloAnterior);
+    expect(alFinal).not.toContain(biblia.capituloSiguiente);
+  });
+
+  it('volver lleva a los libros, no al capítulo de antes', async () => {
+    await abrir('Libro UNO');
+    await pulsar('Libro UNO 2');
+    await estaEn('Libro UNO 2');
+
+    await pulsar('Volver');
+
+    expect(await screen.findByRole('button', { name: 'Libro TRES' })).toBeTruthy();
+  });
+
+  it('cada nota se queda en su capítulo', async () => {
+    await abrir('Libro UNO');
+    fireEvent.changeText(screen.getByLabelText(biblia.campoNota), 'La del primero');
+    await pulsar(biblia.guardarNota);
+    expect(await screen.findByText('La del primero')).toBeTruthy();
+
+    await pulsar('Libro UNO 2');
+    await estaEn('Libro UNO 2');
+    expect(await screen.findByText(biblia.sinNotas)).toBeTruthy();
+    expect(screen.queryByText('La del primero')).toBeNull();
+    fireEvent.changeText(screen.getByLabelText(biblia.campoNota), 'La del segundo');
+    await pulsar(biblia.guardarNota);
+    expect(await screen.findByText('La del segundo')).toBeTruthy();
+
+    const notas = await sincronizacion.almacen.listar('bible_notes');
+    expect(notas.map(({ metadatos }) => metadatos['chapter_number']).sort()).toEqual([1, 2]);
+  });
+
+  it('con una nota a medias pregunta antes, y seguir la deja como estaba', async () => {
+    await abrir('Libro UNO');
+    fireEvent.changeText(screen.getByLabelText(biblia.campoNota), 'Sin terminar');
+
+    await pulsar('Libro UNO 2');
+    expect(await screen.findByText(salida.titulo)).toBeTruthy();
+    await pulsar(salida.seguir);
+    await estaEn('Libro UNO 1');
+    expect(screen.getByLabelText(biblia.campoNota).props.value).toBe('Sin terminar');
+
+    await pulsar('Libro UNO 2');
+    await pulsar(salida.salir);
+    await estaEn('Libro UNO 2');
+    expect((await screen.findByLabelText(biblia.campoNota)).props.value).toBe('');
+    await waitFor(async () => expect(await sincronizacion.almacen.listarBorradores()).toEqual([]));
+  });
+
+  it('lo que falló en un capítulo no se enseña en otro', async () => {
+    await abrir('Libro UNO');
+    jest
+      .spyOn(sincronizacion.motor, 'registrarCambioLocal')
+      .mockRejectedValueOnce(new Error('disco lleno'));
+    await pulsar(biblia.marcas.marcar);
+    expect(await screen.findByText(es.errores.cambio)).toBeTruthy();
+
+    await pulsar('Libro UNO 2');
+    await estaEn('Libro UNO 2');
+    expect(screen.queryByText(es.errores.cambio)).toBeNull();
+    jest.restoreAllMocks();
+  });
+
+  it('sin red se puede seguir pasando: las notas de los demás están aquí', async () => {
+    await abrir('Libro UNO');
+    mockPeticion.mockImplementation(async () => ({ estado: 503, codigo: null, filas: [] }));
+
+    await pulsar('Libro UNO 2');
+    await estaEn('Libro UNO 2');
+    expect(await screen.findByText(biblia.sinConexion)).toBeTruthy();
+
+    await pulsar('Libro UNO 1');
+    // Este ya se había leído.
+    expect(await screen.findByText(new RegExp(versiculo('UNO', 1)))).toBeTruthy();
+  });
+
+  it('mientras no se sabe qué libros hay, no inventa a dónde ir', async () => {
+    mockPeticion.mockImplementation(async () => ({ estado: 503, codigo: null, filas: [] }));
+
+    montar({ clave: 't1:UNO:2' });
+
+    expect(await screen.findByText(biblia.sinConexion)).toBeTruthy();
+    expect(boton('UNO 1')).toBeNull();
+    expect(boton('UNO 3')).toBeNull();
+  });
+});
+
 describe('una nota a medias', () => {
   const NOTA = 'Esto me recordó a mi hermano.';
   const EL_CAPITULO = 't1:LBR:1';
