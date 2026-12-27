@@ -1,5 +1,16 @@
 // Contenedor del módulo: conecta las pantallas puras con los hooks.
 import { useState } from 'react';
+import { Linking } from 'react-native';
+
+import {
+  usePedirPermisoNotificaciones,
+  useSituacionDeAviso,
+} from '@modules/notificaciones/hooks/useRecordatorios';
+import { usePreferenciasDeAviso } from '@modules/notificaciones/services/contextoNotificaciones';
+import { useGuardarAjustes } from '@modules/perfil/hooks/usePerfil';
+import { esErrorApp } from '@shared/errores/erroresApp';
+import { SILENCIO_POR_DEFECTO, LIMITES_MAXIMOS } from '@shared/services/notificaciones/politica';
+import { aHora } from '@shared/services/notificaciones/programacion';
 
 import {
   useAlternarHoy,
@@ -28,7 +39,16 @@ export function HabitosContenedor() {
   const alternar = useAlternarHoy();
   const eliminar = useEliminarHabito();
 
-  const volver = (): void => setVista({ nombre: 'lista' });
+  const situacionDe = useSituacionDeAviso();
+  const pedirPermiso = usePedirPermisoNotificaciones();
+  const preferencias = usePreferenciasDeAviso();
+  const ajustes = useGuardarAjustes();
+  const silencio = preferencias?.silencio ?? SILENCIO_POR_DEFECTO;
+
+  const volver = (): void => {
+    ajustes.reset();
+    setVista({ nombre: 'lista' });
+  };
 
   if (vista.nombre === 'lista') {
     const resumenes: Record<string, ResumenHabito | undefined> = {};
@@ -58,8 +78,26 @@ export function HabitosContenedor() {
       {...(enEdicion === undefined ? {} : { habito: enEdicion })}
       guardando={guardar.isPending}
       alGuardar={async (borrador: BorradorHabito) => {
-        await guardar.mutateAsync(borrador);
+        const guardado = await guardar.mutateAsync(borrador);
+        // El hábito ya está guardado: diga lo que diga la persona, o falle el
+        // teléfono, no se pierde. El formulario ya ha explicado para qué es.
+        if (situacionDe(guardado) === 'porPedir') {
+          await pedirPermiso.mutateAsync().catch(() => undefined);
+        }
         volver();
+      }}
+      avisos={{
+        situacionDe,
+        silencio: { desde: aHora(silencio.desdeMinuto), hasta: aHora(silencio.hastaMinuto) },
+        maximo: (preferencias?.limites ?? LIMITES_MAXIMOS).espiritualesAlDia,
+        error:
+          ajustes.error === null
+            ? null
+            : esErrorApp(ajustes.error)
+              ? ajustes.error.claveMensaje
+              : 'errores.generico',
+        alEncender: () => ajustes.mutate({ notificaciones: true }),
+        alAbrirAjustes: () => void Linking.openSettings(),
       }}
       alCancelar={volver}
       {...(enEdicion === undefined

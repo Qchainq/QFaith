@@ -12,24 +12,30 @@
 // desde el sitio donde más a mano está el texto de verdad.
 import type { Ruta } from './cargaRemota';
 import type { Categoria } from './politica';
+import type { DiaSemana, MinutoDelDia } from './programacion';
 
 /** Permiso del sistema para mostrar notificaciones. */
 export const PERMISOS = ['concedido', 'denegado', 'sinDecidir'] as const;
 export type Permiso = (typeof PERMISOS)[number];
 
+/** Cada cuánto lo repite el sistema. Uno semanal es siempre de un solo día. */
+export type Cadencia =
+  | { readonly tipo: 'diaria' }
+  | { readonly tipo: 'semanal'; readonly dia: DiaSemana }
+  | { readonly tipo: 'mensual'; readonly dia: number };
+
 /** Un aviso listo para programar. Sin texto libre: solo claves. */
 export interface AvisoProgramable {
   /**
    * Identificador estable. Programar dos veces el mismo sustituye, no suma.
-   *
-   * Lo genera `identificadorDeAviso`, y es lo que hace idempotentes a las
-   * tareas de fondo (Documento 13).
    */
   readonly id: string;
   readonly categoria: Categoria;
   readonly claveTitulo: string;
   readonly claveCuerpo: string;
-  readonly instante: Date;
+  /** Hora local. El sistema la mantiene aunque cambie la hora o el país. */
+  readonly minutoDelDia: MinutoDelDia;
+  readonly cadencia: Cadencia;
   /** A dónde lleva al tocarlo. De la lista cerrada. */
   readonly ruta: Ruta;
   /** Identificador opaco de la entidad, para poder abrirla. Nunca contenido. */

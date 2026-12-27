@@ -32,24 +32,18 @@ export async function guardarHabito(
   repositorio: RepositorioHabitos,
   borrador: BorradorHabito,
 ): Promise<Habito> {
-  const validado = esquemaBorradorHabito.safeParse({
-    titulo: borrador.titulo,
-    descripcion: borrador.descripcion,
-    categoria: borrador.categoria ?? null,
-    frecuencia: borrador.frecuencia ?? 'daily',
-    configuracion: borrador.configuracion ?? { dias: [] },
-    fechaInicio: borrador.fechaInicio ?? fechaDeHoy(),
-  });
+  // Al editar, lo que no se menciona se queda como estaba: rellenarlo aquí
+  // movía la fecha de inicio a hoy cada vez que alguien corregía el título.
+  const datos: BorradorHabito =
+    borrador.id === undefined ? { fechaInicio: fechaDeHoy(), ...borrador } : borrador;
 
+  const validado = esquemaBorradorHabito.safeParse(datos);
   if (!validado.success) {
     throw errorValidacion(validado.error.issues[0]?.message ?? 'errores.validacion');
   }
 
-  return repositorio.guardar({
-    ...(borrador.id === undefined ? {} : { id: borrador.id }),
-    ...validado.data,
-    ...(borrador.activo === undefined ? {} : { activo: borrador.activo }),
-  });
+  const { titulo, descripcion } = validado.data;
+  return repositorio.guardar({ ...datos, titulo, descripcion });
 }
 
 /** Alterna el día de hoy: si estaba cumplido lo retira, si no lo marca. */

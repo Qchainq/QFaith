@@ -30,7 +30,9 @@ const mockServidor: {
   sesion: 'vigente' | 'cerrada';
   guardada: boolean;
   sobres: FilaSobre[];
-} = { red: true, sesion: 'vigente', guardada: true, sobres: [] };
+  /** Lo que se haya cambiado de los ajustes de partida. */
+  ajustes: Record<string, unknown>;
+} = { red: true, sesion: 'vigente', guardada: true, sobres: [], ajustes: {} };
 
 jest.mock('@shared/services/supabase/clienteSupabase', () => ({
   claveDeSesion: () => 'sesion',
@@ -72,11 +74,32 @@ const mockAbrirBase = async () => {
 };
 jest.mock('expo-sqlite', () => ({ openDatabaseAsync: () => mockAbrirBase() }));
 
-// El sistema de avisos no existe fuera de un teléfono.
+// El sistema de avisos no existe fuera de un teléfono. Como el de verdad,
+// recuerda lo programado y el permiso aunque la aplicación se cierre.
+const mockAvisos = {
+  permiso: 'undetermined',
+  preguntas: 0,
+  programados: new Map<string, { readonly identifier: string; readonly trigger: unknown }>(),
+};
 jest.mock('expo-notifications', () => ({
-  getPermissionsAsync: async () => ({ status: 'undetermined' }),
-  getAllScheduledNotificationsAsync: async () => [],
-  cancelAllScheduledNotificationsAsync: async () => undefined,
+  AndroidImportance: { DEFAULT: 5 },
+  SchedulableTriggerInputTypes: { DAILY: 'daily', WEEKLY: 'weekly', MONTHLY: 'monthly' },
+  setNotificationHandler: () => undefined,
+  setNotificationChannelAsync: async () => null,
+  getPermissionsAsync: async () => ({ status: mockAvisos.permiso, canAskAgain: true }),
+  requestPermissionsAsync: async () => {
+    mockAvisos.preguntas += 1;
+    mockAvisos.permiso = 'granted';
+    return { status: 'granted', canAskAgain: true };
+  },
+  scheduleNotificationAsync: async (aviso: { identifier: string; trigger: unknown }) => {
+    mockAvisos.programados.set(aviso.identifier, aviso);
+  },
+  cancelScheduledNotificationAsync: async (id: string) => {
+    mockAvisos.programados.delete(id);
+  },
+  getAllScheduledNotificationsAsync: async () => [...mockAvisos.programados.values()],
+  cancelAllScheduledNotificationsAsync: async () => mockAvisos.programados.clear(),
 }));
 
 const AJUSTES = {
@@ -118,7 +141,12 @@ const servidor: typeof fetch = async (entrada, opciones) => {
     ({ status: 200, text: async () => JSON.stringify(filas) }) as Response;
 
   if (ruta.startsWith('devices')) return responder([{ id: 'dispositivo-1' }]);
-  if (ruta.startsWith('user_settings')) return responder([AJUSTES]);
+  if (ruta.startsWith('user_settings')) {
+    if (opciones?.method === 'POST') {
+      Object.assign(mockServidor.ajustes, JSON.parse(String(opciones.body)));
+    }
+    return responder([{ ...AJUSTES, ...mockServidor.ajustes }]);
+  }
   if (ruta.startsWith('user_key_envelopes')) {
     if (opciones?.method !== 'POST') return responder(mockServidor.sobres);
     mockServidor.sobres.push(...(JSON.parse(String(opciones.body)) as FilaSobre[]));
@@ -161,7 +189,15 @@ async function escribirEnElDiario(titulo: string): Promise<void> {
 beforeEach(async () => {
   (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen.clear();
   mockBase = undefined;
-  Object.assign(mockServidor, { red: true, sesion: 'vigente', guardada: true, sobres: [] });
+  Object.assign(mockServidor, {
+    red: true,
+    sesion: 'vigente',
+    guardada: true,
+    sobres: [],
+    ajustes: {},
+  });
+  Object.assign(mockAvisos, { permiso: 'undetermined', preguntas: 0 });
+  mockAvisos.programados.clear();
   jest.spyOn(globalThis, 'fetch').mockImplementation(servidor);
   await guardarAjustesBloqueo(mockUsuario.id, { pedirAlAbrir: false, segundosDeEspera: 0 });
   await crearCuentaEnElServidor();
@@ -237,4 +273,36 @@ it('quien cierra sesión sin red no vuelve a entrar al abrir', async () => {
   abrirDesdeCero();
   await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('onboarding'));
   expect(screen.queryByRole('button', { name: 'Diario espiritual' })).toBeNull();
+});
+
+it('un recordatorio se pone, se cambia sin red y desaparece al salir', async () => {
+  const cuando = () => [...mockAvisos.programados.values()].map(({ trigger }) => trigger);
+  const cadaDia = (hour: number) => [expect.objectContaining({ type: 'daily', hour, minute: 0 })];
+  const guardar = () => fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+
+  // La cuenta tiene los avisos apagados: se encienden desde el formulario.
+  const primera = abrirDesdeCero();
+  fireEvent.press(await screen.findByRole('button', { name: 'Hábitos' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
+  fireEvent.changeText(screen.getByLabelText(/Qué quieres cultivar/), 'Leer');
+  fireEvent(screen.getByLabelText('Recordármelo'), 'valueChange', true);
+  fireEvent.press(await screen.findByRole('button', { name: 'Encender los avisos' }));
+  await screen.findByText(/el teléfono te pedirá permiso/);
+  guardar();
+  await waitFor(() => expect(cuando()).toEqual(cadaDia(8)));
+  expect(mockAvisos.preguntas).toBe(1);
+  primera.cerrar();
+
+  mockServidor.red = false;
+  abrirDesdeCero();
+  fireEvent.press(await screen.findByRole('button', { name: 'Hábitos' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Leer' }));
+  expect(cuando()).toEqual(cadaDia(8));
+  fireEvent.changeText(await screen.findByLabelText('¿A qué hora?'), '21');
+  guardar();
+  await waitFor(() => expect(cuando()).toEqual(cadaDia(21)));
+
+  fireEvent.press(await screen.findByRole('button', { name: /^Perfil/ }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+  await waitFor(() => expect(cuando()).toEqual([]));
 });

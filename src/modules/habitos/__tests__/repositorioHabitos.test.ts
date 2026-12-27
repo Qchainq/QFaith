@@ -56,10 +56,6 @@ const BORRADOR = {
 
 describe('recordatorio', () => {
   it('se puede poner al crear el hábito', async () => {
-    // No se podía: `BorradorHabito` no aceptaba estos dos campos, así que el
-    // repositorio los leía y los guardaba pero siempre valían `false` y
-    // `null`. Un hábito no podía tener recordatorio de ninguna manera, y no
-    // se vio hasta montar el recorrido hasta el sistema de notificaciones.
     const { repositorio } = montar();
 
     const habito = await repositorio.guardar({
@@ -69,6 +65,20 @@ describe('recordatorio', () => {
     });
 
     expect(habito.recordatorioActivo).toBe(true);
+    expect(habito.horaRecordatorio).toBe('08:00');
+  });
+
+  it('entiende la hora como la devuelve Postgres, con segundos', async () => {
+    // Llega así desde otro dispositivo. Sin recortarla el recordatorio se
+    // descartaba por ilegible, sin decir nada.
+    const { repositorio } = montar();
+
+    const habito = await repositorio.guardar({
+      ...BORRADOR,
+      recordatorioActivo: true,
+      horaRecordatorio: '08:00:00',
+    });
+
     expect(habito.horaRecordatorio).toBe('08:00');
   });
 

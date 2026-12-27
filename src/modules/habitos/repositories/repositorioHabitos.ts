@@ -104,7 +104,8 @@ export function crearRepositorioHabitos(dependencias: DependenciasRepositorioHab
       fechaInicio: textoONulo(registro.metadatos.start_date) ?? registro.creadoEn.slice(0, 10),
       fechaFin: textoONulo(registro.metadatos.end_date),
       recordatorioActivo: registro.metadatos.reminder_enabled === true,
-      horaRecordatorio: textoONulo(registro.metadatos.reminder_time),
+      // Postgres devuelve «08:00:00» aunque se le mandara «08:00».
+      horaRecordatorio: textoONulo(registro.metadatos.reminder_time)?.slice(0, 5) ?? null,
       activo: registro.metadatos.is_active !== false,
       creadoEn: registro.creadoEn,
       actualizadoEn: registro.actualizadoEn,

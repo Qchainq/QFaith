@@ -2,7 +2,7 @@
 // (invariante 12). Estas pruebas la fijan para que no se erosione.
 import { esErrorApp } from '@shared/errores/erroresApp';
 
-import { cumplidosRecientes } from '../models/habito';
+import { cumplidosRecientes, fechaDeHoy } from '../models/habito';
 import type { RepositorioHabitos } from '../repositories/repositorioHabitos';
 import { alternarHoy, guardarHabito, resumirHabito } from '../use-cases/gestionHabitos';
 
@@ -54,6 +54,41 @@ describe('guardar', () => {
     await guardarHabito(repositorio, { ...VALIDO, descripcion: '', categoria: null });
 
     expect(guardar).toHaveBeenCalled();
+  });
+
+  it('uno nuevo empieza hoy; editarlo no cambia lo que no se menciona', async () => {
+    // Al corregir un título se movía la fecha de inicio a hoy y se borraban
+    // los días elegidos, y con ellos el día en que avisa.
+    const { repositorio, guardar } = repositorioFalso();
+    const texto = { titulo: ' Leer ', descripcion: '' };
+
+    await guardarHabito(repositorio, texto);
+    await guardarHabito(repositorio, { ...texto, id: 'h' });
+
+    expect(guardar).toHaveBeenNthCalledWith(1, {
+      titulo: 'Leer',
+      descripcion: '',
+      fechaInicio: fechaDeHoy(),
+    });
+    expect(guardar).toHaveBeenNthCalledWith(2, { id: 'h', titulo: 'Leer', descripcion: '' });
+  });
+
+  it('el recordatorio llega al repositorio', async () => {
+    const { repositorio, guardar } = repositorioFalso();
+    const aviso = { recordatorioActivo: true, horaRecordatorio: '08:00' };
+
+    await guardarHabito(repositorio, { ...VALIDO, ...aviso });
+
+    expect(guardar).toHaveBeenCalledWith(expect.objectContaining(aviso));
+  });
+
+  it.each([null, '25:00', '8'])('no guarda un recordatorio sin hora válida (%s)', async (hora) => {
+    const { repositorio, guardar } = repositorioFalso();
+
+    await expect(
+      guardarHabito(repositorio, { ...VALIDO, recordatorioActivo: true, horaRecordatorio: hora }),
+    ).rejects.toMatchObject({ claveMensaje: 'habitos.errores.horaInvalida' });
+    expect(guardar).not.toHaveBeenCalled();
   });
 });
 

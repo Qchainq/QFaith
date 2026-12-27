@@ -4,12 +4,14 @@
 // lleva su propia nota porque es el que más suspicacia despierta con razón:
 // está apagado por defecto y nunca incluye nada de lo que la persona escribe.
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Switch, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { Boton } from '@shared/components/Boton';
+import { Interruptor } from '@shared/components/Interruptor';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import { aHora } from '@shared/services/notificaciones/programacion';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import { TEMAS, type Ajustes, type Tema } from '../models/perfil';
@@ -28,33 +30,6 @@ export interface PropsPantallaConfiguracion {
   readonly alVolver: () => void;
 }
 
-function Interruptor({
-  etiqueta,
-  valor,
-  alCambiar,
-}: {
-  readonly etiqueta: string;
-  readonly valor: boolean;
-  readonly alCambiar: (valor: boolean) => void;
-}) {
-  const tema = useTema();
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: tema.espaciado.sm,
-      }}
-    >
-      <View style={{ flex: 1 }}>
-        <Texto nivel="texto">{etiqueta}</Texto>
-      </View>
-      <Switch accessibilityLabel={etiqueta} value={valor} onValueChange={alCambiar} />
-    </View>
-  );
-}
-
 /**
  * Horas de inicio del silencio que se ofrecen, en minutos locales.
  *
@@ -66,10 +41,6 @@ const INICIOS_DE_SILENCIO = [21 * 60, 22 * 60, 23 * 60, 0] as const;
 
 /** Techos diarios que se ofrecen. Cero es válido: «no quiero ninguno». */
 const TECHOS_DIARIOS = [3, 2, 1, 0] as const;
-
-/** «HH:MM» a partir de minutos locales, para la etiqueta del botón. */
-const aHora = (minuto: number): string =>
-  `${String(Math.floor(minuto / 60)).padStart(2, '0')}:${String(minuto % 60).padStart(2, '0')}`;
 
 export function PantallaConfiguracion({
   ajustes,

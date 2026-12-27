@@ -5,7 +5,7 @@
 // aparece en la pantalla bloqueada de nadie por muy útil que resultara.
 import type { Habito } from '@modules/habitos/models/habito';
 
-import { recordatoriosDeHabitos } from '../use-cases/recordatoriosDeHabitos';
+import { recordatoriosDeHabitos, repeticionDeHabito } from '../use-cases/recordatoriosDeHabitos';
 
 /** Un título del tipo que la gente pone de verdad, y que no puede salir. */
 const TITULO = 'Dejar de beber';
@@ -34,7 +34,10 @@ describe('qué se convierte en recordatorio', () => {
 
     expect(pedido?.entidadId).toBe(BASE.id);
     expect(pedido?.categoria).toBe('habito');
-    expect(pedido?.recordatorio.minutoDelDia).toBe(7 * 60 + 30);
+    expect(pedido?.recordatorio).toEqual({
+      minutoDelDia: 7 * 60 + 30,
+      repeticion: { tipo: 'diaria' },
+    });
     expect(pedido?.ruta).toBe('Habitos');
   });
 
@@ -59,6 +62,46 @@ describe('qué se convierte en recordatorio', () => {
 
     expect(pedidos).toHaveLength(1);
     expect(pedidos[0]?.entidadId).toBe(bueno.id);
+  });
+});
+
+describe('cada cuánto avisa', () => {
+  // El 31 de enero de 2026 es sábado, y el 1 de febrero, domingo.
+  it.each<[string, Partial<Habito>, object]>([
+    ['uno diario, cada día', {}, { tipo: 'diaria' }],
+    ['uno a su manera sin días, cada día', { frecuencia: 'custom' }, { tipo: 'diaria' }],
+    [
+      'uno semanal, el día en que se empezó',
+      { frecuencia: 'weekly', fechaInicio: '2026-01-31' },
+      { tipo: 'semanal', dias: [6] },
+    ],
+    [
+      'también si fue un domingo',
+      { frecuencia: 'weekly', fechaInicio: '2026-02-01' },
+      { tipo: 'semanal', dias: [7] },
+    ],
+    [
+      'uno mensual, ese día del mes',
+      { frecuencia: 'monthly', fechaInicio: '2026-01-15' },
+      { tipo: 'mensual', dia: 15 },
+    ],
+    [
+      'y nunca un día que falte en febrero',
+      { frecuencia: 'monthly', fechaInicio: '2026-01-31' },
+      { tipo: 'mensual', dia: 28 },
+    ],
+    [
+      'los días elegidos mandan sobre todo lo demás',
+      { frecuencia: 'monthly', configuracion: { dias: [5, 1, 5] } },
+      { tipo: 'semanal', dias: [1, 5] },
+    ],
+    [
+      'con una fecha estropeada avisa a diario en vez de fallar',
+      { frecuencia: 'weekly', fechaInicio: 'ayer' },
+      { tipo: 'diaria' },
+    ],
+  ])('%s', (_caso, cambios, esperado) => {
+    expect(repeticionDeHabito(con(cambios))).toEqual(esperado);
   });
 });
 

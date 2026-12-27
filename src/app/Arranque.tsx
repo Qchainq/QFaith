@@ -30,6 +30,8 @@ import {
 import { configuracion } from '@shared/constants/configuracion';
 import { esErrorApp } from '@shared/errores/erroresApp';
 import { pedirDesbloqueoBiometrico } from '@shared/services/keys/almacenSeguro';
+import { crearNotificacionesExpo } from '@shared/services/notificaciones/notificacionesExpo';
+import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import i18n from '@shared/i18n';
 
@@ -45,14 +47,10 @@ const DEPENDENCIAS: DependenciasAcceso = {
   plataforma: Platform.OS === 'android' ? 'android' : Platform.OS === 'ios' ? 'ios' : 'web',
 };
 
-/**
- * Traduce una clave del catálogo de notificaciones.
- *
- * A nivel de módulo y no dentro del render: el proveedor memoriza el servicio
- * con esta función entre sus dependencias, y una función nueva en cada vuelta
- * lo reconstruiría —y con él, la referencia de preferencias— sin motivo.
- */
-const traducirClave = (clave: string): string => i18n.t(clave);
+// Uno para toda la vida de la aplicación: lo usan las pantallas para programar
+// y la salida para retirarlo todo, y tiene que ser el mismo para que una cosa
+// espere a la otra.
+const avisos = crearServicioNotificaciones(crearNotificacionesExpo((clave) => i18n.t(clave)));
 
 export function Arranque() {
   const fase = useEstadoSesion((estado) => estado.fase);
@@ -88,7 +86,7 @@ export function Arranque() {
       // Cierra la sesión en el servidor y descarta las claves de memoria. Sin
       // esto, «cerrar sesión» solo cambiaba de pantalla: el token seguía
       // siendo válido y el contenido privado, descifrable.
-      await salir();
+      await salir({ notificaciones: avisos });
     } catch {
       // Si el servidor no responde, la salida local ya está hecha: dejar a
       // alguien dentro porque no hay red sería peor.
@@ -293,7 +291,7 @@ export function Arranque() {
             solo mantiene programado lo que corresponde mientras la aplicación
             está abierta.
           */}
-          <ProveedorNotificaciones traducir={traducirClave}>
+          <ProveedorNotificaciones servicio={avisos}>
             <AvisosAlDia />
             {/*
               La analítica va por dentro y no por fuera: sin consentimiento no

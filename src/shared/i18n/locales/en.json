@@ -246,7 +246,37 @@
     "errores": {
       "tituloVacio": "Write what you want to cultivate.",
       "tituloLargo": "That's too long for a title.",
-      "fechaInvalida": "That date isn't valid."
+      "fechaInvalida": "That date isn't valid.",
+      "horaInvalida": "Write a time of day, like 8:30."
+    },
+    "recordatorio": {
+      "titulo": "Remind me",
+      "hora": "At what time?",
+      "horaAyuda": "For example, 8:30. Use 20:30 for the evening.",
+      "diaria": "We'll remind you every day at {{hora}}.",
+      "semanal": {
+        "1": "We'll remind you every Monday at {{hora}}.",
+        "2": "We'll remind you every Tuesday at {{hora}}.",
+        "3": "We'll remind you every Wednesday at {{hora}}.",
+        "4": "We'll remind you every Thursday at {{hora}}.",
+        "5": "We'll remind you every Friday at {{hora}}.",
+        "6": "We'll remind you every Saturday at {{hora}}.",
+        "7": "We'll remind you every Sunday at {{hora}}."
+      },
+      "variosDias": "We'll remind you on the days you chose, at {{hora}}.",
+      "mensual": "We'll remind you on day {{dia}} of each month, at {{hora}}.",
+      "privacidad": "The reminder never says which habit it is or anything you write.",
+      "encender": "Turn on reminders",
+      "abrirAjustes": "Open phone settings",
+      "situacion": {
+        "porPedir": "When you save, your phone will ask for permission to remind you. We only use it for reminders you set yourself.",
+        "apagados": "Reminders are turned off in QFaith right now. Turn them on so this one can sound.",
+        "denegado": "This phone doesn't allow reminders from QFaith. You can allow them in its settings.",
+        "silencio": "It won't sound at that time: your quiet hours run from {{desde}} to {{hasta}}. You can pick another time or change them in Profile.",
+        "limite_zero": "You've chosen not to get reminders of this kind. You can change that in Profile.",
+        "limite_one": "Your maximum is {{count}} reminder a day and this would go over it, so one of them won't sound.",
+        "limite_other": "Your maximum is {{count}} reminders a day and this would go over it, so one of them won't sound."
+      }
     }
   },
   "biblia": {
@@ -671,7 +701,8 @@
       "sinPermiso": "You can't open this.",
       "noExiste": "That's no longer available.",
       "requiereDesbloqueo": "Unlock QFaith to continue."
-    }
+    },
+    "canal": "Reminders"
   },
   "pulso": {
     "titulo": "Spiritual pulse",

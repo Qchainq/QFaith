@@ -75,33 +75,40 @@ export interface BorradorHabito extends ContenidoHabito {
   /**
    * Si este hábito avisa, y a qué hora local.
    *
-   * Estaban en `Habito` y no aquí, de modo que el repositorio los leía y los
-   * guardaba pero nadie podía ponerlos: cualquier hábito nacía sin
-   * recordatorio y no había manera de dárselo. Se descubrió al montar el
-   * recorrido entero hasta el sistema de notificaciones, que es donde ese
-   * tipo de hueco aparece.
-   *
-   * La hora es local y con la forma `HH:MM`. Local porque «las ocho» es a las
-   * ocho donde está la persona; el instante en UTC lo calcula
-   * `proximaOcurrencia` cada vez, para que un vuelo o un cambio de horario no
-   * dejen el aviso descolocado.
+   * La hora es local y con la forma `HH:MM`: «las ocho» es a las ocho donde
+   * está la persona, también después de un vuelo o de un cambio de hora.
    */
   readonly recordatorioActivo?: boolean;
   readonly horaRecordatorio?: string | null;
 }
 
-export const esquemaBorradorHabito = z.object({
-  titulo: z
-    .string()
-    .trim()
-    .min(1, 'habitos.errores.tituloVacio')
-    .max(200, 'habitos.errores.tituloLargo'),
-  descripcion: z.string().trim(),
-  categoria: z.enum(CATEGORIAS_HABITO).nullable(),
-  frecuencia: z.enum(FRECUENCIAS),
-  configuracion: esquemaConfiguracion,
-  fechaInicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'habitos.errores.fechaInvalida'),
-});
+export const esquemaBorradorHabito = z
+  .object({
+    titulo: z
+      .string()
+      .trim()
+      .min(1, 'habitos.errores.tituloVacio')
+      .max(200, 'habitos.errores.tituloLargo'),
+    descripcion: z.string().trim(),
+    categoria: z.enum(CATEGORIAS_HABITO).nullable().optional(),
+    frecuencia: z.enum(FRECUENCIAS).optional(),
+    configuracion: esquemaConfiguracion.optional(),
+    fechaInicio: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'habitos.errores.fechaInvalida')
+      .optional(),
+    recordatorioActivo: z.boolean().optional(),
+    horaRecordatorio: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'habitos.errores.horaInvalida')
+      .nullable()
+      .optional(),
+  })
+  // Un recordatorio encendido sin hora no sonaría nunca, y nadie lo diría.
+  .refine(
+    (borrador) => borrador.recordatorioActivo !== true || borrador.horaRecordatorio !== null,
+    'habitos.errores.horaInvalida',
+  );
 
 /** Día de hoy en el calendario del dispositivo, no en UTC. */
 export function fechaDeHoy(ahora: Date = new Date()): string {

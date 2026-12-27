@@ -8,20 +8,28 @@ import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
+import { repeticionDeHabito } from '@modules/notificaciones/use-cases/recordatoriosDeHabitos';
+import { leerHora } from '@shared/services/notificaciones/programacion';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import {
   CATEGORIAS_HABITO,
+  fechaDeHoy,
   FRECUENCIAS,
   type BorradorHabito,
   type CategoriaHabito,
   type Frecuencia,
   type Habito,
 } from '../models/habito';
+import { SeccionRecordatorio, type AvisosDelFormulario } from './SeccionRecordatorio';
+
+/** Se propone al encender el recordatorio, para no empezar con un campo vacío. */
+const HORA_PROPUESTA = '08:00';
 
 export interface PropsPantallaHabito {
   readonly habito?: Habito;
   readonly guardando?: boolean;
+  readonly avisos: AvisosDelFormulario;
   readonly alGuardar: (borrador: BorradorHabito) => Promise<void>;
   readonly alCancelar: () => void;
   readonly alEliminar?: (id: string) => Promise<void>;
@@ -30,6 +38,7 @@ export interface PropsPantallaHabito {
 export function PantallaHabito({
   habito,
   guardando = false,
+  avisos,
   alGuardar,
   alCancelar,
   alEliminar,
@@ -41,7 +50,20 @@ export function PantallaHabito({
   const [descripcion, setDescripcion] = useState(habito?.descripcion ?? '');
   const [categoria, setCategoria] = useState<CategoriaHabito | null>(habito?.categoria ?? null);
   const [frecuencia, setFrecuencia] = useState<Frecuencia>(habito?.frecuencia ?? 'daily');
+  const [recordar, setRecordar] = useState(habito?.recordatorioActivo ?? false);
+  const [hora, setHora] = useState(habito?.horaRecordatorio ?? HORA_PROPUESTA);
   const [error, setError] = useState<string | null>(null);
+
+  // Lo mismo que se guardará, para decir antes de guardar cuándo va a sonar.
+  const programado = {
+    id: habito?.id ?? '',
+    activo: habito?.activo ?? true,
+    recordatorioActivo: recordar,
+    horaRecordatorio: leerHora(hora),
+    frecuencia,
+    configuracion: habito?.configuracion ?? { dias: [] },
+    fechaInicio: habito?.fechaInicio ?? fechaDeHoy(),
+  };
 
   async function guardar(): Promise<void> {
     setError(null);
@@ -52,6 +74,9 @@ export function PantallaHabito({
         descripcion,
         categoria,
         frecuencia,
+        recordatorioActivo: recordar,
+        // Apagado, una hora a medio escribir no puede impedir guardar.
+        horaRecordatorio: recordar ? leerHora(hora) : (habito?.horaRecordatorio ?? null),
       });
     } catch (causa) {
       setError(esErrorApp(causa) ? causa.claveMensaje : 'errores.generico');
@@ -110,6 +135,19 @@ export function PantallaHabito({
             variante="secundario"
             etiqueta={`${t('habitos.campoFrecuencia')}: ${t(`habitos.frecuencias.${frecuencia}`)}`}
             onPress={siguienteFrecuencia}
+          />
+        </View>
+
+        <View style={{ marginTop: tema.espaciado.md }}>
+          <SeccionRecordatorio
+            activo={recordar}
+            hora={hora}
+            horaLeida={programado.horaRecordatorio}
+            repeticion={repeticionDeHabito(programado)}
+            avisos={avisos}
+            situacion={avisos.situacionDe(programado)}
+            alCambiarActivo={setRecordar}
+            alCambiarHora={setHora}
           />
         </View>
 

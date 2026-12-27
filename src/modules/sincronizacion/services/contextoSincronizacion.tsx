@@ -7,6 +7,7 @@
 // Se monta **solo cuando hay sesión abierta**. Antes de eso no hay usuario al
 // que atribuir los registros ni claves con las que descifrarlos, y una base
 // local a medio abrir sería peor que ninguna.
+import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 import { crearAlmacenSqlite } from '@shared/database/almacenSqlite';
@@ -102,6 +103,7 @@ export function ProveedorSincronizacion({
   mientrasCarga = null,
   sincronizarEnSegundoPlano = true,
 }: PropsProveedorSincronizacion) {
+  const consultas = useQueryClient();
   const [sincronizacion, setSincronizacion] = useState<Sincronizacion | null>(null);
 
   useEffect(() => {
@@ -152,9 +154,17 @@ export function ProveedorSincronizacion({
 
     let vigente = true;
     const intentar = (): void => {
-      if (vigente) {
-        void sincronizarConEstado(sincronizacion.motor, undefined, [subirArchivosPendientes]);
-      }
+      if (!vigente) return;
+      void sincronizarConEstado(sincronizacion.motor, undefined, [subirArchivosPendientes]).then(
+        ({ resumen }) => {
+          // Lo que llega de otro dispositivo cambia la base por debajo de las
+          // consultas: sin esto no se vería, ni se programarían sus avisos,
+          // hasta volver a abrir la aplicación.
+          if (vigente && resumen !== undefined && resumen.recibidos > 0) {
+            void consultas.invalidateQueries();
+          }
+        },
+      );
     };
 
     intentar();
@@ -164,7 +174,7 @@ export function ProveedorSincronizacion({
       vigente = false;
       clearInterval(temporizador);
     };
-  }, [sincronizacion, sincronizarEnSegundoPlano]);
+  }, [sincronizacion, sincronizarEnSegundoPlano, consultas]);
 
   if (sincronizacion === null) {
     return <>{mientrasCarga}</>;

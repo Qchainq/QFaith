@@ -6,15 +6,9 @@
 //
 // Va **dentro** de los proveedores de sincronización y de notificaciones,
 // porque necesita los hábitos —que viven en la base local— y el servicio.
-import { useAjustes } from '@modules/perfil/hooks/usePerfil';
-
 import { useRecordatoriosDeHabitos } from '../hooks/useRecordatorios';
 
 export function AvisosAlDia() {
-  const ajustes = useAjustes();
-  // El interruptor se pasa para que el efecto se relance al cambiar. Las
-  // preferencias completas las lee el servicio por su cuenta, del proveedor.
-  useRecordatoriosDeHabitos(ajustes.data?.notificaciones ?? false);
-
+  useRecordatoriosDeHabitos();
   return null;
 }

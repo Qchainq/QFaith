@@ -11,8 +11,45 @@
 // beber» o «llamar a mi madre», y eso no aparece en una pantalla bloqueada
 // por muy útil que resultara.
 import type { Habito } from '@modules/habitos/models/habito';
-import { aMinutoDelDia } from '@shared/services/notificaciones/programacion';
+import { aMinutoDelDia, type Repeticion } from '@shared/services/notificaciones/programacion';
 import type { RecordatorioPedido } from '@shared/services/notificaciones/servicioNotificaciones';
+
+/** Lo único de un hábito que hace falta para avisar. Ni título ni descripción. */
+export type HabitoConAviso = Pick<
+  Habito,
+  | 'id'
+  | 'activo'
+  | 'recordatorioActivo'
+  | 'horaRecordatorio'
+  | 'frecuencia'
+  | 'configuracion'
+  | 'fechaInicio'
+>;
+
+/**
+ * Cada cuánto avisa un hábito.
+ *
+ * Los días elegidos mandan. Si no hay, uno semanal avisa el día de la semana
+ * en que se empezó y uno mensual, ese día del mes: avisar a diario de algo que
+ * se hace una vez al mes es insistir. El mensual no pasa del 28, porque el 31
+ * no existe en la mitad de los meses y el aviso se perdería o cambiaría de día.
+ */
+export function repeticionDeHabito(
+  habito: Pick<Habito, 'frecuencia' | 'configuracion' | 'fechaInicio'>,
+): Repeticion {
+  const { dias } = habito.configuracion;
+  if (dias.length > 0) return { tipo: 'semanal', dias: [...new Set(dias)].sort() };
+
+  const inicio = new Date(`${habito.fechaInicio}T00:00:00.000Z`);
+  if (Number.isNaN(inicio.getTime())) return { tipo: 'diaria' };
+  if (habito.frecuencia === 'weekly') {
+    return { tipo: 'semanal', dias: [inicio.getUTCDay() || 7] };
+  }
+  if (habito.frecuencia === 'monthly') {
+    return { tipo: 'mensual', dia: Math.min(28, inicio.getUTCDate()) };
+  }
+  return { tipo: 'diaria' };
+}
 
 /**
  * Los recordatorios que corresponden a estos hábitos.
@@ -21,7 +58,9 @@ import type { RecordatorioPedido } from '@shared/services/notificaciones/servici
  * y los hábitos inactivos. Un hábito que alguien pausó y sigue avisando es de
  * las cosas que más rápido llevan a apagar las notificaciones enteras.
  */
-export function recordatoriosDeHabitos(habitos: readonly Habito[]): readonly RecordatorioPedido[] {
+export function recordatoriosDeHabitos(
+  habitos: readonly HabitoConAviso[],
+): readonly RecordatorioPedido[] {
   const pedidos: RecordatorioPedido[] = [];
 
   for (const habito of habitos) {
@@ -37,10 +76,7 @@ export function recordatoriosDeHabitos(habitos: readonly Habito[]): readonly Rec
     pedidos.push({
       entidadId: habito.id,
       categoria: 'habito',
-      // Sin días: todos. La repetición fina del hábito la gobierna su propia
-      // configuración, y programar aquí solo los días exactos exigiría
-      // duplicar esa lógica en dos sitios que se desincronizarían.
-      recordatorio: { minutoDelDia, dias: [] },
+      recordatorio: { minutoDelDia, repeticion: repeticionDeHabito(habito) },
       ruta: 'Habitos',
     });
   }

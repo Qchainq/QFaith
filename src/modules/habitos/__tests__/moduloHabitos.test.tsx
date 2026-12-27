@@ -18,7 +18,21 @@ import {
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { renderizar } from '@shared/testing/renderizar';
 
+import { Linking } from 'react-native';
+
+import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
+import type { Ajustes } from '@modules/perfil/models/perfil';
+import { AJUSTES_POR_DEFECTO } from '@modules/perfil/use-cases/gestionPerfil';
+import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
+import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
+
 import { HabitosContenedor } from '../screens/HabitosContenedor';
+
+const mockPerfil: { ajustes: Ajustes } = { ajustes: AJUSTES_POR_DEFECTO };
+jest.mock('@modules/perfil/hooks/usePerfil', () => ({
+  useAjustes: () => ({ data: mockPerfil.ajustes }),
+  useGuardarAjustes: () => ({ error: null, reset: () => undefined, mutate: () => undefined }),
+}));
 
 const USUARIO = 'usuario-1';
 const KDF_RAPIDO = {
@@ -30,11 +44,14 @@ const KDF_RAPIDO = {
 
 let servidor: ServidorEnMemoria;
 let sincronizacion: Sincronizacion;
+let avisos: ReturnType<typeof puertoDePrueba>;
 
 beforeEach(async () => {
   bloquear();
   await olvidarDispositivo();
   await inicializarCuenta({ usuarioId: USUARIO, ajustesKdf: KDF_RAPIDO });
+  mockPerfil.ajustes = AJUSTES_POR_DEFECTO;
+  avisos = puertoDePrueba('sinDecidir');
 
   const almacen = crearAlmacenEnMemoria();
   servidor = crearServidorEnMemoria();
@@ -53,7 +70,9 @@ function montar() {
       dispositivoId="dispositivo-1"
       construir={async () => sincronizacion}
     >
-      <HabitosContenedor />
+      <ProveedorNotificaciones servicio={crearServicioNotificaciones(avisos.puerto)}>
+        <HabitosContenedor />
+      </ProveedorNotificaciones>
     </ProveedorSincronizacion>,
   );
 }
@@ -126,5 +145,130 @@ describe('vida de un hábito', () => {
     await waitFor(() => expect(screen.queryByText('Para borrar')).toBeNull());
     const registros = await sincronizacion.almacen.listar('habits', { incluirEliminados: true });
     expect(registros[0]?.eliminadoEn).not.toBeNull();
+  });
+});
+
+describe('el recordatorio', () => {
+  const guardar = () => fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+
+  /** Abre un hábito nuevo con título y el recordatorio encendido. */
+  async function encender(titulo = 'Leer'): Promise<void> {
+    fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
+    fireEvent.changeText(screen.getByLabelText(/Qué quieres cultivar/), titulo);
+    fireEvent(screen.getByLabelText('Recordármelo'), 'valueChange', true);
+  }
+
+  const guardados = async () =>
+    (await sincronizacion.almacen.listar('habits')).map(({ metadatos }) => [
+      metadatos.reminder_enabled,
+      metadatos.reminder_time,
+    ]);
+
+  it('explica para qué es el permiso, y solo lo pide al guardar', async () => {
+    montar();
+    await encender();
+
+    expect(await screen.findByText(/el teléfono te pedirá permiso/)).toBeTruthy();
+    expect(screen.getByText('Te avisaremos cada día a las 08:00.')).toBeTruthy();
+    expect(avisos.telefono.preguntas).toBe(0);
+
+    guardar();
+    await screen.findByText('Leer');
+    expect(avisos.telefono.preguntas).toBe(1);
+    expect(await guardados()).toEqual([[true, '08:00']]);
+  });
+
+  it('sin recordatorio no se pide nada', async () => {
+    montar();
+    await crearHabito('Leer');
+
+    await screen.findByText('Leer');
+    expect(avisos.telefono.preguntas).toBe(0);
+    expect(await guardados()).toEqual([[false, null]]);
+  });
+
+  it('decir que no al permiso no pierde el hábito, ni se vuelve a preguntar', async () => {
+    avisos.telefono.respuesta = 'denegado';
+    const abrirAjustes = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    montar();
+    await encender();
+    guardar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Leer' }));
+
+    expect(await screen.findByText(/no permite avisos de QFaith/)).toBeTruthy();
+    expect(screen.queryByText(/Te avisaremos/)).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Abrir los ajustes del teléfono' }));
+    expect(abrirAjustes).toHaveBeenCalled();
+
+    guardar();
+    await screen.findByRole('button', { name: 'Nuevo hábito' });
+    expect(avisos.telefono.preguntas).toBe(1);
+  });
+
+  it('la hora se escribe como se quiera, pero tiene que ser una hora', async () => {
+    montar();
+    await encender();
+    fireEvent.changeText(screen.getByLabelText('¿A qué hora?'), '25');
+    expect(screen.queryByText(/Te avisaremos/)).toBeNull();
+    guardar();
+    expect(await screen.findByText(/Escribe una hora del día/)).toBeTruthy();
+
+    fireEvent.changeText(screen.getByLabelText('¿A qué hora?'), '9.15');
+    expect(await screen.findByText('Te avisaremos cada día a las 09:15.')).toBeTruthy();
+    guardar();
+    await screen.findByText('Leer');
+    expect(await guardados()).toEqual([[true, '09:15']]);
+  });
+
+  it('una hora a medio escribir no impide guardar si está apagado', async () => {
+    montar();
+    await encender();
+    fireEvent.changeText(screen.getByLabelText('¿A qué hora?'), '9:');
+    fireEvent(screen.getByLabelText('Recordármelo'), 'valueChange', false);
+    guardar();
+
+    await screen.findByText('Leer');
+    expect(await guardados()).toEqual([[false, null]]);
+  });
+
+  it('avisa antes de guardar de que en horario de silencio no sonará', async () => {
+    montar();
+    await encender();
+    fireEvent.changeText(screen.getByLabelText('¿A qué hora?'), '22:30');
+
+    expect(await screen.findByText(/tu horario de silencio va de 22:00 a 07:00/)).toBeTruthy();
+    expect(screen.queryByText(/Te avisaremos/)).toBeNull();
+    guardar();
+    await screen.findByText('Leer');
+    // No va a sonar, así que preguntar por el permiso sería para nada.
+    expect(avisos.telefono.preguntas).toBe(0);
+  });
+
+  it('y de que ya hay tantos como la persona quiso', async () => {
+    mockPerfil.ajustes = { ...AJUSTES_POR_DEFECTO, maxEspiritualesAlDia: 1 };
+    montar();
+    await encender('Leer');
+    guardar();
+    await screen.findByText('Leer');
+
+    await encender('Orar');
+    expect(await screen.findByText(/Tu máximo es 1 recordatorio al día/)).toBeTruthy();
+
+    // El que ya estaba, abierto otra vez, no compite consigo mismo.
+    fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Leer' }));
+    expect(await screen.findByText('Te avisaremos cada día a las 08:00.')).toBeTruthy();
+  });
+
+  it('uno semanal dice qué día', async () => {
+    montar();
+    await encender();
+    fireEvent.press(screen.getByRole('button', { name: /Frecuencia/ }));
+
+    expect(
+      await screen.findByText(
+        /Te avisaremos cada (lunes|martes|miércoles|jueves|viernes|sábado|domingo) a las 08:00/,
+      ),
+    ).toBeTruthy();
   });
 });

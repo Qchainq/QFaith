@@ -25,9 +25,12 @@ import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
 import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
 import { SermonesContenedor } from '@modules/sermones/screens/SermonesContenedor';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
+import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { SuscripcionContenedor } from '@modules/suscripcion/screens/SuscripcionContenedor';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
+import { notificacionesNoDisponibles } from '@shared/services/notificaciones/puertoNotificaciones';
+import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import {
@@ -46,6 +49,8 @@ jest.mock('@shared/services/supabase/rest', () => ({
 }));
 
 /** Todas las pantallas que una persona puede abrir. */
+const avisos = crearServicioNotificaciones(notificacionesNoDisponibles);
+
 const PANTALLAS = [
   ['Inicio', PantallaInicio],
   ['Diario', DiarioContenedor],
@@ -89,7 +94,9 @@ function montar(Componente: (typeof PANTALLAS)[number][1]) {
       construir={async () => sincronizacion}
       sincronizarEnSegundoPlano={false}
     >
-      <Componente />
+      <ProveedorNotificaciones servicio={avisos}>
+        <Componente />
+      </ProveedorNotificaciones>
     </ProveedorSincronizacion>,
   );
 }

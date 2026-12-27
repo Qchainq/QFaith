@@ -18,14 +18,63 @@
 // operativo junto con la notificación programada, así que vale la misma regla
 // que para un push: lo que se meta ahí queda fuera del alcance de QFaith.
 import * as Notificaciones from 'expo-notifications';
+import { Platform } from 'react-native';
 
 import type { AvisoProgramable, Permiso, PuertoNotificaciones } from './puertoNotificaciones';
 
-const comoPermiso = (estado: Notificaciones.PermissionStatus): Permiso => {
-  if (estado === 'granted') return 'concedido';
-  if (estado === 'denied') return 'denegado';
-  return 'sinDecidir';
+/**
+ * El estado del sistema, en los términos de QFaith.
+ *
+ * No basta con `status`: Android 13 contesta «denegado» en un teléfono recién
+ * estrenado, antes de haber preguntado nada. Lo que de verdad importa es si
+ * todavía se puede preguntar.
+ */
+const comoPermiso = ({
+  status,
+  canAskAgain,
+}: Notificaciones.NotificationPermissionsStatus): Permiso => {
+  if (status === 'granted') return 'concedido';
+  return canAskAgain ? 'sinDecidir' : 'denegado';
 };
+
+const CANAL = 'recordatorios';
+
+/**
+ * El canal de Android, con nombre propio.
+ *
+ * Sin él los avisos irían a uno llamado «Miscellaneous», que es lo que vería
+ * quien entra en los ajustes del teléfono a decidir qué le molesta. iOS no
+ * tiene canales.
+ */
+async function prepararCanal(nombre: string): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await Notificaciones.setNotificationChannelAsync(CANAL, {
+    name: nombre,
+    importance: Notificaciones.AndroidImportance.DEFAULT,
+  });
+}
+
+/** La repetición, en los términos del sistema. */
+function disparadorDe({
+  minutoDelDia,
+  cadencia,
+}: AvisoProgramable): Notificaciones.SchedulableNotificationTriggerInput {
+  const { SchedulableTriggerInputTypes: tipos } = Notificaciones;
+  const comun = {
+    channelId: CANAL,
+    hour: Math.floor(minutoDelDia / 60),
+    minute: minutoDelDia % 60,
+  };
+  switch (cadencia.tipo) {
+    case 'diaria':
+      return { type: tipos.DAILY, ...comun };
+    case 'semanal':
+      // Aquí el domingo es 1; en ISO 8601 es 7.
+      return { type: tipos.WEEKLY, weekday: (cadencia.dia % 7) + 1, ...comun };
+    case 'mensual':
+      return { type: tipos.MONTHLY, day: cadencia.dia, ...comun };
+  }
+}
 
 /**
  * Traduce cada aviso al formato del sistema.
@@ -35,18 +84,31 @@ const comoPermiso = (estado: Notificaciones.PermissionStatus): Permiso => {
  * tiene que llegar traducido porque lo pinta el sistema operativo.
  */
 export function crearNotificacionesExpo(traducir: (clave: string) => string): PuertoNotificaciones {
+  // Con la aplicación abierta el sistema se calla los avisos si nadie dice lo
+  // contrario. Se enseña, sin sonido: quien pidió que le avisaran a las ocho
+  // no tiene por qué estar mirando justo esa pantalla.
+  Notificaciones.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    }),
+  });
+
   return {
     async permisoActual() {
-      const { status } = await Notificaciones.getPermissionsAsync();
-      return comoPermiso(status);
+      return comoPermiso(await Notificaciones.getPermissionsAsync());
     },
 
     async pedirPermiso() {
-      const { status } = await Notificaciones.requestPermissionsAsync();
-      return comoPermiso(status);
+      // Android puede no enseñar el diálogo si no existe ningún canal.
+      await prepararCanal(traducir('notificaciones.canal'));
+      return comoPermiso(await Notificaciones.requestPermissionsAsync());
     },
 
     async programar(aviso: AvisoProgramable) {
+      await prepararCanal(traducir('notificaciones.canal'));
       await Notificaciones.scheduleNotificationAsync({
         // El identificador estable es lo que hace que reprogramar sustituya
         // en lugar de sumar (Documento 13: las tareas de fondo son idempotentes).
@@ -57,7 +119,7 @@ export function crearNotificacionesExpo(traducir: (clave: string) => string): Pu
           // Solo lo necesario para abrir. Ver la cabecera.
           data: { ruta: aviso.ruta, entidadId: aviso.entidadId, categoria: aviso.categoria },
         },
-        trigger: { type: Notificaciones.SchedulableTriggerInputTypes.DATE, date: aviso.instante },
+        trigger: disparadorDe(aviso),
       });
     },
 

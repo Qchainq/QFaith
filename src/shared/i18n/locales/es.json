@@ -246,7 +246,37 @@
     "errores": {
       "tituloVacio": "Escribe qué quieres cultivar.",
       "tituloLargo": "Es demasiado largo para un título.",
-      "fechaInvalida": "Esa fecha no es válida."
+      "fechaInvalida": "Esa fecha no es válida.",
+      "horaInvalida": "Escribe una hora del día, como 8:30."
+    },
+    "recordatorio": {
+      "titulo": "Recordármelo",
+      "hora": "¿A qué hora?",
+      "horaAyuda": "Por ejemplo, 8:30. Para la tarde, 20:30.",
+      "diaria": "Te avisaremos cada día a las {{hora}}.",
+      "semanal": {
+        "1": "Te avisaremos cada lunes a las {{hora}}.",
+        "2": "Te avisaremos cada martes a las {{hora}}.",
+        "3": "Te avisaremos cada miércoles a las {{hora}}.",
+        "4": "Te avisaremos cada jueves a las {{hora}}.",
+        "5": "Te avisaremos cada viernes a las {{hora}}.",
+        "6": "Te avisaremos cada sábado a las {{hora}}.",
+        "7": "Te avisaremos cada domingo a las {{hora}}."
+      },
+      "variosDias": "Te avisaremos los días que elegiste, a las {{hora}}.",
+      "mensual": "Te avisaremos el día {{dia}} de cada mes, a las {{hora}}.",
+      "privacidad": "El aviso nunca dice de qué hábito se trata ni nada de lo que escribes.",
+      "encender": "Encender los avisos",
+      "abrirAjustes": "Abrir los ajustes del teléfono",
+      "situacion": {
+        "porPedir": "Al guardar, el teléfono te pedirá permiso para avisarte. Solo lo usamos para los recordatorios que pongas tú.",
+        "apagados": "Ahora tienes los avisos apagados en QFaith. Enciéndelos para que este suene.",
+        "denegado": "Este teléfono no permite avisos de QFaith. Puedes permitirlos en sus ajustes.",
+        "silencio": "A esa hora no sonará: tu horario de silencio va de {{desde}} a {{hasta}}. Puedes elegir otra hora o cambiarlo en Perfil.",
+        "limite_zero": "Has elegido no recibir recordatorios de este tipo. Puedes cambiarlo en Perfil.",
+        "limite_one": "Tu máximo es {{count}} recordatorio al día y con este habría más, así que alguno no sonará.",
+        "limite_other": "Tu máximo es {{count}} recordatorios al día y con este habría más, así que alguno no sonará."
+      }
     }
   },
   "biblia": {
@@ -671,7 +701,8 @@
       "sinPermiso": "No puedes abrir esto.",
       "noExiste": "Eso ya no está disponible.",
       "requiereDesbloqueo": "Desbloquea QFaith para continuar."
-    }
+    },
+    "canal": "Recordatorios"
   },
   "pulso": {
     "titulo": "Pulso espiritual",

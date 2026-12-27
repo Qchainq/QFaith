@@ -5,7 +5,9 @@
 // que es lo que se rompe en silencio: que **están conectadas**. Un servicio
 // impecable al que no llama nadie pasa todas sus pruebas y no programa nada,
 // y eso es exactamente lo que pasaba antes de este archivo.
-import { screen, waitFor } from '@testing-library/react-native';
+import { act, screen, waitFor } from '@testing-library/react-native';
+import * as AlmacenSeguro from 'expo-secure-store';
+import { AppState } from 'react-native';
 
 import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
 import type { Ajustes } from '@modules/perfil/models/perfil';
@@ -21,11 +23,23 @@ import {
   olvidarDispositivo,
 } from '@shared/services/keys/servicioClaves';
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
-import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import {
+  crearServidorEnMemoria,
+  type ServidorEnMemoria,
+} from '@shared/services/sync/__tests__/servidorEnMemoria';
+import {
+  guardarPreferencias,
+  leerPreferencias,
+} from '@shared/services/notificaciones/copiaPreferencias';
 import type {
   AvisoProgramable,
   PuertoNotificaciones,
 } from '@shared/services/notificaciones/puertoNotificaciones';
+import {
+  crearServicioNotificaciones,
+  PREFERENCIAS_POR_DEFECTO,
+} from '@shared/services/notificaciones/servicioNotificaciones';
+import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { renderizar } from '@shared/testing/renderizar';
 import { Texto } from '@shared/components/Texto';
@@ -58,24 +72,6 @@ jest.mock('@shared/services/supabase/rest', () => ({
   }),
 }));
 
-function puertoDePrueba() {
-  const programados = new Map<string, AvisoProgramable>();
-  const puerto: PuertoNotificaciones = {
-    permisoActual: async () => 'concedido',
-    pedirPermiso: async () => 'concedido',
-    programar: async (aviso) => {
-      programados.set(aviso.id, aviso);
-    },
-    cancelar: async (id) => {
-      programados.delete(id);
-    },
-    programados: async () => [...programados.keys()],
-    cancelarTodos: async () => programados.clear(),
-    tokenPush: async () => null,
-  };
-  return { puerto, programados };
-}
-
 /** Los ajustes que el perfil devolvería, con lo discreto por defecto. */
 const AJUSTES: Pick<
   Ajustes,
@@ -99,23 +95,26 @@ const AJUSTES: Pick<
 };
 
 async function montar(parametros: {
-  readonly notificacionesActivas: boolean;
+  /** `undefined`: los ajustes aún no han llegado, o no hay red. */
+  readonly notificacionesActivas: boolean | undefined;
   readonly puerto: PuertoNotificaciones;
   readonly almacen: AlmacenLocal;
   readonly ajustes?: Partial<typeof AJUSTES>;
+  /** Con servidor se sincroniza al montar, como en la aplicación. */
+  readonly remoto?: ServidorEnMemoria;
 }) {
+  const activas = parametros.notificacionesActivas;
   mockAjustes.mockReturnValue({
-    data: {
-      ...AJUSTES,
-      notificaciones: parametros.notificacionesActivas,
-      ...parametros.ajustes,
-    },
+    data:
+      activas === undefined
+        ? undefined
+        : { ...AJUSTES, notificaciones: activas, ...parametros.ajustes },
   });
 
   const sincronizacion = crearSincronizacionDePrueba({
     almacen: parametros.almacen,
     usuarioId: USUARIO,
-    remoto: crearServidorEnMemoria(),
+    remoto: parametros.remoto ?? crearServidorEnMemoria(),
   });
 
   return renderizar(
@@ -123,9 +122,9 @@ async function montar(parametros: {
       usuarioId={USUARIO}
       dispositivoId="dispositivo-1"
       construir={async () => sincronizacion}
-      sincronizarEnSegundoPlano={false}
+      sincronizarEnSegundoPlano={parametros.remoto !== undefined}
     >
-      <ProveedorNotificaciones traducir={(clave) => clave} puerto={parametros.puerto}>
+      <ProveedorNotificaciones servicio={crearServicioNotificaciones(parametros.puerto)}>
         <AvisosAlDia />
         <Texto nivel="texto">montado</Texto>
       </ProveedorNotificaciones>
@@ -134,6 +133,7 @@ async function montar(parametros: {
 }
 
 beforeEach(async () => {
+  (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen.clear();
   bloquear();
   await olvidarDispositivo();
   await inicializarCuenta({ usuarioId: USUARIO, ajustesKdf: KDF_RAPIDO });
@@ -151,10 +151,12 @@ async function crearHabito(parametros: {
   readonly almacen: AlmacenLocal;
   readonly titulo: string;
   readonly hora: string | null;
+  /** Con servidor, además se sube: es el otro teléfono de la persona. */
+  readonly remoto?: ServidorEnMemoria;
 }): Promise<void> {
   const motor = crearMotorSincronizacion({
     almacen: parametros.almacen,
-    remoto: crearServidorEnMemoria(),
+    remoto: parametros.remoto ?? crearServidorEnMemoria(),
     usuarioId: USUARIO,
     dispositivoId: 'dispositivo-1',
   });
@@ -176,6 +178,7 @@ async function crearHabito(parametros: {
     recordatorioActivo: parametros.hora !== null,
     horaRecordatorio: parametros.hora,
   });
+  if (parametros.remoto !== undefined) await motor.sincronizar();
 }
 
 describe('un hábito con recordatorio acaba programado', () => {
@@ -289,4 +292,115 @@ describe('un hábito con recordatorio acaba programado', () => {
 
     expect(JSON.stringify([...programados.values()])).not.toContain('beber');
   });
+});
+
+describe('no saber no es lo mismo que «ninguno»', () => {
+  /** Tiempo de sobra para que un efecto que no debía correr haya corrido. */
+  const esperar = () => act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
+
+  /** Un teléfono donde ya había un aviso puesto de antes. */
+  async function conUnoPuesto() {
+    const telefono = puertoDePrueba();
+    await telefono.puerto.programar({ id: 'de-antes' } as AvisoProgramable);
+    const almacen = crearAlmacenEnMemoria();
+    await crearHabito({ almacen, titulo: 'Leer', hora: '08:00' });
+    return { ...telefono, almacen };
+  }
+
+  it('sin conocer los ajustes no se toca nada', async () => {
+    // Sin red los ajustes no llegan, y eso apagaba todos los avisos.
+    const { puerto, almacen, programados } = await conUnoPuesto();
+
+    await montar({ notificacionesActivas: undefined, puerto, almacen });
+    await screen.findByText('montado');
+    await esperar();
+
+    expect([...programados.keys()]).toEqual(['de-antes']);
+  });
+
+  it('pero si se conocen los de la última vez, se programa con ellos', async () => {
+    const { puerto, almacen, programados } = await conUnoPuesto();
+    await guardarPreferencias(USUARIO, { ...PREFERENCIAS_POR_DEFECTO, activas: true });
+
+    await montar({ notificacionesActivas: undefined, puerto, almacen });
+
+    await waitFor(() => expect(programados.has('de-antes')).toBe(false));
+    expect(programados.size).toBe(1);
+  });
+
+  it('y los de ahora se recuerdan para entonces', async () => {
+    const { puerto, almacen } = await conUnoPuesto();
+
+    await montar({ notificacionesActivas: true, puerto, almacen });
+
+    await waitFor(async () =>
+      expect(await leerPreferencias(USUARIO)).toMatchObject({
+        activas: true,
+        silencio: { desdeMinuto: 1320, hastaMinuto: 420 },
+      }),
+    );
+  });
+
+  it('con la aplicación bloqueada tampoco: sin claves no se leen los hábitos', async () => {
+    const { puerto, almacen, programados } = await conUnoPuesto();
+    useEstadoSesion.getState().bloquear();
+
+    await montar({ notificacionesActivas: true, puerto, almacen });
+    await screen.findByText('montado');
+    await esperar();
+
+    expect([...programados.keys()]).toEqual(['de-antes']);
+  });
+});
+
+describe('al volver a la aplicación', () => {
+  const volver = () =>
+    act(() =>
+      jest.mocked(AppState.addEventListener).mock.calls.forEach(([, avisar]) => avisar('active')),
+    );
+
+  async function conHabito(permiso: 'concedido' | 'denegado') {
+    jest.mocked(AppState.addEventListener).mockClear();
+    const almacen = crearAlmacenEnMemoria();
+    const telefono = puertoDePrueba(permiso);
+    await crearHabito({ almacen, titulo: 'Leer', hora: '08:00' });
+    await montar({ notificacionesActivas: true, puerto: telefono.puerto, almacen });
+    await screen.findByText('montado');
+    return telefono;
+  }
+
+  it('vale el permiso que se haya dado en los ajustes del teléfono', async () => {
+    const { telefono, programados } = await conHabito('denegado');
+    expect(programados.size).toBe(0);
+
+    telefono.permiso = 'concedido';
+    volver();
+
+    await waitFor(() => expect(programados.size).toBe(1));
+  });
+
+  it('se programa otra vez, por si se ha cambiado de zona horaria', async () => {
+    const { puerto, programados } = await conHabito('concedido');
+    await waitFor(() => expect(programados.size).toBe(1));
+    const programar = jest.spyOn(puerto, 'programar');
+
+    volver();
+
+    await waitFor(() => expect(programar).toHaveBeenCalledTimes(1));
+  });
+});
+
+it('un recordatorio puesto en otro teléfono suena también en este', async () => {
+  const remoto = crearServidorEnMemoria();
+  await crearHabito({
+    almacen: crearAlmacenEnMemoria(),
+    titulo: 'Leer por la mañana',
+    hora: '08:00',
+    remoto,
+  });
+  const { puerto, programados } = puertoDePrueba();
+
+  await montar({ notificacionesActivas: true, puerto, almacen: crearAlmacenEnMemoria(), remoto });
+
+  await waitFor(() => expect(programados.size).toBe(1));
 });
