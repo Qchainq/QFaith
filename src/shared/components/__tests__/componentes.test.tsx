@@ -4,6 +4,7 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 
+import { registrarActividad, ultimaActividadMs } from '@shared/services/seguridad/actividad';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { Boton } from '../Boton';
@@ -78,6 +79,17 @@ describe('Boton', () => {
 });
 
 describe('CampoTexto', () => {
+  it('escribir cuenta como usar la aplicación', () => {
+    // Las teclas no llegan como toques: sin esto, la pantalla se bloquearía a
+    // quien lleva un rato escribiendo.
+    registrarActividad(1);
+    renderizar(<CampoTexto etiqueta="Diario" value="" />);
+
+    fireEvent.changeText(screen.getByLabelText('Diario'), 'Hoy');
+
+    expect(ultimaActividadMs()).toBeGreaterThan(1);
+  });
+
   it('muestra su etiqueta y la usa como nombre accesible', () => {
     renderizar(<CampoTexto etiqueta="Correo" value="" onChangeText={jest.fn()} />);
 

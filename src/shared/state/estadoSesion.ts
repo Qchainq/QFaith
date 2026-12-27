@@ -57,7 +57,15 @@ interface EstadoSesion {
   confirmarFraseGuardada(): void;
   comenzarRestauracion(): void;
   abrirSesion(usuario: UsuarioSesion, dispositivoId?: string | null): void;
+  /** Tapa el contenido de una sesión abierta. Fuera de `lista` no hace nada. */
   bloquear(): void;
+  /**
+   * Arranca ya bloqueada: hay cuenta, pero todavía no se han abierto claves.
+   *
+   * Sin dispositivo a propósito: es lo que distingue este caso del bloqueo de
+   * una sesión en marcha, donde sí hay contenido montado que conservar.
+   */
+  arrancarBloqueada(usuario: UsuarioSesion): void;
   cerrarSesion(): void;
 }
 
@@ -87,7 +95,8 @@ export const useEstadoSesion = create<EstadoSesion>((set) => ({
       // dispositivo: ahí se conserva el que ya había.
       dispositivoId: dispositivoId === undefined ? estado.dispositivoId : dispositivoId,
     })),
-  bloquear: () => set({ fase: 'bloqueada' }),
+  bloquear: () => set((estado) => (estado.fase === 'lista' ? { fase: 'bloqueada' } : estado)),
+  arrancarBloqueada: (usuario) => set({ fase: 'bloqueada', usuario, dispositivoId: null }),
 
   cerrarSesion: () =>
     set({

@@ -59,3 +59,27 @@ describe('dispositivo de la sesión', () => {
     expect(useEstadoSesion.getState().dispositivoId).toBe('dispositivo-1');
   });
 });
+
+describe('bloqueo', () => {
+  it('solo se bloquea una sesión abierta', () => {
+    // Un temporizador rezagado no puede sacar a nadie de la pantalla donde
+    // está anotando su frase de recuperación.
+    useEstadoSesion.getState().prepararFrase(USUARIO, 'frase', 'dispositivo-1');
+
+    useEstadoSesion.getState().bloquear();
+
+    expect(useEstadoSesion.getState().fase).toBe('mostrandoFrase');
+  });
+
+  it('arrancar bloqueada no arrastra el dispositivo de antes', () => {
+    useEstadoSesion.getState().abrirSesion(USUARIO, 'dispositivo-1');
+
+    useEstadoSesion.getState().arrancarBloqueada(USUARIO);
+
+    expect(useEstadoSesion.getState()).toMatchObject({
+      fase: 'bloqueada',
+      usuario: USUARIO,
+      dispositivoId: null,
+    });
+  });
+});

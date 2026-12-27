@@ -11,9 +11,11 @@
 //      aplicación.** Alguien que lleva veinte minutos escribiendo no debería
 //      encontrarse la pantalla bloqueada a media frase.
 //
-//   2. **Salir a segundo plano bloquea de inmediato si el plazo es corto.**
-//      El caso que importa —dejar el móvil y que otro lo coja— pasa
-//      justamente cuando la aplicación no está en pantalla.
+//   2. **El rato en segundo plano cuenta igual que en primer plano.** El caso
+//      que importa —dejar el móvil y que otro lo coja— pasa justamente cuando
+//      la aplicación no está en pantalla. Y se aplica el plazo elegido, no uno
+//      más corto: quien pide cinco minutos y se encuentra la pantalla
+//      bloqueada por mirar un mensaje acaba apagando el bloqueo.
 //
 //   3. **`0` significa «no bloquear por inactividad»**, y es una elección
 //      legítima: en un dispositivo personal que ya tiene PIN, un segundo
@@ -27,6 +29,8 @@
 /** Segundos permitidos por el esquema (`user_settings.auto_lock_seconds`). */
 export const MINIMO_SEGUNDOS = 0;
 export const MAXIMO_SEGUNDOS = 3600;
+/** El mismo valor por defecto que la columna. */
+export const SEGUNDOS_POR_DEFECTO = 60;
 
 export interface EstadoBloqueo {
   /** Instante de la última actividad, en milisegundos. */
@@ -61,24 +65,16 @@ export function tiempoRestanteMs(estado: EstadoBloqueo, ahoraMs: number): number
 }
 
 /**
- * ¿Bloquear al volver a primer plano?
+ * ¿Pedir identificación al abrir la aplicación desde cero?
  *
- * Con el bloqueo por inactividad apagado, no. Con él encendido, se aplica el
- * mismo plazo que en primer plano: el tiempo en segundo plano cuenta igual.
- * Tratarlo aparte llevaría a la trampa de siempre —«solo he salido un momento
- * a mirar un mensaje»— que es exactamente cuando el móvil cambia de manos.
+ * También cuando solo hay plazo de inactividad. Si no, cerrar la aplicación y
+ * volver a abrirla sería la forma de saltarse un bloqueo que ya había saltado.
  */
-export function debeBloquearAlVolver(
-  estado: EstadoBloqueo,
-  ahoraMs: number,
-  segundosDeGraciaEnSegundoPlano = 0,
-): boolean {
-  if (estado.segundosDeEspera <= 0) return false;
-  if (ahoraMs < estado.ultimaActividadMs) return true;
-
-  const transcurrido = ahoraMs - estado.ultimaActividadMs;
-  const permitido = Math.min(estado.segundosDeEspera, segundosDeGraciaEnSegundoPlano) * 1000;
-  return transcurrido >= permitido;
+export function pideIdentificarseAlAbrir(ajustes: {
+  readonly pedirAlAbrir: boolean;
+  readonly segundosDeEspera: number;
+}): boolean {
+  return ajustes.pedirAlAbrir || ajustes.segundosDeEspera > 0;
 }
 
 /** Normaliza el valor recibido del servidor al rango que acepta el esquema. */

@@ -122,7 +122,7 @@ describe('salidas sin callejones', () => {
     const acciones = accionesDePrueba();
     montar(acciones);
 
-    fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
 
     // El cierre no lo hace esta pantalla: delega en quien sí puede cerrar la
     // sesión del servidor y descartar las claves. Limitarse a cambiar de fase

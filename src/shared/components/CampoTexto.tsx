@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { Texto } from '@shared/components/Texto';
+import { registrarActividad } from '@shared/services/seguridad/actividad';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
@@ -26,6 +27,7 @@ export function CampoTexto({
   deshabilitado = false,
   onFocus,
   onBlur,
+  onChangeText,
   ...resto
 }: PropsCampoTexto) {
   const tema = useTema();
@@ -47,6 +49,11 @@ export function CampoTexto({
       <TextInput
         {...resto}
         editable={!deshabilitado}
+        onChangeText={(texto) => {
+          // Escribir es usar la aplicación, y las teclas no llegan como toques.
+          registrarActividad();
+          onChangeText?.(texto);
+        }}
         onFocus={(evento) => {
           setActivo(true);
           onFocus?.(evento);

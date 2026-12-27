@@ -8,11 +8,13 @@ import { cifrar, descifrar } from '../../crypto/servicioCriptografia';
 import type { DominioCifrado, VinculoRegistro } from '../../crypto/tipos';
 import {
   bloquear,
+  bloquearTemporalmente,
   claveDeDominio,
   completarClavesDeDominio,
   clavesDerivadas,
   desbloquear,
   estaDesbloqueada,
+  reabrir,
   inicializarCuenta,
   olvidarDispositivo,
   restaurarConFrase,
@@ -464,5 +466,82 @@ describe('dominios añadidos después de crear la cuenta', () => {
     bloquear();
 
     expect(() => completarClavesDeDominio()).toThrow();
+  });
+});
+
+describe('bloqueo por inactividad', () => {
+  it('borra las claves de memoria, no solo las olvida', async () => {
+    await nuevaCuenta();
+    const material = claveDeDominio('diario').material;
+    expect(material.some((byte) => byte !== 0)).toBe(true);
+
+    bloquearTemporalmente();
+
+    expect(estaDesbloqueada()).toBe(false);
+    expect(() => claveDeDominio('diario')).toThrow();
+    expect(material.every((byte) => byte === 0)).toBe(true);
+  });
+
+  it('al reabrir se lee lo que se cifró antes', async () => {
+    await nuevaCuenta();
+    const claveHash = clavesDerivadas().claveHash;
+    const sobre = cifrar({
+      contenido: CONTENIDO,
+      clave: claveDeDominio('diario'),
+      claveHash,
+      vinculo: VINCULO,
+    });
+
+    bloquearTemporalmente();
+
+    expect(await reabrir(USUARIO)).toBe(true);
+    expect(descifrar({ sobre, clave: claveDeDominio('diario'), vinculo: VINCULO })).toBe(CONTENIDO);
+  });
+
+  it('conserva una clave rotada en esta misma sesión', async () => {
+    // El servidor puede no tener todavía su sobre: si se perdiera al bloquear,
+    // lo escrito con ella no se podría volver a leer.
+    await nuevaCuenta();
+    const rotada = rotarClaveDeDominio('diario');
+
+    bloquearTemporalmente();
+    await reabrir(USUARIO);
+
+    expect(claveDeDominio('diario').keyId).toBe(rotada.keyId);
+  });
+
+  it('se puede bloquear y reabrir más de una vez', async () => {
+    await nuevaCuenta();
+
+    bloquearTemporalmente();
+    expect(await reabrir(USUARIO)).toBe(true);
+    bloquearTemporalmente();
+    expect(await reabrir(USUARIO)).toBe(true);
+  });
+
+  it('no reabre para otra cuenta', async () => {
+    await nuevaCuenta();
+    bloquearTemporalmente();
+
+    expect(await reabrir('otra-persona')).toBe(false);
+    expect(estaDesbloqueada()).toBe(false);
+  });
+
+  it('sin la clave maestra en el almacén no se reabre', async () => {
+    // Lo que se conserva en memoria son sobres: por sí solos no abren nada.
+    await nuevaCuenta();
+    bloquearTemporalmente();
+    (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen.clear();
+
+    expect(await reabrir(USUARIO)).toBe(false);
+  });
+
+  it('cerrar sesión con la aplicación bloqueada impide reabrirla', async () => {
+    await nuevaCuenta();
+    bloquearTemporalmente();
+
+    bloquear();
+
+    expect(await reabrir(USUARIO)).toBe(false);
   });
 });

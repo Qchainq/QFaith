@@ -56,6 +56,20 @@ interface SesionClaves {
 
 let sesion: SesionClaves | null = null;
 
+/**
+ * Lo que hace falta para volver a abrir tras un bloqueo sin pedir nada al
+ * servidor.
+ *
+ * Son los mismos sobres que guarda el servidor: claves **envueltas**, que sin
+ * la maestra no se pueden abrir. La maestra no está aquí; al reabrir se vuelve
+ * a leer del almacén seguro. Sin esto, quien se quedara sin cobertura con la
+ * aplicación bloqueada no podría leer su propio diario.
+ */
+let sobresParaReabrir: {
+  readonly usuarioId: string;
+  readonly sobres: readonly SobreClavePersistido[];
+} | null = null;
+
 function errorClaves(codigo: string, claveMensaje: string, causa?: unknown): ErrorApp {
   return new ErrorApp(
     { codigo, categoria: 'cifrado', claveMensaje, puedeReintentarse: false },
@@ -288,8 +302,43 @@ export async function restaurarConFrase(parametros: {
   sesion = abrirSesion(parametros.usuarioId, claveMaestra, claves);
 }
 
+/**
+ * Borra las claves de memoria, pero deja preparada la reapertura.
+ *
+ * Es el bloqueo por inactividad: la persona sigue teniendo su sesión y solo
+ * tiene que volver a identificarse.
+ */
+export function bloquearTemporalmente(): void {
+  if (sesion === null) {
+    return;
+  }
+  const { usuarioId, derivadas, clavesPorDominio } = sesion;
+  const sobres = [...clavesPorDominio.values()].map((clave) => persistirSobre(derivadas, clave));
+  bloquear();
+  sobresParaReabrir = { usuarioId, sobres };
+}
+
+/**
+ * Vuelve a abrir lo que cerró `bloquearTemporalmente`, sin conexión.
+ *
+ * **No identifica a nadie**: quien llama tiene que haberlo hecho antes.
+ * Devuelve `false` si no hay nada que reabrir para esta cuenta, y entonces el
+ * camino es el del arranque.
+ */
+export async function reabrir(usuarioId: string): Promise<boolean> {
+  if (sobresParaReabrir?.usuarioId !== usuarioId) {
+    return false;
+  }
+  const abierta = await desbloquear(usuarioId, sobresParaReabrir.sobres);
+  if (abierta) {
+    sobresParaReabrir = null;
+  }
+  return abierta;
+}
+
 /** Cierra la sesión y borra el material de memoria. */
 export function bloquear(): void {
+  sobresParaReabrir = null;
   if (sesion === null) {
     return;
   }

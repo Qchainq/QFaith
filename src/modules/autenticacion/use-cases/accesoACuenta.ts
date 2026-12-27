@@ -23,10 +23,12 @@ import {
 } from '@shared/services/auth/servicioAutenticacion';
 import {
   bloquear,
+  bloquearTemporalmente,
   completarClavesDeDominio,
   desbloquear,
   inicializarCuenta,
   olvidarDispositivo,
+  reabrir,
   restaurarConFrase,
 } from '@shared/services/keys/servicioClaves';
 import {
@@ -40,6 +42,8 @@ import {
   type Plataforma,
 } from '@shared/services/supabase/repositorioDispositivos';
 import { crearClienteRest, type ClienteRest } from '@shared/services/supabase/rest';
+import { leerAjustesBloqueo } from '@shared/services/seguridad/ajustesBloqueo';
+import { pideIdentificarseAlAbrir } from '@shared/services/seguridad/bloqueoAutomatico';
 import type { UsuarioSesion } from '@shared/state/estadoSesion';
 
 /**
@@ -63,6 +67,8 @@ export type SiguientePaso =
       readonly dispositivoId: string;
     }
   | { readonly tipo: 'restaurarConFrase'; readonly usuario: UsuarioSesion }
+  /** Hay cuenta, pero antes de abrir nada tiene que identificarse. */
+  | { readonly tipo: 'bloqueada'; readonly usuario: UsuarioSesion }
   | { readonly tipo: 'confirmarCorreo' }
   | { readonly tipo: 'sinSesion' };
 
@@ -223,11 +229,22 @@ async function completarDominios(rest: ClienteRest, usuarioId: string): Promise<
  *
  * No pide la contraseña si ya hay sesión guardada: lo que falta comprobar es
  * si el contenido privado se puede descifrar en este dispositivo.
+ *
+ * Con el bloqueo puesto se detiene **antes de abrir las claves**: pedir la
+ * huella con el contenido ya descifrado sería solo una cortina. Quien ya se ha
+ * identificado vuelve a llamar con `identificado`.
  */
-export async function reanudarSesion(dependencias: DependenciasAcceso): Promise<SiguientePaso> {
+export async function reanudarSesion(
+  dependencias: DependenciasAcceso,
+  { identificado = false }: { readonly identificado?: boolean } = {},
+): Promise<SiguientePaso> {
   const usuario = await sesionActual();
   if (usuario === null) {
     return { tipo: 'sinSesion' };
+  }
+
+  if (!identificado && pideIdentificarseAlAbrir(await leerAjustesBloqueo(usuario.id))) {
+    return { tipo: 'bloqueada', usuario };
   }
 
   const rest = clienteDe(dependencias);
@@ -242,6 +259,28 @@ export async function reanudarSesion(dependencias: DependenciasAcceso): Promise<
   // que es lo que permite al usuario reconocer sus dispositivos activos.
   const dispositivoId = await registrarDispositivo(dependencias, usuario.id);
   return { tipo: 'listo', usuario, dispositivoId };
+}
+
+/** Borra las claves de memoria por inactividad, sin cerrar la sesión. */
+export function bloquearSesion(): void {
+  bloquearTemporalmente();
+}
+
+/**
+ * Vuelve a abrir la sesión de quien **ya se ha identificado**.
+ *
+ * Tras un bloqueo por inactividad basta con lo que hay en el dispositivo, así
+ * que funciona sin conexión. Al abrir la aplicación desde cero no hay nada que
+ * reabrir y se sigue el camino del arranque.
+ */
+export async function reabrirSesion(
+  dependencias: DependenciasAcceso,
+  usuarioId: string,
+): Promise<{ readonly tipo: 'reabierta' } | SiguientePaso> {
+  if (await reabrir(usuarioId)) {
+    return { tipo: 'reabierta' };
+  }
+  return reanudarSesion(dependencias, { identificado: true });
 }
 
 /**

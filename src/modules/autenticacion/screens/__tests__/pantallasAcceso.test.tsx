@@ -1,6 +1,8 @@
 // Pruebas de las pantallas del flujo de acceso. Comprueban lo que decide si
 // el usuario puede entrar, salir o quedarse atascado.
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import i18next from 'i18next';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { ErrorApp } from '@shared/errores/erroresApp';
 import { renderizar } from '@shared/testing/renderizar';
@@ -163,9 +165,68 @@ describe('PantallaDesbloqueo', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Desbloquear' }));
 
     await waitFor(() =>
-      expect(screen.getByText('Algo no ha salido bien. Inténtalo de nuevo.')).toBeTruthy(),
+      expect(screen.getByText(/No hemos podido confirmar que eres tú/)).toBeTruthy(),
     );
     expect(screen.getByRole('button', { name: 'Desbloquear' })).toBeTruthy();
+  });
+
+  it('si se identificó pero no se pudo abrir, dice por qué', async () => {
+    const alDesbloquear = jest.fn(async () => {
+      throw new ErrorApp({
+        codigo: 'SIN_CONEXION',
+        categoria: 'conectividad',
+        claveMensaje: 'errores.sinConexion',
+        puedeReintentarse: true,
+      });
+    });
+    renderizar(<PantallaDesbloqueo alDesbloquear={alDesbloquear} alCerrarSesion={jest.fn()} />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Desbloquear' }));
+
+    expect(await screen.findByText(i18next.t('errores.sinConexion'))).toBeTruthy();
+  });
+
+  it('pide identificarse sola al volver a primer plano, y solo una vez', async () => {
+    const oyentes = new Set<(estado: AppStateStatus) => void>();
+    jest.mocked(AppState.addEventListener).mockImplementation((_tipo, oyente) => {
+      oyentes.add(oyente);
+      return { remove: () => oyentes.delete(oyente) };
+    });
+    const alDesbloquear = jest.fn(async () => false);
+    renderizar(<PantallaDesbloqueo alDesbloquear={alDesbloquear} alCerrarSesion={jest.fn()} />);
+    expect(alDesbloquear).not.toHaveBeenCalled();
+
+    const emitir = async (estado: AppStateStatus) =>
+      act(async () => oyentes.forEach((oyente) => oyente(estado)));
+    await emitir('active');
+    // El propio diálogo del sistema saca a la aplicación de primer plano. Si
+    // cada vuelta lo pidiera otra vez, cancelarlo sería imposible.
+    await emitir('inactive');
+    await emitir('active');
+
+    expect(alDesbloquear).toHaveBeenCalledTimes(1);
+  });
+
+  it('mientras se abre no se puede cerrar sesión', async () => {
+    // La apertura terminaría después y volvería a dejar dentro a quien acaba
+    // de salir.
+    const alCerrarSesion = jest.fn();
+    let terminar: (abierto: boolean) => void = () => undefined;
+    const alDesbloquear = () =>
+      new Promise<boolean>((resolver) => {
+        terminar = resolver;
+      });
+    renderizar(
+      <PantallaDesbloqueo alDesbloquear={alDesbloquear} alCerrarSesion={alCerrarSesion} />,
+    );
+
+    fireEvent.press(screen.getByRole('button', { name: 'Desbloquear' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    expect(alCerrarSesion).not.toHaveBeenCalled();
+
+    await act(async () => terminar(false));
+    fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    expect(alCerrarSesion).toHaveBeenCalledTimes(1);
   });
 
   it('ofrece salir en lugar de dejar al usuario encerrado', () => {
@@ -177,7 +238,7 @@ describe('PantallaDesbloqueo', () => {
       />,
     );
 
-    fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
 
     expect(alCerrarSesion).toHaveBeenCalledTimes(1);
   });

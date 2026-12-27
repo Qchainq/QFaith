@@ -3,10 +3,12 @@
 // caminos de vuelta cuando algo falla a mitad.
 import { esErrorApp } from '@shared/errores/erroresApp';
 import type { SobreClavePersistido } from '@shared/services/keys/servicioClaves';
+import { guardarAjustesBloqueo } from '@shared/services/seguridad/ajustesBloqueo';
 
 import {
   crearCuenta,
   entrarConCuenta,
+  reabrirSesion,
   reanudarSesion,
   restaurarCuenta,
   olvidarEsteDispositivo,
@@ -23,6 +25,8 @@ const mockAuth = {
 
 const mockClaves = {
   bloquear: jest.fn(),
+  bloquearTemporalmente: jest.fn(),
+  reabrir: jest.fn(),
   inicializarCuenta: jest.fn(),
   desbloquear: jest.fn(),
   restaurarConFrase: jest.fn(),
@@ -51,6 +55,8 @@ jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
 
 jest.mock('@shared/services/keys/servicioClaves', () => ({
   bloquear: (...args: never[]) => mockClaves.bloquear(...args),
+  bloquearTemporalmente: () => mockClaves.bloquearTemporalmente(),
+  reabrir: (...args: never[]) => mockClaves.reabrir(...args),
   inicializarCuenta: (...args: never[]) => mockClaves.inicializarCuenta(...args),
   desbloquear: (...args: never[]) => mockClaves.desbloquear(...args),
   restaurarConFrase: (...args: never[]) => mockClaves.restaurarConFrase(...args),
@@ -81,7 +87,9 @@ const MATERIAL = {
   sobresClaves: [{ keyId: 'k1', dominio: 'diario' }],
 };
 
-beforeEach(() => {
+beforeEach(async () => {
+  // Sin bloqueo salvo en las pruebas que hablan de él.
+  await guardarAjustesBloqueo(USUARIO.id, { pedirAlAbrir: false, segundosDeEspera: 0 });
   mockAuth.tokenAcceso.mockResolvedValue('token');
   mockDispositivos.asegurarDispositivo.mockResolvedValue('uuid-del-dispositivo');
   mockDispositivos.identificadorDeInstalacion.mockResolvedValue('instalacion-1');
@@ -273,6 +281,49 @@ describe('reanudar al abrir la aplicación', () => {
 
     await expect(reanudarSesion(DEPENDENCIAS)).resolves.toMatchObject({
       tipo: 'restaurarConFrase',
+    });
+  });
+});
+
+describe('abrir con el bloqueo puesto', () => {
+  beforeEach(async () => {
+    mockAuth.sesionActual.mockResolvedValue(USUARIO);
+    mockRepositorioClaves.descargarMaterialCuenta.mockResolvedValue({
+      sobresClaves: MATERIAL.sobresClaves,
+      sobreRecuperacion: MATERIAL.sobreRecuperacion,
+    });
+    mockClaves.desbloquear.mockResolvedValue(true);
+    await guardarAjustesBloqueo(USUARIO.id, { pedirAlAbrir: true, segundosDeEspera: 0 });
+  });
+
+  it('se detiene antes de abrir las claves', async () => {
+    await expect(reanudarSesion(DEPENDENCIAS)).resolves.toEqual({
+      tipo: 'bloqueada',
+      usuario: USUARIO,
+    });
+    expect(mockClaves.desbloquear).not.toHaveBeenCalled();
+  });
+
+  it('quien ya se identificó sigue adelante', async () => {
+    await expect(reanudarSesion(DEPENDENCIAS, { identificado: true })).resolves.toMatchObject({
+      tipo: 'listo',
+    });
+  });
+
+  it('tras un bloqueo por inactividad se reabre sin preguntar al servidor', async () => {
+    // Quien está sin cobertura tiene que poder volver a su diario.
+    mockClaves.reabrir.mockResolvedValue(true);
+
+    await expect(reabrirSesion(DEPENDENCIAS, USUARIO.id)).resolves.toEqual({ tipo: 'reabierta' });
+    expect(mockRepositorioClaves.descargarMaterialCuenta).not.toHaveBeenCalled();
+  });
+
+  it('si no hay nada que reabrir, sigue el camino del arranque', async () => {
+    mockClaves.reabrir.mockResolvedValue(false);
+
+    await expect(reabrirSesion(DEPENDENCIAS, USUARIO.id)).resolves.toMatchObject({
+      tipo: 'listo',
+      dispositivoId: 'uuid-del-dispositivo',
     });
   });
 });

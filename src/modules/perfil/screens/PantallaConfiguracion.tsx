@@ -227,6 +227,9 @@ export function PantallaConfiguracion({
               </View>
             ))}
           </ScrollView>
+          <Texto nivel="nota" tono="tenue">
+            {t('perfil.bloqueo.esperaNota')}
+          </Texto>
         </Superficie>
 
         <Superficie>

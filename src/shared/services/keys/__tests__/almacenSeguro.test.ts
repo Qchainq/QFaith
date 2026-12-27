@@ -84,18 +84,35 @@ describe('biometría', () => {
     );
   });
 
-  it('deja pasar cuando el dispositivo no tiene biometría, sin bloquear la aplicación', async () => {
-    jest.mocked(AutenticacionLocal.hasHardwareAsync).mockResolvedValueOnce(false);
+  it('en un teléfono sin ningún bloqueo deja pasar: no hay nada que pedir', async () => {
+    jest
+      .mocked(AutenticacionLocal.getEnrolledLevelAsync)
+      .mockResolvedValueOnce(AutenticacionLocal.SecurityLevel.NONE);
 
     expect(await pedirDesbloqueoBiometrico('motivo')).toBe(true);
     expect(AutenticacionLocal.authenticateAsync).not.toHaveBeenCalled();
   });
 
-  it('deja pasar cuando hay hardware pero el usuario no la ha configurado', async () => {
-    jest.mocked(AutenticacionLocal.isEnrolledAsync).mockResolvedValueOnce(false);
+  it('en un teléfono que solo tiene PIN, lo pide', async () => {
+    // Antes se abría sin pedir nada: miraba la biometría, y aquí no hay.
+    jest.mocked(AutenticacionLocal.hasHardwareAsync).mockResolvedValue(false);
+    jest.mocked(AutenticacionLocal.isEnrolledAsync).mockResolvedValue(false);
+    jest
+      .mocked(AutenticacionLocal.getEnrolledLevelAsync)
+      .mockResolvedValueOnce(AutenticacionLocal.SecurityLevel.SECRET);
+    jest
+      .mocked(AutenticacionLocal.authenticateAsync)
+      .mockResolvedValueOnce({ success: false, error: 'user_cancel' });
 
-    expect(await pedirDesbloqueoBiometrico('motivo')).toBe(true);
-    expect(AutenticacionLocal.authenticateAsync).not.toHaveBeenCalled();
+    expect(await pedirDesbloqueoBiometrico('motivo')).toBe(false);
+  });
+
+  it('si no se puede saber el nivel, no abre', async () => {
+    jest
+      .mocked(AutenticacionLocal.getEnrolledLevelAsync)
+      .mockRejectedValueOnce(new Error('no disponible'));
+
+    await expect(pedirDesbloqueoBiometrico('motivo')).rejects.toThrow();
   });
 
   it('devuelve falso si el usuario cancela o no se le reconoce', async () => {

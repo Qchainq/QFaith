@@ -55,7 +55,8 @@
     "restaurarCampo": "Recovery phrase",
     "restaurar": "Restore",
     "bloqueado": "QFaith is locked",
-    "bloqueadoDescripcion": "Unlock to see your private content."
+    "bloqueadoDescripcion": "Unlock to see your private content.",
+    "noIdentificado": "We couldn't confirm it's you. Try again whenever you're ready."
   },
   "errores": {
     "generico": "Something went wrong. Please try again.",
@@ -433,7 +434,8 @@
       "segundos_other": "{{count}} seconds",
       "minutos_one": "{{count}} minute",
       "minutos_other": "{{count}} minutes",
-      "explicacion": "Locking discards the keys from memory. Your data stays encrypted; you just need to identify yourself again."
+      "explicacion": "Locking discards the keys from memory. Your data stays encrypted; you just need to identify yourself again.",
+      "esperaNota": "Time in the background counts too, and if you close the app you'll need to identify yourself when you return. It uses your phone's fingerprint, face or PIN: if it has none, QFaith can't be locked."
     },
     "dispositivosPantalla": {
       "titulo": "Devices",

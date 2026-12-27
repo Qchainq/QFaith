@@ -22,6 +22,9 @@ jest.mock('expo-local-authentication', () => ({
   isEnrolledAsync: jest.fn(async () => true),
   supportedAuthenticationTypesAsync: jest.fn(async () => [1, 2]),
   authenticateAsync: jest.fn(async () => ({ success: true })),
+  // Los mismos valores que el módulo real.
+  SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
+  getEnrolledLevelAsync: jest.fn(async () => 3),
 }));
 
 // `expo-sqlite` necesita el módulo nativo. En pruebas se apoya en el SQLite

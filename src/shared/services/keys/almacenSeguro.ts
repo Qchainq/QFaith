@@ -42,16 +42,22 @@ export async function consultarBiometria(): Promise<EstadoBiometria> {
 }
 
 /**
- * Pide confirmación biométrica.
+ * Pide confirmar quién está delante: huella, rostro o, si no hay, el PIN.
  *
  * Solo desbloquea la clave que ya está en el dispositivo: no autentica
  * contra el servidor ni sustituye al cifrado.
+ *
+ * Se pregunta por el **nivel de seguridad del teléfono** y no por la
+ * biometría. Un teléfono que solo tiene PIN figura «sin biometría», y uno al
+ * que se le quita a QFaith el permiso de Face ID, también: preguntando por
+ * ella, los dos se abrían sin pedir nada.
  */
 export async function pedirDesbloqueoBiometrico(motivo: string): Promise<boolean> {
-  const estado = await consultarBiometria();
-  if (!estado.disponible || !estado.configurada) {
-    // Sin biometría configurada la aplicación sigue siendo usable; el
-    // bloqueo recae en el PIN del sistema.
+  const nivel = await AutenticacionLocal.getEnrolledLevelAsync();
+  if (nivel === AutenticacionLocal.SecurityLevel.NONE) {
+    // El teléfono no tiene ningún bloqueo, ni siquiera PIN: no hay nada que
+    // pedir, y negar el paso dejaría a la persona fuera de lo suyo para
+    // siempre. La pantalla de ajustes avisa de este caso.
     return true;
   }
   const resultado = await AutenticacionLocal.authenticateAsync({

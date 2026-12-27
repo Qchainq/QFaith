@@ -5,8 +5,8 @@
 // sistema operativo.
 import {
   debeBloquear,
-  debeBloquearAlVolver,
   MAXIMO_SEGUNDOS,
+  pideIdentificarseAlAbrir,
   segundosValidos,
   tiempoRestanteMs,
 } from '../bloqueoAutomatico';
@@ -55,28 +55,17 @@ describe('tiempo restante', () => {
   });
 });
 
-describe('volver de segundo plano', () => {
-  it('sin gracia configurada, bloquea al volver', () => {
-    // Es el caso que de verdad importa: el móvil encima de la mesa.
-    const estado = { ultimaActividadMs: T0, segundosDeEspera: 60 };
-    expect(debeBloquearAlVolver(estado, T0 + 1)).toBe(true);
+describe('abrir la aplicación desde cero', () => {
+  it('pide identificarse si se ha elegido así, aunque no haya plazo', () => {
+    expect(pideIdentificarseAlAbrir({ pedirAlAbrir: true, segundosDeEspera: 0 })).toBe(true);
   });
 
-  it('con unos segundos de gracia, salir un momento no bloquea', () => {
-    const estado = { ultimaActividadMs: T0, segundosDeEspera: 60 };
-    expect(debeBloquearAlVolver(estado, T0 + 4_000, 10)).toBe(false);
-    expect(debeBloquearAlVolver(estado, T0 + 10_000, 10)).toBe(true);
+  it('también con solo un plazo: cerrar y abrir no puede saltarse el bloqueo', () => {
+    expect(pideIdentificarseAlAbrir({ pedirAlAbrir: false, segundosDeEspera: 30 })).toBe(true);
   });
 
-  it('la gracia nunca supera al plazo configurado', () => {
-    // Con un plazo de 5 segundos, pedir 60 de gracia no puede alargarlo.
-    const estado = { ultimaActividadMs: T0, segundosDeEspera: 5 };
-    expect(debeBloquearAlVolver(estado, T0 + 5_000, 60)).toBe(true);
-  });
-
-  it('con el bloqueo apagado, volver no bloquea', () => {
-    const estado = { ultimaActividadMs: T0, segundosDeEspera: 0 };
-    expect(debeBloquearAlVolver(estado, T0 + 86_400_000)).toBe(false);
+  it('con todo apagado entra directo, que es lo que se ha elegido', () => {
+    expect(pideIdentificarseAlAbrir({ pedirAlAbrir: false, segundosDeEspera: 0 })).toBe(false);
   });
 });
 

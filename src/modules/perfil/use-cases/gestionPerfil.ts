@@ -29,7 +29,10 @@ import type {
   FilaPerfil,
   RepositorioPerfil,
 } from '@shared/services/supabase/repositorioPerfil';
-import { segundosValidos } from '@shared/services/seguridad/bloqueoAutomatico';
+import {
+  segundosValidos,
+  SEGUNDOS_POR_DEFECTO,
+} from '@shared/services/seguridad/bloqueoAutomatico';
 
 import {
   DIAS_DE_GRACIA,
@@ -70,7 +73,7 @@ export const AJUSTES_POR_DEFECTO: Ajustes = {
   notificaciones: true,
   analitica: false,
   bloqueoBiometrico: false,
-  segundosBloqueo: 60,
+  segundosBloqueo: SEGUNDOS_POR_DEFECTO,
   respaldoEnNube: true,
   descargasSoloWifi: false,
   // Los mismos valores discretos que usa el servicio de notificaciones si

@@ -19,6 +19,8 @@ const mockAcceso = {
   entrarConCuenta: jest.fn(),
   reanudarSesion: jest.fn(),
   restaurarCuenta: jest.fn(),
+  reabrirSesion: jest.fn(),
+  bloquearSesion: jest.fn(),
 };
 
 jest.mock('@modules/autenticacion/use-cases/accesoACuenta', () => ({
@@ -26,6 +28,8 @@ jest.mock('@modules/autenticacion/use-cases/accesoACuenta', () => ({
   entrarConCuenta: (...args: never[]) => mockAcceso.entrarConCuenta(...args),
   reanudarSesion: (...args: never[]) => mockAcceso.reanudarSesion(...args),
   restaurarCuenta: (...args: never[]) => mockAcceso.restaurarCuenta(...args),
+  reabrirSesion: (...args: never[]) => mockAcceso.reabrirSesion(...args),
+  bloquearSesion: () => mockAcceso.bloquearSesion(),
 }));
 
 const USUARIO = { id: 'abc', correo: 'ana@ejemplo.invalid' };
@@ -41,6 +45,7 @@ beforeEach(() => {
     fraseRecuperacionPendiente: null,
   });
   mockAcceso.reanudarSesion.mockResolvedValue({ tipo: 'sinSesion' });
+  mockAcceso.reabrirSesion.mockResolvedValue({ tipo: 'reabierta' });
 });
 
 function rellenarYEnviar(): void {
@@ -174,9 +179,10 @@ describe('desbloqueo', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Desbloquear' }));
 
     await waitFor(() =>
-      expect(screen.getByText('Algo no ha salido bien. Inténtalo de nuevo.')).toBeTruthy(),
+      expect(screen.getByText(/No hemos podido confirmar que eres tú/)).toBeTruthy(),
     );
     expect(useEstadoSesion.getState().fase).toBe('bloqueada');
+    expect(mockAcceso.reabrirSesion).not.toHaveBeenCalled();
   });
 
   it('sin usuario en el estado no se abre sesión aunque la biometría acepte', async () => {
@@ -189,6 +195,7 @@ describe('desbloqueo', () => {
 
     await waitFor(() => expect(AutenticacionLocal.authenticateAsync).toHaveBeenCalled());
     expect(useEstadoSesion.getState().fase).toBe('bloqueada');
+    expect(mockAcceso.reabrirSesion).not.toHaveBeenCalled();
   });
 });
 

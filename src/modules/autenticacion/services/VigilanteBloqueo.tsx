@@ -1,0 +1,159 @@
+// Vigila cuándo hay que bloquear, y tapa el contenido mientras tanto.
+//
+// Envuelve todo lo privado y hace tres cosas:
+//
+//   1. **Cuenta la inactividad.** Cada toque la reinicia; las teclas también,
+//      desde `CampoTexto`. Al cumplirse el plazo, bloquea.
+//
+//   2. **Comprueba el plazo al volver a primer plano.** Con la aplicación en
+//      segundo plano el sistema detiene los temporizadores, así que el rato
+//      fuera hay que contarlo a la vuelta.
+//
+//   3. **Tapa el contenido en cuanto deja de estar en primer plano.** El
+//      sistema hace una foto de la pantalla para el selector de aplicaciones,
+//      y al volver hay un instante antes de saber si toca bloquear. En ninguno
+//      de los dos momentos se puede ver un diario.
+//
+// ── Por qué el contenido se oculta y no se desmonta ───────────────────────
+//
+// Lo que alguien está escribiendo solo existe en su pantalla hasta que lo
+// guarda. Desmontar al bloquear borraría media entrada del diario por haber
+// atendido una llamada de un minuto. Las claves sí se borran de memoria.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AppState, StyleSheet, View } from 'react-native';
+
+import { useAjustes } from '@modules/perfil/hooks/usePerfil';
+import { PantallaBase } from '@shared/components/PantallaBase';
+import { registrarActividad, ultimaActividadMs } from '@shared/services/seguridad/actividad';
+import {
+  AJUSTES_BLOQUEO_POR_DEFECTO,
+  guardarAjustesBloqueo,
+  leerAjustesBloqueo,
+} from '@shared/services/seguridad/ajustesBloqueo';
+import { debeBloquear, tiempoRestanteMs } from '@shared/services/seguridad/bloqueoAutomatico';
+
+export interface PropsVigilanteBloqueo {
+  readonly usuarioId: string;
+  readonly bloqueada: boolean;
+  /** Tiene que ser estable: de ella depende el temporizador. */
+  readonly alBloquear: () => void;
+  readonly children: ReactNode;
+}
+
+/**
+ * El plazo que se aplica ahora mismo.
+ *
+ * Manda el del servidor en cuanto se conoce, y se copia al dispositivo para
+ * que el próximo arranque lo tenga. Hasta entonces, o sin conexión, vale la
+ * última copia.
+ */
+function usePlazoDeBloqueo(usuarioId: string): number {
+  const { data } = useAjustes();
+  const pedirAlAbrir = data?.bloqueoBiometrico;
+  const segundosDelServidor = data?.segundosBloqueo;
+  const [segundosLocales, setSegundosLocales] = useState(
+    AJUSTES_BLOQUEO_POR_DEFECTO.segundosDeEspera,
+  );
+
+  useEffect(() => {
+    let vigente = true;
+    void leerAjustesBloqueo(usuarioId).then((locales) => {
+      if (vigente) setSegundosLocales(locales.segundosDeEspera);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [usuarioId]);
+
+  useEffect(() => {
+    if (pedirAlAbrir === undefined || segundosDelServidor === undefined) return;
+    void guardarAjustesBloqueo(usuarioId, {
+      pedirAlAbrir,
+      segundosDeEspera: segundosDelServidor,
+      // Si no se puede guardar, sigue valiendo la copia anterior y se vuelve a
+      // intentar la próxima vez que se carguen los ajustes.
+    }).catch(() => undefined);
+  }, [usuarioId, pedirAlAbrir, segundosDelServidor]);
+
+  return segundosDelServidor ?? segundosLocales;
+}
+
+export function VigilanteBloqueo({
+  usuarioId,
+  bloqueada,
+  alBloquear,
+  children,
+}: PropsVigilanteBloqueo) {
+  const segundosDeEspera = usePlazoDeBloqueo(usuarioId);
+  const [tapado, setTapado] = useState(false);
+
+  // Abrir la sesión es usarla. Va antes que el temporizador: si no, tras
+  // desbloquear se encontraría la actividad de antes y volvería a bloquear.
+  useEffect(() => {
+    if (!bloqueada) registrarActividad();
+  }, [bloqueada]);
+
+  const comprobar = useRef<() => void>(() => undefined);
+
+  useEffect(() => {
+    if (bloqueada) {
+      comprobar.current = () => undefined;
+      return;
+    }
+
+    let temporizador: ReturnType<typeof setTimeout> | undefined;
+    comprobar.current = () => {
+      clearTimeout(temporizador);
+      const estado = { ultimaActividadMs: ultimaActividadMs(), segundosDeEspera };
+      const ahora = Date.now();
+      if (debeBloquear(estado, ahora)) {
+        alBloquear();
+        return;
+      }
+      const restante = tiempoRestanteMs(estado, ahora);
+      if (restante !== null) {
+        temporizador = setTimeout(() => comprobar.current(), restante);
+      }
+    };
+    comprobar.current();
+
+    return () => clearTimeout(temporizador);
+  }, [bloqueada, segundosDeEspera, alBloquear]);
+
+  useEffect(() => {
+    const suscripcion = AppState.addEventListener('change', (estado) => {
+      // Primero se decide si bloquear y después se destapa: al revés se vería
+      // el contenido un instante.
+      if (estado === 'active') comprobar.current();
+      setTapado(estado !== 'active');
+    });
+    return () => suscripcion.remove();
+  }, []);
+
+  return (
+    <View
+      style={[styles.lleno, bloqueada ? styles.oculto : null]}
+      accessibilityElementsHidden={bloqueada}
+      importantForAccessibility={bloqueada ? 'no-hide-descendants' : 'auto'}
+      testID="contenido-privado"
+      // Se mira pasar el toque sin quedárselo: devolver `false` lo deja seguir
+      // hasta el botón que se ha pulsado.
+      onStartShouldSetResponderCapture={() => {
+        registrarActividad();
+        return false;
+      }}
+    >
+      {children}
+      {tapado ? (
+        <View style={StyleSheet.absoluteFill} testID="cortina-privacidad">
+          <PantallaBase titulo="QFaith" />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  lleno: { flex: 1 },
+  oculto: { display: 'none' },
+});

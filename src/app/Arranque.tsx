@@ -1,20 +1,25 @@
 // Arranque de la aplicación: decide si mostrar el flujo de autenticación o
 // las pestañas.
 //
-// El contenido privado solo se monta cuando la sesión está lista. Mientras
-// tanto no existe siquiera en el árbol de componentes, así que no puede
-// filtrarse por descuido.
+// El contenido privado no se monta hasta que la sesión está lista: antes no
+// existe siquiera en el árbol de componentes, así que no puede filtrarse por
+// descuido. Una vez abierta, bloquear lo oculta y borra las claves, pero no lo
+// desmonta; el motivo está en `VigilanteBloqueo`.
 //
 // Aquí no hay lógica de negocio: solo se traduce el paso que devuelve el caso
 // de uso a una fase de la sesión. Quien decide qué hacer con una cuenta es
 // `accesoACuenta` (invariante 10).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
+import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 
 import type { ModoAcceso } from '@modules/autenticacion/screens/PantallaAcceso';
+import { VigilanteBloqueo } from '@modules/autenticacion/services/VigilanteBloqueo';
 import {
+  bloquearSesion,
   crearCuenta,
   entrarConCuenta,
+  reabrirSesion,
   reanudarSesion,
   restaurarCuenta,
   salir,
@@ -58,6 +63,9 @@ export function Arranque() {
   const prepararFrase = useEstadoSesion((estado) => estado.prepararFrase);
   const olvidarSesion = useEstadoSesion((estado) => estado.cerrarSesion);
   const abrirSesion = useEstadoSesion((estado) => estado.abrirSesion);
+  const taparContenido = useEstadoSesion((estado) => estado.bloquear);
+  const arrancarBloqueada = useEstadoSesion((estado) => estado.arrancarBloqueada);
+  const consultas = useQueryClient();
 
   const [modo, setModo] = useState<ModoAcceso>('registro');
   const [cargando, setCargando] = useState(false);
@@ -82,6 +90,9 @@ export function Arranque() {
         case 'restaurarConFrase':
           comenzarRestauracion();
           return;
+        case 'bloqueada':
+          arrancarBloqueada(paso.usuario);
+          return;
         case 'confirmarCorreo':
           setErrorGeneral(i18n.t('errores.cuenta.correoSinConfirmar'));
           irASinSesion();
@@ -90,7 +101,7 @@ export function Arranque() {
           irASinSesion();
       }
     },
-    [abrirSesion, comenzarRestauracion, irASinSesion, prepararFrase],
+    [abrirSesion, arrancarBloqueada, comenzarRestauracion, irASinSesion, prepararFrase],
   );
 
   const mostrarError = useCallback((causa: unknown): void => {
@@ -165,18 +176,32 @@ export function Arranque() {
     [aplicarPaso, mostrarError],
   );
 
+  const bloquear = useCallback((): void => {
+    // Primero se tapa y después se borran las claves: al revés, una pantalla
+    // que se redibujara entre medias intentaría descifrar sin ellas.
+    taparContenido();
+    bloquearSesion();
+    Keyboard.dismiss();
+  }, [taparContenido]);
+
   const desbloquear = useCallback(async (): Promise<boolean> => {
-    const abierto = await pedirDesbloqueoBiometrico(i18n.t('seguridad.desbloquearMotivo'));
-    if (abierto) {
-      // La biometría solo confirma quién está delante; el usuario ya estaba
-      // en el estado desde que se abrió la sesión.
-      const actual = useEstadoSesion.getState().usuario;
-      if (actual !== null) {
-        abrirSesion(actual);
-      }
+    const actual = useEstadoSesion.getState().usuario;
+    const identificado = await pedirDesbloqueoBiometrico(i18n.t('seguridad.desbloquearMotivo'));
+    // Sin saber de quién es la sesión no se abre nada, aunque la huella valga.
+    if (!identificado || actual === null) return false;
+
+    const paso = await reabrirSesion(DEPENDENCIAS, actual.id);
+    if (paso.tipo !== 'reabierta') {
+      aplicarPaso(paso);
+      return true;
     }
-    return abierto;
-  }, [abrirSesion]);
+    abrirSesion(actual);
+    // Una lectura que coincidiera con el bloqueo se quedó sin claves y contó
+    // lo que no pudo abrir como ilegible. Se relee todo para que nadie vea un
+    // aviso de contenido perdido que no lo está.
+    void consultas.invalidateQueries();
+    return true;
+  }, [abrirSesion, aplicarPaso, consultas]);
 
   const cerrarSesion = useCallback(async (): Promise<void> => {
     try {
@@ -208,35 +233,43 @@ export function Arranque() {
     [modo, cargando, errorGeneral, enviarCredenciales, restaurar, desbloquear, cerrarSesion],
   );
 
-  if (fase === 'lista') {
-    // Sin usuario o sin dispositivo dado de alta no se puede sincronizar, y
-    // montar el contenido igualmente escribiría en una base que nadie sube.
-    // Es un estado que no debería darse; si se da, se vuelve al acceso.
-    if (usuario === null || dispositivoId === null) {
-      return <FlujoAutenticacion acciones={acciones} />;
-    }
-    return (
-      <ProveedorSincronizacion usuarioId={usuario.id} dispositivoId={dispositivoId}>
-        {/*
-          Los avisos van dentro de la sincronización porque salen de los
-          hábitos, que viven en la base local. Y `AvisosAlDia` no pinta nada:
-          solo mantiene programado lo que corresponde mientras la aplicación
-          está abierta.
-        */}
-        <ProveedorNotificaciones traducir={traducirClave}>
-          <AvisosAlDia />
-          {/*
-            La analítica va por dentro y no por fuera: sin consentimiento no
-            envía nada, y el consentimiento vive en los ajustes, que necesitan
-            la sesión abierta.
-          */}
-          <ProveedorAnalitica>
-            <NavegacionRaiz alCerrarSesion={() => void cerrarSesion()} />
-          </ProveedorAnalitica>
-        </ProveedorNotificaciones>
-      </ProveedorSincronizacion>
-    );
+  // Sin usuario o sin dispositivo dado de alta no se puede sincronizar, y
+  // montar el contenido igualmente escribiría en una base que nadie sube. Al
+  // arrancar bloqueada tampoco hay dispositivo: todavía no hay nada que montar.
+  const bloqueada = fase === 'bloqueada';
+  if (usuario === null || dispositivoId === null || (fase !== 'lista' && !bloqueada)) {
+    return <FlujoAutenticacion acciones={acciones} />;
   }
 
-  return <FlujoAutenticacion acciones={acciones} />;
+  return (
+    <View style={styles.lleno}>
+      <VigilanteBloqueo usuarioId={usuario.id} bloqueada={bloqueada} alBloquear={bloquear}>
+        <ProveedorSincronizacion usuarioId={usuario.id} dispositivoId={dispositivoId}>
+          {/*
+            Los avisos van dentro de la sincronización porque salen de los
+            hábitos, que viven en la base local. Y `AvisosAlDia` no pinta nada:
+            solo mantiene programado lo que corresponde mientras la aplicación
+            está abierta.
+          */}
+          <ProveedorNotificaciones traducir={traducirClave}>
+            <AvisosAlDia />
+            {/*
+              La analítica va por dentro y no por fuera: sin consentimiento no
+              envía nada, y el consentimiento vive en los ajustes, que necesitan
+              la sesión abierta.
+            */}
+            <ProveedorAnalitica>
+              <NavegacionRaiz alCerrarSesion={() => void cerrarSesion()} />
+            </ProveedorAnalitica>
+          </ProveedorNotificaciones>
+        </ProveedorSincronizacion>
+      </VigilanteBloqueo>
+
+      {bloqueada ? <FlujoAutenticacion acciones={acciones} /> : null}
+    </View>
+  );
 }
+
+const styles = StyleSheet.create({
+  lleno: { flex: 1 },
+});

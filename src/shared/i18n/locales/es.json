@@ -55,7 +55,8 @@
     "restaurarCampo": "Frase de recuperación",
     "restaurar": "Restaurar",
     "bloqueado": "QFaith está bloqueado",
-    "bloqueadoDescripcion": "Desbloquea para ver tu contenido privado."
+    "bloqueadoDescripcion": "Desbloquea para ver tu contenido privado.",
+    "noIdentificado": "No hemos podido confirmar que eres tú. Inténtalo cuando quieras."
   },
   "errores": {
     "generico": "Algo no ha salido bien. Inténtalo de nuevo.",
@@ -433,7 +434,8 @@
       "segundos_other": "{{count}} segundos",
       "minutos_one": "{{count}} minuto",
       "minutos_other": "{{count}} minutos",
-      "explicacion": "Bloquear descarta las claves de la memoria. Tus datos siguen cifrados; solo hace falta volver a identificarte."
+      "explicacion": "Bloquear descarta las claves de la memoria. Tus datos siguen cifrados; solo hace falta volver a identificarte.",
+      "esperaNota": "También cuenta el tiempo con la aplicación en segundo plano, y si la cierras te pedirá identificarte al volver. Se usa la huella, el rostro o el PIN del teléfono: si no tiene ninguno, QFaith no puede bloquearse."
     },
     "dispositivosPantalla": {
       "titulo": "Dispositivos",
