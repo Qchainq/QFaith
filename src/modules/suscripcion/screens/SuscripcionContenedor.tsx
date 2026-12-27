@@ -11,12 +11,17 @@ import {
 } from '../hooks/useSuscripcion';
 
 export interface PropsSuscripcionContenedor {
+  readonly alVolver: () => void;
   /** Inyectables para las pruebas: evitan depender de la red y de la tienda. */
   readonly pagos?: PuertoPagos;
   readonly repositorio?: RepositorioSuscripcion;
 }
 
-export function SuscripcionContenedor({ pagos, repositorio }: PropsSuscripcionContenedor = {}) {
+export function SuscripcionContenedor({
+  alVolver,
+  pagos,
+  repositorio,
+}: PropsSuscripcionContenedor) {
   const suscripcion = useSuscripcionActual(repositorio);
   const productos = useProductos(pagos);
   const comprar = useComprar(pagos);
@@ -31,6 +36,7 @@ export function SuscripcionContenedor({ pagos, repositorio }: PropsSuscripcionCo
       restaurando={restaurar.isPending}
       alComprar={(productoId) => comprar.mutate(productoId)}
       alRestaurar={() => restaurar.mutate()}
+      alVolver={alVolver}
     />
   );
 }

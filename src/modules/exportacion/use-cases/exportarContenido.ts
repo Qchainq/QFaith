@@ -50,8 +50,8 @@ export const MODULOS_EXPORTABLES: readonly {
   { tipo: 'user_reading_plans', dominio: 'planes' },
   { tipo: 'reading_progress', dominio: 'planes' },
   // Los archivos privados salen como ficha, no como bytes: un JSON con
-  // cincuenta megas de fotografías dentro no lo abre nadie. Quien quiera sus
-  // fotos las descarga desde la pantalla de cada adjunto.
+  // cincuenta megas de fotografías dentro no lo abre nadie. Llevarse las fotos
+  // necesita la pantalla de adjuntos, que todavía no existe.
   { tipo: 'private_media', dominio: 'medios' },
 ];
 

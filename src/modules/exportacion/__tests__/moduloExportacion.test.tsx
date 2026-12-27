@@ -1,9 +1,12 @@
 // Exportar de punta a punta: pantalla, claves, almacén y cifrado reales.
 //
-// Lo que se vigila aquí es lo que la persona ve y lo que se lleva. Dos cosas
-// que no pueden fallar: que el aviso esté **antes** de generar el archivo, y
-// que lo que sale no lleve ninguna clave dentro.
+// Lo que se vigila aquí es lo que la persona ve y lo que se lleva. Tres cosas
+// que no pueden fallar: que el aviso esté **antes** de generar el archivo, que
+// lo que sale no lleve ninguna clave dentro, y que solo se diga «guardada»
+// cuando lo está.
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 import {
@@ -21,6 +24,8 @@ import {
 } from '@shared/services/keys/servicioClaves';
 import { cifrar } from '@shared/services/crypto/servicioCriptografia';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import type { SelectorDeCarpeta } from '@shared/services/storage/guardarEnCarpeta';
+import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { ExportarContenedor } from '../screens/ExportarContenedor';
@@ -67,7 +72,26 @@ async function escribirDiario(): Promise<void> {
   });
 }
 
-const montar = (alCompartir?: (contenido: string) => void) =>
+/** Una carpeta que se queda con lo que le escriben. */
+function carpetaDePrueba() {
+  const archivos = new Map<string, string>();
+  const selector: SelectorDeCarpeta = {
+    elegir: async () => ({
+      crear: (nombre) =>
+        archivos.has(nombre)
+          ? null
+          : {
+              escribir: (contenido) => void archivos.set(nombre, contenido),
+              borrar: () => void archivos.delete(nombre),
+            },
+    }),
+  };
+  return { archivos, selector };
+}
+
+const alVolver = jest.fn();
+
+const montar = (selector: SelectorDeCarpeta = carpetaDePrueba().selector) =>
   renderizar(
     <ProveedorSincronizacion
       usuarioId={USUARIO}
@@ -75,16 +99,21 @@ const montar = (alCompartir?: (contenido: string) => void) =>
       construir={async () => sincronizacion}
       sincronizarEnSegundoPlano={false}
     >
-      <ExportarContenedor {...(alCompartir === undefined ? {} : { alCompartir })} />
+      <ExportarContenedor alVolver={alVolver} selector={selector} />
     </ProveedorSincronizacion>,
   );
 
-const generar = async () => {
-  const boton = await screen.findByRole('button', { name: 'Preparar mi copia' });
+const pulsar = async (nombre: string) => {
+  const boton = await screen.findByRole('button', { name: nombre });
   await act(async () => {
     fireEvent.press(boton);
+    // React Query avisa en el turno siguiente. Sin esperarlo, comprobar que
+    // algo **no** aparece se haría sobre la pantalla de antes.
+    await new Promise((resolver) => setTimeout(resolver, 20));
   });
 };
+const generar = () => pulsar('Preparar mi copia');
+const guardar = () => pulsar('Guardar en una carpeta');
 
 describe('antes de generarla', () => {
   it('avisa de que el archivo sale sin cifrar', async () => {
@@ -115,25 +144,21 @@ describe('lo que se lleva', () => {
     expect(await screen.findByText('Diario: 1')).toBeTruthy();
   });
 
-  it('el archivo que se comparte no lleva ninguna clave', async () => {
+  it('el archivo que se guarda no lleva ninguna clave', async () => {
     // Alguien puede compartir su exportación pensando que es «solo mi
     // diario»; si llevara la clave dentro estaría entregando también todo lo
     // que suba en el futuro.
     await escribirDiario();
-    let compartido = '';
-    montar((contenido) => {
-      compartido = contenido;
-    });
+    const { archivos, selector } = carpetaDePrueba();
+    montar(selector);
 
     await generar();
-    const boton = await screen.findByRole('button', { name: 'Guardar o compartir' });
-    await act(async () => {
-      fireEvent.press(boton);
-    });
+    await guardar();
 
-    expect(compartido).toContain(DIARIO);
+    const [guardado = ''] = [...archivos.values()];
+    expect(guardado).toContain(DIARIO);
     for (const campo of CAMPOS_PROHIBIDOS) {
-      expect(compartido).not.toContain(`"${campo}"`);
+      expect(guardado).not.toContain(`"${campo}"`);
     }
   });
 
@@ -154,6 +179,8 @@ describe('lo que se lleva', () => {
     await generar();
 
     expect(await screen.findByText('Todavía no hay nada que llevarte.')).toBeTruthy();
+    // Y no se ofrece guardar un archivo vacío.
+    expect(screen.queryByRole('button', { name: 'Guardar en una carpeta' })).toBeNull();
   });
 });
 
@@ -194,10 +221,188 @@ describe('cuando la copia no está completa', () => {
   });
 });
 
-describe('compartir', () => {
-  it('no se ofrece hasta que la copia existe', async () => {
-    montar(() => undefined);
+describe('guardarla', () => {
+  beforeEach(() => escribirDiario());
 
-    expect(screen.queryByRole('button', { name: 'Guardar o compartir' })).toBeNull();
+  it('no se ofrece hasta que la copia existe', async () => {
+    montar();
+    await screen.findByRole('button', { name: 'Preparar mi copia' });
+
+    expect(screen.queryByRole('button', { name: 'Guardar en una carpeta' })).toBeNull();
   });
+
+  it('acaba en la carpeta elegida, con su fecha en el nombre, y se dice', async () => {
+    const { archivos, selector } = carpetaDePrueba();
+    montar(selector);
+    await generar();
+    expect(screen.queryByText(/está guardada/)).toBeNull();
+
+    await guardar();
+
+    expect(await screen.findByText(/está guardada en la carpeta que elegiste/)).toBeTruthy();
+    expect([...archivos.keys()]).toEqual([
+      expect.stringMatching(/^qfaith-\d{4}-\d{2}-\d{2}\.json$/),
+    ]);
+    expect(JSON.parse([...archivos.values()][0]!)).toMatchObject({ ilegiblesEnTotal: 0 });
+  });
+
+  it('una segunda el mismo día no pisa la primera', async () => {
+    const { archivos, selector } = carpetaDePrueba();
+    montar(selector);
+    await generar();
+    await guardar();
+    await guardar();
+
+    expect(archivos.size).toBe(2);
+    expect([...archivos.keys()][1]).toMatch(/-2\.json$/);
+  });
+
+  it('cerrar el selector no es un error ni dice que se guardó', async () => {
+    montar({ elegir: async () => null });
+    await generar();
+    await guardar();
+
+    expect(screen.queryByText(/está guardada/)).toBeNull();
+    expect(screen.queryByText(/No hemos podido (guardar|preparar)/)).toBeNull();
+    // Y se puede volver a intentar.
+    expect(screen.getByRole('button', { name: 'Guardar en una carpeta' })).toBeEnabled();
+  });
+
+  it('si la carpeta no la admite, lo dice y deja probar con otra', async () => {
+    montar({ elegir: () => Promise.reject(new Error('content://carpeta/privada')) });
+    await generar();
+    await guardar();
+
+    expect(await screen.findByText(/No hemos podido guardar la copia/)).toBeTruthy();
+    expect(screen.queryByText(/está guardada/)).toBeNull();
+    expect(screen.queryByText(/content:/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Guardar en una carpeta' })).toBeEnabled();
+  });
+
+  it('al prepararla de nuevo ya no dice que está guardada', async () => {
+    // La que está guardada es la anterior, sin lo que se haya escrito después.
+    montar();
+    await generar();
+    await guardar();
+    expect(await screen.findByText(/está guardada/)).toBeTruthy();
+
+    await pulsar('Prepararla de nuevo');
+
+    expect(await screen.findByText('Tu copia está lista.')).toBeTruthy();
+    expect(screen.queryByText(/está guardada/)).toBeNull();
+  });
+
+  it('en Android avisa de que Descargas no se puede elegir', async () => {
+    const plataforma = jest.replaceProperty(Platform, 'OS', 'android');
+    montar();
+    await generar();
+    expect(await screen.findByText(/no deja elegir la carpeta Descargas/)).toBeTruthy();
+
+    plataforma.restore();
+  });
+
+  it('y en iPhone no, porque allí sí se puede', async () => {
+    montar();
+    await generar();
+
+    expect(screen.queryByText(/carpeta Descargas/)).toBeNull();
+  });
+});
+
+describe('si no se pudo comprobar con el servidor', () => {
+  const AVISO = /comprobar si falta algo de otro dispositivo/;
+  const terminar = () =>
+    useEstadoSincronizacion.getState().terminar({
+      enviados: 0,
+      recibidos: 0,
+      conflictos: 0,
+      instante: '2026-08-04T10:00:00.000Z',
+    });
+
+  beforeEach(async () => {
+    useEstadoSincronizacion.getState().reiniciar();
+    await escribirDiario();
+  });
+  afterEach(() => useEstadoSincronizacion.getState().reiniciar());
+
+  it('lo dice, y la copia se hace igual', async () => {
+    montar();
+    await generar();
+
+    expect(await screen.findByText(AVISO)).toBeTruthy();
+    expect(screen.getByText('Diario: 1')).toBeTruthy();
+  });
+
+  it('también si la última vez falló', async () => {
+    terminar();
+    useEstadoSincronizacion.getState().fallar('errores.sinConexion');
+    montar();
+    await generar();
+
+    expect(await screen.findByText(AVISO)).toBeTruthy();
+  });
+
+  it('y con todo al día no lo dice', async () => {
+    terminar();
+    montar();
+    await generar();
+
+    expect(await screen.findByText('Tu copia está lista.')).toBeTruthy();
+    expect(screen.queryByText(AVISO)).toBeNull();
+  });
+});
+
+describe('cuando no se puede preparar', () => {
+  it('lo dice y deja intentarlo otra vez', async () => {
+    await escribirDiario();
+    const { almacen } = sincronizacion;
+    jest.spyOn(almacen, 'listar').mockRejectedValueOnce(new Error('disco'));
+    montar();
+
+    await generar();
+    expect(await screen.findByText(/No hemos podido preparar tu copia/)).toBeTruthy();
+
+    await generar();
+    expect(await screen.findByText('Diario: 1')).toBeTruthy();
+    expect(screen.queryByText(/No hemos podido (guardar|preparar)/)).toBeNull();
+  });
+});
+
+it('siempre hay forma de volver', async () => {
+  montar();
+  await pulsar('Volver');
+  expect(alVolver).toHaveBeenCalledTimes(1);
+
+  await generar();
+  await pulsar('Volver');
+  expect(alVolver).toHaveBeenCalledTimes(2);
+});
+
+it('al salir no queda en memoria una copia descifrada', async () => {
+  // Con un cliente como el de la aplicación, que guarda los resultados cinco
+  // minutos. El de las demás pruebas los tira enseguida y no lo notaría.
+  await escribirDiario();
+  const cliente = new QueryClient();
+  const { unmount } = renderizar(
+    <QueryClientProvider client={cliente}>
+      <ProveedorSincronizacion
+        usuarioId={USUARIO}
+        dispositivoId="dispositivo-1"
+        construir={async () => sincronizacion}
+        sincronizarEnSegundoPlano={false}
+      >
+        <ExportarContenedor alVolver={alVolver} selector={carpetaDePrueba().selector} />
+      </ProveedorSincronizacion>
+    </QueryClientProvider>,
+  );
+  await generar();
+  await guardar();
+  expect(await screen.findByText(/está guardada/)).toBeTruthy();
+
+  unmount();
+  await new Promise((resolver) => setTimeout(resolver, 20));
+  const restos = cliente.getMutationCache().getAll().length;
+  cliente.clear();
+
+  expect(restos).toBe(0);
 });

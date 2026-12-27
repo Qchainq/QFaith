@@ -26,16 +26,32 @@ import type { Exportacion } from '../models/exportacion';
 
 export interface PropsPantallaExportar {
   readonly exportacion: Exportacion | null;
+  /** No se pudo preguntar al servidor si falta algo de otro dispositivo. */
+  readonly sinComprobar?: boolean;
   readonly generando?: boolean;
+  readonly falloAlGenerar?: boolean;
+  readonly guardando?: boolean;
+  readonly guardada?: boolean;
+  readonly falloAlGuardar?: boolean;
+  /** El sistema no deja elegir la carpeta de descargas, y conviene saberlo antes. */
+  readonly sinDescargas?: boolean;
   readonly alGenerar: () => void;
-  readonly alCompartir?: () => void;
+  readonly alGuardar: () => void;
+  readonly alVolver: () => void;
 }
 
 export function PantallaExportar({
   exportacion,
+  sinComprobar = false,
   generando = false,
+  falloAlGenerar = false,
+  guardando = false,
+  guardada = false,
+  falloAlGuardar = false,
+  sinDescargas = false,
   alGenerar,
-  alCompartir,
+  alGuardar,
+  alVolver,
 }: PropsPantallaExportar) {
   const { t } = useTranslation();
   const tema = useTema();
@@ -56,11 +72,18 @@ export function PantallaExportar({
         </Texto>
 
         {exportacion === null ? (
-          <Boton
-            etiqueta={generando ? t('exportacion.generando') : t('exportacion.generar')}
-            onPress={alGenerar}
-            deshabilitado={generando}
-          />
+          <>
+            <Boton
+              etiqueta={generando ? t('exportacion.generando') : t('exportacion.generar')}
+              onPress={alGenerar}
+              deshabilitado={generando}
+            />
+            {falloAlGenerar && (
+              <Texto nivel="pie" tono="error" accessibilityLiveRegion="polite">
+                {t('exportacion.errorGenerar')}
+              </Texto>
+            )}
+          </>
         ) : (
           <>
             <Texto nivel="subtitulo">{t('exportacion.listo')}</Texto>
@@ -68,6 +91,12 @@ export function PantallaExportar({
             {exportacion.ilegiblesEnTotal > 0 && (
               <Texto nivel="pie" tono="error" accessibilityLiveRegion="polite">
                 {t('exportacion.incompleta', { count: exportacion.ilegiblesEnTotal })}
+              </Texto>
+            )}
+
+            {sinComprobar && (
+              <Texto nivel="pie" tono="secundario" accessibilityLiveRegion="polite">
+                {t('exportacion.sinComprobar')}
               </Texto>
             )}
 
@@ -92,11 +121,40 @@ export function PantallaExportar({
               </Superficie>
             )}
 
-            {alCompartir !== undefined && (
-              <Boton etiqueta={t('exportacion.compartir')} onPress={alCompartir} />
+            {/* Sin nada dentro no hay nada que guardar. */}
+            {total > 0 && (
+              <>
+                <Boton
+                  etiqueta={guardando ? t('exportacion.guardando') : t('exportacion.guardar')}
+                  onPress={alGuardar}
+                  deshabilitado={guardando}
+                />
+                {sinDescargas && !guardada && (
+                  <Texto nivel="pie" tono="secundario">
+                    {t('exportacion.sinDescargas')}
+                  </Texto>
+                )}
+                {guardada && (
+                  <Texto accessibilityLiveRegion="polite">{t('exportacion.guardada')}</Texto>
+                )}
+                {falloAlGuardar && (
+                  <Texto nivel="pie" tono="error" accessibilityLiveRegion="polite">
+                    {t('exportacion.errorGuardar')}
+                  </Texto>
+                )}
+              </>
             )}
+
+            <Boton
+              variante="texto"
+              etiqueta={t('exportacion.generarDeNuevo')}
+              onPress={alGenerar}
+              deshabilitado={guardando}
+            />
           </>
         )}
+
+        <Boton variante="texto" etiqueta={t('comun.volver')} onPress={alVolver} />
       </ScrollView>
     </PantallaBase>
   );

@@ -65,8 +65,8 @@ const PANTALLAS = [
   ['Pulso', PulsoContenedor],
   ['Planes', PlanesContenedor],
   ['Perfil', PerfilContenedor],
-  ['Exportar', ExportarContenedor],
-  ['Suscripción', SuscripcionContenedor],
+  ['Exportar', () => <ExportarContenedor alVolver={() => undefined} />],
+  ['Suscripción', () => <SuscripcionContenedor alVolver={() => undefined} />],
 ] as const;
 
 beforeEach(() => {

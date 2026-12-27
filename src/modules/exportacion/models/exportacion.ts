@@ -120,8 +120,11 @@ export const esquemaExportacion = z.object({
  * Sin el identificador del usuario ni nada del contenido: acaba en la lista de
  * descargas del teléfono, en la vista previa de un mensaje al compartirlo y en
  * cualquier copia de seguridad automática (invariante 2).
+ *
+ * `intento` lo numera cuando ese día ya se guardó otra: la anterior no se pisa.
  */
-export const nombreDeArchivo = (fecha: string): string => `qfaith-${fecha.slice(0, 10)}.json`;
+export const nombreDeArchivo = (fecha: string, intento = 1): string =>
+  `qfaith-${fecha.slice(0, 10)}${intento === 1 ? '' : `-${intento}`}.json`;
 
 /**
  * Busca campos sensibles recorriendo el objeto.

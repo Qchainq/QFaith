@@ -36,6 +36,7 @@ export interface PropsPantallaSuscripcion {
   readonly restaurando?: boolean;
   readonly alComprar: (productoId: string) => void;
   readonly alRestaurar: () => void;
+  readonly alVolver: () => void;
 }
 
 export function PantallaSuscripcion({
@@ -46,6 +47,7 @@ export function PantallaSuscripcion({
   restaurando = false,
   alComprar,
   alRestaurar,
+  alVolver,
 }: PropsPantallaSuscripcion) {
   const { t } = useTranslation();
   const tema = useTema();
@@ -109,6 +111,8 @@ export function PantallaSuscripcion({
             {t('suscripcion.siempreTuyo')}
           </Texto>
         </View>
+
+        <Boton variante="texto" etiqueta={t('comun.volver')} onPress={alVolver} />
       </ScrollView>
     </PantallaBase>
   );

@@ -102,6 +102,31 @@ jest.mock('expo-notifications', () => ({
   cancelAllScheduledNotificationsAsync: async () => mockAvisos.programados.clear(),
 }));
 
+// La carpeta que elegiría la persona en el selector del sistema.
+const mockCarpeta = new Map<string, string>();
+jest.mock('expo-file-system', () => {
+  class File {
+    readonly uri: string;
+    constructor(...partes: (string | { uri: string })[]) {
+      this.uri = partes.map((parte) => (typeof parte === 'string' ? parte : parte.uri)).join('/');
+    }
+    get exists() {
+      return mockCarpeta.has(this.uri);
+    }
+    write = (contenido: string) => void mockCarpeta.set(this.uri, contenido);
+  }
+  class Directory {
+    readonly exists = true;
+    readonly uri: string;
+    constructor(uri: string) {
+      this.uri = uri;
+    }
+    static pickDirectoryAsync = async () => new Directory('file:///elegida');
+    createFile = (nombre: string) => new File(this.uri, nombre);
+  }
+  return { Directory, File, Paths: { document: 'file:///documentos' } };
+});
+
 const AJUSTES = {
   user_id: mockUsuario.id,
   theme: 'sistema',
@@ -198,6 +223,7 @@ beforeEach(async () => {
   });
   Object.assign(mockAvisos, { permiso: 'undetermined', preguntas: 0 });
   mockAvisos.programados.clear();
+  mockCarpeta.clear();
   jest.spyOn(globalThis, 'fetch').mockImplementation(servidor);
   await guardarAjustesBloqueo(mockUsuario.id, { pedirAlAbrir: false, segundosDeEspera: 0 });
   await crearCuentaEnElServidor();
@@ -305,4 +331,34 @@ it('un recordatorio se pone, se cambia sin red y desaparece al salir', async () 
   fireEvent.press(await screen.findByRole('button', { name: /^Perfil/ }));
   fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
   await waitFor(() => expect(cuando()).toEqual([]));
+});
+
+it('se puede llevar su contenido sin red, del perfil al archivo, y volver', async () => {
+  const primera = abrirDesdeCero();
+  fireEvent.press(await inicio());
+  await escribirEnElDiario('Lo que me llevo');
+  primera.cerrar();
+
+  mockServidor.red = false;
+  abrirDesdeCero();
+  await inicio();
+  fireEvent.press(await screen.findByRole('button', { name: /^Perfil/ }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Llevarte tu contenido' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Preparar mi copia' }));
+  expect(await screen.findByText('Diario: 1')).toBeTruthy();
+  expect(screen.getByText(/comprobar si falta algo de otro dispositivo/)).toBeTruthy();
+  fireEvent.press(screen.getByRole('button', { name: 'Guardar en una carpeta' }));
+
+  expect(await screen.findByText(/está guardada/)).toBeTruthy();
+  const [[ruta = '', texto = ''] = []] = [...mockCarpeta];
+  expect(ruta).toMatch(/^file:\/\/\/elegida\/qfaith-.+\.json$/);
+  expect(texto).toContain('Lo que me llevo');
+
+  fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+  expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
+
+  // La suscripción tampoco tenía salida.
+  fireEvent.press(screen.getByRole('button', { name: 'Suscripción' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Volver' }));
+  expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
 });

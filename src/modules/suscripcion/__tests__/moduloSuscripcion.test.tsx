@@ -38,6 +38,7 @@ const PRODUCTO: ProductoTienda = {
 const montar = (opciones: { suscripcion?: Suscripcion | null; pagos?: PuertoPagos } = {}) =>
   renderizar(
     <SuscripcionContenedor
+      alVolver={() => undefined}
       repositorio={repositorioCon(opciones.suscripcion ?? null)}
       {...(opciones.pagos === undefined ? {} : { pagos: opciones.pagos })}
     />,

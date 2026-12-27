@@ -102,11 +102,11 @@ export function PerfilContenedor({
   }
 
   if (vista === 'suscripcion') {
-    return <SuscripcionContenedor />;
+    return <SuscripcionContenedor alVolver={volver} />;
   }
 
   if (vista === 'exportar') {
-    return <ExportarContenedor />;
+    return <ExportarContenedor alVolver={volver} />;
   }
 
   if (vista === 'dispositivos') {
