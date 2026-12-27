@@ -43,14 +43,14 @@ export interface PropsVigilanteBloqueo {
 /**
  * El plazo que se aplica ahora mismo.
  *
- * Manda el del servidor en cuanto se conoce, y se copia al dispositivo para
- * que el próximo arranque lo tenga. Hasta entonces, o sin conexión, vale la
- * última copia.
+ * Manda el de los ajustes en cuanto se conocen, y se apunta aparte porque el
+ * próximo arranque lo necesita antes de saber si puede abrir la sesión. Hasta
+ * entonces vale lo último que se apuntó.
  */
 function usePlazoDeBloqueo(usuarioId: string): number {
   const { data } = useAjustes();
   const pedirAlAbrir = data?.bloqueoBiometrico;
-  const segundosDelServidor = data?.segundosBloqueo;
+  const segundosElegidos = data?.segundosBloqueo;
   const [segundosLocales, setSegundosLocales] = useState(
     AJUSTES_BLOQUEO_POR_DEFECTO.segundosDeEspera,
   );
@@ -66,16 +66,16 @@ function usePlazoDeBloqueo(usuarioId: string): number {
   }, [usuarioId]);
 
   useEffect(() => {
-    if (pedirAlAbrir === undefined || segundosDelServidor === undefined) return;
+    if (pedirAlAbrir === undefined || segundosElegidos === undefined) return;
     void guardarAjustesBloqueo(usuarioId, {
       pedirAlAbrir,
-      segundosDeEspera: segundosDelServidor,
+      segundosDeEspera: segundosElegidos,
       // Si no se puede guardar, sigue valiendo la copia anterior y se vuelve a
       // intentar la próxima vez que se carguen los ajustes.
     }).catch(() => undefined);
-  }, [usuarioId, pedirAlAbrir, segundosDelServidor]);
+  }, [usuarioId, pedirAlAbrir, segundosElegidos]);
 
-  return segundosDelServidor ?? segundosLocales;
+  return segundosElegidos ?? segundosLocales;
 }
 
 export function VigilanteBloqueo({

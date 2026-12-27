@@ -12,7 +12,6 @@ import { useTranslation } from 'react-i18next';
 import { AppState } from 'react-native';
 
 import { useHabitos } from '@modules/habitos/hooks/useHabitos';
-import { guardarPreferencias } from '@shared/services/notificaciones/copiaPreferencias';
 import { decidirAvisos } from '@shared/services/notificaciones/servicioNotificaciones';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 
@@ -50,7 +49,6 @@ export function useRecordatoriosDeHabitos(): void {
   const habitos = useHabitos().data?.habitos;
   const permiso = usePermisoNotificaciones().data;
   const abierta = useEstadoSesion((estado) => estado.fase === 'lista');
-  const usuarioId = useEstadoSesion((estado) => estado.usuario?.id);
   const idioma = useTranslation().i18n.language;
 
   // Fuera de la aplicación pueden cambiar el permiso y la zona horaria sin que
@@ -64,13 +62,6 @@ export function useRecordatoriosDeHabitos(): void {
     });
     return () => suscripcion.remove();
   }, [cliente]);
-
-  useEffect(() => {
-    if (usuarioId === undefined || preferencias === undefined) return;
-    guardarPreferencias(usuarioId, preferencias).catch(() => {
-      // Sin copia solo se pierde poder programar sin red.
-    });
-  }, [usuarioId, preferencias]);
 
   useEffect(() => {
     // **No saber no es lo mismo que «ninguno».** Mientras algo carga, o con

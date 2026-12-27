@@ -12,9 +12,10 @@ import { useTema } from '@shared/theme/ProveedorTema';
 import { IDIOMAS, type BorradorPerfil, type Idioma, type Perfil } from '../models/perfil';
 
 export interface PropsPantallaEditarPerfil {
-  readonly perfil: Perfil | null;
+  readonly perfil: Perfil;
   readonly guardando?: boolean;
-  readonly alGuardar: (borrador: BorradorPerfil) => Promise<void>;
+  /** Con el perfil que se veía al empezar: es contra lo que se compara. */
+  readonly alGuardar: (borrador: BorradorPerfil, visto: Perfil) => Promise<void>;
   readonly alCancelar: () => void;
 }
 
@@ -27,17 +28,20 @@ export function PantallaEditarPerfil({
   const { t } = useTranslation();
   const tema = useTema();
 
-  const [nombre, setNombre] = useState(perfil?.nombre ?? '');
-  const [idioma, setIdioma] = useState<Idioma>(perfil?.idioma ?? 'es');
-  const [zonaHoraria, setZonaHoraria] = useState(perfil?.zonaHoraria ?? 'UTC');
-  const [pais, setPais] = useState(perfil?.pais ?? '');
-  const [ano, setAno] = useState(perfil?.anoNacimiento?.toString() ?? '');
+  // Los campos se rellenan una vez, así que lo visto es lo de ese momento
+  // aunque después llegue algo de otro dispositivo.
+  const [visto] = useState(perfil);
+  const [nombre, setNombre] = useState(visto.nombre ?? '');
+  const [idioma, setIdioma] = useState<Idioma>(visto.idioma);
+  const [zonaHoraria, setZonaHoraria] = useState(visto.zonaHoraria);
+  const [pais, setPais] = useState(visto.pais ?? '');
+  const [ano, setAno] = useState(visto.anoNacimiento?.toString() ?? '');
   const [error, setError] = useState<string | null>(null);
 
   async function guardar(): Promise<void> {
     setError(null);
     try {
-      await alGuardar({
+      const borrador = {
         nombre: nombre.trim().length === 0 ? null : nombre,
         idioma,
         zonaHoraria,
@@ -45,7 +49,8 @@ export function PantallaEditarPerfil({
         // Un año vacío es «no lo digo», no un cero. El esquema solo guarda el
         // año porque la fecha completa no hace falta para nada.
         anoNacimiento: ano.trim().length === 0 ? null : Number(ano),
-      });
+      };
+      await alGuardar(borrador, visto);
     } catch (causa) {
       setError(esErrorApp(causa) ? causa.claveMensaje : 'errores.generico');
     }

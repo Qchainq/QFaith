@@ -493,7 +493,9 @@
       "revocar": "Remove access",
       "revocado": "Access removed",
       "sinDispositivos": "Devices you sign in on will appear here.",
-      "vistoNunca": "Hasn't synced yet"
+      "vistoNunca": "Hasn't synced yet",
+      "errorConsultar": "You’re offline, so we can’t show your devices.",
+      "errorRevocar": "We couldn’t remove access: that device can still sync. Check your connection and try again."
     },
     "eliminar": {
       "titulo": "Delete account",
@@ -520,7 +522,9 @@
       "biometriaNoDisponible": "This device has no fingerprint or face recognition.",
       "biometriaSinConfigurar": "Set up fingerprint or face in your phone's settings and come back.",
       "noRevocarEsteDispositivo": "To leave this device, sign out."
-    }
+    },
+    "sinEnviar": "Saved on this phone. It will reach your other devices when you’re back online.",
+    "sinDatos": "This phone hasn’t received your details yet. They’ll appear here when you’re online."
   },
   "iglesia": {
     "titulo": "Church",
@@ -1028,6 +1032,16 @@
       "confirmarSi": "Yes, keep this one",
       "mismoTexto": "The text is the same in both.",
       "iguales": "They read the same: only an internal detail differs. Either one is fine."
+    },
+    "cuenta": {
+      "titulo": "Your profile and settings",
+      "explicacion": "You changed these here and on another device too. What you choose will be the same on all of them.",
+      "nombre": "Name",
+      "pais": "Country",
+      "sinRellenar": "not filled in",
+      "aqui": "On this device: {{valor}}",
+      "alli": "On another device: {{valor}}",
+      "elegir": "Keep “{{valor}}”"
     },
     "rechazado": {
       "titulo": "Only on this device",

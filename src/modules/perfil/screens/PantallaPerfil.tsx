@@ -16,12 +16,15 @@ import { useTema } from '@shared/theme/ProveedorTema';
 import { diasHastaElBorrado, type Perfil, type SolicitudEliminacion } from '../models/perfil';
 
 export interface PropsPantallaPerfil {
+  /** `null` si este teléfono todavía no ha podido recibirlo. */
   readonly perfil: Perfil | null;
   readonly correo: string;
   readonly eliminacionPendiente: SolicitudEliminacion | null;
   /** Cuántos cambios esperan a que elija. Sin ninguno, no hay fila. */
   readonly porDecidir?: number;
   readonly cargando?: boolean;
+  /** Hay datos cambiados que solo están en este teléfono. */
+  readonly sinEnviar?: boolean;
   readonly alEditar: () => void;
   readonly alAbrirConfiguracion: () => void;
   readonly alAbrirDispositivos: () => void;
@@ -41,6 +44,7 @@ export function PantallaPerfil({
   eliminacionPendiente,
   porDecidir = 0,
   cargando = false,
+  sinEnviar = false,
   alEditar,
   alAbrirConfiguracion,
   alAbrirDispositivos,
@@ -63,14 +67,28 @@ export function PantallaPerfil({
     <PantallaBase titulo={t('perfil.titulo')}>
       <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
         <Superficie>
-          <Texto nivel="subtitulo">{perfil?.nombre ?? t('perfil.sinNombre')}</Texto>
+          {perfil === null ? null : (
+            <Texto nivel="subtitulo">{perfil.nombre ?? t('perfil.sinNombre')}</Texto>
+          )}
           {/* El correo va en claro y siempre lo estuvo: es la identidad de la
               cuenta, no contenido espiritual (Documento 5). */}
           <Texto nivel="nota" tono="secundario">
             {correo}
           </Texto>
+          {sinEnviar ? (
+            <Texto nivel="nota" tono="secundario">
+              {t('perfil.sinEnviar')}
+            </Texto>
+          ) : null}
           <View style={{ marginTop: tema.espaciado.sm }}>
-            <Boton variante="secundario" etiqueta={t('perfil.editar')} onPress={alEditar} />
+            {perfil === null ? (
+              // Un formulario en blanco parecería que no hay nada guardado.
+              <Texto nivel="nota" tono="secundario">
+                {t('perfil.sinDatos')}
+              </Texto>
+            ) : (
+              <Boton variante="secundario" etiqueta={t('perfil.editar')} onPress={alEditar} />
+            )}
           </View>
         </Superficie>
 

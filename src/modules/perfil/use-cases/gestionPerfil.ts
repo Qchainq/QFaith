@@ -16,11 +16,14 @@
 //
 //   3. **Eliminar la cuenta pasa siempre por el periodo de gracia.** No hay
 //      camino que borre en el acto.
+//
+// El perfil y los ajustes se guardan primero en el teléfono; los dispositivos
+// y la eliminación solo existen en el servidor y sin red no se pueden tocar.
 import { ErrorApp } from '@shared/errores/erroresApp';
 import { recordarEliminacion } from '@shared/services/auth/eliminacionesPedidas';
 // La política de notificaciones es la dueña de estos topes: repetirlos aquí
 // como números sueltos crearía dos verdades que se separarían.
-import { limitesValidos, LIMITES_MAXIMOS } from '@shared/services/notificaciones/politica';
+import { limitesValidos } from '@shared/services/notificaciones/politica';
 import { MINUTOS_POR_DIA } from '@shared/services/notificaciones/programacion';
 import { consultarBiometria } from '@shared/services/keys/almacenSeguro';
 import type {
@@ -30,11 +33,9 @@ import type {
   FilaPerfil,
   RepositorioPerfil,
 } from '@shared/services/supabase/repositorioPerfil';
-import {
-  segundosValidos,
-  SEGUNDOS_POR_DEFECTO,
-} from '@shared/services/seguridad/bloqueoAutomatico';
+import { segundosValidos } from '@shared/services/seguridad/bloqueoAutomatico';
 
+import type { Columnas } from '../models/cambiosSinEnviar';
 import {
   DIAS_DE_GRACIA,
   esquemaPerfil,
@@ -51,6 +52,7 @@ import {
   type SolicitudEliminacion,
   type Tema,
 } from '../models/perfil';
+import { AJUSTES_DE_PARTIDA, type RepositorioCuenta } from '../repositories/repositorioCuenta';
 
 function errorValidacion(claveMensaje: string): ErrorApp {
   return new ErrorApp({
@@ -60,34 +62,6 @@ function errorValidacion(claveMensaje: string): ErrorApp {
     puedeReintentarse: false,
   });
 }
-
-/**
- * Los ajustes de quien todavía no ha elegido nada.
- *
- * Se exporta porque la pantalla los necesita mientras la consulta carga, y
- * tenerlos escritos dos veces era el camino corto a que la aplicación se
- * comportara de una manera antes de cargar y de otra después.
- */
-export const AJUSTES_POR_DEFECTO: Ajustes = {
-  tema: 'system',
-  escalaTexto: 1,
-  notificaciones: true,
-  analitica: false,
-  bloqueoBiometrico: false,
-  segundosBloqueo: SEGUNDOS_POR_DEFECTO,
-  respaldoEnNube: true,
-  descargasSoloWifi: false,
-  // Los mismos valores discretos que usa el servicio de notificaciones si
-  // nadie ha elegido nada. Están aquí también porque este objeto es lo que se
-  // devuelve cuando la fila todavía no existe.
-  detalleNotificacion: 'generico',
-  silencioDesde: 22 * 60,
-  silencioHasta: 7 * 60,
-  maxEspiritualesAlDia: LIMITES_MAXIMOS.espiritualesAlDia,
-  maxResumenesAlDia: LIMITES_MAXIMOS.resumenesAlDia,
-  maxPromocionalesALaSemana: LIMITES_MAXIMOS.promocionalesALaSemana,
-  aceptaPromocionales: false,
-};
 
 /** Un minuto del día, o el de partida si llega uno imposible. */
 const minutoValido = (valor: number, porDefecto: number): number =>
@@ -112,8 +86,7 @@ export function aPerfil(fila: FilaPerfil): Perfil {
   };
 }
 
-export function aAjustes(fila: FilaAjustes | null): Ajustes {
-  if (fila === null) return AJUSTES_POR_DEFECTO;
+export function aAjustes(fila: FilaAjustes): Ajustes {
   return {
     tema: esTema(fila.theme) ? fila.theme : 'system',
     escalaTexto: fila.font_scale,
@@ -126,8 +99,8 @@ export function aAjustes(fila: FilaAjustes | null): Ajustes {
     detalleNotificacion: esDetalleNotificacion(fila.notification_detail)
       ? fila.notification_detail
       : 'generico',
-    silencioDesde: minutoValido(fila.quiet_from_minute, AJUSTES_POR_DEFECTO.silencioDesde),
-    silencioHasta: minutoValido(fila.quiet_to_minute, AJUSTES_POR_DEFECTO.silencioHasta),
+    silencioDesde: minutoValido(fila.quiet_from_minute, AJUSTES_DE_PARTIDA.quiet_from_minute),
+    silencioHasta: minutoValido(fila.quiet_to_minute, AJUSTES_DE_PARTIDA.quiet_to_minute),
     // Los techos se recortan al leerlos, no solo al escribirlos: una fila
     // manipulada en el servidor no puede conceder más avisos de los que el
     // Documento 13 permite.
@@ -173,19 +146,30 @@ export function aSolicitud(fila: FilaEliminacion): SolicitudEliminacion {
   };
 }
 
-export async function cargarPerfil(
-  repositorio: RepositorioPerfil,
-  usuarioId: string,
-): Promise<Perfil | null> {
-  const fila = await repositorio.leerPerfil(usuarioId);
-  return fila === null ? null : aPerfil(fila);
-}
+/** Los ajustes de quien no ha elegido nada. */
+export const AJUSTES_POR_DEFECTO: Ajustes = aAjustes({ user_id: '', ...AJUSTES_DE_PARTIDA });
 
+const aColumnas = (perfil: BorradorPerfil) => ({
+  display_name: perfil.nombre,
+  language_code: perfil.idioma,
+  timezone: perfil.zonaHoraria,
+  country_code: perfil.pais,
+  birth_year: perfil.anoNacimiento,
+});
+
+/**
+ * Guarda lo que la persona cambió en el formulario, y nada más.
+ *
+ * `visto` es el perfil con el que se abrió. Sin él, un campo que no tocó
+ * pero que mientras tanto cambió en otro dispositivo parecería cambiado aquí,
+ * y volvería atrás sin que nadie lo pidiera.
+ */
 export async function guardarPerfil(
-  repositorio: RepositorioPerfil,
+  repositorio: RepositorioCuenta,
   usuarioId: string,
   borrador: BorradorPerfil,
-): Promise<Perfil> {
+  visto: Perfil,
+): Promise<void> {
   const validado = esquemaPerfil.safeParse({
     ...borrador,
     nombre: borrador.nombre === null ? null : borrador.nombre.trim(),
@@ -203,23 +187,11 @@ export async function guardarPerfil(
       ? null
       : validado.data.nombre;
 
-  return aPerfil(
-    await repositorio.guardarPerfil({
-      usuarioId,
-      nombre,
-      idioma: validado.data.idioma,
-      zonaHoraria: validado.data.zonaHoraria,
-      pais: validado.data.pais,
-      anoNacimiento: validado.data.anoNacimiento,
-    }),
+  const vista: Columnas = aColumnas(visto);
+  const cambios = Object.entries(aColumnas({ ...validado.data, nombre })).filter(
+    ([columna, valor]) => valor !== vista[columna],
   );
-}
-
-export async function cargarAjustes(
-  repositorio: RepositorioPerfil,
-  usuarioId: string,
-): Promise<Ajustes> {
-  return aAjustes(await repositorio.leerAjustes(usuarioId));
+  await repositorio.perfil.anotar(usuarioId, Object.fromEntries(cambios), vista);
 }
 
 export interface CambioAjustes {
@@ -245,11 +217,11 @@ export interface CambioAjustes {
  * `comprobarBiometria` se inyecta para poder probarlo sin un dispositivo real.
  */
 export async function guardarAjustes(
-  repositorio: RepositorioPerfil,
+  repositorio: RepositorioCuenta,
   usuarioId: string,
   cambio: CambioAjustes,
   comprobarBiometria: typeof consultarBiometria = consultarBiometria,
-): Promise<Ajustes> {
+): Promise<void> {
   if (cambio.bloqueoBiometrico === true) {
     const estado = await comprobarBiometria();
     if (!estado.disponible || !estado.configurada) {
@@ -286,11 +258,11 @@ export async function guardarAjustes(
   if (cambio.silencioDesde !== undefined) {
     cuerpo.quiet_from_minute = minutoValido(
       cambio.silencioDesde,
-      AJUSTES_POR_DEFECTO.silencioDesde,
+      AJUSTES_DE_PARTIDA.quiet_from_minute,
     );
   }
   if (cambio.silencioHasta !== undefined) {
-    cuerpo.quiet_to_minute = minutoValido(cambio.silencioHasta, AJUSTES_POR_DEFECTO.silencioHasta);
+    cuerpo.quiet_to_minute = minutoValido(cambio.silencioHasta, AJUSTES_DE_PARTIDA.quiet_to_minute);
   }
   // Se recortan al escribirlos **y** al leerlos. Aquí porque es donde todavía
   // se puede evitar guardar una barbaridad; allí porque lo que llega del
@@ -314,7 +286,7 @@ export async function guardarAjustes(
     cuerpo.promotional_consent = cambio.aceptaPromocionales;
   }
 
-  return aAjustes(await repositorio.guardarAjustes(usuarioId, cuerpo));
+  await repositorio.ajustes.anotar(usuarioId, cuerpo);
 }
 
 export async function listarDispositivos(

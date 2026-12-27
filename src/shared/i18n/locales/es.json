@@ -493,7 +493,9 @@
       "revocar": "Retirar el acceso",
       "revocado": "Acceso retirado",
       "sinDispositivos": "Aquí aparecerán los dispositivos donde entres.",
-      "vistoNunca": "Todavía no ha sincronizado"
+      "vistoNunca": "Todavía no ha sincronizado",
+      "errorConsultar": "Sin conexión no podemos mostrarte tus dispositivos.",
+      "errorRevocar": "No hemos podido retirar el acceso: ese dispositivo todavía puede sincronizar. Comprueba la conexión e inténtalo de nuevo."
     },
     "eliminar": {
       "titulo": "Eliminar la cuenta",
@@ -520,7 +522,9 @@
       "biometriaNoDisponible": "Este dispositivo no tiene huella ni reconocimiento facial.",
       "biometriaSinConfigurar": "Configura la huella o el rostro en los ajustes del teléfono y vuelve.",
       "noRevocarEsteDispositivo": "Para salir de este dispositivo, cierra sesión."
-    }
+    },
+    "sinEnviar": "Guardado en este teléfono. Llegará a tus otros dispositivos cuando haya conexión.",
+    "sinDatos": "Este teléfono todavía no ha recibido tus datos. Aparecerán aquí cuando haya conexión."
   },
   "iglesia": {
     "titulo": "Iglesia",
@@ -1028,6 +1032,16 @@
       "confirmarSi": "Sí, quedarme con esta",
       "mismoTexto": "El texto es el mismo en las dos.",
       "iguales": "Se leen igual: solo cambia un dato interno. Vale cualquiera de las dos."
+    },
+    "cuenta": {
+      "titulo": "Tu perfil y tus ajustes",
+      "explicacion": "Los cambiaste aquí y también en otro dispositivo. Lo que elijas quedará igual en todos.",
+      "nombre": "Nombre",
+      "pais": "País",
+      "sinRellenar": "sin rellenar",
+      "aqui": "En este dispositivo: {{valor}}",
+      "alli": "En otro dispositivo: {{valor}}",
+      "elegir": "Dejar «{{valor}}»"
     },
     "rechazado": {
       "titulo": "Solo está en este dispositivo",

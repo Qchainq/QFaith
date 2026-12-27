@@ -27,18 +27,11 @@ import {
   crearServidorEnMemoria,
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
-import {
-  guardarPreferencias,
-  leerPreferencias,
-} from '@shared/services/notificaciones/copiaPreferencias';
 import type {
   AvisoProgramable,
   PuertoNotificaciones,
 } from '@shared/services/notificaciones/puertoNotificaciones';
-import {
-  crearServicioNotificaciones,
-  PREFERENCIAS_POR_DEFECTO,
-} from '@shared/services/notificaciones/servicioNotificaciones';
+import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { renderizar } from '@shared/testing/renderizar';
@@ -95,7 +88,7 @@ const AJUSTES: Pick<
 };
 
 async function montar(parametros: {
-  /** `undefined`: los ajustes aún no han llegado, o no hay red. */
+  /** `undefined`: este teléfono todavía no los ha recibido. */
   readonly notificacionesActivas: boolean | undefined;
   readonly puerto: PuertoNotificaciones;
   readonly almacen: AlmacenLocal;
@@ -308,7 +301,7 @@ describe('no saber no es lo mismo que «ninguno»', () => {
   }
 
   it('sin conocer los ajustes no se toca nada', async () => {
-    // Sin red los ajustes no llegan, y eso apagaba todos los avisos.
+    // Un teléfono que aún no los ha recibido no sabe si están encendidos.
     const { puerto, almacen, programados } = await conUnoPuesto();
 
     await montar({ notificacionesActivas: undefined, puerto, almacen });
@@ -316,29 +309,6 @@ describe('no saber no es lo mismo que «ninguno»', () => {
     await esperar();
 
     expect([...programados.keys()]).toEqual(['de-antes']);
-  });
-
-  it('pero si se conocen los de la última vez, se programa con ellos', async () => {
-    const { puerto, almacen, programados } = await conUnoPuesto();
-    await guardarPreferencias(USUARIO, { ...PREFERENCIAS_POR_DEFECTO, activas: true });
-
-    await montar({ notificacionesActivas: undefined, puerto, almacen });
-
-    await waitFor(() => expect(programados.has('de-antes')).toBe(false));
-    expect(programados.size).toBe(1);
-  });
-
-  it('y los de ahora se recuerdan para entonces', async () => {
-    const { puerto, almacen } = await conUnoPuesto();
-
-    await montar({ notificacionesActivas: true, puerto, almacen });
-
-    await waitFor(async () =>
-      expect(await leerPreferencias(USUARIO)).toMatchObject({
-        activas: true,
-        silencio: { desdeMinuto: 1320, hastaMinuto: 420 },
-      }),
-    );
   });
 
   it('con la aplicación bloqueada tampoco: sin claves no se leen los hábitos', async () => {

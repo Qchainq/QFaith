@@ -25,10 +25,10 @@ import { PerfilContenedor } from '@modules/perfil/screens/PerfilContenedor';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
 import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
 import { SermonesContenedor } from '@modules/sermones/screens/SermonesContenedor';
+import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
 import { PorDecidirContenedor } from '@modules/sincronizacion/screens/PorDecidirContenedor';
 import { useAnalitica } from '@modules/analitica/services/contextoAnalitica';
 import { pantallaDeRuta } from '@modules/analitica/use-cases/pantallaDeRuta';
-import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { InicioParamList, PestanasParamList } from '@shared/navigation/tipos';
 
@@ -41,7 +41,7 @@ const PilaInicio = createNativeStackNavigator<InicioParamList>();
  */
 function NavegacionInicio() {
   const { t } = useTranslation();
-  const porDecidir = useEstadoSincronizacion((estado) => estado.porDecidir);
+  const porDecidir = useCuantoPorDecidir();
   return (
     <PilaInicio.Navigator>
       <PilaInicio.Screen name="Portada" options={{ headerShown: false }}>

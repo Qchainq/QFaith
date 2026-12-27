@@ -7,6 +7,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import * as AlmacenSeguro from 'expo-secure-store';
+
 import { leerEliminacionesPedidas } from '@shared/services/auth/eliminacionesPedidas';
 import type {
   FilaAjustes,
@@ -16,10 +18,14 @@ import type {
   RepositorioPerfil,
 } from '@shared/services/supabase/repositorioPerfil';
 
-import { DIAS_DE_GRACIA, diasHastaElBorrado } from '../models/perfil';
+import { conCambios } from '../models/cambiosSinEnviar';
+import { DIAS_DE_GRACIA, diasHastaElBorrado, type BorradorPerfil } from '../models/perfil';
+import { crearRepositorioCuenta } from '../repositories/repositorioCuenta';
 import {
+  aAjustes,
+  AJUSTES_POR_DEFECTO,
+  aPerfil,
   cancelarEliminacion,
-  cargarAjustes,
   guardarAjustes,
   guardarPerfil,
   listarDispositivos,
@@ -57,8 +63,6 @@ const AJUSTES: FilaAjustes = {
 };
 
 interface Espia {
-  perfilGuardado?: unknown;
-  ajustesGuardados?: Record<string, unknown>;
   revocado?: unknown;
   eliminacionPedida?: unknown;
 }
@@ -66,20 +70,9 @@ interface Espia {
 function repositorioFalso(espia: Espia = {}, sobrescribir: Partial<RepositorioPerfil> = {}) {
   const repositorio: RepositorioPerfil = {
     leerPerfil: async () => PERFIL,
-    guardarPerfil: async (parametros) => {
-      espia.perfilGuardado = parametros;
-      return {
-        ...PERFIL,
-        display_name: parametros.nombre,
-        country_code: parametros.pais,
-        birth_year: parametros.anoNacimiento,
-      };
-    },
+    guardarPerfil: async () => PERFIL,
     leerAjustes: async () => AJUSTES,
-    guardarAjustes: async (_usuarioId, cambios) => {
-      espia.ajustesGuardados = { ...cambios };
-      return { ...AJUSTES, ...(cambios as Partial<FilaAjustes>) };
-    },
+    guardarAjustes: async () => AJUSTES,
     listarDispositivos: async () => [],
     revocarDispositivo: async (parametros) => {
       espia.revocado = parametros;
@@ -108,145 +101,196 @@ const conBiometria = (disponible: boolean, configurada: boolean) => async () => 
   configurada,
 });
 
-describe('guardar el perfil', () => {
-  it('normaliza el país a mayúsculas y recorta espacios', async () => {
-    const espia: Espia = {};
-    await guardarPerfil(repositorioFalso(espia), 'usuario-1', {
-      nombre: '  Ana  ',
-      idioma: 'es',
-      zonaHoraria: 'Europe/Madrid',
-      pais: ' es ',
-      anoNacimiento: 1990,
-    });
+/** La cuenta ya recibida en el teléfono, y lo que queda pendiente de enviar. */
+async function enElTelefono(otra: Partial<RepositorioPerfil> = {}) {
+  (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen.clear();
+  const cuenta = crearRepositorioCuenta(repositorioFalso({}, otra));
+  await cuenta.ponerAlDia('usuario-1');
+  const cambios = async (parte: 'perfil' | 'ajustes') =>
+    Object.fromEntries(
+      Object.entries((await cuenta[parte].leer('usuario-1'))?.cambios ?? {}).map(
+        ([columna, { ahora }]) => [columna, ahora],
+      ),
+    );
+  return { cuenta, cambios };
+}
 
-    expect(espia.perfilGuardado).toMatchObject({ nombre: 'Ana', pais: 'ES' });
+describe('guardar el perfil', () => {
+  const VISTO = aPerfil(PERFIL);
+  const guardar = async (borrador: Partial<BorradorPerfil>, visto = VISTO) => {
+    const { cuenta, cambios } = await enElTelefono();
+    await guardarPerfil(cuenta, 'usuario-1', { ...visto, ...borrador }, visto);
+    return cambios('perfil');
+  };
+
+  it('normaliza el país a mayúsculas y recorta espacios', async () => {
+    await expect(guardar({ nombre: '  Ana María  ', pais: ' mx ' })).resolves.toEqual({
+      display_name: 'Ana María',
+      country_code: 'MX',
+    });
+  });
+
+  it('solo se apunta lo que cambia, y escribirlo de otra forma no es cambiarlo', async () => {
+    await expect(guardar({ zonaHoraria: 'UTC', pais: 'es', nombre: ' Ana ' })).resolves.toEqual({
+      timezone: 'UTC',
+    });
   });
 
   it('un nombre en blanco se guarda como «sin nombre», no como cadena vacía', async () => {
-    const espia: Espia = {};
-    await guardarPerfil(repositorioFalso(espia), 'usuario-1', {
-      nombre: '   ',
-      idioma: 'es',
-      zonaHoraria: 'UTC',
-      pais: null,
-      anoNacimiento: null,
-    });
-
     // Guardar «» dejaría una fila que dice que la persona se llama «».
-    expect(espia.perfilGuardado).toMatchObject({ nombre: null });
+    await expect(guardar({ nombre: '   ' })).resolves.toEqual({ display_name: null });
+  });
+
+  it('un campo sin tocar que cambió en otro dispositivo no vuelve atrás', async () => {
+    // Se abrió el formulario y, mientras se rellenaba, llegó otra zona horaria.
+    const { cuenta, cambios } = await enElTelefono({
+      leerPerfil: async () => ({ ...PERFIL, timezone: 'America/Bogota' }),
+    });
+    await guardarPerfil(cuenta, 'usuario-1', { ...VISTO, nombre: 'Ana María' }, VISTO);
+
+    await expect(cambios('perfil')).resolves.toEqual({ display_name: 'Ana María' });
+    const copia = await cuenta.perfil.leer('usuario-1');
+    expect(conCambios(copia!)).toMatchObject({ timezone: 'America/Bogota' });
+  });
+
+  it('y uno que sí se tocó se compara con lo que se veía, no con lo que llegó', async () => {
+    const { cuenta } = await enElTelefono({
+      leerPerfil: async () => ({ ...PERFIL, timezone: 'America/Bogota' }),
+    });
+    await guardarPerfil(cuenta, 'usuario-1', { ...VISTO, zonaHoraria: 'UTC' }, VISTO);
+
+    expect((await cuenta.perfil.leer('usuario-1'))?.cambios).toEqual({
+      timezone: { antes: 'Europe/Madrid', ahora: 'UTC' },
+    });
   });
 
   it('un país mal escrito se rechaza con un mensaje traducible', async () => {
-    await expect(
-      guardarPerfil(repositorioFalso(), 'usuario-1', {
-        nombre: null,
-        idioma: 'es',
-        zonaHoraria: 'UTC',
-        pais: 'España',
-        anoNacimiento: null,
-      }),
-    ).rejects.toMatchObject({ claveMensaje: 'perfil.errores.paisInvalido' });
+    await expect(guardar({ pais: 'España' })).rejects.toMatchObject({
+      claveMensaje: 'perfil.errores.paisInvalido',
+    });
   });
 
-  it('un año imposible se rechaza antes de llegar al servidor', async () => {
-    const espia: Espia = {};
+  it('un año imposible se rechaza sin guardar nada', async () => {
+    const { cuenta, cambios } = await enElTelefono();
     await expect(
-      guardarPerfil(repositorioFalso(espia), 'usuario-1', {
-        nombre: null,
-        idioma: 'es',
-        zonaHoraria: 'UTC',
-        pais: null,
-        anoNacimiento: 1750,
-      }),
+      guardarPerfil(cuenta, 'usuario-1', { ...VISTO, anoNacimiento: 1750 }, VISTO),
     ).rejects.toMatchObject({ claveMensaje: 'perfil.errores.anoInvalido' });
 
-    expect(espia.perfilGuardado).toBeUndefined();
+    await expect(cambios('perfil')).resolves.toEqual({});
   });
 });
 
 describe('bloqueo biométrico', () => {
   it('no se puede encender en un dispositivo sin hardware', async () => {
-    const espia: Espia = {};
+    const { cuenta, cambios } = await enElTelefono();
 
     await expect(
-      guardarAjustes(
-        repositorioFalso(espia),
-        'usuario-1',
-        { bloqueoBiometrico: true },
-        conBiometria(false, false),
-      ),
+      guardarAjustes(cuenta, 'usuario-1', { bloqueoBiometrico: true }, conBiometria(false, false)),
     ).rejects.toMatchObject({ claveMensaje: 'perfil.errores.biometriaNoDisponible' });
 
     // Y no se guarda nada: un interruptor encendido que no protege sería peor
     // que no tenerlo.
-    expect(espia.ajustesGuardados).toBeUndefined();
+    await expect(cambios('ajustes')).resolves.toEqual({});
   });
 
   it('con hardware pero sin huella registrada, dice qué hacer', async () => {
+    const { cuenta } = await enElTelefono();
     await expect(
-      guardarAjustes(
-        repositorioFalso(),
-        'usuario-1',
-        { bloqueoBiometrico: true },
-        conBiometria(true, false),
-      ),
+      guardarAjustes(cuenta, 'usuario-1', { bloqueoBiometrico: true }, conBiometria(true, false)),
     ).rejects.toMatchObject({ claveMensaje: 'perfil.errores.biometriaSinConfigurar' });
   });
 
   it('con biometría configurada se guarda', async () => {
-    const espia: Espia = {};
-    const ajustes = await guardarAjustes(
-      repositorioFalso(espia),
+    const { cuenta, cambios } = await enElTelefono();
+    await guardarAjustes(
+      cuenta,
       'usuario-1',
       { bloqueoBiometrico: true },
       conBiometria(true, true),
     );
 
-    expect(espia.ajustesGuardados).toEqual({ biometric_lock_enabled: true });
-    expect(ajustes.bloqueoBiometrico).toBe(true);
+    await expect(cambios('ajustes')).resolves.toEqual({ biometric_lock_enabled: true });
   });
 
   it('apagarlo nunca se bloquea: nadie puede quedarse encerrado fuera', async () => {
-    const espia: Espia = {};
+    const { cuenta, cambios } = await enElTelefono({
+      leerAjustes: async () => ({ ...AJUSTES, biometric_lock_enabled: true }),
+    });
     await guardarAjustes(
-      repositorioFalso(espia),
+      cuenta,
       'usuario-1',
       { bloqueoBiometrico: false },
       conBiometria(false, false),
     );
 
-    expect(espia.ajustesGuardados).toEqual({ biometric_lock_enabled: false });
+    await expect(cambios('ajustes')).resolves.toEqual({ biometric_lock_enabled: false });
   });
 });
 
-describe('plazo de bloqueo', () => {
-  it('un plazo fuera de rango se recorta antes de enviarlo', async () => {
-    const espia: Espia = {};
-    await guardarAjustes(repositorioFalso(espia), 'usuario-1', { segundosBloqueo: 99_999 });
+describe('ajustes', () => {
+  it('cada uno va a su columna, y los que tienen tope se recortan', async () => {
+    const { cuenta, cambios } = await enElTelefono();
+    await guardarAjustes(cuenta, 'usuario-1', {
+      tema: 'light',
+      notificaciones: false,
+      analitica: true,
+      respaldoEnNube: false,
+      descargasSoloWifi: true,
+      detalleNotificacion: 'area',
+      silencioDesde: 1380,
+      silencioHasta: 480,
+      maxEspiritualesAlDia: 1,
+      maxResumenesAlDia: 0,
+      maxPromocionalesALaSemana: 0,
+      aceptaPromocionales: true,
+      // El esquema solo acepta hasta 3600; enviarlo entero daría un 400.
+      segundosBloqueo: 99_999,
+    });
 
-    // El esquema solo acepta hasta 3600; enviarlo entero daría un 400.
-    expect(espia.ajustesGuardados).toEqual({ auto_lock_seconds: 3600 });
+    await expect(cambios('ajustes')).resolves.toEqual({
+      theme: 'light',
+      notifications_enabled: false,
+      analytics_enabled: true,
+      cloud_backup_enabled: false,
+      wifi_only_downloads: true,
+      notification_detail: 'area',
+      quiet_from_minute: 1380,
+      quiet_to_minute: 480,
+      max_spiritual_per_day: 1,
+      max_summaries_per_day: 0,
+      max_promotional_per_week: 0,
+      promotional_consent: true,
+      auto_lock_seconds: 3600,
+    });
   });
 
-  it('solo se envían los campos que cambian', async () => {
-    const espia: Espia = {};
-    await guardarAjustes(repositorioFalso(espia), 'usuario-1', { tema: 'light' });
-
-    expect(espia.ajustesGuardados).toEqual({ theme: 'light' });
+  it('quien no ha elegido nada no envía estadísticas ni acepta novedades', () => {
+    // Privacidad por defecto (Documento 5).
+    expect(AJUSTES_POR_DEFECTO).toMatchObject({
+      analitica: false,
+      aceptaPromocionales: false,
+      detalleNotificacion: 'generico',
+      bloqueoBiometrico: false,
+    });
   });
-});
 
-describe('ajustes por defecto', () => {
-  it('sin fila guardada, la analítica está apagada', async () => {
-    // Privacidad por defecto (Documento 5): quien nunca entró en ajustes no
-    // debería estar enviando nada.
-    const ajustes = await cargarAjustes(
-      repositorioFalso({}, { leerAjustes: async () => null }),
-      'usuario-1',
-    );
-
-    expect(ajustes.analitica).toBe(false);
-    expect(ajustes.bloqueoBiometrico).toBe(false);
+  it('una fila imposible se lee como una prudente', () => {
+    expect(
+      aAjustes({
+        ...AJUSTES,
+        theme: 'neón',
+        notification_detail: 'todo',
+        quiet_from_minute: 5000,
+        quiet_to_minute: -1,
+        max_spiritual_per_day: 90,
+      }),
+    ).toMatchObject({
+      tema: 'system',
+      detalleNotificacion: 'generico',
+      silencioDesde: 1320,
+      silencioHasta: 420,
+      maxEspiritualesAlDia: 3,
+    });
   });
 });
 

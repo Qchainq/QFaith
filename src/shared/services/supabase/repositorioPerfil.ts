@@ -85,25 +85,15 @@ export function crearRepositorioPerfil(rest: ClienteRest) {
     return (await exigir(respuesta, 'leer:profiles'))[0] ?? null;
   }
 
-  async function guardarPerfil(parametros: {
-    readonly usuarioId: string;
-    readonly nombre: string | null;
-    readonly idioma: string;
-    readonly zonaHoraria: string;
-    readonly pais: string | null;
-    readonly anoNacimiento: number | null;
-  }): Promise<FilaPerfil> {
+  /** Solo lo que cambia: enviar la fila entera pisaría lo de otro dispositivo. */
+  async function guardarPerfil(
+    usuarioId: string,
+    cambios: Readonly<Record<string, string | number | boolean | null>>,
+  ): Promise<FilaPerfil> {
     const respuesta = await rest.peticion<FilaPerfil>({
       metodo: 'POST',
       ruta: `/profiles?on_conflict=id&select=${COLUMNAS_PERFIL}`,
-      cuerpo: {
-        id: parametros.usuarioId,
-        display_name: parametros.nombre,
-        language_code: parametros.idioma,
-        timezone: parametros.zonaHoraria,
-        country_code: parametros.pais,
-        birth_year: parametros.anoNacimiento,
-      },
+      cuerpo: { id: usuarioId, ...cambios },
       prefer: 'resolution=merge-duplicates,return=representation',
     });
 
@@ -127,7 +117,7 @@ export function crearRepositorioPerfil(rest: ClienteRest) {
 
   async function guardarAjustes(
     usuarioId: string,
-    cambios: Readonly<Record<string, string | number | boolean>>,
+    cambios: Readonly<Record<string, string | number | boolean | null>>,
   ): Promise<FilaAjustes> {
     const respuesta = await rest.peticion<FilaAjustes>({
       metodo: 'POST',

@@ -33,7 +33,13 @@ Los cuatro estados —cargando, vacío, error y sin conexión— se comprueban e
 las pruebas de cada módulo, no en un barrido común: dependen de qué pide cada
 pantalla y un barrido genérico no podría provocarlos de verdad.
 
-## 2. Sin funciones simuladas visibles — **Cumplido**
+## 2. Sin funciones simuladas visibles — **Parcial**
+
+**Cuatro ajustes se guardan y nadie los usa:** «Tema», «Idioma», «Copia de
+seguridad cifrada» y «Descargar solo con wifi». La aplicación sigue siempre el
+tema y el idioma del teléfono, y sube igual con la copia apagada. Este último
+es el más serio, porque quien lo apaga cree otra cosa. Hay que hacer que
+funcionen o quitarlos.
 
 Cero `TODO`, `FIXME`, `@ts-ignore` y `any` fuera de las pruebas. Lo comprueba
 el linter en cada Pull Request, no una búsqueda a mano.
@@ -111,6 +117,12 @@ enlace que no sirve, o no llega nada.
 Toda escritura va primero a la base local; nada espera a la red. Hay pruebas
 de casos límite del motor: sin conexión, con conexión intermitente y con
 conflicto.
+
+El perfil y los ajustes también se leen y se cambian sin red. No van por el
+motor: se guardan en el almacén seguro del teléfono y viaja solo la columna
+que cambió. Si la misma cambió en dos dispositivos, no se pisa ninguna y se
+elige en «Cambios por decidir». Los dispositivos y la eliminación de la cuenta
+sí necesitan red, y sus pantallas lo dicen.
 
 ## 10. Las políticas RLS están verificadas — **Cumplido**
 
@@ -267,12 +279,12 @@ no en un documento aparte que se desactualiza.
 
 | Veredicto | Criterios |
 | --- | --- |
-| **Cumplido** | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 21, 25 — **16** |
-| **Parcial** | 15, 16, 19, 20, 22 — **5** |
+| **Cumplido** | 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 21, 25 — **15** |
+| **Parcial** | 2, 15, 16, 19, 20, 22 — **6** |
 | **Pendiente** | 17, 18, 23, 24 — **4** |
 
-Ninguno de los nueve incompletos está bloqueado por trabajo de programación.
-Se agrupan en tres:
+De los diez incompletos, solo el 2 es trabajo de programación. Los demás se
+agrupan en tres:
 
 1. **Requieren un dispositivo** (15, 16, 22 en parte): VoiceOver, TalkBack,
    inicio frío, FPS, y personas usando la aplicación.

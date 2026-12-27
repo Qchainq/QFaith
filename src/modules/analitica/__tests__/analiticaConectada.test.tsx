@@ -65,7 +65,7 @@ const registrarAlgo = async (): Promise<void> => {
 
 describe('el consentimiento del perfil manda', () => {
   it('sin consentir no sale nada', async () => {
-    mockAjustes.mockReturnValue({ data: { analitica: false } });
+    mockAjustes.mockReturnValue({ data: { analitica: false }, confirmado: true });
     const { puerto, enviados } = puertoDePrueba();
 
     renderizar(
@@ -93,12 +93,41 @@ describe('el consentimiento del perfil manda', () => {
     expect(enviados).toHaveLength(0);
   });
 
-  it('con consentimiento, envía', async () => {
-    mockAjustes.mockReturnValue({ data: { analitica: true } });
+  it('ni con lo que recordaba el teléfono, si el servidor aún no ha contestado', async () => {
+    // Pudo retirarse desde otro dispositivo mientras este estaba guardado.
+    mockAjustes.mockReturnValue({ data: { analitica: true }, confirmado: false });
     const { puerto, enviados } = puertoDePrueba();
 
     renderizar(
-      <ProveedorAnalitica puerto={puerto} consentida>
+      <ProveedorAnalitica puerto={puerto}>
+        <Sonda />
+      </ProveedorAnalitica>,
+    );
+    await registrarAlgo();
+
+    expect(enviados).toHaveLength(0);
+  });
+
+  it('retirarlo sin red vale desde ese momento', async () => {
+    mockAjustes.mockReturnValue({ data: { analitica: false }, confirmado: true });
+    const { puerto, enviados } = puertoDePrueba();
+
+    renderizar(
+      <ProveedorAnalitica puerto={puerto}>
+        <Sonda />
+      </ProveedorAnalitica>,
+    );
+    await registrarAlgo();
+
+    expect(enviados).toHaveLength(0);
+  });
+
+  it('con consentimiento, envía', async () => {
+    mockAjustes.mockReturnValue({ data: { analitica: true }, confirmado: true });
+    const { puerto, enviados } = puertoDePrueba();
+
+    renderizar(
+      <ProveedorAnalitica puerto={puerto}>
         <Sonda />
       </ProveedorAnalitica>,
     );

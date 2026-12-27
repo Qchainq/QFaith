@@ -18,6 +18,8 @@ export interface PropsPantallaDispositivos {
   readonly dispositivos: readonly Dispositivo[];
   readonly cargando?: boolean;
   readonly revocando?: boolean;
+  /** Qué no se pudo hacer. Clave dentro de `perfil.dispositivosPantalla`. */
+  readonly fallo?: 'errorConsultar' | 'errorRevocar' | null;
   readonly alRevocar: (id: string) => void;
   readonly alVolver: () => void;
 }
@@ -26,6 +28,7 @@ export function PantallaDispositivos({
   dispositivos,
   cargando = false,
   revocando = false,
+  fallo = null,
   alRevocar,
   alVolver,
 }: PropsPantallaDispositivos) {
@@ -47,15 +50,24 @@ export function PantallaDispositivos({
         {t('perfil.dispositivosPantalla.descripcion')}
       </Texto>
 
+      {fallo === null ? null : (
+        <Texto nivel="nota" tono="error" accessibilityLiveRegion="polite">
+          {t(`perfil.dispositivosPantalla.${fallo}`)}
+        </Texto>
+      )}
+
       <FlatList
         style={{ marginTop: tema.espaciado.md }}
         data={dispositivos}
         keyExtractor={(dispositivo) => dispositivo.id}
         ItemSeparatorComponent={() => <View style={{ height: tema.espaciado.sm }} />}
         ListEmptyComponent={
-          <Texto nivel="texto" tono="secundario">
-            {t('perfil.dispositivosPantalla.sinDispositivos')}
-          </Texto>
+          // Si no se pudo preguntar, no se dice que no hay ninguno.
+          fallo === 'errorConsultar' ? null : (
+            <Texto nivel="texto" tono="secundario">
+              {t('perfil.dispositivosPantalla.sinDispositivos')}
+            </Texto>
+          )
         }
         renderItem={({ item }) => (
           <Superficie>

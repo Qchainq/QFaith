@@ -4,7 +4,13 @@
 // dispositivos después: iguales, y sin que haya desaparecido nada que la
 // persona no eligiera perder.
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import * as AlmacenSeguro from 'expo-secure-store';
 
+import {
+  AJUSTES_DE_PARTIDA,
+  PERFIL_DE_PARTIDA,
+} from '@modules/perfil/repositories/repositorioCuenta';
+import { guardarCopia, type CambioSinEnviar } from '@shared/database/copiaDeCuenta';
 import type { Metadatos } from '@shared/database/tipos';
 import { abrirContenido } from '@shared/services/contenido/abrirContenido';
 import { DOMINIO_POR_TIPO, type TipoContenido } from '@shared/services/contenido/catalogo';
@@ -17,7 +23,9 @@ import {
   olvidarDispositivo,
 } from '@shared/services/keys/servicioClaves';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import type { RepositorioPerfil } from '@shared/services/supabase/repositorioPerfil';
 import type { PuertoRemoto } from '@shared/services/sync/puertoRemoto';
+import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import { renderizar } from '@shared/testing/renderizar';
 
@@ -75,9 +83,25 @@ let movil: ReturnType<typeof dispositivo>;
 let tableta: ReturnType<typeof dispositivo>;
 const alVolver = jest.fn();
 
+/** El perfil y los ajustes, tal y como están en el servidor. */
+let enLaCuenta: Record<string, unknown>;
+const repositorioPerfil = {
+  leerPerfil: async () => enLaCuenta,
+  leerAjustes: async () => enLaCuenta,
+  guardarPerfil: async (_: string, cambios: object) => Object.assign(enLaCuenta, cambios),
+  guardarAjustes: async (_: string, cambios: object) => Object.assign(enLaCuenta, cambios),
+} as unknown as RepositorioPerfil;
+
 beforeEach(async () => {
   alVolver.mockClear();
   useEstadoSincronizacion.getState().reiniciar();
+  enLaCuenta = { ...PERFIL_DE_PARTIDA, ...AJUSTES_DE_PARTIDA };
+  for (const parte of ['perfil', 'ajustes'] as const) {
+    await guardarCopia(parte, USUARIO, { fila: enLaCuenta, cambios: {} });
+  }
+  useEstadoSesion
+    .getState()
+    .abrirSesion({ id: USUARIO, correo: 'ana@ejemplo.invalid' }, 'dispositivo-1');
   bloquear();
   await olvidarDispositivo();
   await inicializarCuenta({
@@ -96,7 +120,7 @@ const montar = () =>
       dispositivoId="movil"
       construir={async () => movil.sincronizacion}
     >
-      <PorDecidirContenedor alVolver={alVolver} />
+      <PorDecidirContenedor alVolver={alVolver} repositorioPerfil={repositorioPerfil} />
     </ProveedorSincronizacion>,
   );
 
@@ -380,4 +404,104 @@ it('si no se puede abrir ninguna, no se dice que sean iguales ni se ofrece dupli
   expect(screen.queryByText('Conservar las dos')).toBeNull();
   expect(screen.queryByText('El texto es el mismo en las dos.')).toBeNull();
   expect(screen.queryByText(/Se leen igual/)).toBeNull();
+});
+
+describe('el perfil y los ajustes', () => {
+  /** Cambiado aquí a `aqui` y en otro dispositivo a `alli`. */
+  async function chocarEn(
+    parte: 'perfil' | 'ajustes',
+    columna: string,
+    aqui: CambioSinEnviar['ahora'],
+    alli: CambioSinEnviar['ahora'],
+  ): Promise<void> {
+    const antes = enLaCuenta[columna] as CambioSinEnviar['antes'];
+    const fila = { ...enLaCuenta };
+    enLaCuenta[columna] = alli;
+    await guardarCopia(parte, USUARIO, { fila, cambios: { [columna]: { antes, ahora: aqui } } });
+  }
+
+  it('se elige aquí mismo, viendo los dos valores, y lo de aquí va al servidor', async () => {
+    await chocarEn('ajustes', 'theme', 'dark', 'light');
+    montar();
+
+    expect(await screen.findByText('Tu perfil y tus ajustes')).toBeTruthy();
+    expect(screen.queryByText('No hay nada por decidir.')).toBeNull();
+    expect(screen.getByText('Tema')).toBeTruthy();
+    expect(screen.getByText('En este dispositivo: Oscuro')).toBeTruthy();
+    expect(screen.getByText('En otro dispositivo: Claro')).toBeTruthy();
+    expect(enLaCuenta.theme).toBe('light');
+    await pulsar('Dejar «Oscuro»');
+
+    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    await waitFor(() => expect(enLaCuenta.theme).toBe('dark'));
+  });
+
+  it('o lo del otro, y entonces el servidor no se toca', async () => {
+    await chocarEn('perfil', 'display_name', 'Ana', 'Ana María');
+    montar();
+    await pulsar('Dejar «Ana María»');
+
+    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    expect(enLaCuenta.display_name).toBe('Ana María');
+  });
+
+  it.each([
+    ['perfil', 'display_name', 'Ana', 'Ani', 'Nombre', 'Ana', 'Ani'],
+    [
+      'perfil',
+      'timezone',
+      'Europe/Madrid',
+      'America/Bogota',
+      'Zona horaria',
+      'Europe/Madrid',
+      'America/Bogota',
+    ],
+    ['perfil', 'country_code', 'ES', 'MX', 'País', 'ES', 'MX'],
+    ['perfil', 'birth_year', 1990, 1991, 'Año de nacimiento', '1990', '1991'],
+    [
+      'ajustes',
+      'auto_lock_seconds',
+      0,
+      300,
+      'Bloquear tras un rato sin usarla',
+      'No bloquear por inactividad',
+      '5 minutos',
+    ],
+    ['ajustes', 'quiet_from_minute', 0, 1380, 'Sin avisos desde', '00:00', '23:00'],
+    [
+      'ajustes',
+      'max_spiritual_per_day',
+      2,
+      1,
+      'Recordatorios y avisos',
+      'Como mucho 2 avisos al día',
+      'Como mucho 1 aviso al día',
+    ],
+  ] as const)('%s.%s se lee en palabras', async (parte, columna, aqui, alli, nombre, uno, otro) => {
+    await chocarEn(parte, columna, aqui, alli);
+    montar();
+
+    expect(await screen.findByText(nombre)).toBeTruthy();
+    expect(screen.getByText(`En este dispositivo: ${uno}`)).toBeTruthy();
+    expect(screen.getByText(`En otro dispositivo: ${otro}`)).toBeTruthy();
+  });
+
+  it('vaciarlo en uno de los dos también se dice en palabras', async () => {
+    enLaCuenta.country_code = 'ES';
+    await chocarEn('perfil', 'country_code', null, 'MX');
+    montar();
+
+    expect(await screen.findByText('En este dispositivo: sin rellenar')).toBeTruthy();
+  });
+
+  it('si no se puede guardar la elección, lo dice y sigue ahí', async () => {
+    await chocarEn('ajustes', 'theme', 'dark', 'light');
+    montar();
+    await screen.findByText('Tema');
+    jest.mocked(AlmacenSeguro.setItemAsync).mockRejectedValueOnce(new Error('sin sitio'));
+    await pulsar('Dejar «Claro»');
+
+    expect(await screen.findByText(/No pudimos guardar tu decisión/)).toBeTruthy();
+    expect(screen.getByText('Tema')).toBeTruthy();
+  });
 });

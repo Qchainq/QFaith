@@ -20,7 +20,10 @@ import {
   inicializarCuenta,
   type SobreClavePersistido,
 } from '@shared/services/keys/servicioClaves';
-import { guardarAjustesBloqueo } from '@shared/services/seguridad/ajustesBloqueo';
+import {
+  guardarAjustesBloqueo,
+  leerAjustesBloqueo,
+} from '@shared/services/seguridad/ajustesBloqueo';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { renderizar } from '@shared/testing/renderizar';
 
@@ -42,6 +45,7 @@ const mockServidor: {
   sobres: FilaSobre[];
   /** Lo que se haya cambiado de los ajustes de partida. */
   ajustes: Record<string, unknown>;
+  perfil: Record<string, unknown>;
   eliminacion: 'ninguna' | 'pedida' | 'ejecutada';
   diario: FilaDiario[];
   contrasena: string;
@@ -53,6 +57,7 @@ const mockServidor: {
   guardada: true,
   sobres: [],
   ajustes: {},
+  perfil: {},
   eliminacion: 'ninguna',
   diario: [],
   contrasena: 'la-que-olvide',
@@ -181,9 +186,19 @@ jest.mock('expo-file-system', () => {
   return { Directory, File, Paths: { document: 'file:///documentos' } };
 });
 
+const PERFIL = {
+  id: mockUsuario.id,
+  display_name: 'Ana',
+  language_code: 'es',
+  timezone: 'Europe/Madrid',
+  country_code: 'ES',
+  birth_year: 1990,
+  onboarding_completed: true,
+};
+
 const AJUSTES = {
   user_id: mockUsuario.id,
-  theme: 'sistema',
+  theme: 'system',
   font_scale: 1,
   notifications_enabled: false,
   analytics_enabled: false,
@@ -191,7 +206,7 @@ const AJUSTES = {
   auto_lock_seconds: 0,
   cloud_backup_enabled: true,
   wifi_only_downloads: false,
-  notification_detail: 'discreta',
+  notification_detail: 'generico',
   quiet_from_minute: 1320,
   quiet_to_minute: 420,
   max_spiritual_per_day: 3,
@@ -270,6 +285,12 @@ const servidor: typeof fetch = async (entrada, opciones) => {
     }
     return responder([{ ...AJUSTES, ...mockServidor.ajustes }]);
   }
+  if (ruta.startsWith('profiles')) {
+    if (opciones?.method === 'POST') {
+      Object.assign(mockServidor.perfil, JSON.parse(String(opciones.body)));
+    }
+    return responder([{ ...PERFIL, ...mockServidor.perfil }]);
+  }
   if (ruta.startsWith('account_deletion_requests')) {
     if (opciones?.method === 'POST') mockServidor.eliminacion = 'pedida';
     return responder(mockServidor.eliminacion === 'pedida' ? [SOLICITUD] : []);
@@ -332,6 +353,7 @@ beforeEach(async () => {
     guardada: true,
     sobres: [],
     ajustes: {},
+    perfil: {},
     eliminacion: 'ninguna',
     diario: [],
     contrasena: 'la-que-olvide',
@@ -477,6 +499,59 @@ it('se puede llevar su contenido sin red, del perfil al archivo, y volver', asyn
   fireEvent.press(screen.getByRole('button', { name: 'Suscripción' }));
   fireEvent.press(await screen.findByRole('button', { name: 'Volver' }));
   expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
+});
+
+it('el nombre y los ajustes se cambian sin red, siguen al volver a abrir y llegan solos', async () => {
+  const pulsar = async (name: string | RegExp) =>
+    fireEvent.press(await screen.findByRole('button', { name }));
+  const primera = abrirDesdeCero();
+  await inicio();
+  await pulsar(/^Perfil/);
+  await screen.findByText('Ana');
+  primera.cerrar();
+
+  mockServidor.red = false;
+  const segunda = abrirDesdeCero();
+  await inicio();
+  await pulsar(/^Perfil/);
+  await pulsar('Editar perfil');
+  fireEvent.changeText(await screen.findByLabelText('¿Cómo quieres que te llamemos?'), 'Ani');
+  await pulsar('Guardar');
+  await pulsar('Configuración');
+  await pulsar('Tema: El del sistema');
+  await pulsar('5 minutos');
+  expect(await screen.findByText(/Guardado en este teléfono/)).toBeTruthy();
+  await waitFor(async () =>
+    expect((await leerAjustesBloqueo(PERFIL.id)).segundosDeEspera).toBe(300),
+  );
+  segunda.cerrar();
+
+  // Mientras tanto, en otro dispositivo: algo distinto y algo que choca.
+  mockServidor.ajustes = { max_spiritual_per_day: 1, theme: 'dark' };
+
+  // El plazo elegido sin red ya manda: ahora hay que identificarse.
+  const tercera = abrirDesdeCero();
+  await pulsar('Desbloquear');
+  await inicio();
+  await pulsar(/^Perfil/);
+  expect(await screen.findByText('Ani')).toBeTruthy();
+  expect(mockServidor.perfil).toEqual({});
+  tercera.cerrar();
+
+  // Con red llega aunque no se pase por el perfil.
+  mockServidor.red = true;
+  abrirDesdeCero();
+  await pulsar('Desbloquear');
+  await inicio();
+  await waitFor(() => expect(mockServidor.perfil).toEqual({ id: PERFIL.id, display_name: 'Ani' }));
+  await waitFor(() => expect(mockServidor.ajustes.auto_lock_seconds).toBe(300));
+  // Lo que choca no se pisa: se avisa en Inicio y se elige.
+  expect(mockServidor.ajustes).toMatchObject({ max_spiritual_per_day: 1, theme: 'dark' });
+  await screen.findByText(/Hay 1 cambio que espera a que elijas/);
+  await pulsar('Revisar');
+  await pulsar('Dejar «Claro»');
+  expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+  await waitFor(() => expect(mockServidor.ajustes.theme).toBe('light'));
 });
 
 describe('con otro dispositivo', () => {
@@ -637,6 +712,7 @@ describe('una cuenta con la eliminación pedida', () => {
     primera.cerrar();
     expect(registrosEnElTelefono()).toBe(1);
     expect(claves.has('qfaith.clave_maestra')).toBe(true);
+    expect([...claves.keys()].join()).toMatch(/\.perfil\..*\.ajustes\.|\.ajustes\..*\.perfil\./);
 
     Object.assign(mockServidor, { eliminacion: 'ejecutada', sesion: 'cerrada' });
     abrirDesdeCero();
@@ -646,9 +722,11 @@ describe('una cuenta con la eliminación pedida', () => {
     expect(screen.getByRole('button', { name: 'Ya tengo cuenta' })).toBeTruthy();
     expect(registrosEnElTelefono()).toBe(0);
     expect(claves.has('qfaith.clave_maestra')).toBe(false);
-    expect([...claves.keys()].filter((clave) => /cuenta_local|eliminaciones/.test(clave))).toEqual(
-      [],
-    );
+    expect(
+      [...claves.keys()].filter((clave) =>
+        /cuenta_local|eliminaciones|\.perfil\.|\.ajustes\./.test(clave),
+      ),
+    ).toEqual([]);
   });
 
   it('no la olvida mientras el permiso guardado siga valiendo', async () => {

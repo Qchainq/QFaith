@@ -57,17 +57,11 @@ describe('perfil', () => {
       { estado: 200, cuerpo: [{ id: USUARIO, display_name: 'Ana', language_code: 'es' }] },
     ]);
 
-    await repositorio.guardarPerfil({
-      usuarioId: USUARIO,
-      nombre: 'Ana',
-      idioma: 'es',
-      zonaHoraria: 'Europe/Madrid',
-      pais: 'ES',
-      anoNacimiento: 1990,
-    });
+    await repositorio.guardarPerfil(USUARIO, { display_name: 'Ana' });
 
     expect(peticiones[0]?.url).toContain('on_conflict=id');
-    expect(peticiones[0]?.cuerpo).toMatchObject({ id: USUARIO, display_name: 'Ana' });
+    // Y sin nada más: el resto de la fila pisaría lo de otro dispositivo.
+    expect(peticiones[0]?.cuerpo).toEqual({ id: USUARIO, display_name: 'Ana' });
   });
 
   it('un error del servidor se convierte en ErrorApp, no en una fila vacía', async () => {

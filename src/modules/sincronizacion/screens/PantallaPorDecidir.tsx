@@ -5,6 +5,8 @@
 import { useTranslation } from 'react-i18next';
 import { ScrollView } from 'react-native';
 
+import { TarjetaDuda } from '@modules/perfil/components/TarjetaDuda';
+import type { DudaDeCuenta } from '@modules/perfil/hooks/usePerfil';
 import { Boton } from '@shared/components/Boton';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { RotuloContenido } from '@shared/components/RotuloContenido';
@@ -16,10 +18,13 @@ import type { DosVersiones, PorDecidir, Rechazado } from '../use-cases/porDecidi
 
 export interface PropsPantallaPorDecidir {
   readonly pendientes: readonly PorDecidir[];
+  /** Datos del perfil y ajustes, que no son contenido y se eligen aquí mismo. */
+  readonly dudas: readonly DudaDeCuenta[];
   readonly cargando: boolean;
   readonly falloAlCargar: boolean;
   readonly guardando: boolean;
   readonly falloAlGuardar: boolean;
+  readonly alResolver: (duda: DudaDeCuenta, eleccion: 'aqui' | 'alli') => void;
   readonly alVer: (id: string) => void;
   readonly alReintentar: (rechazado: Rechazado) => void;
   readonly alBorrar: (rechazado: Rechazado) => void;
@@ -28,10 +33,12 @@ export interface PropsPantallaPorDecidir {
 
 export function PantallaPorDecidir({
   pendientes,
+  dudas,
   cargando,
   falloAlCargar,
   guardando,
   falloAlGuardar,
+  alResolver,
   alVer,
   alReintentar,
   alBorrar,
@@ -58,7 +65,7 @@ export function PantallaPorDecidir({
           </Texto>
         )}
 
-        {!cargando && !falloAlCargar && pendientes.length === 0 && (
+        {!cargando && !falloAlCargar && pendientes.length + dudas.length === 0 && (
           <Texto tono="secundario">{t('porDecidir.vacio')}</Texto>
         )}
 
@@ -93,6 +100,23 @@ export function PantallaPorDecidir({
                   deshabilitado={guardando}
                 />
               </Superficie>
+            ))}
+          </>
+        )}
+
+        {dudas.length > 0 && (
+          <>
+            <Texto nivel="tituloSecundario" accessibilityRole="header">
+              {t('porDecidir.cuenta.titulo')}
+            </Texto>
+            <Texto tono="secundario">{t('porDecidir.cuenta.explicacion')}</Texto>
+            {dudas.map((duda) => (
+              <TarjetaDuda
+                key={`${duda.parte}.${duda.columna}`}
+                duda={duda}
+                guardando={guardando}
+                alElegir={(eleccion) => alResolver(duda, eleccion)}
+              />
             ))}
           </>
         )}

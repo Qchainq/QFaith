@@ -16,13 +16,17 @@ import { useTema } from '@shared/theme/ProveedorTema';
 
 import { TEMAS, type Ajustes, type Tema } from '../models/perfil';
 import type { CambioAjustes } from '../use-cases/gestionPerfil';
+import { plazoEnPalabras } from './plazoEnPalabras';
 
 /** Plazos ofrecidos. `0` es «no bloquear», y es una opción legítima. */
 export const PLAZOS_BLOQUEO = [0, 30, 60, 300, 900] as const;
 
 export interface PropsPantallaConfiguracion {
-  readonly ajustes: Ajustes;
+  /** `null` si este teléfono todavía no ha podido recibirlos. */
+  readonly ajustes: Ajustes | null;
   readonly cargando?: boolean;
+  /** Hay ajustes cambiados que solo están en este teléfono. */
+  readonly sinEnviar?: boolean;
   readonly guardando?: boolean;
   /** Clave de i18n del último error, si lo hubo. */
   readonly error?: string | null;
@@ -45,6 +49,7 @@ const TECHOS_DIARIOS = [3, 2, 1, 0] as const;
 export function PantallaConfiguracion({
   ajustes,
   cargando = false,
+  sinEnviar = false,
   guardando = false,
   error = null,
   alCambiar,
@@ -57,11 +62,16 @@ export function PantallaConfiguracion({
     return <PantallaBase titulo={t('perfil.configuracion')} mensajeVacio={t('perfil.cargando')} />;
   }
 
-  const etiquetaPlazo = (segundos: number): string => {
-    if (segundos === 0) return t('perfil.bloqueo.sinEspera');
-    if (segundos % 60 === 0) return t('perfil.bloqueo.minutos', { count: segundos / 60 });
-    return t('perfil.bloqueo.segundos', { count: segundos });
-  };
+  // Enseñar los de partida como si fueran los suyos diría, por ejemplo, que no
+  // hay bloqueo cuando sí lo hay.
+  if (ajustes === null) {
+    return (
+      <PantallaBase titulo={t('perfil.configuracion')}>
+        <Texto tono="secundario">{t('perfil.sinDatos')}</Texto>
+        <Boton variante="texto" etiqueta={t('perfil.volver')} onPress={alVolver} />
+      </PantallaBase>
+    );
+  }
 
   /** Pasa a la siguiente opción del ciclo, y de la última vuelve a la primera. */
   const siguienteInicioDeSilencio = (): number => {
@@ -86,6 +96,12 @@ export function PantallaConfiguracion({
   return (
     <PantallaBase titulo={t('perfil.configuracion')}>
       <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
+        {sinEnviar ? (
+          <Texto nivel="nota" tono="secundario">
+            {t('perfil.sinEnviar')}
+          </Texto>
+        ) : null}
+
         <Boton
           variante="secundario"
           etiqueta={`${t('perfil.tema.titulo')}: ${t(`perfil.tema.${ajustes.tema}`)}`}
@@ -191,7 +207,7 @@ export function PantallaConfiguracion({
               <View key={segundos} style={{ marginRight: tema.espaciado.sm }}>
                 <Boton
                   variante={ajustes.segundosBloqueo === segundos ? 'primario' : 'texto'}
-                  etiqueta={etiquetaPlazo(segundos)}
+                  etiqueta={plazoEnPalabras(segundos, t)}
                   onPress={() => alCambiar({ segundosBloqueo: segundos })}
                   deshabilitado={guardando}
                 />

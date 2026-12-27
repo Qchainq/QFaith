@@ -2,8 +2,11 @@
 //
 // El repositorio se inyecta en memoria: aquí se comprueba que las pantallas,
 // los hooks y los casos de uso encajan, no que PostgREST funcione.
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import * as AlmacenSeguro from 'expo-secure-store';
 
+import { Texto } from '@shared/components/Texto';
+import { configuracion } from '@shared/constants/configuracion';
 import type {
   FilaAjustes,
   FilaDispositivo,
@@ -14,7 +17,11 @@ import type {
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { renderizar } from '@shared/testing/renderizar';
 
+import { useAjustes } from '../hooks/usePerfil';
+import type { Perfil } from '../models/perfil';
+import { PantallaEditarPerfil } from '../screens/PantallaEditarPerfil';
 import { PerfilContenedor } from '../screens/PerfilContenedor';
+import { aPerfil } from '../use-cases/gestionPerfil';
 
 const AHORA = new Date('2026-08-03T00:00:00.000Z');
 
@@ -22,33 +29,33 @@ let perfil: FilaPerfil;
 let ajustes: FilaAjustes;
 let dispositivos: FilaDispositivo[];
 let pendiente: FilaEliminacion | null;
+/** Sin ella, el servidor no contesta a nada. */
+let red: boolean;
 // El prefijo `mock` es lo que permite a Jest referenciarla desde la fábrica
 // del módulo simulado.
 let mockBiometriaDisponible: boolean;
 
+const sinRed = () => Promise.reject(new Error('sin red'));
+
 function repositorio(): RepositorioPerfil {
   return {
-    leerPerfil: async () => perfil,
-    guardarPerfil: async (parametros) => {
-      perfil = {
-        ...perfil,
-        display_name: parametros.nombre,
-        language_code: parametros.idioma,
-        timezone: parametros.zonaHoraria,
-        country_code: parametros.pais,
-        birth_year: parametros.anoNacimiento,
-      };
+    leerPerfil: async () => (red ? perfil : sinRed()),
+    guardarPerfil: async (_usuarioId, cambios) => {
+      if (!red) return sinRed();
+      perfil = { ...perfil, ...(cambios as Partial<FilaPerfil>) };
       return perfil;
     },
-    leerAjustes: async () => ajustes,
+    leerAjustes: async () => (red ? ajustes : sinRed()),
     guardarAjustes: async (_usuarioId, cambios) => {
+      if (!red) return sinRed();
       // El caso de uso comprueba la biometría antes de llegar aquí; este
       // repositorio solo guarda lo que le mandan.
       ajustes = { ...ajustes, ...(cambios as Partial<FilaAjustes>) };
       return ajustes;
     },
-    listarDispositivos: async () => dispositivos,
+    listarDispositivos: async () => (red ? dispositivos : sinRed()),
     revocarDispositivo: async ({ dispositivoId }) => {
+      if (!red) return sinRed();
       dispositivos = dispositivos.map((dispositivo) =>
         dispositivo.id === dispositivoId
           ? { ...dispositivo, status: 'revoked', revoked_at: AHORA.toISOString() }
@@ -82,6 +89,8 @@ jest.mock('@shared/services/keys/almacenSeguro', () => ({
 }));
 
 beforeEach(() => {
+  (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen.clear();
+  red = true;
   perfil = {
     id: 'usuario-1',
     display_name: 'Ana',
@@ -179,6 +188,7 @@ describe('editar el perfil', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(await screen.findByText('Ana María')).toBeTruthy();
+    await waitFor(() => expect(perfil.display_name).toBe('Ana María'));
   });
 
   it('un país mal escrito no guarda y lo explica en el propio campo', async () => {
@@ -295,6 +305,197 @@ describe('configuración', () => {
     // anterior a la mutación y pasaría siempre.
     await waitFor(() => expect(ajustes.auto_lock_seconds).toBe(0));
   });
+});
+
+describe('sin conexión', () => {
+  const pulsar = async (name: string) =>
+    fireEvent.press(await screen.findByRole('button', { name }));
+  const GUARDADO_AQUI = /Guardado en este teléfono/;
+
+  /** Una primera vez con red, para que el teléfono conozca la cuenta. */
+  async function yaRecibida(): Promise<void> {
+    const { unmount } = montar();
+    await screen.findByText('Ana');
+    unmount();
+    red = false;
+  }
+
+  it('el nombre se ve y se cambia, dice dónde está y llega cuando vuelve la red', async () => {
+    await yaRecibida();
+    const { unmount } = montar();
+
+    await pulsar('Editar perfil');
+    fireEvent.changeText(
+      await screen.findByLabelText('¿Cómo quieres que te llamemos?'),
+      'Ana María',
+    );
+    await pulsar('Guardar');
+
+    expect(await screen.findByText('Ana María')).toBeTruthy();
+    expect(await screen.findByText(GUARDADO_AQUI)).toBeTruthy();
+    expect(perfil.display_name).toBe('Ana');
+    unmount();
+
+    red = true;
+    montar();
+    await waitFor(() => expect(perfil.display_name).toBe('Ana María'));
+    await waitFor(() => expect(screen.queryByText(GUARDADO_AQUI)).toBeNull());
+  });
+
+  it('un ajuste cambia al momento y lo dice', async () => {
+    await yaRecibida();
+    montar();
+    await pulsar('Configuración');
+    expect(screen.queryByText(GUARDADO_AQUI)).toBeNull();
+    await pulsar('Tema: El del sistema');
+
+    expect(await screen.findByRole('button', { name: 'Tema: Claro' })).toBeTruthy();
+    expect(await screen.findByText(GUARDADO_AQUI)).toBeTruthy();
+    expect(ajustes.theme).toBe('system');
+  });
+
+  it('sin nada pendiente no dice nada: abrir sin red es normal', async () => {
+    await yaRecibida();
+    montar();
+
+    await screen.findByText('Ana');
+    // La lista de dispositivos es lo último que se pide al montar.
+    await pulsar('Dispositivos');
+    await screen.findByText(/no podemos mostrarte tus dispositivos/);
+    await pulsar('Volver');
+    expect(screen.queryByText(GUARDADO_AQUI)).toBeNull();
+  });
+
+  it('un teléfono que nunca los recibió no enseña los de partida como si fueran suyos', async () => {
+    red = false;
+    montar();
+
+    expect(await screen.findByText(/todavía no ha recibido tus datos/)).toBeTruthy();
+    expect(screen.queryByText('Sin nombre')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Editar perfil' })).toBeNull();
+
+    await pulsar('Configuración');
+    expect(await screen.findByText(/todavía no ha recibido tus datos/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Tema/ })).toBeNull();
+    await pulsar('Volver');
+    expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
+  });
+
+  it('si vuelve la red con la aplicación abierta, llega sin tocar nada', async () => {
+    await yaRecibida();
+    jest.useFakeTimers();
+    try {
+      montar();
+      await pulsar('Configuración');
+      await pulsar('Tema: El del sistema');
+      await screen.findByText(GUARDADO_AQUI);
+
+      red = true;
+      await act(() => jest.advanceTimersByTimeAsync(configuracion.sincronizacion.intervaloMs));
+      expect(ajustes.theme).toBe('light');
+      expect(screen.queryByText(GUARDADO_AQUI)).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('no dice que no hay dispositivos: dice que no puede mirarlo', async () => {
+    red = false;
+    montar();
+    await pulsar('Dispositivos');
+
+    expect(await screen.findByText(/no podemos mostrarte tus dispositivos/)).toBeTruthy();
+    expect(screen.queryByText(/Aquí aparecerán los dispositivos/)).toBeNull();
+  });
+
+  it('si no se pudo retirar un acceso, no lo calla', async () => {
+    // Quien retira el acceso de un teléfono perdido necesita saber que no.
+    montar();
+    await pulsar('Dispositivos');
+    await screen.findByRole('button', { name: 'Retirar el acceso' });
+    red = false;
+    await pulsar('Retirar el acceso');
+
+    expect(await screen.findByText(/todavía puede sincronizar/)).toBeTruthy();
+    expect(screen.queryByText('Acceso retirado')).toBeNull();
+  });
+});
+
+describe('con un servidor lento', () => {
+  let contestar: () => void;
+  const lento = (): RepositorioPerfil => {
+    const espera = new Promise<void>((resolver) => {
+      contestar = resolver;
+    });
+    const normal = repositorio();
+    return {
+      ...normal,
+      leerPerfil: async (id) => espera.then(() => normal.leerPerfil(id)),
+      leerAjustes: async (id) => espera.then(() => normal.leerAjustes(id)),
+    };
+  };
+
+  it('la primera vez dice que está abriendo el perfil, no que no lo tiene', async () => {
+    montar(undefined, lento());
+
+    expect(await screen.findByText('Abriendo tu perfil…')).toBeTruthy();
+    // La copia vacía se lee enseguida; hay que dar tiempo a que se note.
+    await act(async () => new Promise((resolver) => setTimeout(resolver, 20)));
+    expect(screen.getByText('Abriendo tu perfil…')).toBeTruthy();
+    contestar();
+    expect(await screen.findByText('Ana')).toBeTruthy();
+  });
+
+  it('lo que se cambia se ve sin esperarle, y sin avisar de nada', async () => {
+    const { unmount } = montar();
+    await screen.findByText('Ana');
+    unmount();
+    montar(undefined, lento());
+
+    fireEvent.press(await screen.findByRole('button', { name: 'Configuración' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Tema: El del sistema' }));
+    expect(await screen.findByRole('button', { name: 'Tema: Claro' })).toBeTruthy();
+    expect(screen.queryByText(/Guardado en este teléfono/)).toBeNull();
+    expect(ajustes.theme).toBe('system');
+
+    contestar();
+    await waitFor(() => expect(ajustes.theme).toBe('light'));
+  });
+});
+
+it('distingue lo que ha confirmado el servidor de lo que recuerda el teléfono', async () => {
+  // De eso depende que se envíen o no estadísticas.
+  function Sonda() {
+    const { data, confirmado } = useAjustes(repositorio());
+    return <Texto>{data === undefined ? 'nada' : confirmado ? 'confirmado' : 'recordado'}</Texto>;
+  }
+  const primera = renderizar(<Sonda />);
+  expect(await screen.findByText('confirmado')).toBeTruthy();
+  primera.unmount();
+
+  red = false;
+  renderizar(<Sonda />);
+  expect(await screen.findByText('recordado')).toBeTruthy();
+});
+
+it('el formulario se compara con el perfil con el que se abrió', async () => {
+  const abierto = aPerfil(perfil);
+  const guardar = jest.fn(async () => undefined);
+  const formulario = (visto: Perfil) => (
+    <PantallaEditarPerfil perfil={visto} alGuardar={guardar} alCancelar={() => undefined} />
+  );
+  const { rerender } = renderizar(formulario(abierto));
+  fireEvent.changeText(screen.getByLabelText('¿Cómo quieres que te llamemos?'), 'Ani');
+  // Llega de otro dispositivo con el formulario a medias.
+  rerender(formulario({ ...abierto, zonaHoraria: 'America/Bogota' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+
+  await waitFor(() =>
+    expect(guardar).toHaveBeenCalledWith(
+      expect.objectContaining({ nombre: 'Ani', zonaHoraria: 'Europe/Madrid' }),
+      abierto,
+    ),
+  );
 });
 
 describe('dispositivos', () => {

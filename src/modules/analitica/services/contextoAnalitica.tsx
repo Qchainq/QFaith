@@ -14,8 +14,9 @@
 // consentimiento y eliminación, y cumplir solo la primera deja lo ya enviado
 // donde estaba.
 //
-// Mientras los ajustes cargan se toma «no». Cualquier otra cosa sería enviar
-// antes de saber si se puede.
+// Mientras los ajustes cargan se toma «no», y tampoco basta con lo que recuerda
+// este teléfono: pudo retirarse desde otro. Para enviar hace falta que el
+// servidor lo haya confirmado desde que se abrió la aplicación.
 //
 // ── El identificador de sesión no se guarda ───────────────────────────────
 //
@@ -65,7 +66,7 @@ export function ProveedorAnalitica({ children, puerto, consentida }: PropsProvee
     [puerto],
   );
 
-  const autoriza = consentida ?? ajustes.data?.analitica ?? false;
+  const autoriza = consentida ?? (ajustes.confirmado && ajustes.data?.analitica === true);
 
   useEffect(() => {
     void servicio.consentir(autoriza);

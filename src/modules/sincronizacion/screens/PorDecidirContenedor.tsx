@@ -1,6 +1,9 @@
 // Contenedor de los cambios por decidir: la lista y, dentro, las dos versiones.
 import { useState } from 'react';
 
+import { useDudasDeCuenta, useResolverDuda } from '@modules/perfil/hooks/usePerfil';
+import type { RepositorioPerfil } from '@shared/services/supabase/repositorioPerfil';
+
 import { useDecidir, usePorDecidir } from '../hooks/usePorDecidir';
 import type { DosVersiones } from '../use-cases/porDecidir';
 import { PantallaElegirVersion } from './PantallaElegirVersion';
@@ -8,12 +11,16 @@ import { PantallaPorDecidir } from './PantallaPorDecidir';
 
 export interface PropsPorDecidirContenedor {
   readonly alVolver: () => void;
+  /** Inyectable para las pruebas: evita depender de la red. */
+  readonly repositorioPerfil?: RepositorioPerfil;
 }
 
-export function PorDecidirContenedor({ alVolver }: PropsPorDecidirContenedor) {
+export function PorDecidirContenedor({ alVolver, repositorioPerfil }: PropsPorDecidirContenedor) {
   const [abierto, setAbierto] = useState<string | null>(null);
   const consulta = usePorDecidir();
   const decidir = useDecidir();
+  const dudas = useDudasDeCuenta(repositorioPerfil);
+  const resolver = useResolverDuda(repositorioPerfil);
 
   const pendientes = consulta.data ?? [];
   const versiones = pendientes.find(
@@ -46,10 +53,12 @@ export function PorDecidirContenedor({ alVolver }: PropsPorDecidirContenedor) {
   return (
     <PantallaPorDecidir
       pendientes={pendientes}
+      dudas={dudas}
       cargando={consulta.isPending}
       falloAlCargar={consulta.isError}
-      guardando={decidir.isPending}
-      falloAlGuardar={decidir.isError}
+      guardando={decidir.isPending || resolver.isPending}
+      falloAlGuardar={decidir.isError || resolver.isError}
+      alResolver={(duda, eleccion) => resolver.mutate({ duda, eleccion })}
       alVer={(id) => {
         decidir.reset();
         setAbierto(id);

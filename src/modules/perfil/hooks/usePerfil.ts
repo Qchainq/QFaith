@@ -1,12 +1,14 @@
 // Puente entre las pantallas de Perfil y los casos de uso.
 //
-// A diferencia del resto de módulos, aquí no interviene el motor de
-// sincronización: el perfil y las preferencias no son contenido cifrado, no
-// tienen versión ni conflicto, y van directos a PostgREST. Mezclarlos con la
-// cola de cambios habría complicado el motor para nada.
+// El perfil y los ajustes se leen y se cambian en la copia del teléfono, y una
+// sola consulta de fondo los pone al día con el servidor. Los dispositivos y
+// la eliminación de la cuenta solo existen allí: sin red no hay nada que
+// enseñar ni que cambiar, y las pantallas lo dicen.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { configuracion } from '@shared/constants/configuracion';
+import type { Copia } from '@shared/database/copiaDeCuenta';
 import { tokenAcceso } from '@shared/services/auth/servicioAutenticacion';
 import { crearClienteRest } from '@shared/services/supabase/rest';
 import {
@@ -15,11 +17,13 @@ import {
 } from '@shared/services/supabase/repositorioPerfil';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 
-import type { BorradorPerfil } from '../models/perfil';
+import { conCambios, dudas, porEnviar, type Duda } from '../models/cambiosSinEnviar';
+import type { BorradorPerfil, Perfil } from '../models/perfil';
+import { crearRepositorioCuenta } from '../repositories/repositorioCuenta';
 import {
+  aAjustes,
+  aPerfil,
   cancelarEliminacion,
-  cargarAjustes,
-  cargarPerfil,
   eliminacionPendiente,
   guardarAjustes,
   guardarPerfil,
@@ -29,9 +33,13 @@ import {
   type CambioAjustes,
 } from '../use-cases/gestionPerfil';
 
+type Parte = 'perfil' | 'ajustes';
+
 export const clavesConsulta = {
-  perfil: (usuarioId: string) => ['perfil', usuarioId, 'datos'] as const,
-  ajustes: (usuarioId: string) => ['perfil', usuarioId, 'ajustes'] as const,
+  /** Lo que hay en el teléfono, de las dos partes. */
+  copias: (usuarioId: string) => ['perfil', usuarioId, 'copia'] as const,
+  copia: (usuarioId: string, parte: Parte) => ['perfil', usuarioId, 'copia', parte] as const,
+  alDia: (usuarioId: string) => ['perfil', usuarioId, 'al-dia'] as const,
   dispositivos: (usuarioId: string) => ['perfil', usuarioId, 'dispositivos'] as const,
   eliminacion: (usuarioId: string) => ['perfil', usuarioId, 'eliminacion'] as const,
 };
@@ -57,23 +65,127 @@ function useIdentidad(): { readonly usuarioId: string; readonly dispositivoId: s
   return { usuarioId: usuario.id, dispositivoId };
 }
 
-export function usePerfil(repositorio?: RepositorioPerfil) {
-  const repo = useRepositorioPerfil(repositorio);
+function useRepositorioCuenta(repositorio?: RepositorioPerfil) {
+  const remoto = useRepositorioPerfil(repositorio);
+  return useMemo(() => crearRepositorioCuenta(remoto), [remoto]);
+}
+
+/**
+ * Trae lo del servidor y envía lo que se cambió sin red.
+ *
+ * Lleva las dos partes aunque quien la pida solo use una: los ajustes se miran
+ * siempre que la aplicación está abierta, y el perfil solo en su pantalla. Un
+ * nombre cambiado en el avión no puede esperar a que se vuelva a entrar ahí.
+ */
+function usePuestaAlDia(repositorio?: RepositorioPerfil) {
+  const cuenta = useRepositorioCuenta(repositorio);
+  const cliente = useQueryClient();
   const { usuarioId } = useIdentidad();
 
   return useQuery({
-    queryKey: clavesConsulta.perfil(usuarioId),
-    queryFn: () => cargarPerfil(repo, usuarioId),
+    queryKey: clavesConsulta.alDia(usuarioId),
+    queryFn: async () => {
+      try {
+        await cuenta.ponerAlDia(usuarioId);
+        return true;
+      } finally {
+        // También si falló: una de las dos partes pudo llegar.
+        await cliente.invalidateQueries({ queryKey: clavesConsulta.copias(usuarioId) });
+      }
+    },
+    refetchInterval: configuracion.sincronizacion.intervaloMs,
   });
 }
 
-export function useAjustes(repositorio?: RepositorioPerfil) {
-  const repo = useRepositorioPerfil(repositorio);
+/** Lo que las dos partes tienen en común. */
+function useCopia<Fila extends object, Modelo>(
+  parte: Parte,
+  leer: (usuarioId: string) => Promise<Copia<Fila> | null>,
+  aModelo: (fila: Fila) => Modelo,
+  repositorio?: RepositorioPerfil,
+) {
   const { usuarioId } = useIdentidad();
+  const alDia = usePuestaAlDia(repositorio);
+  const local = useQuery({
+    queryKey: clavesConsulta.copia(usuarioId, parte),
+    queryFn: () => leer(usuarioId),
+  });
+  const copia = local.data;
 
-  return useQuery({
-    queryKey: clavesConsulta.ajustes(usuarioId),
-    queryFn: () => cargarAjustes(repo, usuarioId),
+  return {
+    /** `undefined` mientras no se sepa, que no es lo mismo que «sin elegir». */
+    data: useMemo(
+      () => (copia === undefined || copia === null ? undefined : aModelo(conCambios(copia))),
+      [copia, aModelo],
+    ),
+    isPending: local.isPending || (copia === null && alDia.isPending),
+    /** Si el servidor ha contestado desde que se abrió la aplicación. */
+    confirmado: alDia.data === true,
+    /** Hay cambios guardados solo aquí porque no se han podido enviar. */
+    sinEnviar:
+      alDia.failureCount > 0 &&
+      copia !== undefined &&
+      copia !== null &&
+      Object.keys(porEnviar(copia)).length > 0,
+    dudas: useMemo(() => (copia === undefined || copia === null ? [] : dudas(copia)), [copia]),
+  };
+}
+
+export function usePerfil(repositorio?: RepositorioPerfil) {
+  const cuenta = useRepositorioCuenta(repositorio);
+  return useCopia('perfil', cuenta.perfil.leer, aPerfil, repositorio);
+}
+
+export function useAjustes(repositorio?: RepositorioPerfil) {
+  const cuenta = useRepositorioCuenta(repositorio);
+  return useCopia('ajustes', cuenta.ajustes.leer, aAjustes, repositorio);
+}
+
+/** Una duda y de qué parte es: las columnas de las dos no se mezclan. */
+export interface DudaDeCuenta extends Duda {
+  readonly parte: Parte;
+}
+
+/** Lo que se cambió a la vez aquí y en otro dispositivo. */
+export function useDudasDeCuenta(repositorio?: RepositorioPerfil): readonly DudaDeCuenta[] {
+  const perfil = usePerfil(repositorio).dudas;
+  const ajustes = useAjustes(repositorio).dudas;
+  return useMemo(
+    () => [
+      ...perfil.map((duda) => ({ ...duda, parte: 'perfil' as const })),
+      ...ajustes.map((duda) => ({ ...duda, parte: 'ajustes' as const })),
+    ],
+    [perfil, ajustes],
+  );
+}
+
+/**
+ * Lo que toca tras cambiar algo en el teléfono: enseñarlo y, sin que nadie
+ * espere por ello, enviarlo.
+ */
+function useTrasCambiarLaCopia() {
+  const { usuarioId } = useIdentidad();
+  const cliente = useQueryClient();
+  return async () => {
+    await cliente.invalidateQueries({ queryKey: clavesConsulta.copias(usuarioId) });
+    void cliente.invalidateQueries({ queryKey: clavesConsulta.alDia(usuarioId) });
+  };
+}
+
+export function useResolverDuda(repositorio?: RepositorioPerfil) {
+  const cuenta = useRepositorioCuenta(repositorio);
+  const { usuarioId } = useIdentidad();
+  const trasCambiar = useTrasCambiarLaCopia();
+
+  return useMutation({
+    mutationFn: ({
+      duda: { parte, ...duda },
+      eleccion,
+    }: {
+      readonly duda: DudaDeCuenta;
+      readonly eleccion: 'aqui' | 'alli';
+    }) => cuenta[parte].resolver(usuarioId, duda, eleccion),
+    onSuccess: trasCambiar,
   });
 }
 
@@ -106,24 +218,30 @@ function useRefrescoDePerfil() {
 }
 
 export function useGuardarPerfil(repositorio?: RepositorioPerfil) {
-  const repo = useRepositorioPerfil(repositorio);
+  const cuenta = useRepositorioCuenta(repositorio);
   const { usuarioId } = useIdentidad();
-  const refrescar = useRefrescoDePerfil();
+  const trasCambiar = useTrasCambiarLaCopia();
 
   return useMutation({
-    mutationFn: (borrador: BorradorPerfil) => guardarPerfil(repo, usuarioId, borrador),
-    onSuccess: refrescar,
+    mutationFn: ({
+      borrador,
+      visto,
+    }: {
+      readonly borrador: BorradorPerfil;
+      readonly visto: Perfil;
+    }) => guardarPerfil(cuenta, usuarioId, borrador, visto),
+    onSuccess: trasCambiar,
   });
 }
 
 export function useGuardarAjustes(repositorio?: RepositorioPerfil) {
-  const repo = useRepositorioPerfil(repositorio);
+  const cuenta = useRepositorioCuenta(repositorio);
   const { usuarioId } = useIdentidad();
-  const refrescar = useRefrescoDePerfil();
+  const trasCambiar = useTrasCambiarLaCopia();
 
   return useMutation({
-    mutationFn: (cambio: CambioAjustes) => guardarAjustes(repo, usuarioId, cambio),
-    onSuccess: refrescar,
+    mutationFn: (cambio: CambioAjustes) => guardarAjustes(cuenta, usuarioId, cambio),
+    onSuccess: trasCambiar,
   });
 }
 

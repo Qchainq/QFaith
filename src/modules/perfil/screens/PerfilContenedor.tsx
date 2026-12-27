@@ -6,11 +6,11 @@
 import { useState } from 'react';
 import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContenedor';
 import { PapeleraContenedor } from '@modules/papelera/screens/PapeleraContenedor';
+import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
 import { PorDecidirContenedor } from '@modules/sincronizacion/screens/PorDecidirContenedor';
 import { SuscripcionContenedor } from '@modules/suscripcion/screens/SuscripcionContenedor';
 
 import { useEstadoSesion } from '@shared/state/estadoSesion';
-import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import { esErrorApp } from '@shared/errores/erroresApp';
 import type { RepositorioPerfil } from '@shared/services/supabase/repositorioPerfil';
 
@@ -25,8 +25,6 @@ import {
   useRevocarDispositivo,
   useSolicitarEliminacion,
 } from '../hooks/usePerfil';
-import type { BorradorPerfil } from '../models/perfil';
-import { AJUSTES_POR_DEFECTO } from '../use-cases/gestionPerfil';
 import { PantallaConfiguracion } from './PantallaConfiguracion';
 import { PantallaDispositivos } from './PantallaDispositivos';
 import { PantallaEditarPerfil } from './PantallaEditarPerfil';
@@ -62,7 +60,7 @@ export function PerfilContenedor({
 
   const correo = useEstadoSesion((estado) => estado.usuario?.correo ?? '');
 
-  const porDecidir = useEstadoSincronizacion((estado) => estado.porDecidir);
+  const porDecidir = useCuantoPorDecidir(repositorio);
 
   const perfil = usePerfil(repositorio);
   const ajustes = useAjustes(repositorio);
@@ -78,13 +76,13 @@ export function PerfilContenedor({
   const volver = (): void => setVista('portada');
   const conAhora = ahora === undefined ? {} : { ahora };
 
-  if (vista === 'editar') {
+  if (vista === 'editar' && perfil.data !== undefined) {
     return (
       <PantallaEditarPerfil
-        perfil={perfil.data ?? null}
+        perfil={perfil.data}
         guardando={guardarPerfil.isPending}
-        alGuardar={async (borrador: BorradorPerfil) => {
-          await guardarPerfil.mutateAsync(borrador);
+        alGuardar={async (borrador, visto) => {
+          await guardarPerfil.mutateAsync({ borrador, visto });
           volver();
         }}
         alCancelar={volver}
@@ -95,8 +93,9 @@ export function PerfilContenedor({
   if (vista === 'configuracion') {
     return (
       <PantallaConfiguracion
-        ajustes={ajustes.data ?? AJUSTES_POR_DEFECTO}
+        ajustes={ajustes.data ?? null}
         cargando={ajustes.isPending}
+        sinEnviar={ajustes.sinEnviar}
         guardando={guardarAjustes.isPending}
         error={errorAjustes}
         alCambiar={(cambio) => {
@@ -123,7 +122,12 @@ export function PerfilContenedor({
   }
 
   if (vista === 'porDecidir') {
-    return <PorDecidirContenedor alVolver={volver} />;
+    return (
+      <PorDecidirContenedor
+        alVolver={volver}
+        {...(repositorio === undefined ? {} : { repositorioPerfil: repositorio })}
+      />
+    );
   }
 
   if (vista === 'papelera') {
@@ -136,6 +140,7 @@ export function PerfilContenedor({
         dispositivos={dispositivos.data ?? []}
         cargando={dispositivos.isPending}
         revocando={revocar.isPending}
+        fallo={revocar.isError ? 'errorRevocar' : dispositivos.isError ? 'errorConsultar' : null}
         alRevocar={(id) => revocar.mutate(id)}
         alVolver={volver}
       />
@@ -176,6 +181,7 @@ export function PerfilContenedor({
       eliminacionPendiente={pendiente.data ?? null}
       porDecidir={porDecidir}
       cargando={perfil.isPending}
+      sinEnviar={perfil.sinEnviar}
       alEditar={() => setVista('editar')}
       alAbrirConfiguracion={() => setVista('configuracion')}
       alAbrirDispositivos={() => setVista('dispositivos')}
