@@ -9,6 +9,9 @@
 // cifrado y los metadatos no sensibles que hacen falta para indexar y
 // sincronizar. El contenido del usuario nunca llega aquí en claro.
 //
+// Lo único que no sale de ahí son las descargas: contenido público que se baja
+// para leerlo sin conexión. También van en su sobre; ver `Descarga`.
+//
 // El Documento 7 pide además que la base local esté cifrada por completo.
 // Eso exige SQLCipher, que `expo-sqlite` no incorpora, así que hoy los
 // metadatos (fechas, estados, tipo de entrada) quedan legibles para quien
@@ -21,6 +24,7 @@ import type { EjecutorSql, ValorSql } from './ejecutorSql';
 import type {
   AlmacenLocal,
   ConflictoLocal,
+  Descarga,
   EstadoSincronizacion,
   Metadatos,
   RegistroLocal,
@@ -66,6 +70,15 @@ create table if not exists conflictos (
 
 create index if not exists conflictos_entidad_idx
   on conflictos (tipo_entidad, entidad_id);
+
+create table if not exists descargas (
+  usuario_id     text not null,
+  tipo           text not null,
+  id             text not null,
+  sobre          text not null,
+  descargado_en  text not null,
+  primary key (usuario_id, tipo, id)
+);
 
 create table if not exists meta (
   clave text primary key,
@@ -127,6 +140,13 @@ interface FilaConflicto {
   readonly creado_en: string;
   readonly metadatos_remotos: string | null;
   readonly eliminado_remoto_en: string | null;
+}
+
+interface FilaDescarga {
+  readonly tipo: string;
+  readonly id: string;
+  readonly sobre: string;
+  readonly descargado_en: string;
 }
 
 function aRegistro(fila: FilaRegistro): RegistroLocal {
@@ -371,9 +391,43 @@ export async function crearAlmacenSqlite(
       );
     },
 
+    async guardarDescarga(descarga) {
+      // La cuenta va en la clave: dos personas pueden seguir el mismo plan en
+      // el mismo teléfono, y cada copia solo la abre quien la bajó.
+      await ejecutor.correr(
+        `insert into descargas (usuario_id, tipo, id, sobre, descargado_en)
+         values (?, ?, ?, ?, ?)
+         on conflict (usuario_id, tipo, id) do update set
+           sobre         = excluded.sobre,
+           descargado_en = excluded.descargado_en`,
+        [
+          usuarioId,
+          descarga.tipo,
+          descarga.id,
+          JSON.stringify(descarga.sobre),
+          descarga.descargadoEn,
+        ],
+      );
+    },
+
+    async listarDescargas(tipo) {
+      const filas = await ejecutor.todos<FilaDescarga>(
+        `select tipo, id, sobre, descargado_en from descargas
+          where usuario_id = ? and tipo = ?`,
+        [usuarioId, tipo],
+      );
+      return filas.map((fila) => ({
+        tipo: fila.tipo,
+        id: fila.id,
+        sobre: JSON.parse(fila.sobre) as Descarga['sobre'],
+        descargadoEn: fila.descargado_en,
+      }));
+    },
+
     async vaciar() {
       await ejecutor.correr('delete from registros where usuario_id = ?', [usuarioId]);
       await ejecutor.correr('delete from conflictos where usuario_id = ?', [usuarioId]);
+      await ejecutor.correr('delete from descargas where usuario_id = ?', [usuarioId]);
       await ejecutor.correr('delete from meta where clave = ?', [claveCursor]);
     },
   };

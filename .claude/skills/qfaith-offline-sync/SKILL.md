@@ -57,6 +57,17 @@ Cuando falta conexión para uno de estos, se informa de esa función concreta y
 Toda información importante tiene copia local. **La base local está cifrada.**
 Nunca almacenar datos privados sin protección, ni siquiera "temporalmente".
 
+### Descargas
+
+El contenido público que se necesita sin red —hoy, los planes de lectura que se
+siguen— va en la tabla local `descargas`, no en `registros`: no es de la persona,
+no tiene versiones y no se sube. También se cifra, porque haberlo bajado dice qué
+está leyendo alguien. Una copia que no se abre cuenta como que no está.
+
+La pantalla lee siempre la copia. La red solo la trae o la pone al día
+(`traerPlanes`), y de fondo respeta «solo con wifi» y la copia en la nube
+(`usePuedeSincronizar`).
+
 ## Cola de cambios
 
 Toda modificación hecha sin conexión entra en una cola local y se envía

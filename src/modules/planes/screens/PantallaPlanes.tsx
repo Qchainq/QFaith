@@ -38,11 +38,14 @@ export interface InscripcionConPlan {
 
 export interface PropsPantallaPlanes {
   readonly mios: readonly InscripcionConPlan[];
-  readonly catalogo: readonly Plan[];
+  /** `null` mientras se está pidiendo, que no es lo mismo que vacío. */
+  readonly catalogo: readonly Plan[] | null;
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
   /** El catálogo se pide por la red; los planes propios están en el teléfono. */
   readonly sinCatalogo?: CargaFallida | null;
+  /** Aún están llegando planes de los que se siguen. */
+  readonly bajando?: boolean;
   readonly cargando?: boolean;
   readonly empezando?: boolean;
   readonly alEmpezar: (planId: string) => void;
@@ -58,6 +61,7 @@ export function PantallaPlanes({
   catalogo,
   fallo = null,
   sinCatalogo = null,
+  bajando = false,
   cargando = false,
   empezando = false,
   alEmpezar,
@@ -73,7 +77,7 @@ export function PantallaPlanes({
 
   // Los que ya se siguen no vuelven a ofrecerse como novedad.
   const seguidos = new Set(mios.map((entrada) => entrada.inscripcion.planId));
-  const porDescubrir = catalogo.filter((plan) => !seguidos.has(plan.id));
+  const porDescubrir = (catalogo ?? []).filter((plan) => !seguidos.has(plan.id));
 
   return (
     <PantallaBase titulo={t('planes.titulo')} fallo={fallo}>
@@ -93,10 +97,10 @@ export function PantallaPlanes({
                     texto={t(`planes.estado.${inscripcion.estado}`)}
                   />
                   {plan === null ? (
-                    // Mientras el catálogo llega no se dice nada: es un momento.
-                    sinCatalogo === null ? null : (
+                    // Mientras llega no se dice nada: es un momento.
+                    bajando ? null : (
                       <Texto nivel="nota" tono="secundario">
-                        {t('planes.sinTitulo')}
+                        {t('planes.sinBajar')}
                       </Texto>
                     )
                   ) : (
@@ -160,8 +164,16 @@ export function PantallaPlanes({
         <Seccion titulo={t('planes.descubrir')}>
           {sinCatalogo !== null ? (
             <AvisoDeCarga carga={sinCatalogo} />
+          ) : catalogo === null ? (
+            <Texto nivel="nota" tono="secundario">
+              {t('comun.cargando')}
+            </Texto>
           ) : porDescubrir.length === 0 ? (
-            <EstadoVacio icono="planes" tinte="oliva" mensaje={t('planes.sinCatalogo')} />
+            <EstadoVacio
+              icono="planes"
+              tinte="oliva"
+              mensaje={t(catalogo.length === 0 ? 'planes.sinCatalogo' : 'planes.todosSeguidos')}
+            />
           ) : (
             porDescubrir.map((plan) => (
               <Superficie key={plan.id} separacion="sm">

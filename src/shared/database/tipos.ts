@@ -90,6 +90,20 @@ export interface ConflictoLocal {
 }
 
 /**
+ * Algo que se ha bajado para tenerlo sin conexión, como un plan de lectura.
+ *
+ * No es un `RegistroLocal`: no lo ha escrito nadie de aquí, no tiene versiones
+ * ni se sube nunca. Va cifrado igual. El contenido es público, pero haberlo
+ * bajado dice qué está leyendo esta persona.
+ */
+export interface Descarga {
+  readonly tipo: string;
+  readonly id: string;
+  readonly sobre: SobreCifrado;
+  readonly descargadoEn: string;
+}
+
+/**
  * Puerto de persistencia local.
  *
  * Existe como interfaz para que la lógica de sincronización se pueda probar
@@ -122,5 +136,8 @@ export interface AlmacenLocal {
   /** Última revisión del servidor que este dispositivo ya ha descargado. */
   leerCursorSincronizacion(): Promise<number>;
   escribirCursorSincronizacion(revision: number): Promise<void>;
+  /** Una descarga nueva sustituye a la que hubiera de lo mismo. */
+  guardarDescarga(descarga: Descarga): Promise<void>;
+  listarDescargas(tipo: string): Promise<readonly Descarga[]>;
   vaciar(): Promise<void>;
 }

@@ -87,6 +87,11 @@ export const esAutorPlan = (valor: unknown): valor is AutorPlan =>
 export const esEstadoInscripcion = (valor: unknown): valor is EstadoInscripcion =>
   typeof valor === 'string' && (ESTADOS_INSCRIPCION as readonly string[]).includes(valor);
 
+/** Estados en los que una inscripción ocupa el sitio del plan. */
+const VIVOS: readonly EstadoInscripcion[] = ['active', 'paused'];
+
+export const estaViva = ({ estado }: Inscripcion): boolean => VIVOS.includes(estado);
+
 /**
  * A qué día pasa la inscripción tras completar uno.
  *

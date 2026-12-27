@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import { configuracion } from '@shared/constants/configuracion';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 import { tokenAcceso } from '@shared/services/auth/servicioAutenticacion';
 import { crearClienteRest } from '@shared/services/supabase/rest';
@@ -17,18 +18,25 @@ import {
   type RepositorioCatalogoPlanes,
 } from '../repositories/repositorioCatalogoPlanes';
 import {
+  crearRepositorioPlanesGuardados,
+  type RepositorioPlanesGuardados,
+} from '../repositories/repositorioPlanesGuardados';
+import {
   crearRepositorioSeguimiento,
   type RepositorioSeguimiento,
 } from '../repositories/repositorioSeguimiento';
+import { traerPlanes } from '../use-cases/traerPlanes';
 
 export const clavesConsulta = {
   catalogo: (idioma: string) => ['planes', 'catalogo', idioma] as const,
   plan: (planId: string) => ['planes', 'catalogo', 'plan', planId] as const,
-  dias: (planId: string) => ['planes', 'catalogo', 'dias', planId] as const,
   inscripciones: (usuarioId: string) => ['planes', 'mios', usuarioId] as const,
   progreso: (usuarioId: string, inscripcionId: string) =>
     ['planes', 'mios', usuarioId, inscripcionId] as const,
   leidos: (usuarioId: string) => ['planes', 'mios', usuarioId, 'leidos'] as const,
+  guardados: (usuarioId: string) => ['planes', 'guardados', usuarioId] as const,
+  descarga: (usuarioId: string, ids: readonly string[]) =>
+    ['planes', 'descarga', usuarioId, ids] as const,
 };
 
 export function useCatalogoPlanes(): RepositorioCatalogoPlanes {
@@ -66,17 +74,6 @@ export function usePlanesDisponibles(idioma: string) {
   });
 }
 
-export function useDiasDelPlan(planId: string) {
-  const catalogo = useCatalogoPlanes();
-
-  return useQuery({
-    queryKey: clavesConsulta.dias(planId),
-    queryFn: () => catalogo.dias(planId),
-    enabled: planId.length > 0,
-    staleTime: 15 * 60 * 1000,
-  });
-}
-
 export function useMisPlanes() {
   const repositorio = useRepositorioSeguimiento();
   const { usuarioId } = useSincronizacion();
@@ -84,6 +81,66 @@ export function useMisPlanes() {
   return useQuery({
     queryKey: clavesConsulta.inscripciones(usuarioId),
     queryFn: () => repositorio.inscripciones(),
+  });
+}
+
+function useRepositorioGuardados(): RepositorioPlanesGuardados {
+  const { almacen, usuarioId } = useSincronizacion();
+
+  return useMemo(
+    () =>
+      crearRepositorioPlanesGuardados({
+        almacen,
+        usuarioId,
+        clavePlanes: () => claveDeDominio('planes'),
+        claveHash: () => clavesDerivadas().claveHash,
+      }),
+    [almacen, usuarioId],
+  );
+}
+
+/** Los planes que ya están en el teléfono, con todos sus días. */
+export function usePlanesGuardados() {
+  const guardados = useRepositorioGuardados();
+  const { usuarioId } = useSincronizacion();
+
+  return useQuery({
+    queryKey: clavesConsulta.guardados(usuarioId),
+    queryFn: () => guardados.listar(),
+  });
+}
+
+/**
+ * Baja al teléfono los planes que se siguen y aún no están en él.
+ *
+ * Con todo ya aquí no pide nada: solo mira lo que hay. Lo que se lee es siempre
+ * `usePlanesGuardados`; esto dice si aún está llegando o si no ha podido.
+ */
+export function useTraerMisPlanes(activo = true) {
+  const catalogo = useCatalogoPlanes();
+  const guardados = useRepositorioGuardados();
+  const { usuarioId } = useSincronizacion();
+  const cliente = useQueryClient();
+  const inscripciones = useMisPlanes().data ?? [];
+  // En la clave, para que empezar otro sea otra descarga: su espera y su fallo no
+  // se confunden con los de los que ya estaban.
+  const ids = [...new Set(inscripciones.map(({ planId }) => planId))].sort();
+
+  return useQuery({
+    queryKey: clavesConsulta.descarga(usuarioId, ids),
+    queryFn: async () => {
+      try {
+        await traerPlanes({ inscripciones, catalogo, guardados });
+        return true;
+      } finally {
+        // También si falló: alguno pudo llegar.
+        await cliente.invalidateQueries({ queryKey: clavesConsulta.guardados(usuarioId) });
+      }
+    },
+    enabled: activo && ids.length > 0,
+    // Solo mientras falte algo. Nadie avisa de que ha vuelto la conexión.
+    refetchInterval: ({ state }) =>
+      state.status === 'error' ? configuracion.sincronizacion.intervaloMs : false,
   });
 }
 

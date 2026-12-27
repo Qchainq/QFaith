@@ -18,18 +18,15 @@ import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizac
 import {
   esEstadoInscripcion,
   esquemaContenidoProgreso,
+  estaViva,
   siguienteDia,
   terminaElPlan,
   type DiaCompletado,
-  type EstadoInscripcion,
   type Inscripcion,
 } from '../models/plan';
 
 export const TIPO_INSCRIPCION = 'user_reading_plans';
 export const TIPO_PROGRESO = 'reading_progress';
-
-/** Estados en los que una inscripción ocupa el sitio del plan. */
-const VIVOS: readonly EstadoInscripcion[] = ['active', 'paused'];
 
 export interface DependenciasRepositorioSeguimiento {
   readonly motor: MotorSincronizacion;
@@ -122,7 +119,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
   }
 
   const vivaDelPlan = async (planId: string): Promise<Inscripcion | null> =>
-    (await inscripciones()).find((i) => i.planId === planId && VIVOS.includes(i.estado)) ?? null;
+    (await inscripciones()).find((i) => i.planId === planId && estaViva(i)) ?? null;
 
   /**
    * Empieza un plan.

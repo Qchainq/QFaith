@@ -3,7 +3,13 @@
 // Se usa en pruebas y como respaldo en entornos donde SQLite no está
 // disponible. No es código simulado: implementa el contrato completo y se
 // comporta igual que la de SQLite, incluido el orden de envío.
-import type { AlmacenLocal, ConflictoLocal, EstadoSincronizacion, RegistroLocal } from './tipos';
+import type {
+  AlmacenLocal,
+  ConflictoLocal,
+  Descarga,
+  EstadoSincronizacion,
+  RegistroLocal,
+} from './tipos';
 
 /**
  * Orden de envío del Documento 7: primero las eliminaciones, después las
@@ -30,6 +36,7 @@ const ESTADOS_ENVIABLES: readonly EstadoSincronizacion[] = [
 export function crearAlmacenEnMemoria(): AlmacenLocal {
   const registros = new Map<string, RegistroLocal>();
   const conflictos = new Map<string, ConflictoLocal>();
+  const descargas = new Map<string, Descarga>();
   let cursor = 0;
 
   const clave = (tipoEntidad: string, id: string): string => `${tipoEntidad}:${id}`;
@@ -105,9 +112,18 @@ export function crearAlmacenEnMemoria(): AlmacenLocal {
       cursor = Math.max(cursor, revision);
     },
 
+    async guardarDescarga(descarga) {
+      descargas.set(clave(descarga.tipo, descarga.id), descarga);
+    },
+
+    async listarDescargas(tipo) {
+      return [...descargas.values()].filter((descarga) => descarga.tipo === tipo);
+    },
+
     async vaciar() {
       registros.clear();
       conflictos.clear();
+      descargas.clear();
       cursor = 0;
     },
   };

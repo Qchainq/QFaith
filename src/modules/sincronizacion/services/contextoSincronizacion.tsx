@@ -27,10 +27,8 @@ import {
   crearMotorSincronizacion,
   type MotorSincronizacion,
 } from '@shared/services/sync/motorSincronizacion';
-import { useHayWifi } from '@shared/services/red/wifi';
 import { configuracion } from '@shared/constants/configuracion';
 
-import { useCopiaEnLaNube } from '@modules/perfil/hooks/usePerfil';
 import { crearRepositorioArchivos } from '@modules/archivos/repositories/repositorioArchivos';
 import {
   claveDeDominio,
@@ -38,6 +36,7 @@ import {
   envoltoriosAnteriores,
 } from '@shared/services/keys/servicioClaves';
 
+import { usePuedeSincronizar } from '../hooks/usePuedeSincronizar';
 import { contarPorDecidir, sincronizarConEstado } from '../use-cases/sincronizarConEstado';
 
 export interface Sincronizacion {
@@ -112,9 +111,7 @@ export function ProveedorSincronizacion({
   sincronizarEnSegundoPlano = true,
 }: PropsProveedorSincronizacion) {
   const consultas = useQueryClient();
-  const { encendida, soloConWifi } = useCopiaEnLaNube(usuarioId);
-  const hayWifi = useHayWifi(encendida && soloConWifi);
-  const puedeSincronizar = encendida && (!soloConWifi || hayWifi);
+  const puedeSincronizar = usePuedeSincronizar(usuarioId);
   const [sincronizacion, setSincronizacion] = useState<Sincronizacion | null>(null);
 
   useEffect(() => {

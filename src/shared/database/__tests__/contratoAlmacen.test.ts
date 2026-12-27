@@ -9,7 +9,7 @@
 import { crearAlmacenEnMemoria } from '../almacenEnMemoria';
 import { crearAlmacenSqlite } from '../almacenSqlite';
 import { crearEjecutorNodeSqlite } from '@shared/testing/ejecutorNodeSqlite';
-import type { AlmacenLocal, ConflictoLocal, RegistroLocal } from '../tipos';
+import type { AlmacenLocal, ConflictoLocal, Descarga, RegistroLocal } from '../tipos';
 
 const USUARIO = '11111111-1111-4111-8111-111111111111';
 const TIPO = 'journal_entries';
@@ -54,6 +54,14 @@ function conflicto(id: string, entidadId: string): ConflictoLocal {
     creadoEn: '2026-07-31T11:00:00.000Z',
   };
 }
+
+const descarga = (id: string, extra: Partial<Descarga> = {}): Descarga => ({
+  tipo: 'reading_plans',
+  id,
+  sobre: sobreFalso(id),
+  descargadoEn: '2026-07-31T12:00:00.000Z',
+  ...extra,
+});
 
 const IMPLEMENTACIONES: readonly {
   nombre: string;
@@ -294,8 +302,37 @@ describe.each(IMPLEMENTACIONES)('almacén $nombre', ({ crear }) => {
     });
   });
 
+  describe('descargas', () => {
+    it('se guardan por tipo y se leen enteras', async () => {
+      await almacen.guardarDescarga(descarga('a'));
+      await almacen.guardarDescarga(descarga('a', { tipo: 'otra_cosa' }));
+
+      expect(await almacen.listarDescargas('reading_plans')).toEqual([descarga('a')]);
+      expect(await almacen.listarDescargas('nada')).toEqual([]);
+    });
+
+    it('bajar lo mismo otra vez lo sustituye', async () => {
+      const nueva = descarga('a', {
+        sobre: sobreFalso('corregido'),
+        descargadoEn: '2026-08-01T12:00:00.000Z',
+      });
+      await almacen.guardarDescarga(descarga('a'));
+      await almacen.guardarDescarga(nueva);
+
+      expect(await almacen.listarDescargas('reading_plans')).toEqual([nueva]);
+    });
+
+    it('no son de nadie: ni se suben ni salen en ninguna lista', async () => {
+      await almacen.guardarDescarga(descarga('a'));
+
+      expect(await almacen.pendientesDeEnvio()).toEqual([]);
+      expect(await almacen.listar('reading_plans', { incluirEliminados: true })).toEqual([]);
+    });
+  });
+
   describe('vaciar', () => {
-    it('borra registros, conflictos y cursor', async () => {
+    it('borra registros, conflictos, descargas y cursor', async () => {
+      await almacen.guardarDescarga(descarga('a'));
       await almacen.guardar(registro({ id: 'a' }));
       await almacen.guardarConflicto(conflicto('c1', 'a'));
       await almacen.escribirCursorSincronizacion(5);
@@ -304,6 +341,7 @@ describe.each(IMPLEMENTACIONES)('almacén $nombre', ({ crear }) => {
 
       expect(await almacen.listar(TIPO, { incluirEliminados: true })).toHaveLength(0);
       expect(await almacen.listarConflictos()).toHaveLength(0);
+      expect(await almacen.listarDescargas('reading_plans')).toHaveLength(0);
       expect(await almacen.leerCursorSincronizacion()).toBe(0);
     });
   });
@@ -410,8 +448,21 @@ describe('dos cuentas en el mismo teléfono', () => {
     expect(await primera.leerCursorSincronizacion()).toBe(5000);
   });
 
+  it('las dos pueden tener el mismo plan, cada una el suyo', async () => {
+    const { primera, segunda } = await abrir();
+    const suya = descarga('a', { sobre: sobreFalso('de la otra') });
+    await primera.guardarDescarga(descarga('a'));
+    expect(await segunda.listarDescargas('reading_plans')).toEqual([]);
+
+    await segunda.guardarDescarga(suya);
+
+    expect(await primera.listarDescargas('reading_plans')).toEqual([descarga('a')]);
+    expect(await segunda.listarDescargas('reading_plans')).toEqual([suya]);
+  });
+
   it('vaciar una no toca la otra', async () => {
     const { primera, segunda } = await abrir();
+    await primera.guardarDescarga(descarga('a'));
     await primera.guardar(registro({ id: 'a' }));
     await primera.guardarConflicto(conflicto('c1', 'a'));
     await primera.escribirCursorSincronizacion(7);
@@ -422,6 +473,7 @@ describe('dos cuentas en el mismo teléfono', () => {
     expect(await segunda.listar(TIPO)).toEqual([]);
     expect(await primera.listar(TIPO)).toHaveLength(1);
     expect(await primera.listarConflictos()).toHaveLength(1);
+    expect(await primera.listarDescargas('reading_plans')).toHaveLength(1);
     expect(await primera.leerCursorSincronizacion()).toBe(7);
   });
 

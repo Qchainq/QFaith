@@ -894,6 +894,7 @@
     "mios": "Mis planes",
     "sinPlanes": "Cuando empieces un plan, aparecerá aquí.",
     "sinCatalogo": "Todavía no hay planes disponibles en tu idioma.",
+    "todosSeguidos": "Ya tienes aquí arriba todos los planes que hay por ahora.",
     "duracion": "{{dias}} días",
     "empezar": "Empezar este plan",
     "empezando": "Empezando…",
@@ -924,7 +925,7 @@
     "leidos_one": "1 día leído",
     "leidos_other": "{{count}} días leídos",
     "sinDia": "Este día ya no está en el plan. Lo que escribiste sigue guardado.",
-    "sinTitulo": "El título de este plan todavía no está en este dispositivo."
+    "sinBajar": "Este plan todavía no está en este dispositivo. Hace falta conexión para traerlo."
   },
   "exportacion": {
     "titulo": "Llevarte tu contenido",

@@ -26,6 +26,10 @@ const esquemaConfiguracion = z.object({
     tamanoLote: z.number().int().positive(),
     reintentosMaximos: z.number().int().positive(),
   }),
+  descargas: z.object({
+    // Cuánto vale una copia de contenido público antes de volver a pedirla.
+    vigenciaMs: z.number().int().positive(),
+  }),
 });
 
 export type Configuracion = z.infer<typeof esquemaConfiguracion>;
@@ -59,6 +63,9 @@ function leerConfiguracion(): Configuracion {
       intervaloMs: 5 * 60 * 1000,
       tamanoLote: 100,
       reintentosMaximos: 5,
+    },
+    descargas: {
+      vigenciaMs: 24 * 60 * 60 * 1000,
     },
   });
 }

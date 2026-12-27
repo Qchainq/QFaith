@@ -894,6 +894,7 @@
     "mios": "My plans",
     "sinPlanes": "When you start a plan, it'll show up here.",
     "sinCatalogo": "No plans available in your language yet.",
+    "todosSeguidos": "You already have every available plan above, for now.",
     "duracion": "{{dias}} days",
     "empezar": "Start this plan",
     "empezando": "Starting…",
@@ -924,7 +925,7 @@
     "leidos_one": "1 day read",
     "leidos_other": "{{count}} days read",
     "sinDia": "This day is no longer part of the plan. What you wrote is still saved.",
-    "sinTitulo": "This plan's title isn't on this device yet."
+    "sinBajar": "This plan isn't on this device yet. It needs a connection to be downloaded."
   },
   "exportacion": {
     "titulo": "Take your content with you",

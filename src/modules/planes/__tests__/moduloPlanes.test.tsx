@@ -3,7 +3,8 @@
 // Lo que más se vigila aquí es el tono. Un plan de lectura es donde más fácil
 // resulta colar una racha, un porcentaje o un «llevas cinco días sin leer», y
 // el invariante 12 no admite ninguna de las tres.
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { getNetworkStateAsync, NetworkStateType } from 'expo-network';
 
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 import {
@@ -11,8 +12,12 @@ import {
   type Sincronizacion,
 } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
+import { configuracion } from '@shared/constants/configuracion';
+import { guardarCopia } from '@shared/database/copiaDeCuenta';
 import {
   bloquear,
+  claveDeDominio,
+  clavesDerivadas,
   inicializarCuenta,
   olvidarDispositivo,
 } from '@shared/services/keys/servicioClaves';
@@ -20,11 +25,14 @@ import {
   crearServidorEnMemoria,
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 
+import { crearRepositorioSeguimiento } from '../repositories/repositorioSeguimiento';
 import { PlanesContenedor } from '../screens/PlanesContenedor';
+import { PlanesAlDia } from '../services/PlanesAlDia';
 
 const USUARIO = 'usuario-1';
 const REFLEXION = 'Me cuesta soltar lo que no puedo cambiar.';
@@ -124,6 +132,30 @@ describe('descubrir y empezar', () => {
     montar();
 
     expect(await screen.findByText('Cuando empieces un plan, aparecerá aquí.')).toBeTruthy();
+  });
+
+  it('mientras se piden no se dice que no haya', async () => {
+    mockPeticion.mockImplementation(() => new Promise(() => undefined));
+    montar();
+
+    expect(await screen.findByText('Descubrir planes')).toBeTruthy();
+    expect(screen.getByText('Cargando…')).toBeTruthy();
+    expect(screen.queryByText(/Todavía no hay planes disponibles/)).toBeNull();
+  });
+
+  it('si no hay ninguno, se dice', async () => {
+    mockPeticion.mockImplementation(async () => ({ estado: 200, filas: [], codigo: null }));
+    montar();
+
+    expect(await screen.findByText(/Todavía no hay planes disponibles/)).toBeTruthy();
+  });
+
+  it('quien ya los sigue todos no lee que no hay ninguno', async () => {
+    montar();
+    await pulsar('Empezar este plan');
+
+    expect(await screen.findByText(/^Ya tienes aquí arriba todos los planes/)).toBeTruthy();
+    expect(screen.queryByText(/Todavía no hay planes disponibles/)).toBeNull();
   });
 
   it('empezar lo mueve a «mis planes» y lo saca de las novedades', async () => {
@@ -345,8 +377,22 @@ describe('dejar un plan a un lado', () => {
   });
 });
 
+/** Lo bastante para que hubiera empezado, o para que se vea lo que queda. */
+const unRato = () => act(async () => new Promise((listo) => setTimeout(listo, 50)));
+
 describe('sin conexión', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   const caida = () => mockPeticion.mockImplementation(async () => Promise.reject(new Error('red')));
+  /** Lo empieza con red y no vuelve a abrir la pantalla hasta perderla. */
+  const empezarYSalir = async () => {
+    const { unmount } = montar();
+    await pulsar('Empezar este plan');
+    await screen.findByText('Continuar');
+    await waitFor(async () => expect(await descargas()).toHaveLength(1));
+    unmount();
+  };
+  const descargas = () => sincronizacion.almacen.listarDescargas('reading_plans');
 
   it('no se dice que no haya planes en tu idioma', async () => {
     caida();
@@ -358,75 +404,268 @@ describe('sin conexión', () => {
     expect(screen.getByText('Mis planes')).toBeTruthy();
   });
 
-  it('un plan empezado sigue ahí, y dice por qué no tiene título', async () => {
-    const { unmount } = montar();
-    await pulsar('Empezar este plan');
-    await screen.findByText('Continuar');
-    unmount();
+  it('un plan empezado se lee entero, con su título, sin haber abierto ningún día', async () => {
+    await empezarYSalir();
     caida();
     montar();
 
-    expect(await screen.findByText(/^El título de este plan todavía no está/)).toBeTruthy();
-    // Sin el catálogo no se sabe de cuántos días es: decía «Día 1 de 0».
-    expect(screen.getByText('Día 1 · 0 días leídos')).toBeTruthy();
-    expect(screen.getByText('Continuar')).toBeTruthy();
-  });
-
-  it('mientras llega el catálogo no se da por perdido', async () => {
-    const { unmount } = montar();
-    await pulsar('Empezar este plan');
-    await screen.findByText('Continuar');
-    unmount();
-    mockPeticion.mockImplementation(() => new Promise(() => undefined));
-    montar();
-
-    expect(await screen.findByText('Continuar')).toBeTruthy();
-    expect(screen.queryByText(/^El título de este plan/)).toBeNull();
-  });
-
-  it('el día que no se puede traer deja volver', async () => {
-    montar();
-    await pulsar('Empezar este plan');
-    await screen.findByText('Continuar');
-    caida();
+    expect(await screen.findByText(PLAN.title)).toBeTruthy();
+    expect(screen.getByText('Día 1 de 7 · 0 días leídos')).toBeTruthy();
+    expect(screen.queryByText(/^Este plan todavía no está/)).toBeNull();
 
     await pulsar('Continuar');
-    expect(await screen.findByText(/^No pudimos abrir esta parte/)).toBeTruthy();
-
+    for (const { content } of DIAS.slice(0, 3)) {
+      expect(await screen.findByText(content)).toBeTruthy();
+      expect(screen.getByText('¿Qué te preocupa hoy?')).toBeTruthy();
+      await pulsar('Marcar como leído');
+    }
     await volver();
-    expect(await screen.findByText('Mis planes')).toBeTruthy();
+    expect(await screen.findByText('Día 4 de 7 · 3 días leídos')).toBeTruthy();
   });
 
-  it('sin el catálogo, el plan termina en su último día y no antes', async () => {
-    const { unmount } = montar();
-    await pulsar('Empezar este plan');
-    await screen.findByText('Continuar');
-    unmount();
-    // Pasa sin conexión, y también al cambiar de idioma: el catálogo que llega
-    // es el del nuevo, y el plan que se estaba leyendo no está en él.
+  it('al cambiar de idioma el plan conserva su título y no se da por terminado', async () => {
+    await empezarYSalir();
+    // El catálogo es el del idioma nuevo, y este plan no está en él.
+    mockPeticion.mockImplementation(async () => ({ estado: 200, filas: [], codigo: null }));
+    montar();
+
+    expect(await screen.findByText(PLAN.title)).toBeTruthy();
+    // Que siga uno en otro idioma no es que los siga todos.
+    expect(await screen.findByText(/Todavía no hay planes disponibles/)).toBeTruthy();
+    await pulsar('Continuar');
+    await pulsar('Marcar como leído');
+    expect(await screen.findByText('Texto del día 2.')).toBeTruthy();
+  });
+
+  it('el plan termina en su último día', async () => {
     mockPeticion.mockImplementation(({ ruta }: { ruta: string }) => ({
       estado: 200,
-      filas: ruta.startsWith('/reading_plan_days') ? DIAS.slice(0, 2) : [],
+      filas: ruta.startsWith('/reading_plan_days')
+        ? DIAS.slice(0, 2)
+        : [{ ...PLAN, duration_days: 2 }],
       codigo: null,
     }));
     montar();
+    await pulsar('Empezar este plan');
     await pulsar('Continuar');
     await pulsar('Marcar como leído');
-
     expect(await screen.findByText('Texto del día 2.')).toBeTruthy();
     await pulsar('Marcar como leído');
     await volver();
+
     expect(await screen.findByText(/^Lo terminaste/)).toBeTruthy();
   });
 
-  it('un día que ya no está en el plan no se queda cargando para siempre', async () => {
-    montar();
+  it('si no llegó a bajar, se dice, y se baja al volver la red', async () => {
+    const { unmount } = montar();
+    await screen.findByText('Empezar este plan');
+    const conRed = mockPeticion.getMockImplementation();
+    caida();
     await pulsar('Empezar este plan');
     await screen.findByText('Continuar');
-    mockPeticion.mockImplementation(async () => ({ estado: 200, filas: [], codigo: null }));
+    unmount();
+    montar();
 
+    expect(await screen.findByText(/^Este plan todavía no está en este dispositivo/)).toBeTruthy();
+    // Sin el plan no se sabe de cuántos días es: decía «Día 1 de 0».
+    expect(screen.getByText('Día 1 · 0 días leídos')).toBeTruthy();
+
+    await pulsar('Continuar');
+    expect(await screen.findByText(/^No pudimos abrir esta parte/)).toBeTruthy();
+    await volver();
+    expect(await screen.findByText('Mis planes')).toBeTruthy();
+    await pulsar('Continuar');
+
+    mockPeticion.mockImplementation(conRed);
+    await pulsar('Reintentar');
+    expect(await screen.findByText('Texto del día 1.')).toBeTruthy();
+  });
+
+  it('mientras está bajando no se da por perdido', async () => {
+    montar();
+    await screen.findByText('Empezar este plan');
+    mockPeticion.mockImplementation(() => new Promise(() => undefined));
+    await pulsar('Empezar este plan');
+
+    // El título ya se conocía por el catálogo.
+    expect(await screen.findByText('Continuar')).toBeTruthy();
+    expect(screen.getByText(PLAN.title)).toBeTruthy();
+    screen.unmount();
+    montar();
+    expect(await screen.findByText('Continuar')).toBeTruthy();
+    expect(screen.queryByText(/^Este plan todavía no está/)).toBeNull();
+
+    await pulsar('Continuar');
+    await unRato();
+    expect(screen.getByText('Cargando…')).toBeTruthy();
+    expect(screen.queryByText(/^Este día ya no está/)).toBeNull();
+  });
+
+  it('un día que ya no está en el plan no se queda cargando para siempre', async () => {
+    mockPeticion.mockImplementation(({ ruta }: { ruta: string }) => ({
+      estado: 200,
+      filas: ruta.startsWith('/reading_plan_days') ? [] : [PLAN],
+      codigo: null,
+    }));
+    montar();
+    await pulsar('Empezar este plan');
     await pulsar('Continuar');
 
     expect(await screen.findByText(/^Este día ya no está en el plan/)).toBeTruthy();
+  });
+
+  it('lo que ya está se lee aunque ponerlo al día tarde o no salga', async () => {
+    await empezarYSalir();
+    // Toda copia es vieja: siempre se intenta poner al día.
+    jest.replaceProperty(configuracion.descargas, 'vigenciaMs', -1);
+    const leerlo = async () => {
+      montar();
+      await pulsar('Continuar');
+      expect(await screen.findByText('Texto del día 1.')).toBeTruthy();
+      await unRato();
+      expect(screen.getByText('Texto del día 1.')).toBeTruthy();
+      expect(screen.queryByText(/^No pudimos abrir esta parte/)).toBeNull();
+      screen.unmount();
+    };
+
+    mockPeticion.mockImplementation(() => new Promise(() => undefined));
+    await leerlo();
+    caida();
+    await leerlo();
+  });
+
+  it('empezar otro plan también lo baja', async () => {
+    const otro = { ...PLAN, id: 'plan-perdon', title: 'Aprender a perdonar' };
+    mockPeticion.mockImplementation(({ ruta }: { ruta: string }) => ({
+      estado: 200,
+      filas: ruta.startsWith('/reading_plan_days') ? DIAS : [PLAN, otro],
+      codigo: null,
+    }));
+    montar();
+    fireEvent.press((await screen.findAllByText('Empezar este plan'))[0]!);
+    await waitFor(async () => expect(await descargas()).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByText('Empezar este plan')).toHaveLength(1));
+    await pulsar('Empezar este plan');
+
+    await waitFor(async () => expect(await descargas()).toHaveLength(2));
+  });
+
+  it('si el teléfono no deja leer la copia, no se dice que el día no exista', async () => {
+    await empezarYSalir();
+    // Quien baja los planes la encuentra; quien los enseña, no.
+    const deVerdad = sincronizacion.almacen.listarDescargas;
+    jest
+      .spyOn(sincronizacion.almacen, 'listarDescargas')
+      .mockRejectedValueOnce(new Error('disco'))
+      .mockImplementationOnce(deVerdad)
+      .mockRejectedValueOnce(new Error('disco'));
+    montar();
+    await pulsar('Continuar');
+
+    expect(await screen.findByText(/^No pudimos abrir esta parte/)).toBeTruthy();
+    await pulsar('Reintentar');
+    expect(await screen.findByText('Texto del día 1.')).toBeTruthy();
+  });
+
+  it('en el teléfono no queda escrito qué plan es', async () => {
+    await empezarYSalir();
+
+    const [copia] = await descargas();
+    expect(JSON.stringify(copia)).not.toContain(PLAN.title);
+    expect(JSON.stringify(copia)).not.toContain('Texto del día');
+    expect(copia?.sobre.encryptedPayload.length).toBeGreaterThan(100);
+  });
+});
+
+describe('bajarlos sin entrar en su pantalla', () => {
+  const ajustes = (cambio: Record<string, unknown> = {}) =>
+    guardarCopia('ajustes', USUARIO, {
+      fila: { cloud_backup_enabled: true, wifi_only_downloads: false, ...cambio },
+      cambios: {},
+    });
+  const alDia = () =>
+    renderizar(
+      <ProveedorSincronizacion
+        usuarioId={USUARIO}
+        dispositivoId="dispositivo-1"
+        construir={async () => sincronizacion}
+        sincronizarEnSegundoPlano={false}
+      >
+        <PlanesAlDia />
+      </ProveedorSincronizacion>,
+    );
+  /** Una inscripción que ha llegado de otro teléfono: aquí no hay copia. */
+  const deOtroTelefono = () =>
+    crearRepositorioSeguimiento({
+      motor: sincronizacion.motor,
+      almacen: sincronizacion.almacen,
+      usuarioId: USUARIO,
+      clavePlanes: () => claveDeDominio('planes'),
+      claveHash: () => clavesDerivadas().claveHash,
+    }).empezar(PLAN.id);
+  const bajados = async () =>
+    (await sincronizacion.almacen.listarDescargas('reading_plans')).length;
+  beforeEach(async () => {
+    await deOtroTelefono();
+    useEstadoSesion.getState().abrirSesion({ id: USUARIO, correo: 'a@ejemplo.invalid' }, 'd-1');
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    act(() => useEstadoSesion.getState().cerrarSesion());
+  });
+
+  it('en un teléfono recién estrenado llegan solos', async () => {
+    await ajustes();
+    alDia();
+
+    await waitFor(async () => expect(await bajados()).toBe(1));
+  });
+
+  it('si no pudo, lo vuelve a intentar sin que nadie lo pida', async () => {
+    jest.replaceProperty(configuracion.sincronizacion, 'intervaloMs', 40);
+    await ajustes();
+    mockPeticion.mockRejectedValueOnce(new Error('red'));
+    alDia();
+
+    await waitFor(async () => expect(await bajados()).toBe(1));
+    // Y con todo ya aquí, deja de pedir.
+    const pedidas = mockPeticion.mock.calls.length;
+    await act(async () => new Promise((listo) => setTimeout(listo, 150)));
+    expect(mockPeticion).toHaveBeenCalledTimes(pedidas);
+  });
+
+  it('con «solo con wifi», si la hay', async () => {
+    await ajustes({ wifi_only_downloads: true });
+    alDia();
+
+    await waitFor(async () => expect(await bajados()).toBe(1));
+  });
+
+  it('con «solo con wifi» y datos móviles, espera', async () => {
+    jest
+      .mocked(getNetworkStateAsync)
+      .mockResolvedValueOnce({ type: NetworkStateType.CELLULAR, isConnected: true });
+    await ajustes({ wifi_only_downloads: true });
+    alDia();
+    await unRato();
+
+    expect(mockPeticion).not.toHaveBeenCalled();
+  });
+
+  it('con la copia en la nube apagada no se pide nada', async () => {
+    await ajustes({ cloud_backup_enabled: false });
+    alDia();
+    await unRato();
+
+    expect(mockPeticion).not.toHaveBeenCalled();
+  });
+
+  it('bloqueada no se pide nada', async () => {
+    await ajustes();
+    useEstadoSesion.getState().bloquear();
+    alDia();
+    await unRato();
+
+    expect(mockPeticion).not.toHaveBeenCalled();
   });
 });

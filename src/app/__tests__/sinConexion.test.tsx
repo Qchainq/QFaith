@@ -74,6 +74,8 @@ const mockServidor: {
   perfil: Record<string, unknown>;
   eliminacion: 'ninguna' | 'pedida' | 'ejecutada';
   diario: FilaDiario[];
+  /** Empezó un plan de lectura en otro teléfono. */
+  siguePlan: boolean;
   /** Con lo que se entra. Nunca es la contraseña que escribe la persona. */
   secreto: string;
   recuperacion: Record<string, unknown> | null;
@@ -91,6 +93,7 @@ const mockServidor: {
   perfil: {},
   eliminacion: 'ninguna',
   diario: [],
+  siguePlan: false,
   secreto: '',
   recuperacion: null,
   rechazaLaProxima: false,
@@ -271,6 +274,40 @@ const SOLICITUD = {
   status: 'pendiente',
 };
 
+const PLAN = {
+  id: '90110000-0000-4000-8000-000000000001',
+  creator_type: 'qfaith',
+  title: 'Plan de prueba',
+  description: null,
+  language_code: 'es',
+  duration_days: 2,
+  is_premium: false,
+};
+const DIAS_DEL_PLAN = [1, 2].map((numero) => ({
+  id: `dia-${numero}`,
+  plan_id: PLAN.id,
+  day_number: numero,
+  title: null,
+  content: `Texto del día ${numero}.`,
+  bible_references: [],
+  reflection_questions: null,
+}));
+const INSCRIPCION = {
+  id: '90110000-0000-4000-8000-000000000002',
+  user_id: mockUsuario.id,
+  plan_id: PLAN.id,
+  current_day: 2,
+  status: 'active',
+  started_at: '2026-08-01',
+  completed_at: null,
+  created_at: '2026-08-01T10:00:00.000Z',
+  updated_at: '2026-08-02T10:00:00.000Z',
+  deleted_at: null,
+  version: 2,
+  sync_revision: 1,
+  last_modified_device_id: 'dispositivo-2',
+};
+
 /** Lo que hacen los disparadores al guardar: versión, revisión y fecha. */
 function guardarEnElServidor(
   previa: FilaDiario | undefined,
@@ -344,6 +381,11 @@ const servidor: typeof fetch = async (entrada, opciones) => {
     }
     return responder(tablaDelDiario(ruta, opciones?.method ?? 'GET', cuerpo));
   }
+  if (mockServidor.siguePlan && ruta.startsWith('user_reading_plans')) {
+    return responder(ruta.includes('sync_revision=gt.0') ? [INSCRIPCION] : []);
+  }
+  if (ruta.startsWith('reading_plan_days')) return responder(DIAS_DEL_PLAN);
+  if (ruta.startsWith('reading_plans')) return responder([PLAN]);
   if (ruta.startsWith('user_key_envelopes')) {
     if (opciones?.method !== 'POST') return responder(mockServidor.sobres);
     mockServidor.sobres.push(...(JSON.parse(String(opciones.body)) as FilaSobre[]));
@@ -423,6 +465,7 @@ beforeEach(async () => {
     perfil: {},
     eliminacion: 'ninguna',
     diario: [],
+    siguePlan: false,
     secreto: '',
     recuperacion: null,
     rechazaLaProxima: false,
@@ -460,6 +503,27 @@ it('abre en modo avión, deja leer lo de antes y escribir algo nuevo', async () 
   fireEvent.press(await inicio());
   expect(await screen.findByText(/En el metro/)).toBeTruthy();
   expect(screen.getByText(/Con cobertura/)).toBeTruthy();
+});
+
+it('un plan empezado en otro teléfono se lee en este sin red, sin haberlo abierto antes', async () => {
+  mockServidor.siguePlan = true;
+  const primera = abrirDesdeCero();
+  await inicio();
+  const bajados = () => mockBase?.prepare('select sobre from descargas').all() ?? [];
+  await waitFor(() => expect(bajados()).toHaveLength(1));
+  expect(JSON.stringify(bajados())).not.toMatch(/Plan de prueba|Texto del día/);
+  primera.cerrar();
+
+  mockServidor.red = false;
+  abrirDesdeCero();
+  fireEvent.press(await screen.findByRole('button', { name: 'Planes de lectura' }));
+  expect(await screen.findByText('Plan de prueba')).toBeTruthy();
+  fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+  expect(await screen.findByText('Texto del día 2.')).toBeTruthy();
+
+  fireEvent.press(screen.getByRole('button', { name: 'Marcar como leído' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Volver' }));
+  expect(await screen.findByText(/^Lo terminaste/)).toBeTruthy();
 });
 
 it('cada pestaña lleva su icono e Inicio se puede desplazar', async () => {

@@ -12,12 +12,13 @@ import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import {
   useCambiarEstadoPlan,
   useCompletarDia,
-  useDiasDelPlan,
   useDiasLeidos,
   useEmpezarPlan,
   useMisPlanes,
   usePlanesDisponibles,
+  usePlanesGuardados,
   useProgreso,
+  useTraerMisPlanes,
 } from '../hooks/usePlanes';
 import { PantallaDiaPlan } from './PantallaDiaPlan';
 import { PantallaPlanes, type InscripcionConPlan } from './PantallaPlanes';
@@ -34,12 +35,13 @@ export function PlanesContenedor() {
   const empezar = useEmpezarPlan();
   const completar = useCompletarDia();
   const cambiarEstado = useCambiarEstadoPlan();
+  const guardados = usePlanesGuardados();
+  const descarga = useTraerMisPlanes();
 
   const abierta =
     vista.nombre === 'dia' ? ((mios.data ?? []).find((i) => i.id === vista.id) ?? null) : null;
 
   const progreso = useProgreso(abierta?.id ?? '');
-  const dias = useDiasDelPlan(abierta?.planId ?? '');
 
   const planPorId = useMemo(
     () => new Map((catalogo.data ?? []).map((plan) => [plan.id, plan])),
@@ -47,8 +49,9 @@ export function PlanesContenedor() {
   );
 
   if (abierta !== null) {
-    const plan = planPorId.get(abierta.planId) ?? null;
-    const delDia = (dias.data ?? []).find((d) => d.numero === abierta.diaActual) ?? null;
+    // Se lee siempre lo que hay en el teléfono. La red solo cuenta si falta.
+    const copia = guardados.data?.get(abierta.planId);
+    const delDia = copia?.dias.find((d) => d.numero === abierta.diaActual) ?? null;
     const volver = (): void => {
       completar.reset();
       setVista({ nombre: 'lista' });
@@ -56,7 +59,7 @@ export function PlanesContenedor() {
 
     // Abrir el día sin saber qué se escribió en él enseñaría el campo vacío, y
     // guardarlo borraría lo que había.
-    const sinCargar = cargaFallida(dias, progreso);
+    const sinCargar = cargaFallida(guardados, progreso, ...(copia === undefined ? [descarga] : []));
     if (sinCargar !== null) {
       return <PantallaConError titulo={t('planes.titulo')} carga={sinCargar} alVolver={volver} />;
     }
@@ -67,17 +70,18 @@ export function PlanesContenedor() {
       <PantallaDiaPlan
         dia={delDia}
         leido={leido}
-        cargando={dias.isPending || progreso.isPending}
+        cargando={
+          guardados.isPending || progreso.isPending || (copia === undefined && descarga.isPending)
+        }
         guardando={completar.isPending}
         fallo={falloDeLoUltimo([completar, 'errores.guardar'])}
         alVolver={volver}
         alMarcarLeido={(reflexion) => {
+          if (copia === undefined) return;
           completar.mutate({
             inscripcionId: abierta.id,
             numero: abierta.diaActual,
-            // Sin el catálogo cuentan los días que se han traído. Tomar el de hoy
-            // por el último daría el plan por terminado al marcarlo.
-            totalDias: plan?.dias ?? Math.max(...(dias.data ?? []).map((d) => d.numero)),
+            totalDias: copia.plan.dias,
             reflexion,
           });
         }}
@@ -93,15 +97,19 @@ export function PlanesContenedor() {
 
   const entradas: readonly InscripcionConPlan[] = (mios.data ?? []).map((inscripcion) => ({
     inscripcion,
-    plan: planPorId.get(inscripcion.planId) ?? null,
+    // El catálogo es el del idioma de ahora, y hace falta red para verlo. Un plan
+    // recién empezado, en cambio, aún puede no haber terminado de bajar.
+    plan:
+      guardados.data?.get(inscripcion.planId)?.plan ?? planPorId.get(inscripcion.planId) ?? null,
     diasLeidos: leidos.data?.get(inscripcion.id) ?? 0,
   }));
 
   return (
     <PantallaPlanes
       mios={entradas}
-      catalogo={catalogo.data ?? []}
-      cargando={mios.isPending}
+      catalogo={catalogo.data ?? null}
+      cargando={mios.isPending || guardados.isPending}
+      bajando={descarga.isPending}
       sinCatalogo={cargaFallida(catalogo)}
       fallo={falloDeLoUltimo([empezar, 'errores.cambio'], [cambiarEstado, 'errores.cambio'])}
       empezando={empezar.isPending}
