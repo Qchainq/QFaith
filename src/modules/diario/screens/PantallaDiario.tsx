@@ -12,6 +12,7 @@ import { Boton } from '@shared/components/Boton';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { EntradaDiario } from '../models/entradaDiario';
@@ -25,6 +26,7 @@ export interface PropsPantallaDiario {
 export function PantallaDiario({ alCrear, alAbrir }: PropsPantallaDiario) {
   const { t } = useTranslation();
   const tema = useTema();
+  const legible = useFechaLegible();
   const consulta = useEntradasDiario();
 
   if (consulta.isPending) {
@@ -97,7 +99,7 @@ export function PantallaDiario({ alCrear, alAbrir }: PropsPantallaDiario) {
             <Superficie>
               <Texto nivel="subtitulo">{item.titulo}</Texto>
               <Texto nivel="nota" tono="secundario">
-                {`${item.fecha} · ${t(`diario.tipos.${item.tipo}`)}`}
+                {`${legible(item.fecha)} · ${t(`diario.tipos.${item.tipo}`)}`}
               </Texto>
               <Texto nivel="texto" tono="secundario" numberOfLines={2}>
                 {item.cuerpo}
@@ -107,7 +109,7 @@ export function PantallaDiario({ alCrear, alAbrir }: PropsPantallaDiario) {
         )}
       />
 
-      <View style={[styles.acciones, { paddingBottom: tema.espaciado.lg }]}>
+      <View style={[styles.acciones, { paddingVertical: tema.espaciado.md }]}>
         <Boton etiqueta={t('diario.nueva')} onPress={alCrear} />
       </View>
     </PantallaBase>

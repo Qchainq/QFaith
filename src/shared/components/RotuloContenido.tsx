@@ -13,13 +13,13 @@ export interface PropsRotuloContenido {
 }
 
 export function RotuloContenido({ contenido, de = null }: PropsRotuloContenido) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const rotulo = rotuloDe(contenido);
 
   const detalles = [
     t(`contenido.tipos.${contenido.tipo}`),
     ...(contenido.protegida ? [t('contenido.protegida')] : []),
-    ...(contenido.identidad === null ? [] : [textoDelDato(t, contenido.identidad)]),
+    ...(contenido.identidad === null ? [] : [textoDelDato(t, i18n.language, contenido.identidad)]),
     ...(de === null ? [] : [t('contenido.de', { titulo: de })]),
   ];
 

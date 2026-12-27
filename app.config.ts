@@ -22,6 +22,12 @@ const identificadorPorEntorno: Record<Entorno, string> = {
   production: 'com.qchainq.qfaith',
 };
 
+const FUENTES = 'node_modules/@expo-google-fonts';
+const INTER_NORMAL = `${FUENTES}/inter/400Regular/Inter_400Regular.ttf`;
+const INTER_SEMINEGRITA = `${FUENTES}/inter/600SemiBold/Inter_600SemiBold.ttf`;
+const MERRIWEATHER_NORMAL = `${FUENTES}/merriweather/400Regular/Merriweather_400Regular.ttf`;
+const MERRIWEATHER_NEGRITA = `${FUENTES}/merriweather/700Bold/Merriweather_700Bold.ttf`;
+
 const config: ExpoConfig = {
   name: `QFaith${sufijoPorEntorno[entorno]}`,
   slug: 'qfaith',
@@ -62,6 +68,35 @@ const config: ExpoConfig = {
       'expo-local-authentication',
       {
         faceIDPermission: 'QFaith usa Face ID para desbloquear tu contenido privado.',
+      },
+    ],
+    // Las dos tipografías del Documento 3, dentro de la aplicación. Sin esto
+    // los nombres que usa el tema no existen en el teléfono y todo el texto
+    // sale con la letra del sistema. Solo los pesos que el tema usa.
+    [
+      'expo-font',
+      {
+        ios: {
+          fonts: [INTER_NORMAL, INTER_SEMINEGRITA, MERRIWEATHER_NORMAL, MERRIWEATHER_NEGRITA],
+        },
+        android: {
+          fonts: [
+            {
+              fontFamily: 'Inter',
+              fontDefinitions: [
+                { path: INTER_NORMAL, weight: 400 },
+                { path: INTER_SEMINEGRITA, weight: 600 },
+              ],
+            },
+            {
+              fontFamily: 'Merriweather',
+              fontDefinitions: [
+                { path: MERRIWEATHER_NORMAL, weight: 400 },
+                { path: MERRIWEATHER_NEGRITA, weight: 700 },
+              ],
+            },
+          ],
+        },
       },
     ],
   ],

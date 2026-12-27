@@ -7,6 +7,7 @@
 // no lo reescribe. El recuerdo de cómo se vivió algo no debería cambiar
 // porque alguien retoque después el texto de lo que pidió.
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { diaDe } from '@shared/i18n/fechas';
 
 import type { Peticion } from '@modules/oracion/models/peticion';
 
@@ -90,7 +91,7 @@ export function borradorDesdePeticion(peticion: Peticion): BorradorMemorial {
     titulo: peticion.titulo,
     relato: '',
     personas: peticion.personas,
-    ocurrioEl: peticion.respondidaEn === null ? null : peticion.respondidaEn.slice(0, 10),
+    ocurrioEl: peticion.respondidaEn === null ? null : diaDe(peticion.respondidaEn),
   };
 }
 

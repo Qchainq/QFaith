@@ -50,7 +50,7 @@ export function PantallaDiaPlan({
     <PantallaBase titulo={dia.titulo.length > 0 ? dia.titulo : t('planes.titulo')}>
       <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
         {dia.referencias.length > 0 && (
-          <Superficie estilo={{ gap: tema.espaciado.xs }}>
+          <Superficie separacion="xs">
             <Texto nivel="pie" tono="secundario">
               {t('planes.pasajes')}
             </Texto>

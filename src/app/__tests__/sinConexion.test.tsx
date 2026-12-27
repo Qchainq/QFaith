@@ -9,7 +9,9 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
+import { ScrollView } from 'react-native';
 
+import { Icono } from '@shared/components/Icono';
 import { borrarCuentaLocal } from '@shared/services/auth/cuentaLocal';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
 import { DOMINIOS_CIFRADO } from '@shared/services/crypto/tipos';
@@ -387,6 +389,19 @@ it('abre en modo avión, deja leer lo de antes y escribir algo nuevo', async () 
   fireEvent.press(await inicio());
   expect(await screen.findByText(/En el metro/)).toBeTruthy();
   expect(screen.getByText(/Con cobertura/)).toBeTruthy();
+});
+
+it('cada pestaña lleva su icono e Inicio se puede desplazar', async () => {
+  abrirDesdeCero();
+  const ultimo = await screen.findByRole('button', { name: 'Planes de lectura' });
+
+  // La barra dibuja cada uno dos veces: el de activa y el de inactiva.
+  const iconos = screen.UNSAFE_getAllByType(Icono).map((icono) => icono.props.nombre);
+  expect([...new Set(iconos)]).toEqual(['inicio', 'biblia', 'oracion', 'ia', 'perfil']);
+  // En un teléfono pequeño no caben los ocho: tiene que poderse llegar al último.
+  let nodo = ultimo.parent;
+  while (nodo !== null && nodo.type !== ScrollView) nodo = nodo.parent;
+  expect(nodo).not.toBeNull();
 });
 
 it('la clave de un módulo nuevo es la misma al volver a abrir', async () => {

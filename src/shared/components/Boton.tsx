@@ -78,6 +78,7 @@ export function Boton({
             backgroundColor: fondos[variante],
             borderRadius: tema.radios.md,
             paddingHorizontal: tema.espaciado.lg,
+            paddingVertical: tema.espaciado.sm,
             borderWidth: variante === 'secundario' ? StyleSheet.hairlineWidth : 0,
             borderColor: tema.colores.cristalBorde,
             // El estado deshabilitado no depende solo del color: además del
@@ -90,7 +91,9 @@ export function Boton({
           {cargando ? (
             <ActivityIndicator color={colorTexto} accessibilityElementsHidden />
           ) : (
-            <Texto nivel="subtitulo" style={{ color: colorTexto }}>
+            // Centrado también cuando ocupa dos líneas: en otro idioma, o con
+            // la letra grande, le pasa a cualquiera.
+            <Texto nivel="subtitulo" style={{ color: colorTexto, textAlign: 'center' }}>
               {etiqueta}
             </Texto>
           )}

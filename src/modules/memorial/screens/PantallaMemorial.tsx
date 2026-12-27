@@ -10,6 +10,7 @@ import { Boton } from '@shared/components/Boton';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { Memorial } from '../models/memorial';
@@ -38,6 +39,7 @@ export function PantallaMemorial({
 }: PropsPantallaMemorial) {
   const { t } = useTranslation();
   const tema = useTema();
+  const legible = useFechaLegible();
 
   if (cargando) {
     return <PantallaBase titulo={t('memorial.titulo')} mensajeVacio={t('memorial.cargando')} />;
@@ -101,7 +103,7 @@ export function PantallaMemorial({
                     <Texto nivel="subtitulo">{memorial.titulo}</Texto>
                     {memorial.ocurrioEl === null ? null : (
                       <Texto nivel="nota" tono="tenue">
-                        {memorial.ocurrioEl}
+                        {legible(memorial.ocurrioEl)}
                       </Texto>
                     )}
                     <Texto nivel="texto" tono="secundario" numberOfLines={3}>
@@ -132,7 +134,7 @@ export function PantallaMemorial({
         )}
       />
 
-      <View style={[styles.acciones, { paddingBottom: tema.espaciado.lg }]}>
+      <View style={[styles.acciones, { paddingVertical: tema.espaciado.md }]}>
         <Boton etiqueta={t('memorial.nuevo')} onPress={alCrear} />
       </View>
     </PantallaBase>

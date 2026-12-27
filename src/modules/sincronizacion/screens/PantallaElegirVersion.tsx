@@ -12,6 +12,7 @@ import { ContenidoDescrito } from '@shared/components/ContenidoDescrito';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { DosVersiones, VersionParaElegir } from '../use-cases/porDecidir';
@@ -35,6 +36,7 @@ export function PantallaElegirVersion({
 }: PropsPantallaElegirVersion) {
   const { t } = useTranslation();
   const tema = useTema();
+  const legible = useFechaLegible();
   const [confirmando, setConfirmando] = useState<Cual | null>(null);
 
   const { local, remota, cambiaLoEscrito, puedenSerDos } = versiones;
@@ -67,7 +69,7 @@ export function PantallaElegirVersion({
         : [identidad, ...version.datosDistintos];
 
     return (
-      <Superficie estilo={{ gap: tema.espaciado.sm }}>
+      <Superficie separacion="sm">
         <Texto nivel="tituloSecundario" accessibilityRole="header">
           {t(`porDecidir.dosVersiones.${cual}`)}
         </Texto>
@@ -79,7 +81,7 @@ export function PantallaElegirVersion({
               cual === 'local'
                 ? 'porDecidir.dosVersiones.borradaAqui'
                 : 'porDecidir.dosVersiones.borradaAlli',
-              { fecha: version.borradaEn.slice(0, 10) },
+              { fecha: legible(version.borradaEn) },
             )}
           </Texto>
         )}

@@ -1,5 +1,10 @@
 // Umbrales de cobertura del Documento 14. El dominio, la seguridad, el
 // cifrado y la sincronización exigen 90 %; el resto baja de forma escalonada.
+
+// Una hora de América, y no UTC: con UTC, confundir el día del teléfono con el
+// del servidor no hace fallar ninguna prueba.
+process.env.TZ = 'America/Bogota';
+
 module.exports = {
   preset: 'jest-expo',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],

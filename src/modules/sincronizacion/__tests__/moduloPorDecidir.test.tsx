@@ -271,7 +271,9 @@ describe('una de las dos se borró', () => {
 
   it('conservarlo lo devuelve al otro dispositivo', async () => {
     await borrarAlliYEscribirAqui();
-    expect(await screen.findByText(/Lo borraste en otro dispositivo el \d{4}-/)).toBeTruthy();
+    expect(
+      await screen.findByText(/Lo borraste en otro dispositivo el \d{1,2} de \p{L}+ de \d{4}/u),
+    ).toBeTruthy();
     expect(screen.queryByText('Conservar las dos')).toBeNull();
 
     await pulsar('Conservarlo');
@@ -299,7 +301,9 @@ describe('una de las dos se borró', () => {
     );
     montar();
     await pulsar('Ver las dos versiones');
-    expect(await screen.findByText(/Lo borraste en este dispositivo el \d{4}-/)).toBeTruthy();
+    expect(
+      await screen.findByText(/Lo borraste en este dispositivo el \d{1,2} de \p{L}+ de \d{4}/u),
+    ).toBeTruthy();
     expect(screen.queryByText('Conservar las dos')).toBeNull();
 
     await pulsar('Conservarlo');
@@ -365,10 +369,10 @@ it('de un día de un hábito se dice de cuál es y qué día', async () => {
   montar();
 
   expect(
-    await screen.findByText('Día de un hábito · Día: 2026-08-01 · De «Leer un salmo»'),
+    await screen.findByText('Día de un hábito · Día: 1 de agosto de 2026 · De «Leer un salmo»'),
   ).toBeTruthy();
   await pulsar('Ver las dos versiones');
-  expect(await screen.findAllByText('Día: 2026-08-01')).toHaveLength(2);
+  expect(await screen.findAllByText('Día: 1 de agosto de 2026')).toHaveLength(2);
   // Dos veces el mismo día no puede existir.
   expect(screen.queryByText('Conservar las dos')).toBeNull();
 });

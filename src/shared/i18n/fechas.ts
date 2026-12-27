@@ -1,0 +1,29 @@
+// Fechas como las lee una persona: «27 de diciembre de 2026», no «2026-12-27».
+//
+// En los datos hay dos cosas distintas que se llaman fecha. Un **día** que la
+// persona eligió («2026-12-27»), que es el mismo en cualquier parte del mundo,
+// y un **instante** en UTC, cuyo día depende de dónde esté el teléfono. Cortar
+// el instante por la «T» daba el día de Londres: a quien escribe de noche en
+// América le salía el de mañana.
+const con2 = (valor: number): string => String(valor).padStart(2, '0');
+
+/** El día del calendario, en el huso del teléfono si lo que llega es un instante. */
+export function diaDe(valor: string): string {
+  if (!valor.includes('T')) return valor;
+  const instante = new Date(valor);
+  if (Number.isNaN(instante.getTime())) return valor;
+  return `${instante.getFullYear()}-${con2(instante.getMonth() + 1)}-${con2(instante.getDate())}`;
+}
+
+export function fechaLegible(valor: string, idioma: string): string {
+  const dia = new Date(`${diaDe(valor)}T00:00:00.000Z`);
+  // Lo que no se entiende se enseña tal cual: es mejor que ocultarlo.
+  if (Number.isNaN(dia.getTime())) return valor;
+  return new Intl.DateTimeFormat(idioma, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    // El día ya está decidido; aquí solo se escribe.
+    timeZone: 'UTC',
+  }).format(dia);
+}

@@ -87,7 +87,7 @@ export function PantallaListaOracion({ alCrear, alAbrir }: PropsPantallaListaOra
         )}
       />
 
-      <View style={[styles.acciones, { paddingBottom: tema.espaciado.lg }]}>
+      <View style={[styles.acciones, { paddingVertical: tema.espaciado.md }]}>
         <Boton etiqueta={t('oracion.nueva')} onPress={alCrear} />
       </View>
     </PantallaBase>

@@ -29,6 +29,9 @@
     "url": "http://local_proxy@127.0.0.1:41729/git/Qchainq/QFaith"
   },
   "dependencies": {
+    "@expo-google-fonts/inter": "^0.4.3",
+    "@expo-google-fonts/merriweather": "^0.4.2",
+    "@expo/vector-icons": "^15.1.1",
     "@noble/ciphers": "^2.2.0",
     "@noble/curves": "^2.2.0",
     "@noble/hashes": "^2.2.0",

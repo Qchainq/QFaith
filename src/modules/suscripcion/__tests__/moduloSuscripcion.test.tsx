@@ -157,7 +157,7 @@ describe('el estado de la suscripción', () => {
     });
 
     expect(await screen.findByText('Tu suscripción está activa.')).toBeTruthy();
-    expect(screen.getByText(/Se renueva el 2099-09-04/)).toBeTruthy();
+    expect(screen.getByText(/Se renueva el 4 de septiembre de 2099/)).toBeTruthy();
   });
 
   it('una cancelada dice cuándo termina, no cuándo se renueva', async () => {
@@ -172,7 +172,7 @@ describe('el estado de la suscripción', () => {
       },
     });
 
-    expect(await screen.findByText(/Termina el 2099-09-04/)).toBeTruthy();
+    expect(await screen.findByText(/Termina el 4 de septiembre de 2099/)).toBeTruthy();
     expect(screen.queryByText(/Se renueva/)).toBeNull();
   });
 

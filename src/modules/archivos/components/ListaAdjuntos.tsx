@@ -66,7 +66,7 @@ export function ListaAdjuntos({
           const nombre = archivo.nombre.length > 0 ? archivo.nombre : t(etiqueta);
 
           return (
-            <Superficie key={archivo.id} estilo={{ gap: tema.espaciado.xs }}>
+            <Superficie key={archivo.id} separacion="xs">
               <Texto>{nombre}</Texto>
               <Texto nivel="pie" tono="secundario">
                 {`${tamanoLegible(archivo.tamanoBytes)} · ${t(

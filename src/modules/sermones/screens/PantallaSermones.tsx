@@ -10,6 +10,7 @@ import { Boton } from '@shared/components/Boton';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { AccionSermon, NotaSermon } from '../models/sermon';
@@ -40,6 +41,7 @@ export function PantallaSermones({
 }: PropsPantallaSermones) {
   const { t } = useTranslation();
   const tema = useTema();
+  const legible = useFechaLegible();
 
   if (cargando) {
     return <PantallaBase titulo={t('sermones.titulo')} mensajeVacio={t('sermones.cargando')} />;
@@ -67,7 +69,9 @@ export function PantallaSermones({
             <Superficie key={sermon.id}>
               <Texto nivel="subtitulo">{sermon.titulo ?? t('sermones.titulo')}</Texto>
               <Texto nivel="nota" tono="tenue">
-                {[sermon.predicador, sermon.fecha].filter(Boolean).join(' · ')}
+                {[sermon.predicador, sermon.fecha === null ? null : legible(sermon.fecha)]
+                  .filter(Boolean)
+                  .join(' · ')}
               </Texto>
               {sermon.resumen === null ? null : (
                 <Texto nivel="texto" tono="secundario" numberOfLines={3}>
@@ -133,7 +137,9 @@ export function PantallaSermones({
               <View key={accion.id} style={{ marginTop: tema.espaciado.sm }}>
                 <Texto nivel="texto">{accion.texto}</Texto>
                 <Texto nivel="nota" tono="tenue">
-                  {accion.fechaLimite ?? t('sermones.acciones.sinFecha')}
+                  {accion.fechaLimite === null
+                    ? t('sermones.acciones.sinFecha')
+                    : legible(accion.fechaLimite)}
                 </Texto>
                 <Boton
                   variante={accion.completadaEn === null ? 'secundario' : 'texto'}

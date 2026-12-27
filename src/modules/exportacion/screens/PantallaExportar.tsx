@@ -106,7 +106,7 @@ export function PantallaExportar({
                 {t('exportacion.vacia')}
               </Texto>
             ) : (
-              <Superficie estilo={{ gap: tema.espaciado.xs }}>
+              <Superficie separacion="xs">
                 {/* Solo los módulos con algo dentro: una lista de dieciocho
                     ceros no informa, agobia. */}
                 {Object.entries(exportacion.resumen)

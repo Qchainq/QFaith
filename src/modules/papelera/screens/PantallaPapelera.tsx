@@ -73,7 +73,7 @@ export function PantallaPapelera({
           </View>
         }
         renderItem={({ item }) => (
-          <Superficie estilo={{ gap: tema.espaciado.sm }}>
+          <Superficie separacion="sm">
             <RotuloContenido contenido={item.contenido} />
             <Texto nivel="nota" tono="secundario">
               {t('papelera.quedan', { count: item.diasQueQuedan })}

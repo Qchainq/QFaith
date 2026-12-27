@@ -1,14 +1,16 @@
 // Pruebas de los componentes base. Se centran en lo que el Design System
 // promete y que es fácil romper sin darse cuenta: accesibilidad, estados y
 // que un componente deshabilitado no actúe.
+import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import { fireEvent, screen } from '@testing-library/react-native';
-import { StyleSheet, Text } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, Text } from 'react-native';
 
 import { registrarActividad, ultimaActividadMs } from '@shared/services/seguridad/actividad';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { Boton } from '../Boton';
 import { CampoTexto } from '../CampoTexto';
+import { Icono } from '../Icono';
 import { PantallaBase } from '../PantallaBase';
 import { Superficie } from '../Superficie';
 import { Texto } from '../Texto';
@@ -210,9 +212,68 @@ describe('Superficie', () => {
       unmount();
     });
   });
+
+  it('separa lo de dentro del borde y entre sí, donde de verdad está', () => {
+    renderizar(
+      <Superficie separacion="sm">
+        <Text>primera línea</Text>
+      </Superficie>,
+    );
+
+    const contenedor = screen.getByText('primera línea').parent?.parent;
+    expect(StyleSheet.flatten(contenedor?.props.style)).toMatchObject({ padding: 16, gap: 8 });
+  });
+});
+
+/** El hueco que se deja debajo de `texto`, sumando el de todo lo que lo contiene. */
+function huecoDebajoDe(texto: string): number {
+  let hueco = 0;
+  for (let nodo = screen.getByText(texto).parent; nodo !== null; nodo = nodo.parent) {
+    // Los nodos nativos: los compuestos repiten el mismo estilo.
+    if (typeof nodo.type !== 'string') continue;
+    const estilo = StyleSheet.flatten(nodo.props.style) ?? {};
+    hueco += Number(estilo.paddingBottom ?? 0);
+  }
+  return hueco;
+}
+
+describe('Icono', () => {
+  it('no lo lee el lector de pantalla: ya lee el texto al que acompaña', () => {
+    renderizar(<Icono nombre="oracion" color="#123456" tamano={24} />);
+
+    const dibujo = screen.UNSAFE_getByType(Icono).children[0];
+    expect(typeof dibujo === 'string' ? null : dibujo?.props).toMatchObject({
+      name: 'heart',
+      color: '#123456',
+      size: 24,
+      accessibilityElementsHidden: true,
+      importantForAccessibility: 'no',
+    });
+  });
 });
 
 describe('PantallaBase', () => {
+  it('dentro de las pestañas, lo último queda por encima de la barra', () => {
+    renderizar(
+      <BottomTabBarHeightContext.Provider value={83}>
+        <PantallaBase titulo="Diario" mensajeVacio="lo último" />
+      </BottomTabBarHeightContext.Provider>,
+    );
+
+    expect(huecoDebajoDe('lo último')).toBe(83 + 8);
+    // El teclado tapa también la barra: contarla dos veces dejaría un hueco.
+    expect(screen.UNSAFE_getByType(KeyboardAvoidingView).props).toMatchObject({
+      behavior: 'padding',
+      keyboardVerticalOffset: -83,
+    });
+  });
+
+  it('fuera de las pestañas, por encima de la franja del sistema', () => {
+    renderizar(<PantallaBase titulo="Entrar" mensajeVacio="lo último" />);
+
+    expect(huecoDebajoDe('lo último')).toBe(34 + 8);
+  });
+
   it('el título es una cabecera para el lector de pantalla', () => {
     renderizar(<PantallaBase titulo="Diario" />);
 

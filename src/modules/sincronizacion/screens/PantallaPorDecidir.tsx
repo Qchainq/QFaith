@@ -82,7 +82,7 @@ export function PantallaPorDecidir({
             </Texto>
             <Texto tono="secundario">{t('porDecidir.dosVersiones.explicacion')}</Texto>
             {dosVersiones.map((pendiente) => (
-              <Superficie key={pendiente.id} estilo={{ gap: tema.espaciado.sm }}>
+              <Superficie key={pendiente.id} separacion="sm">
                 {/* Con el de la versión que sigue existiendo: es la que tiene
                     algo que enseñar. */}
                 <RotuloContenido
@@ -128,7 +128,7 @@ export function PantallaPorDecidir({
             </Texto>
             <Texto tono="secundario">{t('porDecidir.rechazado.explicacion')}</Texto>
             {rechazados.map((pendiente) => (
-              <Superficie key={pendiente.id} estilo={{ gap: tema.espaciado.sm }}>
+              <Superficie key={pendiente.id} separacion="sm">
                 <RotuloContenido contenido={pendiente.contenido} de={pendiente.de} />
                 <Boton
                   variante="secundario"

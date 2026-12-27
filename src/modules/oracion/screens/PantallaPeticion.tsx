@@ -12,6 +12,7 @@ import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
+import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import {
@@ -60,6 +61,7 @@ export function PantallaPeticion({
 }: PropsPantallaPeticion) {
   const { t } = useTranslation();
   const tema = useTema();
+  const legible = useFechaLegible();
 
   const [titulo, setTitulo] = useState(peticion?.titulo ?? '');
   const [detalle, setDetalle] = useState(peticion?.detalle ?? '');
@@ -202,7 +204,7 @@ export function PantallaPeticion({
                 <View key={avance.id} style={{ marginTop: tema.espaciado.sm }}>
                   <Texto nivel="texto">{avance.texto}</Texto>
                   <Texto nivel="nota" tono="tenue">
-                    {avance.creadoEn.slice(0, 10)}
+                    {legible(avance.creadoEn)}
                   </Texto>
                 </View>
               ))

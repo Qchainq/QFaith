@@ -26,6 +26,7 @@ import { Texto } from '@shared/components/Texto';
 import { mensajeDeAcceso } from '@shared/services/suscripcion/estadoDeAcceso';
 import type { ProductoTienda } from '@shared/services/suscripcion/puertoPagos';
 import type { Suscripcion } from '@shared/services/suscripcion/repositorioSuscripcion';
+import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 export interface PropsPantallaSuscripcion {
@@ -51,6 +52,7 @@ export function PantallaSuscripcion({
 }: PropsPantallaSuscripcion) {
   const { t } = useTranslation();
   const tema = useTema();
+  const legible = useFechaLegible();
 
   if (cargando) {
     return <PantallaBase titulo={t('suscripcion.titulo')} mensajeVacio={t('comun.cargando')} />;
@@ -62,7 +64,7 @@ export function PantallaSuscripcion({
         {/* Antes del precio y antes de la lista de funciones. */}
         <Texto>{t('suscripcion.invitacion')}</Texto>
 
-        <Superficie estilo={{ gap: tema.espaciado.xs }}>
+        <Superficie separacion="xs">
           <Texto>{t(mensajeDeAcceso(suscripcion))}</Texto>
           {suscripcion?.renuevaEn !== null && suscripcion?.renuevaEn !== undefined && (
             <Texto nivel="pie" tono="secundario">
@@ -70,7 +72,7 @@ export function PantallaSuscripcion({
                 suscripcion.terminaAlAcabarElPeriodo || suscripcion.estado === 'canceled'
                   ? 'suscripcion.terminaEn'
                   : 'suscripcion.renuevaEn',
-                { fecha: suscripcion.renuevaEn.slice(0, 10) },
+                { fecha: legible(suscripcion.renuevaEn) },
               )}
             </Texto>
           )}
@@ -82,7 +84,7 @@ export function PantallaSuscripcion({
           </Texto>
         ) : (
           productos.map((producto) => (
-            <Superficie key={producto.id} estilo={{ gap: tema.espaciado.xs }}>
+            <Superficie key={producto.id} separacion="xs">
               {/* El precio lo pone la tienda, ya formateado en su moneda. */}
               <Texto>{`${producto.precio} ${t(`suscripcion.periodicidad.${producto.periodicidad}`)}`}</Texto>
               {producto.diasDePrueba > 0 && (

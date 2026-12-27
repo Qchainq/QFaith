@@ -102,7 +102,7 @@ export function PantallaBiblioteca({
         )}
       />
 
-      <View style={{ marginTop: 'auto', paddingBottom: tema.espaciado.lg }}>
+      <View style={{ marginTop: 'auto', paddingVertical: tema.espaciado.md }}>
         <Boton
           etiqueta={organizando ? t('biblioteca.organizando') : t('biblioteca.organizar')}
           onPress={alOrganizar}

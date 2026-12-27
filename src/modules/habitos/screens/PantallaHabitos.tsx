@@ -123,7 +123,7 @@ export function PantallaHabitos({
         }}
       />
 
-      <View style={[styles.acciones, { paddingBottom: tema.espaciado.lg }]}>
+      <View style={[styles.acciones, { paddingVertical: tema.espaciado.md }]}>
         <Boton etiqueta={t('habitos.nuevo')} onPress={alCrear} />
       </View>
     </PantallaBase>

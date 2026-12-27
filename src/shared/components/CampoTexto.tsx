@@ -67,12 +67,15 @@ export function CampoTexto({
         placeholderTextColor={tema.colores.textoTenue}
         style={[
           styles.campo,
+          // Android centra el texto en vertical, también en los de varias líneas.
+          resto.multiline === true ? styles.variasLineas : null,
           {
             borderColor: colorBorde,
             borderRadius: tema.radios.md,
             backgroundColor: tema.colores.cristal,
             color: tema.colores.textoPrincipal,
             paddingHorizontal: tema.espaciado.md,
+            paddingVertical: tema.espaciado.sm,
             fontSize: tema.tipografia.escala.texto.tamano,
             fontFamily: tema.tipografia.familias.texto,
             opacity: deshabilitado ? 0.5 : 1,
@@ -98,4 +101,5 @@ const styles = StyleSheet.create({
     minHeight: AREA_TACTIL_MINIMA,
     borderWidth: 1,
   },
+  variasLineas: { textAlignVertical: 'top' },
 });

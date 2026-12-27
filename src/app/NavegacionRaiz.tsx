@@ -10,7 +10,7 @@ import {
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type ColorValue } from 'react-native';
 
 import { PantallaBiblia } from '@modules/biblia/screens/PantallaBiblia';
 import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
@@ -29,11 +29,27 @@ import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorD
 import { PorDecidirContenedor } from '@modules/sincronizacion/screens/PorDecidirContenedor';
 import { useAnalitica } from '@modules/analitica/services/contextoAnalitica';
 import { pantallaDeRuta } from '@modules/analitica/use-cases/pantallaDeRuta';
+import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { InicioParamList, PestanasParamList } from '@shared/navigation/tipos';
 
 const Pestanas = createBottomTabNavigator<PestanasParamList>();
 const PilaInicio = createNativeStackNavigator<InicioParamList>();
+
+const iconoDe = (nombre: NombreIcono) =>
+  function IconoDePestana({ color, size }: { readonly color: ColorValue; readonly size: number }) {
+    return <Icono nombre={nombre} color={color} tamano={size} />;
+  };
+
+// Fuera del componente: creados al pintar, serían otros en cada repintado y la
+// barra los montaría de nuevo.
+const ICONOS = {
+  inicio: iconoDe('inicio'),
+  biblia: iconoDe('biblia'),
+  oracion: iconoDe('oracion'),
+  ia: iconoDe('ia'),
+  perfil: iconoDe('perfil'),
+} as const;
 
 /**
  * Pila de la pestaña Inicio. Los módulos secundarios cuelgan de aquí, nunca a
@@ -170,24 +186,27 @@ export function NavegacionRaiz({ alCerrarSesion }: PropsNavegacionRaiz = {}) {
         <Pestanas.Screen
           name="Inicio"
           component={NavegacionInicio}
-          options={{ title: t('navegacion.inicio') }}
+          options={{ title: t('navegacion.inicio'), tabBarIcon: ICONOS.inicio }}
         />
         <Pestanas.Screen
           name="Biblia"
           component={PantallaBiblia}
-          options={{ title: t('navegacion.biblia') }}
+          options={{ title: t('navegacion.biblia'), tabBarIcon: ICONOS.biblia }}
         />
         <Pestanas.Screen
           name="Oracion"
           component={PantallaOracion}
-          options={{ title: t('navegacion.oracion') }}
+          options={{ title: t('navegacion.oracion'), tabBarIcon: ICONOS.oracion }}
         />
         <Pestanas.Screen
           name="IA"
           component={IaContenedor}
-          options={{ title: t('navegacion.ia'), headerShown: false }}
+          options={{ title: t('navegacion.ia'), tabBarIcon: ICONOS.ia, headerShown: false }}
         />
-        <Pestanas.Screen name="Perfil" options={{ title: t('navegacion.perfil') }}>
+        <Pestanas.Screen
+          name="Perfil"
+          options={{ title: t('navegacion.perfil'), tabBarIcon: ICONOS.perfil }}
+        >
           {() => <PerfilContenedor {...(alCerrarSesion === undefined ? {} : { alCerrarSesion })} />}
         </Pestanas.Screen>
       </Pestanas.Navigator>

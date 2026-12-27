@@ -8,6 +8,7 @@
 //
 // No traduce: devuelve claves y valores, y quien pinta pone el idioma.
 import type { AlmacenLocal, Metadatos, RegistroLocal, ValorMetadato } from '@shared/database/tipos';
+import { diaDe } from '@shared/i18n/fechas';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
 
 import { abrirContenido, type LlaveDeContenido } from './abrirContenido';
@@ -186,6 +187,7 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
 
 export type ValorVisible =
   | { readonly clase: 'literal'; readonly texto: string }
+  | { readonly clase: 'fecha'; readonly dia: string }
   | { readonly clase: 'clave'; readonly clave: string; readonly siFalta: string }
   | { readonly clase: 'vacio' };
 
@@ -223,7 +225,7 @@ function valorVisible(valor: ValorMetadato | undefined, formato: Formato): Valor
   if (typeof formato === 'object') {
     return { clase: 'clave', clave: `${formato.opciones}.${texto}`, siFalta: texto };
   }
-  if (formato === 'fecha') return { clase: 'literal', texto: texto.slice(0, 10) };
+  if (formato === 'fecha') return { clase: 'fecha', dia: diaDe(texto) };
   if (formato === 'hora') return { clase: 'literal', texto: texto.slice(0, 5) };
   return { clase: 'literal', texto };
 }

@@ -12,6 +12,7 @@ import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
+import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import {
@@ -47,6 +48,7 @@ export function PantallaEntradaDiario({
 }: PropsPantallaEntradaDiario) {
   const { t } = useTranslation();
   const tema = useTema();
+  const legible = useFechaLegible();
 
   const [titulo, setTitulo] = useState(entrada?.titulo ?? '');
   const [cuerpo, setCuerpo] = useState(entrada?.cuerpo ?? '');
@@ -122,7 +124,7 @@ export function PantallaEntradaDiario({
 
         <View style={{ marginTop: tema.espaciado.sm }}>
           <Texto nivel="nota" tono="tenue">
-            {`${t('diario.campoFecha')}: ${fecha}`}
+            {`${t('diario.campoFecha')}: ${legible(fecha)}`}
           </Texto>
         </View>
 

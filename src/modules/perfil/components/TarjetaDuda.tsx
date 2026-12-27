@@ -7,7 +7,6 @@ import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import type { ValorDeColumna } from '@shared/database/copiaDeCuenta';
 import { aHora } from '@shared/services/notificaciones/programacion';
-import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { DudaDeCuenta } from '../hooks/usePerfil';
 import { plazoEnPalabras } from '../screens/plazoEnPalabras';
@@ -65,13 +64,12 @@ export interface PropsTarjetaDuda {
 
 export function TarjetaDuda({ duda, guardando, alElegir }: PropsTarjetaDuda) {
   const { t } = useTranslation();
-  const tema = useTema();
   const { nombre, leer } = describir(duda.columna, t);
   const aqui = leer(duda.aqui);
   const alli = leer(duda.alli);
 
   return (
-    <Superficie estilo={{ gap: tema.espaciado.sm }}>
+    <Superficie separacion="sm">
       <Texto nivel="subtitulo">{nombre}</Texto>
       <Texto>{t('porDecidir.cuenta.aqui', { valor: aqui })}</Texto>
       <Texto>{t('porDecidir.cuenta.alli', { valor: alli })}</Texto>

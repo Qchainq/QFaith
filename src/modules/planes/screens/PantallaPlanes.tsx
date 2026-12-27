@@ -76,7 +76,7 @@ export function PantallaPlanes({
           mios.map(({ inscripcion, plan, diasLeidos }) => {
             const posicion = posicionEnPlan(inscripcion, plan?.dias ?? 0);
             return (
-              <Superficie key={inscripcion.id} estilo={{ gap: tema.espaciado.xs }}>
+              <Superficie key={inscripcion.id} separacion="xs">
                 <Texto espiritual>{plan?.titulo ?? ''}</Texto>
                 <Texto nivel="pie" tono="secundario">
                   {`${t(posicion.clave, posicion.valores)} · ${t(
@@ -141,7 +141,7 @@ export function PantallaPlanes({
           </Texto>
         ) : (
           porDescubrir.map((plan) => (
-            <Superficie key={plan.id} estilo={{ gap: tema.espaciado.xs }}>
+            <Superficie key={plan.id} separacion="xs">
               <Texto espiritual>{plan.titulo}</Texto>
               {plan.descripcion.length > 0 && (
                 <Texto nivel="pie" tono="secundario">

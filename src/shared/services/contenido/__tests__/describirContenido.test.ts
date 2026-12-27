@@ -65,7 +65,8 @@ describe('describir', () => {
         status: 'answered',
         category_code: null,
         reminder_enabled: true,
-        answered_at: '2026-08-02T10:00:00.000Z',
+        // En Bogotá todavía es día 2.
+        answered_at: '2026-08-03T02:00:00.000Z',
       },
     );
 
@@ -82,7 +83,7 @@ describe('describir', () => {
     expect(valor('status')).toMatchObject({ clave: 'oracion.estados.answered' });
     expect(valor('category_code')).toEqual({ clase: 'vacio' });
     expect(valor('reminder_enabled')).toMatchObject({ clave: 'contenido.si' });
-    expect(valor('answered_at')).toEqual({ clase: 'literal', texto: '2026-08-02' });
+    expect(valor('answered_at')).toEqual({ clase: 'fecha', dia: '2026-08-02' });
   });
 
   it('una opción que este teléfono no conoce se enseña tal cual, no como una clave', () => {
@@ -120,7 +121,7 @@ describe('describir', () => {
     const { identidad } = describir('habit_logs', { nota: '' }, { completion_date: '2026-08-01' });
     expect(identidad).toEqual({
       campo: 'completion_date',
-      valor: { clase: 'literal', texto: '2026-08-01' },
+      valor: { clase: 'fecha', dia: '2026-08-01' },
     });
   });
 

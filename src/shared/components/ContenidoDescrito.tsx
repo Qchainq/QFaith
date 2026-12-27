@@ -7,17 +7,20 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Texto } from '@shared/components/Texto';
+import { fechaLegible } from '@shared/i18n/fechas';
 import type { Dato, Descripcion } from '@shared/services/contenido/describirContenido';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 /** «Categoría: Familia», en el idioma de la persona. */
-export function textoDelDato(t: TFunction, { campo, valor }: Dato): string {
+export function textoDelDato(t: TFunction, idioma: string, { campo, valor }: Dato): string {
   const leido =
     valor.clase === 'literal'
       ? valor.texto
-      : valor.clase === 'vacio'
-        ? t('contenido.sinPoner')
-        : t(valor.clave, { defaultValue: valor.siFalta });
+      : valor.clase === 'fecha'
+        ? fechaLegible(valor.dia, idioma)
+        : valor.clase === 'vacio'
+          ? t('contenido.sinPoner')
+          : t(valor.clave, { defaultValue: valor.siFalta });
   return t('contenido.dato', { campo: t(`contenido.campos.${campo}`), valor: leido });
 }
 
@@ -27,7 +30,7 @@ export interface PropsContenidoDescrito {
 }
 
 export function ContenidoDescrito({ contenido, datos }: PropsContenidoDescrito) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const tema = useTema();
 
   if (!contenido.legible) {
@@ -54,7 +57,7 @@ export function ContenidoDescrito({ contenido, datos }: PropsContenidoDescrito) 
       )}
       {datos.map((dato) => (
         <Texto key={dato.campo} nivel="nota" tono="secundario">
-          {textoDelDato(t, dato)}
+          {textoDelDato(t, i18n.language, dato)}
         </Texto>
       ))}
     </View>

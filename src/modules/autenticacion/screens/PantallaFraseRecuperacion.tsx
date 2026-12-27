@@ -57,7 +57,7 @@ export function PantallaFraseRecuperacion({ frase, alConfirmar }: PropsPantallaF
             {t('seguridad.fraseRecuperacionDescripcion')}
           </Texto>
 
-          <Superficie estilo={{ padding: tema.espaciado.md }}>
+          <Superficie>
             <View
               style={styles.rejilla}
               accessibilityLabel={t('seguridad.fraseRecuperacionTitulo')}

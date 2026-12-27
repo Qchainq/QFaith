@@ -4,7 +4,7 @@
 // No conoce la navegación: recibe la acción. Así se puede montar y probar
 // sola, igual que las demás pantallas del proyecto.
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { Boton } from '@shared/components/Boton';
 import { PantallaBase } from '@shared/components/PantallaBase';
@@ -42,71 +42,85 @@ export function PantallaInicio({
 
   return (
     <PantallaBase titulo={t('navegacion.inicio')}>
-      {porDecidir > 0 && alAbrirPorDecidir !== undefined ? (
-        <>
+      <ScrollView>
+        {porDecidir > 0 && alAbrirPorDecidir !== undefined ? (
+          <>
+            <Texto nivel="texto" tono="secundario">
+              {t('porDecidir.aviso', { count: porDecidir })}
+            </Texto>
+            <Boton
+              variante="texto"
+              etiqueta={t('porDecidir.revisar')}
+              onPress={alAbrirPorDecidir}
+            />
+          </>
+        ) : (
           <Texto nivel="texto" tono="secundario">
-            {t('porDecidir.aviso', { count: porDecidir })}
+            {t('inicio.sinPendientes')}
           </Texto>
-          <Boton variante="texto" etiqueta={t('porDecidir.revisar')} onPress={alAbrirPorDecidir} />
-        </>
-      ) : (
-        <Texto nivel="texto" tono="secundario">
-          {t('inicio.sinPendientes')}
-        </Texto>
-      )}
+        )}
 
-      {/* El pulso va primero: es la pregunta del día y lo demás puede esperar. */}
-      {alAbrirPulso === undefined ? null : (
-        <View style={{ marginTop: tema.espaciado.lg }}>
-          <Boton etiqueta={t('pulso.pregunta')} onPress={alAbrirPulso} />
-        </View>
-      )}
+        {/* El pulso va primero: es la pregunta del día y lo demás puede esperar. */}
+        {alAbrirPulso === undefined ? null : (
+          <View style={{ marginTop: tema.espaciado.lg }}>
+            <Boton etiqueta={t('pulso.pregunta')} onPress={alAbrirPulso} />
+          </View>
+        )}
 
-      {alAbrirDiario === undefined ? null : (
-        <View style={{ marginTop: tema.espaciado.sm }}>
-          <Boton etiqueta={t('diario.titulo')} onPress={alAbrirDiario} />
-        </View>
-      )}
+        {alAbrirDiario === undefined ? null : (
+          <View style={{ marginTop: tema.espaciado.sm }}>
+            <Boton etiqueta={t('diario.titulo')} onPress={alAbrirDiario} />
+          </View>
+        )}
 
-      {alAbrirHabitos === undefined ? null : (
-        <View style={{ marginTop: tema.espaciado.sm }}>
-          <Boton variante="secundario" etiqueta={t('habitos.titulo')} onPress={alAbrirHabitos} />
-        </View>
-      )}
+        {alAbrirHabitos === undefined ? null : (
+          <View style={{ marginTop: tema.espaciado.sm }}>
+            <Boton variante="secundario" etiqueta={t('habitos.titulo')} onPress={alAbrirHabitos} />
+          </View>
+        )}
 
-      {alAbrirBiblioteca === undefined ? null : (
-        <View style={{ marginTop: tema.espaciado.sm }}>
-          <Boton
-            variante="secundario"
-            etiqueta={t('biblioteca.titulo')}
-            onPress={alAbrirBiblioteca}
-          />
-        </View>
-      )}
+        {alAbrirBiblioteca === undefined ? null : (
+          <View style={{ marginTop: tema.espaciado.sm }}>
+            <Boton
+              variante="secundario"
+              etiqueta={t('biblioteca.titulo')}
+              onPress={alAbrirBiblioteca}
+            />
+          </View>
+        )}
 
-      {alAbrirMemorial === undefined ? null : (
-        <View style={{ marginTop: tema.espaciado.sm }}>
-          <Boton variante="secundario" etiqueta={t('memorial.titulo')} onPress={alAbrirMemorial} />
-        </View>
-      )}
+        {alAbrirMemorial === undefined ? null : (
+          <View style={{ marginTop: tema.espaciado.sm }}>
+            <Boton
+              variante="secundario"
+              etiqueta={t('memorial.titulo')}
+              onPress={alAbrirMemorial}
+            />
+          </View>
+        )}
 
-      {alAbrirIglesia === undefined ? null : (
-        <View style={{ marginTop: tema.espaciado.sm }}>
-          <Boton variante="secundario" etiqueta={t('iglesia.titulo')} onPress={alAbrirIglesia} />
-        </View>
-      )}
+        {alAbrirIglesia === undefined ? null : (
+          <View style={{ marginTop: tema.espaciado.sm }}>
+            <Boton variante="secundario" etiqueta={t('iglesia.titulo')} onPress={alAbrirIglesia} />
+          </View>
+        )}
 
-      {alAbrirSermones === undefined ? null : (
-        <View style={{ marginTop: tema.espaciado.sm }}>
-          <Boton variante="secundario" etiqueta={t('sermones.titulo')} onPress={alAbrirSermones} />
-        </View>
-      )}
+        {alAbrirSermones === undefined ? null : (
+          <View style={{ marginTop: tema.espaciado.sm }}>
+            <Boton
+              variante="secundario"
+              etiqueta={t('sermones.titulo')}
+              onPress={alAbrirSermones}
+            />
+          </View>
+        )}
 
-      {alAbrirPlanes === undefined ? null : (
-        <View style={{ marginTop: tema.espaciado.sm }}>
-          <Boton variante="secundario" etiqueta={t('planes.titulo')} onPress={alAbrirPlanes} />
-        </View>
-      )}
+        {alAbrirPlanes === undefined ? null : (
+          <View style={{ marginTop: tema.espaciado.sm }}>
+            <Boton variante="secundario" etiqueta={t('planes.titulo')} onPress={alAbrirPlanes} />
+          </View>
+        )}
+      </ScrollView>
     </PantallaBase>
   );
 }

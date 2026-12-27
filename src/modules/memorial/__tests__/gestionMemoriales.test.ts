@@ -107,6 +107,11 @@ describe('desde una oración respondida', () => {
     expect(borradorDesdePeticion(peticion).relato).not.toContain('ocho meses');
   });
 
+  it('el día es el del teléfono: de noche en América no es ya mañana', () => {
+    const deNoche = { ...peticion, respondidaEn: '2026-04-03T02:30:00.000Z' };
+    expect(borradorDesdePeticion(deNoche).ocurrioEl).toBe('2026-04-02');
+  });
+
   it('una petición sin fecha de respuesta no inventa un día', () => {
     expect(borradorDesdePeticion({ ...peticion, respondidaEn: null }).ocurrioEl).toBeNull();
   });

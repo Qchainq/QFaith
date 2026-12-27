@@ -97,7 +97,7 @@ export function PantallaDispositivos({
         )}
       />
 
-      <View style={{ marginTop: 'auto', paddingBottom: tema.espaciado.lg }}>
+      <View style={{ marginTop: 'auto', paddingVertical: tema.espaciado.md }}>
         <Boton variante="texto" etiqueta={t('perfil.volver')} onPress={alVolver} />
       </View>
     </PantallaBase>
