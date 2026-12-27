@@ -178,10 +178,9 @@ function NavegacionInicio() {
       />
       <PilaInicio.Screen
         name="PorDecidir"
+        component={PorDecidirContenedor}
         options={{ title: t('porDecidir.titulo'), headerShown: false }}
-      >
-        {({ navigation }) => <PorDecidirContenedor alVolver={() => navigation.goBack()} />}
-      </PilaInicio.Screen>
+      />
     </PilaInicio.Navigator>
   );
 }

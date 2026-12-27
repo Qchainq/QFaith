@@ -13,11 +13,13 @@ import { PunteoDorado } from '@shared/components/PunteoDorado';
 import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Boton } from '@shared/components/Boton';
+import { BotonDeSalida } from '@shared/components/BotonDeSalida';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
+import { useHayCambios } from '@shared/navigation/salida';
 
 import {
   CATEGORIAS_PETICION,
@@ -72,6 +74,7 @@ export function PantallaPeticion({
   const [categoria, setCategoria] = useState<CategoriaPeticion | null>(peticion?.categoria ?? null);
   const [error, setError] = useState<string | null>(null);
   const [avance, setAvance] = useState('');
+  const sinGuardar = useHayCambios({ titulo, detalle, personas, categoria, avance });
 
   async function guardar(): Promise<void> {
     setError(null);
@@ -94,6 +97,7 @@ export function PantallaPeticion({
     <PantallaBase
       titulo={peticion === undefined ? t('oracion.nueva') : t('oracion.editar')}
       alVolver={alCancelar}
+      sinGuardar={sinGuardar}
     >
       <Desplazable separacion="ml">
         <CampoTexto
@@ -134,20 +138,20 @@ export function PantallaPeticion({
           <Superficie relleno="md" separacion="xs">
             {activa ? (
               <>
-                <Boton
+                <BotonDeSalida
                   variante="secundario"
                   icono="hecho"
                   etiqueta={t('oracion.marcarRespondida')}
                   onPress={() => void alCambiarEstado('answered')}
                 />
-                <Boton
+                <BotonDeSalida
                   variante="texto"
                   etiqueta={t('oracion.archivar')}
                   onPress={() => void alCambiarEstado('archived')}
                 />
               </>
             ) : (
-              <Boton
+              <BotonDeSalida
                 variante="secundario"
                 etiqueta={t('oracion.reactivar')}
                 onPress={() => void alCambiarEstado('active')}

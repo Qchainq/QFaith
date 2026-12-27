@@ -12,6 +12,7 @@ import { Desplazable } from '@shared/components/Desplazable';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { esErrorApp } from '@shared/errores/erroresApp';
+import { useHayCambios } from '@shared/navigation/salida';
 
 import type { BorradorMemorial, Memorial } from '../models/memorial';
 
@@ -41,6 +42,7 @@ export function PantallaEditarMemorial({
   const [personas, setPersonas] = useState((memorial?.personas ?? []).join(', '));
   const [ocurrioEl, setOcurrioEl] = useState(memorial?.ocurrioEl ?? '');
   const [error, setError] = useState<string | null>(null);
+  const sinGuardar = useHayCambios({ titulo, relato, personas, ocurrioEl });
 
   const id = idDe(memorial);
 
@@ -66,6 +68,7 @@ export function PantallaEditarMemorial({
     <PantallaBase
       titulo={id === undefined ? t('memorial.nuevo') : t('memorial.titulo')}
       alVolver={alCancelar}
+      sinGuardar={sinGuardar}
     >
       <Desplazable separacion="ml">
         {memorial?.peticionId === undefined || memorial.peticionId === null ? null : (

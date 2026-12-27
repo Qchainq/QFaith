@@ -14,6 +14,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
+import { useHayCambios } from '@shared/navigation/salida';
 
 import {
   fechaDeHoy,
@@ -54,6 +55,7 @@ export function PantallaEntradaDiario({
   const [etiquetas, setEtiquetas] = useState((entrada?.etiquetas ?? []).join(', '));
   const [tipo, setTipo] = useState<TipoEntrada>(entrada?.tipo ?? 'general');
   const [error, setError] = useState<string | null>(null);
+  const sinGuardar = useHayCambios({ titulo, cuerpo, etiquetas, tipo });
 
   const fecha = entrada?.fecha ?? fechaDeHoy();
 
@@ -81,6 +83,7 @@ export function PantallaEntradaDiario({
     <PantallaBase
       titulo={entrada === undefined ? t('diario.nueva') : t('diario.editar')}
       alVolver={alCancelar}
+      sinGuardar={sinGuardar}
     >
       <Desplazable separacion="ml">
         <Texto nivel="nota" tono="tenue">

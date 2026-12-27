@@ -10,6 +10,12 @@
     "ocultarContrasena": "Ocultar la contraseña",
     "marca": "QFaith"
   },
+  "salida": {
+    "titulo": "¿Salir sin guardar?",
+    "texto": "Los cambios que has hecho aquí todavía no se han guardado.",
+    "seguir": "Seguir editando",
+    "salir": "Salir sin guardar"
+  },
   "navegacion": {
     "inicio": "Inicio",
     "biblia": "Biblia",

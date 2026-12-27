@@ -10,6 +10,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { PunteoDorado } from '@shared/components/PunteoDorado';
 import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
+import { useHayCambios } from '@shared/navigation/salida';
 
 import type { BorradorNota, NotaSermon } from '../models/sermon';
 
@@ -36,6 +37,7 @@ export function PantallaEditarNota({
   const [destacados, setDestacados] = useState<readonly string[]>(nota?.destacados ?? []);
   const [destacado, setDestacado] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const sinGuardar = useHayCambios({ texto, destacados, destacado });
 
   async function guardar(): Promise<void> {
     setError(null);
@@ -58,6 +60,7 @@ export function PantallaEditarNota({
       titulo={t('sermones.nuevaNota')}
       descripcion={t('sermones.descripcion')}
       alVolver={alCancelar}
+      sinGuardar={sinGuardar}
     >
       <Desplazable separacion="ml">
         <CampoTexto

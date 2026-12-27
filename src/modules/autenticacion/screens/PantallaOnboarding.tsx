@@ -11,6 +11,7 @@ import type { NombreIcono } from '@shared/components/Icono';
 import { Ilustracion } from '@shared/components/Ilustracion';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
+import { useAtras } from '@shared/navigation/atras';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { NombreTinte } from '@shared/theme/tokens';
 
@@ -76,6 +77,13 @@ export function PantallaOnboarding({ alTerminar }: PropsPantallaOnboarding) {
   const { t } = useTranslation();
   const tema = useTema();
   const [indice, setIndice] = useState(0);
+
+  // En Android, «atrás» es el paso anterior; desde el primero, salir.
+  useAtras(() => {
+    if (indice === 0) return false;
+    setIndice(indice - 1);
+    return true;
+  });
 
   const paso = PASOS[indice];
   if (paso === undefined) {

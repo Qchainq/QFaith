@@ -38,7 +38,6 @@ export function PantallaDiaPlan({
   alVolver,
 }: PropsPantallaDiaPlan) {
   const { t } = useTranslation();
-  const [reflexion, setReflexion] = useState(leido?.reflexion ?? '');
 
   if (cargando || dia === null) {
     return (
@@ -50,12 +49,44 @@ export function PantallaDiaPlan({
     );
   }
 
+  return (
+    <DiaAbierto
+      // Cada día es otro formulario: compartido, la reflexión de uno se quedaba
+      // escrita en el siguiente.
+      key={dia.numero}
+      dia={dia}
+      leido={leido}
+      guardando={guardando}
+      alMarcarLeido={alMarcarLeido}
+      alVolver={alVolver}
+    />
+  );
+}
+
+interface PropsDiaAbierto {
+  readonly dia: DiaPlan;
+  readonly leido: DiaCompletado | null;
+  readonly guardando: boolean;
+  readonly alMarcarLeido: (reflexion: string) => void;
+  readonly alVolver: () => void;
+}
+
+/**
+ * Aparte para que el campo nazca cuando ya se sabe qué se escribió: antes nacía
+ * vacío, y volver a guardar borraba la reflexión.
+ */
+function DiaAbierto({ dia, leido, guardando, alMarcarLeido, alVolver }: PropsDiaAbierto) {
+  const { t } = useTranslation();
+  const guardada = leido?.reflexion ?? '';
+  const [reflexion, setReflexion] = useState(guardada);
+
   const yaLeido = leido !== null && leido.completadoEn !== null;
 
   return (
     <PantallaBase
       titulo={dia.titulo.length > 0 ? dia.titulo : t('planes.titulo')}
       alVolver={alVolver}
+      sinGuardar={reflexion !== guardada}
     >
       <Desplazable separacion="lg">
         {dia.referencias.length > 0 && (

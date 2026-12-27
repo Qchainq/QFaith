@@ -10,6 +10,7 @@ import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
+import { BotonDeSalida } from '@shared/components/BotonDeSalida';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { Desplazable } from '@shared/components/Desplazable';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
@@ -111,7 +112,7 @@ export function PantallaCapitulo({
   }
 
   return (
-    <PantallaBase titulo={titulo} alVolver={alVolver}>
+    <PantallaBase titulo={titulo} alVolver={alVolver} sinGuardar={nota.trim().length > 0}>
       <Desplazable separacion="lg">
         <View style={{ gap: tema.espaciado.sm }}>
           {versiculos.map((versiculo) => {
@@ -237,7 +238,7 @@ export function PantallaCapitulo({
           />
         </Seccion>
 
-        <Boton variante="texto" etiqueta={t('biblia.volverALibros')} onPress={alVolver} />
+        <BotonDeSalida variante="texto" etiqueta={t('biblia.volverALibros')} onPress={alVolver} />
       </Desplazable>
     </PantallaBase>
   );

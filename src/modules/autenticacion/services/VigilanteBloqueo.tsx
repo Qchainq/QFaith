@@ -20,10 +20,11 @@
 // guarda. Desmontar al bloquear borraría media entrada del diario por haber
 // atendido una llamada de un minuto. Las claves sí se borran de memoria.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { AppState, BackHandler, StyleSheet, View } from 'react-native';
 
 import { useAjustes } from '@modules/perfil/hooks/usePerfil';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { ProveedorALaVista } from '@shared/navigation/atras';
 import { registrarActividad, ultimaActividadMs } from '@shared/services/seguridad/actividad';
 import {
   AJUSTES_BLOQUEO_POR_DEFECTO,
@@ -120,6 +121,17 @@ export function VigilanteBloqueo({
     return () => clearTimeout(temporizador);
   }, [bloqueada, segundosDeEspera, alBloquear]);
 
+  // Bloqueada, «atrás» deja la aplicación. Sin esto llegaría a la navegación de
+  // debajo, que cerraría lo que se estaba escribiendo sin que nadie lo viera.
+  useEffect(() => {
+    if (!bloqueada) return;
+    const oyente = BackHandler.addEventListener('hardwareBackPress', () => {
+      BackHandler.exitApp();
+      return true;
+    });
+    return () => oyente.remove();
+  }, [bloqueada]);
+
   useEffect(() => {
     const suscripcion = AppState.addEventListener('change', (estado) => {
       // Primero se decide si bloquear y después se destapa: al revés se vería
@@ -143,7 +155,7 @@ export function VigilanteBloqueo({
         return false;
       }}
     >
-      {children}
+      <ProveedorALaVista value={!bloqueada}>{children}</ProveedorALaVista>
       {tapado ? (
         <View style={StyleSheet.absoluteFill} testID="cortina-privacidad">
           <PantallaBase titulo="QFaith" />

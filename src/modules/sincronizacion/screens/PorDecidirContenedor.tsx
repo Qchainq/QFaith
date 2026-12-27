@@ -10,12 +10,16 @@ import { PantallaElegirVersion } from './PantallaElegirVersion';
 import { PantallaPorDecidir } from './PantallaPorDecidir';
 
 export interface PropsPorDecidirContenedor {
-  readonly alVolver: () => void;
+  /** Sin decirlo, a la pantalla de antes. */
+  readonly alVolver?: () => void;
   /** Inyectable para las pruebas: evita depender de la red. */
   readonly repositorioPerfil?: RepositorioPerfil;
 }
 
-export function PorDecidirContenedor({ alVolver, repositorioPerfil }: PropsPorDecidirContenedor) {
+export function PorDecidirContenedor({
+  alVolver,
+  repositorioPerfil,
+}: PropsPorDecidirContenedor = {}) {
   const [abierto, setAbierto] = useState<string | null>(null);
   const consulta = usePorDecidir();
   const decidir = useDecidir();
@@ -67,7 +71,7 @@ export function PorDecidirContenedor({ alVolver, repositorioPerfil }: PropsPorDe
         decidir.mutate({ clase: 'rechazado', id, tipo, hacer: 'reintentar' })
       }
       alBorrar={({ id, tipo }) => decidir.mutate({ clase: 'rechazado', id, tipo, hacer: 'borrar' })}
-      alVolver={alVolver}
+      {...(alVolver === undefined ? {} : { alVolver })}
     />
   );
 }

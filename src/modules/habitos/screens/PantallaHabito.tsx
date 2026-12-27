@@ -10,6 +10,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { esErrorApp } from '@shared/errores/erroresApp';
 import { repeticionDeHabito } from '@modules/notificaciones/use-cases/recordatoriosDeHabitos';
 import { leerHora } from '@shared/services/notificaciones/programacion';
+import { useHayCambios } from '@shared/navigation/salida';
 
 import {
   CATEGORIAS_HABITO,
@@ -51,6 +52,7 @@ export function PantallaHabito({
   const [recordar, setRecordar] = useState(habito?.recordatorioActivo ?? false);
   const [hora, setHora] = useState(habito?.horaRecordatorio ?? HORA_PROPUESTA);
   const [error, setError] = useState<string | null>(null);
+  const sinGuardar = useHayCambios({ titulo, descripcion, categoria, frecuencia, recordar, hora });
 
   // Lo mismo que se guardará, para decir antes de guardar cuándo va a sonar.
   const programado = {
@@ -85,6 +87,7 @@ export function PantallaHabito({
     <PantallaBase
       titulo={habito === undefined ? t('habitos.nuevo') : t('habitos.editar')}
       alVolver={alCancelar}
+      sinGuardar={sinGuardar}
     >
       <Desplazable separacion="ml">
         <CampoTexto

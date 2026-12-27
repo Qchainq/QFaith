@@ -6,6 +6,7 @@ import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
+import { BotonDeSalida } from '@shared/components/BotonDeSalida';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 export interface PropsAccionesFormulario {
@@ -41,7 +42,7 @@ export function AccionesFormulario({
         onPress={guardar.alPulsar}
         cargando={guardar.cargando ?? false}
       />
-      <Boton variante="texto" etiqueta={cancelar.etiqueta} onPress={cancelar.alPulsar} />
+      <BotonDeSalida variante="texto" etiqueta={cancelar.etiqueta} onPress={cancelar.alPulsar} />
       {eliminar === undefined ? null : (
         <Boton
           variante="texto"

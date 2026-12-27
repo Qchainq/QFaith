@@ -11,6 +11,8 @@ import {
   leerAjustesBloqueo,
 } from '@shared/services/seguridad/ajustesBloqueo';
 import { registrarActividad } from '@shared/services/seguridad/actividad';
+import { useAtras } from '@shared/navigation/atras';
+import { simularBotonAtras } from '@shared/testing/botonAtras';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { VigilanteBloqueo } from '../VigilanteBloqueo';
@@ -209,5 +211,36 @@ describe('de dónde sale el plazo', () => {
     await pasan(0);
 
     expect(screen.getByText('Mi diario')).toBeTruthy();
+  });
+});
+
+describe('el botón «atrás» de Android', () => {
+  const alVolver = jest.fn(() => true);
+  const Pantalla = () => {
+    useAtras(alVolver);
+    return <Text>Mi diario</Text>;
+  };
+  const elemento = (bloqueada: boolean, conPantalla: boolean) => (
+    <VigilanteBloqueo usuarioId="ana" bloqueada={bloqueada} alBloquear={jest.fn()}>
+      {conPantalla ? <Pantalla /> : null}
+    </VigilanteBloqueo>
+  );
+  beforeEach(() => alVolver.mockClear());
+  afterEach(() => jest.restoreAllMocks());
+
+  it('bloqueada, deja la aplicación aunque la pantalla de debajo se abra después', async () => {
+    const atras = simularBotonAtras();
+    const vista = renderizar(elemento(true, false));
+    // Al apuntarse la última, sería la primera en responder.
+    vista.rerender(elemento(true, true));
+
+    await atras.pulsar();
+    expect(alVolver).not.toHaveBeenCalled();
+    expect(atras.salirDeLaAplicacion).toHaveBeenCalledTimes(1);
+
+    vista.rerender(elemento(false, true));
+    await atras.pulsar();
+    expect(alVolver).toHaveBeenCalledTimes(1);
+    expect(atras.salirDeLaAplicacion).toHaveBeenCalledTimes(1);
   });
 });

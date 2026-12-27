@@ -169,6 +169,55 @@ describe('leer un día', () => {
     expect(await screen.findByText(/· 1 día leído$/)).toBeTruthy();
   });
 
+  it('la reflexión de un día no se queda escrita en el siguiente', async () => {
+    montar();
+    await pulsar('Empezar este plan');
+    await pulsar('Continuar');
+    fireEvent.changeText(await screen.findByLabelText(/Qué te ha dicho hoy/), REFLEXION);
+
+    await pulsar('Marcar como leído');
+
+    expect(await screen.findByText('Texto del día 2.')).toBeTruthy();
+    expect(screen.getByLabelText(/Qué te ha dicho hoy/).props.value).toBe('');
+  });
+
+  it('un día ya leído enseña lo que se escribió, y no lo borra al volver a guardar', async () => {
+    mockPeticion.mockImplementation(({ ruta }: { ruta: string }) => ({
+      estado: 200,
+      filas: ruta.startsWith('/reading_plan_days')
+        ? DIAS.slice(0, 1)
+        : [{ ...PLAN, duration_days: 1 }],
+      codigo: null,
+    }));
+    montar();
+    await pulsar('Empezar este plan');
+    await pulsar('Continuar');
+    fireEvent.changeText(await screen.findByLabelText(/Qué te ha dicho hoy/), REFLEXION);
+    await pulsar('Marcar como leído');
+    // Era el último: el plan se queda en él.
+    await screen.findByText('Guardar lo que escribí');
+    // Y ya está guardada: salir no tiene nada que preguntar.
+    await volver();
+    await pulsar('Volver a empezarlo');
+
+    expect(await screen.findByDisplayValue(REFLEXION)).toBeTruthy();
+    await pulsar('Guardar lo que escribí');
+    await volver();
+    await pulsar('Volver a empezarlo');
+    expect(await screen.findByDisplayValue(REFLEXION)).toBeTruthy();
+  });
+
+  it('salir con la reflexión a medias pregunta antes', async () => {
+    montar();
+    await pulsar('Empezar este plan');
+    await pulsar('Continuar');
+    fireEvent.changeText(await screen.findByLabelText(/Qué te ha dicho hoy/), REFLEXION);
+
+    await volver();
+
+    expect(await screen.findByText('¿Salir sin guardar?')).toBeTruthy();
+  });
+
   it('la reflexión no llega en claro al servidor', async () => {
     montar();
     await pulsar('Empezar este plan');

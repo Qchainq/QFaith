@@ -22,6 +22,7 @@ import { Opciones } from '@shared/components/Opciones';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import { useHayCambios } from '@shared/navigation/salida';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { NombreTinte } from '@shared/theme/tokens';
 
@@ -64,9 +65,6 @@ export function PantallaPulso({
   const { t } = useTranslation();
   const tema = useTema();
 
-  const [elegido, setElegido] = useState<EstadoPulso | null>(null);
-  const [nota, setNota] = useState('');
-
   if (cargando) {
     return <PantallaBase titulo={t('pulso.titulo')} mensajeCargando={t('pulso.cargando')} />;
   }
@@ -77,9 +75,7 @@ export function PantallaPulso({
 
     return (
       <PantallaBase titulo={t('pulso.titulo')}>
-        {/* Con nombre propio: sin él heredaría lo desplazado al responder y
-            se abriría por la mitad. */}
-        <Desplazable key="respuesta" separacion="lg">
+        <Desplazable separacion="lg">
           <View>
             <Texto nivel="nota" tono="secundario">
               {t('pulso.hoyRespondiste')}
@@ -123,14 +119,45 @@ export function PantallaPulso({
   }
 
   return (
+    <EditorPulso
+      pulso={pulsoDeHoy}
+      guardando={guardando}
+      alResponder={alResponder}
+      {...(pulsoDeHoy === null || alDejarDeEditar === undefined ? {} : { alDejarDeEditar })}
+    />
+  );
+}
+
+interface PropsEditorPulso {
+  /** Lo que ya respondió hoy, si lo está cambiando. */
+  readonly pulso: Pulso | null;
+  readonly guardando: boolean;
+  readonly alResponder: (estado: EstadoPulso, nota: string) => void;
+  readonly alDejarDeEditar?: () => void;
+}
+
+/**
+ * Aparte para empezar cada vez con lo guardado: en blanco, corregir el estado se
+ * llevaría por delante la nota sin decirlo.
+ */
+function EditorPulso({ pulso, guardando, alResponder, alDejarDeEditar }: PropsEditorPulso) {
+  const { t } = useTranslation();
+  const tema = useTema();
+
+  const [elegido, setElegido] = useState<EstadoPulso | null>(pulso?.estado ?? null);
+  const [nota, setNota] = useState(pulso?.nota ?? '');
+  // Solo cuenta la nota. Preguntar por haber tocado un estado sería insistir, y
+  // esto se puede saltar.
+  const sinGuardar = useHayCambios({ nota });
+
+  return (
     <PantallaBase
       titulo={t('pulso.titulo')}
       // Quien venía de ver su respuesta vuelve a ella, no a la portada.
-      {...(pulsoDeHoy === null || alDejarDeEditar === undefined
-        ? {}
-        : { alVolver: alDejarDeEditar })}
+      {...(alDejarDeEditar === undefined ? {} : { alVolver: alDejarDeEditar })}
+      sinGuardar={sinGuardar}
     >
-      <Desplazable key="pregunta" separacion="lg">
+      <Desplazable separacion="lg">
         <View style={{ gap: tema.espaciado.xs }}>
           <Texto nivel="tituloPrincipal" espiritual>
             {t('pulso.pregunta')}

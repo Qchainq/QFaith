@@ -8,6 +8,7 @@ import { Opciones } from '@shared/components/Opciones';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { esErrorApp } from '@shared/errores/erroresApp';
+import { useHayCambios } from '@shared/navigation/salida';
 
 import { IDIOMAS, type BorradorPerfil, type Idioma, type Perfil } from '../models/perfil';
 
@@ -36,6 +37,7 @@ export function PantallaEditarPerfil({
   const [pais, setPais] = useState(visto.pais ?? '');
   const [ano, setAno] = useState(visto.anoNacimiento?.toString() ?? '');
   const [error, setError] = useState<string | null>(null);
+  const sinGuardar = useHayCambios({ nombre, idioma, zonaHoraria, pais, ano });
 
   async function guardar(): Promise<void> {
     setError(null);
@@ -56,7 +58,7 @@ export function PantallaEditarPerfil({
   }
 
   return (
-    <PantallaBase titulo={t('perfil.editar')} alVolver={alCancelar}>
+    <PantallaBase titulo={t('perfil.editar')} alVolver={alCancelar} sinGuardar={sinGuardar}>
       <Desplazable separacion="ml">
         <CampoTexto
           etiqueta={t('perfil.campoNombre')}

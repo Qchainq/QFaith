@@ -252,6 +252,7 @@ describe('el recordatorio', () => {
 
     // El que ya estaba, abierto otra vez, no compite consigo mismo.
     fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Salir sin guardar' }));
     fireEvent.press(await screen.findByRole('button', { name: 'Leer' }));
     expect(await screen.findByText('Te avisaremos cada día a las 08:00.')).toBeTruthy();
   });

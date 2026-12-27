@@ -138,6 +138,38 @@ describe('responder', () => {
     expect(screen.getByText('Triste')).toBeTruthy();
   });
 
+  it('al cambiar el estado, la nota que ya había sigue ahí', async () => {
+    // Abrir en blanco la borraba al guardar, sin decirlo.
+    montar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Triste' }));
+    fireEvent.changeText(screen.getByLabelText(/contar por qué/), 'Ha sido una semana larga.');
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+
+    fireEvent.press(await screen.findByRole('button', { name: 'Cambiar mi respuesta' }));
+    expect(screen.getByDisplayValue('Ha sido una semana larga.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Triste' }).props.accessibilityState?.selected).toBe(
+      true,
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'En paz' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('Hoy dijiste que estás así:')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Cambiar mi respuesta' }));
+    expect(screen.getByDisplayValue('Ha sido una semana larga.')).toBeTruthy();
+  });
+
+  it('con la nota a medias, salir pregunta antes', async () => {
+    montar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Triste' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Cambiar mi respuesta' }));
+    fireEvent.changeText(screen.getByLabelText(/contar por qué/), 'Ha sido una semana larga.');
+
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+
+    expect(screen.getByText('¿Salir sin guardar?')).toBeTruthy();
+  });
+
   it('en un momento difícil sugiere hablar con alguien, sin alarma', async () => {
     montar();
 

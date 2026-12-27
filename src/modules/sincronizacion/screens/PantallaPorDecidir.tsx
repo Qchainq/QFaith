@@ -30,7 +30,8 @@ export interface PropsPantallaPorDecidir {
   readonly alVer: (id: string) => void;
   readonly alReintentar: (rechazado: Rechazado) => void;
   readonly alBorrar: (rechazado: Rechazado) => void;
-  readonly alVolver: () => void;
+  /** Sin decirlo, a la pantalla de antes. */
+  readonly alVolver?: () => void;
 }
 
 export function PantallaPorDecidir({
@@ -56,7 +57,7 @@ export function PantallaPorDecidir({
   );
 
   return (
-    <PantallaBase titulo={t('porDecidir.titulo')} alVolver={alVolver}>
+    <PantallaBase titulo={t('porDecidir.titulo')} {...(alVolver === undefined ? {} : { alVolver })}>
       <Desplazable separacion="lg">
         {cargando && <Texto tono="secundario">{t('porDecidir.cargando')}</Texto>}
 

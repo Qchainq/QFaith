@@ -11,6 +11,7 @@ import { Desplazable } from '@shared/components/Desplazable';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { esErrorApp } from '@shared/errores/erroresApp';
+import { useHayCambios } from '@shared/navigation/salida';
 
 import type { BorradorAccion } from '../models/sermon';
 
@@ -32,6 +33,7 @@ export function PantallaNuevaAccion({
   const [texto, setTexto] = useState('');
   const [fecha, setFecha] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const sinGuardar = useHayCambios({ texto, fecha });
 
   async function guardar(): Promise<void> {
     setError(null);
@@ -47,7 +49,11 @@ export function PantallaNuevaAccion({
   }
 
   return (
-    <PantallaBase titulo={t('sermones.acciones.nueva')} alVolver={alCancelar}>
+    <PantallaBase
+      titulo={t('sermones.acciones.nueva')}
+      alVolver={alCancelar}
+      sinGuardar={sinGuardar}
+    >
       <Desplazable separacion="ml">
         <CampoTexto
           etiqueta={t('sermones.acciones.campoTexto')}

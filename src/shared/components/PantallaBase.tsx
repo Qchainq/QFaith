@@ -2,11 +2,13 @@
 // la acción principal. Garantiza que todas respiren igual y tengan la misma
 // estructura (Documento 10: botón volver, título, acción principal).
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
+import { NavigationRouteContext } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useContext, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   StyleSheet,
   useWindowDimensions,
@@ -19,8 +21,12 @@ import { Fondo } from '@shared/components/Fondo';
 import { ContextoHuecos, type Huecos } from '@shared/components/huecos';
 import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { Marca } from '@shared/components/Marca';
+import { PreguntaDeSalida } from '@shared/components/PreguntaDeSalida';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
+import { useAtras } from '@shared/navigation/atras';
+import { GuardiaDeRuta } from '@shared/navigation/GuardiaDeRuta';
+import { ProveedorSalida, type Salir } from '@shared/navigation/salida';
 import { useVolver } from '@shared/navigation/volver';
 import { colorDelFondo } from '@shared/theme/degradado';
 import { medidaDe, separacionDeLaBarra } from '@shared/theme/dimensiones';
@@ -53,6 +59,12 @@ export interface PropsPantallaBase {
   readonly alVolver?: () => void;
   /** Mientras algo no se puede dejar a medias. */
   readonly volverInactivo?: boolean;
+  /**
+   * Hay algo escrito que se perdería al salir. Se pregunta antes, se salga por
+   * donde se salga. Los botones propios que saquen de aquí van con
+   * `BotonDeSalida`.
+   */
+  readonly sinGuardar?: boolean;
   /** El nombre de la aplicación encima del título. Solo antes de haber entrado. */
   readonly conMarca?: boolean;
   /** Flota sobre la lista, al alcance del pulgar. */
@@ -67,6 +79,7 @@ export function PantallaBase({
   mensajeCargando,
   alVolver,
   volverInactivo = false,
+  sinGuardar = false,
   conMarca = false,
   accion,
 }: PropsPantallaBase) {
@@ -76,6 +89,40 @@ export function PantallaBase({
   const { width, height } = useWindowDimensions();
   const volverDePila = useVolver();
   const volver = alVolver ?? volverDePila;
+  const enRuta = useContext(NavigationRouteContext) !== undefined;
+
+  // Lo que se iba a hacer al salir, mientras se pregunta.
+  const [pendiente, setPendiente] = useState<(() => void) | null>(null);
+  // Ya se ha decidido salir: la guardia de la ruta no vuelve a parar esa salida.
+  const saliendo = useRef(false);
+  const dejar = useCallback<Salir>((accion) => {
+    saliendo.current = true;
+    try {
+      accion();
+    } finally {
+      saliendo.current = false;
+    }
+  }, []);
+  const salir = useCallback<Salir>(
+    (accion) => {
+      if (!sinGuardar) {
+        dejar(accion);
+        return;
+      }
+      Keyboard.dismiss();
+      setPendiente(() => accion);
+    },
+    [sinGuardar, dejar],
+  );
+  // Se guardó mientras se preguntaba: ya no hay nada que perder.
+  if (pendiente !== null && !sinGuardar) setPendiente(null);
+
+  useAtras(() => {
+    if (pendiente !== null) setPendiente(null);
+    else if (volver === null) return false;
+    else if (!volverInactivo) salir(volver);
+    return true;
+  });
   // Toda la adaptación al tamaño pasa por aquí, y por aquí pasan todas las
   // pantallas. Repartir la decisión por cada una acabaría con unas adaptadas
   // y otras no, que es peor que no adaptar ninguna: la incoherencia se nota.
@@ -103,6 +150,17 @@ export function PantallaBase({
   return (
     <View style={[styles.contenedor, { backgroundColor: tema.colores.fondo }]}>
       <Fondo />
+      {enRuta ? (
+        <GuardiaDeRuta
+          // Un formulario va dentro de la pantalla de la pila: sin esto, el
+          // gesto de volver se saltaría su lista.
+          cerrada={sinGuardar || volverInactivo || alVolver !== undefined}
+          alSalir={(seguir, esPasoAtras) => {
+            if (saliendo.current) seguir();
+            else if (!volverInactivo) salir(esPasoAtras ? (alVolver ?? seguir) : seguir);
+          }}
+        />
+      ) : null}
       <KeyboardAvoidingView
         // Suma solo lo que el teclado tapa de verdad: si el sistema ya ha
         // encogido la ventana, no añade nada.
@@ -110,6 +168,9 @@ export function PantallaBase({
         // El teclado tapa también la barra: sin descontarla quedaría un hueco.
         keyboardVerticalOffset={-ocupadoAbajo}
         style={[styles.contenedor, { paddingTop: arriba, paddingHorizontal: lateral }]}
+        // Mientras se pregunta, el lector de pantalla no se pasea por detrás.
+        accessibilityElementsHidden={pendiente !== null}
+        importantForAccessibility={pendiente === null ? 'auto' : 'no-hide-descendants'}
       >
         <View style={[styles.contenedor, { paddingBottom: reservado }]}>
           <View
@@ -130,7 +191,7 @@ export function PantallaBase({
             <View style={[styles.cabecera, { gap: tema.espaciado.sm + tema.espaciado.xs }]}>
               {volver === null ? null : (
                 <Pulsable
-                  onPress={volver}
+                  onPress={() => salir(volver)}
                   disabled={volverInactivo}
                   accessibilityLabel={t('comun.volver')}
                   accessibilityState={{ disabled: volverInactivo }}
@@ -174,15 +235,20 @@ export function PantallaBase({
               onLayout={({ nativeEvent }) => setAltoCabecera(nativeEvent.layout.y)}
             >
               <ContextoHuecos.Provider value={huecos}>
-                {children ??
-                  (mensajeCargando === undefined ? null : (
-                    <View style={[styles.cargando, { gap: tema.espaciado.md }]}>
-                      <ActivityIndicator color={tema.colores.acento} accessibilityElementsHidden />
-                      <Texto nivel="nota" tono="secundario">
-                        {mensajeCargando}
-                      </Texto>
-                    </View>
-                  ))}
+                <ProveedorSalida value={salir}>
+                  {children ??
+                    (mensajeCargando === undefined ? null : (
+                      <View style={[styles.cargando, { gap: tema.espaciado.md }]}>
+                        <ActivityIndicator
+                          color={tema.colores.acento}
+                          accessibilityElementsHidden
+                        />
+                        <Texto nivel="nota" tono="secundario">
+                          {mensajeCargando}
+                        </Texto>
+                      </View>
+                    ))}
+                </ProveedorSalida>
               </ContextoHuecos.Provider>
               {altoCabecera === null ? null : (
                 <LinearGradient
@@ -223,6 +289,18 @@ export function PantallaBase({
           )}
         </View>
       </KeyboardAvoidingView>
+      {pendiente === null ? null : (
+        <PreguntaDeSalida
+          alSeguir={() => setPendiente(null)}
+          alSalir={() => {
+            setPendiente(null);
+            dejar(pendiente);
+          }}
+          abajo={ocupadoAbajo}
+          lateral={lateral}
+          anchoMaximo={medida.anchoDeContenido}
+        />
+      )}
     </View>
   );
 }

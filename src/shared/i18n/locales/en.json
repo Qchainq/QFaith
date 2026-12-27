@@ -10,6 +10,12 @@
     "ocultarContrasena": "Hide password",
     "marca": "QFaith"
   },
+  "salida": {
+    "titulo": "Leave without saving?",
+    "texto": "The changes you made here haven't been saved yet.",
+    "seguir": "Keep editing",
+    "salir": "Leave without saving"
+  },
   "navegacion": {
     "inicio": "Home",
     "biblia": "Bible",

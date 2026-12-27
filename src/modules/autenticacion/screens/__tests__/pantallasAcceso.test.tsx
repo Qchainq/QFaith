@@ -5,6 +5,7 @@ import i18next from 'i18next';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { simularBotonAtras } from '@shared/testing/botonAtras';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { PantallaAcceso } from '../PantallaAcceso';
@@ -46,6 +47,23 @@ describe('PantallaOnboarding', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Saltar' }));
 
     expect(alTerminar).toHaveBeenCalledTimes(1);
+  });
+
+  it('el botón «atrás» de Android va al paso anterior, y desde el primero sale', async () => {
+    const atras = simularBotonAtras();
+    renderizar(<PantallaOnboarding alTerminar={jest.fn()} />);
+    fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
+
+    await atras.pulsar();
+    expect(screen.getByText('Lo tuyo es tuyo')).toBeTruthy();
+    await atras.pulsar();
+    expect(screen.getByText('Bienvenido a QFaith')).toBeTruthy();
+    expect(atras.salirDeLaAplicacion).not.toHaveBeenCalled();
+    await atras.pulsar();
+
+    expect(atras.salirDeLaAplicacion).toHaveBeenCalledTimes(1);
+    jest.restoreAllMocks();
   });
 
   it('informa del progreso sin convertirlo en una recompensa', () => {
