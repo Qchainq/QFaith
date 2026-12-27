@@ -240,6 +240,222 @@ describe('cuando la escritura no afecta a ninguna fila', () => {
   });
 });
 
+describe('tablas que no guardan el sobre en las columnas comunes', () => {
+  const inscripcion = cambio({
+    tipoEntidad: 'user_reading_plans',
+    operacion: 'create',
+    versionBase: 0,
+    metadatos: {
+      plan_id: 'plan-1',
+      current_day: 1,
+      status: 'active',
+      started_at: '2026-08-02',
+      completed_at: null,
+    },
+  });
+  const filaInscripcion = (parciales: Record<string, unknown> = {}) => ({
+    id: ENTIDAD,
+    version: 1,
+    sync_revision: 9,
+    deleted_at: null,
+    last_modified_device_id: null,
+    ...inscripcion.metadatos,
+    ...parciales,
+  });
+
+  it('sin nada privado, el sobre ni se manda ni se pide', async () => {
+    // Mandarlo a una tabla sin esas columnas es un rechazo seguro.
+    const { puerto, peticiones } = crearPuerto([{ estado: 201, cuerpo: [filaInscripcion()] }]);
+
+    const [resultado] = await puerto.enviar([inscripcion]);
+
+    expect(resultado?.estado).toBe('aceptado');
+    expect(peticiones[0]?.cuerpo).toMatchObject({ plan_id: 'plan-1', status: 'active' });
+    expect(JSON.stringify(peticiones[0])).not.toMatch(/encrypted_payload|nonce|content_hash/);
+  });
+
+  it('y al llegar a otro dispositivo no trae nada que abrir', async () => {
+    const { transporte } = crearTransporte([]);
+    const conFila = crearPuertoRemotoSupabase({
+      transporte: (async (url: string, init?: RequestInit) =>
+        String(url).includes('/user_reading_plans?')
+          ? ({ status: 200, text: async () => JSON.stringify([filaInscripcion()]) } as Response)
+          : transporte(url, init)) as unknown as typeof fetch,
+      proveerToken: async () => 'token',
+      url: 'https://proyecto.supabase.co',
+      claveAnonima: 'clave',
+      usuarioId: USUARIO,
+    });
+
+    const { cambios } = await conFila.descargar({ desdeRevision: 0, limite: 10 });
+
+    expect(cambios).toHaveLength(1);
+    expect(cambios[0]?.sobre?.encryptedPayload).toBe('');
+    expect(cambios[0]?.metadatos).toMatchObject({ plan_id: 'plan-1', current_day: 1 });
+  });
+
+  it('reconoce el reenvío comparando los datos, que es lo único que hay', async () => {
+    const { puerto } = crearPuerto([
+      { estado: 409, cuerpo: { code: '23505' } },
+      { estado: 200, cuerpo: [filaInscripcion()] },
+    ]);
+
+    const [resultado] = await puerto.enviar([inscripcion]);
+
+    expect(resultado).toEqual({ estado: 'aceptado', id: ENTIDAD, revision: 9, version: 1 });
+  });
+
+  it('y no da por suyo lo que cambió otro dispositivo', async () => {
+    const { puerto } = crearPuerto([
+      { estado: 409, cuerpo: { code: '23505' } },
+      { estado: 200, cuerpo: [filaInscripcion({ current_day: 5 })] },
+    ]);
+
+    const [resultado] = await puerto.enviar([inscripcion]);
+
+    expect(resultado).toMatchObject({ estado: 'conflicto', metadatosRemotos: { current_day: 5 } });
+  });
+
+  it('el nombre de un archivo viaja cifrado y vuelve igual', async () => {
+    const ficha = cambio({
+      tipoEntidad: 'private_media',
+      operacion: 'create',
+      versionBase: 0,
+      metadatos: { content_hash: 'hash-del-archivo', key_id: 'clave-del-archivo' },
+    });
+    const { puerto, peticiones } = crearPuerto([
+      { estado: 201, cuerpo: [{ id: ENTIDAD, version: 1, sync_revision: 3 }] },
+    ]);
+    await puerto.enviar([ficha]);
+    const enviado = peticiones[0]?.cuerpo ?? {};
+
+    // La clave y el resumen de la tabla son los del archivo, no los del nombre.
+    expect(enviado).toMatchObject({
+      content_hash: 'hash-del-archivo',
+      key_id: 'clave-del-archivo',
+    });
+    expect(enviado).not.toHaveProperty('encrypted_payload');
+
+    const otro = crearPuerto([
+      { estado: 200, cuerpo: [] },
+      { estado: 200, cuerpo: [{ ...enviado, version: 7, deleted_at: null }] },
+    ]);
+    const [resultado] = await otro.puerto.enviar([{ ...ficha, operacion: 'update' }]);
+    expect(resultado).toMatchObject({ estado: 'conflicto', sobreRemoto: sobre });
+  });
+
+  it.each([null, 'esto no es un sobre', '{"nonce":1}'])(
+    'un nombre que no se entiende (%s) no impide recibir el archivo',
+    async (valor) => {
+      const { puerto } = crearPuerto([
+        { estado: 200, cuerpo: [] },
+        { estado: 200, cuerpo: [{ id: ENTIDAD, version: 7, encrypted_original_name: valor }] },
+      ]);
+
+      const [resultado] = await puerto.enviar([cambio({ tipoEntidad: 'private_media' })]);
+
+      expect(resultado).toMatchObject({
+        estado: 'conflicto',
+        sobreRemoto: { encryptedPayload: '' },
+      });
+    },
+  );
+});
+
+describe('un intento anterior que llegó sin que nos enteráramos', () => {
+  const MOVIL = '44444444-4444-4444-8444-444444444444';
+
+  it('se continúa desde ahí en vez de inventar un conflicto', async () => {
+    // Mala cobertura: el servidor guardó lo primero, la respuesta se perdió y
+    // la persona siguió escribiendo. No hay dos versiones entre las que elegir.
+    const { puerto, peticiones } = crearPuerto([
+      { estado: 409, cuerpo: { code: '23505' } },
+      {
+        estado: 200,
+        cuerpo: [
+          filaRemota({ version: 1, content_hash: 'lo-primero', last_modified_device_id: MOVIL }),
+        ],
+      },
+      { estado: 200, cuerpo: [filaRemota({ version: 2, sync_revision: 30 })] },
+    ]);
+
+    const [resultado] = await puerto.enviar([cambio({ operacion: 'create', versionBase: 0 })]);
+
+    expect(resultado).toEqual({ estado: 'aceptado', id: ENTIDAD, revision: 30, version: 2 });
+    expect(peticiones[2]?.metodo).toBe('PATCH');
+    expect(peticiones[2]?.url).toContain('version=eq.1');
+  });
+
+  it('si lo escribió otro dispositivo, sí es un conflicto', async () => {
+    const { puerto } = crearPuerto([
+      { estado: 200, cuerpo: [] },
+      {
+        estado: 200,
+        cuerpo: [filaRemota({ version: 4, content_hash: 'x', last_modified_device_id: 'otro' })],
+      },
+    ]);
+
+    const [resultado] = await puerto.enviar([cambio({ versionBase: 3 })]);
+
+    expect(resultado?.estado).toBe('conflicto');
+  });
+
+  it('y si el nuestro ya no es el último, también', async () => {
+    const { puerto } = crearPuerto([
+      { estado: 200, cuerpo: [] },
+      {
+        estado: 200,
+        cuerpo: [filaRemota({ version: 9, content_hash: 'x', last_modified_device_id: MOVIL })],
+      },
+    ]);
+
+    const [resultado] = await puerto.enviar([cambio({ versionBase: 3 })]);
+
+    expect(resultado?.estado).toBe('conflicto');
+  });
+});
+
+describe('un registro que el servidor no admite', () => {
+  it.each([
+    [400, '23514'],
+    [404, 'PGRST205'],
+  ])('un %i se aparta y los demás se suben igual', async (estado, code) => {
+    // Un solo registro no puede dejar sin copia todo lo que alguien escribió.
+    const { puerto } = crearPuerto([
+      { estado, cuerpo: { code, message: 'Failing row contains (algo íntimo)' } },
+      { estado: 200, cuerpo: [filaRemota({ id: 'segundo' })] },
+    ]);
+
+    const resultados = await puerto.enviar([
+      cambio({ operacion: 'create', versionBase: 0 }),
+      cambio({ id: 'segundo' }),
+    ]);
+
+    // Con el código y sin el texto: Postgres cita los valores de la fila.
+    expect(resultados[0]).toEqual({
+      estado: 'rechazado',
+      id: ENTIDAD,
+      motivo: code,
+      reintentable: true,
+    });
+    expect(resultados[1]?.estado).toBe('aceptado');
+  });
+
+  it('al editar también', async () => {
+    const { puerto } = crearPuerto([{ estado: 400, cuerpo: null }]);
+
+    const [resultado] = await puerto.enviar([cambio()]);
+
+    expect(resultado).toMatchObject({ estado: 'rechazado', motivo: '400', reintentable: true });
+  });
+
+  it.each([401, 403, 429, 500, 503])('un %i corta la ronda: fallarían todos', async (estado) => {
+    const { puerto } = crearPuerto([{ estado, cuerpo: null }]);
+
+    await expect(puerto.enviar([cambio()])).rejects.toMatchObject({ codigo: `REST_${estado}` });
+  });
+});
+
 describe('envío de varios cambios', () => {
   it('los aplica en serie y en el orden recibido', async () => {
     // El motor entrega eliminar, actualizar y crear en ese orden. En paralelo

@@ -189,6 +189,20 @@ describe.each(IMPLEMENTACIONES)('almacén $nombre', ({ crear }) => {
       expect(guardado?.sobreRemoto.encryptedPayload).toBe('criptograma-remoto');
     });
 
+    it('guardarlo otra vez lo pone al día en vez de duplicarlo', async () => {
+      await almacen.guardarConflicto(conflicto('c1', 'a'));
+      const masReciente = {
+        ...conflicto('c1', 'a'),
+        versionRemota: 9,
+        sobreLocal: sobreFalso('local-nuevo'),
+        sobreRemoto: sobreFalso('remoto-nuevo'),
+        metadatosRemotos: { is_favorite: true },
+      };
+      await almacen.guardarConflicto(masReciente);
+
+      expect(await almacen.listarConflictos()).toEqual([masReciente]);
+    });
+
     it('eliminar uno que no existe no rompe nada', async () => {
       await expect(almacen.eliminarConflicto('inexistente')).resolves.toBeUndefined();
     });
@@ -260,5 +274,21 @@ describe('persistencia en disco de SQLite', () => {
     await expect(crearAlmacenSqlite(ejecutor)).resolves.toBeDefined();
     expect(await primero.obtener(TIPO, 'a')).not.toBeNull();
     await ejecutor.cerrar();
+  });
+});
+
+describe('una base creada por una versión anterior', () => {
+  it('se pone al día al abrirla y sigue teniendo lo suyo', async () => {
+    const ejecutor = crearEjecutorNodeSqlite();
+    const anterior = await crearAlmacenSqlite(ejecutor);
+    await anterior.guardarConflicto(conflicto('c1', 'a'));
+    await ejecutor.ejecutar('alter table conflictos drop column metadatos_remotos');
+
+    const almacen = await crearAlmacenSqlite(ejecutor);
+
+    expect(await almacen.listarConflictos()).toEqual([conflicto('c1', 'a')]);
+    const nuevo = { ...conflicto('c2', 'b'), metadatosRemotos: { status: 'active' } };
+    await almacen.guardarConflicto(nuevo);
+    expect(await almacen.listarConflictos()).toContainEqual(nuevo);
   });
 });

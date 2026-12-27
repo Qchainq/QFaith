@@ -46,6 +46,8 @@ import {
   TIPO_NOTA as TIPO_NOTA_SERMON,
 } from '@modules/sermones/repositories/repositorioNotasSermon';
 
+import { MAPEO_ENTIDADES } from '@shared/services/supabase/puertoRemotoSupabase';
+
 import { comoTexto, exportarContenido, MODULOS_EXPORTABLES } from '../use-cases/exportarContenido';
 import { CAMPOS_PROHIBIDOS, nombreDeArchivo } from '../models/exportacion';
 
@@ -139,6 +141,15 @@ describe('cobertura de módulos', () => {
 
     const olvidados = tiposReales.filter((tipo) => !exportables.has(tipo));
     expect(olvidados).toEqual([]);
+  });
+
+  it('y todos saben a qué tabla sincronizarse', () => {
+    // Un tipo sin tabla no solo se queda en el teléfono: su error corta la
+    // ronda y deja sin copia todo lo demás.
+    const sinTabla = MODULOS_EXPORTABLES.map((modulo) => modulo.tipo).filter(
+      (tipo) => MAPEO_ENTIDADES[tipo] === undefined,
+    );
+    expect(sinTabla).toEqual([]);
   });
 
   it('no exporta tipos que no existen', async () => {

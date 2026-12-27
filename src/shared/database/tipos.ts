@@ -66,6 +66,8 @@ export interface ConflictoLocal {
   /** Ambas versiones se conservan cifradas hasta que el usuario decide. */
   readonly sobreLocal: SobreCifrado;
   readonly sobreRemoto: SobreCifrado;
+  /** Los datos en claro de la otra versión. Falta en los guardados antes de existir. */
+  readonly metadatosRemotos?: Metadatos;
   readonly creadoEn: string;
 }
 

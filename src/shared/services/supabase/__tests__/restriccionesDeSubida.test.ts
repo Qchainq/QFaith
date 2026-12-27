@@ -1,3 +1,5 @@
+// Lo que la aplicación manda tiene que caber en las tablas de verdad.
+//
 // `on_conflict` solo funciona si la tabla tiene esa restricción única exacta.
 //
 // Si no la tiene, Postgres rechaza la petición **siempre**. Así se perdían las
@@ -6,6 +8,8 @@
 // servidor simulado dice que sí a todo; por eso esto lee las migraciones.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { columnasDe, MAPEO_ENTIDADES } from '../puertoRemotoSupabase';
 
 const RAIZ = join(__dirname, '../../../../..');
 const leer = (carpeta: string, extension: string): string =>
@@ -19,11 +23,13 @@ const subidas = [
   ...leer('src/shared/services/supabase', '.ts').matchAll(/\/(\w+)\?on_conflict=([\w,]+)/g),
 ].map(([, tabla = '', columnas = '']) => [tabla, columnas] as const);
 
+const cuerpoDe = (tabla: string): string =>
+  new RegExp(`create table public\\.${tabla} \\(\\n([\\s\\S]*?)\\n\\);`).exec(migraciones)?.[1] ??
+  '';
+
 /** Las listas de columnas que la tabla garantiza únicas. */
 function unicas(tabla: string): readonly string[] {
-  const cuerpo =
-    new RegExp(`create table public\\.${tabla} \\(\\n([\\s\\S]*?)\\n\\);`).exec(migraciones)?.[1] ??
-    '';
+  const cuerpo = cuerpoDe(tabla);
   const deTabla = [...cuerpo.matchAll(/unique \(([^)]+)\)/g)].map(([, lista = '']) =>
     lista.replaceAll(' ', ''),
   );
@@ -39,4 +45,32 @@ it('hay subidas que comprobar', () => {
 
 it.each(subidas)('%s tiene una restricción única sobre %s', (tabla, columnas) => {
   expect(unicas(tabla)).toContain(columnas);
+});
+
+describe('lo que se sincroniza cabe en su tabla', () => {
+  const entidades = Object.entries(MAPEO_ENTIDADES);
+
+  /** Nombre y definición de cada columna, tal y como la crea la migración. */
+  const columnasReales = (tabla: string): ReadonlyMap<string, string> =>
+    new Map(
+      [...cuerpoDe(tabla).matchAll(/^ {2}(?!constraint )(\w+) (.+)$/gm)].map(
+        ([, nombre = '', definicion = '']) => [nombre, definicion] as const,
+      ),
+    );
+
+  it.each(entidades)('%s no pide columnas que no existen', (_tipo, mapeo) => {
+    // Una sola que falte hace que PostgREST rechace la petición entera.
+    const reales = columnasReales(mapeo.tabla);
+    expect(columnasDe(mapeo).filter((columna) => !reales.has(columna))).toEqual([]);
+  });
+
+  it.each(entidades)('%s manda todo lo que la tabla exige', (_tipo, mapeo) => {
+    const enviadas = new Set(columnasDe(mapeo));
+    const obligatorias = [...columnasReales(mapeo.tabla)]
+      .filter(([, definicion]) => /not null/.test(definicion) && !/default/.test(definicion))
+      .map(([nombre]) => nombre);
+
+    expect(obligatorias.length).toBeGreaterThan(0);
+    expect(obligatorias.filter((columna) => !enviadas.has(columna))).toEqual([]);
+  });
 });

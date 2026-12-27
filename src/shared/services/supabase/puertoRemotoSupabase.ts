@@ -15,6 +15,8 @@
 //   · La idempotencia. Reenviar un cambio cuya respuesta se perdió no debe
 //     duplicar nada ni marcar un conflicto falso. Antes de dar por perdida
 //     una escritura se comprueba si en realidad ya había llegado.
+import { z } from 'zod';
+
 import type { Metadatos, OperacionSincronizacion, ValorMetadato } from '@shared/database/tipos';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
 import type {
@@ -24,7 +26,7 @@ import type {
   ResultadoCambio,
 } from '@shared/services/sync/puertoRemoto';
 
-import { crearClienteRest, type OpcionesRest } from './rest';
+import { crearClienteRest, type OpcionesRest, type RespuestaRest } from './rest';
 
 /**
  * Qué tabla respalda cada tipo de entidad y qué columnas suyas son metadatos
@@ -32,11 +34,24 @@ import { crearClienteRest, type OpcionesRest } from './rest';
  *
  * Los metadatos son lo único que el servidor puede leer: sirven para ordenar
  * y filtrar sin descifrar. Todo lo demás viaja dentro de `encrypted_payload`.
- * Añadir una entidad en la Fase 2 es añadir una entrada aquí.
+ *
+ * **Añadir una entidad obliga a añadir su entrada aquí.** Un tipo sin entrada
+ * no se puede enviar, y su error corta la ronda entera: dejaría de
+ * sincronizarse todo lo demás. Hay una prueba que compara esta tabla con los
+ * tipos que guardan los módulos.
  */
 interface MapeoEntidad {
   readonly tabla: string;
   readonly columnasMetadatos: readonly string[];
+  /**
+   * Dónde guarda la tabla el sobre cifrado. Sin declarar, en las columnas
+   * comunes, que es lo normal.
+   *
+   *   · `ninguno`: la tabla no tiene nada privado y no reserva sitio para él.
+   *   · `{ enColumna }`: entero y serializado en una sola columna, porque las
+   *     comunes describen otra cosa.
+   */
+  readonly sobre?: 'ninguno' | { readonly enColumna: string };
 }
 
 export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
@@ -129,6 +144,54 @@ export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
     // servidor ve: el relato entero va dentro del sobre.
     columnasMetadatos: ['prayer_id', 'occurred_on', 'is_favorite'],
   },
+  bible_highlights: {
+    tabla: 'bible_highlights',
+    // La referencia y el color, para pintar un capítulo sin descifrar. Lo que
+    // la persona escribió al subrayar va en el sobre.
+    columnasMetadatos: [
+      'translation_id',
+      'book_code',
+      'chapter_number',
+      'verse_start',
+      'verse_end',
+      'highlight_style',
+    ],
+  },
+  bible_bookmarks: {
+    tabla: 'bible_bookmarks',
+    columnasMetadatos: ['translation_id', 'book_code', 'chapter_number', 'verse_number'],
+    sobre: 'ninguno',
+  },
+  user_reading_plans: {
+    tabla: 'user_reading_plans',
+    columnasMetadatos: ['plan_id', 'started_at', 'current_day', 'completed_at', 'status'],
+    sobre: 'ninguno',
+  },
+  reading_progress: {
+    tabla: 'reading_progress',
+    // Qué día y cuándo. La reflexión va en el sobre.
+    columnasMetadatos: ['user_plan_id', 'day_number', 'completed_at'],
+  },
+  private_media: {
+    tabla: 'private_media',
+    // Aquí la clave, la versión y el resumen son los del archivo, no los de la
+    // ficha. Lo único privado de la ficha es el nombre original, y su sobre va
+    // entero en su columna.
+    columnasMetadatos: [
+      'owner_type',
+      'owner_id',
+      'storage_path',
+      'encrypted_file_key',
+      'file_nonce',
+      'mime_type',
+      'file_size_bytes',
+      'content_hash',
+      'upload_status',
+      'key_id',
+      'encryption_version',
+    ],
+    sobre: { enColumna: 'encrypted_original_name' },
+  },
 };
 
 const COLUMNAS_COMUNES = [
@@ -138,6 +201,9 @@ const COLUMNAS_COMUNES = [
   'sync_revision',
   'deleted_at',
   'last_modified_device_id',
+] as const;
+
+const COLUMNAS_DE_SOBRE = [
   'encrypted_payload',
   'encryption_version',
   'key_id',
@@ -145,16 +211,35 @@ const COLUMNAS_COMUNES = [
   'content_hash',
 ] as const;
 
+/** Lo que recibe el dispositivo cuando no hay nada cifrado que abrir. */
+const SOBRE_VACIO: SobreCifrado = {
+  encryptedPayload: '',
+  encryptionVersion: 1,
+  keyId: '',
+  nonce: '',
+  contentHash: '',
+};
+
+const esquemaSobre = z.object({
+  encryptedPayload: z.string(),
+  encryptionVersion: z.number(),
+  keyId: z.string(),
+  nonce: z.string(),
+  contentHash: z.string(),
+});
+
 interface FilaRemota {
   readonly id: string;
   readonly version: number;
   readonly sync_revision: number;
   readonly deleted_at: string | null;
-  readonly encrypted_payload: string;
-  readonly encryption_version: number;
-  readonly key_id: string;
-  readonly nonce: string;
-  readonly content_hash: string | null;
+  readonly last_modified_device_id?: string | null;
+  // No todas las tablas las tienen: ver `MapeoEntidad.sobre`.
+  readonly encrypted_payload?: string | null;
+  readonly encryption_version?: number;
+  readonly key_id?: string | null;
+  readonly nonce?: string | null;
+  readonly content_hash?: string | null;
   readonly [columna: string]: ValorMetadato | undefined;
 }
 
@@ -166,15 +251,53 @@ function mapeoDe(tipoEntidad: string): MapeoEntidad {
   return mapeo;
 }
 
-const seleccion = (mapeo: MapeoEntidad): string =>
-  [...COLUMNAS_COMUNES, ...mapeo.columnasMetadatos].join(',');
+function columnasDeSobre(mapeo: MapeoEntidad): readonly string[] {
+  if (mapeo.sobre === undefined) return COLUMNAS_DE_SOBRE;
+  return mapeo.sobre === 'ninguno' ? [] : [mapeo.sobre.enColumna];
+}
 
-function sobreDe(fila: FilaRemota): SobreCifrado {
+/** Todas las columnas que se leen y se escriben de una tabla. */
+export const columnasDe = (mapeo: MapeoEntidad): readonly string[] => [
+  ...COLUMNAS_COMUNES,
+  ...columnasDeSobre(mapeo),
+  ...mapeo.columnasMetadatos,
+];
+
+const seleccion = (mapeo: MapeoEntidad): string => columnasDe(mapeo).join(',');
+
+/** Cómo viaja el sobre hacia la tabla. */
+function filaDeSobre(sobre: SobreCifrado, mapeo: MapeoEntidad): Record<string, ValorMetadato> {
+  if (mapeo.sobre === 'ninguno') return {};
+  if (mapeo.sobre !== undefined) return { [mapeo.sobre.enColumna]: JSON.stringify(sobre) };
   return {
-    encryptedPayload: fila.encrypted_payload,
-    encryptionVersion: fila.encryption_version,
-    keyId: fila.key_id,
-    nonce: fila.nonce,
+    encrypted_payload: sobre.encryptedPayload,
+    encryption_version: sobre.encryptionVersion,
+    key_id: sobre.keyId,
+    nonce: sobre.nonce,
+    content_hash: sobre.contentHash,
+  };
+}
+
+function sobreEnColumna(valor: ValorMetadato | undefined): SobreCifrado {
+  if (typeof valor !== 'string') return SOBRE_VACIO;
+  try {
+    const leido = esquemaSobre.safeParse(JSON.parse(valor));
+    return leido.success ? leido.data : SOBRE_VACIO;
+  } catch {
+    // El resto de la fila sigue valiendo: un archivo sin nombre se abre igual.
+    return SOBRE_VACIO;
+  }
+}
+
+function sobreDe(fila: FilaRemota, mapeo: MapeoEntidad): SobreCifrado {
+  if (mapeo.sobre === 'ninguno') return SOBRE_VACIO;
+  if (mapeo.sobre !== undefined) return sobreEnColumna(fila[mapeo.sobre.enColumna]);
+  return {
+    // Hay tablas donde escribir es opcional: sin texto, la columna es nula.
+    encryptedPayload: fila.encrypted_payload ?? '',
+    encryptionVersion: fila.encryption_version ?? 1,
+    keyId: fila.key_id ?? '',
+    nonce: fila.nonce ?? '',
     contentHash: fila.content_hash ?? '',
   };
 }
@@ -190,6 +313,20 @@ function metadatosDe(fila: FilaRemota, mapeo: MapeoEntidad): Metadatos {
   return metadatos;
 }
 
+/**
+ * ¿Lo que tiene el servidor es justo lo que acabamos de mandar?
+ *
+ * Con el sobre en sus columnas lo dice el resumen del contenido. Donde no hay
+ * sobre, o el resumen es el del archivo y no el de la ficha, se comparan los
+ * datos: el motor los manda siempre todos.
+ */
+function traeLoMismo(remota: FilaRemota, cambio: CambioSaliente, mapeo: MapeoEntidad): boolean {
+  if (mapeo.sobre === undefined) return remota.content_hash === cambio.sobre.contentHash;
+  return mapeo.columnasMetadatos.every(
+    (columna) => (remota[columna] ?? null) === (cambio.metadatos[columna] ?? null),
+  );
+}
+
 function cambioEntranteDe(fila: FilaRemota, tipoEntidad: string): CambioEntrante {
   const mapeo = mapeoDe(tipoEntidad);
   // El borrado es siempre lógico: una fila con `deleted_at` es una baja que
@@ -201,7 +338,7 @@ function cambioEntranteDe(fila: FilaRemota, tipoEntidad: string): CambioEntrante
     operacion,
     revision: fila.sync_revision,
     version: fila.version,
-    sobre: sobreDe(fila),
+    sobre: sobreDe(fila, mapeo),
     metadatos: metadatosDe(fila, mapeo),
     eliminadoEn: fila.deleted_at,
   };
@@ -222,11 +359,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
     const fila: Record<string, ValorMetadato> = {
       id: cambio.id,
       user_id: opciones.usuarioId,
-      encrypted_payload: cambio.sobre.encryptedPayload,
-      encryption_version: cambio.sobre.encryptionVersion,
-      key_id: cambio.sobre.keyId,
-      nonce: cambio.sobre.nonce,
-      content_hash: cambio.sobre.contentHash,
+      ...filaDeSobre(cambio.sobre, mapeo),
       last_modified_device_id: cambio.dispositivoId,
     };
     for (const columna of mapeo.columnasMetadatos) {
@@ -259,6 +392,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
    * obliga al usuario a resolver algo que nunca ocurrió.
    */
   async function desenlaceSinFilas(cambio: CambioSaliente): Promise<ResultadoCambio> {
+    const mapeo = mapeoDe(cambio.tipoEntidad);
     const remota = await leerRemota(cambio.tipoEntidad, cambio.id);
 
     if (remota === null) {
@@ -274,7 +408,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
 
     const yaEsNuestro =
       remota.version === cambio.versionBase + 1 &&
-      remota.content_hash === cambio.sobre.contentHash &&
+      traeLoMismo(remota, cambio, mapeo) &&
       (cambio.operacion === 'delete') === (remota.deleted_at !== null);
 
     if (yaEsNuestro) {
@@ -286,12 +420,55 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
       };
     }
 
+    const esUnIntentoNuestro =
+      remota.version === cambio.versionBase + 1 &&
+      cambio.dispositivoId !== null &&
+      remota.last_modified_device_id === cambio.dispositivoId;
+
+    if (esUnIntentoNuestro) {
+      // Lo anterior sí llegó, pero no nos enteramos, y desde entonces se ha
+      // editado otra vez. Es una persona escribiendo con mala cobertura, no
+      // dos versiones entre las que elegir: se envía sobre lo que ya hay.
+      return aplicar({
+        ...cambio,
+        operacion: cambio.operacion === 'delete' ? 'delete' : 'update',
+        versionBase: remota.version,
+      });
+    }
+
     return {
       estado: 'conflicto',
       id: cambio.id,
       versionRemota: remota.version,
-      sobreRemoto: sobreDe(remota),
-      metadatosRemotos: metadatosDe(remota, mapeoDe(cambio.tipoEntidad)),
+      sobreRemoto: sobreDe(remota, mapeo),
+      metadatosRemotos: metadatosDe(remota, mapeo),
+    };
+  }
+
+  /**
+   * Qué hacer cuando el servidor contesta con un error.
+   *
+   * Si lo que no le vale es **esta fila**, se aparta y se sigue con las demás:
+   * un solo registro que la tabla no admite no puede dejar sin copia el resto
+   * de lo que alguien ha escrito. Queda pendiente y se vuelve a intentar.
+   *
+   * Todo lo demás —sesión caducada, servidor caído, demasiadas peticiones—
+   * afectaría igual a los siguientes, así que corta la ronda.
+   */
+  function rechazoOCorte(
+    respuesta: RespuestaRest<unknown>,
+    cambio: CambioSaliente,
+    operacion: string,
+  ): ResultadoCambio {
+    if (respuesta.estado !== 400 && respuesta.estado !== 404) {
+      throw rest.comoError(respuesta, operacion);
+    }
+    return {
+      estado: 'rechazado',
+      id: cambio.id,
+      // Solo el código: el texto de Postgres puede citar el valor.
+      motivo: respuesta.codigo ?? String(respuesta.estado),
+      reintentable: true,
     };
   }
 
@@ -312,7 +489,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
         return desenlaceSinFilas(cambio);
       }
       if (respuesta.estado >= 400) {
-        throw rest.comoError(respuesta, `crear:${mapeo.tabla}`);
+        return rechazoOCorte(respuesta, cambio, `crear:${mapeo.tabla}`);
       }
 
       const fila = respuesta.filas[0];
@@ -347,7 +524,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
     });
 
     if (respuesta.estado >= 400) {
-      throw rest.comoError(respuesta, `actualizar:${mapeo.tabla}`);
+      return rechazoOCorte(respuesta, cambio, `actualizar:${mapeo.tabla}`);
     }
 
     const fila = respuesta.filas[0];

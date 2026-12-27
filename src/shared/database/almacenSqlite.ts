@@ -18,7 +18,13 @@
 // requiere un módulo nativo con SQLCipher y es trabajo pendiente, no algo
 // que se pueda resolver desde aquí.
 import type { EjecutorSql, ValorSql } from './ejecutorSql';
-import type { AlmacenLocal, ConflictoLocal, EstadoSincronizacion, RegistroLocal } from './tipos';
+import type {
+  AlmacenLocal,
+  ConflictoLocal,
+  EstadoSincronizacion,
+  Metadatos,
+  RegistroLocal,
+} from './tipos';
 
 const ESQUEMA = `
 create table if not exists registros (
@@ -51,7 +57,8 @@ create table if not exists conflictos (
   version_remota  integer not null,
   sobre_local     text    not null,
   sobre_remoto    text    not null,
-  creado_en       text    not null
+  creado_en       text    not null,
+  metadatos_remotos text
 );
 
 create index if not exists conflictos_entidad_idx
@@ -106,6 +113,7 @@ interface FilaConflicto {
   readonly sobre_local: string;
   readonly sobre_remoto: string;
   readonly creado_en: string;
+  readonly metadatos_remotos: string | null;
 }
 
 function aRegistro(fila: FilaRegistro): RegistroLocal {
@@ -135,12 +143,29 @@ function aConflicto(fila: FilaConflicto): ConflictoLocal {
     versionRemota: fila.version_remota,
     sobreLocal: JSON.parse(fila.sobre_local) as ConflictoLocal['sobreLocal'],
     sobreRemoto: JSON.parse(fila.sobre_remoto) as ConflictoLocal['sobreRemoto'],
+    ...(fila.metadatos_remotos === null
+      ? {}
+      : { metadatosRemotos: JSON.parse(fila.metadatos_remotos) as Metadatos }),
     creadoEn: fila.creado_en,
   };
 }
 
+/**
+ * Pone al día una base creada por una versión anterior.
+ *
+ * `create table if not exists` no toca una tabla que ya existe, así que una
+ * columna nueva hay que añadirla aparte.
+ */
+async function anadirColumnasNuevas(ejecutor: EjecutorSql): Promise<void> {
+  const columnas = await ejecutor.todos<{ name: string }>('pragma table_info(conflictos)');
+  if (!columnas.some((columna) => columna.name === 'metadatos_remotos')) {
+    await ejecutor.ejecutar('alter table conflictos add column metadatos_remotos text');
+  }
+}
+
 export async function crearAlmacenSqlite(ejecutor: EjecutorSql): Promise<AlmacenLocal> {
   await ejecutor.ejecutar(ESQUEMA);
+  await anadirColumnasNuevas(ejecutor);
 
   return {
     async guardar(registro) {
@@ -213,9 +238,14 @@ export async function crearAlmacenSqlite(ejecutor: EjecutorSql): Promise<Almacen
       await ejecutor.correr(
         `insert into conflictos (
            id, usuario_id, tipo_entidad, entidad_id, version_local,
-           version_remota, sobre_local, sobre_remoto, creado_en
-         ) values (?, ?, ?, ?, ?, ?, ?, ?, ?)
-         on conflict (id) do nothing`,
+           version_remota, sobre_local, sobre_remoto, creado_en, metadatos_remotos
+         ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         on conflict (id) do update set
+           version_local     = excluded.version_local,
+           version_remota    = excluded.version_remota,
+           sobre_local       = excluded.sobre_local,
+           sobre_remoto      = excluded.sobre_remoto,
+           metadatos_remotos = excluded.metadatos_remotos`,
         [
           conflicto.id,
           conflicto.usuarioId,
@@ -226,6 +256,9 @@ export async function crearAlmacenSqlite(ejecutor: EjecutorSql): Promise<Almacen
           JSON.stringify(conflicto.sobreLocal),
           JSON.stringify(conflicto.sobreRemoto),
           conflicto.creadoEn,
+          conflicto.metadatosRemotos === undefined
+            ? null
+            : JSON.stringify(conflicto.metadatosRemotos),
         ],
       );
     },
