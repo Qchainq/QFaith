@@ -103,15 +103,25 @@ Existe exactamente **uno** de cada, en `shared/services/`:
 | Sincronización | Independiente de los demás módulos |
 | Criptografía | Único punto de cifrado/descifrado y derivación de claves |
 | Biometría | Face ID, Touch ID, huella, PIN |
-| Archivos | Ninguna subida directa desde el cliente |
+| Archivos (`storage`) | Se cifran en el dispositivo y se suben **ya cifrados**, siempre por este servicio y nunca desde una pantalla |
 
 Duplicar cualquiera de estos es un error de arquitectura, no un atajo.
 
 ## Backend
 
 Cada módulo tiene su propio servicio en el backend y **nunca accede
-directamente a módulos ajenos**. Toda la lógica de negocio vive en el backend,
-no en el frontend.
+directamente a módulos ajenos**.
+
+**Dónde vive la lógica de negocio.** Lo que necesita leer contenido privado, o
+tiene que funcionar sin conexión, vive en el dispositivo, en los casos de uso:
+el servidor solo ve `encrypted_payload`, así que no podría hacerlo. En el
+servidor vive lo que el cliente no puede decidir por sí mismo: permisos, RLS,
+membresías, límites, suscripción y borrado de cuenta.
+
+El Documento 9 pide poner todas las reglas en el backend y no subir archivos
+desde el cliente. En eso prevalecen el cifrado de extremo a extremo (Documento
+5), offline-first (Documento 7) y el Documento 12, que exige cifrar el archivo
+antes de subirlo.
 
 - Todo endpoint requiere autenticación salvo registro, login y recuperación.
 - Toda respuesta devuelve: estado, mensaje, datos, y código de error si aplica.
