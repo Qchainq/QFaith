@@ -52,27 +52,34 @@ Pantalla → hook de React Query → caso de uso → repositorio → fuente (loc
 
 ```
 src/
-  app/            # arranque, providers, configuración raíz
+  app/            # arranque, acceso a la cuenta, navegación raíz y proveedores
   modules/        # un directorio por módulo de negocio
   shared/
-    components/   # Design System y componentes transversales
-    services/     # servicios únicos (auth, notificaciones, IA, sync, cripto, biometría)
-    database/     # base local cifrada, esquema, migraciones locales
-    hooks/
-    theme/
-    navigation/
-    assets/
-    utils/
-    types/
-    constants/
+    components/   # Design System: Boton, CampoTexto, PantallaBase, Superficie, Texto
+    theme/        # tokens, tema, contraste y adaptación al tamaño de pantalla
+    services/     # servicios únicos: analitica, auth, crypto, ia, keys,
+                  # notificaciones, seguridad, storage, supabase, suscripcion, sync
+    database/     # almacén local (SQLite y en memoria), tipos y paginación
+    state/        # Zustand: sesión y sincronización
+    navigation/   # tipos de navegación
+    errores/      # ErrorApp y su clasificación
+    i18n/         # español e inglés
+    constants/    # configuración
+    testing/      # utilidades de prueba y medición; nunca código de producto
 ```
 
-Cada módulo contiene: `screens/`, `components/`, `services/`, `repositories/`,
-`models/`, `use-cases/`, `__tests__/`.
+Un módulo se divide en `models/`, `repositories/`, `use-cases/`, `hooks/`
+(React Query), `screens/` y `__tests__/`. Crea solo las que necesite.
+`components/` y `services/` son la excepción: componentes propios del módulo y
+proveedores de contexto, respectivamente.
 
-Módulos: `inicio` · `biblia` · `oracion` · `habitos` · `diario` ·
-`biblioteca-vida` · `ia` · `iglesia` · `perfil` · `configuracion` ·
-`sincronizacion`.
+Módulos:
+
+- **Contenido de la persona:** `diario` · `oracion` · `habitos` · `memorial` ·
+  `pulso` · `biblia` · `planes` · `sermones` · `biblioteca-vida` · `archivos`
+- **Resto de pantallas:** `inicio` · `ia` · `iglesia` · `perfil` (incluye la
+  configuración) · `suscripcion` · `exportacion` · `autenticacion`
+- **Sin pantalla propia:** `sincronizacion` · `notificaciones` · `analitica`
 
 Cada módulo es independiente. **Nunca módulos gigantes.** Si un módulo crece
 demasiado, divídelo antes de seguir añadiendo.

@@ -3,10 +3,6 @@
 Compañero espiritual cristiano para iOS y Android. Privado por diseño: la
 empresa no puede leer el contenido espiritual del usuario.
 
-**Stack:** React Native · Expo · TypeScript estricto · React Navigation · React
-Query · Zustand · React Hook Form · Supabase (PostgreSQL, Auth, Storage, Edge
-Functions).
-
 **Idioma del proyecto:** español. Código, commits, docs y comentarios en
 español; identificadores en inglés cuando sea la convención del ecosistema.
 
@@ -71,8 +67,6 @@ Documento 12 prevalece sobre el 4 en todo lo relativo al esquema.
 | **2 — Producto** | Los 10 módulos del MVP, IA, notificaciones, offline completo, suscripción | Todos los flujos del MVP end-to-end en iOS y Android |
 | **3 — Lanzamiento** | Pruebas completas, rendimiento, accesibilidad, auditoría, legal, tiendas | Aprobada para producción, sin errores críticos |
 
-**Estado actual: Fase 1, sin empezar.** El repo solo contiene documentación.
-
 Avanza automáticamente dentro de una fase. No pidas autorización por archivos,
 carpetas, nombres internos, componentes, tests ni refactorizaciones
 compatibles.
@@ -99,9 +93,9 @@ Los cambios en cifrado, autenticación, recuperación, pagos y modo crisis
 
 ## Definición de terminado
 
-**Tarea:** compila · cumple el requisito · tiene pruebas · maneja errores ·
-respeta accesibilidad y privacidad · sin regresiones · revisada según su
-riesgo.
+**Tarea:** compila · cumple el requisito · **se puede usar desde una pantalla,
+no solo desde sus pruebas** · tiene pruebas · maneja errores · respeta
+accesibilidad y privacidad · sin regresiones · revisada según su riesgo.
 
 **Módulo:** todos los flujos funcionan online y offline · sincroniza · respeta
 permisos · maneja estado vacío, carga, error y pérdida de conexión · mantiene
