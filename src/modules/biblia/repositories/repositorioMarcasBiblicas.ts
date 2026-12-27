@@ -13,7 +13,7 @@
 // un teléfono con años de uso eso no se sostiene.
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
-import { generarUuid } from '@shared/services/crypto/aleatoriedad';
+import { generarUuid, generarUuidDesde } from '@shared/services/crypto/aleatoriedad';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
@@ -193,6 +193,22 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
   }
 
   /**
+   * El identificador de una marca nueva, derivado de lo que marca.
+   *
+   * El servidor no admite dos iguales. Dos dispositivos sin conexión que
+   * marquen lo mismo calculan el mismo, y lo suyo se combina en vez de
+   * rechazarse. Si ese ya se usó y está en la papelera se deja donde está, con
+   * lo que se escribiera en él, y la marca nueva empieza de cero.
+   */
+  async function identificadorPara(
+    tipoEntidad: string,
+    partes: readonly (string | number)[],
+  ): Promise<string> {
+    const estable = generarUuidDesde([tipoEntidad, usuarioId, ...partes].join('/'));
+    return (await almacen.obtener(tipoEntidad, estable)) === null ? estable : generarUuid();
+  }
+
+  /**
    * Subraya un pasaje.
    *
    * Si ya existe uno igual —mismo pasaje, mismo color— se reutiliza en lugar
@@ -218,7 +234,16 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
         subrayado.estilo === borrador.estilo,
     );
 
-    const id = existente?.id ?? generarUuid();
+    const id =
+      existente?.id ??
+      (await identificadorPara(TIPO_SUBRAYADO, [
+        borrador.traduccionId,
+        borrador.libro,
+        borrador.capitulo,
+        rango.versiculoInicio,
+        rango.versiculoFin,
+        borrador.estilo,
+      ]));
     // Volver a subrayar lo mismo sin escribir nada no borra lo que ya había
     // escrito: sería una pérdida silenciosa por un gesto que la persona hace
     // sin pensar.
@@ -286,7 +311,12 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
     );
     if (existente !== undefined) return existente;
 
-    const id = generarUuid();
+    const id = await identificadorPara(TIPO_MARCADOR, [
+      parametros.traduccionId,
+      parametros.libro,
+      parametros.capitulo,
+      versiculo ?? 'capitulo',
+    ]);
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: TIPO_MARCADOR,

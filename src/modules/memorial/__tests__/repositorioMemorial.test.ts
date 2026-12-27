@@ -173,6 +173,7 @@ describe('eliminar', () => {
   it('es lógico: desaparece de la lista pero deja rastro para sincronizar', async () => {
     const { repositorio, motor, servidor } = montar();
     const creado = await repositorio.guardar(BORRADOR);
+    await motor.sincronizar();
 
     await repositorio.eliminar(creado.id);
     await motor.sincronizar();

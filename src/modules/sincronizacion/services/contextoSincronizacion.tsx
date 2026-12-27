@@ -14,6 +14,7 @@ import { crearAlmacenSqlite } from '@shared/database/almacenSqlite';
 import type { AlmacenLocal } from '@shared/database/tipos';
 import { crearEjecutorExpo } from '@shared/database/ejecutorExpo';
 import { tokenAcceso } from '@shared/services/auth/servicioAutenticacion';
+import { TIPOS_DERIVADOS } from '@shared/services/contenido/catalogo';
 import { crearPuertoRemotoSupabase } from '@shared/services/supabase/puertoRemotoSupabase';
 import { crearAlmacenamientoSupabase } from '@shared/services/storage/almacenamientoSupabase';
 import { crearAlmacenamientoDeArchivos } from '@shared/services/storage/almacenamientoExpo';
@@ -91,6 +92,7 @@ async function construirPorDefecto(parametros: {
       usuarioId: parametros.usuarioId,
       dispositivoId: parametros.dispositivoId,
       tamanoLote: configuracion.sincronizacion.tamanoLote,
+      tiposDerivados: TIPOS_DERIVADOS,
     }),
   };
 }

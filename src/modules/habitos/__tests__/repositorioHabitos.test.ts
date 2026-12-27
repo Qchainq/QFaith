@@ -221,6 +221,69 @@ describe('marcar el día', () => {
   });
 });
 
+describe('un solo registro por día, también para el servidor', () => {
+  // La tabla no admite dos registros del mismo hábito y día, y cuenta también
+  // los que están en la papelera.
+  const DIA = '2026-08-02';
+
+  it('desmarcar y volver a marcar recupera el mismo, con su nota', async () => {
+    const { repositorio, almacen } = montar();
+    const habito = await repositorio.guardar(BORRADOR);
+    const primero = await repositorio.marcarCumplido({
+      habitoId: habito.id,
+      fecha: DIA,
+      nota: 'costó, pero sí',
+    });
+    await repositorio.deshacerCumplido(habito.id, DIA);
+    const segundo = await repositorio.marcarCumplido({ habitoId: habito.id, fecha: DIA });
+
+    expect(segundo).toEqual(primero);
+    expect(await almacen.listar(TIPO_REGISTRO, { incluirEliminados: true })).toHaveLength(1);
+    expect(await repositorio.diasCumplidos(habito.id)).toEqual([DIA]);
+  });
+
+  it('una nota nueva sí sustituye a la anterior', async () => {
+    const { repositorio } = montar();
+    const habito = await repositorio.guardar(BORRADOR);
+    await repositorio.marcarCumplido({ habitoId: habito.id, fecha: DIA, nota: 'una' });
+
+    const segundo = await repositorio.marcarCumplido({
+      habitoId: habito.id,
+      fecha: DIA,
+      nota: 'otra',
+    });
+
+    expect(segundo.nota).toBe('otra');
+  });
+
+  it('dos dispositivos calculan el mismo, y cada día y cada hábito el suyo', async () => {
+    const movil = montar();
+    const tableta = montar();
+    const marcar = async (en: typeof movil, habitoId: string, fecha: string) =>
+      (await en.repositorio.marcarCumplido({ habitoId, fecha })).id;
+
+    const id = await marcar(movil, 'h1', DIA);
+    expect(await marcar(tableta, 'h1', DIA)).toBe(id);
+    expect(await marcar(tableta, 'h1', '2026-08-03')).not.toBe(id);
+    expect(await marcar(tableta, 'h2', DIA)).not.toBe(id);
+  });
+
+  it('si ya había dos, vale el que se ve y no el de la papelera', async () => {
+    // De cuando el identificador era al azar.
+    const { repositorio, almacen } = montar();
+    const vigente = await repositorio.marcarCumplido({ habitoId: 'h1', fecha: DIA });
+    const registro = await almacen.obtener(TIPO_REGISTRO, vigente.id);
+    await almacen.guardar({
+      ...registro!,
+      id: 'antiguo',
+      eliminadoEn: '2026-08-02T00:00:00.000Z',
+      actualizadoEn: '2099-01-01T00:00:00.000Z',
+    });
+
+    expect((await repositorio.marcarCumplido({ habitoId: 'h1', fecha: DIA })).id).toBe(vigente.id);
+  });
+});
+
 describe('lista', () => {
   it('los activos van antes que los pausados', async () => {
     const { repositorio } = montar();

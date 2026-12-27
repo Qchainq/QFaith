@@ -27,6 +27,8 @@ interface FilaServidor {
 export interface ServidorEnMemoria extends PuertoRemoto {
   /** Estado bruto, tal y como lo vería alguien con acceso a la base. */
   filas(): readonly FilaServidor[];
+  /** Lo que hace el servidor cada noche: quita lo que está en la papelera. */
+  purgar(): void;
   /** Simula la caída de la red. */
   desconectar(): void;
   conectar(): void;
@@ -34,6 +36,7 @@ export interface ServidorEnMemoria extends PuertoRemoto {
 
 export function crearServidorEnMemoria(): ServidorEnMemoria {
   const filas = new Map<string, FilaServidor>();
+  const purgas = new Map<string, CambioEntrante>();
   let revisionActual = 0;
   let conectado = true;
 
@@ -50,15 +53,24 @@ export function crearServidorEnMemoria(): ServidorEnMemoria {
   function aplicar(cambio: CambioSaliente): ResultadoCambio {
     const existente = filas.get(clave(cambio.tipoEntidad, cambio.id));
 
+    if (cambio.operacion === 'create' && cambio.versionBase !== 0) {
+      throw new Error('Lo que se crea no parte de ninguna versión');
+    }
+    if (existente === undefined && cambio.operacion !== 'create') {
+      return { estado: 'ausente', id: cambio.id };
+    }
+
     if (existente !== undefined && existente.version !== cambio.versionBase) {
       // Otro dispositivo escribió antes. El servidor nunca decide por el
       // usuario: devuelve su versión y deja que el cliente resuelva.
       return {
         estado: 'conflicto',
         id: cambio.id,
+        revisionRemota: existente.revision,
         versionRemota: existente.version,
         sobreRemoto: existente.sobre,
         metadatosRemotos: existente.metadatos,
+        eliminadoRemotoEn: existente.eliminadoEn,
       };
     }
 
@@ -77,7 +89,7 @@ export function crearServidorEnMemoria(): ServidorEnMemoria {
       eliminadoEn,
     });
 
-    return { estado: 'aceptado', id: cambio.id, revision: revisionActual, version };
+    return { estado: 'aceptado', id: cambio.id, revision: revisionActual, version, eliminadoEn };
   }
 
   return {
@@ -88,24 +100,23 @@ export function crearServidorEnMemoria(): ServidorEnMemoria {
 
     async descargar({ desdeRevision, limite }) {
       exigirConexion();
-      const cambios: CambioEntrante[] = [...filas.values()]
-        .filter((fila) => fila.revision > desdeRevision)
+      const deFilas = [...filas.values()].map((fila): CambioEntrante => {
+        const operacion: OperacionSincronizacion = fila.eliminadoEn !== null ? 'delete' : 'update';
+        return {
+          id: fila.id,
+          tipoEntidad: fila.tipoEntidad,
+          operacion,
+          revision: fila.revision,
+          version: fila.version,
+          sobre: fila.sobre,
+          metadatos: fila.metadatos,
+          eliminadoEn: fila.eliminadoEn,
+        };
+      });
+      const cambios = [...deFilas, ...purgas.values()]
+        .filter((cambio) => cambio.revision > desdeRevision)
         .sort((a, b) => a.revision - b.revision)
-        .slice(0, limite)
-        .map((fila) => {
-          const operacion: OperacionSincronizacion =
-            fila.eliminadoEn !== null ? 'delete' : 'update';
-          return {
-            id: fila.id,
-            tipoEntidad: fila.tipoEntidad,
-            operacion,
-            revision: fila.revision,
-            version: fila.version,
-            sobre: fila.sobre,
-            metadatos: fila.metadatos,
-            eliminadoEn: fila.eliminadoEn,
-          };
-        });
+        .slice(0, limite);
 
       const revisionFinal =
         cambios.length === 0
@@ -116,6 +127,23 @@ export function crearServidorEnMemoria(): ServidorEnMemoria {
     },
 
     filas: () => [...filas.values()],
+    purgar: () => {
+      for (const [llave, fila] of [...filas]) {
+        if (fila.eliminadoEn === null) continue;
+        revisionActual += 1;
+        filas.delete(llave);
+        purgas.set(llave, {
+          id: fila.id,
+          tipoEntidad: fila.tipoEntidad,
+          operacion: 'purge',
+          revision: revisionActual,
+          version: 0,
+          sobre: null,
+          metadatos: {},
+          eliminadoEn: null,
+        });
+      }
+    },
     desconectar: () => {
       conectado = false;
     },

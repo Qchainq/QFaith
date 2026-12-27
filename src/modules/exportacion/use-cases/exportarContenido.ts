@@ -5,11 +5,13 @@
 // hace falta ya está en el dispositivo, y salir a buscarlo sería pedirle al
 // servidor algo que no puede dar.
 //
-// La correspondencia entre tipo de entidad y dominio de cifrado se declara
-// aquí, en una tabla, y no se deduce. Deducirla —por prefijo del nombre, por
-// ejemplo— haría que un módulo nuevo se exportara mal o no se exportara, y de
-// las dos cosas la segunda es peor porque no se nota.
+// Qué tipos existen y con qué clave se abren está en el catálogo de contenido.
+//
+// Los archivos privados salen como ficha, no como bytes: un JSON con cincuenta
+// megas de fotografías dentro no lo abre nadie. Llevarse las fotos necesita la
+// pantalla de adjuntos, que todavía no existe.
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
+import { DOMINIO_POR_TIPO, TIPOS_DE_CONTENIDO } from '@shared/services/contenido/catalogo';
 import { descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, DominioCifrado } from '@shared/services/crypto/tipos';
 
@@ -20,40 +22,6 @@ import {
   type ModuloExportado,
   type RegistroExportado,
 } from '../models/exportacion';
-
-/**
- * Qué se exporta y con qué clave se abre.
- *
- * Añadir un módulo obliga a añadir su línea aquí. Es deliberado: una tabla
- * explícita se puede comprobar contra la lista de tipos que existen, y una
- * regla automática no.
- */
-export const MODULOS_EXPORTABLES: readonly {
-  readonly tipo: string;
-  readonly dominio: DominioCifrado;
-}[] = [
-  { tipo: 'journal_entries', dominio: 'diario' },
-  { tipo: 'prayers', dominio: 'oracion' },
-  { tipo: 'prayer_updates', dominio: 'oracion' },
-  { tipo: 'habits', dominio: 'habito' },
-  { tipo: 'habit_logs', dominio: 'habito' },
-  { tipo: 'bible_notes', dominio: 'notaBiblica' },
-  { tipo: 'bible_highlights', dominio: 'notaBiblica' },
-  { tipo: 'bible_bookmarks', dominio: 'notaBiblica' },
-  { tipo: 'life_library_items', dominio: 'bibliotecaVida' },
-  { tipo: 'memorials', dominio: 'memorial' },
-  { tipo: 'ai_conversations', dominio: 'ia' },
-  { tipo: 'ai_messages', dominio: 'ia' },
-  { tipo: 'sermon_notes', dominio: 'notaSermon' },
-  { tipo: 'sermon_actions', dominio: 'notaSermon' },
-  { tipo: 'spiritual_pulses', dominio: 'pulso' },
-  { tipo: 'user_reading_plans', dominio: 'planes' },
-  { tipo: 'reading_progress', dominio: 'planes' },
-  // Los archivos privados salen como ficha, no como bytes: un JSON con
-  // cincuenta megas de fotografías dentro no lo abre nadie. Llevarse las fotos
-  // necesita la pantalla de adjuntos, que todavía no existe.
-  { tipo: 'private_media', dominio: 'medios' },
-];
 
 export interface DependenciasExportacion {
   readonly almacen: AlmacenLocal;
@@ -97,7 +65,7 @@ export async function exportarContenido(
   const resumen: Record<string, number> = {};
   let ilegiblesEnTotal = 0;
 
-  for (const { tipo, dominio } of MODULOS_EXPORTABLES) {
+  for (const tipo of TIPOS_DE_CONTENIDO) {
     // Con la papelera incluida: lo que espera sus treinta días sigue siendo
     // suyo, y quien exporta antes de borrar la cuenta querría justo eso.
     const registros = await dependencias.almacen.listar(tipo, { incluirEliminados: true });
@@ -113,7 +81,7 @@ export async function exportarContenido(
           contenido = JSON.parse(
             descifrar({
               sobre: registro.sobre,
-              clave: dependencias.claveDeDominio(dominio),
+              clave: dependencias.claveDeDominio(DOMINIO_POR_TIPO[tipo]),
               vinculo: {
                 usuarioId: dependencias.usuarioId,
                 tipoEntidad: tipo,

@@ -51,6 +51,27 @@ export function crearAlmacenEnMemoria(): AlmacenLocal {
         .sort((a, b) => b.actualizadoEn.localeCompare(a.actualizadoEn));
     },
 
+    async listarEliminados() {
+      return [...registros.values()]
+        .filter((registro) => registro.eliminadoEn !== null)
+        .sort((a, b) => (b.eliminadoEn ?? '').localeCompare(a.eliminadoEn ?? ''));
+    },
+
+    async listarDetenidos() {
+      return [...registros.values()]
+        .filter((registro) => registro.estado === 'conflicto')
+        .sort((a, b) => a.actualizadoEn.localeCompare(b.actualizadoEn));
+    },
+
+    async quitar(tipoEntidad, id) {
+      registros.delete(clave(tipoEntidad, id));
+      for (const conflicto of [...conflictos.values()]) {
+        if (conflicto.tipoEntidad === tipoEntidad && conflicto.entidadId === id) {
+          conflictos.delete(conflicto.id);
+        }
+      }
+    },
+
     async pendientesDeEnvio() {
       return [...registros.values()]
         .filter((registro) => ESTADOS_ENVIABLES.includes(registro.estado))

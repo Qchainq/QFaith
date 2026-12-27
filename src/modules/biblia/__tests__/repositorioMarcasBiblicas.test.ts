@@ -470,3 +470,55 @@ describe('dos subrayados del mismo color en un capítulo', () => {
     expect(delCapitulo).toHaveLength(2);
   });
 });
+
+describe('la misma marca en dos dispositivos', () => {
+  // El servidor no admite dos iguales. Calculando el mismo identificador, la
+  // segunda se combina con la primera en vez de quedarse sin subir.
+  const lugar = { traduccionId: TRADUCCION, libro: 'SAL', capitulo: 88 };
+
+  it('subrayar lo mismo da el mismo identificador, y otra cosa otro', async () => {
+    const movil = montar().repositorio;
+    const tableta = montar().repositorio;
+    const { id } = await movil.subrayar(salmo());
+
+    expect((await tableta.subrayar(salmo())).id).toBe(id);
+    for (const otra of [
+      { traduccionId: 'otra' },
+      { libro: 'PRO' },
+      { capitulo: 87 },
+      { versiculoInicio: 2 },
+      { versiculoFin: 6 },
+      { estilo: 'verde' as const },
+    ]) {
+      // Un dispositivo nuevo cada vez: con el identificador ya usado, saldría
+      // uno al azar y la prueba pasaría sin comprobar nada.
+      const { repositorio } = montar();
+      expect((await repositorio.subrayar(salmo(otra))).id).not.toBe(id);
+    }
+  });
+
+  it('y un marcador también, distinguiendo el capítulo de sus versículos', async () => {
+    const movil = montar().repositorio;
+    const tableta = montar().repositorio;
+    const { id } = await movil.marcar(lugar);
+
+    expect((await tableta.marcar(lugar)).id).toBe(id);
+    const { repositorio } = montar();
+    expect((await repositorio.marcar({ ...lugar, versiculo: 14 })).id).not.toBe(id);
+  });
+
+  it('lo que está en la papelera se queda como estaba', async () => {
+    // Reutilizarlo escribiría encima de la nota que alguien puede querer
+    // recuperar.
+    const { repositorio, almacen } = montar();
+    const primero = await repositorio.subrayar(salmo({ nota: NOTA }));
+    await repositorio.quitarSubrayado(primero.id);
+    const antes = await almacen.obtener(TIPO_SUBRAYADO, primero.id);
+
+    const segundo = await repositorio.subrayar(salmo());
+
+    expect(segundo).toMatchObject({ nota: '' });
+    expect(segundo.id).not.toBe(primero.id);
+    expect(await almacen.obtener(TIPO_SUBRAYADO, primero.id)).toEqual(antes);
+  });
+});

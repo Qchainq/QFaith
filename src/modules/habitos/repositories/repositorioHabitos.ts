@@ -7,7 +7,7 @@
 // del mismo día y el recuento saldría doblado.
 import type { AlmacenLocal, Metadatos, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
-import { generarUuid } from '@shared/services/crypto/aleatoriedad';
+import { generarUuid, generarUuidDesde } from '@shared/services/crypto/aleatoriedad';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
@@ -227,18 +227,31 @@ export function crearRepositorioHabitos(dependencias: DependenciasRepositorioHab
    *
    * La idempotencia no es una comodidad: el esquema tiene una restricción
    * única por (hábito, día), y dos dispositivos sin conexión chocarían con
-   * ella. Reusar el identificador del registro que ya existe convierte el
-   * choque en una actualización normal.
+   * ella. Por eso el identificador se deriva del hábito y del día, y el
+   * segundo corrige al primero en vez de chocar.
+   *
+   * La restricción cuenta también lo que está en la papelera: si se desmarcó y
+   * se vuelve a marcar, se recupera aquel registro en lugar de crear otro que
+   * el servidor no admitiría.
    */
   async function marcarCumplido(parametros: {
     readonly habitoId: string;
     readonly fecha: string;
     readonly nota?: string;
   }): Promise<RegistroHabito> {
-    const existentes = await registrosDe(parametros.habitoId);
+    const deEseDia = (await almacen.listar(TIPO_REGISTRO, { incluirEliminados: true })).filter(
+      ({ metadatos }) =>
+        metadatos.habit_id === parametros.habitoId &&
+        metadatos.completion_date === parametros.fecha,
+    );
+    const previo = deEseDia.find((registro) => registro.eliminadoEn === null) ?? deEseDia[0];
     const id =
-      existentes.find((registro) => registro.fecha === parametros.fecha)?.id ?? generarUuid();
-    const contenido = esquemaContenidoRegistro.parse({ nota: parametros.nota ?? '' });
+      previo?.id ??
+      generarUuidDesde(`registro/${usuarioId}/${parametros.habitoId}/${parametros.fecha}`);
+    const contenido = esquemaContenidoRegistro.parse({
+      // Volver a marcarlo sin escribir nada no borra lo que ya se escribió.
+      nota: parametros.nota ?? (previo === undefined ? '' : (aRegistro(previo)?.nota ?? '')),
+    });
 
     const registro = await motor.registrarCambioLocal({
       id,

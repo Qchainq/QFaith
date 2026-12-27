@@ -24,6 +24,7 @@ import type {
   EstadoSincronizacion,
   Metadatos,
   RegistroLocal,
+  VersionRegistro,
 } from './tipos';
 
 const ESQUEMA = `
@@ -40,6 +41,7 @@ create table if not exists registros (
   actualizado_en   text    not null,
   eliminado_en     text,
   dispositivo_id   text,
+  base             text,
   primary key (tipo_entidad, id)
 );
 
@@ -58,7 +60,8 @@ create table if not exists conflictos (
   sobre_local     text    not null,
   sobre_remoto    text    not null,
   creado_en       text    not null,
-  metadatos_remotos text
+  metadatos_remotos text,
+  eliminado_remoto_en text
 );
 
 create index if not exists conflictos_entidad_idx
@@ -69,6 +72,13 @@ create table if not exists meta (
   valor text not null
 );
 `;
+
+/** Las que no estaban en la primera versión. Ver `ponerAlDia`. */
+const COLUMNAS_NUEVAS = [
+  ['conflictos', 'metadatos_remotos'],
+  ['conflictos', 'eliminado_remoto_en'],
+  ['registros', 'base'],
+] as const;
 
 /** Antes de distinguir cuentas había un solo cursor para todo el teléfono. */
 const CLAVE_CURSOR_ANTIGUA = 'cursor_sincronizacion';
@@ -102,6 +112,7 @@ interface FilaRegistro {
   readonly actualizado_en: string;
   readonly eliminado_en: string | null;
   readonly dispositivo_id: string | null;
+  readonly base: string | null;
 }
 
 interface FilaConflicto {
@@ -115,6 +126,7 @@ interface FilaConflicto {
   readonly sobre_remoto: string;
   readonly creado_en: string;
   readonly metadatos_remotos: string | null;
+  readonly eliminado_remoto_en: string | null;
 }
 
 function aRegistro(fila: FilaRegistro): RegistroLocal {
@@ -131,6 +143,7 @@ function aRegistro(fila: FilaRegistro): RegistroLocal {
     actualizadoEn: fila.actualizado_en,
     eliminadoEn: fila.eliminado_en,
     dispositivoId: fila.dispositivo_id,
+    ...(fila.base === null ? {} : { base: JSON.parse(fila.base) as VersionRegistro }),
   };
 }
 
@@ -147,6 +160,7 @@ function aConflicto(fila: FilaConflicto): ConflictoLocal {
     ...(fila.metadatos_remotos === null
       ? {}
       : { metadatosRemotos: JSON.parse(fila.metadatos_remotos) as Metadatos }),
+    ...(fila.eliminado_remoto_en === null ? {} : { eliminadoRemotoEn: fila.eliminado_remoto_en }),
     creadoEn: fila.creado_en,
   };
 }
@@ -158,9 +172,11 @@ function aConflicto(fila: FilaConflicto): ConflictoLocal {
  * columna nueva hay que añadirla aparte.
  */
 async function ponerAlDia(ejecutor: EjecutorSql): Promise<void> {
-  const columnas = await ejecutor.todos<{ name: string }>('pragma table_info(conflictos)');
-  if (!columnas.some((columna) => columna.name === 'metadatos_remotos')) {
-    await ejecutor.ejecutar('alter table conflictos add column metadatos_remotos text');
+  for (const [tabla, columna] of COLUMNAS_NUEVAS) {
+    const columnas = await ejecutor.todos<{ name: string }>(`pragma table_info(${tabla})`);
+    if (!columnas.some(({ name }) => name === columna)) {
+      await ejecutor.ejecutar(`alter table ${tabla} add column ${columna} text`);
+    }
   }
   // No se sabe de qué cuenta era. Sin él se vuelve a pedir todo una vez, y lo
   // que ya se tenía se reconoce por su revisión y no cambia.
@@ -200,6 +216,7 @@ export async function crearAlmacenSqlite(
         registro.actualizadoEn,
         registro.eliminadoEn,
         registro.dispositivoId,
+        registro.base === undefined ? null : JSON.stringify(registro.base),
       ];
 
       // Un mismo registro se guarda muchas veces según avanza su estado, así
@@ -207,8 +224,9 @@ export async function crearAlmacenSqlite(
       await ejecutor.correr(
         `insert into registros (
            tipo_entidad, id, usuario_id, sobre, metadatos, version,
-           revision_remota, estado, creado_en, actualizado_en, eliminado_en, dispositivo_id
-         ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           revision_remota, estado, creado_en, actualizado_en, eliminado_en, dispositivo_id,
+           base
+         ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          on conflict (tipo_entidad, id) do update set
            usuario_id      = excluded.usuario_id,
            sobre           = excluded.sobre,
@@ -218,7 +236,8 @@ export async function crearAlmacenSqlite(
            estado          = excluded.estado,
            actualizado_en  = excluded.actualizado_en,
            eliminado_en    = excluded.eliminado_en,
-           dispositivo_id  = excluded.dispositivo_id`,
+           dispositivo_id  = excluded.dispositivo_id,
+           base            = excluded.base`,
         parametros,
       );
     },
@@ -243,6 +262,37 @@ export async function crearAlmacenSqlite(
       return filas.map(aRegistro);
     },
 
+    async listarEliminados() {
+      const filas = await ejecutor.todos<FilaRegistro>(
+        `select * from registros
+          where eliminado_en is not null and usuario_id = ?
+          order by eliminado_en desc`,
+        [usuarioId],
+      );
+      return filas.map(aRegistro);
+    },
+
+    async listarDetenidos() {
+      const filas = await ejecutor.todos<FilaRegistro>(
+        `select * from registros
+          where estado = 'conflicto' and usuario_id = ?
+          order by actualizado_en asc`,
+        [usuarioId],
+      );
+      return filas.map(aRegistro);
+    },
+
+    async quitar(tipoEntidad, id) {
+      await ejecutor.correr(
+        'delete from registros where tipo_entidad = ? and id = ? and usuario_id = ?',
+        [tipoEntidad, id, usuarioId],
+      );
+      await ejecutor.correr(
+        'delete from conflictos where tipo_entidad = ? and entidad_id = ? and usuario_id = ?',
+        [tipoEntidad, id, usuarioId],
+      );
+    },
+
     async pendientesDeEnvio() {
       const filas = await ejecutor.todos<FilaRegistro>(
         `select * from registros
@@ -258,14 +308,16 @@ export async function crearAlmacenSqlite(
       await ejecutor.correr(
         `insert into conflictos (
            id, usuario_id, tipo_entidad, entidad_id, version_local,
-           version_remota, sobre_local, sobre_remoto, creado_en, metadatos_remotos
-         ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           version_remota, sobre_local, sobre_remoto, creado_en, metadatos_remotos,
+           eliminado_remoto_en
+         ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          on conflict (id) do update set
            version_local     = excluded.version_local,
            version_remota    = excluded.version_remota,
            sobre_local       = excluded.sobre_local,
            sobre_remoto      = excluded.sobre_remoto,
-           metadatos_remotos = excluded.metadatos_remotos`,
+           metadatos_remotos = excluded.metadatos_remotos,
+           eliminado_remoto_en = excluded.eliminado_remoto_en`,
         [
           conflicto.id,
           conflicto.usuarioId,
@@ -279,6 +331,7 @@ export async function crearAlmacenSqlite(
           conflicto.metadatosRemotos === undefined
             ? null
             : JSON.stringify(conflicto.metadatosRemotos),
+          conflicto.eliminadoRemotoEn ?? null,
         ],
       );
     },

@@ -37,6 +37,16 @@ export type EstadoSincronizacion = (typeof ESTADOS_SINCRONIZACION)[number];
 
 export type OperacionSincronizacion = 'create' | 'update' | 'delete';
 
+/** Lo que dice un registro, sin nada de cómo se sincroniza. */
+export interface VersionRegistro {
+  readonly sobre: SobreCifrado;
+  readonly metadatos: Metadatos;
+  readonly eliminadoEn: string | null;
+}
+
+/** Cuánto espera algo en la papelera. El servidor impone el mismo plazo. */
+export const DIAS_DE_PAPELERA = 30;
+
 /** Fila tal y como se almacena en el dispositivo. */
 export interface RegistroLocal {
   readonly id: string;
@@ -53,6 +63,12 @@ export interface RegistroLocal {
   readonly actualizadoEn: string;
   readonly eliminadoEn: string | null;
   readonly dispositivoId: string | null;
+  /**
+   * La última versión que confirmó el servidor, mientras haya cambios sin
+   * subir. Es lo que permite saber quién cambió qué si otro dispositivo
+   * escribe a la vez.
+   */
+  readonly base?: VersionRegistro | undefined;
 }
 
 /** Conflicto pendiente de decisión del usuario. */
@@ -68,6 +84,8 @@ export interface ConflictoLocal {
   readonly sobreRemoto: SobreCifrado;
   /** Los datos en claro de la otra versión. Falta en los guardados antes de existir. */
   readonly metadatosRemotos?: Metadatos;
+  /** Cuándo se borró en el otro dispositivo. Falta si allí sigue existiendo. */
+  readonly eliminadoRemotoEn?: string;
   readonly creadoEn: string;
 }
 
@@ -85,6 +103,17 @@ export interface AlmacenLocal {
     tipoEntidad: string,
     opciones?: { readonly incluirEliminados?: boolean },
   ): Promise<readonly RegistroLocal[]>;
+  /** Todo lo que está en la papelera, de cualquier tipo. Lo último, primero. */
+  listarEliminados(): Promise<readonly RegistroLocal[]>;
+  /** Lo que no se sube hasta que la persona decida algo. */
+  listarDetenidos(): Promise<readonly RegistroLocal[]>;
+  /**
+   * Borra un registro **de verdad**, con su conflicto si lo tenía.
+   *
+   * Solo para lo que ya cumplió su plazo en la papelera. Lo que borra una
+   * persona se marca, no se quita (invariante 6).
+   */
+  quitar(tipoEntidad: string, id: string): Promise<void>;
   /** Registros con cambios sin enviar, en el orden en que deben enviarse. */
   pendientesDeEnvio(): Promise<readonly RegistroLocal[]>;
   guardarConflicto(conflicto: ConflictoLocal): Promise<void>;

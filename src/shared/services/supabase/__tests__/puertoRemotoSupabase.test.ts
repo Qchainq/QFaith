@@ -40,7 +40,7 @@ function crearTransporte(respuestas: RespuestaPreparada[]) {
       // La descarga consulta todas las tablas registradas. Las que la prueba
       // no prepara responden vacío; cualquier otra petición sin respuesta sí
       // es un error, para que un envío inesperado no pase desapercibido.
-      if (String(url).includes('sync_revision=gt.')) {
+      if (/[?&](sync_)?revision=gt\./.test(String(url))) {
         return { status: 200, text: async () => '[]' } as Response;
       }
       throw new Error(`Petición inesperada: ${init?.method} ${String(url)}`);
@@ -113,7 +113,13 @@ describe('envío de cambios', () => {
 
     const [resultado] = await puerto.enviar([cambio({ operacion: 'create', versionBase: 0 })]);
 
-    expect(resultado).toEqual({ estado: 'aceptado', id: ENTIDAD, revision: 9, version: 1 });
+    expect(resultado).toMatchObject({
+      estado: 'aceptado',
+      id: ENTIDAD,
+      revision: 9,
+      version: 1,
+      eliminadoEn: null,
+    });
     expect(peticiones[0]?.metodo).toBe('POST');
     expect(peticiones[0]?.url).toContain('/rest/v1/journal_entries');
     expect(peticiones[0]?.cabeceras.Prefer).toBe('return=representation');
@@ -130,7 +136,13 @@ describe('envío de cambios', () => {
 
     const [resultado] = await puerto.enviar([cambio({ versionBase: 3 })]);
 
-    expect(resultado).toEqual({ estado: 'aceptado', id: ENTIDAD, revision: 17, version: 4 });
+    expect(resultado).toMatchObject({
+      estado: 'aceptado',
+      id: ENTIDAD,
+      revision: 17,
+      version: 4,
+      eliminadoEn: null,
+    });
     expect(peticiones[0]?.metodo).toBe('PATCH');
     // Sin este filtro no hay concurrencia optimista y el invariante 5 se
     // incumple en silencio.
@@ -196,7 +208,13 @@ describe('cuando la escritura no afecta a ninguna fila', () => {
 
     const [resultado] = await puerto.enviar([cambio({ versionBase: 3 })]);
 
-    expect(resultado).toEqual({ estado: 'aceptado', id: ENTIDAD, revision: 21, version: 4 });
+    expect(resultado).toMatchObject({
+      estado: 'aceptado',
+      id: ENTIDAD,
+      revision: 21,
+      version: 4,
+      eliminadoEn: null,
+    });
   });
 
   it('no confunde un borrado reenviado con una actualización aceptada', async () => {
@@ -212,7 +230,7 @@ describe('cuando la escritura no afecta a ninguna fila', () => {
     expect(resultado?.estado).toBe('conflicto');
   });
 
-  it('rechaza sin reintento cuando la fila no existe', async () => {
+  it('avisa cuando la fila ya no existe, para que se vuelva a crear', async () => {
     const { puerto } = crearPuerto([
       { estado: 200, cuerpo: [] },
       { estado: 200, cuerpo: [] },
@@ -220,10 +238,53 @@ describe('cuando la escritura no afecta a ninguna fila', () => {
 
     const [resultado] = await puerto.enviar([cambio()]);
 
+    expect(resultado).toEqual({ estado: 'ausente', id: ENTIDAD });
+  });
+
+  it('el conflicto dice si la otra versión está borrada', async () => {
+    const { puerto } = crearPuerto([
+      { estado: 200, cuerpo: [] },
+      {
+        estado: 200,
+        cuerpo: [filaRemota({ version: 9, deleted_at: '2026-08-01T00:00:00+00:00' })],
+      },
+    ]);
+
+    const [resultado] = await puerto.enviar([cambio()]);
+
+    expect(resultado).toMatchObject({
+      estado: 'conflicto',
+      revisionRemota: 17,
+      versionRemota: 9,
+      eliminadoRemotoEn: '2026-08-01T00:00:00+00:00',
+    });
+  });
+
+  it('con el mismo texto y otros datos no es un reenvío: lo cambió otro', async () => {
+    // Darlo por enviado perdería lo de aquí y escondería lo de allí.
+    const { puerto } = crearPuerto([
+      { estado: 200, cuerpo: [] },
+      { estado: 200, cuerpo: [filaRemota({ is_favorite: true, last_modified_device_id: 'otro' })] },
+    ]);
+
+    const [resultado] = await puerto.enviar([cambio()]);
+
+    expect(resultado?.estado).toBe('conflicto');
+  });
+
+  it('un duplicado que no es de este identificador se rechaza del todo', async () => {
+    // Reintentarlo daría lo mismo cada vez.
+    const { puerto } = crearPuerto([
+      { estado: 409, cuerpo: { code: '23505' } },
+      { estado: 200, cuerpo: [] },
+    ]);
+
+    const [resultado] = await puerto.enviar([cambio({ operacion: 'create', versionBase: 0 })]);
+
     expect(resultado).toEqual({
       estado: 'rechazado',
       id: ENTIDAD,
-      motivo: 'ausente',
+      motivo: '23505',
       reintentable: false,
     });
   });
@@ -236,7 +297,13 @@ describe('cuando la escritura no afecta a ninguna fila', () => {
 
     const [resultado] = await puerto.enviar([cambio({ operacion: 'create', versionBase: 0 })]);
 
-    expect(resultado).toEqual({ estado: 'aceptado', id: ENTIDAD, revision: 5, version: 1 });
+    expect(resultado).toMatchObject({
+      estado: 'aceptado',
+      id: ENTIDAD,
+      revision: 5,
+      version: 1,
+      eliminadoEn: null,
+    });
   });
 });
 
@@ -302,7 +369,13 @@ describe('tablas que no guardan el sobre en las columnas comunes', () => {
 
     const [resultado] = await puerto.enviar([inscripcion]);
 
-    expect(resultado).toEqual({ estado: 'aceptado', id: ENTIDAD, revision: 9, version: 1 });
+    expect(resultado).toMatchObject({
+      estado: 'aceptado',
+      id: ENTIDAD,
+      revision: 9,
+      version: 1,
+      eliminadoEn: null,
+    });
   });
 
   it('y no da por suyo lo que cambió otro dispositivo', async () => {
@@ -373,7 +446,12 @@ describe('un intento anterior que llegó sin que nos enteráramos', () => {
       {
         estado: 200,
         cuerpo: [
-          filaRemota({ version: 1, content_hash: 'lo-primero', last_modified_device_id: MOVIL }),
+          filaRemota({
+            version: 1,
+            encrypted_payload: 'otro-criptograma',
+            content_hash: 'lo-primero',
+            last_modified_device_id: MOVIL,
+          }),
         ],
       },
       { estado: 200, cuerpo: [filaRemota({ version: 2, sync_revision: 30 })] },
@@ -381,7 +459,13 @@ describe('un intento anterior que llegó sin que nos enteráramos', () => {
 
     const [resultado] = await puerto.enviar([cambio({ operacion: 'create', versionBase: 0 })]);
 
-    expect(resultado).toEqual({ estado: 'aceptado', id: ENTIDAD, revision: 30, version: 2 });
+    expect(resultado).toMatchObject({
+      estado: 'aceptado',
+      id: ENTIDAD,
+      revision: 30,
+      version: 2,
+      eliminadoEn: null,
+    });
     expect(peticiones[2]?.metodo).toBe('PATCH');
     expect(peticiones[2]?.url).toContain('version=eq.1');
   });
@@ -391,7 +475,14 @@ describe('un intento anterior que llegó sin que nos enteráramos', () => {
       { estado: 200, cuerpo: [] },
       {
         estado: 200,
-        cuerpo: [filaRemota({ version: 4, content_hash: 'x', last_modified_device_id: 'otro' })],
+        cuerpo: [
+          filaRemota({
+            version: 4,
+            encrypted_payload: 'otro-criptograma',
+            content_hash: 'x',
+            last_modified_device_id: 'otro',
+          }),
+        ],
       },
     ]);
 
@@ -453,6 +544,105 @@ describe('un registro que el servidor no admite', () => {
     const { puerto } = crearPuerto([{ estado, cuerpo: null }]);
 
     await expect(puerto.enviar([cambio()])).rejects.toMatchObject({ codigo: `REST_${estado}` });
+  });
+});
+
+describe('un 409 no detiene lo demás', () => {
+  it.each([
+    ['ya hay otro igual', '23505', false],
+    ['apunta a algo que aún no ha subido', '23503', true],
+  ])('al editar, %s', async (_caso, codigo, reintentable) => {
+    const { puerto, peticiones } = crearPuerto([
+      { estado: 409, cuerpo: { code: codigo } },
+      { estado: 200, cuerpo: [filaRemota({ id: 'otra' })] },
+    ]);
+
+    const resultados = await puerto.enviar([cambio(), cambio({ id: 'otra' })]);
+
+    expect(resultados[0]).toEqual({
+      estado: 'rechazado',
+      id: ENTIDAD,
+      motivo: codigo,
+      reintentable,
+    });
+    expect(resultados[1]?.estado).toBe('aceptado');
+    expect(peticiones).toHaveLength(2);
+  });
+
+  it('al crear algo que cuelga de lo que aún no está arriba, se reintenta', async () => {
+    const { puerto } = crearPuerto([{ estado: 409, cuerpo: { code: '23503' } }]);
+
+    const [resultado] = await puerto.enviar([cambio({ operacion: 'create', versionBase: 0 })]);
+
+    expect(resultado).toMatchObject({ estado: 'rechazado', reintentable: true });
+  });
+});
+
+describe('la marca de borrado', () => {
+  it('va siempre: sin ella, lo que se saca de la papelera seguiría borrado arriba', async () => {
+    const { puerto, peticiones } = crearPuerto([{ estado: 200, cuerpo: [filaRemota()] }]);
+
+    await puerto.enviar([cambio()]);
+
+    expect(peticiones[0]?.cuerpo).toHaveProperty('deleted_at', null);
+  });
+
+  it('la que vale es la que devuelve el servidor', async () => {
+    const { puerto } = crearPuerto([
+      { estado: 200, cuerpo: [filaRemota({ deleted_at: '2026-08-02T10:00:03+00:00' })] },
+    ]);
+
+    const [resultado] = await puerto.enviar([cambio({ operacion: 'delete' })]);
+
+    expect(resultado).toMatchObject({ eliminadoEn: '2026-08-02T10:00:03+00:00' });
+  });
+});
+
+describe('lo que cumplió su plazo en la papelera', () => {
+  const conPurgas = (estado: number, cuerpo: unknown) =>
+    crearPuertoRemotoSupabase({
+      transporte: (async (url: string) =>
+        ({
+          status: String(url).includes('/purged_records?') ? estado : 200,
+          text: async () =>
+            JSON.stringify(
+              String(url).includes('/purged_records?')
+                ? cuerpo
+                : String(url).includes('/journal_entries?')
+                  ? [filaRemota({ sync_revision: 8 })]
+                  : [],
+            ),
+        }) as Response) as unknown as typeof fetch,
+      proveerToken: async () => 'token',
+      url: 'https://proyecto.supabase.co',
+      claveAnonima: 'clave',
+      usuarioId: USUARIO,
+    });
+
+  it('baja en su sitio, por orden de revisión', async () => {
+    const puerto = conPurgas(200, [{ entity_type: 'prayers', entity_id: 'p1', revision: 5 }]);
+
+    const { cambios, revisionFinal } = await puerto.descargar({ desdeRevision: 0, limite: 10 });
+
+    expect(cambios.map((c) => [c.operacion, c.tipoEntidad, c.id])).toEqual([
+      ['purge', 'prayers', 'p1'],
+      ['update', 'journal_entries', ENTIDAD],
+    ]);
+    expect(revisionFinal).toBe(8);
+  });
+
+  it('si el servidor aún no tiene esa tabla, se sincroniza igual', async () => {
+    const puerto = conPurgas(404, { code: 'PGRST205' });
+
+    const { cambios } = await puerto.descargar({ desdeRevision: 0, limite: 10 });
+
+    expect(cambios).toHaveLength(1);
+  });
+
+  it('cualquier otro fallo sí corta: seguir se saltaría esas purgas', async () => {
+    const puerto = conPurgas(500, {});
+
+    await expect(puerto.descargar({ desdeRevision: 0, limite: 10 })).rejects.toThrow();
   });
 });
 

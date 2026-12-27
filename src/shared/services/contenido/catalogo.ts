@@ -1,0 +1,44 @@
+// Los tipos de contenido que existen y con qué clave se abre cada uno.
+//
+// Lo usan las funciones que tratan **todo** lo de la persona y no un módulo
+// concreto: la copia para llevarse, los cambios por decidir y la papelera. La
+// tabla se escribe y no se deduce: deducirla —por prefijo del nombre, por
+// ejemplo— haría que un tipo nuevo se quedara fuera de las tres sin que nadie
+// lo notara.
+import type { DominioCifrado } from '@shared/services/crypto/tipos';
+
+export const DOMINIO_POR_TIPO = {
+  journal_entries: 'diario',
+  prayers: 'oracion',
+  prayer_updates: 'oracion',
+  habits: 'habito',
+  habit_logs: 'habito',
+  bible_notes: 'notaBiblica',
+  bible_highlights: 'notaBiblica',
+  bible_bookmarks: 'notaBiblica',
+  life_library_items: 'bibliotecaVida',
+  memorials: 'memorial',
+  ai_conversations: 'ia',
+  ai_messages: 'ia',
+  sermon_notes: 'notaSermon',
+  sermon_actions: 'notaSermon',
+  spiritual_pulses: 'pulso',
+  user_reading_plans: 'planes',
+  reading_progress: 'planes',
+  private_media: 'medios',
+} as const satisfies Readonly<Record<string, DominioCifrado>>;
+
+export type TipoContenido = keyof typeof DOMINIO_POR_TIPO;
+
+export const TIPOS_DE_CONTENIDO = Object.keys(DOMINIO_POR_TIPO) as readonly TipoContenido[];
+
+export const esTipoDeContenido = (tipo: string): tipo is TipoContenido =>
+  Object.hasOwn(DOMINIO_POR_TIPO, tipo);
+
+/**
+ * Los que se calculan a partir de otros.
+ *
+ * La ficha de la Biblioteca de Vida es un resumen de algo que vive en otro
+ * módulo, y se rehace sola. Ni se pregunta por ella ni se restaura.
+ */
+export const TIPOS_DERIVADOS: readonly TipoContenido[] = ['life_library_items'];

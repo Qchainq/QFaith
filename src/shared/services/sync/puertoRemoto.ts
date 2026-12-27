@@ -27,13 +27,25 @@ export type ResultadoCambio =
       readonly id: string;
       readonly revision: number;
       readonly version: number;
+      /** Desde cuándo está en la papelera, según el reloj del servidor. */
+      readonly eliminadoEn: string | null;
     }
   | {
       readonly estado: 'conflicto';
       readonly id: string;
+      readonly revisionRemota: number;
       readonly versionRemota: number;
       readonly sobreRemoto: SobreCifrado;
       readonly metadatosRemotos: Metadatos;
+      readonly eliminadoRemotoEn: string | null;
+    }
+  | {
+      /**
+       * El servidor no tiene ese registro: o nunca llegó, o ya cumplió su
+       * plazo en la papelera.
+       */
+      readonly estado: 'ausente';
+      readonly id: string;
     }
   | {
       readonly estado: 'rechazado';
@@ -46,7 +58,8 @@ export type ResultadoCambio =
 export interface CambioEntrante {
   readonly id: string;
   readonly tipoEntidad: string;
-  readonly operacion: OperacionSincronizacion;
+  /** `purge`: cumplió su plazo en la papelera y ya no existe. */
+  readonly operacion: OperacionSincronizacion | 'purge';
   readonly revision: number;
   readonly version: number;
   readonly sobre: SobreCifrado | null;

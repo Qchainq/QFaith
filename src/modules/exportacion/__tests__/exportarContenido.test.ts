@@ -11,6 +11,7 @@
 //      pensando que es «solo mi diario»; si llevara la clave dentro estaría
 //      entregando también todo lo que suba en el futuro.
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
+import { DOMINIO_POR_TIPO, TIPOS_DE_CONTENIDO } from '@shared/services/contenido/catalogo';
 import {
   cifrar,
   crearClaveContenido,
@@ -48,7 +49,7 @@ import {
 
 import { MAPEO_ENTIDADES } from '@shared/services/supabase/puertoRemotoSupabase';
 
-import { comoTexto, exportarContenido, MODULOS_EXPORTABLES } from '../use-cases/exportarContenido';
+import { comoTexto, exportarContenido } from '../use-cases/exportarContenido';
 import { CAMPOS_PROHIBIDOS, nombreDeArchivo } from '../models/exportacion';
 
 const USUARIO = 'usuario-1';
@@ -137,7 +138,7 @@ describe('cobertura de módulos', () => {
       TIPO_PROGRESO,
       TIPO_ARCHIVO,
     ];
-    const exportables = new Set(MODULOS_EXPORTABLES.map((modulo) => modulo.tipo));
+    const exportables = new Set<string>(TIPOS_DE_CONTENIDO);
 
     const olvidados = tiposReales.filter((tipo) => !exportables.has(tipo));
     expect(olvidados).toEqual([]);
@@ -146,16 +147,14 @@ describe('cobertura de módulos', () => {
   it('y todos saben a qué tabla sincronizarse', () => {
     // Un tipo sin tabla no solo se queda en el teléfono: su error corta la
     // ronda y deja sin copia todo lo demás.
-    const sinTabla = MODULOS_EXPORTABLES.map((modulo) => modulo.tipo).filter(
-      (tipo) => MAPEO_ENTIDADES[tipo] === undefined,
-    );
+    const sinTabla = TIPOS_DE_CONTENIDO.filter((tipo) => MAPEO_ENTIDADES[tipo] === undefined);
     expect(sinTabla).toEqual([]);
   });
 
   it('no exporta tipos que no existen', async () => {
     // Al revés también importa: una línea sobrante produce un módulo vacío en
     // el archivo y hace dudar de si falta contenido o si nunca lo hubo.
-    const tiposReales = new Set([
+    const tiposReales = new Set<string>([
       TIPO_ENTRADA_DIARIO,
       TIPO_PETICION,
       TIPO_AVANCE,
@@ -176,15 +175,13 @@ describe('cobertura de módulos', () => {
       TIPO_ARCHIVO,
     ]);
 
-    const sobrantes = MODULOS_EXPORTABLES.map((m) => m.tipo).filter(
-      (tipo) => !tiposReales.has(tipo),
-    );
+    const sobrantes = TIPOS_DE_CONTENIDO.filter((tipo) => !tiposReales.has(tipo));
     expect(sobrantes).toEqual([]);
   });
 
   it('cada módulo declara un dominio que existe', () => {
     const dominios = new Set<string>(DOMINIOS_CIFRADO);
-    const invalidos = MODULOS_EXPORTABLES.filter((m) => !dominios.has(m.dominio));
+    const invalidos = Object.values(DOMINIO_POR_TIPO).filter((dominio) => !dominios.has(dominio));
     expect(invalidos).toEqual([]);
   });
 });
@@ -357,7 +354,7 @@ describe('qué se lleva', () => {
 
     const exportacion = await exportar();
 
-    expect(exportacion.modulos).toHaveLength(MODULOS_EXPORTABLES.length);
+    expect(exportacion.modulos).toHaveLength(TIPOS_DE_CONTENIDO.length);
     expect(exportacion.ilegiblesEnTotal).toBe(0);
   });
 

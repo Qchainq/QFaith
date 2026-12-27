@@ -19,6 +19,7 @@ import { z } from 'zod';
 
 import type { Metadatos, OperacionSincronizacion, ValorMetadato } from '@shared/database/tipos';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
+import { mismaVersion } from '@shared/services/sync/fusion';
 import type {
   CambioEntrante,
   CambioSaliente,
@@ -211,6 +212,20 @@ const COLUMNAS_DE_SOBRE = [
   'content_hash',
 ] as const;
 
+/**
+ * Lo que ya cumplió su plazo en la papelera y no existe en ninguna tabla.
+ *
+ * Sin esta lista, un teléfono que estuvo un mes apagado seguiría enseñando
+ * algo que se borró en los demás.
+ */
+const TABLA_DE_PURGAS = 'purged_records';
+
+interface FilaPurga {
+  readonly entity_type: string;
+  readonly entity_id: string;
+  readonly revision: number;
+}
+
 /** Lo que recibe el dispositivo cuando no hay nada cifrado que abrir. */
 const SOBRE_VACIO: SobreCifrado = {
   encryptedPayload: '',
@@ -313,19 +328,29 @@ function metadatosDe(fila: FilaRemota, mapeo: MapeoEntidad): Metadatos {
   return metadatos;
 }
 
+/** Solo importa si está borrado, no cuándo: la fecha la pone el servidor. */
+const BORRADO = 'borrado';
+
 /**
  * ¿Lo que tiene el servidor es justo lo que acabamos de mandar?
  *
- * Con el sobre en sus columnas lo dice el resumen del contenido. Donde no hay
- * sobre, o el resumen es el del archivo y no el de la ficha, se comparan los
- * datos: el motor los manda siempre todos.
+ * Se mira el texto **y** los datos. Con solo el texto, que otro dispositivo
+ * marcara la oración como respondida parecería cosa nuestra: se daría por
+ * enviado lo de aquí y no llegaría ni lo uno ni lo otro.
  */
-function traeLoMismo(remota: FilaRemota, cambio: CambioSaliente, mapeo: MapeoEntidad): boolean {
-  if (mapeo.sobre === undefined) return remota.content_hash === cambio.sobre.contentHash;
-  return mapeo.columnasMetadatos.every(
-    (columna) => (remota[columna] ?? null) === (cambio.metadatos[columna] ?? null),
+const traeLoMismo = (remota: FilaRemota, cambio: CambioSaliente, mapeo: MapeoEntidad): boolean =>
+  mismaVersion(
+    {
+      sobre: cambio.sobre,
+      metadatos: cambio.metadatos,
+      eliminadoEn: cambio.operacion === 'delete' ? BORRADO : null,
+    },
+    {
+      sobre: sobreDe(remota, mapeo),
+      metadatos: metadatosDe(remota, mapeo),
+      eliminadoEn: remota.deleted_at,
+    },
   );
-}
 
 function cambioEntranteDe(fila: FilaRemota, tipoEntidad: string): CambioEntrante {
   const mapeo = mapeoDe(tipoEntidad);
@@ -396,20 +421,17 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
     const remota = await leerRemota(cambio.tipoEntidad, cambio.id);
 
     if (remota === null) {
-      // Nada que actualizar: la creación nunca llegó o la fila no es
-      // alcanzable para este usuario. No tiene sentido reintentarlo igual.
-      return {
-        estado: 'rechazado',
-        id: cambio.id,
-        motivo: 'ausente',
-        reintentable: false,
-      };
+      // Al crear, que esté duplicado y no lo encontremos significa que lo que
+      // se repite no es el identificador sino otra cosa que la tabla exige
+      // única. Reintentarlo daría siempre lo mismo.
+      if (cambio.operacion === 'create') {
+        return { estado: 'rechazado', id: cambio.id, motivo: '23505', reintentable: false };
+      }
+      return { estado: 'ausente', id: cambio.id };
     }
 
     const yaEsNuestro =
-      remota.version === cambio.versionBase + 1 &&
-      traeLoMismo(remota, cambio, mapeo) &&
-      (cambio.operacion === 'delete') === (remota.deleted_at !== null);
+      remota.version === cambio.versionBase + 1 && traeLoMismo(remota, cambio, mapeo);
 
     if (yaEsNuestro) {
       return {
@@ -417,6 +439,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
         id: cambio.id,
         revision: remota.sync_revision,
         version: remota.version,
+        eliminadoEn: remota.deleted_at,
       };
     }
 
@@ -439,9 +462,11 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
     return {
       estado: 'conflicto',
       id: cambio.id,
+      revisionRemota: remota.sync_revision,
       versionRemota: remota.version,
       sobreRemoto: sobreDe(remota, mapeo),
       metadatosRemotos: metadatosDe(remota, mapeo),
+      eliminadoRemotoEn: remota.deleted_at,
     };
   }
 
@@ -460,7 +485,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
     cambio: CambioSaliente,
     operacion: string,
   ): ResultadoCambio {
-    if (respuesta.estado !== 400 && respuesta.estado !== 404) {
+    if (![400, 404, 409].includes(respuesta.estado)) {
       throw rest.comoError(respuesta, operacion);
     }
     return {
@@ -468,7 +493,9 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
       id: cambio.id,
       // Solo el código: el texto de Postgres puede citar el valor.
       motivo: respuesta.codigo ?? String(respuesta.estado),
-      reintentable: true,
+      // Ya hay otro igual: seguirá habiéndolo. Que apunte a algo que no está
+      // (23503) sí puede arreglarse solo, si es que aún no ha subido.
+      reintentable: respuesta.codigo !== '23505',
     };
   }
 
@@ -485,7 +512,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
 
       // 23505 es clave duplicada: la fila ya existe. Casi siempre es el
       // reenvío de una creación cuya respuesta se perdió.
-      if (respuesta.codigo === '23505' || respuesta.estado === 409) {
+      if (respuesta.codigo === '23505') {
         return desenlaceSinFilas(cambio);
       }
       if (respuesta.estado >= 400) {
@@ -501,18 +528,19 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
         id: cambio.id,
         revision: fila.sync_revision,
         version: fila.version,
+        eliminadoEn: fila.deleted_at,
       };
     }
 
     // Actualización y borrado comparten camino: los dos son un PATCH con el
-    // filtro de versión. El borrado solo añade la marca temporal.
+    // filtro de versión. Lo que cambia es la marca de borrado, y va siempre:
+    // sin ella, sacar algo de la papelera lo dejaría borrado en el servidor.
+    // La fecha que vale es la que pone él (migración 0022).
     const cuerpo = filaDe(cambio);
     // `id` y `user_id` no se reescriben: van en el filtro y en las políticas.
     delete cuerpo.id;
     delete cuerpo.user_id;
-    if (cambio.operacion === 'delete') {
-      cuerpo.deleted_at = ahora();
-    }
+    cuerpo.deleted_at = cambio.operacion === 'delete' ? ahora() : null;
 
     const respuesta = await rest.peticion<FilaRemota>({
       metodo: 'PATCH',
@@ -536,7 +564,37 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
       id: cambio.id,
       revision: fila.sync_revision,
       version: fila.version,
+      eliminadoEn: fila.deleted_at,
     };
+  }
+
+  /** Lo purgado desde la última vez. */
+  async function descargarPurgas(
+    desdeRevision: number,
+    limite: number,
+  ): Promise<readonly CambioEntrante[]> {
+    const respuesta = await rest.peticion<FilaPurga>({
+      metodo: 'GET',
+      ruta:
+        `/${TABLA_DE_PURGAS}?revision=gt.${desdeRevision}` +
+        `&select=entity_type,entity_id,revision&order=revision.asc&limit=${limite}`,
+    });
+    // La tabla es posterior a la aplicación (migración 0022). Mientras no esté
+    // no se ha purgado nada, y por eso no se puede dejar de sincronizar.
+    if (respuesta.estado === 404) return [];
+    if (respuesta.estado >= 400) {
+      throw rest.comoError(respuesta, `descargar:${TABLA_DE_PURGAS}`);
+    }
+    return respuesta.filas.map((fila) => ({
+      id: fila.entity_id,
+      tipoEntidad: fila.entity_type,
+      operacion: 'purge',
+      revision: fila.revision,
+      version: 0,
+      sobre: null,
+      metadatos: {},
+      eliminadoEn: null,
+    }));
   }
 
   return {
@@ -555,8 +613,8 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
       // Se pide `limite` de cada tabla y luego se recorta la unión. Como cada
       // consulta trae las revisiones más bajas de su tabla, el prefijo global
       // más bajo está necesariamente dentro de lo descargado.
-      const porTabla = await Promise.all(
-        Object.entries(MAPEO_ENTIDADES).map(async ([tipoEntidad, mapeo]) => {
+      const porTabla = await Promise.all([
+        ...Object.entries(MAPEO_ENTIDADES).map(async ([tipoEntidad, mapeo]) => {
           const respuesta = await rest.peticion<FilaRemota>({
             metodo: 'GET',
             ruta:
@@ -568,7 +626,8 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
           }
           return respuesta.filas.map((fila) => cambioEntranteDe(fila, tipoEntidad));
         }),
-      );
+        descargarPurgas(desdeRevision, limite),
+      ]);
 
       const cambios = porTabla
         .flat()

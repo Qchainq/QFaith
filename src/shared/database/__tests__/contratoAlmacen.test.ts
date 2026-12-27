@@ -132,6 +132,64 @@ describe.each(IMPLEMENTACIONES)('almacén $nombre', ({ crear }) => {
     });
   });
 
+  describe('la base de lo que está sin subir', () => {
+    const base = {
+      sobre: sobreFalso('confirmado'),
+      metadatos: { is_favorite: true, schedule_config: { dias: [1, 3] } },
+      eliminadoEn: null,
+    };
+
+    it('se guarda entera y se puede quitar', async () => {
+      await almacen.guardar(registro({ id: 'a', base }));
+      expect((await almacen.obtener(TIPO, 'a'))?.base).toEqual(base);
+
+      await almacen.guardar(registro({ id: 'a', base: undefined }));
+      expect((await almacen.obtener(TIPO, 'a'))?.base).toBeUndefined();
+    });
+  });
+
+  describe('papelera', () => {
+    it('junta lo borrado de todos los tipos, lo último primero', async () => {
+      await almacen.guardar(registro({ id: 'a', eliminadoEn: '2026-08-01T00:00:00.000Z' }));
+      await almacen.guardar(registro({ id: 'b' }));
+      await almacen.guardar(
+        registro({ id: 'c', tipoEntidad: 'prayers', eliminadoEn: '2026-08-02T00:00:00.000Z' }),
+      );
+
+      expect((await almacen.listarEliminados()).map(({ id }) => id)).toEqual(['c', 'a']);
+    });
+
+    it('quitar lo borra de verdad, con su conflicto, y nada más', async () => {
+      await almacen.guardar(registro({ id: 'a' }));
+      await almacen.guardar(registro({ id: 'a', tipoEntidad: 'prayers' }));
+      await almacen.guardar(registro({ id: 'b' }));
+      await almacen.guardarConflicto(conflicto('c1', 'a'));
+      await almacen.guardarConflicto({ ...conflicto('c2', 'a'), tipoEntidad: 'prayers' });
+      await almacen.guardarConflicto(conflicto('c3', 'b'));
+
+      await almacen.quitar(TIPO, 'a');
+
+      expect(await almacen.obtener(TIPO, 'a')).toBeNull();
+      expect(await almacen.obtener('prayers', 'a')).not.toBeNull();
+      expect(await almacen.obtener(TIPO, 'b')).not.toBeNull();
+      expect((await almacen.listarConflictos()).map(({ id }) => id)).toEqual(['c2', 'c3']);
+    });
+  });
+
+  describe('lo detenido', () => {
+    it('solo lo que espera una decisión, lo más antiguo primero', async () => {
+      await almacen.guardar(
+        registro({ id: 'a', estado: 'conflicto', actualizadoEn: '2026-08-02T00:00:00.000Z' }),
+      );
+      await almacen.guardar(registro({ id: 'b', estado: 'modificado' }));
+      await almacen.guardar(
+        registro({ id: 'c', estado: 'conflicto', actualizadoEn: '2026-08-01T00:00:00.000Z' }),
+      );
+
+      expect((await almacen.listarDetenidos()).map(({ id }) => id)).toEqual(['c', 'a']);
+    });
+  });
+
   describe('cola de envío', () => {
     it('respeta el orden eliminar, actualizar, crear', async () => {
       await almacen.guardar(registro({ id: 'nuevo', estado: 'nuevo' }));
@@ -197,6 +255,7 @@ describe.each(IMPLEMENTACIONES)('almacén $nombre', ({ crear }) => {
         sobreLocal: sobreFalso('local-nuevo'),
         sobreRemoto: sobreFalso('remoto-nuevo'),
         metadatosRemotos: { is_favorite: true },
+        eliminadoRemotoEn: '2026-08-01T00:00:00.000Z',
       };
       await almacen.guardarConflicto(masReciente);
 
@@ -282,12 +341,20 @@ describe('una base creada por una versión anterior', () => {
     const ejecutor = crearEjecutorNodeSqlite();
     const anterior = await crearAlmacenSqlite(ejecutor, USUARIO);
     await anterior.guardarConflicto(conflicto('c1', 'a'));
+    await anterior.guardar(registro({ id: 'a' }));
     await ejecutor.ejecutar('alter table conflictos drop column metadatos_remotos');
+    await ejecutor.ejecutar('alter table conflictos drop column eliminado_remoto_en');
+    await ejecutor.ejecutar('alter table registros drop column base');
 
     const almacen = await crearAlmacenSqlite(ejecutor, USUARIO);
 
     expect(await almacen.listarConflictos()).toEqual([conflicto('c1', 'a')]);
-    const nuevo = { ...conflicto('c2', 'b'), metadatosRemotos: { status: 'active' } };
+    expect(await almacen.obtener(TIPO, 'a')).toEqual(registro({ id: 'a' }));
+    const nuevo = {
+      ...conflicto('c2', 'b'),
+      metadatosRemotos: { status: 'active' },
+      eliminadoRemotoEn: '2026-08-01T00:00:00.000Z',
+    };
     await almacen.guardarConflicto(nuevo);
     expect(await almacen.listarConflictos()).toContainEqual(nuevo);
   });
@@ -315,6 +382,23 @@ describe('dos cuentas en el mismo teléfono', () => {
 
     // Y al volver la primera, lo suyo sigue pendiente de subir.
     expect(await primera.pendientesDeEnvio()).toHaveLength(1);
+  });
+
+  it('ni la papelera ni lo detenido de la otra, y quitar no la toca', async () => {
+    const { primera: mio, segunda: suyo } = await abrir();
+    const borrado = registro({
+      id: 'a',
+      estado: 'conflicto',
+      eliminadoEn: '2026-08-01T00:00:00.000Z',
+    });
+    await mio.guardar(borrado);
+    await mio.guardarConflicto(conflicto('c1', 'a'));
+
+    expect(await suyo.listarEliminados()).toEqual([]);
+    expect(await suyo.listarDetenidos()).toEqual([]);
+    await suyo.quitar(TIPO, 'a');
+    expect(await mio.listarEliminados()).toEqual([borrado]);
+    expect(await mio.listarConflictos()).toHaveLength(1);
   });
 
   it('cada una descarga desde donde se quedó ella', async () => {
