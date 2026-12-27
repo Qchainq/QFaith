@@ -58,9 +58,9 @@ src/
     components/   # Design System; el catálogo está en `qfaith-design-system`
     theme/        # tokens, tema, degradado, contraste y tamaño de pantalla
     services/     # servicios únicos: analitica, auth, crypto, ia, keys,
-                  # notificaciones, seguridad, storage, supabase, suscripcion, sync
+                  # notificaciones, red, seguridad, storage, supabase, suscripcion, sync
     database/     # almacén local (SQLite y en memoria), tipos y paginación
-    state/        # Zustand: sesión y sincronización
+    state/        # Zustand: sesión, sincronización y tema
     navigation/   # tipos de navegación y a dónde vuelve cada pantalla
     errores/      # ErrorApp y su clasificación
     i18n/         # español e inglés

@@ -27,8 +27,10 @@ import {
   crearMotorSincronizacion,
   type MotorSincronizacion,
 } from '@shared/services/sync/motorSincronizacion';
+import { useHayWifi } from '@shared/services/red/wifi';
 import { configuracion } from '@shared/constants/configuracion';
 
+import { useCopiaEnLaNube } from '@modules/perfil/hooks/usePerfil';
 import { crearRepositorioArchivos } from '@modules/archivos/repositories/repositorioArchivos';
 import {
   claveDeDominio,
@@ -36,7 +38,7 @@ import {
   envoltoriosAnteriores,
 } from '@shared/services/keys/servicioClaves';
 
-import { sincronizarConEstado } from '../use-cases/sincronizarConEstado';
+import { contarPorDecidir, sincronizarConEstado } from '../use-cases/sincronizarConEstado';
 
 export interface Sincronizacion {
   readonly motor: MotorSincronizacion;
@@ -110,6 +112,9 @@ export function ProveedorSincronizacion({
   sincronizarEnSegundoPlano = true,
 }: PropsProveedorSincronizacion) {
   const consultas = useQueryClient();
+  const { encendida, soloConWifi } = useCopiaEnLaNube(usuarioId);
+  const hayWifi = useHayWifi(encendida && soloConWifi);
+  const puedeSincronizar = encendida && (!soloConWifi || hayWifi);
   const [sincronizacion, setSincronizacion] = useState<Sincronizacion | null>(null);
 
   useEffect(() => {
@@ -138,9 +143,19 @@ export function ProveedorSincronizacion({
   // Se lanza al montar y después cada intervalo. Nunca bloquea la interfaz:
   // `sincronizarConEstado` no lanza y el resultado se cuenta en el estado
   // global, que es de donde lee el indicador.
+  //
+  // Con la copia en la nube apagada no va nada en ninguna de las dos
+  // direcciones: traer sin llevar haría creer que los dispositivos siguen al
+  // día. Lo que se escriba queda en la cola y sale al volver a encenderla. Lo
+  // mismo mientras se espera a una wifi.
   useEffect(() => {
     if (sincronizacion === null || !sincronizarEnSegundoPlano) return;
+    if (!puedeSincronizar) {
+      void contarPorDecidir(sincronizacion.motor).catch(() => undefined);
+      return;
+    }
 
+    let vigente = true;
     // Los archivos pendientes se suben en la misma vuelta. El repositorio se
     // construye aquí, dentro del efecto, porque necesita las claves de la
     // sesión y estas solo existen con la cuenta desbloqueada.
@@ -156,10 +171,10 @@ export function ProveedorSincronizacion({
         envoltoriosAnteriores,
         claveHash: () => clavesDerivadas().claveHash,
       });
-      await archivos.subirPendientes();
+      // La copia se ha podido apagar, o irse la wifi, mientras viajaba lo demás.
+      await archivos.subirPendientes(() => vigente);
     };
 
-    let vigente = true;
     const intentar = (): void => {
       if (!vigente) return;
       void sincronizarConEstado(sincronizacion.motor, undefined, [subirArchivosPendientes]).then(
@@ -183,7 +198,7 @@ export function ProveedorSincronizacion({
       vigente = false;
       clearInterval(temporizador);
     };
-  }, [sincronizacion, sincronizarEnSegundoPlano, consultas]);
+  }, [sincronizacion, sincronizarEnSegundoPlano, consultas, puedeSincronizar]);
 
   if (sincronizacion === null) {
     return <>{mientrasCarga}</>;

@@ -13,7 +13,7 @@ const recursos = {
   en: { translation: en },
 } as const;
 
-function idiomaDelDispositivo(): string {
+export function idiomaDelDispositivo(): string {
   const preferido = getLocales()[0]?.languageCode ?? configuracion.idiomas.porDefecto;
   return configuracion.idiomas.soportados.includes(preferido)
     ? preferido
@@ -31,6 +31,12 @@ export function inicializarI18n(): typeof i18n {
     });
   }
   return i18n;
+}
+
+/** Cambia el idioma de toda la aplicación. `null` es el del teléfono. */
+export async function aplicarIdioma(idioma: string | null): Promise<void> {
+  const destino = idioma ?? idiomaDelDispositivo();
+  if (i18n.language !== destino) await i18n.changeLanguage(destino);
 }
 
 export default i18n;

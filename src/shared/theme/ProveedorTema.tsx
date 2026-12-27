@@ -1,7 +1,10 @@
-// Proveedor del tema. Resuelve claro u oscuro según la preferencia del
-// sistema y expone los tokens a toda la aplicación.
+// Proveedor del tema. Resuelve claro u oscuro según lo que haya elegido la
+// persona o, si no eligió, según el sistema, y expone los tokens a toda la
+// aplicación.
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
+
+import { useEstadoApariencia } from '@shared/state/estadoApariencia';
 
 import {
   coloresClaro,
@@ -27,8 +30,9 @@ export interface Tema {
 const ContextoTema = createContext<Tema | undefined>(undefined);
 
 export function ProveedorTema({ children }: { readonly children: ReactNode }) {
-  const esquema = useColorScheme();
-  const esOscuro = esquema === 'dark';
+  const delSistema = useColorScheme();
+  const elegido = useEstadoApariencia((estado) => estado.tema);
+  const esOscuro = (elegido === 'system' ? delSistema : elegido) === 'dark';
 
   const tema = useMemo<Tema>(
     () => ({

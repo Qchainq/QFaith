@@ -36,6 +36,7 @@ const DIBUJOS = {
   apariencia: 'moon',
   idioma: 'globe',
   nube: 'cloud',
+  wifi: 'wifi',
   medir: 'bar-chart-2',
   // Acciones y señales.
   anadir: 'plus',

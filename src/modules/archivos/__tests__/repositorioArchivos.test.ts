@@ -235,6 +235,15 @@ describe('sin conexión', () => {
     await expect(repositorio.subirPendientes()).resolves.toBeDefined();
   });
 
+  it('si hay que parar, para, y lo que queda sube en la siguiente', async () => {
+    const { repositorio, subidas } = montar();
+    await adjuntarCarta(repositorio);
+
+    expect(await repositorio.subirPendientes(() => false)).toEqual({ subidos: 0, fallidos: 0 });
+    expect(subidas).toHaveLength(0);
+    expect(await repositorio.subirPendientes(() => true)).toEqual({ subidos: 1, fallidos: 0 });
+  });
+
   it('recuperada la red, lo pendiente sube y se marca', async () => {
     const { repositorio, subidas } = montar();
 

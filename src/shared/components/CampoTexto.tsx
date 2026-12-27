@@ -69,6 +69,7 @@ export function CampoTexto({
           accessibilityLabel={etiqueta}
           {...(hayError ? { accessibilityHint: error } : {})}
           placeholderTextColor={tema.colores.textoTenue}
+          keyboardAppearance={tema.esOscuro ? 'dark' : 'light'}
           style={[
             styles.campo,
             // Android centra el texto en vertical, también en los de varias líneas.

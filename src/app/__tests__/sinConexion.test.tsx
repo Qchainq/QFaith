@@ -8,10 +8,12 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
 import { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { getNetworkStateAsync, NetworkStateType } from 'expo-network';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { ScrollView } from 'react-native';
 
 import { Icono } from '@shared/components/Icono';
+import i18n from '@shared/i18n';
 import {
   borrarCuentaLocal,
   guardarCuentaLocal,
@@ -33,8 +35,9 @@ import {
 } from '@shared/services/seguridad/ajustesBloqueo';
 import { subirSobreRecuperacion } from '@shared/services/supabase/repositorioClaves';
 import { crearClienteRest } from '@shared/services/supabase/rest';
+import { useEstadoApariencia } from '@shared/state/estadoApariencia';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
-import { renderizar } from '@shared/testing/renderizar';
+import { renderizar, usarIdioma } from '@shared/testing/renderizar';
 
 import { Arranque } from '../Arranque';
 
@@ -65,6 +68,8 @@ const mockServidor: {
   sobres: FilaSobre[];
   /** Lo que se haya cambiado de los ajustes de partida. */
   ajustes: Record<string, unknown>;
+  /** Lo demás contesta y los ajustes no. */
+  ajustesCaidos: boolean;
   perfil: Record<string, unknown>;
   eliminacion: 'ninguna' | 'pedida' | 'ejecutada';
   diario: FilaDiario[];
@@ -81,6 +86,7 @@ const mockServidor: {
   guardada: true,
   sobres: [],
   ajustes: {},
+  ajustesCaidos: false,
   perfil: {},
   eliminacion: 'ninguna',
   diario: [],
@@ -311,6 +317,7 @@ const servidor: typeof fetch = async (entrada, opciones) => {
     return responder([{ id: 'dispositivo-1' }]);
   }
   if (ruta.startsWith('user_settings')) {
+    if (mockServidor.ajustesCaidos) return { status: 503, text: async () => '{}' } as Response;
     if (opciones?.method === 'POST') {
       Object.assign(mockServidor.ajustes, JSON.parse(String(opciones.body)));
     }
@@ -388,6 +395,10 @@ function abrirDesdeCero(): { cerrar: () => void } {
   return { cerrar: () => unmount() };
 }
 
+/** Si se ha enviado o pedido algo del diario al servidor. */
+const hablaronDelDiario = () =>
+  jest.mocked(fetch).mock.calls.some(([ruta]) => String(ruta).includes('journal_entries'));
+
 const inicio = () => screen.findByRole('button', { name: 'Diario espiritual' });
 
 async function escribirEnElDiario(titulo: string): Promise<void> {
@@ -407,6 +418,7 @@ beforeEach(async () => {
     guardada: true,
     sobres: [],
     ajustes: {},
+    ajustesCaidos: false,
     perfil: {},
     eliminacion: 'ninguna',
     diario: [],
@@ -423,7 +435,11 @@ beforeEach(async () => {
   await crearCuentaEnElServidor();
 });
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(async () => {
+  jest.restoreAllMocks();
+  useEstadoApariencia.setState({ tema: 'system' });
+  await usarIdioma('es');
+});
 
 it('abre en modo avión, deja leer lo de antes y escribir algo nuevo', async () => {
   const primera = abrirDesdeCero();
@@ -673,6 +689,103 @@ it('el nombre y los ajustes se cambian sin red, siguen al volver a abrir y llega
   await pulsar('Dejar «Claro»');
   expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
   await waitFor(() => expect(mockServidor.ajustes.theme).toBe('light'));
+});
+
+it('el tema y el idioma elegidos se notan, siguen al volver a abrir y se van al salir', async () => {
+  const pulsar = async (name: string | RegExp) =>
+    fireEvent.press(await screen.findByRole('button', { name }));
+  const tema = () => useEstadoApariencia.getState().tema;
+  const primera = abrirDesdeCero();
+  await inicio();
+  await pulsar(/^Perfil/);
+  await pulsar('Configuración');
+  await pulsar('Tema: Oscuro');
+  await waitFor(() => expect(tema()).toBe('dark'));
+  await pulsar('Volver');
+  await pulsar('Editar perfil');
+  await pulsar('Idioma: English');
+  await pulsar('Guardar');
+  // Toda la aplicación, no solo la pantalla donde se elige.
+  await screen.findByRole('button', { name: 'Edit profile' });
+  await screen.findByRole('button', { name: /^Home/ });
+  primera.cerrar();
+
+  // Al abrir ya está puesto en la pantalla de bloqueo, y sin red.
+  mockServidor.red = false;
+  await guardarAjustesBloqueo(mockUsuario.id, { pedirAlAbrir: true, segundosDeEspera: 0 });
+  useEstadoApariencia.setState({ tema: 'system' });
+  await usarIdioma('es');
+  // Antes de enseñar nada, no un instante después: sería un fogonazo.
+  let alEnsenarla = '';
+  const dejarDeMirar = useEstadoSesion.subscribe(({ fase }) => {
+    if (fase === 'bloqueada') alEnsenarla = `${tema()} ${i18n.language}`;
+  });
+  const segunda = abrirDesdeCero();
+  await screen.findByRole('button', { name: 'Unlock' });
+  dejarDeMirar();
+  expect(alEnsenarla).toBe('dark en');
+
+  // Quien coja el teléfono después no hereda ninguno de los dos.
+  await pulsar('Sign out');
+  await screen.findByRole('button', { name: 'Ya tengo cuenta' });
+  expect(tema()).toBe('system');
+  await act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
+  segunda.cerrar();
+});
+
+it('mientras no se sepa si quiere la copia, no sube nada', async () => {
+  mockServidor.ajustesCaidos = true;
+  abrirDesdeCero();
+  fireEvent.press(await inicio());
+  await escribirEnElDiario('Por si acaso');
+  await act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
+
+  expect(hablaronDelDiario()).toBe(false);
+});
+
+it('solo con wifi, con datos móviles espera y con wifi sube', async () => {
+  jest.mocked(getNetworkStateAsync).mockResolvedValue({ type: NetworkStateType.CELLULAR });
+  mockServidor.ajustes = { wifi_only_downloads: true };
+  const primera = abrirDesdeCero();
+  fireEvent.press(await inicio());
+  await escribirEnElDiario('En el autobús');
+  primera.cerrar();
+  const segunda = abrirDesdeCero();
+  await inicio();
+  await act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
+  segunda.cerrar();
+  expect(hablaronDelDiario()).toBe(false);
+
+  jest.mocked(getNetworkStateAsync).mockResolvedValue({ type: NetworkStateType.WIFI });
+  abrirDesdeCero();
+  await inicio();
+  await waitFor(() => expect(mockServidor.diario).toHaveLength(1));
+});
+
+it('con la copia en la nube apagada no sube nada, y al encenderla sube lo pendiente', async () => {
+  mockServidor.ajustes = { cloud_backup_enabled: false };
+  const primera = abrirDesdeCero();
+  fireEvent.press(await inicio());
+  await escribirEnElDiario('Solo aquí');
+  primera.cerrar();
+
+  // Al volver a abrir es cuando subiría.
+  abrirDesdeCero();
+  await inicio();
+  fireEvent.press(screen.getByRole('button', { name: /^Perfil/ }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Configuración' }));
+  expect(await screen.findByText(/se queda solo en el teléfono donde lo escribas/)).toBeTruthy();
+  await act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
+  // Tampoco pregunta, ni al principio, cuando aún no conocía los ajustes.
+  expect(hablaronDelDiario()).toBe(false);
+
+  fireEvent(
+    screen.getByRole('switch', { name: 'Copia de seguridad cifrada' }),
+    'valueChange',
+    true,
+  );
+  await waitFor(() => expect(mockServidor.diario).toHaveLength(1));
+  await waitFor(() => expect(screen.queryByText(/se queda solo en el teléfono/)).toBeNull());
 });
 
 /** Arriba, y anotado aquí que lo está: cerrar entre las dos cosas es otro caso. */

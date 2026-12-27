@@ -58,6 +58,13 @@ jest.mock('expo-localization', () => ({
   getCalendars: () => [{ timeZone: 'Europe/Madrid' }],
 }));
 
+// Con wifi, que es como si no estuviera. Las pruebas que lo miran lo cambian.
+jest.mock('expo-network', () => ({
+  NetworkStateType: { WIFI: 'WIFI', ETHERNET: 'ETHERNET', CELLULAR: 'CELLULAR', NONE: 'NONE' },
+  getNetworkStateAsync: jest.fn(async () => ({ type: 'WIFI' })),
+  addNetworkStateListener: jest.fn(() => ({ remove: () => undefined })),
+}));
+
 // `expo-crypto` delega en la fuente de aleatoriedad de Node durante las
 // pruebas. En el dispositivo usa la del sistema operativo.
 jest.mock('expo-crypto', () => {

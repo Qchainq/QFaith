@@ -1,8 +1,9 @@
 // El tema decide los colores de toda la aplicación. Se comprueba que el modo
 // oscuro no es una inversión del claro, sino una paleta propia (Documento 3).
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import { Text, useColorScheme } from 'react-native';
 
+import { useEstadoApariencia } from '@shared/state/estadoApariencia';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { ProveedorTema, useTema } from '../ProveedorTema';
@@ -45,6 +46,32 @@ describe('resolución del esquema', () => {
     renderizar(<Sonda />);
 
     expect(screen.getByText(`claro|${coloresClaro.fondo}`)).toBeTruthy();
+  });
+});
+
+describe('lo que elige la persona manda sobre el sistema', () => {
+  const elegir = (tema: 'system' | 'light' | 'dark') =>
+    act(() => useEstadoApariencia.getState().elegirTema(tema));
+  afterEach(() => elegir('system'));
+
+  it.each([
+    ['dark', 'light', 'oscuro'],
+    ['light', 'dark', 'claro'],
+  ] as const)('eligió %s con el teléfono en %s', (elegido, sistema, resultado) => {
+    simularEsquema(sistema);
+    elegir(elegido);
+    renderizar(<Sonda />);
+
+    expect(screen.getByText(new RegExp(`^${resultado}`))).toBeTruthy();
+  });
+
+  it('cambia sin reabrir, y al volver al del sistema se le vuelve a seguir', () => {
+    simularEsquema('light');
+    renderizar(<Sonda />);
+    elegir('dark');
+    expect(screen.getByText(/^oscuro/)).toBeTruthy();
+    elegir('system');
+    expect(screen.getByText(/^claro/)).toBeTruthy();
   });
 });
 

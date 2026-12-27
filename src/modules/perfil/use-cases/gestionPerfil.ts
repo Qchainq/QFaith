@@ -95,7 +95,9 @@ export function aAjustes(fila: FilaAjustes): Ajustes {
     bloqueoBiometrico: fila.biometric_lock_enabled,
     segundosBloqueo: segundosValidos(fila.auto_lock_seconds),
     respaldoEnNube: fila.cloud_backup_enabled,
-    descargasSoloWifi: fila.wifi_only_downloads,
+    // La columna habla de descargas, que es como nació; vale para las dos
+    // direcciones (Documento 13: «sincronización solo por Wi-Fi»).
+    soloConWifi: fila.wifi_only_downloads,
     detalleNotificacion: esDetalleNotificacion(fila.notification_detail)
       ? fila.notification_detail
       : 'generico',
@@ -201,7 +203,7 @@ export interface CambioAjustes {
   readonly bloqueoBiometrico?: boolean;
   readonly segundosBloqueo?: number;
   readonly respaldoEnNube?: boolean;
-  readonly descargasSoloWifi?: boolean;
+  readonly soloConWifi?: boolean;
   readonly detalleNotificacion?: DetalleNotificacion;
   readonly silencioDesde?: number;
   readonly silencioHasta?: number;
@@ -249,9 +251,7 @@ export async function guardarAjustes(
     cuerpo.auto_lock_seconds = segundosValidos(cambio.segundosBloqueo);
   }
   if (cambio.respaldoEnNube !== undefined) cuerpo.cloud_backup_enabled = cambio.respaldoEnNube;
-  if (cambio.descargasSoloWifi !== undefined) {
-    cuerpo.wifi_only_downloads = cambio.descargasSoloWifi;
-  }
+  if (cambio.soloConWifi !== undefined) cuerpo.wifi_only_downloads = cambio.soloConWifi;
   if (cambio.detalleNotificacion !== undefined) {
     cuerpo.notification_detail = cambio.detalleNotificacion;
   }

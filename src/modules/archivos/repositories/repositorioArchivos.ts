@@ -269,12 +269,15 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
    * y un fallo de red no puede tumbar nada. Devuelve el recuento para que la
    * pantalla pueda decir cuántos quedan.
    */
-  async function subirPendientes(): Promise<{ subidos: number; fallidos: number }> {
+  async function subirPendientes(
+    seguir: () => boolean = () => true,
+  ): Promise<{ subidos: number; fallidos: number }> {
     const registros = await listarTodos();
     let subidos = 0;
     let fallidos = 0;
 
     for (const registro of registros) {
+      if (!seguir()) break;
       const estado = registro.metadatos.upload_status;
       const ruta = registro.metadatos.storage_path;
       if (estado === 'uploaded' || typeof ruta !== 'string') continue;

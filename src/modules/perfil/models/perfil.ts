@@ -31,7 +31,7 @@ export interface Ajustes {
   readonly bloqueoBiometrico: boolean;
   readonly segundosBloqueo: number;
   readonly respaldoEnNube: boolean;
-  readonly descargasSoloWifi: boolean;
+  readonly soloConWifi: boolean;
   /**
    * Cuánto se nombra en la pantalla bloqueada.
    *

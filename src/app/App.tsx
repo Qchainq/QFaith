@@ -7,7 +7,7 @@ import { I18nextProvider } from 'react-i18next';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { inicializarI18n } from '@shared/i18n';
-import { ProveedorTema } from '@shared/theme/ProveedorTema';
+import { ProveedorTema, useTema } from '@shared/theme/ProveedorTema';
 
 import { Arranque } from './Arranque';
 
@@ -31,6 +31,16 @@ function crearClienteConsultas(): QueryClient {
   });
 }
 
+/**
+ * La hora y la batería, legibles sobre el fondo.
+ *
+ * En automático seguiría el tema del teléfono, que puede no ser el elegido: con
+ * el oscuro puesto a mano saldrían en negro sobre negro.
+ */
+function BarraDeEstado() {
+  return <StatusBar style={useTema().esOscuro ? 'light' : 'dark'} />;
+}
+
 export default function App() {
   const clienteConsultas = useMemo(crearClienteConsultas, []);
 
@@ -39,7 +49,7 @@ export default function App() {
       <I18nextProvider i18n={i18n}>
         <QueryClientProvider client={clienteConsultas}>
           <ProveedorTema>
-            <StatusBar style="auto" />
+            <BarraDeEstado />
             <Arranque />
           </ProveedorTema>
         </QueryClientProvider>

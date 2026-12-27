@@ -32,6 +32,7 @@ import { HabitosContenedor } from '../screens/HabitosContenedor';
 const mockPerfil: { ajustes: Ajustes } = { ajustes: AJUSTES_POR_DEFECTO };
 jest.mock('@modules/perfil/hooks/usePerfil', () => ({
   useAjustes: () => ({ data: mockPerfil.ajustes }),
+  useCopiaEnLaNube: () => ({ encendida: true, soloConWifi: false }),
   useGuardarAjustes: () => ({ error: null, reset: () => undefined, mutate: () => undefined }),
 }));
 

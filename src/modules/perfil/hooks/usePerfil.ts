@@ -5,7 +5,7 @@
 // la eliminación de la cuenta solo existen allí: sin red no hay nada que
 // enseñar ni que cambiar, y las pantallas lo dicen.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { configuracion } from '@shared/constants/configuracion';
 import type { Copia } from '@shared/database/copiaDeCuenta';
@@ -32,6 +32,7 @@ import {
   solicitarEliminacion,
   type CambioAjustes,
 } from '../use-cases/gestionPerfil';
+import { aplicarPreferencias, olvidarPreferencias } from '../use-cases/aplicarPreferencias';
 
 type Parte = 'perfil' | 'ajustes';
 
@@ -139,6 +140,66 @@ export function usePerfil(repositorio?: RepositorioPerfil) {
 export function useAjustes(repositorio?: RepositorioPerfil) {
   const cuenta = useRepositorioCuenta(repositorio);
   return useCopia('ajustes', cuenta.ajustes.leer, aAjustes, repositorio);
+}
+
+/**
+ * Mantiene puestos el tema y el idioma de quien esté dentro.
+ *
+ * Solo mira la copia del teléfono: la que cambia al elegir otro aquí, y también
+ * cuando llega uno elegido en otro dispositivo. No pregunta al servidor, porque
+ * se usa además con la aplicación bloqueada y sin nadie dentro.
+ */
+export function usePreferenciasPuestas(usuarioId: string | null): void {
+  const { ajustes, perfil } = useCopiasLocales(usuarioId);
+  const tema = ajustes === undefined ? undefined : aAjustes(ajustes).tema;
+  const idioma = perfil === undefined ? undefined : aPerfil(perfil).idioma;
+
+  useEffect(() => {
+    if (usuarioId === null) void olvidarPreferencias();
+  }, [usuarioId]);
+  useEffect(() => {
+    void aplicarPreferencias({
+      ...(tema === undefined ? {} : { tema }),
+      ...(idioma === undefined ? {} : { idioma }),
+    });
+  }, [tema, idioma]);
+}
+
+/**
+ * Si la persona quiere su contenido en la nube, y con qué red.
+ *
+ * Mientras no se sepa es que no: en un teléfono recién estrenado hay que
+ * esperar a que lleguen sus ajustes antes de subir nada.
+ */
+export function useCopiaEnLaNube(usuarioId: string): {
+  readonly encendida: boolean;
+  readonly soloConWifi: boolean;
+} {
+  const { ajustes } = useCopiasLocales(usuarioId);
+  return {
+    encendida: ajustes?.cloud_backup_enabled ?? false,
+    soloConWifi: ajustes?.wifi_only_downloads ?? false,
+  };
+}
+
+/** Lo que dice la copia del teléfono, sin pedirle nada al servidor. */
+function useCopiasLocales(usuarioId: string | null) {
+  const cuenta = useRepositorioCuenta();
+  const quien = usuarioId ?? '';
+  const ajustes = useQuery({
+    queryKey: clavesConsulta.copia(quien, 'ajustes'),
+    queryFn: () => cuenta.ajustes.leer(quien),
+    enabled: usuarioId !== null,
+  }).data;
+  const perfil = useQuery({
+    queryKey: clavesConsulta.copia(quien, 'perfil'),
+    queryFn: () => cuenta.perfil.leer(quien),
+    enabled: usuarioId !== null,
+  }).data;
+  return {
+    ajustes: ajustes === undefined || ajustes === null ? undefined : conCambios(ajustes),
+    perfil: perfil === undefined || perfil === null ? undefined : conCambios(perfil),
+  };
 }
 
 /** Una duda y de qué parte es: las columnas de las dos no se mezclan. */

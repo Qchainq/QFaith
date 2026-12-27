@@ -235,7 +235,7 @@ describe('ajustes', () => {
       notificaciones: false,
       analitica: true,
       respaldoEnNube: false,
-      descargasSoloWifi: true,
+      soloConWifi: true,
       detalleNotificacion: 'area',
       silencioDesde: 1380,
       silencioHasta: 480,

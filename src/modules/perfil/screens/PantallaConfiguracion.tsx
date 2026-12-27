@@ -200,15 +200,20 @@ export function PantallaConfiguracion({
             <Interruptor
               icono="nube"
               etiqueta={t('perfil.ajustes.respaldoEnNube')}
+              detalle={t('perfil.ajustes.respaldoEnNubeNota')}
               valor={ajustes.respaldoEnNube}
               alCambiar={(valor) => alCambiar({ respaldoEnNube: valor })}
             />
-            <Interruptor
-              icono="exportar"
-              etiqueta={t('perfil.ajustes.descargasSoloWifi')}
-              valor={ajustes.descargasSoloWifi}
-              alCambiar={(valor) => alCambiar({ descargasSoloWifi: valor })}
-            />
+            {ajustes.respaldoEnNube ? (
+              <Interruptor
+                icono="wifi"
+                tinte="neutro"
+                etiqueta={t('perfil.ajustes.soloConWifi')}
+                detalle={t('perfil.ajustes.soloConWifiNota')}
+                valor={ajustes.soloConWifi}
+                alCambiar={(valor) => alCambiar({ soloConWifi: valor })}
+              />
+            ) : null}
             <Interruptor
               icono="medir"
               tinte="neutro"
@@ -218,6 +223,9 @@ export function PantallaConfiguracion({
               alCambiar={(valor) => alCambiar({ analitica: valor })}
             />
           </GrupoFilas>
+          {ajustes.respaldoEnNube ? null : (
+            <Aviso icono="nube" texto={t('perfil.ajustes.respaldoApagado')} />
+          )}
         </Seccion>
       </Desplazable>
     </PantallaBase>

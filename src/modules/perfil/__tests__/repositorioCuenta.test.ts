@@ -363,6 +363,44 @@ describe('sin saber qué había', () => {
   });
 });
 
+describe('con el teléfono en inglés', () => {
+  beforeEach(() => {
+    almacen.clear();
+    // El módulo tal cual, sin la envoltura que pondría `import * as`.
+    jest
+      .spyOn(jest.requireMock('expo-localization'), 'getLocales')
+      .mockReturnValue([{ languageCode: 'en' }]);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('una cuenta que se estrena se queda en inglés, no en el de la base', async () => {
+    perfil = null;
+    await cuenta.ponerAlDia(ANA);
+
+    expect(enviados).toEqual([{ language_code: 'en' }]);
+    expect((await cuenta.perfil.leer(ANA))?.fila.language_code).toBe('en');
+  });
+
+  it('si ya tenía perfil, vale lo que diga el perfil', async () => {
+    await cuenta.ponerAlDia(ANA);
+
+    expect(enviados).toEqual([]);
+    expect((await cuenta.perfil.leer(ANA))?.fila.language_code).toBe('es');
+  });
+
+  it('y lo elegido después no se vuelve a pisar', async () => {
+    perfil = null;
+    alEnviar = () => Promise.reject(new Error('se cortó'));
+    await expect(cuenta.ponerAlDia(ANA)).rejects.toThrow('se cortó');
+    perfil = null;
+    alEnviar = async () => undefined;
+    await cuenta.perfil.anotar(ANA, { language_code: 'es' });
+    await cuenta.ponerAlDia(ANA);
+
+    expect(conCambios((await cuenta.perfil.leer(ANA))!).language_code).toBe('es');
+  });
+});
+
 it('los valores de partida son los que pone la base', () => {
   const { readFileSync, readdirSync } = jest.requireActual<typeof import('node:fs')>('node:fs');
   const carpeta = 'supabase/migrations';

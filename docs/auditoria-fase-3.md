@@ -33,13 +33,22 @@ Los cuatro estados —cargando, vacío, error y sin conexión— se comprueban e
 las pruebas de cada módulo, no en un barrido común: dependen de qué pide cada
 pantalla y un barrido genérico no podría provocarlos de verdad.
 
-## 2. Sin funciones simuladas visibles — **Parcial**
+## 2. Sin funciones simuladas visibles — **Cumplido**
 
-**Cuatro ajustes se guardan y nadie los usa:** «Tema», «Idioma», «Copia de
-seguridad cifrada» y «Descargar solo con wifi». La aplicación sigue siempre el
-tema y el idioma del teléfono, y sube igual con la copia apagada. Este último
-es el más serio, porque quien lo apaga cree otra cosa. Hay que hacer que
-funcionen o quitarlos.
+Cuatro ajustes se guardaban y nadie los usaba. Ahora hacen lo que dicen:
+
+- **Tema** e **Idioma** se aplican en toda la aplicación, también en la
+  pantalla de bloqueo, y al cerrar sesión se vuelve a los del teléfono. Quien
+  estrena cuenta empieza en el idioma de su teléfono y no en español.
+- **Copia de seguridad cifrada**, apagada, no sube ni trae contenido ni
+  archivos. La pantalla dice qué supone. Lo pendiente sube al encenderla.
+- **Sincronizar solo con wifi** (antes «Descargar solo con wifi») cubre las dos
+  direcciones, que es lo que pide el Documento 13. Usa `expo-network`, de la que
+  solo se lee el tipo de conexión. Sin comprobar en un teléfono: con una VPN,
+  iOS no dice qué hay debajo, y entonces espera.
+
+Los dos últimos son de la cuenta: apagarlos en un teléfono los apaga en todos.
+El perfil y los propios ajustes se siguen enviando, porque no son contenido.
 
 Cero `TODO`, `FIXME`, `@ts-ignore` y `any` fuera de las pruebas. Lo comprueba
 el linter en cada Pull Request, no una búsqueda a mano.
@@ -282,12 +291,12 @@ no en un documento aparte que se desactualiza.
 
 | Veredicto | Criterios |
 | --- | --- |
-| **Cumplido** | 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 21, 25 — **15** |
-| **Parcial** | 2, 15, 16, 19, 20, 22 — **6** |
+| **Cumplido** | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 21, 25 — **16** |
+| **Parcial** | 15, 16, 19, 20, 22 — **5** |
 | **Pendiente** | 17, 18, 23, 24 — **4** |
 
-De los diez incompletos, solo el 2 es trabajo de programación. Los demás se
-agrupan en tres:
+Ninguno de los nueve incompletos es ya solo trabajo de programación. Se agrupan
+en tres:
 
 1. **Requieren un dispositivo** (15, 16, 22 en parte): VoiceOver, TalkBack,
    inicio frío, FPS, y personas usando la aplicación.

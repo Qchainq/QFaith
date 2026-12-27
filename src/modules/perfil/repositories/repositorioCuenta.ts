@@ -11,6 +11,7 @@ import {
   type ParteDeCuenta,
 } from '@shared/database/copiaDeCuenta';
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { idiomaDelDispositivo } from '@shared/i18n';
 import { LIMITES_MAXIMOS } from '@shared/services/notificaciones/politica';
 import { SEGUNDOS_POR_DEFECTO } from '@shared/services/seguridad/bloqueoAutomatico';
 import type {
@@ -110,8 +111,10 @@ function crearParte<Fila extends object>(opciones: {
   readonly partida: (usuarioId: string) => Fila;
   readonly leerRemoto: (usuarioId: string) => Promise<Fila | null>;
   readonly guardarRemoto: (usuarioId: string, cambios: Columnas) => Promise<Fila>;
+  /** Lo que se da por elegido en una cuenta que todavía no tiene nada. */
+  readonly alEstrenar?: () => Columnas;
 }) {
-  const { parte, partida, leerRemoto, guardarRemoto } = opciones;
+  const { parte, partida, leerRemoto, guardarRemoto, alEstrenar } = opciones;
 
   const leer = (usuarioId: string): Promise<Copia<Fila> | null> =>
     leerCopia(parte, usuarioId, partida(usuarioId));
@@ -142,8 +145,14 @@ function crearParte<Fila extends object>(opciones: {
   };
 
   async function ponerAlDia(usuarioId: string): Promise<void> {
-    const recibida = (await aTiempo(leerRemoto(usuarioId))) ?? partida(usuarioId);
-    const copia = await cambiar(usuarioId, (previa) => marcarEnvio(recibir(previa, recibida)));
+    const remota = await aTiempo(leerRemoto(usuarioId));
+    const copia = await cambiar(usuarioId, (previa) => {
+      const recibida = recibir(previa, remota ?? partida(usuarioId));
+      // Solo la primera vez que este teléfono sabe de la cuenta: después, lo que
+      // haya es lo que eligió la persona.
+      const estrena = remota === null && previa === null;
+      return marcarEnvio(estrena ? anotar(recibida, alEstrenar?.() ?? {}) : recibida);
+    });
 
     const envio = porEnviar(copia);
     if (Object.keys(envio).length === 0) return;
@@ -171,6 +180,9 @@ export function crearRepositorioCuenta(remoto: RepositorioPerfil) {
     partida: (id) => ({ id, ...PERFIL_DE_PARTIDA }),
     leerRemoto: remoto.leerPerfil,
     guardarRemoto: remoto.guardarPerfil,
+    // Sin esto, quien se registra con el teléfono en inglés pasaría a verlo todo
+    // en español, que es lo que pone la base a quien no ha elegido.
+    alEstrenar: () => ({ language_code: idiomaDelDispositivo() }),
   });
   const ajustes = crearParte<FilaAjustes>({
     parte: 'ajustes',

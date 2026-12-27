@@ -47,6 +47,7 @@ const USUARIO = 'usuario-1';
 const mockAjustes = jest.fn();
 jest.mock('@modules/perfil/hooks/usePerfil', () => ({
   useAjustes: () => mockAjustes(),
+  useCopiaEnLaNube: () => ({ encendida: true, soloConWifi: false }),
 }));
 
 jest.mock('@shared/services/supabase/rest', () => ({

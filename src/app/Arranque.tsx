@@ -47,6 +47,8 @@ import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import i18n from '@shared/i18n';
 
 import { ProveedorAnalitica } from '@modules/analitica/services/contextoAnalitica';
+import { usePreferenciasPuestas } from '@modules/perfil/hooks/usePerfil';
+import { aplicarPreferenciasGuardadas } from '@modules/perfil/use-cases/aplicarPreferencias';
 import { AvisosAlDia } from '@modules/notificaciones/services/AvisosAlDia';
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { borrarContenidoLocal } from '@modules/sincronizacion/services/borrarContenidoLocal';
@@ -83,6 +85,7 @@ export function Arranque() {
   const taparContenido = useEstadoSesion((estado) => estado.bloquear);
   const arrancarBloqueada = useEstadoSesion((estado) => estado.arrancarBloqueada);
   const consultas = useQueryClient();
+  usePreferenciasPuestas(usuario?.id ?? null);
 
   const [modo, setModo] = useState<ModoAcceso>('registro');
   const [cargando, setCargando] = useState(false);
@@ -206,6 +209,7 @@ export function Arranque() {
     void (async () => {
       try {
         const paso = await reanudarSesion();
+        if ('usuario' in paso) await aplicarPreferenciasGuardadas(paso.usuario.id);
         // Sin sesión guardada, primero se explica qué es la aplicación. Que
         // alguien vea el onboarding no revela nada de nadie.
         if (paso.tipo === 'sinSesion') {
