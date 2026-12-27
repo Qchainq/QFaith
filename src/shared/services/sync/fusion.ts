@@ -92,12 +92,14 @@ const elMayor = (a: ValorMetadato, b: ValorMetadato): ValorMetadato | null =>
  *
  * Quien marca el mismo hábito en el teléfono y en la tableta lo ha cumplido
  * una vez: preguntarle a qué hora sería ridículo. Y quien lee dos días de un
- * plan, cada uno en un sitio, va por el segundo.
+ * plan, cada uno en un sitio, va por el segundo, y lo empezó cuando lo empezó
+ * antes.
  */
 const SIN_PREGUNTAR: Readonly<Record<string, typeof elPrimero>> = {
   completed_at: elPrimero,
   answered_at: elPrimero,
   archived_at: elPrimero,
+  started_at: elPrimero,
   current_day: elMayor,
 };
 

@@ -138,7 +138,7 @@ describe('lo que no merece una pregunta', () => {
     expect(fusionar(undefined, v('igual', { verse_number: 3 }), remota)).toEqual(remota);
   });
 
-  it.each(['completed_at', 'answered_at', 'archived_at'])(
+  it.each(['completed_at', 'answered_at', 'archived_at', 'started_at'])(
     'marcado en los dos sitios, cuenta la primera vez (%s)',
     (marca) => {
       const conMarca = (cuando: string) => v('t', { [marca]: cuando });

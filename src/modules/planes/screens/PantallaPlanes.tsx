@@ -34,6 +34,8 @@ export interface InscripcionConPlan {
   readonly inscripcion: Inscripcion;
   readonly plan: Plan | null;
   readonly diasLeidos: number;
+  /** Terminado, y sin otra vuelta empezada después. */
+  readonly sePuedeRepetir: boolean;
 }
 
 export interface PropsPantallaPlanes {
@@ -49,6 +51,7 @@ export interface PropsPantallaPlanes {
   readonly cargando?: boolean;
   readonly empezando?: boolean;
   readonly alEmpezar: (planId: string) => void;
+  readonly alRepetir: (inscripcionId: string) => void;
   readonly alAbrir: (inscripcionId: string) => void;
   readonly alCambiarEstado?: (
     inscripcionId: string,
@@ -65,6 +68,7 @@ export function PantallaPlanes({
   cargando = false,
   empezando = false,
   alEmpezar,
+  alRepetir,
   alAbrir,
   alCambiarEstado,
 }: PropsPantallaPlanes) {
@@ -88,7 +92,7 @@ export function PantallaPlanes({
               {t('planes.sinPlanes')}
             </Texto>
           ) : (
-            mios.map(({ inscripcion, plan, diasLeidos }) => {
+            mios.map(({ inscripcion, plan, diasLeidos, sePuedeRepetir }) => {
               const posicion = posicionEnPlan(inscripcion, plan?.dias ?? null);
               return (
                 <Superficie key={inscripcion.id} separacion="sm">
@@ -119,15 +123,27 @@ export function PantallaPlanes({
                       {t('planes.teEspera')}
                     </Texto>
                   )}
-                  <Boton
-                    variante="secundario"
-                    etiqueta={
-                      inscripcion.estado === 'completed'
-                        ? t('planes.volverAEmpezar')
-                        : t('planes.continuar')
-                    }
-                    onPress={() => alAbrir(inscripcion.id)}
-                  />
+                  {sePuedeRepetir && (
+                    <Boton
+                      variante="secundario"
+                      etiqueta={empezando ? t('planes.empezando') : t('planes.volverAEmpezar')}
+                      onPress={() => alRepetir(inscripcion.id)}
+                      deshabilitado={empezando}
+                    />
+                  )}
+                  {inscripcion.estado === 'completed' ? (
+                    <Boton
+                      variante="texto"
+                      etiqueta={t('planes.verUltimoDia')}
+                      onPress={() => alAbrir(inscripcion.id)}
+                    />
+                  ) : (
+                    <Boton
+                      variante="secundario"
+                      etiqueta={t('planes.continuar')}
+                      onPress={() => alAbrir(inscripcion.id)}
+                    />
+                  )}
 
                   {/* Pausar y dejarlo a un lado están a la vista, no escondidos
                       tras un menú. Que cueste encontrarlos empuja a seguir por

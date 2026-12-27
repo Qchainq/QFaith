@@ -30,6 +30,7 @@ import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 
+import { crearRepositorioPlanesGuardados } from '../repositories/repositorioPlanesGuardados';
 import { crearRepositorioSeguimiento } from '../repositories/repositorioSeguimiento';
 import { PlanesContenedor } from '../screens/PlanesContenedor';
 import { PlanesAlDia } from '../services/PlanesAlDia';
@@ -229,12 +230,12 @@ describe('leer un día', () => {
     await screen.findByText('Guardar lo que escribí');
     // Y ya está guardada: salir no tiene nada que preguntar.
     await volver();
-    await pulsar('Volver a empezarlo');
+    await pulsar('Ver el último día');
 
     expect(await screen.findByDisplayValue(REFLEXION)).toBeTruthy();
     await pulsar('Guardar lo que escribí');
     await volver();
-    await pulsar('Volver a empezarlo');
+    await pulsar('Ver el último día');
     expect(await screen.findByDisplayValue(REFLEXION)).toBeTruthy();
   });
 
@@ -374,6 +375,153 @@ describe('dejar un plan a un lado', () => {
     await pulsar('Pausar');
 
     await esperarQueSeVaya(() => screen.queryByText('Pausar'));
+  });
+});
+
+describe('un plan terminado', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const deUnDia = (publicados: readonly unknown[] = DIAS.slice(0, 1)) =>
+    mockPeticion.mockImplementation(({ ruta }: { ruta: string }) => ({
+      estado: 200,
+      filas: ruta.startsWith('/reading_plan_days') ? publicados : [{ ...PLAN, duration_days: 1 }],
+      codigo: null,
+    }));
+  const terminarlo = async () => {
+    await pulsar('Empezar este plan');
+    await pulsar('Continuar');
+    fireEvent.changeText(await screen.findByLabelText(/Qué te ha dicho hoy/), REFLEXION);
+    await pulsar('Marcar como leído');
+    await screen.findByText('Guardar lo que escribí');
+    await volver();
+    await screen.findByText(/^Lo terminaste/);
+  };
+  const campo = () => screen.getByLabelText(/Qué te ha dicho hoy/).props.value as string;
+
+  it('se vuelve a empezar desde el primer día, sin red, y lo de antes sigue ahí', async () => {
+    deUnDia();
+    montar();
+    await terminarlo();
+    mockPeticion.mockImplementation(async () => Promise.reject(new Error('red')));
+
+    await pulsar('Volver a empezarlo');
+
+    // Se abre directamente, y en blanco.
+    expect(await screen.findByText('Texto del día 1.')).toBeTruthy();
+    expect(await screen.findByText('Marcar como leído')).toBeTruthy();
+    expect(campo()).toBe('');
+    await volver();
+
+    // Dos vueltas: la de ahora y la que ya se hizo.
+    expect(await screen.findByText('Día 1 de 1 · 0 días leídos')).toBeTruthy();
+    expect(screen.getByText('Lo terminaste · 1 día leído')).toBeTruthy();
+    // Con una en curso no se ofrece empezar otra.
+    expect(screen.queryByText('Volver a empezarlo')).toBeNull();
+
+    await pulsar('Ver el último día');
+    expect(await screen.findByDisplayValue(REFLEXION)).toBeTruthy();
+  });
+
+  it('se puede repetir más de una vez, siempre desde la última', async () => {
+    deUnDia();
+    montar();
+    await terminarlo();
+    await pulsar('Volver a empezarlo');
+    await pulsar('Marcar como leído');
+    await screen.findByText('Guardar lo que escribí');
+    await volver();
+
+    expect(await screen.findAllByText('Lo terminaste · 1 día leído')).toHaveLength(2);
+    expect(screen.getAllByText('Volver a empezarlo')).toHaveLength(1);
+
+    await pulsar('Volver a empezarlo');
+    await screen.findByText('Marcar como leído');
+    await volver();
+    expect(await screen.findByText('Día 1 de 1 · 0 días leídos')).toBeTruthy();
+    expect(screen.getAllByText('Lo terminaste · 1 día leído')).toHaveLength(2);
+  });
+
+  it('si la segunda vuelta se dejó, se retoma esa en vez de empezar otra', async () => {
+    deUnDia();
+    montar();
+    await terminarlo();
+    await pulsar('Volver a empezarlo');
+    await screen.findByText('Marcar como leído');
+    await volver();
+    await pulsar('Dejarlo por ahora');
+
+    expect(await screen.findByText('Retomar')).toBeTruthy();
+    expect(screen.queryByText('Volver a empezarlo')).toBeNull();
+  });
+
+  it('se puede repetir aunque se esté leyendo otro, y uno que aún no ha bajado', async () => {
+    const seguimiento = crearRepositorioSeguimiento({
+      motor: sincronizacion.motor,
+      almacen: sincronizacion.almacen,
+      usuarioId: USUARIO,
+      clavePlanes: () => claveDeDominio('planes'),
+      claveHash: () => clavesDerivadas().claveHash,
+    });
+    const { id } = await seguimiento.empezar(PLAN.id);
+    await seguimiento.completarDia({ inscripcionId: id, numero: 1, totalDias: 1 });
+    await seguimiento.empezar('otro-plan');
+    mockPeticion.mockImplementation(async () => Promise.reject(new Error('red')));
+    montar();
+
+    expect(await screen.findByText('Continuar')).toBeTruthy();
+    expect(screen.getByText('Volver a empezarlo')).toBeTruthy();
+  });
+
+  it('mientras se guarda no se puede pulsar otra vez', async () => {
+    deUnDia();
+    montar();
+    await terminarlo();
+    let soltar = (): void => undefined;
+    const espera = new Promise<void>((listo) => (soltar = listo));
+    const deVerdad = sincronizacion.almacen.guardar;
+    jest.spyOn(sincronizacion.almacen, 'guardar').mockImplementation(async (registro) => {
+      await espera;
+      return deVerdad(registro);
+    });
+    await pulsar('Volver a empezarlo');
+
+    const boton = await screen.findByRole('button', { name: 'Empezando…' });
+    expect(boton.props.accessibilityState).toMatchObject({ disabled: true });
+
+    // Se deja terminar: una acción a medias mantendría vivo el proceso.
+    soltar();
+    expect(await screen.findByText('Marcar como leído')).toBeTruthy();
+  });
+
+  it('de uno que ya no se publica no se ofrece repetir lo que no se puede leer', async () => {
+    deUnDia();
+    montar();
+    await terminarlo();
+    expect(screen.getByText('Volver a empezarlo')).toBeTruthy();
+    screen.unmount();
+    // Retirado: el título se queda y los días se van.
+    await crearRepositorioPlanesGuardados({
+      almacen: sincronizacion.almacen,
+      usuarioId: USUARIO,
+      clavePlanes: () => claveDeDominio('planes'),
+      claveHash: () => clavesDerivadas().claveHash,
+    }).guardar({
+      plan: {
+        id: PLAN.id,
+        autor: 'qfaith',
+        titulo: PLAN.title,
+        descripcion: '',
+        idioma: 'es',
+        dias: 1,
+        esDePago: false,
+      },
+      dias: [],
+      descargadoEn: new Date().toISOString(),
+    });
+    montar();
+
+    expect(await screen.findByText('Ver el último día')).toBeTruthy();
+    expect(screen.queryByText('Volver a empezarlo')).toBeNull();
   });
 });
 

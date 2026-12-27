@@ -18,6 +18,7 @@ import {
   usePlanesDisponibles,
   usePlanesGuardados,
   useProgreso,
+  useRepetirPlan,
   useTraerMisPlanes,
 } from '../hooks/usePlanes';
 import { PantallaDiaPlan } from './PantallaDiaPlan';
@@ -33,6 +34,7 @@ export function PlanesContenedor() {
   const mios = useMisPlanes();
   const leidos = useDiasLeidos();
   const empezar = useEmpezarPlan();
+  const repetir = useRepetirPlan();
   const completar = useCompletarDia();
   const cambiarEstado = useCambiarEstadoPlan();
   const guardados = usePlanesGuardados();
@@ -95,14 +97,22 @@ export function PlanesContenedor() {
     return <PantallaConError titulo={t('planes.titulo')} carga={sinCargar} />;
   }
 
-  const entradas: readonly InscripcionConPlan[] = (mios.data ?? []).map((inscripcion) => ({
-    inscripcion,
-    // El catálogo es el del idioma de ahora, y hace falta red para verlo. Un plan
-    // recién empezado, en cambio, aún puede no haber terminado de bajar.
-    plan:
-      guardados.data?.get(inscripcion.planId)?.plan ?? planPorId.get(inscripcion.planId) ?? null,
-    diasLeidos: leidos.data?.get(inscripcion.id) ?? 0,
-  }));
+  const entradas: readonly InscripcionConPlan[] = (mios.data ?? []).map(
+    (inscripcion, i, todas) => ({
+      inscripcion,
+      // Se repite desde la última vuelta: con otra más reciente, es esa la que
+      // cuenta. Y de un plan retirado ya no quedan días que leer.
+      sePuedeRepetir:
+        inscripcion.estado === 'completed' &&
+        todas.findIndex(({ planId }) => planId === inscripcion.planId) === i &&
+        guardados.data?.get(inscripcion.planId)?.dias.length !== 0,
+      // El catálogo es el del idioma de ahora, y hace falta red para verlo. Un plan
+      // recién empezado, en cambio, aún puede no haber terminado de bajar.
+      plan:
+        guardados.data?.get(inscripcion.planId)?.plan ?? planPorId.get(inscripcion.planId) ?? null,
+      diasLeidos: leidos.data?.get(inscripcion.id) ?? 0,
+    }),
+  );
 
   return (
     <PantallaPlanes
@@ -111,11 +121,19 @@ export function PlanesContenedor() {
       cargando={mios.isPending || guardados.isPending}
       bajando={descarga.isPending}
       sinCatalogo={cargaFallida(catalogo)}
-      fallo={falloDeLoUltimo([empezar, 'errores.cambio'], [cambiarEstado, 'errores.cambio'])}
-      empezando={empezar.isPending}
+      fallo={falloDeLoUltimo(
+        [empezar, 'errores.cambio'],
+        [repetir, 'errores.cambio'],
+        [cambiarEstado, 'errores.cambio'],
+      )}
+      empezando={empezar.isPending || repetir.isPending}
       alEmpezar={(planId) => empezar.mutate(planId)}
+      alRepetir={(id) =>
+        repetir.mutate(id, { onSuccess: (nueva) => setVista({ nombre: 'dia', id: nueva.id }) })
+      }
       alAbrir={(id) => {
         empezar.reset();
+        repetir.reset();
         cambiarEstado.reset();
         setVista({ nombre: 'dia', id });
       }}

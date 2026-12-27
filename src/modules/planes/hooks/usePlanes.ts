@@ -184,6 +184,19 @@ export function useEmpezarPlan() {
   });
 }
 
+export function useRepetirPlan() {
+  const repositorio = useRepositorioSeguimiento();
+  const { usuarioId } = useSincronizacion();
+  const cliente = useQueryClient();
+
+  return useMutation({
+    mutationFn: (inscripcionId: string) => repositorio.repetir(inscripcionId),
+    // Se espera a que la lista la tenga: la pantalla abre enseguida su primer día.
+    onSuccess: () =>
+      cliente.invalidateQueries({ queryKey: clavesConsulta.inscripciones(usuarioId) }),
+  });
+}
+
 export function useCompletarDia() {
   const repositorio = useRepositorioSeguimiento();
   const { usuarioId } = useSincronizacion();

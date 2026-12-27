@@ -16,16 +16,24 @@ import {
   crearRepositorioSeguimiento,
   TIPO_INSCRIPCION,
   TIPO_PROGRESO,
+  type RepositorioSeguimiento,
 } from '../repositories/repositorioSeguimiento';
 
 const USUARIO = 'usuario-1';
 const PLAN = 'plan-de-la-ansiedad';
 const REFLEXION = 'Hoy entendí que no puedo cargar con lo de mi hermano.';
 
-function montar() {
+const derivadas = derivarClaves(generarClaveMaestra());
+const clave = crearClaveContenido('planes');
+
+function montar({ servidor = crearServidorEnMemoria(), dispositivo = 'dispositivo-1' } = {}) {
   const almacen = crearAlmacenEnMemoria();
-  const derivadas = derivarClaves(generarClaveMaestra());
-  const clave = crearClaveContenido('planes');
+  const motor = crearMotorSincronizacion({
+    almacen,
+    remoto: servidor,
+    usuarioId: USUARIO,
+    dispositivoId: dispositivo,
+  });
 
   // Reloj controlado: aquí no se comprueba qué hora es, sino que la hora no
   // decide nada.
@@ -36,16 +44,12 @@ function montar() {
 
   return {
     almacen,
+    motor,
     avanzar,
     repositorio: crearRepositorioSeguimiento({
       almacen,
       usuarioId: USUARIO,
-      motor: crearMotorSincronizacion({
-        almacen,
-        remoto: crearServidorEnMemoria(),
-        usuarioId: USUARIO,
-        dispositivoId: 'dispositivo-1',
-      }),
+      motor,
       clavePlanes: () => clave,
       claveHash: () => derivadas.claveHash,
       ahora: () => instante,
@@ -89,6 +93,103 @@ describe('empezar un plan', () => {
     expect(segunda.id).not.toBe(primera.id);
     expect(segunda.diaActual).toBe(1);
     expect(await repositorio.diasDe(primera.id)).toHaveLength(1);
+  });
+});
+
+describe('repetir un plan terminado', () => {
+  const terminar = async (repositorio: RepositorioSeguimiento, id: string) =>
+    repositorio.completarDia({ inscripcionId: id, numero: 1, totalDias: 1, reflexion: REFLEXION });
+
+  it('es otra vuelta desde el día uno, y la anterior no se toca', async () => {
+    const { repositorio, avanzar } = montar();
+    const primera = await repositorio.empezar(PLAN);
+    const { inscripcion: terminada } = await terminar(repositorio, primera.id);
+    avanzar(30);
+
+    const segunda = await repositorio.repetir(primera.id);
+
+    expect(segunda).toMatchObject({
+      planId: PLAN,
+      diaActual: 1,
+      estado: 'active',
+      empezadoEn: '2026-08-31',
+      completadoEn: null,
+    });
+    expect(await repositorio.inscripciones()).toEqual([segunda, terminada]);
+    expect(await repositorio.diasDe(segunda.id)).toEqual([]);
+    expect((await repositorio.diasDe(primera.id))[0]?.reflexion).toBe(REFLEXION);
+  });
+
+  it('la vuelta en curso va primero aunque empezara el mismo día', async () => {
+    const { repositorio } = montar();
+    const primera = await repositorio.empezar(PLAN);
+    await terminar(repositorio, primera.id);
+    const segunda = await repositorio.repetir(primera.id);
+    // Y tras tocar la otra, que cambia el orden en que las da el almacén.
+    await terminar(repositorio, primera.id);
+
+    expect((await repositorio.inscripciones()).map(({ id }) => id)).toEqual([
+      segunda.id,
+      primera.id,
+    ]);
+  });
+
+  it('pulsarlo con una ya en curso lleva a esa', async () => {
+    const { repositorio } = montar();
+    const primera = await repositorio.empezar(PLAN);
+    await terminar(repositorio, primera.id);
+    const segunda = await repositorio.repetir(primera.id);
+    await repositorio.pausar(segunda.id);
+
+    expect((await repositorio.repetir(primera.id)).id).toBe(segunda.id);
+    expect(await repositorio.inscripciones()).toHaveLength(2);
+  });
+
+  it('no pisa una vuelta anterior, ni aunque se repita desde la primera', async () => {
+    const { repositorio } = montar();
+    const primera = await repositorio.empezar(PLAN);
+    await terminar(repositorio, primera.id);
+    const segunda = await repositorio.repetir(primera.id);
+    await terminar(repositorio, segunda.id);
+
+    const tercera = await repositorio.repetir(primera.id);
+
+    expect(new Set([primera.id, segunda.id, tercera.id]).size).toBe(3);
+    expect(await repositorio.diasDe(segunda.id)).toHaveLength(1);
+  });
+
+  it('en dos dispositivos sin conexión es la misma vuelta, y va por el día más avanzado', async () => {
+    const servidor = crearServidorEnMemoria();
+    const telefono = montar({ servidor, dispositivo: 'telefono' });
+    const tableta = montar({ servidor, dispositivo: 'tableta' });
+    const primera = await telefono.repositorio.empezar(PLAN);
+    await terminar(telefono.repositorio, primera.id);
+    await telefono.motor.sincronizar();
+    await tableta.motor.sincronizar();
+
+    // Cada uno por su lado, y en días distintos.
+    await telefono.repositorio.repetir(primera.id);
+    tableta.avanzar(2);
+    const enTableta = await tableta.repositorio.repetir(primera.id);
+    await tableta.repositorio.completarDia({
+      inscripcionId: enTableta.id,
+      numero: 1,
+      totalDias: 7,
+    });
+    await telefono.motor.sincronizar();
+    await tableta.motor.sincronizar();
+    await telefono.motor.sincronizar();
+
+    for (const { repositorio, almacen } of [telefono, tableta]) {
+      expect(await almacen.listarConflictos()).toEqual([]);
+      const vueltas = await repositorio.inscripciones();
+      expect(vueltas).toHaveLength(2);
+      expect(vueltas[0]).toMatchObject({
+        id: enTableta.id,
+        diaActual: 2,
+        empezadoEn: '2026-08-01',
+      });
+    }
   });
 });
 

@@ -109,13 +109,22 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     };
   }
 
-  /** Inscripciones vigentes, de la más reciente a la más antigua. */
+  /**
+   * Inscripciones vigentes, de la más reciente a la más antigua.
+   *
+   * De las que empezaron el mismo día, las terminadas van después: quien acaba un
+   * plan y lo repite esa tarde está en la segunda vuelta.
+   */
   async function inscripciones(): Promise<readonly Inscripcion[]> {
     const registros = await almacen.listar(TIPO_INSCRIPCION);
     return registros
       .map(aInscripcion)
       .filter((i): i is Inscripcion => i !== null)
-      .sort((a, b) => b.empezadoEn.localeCompare(a.empezadoEn));
+      .sort(
+        (a, b) =>
+          b.empezadoEn.localeCompare(a.empezadoEn) ||
+          Number(a.estado === 'completed') - Number(b.estado === 'completed'),
+      );
   }
 
   const vivaDelPlan = async (planId: string): Promise<Inscripcion | null> =>
@@ -129,11 +138,35 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
    * se crea una nueva — volver a hacer un plan es algo que la gente hace, y
    * el recorrido anterior no se pisa.
    */
-  async function empezar(planId: string): Promise<Inscripcion> {
-    const yaViva = await vivaDelPlan(planId);
+  const empezar = async (planId: string): Promise<Inscripcion> =>
+    (await vivaDelPlan(planId)) ?? inscribir(generarUuid(), planId);
+
+  /**
+   * Otra vuelta a un plan ya terminado, desde el día uno.
+   *
+   * La anterior se queda como está, con lo que se escribió en ella.
+   *
+   * Repetir no necesita red, porque el plan está en el teléfono, así que dos
+   * dispositivos pueden hacerlo sin saber el uno del otro. El servidor solo admite
+   * una vuelta en curso y rechazaría la segunda con todos sus días. Por eso el
+   * identificador sale del de la vuelta anterior: los dos calculan el mismo y es
+   * una sola.
+   */
+  async function repetir(inscripcionId: string): Promise<Inscripcion> {
+    const terminada = aInscripcion(await exigirInscripcion(inscripcionId));
+    if (terminada === null) throw new Error('La inscripción no se puede leer');
+    const yaViva = await vivaDelPlan(terminada.planId);
     if (yaViva !== null) return yaViva;
 
-    const id = generarUuid();
+    let id = inscripcionId;
+    do {
+      id = generarUuidDesde(`repeticion/${usuarioId}/${id}`);
+      // Ya se repitió antes desde esta: la siguiente sale de aquella.
+    } while ((await almacen.obtener(TIPO_INSCRIPCION, id)) !== null);
+    return inscribir(id, terminada.planId);
+  }
+
+  async function inscribir(id: string, planId: string): Promise<Inscripcion> {
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: TIPO_INSCRIPCION,
@@ -347,6 +380,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     leidosPorInscripcion,
     vivaDelPlan,
     empezar,
+    repetir,
     completarDia,
     reescribirReflexion,
     diasDe,
