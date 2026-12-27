@@ -10,6 +10,7 @@ import { usePerfil } from '@modules/perfil/hooks/usePerfil';
 import { usePulsoDeHoy } from '@modules/pulso/hooks/usePulso';
 import { fechaDeHoy } from '@modules/pulso/models/pulso';
 import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
+import { falloDeLoUltimo } from '@shared/errores/fallos';
 import { diaDeLaSemanaLegible } from '@shared/i18n/fechas';
 
 import { PantallaInicio, type Acceso } from './PantallaInicio';
@@ -48,9 +49,16 @@ export function InicioContenedor({ ahora = new Date(), ...acciones }: PropsInici
           : [{ id: habito.id, titulo: habito.titulo, hecho: resumen.cumplidoHoy }];
       })}
       porDecidir={porDecidir}
+      fallo={falloDeLoUltimo([alternar, 'errores.cambio'])}
       alAlternarHabito={(id) => alternar.mutate(id)}
       ahora={ahora}
       {...acciones}
+      alAbrir={(acceso) => {
+        // Se va a otra parte, donde quizá lo arregle: a la vuelta ya no viene
+        // a cuento.
+        alternar.reset();
+        acciones.alAbrir(acceso);
+      }}
     />
   );
 }

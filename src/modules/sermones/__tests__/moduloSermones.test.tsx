@@ -23,6 +23,7 @@ import {
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 
@@ -109,14 +110,14 @@ afterAll(() => {
   useEstadoSesion.getState().cerrarSesion();
 });
 
-const montar = () =>
+const montar = (cambios: Partial<RepositorioIglesia> = {}) =>
   renderizar(
     <ProveedorSincronizacion
       usuarioId={USUARIO}
       dispositivoId="dispositivo-1"
       construir={async () => sincronizacion}
     >
-      <SermonesContenedor repositorioIglesia={repositorioIglesia()} />
+      <SermonesContenedor repositorioIglesia={{ ...repositorioIglesia(), ...cambios }} />
     </ProveedorSincronizacion>,
   );
 
@@ -197,7 +198,7 @@ describe('lo que te propusiste', () => {
 
     fireEvent.press(screen.getByRole('checkbox', { name: 'Llamar a mi hermano' }));
     // Al marcarla desaparece de las pendientes: la lista no acumula deudas.
-    await waitFor(() => expect(screen.queryByText('Llamar a mi hermano')).toBeNull());
+    await esperarQueSeVaya(() => screen.queryByText('Llamar a mi hermano'));
   });
 
   it('el estado vacío no reprocha nada', async () => {
@@ -226,5 +227,33 @@ describe('lo que ve el servidor', () => {
     expect(crudo).not.toContain('señalado');
     expect(crudo).not.toContain('razón');
     expect(crudo).toContain('sermon_notes');
+  });
+});
+
+describe('sin conexión', () => {
+  const sinRed = async (): Promise<never> => Promise.reject(new Error('sin red'));
+
+  it.each([{ misMembresias: sinRed }, { sermones: sinRed }])(
+    'no se dice que la iglesia no haya publicado nada (%#)',
+    async (cambios) => {
+      montar(cambios);
+
+      expect(await screen.findByText(/^No pudimos abrir esta parte/)).toBeTruthy();
+      expect(screen.queryByText(/todavía no ha publicado/)).toBeNull();
+    },
+  );
+
+  it('la nota de un sermón que no se ha podido traer sigue a la vista', async () => {
+    const { unmount } = montar();
+    await screen.findByText('Sobre el perdón');
+    fireEvent.press(screen.getAllByRole('button', { name: 'Escribir una nota' })[0]!);
+    fireEvent.changeText(await screen.findByLabelText('¿Qué te llevas de aquí?'), 'Setenta veces');
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await screen.findByText('Setenta veces');
+    unmount();
+
+    montar({ sermones: sinRed });
+
+    expect(await screen.findByText('Setenta veces')).toBeTruthy();
   });
 });

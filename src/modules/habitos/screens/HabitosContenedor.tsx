@@ -8,7 +8,7 @@ import {
 } from '@modules/notificaciones/hooks/useRecordatorios';
 import { usePreferenciasDeAviso } from '@modules/notificaciones/services/contextoNotificaciones';
 import { useGuardarAjustes } from '@modules/perfil/hooks/usePerfil';
-import { esErrorApp } from '@shared/errores/erroresApp';
+import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import { SILENCIO_POR_DEFECTO, LIMITES_MAXIMOS } from '@shared/services/notificaciones/politica';
 import { aHora } from '@shared/services/notificaciones/programacion';
 
@@ -45,12 +45,19 @@ export function HabitosContenedor() {
   const ajustes = useGuardarAjustes();
   const silencio = preferencias?.silencio ?? SILENCIO_POR_DEFECTO;
 
+  const abrir = (destino: Vista): void => {
+    alternar.reset();
+    setVista(destino);
+  };
   const volver = (): void => {
     ajustes.reset();
     setVista({ nombre: 'lista' });
   };
 
   if (vista.nombre === 'lista') {
+    // Los resúmenes también: sin saber si el de hoy está hecho, «Marcar hoy» lo
+    // desmarcaría.
+    const sinCargar = cargaFallida(consulta, ...resumenesConsulta);
     const resumenes: Record<string, ResumenHabito | undefined> = {};
     habitos.forEach((habito, indice) => {
       resumenes[habito.id] = resumenesConsulta[indice]?.data;
@@ -62,10 +69,11 @@ export function HabitosContenedor() {
         resumenes={resumenes}
         ilegibles={consulta.data?.ilegibles ?? 0}
         cargando={consulta.isPending}
-        error={consulta.isError}
-        alReintentar={() => void consulta.refetch()}
-        alCrear={() => setVista({ nombre: 'nuevo' })}
-        alAbrir={(habito) => setVista({ nombre: 'editar', habito })}
+        error={sinCargar !== null}
+        fallo={falloDeLoUltimo([alternar, 'errores.cambio'])}
+        alReintentar={() => sinCargar?.alReintentar()}
+        alCrear={() => abrir({ nombre: 'nuevo' })}
+        alAbrir={(habito) => abrir({ nombre: 'editar', habito })}
         alAlternarHoy={(habitoId) => alternar.mutate(habitoId)}
       />
     );
@@ -90,12 +98,7 @@ export function HabitosContenedor() {
         situacionDe,
         silencio: { desde: aHora(silencio.desdeMinuto), hasta: aHora(silencio.hastaMinuto) },
         maximo: (preferencias?.limites ?? LIMITES_MAXIMOS).espiritualesAlDia,
-        error:
-          ajustes.error === null
-            ? null
-            : esErrorApp(ajustes.error)
-              ? ajustes.error.claveMensaje
-              : 'errores.generico',
+        error: falloDeLoUltimo([ajustes, 'errores.cambio']),
         alEncender: () => ajustes.mutate({ notificaciones: true }),
         alAbrirAjustes: () => void Linking.openSettings(),
       }}

@@ -17,6 +17,7 @@ import {
   crearServidorEnMemoria,
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 
@@ -127,7 +128,7 @@ describe('vida de una petición', () => {
 
     fireEvent.press(screen.getByRole('button', { name: 'Eliminar' }));
 
-    await waitFor(() => expect(screen.queryByText('Para borrar')).toBeNull());
+    await esperarQueSeVaya(() => screen.queryByText('Para borrar'));
     const registros = await sincronizacion.almacen.listar('prayers', { incluirEliminados: true });
     expect(registros[0]?.eliminadoEn).not.toBeNull();
   });

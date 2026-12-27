@@ -1,6 +1,9 @@
 // Contenedor del módulo Iglesia.
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { PantallaConError } from '@shared/components/PantallaConError';
+import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 
@@ -24,6 +27,7 @@ export interface PropsIglesiaContenedor {
 }
 
 export function IglesiaContenedor({ repositorio }: PropsIglesiaContenedor = {}) {
+  const { t } = useTranslation();
   const [codigo, setCodigo] = useState('');
   const [encontrada, setEncontrada] = useState<Iglesia | null>(null);
   const [buscada, setBuscada] = useState(false);
@@ -46,6 +50,11 @@ export function IglesiaContenedor({ repositorio }: PropsIglesiaContenedor = {}) 
   const inscripcion = useAlternarInscripcion(repositorio);
   const terminar = useTerminarMentoria(repositorio);
 
+  const sinIglesias = cargaFallida(mias);
+  if (sinIglesias !== null) {
+    return <PantallaConError titulo={t('iglesia.titulo')} carga={sinIglesias} />;
+  }
+
   return (
     <PantallaIglesia
       mias={mias.data ?? []}
@@ -57,6 +66,14 @@ export function IglesiaContenedor({ repositorio }: PropsIglesiaContenedor = {}) 
       encontrada={encontrada}
       buscada={buscada}
       cargando={mias.isPending}
+      sinCargar={cargaFallida(grupos, eventos, mentorias)}
+      fallo={falloDeLoUltimo(
+        [buscar, 'errores.generico'],
+        [unirse, 'errores.cambio'],
+        [abandonar, 'errores.cambio'],
+        [inscripcion, 'errores.cambio'],
+        [terminar, 'errores.cambio'],
+      )}
       trabajando={
         buscar.isPending ||
         unirse.isPending ||
@@ -70,15 +87,16 @@ export function IglesiaContenedor({ repositorio }: PropsIglesiaContenedor = {}) 
         // unirse a una iglesia distinta de la que se acaba de teclear.
         setEncontrada(null);
         setBuscada(false);
+        buscar.reset();
       }}
       alBuscar={() => {
+        // Lo anterior ya no vale. Si esta búsqueda falla, no se sabe si existe:
+        // decir que no la hay mandaría a pedir otro código sin motivo.
+        setEncontrada(null);
+        setBuscada(false);
         buscar.mutate(codigo, {
           onSuccess: (iglesia) => {
             setEncontrada(iglesia);
-            setBuscada(true);
-          },
-          onError: () => {
-            setEncontrada(null);
             setBuscada(true);
           },
         });

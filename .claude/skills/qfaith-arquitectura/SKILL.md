@@ -163,3 +163,14 @@ o la librería toca criptografía, es decisión de Opus.
 Todo error se captura y se clasifica (validación, autenticación, permisos,
 servidor, sincronización, conectividad). Nunca mostrar errores técnicos, stack
 traces, SQL, tokens ni rutas internas al usuario.
+
+Ninguna acción ni lectura falla callada. Todo pasa por `shared/errores/fallos.ts`:
+
+- `useIntento` en los formularios: guardar, eliminar y cambiar de estado. El
+  error se enseña junto al botón y lo escrito se queda.
+- `falloDeLoUltimo` en los contenedores, para lo que va por `mutate`. Se pinta con
+  la prop `fallo` de `PantallaBase`, y se limpia con `reset()` al salir.
+- `cargaFallida` para lo que se lee, con `PantallaConError` o `AvisoDeCarga`. Lo
+  que no se ha podido abrir nunca se enseña como vacío.
+
+Una pantalla nueva entra en `src/app/__tests__/fallos.test.tsx`.

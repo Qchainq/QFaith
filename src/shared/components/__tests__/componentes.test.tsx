@@ -3,14 +3,23 @@
 // que un componente deshabilitado no actúe.
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import { LinearGradient } from 'expo-linear-gradient';
-import { act, fireEvent, screen } from '@testing-library/react-native';
-import { FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, Text } from 'react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import {
+  AccessibilityInfo,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+} from 'react-native';
 import { create } from 'zustand';
 
 import { registrarActividad, ultimaActividadMs } from '@shared/services/seguridad/actividad';
 import { ProveedorVolver } from '@shared/navigation/volver';
 import { renderizar } from '@shared/testing/renderizar';
 
+import { Aviso } from '../Aviso';
 import { Boton } from '../Boton';
 import { CampoTexto } from '../CampoTexto';
 import { Casilla } from '../Casilla';
@@ -626,5 +635,47 @@ describe('Monograma', () => {
 
   it('sin nombre no rompe', () => {
     expect(() => renderizar(<Monograma nombre="" />)).not.toThrow();
+  });
+});
+
+describe('un aviso de fallo', () => {
+  let decir: jest.SpyInstance;
+  const enPlataforma = (os: 'ios' | 'android') => jest.replaceProperty(Platform, 'OS', os);
+  beforeEach(() => {
+    decir = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockReturnValue();
+    decir.mockClear();
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('en iOS se dice en voz alta, que ahí las regiones vivas no existen', () => {
+    enPlataforma('ios');
+    renderizar(<Aviso clase="error" texto="No se guardó" />);
+    expect(decir).toHaveBeenCalledTimes(1);
+    expect(decir).toHaveBeenCalledWith('No se guardó');
+  });
+
+  it('en Android no: lo leería dos veces', () => {
+    enPlataforma('android');
+    renderizar(<Aviso clase="error" texto="No se guardó" />);
+    expect(decir).not.toHaveBeenCalled();
+  });
+
+  it('el de una pantalla no se va con lo que se desplaza', () => {
+    renderizar(
+      <PantallaBase titulo="Hábitos" fallo="errores.cambio">
+        <Desplazable>
+          <Text>Una lista larga</Text>
+        </Desplazable>
+      </PantallaBase>,
+    );
+    const aviso = /^No pudimos guardar ese cambio/;
+    expect(screen.getByText(aviso)).toBeTruthy();
+    expect(within(screen.UNSAFE_getByType(ScrollView)).queryByText(aviso)).toBeNull();
+  });
+
+  it('lo que no es un fallo no interrumpe', () => {
+    enPlataforma('ios');
+    renderizar(<Aviso texto="Se cifra en tu teléfono" />);
+    expect(decir).not.toHaveBeenCalled();
   });
 });

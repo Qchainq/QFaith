@@ -7,7 +7,7 @@ import { Desplazable } from '@shared/components/Desplazable';
 import { Opciones } from '@shared/components/Opciones';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { esErrorApp } from '@shared/errores/erroresApp';
+import { useIntento } from '@shared/errores/fallos';
 import { repeticionDeHabito } from '@modules/notificaciones/use-cases/recordatoriosDeHabitos';
 import { leerHora } from '@shared/services/notificaciones/programacion';
 import { useHayCambios } from '@shared/navigation/salida';
@@ -51,7 +51,7 @@ export function PantallaHabito({
   const [frecuencia, setFrecuencia] = useState<Frecuencia>(habito?.frecuencia ?? 'daily');
   const [recordar, setRecordar] = useState(habito?.recordatorioActivo ?? false);
   const [hora, setHora] = useState(habito?.horaRecordatorio ?? HORA_PROPUESTA);
-  const [error, setError] = useState<string | null>(null);
+  const { error, intentar } = useIntento();
   const sinGuardar = useHayCambios({ titulo, descripcion, categoria, frecuencia, recordar, hora });
 
   // Lo mismo que se guardará, para decir antes de guardar cuándo va a sonar.
@@ -65,9 +65,8 @@ export function PantallaHabito({
     fechaInicio: habito?.fechaInicio ?? fechaDeHoy(),
   };
 
-  async function guardar(): Promise<void> {
-    setError(null);
-    try {
+  const guardar = () =>
+    intentar(async () => {
       await alGuardar({
         ...(habito === undefined ? {} : { id: habito.id }),
         titulo,
@@ -78,10 +77,7 @@ export function PantallaHabito({
         // Apagado, una hora a medio escribir no puede impedir guardar.
         horaRecordatorio: recordar ? leerHora(hora) : (habito?.horaRecordatorio ?? null),
       });
-    } catch (causa) {
-      setError(esErrorApp(causa) ? causa.claveMensaje : 'errores.generico');
-    }
-  }
+    }, 'errores.guardar');
 
   return (
     <PantallaBase
@@ -148,7 +144,10 @@ export function PantallaHabito({
           eliminar={
             habito === undefined || alEliminar === undefined
               ? undefined
-              : { etiqueta: t('habitos.eliminar'), alPulsar: () => void alEliminar(habito.id) }
+              : {
+                  etiqueta: t('habitos.eliminar'),
+                  alPulsar: () => void intentar(() => alEliminar(habito.id), 'errores.eliminar'),
+                }
           }
         />
       </Desplazable>

@@ -1,6 +1,10 @@
 // Contenedor del módulo de Sermones.
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { useMisIglesias } from '@modules/iglesia/hooks/useIglesia';
+import { PantallaConError } from '@shared/components/PantallaConError';
+import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
 import {
@@ -34,10 +38,13 @@ export interface PropsSermonesContenedor {
 }
 
 export function SermonesContenedor({ repositorioIglesia }: PropsSermonesContenedor = {}) {
+  const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
 
   const notas = useNotas();
   const acciones = useAcciones();
+  // Sin saber cuál es su iglesia no se piden sermones, y eso no es que no haya.
+  const iglesias = useMisIglesias(repositorioIglesia);
   const publicados = useSermonesPublicados(repositorioIglesia);
 
   const guardarNota = useGuardarNota();
@@ -45,6 +52,10 @@ export function SermonesContenedor({ repositorioIglesia }: PropsSermonesContened
   const guardarAccion = useGuardarAccion();
   const alternar = useAlternarHecha();
 
+  const abrir = (destino: Vista): void => {
+    alternar.reset();
+    setVista(destino);
+  };
   const volver = (): void => setVista({ nombre: 'lista' });
 
   if (vista.nombre === 'nota') {
@@ -83,18 +94,28 @@ export function SermonesContenedor({ repositorioIglesia }: PropsSermonesContened
     );
   }
 
+  // Si lo que se propuso no se abre, las notas se enseñan igual. Pero al volver a
+  // intentarlo se piden las dos.
+  const sinCargar = notas.isLoadingError ? cargaFallida(notas, acciones) : null;
+  if (sinCargar !== null) {
+    return <PantallaConError titulo={t('sermones.titulo')} carga={sinCargar} />;
+  }
+
   const todas = notas.data?.notas ?? [];
 
   return (
     <PantallaSermones
       sermones={componer(publicados.data ?? [], todas)}
-      notasSueltas={sueltas(todas)}
+      notasSueltas={sueltas(publicados.data ?? [], todas)}
       acciones={pendientesPrimero(acciones.data ?? [])}
       ilegibles={notas.data?.ilegibles ?? 0}
       cargando={notas.isPending}
-      alEscribirNota={(sermonId) => setVista({ nombre: 'nota', sermonId })}
-      alAbrirNota={(nota) => setVista({ nombre: 'nota', nota, sermonId: nota.sermonId })}
-      alNuevaAccion={() => setVista({ nombre: 'accion' })}
+      sinSermones={cargaFallida(iglesias, publicados)}
+      sinAcciones={cargaFallida(acciones)}
+      fallo={falloDeLoUltimo([alternar, 'errores.cambio'])}
+      alEscribirNota={(sermonId) => abrir({ nombre: 'nota', sermonId })}
+      alAbrirNota={(nota) => abrir({ nombre: 'nota', nota, sermonId: nota.sermonId })}
+      alNuevaAccion={() => abrir({ nombre: 'accion' })}
       alAlternarHecha={(id) => alternar.mutate(id)}
     />
   );

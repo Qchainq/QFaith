@@ -156,7 +156,17 @@ export function componer(
   }));
 }
 
-/** Notas que no cuelgan de ningún sermón: apuntes sueltos, igual de válidos. */
-export function sueltas(notas: readonly NotaSermon[]): readonly NotaSermon[] {
-  return notas.filter((nota) => nota.sermonId === null);
+/**
+ * Notas que no salen bajo ningún sermón de los que se enseñan.
+ *
+ * También las que cuelgan de uno que ahora no se tiene (sin conexión, o tras
+ * dejar esa iglesia): la nota es de quien la escribió y está en el teléfono, así
+ * que no puede desaparecer con el sermón.
+ */
+export function sueltas(
+  sermones: readonly Sermon[],
+  notas: readonly NotaSermon[],
+): readonly NotaSermon[] {
+  const visibles = new Set(sermones.map((sermon) => sermon.id));
+  return notas.filter((nota) => nota.sermonId === null || !visibles.has(nota.sermonId));
 }

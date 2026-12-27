@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
+import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { Boton } from '@shared/components/Boton';
 import { BotonDeSalida } from '@shared/components/BotonDeSalida';
 import { CampoTexto } from '@shared/components/CampoTexto';
@@ -18,7 +19,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
-import { esErrorApp } from '@shared/errores/erroresApp';
+import { useIntento, type CargaFallida } from '@shared/errores/fallos';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import {
@@ -34,13 +35,17 @@ export interface PropsPantallaCapitulo {
   readonly nombreLibro: string;
   readonly capitulo: number;
   readonly versiculos: readonly Versiculo[];
+  /** Clave de i18n de lo último que se pulsó y no salió. */
+  readonly fallo?: string | null;
   readonly notas: readonly NotaBiblica[];
   readonly subrayados?: readonly Subrayado[];
+  /** Las notas o las marcas propias que no se han podido abrir. */
+  readonly sinLoMio?: CargaFallida | null;
   readonly cargando?: boolean;
   readonly error?: boolean;
   readonly guardando?: boolean;
   readonly alGuardarNota: (texto: string) => Promise<void>;
-  readonly alEliminarNota: (id: string) => Promise<void>;
+  readonly alEliminarNota: (id: string) => void;
   readonly alSubrayar?: (versiculo: number, estilo: EstiloSubrayado) => void;
   readonly alQuitarSubrayado?: (id: string) => void;
   /** Guardar por dónde va. `marcadorId` es null cuando aún no está marcado. */
@@ -55,8 +60,10 @@ export function PantallaCapitulo({
   nombreLibro,
   capitulo,
   versiculos,
+  fallo = null,
   notas,
   subrayados = [],
+  sinLoMio = null,
   cargando = false,
   error = false,
   guardando = false,
@@ -73,7 +80,7 @@ export function PantallaCapitulo({
   const { t } = useTranslation();
   const tema = useTema();
   const [nota, setNota] = useState('');
-  const [errorNota, setErrorNota] = useState<string | null>(null);
+  const { error: errorNota, intentar } = useIntento();
   // Qué versículo tiene abierta la paleta. Uno cada vez: dos abiertas a la vez
   // taparían el texto, que es lo que se ha venido a leer.
   const [eligiendo, setEligiendo] = useState<number | null>(null);
@@ -101,18 +108,19 @@ export function PantallaCapitulo({
     );
   }
 
-  async function guardar(): Promise<void> {
-    setErrorNota(null);
-    try {
+  const guardar = () =>
+    intentar(async () => {
       await alGuardarNota(nota);
       setNota('');
-    } catch (causa) {
-      setErrorNota(esErrorApp(causa) ? causa.claveMensaje : 'errores.generico');
-    }
-  }
+    }, 'errores.guardar');
 
   return (
-    <PantallaBase titulo={titulo} alVolver={alVolver} sinGuardar={nota.trim().length > 0}>
+    <PantallaBase
+      titulo={titulo}
+      alVolver={alVolver}
+      sinGuardar={nota.trim().length > 0}
+      fallo={fallo}
+    >
       <Desplazable separacion="lg">
         <View style={{ gap: tema.espaciado.sm }}>
           {versiculos.map((versiculo) => {
@@ -204,7 +212,8 @@ export function PantallaCapitulo({
         )}
 
         <Seccion titulo={t('biblia.misNotas')} descripcion={t('biblia.notaPrivada')}>
-          {notas.length === 0 ? (
+          <AvisoDeCarga carga={sinLoMio} />
+          {notas.length === 0 && sinLoMio === null ? (
             <Texto nivel="nota" tono="secundario">
               {t('biblia.sinNotas')}
             </Texto>
@@ -216,7 +225,7 @@ export function PantallaCapitulo({
                   variante="texto"
                   destructivo
                   etiqueta={t('biblia.eliminarNota')}
-                  onPress={() => void alEliminarNota(item.id)}
+                  onPress={() => alEliminarNota(item.id)}
                 />
               </Superficie>
             ))

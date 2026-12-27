@@ -47,6 +47,8 @@ export interface PropsPantallaInicio {
   readonly habitos?: readonly HabitoDeHoy[];
   /** Cuántas cosas cambiaron en dos dispositivos y esperan a que elija. */
   readonly porDecidir?: number;
+  /** Clave de i18n de lo último que se pulsó y no salió. */
+  readonly fallo?: string | null;
   readonly alAbrirPorDecidir: () => void;
   readonly alAbrirPulso: () => void;
   readonly alAlternarHabito: (id: string) => void;
@@ -75,6 +77,7 @@ export function PantallaInicio({
   pulso = null,
   habitos = [],
   porDecidir = 0,
+  fallo = null,
   alAbrirPorDecidir,
   alAbrirPulso,
   alAlternarHabito,
@@ -96,7 +99,7 @@ export function PantallaInicio({
   );
 
   return (
-    <PantallaBase titulo={saludo} descripcion={fecha}>
+    <PantallaBase titulo={saludo} descripcion={fecha} fallo={fallo}>
       <Desplazable separacion="lg">
         {porDecidir > 0 ? (
           <Aviso icono="porDecidir" texto={t('porDecidir.aviso', { count: porDecidir })}>

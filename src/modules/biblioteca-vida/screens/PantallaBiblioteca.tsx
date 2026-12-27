@@ -18,6 +18,8 @@ export interface PropsPantallaBiblioteca {
   readonly elementos: readonly ElementoBiblioteca[];
   readonly ilegibles: number;
   readonly temaActivo: string | null;
+  /** Clave de i18n de lo último que se pulsó y no salió. */
+  readonly fallo?: string | null;
   readonly cargando?: boolean;
   readonly organizando?: boolean;
   readonly alElegirTema: (tema: string | null) => void;
@@ -28,6 +30,7 @@ export function PantallaBiblioteca({
   elementos,
   ilegibles,
   temaActivo,
+  fallo = null,
   cargando = false,
   organizando = false,
   alElegirTema,
@@ -46,6 +49,7 @@ export function PantallaBiblioteca({
     <PantallaBase
       titulo={t('biblioteca.titulo')}
       descripcion={t('biblioteca.descripcion')}
+      fallo={fallo}
       accion={{
         etiqueta: organizando ? t('biblioteca.organizando') : t('biblioteca.organizar'),
         icono: 'organizar',

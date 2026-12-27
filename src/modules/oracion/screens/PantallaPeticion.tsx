@@ -7,6 +7,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AccionesFormulario } from '@shared/components/AccionesFormulario';
+import { Aviso } from '@shared/components/Aviso';
+import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Opciones } from '@shared/components/Opciones';
 import { PunteoDorado } from '@shared/components/PunteoDorado';
@@ -17,7 +19,7 @@ import { BotonDeSalida } from '@shared/components/BotonDeSalida';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
-import { esErrorApp } from '@shared/errores/erroresApp';
+import { useIntento, type CargaFallida } from '@shared/errores/fallos';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useHayCambios } from '@shared/navigation/salida';
 
@@ -44,6 +46,7 @@ export interface PropsPantallaPeticion {
    * respondida es un interruptor; con ellos, es una historia.
    */
   readonly avances?: readonly AvancePeticion[];
+  readonly sinAvances?: CargaFallida | null;
   readonly alAnotarAvance?: (texto: string) => Promise<void>;
   readonly anotando?: boolean;
 }
@@ -62,6 +65,7 @@ export function PantallaPeticion({
   alCambiarEstado,
   alEliminar,
   avances,
+  sinAvances = null,
   alAnotarAvance,
   anotando = false,
 }: PropsPantallaPeticion) {
@@ -72,13 +76,21 @@ export function PantallaPeticion({
   const [detalle, setDetalle] = useState(peticion?.detalle ?? '');
   const [personas, setPersonas] = useState((peticion?.personas ?? []).join(', '));
   const [categoria, setCategoria] = useState<CategoriaPeticion | null>(peticion?.categoria ?? null);
-  const [error, setError] = useState<string | null>(null);
+  const { error, intentar } = useIntento();
+  // Cada fallo, junto a su botón: el formulario es más largo que la pantalla.
+  const enElEstado = useIntento();
+  const enElAvance = useIntento();
   const [avance, setAvance] = useState('');
   const sinGuardar = useHayCambios({ titulo, detalle, personas, categoria, avance });
 
-  async function guardar(): Promise<void> {
-    setError(null);
-    try {
+  const guardar = () =>
+    intentar(async () => {
+      // Un avance escrito sin pulsar su botón también es de aquí: guardar cierra
+      // la pantalla, y se perdería.
+      if (avance.trim().length > 0 && alAnotarAvance !== undefined) {
+        await alAnotarAvance(avance);
+        setAvance('');
+      }
       await alGuardar({
         ...(peticion === undefined ? {} : { id: peticion.id }),
         titulo,
@@ -86,10 +98,10 @@ export function PantallaPeticion({
         personas: separarPersonas(personas),
         categoria,
       });
-    } catch (causa) {
-      setError(esErrorApp(causa) ? causa.claveMensaje : 'errores.generico');
-    }
-  }
+    }, 'errores.guardar');
+
+  const cambiarA = (estado: EstadoPeticion): void =>
+    void enElEstado.intentar(async () => alCambiarEstado?.(estado), 'errores.cambio');
 
   const activa = peticion === undefined || peticion.estado === 'active';
 
@@ -142,21 +154,22 @@ export function PantallaPeticion({
                   variante="secundario"
                   icono="hecho"
                   etiqueta={t('oracion.marcarRespondida')}
-                  onPress={() => void alCambiarEstado('answered')}
+                  onPress={() => cambiarA('answered')}
                 />
                 <BotonDeSalida
                   variante="texto"
                   etiqueta={t('oracion.archivar')}
-                  onPress={() => void alCambiarEstado('archived')}
+                  onPress={() => cambiarA('archived')}
                 />
               </>
             ) : (
               <BotonDeSalida
                 variante="secundario"
                 etiqueta={t('oracion.reactivar')}
-                onPress={() => void alCambiarEstado('active')}
+                onPress={() => cambiarA('active')}
               />
             )}
+            {enElEstado.error === null ? null : <Aviso clase="error" texto={t(enElEstado.error)} />}
           </Superficie>
         ) : null}
 
@@ -164,7 +177,9 @@ export function PantallaPeticion({
             dónde colgarlos mientras se está creando. */}
         {peticion !== undefined && alAnotarAvance !== undefined ? (
           <Seccion titulo={t('oracion.avances')}>
-            {(avances ?? []).length === 0 ? (
+            {sinAvances !== null ? (
+              <AvisoDeCarga carga={sinAvances} />
+            ) : (avances ?? []).length === 0 ? (
               <Texto nivel="nota" tono="secundario">
                 {t('oracion.sinAvances')}
               </Texto>
@@ -189,13 +204,17 @@ export function PantallaPeticion({
               multiline
               numberOfLines={2}
             />
+            {enElAvance.error === null ? null : <Aviso clase="error" texto={t(enElAvance.error)} />}
             <Boton
               variante="secundario"
               etiqueta={anotando ? t('comun.guardando') : t('oracion.guardarAvance')}
               onPress={() => {
                 if (avance.trim().length === 0) return;
                 // El campo se limpia solo cuando el avance quedó guardado.
-                void alAnotarAvance(avance).then(() => setAvance(''));
+                void enElAvance.intentar(async () => {
+                  await alAnotarAvance(avance);
+                  setAvance('');
+                }, 'errores.guardar');
               }}
               cargando={anotando}
               deshabilitado={avance.trim().length === 0}
@@ -214,7 +233,10 @@ export function PantallaPeticion({
           eliminar={
             peticion === undefined || alEliminar === undefined
               ? undefined
-              : { etiqueta: t('oracion.eliminar'), alPulsar: () => void alEliminar(peticion.id) }
+              : {
+                  etiqueta: t('oracion.eliminar'),
+                  alPulsar: () => void intentar(() => alEliminar(peticion.id), 'errores.eliminar'),
+                }
           }
         />
       </Desplazable>

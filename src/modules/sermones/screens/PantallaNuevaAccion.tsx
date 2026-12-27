@@ -10,7 +10,7 @@ import { AccionesFormulario } from '@shared/components/AccionesFormulario';
 import { Desplazable } from '@shared/components/Desplazable';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { esErrorApp } from '@shared/errores/erroresApp';
+import { useIntento } from '@shared/errores/fallos';
 import { useHayCambios } from '@shared/navigation/salida';
 
 import type { BorradorAccion } from '../models/sermon';
@@ -32,21 +32,17 @@ export function PantallaNuevaAccion({
 
   const [texto, setTexto] = useState('');
   const [fecha, setFecha] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const { error, intentar } = useIntento();
   const sinGuardar = useHayCambios({ texto, fecha });
 
-  async function guardar(): Promise<void> {
-    setError(null);
-    try {
+  const guardar = () =>
+    intentar(async () => {
       await alGuardar({
         ...(notaId === undefined || notaId === null ? {} : { notaId }),
         texto,
         fechaLimite: fecha.trim().length === 0 ? null : fecha.trim(),
       });
-    } catch (causa) {
-      setError(esErrorApp(causa) ? causa.claveMensaje : 'errores.generico');
-    }
-  }
+    }, 'errores.guardar');
 
   return (
     <PantallaBase
@@ -59,7 +55,6 @@ export function PantallaNuevaAccion({
           etiqueta={t('sermones.acciones.campoTexto')}
           value={texto}
           onChangeText={setTexto}
-          {...(error === null ? {} : { error: t(error) })}
         />
         <CampoTexto
           etiqueta={t('sermones.acciones.campoFecha')}
@@ -69,6 +64,7 @@ export function PantallaNuevaAccion({
         />
 
         <AccionesFormulario
+          error={error}
           guardar={{
             etiqueta: guardando ? t('sermones.guardando') : t('sermones.guardar'),
             alPulsar: () => void guardar(),

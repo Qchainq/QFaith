@@ -64,20 +64,20 @@ describe('orden de las acciones', () => {
 });
 
 describe('composición', () => {
-  it('cada sermón recoge solo sus propias notas', () => {
-    const sermon = (id: string): FilaSermon => ({
-      id,
-      church_id: 'iglesia-1',
-      title: id,
-      speaker_name: null,
-      sermon_date: null,
-      public_summary: null,
-      bible_references: null,
-      audio_path: null,
-      video_url: null,
-      publication_status: 'published',
-    });
+  const sermon = (id: string): FilaSermon => ({
+    id,
+    church_id: 'iglesia-1',
+    title: id,
+    speaker_name: null,
+    sermon_date: null,
+    public_summary: null,
+    bible_references: null,
+    audio_path: null,
+    video_url: null,
+    publication_status: 'published',
+  });
 
+  it('cada sermón recoge solo sus propias notas', () => {
     const compuesto = componer(
       [aSermon(sermon('s1')), aSermon(sermon('s2'))],
       [nota('n1', 's1'), nota('n2', 's2'), nota('n3', null)],
@@ -88,7 +88,14 @@ describe('composición', () => {
   });
 
   it('las notas sueltas no se pierden por no tener sermón', () => {
-    expect(sueltas([nota('n1', 's1'), nota('n3', null)]).map((n) => n.id)).toEqual(['n3']);
+    const notas = [nota('n1', 's1'), nota('n3', null)];
+    expect(sueltas([aSermon(sermon('s1'))], notas).map((n) => n.id)).toEqual(['n3']);
+  });
+
+  it('ni por que el sermón no esté: sin conexión, o tras dejar esa iglesia', () => {
+    const notas = [nota('n1', 's1'), nota('n2', 's2'), nota('n3', null)];
+    expect(sueltas([aSermon(sermon('s1'))], notas).map((n) => n.id)).toEqual(['n2', 'n3']);
+    expect(sueltas([], notas)).toEqual(notas);
   });
 });
 

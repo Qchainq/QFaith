@@ -19,6 +19,8 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { Aviso } from '@shared/components/Aviso';
+import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Emblema } from '@shared/components/Emblema';
@@ -29,11 +31,17 @@ import { mensajeDeAcceso } from '@shared/services/suscripcion/estadoDeAcceso';
 import type { ProductoTienda } from '@shared/services/suscripcion/puertoPagos';
 import type { Suscripcion } from '@shared/services/suscripcion/repositorioSuscripcion';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
+import type { CargaFallida } from '@shared/errores/fallos';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 export interface PropsPantallaSuscripcion {
   readonly suscripcion: Suscripcion | null;
   readonly productos: readonly ProductoTienda[];
+  /** Clave de i18n de lo último que se pulsó y no salió. */
+  readonly fallo?: string | null;
+  readonly sinProductos?: CargaFallida | null;
+  /** Se buscaron compras anteriores y no había ninguna. */
+  readonly nadaQueRestaurar?: boolean;
   readonly cargando?: boolean;
   readonly comprando?: boolean;
   readonly restaurando?: boolean;
@@ -45,6 +53,9 @@ export interface PropsPantallaSuscripcion {
 export function PantallaSuscripcion({
   suscripcion,
   productos,
+  fallo = null,
+  sinProductos = null,
+  nadaQueRestaurar = false,
   cargando = false,
   comprando = false,
   restaurando = false,
@@ -67,7 +78,7 @@ export function PantallaSuscripcion({
   }
 
   return (
-    <PantallaBase titulo={t('suscripcion.titulo')} alVolver={alVolver}>
+    <PantallaBase titulo={t('suscripcion.titulo')} alVolver={alVolver} fallo={fallo}>
       <Desplazable separacion="ml">
         {/* Antes del precio y antes de la lista de funciones. */}
         <Texto nivel="subtitulo">{t('suscripcion.invitacion')}</Texto>
@@ -89,7 +100,9 @@ export function PantallaSuscripcion({
           )}
         </Superficie>
 
-        {productos.length === 0 ? (
+        {sinProductos !== null ? (
+          <AvisoDeCarga carga={sinProductos} />
+        ) : productos.length === 0 ? (
           <Texto nivel="pie" tono="secundario">
             {t('suscripcion.noDisponible')}
           </Texto>
@@ -119,6 +132,7 @@ export function PantallaSuscripcion({
             onPress={alRestaurar}
             deshabilitado={restaurando}
           />
+          {nadaQueRestaurar ? <Aviso texto={t('suscripcion.nadaQueRestaurar')} /> : null}
           {/* Siempre, también estando suscrito: es lo que quita el miedo. */}
           <Texto nivel="pie" tono="secundario">
             {t('suscripcion.siempreTuyo')}

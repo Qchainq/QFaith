@@ -37,6 +37,7 @@ import { subirSobreRecuperacion } from '@shared/services/supabase/repositorioCla
 import { crearClienteRest } from '@shared/services/supabase/rest';
 import { useEstadoApariencia } from '@shared/state/estadoApariencia';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar, usarIdioma } from '@shared/testing/renderizar';
 
 import { Arranque } from '../Arranque';
@@ -785,7 +786,7 @@ it('con la copia en la nube apagada no sube nada, y al encenderla sube lo pendie
     true,
   );
   await waitFor(() => expect(mockServidor.diario).toHaveLength(1));
-  await waitFor(() => expect(screen.queryByText(/se queda solo en el teléfono/)).toBeNull());
+  await esperarQueSeVaya(() => screen.queryByText(/se queda solo en el teléfono/));
 });
 
 /** Arriba, y anotado aquí que lo está: cerrar entre las dos cosas es otro caso. */
@@ -897,7 +898,7 @@ describe('con otro dispositivo', () => {
     fireEvent.press(await inicio());
     fireEvent.press(await screen.findByText(/Me arrepentí/));
     fireEvent.press(await screen.findByRole('button', { name: 'Eliminar' }));
-    await waitFor(() => expect(screen.queryByText(/Me arrepentí/)).toBeNull());
+    await esperarQueSeVaya(() => screen.queryByText(/Me arrepentí/));
     segunda.cerrar();
     const tercera = abrirDesdeCero();
     await inicio();

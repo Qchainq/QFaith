@@ -3,7 +3,7 @@
 // Lo que más se vigila aquí es el tono. Un plan de lectura es donde más fácil
 // resulta colar una racha, un porcentaje o un «llevas cinco días sin leer», y
 // el invariante 12 no admite ninguna de las tres.
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 import {
@@ -20,6 +20,7 @@ import {
   crearServidorEnMemoria,
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 
@@ -131,9 +132,7 @@ describe('descubrir y empezar', () => {
 
     expect(await screen.findByText(/Día 1 de 7/)).toBeTruthy();
     // Un plan que ya sigues no se te vuelve a ofrecer como novedad.
-    await waitFor(() => {
-      expect(screen.queryByText('Empezar este plan')).toBeNull();
-    });
+    await esperarQueSeVaya(() => screen.queryByText('Empezar este plan'));
   });
 });
 
@@ -342,8 +341,92 @@ describe('dejar un plan a un lado', () => {
     await pulsar('Empezar este plan');
     await pulsar('Pausar');
 
-    await waitFor(() => {
-      expect(screen.queryByText('Pausar')).toBeNull();
-    });
+    await esperarQueSeVaya(() => screen.queryByText('Pausar'));
+  });
+});
+
+describe('sin conexión', () => {
+  const caida = () => mockPeticion.mockImplementation(async () => Promise.reject(new Error('red')));
+
+  it('no se dice que no haya planes en tu idioma', async () => {
+    caida();
+    montar();
+
+    expect(await screen.findByText(/^No pudimos abrir esta parte/)).toBeTruthy();
+    expect(screen.queryByText(/Todavía no hay planes disponibles/)).toBeNull();
+    // Los propios están en el teléfono.
+    expect(screen.getByText('Mis planes')).toBeTruthy();
+  });
+
+  it('un plan empezado sigue ahí, y dice por qué no tiene título', async () => {
+    const { unmount } = montar();
+    await pulsar('Empezar este plan');
+    await screen.findByText('Continuar');
+    unmount();
+    caida();
+    montar();
+
+    expect(await screen.findByText(/^El título de este plan todavía no está/)).toBeTruthy();
+    // Sin el catálogo no se sabe de cuántos días es: decía «Día 1 de 0».
+    expect(screen.getByText('Día 1 · 0 días leídos')).toBeTruthy();
+    expect(screen.getByText('Continuar')).toBeTruthy();
+  });
+
+  it('mientras llega el catálogo no se da por perdido', async () => {
+    const { unmount } = montar();
+    await pulsar('Empezar este plan');
+    await screen.findByText('Continuar');
+    unmount();
+    mockPeticion.mockImplementation(() => new Promise(() => undefined));
+    montar();
+
+    expect(await screen.findByText('Continuar')).toBeTruthy();
+    expect(screen.queryByText(/^El título de este plan/)).toBeNull();
+  });
+
+  it('el día que no se puede traer deja volver', async () => {
+    montar();
+    await pulsar('Empezar este plan');
+    await screen.findByText('Continuar');
+    caida();
+
+    await pulsar('Continuar');
+    expect(await screen.findByText(/^No pudimos abrir esta parte/)).toBeTruthy();
+
+    await volver();
+    expect(await screen.findByText('Mis planes')).toBeTruthy();
+  });
+
+  it('sin el catálogo, el plan termina en su último día y no antes', async () => {
+    const { unmount } = montar();
+    await pulsar('Empezar este plan');
+    await screen.findByText('Continuar');
+    unmount();
+    // Pasa sin conexión, y también al cambiar de idioma: el catálogo que llega
+    // es el del nuevo, y el plan que se estaba leyendo no está en él.
+    mockPeticion.mockImplementation(({ ruta }: { ruta: string }) => ({
+      estado: 200,
+      filas: ruta.startsWith('/reading_plan_days') ? DIAS.slice(0, 2) : [],
+      codigo: null,
+    }));
+    montar();
+    await pulsar('Continuar');
+    await pulsar('Marcar como leído');
+
+    expect(await screen.findByText('Texto del día 2.')).toBeTruthy();
+    await pulsar('Marcar como leído');
+    await volver();
+    expect(await screen.findByText(/^Lo terminaste/)).toBeTruthy();
+  });
+
+  it('un día que ya no está en el plan no se queda cargando para siempre', async () => {
+    montar();
+    await pulsar('Empezar este plan');
+    await screen.findByText('Continuar');
+    mockPeticion.mockImplementation(async () => ({ estado: 200, filas: [], codigo: null }));
+
+    await pulsar('Continuar');
+
+    expect(await screen.findByText(/^Este día ya no está en el plan/)).toBeTruthy();
   });
 });

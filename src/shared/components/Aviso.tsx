@@ -1,7 +1,7 @@
 // Una nota que hay que ver sin que interrumpa (Documento 3: discretas, no
 // invasivas). Lleva icono además de color, que por sí solo no dice nada.
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { AccessibilityInfo, Platform, View } from 'react-native';
 
 import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { Texto } from '@shared/components/Texto';
@@ -27,6 +27,13 @@ const ASPECTO: Readonly<
 export function Aviso({ texto, clase = 'informacion', icono, children }: PropsAviso) {
   const tema = useTema();
   const aspecto = ASPECTO[clase];
+  // iOS no conoce las regiones vivas: sin decirlo, quien no ve la pantalla
+  // creería que lo que pulsó salió bien.
+  useEffect(() => {
+    if (clase === 'error' && Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibility(texto);
+    }
+  }, [clase, texto]);
   const { fondo, color } = tema.colores.tintes[aspecto.tinte];
   return (
     <View

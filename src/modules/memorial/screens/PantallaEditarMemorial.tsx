@@ -11,7 +11,7 @@ import { Aviso } from '@shared/components/Aviso';
 import { Desplazable } from '@shared/components/Desplazable';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { esErrorApp } from '@shared/errores/erroresApp';
+import { useIntento } from '@shared/errores/fallos';
 import { useHayCambios } from '@shared/navigation/salida';
 
 import type { BorradorMemorial, Memorial } from '../models/memorial';
@@ -41,14 +41,13 @@ export function PantallaEditarMemorial({
   const [relato, setRelato] = useState(memorial?.relato ?? '');
   const [personas, setPersonas] = useState((memorial?.personas ?? []).join(', '));
   const [ocurrioEl, setOcurrioEl] = useState(memorial?.ocurrioEl ?? '');
-  const [error, setError] = useState<string | null>(null);
+  const { error, intentar } = useIntento();
   const sinGuardar = useHayCambios({ titulo, relato, personas, ocurrioEl });
 
   const id = idDe(memorial);
 
-  async function guardar(): Promise<void> {
-    setError(null);
-    try {
+  const guardar = () =>
+    intentar(async () => {
       await alGuardar({
         ...(id === undefined ? {} : { id }),
         ...(memorial?.peticionId === undefined || memorial.peticionId === null
@@ -59,10 +58,7 @@ export function PantallaEditarMemorial({
         personas: personas.split(',').map((persona) => persona.trim()),
         ocurrioEl: ocurrioEl.trim().length === 0 ? null : ocurrioEl.trim(),
       });
-    } catch (causa) {
-      setError(esErrorApp(causa) ? causa.claveMensaje : 'errores.generico');
-    }
-  }
+    }, 'errores.guardar');
 
   return (
     <PantallaBase
@@ -75,12 +71,7 @@ export function PantallaEditarMemorial({
           <Aviso icono="oracion" texto={t('memorial.desdeOracion')} />
         )}
 
-        <CampoTexto
-          etiqueta={t('memorial.campoTitulo')}
-          value={titulo}
-          onChangeText={setTitulo}
-          {...(error === null ? {} : { error: t(error) })}
-        />
+        <CampoTexto etiqueta={t('memorial.campoTitulo')} value={titulo} onChangeText={setTitulo} />
         <CampoTexto
           etiqueta={t('memorial.campoRelato')}
           value={relato}
@@ -101,6 +92,7 @@ export function PantallaEditarMemorial({
         />
 
         <AccionesFormulario
+          error={error}
           guardar={{
             etiqueta: guardando ? t('memorial.guardando') : t('memorial.guardar'),
             alPulsar: () => void guardar(),
@@ -110,7 +102,10 @@ export function PantallaEditarMemorial({
           eliminar={
             alEliminar === undefined || id === undefined
               ? undefined
-              : { etiqueta: t('memorial.eliminar'), alPulsar: () => void alEliminar(id) }
+              : {
+                  etiqueta: t('memorial.eliminar'),
+                  alPulsar: () => void intentar(() => alEliminar(id), 'errores.eliminar'),
+                }
           }
         />
       </Desplazable>

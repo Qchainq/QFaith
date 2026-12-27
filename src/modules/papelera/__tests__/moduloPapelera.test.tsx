@@ -4,7 +4,7 @@
 // se mira en los dos cómo queda. Si un módulo cambia lo que se lleva por
 // delante al borrar, tiene que notarse en esta prueba.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 
 import { crearRepositorioMarcasBiblicas } from '@modules/biblia/repositories/repositorioMarcasBiblicas';
 import type { BorradorEntrada } from '@modules/diario/models/entradaDiario';
@@ -23,6 +23,7 @@ import {
 } from '@shared/services/keys/servicioClaves';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import type { PuertoRemoto } from '@shared/services/sync/puertoRemoto';
+import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 
@@ -414,7 +415,7 @@ describe('cuando no se puede', () => {
     await pulsar('Restaurar');
 
     expect(await screen.findByText('Ya no estaba en la papelera.')).toBeTruthy();
-    await waitFor(() => expect(screen.queryByText('Una tarde')).toBeNull());
+    await esperarQueSeVaya(() => screen.queryByText('Una tarde'));
   });
 
   it('restaurar dos veces no estropea nada', async () => {

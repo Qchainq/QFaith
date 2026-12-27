@@ -7,7 +7,7 @@ import { Desplazable } from '@shared/components/Desplazable';
 import { Opciones } from '@shared/components/Opciones';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { esErrorApp } from '@shared/errores/erroresApp';
+import { useIntento } from '@shared/errores/fallos';
 import { useHayCambios } from '@shared/navigation/salida';
 
 import { IDIOMAS, type BorradorPerfil, type Idioma, type Perfil } from '../models/perfil';
@@ -36,12 +36,11 @@ export function PantallaEditarPerfil({
   const [zonaHoraria, setZonaHoraria] = useState(visto.zonaHoraria);
   const [pais, setPais] = useState(visto.pais ?? '');
   const [ano, setAno] = useState(visto.anoNacimiento?.toString() ?? '');
-  const [error, setError] = useState<string | null>(null);
+  const { error, intentar } = useIntento();
   const sinGuardar = useHayCambios({ nombre, idioma, zonaHoraria, pais, ano });
 
-  async function guardar(): Promise<void> {
-    setError(null);
-    try {
+  const guardar = () =>
+    intentar(async () => {
       const borrador = {
         nombre: nombre.trim().length === 0 ? null : nombre,
         idioma,
@@ -52,20 +51,12 @@ export function PantallaEditarPerfil({
         anoNacimiento: ano.trim().length === 0 ? null : Number(ano),
       };
       await alGuardar(borrador, visto);
-    } catch (causa) {
-      setError(esErrorApp(causa) ? causa.claveMensaje : 'errores.generico');
-    }
-  }
+    }, 'errores.guardar');
 
   return (
     <PantallaBase titulo={t('perfil.editar')} alVolver={alCancelar} sinGuardar={sinGuardar}>
       <Desplazable separacion="ml">
-        <CampoTexto
-          etiqueta={t('perfil.campoNombre')}
-          value={nombre}
-          onChangeText={setNombre}
-          {...(error === null ? {} : { error: t(error) })}
-        />
+        <CampoTexto etiqueta={t('perfil.campoNombre')} value={nombre} onChangeText={setNombre} />
         <Opciones
           titulo={t('perfil.idioma.titulo')}
           opciones={IDIOMAS.map((valor) => ({ valor, etiqueta: t(`perfil.idioma.${valor}`) }))}
@@ -94,6 +85,7 @@ export function PantallaEditarPerfil({
         />
 
         <AccionesFormulario
+          error={error}
           guardar={{
             etiqueta: guardando ? t('perfil.guardando') : t('perfil.guardar'),
             alPulsar: () => void guardar(),

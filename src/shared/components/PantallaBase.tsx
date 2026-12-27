@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Aviso } from '@shared/components/Aviso';
 import { ALTO_BOTON, Boton } from '@shared/components/Boton';
 import { Fondo } from '@shared/components/Fondo';
 import { ContextoHuecos, type Huecos } from '@shared/components/huecos';
@@ -49,6 +50,12 @@ export interface PropsPantallaBase {
    * pasaría por detrás y se leerían las dos cosas a la vez.
    */
   readonly bajoElTitulo?: ReactNode;
+  /**
+   * Clave de i18n de lo último que se pulsó y no salió. No se desplaza con lo
+   * demás: el botón puede estar al final de una lista larga, y un aviso que
+   * queda fuera de la pantalla es como no darlo.
+   */
+  readonly fallo?: string | null;
   readonly children?: ReactNode;
   /** Mientras no hay nada que enseñar. Ya traducido por quien llama. */
   readonly mensajeCargando?: string;
@@ -75,6 +82,7 @@ export function PantallaBase({
   titulo,
   descripcion,
   bajoElTitulo,
+  fallo = null,
   children,
   mensajeCargando,
   alVolver,
@@ -227,6 +235,12 @@ export function PantallaBase({
             {bajoElTitulo === undefined || bajoElTitulo === null ? null : (
               <View style={[styles.fijo, { marginTop: tema.espaciado.md }]}>
                 <ContextoHuecos.Provider value={huecos}>{bajoElTitulo}</ContextoHuecos.Provider>
+              </View>
+            )}
+
+            {fallo === null ? null : (
+              <View style={[styles.fijo, { marginTop: tema.espaciado.md }]}>
+                <Aviso clase="error" texto={t(fallo)} />
               </View>
             )}
 

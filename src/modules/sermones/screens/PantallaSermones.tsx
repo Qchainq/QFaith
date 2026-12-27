@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
+import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { Boton } from '@shared/components/Boton';
 import { Casilla } from '@shared/components/Casilla';
 import { Desplazable } from '@shared/components/Desplazable';
@@ -17,6 +18,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import type { CargaFallida } from '@shared/errores/fallos';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
@@ -28,6 +30,11 @@ export interface PropsPantallaSermones {
   readonly notasSueltas: readonly NotaSermon[];
   readonly acciones: readonly AccionSermon[];
   readonly ilegibles: number;
+  /** Clave de i18n de lo último que se pulsó y no salió. */
+  readonly fallo?: string | null;
+  /** Lo que publica la iglesia necesita Internet; las notas propias, no. */
+  readonly sinSermones?: CargaFallida | null;
+  readonly sinAcciones?: CargaFallida | null;
   readonly cargando?: boolean;
   readonly alEscribirNota: (sermonId: string | null) => void;
   readonly alAbrirNota: (nota: NotaSermon) => void;
@@ -40,6 +47,9 @@ export function PantallaSermones({
   notasSueltas,
   acciones,
   ilegibles,
+  fallo = null,
+  sinSermones = null,
+  sinAcciones = null,
   cargando = false,
   alEscribirNota,
   alAbrirNota,
@@ -64,11 +74,19 @@ export function PantallaSermones({
   );
 
   return (
-    <PantallaBase titulo={t('sermones.titulo')} descripcion={t('sermones.descripcion')}>
+    <PantallaBase
+      titulo={t('sermones.titulo')}
+      descripcion={t('sermones.descripcion')}
+      fallo={fallo}
+    >
       <Desplazable separacion="lg">
         {ilegibles > 0 ? <Aviso texto={t('sermones.ilegibles', { count: ilegibles })} /> : null}
 
-        {sermones.length === 0 ? (
+        {sinSermones !== null ? (
+          <Seccion titulo={t('sermones.deTuIglesia')}>
+            <AvisoDeCarga carga={sinSermones} />
+          </Seccion>
+        ) : sermones.length === 0 ? (
           <EstadoVacio icono="sermones" mensaje={t('sermones.sinSermones')} />
         ) : (
           sermones.map(({ sermon, notas }) => (
@@ -121,7 +139,9 @@ export function PantallaSermones({
         </Seccion>
 
         <Seccion titulo={t('sermones.acciones.titulo')}>
-          {acciones.length === 0 ? (
+          {sinAcciones !== null ? (
+            <AvisoDeCarga carga={sinAcciones} />
+          ) : acciones.length === 0 ? (
             <Texto nivel="nota" tono="secundario">
               {t('sermones.acciones.sinAcciones')}
             </Texto>

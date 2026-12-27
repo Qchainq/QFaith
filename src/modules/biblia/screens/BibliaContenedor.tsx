@@ -1,6 +1,8 @@
 // Contenedor del módulo: conecta las pantallas puras con los hooks.
 import { useState } from 'react';
 
+import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
+
 import {
   useCapitulo,
   useEliminarNota,
@@ -75,6 +77,14 @@ export function BibliaContenedor() {
       versiculos={versiculos.data ?? []}
       notas={notas.data ?? []}
       subrayados={subrayados.data ?? []}
+      sinLoMio={cargaFallida(notas, subrayados, marcadores)}
+      fallo={falloDeLoUltimo(
+        [subrayar, 'errores.cambio'],
+        [quitarSubrayado, 'errores.cambio'],
+        [marcar, 'errores.cambio'],
+        [quitarMarcador, 'errores.cambio'],
+        [eliminar, 'errores.eliminar'],
+      )}
       cargando={versiculos.isPending}
       error={versiculos.isError}
       guardando={guardar.isPending}
@@ -117,10 +127,13 @@ export function BibliaContenedor() {
           traduccionId: traduccion?.id ?? null,
         });
       }}
-      alEliminarNota={async (id: string) => {
-        await eliminar.mutateAsync(id);
+      alEliminarNota={(id) => eliminar.mutate(id)}
+      alVolver={() => {
+        for (const accion of [subrayar, quitarSubrayado, marcar, quitarMarcador, eliminar]) {
+          accion.reset();
+        }
+        setLibro(null);
       }}
-      alVolver={() => setLibro(null)}
     />
   );
 }

@@ -1,5 +1,5 @@
 // Recorrido del módulo completo con el cifrado real.
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 
 import {
@@ -16,6 +16,7 @@ import {
   crearServidorEnMemoria,
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { Linking } from 'react-native';
@@ -138,7 +139,7 @@ describe('vida de un hábito', () => {
 
     fireEvent.press(screen.getByRole('button', { name: 'Eliminar' }));
 
-    await waitFor(() => expect(screen.queryByText('Para borrar')).toBeNull());
+    await esperarQueSeVaya(() => screen.queryByText('Para borrar'));
     const registros = await sincronizacion.almacen.listar('habits', { incluirEliminados: true });
     expect(registros[0]?.eliminadoEn).not.toBeNull();
   });

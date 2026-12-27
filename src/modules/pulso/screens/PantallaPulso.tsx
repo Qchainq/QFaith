@@ -30,6 +30,8 @@ import { acompanamientoDe, ESTADOS_PULSO, type EstadoPulso, type Pulso } from '.
 
 export interface PropsPantallaPulso {
   readonly pulsoDeHoy: Pulso | null;
+  /** Clave de i18n de lo último que se pulsó y no salió. */
+  readonly fallo?: string | null;
   readonly cargando?: boolean;
   readonly guardando?: boolean;
   readonly alResponder: (estado: EstadoPulso, nota: string) => void;
@@ -56,6 +58,7 @@ const PARTES: readonly {
 export function PantallaPulso({
   pulsoDeHoy,
   cargando = false,
+  fallo = null,
   guardando = false,
   alResponder,
   alCambiar,
@@ -121,6 +124,7 @@ export function PantallaPulso({
   return (
     <EditorPulso
       pulso={pulsoDeHoy}
+      fallo={fallo}
       guardando={guardando}
       alResponder={alResponder}
       {...(pulsoDeHoy === null || alDejarDeEditar === undefined ? {} : { alDejarDeEditar })}
@@ -131,6 +135,7 @@ export function PantallaPulso({
 interface PropsEditorPulso {
   /** Lo que ya respondió hoy, si lo está cambiando. */
   readonly pulso: Pulso | null;
+  readonly fallo: string | null;
   readonly guardando: boolean;
   readonly alResponder: (estado: EstadoPulso, nota: string) => void;
   readonly alDejarDeEditar?: () => void;
@@ -140,7 +145,7 @@ interface PropsEditorPulso {
  * Aparte para empezar cada vez con lo guardado: en blanco, corregir el estado se
  * llevaría por delante la nota sin decirlo.
  */
-function EditorPulso({ pulso, guardando, alResponder, alDejarDeEditar }: PropsEditorPulso) {
+function EditorPulso({ pulso, fallo, guardando, alResponder, alDejarDeEditar }: PropsEditorPulso) {
   const { t } = useTranslation();
   const tema = useTema();
 
@@ -156,6 +161,7 @@ function EditorPulso({ pulso, guardando, alResponder, alDejarDeEditar }: PropsEd
       // Quien venía de ver su respuesta vuelve a ella, no a la portada.
       {...(alDejarDeEditar === undefined ? {} : { alVolver: alDejarDeEditar })}
       sinGuardar={sinGuardar}
+      fallo={fallo}
     >
       <Desplazable separacion="lg">
         <View style={{ gap: tema.espaciado.xs }}>

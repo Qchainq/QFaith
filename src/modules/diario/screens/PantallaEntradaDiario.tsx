@@ -12,7 +12,7 @@ import { Opciones } from '@shared/components/Opciones';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
-import { esErrorApp } from '@shared/errores/erroresApp';
+import { useIntento } from '@shared/errores/fallos';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useHayCambios } from '@shared/navigation/salida';
 
@@ -54,14 +54,13 @@ export function PantallaEntradaDiario({
   const [cuerpo, setCuerpo] = useState(entrada?.cuerpo ?? '');
   const [etiquetas, setEtiquetas] = useState((entrada?.etiquetas ?? []).join(', '));
   const [tipo, setTipo] = useState<TipoEntrada>(entrada?.tipo ?? 'general');
-  const [error, setError] = useState<string | null>(null);
+  const { error, intentar } = useIntento();
   const sinGuardar = useHayCambios({ titulo, cuerpo, etiquetas, tipo });
 
   const fecha = entrada?.fecha ?? fechaDeHoy();
 
-  async function guardar(): Promise<void> {
-    setError(null);
-    try {
+  const guardar = () =>
+    intentar(async () => {
       await alGuardar({
         ...(entrada === undefined ? {} : { id: entrada.id }),
         titulo,
@@ -72,12 +71,7 @@ export function PantallaEntradaDiario({
         esFavorita: entrada?.esFavorita ?? false,
         protegidaConArca: entrada?.protegidaConArca ?? false,
       });
-    } catch (causa) {
-      // Solo la clave del error ya clasificado. El detalle técnico no se
-      // enseña nunca.
-      setError(esErrorApp(causa) ? causa.claveMensaje : 'errores.generico');
-    }
-  }
+    }, 'errores.guardar');
 
   return (
     <PantallaBase
@@ -132,7 +126,10 @@ export function PantallaEntradaDiario({
           eliminar={
             entrada === undefined || alEliminar === undefined
               ? undefined
-              : { etiqueta: t('diario.eliminar'), alPulsar: () => void alEliminar(entrada.id) }
+              : {
+                  etiqueta: t('diario.eliminar'),
+                  alPulsar: () => void intentar(() => alEliminar(entrada.id), 'errores.eliminar'),
+                }
           }
         />
       </Desplazable>

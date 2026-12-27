@@ -15,6 +15,7 @@ import type {
   RepositorioPerfil,
 } from '@shared/services/supabase/repositorioPerfil';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { useAjustes } from '../hooks/usePerfil';
@@ -256,9 +257,7 @@ describe('configuración', () => {
     // prueba pasaba por no hacer nada, que es el falso verde de siempre.
     fireEvent(screen.getByLabelText('Recordatorios y avisos'), 'valueChange', false);
 
-    await waitFor(() => {
-      expect(screen.queryByLabelText('Decir de qué es el aviso')).toBeNull();
-    });
+    await esperarQueSeVaya(() => screen.queryByLabelText('Decir de qué es el aviso'));
   });
 
   it('la vista previa nace apagada y explica qué enseña y qué no', async () => {
@@ -358,7 +357,7 @@ describe('sin conexión', () => {
     red = true;
     montar();
     await waitFor(() => expect(perfil.display_name).toBe('Ana María'));
-    await waitFor(() => expect(screen.queryByText(GUARDADO_AQUI)).toBeNull());
+    await esperarQueSeVaya(() => screen.queryByText(GUARDADO_AQUI));
   });
 
   it('un ajuste cambia al momento y lo dice', async () => {

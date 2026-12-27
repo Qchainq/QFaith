@@ -16,6 +16,7 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
@@ -24,6 +25,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import type { CargaFallida } from '@shared/errores/fallos';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import { posicionEnPlan, type Inscripcion, type Plan } from '../models/plan';
@@ -37,6 +39,10 @@ export interface InscripcionConPlan {
 export interface PropsPantallaPlanes {
   readonly mios: readonly InscripcionConPlan[];
   readonly catalogo: readonly Plan[];
+  /** Clave de i18n de lo último que se pulsó y no salió. */
+  readonly fallo?: string | null;
+  /** El catálogo se pide por la red; los planes propios están en el teléfono. */
+  readonly sinCatalogo?: CargaFallida | null;
   readonly cargando?: boolean;
   readonly empezando?: boolean;
   readonly alEmpezar: (planId: string) => void;
@@ -50,6 +56,8 @@ export interface PropsPantallaPlanes {
 export function PantallaPlanes({
   mios,
   catalogo,
+  fallo = null,
+  sinCatalogo = null,
   cargando = false,
   empezando = false,
   alEmpezar,
@@ -68,7 +76,7 @@ export function PantallaPlanes({
   const porDescubrir = catalogo.filter((plan) => !seguidos.has(plan.id));
 
   return (
-    <PantallaBase titulo={t('planes.titulo')}>
+    <PantallaBase titulo={t('planes.titulo')} fallo={fallo}>
       <Desplazable separacion="lg">
         <Seccion titulo={t('planes.mios')}>
           {mios.length === 0 ? (
@@ -77,16 +85,25 @@ export function PantallaPlanes({
             </Texto>
           ) : (
             mios.map(({ inscripcion, plan, diasLeidos }) => {
-              const posicion = posicionEnPlan(inscripcion, plan?.dias ?? 0);
+              const posicion = posicionEnPlan(inscripcion, plan?.dias ?? null);
               return (
                 <Superficie key={inscripcion.id} separacion="sm">
                   <Insignia
                     tinte={inscripcion.estado === 'active' ? 'acento' : 'neutro'}
                     texto={t(`planes.estado.${inscripcion.estado}`)}
                   />
-                  <Texto nivel="subtitulo" espiritual>
-                    {plan?.titulo ?? ''}
-                  </Texto>
+                  {plan === null ? (
+                    // Mientras el catálogo llega no se dice nada: es un momento.
+                    sinCatalogo === null ? null : (
+                      <Texto nivel="nota" tono="secundario">
+                        {t('planes.sinTitulo')}
+                      </Texto>
+                    )
+                  ) : (
+                    <Texto nivel="subtitulo" espiritual>
+                      {plan.titulo}
+                    </Texto>
+                  )}
                   {/* Lo leído, nunca lo que falta. */}
                   <Texto nivel="nota" tono="secundario">
                     {`${t(posicion.clave, posicion.valores)} · ${t('planes.leidos', {
@@ -141,7 +158,9 @@ export function PantallaPlanes({
         </Seccion>
 
         <Seccion titulo={t('planes.descubrir')}>
-          {porDescubrir.length === 0 ? (
+          {sinCatalogo !== null ? (
+            <AvisoDeCarga carga={sinCatalogo} />
+          ) : porDescubrir.length === 0 ? (
             <EstadoVacio icono="planes" tinte="oliva" mensaje={t('planes.sinCatalogo')} />
           ) : (
             porDescubrir.map((plan) => (

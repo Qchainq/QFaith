@@ -4,6 +4,10 @@
 // aquí desde una oración que se acaba de marcar respondida, con el título y
 // las personas ya puestos.
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { PantallaConError } from '@shared/components/PantallaConError';
+import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 
 import {
   useAlternarFavorito,
@@ -26,6 +30,7 @@ export interface PropsMemorialContenedor {
 }
 
 export function MemorialContenedor({ borradorInicial }: PropsMemorialContenedor = {}) {
+  const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>(
     borradorInicial === undefined
       ? { nombre: 'lista' }
@@ -38,17 +43,27 @@ export function MemorialContenedor({ borradorInicial }: PropsMemorialContenedor 
   const alternar = useAlternarFavorito();
   const eliminar = useEliminarMemorial();
 
+  const abrir = (memorial?: Memorial): void => {
+    alternar.reset();
+    setVista({ nombre: 'editar', ...(memorial === undefined ? {} : { memorial }) });
+  };
   const volver = (): void => setVista({ nombre: 'lista' });
 
   if (vista.nombre === 'lista') {
+    const sinCargar = cargaFallida(consulta);
+    if (sinCargar !== null) {
+      return <PantallaConError titulo={t('memorial.titulo')} carga={sinCargar} />;
+    }
+
     return (
       <PantallaMemorial
         tramos={porAno(filtrarFavoritos(consulta.data?.memoriales ?? [], favoritos))}
         ilegibles={consulta.data?.ilegibles ?? 0}
         soloFavoritos={favoritos}
         cargando={consulta.isPending}
-        alCrear={() => setVista({ nombre: 'editar' })}
-        alAbrir={(memorial) => setVista({ nombre: 'editar', memorial })}
+        fallo={falloDeLoUltimo([alternar, 'errores.cambio'])}
+        alCrear={() => abrir()}
+        alAbrir={abrir}
         alAlternarFavorito={(id) => alternar.mutate(id)}
         alFiltrar={setFavoritos}
       />

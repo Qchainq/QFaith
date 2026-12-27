@@ -8,7 +8,8 @@
     "cargando": "Loading…",
     "verContrasena": "Show password",
     "ocultarContrasena": "Hide password",
-    "marca": "QFaith"
+    "marca": "QFaith",
+    "guardando": "Saving…"
   },
   "salida": {
     "titulo": "Leave without saving?",
@@ -83,6 +84,10 @@
   },
   "errores": {
     "generico": "Something went wrong. Please try again.",
+    "guardar": "We couldn't save it. What you wrote is still here: you can try again.",
+    "cambio": "We couldn't save that change. Everything is as it was: you can try again.",
+    "eliminar": "We couldn't delete it. It's still here: you can try again.",
+    "cargar": "We couldn't open this part. Nothing has been deleted: you can try again.",
     "sinConexion": "You're offline. We saved your change and will sync it later.",
     "validacion": "Please check the details and try again.",
     "autenticacion": "Your session expired. Please sign in again.",
@@ -394,7 +399,8 @@
       "amor": "Love",
       "liderazgo": "Leadership",
       "evangelismo": "Evangelism"
-    }
+    },
+    "sinOrganizar": "We couldn't finish organizing it. Nothing has been lost: you can try again."
   },
   "ia": {
     "titulo": "Companion",
@@ -632,7 +638,8 @@
     "errores": {
       "codigoInvalido": "That code isn't in the right form.",
       "sinDestinatarios": "Choose at least one person."
-    }
+    },
+    "sinTraer": "Groups, events and mentoring"
   },
   "sermones": {
     "titulo": "Sermons",
@@ -667,7 +674,8 @@
       "accionVacia": "Write what you want to do.",
       "accionLarga": "That's too long for a single action.",
       "fechaInvalida": "The date must look like YYYY-MM-DD."
-    }
+    },
+    "deTuIglesia": "Your church's sermons"
   },
   "notificaciones": {
     "titulo": "Notifications",
@@ -893,7 +901,8 @@
     "dePago": "Included with the subscription",
     "posicion": {
       "enCurso": "Day {{dia}} of {{total}}",
-      "completado": "You finished it"
+      "completado": "You finished it",
+      "sinTotal": "Day {{dia}}"
     },
     "estado": {
       "active": "In progress",
@@ -913,7 +922,9 @@
     "volverAEmpezar": "Start it again",
     "teEspera": "Your plan is waiting right where you left it.",
     "leidos_one": "1 day read",
-    "leidos_other": "{{count}} days read"
+    "leidos_other": "{{count}} days read",
+    "sinDia": "This day is no longer part of the plan. What you wrote is still saved.",
+    "sinTitulo": "This plan's title isn't on this device yet."
   },
   "exportacion": {
     "titulo": "Take your content with you",
@@ -980,7 +991,12 @@
     },
     "prueba": "{{dias}}-day trial",
     "renuevaEn": "Renews on {{fecha}}",
-    "terminaEn": "Ends on {{fecha}}"
+    "terminaEn": "Ends on {{fecha}}",
+    "nadaQueRestaurar": "We didn't find a subscription in your store account.",
+    "errores": {
+      "comprar": "We couldn't finish the subscription. Before trying again, check in the store whether it went through.",
+      "restaurar": "We couldn't reach the store. Please try again in a few minutes."
+    }
   },
   "contenido": {
     "tipos": {

@@ -184,3 +184,80 @@ describe('el estado de la suscripción', () => {
     expect(screen.queryByText(/Termina el/)).toBeNull();
   });
 });
+
+describe('cuando algo no sale', () => {
+  const falla = async (): Promise<never> => Promise.reject(new Error('StoreKit: 0'));
+  const pulsar = async (nombre: string): Promise<void> => {
+    const boton = await screen.findByRole('button', { name: nombre });
+    await act(async () => void fireEvent.press(boton));
+  };
+
+  it('a quien paga no se le dice «no tienes suscripción» por no haber podido mirarlo', async () => {
+    const actual = jest
+      .fn<Promise<Suscripcion | null>, []>()
+      .mockImplementationOnce(falla)
+      .mockResolvedValue({
+        plan: 'anual',
+        estado: 'active',
+        renuevaEn: EN_UN_MES,
+        terminaAlAcabarElPeriodo: false,
+        enGraciaHasta: null,
+      });
+    renderizar(<SuscripcionContenedor alVolver={() => undefined} repositorio={{ actual }} />);
+
+    expect(await screen.findByText(/^No pudimos abrir esta parte/)).toBeTruthy();
+    expect(screen.queryByText('No tienes suscripción.')).toBeNull();
+
+    await pulsar('Reintentar');
+    expect(await screen.findByText('Tu suscripción está activa.')).toBeTruthy();
+  });
+
+  it('de una compra a medias no se asegura ni que se cobró ni que no', async () => {
+    montar({ pagos: { ...tiendaCon([PRODUCTO]), comprar: falla } });
+    await pulsar('Suscribirme');
+
+    expect(await screen.findByText(/^No pudimos terminar la suscripción/)).toBeTruthy();
+    expect(screen.getByText(/mira en la tienda si llegó a hacerse/)).toBeTruthy();
+    expect(JSON.stringify(screen.toJSON())).not.toContain('StoreKit');
+  });
+
+  it('cancelarla en la tienda no es un fallo', async () => {
+    montar({ pagos: tiendaCon([PRODUCTO]) });
+    await pulsar('Suscribirme');
+
+    expect(await screen.findByRole('button', { name: 'Suscribirme' })).toBeTruthy();
+    expect(screen.queryByText(/^No pudimos/)).toBeNull();
+  });
+
+  it('no poder consultar la tienda no es que no haya nada', async () => {
+    montar({ pagos: { ...tiendaCon([]), restaurar: falla } });
+    await pulsar('Ya pagué en otro teléfono');
+
+    expect(await screen.findByText(/^No pudimos consultar la tienda/)).toBeTruthy();
+    expect(screen.queryByText(/^No encontramos ninguna/)).toBeNull();
+  });
+
+  it('buscar y no encontrar también se dice', async () => {
+    montar();
+    expect(await screen.findByText('No tienes suscripción.')).toBeTruthy();
+    expect(screen.queryByText(/^No encontramos ninguna/)).toBeNull();
+
+    await pulsar('Ya pagué en otro teléfono');
+
+    expect(await screen.findByText(/^No encontramos ninguna suscripción/)).toBeTruthy();
+  });
+
+  it('los precios que no llegan se pueden volver a pedir', async () => {
+    const productos = jest
+      .fn<Promise<readonly ProductoTienda[]>, []>()
+      .mockImplementationOnce(falla)
+      .mockResolvedValue([PRODUCTO]);
+    montar({ pagos: { ...tiendaCon([]), productos } });
+
+    expect(await screen.findByText(/^No pudimos abrir esta parte/)).toBeTruthy();
+    expect(screen.queryByText('Todavía no se puede suscribir desde aquí.')).toBeNull();
+
+    await pulsar('Reintentar');
+    expect(await screen.findByRole('button', { name: 'Suscribirme' })).toBeTruthy();
+  });
+});

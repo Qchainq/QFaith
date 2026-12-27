@@ -1,0 +1,92 @@
+// Qué se le dice a la persona cuando algo no sale.
+//
+// Que una acción falle callada es peor que el fallo: se da por hecha. Todo lo que
+// se pulsa pasa por `useIntento` (formularios) o por `falloDeLoUltimo` (lo que
+// lleva React Query), y lo que se lee, por `cargaFallida`. Devuelven claves de
+// i18n; el detalle técnico no se enseña nunca.
+import { useCallback, useState } from 'react';
+
+import { esErrorApp } from './erroresApp';
+
+/** Clave de i18n de un fallo. `respaldo` es para los que no traen la suya. */
+export function mensajeDeFallo(causa: unknown, respaldo = 'errores.generico'): string {
+  if (!esErrorApp(causa)) return respaldo;
+  // Lo que se guarda en el teléfono no falla por la red. Si una acción ha fallado
+  // por ella es que la necesita, y no se puede decir «lo sincronizaremos después».
+  return causa.categoria === 'conectividad' ? 'errores.cuenta.sinConexion' : causa.claveMensaje;
+}
+
+/** Lo que hace falta de una mutación de React Query. */
+export interface AccionIntentada {
+  readonly isError: boolean;
+  readonly error: unknown;
+  readonly submittedAt: number;
+}
+
+/**
+ * El fallo de lo último que se ha intentado en una pantalla, si falló.
+ *
+ * Solo lo último: el aviso de algo que ya se ha resuelto por otro lado, o que se
+ * dejó atrás para hacer otra cosa, confunde.
+ */
+export function falloDeLoUltimo(
+  ...acciones: readonly (readonly [accion: AccionIntentada, respaldo: string])[]
+): string | null {
+  const [ultima, respaldo] = acciones.reduce((antes, esta) =>
+    esta[0].submittedAt > antes[0].submittedAt ? esta : antes,
+  );
+  return ultima.isError ? mensajeDeFallo(ultima.error, respaldo) : null;
+}
+
+/** Lo que hace falta de una consulta de React Query. */
+export interface ConsultaIntentada {
+  readonly isLoadingError: boolean;
+  readonly error: unknown;
+  readonly refetch: () => unknown;
+}
+
+export interface CargaFallida {
+  /** Clave de i18n. */
+  readonly error: string;
+  readonly alReintentar: () => void;
+}
+
+/**
+ * Lo que no se ha podido traer, y cómo volver a pedirlo.
+ *
+ * Solo cuenta lo que no se tiene: si ya había algo y falla al refrescarse, se
+ * sigue enseñando lo que había.
+ */
+export function cargaFallida(...consultas: readonly ConsultaIntentada[]): CargaFallida | null {
+  const rotas = consultas.filter((consulta) => consulta.isLoadingError);
+  const [primera] = rotas;
+  if (primera === undefined) return null;
+  return {
+    error: mensajeDeFallo(primera.error, 'errores.cargar'),
+    alReintentar: () => {
+      for (const consulta of rotas) void consulta.refetch();
+    },
+  };
+}
+
+export interface Intento {
+  /** Clave de i18n de lo que falló la última vez. */
+  readonly error: string | null;
+  /** Hace algo que puede fallar. Devuelve si salió bien; nunca lanza. */
+  readonly intentar: (accion: () => Promise<unknown>, respaldo: string) => Promise<boolean>;
+}
+
+export function useIntento(): Intento {
+  const [error, setError] = useState<string | null>(null);
+  const intentar = useCallback<Intento['intentar']>(async (accion, respaldo) => {
+    setError(null);
+    try {
+      await accion();
+      return true;
+    } catch (causa) {
+      setError(mensajeDeFallo(causa, respaldo));
+      return false;
+    }
+  }, []);
+  return { error, intentar };
+}

@@ -26,6 +26,8 @@ export interface PropsPantallaMemorial {
   readonly tramos: readonly TramoCronologia[];
   readonly ilegibles: number;
   readonly soloFavoritos: boolean;
+  /** Clave de i18n de lo último que se pulsó y no salió. */
+  readonly fallo?: string | null;
   readonly cargando?: boolean;
   readonly alCrear: () => void;
   readonly alAbrir: (memorial: Memorial) => void;
@@ -37,6 +39,7 @@ export function PantallaMemorial({
   tramos,
   ilegibles,
   soloFavoritos,
+  fallo = null,
   cargando = false,
   alCrear,
   alAbrir,
@@ -55,6 +58,7 @@ export function PantallaMemorial({
     <PantallaBase
       titulo={t('memorial.titulo')}
       descripcion={t('memorial.descripcion')}
+      fallo={fallo}
       accion={{ etiqueta: t('memorial.nuevo'), icono: 'memorial', alPulsar: alCrear }}
     >
       <Lista

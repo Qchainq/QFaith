@@ -1,7 +1,7 @@
 // Recorrido del módulo completo: pantalla → hook → caso de uso → repositorio
 // → base local → motor. Es la prueba que dice si el módulo está terminado,
 // porque ejercita las capas juntas y con el cifrado real.
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 
 import {
@@ -18,6 +18,7 @@ import {
   crearServidorEnMemoria,
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 
@@ -117,7 +118,7 @@ describe('escribir y volver a leer', () => {
 
     fireEvent.press(screen.getByRole('button', { name: 'Eliminar' }));
 
-    await waitFor(() => expect(screen.queryByText('Para borrar')).toBeNull());
+    await esperarQueSeVaya(() => screen.queryByText('Para borrar'));
     // Papelera de 30 días: el registro sigue ahí con su fecha de baja.
     const registros = await sincronizacion.almacen.listar('journal_entries', {
       incluirEliminados: true,

@@ -18,6 +18,7 @@ import {
   crearServidorEnMemoria,
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 
@@ -217,9 +218,7 @@ describe('subrayar un pasaje', () => {
     });
     await pulsar('Amarillo');
 
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name: 'Verde' })).toBeNull();
-    });
+    await esperarQueSeVaya(() => screen.queryByRole('button', { name: 'Verde' }));
 
     // Y al volver a abrirla ya se puede quitar: la marca está ahí.
     await act(async () => {
@@ -327,9 +326,7 @@ describe('subrayar un pasaje', () => {
     await act(async () => {
       fireEvent.press(screen.getByText(/Primer versículo/));
     });
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name: 'Quitar el subrayado' })).toBeNull();
-    });
+    await esperarQueSeVaya(() => screen.queryByRole('button', { name: 'Quitar el subrayado' }));
   });
 });
 
@@ -357,9 +354,7 @@ describe('guardar dónde voy', () => {
     await pulsar('Guardar dónde voy');
 
     expect(await screen.findByRole('button', { name: 'Quitar el marcador' })).toBeTruthy();
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name: 'Guardar dónde voy' })).toBeNull();
-    });
+    await esperarQueSeVaya(() => screen.queryByRole('button', { name: 'Guardar dónde voy' }));
   });
 
   it('quitarlo vuelve a ofrecer guardarlo', async () => {

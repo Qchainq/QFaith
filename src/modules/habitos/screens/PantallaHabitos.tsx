@@ -27,6 +27,8 @@ export interface PropsPantallaHabitos {
   readonly ilegibles: number;
   readonly cargando?: boolean;
   readonly error?: boolean;
+  /** Clave de i18n de lo último que se pulsó y no salió. */
+  readonly fallo?: string | null;
   readonly alCrear: () => void;
   readonly alAbrir: (habito: Habito) => void;
   readonly alAlternarHoy: (habitoId: string) => void;
@@ -39,6 +41,7 @@ export function PantallaHabitos({
   ilegibles,
   cargando = false,
   error = false,
+  fallo = null,
   alCrear,
   alAbrir,
   alAlternarHoy,
@@ -63,6 +66,7 @@ export function PantallaHabitos({
     <PantallaBase
       titulo={t('habitos.titulo')}
       descripcion={t('habitos.descripcion')}
+      fallo={fallo}
       accion={{ etiqueta: t('habitos.nuevo'), icono: 'anadir', alPulsar: alCrear }}
     >
       <Lista

@@ -125,10 +125,21 @@ export const terminaElPlan = (parametros: {
 export const diasLeidos = (dias: readonly DiaCompletado[]): number =>
   dias.filter((dia) => dia.completadoEn !== null).length;
 
-/** Texto de posición, siempre en positivo. Devuelve claves de i18n. */
-export function posicionEnPlan(inscripcion: Inscripcion, totalDias: number) {
-  return inscripcion.estado === 'completed'
-    ? { clave: 'planes.posicion.completado' as const, valores: { total: totalDias } }
+/**
+ * Texto de posición, siempre en positivo. Devuelve claves de i18n.
+ *
+ * `totalDias` es `null` mientras no se tiene el catálogo: se dice por dónde se
+ * va y se calla de cuántos.
+ */
+export function posicionEnPlan(inscripcion: Inscripcion, totalDias: number | null) {
+  if (inscripcion.estado === 'completed') {
+    return { clave: 'planes.posicion.completado' as const, valores: {} };
+  }
+  return totalDias === null
+    ? {
+        clave: 'planes.posicion.sinTotal' as const,
+        valores: { dia: inscripcion.diaActual },
+      }
     : {
         clave: 'planes.posicion.enCurso' as const,
         valores: { dia: inscripcion.diaActual, total: totalDias },

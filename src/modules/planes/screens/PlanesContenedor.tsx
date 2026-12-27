@@ -6,6 +6,9 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PantallaConError } from '@shared/components/PantallaConError';
+import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
+
 import {
   useCambiarEstadoPlan,
   useCompletarDia,
@@ -22,7 +25,7 @@ import { PantallaPlanes, type InscripcionConPlan } from './PantallaPlanes';
 type Vista = { readonly nombre: 'lista' } | { readonly nombre: 'dia'; readonly id: string };
 
 export function PlanesContenedor() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
 
   const catalogo = usePlanesDisponibles(i18n.language);
@@ -46,6 +49,18 @@ export function PlanesContenedor() {
   if (abierta !== null) {
     const plan = planPorId.get(abierta.planId) ?? null;
     const delDia = (dias.data ?? []).find((d) => d.numero === abierta.diaActual) ?? null;
+    const volver = (): void => {
+      completar.reset();
+      setVista({ nombre: 'lista' });
+    };
+
+    // Abrir el día sin saber qué se escribió en él enseñaría el campo vacío, y
+    // guardarlo borraría lo que había.
+    const sinCargar = cargaFallida(dias, progreso);
+    if (sinCargar !== null) {
+      return <PantallaConError titulo={t('planes.titulo')} carga={sinCargar} alVolver={volver} />;
+    }
+
     const leido = (progreso.data ?? []).find((d) => d.numero === abierta.diaActual) ?? null;
 
     return (
@@ -54,17 +69,26 @@ export function PlanesContenedor() {
         leido={leido}
         cargando={dias.isPending || progreso.isPending}
         guardando={completar.isPending}
-        alVolver={() => setVista({ nombre: 'lista' })}
+        fallo={falloDeLoUltimo([completar, 'errores.guardar'])}
+        alVolver={volver}
         alMarcarLeido={(reflexion) => {
           completar.mutate({
             inscripcionId: abierta.id,
             numero: abierta.diaActual,
-            totalDias: plan?.dias ?? abierta.diaActual,
+            // Sin el catálogo cuentan los días que se han traído. Tomar el de hoy
+            // por el último daría el plan por terminado al marcarlo.
+            totalDias: plan?.dias ?? Math.max(...(dias.data ?? []).map((d) => d.numero)),
             reflexion,
           });
         }}
       />
     );
+  }
+
+  // Los días leídos también: sin ellos se diría «0 días leídos» a quien lleva veinte.
+  const sinCargar = cargaFallida(mios, leidos);
+  if (sinCargar !== null) {
+    return <PantallaConError titulo={t('planes.titulo')} carga={sinCargar} />;
   }
 
   const entradas: readonly InscripcionConPlan[] = (mios.data ?? []).map((inscripcion) => ({
@@ -78,9 +102,15 @@ export function PlanesContenedor() {
       mios={entradas}
       catalogo={catalogo.data ?? []}
       cargando={mios.isPending}
+      sinCatalogo={cargaFallida(catalogo)}
+      fallo={falloDeLoUltimo([empezar, 'errores.cambio'], [cambiarEstado, 'errores.cambio'])}
       empezando={empezar.isPending}
       alEmpezar={(planId) => empezar.mutate(planId)}
-      alAbrir={(id) => setVista({ nombre: 'dia', id })}
+      alAbrir={(id) => {
+        empezar.reset();
+        cambiarEstado.reset();
+        setVista({ nombre: 'dia', id });
+      }}
       alCambiarEstado={(inscripcionId, accion) => cambiarEstado.mutate({ inscripcionId, accion })}
     />
   );

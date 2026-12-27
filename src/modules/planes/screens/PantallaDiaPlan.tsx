@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
 import { CampoTexto } from '@shared/components/CampoTexto';
+import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { PunteoDorado } from '@shared/components/PunteoDorado';
 import { Seccion } from '@shared/components/Seccion';
@@ -23,6 +24,8 @@ import type { DiaCompletado, DiaPlan } from '../models/plan';
 export interface PropsPantallaDiaPlan {
   readonly dia: DiaPlan | null;
   readonly leido: DiaCompletado | null;
+  /** Clave de i18n de lo último que se pulsó y no salió. */
+  readonly fallo?: string | null;
   readonly cargando?: boolean;
   readonly guardando?: boolean;
   readonly alMarcarLeido: (reflexion: string) => void;
@@ -33,19 +36,29 @@ export function PantallaDiaPlan({
   dia,
   leido,
   cargando = false,
+  fallo = null,
   guardando = false,
   alMarcarLeido,
   alVolver,
 }: PropsPantallaDiaPlan) {
   const { t } = useTranslation();
 
-  if (cargando || dia === null) {
+  if (cargando) {
     return (
       <PantallaBase
         titulo={t('planes.titulo')}
         mensajeCargando={t('comun.cargando')}
         alVolver={alVolver}
       />
+    );
+  }
+
+  // El plan cambió y ese día ya no está. Decir «Cargando…» sería para siempre.
+  if (dia === null) {
+    return (
+      <PantallaBase titulo={t('planes.titulo')} alVolver={alVolver}>
+        <ErrorDePantalla mensaje={t('planes.sinDia')} />
+      </PantallaBase>
     );
   }
 
@@ -56,6 +69,7 @@ export function PantallaDiaPlan({
       key={dia.numero}
       dia={dia}
       leido={leido}
+      fallo={fallo}
       guardando={guardando}
       alMarcarLeido={alMarcarLeido}
       alVolver={alVolver}
@@ -65,6 +79,7 @@ export function PantallaDiaPlan({
 
 interface PropsDiaAbierto {
   readonly dia: DiaPlan;
+  readonly fallo: string | null;
   readonly leido: DiaCompletado | null;
   readonly guardando: boolean;
   readonly alMarcarLeido: (reflexion: string) => void;
@@ -75,7 +90,7 @@ interface PropsDiaAbierto {
  * Aparte para que el campo nazca cuando ya se sabe qué se escribió: antes nacía
  * vacío, y volver a guardar borraba la reflexión.
  */
-function DiaAbierto({ dia, leido, guardando, alMarcarLeido, alVolver }: PropsDiaAbierto) {
+function DiaAbierto({ dia, fallo, leido, guardando, alMarcarLeido, alVolver }: PropsDiaAbierto) {
   const { t } = useTranslation();
   const guardada = leido?.reflexion ?? '';
   const [reflexion, setReflexion] = useState(guardada);
@@ -87,6 +102,7 @@ function DiaAbierto({ dia, leido, guardando, alMarcarLeido, alVolver }: PropsDia
       titulo={dia.titulo.length > 0 ? dia.titulo : t('planes.titulo')}
       alVolver={alVolver}
       sinGuardar={reflexion !== guardada}
+      fallo={fallo}
     >
       <Desplazable separacion="lg">
         {dia.referencias.length > 0 && (

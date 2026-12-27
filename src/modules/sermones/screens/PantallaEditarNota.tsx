@@ -9,7 +9,7 @@ import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { PunteoDorado } from '@shared/components/PunteoDorado';
 import { Texto } from '@shared/components/Texto';
-import { esErrorApp } from '@shared/errores/erroresApp';
+import { useIntento } from '@shared/errores/fallos';
 import { useHayCambios } from '@shared/navigation/salida';
 
 import type { BorradorNota, NotaSermon } from '../models/sermon';
@@ -22,6 +22,9 @@ export interface PropsPantallaEditarNota {
   readonly alCancelar: () => void;
   readonly alEliminar?: (id: string) => Promise<void>;
 }
+
+const conLaEscrita = (destacados: readonly string[], escrita: string): string[] =>
+  escrita.trim().length === 0 ? [...destacados] : [...destacados, escrita.trim()];
 
 export function PantallaEditarNota({
   nota,
@@ -36,24 +39,22 @@ export function PantallaEditarNota({
   const [texto, setTexto] = useState(nota?.texto ?? '');
   const [destacados, setDestacados] = useState<readonly string[]>(nota?.destacados ?? []);
   const [destacado, setDestacado] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const { error, intentar } = useIntento();
   const sinGuardar = useHayCambios({ texto, destacados, destacado });
 
-  async function guardar(): Promise<void> {
-    setError(null);
-    try {
+  const guardar = () =>
+    intentar(async () => {
       await alGuardar({
         ...(nota === undefined ? {} : { id: nota.id }),
         // El sermón de origen se conserva al editar: es lo que ata la nota a
         // lo que se estaba escuchando.
         sermonId: nota?.sermonId ?? sermonId ?? null,
         texto,
-        destacados: [...destacados],
+        // Una frase escrita sin pulsar «Añadir» también es de la nota: guardar
+        // cierra la pantalla, y se perdería.
+        destacados: conLaEscrita(destacados, destacado),
       });
-    } catch (causa) {
-      setError(esErrorApp(causa) ? causa.claveMensaje : 'errores.generico');
-    }
-  }
+    }, 'errores.guardar');
 
   return (
     <PantallaBase
@@ -69,7 +70,6 @@ export function PantallaEditarNota({
           onChangeText={setTexto}
           multiline
           numberOfLines={8}
-          {...(error === null ? {} : { error: t(error) })}
         />
 
         <CampoTexto
@@ -82,8 +82,7 @@ export function PantallaEditarNota({
           icono="anadir"
           etiqueta={t('sermones.anadirDestacado')}
           onPress={() => {
-            if (destacado.trim().length === 0) return;
-            setDestacados([...destacados, destacado.trim()]);
+            setDestacados(conLaEscrita(destacados, destacado));
             setDestacado('');
           }}
         />
@@ -97,6 +96,7 @@ export function PantallaEditarNota({
         ))}
 
         <AccionesFormulario
+          error={error}
           guardar={{
             etiqueta: guardando ? t('sermones.guardando') : t('sermones.guardar'),
             alPulsar: () => void guardar(),
@@ -106,7 +106,10 @@ export function PantallaEditarNota({
           eliminar={
             alEliminar === undefined || nota === undefined
               ? undefined
-              : { etiqueta: t('sermones.eliminar'), alPulsar: () => void alEliminar(nota.id) }
+              : {
+                  etiqueta: t('sermones.eliminar'),
+                  alPulsar: () => void intentar(() => alEliminar(nota.id), 'errores.eliminar'),
+                }
           }
         />
       </Desplazable>

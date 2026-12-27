@@ -8,7 +8,8 @@
     "cargando": "Cargando…",
     "verContrasena": "Ver la contraseña",
     "ocultarContrasena": "Ocultar la contraseña",
-    "marca": "QFaith"
+    "marca": "QFaith",
+    "guardando": "Guardando…"
   },
   "salida": {
     "titulo": "¿Salir sin guardar?",
@@ -83,6 +84,10 @@
   },
   "errores": {
     "generico": "Algo no ha salido bien. Inténtalo de nuevo.",
+    "guardar": "No pudimos guardarlo. Lo que escribiste sigue aquí: puedes intentarlo de nuevo.",
+    "cambio": "No pudimos guardar ese cambio. Todo sigue como estaba: puedes intentarlo de nuevo.",
+    "eliminar": "No pudimos eliminarlo. Sigue aquí: puedes intentarlo de nuevo.",
+    "cargar": "No pudimos abrir esta parte. No se ha borrado nada: puedes intentarlo de nuevo.",
     "sinConexion": "Sin conexión. Guardamos tu cambio y lo sincronizaremos más tarde.",
     "validacion": "Revisa los datos e inténtalo de nuevo.",
     "autenticacion": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
@@ -394,7 +399,8 @@
       "amor": "Amor",
       "liderazgo": "Liderazgo",
       "evangelismo": "Evangelismo"
-    }
+    },
+    "sinOrganizar": "No pudimos terminar de organizarla. No se ha perdido nada: puedes intentarlo de nuevo."
   },
   "ia": {
     "titulo": "Acompañante",
@@ -632,7 +638,8 @@
     "errores": {
       "codigoInvalido": "Ese código no tiene la forma correcta.",
       "sinDestinatarios": "Elige al menos una persona."
-    }
+    },
+    "sinTraer": "Grupos, eventos y acompañamiento"
   },
   "sermones": {
     "titulo": "Sermones",
@@ -667,7 +674,8 @@
       "accionVacia": "Escribe qué quieres hacer.",
       "accionLarga": "Es demasiado largo para una sola acción.",
       "fechaInvalida": "La fecha debe tener la forma AAAA-MM-DD."
-    }
+    },
+    "deTuIglesia": "Sermones de tu iglesia"
   },
   "notificaciones": {
     "titulo": "Notificaciones",
@@ -893,7 +901,8 @@
     "dePago": "Incluido en la suscripción",
     "posicion": {
       "enCurso": "Día {{dia}} de {{total}}",
-      "completado": "Lo terminaste"
+      "completado": "Lo terminaste",
+      "sinTotal": "Día {{dia}}"
     },
     "estado": {
       "active": "En curso",
@@ -913,7 +922,9 @@
     "volverAEmpezar": "Volver a empezarlo",
     "teEspera": "Tu plan te espera donde lo dejaste.",
     "leidos_one": "1 día leído",
-    "leidos_other": "{{count}} días leídos"
+    "leidos_other": "{{count}} días leídos",
+    "sinDia": "Este día ya no está en el plan. Lo que escribiste sigue guardado.",
+    "sinTitulo": "El título de este plan todavía no está en este dispositivo."
   },
   "exportacion": {
     "titulo": "Llevarte tu contenido",
@@ -980,7 +991,12 @@
     },
     "prueba": "{{dias}} días de prueba",
     "renuevaEn": "Se renueva el {{fecha}}",
-    "terminaEn": "Termina el {{fecha}}"
+    "terminaEn": "Termina el {{fecha}}",
+    "nadaQueRestaurar": "No encontramos ninguna suscripción en tu cuenta de la tienda.",
+    "errores": {
+      "comprar": "No pudimos terminar la suscripción. Antes de repetirlo, mira en la tienda si llegó a hacerse.",
+      "restaurar": "No pudimos consultar la tienda. Inténtalo de nuevo en unos minutos."
+    }
   },
   "contenido": {
     "tipos": {

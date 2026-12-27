@@ -1,6 +1,8 @@
 // Contenedor del módulo: conecta las pantallas puras con los hooks.
 import { useState } from 'react';
 
+import { cargaFallida } from '@shared/errores/fallos';
+
 import {
   useAnotarAvance,
   useAvances,
@@ -63,6 +65,7 @@ export function OracionContenedor() {
               volver();
             },
             avances: avances.data ?? [],
+            sinAvances: cargaFallida(avances),
             anotando: anotar.isPending,
             alAnotarAvance: async (texto: string) => {
               // No se vuelve a la lista: anotar un avance es seguir en la

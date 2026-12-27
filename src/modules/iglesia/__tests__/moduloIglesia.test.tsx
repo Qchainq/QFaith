@@ -9,7 +9,9 @@ import type {
   FilaMentoria,
   RepositorioIglesia,
 } from '@shared/services/supabase/repositorioIglesia';
+import { ErrorApp } from '@shared/errores/erroresApp';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { IglesiaContenedor } from '../screens/IglesiaContenedor';
@@ -101,7 +103,8 @@ afterAll(() => {
   useEstadoSesion.getState().cerrarSesion();
 });
 
-const montar = () => renderizar(<IglesiaContenedor repositorio={repositorio()} />);
+const montar = (cambios: Partial<RepositorioIglesia> = {}) =>
+  renderizar(<IglesiaContenedor repositorio={{ ...repositorio(), ...cambios }} />);
 
 const conMembresiaActiva = () => {
   membresias = [
@@ -245,5 +248,174 @@ describe('acompañamiento', () => {
     fireEvent.press(await screen.findByRole('button', { name: 'Terminar' }));
 
     await waitFor(() => expect(mentorias[0]?.status).toBe('ended'));
+  });
+});
+
+describe('cuando no hay conexión', () => {
+  const SIN_CONEXION = /^Parece que no hay conexión/;
+  /** Falla mientras no se diga lo contrario. */
+  const red = { caida: true };
+  const conRed =
+    <P extends readonly unknown[], R>(de: (...args: P) => Promise<R>) =>
+    async (...args: P): Promise<R> => {
+      if (red.caida) {
+        throw new ErrorApp({
+          codigo: 'RED_NO_DISPONIBLE',
+          categoria: 'conectividad',
+          claveMensaje: 'errores.sinConexion',
+          puedeReintentarse: true,
+        });
+      }
+      return de(...args);
+    };
+  const pulsar = async (nombre: string): Promise<void> =>
+    void fireEvent.press(await screen.findByRole('button', { name: nombre }));
+
+  beforeEach(() => {
+    red.caida = true;
+    eventos = [
+      {
+        id: 'evento-1',
+        church_id: IGLESIA.id,
+        title: 'Vigilia de oración',
+        description: null,
+        location: null,
+        starts_at: '2026-09-01T19:00:00.000Z',
+        ends_at: null,
+        capacity: null,
+        registration_required: true,
+        status: 'scheduled',
+      },
+    ];
+    mentorias = [
+      {
+        id: 'mentoria-1',
+        mentor_user_id: 'elisa',
+        mentee_user_id: MARTA,
+        status: 'active',
+        permissions: { oracionesCompartidas: true },
+      },
+    ];
+  });
+
+  it('no poder buscar no es que no exista', async () => {
+    montar({ buscarPorCodigo: conRed(repositorio().buscarPorCodigo) });
+    const campo = await screen.findByLabelText('Código de la iglesia');
+    fireEvent.changeText(campo, IGLESIA.slug);
+    await pulsar('Buscar por código');
+
+    expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
+    expect(screen.queryByText('No hay ninguna iglesia con ese código.')).toBeNull();
+
+    red.caida = false;
+    await pulsar('Buscar por código');
+    expect(await screen.findByRole('button', { name: 'Solicitar unirme' })).toBeTruthy();
+    expect(screen.queryByText(SIN_CONEXION)).toBeNull();
+  });
+
+  it('una búsqueda que falla no deja en pantalla lo que dio la anterior', async () => {
+    red.caida = false;
+    montar({ buscarPorCodigo: conRed(repositorio().buscarPorCodigo) });
+    fireEvent.changeText(await screen.findByLabelText('Código de la iglesia'), 'no-existe');
+    await pulsar('Buscar por código');
+    await screen.findByText('No hay ninguna iglesia con ese código.');
+
+    red.caida = true;
+    await pulsar('Buscar por código');
+
+    expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
+    expect(screen.queryByText('No hay ninguna iglesia con ese código.')).toBeNull();
+  });
+
+  it('escribir otro código quita el aviso', async () => {
+    montar({ buscarPorCodigo: conRed(repositorio().buscarPorCodigo) });
+    const campo = await screen.findByLabelText('Código de la iglesia');
+    fireEvent.changeText(campo, IGLESIA.slug);
+    await pulsar('Buscar por código');
+    await screen.findByText(SIN_CONEXION);
+
+    fireEvent.changeText(campo, 'otra');
+
+    expect(screen.queryByText(SIN_CONEXION)).toBeNull();
+  });
+
+  it('un código mal escrito dice qué le pasa', async () => {
+    montar();
+    fireEvent.changeText(await screen.findByLabelText('Código de la iglesia'), 'con espacios !');
+    await pulsar('Buscar por código');
+
+    expect(await screen.findByText('Ese código no tiene la forma correcta.')).toBeTruthy();
+    expect(screen.queryByText('No hay ninguna iglesia con ese código.')).toBeNull();
+  });
+
+  it('pedir unirse conserva la iglesia encontrada para repetirlo', async () => {
+    montar({ solicitarIngreso: conRed(repositorio().solicitarIngreso) });
+    fireEvent.changeText(await screen.findByLabelText('Código de la iglesia'), IGLESIA.slug);
+    await pulsar('Buscar por código');
+    await pulsar('Solicitar unirme');
+
+    expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
+    red.caida = false;
+    await pulsar('Solicitar unirme');
+    expect(await screen.findByText(/Tu solicitud está pendiente/)).toBeTruthy();
+  });
+
+  it.each([
+    { boton: 'Salir de esta iglesia', metodo: 'abandonar' },
+    { boton: 'Apuntarme', metodo: 'inscribirse' },
+    { boton: 'Terminar', metodo: 'terminarMentoria' },
+  ] as const)('«$boton» se avisa y no parece hecho', async ({ boton, metodo }) => {
+    conMembresiaActiva();
+    montar({ [metodo]: conRed(repositorio()[metodo] as () => Promise<never>) });
+    await pulsar(boton);
+
+    expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
+    expect(screen.getByRole('button', { name: boton })).toBeTruthy();
+
+    red.caida = false;
+    await pulsar(boton);
+    await esperarQueSeVaya(() => screen.queryByRole('button', { name: boton }));
+    expect(screen.queryByText(SIN_CONEXION)).toBeNull();
+  });
+
+  it('no se le dice «no perteneces a ninguna» a quien no se ha podido preguntar', async () => {
+    conMembresiaActiva();
+    montar({ misMembresias: conRed(repositorio().misMembresias) });
+
+    expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
+    expect(screen.queryByText(/Todavía no perteneces/)).toBeNull();
+
+    red.caida = false;
+    await pulsar('Reintentar');
+    expect(await screen.findByText('Iglesia de prueba')).toBeTruthy();
+  });
+
+  it.each([
+    { que: 'los eventos', metodo: 'eventos', vacio: 'No hay eventos anunciados.' },
+    {
+      que: 'los acompañamientos',
+      metodo: 'mentorias',
+      vacio: 'No tienes ningún acompañamiento activo.',
+    },
+  ] as const)('$que sin traer no son que no haya', async ({ metodo, vacio }) => {
+    conMembresiaActiva();
+    montar({ [metodo]: conRed(repositorio()[metodo] as () => Promise<never>) });
+
+    expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
+    expect(screen.queryByText(vacio)).toBeNull();
+    // Lo demás sigue sirviendo.
+    expect(screen.getByText('Iglesia de prueba')).toBeTruthy();
+
+    red.caida = false;
+    await pulsar('Reintentar');
+    await esperarQueSeVaya(() => screen.queryByText(SIN_CONEXION));
+  });
+
+  it('los grupos sin traer también se dicen', async () => {
+    conMembresiaActiva();
+    montar({ grupos: conRed(repositorio().grupos) });
+
+    expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
+    expect(await screen.findByText('Vigilia de oración')).toBeTruthy();
   });
 });
