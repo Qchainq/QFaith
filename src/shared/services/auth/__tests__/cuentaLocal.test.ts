@@ -56,6 +56,7 @@ it('guarda el sobre que falta por subir y las claves maestras de antes', async (
         salBase64: 'sal',
       },
       version: 2,
+      enLugarDe: 'la de antes',
     },
   };
   await guardarCuentaLocal(completa);

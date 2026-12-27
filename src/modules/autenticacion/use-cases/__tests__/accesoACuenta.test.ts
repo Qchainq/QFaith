@@ -7,7 +7,11 @@
 // conexión a mitad o de empezar de nuevo.
 import * as AlmacenSeguro from 'expo-secure-store';
 
-import { borrarCuentaLocal, leerCuentaLocal } from '@shared/services/auth/cuentaLocal';
+import {
+  borrarCuentaLocal,
+  guardarCuentaLocal,
+  leerCuentaLocal,
+} from '@shared/services/auth/cuentaLocal';
 import type { SecretoDeAcceso } from '@shared/services/crypto/contrasena';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { SobreRecuperacion } from '@shared/services/crypto/tipos';
@@ -320,6 +324,15 @@ describe('crear cuenta', () => {
     expect(estaDesbloqueada()).toBe(false);
   });
 
+  it('crearla no pisa una que ya tuviera claves', async () => {
+    const otra = { envoltorioBase64: 'de-otro' } as SobreRecuperacion;
+    servidor.recuperacion = otra;
+
+    await expect(crear()).rejects.toThrow('ya había una');
+
+    expect(servidor.recuperacion).toBe(otra);
+  });
+
   it('si otro teléfono se adelantó, no pisa lo suyo', async () => {
     servidor.confirmaCorreo = true;
     await crear();
@@ -397,6 +410,51 @@ describe('contraseña cambiada desde un teléfono que ya usaba QFaith', () => {
     await coger('segundo');
     await expect(entrar(NUEVA)).resolves.toEqual(LISTO);
     expect(seLee(nota)).toBe(true);
+  });
+
+  it('si llegó pero no se supo, no vuelve a subirlo ni echa a nadie', async () => {
+    servidor.fallos = { recuperacion: 'sinRespuesta' };
+    await entrar(NUEVA);
+    servidor.recibido = [];
+
+    await expect(confirmar()).resolves.toBe('alDia');
+
+    expect(loQueRecibio()).not.toContain('recuperacion');
+    expect((await leerCuentaLocal())?.sobrePorSubir).toBeNull();
+  });
+
+  it('si otro teléfono empezó de nuevo mientras tanto, no lo pisa', async () => {
+    servidor.fallos = { recuperacion: 'falla' };
+    await entrar(NUEVA);
+    await coger('nuevo');
+    await pideLaAnterior(await entrar(NUEVA)).empezarDeNuevo();
+    const despues = escribir('de después');
+    const elDelNuevo = servidor.recuperacion;
+
+    await coger('primero');
+    await reanudarSesion();
+    await expect(confirmar()).resolves.toBe('cerrada');
+    expect(servidor.recuperacion).toBe(elDelNuevo);
+
+    // Y al volver a entrar se juntan las dos: no se pierde nada de ninguno.
+    await salir();
+    await expect(entrar(NUEVA)).resolves.toEqual(LISTO);
+    expect([seLee(nota), seLee(despues)]).toEqual([true, true]);
+  });
+
+  it('si entretanto entró otra persona, ni sube lo suyo ni le cambia la copia', async () => {
+    servidor.fallos = { recuperacion: 'falla' };
+    await entrar(NUEVA);
+    const mia = await leerCuentaLocal();
+    if (mia === null) throw new Error('la copia debería estar');
+    const deOtra = { ...mia, usuario: { id: 'usuario-2', correo: 'otra@ejemplo.test' } };
+    await guardarCuentaLocal(deOtra);
+    servidor.recibido = [];
+
+    await expect(confirmar()).resolves.toBe('alDia');
+
+    expect(loQueRecibio()).not.toContain('recuperacion');
+    expect(await leerCuentaLocal()).toEqual(deOtra);
   });
 
   it('confirmar la cuenta sin nada pendiente no toca la recuperación', async () => {

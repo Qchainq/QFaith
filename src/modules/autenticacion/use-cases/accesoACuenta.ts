@@ -20,6 +20,7 @@ import {
   borrarCuentaLocal,
   guardarCuentaLocal,
   leerCuentaLocal,
+  type SobrePorSubir,
 } from '@shared/services/auth/cuentaLocal';
 import { recordarEliminacion } from '@shared/services/auth/eliminacionesPedidas';
 import {
@@ -298,7 +299,7 @@ async function abrirConLlave(
   }
 
   let sobres = sobresClaves;
-  let sobrePorSubir: SobreRecuperacion | null = null;
+  let sobrePorSubir: SobrePorSubir | null = null;
 
   if (!(await desbloquear(usuarioId, sobres))) {
     if (
@@ -324,7 +325,7 @@ async function abrirConLlave(
             sustituye: true,
           });
         } catch {
-          sobrePorSubir = nuevo;
+          sobrePorSubir = { ...nuevo, enLugarDe: sobreRecuperacion.envoltorioBase64 };
         }
         break;
       }
@@ -462,16 +463,26 @@ export async function confirmarCuenta(
     if (sesion.tipo === 'cerrada' || sesion.usuario.id !== usuario.id) return 'cerrada';
 
     const rest = clienteDe(dependencias);
-    const pendiente = await leerCuentaLocal();
-    if (pendiente?.usuario.id === usuario.id && pendiente.sobrePorSubir !== null) {
-      await subirSobreRecuperacion({
-        rest,
-        usuarioId: usuario.id,
-        sobreRecuperacion: pendiente.sobrePorSubir,
-        sustituye: true,
-      });
-    }
     const material = await descargarMaterialCuenta({ rest });
+    const local = await leerCuentaLocal();
+    const pendiente = local?.usuario.id === usuario.id ? local.sobrePorSubir : null;
+    if (pendiente !== null) {
+      const enElServidor = material.sobreRecuperacion?.envoltorioBase64;
+      if (enElServidor === pendiente.enLugarDe) {
+        const { enLugarDe: _, ...sobreRecuperacion } = pendiente;
+        await subirSobreRecuperacion({
+          rest,
+          usuarioId: usuario.id,
+          sobreRecuperacion,
+          sustituye: true,
+        });
+      } else if (enElServidor !== pendiente.envoltorioBase64) {
+        // Mientras no se podía subir, alguien empezó de nuevo desde otro
+        // teléfono. Pisarlo cerraría lo que ya tenga escrito, y para juntar las
+        // dos claves hace falta la contraseña: que vuelva a entrar.
+        return 'cerrada';
+      }
+    }
     incorporarSobres(material.sobresClaves);
     const nuevos = await completarDominios(rest, usuario.id);
 

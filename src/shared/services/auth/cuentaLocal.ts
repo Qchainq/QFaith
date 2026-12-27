@@ -49,10 +49,17 @@ const esquema = z.object({
         salBase64: z.string(),
       }),
       version: z.number(),
+      enLugarDe: z.string(),
     })
     .nullable()
     .default(null),
 });
+
+/** Una clave maestra cerrada que el servidor todavía no tiene. */
+export interface SobrePorSubir extends SobreRecuperacion {
+  /** El que había en el servidor cuando se cerró. Solo se sustituye ese. */
+  readonly enLugarDe: string;
+}
 
 export interface CuentaLocal {
   readonly usuario: UsuarioSesion;
@@ -64,7 +71,7 @@ export interface CuentaLocal {
    * Mientras el servidor siga con la de antes, un teléfono nuevo no se podría
    * abrir con la contraseña que la persona cree que es la suya.
    */
-  readonly sobrePorSubir: SobreRecuperacion | null;
+  readonly sobrePorSubir: SobrePorSubir | null;
 }
 
 /**

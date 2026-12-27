@@ -81,17 +81,22 @@ export function PantallaContrasenaOlvidada({
     }
   };
 
-  const pedir = (otraVez: boolean) =>
-    intentar('pidiendo', async () => {
-      if (!correoLeido.success) return;
+  // Los botones se pueden pulsar en cuanto hay algo escrito, y si algo no vale
+  // lo dice el campo. Apagados, no se sabía qué faltaba.
+  const pedir = async (otraVez: boolean): Promise<void> => {
+    tocar('correo')();
+    if (!correoLeido.success) return;
+    await intentar('pidiendo', async () => {
       await recuperacion.pedirCodigo(correoLeido.data);
       setPaso('codigo');
       setReenviado(otraVez);
     });
+  };
 
-  const cambiar = () =>
-    intentar('cambiando', async () => {
-      if (!correoLeido.success || !codigoLeido.success || falta !== null) return;
+  const cambiar = async (): Promise<void> => {
+    setTocados(['correo', 'codigo', 'contrasena']);
+    if (!correoLeido.success || !codigoLeido.success || falta !== null) return;
+    await intentar('cambiando', async () => {
       alTerminar(
         await recuperacion.terminar({
           correo: correoLeido.data,
@@ -100,6 +105,7 @@ export function PantallaContrasenaOlvidada({
         }),
       );
     });
+  };
 
   const aviso =
     error !== null ? (
@@ -149,15 +155,17 @@ export function PantallaContrasenaOlvidada({
 
             <Boton
               etiqueta={t('autenticacion.recuperar.enviar')}
-              deshabilitado={!correoLeido.success}
+              deshabilitado={correo.trim().length === 0}
               cargando={ocupado === 'pidiendo'}
               onPress={() => void pedir(false)}
             />
             <Boton
               etiqueta={t('autenticacion.recuperar.yaTengo')}
               variante="texto"
-              deshabilitado={!correoLeido.success || ocupado !== null}
+              deshabilitado={correo.trim().length === 0 || ocupado !== null}
               onPress={() => {
+                tocar('correo')();
+                if (!correoLeido.success) return;
                 setError(null);
                 setPaso('codigo');
               }}
@@ -200,7 +208,9 @@ export function PantallaContrasenaOlvidada({
 
             <Boton
               etiqueta={t('autenticacion.recuperar.cambiar')}
-              deshabilitado={!codigoLeido.success || falta !== null || ocupado === 'pidiendo'}
+              deshabilitado={
+                codigo.trim().length === 0 || contrasena.length === 0 || ocupado === 'pidiendo'
+              }
               cargando={ocupado === 'cambiando'}
               onPress={() => void cambiar()}
             />

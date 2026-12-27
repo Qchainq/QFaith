@@ -76,3 +76,9 @@ describe('primerError', () => {
     expect(primerError(esquemaCodigo.safeParse('123456'))).toBeNull();
   });
 });
+
+it('da igual con qué mayúsculas se escriba el correo', () => {
+  expect(revisarContrasenaNueva('marisol12345', ' Marisol@Correo.invalid')).toBe(
+    'autenticacion.contrasenaFacil',
+  );
+});

@@ -3,6 +3,8 @@
 // en un teléfono nuevo y la aplicación le dice que no es: para entonces no hay
 // arreglo. Basta con actualizar una biblioteca o normalizar el texto de otra
 // manera, y ninguna otra prueba lo vería.
+import { argon2idAsync } from '@noble/hashes/argon2.js';
+
 import { aBase64, desdeBase64 } from '../codificacion';
 import {
   abrirSobreRecuperacion,
@@ -12,6 +14,12 @@ import {
 } from '../contrasena';
 import { generarClaveMaestra } from '../servicioCriptografia';
 import { KDF_RAPIDO, llaveDePrueba } from '@shared/testing/llave';
+
+// El de verdad, vigilado: hay que ver qué queda en lo que recibe y en lo que da.
+jest.mock('@noble/hashes/argon2.js', () => {
+  const real = jest.requireActual('@noble/hashes/argon2.js');
+  return { ...real, argon2idAsync: jest.fn(real.argon2idAsync) };
+});
 
 const CORREO = 'persona@ejemplo.test';
 const CONTRASENA = 'lámpara violín montaña 7';
@@ -57,6 +65,18 @@ describe('vectores de referencia', () => {
     expect(secretoDeAcceso).toBe('Q1.JLHTzGbMhga1oKwFHzXMmRiTOgis4O38gwG3paR0Qic=');
     expect(aBase64(llaveDeSobre.material)).toBe('dx5x+8u2I13A0n0q0LhxSk0PG+k2t3t+BKQ23mKpMI8=');
   });
+});
+
+it('no deja en memoria la contraseña ni la raíz de la que salen las llaves', async () => {
+  await derivar();
+
+  const vigilado = jest.mocked(argon2idAsync);
+  const contrasena = vigilado.mock.lastCall?.[0] as Uint8Array;
+  const raiz = await vigilado.mock.results.at(-1)?.value;
+  expect(contrasena.length).toBeGreaterThan(0);
+  expect(contrasena.every((octeto) => octeto === 0)).toBe(true);
+  expect(raiz).toHaveLength(32);
+  expect(raiz?.every((octeto: number) => octeto === 0)).toBe(true);
 });
 
 describe('lo que recibe el servidor', () => {

@@ -69,7 +69,13 @@ export function PantallaAcceso({
   const falta = registrando ? revisarContrasenaNueva(contrasena, correo) : null;
   const errorContrasena = tocados.contrasena ? falta : null;
 
-  const puedeEnviar = resultadoCorreo.success && contrasena.length > 0 && falta === null;
+  // El botón se puede pulsar en cuanto hay algo escrito. Apagarlo hasta que
+  // todo valiera dejaba a la persona ante un botón muerto sin saber por qué.
+  const enviar = (): void => {
+    setTocados({ correo: true, contrasena: true });
+    if (!resultadoCorreo.success || falta !== null) return;
+    alEnviar({ correo: resultadoCorreo.data, contrasena });
+  };
 
   const titulo = registrando ? t('autenticacion.crearCuenta') : t('autenticacion.iniciarSesion');
 
@@ -109,9 +115,9 @@ export function PantallaAcceso({
 
         <Boton
           etiqueta={titulo}
-          deshabilitado={!puedeEnviar}
+          deshabilitado={correo.trim().length === 0 || contrasena.length === 0}
           cargando={cargando}
-          onPress={() => alEnviar({ correo: resultadoCorreo.data ?? correo, contrasena })}
+          onPress={enviar}
         />
         {cargando && !registrando ? <Espera /> : null}
 

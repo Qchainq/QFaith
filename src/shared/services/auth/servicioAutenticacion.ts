@@ -154,7 +154,8 @@ export async function iniciarSesion(credenciales: CredencialesDeAcceso): Promise
  *
  * No toca la clave maestra, que se queda en el almacén seguro de este teléfono.
  * Es lo que permite cambiar la contraseña sin perder nada a quien la olvide.
- * Para borrar también las claves de este dispositivo está `olvidarDispositivo()` del servicio de claves.
+ * Para borrar también las claves de este dispositivo está `olvidarDispositivo()`
+ * del servicio de claves.
  *
  * La local se borra **aunque el servidor no conteste**. Sin red y con el token
  * caducado, el SDK devuelve el error y la deja donde estaba: quien había

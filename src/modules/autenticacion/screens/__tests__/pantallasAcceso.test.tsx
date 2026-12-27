@@ -111,6 +111,21 @@ describe('PantallaAcceso', () => {
     ).toBeTruthy();
   });
 
+  it('al pulsar con algo mal, lo dice en lugar de dejar el botón apagado', () => {
+    const { alEnviar } = montar();
+
+    fireEvent.changeText(screen.getByLabelText('Correo electrónico'), 'ana@');
+    expect(
+      screen.getByRole('button', { name: 'Crear cuenta' }).props.accessibilityState.disabled,
+    ).toBe(true);
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'corta');
+    fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' }));
+
+    expect(screen.getByText('Escribe un correo válido.')).toBeTruthy();
+    expect(screen.getByText(/al menos 12 caracteres/)).toBeTruthy();
+    expect(alEnviar).not.toHaveBeenCalled();
+  });
+
   it('y si es fácil de adivinar, y así no deja seguir', () => {
     const { alEnviar } = montar();
 

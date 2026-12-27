@@ -88,9 +88,7 @@ export function revisarContrasenaNueva(contrasena: string, correo: string): stri
     new Set(enMinusculas).size < LETRAS_DISTINTAS_MINIMAS ||
     DEMASIADO_COMUNES.has(soloLetras) ||
     // El nombre del correo no cuenta: solo lo que se le haya añadido.
-    (nombreDelCorreo.length >= 4 &&
-      enMinusculas.includes(nombreDelCorreo) &&
-      enMinusculas.replace(nombreDelCorreo, '').length < RESTO_MINIMO);
+    enMinusculas.replace(nombreDelCorreo, '').length < RESTO_MINIMO;
   return facil ? 'autenticacion.contrasenaFacil' : null;
 }
 

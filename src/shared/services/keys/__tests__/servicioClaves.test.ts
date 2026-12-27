@@ -238,6 +238,44 @@ describe('la contraseña y la clave del teléfono', () => {
     );
     // Con esta se abren los archivos, que llevan su propia clave.
     expect(envoltoriosAnteriores()).toEqual([envoltorioDeAntes]);
+
+    // Al bloquear tampoco puede quedar en memoria.
+    const [enMemoria] = envoltoriosAnteriores();
+    bloquear();
+    expect(enMemoria?.every((octeto) => octeto === 0)).toBe(true);
+  });
+
+  it('y también sirve si llega con la sesión ya abierta', async () => {
+    const deAntes = await nuevaCuenta();
+    const envoltorioDeAntes = clavesDerivadas().claveEnvoltorio.slice();
+    const sobre = escribir();
+    simularDispositivoNuevo();
+    const actual = await nuevaCuenta(USUARIO, NUEVA);
+    simularDispositivoNuevo();
+    await desbloquear(USUARIO, []);
+    await abrirConContrasena({
+      usuarioId: USUARIO,
+      llave: LLAVE,
+      sobreRecuperacion: deAntes.sobreRecuperacion,
+      sobresClaves: deAntes.sobresClaves,
+    });
+    const conservada = conservarClaveAnterior({
+      llave: NUEVA,
+      sobreRecuperacion: actual.sobreRecuperacion,
+    });
+    simularDispositivoNuevo();
+    await abrirConContrasena({
+      usuarioId: USUARIO,
+      llave: NUEVA,
+      sobreRecuperacion: actual.sobreRecuperacion,
+      sobresClaves: [...deAntes.sobresClaves, ...actual.sobresClaves],
+    });
+    expect(envoltoriosAnteriores()).toEqual([]);
+
+    incorporarSobres([conservada]);
+
+    expect(envoltoriosAnteriores()).toEqual([envoltorioDeAntes]);
+    expect(leer(sobre)).toBe(CONTENIDO);
   });
 
   it('no se puede conservar con una contraseña que no es la de la cuenta', async () => {

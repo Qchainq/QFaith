@@ -83,7 +83,7 @@ it('explica qué pasa con el contenido antes de cambiarla', async () => {
 });
 
 it('no deja pedirlo sin un correo válido, y dice por qué', () => {
-  montar();
+  const { pedirCodigo } = montar();
   expect(inactivo('Enviar código')).toBe(true);
   expect(inactivo('Ya tengo un código')).toBe(true);
 
@@ -92,9 +92,22 @@ it('no deja pedirlo sin un correo válido, y dice por qué', () => {
   fireEvent(campo('Correo electrónico'), 'blur');
   expect(screen.getByText('Escribe un correo válido.')).toBeTruthy();
 
-  fireEvent.changeText(campo('Correo electrónico'), CORREO);
-  expect(inactivo('Enviar código')).toBe(false);
+  fireEvent.press(boton('Enviar código'));
+  expect(pedirCodigo).not.toHaveBeenCalled();
+  fireEvent.press(boton('Ya tengo un código'));
+  expect(screen.queryByLabelText('Código del correo')).toBeNull();
 });
+
+it.each(['Enviar código', 'Ya tengo un código'])(
+  'al pulsar «%s» con el correo mal escrito, lo dice',
+  (nombre) => {
+    montar();
+    fireEvent.changeText(campo('Correo electrónico'), 'ana@');
+    fireEvent.press(boton(nombre));
+
+    expect(screen.getByText('Escribe un correo válido.')).toBeTruthy();
+  },
+);
 
 it.each([
   ['12345', 'una-nueva-larga', /El código son solo números/],
@@ -103,15 +116,16 @@ it.each([
   ['123456', 'corta', /al menos 12 caracteres/],
   ['123456', 'contraseña123', /fácil de adivinar/],
 ])('con «%s» y «%s» no deja continuar', async (codigo, contrasena, mensaje) => {
-  montar(CORREO);
+  const { terminar } = montar(CORREO);
   await llegarAlCodigo();
 
-  rellenar(codigo, contrasena);
-  fireEvent(campo('Código del correo'), 'blur');
-  fireEvent(campo('Contraseña nueva'), 'blur');
-
   expect(inactivo('Cambiar contraseña')).toBe(true);
+  rellenar(codigo, contrasena);
+  expect(screen.queryByText(mensaje)).toBeNull();
+  fireEvent.press(boton('Cambiar contraseña'));
+
   expect(screen.getByText(mensaje)).toBeTruthy();
+  expect(terminar).not.toHaveBeenCalled();
 });
 
 it('quien ya tiene un código no necesita pedir otro', () => {
