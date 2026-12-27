@@ -10,13 +10,13 @@
 // protege de la decisión impulsiva, y todo lo demás sería retener a alguien
 // por cansancio.
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
 
+import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
+import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
-import { useTema } from '@shared/theme/ProveedorTema';
 
 import { DIAS_DE_GRACIA, diasHastaElBorrado, type SolicitudEliminacion } from '../models/perfil';
 
@@ -49,63 +49,59 @@ export function PantallaEliminarCuenta({
   ahora = new Date(),
 }: PropsPantallaEliminarCuenta) {
   const { t } = useTranslation();
-  const tema = useTema();
 
   return (
-    <PantallaBase titulo={t('perfil.eliminar.titulo')}>
-      <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
+    <PantallaBase titulo={t('perfil.eliminar.titulo')} alVolver={alVolver}>
+      <Desplazable separacion="lg">
         <Texto nivel="texto" tono="secundario">
           {t('perfil.eliminar.explicacion')}
         </Texto>
 
         {pendiente === null ? (
           confirmando ? (
-            <Superficie>
+            <Superficie separacion="md">
               <Texto nivel="texto">
                 {t('perfil.eliminar.confirmacion', { count: DIAS_DE_GRACIA })}
               </Texto>
-              <View style={{ gap: tema.espaciado.sm, marginTop: tema.espaciado.sm }}>
-                <Boton
-                  etiqueta={t('perfil.eliminar.confirmar')}
-                  onPress={alConfirmar}
-                  cargando={trabajando}
-                />
-                <Boton
-                  variante="texto"
-                  etiqueta={t('perfil.cancelar')}
-                  onPress={alCancelarConfirmacion}
-                  deshabilitado={trabajando}
-                />
-              </View>
+              <Boton
+                variante="secundario"
+                destructivo
+                etiqueta={t('perfil.eliminar.confirmar')}
+                onPress={alConfirmar}
+                cargando={trabajando}
+              />
+              <Boton
+                variante="texto"
+                etiqueta={t('perfil.cancelar')}
+                onPress={alCancelarConfirmacion}
+                deshabilitado={trabajando}
+              />
             </Superficie>
           ) : (
-            <Boton etiqueta={t('perfil.eliminar.solicitar')} onPress={alPedirConfirmacion} />
+            <Boton
+              variante="secundario"
+              destructivo
+              etiqueta={t('perfil.eliminar.solicitar')}
+              onPress={alPedirConfirmacion}
+            />
           )
         ) : (
-          <Superficie>
+          <Superficie separacion="md">
             <Texto nivel="texto">
               {t('perfil.eliminar.pendiente', { count: diasHastaElBorrado(pendiente, ahora) })}
             </Texto>
             {/* Cancelar tiene que ser lo más fácil de esta pantalla: es el
                 único motivo por el que existe el periodo de gracia. */}
-            <View style={{ marginTop: tema.espaciado.sm }}>
-              <Boton
-                etiqueta={t('perfil.eliminar.cancelar')}
-                onPress={() => alCancelarEliminacion(pendiente.id)}
-                cargando={trabajando}
-              />
-            </View>
+            <Boton
+              etiqueta={t('perfil.eliminar.cancelar')}
+              onPress={() => alCancelarEliminacion(pendiente.id)}
+              cargando={trabajando}
+            />
           </Superficie>
         )}
 
-        {fallo !== null && (
-          <Texto nivel="pie" tono="error" accessibilityLiveRegion="polite">
-            {t(`perfil.eliminar.${fallo}`)}
-          </Texto>
-        )}
-
-        <Boton variante="texto" etiqueta={t('perfil.volver')} onPress={alVolver} />
-      </ScrollView>
+        {fallo !== null && <Aviso clase="error" texto={t(`perfil.eliminar.${fallo}`)} />}
+      </Desplazable>
     </PantallaBase>
   );
 }

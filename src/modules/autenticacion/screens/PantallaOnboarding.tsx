@@ -7,14 +7,19 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { Boton } from '@shared/components/Boton';
+import type { NombreIcono } from '@shared/components/Icono';
+import { Ilustracion } from '@shared/components/Ilustracion';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
+import type { NombreTinte } from '@shared/theme/tokens';
 
 interface PasoOnboarding {
   readonly clave: string;
   readonly claveTitulo: string;
   readonly claveTexto: string;
+  readonly icono: NombreIcono;
+  readonly tinte: NombreTinte;
 }
 
 /** Orden exacto del Documento 10. */
@@ -23,27 +28,43 @@ const PASOS: readonly PasoOnboarding[] = [
     clave: 'bienvenida',
     claveTitulo: 'onboarding.bienvenidaTitulo',
     claveTexto: 'onboarding.bienvenidaTexto',
+    icono: 'biblia',
+    tinte: 'dorado',
   },
   {
     clave: 'privacidad',
     claveTitulo: 'onboarding.privacidadTitulo',
     claveTexto: 'onboarding.privacidadTexto',
+    icono: 'seguridad',
+    tinte: 'acento',
   },
   {
     clave: 'habitos',
     claveTitulo: 'onboarding.habitosTitulo',
     claveTexto: 'onboarding.habitosTexto',
+    icono: 'habitos',
+    tinte: 'oliva',
   },
-  { clave: 'ia', claveTitulo: 'onboarding.iaTitulo', claveTexto: 'onboarding.iaTexto' },
+  {
+    clave: 'ia',
+    claveTitulo: 'onboarding.iaTitulo',
+    claveTexto: 'onboarding.iaTexto',
+    icono: 'ia',
+    tinte: 'acento',
+  },
   {
     clave: 'iglesia',
     claveTitulo: 'onboarding.iglesiaTitulo',
     claveTexto: 'onboarding.iglesiaTexto',
+    icono: 'iglesia',
+    tinte: 'dorado',
   },
   {
     clave: 'cuenta',
     claveTitulo: 'onboarding.crearCuentaTitulo',
     claveTexto: 'onboarding.crearCuentaTexto',
+    icono: 'diario',
+    tinte: 'acento',
   },
 ];
 
@@ -69,9 +90,12 @@ export function PantallaOnboarding({ alTerminar }: PropsPantallaOnboarding) {
         <Texto nivel="texto" tono="secundario">
           {t(paso.claveTexto)}
         </Texto>
+        <View style={styles.dibujo}>
+          <Ilustracion icono={paso.icono} tinte={paso.tinte} tamano="grande" />
+        </View>
       </View>
 
-      <View style={{ gap: tema.espaciado.sm, paddingBottom: tema.espaciado.xl }}>
+      <View style={{ gap: tema.espaciado.sm, paddingBottom: tema.espaciado.md }}>
         {/* Indicador de progreso: informa sin gamificar. */}
         <View
           style={styles.progreso}
@@ -110,5 +134,6 @@ export function PantallaOnboarding({ alTerminar }: PropsPantallaOnboarding) {
 
 const styles = StyleSheet.create({
   cuerpo: { flex: 1 },
+  dibujo: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   progreso: { flexDirection: 'row', gap: 6, marginBottom: 8 },
 });

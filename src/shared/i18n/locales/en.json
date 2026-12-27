@@ -5,7 +5,8 @@
     "guardar": "Save",
     "volver": "Back",
     "reintentar": "Try again",
-    "cargando": "Loading…"
+    "cargando": "Loading…",
+    "marca": "QFaith"
   },
   "navegacion": {
     "inicio": "Home",
@@ -20,11 +21,31 @@
     "pulso": "Pulse"
   },
   "inicio": {
-    "saludoManana": "Good morning",
-    "saludoTarde": "Good afternoon",
-    "saludoNoche": "Good evening",
-    "versiculoDelDia": "Today's verse",
-    "sinPendientes": "Nothing pending today."
+    "saludo": {
+      "manana": "Good morning",
+      "tarde": "Good afternoon",
+      "noche": "Good evening"
+    },
+    "saludoConNombre": {
+      "manana": "Good morning, {{nombre}}",
+      "tarde": "Good afternoon, {{nombre}}",
+      "noche": "Good evening, {{nombre}}"
+    },
+    "responder": "Answer",
+    "hoyDijiste": "Today you answered",
+    "verPreparado": "See what's here for today",
+    "habitosDeHoy": "Your habits today",
+    "verTodos": "See all",
+    "espacios": "Your spaces",
+    "accesos": {
+      "diario": "Write what you want to remember",
+      "habitos": "At your pace, no streaks",
+      "memorial": "What you don't want to forget",
+      "biblioteca": "Everything of yours, by theme",
+      "planes": "Read whenever you're ready",
+      "sermones": "Your notes and actions",
+      "iglesia": "Events and groups"
+    }
   },
   "sincronizacion": {
     "sincronizando": "Syncing…",
@@ -154,7 +175,6 @@
     "campoCuerpo": "What do you want to remember about today?",
     "campoEtiquetas": "Tags",
     "ayudaEtiquetas": "Separate them with commas. They're encrypted too.",
-    "campoFecha": "Date",
     "campoTipo": "Entry type",
     "sinEntradas": "You haven't written anything yet. It'll be here whenever you want.",
     "cargando": "Opening your journal…",
@@ -446,7 +466,6 @@
     "seguridad": "Security",
     "dispositivos": "Devices",
     "cerrarSesion": "Sign out",
-    "volver": "Back",
     "tema": {
       "titulo": "Theme",
       "system": "System",
@@ -466,13 +485,13 @@
       "descargasSoloWifi": "Download over wifi only",
       "vistaPrevia": "Say what the reminder is about",
       "vistaPreviaNota": "With this on, the lock screen will say “Your prayer time” instead of “You have a reminder”. It never shows what you wrote.",
-      "silencio": "No reminders from",
-      "silencioNota": "Until 07:00. Only security alerts about your account can come through then.",
-      "maxDiarios_one": "At most {{count}} reminder a day",
-      "maxDiarios_other": "At most {{count}} reminders a day",
-      "maxDiarios_zero": "No reminders of this kind",
+      "silencio": "Quiet hours",
+      "silencioNota": "Only security alerts about your account can come through then.",
+      "maxDiarios": "Reminders a day, at most",
+      "maxDiariosNinguno": "None",
       "maxDiariosNota": "Applies to habits, prayer, reading and devotionals. You can ask for fewer whenever you like.",
-      "promocionales": "News from QFaith"
+      "promocionales": "News from QFaith",
+      "silencioDesde": "No reminders from"
     },
     "bloqueo": {
       "titulo": "Lock",
@@ -524,7 +543,11 @@
       "noRevocarEsteDispositivo": "To leave this device, sign out."
     },
     "sinEnviar": "Saved on this phone. It will reach your other devices when you’re back online.",
-    "sinDatos": "This phone hasn’t received your details yet. They’ll appear here when you’re online."
+    "sinDatos": "This phone hasn’t received your details yet. They’ll appear here when you’re online.",
+    "secciones": {
+      "avisos": "Reminders",
+      "datos": "Your data"
+    }
   },
   "iglesia": {
     "titulo": "Church",
@@ -624,8 +647,6 @@
       "campoTexto": "What will you do?",
       "campoFecha": "By when? (YYYY-MM-DD)",
       "sinFecha": "No date",
-      "marcar": "I did it",
-      "desmarcar": "Not yet",
       "hecha": "Done"
     },
     "errores": {

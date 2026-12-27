@@ -98,7 +98,12 @@ export function ListaAdjuntos({
 
       {alAnadir !== undefined && (
         <>
-          <Boton variante="secundario" etiqueta={t('archivos.anadir')} onPress={alAnadir} />
+          <Boton
+            variante="secundario"
+            icono="anadir"
+            etiqueta={t('archivos.anadir')}
+            onPress={alAnadir}
+          />
           <Texto nivel="pie" tono="secundario">
             {t('archivos.cifradoAviso')}
           </Texto>

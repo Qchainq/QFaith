@@ -5,13 +5,21 @@
 // conversaciones.** Quien duda de si unirse merece leerlo antes de decidir,
 // no después.
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { CampoTexto } from '@shared/components/CampoTexto';
+import { Desplazable } from '@shared/components/Desplazable';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { GrupoFilas } from '@shared/components/GrupoFilas';
+import { Insignia } from '@shared/components/Insignia';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Renglon } from '@shared/components/Renglon';
+import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import { fechaYHoraLegible } from '@shared/i18n/fechas';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { Evento, Grupo, Mentoria } from '../models/iglesia';
@@ -54,70 +62,65 @@ export function PantallaIglesia({
   alAlternarInscripcion,
   alTerminarMentoria,
 }: PropsPantallaIglesia) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const tema = useTema();
 
   if (cargando) {
-    return <PantallaBase titulo={t('iglesia.titulo')} mensajeVacio={t('iglesia.cargando')} />;
+    return <PantallaBase titulo={t('iglesia.titulo')} mensajeCargando={t('iglesia.cargando')} />;
   }
 
   const activas = mentorias.filter((mentoria) => mentoria.estado === 'active');
 
   return (
     <PantallaBase titulo={t('iglesia.titulo')}>
-      <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
+      <Desplazable separacion="lg">
         {/* Lo primero que se lee, siempre. */}
-        <Texto nivel="nota" tono="secundario">
-          {t('iglesia.garantia')}
-        </Texto>
+        <Aviso icono="privacidad" texto={t('iglesia.garantia')} />
 
         {mias.length === 0 ? (
-          <Texto nivel="texto" tono="secundario">
-            {t('iglesia.sinIglesia')}
-          </Texto>
+          <EstadoVacio icono="iglesia" tinte="dorado" mensaje={t('iglesia.sinIglesia')} />
         ) : (
           mias.map(({ iglesia, membresia }) => (
-            <Superficie key={iglesia.id}>
+            <Superficie key={iglesia.id} separacion="sm">
               <Texto nivel="subtitulo">{iglesia.nombre}</Texto>
-              <Texto nivel="nota" tono="secundario">
-                {`${t(`iglesia.roles.${membresia.rol}`)} · ${t(`iglesia.estados.${membresia.estado}`)}`}
-              </Texto>
+              <Insignia
+                tinte={membresia.estado === 'active' ? 'oliva' : 'neutro'}
+                texto={`${t(`iglesia.roles.${membresia.rol}`)} · ${t(`iglesia.estados.${membresia.estado}`)}`}
+              />
               {membresia.estado === 'pending' ? (
                 <Texto nivel="nota" tono="tenue">
                   {t('iglesia.solicitudEnviada')}
                 </Texto>
               ) : null}
-              <View style={{ marginTop: tema.espaciado.sm }}>
-                <Boton
-                  variante="texto"
-                  etiqueta={t('iglesia.abandonar')}
-                  onPress={() => alAbandonar(membresia.id)}
-                  deshabilitado={trabajando}
-                />
-              </View>
+              <Boton
+                variante="texto"
+                destructivo
+                etiqueta={t('iglesia.abandonar')}
+                onPress={() => alAbandonar(membresia.id)}
+                deshabilitado={trabajando}
+              />
             </Superficie>
           ))
         )}
 
-        <Superficie>
+        <Superficie separacion="md">
           <CampoTexto
             etiqueta={t('iglesia.campoCodigo')}
             value={codigo}
             onChangeText={alEscribirCodigo}
             autoCapitalize="none"
           />
-          <View style={{ marginTop: tema.espaciado.sm }}>
-            <Boton
-              variante="secundario"
-              etiqueta={t('iglesia.buscar')}
-              onPress={alBuscar}
-              deshabilitado={codigo.trim().length === 0 || trabajando}
-            />
-          </View>
+          <Boton
+            variante="secundario"
+            icono="buscar"
+            etiqueta={t('iglesia.buscar')}
+            onPress={alBuscar}
+            deshabilitado={codigo.trim().length === 0 || trabajando}
+          />
 
           {encontrada !== null ? (
-            <View style={{ marginTop: tema.espaciado.sm }}>
-              <Texto nivel="texto">{encontrada.nombre}</Texto>
+            <View style={{ gap: tema.espaciado.sm }}>
+              <Texto nivel="subtitulo">{encontrada.nombre}</Texto>
               <Boton
                 etiqueta={t('iglesia.unirse')}
                 onPress={() => alUnirse(encontrada.id)}
@@ -132,32 +135,36 @@ export function PantallaIglesia({
         </Superficie>
 
         {grupos.length === 0 ? null : (
-          <Superficie>
-            <Texto nivel="subtitulo">{t('iglesia.grupos.titulo')}</Texto>
-            {grupos.map((grupo) => (
-              <View key={grupo.id} style={{ marginTop: tema.espaciado.xs }}>
-                <Texto nivel="texto">{grupo.nombre}</Texto>
-                <Texto nivel="nota" tono="tenue">
-                  {t(`iglesia.grupos.tipos.${grupo.tipo}`)}
-                </Texto>
-              </View>
-            ))}
-          </Superficie>
+          <Seccion titulo={t('iglesia.grupos.titulo')}>
+            <GrupoFilas>
+              {grupos.map((grupo) => (
+                <Renglon
+                  key={grupo.id}
+                  icono="iglesia"
+                  tinte="dorado"
+                  titulo={grupo.nombre}
+                  detalle={t(`iglesia.grupos.tipos.${grupo.tipo}`)}
+                />
+              ))}
+            </GrupoFilas>
+          </Seccion>
         )}
 
-        <Superficie>
-          <Texto nivel="subtitulo">{t('iglesia.eventos.titulo')}</Texto>
+        <Seccion titulo={t('iglesia.eventos.titulo')}>
           {eventos.length === 0 ? (
-            <Texto nivel="texto" tono="secundario">
+            <Texto nivel="nota" tono="secundario">
               {t('iglesia.eventos.sinEventos')}
             </Texto>
           ) : (
             eventos.map((evento) => (
-              <View key={evento.id} style={{ marginTop: tema.espaciado.sm }}>
-                <Texto nivel="texto">{evento.titulo}</Texto>
-                <Texto nivel="nota" tono="tenue">
-                  {evento.lugar ?? evento.comienzaEn}
-                </Texto>
+              <Superficie key={evento.id} relleno="md" separacion="xs">
+                <Renglon
+                  icono="calendario"
+                  titulo={evento.titulo}
+                  detalle={[fechaYHoraLegible(evento.comienzaEn, i18n.language), evento.lugar]
+                    .filter(Boolean)
+                    .join(' · ')}
+                />
                 <Boton
                   variante={evento.inscrito ? 'texto' : 'secundario'}
                   etiqueta={
@@ -166,32 +173,27 @@ export function PantallaIglesia({
                   onPress={() => alAlternarInscripcion(evento.id, evento.inscrito)}
                   deshabilitado={trabajando}
                 />
-              </View>
+              </Superficie>
             ))
           )}
-        </Superficie>
+        </Seccion>
 
-        <Superficie>
-          <Texto nivel="subtitulo">{t('iglesia.mentorias.titulo')}</Texto>
-          <Texto nivel="nota" tono="secundario">
-            {t('iglesia.mentorias.aviso')}
-          </Texto>
-
+        <Seccion titulo={t('iglesia.mentorias.titulo')} descripcion={t('iglesia.mentorias.aviso')}>
           {activas.length === 0 ? (
-            <Texto nivel="texto" tono="secundario">
+            <Texto nivel="nota" tono="secundario">
               {t('iglesia.mentorias.sinMentorias')}
             </Texto>
           ) : (
             activas.map((mentoria) => (
-              <View key={mentoria.id} style={{ marginTop: tema.espaciado.sm }}>
-                <Texto nivel="texto">
+              <Superficie key={mentoria.id} separacion="xs">
+                <Texto nivel="subtitulo">
                   {mentoria.mentorId === usuarioId
                     ? t('iglesia.mentorias.comoMentor')
                     : t('iglesia.mentorias.comoAcompanado')}
                 </Texto>
                 {/* Se enumera exactamente lo que alcanza. Sin permisos, se dice
                     que no ve nada: es la respuesta que la gente necesita. */}
-                <Texto nivel="nota" tono="tenue">
+                <Texto nivel="nota" tono="secundario">
                   {mentoria.permisos.length === 0
                     ? t('iglesia.mentorias.sinPermisos')
                     : mentoria.permisos
@@ -200,15 +202,16 @@ export function PantallaIglesia({
                 </Texto>
                 <Boton
                   variante="texto"
+                  destructivo
                   etiqueta={t('iglesia.mentorias.terminar')}
                   onPress={() => alTerminarMentoria(mentoria.id)}
                   deshabilitado={trabajando}
                 />
-              </View>
+              </Superficie>
             ))
           )}
-        </Superficie>
-      </ScrollView>
+        </Seccion>
+      </Desplazable>
     </PantallaBase>
   );
 }

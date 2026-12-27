@@ -14,10 +14,14 @@
 //     tiempo parados. Es lo contrario de una racha rota, y es literalmente
 //     cierto: el esquema no puede hacer avanzar un plan sin que alguien lo lea.
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Boton } from '@shared/components/Boton';
+import { Desplazable } from '@shared/components/Desplazable';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { Insignia } from '@shared/components/Insignia';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -56,7 +60,7 @@ export function PantallaPlanes({
   const tema = useTema();
 
   if (cargando) {
-    return <PantallaBase titulo={t('planes.titulo')} mensajeVacio={t('comun.cargando')} />;
+    return <PantallaBase titulo={t('planes.titulo')} mensajeCargando={t('comun.cargando')} />;
   }
 
   // Los que ya se siguen no vuelven a ofrecerse como novedad.
@@ -65,108 +69,106 @@ export function PantallaPlanes({
 
   return (
     <PantallaBase titulo={t('planes.titulo')}>
-      <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
-        <Texto nivel="subtitulo">{t('planes.mios')}</Texto>
+      <Desplazable separacion="lg">
+        <Seccion titulo={t('planes.mios')}>
+          {mios.length === 0 ? (
+            <Texto nivel="nota" tono="secundario">
+              {t('planes.sinPlanes')}
+            </Texto>
+          ) : (
+            mios.map(({ inscripcion, plan, diasLeidos }) => {
+              const posicion = posicionEnPlan(inscripcion, plan?.dias ?? 0);
+              return (
+                <Superficie key={inscripcion.id} separacion="sm">
+                  <Insignia
+                    tinte={inscripcion.estado === 'active' ? 'acento' : 'neutro'}
+                    texto={t(`planes.estado.${inscripcion.estado}`)}
+                  />
+                  <Texto nivel="subtitulo" espiritual>
+                    {plan?.titulo ?? ''}
+                  </Texto>
+                  {/* Lo leído, nunca lo que falta. */}
+                  <Texto nivel="nota" tono="secundario">
+                    {`${t(posicion.clave, posicion.valores)} · ${t('planes.leidos', {
+                      count: diasLeidos,
+                    })}`}
+                  </Texto>
+                  {(inscripcion.estado === 'paused' || inscripcion.estado === 'abandoned') && (
+                    <Texto nivel="nota" tono="secundario">
+                      {t('planes.teEspera')}
+                    </Texto>
+                  )}
+                  <Boton
+                    variante="secundario"
+                    etiqueta={
+                      inscripcion.estado === 'completed'
+                        ? t('planes.volverAEmpezar')
+                        : t('planes.continuar')
+                    }
+                    onPress={() => alAbrir(inscripcion.id)}
+                  />
 
-        {mios.length === 0 ? (
-          <Texto nivel="pie" tono="secundario">
-            {t('planes.sinPlanes')}
-          </Texto>
-        ) : (
-          mios.map(({ inscripcion, plan, diasLeidos }) => {
-            const posicion = posicionEnPlan(inscripcion, plan?.dias ?? 0);
-            return (
-              <Superficie key={inscripcion.id} separacion="xs">
-                <Texto espiritual>{plan?.titulo ?? ''}</Texto>
-                <Texto nivel="pie" tono="secundario">
-                  {`${t(posicion.clave, posicion.valores)} · ${t(
-                    `planes.estado.${inscripcion.estado}`,
-                  )}`}
+                  {/* Pausar y dejarlo a un lado están a la vista, no escondidos
+                      tras un menú. Que cueste encontrarlos empuja a seguir por
+                      inercia, y eso es justo lo contrario de acompañar. */}
+                  {alCambiarEstado !== undefined && inscripcion.estado === 'active' && (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                      <Boton
+                        variante="texto"
+                        etiqueta={t('planes.pausar')}
+                        onPress={() => alCambiarEstado(inscripcion.id, 'pausar')}
+                      />
+                      <Boton
+                        variante="texto"
+                        etiqueta={t('planes.abandonar')}
+                        onPress={() => alCambiarEstado(inscripcion.id, 'abandonar')}
+                      />
+                    </View>
+                  )}
+
+                  {alCambiarEstado !== undefined &&
+                    (inscripcion.estado === 'paused' || inscripcion.estado === 'abandoned') && (
+                      <Boton
+                        variante="texto"
+                        etiqueta={t('planes.retomar')}
+                        onPress={() => alCambiarEstado(inscripcion.id, 'retomar')}
+                      />
+                    )}
+                </Superficie>
+              );
+            })
+          )}
+        </Seccion>
+
+        <Seccion titulo={t('planes.descubrir')}>
+          {porDescubrir.length === 0 ? (
+            <EstadoVacio icono="planes" tinte="oliva" mensaje={t('planes.sinCatalogo')} />
+          ) : (
+            porDescubrir.map((plan) => (
+              <Superficie key={plan.id} separacion="sm">
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.espaciado.sm }}>
+                  <Insignia texto={t('planes.duracion', { dias: plan.dias })} />
+                  {plan.esDePago && <Insignia tinte="dorado" texto={t('planes.dePago')} />}
+                </View>
+                <Texto nivel="subtitulo" espiritual>
+                  {plan.titulo}
                 </Texto>
-                {/* Lo leído, nunca lo que falta. */}
-                <Texto nivel="pie" tono="secundario">
-                  {t('planes.leidos', { count: diasLeidos })}
-                </Texto>
-                {(inscripcion.estado === 'paused' || inscripcion.estado === 'abandoned') && (
-                  <Texto nivel="pie" tono="secundario">
-                    {t('planes.teEspera')}
+                {plan.descripcion.length > 0 && (
+                  <Texto nivel="nota" tono="secundario">
+                    {plan.descripcion}
                   </Texto>
                 )}
                 <Boton
                   variante="secundario"
-                  etiqueta={
-                    inscripcion.estado === 'completed'
-                      ? t('planes.volverAEmpezar')
-                      : t('planes.continuar')
-                  }
-                  onPress={() => alAbrir(inscripcion.id)}
+                  etiqueta={empezando ? t('planes.empezando') : t('planes.empezar')}
+                  onPress={() => alEmpezar(plan.id)}
+                  deshabilitado={empezando}
                 />
-
-                {/* Pausar y dejarlo a un lado están a la vista, no escondidos
-                    tras un menú. Que cueste encontrarlos empuja a seguir por
-                    inercia, y eso es justo lo contrario de acompañar. */}
-                {alCambiarEstado !== undefined && inscripcion.estado === 'active' && (
-                  <View style={{ flexDirection: 'row', gap: tema.espaciado.sm }}>
-                    <Boton
-                      variante="texto"
-                      etiqueta={t('planes.pausar')}
-                      onPress={() => alCambiarEstado(inscripcion.id, 'pausar')}
-                    />
-                    <Boton
-                      variante="texto"
-                      etiqueta={t('planes.abandonar')}
-                      onPress={() => alCambiarEstado(inscripcion.id, 'abandonar')}
-                    />
-                  </View>
-                )}
-
-                {alCambiarEstado !== undefined &&
-                  (inscripcion.estado === 'paused' || inscripcion.estado === 'abandoned') && (
-                    <Boton
-                      variante="texto"
-                      etiqueta={t('planes.retomar')}
-                      onPress={() => alCambiarEstado(inscripcion.id, 'retomar')}
-                    />
-                  )}
               </Superficie>
-            );
-          })
-        )}
-
-        <Texto nivel="subtitulo">{t('planes.descubrir')}</Texto>
-
-        {porDescubrir.length === 0 ? (
-          <Texto nivel="pie" tono="secundario">
-            {t('planes.sinCatalogo')}
-          </Texto>
-        ) : (
-          porDescubrir.map((plan) => (
-            <Superficie key={plan.id} separacion="xs">
-              <Texto espiritual>{plan.titulo}</Texto>
-              {plan.descripcion.length > 0 && (
-                <Texto nivel="pie" tono="secundario">
-                  {plan.descripcion}
-                </Texto>
-              )}
-              <View style={{ flexDirection: 'row', gap: tema.espaciado.sm }}>
-                <Texto nivel="pie" tono="secundario">
-                  {t('planes.duracion', { dias: plan.dias })}
-                </Texto>
-                {plan.esDePago && (
-                  <Texto nivel="pie" tono="secundario">
-                    {t('planes.dePago')}
-                  </Texto>
-                )}
-              </View>
-              <Boton
-                etiqueta={empezando ? t('planes.empezando') : t('planes.empezar')}
-                onPress={() => alEmpezar(plan.id)}
-                deshabilitado={empezando}
-              />
-            </Superficie>
-          ))
-        )}
-      </ScrollView>
+            ))
+          )}
+        </Seccion>
+      </Desplazable>
     </PantallaBase>
   );
 }

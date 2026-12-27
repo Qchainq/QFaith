@@ -5,15 +5,15 @@
 // analítica ni por el título de una pantalla (invariante 2).
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
 
-import { Boton } from '@shared/components/Boton';
+import { AccionesFormulario } from '@shared/components/AccionesFormulario';
+import { Desplazable } from '@shared/components/Desplazable';
+import { Opciones } from '@shared/components/Opciones';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
-import { useTema } from '@shared/theme/ProveedorTema';
 
 import {
   fechaDeHoy,
@@ -47,7 +47,6 @@ export function PantallaEntradaDiario({
   alEliminar,
 }: PropsPantallaEntradaDiario) {
   const { t } = useTranslation();
-  const tema = useTema();
   const legible = useFechaLegible();
 
   const [titulo, setTitulo] = useState(entrada?.titulo ?? '');
@@ -78,86 +77,62 @@ export function PantallaEntradaDiario({
     }
   }
 
-  const siguienteTipo = (): void => {
-    const posicion = TIPOS_ENTRADA.indexOf(tipo);
-    setTipo(TIPOS_ENTRADA[(posicion + 1) % TIPOS_ENTRADA.length] ?? 'general');
-  };
-
   return (
-    <PantallaBase titulo={entrada === undefined ? t('diario.nueva') : t('diario.editar')}>
-      <ScrollView keyboardShouldPersistTaps="handled">
+    <PantallaBase
+      titulo={entrada === undefined ? t('diario.nueva') : t('diario.editar')}
+      alVolver={alCancelar}
+    >
+      <Desplazable separacion="ml">
+        <Texto nivel="nota" tono="tenue">
+          {legible(fecha)}
+        </Texto>
+
         <CampoTexto
           etiqueta={t('diario.campoTitulo')}
           value={titulo}
           onChangeText={setTitulo}
           autoCapitalize="sentences"
         />
+        <CampoTexto
+          etiqueta={t('diario.campoCuerpo')}
+          value={cuerpo}
+          onChangeText={setCuerpo}
+          multiline
+          numberOfLines={8}
+          autoCapitalize="sentences"
+        />
+        <Opciones
+          titulo={t('diario.campoTipo')}
+          opciones={TIPOS_ENTRADA.map((valor) => ({
+            valor,
+            etiqueta: t(`diario.tipos.${valor}`),
+          }))}
+          valor={tipo}
+          alElegir={setTipo}
+        />
+        <CampoTexto
+          etiqueta={t('diario.campoEtiquetas')}
+          value={etiquetas}
+          onChangeText={setEtiquetas}
+          ayuda={t('diario.ayudaEtiquetas')}
+          autoCapitalize="none"
+        />
 
-        <View style={{ marginTop: tema.espaciado.md }}>
-          <CampoTexto
-            etiqueta={t('diario.campoCuerpo')}
-            value={cuerpo}
-            onChangeText={setCuerpo}
-            multiline
-            numberOfLines={8}
-            autoCapitalize="sentences"
-          />
-        </View>
-
-        <View style={{ marginTop: tema.espaciado.md }}>
-          <CampoTexto
-            etiqueta={t('diario.campoEtiquetas')}
-            value={etiquetas}
-            onChangeText={setEtiquetas}
-            ayuda={t('diario.ayudaEtiquetas')}
-            autoCapitalize="none"
-          />
-        </View>
-
-        <View style={{ marginTop: tema.espaciado.md }}>
-          <Boton
-            variante="secundario"
-            etiqueta={`${t('diario.campoTipo')}: ${t(`diario.tipos.${tipo}`)}`}
-            onPress={siguienteTipo}
-          />
-        </View>
-
-        <View style={{ marginTop: tema.espaciado.sm }}>
-          <Texto nivel="nota" tono="tenue">
-            {`${t('diario.campoFecha')}: ${legible(fecha)}`}
-          </Texto>
-        </View>
-
-        {error === null ? null : (
-          <View style={{ marginTop: tema.espaciado.md }}>
-            <Texto nivel="nota" tono="error" accessibilityLiveRegion="polite">
-              {t(error)}
-            </Texto>
-          </View>
-        )}
-
-        <View style={{ marginTop: tema.espaciado.lg }}>
-          <Boton
-            etiqueta={t('diario.guardar')}
-            onPress={() => void guardar()}
-            cargando={guardando}
-          />
-        </View>
-
-        <View style={{ marginTop: tema.espaciado.sm }}>
-          <Boton variante="secundario" etiqueta={t('comun.cancelar')} onPress={alCancelar} />
-        </View>
-
-        {entrada !== undefined && alEliminar !== undefined ? (
-          <View style={{ marginTop: tema.espaciado.md }}>
-            <Boton
-              variante="texto"
-              etiqueta={t('diario.eliminar')}
-              onPress={() => void alEliminar(entrada.id)}
-            />
-          </View>
-        ) : null}
-      </ScrollView>
+        <AccionesFormulario
+          error={error}
+          guardar={{
+            etiqueta: t('diario.guardar'),
+            alPulsar: () => void guardar(),
+            cargando: guardando,
+          }}
+          cancelar={{ etiqueta: t('comun.cancelar'), alPulsar: alCancelar }}
+          eliminar={
+            entrada === undefined || alEliminar === undefined
+              ? undefined
+              : { etiqueta: t('diario.eliminar'), alPulsar: () => void alEliminar(entrada.id) }
+          }
+        />
+      </Desplazable>
     </PantallaBase>
   );
 }

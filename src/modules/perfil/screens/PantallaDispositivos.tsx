@@ -4,12 +4,17 @@
 // Retirárselo a uno mismo desde aquí dejaría a la persona con una aplicación
 // que ya no sincroniza sin entender por qué; el camino es cerrar sesión.
 import { useTranslation } from 'react-i18next';
-import { FlatList, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { Insignia } from '@shared/components/Insignia';
+import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Renglon } from '@shared/components/Renglon';
 import { Superficie } from '@shared/components/Superficie';
-import { Texto } from '@shared/components/Texto';
+import { fechaYHoraLegible } from '@shared/i18n/fechas';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { Dispositivo } from '../models/perfil';
@@ -32,74 +37,73 @@ export function PantallaDispositivos({
   alRevocar,
   alVolver,
 }: PropsPantallaDispositivos) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const tema = useTema();
 
   if (cargando) {
     return (
       <PantallaBase
         titulo={t('perfil.dispositivosPantalla.titulo')}
-        mensajeVacio={t('perfil.cargando')}
+        mensajeCargando={t('perfil.cargando')}
+        alVolver={alVolver}
       />
     );
   }
 
   return (
-    <PantallaBase titulo={t('perfil.dispositivosPantalla.titulo')}>
-      <Texto nivel="texto" tono="secundario">
-        {t('perfil.dispositivosPantalla.descripcion')}
-      </Texto>
-
-      {fallo === null ? null : (
-        <Texto nivel="nota" tono="error" accessibilityLiveRegion="polite">
-          {t(`perfil.dispositivosPantalla.${fallo}`)}
-        </Texto>
-      )}
-
-      <FlatList
-        style={{ marginTop: tema.espaciado.md }}
+    <PantallaBase
+      titulo={t('perfil.dispositivosPantalla.titulo')}
+      descripcion={t('perfil.dispositivosPantalla.descripcion')}
+      alVolver={alVolver}
+    >
+      <Lista
         data={dispositivos}
         keyExtractor={(dispositivo) => dispositivo.id}
-        ItemSeparatorComponent={() => <View style={{ height: tema.espaciado.sm }} />}
+        ListHeaderComponent={
+          fallo === null ? null : (
+            <View style={{ marginBottom: tema.espaciado.md }}>
+              <Aviso clase="error" texto={t(`perfil.dispositivosPantalla.${fallo}`)} />
+            </View>
+          )
+        }
         ListEmptyComponent={
           // Si no se pudo preguntar, no se dice que no hay ninguno.
           fallo === 'errorConsultar' ? null : (
-            <Texto nivel="texto" tono="secundario">
-              {t('perfil.dispositivosPantalla.sinDispositivos')}
-            </Texto>
+            <EstadoVacio
+              icono="dispositivos"
+              mensaje={t('perfil.dispositivosPantalla.sinDispositivos')}
+            />
           )
         }
         renderItem={({ item }) => (
-          <Superficie>
-            <Texto nivel="subtitulo">
-              {item.nombre ?? item.plataforma}
-              {item.esEste ? ` · ${t('perfil.dispositivosPantalla.esteDispositivo')}` : ''}
-            </Texto>
-            <Texto nivel="nota" tono="tenue">
-              {item.vistoEn ?? t('perfil.dispositivosPantalla.vistoNunca')}
-            </Texto>
-
+          <Superficie separacion="sm">
+            <Renglon
+              icono="dispositivos"
+              tinte={item.esEste ? 'acento' : 'neutro'}
+              titulo={item.nombre ?? item.plataforma}
+              detalle={
+                item.vistoEn === null
+                  ? t('perfil.dispositivosPantalla.vistoNunca')
+                  : fechaYHoraLegible(item.vistoEn, i18n.language)
+              }
+            />
+            {item.esEste ? (
+              <Insignia tinte="acento" texto={t('perfil.dispositivosPantalla.esteDispositivo')} />
+            ) : null}
             {item.estado === 'revoked' ? (
-              <Texto nivel="nota" tono="secundario">
-                {t('perfil.dispositivosPantalla.revocado')}
-              </Texto>
+              <Insignia texto={t('perfil.dispositivosPantalla.revocado')} />
             ) : item.esEste ? null : (
-              <View style={{ marginTop: tema.espaciado.sm }}>
-                <Boton
-                  variante="texto"
-                  etiqueta={t('perfil.dispositivosPantalla.revocar')}
-                  onPress={() => alRevocar(item.id)}
-                  deshabilitado={revocando}
-                />
-              </View>
+              <Boton
+                variante="texto"
+                destructivo
+                etiqueta={t('perfil.dispositivosPantalla.revocar')}
+                onPress={() => alRevocar(item.id)}
+                deshabilitado={revocando}
+              />
             )}
           </Superficie>
         )}
       />
-
-      <View style={{ marginTop: 'auto', paddingVertical: tema.espaciado.md }}>
-        <Boton variante="texto" etiqueta={t('perfil.volver')} onPress={alVolver} />
-      </View>
     </PantallaBase>
   );
 }

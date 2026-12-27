@@ -6,11 +6,15 @@
 // Cubre los cuatro estados que exige la definición de terminado: cargando,
 // vacío, error y con contenido.
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Boton } from '@shared/components/Boton';
+import { Aviso } from '@shared/components/Aviso';
+import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { Insignia } from '@shared/components/Insignia';
+import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { Superficie } from '@shared/components/Superficie';
+import { TarjetaPulsable } from '@shared/components/TarjetaPulsable';
 import { Texto } from '@shared/components/Texto';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -30,18 +34,13 @@ export function PantallaDiario({ alCrear, alAbrir }: PropsPantallaDiario) {
   const consulta = useEntradasDiario();
 
   if (consulta.isPending) {
-    return <PantallaBase titulo={t('diario.titulo')} mensajeVacio={t('diario.cargando')} />;
+    return <PantallaBase titulo={t('diario.titulo')} mensajeCargando={t('diario.cargando')} />;
   }
 
   if (consulta.isError) {
     return (
       <PantallaBase titulo={t('diario.titulo')}>
-        <Texto nivel="texto" tono="secundario">
-          {t('errores.generico')}
-        </Texto>
-        <View style={{ marginTop: tema.espaciado.lg }}>
-          <Boton etiqueta={t('comun.reintentar')} onPress={() => void consulta.refetch()} />
-        </View>
+        <ErrorDePantalla alReintentar={() => void consulta.refetch()} />
       </PantallaBase>
     );
   }
@@ -49,26 +48,15 @@ export function PantallaDiario({ alCrear, alAbrir }: PropsPantallaDiario) {
   const { entradas, ilegibles } = unirPaginas(consulta.data.pages);
 
   return (
-    <PantallaBase titulo={t('diario.titulo')}>
-      <Texto nivel="texto" tono="secundario">
-        {t('diario.descripcion')}
-      </Texto>
-
-      {ilegibles > 0 ? (
-        // No se esconden: a quien le falte una entrada le corresponde saberlo.
-        <View style={{ marginTop: tema.espaciado.md }}>
-          <Texto nivel="nota" tono="secundario">
-            {t('diario.ilegibles', { count: ilegibles })}
-          </Texto>
-        </View>
-      ) : null}
-
-      <FlatList
+    <PantallaBase
+      titulo={t('diario.titulo')}
+      descripcion={t('diario.descripcion')}
+      accion={{ etiqueta: t('diario.nueva'), icono: 'diario', alPulsar: alCrear }}
+    >
+      <Lista
         testID="lista-diario"
-        style={{ marginTop: tema.espaciado.lg }}
         data={entradas}
         keyExtractor={(entrada) => entrada.id}
-        ItemSeparatorComponent={() => <View style={{ height: tema.espaciado.md }} />}
         // La lista llega por páginas: cada entrada hay que descifrarla, y
         // hacerlo con todas al abrir la pantalla dejaba esperando a quien
         // lleva años escribiendo. Se pide la siguiente al llegar abajo.
@@ -78,6 +66,14 @@ export function PantallaDiario({ alCrear, alAbrir }: PropsPantallaDiario) {
             void consulta.fetchNextPage();
           }
         }}
+        ListHeaderComponent={
+          ilegibles > 0 ? (
+            // No se esconden: a quien le falte una entrada le corresponde saberlo.
+            <View style={{ marginBottom: tema.espaciado.md }}>
+              <Aviso texto={t('diario.ilegibles', { count: ilegibles })} />
+            </View>
+          ) : null
+        }
         ListFooterComponent={
           consulta.isFetchingNextPage ? (
             <Texto nivel="nota" tono="secundario">
@@ -85,37 +81,22 @@ export function PantallaDiario({ alCrear, alAbrir }: PropsPantallaDiario) {
             </Texto>
           ) : null
         }
-        ListEmptyComponent={
-          <Texto nivel="texto" tono="secundario">
-            {t('diario.sinEntradas')}
-          </Texto>
-        }
+        ListEmptyComponent={<EstadoVacio icono="diario" mensaje={t('diario.sinEntradas')} />}
         renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={item.titulo}
-            onPress={() => alAbrir(item)}
-          >
-            <Superficie>
-              <Texto nivel="subtitulo">{item.titulo}</Texto>
-              <Texto nivel="nota" tono="secundario">
-                {`${legible(item.fecha)} · ${t(`diario.tipos.${item.tipo}`)}`}
-              </Texto>
-              <Texto nivel="texto" tono="secundario" numberOfLines={2}>
-                {item.cuerpo}
-              </Texto>
-            </Superficie>
-          </Pressable>
+          <TarjetaPulsable etiqueta={item.titulo} alPulsar={() => alAbrir(item)}>
+            <Texto nivel="nota" tono="tenue">
+              {legible(item.fecha)}
+            </Texto>
+            <Texto nivel="subtitulo">{item.titulo}</Texto>
+            <Texto nivel="texto" tono="secundario" numberOfLines={2}>
+              {item.cuerpo}
+            </Texto>
+            <View style={{ marginTop: tema.espaciado.sm }}>
+              <Insignia tinte="acento" texto={t(`diario.tipos.${item.tipo}`)} />
+            </View>
+          </TarjetaPulsable>
         )}
       />
-
-      <View style={[styles.acciones, { paddingVertical: tema.espaciado.md }]}>
-        <Boton etiqueta={t('diario.nueva')} onPress={alCrear} />
-      </View>
     </PantallaBase>
   );
 }
-
-const styles = StyleSheet.create({
-  acciones: { marginTop: 'auto' },
-});

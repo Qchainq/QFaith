@@ -395,13 +395,59 @@ it('cada pestaña lleva su icono e Inicio se puede desplazar', async () => {
   abrirDesdeCero();
   const ultimo = await screen.findByRole('button', { name: 'Planes de lectura' });
 
-  // La barra dibuja cada uno dos veces: el de activa y el de inactiva.
   const iconos = screen.UNSAFE_getAllByType(Icono).map((icono) => icono.props.nombre);
-  expect([...new Set(iconos)]).toEqual(['inicio', 'biblia', 'oracion', 'ia', 'perfil']);
+  expect(iconos).toEqual(expect.arrayContaining(['inicio', 'biblia', 'oracion', 'ia', 'perfil']));
   // En un teléfono pequeño no caben los ocho: tiene que poderse llegar al último.
   let nodo = ultimo.parent;
   while (nodo !== null && nodo.type !== ScrollView) nodo = nodo.parent;
   expect(nodo).not.toBeNull();
+});
+
+it('Inicio enseña los hábitos de hoy, y lo que se marca ahí queda marcado', async () => {
+  const primera = abrirDesdeCero();
+  await inicio();
+  // Sin ninguno, ni se menciona: no hay nada que reprochar.
+  expect(screen.queryByText('Tus hábitos de hoy')).toBeNull();
+
+  fireEvent.press(screen.getByRole('button', { name: 'Hábitos' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
+  fireEvent.changeText(await screen.findByLabelText(/Qué quieres cultivar/), 'Leer un capítulo');
+  fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+  await screen.findByRole('button', { name: 'Marcar hoy' });
+  fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+
+  fireEvent.press(await screen.findByRole('checkbox', { name: 'Leer un capítulo' }));
+  await waitFor(() =>
+    expect(
+      screen.getByRole('checkbox', { name: 'Leer un capítulo' }).props.accessibilityState,
+    ).toEqual({ checked: true }),
+  );
+  primera.cerrar();
+
+  abrirDesdeCero();
+  expect(
+    (await screen.findByRole('checkbox', { name: 'Leer un capítulo' })).props.accessibilityState,
+  ).toEqual({ checked: true });
+});
+
+it.each([
+  'Diario espiritual',
+  'Hábitos',
+  'Memorial',
+  'Biblioteca de vida',
+  'Planes de lectura',
+  'Sermones',
+  'Iglesia',
+])('de %s se vuelve a Inicio con la flecha', async (modulo) => {
+  // Hasta ahora no había ninguna a la vista: en un iPhone, quien no conociera
+  // el gesto del borde se quedaba dentro.
+  abrirDesdeCero();
+  fireEvent.press(await screen.findByRole('button', { name: modulo }));
+
+  expect(await screen.findByRole('header', { name: modulo })).toBeTruthy();
+  fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+
+  expect(await screen.findByRole('header', { name: /^Buen/ })).toBeTruthy();
 });
 
 it('la clave de un módulo nuevo es la misma al volver a abrir', async () => {
@@ -498,7 +544,7 @@ it('se puede llevar su contenido sin red, del perfil al archivo, y volver', asyn
   fireEvent.press(await screen.findByRole('button', { name: /^Perfil/ }));
   fireEvent.press(await screen.findByRole('button', { name: 'Llevarte tu contenido' }));
   fireEvent.press(await screen.findByRole('button', { name: 'Preparar mi copia' }));
-  expect(await screen.findByText('Diario: 1')).toBeTruthy();
+  expect(await screen.findByLabelText('Diario: 1')).toBeTruthy();
   expect(screen.getByText(/comprobar si falta algo de otro dispositivo/)).toBeTruthy();
   fireEvent.press(screen.getByRole('button', { name: 'Guardar en una carpeta' }));
 
@@ -533,7 +579,7 @@ it('el nombre y los ajustes se cambian sin red, siguen al volver a abrir y llega
   fireEvent.changeText(await screen.findByLabelText('¿Cómo quieres que te llamemos?'), 'Ani');
   await pulsar('Guardar');
   await pulsar('Configuración');
-  await pulsar('Tema: El del sistema');
+  await pulsar('Tema: Claro');
   await pulsar('5 minutos');
   expect(await screen.findByText(/Guardado en este teléfono/)).toBeTruthy();
   await waitFor(async () =>

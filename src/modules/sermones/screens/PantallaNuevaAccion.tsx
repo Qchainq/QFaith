@@ -5,13 +5,12 @@
 // reprocha es exactamente lo que el invariante 12 prohíbe.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
 
-import { Boton } from '@shared/components/Boton';
+import { AccionesFormulario } from '@shared/components/AccionesFormulario';
+import { Desplazable } from '@shared/components/Desplazable';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { esErrorApp } from '@shared/errores/erroresApp';
-import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { BorradorAccion } from '../models/sermon';
 
@@ -29,7 +28,6 @@ export function PantallaNuevaAccion({
   alCancelar,
 }: PropsPantallaNuevaAccion) {
   const { t } = useTranslation();
-  const tema = useTema();
 
   const [texto, setTexto] = useState('');
   const [fecha, setFecha] = useState('');
@@ -49,8 +47,8 @@ export function PantallaNuevaAccion({
   }
 
   return (
-    <PantallaBase titulo={t('sermones.acciones.nueva')}>
-      <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
+    <PantallaBase titulo={t('sermones.acciones.nueva')} alVolver={alCancelar}>
+      <Desplazable separacion="ml">
         <CampoTexto
           etiqueta={t('sermones.acciones.campoTexto')}
           value={texto}
@@ -64,13 +62,15 @@ export function PantallaNuevaAccion({
           autoCapitalize="none"
         />
 
-        <Boton
-          etiqueta={guardando ? t('sermones.guardando') : t('sermones.guardar')}
-          onPress={() => void guardar()}
-          cargando={guardando}
+        <AccionesFormulario
+          guardar={{
+            etiqueta: guardando ? t('sermones.guardando') : t('sermones.guardar'),
+            alPulsar: () => void guardar(),
+            cargando: guardando,
+          }}
+          cancelar={{ etiqueta: t('sermones.cancelar'), alPulsar: alCancelar }}
         />
-        <Boton variante="texto" etiqueta={t('sermones.cancelar')} onPress={alCancelar} />
-      </ScrollView>
+      </Desplazable>
     </PantallaBase>
   );
 }

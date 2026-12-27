@@ -113,6 +113,63 @@ describe.each(TEMAS)('tema %s', (_nombre, tema) => {
     });
   });
 
+  describe('el degradado de fondo', () => {
+    // El fondo cambia de tono de arriba abajo, y un texto puede caer en
+    // cualquiera de los tres. Los colores sueltos ya no bastan.
+    const pares = [...TEXTOS, 'acento'].flatMap((texto) =>
+      tema.degradadoFondo.map((fondo) => [texto as (typeof TEXTOS)[number], fondo] as const),
+    );
+
+    it.each(pares)('%s se lee sobre %s, y sobre una tarjeta encima', (texto, fondo) => {
+      expect(razonDeContraste(tema[texto], fondo)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+      expect(
+        razonDeContraste(tema[texto], componer(tema.cristal, fondo) ?? ''),
+      ).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+    });
+  });
+
+  describe('las manchas de color', () => {
+    // Llevan texto encima —una insignia, un aviso— y van sobre una tarjeta o
+    // sobre el fondo.
+    const pares = Object.entries(tema.tintes).flatMap(([nombre, tinte]) =>
+      [...tema.degradadoFondo, componer(tema.cristal, tema.fondo) ?? ''].map(
+        (debajo) => [nombre, debajo, tinte] as const,
+      ),
+    );
+
+    it.each(pares)('la de %s se lee sobre %s', (_tinte, debajo, { fondo, color }) => {
+      expect(razonDeContraste(color, componer(fondo, debajo) ?? '')).toBeGreaterThanOrEqual(
+        MINIMOS_AA.texto,
+      );
+    });
+  });
+
+  describe('lo que va sobre azul', () => {
+    it.each(tema.degradadoBoton)('el botón se lee en la parte %s', (tramo) => {
+      expect(razonDeContraste(tema.acentoContraste, tramo)).toBeGreaterThanOrEqual(
+        MINIMOS_AA.texto,
+      );
+    });
+
+    it.each(tema.degradadoPortada)('la portada se lee en la parte %s', (tramo) => {
+      for (const texto of [tema.sobrePortada, tema.sobrePortadaSecundario]) {
+        expect(razonDeContraste(texto, tramo)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+      }
+      // Lo que hay que pulsar va sobre un cristal más claro que el resto.
+      expect(
+        razonDeContraste(tema.sobrePortada, componer(tema.cristalPortada, tramo) ?? ''),
+      ).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+    });
+  });
+
+  it('la barra se lee aunque por debajo pase un botón azul', () => {
+    for (const debajo of [...tema.degradadoFondo, ...tema.degradadoBoton, tema.fondoElevado]) {
+      const barra = componer(tema.cristalBarra, debajo) ?? '';
+      expect(razonDeContraste(tema.textoTenue, barra)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+      expect(razonDeContraste(tema.acento, barra)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+    }
+  });
+
   describe('colores de estado', () => {
     it.each(ESTADOS)('%s se lee sobre el fondo elevado', (estado) => {
       // Se usan como texto —«guardado», un aviso de error—, así que van al

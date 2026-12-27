@@ -1,13 +1,13 @@
 // Editar los datos de la cuenta. Pantalla pura.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
 
-import { Boton } from '@shared/components/Boton';
+import { AccionesFormulario } from '@shared/components/AccionesFormulario';
+import { Desplazable } from '@shared/components/Desplazable';
+import { Opciones } from '@shared/components/Opciones';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { esErrorApp } from '@shared/errores/erroresApp';
-import { useTema } from '@shared/theme/ProveedorTema';
 
 import { IDIOMAS, type BorradorPerfil, type Idioma, type Perfil } from '../models/perfil';
 
@@ -26,7 +26,6 @@ export function PantallaEditarPerfil({
   alCancelar,
 }: PropsPantallaEditarPerfil) {
   const { t } = useTranslation();
-  const tema = useTema();
 
   // Los campos se rellenan una vez, así que lo visto es lo de ese momento
   // aunque después llegue algo de otro dispositivo.
@@ -56,24 +55,20 @@ export function PantallaEditarPerfil({
     }
   }
 
-  const siguienteIdioma = (): void => {
-    const posicion = IDIOMAS.indexOf(idioma);
-    setIdioma(IDIOMAS[(posicion + 1) % IDIOMAS.length] ?? 'es');
-  };
-
   return (
-    <PantallaBase titulo={t('perfil.editar')}>
-      <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
+    <PantallaBase titulo={t('perfil.editar')} alVolver={alCancelar}>
+      <Desplazable separacion="ml">
         <CampoTexto
           etiqueta={t('perfil.campoNombre')}
           value={nombre}
           onChangeText={setNombre}
           {...(error === null ? {} : { error: t(error) })}
         />
-        <Boton
-          variante="secundario"
-          etiqueta={`${t('perfil.idioma.titulo')}: ${t(`perfil.idioma.${idioma}`)}`}
-          onPress={siguienteIdioma}
+        <Opciones
+          titulo={t('perfil.idioma.titulo')}
+          opciones={IDIOMAS.map((valor) => ({ valor, etiqueta: t(`perfil.idioma.${valor}`) }))}
+          valor={idioma}
+          alElegir={setIdioma}
         />
         <CampoTexto
           etiqueta={t('perfil.campoZonaHoraria')}
@@ -96,13 +91,15 @@ export function PantallaEditarPerfil({
           maxLength={4}
         />
 
-        <Boton
-          etiqueta={guardando ? t('perfil.guardando') : t('perfil.guardar')}
-          onPress={() => void guardar()}
-          cargando={guardando}
+        <AccionesFormulario
+          guardar={{
+            etiqueta: guardando ? t('perfil.guardando') : t('perfil.guardar'),
+            alPulsar: () => void guardar(),
+            cargando: guardando,
+          }}
+          cancelar={{ etiqueta: t('perfil.cancelar'), alPulsar: alCancelar }}
         />
-        <Boton variante="texto" etiqueta={t('perfil.cancelar')} onPress={alCancelar} />
-      </ScrollView>
+      </Desplazable>
     </PantallaBase>
   );
 }

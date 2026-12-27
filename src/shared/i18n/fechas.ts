@@ -27,3 +27,22 @@ export function fechaLegible(valor: string, idioma: string): string {
     timeZone: 'UTC',
   }).format(dia);
 }
+
+/** «Domingo, 27 de diciembre»: el de hoy, que no necesita decir el año. */
+export function diaDeLaSemanaLegible(dia: string, idioma: string): string {
+  const escrito = new Intl.DateTimeFormat(idioma, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(`${dia}T00:00:00.000Z`));
+  // En español los días van en minúscula, pero esto encabeza una línea.
+  return escrito.charAt(0).toLocaleUpperCase(idioma) + escrito.slice(1);
+}
+
+/** Un instante, en la hora de quien lo lee: «27 de diciembre de 2026, 18:30». */
+export function fechaYHoraLegible(instante: string, idioma: string): string {
+  const cuando = new Date(instante);
+  if (Number.isNaN(cuando.getTime())) return instante;
+  return new Intl.DateTimeFormat(idioma, { dateStyle: 'long', timeStyle: 'short' }).format(cuando);
+}

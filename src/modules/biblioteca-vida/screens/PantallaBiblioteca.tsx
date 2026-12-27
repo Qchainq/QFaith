@@ -1,8 +1,12 @@
 // Recorrido clasificado. Pantalla pura.
 import { useTranslation } from 'react-i18next';
-import { FlatList, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Boton } from '@shared/components/Boton';
+import { Aviso } from '@shared/components/Aviso';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { Insignia } from '@shared/components/Insignia';
+import { Lista } from '@shared/components/Lista';
+import { Opciones } from '@shared/components/Opciones';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
@@ -33,82 +37,73 @@ export function PantallaBiblioteca({
   const tema = useTema();
 
   if (cargando) {
-    return <PantallaBase titulo={t('biblioteca.titulo')} mensajeVacio={t('biblioteca.cargando')} />;
+    return (
+      <PantallaBase titulo={t('biblioteca.titulo')} mensajeCargando={t('biblioteca.cargando')} />
+    );
   }
 
   return (
-    <PantallaBase titulo={t('biblioteca.titulo')}>
-      <Texto nivel="texto" tono="secundario">
-        {t('biblioteca.descripcion')}
-      </Texto>
-      <Texto nivel="nota" tono="tenue">
-        {t('biblioteca.clasificacionLocal')}
-      </Texto>
-
-      {ilegibles > 0 ? (
-        <View style={{ marginTop: tema.espaciado.sm }}>
-          <Texto nivel="nota" tono="secundario">
-            {t('biblioteca.ilegibles', { count: ilegibles })}
-          </Texto>
-        </View>
-      ) : null}
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginTop: tema.espaciado.md }}
-      >
-        <Boton
-          variante={temaActivo === null ? 'primario' : 'texto'}
-          etiqueta={t('biblioteca.todos')}
-          onPress={() => alElegirTema(null)}
-        />
-        {TEMAS.map((nombre) => (
-          <View key={nombre} style={{ marginLeft: tema.espaciado.sm }}>
-            <Boton
-              variante={temaActivo === nombre ? 'primario' : 'texto'}
-              etiqueta={t(`biblioteca.temas.${nombre}`)}
-              onPress={() => alElegirTema(nombre)}
-            />
-          </View>
-        ))}
-      </ScrollView>
-
-      <FlatList
-        style={{ marginTop: tema.espaciado.md }}
+    <PantallaBase
+      titulo={t('biblioteca.titulo')}
+      descripcion={t('biblioteca.descripcion')}
+      accion={{
+        etiqueta: organizando ? t('biblioteca.organizando') : t('biblioteca.organizar'),
+        icono: 'organizar',
+        alPulsar: alOrganizar,
+        cargando: organizando,
+      }}
+    >
+      <Lista
         data={elementos}
         keyExtractor={(elemento) => elemento.id}
-        ItemSeparatorComponent={() => <View style={{ height: tema.espaciado.md }} />}
+        ListHeaderComponent={
+          <View style={{ gap: tema.espaciado.md, marginBottom: tema.espaciado.md }}>
+            {ilegibles > 0 ? (
+              <Aviso texto={t('biblioteca.ilegibles', { count: ilegibles })} />
+            ) : null}
+            <Opciones<string | null>
+              enLinea
+              opciones={[
+                { valor: null, etiqueta: t('biblioteca.todos') },
+                ...TEMAS.map((valor) => ({ valor, etiqueta: t(`biblioteca.temas.${valor}`) })),
+              ]}
+              valor={temaActivo}
+              alElegir={alElegirTema}
+            />
+            <Texto nivel="nota" tono="tenue">
+              {t('biblioteca.clasificacionLocal')}
+            </Texto>
+          </View>
+        }
         ListEmptyComponent={
-          <Texto nivel="texto" tono="secundario">
-            {t('biblioteca.sinElementos')}
-          </Texto>
+          <EstadoVacio icono="biblioteca" tinte="oliva" mensaje={t('biblioteca.sinElementos')} />
         }
         renderItem={({ item }) => (
           <Superficie>
-            <Texto nivel="subtitulo">{item.titulo}</Texto>
-            <Texto nivel="nota" tono="secundario">
+            <Texto nivel="nota" tono="tenue">
               {t(`biblioteca.origenes.${item.origen}`)}
             </Texto>
+            <Texto nivel="subtitulo">{item.titulo}</Texto>
             <Texto nivel="texto" tono="secundario" numberOfLines={2}>
               {item.resumen}
             </Texto>
             {item.temas.length === 0 ? null : (
-              <Texto nivel="nota" tono="tenue">
-                {item.temas.map((nombre) => t(`biblioteca.temas.${nombre}`)).join(' · ')}
-              </Texto>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  gap: tema.espaciado.sm,
+                  marginTop: tema.espaciado.sm,
+                }}
+              >
+                {item.temas.map((nombre) => (
+                  <Insignia key={nombre} tinte="oliva" texto={t(`biblioteca.temas.${nombre}`)} />
+                ))}
+              </View>
             )}
           </Superficie>
         )}
       />
-
-      <View style={{ marginTop: 'auto', paddingVertical: tema.espaciado.md }}>
-        <Boton
-          etiqueta={organizando ? t('biblioteca.organizando') : t('biblioteca.organizar')}
-          onPress={alOrganizar}
-          cargando={organizando}
-        />
-      </View>
     </PantallaBase>
   );
 }

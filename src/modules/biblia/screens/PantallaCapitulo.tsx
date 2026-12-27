@@ -6,11 +6,15 @@
 // guarda con qué.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { CampoTexto } from '@shared/components/CampoTexto';
+import { Desplazable } from '@shared/components/Desplazable';
+import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
@@ -76,23 +80,22 @@ export function PantallaCapitulo({
   const titulo = `${nombreLibro} ${capitulo}`;
 
   if (cargando) {
-    return <PantallaBase titulo={titulo} mensajeVacio={t('biblia.cargandoCapitulo')} />;
+    return (
+      <PantallaBase
+        titulo={titulo}
+        mensajeCargando={t('biblia.cargandoCapitulo')}
+        alVolver={alVolver}
+      />
+    );
   }
 
   if (error) {
     return (
-      <PantallaBase titulo={titulo}>
-        <Texto nivel="texto" tono="secundario">
-          {t('biblia.sinConexion')}
-        </Texto>
-        <View style={{ marginTop: tema.espaciado.lg }}>
-          {alReintentar === undefined ? null : (
-            <Boton etiqueta={t('comun.reintentar')} onPress={alReintentar} />
-          )}
-          <View style={{ marginTop: tema.espaciado.sm }}>
-            <Boton variante="secundario" etiqueta={t('biblia.volverALibros')} onPress={alVolver} />
-          </View>
-        </View>
+      <PantallaBase titulo={titulo} alVolver={alVolver}>
+        <ErrorDePantalla
+          mensaje={t('biblia.sinConexion')}
+          {...(alReintentar === undefined ? {} : { alReintentar })}
+        />
       </PantallaBase>
     );
   }
@@ -108,126 +111,116 @@ export function PantallaCapitulo({
   }
 
   return (
-    <PantallaBase titulo={titulo}>
-      <ScrollView keyboardShouldPersistTaps="handled">
-        {versiculos.map((versiculo) => {
-          const encima = subrayadosDe(subrayados, versiculo.numero);
-          // El último que marcó queda arriba, como con dos rotuladores sobre
-          // papel; los de debajo se siguen viendo porque son translúcidos.
-          const ultimo = encima[encima.length - 1];
-          const fondo =
-            ultimo === undefined || ultimo.estilo === 'subrayado'
-              ? undefined
-              : tema.colores.subrayados[ultimo.estilo];
+    <PantallaBase titulo={titulo} alVolver={alVolver}>
+      <Desplazable separacion="lg">
+        <View style={{ gap: tema.espaciado.sm }}>
+          {versiculos.map((versiculo) => {
+            const encima = subrayadosDe(subrayados, versiculo.numero);
+            // El último que marcó queda arriba, como con dos rotuladores sobre
+            // papel; los de debajo se siguen viendo porque son translúcidos.
+            const ultimo = encima[encima.length - 1];
+            const fondo =
+              ultimo === undefined || ultimo.estilo === 'subrayado'
+                ? undefined
+                : tema.colores.subrayados[ultimo.estilo];
 
-          return (
-            <View key={versiculo.numero} style={{ marginBottom: tema.espaciado.sm }}>
-              <Texto
-                nivel="texto"
-                onPress={
-                  alSubrayar === undefined
-                    ? undefined
-                    : () => setEligiendo(eligiendo === versiculo.numero ? null : versiculo.numero)
-                }
-                style={{
-                  ...(fondo === undefined ? {} : { backgroundColor: fondo }),
-                  ...(ultimo?.estilo === 'subrayado'
-                    ? { textDecorationLine: 'underline' as const }
-                    : {}),
-                }}
-              >
-                <Texto nivel="nota" tono="tenue">{`${versiculo.numero} `}</Texto>
-                {versiculo.texto}
-              </Texto>
-
-              {eligiendo === versiculo.numero && alSubrayar !== undefined && (
-                <View
+            return (
+              <View key={versiculo.numero}>
+                <Texto
+                  nivel="lectura"
+                  espiritual
+                  onPress={
+                    alSubrayar === undefined
+                      ? undefined
+                      : () => setEligiendo(eligiendo === versiculo.numero ? null : versiculo.numero)
+                  }
                   style={{
-                    flexDirection: 'row',
-                    flexWrap: 'wrap',
-                    gap: tema.espaciado.xs,
-                    marginTop: tema.espaciado.xs,
+                    ...(fondo === undefined ? {} : { backgroundColor: fondo }),
+                    ...(ultimo?.estilo === 'subrayado'
+                      ? { textDecorationLine: 'underline' as const }
+                      : {}),
                   }}
                 >
-                  {ESTILOS_SUBRAYADO.map((estilo) => (
-                    <Boton
-                      key={estilo}
-                      variante="texto"
-                      etiqueta={t(`biblia.marcas.estilos.${estilo}`)}
-                      onPress={() => {
-                        alSubrayar(versiculo.numero, estilo);
-                        setEligiendo(null);
-                      }}
-                    />
-                  ))}
-                  {encima.map((subrayado) =>
-                    alQuitarSubrayado === undefined ? null : (
+                  <Texto nivel="pie" tono="acento">{`${versiculo.numero}  `}</Texto>
+                  {versiculo.texto}
+                </Texto>
+
+                {eligiendo === versiculo.numero && alSubrayar !== undefined && (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      flexWrap: 'wrap',
+                      gap: tema.espaciado.xs,
+                      marginTop: tema.espaciado.xs,
+                    }}
+                  >
+                    {ESTILOS_SUBRAYADO.map((estilo) => (
                       <Boton
-                        key={subrayado.id}
+                        key={estilo}
                         variante="texto"
-                        etiqueta={t('biblia.marcas.quitarSubrayado')}
+                        etiqueta={t(`biblia.marcas.estilos.${estilo}`)}
                         onPress={() => {
-                          alQuitarSubrayado(subrayado.id);
+                          alSubrayar(versiculo.numero, estilo);
                           setEligiendo(null);
                         }}
                       />
-                    ),
-                  )}
-                </View>
-              )}
-            </View>
-          );
-        })}
+                    ))}
+                    {encima.map((subrayado) =>
+                      alQuitarSubrayado === undefined ? null : (
+                        <Boton
+                          key={subrayado.id}
+                          variante="texto"
+                          etiqueta={t('biblia.marcas.quitarSubrayado')}
+                          onPress={() => {
+                            alQuitarSubrayado(subrayado.id);
+                            setEligiendo(null);
+                          }}
+                        />
+                      ),
+                    )}
+                  </View>
+                )}
+              </View>
+            );
+          })}
+        </View>
 
         {/* Guardar dónde va se ofrece al final del capítulo, que es donde uno
             para de leer. Arriba sería un botón estorbando mientras se lee. */}
-        {alMarcar !== undefined && (
-          <View style={{ marginTop: tema.espaciado.md }}>
-            {marcadorId === null ? (
-              <Boton
-                variante="secundario"
-                etiqueta={t('biblia.marcas.marcar')}
-                onPress={alMarcar}
-              />
-            ) : (
-              <Boton
-                variante="texto"
-                etiqueta={t('biblia.marcas.quitarMarcador')}
-                onPress={() => alQuitarMarcador?.(marcadorId)}
-              />
-            )}
-          </View>
+        {alMarcar === undefined ? null : marcadorId === null ? (
+          <Boton
+            variante="secundario"
+            icono="memorial"
+            etiqueta={t('biblia.marcas.marcar')}
+            onPress={alMarcar}
+          />
+        ) : (
+          <Boton
+            variante="texto"
+            etiqueta={t('biblia.marcas.quitarMarcador')}
+            onPress={() => alQuitarMarcador?.(marcadorId)}
+          />
         )}
 
-        <View style={{ marginTop: tema.espaciado.lg }}>
-          <Texto nivel="subtitulo">{t('biblia.misNotas')}</Texto>
-          <Texto nivel="nota" tono="tenue">
-            {t('biblia.notaPrivada')}
-          </Texto>
-        </View>
-
-        {notas.length === 0 ? (
-          <View style={{ marginTop: tema.espaciado.sm }}>
-            <Texto nivel="texto" tono="secundario">
+        <Seccion titulo={t('biblia.misNotas')} descripcion={t('biblia.notaPrivada')}>
+          {notas.length === 0 ? (
+            <Texto nivel="nota" tono="secundario">
               {t('biblia.sinNotas')}
             </Texto>
-          </View>
-        ) : (
-          notas.map((item) => (
-            <View key={item.id} style={{ marginTop: tema.espaciado.sm }}>
-              <Superficie>
+          ) : (
+            notas.map((item) => (
+              <Superficie key={item.id}>
                 <Texto nivel="texto">{item.texto}</Texto>
                 <Boton
                   variante="texto"
+                  destructivo
                   etiqueta={t('biblia.eliminarNota')}
                   onPress={() => void alEliminarNota(item.id)}
                 />
               </Superficie>
-            </View>
-          ))
-        )}
+            ))
+          )}
 
-        <View style={{ marginTop: tema.espaciado.md }}>
           <CampoTexto
             etiqueta={t('biblia.campoNota')}
             value={nota}
@@ -236,28 +229,16 @@ export function PantallaCapitulo({
             numberOfLines={4}
             autoCapitalize="sentences"
           />
-        </View>
-
-        {errorNota === null ? null : (
-          <View style={{ marginTop: tema.espaciado.sm }}>
-            <Texto nivel="nota" tono="error" accessibilityLiveRegion="polite">
-              {t(errorNota)}
-            </Texto>
-          </View>
-        )}
-
-        <View style={{ marginTop: tema.espaciado.md }}>
+          {errorNota === null ? null : <Aviso clase="error" texto={t(errorNota)} />}
           <Boton
             etiqueta={t('biblia.guardarNota')}
             onPress={() => void guardar()}
             cargando={guardando}
           />
-        </View>
+        </Seccion>
 
-        <View style={{ marginTop: tema.espaciado.sm, paddingBottom: tema.espaciado.lg }}>
-          <Boton variante="secundario" etiqueta={t('biblia.volverALibros')} onPress={alVolver} />
-        </View>
-      </ScrollView>
+        <Boton variante="texto" etiqueta={t('biblia.volverALibros')} onPress={alVolver} />
+      </Desplazable>
     </PantallaBase>
   );
 }

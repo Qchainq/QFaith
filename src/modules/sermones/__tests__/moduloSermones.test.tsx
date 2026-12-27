@@ -201,7 +201,7 @@ describe('lo que te propusiste', () => {
 
     expect(await screen.findByText('Llamar a mi hermano')).toBeTruthy();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Ya lo hice' }));
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Llamar a mi hermano' }));
     // Al marcarla desaparece de las pendientes: la lista no acumula deudas.
     await waitFor(() => expect(screen.queryByText('Llamar a mi hermano')).toBeNull());
   });

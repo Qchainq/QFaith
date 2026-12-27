@@ -7,7 +7,15 @@ import { useTema } from '@shared/theme/ProveedorTema';
 import type { tipografia } from '@shared/theme/tokens';
 
 type NivelTexto = keyof typeof tipografia.escala;
-type TonoTexto = 'principal' | 'secundario' | 'tenue' | 'acento' | 'error';
+type TonoTexto =
+  | 'principal'
+  | 'secundario'
+  | 'tenue'
+  | 'acento'
+  | 'error'
+  | 'exito'
+  | 'sobrePortada'
+  | 'sobrePortadaSecundario';
 
 export interface PropsTexto extends TextProps {
   readonly nivel?: NivelTexto;
@@ -32,6 +40,9 @@ export function Texto({
     tenue: tema.colores.textoTenue,
     acento: tema.colores.acento,
     error: tema.colores.error,
+    exito: tema.colores.exito,
+    sobrePortada: tema.colores.sobrePortada,
+    sobrePortadaSecundario: tema.colores.sobrePortadaSecundario,
   };
 
   const estiloBase: TextStyle = {

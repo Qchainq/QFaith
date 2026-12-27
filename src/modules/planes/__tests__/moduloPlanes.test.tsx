@@ -109,6 +109,14 @@ const pulsar = async (texto: string | RegExp) => {
   });
 };
 
+/** La flecha de arriba: no tiene texto a la vista, solo nombre. */
+const volver = async () => {
+  const flecha = await screen.findByRole('button', { name: 'Volver' });
+  await act(async () => {
+    fireEvent.press(flecha);
+  });
+};
+
 describe('descubrir y empezar', () => {
   it('el catálogo se enseña con su duración', async () => {
     montar();
@@ -160,11 +168,11 @@ describe('leer un día', () => {
     await pulsar('Empezar este plan');
     await pulsar('Continuar');
     await pulsar('Marcar como leído');
-    await pulsar('Volver');
+    await volver();
 
     expect(await screen.findByText(/Día 2 de 7/)).toBeTruthy();
     // Lo leído, no lo que falta.
-    expect(await screen.findByText('1 día leído')).toBeTruthy();
+    expect(await screen.findByText(/· 1 día leído$/)).toBeTruthy();
   });
 
   it('la reflexión no llega en claro al servidor', async () => {
@@ -226,7 +234,7 @@ describe('lo que la pantalla nunca dice', () => {
     await pulsar('Empezar este plan');
     await pulsar('Continuar');
     await pulsar('Marcar como leído');
-    await pulsar('Volver');
+    await volver();
 
     // Un plan es un acompañamiento, no un marcador (invariante 12).
     const texto = textoVisible();
@@ -276,13 +284,14 @@ describe('dejar un plan a un lado', () => {
     await pulsar('Empezar este plan');
     await pulsar('Continuar');
     await pulsar('Marcar como leído');
-    await pulsar('Volver');
+    await volver();
     await pulsar('Pausar');
     await pulsar('Retomar');
 
     // Ni se pierde el sitio ni se penaliza la pausa.
-    expect(await screen.findByText(/Día 2 de 7 · En curso/)).toBeTruthy();
-    expect(await screen.findByText('1 día leído')).toBeTruthy();
+    expect(await screen.findByText('En curso')).toBeTruthy();
+    expect(screen.getByText(/Día 2 de 7/)).toBeTruthy();
+    expect(await screen.findByText(/· 1 día leído$/)).toBeTruthy();
   });
 
   it('un plan pausado no ofrece pausarlo otra vez', async () => {

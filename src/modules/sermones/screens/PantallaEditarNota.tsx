@@ -1,14 +1,15 @@
 // Escribir o editar una nota de sermón, y proponerse una acción.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
 
+import { AccionesFormulario } from '@shared/components/AccionesFormulario';
+import { Desplazable } from '@shared/components/Desplazable';
 import { Boton } from '@shared/components/Boton';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { PunteoDorado } from '@shared/components/PunteoDorado';
 import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
-import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { BorradorNota, NotaSermon } from '../models/sermon';
 
@@ -30,7 +31,6 @@ export function PantallaEditarNota({
   alEliminar,
 }: PropsPantallaEditarNota) {
   const { t } = useTranslation();
-  const tema = useTema();
 
   const [texto, setTexto] = useState(nota?.texto ?? '');
   const [destacados, setDestacados] = useState<readonly string[]>(nota?.destacados ?? []);
@@ -54,17 +54,18 @@ export function PantallaEditarNota({
   }
 
   return (
-    <PantallaBase titulo={t('sermones.nuevaNota')}>
-      <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
-        <Texto nivel="nota" tono="secundario">
-          {t('sermones.descripcion')}
-        </Texto>
-
+    <PantallaBase
+      titulo={t('sermones.nuevaNota')}
+      descripcion={t('sermones.descripcion')}
+      alVolver={alCancelar}
+    >
+      <Desplazable separacion="ml">
         <CampoTexto
           etiqueta={t('sermones.campoTexto')}
           value={texto}
           onChangeText={setTexto}
           multiline
+          numberOfLines={8}
           {...(error === null ? {} : { error: t(error) })}
         />
 
@@ -74,7 +75,8 @@ export function PantallaEditarNota({
           onChangeText={setDestacado}
         />
         <Boton
-          variante="texto"
+          variante="secundario"
+          icono="anadir"
           etiqueta={t('sermones.anadirDestacado')}
           onPress={() => {
             if (destacado.trim().length === 0) return;
@@ -84,28 +86,27 @@ export function PantallaEditarNota({
         />
 
         {destacados.map((frase) => (
-          <Texto key={frase} nivel="nota" tono="tenue">
-            {frase}
-          </Texto>
+          <PunteoDorado key={frase}>
+            <Texto nivel="texto" tono="secundario">
+              {frase}
+            </Texto>
+          </PunteoDorado>
         ))}
 
-        <Boton
-          etiqueta={guardando ? t('sermones.guardando') : t('sermones.guardar')}
-          onPress={() => void guardar()}
-          cargando={guardando}
+        <AccionesFormulario
+          guardar={{
+            etiqueta: guardando ? t('sermones.guardando') : t('sermones.guardar'),
+            alPulsar: () => void guardar(),
+            cargando: guardando,
+          }}
+          cancelar={{ etiqueta: t('sermones.cancelar'), alPulsar: alCancelar }}
+          eliminar={
+            alEliminar === undefined || nota === undefined
+              ? undefined
+              : { etiqueta: t('sermones.eliminar'), alPulsar: () => void alEliminar(nota.id) }
+          }
         />
-        <Boton variante="texto" etiqueta={t('sermones.cancelar')} onPress={alCancelar} />
-
-        {alEliminar === undefined || nota === undefined ? null : (
-          <View>
-            <Boton
-              variante="texto"
-              etiqueta={t('sermones.eliminar')}
-              onPress={() => void alEliminar(nota.id)}
-            />
-          </View>
-        )}
-      </ScrollView>
+      </Desplazable>
     </PantallaBase>
   );
 }

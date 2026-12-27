@@ -94,6 +94,6 @@ describe('el proveedor entrega el resto de tokens', () => {
       </ProveedorTema>,
     );
 
-    expect(screen.getByText('16/20/Inter/260/24')).toBeTruthy();
+    expect(screen.getByText('16/24/Inter/260/24')).toBeTruthy();
   });
 });

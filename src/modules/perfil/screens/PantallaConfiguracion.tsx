@@ -4,17 +4,19 @@
 // lleva su propia nota porque es el que más suspicacia despierta con razón:
 // está apagado por defecto y nunca incluye nada de lo que la persona escribe.
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
 
-import { Boton } from '@shared/components/Boton';
+import { Aviso } from '@shared/components/Aviso';
+import { Desplazable } from '@shared/components/Desplazable';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { Interruptor } from '@shared/components/Interruptor';
+import { Opciones } from '@shared/components/Opciones';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
-import { Texto } from '@shared/components/Texto';
 import { aHora } from '@shared/services/notificaciones/programacion';
-import { useTema } from '@shared/theme/ProveedorTema';
 
-import { TEMAS, type Ajustes, type Tema } from '../models/perfil';
+import { TEMAS, type Ajustes } from '../models/perfil';
 import type { CambioAjustes } from '../use-cases/gestionPerfil';
 import { plazoEnPalabras } from './plazoEnPalabras';
 
@@ -37,7 +39,7 @@ export interface PropsPantallaConfiguracion {
 /**
  * Horas de inicio del silencio que se ofrecen, en minutos locales.
  *
- * Un ciclo de cuatro opciones y no un selector de hora: el Documento 10 pide
+ * Cuatro opciones y no un selector de hora: el Documento 10 pide
  * pantallas sencillas, y quien quiere silencio a las 22:15 exactas no existe.
  * Cuatro cubren a casi todo el mundo y se entienden de un vistazo.
  */
@@ -56,184 +58,168 @@ export function PantallaConfiguracion({
   alVolver,
 }: PropsPantallaConfiguracion) {
   const { t } = useTranslation();
-  const tema = useTema();
 
   if (cargando) {
-    return <PantallaBase titulo={t('perfil.configuracion')} mensajeVacio={t('perfil.cargando')} />;
+    return (
+      <PantallaBase
+        titulo={t('perfil.configuracion')}
+        mensajeCargando={t('perfil.cargando')}
+        alVolver={alVolver}
+      />
+    );
   }
 
   // Enseñar los de partida como si fueran los suyos diría, por ejemplo, que no
   // hay bloqueo cuando sí lo hay.
   if (ajustes === null) {
     return (
-      <PantallaBase titulo={t('perfil.configuracion')}>
-        <Texto tono="secundario">{t('perfil.sinDatos')}</Texto>
-        <Boton variante="texto" etiqueta={t('perfil.volver')} onPress={alVolver} />
+      <PantallaBase titulo={t('perfil.configuracion')} alVolver={alVolver}>
+        <EstadoVacio icono="sinConexion" tinte="neutro" mensaje={t('perfil.sinDatos')} />
       </PantallaBase>
     );
   }
 
-  /** Pasa a la siguiente opción del ciclo, y de la última vuelve a la primera. */
-  const siguienteInicioDeSilencio = (): number => {
-    const actual = INICIOS_DE_SILENCIO.indexOf(
-      ajustes.silencioDesde as (typeof INICIOS_DE_SILENCIO)[number],
-    );
-    return INICIOS_DE_SILENCIO[(actual + 1) % INICIOS_DE_SILENCIO.length] ?? INICIOS_DE_SILENCIO[0];
-  };
-
-  const siguienteTecho = (): number => {
-    const actual = TECHOS_DIARIOS.indexOf(
-      ajustes.maxEspiritualesAlDia as (typeof TECHOS_DIARIOS)[number],
-    );
-    return TECHOS_DIARIOS[(actual + 1) % TECHOS_DIARIOS.length] ?? TECHOS_DIARIOS[0];
-  };
-
-  const siguienteTema = (): Tema => {
-    const posicion = TEMAS.indexOf(ajustes.tema);
-    return TEMAS[(posicion + 1) % TEMAS.length] ?? 'system';
-  };
+  // Uno puesto desde otra versión puede no estar entre los que se ofrecen, y
+  // esconderlo parecería que no hay ninguno.
+  const conElActual = (ofrecidos: readonly number[], actual: number): readonly number[] =>
+    ofrecidos.includes(actual) ? ofrecidos : [...ofrecidos, actual];
 
   return (
-    <PantallaBase titulo={t('perfil.configuracion')}>
-      <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
-        {sinEnviar ? (
-          <Texto nivel="nota" tono="secundario">
-            {t('perfil.sinEnviar')}
-          </Texto>
-        ) : null}
-
-        <Boton
-          variante="secundario"
-          etiqueta={`${t('perfil.tema.titulo')}: ${t(`perfil.tema.${ajustes.tema}`)}`}
-          onPress={() => alCambiar({ tema: siguienteTema() })}
-          deshabilitado={guardando}
-        />
+    <PantallaBase titulo={t('perfil.configuracion')} alVolver={alVolver}>
+      <Desplazable separacion="lg">
+        {sinEnviar ? <Aviso icono="sinConexion" texto={t('perfil.sinEnviar')} /> : null}
 
         <Superficie>
-          <Interruptor
-            etiqueta={t('perfil.ajustes.notificaciones')}
-            valor={ajustes.notificaciones}
-            alCambiar={(valor) => alCambiar({ notificaciones: valor })}
+          <Opciones
+            titulo={t('perfil.tema.titulo')}
+            opciones={TEMAS.map((valor) => ({ valor, etiqueta: t(`perfil.tema.${valor}`) }))}
+            valor={ajustes.tema}
+            alElegir={(valor) => alCambiar({ tema: valor })}
+            deshabilitado={guardando}
           />
+        </Superficie>
 
-          {/*
-            El resto solo aparece con las notificaciones encendidas. Con el
-            interruptor general apagado no hay nada que ajustar, y enseñar seis
-            controles que no hacen nada es de las formas más rápidas de que
-            alguien deje de fiarse de una pantalla de ajustes.
-          */}
-          {ajustes.notificaciones ? (
-            <>
+        <Seccion titulo={t('perfil.secciones.avisos')}>
+          <GrupoFilas>
+            <Interruptor
+              icono="notificaciones"
+              etiqueta={t('perfil.ajustes.notificaciones')}
+              valor={ajustes.notificaciones}
+              alCambiar={(valor) => alCambiar({ notificaciones: valor })}
+            />
+
+            {/*
+              El resto solo aparece con las notificaciones encendidas. Con el
+              interruptor general apagado no hay nada que ajustar, y enseñar seis
+              controles que no hacen nada es de las formas más rápidas de que
+              alguien deje de fiarse de una pantalla de ajustes.
+            */}
+            {ajustes.notificaciones ? (
               <Interruptor
+                icono="privacidad"
                 etiqueta={t('perfil.ajustes.vistaPrevia')}
+                detalle={t('perfil.ajustes.vistaPreviaNota')}
                 valor={ajustes.detalleNotificacion === 'area'}
                 alCambiar={(valor) =>
                   alCambiar({ detalleNotificacion: valor ? 'area' : 'generico' })
                 }
               />
-              <Texto nivel="nota" tono="tenue">
-                {t('perfil.ajustes.vistaPreviaNota')}
-              </Texto>
-
-              <Boton
-                variante="secundario"
-                etiqueta={`${t('perfil.ajustes.silencio')}: ${aHora(
-                  ajustes.silencioDesde,
-                )} – ${aHora(ajustes.silencioHasta)}`}
-                onPress={() => alCambiar({ silencioDesde: siguienteInicioDeSilencio() })}
-                deshabilitado={guardando}
-              />
-              <Texto nivel="nota" tono="tenue">
-                {t('perfil.ajustes.silencioNota')}
-              </Texto>
-
-              <Boton
-                variante="secundario"
-                etiqueta={t('perfil.ajustes.maxDiarios', { count: ajustes.maxEspiritualesAlDia })}
-                onPress={() => alCambiar({ maxEspiritualesAlDia: siguienteTecho() })}
-                deshabilitado={guardando}
-              />
-              <Texto nivel="nota" tono="tenue">
-                {t('perfil.ajustes.maxDiariosNota')}
-              </Texto>
-
+            ) : null}
+            {ajustes.notificaciones ? (
               <Interruptor
+                icono="correo"
+                tinte="neutro"
                 etiqueta={t('perfil.ajustes.promocionales')}
                 valor={ajustes.aceptaPromocionales}
                 alCambiar={(valor) => alCambiar({ aceptaPromocionales: valor })}
               />
-            </>
+            ) : null}
+          </GrupoFilas>
+
+          {ajustes.notificaciones ? (
+            <Superficie separacion="lg">
+              <Opciones
+                titulo={t('perfil.ajustes.silencio')}
+                nota={t('perfil.ajustes.silencioNota')}
+                opciones={conElActual(INICIOS_DE_SILENCIO, ajustes.silencioDesde).map((valor) => ({
+                  valor,
+                  etiqueta: `${aHora(valor)} – ${aHora(ajustes.silencioHasta)}`,
+                }))}
+                valor={ajustes.silencioDesde}
+                alElegir={(valor) => alCambiar({ silencioDesde: valor })}
+                deshabilitado={guardando}
+              />
+              <Opciones
+                titulo={t('perfil.ajustes.maxDiarios')}
+                nota={t('perfil.ajustes.maxDiariosNota')}
+                opciones={conElActual(TECHOS_DIARIOS, ajustes.maxEspiritualesAlDia).map(
+                  (valor) => ({
+                    valor,
+                    etiqueta: valor === 0 ? t('perfil.ajustes.maxDiariosNinguno') : String(valor),
+                  }),
+                )}
+                valor={ajustes.maxEspiritualesAlDia}
+                alElegir={(valor) => alCambiar({ maxEspiritualesAlDia: valor })}
+                deshabilitado={guardando}
+              />
+            </Superficie>
           ) : null}
-        </Superficie>
+        </Seccion>
 
-        <Superficie>
-          <Interruptor
-            etiqueta={t('perfil.ajustes.analitica')}
-            valor={ajustes.analitica}
-            alCambiar={(valor) => alCambiar({ analitica: valor })}
-          />
-          <Texto nivel="nota" tono="tenue">
-            {t('perfil.ajustes.analiticaNota')}
-          </Texto>
-        </Superficie>
-
-        <Superficie>
-          <Texto nivel="subtitulo">{t('perfil.bloqueo.titulo')}</Texto>
-          <Texto nivel="nota" tono="secundario">
-            {t('perfil.bloqueo.explicacion')}
-          </Texto>
-
-          <View style={{ marginTop: tema.espaciado.sm }}>
+        <Seccion titulo={t('perfil.bloqueo.titulo')} descripcion={t('perfil.bloqueo.explicacion')}>
+          <GrupoFilas>
             <Interruptor
+              icono="seguridad"
               etiqueta={t('perfil.bloqueo.biometrico')}
               valor={ajustes.bloqueoBiometrico}
               alCambiar={(valor) => alCambiar({ bloqueoBiometrico: valor })}
             />
-          </View>
+          </GrupoFilas>
 
           {/* El error de biometría se muestra junto a su interruptor, no en
               lo alto de la pantalla: es donde la persona está mirando. */}
-          {error === null ? null : (
-            <Texto nivel="nota" tono="secundario">
-              {t(error)}
-            </Texto>
-          )}
+          {error === null ? null : <Aviso texto={t(error)} />}
 
-          <Texto nivel="nota" tono="secundario">
-            {t('perfil.bloqueo.espera')}
-          </Texto>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {PLAZOS_BLOQUEO.map((segundos) => (
-              <View key={segundos} style={{ marginRight: tema.espaciado.sm }}>
-                <Boton
-                  variante={ajustes.segundosBloqueo === segundos ? 'primario' : 'texto'}
-                  etiqueta={plazoEnPalabras(segundos, t)}
-                  onPress={() => alCambiar({ segundosBloqueo: segundos })}
-                  deshabilitado={guardando}
-                />
-              </View>
-            ))}
-          </ScrollView>
-          <Texto nivel="nota" tono="tenue">
-            {t('perfil.bloqueo.esperaNota')}
-          </Texto>
-        </Superficie>
+          <Superficie>
+            <Opciones
+              titulo={t('perfil.bloqueo.espera')}
+              nota={t('perfil.bloqueo.esperaNota')}
+              opciones={conElActual(PLAZOS_BLOQUEO, ajustes.segundosBloqueo).map((valor) => ({
+                valor,
+                etiqueta: plazoEnPalabras(valor, t),
+              }))}
+              valor={ajustes.segundosBloqueo}
+              alElegir={(valor) => alCambiar({ segundosBloqueo: valor })}
+              deshabilitado={guardando}
+            />
+          </Superficie>
+        </Seccion>
 
-        <Superficie>
-          <Interruptor
-            etiqueta={t('perfil.ajustes.respaldoEnNube')}
-            valor={ajustes.respaldoEnNube}
-            alCambiar={(valor) => alCambiar({ respaldoEnNube: valor })}
-          />
-          <Interruptor
-            etiqueta={t('perfil.ajustes.descargasSoloWifi')}
-            valor={ajustes.descargasSoloWifi}
-            alCambiar={(valor) => alCambiar({ descargasSoloWifi: valor })}
-          />
-        </Superficie>
-
-        <Boton variante="texto" etiqueta={t('perfil.volver')} onPress={alVolver} />
-      </ScrollView>
+        <Seccion titulo={t('perfil.secciones.datos')}>
+          <GrupoFilas>
+            <Interruptor
+              icono="nube"
+              etiqueta={t('perfil.ajustes.respaldoEnNube')}
+              valor={ajustes.respaldoEnNube}
+              alCambiar={(valor) => alCambiar({ respaldoEnNube: valor })}
+            />
+            <Interruptor
+              icono="exportar"
+              etiqueta={t('perfil.ajustes.descargasSoloWifi')}
+              valor={ajustes.descargasSoloWifi}
+              alCambiar={(valor) => alCambiar({ descargasSoloWifi: valor })}
+            />
+            <Interruptor
+              icono="medir"
+              tinte="neutro"
+              etiqueta={t('perfil.ajustes.analitica')}
+              detalle={t('perfil.ajustes.analiticaNota')}
+              valor={ajustes.analitica}
+              alCambiar={(valor) => alCambiar({ analitica: valor })}
+            />
+          </GrupoFilas>
+        </Seccion>
+      </Desplazable>
     </PantallaBase>
   );
 }

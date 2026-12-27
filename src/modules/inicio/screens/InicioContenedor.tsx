@@ -1,0 +1,56 @@
+// Conecta Inicio con lo que enseña de otros módulos.
+//
+// Ninguna de estas lecturas puede dejar Inicio en blanco: lo que falte no sale,
+// y lo demás se puede usar.
+import { useTranslation } from 'react-i18next';
+
+import { useAlternarHoy, useHabitos, useResumenes } from '@modules/habitos/hooks/useHabitos';
+import { habitosDeHoy } from '@modules/habitos/use-cases/habitosDeHoy';
+import { usePerfil } from '@modules/perfil/hooks/usePerfil';
+import { usePulsoDeHoy } from '@modules/pulso/hooks/usePulso';
+import { fechaDeHoy } from '@modules/pulso/models/pulso';
+import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
+import { diaDeLaSemanaLegible } from '@shared/i18n/fechas';
+
+import { PantallaInicio, type Acceso } from './PantallaInicio';
+
+export interface PropsInicioContenedor {
+  readonly alAbrirPorDecidir: () => void;
+  readonly alAbrirPulso: () => void;
+  readonly alAbrir: (acceso: Acceso) => void;
+  /** Inyectable para que la prueba no dependa del día en que se ejecute. */
+  readonly ahora?: Date;
+}
+
+export function InicioContenedor({ ahora = new Date(), ...acciones }: PropsInicioContenedor) {
+  const { i18n } = useTranslation();
+  const hoy = fechaDeHoy(ahora);
+
+  const perfil = usePerfil();
+  const pulso = usePulsoDeHoy(hoy);
+  const porDecidir = useCuantoPorDecidir();
+  const lectura = useHabitos();
+  const deHoy = habitosDeHoy(lectura.data?.habitos ?? [], hoy);
+  const resumenes = useResumenes(deHoy.map((habito) => habito.id));
+  const alternar = useAlternarHoy();
+
+  return (
+    <PantallaInicio
+      nombre={perfil.data?.nombre ?? null}
+      fecha={diaDeLaSemanaLegible(hoy, i18n.language)}
+      pulso={pulso.data?.estado ?? null}
+      // Hasta saber si ya está hecho no se enseña: marcarlo entonces lo
+      // desmarcaría.
+      habitos={deHoy.flatMap((habito, indice) => {
+        const resumen = resumenes[indice]?.data;
+        return resumen === undefined
+          ? []
+          : [{ id: habito.id, titulo: habito.titulo, hecho: resumen.cumplidoHoy }];
+      })}
+      porDecidir={porDecidir}
+      alAlternarHabito={(id) => alternar.mutate(id)}
+      ahora={ahora}
+      {...acciones}
+    />
+  );
+}

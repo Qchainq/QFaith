@@ -141,7 +141,7 @@ describe('lo que se lleva', () => {
     await generar();
 
     expect(await screen.findByText('Tu copia está lista.')).toBeTruthy();
-    expect(await screen.findByText('Diario: 1')).toBeTruthy();
+    expect(await screen.findByLabelText('Diario: 1')).toBeTruthy();
   });
 
   it('el archivo que se guarda no lleva ninguna clave', async () => {
@@ -169,7 +169,7 @@ describe('lo que se lleva', () => {
 
     await generar();
 
-    expect(await screen.findByText('Diario: 1')).toBeTruthy();
+    expect(await screen.findByLabelText('Diario: 1')).toBeTruthy();
     expect(screen.queryByText('Hábitos: 0')).toBeNull();
   });
 
@@ -329,7 +329,7 @@ describe('si no se pudo comprobar con el servidor', () => {
     await generar();
 
     expect(await screen.findByText(AVISO)).toBeTruthy();
-    expect(screen.getByText('Diario: 1')).toBeTruthy();
+    expect(screen.getByLabelText('Diario: 1')).toBeTruthy();
   });
 
   it('también si la última vez falló', async () => {
@@ -362,7 +362,7 @@ describe('cuando no se puede preparar', () => {
     expect(await screen.findByText(/No hemos podido preparar tu copia/)).toBeTruthy();
 
     await generar();
-    expect(await screen.findByText('Diario: 1')).toBeTruthy();
+    expect(await screen.findByLabelText('Diario: 1')).toBeTruthy();
     expect(screen.queryByText(/No hemos podido (guardar|preparar)/)).toBeNull();
   });
 });

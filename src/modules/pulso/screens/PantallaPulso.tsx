@@ -5,20 +5,25 @@
 //   · **«Puedes saltarlo. No pasa nada.»** está desde el primer momento. Una
 //     pregunta diaria que uno siente que debe contestar deja de ser una
 //     pregunta y se convierte en una obligación.
-//   · **Ningún estado se pinta como malo.** Todos son botones iguales. Sin
+//   · **Ningún estado se pinta como malo.** Todos son fichas iguales. Sin
 //     colores de alarma, sin caras, sin orden de mejor a peor.
 //   · **No hay racha ni historial de estados en portada.** Ver «llevas cuatro
 //     días triste» no ayuda a nadie a estar mejor.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Boton } from '@shared/components/Boton';
 import { CampoTexto } from '@shared/components/CampoTexto';
+import { Desplazable } from '@shared/components/Desplazable';
+import { Emblema } from '@shared/components/Emblema';
+import type { NombreIcono } from '@shared/components/Icono';
+import { Opciones } from '@shared/components/Opciones';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
+import type { NombreTinte } from '@shared/theme/tokens';
 
 import { acompanamientoDe, ESTADOS_PULSO, type EstadoPulso, type Pulso } from '../models/pulso';
 
@@ -30,7 +35,22 @@ export interface PropsPantallaPulso {
   readonly alCambiar: () => void;
   /** Fuerza el editor aunque ya haya respuesta, al pulsar «cambiar». */
   readonly editando: boolean;
+  /** Sin responder, al cambiar de idea. */
+  readonly alDejarDeEditar?: () => void;
 }
+
+/** Las cuatro cosas que se preparan, en el orden en que se leen. */
+const PARTES: readonly {
+  readonly parte: 'lectura' | 'reflexion' | 'oracion' | 'accion';
+  readonly clave: 'claveLectura' | 'claveReflexion' | 'claveOracion' | 'claveAccion';
+  readonly icono: NombreIcono;
+  readonly tinte: NombreTinte;
+}[] = [
+  { parte: 'lectura', clave: 'claveLectura', icono: 'lectura', tinte: 'acento' },
+  { parte: 'reflexion', clave: 'claveReflexion', icono: 'reflexion', tinte: 'dorado' },
+  { parte: 'oracion', clave: 'claveOracion', icono: 'oracion', tinte: 'acento' },
+  { parte: 'accion', clave: 'claveAccion', icono: 'accion', tinte: 'oliva' },
+];
 
 export function PantallaPulso({
   pulsoDeHoy,
@@ -39,6 +59,7 @@ export function PantallaPulso({
   alResponder,
   alCambiar,
   editando,
+  alDejarDeEditar,
 }: PropsPantallaPulso) {
   const { t } = useTranslation();
   const tema = useTema();
@@ -47,7 +68,7 @@ export function PantallaPulso({
   const [nota, setNota] = useState('');
 
   if (cargando) {
-    return <PantallaBase titulo={t('pulso.titulo')} mensajeVacio={t('pulso.cargando')} />;
+    return <PantallaBase titulo={t('pulso.titulo')} mensajeCargando={t('pulso.cargando')} />;
   }
 
   // Ya respondió y no ha pedido cambiarlo: se muestra el acompañamiento.
@@ -56,32 +77,30 @@ export function PantallaPulso({
 
     return (
       <PantallaBase titulo={t('pulso.titulo')}>
-        <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
-          <Texto nivel="texto" tono="secundario">
-            {t('pulso.hoyRespondiste')}
-          </Texto>
-          <Texto nivel="subtitulo">{t(`pulso.estados.${pulsoDeHoy.estado}`)}</Texto>
-
-          <Superficie>
-            <Texto nivel="nota" tono="tenue">
-              {t('pulso.etiquetas.lectura')}
+        {/* Con nombre propio: sin él heredaría lo desplazado al responder y
+            se abriría por la mitad. */}
+        <Desplazable key="respuesta" separacion="lg">
+          <View>
+            <Texto nivel="nota" tono="secundario">
+              {t('pulso.hoyRespondiste')}
             </Texto>
-            <Texto nivel="texto">{t(acompanamiento.claveLectura)}</Texto>
-
-            <Texto nivel="nota" tono="tenue">
-              {t('pulso.etiquetas.reflexion')}
+            <Texto nivel="tituloPrincipal" espiritual>
+              {t(`pulso.estados.${pulsoDeHoy.estado}`)}
             </Texto>
-            <Texto nivel="texto">{t(acompanamiento.claveReflexion)}</Texto>
+          </View>
 
-            <Texto nivel="nota" tono="tenue">
-              {t('pulso.etiquetas.oracion')}
-            </Texto>
-            <Texto nivel="texto">{t(acompanamiento.claveOracion)}</Texto>
-
-            <Texto nivel="nota" tono="tenue">
-              {t('pulso.etiquetas.accion')}
-            </Texto>
-            <Texto nivel="texto">{t(acompanamiento.claveAccion)}</Texto>
+          <Superficie separacion="lg">
+            {PARTES.map(({ parte, clave, icono, tinte }) => (
+              <View key={parte} style={{ flexDirection: 'row', gap: tema.espaciado.md }}>
+                <Emblema icono={icono} tinte={tinte} tamano="pequeno" />
+                <View style={{ flex: 1 }}>
+                  <Texto nivel="etiqueta" tono="tenue">
+                    {t(`pulso.etiquetas.${parte}`)}
+                  </Texto>
+                  <Texto nivel="texto">{t(acompanamiento[clave])}</Texto>
+                </View>
+              </View>
+            ))}
           </Superficie>
 
           {/* Sugerencia tranquila, sin alarma y sin diagnóstico. No es Modo
@@ -93,43 +112,52 @@ export function PantallaPulso({
             </Texto>
           ) : null}
 
-          <Boton variante="texto" etiqueta={t('pulso.cambiar')} onPress={alCambiar} />
+          <Boton variante="secundario" etiqueta={t('pulso.cambiar')} onPress={alCambiar} />
 
           <Texto nivel="nota" tono="tenue">
             {t('pulso.privacidad')}
           </Texto>
-        </ScrollView>
+        </Desplazable>
       </PantallaBase>
     );
   }
 
   return (
-    <PantallaBase titulo={t('pulso.titulo')}>
-      <ScrollView contentContainerStyle={{ gap: tema.espaciado.sm }}>
-        <Texto nivel="subtitulo">{t('pulso.pregunta')}</Texto>
-        {/* Lo primero que se lee después de la pregunta. */}
-        <Texto nivel="nota" tono="secundario">
-          {t('pulso.opcional')}
-        </Texto>
-
-        {ESTADOS_PULSO.map((estado) => (
-          <Boton
-            key={estado}
-            // Todos iguales: ninguno es mejor ni peor que otro.
-            variante={elegido === estado ? 'primario' : 'secundario'}
-            etiqueta={t(`pulso.estados.${estado}`)}
-            onPress={() => setElegido(estado)}
-          />
-        ))}
-
-        <View style={{ marginTop: tema.espaciado.md }}>
-          <CampoTexto
-            etiqueta={t('pulso.campoNota')}
-            value={nota}
-            onChangeText={setNota}
-            multiline
-          />
+    <PantallaBase
+      titulo={t('pulso.titulo')}
+      // Quien venía de ver su respuesta vuelve a ella, no a la portada.
+      {...(pulsoDeHoy === null || alDejarDeEditar === undefined
+        ? {}
+        : { alVolver: alDejarDeEditar })}
+    >
+      <Desplazable key="pregunta" separacion="lg">
+        <View style={{ gap: tema.espaciado.xs }}>
+          <Texto nivel="tituloPrincipal" espiritual>
+            {t('pulso.pregunta')}
+          </Texto>
+          {/* Lo primero que se lee después de la pregunta. */}
+          <Texto nivel="texto" tono="secundario">
+            {t('pulso.opcional')}
+          </Texto>
         </View>
+
+        {/* Todas iguales: ninguna es mejor ni peor que otra. */}
+        <Opciones<EstadoPulso | null>
+          opciones={ESTADOS_PULSO.map((valor) => ({
+            valor,
+            etiqueta: t(`pulso.estados.${valor}`),
+          }))}
+          valor={elegido}
+          alElegir={setElegido}
+        />
+
+        <CampoTexto
+          etiqueta={t('pulso.campoNota')}
+          value={nota}
+          onChangeText={setNota}
+          multiline
+          numberOfLines={4}
+        />
 
         <Boton
           etiqueta={guardando ? t('pulso.guardando') : t('pulso.guardar')}
@@ -143,7 +171,7 @@ export function PantallaPulso({
         <Texto nivel="nota" tono="tenue">
           {t('pulso.privacidad')}
         </Texto>
-      </ScrollView>
+      </Desplazable>
     </PantallaBase>
   );
 }

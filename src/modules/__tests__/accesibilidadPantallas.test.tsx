@@ -17,7 +17,7 @@ import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContene
 import { HabitosContenedor } from '@modules/habitos/screens/HabitosContenedor';
 import { IaContenedor } from '@modules/ia/screens/IaContenedor';
 import { IglesiaContenedor } from '@modules/iglesia/screens/IglesiaContenedor';
-import { PantallaInicio } from '@modules/inicio/screens/PantallaInicio';
+import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
 import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
 import { OracionContenedor } from '@modules/oracion/screens/OracionContenedor';
 import { PerfilContenedor } from '@modules/perfil/screens/PerfilContenedor';
@@ -52,7 +52,16 @@ jest.mock('@shared/services/supabase/rest', () => ({
 const avisos = crearServicioNotificaciones(notificacionesNoDisponibles);
 
 const PANTALLAS = [
-  ['Inicio', PantallaInicio],
+  [
+    'Inicio',
+    () => (
+      <InicioContenedor
+        alAbrir={() => undefined}
+        alAbrirPulso={() => undefined}
+        alAbrirPorDecidir={() => undefined}
+      />
+    ),
+  ],
   ['Diario', DiarioContenedor],
   ['Oración', OracionContenedor],
   ['Hábitos', HabitosContenedor],
@@ -121,7 +130,7 @@ describe.each(PANTALLAS)('%s', (_nombre, Componente) => {
     const { unmount } = montar(Componente);
     // Las pantallas montan la sincronización de forma asíncrona: sin esperar,
     // se estaría midiendo un árbol vacío y la prueba pasaría sin ver nada.
-    await screen.findByRole('header');
+    await screen.findAllByRole('header');
 
     const interactivos = interactivosDe(screen.UNSAFE_root);
     encontrados += interactivos.length;
@@ -135,7 +144,7 @@ describe.each(PANTALLAS)('%s', (_nombre, Componente) => {
 
   it('todo lo que se puede pulsar declara su papel', async () => {
     const { unmount } = montar(Componente);
-    await screen.findByRole('header');
+    await screen.findAllByRole('header');
 
     // Sin papel, el lector no dice que sea pulsable y quien navega por
     // gestos se lo salta.
@@ -145,7 +154,7 @@ describe.each(PANTALLAS)('%s', (_nombre, Componente) => {
 
   it('ninguna área táctil se declara por debajo del mínimo', async () => {
     const { unmount } = montar(Componente);
-    await screen.findByRole('header');
+    await screen.findAllByRole('header');
 
     // 44 puntos es el mínimo de las guías de Apple y el de WCAG 2.5.5. Por
     // debajo, quien tiene temblor o dedos grandes falla el objetivo.
@@ -158,7 +167,7 @@ describe.each(PANTALLAS)('%s', (_nombre, Componente) => {
     // pantalla no sabe dónde está.
     const { unmount } = montar(Componente);
 
-    expect(await screen.findByRole('header')).toBeTruthy();
+    expect((await screen.findAllByRole('header'))[0]?.props.children).toBeTruthy();
     unmount();
   });
 });

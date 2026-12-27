@@ -7,11 +7,53 @@ import Feather from '@expo/vector-icons/Feather';
 import type { ColorValue } from 'react-native';
 
 const DIBUJOS = {
+  // Las cinco pestañas.
   inicio: 'home',
   biblia: 'book-open',
   oracion: 'heart',
   ia: 'message-circle',
   perfil: 'user',
+  // Los módulos.
+  diario: 'feather',
+  habitos: 'check-circle',
+  biblioteca: 'archive',
+  memorial: 'bookmark',
+  iglesia: 'users',
+  sermones: 'mic',
+  planes: 'map',
+  pulso: 'sun',
+  // La cuenta.
+  configuracion: 'settings',
+  dispositivos: 'smartphone',
+  papelera: 'trash-2',
+  suscripcion: 'star',
+  exportar: 'download',
+  salir: 'log-out',
+  eliminarCuenta: 'user-x',
+  privacidad: 'lock',
+  seguridad: 'shield',
+  notificaciones: 'bell',
+  apariencia: 'moon',
+  idioma: 'globe',
+  nube: 'cloud',
+  medir: 'bar-chart-2',
+  // Acciones y señales.
+  anadir: 'plus',
+  enviar: 'send',
+  buscar: 'search',
+  volver: 'chevron-left',
+  seguir: 'chevron-right',
+  hecho: 'check',
+  porDecidir: 'git-merge',
+  aviso: 'info',
+  sinConexion: 'cloud-off',
+  organizar: 'layers',
+  calendario: 'calendar',
+  lectura: 'book-open',
+  reflexion: 'coffee',
+  accion: 'compass',
+  correo: 'mail',
+  clave: 'key',
 } as const;
 
 export type NombreIcono = keyof typeof DIBUJOS;

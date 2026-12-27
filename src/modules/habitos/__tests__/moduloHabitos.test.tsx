@@ -113,7 +113,8 @@ describe('vida de un hábito', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Hecho hoy' }));
 
     expect(await screen.findByRole('button', { name: 'Marcar hoy' })).toBeTruthy();
-    expect(await screen.findByText(/0 días en los últimos 30/)).toBeTruthy();
+    // Ni siquiera un cero: contar lo que falta es un reproche con forma de dato.
+    expect(screen.queryByText(/en los últimos 30/)).toBeNull();
   });
 
   it('al sincronizar, el servidor no ve el título', async () => {
@@ -263,7 +264,7 @@ describe('el recordatorio', () => {
   it('uno semanal dice qué día', async () => {
     montar();
     await encender();
-    fireEvent.press(screen.getByRole('button', { name: /Frecuencia/ }));
+    fireEvent.press(screen.getByRole('button', { name: 'Frecuencia: Cada semana' }));
 
     expect(
       await screen.findByText(

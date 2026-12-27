@@ -3,9 +3,12 @@
 // No ofrece vaciarla ni borrar antes de tiempo: los treinta días son una red
 // por si alguien se arrepiente, o por si no fue quien lo borró.
 import { useTranslation } from 'react-i18next';
-import { FlatList, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { RotuloContenido } from '@shared/components/RotuloContenido';
 import { Superficie } from '@shared/components/Superficie';
@@ -38,39 +41,42 @@ export function PantallaPapelera({
   const tema = useTema();
 
   return (
-    <PantallaBase titulo={t('papelera.titulo')}>
-      <FlatList
+    <PantallaBase
+      titulo={t('papelera.titulo')}
+      descripcion={t('papelera.explicacion')}
+      alVolver={alVolver}
+    >
+      <Lista
         data={elementos}
         keyExtractor={(elemento) => `${elemento.tipo}:${elemento.id}`}
-        ItemSeparatorComponent={() => <View style={{ height: tema.espaciado.md }} />}
         ListHeaderComponent={
-          <View style={{ gap: tema.espaciado.sm, marginBottom: tema.espaciado.md }}>
-            <Texto tono="secundario">{t('papelera.explicacion')}</Texto>
-            {resultado === null ? null : (
-              <Texto
-                tono={resultado === 'error' ? 'error' : 'principal'}
-                accessibilityLiveRegion="polite"
-              >
-                {t(`papelera.${resultado}`)}
-              </Texto>
-            )}
-          </View>
+          resultado === null ? null : (
+            <View style={{ marginBottom: tema.espaciado.md }}>
+              <Aviso
+                clase={
+                  resultado === 'error'
+                    ? 'error'
+                    : resultado === 'restaurado'
+                      ? 'hecho'
+                      : 'informacion'
+                }
+                texto={t(`papelera.${resultado}`)}
+              />
+            </View>
+          )
         }
         ListEmptyComponent={
-          <Texto tono="secundario">
-            {t(
+          <EstadoVacio
+            icono="papelera"
+            tinte="neutro"
+            mensaje={t(
               cargando
                 ? 'papelera.cargando'
                 : falloAlCargar
                   ? 'papelera.errorLista'
                   : 'papelera.vacia',
             )}
-          </Texto>
-        }
-        ListFooterComponent={
-          <View style={{ marginTop: tema.espaciado.md }}>
-            <Boton variante="texto" etiqueta={t('comun.volver')} onPress={alVolver} />
-          </View>
+          />
         }
         renderItem={({ item }) => (
           <Superficie separacion="sm">

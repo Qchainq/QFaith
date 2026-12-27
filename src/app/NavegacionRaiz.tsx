@@ -10,7 +10,9 @@ import {
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, type ColorValue } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { StyleSheet, View, type ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PantallaBiblia } from '@modules/biblia/screens/PantallaBiblia';
 import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
@@ -18,18 +20,20 @@ import { BibliotecaContenedor } from '@modules/biblioteca-vida/screens/Bibliotec
 import { HabitosContenedor } from '@modules/habitos/screens/HabitosContenedor';
 import { IaContenedor } from '@modules/ia/screens/IaContenedor';
 import { IglesiaContenedor } from '@modules/iglesia/screens/IglesiaContenedor';
-import { PantallaInicio } from '@modules/inicio/screens/PantallaInicio';
+import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
+import type { Acceso } from '@modules/inicio/screens/PantallaInicio';
 import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
 import { PantallaOracion } from '@modules/oracion/screens/PantallaOracion';
 import { PerfilContenedor } from '@modules/perfil/screens/PerfilContenedor';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
 import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
 import { SermonesContenedor } from '@modules/sermones/screens/SermonesContenedor';
-import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
 import { PorDecidirContenedor } from '@modules/sincronizacion/screens/PorDecidirContenedor';
 import { useAnalitica } from '@modules/analitica/services/contextoAnalitica';
 import { pantallaDeRuta } from '@modules/analitica/use-cases/pantallaDeRuta';
 import { Icono, type NombreIcono } from '@shared/components/Icono';
+import { ProveedorVolver } from '@shared/navigation/volver';
+import { BARRA_PESTANAS, separacionDeLaBarra } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { InicioParamList, PestanasParamList } from '@shared/navigation/tipos';
 
@@ -37,9 +41,52 @@ const Pestanas = createBottomTabNavigator<PestanasParamList>();
 const PilaInicio = createNativeStackNavigator<InicioParamList>();
 
 const iconoDe = (nombre: NombreIcono) =>
-  function IconoDePestana({ color, size }: { readonly color: ColorValue; readonly size: number }) {
-    return <Icono nombre={nombre} color={color} tamano={size} />;
+  function IconoDePestana({
+    color,
+    focused,
+  }: {
+    readonly color: ColorValue;
+    readonly focused: boolean;
+  }) {
+    const tema = useTema();
+    return (
+      // La mancha dice cuál está abierta sin depender solo del color del icono.
+      <View
+        style={[
+          styles.icono,
+          {
+            borderRadius: tema.radios.completo,
+            backgroundColor: focused ? tema.colores.tintes.acento.fondo : 'transparent',
+          },
+        ]}
+      >
+        <Icono nombre={nombre} color={color} tamano={21} />
+      </View>
+    );
   };
+
+/** El cristal de la barra. Va aparte porque recortarlo recortaría la sombra. */
+function CristalDeLaBarra() {
+  const tema = useTema();
+  return (
+    <BlurView
+      intensity={tema.cristal.intensidadDesenfoque * 2}
+      tint={tema.esOscuro ? 'dark' : 'light'}
+      style={[
+        StyleSheet.absoluteFill,
+        styles.cristal,
+        {
+          borderRadius: BARRA_PESTANAS.alto / 2,
+          borderColor: tema.colores.cristalBorde,
+        },
+      ]}
+    >
+      {/* El color va delante del desenfoque: detrás, un botón azul que pasara
+          por debajo se comería los rótulos. */}
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: tema.colores.cristalBarra }]} />
+    </BlurView>
+  );
+}
 
 // Fuera del componente: creados al pintar, serían otros en cada repintado y la
 // barra los montaría de nuevo.
@@ -51,28 +98,41 @@ const ICONOS = {
   perfil: iconoDe('perfil'),
 } as const;
 
+/** Qué pantalla abre cada acceso de la portada. */
+const RUTAS = {
+  diario: 'Diario',
+  habitos: 'Habitos',
+  memorial: 'Memorial',
+  biblioteca: 'Biblioteca',
+  planes: 'Planes',
+  sermones: 'Sermones',
+  iglesia: 'Iglesia',
+} as const satisfies Record<Acceso, keyof InicioParamList>;
+
 /**
  * Pila de la pestaña Inicio. Los módulos secundarios cuelgan de aquí, nunca a
  * más de tres niveles de profundidad (Documento 10).
  */
 function NavegacionInicio() {
   const { t } = useTranslation();
-  const porDecidir = useCuantoPorDecidir();
   return (
-    <PilaInicio.Navigator>
+    <PilaInicio.Navigator
+      // Todo lo que cuelga de la portada se puede cerrar (Documento 10: «nunca
+      // dejar al usuario sin una forma clara de regresar»).
+      screenLayout={({ children, route, navigation }) =>
+        route.name === 'Portada' ? (
+          children
+        ) : (
+          <ProveedorVolver alVolver={() => navigation.goBack()}>{children}</ProveedorVolver>
+        )
+      }
+    >
       <PilaInicio.Screen name="Portada" options={{ headerShown: false }}>
         {({ navigation }) => (
-          <PantallaInicio
-            porDecidir={porDecidir}
+          <InicioContenedor
             alAbrirPorDecidir={() => navigation.navigate('PorDecidir')}
-            alAbrirDiario={() => navigation.navigate('Diario')}
-            alAbrirHabitos={() => navigation.navigate('Habitos')}
-            alAbrirBiblioteca={() => navigation.navigate('Biblioteca')}
-            alAbrirMemorial={() => navigation.navigate('Memorial')}
-            alAbrirIglesia={() => navigation.navigate('Iglesia')}
-            alAbrirSermones={() => navigation.navigate('Sermones')}
             alAbrirPulso={() => navigation.navigate('Pulso')}
-            alAbrirPlanes={() => navigation.navigate('Planes')}
+            alAbrir={(acceso) => navigation.navigate(RUTAS[acceso])}
           />
         )}
       </PilaInicio.Screen>
@@ -135,6 +195,7 @@ export function NavegacionRaiz({ alCerrarSesion }: PropsNavegacionRaiz = {}) {
   const tema = useTema();
   const { t } = useTranslation();
   const analitica = useAnalitica();
+  const margenes = useSafeAreaInsets();
   // Sin parámetro de tipo, la referencia queda tipada como `never` y
   // `getCurrentRoute()` no se puede leer. No hace falta describir las rutas:
   // lo único que se lee es su nombre, y la tabla decide cuáles se cuentan.
@@ -174,11 +235,15 @@ export function NavegacionRaiz({ alCerrarSesion }: PropsNavegacionRaiz = {}) {
           headerShown: false,
           tabBarActiveTintColor: tema.colores.acento,
           tabBarInactiveTintColor: tema.colores.textoTenue,
+          tabBarBackground: CristalDeLaBarra,
+          tabBarItemStyle: styles.pestana,
+          tabBarLabelStyle: [styles.rotulo, { fontFamily: tema.tipografia.familias.texto }],
           tabBarStyle: [
             styles.barra,
             {
-              backgroundColor: tema.colores.cristal,
-              borderTopColor: tema.colores.cristalBorde,
+              bottom: separacionDeLaBarra(margenes.bottom),
+              borderRadius: BARRA_PESTANAS.alto / 2,
+              boxShadow: tema.colores.sombraFlotante,
             },
           ],
         }}
@@ -215,8 +280,19 @@ export function NavegacionRaiz({ alCerrarSesion }: PropsNavegacionRaiz = {}) {
 }
 
 const styles = StyleSheet.create({
+  // Flota: separada del borde y redonda, con el contenido pasando por detrás.
   barra: {
     position: 'absolute',
-    borderTopWidth: StyleSheet.hairlineWidth,
+    left: BARRA_PESTANAS.margenLateral,
+    right: BARRA_PESTANAS.margenLateral,
+    height: BARRA_PESTANAS.alto,
+    // La franja del sistema ya queda por debajo de la barra, no dentro.
+    paddingBottom: 0,
+    paddingHorizontal: 6,
+    borderTopWidth: 0,
   },
+  cristal: { borderWidth: 1, overflow: 'hidden' },
+  pestana: { paddingVertical: 6 },
+  icono: { width: 48, height: 30, alignItems: 'center', justifyContent: 'center' },
+  rotulo: { fontSize: 11, fontWeight: '600', marginTop: 2 },
 });

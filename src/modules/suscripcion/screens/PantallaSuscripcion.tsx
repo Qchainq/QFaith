@@ -17,9 +17,11 @@
 //   · **Restaurar compras está a la vista.** Cambiar de teléfono no puede
 //     obligar a pagar dos veces, y esconderlo lo haría en la práctica.
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Boton } from '@shared/components/Boton';
+import { Desplazable } from '@shared/components/Desplazable';
+import { Emblema } from '@shared/components/Emblema';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
@@ -55,17 +57,26 @@ export function PantallaSuscripcion({
   const legible = useFechaLegible();
 
   if (cargando) {
-    return <PantallaBase titulo={t('suscripcion.titulo')} mensajeVacio={t('comun.cargando')} />;
+    return (
+      <PantallaBase
+        titulo={t('suscripcion.titulo')}
+        mensajeCargando={t('comun.cargando')}
+        alVolver={alVolver}
+      />
+    );
   }
 
   return (
-    <PantallaBase titulo={t('suscripcion.titulo')}>
-      <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
+    <PantallaBase titulo={t('suscripcion.titulo')} alVolver={alVolver}>
+      <Desplazable separacion="ml">
         {/* Antes del precio y antes de la lista de funciones. */}
-        <Texto>{t('suscripcion.invitacion')}</Texto>
+        <Texto nivel="subtitulo">{t('suscripcion.invitacion')}</Texto>
 
-        <Superficie separacion="xs">
-          <Texto>{t(mensajeDeAcceso(suscripcion))}</Texto>
+        <Superficie>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.espaciado.md }}>
+            <Emblema icono="suscripcion" tinte="dorado" />
+            <Texto style={{ flex: 1 }}>{t(mensajeDeAcceso(suscripcion))}</Texto>
+          </View>
           {suscripcion?.renuevaEn !== null && suscripcion?.renuevaEn !== undefined && (
             <Texto nivel="pie" tono="secundario">
               {t(
@@ -84,9 +95,9 @@ export function PantallaSuscripcion({
           </Texto>
         ) : (
           productos.map((producto) => (
-            <Superficie key={producto.id} separacion="xs">
+            <Superficie key={producto.id} separacion="sm">
               {/* El precio lo pone la tienda, ya formateado en su moneda. */}
-              <Texto>{`${producto.precio} ${t(`suscripcion.periodicidad.${producto.periodicidad}`)}`}</Texto>
+              <Texto nivel="tituloSecundario">{`${producto.precio} ${t(`suscripcion.periodicidad.${producto.periodicidad}`)}`}</Texto>
               {producto.diasDePrueba > 0 && (
                 <Texto nivel="pie" tono="secundario">
                   {t('suscripcion.prueba', { dias: producto.diasDePrueba })}
@@ -113,9 +124,7 @@ export function PantallaSuscripcion({
             {t('suscripcion.siempreTuyo')}
           </Texto>
         </View>
-
-        <Boton variante="texto" etiqueta={t('comun.volver')} onPress={alVolver} />
-      </ScrollView>
+      </Desplazable>
     </PantallaBase>
   );
 }

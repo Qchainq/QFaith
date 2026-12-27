@@ -3,16 +3,18 @@
 // No es una pantalla de errores: nada se ha perdido y nada corre prisa, y los
 // textos lo dicen antes de pedir nada.
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
 
 import { TarjetaDuda } from '@modules/perfil/components/TarjetaDuda';
 import type { DudaDeCuenta } from '@modules/perfil/hooks/usePerfil';
+import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
+import { Desplazable } from '@shared/components/Desplazable';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { RotuloContenido } from '@shared/components/RotuloContenido';
+import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
-import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { DosVersiones, PorDecidir, Rechazado } from '../use-cases/porDecidir';
 
@@ -45,7 +47,6 @@ export function PantallaPorDecidir({
   alVolver,
 }: PropsPantallaPorDecidir) {
   const { t } = useTranslation();
-  const tema = useTema();
 
   const dosVersiones = pendientes.filter(
     (pendiente): pendiente is DosVersiones => pendiente.clase === 'dosVersiones',
@@ -55,32 +56,23 @@ export function PantallaPorDecidir({
   );
 
   return (
-    <PantallaBase titulo={t('porDecidir.titulo')}>
-      <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
+    <PantallaBase titulo={t('porDecidir.titulo')} alVolver={alVolver}>
+      <Desplazable separacion="lg">
         {cargando && <Texto tono="secundario">{t('porDecidir.cargando')}</Texto>}
 
-        {falloAlCargar && (
-          <Texto tono="secundario" accessibilityLiveRegion="polite">
-            {t('porDecidir.errorLista')}
-          </Texto>
-        )}
+        {falloAlCargar && <Aviso texto={t('porDecidir.errorLista')} />}
 
         {!cargando && !falloAlCargar && pendientes.length + dudas.length === 0 && (
-          <Texto tono="secundario">{t('porDecidir.vacio')}</Texto>
+          <EstadoVacio icono="hecho" tinte="oliva" mensaje={t('porDecidir.vacio')} />
         )}
 
-        {falloAlGuardar && (
-          <Texto tono="error" accessibilityLiveRegion="polite">
-            {t('porDecidir.error')}
-          </Texto>
-        )}
+        {falloAlGuardar && <Aviso clase="error" texto={t('porDecidir.error')} />}
 
         {dosVersiones.length > 0 && (
-          <>
-            <Texto nivel="tituloSecundario" accessibilityRole="header">
-              {t('porDecidir.dosVersiones.titulo')}
-            </Texto>
-            <Texto tono="secundario">{t('porDecidir.dosVersiones.explicacion')}</Texto>
+          <Seccion
+            titulo={t('porDecidir.dosVersiones.titulo')}
+            descripcion={t('porDecidir.dosVersiones.explicacion')}
+          >
             {dosVersiones.map((pendiente) => (
               <Superficie key={pendiente.id} separacion="sm">
                 {/* Con el de la versión que sigue existiendo: es la que tiene
@@ -101,15 +93,14 @@ export function PantallaPorDecidir({
                 />
               </Superficie>
             ))}
-          </>
+          </Seccion>
         )}
 
         {dudas.length > 0 && (
-          <>
-            <Texto nivel="tituloSecundario" accessibilityRole="header">
-              {t('porDecidir.cuenta.titulo')}
-            </Texto>
-            <Texto tono="secundario">{t('porDecidir.cuenta.explicacion')}</Texto>
+          <Seccion
+            titulo={t('porDecidir.cuenta.titulo')}
+            descripcion={t('porDecidir.cuenta.explicacion')}
+          >
             {dudas.map((duda) => (
               <TarjetaDuda
                 key={`${duda.parte}.${duda.columna}`}
@@ -118,15 +109,14 @@ export function PantallaPorDecidir({
                 alElegir={(eleccion) => alResolver(duda, eleccion)}
               />
             ))}
-          </>
+          </Seccion>
         )}
 
         {rechazados.length > 0 && (
-          <>
-            <Texto nivel="tituloSecundario" accessibilityRole="header">
-              {t('porDecidir.rechazado.titulo')}
-            </Texto>
-            <Texto tono="secundario">{t('porDecidir.rechazado.explicacion')}</Texto>
+          <Seccion
+            titulo={t('porDecidir.rechazado.titulo')}
+            descripcion={t('porDecidir.rechazado.explicacion')}
+          >
             {rechazados.map((pendiente) => (
               <Superficie key={pendiente.id} separacion="sm">
                 <RotuloContenido contenido={pendiente.contenido} de={pendiente.de} />
@@ -138,17 +128,16 @@ export function PantallaPorDecidir({
                 />
                 <Boton
                   variante="texto"
+                  destructivo
                   etiqueta={t('porDecidir.rechazado.borrar')}
                   onPress={() => alBorrar(pendiente)}
                   deshabilitado={guardando}
                 />
               </Superficie>
             ))}
-          </>
+          </Seccion>
         )}
-
-        <Boton variante="texto" etiqueta={t('comun.volver')} onPress={alVolver} />
-      </ScrollView>
+      </Desplazable>
     </PantallaBase>
   );
 }

@@ -472,15 +472,7 @@ describe('el perfil y los ajustes', () => {
       '5 minutos',
     ],
     ['ajustes', 'quiet_from_minute', 0, 1380, 'Sin avisos desde', '00:00', '23:00'],
-    [
-      'ajustes',
-      'max_spiritual_per_day',
-      2,
-      1,
-      'Recordatorios y avisos',
-      'Como mucho 2 avisos al día',
-      'Como mucho 1 aviso al día',
-    ],
+    ['ajustes', 'max_spiritual_per_day', 2, 1, 'Avisos al día, como mucho', '2', '1'],
   ] as const)('%s.%s se lee en palabras', async (parte, columna, aqui, alli, nombre, uno, otro) => {
     await chocarEn(parte, columna, aqui, alli);
     montar();

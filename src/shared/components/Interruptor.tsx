@@ -1,32 +1,40 @@
 // Interruptor con su etiqueta. La etiqueta también la lee el lector de
 // pantalla: un interruptor sin nombre no dice qué enciende.
-import { Switch, View } from 'react-native';
+import { Switch } from 'react-native';
 
-import { Texto } from '@shared/components/Texto';
+import type { NombreIcono } from '@shared/components/Icono';
+import { Renglon } from '@shared/components/Renglon';
 import { useTema } from '@shared/theme/ProveedorTema';
+import type { NombreTinte } from '@shared/theme/tokens';
 
 export interface PropsInterruptor {
   /** Ya traducida por quien llama. */
   readonly etiqueta: string;
+  /** Qué hace o qué no hace, debajo del nombre. */
+  readonly detalle?: string;
+  readonly icono?: NombreIcono;
+  readonly tinte?: NombreTinte;
   readonly valor: boolean;
   readonly alCambiar: (valor: boolean) => void;
 }
 
-export function Interruptor({ etiqueta, valor, alCambiar }: PropsInterruptor) {
+export function Interruptor({ etiqueta, valor, alCambiar, ...resto }: PropsInterruptor) {
   const tema = useTema();
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: tema.espaciado.sm,
-      }}
-    >
-      <View style={{ flex: 1 }}>
-        <Texto nivel="texto">{etiqueta}</Texto>
-      </View>
-      <Switch accessibilityLabel={etiqueta} value={valor} onValueChange={alCambiar} />
-    </View>
+    <Renglon
+      titulo={etiqueta}
+      {...resto}
+      fin={
+        <Switch
+          accessibilityLabel={etiqueta}
+          value={valor}
+          onValueChange={alCambiar}
+          trackColor={{ false: tema.colores.separador, true: tema.colores.acento }}
+          // Android lo pinta del color del sistema si no se le dice nada.
+          thumbColor={tema.colores.botonDelInterruptor}
+          ios_backgroundColor={tema.colores.separador}
+        />
+      }
+    />
   );
 }

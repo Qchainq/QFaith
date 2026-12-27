@@ -2,6 +2,7 @@
 //
 // Ningún componente define colores, tamaños ni radios por su cuenta: todo
 // sale de aquí. El modo oscuro no invierte el claro, se diseña aparte.
+import type { DegradadoDeFondo } from '@shared/theme/degradado';
 
 export const paleta = {
   // Azul profundo: acción principal, enlaces, estado activo.
@@ -35,8 +36,10 @@ export const paleta = {
     // quedaba en 2,3:1 sobre el fondo claro, muy por debajo del 4,5:1 que
     // exige WCAG AA. El 400 sigue valiendo para bordes e iconos, que solo
     // necesitan 3:1; el texto usa este.
-    500: '#72706B',
-    600: '#6B6862',
+    // Se oscureció otra vez con el degradado: arriba el fondo es azulado, y ahí
+    // el anterior bajaba de 4,5:1.
+    500: '#696762',
+    600: '#5F5C57',
     800: '#2E2C29',
     900: '#1C1B19', // negro grafito
   },
@@ -46,11 +49,11 @@ export const paleta = {
     900: '#0A0F1C', // azul noche
   },
   // Estados. Nunca saturados; siempre acompañados de icono o texto.
-  exito: { claro: '#3F7D52', oscuro: '#7FBF92' },
+  exito: { claro: '#3A754C', oscuro: '#7FBF92' },
   // El claro se oscureció al auditar el contraste: a #A8762A se quedaba en
   // 3,97:1 sobre blanco, y estos colores se usan como texto —«se guardará
   // cuando haya conexión»—, no solo como adorno.
-  advertencia: { claro: '#946825', oscuro: '#E0B369' },
+  advertencia: { claro: '#8A6120', oscuro: '#E0B369' },
   error: { claro: '#A5484A', oscuro: '#E29193' },
   informacion: { claro: '#2F5DA8', oscuro: '#8AB0E8' },
   /**
@@ -75,14 +78,33 @@ export const paleta = {
   },
 } as const;
 
+/**
+ * Un tono y su fondo a juego, para emblemas e insignias.
+ *
+ * Van en pareja porque se eligen juntos: el color solo se lee sobre su fondo,
+ * y es la pareja lo que comprueban las pruebas de contraste.
+ */
+export interface Tinte {
+  readonly fondo: string;
+  readonly color: string;
+}
+
+/** De arriba abajo. Dos colores como mínimo, que es lo que pide un degradado. */
+export type Degradado = readonly [string, string, ...string[]];
+
 /** Los seis estilos de subrayado del Documento 3. */
 export type EstiloSubrayadoTema = keyof typeof paleta.subrayado;
+
+/** Azul, lo de siempre; oliva, hábitos y respuestas; dorado, lo que se guarda. */
+export type NombreTinte = 'acento' | 'oliva' | 'dorado' | 'neutro' | 'error';
 
 export interface TemaColores {
   readonly fondo: string;
   readonly fondoElevado: string;
   readonly cristal: string;
   readonly cristalBorde: string;
+  /** Más denso: por detrás de la barra pasa texto. */
+  readonly cristalBarra: string;
   readonly textoPrincipal: string;
   readonly textoSecundario: string;
   readonly textoTenue: string;
@@ -95,6 +117,21 @@ export interface TemaColores {
   readonly error: string;
   readonly informacion: string;
   readonly separador: string;
+  /** El fondo de toda pantalla. Tan leve que se nota y no se ve. */
+  readonly degradadoFondo: DegradadoDeFondo;
+  /** La bola de un interruptor. Blanca en los dos temas: la lleva el sistema. */
+  readonly botonDelInterruptor: string;
+  readonly degradadoBoton: Degradado;
+  /** La tarjeta destacada de Inicio. Una por pantalla: dos ya no destacan. */
+  readonly degradadoPortada: Degradado;
+  readonly sobrePortada: string;
+  readonly sobrePortadaSecundario: string;
+  readonly cristalPortada: string;
+  readonly doradoPortada: string;
+  readonly tintes: Readonly<Record<NombreTinte, Tinte>>;
+  readonly sombraTarjeta: string;
+  readonly sombraFlotante: string;
+  readonly sombraBoton: string;
   readonly subrayados: Readonly<Record<EstiloSubrayadoTema, string>>;
 }
 
@@ -103,7 +140,9 @@ export const coloresClaro: TemaColores = {
   fondoElevado: paleta.neutro[0],
   // El cristal es translúcido a propósito: nunca una tarjeta opaca.
   cristal: 'rgba(255, 255, 255, 0.72)',
-  cristalBorde: 'rgba(28, 27, 25, 0.08)',
+  // El filo claro del cristal. El contorno lo dibuja la sombra, por fuera.
+  cristalBorde: 'rgba(255, 255, 255, 0.90)',
+  cristalBarra: 'rgba(255, 255, 255, 0.88)',
   textoPrincipal: paleta.neutro[900],
   textoSecundario: paleta.neutro[600],
   textoTenue: paleta.neutro[500],
@@ -115,7 +154,28 @@ export const coloresClaro: TemaColores = {
   advertencia: paleta.advertencia.claro,
   error: paleta.error.claro,
   informacion: paleta.informacion.claro,
-  separador: paleta.neutro[200],
+  separador: 'rgba(18, 39, 75, 0.12)',
+  degradadoFondo: ['#E3EBF7', '#F4F4F4', '#FAF6EE'],
+  botonDelInterruptor: '#FFFFFF',
+  degradadoBoton: ['#3565B4', '#274F95'],
+  degradadoPortada: [paleta.azul[500], '#214888', '#142C56'],
+  sobrePortada: paleta.neutro[0],
+  sobrePortadaSecundario: paleta.azul[100],
+  cristalPortada: 'rgba(255, 255, 255, 0.14)',
+  doradoPortada: paleta.dorado[300],
+  tintes: {
+    acento: { fondo: '#E6EDF9', color: paleta.azul[500] },
+    oliva: { fondo: '#ECF0E3', color: paleta.oliva[700] },
+    dorado: { fondo: '#F5EEDC', color: '#7D6226' },
+    neutro: { fondo: '#EFEDE8', color: paleta.neutro[600] },
+    error: { fondo: '#F8EAEA', color: paleta.error.claro },
+  },
+  // Contorno finísimo, sombra de contacto y sombra de ambiente. Con una sola,
+  // la tarjeta parece recortada y pegada.
+  sombraTarjeta:
+    '0px 0px 0px 1px rgba(18, 39, 75, 0.05), 0px 1px 2px rgba(18, 39, 75, 0.04), 0px 10px 28px rgba(18, 39, 75, 0.08)',
+  sombraFlotante: '0px 0px 0px 1px rgba(18, 39, 75, 0.06), 0px 12px 32px rgba(18, 39, 75, 0.18)',
+  sombraBoton: '0px 6px 16px rgba(47, 93, 168, 0.28)',
   subrayados: {
     amarillo: paleta.subrayado.amarillo.claro,
     verde: paleta.subrayado.verde.claro,
@@ -129,12 +189,13 @@ export const coloresClaro: TemaColores = {
 export const coloresOscuro: TemaColores = {
   fondo: paleta.noche[900],
   fondoElevado: paleta.noche[800],
-  cristal: 'rgba(22, 32, 58, 0.62)',
-  cristalBorde: 'rgba(255, 255, 255, 0.10)',
+  cristal: 'rgba(42, 58, 102, 0.38)',
+  cristalBorde: 'rgba(255, 255, 255, 0.09)',
+  cristalBarra: 'rgba(24, 34, 62, 0.92)',
   textoPrincipal: '#F1EFEA',
   textoSecundario: '#B4B1AA',
-  textoTenue: '#88857F',
-  acento: paleta.azul[300],
+  textoTenue: '#9B9892',
+  acento: '#8FB0E4',
   acentoContraste: paleta.noche[900],
   secundario: paleta.oliva[300],
   espiritual: paleta.dorado[300],
@@ -142,7 +203,26 @@ export const coloresOscuro: TemaColores = {
   advertencia: paleta.advertencia.oscuro,
   error: paleta.error.oscuro,
   informacion: paleta.informacion.oscuro,
-  separador: 'rgba(255, 255, 255, 0.12)',
+  separador: 'rgba(255, 255, 255, 0.14)',
+  degradadoFondo: ['#18233F', '#0D1425', '#090D18'],
+  botonDelInterruptor: '#FFFFFF',
+  degradadoBoton: ['#98B7E8', '#7499D6'],
+  degradadoPortada: ['#2C4D8A', '#1C3364', '#131F40'],
+  sobrePortada: paleta.neutro[0],
+  sobrePortadaSecundario: paleta.azul[100],
+  cristalPortada: 'rgba(255, 255, 255, 0.12)',
+  doradoPortada: paleta.dorado[300],
+  tintes: {
+    acento: { fondo: 'rgba(143, 176, 228, 0.16)', color: '#9DBBEA' },
+    oliva: { fondo: 'rgba(191, 203, 158, 0.15)', color: paleta.oliva[300] },
+    dorado: { fondo: 'rgba(227, 211, 168, 0.14)', color: paleta.dorado[300] },
+    neutro: { fondo: 'rgba(255, 255, 255, 0.09)', color: '#B4B1AA' },
+    error: { fondo: 'rgba(226, 145, 147, 0.15)', color: paleta.error.oscuro },
+  },
+  // De noche una sombra azulada no se ve: lo que separa es la profundidad.
+  sombraTarjeta: '0px 8px 24px rgba(0, 0, 0, 0.28)',
+  sombraFlotante: '0px 12px 32px rgba(0, 0, 0, 0.50)',
+  sombraBoton: '0px 6px 18px rgba(0, 0, 0, 0.35)',
   subrayados: {
     amarillo: paleta.subrayado.amarillo.oscuro,
     verde: paleta.subrayado.verde.oscuro,
@@ -158,6 +238,7 @@ export const espaciado = {
   xs: 4,
   sm: 8,
   md: 16,
+  ml: 20,
   lg: 24,
   xl: 32,
   xxl: 48,
@@ -165,9 +246,9 @@ export const espaciado = {
 
 /** Nunca esquinas completamente rectas. */
 export const radios = {
-  sm: 8,
-  md: 14,
-  lg: 20,
+  sm: 10,
+  md: 16,
+  lg: 24,
   xl: 28,
   completo: 999,
 } as const;
@@ -182,8 +263,13 @@ export const tipografia = {
   escala: {
     tituloPrincipal: { tamano: 30, alturaLinea: 38, peso: '700' },
     tituloSecundario: { tamano: 23, alturaLinea: 30, peso: '600' },
-    subtitulo: { tamano: 18, alturaLinea: 25, peso: '600' },
+    subtitulo: { tamano: 17, alturaLinea: 24, peso: '600' },
+    boton: { tamano: 16, alturaLinea: 22, peso: '600' },
     texto: { tamano: 16, alturaLinea: 24, peso: '400' },
+    // El texto bíblico: se lee seguido, y pide más aire entre renglones.
+    lectura: { tamano: 18, alturaLinea: 32, peso: '400' },
+    // Rótulos de campos y de secciones.
+    etiqueta: { tamano: 14, alturaLinea: 20, peso: '600' },
     nota: { tamano: 14, alturaLinea: 20, peso: '400' },
     pie: { tamano: 12, alturaLinea: 17, peso: '400' },
   },
@@ -196,16 +282,7 @@ export const movimiento = {
   curva: [0.32, 0.72, 0.24, 1] as const,
 } as const;
 
-export const cristal = {
-  intensidadDesenfoque: 24,
-  sombra: {
-    shadowColor: paleta.neutro[900],
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
-  },
-} as const;
+export const cristal = { intensidadDesenfoque: 24 } as const;
 
 /** Área táctil mínima recomendada por las guías de accesibilidad. */
 export const AREA_TACTIL_MINIMA = 44;

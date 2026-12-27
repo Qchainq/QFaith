@@ -6,13 +6,12 @@
 // haberse quedado colgada.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
 
 import { Boton } from '@shared/components/Boton';
 import { CampoTexto } from '@shared/components/CampoTexto';
+import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
-import { useTema } from '@shared/theme/ProveedorTema';
 
 import { esquemaFraseRecuperacion, primerError } from '../use-cases/validacion';
 
@@ -23,7 +22,6 @@ export interface PropsPantallaRestaurar {
 
 export function PantallaRestaurar({ alRestaurar, alCancelar }: PropsPantallaRestaurar) {
   const { t } = useTranslation();
-  const tema = useTema();
   const [frase, setFrase] = useState('');
   const [tocado, setTocado] = useState(false);
   const [restaurando, setRestaurando] = useState(false);
@@ -55,10 +53,7 @@ export function PantallaRestaurar({ alRestaurar, alCancelar }: PropsPantallaRest
 
   return (
     <PantallaBase titulo={t('seguridad.restaurarTitulo')}>
-      <ScrollView
-        contentContainerStyle={{ gap: tema.espaciado.md }}
-        keyboardShouldPersistTaps="handled"
-      >
+      <Desplazable separacion="ml">
         <Texto nivel="texto" tono="secundario">
           {t('seguridad.restaurarDescripcion')}
         </Texto>
@@ -103,7 +98,7 @@ export function PantallaRestaurar({ alRestaurar, alCancelar }: PropsPantallaRest
           deshabilitado={restaurando}
           onPress={alCancelar}
         />
-      </ScrollView>
+      </Desplazable>
     </PantallaBase>
   );
 }

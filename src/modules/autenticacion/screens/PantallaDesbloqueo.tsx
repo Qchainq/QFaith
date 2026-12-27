@@ -12,7 +12,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, View } from 'react-native';
 
+import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
+import { Ilustracion } from '@shared/components/Ilustracion';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
@@ -69,18 +71,20 @@ export function PantallaDesbloqueo({ alDesbloquear, alCerrarSesion }: PropsPanta
   }, [intentar]);
 
   return (
-    <PantallaBase titulo={t('seguridad.bloqueado')}>
+    <PantallaBase titulo={t('seguridad.bloqueado')} conMarca>
       <View style={{ flex: 1, gap: tema.espaciado.md }}>
         <Texto nivel="texto" tono="secundario">
           {t('seguridad.bloqueadoDescripcion')}
         </Texto>
 
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <Ilustracion icono="seguridad" tamano="grande" />
+        </View>
+
         {claveError === null ? null : (
           // Sin reproche: el desbloqueo puede fallar por mil motivos y
           // ninguno es culpa del usuario.
-          <Texto nivel="nota" tono="error" accessibilityLiveRegion="polite">
-            {t(claveError)}
-          </Texto>
+          <Aviso clase="error" texto={t(claveError)} />
         )}
 
         <Boton

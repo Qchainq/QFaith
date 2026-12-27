@@ -66,8 +66,9 @@ export function SeccionRecordatorio({
   const suena = horaLeida !== null && (situacion === null || situacion === 'porPedir');
 
   return (
-    <Superficie>
+    <Superficie relleno="md">
       <Interruptor
+        icono="notificaciones"
         etiqueta={t('habitos.recordatorio.titulo')}
         valor={activo}
         alCambiar={alCambiarActivo}

@@ -2,11 +2,9 @@
 // primario, secundario y texto. Todas comparten altura, radio, tipografía y
 // animación, así que un botón nuevo se resuelve eligiendo variante, nunca
 // escribiendo estilos sueltos.
-import { useRef } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   ActivityIndicator,
-  Animated,
-  Pressable,
   StyleSheet,
   View,
   type AccessibilityProps,
@@ -14,17 +12,25 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { Icono, type NombreIcono } from '@shared/components/Icono';
+import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
 export type VarianteBoton = 'primario' | 'secundario' | 'texto';
 
+/** Lo que ocupa un botón de una línea. La pantalla lo reserva bajo una lista. */
+export const ALTO_BOTON = AREA_TACTIL_MINIMA + 8;
+
 export interface PropsBoton extends Pick<AccessibilityProps, 'accessibilityHint'> {
   /** Ya traducido por quien llama: aquí nunca se escribe texto literal. */
   readonly etiqueta: string;
   readonly onPress: () => void;
   readonly variante?: VarianteBoton;
+  readonly icono?: NombreIcono;
+  /** Quita o termina algo. Cambia el color, no la forma: sigue siendo el mismo. */
+  readonly destructivo?: boolean;
   readonly deshabilitado?: boolean;
   readonly cargando?: boolean;
   readonly estilo?: StyleProp<ViewStyle>;
@@ -34,83 +40,76 @@ export function Boton({
   etiqueta,
   onPress,
   variante = 'primario',
+  icono,
+  destructivo = false,
   deshabilitado = false,
   cargando = false,
   estilo,
   accessibilityHint,
 }: PropsBoton) {
   const tema = useTema();
-  const escala = useRef(new Animated.Value(1)).current;
-
   const inactivo = deshabilitado || cargando;
 
-  // Microinteracción discreta: el botón responde, pero sin rebote.
-  const animar = (destino: number): void => {
-    Animated.timing(escala, {
-      toValue: destino,
-      duration: tema.movimiento.duracion.rapida,
-      useNativeDriver: true,
-    }).start();
-  };
+  const { colores } = tema;
+  const colorTexto =
+    variante === 'primario'
+      ? colores.acentoContraste
+      : destructivo
+        ? colores.error
+        : colores.acento;
+  const fondo =
+    variante === 'secundario' ? colores.tintes[destructivo ? 'error' : 'acento'].fondo : undefined;
 
-  const fondos: Record<VarianteBoton, string> = {
-    primario: tema.colores.acento,
-    secundario: tema.colores.cristal,
-    texto: 'transparent',
-  };
-
-  const colorTexto = variante === 'primario' ? tema.colores.acentoContraste : tema.colores.acento;
+  const esquinas = { borderRadius: tema.radios.xl };
 
   return (
-    <Animated.View style={[{ transform: [{ scale: escala }] }, estilo]}>
-      <Pressable
-        onPress={onPress}
-        onPressIn={() => animar(0.97)}
-        onPressOut={() => animar(1)}
-        disabled={inactivo}
-        accessibilityRole="button"
-        accessibilityLabel={etiqueta}
-        accessibilityState={{ disabled: inactivo, busy: cargando }}
-        {...(accessibilityHint === undefined ? {} : { accessibilityHint })}
-        style={[
-          styles.base,
-          {
-            backgroundColor: fondos[variante],
-            borderRadius: tema.radios.md,
-            paddingHorizontal: tema.espaciado.lg,
-            paddingVertical: tema.espaciado.sm,
-            borderWidth: variante === 'secundario' ? StyleSheet.hairlineWidth : 0,
-            borderColor: tema.colores.cristalBorde,
-            // El estado deshabilitado no depende solo del color: además del
-            // tono, el lector de pantalla lo anuncia.
-            opacity: inactivo ? 0.5 : 1,
-          },
-        ]}
-      >
-        <View style={styles.contenido}>
-          {cargando ? (
-            <ActivityIndicator color={colorTexto} accessibilityElementsHidden />
-          ) : (
-            // Centrado también cuando ocupa dos líneas: en otro idioma, o con
-            // la letra grande, le pasa a cualquiera.
-            <Texto nivel="subtitulo" style={{ color: colorTexto, textAlign: 'center' }}>
+    <Pulsable
+      onPress={onPress}
+      disabled={inactivo}
+      accessibilityLabel={etiqueta}
+      accessibilityState={{ disabled: inactivo, busy: cargando }}
+      {...(accessibilityHint === undefined ? {} : { accessibilityHint })}
+      estilo={estilo}
+      estiloInterior={[
+        styles.base,
+        esquinas,
+        {
+          paddingHorizontal: tema.espaciado.lg,
+          paddingVertical: tema.espaciado.sm,
+          // El estado deshabilitado no depende solo del color: además del
+          // tono, el lector de pantalla lo anuncia.
+          opacity: inactivo ? 0.5 : 1,
+        },
+        fondo === undefined ? null : { backgroundColor: fondo },
+        variante === 'primario' && !inactivo ? { boxShadow: colores.sombraBoton } : null,
+      ]}
+    >
+      {variante === 'primario' ? (
+        <LinearGradient
+          colors={colores.degradadoBoton}
+          style={[StyleSheet.absoluteFill, esquinas, { pointerEvents: 'none' }]}
+        />
+      ) : null}
+      <View style={[styles.contenido, { gap: tema.espaciado.sm }]}>
+        {cargando ? (
+          <ActivityIndicator color={colorTexto} accessibilityElementsHidden />
+        ) : (
+          <>
+            {icono === undefined ? null : <Icono nombre={icono} color={colorTexto} tamano={19} />}
+            {/* Centrado también cuando ocupa dos líneas: en otro idioma, o con
+                la letra grande, le pasa a cualquiera. */}
+            <Texto nivel="boton" style={[styles.texto, { color: colorTexto }]}>
               {etiqueta}
             </Texto>
-          )}
-        </View>
-      </Pressable>
-    </Animated.View>
+          </>
+        )}
+      </View>
+    </Pulsable>
   );
 }
 
 const styles = StyleSheet.create({
-  base: {
-    minHeight: AREA_TACTIL_MINIMA + 6,
-    justifyContent: 'center',
-  },
-  contenido: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  base: { minHeight: ALTO_BOTON, justifyContent: 'center' },
+  contenido: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  texto: { textAlign: 'center', flexShrink: 1 },
 });

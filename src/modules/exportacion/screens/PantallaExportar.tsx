@@ -14,10 +14,13 @@
 //     sin mencionarlo sería lo peor que puede hacer esta pantalla, porque
 //     quien la usa antes de borrar su cuenta no tiene forma de comprobarlo.
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
+import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -62,14 +65,14 @@ export function PantallaExportar({
       : Object.values(exportacion.resumen).reduce((suma, cuantos) => suma + cuantos, 0);
 
   return (
-    <PantallaBase titulo={t('exportacion.titulo')}>
-      <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
-        <Texto>{t('exportacion.explicacion')}</Texto>
-
+    <PantallaBase
+      titulo={t('exportacion.titulo')}
+      descripcion={t('exportacion.explicacion')}
+      alVolver={alVolver}
+    >
+      <Desplazable separacion="ml">
         {/* Antes de generarlo, no después. */}
-        <Texto nivel="pie" tono="secundario">
-          {t('exportacion.aviso')}
-        </Texto>
+        <Aviso icono="privacidad" texto={t('exportacion.aviso')} />
 
         {exportacion === null ? (
           <>
@@ -78,48 +81,48 @@ export function PantallaExportar({
               onPress={alGenerar}
               deshabilitado={generando}
             />
-            {falloAlGenerar && (
-              <Texto nivel="pie" tono="error" accessibilityLiveRegion="polite">
-                {t('exportacion.errorGenerar')}
-              </Texto>
-            )}
+            {falloAlGenerar && <Aviso clase="error" texto={t('exportacion.errorGenerar')} />}
           </>
         ) : (
           <>
-            <Texto nivel="subtitulo">{t('exportacion.listo')}</Texto>
+            <Aviso clase="hecho" texto={t('exportacion.listo')} />
 
             {exportacion.ilegiblesEnTotal > 0 && (
-              <Texto nivel="pie" tono="error" accessibilityLiveRegion="polite">
-                {t('exportacion.incompleta', { count: exportacion.ilegiblesEnTotal })}
-              </Texto>
+              <Aviso
+                clase="error"
+                texto={t('exportacion.incompleta', { count: exportacion.ilegiblesEnTotal })}
+              />
             )}
 
-            {sinComprobar && (
-              <Texto nivel="pie" tono="secundario" accessibilityLiveRegion="polite">
-                {t('exportacion.sinComprobar')}
-              </Texto>
-            )}
+            {sinComprobar && <Aviso icono="sinConexion" texto={t('exportacion.sinComprobar')} />}
 
-            <Texto nivel="subtitulo">{t('exportacion.resumen')}</Texto>
-            {total === 0 ? (
-              <Texto nivel="pie" tono="secundario">
-                {t('exportacion.vacia')}
-              </Texto>
-            ) : (
-              <Superficie separacion="xs">
-                {/* Solo los módulos con algo dentro: una lista de dieciocho
+            <Seccion titulo={t('exportacion.resumen')}>
+              {total === 0 ? (
+                <Texto nivel="pie" tono="secundario">
+                  {t('exportacion.vacia')}
+                </Texto>
+              ) : (
+                <Superficie separacion="sm">
+                  {/* Solo los módulos con algo dentro: una lista de dieciocho
                     ceros no informa, agobia. */}
-                {Object.entries(exportacion.resumen)
-                  .filter(([, cuantos]) => cuantos > 0)
-                  .map(([tipo, cuantos]) => (
-                    <View key={tipo} style={{ flexDirection: 'row', gap: tema.espaciado.sm }}>
-                      <Texto nivel="pie" tono="secundario">
-                        {`${t(`exportacion.modulos.${tipo}`)}: ${cuantos}`}
-                      </Texto>
-                    </View>
-                  ))}
-              </Superficie>
-            )}
+                  {Object.entries(exportacion.resumen)
+                    .filter(([, cuantos]) => cuantos > 0)
+                    .map(([tipo, cuantos]) => (
+                      <View
+                        key={tipo}
+                        accessible
+                        accessibilityLabel={`${t(`exportacion.modulos.${tipo}`)}: ${cuantos}`}
+                        style={{ flexDirection: 'row', gap: tema.espaciado.md }}
+                      >
+                        <Texto nivel="texto" tono="secundario" style={{ flex: 1 }}>
+                          {t(`exportacion.modulos.${tipo}`)}
+                        </Texto>
+                        <Texto nivel="texto">{cuantos}</Texto>
+                      </View>
+                    ))}
+                </Superficie>
+              )}
+            </Seccion>
 
             {/* Sin nada dentro no hay nada que guardar. */}
             {total > 0 && (
@@ -134,14 +137,8 @@ export function PantallaExportar({
                     {t('exportacion.sinDescargas')}
                   </Texto>
                 )}
-                {guardada && (
-                  <Texto accessibilityLiveRegion="polite">{t('exportacion.guardada')}</Texto>
-                )}
-                {falloAlGuardar && (
-                  <Texto nivel="pie" tono="error" accessibilityLiveRegion="polite">
-                    {t('exportacion.errorGuardar')}
-                  </Texto>
-                )}
+                {guardada && <Aviso clase="hecho" texto={t('exportacion.guardada')} />}
+                {falloAlGuardar && <Aviso clase="error" texto={t('exportacion.errorGuardar')} />}
               </>
             )}
 
@@ -153,9 +150,7 @@ export function PantallaExportar({
             />
           </>
         )}
-
-        <Boton variante="texto" etiqueta={t('comun.volver')} onPress={alVolver} />
-      </ScrollView>
+      </Desplazable>
     </PantallaBase>
   );
 }

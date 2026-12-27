@@ -4,10 +4,16 @@
 // «llevas X días sin» y no hay color de alarma: el Documento 13 lo prohíbe y
 // además no ayuda a nadie.
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
+import { Emblema } from '@shared/components/Emblema';
+import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Pulsable } from '@shared/components/Pulsable';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -42,94 +48,81 @@ export function PantallaHabitos({
   const tema = useTema();
 
   if (cargando) {
-    return <PantallaBase titulo={t('habitos.titulo')} mensajeVacio={t('habitos.cargando')} />;
+    return <PantallaBase titulo={t('habitos.titulo')} mensajeCargando={t('habitos.cargando')} />;
   }
 
   if (error) {
     return (
       <PantallaBase titulo={t('habitos.titulo')}>
-        <Texto nivel="texto" tono="secundario">
-          {t('errores.generico')}
-        </Texto>
-        {alReintentar === undefined ? null : (
-          <View style={{ marginTop: tema.espaciado.lg }}>
-            <Boton etiqueta={t('comun.reintentar')} onPress={alReintentar} />
-          </View>
-        )}
+        <ErrorDePantalla {...(alReintentar === undefined ? {} : { alReintentar })} />
       </PantallaBase>
     );
   }
 
   return (
-    <PantallaBase titulo={t('habitos.titulo')}>
-      <Texto nivel="texto" tono="secundario">
-        {t('habitos.descripcion')}
-      </Texto>
-
-      {ilegibles > 0 ? (
-        <View style={{ marginTop: tema.espaciado.md }}>
-          <Texto nivel="nota" tono="secundario">
-            {t('habitos.ilegibles', { count: ilegibles })}
-          </Texto>
-        </View>
-      ) : null}
-
-      <FlatList
-        style={{ marginTop: tema.espaciado.lg }}
+    <PantallaBase
+      titulo={t('habitos.titulo')}
+      descripcion={t('habitos.descripcion')}
+      accion={{ etiqueta: t('habitos.nuevo'), icono: 'anadir', alPulsar: alCrear }}
+    >
+      <Lista
         data={habitos}
         keyExtractor={(habito) => habito.id}
-        ItemSeparatorComponent={() => <View style={{ height: tema.espaciado.md }} />}
+        ListHeaderComponent={
+          ilegibles > 0 ? (
+            <View style={{ marginBottom: tema.espaciado.md }}>
+              <Aviso texto={t('habitos.ilegibles', { count: ilegibles })} />
+            </View>
+          ) : null
+        }
         ListEmptyComponent={
-          <Texto nivel="texto" tono="secundario">
-            {t('habitos.sinHabitos')}
-          </Texto>
+          <EstadoVacio icono="habitos" tinte="oliva" mensaje={t('habitos.sinHabitos')} />
         }
         renderItem={({ item }) => {
           const resumen = resumenes[item.id];
+          const hecho = resumen?.cumplidoHoy === true;
           return (
-            <Superficie>
-              <Pressable
-                accessibilityRole="button"
+            <Superficie separacion="md">
+              <Pulsable
                 accessibilityLabel={item.titulo}
                 onPress={() => alAbrir(item)}
+                estiloInterior={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: tema.espaciado.md,
+                }}
               >
-                <Texto nivel="subtitulo">{item.titulo}</Texto>
-                <Texto nivel="nota" tono="secundario">
-                  {item.activo
-                    ? t(`habitos.frecuencias.${item.frecuencia}`)
-                    : `${t(`habitos.frecuencias.${item.frecuencia}`)} · ${t('habitos.pausado')}`}
-                </Texto>
-                {resumen === undefined ? null : (
-                  <Texto nivel="nota" tono="tenue">
-                    {t('habitos.resumen', {
-                      count: resumen.cumplidos,
-                      ventana: resumen.ventana,
-                    })}
+                <Emblema icono="habitos" tinte={hecho ? 'oliva' : 'neutro'} />
+                <View style={{ flex: 1 }}>
+                  <Texto nivel="subtitulo">{item.titulo}</Texto>
+                  <Texto nivel="nota" tono="secundario">
+                    {item.activo
+                      ? t(`habitos.frecuencias.${item.frecuencia}`)
+                      : `${t(`habitos.frecuencias.${item.frecuencia}`)} · ${t('habitos.pausado')}`}
                   </Texto>
-                )}
-              </Pressable>
+                  {/* Sin ninguno todavía no se cuenta: «0 días» es un reproche
+                      con forma de dato. */}
+                  {resumen === undefined || resumen.cumplidos === 0 ? null : (
+                    <Texto nivel="nota" tono="tenue">
+                      {t('habitos.resumen', {
+                        count: resumen.cumplidos,
+                        ventana: resumen.ventana,
+                      })}
+                    </Texto>
+                  )}
+                </View>
+              </Pulsable>
 
-              <View style={{ marginTop: tema.espaciado.sm }}>
-                <Boton
-                  variante={resumen?.cumplidoHoy === true ? 'secundario' : 'primario'}
-                  etiqueta={
-                    resumen?.cumplidoHoy === true ? t('habitos.hechoHoy') : t('habitos.marcarHoy')
-                  }
-                  onPress={() => alAlternarHoy(item.id)}
-                />
-              </View>
+              <Boton
+                variante="secundario"
+                {...(hecho ? { icono: 'hecho' as const } : {})}
+                etiqueta={hecho ? t('habitos.hechoHoy') : t('habitos.marcarHoy')}
+                onPress={() => alAlternarHoy(item.id)}
+              />
             </Superficie>
           );
         }}
       />
-
-      <View style={[styles.acciones, { paddingVertical: tema.espaciado.md }]}>
-        <Boton etiqueta={t('habitos.nuevo')} onPress={alCrear} />
-      </View>
     </PantallaBase>
   );
 }
-
-const styles = StyleSheet.create({
-  acciones: { marginTop: 'auto' },
-});

@@ -5,15 +5,15 @@
 // por eso «conservar las dos» va antes que ninguna cuando se puede.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
 
+import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { ContenidoDescrito } from '@shared/components/ContenidoDescrito';
+import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
-import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { DosVersiones, VersionParaElegir } from '../use-cases/porDecidir';
 
@@ -35,7 +35,6 @@ export function PantallaElegirVersion({
   alVolver,
 }: PropsPantallaElegirVersion) {
   const { t } = useTranslation();
-  const tema = useTema();
   const legible = useFechaLegible();
   const [confirmando, setConfirmando] = useState<Cual | null>(null);
 
@@ -70,7 +69,7 @@ export function PantallaElegirVersion({
 
     return (
       <Superficie separacion="sm">
-        <Texto nivel="tituloSecundario" accessibilityRole="header">
+        <Texto nivel="etiqueta" tono="acento" accessibilityRole="header">
           {t(`porDecidir.dosVersiones.${cual}`)}
         </Texto>
         {version.borradaEn === null ? (
@@ -113,8 +112,8 @@ export function PantallaElegirVersion({
   };
 
   return (
-    <PantallaBase titulo={t(`contenido.tipos.${versiones.tipo}`)}>
-      <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
+    <PantallaBase titulo={t(`contenido.tipos.${versiones.tipo}`)} alVolver={alVolver}>
+      <Desplazable separacion="ml">
         {versiones.de === null ? null : (
           <Texto tono="secundario">{t('contenido.de', { titulo: versiones.de })}</Texto>
         )}
@@ -136,17 +135,11 @@ export function PantallaElegirVersion({
           </>
         )}
 
-        {falloAlGuardar && (
-          <Texto tono="error" accessibilityLiveRegion="polite">
-            {t('porDecidir.error')}
-          </Texto>
-        )}
+        {falloAlGuardar && <Aviso clase="error" texto={t('porDecidir.error')} />}
 
         {tarjeta('local', local)}
         {tarjeta('remota', remota)}
-
-        <Boton variante="texto" etiqueta={t('comun.volver')} onPress={alVolver} />
-      </ScrollView>
+      </Desplazable>
     </PantallaBase>
   );
 }

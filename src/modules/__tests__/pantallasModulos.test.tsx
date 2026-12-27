@@ -6,7 +6,7 @@ import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/s
 
 import { PantallaBiblia } from '@modules/biblia/screens/PantallaBiblia';
 import { IaContenedor } from '@modules/ia/screens/IaContenedor';
-import { PantallaInicio } from '@modules/inicio/screens/PantallaInicio';
+import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
 import { PantallaOracion } from '@modules/oracion/screens/PantallaOracion';
 import { PerfilContenedor } from '@modules/perfil/screens/PerfilContenedor';
 import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
@@ -39,7 +39,17 @@ function conSincronizacion(nodo: React.ReactElement) {
 }
 
 const PANTALLAS = [
-  { Componente: PantallaInicio, titulo: 'Inicio', tituloEn: 'Home' },
+  {
+    Componente: () => (
+      <InicioContenedor
+        alAbrir={() => undefined}
+        alAbrirPulso={() => undefined}
+        alAbrirPorDecidir={() => undefined}
+      />
+    ),
+    titulo: /^Buen/,
+    tituloEn: /^Good/,
+  },
   { Componente: PantallaBiblia, titulo: 'Biblia', tituloEn: 'Bible' },
   { Componente: PantallaOracion, titulo: 'Oración', tituloEn: 'Prayer' },
   // La pestaña se llama «IA», pero la cabecera de la pantalla dice

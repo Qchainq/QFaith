@@ -1,9 +1,15 @@
 // Elegir traducción y libro. Pantalla pura.
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Boton } from '@shared/components/Boton';
+import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { Fila } from '@shared/components/Fila';
+import { GrupoFilas } from '@shared/components/GrupoFilas';
+import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Pulsable } from '@shared/components/Pulsable';
+import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -35,20 +41,18 @@ export function PantallaLibros({
   const tema = useTema();
 
   if (cargando) {
-    return <PantallaBase titulo={t('biblia.titulo')} mensajeVacio={t('biblia.cargandoLibros')} />;
+    return (
+      <PantallaBase titulo={t('biblia.titulo')} mensajeCargando={t('biblia.cargandoLibros')} />
+    );
   }
 
   if (error) {
     return (
       <PantallaBase titulo={t('biblia.titulo')}>
-        <Texto nivel="texto" tono="secundario">
-          {t('biblia.sinConexion')}
-        </Texto>
-        {alReintentar === undefined ? null : (
-          <View style={{ marginTop: tema.espaciado.lg }}>
-            <Boton etiqueta={t('comun.reintentar')} onPress={alReintentar} />
-          </View>
-        )}
+        <ErrorDePantalla
+          mensaje={t('biblia.sinConexion')}
+          {...(alReintentar === undefined ? {} : { alReintentar })}
+        />
       </PantallaBase>
     );
   }
@@ -56,52 +60,56 @@ export function PantallaLibros({
   if (traduccionActiva === null) {
     return (
       <PantallaBase titulo={t('biblia.titulo')}>
-        <Texto nivel="texto" tono="secundario">
-          {t('biblia.elegirTraduccion')}
-        </Texto>
-        <FlatList
-          style={{ marginTop: tema.espaciado.lg }}
-          data={traducciones}
-          keyExtractor={(traduccion) => traduccion.id}
-          ItemSeparatorComponent={() => <View style={{ height: tema.espaciado.sm }} />}
-          ListEmptyComponent={
-            <Texto nivel="texto" tono="secundario">
-              {t('biblia.sinTraducciones')}
-            </Texto>
-          }
-          renderItem={({ item }) => (
-            <Boton
-              variante="secundario"
-              etiqueta={item.nombre}
-              onPress={() => alElegirTraduccion(item)}
-            />
-          )}
-        />
+        {traducciones.length === 0 ? (
+          <EstadoVacio icono="biblia" mensaje={t('biblia.sinTraducciones')} />
+        ) : (
+          <Seccion titulo={t('biblia.elegirTraduccion')}>
+            <GrupoFilas>
+              {traducciones.map((traduccion) => (
+                <Fila
+                  key={traduccion.id}
+                  icono="biblia"
+                  titulo={traduccion.nombre}
+                  alPulsar={() => alElegirTraduccion(traduccion)}
+                />
+              ))}
+            </GrupoFilas>
+          </Seccion>
+        )}
       </PantallaBase>
     );
   }
 
   return (
     <PantallaBase titulo={traduccionActiva.nombre}>
-      <FlatList
+      <Lista
         data={libros}
+        // Dos columnas: son sesenta y seis, y su nombre cabe de sobra en media.
+        numColumns={2}
+        columnWrapperStyle={{ gap: tema.espaciado.sm }}
+        separacion="sm"
         keyExtractor={(libro) => libro.codigo}
-        ItemSeparatorComponent={() => <View style={{ height: tema.espaciado.sm }} />}
-        renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={item.nombre}
-            onPress={() => alAbrirLibro(item)}
-          >
-            <Superficie>
-              <Texto nivel="subtitulo">{item.nombre}</Texto>
-              <Texto nivel="nota" tono="secundario">
-                {item.testamento === 'nuevo'
-                  ? t('biblia.nuevoTestamento')
-                  : t('biblia.antiguoTestamento')}
-              </Texto>
-            </Superficie>
-          </Pressable>
+        renderItem={({ item, index }) => (
+          <>
+            <Pulsable
+              accessibilityLabel={item.nombre}
+              onPress={() => alAbrirLibro(item)}
+              estilo={{ flex: 1 }}
+            >
+              <Superficie relleno="md" separacion="xs">
+                <Texto nivel="subtitulo" numberOfLines={1}>
+                  {item.nombre}
+                </Texto>
+                <Texto nivel="pie" tono="secundario">
+                  {item.testamento === 'nuevo'
+                    ? t('biblia.nuevoTestamento')
+                    : t('biblia.antiguoTestamento')}
+                </Texto>
+              </Superficie>
+            </Pulsable>
+            {/* El último sin pareja no se estira a todo lo ancho. */}
+            {index === libros.length - 1 && index % 2 === 0 ? <View style={{ flex: 1 }} /> : null}
+          </>
         )}
       />
     </PantallaBase>

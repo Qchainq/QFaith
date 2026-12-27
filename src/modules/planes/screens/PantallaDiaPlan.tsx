@@ -8,14 +8,15 @@
 // El botón dice «marcar como leído», no «completar»: leer no es cumplir.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
 
 import { Boton } from '@shared/components/Boton';
+import { Desplazable } from '@shared/components/Desplazable';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { PunteoDorado } from '@shared/components/PunteoDorado';
+import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
-import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { DiaCompletado, DiaPlan } from '../models/plan';
 
@@ -37,25 +38,37 @@ export function PantallaDiaPlan({
   alVolver,
 }: PropsPantallaDiaPlan) {
   const { t } = useTranslation();
-  const tema = useTema();
   const [reflexion, setReflexion] = useState(leido?.reflexion ?? '');
 
   if (cargando || dia === null) {
-    return <PantallaBase titulo={t('planes.titulo')} mensajeVacio={t('comun.cargando')} />;
+    return (
+      <PantallaBase
+        titulo={t('planes.titulo')}
+        mensajeCargando={t('comun.cargando')}
+        alVolver={alVolver}
+      />
+    );
   }
 
   const yaLeido = leido !== null && leido.completadoEn !== null;
 
   return (
-    <PantallaBase titulo={dia.titulo.length > 0 ? dia.titulo : t('planes.titulo')}>
-      <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
+    <PantallaBase
+      titulo={dia.titulo.length > 0 ? dia.titulo : t('planes.titulo')}
+      alVolver={alVolver}
+    >
+      <Desplazable separacion="lg">
         {dia.referencias.length > 0 && (
           <Superficie separacion="xs">
-            <Texto nivel="pie" tono="secundario">
+            <Texto nivel="etiqueta" tono="secundario">
               {t('planes.pasajes')}
             </Texto>
             {dia.referencias.map((referencia) => (
-              <Texto key={`${referencia.libro}-${referencia.capitulo}`} espiritual>
+              <Texto
+                key={`${referencia.libro}-${referencia.capitulo}`}
+                nivel="subtitulo"
+                espiritual
+              >
                 {referencia.versiculoInicial === undefined
                   ? `${referencia.libro} ${referencia.capitulo}`
                   : `${referencia.libro} ${referencia.capitulo}:${referencia.versiculoInicial}` +
@@ -70,14 +83,13 @@ export function PantallaDiaPlan({
         {dia.contenido.length > 0 && <Texto>{dia.contenido}</Texto>}
 
         {dia.preguntas.length > 0 && (
-          <View style={{ gap: tema.espaciado.xs }}>
-            <Texto nivel="subtitulo">{t('planes.preguntas')}</Texto>
+          <Seccion titulo={t('planes.preguntas')}>
             {dia.preguntas.map((pregunta) => (
-              <Texto key={pregunta} nivel="pie" tono="secundario">
-                {pregunta}
-              </Texto>
+              <PunteoDorado key={pregunta}>
+                <Texto tono="secundario">{pregunta}</Texto>
+              </PunteoDorado>
             ))}
-          </View>
+          </Seccion>
         )}
 
         {/* La etiqueta dice «opcional». Sin eso, la caja sola se lee como
@@ -87,6 +99,7 @@ export function PantallaDiaPlan({
           value={reflexion}
           onChangeText={setReflexion}
           multiline
+          numberOfLines={5}
         />
 
         <Boton
@@ -100,9 +113,7 @@ export function PantallaDiaPlan({
           onPress={() => alMarcarLeido(reflexion)}
           deshabilitado={guardando}
         />
-
-        <Boton variante="texto" etiqueta={t('comun.volver')} onPress={alVolver} />
-      </ScrollView>
+      </Desplazable>
     </PantallaBase>
   );
 }

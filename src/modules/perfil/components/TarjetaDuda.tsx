@@ -45,11 +45,12 @@ function describir(
         leer: (valor) => plazoEnPalabras(Number(valor), t),
       };
     case 'quiet_from_minute':
-      return { nombre: t('perfil.ajustes.silencio'), leer: (valor) => aHora(Number(valor)) };
+      return { nombre: t('perfil.ajustes.silencioDesde'), leer: (valor) => aHora(Number(valor)) };
     case 'max_spiritual_per_day':
       return {
-        nombre: t('perfil.ajustes.notificaciones'),
-        leer: (valor) => t('perfil.ajustes.maxDiarios', { count: Number(valor) }),
+        nombre: t('perfil.ajustes.maxDiarios'),
+        leer: (valor) =>
+          Number(valor) === 0 ? t('perfil.ajustes.maxDiariosNinguno') : String(valor),
       };
     default:
       return { nombre: t('perfil.configuracion'), leer: talCual };
@@ -71,8 +72,8 @@ export function TarjetaDuda({ duda, guardando, alElegir }: PropsTarjetaDuda) {
   return (
     <Superficie separacion="sm">
       <Texto nivel="subtitulo">{nombre}</Texto>
-      <Texto>{t('porDecidir.cuenta.aqui', { valor: aqui })}</Texto>
-      <Texto>{t('porDecidir.cuenta.alli', { valor: alli })}</Texto>
+      <Texto tono="secundario">{t('porDecidir.cuenta.aqui', { valor: aqui })}</Texto>
+      <Texto tono="secundario">{t('porDecidir.cuenta.alli', { valor: alli })}</Texto>
       <Boton
         variante="secundario"
         etiqueta={t('porDecidir.cuenta.elegir', { valor: aqui })}

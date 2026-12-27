@@ -21,7 +21,7 @@ import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContene
 import { HabitosContenedor } from '@modules/habitos/screens/HabitosContenedor';
 import { IaContenedor } from '@modules/ia/screens/IaContenedor';
 import { IglesiaContenedor } from '@modules/iglesia/screens/IglesiaContenedor';
-import { PantallaInicio } from '@modules/inicio/screens/PantallaInicio';
+import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
 import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
 import { OracionContenedor } from '@modules/oracion/screens/OracionContenedor';
 import { PerfilContenedor } from '@modules/perfil/screens/PerfilContenedor';
@@ -57,7 +57,16 @@ const mockDimensiones = jest.mocked(useWindowDimensions);
 const avisos = crearServicioNotificaciones(notificacionesNoDisponibles);
 
 const PANTALLAS = [
-  ['Inicio', PantallaInicio],
+  [
+    'Inicio',
+    () => (
+      <InicioContenedor
+        alAbrir={() => undefined}
+        alAbrirPulso={() => undefined}
+        alAbrirPorDecidir={() => undefined}
+      />
+    ),
+  ],
   ['Diario', DiarioContenedor],
   ['Oración', OracionContenedor],
   ['Hábitos', HabitosContenedor],
@@ -164,7 +173,7 @@ describe.each(PANTALLAS)('%s', (_nombre, Componente) => {
     const { unmount } = montar(Componente, ancho, alto);
     // Las pantallas montan la sincronización de forma asíncrona: sin esperar
     // se mediría un árbol vacío y la prueba pasaría sin ver nada.
-    await screen.findByRole('header');
+    await screen.findAllByRole('header');
 
     const maximos = valoresDeEstilo(screen.UNSAFE_root, 'maxWidth');
     columnas += maximos.length;
@@ -186,7 +195,7 @@ describe.each(PANTALLAS)('%s', (_nombre, Componente) => {
     // El margen es la mitad de la adaptación en un teléfono pequeño: con el
     // holgado, un iPhone SE pierde 48 de sus 320 puntos de ancho.
     const { unmount } = montar(Componente, ancho, alto);
-    await screen.findByRole('header');
+    await screen.findAllByRole('header');
 
     expect(valoresDeEstilo(screen.UNSAFE_root, 'paddingHorizontal')).toContain(
       medidaDe(ancho, alto).margenLateral,
@@ -200,7 +209,7 @@ describe.each(PANTALLAS)('%s', (_nombre, Componente) => {
     // medio palmo de fondo vacío a la derecha, que es exactamente «estirar la
     // interfaz móvil sin adaptación» con otra forma.
     const { unmount } = montar(Componente, ancho, alto);
-    await screen.findByRole('header');
+    await screen.findAllByRole('header');
 
     const centrados = valoresDeEstilo(screen.UNSAFE_root, 'alignSelf').filter(
       (valor) => valor === 'center',

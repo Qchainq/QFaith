@@ -9,10 +9,11 @@
 // pide confirmar unas palabras al azar.
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Boton } from '@shared/components/Boton';
 import { CampoTexto } from '@shared/components/CampoTexto';
+import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
@@ -52,7 +53,7 @@ export function PantallaFraseRecuperacion({ frase, alConfirmar }: PropsPantallaF
   if (paso === 'mostrar') {
     return (
       <PantallaBase titulo={t('seguridad.fraseRecuperacionTitulo')}>
-        <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
+        <Desplazable separacion="ml">
           <Texto nivel="texto" tono="secundario">
             {t('seguridad.fraseRecuperacionDescripcion')}
           </Texto>
@@ -89,14 +90,14 @@ export function PantallaFraseRecuperacion({ frase, alConfirmar }: PropsPantallaF
             etiqueta={t('seguridad.fraseRecuperacionYaLaGuarde')}
             onPress={() => setPaso('verificar')}
           />
-        </ScrollView>
+        </Desplazable>
       </PantallaBase>
     );
   }
 
   return (
     <PantallaBase titulo={t('seguridad.verificacionTitulo')}>
-      <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
+      <Desplazable separacion="ml">
         <Texto nivel="texto" tono="secundario">
           {t('seguridad.verificacionDescripcion')}
         </Texto>
@@ -138,7 +139,7 @@ export function PantallaFraseRecuperacion({ frase, alConfirmar }: PropsPantallaF
             setTocados({});
           }}
         />
-      </ScrollView>
+      </Desplazable>
     </PantallaBase>
   );
 }

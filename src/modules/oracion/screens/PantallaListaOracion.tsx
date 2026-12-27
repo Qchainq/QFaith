@@ -1,14 +1,19 @@
 // Lista de peticiones. Pantalla pura: recibe datos y devuelve acciones.
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Boton } from '@shared/components/Boton';
+import { Aviso } from '@shared/components/Aviso';
+import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { Insignia } from '@shared/components/Insignia';
+import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { Superficie } from '@shared/components/Superficie';
+import { TarjetaPulsable } from '@shared/components/TarjetaPulsable';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
+import type { NombreTinte } from '@shared/theme/tokens';
 
-import type { Peticion } from '../models/peticion';
+import type { EstadoPeticion, Peticion } from '../models/peticion';
 import { usePeticiones } from '../hooks/useOracion';
 
 export interface PropsPantallaListaOracion {
@@ -16,24 +21,26 @@ export interface PropsPantallaListaOracion {
   readonly alAbrir: (peticion: Peticion) => void;
 }
 
+/** Oliva es el color de las respuestas (Documento 3). */
+const TINTES: Readonly<Record<EstadoPeticion, NombreTinte>> = {
+  active: 'acento',
+  answered: 'oliva',
+  archived: 'neutro',
+};
+
 export function PantallaListaOracion({ alCrear, alAbrir }: PropsPantallaListaOracion) {
   const { t } = useTranslation();
   const tema = useTema();
   const consulta = usePeticiones();
 
   if (consulta.isPending) {
-    return <PantallaBase titulo={t('oracion.titulo')} mensajeVacio={t('oracion.cargando')} />;
+    return <PantallaBase titulo={t('oracion.titulo')} mensajeCargando={t('oracion.cargando')} />;
   }
 
   if (consulta.isError) {
     return (
       <PantallaBase titulo={t('oracion.titulo')}>
-        <Texto nivel="texto" tono="secundario">
-          {t('errores.generico')}
-        </Texto>
-        <View style={{ marginTop: tema.espaciado.lg }}>
-          <Boton etiqueta={t('comun.reintentar')} onPress={() => void consulta.refetch()} />
-        </View>
+        <ErrorDePantalla alReintentar={() => void consulta.refetch()} />
       </PantallaBase>
     );
   }
@@ -41,59 +48,46 @@ export function PantallaListaOracion({ alCrear, alAbrir }: PropsPantallaListaOra
   const { peticiones, ilegibles } = consulta.data;
 
   return (
-    <PantallaBase titulo={t('oracion.titulo')}>
-      <Texto nivel="texto" tono="secundario">
-        {t('oracion.descripcion')}
-      </Texto>
-
-      {ilegibles > 0 ? (
-        <View style={{ marginTop: tema.espaciado.md }}>
-          <Texto nivel="nota" tono="secundario">
-            {t('oracion.ilegibles', { count: ilegibles })}
-          </Texto>
-        </View>
-      ) : null}
-
-      <FlatList
-        style={{ marginTop: tema.espaciado.lg }}
+    <PantallaBase
+      titulo={t('oracion.titulo')}
+      descripcion={t('oracion.descripcion')}
+      accion={{ etiqueta: t('oracion.nueva'), icono: 'anadir', alPulsar: alCrear }}
+    >
+      <Lista
         data={peticiones}
         keyExtractor={(peticion) => peticion.id}
-        ItemSeparatorComponent={() => <View style={{ height: tema.espaciado.md }} />}
-        ListEmptyComponent={
-          <Texto nivel="texto" tono="secundario">
-            {t('oracion.sinPeticiones')}
-          </Texto>
+        ListHeaderComponent={
+          ilegibles > 0 ? (
+            <View style={{ marginBottom: tema.espaciado.md }}>
+              <Aviso texto={t('oracion.ilegibles', { count: ilegibles })} />
+            </View>
+          ) : null
         }
+        ListEmptyComponent={<EstadoVacio icono="oracion" mensaje={t('oracion.sinPeticiones')} />}
         renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={item.titulo}
-            onPress={() => alAbrir(item)}
-          >
-            <Superficie>
-              <Texto nivel="subtitulo">{item.titulo}</Texto>
-              <Texto nivel="nota" tono="secundario">
-                {item.categoria === null
-                  ? t(`oracion.estados.${item.estado}`)
-                  : `${t(`oracion.estados.${item.estado}`)} · ${t(`oracion.categorias.${item.categoria}`)}`}
+          <TarjetaPulsable etiqueta={item.titulo} alPulsar={() => alAbrir(item)}>
+            <Texto nivel="subtitulo">{item.titulo}</Texto>
+            {item.detalle.length === 0 ? null : (
+              <Texto nivel="texto" tono="secundario" numberOfLines={2}>
+                {item.detalle}
               </Texto>
-              {item.detalle.length === 0 ? null : (
-                <Texto nivel="texto" tono="secundario" numberOfLines={2}>
-                  {item.detalle}
-                </Texto>
+            )}
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                gap: tema.espaciado.sm,
+                marginTop: tema.espaciado.sm,
+              }}
+            >
+              <Insignia tinte={TINTES[item.estado]} texto={t(`oracion.estados.${item.estado}`)} />
+              {item.categoria === null ? null : (
+                <Insignia texto={t(`oracion.categorias.${item.categoria}`)} />
               )}
-            </Superficie>
-          </Pressable>
+            </View>
+          </TarjetaPulsable>
         )}
       />
-
-      <View style={[styles.acciones, { paddingVertical: tema.espaciado.md }]}>
-        <Boton etiqueta={t('oracion.nueva')} onPress={alCrear} />
-      </View>
     </PantallaBase>
   );
 }
-
-const styles = StyleSheet.create({
-  acciones: { marginTop: 'auto' },
-});

@@ -23,6 +23,7 @@ export function PulsoContenedor({ hoy = fechaDeHoy() }: PropsPulsoContenedor = {
       guardando={guardar.isPending}
       editando={editando}
       alCambiar={() => setEditando(true)}
+      alDejarDeEditar={() => setEditando(false)}
       alResponder={(estado, nota) => {
         guardar.mutate(
           { fecha: hoy, estado, nota },

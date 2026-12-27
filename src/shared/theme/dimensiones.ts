@@ -114,3 +114,15 @@ export function medidaDe(ancho: number, alto: number): MedidaPantalla {
     seCentra: anchoDeContenido < disponible,
   };
 }
+
+/**
+ * La barra de pestañas flota: no toca el borde.
+ *
+ * Aquí y no en la navegación, porque la pantalla tiene que dejar libre
+ * exactamente lo que la barra ocupa.
+ */
+export const BARRA_PESTANAS = { alto: 66, margenLateral: espaciado.md } as const;
+
+/** Cuánto se levanta del borde, según la franja que reserve el sistema. */
+export const separacionDeLaBarra = (franjaDelSistema: number): number =>
+  Math.max(espaciado.sm + espaciado.xs, franjaDelSistema - espaciado.sm);

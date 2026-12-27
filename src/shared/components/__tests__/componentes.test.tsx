@@ -2,16 +2,24 @@
 // promete y que es fácil romper sin darse cuenta: accesibilidad, estados y
 // que un componente deshabilitado no actúe.
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
+import { LinearGradient } from 'expo-linear-gradient';
 import { fireEvent, screen } from '@testing-library/react-native';
-import { KeyboardAvoidingView, StyleSheet, Text } from 'react-native';
+import { FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { registrarActividad, ultimaActividadMs } from '@shared/services/seguridad/actividad';
+import { ProveedorVolver } from '@shared/navigation/volver';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { Boton } from '../Boton';
 import { CampoTexto } from '../CampoTexto';
+import { Casilla } from '../Casilla';
+import { Desplazable } from '../Desplazable';
 import { Icono } from '../Icono';
+import { Lista } from '../Lista';
+import { Monograma } from '../Monograma';
+import { Opciones } from '../Opciones';
 import { PantallaBase } from '../PantallaBase';
+import { Portada } from '../Portada';
 import { Superficie } from '../Superficie';
 import { Texto } from '../Texto';
 
@@ -221,7 +229,7 @@ describe('Superficie', () => {
     );
 
     const contenedor = screen.getByText('primera línea').parent?.parent;
-    expect(StyleSheet.flatten(contenedor?.props.style)).toMatchObject({ padding: 16, gap: 8 });
+    expect(StyleSheet.flatten(contenedor?.props.style)).toMatchObject({ padding: 20, gap: 8 });
   });
 });
 
@@ -256,20 +264,21 @@ describe('PantallaBase', () => {
   it('dentro de las pestañas, lo último queda por encima de la barra', () => {
     renderizar(
       <BottomTabBarHeightContext.Provider value={83}>
-        <PantallaBase titulo="Diario" mensajeVacio="lo último" />
+        <PantallaBase titulo="Diario" mensajeCargando="lo último" />
       </BottomTabBarHeightContext.Provider>,
     );
 
-    expect(huecoDebajoDe('lo último')).toBe(83 + 8);
+    // La barra, lo que flota sobre la franja del sistema (34 - 8) y un respiro.
+    expect(huecoDebajoDe('lo último')).toBe(83 + 26 + 8);
     // El teclado tapa también la barra: contarla dos veces dejaría un hueco.
     expect(screen.UNSAFE_getByType(KeyboardAvoidingView).props).toMatchObject({
       behavior: 'padding',
-      keyboardVerticalOffset: -83,
+      keyboardVerticalOffset: -(83 + 26),
     });
   });
 
   it('fuera de las pestañas, por encima de la franja del sistema', () => {
-    renderizar(<PantallaBase titulo="Entrar" mensajeVacio="lo último" />);
+    renderizar(<PantallaBase titulo="Entrar" mensajeCargando="lo último" />);
 
     expect(huecoDebajoDe('lo último')).toBe(34 + 8);
   });
@@ -281,14 +290,14 @@ describe('PantallaBase', () => {
   });
 
   it('muestra el estado vacío cuando no hay contenido', () => {
-    renderizar(<PantallaBase titulo="Diario" mensajeVacio="Aquí guardarás tus reflexiones." />);
+    renderizar(<PantallaBase titulo="Diario" mensajeCargando="Aquí guardarás tus reflexiones." />);
 
     expect(screen.getByText('Aquí guardarás tus reflexiones.')).toBeTruthy();
   });
 
   it('el contenido tiene prioridad sobre el estado vacío', () => {
     renderizar(
-      <PantallaBase titulo="Diario" mensajeVacio="vacío">
+      <PantallaBase titulo="Diario" mensajeCargando="vacío">
         <Text>una entrada</Text>
       </PantallaBase>,
     );
@@ -297,8 +306,198 @@ describe('PantallaBase', () => {
     expect(screen.queryByText('vacío')).toBeNull();
   });
 
+  it('sin decirle a dónde, la flecha vuelve a la pantalla de antes', () => {
+    const alVolver = jest.fn();
+    renderizar(
+      <ProveedorVolver alVolver={alVolver}>
+        <PantallaBase titulo="Diario" />
+      </ProveedorVolver>,
+    );
+
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    expect(alVolver).toHaveBeenCalledTimes(1);
+  });
+
+  it('un formulario vuelve a su lista y no a la pantalla de antes', () => {
+    const aLaPortada = jest.fn();
+    const aLaLista = jest.fn();
+    renderizar(
+      <ProveedorVolver alVolver={aLaPortada}>
+        <PantallaBase titulo="Nueva entrada" alVolver={aLaLista} />
+      </ProveedorVolver>,
+    );
+
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    expect(aLaLista).toHaveBeenCalledTimes(1);
+    expect(aLaPortada).not.toHaveBeenCalled();
+  });
+
+  it('en la primera pantalla de una pestaña no hay flecha', () => {
+    renderizar(<PantallaBase titulo="Oración" />);
+    expect(screen.queryByRole('button', { name: 'Volver' })).toBeNull();
+  });
+
+  it('la acción flota, y lo último de la lista se puede subir por encima de ella', () => {
+    const alPulsar = jest.fn();
+    renderizar(
+      <PantallaBase titulo="Diario" accion={{ etiqueta: 'Nueva entrada', alPulsar }}>
+        <Desplazable>
+          <Text>la más antigua</Text>
+        </Desplazable>
+      </PantallaBase>,
+    );
+
+    fireEvent.press(screen.getByRole('button', { name: 'Nueva entrada' }));
+    expect(alPulsar).toHaveBeenCalledTimes(1);
+    // La franja (34 + 8), el botón con su separación (52 + 16) y un respiro.
+    const { contentContainerStyle, style } = screen.UNSAFE_getByType(ScrollView).props;
+    expect(StyleSheet.flatten(contentContainerStyle).paddingBottom).toBe(42 + 68 + 16);
+    expect(StyleSheet.flatten(style).marginBottom).toBe(-42);
+  });
+
+  it('lo que sube se desvanece bajo el título, sin tapar nada mientras está quieto', () => {
+    renderizar(
+      <PantallaBase titulo="Diario">
+        <Desplazable>
+          <Text>una entrada</Text>
+        </Desplazable>
+      </PantallaBase>,
+    );
+    const cuantos = screen.UNSAFE_getAllByType(LinearGradient).length;
+
+    let nodo = screen.UNSAFE_getByType(ScrollView).parent;
+    while (nodo !== null && nodo.props.onLayout === undefined) nodo = nodo.parent;
+    fireEvent(nodo!, 'layout', { nativeEvent: { layout: { y: 90 } } });
+
+    const degradados = screen.UNSAFE_getAllByType(LinearGradient);
+    expect(degradados).toHaveLength(cuantos + 1);
+    const velo = StyleSheet.flatten(degradados.at(-1)?.props.style);
+    const hueco = StyleSheet.flatten(
+      screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle,
+    ).paddingTop;
+    expect(velo).toMatchObject({ height: hueco, top: -hueco, pointerEvents: 'none' });
+  });
+
   it('sin contenido ni mensaje no rompe', () => {
     renderizar(<PantallaBase titulo="Diario" />);
     expect(screen.getByText('Diario')).toBeTruthy();
+  });
+});
+
+describe('Opciones', () => {
+  const FRUTAS = [
+    { valor: 'pera', etiqueta: 'Pera' },
+    { valor: null, etiqueta: 'Ninguna' },
+  ];
+
+  it('cada una dice de qué se elige y cuál está puesta', () => {
+    const alElegir = jest.fn();
+    renderizar(
+      <Opciones<string | null> titulo="Fruta" opciones={FRUTAS} valor={null} alElegir={alElegir} />,
+    );
+
+    const pera = screen.getByRole('button', { name: 'Fruta: Pera' });
+    expect(pera.props.accessibilityState).toMatchObject({ selected: false });
+    expect(
+      screen.getByRole('button', { name: 'Fruta: Ninguna' }).props.accessibilityState,
+    ).toMatchObject({ selected: true });
+
+    fireEvent.press(pera);
+    expect(alElegir).toHaveBeenCalledWith('pera');
+  });
+
+  it('deshabilitadas no actúan y lo anuncian', () => {
+    const alElegir = jest.fn();
+    renderizar(
+      <Opciones<string | null>
+        opciones={FRUTAS}
+        valor={null}
+        alElegir={alElegir}
+        deshabilitado
+        enLinea
+      />,
+    );
+
+    const pera = screen.getByRole('button', { name: 'Pera' });
+    fireEvent.press(pera);
+    expect(alElegir).not.toHaveBeenCalled();
+    expect(pera.props.accessibilityState).toMatchObject({ disabled: true });
+  });
+});
+
+describe('Casilla', () => {
+  it('dice si está hecha con algo más que el color', () => {
+    const alCambiar = jest.fn();
+    const { rerender } = renderizar(
+      <Casilla etiqueta="Leer" marcada={false} alCambiar={alCambiar} />,
+    );
+    expect(screen.UNSAFE_queryAllByType(Icono)).toHaveLength(0);
+    expect(screen.getByRole('checkbox', { name: 'Leer' }).props.accessibilityState).toEqual({
+      checked: false,
+    });
+
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Leer' }));
+    expect(alCambiar).toHaveBeenCalledTimes(1);
+
+    rerender(<Casilla etiqueta="Leer" marcada alCambiar={alCambiar} />);
+    expect(screen.UNSAFE_queryAllByType(Icono)).toHaveLength(1);
+    expect(screen.getByRole('checkbox', { name: 'Leer' }).props.accessibilityState).toEqual({
+      checked: true,
+    });
+  });
+});
+
+describe('Portada', () => {
+  it('se pulsa entera y el lector dice qué pasará', () => {
+    const alPulsar = jest.fn();
+    renderizar(
+      <Portada
+        rotulo="Hoy"
+        titulo="¿Cómo estás?"
+        detalle="Puedes saltarlo."
+        invitacion="Responder"
+        alPulsar={alPulsar}
+      />,
+    );
+
+    const portada = screen.getByRole('button', { name: '¿Cómo estás?' });
+    expect(portada.props.accessibilityHint).toBe('Puedes saltarlo. Responder');
+    fireEvent.press(portada);
+    expect(alPulsar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Lista', () => {
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('con «sigueLoUltimo» a %s, baja sola %s veces al crecer', (sigueLoUltimo, veces) => {
+    renderizar(
+      <Lista
+        data={['hola']}
+        renderItem={({ item }) => <Text>{item}</Text>}
+        sigueLoUltimo={sigueLoUltimo}
+      />,
+    );
+    const lista = screen.UNSAFE_getByType(FlatList);
+    const bajar = jest.spyOn(lista.instance as FlatList, 'scrollToEnd').mockReturnValue();
+
+    fireEvent(lista, 'contentSizeChange', 320, 900);
+    expect(bajar).toHaveBeenCalledTimes(veces);
+  });
+});
+
+describe('Monograma', () => {
+  it.each([
+    ['ana', 'A'],
+    ['  élida', 'É'],
+    ['𝒜na', '𝒜'],
+  ])('de «%s» enseña %s', (nombre, inicial) => {
+    renderizar(<Monograma nombre={nombre} />);
+    expect(screen.getByText(inicial, { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('sin nombre no rompe', () => {
+    expect(() => renderizar(<Monograma nombre="" />)).not.toThrow();
   });
 });

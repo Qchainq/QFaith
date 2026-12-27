@@ -5,14 +5,13 @@
 // pasó, y cortarlo sería decidir por él cuánto merece la pena recordar.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
 
-import { Boton } from '@shared/components/Boton';
+import { AccionesFormulario } from '@shared/components/AccionesFormulario';
+import { Aviso } from '@shared/components/Aviso';
+import { Desplazable } from '@shared/components/Desplazable';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
-import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { BorradorMemorial, Memorial } from '../models/memorial';
 
@@ -36,7 +35,6 @@ export function PantallaEditarMemorial({
   alEliminar,
 }: PropsPantallaEditarMemorial) {
   const { t } = useTranslation();
-  const tema = useTema();
 
   const [titulo, setTitulo] = useState(memorial?.titulo ?? '');
   const [relato, setRelato] = useState(memorial?.relato ?? '');
@@ -65,12 +63,13 @@ export function PantallaEditarMemorial({
   }
 
   return (
-    <PantallaBase titulo={t('memorial.titulo')}>
-      <ScrollView contentContainerStyle={{ gap: tema.espaciado.md }}>
+    <PantallaBase
+      titulo={id === undefined ? t('memorial.nuevo') : t('memorial.titulo')}
+      alVolver={alCancelar}
+    >
+      <Desplazable separacion="ml">
         {memorial?.peticionId === undefined || memorial.peticionId === null ? null : (
-          <Texto nivel="nota" tono="tenue">
-            {t('memorial.desdeOracion')}
-          </Texto>
+          <Aviso icono="oracion" texto={t('memorial.desdeOracion')} />
         )}
 
         <CampoTexto
@@ -84,6 +83,7 @@ export function PantallaEditarMemorial({
           value={relato}
           onChangeText={setRelato}
           multiline
+          numberOfLines={6}
         />
         <CampoTexto
           etiqueta={t('memorial.campoPersonas')}
@@ -97,23 +97,20 @@ export function PantallaEditarMemorial({
           autoCapitalize="none"
         />
 
-        <Boton
-          etiqueta={guardando ? t('memorial.guardando') : t('memorial.guardar')}
-          onPress={() => void guardar()}
-          cargando={guardando}
+        <AccionesFormulario
+          guardar={{
+            etiqueta: guardando ? t('memorial.guardando') : t('memorial.guardar'),
+            alPulsar: () => void guardar(),
+            cargando: guardando,
+          }}
+          cancelar={{ etiqueta: t('memorial.cancelar'), alPulsar: alCancelar }}
+          eliminar={
+            alEliminar === undefined || id === undefined
+              ? undefined
+              : { etiqueta: t('memorial.eliminar'), alPulsar: () => void alEliminar(id) }
+          }
         />
-        <Boton variante="texto" etiqueta={t('memorial.cancelar')} onPress={alCancelar} />
-
-        {alEliminar === undefined || id === undefined ? null : (
-          <View>
-            <Boton
-              variante="texto"
-              etiqueta={t('memorial.eliminar')}
-              onPress={() => void alEliminar(id)}
-            />
-          </View>
-        )}
-      </ScrollView>
+      </Desplazable>
     </PantallaBase>
   );
 }

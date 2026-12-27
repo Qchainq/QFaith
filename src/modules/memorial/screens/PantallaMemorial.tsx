@@ -4,10 +4,16 @@
 // memoriales sin fecha van en su propio tramo al final, nunca repartidos en
 // un año que nadie eligió.
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { Insignia } from '@shared/components/Insignia';
+import { Lista } from '@shared/components/Lista';
+import { Opciones } from '@shared/components/Opciones';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Pulsable } from '@shared/components/Pulsable';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
@@ -42,105 +48,77 @@ export function PantallaMemorial({
   const legible = useFechaLegible();
 
   if (cargando) {
-    return <PantallaBase titulo={t('memorial.titulo')} mensajeVacio={t('memorial.cargando')} />;
+    return <PantallaBase titulo={t('memorial.titulo')} mensajeCargando={t('memorial.cargando')} />;
   }
 
   return (
-    <PantallaBase titulo={t('memorial.titulo')}>
-      <Texto nivel="texto" tono="secundario">
-        {t('memorial.descripcion')}
-      </Texto>
-
-      {ilegibles > 0 ? (
-        <View style={{ marginTop: tema.espaciado.sm }}>
-          <Texto nivel="nota" tono="secundario">
-            {t('memorial.ilegibles', { count: ilegibles })}
-          </Texto>
-        </View>
-      ) : null}
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginTop: tema.espaciado.md }}
-      >
-        <Boton
-          variante={soloFavoritos ? 'texto' : 'primario'}
-          etiqueta={t('memorial.todos')}
-          onPress={() => alFiltrar(false)}
-        />
-        <View style={{ marginLeft: tema.espaciado.sm }}>
-          <Boton
-            variante={soloFavoritos ? 'primario' : 'texto'}
-            etiqueta={t('memorial.favoritos')}
-            onPress={() => alFiltrar(true)}
-          />
-        </View>
-      </ScrollView>
-
-      <FlatList
-        style={{ marginTop: tema.espaciado.md }}
+    <PantallaBase
+      titulo={t('memorial.titulo')}
+      descripcion={t('memorial.descripcion')}
+      accion={{ etiqueta: t('memorial.nuevo'), icono: 'memorial', alPulsar: alCrear }}
+    >
+      <Lista
+        separacion="lg"
         data={tramos}
         keyExtractor={(tramo) => tramo.ano ?? 'sin-fecha'}
-        ItemSeparatorComponent={() => <View style={{ height: tema.espaciado.lg }} />}
+        ListHeaderComponent={
+          <View style={{ gap: tema.espaciado.md, marginBottom: tema.espaciado.md }}>
+            {ilegibles > 0 ? <Aviso texto={t('memorial.ilegibles', { count: ilegibles })} /> : null}
+            <Opciones
+              opciones={[
+                { valor: 'todos', etiqueta: t('memorial.todos') },
+                { valor: 'favoritos', etiqueta: t('memorial.favoritos') },
+              ]}
+              valor={soloFavoritos ? 'favoritos' : 'todos'}
+              alElegir={(valor) => alFiltrar(valor === 'favoritos')}
+            />
+          </View>
+        }
         ListEmptyComponent={
-          <Texto nivel="texto" tono="secundario">
-            {t('memorial.sinMemoriales')}
-          </Texto>
+          <EstadoVacio icono="memorial" tinte="dorado" mensaje={t('memorial.sinMemoriales')} />
         }
         renderItem={({ item: tramo }) => (
-          <View>
-            <Texto nivel="subtitulo">{tramo.ano ?? t('memorial.sinFecha')}</Texto>
+          <View style={{ gap: tema.espaciado.sm + tema.espaciado.xs }}>
+            <Texto nivel="tituloSecundario" espiritual tono="secundario">
+              {tramo.ano ?? t('memorial.sinFecha')}
+            </Texto>
 
             {tramo.memoriales.map((memorial) => (
-              <View key={memorial.id} style={{ marginTop: tema.espaciado.sm }}>
-                <Superficie>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={memorial.titulo}
-                    onPress={() => alAbrir(memorial)}
-                  >
-                    <Texto nivel="subtitulo">{memorial.titulo}</Texto>
-                    {memorial.ocurrioEl === null ? null : (
-                      <Texto nivel="nota" tono="tenue">
-                        {legible(memorial.ocurrioEl)}
-                      </Texto>
-                    )}
-                    <Texto nivel="texto" tono="secundario" numberOfLines={3}>
-                      {memorial.relato}
+              <Superficie key={memorial.id} separacion="sm">
+                <Pulsable
+                  accessibilityLabel={memorial.titulo}
+                  onPress={() => alAbrir(memorial)}
+                  estiloInterior={{ gap: tema.espaciado.xs }}
+                >
+                  {memorial.ocurrioEl === null ? null : (
+                    <Texto nivel="nota" tono="tenue">
+                      {legible(memorial.ocurrioEl)}
                     </Texto>
-                    {memorial.peticionId === null ? null : (
-                      <Texto nivel="nota" tono="tenue">
-                        {t('memorial.desdeOracion')}
-                      </Texto>
-                    )}
-                  </Pressable>
+                  )}
+                  <Texto nivel="subtitulo">{memorial.titulo}</Texto>
+                  <Texto nivel="texto" tono="secundario" numberOfLines={3}>
+                    {memorial.relato}
+                  </Texto>
+                  {memorial.peticionId === null ? null : (
+                    <View style={{ marginTop: tema.espaciado.xs }}>
+                      <Insignia tinte="dorado" texto={t('memorial.desdeOracion')} />
+                    </View>
+                  )}
+                </Pulsable>
 
-                  <View style={{ marginTop: tema.espaciado.sm }}>
-                    <Boton
-                      variante="texto"
-                      etiqueta={
-                        memorial.favorito
-                          ? t('memorial.quitarFavorito')
-                          : t('memorial.marcarFavorito')
-                      }
-                      onPress={() => alAlternarFavorito(memorial.id)}
-                    />
-                  </View>
-                </Superficie>
-              </View>
+                <Boton
+                  variante={memorial.favorito ? 'secundario' : 'texto'}
+                  icono="suscripcion"
+                  etiqueta={
+                    memorial.favorito ? t('memorial.quitarFavorito') : t('memorial.marcarFavorito')
+                  }
+                  onPress={() => alAlternarFavorito(memorial.id)}
+                />
+              </Superficie>
             ))}
           </View>
         )}
       />
-
-      <View style={[styles.acciones, { paddingVertical: tema.espaciado.md }]}>
-        <Boton etiqueta={t('memorial.nuevo')} onPress={alCrear} />
-      </View>
     </PantallaBase>
   );
 }
-
-const styles = StyleSheet.create({
-  acciones: { marginTop: 'auto' },
-});

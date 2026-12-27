@@ -5,15 +5,19 @@
 // persona está mirando, no gestos rápidos que se puedan hacer sin querer.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
 
+import { AccionesFormulario } from '@shared/components/AccionesFormulario';
+import { Desplazable } from '@shared/components/Desplazable';
+import { Opciones } from '@shared/components/Opciones';
+import { PunteoDorado } from '@shared/components/PunteoDorado';
+import { Seccion } from '@shared/components/Seccion';
+import { Superficie } from '@shared/components/Superficie';
 import { Boton } from '@shared/components/Boton';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
-import { useTema } from '@shared/theme/ProveedorTema';
 
 import {
   CATEGORIAS_PETICION,
@@ -60,7 +64,6 @@ export function PantallaPeticion({
   anotando = false,
 }: PropsPantallaPeticion) {
   const { t } = useTranslation();
-  const tema = useTema();
   const legible = useFechaLegible();
 
   const [titulo, setTitulo] = useState(peticion?.titulo ?? '');
@@ -85,99 +88,63 @@ export function PantallaPeticion({
     }
   }
 
-  /** Rota entre «sin categoría» y las ocho del Documento 11. */
-  const siguienteCategoria = (): void => {
-    if (categoria === null) {
-      setCategoria(CATEGORIAS_PETICION[0] ?? null);
-      return;
-    }
-    const posicion = CATEGORIAS_PETICION.indexOf(categoria);
-    setCategoria(
-      posicion + 1 >= CATEGORIAS_PETICION.length
-        ? null
-        : (CATEGORIAS_PETICION[posicion + 1] ?? null),
-    );
-  };
-
   const activa = peticion === undefined || peticion.estado === 'active';
 
   return (
-    <PantallaBase titulo={peticion === undefined ? t('oracion.nueva') : t('oracion.editar')}>
-      <ScrollView keyboardShouldPersistTaps="handled">
+    <PantallaBase
+      titulo={peticion === undefined ? t('oracion.nueva') : t('oracion.editar')}
+      alVolver={alCancelar}
+    >
+      <Desplazable separacion="ml">
         <CampoTexto
           etiqueta={t('oracion.campoTitulo')}
           value={titulo}
           onChangeText={setTitulo}
           autoCapitalize="sentences"
         />
-
-        <View style={{ marginTop: tema.espaciado.md }}>
-          <CampoTexto
-            etiqueta={t('oracion.campoDetalle')}
-            value={detalle}
-            onChangeText={setDetalle}
-            multiline
-            numberOfLines={6}
-            autoCapitalize="sentences"
-          />
-        </View>
-
-        <View style={{ marginTop: tema.espaciado.md }}>
-          <CampoTexto
-            etiqueta={t('oracion.campoPersonas')}
-            value={personas}
-            onChangeText={setPersonas}
-            ayuda={t('oracion.ayudaPersonas')}
-            autoCapitalize="words"
-          />
-        </View>
-
-        <View style={{ marginTop: tema.espaciado.md }}>
-          <Boton
-            variante="secundario"
-            etiqueta={`${t('oracion.campoCategoria')}: ${
-              categoria === null ? t('oracion.sinCategoria') : t(`oracion.categorias.${categoria}`)
-            }`}
-            onPress={siguienteCategoria}
-          />
-        </View>
-
-        {error === null ? null : (
-          <View style={{ marginTop: tema.espaciado.md }}>
-            <Texto nivel="nota" tono="error" accessibilityLiveRegion="polite">
-              {t(error)}
-            </Texto>
-          </View>
-        )}
-
-        <View style={{ marginTop: tema.espaciado.lg }}>
-          <Boton
-            etiqueta={t('oracion.guardar')}
-            onPress={() => void guardar()}
-            cargando={guardando}
-          />
-        </View>
-
-        <View style={{ marginTop: tema.espaciado.sm }}>
-          <Boton variante="secundario" etiqueta={t('comun.cancelar')} onPress={alCancelar} />
-        </View>
+        <CampoTexto
+          etiqueta={t('oracion.campoDetalle')}
+          value={detalle}
+          onChangeText={setDetalle}
+          multiline
+          numberOfLines={5}
+          autoCapitalize="sentences"
+        />
+        <CampoTexto
+          etiqueta={t('oracion.campoPersonas')}
+          value={personas}
+          onChangeText={setPersonas}
+          ayuda={t('oracion.ayudaPersonas')}
+          autoCapitalize="words"
+        />
+        <Opciones<CategoriaPeticion | null>
+          titulo={t('oracion.campoCategoria')}
+          opciones={[
+            { valor: null, etiqueta: t('oracion.sinCategoria') },
+            ...CATEGORIAS_PETICION.map((valor) => ({
+              valor,
+              etiqueta: t(`oracion.categorias.${valor}`),
+            })),
+          ]}
+          valor={categoria}
+          alElegir={setCategoria}
+        />
 
         {peticion !== undefined && alCambiarEstado !== undefined ? (
-          <View style={{ marginTop: tema.espaciado.lg }}>
+          <Superficie relleno="md" separacion="xs">
             {activa ? (
               <>
                 <Boton
                   variante="secundario"
+                  icono="hecho"
                   etiqueta={t('oracion.marcarRespondida')}
                   onPress={() => void alCambiarEstado('answered')}
                 />
-                <View style={{ marginTop: tema.espaciado.sm }}>
-                  <Boton
-                    variante="texto"
-                    etiqueta={t('oracion.archivar')}
-                    onPress={() => void alCambiarEstado('archived')}
-                  />
-                </View>
+                <Boton
+                  variante="texto"
+                  etiqueta={t('oracion.archivar')}
+                  onPress={() => void alCambiarEstado('archived')}
+                />
               </>
             ) : (
               <Boton
@@ -186,38 +153,38 @@ export function PantallaPeticion({
                 onPress={() => void alCambiarEstado('active')}
               />
             )}
-          </View>
+          </Superficie>
         ) : null}
 
         {/* Los avances solo existen sobre una petición ya guardada: no hay
             dónde colgarlos mientras se está creando. */}
         {peticion !== undefined && alAnotarAvance !== undefined ? (
-          <View style={{ marginTop: tema.espaciado.lg }}>
-            <Texto nivel="subtitulo">{t('oracion.avances')}</Texto>
-
+          <Seccion titulo={t('oracion.avances')}>
             {(avances ?? []).length === 0 ? (
-              <Texto nivel="texto" tono="secundario">
+              <Texto nivel="nota" tono="secundario">
                 {t('oracion.sinAvances')}
               </Texto>
             ) : (
-              (avances ?? []).map((avance) => (
-                <View key={avance.id} style={{ marginTop: tema.espaciado.sm }}>
-                  <Texto nivel="texto">{avance.texto}</Texto>
-                  <Texto nivel="nota" tono="tenue">
-                    {legible(avance.creadoEn)}
-                  </Texto>
-                </View>
-              ))
+              <Superficie separacion="md">
+                {(avances ?? []).map((anotado) => (
+                  // La línea une los avances: es un recorrido.
+                  <PunteoDorado key={anotado.id}>
+                    <Texto nivel="texto">{anotado.texto}</Texto>
+                    <Texto nivel="nota" tono="tenue">
+                      {legible(anotado.creadoEn)}
+                    </Texto>
+                  </PunteoDorado>
+                ))}
+              </Superficie>
             )}
 
-            <View style={{ marginTop: tema.espaciado.sm }}>
-              <CampoTexto
-                etiqueta={t('oracion.campoAvance')}
-                value={avance}
-                onChangeText={setAvance}
-                multiline
-              />
-            </View>
+            <CampoTexto
+              etiqueta={t('oracion.campoAvance')}
+              value={avance}
+              onChangeText={setAvance}
+              multiline
+              numberOfLines={2}
+            />
             <Boton
               variante="secundario"
               etiqueta={anotando ? t('comun.guardando') : t('oracion.guardarAvance')}
@@ -229,19 +196,24 @@ export function PantallaPeticion({
               cargando={anotando}
               deshabilitado={avance.trim().length === 0}
             />
-          </View>
+          </Seccion>
         ) : null}
 
-        {peticion !== undefined && alEliminar !== undefined ? (
-          <View style={{ marginTop: tema.espaciado.md }}>
-            <Boton
-              variante="texto"
-              etiqueta={t('oracion.eliminar')}
-              onPress={() => void alEliminar(peticion.id)}
-            />
-          </View>
-        ) : null}
-      </ScrollView>
+        <AccionesFormulario
+          error={error}
+          guardar={{
+            etiqueta: t('oracion.guardar'),
+            alPulsar: () => void guardar(),
+            cargando: guardando,
+          }}
+          cancelar={{ etiqueta: t('comun.cancelar'), alPulsar: alCancelar }}
+          eliminar={
+            peticion === undefined || alEliminar === undefined
+              ? undefined
+              : { etiqueta: t('oracion.eliminar'), alPulsar: () => void alEliminar(peticion.id) }
+          }
+        />
+      </Desplazable>
     </PantallaBase>
   );
 }

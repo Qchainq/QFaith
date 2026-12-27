@@ -202,14 +202,22 @@ describe('editar el perfil', () => {
   });
 });
 
+/** La opción que el lector de pantalla anuncia como elegida. */
+const elegida = async (name: string) =>
+  waitFor(() =>
+    expect(screen.getByRole('button', { name }).props.accessibilityState).toMatchObject({
+      selected: true,
+    }),
+  );
+
 describe('configuración', () => {
   it('cambiar el tema se guarda', async () => {
     montar();
 
     fireEvent.press(await screen.findByRole('button', { name: 'Configuración' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Tema: El del sistema' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Tema: Claro' }));
 
-    expect(await screen.findByRole('button', { name: 'Tema: Claro' })).toBeTruthy();
+    await elegida('Tema: Claro');
   });
 
   it('la analítica aparece apagada y dice que no incluye lo que escribes', async () => {
@@ -253,11 +261,10 @@ describe('configuración', () => {
     montar();
     fireEvent.press(await screen.findByRole('button', { name: 'Configuración' }));
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Sin avisos desde: 22:00 – 07:00' }));
+    await elegida('Horas sin avisos: 22:00 – 07:00');
+    fireEvent.press(screen.getByRole('button', { name: 'Horas sin avisos: 23:00 – 07:00' }));
 
-    expect(
-      await screen.findByRole('button', { name: 'Sin avisos desde: 23:00 – 07:00' }),
-    ).toBeTruthy();
+    await elegida('Horas sin avisos: 23:00 – 07:00');
   });
 
   it('el techo diario se puede bajar, incluso hasta ninguno', async () => {
@@ -266,13 +273,10 @@ describe('configuración', () => {
     montar();
     fireEvent.press(await screen.findByRole('button', { name: 'Configuración' }));
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Como mucho 3 avisos al día' }));
-    expect(await screen.findByRole('button', { name: 'Como mucho 2 avisos al día' })).toBeTruthy();
+    await elegida('Avisos al día, como mucho: 3');
+    fireEvent.press(screen.getByRole('button', { name: 'Avisos al día, como mucho: Ninguno' }));
 
-    fireEvent.press(screen.getByRole('button', { name: 'Como mucho 2 avisos al día' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Como mucho 1 aviso al día' }));
-
-    expect(await screen.findByRole('button', { name: 'Ningún aviso de este tipo' })).toBeTruthy();
+    await elegida('Avisos al día, como mucho: Ninguno');
   });
 
   it('las novedades nacen apagadas: exigen consentimiento explícito', async () => {
@@ -347,9 +351,9 @@ describe('sin conexión', () => {
     montar();
     await pulsar('Configuración');
     expect(screen.queryByText(GUARDADO_AQUI)).toBeNull();
-    await pulsar('Tema: El del sistema');
+    await pulsar('Tema: Claro');
 
-    expect(await screen.findByRole('button', { name: 'Tema: Claro' })).toBeTruthy();
+    await elegida('Tema: Claro');
     expect(await screen.findByText(GUARDADO_AQUI)).toBeTruthy();
     expect(ajustes.theme).toBe('system');
   });
@@ -387,7 +391,7 @@ describe('sin conexión', () => {
     try {
       montar();
       await pulsar('Configuración');
-      await pulsar('Tema: El del sistema');
+      await pulsar('Tema: Claro');
       await screen.findByText(GUARDADO_AQUI);
 
       red = true;
@@ -453,8 +457,8 @@ describe('con un servidor lento', () => {
     montar(undefined, lento());
 
     fireEvent.press(await screen.findByRole('button', { name: 'Configuración' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Tema: El del sistema' }));
-    expect(await screen.findByRole('button', { name: 'Tema: Claro' })).toBeTruthy();
+    fireEvent.press(await screen.findByRole('button', { name: 'Tema: Claro' }));
+    await elegida('Tema: Claro');
     expect(screen.queryByText(/Guardado en este teléfono/)).toBeNull();
     expect(ajustes.theme).toBe('system');
 

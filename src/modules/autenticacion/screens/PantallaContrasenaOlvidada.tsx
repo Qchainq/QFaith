@@ -4,14 +4,14 @@
 // su dueño, y que alguien use QFaith ya dice algo de esa persona.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
 
+import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { CampoTexto } from '@shared/components/CampoTexto';
+import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
-import { useTema } from '@shared/theme/ProveedorTema';
 
 import type {
   PasoTrasContrasena,
@@ -45,7 +45,6 @@ export function PantallaContrasenaOlvidada({
   alVolver,
 }: PropsPantallaContrasenaOlvidada) {
   const { t } = useTranslation();
-  const tema = useTema();
   const [recuperacion] = useState(crearRecuperacion);
 
   const [paso, setPaso] = useState<'correo' | 'codigo'>('correo');
@@ -104,21 +103,29 @@ export function PantallaContrasenaOlvidada({
 
   const aviso =
     error !== null ? (
-      <Texto nivel="nota" tono="error" accessibilityLiveRegion="polite">
-        {t(error)}
-      </Texto>
+      <Aviso clase="error" texto={t(error)} />
     ) : reenviado ? (
-      <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
-        {t('autenticacion.recuperar.reenviado')}
-      </Texto>
+      <Aviso icono="correo" texto={t('autenticacion.recuperar.reenviado')} />
     ) : null;
 
+  /** Del código se vuelve al correo, y del correo a la pantalla de entrar. */
+  const volver = (): void => {
+    if (paso === 'correo') {
+      alVolver();
+      return;
+    }
+    setError(null);
+    setReenviado(false);
+    setPaso('correo');
+  };
+
   return (
-    <PantallaBase titulo={t('autenticacion.recuperar.titulo')}>
-      <ScrollView
-        contentContainerStyle={{ gap: tema.espaciado.md }}
-        keyboardShouldPersistTaps="handled"
-      >
+    <PantallaBase
+      titulo={t('autenticacion.recuperar.titulo')}
+      alVolver={volver}
+      volverInactivo={ocupado !== null}
+    >
+      <Desplazable separacion="ml">
         {paso === 'correo' ? (
           <>
             <Texto nivel="texto" tono="secundario">
@@ -154,12 +161,6 @@ export function PantallaContrasenaOlvidada({
                 setError(null);
                 setPaso('codigo');
               }}
-            />
-            <Boton
-              etiqueta={t('comun.volver')}
-              variante="texto"
-              deshabilitado={ocupado !== null}
-              onPress={alVolver}
             />
           </>
         ) : (
@@ -215,19 +216,9 @@ export function PantallaContrasenaOlvidada({
               cargando={ocupado === 'pidiendo'}
               onPress={() => void pedir(true)}
             />
-            <Boton
-              etiqueta={t('comun.volver')}
-              variante="texto"
-              deshabilitado={ocupado !== null}
-              onPress={() => {
-                setError(null);
-                setReenviado(false);
-                setPaso('correo');
-              }}
-            />
           </>
         )}
-      </ScrollView>
+      </Desplazable>
     </PantallaBase>
   );
 }

@@ -38,11 +38,11 @@ export function CampoTexto({
     ? tema.colores.error
     : activo
       ? tema.colores.acento
-      : tema.colores.cristalBorde;
+      : tema.colores.separador;
 
   return (
     <View style={{ gap: tema.espaciado.xs }}>
-      <Texto nivel="nota" tono="secundario">
+      <Texto nivel="etiqueta" tono="secundario">
         {etiqueta}
       </Texto>
 
@@ -75,7 +75,14 @@ export function CampoTexto({
             backgroundColor: tema.colores.cristal,
             color: tema.colores.textoPrincipal,
             paddingHorizontal: tema.espaciado.md,
-            paddingVertical: tema.espaciado.sm,
+            paddingVertical: tema.espaciado.sm + tema.espaciado.xs,
+            // iOS no hace caso de `numberOfLines`: sin un alto propio, un campo
+            // para contar algo largo nace del tamaño de una palabra.
+            minHeight:
+              resto.multiline === true
+                ? tema.tipografia.escala.texto.alturaLinea * (resto.numberOfLines ?? 3) +
+                  tema.espaciado.lg
+                : AREA_TACTIL_MINIMA + tema.espaciado.sm,
             fontSize: tema.tipografia.escala.texto.tamano,
             fontFamily: tema.tipografia.familias.texto,
             opacity: deshabilitado ? 0.5 : 1,
@@ -97,9 +104,6 @@ export function CampoTexto({
 }
 
 const styles = StyleSheet.create({
-  campo: {
-    minHeight: AREA_TACTIL_MINIMA,
-    borderWidth: 1,
-  },
+  campo: { borderWidth: 1 },
   variasLineas: { textAlignVertical: 'top' },
 });

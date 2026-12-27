@@ -5,7 +5,8 @@
     "guardar": "Guardar",
     "volver": "Volver",
     "reintentar": "Reintentar",
-    "cargando": "Cargando…"
+    "cargando": "Cargando…",
+    "marca": "QFaith"
   },
   "navegacion": {
     "inicio": "Inicio",
@@ -20,11 +21,31 @@
     "pulso": "Pulso"
   },
   "inicio": {
-    "saludoManana": "Buenos días",
-    "saludoTarde": "Buenas tardes",
-    "saludoNoche": "Buenas noches",
-    "versiculoDelDia": "Versículo de hoy",
-    "sinPendientes": "No tienes nada pendiente hoy."
+    "saludo": {
+      "manana": "Buenos días",
+      "tarde": "Buenas tardes",
+      "noche": "Buenas noches"
+    },
+    "saludoConNombre": {
+      "manana": "Buenos días, {{nombre}}",
+      "tarde": "Buenas tardes, {{nombre}}",
+      "noche": "Buenas noches, {{nombre}}"
+    },
+    "responder": "Responder",
+    "hoyDijiste": "Hoy respondiste",
+    "verPreparado": "Ver lo que hay para hoy",
+    "habitosDeHoy": "Tus hábitos de hoy",
+    "verTodos": "Ver todos",
+    "espacios": "Tus espacios",
+    "accesos": {
+      "diario": "Escribe lo que quieres recordar",
+      "habitos": "A tu ritmo, sin rachas",
+      "memorial": "Lo que no quieres olvidar",
+      "biblioteca": "Todo lo tuyo, por temas",
+      "planes": "Lee cuando estés listo",
+      "sermones": "Tus notas y acciones",
+      "iglesia": "Eventos y grupos"
+    }
   },
   "sincronizacion": {
     "sincronizando": "Sincronizando…",
@@ -154,7 +175,6 @@
     "campoCuerpo": "¿Qué quieres recordar de hoy?",
     "campoEtiquetas": "Etiquetas",
     "ayudaEtiquetas": "Sepáralas con comas. También viajan cifradas.",
-    "campoFecha": "Fecha",
     "campoTipo": "Tipo de entrada",
     "sinEntradas": "Todavía no has escrito nada. Cuando quieras, aquí te espera.",
     "cargando": "Abriendo tu diario…",
@@ -446,7 +466,6 @@
     "seguridad": "Seguridad",
     "dispositivos": "Dispositivos",
     "cerrarSesion": "Cerrar sesión",
-    "volver": "Volver",
     "tema": {
       "titulo": "Tema",
       "system": "El del sistema",
@@ -466,13 +485,13 @@
       "descargasSoloWifi": "Descargar solo con wifi",
       "vistaPrevia": "Decir de qué es el aviso",
       "vistaPreviaNota": "Con esto encendido, la pantalla bloqueada dirá «Tu momento de oración» en lugar de «Tienes un recordatorio». Nunca muestra lo que has escrito.",
-      "silencio": "Sin avisos desde",
-      "silencioNota": "Hasta las 07:00. Solo los avisos de seguridad de tu cuenta pueden sonar en ese rato.",
-      "maxDiarios_one": "Como mucho {{count}} aviso al día",
-      "maxDiarios_other": "Como mucho {{count}} avisos al día",
-      "maxDiarios_zero": "Ningún aviso de este tipo",
+      "silencio": "Horas sin avisos",
+      "silencioNota": "Solo los avisos de seguridad de tu cuenta pueden sonar en ese rato.",
+      "maxDiarios": "Avisos al día, como mucho",
+      "maxDiariosNinguno": "Ninguno",
       "maxDiariosNota": "Vale para hábitos, oración, lectura y devocional. Puedes pedir menos cuando quieras.",
-      "promocionales": "Novedades de QFaith"
+      "promocionales": "Novedades de QFaith",
+      "silencioDesde": "Sin avisos desde"
     },
     "bloqueo": {
       "titulo": "Bloqueo",
@@ -524,7 +543,11 @@
       "noRevocarEsteDispositivo": "Para salir de este dispositivo, cierra sesión."
     },
     "sinEnviar": "Guardado en este teléfono. Llegará a tus otros dispositivos cuando haya conexión.",
-    "sinDatos": "Este teléfono todavía no ha recibido tus datos. Aparecerán aquí cuando haya conexión."
+    "sinDatos": "Este teléfono todavía no ha recibido tus datos. Aparecerán aquí cuando haya conexión.",
+    "secciones": {
+      "avisos": "Avisos",
+      "datos": "Tus datos"
+    }
   },
   "iglesia": {
     "titulo": "Iglesia",
@@ -624,8 +647,6 @@
       "campoTexto": "¿Qué vas a hacer?",
       "campoFecha": "¿Para cuándo? (AAAA-MM-DD)",
       "sinFecha": "Sin fecha",
-      "marcar": "Ya lo hice",
-      "desmarcar": "Todavía no",
       "hecha": "Hecho"
     },
     "errores": {

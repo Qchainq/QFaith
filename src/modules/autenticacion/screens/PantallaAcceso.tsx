@@ -5,10 +5,12 @@
 // 2), ni registra el correo ni la contraseña en ningún sitio.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { CampoTexto } from '@shared/components/CampoTexto';
+import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -66,11 +68,8 @@ export function PantallaAcceso({
     modo === 'registro' ? t('autenticacion.crearCuenta') : t('autenticacion.iniciarSesion');
 
   return (
-    <PantallaBase titulo={titulo}>
-      <ScrollView
-        contentContainerStyle={{ gap: tema.espaciado.md }}
-        keyboardShouldPersistTaps="handled"
-      >
+    <PantallaBase titulo={titulo} conMarca>
+      <Desplazable separacion="ml">
         <CampoTexto
           etiqueta={t('autenticacion.correo')}
           value={correo}
@@ -95,17 +94,9 @@ export function PantallaAcceso({
           {...(errorContrasena === null ? {} : { error: t(errorContrasena) })}
         />
 
-        {errorGeneral === undefined ? null : (
-          <Texto nivel="nota" tono="error" accessibilityLiveRegion="polite">
-            {t(errorGeneral)}
-          </Texto>
-        )}
+        {errorGeneral === undefined ? null : <Aviso clase="error" texto={t(errorGeneral)} />}
 
-        {aviso === undefined ? null : (
-          <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
-            {t(aviso)}
-          </Texto>
-        )}
+        {aviso === undefined ? null : <Aviso texto={t(aviso)} />}
 
         <Boton
           etiqueta={titulo}
@@ -140,7 +131,7 @@ export function PantallaAcceso({
             {t('autenticacion.dispositivoNuevo')}
           </Texto>
         ) : null}
-      </ScrollView>
+      </Desplazable>
     </PantallaBase>
   );
 }

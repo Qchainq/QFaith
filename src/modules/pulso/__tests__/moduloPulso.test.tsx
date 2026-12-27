@@ -131,6 +131,19 @@ describe('responder', () => {
     expect(await screen.findByText('En paz')).toBeTruthy();
   });
 
+  it('quien no quería cambiarla vuelve a lo que respondió, sin perderlo', async () => {
+    montar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Triste' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Cambiar mi respuesta' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'En paz' }));
+
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+
+    expect(await screen.findByText('Hoy dijiste que estás así:')).toBeTruthy();
+    expect(screen.getByText('Triste')).toBeTruthy();
+  });
+
   it('en un momento difícil sugiere hablar con alguien, sin alarma', async () => {
     montar();
 
