@@ -30,7 +30,7 @@ export interface ProveedorIa {
 }
 
 /** Por qué una respuesta salió como salió. Sirve para probar y para auditar. */
-export type OrigenRespuesta = 'proveedor' | 'crisis' | 'filtrada' | 'sinConexion';
+export type OrigenRespuesta = 'proveedor' | 'crisis' | 'filtrada' | 'sinConexion' | 'sinServicio';
 
 export interface RespuestaAsistente {
   readonly texto: string;

@@ -26,3 +26,11 @@ export const USOS_PROHIBIDOS = [
   'compartir con otro usuario',
   'compartir con la iglesia',
 ] as const;
+
+/**
+ * Lo que admite la función Edge en cada envío.
+ *
+ * Los mismos números están allí, y una prueba comprueba que no se separen.
+ */
+export const MAXIMO_MENSAJES = 40;
+export const MAXIMO_CARACTERES = 8000;

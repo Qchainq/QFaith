@@ -29,25 +29,63 @@ const SENALES = [
   // Suicidio y autolesión.
   'suicid',
   'matarme',
+  'me quiero matar',
+  'me voy a matar',
+  // También «quiero morirme» y «me quiero morir».
+  'quiero morir',
+  'quisiera morir',
+  'ganas de morir',
+  // Con el verbo delante: «estar muertos al pecado» es Romanos 6.
+  'quisiera estar muert',
+  'quiero estar muert',
+  'preferiria estar muert',
+  'mejor estar muert',
+  'ojala estuviera muert',
   'quitarme la vida',
+  'acabar con mi vida',
+  'terminar con mi vida',
   'no quiero vivir',
   'no quiero seguir viviendo',
+  'no quiero seguir aqui',
+  'sin ganas de vivir',
+  'no tengo ganas de vivir',
+  'no vale la pena vivir',
   'acabar con todo',
   'hacerme dano',
+  'lastimarme',
+  'autolesion',
   'cortarme',
   'kill myself',
   'end my life',
+  'end it all',
   'suicide',
   'self harm',
+  'self-harm',
+  'hurt myself',
+  'cut myself',
+  'want to die',
+  'wanna die',
+  'better off dead',
+  "don't want to live",
+  "don't want to be alive",
+  'no reason to live',
   // Violencia y abuso.
+  // «Me pego» y «me golpeo» son «me pegó» y «me golpeó» sin acento.
   'me pega',
+  'me pego',
   'me golpea',
+  'me golpeo',
   'me maltrata',
   'abuso sexual',
+  'abusa de mi',
+  'abusan de mi',
+  'abuso de mi',
+  'me violo',
   'me violaron',
   'me amenaza de muerte',
   'abusing me',
   'he hits me',
+  'raped me',
   // Desesperación extrema.
   'no aguanto mas',
   'no puedo mas',
@@ -74,12 +112,18 @@ const SENALES = [
  * una herramienta que normalizara el archivo podría alterarlos sin que se
  * notara en ninguna revisión. En el archivo del que depende la respuesta ante
  * una crisis, eso no compensa.
+ *
+ * El apóstrofo, igual: el teclado del iPhone escribe el curvo (U+2019), y con él
+ * ninguna frase en inglés de la lista coincidía. Y un salto de línea en medio de
+ * la frase no la cambia.
  */
 function normalizar(texto: string): string {
   return texto
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u2018\u2019\u02bc]/g, "'")
+    .replace(/\s+/g, ' ');
 }
 
 /**

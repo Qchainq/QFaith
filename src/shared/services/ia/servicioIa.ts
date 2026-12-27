@@ -14,7 +14,7 @@
 //      manda nada al proveedor.
 //   3. **Filtro después de recibir.** Una respuesta que incumple los límites
 //      doctrinales se descarta entera.
-import { ErrorApp } from '@shared/errores/erroresApp';
+import { ErrorApp, esErrorApp } from '@shared/errores/erroresApp';
 
 import { hayCrisis } from './deteccionCrisis';
 import { filtrar } from './filtroRespuesta';
@@ -35,6 +35,8 @@ export interface OpcionesServicioIa {
     readonly crisis: string;
     readonly respaldo: string;
     readonly sinConexion: string;
+    /** Hay conexión, pero el servicio no ha contestado. */
+    readonly sinServicio: string;
   };
   /** El usuario autorizó enviar esta conversación al proveedor. */
   readonly autorizadoEnviar: boolean;
@@ -77,9 +79,17 @@ export function crearServicioIa(opciones: OpcionesServicioIa) {
         promptSistema: PROMPT_SISTEMA,
         mensajes,
       });
-    } catch {
-      // Sin conexión o proveedor caído. Se avisa y no se bloquea nada más de
-      // la aplicación (Documento 6).
+    } catch (causa) {
+      // Se avisa y no se bloquea nada más de la aplicación (Documento 6). Con
+      // un servicio caído, hablar de la conexión mandaría a alguien a revisar
+      // una red que funciona.
+      if (esErrorApp(causa) && causa.categoria === 'servidor') {
+        return {
+          texto: opciones.textos.sinServicio,
+          origen: 'sinServicio',
+          categoriaSeguridad: null,
+        };
+      }
       return {
         texto: opciones.textos.sinConexion,
         origen: 'sinConexion',

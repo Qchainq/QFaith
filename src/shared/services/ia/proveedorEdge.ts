@@ -16,8 +16,25 @@
 // El proveedor concreto se cambia sustituyendo la función Edge, sin tocar una
 // sola línea de la aplicación.
 import { configuracion } from '@shared/constants/configuracion';
+import { ErrorApp } from '@shared/errores/erroresApp';
 
-import type { PeticionProveedor, ProveedorIa, RespuestaProveedor } from './tipos';
+import { MAXIMO_CARACTERES, MAXIMO_MENSAJES } from './politicaDatos';
+import type { MensajeIa, PeticionProveedor, ProveedorIa, RespuestaProveedor } from './tipos';
+
+/**
+ * Lo último de la conversación que admite la función, empezando por algo que
+ * dijo la persona.
+ *
+ * La función rechaza entero lo que se pase. Mandar siempre la conversación
+ * completa hacía que, al llegar al máximo, no volviera a haber respuesta.
+ */
+function loUltimo(mensajes: readonly MensajeIa[]): readonly MensajeIa[] {
+  const cola = mensajes.slice(-MAXIMO_MENSAJES);
+  const primero = cola.findIndex((mensaje) => mensaje.rol === 'usuario');
+  return cola
+    .slice(Math.max(0, primero))
+    .map((mensaje) => ({ ...mensaje, texto: mensaje.texto.slice(0, MAXIMO_CARACTERES) }));
+}
 
 export interface OpcionesProveedorEdge {
   /** Token del usuario. Sin sesión no se llama a nada. */
@@ -39,6 +56,21 @@ interface CuerpoRespuesta {
   readonly texto?: unknown;
   readonly referencia?: unknown;
 }
+
+/**
+ * El servicio no ha respondido, o no con algo que sirva.
+ *
+ * Sin detalle del cuerpo: la respuesta de error de un proveedor suele devolver
+ * el texto que provocó el fallo, y eso no puede acabar en un mensaje de error ni
+ * en una traza (invariante 2).
+ */
+const sinServicio = (codigo: string): ErrorApp =>
+  new ErrorApp({
+    codigo,
+    categoria: 'servidor',
+    claveMensaje: 'ia.sinServicio',
+    puedeReintentarse: true,
+  });
 
 export function crearProveedorEdge(opciones: OpcionesProveedorEdge): ProveedorIa {
   const transporte = opciones.transporte ?? fetch;
@@ -66,24 +98,23 @@ export function crearProveedorEdge(opciones: OpcionesProveedorEdge): ProveedorIa
         // ni de ningún otro módulo llega hasta aquí.
         body: JSON.stringify({
           promptSistema: peticion.promptSistema,
-          mensajes: peticion.mensajes,
+          mensajes: loUltimo(peticion.mensajes),
         }),
         signal: corte.signal,
       });
+    } catch (causa) {
+      // Cortada por tardar: la red puede estar bien. Lo demás es no haber
+      // llegado a salir.
+      throw corte.signal.aborted ? sinServicio('IA_SIN_RESPUESTA') : causa;
     } finally {
       clearTimeout(temporizador);
     }
 
-    if (!respuesta.ok) {
-      // Sin detalle del cuerpo: la respuesta de error de un proveedor suele
-      // devolver el texto que provocó el fallo, y eso no puede acabar en un
-      // mensaje de error ni en una traza (invariante 2).
-      throw new Error(`El asistente respondió ${respuesta.status}`);
-    }
+    if (!respuesta.ok) throw sinServicio(`IA_${respuesta.status}`);
 
-    const cuerpo = (await respuesta.json()) as CuerpoRespuesta;
+    const cuerpo = (await respuesta.json().catch(() => ({}))) as CuerpoRespuesta;
     if (typeof cuerpo.texto !== 'string' || cuerpo.texto.trim().length === 0) {
-      throw new Error('El asistente no devolvió texto');
+      throw sinServicio('IA_SIN_TEXTO');
     }
 
     return {

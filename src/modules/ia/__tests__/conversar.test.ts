@@ -5,12 +5,13 @@ import {
   derivarClaves,
   generarClaveMaestra,
 } from '@shared/services/crypto/servicioCriptografia';
-import type { ServicioIa } from '@shared/services/ia/servicioIa';
+import { MAXIMO_CARACTERES } from '@shared/services/ia/politicaDatos';
+import { crearServicioIa, type ServicioIa } from '@shared/services/ia/servicioIa';
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 
 import { crearRepositorioIa } from '../repositories/repositorioIa';
-import { enviarMensaje, listarConversaciones } from '../use-cases/conversar';
+import { enviarMensaje, esDemasiadoLargo, listarConversaciones } from '../use-cases/conversar';
 
 const USUARIO = 'usuario-1';
 
@@ -74,7 +75,7 @@ describe('enviar un mensaje', () => {
       ...TEXTOS,
     });
 
-    const mensajes = await repositorio.mensajesDe(resultado.conversacionId);
+    const mensajes = await repositorio.mensajesDe(resultado.conversacionId ?? '');
     expect(mensajes.map((mensaje) => mensaje.texto)).toEqual([
       'Llevo semanas sin poder rezar.',
       'respaldo',
@@ -116,6 +117,121 @@ describe('enviar un mensaje', () => {
     });
 
     expect(await listarConversaciones(repositorio)).toHaveLength(1);
-    expect(await repositorio.mensajesDe(primero.conversacionId)).toHaveLength(4);
+    expect(await repositorio.mensajesDe(primero.conversacionId ?? '')).toHaveLength(4);
+  });
+});
+
+describe('cuando el teléfono no puede guardar', () => {
+  const SIN_SITIO = new Error('disco lleno');
+  const CRISIS = 'ya no quiero seguir viviendo';
+  /** El de verdad, sin permiso ni proveedor: la ayuda no necesita a ninguno. */
+  const servicioReal = crearServicioIa({
+    proveedor: {
+      responder: async () => {
+        throw new Error('no debería llamarse');
+      },
+    },
+    textos: { crisis: 'ayuda', respaldo: 'r', sinConexion: 'sc', sinServicio: 'ss' },
+    autorizadoEnviar: false,
+  });
+
+  it('sin poder guardar la pregunta no se envía a nadie, y se dice', async () => {
+    const repositorio = { ...montar(), anotarMensaje: jest.fn().mockRejectedValue(SIN_SITIO) };
+    const responder = jest.fn();
+
+    await expect(
+      enviarMensaje({
+        repositorio,
+        servicio: { responder },
+        conversacionId: null,
+        texto: 'Hola',
+        ...TEXTOS,
+      }),
+    ).rejects.toBe(SIN_SITIO);
+    expect(responder).not.toHaveBeenCalled();
+  });
+
+  it('una respuesta que no se guarda llega igual, y la pregunta no se repite', async () => {
+    const real = montar();
+    const repositorio = {
+      ...real,
+      anotarMensaje: (mensaje: Parameters<typeof real.anotarMensaje>[0]) =>
+        mensaje.rol === 'asistente' ? Promise.reject(SIN_SITIO) : real.anotarMensaje(mensaje),
+    };
+
+    const resultado = await enviarMensaje({
+      repositorio,
+      servicio: servicioQueResponde('El Salmo 23 habla de eso.'),
+      conversacionId: null,
+      texto: 'Hola',
+      ...TEXTOS,
+    });
+
+    expect(resultado.pregunta?.texto).toBe('Hola');
+    expect(resultado.respuesta).toBeNull();
+    expect(resultado.sinGuardar?.texto).toBe('El Salmo 23 habla de eso.');
+    expect(await real.mensajesDe(resultado.conversacionId ?? '')).toHaveLength(1);
+  });
+
+  it('lo que sí se guarda no sale como pendiente', async () => {
+    const resultado = await enviarMensaje({
+      repositorio: montar(),
+      servicio: servicioQueResponde('claro'),
+      conversacionId: null,
+      texto: 'Hola',
+      ...TEXTOS,
+    });
+
+    expect(resultado.respuesta?.texto).toBe('claro');
+    expect(resultado.sinGuardar).toBeNull();
+  });
+
+  it.each([
+    ['ni crear la conversación', 'crearConversacion'],
+    ['ni anotar la pregunta', 'anotarMensaje'],
+    ['ni leer lo anterior', 'mensajesDe'],
+  ] as const)('quien pide ayuda la recibe aunque no se pueda %s', async (_nombre, que) => {
+    const repositorio = { ...montar(), [que]: jest.fn().mockRejectedValue(SIN_SITIO) };
+
+    const resultado = await enviarMensaje({
+      repositorio,
+      servicio: servicioReal,
+      conversacionId: null,
+      texto: CRISIS,
+      ...TEXTOS,
+    });
+
+    const dicho = resultado.sinGuardar?.texto ?? resultado.respuesta?.texto;
+    expect(dicho).toBe('ayuda');
+    expect(
+      resultado.sinGuardar?.categoriaSeguridad ?? resultado.respuesta?.categoriaSeguridad,
+    ).toBe('crisis');
+  });
+
+  it('y si no se guardó la pregunta, se sabe', async () => {
+    const repositorio = { ...montar(), anotarMensaje: jest.fn().mockRejectedValue(SIN_SITIO) };
+
+    const resultado = await enviarMensaje({
+      repositorio,
+      servicio: servicioReal,
+      conversacionId: 'la-de-antes',
+      texto: CRISIS,
+      ...TEXTOS,
+    });
+
+    expect(resultado.pregunta).toBeNull();
+    expect(resultado.conversacionId).toBe('la-de-antes');
+  });
+});
+
+describe('lo que no cabe en un envío', () => {
+  it('se sabe antes de enviarlo', () => {
+    expect(esDemasiadoLargo('a'.repeat(MAXIMO_CARACTERES))).toBe(false);
+    expect(esDemasiadoLargo(`  ${'a'.repeat(MAXIMO_CARACTERES)}  `)).toBe(false);
+    expect(esDemasiadoLargo('a'.repeat(MAXIMO_CARACTERES + 1))).toBe(true);
+  });
+
+  it('a quien pide ayuda no se le pide que abrevie', () => {
+    expect(esDemasiadoLargo(`${'a '.repeat(MAXIMO_CARACTERES)} quiero morirme`)).toBe(false);
   });
 });

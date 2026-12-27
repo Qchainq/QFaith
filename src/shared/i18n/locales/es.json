@@ -412,9 +412,15 @@
     "crisis": "Lo que cuentas importa y no deberías pasarlo solo. Habla ahora mismo con alguien: llama a un servicio de emergencias de tu país, o escribe o llama a una persona de confianza que pueda acompañarte hoy. Si hay peligro inmediato, busca ayuda médica ya. Puedo quedarme aquí contigo, pero no puedo sustituir a una persona a tu lado, y aquí no hay nadie leyendo esta conversación.",
     "respaldo": "Prefiero no responder a eso. Puedo acompañarte a mirar lo que dice la Biblia y a pensarlo, pero esa decisión es tuya y de las personas que te conocen.",
     "sinConexion": "Necesito conexión para responder. El resto de la aplicación sigue funcionando.",
+    "sinServicio": "No he podido responder esta vez, y no es por lo que has escrito. Tu mensaje está guardado. Prueba de nuevo en unos minutos.",
     "errores": {
       "sinAutorizacion": "Hace falta tu permiso para enviar esta conversación.",
-      "mensajeVacio": "Escribe algo antes de enviar."
+      "mensajeVacio": "Escribe algo antes de enviar.",
+      "envio": "No pudimos guardar tu mensaje, así que no se ha enviado. Sigue escrito aquí abajo.",
+      "respuestaSinGuardar": "No pudimos guardar esta respuesta en tu teléfono.",
+      "carga": "No pudimos abrir tus conversaciones.",
+      "borrado": "No pudimos borrarlo todo. Inténtalo de nuevo.",
+      "largo": "Es muy largo para enviarlo de una vez. Puedes mandarlo en partes."
     },
     "avisoCrisis": "Esto necesita a una persona, no a una aplicación.",
     "confirmarBorrado": "¿Borrar todas las conversaciones? Pasarán 30 días en la papelera, por si cambias de idea, y después desaparecerán.",

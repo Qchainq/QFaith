@@ -3,8 +3,9 @@
 // que un componente deshabilitado no actúe.
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import { LinearGradient } from 'expo-linear-gradient';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, Text } from 'react-native';
+import { create } from 'zustand';
 
 import { registrarActividad, ultimaActividadMs } from '@shared/services/seguridad/actividad';
 import { ProveedorVolver } from '@shared/navigation/volver';
@@ -15,7 +16,7 @@ import { CampoTexto } from '../CampoTexto';
 import { Casilla } from '../Casilla';
 import { Desplazable } from '../Desplazable';
 import { Icono } from '../Icono';
-import { Lista } from '../Lista';
+import { Lista, type PropsLista } from '../Lista';
 import { Monograma } from '../Monograma';
 import { Opciones } from '../Opciones';
 import { PantallaBase } from '../PantallaBase';
@@ -495,22 +496,121 @@ describe('Portada', () => {
 });
 
 describe('Lista', () => {
-  it.each([
-    [true, 1],
-    [false, 0],
-  ])('con «sigueLoUltimo» a %s, baja sola %s veces al crecer', (sigueLoUltimo, veces) => {
-    renderizar(
-      <Lista
-        data={['hola']}
-        renderItem={({ item }) => <Text>{item}</Text>}
-        sigueLoUltimo={sigueLoUltimo}
-      />,
-    );
-    const lista = screen.UNSAFE_getByType(FlatList);
-    const bajar = jest.spyOn(lista.instance as FlatList, 'scrollToEnd').mockReturnValue();
+  type Cosas = Pick<PropsLista<string>, 'data' | 'sigue'>;
+  const useCosas = create<Cosas>(() => ({ data: [] }));
+  const Conversacion = () => (
+    <Lista {...useCosas()} renderItem={({ item }) => <Text>{item}</Text>} />
+  );
 
-    fireEvent(lista, 'contentSizeChange', 320, 900);
-    expect(bajar).toHaveBeenCalledTimes(veces);
+  function montar(cosas: Cosas) {
+    useCosas.setState(cosas, true);
+    renderizar(<Conversacion />);
+    const lista = screen.UNSAFE_getByType(FlatList);
+    const instancia = lista.instance as FlatList;
+    return {
+      lista,
+      alFinal: jest.spyOn(instancia, 'scrollToEnd').mockReturnValue(),
+      alUltimo: jest.spyOn(instancia, 'scrollToIndex').mockReturnValue(),
+      crece: () => fireEvent(lista, 'contentSizeChange', 320, 900),
+    };
+  }
+
+  it('una lista cualquiera no se mueve sola', () => {
+    const { crece, alFinal, alUltimo } = montar({ data: ['hola', 'adiós'] });
+
+    crece();
+
+    expect(alFinal).not.toHaveBeenCalled();
+    expect(alUltimo).not.toHaveBeenCalled();
+  });
+
+  it('una conversación enseña el principio de lo último, no su final', () => {
+    const { crece, alFinal, alUltimo } = montar({ data: ['hola', 'adiós'], sigue: 'ultimo' });
+
+    crece();
+
+    expect(alUltimo).toHaveBeenCalledWith(expect.objectContaining({ index: 1 }));
+    expect(alFinal).not.toHaveBeenCalled();
+  });
+
+  describe('si lo último aún no se ha medido', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('baja para que se mida y vuelve a probar', () => {
+      const { crece, lista, alFinal, alUltimo } = montar({
+        data: ['hola', 'adiós'],
+        sigue: 'ultimo',
+      });
+      alUltimo.mockImplementationOnce(() => void fireEvent(lista, 'scrollToIndexFailed', {}));
+
+      crece();
+      expect(alFinal).toHaveBeenCalledTimes(1);
+      expect(alUltimo).toHaveBeenCalledTimes(1);
+      jest.advanceTimersByTime(1000);
+
+      expect(alUltimo).toHaveBeenCalledTimes(2);
+    });
+
+    it('no insiste sin fin', () => {
+      const { crece, lista, alUltimo } = montar({ data: ['hola'], sigue: 'ultimo' });
+      alUltimo.mockImplementation(() => void fireEvent(lista, 'scrollToIndexFailed', {}));
+
+      crece();
+      jest.advanceTimersByTime(60_000);
+
+      expect(alUltimo.mock.calls.length).toBeLessThan(30);
+
+      // Con algo nuevo, los intentos vuelven a estar enteros.
+      alUltimo.mockClear();
+      act(() => useCosas.setState({ data: ['hola', 'adiós'] }));
+      crece();
+      jest.advanceTimersByTime(60_000);
+      expect(alUltimo.mock.calls.length).toBeGreaterThan(5);
+    });
+
+    it('deja de insistir si la persona la mueve o si se cierra', () => {
+      const { crece, lista, alUltimo } = montar({ data: ['hola'], sigue: 'ultimo' });
+      alUltimo.mockImplementation(() => void fireEvent(lista, 'scrollToIndexFailed', {}));
+
+      crece();
+      fireEvent(lista, 'scrollBeginDrag');
+      jest.advanceTimersByTime(1000);
+      expect(alUltimo).toHaveBeenCalledTimes(1);
+
+      const pendientes = jest.getTimerCount();
+      act(() => useCosas.setState({ data: ['hola', 'adiós'] }));
+      crece();
+      screen.unmount();
+      expect(jest.getTimerCount()).toBeLessThanOrEqual(pendientes);
+    });
+  });
+
+  it('y baja del todo cuando lo que hay que ver está debajo', () => {
+    const { crece, alFinal } = montar({ data: ['hola'], sigue: 'final' });
+
+    crece();
+
+    expect(alFinal).toHaveBeenCalledTimes(1);
+  });
+
+  it('vacía no tiene a dónde ir', () => {
+    const { crece, alUltimo } = montar({ data: [], sigue: 'ultimo' });
+
+    expect(crece).not.toThrow();
+    expect(alUltimo).not.toHaveBeenCalled();
+  });
+
+  it('no le quita el sitio a quien está leyendo, salvo que haya algo nuevo', () => {
+    const { lista, crece, alUltimo } = montar({ data: ['hola'], sigue: 'ultimo' });
+    fireEvent(lista, 'scrollBeginDrag');
+
+    crece();
+    expect(alUltimo).not.toHaveBeenCalled();
+
+    act(() => useCosas.setState({ data: ['hola', 'adiós'] }));
+    crece();
+    expect(alUltimo).toHaveBeenCalledTimes(1);
   });
 });
 

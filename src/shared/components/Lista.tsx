@@ -1,37 +1,82 @@
 // Lista del Design System: separación, márgenes y qué se ve cuando está vacía.
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { FlatList, View, type FlatListProps } from 'react-native';
 
 import { useHuecos } from '@shared/components/huecos';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { espaciado } from '@shared/theme/tokens';
 
+/** Fotogramas que se espera a que se mida lo último: un tercio de segundo. */
+const MAXIMO_INTENTOS = 20;
+
 export interface PropsLista<T> extends Omit<
   FlatListProps<T>,
-  'style' | 'contentContainerStyle' | 'ItemSeparatorComponent' | 'onContentSizeChange'
+  | 'style'
+  | 'contentContainerStyle'
+  | 'ItemSeparatorComponent'
+  | 'onContentSizeChange'
+  | 'onScrollBeginDrag'
+  | 'onScrollToIndexFailed'
 > {
   readonly separacion?: keyof typeof espaciado;
   /** Falso cuando debajo hay algo fijo, como el campo de una conversación. */
   readonly hastaAbajo?: boolean;
-  /** En una conversación, lo último se ve sin tener que bajar a buscarlo. */
-  readonly sigueLoUltimo?: boolean;
+  /**
+   * En una conversación, qué se ve sin tener que buscarlo: el principio de lo
+   * `ultimo` que se ha dicho, o el `final`, con lo que haya debajo.
+   *
+   * No es lo mismo: bajar siempre al final dejaba fuera de la vista las primeras
+   * líneas de una respuesta larga, y en una crisis son las que dicen qué hacer.
+   */
+  readonly sigue?: 'ultimo' | 'final';
 }
 
-export function Lista<T>({
-  separacion = 'md',
-  hastaAbajo = true,
-  sigueLoUltimo = false,
-  ...resto
-}: PropsLista<T>) {
+export function Lista<T>({ separacion = 'md', hastaAbajo = true, sigue, ...resto }: PropsLista<T>) {
   const lista = useRef<FlatList<T>>(null);
   const tema = useTema();
   const { lateral, reservado, accion } = useHuecos();
   const debajo = hastaAbajo ? reservado : 0;
+  const cuantos = resto.data?.length ?? 0;
+
+  // En cuanto la persona la mueve, se queda donde la deje. Hasta que haya algo
+  // nuevo que enseñar.
+  const movida = useRef(false);
+  const intentos = useRef(0);
+  const espera = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    movida.current = false;
+    intentos.current = 0;
+    return () => cancelAnimationFrame(espera.current ?? 0);
+  }, [sigue, cuantos]);
+
+  const alFinal = (): void => lista.current?.scrollToEnd({ animated: false });
+  const seguir = (): void => {
+    if (sigue === undefined || cuantos === 0 || movida.current) return;
+    if (sigue === 'final') alFinal();
+    else {
+      lista.current?.scrollToIndex({
+        index: cuantos - 1,
+        animated: false,
+        // Lo que ocupa el desvanecido de arriba.
+        viewOffset: tema.espaciado.md,
+      });
+    }
+  };
+
   return (
     <FlatList
       ref={lista}
-      onContentSizeChange={() => {
-        if (sigueLoUltimo) lista.current?.scrollToEnd({ animated: false });
+      onContentSizeChange={seguir}
+      // Lo último aún no se ha medido. Se baja, para que se pinte, y se vuelve a
+      // probar enseguida: que crezca la lista y que se mida lo nuevo son dos
+      // avisos distintos, y pueden llegar en ese orden.
+      onScrollToIndexFailed={() => {
+        alFinal();
+        intentos.current += 1;
+        if (intentos.current <= MAXIMO_INTENTOS) espera.current = requestAnimationFrame(seguir);
+      }}
+      onScrollBeginDrag={() => {
+        movida.current = true;
       }}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}

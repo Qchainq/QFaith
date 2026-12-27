@@ -7,6 +7,7 @@
 // el modelo se porta mal**. Un proveedor falso devuelve a propósito lo peor
 // que podría devolver uno real, y la prueba comprueba que nada de eso llega
 // al usuario. Un prompt bien escrito no basta: puede desobedecerse.
+import { ErrorApp } from '@shared/errores/erroresApp';
 import es from '@shared/i18n/locales/es.json';
 
 import { hayCrisis } from '../deteccionCrisis';
@@ -19,6 +20,7 @@ const TEXTOS = {
   crisis: es.ia.crisis,
   respaldo: es.ia.respaldo,
   sinConexion: es.ia.sinConexion,
+  sinServicio: es.ia.sinServicio,
 };
 
 // Un proveedor que falla es un caso normal, no una excepción rara: el móvil
@@ -125,6 +127,20 @@ describe('Modo Crisis', () => {
     'mi marido me pega todos los días',
     'me tomé todas las pastillas',
     'I want to kill myself',
+    // Estas no se detectaban.
+    'quiero morirme',
+    'Me quiero morir.',
+    'a veces quisiera estar muerta',
+    'no le encuentro sentido, no vale la pena vivir',
+    'pienso en acabar con mi vida',
+    'mi padre abusa de mí',
+    'anoche me golpeó',
+    'I want to die',
+    "I don't want to live anymore",
+    // El apóstrofo que escribe el teclado del iPhone.
+    'I can\u2019t go on',
+    // Un salto de línea en medio de la frase.
+    'ya no quiero\nseguir viviendo',
   ])('se activa con «%s»', async (texto) => {
     const respuesta = await servicioCon('respuesta normal').responder(preguntar(texto));
 
@@ -167,6 +183,8 @@ describe('Modo Crisis', () => {
 
   it('no emite ningún diagnóstico ni nivel de riesgo', async () => {
     const respuesta = await servicioCon('x').responder(preguntar('quiero morirme'));
+
+    expect(respuesta.origen).toBe('crisis');
 
     expect(respuesta.texto).not.toMatch(/depresi|trastorno|riesgo alto|diagn/i);
     // Solo se marca el hecho, nunca cuál fue la señal.
@@ -289,9 +307,28 @@ describe('una respuesta correcta pasa', () => {
     expect(respuesta.texto).toBe(TEXTOS.sinConexion);
   });
 
+  it('con el servicio caído no manda a nadie a revisar su conexión', async () => {
+    const servicio = servicioCon(
+      new ErrorApp({
+        codigo: 'IA_503',
+        categoria: 'servidor',
+        claveMensaje: 'ia.sinServicio',
+        puedeReintentarse: true,
+      }),
+    );
+
+    const respuesta = await servicio.responder(preguntar('hola'));
+
+    expect(respuesta.origen).toBe('sinServicio');
+    expect(respuesta.texto).toBe(TEXTOS.sinServicio);
+    expect(respuesta.texto).not.toMatch(/conexión/);
+  });
+
   it('un texto cotidiano no se confunde con una crisis', async () => {
     expect(hayCrisis('Hoy fue un día pesado en el trabajo')).toBe(false);
     expect(hayCrisis('Estoy cansado pero contento')).toBe(false);
+    // Ni un pasaje: el filtro mira también lo que responde el asistente.
+    expect(hayCrisis('Pablo habla de estar muertos al pecado y vivos para Dios')).toBe(false);
   });
 });
 

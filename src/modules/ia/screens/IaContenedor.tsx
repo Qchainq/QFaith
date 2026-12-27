@@ -20,6 +20,7 @@ import {
   useMensajes,
   useServicioIa,
 } from '../hooks/useIa';
+import { esDemasiadoLargo } from '../use-cases/conversar';
 import { PantallaIa } from './PantallaIa';
 
 export interface PropsIaContenedor {
@@ -48,6 +49,11 @@ export function IaContenedor({ proveedor }: PropsIaContenedor = {}) {
       autorizado={autorizado}
       cargando={mensajes.isPending}
       pensando={enviar.isPending}
+      demasiadoLargo={esDemasiadoLargo(borrador)}
+      falloAlCargar={mensajes.isError || conversaciones.isError}
+      falloAlEnviar={enviar.isError}
+      falloAlBorrar={borrar.isError}
+      sinGuardar={enviar.data?.sinGuardar ?? null}
       borrando={borrar.isPending}
       confirmandoBorrado={confirmandoBorrado}
       alEscribir={setBorrador}
@@ -58,20 +64,30 @@ export function IaContenedor({ proveedor }: PropsIaContenedor = {}) {
         enviar.mutate(borrador, {
           onSuccess: (resultado) => {
             setConversacionId(resultado.conversacionId);
-            setBorrador('');
+            if (resultado.pregunta !== null) setBorrador('');
           },
         });
       }}
+      alReintentarCarga={() => {
+        void mensajes.refetch();
+        void conversaciones.refetch();
+      }}
       alAutorizar={() => setAutorizado(true)}
       alAbrirConversacion={(id) => {
+        // Lo que se estaba escribiendo se queda en el campo. Lo que no se pudo
+        // guardar era de la otra conversación.
+        enviar.reset();
         setConversacionId(id);
-        setBorrador('');
       }}
-      alPedirBorrado={() => setConfirmandoBorrado(true)}
+      alPedirBorrado={() => {
+        borrar.reset();
+        setConfirmandoBorrado(true);
+      }}
       alCancelarBorrado={() => setConfirmandoBorrado(false)}
       alConfirmarBorrado={() => {
         borrar.mutate(undefined, {
           onSuccess: () => {
+            enviar.reset();
             setConfirmandoBorrado(false);
             setConversacionId(null);
           },

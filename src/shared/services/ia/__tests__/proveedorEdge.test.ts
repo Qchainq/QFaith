@@ -3,7 +3,14 @@
 // Lo que se comprueba aquí es sobre todo **lo que no hace**: no lleva ninguna
 // credencial del modelo, no manda más que el prompt y la conversación, y no
 // deja que el texto de un error del proveedor se convierta en un mensaje.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { ErrorApp } from '@shared/errores/erroresApp';
+
+import { MAXIMO_CARACTERES, MAXIMO_MENSAJES } from '../politicaDatos';
 import { crearProveedorEdge } from '../proveedorEdge';
+import type { MensajeIa } from '../tipos';
 
 const PETICION = {
   promptSistema: 'instrucciones',
@@ -71,7 +78,10 @@ describe('proveedor por función Edge', () => {
     // El cuerpo del error de un proveedor suele devolver el texto que provocó
     // el fallo. Ese texto no puede acabar en un mensaje ni en una traza
     // (invariante 2).
-    await expect(proveedor.responder(PETICION)).rejects.toThrow(/^El asistente respondió 400$/);
+    const fallo = await proveedor.responder(PETICION).catch((causa: unknown) => causa);
+    expect(fallo).toBeInstanceOf(ErrorApp);
+    expect(fallo).toMatchObject({ codigo: 'IA_400', categoria: 'servidor' });
+    expect(JSON.stringify([String(fallo), fallo, (fallo as Error).cause])).not.toContain('aguanto');
   });
 
   it('una respuesta vacía se trata como fallo, no como silencio del asistente', async () => {
@@ -80,7 +90,23 @@ describe('proveedor por función Edge', () => {
       transporte: async () => respuesta({ texto: '   ' }),
     });
 
-    await expect(proveedor.responder(PETICION)).rejects.toThrow();
+    await expect(proveedor.responder(PETICION)).rejects.toMatchObject({ categoria: 'servidor' });
+  });
+
+  it('una respuesta que no se entiende es un fallo del servicio, no de la conexión', async () => {
+    const proveedor = crearProveedorEdge({
+      proveerToken: async () => 'token',
+      transporte: async () =>
+        ({
+          ok: true,
+          status: 200,
+          json: async () => {
+            throw new SyntaxError('Unexpected token <');
+          },
+        }) as unknown as Response,
+    });
+
+    await expect(proveedor.responder(PETICION)).rejects.toMatchObject({ categoria: 'servidor' });
   });
 
   it('deja de esperar en lugar de dejar a alguien mirando «Pensando…»', async () => {
@@ -93,7 +119,20 @@ describe('proveedor por función Edge', () => {
         }),
     });
 
-    await expect(proveedor.responder(PETICION)).rejects.toThrow('abortada');
+    // La red puede estar bien: es el servicio el que no contesta.
+    await expect(proveedor.responder(PETICION)).rejects.toMatchObject({ categoria: 'servidor' });
+  });
+
+  it('no llegar a salir no se confunde con un servicio caído', async () => {
+    const proveedor = crearProveedorEdge({
+      proveerToken: async () => 'token',
+      transporte: async () => {
+        throw new TypeError('Network request failed');
+      },
+    });
+
+    const fallo = await proveedor.responder(PETICION).catch((causa: unknown) => causa);
+    expect(fallo).toBeInstanceOf(TypeError);
   });
 
   it('conserva la referencia opaca si el proveedor la da', async () => {
@@ -106,5 +145,64 @@ describe('proveedor por función Edge', () => {
       texto: 'Hola',
       referencia: 'ref-opaca',
     });
+  });
+});
+
+describe('una conversación larga', () => {
+  const conversacion = (cuantos: number): MensajeIa[] =>
+    Array.from({ length: cuantos }, (_, i) => ({
+      rol: i % 2 === 0 ? ('usuario' as const) : ('asistente' as const),
+      texto: `mensaje ${i}`,
+    }));
+
+  async function enviado(mensajes: readonly MensajeIa[]): Promise<readonly MensajeIa[]> {
+    let cuerpo = '';
+    const proveedor = crearProveedorEdge({
+      proveerToken: async () => 'token',
+      transporte: async (_url, init) => {
+        cuerpo = String(init?.body);
+        return respuesta({ texto: 'Hola' });
+      },
+    });
+    await proveedor.responder({ promptSistema: 'instrucciones', mensajes });
+    return (JSON.parse(cuerpo) as { mensajes: MensajeIa[] }).mensajes;
+  }
+
+  it('manda lo último que cabe, y empieza por algo que dijo la persona', async () => {
+    // Una pregunta nueva deja siempre un número impar: el corte cae en una
+    // respuesta, y un proveedor no acepta que empiece por ahí.
+    const mensajes = conversacion(101);
+
+    const recibidos = await enviado(mensajes);
+
+    expect(recibidos.length).toBe(MAXIMO_MENSAJES - 1);
+    expect(recibidos[0]?.rol).toBe('usuario');
+    expect(recibidos.at(-1)).toEqual(mensajes.at(-1));
+  });
+
+  it('la que cabe entera va entera', async () => {
+    const mensajes = conversacion(MAXIMO_MENSAJES - 1);
+
+    expect(await enviado(mensajes)).toEqual(mensajes);
+  });
+
+  it('un mensaje enorme de antes no impide seguir hablando', async () => {
+    const [primero] = await enviado([
+      { rol: 'usuario', texto: 'a'.repeat(MAXIMO_CARACTERES + 1) },
+      { rol: 'asistente', texto: 'Te leo.' },
+      { rol: 'usuario', texto: 'Gracias.' },
+    ]);
+
+    expect(primero?.texto).toHaveLength(MAXIMO_CARACTERES);
+  });
+
+  it('los límites son los mismos que pone la función', () => {
+    const funcion = readFileSync(
+      join(__dirname, '../../../../../supabase/functions/asistente/index.ts'),
+      'utf8',
+    );
+
+    expect(funcion).toContain(`const MAXIMO_MENSAJES = ${MAXIMO_MENSAJES};`);
+    expect(funcion).toContain(`const MAXIMO_CARACTERES = ${MAXIMO_CARACTERES};`);
   });
 });

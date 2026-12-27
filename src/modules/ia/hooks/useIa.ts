@@ -62,6 +62,7 @@ export function useServicioIa(autorizadoEnviar: boolean, proveedor?: ProveedorIa
           crisis: t('ia.crisis'),
           respaldo: t('ia.respaldo'),
           sinConexion: t('ia.sinConexion'),
+          sinServicio: t('ia.sinServicio'),
         },
         autorizadoEnviar,
       }),
@@ -112,10 +113,11 @@ export function useEnviarMensaje(parametros: {
         servicio: parametros.servicio,
         conversacionId: parametros.conversacionId,
         texto,
-        textoRespaldo: t('ia.respaldo'),
+        textoRespaldo: t('ia.sinServicio'),
         textoSinAutorizacion: t('ia.errores.sinAutorizacion'),
       }),
-    onSuccess: refrescar,
+    // También si falla: puede haberse guardado una parte.
+    onSettled: refrescar,
   });
 }
 
@@ -125,6 +127,6 @@ export function useBorrarMemoria() {
 
   return useMutation({
     mutationFn: () => borrarMemoria(repositorio),
-    onSuccess: refrescar,
+    onSettled: refrescar,
   });
 }

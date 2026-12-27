@@ -412,9 +412,15 @@
     "crisis": "What you're sharing matters, and you shouldn't carry it alone. Please talk to someone right now: call an emergency service in your country, or call or message someone you trust who can be with you today. If there's immediate danger, get medical help now. I can stay here with you, but I can't replace a person by your side, and nobody is reading this conversation.",
     "respaldo": "I'd rather not answer that. I can walk with you through what the Bible says and help you think it over, but that decision is yours and belongs with the people who know you.",
     "sinConexion": "I need a connection to reply. The rest of the app keeps working.",
+    "sinServicio": "I couldn't reply this time, and it's not because of what you wrote. Your message is saved. Try again in a few minutes.",
     "errores": {
       "sinAutorizacion": "We need your permission to send this conversation.",
-      "mensajeVacio": "Write something before sending."
+      "mensajeVacio": "Write something before sending.",
+      "envio": "We couldn't save your message, so it wasn't sent. It's still written below.",
+      "respuestaSinGuardar": "We couldn't save this reply on your phone.",
+      "carga": "We couldn't open your conversations.",
+      "borrado": "We couldn't delete everything. Please try again.",
+      "largo": "This is too long to send at once. You can send it in parts."
     },
     "avisoCrisis": "This needs a person, not an app.",
     "confirmarBorrado": "Delete all conversations? They will spend 30 days in the trash, in case you change your mind, and then disappear.",
