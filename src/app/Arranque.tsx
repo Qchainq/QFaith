@@ -17,6 +17,7 @@ import type { ModoAcceso } from '@modules/autenticacion/screens/PantallaAcceso';
 import { VigilanteBloqueo } from '@modules/autenticacion/services/VigilanteBloqueo';
 import {
   bloquearSesion,
+  confirmarCuenta,
   crearCuenta,
   entrarConCuenta,
   reabrirSesion,
@@ -26,6 +27,7 @@ import {
   type DependenciasAcceso,
   type SiguientePaso,
 } from '@modules/autenticacion/use-cases/accesoACuenta';
+import { configuracion } from '@shared/constants/configuracion';
 import { esErrorApp } from '@shared/errores/erroresApp';
 import { pedirDesbloqueoBiometrico } from '@shared/services/keys/almacenSeguro';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
@@ -70,16 +72,69 @@ export function Arranque() {
   const [modo, setModo] = useState<ModoAcceso>('registro');
   const [cargando, setCargando] = useState(false);
   const [errorGeneral, setErrorGeneral] = useState<string | undefined>(undefined);
+  const [porConfirmar, setPorConfirmar] = useState(false);
 
   // El arranque se comprueba una sola vez. Sin esto, cualquier redibujado
   // durante la comprobación la lanzaría otra vez.
   const comprobando = useRef(false);
+
+  const cerrarSesion = useCallback(async (): Promise<void> => {
+    // El contenido desaparece ya, sin esperar a nadie. Mientras el servidor
+    // contesta no se deja entrar otra vez: la salida, que llegaría después,
+    // cerraría la sesión nueva.
+    olvidarSesion();
+    setCargando(true);
+    try {
+      // Cierra la sesión en el servidor y descarta las claves de memoria. Sin
+      // esto, «cerrar sesión» solo cambiaba de pantalla: el token seguía
+      // siendo válido y el contenido privado, descifrable.
+      await salir();
+    } catch {
+      // Si el servidor no responde, la salida local ya está hecha: dejar a
+      // alguien dentro porque no hay red sería peor.
+    } finally {
+      setCargando(false);
+    }
+  }, [olvidarSesion]);
+
+  // Una cuenta que se abrió con lo que había en el teléfono se comprueba con
+  // el servidor en cuanto se puede: al entrar, cada vez que se desbloquea y
+  // cada intervalo, hasta que conteste.
+  useEffect(() => {
+    if (fase !== 'lista' || !porConfirmar || usuario === null) return;
+
+    let vigente = true;
+    let reloj: ReturnType<typeof setTimeout> | undefined;
+    const intentar = async (): Promise<void> => {
+      const resultado = await confirmarCuenta(DEPENDENCIAS, usuario);
+      // Ha podido tardar medio minuto: si ya salió o entró otra persona, esta
+      // respuesta no habla de ella.
+      if (!vigente) return;
+      if (resultado === 'sinRespuesta') {
+        reloj = setTimeout(() => void intentar(), configuracion.sincronizacion.intervaloMs);
+        return;
+      }
+      setPorConfirmar(false);
+      if (resultado === 'cerrada') {
+        await cerrarSesion();
+        setModo('inicioSesion');
+        setErrorGeneral(i18n.t('errores.autenticacion'));
+      }
+    };
+    void intentar();
+
+    return () => {
+      vigente = false;
+      clearTimeout(reloj);
+    };
+  }, [fase, porConfirmar, usuario, cerrarSesion]);
 
   const aplicarPaso = useCallback(
     (paso: SiguientePaso): void => {
       switch (paso.tipo) {
         case 'listo':
           abrirSesion(paso.usuario, paso.dispositivoId);
+          setPorConfirmar(paso.porConfirmar === true);
           return;
         case 'mostrarFrase':
           // La sesión no se abre hasta que confirma que la anotó: es la única
@@ -202,19 +257,6 @@ export function Arranque() {
     void consultas.invalidateQueries();
     return true;
   }, [abrirSesion, aplicarPaso, consultas]);
-
-  const cerrarSesion = useCallback(async (): Promise<void> => {
-    try {
-      // Cierra la sesión en el servidor y descarta las claves de memoria. Sin
-      // esto, «cerrar sesión» solo cambiaba de pantalla: el token seguía
-      // siendo válido y el contenido privado, descifrable.
-      await salir();
-    } catch {
-      // Si el servidor no responde, la salida local se hace igualmente: dejar
-      // a alguien dentro porque no hay red sería peor.
-    }
-    olvidarSesion();
-  }, [olvidarSesion]);
 
   const acciones = useMemo<AccionesAutenticacion>(
     () => ({

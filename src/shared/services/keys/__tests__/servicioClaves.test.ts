@@ -10,13 +10,14 @@ import {
   bloquear,
   bloquearTemporalmente,
   claveDeDominio,
-  completarClavesDeDominio,
+  crearClavesQueFaltan,
   clavesDerivadas,
   desbloquear,
   estaDesbloqueada,
-  reabrir,
+  incorporarSobres,
   inicializarCuenta,
   olvidarDispositivo,
+  reabrir,
   restaurarConFrase,
   rotarClaveDeDominio,
   type SobreClavePersistido,
@@ -377,7 +378,7 @@ describe('dominios añadidos después de crear la cuenta', () => {
   // QFaith añade módulos con el tiempo, y cada uno trae su dominio de cifrado.
   // Una cuenta creada antes tiene sobres para los dominios de entonces y para
   // ninguno más: al abrir el módulo nuevo, su clave no está y no puede
-  // escribir nada. Este es el caso que `completarClavesDeDominio` resuelve, y
+  // escribir nada. Este es el caso que `crearClavesQueFaltan` resuelve, y
   // el que se olvidaría hasta que alguien lo sufriera en producción.
 
   /**
@@ -405,14 +406,19 @@ describe('dominios añadidos después de crear la cuenta', () => {
     );
   });
 
-  it('completar las claves crea la que falta y deja el módulo utilizable', async () => {
+  it('crea la que falta y, al incorporarla, el módulo se puede usar', async () => {
     const { sobresClaves } = await nuevaCuenta();
     bloquear();
     await desbloquear(USUARIO, sobresSin(sobresClaves, 'planes'));
 
-    const nuevos = completarClavesDeDominio();
+    const nuevos = crearClavesQueFaltan();
 
     expect(nuevos.map((sobre) => sobre.dominio)).toEqual(['planes']);
+    // Hasta que se incorpora no se puede escribir con ella: si no llegara a
+    // subir, lo escrito se perdería al cerrar la aplicación.
+    expect(() => claveDeDominio('planes')).toThrow();
+
+    incorporarSobres(nuevos);
     const clave = claveDeDominio('planes');
     const vinculo = { ...VINCULO, tipoEntidad: 'reading_progress' };
     const sobre = cifrar({
@@ -431,7 +437,7 @@ describe('dominios añadidos después de crear la cuenta', () => {
     await desbloquear(USUARIO, sobresSin(sobresClaves, 'planes'));
 
     const antes = claveDeDominio('diario').keyId;
-    completarClavesDeDominio();
+    incorporarSobres(crearClavesQueFaltan());
 
     expect(claveDeDominio('diario').keyId).toBe(antes);
   });
@@ -443,7 +449,7 @@ describe('dominios añadidos después de crear la cuenta', () => {
 
     // Se llama en cada arranque: si generara sobres cada vez, la cuenta
     // acumularía claves inútiles y cada una sería una subida de más.
-    expect(completarClavesDeDominio()).toEqual([]);
+    expect(crearClavesQueFaltan()).toEqual([]);
   });
 
   it('el sobre nuevo se puede volver a abrir con la misma clave maestra', async () => {
@@ -452,7 +458,8 @@ describe('dominios añadidos después de crear la cuenta', () => {
     const { sobresClaves } = await nuevaCuenta();
     bloquear();
     await desbloquear(USUARIO, sobresSin(sobresClaves, 'planes'));
-    const nuevos = completarClavesDeDominio();
+    const nuevos = crearClavesQueFaltan();
+    incorporarSobres(nuevos);
     const keyId = claveDeDominio('planes').keyId;
 
     bloquear();
@@ -465,7 +472,7 @@ describe('dominios añadidos después de crear la cuenta', () => {
     await nuevaCuenta();
     bloquear();
 
-    expect(() => completarClavesDeDominio()).toThrow();
+    expect(() => crearClavesQueFaltan()).toThrow();
   });
 });
 
@@ -543,5 +550,26 @@ describe('bloqueo por inactividad', () => {
     bloquear();
 
     expect(await reabrir(USUARIO)).toBe(false);
+  });
+});
+
+describe('sobres que llegan después de abrir', () => {
+  it('añade los dominios que faltaban sin cambiar las claves en uso', async () => {
+    const { sobresClaves } = await nuevaCuenta();
+    const claveAjena = rotarClaveDeDominio('diario');
+    bloquear();
+    await desbloquear(
+      USUARIO,
+      sobresClaves.filter((sobre) => sobre.dominio !== 'planes'),
+    );
+    const enUso = claveDeDominio('diario').keyId;
+    expect(() => claveDeDominio('planes')).toThrow();
+
+    incorporarSobres([...sobresClaves, claveAjena]);
+
+    expect(claveDeDominio('planes').keyId).toBe(
+      sobresClaves.find((sobre) => sobre.dominio === 'planes')?.keyId,
+    );
+    expect(claveDeDominio('diario').keyId).toBe(enUso);
   });
 });

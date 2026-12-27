@@ -1,0 +1,70 @@
+// De esta copia depende que alguien sin cobertura pueda abrir su diario.
+import * as AlmacenSeguro from 'expo-secure-store';
+
+import { DOMINIOS_CIFRADO } from '@shared/services/crypto/tipos';
+
+import {
+  borrarCuentaLocal,
+  guardarCuentaLocal,
+  leerCuentaLocal,
+  type CuentaLocal,
+} from '../cuentaLocal';
+
+const almacen = (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen;
+
+// Con todos los dominios, que es el tamaño real: no cabe en una sola entrada.
+const CUENTA: CuentaLocal = {
+  usuario: { id: 'usuario-1', correo: 'ana@ejemplo.invalid' },
+  dispositivoId: 'dispositivo-1',
+  sobres: DOMINIOS_CIFRADO.map((dominio) => ({
+    keyId: `clave-${dominio}`,
+    dominio,
+    envoltorioBase64: 'x'.repeat(64),
+    nonceBase64: 'y'.repeat(32),
+    keyType: 'contenido',
+    encryptionMethod: 'xchacha20poly1305',
+    keyVersion: 1,
+  })),
+};
+
+beforeEach(() => almacen.clear());
+
+it('devuelve entera la cuenta guardada, aunque no quepa en una entrada', async () => {
+  await guardarCuentaLocal(CUENTA);
+
+  expect(await leerCuentaLocal()).toEqual(CUENTA);
+  for (const valor of almacen.values()) expect(valor.length).toBeLessThanOrEqual(2048);
+});
+
+it('sin nada guardado no hay cuenta', async () => {
+  expect(await leerCuentaLocal()).toBeNull();
+});
+
+it('borrarla no deja ningún trozo', async () => {
+  await guardarCuentaLocal(CUENTA);
+  await borrarCuentaLocal();
+
+  expect(await leerCuentaLocal()).toBeNull();
+  expect(almacen.size).toBe(0);
+});
+
+it.each([
+  ['texto que no es JSON', '{roto'],
+  ['una cuenta sin dispositivo', JSON.stringify({ ...CUENTA, dispositivoId: '' })],
+  ['un dominio desconocido', JSON.stringify(CUENTA).replace('"diario"', '"inventado"')],
+])('con %s cuenta como que no hay', async (_caso, bruto) => {
+  await guardarCuentaLocal(CUENTA);
+  almacen.clear();
+  for (let i = 0; i * 1800 < bruto.length; i += 1) {
+    almacen.set(`qfaith.cuenta_local.${i}`, bruto.slice(i * 1800, (i + 1) * 1800));
+  }
+  almacen.set('qfaith.cuenta_local.n', String(Math.ceil(bruto.length / 1800)));
+
+  expect(await leerCuentaLocal()).toBeNull();
+});
+
+it('si el almacén no responde, no rompe el arranque', async () => {
+  jest.mocked(AlmacenSeguro.getItemAsync).mockRejectedValueOnce(new Error('no disponible'));
+
+  expect(await leerCuentaLocal()).toBeNull();
+});

@@ -1,7 +1,11 @@
 // Este repositorio guarda lo que permite recuperar la cuenta. Un fallo aquí
 // no se nota hasta que alguien pierde el teléfono, así que conviene fijar el
 // formato y los casos raros.
-import { descargarMaterialCuenta, subirMaterialCuenta } from '../repositorioClaves';
+import {
+  descargarMaterialCuenta,
+  subirMaterialCuenta,
+  subirSobresDeClave,
+} from '../repositorioClaves';
 import type { ClienteRest } from '../rest';
 
 const USUARIO = '11111111-1111-4111-8111-111111111111';
@@ -217,5 +221,36 @@ describe('descarga del material', () => {
     ]);
 
     await expect(descargarMaterialCuenta({ rest })).rejects.toThrow();
+  });
+});
+
+describe('sobres de módulos nuevos', () => {
+  const subir = (rest: ClienteRest, sobresClaves = [SOBRE_CLAVE]) =>
+    subirSobresDeClave({ rest, usuarioId: USUARIO, sobresClaves });
+
+  it('los inserta sin pedir resolver conflictos', async () => {
+    const { rest, llamadas } = crearRest([{ estado: 201, filas: [] }]);
+
+    await subir(rest);
+
+    expect(llamadas).toHaveLength(1);
+    expect(llamadas[0]?.ruta).toBe('/user_key_envelopes');
+    expect(llamadas[0]?.cuerpo).toEqual([
+      expect.objectContaining({ user_id: USUARIO, key_id: 'clave-1' }),
+    ]);
+  });
+
+  it('un rechazo del servidor no pasa por éxito', async () => {
+    const { rest } = crearRest([{ estado: 400, filas: [] }]);
+
+    await expect(subir(rest)).rejects.toThrow();
+  });
+
+  it('sin nada que subir no llama al servidor', async () => {
+    const { rest, llamadas } = crearRest([]);
+
+    await subir(rest, []);
+
+    expect(llamadas).toHaveLength(0);
   });
 });

@@ -14,7 +14,13 @@
 // maestra huérfana en el dispositivo apuntando a una cuenta que no existe.
 import { ErrorApp } from '@shared/errores/erroresApp';
 import {
+  borrarCuentaLocal,
+  guardarCuentaLocal,
+  leerCuentaLocal,
+} from '@shared/services/auth/cuentaLocal';
+import {
   cerrarSesion as cerrarSesionRemota,
+  comprobarSesion,
   iniciarSesion as iniciarSesionRemota,
   registrar,
   sesionActual,
@@ -24,12 +30,14 @@ import {
 import {
   bloquear,
   bloquearTemporalmente,
-  completarClavesDeDominio,
+  crearClavesQueFaltan,
   desbloquear,
+  incorporarSobres,
   inicializarCuenta,
   olvidarDispositivo,
   reabrir,
   restaurarConFrase,
+  type SobreClavePersistido,
 } from '@shared/services/keys/servicioClaves';
 import {
   descargarMaterialCuenta,
@@ -59,6 +67,8 @@ export type SiguientePaso =
       readonly usuario: UsuarioSesion;
       /** UUID del dispositivo, que la sincronización necesita para atribuir cambios. */
       readonly dispositivoId: string;
+      /** Se abrió con lo que hay en el teléfono; falta `confirmarCuenta`. */
+      readonly porConfirmar?: true;
     }
   | {
       readonly tipo: 'mostrarFrase';
@@ -89,6 +99,20 @@ function errorAcceso(codigo: string, claveMensaje: string): ErrorApp {
     claveMensaje,
     puedeReintentarse: false,
   });
+}
+
+/**
+ * Deja la cuenta lista para abrirse sin conexión la próxima vez.
+ *
+ * Un fallo no impide entrar: solo significa que el siguiente arranque volverá
+ * a necesitar la red.
+ */
+async function recordarCuenta(
+  usuario: UsuarioSesion,
+  dispositivoId: string,
+  sobres: readonly SobreClavePersistido[],
+): Promise<void> {
+  await guardarCuentaLocal({ usuario, dispositivoId, sobres }).catch(() => undefined);
 }
 
 /** Da de alta el dispositivo y devuelve el UUID con el que sincronizará. */
@@ -139,6 +163,7 @@ export async function crearCuenta(
   }
 
   const dispositivoId = await registrarDispositivo(dependencias, alta.usuario.id);
+  await recordarCuenta(alta.usuario, dispositivoId, material.sobresClaves);
   return {
     tipo: 'mostrarFrase',
     usuario: alta.usuario,
@@ -164,9 +189,12 @@ export async function entrarConCuenta(
 
   const material = await descargarMaterialCuenta({ rest });
   const abierta = await desbloquear(acceso.usuario.id, material.sobresClaves);
-  if (abierta) await completarDominios(rest, acceso.usuario.id);
+  const nuevos = abierta ? await completarDominios(rest, acceso.usuario.id) : [];
 
   const dispositivoId = await registrarDispositivo(dependencias, acceso.usuario.id);
+  if (abierta) {
+    await recordarCuenta(acceso.usuario, dispositivoId, [...material.sobresClaves, ...nuevos]);
+  }
 
   return abierta
     ? { tipo: 'listo', usuario: acceso.usuario, dispositivoId }
@@ -196,36 +224,51 @@ export async function restaurarCuenta(
   });
 
   const dispositivoId = await registrarDispositivo(dependencias, usuario.id);
-  await completarDominios(clienteDe(dependencias), usuario.id);
+  const nuevos = await completarDominios(clienteDe(dependencias), usuario.id);
+  await recordarCuenta(usuario, dispositivoId, [...material.sobresClaves, ...nuevos]);
   return { tipo: 'listo', usuario, dispositivoId };
 }
 
 /**
- * Da a la cuenta las claves de los dominios que no tenía.
+ * Da a la cuenta las claves de los módulos que no existían cuando se creó.
  *
- * QFaith añade módulos, y cada uno trae su dominio de cifrado. Una cuenta
- * creada antes no tiene sobre para el dominio nuevo, y sin él ese módulo no
- * puede escribir nada. La clave se crea aquí, en el dispositivo, porque
- * envolverla requiere la clave de envoltorio y esa nunca sale de aquí.
+ * QFaith añade módulos con el tiempo y cada uno cifra con su propia clave. Las
+ * que falten se crean aquí, y **no se usan hasta que el servidor las tiene**:
+ * una clave que solo vive en la memoria de un teléfono se pierde al cerrarlo,
+ * y con ella todo lo que se hubiera escrito.
  *
- * **Un fallo al subir no impide entrar.** La sesión ya tiene la clave en
- * memoria, así que el módulo funciona igual; lo que queda pendiente es que los
- * demás dispositivos la reciban, y el arranque siguiente lo reintenta. Cortar
- * el acceso a la cuenta entera por esto sería peor que el problema.
+ * Un fallo al subir no impide entrar. Ese módulo se queda sin clave hasta que
+ * haya conexión, y los demás funcionan igual; cortar el acceso a la cuenta
+ * entera por esto sería peor que el problema.
+ *
+ * Solo se puede llamar **después de descargar lo que tiene el servidor**. Dos
+ * dispositivos que estrenaran un módulo cada uno por su cuenta crearían dos
+ * claves distintas para lo mismo, y uno no leería lo del otro.
  */
-async function completarDominios(rest: ClienteRest, usuarioId: string): Promise<void> {
-  const nuevos = completarClavesDeDominio();
-  if (nuevos.length === 0) return;
+async function completarDominios(
+  rest: ClienteRest,
+  usuarioId: string,
+): Promise<readonly SobreClavePersistido[]> {
   try {
+    const nuevos = crearClavesQueFaltan();
+    if (nuevos.length === 0) return nuevos;
     await subirSobresDeClave({ rest, usuarioId, sobresClaves: nuevos });
+    incorporarSobres(nuevos);
+    return nuevos;
   } catch {
     // Nunca se registra qué dominio falló: diría qué módulos usa la persona
     // (invariante 2).
+    return [];
   }
 }
 
 /**
  * Decide a dónde ir al abrir la aplicación.
+ *
+ * **Se abre con lo que hay en el teléfono y no se espera a la red**
+ * (invariante 4). Quien recibe `porConfirmar` llama después, con el contenido
+ * ya en pantalla, a `confirmarCuenta`. Solo se pregunta al servidor si aquí no
+ * hay con qué abrir: una instalación nueva, o la clave maestra perdida.
  *
  * No pide la contraseña si ya hay sesión guardada: lo que falta comprobar es
  * si el contenido privado se puede descifrar en este dispositivo.
@@ -238,12 +281,27 @@ export async function reanudarSesion(
   dependencias: DependenciasAcceso,
   { identificado = false }: { readonly identificado?: boolean } = {},
 ): Promise<SiguientePaso> {
+  const pideIdentificarse = async (usuarioId: string): Promise<boolean> =>
+    !identificado && pideIdentificarseAlAbrir(await leerAjustesBloqueo(usuarioId));
+
+  const local = await leerCuentaLocal();
+  if (local !== null) {
+    const { usuario, dispositivoId, sobres } = local;
+    if (await pideIdentificarse(usuario.id)) {
+      return { tipo: 'bloqueada', usuario };
+    }
+    if (await desbloquear(usuario.id, sobres)) {
+      return { tipo: 'listo', usuario, dispositivoId, porConfirmar: true };
+    }
+  }
+
+  // Desde aquí manda la sesión del servidor, también sobre de quién es la
+  // cuenta: la copia que no se ha podido abrir puede ser de otra persona.
   const usuario = await sesionActual();
   if (usuario === null) {
     return { tipo: 'sinSesion' };
   }
-
-  if (!identificado && pideIdentificarseAlAbrir(await leerAjustesBloqueo(usuario.id))) {
+  if (await pideIdentificarse(usuario.id)) {
     return { tipo: 'bloqueada', usuario };
   }
 
@@ -253,12 +311,59 @@ export async function reanudarSesion(
   if (!abierta) {
     return { tipo: 'restaurarConFrase', usuario };
   }
-  await completarDominios(rest, usuario.id);
+  const nuevos = await completarDominios(rest, usuario.id);
 
-  // Volver a darlo de alta es idempotente y además refresca `last_seen_at`,
-  // que es lo que permite al usuario reconocer sus dispositivos activos.
   const dispositivoId = await registrarDispositivo(dependencias, usuario.id);
+  await recordarCuenta(usuario, dispositivoId, [...material.sobresClaves, ...nuevos]);
   return { tipo: 'listo', usuario, dispositivoId };
+}
+
+/**
+ * Comprueba con el servidor una cuenta que se abrió sin preguntarle.
+ *
+ * Va por detrás, con el contenido ya en pantalla. Devuelve `cerrada` solo si
+ * el servidor **dice** que la sesión no vale: es como se cierra desde lejos la
+ * de un teléfono perdido, y quien llama tiene que echar a quien esté dentro.
+ * No tener red, o que algo falle a medias, no es motivo para echar a nadie;
+ * quien llama lo reintenta.
+ */
+export async function confirmarCuenta(
+  dependencias: DependenciasAcceso,
+  usuario: UsuarioSesion,
+): Promise<'alDia' | 'sinRespuesta' | 'cerrada'> {
+  try {
+    const sesion = await comprobarSesion();
+    if (sesion.tipo === 'sinRespuesta') return 'sinRespuesta';
+    if (sesion.tipo === 'cerrada' || sesion.usuario.id !== usuario.id) return 'cerrada';
+
+    const rest = clienteDe(dependencias);
+    const material = await descargarMaterialCuenta({ rest });
+    incorporarSobres(material.sobresClaves);
+    const nuevos = await completarDominios(rest, usuario.id);
+
+    // Volver a darlo de alta es idempotente y además refresca `last_seen_at`,
+    // que es lo que permite al usuario reconocer sus dispositivos activos.
+    const dispositivoId = await registrarDispositivo(dependencias, usuario.id);
+
+    // Si mientras tanto cerró sesión, la copia ya no está, y volver a
+    // escribirla le dejaría la cuenta abierta en el próximo arranque.
+    const copia = await leerCuentaLocal();
+    if (copia?.usuario.id === usuario.id) {
+      const enElServidor = new Set(material.sobresClaves.map((sobre) => sobre.keyId));
+      await recordarCuenta(usuario, dispositivoId, [
+        // Nunca se tira una clave porque el servidor no la mencione: puede ser
+        // la única copia que queda.
+        ...copia.sobres.filter((sobre) => !enElServidor.has(sobre.keyId)),
+        ...material.sobresClaves,
+        ...nuevos,
+      ]);
+    }
+    return 'alDia';
+  } catch {
+    // Nunca se registra el motivo: puede llevar dentro datos de la cuenta
+    // (invariante 2).
+    return 'sinRespuesta';
+  }
 }
 
 /** Borra las claves de memoria por inactividad, sin cerrar la sesión. */
@@ -328,6 +433,9 @@ async function retirarAvisos(dependencias?: DependenciasSalida): Promise<void> {
 
 export async function salir(dependencias?: DependenciasSalida): Promise<void> {
   bloquear();
+  // Antes que nada que dependa de la red: es lo que impide que la cuenta se
+  // vuelva a abrir sola.
+  await borrarCuentaLocal();
   await retirarAvisos(dependencias);
   await cerrarSesionRemota();
 }
@@ -335,6 +443,7 @@ export async function salir(dependencias?: DependenciasSalida): Promise<void> {
 /** Cierra sesión y borra la clave maestra de este dispositivo. */
 export async function olvidarEsteDispositivo(dependencias?: DependenciasSalida): Promise<void> {
   await olvidarDispositivo();
+  await borrarCuentaLocal();
   await retirarAvisos(dependencias);
   await cerrarSesionRemota();
 }

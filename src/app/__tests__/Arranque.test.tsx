@@ -4,11 +4,12 @@
 //
 // El caso de uso se sustituye por un doble: su lógica tiene sus propias
 // pruebas, y aquí interesa el enrutado, no la red.
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as AutenticacionLocal from 'expo-local-authentication';
 
 import { ErrorApp } from '@shared/errores/erroresApp';
 import { generarFraseRecuperacion } from '@shared/services/crypto/servicioCriptografia';
+import { guardarAjustesBloqueo } from '@shared/services/seguridad/ajustesBloqueo';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { renderizar } from '@shared/testing/renderizar';
 
@@ -21,6 +22,8 @@ const mockAcceso = {
   restaurarCuenta: jest.fn(),
   reabrirSesion: jest.fn(),
   bloquearSesion: jest.fn(),
+  confirmarCuenta: jest.fn(),
+  salir: jest.fn(),
 };
 
 jest.mock('@modules/autenticacion/use-cases/accesoACuenta', () => ({
@@ -30,6 +33,8 @@ jest.mock('@modules/autenticacion/use-cases/accesoACuenta', () => ({
   restaurarCuenta: (...args: never[]) => mockAcceso.restaurarCuenta(...args),
   reabrirSesion: (...args: never[]) => mockAcceso.reabrirSesion(...args),
   bloquearSesion: () => mockAcceso.bloquearSesion(),
+  confirmarCuenta: (...args: never[]) => mockAcceso.confirmarCuenta(...args),
+  salir: (...args: never[]) => mockAcceso.salir(...args),
 }));
 
 const USUARIO = { id: 'abc', correo: 'ana@ejemplo.invalid' };
@@ -94,6 +99,101 @@ describe('primer arranque', () => {
 
     await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('onboarding'));
     expect(mockAcceso.reanudarSesion).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('cuenta abierta sin preguntar al servidor', () => {
+  const PASO = {
+    tipo: 'listo',
+    usuario: USUARIO,
+    dispositivoId: 'dispositivo-1',
+    porConfirmar: true,
+  };
+
+  it('enseña el contenido sin esperar la respuesta', async () => {
+    mockAcceso.reanudarSesion.mockResolvedValue(PASO);
+    mockAcceso.confirmarCuenta.mockReturnValue(new Promise(() => undefined));
+    renderizar(<Arranque />);
+
+    await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('lista'));
+    expect(mockAcceso.confirmarCuenta).toHaveBeenCalledWith(expect.anything(), USUARIO);
+  });
+
+  it('si el servidor dice que la sesión está cerrada, sale y lo explica', async () => {
+    mockAcceso.reanudarSesion.mockResolvedValue(PASO);
+    mockAcceso.confirmarCuenta.mockResolvedValue('cerrada');
+    renderizar(<Arranque />);
+
+    expect(await screen.findByText(/Tu sesión ha caducado/)).toBeTruthy();
+    expect(useEstadoSesion.getState()).toMatchObject({ fase: 'sinSesion', usuario: null });
+    expect(mockAcceso.salir).toHaveBeenCalled();
+  });
+
+  it('sin respuesta sigue dentro y vuelve a preguntar más tarde', async () => {
+    // Sin bloqueo por inactividad, que cortaría la espera.
+    await guardarAjustesBloqueo(USUARIO.id, { pedirAlAbrir: false, segundosDeEspera: 0 });
+    mockAcceso.reanudarSesion.mockResolvedValue(PASO);
+    mockAcceso.confirmarCuenta.mockResolvedValueOnce('sinRespuesta').mockResolvedValueOnce('alDia');
+    jest.useFakeTimers();
+    try {
+      renderizar(<Arranque />);
+      await act(async () => jest.advanceTimersByTimeAsync(0));
+      expect(useEstadoSesion.getState().fase).toBe('lista');
+      expect(mockAcceso.confirmarCuenta).toHaveBeenCalledTimes(1);
+
+      await act(async () => jest.advanceTimersByTimeAsync(5 * 60_000));
+      expect(mockAcceso.confirmarCuenta).toHaveBeenCalledTimes(2);
+
+      // Ya contestó: no se le vuelve a preguntar.
+      await act(async () => jest.advanceTimersByTimeAsync(30 * 60_000));
+      await act(async () => useEstadoSesion.setState({ fase: 'bloqueada' }));
+      await act(async () => useEstadoSesion.setState({ fase: 'lista' }));
+      expect(mockAcceso.confirmarCuenta).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('una respuesta tardía no echa a quien entró después', async () => {
+    let responder: (estado: string) => void = () => undefined;
+    mockAcceso.reanudarSesion.mockResolvedValue(PASO);
+    mockAcceso.confirmarCuenta.mockResolvedValue('alDia').mockReturnValueOnce(
+      new Promise((resolver) => {
+        responder = resolver;
+      }),
+    );
+    renderizar(<Arranque />);
+    await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('lista'));
+
+    act(() => useEstadoSesion.setState({ usuario: { id: 'luis', correo: 'luis@x.invalid' } }));
+    await act(async () => responder('cerrada'));
+
+    expect(useEstadoSesion.getState().fase).toBe('lista');
+    expect(mockAcceso.salir).not.toHaveBeenCalled();
+  });
+});
+
+describe('cerrar sesión', () => {
+  it('quita el contenido al instante y no deja entrar hasta terminar', async () => {
+    let terminar: () => void = () => undefined;
+    mockAcceso.salir.mockReturnValue(
+      new Promise<void>((resolver) => {
+        terminar = resolver;
+      }),
+    );
+    useEstadoSesion.setState({ fase: 'bloqueada', usuario: USUARIO });
+    renderizar(<Arranque />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
+
+    expect(useEstadoSesion.getState().fase).toBe('sinSesion');
+    rellenarYEnviar();
+    expect(mockAcceso.crearCuenta).not.toHaveBeenCalled();
+
+    await act(async () => terminar());
+    mockAcceso.crearCuenta.mockReturnValue(new Promise(() => undefined));
+    fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' }));
+    expect(mockAcceso.crearCuenta).toHaveBeenCalled();
   });
 });
 

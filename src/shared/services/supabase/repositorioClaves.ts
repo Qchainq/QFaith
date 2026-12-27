@@ -147,6 +147,11 @@ export async function subirMaterialCuenta(parametros: {
  * No pasa por `subirMaterialCuenta` porque ahí la recuperación es obligatoria,
  * y aquí no hay nada que cambiar en ella: la clave maestra es la misma de
  * siempre y su sobre de recuperación sigue valiendo.
+ *
+ * Inserta sin más. Solo se le pasan sobres que el servidor no tiene, porque
+ * antes se descarga lo que hay, así que un reintento no duplica nada. Pedía
+ * resolver conflictos por `user_id,key_id`, que no es ninguna restricción de
+ * la tabla, y Postgres rechazaba la petición **siempre**.
  */
 export async function subirSobresDeClave(parametros: {
   readonly rest: ClienteRest;
@@ -157,7 +162,7 @@ export async function subirSobresDeClave(parametros: {
 
   const respuesta = await parametros.rest.peticion({
     metodo: 'POST',
-    ruta: '/user_key_envelopes?on_conflict=user_id,key_id',
+    ruta: '/user_key_envelopes',
     cuerpo: parametros.sobresClaves.map((sobre) => ({
       user_id: parametros.usuarioId,
       key_id: sobre.keyId,
@@ -166,9 +171,6 @@ export async function subirSobresDeClave(parametros: {
       encryption_method: sobre.encryptionMethod,
       key_version: sobre.keyVersion,
     })),
-    // Reintentar tras un corte no puede fallar por encontrarse lo de la vez
-    // anterior.
-    prefer: 'resolution=merge-duplicates',
   });
   if (respuesta.estado >= 400) {
     throw parametros.rest.comoError(respuesta, 'subir:user_key_envelopes');

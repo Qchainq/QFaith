@@ -29,6 +29,8 @@ const mockServidor: { conectado: boolean; sobres: readonly SobreClavePersistido[
 
 jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
   sesionActual: async () => mockUsuario,
+  comprobarSesion: async () =>
+    mockServidor.conectado ? { tipo: 'vigente', usuario: mockUsuario } : { tipo: 'sinRespuesta' },
   tokenAcceso: async () => null,
   cerrarSesion: async () => undefined,
 }));
@@ -128,7 +130,7 @@ describe('al abrir la aplicación', () => {
     expect(estaDesbloqueada()).toBe(true);
   });
 
-  it('sin red lo explica y deja reintentar, en lugar de mandar a la bienvenida', async () => {
+  it('sin red y sin copia de la cuenta lo explica y deja reintentar', async () => {
     mockServidor.conectado = false;
     renderizar(<Arranque />);
     await screen.findByText('QFaith está bloqueado');

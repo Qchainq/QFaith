@@ -239,20 +239,31 @@ function desenvolverSobres(
  * propósito: si un día hace falta rotar la clave de un dominio, una clave
  * derivada obligaría a rotar la maestra con ella.
  *
- * Quien llama debe subir los sobres devueltos. Que la subida falle no rompe
- * nada: la sesión ya tiene la clave en memoria y el intento siguiente vuelve a
- * generarlos.
+ * **Las devuelve sin ponerlas en uso.** Quien llama las sube y, solo cuando el
+ * servidor las tiene, las incorpora con `incorporarSobres`. Usarlas antes es
+ * escribir con una clave que puede no existir mañana: lo escrito quedaría
+ * ilegible para siempre, también para su dueño.
  */
-export function completarClavesDeDominio(): readonly SobreClavePersistido[] {
+export function crearClavesQueFaltan(): readonly SobreClavePersistido[] {
   const actual = exigirSesion();
   const faltan = DOMINIOS_CIFRADO.filter((dominio) => !actual.clavesPorDominio.has(dominio));
-  if (faltan.length === 0) return [];
+  return faltan.map((dominio) => persistirSobre(actual.derivadas, crearClaveContenido(dominio)));
+}
 
-  const nuevas = faltan.map((dominio) => crearClaveContenido(dominio));
-  for (const clave of nuevas) {
-    actual.clavesPorDominio.set(clave.dominio, clave);
+/**
+ * Añade a la sesión abierta las claves de los dominios que le faltaban.
+ *
+ * Son las que acaba de crear `crearClavesQueFaltan`, o las que trae el servidor
+ * cuando la sesión se abrió con la copia de este teléfono y otro dispositivo ya
+ * había estrenado un módulo. Solo añade. Cambiar una clave en uso dejaría ilegible lo que está en pantalla.
+ */
+export function incorporarSobres(sobres: readonly SobreClavePersistido[]): void {
+  const actual = exigirSesion();
+  for (const clave of desenvolverSobres(actual.derivadas, sobres)) {
+    if (!actual.clavesPorDominio.has(clave.dominio)) {
+      actual.clavesPorDominio.set(clave.dominio, clave);
+    }
   }
-  return nuevas.map((clave) => persistirSobre(actual.derivadas, clave));
 }
 
 /**

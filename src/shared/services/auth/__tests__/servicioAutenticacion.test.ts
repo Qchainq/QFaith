@@ -8,9 +8,11 @@ import {
   cerrarSesion,
   iniciarSesion,
   registrar,
+  comprobarSesion,
   sesionActual,
   tokenAcceso,
 } from '../servicioAutenticacion';
+import { almacenamientoSesionSegura } from '../../supabase/almacenamientoSesion';
 
 const mockAuth = {
   signUp: jest.fn(),
@@ -21,6 +23,7 @@ const mockAuth = {
 
 jest.mock('../../supabase/clienteSupabase', () => ({
   clienteSupabase: () => ({ auth: mockAuth }),
+  claveDeSesion: () => 'sesion-guardada',
 }));
 
 const CREDENCIALES = { correo: 'persona@ejemplo.test', contrasena: 'una-contrasena-larga' };
@@ -188,5 +191,65 @@ describe('sesión guardada', () => {
     mockAuth.signOut.mockResolvedValue({ error: null });
 
     await expect(cerrarSesion()).resolves.toBeUndefined();
+  });
+});
+
+describe('salir sin red', () => {
+  beforeEach(() => almacenamientoSesionSegura.setItem('sesion-guardada', 'token'));
+  const guardada = () => almacenamientoSesionSegura.getItem('sesion-guardada');
+
+  it('borra la sesión del teléfono aunque el servidor falle', async () => {
+    // El SDK la deja donde estaba, y al abrir la aplicación seguiría dentro.
+    mockAuth.signOut.mockResolvedValue({ error: { status: 0 } });
+
+    await expect(cerrarSesion()).rejects.toThrow();
+    expect(await guardada()).toBeNull();
+  });
+
+  it('no espera más de cinco segundos', async () => {
+    jest.useFakeTimers();
+    try {
+      mockAuth.signOut.mockReturnValue(new Promise(() => undefined));
+      const salida = expect(cerrarSesion()).rejects.toThrow();
+      await jest.advanceTimersByTimeAsync(5_000);
+      await salida;
+      expect(await guardada()).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+describe('lo que dice el servidor de la sesión', () => {
+  const responde = (session: unknown, error: unknown = null) =>
+    mockAuth.getSession.mockResolvedValue({ data: { session }, error });
+
+  it('vigente', async () => {
+    responde({ access_token: 't', user: USUARIO });
+    await expect(comprobarSesion()).resolves.toEqual({
+      tipo: 'vigente',
+      usuario: { id: USUARIO.id, correo: USUARIO.email },
+    });
+  });
+
+  it.each([
+    ['sin red', { name: 'AuthRetryableFetchError', status: 0 }],
+    ['servidor caído', { name: 'AuthRetryableFetchError', status: 503 }],
+    ['demasiadas peticiones', { status: 429 }],
+    ['una wifi que pide registrarse', { name: 'AuthUnknownError' }],
+  ])('%s no es una sesión cerrada', async (_caso, error) => {
+    responde(null, error);
+    await expect(comprobarSesion()).resolves.toEqual({ tipo: 'sinRespuesta' });
+    await expect(tokenAcceso()).rejects.toMatchObject({ categoria: 'conectividad' });
+  });
+
+  it.each([
+    ['no hay ninguna guardada', null],
+    ['el servidor la rechaza', { status: 400, code: 'refresh_token_not_found' }],
+    ['ya no está autorizada', { status: 403 }],
+  ])('cerrada si %s', async (_caso, error) => {
+    responde(null, error);
+    await expect(comprobarSesion()).resolves.toEqual({ tipo: 'cerrada' });
+    await expect(tokenAcceso()).resolves.toBeNull();
   });
 });
