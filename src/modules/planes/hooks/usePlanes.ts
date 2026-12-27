@@ -217,6 +217,26 @@ export function useCompletarDia() {
   });
 }
 
+/** Corrige lo escrito en un día ya leído. No mueve el plan ni cambia la fecha. */
+export function useReescribirReflexion() {
+  const repositorio = useRepositorioSeguimiento();
+  const { usuarioId } = useSincronizacion();
+  const cliente = useQueryClient();
+
+  return useMutation({
+    mutationFn: (parametros: {
+      readonly inscripcionId: string;
+      readonly numero: number;
+      readonly reflexion: string;
+    }) => repositorio.reescribirReflexion(parametros),
+    onSuccess: ({ inscripcionId }) => {
+      void cliente.invalidateQueries({
+        queryKey: clavesConsulta.progreso(usuarioId, inscripcionId),
+      });
+    },
+  });
+}
+
 export function useCambiarEstadoPlan() {
   const repositorio = useRepositorioSeguimiento();
   const { usuarioId } = useSincronizacion();

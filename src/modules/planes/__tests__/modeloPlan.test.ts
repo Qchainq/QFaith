@@ -27,6 +27,7 @@ const dia = (numero: number, completado: string | null): DiaCompletado => ({
   numero,
   completadoEn: completado,
   reflexion: '',
+  ilegible: false,
 });
 
 describe('cómo avanza un plan', () => {

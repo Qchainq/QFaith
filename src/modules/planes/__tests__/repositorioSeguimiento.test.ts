@@ -365,6 +365,25 @@ describe('la reflexión', () => {
     expect(dia?.completadoEn).toBe(original);
   });
 
+  it('la que no se puede abrir no se da por vacía, y el día sigue leído', async () => {
+    const { repositorio, almacen } = montar();
+    const inscripcion = await repositorio.empezar(PLAN);
+    await repositorio.completarDia({
+      inscripcionId: inscripcion.id,
+      numero: 1,
+      totalDias: 7,
+      reflexion: REFLEXION,
+    });
+    const [dia] = await almacen.listar(TIPO_PROGRESO);
+    if (dia === undefined) throw new Error('No se guardó');
+    await almacen.guardar({ ...dia, sobre: { ...dia.sobre, keyId: 'una-clave-de-antes' } });
+
+    const [leido] = await repositorio.diasDe(inscripcion.id);
+    expect(leido).toMatchObject({ reflexion: '', ilegible: true });
+    expect(leido?.completadoEn).not.toBeNull();
+    expect((await repositorio.leidosPorInscripcion()).get(inscripcion.id)).toBe(1);
+  });
+
   it('el mismo día leído dos veces es un solo registro', async () => {
     const { repositorio, almacen } = montar();
     const inscripcion = await repositorio.empezar(PLAN);

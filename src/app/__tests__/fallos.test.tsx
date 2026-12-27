@@ -229,7 +229,7 @@ async function terminarPlan(): Promise<void> {
   await pulsar(planes.marcarLeido);
   await screen.findByText('Texto del día 2.');
   await pulsar(planes.marcarLeido);
-  await screen.findByRole('button', { name: planes.guardarReflexion });
+  await screen.findByText(planes.leido);
   await pulsar(comun.volver);
   await screen.findByText(planes.estado.completed);
 }
@@ -325,6 +325,18 @@ const ACCIONES: readonly {
     aviso: errores.guardar,
     intacto: () => expect(screen.getByDisplayValue('Me quedo con la calma')).toBeTruthy(),
     hecho: () => screen.getByText('Texto del día 2.'),
+  },
+  {
+    que: 'corregir lo escrito en un día ya leído',
+    llegar: async () => {
+      await terminarPlan();
+      await pulsar(planes.verDiasLeidos);
+      await escribir(planes.loQueEscribiste, 'Lo entiendo mejor ahora');
+    },
+    hacer: () => pulsar(planes.guardarReflexion),
+    aviso: errores.guardar,
+    intacto: () => expect(screen.getByDisplayValue('Lo entiendo mejor ahora')).toBeTruthy(),
+    hecho: () => expect(screen.queryByText(planes.guardarReflexion)).toBeNull(),
   },
   {
     que: 'volver a empezar un plan terminado',
@@ -610,7 +622,7 @@ describe('lo que se dejó atrás', () => {
       donde: 'planes, al mirar uno terminado',
       llegar: terminarPlan,
       fallar: () => pulsar(planes.volverAEmpezar),
-      ir: () => pulsar(planes.verUltimoDia),
+      ir: () => pulsar(planes.verDiasLeidos),
     },
     {
       donde: 'la Biblia',

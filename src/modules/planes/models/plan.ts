@@ -74,6 +74,8 @@ export interface DiaCompletado {
   readonly numero: number;
   readonly completadoEn: string | null;
   readonly reflexion: string;
+  /** Hay algo escrito que aquí no se puede abrir. No es lo mismo que vacío. */
+  readonly ilegible: boolean;
 }
 
 /** Lo único cifrado del módulo. */
@@ -140,13 +142,11 @@ export function posicionEnPlan(inscripcion: Inscripcion, totalDias: number | nul
   if (inscripcion.estado === 'completed') {
     return { clave: 'planes.posicion.completado' as const, valores: {} };
   }
-  return totalDias === null
-    ? {
-        clave: 'planes.posicion.sinTotal' as const,
-        valores: { dia: inscripcion.diaActual },
-      }
-    : {
-        clave: 'planes.posicion.enCurso' as const,
-        valores: { dia: inscripcion.diaActual, total: totalDias },
-      };
+  return posicionDelDia(inscripcion.diaActual, totalDias);
 }
+
+/** Lo mismo de un día cualquiera, para el que se está mirando. */
+export const posicionDelDia = (dia: number, totalDias: number | null) =>
+  totalDias === null
+    ? { clave: 'planes.posicion.sinTotal' as const, valores: { dia } }
+    : { clave: 'planes.posicion.enCurso' as const, valores: { dia, total: totalDias } };

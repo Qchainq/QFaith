@@ -226,17 +226,19 @@ describe('leer un día', () => {
     await pulsar('Continuar');
     fireEvent.changeText(await screen.findByLabelText(/Qué te ha dicho hoy/), REFLEXION);
     await pulsar('Marcar como leído');
-    // Era el último: el plan se queda en él.
-    await screen.findByText('Guardar lo que escribí');
+    // Era el último: el plan se queda en él, y se nota que está leído.
+    expect(await screen.findByText('Leído')).toBeTruthy();
     // Y ya está guardada: salir no tiene nada que preguntar.
     await volver();
-    await pulsar('Ver el último día');
+    await pulsar('Ver los días leídos');
 
     expect(await screen.findByDisplayValue(REFLEXION)).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText('Lo que escribiste'), `${REFLEXION} Y más.`);
     await pulsar('Guardar lo que escribí');
+    await esperarQueSeVaya(() => screen.queryByText('Guardar lo que escribí'));
     await volver();
-    await pulsar('Ver el último día');
-    expect(await screen.findByDisplayValue(REFLEXION)).toBeTruthy();
+    await pulsar('Ver los días leídos');
+    expect(await screen.findByDisplayValue(`${REFLEXION} Y más.`)).toBeTruthy();
   });
 
   it('salir con la reflexión a medias pregunta antes', async () => {
@@ -392,7 +394,7 @@ describe('un plan terminado', () => {
     await pulsar('Continuar');
     fireEvent.changeText(await screen.findByLabelText(/Qué te ha dicho hoy/), REFLEXION);
     await pulsar('Marcar como leído');
-    await screen.findByText('Guardar lo que escribí');
+    await screen.findByText('Leído');
     await volver();
     await screen.findByText(/^Lo terminaste/);
   };
@@ -418,7 +420,7 @@ describe('un plan terminado', () => {
     // Con una en curso no se ofrece empezar otra.
     expect(screen.queryByText('Volver a empezarlo')).toBeNull();
 
-    await pulsar('Ver el último día');
+    await pulsar('Ver los días leídos');
     expect(await screen.findByDisplayValue(REFLEXION)).toBeTruthy();
   });
 
@@ -428,7 +430,7 @@ describe('un plan terminado', () => {
     await terminarlo();
     await pulsar('Volver a empezarlo');
     await pulsar('Marcar como leído');
-    await screen.findByText('Guardar lo que escribí');
+    await screen.findByText('Leído');
     await volver();
 
     expect(await screen.findAllByText('Lo terminaste · 1 día leído')).toHaveLength(2);
@@ -520,8 +522,236 @@ describe('un plan terminado', () => {
     });
     montar();
 
-    expect(await screen.findByText('Ver el último día')).toBeTruthy();
+    expect(await screen.findByText('Ver los días leídos')).toBeTruthy();
     expect(screen.queryByText('Volver a empezarlo')).toBeNull();
+  });
+});
+
+describe('releer los días anteriores', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const seguimiento = () =>
+    crearRepositorioSeguimiento({
+      motor: sincronizacion.motor,
+      almacen: sincronizacion.almacen,
+      usuarioId: USUARIO,
+      clavePlanes: () => claveDeDominio('planes'),
+      claveHash: () => clavesDerivadas().claveHash,
+    });
+  /** Leídos los dos primeros, y abierto el tercero. */
+  const enElTercero = async () => {
+    const { id } = await seguimiento().empezar(PLAN.id);
+    for (const numero of [1, 2]) {
+      await seguimiento().completarDia({
+        inscripcionId: id,
+        numero,
+        totalDias: 7,
+        reflexion: `Lo del día ${numero}`,
+      });
+    }
+    montar();
+    await pulsar('Continuar');
+    await screen.findByText('Texto del día 3.');
+    return id;
+  };
+  const corregir = (texto: string) =>
+    fireEvent.changeText(screen.getByLabelText('Lo que escribiste'), texto);
+
+  it('se va hacia atrás y se vuelve, y cada día enseña lo suyo', async () => {
+    await enElTercero();
+    expect(screen.getByText('Día 3 de 7')).toBeTruthy();
+    expect(screen.queryByText('Leído')).toBeNull();
+    // Lo que viene se abre leyendo, no pasando páginas.
+    expect(screen.queryByText('Día siguiente')).toBeNull();
+
+    await pulsar('Día anterior');
+    expect(await screen.findByText('Texto del día 2.')).toBeTruthy();
+    expect(screen.getByText('Día 2 de 7')).toBeTruthy();
+    expect(screen.getByText('Leído')).toBeTruthy();
+    expect(screen.getByDisplayValue('Lo del día 2')).toBeTruthy();
+    // Releer no pide nada.
+    expect(screen.queryByText('Marcar como leído')).toBeNull();
+    expect(screen.queryByText('Guardar lo que escribí')).toBeNull();
+
+    await pulsar('Día anterior');
+    expect(await screen.findByDisplayValue('Lo del día 1')).toBeTruthy();
+    expect(screen.queryByText('Día anterior')).toBeNull();
+
+    await pulsar('Día siguiente');
+    await pulsar('Día siguiente');
+    expect(await screen.findByText('Texto del día 3.')).toBeTruthy();
+    // De vuelta en el suyo, marcarlo sigue llevando al siguiente.
+    await pulsar('Marcar como leído');
+    expect(await screen.findByText('Día 4 de 7')).toBeTruthy();
+  });
+
+  it('corregir lo escrito no mueve el plan ni cambia cuándo se leyó', async () => {
+    const id = await enElTercero();
+    const [antes] = await seguimiento().diasDe(id);
+    await pulsar('Día anterior');
+    await pulsar('Día anterior');
+    await screen.findByDisplayValue('Lo del día 1');
+
+    corregir('Lo entiendo mejor ahora');
+    await pulsar('Guardar lo que escribí');
+
+    // Se guarda y uno se queda donde estaba.
+    await esperarQueSeVaya(() => screen.queryByText('Guardar lo que escribí'));
+    expect(screen.getByText('Día 1 de 7')).toBeTruthy();
+    expect((await seguimiento().diasDe(id))[0]).toEqual({
+      ...antes,
+      reflexion: 'Lo entiendo mejor ahora',
+    });
+    await volver();
+    expect(await screen.findByText('Día 3 de 7 · 2 días leídos')).toBeTruthy();
+  });
+
+  it('mientras se guarda la corrección, el botón lo dice y espera', async () => {
+    await enElTercero();
+    await pulsar('Día anterior');
+    await screen.findByText('Texto del día 2.');
+    let soltar = (): void => undefined;
+    const espera = new Promise<void>((listo) => (soltar = listo));
+    const deVerdad = sincronizacion.almacen.guardar;
+    jest.spyOn(sincronizacion.almacen, 'guardar').mockImplementation(async (registro) => {
+      await espera;
+      return deVerdad(registro);
+    });
+    corregir('Otra cosa');
+    await pulsar('Guardar lo que escribí');
+
+    const boton = await screen.findByRole('button', { name: 'Guardando…' });
+    expect(boton.props.accessibilityState).toMatchObject({ disabled: true });
+
+    // Se deja terminar: una acción a medias mantendría vivo el proceso.
+    soltar();
+    await esperarQueSeVaya(() => screen.queryByText('Guardando…'));
+  });
+
+  it('cambiar de día con algo a medias pregunta antes', async () => {
+    await enElTercero();
+    fireEvent.changeText(screen.getByLabelText(/Qué te ha dicho hoy/), REFLEXION);
+
+    await pulsar('Día anterior');
+    expect(await screen.findByText('¿Salir sin guardar?')).toBeTruthy();
+    await pulsar('Seguir editando');
+    expect(screen.getByDisplayValue(REFLEXION)).toBeTruthy();
+
+    await pulsar('Día anterior');
+    await pulsar('Salir sin guardar');
+    expect(await screen.findByDisplayValue('Lo del día 2')).toBeTruthy();
+
+    corregir('A medias');
+    await pulsar('Día siguiente');
+    expect(await screen.findByText('¿Salir sin guardar?')).toBeTruthy();
+  });
+
+  it('un aviso de un día no se queda puesto en otro', async () => {
+    await enElTercero();
+    const lleno = jest
+      .spyOn(sincronizacion.almacen, 'guardar')
+      .mockRejectedValue(new Error('disk is full'));
+    const alDia2 = async () => {
+      await pulsar('Día anterior');
+      await screen.findByText('Texto del día 2.');
+      expect(screen.queryByText(/^No pudimos guardar/)).toBeNull();
+    };
+
+    await pulsar('Marcar como leído');
+    expect(await screen.findByText(/^No pudimos guardar/)).toBeTruthy();
+    await alDia2();
+
+    corregir('Otra cosa');
+    await pulsar('Guardar lo que escribí');
+    expect(await screen.findByText(/^No pudimos guardar/)).toBeTruthy();
+    await pulsar('Día siguiente');
+    await pulsar('Salir sin guardar');
+    await screen.findByText('Texto del día 3.');
+    expect(screen.queryByText(/^No pudimos guardar/)).toBeNull();
+    expect(lleno).toHaveBeenCalledTimes(2);
+  });
+
+  it('un plan terminado se relee desde el primer día hasta el último', async () => {
+    const { id } = await seguimiento().empezar(PLAN.id);
+    for (const { day_number: numero } of DIAS) {
+      await seguimiento().completarDia({ inscripcionId: id, numero, totalDias: 7 });
+    }
+    montar();
+    await pulsar('Ver los días leídos');
+
+    for (const { content } of DIAS.slice(0, -1)) {
+      expect(await screen.findByText(content)).toBeTruthy();
+      await pulsar('Día siguiente');
+    }
+    expect(await screen.findByText('Texto del día 7.')).toBeTruthy();
+    expect(screen.queryByText('Día siguiente')).toBeNull();
+  });
+
+  it('un hueco se puede leer después, sin que el plan se mueva', async () => {
+    // El teléfono va por el tercero porque se leyó en otro, y el segundo no ha llegado.
+    const id = await enElTercero();
+    screen.unmount();
+    await sincronizacion.motor.registrarEliminacionLocal(
+      'reading_progress',
+      seguimiento().idDelDia(id, 2),
+    );
+    montar();
+    await pulsar('Continuar');
+    await pulsar('Día anterior');
+    expect(await screen.findByText('Texto del día 2.')).toBeTruthy();
+
+    await pulsar('Marcar como leído');
+
+    expect(await screen.findByText('Leído')).toBeTruthy();
+    expect(screen.getByText('Día 2 de 7')).toBeTruthy();
+    await volver();
+    expect(await screen.findByText('Día 3 de 7 · 2 días leídos')).toBeTruthy();
+  });
+
+  it('lo que no se puede abrir se dice, y no se puede escribir encima', async () => {
+    const id = await enElTercero();
+    screen.unmount();
+    const dia = await sincronizacion.almacen.obtener(
+      'reading_progress',
+      seguimiento().idDelDia(id, 2),
+    );
+    if (dia === null) throw new Error('No se guardó');
+    await sincronizacion.almacen.guardar({
+      ...dia,
+      sobre: { ...dia.sobre, keyId: 'una-clave-de-antes' },
+    });
+    montar();
+    await pulsar('Continuar');
+    await pulsar('Día anterior');
+
+    expect(await screen.findByText(/^Lo que escribiste este día no se puede abrir/)).toBeTruthy();
+    expect(screen.getByText('Texto del día 2.')).toBeTruthy();
+    expect(screen.queryByLabelText('Lo que escribiste')).toBeNull();
+  });
+
+  it('de un día retirado del plan queda lo que se escribió', async () => {
+    mockPeticion.mockImplementation(({ ruta }: { ruta: string }) => ({
+      estado: 200,
+      filas: ruta.startsWith('/reading_plan_days') ? DIAS.slice(2) : [PLAN],
+      codigo: null,
+    }));
+    const id = await enElTercero();
+    await pulsar('Día anterior');
+
+    expect(await screen.findByText(/^Este día ya no está en el plan/)).toBeTruthy();
+    expect(screen.getByText('Lo del día 2')).toBeTruthy();
+    // Y no corta el paso a los demás.
+    await pulsar('Día anterior');
+    expect(await screen.findByText('Lo del día 1')).toBeTruthy();
+    screen.unmount();
+
+    // Donde no se escribió nada no queda un título sin nada debajo.
+    await seguimiento().reescribirReflexion({ inscripcionId: id, numero: 2, reflexion: '' });
+    montar();
+    await pulsar('Continuar');
+    await pulsar('Día anterior');
+    expect(await screen.findByText(/^Este día ya no está en el plan/)).toBeTruthy();
+    expect(screen.queryByText('Lo que escribiste')).toBeNull();
   });
 });
 

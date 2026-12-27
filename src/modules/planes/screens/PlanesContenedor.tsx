@@ -18,13 +18,21 @@ import {
   usePlanesDisponibles,
   usePlanesGuardados,
   useProgreso,
+  useReescribirReflexion,
   useRepetirPlan,
   useTraerMisPlanes,
 } from '../hooks/usePlanes';
 import { PantallaDiaPlan } from './PantallaDiaPlan';
 import { PantallaPlanes, type InscripcionConPlan } from './PantallaPlanes';
 
-type Vista = { readonly nombre: 'lista' } | { readonly nombre: 'dia'; readonly id: string };
+type Vista =
+  | { readonly nombre: 'lista' }
+  | {
+      readonly nombre: 'dia';
+      readonly id: string;
+      /** `null` es el día por el que va: al marcarlo, se pasa solo al siguiente. */
+      readonly numero: number | null;
+    };
 
 export function PlanesContenedor() {
   const { t, i18n } = useTranslation();
@@ -36,12 +44,13 @@ export function PlanesContenedor() {
   const empezar = useEmpezarPlan();
   const repetir = useRepetirPlan();
   const completar = useCompletarDia();
+  const reescribir = useReescribirReflexion();
   const cambiarEstado = useCambiarEstadoPlan();
   const guardados = usePlanesGuardados();
   const descarga = useTraerMisPlanes();
 
-  const abierta =
-    vista.nombre === 'dia' ? ((mios.data ?? []).find((i) => i.id === vista.id) ?? null) : null;
+  const deLaLista = (id: string) => (mios.data ?? []).find((i) => i.id === id) ?? null;
+  const abierta = vista.nombre === 'dia' ? deLaLista(vista.id) : null;
 
   const progreso = useProgreso(abierta?.id ?? '');
 
@@ -50,14 +59,20 @@ export function PlanesContenedor() {
     [catalogo.data],
   );
 
-  if (abierta !== null) {
+  if (vista.nombre === 'dia' && abierta !== null) {
+    const numero = vista.numero ?? abierta.diaActual;
     // Se lee siempre lo que hay en el teléfono. La red solo cuenta si falta.
     const copia = guardados.data?.get(abierta.planId);
-    const delDia = copia?.dias.find((d) => d.numero === abierta.diaActual) ?? null;
-    const volver = (): void => {
+    const delDia = copia?.dias.find((d) => d.numero === numero) ?? null;
+    const ir = (a: Vista): void => {
       completar.reset();
-      setVista({ nombre: 'lista' });
+      reescribir.reset();
+      setVista(a);
     };
+    const volver = (): void => ir({ nombre: 'lista' });
+    // Hasta el día por el que se va, y no más allá: el plan se abre leyéndolo.
+    const irAlDia = (otro: number) => (): void =>
+      ir({ ...vista, numero: otro === abierta.diaActual ? null : otro });
 
     // Abrir el día sin saber qué se escribió en él enseñaría el campo vacío, y
     // guardarlo borraría lo que había.
@@ -66,27 +81,34 @@ export function PlanesContenedor() {
       return <PantallaConError titulo={t('planes.titulo')} carga={sinCargar} alVolver={volver} />;
     }
 
-    const leido = (progreso.data ?? []).find((d) => d.numero === abierta.diaActual) ?? null;
+    const leido = (progreso.data ?? []).find((d) => d.numero === numero) ?? null;
 
     return (
       <PantallaDiaPlan
+        numero={numero}
+        totalDias={copia?.plan.dias ?? null}
         dia={delDia}
         leido={leido}
         cargando={
           guardados.isPending || progreso.isPending || (copia === undefined && descarga.isPending)
         }
-        guardando={completar.isPending}
-        fallo={falloDeLoUltimo([completar, 'errores.guardar'])}
+        guardando={completar.isPending || reescribir.isPending}
+        fallo={falloDeLoUltimo([completar, 'errores.guardar'], [reescribir, 'errores.guardar'])}
         alVolver={volver}
+        alAnterior={numero > 1 ? irAlDia(numero - 1) : null}
+        alSiguiente={numero < abierta.diaActual ? irAlDia(numero + 1) : null}
         alMarcarLeido={(reflexion) => {
           if (copia === undefined) return;
           completar.mutate({
             inscripcionId: abierta.id,
-            numero: abierta.diaActual,
+            numero,
             totalDias: copia.plan.dias,
             reflexion,
           });
         }}
+        alReescribir={(reflexion) =>
+          reescribir.mutate({ inscripcionId: abierta.id, numero, reflexion })
+        }
       />
     );
   }
@@ -129,13 +151,20 @@ export function PlanesContenedor() {
       empezando={empezar.isPending || repetir.isPending}
       alEmpezar={(planId) => empezar.mutate(planId)}
       alRepetir={(id) =>
-        repetir.mutate(id, { onSuccess: (nueva) => setVista({ nombre: 'dia', id: nueva.id }) })
+        repetir.mutate(id, {
+          onSuccess: (nueva) => setVista({ nombre: 'dia', id: nueva.id, numero: null }),
+        })
       }
       alAbrir={(id) => {
         empezar.reset();
         repetir.reset();
         cambiarEstado.reset();
-        setVista({ nombre: 'dia', id });
+        // Uno terminado se relee desde el principio.
+        setVista({
+          nombre: 'dia',
+          id,
+          numero: deLaLista(id)?.estado === 'completed' ? 1 : null,
+        });
       }}
       alCambiarEstado={(inscripcionId, accion) => cambiarEstado.mutate({ inscripcionId, accion })}
     />

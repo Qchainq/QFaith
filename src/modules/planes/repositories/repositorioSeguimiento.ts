@@ -82,11 +82,12 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     }
 
     let reflexion = '';
+    let ilegible = false;
     // Una reflexión que no abre no invalida el día: haberlo leído sigue siendo
-    // cierto, y es lo que la pantalla necesita saber.
+    // cierto. Pero se dice: darla por vacía invitaría a escribir encima.
     if (registro.sobre.encryptedPayload.length > 0) {
       try {
-        const contenido = esquemaContenidoProgreso.safeParse(
+        reflexion = esquemaContenidoProgreso.parse(
           JSON.parse(
             descifrar({
               sobre: registro.sobre,
@@ -94,10 +95,9 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
               vinculo: vinculo(TIPO_PROGRESO, registro.id),
             }),
           ),
-        );
-        reflexion = contenido.success ? contenido.data.reflexion : '';
+        ).reflexion;
       } catch {
-        reflexion = '';
+        ilegible = true;
       }
     }
 
@@ -106,6 +106,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
       numero: metadatos.day_number,
       completadoEn: typeof metadatos.completed_at === 'string' ? metadatos.completed_at : null,
       reflexion,
+      ilegible,
     };
   }
 

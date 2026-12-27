@@ -921,12 +921,18 @@
     "retomar": "Retomar",
     "abandonar": "Dejarlo por ahora",
     "volverAEmpezar": "Volver a empezarlo",
-    "verUltimoDia": "Ver el último día",
+    "verDiasLeidos": "Ver los días leídos",
     "teEspera": "Tu plan te espera donde lo dejaste.",
     "leidos_one": "1 día leído",
     "leidos_other": "{{count}} días leídos",
     "sinDia": "Este día ya no está en el plan. Lo que escribiste sigue guardado.",
-    "sinBajar": "Este plan todavía no está en este dispositivo. Hace falta conexión para traerlo."
+    "sinBajar": "Este plan todavía no está en este dispositivo. Hace falta conexión para traerlo.",
+    "leido": "Leído",
+    "diaAnterior": "Día anterior",
+    "diaSiguiente": "Día siguiente",
+    "lecturaDelDia": "Lectura del día",
+    "loQueEscribiste": "Lo que escribiste",
+    "ilegible": "Lo que escribiste este día no se puede abrir en este dispositivo. Sigue guardado."
   },
   "exportacion": {
     "titulo": "Llevarte tu contenido",

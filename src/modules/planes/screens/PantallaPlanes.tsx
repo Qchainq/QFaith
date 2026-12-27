@@ -134,7 +134,7 @@ export function PantallaPlanes({
                   {inscripcion.estado === 'completed' ? (
                     <Boton
                       variante="texto"
-                      etiqueta={t('planes.verUltimoDia')}
+                      etiqueta={t('planes.verDiasLeidos')}
                       onPress={() => alAbrir(inscripcion.id)}
                     />
                   ) : (

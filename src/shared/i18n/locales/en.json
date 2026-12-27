@@ -921,12 +921,18 @@
     "retomar": "Resume",
     "abandonar": "Set it aside for now",
     "volverAEmpezar": "Start it again",
-    "verUltimoDia": "See the last day",
+    "verDiasLeidos": "See the days you read",
     "teEspera": "Your plan is waiting right where you left it.",
     "leidos_one": "1 day read",
     "leidos_other": "{{count}} days read",
     "sinDia": "This day is no longer part of the plan. What you wrote is still saved.",
-    "sinBajar": "This plan isn't on this device yet. It needs a connection to be downloaded."
+    "sinBajar": "This plan isn't on this device yet. It needs a connection to be downloaded.",
+    "leido": "Read",
+    "diaAnterior": "Previous day",
+    "diaSiguiente": "Next day",
+    "lecturaDelDia": "The day's reading",
+    "loQueEscribiste": "What you wrote",
+    "ilegible": "What you wrote on this day can't be opened on this device. It's still saved."
   },
   "exportacion": {
     "titulo": "Take your content with you",
