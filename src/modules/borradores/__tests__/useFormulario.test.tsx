@@ -34,18 +34,27 @@ function montar({
   ilegible = false,
   partida = VACIO,
   esNuevo = true,
+  loQueCuenta,
   aSalvo = async () => true,
 }: {
   contenido?: ContenidoBorrador<Valores> | null;
   ilegible?: boolean;
   partida?: Valores;
   esNuevo?: boolean;
+  loQueCuenta?: (valores: Valores) => unknown;
   aSalvo?: () => Promise<boolean>;
 } = {}) {
   const anotar = jest.fn<Promise<boolean>, [ContenidoBorrador<Valores>]>(aSalvo);
   const quitar = jest.fn(async () => undefined);
   const aMedias: AMedias<Valores> = { contenido, ilegible, anotar, quitar };
-  const { result, unmount } = renderHook(() => useFormulario({ partida, esNuevo, aMedias }));
+  const { result, unmount } = renderHook(() =>
+    useFormulario({
+      partida,
+      esNuevo,
+      aMedias,
+      ...(loQueCuenta === undefined ? {} : { loQueCuenta }),
+    }),
+  );
   return {
     anotar,
     quitar,
@@ -282,6 +291,100 @@ describe('al volver a abrirlo', () => {
     expect(formulario().aviso).toBeNull();
     expect(quitar).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('si solo duele perder una parte', () => {
+  const loQueCuenta = ({ cuerpo }: Valores): string => cuerpo.trim();
+
+  it('lo demás no hace que haya algo sin guardar, ni deja copia', async () => {
+    const { anotar, escribir, formulario } = montar({ loQueCuenta });
+
+    escribir({ titulo: 'Solo esto', cuerpo: '  ' });
+    await pasan(esperaMs);
+    pasarA('background');
+
+    expect(formulario()).toMatchObject({ sinGuardar: false, valores: { titulo: 'Solo esto' } });
+    expect(anotar).not.toHaveBeenCalled();
+  });
+
+  it('pero va en la copia, y si cambia después también', async () => {
+    const { anotar, escribir } = montar({ loQueCuenta });
+
+    escribir({ titulo: 'Uno', cuerpo: 'Hoy' });
+    await pasan(esperaMs);
+    escribir({ titulo: 'Dos' });
+    await pasan(esperaMs);
+
+    expect(anotar.mock.calls.map(([{ valores }]) => valores)).toEqual([
+      { titulo: 'Uno', cuerpo: 'Hoy' },
+      { titulo: 'Dos', cuerpo: 'Hoy' },
+    ]);
+  });
+});
+
+describe('si se guarda y se sigue en él', () => {
+  it('lo guardado pasa a ser de lo que se parte', async () => {
+    const { anotar, quitar, escribir, formulario } = montar();
+    escribir({ cuerpo: 'Hoy' });
+    await pasan(esperaMs);
+
+    await act(async () => formulario().asentar({ titulo: '', cuerpo: 'Hoy' }));
+    expect(formulario()).toMatchObject({ sinGuardar: false, valores: { cuerpo: 'Hoy' } });
+    expect(quitar).toHaveBeenCalledTimes(1);
+
+    escribir({ cuerpo: 'Hoy y más' });
+    await pasan(esperaMs);
+    expect(formulario().sinGuardar).toBe(true);
+    expect(anotar).toHaveBeenLastCalledWith({
+      partida: { titulo: '', cuerpo: 'Hoy' },
+      valores: { titulo: '', cuerpo: 'Hoy y más' },
+    });
+  });
+
+  it('lo que se escribió mientras se guardaba sigue sin guardar, con su copia', async () => {
+    const { copias, escribir, formulario } = montar();
+    escribir({ cuerpo: 'Hoy y más' });
+
+    await act(async () => formulario().asentar({ titulo: '', cuerpo: 'Hoy' }));
+
+    expect(formulario().sinGuardar).toBe(true);
+    await pasan(esperaMs);
+    expect(copias()).toEqual(['Hoy y más']);
+  });
+
+  it('si ya tenía copia, se rehace: la vieja partía de otra cosa', async () => {
+    const { anotar, escribir, formulario } = montar();
+    escribir({ cuerpo: 'Hoy y más' });
+    await pasan(esperaMs);
+
+    await act(async () => formulario().asentar({ titulo: '', cuerpo: 'Hoy' }));
+    await pasan(esperaMs);
+
+    expect(anotar.mock.calls.map(([{ partida }]) => partida.cuerpo)).toEqual(['', 'Hoy']);
+  });
+});
+
+it('dejarlo como estaba suelta la copia, y no vuelve al cerrar', async () => {
+  const { anotar, quitar, formulario } = montar({
+    contenido: { partida: VACIO, valores: { titulo: '', cuerpo: 'Hoy' } },
+    esNuevo: false,
+  });
+
+  await act(async () => formulario().dejarComoEstaba());
+  pasarA('background');
+
+  expect(formulario()).toMatchObject({ valores: VACIO, sinGuardar: false, aviso: null });
+  expect(quitar).toHaveBeenCalledTimes(1);
+  expect(anotar).not.toHaveBeenCalled();
+});
+
+it('dejarlo como estaba también suelta una copia que no se abre', async () => {
+  const { quitar, formulario } = montar({ ilegible: true });
+
+  await act(async () => formulario().dejarComoEstaba());
+
+  expect(formulario().aviso).toBeNull();
+  expect(quitar).toHaveBeenCalledTimes(1);
 });
 
 it('sin dónde guardar la copia, el formulario funciona igual', async () => {

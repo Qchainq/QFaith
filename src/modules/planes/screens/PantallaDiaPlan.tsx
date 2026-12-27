@@ -6,10 +6,12 @@
 // rellenarla.
 //
 // El botón dice «marcar como leído», no «completar»: leer no es cumplir.
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
+import { useFormulario } from '@modules/borradores/hooks/useFormulario';
+import type { AMedias } from '@modules/borradores/models/borrador';
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { BotonDeSalida } from '@shared/components/BotonDeSalida';
@@ -22,10 +24,16 @@ import { PunteoDorado } from '@shared/components/PunteoDorado';
 import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import { useIntento } from '@shared/errores/fallos';
 import { referenciaLegible } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import { posicionDelDia, type DiaCompletado, type DiaPlan } from '../models/plan';
+import {
+  posicionDelDia,
+  type DiaCompletado,
+  type DiaPlan,
+  type FormularioDia,
+} from '../models/plan';
 
 export interface PropsPantallaDiaPlan {
   readonly numero: number;
@@ -34,71 +42,71 @@ export interface PropsPantallaDiaPlan {
   /** `null` si ese día ya no está en el plan. */
   readonly dia: DiaPlan | null;
   readonly leido: DiaCompletado | null;
-  /** Clave de i18n de lo último que se pulsó y no salió. */
-  readonly fallo?: string | null;
-  readonly cargando?: boolean;
   readonly guardando?: boolean;
-  readonly alMarcarLeido: (reflexion: string) => void;
+  /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
+  readonly aMedias?: AMedias<FormularioDia>;
+  readonly alMarcarLeido: (reflexion: string) => Promise<void>;
   /** Corregir lo escrito en un día que ya se leyó. */
-  readonly alReescribir: (reflexion: string) => void;
+  readonly alReescribir: (reflexion: string) => Promise<void>;
   /** `null` cuando no hay a dónde ir. */
   readonly alAnterior: (() => void) | null;
   readonly alSiguiente: (() => void) | null;
   readonly alVolver: () => void;
 }
 
-export function PantallaDiaPlan({ cargando = false, ...resto }: PropsPantallaDiaPlan) {
-  const { t } = useTranslation();
-
-  if (cargando) {
-    return (
-      <PantallaBase
-        titulo={t('planes.titulo')}
-        mensajeCargando={t('comun.cargando')}
-        alVolver={resto.alVolver}
-      />
-    );
-  }
-
-  // Cada día es otro formulario: compartido, la reflexión de uno se quedaba
-  // escrita en el siguiente.
-  return <DiaAbierto key={resto.numero} {...resto} />;
-}
-
 /**
- * Aparte para que el campo nazca cuando ya se sabe qué se escribió: antes nacía
- * vacío, y volver a guardar borraba la reflexión.
+ * Cada día es otro formulario: quien la monta la monta de nuevo al cambiar de día.
+ * Compartida, la reflexión de uno se quedaba escrita en el siguiente.
  */
-function DiaAbierto({
+export function PantallaDiaPlan({
   numero,
   totalDias,
   dia,
-  fallo = null,
   leido,
   guardando = false,
+  aMedias,
   alMarcarLeido,
   alReescribir,
   alAnterior,
   alSiguiente,
   alVolver,
-}: Omit<PropsPantallaDiaPlan, 'cargando'>) {
+}: PropsPantallaDiaPlan) {
   const { t } = useTranslation();
   const tema = useTema();
   const guardada = leido?.reflexion ?? '';
-  const [reflexion, setReflexion] = useState(guardada);
+  const formulario = useFormulario<FormularioDia>({
+    partida: { reflexion: guardada },
+    // Hasta en blanco se compara con lo que haya: el día se pudo leer también en
+    // otro teléfono.
+    esNuevo: false,
+    aMedias,
+  });
+  const { valores, cambiar, sinGuardar, descartar, asentar } = formulario;
+  const { reflexion } = valores;
+  const { error, intentar } = useIntento();
 
   const yaLeido = leido !== null && leido.completadoEn !== null;
-  const cambiada = reflexion !== guardada;
+  // El plan cambió y ese día ya no está, o lo que hay escrito no se abre.
+  const sinCampo = dia === null || leido?.ilegible === true;
   const posicion = posicionDelDia(numero, totalDias);
+
+  const guardar = () =>
+    intentar(async () => {
+      await (yaLeido ? alReescribir : alMarcarLeido)(sinCampo ? '' : reflexion);
+      // Releyendo no se sale del día: lo que se acaba de guardar pasa a ser lo que hay.
+      if (!sinCampo) await asentar({ reflexion });
+    }, 'errores.guardar');
 
   return (
     <PantallaBase
       titulo={dia !== null && dia.titulo.length > 0 ? dia.titulo : t('planes.titulo')}
       alVolver={alVolver}
-      sinGuardar={cambiada}
-      fallo={fallo}
+      sinGuardar={sinGuardar && !sinCampo}
+      alDescartar={() => void descartar()}
+      fallo={error}
     >
       <Desplazable separacion="lg">
+        <AvisoDeBorrador formulario={formulario} sinCampo={sinCampo ? reflexion : undefined} />
         <View
           style={{
             flexDirection: 'row',
@@ -168,7 +176,7 @@ function DiaAbierto({
               <CampoTexto
                 etiqueta={t(yaLeido ? 'planes.loQueEscribiste' : 'planes.reflexion')}
                 value={reflexion}
-                onChangeText={setReflexion}
+                onChangeText={(escrito) => cambiar({ reflexion: escrito })}
                 multiline
                 numberOfLines={5}
               />
@@ -176,17 +184,18 @@ function DiaAbierto({
 
             {yaLeido ? (
               // Releer no pide nada. El botón sale cuando hay algo que guardar.
-              cambiada && (
+              sinGuardar &&
+              !sinCampo && (
                 <Boton
                   etiqueta={t(guardando ? 'planes.marcando' : 'planes.guardarReflexion')}
-                  onPress={() => alReescribir(reflexion)}
+                  onPress={() => void guardar()}
                   deshabilitado={guardando}
                 />
               )
             ) : (
               <Boton
                 etiqueta={t(guardando ? 'planes.marcando' : 'planes.marcarLeido')}
-                onPress={() => alMarcarLeido(reflexion)}
+                onPress={() => void guardar()}
                 deshabilitado={guardando}
               />
             )}

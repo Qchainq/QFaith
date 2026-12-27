@@ -23,12 +23,21 @@ export interface Formulario<V> {
   readonly aviso: AvisoDeFormulario | null;
   /** Ya no hace falta la copia: se ha guardado, o no se quiere. Nunca lanza. */
   readonly descartar: () => Promise<void>;
+  /** Se ha guardado esto y se sigue en el mismo formulario. Nunca lanza. */
+  readonly asentar: (guardado: V) => Promise<void>;
+  /** Vuelve a lo que hay guardado y suelta la copia. */
+  readonly dejarComoEstaba: () => void;
 }
 
 export interface ParametrosFormulario<V> {
   /** Lo que hay guardado, tal como se escribe. En uno nuevo, con qué se empieza. */
   readonly partida: V;
   readonly esNuevo: boolean;
+  /**
+   * Qué parte dolería perder. Sin decirlo, todo. Lo que no cuente se copia con lo
+   * demás, pero cambiarlo no hace que haya algo sin guardar.
+   */
+  readonly loQueCuenta?: (valores: V) => unknown;
   /** Sin él, el formulario funciona igual pero no guarda copia. */
   readonly aMedias?: AMedias<V> | undefined;
 }
@@ -59,13 +68,14 @@ function comoEmpezar<V extends Readonly<Record<string, unknown>>>({
 export function useFormulario<V extends Readonly<Record<string, unknown>>>(
   parametros: ParametrosFormulario<V>,
 ): Formulario<V> {
-  const { aMedias } = parametros;
+  const { aMedias, loQueCuenta = (todo) => todo } = parametros;
   const [inicio] = useState(() => comoEmpezar(parametros));
+  const [partida, setPartida] = useState<V>(inicio.partida);
   const [valores, setValores] = useState<V>(inicio.valores);
   const [aviso, setAviso] = useState(inicio.aviso);
 
   const ahora = JSON.stringify(valores);
-  const sinGuardar = ahora !== JSON.stringify(inicio.partida);
+  const sinGuardar = JSON.stringify(loQueCuenta(valores)) !== JSON.stringify(loQueCuenta(partida));
 
   // Lo que hay en la copia, hasta donde se sabe. `null` es que no hay ninguna.
   const enLaCopia = useRef<string | null>(
@@ -84,12 +94,12 @@ export function useFormulario<V extends Readonly<Record<string, unknown>>>(
     const { valores: escritos, ahora: escrito, sinGuardar: haceFalta } = delante.current;
     if (aMedias === undefined || !haceFalta || enLaCopia.current === escrito) return;
     enLaCopia.current = escrito;
-    void aMedias.anotar({ partida: inicio.partida, valores: escritos }).then((aSalvo) => {
+    void aMedias.anotar({ partida, valores: escritos }).then((aSalvo) => {
       // No se avisa: guardar de verdad fallará igual, y eso sí se dice. Pero se
       // vuelve a intentar a la próxima.
       if (!aSalvo && enLaCopia.current === escrito) enLaCopia.current = null;
     });
-  }, [aMedias, inicio, pararReloj]);
+  }, [aMedias, partida, pararReloj]);
 
   const descartar = useCallback(async (): Promise<void> => {
     pararReloj();
@@ -97,6 +107,15 @@ export function useFormulario<V extends Readonly<Record<string, unknown>>>(
     setAviso(null);
     await aMedias?.quitar();
   }, [aMedias, pararReloj]);
+
+  // Lo que se escribiera mientras se guardaba sigue sin guardar, y tendrá su copia.
+  const asentar = useCallback(
+    async (guardado: V): Promise<void> => {
+      setPartida(guardado);
+      await descartar();
+    },
+    [descartar],
+  );
 
   useEffect(() => {
     delante.current = { valores, ahora, sinGuardar };
@@ -126,9 +145,14 @@ export function useFormulario<V extends Readonly<Record<string, unknown>>>(
     [anotar],
   );
 
+  const dejarComoEstaba = useCallback((): void => {
+    setValores(partida);
+    void descartar();
+  }, [descartar, partida]);
+
   const cambiar = useCallback((cambio: Partial<V>): void => {
     setValores((antes) => ({ ...antes, ...cambio }));
   }, []);
 
-  return { valores, cambiar, sinGuardar, aviso, descartar };
+  return { valores, cambiar, sinGuardar, aviso, descartar, asentar, dejarComoEstaba };
 }

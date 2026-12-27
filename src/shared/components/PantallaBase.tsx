@@ -7,7 +7,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   StyleSheet,
@@ -17,6 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Aviso } from '@shared/components/Aviso';
+import { Cargando } from '@shared/components/Cargando';
 import { ALTO_BOTON, Boton } from '@shared/components/Boton';
 import { Fondo } from '@shared/components/Fondo';
 import { ContextoHuecos, type Huecos } from '@shared/components/huecos';
@@ -258,14 +258,8 @@ export function PantallaBase({
                 <ProveedorSalida value={salir}>
                   {children ??
                     (mensajeCargando === undefined ? null : (
-                      <View style={[styles.cargando, { gap: tema.espaciado.md }]}>
-                        <ActivityIndicator
-                          color={tema.colores.acento}
-                          accessibilityElementsHidden
-                        />
-                        <Texto nivel="nota" tono="secundario">
-                          {mensajeCargando}
-                        </Texto>
+                      <View style={styles.cargando}>
+                        <Cargando mensaje={mensajeCargando} />
                       </View>
                     ))}
                 </ProveedorSalida>

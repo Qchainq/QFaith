@@ -23,7 +23,10 @@
       "journal_entries": "Seguir en el diario",
       "prayers": "Seguir con la petición",
       "memorials": "Seguir con el memorial",
-      "sermon_notes": "Seguir con la nota del sermón"
+      "sermon_notes": "Seguir con la nota del sermón",
+      "bible_notes": "Seguir con la nota de la Biblia",
+      "reading_progress": "Seguir con lo que escribías del plan",
+      "spiritual_pulses": "Seguir con el pulso espiritual"
     },
     "recuperado": "Esto es lo que estabas escribiendo. Todavía no está guardado.",
     "cambiado": "Esto es lo que estabas escribiendo, pero lo que ya tenías guardado ha cambiado después. Si guardas, se queda lo que ves aquí. Si sales sin guardar, se queda lo otro.",
@@ -860,6 +863,7 @@
   "pulso": {
     "titulo": "Pulso espiritual",
     "pregunta": "¿Cómo está tu corazón hoy?",
+    "preguntaDeOtroDia": "¿Cómo estaba tu corazón ese día?",
     "opcional": "Puedes saltarlo. No pasa nada.",
     "cargando": "Un momento…",
     "estados": {
@@ -874,11 +878,12 @@
       "alejadoDeDios": "Alejado de Dios"
     },
     "campoNota": "¿Quieres contar por qué? (opcional)",
-    "ilegible": "Lo que contaste hoy no se puede abrir en este dispositivo. Sigue guardado, y puedes cambiar tu respuesta sin perderlo.",
+    "ilegible": "Lo que contaste no se puede abrir en este dispositivo. Sigue guardado, y puedes cambiar tu respuesta sin perderlo.",
     "guardar": "Guardar",
     "guardando": "Guardando…",
     "cambiar": "Cambiar mi respuesta",
     "hoyRespondiste": "Hoy dijiste que estás así:",
+    "eseDiaRespondiste": "Ese día dijiste que estabas así:",
     "acompanamiento": {
       "enPaz": {
         "lectura": "Salmo 23",

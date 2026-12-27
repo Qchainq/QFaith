@@ -2,6 +2,9 @@
 // escribir una nota. El texto público llega por REST; la nota se cifra y pasa
 // por el motor. Aquí se comprueba que las dos mitades conviven.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { useQueryClient } from '@tanstack/react-query';
+
+import type { PorSeguir } from '@modules/borradores/hooks/useBorradores';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 
 import {
@@ -18,6 +21,7 @@ import {
   crearServidorEnMemoria,
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import es from '@shared/i18n/locales/es.json';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
@@ -98,17 +102,13 @@ beforeEach(async () => {
   });
 });
 
-function montar() {
-  return renderizar(
-    <ProveedorSincronizacion
-      usuarioId={USUARIO}
-      dispositivoId="dispositivo-1"
-      construir={async () => sincronizacion}
-    >
-      <BibliaContenedor />
-    </ProveedorSincronizacion>,
-  );
-}
+const construir = async (): Promise<Sincronizacion> => sincronizacion;
+const laPestana = (porSeguir?: PorSeguir) => (
+  <ProveedorSincronizacion usuarioId={USUARIO} dispositivoId="dispositivo-1" construir={construir}>
+    <BibliaContenedor porSeguir={porSeguir} />
+  </ProveedorSincronizacion>
+);
+const montar = (porSeguir?: PorSeguir) => renderizar(laPestana(porSeguir));
 
 async function abrirCapitulo(): Promise<void> {
   fireEvent.press(await screen.findByRole('button', { name: 'Traducción de prueba' }));
@@ -184,6 +184,206 @@ describe('sin conexión', () => {
     montar();
 
     expect(await screen.findByText(/no está descargado y ahora no hay conexión/)).toBeTruthy();
+  });
+});
+
+describe('una nota a medias', () => {
+  const NOTA = 'Esto me recordó a mi hermano.';
+  const EL_CAPITULO = 't1:LBR:1';
+  const { biblia, borradores, salida } = es;
+  const aMedias = () => sincronizacion.almacen.listarBorradores();
+  const sinNadaAMedias = () => waitFor(async () => expect(await aMedias()).toEqual([]));
+  const pulsar = async (nombre: string) =>
+    void fireEvent.press(await screen.findByRole('button', { name: nombre }));
+  const escribir = async (texto: string) =>
+    void fireEvent.changeText(await screen.findByLabelText(biblia.campoNota), texto);
+  const escrito = async (): Promise<string> =>
+    (await screen.findByLabelText(biblia.campoNota)).props.value;
+  const sinRed = () =>
+    mockPeticion.mockImplementation(async () => ({ estado: 503, codigo: null, filas: [] }));
+  /** El sistema cierra la aplicación con algo escrito y sin guardar. */
+  const dejar = async (): Promise<void> => {
+    montar();
+    await abrirCapitulo();
+    await escribir(NOTA);
+    screen.unmount();
+    await waitFor(async () => expect(await aMedias()).toHaveLength(1));
+  };
+  /** Lo que se lee, en el orden en que está. */
+  const enOrden = (): string => JSON.stringify(screen.toJSON());
+
+  it('vuelve al abrir el capítulo, encima del texto para no tener que buscarla', async () => {
+    await dejar();
+    expect(JSON.stringify(await aMedias())).not.toContain('hermano');
+
+    montar();
+    await abrirCapitulo();
+
+    expect(screen.getByText(borradores.recuperado)).toBeTruthy();
+    expect(await escrito()).toBe(NOTA);
+    expect(enOrden().indexOf(biblia.campoNota)).toBeLessThan(enOrden().indexOf('Primer vers'));
+    expect(screen.queryByText(biblia.sinNotas)).toBeNull();
+  });
+
+  it('sin nada a medias, primero va el texto', async () => {
+    montar();
+    await abrirCapitulo();
+
+    expect(enOrden().indexOf('Primer vers')).toBeLessThan(enOrden().indexOf(biblia.campoNota));
+  });
+
+  it('se va derecho a ella, y sin conexión también se ve y se guarda', async () => {
+    await dejar();
+    sinRed();
+
+    montar({ clave: EL_CAPITULO });
+    expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
+    expect(await escrito()).toBe(NOTA);
+    expect(await screen.findByText(biblia.sinConexion)).toBeTruthy();
+    // Sin texto delante no hay un punto de lectura que guardar.
+    expect(screen.queryByRole('button', { name: biblia.marcas.marcar })).toBeNull();
+
+    await pulsar(biblia.guardarNota);
+
+    expect(await screen.findByText(NOTA)).toBeTruthy();
+    expect(await escrito()).toBe('');
+    expect(screen.queryByText(borradores.recuperado)).toBeNull();
+    await sinNadaAMedias();
+    const [nota] = await sincronizacion.almacen.listar('bible_notes');
+    expect(nota?.metadatos).toMatchObject({
+      book_code: 'LBR',
+      chapter_number: 1,
+      translation_id: 't1',
+    });
+    // Lo siguiente que se escriba es otra nota.
+    await escribir('Y otra cosa');
+    await pulsar(biblia.guardarNota);
+    expect(await screen.findByText('Y otra cosa')).toBeTruthy();
+    expect(screen.getByText(NOTA)).toBeTruthy();
+  });
+
+  it('no espera a que llegue el texto', async () => {
+    await dejar();
+    mockPeticion.mockImplementation(() => new Promise(() => undefined));
+
+    montar({ clave: EL_CAPITULO });
+
+    expect(await escrito()).toBe(NOTA);
+    expect(screen.getByText(biblia.cargandoCapitulo)).toBeTruthy();
+  });
+
+  it('salir sin guardar la suelta', async () => {
+    await dejar();
+    montar({ clave: EL_CAPITULO });
+    await screen.findByText(borradores.recuperado);
+
+    await pulsar(biblia.volverALibros);
+    await pulsar(salida.salir);
+
+    // Se vuelve a los libros de esa traducción, no a elegirla otra vez.
+    await pulsar('Libro de prueba');
+    expect(await escrito()).toBe('');
+    await sinNadaAMedias();
+  });
+
+  it('unos espacios no son una nota', async () => {
+    montar();
+    await abrirCapitulo();
+    await escribir('   ');
+    screen.unmount();
+
+    await act(async () => new Promise((seguir) => setTimeout(seguir, 50)));
+    expect(await aMedias()).toEqual([]);
+  });
+
+  it('es de su capítulo: en otro no aparece', async () => {
+    await dejar();
+
+    montar({ clave: 't1:LBR:2' });
+
+    expect(await screen.findByText('Libro de prueba 2')).toBeTruthy();
+    expect(await escrito()).toBe('');
+  });
+
+  it('si no se pudo guardar, la copia se queda', async () => {
+    await dejar();
+    montar({ clave: EL_CAPITULO });
+    await screen.findByText(borradores.recuperado);
+    jest
+      .spyOn(sincronizacion.motor, 'registrarCambioLocal')
+      .mockRejectedValueOnce(new Error('disco lleno'));
+
+    await pulsar(biblia.guardarNota);
+
+    expect(await screen.findByText(es.errores.guardar)).toBeTruthy();
+    expect(await escrito()).toBe(NOTA);
+    expect(await aMedias()).toHaveLength(1);
+    jest.restoreAllMocks();
+  });
+
+  describe('con otro capítulo abierto en la pestaña', () => {
+    it('si solo se estaba leyendo, se cambia por el suyo', async () => {
+      await dejar();
+      const { rerender } = montar({ clave: 't1:LBR:2' });
+      await screen.findByText('Libro de prueba 2');
+
+      rerender(laPestana({ clave: EL_CAPITULO }));
+
+      expect(await screen.findByText('Libro de prueba 1')).toBeTruthy();
+      expect(await escrito()).toBe(NOTA);
+    });
+
+    it('si tiene algo escrito, sigue ahí', async () => {
+      await dejar();
+      const { rerender } = montar({ clave: 't1:LBR:2' });
+      await screen.findByText('Libro de prueba 2');
+      await escribir('Otra cosa');
+
+      rerender(laPestana({ clave: EL_CAPITULO }));
+
+      await act(async () => new Promise((seguir) => setTimeout(seguir, 50)));
+      expect(screen.getByText('Libro de prueba 2')).toBeTruthy();
+      expect(await escrito()).toBe('Otra cosa');
+    });
+
+    it('cerrado el que tenía algo, ya se puede', async () => {
+      await dejar();
+      const { rerender } = montar({ clave: 't1:LBR:2' });
+      await screen.findByText('Libro de prueba 2');
+      await escribir('Otra cosa');
+      await pulsar('Volver');
+      await pulsar(salida.salir);
+      await screen.findByRole('button', { name: 'Libro de prueba' });
+
+      rerender(laPestana({ clave: EL_CAPITULO }));
+
+      expect(await screen.findByText('Libro de prueba 1')).toBeTruthy();
+      expect(await escrito()).toBe(NOTA);
+    });
+  });
+
+  it('perder la red mientras se escribe no se lleva ni el texto ni la nota', async () => {
+    // Al desbloquear se vuelve a pedir todo, y puede no haber red.
+    let releer = async (): Promise<void> => undefined;
+    const ConAcceso = () => {
+      const consultas = useQueryClient();
+      releer = () => consultas.invalidateQueries();
+      return laPestana();
+    };
+    renderizar(<ConAcceso />);
+    await abrirCapitulo();
+    await escribir(NOTA);
+    sinRed();
+
+    await act(async () => {
+      await releer();
+      // Lo que se pinta va un paso por detrás de lo que se pide.
+      await new Promise((seguir) => setTimeout(seguir, 50));
+    });
+
+    expect(screen.getByText(/Primer versículo/)).toBeTruthy();
+    expect(await escrito()).toBe(NOTA);
+    expect(screen.queryByText(biblia.sinConexion)).toBeNull();
   });
 });
 

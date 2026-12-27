@@ -6,6 +6,9 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
+import { usePorSeguir, type PorSeguir } from '@modules/borradores/hooks/useBorradores';
+import { PantallaBase } from '@shared/components/PantallaBase';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 
@@ -22,6 +25,7 @@ import {
   useRepetirPlan,
   useTraerMisPlanes,
 } from '../hooks/usePlanes';
+import { claveDeDia, diaDeClave, esquemaFormularioDia, type FormularioDia } from '../models/plan';
 import { PantallaDiaPlan } from './PantallaDiaPlan';
 import { PantallaPlanes, type InscripcionConPlan } from './PantallaPlanes';
 
@@ -34,7 +38,12 @@ type Vista =
       readonly numero: number | null;
     };
 
-export function PlanesContenedor() {
+export interface PropsPlanesContenedor {
+  /** Lo que se dejó a medias y se quiere terminar. */
+  readonly porSeguir?: PorSeguir | undefined;
+}
+
+export function PlanesContenedor({ porSeguir }: PropsPlanesContenedor = {}) {
   const { t, i18n } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
 
@@ -52,64 +61,89 @@ export function PlanesContenedor() {
   const deLaLista = (id: string) => (mios.data ?? []).find((i) => i.id === id) ?? null;
   const abierta = vista.nombre === 'dia' ? deLaLista(vista.id) : null;
 
-  const progreso = useProgreso(abierta?.id ?? '');
+  // Hasta saber por dónde va cada plan no se sabe si ese día es el de ahora.
+  usePorSeguir(mios.data === undefined ? undefined : porSeguir, (clave) => {
+    const { inscripcionId: id, numero } = diaDeClave(clave);
+    // Llegar aquí siempre es desde Inicio, con la lista delante.
+    setVista({ nombre: 'dia', id, numero: deLaLista(id)?.diaActual === numero ? null : numero });
+  });
+
+  const progreso = useProgreso(vista.nombre === 'dia' ? vista.id : '');
 
   const planPorId = useMemo(
     () => new Map((catalogo.data ?? []).map((plan) => [plan.id, plan])),
     [catalogo.data],
   );
 
-  if (vista.nombre === 'dia' && abierta !== null) {
-    const numero = vista.numero ?? abierta.diaActual;
+  // El plan ha podido irse mientras se escribía sobre él, desde otro teléfono. Se
+  // abre igual: hay que poder ver lo escrito.
+  const numero = vista.nombre === 'dia' ? (vista.numero ?? abierta?.diaActual ?? null) : null;
+  if (vista.nombre === 'dia' && numero !== null) {
     // Se lee siempre lo que hay en el teléfono. La red solo cuenta si falta.
-    const copia = guardados.data?.get(abierta.planId);
+    const copia = abierta === null ? undefined : guardados.data?.get(abierta.planId);
+    const faltaElPlan = abierta !== null && copia === undefined;
     const delDia = copia?.dias.find((d) => d.numero === numero) ?? null;
-    const ir = (a: Vista): void => {
-      completar.reset();
-      reescribir.reset();
-      setVista(a);
-    };
-    const volver = (): void => ir({ nombre: 'lista' });
+    const volver = (): void => setVista({ nombre: 'lista' });
     // Hasta el día por el que se va, y no más allá: el plan se abre leyéndolo.
     const irAlDia = (otro: number) => (): void =>
-      ir({ ...vista, numero: otro === abierta.diaActual ? null : otro });
+      setVista({ ...vista, numero: otro === abierta?.diaActual ? null : otro });
 
     // Abrir el día sin saber qué se escribió en él enseñaría el campo vacío, y
     // guardarlo borraría lo que había.
-    const sinCargar = cargaFallida(guardados, progreso, ...(copia === undefined ? [descarga] : []));
+    const sinCargar = cargaFallida(guardados, progreso, ...(faltaElPlan ? [descarga] : []));
     if (sinCargar !== null) {
       return <PantallaConError titulo={t('planes.titulo')} carga={sinCargar} alVolver={volver} />;
+    }
+
+    // Tampoco antes de saberlo: el campo nacería vacío.
+    if (guardados.isPending || progreso.isPending || (faltaElPlan && descarga.isPending)) {
+      return (
+        <PantallaBase
+          titulo={t('planes.titulo')}
+          mensajeCargando={t('comun.cargando')}
+          alVolver={volver}
+        />
+      );
     }
 
     const leido = (progreso.data ?? []).find((d) => d.numero === numero) ?? null;
 
     return (
-      <PantallaDiaPlan
-        numero={numero}
-        totalDias={copia?.plan.dias ?? null}
-        dia={delDia}
-        leido={leido}
-        cargando={
-          guardados.isPending || progreso.isPending || (copia === undefined && descarga.isPending)
-        }
-        guardando={completar.isPending || reescribir.isPending}
-        fallo={falloDeLoUltimo([completar, 'errores.guardar'], [reescribir, 'errores.guardar'])}
+      <FormularioAbierto<FormularioDia, never>
+        tipo="reading_progress"
+        clave={claveDeDia(vista.id, numero)}
+        esquema={esquemaFormularioDia}
+        titulo={t('planes.titulo')}
         alVolver={volver}
-        alAnterior={numero > 1 ? irAlDia(numero - 1) : null}
-        alSiguiente={numero < abierta.diaActual ? irAlDia(numero + 1) : null}
-        alMarcarLeido={(reflexion) => {
-          if (copia === undefined) return;
-          completar.mutate({
-            inscripcionId: abierta.id,
-            numero,
-            totalDias: copia.plan.dias,
-            reflexion,
-          });
-        }}
-        alReescribir={(reflexion) =>
-          reescribir.mutate({ inscripcionId: abierta.id, numero, reflexion })
-        }
-      />
+      >
+        {({ aMedias }) => (
+          <PantallaDiaPlan
+            numero={numero}
+            totalDias={copia?.plan.dias ?? null}
+            dia={delDia}
+            leido={leido}
+            guardando={completar.isPending || reescribir.isPending}
+            aMedias={aMedias}
+            alVolver={volver}
+            alAnterior={abierta !== null && numero > 1 ? irAlDia(numero - 1) : null}
+            alSiguiente={
+              abierta !== null && numero < abierta.diaActual ? irAlDia(numero + 1) : null
+            }
+            alMarcarLeido={async (reflexion) => {
+              if (copia === undefined) return;
+              await completar.mutateAsync({
+                inscripcionId: vista.id,
+                numero,
+                totalDias: copia.plan.dias,
+                reflexion,
+              });
+            }}
+            alReescribir={async (reflexion) => {
+              await reescribir.mutateAsync({ inscripcionId: vista.id, numero, reflexion });
+            }}
+          />
+        )}
+      </FormularioAbierto>
     );
   }
 

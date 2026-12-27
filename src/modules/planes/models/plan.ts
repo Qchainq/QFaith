@@ -84,6 +84,23 @@ export const esquemaContenidoProgreso = z.object({
   reflexion: z.string().default(''),
 });
 
+/** Lo que hay en el formulario de un día. */
+export const esquemaFormularioDia = z.object({ reflexion: z.string() });
+
+export type FormularioDia = z.infer<typeof esquemaFormularioDia>;
+
+/** Con qué clave se guarda lo que se escribe de un día mientras no se guarda. */
+export const claveDeDia = (inscripcionId: string, numero: number): string =>
+  `${inscripcionId}:${numero}`;
+
+export function diaDeClave(clave: string): {
+  readonly inscripcionId: string;
+  readonly numero: number;
+} {
+  const [inscripcionId = '', numero = ''] = clave.split(':');
+  return { inscripcionId, numero: Number(numero) };
+}
+
 export const esAutorPlan = (valor: unknown): valor is AutorPlan =>
   typeof valor === 'string' && (AUTORES_PLAN as readonly string[]).includes(valor);
 

@@ -120,10 +120,14 @@ function seguirEscribiendo(
   { tipo, clave }: Pendiente,
 ): void {
   const parametros = { porSeguir: { clave } };
+  // Oración y Biblia son pestañas, no cuelgan de Inicio.
+  const pestanas = navegacion.getParent<NavigationProp<PestanasParamList>>();
   switch (tipo) {
     case 'prayers':
-      // Oración es una pestaña, no cuelga de Inicio.
-      navegacion.getParent<NavigationProp<PestanasParamList>>()?.navigate('Oracion', parametros);
+      pestanas?.navigate('Oracion', parametros);
+      return;
+    case 'bible_notes':
+      pestanas?.navigate('Biblia', parametros);
       return;
     case 'journal_entries':
       navegacion.navigate('Diario', parametros);
@@ -133,6 +137,12 @@ function seguirEscribiendo(
       return;
     case 'sermon_notes':
       navegacion.navigate('Sermones', parametros);
+      return;
+    case 'reading_progress':
+      navegacion.navigate('Planes', parametros);
+      return;
+    case 'spiritual_pulses':
+      navegacion.navigate('Pulso', parametros);
   }
 }
 
@@ -194,16 +204,12 @@ function NavegacionInicio() {
       >
         {({ route }) => <SermonesContenedor porSeguir={route.params?.porSeguir} />}
       </PilaInicio.Screen>
-      <PilaInicio.Screen
-        name="Pulso"
-        component={PulsoContenedor}
-        options={{ title: t('pulso.titulo'), headerShown: false }}
-      />
-      <PilaInicio.Screen
-        name="Planes"
-        component={PlanesContenedor}
-        options={{ title: t('planes.titulo'), headerShown: false }}
-      />
+      <PilaInicio.Screen name="Pulso" options={{ title: t('pulso.titulo'), headerShown: false }}>
+        {({ route }) => <PulsoContenedor porSeguir={route.params?.porSeguir} />}
+      </PilaInicio.Screen>
+      <PilaInicio.Screen name="Planes" options={{ title: t('planes.titulo'), headerShown: false }}>
+        {({ route }) => <PlanesContenedor porSeguir={route.params?.porSeguir} />}
+      </PilaInicio.Screen>
       <PilaInicio.Screen
         name="PorDecidir"
         component={PorDecidirContenedor}
@@ -282,9 +288,10 @@ export function NavegacionRaiz({ alCerrarSesion }: PropsNavegacionRaiz = {}) {
         />
         <Pestanas.Screen
           name="Biblia"
-          component={PantallaBiblia}
           options={{ title: t('navegacion.biblia'), tabBarIcon: ICONOS.biblia }}
-        />
+        >
+          {({ route }) => <PantallaBiblia porSeguir={route.params?.porSeguir} />}
+        </Pestanas.Screen>
         <Pestanas.Screen
           name="Oracion"
           options={{ title: t('navegacion.oracion'), tabBarIcon: ICONOS.oracion }}

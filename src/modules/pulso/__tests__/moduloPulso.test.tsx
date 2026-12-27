@@ -3,7 +3,10 @@
 // Lo que se comprueba con más cuidado es lo que **no** hace: no cuenta días,
 // no puntúa, no dice que un estado sea peor que otro, y no deja que el
 // servidor sepa por qué alguien se siente como se siente.
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { AppState, type AppStateStatus } from 'react-native';
+
+import type { PorSeguir } from '@modules/borradores/hooks/useBorradores';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 
 import {
@@ -22,6 +25,8 @@ import {
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
+import { esperarQueSeVaya } from '@shared/testing/desaparicion';
+import es from '@shared/i18n/locales/es.json';
 
 import { acompanamientoDe, ESTADOS_PULSO, fechaDeHoy } from '../models/pulso';
 import { PulsoContenedor } from '../screens/PulsoContenedor';
@@ -46,16 +51,13 @@ beforeEach(async () => {
   });
 });
 
-const montar = () =>
-  renderizar(
-    <ProveedorSincronizacion
-      usuarioId={USUARIO}
-      dispositivoId="dispositivo-1"
-      construir={async () => sincronizacion}
-    >
-      <PulsoContenedor hoy={HOY} />
-    </ProveedorSincronizacion>,
-  );
+const construir = async (): Promise<Sincronizacion> => sincronizacion;
+const elDia = (hoy: string, porSeguir?: PorSeguir) => (
+  <ProveedorSincronizacion usuarioId={USUARIO} dispositivoId="dispositivo-1" construir={construir}>
+    <PulsoContenedor hoy={hoy} porSeguir={porSeguir} />
+  </ProveedorSincronizacion>
+);
+const montar = (hoy = HOY, porSeguir?: PorSeguir) => renderizar(elDia(hoy, porSeguir));
 
 describe('la pregunta', () => {
   it('dice que se puede saltar antes de que nadie responda', async () => {
@@ -146,7 +148,7 @@ describe('responder', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
 
     fireEvent.press(await screen.findByRole('button', { name: 'Cambiar mi respuesta' }));
-    expect(screen.getByDisplayValue('Ha sido una semana larga.')).toBeTruthy();
+    expect(await screen.findByDisplayValue('Ha sido una semana larga.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Triste' }).props.accessibilityState?.selected).toBe(
       true,
     );
@@ -155,7 +157,7 @@ describe('responder', () => {
 
     expect(await screen.findByText('Hoy dijiste que estás así:')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Cambiar mi respuesta' }));
-    expect(screen.getByDisplayValue('Ha sido una semana larga.')).toBeTruthy();
+    expect(await screen.findByDisplayValue('Ha sido una semana larga.')).toBeTruthy();
   });
 
   it('una nota que no se abre se dice, y cambiar la respuesta no la borra', async () => {
@@ -173,7 +175,7 @@ describe('responder', () => {
 
     montar();
     fireEvent.press(await screen.findByRole('button', { name: 'Cambiar mi respuesta' }));
-    expect(screen.getByText(/^Lo que contaste hoy no se puede abrir/)).toBeTruthy();
+    expect(await screen.findByText(/^Lo que contaste no se puede abrir/)).toBeTruthy();
     expect(screen.queryByLabelText(/contar por qué/)).toBeNull();
 
     fireEvent.press(screen.getByRole('button', { name: 'En paz' }));
@@ -191,7 +193,10 @@ describe('responder', () => {
     fireEvent.press(await screen.findByRole('button', { name: 'Triste' }));
     fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     fireEvent.press(await screen.findByRole('button', { name: 'Cambiar mi respuesta' }));
-    fireEvent.changeText(screen.getByLabelText(/contar por qué/), 'Ha sido una semana larga.');
+    fireEvent.changeText(
+      await screen.findByLabelText(/contar por qué/),
+      'Ha sido una semana larga.',
+    );
 
     fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
 
@@ -216,6 +221,198 @@ describe('responder', () => {
     await screen.findByText('Hoy dijiste que estás así:');
 
     expect(screen.queryByText(/Hablar con alguien de confianza ayuda/)).toBeNull();
+  });
+});
+
+describe('lo que se deja a medias', () => {
+  const NOTA = 'Ha sido una semana larga.';
+  const MANANA = '2026-08-04';
+  const { borradores, salida } = es;
+  const aMedias = () => sincronizacion.almacen.listarBorradores();
+  const pulsar = async (nombre: string) =>
+    void fireEvent.press(await screen.findByRole('button', { name: nombre }));
+  const escribir = async (texto: string) =>
+    void fireEvent.changeText(await screen.findByLabelText(/contar por qué/), texto);
+  const escrito = async (): Promise<string> =>
+    (await screen.findByLabelText(/contar por qué/)).props.value;
+  const elegido = (nombre: string): boolean | undefined =>
+    screen.getByRole('button', { name: nombre }).props.accessibilityState?.selected;
+  /** El sistema cierra la aplicación con algo escrito y sin guardar. */
+  const dejar = async (): Promise<void> => {
+    screen.unmount();
+    await waitFor(async () => expect(await aMedias()).toHaveLength(1));
+  };
+  const responder = async (estado: string, nota: string): Promise<void> => {
+    await pulsar(estado);
+    await escribir(nota);
+    await pulsar('Guardar');
+    await screen.findByText('Hoy dijiste que estás así:');
+  };
+
+  it('vuelve entero ese mismo día, y al guardarlo deja de estar a medias', async () => {
+    montar();
+    await pulsar('Triste');
+    await escribir(NOTA);
+    await dejar();
+    expect(JSON.stringify(await aMedias())).not.toMatch(/semana|triste/);
+    expect(await sincronizacion.almacen.listar('spiritual_pulses')).toEqual([]);
+
+    montar();
+    expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
+    expect(await escrito()).toBe(NOTA);
+    expect(elegido('Triste')).toBe(true);
+    await pulsar('Guardar');
+
+    expect(await screen.findByText('Hoy dijiste que estás así:')).toBeTruthy();
+    await waitFor(async () => expect(await aMedias()).toEqual([]));
+  });
+
+  it('tocar un estado y marcharse no deja nada que terminar', async () => {
+    montar();
+    await pulsar('Triste');
+    await escribir('  '.trim());
+    screen.unmount();
+
+    await act(async () => new Promise((seguir) => setTimeout(seguir, 50)));
+    expect(await aMedias()).toEqual([]);
+  });
+
+  it('lo de anoche no se cuela en lo de hoy', async () => {
+    montar();
+    await escribir(NOTA);
+    await dejar();
+
+    montar(MANANA);
+
+    expect(await escrito()).toBe('');
+    expect(screen.queryByText(borradores.recuperado)).toBeNull();
+  });
+
+  it('y si se quiere terminar, se guarda en su día, diciendo cuál es', async () => {
+    montar();
+    await pulsar('Triste');
+    await escribir(NOTA);
+    await dejar();
+
+    montar(MANANA, { clave: HOY });
+    expect(await screen.findByText('3 de agosto de 2026')).toBeTruthy();
+    // Preguntar por hoy guardaría en ese día cómo se está ahora.
+    expect(screen.getByText(es.pulso.preguntaDeOtroDia)).toBeTruthy();
+    expect(screen.queryByText(es.pulso.pregunta)).toBeNull();
+    expect(await escrito()).toBe(NOTA);
+    await pulsar('Guardar');
+
+    expect(await screen.findByText('Ese día dijiste que estabas así:')).toBeTruthy();
+    expect(screen.getByText('3 de agosto de 2026')).toBeTruthy();
+    expect(screen.queryByText('Hoy dijiste que estás así:')).toBeNull();
+    const pulsos = await sincronizacion.almacen.listar('spiritual_pulses');
+    expect(pulsos.map(({ metadatos }) => metadatos.pulse_date)).toEqual([HOY]);
+    await waitFor(async () => expect(await aMedias()).toEqual([]));
+  });
+
+  it('escribiendo a medianoche, sigue siendo el día en que se empezó', async () => {
+    const { rerender } = montar();
+    await pulsar('Triste');
+    expect(screen.queryByText('3 de agosto de 2026')).toBeNull();
+    await escribir(NOTA);
+
+    rerender(elDia(MANANA));
+
+    expect(await screen.findByText('3 de agosto de 2026')).toBeTruthy();
+    expect(await escrito()).toBe(NOTA);
+    await pulsar('Guardar');
+    await screen.findByText('Ese día dijiste que estabas así:');
+    const pulsos = await sincronizacion.almacen.listar('spiritual_pulses');
+    expect(pulsos.map(({ metadatos }) => metadatos.pulse_date)).toEqual([HOY]);
+  });
+
+  it('ya guardado, al día siguiente se vuelve a preguntar', async () => {
+    const { rerender } = montar();
+    await responder('Triste', NOTA);
+
+    rerender(elDia(MANANA));
+
+    expect(await screen.findByText('¿Cómo está tu corazón hoy?')).toBeTruthy();
+    expect(await escrito()).toBe('');
+  });
+
+  it('seguir con algo ya respondido abre lo que se estaba cambiando', async () => {
+    montar();
+    await responder('Triste', NOTA);
+    await pulsar('Cambiar mi respuesta');
+    await escribir('Y hoy un poco mejor.');
+    await dejar();
+
+    montar(HOY, { clave: HOY });
+
+    expect(await escrito()).toBe('Y hoy un poco mejor.');
+    await pulsar('Volver');
+    await pulsar(salida.salir);
+    expect(await screen.findByText('Hoy dijiste que estás así:')).toBeTruthy();
+    await waitFor(async () => expect(await aMedias()).toEqual([]));
+    await pulsar('Cambiar mi respuesta');
+    expect(await escrito()).toBe(NOTA);
+  });
+
+  it('si no se pudo guardar, la copia se queda', async () => {
+    montar();
+    await pulsar('Triste');
+    await escribir(NOTA);
+    await dejar();
+    montar();
+    await escrito();
+    jest
+      .spyOn(sincronizacion.motor, 'registrarCambioLocal')
+      .mockRejectedValueOnce(new Error('disco lleno'));
+
+    await pulsar('Guardar');
+
+    expect(await screen.findByText(es.errores.guardar)).toBeTruthy();
+    expect(await escrito()).toBe(NOTA);
+    expect(await aMedias()).toHaveLength(1);
+  });
+
+  it('si lo guardado ya no se abre, lo de a medias se ve y se puede quitar', async () => {
+    const oyentes = new Set<(estado: AppStateStatus) => void>();
+    jest.mocked(AppState.addEventListener).mockImplementation((_tipo, oyente) => {
+      oyentes.add(oyente);
+      return { remove: () => oyentes.delete(oyente) };
+    });
+    montar();
+    await responder('Triste', 'Lo primero.');
+    await pulsar('Cambiar mi respuesta');
+    await escribir(NOTA);
+    await dejar();
+    const [guardado] = await sincronizacion.almacen.listar('spiritual_pulses');
+    if (guardado === undefined) throw new Error('No se guardó');
+    await sincronizacion.almacen.guardar({
+      ...guardado,
+      sobre: { ...guardado.sobre, keyId: 'una-clave-de-antes' },
+    });
+
+    montar(HOY, { clave: HOY });
+    expect(await screen.findByText(NOTA)).toBeTruthy();
+    expect(screen.queryByLabelText(/contar por qué/)).toBeNull();
+
+    // Salir no pregunta por algo que no se puede guardar, y no lo pierde.
+    await pulsar('Volver');
+    expect(screen.queryByText(salida.titulo)).toBeNull();
+    await pulsar('Cambiar mi respuesta');
+    expect(await screen.findByText(NOTA)).toBeTruthy();
+
+    // Responder otra cosa ni lo mete donde no cabe ni lo borra.
+    await pulsar('En paz');
+    await pulsar('Guardar');
+    await screen.findByText('Hoy dijiste que estás así:');
+    expect(await aMedias()).toHaveLength(1);
+    await pulsar('Cambiar mi respuesta');
+
+    await pulsar(borradores.descartar);
+    await esperarQueSeVaya(() => screen.queryByText(NOTA));
+    await waitFor(async () => expect(await aMedias()).toEqual([]));
+    await act(async () => oyentes.forEach((oyente) => oyente('background')));
+    expect(await aMedias()).toEqual([]);
+    jest.restoreAllMocks();
   });
 });
 

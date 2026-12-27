@@ -45,6 +45,14 @@ export const esDificil = (estado: EstadoPulso): boolean => DIFICILES.includes(es
 /** Lo que viaja cifrado: el «por qué», si la persona quiere escribirlo. */
 export const esquemaContenidoPulso = z.object({ nota: z.string().max(2000) });
 
+/** Lo que hay en el formulario. El estado va en claro al guardarlo; aquí, no. */
+export const esquemaFormularioPulso = z.object({
+  estado: z.enum(ESTADOS_PULSO).nullable(),
+  nota: z.string(),
+});
+
+export type FormularioPulso = z.infer<typeof esquemaFormularioPulso>;
+
 export interface Pulso {
   readonly id: string;
   /** Día al que corresponde, en formato `AAAA-MM-DD`. */

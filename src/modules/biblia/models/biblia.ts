@@ -33,6 +33,22 @@ export interface Versiculo {
   readonly texto: string;
 }
 
+/** El capítulo que se tiene abierto. */
+export interface Lugar {
+  readonly traduccionId: string;
+  readonly libro: string;
+  readonly capitulo: number;
+}
+
+/** Con qué clave se guarda lo que se escribe de un capítulo mientras no se guarda. */
+export const claveDeLugar = ({ traduccionId, libro, capitulo }: Lugar): string =>
+  [traduccionId, libro, capitulo].join(':');
+
+export function lugarDeClave(clave: string): Lugar {
+  const [traduccionId = '', libro = '', capitulo = ''] = clave.split(':');
+  return { traduccionId, libro, capitulo: Number(capitulo) };
+}
+
 /** Dónde está una nota. Se guarda en claro para poder situarla sin descifrar. */
 export interface Referencia {
   readonly libro: string;

@@ -80,6 +80,10 @@ base local (`modules/borradores`). Un formulario largo nuevo usa
 - Al recuperarlo sobre algo que cambió mientras tanto, se combina campo a campo
   y se avisa si los dos tocaron lo mismo.
 - Inicio dice que hay algo a medias, nunca qué.
+- La clave dice de qué es: el registro, el día o el capítulo. Lo de ayer no puede
+  aparecer en lo de hoy.
+- Se ve aunque ya no se pueda guardar —un plan retirado, algo que no se abre— y
+  aunque falte la red.
 
 ## Cola de cambios
 

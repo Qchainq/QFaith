@@ -8,9 +8,18 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { AppState, type AppStateStatus } from 'react-native';
 
+import type { TipoConBorrador } from '@modules/borradores/models/borrador';
+import { crearRepositorioBorradores } from '@modules/borradores/repositories/repositorioBorradores';
+import { crearAlmacenSqlite } from '@shared/database/almacenSqlite';
+import { crearEjecutorExpo } from '@shared/database/ejecutorExpo';
 import es from '@shared/i18n/locales/es.json';
 import { guardarCuentaLocal } from '@shared/services/auth/cuentaLocal';
-import { bloquear, inicializarCuenta } from '@shared/services/keys/servicioClaves';
+import {
+  bloquear,
+  claveDeDominio,
+  clavesDerivadas,
+  inicializarCuenta,
+} from '@shared/services/keys/servicioClaves';
 import { guardarAjustesBloqueo } from '@shared/services/seguridad/ajustesBloqueo';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
@@ -191,6 +200,47 @@ describe('con otra petición abierta en su pestaña', () => {
     await act(async () => new Promise((seguir) => setTimeout(seguir, 50)));
     expect(abierta()).toBe('La de siempre, con más');
   });
+});
+
+it.each<{ tipo: TipoConBorrador; clave: string; valores: Record<string, unknown>; seVe: string }>([
+  {
+    tipo: 'spiritual_pulses',
+    clave: '2026-08-03',
+    valores: { estado: 'triste', nota: 'Ha sido una semana larga.' },
+    seVe: '3 de agosto de 2026',
+  },
+  {
+    tipo: 'reading_progress',
+    clave: 'plan-1:2',
+    valores: { reflexion: 'Ha sido una semana larga.' },
+    seVe: 'Ha sido una semana larga.',
+  },
+  {
+    tipo: 'bible_notes',
+    clave: 'traduccion-1:PSA:23',
+    valores: { texto: 'Ha sido una semana larga.' },
+    seVe: 'Salmos 23',
+  },
+])('desde Inicio se llega a lo que se dejó en $tipo', async ({ tipo, clave, valores, seVe }) => {
+  const vacio = Object.fromEntries(
+    Object.keys(valores).map((campo) => [campo, campo === 'estado' ? null : '']),
+  );
+  const base = await crearAlmacenSqlite(await crearEjecutorExpo(), mockUsuario.id);
+  await crearRepositorioBorradores({
+    almacen: base,
+    usuarioId: mockUsuario.id,
+    claveDeDominio,
+    claveHash: () => clavesDerivadas().claveHash,
+  }).guardar({ tipo, clave }, { partida: vacio, valores });
+
+  abrirDesdeCero();
+  await screen.findByText(borradores.pendiente);
+  expect(screen.queryByText(/semana larga/)).toBeNull();
+  await pulsar(borradores.seguir[tipo]);
+
+  expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
+  expect(screen.getByText(seVe)).toBeTruthy();
+  expect(JSON.stringify(screen.toJSON())).toContain('Ha sido una semana larga.');
 });
 
 it('con varias cosas a medias hay un botón para cada una', async () => {

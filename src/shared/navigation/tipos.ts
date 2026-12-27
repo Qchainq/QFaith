@@ -17,14 +17,14 @@ export type InicioParamList = {
   Memorial: ParametrosDeEscritura | undefined;
   Iglesia: undefined;
   Sermones: ParametrosDeEscritura | undefined;
-  Pulso: undefined;
-  Planes: undefined;
+  Pulso: ParametrosDeEscritura | undefined;
+  Planes: ParametrosDeEscritura | undefined;
   PorDecidir: undefined;
 };
 
 export type PestanasParamList = {
   Inicio: undefined;
-  Biblia: undefined;
+  Biblia: ParametrosDeEscritura | undefined;
   Oracion: ParametrosDeEscritura | undefined;
   IA: undefined;
   Perfil: undefined;

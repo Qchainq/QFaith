@@ -8,11 +8,15 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
+import { useFormulario } from '@modules/borradores/hooks/useFormulario';
+import type { AMedias } from '@modules/borradores/models/borrador';
 import { Aviso } from '@shared/components/Aviso';
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { Boton } from '@shared/components/Boton';
 import { BotonDeSalida } from '@shared/components/BotonDeSalida';
 import { CampoTexto } from '@shared/components/CampoTexto';
+import { Cargando } from '@shared/components/Cargando';
 import { Desplazable } from '@shared/components/Desplazable';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
 import { PantallaBase } from '@shared/components/PantallaBase';
@@ -25,6 +29,7 @@ import { useTema } from '@shared/theme/ProveedorTema';
 import {
   ESTILOS_SUBRAYADO,
   subrayadosDe,
+  type ContenidoNota,
   type EstiloSubrayado,
   type NotaBiblica,
   type Subrayado,
@@ -44,6 +49,8 @@ export interface PropsPantallaCapitulo {
   readonly cargando?: boolean;
   readonly error?: boolean;
   readonly guardando?: boolean;
+  /** Dónde queda a salvo la nota mientras no se guarda. */
+  readonly aMedias?: AMedias<ContenidoNota>;
   readonly alGuardarNota: (texto: string) => Promise<void>;
   readonly alEliminarNota: (id: string) => void;
   readonly alSubrayar?: (versiculo: number, estilo: EstiloSubrayado) => void;
@@ -67,6 +74,7 @@ export function PantallaCapitulo({
   cargando = false,
   error = false,
   guardando = false,
+  aMedias,
   alGuardarNota,
   alEliminarNota,
   alSubrayar,
@@ -79,7 +87,17 @@ export function PantallaCapitulo({
 }: PropsPantallaCapitulo) {
   const { t } = useTranslation();
   const tema = useTema();
-  const [nota, setNota] = useState('');
+  const formulario = useFormulario<ContenidoNota>({
+    partida: { texto: '' },
+    esNuevo: true,
+    // Unos espacios no son una nota.
+    loQueCuenta: ({ texto }) => texto.trim(),
+    aMedias,
+  });
+  const { valores, cambiar, sinGuardar, descartar } = formulario;
+  // Quien vuelve a terminar una nota no tiene que bajar el capítulo entero para
+  // encontrarla. Se decide al abrir: después, el campo no se mueve.
+  const [notasPrimero] = useState(formulario.aviso !== null);
   const { error: errorNota, intentar } = useIntento();
   // Qué versículo tiene abierta la paleta. Uno cada vez: dos abiertas a la vez
   // taparían el texto, que es lo que se ha venido a leer.
@@ -87,41 +105,69 @@ export function PantallaCapitulo({
 
   const titulo = `${nombreLibro} ${capitulo}`;
 
-  if (cargando) {
-    return (
-      <PantallaBase
-        titulo={titulo}
-        mensajeCargando={t('biblia.cargandoCapitulo')}
-        alVolver={alVolver}
-      />
-    );
-  }
+  const guardar = () =>
+    intentar(async () => {
+      await alGuardarNota(valores.texto);
+      cambiar({ texto: '' });
+      await descartar();
+    }, 'errores.guardar');
 
-  if (error) {
-    return (
-      <PantallaBase titulo={titulo} alVolver={alVolver}>
+  const misNotas = (
+    <Seccion titulo={t('biblia.misNotas')} descripcion={t('biblia.notaPrivada')}>
+      <AvisoDeCarga carga={sinLoMio} />
+      {notas.length === 0 && sinLoMio === null ? (
+        // Con una a medias debajo, sería mentira.
+        notasPrimero ? null : (
+          <Texto nivel="nota" tono="secundario">
+            {t('biblia.sinNotas')}
+          </Texto>
+        )
+      ) : (
+        notas.map((item) => (
+          <Superficie key={item.id}>
+            <Texto nivel="texto">{item.texto}</Texto>
+            <Boton
+              variante="texto"
+              destructivo
+              etiqueta={t('biblia.eliminarNota')}
+              onPress={() => alEliminarNota(item.id)}
+            />
+          </Superficie>
+        ))
+      )}
+
+      <AvisoDeBorrador formulario={formulario} />
+      <CampoTexto
+        etiqueta={t('biblia.campoNota')}
+        value={valores.texto}
+        onChangeText={(texto) => cambiar({ texto })}
+        multiline
+        numberOfLines={4}
+        autoCapitalize="sentences"
+      />
+      {errorNota === null ? null : <Aviso clase="error" texto={t(errorNota)} />}
+      <Boton
+        etiqueta={t('biblia.guardarNota')}
+        onPress={() => void guardar()}
+        cargando={guardando}
+      />
+    </Seccion>
+  );
+
+  // Es lo único que viene de fuera. Las notas están en el teléfono, y ni esperan a
+  // que llegue ni desaparecen si no llega.
+  const elTexto = () => {
+    if (cargando) return <Cargando mensaje={t('biblia.cargandoCapitulo')} />;
+    if (error) {
+      return (
         <ErrorDePantalla
           mensaje={t('biblia.sinConexion')}
           {...(alReintentar === undefined ? {} : { alReintentar })}
         />
-      </PantallaBase>
-    );
-  }
-
-  const guardar = () =>
-    intentar(async () => {
-      await alGuardarNota(nota);
-      setNota('');
-    }, 'errores.guardar');
-
-  return (
-    <PantallaBase
-      titulo={titulo}
-      alVolver={alVolver}
-      sinGuardar={nota.trim().length > 0}
-      fallo={fallo}
-    >
-      <Desplazable separacion="lg">
+      );
+    }
+    return (
+      <>
         <View style={{ gap: tema.espaciado.sm }}>
           {versiculos.map((versiculo) => {
             const encima = subrayadosDe(subrayados, versiculo.numero);
@@ -210,42 +256,22 @@ export function PantallaCapitulo({
             onPress={() => alQuitarMarcador?.(marcadorId)}
           />
         )}
+      </>
+    );
+  };
 
-        <Seccion titulo={t('biblia.misNotas')} descripcion={t('biblia.notaPrivada')}>
-          <AvisoDeCarga carga={sinLoMio} />
-          {notas.length === 0 && sinLoMio === null ? (
-            <Texto nivel="nota" tono="secundario">
-              {t('biblia.sinNotas')}
-            </Texto>
-          ) : (
-            notas.map((item) => (
-              <Superficie key={item.id}>
-                <Texto nivel="texto">{item.texto}</Texto>
-                <Boton
-                  variante="texto"
-                  destructivo
-                  etiqueta={t('biblia.eliminarNota')}
-                  onPress={() => alEliminarNota(item.id)}
-                />
-              </Superficie>
-            ))
-          )}
-
-          <CampoTexto
-            etiqueta={t('biblia.campoNota')}
-            value={nota}
-            onChangeText={setNota}
-            multiline
-            numberOfLines={4}
-            autoCapitalize="sentences"
-          />
-          {errorNota === null ? null : <Aviso clase="error" texto={t(errorNota)} />}
-          <Boton
-            etiqueta={t('biblia.guardarNota')}
-            onPress={() => void guardar()}
-            cargando={guardando}
-          />
-        </Seccion>
+  return (
+    <PantallaBase
+      titulo={titulo}
+      alVolver={alVolver}
+      sinGuardar={sinGuardar}
+      alDescartar={() => void descartar()}
+      fallo={fallo}
+    >
+      <Desplazable separacion="lg">
+        {notasPrimero ? misNotas : null}
+        {elTexto()}
+        {notasPrimero ? null : misNotas}
 
         <BotonDeSalida variante="texto" etiqueta={t('biblia.volverALibros')} onPress={alVolver} />
       </Desplazable>

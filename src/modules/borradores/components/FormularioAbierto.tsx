@@ -28,12 +28,13 @@ export interface PropsFormularioAbierto<V, R> {
   readonly registro?: R | undefined;
   /**
    * Lo que se editaba, por su clave. `null` si no está: o es nuevo, o se borró
-   * mientras tanto, y entonces lo escrito se puede guardar como nuevo.
+   * mientras tanto, y entonces lo escrito se puede guardar como nuevo. Sobra si
+   * quien lo abre ya sabe lo que hay.
    */
-  readonly buscar: (clave: string) => Promise<R | null>;
+  readonly buscar?: (clave: string) => Promise<R | null>;
   /** Ya traducido. Se ve solo mientras se abre. */
   readonly titulo: string;
-  readonly alVolver: () => void;
+  readonly alVolver?: () => void;
   /** Al abrirse y cada vez que cambia si hay algo sin guardar. */
   readonly alTocar?: (sinGuardar: boolean) => void;
   readonly children: (abierto: Abierto<V, R>) => ReactNode;
@@ -53,19 +54,20 @@ export function FormularioAbierto<V, R>(props: PropsFormularioAbierto<V, R>) {
     queryKey: clavesConsulta.formulario(usuarioId, { tipo, clave }),
     queryFn: async () => ({
       borrador: await repositorio.leer({ tipo, clave }, esquema),
-      registro: registro ?? (await buscar(clave)) ?? undefined,
+      registro: registro ?? (await buscar?.(clave)) ?? undefined,
     }),
     // Cada vez que se abre se lee de nuevo, y al cerrar no queda descifrado.
     staleTime: 0,
     gcTime: 0,
   });
 
+  const salida = alVolver === undefined ? {} : { alVolver };
   const sinCargar = cargaFallida(lectura);
   if (sinCargar !== null) {
-    return <PantallaConError titulo={titulo} carga={sinCargar} alVolver={alVolver} />;
+    return <PantallaConError titulo={titulo} carga={sinCargar} {...salida} />;
   }
   // Son milésimas: un indicador de carga solo parpadearía.
-  if (lectura.data === undefined) return <PantallaBase titulo={titulo} alVolver={alVolver} />;
+  if (lectura.data === undefined) return <PantallaBase titulo={titulo} {...salida} />;
 
   // Con la clave: lo que se congela dentro es de un registro, y pasar a otro sin
   // cerrar escribiría lo de uno sobre el otro.

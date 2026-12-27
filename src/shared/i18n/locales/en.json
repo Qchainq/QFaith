@@ -23,7 +23,10 @@
       "journal_entries": "Continue in the journal",
       "prayers": "Continue the prayer request",
       "memorials": "Continue the memorial",
-      "sermon_notes": "Continue the sermon note"
+      "sermon_notes": "Continue the sermon note",
+      "bible_notes": "Continue the Bible note",
+      "reading_progress": "Continue what you were writing about the plan",
+      "spiritual_pulses": "Continue the spiritual pulse"
     },
     "recuperado": "This is what you were writing. It isn’t saved yet.",
     "cambiado": "This is what you were writing, but what you already had saved has changed since. If you save, what you see here stays. If you leave without saving, the other one stays.",
@@ -860,6 +863,7 @@
   "pulso": {
     "titulo": "Spiritual pulse",
     "pregunta": "How is your heart today?",
+    "preguntaDeOtroDia": "How was your heart that day?",
     "opcional": "You can skip it. That's fine.",
     "cargando": "One moment…",
     "estados": {
@@ -874,11 +878,12 @@
       "alejadoDeDios": "Far from God"
     },
     "campoNota": "Want to say why? (optional)",
-    "ilegible": "What you wrote today can't be opened on this device. It's still saved, and you can change your answer without losing it.",
+    "ilegible": "What you wrote can't be opened on this device. It's still saved, and you can change your answer without losing it.",
     "guardar": "Save",
     "guardando": "Saving…",
     "cambiar": "Change my answer",
     "hoyRespondiste": "Today you said you feel:",
+    "eseDiaRespondiste": "That day you said you felt:",
     "acompanamiento": {
       "enPaz": {
         "lectura": "Psalm 23",

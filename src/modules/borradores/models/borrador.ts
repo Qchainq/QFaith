@@ -12,6 +12,9 @@ export const TIPOS_CON_BORRADOR = [
   'prayers',
   'memorials',
   'sermon_notes',
+  'bible_notes',
+  'reading_progress',
+  'spiritual_pulses',
 ] as const satisfies readonly TipoContenido[];
 
 export type TipoConBorrador = (typeof TIPOS_CON_BORRADOR)[number];

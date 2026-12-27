@@ -9,10 +9,12 @@
 //     colores de alarma, sin caras, sin orden de mejor a peor.
 //   · **No hay racha ni historial de estados en portada.** Ver «llevas cuatro
 //     días triste» no ayuda a nadie a estar mejor.
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
+import { useFormulario } from '@modules/borradores/hooks/useFormulario';
+import type { AMedias } from '@modules/borradores/models/borrador';
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { CampoTexto } from '@shared/components/CampoTexto';
@@ -23,19 +25,29 @@ import { Opciones } from '@shared/components/Opciones';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
-import { useHayCambios } from '@shared/navigation/salida';
+import { useIntento } from '@shared/errores/fallos';
+import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { NombreTinte } from '@shared/theme/tokens';
 
-import { acompanamientoDe, ESTADOS_PULSO, type EstadoPulso, type Pulso } from '../models/pulso';
+import {
+  acompanamientoDe,
+  ESTADOS_PULSO,
+  type EstadoPulso,
+  type FormularioPulso,
+  type Pulso,
+} from '../models/pulso';
 
 export interface PropsPantallaPulso {
-  readonly pulsoDeHoy: Pulso | null;
-  /** Clave de i18n de lo último que se pulsó y no salió. */
-  readonly fallo?: string | null;
+  /** Lo respondido el día que se mira. */
+  readonly pulso: Pulso | null;
+  /** El día, si no es hoy: lo que se dejó a medias anoche es de anoche. */
+  readonly otroDia?: string | null;
   readonly cargando?: boolean;
   readonly guardando?: boolean;
-  readonly alResponder: (estado: EstadoPulso, nota: string) => void;
+  /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
+  readonly aMedias?: AMedias<FormularioPulso>;
+  readonly alResponder: (estado: EstadoPulso, nota: string) => Promise<void>;
   readonly alCambiar: () => void;
   /** Fuerza el editor aunque ya haya respuesta, al pulsar «cambiar». */
   readonly editando: boolean;
@@ -57,10 +69,11 @@ const PARTES: readonly {
 ];
 
 export function PantallaPulso({
-  pulsoDeHoy,
+  pulso,
+  otroDia = null,
   cargando = false,
-  fallo = null,
   guardando = false,
+  aMedias,
   alResponder,
   alCambiar,
   editando,
@@ -68,24 +81,30 @@ export function PantallaPulso({
 }: PropsPantallaPulso) {
   const { t } = useTranslation();
   const tema = useTema();
+  const legible = useFechaLegible();
 
   if (cargando) {
     return <PantallaBase titulo={t('pulso.titulo')} mensajeCargando={t('pulso.cargando')} />;
   }
 
   // Ya respondió y no ha pedido cambiarlo: se muestra el acompañamiento.
-  if (pulsoDeHoy !== null && !editando) {
-    const acompanamiento = acompanamientoDe(pulsoDeHoy.estado);
+  if (pulso !== null && !editando) {
+    const acompanamiento = acompanamientoDe(pulso.estado);
 
     return (
       <PantallaBase titulo={t('pulso.titulo')}>
         <Desplazable separacion="lg">
           <View>
+            {otroDia === null ? null : (
+              <Texto nivel="nota" tono="tenue">
+                {legible(otroDia)}
+              </Texto>
+            )}
             <Texto nivel="nota" tono="secundario">
-              {t('pulso.hoyRespondiste')}
+              {t(otroDia === null ? 'pulso.hoyRespondiste' : 'pulso.eseDiaRespondiste')}
             </Texto>
             <Texto nivel="tituloPrincipal" espiritual>
-              {t(`pulso.estados.${pulsoDeHoy.estado}`)}
+              {t(`pulso.estados.${pulso.estado}`)}
             </Texto>
           </View>
 
@@ -124,21 +143,23 @@ export function PantallaPulso({
 
   return (
     <EditorPulso
-      pulso={pulsoDeHoy}
-      fallo={fallo}
+      pulso={pulso}
+      otroDia={otroDia}
       guardando={guardando}
+      aMedias={aMedias}
       alResponder={alResponder}
-      {...(pulsoDeHoy === null || alDejarDeEditar === undefined ? {} : { alDejarDeEditar })}
+      {...(pulso === null || alDejarDeEditar === undefined ? {} : { alDejarDeEditar })}
     />
   );
 }
 
 interface PropsEditorPulso {
-  /** Lo que ya respondió hoy, si lo está cambiando. */
+  /** Lo que ya respondió, si lo está cambiando. */
   readonly pulso: Pulso | null;
-  readonly fallo: string | null;
+  readonly otroDia: string | null;
   readonly guardando: boolean;
-  readonly alResponder: (estado: EstadoPulso, nota: string) => void;
+  readonly aMedias: AMedias<FormularioPulso> | undefined;
+  readonly alResponder: (estado: EstadoPulso, nota: string) => Promise<void>;
   readonly alDejarDeEditar?: () => void;
 }
 
@@ -146,28 +167,59 @@ interface PropsEditorPulso {
  * Aparte para empezar cada vez con lo guardado: en blanco, corregir el estado se
  * llevaría por delante la nota sin decirlo.
  */
-function EditorPulso({ pulso, fallo, guardando, alResponder, alDejarDeEditar }: PropsEditorPulso) {
+function EditorPulso({
+  pulso,
+  otroDia,
+  guardando,
+  aMedias,
+  alResponder,
+  alDejarDeEditar,
+}: PropsEditorPulso) {
   const { t } = useTranslation();
   const tema = useTema();
+  const legible = useFechaLegible();
 
-  const [elegido, setElegido] = useState<EstadoPulso | null>(pulso?.estado ?? null);
-  const [nota, setNota] = useState(pulso?.nota ?? '');
-  // Solo cuenta la nota. Preguntar por haber tocado un estado sería insistir, y
-  // esto se puede saltar.
-  const sinGuardar = useHayCambios({ nota });
+  const formulario = useFormulario<FormularioPulso>({
+    partida: { estado: pulso?.estado ?? null, nota: pulso?.nota ?? '' },
+    // Hasta en blanco se compara con lo que haya: hoy se pudo responder también en
+    // otro teléfono.
+    esNuevo: false,
+    // Solo cuenta la nota. Preguntar por haber tocado un estado, o invitar luego a
+    // terminarlo, sería insistir, y esto se puede saltar.
+    loQueCuenta: ({ nota }) => nota,
+    aMedias,
+  });
+  const { valores, cambiar, sinGuardar, descartar } = formulario;
+  const { estado, nota } = valores;
+  const { error, intentar } = useIntento();
+  // Sin campo: en blanco parecería que no se escribió nada.
+  const sinCampo = pulso?.ilegible === true;
+
+  const guardar = (elegido: EstadoPulso) =>
+    intentar(async () => {
+      await alResponder(elegido, sinCampo ? '' : nota);
+      if (!sinCampo) await descartar();
+    }, 'errores.guardar');
 
   return (
     <PantallaBase
       titulo={t('pulso.titulo')}
       // Quien venía de ver su respuesta vuelve a ella, no a la portada.
       {...(alDejarDeEditar === undefined ? {} : { alVolver: alDejarDeEditar })}
-      sinGuardar={sinGuardar}
-      fallo={fallo}
+      sinGuardar={sinGuardar && !sinCampo}
+      alDescartar={() => void descartar()}
+      fallo={error}
     >
       <Desplazable separacion="lg">
+        <AvisoDeBorrador formulario={formulario} sinCampo={sinCampo ? nota : undefined} />
         <View style={{ gap: tema.espaciado.xs }}>
+          {otroDia === null ? null : (
+            <Texto nivel="nota" tono="tenue">
+              {legible(otroDia)}
+            </Texto>
+          )}
           <Texto nivel="tituloPrincipal" espiritual>
-            {t('pulso.pregunta')}
+            {t(otroDia === null ? 'pulso.pregunta' : 'pulso.preguntaDeOtroDia')}
           </Texto>
           {/* Lo primero que se lee después de la pregunta. */}
           <Texto nivel="texto" tono="secundario">
@@ -181,18 +233,17 @@ function EditorPulso({ pulso, fallo, guardando, alResponder, alDejarDeEditar }: 
             valor,
             etiqueta: t(`pulso.estados.${valor}`),
           }))}
-          valor={elegido}
-          alElegir={setElegido}
+          valor={estado}
+          alElegir={(elegido) => cambiar({ estado: elegido })}
         />
 
-        {pulso?.ilegible === true ? (
-          // Sin campo: en blanco parecería que no se escribió nada.
+        {sinCampo ? (
           <Aviso texto={t('pulso.ilegible')} />
         ) : (
           <CampoTexto
             etiqueta={t('pulso.campoNota')}
             value={nota}
-            onChangeText={setNota}
+            onChangeText={(escrito) => cambiar({ nota: escrito })}
             multiline
             numberOfLines={4}
           />
@@ -201,10 +252,10 @@ function EditorPulso({ pulso, fallo, guardando, alResponder, alDejarDeEditar }: 
         <Boton
           etiqueta={guardando ? t('pulso.guardando') : t('pulso.guardar')}
           onPress={() => {
-            if (elegido !== null) alResponder(elegido, nota);
+            if (estado !== null) void guardar(estado);
           }}
           cargando={guardando}
-          deshabilitado={elegido === null}
+          deshabilitado={estado === null}
         />
 
         <Texto nivel="nota" tono="tenue">
