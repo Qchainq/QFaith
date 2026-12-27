@@ -10,6 +10,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
 
+import { borrarCuentaLocal } from '@shared/services/auth/cuentaLocal';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
 import { DOMINIOS_CIFRADO } from '@shared/services/crypto/tipos';
 import {
@@ -43,6 +44,9 @@ const mockServidor: {
   ajustes: Record<string, unknown>;
   eliminacion: 'ninguna' | 'pedida' | 'ejecutada';
   diario: FilaDiario[];
+  contrasena: string;
+  /** El que está en el correo de la persona, sin usar. */
+  codigo: string | null;
 } = {
   red: true,
   sesion: 'vigente',
@@ -51,6 +55,8 @@ const mockServidor: {
   ajustes: {},
   eliminacion: 'ninguna',
   diario: [],
+  contrasena: 'la-que-olvide',
+  codigo: null,
 };
 
 jest.mock('@shared/services/supabase/clienteSupabase', () => ({
@@ -72,6 +78,34 @@ jest.mock('@shared/services/supabase/clienteSupabase', () => ({
         mockServidor.guardada = false;
         return { error: null };
       },
+      signInWithPassword: async ({ password }: { password: string }) => {
+        if (password !== mockServidor.contrasena) {
+          return { data: { user: null }, error: { code: 'invalid_credentials', status: 400 } };
+        }
+        Object.assign(mockServidor, { guardada: true, sesion: 'vigente' });
+        return { data: { user: mockUsuario, session: {} }, error: null };
+      },
+    },
+  }),
+  clienteDeUnSoloUso: () => ({
+    auth: {
+      resetPasswordForEmail: async () => {
+        mockServidor.codigo = '24681357';
+        return { error: null };
+      },
+      verifyOtp: async ({ token }: { token: string }) => {
+        if (token !== mockServidor.codigo) {
+          return { data: { session: null }, error: { code: 'otp_expired', status: 403 } };
+        }
+        mockServidor.codigo = null;
+        return { data: { session: {} }, error: null };
+      },
+      updateUser: async ({ password }: { password: string }) => {
+        if (password === 'contrasena') return { error: { code: 'weak_password', status: 422 } };
+        mockServidor.contrasena = password;
+        return { error: null };
+      },
+      signOut: async () => ({ error: null }),
     },
   }),
 }));
@@ -300,6 +334,8 @@ beforeEach(async () => {
     ajustes: {},
     eliminacion: 'ninguna',
     diario: [],
+    contrasena: 'la-que-olvide',
+    codigo: null,
   });
   Object.assign(mockAvisos, { permiso: 'undetermined', preguntas: 0 });
   mockAvisos.programados.clear();
@@ -712,4 +748,63 @@ it('al cerrar sesión no queda en memoria nada de lo que se había leído', asyn
   await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('sinSesion'));
 
   await waitFor(() => expect(enMemoria()).not.toContain('Lo mío'));
+});
+
+describe('sin recordar la contraseña', () => {
+  const pulsar = async (name: string) =>
+    fireEvent.press(await screen.findByRole('button', { name }));
+  const escribir = (etiqueta: string, texto: string) =>
+    fireEvent.changeText(screen.getByLabelText(etiqueta), texto);
+
+  async function irAEntrar(): Promise<void> {
+    mockServidor.guardada = false;
+    await borrarCuentaLocal();
+    abrirDesdeCero();
+    await pulsar('Saltar');
+    await pulsar('Ya tengo cuenta');
+  }
+
+  it('se cambia con un código y el diario de antes sigue ahí', async () => {
+    const primera = abrirDesdeCero();
+    fireEvent.press(await inicio());
+    await escribirEnElDiario('De antes');
+    primera.cerrar();
+
+    await irAEntrar();
+    escribir('Correo electrónico', mockUsuario.email);
+    await pulsar('Olvidé mi contraseña');
+    await pulsar('Enviar código');
+    await screen.findByLabelText('Código del correo');
+
+    // Mal copiado, luego una contraseña que el servidor no acepta y luego bien:
+    // con el mismo código, que ya está gastado.
+    escribir('Código del correo', '11111111');
+    escribir('Contraseña nueva', 'contrasena');
+    await pulsar('Cambiar contraseña');
+    expect(await screen.findByText(/Ese código no coincide/)).toBeTruthy();
+    escribir('Código del correo', '24681357');
+    await pulsar('Cambiar contraseña');
+    expect(await screen.findByText(/más larga o menos común/)).toBeTruthy();
+    escribir('Contraseña nueva', 'una-que-recuerde');
+    await pulsar('Cambiar contraseña');
+
+    fireEvent.press(await inicio());
+    expect(await screen.findByText(/De antes/)).toBeTruthy();
+    expect(mockServidor.contrasena).toBe('una-que-recuerde');
+  });
+
+  it('una cuenta que se quedó sin claves las estrena y enseña su frase', async () => {
+    // Quien confirma el correo en el navegador vuelve a una cuenta vacía.
+    mockServidor.sobres = [];
+    await irAEntrar();
+    escribir('Correo electrónico', mockUsuario.email);
+    escribir('Contraseña', 'la-que-olvide');
+    await pulsar('Iniciar sesión');
+
+    await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('mostrandoFrase'), {
+      timeout: 20_000,
+    });
+    expect(useEstadoSesion.getState().fraseRecuperacionPendiente?.split(' ')).toHaveLength(24);
+    expect(mockServidor.sobres.length).toBeGreaterThan(0);
+  }, 30_000);
 });

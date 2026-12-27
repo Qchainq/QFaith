@@ -47,6 +47,14 @@ interface FilaRecuperacion {
 export interface MaterialRemoto {
   readonly sobresClaves: readonly SobreClavePersistido[];
   readonly sobreRecuperacion: SobreRecuperacion | null;
+  /**
+   * La cuenta existe, pero nunca llegó a tener claves.
+   *
+   * Se mira si hay **filas**, no si se pudieron leer: confundir una cuenta
+   * estropeada con una por estrenar le daría claves nuevas y dejaría fuera las
+   * que abren lo que ya tiene.
+   */
+  readonly porEstrenar: boolean;
 }
 
 function serializar(sobre: SobreClavePersistido): string {
@@ -87,33 +95,31 @@ function deserializar(fila: FilaSobreClave): SobreClavePersistido | null {
   };
 }
 
-/** Sube el material de una cuenta recién creada. */
+/**
+ * Sube el material de una cuenta recién creada.
+ *
+ * **Los sobres van los últimos**, y van todos en una petición: mientras no
+ * estén, la cuenta está por estrenar y se puede volver a empezar (ver
+ * `porEstrenar`). Al revés, un corte entre las dos dejaba una cuenta con claves
+ * y sin forma de recuperarlas, y nadie se enteraba.
+ */
 export async function subirMaterialCuenta(parametros: {
   readonly rest: ClienteRest;
   readonly usuarioId: string;
   readonly sobresClaves: readonly SobreClavePersistido[];
   readonly sobreRecuperacion: SobreRecuperacion;
+  /**
+   * Pisa la configuración de recuperación que haya, que solo puede ser la de un
+   * alta que se quedó a medias. Sin esto, encontrarse una es un error y no se
+   * toca: es la de otro teléfono que se adelantó, y su frase ya está anotada.
+   */
+  readonly sustituyeRecuperacion?: boolean;
 }): Promise<void> {
-  const sobres = await parametros.rest.peticion({
-    metodo: 'POST',
-    ruta: '/user_key_envelopes',
-    cuerpo: parametros.sobresClaves.map((sobre) => ({
-      user_id: parametros.usuarioId,
-      key_id: sobre.keyId,
-      key_type: sobre.keyType,
-      encrypted_key: serializar(sobre),
-      encryption_method: sobre.encryptionMethod,
-      key_version: sobre.keyVersion,
-    })),
-  });
-  if (sobres.estado >= 400) {
-    throw parametros.rest.comoError(sobres, 'subir:user_key_envelopes');
-  }
-
   const { parametrosKdf } = parametros.sobreRecuperacion;
+  const sustituye = parametros.sustituyeRecuperacion === true;
   const recuperacion = await parametros.rest.peticion({
     metodo: 'POST',
-    ruta: '/recovery_configurations?on_conflict=user_id',
+    ruta: '/recovery_configurations' + (sustituye ? '?on_conflict=user_id' : ''),
     cuerpo: {
       user_id: parametros.usuarioId,
       recovery_method: 'frase',
@@ -130,10 +136,26 @@ export async function subirMaterialCuenta(parametros: {
       },
       recovery_version: parametros.sobreRecuperacion.version,
     },
-    prefer: 'resolution=merge-duplicates',
+    ...(sustituye ? { prefer: 'resolution=merge-duplicates' } : {}),
   });
   if (recuperacion.estado >= 400) {
     throw parametros.rest.comoError(recuperacion, 'subir:recovery_configurations');
+  }
+
+  const sobres = await parametros.rest.peticion({
+    metodo: 'POST',
+    ruta: '/user_key_envelopes',
+    cuerpo: parametros.sobresClaves.map((sobre) => ({
+      user_id: parametros.usuarioId,
+      key_id: sobre.keyId,
+      key_type: sobre.keyType,
+      encrypted_key: serializar(sobre),
+      encryption_method: sobre.encryptionMethod,
+      key_version: sobre.keyVersion,
+    })),
+  });
+  if (sobres.estado >= 400) {
+    throw parametros.rest.comoError(sobres, 'subir:user_key_envelopes');
   }
 }
 
@@ -222,6 +244,7 @@ export async function descargarMaterialCuenta(parametros: {
 
   const fila = recuperacion.filas[0];
   return {
+    porEstrenar: sobres.filas.length === 0,
     sobresClaves: [...porClave.values()],
     sobreRecuperacion:
       fila === undefined

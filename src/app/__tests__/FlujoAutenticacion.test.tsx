@@ -16,6 +16,10 @@ function accionesDePrueba(): AccionesAutenticacion {
     cargando: false,
     alEnviarCredenciales: jest.fn(),
     alCambiarModo: jest.fn(),
+    correoEscrito: 'ana@ejemplo.invalid',
+    alOlvidarContrasena: jest.fn(),
+    crearRecuperacion: () => ({ pedirCodigo: jest.fn(), terminar: jest.fn() }),
+    alRecuperarContrasena: jest.fn(),
     alRestaurar: jest.fn(async () => undefined),
     alCerrarSesion: jest.fn(async () => undefined),
     alDesbloquear: jest.fn(async () => true),
@@ -99,13 +103,34 @@ describe('frase de recuperación', () => {
 });
 
 describe('salidas sin callejones', () => {
-  it('desde el acceso se puede ir a restaurar con la frase', () => {
+  it('quien estrena teléfono sabe que primero tiene que entrar', () => {
+    // Había un botón que llevaba a escribir las 24 palabras sin haber entrado.
+    // Sin sesión no se puede restaurar nada: al terminar volvía aquí, sin más.
     useEstadoSesion.setState({ fase: 'sinSesion' });
     montar({ ...accionesDePrueba(), modo: 'inicioSesion' });
 
-    fireEvent.press(screen.getByRole('button', { name: 'Restaurar tu contenido' }));
+    expect(screen.getByText(/Entra con tu correo y después/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Restaurar tu contenido' })).toBeNull();
+  });
 
-    expect(useEstadoSesion.getState().fase).toBe('restaurando');
+  it('desde el acceso se llega a «Olvidé mi contraseña» con el correo ya escrito', () => {
+    useEstadoSesion.setState({ fase: 'sinSesion' });
+    const acciones = montar({ ...accionesDePrueba(), modo: 'inicioSesion' });
+
+    fireEvent.changeText(screen.getByLabelText('Correo electrónico'), ' ana@ejemplo.invalid ');
+    fireEvent.press(screen.getByRole('button', { name: 'Olvidé mi contraseña' }));
+
+    expect(acciones.alOlvidarContrasena).toHaveBeenCalledWith('ana@ejemplo.invalid');
+  });
+
+  it('y de ahí se puede volver', () => {
+    useEstadoSesion.setState({ fase: 'contrasenaOlvidada' });
+    montar();
+    expect(screen.getByLabelText('Correo electrónico').props.value).toBe('ana@ejemplo.invalid');
+
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+
+    expect(useEstadoSesion.getState().fase).toBe('sinSesion');
   });
 
   it('desde restaurar se puede volver atrás', () => {

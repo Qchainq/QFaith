@@ -66,7 +66,7 @@ describe('subida del material', () => {
       sobreRecuperacion: SOBRE_RECUPERACION,
     });
 
-    const filas = llamadas[0]?.cuerpo as { encrypted_key: string; user_id: string }[];
+    const filas = llamadas[1]?.cuerpo as { encrypted_key: string; user_id: string }[];
     expect(filas[0]?.user_id).toBe(USUARIO);
     expect(JSON.parse(filas[0]?.encrypted_key ?? '{}')).toEqual({
       d: 'diario',
@@ -88,14 +88,19 @@ describe('subida del material', () => {
       sobreRecuperacion: SOBRE_RECUPERACION,
     });
 
-    expect(llamadas[1]?.cuerpo).toMatchObject({
+    expect(llamadas[0]?.cuerpo).toMatchObject({
       kdf_algorithm: 'argon2id',
       kdf_parameters: { memoriaKiB: 19456, iteraciones: 2 },
     });
   });
 
-  it('falla si los sobres no llegan, sin intentar la configuración de recuperación', async () => {
-    const { rest, llamadas } = crearRest([{ estado: 403, filas: [] }]);
+  it.each([
+    ['la configuración de recuperación', [403], 1],
+    ['los sobres', [201, 403], 2],
+  ])('falla si no llega %s', async (_que, estados, peticiones) => {
+    // Los sobres van los últimos: mientras no estén, la cuenta sigue por
+    // estrenar. Al revés quedaba con claves y sin forma de recuperarlas.
+    const { rest, llamadas } = crearRest(estados.map((estado) => ({ estado, filas: [] })));
 
     await expect(
       subirMaterialCuenta({
@@ -105,7 +110,29 @@ describe('subida del material', () => {
         sobreRecuperacion: SOBRE_RECUPERACION,
       }),
     ).rejects.toThrow();
-    expect(llamadas).toHaveLength(1);
+    expect(llamadas).toHaveLength(peticiones);
+    expect(llamadas[0]?.ruta).toMatch(/^\/recovery_configurations/);
+  });
+
+  it.each([
+    [undefined, '/recovery_configurations', undefined],
+    [true, '/recovery_configurations?on_conflict=user_id', 'resolution=merge-duplicates'],
+  ])('solo pisa una recuperación anterior si se le dice (%s)', async (sustituye, ruta, prefer) => {
+    // Sin decírselo, encontrarse una significa que otro teléfono se adelantó, y
+    // su frase ya está anotada en un papel.
+    const { rest } = crearRest([]);
+
+    await subirMaterialCuenta({
+      rest,
+      usuarioId: USUARIO,
+      sobresClaves: [SOBRE_CLAVE],
+      sobreRecuperacion: SOBRE_RECUPERACION,
+      ...(sustituye === undefined ? {} : { sustituyeRecuperacion: sustituye }),
+    });
+
+    const primera = (rest.peticion as jest.Mock).mock.calls[0]?.[0];
+    expect(primera.ruta).toBe(ruta);
+    expect(primera.prefer).toBe(prefer);
   });
 });
 
@@ -141,6 +168,20 @@ describe('descarga del material', () => {
 
     expect(material.sobresClaves).toEqual([SOBRE_CLAVE]);
     expect(material.sobreRecuperacion).toEqual(SOBRE_RECUPERACION);
+  });
+
+  it.each([
+    ['sin ninguna clave', [], true],
+    ['con claves', [filaSobre()], false],
+    // Confundirla con una nueva le daría otras claves y perdería las suyas.
+    ['con claves que no se pueden leer', [filaSobre({ encrypted_key: 'x' })], false],
+  ])('sabe si la cuenta está por estrenar: %s', async (_caso, filas, esperado) => {
+    const { rest } = crearRest([
+      { estado: 200, filas },
+      { estado: 200, filas: [] },
+    ]);
+
+    expect((await descargarMaterialCuenta({ rest })).porEstrenar).toBe(esperado);
   });
 
   it('una cuenta sin configuración de recuperación se distingue de un error', async () => {

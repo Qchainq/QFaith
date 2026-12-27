@@ -19,6 +19,17 @@ export const esquemaContrasena = z
   .string()
   .min(LONGITUD_MINIMA_CONTRASENA, { message: 'autenticacion.contrasenaCorta' });
 
+/**
+ * El código que llega por correo.
+ *
+ * Cuántas cifras tiene se elige en Supabase, de seis a diez, así que aquí no se
+ * da por hecho. Se admite con espacios, que es como lo pegan algunos teclados.
+ */
+export const esquemaCodigo = z
+  .string()
+  .transform((valor) => valor.replace(/\s+/g, ''))
+  .refine((valor) => /^\d{6,10}$/.test(valor), { message: 'autenticacion.codigoInvalido' });
+
 export const esquemaCredenciales = z.object({
   correo: esquemaCorreo,
   contrasena: esquemaContrasena,

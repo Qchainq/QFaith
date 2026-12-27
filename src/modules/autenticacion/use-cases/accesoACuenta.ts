@@ -146,32 +146,68 @@ export async function crearCuenta(
     return { tipo: 'confirmarCorreo' };
   }
 
+  return estrenarCuenta(dependencias, alta.usuario, { aMedias: false });
+}
+
+/**
+ * Da a una cuenta sus primeras claves y su frase.
+ *
+ * Normalmente al crearla, pero no siempre: quien tiene que confirmar el correo
+ * no puede hasta que vuelve, y un alta puede cortarse a medias. Antes, esas
+ * cuentas entraban y se quedaban en una pantalla que pedía 24 palabras que
+ * nunca habían existido.
+ */
+async function estrenarCuenta(
+  dependencias: DependenciasAcceso,
+  usuario: UsuarioSesion,
+  { aMedias }: { readonly aMedias: boolean },
+): Promise<SiguientePaso> {
   const rest = clienteDe(dependencias);
-  const material = await inicializarCuenta({ usuarioId: alta.usuario.id });
+  // Lo primero, porque puede fallar. Después de subir las claves ya no puede
+  // haber nada que se interponga entre la persona y su frase: la próxima vez se
+  // entraría sin verla, y nadie sabría que esa cuenta no se puede recuperar.
+  const dispositivoId = await registrarDispositivo(dependencias, usuario.id);
+  const material = await inicializarCuenta({ usuarioId: usuario.id });
 
   try {
     await subirMaterialCuenta({
       rest,
-      usuarioId: alta.usuario.id,
+      usuarioId: usuario.id,
       sobresClaves: material.sobresClaves,
       sobreRecuperacion: material.sobreRecuperacion,
+      sustituyeRecuperacion: aMedias,
     });
   } catch (causa) {
-    // Sin material en el servidor, la cuenta no se podría recuperar en otro
-    // dispositivo. Es mejor deshacer las claves locales y que el usuario lo
-    // intente otra vez que dejarle una cuenta a medias sin saberlo.
-    await olvidarDispositivo();
-    throw causa;
+    if (!(await llegaron(rest, material.sobresClaves))) {
+      // Sin material en el servidor, la cuenta no se podría recuperar en otro
+      // dispositivo. Es mejor deshacer las claves locales y que el usuario lo
+      // intente otra vez que dejarle una cuenta a medias sin saberlo.
+      await olvidarDispositivo();
+      throw causa;
+    }
   }
 
-  const dispositivoId = await registrarDispositivo(dependencias, alta.usuario.id);
-  await recordarCuenta(alta.usuario, dispositivoId, material.sobresClaves);
-  return {
-    tipo: 'mostrarFrase',
-    usuario: alta.usuario,
-    frase: material.fraseRecuperacion,
-    dispositivoId,
-  };
+  await recordarCuenta(usuario, dispositivoId, material.sobresClaves);
+  return { tipo: 'mostrarFrase', usuario, frase: material.fraseRecuperacion, dispositivoId };
+}
+
+/**
+ * ¿Están estas claves en el servidor, aunque subirlas diera error?
+ *
+ * Pasa cuando la petición llega y lo que se pierde es la respuesta. Olvidarlas
+ * entonces dejaría la cuenta cerrada con unas claves que ya no tiene nadie.
+ */
+async function llegaron(
+  rest: ClienteRest,
+  sobres: readonly SobreClavePersistido[],
+): Promise<boolean> {
+  try {
+    const { sobresClaves } = await descargarMaterialCuenta({ rest });
+    const enElServidor = new Set(sobresClaves.map((sobre) => sobre.keyId));
+    return sobres.every((sobre) => enElServidor.has(sobre.keyId));
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -190,6 +226,11 @@ export async function entrarConCuenta(
   const rest = clienteDe(dependencias);
 
   const material = await descargarMaterialCuenta({ rest });
+  if (material.porEstrenar) {
+    return estrenarCuenta(dependencias, acceso.usuario, {
+      aMedias: material.sobreRecuperacion !== null,
+    });
+  }
   const abierta = await desbloquear(acceso.usuario.id, material.sobresClaves);
   const nuevos = abierta ? await completarDominios(rest, acceso.usuario.id) : [];
 
@@ -309,6 +350,11 @@ export async function reanudarSesion(
 
   const rest = clienteDe(dependencias);
   const material = await descargarMaterialCuenta({ rest });
+  if (material.porEstrenar) {
+    return estrenarCuenta(dependencias, usuario, {
+      aMedias: material.sobreRecuperacion !== null,
+    });
+  }
   const abierta = await desbloquear(usuario.id, material.sobresClaves);
   if (!abierta) {
     return { tipo: 'restaurarConFrase', usuario };

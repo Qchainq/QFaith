@@ -14,6 +14,7 @@ añadirse ninguna.**
 | `migrations/000*.sql` | Fuente. Se aplican en orden. |
 | `esquema-completo.sql` | Generado. Todas las migraciones concatenadas, para una base **vacía**. Regenerar con `npm run sql:combinar`. |
 | `migraciones-pendientes.sql` | Generado. Solo de una migración en adelante, para una base que ya tiene parte aplicada. Regenerar con `npm run sql:pendientes 0006`. |
+| `correos/` | Plantillas para pegar en el panel de Supabase. |
 | `tests/00_sustituto_auth.sql` | Sustituto local del esquema `auth`. Solo para PostgreSQL local: **nunca se aplica a un proyecto real.** |
 | `tests/01_…` a `10_….sql` | Baterías de aislamiento, eliminación de cuenta y papelera. |
 | `tests/ejecutar-pruebas.sh` | Recrea una base limpia, aplica las migraciones y corre las baterías. |
@@ -48,6 +49,27 @@ Al final de cada archivo generado se registra lo aplicado en
 transacción se deshace entera y el registro no puede mentir. La tabla no tiene
 políticas ni privilegios para `anon` ni `authenticated`; es información de
 operación, no del usuario.
+
+## Correo de «Olvidé mi contraseña»
+
+La aplicación pide un **código**, no un enlace. Supabase manda un enlace si no
+se le dice otra cosa, así que sin estos pasos a la persona le llega un correo
+que no le sirve. Se hacen una vez por proyecto, en **Authentication**:
+
+1. **Emails → Templates → Reset password.** Pega
+   [`correos/restablecer-contrasena.html`](correos/restablecer-contrasena.html)
+   como cuerpo y pon de asunto «Tu código para QFaith · Your QFaith code». Lo
+   que importa es `{{ .Token }}`: es el código.
+2. **Emails → SMTP Settings.** Configura un servicio de correo propio. El que
+   trae Supabase es para pruebas: solo entrega a los miembros del equipo del
+   proyecto y manda muy pocos correos por hora.
+3. **Sign In / Providers → Email.** Deja la caducidad del código en 3600
+   segundos, que es lo que dice el correo, y la longitud mínima de la
+   contraseña en 8, que es lo que pide la aplicación. El código puede tener de
+   6 a 10 cifras.
+
+Cambiar la contraseña no toca el contenido cifrado: en un teléfono nuevo se
+siguen pidiendo las 24 palabras.
 
 ## Probar en local
 

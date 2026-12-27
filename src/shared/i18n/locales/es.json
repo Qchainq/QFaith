@@ -81,7 +81,10 @@
       "correoYaRegistrado": "Ya existe una cuenta con este correo. Inicia sesión.",
       "contrasenaDebil": "Elige una contraseña más larga o menos común.",
       "correoSinConfirmar": "Confirma tu correo desde el mensaje que te enviamos y vuelve a entrar.",
-      "demasiadosIntentos": "Demasiados intentos seguidos. Prueba de nuevo en unos minutos."
+      "demasiadosIntentos": "Demasiados intentos seguidos. Prueba de nuevo en unos minutos.",
+      "sinConexion": "Parece que no hay conexión. Esto necesita Internet; prueba de nuevo cuando la tengas.",
+      "codigoNoValido": "Ese código no coincide o ya no sirve. Revísalo o pide otro.",
+      "correoNoEnviado": "No pudimos enviar el correo. Inténtalo más tarde."
     },
     "archivos": {
       "tipoNoAdmitido": "Ese tipo de archivo todavía no se puede adjuntar.",
@@ -122,7 +125,23 @@
     "olvideContrasena": "Olvidé mi contraseña",
     "yaTengoCuenta": "Ya tengo cuenta",
     "correoInvalido": "Escribe un correo válido.",
-    "contrasenaCorta": "La contraseña necesita al menos 8 caracteres."
+    "contrasenaCorta": "La contraseña necesita al menos 8 caracteres.",
+    "codigoInvalido": "El código son solo números. Cópialo tal como llega en el correo.",
+    "dispositivoNuevo": "¿Estrenas teléfono? Entra con tu correo y después te pediremos tus 24 palabras.",
+    "recuperar": {
+      "titulo": "Elige una contraseña nueva",
+      "pideCorreo": "Escribe el correo de tu cuenta y te enviaremos un código.",
+      "enviar": "Enviar código",
+      "yaTengo": "Ya tengo un código",
+      "pideCodigo": "Si hay una cuenta con {{correo}}, te llegará un código en unos minutos. Mira también en el correo no deseado.",
+      "codigo": "Código del correo",
+      "contrasenaNueva": "Contraseña nueva",
+      "quePasa": "Tu contenido no cambia. Se cerrará la sesión en tus otros dispositivos, y en un teléfono nuevo te pediremos además tus 24 palabras.",
+      "cambiar": "Cambiar contraseña",
+      "otroCodigo": "Enviar otro código",
+      "reenviado": "Listo. Usa siempre el código más reciente que tengas.",
+      "cambiada": "Tu contraseña ya está cambiada. Entra con la nueva."
+    }
   },
   "diario": {
     "titulo": "Diario espiritual",

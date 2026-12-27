@@ -22,18 +22,22 @@ export interface PropsPantallaAcceso {
   readonly cargando?: boolean;
   /** Clave de i18n de un error del servidor, ya clasificado. */
   readonly errorGeneral?: string;
+  /** Clave de i18n de algo que ha salido bien y conviene saber. */
+  readonly aviso?: string;
   readonly alEnviar: (credenciales: { correo: string; contrasena: string }) => void;
   readonly alCambiarModo: () => void;
-  readonly alRestaurarConFrase?: () => void;
+  /** Recibe lo que haya escrito, para no pedírselo otra vez. */
+  readonly alOlvidarContrasena?: (correo: string) => void;
 }
 
 export function PantallaAcceso({
   modo,
   cargando = false,
   errorGeneral,
+  aviso,
   alEnviar,
   alCambiarModo,
-  alRestaurarConFrase,
+  alOlvidarContrasena,
 }: PropsPantallaAcceso) {
   const { t } = useTranslation();
   const tema = useTema();
@@ -97,6 +101,12 @@ export function PantallaAcceso({
           </Texto>
         )}
 
+        {aviso === undefined ? null : (
+          <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
+            {t(aviso)}
+          </Texto>
+        )}
+
         <Boton
           etiqueta={titulo}
           deshabilitado={!puedeEnviar}
@@ -105,6 +115,15 @@ export function PantallaAcceso({
         />
 
         <View style={{ gap: tema.espaciado.xs }}>
+          {modo === 'inicioSesion' && alOlvidarContrasena !== undefined ? (
+            <Boton
+              etiqueta={t('autenticacion.olvideContrasena')}
+              variante="texto"
+              deshabilitado={cargando}
+              onPress={() => alOlvidarContrasena(correo.trim())}
+            />
+          ) : null}
+
           <Boton
             etiqueta={
               modo === 'registro'
@@ -114,15 +133,13 @@ export function PantallaAcceso({
             variante="texto"
             onPress={alCambiarModo}
           />
-
-          {modo === 'inicioSesion' && alRestaurarConFrase !== undefined ? (
-            <Boton
-              etiqueta={t('seguridad.restaurarTitulo')}
-              variante="texto"
-              onPress={alRestaurarConFrase}
-            />
-          ) : null}
         </View>
+
+        {modo === 'inicioSesion' ? (
+          <Texto nivel="nota" tono="secundario">
+            {t('autenticacion.dispositivoNuevo')}
+          </Texto>
+        ) : null}
       </ScrollView>
     </PantallaBase>
   );

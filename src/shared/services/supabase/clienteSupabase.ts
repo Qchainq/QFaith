@@ -46,6 +46,25 @@ export function clienteSupabase(): SupabaseClient {
   return cliente;
 }
 
+/**
+ * Un cliente que lo olvida todo al soltarlo.
+ *
+ * Canjear el código de «olvidé mi contraseña» abre una sesión completa. Con el
+ * cliente de siempre quedaría guardada en ese momento: quien lo dejara a medias
+ * se encontraría dentro la próxima vez, sin haber elegido contraseña. Esta vive
+ * solo en memoria hasta que la contraseña está cambiada.
+ */
+export function clienteDeUnSoloUso(): SupabaseClient {
+  return createClient(configuracion.supabase.url, configuracion.supabase.claveAnonima, {
+    auth: {
+      storageKey: `${claveDeSesion()}-un-solo-uso`,
+      autoRefreshToken: false,
+      persistSession: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
+
 /** Solo para pruebas: descarta la instancia memorizada. */
 export function reiniciarClienteSupabase(): void {
   cliente = null;

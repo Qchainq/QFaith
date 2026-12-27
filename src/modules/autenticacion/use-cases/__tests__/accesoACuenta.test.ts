@@ -131,7 +131,8 @@ describe('crear cuenta', () => {
       dispositivoId: 'uuid-del-dispositivo',
     });
     expect(mockRepositorioClaves.subirMaterialCuenta).toHaveBeenCalledWith(
-      expect.objectContaining({ usuarioId: USUARIO.id }),
+      // Nunca pisa una recuperación que ya esté: sería la de otro teléfono.
+      expect.objectContaining({ usuarioId: USUARIO.id, sustituyeRecuperacion: false }),
     );
   });
 
@@ -689,5 +690,90 @@ describe('dominios de cifrado añadidos después', () => {
     await reanudarSesion(DEPENDENCIAS);
 
     expect(mockClaves.crearClavesQueFaltan).not.toHaveBeenCalled();
+  });
+});
+
+describe('una cuenta que existe pero nunca tuvo claves', () => {
+  // Quien confirmó el correo desde el navegador, o cuya alta se cortó. Antes
+  // entraba y se quedaba en una pantalla que le pedía 24 palabras que nunca
+  // habían existido.
+  const SIN_CLAVES = { sobresClaves: [], sobreRecuperacion: null, porEstrenar: true };
+  const FRASE = {
+    tipo: 'mostrarFrase',
+    usuario: USUARIO,
+    frase: MATERIAL.fraseRecuperacion,
+    dispositivoId: 'uuid-del-dispositivo',
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockAuth.iniciarSesion.mockResolvedValue({ usuario: USUARIO, conSesion: true });
+    mockAuth.sesionActual.mockResolvedValue(USUARIO);
+    mockClaves.inicializarCuenta.mockResolvedValue(MATERIAL);
+    mockRepositorioClaves.subirMaterialCuenta.mockResolvedValue(undefined);
+    mockRepositorioClaves.descargarMaterialCuenta.mockResolvedValue(SIN_CLAVES);
+  });
+
+  it('las estrena al entrar y enseña su frase', async () => {
+    await expect(entrarConCuenta(DEPENDENCIAS, CREDENCIALES)).resolves.toEqual(FRASE);
+
+    expect(mockClaves.desbloquear).not.toHaveBeenCalled();
+    expect(await leerCuentaLocal()).toMatchObject({ usuario: USUARIO });
+  });
+
+  it('también si la aplicación se cerró a mitad del alta', async () => {
+    await expect(reanudarSesion(DEPENDENCIAS)).resolves.toEqual(FRASE);
+  });
+
+  it.each([
+    ['nada', null, false],
+    ['una recuperación sin claves, de un alta a medias', MATERIAL.sobreRecuperacion, true],
+  ])('si había %s, sustituye solo lo que toca', async (_caso, sobreRecuperacion, sustituye) => {
+    mockRepositorioClaves.descargarMaterialCuenta.mockResolvedValue({
+      ...SIN_CLAVES,
+      sobreRecuperacion,
+    });
+
+    await entrarConCuenta(DEPENDENCIAS, CREDENCIALES);
+    await reanudarSesion(DEPENDENCIAS);
+
+    const llamadas = mockRepositorioClaves.subirMaterialCuenta.mock.calls;
+    expect(llamadas.map(([datos]) => datos.sustituyeRecuperacion)).toEqual([sustituye, sustituye]);
+  });
+
+  it('si no se puede dar de alta el teléfono, todavía no crea claves', async () => {
+    // Después sería tarde: la cuenta tendría claves y nadie habría visto la
+    // frase. La próxima vez se entraría sin decir nada.
+    mockDispositivos.asegurarDispositivo.mockRejectedValue(new Error('sin red'));
+
+    await expect(entrarConCuenta(DEPENDENCIAS, CREDENCIALES)).rejects.toThrow('sin red');
+    expect(mockClaves.inicializarCuenta).not.toHaveBeenCalled();
+  });
+
+  it('si las claves llegaron y solo se perdió la respuesta, enseña la frase', async () => {
+    mockRepositorioClaves.subirMaterialCuenta.mockRejectedValue(new Error('sin red'));
+    mockRepositorioClaves.descargarMaterialCuenta
+      .mockResolvedValueOnce(SIN_CLAVES)
+      .mockResolvedValueOnce({ ...SIN_CLAVES, sobresClaves: MATERIAL.sobresClaves });
+
+    await expect(entrarConCuenta(DEPENDENCIAS, CREDENCIALES)).resolves.toEqual(FRASE);
+    expect(mockClaves.olvidarDispositivo).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no llegaron', () => Promise.resolve(SIN_CLAVES)],
+    [
+      'llegaron otras antes, desde otro teléfono',
+      () => Promise.resolve({ ...SIN_CLAVES, sobresClaves: [sobre('de-otro', 'diario')] }),
+    ],
+    ['no se puede saber', () => Promise.reject(new Error('sin red'))],
+  ])('si %s, olvida las de aquí y lo dice', async (_caso, comprobar) => {
+    mockRepositorioClaves.subirMaterialCuenta.mockRejectedValue(new Error('no subió'));
+    mockRepositorioClaves.descargarMaterialCuenta
+      .mockResolvedValueOnce(SIN_CLAVES)
+      .mockImplementationOnce(comprobar);
+
+    await expect(entrarConCuenta(DEPENDENCIAS, CREDENCIALES)).rejects.toThrow('no subió');
+    expect(mockClaves.olvidarDispositivo).toHaveBeenCalledTimes(1);
   });
 });

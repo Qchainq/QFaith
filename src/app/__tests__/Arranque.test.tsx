@@ -37,6 +37,11 @@ jest.mock('@modules/autenticacion/use-cases/accesoACuenta', () => ({
   salir: (...args: never[]) => mockAcceso.salir(...args),
 }));
 
+const mockTerminar = jest.fn();
+jest.mock('@modules/autenticacion/use-cases/recuperarContrasena', () => ({
+  crearRecuperacionDeContrasena: () => ({ pedirCodigo: jest.fn(), terminar: mockTerminar }),
+}));
+
 const USUARIO = { id: 'abc', correo: 'ana@ejemplo.invalid' };
 const CREDENCIALES = { correo: 'ana@ejemplo.invalid', contrasena: 'contrasena-larga' };
 
@@ -225,6 +230,8 @@ describe('alta de cuenta', () => {
 
     await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('sinSesion'));
     expect(screen.getByText(/Confirma tu correo/)).toBeTruthy();
+    // Al volver ya tiene cuenta. Ofrecerle crearla otra vez daría un error.
+    expect(screen.getByRole('header', { name: 'Iniciar sesión' })).toBeTruthy();
   });
 
   it('muestra el mensaje del error, nunca el del proveedor', async () => {
@@ -317,6 +324,99 @@ describe('restauración', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Restaurar' }));
 
     await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('lista'));
+  });
+});
+
+describe('restauración que no sale', () => {
+  async function restaurar(): Promise<void> {
+    useEstadoSesion.setState({ fase: 'restaurando', usuario: USUARIO });
+    renderizar(<Arranque />);
+    fireEvent.changeText(
+      screen.getByLabelText('Frase de recuperación'),
+      generarFraseRecuperacion(),
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Restaurar' }));
+  }
+
+  it('una frase que no corresponde se dice ahí mismo', async () => {
+    // Se guardaba para la pantalla de acceso, que no estaba a la vista: quien
+    // se equivocaba en una palabra pulsaba y no pasaba nada.
+    mockAcceso.restaurarCuenta.mockRejectedValue(
+      new ErrorApp({
+        codigo: 'FRASE_INCORRECTA',
+        categoria: 'cifrado',
+        claveMensaje: 'errores.cifrado.recuperacionFallida',
+        puedeReintentarse: false,
+      }),
+    );
+    await restaurar();
+
+    expect(await screen.findByText('La frase no corresponde a esta cuenta.')).toBeTruthy();
+    expect(useEstadoSesion.getState().fase).toBe('restaurando');
+  });
+
+  it('si la sesión caducó entretanto, explica por qué vuelve al acceso', async () => {
+    mockAcceso.restaurarCuenta.mockResolvedValue({ tipo: 'sinSesion' });
+    await restaurar();
+
+    expect(await screen.findByText(/Tu sesión ha caducado/)).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Iniciar sesión' })).toBeTruthy();
+  });
+});
+
+describe('contraseña olvidada', () => {
+  const RECUPERADA = { ...CREDENCIALES, codigo: '123456' };
+
+  async function cambiarla(): Promise<void> {
+    useEstadoSesion.setState({ fase: 'sinSesion' });
+    renderizar(<Arranque />);
+    fireEvent.press(screen.getByRole('button', { name: 'Ya tengo cuenta' }));
+    fireEvent.changeText(screen.getByLabelText('Correo electrónico'), RECUPERADA.correo);
+    fireEvent.press(screen.getByRole('button', { name: 'Olvidé mi contraseña' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Ya tengo un código' }));
+    fireEvent.changeText(screen.getByLabelText('Código del correo'), RECUPERADA.codigo);
+    fireEvent.changeText(screen.getByLabelText('Contraseña nueva'), RECUPERADA.contrasena);
+    fireEvent.press(screen.getByRole('button', { name: 'Cambiar contraseña' }));
+  }
+
+  it('en un teléfono nuevo, después de cambiarla pide la frase', async () => {
+    mockTerminar.mockResolvedValue({ tipo: 'restaurarConFrase', usuario: USUARIO });
+    await cambiarla();
+
+    await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('restaurando'));
+    expect(mockTerminar).toHaveBeenCalledWith(RECUPERADA);
+  });
+
+  it('al volver no queda el error que le trajo hasta aquí', async () => {
+    mockAcceso.entrarConCuenta.mockRejectedValue(
+      new ErrorApp({
+        codigo: 'CREDENCIALES_INVALIDAS',
+        categoria: 'autenticacion',
+        claveMensaje: 'errores.cuenta.credencialesInvalidas',
+        puedeReintentarse: false,
+      }),
+    );
+    useEstadoSesion.setState({ fase: 'sinSesion' });
+    renderizar(<Arranque />);
+    fireEvent.press(screen.getByRole('button', { name: 'Ya tengo cuenta' }));
+    fireEvent.changeText(screen.getByLabelText('Correo electrónico'), CREDENCIALES.correo);
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'no-es-esta');
+    fireEvent.press(screen.getByRole('button', { name: 'Iniciar sesión' }));
+    await screen.findByText(/no coinciden/);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Olvidé mi contraseña' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Volver' }));
+
+    expect(screen.getByRole('header', { name: 'Iniciar sesión' })).toBeTruthy();
+    expect(screen.queryByText(/no coinciden/)).toBeNull();
+  });
+
+  it('si no se pudo entrar después, dice que está cambiada y deja entrar', async () => {
+    mockTerminar.mockResolvedValue({ tipo: 'contrasenaCambiada' });
+    await cambiarla();
+
+    expect(await screen.findByText(/Tu contraseña ya está cambiada/)).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Iniciar sesión' })).toBeTruthy();
   });
 });
 

@@ -10,7 +10,7 @@ import { ErrorApp } from '@shared/errores/erroresApp';
 import type { UsuarioSesion } from '@shared/state/estadoSesion';
 
 import { almacenamientoSesionSegura } from '../supabase/almacenamientoSesion';
-import { claveDeSesion, clienteSupabase } from '../supabase/clienteSupabase';
+import { claveDeSesion, clienteDeUnSoloUso, clienteSupabase } from '../supabase/clienteSupabase';
 
 export interface Credenciales {
   readonly correo: string;
@@ -51,9 +51,28 @@ const ESPERA_MAXIMA_AL_SALIR_MS = 5_000;
 
 interface ErrorProveedor {
   readonly code?: string | undefined;
+  readonly status?: number | undefined;
 }
 
-function traducir(error: ErrorProveedor): ErrorApp {
+function traducir(error: ErrorProveedor, porDefecto = 'errores.autenticacion'): ErrorApp {
+  // Sin red, el SDK devuelve un error sin código y con estado 0. Decirle a
+  // quien está en un túnel que su sesión ha caducado es mentira.
+  if (error.status === 0) {
+    return new ErrorApp({
+      codigo: 'RED_NO_DISPONIBLE',
+      categoria: 'conectividad',
+      claveMensaje: 'errores.cuenta.sinConexion',
+      puedeReintentarse: true,
+    });
+  }
+  if (error.status !== undefined && error.status >= 500) {
+    return new ErrorApp({
+      codigo: 'SERVICIO_NO_DISPONIBLE',
+      categoria: 'servidor',
+      claveMensaje: 'errores.servidor',
+      puedeReintentarse: true,
+    });
+  }
   switch (error.code) {
     case 'invalid_credentials':
       return errorAutenticacion('CREDENCIALES_INVALIDAS', 'errores.cuenta.credencialesInvalidas');
@@ -64,6 +83,11 @@ function traducir(error: ErrorProveedor): ErrorApp {
       return errorAutenticacion('CONTRASENA_DEBIL', 'errores.cuenta.contrasenaDebil');
     case 'email_not_confirmed':
       return errorAutenticacion('CORREO_SIN_CONFIRMAR', 'errores.cuenta.correoSinConfirmar');
+    case 'otp_expired':
+      // El servidor usa el mismo para uno mal escrito que para uno caducado.
+      return errorAutenticacion('CODIGO_NO_VALIDO', 'errores.cuenta.codigoNoValido');
+    case 'email_address_not_authorized':
+      return errorAutenticacion('CORREO_SIN_CONFIGURAR', 'errores.cuenta.correoNoEnviado');
     case 'over_email_send_rate_limit':
     case 'over_request_rate_limit':
       return new ErrorApp({
@@ -75,7 +99,7 @@ function traducir(error: ErrorProveedor): ErrorApp {
     default:
       return errorAutenticacion(
         error.code === undefined ? 'AUTENTICACION_FALLIDA' : error.code.toUpperCase(),
-        'errores.autenticacion',
+        porDefecto,
       );
   }
 }
@@ -152,6 +176,60 @@ export async function cerrarSesion(): Promise<void> {
   } finally {
     clearTimeout(reloj);
   }
+}
+
+/**
+ * Pide que se envíe un código para elegir contraseña nueva.
+ *
+ * Es un código y no un enlace a propósito. Un enlace tendría que abrir la
+ * aplicación con `qfaith://`, y en Android cualquier otra puede registrar ese
+ * mismo nombre y quedarse con la sesión que lleva dentro.
+ *
+ * No dice si la cuenta existe: el servidor contesta lo mismo en los dos casos.
+ * La única diferencia sería pedirlo dos veces seguidas, que solo da error
+ * cuando la hay; por eso ese error no se cuenta como tal. Y además el código
+ * anterior sigue sirviendo.
+ */
+export async function pedirCodigoDeRecuperacion(correo: string): Promise<void> {
+  const { error } = await clienteDeUnSoloUso().auth.resetPasswordForEmail(correo);
+  if (error !== null && error.code !== 'over_email_send_rate_limit') {
+    throw traducir(error, 'errores.generico');
+  }
+}
+
+export interface RecuperacionAbierta {
+  /** Se puede repetir si falla: el código ya está canjeado. */
+  readonly cambiarContrasena: (nueva: string) => Promise<void>;
+}
+
+/** Canjea el código. Solo sirve una vez. */
+export async function canjearCodigoDeRecuperacion(parametros: {
+  readonly correo: string;
+  readonly codigo: string;
+}): Promise<RecuperacionAbierta> {
+  const { auth } = clienteDeUnSoloUso();
+  const { data, error } = await auth.verifyOtp({
+    email: parametros.correo,
+    token: parametros.codigo,
+    type: 'recovery',
+  });
+  if (error !== null) throw traducir(error, 'errores.generico');
+  if (data.session === null) throw errorAutenticacion('SESION_NO_EMITIDA', 'errores.generico');
+
+  return {
+    async cambiarContrasena(nueva) {
+      const { error: alCambiar } = await auth.updateUser({ password: nueva });
+      // Si ya es esa, no hay nada que cambiar. Puede ser la de siempre, o que
+      // el intento anterior llegara y su respuesta se perdiera por el camino.
+      if (alCambiar !== null && alCambiar.code !== 'same_password') {
+        throw traducir(alCambiar, 'errores.generico');
+      }
+      // Quien cambia la contraseña porque otra persona la sabía espera que esa
+      // persona se quede fuera. El servidor ya cierra las demás al cambiarla;
+      // esto cubre el caso de que fuera la misma, y cierra también esta.
+      await auth.signOut({ scope: 'global' }).catch(() => undefined);
+    },
+  };
 }
 
 /**

@@ -28,6 +28,10 @@ import {
   type SiguientePaso,
 } from '@modules/autenticacion/use-cases/accesoACuenta';
 import {
+  crearRecuperacionDeContrasena,
+  type PasoTrasContrasena,
+} from '@modules/autenticacion/use-cases/recuperarContrasena';
+import {
   limpiarCuentasEliminadas,
   type DependenciasLimpieza,
 } from '@modules/autenticacion/use-cases/limpiarCuentasEliminadas';
@@ -70,6 +74,7 @@ export function Arranque() {
   const dispositivoId = useEstadoSesion((estado) => estado.dispositivoId);
   const irAOnboarding = useEstadoSesion((estado) => estado.irAOnboarding);
   const irASinSesion = useEstadoSesion((estado) => estado.irASinSesion);
+  const olvidarContrasena = useEstadoSesion((estado) => estado.olvidarContrasena);
   const comenzarAltaDeCuenta = useEstadoSesion((estado) => estado.comenzarAltaDeCuenta);
   const comenzarRestauracion = useEstadoSesion((estado) => estado.comenzarRestauracion);
   const prepararFrase = useEstadoSesion((estado) => estado.prepararFrase);
@@ -81,7 +86,9 @@ export function Arranque() {
 
   const [modo, setModo] = useState<ModoAcceso>('registro');
   const [cargando, setCargando] = useState(false);
-  const [errorGeneral, setErrorGeneral] = useState<string | undefined>(undefined);
+  // Claves de i18n. Las traduce quien las pinta.
+  const [mensaje, setMensaje] = useState<Pick<AccionesAutenticacion, 'errorGeneral' | 'aviso'>>({});
+  const [correoEscrito, setCorreoEscrito] = useState('');
   const [porConfirmar, setPorConfirmar] = useState(false);
 
   // El arranque se comprueba una sola vez. Sin esto, cualquier redibujado
@@ -132,11 +139,11 @@ export function Arranque() {
       if (resultado === 'cerrada') {
         await cerrarSesion();
         setModo('inicioSesion');
-        setErrorGeneral(i18n.t('errores.autenticacion'));
+        setMensaje({ errorGeneral: 'errores.autenticacion' });
         // O no la cerró nadie: se cumplió el plazo de una eliminación.
         if ((await limpiarCuentasEliminadas(LIMPIEZA)).includes(usuario.id)) {
           setModo('registro');
-          setErrorGeneral(i18n.t('perfil.eliminar.completada'));
+          setMensaje({ aviso: 'perfil.eliminar.completada' });
         }
       }
     };
@@ -168,7 +175,9 @@ export function Arranque() {
           arrancarBloqueada(paso.usuario);
           return;
         case 'confirmarCorreo':
-          setErrorGeneral(i18n.t('errores.cuenta.correoSinConfirmar'));
+          // Al volver ya tiene cuenta: lo que le toca es entrar.
+          setModo('inicioSesion');
+          setMensaje({ aviso: 'errores.cuenta.correoSinConfirmar' });
           irASinSesion();
           return;
         case 'sinSesion':
@@ -181,7 +190,7 @@ export function Arranque() {
   const mostrarError = useCallback((causa: unknown): void => {
     // Nunca se muestra el error del proveedor tal cual: puede llevar dentro
     // el correo de la persona (invariante 2).
-    setErrorGeneral(esErrorApp(causa) ? i18n.t(causa.claveMensaje) : i18n.t('errores.generico'));
+    setMensaje({ errorGeneral: esErrorApp(causa) ? causa.claveMensaje : 'errores.generico' });
   }, []);
 
   useEffect(() => {
@@ -214,7 +223,7 @@ export function Arranque() {
 
   const enviarCredenciales = useCallback(
     (credenciales: { correo: string; contrasena: string }): void => {
-      setErrorGeneral(undefined);
+      setMensaje({});
       setCargando(true);
       if (modo === 'registro') {
         comenzarAltaDeCuenta();
@@ -238,19 +247,31 @@ export function Arranque() {
     [modo, aplicarPaso, comenzarAltaDeCuenta, irASinSesion, mostrarError],
   );
 
+  // Si falla, lo dice la propia pantalla de restaurar. Recogerlo aquí lo
+  // guardaba para la de acceso, y quien escribía mal una palabra no veía nada.
   const restaurar = useCallback(
     async (frase: string): Promise<void> => {
-      setErrorGeneral(undefined);
-      setCargando(true);
-      try {
-        aplicarPaso(await restaurarCuenta(DEPENDENCIAS, frase));
-      } catch (causa) {
-        mostrarError(causa);
-      } finally {
-        setCargando(false);
+      setMensaje({});
+      const paso = await restaurarCuenta(DEPENDENCIAS, frase);
+      if (paso.tipo === 'sinSesion') {
+        setModo('inicioSesion');
+        setMensaje({ errorGeneral: 'errores.autenticacion' });
       }
+      aplicarPaso(paso);
     },
-    [aplicarPaso, mostrarError],
+    [aplicarPaso],
+  );
+
+  const alRecuperarContrasena = useCallback(
+    (paso: PasoTrasContrasena): void => {
+      if (paso.tipo !== 'contrasenaCambiada') {
+        aplicarPaso(paso);
+        return;
+      }
+      setMensaje({ aviso: 'autenticacion.recuperar.cambiada' });
+      irASinSesion();
+    },
+    [aplicarPaso, irASinSesion],
   );
 
   const bloquear = useCallback((): void => {
@@ -284,17 +305,36 @@ export function Arranque() {
     () => ({
       modo,
       cargando,
-      ...(errorGeneral === undefined ? {} : { errorGeneral }),
+      ...mensaje,
       alEnviarCredenciales: enviarCredenciales,
       alCambiarModo: () => {
-        setErrorGeneral(undefined);
+        setMensaje({});
         setModo(modo === 'registro' ? 'inicioSesion' : 'registro');
       },
+      correoEscrito,
+      alOlvidarContrasena: (correo) => {
+        setMensaje({});
+        setCorreoEscrito(correo);
+        olvidarContrasena();
+      },
+      crearRecuperacion: () => crearRecuperacionDeContrasena(DEPENDENCIAS),
+      alRecuperarContrasena,
       alRestaurar: restaurar,
       alDesbloquear: desbloquear,
       alCerrarSesion: cerrarSesion,
     }),
-    [modo, cargando, errorGeneral, enviarCredenciales, restaurar, desbloquear, cerrarSesion],
+    [
+      modo,
+      cargando,
+      mensaje,
+      correoEscrito,
+      enviarCredenciales,
+      olvidarContrasena,
+      alRecuperarContrasena,
+      restaurar,
+      desbloquear,
+      cerrarSesion,
+    ],
   );
 
   // Sin usuario o sin dispositivo dado de alta no se puede sincronizar, y

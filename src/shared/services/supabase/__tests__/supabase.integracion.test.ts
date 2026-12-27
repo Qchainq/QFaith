@@ -340,6 +340,8 @@ describeIntegracion('material de la cuenta contra el proyecto real', () => {
       usuarioId,
       sobresClaves: material.sobresClaves,
       sobreRecuperacion: material.sobreRecuperacion,
+      // La cuenta de prueba es siempre la misma y ya tiene una de otro día.
+      sustituyeRecuperacion: true,
     });
 
     const descargado = await descargarMaterialCuenta({ rest });

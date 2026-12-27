@@ -18,6 +18,7 @@ export type FaseSesion =
   | 'comprobando'
   | 'onboarding'
   | 'sinSesion'
+  | 'contrasenaOlvidada'
   | 'preparandoCuenta'
   | 'mostrandoFrase'
   | 'restaurando'
@@ -45,6 +46,7 @@ interface EstadoSesion {
 
   irAOnboarding(): void;
   irASinSesion(): void;
+  olvidarContrasena(): void;
   comenzarAltaDeCuenta(): void;
   /**
    * Fija el usuario y muestra la frase en **una sola actualización**.
@@ -77,6 +79,7 @@ export const useEstadoSesion = create<EstadoSesion>((set) => ({
 
   irAOnboarding: () => set({ fase: 'onboarding' }),
   irASinSesion: () => set({ fase: 'sinSesion' }),
+  olvidarContrasena: () => set({ fase: 'contrasenaOlvidada' }),
   comenzarAltaDeCuenta: () => set({ fase: 'preparandoCuenta' }),
 
   prepararFrase: (usuario, frase, dispositivoId) =>

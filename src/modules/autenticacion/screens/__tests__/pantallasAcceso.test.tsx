@@ -128,6 +128,24 @@ describe('PantallaAcceso', () => {
     expect(screen.getByText('Tu sesión ha caducado. Vuelve a iniciar sesión.')).toBeTruthy();
   });
 
+  it('un aviso que no es un error se lee igual', () => {
+    montar({ aviso: 'autenticacion.recuperar.cambiada' });
+
+    expect(screen.getByText('Tu contraseña ya está cambiada. Entra con la nueva.')).toBeTruthy();
+  });
+
+  it('solo ofrece recuperar la contraseña a quien ya tiene una', () => {
+    const alOlvidarContrasena = jest.fn();
+    montar({ alOlvidarContrasena });
+    expect(screen.queryByRole('button', { name: 'Olvidé mi contraseña' })).toBeNull();
+    expect(screen.queryByText(/te pediremos tus 24 palabras/)).toBeNull();
+
+    screen.unmount();
+    montar({ modo: 'inicioSesion', alOlvidarContrasena });
+    fireEvent.press(screen.getByRole('button', { name: 'Olvidé mi contraseña' }));
+    expect(alOlvidarContrasena).toHaveBeenCalledWith('');
+  });
+
   it('permite cambiar entre alta e inicio de sesión', () => {
     const { alCambiarModo } = montar();
 

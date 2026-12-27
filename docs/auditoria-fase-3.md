@@ -101,6 +101,11 @@ y hay que contar con decenas en un teléfono modesto. La pantalla de
 recuperación tiene que mostrar progreso. Está anotado en
 `servicioCriptografia.ts` y sigue sin comprobarse en dispositivo.
 
+La contraseña olvidada se cambia desde la aplicación con un código que llega
+por correo, sin tocar el contenido. **Falta configurar el correo** en Supabase
+([cómo](../supabase/README.md#correo-de-olvidé-mi-contraseña)); sin eso llega un
+enlace que no sirve, o no llega nada.
+
 ## 9. El uso offline es estable — **Cumplido**
 
 Toda escritura va primero a la base local; nada espera a la red. Hay pruebas

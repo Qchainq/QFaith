@@ -81,7 +81,10 @@
       "correoYaRegistrado": "An account already exists with this email. Sign in instead.",
       "contrasenaDebil": "Choose a longer or less common password.",
       "correoSinConfirmar": "Confirm your email from the message we sent, then sign in again.",
-      "demasiadosIntentos": "Too many attempts in a row. Try again in a few minutes."
+      "demasiadosIntentos": "Too many attempts in a row. Try again in a few minutes.",
+      "sinConexion": "It looks like you're offline. This needs the internet; try again when you're connected.",
+      "codigoNoValido": "That code doesn't match or no longer works. Check it or ask for another.",
+      "correoNoEnviado": "We couldn't send the email. Please try again later."
     },
     "archivos": {
       "tipoNoAdmitido": "That kind of file can't be attached yet.",
@@ -122,7 +125,23 @@
     "olvideContrasena": "I forgot my password",
     "yaTengoCuenta": "I already have an account",
     "correoInvalido": "Please enter a valid email.",
-    "contrasenaCorta": "Your password needs at least 8 characters."
+    "contrasenaCorta": "Your password needs at least 8 characters.",
+    "codigoInvalido": "The code is numbers only. Copy it just as it appears in the email.",
+    "dispositivoNuevo": "New phone? Sign in with your email and we'll ask for your 24 words next.",
+    "recuperar": {
+      "titulo": "Choose a new password",
+      "pideCorreo": "Enter your account's email and we'll send you a code.",
+      "enviar": "Send code",
+      "yaTengo": "I already have a code",
+      "pideCodigo": "If there's an account for {{correo}}, a code will arrive in a few minutes. Check your spam folder too.",
+      "codigo": "Code from the email",
+      "contrasenaNueva": "New password",
+      "quePasa": "Your content doesn't change. You'll be signed out on your other devices, and on a new phone we'll also ask for your 24 words.",
+      "cambiar": "Change password",
+      "otroCodigo": "Send another code",
+      "reenviado": "Done. Always use the most recent code you have.",
+      "cambiada": "Your password is changed. Sign in with the new one."
+    }
   },
   "diario": {
     "titulo": "Spiritual journal",

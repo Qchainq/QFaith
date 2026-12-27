@@ -1,4 +1,5 @@
 import {
+  esquemaCodigo,
   esquemaContrasena,
   esquemaCorreo,
   esquemaCredenciales,
@@ -30,6 +31,18 @@ describe('contraseña', () => {
 
   it('devuelve una clave de i18n y no un texto literal', () => {
     expect(primerError(esquemaContrasena.safeParse('corta'))).toBe('autenticacion.contrasenaCorta');
+  });
+});
+
+describe('código del correo', () => {
+  it.each(['123456', '1234567890', ' 123 456\n'])('admite «%s»', (entrada) => {
+    // Cuántas cifras tiene se elige en Supabase: entre seis y diez.
+    const resultado = esquemaCodigo.safeParse(entrada);
+    expect(resultado.data).toBe(entrada.replace(/\s/g, ''));
+  });
+
+  it.each(['', '12345', '12345678901', '12345a', '12-34-56'])('rechaza «%s»', (entrada) => {
+    expect(primerError(esquemaCodigo.safeParse(entrada))).toBe('autenticacion.codigoInvalido');
   });
 });
 
