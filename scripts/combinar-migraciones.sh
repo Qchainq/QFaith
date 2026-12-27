@@ -33,9 +33,11 @@ else
 fi
 
 ARCHIVOS=()
+ANTERIOR=""
 for archivo in supabase/migrations/*.sql; do
   nombre="$(basename "$archivo")"
   if [[ -n "$DESDE" && "${nombre%%_*}" < "$DESDE" ]]; then
+    ANTERIOR="${nombre%.sql}"
     continue
   fi
   ARCHIVOS+=("$archivo")
@@ -57,6 +59,15 @@ fi
   printf -- '-- ejecutar las migraciones en un PostgreSQL local: en Supabase, el esquema\n'
   printf -- '-- `auth` y la función `auth.uid()` los proporciona la propia plataforma.\n'
   printf -- '-- ═══════════════════════════════════════════════════════════════════════\n'
+
+  # Saltarse una no da ningún error al aplicar las siguientes: se nota semanas
+  # después, cuando falla lo que dependía de ella.
+  if [[ -n "$ANTERIOR" ]]; then
+    printf '\ndo $$\nbegin\n'
+    printf "  if not exists (select 1 from public.schema_migrations where version = '%s') then\n" "$ANTERIOR"
+    printf "    raise exception 'Antes de esto falta aplicar la migración %s. No se ha cambiado nada.';\n" "$ANTERIOR"
+    printf '  end if;\nend $$;\n'
+  fi
 
   for archivo in "${ARCHIVOS[@]}"; do
     printf '\n-- ───────────────────────────────────────────────────────────\n'

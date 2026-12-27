@@ -126,6 +126,34 @@ lugar del servidor, el script aborta en vez de dar por buenas esas respuestas
 —un 403 a todo haría pasar cualquier comprobación del tipo «denegado, luego
 correcto».
 
+## Eliminación de cuentas
+
+Se ejecuta sola: la migración 0021 programa con `pg_cron` un trabajo diario,
+`qfaith-eliminar-cuentas`, que borra las cuentas cuyo plazo de 30 días ha
+vencido. Todas las tablas personales cuelgan de `auth.users` con `on delete
+cascade`, así que no hay que tocar nada al añadir una; la batería 09 falla si
+una tabla nueva se olvida.
+
+```sql
+-- ¿Está programado? ¿Cómo fueron las últimas veces?
+select jobname, schedule, active from cron.job;
+select status, return_message, start_time from cron.job_run_details
+ order by start_time desc limit 5;
+```
+
+**Los archivos necesitan un paso a mano, una sola vez.** Supabase no deja
+borrarlos de Storage con SQL, así que lo hace la función Edge `limpieza`:
+
+1. `npx supabase functions deploy limpieza`
+2. En el panel: *Integrations → Cron → Create job*, tipo *Supabase Edge
+   Function*, función `limpieza`, método POST, cada día a las `47 3 * * *`, con
+   la cabecera de autorización de la clave de servicio (*Add auth header with
+   service key*).
+
+Mientras no se haga, de una cuenta eliminada quedarían sus archivos cifrados
+sin la clave que los abre. Hoy no hay ninguno: la aplicación todavía no tiene
+pantalla para adjuntar.
+
 ## Al añadir una tabla
 
 Los roles `anon` y `authenticated` no reciben privilegios sobre objetos

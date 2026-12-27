@@ -27,17 +27,23 @@ import {
   type DependenciasAcceso,
   type SiguientePaso,
 } from '@modules/autenticacion/use-cases/accesoACuenta';
+import {
+  limpiarCuentasEliminadas,
+  type DependenciasLimpieza,
+} from '@modules/autenticacion/use-cases/limpiarCuentasEliminadas';
 import { configuracion } from '@shared/constants/configuracion';
 import { esErrorApp } from '@shared/errores/erroresApp';
 import { pedirDesbloqueoBiometrico } from '@shared/services/keys/almacenSeguro';
 import { crearNotificacionesExpo } from '@shared/services/notificaciones/notificacionesExpo';
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
+import { eliminacionesCompletadas } from '@shared/services/supabase/eliminacionesCompletadas';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import i18n from '@shared/i18n';
 
 import { ProveedorAnalitica } from '@modules/analitica/services/contextoAnalitica';
 import { AvisosAlDia } from '@modules/notificaciones/services/AvisosAlDia';
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
+import { borrarContenidoLocal } from '@modules/sincronizacion/services/borrarContenidoLocal';
 import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 
 import { FlujoAutenticacion, type AccionesAutenticacion } from './FlujoAutenticacion';
@@ -45,6 +51,11 @@ import { NavegacionRaiz } from './NavegacionRaiz';
 
 const DEPENDENCIAS: DependenciasAcceso = {
   plataforma: Platform.OS === 'android' ? 'android' : Platform.OS === 'ios' ? 'ios' : 'web',
+};
+
+const LIMPIEZA: DependenciasLimpieza = {
+  completadas: eliminacionesCompletadas,
+  borrarContenido: borrarContenidoLocal,
 };
 
 // Uno para toda la vida de la aplicación: lo usan las pantallas para programar
@@ -91,9 +102,12 @@ export function Arranque() {
       // Si el servidor no responde, la salida local ya está hecha: dejar a
       // alguien dentro porque no hay red sería peor.
     } finally {
+      // Lo que se leyó está descifrado en la caché, y ahí seguiría varios
+      // minutos después de salir.
+      consultas.clear();
       setCargando(false);
     }
-  }, [olvidarSesion]);
+  }, [olvidarSesion, consultas]);
 
   // Una cuenta que se abrió con lo que había en el teléfono se comprueba con
   // el servidor en cuanto se puede: al entrar, cada vez que se desbloquea y
@@ -117,6 +131,11 @@ export function Arranque() {
         await cerrarSesion();
         setModo('inicioSesion');
         setErrorGeneral(i18n.t('errores.autenticacion'));
+        // O no la cerró nadie: se cumplió el plazo de una eliminación.
+        if ((await limpiarCuentasEliminadas(LIMPIEZA)).includes(usuario.id)) {
+          setModo('registro');
+          setErrorGeneral(i18n.t('perfil.eliminar.completada'));
+        }
       }
     };
     void intentar();
@@ -176,6 +195,9 @@ export function Arranque() {
         // alguien vea el onboarding no revela nada de nadie.
         if (paso.tipo === 'sinSesion') {
           irAOnboarding();
+          // Quien cerró sesión con la eliminación en marcha también espera que
+          // aquí no quede nada. Por detrás: no hay nadie esperando.
+          void limpiarCuentasEliminadas(LIMPIEZA);
           return;
         }
         aplicarPaso(paso);

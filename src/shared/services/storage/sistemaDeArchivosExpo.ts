@@ -53,3 +53,14 @@ export function crearSistemaDeArchivosExpo(): SistemaDeArchivos {
     },
   };
 }
+
+/** Borra los archivos de una cuenta. Los de las demás se quedan. */
+export function borrarArchivosDe(usuarioId: string): void {
+  const carpeta = new Directory(Paths.document, CARPETA);
+  if (!carpeta.exists) return;
+
+  const suyos = nombrePlano(`${usuarioId}/`);
+  for (const archivo of carpeta.list()) {
+    if (archivo.name.startsWith(suyos)) archivo.delete();
+  }
+}

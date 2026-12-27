@@ -56,7 +56,7 @@ teléfono**. Nada de esto ha corrido en un iPhone ni en un Android reales.
 ## 4. Sin vulnerabilidades críticas conocidas — **Cumplido**
 
 `npm audit --audit-level=high` en cada Pull Request, escaneo de secretos sobre
-el historial, y ocho baterías de RLS sobre un PostgreSQL de verdad.
+el historial, y nueve baterías sobre un PostgreSQL de verdad.
 
 ## 5. La información privada se cifra antes de salir del dispositivo — **Cumplido**
 
@@ -71,7 +71,7 @@ texto **no está**.
 
 ## 6. La empresa no puede descifrar el contenido privado — **Cumplido**
 
-Verificado por los dos lados. Contra un PostgreSQL local, ocho baterías de
+Verificado por los dos lados. Contra un PostgreSQL local, nueve baterías de
 políticas RLS. Contra el proyecto real, `npm run supabase:verificar`: **127
 comprobaciones**, y 208 cuando se le da la clave secreta y puede crear dos
 cuentas y comprobar el aislamiento entre ellas con sesiones y JWT de verdad.
@@ -102,7 +102,7 @@ conflicto.
 
 ## 10. Las políticas RLS están verificadas — **Cumplido**
 
-Diecinueve migraciones, todas las tablas personales con RLS y `force`.
+Veintiuna migraciones, todas las tablas personales con RLS y `force`.
 Verificado contra motores reales, no leyendo el SQL.
 
 ## 11. La IA respeta todos los límites — **Cumplido en lo automatizable**
@@ -199,9 +199,17 @@ Billing directos, o un intermediario) y escribir la Edge Function que valida
 el recibo contra la tienda y escribe la fila. `PuertoPagos` existe con
 adaptador vacío, así que no bloquea nada más.
 
-## 21. La eliminación de cuenta funciona — **Cumplido**
+## 21. La eliminación de cuenta funciona — **Cumplido en código, falta aplicarlo**
 
-Con periodo de gracia y opción de cancelar mientras dure. La pantalla dice la
+Hasta la migración 0021 esto figuraba como cumplido y no lo estaba: la
+solicitud se registraba y **nadie la ejecutaba**. Ahora un trabajo diario borra
+las cuentas vencidas, y el teléfono, cuando el servidor se lo confirma, borra
+su copia y sus claves. **Falta aplicar la 0021 y desplegar la función
+`limpieza`**, que es la que borra los archivos de Storage
+([cómo](../supabase/README.md#eliminación-de-cuentas)).
+
+El plazo lo pone el servidor: treinta días, con opción de cancelar mientras
+duren. La pantalla dice la
 verdad incómoda antes de que la persona decida: **no podemos leer su
 contenido, así que tampoco podemos devolvérselo**. Es el precio real del
 cifrado de extremo a extremo, y ocultarlo ahí sería mentir donde más importa.

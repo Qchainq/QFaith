@@ -18,12 +18,16 @@ import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import { diasHastaElBorrado, type SolicitudEliminacion } from '../models/perfil';
+import { DIAS_DE_GRACIA, diasHastaElBorrado, type SolicitudEliminacion } from '../models/perfil';
+
+export type FalloEliminacion = 'errorConsultar' | 'errorSolicitar' | 'errorCancelar';
 
 export interface PropsPantallaEliminarCuenta {
   readonly pendiente: SolicitudEliminacion | null;
   readonly confirmando: boolean;
   readonly trabajando?: boolean;
+  /** Qué no ha salido bien. Aquí un fallo callado es creer lo contrario de lo que hay. */
+  readonly fallo?: FalloEliminacion | null;
   readonly alPedirConfirmacion: () => void;
   readonly alConfirmar: () => void;
   readonly alCancelarConfirmacion: () => void;
@@ -36,6 +40,7 @@ export function PantallaEliminarCuenta({
   pendiente,
   confirmando,
   trabajando = false,
+  fallo = null,
   alPedirConfirmacion,
   alConfirmar,
   alCancelarConfirmacion,
@@ -56,7 +61,9 @@ export function PantallaEliminarCuenta({
         {pendiente === null ? (
           confirmando ? (
             <Superficie>
-              <Texto nivel="texto">{t('perfil.eliminar.explicacion')}</Texto>
+              <Texto nivel="texto">
+                {t('perfil.eliminar.confirmacion', { count: DIAS_DE_GRACIA })}
+              </Texto>
               <View style={{ gap: tema.espaciado.sm, marginTop: tema.espaciado.sm }}>
                 <Boton
                   etiqueta={t('perfil.eliminar.confirmar')}
@@ -89,6 +96,12 @@ export function PantallaEliminarCuenta({
               />
             </View>
           </Superficie>
+        )}
+
+        {fallo !== null && (
+          <Texto nivel="pie" tono="error" accessibilityLiveRegion="polite">
+            {t(`perfil.eliminar.${fallo}`)}
+          </Texto>
         )}
 
         <Boton variante="texto" etiqueta={t('perfil.volver')} onPress={alVolver} />

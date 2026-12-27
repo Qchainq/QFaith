@@ -1,0 +1,41 @@
+// Función Edge de limpieza. La llama una tarea programada, una vez al día.
+//
+// Borra de Storage los archivos de las cuentas eliminadas. La cuenta y sus
+// tablas las borra la base de datos por su cuenta (migración 0021): si esto
+// fallara un día, lo único que queda es ruido cifrado sin la clave que lo
+// abría, y al día siguiente se vuelve a intentar.
+//
+// Solo atiende a quien trae la clave de servicio. No hace falta ninguna
+// variable de entorno: las dos las pone Supabase.
+//
+// Deno, no Node: este archivo se ejecuta en el entorno de Supabase.
+// @ts-nocheck — el proyecto compila con la configuración de React Native, que
+// no conoce los tipos globales de Deno.
+/* eslint-disable */
+import { borrarArchivosSinCuenta } from '../_shared/archivosSinCuenta.ts';
+
+function respuesta(cuerpo: unknown, estado: number): Response {
+  return new Response(JSON.stringify(cuerpo), {
+    status: estado,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+Deno.serve(async (peticion: Request) => {
+  if (peticion.method !== 'POST') return respuesta({ error: 'metodo_no_permitido' }, 405);
+
+  const url = Deno.env.get('SUPABASE_URL');
+  const claveServicio = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !claveServicio) return respuesta({ error: 'sin_configurar' }, 503);
+
+  if (peticion.headers.get('Authorization') !== `Bearer ${claveServicio}`) {
+    return respuesta({ error: 'sin_permiso' }, 403);
+  }
+
+  try {
+    return respuesta({ borrados: await borrarArchivosSinCuenta({ url, claveServicio }) }, 200);
+  } catch {
+    // El motivo no se devuelve ni se registra: puede llevar rutas dentro.
+    return respuesta({ error: 'limpieza_incompleta' }, 500);
+  }
+});

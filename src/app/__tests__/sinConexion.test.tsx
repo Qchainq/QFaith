@@ -6,6 +6,7 @@
 // cerrarla, porque sin eso no se estaría probando un arranque.
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
+import { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
 
@@ -32,7 +33,15 @@ const mockServidor: {
   sobres: FilaSobre[];
   /** Lo que se haya cambiado de los ajustes de partida. */
   ajustes: Record<string, unknown>;
-} = { red: true, sesion: 'vigente', guardada: true, sobres: [], ajustes: {} };
+  eliminacion: 'ninguna' | 'pedida' | 'ejecutada';
+} = {
+  red: true,
+  sesion: 'vigente',
+  guardada: true,
+  sobres: [],
+  ajustes: {},
+  eliminacion: 'ninguna',
+};
 
 jest.mock('@shared/services/supabase/clienteSupabase', () => ({
   claveDeSesion: () => 'sesion',
@@ -117,6 +126,7 @@ jest.mock('expo-file-system', () => {
   }
   class Directory {
     readonly exists = true;
+    list = () => [];
     readonly uri: string;
     constructor(uri: string) {
       this.uri = uri;
@@ -159,18 +169,38 @@ function comoFila(sobre: SobreClavePersistido): FilaSobre {
   };
 }
 
+const SOLICITUD = {
+  id: '50110000-0000-4000-8000-000000000001',
+  requested_at: new Date().toISOString(),
+  scheduled_for: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+  status: 'pendiente',
+};
+
 const servidor: typeof fetch = async (entrada, opciones) => {
   if (!mockServidor.red) throw new TypeError('Network request failed');
   const ruta = String(entrada).split('/rest/v1/')[1] ?? '';
   const responder = (filas: unknown) =>
     ({ status: 200, text: async () => JSON.stringify(filas) }) as Response;
 
-  if (ruta.startsWith('devices')) return responder([{ id: 'dispositivo-1' }]);
+  if (ruta.startsWith('devices')) {
+    // Una cuenta borrada no puede tener dispositivos: falla la clave foránea.
+    if (mockServidor.eliminacion === 'ejecutada') {
+      return { status: 409, text: async () => '{"code":"23503"}' } as Response;
+    }
+    return responder([{ id: 'dispositivo-1' }]);
+  }
   if (ruta.startsWith('user_settings')) {
     if (opciones?.method === 'POST') {
       Object.assign(mockServidor.ajustes, JSON.parse(String(opciones.body)));
     }
     return responder([{ ...AJUSTES, ...mockServidor.ajustes }]);
+  }
+  if (ruta.startsWith('account_deletion_requests')) {
+    if (opciones?.method === 'POST') mockServidor.eliminacion = 'pedida';
+    return responder(mockServidor.eliminacion === 'pedida' ? [SOLICITUD] : []);
+  }
+  if (ruta.startsWith('rpc/fn_eliminaciones_completadas')) {
+    return responder(mockServidor.eliminacion === 'ejecutada' ? [SOLICITUD.id] : []);
   }
   if (ruta.startsWith('user_key_envelopes')) {
     if (opciones?.method !== 'POST') return responder(mockServidor.sobres);
@@ -220,6 +250,7 @@ beforeEach(async () => {
     guardada: true,
     sobres: [],
     ajustes: {},
+    eliminacion: 'ninguna',
   });
   Object.assign(mockAvisos, { permiso: 'undetermined', preguntas: 0 });
   mockAvisos.programados.clear();
@@ -361,4 +392,137 @@ it('se puede llevar su contenido sin red, del perfil al archivo, y volver', asyn
   fireEvent.press(screen.getByRole('button', { name: 'Suscripción' }));
   fireEvent.press(await screen.findByRole('button', { name: 'Volver' }));
   expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
+});
+
+describe('una cuenta con la eliminación pedida', () => {
+  const claves = (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen;
+  const registrosEnElTelefono = () =>
+    mockBase?.prepare('select count(*) as n from registros').get()?.['n'];
+  const pedirla = async () => {
+    fireEvent.press(await inicio());
+    await escribirEnElDiario('Lo mío');
+    fireEvent.press(screen.getByRole('button', { name: /^Perfil/ }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Eliminar la cuenta' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Solicitar la eliminación' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Sí, eliminar mi cuenta' }));
+    await screen.findByText('Tu cuenta se eliminará dentro de 30 días.');
+  };
+
+  it('el día que se ejecuta, en el teléfono tampoco queda nada, y se dice', async () => {
+    const primera = abrirDesdeCero();
+    await pedirla();
+    primera.cerrar();
+    expect(registrosEnElTelefono()).toBe(1);
+    expect(claves.has('qfaith.clave_maestra')).toBe(true);
+
+    Object.assign(mockServidor, { eliminacion: 'ejecutada', sesion: 'cerrada' });
+    abrirDesdeCero();
+
+    expect(await screen.findByText(/Tu cuenta se ha eliminado/)).toBeTruthy();
+    // Entrar con esa cuenta ya no lleva a ningún sitio: se ofrece crear otra.
+    expect(screen.getByRole('button', { name: 'Ya tengo cuenta' })).toBeTruthy();
+    expect(registrosEnElTelefono()).toBe(0);
+    expect(claves.has('qfaith.clave_maestra')).toBe(false);
+    expect([...claves.keys()].filter((clave) => /cuenta_local|eliminaciones/.test(clave))).toEqual(
+      [],
+    );
+  });
+
+  it('no la olvida mientras el permiso guardado siga valiendo', async () => {
+    // El token dura un rato más que la cuenta. En ese rato el servidor dice que
+    // no hay ninguna eliminación pendiente, y es verdad: ya se hizo.
+    const primera = abrirDesdeCero();
+    await pedirla();
+    primera.cerrar();
+
+    mockServidor.eliminacion = 'ejecutada';
+    const segunda = abrirDesdeCero();
+    await inicio();
+    await act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
+    segunda.cerrar();
+
+    mockServidor.sesion = 'cerrada';
+    abrirDesdeCero();
+    expect(await screen.findByText(/Tu cuenta se ha eliminado/)).toBeTruthy();
+    expect(registrosEnElTelefono()).toBe(0);
+  });
+
+  it('si solo cerraron la sesión desde otro sitio, no se borra nada', async () => {
+    const primera = abrirDesdeCero();
+    await pedirla();
+    primera.cerrar();
+
+    mockServidor.sesion = 'cerrada';
+    abrirDesdeCero();
+
+    expect(await screen.findByText(/Tu sesión ha caducado/)).toBeTruthy();
+    // La pregunta al servidor va detrás; hay que dejarla terminar.
+    await act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
+    expect(registrosEnElTelefono()).toBe(1);
+    expect(claves.has('qfaith.clave_maestra')).toBe(true);
+  });
+
+  it('se entera también si se pidió desde otro dispositivo', async () => {
+    mockServidor.eliminacion = 'pedida';
+    const primera = abrirDesdeCero();
+    fireEvent.press(await inicio());
+    await escribirEnElDiario('Lo mío');
+    primera.cerrar();
+    // La primera vez entra preguntando; es a partir de la segunda cuando abre
+    // con lo que tiene y confirma por detrás.
+    const segunda = abrirDesdeCero();
+    await inicio();
+    await waitFor(() => expect([...claves.keys()].join()).toContain('eliminaciones_pedidas'));
+    segunda.cerrar();
+
+    Object.assign(mockServidor, { eliminacion: 'ejecutada', sesion: 'cerrada' });
+    abrirDesdeCero();
+
+    expect(await screen.findByText(/Tu cuenta se ha eliminado/)).toBeTruthy();
+    expect(registrosEnElTelefono()).toBe(0);
+  });
+
+  it('quien ya había cerrado sesión tampoco deja nada atrás', async () => {
+    const primera = abrirDesdeCero();
+    await pedirla();
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('sinSesion'));
+    await act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
+    primera.cerrar();
+    expect(registrosEnElTelefono()).toBe(1);
+
+    mockServidor.eliminacion = 'ejecutada';
+    abrirDesdeCero();
+
+    await waitFor(() => expect(registrosEnElTelefono()).toBe(0));
+    await waitFor(() => expect(claves.has('qfaith.clave_maestra')).toBe(false));
+  });
+});
+
+it('al cerrar sesión no queda en memoria nada de lo que se había leído', async () => {
+  const montado = jest.spyOn(QueryClient.prototype, 'mount');
+  abrirDesdeCero();
+  const cliente = montado.mock.contexts[0] as QueryClient;
+  // El de las pruebas lo olvida todo al instante; el de la aplicación, no.
+  cliente.setDefaultOptions({
+    ...cliente.getDefaultOptions(),
+    queries: { retry: false, gcTime: Infinity },
+  });
+  const enMemoria = () =>
+    JSON.stringify(
+      cliente
+        .getQueryCache()
+        .getAll()
+        .map((consulta) => consulta.state.data),
+    );
+  fireEvent.press(await inicio());
+  await escribirEnElDiario('Lo mío');
+  expect(enMemoria()).toContain('Lo mío');
+
+  fireEvent.press(screen.getByRole('button', { name: /^Perfil/ }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+  await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('sinSesion'));
+
+  await waitFor(() => expect(enMemoria()).not.toContain('Lo mío'));
 });

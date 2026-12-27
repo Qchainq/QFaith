@@ -4,6 +4,10 @@
 // pueden vivir en una pantalla: biometría que no se puede encender en falso,
 // dispositivo actual que no se revoca a sí mismo y borrado que siempre pasa
 // por el periodo de gracia.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { leerEliminacionesPedidas } from '@shared/services/auth/eliminacionesPedidas';
 import type {
   FilaAjustes,
   FilaDispositivo,
@@ -14,6 +18,7 @@ import type {
 
 import { DIAS_DE_GRACIA, diasHastaElBorrado } from '../models/perfil';
 import {
+  cancelarEliminacion,
   cargarAjustes,
   guardarAjustes,
   guardarPerfil,
@@ -316,6 +321,45 @@ describe('eliminar la cuenta', () => {
     // Un plazo distinto para la cuenta y para su contenido solo confundiría a
     // quien intenta entender qué le va a pasar a lo suyo.
     expect(DIAS_DE_GRACIA).toBe(30);
+  });
+
+  it('y los mismos que impone el servidor', () => {
+    // El plazo lo pone la base de datos, digan lo que digan aquí: si no
+    // coincidieran, la pantalla estaría prometiendo otra cosa.
+    const migracion = readFileSync(
+      join(__dirname, '../../../../supabase/migrations/0021_eliminacion_de_cuentas.sql'),
+      'utf8',
+    );
+    expect(migracion).toContain(`new.scheduled_for := now() + interval '${DIAS_DE_GRACIA} days'`);
+  });
+
+  it('el teléfono la recuerda, y la olvida al cancelarla', async () => {
+    const solicitud = await solicitarEliminacion(repositorioFalso({}), 'usuario-1');
+    await expect(leerEliminacionesPedidas()).resolves.toEqual({ 'usuario-1': solicitud.id });
+
+    const repositorio: RepositorioPerfil = {
+      ...repositorioFalso({}),
+      cancelarEliminacion: async () => ({
+        id: solicitud.id,
+        requested_at: solicitud.solicitadaEn,
+        scheduled_for: solicitud.programadaPara,
+        status: 'cancelada',
+      }),
+    };
+    await cancelarEliminacion(repositorio, { usuarioId: 'usuario-1', solicitudId: solicitud.id });
+    await expect(leerEliminacionesPedidas()).resolves.toEqual({});
+  });
+
+  it('si el servidor no cancela nada, no se da por cancelada', async () => {
+    const solicitud = await solicitarEliminacion(repositorioFalso({}), 'usuario-1');
+
+    await expect(
+      cancelarEliminacion(repositorioFalso({}), {
+        usuarioId: 'usuario-1',
+        solicitudId: solicitud.id,
+      }),
+    ).rejects.toMatchObject({ claveMensaje: 'perfil.eliminar.errorCancelar' });
+    await expect(leerEliminacionesPedidas()).resolves.toEqual({ 'usuario-1': solicitud.id });
   });
 
   it('los días que faltan nunca son negativos', () => {

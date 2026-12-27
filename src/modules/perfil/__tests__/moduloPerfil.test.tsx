@@ -139,10 +139,10 @@ afterAll(() => {
   useEstadoSesion.getState().cerrarSesion();
 });
 
-const montar = (alCerrarSesion?: () => void) =>
+const montar = (alCerrarSesion?: () => void, repo: RepositorioPerfil = repositorio()) =>
   renderizar(
     <PerfilContenedor
-      repositorio={repositorio()}
+      repositorio={repo}
       ahora={AHORA}
       {...(alCerrarSesion === undefined ? {} : { alCerrarSesion })}
     />,
@@ -351,5 +351,61 @@ describe('eliminar la cuenta', () => {
 
     expect(await screen.findByRole('button', { name: 'Solicitar la eliminación' })).toBeTruthy();
     expect(pendiente).toBeNull();
+  });
+
+  it('antes de confirmar dice cuánto tiempo hay y qué se borra', async () => {
+    montar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Eliminar la cuenta' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Solicitar la eliminación' }));
+
+    expect(await screen.findByText(/Tendrás 30 días para cancelarla/)).toBeTruthy();
+    expect(screen.getByText(/también lo que haya en este teléfono/)).toBeTruthy();
+  });
+
+  it('el último día no dice «dentro de 0 días»', async () => {
+    pendiente = {
+      id: 's',
+      requested_at: '2026-01-01T00:00:00.000Z',
+      scheduled_for: '2026-01-31T00:00:00.000Z',
+      status: 'pendiente',
+    };
+    montar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Eliminar la cuenta' }));
+
+    expect(await screen.findByText('Tu cuenta se eliminará hoy.')).toBeTruthy();
+  });
+
+  // Un fallo callado aquí es peor que en ningún otro sitio: la persona se va
+  // creyendo que su cuenta se borra, o que ya no.
+  it.each([
+    ['solicitarla', 'solicitarEliminacion', 'Solicitar la eliminación', /registrar tu solicitud/],
+    ['cancelarla', 'cancelarEliminacion', 'Cancelar la eliminación', /cancelar la eliminación\. /],
+  ] as const)('si falla al %s, lo dice', async (_, metodo, boton, aviso) => {
+    if (metodo === 'cancelarEliminacion') {
+      pendiente = {
+        id: 's',
+        requested_at: AHORA.toISOString(),
+        scheduled_for: new Date(AHORA.getTime() + 5 * 86_400_000).toISOString(),
+        status: 'pendiente',
+      };
+    }
+    montar(undefined, { ...repositorio(), [metodo]: () => Promise.reject(new Error('sin red')) });
+    fireEvent.press(await screen.findByRole('button', { name: 'Eliminar la cuenta' }));
+    fireEvent.press(await screen.findByRole('button', { name: boton }));
+    if (metodo === 'solicitarEliminacion') {
+      fireEvent.press(await screen.findByRole('button', { name: 'Sí, eliminar mi cuenta' }));
+    }
+
+    expect(await screen.findByText(aviso)).toBeTruthy();
+  });
+
+  it('sin poder preguntar al servidor, no da a entender que no hay ninguna', async () => {
+    montar(undefined, {
+      ...repositorio(),
+      eliminacionPendiente: () => Promise.reject(new Error('sin red')),
+    });
+    fireEvent.press(await screen.findByRole('button', { name: 'Eliminar la cuenta' }));
+
+    expect(await screen.findByText(/no podemos comprobar si ya hay una/)).toBeTruthy();
   });
 });

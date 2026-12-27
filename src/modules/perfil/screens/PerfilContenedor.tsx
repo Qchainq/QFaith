@@ -127,6 +127,15 @@ export function PerfilContenedor({
         pendiente={pendiente.data ?? null}
         confirmando={confirmandoBorrado}
         trabajando={solicitar.isPending || cancelar.isPending}
+        fallo={
+          solicitar.isError
+            ? 'errorSolicitar'
+            : cancelar.isError
+              ? 'errorCancelar'
+              : pendiente.isError
+                ? 'errorConsultar'
+                : null
+        }
         alPedirConfirmacion={() => setConfirmandoBorrado(true)}
         alConfirmar={() =>
           solicitar.mutate(undefined, { onSuccess: () => setConfirmandoBorrado(false) })

@@ -18,6 +18,7 @@ import {
   guardarCuentaLocal,
   leerCuentaLocal,
 } from '@shared/services/auth/cuentaLocal';
+import { recordarEliminacion } from '@shared/services/auth/eliminacionesPedidas';
 import {
   cerrarSesion as cerrarSesionRemota,
   comprobarSesion,
@@ -49,6 +50,7 @@ import {
   identificadorDeInstalacion,
   type Plataforma,
 } from '@shared/services/supabase/repositorioDispositivos';
+import { crearRepositorioPerfil } from '@shared/services/supabase/repositorioPerfil';
 import { crearClienteRest, type ClienteRest } from '@shared/services/supabase/rest';
 import { leerAjustesBloqueo } from '@shared/services/seguridad/ajustesBloqueo';
 import { pideIdentificarseAlAbrir } from '@shared/services/seguridad/bloqueoAutomatico';
@@ -319,6 +321,24 @@ export async function reanudarSesion(
 }
 
 /**
+ * Apunta si esta cuenta tiene una eliminación en marcha, aunque se pidiera
+ * desde otro dispositivo.
+ *
+ * Va **después** de dar de alta el dispositivo. El token sigue valiendo un
+ * rato cuando la cuenta ya se ha borrado, y entonces «no hay ninguna pendiente»
+ * es verdad y significa lo contrario; darlo de alta falla en ese caso, así que
+ * llegar aquí demuestra que la cuenta existe.
+ */
+async function anotarEliminacion(rest: ClienteRest, usuarioId: string): Promise<void> {
+  try {
+    const pendiente = await crearRepositorioPerfil(rest).eliminacionPendiente(usuarioId);
+    await recordarEliminacion(usuarioId, pendiente?.id ?? null);
+  } catch {
+    // Se vuelve a mirar la próxima vez que se abra.
+  }
+}
+
+/**
  * Comprueba con el servidor una cuenta que se abrió sin preguntarle.
  *
  * Va por detrás, con el contenido ya en pantalla. Devuelve `cerrada` solo si
@@ -344,6 +364,7 @@ export async function confirmarCuenta(
     // Volver a darlo de alta es idempotente y además refresca `last_seen_at`,
     // que es lo que permite al usuario reconocer sus dispositivos activos.
     const dispositivoId = await registrarDispositivo(dependencias, usuario.id);
+    await anotarEliminacion(rest, usuario.id);
 
     // Si mientras tanto cerró sesión, la copia ya no está, y volver a
     // escribirla le dejaría la cuenta abierta en el próximo arranque.

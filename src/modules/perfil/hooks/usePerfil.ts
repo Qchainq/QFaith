@@ -150,7 +150,9 @@ export function useSolicitarEliminacion(repositorio?: RepositorioPerfil) {
 
   return useMutation({
     mutationFn: () => solicitarEliminacion(repo, usuarioId),
-    onSuccess: refrescar,
+    // También si falla: puede ser que ya la hubiera pedido o cancelado desde
+    // otro dispositivo, y entonces hay que enseñar lo que hay.
+    onSettled: refrescar,
   });
 }
 
@@ -161,6 +163,6 @@ export function useCancelarEliminacion(repositorio?: RepositorioPerfil) {
 
   return useMutation({
     mutationFn: (solicitudId: string) => cancelarEliminacion(repo, { usuarioId, solicitudId }),
-    onSuccess: refrescar,
+    onSettled: refrescar,
   });
 }

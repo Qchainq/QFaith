@@ -17,6 +17,7 @@
 //   3. **Eliminar la cuenta pasa siempre por el periodo de gracia.** No hay
 //      camino que borre en el acto.
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { recordarEliminacion } from '@shared/services/auth/eliminacionesPedidas';
 // La política de notificaciones es la dueña de estos topes: repetirlos aquí
 // como números sueltos crearía dos verdades que se separarían.
 import { limitesValidos, LIMITES_MAXIMOS } from '@shared/services/notificaciones/politica';
@@ -363,14 +364,28 @@ export async function solicitarEliminacion(
   repositorio: RepositorioPerfil,
   usuarioId: string,
 ): Promise<SolicitudEliminacion> {
-  return aSolicitud(
+  const solicitud = aSolicitud(
     await repositorio.solicitarEliminacion({ usuarioId, diasDeGracia: DIAS_DE_GRACIA }),
   );
+  // Si no se pudiera apuntar, la solicitud vale igual: se apuntará al abrir.
+  await recordarEliminacion(usuarioId, solicitud.id).catch(() => undefined);
+  return solicitud;
 }
 
 export async function cancelarEliminacion(
   repositorio: RepositorioPerfil,
   parametros: { readonly usuarioId: string; readonly solicitudId: string },
 ): Promise<void> {
-  await repositorio.cancelarEliminacion(parametros);
+  const cancelada = await repositorio.cancelarEliminacion(parametros);
+  if (cancelada === null) {
+    // El servidor no ha cambiado ninguna fila. Callárselo dejaría a alguien
+    // tranquilo con la eliminación todavía en marcha.
+    throw new ErrorApp({
+      codigo: 'ELIMINACION_NO_CANCELADA',
+      categoria: 'servidor',
+      claveMensaje: 'perfil.eliminar.errorCancelar',
+      puedeReintentarse: true,
+    });
+  }
+  await recordarEliminacion(parametros.usuarioId, null).catch(() => undefined);
 }

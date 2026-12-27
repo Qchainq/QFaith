@@ -484,7 +484,14 @@
       "pendiente_one": "Tu cuenta se eliminará dentro de {{count}} día.",
       "pendiente_other": "Tu cuenta se eliminará dentro de {{count}} días.",
       "cancelar": "Cancelar la eliminación",
-      "cancelada": "La eliminación se ha cancelado."
+      "cancelada": "La eliminación se ha cancelado.",
+      "pendiente_zero": "Tu cuenta se eliminará hoy.",
+      "confirmacion_one": "Tendrás {{count}} día para cancelarla. Después se borrará todo, también lo que haya en este teléfono, y no se podrá recuperar.",
+      "confirmacion_other": "Tendrás {{count}} días para cancelarla. Después se borrará todo, también lo que haya en este teléfono, y no se podrá recuperar.",
+      "completada": "Tu cuenta se ha eliminado, y también lo que había en este teléfono.",
+      "errorConsultar": "Sin conexión no podemos comprobar si ya hay una eliminación en marcha.",
+      "errorSolicitar": "No hemos podido registrar tu solicitud. Comprueba la conexión e inténtalo de nuevo.",
+      "errorCancelar": "No hemos podido cancelar la eliminación. Comprueba la conexión e inténtalo de nuevo."
     },
     "errores": {
       "nombreLargo": "El nombre es demasiado largo.",

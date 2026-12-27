@@ -109,6 +109,9 @@ const TABLAS = [
   'bible_highlights',
   'bible_bookmarks',
   'subscriptions',
+  // Prueba de que una eliminación se ejecutó. No dice de quién, y aun así no la
+  // lee nadie: se pregunta por una solicitud concreta.
+  'completed_account_deletions',
 ];
 
 const comprobaciones = [];
@@ -675,6 +678,7 @@ async function faseAutenticada(cuentas) {
   await faseIglesia(a, b);
   await faseArchivos(a, b);
   await fasePlanes(a);
+  await faseEliminacion(a);
 }
 
 /**
@@ -1029,6 +1033,78 @@ async function faseArchivos(a, b) {
     'A puede borrar lo suyo (y el script no deja basura)',
     limpieza.estado < 400,
     `HTTP ${limpieza.estado}`,
+  );
+}
+
+/**
+ * La eliminación de cuenta (migración 0021), sin eliminar ninguna.
+ *
+ * Se pide con la cuenta de prueba, se mira qué fecha pone el servidor y se
+ * cancela. El borrado en sí lo prueba la batería SQL local.
+ */
+async function faseEliminacion(a) {
+  console.log('\n▸ Fase eliminación de cuenta\n');
+
+  const tabla = '/rest/v1/account_deletion_requests';
+  const cancelar = () =>
+    peticion(`${tabla}?user_id=eq.${a.id}&status=eq.pendiente&select=id`, {
+      token: a.token,
+      metodo: 'PATCH',
+      cuerpo: { status: 'cancelada', cancelled_at: new Date().toISOString() },
+      cabeceras: { Prefer: 'return=representation' },
+    });
+
+  // Por si una ejecución anterior se cortó a medias.
+  await cancelar();
+
+  const manana = new Date(Date.now() + 86_400_000).toISOString();
+  const pedida = await peticion(`${tabla}?select=scheduled_for`, {
+    token: a.token,
+    metodo: 'POST',
+    cuerpo: { user_id: a.id, scheduled_for: manana },
+    cabeceras: { Prefer: 'return=representation' },
+  });
+  const fecha = Array.isArray(pedida.datos) ? pedida.datos[0]?.scheduled_for : undefined;
+  comprobar(
+    'el plazo de una eliminación lo pone el servidor, no el cliente',
+    fecha !== undefined && new Date(fecha).getTime() > Date.now() + 29 * 86_400_000,
+    `HTTP ${pedida.estado}, programada para ${fecha ?? 'nada'}`,
+  );
+
+  const cancelada = await cancelar();
+  comprobar(
+    'una eliminación pendiente se puede cancelar (y el script no la deja puesta)',
+    Array.isArray(cancelada.datos) && cancelada.datos.length === 1,
+    `HTTP ${cancelada.estado}`,
+  );
+
+  for (const funcion of ['fn_eliminar_cuentas_vencidas', 'fn_archivos_sin_cuenta']) {
+    // De una en una y con máximo cero: si el permiso estuviera mal, que
+    // comprobarlo no borre nada.
+    const intento = await peticion(`/rest/v1/rpc/${funcion}`, {
+      token: a.token,
+      metodo: 'POST',
+      cuerpo: { p_maximo: 0 },
+    });
+    comprobar(
+      `quien tiene sesión no puede ejecutar ${funcion}`,
+      codigo(intento) === '42501',
+      `HTTP ${intento.estado}${codigo(intento) ? ` ${codigo(intento)}` : ''}`,
+    );
+  }
+
+  if (!secreto) return;
+  // La tarea corre a diario. Una con dos días de retraso significa que no está
+  // programada o que falla.
+  const limite = new Date(Date.now() - 2 * 86_400_000).toISOString();
+  const atrasadas = await peticion(
+    `${tabla}?status=eq.pendiente&scheduled_for=lt.${limite}&select=id`,
+    { token: secreto, cabeceras: { apikey: secreto } },
+  );
+  comprobar(
+    'las eliminaciones se están ejecutando: ninguna lleva dos días de retraso',
+    Array.isArray(atrasadas.datos) && atrasadas.datos.length === 0,
+    `HTTP ${atrasadas.estado}, ${atrasadas.datos?.length ?? '?'} atrasadas`,
   );
 }
 
