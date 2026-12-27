@@ -55,13 +55,13 @@ src/
   app/            # arranque, acceso a la cuenta, navegación raíz y proveedores
   modules/        # un directorio por módulo de negocio
   shared/
-    components/   # Design System: Boton, CampoTexto, PantallaBase, Superficie, Texto
-    theme/        # tokens, tema, contraste y adaptación al tamaño de pantalla
+    components/   # Design System; el catálogo está en `qfaith-design-system`
+    theme/        # tokens, tema, degradado, contraste y tamaño de pantalla
     services/     # servicios únicos: analitica, auth, crypto, ia, keys,
                   # notificaciones, seguridad, storage, supabase, suscripcion, sync
     database/     # almacén local (SQLite y en memoria), tipos y paginación
     state/        # Zustand: sesión y sincronización
-    navigation/   # tipos de navegación
+    navigation/   # tipos de navegación y a dónde vuelve cada pantalla
     errores/      # ErrorApp y su clasificación
     i18n/         # español e inglés
     constants/    # configuración
@@ -139,7 +139,9 @@ Cinco pestañas inferiores con efecto cristal: **Inicio · Biblia · Oración ·
 · Perfil**. Todo lo demás es navegación interna.
 
 Ninguna función a más de tres niveles de profundidad. Toda pantalla tiene botón
-volver, título, acción principal y acción secundaria.
+volver, título, acción principal y acción secundaria. La flecha la pinta
+`PantallaBase`: en una pila vuelve sola (`ProveedorVolver`), y un formulario
+pasa su `alVolver`, porque su «atrás» es la lista y no la portada.
 
 El mapa completo de pantallas está en el
 [Documento 10](docs/master-prompt/10-mapa-de-pantallas.md).

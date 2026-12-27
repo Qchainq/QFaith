@@ -70,30 +70,29 @@ export function PantallaIa({
   }
 
   return (
-    // La descripción nunca deja de verse: no es una autoridad espiritual.
-    <PantallaBase titulo={t('ia.titulo')} descripcion={t('ia.descripcion')}>
-      {/* Historial. Solo aparece cuando hay algo que retomar; en una
-          conversación abierta estorbaría. */}
-      {conversacionId === null && conversaciones.length > 0 ? (
-        <View style={{ marginBottom: tema.espaciado.sm }}>
+    <PantallaBase
+      titulo={t('ia.titulo')}
+      // Nunca deja de verse: no es una autoridad espiritual.
+      descripcion={t('ia.descripcion')}
+      bajoElTitulo={
+        conversacionId !== null ? (
+          <Boton
+            variante="secundario"
+            icono="anadir"
+            etiqueta={t('ia.nuevaConversacion')}
+            onPress={() => alAbrirConversacion(null)}
+          />
+        ) : conversaciones.length > 0 ? (
+          // Solo cuando hay algo que retomar; con una abierta estorbaría.
           <Opciones<string | null>
             enLinea
             opciones={conversaciones.map(({ id, titulo }) => ({ valor: id, etiqueta: titulo }))}
             valor={null}
             alElegir={alAbrirConversacion}
           />
-        </View>
-      ) : null}
-
-      {conversacionId === null ? null : (
-        <Boton
-          variante="texto"
-          icono="anadir"
-          etiqueta={t('ia.nuevaConversacion')}
-          onPress={() => alAbrirConversacion(null)}
-        />
-      )}
-
+        ) : null
+      }
+    >
       <Lista
         data={mensajes}
         hastaAbajo={false}
@@ -139,12 +138,15 @@ export function PantallaIa({
         }
         renderItem={({ item }) => {
           const propio = item.rol === 'usuario';
+          const sobreAzul = { color: tema.colores.acentoContraste };
           const contenido = (
             <>
-              <Texto nivel="pie" tono="tenue">
+              <Texto nivel="pie" {...(propio ? { style: sobreAzul } : { tono: 'tenue' as const })}>
                 {propio ? t('ia.tu') : t('ia.asistente')}
               </Texto>
-              <Texto nivel="texto">{item.texto}</Texto>
+              <Texto nivel="texto" {...(propio ? { style: sobreAzul } : {})}>
+                {item.texto}
+              </Texto>
               {item.categoriaSeguridad === 'crisis' ? (
                 <Texto nivel="nota" tono="secundario">
                   {t('ia.avisoCrisis')}
@@ -162,7 +164,7 @@ export function PantallaIa({
                 padding: tema.espaciado.md,
                 borderRadius: tema.radios.lg,
                 borderBottomRightRadius: tema.radios.sm,
-                backgroundColor: tema.colores.tintes.acento.fondo,
+                backgroundColor: tema.colores.acento,
               }}
             >
               {contenido}

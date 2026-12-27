@@ -1,6 +1,6 @@
 // Las pruebas corren en hora de Bogotá (jest.config.js): en UTC, el día del
 // instante y el del teléfono serían el mismo y ninguna notaría la diferencia.
-import { diaDe, fechaLegible } from '../fechas';
+import { diaDe, diaDeLaSemanaLegible, fechaLegible, fechaYHoraLegible } from '../fechas';
 
 describe('diaDe', () => {
   it('un día elegido es el mismo en cualquier parte', () => {
@@ -30,5 +30,25 @@ describe('fechaLegible', () => {
 
   it('lo que no entiende lo enseña tal cual', () => {
     expect(fechaLegible('pronto', 'es')).toBe('pronto');
+  });
+});
+
+describe('diaDeLaSemanaLegible', () => {
+  it('encabeza una línea, así que empieza en mayúscula', () => {
+    expect(diaDeLaSemanaLegible('2026-12-27', 'es')).toBe('Domingo, 27 de diciembre');
+    expect(diaDeLaSemanaLegible('2026-12-27', 'en')).toBe('Sunday, December 27');
+  });
+});
+
+describe('fechaYHoraLegible', () => {
+  it('es la hora de quien lo lee', () => {
+    // Las 02:30 de Londres son las 21:30 del día anterior en Bogotá.
+    const escrito = fechaYHoraLegible('2027-01-01T02:30:00.000Z', 'es');
+    expect(escrito).toMatch(/^31 de diciembre de 2026/);
+    expect(escrito).toMatch(/21:30$/);
+  });
+
+  it('lo que no entiende lo enseña tal cual', () => {
+    expect(fechaYHoraLegible('ayer', 'es')).toBe('ayer');
   });
 });

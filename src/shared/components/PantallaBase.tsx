@@ -38,6 +38,11 @@ export interface AccionPrincipal {
 export interface PropsPantallaBase {
   readonly titulo: string;
   readonly descripcion?: string;
+  /**
+   * Lo que no se mueve al desplazarse. Puesto encima de la lista, lo que sube
+   * pasaría por detrás y se leerían las dos cosas a la vez.
+   */
+  readonly bajoElTitulo?: ReactNode;
   readonly children?: ReactNode;
   /** Mientras no hay nada que enseñar. Ya traducido por quien llama. */
   readonly mensajeCargando?: string;
@@ -57,6 +62,7 @@ export interface PropsPantallaBase {
 export function PantallaBase({
   titulo,
   descripcion,
+  bajoElTitulo,
   children,
   mensajeCargando,
   alVolver,
@@ -157,6 +163,12 @@ export function PantallaBase({
               </Texto>
             )}
 
+            {bajoElTitulo === undefined || bajoElTitulo === null ? null : (
+              <View style={[styles.fijo, { marginTop: tema.espaciado.md }]}>
+                <ContextoHuecos.Provider value={huecos}>{bajoElTitulo}</ContextoHuecos.Provider>
+              </View>
+            )}
+
             <View
               style={[styles.cuerpo, { marginTop: tema.espaciado.ml }]}
               onLayout={({ nativeEvent }) => setAltoCabecera(nativeEvent.layout.y)}
@@ -221,6 +233,7 @@ const styles = StyleSheet.create({
   centrada: { alignSelf: 'center' },
   // Por encima del desvanecido, que si no recortaría la sombra del botón.
   cabecera: { flexDirection: 'row', alignItems: 'center', zIndex: 1 },
+  fijo: { zIndex: 1 },
   titulo: { flexShrink: 1 },
   volver: {
     width: AREA_TACTIL_MINIMA,

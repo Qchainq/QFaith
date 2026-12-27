@@ -378,6 +378,33 @@ describe('PantallaBase', () => {
     expect(velo).toMatchObject({ height: hueco, top: -hueco, pointerEvents: 'none' });
   });
 
+  it('lo fijo va con la cabecera: lo que sube no pasa por detrás', () => {
+    renderizar(
+      <PantallaBase titulo="Acompañante" bajoElTitulo={<Text>Nueva conversación</Text>}>
+        <Desplazable>
+          <Text>un mensaje</Text>
+        </Desplazable>
+      </PantallaBase>,
+    );
+
+    const antecesores = (texto: string) => {
+      const todos = [];
+      for (let nodo = screen.getByText(texto).parent; nodo !== null; nodo = nodo.parent) {
+        todos.push(nodo);
+      }
+      return todos;
+    };
+    // El desvanecido se pinta sobre el cuerpo, a partir de donde este empieza.
+    const cuerpo = antecesores('un mensaje').find((nodo) => nodo.props.onLayout !== undefined);
+    expect(cuerpo).toBeDefined();
+    expect(antecesores('Nueva conversación')).not.toContain(cuerpo);
+    expect(
+      antecesores('Nueva conversación').some(
+        (nodo) => StyleSheet.flatten(nodo.props.style)?.zIndex === 1,
+      ),
+    ).toBe(true);
+  });
+
   it('sin contenido ni mensaje no rompe', () => {
     renderizar(<PantallaBase titulo="Diario" />);
     expect(screen.getByText('Diario')).toBeTruthy();

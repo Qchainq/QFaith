@@ -151,3 +151,22 @@ lectura.**
 
 Antes de crear un componente, busca si ya existe. Duplicar un botón o una
 tarjeta para una función similar es un error, no una variante.
+
+Lo que hay, en `src/shared/components/`:
+
+| Para… | Componente |
+| --- | --- |
+| La pantalla entera: fondo, título, volver, acción flotante, algo fijo bajo el título | `PantallaBase` |
+| Lo que se desplaza | `Lista` · `Desplazable`. Nunca `FlatList` ni `ScrollView` sueltos: tapan la barra y cortan las sombras |
+| Una tarjeta | `Superficie` · `TarjetaPulsable` si se pulsa entera · `Portada`, una por pantalla |
+| Filas de ajustes o de menú | `GrupoFilas` con `Fila` o `Interruptor` |
+| Elegir una entre pocas | `Opciones`. Nunca un botón que va rotando |
+| Marcar algo como hecho | `Casilla` |
+| Título de una parte de la pantalla | `Seccion` |
+| Nada que enseñar · un aviso · un fallo al leer | `EstadoVacio` · `Aviso` · `ErrorDePantalla` |
+| El pie de un formulario | `AccionesFormulario` |
+| Icono con su mancha de color · etiqueta pequeña | `Emblema` · `Insignia` |
+| Cualquier cosa que se pulse y no sea un botón | `Pulsable`: responde al dedo y respeta «reducir movimiento» |
+
+Un texto puede caer sobre cualquier tono del degradado, una mancha de color o la
+barra. `contraste.test.ts` lo comprueba todo: un color nuevo se añade ahí.
