@@ -72,7 +72,7 @@ describe('la nota', () => {
       nota: 'Mañana dan los resultados.',
     });
 
-    expect(guardado.nota).toBe('Mañana dan los resultados.');
+    expect(guardado).toMatchObject({ nota: 'Mañana dan los resultados.', ilegible: false });
   });
 
   it('sin nota queda vacía, y eso no es un error', async () => {
@@ -93,14 +93,24 @@ describe('la nota', () => {
     });
 
     const registro = await almacen.obtener(TIPO_PULSO, guardado.id);
-    await almacen.guardar({
-      ...registro!,
-      sobre: { ...registro!.sobre, encryptedPayload: 'ZGF0b3MtcXVlLW5vLWFicmVu' },
+    const sobre = { ...registro!.sobre, encryptedPayload: 'ZGF0b3MtcXVlLW5vLWFicmVu' };
+    await almacen.guardar({ ...registro!, sobre });
+
+    // Y no se da por vacía.
+    expect(await repositorio.deLaFecha('2026-08-03')).toMatchObject({
+      estado: 'triste',
+      nota: '',
+      ilegible: true,
     });
 
-    const releido = await repositorio.deLaFecha('2026-08-03');
-    expect(releido?.estado).toBe('triste');
-    expect(releido?.nota).toBe('');
+    // Cambiar la respuesta deja la nota como está. Escribir otra encima, no.
+    const cambiado = await repositorio.guardar({ fecha: '2026-08-03', estado: 'enPaz' });
+    expect(cambiado).toMatchObject({ estado: 'enPaz', ilegible: true });
+    expect((await almacen.obtener(TIPO_PULSO, guardado.id))?.sobre).toEqual(sobre);
+    await expect(
+      repositorio.guardar({ fecha: '2026-08-03', estado: 'enPaz', nota: 'Otra' }),
+    ).rejects.toThrow();
+    expect((await almacen.obtener(TIPO_PULSO, guardado.id))?.sobre).toEqual(sobre);
   });
 });
 

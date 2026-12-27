@@ -242,6 +242,26 @@ describe('un solo registro por día, también para el servidor', () => {
     expect(await repositorio.diasCumplidos(habito.id)).toEqual([DIA]);
   });
 
+  it('una nota que no se abre no deshace el día, ni se borra al volver a marcarlo', async () => {
+    const { repositorio, almacen } = montar();
+    const habito = await repositorio.guardar(BORRADOR);
+    const { id } = await repositorio.marcarCumplido({
+      habitoId: habito.id,
+      fecha: DIA,
+      nota: 'costó, pero sí',
+    });
+    const registro = await almacen.obtener(TIPO_REGISTRO, id);
+    const sobre = { ...registro!.sobre, keyId: 'una-clave-de-antes' };
+    await almacen.guardar({ ...registro!, sobre });
+    expect(await repositorio.diasCumplidos(habito.id)).toEqual([DIA]);
+
+    await repositorio.deshacerCumplido(habito.id, DIA);
+    await repositorio.marcarCumplido({ habitoId: habito.id, fecha: DIA });
+
+    expect(await repositorio.diasCumplidos(habito.id)).toEqual([DIA]);
+    expect((await almacen.obtener(TIPO_REGISTRO, id))?.sobre).toEqual(sobre);
+  });
+
   it('una nota nueva sí sustituye a la anterior', async () => {
     const { repositorio } = montar();
     const habito = await repositorio.guardar(BORRADOR);

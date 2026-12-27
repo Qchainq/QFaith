@@ -108,6 +108,18 @@ describe('la frontera de lo que el servidor ve', () => {
 });
 
 describe('subrayar', () => {
+  it('volver a marcar lo mismo no borra una nota que no se puede abrir', async () => {
+    const { repositorio, almacen } = montar();
+    const { id } = await repositorio.subrayar(salmo({ nota: NOTA }));
+    const registro = await almacen.obtener(TIPO_SUBRAYADO, id);
+    const sobre = { ...registro!.sobre, keyId: 'una-clave-de-antes' };
+    await almacen.guardar({ ...registro!, sobre });
+
+    expect(await repositorio.subrayar(salmo())).toMatchObject({ id, estilo: 'amarillo' });
+
+    expect((await almacen.obtener(TIPO_SUBRAYADO, id))?.sobre).toEqual(sobre);
+  });
+
   it('un pasaje sin nota es lo normal y no es un error', async () => {
     const { repositorio } = montar();
 

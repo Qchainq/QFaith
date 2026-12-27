@@ -7,6 +7,11 @@
 // del mismo día y el recuento saldría doblado.
 import type { AlmacenLocal, Metadatos, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
+import {
+  abrirTextoOpcional,
+  sobreQueConserva,
+  type TextoOpcional,
+} from '@shared/services/contenido/textoOpcional';
 import { generarUuid, generarUuidDesde } from '@shared/services/crypto/aleatoriedad';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
@@ -112,18 +117,21 @@ export function crearRepositorioHabitos(dependencias: DependenciasRepositorioHab
     };
   }
 
-  function aRegistro(registro: RegistroLocal): RegistroHabito | null {
-    const bruto = abrir(registro);
-    if (bruto === null) return null;
+  const notaDe = (registro: RegistroLocal): TextoOpcional =>
+    abrirTextoOpcional({
+      sobre: registro.sobre,
+      clave: dependencias.claveHabito,
+      vinculo: vinculo(TIPO_REGISTRO, registro.id),
+      leer: (contenido) => esquemaContenidoRegistro.parse(contenido).nota,
+    });
 
-    const contenido = esquemaContenidoRegistro.safeParse(bruto);
+  function aRegistro(registro: RegistroLocal): RegistroHabito | null {
     const habitoId = registro.metadatos.habit_id;
     const fecha = registro.metadatos.completion_date;
-    if (!contenido.success || typeof habitoId !== 'string' || typeof fecha !== 'string') {
-      return null;
-    }
+    if (typeof habitoId !== 'string' || typeof fecha !== 'string') return null;
 
-    return { id: registro.id, habitoId, fecha, nota: contenido.data.nota };
+    // Una nota que no abre no deshace el día: se hizo igual.
+    return { id: registro.id, habitoId, fecha, nota: notaDe(registro).texto };
   }
 
   function metadatosDe(habito: {
@@ -248,15 +256,18 @@ export function crearRepositorioHabitos(dependencias: DependenciasRepositorioHab
     const id =
       previo?.id ??
       generarUuidDesde(`registro/${usuarioId}/${parametros.habitoId}/${parametros.fecha}`);
-    const contenido = esquemaContenidoRegistro.parse({
-      // Volver a marcarlo sin escribir nada no borra lo que ya se escribió.
-      nota: parametros.nota ?? (previo === undefined ? '' : (aRegistro(previo)?.nota ?? '')),
-    });
+    const escrita = previo === undefined ? null : { sobre: previo.sobre, ...notaDe(previo) };
+    // Volver a marcarlo sin escribir nada no borra lo que ya se escribió.
+    const nota = parametros.nota ?? escrita?.texto ?? '';
 
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: TIPO_REGISTRO,
-      sobre: sobreDe(contenido, TIPO_REGISTRO, id),
+      sobre: sobreQueConserva({
+        previo: escrita,
+        texto: nota,
+        cifrar: () => sobreDe(esquemaContenidoRegistro.parse({ nota }), TIPO_REGISTRO, id),
+      }),
       metadatos: {
         habit_id: parametros.habitoId,
         completion_date: parametros.fecha,

@@ -158,6 +158,34 @@ describe('responder', () => {
     expect(screen.getByDisplayValue('Ha sido una semana larga.')).toBeTruthy();
   });
 
+  it('una nota que no se abre se dice, y cambiar la respuesta no la borra', async () => {
+    montar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Triste' }));
+    fireEvent.changeText(screen.getByLabelText(/contar por qué/), 'Ha sido una semana larga.');
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await screen.findByText('Hoy dijiste que estás así:');
+    screen.unmount();
+
+    const [guardado] = await sincronizacion.almacen.listar('spiritual_pulses');
+    if (guardado === undefined) throw new Error('No se guardó');
+    const sobre = { ...guardado.sobre, keyId: 'una-clave-de-antes' };
+    await sincronizacion.almacen.guardar({ ...guardado, sobre });
+
+    montar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Cambiar mi respuesta' }));
+    expect(screen.getByText(/^Lo que contaste hoy no se puede abrir/)).toBeTruthy();
+    expect(screen.queryByLabelText(/contar por qué/)).toBeNull();
+
+    fireEvent.press(screen.getByRole('button', { name: 'En paz' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+
+    await screen.findByText('Hoy dijiste que estás así:');
+    expect(await screen.findByText('En paz')).toBeTruthy();
+    const [despues] = await sincronizacion.almacen.listar('spiritual_pulses');
+    expect(despues?.metadatos.mood_code).toBe('enPaz');
+    expect(despues?.sobre).toEqual(sobre);
+  });
+
   it('con la nota a medias, salir pregunta antes', async () => {
     montar();
     fireEvent.press(await screen.findByRole('button', { name: 'Triste' }));

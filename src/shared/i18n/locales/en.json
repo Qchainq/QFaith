@@ -793,6 +793,7 @@
       "alejadoDeDios": "Far from God"
     },
     "campoNota": "Want to say why? (optional)",
+    "ilegible": "What you wrote today can't be opened on this device. It's still saved, and you can change your answer without losing it.",
     "guardar": "Save",
     "guardando": "Saving…",
     "cambiar": "Change my answer",

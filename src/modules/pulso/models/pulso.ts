@@ -53,6 +53,8 @@ export interface Pulso {
   /** De 1 a 5, opcional. Nunca se agrega ni se promedia. */
   readonly intensidad: number | null;
   readonly nota: string;
+  /** Hay una nota que aquí no se puede abrir. No es lo mismo que no tenerla. */
+  readonly ilegible: boolean;
   readonly creadoEn: string;
 }
 

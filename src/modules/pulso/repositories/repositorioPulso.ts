@@ -10,8 +10,13 @@
 // mismo día y ninguno sabría cuál vale.
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
+import {
+  abrirTextoOpcional,
+  sobreQueConserva,
+  type TextoOpcional,
+} from '@shared/services/contenido/textoOpcional';
 import { generarUuidDesde } from '@shared/services/crypto/aleatoriedad';
-import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
+import { cifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
@@ -54,36 +59,30 @@ export function crearRepositorioPulso(dependencias: DependenciasRepositorioPulso
    */
   const idDelDia = (fecha: string): string => generarUuidDesde(`pulso/${usuarioId}/${fecha}`);
 
+  const notaDe = (registro: RegistroLocal): TextoOpcional =>
+    abrirTextoOpcional({
+      sobre: registro.sobre,
+      clave: dependencias.clavePulso,
+      vinculo: vinculo(registro.id),
+      leer: (contenido) => esquemaContenidoPulso.parse(contenido).nota,
+    });
+
   function aPulso(registro: RegistroLocal): Pulso | null {
     const estado = registro.metadatos.mood_code;
     const fecha = registro.metadatos.pulse_date;
     if (!esEstado(estado) || typeof fecha !== 'string') return null;
 
-    let nota = '';
-    const sobre = registro.sobre;
-    // La nota es opcional: sin ella el sobre está vacío y eso no es un error.
-    if (sobre.encryptedPayload.length > 0) {
-      try {
-        const contenido = esquemaContenidoPulso.safeParse(
-          JSON.parse(
-            descifrar({ sobre, clave: dependencias.clavePulso(), vinculo: vinculo(registro.id) }),
-          ),
-        );
-        // Una nota que no abre no invalida el pulso: el estado y el día siguen
-        // siendo legibles y son lo que la pantalla necesita.
-        nota = contenido.success ? contenido.data.nota : '';
-      } catch {
-        nota = '';
-      }
-    }
-
+    // Una nota que no abre no invalida el pulso: el estado y el día siguen siendo
+    // legibles y son lo que la pantalla necesita.
+    const nota = notaDe(registro);
     const intensidad = registro.metadatos.intensity;
     return {
       id: registro.id,
       fecha,
       estado,
       intensidad: typeof intensidad === 'number' ? intensidad : null,
-      nota,
+      nota: nota.texto,
+      ilegible: nota.ilegible,
       creadoEn: registro.creadoEn,
     };
   }
@@ -104,17 +103,23 @@ export function crearRepositorioPulso(dependencias: DependenciasRepositorioPulso
   async function guardar(borrador: BorradorPulso): Promise<Pulso> {
     const id = idDelDia(borrador.fecha);
     const nota = borrador.nota ?? '';
+    const previo = await obtenerVigente(almacen, TIPO_PULSO, id);
 
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: TIPO_PULSO,
-      sobre: cifrar({
-        // Sin nota se cifra una nota vacía en lugar de omitir el sobre: así
-        // el motor trata todas las filas igual y no hay dos formas de leerlas.
-        contenido: JSON.stringify(esquemaContenidoPulso.parse({ nota })),
-        clave: dependencias.clavePulso(),
-        claveHash: dependencias.claveHash(),
-        vinculo: vinculo(id),
+      sobre: sobreQueConserva({
+        previo: previo === null ? null : { sobre: previo.sobre, ...notaDe(previo) },
+        texto: nota,
+        cifrar: () =>
+          cifrar({
+            // Sin nota se cifra una nota vacía en lugar de omitir el sobre: así
+            // el motor trata todas las filas igual y no hay dos formas de leerlas.
+            contenido: JSON.stringify(esquemaContenidoPulso.parse({ nota })),
+            clave: dependencias.clavePulso(),
+            claveHash: dependencias.claveHash(),
+            vinculo: vinculo(id),
+          }),
       }),
       metadatos: {
         pulse_date: borrador.fecha,

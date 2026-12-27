@@ -376,12 +376,21 @@ describe('la reflexión', () => {
     });
     const [dia] = await almacen.listar(TIPO_PROGRESO);
     if (dia === undefined) throw new Error('No se guardó');
-    await almacen.guardar({ ...dia, sobre: { ...dia.sobre, keyId: 'una-clave-de-antes' } });
+    const sobre = { ...dia.sobre, keyId: 'una-clave-de-antes' };
+    await almacen.guardar({ ...dia, sobre });
 
     const [leido] = await repositorio.diasDe(inscripcion.id);
     expect(leido).toMatchObject({ reflexion: '', ilegible: true });
     expect(leido?.completadoEn).not.toBeNull();
     expect((await repositorio.leidosPorInscripcion()).get(inscripcion.id)).toBe(1);
+
+    // Volver a marcarlo no la borra, y escribir otra encima no se puede.
+    const elDia = { inscripcionId: inscripcion.id, numero: 1 };
+    await repositorio.completarDia({ ...elDia, totalDias: 7 });
+    await expect(
+      repositorio.reescribirReflexion({ ...elDia, reflexion: 'Otra' }),
+    ).rejects.toThrow();
+    expect((await almacen.obtener(TIPO_PROGRESO, dia.id))?.sobre).toEqual(sobre);
   });
 
   it('el mismo día leído dos veces es un solo registro', async () => {

@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { Desplazable } from '@shared/components/Desplazable';
@@ -184,13 +185,18 @@ function EditorPulso({ pulso, fallo, guardando, alResponder, alDejarDeEditar }: 
           alElegir={setElegido}
         />
 
-        <CampoTexto
-          etiqueta={t('pulso.campoNota')}
-          value={nota}
-          onChangeText={setNota}
-          multiline
-          numberOfLines={4}
-        />
+        {pulso?.ilegible === true ? (
+          // Sin campo: en blanco parecería que no se escribió nada.
+          <Aviso texto={t('pulso.ilegible')} />
+        ) : (
+          <CampoTexto
+            etiqueta={t('pulso.campoNota')}
+            value={nota}
+            onChangeText={setNota}
+            multiline
+            numberOfLines={4}
+          />
+        )}
 
         <Boton
           etiqueta={guardando ? t('pulso.guardando') : t('pulso.guardar')}

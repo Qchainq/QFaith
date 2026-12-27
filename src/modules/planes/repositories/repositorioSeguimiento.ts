@@ -10,9 +10,14 @@
 // de fechas en este archivo, algo se ha torcido (invariante 12).
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
+import {
+  abrirTextoOpcional,
+  sobreQueConserva,
+  type TextoOpcional,
+} from '@shared/services/contenido/textoOpcional';
 import { generarUuid, generarUuidDesde } from '@shared/services/crypto/aleatoriedad';
-import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
-import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
+import { cifrar } from '@shared/services/crypto/servicioCriptografia';
+import type { ClaveContenido, SobreCifrado, VinculoRegistro } from '@shared/services/crypto/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
 import {
@@ -75,38 +80,50 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     };
   }
 
+  const reflexionDe = (registro: RegistroLocal): TextoOpcional =>
+    abrirTextoOpcional({
+      sobre: registro.sobre,
+      clave: dependencias.clavePlanes,
+      vinculo: vinculo(TIPO_PROGRESO, registro.id),
+      leer: (contenido) => esquemaContenidoProgreso.parse(contenido).reflexion,
+    });
+
+  /** Lo escrito en un día, cifrado. Lo que hubiera y no se pueda abrir se queda. */
+  const sobreDelDia = (
+    idDia: string,
+    previo: RegistroLocal | null,
+    reflexion: string,
+  ): SobreCifrado =>
+    sobreQueConserva({
+      previo: previo === null ? null : { sobre: previo.sobre, ...reflexionDe(previo) },
+      texto: reflexion,
+      cifrar: () =>
+        cifrar({
+          // Sin reflexión se cifra una vacía en lugar de omitir el sobre: así el
+          // motor trata todas las filas igual y no hay dos formas de leerlas.
+          contenido: JSON.stringify(esquemaContenidoProgreso.parse({ reflexion })),
+          clave: dependencias.clavePlanes(),
+          claveHash: dependencias.claveHash(),
+          vinculo: vinculo(TIPO_PROGRESO, idDia),
+        }),
+    });
+
   function aDia(registro: RegistroLocal): DiaCompletado | null {
     const { metadatos } = registro;
     if (typeof metadatos.user_plan_id !== 'string' || typeof metadatos.day_number !== 'number') {
       return null;
     }
 
-    let reflexion = '';
-    let ilegible = false;
     // Una reflexión que no abre no invalida el día: haberlo leído sigue siendo
-    // cierto. Pero se dice: darla por vacía invitaría a escribir encima.
-    if (registro.sobre.encryptedPayload.length > 0) {
-      try {
-        reflexion = esquemaContenidoProgreso.parse(
-          JSON.parse(
-            descifrar({
-              sobre: registro.sobre,
-              clave: dependencias.clavePlanes(),
-              vinculo: vinculo(TIPO_PROGRESO, registro.id),
-            }),
-          ),
-        ).reflexion;
-      } catch {
-        ilegible = true;
-      }
-    }
+    // cierto.
+    const reflexion = reflexionDe(registro);
 
     return {
       inscripcionId: metadatos.user_plan_id,
       numero: metadatos.day_number,
       completadoEn: typeof metadatos.completed_at === 'string' ? metadatos.completed_at : null,
-      reflexion,
-      ilegible,
+      reflexion: reflexion.texto,
+      ilegible: reflexion.ilegible,
     };
   }
 
@@ -271,16 +288,11 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     const registroDia = await motor.registrarCambioLocal({
       id: idDia,
       tipoEntidad: TIPO_PROGRESO,
-      sobre: cifrar({
-        // Sin reflexión se cifra una vacía en lugar de omitir el sobre: así el
-        // motor trata todas las filas igual y no hay dos formas de leerlas.
-        contenido: JSON.stringify(
-          esquemaContenidoProgreso.parse({ reflexion: parametros.reflexion ?? '' }),
-        ),
-        clave: dependencias.clavePlanes(),
-        claveHash: dependencias.claveHash(),
-        vinculo: vinculo(TIPO_PROGRESO, idDia),
-      }),
+      sobre: sobreDelDia(
+        idDia,
+        await obtenerVigente(almacen, TIPO_PROGRESO, idDia),
+        parametros.reflexion ?? '',
+      ),
       metadatos: {
         user_plan_id: parametros.inscripcionId,
         day_number: parametros.numero,
@@ -328,14 +340,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     const registro = await motor.registrarCambioLocal({
       id: idDia,
       tipoEntidad: TIPO_PROGRESO,
-      sobre: cifrar({
-        contenido: JSON.stringify(
-          esquemaContenidoProgreso.parse({ reflexion: parametros.reflexion }),
-        ),
-        clave: dependencias.clavePlanes(),
-        claveHash: dependencias.claveHash(),
-        vinculo: vinculo(TIPO_PROGRESO, idDia),
-      }),
+      sobre: sobreDelDia(idDia, previo, parametros.reflexion),
       metadatos: {
         user_plan_id: parametros.inscripcionId,
         day_number: parametros.numero,

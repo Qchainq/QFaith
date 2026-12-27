@@ -13,8 +13,13 @@
 // un teléfono con años de uso eso no se sostiene.
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
+import {
+  abrirTextoOpcional,
+  sobreQueConserva,
+  type TextoOpcional,
+} from '@shared/services/contenido/textoOpcional';
 import { generarUuid, generarUuidDesde } from '@shared/services/crypto/aleatoriedad';
-import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
+import { cifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
@@ -47,6 +52,14 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
     entidadId,
   });
 
+  const notaDe = (registro: RegistroLocal): TextoOpcional =>
+    abrirTextoOpcional({
+      sobre: registro.sobre,
+      clave: dependencias.claveNotas,
+      vinculo: vinculo(TIPO_SUBRAYADO, registro.id),
+      leer: (contenido) => esquemaContenidoSubrayado.parse(contenido).nota,
+    });
+
   function aSubrayado(registro: RegistroLocal): Subrayado | null {
     const { metadatos } = registro;
     const libro = metadatos.book_code;
@@ -76,26 +89,10 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
       ? metadatos.highlight_style
       : 'subrayado';
 
-    let nota = '';
     // Una nota que no abre no invalida el subrayado: el pasaje sigue marcado y
     // eso es lo que la pantalla necesita para pintarlo. Perder el color por no
     // poder leer un texto opcional sería el peor de los dos males.
-    if (registro.sobre.encryptedPayload.length > 0) {
-      try {
-        const contenido = esquemaContenidoSubrayado.safeParse(
-          JSON.parse(
-            descifrar({
-              sobre: registro.sobre,
-              clave: dependencias.claveNotas(),
-              vinculo: vinculo(TIPO_SUBRAYADO, registro.id),
-            }),
-          ),
-        );
-        nota = contenido.success ? contenido.data.nota : '';
-      } catch {
-        nota = '';
-      }
-    }
+    const { texto: nota } = notaDe(registro);
 
     return {
       id: registro.id,
@@ -248,15 +245,21 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
     // escrito: sería una pérdida silenciosa por un gesto que la persona hace
     // sin pensar.
     const nota = borrador.nota ?? existente?.nota ?? '';
+    const previo = await obtenerVigente(almacen, TIPO_SUBRAYADO, id);
 
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: TIPO_SUBRAYADO,
-      sobre: cifrar({
-        contenido: JSON.stringify(esquemaContenidoSubrayado.parse({ nota })),
-        clave: dependencias.claveNotas(),
-        claveHash: dependencias.claveHash(),
-        vinculo: vinculo(TIPO_SUBRAYADO, id),
+      sobre: sobreQueConserva({
+        previo: previo === null ? null : { sobre: previo.sobre, ...notaDe(previo) },
+        texto: nota,
+        cifrar: () =>
+          cifrar({
+            contenido: JSON.stringify(esquemaContenidoSubrayado.parse({ nota })),
+            clave: dependencias.claveNotas(),
+            claveHash: dependencias.claveHash(),
+            vinculo: vinculo(TIPO_SUBRAYADO, id),
+          }),
       }),
       metadatos: {
         translation_id: borrador.traduccionId,
