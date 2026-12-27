@@ -14,14 +14,7 @@
 //    separadas por propósito, de forma que comprometer una no compromete las
 //    demás.
 //
-// 3. Derivación desde la frase de recuperación: Argon2id. Los parámetros se
-//    guardan junto al sobre para poder endurecerlos en el futuro sin dejar
-//    inservibles los sobres antiguos. Se usan los valores mínimos
-//    recomendados por OWASP (19 MiB, 2 iteraciones) y no los máximos, porque
-//    la frase que generamos tiene 256 bits de entropía: el KDF aquí es
-//    defensa en profundidad frente a una frase anotada o fotografiada, no la
-//    barrera principal. Subirlos castigaría a los dispositivos modestos en
-//    el momento más delicado, que es restaurar la cuenta.
+// 3. Lo que sale de la contraseña vive aparte, en `contrasena.ts`.
 //
 // 4. Todo criptograma va atado a su registro mediante datos autenticados
 //    adicionales. Sin esto un criptograma sería portable entre filas.
@@ -32,12 +25,9 @@
 //
 // Nada de este archivo debe registrar nunca su entrada o su salida.
 import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
-import { argon2idAsync } from '@noble/hashes/argon2.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { hmac } from '@noble/hashes/hmac.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { generateMnemonic, mnemonicToEntropy, validateMnemonic } from '@scure/bip39';
-import { wordlist } from '@scure/bip39/wordlists/english.js';
 
 import { ErrorApp } from '@shared/errores/erroresApp';
 
@@ -46,37 +36,17 @@ import { generarBytesAleatorios, generarUuid } from './aleatoriedad';
 import type {
   ClaveContenido,
   DominioCifrado,
-  ParametrosKdf,
+  DominioEnvuelto,
   SobreCifrado,
-  SobreRecuperacion,
   VinculoRegistro,
 } from './tipos';
 
 const LONGITUD_CLAVE = 32;
 const LONGITUD_NONCE = 24;
-const LONGITUD_SAL = 16;
 const LONGITUD_HASH_CONTENIDO = 32;
 
 /** Versión del esquema de cifrado con que se escriben los registros nuevos. */
 export const VERSION_CIFRADO_ACTUAL = 1;
-
-/**
- * Parámetros de Argon2id por defecto. Ver decisión 3 en la cabecera.
- *
- * Coste medido con la implementación en JavaScript puro: unos 3 s en un
- * portátil y del orden de 15 s bajo el transpilador de pruebas. En un
- * teléfono modesto hay que contar con decenas de segundos, así que la
- * pantalla de recuperación debe mostrar progreso y no bloquear la interfaz.
- * Si el coste resultara inaceptable en dispositivo, la sustitución correcta
- * es una implementación nativa detrás de esta misma función: los sobres ya
- * guardan sus parámetros, de modo que los antiguos se siguen abriendo.
- */
-export const PARAMETROS_KDF_POR_DEFECTO = {
-  algoritmo: 'argon2id',
-  memoriaKiB: 19456,
-  iteraciones: 2,
-  paralelismo: 1,
-} as const satisfies Omit<ParametrosKdf, 'salBase64'>;
 
 /** Etiquetas de contexto de HKDF. Cambiarlas invalida las claves derivadas. */
 const ETIQUETAS = {
@@ -152,10 +122,17 @@ export function crearClaveContenido(dominio: DominioCifrado): ClaveContenido {
   };
 }
 
-/** Envuelve una clave de contenido para poder guardarla en el servidor. */
+/** Lo que se puede envolver: una clave de contenido o una maestra de antes. */
+export interface ClaveEnvolvible<D extends DominioEnvuelto = DominioEnvuelto> {
+  readonly keyId: string;
+  readonly dominio: D;
+  readonly material: Uint8Array;
+}
+
+/** Envuelve una clave para poder guardarla en el servidor. */
 export function envolverClaveContenido(
   claveEnvoltorio: Uint8Array,
-  clave: ClaveContenido,
+  clave: ClaveEnvolvible,
 ): { readonly envoltorioBase64: string; readonly nonceBase64: string } {
   const nonce = generarBytesAleatorios(LONGITUD_NONCE);
   const datosAutenticados = aBytes(`qfaith/envoltorio/${clave.dominio}/${clave.keyId}`);
@@ -166,15 +143,15 @@ export function envolverClaveContenido(
   };
 }
 
-export function desenvolverClaveContenido(
+export function desenvolverClaveContenido<D extends DominioEnvuelto>(
   claveEnvoltorio: Uint8Array,
   parametros: {
     readonly envoltorioBase64: string;
     readonly nonceBase64: string;
     readonly keyId: string;
-    readonly dominio: DominioCifrado;
+    readonly dominio: D;
   },
-): ClaveContenido {
+): ClaveEnvolvible<D> {
   const datosAutenticados = aBytes(`qfaith/envoltorio/${parametros.dominio}/${parametros.keyId}`);
   try {
     const cifrador = xchacha20poly1305(
@@ -190,6 +167,27 @@ export function desenvolverClaveContenido(
   } catch (causa) {
     throw errorCifrado('ENVOLTORIO_INVALIDO', 'errores.cifrado.envoltorioInvalido', causa);
   }
+}
+
+/**
+ * Desenvuelve con la primera que sirva, o `null` si no sirve ninguna.
+ *
+ * Una cuenta puede tener más de una clave de envoltorio (ver `MAESTRA_ANTERIOR`)
+ * y el sobre no dice con cuál se cerró: el cifrado autenticado lo dice al abrir.
+ */
+export function desenvolverConAlguna<D extends DominioEnvuelto>(
+  clavesEnvoltorio: readonly Uint8Array[],
+  parametros: Parameters<typeof desenvolverClaveContenido<D>>[1],
+): ClaveEnvolvible<D> | null {
+  for (const claveEnvoltorio of clavesEnvoltorio) {
+    try {
+      return desenvolverClaveContenido(claveEnvoltorio, parametros);
+    } catch {
+      // Nunca se registra cuál falló: el identificador de clave y el dominio
+      // dirían qué módulos usa la persona (invariante 2).
+    }
+  }
+  return null;
 }
 
 /** Cifra contenido privado antes de que salga del dispositivo. */
@@ -225,6 +223,20 @@ export function cifrar(parametros: {
 }
 
 /**
+ * La clave con la que se cerró un registro: la de ahora o una de las de antes.
+ *
+ * Se busca por identificador, que va escrito en cada registro. Escribir usa
+ * siempre la de ahora.
+ */
+function elegirClave(clave: ClaveContenido, keyId: string): ClaveContenido {
+  const elegida = [clave, ...(clave.anteriores ?? [])].find((una) => una.keyId === keyId);
+  if (elegida === undefined) {
+    throw errorCifrado('CLAVE_NO_CORRESPONDE', 'errores.cifrado.claveNoCorresponde');
+  }
+  return elegida;
+}
+
+/**
  * Descifra un sobre.
  *
  * Falla si la clave no corresponde, si el criptograma fue manipulado o si el
@@ -236,9 +248,7 @@ export function descifrar(parametros: {
   readonly clave: ClaveContenido;
   readonly vinculo: VinculoRegistro;
 }): string {
-  if (parametros.sobre.keyId !== parametros.clave.keyId) {
-    throw errorCifrado('CLAVE_NO_CORRESPONDE', 'errores.cifrado.claveNoCorresponde');
-  }
+  const clave = elegirClave(parametros.clave, parametros.sobre.keyId);
   const datosAutenticados = construirDatosAutenticados(
     parametros.vinculo,
     parametros.sobre.keyId,
@@ -246,7 +256,7 @@ export function descifrar(parametros: {
   );
   try {
     const cifrador = xchacha20poly1305(
-      parametros.clave.material,
+      clave.material,
       desdeBase64(parametros.sobre.nonce),
       datosAutenticados,
     );
@@ -334,9 +344,7 @@ export function descifrarBytes(parametros: {
   readonly clave: ClaveContenido;
   readonly vinculo: VinculoRegistro;
 }): Uint8Array {
-  if (parametros.sobre.keyId !== parametros.clave.keyId) {
-    throw errorCifrado('CLAVE_NO_CORRESPONDE', 'errores.cifrado.claveNoCorresponde');
-  }
+  const clave = elegirClave(parametros.clave, parametros.sobre.keyId);
   const datosAutenticados = construirDatosAutenticados(
     parametros.vinculo,
     parametros.sobre.keyId,
@@ -344,7 +352,7 @@ export function descifrarBytes(parametros: {
   );
   try {
     const cifrador = xchacha20poly1305(
-      parametros.clave.material,
+      clave.material,
       desdeBase64(parametros.sobre.nonce),
       datosAutenticados,
     );
@@ -357,92 +365,4 @@ export function descifrarBytes(parametros: {
 /** Comprueba que un archivo descargado es el que se subió, sin revelarlo. */
 export function calcularHashArchivo(claveHash: Uint8Array, contenido: Uint8Array): string {
   return aBase64(hmac(sha256, claveHash, contenido).subarray(0, LONGITUD_HASH_CONTENIDO));
-}
-
-// ── Recuperación ──────────────────────────────────────────────────────────
-
-/** Genera la frase de recuperación: 24 palabras, 256 bits de entropía. */
-export function generarFraseRecuperacion(): string {
-  return generateMnemonic(wordlist, 256);
-}
-
-export function esFraseRecuperacionValida(frase: string): boolean {
-  return validateMnemonic(frase.trim().toLowerCase(), wordlist);
-}
-
-async function derivarClaveRecuperacion(
-  frase: string,
-  parametros: ParametrosKdf,
-): Promise<Uint8Array> {
-  const normalizada = frase.trim().toLowerCase().normalize('NFKD');
-  if (!validateMnemonic(normalizada, wordlist)) {
-    throw errorCifrado('FRASE_RECUPERACION_INVALIDA', 'errores.cifrado.fraseInvalida');
-  }
-  // Se deriva desde la entropía y no desde el texto para que un espaciado
-  // distinto produzca la misma clave.
-  const entropia = mnemonicToEntropy(normalizada, wordlist);
-  return argon2idAsync(entropia, desdeBase64(parametros.salBase64), {
-    t: parametros.iteraciones,
-    m: parametros.memoriaKiB,
-    p: parametros.paralelismo,
-    dkLen: LONGITUD_CLAVE,
-  });
-}
-
-/**
- * Envuelve la clave maestra con la frase de recuperación.
- *
- * El resultado es lo único que se sube al servidor. Sin la frase, ni la
- * empresa ni nadie con acceso a la base de datos puede abrirlo.
- */
-export async function crearSobreRecuperacion(parametros: {
-  readonly claveMaestra: Uint8Array;
-  readonly frase: string;
-  /**
-   * Permite endurecer los parámetros sin tocar el código y, en las pruebas,
-   * bajarlos para no pagar el coste real en cada caso. La producción usa
-   * siempre los valores por defecto.
-   */
-  readonly ajustesKdf?: Omit<ParametrosKdf, 'salBase64'>;
-}): Promise<SobreRecuperacion> {
-  const parametrosKdf: ParametrosKdf = {
-    ...(parametros.ajustesKdf ?? PARAMETROS_KDF_POR_DEFECTO),
-    salBase64: aBase64(generarBytesAleatorios(LONGITUD_SAL)),
-  };
-  const claveRecuperacion = await derivarClaveRecuperacion(parametros.frase, parametrosKdf);
-  const nonce = generarBytesAleatorios(LONGITUD_NONCE);
-  const cifrador = xchacha20poly1305(claveRecuperacion, nonce, aBytes('qfaith/recuperacion/v1'));
-  const envoltorio = cifrador.encrypt(parametros.claveMaestra);
-
-  limpiar(claveRecuperacion);
-
-  return {
-    envoltorioBase64: aBase64(envoltorio),
-    nonceBase64: aBase64(nonce),
-    parametrosKdf,
-    version: VERSION_CIFRADO_ACTUAL,
-  };
-}
-
-/** Recupera la clave maestra en un dispositivo nuevo. */
-export async function abrirSobreRecuperacion(parametros: {
-  readonly sobre: SobreRecuperacion;
-  readonly frase: string;
-}): Promise<Uint8Array> {
-  const claveRecuperacion = await derivarClaveRecuperacion(
-    parametros.frase,
-    parametros.sobre.parametrosKdf,
-  );
-  try {
-    const cifrador = xchacha20poly1305(
-      claveRecuperacion,
-      desdeBase64(parametros.sobre.nonceBase64),
-      aBytes('qfaith/recuperacion/v1'),
-    );
-    return cifrador.decrypt(desdeBase64(parametros.sobre.envoltorioBase64));
-  } catch (causa) {
-    throw errorCifrado('RECUPERACION_FALLIDA', 'errores.cifrado.recuperacionFallida', causa);
-  } finally {
-    limpiar(claveRecuperacion);
-  }
 }

@@ -24,6 +24,7 @@ import {
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import type { PuertoRemoto } from '@shared/services/sync/puertoRemoto';
 import { renderizar } from '@shared/testing/renderizar';
+import { llaveDePrueba } from '@shared/testing/llave';
 
 import { PapeleraContenedor } from '../screens/PapeleraContenedor';
 import { diasQueQuedan, listarPapelera, restaurar } from '../use-cases/papelera';
@@ -72,7 +73,7 @@ beforeEach(async () => {
   await olvidarDispositivo();
   await inicializarCuenta({
     usuarioId: USUARIO,
-    ajustesKdf: { algoritmo: 'argon2id', memoriaKiB: 256, iteraciones: 1, paralelismo: 1 },
+    llave: llaveDePrueba(),
   });
   servidor = crearServidorEnMemoria();
   movil = dispositivo(servidor, 'movil');

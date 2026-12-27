@@ -189,8 +189,8 @@ configured_at               TIMESTAMPTZ NOT NULL
 updated_at                  TIMESTAMPTZ NOT NULL
 ```
 
-**Reglas:** no almacenar la frase o clave de recuperación. El servidor
-conservará únicamente el contenedor cifrado. Los parámetros de derivación no
+**Reglas:** `recovery_method` es `contrasena`. No almacenar la contraseña ni la
+llave que sale de ella. El servidor conservará únicamente el contenedor cifrado. Los parámetros de derivación no
 son secretos, pero deben validarse.
 
 ## 7. `habits`

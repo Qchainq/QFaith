@@ -1,24 +1,30 @@
 // Pruebas de la gestión de claves. Ejercitan el ciclo completo: alta de
-// cuenta, bloqueo, desbloqueo, restauración en un dispositivo nuevo y
-// rotación.
+// cuenta, bloqueo, desbloqueo, apertura con la contraseña en un dispositivo
+// nuevo y rotación.
 import * as AlmacenSeguro from 'expo-secure-store';
 
 import { aBase64 } from '../../crypto/codificacion';
 import { cifrar, descifrar } from '../../crypto/servicioCriptografia';
+import { llaveDePrueba } from '@shared/testing/llave';
+
 import type { DominioCifrado, VinculoRegistro } from '../../crypto/tipos';
 import {
+  abrirConContrasena,
   bloquear,
   bloquearTemporalmente,
+  cerrarConContrasena,
   claveDeDominio,
-  crearClavesQueFaltan,
   clavesDerivadas,
+  compararConSobre,
+  conservarClaveAnterior,
+  crearClavesQueFaltan,
   desbloquear,
+  envoltoriosAnteriores,
   estaDesbloqueada,
   incorporarSobres,
   inicializarCuenta,
   olvidarDispositivo,
   reabrir,
-  restaurarConFrase,
   rotarClaveDeDominio,
   type SobreClavePersistido,
 } from '../servicioClaves';
@@ -31,19 +37,20 @@ const VINCULO: VinculoRegistro = {
 
 const CONTENIDO = 'Anoté lo que aprendí durante la lectura de hoy.';
 
-// Argon2id con los parámetros reales cuesta segundos por cuenta. Aquí se
-// prueba la lógica de claves, no el coste del KDF, que ya tiene su propia
-// prueba en el núcleo criptográfico.
-const KDF_RAPIDO = {
-  algoritmo: 'argon2id',
-  memoriaKiB: 256,
-  iteraciones: 1,
-  paralelismo: 1,
-} as const;
-
 const USUARIO = 'usuario-de-prueba';
-const nuevaCuenta = (usuarioId = USUARIO) =>
-  inicializarCuenta({ usuarioId, ajustesKdf: KDF_RAPIDO });
+const LLAVE = llaveDePrueba();
+const nuevaCuenta = (usuarioId = USUARIO, llave = LLAVE) => inicializarCuenta({ usuarioId, llave });
+type Material = Awaited<ReturnType<typeof nuevaCuenta>>;
+
+const escribir = () =>
+  cifrar({
+    contenido: CONTENIDO,
+    clave: claveDeDominio('diario'),
+    claveHash: clavesDerivadas().claveHash,
+    vinculo: VINCULO,
+  });
+const leer = (sobre: ReturnType<typeof escribir>) =>
+  descifrar({ sobre, clave: claveDeDominio('diario'), vinculo: VINCULO });
 
 /** Simula un dispositivo distinto: mismo servidor, almacén seguro vacío. */
 function simularDispositivoNuevo(): void {
@@ -61,7 +68,6 @@ describe('alta de cuenta', () => {
     const material = await nuevaCuenta();
 
     expect(estaDesbloqueada()).toBe(true);
-    expect(material.fraseRecuperacion.split(' ')).toHaveLength(24);
     expect(material.sobresClaves.length).toBeGreaterThan(0);
     material.sobresClaves.forEach((sobre) => {
       expect(sobre.keyType).toBe('contenido');
@@ -84,6 +90,7 @@ describe('alta de cuenta', () => {
     const serializado = JSON.stringify(material.sobresClaves);
 
     material.sobresClaves.forEach((sobre) => {
+      if (sobre.dominio === 'maestra') throw new Error('no debería haber ninguna');
       const enClaro = aBase64(claveDeDominio(sobre.dominio).material);
       expect(serializado).not.toContain(enClaro);
     });
@@ -119,7 +126,7 @@ describe('bloqueo y desbloqueo', () => {
     );
   });
 
-  it('en un dispositivo sin clave guardada, desbloquear indica que hay que restaurar', async () => {
+  it('en un dispositivo sin clave guardada, desbloquear indica que hace falta la contraseña', async () => {
     const material = await nuevaCuenta();
     simularDispositivoNuevo();
 
@@ -136,106 +143,140 @@ describe('bloqueo y desbloqueo', () => {
   });
 });
 
-describe('restauración en un dispositivo nuevo', () => {
-  it('recupera el contenido cifrado en el dispositivo original', async () => {
-    const material = await nuevaCuenta();
-    const sobre = cifrar({
-      contenido: CONTENIDO,
-      clave: claveDeDominio('diario'),
-      claveHash: clavesDerivadas().claveHash,
-      vinculo: VINCULO,
-    });
+describe('abrir con la contraseña en un dispositivo nuevo', () => {
+  const abrir = (material: Material, cambios: Partial<Parameters<typeof abrirConContrasena>[0]>) =>
+    abrirConContrasena({ usuarioId: USUARIO, llave: LLAVE, ...material, ...cambios });
 
-    // El servidor solo conserva los sobres y el criptograma.
+  it('lee lo que se cifró en el original y queda listo para el siguiente arranque', async () => {
+    const material = await nuevaCuenta();
+    const sobre = escribir();
     simularDispositivoNuevo();
 
-    await restaurarConFrase({
-      usuarioId: USUARIO,
-      frase: material.fraseRecuperacion,
-      sobreRecuperacion: material.sobreRecuperacion,
-      sobresClaves: material.sobresClaves,
-    });
+    await expect(abrir(material, {})).resolves.toBe(true);
 
-    expect(estaDesbloqueada()).toBe(true);
-    expect(descifrar({ sobre, clave: claveDeDominio('diario'), vinculo: VINCULO })).toBe(CONTENIDO);
-  });
-
-  it('una frase que no corresponde deja la sesión cerrada', async () => {
-    const material = await nuevaCuenta();
-    const otraCuenta = await nuevaCuenta();
-    simularDispositivoNuevo();
-
-    await expect(
-      restaurarConFrase({
-        usuarioId: USUARIO,
-        frase: otraCuenta.fraseRecuperacion,
-        sobreRecuperacion: material.sobreRecuperacion,
-        sobresClaves: material.sobresClaves,
-      }),
-    ).rejects.toThrow(expect.objectContaining({ codigo: 'RECUPERACION_FALLIDA' }));
-
-    expect(estaDesbloqueada()).toBe(false);
-  });
-
-  it('deja la clave lista para el siguiente arranque del dispositivo nuevo', async () => {
-    const material = await nuevaCuenta();
-    simularDispositivoNuevo();
-
-    await restaurarConFrase({
-      usuarioId: USUARIO,
-      frase: material.fraseRecuperacion,
-      sobreRecuperacion: material.sobreRecuperacion,
-      sobresClaves: material.sobresClaves,
-    });
-
+    expect(leer(sobre)).toBe(CONTENIDO);
     bloquear();
     expect(await desbloquear(USUARIO, material.sobresClaves)).toBe(true);
+  });
+
+  it('con otra contraseña no abre, ni toca lo que hubiera en el teléfono', async () => {
+    const material = await nuevaCuenta();
+    simularDispositivoNuevo();
+
+    await expect(abrir(material, { llave: llaveDePrueba(8) })).resolves.toBe(false);
+
+    expect(estaDesbloqueada()).toBe(false);
+    expect(AlmacenSeguro.setItemAsync).toHaveBeenCalledTimes(2); // Las del alta.
+  });
+
+  it('los sobres de otra cuenta no abren, aunque la contraseña sea la misma', async () => {
+    const ajena = await nuevaCuenta('otra');
+    simularDispositivoNuevo();
+    const material = await nuevaCuenta();
+    simularDispositivoNuevo();
+
+    await expect(abrir(material, { sobresClaves: ajena.sobresClaves })).resolves.toBe(false);
+    expect(estaDesbloqueada()).toBe(false);
+  });
+});
+
+describe('la contraseña y la clave del teléfono', () => {
+  const NUEVA = llaveDePrueba(9);
+
+  it('sabe si el sobre del servidor está al día, o cerrado con la de antes', async () => {
+    const { sobreRecuperacion } = await nuevaCuenta();
+
+    expect(compararConSobre(LLAVE, sobreRecuperacion)).toBe('estaClave');
+    expect(compararConSobre(NUEVA, sobreRecuperacion)).toBe('cerradoConOtra');
+    expect(compararConSobre(NUEVA, cerrarConContrasena(NUEVA))).toBe('estaClave');
+  });
+
+  it('sabe si la cuenta tiene ya otra clave', async () => {
+    const otraVez = await nuevaCuenta(USUARIO, NUEVA);
+    simularDispositivoNuevo();
+    await nuevaCuenta();
+
+    expect(compararConSobre(NUEVA, otraVez.sobreRecuperacion)).toBe('otraClave');
+  });
+
+  it('volver a cerrarla con la nueva no cambia lo que hay dentro', async () => {
+    const { sobresClaves } = await nuevaCuenta();
+    const sobre = escribir();
+    const sobreRecuperacion = cerrarConContrasena(NUEVA);
+    simularDispositivoNuevo();
+
+    await abrirConContrasena({ usuarioId: USUARIO, llave: NUEVA, sobreRecuperacion, sobresClaves });
+
+    expect(leer(sobre)).toBe(CONTENIDO);
+  });
+
+  it('la clave de antes se conserva cerrada con la que tiene ahora la cuenta', async () => {
+    const actual = await nuevaCuenta(USUARIO, NUEVA);
+    simularDispositivoNuevo();
+    const deAntes = await nuevaCuenta();
+    const sobre = escribir();
+    const envoltorioDeAntes = clavesDerivadas().claveEnvoltorio.slice();
+
+    const conservada = conservarClaveAnterior({
+      llave: NUEVA,
+      sobreRecuperacion: actual.sobreRecuperacion,
+    });
+    expect(conservada).toMatchObject({ dominio: 'maestra', keyType: 'maestra_envuelta' });
+
+    simularDispositivoNuevo();
+    await abrirConContrasena({
+      usuarioId: USUARIO,
+      llave: NUEVA,
+      sobreRecuperacion: actual.sobreRecuperacion,
+      sobresClaves: [...deAntes.sobresClaves, ...actual.sobresClaves, conservada],
+    });
+
+    expect(leer(sobre)).toBe(CONTENIDO);
+    // Y lo nuevo se escribe con la clave nueva.
+    expect(claveDeDominio('diario').keyId).toBe(
+      actual.sobresClaves.find(({ dominio }) => dominio === 'diario')?.keyId,
+    );
+    // Con esta se abren los archivos, que llevan su propia clave.
+    expect(envoltoriosAnteriores()).toEqual([envoltorioDeAntes]);
+  });
+
+  it('no se puede conservar con una contraseña que no es la de la cuenta', async () => {
+    const { sobreRecuperacion } = await nuevaCuenta();
+
+    expect(() => conservarClaveAnterior({ llave: NUEVA, sobreRecuperacion })).toThrow(
+      expect.objectContaining({ codigo: 'SOBRE_NO_ABRE' }),
+    );
   });
 });
 
 describe('rotación de claves', () => {
-  it('los registros antiguos se siguen leyendo con su clave anterior', async () => {
+  it('lo antiguo se sigue leyendo, ahora y al volver a abrir', async () => {
     const material = await nuevaCuenta();
-    const claveAntigua = claveDeDominio('diario');
-    const sobreAntiguo = cifrar({
-      contenido: CONTENIDO,
-      clave: claveAntigua,
-      claveHash: clavesDerivadas().claveHash,
-      vinculo: VINCULO,
-    });
+    const antiguo = escribir();
+    const claveAntigua = claveDeDominio('diario').keyId;
 
     const sobreNuevo = rotarClaveDeDominio('diario');
-    expect(sobreNuevo.keyId).not.toBe(claveAntigua.keyId);
+
+    expect(sobreNuevo.keyId).not.toBe(claveAntigua);
     expect(claveDeDominio('diario').keyId).toBe(sobreNuevo.keyId);
+    const nuevo = escribir();
+    expect([leer(antiguo), leer(nuevo)]).toEqual([CONTENIDO, CONTENIDO]);
 
-    // Con la clave antigua, que sigue envuelta en el servidor, se recupera.
-    expect(descifrar({ sobre: sobreAntiguo, clave: claveAntigua, vinculo: VINCULO })).toBe(
-      CONTENIDO,
-    );
-
-    // Al desbloquear con ambos sobres, las dos claves están disponibles.
-    const sobresConAmbas = [...material.sobresClaves, sobreNuevo];
     bloquear();
-    expect(await desbloquear(USUARIO, sobresConAmbas)).toBe(true);
+    await desbloquear(USUARIO, [...material.sobresClaves, sobreNuevo]);
+    expect(claveDeDominio('diario').keyId).toBe(sobreNuevo.keyId);
+    expect([leer(antiguo), leer(nuevo)]).toEqual([CONTENIDO, CONTENIDO]);
   });
-});
 
-describe('aislamiento entre cuentas', () => {
-  it('los sobres de una cuenta no abren con la clave maestra de otra', async () => {
-    const cuentaA = await nuevaCuenta();
-    simularDispositivoNuevo();
-    const cuentaB = await nuevaCuenta();
+  it('se puede rotar más de una vez', async () => {
+    await nuevaCuenta();
+    const escritos = [escribir()];
+    rotarClaveDeDominio('diario');
+    escritos.push(escribir());
+    rotarClaveDeDominio('diario');
+    escritos.push(escribir());
 
-    simularDispositivoNuevo();
-
-    await expect(
-      restaurarConFrase({
-        usuarioId: USUARIO,
-        frase: cuentaB.fraseRecuperacion,
-        sobreRecuperacion: cuentaB.sobreRecuperacion,
-        sobresClaves: cuentaA.sobresClaves,
-      }),
-    ).rejects.toThrow(expect.objectContaining({ codigo: 'FRASE_DE_OTRA_CUENTA' }));
+    expect(escritos.map(leer)).toEqual([CONTENIDO, CONTENIDO, CONTENIDO]);
   });
 });
 
@@ -257,7 +298,7 @@ describe('caminos poco frecuentes', () => {
 
   it('pedir un dominio que no llegó en los sobres da un error claro', async () => {
     const material = await nuevaCuenta();
-    // Se restaura sin el sobre del diario, como si el servidor lo hubiera
+    // Se abre sin el sobre del diario, como si el servidor lo hubiera
     // perdido: mejor fallar señalando el dominio que descifrar en blanco.
     const sinDiario = material.sobresClaves.filter((sobre) => sobre.dominio !== 'diario');
 
@@ -275,8 +316,8 @@ describe('cambio de cuenta en el mismo dispositivo', () => {
   // Fallo real detectado en auditoría: `desbloquear` devolvía true por el mero
   // hecho de haber una sesión abierta, sin mirar de quién era. Quien entrara
   // después en ese dispositivo cifraba su contenido con las claves de la
-  // persona anterior, y ese contenido resultaba ilegible al restaurar su
-  // cuenta en cualquier otro sitio.
+  // persona anterior, y ese contenido resultaba ilegible al abrir su cuenta en
+  // cualquier otro sitio.
 
   it('no reutiliza la sesión abierta de otra cuenta', async () => {
     const primera = await nuevaCuenta('usuario-a');
@@ -297,7 +338,7 @@ describe('cambio de cuenta en el mismo dispositivo', () => {
     await expect(desbloquear('usuario-b', primera.sobresClaves)).resolves.toBe(false);
   });
 
-  it('el dueño sí puede volver a entrar sin la frase', async () => {
+  it('el dueño sí puede volver a entrar', async () => {
     const propia = await nuevaCuenta('usuario-a');
     bloquear();
 
@@ -306,8 +347,8 @@ describe('cambio de cuenta en el mismo dispositivo', () => {
   });
 
   it('devuelve false en vez de reventar si la clave guardada no abre los sobres', async () => {
-    // Estado incoherente: restaurar con la frase es la salida, y para eso hay
-    // que responder «no puedo», no lanzar un error del que nadie se recupera.
+    // Estado incoherente: la contraseña es la salida, y para eso hay que
+    // responder «no puedo», no lanzar un error del que nadie se recupera.
     await nuevaCuenta('usuario-a');
     bloquear();
     const otros = await nuevaCuenta('usuario-b');
@@ -322,18 +363,18 @@ describe('cambio de cuenta en el mismo dispositivo', () => {
 describe('sobres de generaciones anteriores', () => {
   // Fallo real detectado en auditoría contra el proyecto: una cuenta acumula
   // sobres, y bastaba uno que no correspondiera a la clave maestra actual
-  // para que la restauración fallara entera y la persona no entrara a nada.
+  // para que la apertura fallara entera y la persona no entrara a nada.
 
-  it('restaura aunque lleguen sobres que esta clave no puede abrir', async () => {
+  it('abre aunque lleguen sobres que esta clave no puede abrir', async () => {
     const ajena = await nuevaCuenta('usuario-a');
     bloquear();
     const propia = await nuevaCuenta('usuario-b');
     bloquear();
     await olvidarDispositivo();
 
-    await restaurarConFrase({
+    await abrirConContrasena({
       usuarioId: 'usuario-b',
-      frase: propia.fraseRecuperacion,
+      llave: LLAVE,
       sobreRecuperacion: propia.sobreRecuperacion,
       // Mezclados, como los devuelve el servidor.
       sobresClaves: [...ajena.sobresClaves, ...propia.sobresClaves],
@@ -342,23 +383,6 @@ describe('sobres de generaciones anteriores', () => {
     expect(claveDeDominio('diario').keyId).toBe(
       propia.sobresClaves.find((sobre) => sobre.dominio === 'diario')?.keyId,
     );
-  });
-
-  it('pero si no abre ninguno, la frase no es de esta cuenta', async () => {
-    const ajena = await nuevaCuenta('usuario-a');
-    bloquear();
-    const propia = await nuevaCuenta('usuario-b');
-    bloquear();
-    await olvidarDispositivo();
-
-    await expect(
-      restaurarConFrase({
-        usuarioId: 'usuario-b',
-        frase: propia.fraseRecuperacion,
-        sobreRecuperacion: propia.sobreRecuperacion,
-        sobresClaves: ajena.sobresClaves,
-      }),
-    ).rejects.toMatchObject({ codigo: 'FRASE_DE_OTRA_CUENTA' });
   });
 
   it('desbloquear tampoco se cae por un sobre ajeno', async () => {
@@ -387,7 +411,7 @@ describe('dominios añadidos después de crear la cuenta', () => {
    * Es el mismo teléfono de siempre —la clave maestra sigue en su almacén
    * seguro—; lo que le falta es el sobre del dominio que aún no existía
    * cuando se creó la cuenta. Un dispositivo nuevo sería otro caso distinto:
-   * ahí no hay clave maestra y hace falta la frase.
+   * ahí no hay clave maestra y hace falta la contraseña.
    */
   const sobresSin = (
     sobres: readonly SobreClavePersistido[],
@@ -571,5 +595,21 @@ describe('sobres que llegan después de abrir', () => {
       sobresClaves.find((sobre) => sobre.dominio === 'planes')?.keyId,
     );
     expect(claveDeDominio('diario').keyId).toBe(enUso);
+  });
+
+  it('los que cambian lo que ya había sirven para leer, no para escribir', async () => {
+    // Otro teléfono rotó la clave mientras este estaba abierto: lo que escriba
+    // aquel tiene que poder leerse aquí sin volver a abrir la aplicación.
+    const { sobresClaves } = await nuevaCuenta();
+    const enUso = claveDeDominio('diario').keyId;
+    const rotada = rotarClaveDeDominio('diario');
+    const deOtroTelefono = escribir();
+    bloquear();
+    await desbloquear(USUARIO, sobresClaves);
+
+    incorporarSobres([...sobresClaves, rotada]);
+
+    expect(claveDeDominio('diario').keyId).toBe(enUso);
+    expect(leer(deOtroTelefono)).toBe(CONTENIDO);
   });
 });

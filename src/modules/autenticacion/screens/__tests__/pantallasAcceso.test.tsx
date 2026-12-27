@@ -12,8 +12,6 @@ import { PantallaDesbloqueo } from '../PantallaDesbloqueo';
 import { PantallaOnboarding } from '../PantallaOnboarding';
 import { PantallaRestaurar } from '../PantallaRestaurar';
 
-const FRASE = Array.from({ length: 24 }, (_, i) => `palabra${i + 1}`).join(' ');
-
 describe('PantallaOnboarding', () => {
   it('recorre los seis pasos en el orden del Documento 10', () => {
     const alTerminar = jest.fn();
@@ -80,12 +78,12 @@ describe('PantallaAcceso', () => {
     expect(boton.props.accessibilityState.disabled).toBe(true);
 
     fireEvent.changeText(screen.getByLabelText('Correo electrónico'), 'ana@ejemplo.invalid');
-    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'unaClaveLarga');
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'lámpara violín montaña');
 
     fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' }));
     expect(alEnviar).toHaveBeenCalledWith({
       correo: 'ana@ejemplo.invalid',
-      contrasena: 'unaClaveLarga',
+      contrasena: 'lámpara violín montaña',
     });
   });
 
@@ -106,7 +104,65 @@ describe('PantallaAcceso', () => {
     fireEvent.changeText(campo, 'corta');
     fireEvent(campo, 'blur');
 
-    expect(screen.getByText('La contraseña necesita al menos 8 caracteres.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Usa al menos 12 caracteres. Tres o cuatro palabras que recuerdes van bien.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('y si es fácil de adivinar, y así no deja seguir', () => {
+    const { alEnviar } = montar();
+
+    fireEvent.changeText(screen.getByLabelText('Correo electrónico'), 'marisol@ejemplo.invalid');
+    const campo = screen.getByLabelText('Contraseña');
+    fireEvent.changeText(campo, 'Marisol.2026!');
+    expect(screen.queryByText(/fácil de adivinar/)).toBeNull();
+    fireEvent(campo, 'blur');
+
+    expect(screen.getByText(/fácil de adivinar/)).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' }));
+    expect(alEnviar).not.toHaveBeenCalled();
+  });
+
+  it('en el alta dice qué pasa si se olvida; al entrar ya no', () => {
+    montar();
+    expect(screen.getByText(/nadie podrá abrirlo/)).toBeTruthy();
+
+    screen.unmount();
+    montar({ modo: 'inicioSesion' });
+    expect(screen.queryByText(/nadie podrá abrirlo/)).toBeNull();
+  });
+
+  it('la contraseña se puede ver mientras se escribe, y volver a ocultar', () => {
+    montar();
+    const oculta = () => screen.getByLabelText('Contraseña').props.secureTextEntry;
+    expect(oculta()).toBe(true);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Ver la contraseña' }));
+    expect(oculta()).toBe(false);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Ocultar la contraseña' }));
+    expect(oculta()).toBe(true);
+  });
+
+  it('el teléfono sabe si es una contraseña nueva o la de siempre', () => {
+    // De eso depende que ofrezca crear una o rellenar la que tiene guardada.
+    montar();
+    expect(screen.getByLabelText('Contraseña').props.autoComplete).toBe('new-password');
+
+    screen.unmount();
+    montar({ modo: 'inicioSesion' });
+    expect(screen.getByLabelText('Contraseña').props.autoComplete).toBe('current-password');
+  });
+
+  it('al entrar avisa de que puede tardar, y solo mientras tarda', () => {
+    montar({ modo: 'inicioSesion' });
+    expect(screen.queryByText(/Puede tardar un poco/)).toBeNull();
+
+    screen.unmount();
+    montar({ modo: 'inicioSesion', cargando: true });
+    expect(screen.getByText(/Puede tardar un poco/)).toBeTruthy();
   });
 
   it('al iniciar sesión no exige longitud mínima, porque la contraseña ya existe', () => {
@@ -117,7 +173,11 @@ describe('PantallaAcceso', () => {
     fireEvent.changeText(campo, 'antigua');
     fireEvent(campo, 'blur');
 
-    expect(screen.queryByText('La contraseña necesita al menos 8 caracteres.')).toBeNull();
+    expect(
+      screen.queryByText(
+        'Usa al menos 12 caracteres. Tres o cuatro palabras que recuerdes van bien.',
+      ),
+    ).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Iniciar sesión' }));
     expect(alEnviar).toHaveBeenCalled();
   });
@@ -138,7 +198,7 @@ describe('PantallaAcceso', () => {
     const alOlvidarContrasena = jest.fn();
     montar({ alOlvidarContrasena });
     expect(screen.queryByRole('button', { name: 'Olvidé mi contraseña' })).toBeNull();
-    expect(screen.queryByText(/te pediremos tus 24 palabras/)).toBeNull();
+    expect(screen.queryByText(/¿Estrenas teléfono?/)).toBeNull();
 
     screen.unmount();
     montar({ modo: 'inicioSesion', alOlvidarContrasena });
@@ -158,7 +218,7 @@ describe('PantallaAcceso', () => {
     const { alEnviar } = montar({ cargando: true });
 
     fireEvent.changeText(screen.getByLabelText('Correo electrónico'), 'ana@ejemplo.invalid');
-    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'unaClaveLarga');
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'lámpara violín montaña');
     fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' }));
 
     expect(alEnviar).not.toHaveBeenCalled();
@@ -263,76 +323,123 @@ describe('PantallaDesbloqueo', () => {
 });
 
 describe('PantallaRestaurar', () => {
-  function montar(alRestaurar = jest.fn(async () => undefined)) {
+  function montar(
+    acciones: {
+      alAbrir?: (anterior: string) => Promise<void>;
+      alEmpezarDeNuevo?: () => Promise<void>;
+    } = {},
+  ) {
+    const alAbrir = jest.fn(acciones.alAbrir ?? (async () => undefined));
+    const alEmpezarDeNuevo = jest.fn(acciones.alEmpezarDeNuevo ?? (async () => undefined));
     const alCancelar = jest.fn();
-    renderizar(<PantallaRestaurar alRestaurar={alRestaurar} alCancelar={alCancelar} />);
-    return { alRestaurar, alCancelar };
+    renderizar(
+      <PantallaRestaurar
+        alAbrir={alAbrir}
+        alEmpezarDeNuevo={alEmpezarDeNuevo}
+        alCancelar={alCancelar}
+      />,
+    );
+    return { alAbrir, alEmpezarDeNuevo, alCancelar };
   }
 
-  it('no deja restaurar con una frase que no tiene 24 palabras', () => {
-    const { alRestaurar } = montar();
+  const boton = (name: string) => screen.getByRole('button', { name });
+  const pulsar = (name: string) => act(async () => fireEvent.press(boton(name)));
+  const escribir = (texto: string) =>
+    fireEvent.changeText(screen.getByLabelText('Contraseña anterior'), texto);
 
-    const campo = screen.getByLabelText('Frase de recuperación');
-    fireEvent.changeText(campo, 'tres palabras sueltas');
-    fireEvent(campo, 'blur');
+  it('entrega la contraseña tal como se escribió', async () => {
+    const { alAbrir } = montar();
+    await pulsar('Abrir mi contenido');
+    expect(alAbrir).not.toHaveBeenCalled();
 
-    expect(
-      screen.getByText('Esa frase de recuperación no es válida. Revisa las palabras.'),
-    ).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'Restaurar' }));
-    expect(alRestaurar).not.toHaveBeenCalled();
+    escribir(' La De Antes ');
+    await pulsar('Abrir mi contenido');
+
+    expect(alAbrir).toHaveBeenCalledWith(' La De Antes ');
   });
 
-  it('normaliza la frase antes de entregarla', async () => {
-    const { alRestaurar } = montar();
-
-    fireEvent.changeText(
-      screen.getByLabelText('Frase de recuperación'),
-      `  ${FRASE.toUpperCase()}  `,
-    );
-    fireEvent.press(screen.getByRole('button', { name: 'Restaurar' }));
-
-    await waitFor(() => expect(alRestaurar).toHaveBeenCalledWith(FRASE));
-  });
-
-  it('si la frase no corresponde, muestra el mensaje del error clasificado', async () => {
-    const alRestaurar = jest.fn(async () => {
-      throw new ErrorApp({
-        codigo: 'RECUPERACION_FALLIDA',
-        categoria: 'cifrado',
-        claveMensaje: 'errores.cifrado.recuperacionFallida',
+  it.each([
+    [
+      'si no es esa, lo dice',
+      new ErrorApp({
+        codigo: 'CONTRASENA_ANTERIOR_NO_ABRE',
+        categoria: 'autenticacion',
+        claveMensaje: 'errores.cuenta.contrasenaAnteriorNoAbre',
         puedeReintentarse: false,
-      });
+      }),
+      /Con esa contraseña no se abre/,
+    ],
+    [
+      'un fallo inesperado no enseña el detalle técnico',
+      new Error('column "foo" does not exist'),
+      /Algo no ha salido bien/,
+    ],
+  ])('%s, y se puede repetir', async (_caso, causa, mensaje) => {
+    const { alAbrir } = montar({
+      alAbrir: async () => {
+        throw causa;
+      },
     });
-    montar(alRestaurar);
+    escribir('no era esta');
+    await pulsar('Abrir mi contenido');
 
-    fireEvent.changeText(screen.getByLabelText('Frase de recuperación'), FRASE);
-    fireEvent.press(screen.getByRole('button', { name: 'Restaurar' }));
-
-    await waitFor(() =>
-      expect(screen.getByText('La frase no corresponde a esta cuenta.')).toBeTruthy(),
-    );
-  });
-
-  it('ante un fallo inesperado muestra el mensaje genérico, nunca el detalle técnico', async () => {
-    const alRestaurar = jest.fn(async () => {
-      throw new Error('column "foo" does not exist');
-    });
-    montar(alRestaurar);
-
-    fireEvent.changeText(screen.getByLabelText('Frase de recuperación'), FRASE);
-    fireEvent.press(screen.getByRole('button', { name: 'Restaurar' }));
-
-    await waitFor(() =>
-      expect(screen.getByText('Algo no ha salido bien. Inténtalo de nuevo.')).toBeTruthy(),
-    );
+    expect(screen.getByText(mensaje)).toBeTruthy();
     expect(screen.queryByText(/column/)).toBeNull();
+    await pulsar('Abrir mi contenido');
+    expect(alAbrir).toHaveBeenCalledTimes(2);
   });
 
-  it('se puede cancelar y volver atrás', () => {
+  it('quien no la recuerda ve antes la salida que no pierde nada', () => {
+    montar();
+
+    expect(screen.getByText(/entra ahí con tu contraseña nueva/)).toBeTruthy();
+  });
+
+  it('empezar de nuevo se confirma, sabiendo lo que pasa', async () => {
+    const { alEmpezarDeNuevo } = montar();
+    await pulsar('Empezar de nuevo');
+    expect(alEmpezarDeNuevo).not.toHaveBeenCalled();
+    expect(screen.getByText(/no se borra: queda cerrado/)).toBeTruthy();
+
+    await pulsar('Cancelar');
+    expect(screen.queryByText(/no se borra: queda cerrado/)).toBeNull();
+
+    await pulsar('Empezar de nuevo');
+    await pulsar('Sí, empezar de nuevo');
+    expect(alEmpezarDeNuevo).toHaveBeenCalledTimes(1);
+  });
+
+  it('si empezar de nuevo falla, también se dice', async () => {
+    montar({
+      alEmpezarDeNuevo: async () => {
+        throw new Error('sin red');
+      },
+    });
+    await pulsar('Empezar de nuevo');
+    await pulsar('Sí, empezar de nuevo');
+
+    expect(screen.getAllByText(/Algo no ha salido bien/)).toHaveLength(1);
+  });
+
+  it('mientras abre avisa de la espera y no deja hacer nada más', async () => {
+    const { alEmpezarDeNuevo, alCancelar } = montar({
+      alAbrir: () => new Promise(() => undefined),
+    });
+    await pulsar('Empezar de nuevo');
+    escribir('la de antes');
+    await pulsar('Abrir mi contenido');
+
+    expect(screen.getByText(/Puede tardar un poco/)).toBeTruthy();
+    await pulsar('Sí, empezar de nuevo');
+    await pulsar('Volver');
+    expect(alEmpezarDeNuevo).not.toHaveBeenCalled();
+    expect(alCancelar).not.toHaveBeenCalled();
+  });
+
+  it('se puede volver atrás', async () => {
     const { alCancelar } = montar();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    await pulsar('Volver');
 
     expect(alCancelar).toHaveBeenCalledTimes(1);
   });

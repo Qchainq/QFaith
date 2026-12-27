@@ -27,25 +27,19 @@ import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidor
 import type { SelectorDeCarpeta } from '@shared/services/storage/guardarEnCarpeta';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import { renderizar } from '@shared/testing/renderizar';
+import { llaveDePrueba } from '@shared/testing/llave';
 
 import { ExportarContenedor } from '../screens/ExportarContenedor';
 import { CAMPOS_PROHIBIDOS } from '../models/exportacion';
 
 const USUARIO = 'usuario-1';
 const DIARIO = 'Le confesé a Dios algo que no le he dicho a nadie.';
-const KDF_RAPIDO = {
-  algoritmo: 'argon2id',
-  memoriaKiB: 256,
-  iteraciones: 1,
-  paralelismo: 1,
-} as const;
-
 let sincronizacion: Sincronizacion;
 
 beforeEach(async () => {
   bloquear();
   await olvidarDispositivo();
-  await inicializarCuenta({ usuarioId: USUARIO, ajustesKdf: KDF_RAPIDO });
+  await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
 
   sincronizacion = crearSincronizacionDePrueba({
     almacen: crearAlmacenEnMemoria(),

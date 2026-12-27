@@ -10,7 +10,11 @@
 // él: dicen de quién es la cuenta y qué módulos usa.
 import { z } from 'zod';
 
-import { DOMINIOS_CIFRADO } from '@shared/services/crypto/tipos';
+import {
+  DOMINIOS_CIFRADO,
+  MAESTRA_ANTERIOR,
+  type SobreRecuperacion,
+} from '@shared/services/crypto/tipos';
 import type { SobreClavePersistido } from '@shared/services/keys/servicioClaves';
 import type { UsuarioSesion } from '@shared/state/estadoSesion';
 
@@ -25,20 +29,42 @@ const esquema = z.object({
   sobres: z.array(
     z.object({
       keyId: z.string(),
-      dominio: z.enum(DOMINIOS_CIFRADO),
+      dominio: z.enum([...DOMINIOS_CIFRADO, MAESTRA_ANTERIOR]),
       envoltorioBase64: z.string(),
       nonceBase64: z.string(),
-      keyType: z.literal('contenido'),
+      keyType: z.enum(['contenido', 'maestra_envuelta']),
       encryptionMethod: z.literal('xchacha20poly1305'),
       keyVersion: z.number(),
     }),
   ),
+  sobrePorSubir: z
+    .object({
+      envoltorioBase64: z.string(),
+      nonceBase64: z.string(),
+      parametrosKdf: z.object({
+        algoritmo: z.literal('argon2id'),
+        memoriaKiB: z.number(),
+        iteraciones: z.number(),
+        paralelismo: z.number(),
+        salBase64: z.string(),
+      }),
+      version: z.number(),
+    })
+    .nullable()
+    .default(null),
 });
 
 export interface CuentaLocal {
   readonly usuario: UsuarioSesion;
   readonly dispositivoId: string;
   readonly sobres: readonly SobreClavePersistido[];
+  /**
+   * La clave maestra cerrada con la contraseña nueva, si no se pudo subir.
+   *
+   * Mientras el servidor siga con la de antes, un teléfono nuevo no se podría
+   * abrir con la contraseña que la persona cree que es la suya.
+   */
+  readonly sobrePorSubir: SobreRecuperacion | null;
 }
 
 /**

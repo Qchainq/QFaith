@@ -214,6 +214,49 @@ values (
   '{"memoriaKiB": 19456, "iteraciones": 2, "paralelismo": 1, "salBase64": "MTIzNDU2Nzg5MGFiY2RlZg=="}'::jsonb
 );
 
+-- ── La clave maestra se cierra con la contraseña ─────────────────────────
+
+do $$
+declare
+  metodo text;
+begin
+  select recovery_method into metodo from public.recovery_configurations;
+  if metodo is distinct from 'contrasena' then
+    raise exception 'El método por defecto debería ser la contraseña, y es %', metodo;
+  end if;
+
+  -- Al cambiar la contraseña su dueño sustituye el sobre.
+  update public.recovery_configurations set encrypted_recovery_envelope = 'cerrado-con-la-nueva';
+  if not found then
+    raise exception 'Su dueño no pudo sustituir el sobre de recuperación';
+  end if;
+
+  begin
+    update public.recovery_configurations set recovery_method = 'inventado';
+    raise exception 'Se aceptó un método de recuperación desconocido';
+  exception
+    when check_violation then null;
+  end;
+
+  -- La clave de antes, cuando se empezó de nuevo desde otro teléfono.
+  insert into public.user_key_envelopes
+    (user_id, key_id, encrypted_key, key_type, encryption_method, key_version)
+  values (
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', gen_random_uuid(), 'maestra-de-antes',
+    'maestra_envuelta', 'xchacha20poly1305', 1
+  );
+end $$;
+
+select set_config('request.jwt.claim.sub', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', false);
+
+do $$
+begin
+  update public.recovery_configurations set encrypted_recovery_envelope = 'de-otra-persona';
+  if found then
+    raise exception 'Una persona pudo sustituir el sobre de recuperación de otra';
+  end if;
+end $$;
+
 reset role;
 
 select 'Todas las pruebas de aislamiento pasaron' as resultado;

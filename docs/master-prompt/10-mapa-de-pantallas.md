@@ -66,7 +66,7 @@ Dispositivos · Suscripción · Ayuda
 | **Sermones** | Lista · Detalle · Notas · Audio · Video · Archivos |
 | **Iglesia** | Inicio · Eventos · Grupos · Cursos · Noticias · Calendario · Ministerios |
 | **Configuración** | Cuenta · Idioma · Tema · Seguridad · Notificaciones · Sincronización · Respaldo · Biometría · Eliminar cuenta |
-| **Seguridad** | PIN · Face ID · Touch ID · Huella · Clave recuperación · Dispositivos |
+| **Seguridad** | PIN · Face ID · Touch ID · Huella · Dispositivos |
 | **Notificaciones** | Listado · Detalle · Configuración |
 | **Ayuda** | Centro de ayuda · Preguntas frecuentes · Contacto · Reportar error · Sugerencias |
 

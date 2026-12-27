@@ -25,6 +25,7 @@ const CUENTA: CuentaLocal = {
     encryptionMethod: 'xchacha20poly1305',
     keyVersion: 1,
   })),
+  sobrePorSubir: null,
 };
 
 beforeEach(() => almacen.clear());
@@ -34,6 +35,39 @@ it('devuelve entera la cuenta guardada, aunque no quepa en una entrada', async (
 
   expect(await leerCuentaLocal()).toEqual(CUENTA);
   for (const valor of almacen.values()) expect(valor.length).toBeLessThanOrEqual(2048);
+});
+
+it('guarda el sobre que falta por subir y las claves maestras de antes', async () => {
+  const completa: CuentaLocal = {
+    ...CUENTA,
+    sobres: CUENTA.sobres.map((sobre) => ({
+      ...sobre,
+      dominio: 'maestra',
+      keyType: 'maestra_envuelta',
+    })),
+    sobrePorSubir: {
+      envoltorioBase64: 'cerrada',
+      nonceBase64: 'nonce',
+      parametrosKdf: {
+        algoritmo: 'argon2id',
+        memoriaKiB: 19456,
+        iteraciones: 2,
+        paralelismo: 1,
+        salBase64: 'sal',
+      },
+      version: 2,
+    },
+  };
+  await guardarCuentaLocal(completa);
+
+  expect(await leerCuentaLocal()).toEqual(completa);
+});
+
+it('una copia de antes de que existiera ese sobre sigue valiendo', async () => {
+  const { sobrePorSubir: _, ...deAntes } = CUENTA;
+  await guardarCuentaLocal(deAntes as CuentaLocal);
+
+  expect(await leerCuentaLocal()).toEqual(CUENTA);
 });
 
 it('sin nada guardado no hay cuenta', async () => {

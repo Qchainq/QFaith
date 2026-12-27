@@ -40,7 +40,7 @@ interface Dispositivo {
 
 /**
  * Monta un dispositivo. Ambos comparten la clave maestra, que es lo que
- * ocurre tras restaurar con la frase de recuperación.
+ * ocurre al abrir la cuenta con la contraseña.
  */
 function montarDispositivo(
   servidor: ServidorEnMemoria,
@@ -414,7 +414,7 @@ describe('criterio de salida de la Fase 1', () => {
     expect(enElServidor).toContain('gratitude');
 
     // ── Dispositivo nuevo: restaura ─────────────────────────────────────
-    // Llega con la clave maestra recuperada mediante la frase y sin nada en
+    // Llega con la clave maestra abierta con la contraseña y sin nada en
     // local.
     const nuevo = montarDispositivo(servidor, 'movil-nuevo', material);
     expect(await nuevo.almacen.listar(TIPO)).toHaveLength(0);
@@ -489,7 +489,7 @@ describe('criterio de salida sobre SQLite real', () => {
     });
     expect((await motorOriginal.sincronizar()).enviados).toBe(1);
 
-    // Dispositivo nuevo: base vacía, mismas claves tras restaurar la frase.
+    // Dispositivo nuevo: base vacía, mismas claves tras entrar con la contraseña.
     const ejecutorNuevo = crearEjecutorNodeSqlite();
     const almacenNuevo = await crearAlmacenSqlite(ejecutorNuevo, USUARIO);
     const motorNuevo = crearMotorSincronizacion({

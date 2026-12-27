@@ -54,6 +54,8 @@ const DIBUJOS = {
   accion: 'compass',
   correo: 'mail',
   clave: 'key',
+  ver: 'eye',
+  ocultar: 'eye-off',
 } as const;
 
 export type NombreIcono = keyof typeof DIBUJOS;

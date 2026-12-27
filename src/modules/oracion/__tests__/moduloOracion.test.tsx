@@ -18,24 +18,18 @@ import {
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { renderizar } from '@shared/testing/renderizar';
+import { llaveDePrueba } from '@shared/testing/llave';
 
 import { OracionContenedor } from '../screens/OracionContenedor';
 
 const USUARIO = 'usuario-1';
-const KDF_RAPIDO = {
-  algoritmo: 'argon2id',
-  memoriaKiB: 256,
-  iteraciones: 1,
-  paralelismo: 1,
-} as const;
-
 let servidor: ServidorEnMemoria;
 let sincronizacion: Sincronizacion;
 
 beforeEach(async () => {
   bloquear();
   await olvidarDispositivo();
-  await inicializarCuenta({ usuarioId: USUARIO, ajustesKdf: KDF_RAPIDO });
+  await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
 
   const almacen = crearAlmacenEnMemoria();
   servidor = crearServidorEnMemoria();

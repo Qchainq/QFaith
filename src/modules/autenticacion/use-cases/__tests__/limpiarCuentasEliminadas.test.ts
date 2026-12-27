@@ -19,6 +19,7 @@ const preparar = async (duenio: string) => {
     usuario: { id: duenio, correo: `${duenio}@ejemplo.invalid` },
     dispositivoId: 'd',
     sobres: [],
+    sobrePorSubir: null,
   });
 };
 

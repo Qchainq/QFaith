@@ -1,16 +1,18 @@
 // «Olvidé mi contraseña».
 //
-// Lo que se recupera es el acceso, no el contenido. La contraseña no descifra
-// nada, así que cambiarla no pierde nada; y por lo mismo, quien la cambie en un
-// teléfono nuevo seguirá necesitando sus 24 palabras. Después de cambiarla se
-// entra por el camino de siempre, que es quien sabe qué toca en cada caso.
+// Lo que se recupera es el acceso a la cuenta. El contenido va cerrado con la
+// contraseña de antes, así que hay dos casos: en un teléfono que ya usaba QFaith
+// está la clave, y se vuelve a cerrar con la nueva sin perder nada; en uno nuevo
+// hará falta también la anterior. Después de cambiarla se entra por el camino de
+// siempre, que es quien sabe qué toca en cada uno.
 import {
   canjearCodigoDeRecuperacion,
   pedirCodigoDeRecuperacion,
   type RecuperacionAbierta,
 } from '@shared/services/auth/servicioAutenticacion';
+import { derivarDeContrasena } from '@shared/services/crypto/contrasena';
 
-import { entrarConCuenta, type DependenciasAcceso, type SiguientePaso } from './accesoACuenta';
+import { entrarConLlaves, type DependenciasAcceso, type SiguientePaso } from './accesoACuenta';
 
 export interface ContrasenaNueva {
   readonly correo: string;
@@ -45,11 +47,12 @@ export function crearRecuperacionDeContrasena(
       if (canjeado?.para !== para) {
         canjeado = { para, ...(await canjearCodigoDeRecuperacion({ correo, codigo })) };
       }
-      await canjeado.cambiarContrasena(contrasena);
+      const llaves = await derivarDeContrasena({ correo, contrasena });
+      await canjeado.cambiarContrasena(llaves.secretoDeAcceso);
       canjeado = null;
 
       try {
-        return await entrarConCuenta(dependencias, { correo, contrasena });
+        return await entrarConLlaves(dependencias, correo, llaves);
       } catch {
         // Lo que se pidió está hecho. Enseñar un error aquí haría creer que no,
         // y repetirlo pediría un código que ya no vale.

@@ -25,6 +25,7 @@ import type { Ajustes } from '@modules/perfil/models/perfil';
 import { AJUSTES_POR_DEFECTO } from '@modules/perfil/use-cases/gestionPerfil';
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
+import { llaveDePrueba } from '@shared/testing/llave';
 
 import { HabitosContenedor } from '../screens/HabitosContenedor';
 
@@ -35,13 +36,6 @@ jest.mock('@modules/perfil/hooks/usePerfil', () => ({
 }));
 
 const USUARIO = 'usuario-1';
-const KDF_RAPIDO = {
-  algoritmo: 'argon2id',
-  memoriaKiB: 256,
-  iteraciones: 1,
-  paralelismo: 1,
-} as const;
-
 let servidor: ServidorEnMemoria;
 let sincronizacion: Sincronizacion;
 let avisos: ReturnType<typeof puertoDePrueba>;
@@ -49,7 +43,7 @@ let avisos: ReturnType<typeof puertoDePrueba>;
 beforeEach(async () => {
   bloquear();
   await olvidarDispositivo();
-  await inicializarCuenta({ usuarioId: USUARIO, ajustesKdf: KDF_RAPIDO });
+  await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   mockPerfil.ajustes = AJUSTES_POR_DEFECTO;
   avisos = puertoDePrueba('sinDecidir');
 

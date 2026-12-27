@@ -1,103 +1,125 @@
-// Restauración en un dispositivo nuevo mediante la frase de recuperación.
+// La contraseña ya es la nueva, pero el contenido sigue cerrado con la de antes.
 //
-// Es la única vía por la que la clave maestra puede llegar a otro
-// dispositivo. La derivación con Argon2id tarda un rato en un teléfono
-// modesto, así que la pantalla muestra progreso y nunca da la sensación de
-// haberse quedado colgada.
+// Solo se llega aquí tras cambiarla con «Olvidé mi contraseña» en un teléfono
+// que no tenía la clave. Quien está aquí probablemente **no** recuerda la
+// anterior, así que lo importante de esta pantalla es la otra salida: entrar en
+// el teléfono que ya usaba QFaith, que lo arregla sin necesitarla.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
-import { CampoTexto } from '@shared/components/CampoTexto';
+import { CampoContrasena } from '@shared/components/CampoContrasena';
 import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import { esErrorApp } from '@shared/errores/erroresApp';
 
-import { esquemaFraseRecuperacion, primerError } from '../use-cases/validacion';
+import { Espera } from '../components/Espera';
 
 export interface PropsPantallaRestaurar {
-  readonly alRestaurar: (frase: string) => Promise<void>;
+  readonly alAbrir: (anterior: string) => Promise<void>;
+  readonly alEmpezarDeNuevo: () => Promise<void>;
   readonly alCancelar: () => void;
 }
 
-export function PantallaRestaurar({ alRestaurar, alCancelar }: PropsPantallaRestaurar) {
+export function PantallaRestaurar({
+  alAbrir,
+  alEmpezarDeNuevo,
+  alCancelar,
+}: PropsPantallaRestaurar) {
   const { t } = useTranslation();
-  const [frase, setFrase] = useState('');
-  const [tocado, setTocado] = useState(false);
-  const [restaurando, setRestaurando] = useState(false);
-  const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
+  const [anterior, setAnterior] = useState('');
+  const [confirmando, setConfirmando] = useState(false);
+  const [ocupado, setOcupado] = useState<'abriendo' | 'empezando' | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const resultado = esquemaFraseRecuperacion.safeParse(frase);
-  const errorFormato = tocado ? primerError(resultado) : null;
-
-  const restaurar = async (): Promise<void> => {
-    if (!resultado.success) {
-      return;
-    }
-    setRestaurando(true);
-    setErrorGeneral(null);
+  const intentar = async (
+    que: 'abriendo' | 'empezando',
+    accion: () => Promise<void>,
+  ): Promise<void> => {
+    setError(null);
+    setOcupado(que);
     try {
-      await alRestaurar(resultado.data);
-    } catch (error) {
-      // El detalle técnico no se muestra: solo la clave de i18n del error
-      // ya clasificado.
-      const clave =
-        typeof error === 'object' && error !== null && 'claveMensaje' in error
-          ? String((error as { claveMensaje: unknown }).claveMensaje)
-          : 'errores.generico';
-      setErrorGeneral(clave);
+      await accion();
+    } catch (causa) {
+      setError(esErrorApp(causa) ? causa.claveMensaje : 'errores.generico');
     } finally {
-      setRestaurando(false);
+      setOcupado(null);
     }
   };
 
+  const aviso = error === null ? null : <Aviso clase="error" texto={t(error)} />;
+
   return (
-    <PantallaBase titulo={t('seguridad.restaurarTitulo')}>
+    <PantallaBase
+      titulo={t('seguridad.restaurarTitulo')}
+      alVolver={alCancelar}
+      volverInactivo={ocupado !== null}
+    >
       <Desplazable separacion="ml">
         <Texto nivel="texto" tono="secundario">
           {t('seguridad.restaurarDescripcion')}
         </Texto>
 
-        <CampoTexto
+        <CampoContrasena
           etiqueta={t('seguridad.restaurarCampo')}
-          value={frase}
-          onChangeText={setFrase}
-          onBlur={() => setTocado(true)}
-          multiline
-          numberOfLines={4}
-          autoCapitalize="none"
-          autoCorrect={false}
-          deshabilitado={restaurando}
-          {...(errorFormato === null ? {} : { error: t(errorFormato) })}
+          value={anterior}
+          onChangeText={setAnterior}
+          deshabilitado={ocupado !== null}
         />
 
-        {errorGeneral === null ? null : (
-          <Texto nivel="nota" tono="error" accessibilityLiveRegion="polite">
-            {t(errorGeneral)}
-          </Texto>
-        )}
-
-        {restaurando ? (
-          <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
-            {t('seguridad.restaurando')}
-          </Texto>
-        ) : null}
+        {confirmando ? null : aviso}
 
         <Boton
           etiqueta={t('seguridad.restaurar')}
-          deshabilitado={!resultado.success}
-          cargando={restaurando}
-          onPress={() => {
-            void restaurar();
-          }}
+          deshabilitado={anterior.length === 0 || ocupado === 'empezando'}
+          cargando={ocupado === 'abriendo'}
+          onPress={() => void intentar('abriendo', () => alAbrir(anterior))}
         />
+        {ocupado === 'abriendo' ? <Espera /> : null}
 
-        <Boton
-          etiqueta={t('comun.cancelar')}
-          variante="texto"
-          deshabilitado={restaurando}
-          onPress={alCancelar}
-        />
+        <Superficie separacion="md">
+          <Texto nivel="subtitulo">{t('seguridad.noLaRecuerdas')}</Texto>
+          <Texto nivel="texto" tono="secundario">
+            {t('seguridad.enElOtroTelefono')}
+          </Texto>
+
+          {confirmando ? (
+            <>
+              <Texto nivel="texto">{t('seguridad.empezarDeNuevoQuePasa')}</Texto>
+              {aviso}
+              <Boton
+                variante="secundario"
+                destructivo
+                etiqueta={t('seguridad.empezarDeNuevoConfirmar')}
+                deshabilitado={ocupado === 'abriendo'}
+                cargando={ocupado === 'empezando'}
+                onPress={() => void intentar('empezando', alEmpezarDeNuevo)}
+              />
+              <Boton
+                variante="texto"
+                etiqueta={t('comun.cancelar')}
+                deshabilitado={ocupado !== null}
+                onPress={() => {
+                  setError(null);
+                  setConfirmando(false);
+                }}
+              />
+            </>
+          ) : (
+            <Boton
+              variante="texto"
+              etiqueta={t('seguridad.empezarDeNuevo')}
+              deshabilitado={ocupado !== null}
+              onPress={() => {
+                setError(null);
+                setConfirmando(true);
+              }}
+            />
+          )}
+        </Superficie>
       </Desplazable>
     </PantallaBase>
   );

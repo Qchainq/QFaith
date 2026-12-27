@@ -187,7 +187,7 @@ describe('cobertura de módulos', () => {
 });
 
 describe('lo que nunca puede salir', () => {
-  it('no aparece ninguna clave ni la frase de recuperación', async () => {
+  it('no aparece ninguna clave ni la contraseña', async () => {
     const { escribir, exportar } = montar();
     await escribir({ tipo: 'journal_entries', dominio: 'diario', contenido: { texto: DIARIO } });
 

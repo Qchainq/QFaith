@@ -6,6 +6,8 @@
     "volver": "Volver",
     "reintentar": "Reintentar",
     "cargando": "Cargando…",
+    "verContrasena": "Ver la contraseña",
+    "ocultarContrasena": "Ocultar la contraseña",
     "marca": "QFaith"
   },
   "navegacion": {
@@ -58,23 +60,17 @@
   "seguridad": {
     "desbloquear": "Desbloquear",
     "desbloquearMotivo": "Desbloquea QFaith para ver tu contenido privado.",
-    "fraseRecuperacionTitulo": "Tu frase de recuperación",
-    "fraseRecuperacionDescripcion": "Estas 24 palabras son la única forma de recuperar tu contenido privado si pierdes el acceso. Guárdalas en un lugar seguro y no las compartas con nadie.",
-    "fraseRecuperacionAviso": "Nadie más puede recuperarlas por ti, tampoco nosotros.",
     "generandoClaves": "Preparando tu espacio privado…",
-    "restaurando": "Restaurando tu contenido…",
-    "fraseRecuperacionInstruccion": "Anótalas en papel y guárdalas donde guardarías un documento importante. No hagas una captura de pantalla.",
-    "fraseRecuperacionYaLaGuarde": "Ya las he guardado",
-    "verificacionTitulo": "Confirmemos que las tienes",
-    "verificacionDescripcion": "Escribe las palabras que te pedimos. Así sabemos que las anotaste bien.",
-    "verificacionPalabra": "Palabra {{numero}}",
-    "verificacionErrorPalabra": "Esta palabra no coincide. Revisa tu anotación.",
-    "verificacionCorrecta": "Todo correcto. Tu contenido privado está protegido.",
-    "verMiFrase": "Ver mis palabras otra vez",
-    "restaurarTitulo": "Restaurar tu contenido",
-    "restaurarDescripcion": "Escribe las 24 palabras de tu frase de recuperación, separadas por espacios.",
-    "restaurarCampo": "Frase de recuperación",
-    "restaurar": "Restaurar",
+    "abriendo": "Abriendo tu contenido. Puede tardar un poco.",
+    "restaurarTitulo": "Abre lo que ya tenías",
+    "restaurarDescripcion": "Tu contraseña ya es la nueva. Lo que escribiste antes sigue cerrado con la anterior: escríbela y lo abrimos.",
+    "restaurarCampo": "Contraseña anterior",
+    "restaurar": "Abrir mi contenido",
+    "noLaRecuerdas": "¿No la recuerdas?",
+    "enElOtroTelefono": "Si usas QFaith en otro teléfono, entra ahí con tu contraseña nueva y después vuelve a entrar aquí. Se abrirá todo sin la anterior.",
+    "empezarDeNuevo": "Empezar de nuevo",
+    "empezarDeNuevoQuePasa": "Tu cuenta seguirá, pero en blanco. Lo que escribiste antes no se borra: queda cerrado, y nosotros tampoco podemos abrirlo. Si más adelante entras desde un teléfono que todavía lo tenga, volverá a aparecer.",
+    "empezarDeNuevoConfirmar": "Sí, empezar de nuevo",
     "bloqueado": "QFaith está bloqueado",
     "bloqueadoDescripcion": "Desbloquea para ver tu contenido privado.",
     "noIdentificado": "No hemos podido confirmar que eres tú. Inténtalo cuando quieras."
@@ -90,9 +86,7 @@
       "claveInvalida": "No pudimos preparar tu espacio privado. Inténtalo de nuevo.",
       "claveNoCorresponde": "No pudimos abrir este contenido en este dispositivo.",
       "envoltorioInvalido": "No pudimos preparar tus claves en este dispositivo.",
-      "descifradoFallido": "No pudimos abrir este contenido. Puede que esté dañado.",
-      "fraseInvalida": "Esa frase de recuperación no es válida. Revisa las palabras.",
-      "recuperacionFallida": "La frase no corresponde a esta cuenta."
+      "descifradoFallido": "No pudimos abrir este contenido. Puede que esté dañado."
     },
     "sincronizacion": {
       "conflicto": "Este elemento cambió en otro dispositivo. Elige qué versión conservar."
@@ -105,7 +99,8 @@
       "demasiadosIntentos": "Demasiados intentos seguidos. Prueba de nuevo en unos minutos.",
       "sinConexion": "Parece que no hay conexión. Esto necesita Internet; prueba de nuevo cuando la tengas.",
       "codigoNoValido": "Ese código no coincide o ya no sirve. Revísalo o pide otro.",
-      "correoNoEnviado": "No pudimos enviar el correo. Inténtalo más tarde."
+      "correoNoEnviado": "No pudimos enviar el correo. Inténtalo más tarde.",
+      "contrasenaAnteriorNoAbre": "Con esa contraseña no se abre. Revísala e inténtalo otra vez."
     },
     "archivos": {
       "tipoNoAdmitido": "Ese tipo de archivo todavía no se puede adjuntar.",
@@ -146,9 +141,12 @@
     "olvideContrasena": "Olvidé mi contraseña",
     "yaTengoCuenta": "Ya tengo cuenta",
     "correoInvalido": "Escribe un correo válido.",
-    "contrasenaCorta": "La contraseña necesita al menos 8 caracteres.",
+    "contrasenaCorta": "Usa al menos 12 caracteres. Tres o cuatro palabras que recuerdes van bien.",
+    "contrasenaFacil": "Esa es fácil de adivinar. Prueba con tres o cuatro palabras que solo tú juntarías.",
+    "loQueCierra": "Tu contraseña también cierra lo que escribes, y nosotros no la conocemos. Si la olvidas y además pierdes el teléfono, nadie podrá abrirlo. Guárdala en un lugar seguro.",
     "codigoInvalido": "El código son solo números. Cópialo tal como llega en el correo.",
-    "dispositivoNuevo": "¿Estrenas teléfono? Entra con tu correo y después te pediremos tus 24 palabras.",
+    "dispositivoNuevo": "¿Estrenas teléfono? Entra con tu correo y tu contraseña y tu contenido se abrirá aquí.",
+    "volverAEntrar": "Escribe tu contraseña para abrir tu contenido en este teléfono.",
     "recuperar": {
       "titulo": "Elige una contraseña nueva",
       "pideCorreo": "Escribe el correo de tu cuenta y te enviaremos un código.",
@@ -157,7 +155,7 @@
       "pideCodigo": "Si hay una cuenta con {{correo}}, te llegará un código en unos minutos. Mira también en el correo no deseado.",
       "codigo": "Código del correo",
       "contrasenaNueva": "Contraseña nueva",
-      "quePasa": "Tu contenido no cambia. Se cerrará la sesión en tus otros dispositivos, y en un teléfono nuevo te pediremos además tus 24 palabras.",
+      "quePasa": "Se cerrará la sesión en tus otros dispositivos. En un teléfono donde ya usabas QFaith no pierdes nada. En uno nuevo te pediremos también la contraseña anterior para abrir lo que ya escribiste.",
       "cambiar": "Cambiar contraseña",
       "otroCodigo": "Enviar otro código",
       "reenviado": "Listo. Usa siempre el código más reciente que tengas.",

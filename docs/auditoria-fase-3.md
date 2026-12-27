@@ -99,13 +99,16 @@ restaurar funciona, pero el servidor no borra nada
 
 ## 8. La restauración ha sido probada — **Cumplido**
 
-Frase de recuperación con Argon2id. Hay prueba del recorrido completo:
-dispositivo nuevo, frase, y el contenido vuelve a abrirse.
+En un teléfono nuevo basta con el correo y la contraseña. Hay prueba del
+recorrido completo, desde las pantallas: teléfono nuevo, contraseña, y el diario
+vuelve a leerse. También de cambiarla, de necesitar la anterior y de empezar de
+nuevo sin borrar lo de antes. **Falta aplicar la 0023**: sin ella el servidor no
+acepta cuentas nuevas.
 
-**Cuidado con el coste**: Argon2id tarda del orden de segundos en un portátil
-y hay que contar con decenas en un teléfono modesto. La pantalla de
-recuperación tiene que mostrar progreso. Está anotado en
-`servicioCriptografia.ts` y sigue sin comprobarse en dispositivo.
+**Cuidado con el coste**: preparar las llaves tardó unos once segundos en el
+servidor de desarrollo, con el mismo motor que llevan los teléfonos, y puede ser
+más en uno modesto. Se paga al entrar y al cambiar la contraseña, nunca al abrir
+la aplicación, y la pantalla avisa. **Sigue sin medirse en un teléfono.**
 
 La contraseña olvidada se cambia desde la aplicación con un código que llega
 por correo, sin tocar el contenido. **Falta configurar el correo** en Supabase

@@ -9,6 +9,7 @@ import * as AutenticacionLocal from 'expo-local-authentication';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { AppState, type AppStateStatus } from 'react-native';
 
+import { guardarCuentaLocal } from '@shared/services/auth/cuentaLocal';
 import {
   bloquear,
   estaDesbloqueada,
@@ -18,6 +19,7 @@ import {
 import { guardarAjustesBloqueo } from '@shared/services/seguridad/ajustesBloqueo';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { renderizar } from '@shared/testing/renderizar';
+import { llaveDePrueba } from '@shared/testing/llave';
 
 import { Arranque } from '../Arranque';
 
@@ -54,13 +56,6 @@ jest.mock('@shared/services/supabase/repositorioDispositivos', () => ({
   asegurarDispositivo: async () => 'dispositivo-1',
 }));
 
-const KDF_RAPIDO = {
-  algoritmo: 'argon2id',
-  memoriaKiB: 256,
-  iteraciones: 1,
-  paralelismo: 1,
-} as const;
-
 const oyentes = new Set<(estado: AppStateStatus) => void>();
 const autenticar = jest.mocked(AutenticacionLocal.authenticateAsync);
 
@@ -76,10 +71,16 @@ beforeEach(async () => {
 
   const material = await inicializarCuenta({
     usuarioId: mockUsuario.id,
-    ajustesKdf: KDF_RAPIDO,
+    llave: llaveDePrueba(),
   });
   mockServidor.conectado = true;
   mockServidor.sobres = material.sobresClaves;
+  await guardarCuentaLocal({
+    usuario: mockUsuario,
+    dispositivoId: 'dispositivo-1',
+    sobres: material.sobresClaves,
+    sobrePorSubir: null,
+  });
   // Como si el proceso acabara de empezar: la maestra en el almacén seguro y
   // nada en memoria.
   bloquear();
@@ -87,7 +88,6 @@ beforeEach(async () => {
     fase: 'comprobando',
     usuario: null,
     dispositivoId: null,
-    fraseRecuperacionPendiente: null,
   });
 });
 
@@ -130,15 +130,18 @@ describe('al abrir la aplicación', () => {
     expect(estaDesbloqueada()).toBe(true);
   });
 
-  it('sin red y sin copia de la cuenta lo explica y deja reintentar', async () => {
-    mockServidor.conectado = false;
+  it('si la clave ya no está en el teléfono, pide la contraseña y no encierra a nadie', async () => {
+    (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen.delete(
+      'qfaith.clave_maestra',
+    );
     renderizar(<Arranque />);
     await screen.findByText('QFaith está bloqueado');
 
     desbloquear();
 
-    await waitFor(() => expect(screen.getByText(/conexión/i)).toBeTruthy());
-    expect(useEstadoSesion.getState().fase).toBe('bloqueada');
+    expect(await screen.findByText(/para abrir tu contenido en este teléfono/)).toBeTruthy();
+    expect(screen.getByLabelText('Correo electrónico').props.value).toBe(mockUsuario.correo);
+    expect(estaDesbloqueada()).toBe(false);
   });
 
   it('con todo apagado entra directo', async () => {

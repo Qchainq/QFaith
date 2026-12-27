@@ -79,7 +79,7 @@ it('explica qué pasa con el contenido antes de cambiarla', async () => {
   montar(CORREO);
   await llegarAlCodigo();
 
-  expect(screen.getByText(/Tu contenido no cambia.*otros dispositivos.*24 palabras/)).toBeTruthy();
+  expect(screen.getByText(/otros dispositivos.*no pierdes nada.*contraseña anterior/)).toBeTruthy();
 });
 
 it('no deja pedirlo sin un correo válido, y dice por qué', () => {
@@ -100,7 +100,8 @@ it.each([
   ['12345', 'una-nueva-larga', /El código son solo números/],
   ['abcdef', 'una-nueva-larga', /El código son solo números/],
   ['12345678901', 'una-nueva-larga', /El código son solo números/],
-  ['123456', 'corta', /al menos 8 caracteres/],
+  ['123456', 'corta', /al menos 12 caracteres/],
+  ['123456', 'contraseña123', /fácil de adivinar/],
 ])('con «%s» y «%s» no deja continuar', async (codigo, contrasena, mensaje) => {
   montar(CORREO);
   await llegarAlCodigo();

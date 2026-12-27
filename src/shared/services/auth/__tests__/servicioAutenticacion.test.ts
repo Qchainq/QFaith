@@ -3,6 +3,7 @@
 // que un alta sin sesión no se dé por buena: sin token no hay forma de subir
 // los sobres de claves, y el usuario acabaría con una cuenta a medias.
 import { esErrorApp } from '@shared/errores/erroresApp';
+import type { SecretoDeAcceso } from '@shared/services/crypto/contrasena';
 
 import {
   cerrarSesion,
@@ -26,7 +27,10 @@ jest.mock('../../supabase/clienteSupabase', () => ({
   claveDeSesion: () => 'sesion-guardada',
 }));
 
-const CREDENCIALES = { correo: 'persona@ejemplo.test', contrasena: 'una-contrasena-larga' };
+const CREDENCIALES = {
+  correo: 'persona@ejemplo.test',
+  secreto: 'Q1.secreto-derivado' as SecretoDeAcceso,
+};
 const USUARIO = { id: '11111111-1111-4111-8111-111111111111', email: 'persona@ejemplo.test' };
 
 describe('alta', () => {
@@ -146,7 +150,7 @@ describe('inicio de sesión', () => {
 });
 
 describe('lo que acaba en los registros', () => {
-  it('nunca lleva el correo ni la contraseña', async () => {
+  it('nunca lleva el correo ni el secreto', async () => {
     mockAuth.signInWithPassword.mockResolvedValue({
       data: { user: null, session: null },
       error: { code: 'invalid_credentials', message: `Invalid login for ${CREDENCIALES.correo}` },
@@ -157,7 +161,7 @@ describe('lo que acaba en los registros', () => {
       if (!esErrorApp(error)) return;
       const registro = JSON.stringify(error.aRegistroSeguro());
       expect(registro).not.toContain('persona@ejemplo.test');
-      expect(registro).not.toContain(CREDENCIALES.contrasena);
+      expect(registro).not.toContain(CREDENCIALES.secreto);
       expect(error.message).not.toContain('persona@ejemplo.test');
     });
     expect.hasAssertions();

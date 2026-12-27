@@ -22,8 +22,8 @@
 //      Es más filas y menos formas de equivocarse.
 //
 //   4. **La clave privada de compartición se deriva de la clave maestra.** No
-//      se guarda aparte, no hace falta respaldarla y viaja con la frase de
-//      recuperación como todo lo demás. Perder acceso a lo compartido y a lo
+//      se guarda aparte, no hace falta respaldarla y se abre con la
+//      contraseña como todo lo demás. Perder acceso a lo compartido y a lo
 //      propio ocurre a la vez, que es lo que la persona espera.
 //
 // Lo que este archivo **no** hace: no da acceso a la fila original. Lo que
@@ -62,7 +62,7 @@ function errorComparticion(codigo: string, claveMensaje: string, causa?: unknown
  *
  * Determinista a partir de la clave maestra (decisión 4): el mismo usuario
  * obtiene siempre el mismo par, en cualquiera de sus dispositivos y después
- * de restaurar con la frase.
+ * de estrenar teléfono.
  */
 export function derivarParDeCompartir(claveMaestra: Uint8Array): ParDeClavesComparticion {
   const privada = hkdf(sha256, claveMaestra, undefined, INFO_CLAVE_COMPARTICION, 32);

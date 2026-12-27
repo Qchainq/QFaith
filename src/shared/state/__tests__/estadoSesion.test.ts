@@ -2,48 +2,22 @@
 import { useEstadoSesion } from '../estadoSesion';
 
 beforeEach(() => {
-  useEstadoSesion.setState({
-    fase: 'comprobando',
-    usuario: null,
-    fraseRecuperacionPendiente: null,
-  });
+  useEstadoSesion.setState({ fase: 'comprobando', usuario: null, dispositivoId: null });
 });
 
 const USUARIO = { id: 'usuario-1', correo: 'persona@ejemplo.test' };
 
-describe('preparar la frase de recuperación', () => {
-  it('deja el usuario y la frase sin pasar por la fase lista', () => {
-    // Antes había que abrir la sesión para dejar el usuario en el estado, y
-    // eso montaba el contenido privado durante un instante, antes de que la
-    // persona hubiera anotado su frase.
-    const fases: string[] = [];
-    const quitar = useEstadoSesion.subscribe((estado) => fases.push(estado.fase));
-
-    useEstadoSesion.getState().prepararFrase(USUARIO, 'las veinticuatro palabras', 'dispositivo-1');
-    quitar();
-
-    expect(fases).toEqual(['mostrandoFrase']);
-    expect(useEstadoSesion.getState().usuario).toEqual(USUARIO);
-    expect(useEstadoSesion.getState().fraseRecuperacionPendiente).toBe('las veinticuatro palabras');
-  });
-
-  it('confirmar la frase la olvida y abre la sesión', () => {
-    useEstadoSesion.getState().prepararFrase(USUARIO, 'frase', 'dispositivo-1');
-
-    useEstadoSesion.getState().confirmarFraseGuardada();
-
-    expect(useEstadoSesion.getState().fase).toBe('lista');
-    expect(useEstadoSesion.getState().fraseRecuperacionPendiente).toBeNull();
-  });
-
-  it('cerrar sesión olvida al usuario y cualquier frase pendiente', () => {
-    useEstadoSesion.getState().prepararFrase(USUARIO, 'frase', 'dispositivo-1');
+describe('cerrar sesión', () => {
+  it('olvida a la persona y el dispositivo', () => {
+    useEstadoSesion.getState().abrirSesion(USUARIO, 'dispositivo-1');
 
     useEstadoSesion.getState().cerrarSesion();
 
-    expect(useEstadoSesion.getState().usuario).toBeNull();
-    expect(useEstadoSesion.getState().dispositivoId).toBeNull();
-    expect(useEstadoSesion.getState().fraseRecuperacionPendiente).toBeNull();
+    expect(useEstadoSesion.getState()).toMatchObject({
+      fase: 'sinSesion',
+      usuario: null,
+      dispositivoId: null,
+    });
   });
 });
 
@@ -62,13 +36,13 @@ describe('dispositivo de la sesión', () => {
 
 describe('bloqueo', () => {
   it('solo se bloquea una sesión abierta', () => {
-    // Un temporizador rezagado no puede sacar a nadie de la pantalla donde
-    // está anotando su frase de recuperación.
-    useEstadoSesion.getState().prepararFrase(USUARIO, 'frase', 'dispositivo-1');
+    // Un temporizador rezagado no puede sacar a nadie de la pantalla donde está
+    // escribiendo su contraseña anterior.
+    useEstadoSesion.getState().comenzarRestauracion();
 
     useEstadoSesion.getState().bloquear();
 
-    expect(useEstadoSesion.getState().fase).toBe('mostrandoFrase');
+    expect(useEstadoSesion.getState().fase).toBe('restaurando');
   });
 
   it('arrancar bloqueada no arrastra el dispositivo de antes', () => {

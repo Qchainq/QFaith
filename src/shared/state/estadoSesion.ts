@@ -20,7 +20,6 @@ export type FaseSesion =
   | 'sinSesion'
   | 'contrasenaOlvidada'
   | 'preparandoCuenta'
-  | 'mostrandoFrase'
   | 'restaurando'
   | 'bloqueada'
   | 'lista';
@@ -41,22 +40,12 @@ interface EstadoSesion {
    * clave ajena a `devices`.
    */
   readonly dispositivoId: string | null;
-  /** Solo mientras se muestra al usuario durante el alta; después se olvida. */
-  readonly fraseRecuperacionPendiente: string | null;
 
   irAOnboarding(): void;
   irASinSesion(): void;
   olvidarContrasena(): void;
   comenzarAltaDeCuenta(): void;
-  /**
-   * Fija el usuario y muestra la frase en **una sola actualización**.
-   *
-   * Antes había que abrir la sesión para dejar el usuario en el estado, y eso
-   * hacía pasar la fase por `lista` durante un instante: el contenido privado
-   * llegaba a montarse antes de que la persona hubiera anotado su frase.
-   */
-  prepararFrase(usuario: UsuarioSesion, frase: string, dispositivoId: string | null): void;
-  confirmarFraseGuardada(): void;
+  /** Entró, pero el contenido sigue cerrado con la contraseña de antes. */
   comenzarRestauracion(): void;
   abrirSesion(usuario: UsuarioSesion, dispositivoId?: string | null): void;
   /** Tapa el contenido de una sesión abierta. Fuera de `lista` no hace nada. */
@@ -75,19 +64,11 @@ export const useEstadoSesion = create<EstadoSesion>((set) => ({
   fase: 'comprobando',
   usuario: null,
   dispositivoId: null,
-  fraseRecuperacionPendiente: null,
 
   irAOnboarding: () => set({ fase: 'onboarding' }),
   irASinSesion: () => set({ fase: 'sinSesion' }),
   olvidarContrasena: () => set({ fase: 'contrasenaOlvidada' }),
   comenzarAltaDeCuenta: () => set({ fase: 'preparandoCuenta' }),
-
-  prepararFrase: (usuario, frase, dispositivoId) =>
-    set({ fase: 'mostrandoFrase', usuario, dispositivoId, fraseRecuperacionPendiente: frase }),
-
-  // En cuanto el usuario confirma que la anotó, la frase deja de estar en
-  // memoria. No se guarda en ningún sitio ni se puede volver a consultar.
-  confirmarFraseGuardada: () => set({ fraseRecuperacionPendiente: null, fase: 'lista' }),
 
   comenzarRestauracion: () => set({ fase: 'restaurando' }),
   abrirSesion: (usuario, dispositivoId) =>
@@ -106,6 +87,5 @@ export const useEstadoSesion = create<EstadoSesion>((set) => ({
       fase: 'sinSesion',
       usuario: null,
       dispositivoId: null,
-      fraseRecuperacionPendiente: null,
     }),
 }));

@@ -64,8 +64,8 @@ almacena `encrypted_payload` y nunca lo interpreta.
 - `user_key_envelopes` guarda solo claves **envueltas**. La empresa no puede
   desenvolverlas.
 - `recovery_configurations` guarda solo el contenedor cifrado y los parámetros
-  de KDF (que no son secretos, pero deben validarse). **Nunca la frase de
-  recuperación.**
+  de KDF (que no son secretos, pero deben validarse). **Nunca la contraseña
+  ni la llave que sale de ella.**
 - Cada dispositivo nuevo recibe únicamente las claves autorizadas, usando su
   `public_key`.
 
@@ -81,16 +81,31 @@ antes de descifrar.
 
 ## Recuperación
 
-El usuario recupera con: inicio de sesión + clave de recuperación + respaldo
-cifrado.
+Correo y contraseña, nada más. **No hay frase de recuperación**: el propietario
+del producto la descartó. No la vuelvas a proponer.
 
-Si pierde ambos, **la empresa no puede descifrar sus datos privados.** Esto es
-el diseño correcto, no un fallo. Nunca añadas una puerta trasera para
-"ayudarle".
+`crypto/contrasena.ts` saca de la contraseña dos llaves independientes: el
+*secreto de acceso*, que es lo que Supabase recibe como contraseña, y la *llave
+de sobre*, que cierra la clave maestra y no sale del dispositivo.
+
+- **La contraseña escrita nunca llega al servidor**, a un log ni a un error. El
+  tipo `SecretoDeAcceso` impide pasarla por descuido: no lo fuerces con `as`.
+- **No cambies los parámetros, las etiquetas ni la sal**: dejaría fuera a todas
+  las cuentas. Hay vectores fijos que lo vigilan. Endurecerlos es una versión
+  nueva que convive con la anterior.
+- Cambiar el correo de una cuenta exige volver a derivar.
+- Tras «Olvidé mi contraseña», un teléfono que tiene la clave vuelve a cerrar el
+  sobre con la nueva. Uno nuevo necesita también la anterior, o empezar de
+  nuevo: lo de antes queda cerrado y no se borra, y vuelve cuando entra un
+  teléfono que conserve la clave.
+
+Si olvida la contraseña y no conserva ningún teléfono, **la empresa no puede
+descifrar sus datos privados.** Esto es el diseño correcto, no un fallo. Nunca
+añadas una puerta trasera para "ayudarle".
 
 ## Autenticación y sesiones
 
-- Contraseñas: gestionadas por Supabase Auth. Nunca almacenarlas.
+- Contraseñas: Supabase Auth guarda el secreto derivado, nunca la contraseña.
 - Proveedores: correo, Apple, Google.
 - Una sesión por dispositivo. El usuario puede cerrar sesión, eliminar
   dispositivos y revocar accesos remotamente.

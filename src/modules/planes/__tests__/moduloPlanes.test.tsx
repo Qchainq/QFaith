@@ -21,18 +21,12 @@ import {
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { renderizar } from '@shared/testing/renderizar';
+import { llaveDePrueba } from '@shared/testing/llave';
 
 import { PlanesContenedor } from '../screens/PlanesContenedor';
 
 const USUARIO = 'usuario-1';
 const REFLEXION = 'Me cuesta soltar lo que no puedo cambiar.';
-const KDF_RAPIDO = {
-  algoritmo: 'argon2id',
-  memoriaKiB: 256,
-  iteraciones: 1,
-  paralelismo: 1,
-} as const;
-
 const PLAN = {
   id: 'plan-ansiedad',
   creator_type: 'qfaith',
@@ -70,7 +64,7 @@ let sincronizacion: Sincronizacion;
 beforeEach(async () => {
   bloquear();
   await olvidarDispositivo();
-  await inicializarCuenta({ usuarioId: USUARIO, ajustesKdf: KDF_RAPIDO });
+  await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
 
   servidor = crearServidorEnMemoria();
   sincronizacion = crearSincronizacionDePrueba({

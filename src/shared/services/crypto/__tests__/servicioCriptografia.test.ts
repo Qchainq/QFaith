@@ -1,26 +1,19 @@
 // Pruebas de cifrado exigidas por el Documento 14. Cada bloque corresponde a
 // una comprobación literal de esa lista.
-import { mnemonicToEntropy } from '@scure/bip39';
-import { wordlist } from '@scure/bip39/wordlists/english.js';
-
 import { aBytes, aBase64, desdeBase64 } from '../codificacion';
 import {
-  abrirSobreRecuperacion,
   calcularHashArchivo,
   calcularHashContenido,
   cifrar,
   cifrarBytes,
   crearClaveContenido,
-  crearSobreRecuperacion,
   derivarClaves,
   descifrar,
   descifrarBytes,
   desenvolverClaveContenido,
+  desenvolverConAlguna,
   envolverClaveContenido,
-  esFraseRecuperacionValida,
   generarClaveMaestra,
-  generarFraseRecuperacion,
-  PARAMETROS_KDF_POR_DEFECTO,
   VERSION_CIFRADO_ACTUAL,
 } from '../servicioCriptografia';
 import type { VinculoRegistro } from '../tipos';
@@ -33,16 +26,6 @@ const VINCULO: VinculoRegistro = {
 
 // Contenido ficticio. Nunca se usan datos reales de personas (invariante 15).
 const CONTENIDO = 'Hoy agradecí por la paz que sentí durante la mañana.';
-
-// Argon2id con los parámetros reales cuesta segundos por derivación. Las
-// pruebas de lógica usan un coste mínimo, y una prueba aparte ejercita los
-// parámetros de producción para que nadie los baje sin darse cuenta.
-const KDF_RAPIDO = {
-  algoritmo: 'argon2id',
-  memoriaKiB: 256,
-  iteraciones: 1,
-  paralelismo: 1,
-} as const;
 
 function montarEntorno() {
   const claveMaestra = generarClaveMaestra();
@@ -442,123 +425,51 @@ describe('envoltorio de claves de contenido', () => {
       vinculo: VINCULO,
     });
 
-    // Se rota: los registros nuevos usan otra clave, pero la antigua sigue
-    // envuelta y disponible, así que lo ya escrito se sigue leyendo.
-    const claveNueva = crearClaveContenido('diario');
-    const envueltaAntigua = envolverClaveContenido(derivadas.claveEnvoltorio, claveAntigua);
-    expect(claveNueva.keyId).not.toBe(claveAntigua.keyId);
+    // Se rota: los registros nuevos usan otra clave, y la antigua va con ella
+    // para leer lo que ya estaba escrito.
+    const claveNueva = { ...crearClaveContenido('diario'), anteriores: [claveAntigua] };
 
-    const recuperada = desenvolverClaveContenido(derivadas.claveEnvoltorio, {
-      ...envueltaAntigua,
-      keyId: claveAntigua.keyId,
-      dominio: 'diario',
+    expect(descifrar({ sobre: sobreAntiguo, clave: claveNueva, vinculo: VINCULO })).toBe(CONTENIDO);
+    const sobreNuevo = cifrar({
+      contenido: CONTENIDO,
+      clave: claveNueva,
+      claveHash: derivadas.claveHash,
+      vinculo: VINCULO,
     });
-    expect(descifrar({ sobre: sobreAntiguo, clave: recuperada, vinculo: VINCULO })).toBe(CONTENIDO);
-  });
-});
-
-describe('frase de recuperación', () => {
-  it('genera 24 palabras válidas y distintas en cada llamada', () => {
-    const primera = generarFraseRecuperacion();
-    const segunda = generarFraseRecuperacion();
-
-    expect(primera.split(' ')).toHaveLength(24);
-    expect(esFraseRecuperacionValida(primera)).toBe(true);
-    expect(primera).not.toBe(segunda);
+    expect(sobreNuevo.keyId).toBe(claveNueva.keyId);
+    expect(descifrar({ sobre: sobreNuevo, clave: claveNueva, vinculo: VINCULO })).toBe(CONTENIDO);
   });
 
-  it('rechaza una frase inventada', () => {
-    expect(esFraseRecuperacionValida('palabra '.repeat(24).trim())).toBe(false);
-  });
-
-  it('devuelve la clave maestra a partir de la frase correcta', async () => {
-    const claveMaestra = generarClaveMaestra();
-    const frase = generarFraseRecuperacion();
-
-    const sobre = await crearSobreRecuperacion({ claveMaestra, frase, ajustesKdf: KDF_RAPIDO });
-    const recuperada = await abrirSobreRecuperacion({ sobre, frase });
-
-    expect(aBase64(recuperada)).toBe(aBase64(claveMaestra));
-  });
-
-  it('tolera espaciado y mayúsculas distintos al escribir la frase', async () => {
-    const claveMaestra = generarClaveMaestra();
-    const frase = generarFraseRecuperacion();
-    const sobre = await crearSobreRecuperacion({ claveMaestra, frase, ajustesKdf: KDF_RAPIDO });
-
-    const escritaAReganadientes = `  ${frase.toUpperCase().split(' ').join('   ')}  `.replace(
-      /\s+/g,
-      ' ',
-    );
-    const recuperada = await abrirSobreRecuperacion({ sobre, frase: escritaAReganadientes });
-
-    expect(aBase64(recuperada)).toBe(aBase64(claveMaestra));
-  });
-
-  it('el sobre no contiene la clave maestra ni la frase', async () => {
-    const claveMaestra = generarClaveMaestra();
-    const frase = generarFraseRecuperacion();
-    const sobre = await crearSobreRecuperacion({ claveMaestra, frase, ajustesKdf: KDF_RAPIDO });
-    const serializado = JSON.stringify(sobre);
-
-    // Ni la clave maestra, ni la frase, ni la entropía de la que deriva.
-    //
-    // No se comprueba palabra por palabra: el diccionario BIP39 contiene
-    // términos de tres letras que aparecen por azar dentro de una cadena
-    // base64, lo que hacía que la comprobación fallara de forma
-    // intermitente sin que hubiera nada mal en el código.
-    expect(serializado).not.toContain(aBase64(claveMaestra));
-    expect(serializado).not.toContain(frase);
-    expect(serializado).not.toContain(aBase64(mnemonicToEntropy(frase, wordlist)));
-  });
-
-  it('una frase distinta no abre el sobre', async () => {
-    const sobre = await crearSobreRecuperacion({
-      claveMaestra: generarClaveMaestra(),
-      frase: generarFraseRecuperacion(),
-      ajustesKdf: KDF_RAPIDO,
+  it('y a los archivos antiguos', () => {
+    const { derivadas } = montarEntorno();
+    const claveAntigua = crearClaveContenido('medios');
+    const contenido = new Uint8Array([1, 2, 3]);
+    const sobre = cifrarBytes({
+      contenido,
+      clave: claveAntigua,
+      claveHash: derivadas.claveHash,
+      vinculo: VINCULO,
     });
 
-    await expect(
-      abrirSobreRecuperacion({ sobre, frase: generarFraseRecuperacion() }),
-    ).rejects.toThrow(expect.objectContaining({ codigo: 'RECUPERACION_FALLIDA' }));
+    const claveNueva = { ...crearClaveContenido('medios'), anteriores: [claveAntigua] };
+
+    expect(descifrarBytes({ sobre, clave: claveNueva, vinculo: VINCULO })).toEqual(contenido);
   });
 
-  it('rechaza una frase con formato inválido antes de intentar descifrar', async () => {
-    const sobre = await crearSobreRecuperacion({
-      claveMaestra: generarClaveMaestra(),
-      frase: generarFraseRecuperacion(),
-      ajustesKdf: KDF_RAPIDO,
-    });
+  it('desenvuelve con la que sirva de las que tenga, y si no con ninguna', () => {
+    const una = montarEntorno().derivadas.claveEnvoltorio;
+    const otra = montarEntorno().derivadas.claveEnvoltorio;
+    const clave = crearClaveContenido('diario');
+    const sobre = {
+      ...envolverClaveContenido(otra, clave),
+      keyId: clave.keyId,
+      dominio: 'diario' as const,
+    };
 
-    await expect(abrirSobreRecuperacion({ sobre, frase: 'esto no es una frase' })).rejects.toThrow(
-      expect.objectContaining({ codigo: 'FRASE_RECUPERACION_INVALIDA' }),
-    );
+    expect(desenvolverConAlguna([una, otra], sobre)).toEqual(clave);
+    expect(desenvolverConAlguna([una], sobre)).toBeNull();
+    expect(desenvolverConAlguna([], sobre)).toBeNull();
   });
-
-  it('guarda la sal y los parámetros para poder endurecerlos más adelante', async () => {
-    const sobre = await crearSobreRecuperacion({
-      claveMaestra: generarClaveMaestra(),
-      frase: generarFraseRecuperacion(),
-      ajustesKdf: KDF_RAPIDO,
-    });
-
-    expect(sobre.parametrosKdf.algoritmo).toBe('argon2id');
-    expect(desdeBase64(sobre.parametrosKdf.salBase64)).toHaveLength(16);
-  });
-
-  it('los parámetros de producción cumplen el mínimo recomendado y funcionan', async () => {
-    // Prueba deliberadamente lenta: protege el valor real de los parámetros.
-    expect(PARAMETROS_KDF_POR_DEFECTO.memoriaKiB).toBeGreaterThanOrEqual(19456);
-    expect(PARAMETROS_KDF_POR_DEFECTO.iteraciones).toBeGreaterThanOrEqual(2);
-
-    const claveMaestra = generarClaveMaestra();
-    const frase = generarFraseRecuperacion();
-    const sobre = await crearSobreRecuperacion({ claveMaestra, frase });
-
-    expect(sobre.parametrosKdf.memoriaKiB).toBe(PARAMETROS_KDF_POR_DEFECTO.memoriaKiB);
-    expect(aBase64(await abrirSobreRecuperacion({ sobre, frase }))).toBe(aBase64(claveMaestra));
-  }, 120_000);
 });
 
 describe('aislamiento entre cuentas', () => {

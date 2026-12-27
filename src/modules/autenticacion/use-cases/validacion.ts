@@ -5,8 +5,52 @@
 // Los mensajes son claves de i18n, nunca texto literal.
 import { z } from 'zod';
 
-/** Mínimo razonable y alineado con lo que exige Supabase Auth. */
-export const LONGITUD_MINIMA_CONTRASENA = 8;
+/**
+ * Más de lo que se pide en otros sitios, porque aquí la contraseña es la única
+ * barrera: con ella se cierra el contenido, y quien robara la base de datos
+ * podría probar todas las que quisiera (ver `contrasena.ts`).
+ */
+export const LONGITUD_MINIMA_CONTRASENA = 12;
+const LETRAS_DISTINTAS_MINIMAS = 5;
+
+/**
+ * Lo que la gente alarga con números para llegar al mínimo.
+ *
+ * Se compara sin cifras, signos ni acentos: «Contraseña-2026» es la misma que
+ * «contrasena».
+ */
+const DEMASIADO_COMUNES = new Set([
+  '',
+  'password',
+  'passwordpassword',
+  'contrasena',
+  'contrasenacontrasena',
+  'micontrasena',
+  'qwerty',
+  'qwertyuiop',
+  'asdfghjkl',
+  'abcdefghijkl',
+  'iloveyou',
+  'teamo',
+  'jesus',
+  'jesuschrist',
+  'jesucristo',
+  'jesusteama',
+  'jesusteamo',
+  'jesuslovesyou',
+  'dios',
+  'diosesamor',
+  'diosesbueno',
+  'diosteama',
+  'diosteamo',
+  'diosesfiel',
+  'godislove',
+  'godisgood',
+  'cristoteama',
+  'cristovive',
+  'amen',
+  'qfaith',
+]);
 
 export const esquemaCorreo = z
   .string()
@@ -15,9 +59,40 @@ export const esquemaCorreo = z
   .min(1, { message: 'autenticacion.correoInvalido' })
   .email({ message: 'autenticacion.correoInvalido' });
 
-export const esquemaContrasena = z
-  .string()
-  .min(LONGITUD_MINIMA_CONTRASENA, { message: 'autenticacion.contrasenaCorta' });
+/** Lo que tiene que quedar al quitar el nombre del correo. */
+const RESTO_MINIMO = 8;
+
+/**
+ * Cifras, signos y acentos sueltos de un texto en minúsculas y descompuesto.
+ *
+ * Por rangos y no con `\p{L}`, que el motor de los teléfonos no admite en todas
+ * sus versiones. Las letras de otros alfabetos se quedan.
+ */
+const NO_SON_LETRAS = /[\u0000-\u0060\u007b-\u00bf\u0300-\u036f]/g;
+
+/**
+ * Qué le falta a una contraseña que se está eligiendo, o `null` si vale.
+ *
+ * Solo al elegirla. Al entrar no se comprueba nada: ya existe, y decir que es
+ * corta a quien la escribió mal no le ayuda.
+ */
+export function revisarContrasenaNueva(contrasena: string, correo: string): string | null {
+  if ([...contrasena].length < LONGITUD_MINIMA_CONTRASENA) {
+    return 'autenticacion.contrasenaCorta';
+  }
+  const enMinusculas = contrasena.toLowerCase();
+  const soloLetras = enMinusculas.normalize('NFD').replace(NO_SON_LETRAS, '');
+  const nombreDelCorreo = correo.trim().toLowerCase().split('@')[0] ?? '';
+
+  const facil =
+    new Set(enMinusculas).size < LETRAS_DISTINTAS_MINIMAS ||
+    DEMASIADO_COMUNES.has(soloLetras) ||
+    // El nombre del correo no cuenta: solo lo que se le haya añadido.
+    (nombreDelCorreo.length >= 4 &&
+      enMinusculas.includes(nombreDelCorreo) &&
+      enMinusculas.replace(nombreDelCorreo, '').length < RESTO_MINIMO);
+  return facil ? 'autenticacion.contrasenaFacil' : null;
+}
 
 /**
  * El código que llega por correo.
@@ -30,26 +105,11 @@ export const esquemaCodigo = z
   .transform((valor) => valor.replace(/\s+/g, ''))
   .refine((valor) => /^\d{6,10}$/.test(valor), { message: 'autenticacion.codigoInvalido' });
 
-export const esquemaCredenciales = z.object({
-  correo: esquemaCorreo,
-  contrasena: esquemaContrasena,
-});
-
-export type Credenciales = z.infer<typeof esquemaCredenciales>;
-
-/**
- * Frase de recuperación tal y como la teclea el usuario.
- *
- * Solo comprueba la forma (24 palabras). Que corresponda a la cuenta lo
- * decide el intento de descifrado, no una validación de formulario.
- */
-export const esquemaFraseRecuperacion = z
-  .string()
-  .trim()
-  .transform((valor) => valor.replace(/\s+/g, ' ').toLowerCase())
-  .refine((valor) => valor.split(' ').filter((palabra) => palabra.length > 0).length === 24, {
-    message: 'errores.cifrado.fraseInvalida',
-  });
+/** Lo que escribe la persona. De aquí no pasa tal cual al servidor. */
+export interface Credenciales {
+  readonly correo: string;
+  readonly contrasena: string;
+}
 
 /** Devuelve la clave de i18n del primer error, o null si todo es válido. */
 export function primerError(resultado: z.ZodSafeParseResult<unknown>): string | null {

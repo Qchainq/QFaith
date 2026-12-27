@@ -5,6 +5,8 @@
 // se guarda en ningún sitio porque se lo habríamos dicho nosotros.
 import * as AlmacenSeguro from 'expo-secure-store';
 
+import type { SecretoDeAcceso } from '@shared/services/crypto/contrasena';
+
 import {
   canjearCodigoDeRecuperacion,
   pedirCodigoDeRecuperacion,
@@ -14,6 +16,7 @@ import {
 const CORREO = 'persona@ejemplo.test';
 const USUARIO = { id: '11111111-1111-4111-8111-111111111111', email: CORREO, aud: 'authenticated' };
 
+const secreto = (valor: string) => valor as SecretoDeAcceso;
 const base64url = (valor: unknown) => Buffer.from(JSON.stringify(valor)).toString('base64url');
 const TOKEN = [
   base64url({ alg: 'HS256', typ: 'JWT' }),
@@ -113,7 +116,7 @@ describe('cambiar la contraseña con el código', () => {
   const canjear = () => canjearCodigoDeRecuperacion({ correo: CORREO, codigo: '123456' });
 
   it('canjea, cambia y cierra todas las sesiones', async () => {
-    await (await canjear()).cambiarContrasena('una-nueva-larga');
+    await (await canjear()).cambiarContrasena(secreto('una-nueva-larga'));
 
     expect(peticiones.map(({ metodo, ruta }) => `${metodo} ${ruta}`)).toEqual([
       'POST /verify',
@@ -149,10 +152,10 @@ describe('cambiar la contraseña con el código', () => {
     const abierta = await canjear();
     fallos['/user'] = { estado: 422, codigo: 'weak_password' };
 
-    await expect(abierta.cambiarContrasena('12345678')).rejects.toMatchObject({
+    await expect(abierta.cambiarContrasena(secreto('12345678'))).rejects.toMatchObject({
       claveMensaje: 'errores.cuenta.contrasenaDebil',
     });
-    await expect(abierta.cambiarContrasena('una-nueva-larga')).resolves.toBeUndefined();
+    await expect(abierta.cambiarContrasena(secreto('una-nueva-larga'))).resolves.toBeUndefined();
     expect(peticiones.filter(({ ruta }) => ruta === '/verify')).toHaveLength(1);
   });
 
@@ -160,7 +163,7 @@ describe('cambiar la contraseña con el código', () => {
     const abierta = await canjear();
     fallos['/user'] = { estado: 422, codigo: 'same_password' };
 
-    await expect(abierta.cambiarContrasena('la-de-siempre')).resolves.toBeUndefined();
+    await expect(abierta.cambiarContrasena(secreto('la-de-siempre'))).resolves.toBeUndefined();
     expect(peticiones.at(-1)?.ruta).toBe('/logout?scope=global');
   });
 
@@ -170,7 +173,7 @@ describe('cambiar la contraseña con el código', () => {
       const abierta = await canjear();
       fallos['/logout'] = fallo;
 
-      await expect(abierta.cambiarContrasena('una-nueva-larga')).resolves.toBeUndefined();
+      await expect(abierta.cambiarContrasena(secreto('una-nueva-larga'))).resolves.toBeUndefined();
     },
   );
 });

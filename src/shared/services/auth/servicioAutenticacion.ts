@@ -1,20 +1,21 @@
 // Autenticación contra Supabase.
 //
 // Servicio único: ningún módulo llama al SDK por su cuenta. Aquí solo se
-// gestiona **la identidad**, nunca las claves de cifrado. Son cosas
-// separadas a propósito: la contraseña abre la cuenta en el servidor, pero
-// no descifra nada. Quien se hiciera con ella vería sobres cifrados y poco
-// más, porque la clave maestra ni sale del dispositivo ni se deriva de la
-// contraseña.
+// gestiona **la identidad**, nunca las claves de cifrado.
+//
+// Por aquí **no pasa la contraseña**, sino el secreto que sale de ella. La
+// persona escribe una sola, que abre las dos cosas: si se le diera al servidor
+// tal cual, podría abrir también el contenido (ver `contrasena.ts`).
 import { ErrorApp } from '@shared/errores/erroresApp';
+import type { SecretoDeAcceso } from '@shared/services/crypto/contrasena';
 import type { UsuarioSesion } from '@shared/state/estadoSesion';
 
 import { almacenamientoSesionSegura } from '../supabase/almacenamientoSesion';
 import { claveDeSesion, clienteDeUnSoloUso, clienteSupabase } from '../supabase/clienteSupabase';
 
-export interface Credenciales {
+export interface CredencialesDeAcceso {
   readonly correo: string;
-  readonly contrasena: string;
+  readonly secreto: SecretoDeAcceso;
 }
 
 export interface ResultadoAcceso {
@@ -113,10 +114,10 @@ function comoUsuario(usuario: UsuarioProveedor, correoIntroducido: string): Usua
   return { id: usuario.id, correo: usuario.email ?? correoIntroducido };
 }
 
-export async function registrar(credenciales: Credenciales): Promise<ResultadoAcceso> {
+export async function registrar(credenciales: CredencialesDeAcceso): Promise<ResultadoAcceso> {
   const { data, error } = await clienteSupabase().auth.signUp({
     email: credenciales.correo,
-    password: credenciales.contrasena,
+    password: credenciales.secreto,
   });
 
   if (error !== null) {
@@ -132,10 +133,10 @@ export async function registrar(credenciales: Credenciales): Promise<ResultadoAc
   };
 }
 
-export async function iniciarSesion(credenciales: Credenciales): Promise<ResultadoAcceso> {
+export async function iniciarSesion(credenciales: CredencialesDeAcceso): Promise<ResultadoAcceso> {
   const { data, error } = await clienteSupabase().auth.signInWithPassword({
     email: credenciales.correo,
-    password: credenciales.contrasena,
+    password: credenciales.secreto,
   });
 
   if (error !== null) {
@@ -151,9 +152,9 @@ export async function iniciarSesion(credenciales: Credenciales): Promise<Resulta
 /**
  * Cierra la sesión en el servidor y borra la local.
  *
- * No toca la clave maestra: cerrar sesión no debe obligar a restaurar con la
- * frase al volver a entrar. Para borrar también las claves de este
- * dispositivo está `olvidarDispositivo()` del servicio de claves.
+ * No toca la clave maestra, que se queda en el almacén seguro de este teléfono.
+ * Es lo que permite cambiar la contraseña sin perder nada a quien la olvide.
+ * Para borrar también las claves de este dispositivo está `olvidarDispositivo()` del servicio de claves.
  *
  * La local se borra **aunque el servidor no conteste**. Sin red y con el token
  * caducado, el SDK devuelve el error y la deja donde estaba: quien había
@@ -199,7 +200,7 @@ export async function pedirCodigoDeRecuperacion(correo: string): Promise<void> {
 
 export interface RecuperacionAbierta {
   /** Se puede repetir si falla: el código ya está canjeado. */
-  readonly cambiarContrasena: (nueva: string) => Promise<void>;
+  readonly cambiarContrasena: (nueva: SecretoDeAcceso) => Promise<void>;
 }
 
 /** Canjea el código. Solo sirve una vez. */

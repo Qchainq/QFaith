@@ -28,7 +28,7 @@ import {
   crearClaveContenido,
   descifrar,
   descifrarBytes,
-  desenvolverClaveContenido,
+  desenvolverConAlguna,
   envolverClaveContenido,
 } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
@@ -67,6 +67,8 @@ export interface DependenciasRepositorioArchivos {
   readonly claveMedios: () => ClaveContenido;
   /** Envuelve la clave propia de cada archivo. */
   readonly claveEnvoltorio: () => Uint8Array;
+  /** Las de antes de empezar de nuevo, para los archivos que se guardaron con ellas. */
+  readonly envoltoriosAnteriores?: () => readonly Uint8Array[];
   readonly claveHash: () => Uint8Array;
   readonly crearClaveArchivo?: () => ClaveContenido;
 }
@@ -345,12 +347,18 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
       throw errorArchivo('ARCHIVO_ILEGIBLE', 'errores.archivos.ilegible', 'cifrado', causa);
     }
 
-    const clave = desenvolverClaveContenido(dependencias.claveEnvoltorio(), {
-      envoltorioBase64: envuelta.envoltorioBase64,
-      nonceBase64: envuelta.nonceBase64,
-      keyId,
-      dominio: DOMINIO,
-    });
+    const clave = desenvolverConAlguna(
+      [dependencias.claveEnvoltorio(), ...(dependencias.envoltoriosAnteriores?.() ?? [])],
+      {
+        envoltorioBase64: envuelta.envoltorioBase64,
+        nonceBase64: envuelta.nonceBase64,
+        keyId,
+        dominio: DOMINIO,
+      },
+    );
+    if (clave === null) {
+      throw errorArchivo('ARCHIVO_ILEGIBLE', 'errores.archivos.ilegible', 'cifrado');
+    }
 
     // No se vuelve a comprobar el `content_hash` aquí, y merece explicación
     // porque parece una protección que falta.

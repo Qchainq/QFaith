@@ -88,7 +88,7 @@ export const SIEMPRE_DISPONIBLE = [
   'leer lo ya escrito',
   'escribir en el diario',
   'exportar el contenido',
-  'restaurar la cuenta con la frase',
+  'abrir la cuenta en otro teléfono',
   'sincronizar entre dispositivos',
   'eliminar la cuenta',
 ] as const;

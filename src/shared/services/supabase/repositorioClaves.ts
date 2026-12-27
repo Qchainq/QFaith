@@ -3,8 +3,8 @@
 // Lo que se sube aquí es lo que permite recuperar la cuenta en un dispositivo
 // nuevo, y **nada de ello es abrible por el servidor**: las claves de
 // contenido viajan envueltas con una clave derivada de la maestra, y la
-// maestra viaja envuelta con una clave derivada de la frase de recuperación.
-// Sin la frase, todo esto es ruido.
+// maestra viaja envuelta con una llave derivada de la contraseña, que tampoco
+// se le da al servidor (ver `contrasena.ts`). Sin ella, todo esto es ruido.
 //
 // El envoltorio se guarda como un objeto compacto dentro de `encrypted_key`
 // en lugar de repartirse en columnas nuevas. Tiene dos motivos: el nonce
@@ -14,7 +14,8 @@
 // nadie consulta, no se puede filtrar por él.
 import {
   DOMINIOS_CIFRADO,
-  type DominioCifrado,
+  MAESTRA_ANTERIOR,
+  type DominioEnvuelto,
   type ParametrosKdf,
   type SobreRecuperacion,
 } from '@shared/services/crypto/tipos';
@@ -46,15 +47,12 @@ interface FilaRecuperacion {
 
 export interface MaterialRemoto {
   readonly sobresClaves: readonly SobreClavePersistido[];
-  readonly sobreRecuperacion: SobreRecuperacion | null;
   /**
-   * La cuenta existe, pero nunca llegó a tener claves.
-   *
-   * Se mira si hay **filas**, no si se pudieron leer: confundir una cuenta
-   * estropeada con una por estrenar le daría claves nuevas y dejaría fuera las
-   * que abren lo que ya tiene.
+   * `null` es una cuenta por estrenar: existe, pero sus claves nunca llegaron a
+   * subir del todo. Como el sobre de recuperación es lo último que se sube y
+   * nadie entra antes de que esté, ahí no puede haber nada escrito.
    */
-  readonly porEstrenar: boolean;
+  readonly sobreRecuperacion: SobreRecuperacion | null;
 }
 
 function serializar(sobre: SobreClavePersistido): string {
@@ -65,6 +63,10 @@ function serializar(sobre: SobreClavePersistido): string {
   };
   return JSON.stringify(envoltorio);
 }
+
+/** Un tipo desconocido no abriría nada: forma parte de lo que se autentica. */
+const esDominio = (valor: string): valor is DominioEnvuelto =>
+  valor === MAESTRA_ANTERIOR || (DOMINIOS_CIFRADO as readonly string[]).includes(valor);
 
 function deserializar(fila: FilaSobreClave): SobreClavePersistido | null {
   let envoltorio: EnvoltorioSerializado;
@@ -78,97 +80,22 @@ function deserializar(fila: FilaSobreClave): SobreClavePersistido | null {
   if (typeof envoltorio.d !== 'string' || typeof envoltorio.n !== 'string') {
     return null;
   }
-  // El dominio forma parte de los datos autenticados del envoltorio: uno
-  // desconocido no abriría nada y haría fallar la restauración entera. Se
-  // comprueba aquí en lugar de confiar en el aserto de tipo.
-  if (!(DOMINIOS_CIFRADO as readonly string[]).includes(envoltorio.d)) {
+  if (!esDominio(envoltorio.d)) {
     return null;
   }
   return {
     keyId: fila.key_id,
-    dominio: envoltorio.d as DominioCifrado,
+    dominio: envoltorio.d,
     envoltorioBase64: envoltorio.k,
     nonceBase64: envoltorio.n,
-    keyType: 'contenido',
+    keyType: envoltorio.d === MAESTRA_ANTERIOR ? 'maestra_envuelta' : 'contenido',
     encryptionMethod: 'xchacha20poly1305',
     keyVersion: fila.key_version,
   };
 }
 
 /**
- * Sube el material de una cuenta recién creada.
- *
- * **Los sobres van los últimos**, y van todos en una petición: mientras no
- * estén, la cuenta está por estrenar y se puede volver a empezar (ver
- * `porEstrenar`). Al revés, un corte entre las dos dejaba una cuenta con claves
- * y sin forma de recuperarlas, y nadie se enteraba.
- */
-export async function subirMaterialCuenta(parametros: {
-  readonly rest: ClienteRest;
-  readonly usuarioId: string;
-  readonly sobresClaves: readonly SobreClavePersistido[];
-  readonly sobreRecuperacion: SobreRecuperacion;
-  /**
-   * Pisa la configuración de recuperación que haya, que solo puede ser la de un
-   * alta que se quedó a medias. Sin esto, encontrarse una es un error y no se
-   * toca: es la de otro teléfono que se adelantó, y su frase ya está anotada.
-   */
-  readonly sustituyeRecuperacion?: boolean;
-}): Promise<void> {
-  const { parametrosKdf } = parametros.sobreRecuperacion;
-  const sustituye = parametros.sustituyeRecuperacion === true;
-  const recuperacion = await parametros.rest.peticion({
-    metodo: 'POST',
-    ruta: '/recovery_configurations' + (sustituye ? '?on_conflict=user_id' : ''),
-    cuerpo: {
-      user_id: parametros.usuarioId,
-      recovery_method: 'frase',
-      encrypted_recovery_envelope: parametros.sobreRecuperacion.envoltorioBase64,
-      recovery_nonce: parametros.sobreRecuperacion.nonceBase64,
-      kdf_algorithm: parametrosKdf.algoritmo,
-      // El servidor comprueba que no bajen del mínimo de OWASP. Un cliente
-      // manipulado no puede debilitar el sobre de nadie.
-      kdf_parameters: {
-        memoriaKiB: parametrosKdf.memoriaKiB,
-        iteraciones: parametrosKdf.iteraciones,
-        paralelismo: parametrosKdf.paralelismo,
-        salBase64: parametrosKdf.salBase64,
-      },
-      recovery_version: parametros.sobreRecuperacion.version,
-    },
-    ...(sustituye ? { prefer: 'resolution=merge-duplicates' } : {}),
-  });
-  if (recuperacion.estado >= 400) {
-    throw parametros.rest.comoError(recuperacion, 'subir:recovery_configurations');
-  }
-
-  const sobres = await parametros.rest.peticion({
-    metodo: 'POST',
-    ruta: '/user_key_envelopes',
-    cuerpo: parametros.sobresClaves.map((sobre) => ({
-      user_id: parametros.usuarioId,
-      key_id: sobre.keyId,
-      key_type: sobre.keyType,
-      encrypted_key: serializar(sobre),
-      encryption_method: sobre.encryptionMethod,
-      key_version: sobre.keyVersion,
-    })),
-  });
-  if (sobres.estado >= 400) {
-    throw parametros.rest.comoError(sobres, 'subir:user_key_envelopes');
-  }
-}
-
-/**
- * Sube sobres sueltos, sin tocar la configuración de recuperación.
- *
- * Lo usa el arranque cuando la cuenta se encuentra con un dominio de cifrado
- * que no existía al crearla: la clave se genera en el dispositivo y su sobre
- * hay que guardarlo para que los demás dispositivos también lo tengan.
- *
- * No pasa por `subirMaterialCuenta` porque ahí la recuperación es obligatoria,
- * y aquí no hay nada que cambiar en ella: la clave maestra es la misma de
- * siempre y su sobre de recuperación sigue valiendo.
+ * Sube sobres de clave.
  *
  * Inserta sin más. Solo se le pasan sobres que el servidor no tiene, porque
  * antes se descarga lo que hay, así que un reintento no duplica nada. Pedía
@@ -200,11 +127,50 @@ export async function subirSobresDeClave(parametros: {
 }
 
 /**
+ * Sube la clave maestra cerrada con la contraseña.
+ *
+ * Sin `sustituye`, encontrarse una es un error y no se toca: es la de otro
+ * teléfono que se adelantó, y pisarla dejaría cerrado lo que ya tenga escrito.
+ */
+export async function subirSobreRecuperacion(parametros: {
+  readonly rest: ClienteRest;
+  readonly usuarioId: string;
+  readonly sobreRecuperacion: SobreRecuperacion;
+  readonly sustituye: boolean;
+}): Promise<void> {
+  const { envoltorioBase64, nonceBase64, parametrosKdf, version } = parametros.sobreRecuperacion;
+  const respuesta = await parametros.rest.peticion({
+    metodo: 'POST',
+    ruta: '/recovery_configurations' + (parametros.sustituye ? '?on_conflict=user_id' : ''),
+    cuerpo: {
+      user_id: parametros.usuarioId,
+      recovery_method: 'contrasena',
+      encrypted_recovery_envelope: envoltorioBase64,
+      recovery_nonce: nonceBase64,
+      kdf_algorithm: parametrosKdf.algoritmo,
+      // El servidor comprueba que no bajen del mínimo de OWASP. Un cliente
+      // manipulado no puede debilitar el sobre de nadie.
+      kdf_parameters: {
+        memoriaKiB: parametrosKdf.memoriaKiB,
+        iteraciones: parametrosKdf.iteraciones,
+        paralelismo: parametrosKdf.paralelismo,
+        salBase64: parametrosKdf.salBase64,
+      },
+      recovery_version: version,
+    },
+    ...(parametros.sustituye ? { prefer: 'resolution=merge-duplicates' } : {}),
+  });
+  if (respuesta.estado >= 400) {
+    throw parametros.rest.comoError(respuesta, 'subir:recovery_configurations');
+  }
+}
+
+/**
  * Descarga el material de la cuenta.
  *
  * Es lo primero que hace un dispositivo nuevo: sin los sobres no puede
- * desenvolver ninguna clave de contenido, y sin la configuración de
- * recuperación la frase no sirve de nada.
+ * desenvolver ninguna clave de contenido, y sin el de recuperación la
+ * contraseña no abre nada.
  */
 export async function descargarMaterialCuenta(parametros: {
   readonly rest: ClienteRest;
@@ -213,7 +179,7 @@ export async function descargarMaterialCuenta(parametros: {
     parametros.rest.peticion<FilaSobreClave>({
       metodo: 'GET',
       ruta:
-        '/user_key_envelopes?key_type=eq.contenido' +
+        '/user_key_envelopes?key_type=in.(contenido,maestra_envuelta)' +
         '&select=key_id,encrypted_key,encryption_method,key_version&order=created_at.asc',
     }),
     parametros.rest.peticion<FilaRecuperacion>({
@@ -244,7 +210,6 @@ export async function descargarMaterialCuenta(parametros: {
 
   const fila = recuperacion.filas[0];
   return {
-    porEstrenar: sobres.filas.length === 0,
     sobresClaves: [...porClave.values()],
     sobreRecuperacion:
       fila === undefined

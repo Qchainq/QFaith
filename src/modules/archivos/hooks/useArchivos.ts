@@ -8,7 +8,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
-import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
+import {
+  claveDeDominio,
+  clavesDerivadas,
+  envoltoriosAnteriores,
+} from '@shared/services/keys/servicioClaves';
 
 import type { BorradorArchivo, OrigenArchivo } from '../models/archivo';
 import {
@@ -35,6 +39,7 @@ export function useRepositorioArchivos(): RepositorioArchivos {
         local: almacenamientoLocal,
         claveMedios: () => claveDeDominio('medios'),
         claveEnvoltorio: () => clavesDerivadas().claveEnvoltorio,
+        envoltoriosAnteriores,
         claveHash: () => clavesDerivadas().claveHash,
       }),
     [motor, almacen, usuarioId, almacenamientoRemoto, almacenamientoLocal],

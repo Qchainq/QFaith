@@ -24,17 +24,11 @@ import {
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { renderizar } from '@shared/testing/renderizar';
+import { llaveDePrueba } from '@shared/testing/llave';
 
 import { SermonesContenedor } from '../screens/SermonesContenedor';
 
 const USUARIO = 'usuario-1';
-const KDF_RAPIDO = {
-  algoritmo: 'argon2id',
-  memoriaKiB: 256,
-  iteraciones: 1,
-  paralelismo: 1,
-} as const;
-
 const SERMON: FilaSermon = {
   id: 'sermon-1',
   church_id: 'iglesia-1',
@@ -95,7 +89,7 @@ const repositorioIglesia = (): RepositorioIglesia =>
 beforeEach(async () => {
   bloquear();
   await olvidarDispositivo();
-  await inicializarCuenta({ usuarioId: USUARIO, ajustesKdf: KDF_RAPIDO });
+  await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
 
   const almacen = crearAlmacenEnMemoria();
   servidor = crearServidorEnMemoria();

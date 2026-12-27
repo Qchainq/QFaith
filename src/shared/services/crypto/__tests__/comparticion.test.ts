@@ -22,7 +22,7 @@ const TEXTO = 'Por la salud de mi hermana. Tengo miedo de lo que digan mañana.'
 describe('par de claves', () => {
   it('es siempre el mismo para la misma clave maestra', () => {
     // Determinista: el mismo usuario obtiene el mismo par en otro dispositivo
-    // y después de restaurar con la frase.
+    // y después de estrenar teléfono.
     const maestra = generarClaveMaestra();
 
     expect(derivarParDeCompartir(maestra).publicaBase64).toBe(

@@ -17,20 +17,26 @@
 //
 // Nunca con datos ni credenciales de una persona real (invariante 15).
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
+import { derivarDeContrasena } from '@shared/services/crypto/contrasena';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { VinculoRegistro } from '@shared/services/crypto/tipos';
 import {
+  abrirConContrasena,
   bloquear,
   claveDeDominio,
   clavesDerivadas,
   inicializarCuenta,
   olvidarDispositivo,
-  restaurarConFrase,
 } from '@shared/services/keys/servicioClaves';
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
+import { llaveDePrueba } from '@shared/testing/llave';
 
 import { crearPuertoRemotoSupabase } from '../puertoRemotoSupabase';
-import { descargarMaterialCuenta, subirMaterialCuenta } from '../repositorioClaves';
+import {
+  descargarMaterialCuenta,
+  subirSobreRecuperacion,
+  subirSobresDeClave,
+} from '../repositorioClaves';
 import { asegurarDispositivo } from '../repositorioDispositivos';
 import { crearClienteRest } from '../rest';
 
@@ -42,15 +48,6 @@ const activada =
   url !== undefined &&
   claveAnonima !== undefined &&
   credenciales !== undefined;
-
-// Argon2id con los parámetros reales cuesta segundos. Aquí se prueba la
-// sincronización, no el coste del KDF, que ya tiene su prueba en el núcleo.
-const KDF_RAPIDO = {
-  algoritmo: 'argon2id',
-  memoriaKiB: 256,
-  iteraciones: 1,
-  paralelismo: 1,
-} as const;
 
 const TIPO_ENTIDAD = 'journal_entries';
 
@@ -135,7 +132,7 @@ describeIntegracion('dos dispositivos contra el proyecto real', () => {
 
   it('crea, cifra, sincroniza y restaura un registro entre dos dispositivos', async () => {
     // ── Dispositivo 1: cuenta nueva y un registro privado ──────────────────
-    const material = await inicializarCuenta({ usuarioId, ajustesKdf: KDF_RAPIDO });
+    const material = await inicializarCuenta({ usuarioId, llave: llaveDePrueba() });
     const claveDiario = claveDeDominio('diario');
 
     const uno = crearDispositivo('dispositivo-1');
@@ -180,12 +177,12 @@ describeIntegracion('dos dispositivos contra el proyecto real', () => {
     expect(JSON.stringify(filas)).not.toContain('agradezco');
     expect(JSON.stringify(filas)).not.toContain('familia');
 
-    // ── Dispositivo 2: instalación limpia, restaurada con la frase ─────────
+    // ── Dispositivo 2: instalación limpia, abierta con la contraseña ─────
     bloquear();
     await olvidarDispositivo();
-    await restaurarConFrase({
+    await abrirConContrasena({
       usuarioId,
-      frase: material.fraseRecuperacion,
+      llave: llaveDePrueba(),
       sobreRecuperacion: material.sobreRecuperacion,
       sobresClaves: material.sobresClaves,
     });
@@ -199,7 +196,7 @@ describeIntegracion('dos dispositivos contra el proyecto real', () => {
     if (recibido === null) return;
 
     // El contenido se recupera íntegro en un dispositivo que nunca vio la
-    // clave maestra: solo la frase de recuperación.
+    // clave maestra: solo la contraseña.
     expect(
       descifrar({
         sobre: recibido.sobre,
@@ -211,7 +208,7 @@ describeIntegracion('dos dispositivos contra el proyecto real', () => {
   });
 
   it('un cambio simultáneo en los dos dispositivos acaba en conflicto, no en pérdida', async () => {
-    const material = await inicializarCuenta({ usuarioId, ajustesKdf: KDF_RAPIDO });
+    await inicializarCuenta({ usuarioId, llave: llaveDePrueba() });
     const clave = claveDeDominio('diario');
     const hash = clavesDerivadas().claveHash;
 
@@ -272,12 +269,10 @@ describeIntegracion('dos dispositivos contra el proyecto real', () => {
     expect(descifrar({ sobre: conflicto.sobreRemoto, clave, vinculo: vinculo(original.id) })).toBe(
       'edición del dispositivo 2',
     );
-
-    expect(material.fraseRecuperacion.split(' ')).toHaveLength(24);
   });
 
   it('el borrado es lógico y llega al otro dispositivo', async () => {
-    await inicializarCuenta({ usuarioId, ajustesKdf: KDF_RAPIDO });
+    await inicializarCuenta({ usuarioId, llave: llaveDePrueba() });
     const clave = claveDeDominio('diario');
     const hash = clavesDerivadas().claveHash;
 
@@ -328,33 +323,37 @@ describeIntegracion('material de la cuenta contra el proyecto real', () => {
     await olvidarDispositivo();
   });
 
-  it('sube y recupera el material, y la frase abre las claves en otro dispositivo', async () => {
+  it('sube y recupera el material, y la contraseña abre las claves en otro dispositivo', async () => {
     // Con los parámetros reales de Argon2id: el servidor rechaza cualquier
     // cosa por debajo del mínimo de OWASP, así que aquí no valen los rápidos.
     const rest = crearClienteRest({ proveerToken: async () => token, url, claveAnonima });
-    const material = await inicializarCuenta({ usuarioId });
+    const { llaveDeSobre: llave } = await derivarDeContrasena({
+      correo: 'prueba@ejemplo.invalid',
+      contrasena: 'lámpara violín montaña',
+    });
+    const material = await inicializarCuenta({ usuarioId, llave });
     const claveOriginal = claveDeDominio('diario');
 
-    await subirMaterialCuenta({
+    await subirSobresDeClave({ rest, usuarioId, sobresClaves: material.sobresClaves });
+    await subirSobreRecuperacion({
       rest,
       usuarioId,
-      sobresClaves: material.sobresClaves,
       sobreRecuperacion: material.sobreRecuperacion,
       // La cuenta de prueba es siempre la misma y ya tiene una de otro día.
-      sustituyeRecuperacion: true,
+      sustituye: true,
     });
 
     const descargado = await descargarMaterialCuenta({ rest });
     expect(descargado.sobreRecuperacion).not.toBeNull();
     expect(descargado.sobresClaves.length).toBeGreaterThanOrEqual(material.sobresClaves.length);
 
-    // Dispositivo nuevo: nada en el almacén seguro, solo la frase.
+    // Dispositivo nuevo: nada en el almacén seguro, solo la contraseña.
     bloquear();
     await olvidarDispositivo();
     if (descargado.sobreRecuperacion === null) return;
-    await restaurarConFrase({
+    await abrirConContrasena({
       usuarioId,
-      frase: material.fraseRecuperacion,
+      llave,
       sobreRecuperacion: descargado.sobreRecuperacion,
       sobresClaves: descargado.sobresClaves,
     });
@@ -368,14 +367,15 @@ describeIntegracion('material de la cuenta contra el proyecto real', () => {
 
     // Un cliente manipulado no puede rebajar la protección del sobre de nadie.
     await expect(
-      subirMaterialCuenta({
+      subirSobreRecuperacion({
         rest,
         usuarioId,
-        sobresClaves: [],
+        // Pisando la que hay: si no, fallaría por repetida y no por débil.
+        sustituye: true,
         sobreRecuperacion: {
           envoltorioBase64: 'sobre',
           nonceBase64: 'nonce',
-          version: 1,
+          version: 2,
           parametrosKdf: {
             algoritmo: 'argon2id',
             memoriaKiB: 8,

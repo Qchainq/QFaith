@@ -3,9 +3,11 @@
 // formato y los casos raros.
 import {
   descargarMaterialCuenta,
-  subirMaterialCuenta,
+  subirSobreRecuperacion,
   subirSobresDeClave,
 } from '../repositorioClaves';
+import type { SobreClavePersistido } from '@shared/services/keys/servicioClaves';
+
 import type { ClienteRest } from '../rest';
 
 const USUARIO = '11111111-1111-4111-8111-111111111111';
@@ -30,7 +32,7 @@ const SOBRE_RECUPERACION = {
     paralelismo: 1,
     salBase64: 'c2FsLWRlLXBydWViYS0xNg==',
   },
-  version: 1,
+  version: 2,
 };
 
 interface Llamada {
@@ -50,85 +52,51 @@ function crearRest(respuestas: { estado: number; filas: unknown[] }[]) {
   return { rest, llamadas };
 }
 
-describe('subida del material', () => {
-  it('guarda el nonce y el dominio junto al envoltorio', async () => {
-    // La tabla no tiene columnas para ellos, y separarlos del criptograma
-    // solo invitaría a desparejarlos.
-    const { rest, llamadas } = crearRest([
-      { estado: 201, filas: [] },
-      { estado: 201, filas: [] },
-    ]);
-
-    await subirMaterialCuenta({
+describe('el sobre de la clave maestra', () => {
+  const subir = (rest: ClienteRest, sustituye = false) =>
+    subirSobreRecuperacion({
       rest,
       usuarioId: USUARIO,
-      sobresClaves: [SOBRE_CLAVE],
       sobreRecuperacion: SOBRE_RECUPERACION,
+      sustituye,
     });
 
-    const filas = llamadas[1]?.cuerpo as { encrypted_key: string; user_id: string }[];
-    expect(filas[0]?.user_id).toBe(USUARIO);
-    expect(JSON.parse(filas[0]?.encrypted_key ?? '{}')).toEqual({
-      d: 'diario',
-      n: 'nonce-del-envoltorio',
-      k: 'envoltorio',
-    });
-  });
+  it('se sube con los parámetros que el servidor va a validar', async () => {
+    const { rest, llamadas } = crearRest([{ estado: 201, filas: [] }]);
 
-  it('envía los parámetros de derivación que el servidor va a validar', async () => {
-    const { rest, llamadas } = crearRest([
-      { estado: 201, filas: [] },
-      { estado: 201, filas: [] },
-    ]);
+    await subir(rest);
 
-    await subirMaterialCuenta({
-      rest,
-      usuarioId: USUARIO,
-      sobresClaves: [SOBRE_CLAVE],
-      sobreRecuperacion: SOBRE_RECUPERACION,
-    });
-
-    expect(llamadas[0]?.cuerpo).toMatchObject({
+    expect(llamadas[0]?.cuerpo).toEqual({
+      user_id: USUARIO,
+      recovery_method: 'contrasena',
+      encrypted_recovery_envelope: 'maestra-envuelta',
+      recovery_nonce: 'nonce-de-recuperacion',
       kdf_algorithm: 'argon2id',
-      kdf_parameters: { memoriaKiB: 19456, iteraciones: 2 },
+      kdf_parameters: {
+        memoriaKiB: 19456,
+        iteraciones: 2,
+        paralelismo: 1,
+        salBase64: 'c2FsLWRlLXBydWViYS0xNg==',
+      },
+      recovery_version: 2,
     });
   });
 
-  it.each([
-    ['la configuración de recuperación', [403], 1],
-    ['los sobres', [201, 403], 2],
-  ])('falla si no llega %s', async (_que, estados, peticiones) => {
-    // Los sobres van los últimos: mientras no estén, la cuenta sigue por
-    // estrenar. Al revés quedaba con claves y sin forma de recuperarlas.
-    const { rest, llamadas } = crearRest(estados.map((estado) => ({ estado, filas: [] })));
+  it('un rechazo del servidor no pasa por éxito', async () => {
+    const { rest } = crearRest([{ estado: 409, filas: [] }]);
 
-    await expect(
-      subirMaterialCuenta({
-        rest,
-        usuarioId: USUARIO,
-        sobresClaves: [SOBRE_CLAVE],
-        sobreRecuperacion: SOBRE_RECUPERACION,
-      }),
-    ).rejects.toThrow();
-    expect(llamadas).toHaveLength(peticiones);
-    expect(llamadas[0]?.ruta).toMatch(/^\/recovery_configurations/);
+    await expect(subir(rest)).rejects.toThrow();
   });
 
   it.each([
-    [undefined, '/recovery_configurations', undefined],
+    [false, '/recovery_configurations', undefined],
     [true, '/recovery_configurations?on_conflict=user_id', 'resolution=merge-duplicates'],
-  ])('solo pisa una recuperación anterior si se le dice (%s)', async (sustituye, ruta, prefer) => {
-    // Sin decírselo, encontrarse una significa que otro teléfono se adelantó, y
-    // su frase ya está anotada en un papel.
+  ])('solo pisa el que hubiera si se le dice (%s)', async (sustituye, ruta, prefer) => {
+    // Sin decírselo, encontrarse uno significa que otro teléfono se adelantó, y
+    // pisarlo dejaría cerrado lo que ya tenga escrito.
     const { rest } = crearRest([]);
 
-    await subirMaterialCuenta({
-      rest,
-      usuarioId: USUARIO,
-      sobresClaves: [SOBRE_CLAVE],
-      sobreRecuperacion: SOBRE_RECUPERACION,
-      ...(sustituye === undefined ? {} : { sustituyeRecuperacion: sustituye }),
-    });
+    await subir(rest, sustituye);
 
     const primera = (rest.peticion as jest.Mock).mock.calls[0]?.[0];
     expect(primera.ruta).toBe(ruta);
@@ -155,7 +123,7 @@ describe('descarga del material', () => {
       paralelismo: 1,
       salBase64: 'c2FsLWRlLXBydWViYS0xNg==',
     },
-    recovery_version: 1,
+    recovery_version: 2,
   };
 
   it('reconstruye el sobre tal y como se subió', async () => {
@@ -170,18 +138,21 @@ describe('descarga del material', () => {
     expect(material.sobreRecuperacion).toEqual(SOBRE_RECUPERACION);
   });
 
-  it.each([
-    ['sin ninguna clave', [], true],
-    ['con claves', [filaSobre()], false],
-    // Confundirla con una nueva le daría otras claves y perdería las suyas.
-    ['con claves que no se pueden leer', [filaSobre({ encrypted_key: 'x' })], false],
-  ])('sabe si la cuenta está por estrenar: %s', async (_caso, filas, esperado) => {
-    const { rest } = crearRest([
-      { estado: 200, filas },
-      { estado: 200, filas: [] },
+  it('trae también las claves maestras de antes', async () => {
+    const { rest, llamadas } = crearRest([
+      {
+        estado: 200,
+        filas: [filaSobre({ encrypted_key: JSON.stringify({ d: 'maestra', n: 'n', k: 'k' }) })],
+      },
+      { estado: 200, filas: [filaRecuperacion] },
     ]);
 
-    expect((await descargarMaterialCuenta({ rest })).porEstrenar).toBe(esperado);
+    const { sobresClaves } = await descargarMaterialCuenta({ rest });
+
+    expect(llamadas[0]?.ruta).toContain('key_type=in.(contenido,maestra_envuelta)');
+    expect(sobresClaves).toEqual([
+      expect.objectContaining({ dominio: 'maestra', keyType: 'maestra_envuelta' }),
+    ]);
   });
 
   it('una cuenta sin configuración de recuperación se distingue de un error', async () => {
@@ -265,9 +236,11 @@ describe('descarga del material', () => {
   });
 });
 
-describe('sobres de módulos nuevos', () => {
-  const subir = (rest: ClienteRest, sobresClaves = [SOBRE_CLAVE]) =>
-    subirSobresDeClave({ rest, usuarioId: USUARIO, sobresClaves });
+describe('subida de sobres de clave', () => {
+  const subir = (
+    rest: ClienteRest,
+    sobresClaves: readonly SobreClavePersistido[] = [SOBRE_CLAVE],
+  ) => subirSobresDeClave({ rest, usuarioId: USUARIO, sobresClaves });
 
   it('los inserta sin pedir resolver conflictos', async () => {
     const { rest, llamadas } = crearRest([{ estado: 201, filas: [] }]);
@@ -277,7 +250,32 @@ describe('sobres de módulos nuevos', () => {
     expect(llamadas).toHaveLength(1);
     expect(llamadas[0]?.ruta).toBe('/user_key_envelopes');
     expect(llamadas[0]?.cuerpo).toEqual([
-      expect.objectContaining({ user_id: USUARIO, key_id: 'clave-1' }),
+      expect.objectContaining({ user_id: USUARIO, key_id: 'clave-1', key_type: 'contenido' }),
+    ]);
+  });
+
+  it('guarda el nonce y el dominio junto al envoltorio', async () => {
+    // La tabla no tiene columnas para ellos, y separarlos del criptograma
+    // solo invitaría a desparejarlos.
+    const { rest, llamadas } = crearRest([{ estado: 201, filas: [] }]);
+
+    await subir(rest);
+
+    const filas = llamadas[0]?.cuerpo as { encrypted_key: string }[];
+    expect(JSON.parse(filas[0]?.encrypted_key ?? '{}')).toEqual({
+      d: 'diario',
+      n: 'nonce-del-envoltorio',
+      k: 'envoltorio',
+    });
+  });
+
+  it('dice cuál es una clave maestra de antes', async () => {
+    const { rest, llamadas } = crearRest([{ estado: 201, filas: [] }]);
+
+    await subir(rest, [{ ...SOBRE_CLAVE, dominio: 'maestra', keyType: 'maestra_envuelta' }]);
+
+    expect(llamadas[0]?.cuerpo).toEqual([
+      expect.objectContaining({ key_type: 'maestra_envuelta' }),
     ]);
   });
 

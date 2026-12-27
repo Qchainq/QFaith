@@ -2,20 +2,19 @@
 //
 // Cada fase tiene exactamente una pantalla. Concentrarlo aquí evita que cada
 // pantalla decida por su cuenta a dónde ir, que es como aparecen los estados
-// imposibles: sesión abierta con la frase todavía sin confirmar, o contenido
-// visible antes de desbloquear.
+// imposibles, como contenido visible antes de desbloquear.
 import { useTranslation } from 'react-i18next';
 
 import { PantallaAcceso, type ModoAcceso } from '@modules/autenticacion/screens/PantallaAcceso';
 import { PantallaContrasenaOlvidada } from '@modules/autenticacion/screens/PantallaContrasenaOlvidada';
 import { PantallaDesbloqueo } from '@modules/autenticacion/screens/PantallaDesbloqueo';
-import { PantallaFraseRecuperacion } from '@modules/autenticacion/screens/PantallaFraseRecuperacion';
 import { PantallaOnboarding } from '@modules/autenticacion/screens/PantallaOnboarding';
 import { PantallaRestaurar } from '@modules/autenticacion/screens/PantallaRestaurar';
 import type {
   PasoTrasContrasena,
   RecuperacionDeContrasena,
 } from '@modules/autenticacion/use-cases/recuperarContrasena';
+import type { Credenciales } from '@modules/autenticacion/use-cases/validacion';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 
@@ -24,14 +23,16 @@ export interface AccionesAutenticacion {
   readonly cargando: boolean;
   readonly errorGeneral?: string;
   readonly aviso?: string;
-  readonly alEnviarCredenciales: (credenciales: { correo: string; contrasena: string }) => void;
+  readonly alEnviarCredenciales: (credenciales: Credenciales) => void;
   readonly alCambiarModo: () => void;
-  /** El correo que hubiera escrito al darse cuenta de que no la recuerda. */
+  /** El último que se escribió o el de la sesión, para no volver a pedirlo. */
   readonly correoEscrito: string;
   readonly alOlvidarContrasena: (correo: string) => void;
   readonly crearRecuperacion: () => RecuperacionDeContrasena;
   readonly alRecuperarContrasena: (paso: PasoTrasContrasena) => void;
-  readonly alRestaurar: (frase: string) => Promise<void>;
+  readonly alAbrirConAnterior: (contrasena: string) => Promise<void>;
+  readonly alEmpezarDeNuevo: () => Promise<void>;
+  readonly alDejarDeRestaurar: () => void;
   readonly alDesbloquear: () => Promise<boolean>;
   /** Cierra la sesión de verdad: servidor y claves, no solo la pantalla. */
   readonly alCerrarSesion: () => Promise<void>;
@@ -40,9 +41,7 @@ export interface AccionesAutenticacion {
 export function FlujoAutenticacion({ acciones }: { readonly acciones: AccionesAutenticacion }) {
   const { t } = useTranslation();
   const fase = useEstadoSesion((estado) => estado.fase);
-  const frase = useEstadoSesion((estado) => estado.fraseRecuperacionPendiente);
   const irASinSesion = useEstadoSesion((estado) => estado.irASinSesion);
-  const confirmarFraseGuardada = useEstadoSesion((estado) => estado.confirmarFraseGuardada);
 
   switch (fase) {
     case 'comprobando':
@@ -55,6 +54,7 @@ export function FlujoAutenticacion({ acciones }: { readonly acciones: AccionesAu
       return (
         <PantallaAcceso
           modo={acciones.modo}
+          correoInicial={acciones.correoEscrito}
           cargando={acciones.cargando}
           {...(acciones.errorGeneral === undefined ? {} : { errorGeneral: acciones.errorGeneral })}
           {...(acciones.aviso === undefined ? {} : { aviso: acciones.aviso })}
@@ -77,21 +77,14 @@ export function FlujoAutenticacion({ acciones }: { readonly acciones: AccionesAu
     case 'preparandoCuenta':
       return <PantallaBase titulo="QFaith" mensajeCargando={t('seguridad.generandoClaves')} />;
 
-    case 'mostrandoFrase':
-      // Sin frase en memoria no hay nada que mostrar; se vuelve al acceso en
-      // lugar de pintar una pantalla vacía.
-      return frase === null ? (
-        <PantallaAcceso
-          modo={acciones.modo}
-          alEnviar={acciones.alEnviarCredenciales}
-          alCambiarModo={acciones.alCambiarModo}
-        />
-      ) : (
-        <PantallaFraseRecuperacion frase={frase} alConfirmar={confirmarFraseGuardada} />
-      );
-
     case 'restaurando':
-      return <PantallaRestaurar alRestaurar={acciones.alRestaurar} alCancelar={irASinSesion} />;
+      return (
+        <PantallaRestaurar
+          alAbrir={acciones.alAbrirConAnterior}
+          alEmpezarDeNuevo={acciones.alEmpezarDeNuevo}
+          alCancelar={acciones.alDejarDeRestaurar}
+        />
+      );
 
     case 'bloqueada':
       return (

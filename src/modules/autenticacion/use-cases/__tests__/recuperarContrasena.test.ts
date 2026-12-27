@@ -7,23 +7,29 @@ const mockPedir = jest.fn();
 const mockCanjear = jest.fn();
 const mockCambiar = jest.fn();
 const mockEntrar = jest.fn();
+const mockDerivar = jest.fn();
 
 jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
   pedirCodigoDeRecuperacion: (...args: never[]) => mockPedir(...args),
   canjearCodigoDeRecuperacion: (...args: never[]) => mockCanjear(...args),
 }));
+jest.mock('@shared/services/crypto/contrasena', () => ({
+  derivarDeContrasena: (...args: never[]) => mockDerivar(...args),
+}));
 jest.mock('../accesoACuenta', () => ({
-  entrarConCuenta: (...args: never[]) => mockEntrar(...args),
+  entrarConLlaves: (...args: never[]) => mockEntrar(...args),
 }));
 
 const DEPENDENCIAS = { plataforma: 'ios' as const };
 const DATOS = { correo: 'persona@ejemplo.test', codigo: '123456', contrasena: 'una-nueva-larga' };
+const llavesDe = (contrasena: string) => ({ secretoDeAcceso: `secreto de ${contrasena}` });
 const LISTO = { tipo: 'listo', usuario: { id: 'u', correo: DATOS.correo }, dispositivoId: 'd' };
 
 beforeEach(() => {
   jest.resetAllMocks();
   mockCanjear.mockResolvedValue({ cambiarContrasena: mockCambiar });
   mockEntrar.mockResolvedValue(LISTO);
+  mockDerivar.mockImplementation(async ({ contrasena }) => llavesDe(contrasena));
 });
 
 it('canjea el código, cambia la contraseña y entra con la nueva', async () => {
@@ -32,11 +38,15 @@ it('canjea el código, cambia la contraseña y entra con la nueva', async () => 
   await expect(recuperacion.terminar(DATOS)).resolves.toBe(LISTO);
 
   expect(mockCanjear).toHaveBeenCalledWith({ correo: DATOS.correo, codigo: DATOS.codigo });
-  expect(mockCambiar).toHaveBeenCalledWith(DATOS.contrasena);
-  expect(mockEntrar).toHaveBeenCalledWith(DEPENDENCIAS, {
+  expect(mockDerivar).toHaveBeenCalledWith({
     correo: DATOS.correo,
     contrasena: DATOS.contrasena,
   });
+  // Lo que se guarda en el servidor es el secreto, nunca la contraseña.
+  expect(mockCambiar).toHaveBeenCalledWith(`secreto de ${DATOS.contrasena}`);
+  // Y se entra con lo mismo: volver a derivarla costaría otros tantos segundos.
+  expect(mockEntrar).toHaveBeenCalledWith(DEPENDENCIAS, DATOS.correo, llavesDe(DATOS.contrasena));
+  expect(mockDerivar).toHaveBeenCalledTimes(1);
 });
 
 it('si la contraseña no se acepta, el segundo intento no gasta otro código', async () => {
@@ -48,7 +58,7 @@ it('si la contraseña no se acepta, el segundo intento no gasta otro código', a
   await expect(recuperacion.terminar({ ...DATOS, contrasena: 'otra' })).resolves.toBe(LISTO);
 
   expect(mockCanjear).toHaveBeenCalledTimes(1);
-  expect(mockCambiar).toHaveBeenLastCalledWith('otra');
+  expect(mockCambiar).toHaveBeenLastCalledWith('secreto de otra');
 });
 
 it.each([
@@ -81,6 +91,8 @@ it('un código equivocado no se da por canjeado', async () => {
   const recuperacion = crearRecuperacionDeContrasena(DEPENDENCIAS);
 
   await expect(recuperacion.terminar(DATOS)).rejects.toThrow('no coincide');
+  // Se dice enseguida, sin hacer esperar a la contraseña.
+  expect(mockDerivar).not.toHaveBeenCalled();
   await expect(recuperacion.terminar(DATOS)).resolves.toBe(LISTO);
 
   expect(mockCanjear).toHaveBeenCalledTimes(2);

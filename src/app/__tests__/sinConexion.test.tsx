@@ -12,7 +12,12 @@ import * as AlmacenSeguro from 'expo-secure-store';
 import { ScrollView } from 'react-native';
 
 import { Icono } from '@shared/components/Icono';
-import { borrarCuentaLocal } from '@shared/services/auth/cuentaLocal';
+import {
+  borrarCuentaLocal,
+  guardarCuentaLocal,
+  leerCuentaLocal,
+} from '@shared/services/auth/cuentaLocal';
+import { derivarDeContrasena } from '@shared/services/crypto/contrasena';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
 import { DOMINIOS_CIFRADO } from '@shared/services/crypto/tipos';
 import {
@@ -26,10 +31,23 @@ import {
   guardarAjustesBloqueo,
   leerAjustesBloqueo,
 } from '@shared/services/seguridad/ajustesBloqueo';
+import { subirSobreRecuperacion } from '@shared/services/supabase/repositorioClaves';
+import { crearClienteRest } from '@shared/services/supabase/rest';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { Arranque } from '../Arranque';
+
+// Con los parámetros de verdad cada contraseña cuesta segundos.
+jest.mock('@shared/services/crypto/contrasena', () => {
+  const real = jest.requireActual('@shared/services/crypto/contrasena');
+  const { KDF_RAPIDO } = jest.requireActual('@shared/testing/llave');
+  return {
+    ...real,
+    derivarDeContrasena: (datos: object) =>
+      real.derivarDeContrasena({ ...datos, ajustesKdf: KDF_RAPIDO }),
+  };
+});
 
 const mockUsuario = { id: '11111111-1111-4111-8111-111111111111', email: 'ana@ejemplo.invalid' };
 type FilaSobre = Readonly<Record<string, unknown>>;
@@ -50,7 +68,11 @@ const mockServidor: {
   perfil: Record<string, unknown>;
   eliminacion: 'ninguna' | 'pedida' | 'ejecutada';
   diario: FilaDiario[];
-  contrasena: string;
+  /** Con lo que se entra. Nunca es la contraseña que escribe la persona. */
+  secreto: string;
+  recuperacion: Record<string, unknown> | null;
+  /** La próxima contraseña nueva no la acepta, por común. */
+  rechazaLaProxima: boolean;
   /** El que está en el correo de la persona, sin usar. */
   codigo: string | null;
 } = {
@@ -62,7 +84,9 @@ const mockServidor: {
   perfil: {},
   eliminacion: 'ninguna',
   diario: [],
-  contrasena: 'la-que-olvide',
+  secreto: '',
+  recuperacion: null,
+  rechazaLaProxima: false,
   codigo: null,
 };
 
@@ -86,7 +110,7 @@ jest.mock('@shared/services/supabase/clienteSupabase', () => ({
         return { error: null };
       },
       signInWithPassword: async ({ password }: { password: string }) => {
-        if (password !== mockServidor.contrasena) {
+        if (password !== mockServidor.secreto) {
           return { data: { user: null }, error: { code: 'invalid_credentials', status: 400 } };
         }
         Object.assign(mockServidor, { guardada: true, sesion: 'vigente' });
@@ -108,8 +132,11 @@ jest.mock('@shared/services/supabase/clienteSupabase', () => ({
         return { data: { session: {} }, error: null };
       },
       updateUser: async ({ password }: { password: string }) => {
-        if (password === 'contrasena') return { error: { code: 'weak_password', status: 422 } };
-        mockServidor.contrasena = password;
+        if (mockServidor.rechazaLaProxima) {
+          mockServidor.rechazaLaProxima = false;
+          return { error: { code: 'weak_password', status: 422 } };
+        }
+        mockServidor.secreto = password;
         return { error: null };
       },
       signOut: async () => ({ error: null }),
@@ -243,6 +270,8 @@ function guardarEnElServidor(
   datos: Record<string, unknown>,
 ): FilaDiario {
   const fila = {
+    // Postgres devuelve siempre la columna, aunque esté vacía.
+    deleted_at: null,
     ...previa,
     ...datos,
     version: (previa?.version ?? 0) + 1,
@@ -311,15 +340,39 @@ const servidor: typeof fetch = async (entrada, opciones) => {
     if (opciones?.method !== 'POST') return responder(mockServidor.sobres);
     mockServidor.sobres.push(...(JSON.parse(String(opciones.body)) as FilaSobre[]));
   }
+  if (ruta.startsWith('recovery_configurations')) {
+    if (opciones?.method === 'POST') mockServidor.recuperacion = JSON.parse(String(opciones.body));
+    return responder(mockServidor.recuperacion === null ? [] : [mockServidor.recuperacion]);
+  }
   return responder([]);
 };
 
+const CONTRASENA = 'lámpara violín montaña';
+
 async function crearCuentaEnElServidor(): Promise<readonly SobreClavePersistido[]> {
-  const { sobresClaves } = await inicializarCuenta({
+  const { secretoDeAcceso, llaveDeSobre } = await derivarDeContrasena({
+    correo: mockUsuario.email,
+    contrasena: CONTRASENA,
+  });
+  const { sobresClaves, sobreRecuperacion } = await inicializarCuenta({
     usuarioId: mockUsuario.id,
-    ajustesKdf: { algoritmo: 'argon2id', memoriaKiB: 256, iteraciones: 1, paralelismo: 1 },
+    llave: llaveDeSobre,
+  });
+  mockServidor.secreto = secretoDeAcceso;
+  await subirSobreRecuperacion({
+    rest: crearClienteRest({ proveerToken: async () => 't', url: 'https://x', claveAnonima: 'k' }),
+    usuarioId: mockUsuario.id,
+    sobreRecuperacion,
+    sustituye: false,
   });
   mockServidor.sobres = sobresClaves.map(comoFila);
+  // Lo mismo que queda en el teléfono después de entrar.
+  await guardarCuentaLocal({
+    usuario: { id: mockUsuario.id, correo: mockUsuario.email },
+    dispositivoId: 'dispositivo-1',
+    sobres: sobresClaves,
+    sobrePorSubir: null,
+  });
   return sobresClaves;
 }
 
@@ -330,7 +383,6 @@ function abrirDesdeCero(): { cerrar: () => void } {
     fase: 'comprobando',
     usuario: null,
     dispositivoId: null,
-    fraseRecuperacionPendiente: null,
   });
   const { unmount } = renderizar(<Arranque />);
   return { cerrar: () => unmount() };
@@ -358,7 +410,9 @@ beforeEach(async () => {
     perfil: {},
     eliminacion: 'ninguna',
     diario: [],
-    contrasena: 'la-que-olvide',
+    secreto: '',
+    recuperacion: null,
+    rechazaLaProxima: false,
     codigo: null,
   });
   Object.assign(mockAvisos, { permiso: 'undetermined', preguntas: 0 });
@@ -453,14 +507,20 @@ it.each([
 it('la clave de un módulo nuevo es la misma al volver a abrir', async () => {
   // Una cuenta de antes de que existieran los planes. La clave se creaba en
   // cada arranque y nunca llegaba al servidor: lo escrito se perdía.
-  mockServidor.sobres = mockServidor.sobres.filter(
-    (fila) => !String(fila.encrypted_key).includes('"planes"'),
-  );
+  const cuenta = await leerCuentaLocal();
+  if (cuenta === null) throw new Error('la cuenta debería estar en el teléfono');
+  const sobres = cuenta.sobres.filter(({ dominio }) => dominio !== 'planes');
+  await guardarCuentaLocal({ ...cuenta, sobres });
+  mockServidor.sobres = sobres.map(comoFila);
   const primera = abrirDesdeCero();
   await inicio();
-  const estrenada = claveDeDominio('planes').keyId;
+  // Se estrena por detrás, con la aplicación ya en pantalla.
+  const estrenada = await waitFor(() => claveDeDominio('planes').keyId);
   expect(mockServidor.sobres.map((fila) => fila.key_id)).toContain(estrenada);
   expect(mockServidor.sobres).toHaveLength(DOMINIOS_CIFRADO.length);
+  await waitFor(async () =>
+    expect((await leerCuentaLocal())?.sobres).toHaveLength(DOMINIOS_CIFRADO.length),
+  );
   primera.cerrar();
 
   mockServidor.red = false;
@@ -615,14 +675,15 @@ it('el nombre y los ajustes se cambian sin red, siguen al volver a abrir y llega
   await waitFor(() => expect(mockServidor.ajustes.theme).toBe('light'));
 });
 
+/** Arriba, y anotado aquí que lo está: cerrar entre las dos cosas es otro caso. */
+const haSubido = () =>
+  waitFor(() =>
+    expect(mockBase?.prepare('select estado from registros').all()).toEqual([
+      { estado: 'sincronizado' },
+    ]),
+  );
+
 describe('con otro dispositivo', () => {
-  /** Arriba, y anotado aquí que lo está: cerrar entre las dos cosas es otro caso. */
-  const haSubido = () =>
-    waitFor(() =>
-      expect(mockBase?.prepare('select estado from registros').all()).toEqual([
-        { estado: 'sincronizado' },
-      ]),
-    );
   const vinculo = (entidadId: string) => ({
     usuarioId: mockUsuario.id,
     tipoEntidad: 'journal_entries',
@@ -889,11 +950,28 @@ it('al cerrar sesión no queda en memoria nada de lo que se había leído', asyn
   await waitFor(() => expect(enMemoria()).not.toContain('Lo mío'));
 });
 
-describe('sin recordar la contraseña', () => {
+describe('entrar con la contraseña', () => {
+  const NUEVA = 'puente cometa naranja';
   const pulsar = async (name: string) =>
     fireEvent.press(await screen.findByRole('button', { name }));
   const escribir = (etiqueta: string, texto: string) =>
     fireEvent.changeText(screen.getByLabelText(etiqueta), texto);
+
+  /** Escribe algo con la aplicación de siempre, que sube al volver a abrirla. */
+  async function escribirDeAntes(): Promise<void> {
+    const primera = abrirDesdeCero();
+    fireEvent.press(await inicio());
+    await escribirEnElDiario('De antes');
+    primera.cerrar();
+    const segunda = abrirDesdeCero();
+    await haSubido();
+    segunda.cerrar();
+  }
+
+  function estrenarTelefono(): void {
+    (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen.clear();
+    mockBase = undefined;
+  }
 
   async function irAEntrar(): Promise<void> {
     mockServidor.guardada = false;
@@ -901,49 +979,96 @@ describe('sin recordar la contraseña', () => {
     abrirDesdeCero();
     await pulsar('Saltar');
     await pulsar('Ya tengo cuenta');
+    escribir('Correo electrónico', mockUsuario.email);
   }
 
-  it('se cambia con un código y el diario de antes sigue ahí', async () => {
-    const primera = abrirDesdeCero();
-    fireEvent.press(await inicio());
-    await escribirEnElDiario('De antes');
-    primera.cerrar();
+  async function cambiarla(): Promise<void> {
+    await pulsar('Olvidé mi contraseña');
+    await pulsar('Enviar código');
+    await screen.findByLabelText('Código del correo');
+    escribir('Código del correo', '24681357');
+    escribir('Contraseña nueva', NUEVA);
+    await pulsar('Cambiar contraseña');
+  }
 
+  it('en un teléfono nuevo basta con ella para leer lo de antes', async () => {
+    await escribirDeAntes();
+    estrenarTelefono();
     await irAEntrar();
-    escribir('Correo electrónico', mockUsuario.email);
+    escribir('Contraseña', CONTRASENA);
+    await pulsar('Iniciar sesión');
+
+    fireEvent.press(await inicio());
+    expect(await screen.findByText(/De antes/)).toBeTruthy();
+  });
+
+  it('si se olvida, se cambia con un código y el diario de antes sigue ahí', async () => {
+    await escribirDeAntes();
+    await irAEntrar();
     await pulsar('Olvidé mi contraseña');
     await pulsar('Enviar código');
     await screen.findByLabelText('Código del correo');
 
-    // Mal copiado, luego una contraseña que el servidor no acepta y luego bien:
-    // con el mismo código, que ya está gastado.
+    // Mal copiado, luego un rechazo del servidor y luego bien: con el mismo
+    // código, que ya está gastado.
     escribir('Código del correo', '11111111');
-    escribir('Contraseña nueva', 'contrasena');
+    escribir('Contraseña nueva', NUEVA);
     await pulsar('Cambiar contraseña');
     expect(await screen.findByText(/Ese código no coincide/)).toBeTruthy();
     escribir('Código del correo', '24681357');
+    mockServidor.rechazaLaProxima = true;
     await pulsar('Cambiar contraseña');
     expect(await screen.findByText(/más larga o menos común/)).toBeTruthy();
-    escribir('Contraseña nueva', 'una-que-recuerde');
     await pulsar('Cambiar contraseña');
 
     fireEvent.press(await inicio());
     expect(await screen.findByText(/De antes/)).toBeTruthy();
-    expect(mockServidor.contrasena).toBe('una-que-recuerde');
   });
 
-  it('una cuenta que se quedó sin claves las estrena y enseña su frase', async () => {
-    // Quien confirma el correo en el navegador vuelve a una cuenta vacía.
-    mockServidor.sobres = [];
+  it('en un teléfono nuevo hace falta también la anterior', async () => {
+    await escribirDeAntes();
+    estrenarTelefono();
     await irAEntrar();
-    escribir('Correo electrónico', mockUsuario.email);
-    escribir('Contraseña', 'la-que-olvide');
+    await cambiarla();
+
+    await screen.findByLabelText('Contraseña anterior');
+    escribir('Contraseña anterior', 'no era esta');
+    await pulsar('Abrir mi contenido');
+    expect(await screen.findByText(/Con esa contraseña no se abre/)).toBeTruthy();
+    escribir('Contraseña anterior', CONTRASENA);
+    await pulsar('Abrir mi contenido');
+
+    fireEvent.press(await inicio());
+    expect(await screen.findByText(/De antes/)).toBeTruthy();
+  });
+
+  it('y si tampoco se recuerda, la cuenta se puede seguir usando', async () => {
+    await escribirDeAntes();
+    estrenarTelefono();
+    await irAEntrar();
+    await cambiarla();
+    await pulsar('Empezar de nuevo');
+    await pulsar('Sí, empezar de nuevo');
+
+    fireEvent.press(await inicio());
+    await escribirEnElDiario('Página nueva');
+    expect(screen.queryByText(/De antes/)).toBeNull();
+    // Lo de antes no se ha borrado: sigue en el servidor, cerrado.
+    expect(mockServidor.diario).toHaveLength(1);
+    expect(mockServidor.diario[0]?.deleted_at).toBeNull();
+  });
+
+  it('una cuenta que se quedó sin claves las estrena al entrar', async () => {
+    // Quien confirma el correo en el navegador vuelve a una cuenta vacía.
+    Object.assign(mockServidor, { sobres: [], recuperacion: null });
+    estrenarTelefono();
+    await irAEntrar();
+    escribir('Contraseña', CONTRASENA);
     await pulsar('Iniciar sesión');
 
-    await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('mostrandoFrase'), {
-      timeout: 20_000,
-    });
-    expect(useEstadoSesion.getState().fraseRecuperacionPendiente?.split(' ')).toHaveLength(24);
+    fireEvent.press(await inicio());
+    await escribirEnElDiario('La primera');
     expect(mockServidor.sobres.length).toBeGreaterThan(0);
-  }, 30_000);
+    expect(mockServidor.recuperacion).not.toBeNull();
+  });
 });

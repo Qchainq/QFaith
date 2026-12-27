@@ -65,11 +65,17 @@ Compatible con Face ID, Touch ID, huella y PIN.
 
 ## Recuperación
 
-El usuario podrá recuperar su información mediante: inicio de sesión, clave de
-recuperación, respaldo cifrado.
+El usuario podrá recuperar su información con su correo y su contraseña. No hay
+frase ni clave de recuperación aparte (decisión del propietario del producto).
 
-Si pierde tanto la clave de recuperación como el acceso a su cuenta, la empresa
-no podrá descifrar los datos privados.
+De la contraseña salen, en el dispositivo, dos llaves independientes: una sirve
+para iniciar sesión y es lo único que recibe el servidor; la otra cierra la
+clave maestra y nunca sale. La contraseña misma no se envía a ningún sitio.
+
+Si olvida la contraseña puede cambiarla con un código que llega a su correo. En
+un dispositivo que ya tenía la clave no pierde nada; en uno nuevo hará falta
+también la anterior. Si no la recuerda y no conserva ningún dispositivo, la
+empresa no podrá descifrar los datos privados.
 
 ## Contraseñas
 

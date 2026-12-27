@@ -21,6 +21,17 @@ export const DOMINIOS_CIFRADO = [
 export type DominioCifrado = (typeof DOMINIOS_CIFRADO)[number];
 
 /**
+ * Una clave maestra de antes, cerrada con la de ahora.
+ *
+ * Existe solo en las cuentas donde alguien «empezó de nuevo» y después entró
+ * desde un teléfono que todavía tenía la anterior: así lo de antes se vuelve a
+ * poder leer.
+ */
+export const MAESTRA_ANTERIOR = 'maestra';
+
+export type DominioEnvuelto = DominioCifrado | typeof MAESTRA_ANTERIOR;
+
+/**
  * Datos que atan un criptograma a su registro concreto. Viajan como datos
  * autenticados adicionales (AAD): no se cifran, pero cualquier alteración
  * hace que el descifrado falle.
@@ -55,9 +66,11 @@ export interface ClaveContenido {
   readonly keyId: string;
   readonly dominio: DominioCifrado;
   readonly material: Uint8Array;
+  /** Las que ha tenido antes este dominio. Solo sirven para leer. */
+  readonly anteriores?: readonly ClaveContenido[];
 }
 
-/** Parámetros de derivación desde la frase de recuperación. */
+/** Con qué se derivó de la contraseña. No es secreto. */
 export interface ParametrosKdf {
   readonly algoritmo: 'argon2id';
   readonly memoriaKiB: number;
@@ -66,6 +79,7 @@ export interface ParametrosKdf {
   readonly salBase64: string;
 }
 
+/** La clave maestra cerrada con la contraseña. */
 export interface SobreRecuperacion {
   readonly envoltorioBase64: string;
   readonly nonceBase64: string;

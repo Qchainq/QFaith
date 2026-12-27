@@ -30,7 +30,11 @@ import {
 import { configuracion } from '@shared/constants/configuracion';
 
 import { crearRepositorioArchivos } from '@modules/archivos/repositories/repositorioArchivos';
-import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
+import {
+  claveDeDominio,
+  clavesDerivadas,
+  envoltoriosAnteriores,
+} from '@shared/services/keys/servicioClaves';
 
 import { sincronizarConEstado } from '../use-cases/sincronizarConEstado';
 
@@ -149,6 +153,7 @@ export function ProveedorSincronizacion({
         local: sincronizacion.almacenamientoLocal,
         claveMedios: () => claveDeDominio('medios'),
         claveEnvoltorio: () => clavesDerivadas().claveEnvoltorio,
+        envoltoriosAnteriores,
         claveHash: () => clavesDerivadas().claveHash,
       });
       await archivos.subirPendientes();

@@ -36,21 +36,12 @@ import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puerto
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { renderizar } from '@shared/testing/renderizar';
 import { Texto } from '@shared/components/Texto';
+import { llaveDePrueba } from '@shared/testing/llave';
 
 import { AvisosAlDia } from '../services/AvisosAlDia';
 import { ProveedorNotificaciones } from '../services/contextoNotificaciones';
 
 const USUARIO = 'usuario-1';
-
-// Argon2id de verdad con parámetros mínimos: lo que importa aquí no es el
-// coste del derivado sino que el hábito se cifre con **la misma clave** que
-// después usará el hook para leerlo.
-const KDF_RAPIDO = {
-  algoritmo: 'argon2id',
-  memoriaKiB: 256,
-  iteraciones: 1,
-  paralelismo: 1,
-} as const;
 
 /** Lo que el perfil devuelve. Solo hace falta el interruptor. */
 const mockAjustes = jest.fn();
@@ -129,7 +120,7 @@ beforeEach(async () => {
   (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen.clear();
   bloquear();
   await olvidarDispositivo();
-  await inicializarCuenta({ usuarioId: USUARIO, ajustesKdf: KDF_RAPIDO });
+  await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   useEstadoSesion
     .getState()
     .abrirSesion({ id: USUARIO, correo: 'ana@ejemplo.invalid' }, 'dispositivo-1');

@@ -6,6 +6,8 @@
     "volver": "Back",
     "reintentar": "Try again",
     "cargando": "Loading…",
+    "verContrasena": "Show password",
+    "ocultarContrasena": "Hide password",
     "marca": "QFaith"
   },
   "navegacion": {
@@ -58,23 +60,17 @@
   "seguridad": {
     "desbloquear": "Unlock",
     "desbloquearMotivo": "Unlock QFaith to see your private content.",
-    "fraseRecuperacionTitulo": "Your recovery phrase",
-    "fraseRecuperacionDescripcion": "These 24 words are the only way to recover your private content if you lose access. Keep them somewhere safe and don't share them with anyone.",
-    "fraseRecuperacionAviso": "No one else can recover them for you, not even us.",
     "generandoClaves": "Preparing your private space…",
-    "restaurando": "Restoring your content…",
-    "fraseRecuperacionInstruccion": "Write them down on paper and keep them where you'd keep an important document. Don't take a screenshot.",
-    "fraseRecuperacionYaLaGuarde": "I've saved them",
-    "verificacionTitulo": "Let's check you have them",
-    "verificacionDescripcion": "Type the words we ask for. That way we know you wrote them down correctly.",
-    "verificacionPalabra": "Word {{numero}}",
-    "verificacionErrorPalabra": "This word doesn't match. Please check your notes.",
-    "verificacionCorrecta": "All good. Your private content is protected.",
-    "verMiFrase": "Show my words again",
-    "restaurarTitulo": "Restore your content",
-    "restaurarDescripcion": "Type the 24 words of your recovery phrase, separated by spaces.",
-    "restaurarCampo": "Recovery phrase",
-    "restaurar": "Restore",
+    "abriendo": "Opening your content. This may take a moment.",
+    "restaurarTitulo": "Open what you already had",
+    "restaurarDescripcion": "Your new password is set. What you wrote before is still locked with the previous one: enter it and we'll open it.",
+    "restaurarCampo": "Previous password",
+    "restaurar": "Open my content",
+    "noLaRecuerdas": "Don't remember it?",
+    "enElOtroTelefono": "If you use QFaith on another phone, sign in there with your new password and then sign in here again. Everything will open without the previous one.",
+    "empezarDeNuevo": "Start over",
+    "empezarDeNuevoQuePasa": "Your account will stay, but empty. What you wrote before isn't deleted: it stays locked, and we can't open it either. If you later sign in from a phone that still has it, it will come back.",
+    "empezarDeNuevoConfirmar": "Yes, start over",
     "bloqueado": "QFaith is locked",
     "bloqueadoDescripcion": "Unlock to see your private content.",
     "noIdentificado": "We couldn't confirm it's you. Try again whenever you're ready."
@@ -90,9 +86,7 @@
       "claveInvalida": "We couldn't prepare your private space. Please try again.",
       "claveNoCorresponde": "We couldn't open this content on this device.",
       "envoltorioInvalido": "We couldn't set up your keys on this device.",
-      "descifradoFallido": "We couldn't open this content. It may be damaged.",
-      "fraseInvalida": "That recovery phrase isn't valid. Please check the words.",
-      "recuperacionFallida": "That phrase doesn't match this account."
+      "descifradoFallido": "We couldn't open this content. It may be damaged."
     },
     "sincronizacion": {
       "conflicto": "This item changed on another device. Choose which version to keep."
@@ -105,7 +99,8 @@
       "demasiadosIntentos": "Too many attempts in a row. Try again in a few minutes.",
       "sinConexion": "It looks like you're offline. This needs the internet; try again when you're connected.",
       "codigoNoValido": "That code doesn't match or no longer works. Check it or ask for another.",
-      "correoNoEnviado": "We couldn't send the email. Please try again later."
+      "correoNoEnviado": "We couldn't send the email. Please try again later.",
+      "contrasenaAnteriorNoAbre": "That password doesn't open it. Check it and try again."
     },
     "archivos": {
       "tipoNoAdmitido": "That kind of file can't be attached yet.",
@@ -146,9 +141,12 @@
     "olvideContrasena": "I forgot my password",
     "yaTengoCuenta": "I already have an account",
     "correoInvalido": "Please enter a valid email.",
-    "contrasenaCorta": "Your password needs at least 8 characters.",
+    "contrasenaCorta": "Use at least 12 characters. Three or four words you'll remember work well.",
+    "contrasenaFacil": "That one is easy to guess. Try three or four words only you would put together.",
+    "loQueCierra": "Your password also locks what you write, and we don't know it. If you forget it and lose your phone too, no one will be able to open it. Keep it somewhere safe.",
     "codigoInvalido": "The code is numbers only. Copy it just as it appears in the email.",
-    "dispositivoNuevo": "New phone? Sign in with your email and we'll ask for your 24 words next.",
+    "dispositivoNuevo": "New phone? Sign in with your email and password and your content will open here.",
+    "volverAEntrar": "Enter your password to open your content on this phone.",
     "recuperar": {
       "titulo": "Choose a new password",
       "pideCorreo": "Enter your account's email and we'll send you a code.",
@@ -157,7 +155,7 @@
       "pideCodigo": "If there's an account for {{correo}}, a code will arrive in a few minutes. Check your spam folder too.",
       "codigo": "Code from the email",
       "contrasenaNueva": "New password",
-      "quePasa": "Your content doesn't change. You'll be signed out on your other devices, and on a new phone we'll also ask for your 24 words.",
+      "quePasa": "You'll be signed out on your other devices. On a phone where you already used QFaith, you lose nothing. On a new one, we'll also ask for your previous password to open what you already wrote.",
       "cambiar": "Change password",
       "otroCodigo": "Send another code",
       "reenviado": "Done. Always use the most recent code you have.",

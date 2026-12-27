@@ -2,12 +2,15 @@
 //
 // La pantalla no habla con repositorios ni con servicios de infraestructura
 // (invariante 10): llama aquí. Y aquí se junta lo que en QFaith son dos cosas
-// separadas a propósito:
+// separadas a propósito, aunque la persona escriba una sola contraseña:
 //
-//   · La **identidad**, que vive en el servidor y se abre con la contraseña.
-//   · Las **claves**, que viven en el dispositivo y no se derivan de la
-//     contraseña. Cambiarla no descifra ni pierde nada, y quien se hiciera
-//     con ella vería sobres cerrados.
+//   · La **identidad**, que vive en el servidor y se abre con el secreto que
+//     sale de la contraseña.
+//   · Las **claves**, que viven en el dispositivo. Al servidor va una copia
+//     cerrada con otra llave que también sale de la contraseña y que él no ve.
+//
+// Por eso la contraseña basta para abrir la cuenta en otro teléfono, y por eso
+// quien la olvide y además pierda el teléfono no puede recuperar lo escrito.
 //
 // El orden importa. Al crear una cuenta, las claves se generan **después** de
 // tener sesión: si el servidor rechaza el alta a mitad, no queda una clave
@@ -26,23 +29,31 @@ import {
   registrar,
   sesionActual,
   tokenAcceso,
-  type Credenciales,
 } from '@shared/services/auth/servicioAutenticacion';
 import {
+  derivarDeContrasena,
+  type LlaveDeSobre,
+  type LlavesDeContrasena,
+} from '@shared/services/crypto/contrasena';
+import type { SobreRecuperacion } from '@shared/services/crypto/tipos';
+import {
+  abrirConContrasena,
   bloquear,
   bloquearTemporalmente,
+  cerrarConContrasena,
+  compararConSobre,
+  conservarClaveAnterior,
   crearClavesQueFaltan,
   desbloquear,
   incorporarSobres,
   inicializarCuenta,
   olvidarDispositivo,
   reabrir,
-  restaurarConFrase,
   type SobreClavePersistido,
 } from '@shared/services/keys/servicioClaves';
 import {
   descargarMaterialCuenta,
-  subirMaterialCuenta,
+  subirSobreRecuperacion,
   subirSobresDeClave,
 } from '@shared/services/supabase/repositorioClaves';
 import {
@@ -56,33 +67,39 @@ import { leerAjustesBloqueo } from '@shared/services/seguridad/ajustesBloqueo';
 import { pideIdentificarseAlAbrir } from '@shared/services/seguridad/bloqueoAutomatico';
 import type { UsuarioSesion } from '@shared/state/estadoSesion';
 
-/**
- * Qué debe hacer la interfaz a continuación.
- *
- * `mostrarFrase` solo aparece al crear una cuenta: es la única vez que la
- * frase existe fuera de la cabeza del usuario, y no se puede volver a
- * consultar.
- */
+import type { Credenciales } from './validacion';
+
+/** Qué debe hacer la interfaz a continuación. */
 export type SiguientePaso =
   | {
       readonly tipo: 'listo';
       readonly usuario: UsuarioSesion;
       /** UUID del dispositivo, que la sincronización necesita para atribuir cambios. */
       readonly dispositivoId: string;
-      /** Se abrió con lo que hay en el teléfono; falta `confirmarCuenta`. */
+      /** Queda algo por hablar con el servidor; falta `confirmarCuenta`. */
       readonly porConfirmar?: true;
     }
-  | {
-      readonly tipo: 'mostrarFrase';
-      readonly usuario: UsuarioSesion;
-      readonly frase: string;
-      readonly dispositivoId: string;
-    }
-  | { readonly tipo: 'restaurarConFrase'; readonly usuario: UsuarioSesion }
+  | ContrasenaAnterior
   /** Hay cuenta, pero antes de abrir nada tiene que identificarse. */
   | { readonly tipo: 'bloqueada'; readonly usuario: UsuarioSesion }
   | { readonly tipo: 'confirmarCorreo' }
+  /** Hay sesión, pero aquí no hay con qué abrir: hace falta la contraseña. */
+  | { readonly tipo: 'volverAEntrar'; readonly correo: string }
   | { readonly tipo: 'sinSesion' };
+
+/**
+ * La contraseña es la buena, pero el contenido sigue cerrado con la de antes.
+ *
+ * Pasa al cambiarla con «Olvidé mi contraseña» desde un teléfono que no tiene la
+ * clave. Lo que falta por hacer va en el propio paso porque necesita la llave
+ * nueva, y esa no debe pasar por el estado de la aplicación.
+ */
+export interface ContrasenaAnterior {
+  readonly tipo: 'contrasenaAnterior';
+  readonly conAnterior: (contrasena: string) => Promise<SiguientePaso>;
+  /** Deja cerrado lo que hubiera. Solo con confirmación expresa. */
+  readonly empezarDeNuevo: () => Promise<SiguientePaso>;
+}
 
 export interface DependenciasAcceso {
   readonly plataforma: Plataforma;
@@ -114,7 +131,9 @@ async function recordarCuenta(
   dispositivoId: string,
   sobres: readonly SobreClavePersistido[],
 ): Promise<void> {
-  await guardarCuentaLocal({ usuario, dispositivoId, sobres }).catch(() => undefined);
+  await guardarCuentaLocal({ usuario, dispositivoId, sobres, sobrePorSubir: null }).catch(
+    () => undefined,
+  );
 }
 
 /** Da de alta el dispositivo y devuelve el UUID con el que sincronizará. */
@@ -134,52 +153,50 @@ export async function registrarDispositivo(
  * Crea una cuenta nueva.
  *
  * Si el proyecto exige confirmar el correo, no hay sesión y no se puede
- * continuar: sin token no se pueden subir los sobres, y generar las claves
- * aquí dejaría al usuario con una cuenta que no puede recuperar.
+ * continuar: sin token no se pueden subir los sobres. Las claves se estrenan
+ * cuando vuelva y entre.
  */
 export async function crearCuenta(
   dependencias: DependenciasAcceso,
-  credenciales: Credenciales,
+  { correo, contrasena }: Credenciales,
 ): Promise<SiguientePaso> {
-  const alta = await registrar(credenciales);
+  const llaves = await derivarDeContrasena({ correo, contrasena });
+  const alta = await registrar({ correo, secreto: llaves.secretoDeAcceso });
   if (!alta.conSesion) {
     return { tipo: 'confirmarCorreo' };
   }
-
-  return estrenarCuenta(dependencias, alta.usuario, { aMedias: false });
+  return estrenarCuenta(dependencias, alta.usuario, llaves.llaveDeSobre, { sustituye: false });
 }
 
 /**
- * Da a una cuenta sus primeras claves y su frase.
+ * Da a una cuenta sus primeras claves.
  *
  * Normalmente al crearla, pero no siempre: quien tiene que confirmar el correo
- * no puede hasta que vuelve, y un alta puede cortarse a medias. Antes, esas
- * cuentas entraban y se quedaban en una pantalla que pedía 24 palabras que
- * nunca habían existido.
+ * no puede hasta que vuelve, y un alta puede cortarse a medias.
+ *
+ * **El sobre de recuperación va el último**, y nadie entra hasta que está. Con
+ * ese orden, un corte en cualquier punto deja una cuenta que se vuelve a
+ * estrenar sin que se pierda nada.
  */
 async function estrenarCuenta(
   dependencias: DependenciasAcceso,
   usuario: UsuarioSesion,
-  { aMedias }: { readonly aMedias: boolean },
+  llave: LlaveDeSobre,
+  { sustituye }: { readonly sustituye: boolean },
 ): Promise<SiguientePaso> {
   const rest = clienteDe(dependencias);
-  // Lo primero, porque puede fallar. Después de subir las claves ya no puede
-  // haber nada que se interponga entre la persona y su frase: la próxima vez se
-  // entraría sin verla, y nadie sabría que esa cuenta no se puede recuperar.
   const dispositivoId = await registrarDispositivo(dependencias, usuario.id);
-  const material = await inicializarCuenta({ usuarioId: usuario.id });
+  const { sobresClaves, sobreRecuperacion } = await inicializarCuenta({
+    usuarioId: usuario.id,
+    llave,
+  });
 
   try {
-    await subirMaterialCuenta({
-      rest,
-      usuarioId: usuario.id,
-      sobresClaves: material.sobresClaves,
-      sobreRecuperacion: material.sobreRecuperacion,
-      sustituyeRecuperacion: aMedias,
-    });
+    await subirSobresDeClave({ rest, usuarioId: usuario.id, sobresClaves });
+    await subirSobreRecuperacion({ rest, usuarioId: usuario.id, sobreRecuperacion, sustituye });
   } catch (causa) {
-    if (!(await llegaron(rest, material.sobresClaves))) {
-      // Sin material en el servidor, la cuenta no se podría recuperar en otro
+    if (!(await llego(rest, sobreRecuperacion))) {
+      // Sin material en el servidor, la cuenta no se podría abrir en otro
       // dispositivo. Es mejor deshacer las claves locales y que el usuario lo
       // intente otra vez que dejarle una cuenta a medias sin saberlo.
       await olvidarDispositivo();
@@ -187,89 +204,156 @@ async function estrenarCuenta(
     }
   }
 
-  await recordarCuenta(usuario, dispositivoId, material.sobresClaves);
-  return { tipo: 'mostrarFrase', usuario, frase: material.fraseRecuperacion, dispositivoId };
+  await recordarCuenta(usuario, dispositivoId, sobresClaves);
+  return { tipo: 'listo', usuario, dispositivoId };
 }
 
 /**
- * ¿Están estas claves en el servidor, aunque subirlas diera error?
+ * ¿Está este sobre en el servidor, aunque subirlo diera error?
  *
- * Pasa cuando la petición llega y lo que se pierde es la respuesta. Olvidarlas
- * entonces dejaría la cuenta cerrada con unas claves que ya no tiene nadie.
+ * Pasa cuando la petición llega y lo que se pierde es la respuesta. Olvidar las
+ * claves entonces dejaría la cuenta cerrada con unas que ya no tiene nadie.
  */
-async function llegaron(
-  rest: ClienteRest,
-  sobres: readonly SobreClavePersistido[],
-): Promise<boolean> {
+async function llego(rest: ClienteRest, sobre: SobreRecuperacion): Promise<boolean> {
   try {
-    const { sobresClaves } = await descargarMaterialCuenta({ rest });
-    const enElServidor = new Set(sobresClaves.map((sobre) => sobre.keyId));
-    return sobres.every((sobre) => enElServidor.has(sobre.keyId));
+    const { sobreRecuperacion } = await descargarMaterialCuenta({ rest });
+    return sobreRecuperacion?.envoltorioBase64 === sobre.envoltorioBase64;
   } catch {
     return false;
   }
 }
 
-/**
- * Entra con una cuenta existente.
- *
- * Si este dispositivo ya tiene la clave maestra, se desbloquea sin más. Si no
- * la tiene —instalación nueva, o el usuario cerró sesión y olvidó el
- * dispositivo— hace falta la frase: es el único camino por el que la clave
- * puede llegar aquí sin pasar en claro por el servidor.
- */
+/** Entra con una cuenta existente, en este teléfono o en uno nuevo. */
 export async function entrarConCuenta(
   dependencias: DependenciasAcceso,
-  credenciales: Credenciales,
+  { correo, contrasena }: Credenciales,
 ): Promise<SiguientePaso> {
-  const acceso = await iniciarSesionRemota(credenciales);
-  const rest = clienteDe(dependencias);
-
-  const material = await descargarMaterialCuenta({ rest });
-  if (material.porEstrenar) {
-    return estrenarCuenta(dependencias, acceso.usuario, {
-      aMedias: material.sobreRecuperacion !== null,
-    });
-  }
-  const abierta = await desbloquear(acceso.usuario.id, material.sobresClaves);
-  const nuevos = abierta ? await completarDominios(rest, acceso.usuario.id) : [];
-
-  const dispositivoId = await registrarDispositivo(dependencias, acceso.usuario.id);
-  if (abierta) {
-    await recordarCuenta(acceso.usuario, dispositivoId, [...material.sobresClaves, ...nuevos]);
-  }
-
-  return abierta
-    ? { tipo: 'listo', usuario: acceso.usuario, dispositivoId }
-    : { tipo: 'restaurarConFrase', usuario: acceso.usuario };
+  return entrarConLlaves(dependencias, correo, await derivarDeContrasena({ correo, contrasena }));
 }
 
-/** Restaura las claves en este dispositivo a partir de la frase. */
-export async function restaurarCuenta(
+/** Lo mismo con la contraseña ya derivada, que cuesta segundos. */
+export async function entrarConLlaves(
   dependencias: DependenciasAcceso,
-  frase: string,
+  correo: string,
+  { secretoDeAcceso, llaveDeSobre }: LlavesDeContrasena,
 ): Promise<SiguientePaso> {
-  const usuario = await sesionActual();
-  if (usuario === null) {
-    return { tipo: 'sinSesion' };
+  const { usuario } = await iniciarSesionRemota({ correo, secreto: secretoDeAcceso });
+  const abierta = await abrirConLlave(dependencias, usuario, llaveDeSobre);
+  if (abierta !== null) return abierta;
+
+  // Entre que se pregunta y se contesta pueden pasar minutos, y lo que se
+  // recomienda ahí es entrar desde el otro teléfono. Por eso las dos salidas
+  // miran antes si ya se abre con la contraseña nueva: empezar de nuevo sin
+  // mirarlo pisaría justo lo que la persona acaba de arreglar.
+  return {
+    tipo: 'contrasenaAnterior',
+
+    async conAnterior(anterior) {
+      const paso = await abrirConLlave(dependencias, usuario, llaveDeSobre);
+      if (paso !== null) return paso;
+
+      const { llaveDeSobre: deAntes } = await derivarDeContrasena({ correo, contrasena: anterior });
+      const { sobresClaves, sobreRecuperacion } = await descargarMaterialCuenta({
+        rest: clienteDe(dependencias),
+      });
+      const abre =
+        sobreRecuperacion !== null &&
+        (await abrirConContrasena({
+          usuarioId: usuario.id,
+          llave: deAntes,
+          sobreRecuperacion,
+          sobresClaves,
+        }));
+      const conLaNueva = abre ? await abrirConLlave(dependencias, usuario, llaveDeSobre) : null;
+      if (conLaNueva === null) {
+        throw errorAcceso('CONTRASENA_ANTERIOR_NO_ABRE', 'errores.cuenta.contrasenaAnteriorNoAbre');
+      }
+      return conLaNueva;
+    },
+
+    empezarDeNuevo: async () =>
+      (await abrirConLlave(dependencias, usuario, llaveDeSobre)) ??
+      estrenarCuenta(dependencias, usuario, llaveDeSobre, { sustituye: true }),
+  };
+}
+
+/**
+ * Abre el contenido de quien ya ha entrado, o `null` si esta contraseña no lo
+ * abre.
+ *
+ * Si el teléfono tiene la clave, se usa la suya y se aprovecha para dejar bien
+ * el servidor: es el único momento en que están a la vez la clave y la
+ * contraseña.
+ */
+async function abrirConLlave(
+  dependencias: DependenciasAcceso,
+  usuario: UsuarioSesion,
+  llave: LlaveDeSobre,
+): Promise<SiguientePaso | null> {
+  const rest = clienteDe(dependencias);
+  const usuarioId = usuario.id;
+  const { sobresClaves, sobreRecuperacion } = await descargarMaterialCuenta({ rest });
+  if (sobreRecuperacion === null) {
+    return estrenarCuenta(dependencias, usuario, llave, { sustituye: false });
   }
 
-  const material = await descargarMaterialCuenta({ rest: clienteDe(dependencias) });
-  if (material.sobreRecuperacion === null) {
-    throw errorAcceso('SIN_CONFIGURACION_RECUPERACION', 'errores.cifrado.recuperacionFallida');
+  let sobres = sobresClaves;
+  let sobrePorSubir: SobreRecuperacion | null = null;
+
+  if (!(await desbloquear(usuarioId, sobres))) {
+    if (
+      !(await abrirConContrasena({ usuarioId, llave, sobreRecuperacion, sobresClaves: sobres }))
+    ) {
+      return null;
+    }
+  } else {
+    switch (compararConSobre(llave, sobreRecuperacion)) {
+      case 'estaClave':
+        break;
+      case 'cerradoConOtra': {
+        // Se acaba de cambiar la contraseña. Hasta que el servidor tenga el
+        // sobre cerrado con la nueva, un teléfono nuevo pediría la de antes. Si
+        // no se puede subir ahora se guarda aquí y lo sube `confirmarCuenta`:
+        // más tarde ya no habrá contraseña con la que volver a hacerlo.
+        const nuevo = cerrarConContrasena(llave);
+        try {
+          await subirSobreRecuperacion({
+            rest,
+            usuarioId,
+            sobreRecuperacion: nuevo,
+            sustituye: true,
+          });
+        } catch {
+          sobrePorSubir = nuevo;
+        }
+        break;
+      }
+      case 'otraClave': {
+        // Alguien empezó de nuevo en otro teléfono, y este todavía tiene la
+        // clave de lo de antes. Primero se pone a salvo; si falla, no se entra
+        // y se vuelve a intentar.
+        const anterior = conservarClaveAnterior({ llave, sobreRecuperacion });
+        await subirSobresDeClave({ rest, usuarioId, sobresClaves: [anterior] });
+        sobres = [...sobres, anterior];
+        await abrirConContrasena({ usuarioId, llave, sobreRecuperacion, sobresClaves: sobres });
+      }
+    }
   }
 
-  await restaurarConFrase({
-    usuarioId: usuario.id,
-    frase,
-    sobreRecuperacion: material.sobreRecuperacion,
-    sobresClaves: material.sobresClaves,
+  const nuevos = await completarDominios(rest, usuarioId);
+  const dispositivoId = await registrarDispositivo(dependencias, usuarioId);
+  if (sobrePorSubir === null) {
+    await recordarCuenta(usuario, dispositivoId, [...sobres, ...nuevos]);
+    return { tipo: 'listo', usuario, dispositivoId };
+  }
+  // Aquí sí importa que se guarde: es la única copia de ese sobre.
+  await guardarCuentaLocal({
+    usuario,
+    dispositivoId,
+    sobres: [...sobres, ...nuevos],
+    sobrePorSubir,
   });
-
-  const dispositivoId = await registrarDispositivo(dependencias, usuario.id);
-  const nuevos = await completarDominios(clienteDe(dependencias), usuario.id);
-  await recordarCuenta(usuario, dispositivoId, [...material.sobresClaves, ...nuevos]);
-  return { tipo: 'listo', usuario, dispositivoId };
+  return { tipo: 'listo', usuario, dispositivoId, porConfirmar: true };
 }
 
 /**
@@ -310,27 +394,24 @@ async function completarDominios(
  *
  * **Se abre con lo que hay en el teléfono y no se espera a la red**
  * (invariante 4). Quien recibe `porConfirmar` llama después, con el contenido
- * ya en pantalla, a `confirmarCuenta`. Solo se pregunta al servidor si aquí no
- * hay con qué abrir: una instalación nueva, o la clave maestra perdida.
+ * ya en pantalla, a `confirmarCuenta`.
  *
- * No pide la contraseña si ya hay sesión guardada: lo que falta comprobar es
- * si el contenido privado se puede descifrar en este dispositivo.
+ * Si aquí no hay con qué abrir —se perdió la clave, o la última vez no se llegó
+ * a entrar del todo— se pide la contraseña, aunque haya sesión. Es la única que
+ * puede traer la clave, y entrar sin ella se saltaría lo que `abrirConLlave`
+ * tiene que dejar bien en el servidor.
  *
  * Con el bloqueo puesto se detiene **antes de abrir las claves**: pedir la
  * huella con el contenido ya descifrado sería solo una cortina. Quien ya se ha
  * identificado vuelve a llamar con `identificado`.
  */
-export async function reanudarSesion(
-  dependencias: DependenciasAcceso,
-  { identificado = false }: { readonly identificado?: boolean } = {},
-): Promise<SiguientePaso> {
-  const pideIdentificarse = async (usuarioId: string): Promise<boolean> =>
-    !identificado && pideIdentificarseAlAbrir(await leerAjustesBloqueo(usuarioId));
-
+export async function reanudarSesion({
+  identificado = false,
+}: { readonly identificado?: boolean } = {}): Promise<SiguientePaso> {
   const local = await leerCuentaLocal();
   if (local !== null) {
     const { usuario, dispositivoId, sobres } = local;
-    if (await pideIdentificarse(usuario.id)) {
+    if (!identificado && pideIdentificarseAlAbrir(await leerAjustesBloqueo(usuario.id))) {
       return { tipo: 'bloqueada', usuario };
     }
     if (await desbloquear(usuario.id, sobres)) {
@@ -338,32 +419,10 @@ export async function reanudarSesion(
     }
   }
 
-  // Desde aquí manda la sesión del servidor, también sobre de quién es la
-  // cuenta: la copia que no se ha podido abrir puede ser de otra persona.
   const usuario = await sesionActual();
-  if (usuario === null) {
-    return { tipo: 'sinSesion' };
-  }
-  if (await pideIdentificarse(usuario.id)) {
-    return { tipo: 'bloqueada', usuario };
-  }
-
-  const rest = clienteDe(dependencias);
-  const material = await descargarMaterialCuenta({ rest });
-  if (material.porEstrenar) {
-    return estrenarCuenta(dependencias, usuario, {
-      aMedias: material.sobreRecuperacion !== null,
-    });
-  }
-  const abierta = await desbloquear(usuario.id, material.sobresClaves);
-  if (!abierta) {
-    return { tipo: 'restaurarConFrase', usuario };
-  }
-  const nuevos = await completarDominios(rest, usuario.id);
-
-  const dispositivoId = await registrarDispositivo(dependencias, usuario.id);
-  await recordarCuenta(usuario, dispositivoId, [...material.sobresClaves, ...nuevos]);
-  return { tipo: 'listo', usuario, dispositivoId };
+  return usuario === null
+    ? { tipo: 'sinSesion' }
+    : { tipo: 'volverAEntrar', correo: usuario.correo };
 }
 
 /**
@@ -403,6 +462,15 @@ export async function confirmarCuenta(
     if (sesion.tipo === 'cerrada' || sesion.usuario.id !== usuario.id) return 'cerrada';
 
     const rest = clienteDe(dependencias);
+    const pendiente = await leerCuentaLocal();
+    if (pendiente?.usuario.id === usuario.id && pendiente.sobrePorSubir !== null) {
+      await subirSobreRecuperacion({
+        rest,
+        usuarioId: usuario.id,
+        sobreRecuperacion: pendiente.sobrePorSubir,
+        sustituye: true,
+      });
+    }
     const material = await descargarMaterialCuenta({ rest });
     incorporarSobres(material.sobresClaves);
     const nuevos = await completarDominios(rest, usuario.id);
@@ -446,25 +514,14 @@ export function bloquearSesion(): void {
  * reabrir y se sigue el camino del arranque.
  */
 export async function reabrirSesion(
-  dependencias: DependenciasAcceso,
   usuarioId: string,
 ): Promise<{ readonly tipo: 'reabierta' } | SiguientePaso> {
   if (await reabrir(usuarioId)) {
     return { tipo: 'reabierta' };
   }
-  return reanudarSesion(dependencias, { identificado: true });
+  return reanudarSesion({ identificado: true });
 }
 
-/**
- * Cierra la sesión sin borrar las claves de este dispositivo.
- *
- * Volver a entrar no debería obligar a escribir las 24 palabras, así que la
- * clave se queda en el almacén seguro. Lo que sí se descarta es el material
- * **en memoria**: dejarlo vivo significaría que el contenido privado sigue
- * descifrable en un dispositivo del que su dueño acaba de salir.
- *
- * Para borrar también la clave guardada está `olvidarEsteDispositivo`.
- */
 /**
  * Lo que hace falta para salir del todo.
  *
@@ -498,6 +555,17 @@ async function retirarAvisos(dependencias?: DependenciasSalida): Promise<void> {
   }
 }
 
+/**
+ * Cierra la sesión sin borrar las claves de este dispositivo.
+ *
+ * La clave se queda en el almacén seguro: es lo que permite que quien olvide la
+ * contraseña la cambie desde este teléfono sin perder nada. Lo que sí se
+ * descarta es el material **en memoria**: dejarlo vivo significaría que el
+ * contenido privado sigue descifrable en un dispositivo del que su dueño acaba
+ * de salir.
+ *
+ * Para borrar también la clave guardada está `olvidarEsteDispositivo`.
+ */
 export async function salir(dependencias?: DependenciasSalida): Promise<void> {
   bloquear();
   // Antes que nada que dependa de la red: es lo que impide que la cuenta se

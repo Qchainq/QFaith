@@ -22,8 +22,8 @@ import {
   entrarConCuenta,
   reabrirSesion,
   reanudarSesion,
-  restaurarCuenta,
   salir,
+  type ContrasenaAnterior,
   type DependenciasAcceso,
   type SiguientePaso,
 } from '@modules/autenticacion/use-cases/accesoACuenta';
@@ -31,6 +31,7 @@ import {
   crearRecuperacionDeContrasena,
   type PasoTrasContrasena,
 } from '@modules/autenticacion/use-cases/recuperarContrasena';
+import type { Credenciales } from '@modules/autenticacion/use-cases/validacion';
 import {
   limpiarCuentasEliminadas,
   type DependenciasLimpieza,
@@ -77,7 +78,6 @@ export function Arranque() {
   const olvidarContrasena = useEstadoSesion((estado) => estado.olvidarContrasena);
   const comenzarAltaDeCuenta = useEstadoSesion((estado) => estado.comenzarAltaDeCuenta);
   const comenzarRestauracion = useEstadoSesion((estado) => estado.comenzarRestauracion);
-  const prepararFrase = useEstadoSesion((estado) => estado.prepararFrase);
   const olvidarSesion = useEstadoSesion((estado) => estado.cerrarSesion);
   const abrirSesion = useEstadoSesion((estado) => estado.abrirSesion);
   const taparContenido = useEstadoSesion((estado) => estado.bloquear);
@@ -90,6 +90,9 @@ export function Arranque() {
   const [mensaje, setMensaje] = useState<Pick<AccionesAutenticacion, 'errorGeneral' | 'aviso'>>({});
   const [correoEscrito, setCorreoEscrito] = useState('');
   const [porConfirmar, setPorConfirmar] = useState(false);
+  // Lleva dentro la llave de la contraseña nueva: no va al estado global, y se
+  // suelta en cuanto se sale de la pantalla que la usa.
+  const contrasenaAnterior = useRef<ContrasenaAnterior | null>(null);
 
   // El arranque se comprueba una sola vez. Sin esto, cualquier redibujado
   // durante la comprobación la lanzaría otra vez.
@@ -157,18 +160,13 @@ export function Arranque() {
 
   const aplicarPaso = useCallback(
     (paso: SiguientePaso): void => {
+      contrasenaAnterior.current = paso.tipo === 'contrasenaAnterior' ? paso : null;
       switch (paso.tipo) {
         case 'listo':
           abrirSesion(paso.usuario, paso.dispositivoId);
           setPorConfirmar(paso.porConfirmar === true);
           return;
-        case 'mostrarFrase':
-          // La sesión no se abre hasta que confirma que la anotó: es la única
-          // vez que la frase existe fuera de su cabeza. Se hace en una sola
-          // actualización para que la fase no pase por `lista` ni un instante.
-          prepararFrase(paso.usuario, paso.frase, paso.dispositivoId);
-          return;
-        case 'restaurarConFrase':
+        case 'contrasenaAnterior':
           comenzarRestauracion();
           return;
         case 'bloqueada':
@@ -180,11 +178,17 @@ export function Arranque() {
           setMensaje({ aviso: 'errores.cuenta.correoSinConfirmar' });
           irASinSesion();
           return;
+        case 'volverAEntrar':
+          setModo('inicioSesion');
+          setCorreoEscrito(paso.correo);
+          setMensaje({ aviso: 'autenticacion.volverAEntrar' });
+          irASinSesion();
+          return;
         case 'sinSesion':
           irASinSesion();
       }
     },
-    [abrirSesion, arrancarBloqueada, comenzarRestauracion, irASinSesion, prepararFrase],
+    [abrirSesion, arrancarBloqueada, comenzarRestauracion, irASinSesion],
   );
 
   const mostrarError = useCallback((causa: unknown): void => {
@@ -201,7 +205,7 @@ export function Arranque() {
 
     void (async () => {
       try {
-        const paso = await reanudarSesion(DEPENDENCIAS);
+        const paso = await reanudarSesion();
         // Sin sesión guardada, primero se explica qué es la aplicación. Que
         // alguien vea el onboarding no revela nada de nadie.
         if (paso.tipo === 'sinSesion') {
@@ -222,8 +226,9 @@ export function Arranque() {
   }, [fase, aplicarPaso, irAOnboarding]);
 
   const enviarCredenciales = useCallback(
-    (credenciales: { correo: string; contrasena: string }): void => {
+    (credenciales: Credenciales): void => {
       setMensaje({});
+      setCorreoEscrito(credenciales.correo);
       setCargando(true);
       if (modo === 'registro') {
         comenzarAltaDeCuenta();
@@ -247,17 +252,12 @@ export function Arranque() {
     [modo, aplicarPaso, comenzarAltaDeCuenta, irASinSesion, mostrarError],
   );
 
-  // Si falla, lo dice la propia pantalla de restaurar. Recogerlo aquí lo
-  // guardaba para la de acceso, y quien escribía mal una palabra no veía nada.
-  const restaurar = useCallback(
-    async (frase: string): Promise<void> => {
-      setMensaje({});
-      const paso = await restaurarCuenta(DEPENDENCIAS, frase);
-      if (paso.tipo === 'sinSesion') {
-        setModo('inicioSesion');
-        setMensaje({ errorGeneral: 'errores.autenticacion' });
-      }
-      aplicarPaso(paso);
+  // Si falla, lo dice la propia pantalla: recogerlo aquí lo guardaría para la de
+  // acceso, y quien escribió mal la contraseña no vería nada.
+  const seguirDesde = useCallback(
+    async (que: (paso: ContrasenaAnterior) => Promise<SiguientePaso>): Promise<void> => {
+      if (contrasenaAnterior.current === null) return;
+      aplicarPaso(await que(contrasenaAnterior.current));
     },
     [aplicarPaso],
   );
@@ -288,7 +288,7 @@ export function Arranque() {
     // Sin saber de quién es la sesión no se abre nada, aunque la huella valga.
     if (!identificado || actual === null) return false;
 
-    const paso = await reabrirSesion(DEPENDENCIAS, actual.id);
+    const paso = await reabrirSesion(actual.id);
     if (paso.tipo !== 'reabierta') {
       aplicarPaso(paso);
       return true;
@@ -319,7 +319,9 @@ export function Arranque() {
       },
       crearRecuperacion: () => crearRecuperacionDeContrasena(DEPENDENCIAS),
       alRecuperarContrasena,
-      alRestaurar: restaurar,
+      alAbrirConAnterior: (contrasena) => seguirDesde((paso) => paso.conAnterior(contrasena)),
+      alEmpezarDeNuevo: () => seguirDesde((paso) => paso.empezarDeNuevo()),
+      alDejarDeRestaurar: () => aplicarPaso({ tipo: 'sinSesion' }),
       alDesbloquear: desbloquear,
       alCerrarSesion: cerrarSesion,
     }),
@@ -331,7 +333,8 @@ export function Arranque() {
       enviarCredenciales,
       olvidarContrasena,
       alRecuperarContrasena,
-      restaurar,
+      seguirDesde,
+      aplicarPaso,
       desbloquear,
       cerrarSesion,
     ],

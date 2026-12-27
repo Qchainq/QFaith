@@ -8,7 +8,6 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as AutenticacionLocal from 'expo-local-authentication';
 
 import { ErrorApp } from '@shared/errores/erroresApp';
-import { generarFraseRecuperacion } from '@shared/services/crypto/servicioCriptografia';
 import { guardarAjustesBloqueo } from '@shared/services/seguridad/ajustesBloqueo';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { renderizar } from '@shared/testing/renderizar';
@@ -19,7 +18,6 @@ const mockAcceso = {
   crearCuenta: jest.fn(),
   entrarConCuenta: jest.fn(),
   reanudarSesion: jest.fn(),
-  restaurarCuenta: jest.fn(),
   reabrirSesion: jest.fn(),
   bloquearSesion: jest.fn(),
   confirmarCuenta: jest.fn(),
@@ -30,7 +28,6 @@ jest.mock('@modules/autenticacion/use-cases/accesoACuenta', () => ({
   crearCuenta: (...args: never[]) => mockAcceso.crearCuenta(...args),
   entrarConCuenta: (...args: never[]) => mockAcceso.entrarConCuenta(...args),
   reanudarSesion: (...args: never[]) => mockAcceso.reanudarSesion(...args),
-  restaurarCuenta: (...args: never[]) => mockAcceso.restaurarCuenta(...args),
   reabrirSesion: (...args: never[]) => mockAcceso.reabrirSesion(...args),
   bloquearSesion: () => mockAcceso.bloquearSesion(),
   confirmarCuenta: (...args: never[]) => mockAcceso.confirmarCuenta(...args),
@@ -43,7 +40,7 @@ jest.mock('@modules/autenticacion/use-cases/recuperarContrasena', () => ({
 }));
 
 const USUARIO = { id: 'abc', correo: 'ana@ejemplo.invalid' };
-const CREDENCIALES = { correo: 'ana@ejemplo.invalid', contrasena: 'contrasena-larga' };
+const CREDENCIALES = { correo: 'ana@ejemplo.invalid', contrasena: 'lámpara violín montaña' };
 
 beforeEach(() => {
   useEstadoSesion.setState({
@@ -52,7 +49,6 @@ beforeEach(() => {
     // Sin esto se filtraba de una prueba a otra y el arranque montaba la
     // sincronización cuando no debía.
     dispositivoId: null,
-    fraseRecuperacionPendiente: null,
   });
   mockAcceso.reanudarSesion.mockResolvedValue({ tipo: 'sinSesion' });
   mockAcceso.reabrirSesion.mockResolvedValue({ tipo: 'reabierta' });
@@ -84,11 +80,13 @@ describe('primer arranque', () => {
     expect(useEstadoSesion.getState().usuario).toEqual(USUARIO);
   });
 
-  it('con sesión pero sin claves pide la frase', async () => {
-    mockAcceso.reanudarSesion.mockResolvedValue({ tipo: 'restaurarConFrase', usuario: USUARIO });
+  it('con sesión pero sin claves pide la contraseña, con el correo ya puesto', async () => {
+    mockAcceso.reanudarSesion.mockResolvedValue({ tipo: 'volverAEntrar', correo: USUARIO.correo });
     renderizar(<Arranque />);
 
-    await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('restaurando'));
+    expect(await screen.findByText(/para abrir tu contenido en este teléfono/)).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Iniciar sesión' })).toBeTruthy();
+    expect(screen.getByLabelText('Correo electrónico').props.value).toBe(USUARIO.correo);
   });
 
   it('si la comprobación falla, no deja al usuario en una pantalla de carga', async () => {
@@ -203,11 +201,10 @@ describe('cerrar sesión', () => {
 });
 
 describe('alta de cuenta', () => {
-  it('muestra la frase de recuperación al terminar', async () => {
+  it('al terminar entra, sin nada más que anotar', async () => {
     mockAcceso.crearCuenta.mockResolvedValue({
-      tipo: 'mostrarFrase',
+      tipo: 'listo',
       usuario: USUARIO,
-      frase: 'una frase de veinticuatro palabras',
       dispositivoId: 'dispositivo-1',
     });
     useEstadoSesion.setState({ fase: 'sinSesion' });
@@ -215,10 +212,10 @@ describe('alta de cuenta', () => {
 
     rellenarYEnviar();
 
-    await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('mostrandoFrase'));
-    expect(useEstadoSesion.getState().fraseRecuperacionPendiente).toBe(
-      'una frase de veinticuatro palabras',
-    );
+    await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('lista'));
+    expect(mockAcceso.crearCuenta).toHaveBeenCalledWith(expect.anything(), CREDENCIALES);
+    // Una cuenta recién creada ya está al día con el servidor.
+    expect(mockAcceso.confirmarCuenta).not.toHaveBeenCalled();
   });
 
   it('avisa cuando falta confirmar el correo y vuelve al acceso', async () => {
@@ -306,61 +303,73 @@ describe('desbloqueo', () => {
   });
 });
 
-describe('restauración', () => {
-  it('deja la sesión lista cuando la frase es correcta', async () => {
-    mockAcceso.restaurarCuenta.mockResolvedValue({
-      tipo: 'listo',
-      usuario: USUARIO,
-      dispositivoId: 'dispositivo-1',
+describe('contenido cerrado con la contraseña anterior', () => {
+  const conAnterior = jest.fn();
+  const empezarDeNuevo = jest.fn();
+  const LISTO = { tipo: 'listo', usuario: USUARIO, dispositivoId: 'dispositivo-1' };
+
+  async function llegar(): Promise<void> {
+    mockAcceso.entrarConCuenta.mockResolvedValue({
+      tipo: 'contrasenaAnterior',
+      conAnterior,
+      empezarDeNuevo,
     });
-    useEstadoSesion.setState({ fase: 'restaurando', usuario: USUARIO });
+    useEstadoSesion.setState({ fase: 'sinSesion' });
     renderizar(<Arranque />);
-
-    // La pantalla valida las 24 palabras antes de llamar al caso de uso.
-    fireEvent.changeText(
-      screen.getByLabelText('Frase de recuperación'),
-      generarFraseRecuperacion(),
-    );
-    fireEvent.press(screen.getByRole('button', { name: 'Restaurar' }));
-
-    await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('lista'));
-  });
-});
-
-describe('restauración que no sale', () => {
-  async function restaurar(): Promise<void> {
-    useEstadoSesion.setState({ fase: 'restaurando', usuario: USUARIO });
-    renderizar(<Arranque />);
-    fireEvent.changeText(
-      screen.getByLabelText('Frase de recuperación'),
-      generarFraseRecuperacion(),
-    );
-    fireEvent.press(screen.getByRole('button', { name: 'Restaurar' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Ya tengo cuenta' }));
+    fireEvent.changeText(screen.getByLabelText('Correo electrónico'), CREDENCIALES.correo);
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), CREDENCIALES.contrasena);
+    fireEvent.press(screen.getByRole('button', { name: 'Iniciar sesión' }));
+    fireEvent.changeText(await screen.findByLabelText('Contraseña anterior'), 'la de antes');
   }
 
-  it('una frase que no corresponde se dice ahí mismo', async () => {
-    // Se guardaba para la pantalla de acceso, que no estaba a la vista: quien
-    // se equivocaba en una palabra pulsaba y no pasaba nada.
-    mockAcceso.restaurarCuenta.mockRejectedValue(
+  const pulsar = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+
+  it('se abre con ella', async () => {
+    conAnterior.mockResolvedValue(LISTO);
+    await llegar();
+    pulsar('Abrir mi contenido');
+
+    await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('lista'));
+    expect(conAnterior).toHaveBeenCalledWith('la de antes');
+    expect(empezarDeNuevo).not.toHaveBeenCalled();
+  });
+
+  it('si no es esa, se dice ahí mismo', async () => {
+    // Guardarlo para la pantalla de acceso, que no está a la vista, dejaría a
+    // quien se equivoca pulsando sin que pase nada.
+    conAnterior.mockRejectedValue(
       new ErrorApp({
-        codigo: 'FRASE_INCORRECTA',
-        categoria: 'cifrado',
-        claveMensaje: 'errores.cifrado.recuperacionFallida',
+        codigo: 'CONTRASENA_ANTERIOR_NO_ABRE',
+        categoria: 'autenticacion',
+        claveMensaje: 'errores.cuenta.contrasenaAnteriorNoAbre',
         puedeReintentarse: false,
       }),
     );
-    await restaurar();
+    await llegar();
+    pulsar('Abrir mi contenido');
 
-    expect(await screen.findByText('La frase no corresponde a esta cuenta.')).toBeTruthy();
+    expect(await screen.findByText(/Con esa contraseña no se abre/)).toBeTruthy();
     expect(useEstadoSesion.getState().fase).toBe('restaurando');
   });
 
-  it('si la sesión caducó entretanto, explica por qué vuelve al acceso', async () => {
-    mockAcceso.restaurarCuenta.mockResolvedValue({ tipo: 'sinSesion' });
-    await restaurar();
+  it('o se empieza de nuevo', async () => {
+    empezarDeNuevo.mockResolvedValue(LISTO);
+    await llegar();
+    pulsar('Empezar de nuevo');
+    pulsar('Sí, empezar de nuevo');
 
-    expect(await screen.findByText(/Tu sesión ha caducado/)).toBeTruthy();
+    await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('lista'));
+    expect(empezarDeNuevo).toHaveBeenCalledTimes(1);
+    expect(conAnterior).not.toHaveBeenCalled();
+  });
+
+  it('o se deja para otro momento', async () => {
+    await llegar();
+    pulsar('Volver');
+
     expect(screen.getByRole('header', { name: 'Iniciar sesión' })).toBeTruthy();
+    expect(screen.getByLabelText('Correo electrónico').props.value).toBe(CREDENCIALES.correo);
   });
 });
 
@@ -379,11 +388,15 @@ describe('contraseña olvidada', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Cambiar contraseña' }));
   }
 
-  it('en un teléfono nuevo, después de cambiarla pide la frase', async () => {
-    mockTerminar.mockResolvedValue({ tipo: 'restaurarConFrase', usuario: USUARIO });
+  it('en un teléfono nuevo, después de cambiarla pide la anterior', async () => {
+    mockTerminar.mockResolvedValue({
+      tipo: 'contrasenaAnterior',
+      conAnterior: jest.fn(),
+      empezarDeNuevo: jest.fn(),
+    });
     await cambiarla();
 
-    await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('restaurando'));
+    expect(await screen.findByLabelText('Contraseña anterior')).toBeTruthy();
     expect(mockTerminar).toHaveBeenCalledWith(RECUPERADA);
   });
 

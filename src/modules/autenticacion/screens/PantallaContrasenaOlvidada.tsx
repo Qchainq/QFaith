@@ -7,21 +7,23 @@ import { useTranslation } from 'react-i18next';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
+import { CampoContrasena } from '@shared/components/CampoContrasena';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
 
+import { Espera } from '../components/Espera';
 import type {
   PasoTrasContrasena,
   RecuperacionDeContrasena,
 } from '../use-cases/recuperarContrasena';
 import {
   esquemaCodigo,
-  esquemaContrasena,
   esquemaCorreo,
   primerError,
+  revisarContrasenaNueva,
 } from '../use-cases/validacion';
 
 export interface PropsPantallaContrasenaOlvidada {
@@ -58,13 +60,11 @@ export function PantallaContrasenaOlvidada({
 
   const correoLeido = esquemaCorreo.safeParse(correo);
   const codigoLeido = esquemaCodigo.safeParse(codigo);
-  const contrasenaLeida = esquemaContrasena.safeParse(contrasena);
+  const falta = revisarContrasenaNueva(contrasena, correo);
 
   const tocar = (campo: Campo) => () => setTocados((previos) => [...previos, campo]);
-  const errorDe = (campo: Campo, leido: Parameters<typeof primerError>[0]) => {
-    const clave = tocados.includes(campo) ? primerError(leido) : null;
-    return clave === null ? {} : { error: t(clave) };
-  };
+  const errorDe = (campo: Campo, clave: string | null) =>
+    clave !== null && tocados.includes(campo) ? { error: t(clave) } : {};
 
   const intentar = async (
     que: 'pidiendo' | 'cambiando',
@@ -91,12 +91,12 @@ export function PantallaContrasenaOlvidada({
 
   const cambiar = () =>
     intentar('cambiando', async () => {
-      if (!correoLeido.success || !codigoLeido.success || !contrasenaLeida.success) return;
+      if (!correoLeido.success || !codigoLeido.success || falta !== null) return;
       alTerminar(
         await recuperacion.terminar({
           correo: correoLeido.data,
           codigo: codigoLeido.data,
-          contrasena: contrasenaLeida.data,
+          contrasena,
         }),
       );
     });
@@ -142,7 +142,7 @@ export function PantallaContrasenaOlvidada({
               keyboardType="email-address"
               textContentType="emailAddress"
               deshabilitado={ocupado !== null}
-              {...errorDe('correo', correoLeido)}
+              {...errorDe('correo', primerError(correoLeido))}
             />
 
             {aviso}
@@ -179,20 +179,17 @@ export function PantallaContrasenaOlvidada({
               autoComplete="one-time-code"
               autoCorrect={false}
               deshabilitado={ocupado !== null}
-              {...errorDe('codigo', codigoLeido)}
+              {...errorDe('codigo', primerError(codigoLeido))}
             />
 
-            <CampoTexto
+            <CampoContrasena
               etiqueta={t('autenticacion.recuperar.contrasenaNueva')}
               value={contrasena}
               onChangeText={setContrasena}
               onBlur={tocar('contrasena')}
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-              textContentType="newPassword"
+              nueva
               deshabilitado={ocupado !== null}
-              {...errorDe('contrasena', contrasenaLeida)}
+              {...errorDe('contrasena', falta)}
             />
 
             <Texto nivel="nota" tono="secundario">
@@ -203,12 +200,11 @@ export function PantallaContrasenaOlvidada({
 
             <Boton
               etiqueta={t('autenticacion.recuperar.cambiar')}
-              deshabilitado={
-                !codigoLeido.success || !contrasenaLeida.success || ocupado === 'pidiendo'
-              }
+              deshabilitado={!codigoLeido.success || falta !== null || ocupado === 'pidiendo'}
               cargando={ocupado === 'cambiando'}
               onPress={() => void cambiar()}
             />
+            {ocupado === 'cambiando' ? <Espera /> : null}
             <Boton
               etiqueta={t('autenticacion.recuperar.otroCodigo')}
               variante="texto"

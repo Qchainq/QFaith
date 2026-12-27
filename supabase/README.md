@@ -64,12 +64,29 @@ que no le sirve. Se hacen una vez por proyecto, en **Authentication**:
    trae Supabase es para pruebas: solo entrega a los miembros del equipo del
    proyecto y manda muy pocos correos por hora.
 3. **Sign In / Providers → Email.** Deja la caducidad del código en 3600
-   segundos, que es lo que dice el correo, y la longitud mínima de la
-   contraseña en 8, que es lo que pide la aplicación. El código puede tener de
-   6 a 10 cifras.
+   segundos, que es lo que dice el correo. El código puede tener de 6 a 10
+   cifras.
 
-Cambiar la contraseña no toca el contenido cifrado: en un teléfono nuevo se
-siguen pidiendo las 24 palabras.
+En un teléfono que ya usaba QFaith, cambiarla no pierde nada. En uno nuevo se
+pide también la anterior, que es la que cierra lo que ya estaba escrito.
+
+## Lo que Supabase llama «contraseña» no lo es
+
+La aplicación nunca envía la contraseña de la persona. Envía un secreto que saca
+de ella en el teléfono (`src/shared/services/crypto/contrasena.ts`), porque con
+la contraseña y el sobre que guarda `recovery_configurations` el servidor podría
+abrir el contenido. Tiene consecuencias en el panel:
+
+- **No se puede poner una contraseña a mano** desde Authentication → Users:
+  nadie podría entrar con ella. Lo mismo con las cuentas de
+  `supabase:verificar`, que entran por la API: no sirven para la aplicación.
+- **Las reglas del panel miran el secreto**, que siempre las cumple. La longitud
+  y las contraseñas comunes las comprueba la aplicación
+  (`src/modules/autenticacion/use-cases/validacion.ts`). La comprobación de
+  contraseñas filtradas de Supabase no sirve de nada aquí.
+- **Cambiar el correo de una cuenta la deja sin entrar**: el secreto depende de
+  él. No lo cambies desde el panel. La aplicación todavía no lo ofrece; cuando
+  lo haga tendrá que volver a derivar las llaves en el mismo paso.
 
 ## Probar en local
 

@@ -24,6 +24,7 @@ import {
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { Texto } from '@shared/components/Texto';
 import { renderizar } from '@shared/testing/renderizar';
+import { llaveDePrueba } from '@shared/testing/llave';
 
 import { ListaAdjuntos } from '../components/ListaAdjuntos';
 import { useAbrirArchivo, useAdjuntar, useAdjuntos, useRetirarAdjunto } from '../hooks/useArchivos';
@@ -31,20 +32,13 @@ import { useAbrirArchivo, useAdjuntar, useAdjuntos, useRetirarAdjunto } from '..
 const USUARIO = 'usuario-1';
 const MEMORIAL = 'memorial-1';
 const SECRETO = 'La última carta que me escribió mi padre.';
-const KDF_RAPIDO = {
-  algoritmo: 'argon2id',
-  memoriaKiB: 256,
-  iteraciones: 1,
-  paralelismo: 1,
-} as const;
-
 let servidor: ServidorEnMemoria;
 let sincronizacion: Sincronizacion;
 
 beforeEach(async () => {
   bloquear();
   await olvidarDispositivo();
-  await inicializarCuenta({ usuarioId: USUARIO, ajustesKdf: KDF_RAPIDO });
+  await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
 
   servidor = crearServidorEnMemoria();
   sincronizacion = crearSincronizacionDePrueba({

@@ -19,17 +19,11 @@ import {
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { renderizar } from '@shared/testing/renderizar';
+import { llaveDePrueba } from '@shared/testing/llave';
 
 import { BibliaContenedor } from '../screens/BibliaContenedor';
 
 const USUARIO = 'usuario-1';
-const KDF_RAPIDO = {
-  algoritmo: 'argon2id',
-  memoriaKiB: 256,
-  iteraciones: 1,
-  paralelismo: 1,
-} as const;
-
 // El texto público llega por REST. Se sirve desde aquí, con contenido
 // inventado: el proyecto no incrusta texto bíblico sin resolver su licencia.
 const mockPeticion = jest.fn();
@@ -46,7 +40,7 @@ let sincronizacion: Sincronizacion;
 beforeEach(async () => {
   bloquear();
   await olvidarDispositivo();
-  await inicializarCuenta({ usuarioId: USUARIO, ajustesKdf: KDF_RAPIDO });
+  await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
 
   const almacen = crearAlmacenEnMemoria();
   servidor = crearServidorEnMemoria();

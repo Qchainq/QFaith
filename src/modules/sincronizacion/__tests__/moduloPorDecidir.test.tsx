@@ -28,6 +28,7 @@ import type { PuertoRemoto } from '@shared/services/sync/puertoRemoto';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import { renderizar } from '@shared/testing/renderizar';
+import { llaveDePrueba } from '@shared/testing/llave';
 
 import { PorDecidirContenedor } from '../screens/PorDecidirContenedor';
 import { ProveedorSincronizacion } from '../services/contextoSincronizacion';
@@ -106,7 +107,7 @@ beforeEach(async () => {
   await olvidarDispositivo();
   await inicializarCuenta({
     usuarioId: USUARIO,
-    ajustesKdf: { algoritmo: 'argon2id', memoriaKiB: 256, iteraciones: 1, paralelismo: 1 },
+    llave: llaveDePrueba(),
   });
   servidor = crearServidorEnMemoria();
   movil = dispositivo(servidor, 'movil');

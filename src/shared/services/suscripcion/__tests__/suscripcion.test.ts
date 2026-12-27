@@ -216,7 +216,7 @@ describe('lo que no depende de haber pagado', () => {
     // eliminar contenido privado al expirar. Se comprueba la lista para que no
     // se encoja sin que nadie lo note.
     expect(SIEMPRE_DISPONIBLE).toContain('exportar el contenido');
-    expect(SIEMPRE_DISPONIBLE).toContain('restaurar la cuenta con la frase');
+    expect(SIEMPRE_DISPONIBLE).toContain('abrir la cuenta en otro teléfono');
     expect(SIEMPRE_DISPONIBLE).toContain('leer lo ya escrito');
     expect(SIEMPRE_DISPONIBLE).toContain('sincronizar entre dispositivos');
   });

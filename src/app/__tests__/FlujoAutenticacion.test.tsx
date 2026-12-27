@@ -1,14 +1,12 @@
 // El enrutado del arranque decide qué ve el usuario antes de que haya nada
 // descifrado. Un fallo aquí puede mostrar contenido privado sin desbloquear
 // o dejar a alguien atrapado sin salida, así que se prueba fase por fase.
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 
 import { renderizar } from '@shared/testing/renderizar';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 
 import { FlujoAutenticacion, type AccionesAutenticacion } from '../FlujoAutenticacion';
-
-const FRASE = Array.from({ length: 24 }, (_, i) => `palabra${i + 1}`).join(' ');
 
 function accionesDePrueba(): AccionesAutenticacion {
   return {
@@ -20,7 +18,9 @@ function accionesDePrueba(): AccionesAutenticacion {
     alOlvidarContrasena: jest.fn(),
     crearRecuperacion: () => ({ pedirCodigo: jest.fn(), terminar: jest.fn() }),
     alRecuperarContrasena: jest.fn(),
-    alRestaurar: jest.fn(async () => undefined),
+    alAbrirConAnterior: jest.fn(async () => undefined),
+    alEmpezarDeNuevo: jest.fn(async () => undefined),
+    alDejarDeRestaurar: jest.fn(),
     alCerrarSesion: jest.fn(async () => undefined),
     alDesbloquear: jest.fn(async () => true),
   };
@@ -32,11 +32,7 @@ function montar(acciones: AccionesAutenticacion = accionesDePrueba()) {
 }
 
 beforeEach(() => {
-  useEstadoSesion.setState({
-    fase: 'comprobando',
-    usuario: null,
-    fraseRecuperacionPendiente: null,
-  });
+  useEstadoSesion.setState({ fase: 'comprobando', usuario: null });
 });
 
 describe('cada fase muestra su pantalla', () => {
@@ -78,39 +74,13 @@ describe('cada fase muestra su pantalla', () => {
   });
 });
 
-describe('frase de recuperación', () => {
-  it('la muestra cuando está pendiente de confirmar', () => {
-    useEstadoSesion.setState({ fase: 'mostrandoFrase', fraseRecuperacionPendiente: FRASE });
-    montar();
-    expect(screen.getByText('palabra1')).toBeTruthy();
-  });
-
-  it('sin frase en memoria vuelve al acceso en lugar de quedarse en blanco', () => {
-    useEstadoSesion.setState({ fase: 'mostrandoFrase', fraseRecuperacionPendiente: null });
-    montar();
-    expect(screen.getAllByText('Crear cuenta').length).toBeGreaterThan(0);
-  });
-
-  it('al confirmarla, la frase deja de estar en memoria', () => {
-    useEstadoSesion.setState({ fase: 'mostrandoFrase', fraseRecuperacionPendiente: FRASE });
-    montar();
-
-    useEstadoSesion.getState().confirmarFraseGuardada();
-
-    expect(useEstadoSesion.getState().fraseRecuperacionPendiente).toBeNull();
-    expect(useEstadoSesion.getState().fase).toBe('lista');
-  });
-});
-
 describe('salidas sin callejones', () => {
-  it('quien estrena teléfono sabe que primero tiene que entrar', () => {
-    // Había un botón que llevaba a escribir las 24 palabras sin haber entrado.
-    // Sin sesión no se puede restaurar nada: al terminar volvía aquí, sin más.
+  it('quien estrena teléfono sabe que con entrar basta, y no tiene que repetir el correo', () => {
     useEstadoSesion.setState({ fase: 'sinSesion' });
     montar({ ...accionesDePrueba(), modo: 'inicioSesion' });
 
-    expect(screen.getByText(/Entra con tu correo y después/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Restaurar tu contenido' })).toBeNull();
+    expect(screen.getByText(/tu contenido se abrirá aquí/)).toBeTruthy();
+    expect(screen.getByLabelText('Correo electrónico').props.value).toBe('ana@ejemplo.invalid');
   });
 
   it('desde el acceso se llega a «Olvidé mi contraseña» con el correo ya escrito', () => {
@@ -133,13 +103,25 @@ describe('salidas sin callejones', () => {
     expect(useEstadoSesion.getState().fase).toBe('sinSesion');
   });
 
-  it('desde restaurar se puede volver atrás', () => {
+  it('desde la contraseña anterior se puede abrir, empezar de nuevo o volver', async () => {
     useEstadoSesion.setState({ fase: 'restaurando' });
-    montar();
+    const acciones = montar();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    fireEvent.changeText(screen.getByLabelText('Contraseña anterior'), 'la de antes');
+    await act(async () =>
+      fireEvent.press(screen.getByRole('button', { name: 'Abrir mi contenido' })),
+    );
+    expect(acciones.alAbrirConAnterior).toHaveBeenCalledWith('la de antes');
 
-    expect(useEstadoSesion.getState().fase).toBe('sinSesion');
+    fireEvent.press(screen.getByRole('button', { name: 'Empezar de nuevo' }));
+    await act(async () =>
+      fireEvent.press(screen.getByRole('button', { name: 'Sí, empezar de nuevo' })),
+    );
+    expect(acciones.alEmpezarDeNuevo).toHaveBeenCalledTimes(1);
+
+    // Volver no cambia solo de pantalla: hay que soltar la llave que se guardaba.
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    expect(acciones.alDejarDeRestaurar).toHaveBeenCalledTimes(1);
   });
 
   it('desde la pantalla de bloqueo se puede cerrar sesión', () => {
@@ -153,22 +135,5 @@ describe('salidas sin callejones', () => {
     // sesión del servidor y descartar las claves. Limitarse a cambiar de fase
     // dejaría el token vivo y el contenido descifrable.
     expect(acciones.alCerrarSesion).toHaveBeenCalled();
-  });
-});
-
-describe('cierre de sesión', () => {
-  it('olvida al usuario y cualquier frase pendiente', () => {
-    useEstadoSesion.setState({
-      fase: 'lista',
-      usuario: { id: 'abc', correo: 'ana@ejemplo.invalid' },
-      fraseRecuperacionPendiente: FRASE,
-    });
-
-    useEstadoSesion.getState().cerrarSesion();
-
-    const estado = useEstadoSesion.getState();
-    expect(estado.usuario).toBeNull();
-    expect(estado.fraseRecuperacionPendiente).toBeNull();
-    expect(estado.fase).toBe('sinSesion');
   });
 });

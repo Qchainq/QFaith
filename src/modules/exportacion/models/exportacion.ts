@@ -16,7 +16,7 @@
 //    y legible. La pantalla lo advierte antes de generarlo, no después.
 //
 // 2. **Nunca incluye claves.** Ni la maestra, ni las derivadas, ni las de
-//    dominio, ni la frase de recuperación, ni tokens. Alguien puede compartir
+//    dominio, ni la contraseña, ni tokens. Alguien puede compartir
 //    su exportación pensando que es «solo mi diario»; si llevara la clave
 //    dentro, estaría entregando también todo lo que suba en el futuro. Es la
 //    regla que más se comprueba en las pruebas de este módulo.
@@ -88,7 +88,8 @@ export const CAMPOS_PROHIBIDOS = [
   'claveBaseLocal',
   'material',
   'envoltorioBase64',
-  'fraseRecuperacion',
+  'contrasena',
+  'secretoDeAcceso',
   'access_token',
   'accessToken',
   'encrypted_payload',

@@ -1,11 +1,4 @@
-import {
-  esquemaCodigo,
-  esquemaContrasena,
-  esquemaCorreo,
-  esquemaCredenciales,
-  esquemaFraseRecuperacion,
-  primerError,
-} from '../validacion';
+import { esquemaCodigo, esquemaCorreo, primerError, revisarContrasenaNueva } from '../validacion';
 
 describe('correo', () => {
   it('acepta correos válidos y los normaliza', () => {
@@ -23,14 +16,46 @@ describe('correo', () => {
   });
 });
 
-describe('contraseña', () => {
-  it('exige al menos ocho caracteres', () => {
-    expect(esquemaContrasena.safeParse('1234567').success).toBe(false);
-    expect(esquemaContrasena.safeParse('12345678').success).toBe(true);
+describe('contraseña que se está eligiendo', () => {
+  const revisar = (contrasena: string) =>
+    revisarContrasenaNueva(contrasena, 'marisol@correo.invalid');
+
+  it.each([
+    'lámpara violín montaña',
+    'Puente7cometa!',
+    'рыба солнце стена',
+    'marisol canta en el coro',
+  ])('acepta «%s»', (contrasena) => {
+    expect(revisar(contrasena)).toBeNull();
   });
 
-  it('devuelve una clave de i18n y no un texto literal', () => {
-    expect(primerError(esquemaContrasena.safeParse('corta'))).toBe('autenticacion.contrasenaCorta');
+  it.each(['', '12345678', 'once letras'])('«%s» se queda corta', (contrasena) => {
+    expect(revisar(contrasena)).toBe('autenticacion.contrasenaCorta');
+  });
+
+  it('cuenta letras, no lo que ocupan', () => {
+    // Once emojis son veintidós unidades de texto.
+    expect(revisar('🌿'.repeat(11))).toBe('autenticacion.contrasenaCorta');
+  });
+
+  // La contraseña es lo único que cierra el contenido. Una de estas se prueba
+  // en el primer segundo.
+  it.each([
+    'aaaaaaaaaaaa',
+    'abababababab',
+    'contraseña123',
+    'Contraseña2026',
+    'password1234',
+    'marisol12345',
+    'Marisol.2026!',
+    'qfaith123456',
+    '123456789012',
+  ])('«%s» es fácil de adivinar', (contrasena) => {
+    expect(revisar(contrasena)).toBe('autenticacion.contrasenaFacil');
+  });
+
+  it('todavía sin correo, no se confunde', () => {
+    expect(revisarContrasenaNueva('lámpara violín montaña', '')).toBeNull();
   });
 });
 
@@ -46,42 +71,8 @@ describe('código del correo', () => {
   });
 });
 
-describe('credenciales', () => {
-  it('valida los dos campos a la vez', () => {
-    expect(
-      esquemaCredenciales.safeParse({ correo: 'ana@correo.invalid', contrasena: 'unaClaveLarga' })
-        .success,
-    ).toBe(true);
-    expect(
-      esquemaCredenciales.safeParse({ correo: 'no-vale', contrasena: 'unaClaveLarga' }).success,
-    ).toBe(false);
-  });
-});
-
-describe('frase de recuperación', () => {
-  const veinticuatro = Array.from({ length: 24 }, (_, i) => `palabra${i + 1}`).join(' ');
-
-  it('acepta 24 palabras y normaliza espacios y mayúsculas', () => {
-    const resultado = esquemaFraseRecuperacion.safeParse(
-      `  ${veinticuatro.toUpperCase().replace(/ /g, '    ')}  `,
-    );
-    expect(resultado.success).toBe(true);
-    expect(resultado.data).toBe(veinticuatro);
-  });
-
-  it('rechaza si sobran o faltan palabras', () => {
-    [`${veinticuatro} extra`, veinticuatro.split(' ').slice(0, 23).join(' '), ''].forEach(
-      (entrada) => {
-        const resultado = esquemaFraseRecuperacion.safeParse(entrada);
-        expect(resultado.success).toBe(false);
-        expect(primerError(resultado)).toBe('errores.cifrado.fraseInvalida');
-      },
-    );
-  });
-});
-
 describe('primerError', () => {
   it('devuelve null cuando la validación pasa', () => {
-    expect(primerError(esquemaContrasena.safeParse('contraseñaLarga'))).toBeNull();
+    expect(primerError(esquemaCodigo.safeParse('123456'))).toBeNull();
   });
 });

@@ -22,7 +22,7 @@ const DUENIO_CLAVE = 'qfaith.duenio_clave';
  * `WHEN_UNLOCKED_THIS_DEVICE_ONLY` impide que el valor viaje en una copia de
  * seguridad del sistema a otro dispositivo: la clave maestra solo puede
  * llegar a un dispositivo nuevo por el camino que hemos diseñado, que es la
- * frase de recuperación.
+ * contraseña.
  */
 const OPCIONES = {
   keychainAccessible: AlmacenSeguro.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
@@ -91,9 +91,9 @@ export async function guardarClaveMaestra(parametros: {
  * Devuelve la clave maestra **solo si es de este usuario**.
  *
  * Si el dispositivo guarda la clave de otra cuenta, devuelve null: quien
- * acaba de entrar tendrá que restaurar con su frase. Devolverla igualmente
+ * acaba de entrar abrirá la suya con su contraseña. Devolverla igualmente
  * cifraría su contenido con el material de otra persona, y ese contenido
- * sería ilegible al restaurar en cualquier otro dispositivo.
+ * sería ilegible en cualquier otro dispositivo.
  */
 export async function leerClaveMaestra(usuarioId: string): Promise<string | null> {
   const duenio = await AlmacenSeguro.getItemAsync(DUENIO_CLAVE, OPCIONES);
