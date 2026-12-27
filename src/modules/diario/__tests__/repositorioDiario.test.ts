@@ -298,9 +298,14 @@ describe('paginar', () => {
     // con un registro ilegible se saltaría una entrada legible al pasar a la
     // siguiente: se perdería de la vista sin que nadie lo notara.
     const { repositorio, almacen } = await conCinco();
+    // Se rompe **el que va primero en la página**, buscado por su fecha y no
+    // por su posición en el almacén. El almacén ordena por `actualizadoEn`, y
+    // las cinco entradas se crean en el mismo milisegundo: el empate hacía
+    // que `registros[0]` fuera una cualquiera, y la prueba fallaba una de
+    // cada tres veces sin que cambiara nada del código.
     const registros = await almacen.listar(TIPO_ENTIDAD);
-    const primero = registros[0];
-    if (primero === undefined) throw new Error('sin registros');
+    const primero = registros.find((registro) => registro.metadatos.entry_date === '2026-08-05');
+    if (primero === undefined) throw new Error('no está la entrada más reciente');
     await almacen.guardar({
       ...primero,
       sobre: { ...primero.sobre, encryptedPayload: 'sobre-roto' },
