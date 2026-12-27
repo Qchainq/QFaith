@@ -1,0 +1,648 @@
+// Lo que se estaba escribiendo sigue ahí al volver, en los formularios donde se
+// escribe largo.
+//
+// «Cerrar la aplicación» es aquí lo que hace el sistema: primero deja de estar
+// delante y luego desaparece. Lo que quede guardado, quedó en ese primer paso.
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
+
+import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
+import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
+import { OracionContenedor } from '@modules/oracion/screens/OracionContenedor';
+import { SermonesContenedor } from '@modules/sermones/screens/SermonesContenedor';
+import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
+import {
+  ProveedorSincronizacion,
+  type Sincronizacion,
+} from '@modules/sincronizacion/services/contextoSincronizacion';
+import es from '@shared/i18n/locales/es.json';
+import {
+  bloquear,
+  inicializarCuenta,
+  olvidarDispositivo,
+} from '@shared/services/keys/servicioClaves';
+import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
+import {
+  crearServidorEnMemoria,
+  type ServidorEnMemoria,
+} from '@shared/services/sync/__tests__/servidorEnMemoria';
+import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { esperarQueSeVaya } from '@shared/testing/desaparicion';
+import { llaveDePrueba } from '@shared/testing/llave';
+import { renderizar } from '@shared/testing/renderizar';
+
+import type { PorSeguir } from '../hooks/useBorradores';
+import type { TipoConBorrador } from '../models/borrador';
+
+const USUARIO = 'usuario-1';
+const { diario, oracion, memorial, sermones, borradores, salida } = es;
+
+const iglesia = {
+  misMembresias: async () => [
+    {
+      id: 'membresia-1',
+      church_id: 'iglesia-1',
+      user_id: USUARIO,
+      role: 'member',
+      membership_status: 'active',
+      joined_at: '2026-01-01T00:00:00.000Z',
+    },
+  ],
+  iglesiasPorId: async () => [
+    {
+      id: 'iglesia-1',
+      name: 'Iglesia de prueba',
+      slug: 'iglesia-de-prueba',
+      description: null,
+      city: null,
+      country_code: null,
+    },
+  ],
+  sermones: async () =>
+    ['Sobre la espera', 'Sobre el pan'].map((title, indice) => ({
+      id: `sermon-${indice + 1}`,
+      church_id: 'iglesia-1',
+      title,
+      speaker_name: null,
+      sermon_date: `2026-08-0${9 - indice}`,
+      public_summary: null,
+      bible_references: [],
+      audio_path: null,
+      video_url: null,
+      publication_status: 'published',
+    })),
+} as unknown as RepositorioIglesia;
+
+interface Modulo {
+  readonly nombre: string;
+  readonly tipo: TipoConBorrador;
+  readonly pantalla: (porSeguir?: PorSeguir) => ReactElement;
+  /** El botón de escribir algo nuevo. El último, si hay varios iguales. */
+  readonly nuevo: string;
+  /** Todos los campos de texto, y con qué rellenarlos. El primero es el que se lee en la lista. */
+  readonly campos: readonly (readonly [etiqueta: string, texto: string])[];
+}
+
+const MODULOS: readonly Modulo[] = [
+  {
+    nombre: 'el diario',
+    tipo: 'journal_entries',
+    pantalla: (porSeguir) => <DiarioContenedor porSeguir={porSeguir} />,
+    nuevo: diario.nueva,
+    campos: [
+      [diario.campoTitulo, 'Un día largo'],
+      [diario.campoCuerpo, 'Hemos andado hasta el río.'],
+      [diario.campoEtiquetas, 'campo, familia'],
+    ],
+  },
+  {
+    nombre: 'una oración',
+    tipo: 'prayers',
+    pantalla: (porSeguir) => <OracionContenedor porSeguir={porSeguir} />,
+    nuevo: oracion.nueva,
+    campos: [
+      [oracion.campoTitulo, 'Por el viaje'],
+      [oracion.campoDetalle, 'Salen el martes.'],
+      [oracion.campoPersonas, 'Ana, Luis'],
+    ],
+  },
+  {
+    nombre: 'un memorial',
+    tipo: 'memorials',
+    pantalla: (porSeguir) => <MemorialContenedor porSeguir={porSeguir} />,
+    nuevo: memorial.nuevo,
+    campos: [
+      [memorial.campoTitulo, 'Llegaron bien'],
+      [memorial.campoRelato, 'Llamaron desde la estación.'],
+      [memorial.campoPersonas, 'Ana, Luis'],
+      [memorial.campoFecha, '2026-08-04'],
+    ],
+  },
+  {
+    nombre: 'una nota de sermón',
+    tipo: 'sermon_notes',
+    pantalla: (porSeguir) => (
+      <SermonesContenedor repositorioIglesia={iglesia} porSeguir={porSeguir} />
+    ),
+    nuevo: sermones.nuevaNota,
+    campos: [
+      [sermones.campoTexto, 'La espera también es camino.'],
+      [sermones.campoDestacado, 'Despacio'],
+    ],
+  },
+];
+
+/** Solo se finge qué hora es: lo demás tiene que seguir corriendo. */
+const NO_FINGIR = [
+  'setTimeout',
+  'clearTimeout',
+  'setInterval',
+  'clearInterval',
+  'setImmediate',
+  'clearImmediate',
+  'nextTick',
+  'queueMicrotask',
+  'performance',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+] as const;
+
+let servidor: ServidorEnMemoria;
+let sincronizacion: Sincronizacion;
+const oyentes = new Set<(estado: AppStateStatus) => void>();
+
+beforeEach(async () => {
+  bloquear();
+  await olvidarDispositivo();
+  await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
+  servidor = crearServidorEnMemoria();
+  sincronizacion = crearSincronizacionDePrueba({ usuarioId: USUARIO, remoto: servidor });
+  useEstadoSesion
+    .getState()
+    .abrirSesion({ id: USUARIO, correo: 'ana@ejemplo.invalid' }, 'dispositivo-1');
+  oyentes.clear();
+  jest.mocked(AppState.addEventListener).mockImplementation((_tipo, oyente) => {
+    oyentes.add(oyente);
+    return { remove: () => oyentes.delete(oyente) };
+  });
+});
+afterEach(() => jest.restoreAllMocks());
+afterAll(() => useEstadoSesion.getState().cerrarSesion());
+
+const envuelta = (pantalla: ReactElement) => (
+  <ProveedorSincronizacion
+    usuarioId={USUARIO}
+    dispositivoId="dispositivo-1"
+    construir={construir}
+    sincronizarEnSegundoPlano={false}
+  >
+    {pantalla}
+  </ProveedorSincronizacion>
+);
+const construir = async (): Promise<Sincronizacion> => sincronizacion;
+const montar = (pantalla: ReactElement) => renderizar(envuelta(pantalla));
+
+const aMedias = () => sincronizacion.almacen.listarBorradores();
+const pulsar = async (nombre: string): Promise<void> => {
+  fireEvent.press((await screen.findAllByRole('button', { name: nombre })).at(-1)!);
+};
+const escribir = async (etiqueta: string, texto: string): Promise<void> => {
+  fireEvent.changeText(await screen.findByLabelText(etiqueta), texto);
+};
+const valorDe = (etiqueta: string): string => screen.getByLabelText(etiqueta).props.value;
+
+/** El sistema la cierra. Al dejar de estar delante ya tiene que haber quedado. */
+async function matar(montada: { unmount: () => void }): Promise<void> {
+  await act(async () => oyentes.forEach((oyente) => oyente('background')));
+  await waitFor(async () => expect((await aMedias()).length).toBeGreaterThan(0));
+  montada.unmount();
+}
+
+describe.each(MODULOS)('$nombre', ({ tipo, pantalla, nuevo, campos }) => {
+  const [[principal, leido] = ['', '']] = campos;
+  const rellenar = async (): Promise<void> => {
+    for (const [etiqueta, texto] of campos) await escribir(etiqueta, texto);
+  };
+  async function dejarNuevoAMedias(): Promise<void> {
+    const montada = montar(pantalla());
+    await pulsar(nuevo);
+    await rellenar();
+    await matar(montada);
+  }
+  async function guardarUno(): Promise<string> {
+    const montada = montar(pantalla());
+    await pulsar(nuevo);
+    await rellenar();
+    await pulsar('Guardar');
+    await screen.findByText(leido);
+    await waitFor(async () => expect(await aMedias()).toEqual([]));
+    montada.unmount();
+    const [registro] = await sincronizacion.almacen.listar(tipo);
+    return registro!.id;
+  }
+
+  it('lo que se escribía sigue ahí, entero, y se dice que falta guardarlo', async () => {
+    await dejarNuevoAMedias();
+
+    montar(pantalla());
+    await pulsar(nuevo);
+
+    expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
+    expect(campos.map(([etiqueta]) => [etiqueta, valorDe(etiqueta)])).toEqual(campos);
+  });
+
+  it('en el teléfono está cifrado, y no va a ningún otro sitio', async () => {
+    await dejarNuevoAMedias();
+
+    const guardado = await sincronizacion.almacen.obtenerBorrador(tipo, 'nuevo');
+    expect(guardado).not.toBeNull();
+    for (const [, texto] of campos) expect(JSON.stringify(guardado)).not.toContain(texto);
+    await sincronizacion.motor.sincronizar();
+    expect(servidor.filas()).toEqual([]);
+    expect(await sincronizacion.almacen.listar(tipo)).toEqual([]);
+  });
+
+  it('al guardar deja de estar a medias, y lo siguiente empieza en blanco', async () => {
+    await dejarNuevoAMedias();
+    montar(pantalla());
+    await pulsar(nuevo);
+    await screen.findByText(borradores.recuperado);
+
+    await pulsar('Guardar');
+
+    expect(await screen.findByText(leido)).toBeTruthy();
+    await waitFor(async () => expect(await aMedias()).toEqual([]));
+    await pulsar(nuevo);
+    expect((await screen.findByLabelText(principal)).props.value).toBe('');
+    expect(screen.queryByText(borradores.recuperado)).toBeNull();
+  });
+
+  it('quien sale sin guardar no se lo vuelve a encontrar', async () => {
+    await dejarNuevoAMedias();
+    montar(pantalla());
+    await pulsar(nuevo);
+    await screen.findByText(borradores.recuperado);
+
+    await pulsar('Cancelar');
+    await pulsar(salida.salir);
+
+    await waitFor(async () => expect(await aMedias()).toEqual([]));
+    await pulsar(nuevo);
+    expect((await screen.findByLabelText(principal)).props.value).toBe('');
+  });
+
+  it('quien duda y sigue editando no pierde la copia', async () => {
+    await dejarNuevoAMedias();
+    montar(pantalla());
+    await pulsar(nuevo);
+    await screen.findByText(borradores.recuperado);
+
+    await pulsar('Cancelar');
+    await pulsar(salida.seguir);
+
+    expect(valorDe(principal)).toBe(leido);
+    expect(await aMedias()).toHaveLength(1);
+  });
+
+  it('lo que se cambiaba en algo guardado vuelve a eso, y no a lo nuevo', async () => {
+    const id = await guardarUno();
+    const montada = montar(pantalla());
+    fireEvent.press(await screen.findByText(leido));
+    await escribir(principal, 'Corregido a medias');
+    await matar(montada);
+    expect(await aMedias()).toEqual([expect.objectContaining({ tipo, clave: id })]);
+
+    montar(pantalla());
+    await pulsar(nuevo);
+    expect((await screen.findByLabelText(principal)).props.value).toBe('');
+    await pulsar('Cancelar');
+    fireEvent.press(await screen.findByText(leido));
+
+    expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
+    expect(valorDe(principal)).toBe('Corregido a medias');
+    await pulsar('Guardar');
+    expect(await screen.findByText('Corregido a medias')).toBeTruthy();
+    // Se ha corregido el que había: no ha aparecido otro.
+    expect(await sincronizacion.almacen.listar(tipo)).toHaveLength(1);
+    await waitFor(async () => expect(await aMedias()).toEqual([]));
+  });
+
+  it('eliminarlo se lleva también lo que se estaba cambiando', async () => {
+    await guardarUno();
+    const montada = montar(pantalla());
+    fireEvent.press(await screen.findByText(leido));
+    await escribir(principal, 'Corregido a medias');
+    await matar(montada);
+
+    montar(pantalla());
+    fireEvent.press(await screen.findByText(leido));
+    await screen.findByText(borradores.recuperado);
+    await pulsar('Eliminar');
+
+    await esperarQueSeVaya(() => screen.queryByLabelText(principal));
+    await waitFor(async () => expect(await aMedias()).toEqual([]));
+  });
+
+  it('se puede ir derecho a terminarlo, sea nuevo o ya guardado', async () => {
+    const id = await guardarUno();
+    const editando = montar(pantalla());
+    fireEvent.press(await screen.findByText(leido));
+    await escribir(principal, 'Corregido a medias');
+    await matar(editando);
+    await dejarNuevoAMedias();
+
+    const primera = montar(pantalla({ clave: 'nuevo' }));
+    expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
+    expect(valorDe(principal)).toBe(leido);
+    expect(screen.queryByRole('button', { name: 'Eliminar' })).toBeNull();
+    primera.unmount();
+
+    montar(pantalla({ clave: id }));
+    expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
+    expect(valorDe(principal)).toBe('Corregido a medias');
+    expect(screen.getByRole('button', { name: 'Eliminar' })).toBeTruthy();
+    await pulsar('Guardar');
+    await waitFor(async () => expect(await aMedias()).toHaveLength(1));
+    expect(await sincronizacion.almacen.listar(tipo)).toHaveLength(1);
+  });
+
+  it('si lo que se editaba ya no está, lo escrito se guarda como nuevo', async () => {
+    const id = await guardarUno();
+    const montada = montar(pantalla());
+    fireEvent.press(await screen.findByText(leido));
+    await escribir(principal, 'Corregido a medias');
+    await matar(montada);
+    await sincronizacion.motor.registrarEliminacionLocal(tipo, id);
+
+    montar(pantalla({ clave: id }));
+    expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
+    // Lo que no se había tocado también vuelve: ya no queda de dónde sacarlo.
+    for (const [, texto] of campos.slice(1)) {
+      expect(screen.queryByDisplayValue(texto) ?? screen.queryByText(texto)).not.toBeNull();
+    }
+    await pulsar('Guardar');
+
+    expect(await screen.findByText('Corregido a medias')).toBeTruthy();
+    const [guardado, ...otros] = await sincronizacion.almacen.listar(tipo);
+    expect(otros).toEqual([]);
+    expect(guardado?.id).not.toBe(id);
+    await waitFor(async () => expect(await aMedias()).toEqual([]));
+  });
+
+  it('atendida la petición, cerrar el formulario no lo vuelve a abrir', async () => {
+    await dejarNuevoAMedias();
+    const peticion = { clave: 'nuevo' };
+    const montada = montar(pantalla(peticion));
+    await screen.findByText(borradores.recuperado);
+
+    await pulsar('Cancelar');
+    await pulsar(salida.salir);
+    montada.rerender(envuelta(pantalla(peticion)));
+    expect((await screen.findAllByRole('button', { name: nuevo })).length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText(principal)).toBeNull();
+
+    // Otra petición sí, aunque diga lo mismo.
+    montada.rerender(envuelta(pantalla({ clave: 'nuevo' })));
+    expect(await screen.findByLabelText(principal)).toBeTruthy();
+  });
+
+  it('con algo abierto, la petición no se lo lleva por delante', async () => {
+    const montada = montar(pantalla());
+    await pulsar(nuevo);
+    await escribir(principal, 'En esto estoy');
+
+    montada.rerender(envuelta(pantalla({ clave: 'otra-cosa' })));
+
+    expect(valorDe(principal)).toBe('En esto estoy');
+  });
+});
+
+describe('lo guardado cambió mientras había algo a medias', () => {
+  const [caso] = MODULOS;
+  const { pantalla, nuevo } = caso!;
+
+  /** Otra entrada con lo mismo menos lo que se cambie, como si llegara de otro teléfono. */
+  async function guardarYDejarAMedias(): Promise<string> {
+    const primera = montar(pantalla());
+    await pulsar(nuevo);
+    await escribir(diario.campoTitulo, 'Un día largo');
+    await escribir(diario.campoCuerpo, 'Como estaba.');
+    await pulsar('Guardar');
+    await screen.findByText('Un día largo');
+    await waitFor(async () => expect(await aMedias()).toEqual([]));
+    primera.unmount();
+    const [registro] = await sincronizacion.almacen.listar('journal_entries');
+    return registro!.id;
+  }
+  async function cambiarPorOtroLado(etiqueta: string, texto: string): Promise<void> {
+    // Con el borrador apartado, para poder editar la entrada sin él.
+    const clave = (await aMedias())[0]!.clave;
+    const borrador = (await sincronizacion.almacen.obtenerBorrador('journal_entries', clave))!;
+    await sincronizacion.almacen.quitarBorrador('journal_entries', clave);
+    const otra = montar(pantalla());
+    fireEvent.press(await screen.findByText('Un día largo'));
+    await escribir(etiqueta, texto);
+    await pulsar('Guardar');
+    await screen.findByRole('button', { name: nuevo });
+    await waitFor(async () => expect(await aMedias()).toEqual([]));
+    otra.unmount();
+    await sincronizacion.almacen.guardarBorrador(borrador);
+  }
+
+  beforeEach(async () => {
+    await guardarYDejarAMedias();
+    const montada = montar(pantalla());
+    fireEvent.press(await screen.findByText('Un día largo'));
+    await escribir(diario.campoCuerpo, 'Lo de este teléfono.');
+    await matar(montada);
+  });
+
+  it('en otra cosa: se quedan los dos cambios, sin molestar a nadie', async () => {
+    await cambiarPorOtroLado(diario.campoTitulo, 'Un día muy largo');
+
+    montar(pantalla());
+    fireEvent.press(await screen.findByText('Un día muy largo'));
+
+    expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
+    expect(valorDe(diario.campoTitulo)).toBe('Un día muy largo');
+    expect(valorDe(diario.campoCuerpo)).toBe('Lo de este teléfono.');
+  });
+
+  it('en lo mismo: se dice, y salir sin guardar deja lo otro', async () => {
+    await cambiarPorOtroLado(diario.campoCuerpo, 'Lo del otro teléfono.');
+
+    montar(pantalla());
+    fireEvent.press(await screen.findByText('Un día largo'));
+
+    expect(await screen.findByText(borradores.cambiado)).toBeTruthy();
+    expect(valorDe(diario.campoCuerpo)).toBe('Lo de este teléfono.');
+    await pulsar('Cancelar');
+    await pulsar(salida.salir);
+    expect(await screen.findByText('Lo del otro teléfono.')).toBeTruthy();
+  });
+});
+
+describe('cada formulario guarda también lo que no es texto', () => {
+  it('el tipo de una entrada y el día en que se empezó', async () => {
+    jest.useFakeTimers({ now: new Date('2026-08-10T23:50:00-05:00'), doNotFake: [...NO_FINGIR] });
+    const montada = montar(<DiarioContenedor />);
+    await pulsar(diario.nueva);
+    await escribir(diario.campoTitulo, 'Antes de dormir');
+    await escribir(diario.campoCuerpo, 'Gracias.');
+    await pulsar(`${diario.campoTipo}: ${diario.tipos.gratitude}`);
+    await matar(montada);
+
+    jest.setSystemTime(new Date('2026-08-11T07:00:00-05:00'));
+    montar(<DiarioContenedor />);
+    await pulsar(diario.nueva);
+    await screen.findByText(borradores.recuperado);
+    await pulsar('Guardar');
+
+    await screen.findByText('Antes de dormir');
+    jest.useRealTimers();
+    const [entrada] = await sincronizacion.almacen.listar('journal_entries');
+    expect(entrada?.metadatos).toMatchObject({
+      entry_date: '2026-08-10',
+      entry_type: 'gratitude',
+    });
+  });
+
+  it('la categoría de una petición, y el avance que no se llegó a anotar', async () => {
+    let montada = montar(<OracionContenedor />);
+    await pulsar(oracion.nueva);
+    await escribir(oracion.campoTitulo, 'Por el viaje');
+    await pulsar('Guardar');
+    fireEvent.press(await screen.findByText('Por el viaje'));
+    await pulsar(`${oracion.campoCategoria}: ${oracion.categorias.familia}`);
+    await escribir(oracion.campoAvance, 'Ya tienen los billetes.');
+    await matar(montada);
+
+    montada = montar(<OracionContenedor />);
+    fireEvent.press(await screen.findByText('Por el viaje'));
+    await screen.findByText(borradores.recuperado);
+    expect(valorDe(oracion.campoAvance)).toBe('Ya tienen los billetes.');
+    await pulsar(oracion.guardarAvance);
+    // Lo anotado ya no está a medias; la categoría, sí.
+    await waitFor(() => expect(valorDe(oracion.campoAvance)).toBe(''));
+    expect(screen.getByText(borradores.recuperado)).toBeTruthy();
+    await pulsar('Guardar');
+
+    await waitFor(async () => expect(await aMedias()).toEqual([]));
+    const [peticion] = await sincronizacion.almacen.listar('prayers');
+    expect(peticion?.metadatos).toMatchObject({ category_code: 'familia' });
+    expect(await sincronizacion.almacen.listar('prayer_updates')).toHaveLength(1);
+  });
+
+  it('de qué oración nació un memorial', async () => {
+    const respondida = (peticionId: string) => ({
+      peticionId,
+      titulo: 'Por el viaje',
+      relato: '',
+      personas: [],
+    });
+    const montada = montar(<MemorialContenedor borradorInicial={respondida('peticion-1')} />);
+    await escribir(memorial.campoRelato, 'Llegaron bien.');
+    await matar(montada);
+    const [{ clave } = { clave: '' }] = await aMedias();
+
+    // Otra oración respondida es otro memorial.
+    const otra = montar(<MemorialContenedor borradorInicial={respondida('peticion-2')} />);
+    expect((await screen.findByLabelText(memorial.campoRelato)).props.value).toBe('');
+    otra.unmount();
+
+    montar(<MemorialContenedor porSeguir={{ clave }} />);
+    expect(await screen.findByText(memorial.desdeOracion)).toBeTruthy();
+    await pulsar('Guardar');
+    await screen.findByText('Por el viaje');
+    const [guardado] = await sincronizacion.almacen.listar('memorials');
+    expect(guardado?.metadatos).toMatchObject({ prayer_id: 'peticion-1' });
+  });
+
+  it('las frases ya añadidas a una nota, y a qué sermón pertenece', async () => {
+    const enSermones = (porSeguir?: PorSeguir) => (
+      <SermonesContenedor repositorioIglesia={iglesia} porSeguir={porSeguir} />
+    );
+    const escribirSobre = async (indice: number): Promise<void> => {
+      await screen.findByText('Sobre el pan');
+      fireEvent.press(screen.getAllByRole('button', { name: sermones.nuevaNota })[indice]!);
+      await screen.findByLabelText(sermones.campoTexto);
+    };
+    const montada = montar(enSermones());
+    await escribirSobre(0);
+    await escribir(sermones.campoTexto, 'Despacio.');
+    await escribir(sermones.campoDestacado, 'También es camino');
+    await pulsar(sermones.anadirDestacado);
+    await matar(montada);
+    const [{ clave } = { clave: '' }] = await aMedias();
+
+    // La nota de otro sermón, y la suelta, empiezan en blanco.
+    const otra = montar(enSermones());
+    await escribirSobre(1);
+    expect(valorDe(sermones.campoTexto)).toBe('');
+    await pulsar('Cancelar');
+    await escribirSobre(2);
+    expect(valorDe(sermones.campoTexto)).toBe('');
+    otra.unmount();
+
+    montar(enSermones({ clave }));
+    expect(await screen.findByText('También es camino')).toBeTruthy();
+    await pulsar('Guardar');
+    await screen.findByText('Despacio.');
+    const [nota] = await sincronizacion.almacen.listar('sermon_notes');
+    expect(nota?.metadatos).toMatchObject({ sermon_id: 'sermon-1' });
+  });
+});
+
+describe('cuando algo no se puede', () => {
+  const dejarAMedias = async (): Promise<void> => {
+    const montada = montar(<DiarioContenedor />);
+    await pulsar(diario.nueva);
+    await escribir(diario.campoTitulo, 'Un día largo');
+    await matar(montada);
+  };
+
+  it('lo que no se abre se dice, y se puede dejar de ver', async () => {
+    await dejarAMedias();
+    const { almacen } = sincronizacion;
+    const guardado = (await almacen.obtenerBorrador('journal_entries', 'nuevo'))!;
+    await almacen.guardarBorrador({
+      ...guardado,
+      sobre: { ...guardado.sobre, encryptedPayload: guardado.sobre.nonce },
+    });
+
+    montar(<DiarioContenedor />);
+    await pulsar(diario.nueva);
+    expect(await screen.findByText(borradores.ilegible)).toBeTruthy();
+    await pulsar(borradores.descartar);
+
+    expect(screen.queryByText(borradores.ilegible)).toBeNull();
+    await waitFor(async () => expect(await aMedias()).toEqual([]));
+  });
+
+  it('si no se puede leer lo que había, se dice en vez de enseñarlo vacío', async () => {
+    await dejarAMedias();
+    jest
+      .spyOn(sincronizacion.almacen, 'obtenerBorrador')
+      .mockRejectedValueOnce(new Error('disco roto'));
+
+    montar(<DiarioContenedor />);
+    await pulsar(diario.nueva);
+    expect(await screen.findByText(es.errores.cargar)).toBeTruthy();
+    expect(screen.queryByLabelText(diario.campoTitulo)).toBeNull();
+    await pulsar(es.comun.reintentar);
+
+    expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
+  });
+
+  it('sin sitio para la copia se puede seguir escribiendo y guardando', async () => {
+    jest
+      .spyOn(sincronizacion.almacen, 'guardarBorrador')
+      .mockRejectedValue(new Error('disco lleno'));
+    montar(<DiarioContenedor />);
+    await pulsar(diario.nueva);
+    await escribir(diario.campoTitulo, 'Un día largo');
+    await escribir(diario.campoCuerpo, 'Hasta el río.');
+    await act(async () => oyentes.forEach((oyente) => oyente('background')));
+
+    await pulsar('Guardar');
+
+    expect(await screen.findByText('Un día largo')).toBeTruthy();
+  });
+
+  it('si no se puede quitar la copia, lo guardado sigue guardado', async () => {
+    await dejarAMedias();
+    jest
+      .spyOn(sincronizacion.almacen, 'quitarBorrador')
+      .mockRejectedValue(new Error('disco lleno'));
+    montar(<DiarioContenedor />);
+    await pulsar(diario.nueva);
+    await screen.findByText(borradores.recuperado);
+    await escribir(diario.campoCuerpo, 'Hasta el río.');
+
+    await pulsar('Guardar');
+
+    expect(await screen.findByText('Un día largo')).toBeTruthy();
+    expect(screen.queryByText(es.errores.guardar)).toBeNull();
+  });
+});

@@ -61,6 +61,21 @@ export interface BorradorEntrada extends ContenidoPrivado {
   readonly protegidaConArca?: boolean;
 }
 
+/**
+ * Lo que hay en el formulario, tal como se escribe: las etiquetas, en una línea.
+ *
+ * Lleva el día porque lo que se empezó anoche y se termina hoy es de anoche.
+ */
+export const esquemaFormularioEntrada = z.object({
+  titulo: z.string(),
+  cuerpo: z.string(),
+  etiquetas: z.string(),
+  tipo: z.enum(TIPOS_ENTRADA),
+  fecha: z.string(),
+});
+
+export type FormularioEntrada = z.infer<typeof esquemaFormularioEntrada>;
+
 /** Formato de fecha que acepta la columna `entry_date`. */
 export const esquemaFecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'diario.errores.fechaInvalida');
 

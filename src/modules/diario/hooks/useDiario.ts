@@ -81,6 +81,11 @@ export function unirPaginas(paginas: readonly Lectura[]): {
   };
 }
 
+/** Una sola entrada, para quien llega a ella sin pasar por la lista. */
+export function useBuscarEntrada(): (id: string) => Promise<EntradaDiario | null> {
+  return useRepositorioDiario().obtener;
+}
+
 export function useGuardarEntrada() {
   const repositorio = useRepositorioDiario();
   const { usuarioId } = useSincronizacion();

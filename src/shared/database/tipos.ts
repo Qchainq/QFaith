@@ -104,6 +104,21 @@ export interface Descarga {
 }
 
 /**
+ * Lo que se estaba escribiendo y todavía no se ha guardado.
+ *
+ * Tampoco es un registro: nadie ha decidido guardarlo, así que no pasa por el
+ * motor ni se sube nunca. Va cifrado como lo que acabará siendo.
+ */
+export interface BorradorLocal {
+  /** El tipo de contenido que se escribe. */
+  readonly tipo: string;
+  /** Qué formulario: el del registro que se edita, o el de uno nuevo. */
+  readonly clave: string;
+  readonly sobre: SobreCifrado;
+  readonly guardadoEn: string;
+}
+
+/**
  * Puerto de persistencia local.
  *
  * Existe como interfaz para que la lógica de sincronización se pueda probar
@@ -139,5 +154,12 @@ export interface AlmacenLocal {
   /** Una descarga nueva sustituye a la que hubiera de lo mismo. */
   guardarDescarga(descarga: Descarga): Promise<void>;
   listarDescargas(tipo: string): Promise<readonly Descarga[]>;
+  /** Sustituye al que hubiera del mismo formulario. */
+  guardarBorrador(borrador: BorradorLocal): Promise<void>;
+  obtenerBorrador(tipo: string, clave: string): Promise<BorradorLocal | null>;
+  /** Cuáles hay, sin lo que llevan dentro. Los más recientes, primero. */
+  listarBorradores(): Promise<readonly Omit<BorradorLocal, 'sobre'>[]>;
+  /** Lo borra del todo: nunca llegó a ser contenido, no va a la papelera. */
+  quitarBorrador(tipo: string, clave: string): Promise<void>;
   vaciar(): Promise<void>;
 }

@@ -1,11 +1,13 @@
 // Escribir o editar una entrada del diario.
 //
-// El texto vive en el estado del componente hasta que se guarda; a partir de
-// ahí solo existe cifrado. Nada de lo que se escribe aquí pasa por un log, por
-// analítica ni por el título de una pantalla (invariante 2).
-import { useState } from 'react';
+// El texto vive en el estado del componente hasta que se guarda; fuera de ahí
+// solo existe cifrado, también el borrador. Nada de lo que se escribe aquí pasa
+// por un log, por analítica ni por el título de una pantalla (invariante 2).
 import { useTranslation } from 'react-i18next';
 
+import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
+import { useFormulario } from '@modules/borradores/hooks/useFormulario';
+import type { AMedias } from '@modules/borradores/models/borrador';
 import { AccionesFormulario } from '@shared/components/AccionesFormulario';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Opciones } from '@shared/components/Opciones';
@@ -14,19 +16,20 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { useIntento } from '@shared/errores/fallos';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
-import { useHayCambios } from '@shared/navigation/salida';
 
 import {
   fechaDeHoy,
   TIPOS_ENTRADA,
   type BorradorEntrada,
   type EntradaDiario,
-  type TipoEntrada,
+  type FormularioEntrada,
 } from '../models/entradaDiario';
 
 export interface PropsPantallaEntradaDiario {
   /** Ausente al crear una entrada nueva. */
   readonly entrada?: EntradaDiario;
+  /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
+  readonly aMedias?: AMedias<FormularioEntrada>;
   readonly guardando?: boolean;
   readonly alGuardar: (borrador: BorradorEntrada) => Promise<void>;
   readonly alCancelar: () => void;
@@ -42,6 +45,7 @@ const separarEtiquetas = (texto: string): string[] =>
 
 export function PantallaEntradaDiario({
   entrada,
+  aMedias,
   guardando = false,
   alGuardar,
   alCancelar,
@@ -50,14 +54,20 @@ export function PantallaEntradaDiario({
   const { t } = useTranslation();
   const legible = useFechaLegible();
 
-  const [titulo, setTitulo] = useState(entrada?.titulo ?? '');
-  const [cuerpo, setCuerpo] = useState(entrada?.cuerpo ?? '');
-  const [etiquetas, setEtiquetas] = useState((entrada?.etiquetas ?? []).join(', '));
-  const [tipo, setTipo] = useState<TipoEntrada>(entrada?.tipo ?? 'general');
+  const formulario = useFormulario<FormularioEntrada>({
+    partida: {
+      titulo: entrada?.titulo ?? '',
+      cuerpo: entrada?.cuerpo ?? '',
+      etiquetas: (entrada?.etiquetas ?? []).join(', '),
+      tipo: entrada?.tipo ?? 'general',
+      fecha: entrada?.fecha ?? fechaDeHoy(),
+    },
+    esNuevo: entrada === undefined,
+    aMedias,
+  });
+  const { valores, cambiar, sinGuardar, descartar } = formulario;
+  const { titulo, cuerpo, etiquetas, tipo, fecha } = valores;
   const { error, intentar } = useIntento();
-  const sinGuardar = useHayCambios({ titulo, cuerpo, etiquetas, tipo });
-
-  const fecha = entrada?.fecha ?? fechaDeHoy();
 
   const guardar = () =>
     intentar(async () => {
@@ -71,6 +81,7 @@ export function PantallaEntradaDiario({
         esFavorita: entrada?.esFavorita ?? false,
         protegidaConArca: entrada?.protegidaConArca ?? false,
       });
+      await descartar();
     }, 'errores.guardar');
 
   return (
@@ -78,8 +89,10 @@ export function PantallaEntradaDiario({
       titulo={entrada === undefined ? t('diario.nueva') : t('diario.editar')}
       alVolver={alCancelar}
       sinGuardar={sinGuardar}
+      alDescartar={() => void descartar()}
     >
       <Desplazable separacion="ml">
+        <AvisoDeBorrador formulario={formulario} />
         <Texto nivel="nota" tono="tenue">
           {legible(fecha)}
         </Texto>
@@ -87,13 +100,13 @@ export function PantallaEntradaDiario({
         <CampoTexto
           etiqueta={t('diario.campoTitulo')}
           value={titulo}
-          onChangeText={setTitulo}
+          onChangeText={(escrito) => cambiar({ titulo: escrito })}
           autoCapitalize="sentences"
         />
         <CampoTexto
           etiqueta={t('diario.campoCuerpo')}
           value={cuerpo}
-          onChangeText={setCuerpo}
+          onChangeText={(escrito) => cambiar({ cuerpo: escrito })}
           multiline
           numberOfLines={8}
           autoCapitalize="sentences"
@@ -105,12 +118,12 @@ export function PantallaEntradaDiario({
             etiqueta: t(`diario.tipos.${valor}`),
           }))}
           valor={tipo}
-          alElegir={setTipo}
+          alElegir={(elegido) => cambiar({ tipo: elegido })}
         />
         <CampoTexto
           etiqueta={t('diario.campoEtiquetas')}
           value={etiquetas}
-          onChangeText={setEtiquetas}
+          onChangeText={(escrito) => cambiar({ etiquetas: escrito })}
           ayuda={t('diario.ayudaEtiquetas')}
           autoCapitalize="none"
         />
@@ -128,7 +141,11 @@ export function PantallaEntradaDiario({
               ? undefined
               : {
                   etiqueta: t('diario.eliminar'),
-                  alPulsar: () => void intentar(() => alEliminar(entrada.id), 'errores.eliminar'),
+                  alPulsar: () =>
+                    void intentar(async () => {
+                      await alEliminar(entrada.id);
+                      await descartar();
+                    }, 'errores.eliminar'),
                 }
           }
         />

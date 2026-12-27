@@ -9,8 +9,9 @@
 // cifrado y los metadatos no sensibles que hacen falta para indexar y
 // sincronizar. El contenido del usuario nunca llega aquí en claro.
 //
-// Lo único que no sale de ahí son las descargas: contenido público que se baja
-// para leerlo sin conexión. También van en su sobre; ver `Descarga`.
+// Hay dos cosas que no salen de ahí, y también van en su sobre: las descargas,
+// que son contenido público bajado para leerlo sin conexión, y los borradores,
+// que son lo que se estaba escribiendo. Ver `Descarga` y `BorradorLocal`.
 //
 // El Documento 7 pide además que la base local esté cifrada por completo.
 // Eso exige SQLCipher, que `expo-sqlite` no incorpora, así que hoy los
@@ -23,6 +24,7 @@
 import type { EjecutorSql, ValorSql } from './ejecutorSql';
 import type {
   AlmacenLocal,
+  BorradorLocal,
   ConflictoLocal,
   Descarga,
   EstadoSincronizacion,
@@ -78,6 +80,15 @@ create table if not exists descargas (
   sobre          text not null,
   descargado_en  text not null,
   primary key (usuario_id, tipo, id)
+);
+
+create table if not exists borradores (
+  usuario_id   text not null,
+  tipo         text not null,
+  clave        text not null,
+  sobre        text not null,
+  guardado_en  text not null,
+  primary key (usuario_id, tipo, clave)
 );
 
 create table if not exists meta (
@@ -140,6 +151,13 @@ interface FilaConflicto {
   readonly creado_en: string;
   readonly metadatos_remotos: string | null;
   readonly eliminado_remoto_en: string | null;
+}
+
+interface FilaBorrador {
+  readonly tipo: string;
+  readonly clave: string;
+  readonly sobre: string;
+  readonly guardado_en: string;
 }
 
 interface FilaDescarga {
@@ -424,10 +442,64 @@ export async function crearAlmacenSqlite(
       }));
     },
 
+    async guardarBorrador(borrador) {
+      await ejecutor.correr(
+        `insert into borradores (usuario_id, tipo, clave, sobre, guardado_en)
+         values (?, ?, ?, ?, ?)
+         on conflict (usuario_id, tipo, clave) do update set
+           sobre       = excluded.sobre,
+           guardado_en = excluded.guardado_en`,
+        [
+          usuarioId,
+          borrador.tipo,
+          borrador.clave,
+          JSON.stringify(borrador.sobre),
+          borrador.guardadoEn,
+        ],
+      );
+    },
+
+    async obtenerBorrador(tipo, clave) {
+      const fila = await ejecutor.primero<FilaBorrador>(
+        `select tipo, clave, sobre, guardado_en from borradores
+          where usuario_id = ? and tipo = ? and clave = ?`,
+        [usuarioId, tipo, clave],
+      );
+      return fila === null
+        ? null
+        : {
+            tipo: fila.tipo,
+            clave: fila.clave,
+            sobre: JSON.parse(fila.sobre) as BorradorLocal['sobre'],
+            guardadoEn: fila.guardado_en,
+          };
+    },
+
+    async listarBorradores() {
+      const filas = await ejecutor.todos<Omit<FilaBorrador, 'sobre'>>(
+        `select tipo, clave, guardado_en from borradores
+          where usuario_id = ? order by guardado_en desc`,
+        [usuarioId],
+      );
+      return filas.map((fila) => ({
+        tipo: fila.tipo,
+        clave: fila.clave,
+        guardadoEn: fila.guardado_en,
+      }));
+    },
+
+    async quitarBorrador(tipo, clave) {
+      await ejecutor.correr(
+        'delete from borradores where usuario_id = ? and tipo = ? and clave = ?',
+        [usuarioId, tipo, clave],
+      );
+    },
+
     async vaciar() {
       await ejecutor.correr('delete from registros where usuario_id = ?', [usuarioId]);
       await ejecutor.correr('delete from conflictos where usuario_id = ?', [usuarioId]);
       await ejecutor.correr('delete from descargas where usuario_id = ?', [usuarioId]);
+      await ejecutor.correr('delete from borradores where usuario_id = ?', [usuarioId]);
       await ejecutor.correr('delete from meta where clave = ?', [claveCursor]);
     },
   };

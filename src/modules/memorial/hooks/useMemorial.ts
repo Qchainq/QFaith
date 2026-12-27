@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
-import type { BorradorMemorial } from '../models/memorial';
+import type { BorradorMemorial, Memorial } from '../models/memorial';
 import {
   crearRepositorioMemorial,
   type RepositorioMemorial,
@@ -45,6 +45,11 @@ export function useMemoriales() {
     queryKey: clavesConsulta.memoriales(usuarioId),
     queryFn: () => listarMemoriales(repositorio),
   });
+}
+
+/** Uno solo, para quien llega a él sin pasar por la lista. */
+export function useBuscarMemorial(): (id: string) => Promise<Memorial | null> {
+  return useRepositorioMemorial().obtener;
 }
 
 function useRefrescoDeMemorial() {

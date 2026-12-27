@@ -3,22 +3,25 @@
 // El campo del relato es el importante y por eso va sin límite de longitud:
 // alguien puede necesitar tres líneas o tres páginas para contar lo que le
 // pasó, y cortarlo sería decidir por él cuánto merece la pena recordar.
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
+import { useFormulario } from '@modules/borradores/hooks/useFormulario';
+import type { AMedias } from '@modules/borradores/models/borrador';
 import { AccionesFormulario } from '@shared/components/AccionesFormulario';
 import { Aviso } from '@shared/components/Aviso';
 import { Desplazable } from '@shared/components/Desplazable';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { useIntento } from '@shared/errores/fallos';
-import { useHayCambios } from '@shared/navigation/salida';
 
-import type { BorradorMemorial, Memorial } from '../models/memorial';
+import type { BorradorMemorial, FormularioMemorial, Memorial } from '../models/memorial';
 
 export interface PropsPantallaEditarMemorial {
   /** Memorial existente, o el borrador que trae una oración respondida. */
   readonly memorial?: Memorial | BorradorMemorial;
+  /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
+  readonly aMedias?: AMedias<FormularioMemorial>;
   readonly guardando?: boolean;
   readonly alGuardar: (borrador: BorradorMemorial) => Promise<void>;
   readonly alCancelar: () => void;
@@ -30,6 +33,7 @@ const idDe = (memorial: Memorial | BorradorMemorial | undefined): string | undef
 
 export function PantallaEditarMemorial({
   memorial,
+  aMedias,
   guardando = false,
   alGuardar,
   alCancelar,
@@ -37,27 +41,34 @@ export function PantallaEditarMemorial({
 }: PropsPantallaEditarMemorial) {
   const { t } = useTranslation();
 
-  const [titulo, setTitulo] = useState(memorial?.titulo ?? '');
-  const [relato, setRelato] = useState(memorial?.relato ?? '');
-  const [personas, setPersonas] = useState((memorial?.personas ?? []).join(', '));
-  const [ocurrioEl, setOcurrioEl] = useState(memorial?.ocurrioEl ?? '');
-  const { error, intentar } = useIntento();
-  const sinGuardar = useHayCambios({ titulo, relato, personas, ocurrioEl });
-
   const id = idDe(memorial);
+
+  const formulario = useFormulario<FormularioMemorial>({
+    partida: {
+      titulo: memorial?.titulo ?? '',
+      relato: memorial?.relato ?? '',
+      personas: (memorial?.personas ?? []).join(', '),
+      ocurrioEl: memorial?.ocurrioEl ?? '',
+      peticionId: memorial?.peticionId ?? null,
+    },
+    esNuevo: id === undefined,
+    aMedias,
+  });
+  const { valores, cambiar, sinGuardar, descartar } = formulario;
+  const { titulo, relato, personas, ocurrioEl, peticionId } = valores;
+  const { error, intentar } = useIntento();
 
   const guardar = () =>
     intentar(async () => {
       await alGuardar({
         ...(id === undefined ? {} : { id }),
-        ...(memorial?.peticionId === undefined || memorial.peticionId === null
-          ? {}
-          : { peticionId: memorial.peticionId }),
+        ...(peticionId === null ? {} : { peticionId }),
         titulo,
         relato,
         personas: personas.split(',').map((persona) => persona.trim()),
         ocurrioEl: ocurrioEl.trim().length === 0 ? null : ocurrioEl.trim(),
       });
+      await descartar();
     }, 'errores.guardar');
 
   return (
@@ -65,29 +76,33 @@ export function PantallaEditarMemorial({
       titulo={id === undefined ? t('memorial.nuevo') : t('memorial.titulo')}
       alVolver={alCancelar}
       sinGuardar={sinGuardar}
+      alDescartar={() => void descartar()}
     >
       <Desplazable separacion="ml">
-        {memorial?.peticionId === undefined || memorial.peticionId === null ? null : (
-          <Aviso icono="oracion" texto={t('memorial.desdeOracion')} />
-        )}
+        <AvisoDeBorrador formulario={formulario} />
+        {peticionId === null ? null : <Aviso icono="oracion" texto={t('memorial.desdeOracion')} />}
 
-        <CampoTexto etiqueta={t('memorial.campoTitulo')} value={titulo} onChangeText={setTitulo} />
+        <CampoTexto
+          etiqueta={t('memorial.campoTitulo')}
+          value={titulo}
+          onChangeText={(escrito) => cambiar({ titulo: escrito })}
+        />
         <CampoTexto
           etiqueta={t('memorial.campoRelato')}
           value={relato}
-          onChangeText={setRelato}
+          onChangeText={(escrito) => cambiar({ relato: escrito })}
           multiline
           numberOfLines={6}
         />
         <CampoTexto
           etiqueta={t('memorial.campoPersonas')}
           value={personas}
-          onChangeText={setPersonas}
+          onChangeText={(escrito) => cambiar({ personas: escrito })}
         />
         <CampoTexto
           etiqueta={t('memorial.campoFecha')}
           value={ocurrioEl}
-          onChangeText={setOcurrioEl}
+          onChangeText={(escrito) => cambiar({ ocurrioEl: escrito })}
           autoCapitalize="none"
         />
 
@@ -104,7 +119,11 @@ export function PantallaEditarMemorial({
               ? undefined
               : {
                   etiqueta: t('memorial.eliminar'),
-                  alPulsar: () => void intentar(() => alEliminar(id), 'errores.eliminar'),
+                  alPulsar: () =>
+                    void intentar(async () => {
+                      await alEliminar(id);
+                      await descartar();
+                    }, 'errores.eliminar'),
                 }
           }
         />

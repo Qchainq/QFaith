@@ -3,9 +3,11 @@
 // Las tres acciones de estado —responder, archivar, reactivar— están aquí y
 // no en la lista a propósito: son decisiones sobre algo concreto que la
 // persona está mirando, no gestos rápidos que se puedan hacer sin querer.
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
+import { useFormulario } from '@modules/borradores/hooks/useFormulario';
+import type { AMedias } from '@modules/borradores/models/borrador';
 import { AccionesFormulario } from '@shared/components/AccionesFormulario';
 import { Aviso } from '@shared/components/Aviso';
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
@@ -21,7 +23,6 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { useIntento, type CargaFallida } from '@shared/errores/fallos';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
-import { useHayCambios } from '@shared/navigation/salida';
 
 import {
   CATEGORIAS_PETICION,
@@ -29,11 +30,14 @@ import {
   type AvancePeticion,
   type CategoriaPeticion,
   type EstadoPeticion,
+  type FormularioPeticion,
   type Peticion,
 } from '../models/peticion';
 
 export interface PropsPantallaPeticion {
   readonly peticion?: Peticion;
+  /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
+  readonly aMedias?: AMedias<FormularioPeticion>;
   readonly guardando?: boolean;
   readonly alGuardar: (borrador: BorradorPeticion) => Promise<void>;
   readonly alCancelar: () => void;
@@ -59,6 +63,7 @@ const separarPersonas = (texto: string): string[] =>
 
 export function PantallaPeticion({
   peticion,
+  aMedias,
   guardando = false,
   alGuardar,
   alCancelar,
@@ -72,16 +77,23 @@ export function PantallaPeticion({
   const { t } = useTranslation();
   const legible = useFechaLegible();
 
-  const [titulo, setTitulo] = useState(peticion?.titulo ?? '');
-  const [detalle, setDetalle] = useState(peticion?.detalle ?? '');
-  const [personas, setPersonas] = useState((peticion?.personas ?? []).join(', '));
-  const [categoria, setCategoria] = useState<CategoriaPeticion | null>(peticion?.categoria ?? null);
+  const formulario = useFormulario<FormularioPeticion>({
+    partida: {
+      titulo: peticion?.titulo ?? '',
+      detalle: peticion?.detalle ?? '',
+      personas: (peticion?.personas ?? []).join(', '),
+      categoria: peticion?.categoria ?? null,
+      avance: '',
+    },
+    esNuevo: peticion === undefined,
+    aMedias,
+  });
+  const { valores, cambiar, sinGuardar, descartar } = formulario;
+  const { titulo, detalle, personas, categoria, avance } = valores;
   const { error, intentar } = useIntento();
   // Cada fallo, junto a su botón: el formulario es más largo que la pantalla.
   const enElEstado = useIntento();
   const enElAvance = useIntento();
-  const [avance, setAvance] = useState('');
-  const sinGuardar = useHayCambios({ titulo, detalle, personas, categoria, avance });
 
   const guardar = () =>
     intentar(async () => {
@@ -89,7 +101,7 @@ export function PantallaPeticion({
       // la pantalla, y se perdería.
       if (avance.trim().length > 0 && alAnotarAvance !== undefined) {
         await alAnotarAvance(avance);
-        setAvance('');
+        cambiar({ avance: '' });
       }
       await alGuardar({
         ...(peticion === undefined ? {} : { id: peticion.id }),
@@ -98,6 +110,7 @@ export function PantallaPeticion({
         personas: separarPersonas(personas),
         categoria,
       });
+      await descartar();
     }, 'errores.guardar');
 
   const cambiarA = (estado: EstadoPeticion): void =>
@@ -110,18 +123,20 @@ export function PantallaPeticion({
       titulo={peticion === undefined ? t('oracion.nueva') : t('oracion.editar')}
       alVolver={alCancelar}
       sinGuardar={sinGuardar}
+      alDescartar={() => void descartar()}
     >
       <Desplazable separacion="ml">
+        <AvisoDeBorrador formulario={formulario} />
         <CampoTexto
           etiqueta={t('oracion.campoTitulo')}
           value={titulo}
-          onChangeText={setTitulo}
+          onChangeText={(escrito) => cambiar({ titulo: escrito })}
           autoCapitalize="sentences"
         />
         <CampoTexto
           etiqueta={t('oracion.campoDetalle')}
           value={detalle}
-          onChangeText={setDetalle}
+          onChangeText={(escrito) => cambiar({ detalle: escrito })}
           multiline
           numberOfLines={5}
           autoCapitalize="sentences"
@@ -129,7 +144,7 @@ export function PantallaPeticion({
         <CampoTexto
           etiqueta={t('oracion.campoPersonas')}
           value={personas}
-          onChangeText={setPersonas}
+          onChangeText={(escrito) => cambiar({ personas: escrito })}
           ayuda={t('oracion.ayudaPersonas')}
           autoCapitalize="words"
         />
@@ -143,7 +158,7 @@ export function PantallaPeticion({
             })),
           ]}
           valor={categoria}
-          alElegir={setCategoria}
+          alElegir={(elegida) => cambiar({ categoria: elegida })}
         />
 
         {peticion !== undefined && alCambiarEstado !== undefined ? (
@@ -200,7 +215,7 @@ export function PantallaPeticion({
             <CampoTexto
               etiqueta={t('oracion.campoAvance')}
               value={avance}
-              onChangeText={setAvance}
+              onChangeText={(escrito) => cambiar({ avance: escrito })}
               multiline
               numberOfLines={2}
             />
@@ -213,7 +228,7 @@ export function PantallaPeticion({
                 // El campo se limpia solo cuando el avance quedó guardado.
                 void enElAvance.intentar(async () => {
                   await alAnotarAvance(avance);
-                  setAvance('');
+                  cambiar({ avance: '' });
                 }, 'errores.guardar');
               }}
               cargando={anotando}
@@ -235,7 +250,11 @@ export function PantallaPeticion({
               ? undefined
               : {
                   etiqueta: t('oracion.eliminar'),
-                  alPulsar: () => void intentar(() => alEliminar(peticion.id), 'errores.eliminar'),
+                  alPulsar: () =>
+                    void intentar(async () => {
+                      await alEliminar(peticion.id);
+                      await descartar();
+                    }, 'errores.eliminar'),
                 }
           }
         />

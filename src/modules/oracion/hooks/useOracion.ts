@@ -6,7 +6,7 @@ import { useMemo } from 'react';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
-import type { BorradorPeticion, EstadoPeticion } from '../models/peticion';
+import type { BorradorPeticion, EstadoPeticion, Peticion } from '../models/peticion';
 import {
   crearRepositorioOracion,
   type RepositorioOracion,
@@ -52,6 +52,11 @@ export function usePeticiones() {
     queryKey: clavesConsulta.peticiones(usuarioId),
     queryFn: () => listarPeticiones(repositorio),
   });
+}
+
+/** Una sola petición, para quien llega a ella sin pasar por la lista. */
+export function useBuscarPeticion(): (id: string) => Promise<Peticion | null> {
+  return useRepositorioOracion().obtener;
 }
 
 export function useAvances(peticionId: string) {

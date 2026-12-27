@@ -61,7 +61,7 @@ function montar() {
 
 async function escribirEntrada(titulo: string, cuerpo: string): Promise<void> {
   fireEvent.press(await screen.findByRole('button', { name: 'Nueva entrada' }));
-  fireEvent.changeText(screen.getByLabelText('Título'), titulo);
+  fireEvent.changeText(await screen.findByLabelText('Título'), titulo);
   fireEvent.changeText(screen.getByLabelText(/Qué quieres recordar/), cuerpo);
   fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
 }
@@ -104,7 +104,7 @@ describe('escribir y volver a leer', () => {
     await escribirEntrada('Original', 'Primera versión.');
     fireEvent.press(await screen.findByRole('button', { name: 'Original' }));
 
-    fireEvent.changeText(screen.getByLabelText('Título'), 'Corregida');
+    fireEvent.changeText(await screen.findByLabelText('Título'), 'Corregida');
     fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(await screen.findByText('Corregida')).toBeTruthy();
@@ -116,7 +116,7 @@ describe('escribir y volver a leer', () => {
     await escribirEntrada('Para borrar', 'Texto.');
     fireEvent.press(await screen.findByRole('button', { name: 'Para borrar' }));
 
-    fireEvent.press(screen.getByRole('button', { name: 'Eliminar' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Eliminar' }));
 
     await esperarQueSeVaya(() => screen.queryByText('Para borrar'));
     // Papelera de 30 días: el registro sigue ahí con su fecha de baja.
@@ -131,7 +131,7 @@ describe('escribir y volver a leer', () => {
     montar();
     fireEvent.press(await screen.findByRole('button', { name: 'Nueva entrada' }));
 
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Guardar' }));
 
     expect(await screen.findByText('Ponle un título, aunque sea corto.')).toBeTruthy();
   });

@@ -17,6 +17,19 @@
     "seguir": "Keep editing",
     "salir": "Leave without saving"
   },
+  "borradores": {
+    "pendiente": "You have something half written. You can pick it up whenever you like.",
+    "seguir": {
+      "journal_entries": "Continue in the journal",
+      "prayers": "Continue the prayer request",
+      "memorials": "Continue the memorial",
+      "sermon_notes": "Continue the sermon note"
+    },
+    "recuperado": "This is what you were writing. It isn’t saved yet.",
+    "cambiado": "This is what you were writing, but what you already had saved has changed since. If you save, what you see here stays. If you leave without saving, the other one stays.",
+    "ilegible": "There was something half written here that can’t be opened on this phone. If you write now, it will take its place.",
+    "descartar": "Discard it"
+  },
   "navegacion": {
     "inicio": "Home",
     "biblia": "Bible",

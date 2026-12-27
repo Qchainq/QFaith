@@ -30,6 +30,10 @@ const esquemaConfiguracion = z.object({
     // Cuánto vale una copia de contenido público antes de volver a pedirla.
     vigenciaMs: z.number().int().positive(),
   }),
+  borradores: z.object({
+    // Lo que se escribe tarda como mucho esto en quedar a salvo.
+    esperaMs: z.number().int().positive(),
+  }),
 });
 
 export type Configuracion = z.infer<typeof esquemaConfiguracion>;
@@ -66,6 +70,9 @@ function leerConfiguracion(): Configuracion {
     },
     descargas: {
       vigenciaMs: 24 * 60 * 60 * 1000,
+    },
+    borradores: {
+      esperaMs: 1000,
     },
   });
 }

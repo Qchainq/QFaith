@@ -7,13 +7,18 @@ import {
   DefaultTheme,
   NavigationContainer,
   useNavigationContainerRef,
+  type NavigationProp,
 } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import {
+  createNativeStackNavigator,
+  type NativeStackNavigationProp,
+} from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { BlurView } from 'expo-blur';
 import { StyleSheet, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { Pendiente } from '@modules/borradores/models/borrador';
 import { PantallaBiblia } from '@modules/biblia/screens/PantallaBiblia';
 import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
 import { BibliotecaContenedor } from '@modules/biblioteca-vida/screens/BibliotecaContenedor';
@@ -109,6 +114,28 @@ const RUTAS = {
   iglesia: 'Iglesia',
 } as const satisfies Record<Acceso, keyof InicioParamList>;
 
+/** Lleva a la pantalla donde se escribía, con el formulario ya abierto. */
+function seguirEscribiendo(
+  navegacion: NativeStackNavigationProp<InicioParamList>,
+  { tipo, clave }: Pendiente,
+): void {
+  const parametros = { porSeguir: { clave } };
+  switch (tipo) {
+    case 'prayers':
+      // Oración es una pestaña, no cuelga de Inicio.
+      navegacion.getParent<NavigationProp<PestanasParamList>>()?.navigate('Oracion', parametros);
+      return;
+    case 'journal_entries':
+      navegacion.navigate('Diario', parametros);
+      return;
+    case 'memorials':
+      navegacion.navigate('Memorial', parametros);
+      return;
+    case 'sermon_notes':
+      navegacion.navigate('Sermones', parametros);
+  }
+}
+
 /**
  * Pila de la pestaña Inicio. Los módulos secundarios cuelgan de aquí, nunca a
  * más de tres niveles de profundidad (Documento 10).
@@ -133,14 +160,13 @@ function NavegacionInicio() {
             alAbrirPorDecidir={() => navigation.navigate('PorDecidir')}
             alAbrirPulso={() => navigation.navigate('Pulso')}
             alAbrir={(acceso) => navigation.navigate(RUTAS[acceso])}
+            alSeguir={(pendiente) => seguirEscribiendo(navigation, pendiente)}
           />
         )}
       </PilaInicio.Screen>
-      <PilaInicio.Screen
-        name="Diario"
-        component={DiarioContenedor}
-        options={{ title: t('diario.titulo'), headerShown: false }}
-      />
+      <PilaInicio.Screen name="Diario" options={{ title: t('diario.titulo'), headerShown: false }}>
+        {({ route }) => <DiarioContenedor porSeguir={route.params?.porSeguir} />}
+      </PilaInicio.Screen>
       <PilaInicio.Screen
         name="Habitos"
         component={HabitosContenedor}
@@ -153,9 +179,10 @@ function NavegacionInicio() {
       />
       <PilaInicio.Screen
         name="Memorial"
-        component={MemorialContenedor}
         options={{ title: t('memorial.titulo'), headerShown: false }}
-      />
+      >
+        {({ route }) => <MemorialContenedor porSeguir={route.params?.porSeguir} />}
+      </PilaInicio.Screen>
       <PilaInicio.Screen
         name="Iglesia"
         component={IglesiaContenedor}
@@ -163,9 +190,10 @@ function NavegacionInicio() {
       />
       <PilaInicio.Screen
         name="Sermones"
-        component={SermonesContenedor}
         options={{ title: t('sermones.titulo'), headerShown: false }}
-      />
+      >
+        {({ route }) => <SermonesContenedor porSeguir={route.params?.porSeguir} />}
+      </PilaInicio.Screen>
       <PilaInicio.Screen
         name="Pulso"
         component={PulsoContenedor}
@@ -259,9 +287,10 @@ export function NavegacionRaiz({ alCerrarSesion }: PropsNavegacionRaiz = {}) {
         />
         <Pestanas.Screen
           name="Oracion"
-          component={PantallaOracion}
           options={{ title: t('navegacion.oracion'), tabBarIcon: ICONOS.oracion }}
-        />
+        >
+          {({ route }) => <PantallaOracion porSeguir={route.params?.porSeguir} />}
+        </Pestanas.Screen>
         <Pestanas.Screen
           name="IA"
           component={IaContenedor}

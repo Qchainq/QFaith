@@ -68,6 +68,19 @@ La pantalla lee siempre la copia. La red solo la trae o la pone al día
 (`traerPlanes`), y de fondo respeta «solo con wifi» y la copia en la nube
 (`usePuedeSincronizar`).
 
+### Borradores
+
+Lo que se está escribiendo y aún no se ha guardado se copia **cifrado** en la
+base local (`modules/borradores`). Un formulario largo nuevo usa
+`FormularioAbierto` + `useFormulario`, nunca un guardado propio.
+
+- **No se sube**, no llega a otros dispositivos ni sale en la exportación.
+- Solo lo borra una decisión de la persona: guardar, eliminar o salir sin
+  guardar. Que la pantalla desaparezca no es una decisión.
+- Al recuperarlo sobre algo que cambió mientras tanto, se combina campo a campo
+  y se avisa si los dos tocaron lo mismo.
+- Inicio dice que hay algo a medias, nunca qué.
+
 ## Cola de cambios
 
 Toda modificación hecha sin conexión entra en una cola local y se envía

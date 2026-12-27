@@ -9,7 +9,13 @@
 import { crearAlmacenEnMemoria } from '../almacenEnMemoria';
 import { crearAlmacenSqlite } from '../almacenSqlite';
 import { crearEjecutorNodeSqlite } from '@shared/testing/ejecutorNodeSqlite';
-import type { AlmacenLocal, ConflictoLocal, Descarga, RegistroLocal } from '../tipos';
+import type {
+  AlmacenLocal,
+  BorradorLocal,
+  ConflictoLocal,
+  Descarga,
+  RegistroLocal,
+} from '../tipos';
 
 const USUARIO = '11111111-1111-4111-8111-111111111111';
 const TIPO = 'journal_entries';
@@ -60,6 +66,14 @@ const descarga = (id: string, extra: Partial<Descarga> = {}): Descarga => ({
   id,
   sobre: sobreFalso(id),
   descargadoEn: '2026-07-31T12:00:00.000Z',
+  ...extra,
+});
+
+const borrador = (clave: string, extra: Partial<BorradorLocal> = {}): BorradorLocal => ({
+  tipo: TIPO,
+  clave,
+  sobre: sobreFalso(clave),
+  guardadoEn: '2026-07-31T12:00:00.000Z',
   ...extra,
 });
 
@@ -330,8 +344,66 @@ describe.each(IMPLEMENTACIONES)('almacén $nombre', ({ crear }) => {
     });
   });
 
+  describe('borradores', () => {
+    it('hay uno por formulario, y se lee entero', async () => {
+      await almacen.guardarBorrador(borrador('nuevo'));
+      await almacen.guardarBorrador(borrador('a'));
+      await almacen.guardarBorrador(borrador('nuevo', { tipo: 'prayers' }));
+
+      expect(await almacen.obtenerBorrador(TIPO, 'nuevo')).toEqual(borrador('nuevo'));
+      expect(await almacen.obtenerBorrador('prayers', 'nuevo')).toEqual(
+        borrador('nuevo', { tipo: 'prayers' }),
+      );
+      expect(await almacen.obtenerBorrador('prayers', 'a')).toBeNull();
+    });
+
+    it('el de ahora sustituye al de antes', async () => {
+      const nuevo = borrador('a', {
+        sobre: sobreFalso('más largo'),
+        guardadoEn: '2026-07-31T12:05:00.000Z',
+      });
+      await almacen.guardarBorrador(borrador('a'));
+      await almacen.guardarBorrador(nuevo);
+
+      expect(await almacen.obtenerBorrador(TIPO, 'a')).toEqual(nuevo);
+      expect(await almacen.listarBorradores()).toHaveLength(1);
+    });
+
+    it('se listan sin lo que llevan dentro, el último primero', async () => {
+      await almacen.guardarBorrador(borrador('a', { guardadoEn: '2026-07-31T12:01:00.000Z' }));
+      await almacen.guardarBorrador(borrador('b', { guardadoEn: '2026-07-31T12:03:00.000Z' }));
+      await almacen.guardarBorrador(borrador('c', { guardadoEn: '2026-07-31T12:02:00.000Z' }));
+
+      expect(await almacen.listarBorradores()).toEqual([
+        { tipo: TIPO, clave: 'b', guardadoEn: '2026-07-31T12:03:00.000Z' },
+        { tipo: TIPO, clave: 'c', guardadoEn: '2026-07-31T12:02:00.000Z' },
+        { tipo: TIPO, clave: 'a', guardadoEn: '2026-07-31T12:01:00.000Z' },
+      ]);
+    });
+
+    it('quitar uno no toca los demás', async () => {
+      await almacen.guardarBorrador(borrador('a'));
+      await almacen.guardarBorrador(borrador('b'));
+      await almacen.guardarBorrador(borrador('a', { tipo: 'prayers' }));
+
+      await almacen.quitarBorrador(TIPO, 'a');
+
+      expect(await almacen.obtenerBorrador(TIPO, 'a')).toBeNull();
+      expect(await almacen.listarBorradores()).toHaveLength(2);
+    });
+
+    it('no son contenido guardado: ni se suben ni salen en ninguna lista', async () => {
+      await almacen.guardarBorrador(borrador('a'));
+
+      expect(await almacen.pendientesDeEnvio()).toEqual([]);
+      expect(await almacen.listar(TIPO, { incluirEliminados: true })).toEqual([]);
+      expect(await almacen.obtener(TIPO, 'a')).toBeNull();
+    });
+  });
+
   describe('vaciar', () => {
-    it('borra registros, conflictos, descargas y cursor', async () => {
+    it('borra registros, conflictos, descargas, borradores y cursor', async () => {
+      await almacen.guardarBorrador(borrador('a'));
       await almacen.guardarDescarga(descarga('a'));
       await almacen.guardar(registro({ id: 'a' }));
       await almacen.guardarConflicto(conflicto('c1', 'a'));
@@ -342,6 +414,7 @@ describe.each(IMPLEMENTACIONES)('almacén $nombre', ({ crear }) => {
       expect(await almacen.listar(TIPO, { incluirEliminados: true })).toHaveLength(0);
       expect(await almacen.listarConflictos()).toHaveLength(0);
       expect(await almacen.listarDescargas('reading_plans')).toHaveLength(0);
+      expect(await almacen.listarBorradores()).toHaveLength(0);
       expect(await almacen.leerCursorSincronizacion()).toBe(0);
     });
   });
@@ -460,8 +533,23 @@ describe('dos cuentas en el mismo teléfono', () => {
     expect(await segunda.listarDescargas('reading_plans')).toEqual([suya]);
   });
 
+  it('lo que una dejó a medias no lo encuentra ni lo quita la otra', async () => {
+    const { primera, segunda } = await abrir();
+    const suyo = borrador('nuevo', { sobre: sobreFalso('de la otra') });
+    await primera.guardarBorrador(borrador('nuevo'));
+    expect(await segunda.listarBorradores()).toEqual([]);
+    expect(await segunda.obtenerBorrador(TIPO, 'nuevo')).toBeNull();
+
+    await segunda.guardarBorrador(suyo);
+    expect(await primera.obtenerBorrador(TIPO, 'nuevo')).toEqual(borrador('nuevo'));
+    await segunda.quitarBorrador(TIPO, 'nuevo');
+
+    expect(await primera.listarBorradores()).toHaveLength(1);
+  });
+
   it('vaciar una no toca la otra', async () => {
     const { primera, segunda } = await abrir();
+    await primera.guardarBorrador(borrador('nuevo'));
     await primera.guardarDescarga(descarga('a'));
     await primera.guardar(registro({ id: 'a' }));
     await primera.guardarConflicto(conflicto('c1', 'a'));
@@ -474,6 +562,7 @@ describe('dos cuentas en el mismo teléfono', () => {
     expect(await primera.listar(TIPO)).toHaveLength(1);
     expect(await primera.listarConflictos()).toHaveLength(1);
     expect(await primera.listarDescargas('reading_plans')).toHaveLength(1);
+    expect(await primera.listarBorradores()).toHaveLength(1);
     expect(await primera.leerCursorSincronizacion()).toBe(7);
   });
 

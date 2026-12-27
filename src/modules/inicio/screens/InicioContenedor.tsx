@@ -4,6 +4,9 @@
 // y lo demás se puede usar.
 import { useTranslation } from 'react-i18next';
 
+import { usePendientes } from '@modules/borradores/hooks/useBorradores';
+import type { Pendiente } from '@modules/borradores/models/borrador';
+import { unoDeCadaTipo } from '@modules/borradores/use-cases/unoDeCadaTipo';
 import { useAlternarHoy, useHabitos, useResumenes } from '@modules/habitos/hooks/useHabitos';
 import { habitosDeHoy } from '@modules/habitos/use-cases/habitosDeHoy';
 import { usePerfil } from '@modules/perfil/hooks/usePerfil';
@@ -19,6 +22,8 @@ export interface PropsInicioContenedor {
   readonly alAbrirPorDecidir: () => void;
   readonly alAbrirPulso: () => void;
   readonly alAbrir: (acceso: Acceso) => void;
+  /** Lleva derecho al formulario que se quedó a medias. */
+  readonly alSeguir: (pendiente: Pendiente) => void;
   /** Inyectable para que la prueba no dependa del día en que se ejecute. */
   readonly ahora?: Date;
 }
@@ -30,6 +35,7 @@ export function InicioContenedor({ ahora = new Date(), ...acciones }: PropsInici
   const perfil = usePerfil();
   const pulso = usePulsoDeHoy(hoy);
   const porDecidir = useCuantoPorDecidir();
+  const aMedias = usePendientes();
   const lectura = useHabitos();
   const deHoy = habitosDeHoy(lectura.data?.habitos ?? [], hoy);
   const resumenes = useResumenes(deHoy.map((habito) => habito.id));
@@ -49,6 +55,7 @@ export function InicioContenedor({ ahora = new Date(), ...acciones }: PropsInici
           : [{ id: habito.id, titulo: habito.titulo, hecho: resumen.cumplidoHoy }];
       })}
       porDecidir={porDecidir}
+      aMedias={unoDeCadaTipo(aMedias.data ?? [])}
       fallo={falloDeLoUltimo([alternar, 'errores.cambio'])}
       alAlternarHabito={(id) => alternar.mutate(id)}
       ahora={ahora}
@@ -58,6 +65,10 @@ export function InicioContenedor({ ahora = new Date(), ...acciones }: PropsInici
         // a cuento.
         alternar.reset();
         acciones.alAbrir(acceso);
+      }}
+      alSeguir={(pendiente) => {
+        alternar.reset();
+        acciones.alSeguir(pendiente);
       }}
     />
   );

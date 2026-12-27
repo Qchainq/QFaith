@@ -80,7 +80,7 @@ Módulos:
 - **Resto de pantallas:** `inicio` · `ia` · `iglesia` · `perfil` (incluye la
   configuración) · `suscripcion` · `exportacion` · `papelera` ·
   `sincronizacion` (cambios por decidir) · `autenticacion`
-- **Sin pantalla propia:** `notificaciones` · `analitica`
+- **Sin pantalla propia:** `borradores` · `notificaciones` · `analitica`
 
 Cada módulo es independiente. **Nunca módulos gigantes.** Si un módulo crece
 demasiado, divídelo antes de seguir añadiendo.

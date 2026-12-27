@@ -59,6 +59,18 @@ export interface BorradorNota extends ContenidoNota {
   readonly sermonId?: string | null;
 }
 
+/** Lo que hay en el formulario, tal como se escribe. */
+export const esquemaFormularioNota = z.object({
+  texto: z.string(),
+  destacados: z.array(z.string()),
+  /** Una frase escrita que todavía no se ha añadido. */
+  destacado: z.string(),
+  /** El sermón que se escucha. No se cambia, pero sin él la nota quedaría suelta. */
+  sermonId: z.string().nullable(),
+});
+
+export type FormularioNota = z.infer<typeof esquemaFormularioNota>;
+
 export const esquemaBorradorNota = z.object({
   texto: z.string().trim().min(1, 'sermones.errores.notaVacia'),
   destacados: z.array(z.string().trim().min(1).max(300)).max(50),

@@ -58,6 +58,18 @@ export const esquemaBorradorMemorial = z.object({
     .nullable(),
 });
 
+/** Lo que hay en el formulario, tal como se escribe: las personas, en una línea. */
+export const esquemaFormularioMemorial = z.object({
+  titulo: z.string(),
+  relato: z.string(),
+  personas: z.string(),
+  ocurrioEl: z.string(),
+  /** De qué petición nació. No se cambia, pero sin ella se perdería el lazo. */
+  peticionId: z.string().nullable(),
+});
+
+export type FormularioMemorial = z.infer<typeof esquemaFormularioMemorial>;
+
 /**
  * Año de un memorial, para agrupar la cronología.
  *

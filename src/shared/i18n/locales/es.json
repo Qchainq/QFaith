@@ -17,6 +17,19 @@
     "seguir": "Seguir editando",
     "salir": "Salir sin guardar"
   },
+  "borradores": {
+    "pendiente": "Tienes algo a medio escribir. Puedes seguir cuando quieras.",
+    "seguir": {
+      "journal_entries": "Seguir en el diario",
+      "prayers": "Seguir con la petición",
+      "memorials": "Seguir con el memorial",
+      "sermon_notes": "Seguir con la nota del sermón"
+    },
+    "recuperado": "Esto es lo que estabas escribiendo. Todavía no está guardado.",
+    "cambiado": "Esto es lo que estabas escribiendo, pero lo que ya tenías guardado ha cambiado después. Si guardas, se queda lo que ves aquí. Si sales sin guardar, se queda lo otro.",
+    "ilegible": "Aquí había algo a medio escribir que no se puede abrir en este teléfono. Si escribes ahora, ocupará su lugar.",
+    "descartar": "Descartarlo"
+  },
   "navegacion": {
     "inicio": "Inicio",
     "biblia": "Biblia",

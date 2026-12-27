@@ -1,17 +1,22 @@
 // Rutas tipadas. Ninguna pantalla existe si no está en el Documento 10.
 
+/** Con qué formulario a medias se abre una pantalla. Cada vez es otro objeto. */
+export interface ParametrosDeEscritura {
+  readonly porSeguir: { readonly clave: string };
+}
+
 /**
  * Pila del inicio. El Diario es un módulo secundario y se alcanza desde aquí,
  * no desde una pestaña propia: las pestañas son cinco y están fijadas.
  */
 export type InicioParamList = {
   Portada: undefined;
-  Diario: undefined;
+  Diario: ParametrosDeEscritura | undefined;
   Habitos: undefined;
   Biblioteca: undefined;
-  Memorial: undefined;
+  Memorial: ParametrosDeEscritura | undefined;
   Iglesia: undefined;
-  Sermones: undefined;
+  Sermones: ParametrosDeEscritura | undefined;
   Pulso: undefined;
   Planes: undefined;
   PorDecidir: undefined;
@@ -20,7 +25,7 @@ export type InicioParamList = {
 export type PestanasParamList = {
   Inicio: undefined;
   Biblia: undefined;
-  Oracion: undefined;
+  Oracion: ParametrosDeEscritura | undefined;
   IA: undefined;
   Perfil: undefined;
 };

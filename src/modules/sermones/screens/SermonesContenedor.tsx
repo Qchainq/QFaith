@@ -2,6 +2,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
+import { usePorSeguir, type PorSeguir } from '@modules/borradores/hooks/useBorradores';
+import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
 import { useMisIglesias } from '@modules/iglesia/hooks/useIglesia';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
@@ -10,6 +13,7 @@ import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIg
 import {
   useAcciones,
   useAlternarHecha,
+  useBuscarNota,
   useEliminarNota,
   useGuardarAccion,
   useGuardarNota,
@@ -17,6 +21,7 @@ import {
   useSermonesPublicados,
 } from '../hooks/useSermones';
 import {
+  esquemaFormularioNota,
   pendientesPrimero,
   type BorradorAccion,
   type BorradorNota,
@@ -29,15 +34,29 @@ import { PantallaSermones } from './PantallaSermones';
 
 type Vista =
   | { readonly nombre: 'lista' }
-  | { readonly nombre: 'nota'; readonly nota?: NotaSermon; readonly sermonId: string | null }
+  | {
+      readonly nombre: 'nota';
+      readonly clave: string;
+      readonly nota?: NotaSermon;
+      readonly sermonId: string | null;
+    }
   | { readonly nombre: 'accion' };
+
+/** Cada sermón tiene su nota a medias: la de uno no puede acabar en otro. */
+const claveDeNueva = (sermonId: string | null): string =>
+  sermonId === null ? CLAVE_NUEVO : `sermon:${sermonId}`;
 
 export interface PropsSermonesContenedor {
   /** Inyectable para las pruebas: evita depender de la red. */
   readonly repositorioIglesia?: RepositorioIglesia;
+  /** Lo que se dejó a medias y se quiere terminar. */
+  readonly porSeguir?: PorSeguir | undefined;
 }
 
-export function SermonesContenedor({ repositorioIglesia }: PropsSermonesContenedor = {}) {
+export function SermonesContenedor({
+  repositorioIglesia,
+  porSeguir,
+}: PropsSermonesContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
 
@@ -47,6 +66,7 @@ export function SermonesContenedor({ repositorioIglesia }: PropsSermonesContened
   const iglesias = useMisIglesias(repositorioIglesia);
   const publicados = useSermonesPublicados(repositorioIglesia);
 
+  const buscarNota = useBuscarNota();
   const guardarNota = useGuardarNota();
   const eliminarNota = useEliminarNota();
   const guardarAccion = useGuardarAccion();
@@ -58,26 +78,46 @@ export function SermonesContenedor({ repositorioIglesia }: PropsSermonesContened
   };
   const volver = (): void => setVista({ nombre: 'lista' });
 
+  usePorSeguir(porSeguir, (clave) => {
+    // Con algo abierto no se cierra: se perdería. El sermón va en el borrador.
+    setVista((antes) =>
+      antes.nombre === 'lista' ? { nombre: 'nota', clave, sermonId: null } : antes,
+    );
+  });
+
   if (vista.nombre === 'nota') {
     return (
-      <PantallaEditarNota
-        {...(vista.nota === undefined ? {} : { nota: vista.nota })}
-        sermonId={vista.sermonId}
-        guardando={guardarNota.isPending}
-        alGuardar={async (borrador: BorradorNota) => {
-          await guardarNota.mutateAsync(borrador);
-          volver();
-        }}
-        alCancelar={volver}
-        {...(vista.nota === undefined
-          ? {}
-          : {
-              alEliminar: async (id: string) => {
-                await eliminarNota.mutateAsync(id);
-                volver();
-              },
-            })}
-      />
+      <FormularioAbierto
+        tipo="sermon_notes"
+        clave={vista.clave}
+        esquema={esquemaFormularioNota}
+        registro={vista.nota}
+        buscar={buscarNota}
+        titulo={t('sermones.titulo')}
+        alVolver={volver}
+      >
+        {({ registro: nota, aMedias }) => (
+          <PantallaEditarNota
+            sermonId={vista.sermonId}
+            aMedias={aMedias}
+            guardando={guardarNota.isPending}
+            alGuardar={async (borrador: BorradorNota) => {
+              await guardarNota.mutateAsync(borrador);
+              volver();
+            }}
+            alCancelar={volver}
+            {...(nota === undefined
+              ? {}
+              : {
+                  nota,
+                  alEliminar: async (id: string) => {
+                    await eliminarNota.mutateAsync(id);
+                    volver();
+                  },
+                })}
+          />
+        )}
+      </FormularioAbierto>
     );
   }
 
@@ -113,8 +153,12 @@ export function SermonesContenedor({ repositorioIglesia }: PropsSermonesContened
       sinSermones={cargaFallida(iglesias, publicados)}
       sinAcciones={cargaFallida(acciones)}
       fallo={falloDeLoUltimo([alternar, 'errores.cambio'])}
-      alEscribirNota={(sermonId) => abrir({ nombre: 'nota', sermonId })}
-      alAbrirNota={(nota) => abrir({ nombre: 'nota', nota, sermonId: nota.sermonId })}
+      alEscribirNota={(sermonId) =>
+        abrir({ nombre: 'nota', clave: claveDeNueva(sermonId), sermonId })
+      }
+      alAbrirNota={(nota) =>
+        abrir({ nombre: 'nota', clave: nota.id, nota, sermonId: nota.sermonId })
+      }
       alNuevaAccion={() => abrir({ nombre: 'accion' })}
       alAlternarHecha={(id) => alternar.mutate(id)}
     />

@@ -11,7 +11,7 @@ import { useSincronizacion } from '@modules/sincronizacion/services/contextoSinc
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
-import type { BorradorAccion, BorradorNota } from '../models/sermon';
+import type { BorradorAccion, BorradorNota, NotaSermon } from '../models/sermon';
 import {
   crearRepositorioSermones,
   type RepositorioSermones,
@@ -57,6 +57,11 @@ export function useNotas() {
     queryKey: clavesConsulta.notas(usuarioId),
     queryFn: () => listarNotas(repositorio),
   });
+}
+
+/** Una sola nota, para quien llega a ella sin pasar por la lista. */
+export function useBuscarNota(): (id: string) => Promise<NotaSermon | null> {
+  return useRepositorioSermones().obtenerNota;
 }
 
 export function useAcciones() {

@@ -4,52 +4,83 @@
 // poder probarlas sin base de datos ni red. Este componente es el único que
 // junta ambas cosas.
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { useEliminarEntrada, useGuardarEntrada } from '../hooks/useDiario';
-import type { BorradorEntrada, EntradaDiario } from '../models/entradaDiario';
+import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
+import { usePorSeguir, type PorSeguir } from '@modules/borradores/hooks/useBorradores';
+import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
+
+import { useBuscarEntrada, useEliminarEntrada, useGuardarEntrada } from '../hooks/useDiario';
+import {
+  esquemaFormularioEntrada,
+  type BorradorEntrada,
+  type EntradaDiario,
+} from '../models/entradaDiario';
 import { PantallaDiario } from './PantallaDiario';
 import { PantallaEntradaDiario } from './PantallaEntradaDiario';
 
 type Vista =
   | { readonly nombre: 'lista' }
-  | { readonly nombre: 'nueva' }
-  | { readonly nombre: 'editar'; readonly entrada: EntradaDiario };
+  | { readonly nombre: 'escribir'; readonly clave: string; readonly entrada?: EntradaDiario };
 
-export function DiarioContenedor() {
+export interface PropsDiarioContenedor {
+  /** Lo que se dejó a medias y se quiere terminar. */
+  readonly porSeguir?: PorSeguir | undefined;
+}
+
+export function DiarioContenedor({ porSeguir }: PropsDiarioContenedor = {}) {
+  const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
+  const buscar = useBuscarEntrada();
   const guardar = useGuardarEntrada();
   const eliminar = useEliminarEntrada();
 
-  const volver = (): void => setVista({ nombre: 'lista' });
+  usePorSeguir(porSeguir, (clave) => {
+    // Con algo abierto no se cierra: se perdería.
+    setVista((antes) => (antes.nombre === 'lista' ? { nombre: 'escribir', clave } : antes));
+  });
 
-  async function guardarYVolver(borrador: BorradorEntrada): Promise<void> {
-    await guardar.mutateAsync(borrador);
-    volver();
-  }
+  const volver = (): void => setVista({ nombre: 'lista' });
 
   if (vista.nombre === 'lista') {
     return (
       <PantallaDiario
-        alCrear={() => setVista({ nombre: 'nueva' })}
-        alAbrir={(entrada) => setVista({ nombre: 'editar', entrada })}
+        alCrear={() => setVista({ nombre: 'escribir', clave: CLAVE_NUEVO })}
+        alAbrir={(entrada) => setVista({ nombre: 'escribir', clave: entrada.id, entrada })}
       />
     );
   }
 
   return (
-    <PantallaEntradaDiario
-      {...(vista.nombre === 'editar' ? { entrada: vista.entrada } : {})}
-      guardando={guardar.isPending}
-      alGuardar={guardarYVolver}
-      alCancelar={volver}
-      {...(vista.nombre === 'editar'
-        ? {
-            alEliminar: async (id: string) => {
-              await eliminar.mutateAsync(id);
-              volver();
-            },
-          }
-        : {})}
-    />
+    <FormularioAbierto
+      tipo="journal_entries"
+      clave={vista.clave}
+      esquema={esquemaFormularioEntrada}
+      registro={vista.entrada}
+      buscar={buscar}
+      titulo={t('diario.titulo')}
+      alVolver={volver}
+    >
+      {({ registro: entrada, aMedias }) => (
+        <PantallaEntradaDiario
+          aMedias={aMedias}
+          guardando={guardar.isPending}
+          alGuardar={async (borrador: BorradorEntrada) => {
+            await guardar.mutateAsync(borrador);
+            volver();
+          }}
+          alCancelar={volver}
+          {...(entrada === undefined
+            ? {}
+            : {
+                entrada,
+                alEliminar: async (id: string) => {
+                  await eliminar.mutateAsync(id);
+                  volver();
+                },
+              })}
+        />
+      )}
+    </FormularioAbierto>
   );
 }

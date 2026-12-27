@@ -6,48 +6,76 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
+import { usePorSeguir, type PorSeguir } from '@modules/borradores/hooks/useBorradores';
+import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 
 import {
   useAlternarFavorito,
+  useBuscarMemorial,
   useEliminarMemorial,
   useGuardarMemorial,
   useMemoriales,
 } from '../hooks/useMemorial';
-import type { BorradorMemorial, Memorial } from '../models/memorial';
+import {
+  esquemaFormularioMemorial,
+  type BorradorMemorial,
+  type FormularioMemorial,
+  type Memorial,
+} from '../models/memorial';
 import { porAno, soloFavoritos as filtrarFavoritos } from '../use-cases/gestionMemoriales';
 import { PantallaEditarMemorial } from './PantallaEditarMemorial';
 import { PantallaMemorial } from './PantallaMemorial';
 
 type Vista =
   | { readonly nombre: 'lista' }
-  | { readonly nombre: 'editar'; readonly memorial?: Memorial | BorradorMemorial };
+  | {
+      readonly nombre: 'editar';
+      readonly clave: string;
+      readonly memorial?: Memorial | BorradorMemorial;
+    };
+
+/** Dos oraciones respondidas son dos memoriales: cada uno, con su borrador. */
+const claveDe = ({ id, peticionId = null }: BorradorMemorial): string =>
+  id ?? (peticionId === null ? CLAVE_NUEVO : `peticion:${peticionId}`);
 
 export interface PropsMemorialContenedor {
   /** Borrador con el que abrir directamente el editor. */
   readonly borradorInicial?: BorradorMemorial;
+  /** Lo que se dejó a medias y se quiere terminar. */
+  readonly porSeguir?: PorSeguir | undefined;
 }
 
-export function MemorialContenedor({ borradorInicial }: PropsMemorialContenedor = {}) {
+export function MemorialContenedor({ borradorInicial, porSeguir }: PropsMemorialContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>(
     borradorInicial === undefined
       ? { nombre: 'lista' }
-      : { nombre: 'editar', memorial: borradorInicial },
+      : { nombre: 'editar', clave: claveDe(borradorInicial), memorial: borradorInicial },
   );
   const [favoritos, setFavoritos] = useState(false);
 
   const consulta = useMemoriales();
+  const buscar = useBuscarMemorial();
   const guardar = useGuardarMemorial();
   const alternar = useAlternarFavorito();
   const eliminar = useEliminarMemorial();
 
   const abrir = (memorial?: Memorial): void => {
     alternar.reset();
-    setVista({ nombre: 'editar', ...(memorial === undefined ? {} : { memorial }) });
+    setVista({
+      nombre: 'editar',
+      ...(memorial === undefined ? { clave: CLAVE_NUEVO } : { clave: memorial.id, memorial }),
+    });
   };
   const volver = (): void => setVista({ nombre: 'lista' });
+
+  usePorSeguir(porSeguir, (clave) => {
+    // Con algo abierto no se cierra: se perdería.
+    setVista((antes) => (antes.nombre === 'lista' ? { nombre: 'editar', clave } : antes));
+  });
 
   if (vista.nombre === 'lista') {
     const sinCargar = cargaFallida(consulta);
@@ -70,25 +98,36 @@ export function MemorialContenedor({ borradorInicial }: PropsMemorialContenedor 
     );
   }
 
-  const enEdicion = vista.memorial;
-
   return (
-    <PantallaEditarMemorial
-      {...(enEdicion === undefined ? {} : { memorial: enEdicion })}
-      guardando={guardar.isPending}
-      alGuardar={async (borrador: BorradorMemorial) => {
-        await guardar.mutateAsync(borrador);
-        volver();
-      }}
-      alCancelar={volver}
-      {...(enEdicion?.id === undefined
-        ? {}
-        : {
-            alEliminar: async (id: string) => {
-              await eliminar.mutateAsync(id);
-              volver();
-            },
-          })}
-    />
+    <FormularioAbierto<FormularioMemorial, Memorial | BorradorMemorial>
+      tipo="memorials"
+      clave={vista.clave}
+      esquema={esquemaFormularioMemorial}
+      registro={vista.memorial}
+      buscar={buscar}
+      titulo={t('memorial.titulo')}
+      alVolver={volver}
+    >
+      {({ registro: memorial, aMedias }) => (
+        <PantallaEditarMemorial
+          {...(memorial === undefined ? {} : { memorial })}
+          aMedias={aMedias}
+          guardando={guardar.isPending}
+          alGuardar={async (borrador: BorradorMemorial) => {
+            await guardar.mutateAsync(borrador);
+            volver();
+          }}
+          alCancelar={volver}
+          {...(memorial?.id === undefined
+            ? {}
+            : {
+                alEliminar: async (id: string) => {
+                  await eliminar.mutateAsync(id);
+                  volver();
+                },
+              })}
+        />
+      )}
+    </FormularioAbierto>
   );
 }

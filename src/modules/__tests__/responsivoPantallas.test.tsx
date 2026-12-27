@@ -64,6 +64,7 @@ const PANTALLAS = [
         alAbrir={() => undefined}
         alAbrirPulso={() => undefined}
         alAbrirPorDecidir={() => undefined}
+        alSeguir={() => undefined}
       />
     ),
   ],

@@ -72,6 +72,11 @@ export interface PropsPantallaBase {
    * `BotonDeSalida`.
    */
   readonly sinGuardar?: boolean;
+  /**
+   * Se ha elegido salir sin guardar. No basta con enterarse de que la pantalla
+   * se cierra: también se cierra sin que nadie lo decida.
+   */
+  readonly alDescartar?: () => void;
   /** El nombre de la aplicación encima del título. Solo antes de haber entrado. */
   readonly conMarca?: boolean;
   /** Flota sobre la lista, al alcance del pulgar. */
@@ -88,6 +93,7 @@ export function PantallaBase({
   alVolver,
   volverInactivo = false,
   sinGuardar = false,
+  alDescartar,
   conMarca = false,
   accion,
 }: PropsPantallaBase) {
@@ -308,6 +314,7 @@ export function PantallaBase({
           alSeguir={() => setPendiente(null)}
           alSalir={() => {
             setPendiente(null);
+            alDescartar?.();
             dejar(pendiente);
           }}
           abajo={ocupadoAbajo}

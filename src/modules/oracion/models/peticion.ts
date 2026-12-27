@@ -62,6 +62,18 @@ export interface AvancePeticion {
 
 export const esquemaContenidoAvance = z.object({ texto: z.string() });
 
+/** Lo que hay en el formulario, tal como se escribe: las personas, en una línea. */
+export const esquemaFormularioPeticion = z.object({
+  titulo: z.string(),
+  detalle: z.string(),
+  personas: z.string(),
+  categoria: z.enum(CATEGORIAS_PETICION).nullable(),
+  /** Un avance escrito que todavía no se ha anotado. */
+  avance: z.string(),
+});
+
+export type FormularioPeticion = z.infer<typeof esquemaFormularioPeticion>;
+
 export interface BorradorPeticion extends ContenidoPeticion {
   readonly id?: string;
   readonly categoria?: CategoriaPeticion | null;

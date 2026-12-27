@@ -5,6 +5,7 @@
 // comporta igual que la de SQLite, incluido el orden de envío.
 import type {
   AlmacenLocal,
+  BorradorLocal,
   ConflictoLocal,
   Descarga,
   EstadoSincronizacion,
@@ -37,6 +38,7 @@ export function crearAlmacenEnMemoria(): AlmacenLocal {
   const registros = new Map<string, RegistroLocal>();
   const conflictos = new Map<string, ConflictoLocal>();
   const descargas = new Map<string, Descarga>();
+  const borradores = new Map<string, BorradorLocal>();
   let cursor = 0;
 
   const clave = (tipoEntidad: string, id: string): string => `${tipoEntidad}:${id}`;
@@ -120,10 +122,33 @@ export function crearAlmacenEnMemoria(): AlmacenLocal {
       return [...descargas.values()].filter((descarga) => descarga.tipo === tipo);
     },
 
+    async guardarBorrador(borrador) {
+      borradores.set(clave(borrador.tipo, borrador.clave), borrador);
+    },
+
+    async obtenerBorrador(tipo, deFormulario) {
+      return borradores.get(clave(tipo, deFormulario)) ?? null;
+    },
+
+    async listarBorradores() {
+      return [...borradores.values()]
+        .sort((a, b) => b.guardadoEn.localeCompare(a.guardadoEn))
+        .map(({ tipo, clave: deFormulario, guardadoEn }) => ({
+          tipo,
+          clave: deFormulario,
+          guardadoEn,
+        }));
+    },
+
+    async quitarBorrador(tipo, deFormulario) {
+      borradores.delete(clave(tipo, deFormulario));
+    },
+
     async vaciar() {
       registros.clear();
       conflictos.clear();
       descargas.clear();
+      borradores.clear();
       cursor = 0;
     },
   };

@@ -56,7 +56,7 @@ function montar() {
 
 async function escribirPeticion(titulo: string, personas = ''): Promise<void> {
   fireEvent.press(await screen.findByRole('button', { name: 'Nueva petición' }));
-  fireEvent.changeText(screen.getByLabelText(/Por qué quieres orar/), titulo);
+  fireEvent.changeText(await screen.findByLabelText(/Por qué quieres orar/), titulo);
   if (personas.length > 0) {
     fireEvent.changeText(screen.getByLabelText('Personas'), personas);
   }
@@ -91,7 +91,7 @@ describe('vida de una petición', () => {
     await escribirPeticion('Por el trabajo de Luis');
     fireEvent.press(await screen.findByRole('button', { name: 'Por el trabajo de Luis' }));
 
-    fireEvent.press(screen.getByRole('button', { name: 'Marcar como respondida' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Marcar como respondida' }));
 
     // Sigue en la lista, ahora con su estado. Es lo que después alimenta el
     // memorial: sin el recorrido, una respuesta es un dato suelto.
@@ -103,11 +103,11 @@ describe('vida de una petición', () => {
     montar();
     await escribirPeticion('Por mi familia');
     fireEvent.press(await screen.findByRole('button', { name: 'Por mi familia' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Marcar como respondida' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Marcar como respondida' }));
     await screen.findByText(/Respondida/);
 
     fireEvent.press(await screen.findByRole('button', { name: 'Por mi familia' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Volver a activar' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Volver a activar' }));
 
     expect(await screen.findByText(/Activa/)).toBeTruthy();
   });
@@ -116,7 +116,7 @@ describe('vida de una petición', () => {
     montar();
     fireEvent.press(await screen.findByRole('button', { name: 'Nueva petición' }));
 
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Guardar' }));
 
     expect(await screen.findByText('Escribe por qué quieres orar.')).toBeTruthy();
   });
@@ -126,7 +126,7 @@ describe('vida de una petición', () => {
     await escribirPeticion('Para borrar');
     fireEvent.press(await screen.findByRole('button', { name: 'Para borrar' }));
 
-    fireEvent.press(screen.getByRole('button', { name: 'Eliminar' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Eliminar' }));
 
     await esperarQueSeVaya(() => screen.queryByText('Para borrar'));
     const registros = await sincronizacion.almacen.listar('prayers', { incluirEliminados: true });
@@ -210,6 +210,7 @@ describe('avances de una petición', () => {
     // No hay a qué colgarlos mientras la petición no existe.
     montar();
     fireEvent.press(await screen.findByRole('button', { name: 'Nueva petición' }));
+    await screen.findByLabelText(/Por qué quieres orar/);
 
     expect(screen.queryByLabelText('¿Qué ha pasado?')).toBeNull();
   });

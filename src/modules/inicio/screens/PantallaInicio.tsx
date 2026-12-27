@@ -9,6 +9,7 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import type { Pendiente } from '@modules/borradores/models/borrador';
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { Casilla } from '@shared/components/Casilla';
@@ -47,9 +48,12 @@ export interface PropsPantallaInicio {
   readonly habitos?: readonly HabitoDeHoy[];
   /** Cuántas cosas cambiaron en dos dispositivos y esperan a que elija. */
   readonly porDecidir?: number;
+  /** Lo que se dejó a medio escribir, uno por formulario. */
+  readonly aMedias?: readonly Pendiente[];
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
   readonly alAbrirPorDecidir: () => void;
+  readonly alSeguir: (pendiente: Pendiente) => void;
   readonly alAbrirPulso: () => void;
   readonly alAlternarHabito: (id: string) => void;
   readonly alAbrir: (acceso: Acceso) => void;
@@ -77,8 +81,10 @@ export function PantallaInicio({
   pulso = null,
   habitos = [],
   porDecidir = 0,
+  aMedias = [],
   fallo = null,
   alAbrirPorDecidir,
+  alSeguir,
   alAbrirPulso,
   alAlternarHabito,
   alAbrir,
@@ -110,6 +116,21 @@ export function PantallaInicio({
             />
           </Aviso>
         ) : null}
+
+        {/* No dice nada de lo que hay escrito, solo dónde: Inicio es lo que se
+            tiene abierto cuando hay alguien al lado. */}
+        {aMedias.length === 0 ? null : (
+          <Aviso icono="diario" texto={t('borradores.pendiente')}>
+            {aMedias.map((pendiente) => (
+              <Boton
+                key={pendiente.tipo}
+                variante="texto"
+                etiqueta={t(`borradores.seguir.${pendiente.tipo}`)}
+                onPress={() => alSeguir(pendiente)}
+              />
+            ))}
+          </Aviso>
+        )}
 
         {/* El pulso va primero: es la pregunta del día y lo demás puede esperar. */}
         {pulso === null ? (
