@@ -5,6 +5,7 @@
 // llenaría el botón «atrás» de pasos que nadie quiere deshacer uno a uno.
 import { useState } from 'react';
 import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContenedor';
+import { PapeleraContenedor } from '@modules/papelera/screens/PapeleraContenedor';
 import { PorDecidirContenedor } from '@modules/sincronizacion/screens/PorDecidirContenedor';
 import { SuscripcionContenedor } from '@modules/suscripcion/screens/SuscripcionContenedor';
 
@@ -40,7 +41,8 @@ type Vista =
   | 'eliminar'
   | 'exportar'
   | 'suscripcion'
-  | 'porDecidir';
+  | 'porDecidir'
+  | 'papelera';
 
 export interface PropsPerfilContenedor {
   /** Inyectable para las pruebas: evita depender de la red. */
@@ -124,6 +126,10 @@ export function PerfilContenedor({
     return <PorDecidirContenedor alVolver={volver} />;
   }
 
+  if (vista === 'papelera') {
+    return <PapeleraContenedor alVolver={volver} {...conAhora} />;
+  }
+
   if (vista === 'dispositivos') {
     return (
       <PantallaDispositivos
@@ -177,6 +183,7 @@ export function PerfilContenedor({
       alAbrirExportacion={() => setVista('exportar')}
       alAbrirSuscripcion={() => setVista('suscripcion')}
       alAbrirPorDecidir={() => setVista('porDecidir')}
+      alAbrirPapelera={() => setVista('papelera')}
       alCerrarSesion={() => alCerrarSesion?.()}
       {...conAhora}
     />

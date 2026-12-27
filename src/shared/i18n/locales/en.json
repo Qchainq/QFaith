@@ -374,7 +374,7 @@
       "mensajeVacio": "Write something before sending."
     },
     "avisoCrisis": "This needs a person, not an app.",
-    "confirmarBorrado": "Delete every conversation? This cannot be undone.",
+    "confirmarBorrado": "Delete all conversations? They will spend 30 days in the trash, in case you change your mind, and then disappear.",
     "borrando": "Deleting…",
     "cancelar": "Cancel",
     "tu": "You",
@@ -1017,5 +1017,21 @@
       "borrar": "Move it to the trash"
     },
     "error": "We couldn’t save your choice. Nothing was lost: you can try again."
+  },
+  "papelera": {
+    "titulo": "Trash",
+    "explicacion": "What you delete waits here for 30 days, in case you change your mind. Then it disappears from all your devices.",
+    "cargando": "Opening the trash…",
+    "vacia": "There is nothing in the trash.",
+    "errorLista": "We couldn’t open the trash. What is inside is still saved.",
+    "quedan_zero": "About to disappear",
+    "quedan_one": "{{count}} day left",
+    "quedan_other": "{{count}} days left",
+    "restaurar": "Restore",
+    "restaurarAyuda": "Puts it back where it was",
+    "restaurado": "Restored. It is back where it was.",
+    "yaExiste": "You already have an identical one, so there is no need to restore it.",
+    "yaNoEsta": "It was no longer in the trash.",
+    "error": "We couldn’t restore it. It is still in the trash: you can try again."
   }
 }

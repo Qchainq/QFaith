@@ -10,7 +10,7 @@ import type { SobreCifrado } from '@shared/services/crypto/tipos';
 
 import { crearMotorSincronizacion, type EleccionConflicto } from '../motorSincronizacion';
 import type { PuertoRemoto, ResultadoCambio } from '../puertoRemoto';
-import { crearServidorEnMemoria } from './servidorEnMemoria';
+import { crearServidorEnMemoria as crearServidor } from './servidorEnMemoria';
 
 const TIPO = 'prayers';
 const ID = '22222222-2222-4222-8222-222222222222';
@@ -29,6 +29,8 @@ let reloj = 0;
 beforeEach(() => {
   reloj = new Date('2026-08-01T00:00:00.000Z').getTime();
 });
+
+const crearServidorEnMemoria = () => crearServidor(() => new Date((reloj += 1)).toISOString());
 
 function dispositivo(remoto: PuertoRemoto, nombre: string, tiposDerivados?: readonly string[]) {
   const almacen = crearAlmacenEnMemoria();
@@ -739,6 +741,22 @@ describe('lo que nunca llegó a subir', () => {
     await movil.sincronizar();
 
     expect(await movil.registro()).not.toBeNull();
+  });
+
+  it('si ese aviso se perdió, no se queda aquí para siempre', async () => {
+    const { servidor, movil } = await parejaAlDia();
+    await movil.borrar();
+    await movil.sincronizar();
+    servidor.purgar();
+    // Se lo saltó: ya había leído hasta más allá.
+    await movil.almacen.escribirCursorSincronizacion(1_000);
+
+    reloj += 59 * UN_DIA;
+    await movil.sincronizar();
+    expect(await movil.registro()).not.toBeNull();
+    reloj += 2 * UN_DIA;
+    await movil.sincronizar();
+    expect(await movil.registro()).toBeNull();
   });
 
   it('ni aquello de lo que el servidor no ha contestado', async () => {

@@ -34,7 +34,9 @@ export interface ServidorEnMemoria extends PuertoRemoto {
   conectar(): void;
 }
 
-export function crearServidorEnMemoria(): ServidorEnMemoria {
+export function crearServidorEnMemoria(
+  ahora: () => string = () => new Date().toISOString(),
+): ServidorEnMemoria {
   const filas = new Map<string, FilaServidor>();
   const purgas = new Map<string, CambioEntrante>();
   let revisionActual = 0;
@@ -76,8 +78,8 @@ export function crearServidorEnMemoria(): ServidorEnMemoria {
 
     revisionActual += 1;
     const version = (existente?.version ?? 0) + 1;
-    const eliminadoEn =
-      cambio.operacion === 'delete' ? new Date(revisionActual * 1000).toISOString() : null;
+    // Como el de verdad (migración 0022): la fecha la pone él, y no la mueve.
+    const eliminadoEn = cambio.operacion === 'delete' ? (existente?.eliminadoEn ?? ahora()) : null;
 
     filas.set(clave(cambio.tipoEntidad, cambio.id), {
       id: cambio.id,

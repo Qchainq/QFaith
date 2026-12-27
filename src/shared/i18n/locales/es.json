@@ -374,7 +374,7 @@
       "mensajeVacio": "Escribe algo antes de enviar."
     },
     "avisoCrisis": "Esto necesita a una persona, no a una aplicación.",
-    "confirmarBorrado": "¿Borrar todas las conversaciones? No se puede deshacer.",
+    "confirmarBorrado": "¿Borrar todas las conversaciones? Pasarán 30 días en la papelera, por si cambias de idea, y después desaparecerán.",
     "borrando": "Borrando…",
     "cancelar": "Cancelar",
     "tu": "Tú",
@@ -1017,5 +1017,21 @@
       "borrar": "Moverlo a la papelera"
     },
     "error": "No pudimos guardar tu decisión. No se ha perdido nada: puedes intentarlo de nuevo."
+  },
+  "papelera": {
+    "titulo": "Papelera",
+    "explicacion": "Lo que borras espera aquí 30 días, por si cambias de idea. Después desaparece de todos tus dispositivos.",
+    "cargando": "Abriendo la papelera…",
+    "vacia": "No hay nada en la papelera.",
+    "errorLista": "No pudimos abrir la papelera. Lo que hay dentro sigue guardado.",
+    "quedan_zero": "Está a punto de desaparecer",
+    "quedan_one": "Queda {{count}} día",
+    "quedan_other": "Quedan {{count}} días",
+    "restaurar": "Restaurar",
+    "restaurarAyuda": "Lo devuelve a donde estaba",
+    "restaurado": "Restaurado. Ya está otra vez en su sitio.",
+    "yaExiste": "Ya tienes uno igual, así que no hace falta restaurarlo.",
+    "yaNoEsta": "Ya no estaba en la papelera.",
+    "error": "No pudimos restaurarlo. Sigue en la papelera: puedes intentarlo de nuevo."
   }
 }

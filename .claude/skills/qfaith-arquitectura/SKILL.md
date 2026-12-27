@@ -78,8 +78,9 @@ Módulos:
 - **Contenido de la persona:** `diario` · `oracion` · `habitos` · `memorial` ·
   `pulso` · `biblia` · `planes` · `sermones` · `biblioteca-vida` · `archivos`
 - **Resto de pantallas:** `inicio` · `ia` · `iglesia` · `perfil` (incluye la
-  configuración) · `suscripcion` · `exportacion` · `autenticacion`
-- **Sin pantalla propia:** `sincronizacion` · `notificaciones` · `analitica`
+  configuración) · `suscripcion` · `exportacion` · `papelera` ·
+  `sincronizacion` (cambios por decidir) · `autenticacion`
+- **Sin pantalla propia:** `notificaciones` · `analitica`
 
 Cada módulo es independiente. **Nunca módulos gigantes.** Si un módulo crece
 demasiado, divídelo antes de seguir añadiendo.

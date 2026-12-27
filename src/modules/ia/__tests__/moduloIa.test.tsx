@@ -199,7 +199,9 @@ describe('borrar la memoria', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Borrar toda la memoria' }));
     // Se pide confirmación antes: borrar la memoria no puede ser un toque
     // accidental.
-    await screen.findByText('¿Borrar todas las conversaciones? No se puede deshacer.');
+    await screen.findByText(
+      '¿Borrar todas las conversaciones? Pasarán 30 días en la papelera, por si cambias de idea, y después desaparecerán.',
+    );
     fireEvent.press(screen.getAllByRole('button', { name: 'Borrar toda la memoria' })[0]!);
 
     expect(await screen.findByText(/Escribe lo que quieras/)).toBeTruthy();

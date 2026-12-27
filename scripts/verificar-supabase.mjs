@@ -112,6 +112,8 @@ const TABLAS = [
   // Prueba de que una eliminación se ejecutó. No dice de quién, y aun así no la
   // lee nadie: se pregunta por una solicitud concreta.
   'completed_account_deletions',
+  // Qué ha desaparecido de la papelera. Lo lee su dueño y nadie más.
+  'purged_records',
 ];
 
 const comprobaciones = [];
@@ -1078,7 +1080,11 @@ async function faseEliminacion(a) {
     `HTTP ${cancelada.estado}`,
   );
 
-  for (const funcion of ['fn_eliminar_cuentas_vencidas', 'fn_archivos_sin_cuenta']) {
+  for (const funcion of [
+    'fn_eliminar_cuentas_vencidas',
+    'fn_archivos_sin_cuenta',
+    'fn_purgar_papelera',
+  ]) {
     // De una en una y con máximo cero: si el permiso estuviera mal, que
     // comprobarlo no borre nada.
     const intento = await peticion(`/rest/v1/rpc/${funcion}`, {

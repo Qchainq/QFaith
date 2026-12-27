@@ -514,20 +514,20 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
   }
 
   /**
-   * Quita de la papelera lo que solo existió en este teléfono.
+   * Quita de la papelera lo que ya nadie va a avisar de que hay que quitar.
    *
-   * Lo demás lo purga el servidor, que avisa. De esto no sabe nada, así que
-   * nadie más va a decir que ya ha cumplido su plazo.
+   * Lo que solo existió en este teléfono, a los treinta días: el servidor no
+   * sabe nada de ello. Lo demás lo purga él, y avisa; quitarlo antes dejaría
+   * sin rastro aquí algo que allí todavía existe. Pero un aviso se puede perder
+   * —se escribía justo mientras purgaba—, y lo que alguien borró no puede
+   * quedarse para siempre: pasado otro tanto, se quita igual.
    */
   async function vaciarPapeleraLocal(): Promise<void> {
-    const limite = new Date(ahora()).getTime() - DIAS_DE_PAPELERA * 86_400_000;
+    const instante = new Date(ahora()).getTime();
     for (const registro of await almacen.listarEliminados()) {
-      if (
-        registro.estado === 'sincronizado' &&
-        registro.revisionRemota === 0 &&
-        registro.eliminadoEn !== null &&
-        new Date(registro.eliminadoEn).getTime() < limite
-      ) {
+      if (registro.estado !== 'sincronizado' || registro.eliminadoEn === null) continue;
+      const espera = registro.revisionRemota === 0 ? DIAS_DE_PAPELERA : 2 * DIAS_DE_PAPELERA;
+      if (instante - new Date(registro.eliminadoEn).getTime() > espera * 86_400_000) {
         await almacen.quitar(registro.tipoEntidad, registro.id);
       }
     }

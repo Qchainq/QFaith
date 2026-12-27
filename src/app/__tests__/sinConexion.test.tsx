@@ -10,10 +10,12 @@ import { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
 
+import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
 import { DOMINIOS_CIFRADO } from '@shared/services/crypto/tipos';
 import {
   bloquear,
   claveDeDominio,
+  clavesDerivadas,
   inicializarCuenta,
   type SobreClavePersistido,
 } from '@shared/services/keys/servicioClaves';
@@ -25,6 +27,12 @@ import { Arranque } from '../Arranque';
 
 const mockUsuario = { id: '11111111-1111-4111-8111-111111111111', email: 'ana@ejemplo.invalid' };
 type FilaSobre = Readonly<Record<string, unknown>>;
+type FilaDiario = Record<string, unknown> & {
+  id: string;
+  version: number;
+  sync_revision: number;
+  deleted_at: string | null;
+};
 
 const mockServidor: {
   red: boolean;
@@ -34,6 +42,7 @@ const mockServidor: {
   /** Lo que se haya cambiado de los ajustes de partida. */
   ajustes: Record<string, unknown>;
   eliminacion: 'ninguna' | 'pedida' | 'ejecutada';
+  diario: FilaDiario[];
 } = {
   red: true,
   sesion: 'vigente',
@@ -41,6 +50,7 @@ const mockServidor: {
   sobres: [],
   ajustes: {},
   eliminacion: 'ninguna',
+  diario: [],
 };
 
 jest.mock('@shared/services/supabase/clienteSupabase', () => ({
@@ -176,6 +186,37 @@ const SOLICITUD = {
   status: 'pendiente',
 };
 
+/** Lo que hacen los disparadores al guardar: versión, revisión y fecha. */
+function guardarEnElServidor(
+  previa: FilaDiario | undefined,
+  datos: Record<string, unknown>,
+): FilaDiario {
+  const fila = {
+    ...previa,
+    ...datos,
+    version: (previa?.version ?? 0) + 1,
+    sync_revision: 1 + Math.max(0, ...mockServidor.diario.map((otra) => otra.sync_revision)),
+  } as FilaDiario;
+  mockServidor.diario = [...mockServidor.diario.filter(({ id }) => id !== fila.id), fila];
+  return fila;
+}
+
+function tablaDelDiario(ruta: string, metodo: string, cuerpo: Record<string, unknown>) {
+  const filtro = new URLSearchParams(ruta.split('?')[1]);
+  const valor = (campo: string) => filtro.get(campo)?.split('.')[1];
+  if (metodo === 'POST') return [guardarEnElServidor(undefined, cuerpo)];
+  if (metodo === 'PATCH') {
+    const previa = mockServidor.diario.find(
+      ({ id, version }) => id === valor('id') && String(version) === valor('version'),
+    );
+    return previa === undefined ? [] : [guardarEnElServidor(previa, cuerpo)];
+  }
+  const desde = Number(valor('sync_revision') ?? 0);
+  return mockServidor.diario.filter(
+    ({ id, sync_revision: revision }) => (valor('id') ?? id) === id && revision > desde,
+  );
+}
+
 const servidor: typeof fetch = async (entrada, opciones) => {
   if (!mockServidor.red) throw new TypeError('Network request failed');
   const ruta = String(entrada).split('/rest/v1/')[1] ?? '';
@@ -201,6 +242,13 @@ const servidor: typeof fetch = async (entrada, opciones) => {
   }
   if (ruta.startsWith('rpc/fn_eliminaciones_completadas')) {
     return responder(mockServidor.eliminacion === 'ejecutada' ? [SOLICITUD.id] : []);
+  }
+  if (ruta.startsWith('journal_entries')) {
+    const cuerpo = opciones?.body === undefined ? {} : JSON.parse(String(opciones.body));
+    if (opciones?.method === 'POST' && mockServidor.diario.some(({ id }) => id === cuerpo.id)) {
+      return { status: 409, text: async () => '{"code":"23505"}' } as Response;
+    }
+    return responder(tablaDelDiario(ruta, opciones?.method ?? 'GET', cuerpo));
   }
   if (ruta.startsWith('user_key_envelopes')) {
     if (opciones?.method !== 'POST') return responder(mockServidor.sobres);
@@ -251,6 +299,7 @@ beforeEach(async () => {
     sobres: [],
     ajustes: {},
     eliminacion: 'ninguna',
+    diario: [],
   });
   Object.assign(mockAvisos, { permiso: 'undetermined', preguntas: 0 });
   mockAvisos.programados.clear();
@@ -392,6 +441,144 @@ it('se puede llevar su contenido sin red, del perfil al archivo, y volver', asyn
   fireEvent.press(screen.getByRole('button', { name: 'Suscripción' }));
   fireEvent.press(await screen.findByRole('button', { name: 'Volver' }));
   expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
+});
+
+describe('con otro dispositivo', () => {
+  /** Arriba, y anotado aquí que lo está: cerrar entre las dos cosas es otro caso. */
+  const haSubido = () =>
+    waitFor(() =>
+      expect(mockBase?.prepare('select estado from registros').all()).toEqual([
+        { estado: 'sincronizado' },
+      ]),
+    );
+  const vinculo = (entidadId: string) => ({
+    usuarioId: mockUsuario.id,
+    tipoEntidad: 'journal_entries',
+    entidadId,
+  });
+
+  /** Los títulos que hay en el servidor, que solo se pueden leer con las claves. */
+  const titulosArriba = () =>
+    mockServidor.diario.map((fila) => {
+      const contenido = descifrar({
+        clave: claveDeDominio('diario'),
+        vinculo: vinculo(fila.id),
+        sobre: {
+          encryptedPayload: String(fila.encrypted_payload),
+          nonce: String(fila.nonce),
+          keyId: String(fila.key_id),
+          encryptionVersion: Number(fila.encryption_version),
+          contentHash: fila.content_hash as string | null,
+        } as Parameters<typeof descifrar>[0]['sobre'],
+      });
+      return (JSON.parse(contenido) as { titulo: string }).titulo;
+    });
+
+  /** Lo que haría otro teléfono de la misma persona: cambiarla y subirla. */
+  function cambiarDesdeOtro(titulo: string): void {
+    const [fila] = mockServidor.diario;
+    if (fila === undefined) throw new Error('no hay nada que cambiar');
+    const sobre = cifrar({
+      contenido: JSON.stringify({ titulo, cuerpo: 'Desde otro sitio', etiquetas: [] }),
+      clave: claveDeDominio('diario'),
+      claveHash: clavesDerivadas().claveHash,
+      vinculo: vinculo(fila.id),
+    });
+    guardarEnElServidor(fila, {
+      encrypted_payload: sobre.encryptedPayload,
+      nonce: sobre.nonce,
+      key_id: sobre.keyId,
+      encryption_version: sobre.encryptionVersion,
+      content_hash: sobre.contentHash,
+      last_modified_device_id: 'dispositivo-2',
+    });
+  }
+
+  it('lo que cambió en los dos se avisa en Inicio, se elige y sube lo elegido', async () => {
+    const primera = abrirDesdeCero();
+    fireEvent.press(await inicio());
+    await escribirEnElDiario('Como estaba');
+    primera.cerrar();
+    const segunda = abrirDesdeCero();
+    await haSubido();
+    segunda.cerrar();
+
+    mockServidor.red = false;
+    const tercera = abrirDesdeCero();
+    fireEvent.press(await inicio());
+    fireEvent.press(await screen.findByText(/Como estaba/));
+    fireEvent.changeText(await screen.findByLabelText('Título'), 'La de aquí');
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await screen.findByText(/La de aquí/);
+    cambiarDesdeOtro('La de allí');
+    tercera.cerrar();
+
+    mockServidor.red = true;
+    const cuarta = abrirDesdeCero();
+    expect(await screen.findByText(/Hay 1 cambio que espera a que elijas/)).toBeTruthy();
+    // Mientras no elija, arriba no se toca nada.
+    expect(titulosArriba()).toEqual(['La de allí']);
+    // Desde el perfil también se llega.
+    fireEvent.press(screen.getByRole('button', { name: /^Perfil/ }));
+    fireEvent.press((await screen.findAllByRole('button', { name: 'Revisar' })).at(-1)!);
+    await screen.findByRole('button', { name: 'Ver las dos versiones' });
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    fireEvent.press(await screen.findByRole('button', { name: /^Inicio/ }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Revisar' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Ver las dos versiones' }));
+    expect(await screen.findByText('La de allí')).toBeTruthy();
+    expect(screen.getByText('La de aquí')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Quedarme con la de este dispositivo' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Sí, quedarme con esta' }));
+    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    await inicio();
+    expect(screen.queryByText(/espera a que elijas/)).toBeNull();
+    cuarta.cerrar();
+
+    abrirDesdeCero();
+    await inicio();
+    await waitFor(() => expect(titulosArriba()).toEqual(['La de aquí']));
+  });
+
+  it('lo borrado se restaura desde el perfil, sin red, y vuelve también arriba', async () => {
+    const primera = abrirDesdeCero();
+    fireEvent.press(await inicio());
+    await escribirEnElDiario('Me arrepentí');
+    primera.cerrar();
+    const segunda = abrirDesdeCero();
+    await haSubido();
+    fireEvent.press(await inicio());
+    fireEvent.press(await screen.findByText(/Me arrepentí/));
+    fireEvent.press(await screen.findByRole('button', { name: 'Eliminar' }));
+    await waitFor(() => expect(screen.queryByText(/Me arrepentí/)).toBeNull());
+    segunda.cerrar();
+    const tercera = abrirDesdeCero();
+    await inicio();
+    await haSubido();
+    expect(mockServidor.diario[0]?.deleted_at).not.toBeNull();
+    tercera.cerrar();
+
+    mockServidor.red = false;
+    const cuarta = abrirDesdeCero();
+    await inicio();
+    fireEvent.press(await screen.findByRole('button', { name: /^Perfil/ }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Papelera' }));
+    expect(await screen.findByText('Me arrepentí')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Restaurar' }));
+    expect(await screen.findByText('No hay nada en la papelera.')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    fireEvent.press(await screen.findByRole('button', { name: /^Inicio/ }));
+    fireEvent.press(await inicio());
+    expect(await screen.findByText(/Me arrepentí/)).toBeTruthy();
+    cuarta.cerrar();
+
+    mockServidor.red = true;
+    abrirDesdeCero();
+    await inicio();
+    await waitFor(() => expect(mockServidor.diario[0]?.deleted_at).toBeNull());
+    expect(titulosArriba()).toEqual(['Me arrepentí']);
+  });
 });
 
 describe('una cuenta con la eliminación pedida', () => {

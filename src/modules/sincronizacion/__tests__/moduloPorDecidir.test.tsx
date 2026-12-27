@@ -276,6 +276,7 @@ describe('una de las dos se borró', () => {
     montar();
     await pulsar('Ver las dos versiones');
     expect(await screen.findByText(/Lo borraste en este dispositivo el \d{4}-/)).toBeTruthy();
+    expect(screen.queryByText('Conservar las dos')).toBeNull();
 
     await pulsar('Conservarlo');
     expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
@@ -360,4 +361,23 @@ it('en la lista no se lee nada de lo que está en el Arca', async () => {
 
   expect(await screen.findByText('Entrada del diario · Protegida con el Arca')).toBeTruthy();
   expect(screen.queryByText(/Reservado/)).toBeNull();
+});
+
+it('si no se puede abrir ninguna, no se dice que sean iguales ni se ofrece duplicar', async () => {
+  await chocarEnElTexto();
+  const { almacen } = movil.sincronizacion;
+  const registro = await almacen.obtener('prayers', ID);
+  const [conflicto] = await movil.motor.conflictosPendientes();
+  if (registro === null || conflicto === undefined) throw new Error('tenía que haber un conflicto');
+  const estropeado = { ...registro.sobre, encryptedPayload: 'AAAA' };
+  await almacen.guardar({ ...registro, sobre: estropeado });
+  await almacen.guardarConflicto({ ...conflicto, sobreRemoto: estropeado });
+
+  montar();
+  await pulsar('Ver las dos versiones');
+
+  expect(await screen.findByText('Quedarme con la de este dispositivo')).toBeTruthy();
+  expect(screen.queryByText('Conservar las dos')).toBeNull();
+  expect(screen.queryByText('El texto es el mismo en las dos.')).toBeNull();
+  expect(screen.queryByText(/Se leen igual/)).toBeNull();
 });

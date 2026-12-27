@@ -28,7 +28,7 @@ for archivo in "$DIRECTORIO"/migrations/*.sql; do
 done
 
 echo "▸ Pruebas de aislamiento"
-for archivo in "$DIRECTORIO"/tests/0[1-9]_*.sql; do
+for archivo in "$DIRECTORIO"/tests/{0[1-9],[1-9][0-9]}_*.sql; do
   echo "  · $(basename "$archivo")"
   ejecutar "$archivo"
 done

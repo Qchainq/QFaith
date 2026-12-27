@@ -1,4 +1,5 @@
-// Borra de Storage los archivos de quien ya no tiene cuenta.
+// Borra de Storage los archivos de quien ya no tiene cuenta, y los que alguien
+// tiró a la papelera hace más de 30 días. Cuáles son lo dice la base de datos.
 //
 // Está separado de la función Edge que lo llama para poder probarlo: aquí no
 // hay nada de Deno. Va por la API de Storage y no con SQL porque borrar la

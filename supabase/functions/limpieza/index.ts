@@ -1,7 +1,8 @@
 // Función Edge de limpieza. La llama una tarea programada, una vez al día.
 //
-// Borra de Storage los archivos de las cuentas eliminadas. La cuenta y sus
-// tablas las borra la base de datos por su cuenta (migración 0021): si esto
+// Borra de Storage los archivos de las cuentas eliminadas y los que cumplieron
+// su plazo en la papelera. Las filas las borra la base de datos por su cuenta
+// (migraciones 0021 y 0022): si esto
 // fallara un día, lo único que queda es ruido cifrado sin la clave que lo
 // abría, y al día siguiente se vuelve a intentar.
 //

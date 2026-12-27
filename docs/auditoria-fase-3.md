@@ -56,7 +56,7 @@ teléfono**. Nada de esto ha corrido en un iPhone ni en un Android reales.
 ## 4. Sin vulnerabilidades críticas conocidas — **Cumplido**
 
 `npm audit --audit-level=high` en cada Pull Request, escaneo de secretos sobre
-el historial, y nueve baterías sobre un PostgreSQL de verdad.
+el historial, y diez baterías sobre un PostgreSQL de verdad.
 
 ## 5. La información privada se cifra antes de salir del dispositivo — **Cumplido**
 
@@ -71,7 +71,7 @@ texto **no está**.
 
 ## 6. La empresa no puede descifrar el contenido privado — **Cumplido**
 
-Verificado por los dos lados. Contra un PostgreSQL local, nueve baterías de
+Verificado por los dos lados. Contra un PostgreSQL local, diez baterías de
 políticas RLS. Contra el proyecto real, `npm run supabase:verificar`: **127
 comprobaciones**, y 208 cuando se le da la clave secreta y puede crear dos
 cuentas y comprobar el aislamiento entre ellas con sesiones y JWT de verdad.
@@ -82,7 +82,14 @@ La clave maestra nunca sale del dispositivo. El servidor solo ve
 ## 7. La sincronización funciona entre dispositivos — **Cumplido**
 
 Motor offline-first con cola de cambios, concurrencia optimista por `version`
-y resolución de conflictos que nunca sobrescribe en silencio.
+y resolución de conflictos que nunca sobrescribe en silencio. Lo que se puede
+combinar se combina; lo demás se decide en «Cambios por decidir», que avisa en
+Inicio y en el perfil.
+
+Lo borrado pasa 30 días en la papelera, desde donde se restaura, y después
+desaparece de todos los dispositivos. **Falta aplicar la 0022**: mientras tanto
+restaurar funciona, pero el servidor no borra nada
+([cómo](../supabase/README.md#papelera)).
 
 ## 8. La restauración ha sido probada — **Cumplido**
 
@@ -102,7 +109,7 @@ conflicto.
 
 ## 10. Las políticas RLS están verificadas — **Cumplido**
 
-Veintiuna migraciones, todas las tablas personales con RLS y `force`.
+Veintidós migraciones, todas las tablas personales con RLS y `force`.
 Verificado contra motores reales, no leyendo el SQL.
 
 ## 11. La IA respeta todos los límites — **Cumplido en lo automatizable**

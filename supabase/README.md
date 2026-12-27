@@ -15,7 +15,7 @@ añadirse ninguna.**
 | `esquema-completo.sql` | Generado. Todas las migraciones concatenadas, para una base **vacía**. Regenerar con `npm run sql:combinar`. |
 | `migraciones-pendientes.sql` | Generado. Solo de una migración en adelante, para una base que ya tiene parte aplicada. Regenerar con `npm run sql:pendientes 0006`. |
 | `tests/00_sustituto_auth.sql` | Sustituto local del esquema `auth`. Solo para PostgreSQL local: **nunca se aplica a un proyecto real.** |
-| `tests/0[1-9]_*.sql` | Baterías de aislamiento. |
+| `tests/01_…` a `10_….sql` | Baterías de aislamiento, eliminación de cuenta y papelera. |
 | `tests/ejecutar-pruebas.sh` | Recrea una base limpia, aplica las migraciones y corre las baterías. |
 
 ## Aplicar el esquema
@@ -154,7 +154,24 @@ Mientras no se haga, de una cuenta eliminada quedarían sus archivos cifrados
 sin la clave que los abre. Hoy no hay ninguno: la aplicación todavía no tiene
 pantalla para adjuntar.
 
+## Papelera
+
+Lo que se borra se marca con `deleted_at` y espera 30 días. La migración 0022
+programa otro trabajo diario, `qfaith-purgar-papelera`, que borra lo que ya los
+ha cumplido y lo anota en `purged_records` para que los demás dispositivos
+quiten su copia. La fecha la pone siempre el servidor.
+
+Al aplicarla, **lo que ya estuviera en la papelera empieza a contar desde ese
+día**: hasta entonces no había dónde recuperarlo. La primera purga llega un mes
+después.
+
+Los archivos de las fichas purgadas los borra la misma función `limpieza` de
+arriba; si ya estaba desplegada, no hay que volver a desplegarla.
+
 ## Al añadir una tabla
+
+Si se sincroniza, necesita además sus dos disparadores de papelera
+(`fn_fechar_papelera` y `fn_anotar_purga`). La batería 10 falla si se olvidan.
 
 Los roles `anon` y `authenticated` no reciben privilegios sobre objetos
 futuros: la migración 0004 revoca los permisos por defecto. Cada tabla nueva

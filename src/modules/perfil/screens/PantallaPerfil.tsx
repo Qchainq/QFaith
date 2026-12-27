@@ -29,6 +29,7 @@ export interface PropsPantallaPerfil {
   readonly alAbrirExportacion: () => void;
   readonly alAbrirSuscripcion: () => void;
   readonly alAbrirPorDecidir: () => void;
+  readonly alAbrirPapelera: () => void;
   readonly alCerrarSesion: () => void;
   /** Inyectable para que la prueba no dependa del día en que se ejecute. */
   readonly ahora?: Date;
@@ -47,6 +48,7 @@ export function PantallaPerfil({
   alAbrirExportacion,
   alAbrirSuscripcion,
   alAbrirPorDecidir,
+  alAbrirPapelera,
   alCerrarSesion,
   ahora = new Date(),
 }: PropsPantallaPerfil) {
@@ -103,6 +105,7 @@ export function PantallaPerfil({
           etiqueta={t('perfil.dispositivos')}
           onPress={alAbrirDispositivos}
         />
+        <Boton variante="secundario" etiqueta={t('papelera.titulo')} onPress={alAbrirPapelera} />
         {/* Llevarse el contenido va antes de cerrar sesión y de eliminar la
             cuenta: quien está pensando en irse debería encontrarlo primero. */}
         <Boton
