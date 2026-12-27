@@ -218,7 +218,7 @@ describe('cifrado de archivos', () => {
 describe('consultas locales sobre SQLite', () => {
   it('listar 5000 registros del mismo tipo', async () => {
     const ejecutor = crearEjecutorNodeSqlite();
-    const almacen = await crearAlmacenSqlite(ejecutor);
+    const almacen = await crearAlmacenSqlite(ejecutor, USUARIO);
     await llenar(almacen, { tipo: 'journal_entries', dominio: 'diario', cuantos: 5000 });
 
     const listado = await anotar(
@@ -241,7 +241,7 @@ describe('consultas locales sobre SQLite', () => {
   it('listar crece de forma proporcional al número de registros', async () => {
     const medirListado = async (cuantos: number): Promise<Medicion> => {
       const ejecutor = crearEjecutorNodeSqlite();
-      const almacen = await crearAlmacenSqlite(ejecutor);
+      const almacen = await crearAlmacenSqlite(ejecutor, USUARIO);
       await llenar(almacen, { tipo: 'prayers', dominio: 'oracion', cuantos });
       const medicion = await anotar(
         `listar ${cuantos} registros (SQLite)`,

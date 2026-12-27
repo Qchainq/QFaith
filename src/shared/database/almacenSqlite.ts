@@ -70,7 +70,8 @@ create table if not exists meta (
 );
 `;
 
-const CLAVE_CURSOR = 'cursor_sincronizacion';
+/** Antes de distinguir cuentas había un solo cursor para todo el teléfono. */
+const CLAVE_CURSOR_ANTIGUA = 'cursor_sincronizacion';
 
 /**
  * Prioridad de envío en SQL, equivalente a la del almacén en memoria.
@@ -156,16 +157,33 @@ function aConflicto(fila: FilaConflicto): ConflictoLocal {
  * `create table if not exists` no toca una tabla que ya existe, así que una
  * columna nueva hay que añadirla aparte.
  */
-async function anadirColumnasNuevas(ejecutor: EjecutorSql): Promise<void> {
+async function ponerAlDia(ejecutor: EjecutorSql): Promise<void> {
   const columnas = await ejecutor.todos<{ name: string }>('pragma table_info(conflictos)');
   if (!columnas.some((columna) => columna.name === 'metadatos_remotos')) {
     await ejecutor.ejecutar('alter table conflictos add column metadatos_remotos text');
   }
+  // No se sabe de qué cuenta era. Sin él se vuelve a pedir todo una vez, y lo
+  // que ya se tenía se reconoce por su revisión y no cambia.
+  await ejecutor.correr('delete from meta where clave = ?', [CLAVE_CURSOR_ANTIGUA]);
 }
 
-export async function crearAlmacenSqlite(ejecutor: EjecutorSql): Promise<AlmacenLocal> {
+/**
+ * El almacén de **una** cuenta.
+ *
+ * En un teléfono pueden entrar varias personas y el archivo es el mismo. Todo
+ * lo que se lee, se sube o se borra aquí es de `usuarioId`: sin ese filtro, lo
+ * que alguien dejó sin sincronizar se subía a la cuenta de quien entrara
+ * después, y esa persona no recibía lo suyo porque el cursor iba por el de la
+ * anterior.
+ */
+export async function crearAlmacenSqlite(
+  ejecutor: EjecutorSql,
+  usuarioId: string,
+): Promise<AlmacenLocal> {
   await ejecutor.ejecutar(ESQUEMA);
-  await anadirColumnasNuevas(ejecutor);
+  await ponerAlDia(ejecutor);
+
+  const claveCursor = `cursor:${usuarioId}`;
 
   return {
     async guardar(registro) {
@@ -207,8 +225,8 @@ export async function crearAlmacenSqlite(ejecutor: EjecutorSql): Promise<Almacen
 
     async obtener(tipoEntidad, id) {
       const fila = await ejecutor.primero<FilaRegistro>(
-        'select * from registros where tipo_entidad = ? and id = ?',
-        [tipoEntidad, id],
+        'select * from registros where tipo_entidad = ? and id = ? and usuario_id = ?',
+        [tipoEntidad, id, usuarioId],
       );
       return fila === null ? null : aRegistro(fila);
     },
@@ -217,10 +235,10 @@ export async function crearAlmacenSqlite(ejecutor: EjecutorSql): Promise<Almacen
       const incluirEliminados = opciones?.incluirEliminados ?? false;
       const filas = await ejecutor.todos<FilaRegistro>(
         `select * from registros
-          where tipo_entidad = ?
+          where tipo_entidad = ? and usuario_id = ?
             ${incluirEliminados ? '' : 'and eliminado_en is null'}
           order by actualizado_en desc`,
-        [tipoEntidad],
+        [tipoEntidad, usuarioId],
       );
       return filas.map(aRegistro);
     },
@@ -229,7 +247,9 @@ export async function crearAlmacenSqlite(ejecutor: EjecutorSql): Promise<Almacen
       const filas = await ejecutor.todos<FilaRegistro>(
         `select * from registros
           where estado in ('eliminado', 'modificado', 'nuevo', 'pendiente')
+            and usuario_id = ?
           order by ${ORDEN_ENVIO} asc, actualizado_en asc`,
+        [usuarioId],
       );
       return filas.map(aRegistro);
     },
@@ -265,7 +285,8 @@ export async function crearAlmacenSqlite(ejecutor: EjecutorSql): Promise<Almacen
 
     async listarConflictos() {
       const filas = await ejecutor.todos<FilaConflicto>(
-        'select * from conflictos order by creado_en asc',
+        'select * from conflictos where usuario_id = ? order by creado_en asc',
+        [usuarioId],
       );
       return filas.map(aConflicto);
     },
@@ -277,7 +298,7 @@ export async function crearAlmacenSqlite(ejecutor: EjecutorSql): Promise<Almacen
     async leerCursorSincronizacion() {
       const fila = await ejecutor.primero<{ valor: string }>(
         'select valor from meta where clave = ?',
-        [CLAVE_CURSOR],
+        [claveCursor],
       );
       return fila === null ? 0 : Number(fila.valor);
     },
@@ -293,14 +314,14 @@ export async function crearAlmacenSqlite(ejecutor: EjecutorSql): Promise<Almacen
                then excluded.valor
              else meta.valor
            end`,
-        [CLAVE_CURSOR, String(revision)],
+        [claveCursor, String(revision)],
       );
     },
 
     async vaciar() {
-      await ejecutor.correr('delete from registros');
-      await ejecutor.correr('delete from conflictos');
-      await ejecutor.correr('delete from meta');
+      await ejecutor.correr('delete from registros where usuario_id = ?', [usuarioId]);
+      await ejecutor.correr('delete from conflictos where usuario_id = ?', [usuarioId]);
+      await ejecutor.correr('delete from meta where clave = ?', [claveCursor]);
     },
   };
 }

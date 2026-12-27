@@ -467,7 +467,7 @@ describe('criterio de salida sobre SQLite real', () => {
     const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
     const ejecutorOriginal = crearEjecutorNodeSqlite();
-    const almacenOriginal = await crearAlmacenSqlite(ejecutorOriginal);
+    const almacenOriginal = await crearAlmacenSqlite(ejecutorOriginal, USUARIO);
     const motorOriginal = crearMotorSincronizacion({
       almacen: almacenOriginal,
       remoto: servidor,
@@ -491,7 +491,7 @@ describe('criterio de salida sobre SQLite real', () => {
 
     // Dispositivo nuevo: base vacía, mismas claves tras restaurar la frase.
     const ejecutorNuevo = crearEjecutorNodeSqlite();
-    const almacenNuevo = await crearAlmacenSqlite(ejecutorNuevo);
+    const almacenNuevo = await crearAlmacenSqlite(ejecutorNuevo, USUARIO);
     const motorNuevo = crearMotorSincronizacion({
       almacen: almacenNuevo,
       remoto: servidor,

@@ -60,7 +60,7 @@ const IMPLEMENTACIONES: readonly {
   crear: () => Promise<AlmacenLocal>;
 }[] = [
   { nombre: 'en memoria', crear: async () => crearAlmacenEnMemoria() },
-  { nombre: 'SQLite', crear: () => crearAlmacenSqlite(crearEjecutorNodeSqlite()) },
+  { nombre: 'SQLite', crear: () => crearAlmacenSqlite(crearEjecutorNodeSqlite(), USUARIO) },
 ];
 
 describe.each(IMPLEMENTACIONES)('almacén $nombre', ({ crear }) => {
@@ -255,12 +255,12 @@ describe('persistencia en disco de SQLite', () => {
     // Es la razón de ser de esta implementación: en memoria, cerrar la
     // aplicación borraría todo lo que el usuario ha escrito.
     const ejecutor = crearEjecutorNodeSqlite();
-    const almacen = await crearAlmacenSqlite(ejecutor);
+    const almacen = await crearAlmacenSqlite(ejecutor, USUARIO);
     await almacen.guardar(registro({ id: 'a' }));
 
     // Se vuelve a construir el almacén sobre la misma conexión, como haría
     // un arranque posterior sobre el mismo archivo.
-    const reabierto = await crearAlmacenSqlite(ejecutor);
+    const reabierto = await crearAlmacenSqlite(ejecutor, USUARIO);
 
     expect(await reabierto.obtener(TIPO, 'a')).not.toBeNull();
     await ejecutor.cerrar();
@@ -268,10 +268,10 @@ describe('persistencia en disco de SQLite', () => {
 
   it('crear el esquema dos veces no falla ni pierde datos', async () => {
     const ejecutor = crearEjecutorNodeSqlite();
-    const primero = await crearAlmacenSqlite(ejecutor);
+    const primero = await crearAlmacenSqlite(ejecutor, USUARIO);
     await primero.guardar(registro({ id: 'a' }));
 
-    await expect(crearAlmacenSqlite(ejecutor)).resolves.toBeDefined();
+    await expect(crearAlmacenSqlite(ejecutor, USUARIO)).resolves.toBeDefined();
     expect(await primero.obtener(TIPO, 'a')).not.toBeNull();
     await ejecutor.cerrar();
   });
@@ -280,15 +280,78 @@ describe('persistencia en disco de SQLite', () => {
 describe('una base creada por una versión anterior', () => {
   it('se pone al día al abrirla y sigue teniendo lo suyo', async () => {
     const ejecutor = crearEjecutorNodeSqlite();
-    const anterior = await crearAlmacenSqlite(ejecutor);
+    const anterior = await crearAlmacenSqlite(ejecutor, USUARIO);
     await anterior.guardarConflicto(conflicto('c1', 'a'));
     await ejecutor.ejecutar('alter table conflictos drop column metadatos_remotos');
 
-    const almacen = await crearAlmacenSqlite(ejecutor);
+    const almacen = await crearAlmacenSqlite(ejecutor, USUARIO);
 
     expect(await almacen.listarConflictos()).toEqual([conflicto('c1', 'a')]);
     const nuevo = { ...conflicto('c2', 'b'), metadatosRemotos: { status: 'active' } };
     await almacen.guardarConflicto(nuevo);
     expect(await almacen.listarConflictos()).toContainEqual(nuevo);
+  });
+});
+
+describe('dos cuentas en el mismo teléfono', () => {
+  const OTRA = '22222222-2222-4222-8222-222222222222';
+  const abrir = async () => {
+    const ejecutor = crearEjecutorNodeSqlite();
+    return {
+      primera: await crearAlmacenSqlite(ejecutor, USUARIO),
+      segunda: await crearAlmacenSqlite(ejecutor, OTRA),
+    };
+  };
+
+  it('ninguna ve ni sube lo que dejó la otra', async () => {
+    const { primera, segunda } = await abrir();
+    await primera.guardar(registro({ id: 'a' }));
+    await primera.guardarConflicto(conflicto('c1', 'a'));
+
+    expect(await segunda.listar(TIPO, { incluirEliminados: true })).toEqual([]);
+    expect(await segunda.obtener(TIPO, 'a')).toBeNull();
+    expect(await segunda.pendientesDeEnvio()).toEqual([]);
+    expect(await segunda.listarConflictos()).toEqual([]);
+
+    // Y al volver la primera, lo suyo sigue pendiente de subir.
+    expect(await primera.pendientesDeEnvio()).toHaveLength(1);
+  });
+
+  it('cada una descarga desde donde se quedó ella', async () => {
+    const { primera, segunda } = await abrir();
+    await primera.escribirCursorSincronizacion(5000);
+
+    expect(await segunda.leerCursorSincronizacion()).toBe(0);
+    await segunda.escribirCursorSincronizacion(10);
+    expect(await primera.leerCursorSincronizacion()).toBe(5000);
+  });
+
+  it('vaciar una no toca la otra', async () => {
+    const { primera, segunda } = await abrir();
+    await primera.guardar(registro({ id: 'a' }));
+    await primera.guardarConflicto(conflicto('c1', 'a'));
+    await primera.escribirCursorSincronizacion(7);
+    await segunda.guardar(registro({ id: 'b', usuarioId: OTRA }));
+
+    await segunda.vaciar();
+
+    expect(await segunda.listar(TIPO)).toEqual([]);
+    expect(await primera.listar(TIPO)).toHaveLength(1);
+    expect(await primera.listarConflictos()).toHaveLength(1);
+    expect(await primera.leerCursorSincronizacion()).toBe(7);
+  });
+
+  it('un cursor de antes de distinguir cuentas no se le atribuye a nadie', async () => {
+    const ejecutor = crearEjecutorNodeSqlite();
+    await crearAlmacenSqlite(ejecutor, USUARIO);
+    await ejecutor.correr('insert into meta (clave, valor) values (?, ?)', [
+      'cursor_sincronizacion',
+      '5000',
+    ]);
+
+    const almacen = await crearAlmacenSqlite(ejecutor, OTRA);
+
+    expect(await almacen.leerCursorSincronizacion()).toBe(0);
+    expect(await ejecutor.todos('select * from meta')).toEqual([]);
   });
 });

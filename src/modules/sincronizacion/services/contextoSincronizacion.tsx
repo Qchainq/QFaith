@@ -75,7 +75,7 @@ async function construirPorDefecto(parametros: {
   readonly usuarioId: string;
   readonly dispositivoId: string;
 }): Promise<Sincronizacion> {
-  const almacen = await crearAlmacenSqlite(await crearEjecutorExpo());
+  const almacen = await crearAlmacenSqlite(await crearEjecutorExpo(), parametros.usuarioId);
   const remoto = crearPuertoRemotoSupabase({
     proveerToken: tokenAcceso,
     usuarioId: parametros.usuarioId,
