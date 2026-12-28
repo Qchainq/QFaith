@@ -76,6 +76,11 @@ export const clavesConsulta = {
   haySubrayados: (usuarioId: string) => ['biblia', usuarioId, 'subrayados', 'hay'] as const,
   todosLosSubrayados: (usuarioId: string) => ['biblia', usuarioId, 'subrayados', 'todos'] as const,
   marcadores: (usuarioId: string) => ['biblia', usuarioId, 'marcadores'] as const,
+  /** El texto de una descargada, listo para buscar en él. */
+  preparada: (usuarioId: string, traduccionId: string) =>
+    ['biblia', usuarioId, 'preparada', traduccionId] as const,
+  busqueda: (traduccionId: string, palabras: string) =>
+    ['biblia', 'busqueda', traduccionId, palabras] as const,
 };
 
 export function useRepositorioBiblia(): RepositorioBiblia {

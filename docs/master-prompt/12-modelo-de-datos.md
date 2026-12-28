@@ -465,7 +465,7 @@ book_code      VARCHAR(20) NOT NULL
 chapter_number SMALLINT NOT NULL
 verse_number   SMALLINT NOT NULL
 verse_text     TEXT NOT NULL
-search_vector  TSVECTOR NULL
+search_vector  TSVECTOR GENERATED ALWAYS AS (…) STORED
 ```
 
 **Restricciones:**
@@ -477,6 +477,10 @@ mediante GIN
 **Reglas:** solo almacenar texto conforme a la licencia. El contenido bíblico
 no pertenece al usuario. Las descargas offline respetarán términos
 editoriales.
+
+`search_vector` se calcula solo a partir de `verse_text`: quien carga una
+traducción no tiene que rellenarlo. Se busca con la función `buscar_versiculos`
+(ver [Búsqueda](#búsqueda)).
 
 ## 19. `bible_highlights`
 
@@ -1008,7 +1012,21 @@ El servidor no realizará búsquedas semánticas sobre contenido privado cifrado
 La búsqueda del diario, oraciones, memorial y Biblioteca de Vida se realizará
 **localmente** mediante un índice cifrado o protegido.
 
+Ese índice **solo existe en memoria**: se hace al abrir la búsqueda y se olvida al
+cerrarla. Guardarlo sería tener otra copia de todo lo escrito. Lo que está en el
+Arca queda fuera, sin abrirlo.
+
 La búsqueda bíblica y de contenidos públicos podrá realizarse en PostgreSQL.
+
+- Con una traducción descargada, las palabras se buscan en el teléfono.
+- Sin ella hay que enviarlas. Se hace solo si la persona lo pide, para esas
+  palabras y no para las que escriba después, y en el cuerpo de la petición: las
+  direcciones se quedan en los registros de acceso.
+- Los planes y los sermones publicados se buscan en el teléfono, entre los que ya
+  se han bajado para enseñarlos.
+
+En los dos sitios valen las mismas reglas: sin tildes ni mayúsculas, por el
+principio de cada palabra, y tienen que estar todas.
 
 No enviar el contenido privado completo al servidor para buscarlo.
 

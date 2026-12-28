@@ -1,0 +1,129 @@
+// Buscar en la Biblia: un pasaje por su nombre, o palabras en el texto.
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import { nombreDeLibro } from '@shared/services/contenido/referencia';
+
+import type { Traduccion, Versiculo } from '../models/biblia';
+import { juntarTraducciones, type BibliaGuardada } from '../models/bibliaGuardada';
+import {
+  MAXIMO_DE_VERSICULOS,
+  prepararVersiculos,
+  traduccionParaBuscar,
+  versiculosCon,
+  type VersiculoPreparado,
+} from '../use-cases/buscarVersiculos';
+import { pasajesEscritos, type PasajeEscrito } from '../use-cases/pasajeEscrito';
+import {
+  clavesConsulta,
+  useLibros,
+  useMarcadores,
+  useRepositorioBiblia,
+  useRepositorioGuardada,
+  useTraducciones,
+} from './useBiblia';
+import { useGuardadas } from './useBibliaGuardada';
+
+export interface BusquedaEnLaBiblia {
+  /** Donde se busca. */
+  readonly traduccion: Traduccion;
+  /** Si no, para buscar palabras hay que enviarlas. */
+  readonly enElTelefono: boolean;
+  readonly pasajes: readonly PasajeEscrito[];
+  /** `null` mientras no se haya pedido. */
+  readonly versiculos: readonly Versiculo[] | null;
+  readonly buscando: boolean;
+  readonly fallida: boolean;
+  readonly alBuscar: () => void;
+}
+
+const VACIAS: readonly BibliaGuardada[] = [];
+
+/** `null` si no hay ninguna traducción donde buscar. */
+export function useBuscarEnLaBiblia(
+  escrito: string,
+  palabras: readonly string[],
+): BusquedaEnLaBiblia | null {
+  const { t, i18n } = useTranslation();
+  const { usuarioId } = useSincronizacion();
+  const cliente = useQueryClient();
+  const repositorio = useRepositorioBiblia();
+  const guardada = useRepositorioGuardada();
+
+  const deFuera = useTraducciones();
+  const guardadas = useGuardadas().data ?? VACIAS;
+  const marcadores = useMarcadores();
+  const elegida = traduccionParaBuscar({
+    traducciones: juntarTraducciones(deFuera.data ?? [], guardadas),
+    guardadas,
+    marcadores: marcadores.data ?? [],
+    idioma: i18n.language,
+  });
+  const traduccionId = elegida?.traduccion.id ?? null;
+  const libros = useLibros(traduccionId);
+  const enElTelefono = elegida?.enElTelefono === true;
+  const biblia = guardadas.find(({ traduccion }) => traduccion.id === traduccionId);
+
+  // En el teléfono basta con pedirlo una vez: no sale nada de él. Fuera, cada cosa que se
+  // envía la envía la persona.
+  const loPedido = palabras.join(' ');
+  const [pedido, setPedido] = useState<string | null>(null);
+  const seBusca = pedido !== null && palabras.length > 0;
+
+  const clavePreparada = clavesConsulta.preparada(usuarioId, traduccionId ?? '');
+  const preparada = useQuery({
+    queryKey: clavePreparada,
+    // Lleva varios segundos en un teléfono. El texto no cambia, y volver a la pantalla o
+    // sincronizar no puede empezar de nuevo.
+    queryFn:
+      biblia === undefined
+        ? skipToken
+        : () =>
+            cliente.getQueryData<readonly VersiculoPreparado[]>(clavePreparada) ??
+            prepararVersiculos(guardada, biblia),
+    enabled: seBusca && enElTelefono,
+    staleTime: Infinity,
+    structuralSharing: false,
+  });
+
+  const enviada = useQuery({
+    queryKey: clavesConsulta.busqueda(traduccionId ?? '', loPedido),
+    queryFn: () =>
+      repositorio.buscar({
+        traduccionId: traduccionId ?? '',
+        palabras,
+        limite: MAXIMO_DE_VERSICULOS,
+      }),
+    enabled: seBusca && !enElTelefono && traduccionId !== null && pedido === loPedido,
+    staleTime: Infinity,
+    gcTime: 0,
+    // Se dice enseguida, y quien lo pidió decide si insiste.
+    retry: false,
+  });
+
+  const hallados = useMemo(
+    () => (preparada.data === undefined ? null : versiculosCon(preparada.data, palabras)),
+    [preparada.data, palabras],
+  );
+
+  const pasajes = useMemo(
+    () => pasajesEscritos(escrito, libros.data ?? [], (codigo) => nombreDeLibro(t, codigo)),
+    [escrito, libros.data, t],
+  );
+
+  if (elegida === null) return null;
+  const consulta = enElTelefono ? preparada : enviada;
+  return {
+    ...elegida,
+    pasajes,
+    versiculos: seBusca ? (enElTelefono ? hallados : (enviada.data ?? null)) : null,
+    buscando: consulta.isFetching && consulta.data === undefined,
+    fallida: consulta.isLoadingError && !consulta.isFetching,
+    alBuscar: () => {
+      setPedido(loPedido);
+      if (consulta.isLoadingError) void consulta.refetch();
+    },
+  };
+}

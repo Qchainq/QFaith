@@ -77,7 +77,7 @@ Módulos:
 
 - **Contenido de la persona:** `diario` · `oracion` · `habitos` · `memorial` ·
   `pulso` · `biblia` · `planes` · `sermones` · `biblioteca-vida` · `archivos`
-- **Resto de pantallas:** `inicio` · `ia` · `iglesia` · `perfil` (incluye la
+- **Resto de pantallas:** `inicio` · `busqueda` · `ia` · `iglesia` · `perfil` (incluye la
   configuración) · `suscripcion` · `exportacion` · `papelera` ·
   `sincronizacion` (cambios por decidir) · `autenticacion`
 - **Sin pantalla propia:** `borradores` · `notificaciones` · `analitica`

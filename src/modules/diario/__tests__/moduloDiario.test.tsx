@@ -6,7 +6,7 @@ import * as AutenticacionLocal from 'expo-local-authentication';
 
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 
-import type { PorSeguir } from '@modules/borradores/hooks/useBorradores';
+import type { PorSeguir } from '@shared/navigation/tipos';
 import {
   ProveedorSincronizacion,
   type Sincronizacion,

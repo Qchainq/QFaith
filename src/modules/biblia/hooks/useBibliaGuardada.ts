@@ -33,7 +33,7 @@ const NINGUNA: readonly BibliaGuardada[] = [];
 const seArreglaSolo = (causa: unknown): boolean =>
   esErrorApp(causa) && (causa.puedeReintentarse || causa.categoria === 'autenticacion');
 
-function useGuardadas() {
+export function useGuardadas() {
   const guardada = useRepositorioGuardada();
   const { usuarioId } = useSincronizacion();
   return useQuery({

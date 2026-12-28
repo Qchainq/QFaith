@@ -44,6 +44,7 @@ const PANTALLAS = [
       <InicioContenedor
         alAbrir={() => undefined}
         alAbrirPulso={() => undefined}
+        alBuscar={() => undefined}
         alAbrirPorDecidir={() => undefined}
         alSeguir={() => undefined}
       />

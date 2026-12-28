@@ -1,8 +1,17 @@
 // Rutas tipadas. Ninguna pantalla existe si no está en el Documento 10.
 
-/** Con qué formulario a medias se abre una pantalla. Cada vez es otro objeto. */
+/** Qué se abre al llegar a un módulo desde fuera de él. Cada petición es otro objeto. */
+export interface PorSeguir {
+  /** La del registro, o la del formulario que se quedó a medias. */
+  readonly clave: string;
+  /** Por dónde se abre un capítulo de la Biblia. */
+  readonly versiculo?: number;
+  /** Al cerrarlo se vuelve a donde se estaba, y no a la lista del módulo. */
+  readonly regresar?: true;
+}
+
 export interface ParametrosDeEscritura {
-  readonly porSeguir: { readonly clave: string };
+  readonly porSeguir: PorSeguir;
 }
 
 /**
@@ -11,6 +20,7 @@ export interface ParametrosDeEscritura {
  */
 export type InicioParamList = {
   Portada: undefined;
+  Busqueda: undefined;
   Diario: ParametrosDeEscritura | undefined;
   Habitos: undefined;
   Biblioteca: undefined;

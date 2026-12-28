@@ -8,10 +8,11 @@ import { useTranslation } from 'react-i18next';
 
 import { ConAdjuntos } from '@modules/archivos/components/ConAdjuntos';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
-import { usePorSeguir, type PorSeguir } from '@modules/borradores/hooks/useBorradores';
+import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
+import type { PorSeguir } from '@shared/navigation/tipos';
 
 import {
   useAlternarFavorito,
@@ -45,11 +46,17 @@ const claveDe = ({ id, peticionId = null }: BorradorMemorial): string =>
 export interface PropsMemorialContenedor {
   /** Borrador con el que abrir directamente el editor. */
   readonly borradorInicial?: BorradorMemorial;
-  /** Lo que se dejó a medias y se quiere terminar. */
+  /** Lo que se quiere abrir al llegar: algo a medias, o encontrado al buscar. */
   readonly porSeguir?: PorSeguir | undefined;
+  /** Vuelve a donde se estaba antes de abrirlo. */
+  readonly alRegresar?: () => void;
 }
 
-export function MemorialContenedor({ borradorInicial, porSeguir }: PropsMemorialContenedor = {}) {
+export function MemorialContenedor({
+  borradorInicial,
+  porSeguir,
+  alRegresar,
+}: PropsMemorialContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>(
     borradorInicial === undefined
@@ -77,6 +84,7 @@ export function MemorialContenedor({ borradorInicial, porSeguir }: PropsMemorial
     // Con algo abierto no se cierra: se perdería.
     setVista((antes) => (antes.nombre === 'lista' ? { nombre: 'editar', clave } : antes));
   });
+  useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
 
   if (vista.nombre === 'lista') {
     const sinCargar = cargaFallida(consulta);

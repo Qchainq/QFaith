@@ -1,8 +1,9 @@
 // Puente entre los formularios y los borradores.
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import type { PorSeguir } from '@shared/navigation/tipos';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
 import type { Pendiente } from '../models/borrador';
@@ -41,11 +42,6 @@ export function usePendientes() {
   });
 }
 
-/** Lo que pide quien viene de fuera a terminar algo. Cada petición es otro objeto. */
-export interface PorSeguir {
-  readonly clave: string;
-}
-
 /**
  * Atiende la petición una sola vez.
  *
@@ -54,10 +50,42 @@ export interface PorSeguir {
  */
 export function usePorSeguir(
   porSeguir: PorSeguir | undefined,
-  abrir: (clave: string) => void,
+  abrir: (clave: string, porSeguir: PorSeguir) => void,
 ): void {
   const [atendida, setAtendida] = useState<PorSeguir | undefined>(undefined);
   if (porSeguir === atendida) return;
   setAtendida(porSeguir);
-  if (porSeguir !== undefined) abrir(porSeguir.clave);
+  if (porSeguir !== undefined) abrir(porSeguir.clave, porSeguir);
+}
+
+/**
+ * Al cerrar lo que se abrió desde la búsqueda, se vuelve a ella. Una sola vez: la
+ * petición se queda en la ruta, y lo siguiente que se abra ya no viene de allí.
+ *
+ * Espera a que el módulo haya cerrado lo suyo (`cerrado`). Irse antes toparía con la
+ * guardia del formulario, que preguntaría por lo que se acaba de guardar.
+ *
+ * Devuelve cómo olvidarlo: quien pide ir a otra parte del módulo se queda en él.
+ */
+export function useRegresar(
+  porSeguir: PorSeguir | undefined,
+  cerrado: boolean,
+  alRegresar: (() => void) | undefined,
+): () => void {
+  const abierta = useRef<PorSeguir | undefined>(undefined);
+  const hecha = useRef<PorSeguir | undefined>(undefined);
+  useEffect(() => {
+    if (porSeguir?.regresar !== true || porSeguir === hecha.current) return;
+    if (!cerrado) {
+      abierta.current = porSeguir;
+      return;
+    }
+    // Todavía no se ha abierto: un día de un plan espera a que se lean los planes.
+    if (porSeguir !== abierta.current) return;
+    hecha.current = porSeguir;
+    alRegresar?.();
+  }, [porSeguir, cerrado, alRegresar]);
+  return () => {
+    hecha.current = porSeguir;
+  };
 }

@@ -20,6 +20,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Pendiente } from '@modules/borradores/models/borrador';
 import { PantallaBiblia } from '@modules/biblia/screens/PantallaBiblia';
+import type { Destino } from '@modules/busqueda/models/busqueda';
+import { BusquedaContenedor } from '@modules/busqueda/screens/BusquedaContenedor';
+import { claveDeLugar } from '@modules/biblia/models/biblia';
 import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
 import { BibliotecaContenedor } from '@modules/biblioteca-vida/screens/BibliotecaContenedor';
 import { HabitosContenedor } from '@modules/habitos/screens/HabitosContenedor';
@@ -43,7 +46,7 @@ import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { ProveedorVolver } from '@shared/navigation/volver';
 import { BARRA_PESTANAS, separacionDeLaBarra } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
-import type { InicioParamList, PestanasParamList } from '@shared/navigation/tipos';
+import type { InicioParamList, PestanasParamList, PorSeguir } from '@shared/navigation/tipos';
 
 const Pestanas = createBottomTabNavigator<PestanasParamList>();
 const PilaInicio = createNativeStackNavigator<InicioParamList>();
@@ -117,12 +120,13 @@ const RUTAS = {
   iglesia: 'Iglesia',
 } as const satisfies Record<Acceso, keyof InicioParamList>;
 
-/** Lleva a la pantalla donde se escribía, con el formulario ya abierto. */
-function seguirEscribiendo(
+/** Lleva a donde vive un registro, con él ya abierto. */
+function abrirEnSuModulo(
   navegacion: NativeStackNavigationProp<InicioParamList>,
   { tipo, clave }: Pendiente,
+  como: Omit<PorSeguir, 'clave'> = {},
 ): void {
-  const parametros = { porSeguir: { clave } };
+  const parametros = { porSeguir: { clave, ...como } };
   // Oración y Biblia son pestañas, no cuelgan de Inicio.
   const pestanas = navegacion.getParent<NavigationProp<PestanasParamList>>();
   switch (tipo) {
@@ -149,6 +153,32 @@ function seguirEscribiendo(
   }
 }
 
+/** Abre lo que se ha encontrado. Al cerrarlo se vuelve a la búsqueda, que sigue como estaba. */
+function abrirLoEncontrado(
+  navegacion: NativeStackNavigationProp<InicioParamList>,
+  destino: Destino,
+): void {
+  switch (destino.a) {
+    case 'modulo':
+      navegacion.navigate(RUTAS[destino.modulo]);
+      return;
+    case 'registro':
+      abrirEnSuModulo(navegacion, destino, { regresar: true });
+      return;
+    case 'pasaje': {
+      const { traduccionId, libro, capitulo, versiculo } = destino;
+      abrirEnSuModulo(
+        navegacion,
+        {
+          tipo: 'bible_notes',
+          clave: claveDeLugar({ traduccionId: traduccionId ?? '', libro, capitulo }),
+        },
+        { regresar: true, ...(versiculo === null ? {} : { versiculo }) },
+      );
+    }
+  }
+}
+
 /**
  * Pila de la pestaña Inicio. Los módulos secundarios cuelgan de aquí, nunca a
  * más de tres niveles de profundidad (Documento 10).
@@ -172,13 +202,27 @@ function NavegacionInicio() {
           <InicioContenedor
             alAbrirPorDecidir={() => navigation.navigate('PorDecidir')}
             alAbrirPulso={() => navigation.navigate('Pulso')}
+            alBuscar={() => navigation.navigate('Busqueda')}
             alAbrir={(acceso) => navigation.navigate(RUTAS[acceso])}
-            alSeguir={(pendiente) => seguirEscribiendo(navigation, pendiente)}
+            alSeguir={(pendiente) => abrirEnSuModulo(navigation, pendiente)}
           />
         )}
       </PilaInicio.Screen>
+      <PilaInicio.Screen
+        name="Busqueda"
+        options={{ title: t('busqueda.titulo'), headerShown: false }}
+      >
+        {({ navigation }) => (
+          <BusquedaContenedor alAbrir={(destino) => abrirLoEncontrado(navigation, destino)} />
+        )}
+      </PilaInicio.Screen>
       <PilaInicio.Screen name="Diario" options={{ title: t('diario.titulo'), headerShown: false }}>
-        {({ route }) => <DiarioContenedor porSeguir={route.params?.porSeguir} />}
+        {({ route, navigation }) => (
+          <DiarioContenedor
+            porSeguir={route.params?.porSeguir}
+            alRegresar={() => navigation.goBack()}
+          />
+        )}
       </PilaInicio.Screen>
       <PilaInicio.Screen
         name="Habitos"
@@ -194,7 +238,12 @@ function NavegacionInicio() {
         name="Memorial"
         options={{ title: t('memorial.titulo'), headerShown: false }}
       >
-        {({ route }) => <MemorialContenedor porSeguir={route.params?.porSeguir} />}
+        {({ route, navigation }) => (
+          <MemorialContenedor
+            porSeguir={route.params?.porSeguir}
+            alRegresar={() => navigation.goBack()}
+          />
+        )}
       </PilaInicio.Screen>
       <PilaInicio.Screen
         name="Iglesia"
@@ -205,13 +254,23 @@ function NavegacionInicio() {
         name="Sermones"
         options={{ title: t('sermones.titulo'), headerShown: false }}
       >
-        {({ route }) => <SermonesContenedor porSeguir={route.params?.porSeguir} />}
+        {({ route, navigation }) => (
+          <SermonesContenedor
+            porSeguir={route.params?.porSeguir}
+            alRegresar={() => navigation.goBack()}
+          />
+        )}
       </PilaInicio.Screen>
       <PilaInicio.Screen name="Pulso" options={{ title: t('pulso.titulo'), headerShown: false }}>
         {({ route }) => <PulsoContenedor porSeguir={route.params?.porSeguir} />}
       </PilaInicio.Screen>
       <PilaInicio.Screen name="Planes" options={{ title: t('planes.titulo'), headerShown: false }}>
-        {({ route }) => <PlanesContenedor porSeguir={route.params?.porSeguir} />}
+        {({ route, navigation }) => (
+          <PlanesContenedor
+            porSeguir={route.params?.porSeguir}
+            alRegresar={() => navigation.goBack()}
+          />
+        )}
       </PilaInicio.Screen>
       <PilaInicio.Screen
         name="PorDecidir"
@@ -294,13 +353,23 @@ export function NavegacionRaiz({ alCerrarSesion, alCambiarContrasena }: PropsNav
           name="Biblia"
           options={{ title: t('navegacion.biblia'), tabBarIcon: ICONOS.biblia }}
         >
-          {({ route }) => <PantallaBiblia porSeguir={route.params?.porSeguir} />}
+          {({ route, navigation }) => (
+            <PantallaBiblia
+              porSeguir={route.params?.porSeguir}
+              alRegresar={() => navigation.goBack()}
+            />
+          )}
         </Pestanas.Screen>
         <Pestanas.Screen
           name="Oracion"
           options={{ title: t('navegacion.oracion'), tabBarIcon: ICONOS.oracion }}
         >
-          {({ route }) => <PantallaOracion porSeguir={route.params?.porSeguir} />}
+          {({ route, navigation }) => (
+            <PantallaOracion
+              porSeguir={route.params?.porSeguir}
+              alRegresar={() => navigation.goBack()}
+            />
+          )}
         </Pestanas.Screen>
         <Pestanas.Screen
           name="IA"

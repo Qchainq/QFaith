@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
-import { usePorSeguir, type PorSeguir } from '@modules/borradores/hooks/useBorradores';
+import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
 import { useMisIglesias } from '@modules/iglesia/hooks/useIglesia';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
+import type { PorSeguir } from '@shared/navigation/tipos';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
 import {
@@ -49,13 +50,16 @@ const claveDeNueva = (sermonId: string | null): string =>
 export interface PropsSermonesContenedor {
   /** Inyectable para las pruebas: evita depender de la red. */
   readonly repositorioIglesia?: RepositorioIglesia;
-  /** Lo que se dejó a medias y se quiere terminar. */
+  /** Lo que se quiere abrir al llegar: algo a medias, o encontrado al buscar. */
   readonly porSeguir?: PorSeguir | undefined;
+  /** Vuelve a donde se estaba antes de abrirlo. */
+  readonly alRegresar?: () => void;
 }
 
 export function SermonesContenedor({
   repositorioIglesia,
   porSeguir,
+  alRegresar,
 }: PropsSermonesContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
@@ -84,6 +88,7 @@ export function SermonesContenedor({
       antes.nombre === 'lista' ? { nombre: 'nota', clave, sermonId: null } : antes,
     );
   });
+  useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
 
   if (vista.nombre === 'nota') {
     return (

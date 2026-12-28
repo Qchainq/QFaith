@@ -115,15 +115,38 @@ export function crearRepositorioBibliaGuardada(dependencias: DependenciasBibliaG
       tipoDeTexto(lugar.traduccionId),
       idDeCapitulo(lugar.libro, lugar.capitulo),
     );
-    if (descarga === null) return null;
-    return (
-      abrir(descarga, dependencias.claveNotas(), esquemaCapitulo)?.map(([numero, texto]) => ({
-        libro: lugar.libro,
-        capitulo: lugar.capitulo,
-        numero,
-        texto,
-      })) ?? null
+    return descarga === null ? null : versiculosDe(descarga, lugar);
+  }
+
+  const versiculosDe = (
+    descarga: Descarga,
+    { libro, capitulo: numeroDeCapitulo }: Pick<Lugar, 'libro' | 'capitulo'>,
+  ): readonly Versiculo[] | null =>
+    abrir(descarga, dependencias.claveNotas(), esquemaCapitulo)?.map(([numero, texto]) => ({
+      libro,
+      capitulo: numeroDeCapitulo,
+      numero,
+      texto,
+    })) ?? null;
+
+  /**
+   * El texto entero, capítulo a capítulo y en el orden en que se lee. Son más de mil:
+   * entre uno y otro se espera a quien los recibe, que puede dejar respirar a la pantalla.
+   */
+  async function recorrer(
+    { traduccion, libros: losLibros }: BibliaGuardada,
+    conCapitulo: (versiculos: readonly Versiculo[]) => Promise<void>,
+  ): Promise<void> {
+    const porId = new Map(
+      (await almacen.listarDescargas(tipoDeTexto(traduccion.id))).map((una) => [una.id, una]),
     );
+    for (const { codigo, capitulos } of [...losLibros].sort((a, b) => a.orden - b.orden)) {
+      for (let numero = 1; numero <= capitulos; numero += 1) {
+        const descarga = porId.get(idDeCapitulo(codigo, numero));
+        if (descarga === undefined) continue;
+        await conCapitulo(versiculosDe(descarga, { libro: codigo, capitulo: numero }) ?? []);
+      }
+    }
   }
 
   async function anotar(biblia: BibliaGuardada): Promise<void> {
@@ -182,7 +205,7 @@ export function crearRepositorioBibliaGuardada(dependencias: DependenciasBibliaG
     return retirada;
   }
 
-  return { listar, libros, capitulo, anotar, guardarLibro, quitar, retirar };
+  return { listar, libros, capitulo, recorrer, anotar, guardarLibro, quitar, retirar };
 }
 
 export type RepositorioBibliaGuardada = ReturnType<typeof crearRepositorioBibliaGuardada>;

@@ -86,6 +86,45 @@
       "planes": "Lee cuando estés listo",
       "sermones": "Tus notas y acciones",
       "iglesia": "Eventos y grupos"
+    },
+    "buscar": "Buscar en lo tuyo",
+    "buscarDonde": "Tu diario, tus oraciones, la Biblia…"
+  },
+  "busqueda": {
+    "titulo": "Buscar",
+    "campo": "Qué quieres encontrar",
+    "ejemplo": "Una palabra o Juan 3:16",
+    "borrar": "Borrar lo escrito",
+    "queSeBusca": "Busca en tu diario, tus oraciones, tu memorial, tus notas, tus sermones y tus planes. También puedes ir a un pasaje de la Biblia.",
+    "privacidad": "Se busca dentro de este teléfono. Lo que guardas en el Arca no sale aquí.",
+    "pasajes": "Ir al pasaje",
+    "preparando": "Abriendo lo que has escrito…",
+    "encontrado_one": "{{count}} resultado",
+    "encontrado_other": "{{count}} resultados",
+    "nada": "No hay nada tuyo con esas palabras. Prueba con menos, o solo con el principio.",
+    "grupos": {
+      "diario": "Diario",
+      "oracion": "Oraciones",
+      "memorial": "Memorial",
+      "notas": "Notas de la Biblia",
+      "sermones": "Sermones",
+      "planes": "Planes de lectura"
+    },
+    "masEn": "Más en {{grupo}}",
+    "diaDelPlan": "{{plan}}, día {{numero}}",
+    "ilegibles_one": "Hay {{count}} cosa que no se puede abrir en este teléfono, y no se ha buscado en ella.",
+    "ilegibles_other": "Hay {{count}} cosas que no se pueden abrir en este teléfono, y no se ha buscado en ellas.",
+    "biblia": {
+      "titulo": "En la Biblia",
+      "buscar": "Buscar estas palabras en la Biblia",
+      "aqui": "La tienes descargada: se busca en este teléfono.",
+      "seEnvia": "Hace falta conexión, y estas palabras se envían para buscarlas. Si descargas la traducción, se busca en este teléfono.",
+      "buscando": "Buscando en la Biblia…",
+      "fallida": "No hemos podido buscar en la Biblia. Hace falta conexión: puedes intentarlo de nuevo.",
+      "fallidaAqui": "No hemos podido abrir la traducción descargada. Puedes intentarlo de nuevo.",
+      "nada": "No hay ningún versículo con esas palabras.",
+      "verMas": "Más versículos",
+      "demasiados": "Puede haber más. Con otra palabra será más fácil encontrar el que buscas."
     }
   },
   "sincronizacion": {

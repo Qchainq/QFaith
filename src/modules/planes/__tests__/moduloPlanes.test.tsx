@@ -6,7 +6,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { getNetworkStateAsync, NetworkStateType } from 'expo-network';
 
-import type { PorSeguir } from '@modules/borradores/hooks/useBorradores';
+import type { PorSeguir } from '@shared/navigation/tipos';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 import {
   ProveedorSincronizacion,
@@ -100,7 +100,7 @@ beforeEach(async () => {
   }));
 });
 
-const montar = (porSeguir?: PorSeguir) =>
+const montar = (porSeguir?: PorSeguir, alRegresar: () => void = () => undefined) =>
   renderizar(
     <ProveedorSincronizacion
       usuarioId={USUARIO}
@@ -108,7 +108,7 @@ const montar = (porSeguir?: PorSeguir) =>
       construir={async () => sincronizacion}
       sincronizarEnSegundoPlano={false}
     >
-      <PlanesContenedor porSeguir={porSeguir} />
+      <PlanesContenedor porSeguir={porSeguir} alRegresar={alRegresar} />
     </ProveedorSincronizacion>,
   );
 
@@ -883,6 +883,17 @@ describe('lo que se deja a medias', () => {
     expect(await screen.findByDisplayValue(REFLEXION)).toBeTruthy();
     await pulsar('Marcar como leído');
     expect(await screen.findByText('Texto del día 3.')).toBeTruthy();
+  });
+
+  it('un día encontrado al buscar vuelve a la búsqueda al cerrarlo', async () => {
+    const id = await enElSegundo();
+    screen.unmount();
+    const alRegresar = jest.fn();
+    montar({ clave: `${id}:1`, regresar: true }, alRegresar);
+    await screen.findByText('Texto del día 1.');
+    expect(alRegresar).not.toHaveBeenCalled();
+    await volver();
+    expect(alRegresar).toHaveBeenCalledTimes(1);
   });
 
   it('si no se pudo guardar, la copia se queda', async () => {

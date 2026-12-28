@@ -287,6 +287,7 @@ const ACCIONES: readonly {
         <InicioContenedor
           alAbrir={() => undefined}
           alAbrirPulso={() => undefined}
+          alBuscar={() => undefined}
           alAbrirPorDecidir={() => undefined}
           alSeguir={() => undefined}
         />,
@@ -660,6 +661,7 @@ describe('lo que se dejó atrás', () => {
           <InicioContenedor
             alAbrir={() => undefined}
             alAbrirPulso={() => undefined}
+            alBuscar={() => undefined}
             alAbrirPorDecidir={() => undefined}
             alSeguir={() => undefined}
           />,

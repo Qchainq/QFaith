@@ -218,8 +218,8 @@ borrarlos de Storage con SQL, así que lo hace la función Edge `limpieza`:
    service key*).
 
 Mientras no se haga, de una cuenta eliminada quedarían sus archivos cifrados
-sin la clave que los abre. Hoy no hay ninguno: la aplicación todavía no tiene
-pantalla para adjuntar.
+sin la clave que los abre: las fotos, audios y documentos que se adjuntan al
+escribir.
 
 ## Dispositivos retirados
 

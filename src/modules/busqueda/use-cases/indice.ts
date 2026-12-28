@@ -1,0 +1,207 @@
+// Preparar lo escrito para poder buscar en ello.
+//
+// Abrir mil cosas lleva su tiempo en un teléfono, y la búsqueda se vuelve a mirar cada
+// vez que se regresa a ella. Por eso se guarda lo abierto de la vez anterior: lo que no ha
+// cambiado no se abre otra vez.
+import { clasificar } from '@modules/biblioteca-vida/use-cases/clasificador';
+import type { Tema } from '@modules/biblioteca-vida/models/biblioteca';
+import { claveDeDia } from '@modules/planes/models/plan';
+import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
+import type { LlaveDeContenido } from '@shared/services/contenido/abrirContenido';
+import type { TipoContenido } from '@shared/services/contenido/catalogo';
+import {
+  describirContenido,
+  type Descripcion,
+} from '@shared/services/contenido/describirContenido';
+import { prepararTexto } from '@shared/services/contenido/palabras';
+import { crearRespiro } from '@shared/services/contenido/respiro';
+
+import { GRUPO_POR_TIPO, type Destino, type Documento, type Grupo } from '../models/busqueda';
+
+/** Un registro ya abierto. */
+interface Abierto {
+  readonly huella: string;
+  readonly registro: RegistroLocal;
+  readonly contenido: Descripcion;
+  readonly textos: readonly string[];
+  readonly temas: readonly Tema[];
+  readonly palabras: string;
+}
+
+export interface Indice {
+  readonly documentos: readonly Documento[];
+  /** Lo que hay y no se puede abrir: tampoco se puede encontrar. */
+  readonly ilegibles: number;
+  /** Para la próxima vez. */
+  readonly abiertos: ReadonlyMap<string, Abierto>;
+}
+
+export interface DependenciasIndice extends LlaveDeContenido {
+  readonly almacen: Pick<AlmacenLocal, 'listar'>;
+}
+
+const TIPOS = (Object.keys(GRUPO_POR_TIPO) as TipoContenido[]).filter(
+  (tipo) => GRUPO_POR_TIPO[tipo] !== null,
+);
+
+/** Los que clasifica la Biblioteca de Vida. */
+const CON_TEMAS: ReadonlySet<TipoContenido> = new Set(['journal_entries', 'prayers']);
+
+const huellaDe = ({ sobre, actualizadoEn }: RegistroLocal): string =>
+  `${sobre.nonce} ${actualizadoEn}`;
+
+const texto = (valor: unknown): string | null => (typeof valor === 'string' ? valor : null);
+
+/** Lo que no se busca aunque esté: ni siquiera se abre. */
+const fuera = ({ metadatos, tipoEntidad }: RegistroLocal): boolean =>
+  // En el Arca se guarda para que no aparezca al buscar otra cosa.
+  metadatos.is_ark_protected === true ||
+  // Una acción ya hecha no se enseña en ninguna lista: no habría dónde llevar.
+  (tipoEntidad === 'sermon_actions' && texto(metadatos.completed_at) !== null);
+
+function abrir(llave: LlaveDeContenido, tipo: TipoContenido, registro: RegistroLocal): Abierto {
+  const contenido = describirContenido(llave, { ...registro, tipo });
+  const textos = [contenido.texto, contenido.lista.join(' · ')].filter((uno) => uno !== '');
+  const todo = [contenido.titulo, ...textos].join('\n');
+  return {
+    huella: huellaDe(registro),
+    registro,
+    contenido,
+    textos,
+    temas: CON_TEMAS.has(tipo) ? clasificar(todo) : [],
+    palabras: prepararTexto(todo),
+  };
+}
+
+function destinoDe(tipo: TipoContenido, { registro, contenido }: Abierto): Destino | null {
+  const { id, metadatos } = registro;
+  switch (tipo) {
+    case 'journal_entries':
+    case 'prayers':
+    case 'memorials':
+    case 'sermon_notes':
+      return { a: 'registro', tipo, clave: id };
+    case 'reading_progress': {
+      const { user_plan_id: inscripcionId, day_number: numero } = metadatos;
+      return typeof inscripcionId === 'string' && typeof numero === 'number'
+        ? { a: 'registro', tipo, clave: claveDeDia(inscripcionId, numero) }
+        : null;
+    }
+    case 'bible_notes':
+    case 'bible_highlights': {
+      const { referencia } = contenido;
+      return referencia === null
+        ? null
+        : {
+            a: 'pasaje',
+            traduccionId: texto(metadatos.translation_id),
+            libro: referencia.libro,
+            capitulo: referencia.capitulo,
+            versiculo: referencia.versiculoInicio,
+          };
+    }
+    case 'sermon_actions':
+      return { a: 'modulo', modulo: 'sermones' };
+    default:
+      return null;
+  }
+}
+
+function fechaDe(tipo: TipoContenido, { metadatos, creadoEn }: RegistroLocal): string | null {
+  switch (tipo) {
+    case 'journal_entries':
+      return texto(metadatos.entry_date) ?? creadoEn;
+    case 'memorials':
+      // La que puso quien lo escribió. Si no la recuerda, no se le inventa.
+      return texto(metadatos.occurred_on);
+    case 'reading_progress':
+      return texto(metadatos.completed_at);
+    case 'sermon_actions':
+      return texto(metadatos.due_date);
+    default:
+      return creadoEn;
+  }
+}
+
+function aDocumento(
+  grupo: Grupo,
+  tipo: TipoContenido,
+  abierto: Abierto,
+  avances: readonly Abierto[],
+): Documento | null {
+  const destino = destinoDe(tipo, abierto);
+  // Un subrayado sin nota, o un día sin reflexión.
+  if (destino === null || (abierto.contenido.titulo === '' && abierto.textos.length === 0)) {
+    return null;
+  }
+  const { user_plan_id: inscripcionId, day_number: numero } = abierto.registro.metadatos;
+  return {
+    id: `${tipo}:${abierto.registro.id}`,
+    grupo,
+    clase: `contenido.tipos.${tipo}`,
+    titulo: abierto.contenido.titulo,
+    referencia: abierto.contenido.referencia,
+    delPlan:
+      tipo === 'reading_progress' && typeof inscripcionId === 'string'
+        ? { inscripcionId, numero: Number(numero) }
+        : null,
+    // Un avance es parte de su petición: se escribe y se lee en ella.
+    textos: [...abierto.textos, ...avances.flatMap(({ textos }) => textos)],
+    temas: abierto.temas,
+    fecha: fechaDe(tipo, abierto.registro),
+    palabras: [abierto, ...avances].map(({ palabras }) => palabras).join(''),
+    destino,
+  };
+}
+
+export async function prepararIndice(
+  dependencias: DependenciasIndice,
+  anterior?: Pick<Indice, 'abiertos'>,
+): Promise<Indice> {
+  const respirar = crearRespiro();
+  const abiertos = new Map<string, Abierto>();
+  const porTipo = new Map<TipoContenido, readonly Abierto[]>();
+  let ilegibles = 0;
+
+  for (const tipo of TIPOS) {
+    const deEste: Abierto[] = [];
+    for (const registro of await dependencias.almacen.listar(tipo)) {
+      if (fuera(registro)) continue;
+      const clave = `${tipo}:${registro.id}`;
+      const deAntes = anterior?.abiertos.get(clave);
+      const abierto =
+        deAntes?.huella === huellaDe(registro) ? deAntes : abrir(dependencias, tipo, registro);
+      if (abierto.contenido.legible) {
+        abiertos.set(clave, abierto);
+        deEste.push(abierto);
+      } else {
+        // Sin guardarlo: quizá era que la aplicación se estaba bloqueando.
+        ilegibles += 1;
+      }
+      await respirar();
+    }
+    porTipo.set(tipo, deEste);
+  }
+
+  const avancesDe = new Map<unknown, Abierto[]>();
+  for (const avance of porTipo.get('prayer_updates') ?? []) {
+    const { prayer_id: peticion } = avance.registro.metadatos;
+    avancesDe.set(peticion, [...(avancesDe.get(peticion) ?? []), avance]);
+  }
+
+  const documentos = TIPOS.flatMap((tipo) => {
+    const grupo = GRUPO_POR_TIPO[tipo];
+    if (grupo === null) return [];
+    return (porTipo.get(tipo) ?? []).flatMap(
+      (abierto) =>
+        aDocumento(
+          grupo,
+          tipo,
+          abierto,
+          tipo === 'prayers' ? (avancesDe.get(abierto.registro.id) ?? []) : [],
+        ) ?? [],
+    );
+  });
+
+  return { documentos, ilegibles, abiertos };
+}

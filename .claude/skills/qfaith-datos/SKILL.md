@@ -130,7 +130,10 @@ los textos de la aplicación.
 - Diario, oraciones, memorial y Biblioteca de Vida: **búsqueda local** sobre
   índice cifrado o protegido. Nunca enviar el contenido privado al servidor
   para buscarlo.
-- Biblia y contenido público: búsqueda en PostgreSQL.
+- El índice solo existe en memoria (`modules/busqueda`). Lo del Arca queda fuera.
+- Un tipo de contenido nuevo tiene que decidir si se busca: `GRUPO_POR_TIPO`.
+- Biblia: en el teléfono si la traducción está descargada. Si no, con la función
+  `buscar_versiculos`, **solo cuando la persona lo pide** y nunca en la dirección.
 
 ## Índices
 

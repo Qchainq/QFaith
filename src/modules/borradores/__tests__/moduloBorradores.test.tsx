@@ -33,7 +33,7 @@ import { llaveDePrueba } from '@shared/testing/llave';
 import { diaElegido, elegirDia } from '@shared/testing/calendario';
 import { renderizar } from '@shared/testing/renderizar';
 
-import type { PorSeguir } from '../hooks/useBorradores';
+import type { PorSeguir } from '@shared/navigation/tipos';
 import type { TipoConBorrador } from '../models/borrador';
 
 const USUARIO = 'usuario-1';

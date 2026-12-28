@@ -7,10 +7,11 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
-import { usePorSeguir, type PorSeguir } from '@modules/borradores/hooks/useBorradores';
+import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
+import type { PorSeguir } from '@shared/navigation/tipos';
 
 import {
   useCambiarEstadoPlan,
@@ -39,11 +40,13 @@ type Vista =
     };
 
 export interface PropsPlanesContenedor {
-  /** Lo que se dejó a medias y se quiere terminar. */
+  /** Lo que se quiere abrir al llegar: algo a medias, o encontrado al buscar. */
   readonly porSeguir?: PorSeguir | undefined;
+  /** Vuelve a donde se estaba antes de abrirlo. */
+  readonly alRegresar?: () => void;
 }
 
-export function PlanesContenedor({ porSeguir }: PropsPlanesContenedor = {}) {
+export function PlanesContenedor({ porSeguir, alRegresar }: PropsPlanesContenedor = {}) {
   const { t, i18n } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
 
@@ -67,6 +70,7 @@ export function PlanesContenedor({ porSeguir }: PropsPlanesContenedor = {}) {
     // Llegar aquí siempre es desde Inicio, con la lista delante.
     setVista({ nombre: 'dia', id, numero: deLaLista(id)?.diaActual === numero ? null : numero });
   });
+  useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
 
   const progreso = useProgreso(vista.nombre === 'dia' ? vista.id : '');
 

@@ -241,3 +241,36 @@ describe('una traducción', () => {
     expect(rutas[0]).toContain('is_active=eq.true');
   });
 });
+
+describe('buscar palabras', () => {
+  it('van en el cuerpo y nunca en la dirección, que se queda en los registros', async () => {
+    const { rest, rutas } = crearRest([
+      {
+        estado: 200,
+        filas: [
+          { book_code: 'LBR', chapter_number: 2, verse_number: 3, verse_text: 'Texto de prueba.' },
+        ],
+      },
+    ]);
+
+    const hallados = await crearRepositorioBiblia({ rest }).buscar({
+      traduccionId: 't1',
+      palabras: ['texto', 'prueba'],
+      limite: 100,
+    });
+
+    expect(hallados).toEqual([{ libro: 'LBR', capitulo: 2, numero: 3, texto: 'Texto de prueba.' }]);
+    expect(rutas).toEqual(['/rpc/buscar_versiculos']);
+    expect(jest.mocked(rest.peticion).mock.calls[0]?.[0]).toMatchObject({
+      metodo: 'POST',
+      cuerpo: { p_traduccion: 't1', p_palabras: ['texto', 'prueba'], p_limite: 100 },
+    });
+  });
+
+  it('propaga el fallo del servidor', async () => {
+    const { rest } = crearRest([{ estado: 500, filas: [] }]);
+    await expect(
+      crearRepositorioBiblia({ rest }).buscar({ traduccionId: 't1', palabras: ['a'], limite: 1 }),
+    ).rejects.toThrow('fallo del servidor');
+  });
+});

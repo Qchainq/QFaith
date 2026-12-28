@@ -43,6 +43,7 @@
 /** Pantallas que existen. Cerrada a propósito: ver decisión 1. */
 export const PANTALLAS = [
   'inicio',
+  'busqueda',
   'biblia',
   'oracion',
   'ia',

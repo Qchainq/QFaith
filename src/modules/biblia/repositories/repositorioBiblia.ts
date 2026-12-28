@@ -37,6 +37,13 @@ interface FilaVersiculo {
   readonly verse_text: string;
 }
 
+const aVersiculo = (fila: FilaVersiculo): Versiculo => ({
+  libro: fila.book_code,
+  capitulo: fila.chapter_number,
+  numero: fila.verse_number,
+  texto: fila.verse_text,
+});
+
 /** Lo que Supabase da como mucho de una vez, si no se cambia. */
 const POR_PAGINA = 1000;
 
@@ -104,12 +111,7 @@ export function crearRepositorioBiblia({ rest }: DependenciasRepositorioBiblia) 
     if (respuesta.estado >= 400) {
       throw rest.comoError(respuesta, 'leer:bible_verses');
     }
-    return respuesta.filas.map((fila) => ({
-      libro: fila.book_code,
-      capitulo: fila.chapter_number,
-      numero: fila.verse_number,
-      texto: fila.verse_text,
-    }));
+    return respuesta.filas.map(aVersiculo);
   }
 
   const capitulo = (parametros: {
@@ -151,7 +153,31 @@ export function crearRepositorioBiblia({ rest }: DependenciasRepositorioBiblia) 
     });
   }
 
-  return { traducciones, traduccion, libros, capitulo, libro };
+  /**
+   * Los versículos que tienen todas esas palabras.
+   *
+   * Va en el cuerpo de la petición y no en la dirección: las direcciones se quedan
+   * escritas en los registros del servidor, y lo que alguien busca es suyo.
+   */
+  async function buscar(parametros: {
+    readonly traduccionId: string;
+    readonly palabras: readonly string[];
+    readonly limite: number;
+  }): Promise<readonly Versiculo[]> {
+    const respuesta = await rest.peticion<FilaVersiculo>({
+      metodo: 'POST',
+      ruta: '/rpc/buscar_versiculos',
+      cuerpo: {
+        p_traduccion: parametros.traduccionId,
+        p_palabras: parametros.palabras,
+        p_limite: parametros.limite,
+      },
+    });
+    if (respuesta.estado >= 400) throw rest.comoError(respuesta, 'buscar:bible_verses');
+    return respuesta.filas.map(aVersiculo);
+  }
+
+  return { traducciones, traduccion, libros, capitulo, libro, buscar };
 }
 
 export type RepositorioBiblia = ReturnType<typeof crearRepositorioBiblia>;

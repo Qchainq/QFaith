@@ -499,3 +499,51 @@ describe('cómo va', () => {
     expect(juntarTraducciones([], deAqui)).toHaveLength(2);
   });
 });
+
+describe('recorrerla entera', () => {
+  const recorrer = async (biblia: BibliaGuardada): Promise<string[]> => {
+    const vistos: string[] = [];
+    await guardada.recorrer(biblia, async (versiculos) => {
+      vistos.push(versiculos.map(({ texto }) => texto).join(' | '));
+    });
+    return vistos;
+  };
+
+  it('en el orden en que se lee, y no en el que se guardó', async () => {
+    await pedir();
+    await traer();
+    const biblia = await laUnica();
+
+    const vistos = await recorrer({ ...biblia, libros: [...biblia.libros].reverse() });
+
+    expect(vistos).toHaveLength(11);
+    expect(vistos[0]).toBe('Ejemplo RUT 1:1 | Ejemplo RUT 1:2');
+    expect(vistos[4]).toBe('Ejemplo PSA 1:1 | Ejemplo PSA 1:2');
+    expect(vistos[10]).toBe('Ejemplo JUD 1:1 | Ejemplo JUD 1:2');
+  });
+
+  it('lo que falte se salta', async () => {
+    await pedir();
+    await traer();
+    await almacen.quitarDescargas([{ tipo: tipoDeTexto('t1'), id: 'PSA.2' }]);
+    expect(await recorrer(await laUnica())).toHaveLength(10);
+  });
+
+  it('un capítulo estropeado no impide buscar en los demás', async () => {
+    await pedir();
+    await traer();
+    const estropeado = await almacen.obtenerDescarga(tipoDeTexto('t1'), 'PSA.2');
+    await almacen.guardarDescargas([
+      { ...estropeado!, sobre: { ...estropeado!.sobre, encryptedPayload: 'AAAA' } },
+    ]);
+    expect((await recorrer(await laUnica())).filter((uno) => uno !== '')).toHaveLength(10);
+  });
+
+  it('con la aplicación bloqueada no se da por vacía', async () => {
+    await pedir();
+    await traer();
+    const biblia = await laUnica();
+    bloquear();
+    await expect(recorrer(biblia)).rejects.toMatchObject({ codigo: 'SESION_BLOQUEADA' });
+  });
+});

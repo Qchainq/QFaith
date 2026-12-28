@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next';
 
 import { ConAdjuntos } from '@modules/archivos/components/ConAdjuntos';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
-import { usePorSeguir, type PorSeguir } from '@modules/borradores/hooks/useBorradores';
+import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
 import { cargaFallida } from '@shared/errores/fallos';
+import type { PorSeguir } from '@shared/navigation/tipos';
 
 import {
   useAnotarAvance,
@@ -30,11 +31,13 @@ type Vista =
   | { readonly nombre: 'escribir'; readonly clave: string; readonly peticion?: Peticion };
 
 export interface PropsOracionContenedor {
-  /** Lo que se dejó a medias y se quiere terminar. */
+  /** Lo que se quiere abrir al llegar: algo a medias, o encontrado al buscar. */
   readonly porSeguir?: PorSeguir | undefined;
+  /** Vuelve a donde se estaba antes de abrirlo. */
+  readonly alRegresar?: () => void;
 }
 
-export function OracionContenedor({ porSeguir }: PropsOracionContenedor = {}) {
+export function OracionContenedor({ porSeguir, alRegresar }: PropsOracionContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
   const [sinGuardar, setSinGuardar] = useState(false);
@@ -53,6 +56,7 @@ export function OracionContenedor({ porSeguir }: PropsOracionContenedor = {}) {
     // estaba leyendo, se cambia por la que se pide; si tiene algo escrito, no.
     if (vista.nombre === 'lista' || !sinGuardar) setVista({ nombre: 'escribir', clave });
   });
+  useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
 
   const volver = (): void => setVista({ nombre: 'lista' });
 

@@ -17,6 +17,7 @@ import { useWindowDimensions } from 'react-native';
 import { PantallaCambiarContrasena } from '@modules/autenticacion/screens/PantallaCambiarContrasena';
 import { BibliaContenedor } from '@modules/biblia/screens/BibliaContenedor';
 import { BibliotecaContenedor } from '@modules/biblioteca-vida/screens/BibliotecaContenedor';
+import { BusquedaContenedor } from '@modules/busqueda/screens/BusquedaContenedor';
 import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
 import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContenedor';
 import { HabitosContenedor } from '@modules/habitos/screens/HabitosContenedor';
@@ -64,11 +65,13 @@ const PANTALLAS = [
       <InicioContenedor
         alAbrir={() => undefined}
         alAbrirPulso={() => undefined}
+        alBuscar={() => undefined}
         alAbrirPorDecidir={() => undefined}
         alSeguir={() => undefined}
       />
     ),
   ],
+  ['Búsqueda', () => <BusquedaContenedor alAbrir={() => undefined} />],
   ['Diario', DiarioContenedor],
   ['Oración', OracionContenedor],
   ['Hábitos', HabitosContenedor],

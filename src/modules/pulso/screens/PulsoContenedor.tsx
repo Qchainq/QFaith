@@ -3,10 +3,11 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
-import { usePorSeguir, type PorSeguir } from '@modules/borradores/hooks/useBorradores';
+import { usePorSeguir } from '@modules/borradores/hooks/useBorradores';
 import type { AMedias } from '@modules/borradores/models/borrador';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida } from '@shared/errores/fallos';
+import type { PorSeguir } from '@shared/navigation/tipos';
 
 import {
   esquemaFormularioPulso,

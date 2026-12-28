@@ -55,6 +55,7 @@ export interface PropsPantallaInicio {
   readonly alAbrirPorDecidir: () => void;
   readonly alSeguir: (pendiente: Pendiente) => void;
   readonly alAbrirPulso: () => void;
+  readonly alBuscar: () => void;
   readonly alAlternarHabito: (id: string) => void;
   readonly alAbrir: (acceso: Acceso) => void;
   /** Inyectable para que la prueba no dependa de la hora en que se ejecute. */
@@ -86,6 +87,7 @@ export function PantallaInicio({
   alAbrirPorDecidir,
   alSeguir,
   alAbrirPulso,
+  alBuscar,
   alAlternarHabito,
   alAbrir,
   ahora = new Date(),
@@ -107,6 +109,20 @@ export function PantallaInicio({
   return (
     <PantallaBase titulo={saludo} descripcion={fecha} fallo={fallo}>
       <Desplazable separacion="lg">
+        <Pulsable
+          onPress={alBuscar}
+          accessibilityRole="button"
+          accessibilityLabel={t('inicio.buscar')}
+          accessibilityHint={t('inicio.buscarDonde')}
+        >
+          <Superficie relleno="md">
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.espaciado.md }}>
+              <Icono nombre="buscar" color={tema.colores.textoTenue} tamano={20} />
+              <Texto tono="tenue">{t('inicio.buscarDonde')}</Texto>
+            </View>
+          </Superficie>
+        </Pulsable>
+
         {porDecidir > 0 ? (
           <Aviso icono="porDecidir" texto={t('porDecidir.aviso', { count: porDecidir })}>
             <Boton

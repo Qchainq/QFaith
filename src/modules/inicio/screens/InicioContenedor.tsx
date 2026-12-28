@@ -21,6 +21,7 @@ import { PantallaInicio, type Acceso } from './PantallaInicio';
 export interface PropsInicioContenedor {
   readonly alAbrirPorDecidir: () => void;
   readonly alAbrirPulso: () => void;
+  readonly alBuscar: () => void;
   readonly alAbrir: (acceso: Acceso) => void;
   /** Lleva derecho al formulario que se quedó a medias. */
   readonly alSeguir: (pendiente: Pendiente) => void;

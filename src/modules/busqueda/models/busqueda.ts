@@ -1,0 +1,82 @@
+// Modelo de la búsqueda global (Documento 10).
+//
+// Lo privado se busca en el teléfono, sobre un índice que solo existe en memoria: se hace
+// al abrir la búsqueda y se olvida al cerrarla. Guardarlo sería tener otra copia de todo
+// lo escrito, y habría que protegerla igual que la primera.
+import type { Tema } from '@modules/biblioteca-vida/models/biblioteca';
+import type { TipoConBorrador } from '@modules/borradores/models/borrador';
+import type { TipoContenido } from '@shared/services/contenido/catalogo';
+import type { Referencia } from '@shared/services/contenido/referencia';
+
+/** En este orden se enseñan. */
+export const GRUPOS = ['diario', 'oracion', 'memorial', 'notas', 'sermones', 'planes'] as const;
+export type Grupo = (typeof GRUPOS)[number];
+
+/**
+ * Dónde sale cada cosa. `null` si no se busca.
+ *
+ * Todos los tipos están: el que falte no compila, y así uno nuevo no se queda fuera sin
+ * que nadie lo decida.
+ */
+export const GRUPO_POR_TIPO: Readonly<Record<TipoContenido, Grupo | null>> = {
+  journal_entries: 'diario',
+  prayers: 'oracion',
+  prayer_updates: 'oracion',
+  memorials: 'memorial',
+  bible_notes: 'notas',
+  bible_highlights: 'notas',
+  sermon_notes: 'sermones',
+  sermon_actions: 'sermones',
+  reading_progress: 'planes',
+  // Es un resumen de lo de arriba. Lo que aporta, los temas, ya se busca en ello.
+  life_library_items: null,
+  // No llevan nada escrito.
+  bible_bookmarks: null,
+  user_reading_plans: null,
+  // El Documento 10 no los nombra.
+  habits: null,
+  habit_logs: null,
+  ai_conversations: null,
+  ai_messages: null,
+  spiritual_pulses: null,
+  private_media: null,
+};
+
+/** Qué se abre al tocar un resultado. */
+export type Destino =
+  | {
+      readonly a: 'registro';
+      readonly tipo: Exclude<TipoConBorrador, 'bible_notes' | 'spiritual_pulses'>;
+      readonly clave: string;
+    }
+  | {
+      readonly a: 'pasaje';
+      /** `null` si se escribió sobre una traducción que ya no se publica. */
+      readonly traduccionId: string | null;
+      readonly libro: string;
+      readonly capitulo: number;
+      readonly versiculo: number | null;
+    }
+  /** Lo que no se abre suelto: su lista. */
+  | { readonly a: 'modulo'; readonly modulo: 'sermones' | 'planes' };
+
+/** Algo que se puede encontrar. */
+export interface Documento {
+  readonly id: string;
+  readonly grupo: Grupo;
+  /** Clave de i18n de lo que es, para lo que no tiene título. */
+  readonly clase: string;
+  /** Vacío si no tiene. */
+  readonly titulo: string;
+  readonly referencia: Referencia | null;
+  /** Lo que se escribió en un día de un plan: de cuál y qué día. */
+  readonly delPlan: { readonly inscripcionId: string; readonly numero: number } | null;
+  /** De aquí sale el trozo que se enseña. */
+  readonly textos: readonly string[];
+  readonly temas: readonly Tema[];
+  /** Una fecha o un instante. Lo más reciente va antes. */
+  readonly fecha: string | null;
+  /** El título y los textos, preparados para comparar. */
+  readonly palabras: string;
+  readonly destino: Destino;
+}

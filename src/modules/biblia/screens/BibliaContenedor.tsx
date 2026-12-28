@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
-import { usePorSeguir, type PorSeguir } from '@modules/borradores/hooks/useBorradores';
+import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
+import type { PorSeguir } from '@shared/navigation/tipos';
 import { nombreDeLibro } from '@shared/services/contenido/referencia';
 
 import {
@@ -41,8 +42,10 @@ import { PantallaLibros } from './PantallaLibros';
 import { SubrayadosContenedor } from './SubrayadosContenedor';
 
 export interface PropsBibliaContenedor {
-  /** Lo que se dejó a medias y se quiere terminar. */
+  /** Lo que se quiere abrir al llegar: algo a medias, o encontrado al buscar. */
   readonly porSeguir?: PorSeguir | undefined;
+  /** Vuelve a donde se estaba antes de abrirlo. */
+  readonly alRegresar?: () => void;
 }
 
 type Vista =
@@ -65,20 +68,25 @@ const SOLO_LAS_DESCARGADAS = 'biblia.descarga.soloLasDescargadas';
 /** Elegir entre un solo capítulo no es elegir. */
 const hayQueElegir = (libro: Libro): boolean => libro.capitulos > 1;
 
-export function BibliaContenedor({ porSeguir }: PropsBibliaContenedor = {}) {
+export function BibliaContenedor({ porSeguir, alRegresar }: PropsBibliaContenedor = {}) {
   const { t } = useTranslation();
   const [traduccionId, setTraduccionId] = useState<string | null>(null);
   const [vista, setVista] = useState<Vista>(LOS_LIBROS);
   const [sinGuardar, setSinGuardar] = useState(false);
 
-  usePorSeguir(porSeguir, (clave) => {
+  usePorSeguir(porSeguir, (clave, { versiculo }) => {
     // La pestaña sigue montada, y puede haber otro capítulo abierto. Si solo se
     // estaba leyendo, se cambia por el que se pide; si tiene algo escrito, no.
     if (vista.nombre === 'lectura' && sinGuardar) return;
     const pedido = lugarDeClave(clave);
     setTraduccionId(pedido.traduccionId);
-    setVista({ nombre: 'lectura', lugar: pedido });
+    setVista({
+      nombre: 'lectura',
+      lugar: pedido,
+      ...(versiculo === undefined ? {} : { versiculo }),
+    });
   });
+  const olvidarDeDonde = useRegresar(porSeguir, vista.nombre !== 'lectura', alRegresar);
 
   const lugar = vista.nombre === 'lectura' ? vista.lugar : null;
   const libro = lugar?.libro ?? null;
@@ -308,7 +316,10 @@ export function BibliaContenedor({ porSeguir }: PropsBibliaContenedor = {}) {
           anterior={paso(anterior)}
           siguiente={paso(siguiente)}
           alVolver={volver}
-          alVerLibros={() => irA(LOS_LIBROS)}
+          alVerLibros={() => {
+            olvidarDeDonde();
+            irA(LOS_LIBROS);
+          }}
         />
       )}
     </FormularioAbierto>

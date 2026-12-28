@@ -13,6 +13,7 @@ import type { Pantalla } from '@shared/services/analitica/eventos';
 const POR_RUTA: Readonly<Record<string, Pantalla>> = {
   Inicio: 'inicio',
   Portada: 'inicio',
+  Busqueda: 'busqueda',
   Biblia: 'biblia',
   Oracion: 'oracion',
   IA: 'ia',
