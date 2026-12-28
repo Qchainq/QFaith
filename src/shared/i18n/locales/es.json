@@ -531,6 +531,22 @@
       "versiculo": "«{{texto}}»\n{{cita}} ({{traduccion}})",
       "fallo": "No hemos podido hacerlo. Inténtalo de nuevo."
     },
+    "historial": {
+      "titulo": "Últimas lecturas",
+      "nota": "Se guardan cifradas, y solo en este teléfono.",
+      "ninguna": "Cuando leas un capítulo, aparecerá aquí.",
+      "hoy": "Hoy",
+      "ayer": "Ayer",
+      "borrar": "Borrar las últimas lecturas",
+      "preguntaBorrar": "¿Borrar las últimas lecturas? Tus notas, tus favoritos y lo que has subrayado se quedan.",
+      "borrarSi": "Sí, borrarlas"
+    },
+    "comparar": {
+      "comparar": "Comparar",
+      "sinTexto": "Falta el texto de alguna traducción. Puede que ahora no haya conexión.",
+      "sinVersiculo": "Esta traducción no tiene este versículo, o le da otro número.",
+      "verMas": "Ver más traducciones"
+    },
     "errores": {
       "notaVacia": "Escribe la nota antes de guardarla."
     },

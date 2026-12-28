@@ -16,11 +16,13 @@ import {
   type Senalado,
 } from '../hooks/useBiblia';
 import { useBibliasEnElTelefono } from '../hooks/useBibliaGuardada';
+import { useLecturas } from '../hooks/useLecturas';
 import { useTraduccionPreferida } from '../hooks/useTraduccionPreferida';
 import {
   capitulosMarcados,
   claveDeLugar,
   dondeSeguir,
+  lasDemas,
   lugarDeClave,
   vecinosDe,
   type Libro,
@@ -28,6 +30,7 @@ import {
   type NotaBiblica,
 } from '../models/biblia';
 import { estaEntera, juntarTraducciones } from '../models/bibliaGuardada';
+import { HistorialContenedor } from './HistorialContenedor';
 import { LecturaContenedor } from './LecturaContenedor';
 import { NotaContenedor } from './NotaContenedor';
 import { NotasContenedor } from './NotasContenedor';
@@ -48,6 +51,7 @@ type Vista =
   | { readonly nombre: 'capitulos'; readonly libro: string }
   | { readonly nombre: 'pasajes'; readonly cuales: Senalado }
   | { readonly nombre: 'notas' }
+  | { readonly nombre: 'historial' }
   | {
       readonly nombre: 'nota';
       readonly id: string;
@@ -67,6 +71,7 @@ type Vista =
 
 const LOS_LIBROS: Vista = { nombre: 'libros' };
 const LAS_NOTAS: Vista = { nombre: 'notas' };
+const EL_HISTORIAL: Vista = { nombre: 'historial' };
 const SOLO_LAS_DESCARGADAS = 'biblia.descarga.soloLasDescargadas';
 
 /** Elegir entre un solo capítulo no es elegir. */
@@ -119,12 +124,14 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
   const marcadores = useMarcadores();
   const haySubrayados = useHaySubrayados();
   const hayNotas = useHayNotas();
+  const lecturas = useLecturas();
 
   const enLosLibros = useRef(0);
   const enLosCapitulos = useRef(0);
   const enLoSubrayado = useRef(0);
   const enLosFavoritos = useRef(0);
   const enLasNotas = useRef(0);
+  const enElHistorial = useRef(0);
   const elegido = useRef<string | null>(null);
 
   const irA = (otra: Vista): void => {
@@ -181,6 +188,18 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
       <NotasContenedor
         sitio={enLasNotas}
         alAbrir={(nota) => irA({ nombre: 'nota', id: nota.id, nota, desde: LAS_NOTAS })}
+        alVolver={() => irA(LOS_LIBROS)}
+      />
+    );
+  }
+
+  if (vista.nombre === 'historial') {
+    return (
+      <HistorialContenedor
+        traducciones={traducciones}
+        nombreDe={nombreDe}
+        sitio={enElHistorial}
+        alAbrir={(otro) => leer(otro, { desde: EL_HISTORIAL })}
         alVolver={() => irA(LOS_LIBROS)}
       />
     );
@@ -262,6 +281,16 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
                 },
               ]
             : []),
+          ...((lecturas.data?.length ?? 0) > 0 || lecturas.isLoadingError
+            ? [
+                {
+                  id: 'historial',
+                  icono: 'historial' as const,
+                  titulo: t('biblia.historial.titulo'),
+                  alAbrir: () => irA(EL_HISTORIAL),
+                },
+              ]
+            : []),
         ]}
         traducciones={traducciones}
         enElTelefono={
@@ -318,6 +347,7 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
   // Un paso atrás: a los capítulos de este libro, si se sabe cuántos son.
   const elLibro = libroCon(lugar.libro);
   const { empezarEn, desde } = vista;
+  const suTraduccion = traducciones.find(({ id }) => id === lugar.traduccionId) ?? null;
   const volver = (): void =>
     irA(
       desde ??
@@ -340,7 +370,8 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
       key={claveDeLugar(lugar)}
       lugar={lugar}
       titulo={nombreDe(lugar)}
-      traduccion={traducciones.find(({ id }) => id === lugar.traduccionId) ?? null}
+      traduccion={suTraduccion}
+      otras={suTraduccion === null ? [] : lasDemas(traducciones, suTraduccion)}
       empezarEn={empezarEn}
       anterior={paso(anterior)}
       siguiente={paso(siguiente)}

@@ -4,7 +4,7 @@
 // público, abajo lo que la persona escribe, que sí es suyo y va cifrado. El
 // aviso lo dice explícitamente para que no haya confusión sobre qué se
 // guarda con qué.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -76,6 +76,8 @@ export interface PropsPantallaCapitulo {
   /** `null` si no se sabe de qué traducción es: no puede salir de aquí sin decirlo. */
   readonly alCopiar?: ((versiculo: Versiculo) => Promise<void>) | null;
   readonly alCompartir?: ((versiculo: Versiculo) => Promise<void>) | null;
+  /** Un versículo en otras traducciones. `null` si no hay con cuál comparar. */
+  readonly enOtras?: ((versiculo: number) => ReactNode) | null;
   /** Guardar por dónde va. `marcadorId` es null cuando aún no está marcado. */
   readonly alMarcar?: () => void;
   readonly marcadorId?: string | null;
@@ -111,6 +113,7 @@ export function PantallaCapitulo({
   alAlternarFavorito,
   alCopiar = null,
   alCompartir = null,
+  enOtras = null,
   alMarcar,
   marcadorId = null,
   alQuitarMarcador,
@@ -271,6 +274,7 @@ export function PantallaCapitulo({
                     alAlternarFavorito={() => alAlternarFavorito(versiculo.numero)}
                     alCopiar={alCopiar === null ? null : () => alCopiar(versiculo)}
                     alCompartir={alCompartir === null ? null : () => alCompartir(versiculo)}
+                    enOtras={enOtras === null ? null : () => enOtras(versiculo.numero)}
                   />
                 ) : null}
               </View>

@@ -26,6 +26,18 @@ export interface Traduccion {
 export const atribucionDe = ({ nombre, editor }: Traduccion): string =>
   editor === null ? nombre : `${nombre} · ${editor}`;
 
+/** Con cuáles se puede comparar la que se lee: primero, las de su mismo idioma. */
+export function lasDemas(
+  traducciones: readonly Traduccion[],
+  actual: Traduccion,
+): readonly Traduccion[] {
+  const otras = traducciones.filter(({ id }) => id !== actual.id);
+  return [
+    ...otras.filter(({ idioma }) => idioma === actual.idioma),
+    ...otras.filter(({ idioma }) => idioma !== actual.idioma),
+  ];
+}
+
 export interface Libro {
   readonly codigo: string;
   readonly nombre: string;

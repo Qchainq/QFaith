@@ -531,6 +531,22 @@
       "versiculo": "“{{texto}}”\n{{cita}} ({{traduccion}})",
       "fallo": "We couldn't do that. Please try again."
     },
+    "historial": {
+      "titulo": "Recent reading",
+      "nota": "Kept encrypted, and only on this phone.",
+      "ninguna": "When you read a chapter, it'll show up here.",
+      "hoy": "Today",
+      "ayer": "Yesterday",
+      "borrar": "Clear recent reading",
+      "preguntaBorrar": "Clear your recent reading? Your notes, favourites and highlights will stay.",
+      "borrarSi": "Yes, clear it"
+    },
+    "comparar": {
+      "comparar": "Compare",
+      "sinTexto": "Some translations are missing. You may be offline right now.",
+      "sinVersiculo": "This translation doesn't have this verse, or numbers it differently.",
+      "verMas": "See more translations"
+    },
     "errores": {
       "notaVacia": "Write the note before saving it."
     },

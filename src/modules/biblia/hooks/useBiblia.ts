@@ -191,17 +191,23 @@ export function useCapitulo(parametros: {
  */
 export function useTextosDe(lugares: readonly Lugar[]): {
   readonly textoDe: (lugar: Lugar) => readonly Versiculo[];
+  readonly estadoDe: (lugar: Lugar) => 'llegando' | 'aqui' | 'fallido';
   readonly sinTexto: CargaFallida | null;
 } {
   const fuentes = useFuentesDelTexto();
   const consultas = useQueries({
     queries: lugares.map((lugar) => consultaDeCapitulo(fuentes, lugar)),
   });
-  const textos = new Map(
-    lugares.map((lugar, indice) => [claveDeLugar(lugar), consultas[indice]?.data]),
+  const porLugar = new Map(
+    lugares.map((lugar, indice) => [claveDeLugar(lugar), consultas[indice]]),
   );
   return {
-    textoDe: (lugar) => textos.get(claveDeLugar(lugar)) ?? [],
+    textoDe: (lugar) => porLugar.get(claveDeLugar(lugar))?.data ?? [],
+    estadoDe: (lugar) => {
+      const consulta = porLugar.get(claveDeLugar(lugar));
+      if (consulta?.isLoadingError === true) return 'fallido';
+      return consulta?.data === undefined ? 'llegando' : 'aqui';
+    },
     sinTexto: cargaFallida(...consultas),
   };
 }

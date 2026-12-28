@@ -6,6 +6,7 @@ import { FormularioAbierto } from '@modules/borradores/components/FormularioAbie
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import { compartirTexto, copiarTexto } from '@shared/services/compartir/texto';
 
+import { EnOtrasTraducciones } from '../components/EnOtrasTraducciones';
 import {
   useCapitulo,
   useGuardarNota,
@@ -17,6 +18,7 @@ import {
   useSubrayadosDelCapitulo,
   useSubrayar,
 } from '../hooks/useBiblia';
+import { useAnotarLectura } from '../hooks/useLecturas';
 import {
   atribucionDe,
   claveDeLugar,
@@ -35,6 +37,8 @@ export interface PropsLecturaContenedor {
   readonly titulo: string;
   /** `null` mientras no se sepa. */
   readonly traduccion: Traduccion | null;
+  /** Con las que se puede comparar. */
+  readonly otras: readonly Traduccion[];
   /** Por dónde se abre, si no es por el principio. */
   readonly empezarEn: number | 'notas' | undefined;
   readonly anterior: OtroCapitulo | null;
@@ -50,6 +54,7 @@ export function LecturaContenedor({
   lugar,
   titulo,
   traduccion,
+  otras,
   empezarEn,
   anterior,
   siguiente,
@@ -70,6 +75,8 @@ export function LecturaContenedor({
   const quitarSubrayado = useQuitarSubrayado();
   const marcar = useMarcar();
   const quitarMarcador = useQuitarMarcador();
+
+  useAnotarLectura(lugar, (versiculos.data ?? []).length > 0);
 
   const deAqui = (marcadores.data ?? []).filter(
     (marcador) =>
@@ -143,6 +150,13 @@ export function LecturaContenedor({
           }}
           alCopiar={sacar(copiarTexto)}
           alCompartir={sacar(compartirTexto)}
+          enOtras={
+            otras.length === 0
+              ? null
+              : (versiculo) => (
+                  <EnOtrasTraducciones lugar={lugar} versiculo={versiculo} otras={otras} />
+                )
+          }
           marcadorId={marcadorDe(null)}
           alMarcar={() => marcar.mutate(lugar)}
           alQuitarMarcador={(id) => quitarMarcador.mutate(id)}

@@ -1,8 +1,8 @@
 // Lo que se puede hacer con el versículo que se acaba de tocar: marcarlo de un color,
-// guardarlo entre los favoritos, copiarlo o compartirlo.
+// guardarlo entre los favoritos, copiarlo, compartirlo o verlo en otras traducciones.
 //
 // Se abre debajo del versículo y no por encima: lo que se ha venido a hacer es leer.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -27,6 +27,8 @@ export interface PropsAccionesDeVersiculo {
   /** `null` si no se sabe de qué traducción es: no puede salir de aquí sin decirlo. */
   readonly alCopiar: (() => Promise<void>) | null;
   readonly alCompartir: (() => Promise<void>) | null;
+  /** El versículo en otras traducciones. `null` si no hay con cuál comparar. */
+  readonly enOtras: (() => ReactNode) | null;
 }
 
 export function AccionesDeVersiculo({
@@ -37,10 +39,12 @@ export function AccionesDeVersiculo({
   alAlternarFavorito,
   alCopiar,
   alCompartir,
+  enOtras,
 }: PropsAccionesDeVersiculo) {
   const { t } = useTranslation();
   const tema = useTema();
   const [copiado, setCopiado] = useState(false);
+  const [comparando, setComparando] = useState(false);
   const { error, intentar } = useIntento();
 
   return (
@@ -91,7 +95,16 @@ export function AccionesDeVersiculo({
             alPulsar={() => void intentar(alCompartir, 'biblia.compartir.fallo')}
           />
         )}
+        {enOtras === null ? null : (
+          <Ficha
+            icono="comparar"
+            etiqueta={t('biblia.comparar.comparar')}
+            elegida={comparando}
+            alPulsar={() => setComparando(!comparando)}
+          />
+        )}
       </Fichas>
+      {comparando ? enOtras?.() : null}
       {error === null ? null : <Aviso clase="error" texto={t(error)} />}
     </Superficie>
   );

@@ -62,6 +62,8 @@ const DIBUJOS = {
   subrayado: 'underline',
   copiar: 'copy',
   compartir: 'share-2',
+  comparar: 'columns',
+  historial: 'clock',
   correo: 'mail',
   clave: 'key',
   ver: 'eye',
