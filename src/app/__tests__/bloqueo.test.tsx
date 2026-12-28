@@ -81,6 +81,7 @@ beforeEach(async () => {
     dispositivoId: 'dispositivo-1',
     sobres: material.sobresClaves,
     sobrePorSubir: null,
+    correoPorCambiar: null,
   });
   // Como si el proceso acabara de empezar: la maestra en el almacén seguro y
   // nada en memoria.

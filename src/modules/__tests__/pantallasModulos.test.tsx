@@ -13,6 +13,7 @@ import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contex
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { ACCIONES_DEL_PERFIL } from '@shared/testing/accionesDelPerfil';
 import { renderizar, usarIdioma } from '@shared/testing/renderizar';
 
 /**
@@ -58,7 +59,7 @@ const PANTALLAS = [
   // «Acompañante»: el nombre corto es para la barra, no para quien entra.
   { Componente: IaContenedor, titulo: 'Acompañante', tituloEn: 'Companion' },
   {
-    Componente: () => <PerfilContenedor alCambiarContrasena={async () => 'hecho'} />,
+    Componente: () => <PerfilContenedor {...ACCIONES_DEL_PERFIL} />,
     titulo: 'Perfil',
     tituloEn: 'Profile',
   },

@@ -57,6 +57,8 @@ interface EstadoSesion {
    * una sesión en marcha, donde sí hay contenido montado que conservar.
    */
   arrancarBloqueada(usuario: UsuarioSesion): void;
+  /** El de quien está dentro. No abre ni cierra nada. */
+  cambiarCorreo(correo: string): void;
   cerrarSesion(): void;
 }
 
@@ -81,6 +83,9 @@ export const useEstadoSesion = create<EstadoSesion>((set) => ({
     })),
   bloquear: () => set((estado) => (estado.fase === 'lista' ? { fase: 'bloqueada' } : estado)),
   arrancarBloqueada: (usuario) => set({ fase: 'bloqueada', usuario, dispositivoId: null }),
+
+  cambiarCorreo: (correo) =>
+    set(({ usuario }) => (usuario === null ? {} : { usuario: { ...usuario, correo } })),
 
   cerrarSesion: () =>
     set({

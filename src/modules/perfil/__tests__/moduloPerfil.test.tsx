@@ -15,6 +15,7 @@ import type {
   RepositorioPerfil,
 } from '@shared/services/supabase/repositorioPerfil';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { ACCIONES_DEL_PERFIL } from '@shared/testing/accionesDelPerfil';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 
@@ -156,6 +157,7 @@ const montar = (alCerrarSesion?: () => void, repo: RepositorioPerfil = repositor
     <PerfilContenedor
       repositorio={repo}
       ahora={AHORA}
+      {...ACCIONES_DEL_PERFIL}
       alCambiarContrasena={alCambiarContrasena}
       {...(alCerrarSesion === undefined ? {} : { alCerrarSesion })}
     />,
@@ -183,6 +185,20 @@ describe('portada', () => {
       nueva: 'puente cometa naranja',
     });
     pulsar('Listo');
+    expect(await screen.findByText('Ana')).toBeTruthy();
+  });
+
+  it('se puede cambiar el correo y volver', async () => {
+    montar();
+    await screen.findByText('Ana');
+    const pulsar = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+    pulsar('Cambiar el correo');
+    expect(await screen.findByText('Ahora entras con ana@ejemplo.invalid.')).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText('Correo nuevo'), 'otra@ejemplo.invalid');
+    fireEvent.changeText(screen.getByLabelText('Contraseña actual'), 'lámpara violín montaña');
+    pulsar('Enviar código');
+    expect(await screen.findByText(/llegará un código a otra@ejemplo.invalid/)).toBeTruthy();
+    pulsar('Volver');
     expect(await screen.findByText('Ana')).toBeTruthy();
   });
 

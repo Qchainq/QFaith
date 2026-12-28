@@ -98,6 +98,25 @@ En los metadatos de cada usuario aparece `sobre`. Dice con qué sobre de
 `recovery_configurations` va su contraseña, no es secreto y no hay que tocarlo:
 es lo que permite terminar un cambio que se cortó a mitad.
 
+## Cambiar el correo desde el Perfil
+
+También va con código. En **Authentication**:
+
+1. **Emails → Templates → Change email address.** Pega
+   [`correos/cambiar-correo.html`](correos/cambiar-correo.html) como cuerpo y pon
+   de asunto «Confirma tu correo en QFaith · Confirm your QFaith email».
+   **Sin este paso no se puede cambiar**: el correo que trae Supabase lleva un
+   enlace en vez del código.
+2. **Sign In / Providers → Email → Secure email change.** Viene encendida, y
+   entonces hacen falta dos códigos: el del correo nuevo y el del de ahora. La
+   aplicación los pide uno detrás de otro. Apagada, basta con el del nuevo. Así
+   puede cambiarlo quien ya no entra en su correo de antes, pero también podría
+   quedarse con la cuenta quien robara una sesión abierta, sin saber la
+   contraseña. Lo escrito le seguiría cerrado.
+3. **Emails → Security.** Activa **Email address changed**, además de **Password
+   changed**. Al cambiar el correo le llegan las dos: por dentro se cambia también
+   el secreto con el que se entra. La aplicación lo avisa.
+
 ## Lo que Supabase llama «contraseña» no lo es
 
 La aplicación nunca envía la contraseña de la persona. Envía un secreto que saca
@@ -112,9 +131,9 @@ abrir el contenido. Tiene consecuencias en el panel:
   y las contraseñas comunes las comprueba la aplicación
   (`src/modules/autenticacion/use-cases/validacion.ts`). La comprobación de
   contraseñas filtradas de Supabase no sirve de nada aquí.
-- **Cambiar el correo de una cuenta la deja sin entrar**: el secreto depende de
-  él. No lo cambies desde el panel. La aplicación todavía no lo ofrece; cuando
-  lo haga tendrá que volver a derivar las llaves en el mismo paso.
+- **No cambies el correo de una cuenta desde el panel**: el secreto depende de él,
+  y esa persona no podría entrar en un teléfono nuevo hasta pasar por «Olvidé mi
+  contraseña». Desde la aplicación sí se puede, porque vuelve a hacer las llaves.
 
 ## Probar en local
 

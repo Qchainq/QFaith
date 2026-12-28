@@ -54,6 +54,20 @@ jest.mock('@modules/autenticacion/use-cases/cambiarContrasena', () => ({
   cambiarContrasena: (...args: never[]) => mockCambiar(...args),
 }));
 
+const mockCorreo = {
+  pedir: jest.fn(),
+  otro: jest.fn(),
+  confirmar: jest.fn(),
+  terminar: jest.fn(async (usuario: unknown) => usuario),
+};
+jest.mock('@modules/autenticacion/use-cases/cambiarCorreo', () => ({
+  correoPorConfirmar: async () => null,
+  pedirCambioDeCorreo: (...args: never[]) => mockCorreo.pedir(...args),
+  pedirOtroCodigo: (...args: never[]) => mockCorreo.otro(...args),
+  confirmarCambioDeCorreo: (...args: never[]) => mockCorreo.confirmar(...args),
+  terminarCambioDeCorreo: (usuario: unknown) => mockCorreo.terminar(usuario),
+}));
+
 const USUARIO = { id: 'abc', correo: 'ana@ejemplo.invalid' };
 const CREDENCIALES = { correo: 'ana@ejemplo.invalid', contrasena: 'lámpara violín montaña' };
 
@@ -289,6 +303,73 @@ describe('cambiar la contraseña desde el Perfil', () => {
     await waitFor(() =>
       expect(mockAcceso.confirmarCuenta).toHaveBeenCalledWith(expect.anything(), USUARIO),
     );
+  });
+});
+
+describe('cambiar el correo desde el Perfil', () => {
+  const YA_CON_EL = { ...USUARIO, correo: 'otra@ejemplo.invalid' };
+  const pulsar = async (name: string | RegExp) =>
+    fireEvent.press(await screen.findByRole('button', { name }));
+
+  beforeEach(() => {
+    mockAcceso.confirmarCuenta.mockReset().mockResolvedValue('alDia');
+    mockCorreo.terminar.mockReset().mockImplementation(async (usuario) => usuario);
+    mockCorreo.pedir.mockReset().mockResolvedValue({ tipo: 'porConfirmar' });
+    mockCorreo.otro.mockReset().mockResolvedValue({ tipo: 'porConfirmar' });
+    mockCorreo.confirmar.mockReset();
+    mockAcceso.reanudarSesion.mockResolvedValue({
+      tipo: 'listo',
+      usuario: USUARIO,
+      dispositivoId: 'dispositivo-1',
+    });
+  });
+
+  afterEach(() => mockCorreo.terminar.mockImplementation(async (usuario) => usuario));
+
+  async function hastaElCodigo(): Promise<void> {
+    renderizar(<Arranque />);
+    await pulsar(/^Perfil, tab/);
+    await pulsar('Cambiar el correo');
+    fireEvent.changeText(await screen.findByLabelText('Correo nuevo'), YA_CON_EL.correo);
+    fireEvent.changeText(screen.getByLabelText('Contraseña actual'), CREDENCIALES.contrasena);
+    await pulsar('Enviar código');
+    fireEvent.changeText(await screen.findByLabelText('Código del correo'), '123456');
+  }
+
+  it('la sesión pasa a tener el nuevo, y lo que falta se termina solo', async () => {
+    mockCorreo.confirmar.mockResolvedValue({ tipo: 'hecho', usuario: YA_CON_EL });
+    await hastaElCodigo();
+    expect(mockCorreo.pedir).toHaveBeenCalledWith(expect.anything(), USUARIO, {
+      correo: YA_CON_EL.correo,
+      contrasena: CREDENCIALES.contrasena,
+    });
+    expect(mockAcceso.confirmarCuenta).not.toHaveBeenCalled();
+    await pulsar('Enviar otro código');
+    expect(mockCorreo.otro).toHaveBeenCalledWith(USUARIO);
+    fireEvent.changeText(await screen.findByLabelText('Código del correo'), '123456');
+    await pulsar('Confirmar');
+
+    expect(await screen.findByText(/^Tu correo ya es otra@ejemplo.invalid/)).toBeTruthy();
+    expect(mockCorreo.confirmar).toHaveBeenCalledWith(USUARIO, { en: 'nuevo', codigo: '123456' });
+    expect(useEstadoSesion.getState()).toMatchObject({ fase: 'lista', usuario: YA_CON_EL });
+    await waitFor(() =>
+      expect(mockAcceso.confirmarCuenta).toHaveBeenCalledWith(expect.anything(), YA_CON_EL),
+    );
+    // Quien lo mira en el Perfil ve ya el nuevo.
+    await pulsar('Listo');
+    expect(await screen.findByText(YA_CON_EL.correo)).toBeTruthy();
+  });
+
+  it('si no se pudo terminar, se vuelve a intentar y entonces cambia', async () => {
+    mockCorreo.confirmar.mockResolvedValue({ tipo: 'faltaTerminar' });
+    mockCorreo.terminar.mockImplementation(async () => YA_CON_EL);
+    await hastaElCodigo();
+    await pulsar('Confirmar');
+
+    expect(await screen.findByText(/^El correo ya es el nuevo/)).toBeTruthy();
+    await waitFor(() => expect(useEstadoSesion.getState().usuario).toEqual(YA_CON_EL));
+    // Nunca con el de antes: volvería a apuntarlo.
+    expect(mockAcceso.confirmarCuenta.mock.calls.map((datos) => datos[1])).toEqual([YA_CON_EL]);
   });
 });
 

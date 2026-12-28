@@ -40,6 +40,13 @@ import {
   type SiguientePaso,
 } from '../accesoACuenta';
 import { cambiarContrasena as cambiarDesdeDentro } from '../cambiarContrasena';
+import {
+  confirmarCambioDeCorreo,
+  correoPorConfirmar,
+  pedirCambioDeCorreo,
+  pedirOtroCodigo,
+  terminarCambioDeCorreo,
+} from '../cambiarCorreo';
 
 // Con los parámetros de verdad cada contraseña cuesta segundos.
 jest.mock('@shared/services/crypto/contrasena', () => {
@@ -50,6 +57,10 @@ jest.mock('@shared/services/crypto/contrasena', () => {
     derivarDeContrasena: async (datos: { contrasena: string }) => {
       await mockServidor.alDerivar?.(datos.contrasena);
       return real.derivarDeContrasena({ ...datos, ajustesKdf: KDF_RAPIDO });
+    },
+    derivarParaSobre: async (datos: { contrasena: string }) => {
+      mockServidor.derivadasDelSobre += 1;
+      return real.derivarParaSobre({ ...datos, ajustesKdf: KDF_RAPIDO });
     },
   };
 });
@@ -69,10 +80,23 @@ type Operacion =
   | 'cerrarSesion'
   | 'cambiar'
   | 'marca'
+  | 'pedirCorreo'
+  | 'codigo'
+  | 'entrar'
   | 'meRetiraron';
 
 const mockServidor = {
   secreto: null as string | null,
+  /** Con el que se entra. */
+  correo: '',
+  correoPedido: null as string | null,
+  /** Los códigos que faltan, por la dirección a la que llegaron. */
+  codigos: {} as Record<string, string>,
+  /** Si el proyecto pide también el código del correo de ahora. */
+  dosCodigos: false,
+  sinComprobarCorreos: false,
+  /** Las veces que se ha probado una contraseña con la sal del sobre. */
+  derivadasDelSobre: 0,
   /** La que se guarda a la vez que el secreto. */
   marca: null as string | null,
   /** Quién entra con ese correo. */
@@ -86,19 +110,22 @@ const mockServidor = {
   recuperacion: null as SobreRecuperacion | null,
   confirmaCorreo: false,
   /** Lo que falla la próxima vez. `sinRespuesta`: se hace, pero no se sabe. */
-  fallos: {} as Partial<Record<Operacion, 'falla' | 'sinRespuesta'>>,
+  fallos: {} as Partial<Record<Operacion, 'falla' | 'sinRespuesta' | Error>>,
   /** Todo lo que ha recibido, en orden. */
   recibido: [] as { que: string; datos: unknown }[],
   alSubirSobres: null as (() => void) | null,
   /** Lo que pasa en el teléfono mientras se deriva o el servidor contesta. */
   alDerivar: null as ((contrasena: string) => unknown) | null,
   alHacer: null as ((que: string) => unknown) | null,
+  /** Lo que da tiempo a hacer mientras se descarga. A esto sí se le espera. */
+  alDescargar: null as (() => Promise<unknown>) | null,
 
   hacer(que: Operacion, datos: unknown, efecto: () => void) {
     this.recibido.push({ que, datos });
     this.alHacer?.(que);
     const fallo = this.fallos[que];
     delete this.fallos[que];
+    if (fallo instanceof Error) throw fallo;
     if (fallo === 'falla') throw new Error(`falla ${que}`);
     efecto();
     if (fallo === 'sinRespuesta') throw new Error(`sin respuesta de ${que}`);
@@ -110,12 +137,13 @@ jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
   registrar: async ({ correo, secreto }: { correo: string; secreto: string }) => {
     mockServidor.recibido.push({ que: 'registrar', datos: { correo, secreto } });
     mockServidor.secreto = secreto;
+    mockServidor.correo = correo;
     if (!mockServidor.confirmaCorreo) mockServidor.sesion = USUARIO;
     return { usuario: USUARIO, conSesion: !mockServidor.confirmaCorreo };
   },
   iniciarSesion: async ({ correo, secreto }: { correo: string; secreto: string }) => {
-    mockServidor.recibido.push({ que: 'entrar', datos: { correo, secreto } });
-    if (secreto !== mockServidor.secreto) {
+    mockServidor.hacer('entrar', { correo, secreto }, () => undefined);
+    if (secreto !== mockServidor.secreto || correo !== mockServidor.correo) {
       const { ErrorApp } = jest.requireActual('@shared/errores/erroresApp');
       throw new ErrorApp({
         codigo: 'CREDENCIALES_INVALIDAS',
@@ -124,7 +152,7 @@ jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
         puedeReintentarse: false,
       });
     }
-    mockServidor.sesion = mockServidor.dueno ?? USUARIO;
+    mockServidor.sesion = mockServidor.dueno ?? { ...USUARIO, correo };
     return { usuario: mockServidor.sesion, conSesion: true };
   },
   // `falla`: la rechaza. `sinRespuesta`: la cambia y no se sabe. Con `marca` en
@@ -148,6 +176,34 @@ jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
   marcaDeLaContrasena: async () => {
     mockServidor.hacer('marca', null, () => undefined);
     return mockServidor.marca;
+  },
+  cuentaEnVigor: async () => {
+    mockServidor.hacer('marca', null, () => undefined);
+    return { correo: mockServidor.correo, marca: mockServidor.marca };
+  },
+  pedirCambioDeCorreo: async (nuevo: string) => {
+    mockServidor.hacer('pedirCorreo', nuevo, () => {
+      if (mockServidor.sinComprobarCorreos) {
+        mockServidor.correo = nuevo;
+        return;
+      }
+      mockServidor.correoPedido = nuevo;
+      mockServidor.codigos = {
+        [nuevo]: '111111',
+        ...(mockServidor.dosCodigos ? { [mockServidor.correo]: '222222' } : {}),
+      };
+    });
+    return mockServidor.sinComprobarCorreos ? 'confirmado' : 'porConfirmar';
+  },
+  confirmarCambioDeCorreo: async (datos: { direccion: string; codigo: string }) => {
+    mockServidor.hacer('codigo', datos, () => {
+      if (mockServidor.codigos[datos.direccion] !== datos.codigo) throw new Error('no vale');
+      delete mockServidor.codigos[datos.direccion];
+      if (Object.keys(mockServidor.codigos).length === 0) {
+        mockServidor.correo = mockServidor.correoPedido ?? '';
+      }
+    });
+    return Object.keys(mockServidor.codigos).length === 0 ? 'confirmado' : 'faltaElOtro';
   },
   cerrarSesion: async () => {
     mockServidor.hacer('cerrarSesion', null, () => {
@@ -179,6 +235,7 @@ jest.mock('@shared/services/supabase/repositorioClaves', () => ({
   },
   descargarMaterialCuenta: async () => {
     mockServidor.hacer('descargar', null, () => undefined);
+    await mockServidor.alDescargar?.();
     return {
       sobresClaves: [...mockServidor.sobres],
       sobreRecuperacion: mockServidor.recuperacion,
@@ -298,6 +355,12 @@ beforeEach(async () => {
   Object.assign(servidor, {
     secreto: null,
     marca: null,
+    correo: '',
+    correoPedido: null,
+    codigos: {},
+    dosCodigos: false,
+    sinComprobarCorreos: false,
+    derivadasDelSobre: 0,
     dueno: null,
     otros: () => telefonos,
     instalaciones: [],
@@ -311,6 +374,7 @@ beforeEach(async () => {
     alSubirSobres: null,
     alDerivar: null,
     alHacer: null,
+    alDescargar: null,
   });
   telefonos = {};
   enLaMano = 'ninguno';
@@ -782,6 +846,366 @@ describe('cambiar la contraseña estando dentro', () => {
     await apuntar;
 
     expect(await porSubir()).toEqual(apuntado);
+  });
+});
+
+describe('cambiar el correo estando dentro', () => {
+  const OTRO = 'otra.direccion@ejemplo.test';
+  const YA_CON_EL = { id: USUARIO.id, correo: OTRO };
+  let nota: Escrito;
+  beforeEach(async () => {
+    await crear();
+    nota = escribir('de antes');
+    servidor.recibido = [];
+  });
+  const pedir = (contrasena = CONTRASENA, correo = OTRO) =>
+    pedirCambioDeCorreo(DEPENDENCIAS, USUARIO, { correo, contrasena });
+  const confirmarCodigo = (codigo = '111111', en: 'nuevo' | 'actual' = 'nuevo') =>
+    confirmarCambioDeCorreo(USUARIO, { en, codigo });
+  const ponerseAlDia = async () =>
+    confirmarCuenta(DEPENDENCIAS, await terminarCambioDeCorreo(USUARIO));
+  const guardado = async () => {
+    const { usuario, correoPorCambiar, sobrePorSubir } = (await leerCuentaLocal())!;
+    return { correo: usuario.correo, correoPorCambiar, sobrePorSubir };
+  };
+  const NADA_A_MEDIAS = { correo: OTRO, correoPorCambiar: null, sobrePorSubir: null };
+
+  /** Un teléfono recién comprado: ¿basta con este correo y la contraseña de siempre? */
+  async function enUnoNuevo(correo: string): Promise<SiguientePaso['tipo'] | 'noEntra'> {
+    const antes = enLaMano;
+    await coger(`nuevo-${Object.keys(telefonos).length}`);
+    const paso = await entrarConCuenta(DEPENDENCIAS, { correo, contrasena: CONTRASENA }).catch(
+      () => null,
+    );
+    if (paso?.tipo === 'listo') expect(seLee(nota)).toBe(true);
+    await coger(antes);
+    return paso?.tipo ?? 'noEntra';
+  }
+
+  it('desde entonces se entra con el nuevo y la misma contraseña', async () => {
+    await expect(pedir()).resolves.toEqual({ tipo: 'porConfirmar' });
+    await expect(confirmarCodigo()).resolves.toEqual({ tipo: 'hecho', usuario: YA_CON_EL });
+    await expect(ponerseAlDia()).resolves.toBe('alDia');
+
+    expect(seLee(nota)).toBe(true);
+    expect(await guardado()).toEqual(NADA_A_MEDIAS);
+    await expect(enUnoNuevo(OTRO)).resolves.toBe('listo');
+    await expect(enUnoNuevo(USUARIO.correo)).resolves.toBe('noEntra');
+    // Y sin tener que probar con el correo de antes.
+    expect(servidor.derivadasDelSobre).toBe(0);
+  });
+
+  it('mientras no llega el código no cambia nada', async () => {
+    const { secreto, recuperacion } = servidor;
+    await pedir();
+
+    await expect(ponerseAlDia()).resolves.toBe('alDia');
+
+    expect(servidor).toMatchObject({ secreto, recuperacion, correo: USUARIO.correo });
+    await expect(enUnoNuevo(USUARIO.correo)).resolves.toBe('listo');
+    // Y al volver se sigue donde estaba, aunque se haya cerrado la aplicación.
+    await cerrarYAbrir();
+    await reanudarSesion();
+    await expect(correoPorConfirmar(USUARIO.id)).resolves.toBe(OTRO);
+    await expect(confirmarCodigo()).resolves.toMatchObject({ tipo: 'hecho' });
+  });
+
+  it('primero el correo, después el secreto y al final el sobre', async () => {
+    await pedir();
+    expect(loQueRecibio()).toEqual(['entrar', 'dispositivo', 'descargar', 'pedirCorreo']);
+    servidor.recibido = [];
+    await confirmarCodigo();
+    expect(loQueRecibio()).toEqual(['codigo', 'marca', 'entrar', 'cambiar']);
+    servidor.recibido = [];
+    await ponerseAlDia();
+
+    expect(loQueRecibio()).toEqual(['descargar', 'recuperacion', 'dispositivo']);
+    expect(servidor.marca).toBe(servidor.recuperacion?.nonceBase64);
+  });
+
+  it('al servidor no le llega la contraseña, y en el teléfono tampoco se guarda', async () => {
+    await pedir();
+    const enElTelefono = JSON.stringify([...almacen]);
+    await confirmarCodigo();
+    await ponerseAlDia();
+
+    const todo = JSON.stringify(servidor.recibido) + enElTelefono;
+    expect(todo).not.toContain(CONTRASENA);
+    expect(todo).not.toContain(Buffer.from(CONTRASENA).toString('base64'));
+    // Lo que hacía falta para terminar ya no está.
+    expect(JSON.stringify([...almacen])).not.toContain('Q1.');
+  });
+
+  it('si el proyecto lo pide, hace falta también el código del correo de ahora', async () => {
+    servidor.dosCodigos = true;
+    await pedir();
+
+    await expect(confirmarCodigo()).resolves.toEqual({ tipo: 'faltaElOtro' });
+    expect(servidor.correo).toBe(USUARIO.correo);
+    await expect(confirmarCodigo('222222', 'actual')).resolves.toMatchObject({ tipo: 'hecho' });
+
+    await ponerseAlDia();
+    await expect(enUnoNuevo(OTRO)).resolves.toBe('listo');
+  });
+
+  it('si el proyecto no comprueba los correos, cambia al pedirlo', async () => {
+    servidor.sinComprobarCorreos = true;
+    await expect(pedir()).resolves.toEqual({ tipo: 'hecho', usuario: YA_CON_EL });
+    await ponerseAlDia();
+    await expect(enUnoNuevo(OTRO)).resolves.toBe('listo');
+  });
+
+  it('se puede pedir otro código sin volver a escribir la contraseña', async () => {
+    await pedir();
+    servidor.recibido = [];
+    servidor.codigos = {};
+
+    await expect(pedirOtroCodigo(USUARIO)).resolves.toEqual({ tipo: 'porConfirmar' });
+
+    expect(servidor.recibido).toEqual([{ que: 'pedirCorreo', datos: OTRO }]);
+    await expect(confirmarCodigo()).resolves.toMatchObject({ tipo: 'hecho' });
+  });
+
+  it('los otros teléfonos salen, y con el correo nuevo lo conservan todo', async () => {
+    await coger('segundo');
+    await entrar();
+    const delSegundo = escribir('del segundo');
+    await coger('primero');
+    await reanudarSesion();
+    await pedir();
+    await confirmarCodigo();
+    await ponerseAlDia();
+
+    await coger('segundo');
+    await reanudarSesion();
+    await expect(confirmar()).resolves.toBe('cerrada');
+    await salir();
+    await expect(
+      entrarConCuenta(DEPENDENCIAS, { correo: OTRO, contrasena: CONTRASENA }),
+    ).resolves.toMatchObject({ tipo: 'listo' });
+    expect([seLee(nota), seLee(delSegundo)]).toEqual([true, true]);
+  });
+
+  describe('lo que se corta a mitad', () => {
+    it.each(['falla', 'sinRespuesta'] as const)(
+      'entre el correo y el secreto (%s): se termina al volver',
+      async (fallo) => {
+        await pedir();
+        servidor.fallos = { cambiar: fallo };
+        await expect(confirmarCodigo()).resolves.toEqual({ tipo: 'faltaTerminar' });
+
+        await cerrarYAbrir();
+        await reanudarSesion();
+        await expect(ponerseAlDia()).resolves.toBe('alDia');
+
+        expect(await guardado()).toEqual(NADA_A_MEDIAS);
+        await expect(enUnoNuevo(OTRO)).resolves.toBe('listo');
+        // Con el sobre ya subido: no hubo que buscar la sal de antes.
+        expect(servidor.derivadasDelSobre).toBe(0);
+      },
+    );
+
+    it('sin cobertura justo al terminar: no se da la contraseña por cambiada', async () => {
+      await pedir();
+      servidor.fallos = { entrar: 'falla' };
+      await expect(confirmarCodigo()).resolves.toEqual({ tipo: 'faltaTerminar' });
+      await expect(correoPorConfirmar(USUARIO.id)).resolves.toBe(OTRO);
+
+      await ponerseAlDia();
+      await expect(enUnoNuevo(OTRO)).resolves.toBe('listo');
+    });
+
+    it('al preguntar cómo ha quedado', async () => {
+      await pedir();
+      servidor.fallos = { marca: 'falla' };
+      await expect(confirmarCodigo()).resolves.toEqual({ tipo: 'faltaTerminar' });
+
+      await expect(terminarCambioDeCorreo(USUARIO)).resolves.toEqual(YA_CON_EL);
+    });
+
+    it('si se confirmó desde un enlace, se termina al abrir la aplicación', async () => {
+      await pedir();
+      servidor.correo = OTRO;
+
+      await cerrarYAbrir();
+      await reanudarSesion();
+      await expect(ponerseAlDia()).resolves.toBe('alDia');
+      await expect(enUnoNuevo(OTRO)).resolves.toBe('listo');
+    });
+
+    it('antes de subir el sobre: en otro teléfono se abre igual, y lo deja bien', async () => {
+      await pedir();
+      await confirmarCodigo();
+
+      // La misma contraseña con el correo de antes. No se le pregunta por ninguna.
+      await expect(enUnoNuevo(OTRO)).resolves.toBe('listo');
+      expect(servidor.derivadasDelSobre).toBe(1);
+      await expect(enUnoNuevo(OTRO)).resolves.toBe('listo');
+      expect(servidor.derivadasDelSobre).toBe(1);
+    });
+
+    it('si se pierde el teléfono justo ahí, basta con «Olvidé mi contraseña»', async () => {
+      await pedir();
+      servidor.correo = OTRO;
+      await expect(enUnoNuevo(OTRO)).resolves.toBe('noEntra');
+
+      const { derivarDeContrasena } = jest.requireMock('@shared/services/crypto/contrasena');
+      servidor.secreto = (
+        await derivarDeContrasena({ correo: OTRO, contrasena: NUEVA })
+      ).secretoDeAcceso;
+      await coger('nuevo');
+      const paso = await entrarConCuenta(DEPENDENCIAS, { correo: OTRO, contrasena: NUEVA });
+      await expect(pideLaAnterior(paso).conAnterior(CONTRASENA)).resolves.toMatchObject({
+        tipo: 'listo',
+      });
+      expect(seLee(nota)).toBe(true);
+    });
+  });
+
+  it('con el correo de siempre no se prueba dos veces, que cuesta segundos', async () => {
+    await cambiarContrasena(NUEVA);
+    await coger('nuevo');
+    const paso = await entrar(NUEVA);
+
+    expect(paso.tipo).not.toBe('listo');
+    expect(servidor.derivadasDelSobre).toBe(0);
+    await pideLaAnterior(paso).conAnterior(CONTRASENA);
+    expect(servidor.derivadasDelSobre).toBe(1);
+  });
+
+  it('sin la contraseña no se pide nada', async () => {
+    await expect(pedir('otra que no es')).rejects.toMatchObject({
+      claveMensaje: 'autenticacion.cambiar.noEsLaActual',
+    });
+    expect(loQueRecibio()).toEqual(['entrar']);
+    await expect(correoPorConfirmar(USUARIO.id)).resolves.toBeNull();
+  });
+
+  it('una contraseña que se parece al correo nuevo no cierra bien', async () => {
+    await expect(pedir(CONTRASENA, `${CONTRASENA}@ejemplo.test`)).rejects.toMatchObject({
+      claveMensaje: 'autenticacion.cambiarCorreo.contrasenaParecida',
+    });
+    expect(loQueRecibio()).not.toContain('pedirCorreo');
+  });
+
+  it('si el servidor lo rechaza no queda nada a medias', async () => {
+    const rechazo = (codigo: string, claveMensaje: string) =>
+      new ErrorApp({ codigo, categoria: 'autenticacion', claveMensaje, puedeReintentarse: false });
+    servidor.fallos = { pedirCorreo: rechazo('CORREO_YA_REGISTRADO', 'errores.x') };
+    await expect(pedir()).rejects.toMatchObject({
+      claveMensaje: 'autenticacion.cambiarCorreo.yaEnUso',
+    });
+    await expect(correoPorConfirmar(USUARIO.id)).resolves.toBeNull();
+
+    servidor.fallos = { pedirCorreo: rechazo('DEMASIADOS_INTENTOS', 'errores.y') };
+    await expect(pedir()).rejects.toMatchObject({ claveMensaje: 'errores.y' });
+    await expect(correoPorConfirmar(USUARIO.id)).resolves.toBeNull();
+    await expect(confirmarCodigo()).rejects.toMatchObject({
+      claveMensaje: 'autenticacion.cambiarCorreo.empiezaDeNuevo',
+    });
+  });
+
+  it.each([
+    'sinRespuesta' as const,
+    new ErrorApp({
+      codigo: 'SIN_CONEXION',
+      categoria: 'conectividad',
+      claveMensaje: 'errores.cuenta.sinConexion',
+      puedeReintentarse: true,
+    }),
+  ])(
+    'si se pierde la respuesta, el código puede haber salido: se sigue esperando',
+    async (como) => {
+      servidor.fallos = { pedirCorreo: como };
+      await expect(pedir()).rejects.toThrow();
+      await expect(correoPorConfirmar(USUARIO.id)).resolves.toBe(OTRO);
+
+      await pedirOtroCodigo(USUARIO);
+      await expect(correoPorConfirmar(USUARIO.id)).resolves.toBe(OTRO);
+      await expect(confirmarCodigo()).resolves.toMatchObject({ tipo: 'hecho' });
+    },
+  );
+
+  it('con la contraseña cambiada después, no se deshace', async () => {
+    await pedir();
+    // Desde aquí: se olvida de lo que tenía a medias.
+    await cambiarDesdeDentro(DEPENDENCIAS, USUARIO, { actual: CONTRASENA, nueva: NUEVA });
+    await expect(correoPorConfirmar(USUARIO.id)).resolves.toBeNull();
+
+    // Desde otro sitio: se nota al ir a terminar.
+    await pedirCambioDeCorreo(DEPENDENCIAS, USUARIO, { correo: OTRO, contrasena: NUEVA });
+    servidor.correo = OTRO;
+    servidor.secreto = 'Q1.otra';
+    servidor.recibido = [];
+    await expect(terminarCambioDeCorreo(USUARIO)).resolves.toEqual(YA_CON_EL);
+    expect(servidor.secreto).toBe('Q1.otra');
+    expect(loQueRecibio()).not.toContain('cambiar');
+    expect(await guardado()).toMatchObject({ correo: OTRO, correoPorCambiar: null });
+  });
+
+  it('pasado un día ya no hay código que valga, y no se guarda nada', async () => {
+    const reloj = jest.spyOn(Date, 'now');
+    const ahora = Date.now();
+    reloj.mockReturnValue(ahora);
+    await pedir();
+    const HORAS = 60 * 60 * 1000;
+
+    reloj.mockReturnValue(ahora + 23 * HORAS);
+    await terminarCambioDeCorreo(USUARIO);
+    await expect(correoPorConfirmar(USUARIO.id)).resolves.toBe(OTRO);
+
+    reloj.mockReturnValue(ahora + 25 * HORAS);
+    await expect(correoPorConfirmar(USUARIO.id)).resolves.toBeNull();
+    await expect(pedirOtroCodigo(USUARIO)).rejects.toMatchObject({
+      claveMensaje: 'autenticacion.cambiarCorreo.empiezaDeNuevo',
+    });
+    await terminarCambioDeCorreo(USUARIO);
+    reloj.mockRestore();
+    expect((await guardado()).correoPorCambiar).toBeNull();
+  });
+
+  it('un sobre que quedara por subir de antes no echa a nadie', async () => {
+    // Se cortó al cambiar la contraseña, y llegó.
+    servidor.fallos = { cambiar: 'sinRespuesta' };
+    await cambiarDesdeDentro(DEPENDENCIAS, USUARIO, { actual: CONTRASENA, nueva: NUEVA });
+
+    await pedir(NUEVA);
+    await expect(ponerseAlDia()).resolves.toBe('alDia');
+    await confirmarCodigo();
+    await expect(ponerseAlDia()).resolves.toBe('alDia');
+  });
+
+  it('una comprobación que iba a medias no devuelve el correo de antes', async () => {
+    await pedir();
+    servidor.alDescargar = async () => {
+      servidor.alDescargar = null;
+      await expect(confirmarCodigo()).resolves.toMatchObject({ tipo: 'hecho' });
+    };
+    // Empezó con el de antes y termina cuando ya es otro.
+    await confirmar();
+    expect((await guardado()).correo).toBe(OTRO);
+    // Y quien pregunte con el de antes se entera.
+    await expect(terminarCambioDeCorreo(USUARIO)).resolves.toEqual(YA_CON_EL);
+  });
+
+  it('si mientras tanto salió, no se le vuelve a abrir la cuenta', async () => {
+    await pedir();
+    servidor.correo = OTRO;
+    servidor.alHacer = (que) => {
+      if (que === 'cambiar') void borrarCuentaLocal();
+    };
+    await terminarCambioDeCorreo(USUARIO);
+    await expect(leerCuentaLocal()).resolves.toBeNull();
+  });
+
+  it('lo de otra persona no se toca', async () => {
+    await pedir();
+    servidor.recibido = [];
+    const otra = { id: 'usuario-2', correo: 'otra@ejemplo.test' };
+
+    await expect(terminarCambioDeCorreo(otra)).resolves.toBe(otra);
+    await expect(correoPorConfirmar(otra.id)).resolves.toBeNull();
+    expect(servidor.recibido).toEqual([]);
   });
 });
 

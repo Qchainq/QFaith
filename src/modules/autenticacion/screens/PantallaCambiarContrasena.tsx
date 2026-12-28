@@ -15,11 +15,8 @@ import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
 
 import { Espera } from '../components/Espera';
-import {
-  CLAVE_NO_ES_LA_ACTUAL,
-  type CambioDeContrasena,
-  type ResultadoDelCambio,
-} from '../use-cases/cambiarContrasena';
+import type { CambioDeContrasena, ResultadoDelCambio } from '../use-cases/cambiarContrasena';
+import { CLAVE_NO_ES_LA_ACTUAL } from '../use-cases/relevoDeLlaves';
 import { revisarContrasenaNueva } from '../use-cases/validacion';
 
 export interface PropsPantallaCambiarContrasena {

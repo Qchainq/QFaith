@@ -4,10 +4,12 @@
 // pila de navegación: son vistas de la misma cosa, y meterlas en la pila
 // llenaría el botón «atrás» de pasos que nadie quiere deshacer uno a uno.
 import { useState } from 'react';
+import { CambiarCorreoContenedor } from '@modules/autenticacion/screens/CambiarCorreoContenedor';
 import {
   PantallaCambiarContrasena,
   type PropsPantallaCambiarContrasena,
 } from '@modules/autenticacion/screens/PantallaCambiarContrasena';
+import type { AccionesDelCambioDeCorreo } from '@modules/autenticacion/screens/PantallaCambiarCorreo';
 import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContenedor';
 import { PapeleraContenedor } from '@modules/papelera/screens/PapeleraContenedor';
 import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
@@ -41,6 +43,7 @@ type Vista =
   | 'editar'
   | 'configuracion'
   | 'dispositivos'
+  | 'correo'
   | 'contrasena'
   | 'eliminar'
   | 'exportar'
@@ -54,6 +57,7 @@ export interface PropsPerfilContenedor {
   readonly alCerrarSesion?: () => void;
   /** Cambiarla toca la sesión y las claves, que son del arranque. */
   readonly alCambiarContrasena: PropsPantallaCambiarContrasena['alCambiar'];
+  readonly cambioDeCorreo: AccionesDelCambioDeCorreo;
   readonly ahora?: Date;
 }
 
@@ -61,6 +65,7 @@ export function PerfilContenedor({
   repositorio,
   alCerrarSesion,
   alCambiarContrasena,
+  cambioDeCorreo,
   ahora,
 }: PropsPerfilContenedor) {
   const [vista, setVista] = useState<Vista>('portada');
@@ -168,6 +173,10 @@ export function PerfilContenedor({
     );
   }
 
+  if (vista === 'correo') {
+    return <CambiarCorreoContenedor acciones={cambioDeCorreo} alVolver={volver} />;
+  }
+
   if (vista === 'eliminar') {
     return (
       <PantallaEliminarCuenta
@@ -208,6 +217,7 @@ export function PerfilContenedor({
       alEditar={() => setVista('editar')}
       alAbrirConfiguracion={() => setVista('configuracion')}
       alAbrirDispositivos={() => setVista('dispositivos')}
+      alAbrirCorreo={() => setVista('correo')}
       alAbrirContrasena={() => setVista('contrasena')}
       alAbrirEliminacion={() => setVista('eliminar')}
       alAbrirExportacion={() => setVista('exportar')}

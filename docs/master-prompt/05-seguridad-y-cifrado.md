@@ -86,6 +86,11 @@ Se puede cambiar desde el Perfil, y para eso hay que escribir la actual. Se
 cierra la sesión en los demás dispositivos, que conservan lo que tenían. Un corte
 a mitad no puede dejar el contenido cerrado con una contraseña que no es la suya.
 
+También se puede cambiar el correo. Hace falta la contraseña y un código que llega
+al correo nuevo. La contraseña sigue siendo la misma, pero las llaves salen también
+del correo, así que se vuelven a hacer en el dispositivo. Un corte a mitad se
+termina solo la próxima vez que se abre la aplicación.
+
 ## Sesiones
 
 Cada dispositivo tendrá su propia sesión. El usuario podrá cerrar sesión,

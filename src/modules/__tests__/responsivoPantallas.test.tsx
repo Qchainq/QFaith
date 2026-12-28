@@ -40,6 +40,7 @@ import { notificacionesNoDisponibles } from '@shared/services/notificaciones/pue
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { ACCIONES_DEL_PERFIL } from '@shared/testing/accionesDelPerfil';
 import { estiloPlano } from '@shared/testing/accesibilidad';
 import { crearIglesiaEnMemoria } from '@shared/testing/iglesiaEnMemoria';
 import { renderizar } from '@shared/testing/renderizar';
@@ -112,7 +113,7 @@ const PANTALLAS = [
   ['Sermones', SermonesContenedor],
   ['Pulso', PulsoContenedor],
   ['Planes', PlanesContenedor],
-  ['Perfil', () => <PerfilContenedor alCambiarContrasena={async () => 'hecho'} />],
+  ['Perfil', () => <PerfilContenedor {...ACCIONES_DEL_PERFIL} />],
   [
     'Cambiar la contraseña',
     () => (

@@ -42,6 +42,7 @@ import {
   sinNombre,
   sinRol,
 } from '@shared/testing/accesibilidad';
+import { ACCIONES_DEL_PERFIL } from '@shared/testing/accionesDelPerfil';
 import { crearIglesiaEnMemoria } from '@shared/testing/iglesiaEnMemoria';
 import { renderizar } from '@shared/testing/renderizar';
 
@@ -107,7 +108,7 @@ const PANTALLAS = [
   ['Sermones', SermonesContenedor],
   ['Pulso', PulsoContenedor],
   ['Planes', PlanesContenedor],
-  ['Perfil', () => <PerfilContenedor alCambiarContrasena={async () => 'hecho'} />],
+  ['Perfil', () => <PerfilContenedor {...ACCIONES_DEL_PERFIL} />],
   [
     'Cambiar la contraseña',
     () => (

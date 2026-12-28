@@ -50,6 +50,8 @@ jest.mock('@shared/services/crypto/contrasena', () => {
     ...real,
     derivarDeContrasena: (datos: object) =>
       real.derivarDeContrasena({ ...datos, ajustesKdf: KDF_RAPIDO }),
+    derivarParaSobre: (datos: object) =>
+      real.derivarParaSobre({ ...datos, ajustesKdf: KDF_RAPIDO }),
   };
 });
 
@@ -452,6 +454,7 @@ async function crearCuentaEnElServidor(): Promise<readonly SobreClavePersistido[
     dispositivoId: 'dispositivo-1',
     sobres: sobresClaves,
     sobrePorSubir: null,
+    correoPorCambiar: null,
   });
   return sobresClaves;
 }

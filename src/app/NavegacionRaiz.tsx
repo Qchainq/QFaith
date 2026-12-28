@@ -285,9 +285,14 @@ export interface PropsNavegacionRaiz {
   /** Cerrar sesión vive en el arranque: es quien descarta las claves. */
   readonly alCerrarSesion?: () => void;
   readonly alCambiarContrasena: PropsPerfilContenedor['alCambiarContrasena'];
+  readonly cambioDeCorreo: PropsPerfilContenedor['cambioDeCorreo'];
 }
 
-export function NavegacionRaiz({ alCerrarSesion, alCambiarContrasena }: PropsNavegacionRaiz) {
+export function NavegacionRaiz({
+  alCerrarSesion,
+  alCambiarContrasena,
+  cambioDeCorreo,
+}: PropsNavegacionRaiz) {
   const tema = useTema();
   const { t } = useTranslation();
   const analitica = useAnalitica();
@@ -383,6 +388,7 @@ export function NavegacionRaiz({ alCerrarSesion, alCambiarContrasena }: PropsNav
           {() => (
             <PerfilContenedor
               alCambiarContrasena={alCambiarContrasena}
+              cambioDeCorreo={cambioDeCorreo}
               {...(alCerrarSesion === undefined ? {} : { alCerrarSesion })}
             />
           )}

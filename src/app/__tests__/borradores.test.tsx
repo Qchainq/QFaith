@@ -62,6 +62,7 @@ async function dejarLaCuentaEnElTelefono(): Promise<void> {
     dispositivoId: 'dispositivo-1',
     sobres: material.sobresClaves,
     sobrePorSubir: null,
+    correoPorCambiar: null,
   });
 }
 

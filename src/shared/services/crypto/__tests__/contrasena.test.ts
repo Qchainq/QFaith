@@ -10,6 +10,8 @@ import {
   abrirSobreRecuperacion,
   crearSobreRecuperacion,
   derivarDeContrasena,
+  derivarParaSobre,
+  mismoCorreo,
   PARAMETROS_KDF,
 } from '../contrasena';
 import { generarClaveMaestra } from '../servicioCriptografia';
@@ -171,6 +173,33 @@ describe('el sobre de la clave maestra', () => {
     const claveMaestra = generarClaveMaestra();
 
     expect(cerrar(claveMaestra).envoltorioBase64).not.toBe(cerrar(claveMaestra).envoltorioBase64);
+  });
+
+  it('se abre con la misma contraseña aunque la cuenta tenga ya otro correo', async () => {
+    const claveMaestra = generarClaveMaestra();
+    const { llaveDeSobre } = await derivar();
+    const sobre = crearSobreRecuperacion({ usuarioId: USUARIO, claveMaestra, llave: llaveDeSobre });
+    const abre = (llave: typeof llaveDeSobre) =>
+      abrirSobreRecuperacion({ usuarioId: USUARIO, sobre, llave }) !== null;
+
+    const { llaveDeSobre: conOtro } = await derivar({ correo: 'otra@ejemplo.test' });
+    expect([mismoCorreo(llaveDeSobre, sobre), mismoCorreo(conOtro, sobre)]).toEqual([true, false]);
+    expect(abre(conOtro)).toBe(false);
+
+    const con = (contrasena: string) =>
+      derivarParaSobre({ sobre, contrasena, ajustesKdf: KDF_RAPIDO });
+    expect(abre(await con(CONTRASENA))).toBe(true);
+    expect(abre(await con('otra que no es'))).toBe(false);
+    // Lo que cuesta probar contraseñas no lo decide quien manda el sobre.
+    const barato = { ...sobre, parametrosKdf: { ...sobre.parametrosKdf, iteraciones: 1 } };
+    const conBarato = await derivarParaSobre({
+      sobre: barato,
+      contrasena: CONTRASENA,
+      ajustesKdf: { ...KDF_RAPIDO, iteraciones: 2 },
+    });
+    expect(conBarato.parametrosKdf.iteraciones).toBe(2);
+    // Solo la llave que no se manda a nadie: la sal la ha dado el servidor.
+    expect(Object.keys(await con(CONTRASENA)).sort()).toEqual(['material', 'parametrosKdf']);
   });
 
   it('no abre con otra llave, ni en otra cuenta, ni si alguien lo ha tocado', () => {

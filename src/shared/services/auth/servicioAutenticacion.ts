@@ -87,6 +87,8 @@ function traducir(error: ErrorProveedor, porDefecto = 'errores.autenticacion'): 
     case 'otp_expired':
       // El servidor usa el mismo para uno mal escrito que para uno caducado.
       return errorAutenticacion('CODIGO_NO_VALIDO', 'errores.cuenta.codigoNoValido');
+    case 'email_address_invalid':
+      return errorAutenticacion('CORREO_NO_VALIDO', 'autenticacion.correoInvalido');
     case 'email_address_not_authorized':
       return errorAutenticacion('CORREO_SIN_CONFIGURAR', 'errores.cuenta.correoNoEnviado');
     case 'over_email_send_rate_limit':
@@ -226,8 +228,7 @@ export async function cambiarContrasena(parametros: {
   });
   if (error === null) return 'cambiada';
 
-  const rechazada = error.status !== undefined && error.status >= 400 && error.status < 500;
-  if (!rechazada) {
+  if (!laRechazo(error)) {
     const enVigor = await marcaDeLaContrasena().catch(() => undefined);
     if (enVigor === undefined) return 'noSeSabe';
     if (enVigor === parametros.marca) return 'cambiada';
@@ -235,12 +236,68 @@ export async function cambiarContrasena(parametros: {
   throw traducir(error, 'errores.generico');
 }
 
-/** La que se guardó con la contraseña que vale ahora, preguntando al servidor. */
-export async function marcaDeLaContrasena(): Promise<string | null> {
+/** El servidor ha contestado que no. Sin esto no se sabe si llegó a hacerse. */
+const laRechazo = ({ status }: ErrorProveedor): boolean =>
+  status !== undefined && status >= 400 && status < 500;
+
+export interface CuentaEnVigor {
+  readonly correo: string;
+  /** La que se guardó con la contraseña que vale ahora. */
+  readonly marca: string | null;
+}
+
+/** Cómo está la cuenta, preguntando al servidor. */
+export async function cuentaEnVigor(): Promise<CuentaEnVigor> {
   const { data, error } = await clienteSupabase().auth.getUser();
   if (error !== null) throw traducir(error);
   const marca: unknown = data.user.user_metadata[MARCA];
-  return typeof marca === 'string' ? marca : null;
+  return { correo: data.user.email ?? '', marca: typeof marca === 'string' ? marca : null };
+}
+
+export async function marcaDeLaContrasena(): Promise<string | null> {
+  return (await cuentaEnVigor()).marca;
+}
+
+/** ¿Es ya este, aunque se perdiera la respuesta que lo decía? */
+async function yaEsElCorreo(correo: string): Promise<boolean> {
+  const cuenta = await cuentaEnVigor().catch(() => null);
+  return cuenta?.correo === correo;
+}
+
+/**
+ * Pide cambiar el correo con el que se entra.
+ *
+ * No cambia nada todavía: el servidor manda un código al nuevo y, si el proyecto
+ * lo pide así, otro al de ahora. Es `confirmado` cuando el proyecto no comprueba
+ * los correos.
+ */
+export async function pedirCambioDeCorreo(nuevo: string): Promise<'porConfirmar' | 'confirmado'> {
+  const { data, error } = await clienteSupabase().auth.updateUser({ email: nuevo });
+  if (error === null) return data.user.email === nuevo ? 'confirmado' : 'porConfirmar';
+  if (!laRechazo(error) && (await yaEsElCorreo(nuevo))) return 'confirmado';
+  throw traducir(error, 'errores.generico');
+}
+
+/**
+ * Canjea el código que llegó a `direccion`.
+ *
+ * `faltaElOtro`: vale, pero el proyecto pide también el del otro correo.
+ */
+export async function confirmarCambioDeCorreo(parametros: {
+  readonly direccion: string;
+  readonly codigo: string;
+  readonly nuevo: string;
+}): Promise<'confirmado' | 'faltaElOtro'> {
+  const { data, error } = await clienteSupabase().auth.verifyOtp({
+    email: parametros.direccion,
+    token: parametros.codigo,
+    type: 'email_change',
+  });
+  if (error === null) return data.session === null ? 'faltaElOtro' : 'confirmado';
+  // Un código gastado se rechaza igual que uno malo. Si el intento de antes llegó
+  // y lo que se perdió fue la respuesta, aquí no hay nada mal.
+  if (await yaEsElCorreo(parametros.nuevo)) return 'confirmado';
+  throw traducir(error, 'errores.generico');
 }
 
 export interface RecuperacionAbierta {

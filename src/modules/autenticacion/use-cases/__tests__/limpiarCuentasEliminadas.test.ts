@@ -20,6 +20,7 @@ const preparar = async (duenio: string) => {
     dispositivoId: 'd',
     sobres: [],
     sobrePorSubir: null,
+    correoPorCambiar: null,
   });
 };
 

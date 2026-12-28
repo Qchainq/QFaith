@@ -61,6 +61,7 @@ beforeEach(async () => {
     dispositivoId: 'dispositivo-1',
     sobres: material.sobresClaves,
     sobrePorSubir: null,
+    correoPorCambiar: null,
   });
   bloquear();
   useEstadoSesion.setState({ fase: 'comprobando', usuario: null, dispositivoId: null });

@@ -10,6 +10,7 @@
 // él: dicen de quién es la cuenta y qué módulos usa.
 import { z } from 'zod';
 
+import type { SecretoDeAcceso } from '@shared/services/crypto/contrasena';
 import {
   DOMINIOS_CIFRADO,
   MAESTRA_ANTERIOR,
@@ -22,6 +23,21 @@ import type { UsuarioSesion } from '@shared/state/estadoSesion';
 import { almacenamientoSesionSegura } from '../supabase/almacenamientoSesion';
 
 const CLAVE = 'qfaith.cuenta_local';
+
+const esquemaSobre = z.object({
+  envoltorioBase64: z.string(),
+  nonceBase64: z.string(),
+  parametrosKdf: z.object({
+    algoritmo: z.literal('argon2id'),
+    memoriaKiB: z.number(),
+    iteraciones: z.number(),
+    paralelismo: z.number(),
+    salBase64: z.string(),
+  }),
+  version: z.number(),
+});
+
+const esquemaSecreto = z.string().transform((valor) => valor as SecretoDeAcceso);
 
 const esquema = z.object({
   usuario: z.object({ id: z.string().min(1), correo: z.string() }),
@@ -37,20 +53,18 @@ const esquema = z.object({
       keyVersion: z.number(),
     }),
   ),
-  sobrePorSubir: z
+  sobrePorSubir: esquemaSobre
+    .extend({ enLugarDe: z.string(), siSeCambio: z.boolean().default(false) })
+    .nullable()
+    .default(null),
+  correoPorCambiar: z
     .object({
-      envoltorioBase64: z.string(),
-      nonceBase64: z.string(),
-      parametrosKdf: z.object({
-        algoritmo: z.literal('argon2id'),
-        memoriaKiB: z.number(),
-        iteraciones: z.number(),
-        paralelismo: z.number(),
-        salBase64: z.string(),
-      }),
-      version: z.number(),
+      correo: z.string(),
+      actual: esquemaSecreto,
+      nueva: esquemaSecreto,
+      sobre: esquemaSobre,
       enLugarDe: z.string(),
-      siSeCambio: z.boolean().default(false),
+      pedidoEn: z.number(),
     })
     .nullable()
     .default(null),
@@ -67,6 +81,24 @@ export interface SobrePorSubir extends SobreRecuperacion {
   readonly siSeCambio: boolean;
 }
 
+/**
+ * Un cambio de correo a la espera del código (ver `cambiarCorreo.ts`).
+ *
+ * Lleva los dos secretos con los que se entra. No es la contraseña ni sirve para
+ * abrir el contenido, y está junto a la clave maestra, que vale mucho más. Se quita
+ * al terminar o cuando el código ya no puede valer.
+ */
+export interface CorreoPorCambiar {
+  readonly correo: string;
+  /** El que sale del correo de ahora. */
+  readonly actual: SecretoDeAcceso;
+  /** El que sale del nuevo, con la misma contraseña. */
+  readonly nueva: SecretoDeAcceso;
+  readonly sobre: SobreRecuperacion;
+  readonly enLugarDe: string;
+  readonly pedidoEn: number;
+}
+
 export interface CuentaLocal {
   readonly usuario: UsuarioSesion;
   readonly dispositivoId: string;
@@ -78,6 +110,7 @@ export interface CuentaLocal {
    * abrir con la contraseña que la persona cree que es la suya.
    */
   readonly sobrePorSubir: SobrePorSubir | null;
+  readonly correoPorCambiar: CorreoPorCambiar | null;
 }
 
 /**
@@ -111,9 +144,17 @@ export async function guardarSobrePorSubir(
   usuarioId: string,
   sobrePorSubir: SobrePorSubir | null,
 ): Promise<boolean> {
+  return apuntar(usuarioId, { sobrePorSubir });
+}
+
+/** Lo mismo con cualquier cosa que esté a medias, de una sola vez. */
+export async function apuntar(
+  usuarioId: string,
+  cambio: Partial<Omit<CuentaLocal, 'dispositivoId' | 'sobres'>>,
+): Promise<boolean> {
   const cuenta = await leerCuentaLocal();
   if (cuenta?.usuario.id !== usuarioId) return false;
-  await guardarCuentaLocal({ ...cuenta, sobrePorSubir });
+  await guardarCuentaLocal({ ...cuenta, ...cambio });
   return true;
 }
 

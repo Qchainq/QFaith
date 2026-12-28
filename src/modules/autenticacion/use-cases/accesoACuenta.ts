@@ -20,6 +20,7 @@ import {
   borrarCuentaLocal,
   guardarCuentaLocal,
   leerCuentaLocal,
+  type CuentaLocal,
   type SobrePorSubir,
 } from '@shared/services/auth/cuentaLocal';
 import { recordarEliminacion } from '@shared/services/auth/eliminacionesPedidas';
@@ -34,6 +35,8 @@ import {
 } from '@shared/services/auth/servicioAutenticacion';
 import {
   derivarDeContrasena,
+  derivarParaSobre,
+  mismoCorreo,
   type LlaveDeSobre,
   type LlavesDeContrasena,
 } from '@shared/services/crypto/contrasena';
@@ -126,6 +129,8 @@ export function errorAcceso(codigo: string, claveMensaje: string): ErrorApp {
   });
 }
 
+const NADA_POR_HACER = { sobrePorSubir: null, correoPorCambiar: null } as const;
+
 /**
  * Deja la cuenta lista para abrirse sin conexión la próxima vez.
  *
@@ -136,11 +141,9 @@ async function recordarCuenta(
   usuario: UsuarioSesion,
   dispositivoId: string,
   sobres: readonly SobreClavePersistido[],
-  sobrePorSubir: SobrePorSubir | null = null,
+  porHacer: Pick<CuentaLocal, 'sobrePorSubir' | 'correoPorCambiar'> = NADA_POR_HACER,
 ): Promise<void> {
-  await guardarCuentaLocal({ usuario, dispositivoId, sobres, sobrePorSubir }).catch(
-    () => undefined,
-  );
+  await guardarCuentaLocal({ usuario, dispositivoId, sobres, ...porHacer }).catch(() => undefined);
 }
 
 /**
@@ -256,18 +259,57 @@ export async function entrarConCuenta(
   dependencias: DependenciasAcceso,
   { correo, contrasena }: Credenciales,
 ): Promise<SiguientePaso> {
-  return entrarConLlaves(dependencias, correo, await derivarDeContrasena({ correo, contrasena }));
+  return entrarConLlaves(
+    dependencias,
+    correo,
+    await derivarDeContrasena({ correo, contrasena }),
+    contrasena,
+  );
 }
 
-/** Lo mismo con la contraseña ya derivada, que cuesta segundos. */
+/**
+ * Lo mismo con la contraseña ya derivada, que cuesta segundos.
+ *
+ * `contrasena` es para cuando se entra con la de siempre y lo que cambió fue el
+ * correo. Sin ella se preguntaría por «la anterior», que es la misma.
+ */
 export async function entrarConLlaves(
   dependencias: DependenciasAcceso,
   correo: string,
   { secretoDeAcceso, llaveDeSobre }: LlavesDeContrasena,
+  contrasena?: string,
 ): Promise<SiguientePaso> {
   const { usuario } = await iniciarSesionRemota({ correo, secreto: secretoDeAcceso });
   const abierta = await abrirConLlave(dependencias, usuario, llaveDeSobre);
   if (abierta !== null) return abierta;
+
+  /** Abre con la contraseña que cerró el sobre, y lo vuelve a cerrar con la de ahora. */
+  const abrirConLaDelSobre = async (
+    escrita: string,
+    vale: (sobre: SobreRecuperacion) => boolean = () => true,
+  ): Promise<SiguientePaso | null> => {
+    const { sobresClaves, sobreRecuperacion } = await descargarMaterialCuenta({
+      rest: clienteDe(dependencias),
+    });
+    if (sobreRecuperacion === null || !vale(sobreRecuperacion)) return null;
+    const llave = await derivarParaSobre({ sobre: sobreRecuperacion, contrasena: escrita });
+    return (await abrirConContrasena({
+      usuarioId: usuario.id,
+      llave,
+      sobreRecuperacion,
+      sobresClaves,
+    }))
+      ? abrirConLlave(dependencias, usuario, llaveDeSobre)
+      : null;
+  };
+
+  if (contrasena !== undefined) {
+    const conElCorreoDeAntes = await abrirConLaDelSobre(
+      contrasena,
+      (sobre) => !mismoCorreo(llaveDeSobre, sobre),
+    );
+    if (conElCorreoDeAntes !== null) return conElCorreoDeAntes;
+  }
 
   // Entre que se pregunta y se contesta pueden pasar minutos, y lo que se
   // recomienda ahí es entrar desde el otro teléfono. Por eso las dos salidas
@@ -280,19 +322,7 @@ export async function entrarConLlaves(
       const paso = await abrirConLlave(dependencias, usuario, llaveDeSobre);
       if (paso !== null) return paso;
 
-      const { llaveDeSobre: deAntes } = await derivarDeContrasena({ correo, contrasena: anterior });
-      const { sobresClaves, sobreRecuperacion } = await descargarMaterialCuenta({
-        rest: clienteDe(dependencias),
-      });
-      const abre =
-        sobreRecuperacion !== null &&
-        (await abrirConContrasena({
-          usuarioId: usuario.id,
-          llave: deAntes,
-          sobreRecuperacion,
-          sobresClaves,
-        }));
-      const conLaNueva = abre ? await abrirConLlave(dependencias, usuario, llaveDeSobre) : null;
+      const conLaNueva = await abrirConLaDelSobre(anterior);
       if (conLaNueva === null) {
         throw errorAcceso('CONTRASENA_ANTERIOR_NO_ABRE', 'errores.cuenta.contrasenaAnteriorNoAbre');
       }
@@ -383,6 +413,7 @@ async function abrirConLlave(
     usuario,
     dispositivoId,
     sobres: [...sobres, ...nuevos],
+    ...NADA_POR_HACER,
     sobrePorSubir,
   });
   return { tipo: 'listo', usuario, dispositivoId, porConfirmar: true };
@@ -540,7 +571,8 @@ export async function confirmarCuenta(
       // apuntado es de eso, y aquí todavía no se ha mirado.
       const resuelto = copia.sobrePorSubir?.envoltorioBase64 === pendiente?.envoltorioBase64;
       await recordarCuenta(
-        usuario,
+        // La de la copia, y no con la que se empezó: puede haber cambiado de correo.
+        copia.usuario,
         dispositivoId,
         [
           // Nunca se tira una clave porque el servidor no la mencione: puede ser
@@ -549,7 +581,10 @@ export async function confirmarCuenta(
           ...material.sobresClaves,
           ...nuevos,
         ],
-        resuelto ? null : copia.sobrePorSubir,
+        {
+          sobrePorSubir: resuelto ? null : copia.sobrePorSubir,
+          correoPorCambiar: copia.correoPorCambiar,
+        },
       );
     }
     return 'alDia';

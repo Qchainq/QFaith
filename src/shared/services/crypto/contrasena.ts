@@ -14,7 +14,10 @@
 //    todavía no se le puede pedir nada al servidor. No es secreta: lo que tiene
 //    que hacer es que dos personas con la misma contraseña no compartan llaves,
 //    y que no se pueda preparar un diccionario que valga para todo el mundo.
-//    Consecuencia: **cambiar el correo de una cuenta exige volver a derivar**.
+//    Consecuencia: **cambiar el correo de una cuenta exige volver a derivar**
+//    (ver `cambiarCorreo.ts`). Se pensó en que la sal la diera el servidor, que
+//    lo evitaría. Pero uno que quisiera leer lo de todos daría la misma a todo
+//    el mundo, y volvería a valer un solo diccionario.
 //
 // 3. **Los parámetros son fijos por versión**, por lo mismo: antes de entrar no
 //    hay dónde consultarlos. Endurecerlos es una versión nueva, que se prueba
@@ -100,18 +103,47 @@ function salDe(correo: string): Uint8Array {
  */
 const dejarPintar = (): Promise<void> => new Promise((seguir) => setTimeout(seguir, 50));
 
+type AjustesKdf = Omit<ParametrosKdf, 'salBase64'>;
+
 export async function derivarDeContrasena(parametros: {
   readonly correo: string;
   readonly contrasena: string;
   /** Solo para las pruebas: con los de verdad, cada caso costaría segundos. */
-  readonly ajustesKdf?: Omit<ParametrosKdf, 'salBase64'>;
+  readonly ajustesKdf?: AjustesKdf;
 }): Promise<LlavesDeContrasena> {
-  const { memoriaKiB, iteraciones, paralelismo, algoritmo } =
-    parametros.ajustesKdf ?? PARAMETROS_KDF;
-  const sal = salDe(parametros.correo);
+  return derivar(parametros.contrasena, salDe(parametros.correo), parametros.ajustesKdf);
+}
+
+/**
+ * La llave con la que esta contraseña habría cerrado este sobre.
+ *
+ * Un sobre se puede haber cerrado cuando la cuenta tenía otro correo. Su sal va
+ * con él y no es secreta. De aquí sale **solo la llave de sobre**, que no se manda
+ * a nadie: una sal que diera el servidor no sirve para hacer el secreto con el
+ * que se entra.
+ */
+export async function derivarParaSobre(parametros: {
+  readonly sobre: SobreRecuperacion;
+  readonly contrasena: string;
+  readonly ajustesKdf?: AjustesKdf;
+}): Promise<LlaveDeSobre> {
+  const sal = desdeBase64(parametros.sobre.parametrosKdf.salBase64);
+  return (await derivar(parametros.contrasena, sal, parametros.ajustesKdf)).llaveDeSobre;
+}
+
+/** ¿Se cerró con el mismo correo? Si no, puede ser la misma contraseña y no abrir. */
+export function mismoCorreo(llave: LlaveDeSobre, sobre: SobreRecuperacion): boolean {
+  return llave.parametrosKdf.salBase64 === sobre.parametrosKdf.salBase64;
+}
+
+async function derivar(
+  escrita: string,
+  sal: Uint8Array,
+  { memoriaKiB, iteraciones, paralelismo, algoritmo }: AjustesKdf = PARAMETROS_KDF,
+): Promise<LlavesDeContrasena> {
   // Un teclado puede mandar la «ñ» como una letra o como dos. Se ven igual y
   // tienen que valer igual.
-  const contrasena = aBytes(parametros.contrasena.normalize('NFKC'));
+  const contrasena = aBytes(escrita.normalize('NFKC'));
 
   await dejarPintar();
   const raiz = await argon2idAsync(contrasena, sal, {
@@ -120,16 +152,16 @@ export async function derivarDeContrasena(parametros: {
     p: paralelismo,
     dkLen: LONGITUD_LLAVE,
   });
-  const derivar = (etiqueta: string): Uint8Array =>
+  const separar = (etiqueta: string): Uint8Array =>
     hkdf(sha256, raiz, undefined, aBytes(etiqueta), LONGITUD_LLAVE);
 
-  const acceso = derivar(ETIQUETAS.acceso);
+  const acceso = separar(ETIQUETAS.acceso);
   const llaves: LlavesDeContrasena = {
     // El prefijo dice de qué versión es y, de paso, cumple cualquier regla de
     // «una mayúscula, un número y un símbolo» que tenga puesta el proyecto.
     secretoDeAcceso: `Q1.${aBase64(acceso)}` as SecretoDeAcceso,
     llaveDeSobre: {
-      material: derivar(ETIQUETAS.sobre),
+      material: separar(ETIQUETAS.sobre),
       parametrosKdf: { algoritmo, memoriaKiB, iteraciones, paralelismo, salBase64: aBase64(sal) },
     },
   };

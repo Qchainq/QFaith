@@ -1,9 +1,11 @@
 // De esta copia depende que alguien sin cobertura pueda abrir su diario.
 import * as AlmacenSeguro from 'expo-secure-store';
 
+import type { SecretoDeAcceso } from '@shared/services/crypto/contrasena';
 import { DOMINIOS_CIFRADO } from '@shared/services/crypto/tipos';
 
 import {
+  apuntar,
   borrarCuentaLocal,
   guardarCuentaLocal,
   guardarSobrePorSubir,
@@ -27,6 +29,7 @@ const CUENTA: CuentaLocal = {
     keyVersion: 1,
   })),
   sobrePorSubir: null,
+  correoPorCambiar: null,
 };
 
 beforeEach(() => almacen.clear());
@@ -66,8 +69,8 @@ it('guarda el sobre que falta por subir y las claves maestras de antes', async (
   expect(await leerCuentaLocal()).toEqual(completa);
 });
 
-it('una copia de antes de que existiera ese sobre sigue valiendo', async () => {
-  const { sobrePorSubir: _, ...deAntes } = CUENTA;
+it('una copia de antes de que se apuntara lo que está a medias sigue valiendo', async () => {
+  const { sobrePorSubir: _, correoPorCambiar: __, ...deAntes } = CUENTA;
   await guardarCuentaLocal(deAntes as CuentaLocal);
 
   expect(await leerCuentaLocal()).toEqual(CUENTA);
@@ -96,6 +99,23 @@ describe('apuntar lo que falta por subir', () => {
     expect(await leerCuentaLocal()).toEqual({ ...CUENTA, sobrePorSubir: POR_SUBIR });
     await expect(guardarSobrePorSubir(CUENTA.usuario.id, null)).resolves.toBe(true);
     expect(await leerCuentaLocal()).toEqual(CUENTA);
+  });
+
+  it('un cambio de correo a medias se guarda entero, sin tocar lo demás', async () => {
+    await guardarCuentaLocal(CUENTA);
+    const { enLugarDe, siSeCambio: _, ...sobre } = POR_SUBIR;
+    const correoPorCambiar = {
+      correo: 'otra@ejemplo.invalid',
+      actual: 'Q1.a' as SecretoDeAcceso,
+      nueva: 'Q1.b' as SecretoDeAcceso,
+      sobre,
+      enLugarDe,
+      pedidoEn: 7,
+    };
+    await expect(apuntar(CUENTA.usuario.id, { correoPorCambiar })).resolves.toBe(true);
+    expect(await leerCuentaLocal()).toEqual({ ...CUENTA, correoPorCambiar });
+    await expect(apuntar('otra', { correoPorCambiar: null })).resolves.toBe(false);
+    expect((await leerCuentaLocal())?.correoPorCambiar).toEqual(correoPorCambiar);
   });
 
   it('no se lo apunta a otra persona, ni vuelve a abrir una sesión cerrada', async () => {

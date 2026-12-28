@@ -184,9 +184,9 @@
       "codigoNoValido": "Ese código no coincide o ya no sirve. Revísalo o pide otro.",
       "correoNoEnviado": "No pudimos enviar el correo. Inténtalo más tarde.",
       "contrasenaAnteriorNoAbre": "Con esa contraseña no se abre. Revísala e inténtalo otra vez.",
-      "vuelveAEntrar": "Antes de cambiarla, cierra la sesión y vuelve a entrar con tu contraseña actual.",
+      "vuelveAEntrar": "Antes de este cambio, cierra la sesión y vuelve a entrar con tu contraseña actual.",
       "dispositivoRetirado": "Se ha retirado el acceso a este dispositivo desde otro. Si es tuyo, entra con tu contraseña y todo seguirá aquí.",
-      "bloqueadaAMitad": "QFaith se bloqueó antes de terminar. Tu contraseña sigue siendo la de antes: puedes intentarlo de nuevo."
+      "bloqueadaAMitad": "QFaith se bloqueó antes de terminar. No ha cambiado nada: puedes intentarlo de nuevo."
     },
     "archivos": {
       "tipoNoAdmitido": "Ese tipo de archivo todavía no se puede adjuntar.",
@@ -266,6 +266,27 @@
       "noSeSabe": "Se cortó la conexión justo al cambiarla y no sabemos si llegó. Lo que escribiste está a salvo. Si te piden la contraseña, prueba con la nueva y, si no entra, con la anterior.",
       "enLosOtros": "En tus otros dispositivos tendrás que entrar con ella. Lo que escribiste seguirá ahí.",
       "listo": "Listo"
+    },
+    "cambiarCorreo": {
+      "titulo": "Cambiar el correo",
+      "ahora": "Ahora entras con {{correo}}.",
+      "nuevo": "Correo nuevo",
+      "quePasa": "Te enviaremos un código para comprobar que ese correo es tuyo. Tu contraseña seguirá siendo la misma y lo que escribiste no se mueve de su sitio. Se cerrará la sesión en tus otros dispositivos.",
+      "enviar": "Enviar código",
+      "preparando": "Estamos preparándolo. Puede tardar un poco: deja la aplicación abierta.",
+      "esElMismo": "Ese es el correo que ya tienes.",
+      "contrasenaParecida": "Tu contraseña se parece demasiado a ese correo y sería fácil de adivinar. Cambia antes la contraseña.",
+      "yaEnUso": "Ya hay una cuenta con ese correo. Prueba con otro.",
+      "pideCodigo": "En unos minutos te llegará un código a {{correo}}. Mira también en el correo no deseado.",
+      "pideElOtro": "Ese correo ya está comprobado. Falta el código que te ha llegado a {{correo}}, para saber que lo pides tú.",
+      "confirmar": "Confirmar",
+      "hecho": "Tu correo ya es {{correo}}. Entra con él a partir de ahora, con la contraseña de siempre.",
+      "enLosOtros": "En tus otros dispositivos tendrás que entrar con el correo nuevo. Lo que escribiste seguirá ahí.",
+      "avisoDeContrasena": "Puede llegarte un aviso de que ha cambiado tu contraseña. Es parte de este cambio: la tuya es la misma.",
+      "faltaTerminar": "El correo ya es el nuevo, {{correo}}. Falta un último paso, que se hará solo cuando haya conexión. Hasta entonces, no cierres la sesión en este dispositivo.",
+      "empiezaDeNuevo": "Ese cambio ya no está en marcha. Escribe otra vez el correo nuevo.",
+      "mientrasTanto": "Hasta que lo escribas, tu cuenta sigue con el correo de ahora.",
+      "otraVez": "Escribir otra vez el correo"
     }
   },
   "diario": {

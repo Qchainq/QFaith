@@ -184,9 +184,9 @@
       "codigoNoValido": "That code doesn't match or no longer works. Check it or ask for another.",
       "correoNoEnviado": "We couldn't send the email. Please try again later.",
       "contrasenaAnteriorNoAbre": "That password doesn't open it. Check it and try again.",
-      "vuelveAEntrar": "Before changing it, sign out and sign in again with your current password.",
+      "vuelveAEntrar": "Before this change, sign out and sign in again with your current password.",
       "dispositivoRetirado": "Access for this device was removed from another one. If it's yours, sign in with your password and everything will still be here.",
-      "bloqueadaAMitad": "QFaith locked before it finished. Your password is still the previous one: you can try again."
+      "bloqueadaAMitad": "QFaith locked before it finished. Nothing has changed: you can try again."
     },
     "archivos": {
       "tipoNoAdmitido": "That kind of file can't be attached yet.",
@@ -266,6 +266,27 @@
       "noSeSabe": "The connection dropped right as we were changing it, and we don't know if it went through. What you've written is safe. If you're asked for your password, try the new one and, if it doesn't work, the previous one.",
       "enLosOtros": "On your other devices you'll need to sign in with it. What you've written will still be there.",
       "listo": "Done"
+    },
+    "cambiarCorreo": {
+      "titulo": "Change email",
+      "ahora": "You currently sign in with {{correo}}.",
+      "nuevo": "New email",
+      "quePasa": "We'll send you a code to check that the email is yours. Your password stays the same and what you've written stays where it is. You'll be signed out on your other devices.",
+      "enviar": "Send code",
+      "preparando": "We're getting it ready. This can take a moment: keep the app open.",
+      "esElMismo": "That's the email you already have.",
+      "contrasenaParecida": "Your password is too similar to that email and would be easy to guess. Change your password first.",
+      "yaEnUso": "There's already an account with that email. Try another one.",
+      "pideCodigo": "A code will arrive at {{correo}} in a few minutes. Check your spam folder too.",
+      "pideElOtro": "That email is confirmed. We still need the code sent to {{correo}}, so we know it's you asking.",
+      "confirmar": "Confirm",
+      "hecho": "Your email is now {{correo}}. Sign in with it from now on, with the same password as always.",
+      "enLosOtros": "On your other devices you'll need to sign in with the new email. What you've written will still be there.",
+      "avisoDeContrasena": "You might get a notice that your password changed. It's part of this change: yours is still the same.",
+      "faltaTerminar": "Your email is now {{correo}}. One last step will finish on its own when there's a connection. Until then, don't sign out on this device.",
+      "empiezaDeNuevo": "That change is no longer in progress. Enter the new email again.",
+      "mientrasTanto": "Until you enter it, your account keeps its current email.",
+      "otraVez": "Enter the email again"
     }
   },
   "diario": {

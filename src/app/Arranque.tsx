@@ -34,9 +34,17 @@ import {
   type ResultadoDelCambio,
 } from '@modules/autenticacion/use-cases/cambiarContrasena';
 import {
+  confirmarCambioDeCorreo,
+  pedirCambioDeCorreo,
+  pedirOtroCodigo,
+  terminarCambioDeCorreo,
+  type EstadoDelCambio,
+} from '@modules/autenticacion/use-cases/cambiarCorreo';
+import {
   crearRecuperacionDeContrasena,
   type PasoTrasContrasena,
 } from '@modules/autenticacion/use-cases/recuperarContrasena';
+import type { AccionesDelCambioDeCorreo } from '@modules/autenticacion/screens/PantallaCambiarCorreo';
 import type { Credenciales } from '@modules/autenticacion/use-cases/validacion';
 import {
   limpiarCuentasEliminadas,
@@ -49,7 +57,7 @@ import { crearNotificacionesExpo } from '@shared/services/notificaciones/notific
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import { borrarTemporales } from '@shared/services/storage/sistemaDeArchivosExpo';
 import { eliminacionesCompletadas } from '@shared/services/supabase/preguntasSinSesion';
-import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { useEstadoSesion, type UsuarioSesion } from '@shared/state/estadoSesion';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import i18n from '@shared/i18n';
 
@@ -94,6 +102,7 @@ export function Arranque() {
   const abrirSesion = useEstadoSesion((estado) => estado.abrirSesion);
   const taparContenido = useEstadoSesion((estado) => estado.bloquear);
   const arrancarBloqueada = useEstadoSesion((estado) => estado.arrancarBloqueada);
+  const ponerCorreo = useEstadoSesion((estado) => estado.cambiarCorreo);
   const consultas = useQueryClient();
   usePreferenciasPuestas(usuario?.id ?? null);
 
@@ -146,6 +155,13 @@ export function Arranque() {
     let vigente = true;
     let reloj: ReturnType<typeof setTimeout> | undefined;
     const intentar = async (): Promise<void> => {
+      const { correo } = await terminarCambioDeCorreo(usuario);
+      if (!vigente) return;
+      if (correo !== usuario.correo) {
+        // Se vuelve a empezar, ya con el nuevo.
+        ponerCorreo(correo);
+        return;
+      }
       const resultado = await confirmarCuenta(DEPENDENCIAS, usuario);
       // Ha podido tardar medio minuto: si ya salió o entró otra persona, esta
       // respuesta no habla de ella.
@@ -175,7 +191,7 @@ export function Arranque() {
       vigente = false;
       clearTimeout(reloj);
     };
-  }, [fase, porConfirmar, usuario, cerrarSesion]);
+  }, [fase, porConfirmar, usuario, cerrarSesion, ponerCorreo]);
 
   // El servidor ya no admite esta sesión. Puede ser cualquier cosa, y averiguar
   // cuál es lo que hace `confirmarCuenta`.
@@ -318,6 +334,24 @@ export function Arranque() {
     [usuario],
   );
 
+  const cambioDeCorreo = useMemo((): AccionesDelCambioDeCorreo => {
+    const seguir = async (
+      accion: (quien: UsuarioSesion) => Promise<EstadoDelCambio>,
+    ): Promise<EstadoDelCambio> => {
+      if (usuario === null) throw new Error('Nadie dentro');
+      const estado = await accion(usuario);
+      if (estado.tipo === 'hecho') ponerCorreo(estado.usuario.correo);
+      // El sobre lo sube la misma comprobación que se hace al abrir.
+      if (estado.tipo === 'hecho' || estado.tipo === 'faltaTerminar') setPorConfirmar(true);
+      return estado;
+    };
+    return {
+      pedir: (datos) => seguir((quien) => pedirCambioDeCorreo(DEPENDENCIAS, quien, datos)),
+      pedirOtro: () => seguir(pedirOtroCodigo),
+      confirmar: (codigo) => seguir((quien) => confirmarCambioDeCorreo(quien, codigo)),
+    };
+  }, [usuario, ponerCorreo]);
+
   const bloquear = useCallback((): void => {
     // Primero se tapa y después se borran las claves: al revés, una pantalla
     // que se redibujara entre medias intentaría descifrar sin ellas.
@@ -418,6 +452,7 @@ export function Arranque() {
               <NavegacionRaiz
                 alCerrarSesion={() => void cerrarSesion()}
                 alCambiarContrasena={alCambiarContrasena}
+                cambioDeCorreo={cambioDeCorreo}
               />
             </ProveedorAnalitica>
           </ProveedorNotificaciones>

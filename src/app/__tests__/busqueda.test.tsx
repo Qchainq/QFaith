@@ -89,6 +89,7 @@ beforeEach(async () => {
     dispositivoId: 'dispositivo-1',
     sobres: material.sobresClaves,
     sobrePorSubir: null,
+    correoPorCambiar: null,
   });
   atras = simularBotonAtras();
   bloquear();

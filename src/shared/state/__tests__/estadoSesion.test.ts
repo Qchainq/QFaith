@@ -34,6 +34,24 @@ describe('dispositivo de la sesión', () => {
   });
 });
 
+describe('cambiar de correo', () => {
+  it('no abre lo que estaba tapado, ni se inventa a nadie', () => {
+    const { abrirSesion, bloquear, cambiarCorreo, cerrarSesion } = useEstadoSesion.getState();
+    abrirSesion(USUARIO, 'dispositivo-1');
+    bloquear();
+    cambiarCorreo('otra@ejemplo.test');
+    expect(useEstadoSesion.getState()).toMatchObject({
+      fase: 'bloqueada',
+      usuario: { id: USUARIO.id, correo: 'otra@ejemplo.test' },
+      dispositivoId: 'dispositivo-1',
+    });
+
+    cerrarSesion();
+    cambiarCorreo('otra@ejemplo.test');
+    expect(useEstadoSesion.getState().usuario).toBeNull();
+  });
+});
+
 describe('bloqueo', () => {
   it('solo se bloquea una sesión abierta', () => {
     // Un temporizador rezagado no puede sacar a nadie de la pantalla donde está

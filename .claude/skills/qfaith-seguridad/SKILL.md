@@ -93,7 +93,11 @@ de sobre*, que cierra la clave maestra y no sale del dispositivo.
 - **No cambies los parámetros, las etiquetas ni la sal**: dejaría fuera a todas
   las cuentas. Hay vectores fijos que lo vigilan. Endurecerlos es una versión
   nueva que convive con la anterior.
-- Cambiar el correo de una cuenta exige volver a derivar.
+- Cambiar el correo de una cuenta exige volver a derivar, y lo hace
+  `cambiarCorreo.ts`: primero el correo, después el secreto y al final el sobre. Lo
+  que falta se guarda en el almacén seguro antes de pedirlo. **La sal con la que se
+  entra no la puede dar el servidor**: si diera la misma a todo el mundo, valdría
+  un solo diccionario.
 - Tras «Olvidé mi contraseña», un teléfono que tiene la clave vuelve a cerrar el
   sobre con la nueva. Uno nuevo necesita también la anterior, o empezar de
   nuevo: lo de antes queda cerrado y no se borra, y vuelve cuando entra un
