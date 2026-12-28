@@ -7,11 +7,9 @@ import { useSincronizacion } from '@modules/sincronizacion/services/contextoSinc
 import { nombreDeLibro } from '@shared/services/contenido/referencia';
 
 import type { Traduccion, Versiculo } from '../models/biblia';
-import { juntarTraducciones, type BibliaGuardada } from '../models/bibliaGuardada';
 import {
   MAXIMO_DE_VERSICULOS,
   prepararVersiculos,
-  traduccionParaBuscar,
   versiculosCon,
   type VersiculoPreparado,
 } from '../use-cases/buscarVersiculos';
@@ -19,12 +17,11 @@ import { pasajesEscritos, type PasajeEscrito } from '../use-cases/pasajeEscrito'
 import {
   clavesConsulta,
   useLibros,
-  useMarcadores,
   useRepositorioBiblia,
   useRepositorioGuardada,
-  useTraducciones,
 } from './useBiblia';
 import { useGuardadas } from './useBibliaGuardada';
+import { useTraduccionPreferida } from './useTraduccionPreferida';
 
 export interface BusquedaEnLaBiblia {
   /** Donde se busca. */
@@ -39,32 +36,23 @@ export interface BusquedaEnLaBiblia {
   readonly alBuscar: () => void;
 }
 
-const VACIAS: readonly BibliaGuardada[] = [];
-
 /** `null` si no hay ninguna traducción donde buscar. */
 export function useBuscarEnLaBiblia(
   escrito: string,
   palabras: readonly string[],
 ): BusquedaEnLaBiblia | null {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { usuarioId } = useSincronizacion();
   const cliente = useQueryClient();
   const repositorio = useRepositorioBiblia();
   const guardada = useRepositorioGuardada();
 
-  const deFuera = useTraducciones();
-  const guardadas = useGuardadas().data ?? VACIAS;
-  const marcadores = useMarcadores();
-  const elegida = traduccionParaBuscar({
-    traducciones: juntarTraducciones(deFuera.data ?? [], guardadas),
-    guardadas,
-    marcadores: marcadores.data ?? [],
-    idioma: i18n.language,
-  });
+  const guardadas = useGuardadas().data;
+  const elegida = useTraduccionPreferida();
   const traduccionId = elegida?.traduccion.id ?? null;
   const libros = useLibros(traduccionId);
   const enElTelefono = elegida?.enElTelefono === true;
-  const biblia = guardadas.find(({ traduccion }) => traduccion.id === traduccionId);
+  const biblia = guardadas?.find(({ traduccion }) => traduccion.id === traduccionId);
 
   // En el teléfono basta con pedirlo una vez: no sale nada de él. Fuera, cada cosa que se
   // envía la envía la persona.

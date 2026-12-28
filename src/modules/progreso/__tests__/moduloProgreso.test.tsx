@@ -1,0 +1,312 @@
+// El versículo del día y la semana en Inicio, y el progreso en el Perfil.
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+
+import {
+  crearRepositorioMarcasBiblicas,
+  TIPO_MARCADOR,
+} from '@modules/biblia/repositories/repositorioMarcasBiblicas';
+import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
+import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
+import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
+import { PerfilContenedor } from '@modules/perfil/screens/PerfilContenedor';
+import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
+import {
+  ProveedorSincronizacion,
+  type Sincronizacion,
+} from '@modules/sincronizacion/services/contextoSincronizacion';
+import es from '@shared/i18n/locales/es.json';
+import {
+  bloquear,
+  claveDeDominio,
+  clavesDerivadas,
+  inicializarCuenta,
+  olvidarDispositivo,
+} from '@shared/services/keys/servicioClaves';
+import { notificacionesNoDisponibles } from '@shared/services/notificaciones/puertoNotificaciones';
+import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
+import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { ACCIONES_DEL_PERFIL } from '@shared/testing/accionesDelPerfil';
+import { esperarQueSeVaya } from '@shared/testing/desaparicion';
+import { llaveDePrueba } from '@shared/testing/llave';
+import { renderizar, usarIdioma } from '@shared/testing/renderizar';
+
+const { biblia, errores, progreso } = es;
+const HOY = '2026-12-28';
+const AHORA = new Date(`${HOY}T15:00:00.000Z`);
+
+// El de ese día es Lamentaciones 3:22-23, o el que toque: la prueba lo pregunta.
+const mockCapitulo = jest.fn();
+const mockTraducciones = jest.fn();
+jest.mock('@shared/services/supabase/rest', () => ({
+  crearClienteRest: () => ({
+    peticion: async ({ ruta }: { ruta: string }) => ({
+      estado: 200,
+      filas: ruta.startsWith('/bible_translations')
+        ? mockTraducciones()
+        : ruta.startsWith('/bible_verses')
+          ? mockCapitulo(ruta)
+          : [],
+      codigo: null,
+    }),
+    comoError: () => new Error('fallo del servidor'),
+  }),
+}));
+
+const traduccion = (id: string, language_code: string) => ({
+  id,
+  code: id,
+  name: `Traducción ${id}`,
+  language_code,
+  publisher: 'Editorial de prueba',
+  offline_available: false,
+});
+
+let sincronizacion: Sincronizacion;
+beforeEach(async () => {
+  mockTraducciones.mockReset().mockReturnValue([traduccion('en', 'en'), traduccion('es', 'es')]);
+  mockCapitulo.mockReset().mockReturnValue([]);
+  useEstadoSesion
+    .getState()
+    .abrirSesion({ id: 'usuario-1', correo: 'ana@ejemplo.invalid' }, 'dispositivo-1');
+  bloquear();
+  await olvidarDispositivo();
+  await inicializarCuenta({ usuarioId: 'usuario-1', llave: llaveDePrueba() });
+  sincronizacion = crearSincronizacionDePrueba({
+    usuarioId: 'usuario-1',
+    remoto: crearServidorEnMemoria(),
+  });
+});
+afterEach(async () => {
+  await act(async () => void (await usarIdioma('es')));
+  useEstadoSesion.getState().cerrarSesion();
+});
+
+const construir = async () => sincronizacion;
+const avisos = crearServicioNotificaciones(notificacionesNoDisponibles);
+const montar = (pantalla: ReactNode) =>
+  renderizar(
+    <ProveedorSincronizacion
+      usuarioId="usuario-1"
+      dispositivoId="dispositivo-1"
+      construir={construir}
+      sincronizarEnSegundoPlano={false}
+    >
+      <ProveedorNotificaciones servicio={avisos}>{pantalla}</ProveedorNotificaciones>
+    </ProveedorSincronizacion>,
+  );
+const alLeer = jest.fn();
+const montarInicio = () =>
+  montar(
+    <InicioContenedor
+      ahora={AHORA}
+      alAbrir={() => undefined}
+      alAbrirPulso={() => undefined}
+      alBuscar={() => undefined}
+      alAbrirPorDecidir={() => undefined}
+      alSeguir={() => undefined}
+      alLeer={alLeer}
+    />,
+  );
+
+const habitos = () =>
+  crearRepositorioHabitos({
+    ...sincronizacion,
+    claveHabito: () => claveDeDominio('habito'),
+    claveHash: () => clavesDerivadas().claveHash,
+  });
+async function unHabitoHecho(...fechas: readonly string[]): Promise<string> {
+  const { id } = await habitos().guardar({
+    titulo: 'Leer un salmo',
+    descripcion: '',
+    frecuencia: 'daily',
+    categoria: null,
+    fechaInicio: '2026-01-01',
+  });
+  for (const fecha of fechas) await habitos().marcarCumplido({ habitoId: id, fecha });
+  return id;
+}
+
+describe('el versículo del día', () => {
+  /** Todos los versículos del capítulo que se pida, cada uno con su número. */
+  const conTexto = (): void => {
+    mockCapitulo.mockImplementation((ruta: string) => {
+      const parametros = new URLSearchParams(ruta.split('?')[1]);
+      const de = (campo: string) => (parametros.get(campo) ?? '').replace('eq.', '');
+      return Array.from({ length: 60 }, (_, i) => ({
+        book_code: de('book_code'),
+        chapter_number: Number(de('chapter_number')),
+        verse_number: i + 1,
+        verse_text: `Texto ${i + 1}.`,
+      }));
+    });
+  };
+
+  it('se enseña en el idioma de la persona, con su cita y de quién es', async () => {
+    conTexto();
+    montarInicio();
+    expect(await screen.findByText(biblia.delDia.titulo)).toBeTruthy();
+    expect(screen.getByText(/· Traducción es · Editorial de prueba$/)).toBeTruthy();
+    expect(mockCapitulo.mock.calls.every(([ruta]) => /translation_id=eq\.es/.test(ruta))).toBe(
+      true,
+    );
+  });
+
+  it('al tocarlo se abre por ahí su capítulo', async () => {
+    conTexto();
+    montarInicio();
+    const tarjeta = await screen.findByRole('button', { name: /^Versículo del día\. Texto \d+\./ });
+    await act(async () => void fireEvent.press(tarjeta));
+    const { texto, lugar, versiculo } = alLeer.mock.calls[0]![0];
+    expect(lugar.traduccionId).toBe('es');
+    expect(texto.startsWith(`Texto ${versiculo}.`)).toBe(true);
+  });
+
+  it('es el de la Biblia que se está leyendo, y no se pide otra mientras se averigua', async () => {
+    conTexto();
+    await crearRepositorioMarcasBiblicas({
+      ...sincronizacion,
+      claveNotas: () => claveDeDominio('notaBiblica'),
+      claveHash: () => clavesDerivadas().claveHash,
+    }).marcar({ traduccionId: 'en', libro: 'RUT', capitulo: 1 });
+    const deVerdad = sincronizacion.almacen.listar;
+    let seguir = (): void => undefined;
+    const espera = new Promise<void>((ya) => (seguir = ya));
+    jest.spyOn(sincronizacion.almacen, 'listar').mockImplementation(async (tipo, opciones) => {
+      if (tipo === TIPO_MARCADOR) await espera;
+      return deVerdad(tipo, opciones);
+    });
+
+    montarInicio();
+    await waitFor(() => expect(mockTraducciones).toHaveBeenCalled());
+    await screen.findByText(es.pulso.pregunta);
+    await act(async () => new Promise((ya) => setTimeout(ya, 20)));
+    expect(mockCapitulo).not.toHaveBeenCalled();
+    await act(async () => seguir());
+    expect(await screen.findByText(/· Traducción en · Editorial de prueba$/)).toBeTruthy();
+    expect(mockCapitulo.mock.calls.every(([ruta]) => /translation_id=eq\.en/.test(ruta))).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    ['no hay ninguna traducción', () => mockTraducciones.mockReturnValue([])],
+    ['a la traducción le falta ese pasaje', () => mockCapitulo.mockReturnValue([])],
+    [
+      'no se puede traer',
+      () => {
+        mockTraducciones.mockImplementation(() => {
+          throw new Error('sin red');
+        });
+      },
+    ],
+  ])('si %s, no se enseña nada ni se avisa', async (_, preparar) => {
+    preparar();
+    montarInicio();
+    await screen.findByText(es.pulso.pregunta);
+    await waitFor(() => expect(mockTraducciones).toHaveBeenCalled());
+    await act(async () => undefined);
+    expect(screen.queryByText(biblia.delDia.titulo)).toBeNull();
+    expect(screen.queryByText(errores.cargar)).toBeNull();
+  });
+});
+
+describe('la semana, en Inicio', () => {
+  it('sin nada hecho no se nombra', async () => {
+    await unHabitoHecho('2026-12-01');
+    montarInicio();
+    await screen.findByRole('checkbox', { name: 'Leer un salmo' });
+    await act(async () => undefined);
+    expect(screen.queryByText(progreso.semana)).toBeNull();
+  });
+
+  it('al marcar un hábito se cuenta en el momento, y al desmarcarlo también', async () => {
+    await unHabitoHecho('2026-12-22', '2026-12-21');
+    montarInicio();
+    expect(await screen.findByText('1 hábito cumplido')).toBeTruthy();
+    // El hábito se marca en el día de verdad: el de la pantalla es fingido.
+    jest.useFakeTimers({ now: AHORA, advanceTimers: true });
+    try {
+      const casilla = await screen.findByRole('checkbox', { name: 'Leer un salmo' });
+      await act(async () => void fireEvent.press(casilla));
+      expect(await screen.findByText('2 hábitos cumplidos')).toBeTruthy();
+      await act(async () => void fireEvent.press(casilla));
+      expect(await screen.findByText('1 hábito cumplido')).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+describe('el progreso, en el Perfil', () => {
+  const abrir = async (): Promise<void> => {
+    montar(<PerfilContenedor {...ACCIONES_DEL_PERFIL} ahora={AHORA} />);
+    fireEvent.press(await screen.findByRole('button', { name: progreso.titulo }));
+    await screen.findByText(progreso.descripcion);
+  };
+  const elegir = (periodo: string) =>
+    act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: `${progreso.periodo}: ${periodo}` }));
+    });
+
+  it('se ve lo de estos días, lo del mes y lo de siempre', async () => {
+    await unHabitoHecho(HOY, '2026-12-10', '2026-01-02');
+    await abrir();
+    expect(await screen.findByText('1 hábito cumplido')).toBeTruthy();
+    await elegir(progreso.periodos.mes);
+    expect(await screen.findByText('2 hábitos cumplidos')).toBeTruthy();
+    await elegir(progreso.periodos.todo);
+    expect(await screen.findByText('3 hábitos cumplidos')).toBeTruthy();
+    // Los estados del corazón no son un progreso.
+    expect(screen.queryByText(es.pulso.titulo)).toBeNull();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    expect(await screen.findByText(es.perfil.titulo)).toBeTruthy();
+  });
+
+  it('al volver a entrar se cuenta otra vez, aunque acabe de contarse', async () => {
+    const id = await unHabitoHecho(HOY);
+    const cliente = new QueryClient({
+      defaultOptions: { queries: { staleTime: 60_000, gcTime: Infinity, retry: false } },
+    });
+    montar(
+      <QueryClientProvider client={cliente}>
+        <PerfilContenedor {...ACCIONES_DEL_PERFIL} ahora={AHORA} />
+      </QueryClientProvider>,
+    );
+    const pulsar = async (name: string) =>
+      fireEvent.press(await screen.findByRole('button', { name }));
+
+    await pulsar(progreso.titulo);
+    expect(await screen.findByText('1 hábito cumplido')).toBeTruthy();
+    await pulsar('Volver');
+    await habitos().marcarCumplido({ habitoId: id, fecha: '2026-12-27' });
+    await pulsar(progreso.titulo);
+    expect(await screen.findByText('2 hábitos cumplidos')).toBeTruthy();
+    cleanup();
+    cliente.clear();
+  });
+
+  it('sin nada en esos días se dice sin reproche, y al empezar, también', async () => {
+    await abrir();
+    expect(await screen.findByText(progreso.vacioEnEstosDias)).toBeTruthy();
+    await elegir(progreso.periodos.todo);
+    expect(await screen.findByText(progreso.vacio)).toBeTruthy();
+  });
+
+  it('si no se puede leer se dice, y se puede reintentar', async () => {
+    await unHabitoHecho(HOY);
+    const listar = jest.spyOn(sincronizacion.almacen, 'listar');
+    montar(<PerfilContenedor {...ACCIONES_DEL_PERFIL} ahora={AHORA} />);
+    const fila = await screen.findByRole('button', { name: progreso.titulo });
+    listar.mockRejectedValue(new Error('disco'));
+    fireEvent.press(fila);
+    const reintentar = await screen.findByRole('button', { name: 'Reintentar' });
+    listar.mockRestore();
+    await act(async () => void fireEvent.press(reintentar));
+    expect(await screen.findByText('1 hábito cumplido')).toBeTruthy();
+    await esperarQueSeVaya(() => screen.queryByRole('button', { name: 'Reintentar' }));
+  });
+});

@@ -39,6 +39,7 @@ const DIBUJOS = {
   nube: 'cloud',
   wifi: 'wifi',
   medir: 'bar-chart-2',
+  progreso: 'list',
   // Acciones y señales.
   anadir: 'plus',
   enviar: 'send',

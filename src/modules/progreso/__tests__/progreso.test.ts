@@ -1,0 +1,172 @@
+// Contar lo hecho: con los repositorios de cada módulo, que son los que lo apuntan.
+import { crearRepositorioDiario } from '@modules/diario/repositories/repositorioDiario';
+import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
+import { crearRepositorioMemorial } from '@modules/memorial/repositories/repositorioMemorial';
+import { crearRepositorioOracion } from '@modules/oracion/repositories/repositorioOracion';
+import { crearRepositorioSeguimiento } from '@modules/planes/repositories/repositorioSeguimiento';
+import { crearRepositorioSermones } from '@modules/sermones/repositories/repositorioNotasSermon';
+import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
+import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import { crearClaveContenido } from '@shared/services/crypto/servicioCriptografia';
+import type { DominioCifrado } from '@shared/services/crypto/tipos';
+import { fingirHoy } from '@shared/testing/fingirHoy';
+
+import { contar, desdeCuando, type Hecho } from '../models/progreso';
+import { crearRepositorioProgreso } from '../repositories/repositorioProgreso';
+
+const HOY = '2026-08-15';
+
+describe('los periodos', () => {
+  it('la semana son siete días con el de hoy, sin volver a cero ningún día', () => {
+    expect(desdeCuando('semana', HOY)).toBe('2026-08-09');
+    expect(desdeCuando('mes', HOY)).toBe('2026-07-17');
+    expect(desdeCuando('todo', HOY)).toBeNull();
+  });
+});
+
+describe('contar', () => {
+  const hechos: readonly Hecho[] = [
+    { que: 'diario', dia: '2026-08-15' },
+    { que: 'habitos', dia: '2026-08-08' },
+    { que: 'habitos', dia: '2026-08-09' },
+    { que: 'habitos', dia: '2026-08-15' },
+  ];
+
+  it('entra el primer día y no el de antes', () => {
+    expect(contar(hechos, '2026-08-09')).toEqual([
+      { que: 'habitos', veces: 2 },
+      { que: 'diario', veces: 1 },
+    ]);
+    expect(contar(hechos, null)[0]).toEqual({ que: 'habitos', veces: 3 });
+  });
+
+  it('lo que no se ha hecho no se nombra', () => {
+    expect(contar([], null)).toEqual([]);
+  });
+});
+
+describe('de dónde sale', () => {
+  const claveHash = () => new Uint8Array(32).fill(9);
+
+  const de = (dominio: DominioCifrado) => {
+    const clave = crearClaveContenido(dominio);
+    return () => clave;
+  };
+
+  function montar() {
+    const { motor, almacen, usuarioId } = crearSincronizacionDePrueba({
+      usuarioId: 'usuario-1',
+      remoto: crearServidorEnMemoria(),
+    });
+    const comun = { motor, almacen, usuarioId, claveHash };
+    const progreso = crearRepositorioProgreso(almacen);
+    return {
+      almacen,
+      motor,
+      habitos: crearRepositorioHabitos({ ...comun, claveHabito: de('habito') }),
+      oraciones: crearRepositorioOracion({ ...comun, claveOracion: de('oracion') }),
+      memorial: crearRepositorioMemorial({ ...comun, claveMemorial: de('memorial') }),
+      planes: crearRepositorioSeguimiento({ ...comun, clavePlanes: de('planes') }),
+      diario: crearRepositorioDiario({ ...comun, claveDiario: de('diario') }),
+      sermones: crearRepositorioSermones({ ...comun, claveSermon: de('notaSermon') }),
+      contado: async (desde: string | null = null) =>
+        Object.fromEntries(
+          contar(await progreso.hechos(desde), desde).map(({ que, veces }) => [que, veces]),
+        ),
+    };
+  }
+
+  beforeEach(() => fingirHoy('2026-08-15T21:00:00.000Z'));
+  afterEach(() => jest.useRealTimers());
+
+  const HABITO = {
+    titulo: 'Leer',
+    descripcion: '',
+    frecuencia: 'daily',
+    categoria: null,
+  } as const;
+
+  it('de cada módulo, lo que ha quedado hecho', async () => {
+    const { habitos, oraciones, memorial, planes, diario, sermones, contado } = montar();
+
+    const { id: habitoId } = await habitos.guardar(HABITO);
+    await habitos.marcarCumplido({ habitoId, fecha: '2026-08-14' });
+    await habitos.marcarCumplido({ habitoId, fecha: '2026-08-15' });
+
+    const peticion = { titulo: 'Una', detalle: '', personas: [], categoria: null };
+    const { id: respondida } = await oraciones.guardar(peticion);
+    await oraciones.guardar(peticion);
+    await oraciones.cambiarEstado(respondida, 'answered');
+
+    // Se recuerda algo de hace años: lo de hoy es haberlo escrito.
+    await memorial.guardar({ titulo: 'Una', relato: 'R', personas: [], ocurrioEl: '1999-01-01' });
+
+    const { id: inscripcionId } = await planes.empezar('plan-1');
+    await planes.completarDia({ inscripcionId, numero: 1, totalDias: 2 });
+    await planes.reescribirReflexion({ inscripcionId, numero: 2, reflexion: 'A medias' });
+
+    await diario.guardar({
+      titulo: 'T',
+      cuerpo: 'C',
+      tipo: 'general',
+      etiquetas: [],
+      fecha: '2026-08-15',
+    });
+    const { id: notaId } = await sermones.guardarNota({ texto: 'N', destacados: [] });
+    const { id: hecha } = await sermones.guardarAccion({ notaId, texto: 'A', fechaLimite: null });
+    await sermones.guardarAccion({ notaId, texto: 'B', fechaLimite: null });
+    await sermones.alternarHecha(hecha, new Date().toISOString());
+
+    const esperado = {
+      habitos: 2,
+      lecturas: 1,
+      oraciones: 1,
+      memoriales: 1,
+      diario: 1,
+      sermones: 1,
+      propositos: 1,
+    };
+    expect(await contado()).toEqual(esperado);
+    expect(await contado('2026-08-09')).toEqual(esperado);
+
+    await planes.completarDia({ inscripcionId, numero: 2, totalDias: 2 });
+    expect(await contado()).toEqual({ ...esperado, lecturas: 2, planes: 1 });
+  });
+
+  it('lo que se borra deja de contar, también con lo que formaba parte de ello', async () => {
+    const { motor, habitos, planes, contado } = montar();
+    const { id: habitoId } = await habitos.guardar(HABITO);
+    await habitos.marcarCumplido({ habitoId, fecha: HOY });
+    const { id: inscripcionId } = await planes.empezar('plan-1');
+    await planes.completarDia({ inscripcionId, numero: 1, totalDias: 9 });
+    expect(await contado()).toEqual({ habitos: 1, lecturas: 1 });
+
+    await habitos.eliminar(habitoId);
+    await motor.registrarEliminacionLocal('user_reading_plans', inscripcionId);
+    expect(await contado()).toEqual({});
+  });
+
+  it('el día es el de quien lo hizo, y no el de Londres', async () => {
+    const { memorial, contado } = montar();
+    // Las diez de la noche del 14 en Bogotá.
+    fingirHoy('2026-08-15T03:00:00.000Z');
+    await memorial.guardar({ titulo: 'Una', relato: 'R', personas: [] });
+    expect(await contado('2026-08-14')).toEqual({ memoriales: 1 });
+    expect(await contado('2026-08-15')).toEqual({});
+  });
+
+  it('para unos días no se lee lo que no se ha tocado desde entonces', async () => {
+    const { almacen, habitos, contado } = montar();
+    fingirHoy('2026-07-01T15:00:00.000Z');
+    const { id: habitoId } = await habitos.guardar(HABITO);
+    await habitos.marcarCumplido({ habitoId, fecha: '2026-07-01' });
+    fingirHoy('2026-08-15T21:00:00.000Z');
+    await habitos.marcarCumplido({ habitoId, fecha: HOY });
+
+    const listar = jest.spyOn(almacen, 'listar');
+    // El hábito no se ha tocado en semanas, y lo de hoy cuenta igual.
+    expect(await contado('2026-08-09')).toEqual({ habitos: 1 });
+    expect(listar).toHaveBeenCalledWith('habit_logs', { desde: '2026-08-08' });
+    expect(await contado()).toEqual({ habitos: 2 });
+  });
+});

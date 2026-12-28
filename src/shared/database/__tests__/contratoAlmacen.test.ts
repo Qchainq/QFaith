@@ -149,6 +149,17 @@ describe.each(IMPLEMENTACIONES)('almacén $nombre', ({ crear }) => {
       expect((await almacen.listar(TIPO)).map((fila) => fila.id)).toEqual(['nuevo', 'antiguo']);
     });
 
+    it('se puede pedir solo lo que se ha tocado desde un día', async () => {
+      const tocado = (id: string, actualizadoEn: string) =>
+        almacen.guardar(registro({ id, actualizadoEn }));
+      await tocado('antes', '2026-07-30T23:59:59.999Z');
+      await tocado('ese día', '2026-07-31T00:00:00.000Z');
+      await tocado('después', '2026-08-02T10:00:00.000Z');
+
+      const desde = await almacen.listar(TIPO, { desde: '2026-07-31' });
+      expect(desde.map(({ id }) => id)).toEqual(['después', 'ese día']);
+    });
+
     it('un tipo sin registros devuelve lista vacía', async () => {
       expect(await almacen.listar('sermons')).toHaveLength(0);
     });

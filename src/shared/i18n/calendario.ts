@@ -27,6 +27,13 @@ export function esDia(valor: string): boolean {
 export const diaDeLaSemanaDe = (dia: string): number =>
   new Date(`${dia}T00:00:00.000Z`).getUTCDay() || 7;
 
+/** El día que cae tantos días después, o antes si es negativo. */
+export function moverDia(dia: string, cuantos: number): string {
+  const fecha = new Date(`${dia}T00:00:00.000Z`);
+  fecha.setUTCDate(fecha.getUTCDate() + cuantos);
+  return comoDia(fecha);
+}
+
 export const mesDe = (dia: string): Mes => ({
   ano: Number(dia.slice(0, 4)),
   mes: Number(dia.slice(5, 7)),

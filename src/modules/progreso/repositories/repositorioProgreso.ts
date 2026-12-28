@@ -1,0 +1,84 @@
+// Los días en que se hizo cada cosa, sacados de lo que ya está en el teléfono.
+//
+// No abre nada: le basta con las fechas, que van en claro en la base local. Tampoco guarda
+// nada, ni sale nada de aquí: el recuento no existe en ningún otro sitio.
+import { TIPO_ENTIDAD as TIPO_DIARIO } from '@modules/diario/repositories/repositorioDiario';
+import { TIPO_HABITO, TIPO_REGISTRO } from '@modules/habitos/repositories/repositorioHabitos';
+import { TIPO_MEMORIAL } from '@modules/memorial/repositories/repositorioMemorial';
+import { TIPO_PETICION } from '@modules/oracion/repositories/repositorioOracion';
+import {
+  TIPO_INSCRIPCION,
+  TIPO_PROGRESO,
+} from '@modules/planes/repositories/repositorioSeguimiento';
+import { TIPO_ACCION, TIPO_NOTA } from '@modules/sermones/repositories/repositorioNotasSermon';
+import type { AlmacenLocal, RegistroLocal, ValorMetadato } from '@shared/database/tipos';
+import { moverDia } from '@shared/i18n/calendario';
+import { diaDe } from '@shared/i18n/fechas';
+
+import { COSAS_HECHAS, type CosaHecha, type Hecho } from '../models/progreso';
+
+interface Fuente {
+  readonly tipo: string;
+  /** Un día o un instante. Si no lo hay, es que aún no se ha hecho. */
+  readonly cuando: (registro: RegistroLocal) => ValorMetadato | undefined;
+  /** De qué forma parte. Si eso se ha borrado, ya no se ve en ningún sitio. */
+  readonly parteDe?: { readonly tipo: string; readonly campo: string };
+}
+
+const FUENTES: Readonly<Record<CosaHecha, Fuente>> = {
+  habitos: {
+    tipo: TIPO_REGISTRO,
+    cuando: ({ metadatos }) => metadatos.completion_date,
+    parteDe: { tipo: TIPO_HABITO, campo: 'habit_id' },
+  },
+  lecturas: {
+    tipo: TIPO_PROGRESO,
+    cuando: ({ metadatos }) => metadatos.completed_at,
+    parteDe: { tipo: TIPO_INSCRIPCION, campo: 'user_plan_id' },
+  },
+  planes: { tipo: TIPO_INSCRIPCION, cuando: ({ metadatos }) => metadatos.completed_at },
+  oraciones: { tipo: TIPO_PETICION, cuando: ({ metadatos }) => metadatos.answered_at },
+  // El día en que se guardó. Lo que se recuerda puede ser de hace años.
+  memoriales: { tipo: TIPO_MEMORIAL, cuando: ({ creadoEn }) => creadoEn },
+  diario: {
+    tipo: TIPO_DIARIO,
+    cuando: ({ metadatos, creadoEn }) => metadatos.entry_date ?? creadoEn,
+  },
+  sermones: { tipo: TIPO_NOTA, cuando: ({ creadoEn }) => creadoEn },
+  propositos: { tipo: TIPO_ACCION, cuando: ({ metadatos }) => metadatos.completed_at },
+};
+
+export function crearRepositorioProgreso(almacen: AlmacenLocal) {
+  async function deCada(que: CosaHecha, desde: string | null): Promise<readonly Hecho[]> {
+    const { tipo, cuando, parteDe } = FUENTES[que];
+    // Para apuntar algo hoy hay que tocarlo hoy: lo que lleva sin tocarse desde antes no
+    // puede ser de estos días. Un día de margen, porque aquí se cuenta en UTC.
+    const registros = await almacen.listar(
+      tipo,
+      desde === null ? {} : { desde: moverDia(desde, -1) },
+    );
+    const vigentes =
+      parteDe === undefined || registros.length === 0
+        ? null
+        : new Set((await almacen.listar(parteDe.tipo)).map(({ id }) => id));
+
+    return registros.flatMap((registro) => {
+      const valor = cuando(registro);
+      if (typeof valor !== 'string') return [];
+      if (parteDe !== undefined && vigentes !== null) {
+        const de = registro.metadatos[parteDe.campo];
+        if (typeof de !== 'string' || !vigentes.has(de)) return [];
+      }
+      return [{ que, dia: diaDe(valor) }];
+    });
+  }
+
+  return {
+    /** Lo hecho desde ese día, y quizá algo de antes. Con `null`, todo. */
+    async hechos(desde: string | null): Promise<readonly Hecho[]> {
+      const todos: Hecho[] = [];
+      for (const que of COSAS_HECHAS) todos.push(...(await deCada(que, desde)));
+      return todos;
+    },
+  };
+}

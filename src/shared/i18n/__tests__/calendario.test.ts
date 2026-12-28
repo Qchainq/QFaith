@@ -5,6 +5,7 @@ import {
   esDia,
   inicioDeLaSemana,
   mesDe,
+  moverDia,
   moverMes,
   primerDiaDe,
   semanasDe,
@@ -34,6 +35,8 @@ it.each([
 
 it('pasa de mes cambiando de año cuando toca', () => {
   expect(mesDe('2026-12-28')).toEqual({ ano: 2026, mes: 12 });
+  expect(moverDia('2026-12-31', 1)).toBe('2027-01-01');
+  expect(moverDia('2028-03-01', -1)).toBe('2028-02-29');
   expect(moverMes({ ano: 2026, mes: 12 }, 1)).toEqual({ ano: 2027, mes: 1 });
   expect(moverMes({ ano: 2026, mes: 1 }, -1)).toEqual({ ano: 2025, mes: 12 });
 });

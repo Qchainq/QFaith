@@ -5,6 +5,8 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { ScrollView } from 'react-native';
 
+import { PASAJES_DEL_DIA, pasajeDelDia } from '@modules/biblia/models/versiculoDelDia';
+import { moverDia } from '@shared/i18n/calendario';
 import es from '@shared/i18n/locales/es.json';
 import { guardarCuentaLocal } from '@shared/services/auth/cuentaLocal';
 import { bloquear, inicializarCuenta } from '@shared/services/keys/servicioClaves';
@@ -12,6 +14,7 @@ import { guardarAjustesBloqueo } from '@shared/services/seguridad/ajustesBloqueo
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { simularBotonAtras } from '@shared/testing/botonAtras';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
+import { fingirHoy } from '@shared/testing/fingirHoy';
 import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar } from '@shared/testing/renderizar';
 
@@ -97,7 +100,10 @@ beforeEach(async () => {
   renderizar(<Arranque />);
   await enInicio();
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
 
 const enInicio = () => screen.findByRole('button', { name: inicio.buscar });
 const pulsar = async (nombre: string | RegExp): Promise<void> => {
@@ -246,6 +252,19 @@ it.each([
   await deVuelta('rio');
 });
 
+/** El capítulo se abre por el versículo que se pidió, y no por el principio. */
+function seAbrePorElVersiculo(): void {
+  const bajar = jest.fn();
+  screen
+    .UNSAFE_getAllByType(ScrollView)
+    .forEach(({ instance }) => jest.spyOn(instance, 'scrollTo').mockImplementation(bajar));
+  const colocar = (texto: RegExp, y: number) =>
+    fireEvent(screen.getByText(texto), 'layout', { nativeEvent: { layout: { y } } });
+  colocar(/^16.*Versículo de prueba/, 900);
+  colocar(/El de antes/, 40);
+  expect(bajar).toHaveBeenCalledTimes(1);
+}
+
 describe('un pasaje', () => {
   beforeEach(async () => {
     await buscar('juan 3:16');
@@ -254,16 +273,7 @@ describe('un pasaje', () => {
   });
 
   it('se lee en su pestaña, y al volver se está otra vez buscando', async () => {
-    const bajar = jest.fn();
-    screen
-      .UNSAFE_getAllByType(ScrollView)
-      .forEach(({ instance }) => jest.spyOn(instance, 'scrollTo').mockImplementation(bajar));
-    const colocar = (texto: RegExp, y: number) =>
-      fireEvent(screen.getByText(texto), 'layout', { nativeEvent: { layout: { y } } });
-    colocar(/Versículo de prueba/, 900);
-    colocar(/El de antes/, 40);
-    // Se abre por el versículo que se buscaba.
-    expect(bajar).toHaveBeenCalledTimes(1);
+    seAbrePorElVersiculo();
 
     await pulsar('Volver');
     await deVuelta('juan 3:16');
@@ -275,6 +285,28 @@ describe('un pasaje', () => {
     await act(async () => new Promise((seguir) => setTimeout(seguir, 50)));
     expect(screen.queryByLabelText(busqueda.campo)).toBeNull();
   });
+});
+
+it('el versículo del día se lee en la Biblia, y al volver se está en Inicio', async () => {
+  // Un día al que le toque el capítulo del que hay texto.
+  const elDia = Array.from({ length: PASAJES_DEL_DIA.length }, (_, i) =>
+    moverDia('2026-12-01', i),
+  ).find((dia) => {
+    const { libro, capitulo } = pasajeDelDia(dia);
+    return libro === 'JHN' && capitulo === 3;
+  });
+  fingirHoy(`${elDia}T15:00:00.000Z`);
+  // De paso, lo escrito se cuenta al volver a Inicio.
+  await crearEntrada('Paseo');
+  expect(await screen.findByText('1 entrada en tu diario')).toBeTruthy();
+
+  await pulsar(/^Versículo del día\. Versículo de prueba\. Juan 3:16/);
+  await screen.findByText(/El de antes/);
+  seAbrePorElVersiculo();
+  await pulsar('Volver');
+  await esperarQueSeVaya(() => screen.queryByText(/El de antes/));
+  await pulsar(inicio.buscar);
+  await screen.findByLabelText(busqueda.campo);
 });
 
 describe('desde la Biblia', () => {

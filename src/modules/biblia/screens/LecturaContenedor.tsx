@@ -18,6 +18,7 @@ import {
   useSubrayar,
 } from '../hooks/useBiblia';
 import {
+  atribucionDe,
   claveDeLugar,
   esquemaContenidoNota,
   type ContenidoNota,
@@ -106,11 +107,7 @@ export function LecturaContenedor({
         <PantallaCapitulo
           titulo={titulo}
           versiculos={versiculos.data ?? []}
-          traduccion={
-            traduccion === null
-              ? null
-              : [traduccion.nombre, traduccion.editor].filter((uno) => uno !== null).join(' · ')
-          }
+          traduccion={traduccion === null ? null : atribucionDe(traduccion)}
           empezarEn={empezarEn}
           notas={notas.data ?? []}
           subrayados={subrayados.data ?? []}

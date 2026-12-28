@@ -57,6 +57,7 @@ export function crearAlmacenEnMemoria(): AlmacenLocal {
       return [...registros.values()]
         .filter((registro) => registro.tipoEntidad === tipoEntidad)
         .filter((registro) => incluirEliminados || registro.eliminadoEn === null)
+        .filter((registro) => registro.actualizadoEn >= (opciones?.desde ?? ''))
         .sort((a, b) => b.actualizadoEn.localeCompare(a.actualizadoEn));
     },
 

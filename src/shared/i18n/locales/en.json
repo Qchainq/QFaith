@@ -569,6 +569,11 @@
         "subrayado": "Underline only"
       }
     },
+    "delDia": {
+      "titulo": "Verse of the day",
+      "cita": "{{cita}} · {{traduccion}}",
+      "leido": "Verse of the day. {{texto}} {{cita}}."
+    },
     "alCitar": {
       "PSA": "Psalm"
     },
@@ -842,6 +847,37 @@
     "secciones": {
       "avisos": "Reminders",
       "datos": "Your data"
+    }
+  },
+  "progreso": {
+    "titulo": "Progress",
+    "descripcion": "What you've been doing. It's counted on your phone and only you can see it.",
+    "semana": "Your last seven days",
+    "periodo": "How far back",
+    "periodos": {
+      "semana": "7 days",
+      "mes": "30 days",
+      "todo": "Everything"
+    },
+    "vacio": "What you do will show up here.",
+    "vacioEnEstosDias": "Nothing is noted down for these days, and that's all right.",
+    "hecho": {
+      "habitos_one": "{{count}} habit completed",
+      "habitos_other": "{{count}} habits completed",
+      "lecturas_one": "{{count}} reading from your plans",
+      "lecturas_other": "{{count}} readings from your plans",
+      "planes_one": "{{count}} plan finished",
+      "planes_other": "{{count}} plans finished",
+      "oraciones_one": "{{count}} answered prayer",
+      "oraciones_other": "{{count}} answered prayers",
+      "memoriales_one": "{{count}} memory in your Memorial",
+      "memoriales_other": "{{count}} memories in your Memorial",
+      "diario_one": "{{count}} entry in your journal",
+      "diario_other": "{{count}} entries in your journal",
+      "sermones_one": "{{count}} sermon note",
+      "sermones_other": "{{count}} sermon notes",
+      "propositos_one": "{{count}} intention carried out",
+      "propositos_other": "{{count}} intentions carried out"
     }
   },
   "iglesia": {

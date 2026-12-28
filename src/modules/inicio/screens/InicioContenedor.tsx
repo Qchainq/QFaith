@@ -4,12 +4,14 @@
 // y lo demás se puede usar.
 import { useTranslation } from 'react-i18next';
 
+import { useVersiculoDelDia, type VersiculoDelDia } from '@modules/biblia/hooks/useVersiculoDelDia';
 import { usePendientes } from '@modules/borradores/hooks/useBorradores';
 import type { Pendiente } from '@modules/borradores/models/borrador';
 import { unoDeCadaTipo } from '@modules/borradores/use-cases/unoDeCadaTipo';
 import { useAlternarDia, useHabitos, useResumenes } from '@modules/habitos/hooks/useHabitos';
 import { habitosDeHoy } from '@modules/habitos/use-cases/habitosDeHoy';
 import { usePerfil } from '@modules/perfil/hooks/usePerfil';
+import { useLoHecho } from '@modules/progreso/hooks/useLoHecho';
 import { usePulsoDeHoy } from '@modules/pulso/hooks/usePulso';
 import { fechaDeHoy } from '@modules/pulso/models/pulso';
 import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
@@ -25,6 +27,8 @@ export interface PropsInicioContenedor {
   readonly alAbrir: (acceso: Acceso) => void;
   /** Lleva derecho al formulario que se quedó a medias. */
   readonly alSeguir: (pendiente: Pendiente) => void;
+  /** Abre en la Biblia el capítulo del versículo del día. */
+  readonly alLeer: (versiculo: VersiculoDelDia) => void;
   /** Inyectable para que la prueba no dependa del día en que se ejecute. */
   readonly ahora?: Date;
 }
@@ -41,6 +45,8 @@ export function InicioContenedor({ ahora = new Date(), ...acciones }: PropsInici
   const deHoy = habitosDeHoy(lectura.data?.habitos ?? [], hoy);
   const resumenes = useResumenes(deHoy.map((habito) => habito.id));
   const alternar = useAlternarDia();
+  const versiculo = useVersiculoDelDia(hoy);
+  const semana = useLoHecho('semana', hoy);
 
   return (
     <PantallaInicio
@@ -55,10 +61,14 @@ export function InicioContenedor({ ahora = new Date(), ...acciones }: PropsInici
           ? []
           : [{ id: habito.id, titulo: habito.titulo, hecho: resumen.cumplidoHoy }];
       })}
+      versiculo={versiculo}
+      semana={semana.cuentas ?? []}
       porDecidir={porDecidir}
       aMedias={unoDeCadaTipo(aMedias.data ?? [])}
       fallo={falloDeLoUltimo([alternar, 'errores.cambio'])}
-      alAlternarHabito={(habitoId) => alternar.mutate({ habitoId })}
+      alAlternarHabito={(habitoId) =>
+        alternar.mutate({ habitoId }, { onSuccess: semana.volverAContar })
+      }
       ahora={ahora}
       {...acciones}
       alAbrir={(acceso) => {
@@ -70,6 +80,10 @@ export function InicioContenedor({ ahora = new Date(), ...acciones }: PropsInici
       alSeguir={(pendiente) => {
         alternar.reset();
         acciones.alSeguir(pendiente);
+      }}
+      alLeer={(elDeHoy) => {
+        alternar.reset();
+        acciones.alLeer(elDeHoy);
       }}
     />
   );

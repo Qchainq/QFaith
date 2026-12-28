@@ -33,6 +33,7 @@ export interface PropsPantallaPerfil {
   /** `null` si todavía no hay nada que decir. */
   readonly sincronizacion?: SituacionDeSincronizacion | null;
   readonly alEditar: () => void;
+  readonly alAbrirProgreso: () => void;
   readonly alAbrirConfiguracion: () => void;
   readonly alAbrirDispositivos: () => void;
   readonly alAbrirCorreo: () => void;
@@ -56,6 +57,7 @@ export function PantallaPerfil({
   cargando = false,
   sincronizacion = null,
   alEditar,
+  alAbrirProgreso,
   alAbrirConfiguracion,
   alAbrirDispositivos,
   alAbrirCorreo,
@@ -124,6 +126,12 @@ export function PantallaPerfil({
         )}
 
         <GrupoFilas>
+          <Fila
+            icono="progreso"
+            tinte="oliva"
+            titulo={t('progreso.titulo')}
+            alPulsar={alAbrirProgreso}
+          />
           <Fila
             icono="configuracion"
             titulo={t('perfil.configuracion')}

@@ -22,6 +22,10 @@ export interface Traduccion {
   readonly revision: string;
 }
 
+/** De quién es el texto. Tiene que verse allí donde se enseñe. */
+export const atribucionDe = ({ nombre, editor }: Traduccion): string =>
+  editor === null ? nombre : `${nombre} · ${editor}`;
+
 export interface Libro {
   readonly codigo: string;
   readonly nombre: string;

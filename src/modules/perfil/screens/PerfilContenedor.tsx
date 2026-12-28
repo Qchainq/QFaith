@@ -13,6 +13,7 @@ import type { AccionesDelCambioDeCorreo } from '@modules/autenticacion/screens/P
 import { AyudaContenedor } from '@modules/ayuda/screens/AyudaContenedor';
 import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContenedor';
 import { PapeleraContenedor } from '@modules/papelera/screens/PapeleraContenedor';
+import { ProgresoContenedor } from '@modules/progreso/screens/ProgresoContenedor';
 import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
 import { useSituacionDeSincronizacion } from '@modules/sincronizacion/hooks/useSituacionDeSincronizacion';
 import { PorDecidirContenedor } from '@modules/sincronizacion/screens/PorDecidirContenedor';
@@ -42,6 +43,7 @@ import { PantallaPerfil } from './PantallaPerfil';
 type Vista =
   | 'portada'
   | 'editar'
+  | 'progreso'
   | 'configuracion'
   | 'dispositivos'
   | 'correo'
@@ -152,6 +154,8 @@ export function PerfilContenedor({
     return <PapeleraContenedor alVolver={volver} {...conAhora} />;
   }
 
+  if (vista === 'progreso') return <ProgresoContenedor alVolver={volver} {...conAhora} />;
+
   if (vista === 'ayuda') return <AyudaContenedor alVolver={volver} />;
 
   if (vista === 'dispositivos') {
@@ -219,6 +223,7 @@ export function PerfilContenedor({
       // que todavía no ha salido de aquí.
       sincronizacion={perfil.sinEnviar ? { en: 'pendiente' } : situacion}
       alEditar={() => setVista('editar')}
+      alAbrirProgreso={() => setVista('progreso')}
       alAbrirConfiguracion={() => setVista('configuracion')}
       alAbrirDispositivos={() => setVista('dispositivos')}
       alAbrirCorreo={() => setVista('correo')}

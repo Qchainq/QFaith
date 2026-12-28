@@ -53,6 +53,7 @@ const PANTALLAS = [
         alBuscar={() => undefined}
         alAbrirPorDecidir={() => undefined}
         alSeguir={() => undefined}
+        alLeer={() => undefined}
       />
     ),
     titulo: /^Buen/,

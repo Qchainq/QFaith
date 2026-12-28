@@ -6,6 +6,8 @@
 // lo que la persona sí hizo.
 import { z } from 'zod';
 
+import { moverDia } from '@shared/i18n/calendario';
+
 /** Coincide con el enum `habit_frequency` del esquema. */
 export const FRECUENCIAS = ['daily', 'weekly', 'monthly', 'custom'] as const;
 export type Frecuencia = (typeof FRECUENCIAS)[number];
@@ -143,9 +145,7 @@ export function fechaDeHoy(ahora: Date = new Date()): string {
  * Documento 13 lo prohíbe expresamente.
  */
 export function cumplidosRecientes(fechas: readonly string[], hoy: string, ventana = 30): number {
-  const limite = new Date(`${hoy}T00:00:00.000Z`);
-  limite.setUTCDate(limite.getUTCDate() - (ventana - 1));
-  const desde = limite.toISOString().slice(0, 10);
+  const desde = moverDia(hoy, 1 - ventana);
   return fechas.filter((fecha) => fecha >= desde && fecha <= hoy).length;
 }
 

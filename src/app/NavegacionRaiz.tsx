@@ -163,8 +163,8 @@ function abrirEnSuModulo(
   }
 }
 
-/** Abre lo que se ha encontrado. Al cerrarlo se vuelve a la búsqueda, que sigue como estaba. */
-function abrirLoEncontrado(
+/** Abre algo de otro módulo. Al cerrarlo se vuelve a donde se estaba, que sigue igual. */
+function abrirDesdeAqui(
   navegacion: NativeStackNavigationProp<InicioParamList>,
   destino: Destino,
 ): void {
@@ -261,6 +261,9 @@ function NavegacionInicio() {
             alBuscar={() => navigation.navigate('Busqueda')}
             alAbrir={(acceso) => navigation.navigate(RUTAS[acceso])}
             alSeguir={(pendiente) => abrirEnSuModulo(navigation, pendiente)}
+            alLeer={({ lugar, versiculo }) =>
+              abrirDesdeAqui(navigation, { a: 'pasaje', ...lugar, versiculo })
+            }
           />
         )}
       </PilaInicio.Screen>
@@ -272,7 +275,7 @@ function NavegacionInicio() {
           const volverA = route.params?.volverA;
           return (
             <BusquedaContenedor
-              alAbrir={(destino) => abrirLoEncontrado(navigation, destino)}
+              alAbrir={(destino) => abrirDesdeAqui(navigation, destino)}
               alVolver={
                 volverA === undefined ? undefined : () => volverALaPestana(navigation, volverA)
               }

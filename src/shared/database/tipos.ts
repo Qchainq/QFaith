@@ -130,7 +130,11 @@ export interface AlmacenLocal {
   obtener(tipoEntidad: string, id: string): Promise<RegistroLocal | null>;
   listar(
     tipoEntidad: string,
-    opciones?: { readonly incluirEliminados?: boolean },
+    opciones?: {
+      readonly incluirEliminados?: boolean;
+      /** Solo lo que se ha creado o cambiado desde ese día, `AAAA-MM-DD` en UTC. */
+      readonly desde?: string;
+    },
   ): Promise<readonly RegistroLocal[]>;
   /** Todo lo que está en la papelera, de cualquier tipo. Lo último, primero. */
   listarEliminados(): Promise<readonly RegistroLocal[]>;

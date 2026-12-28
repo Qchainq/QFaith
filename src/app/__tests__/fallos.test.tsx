@@ -297,6 +297,7 @@ const ACCIONES: readonly {
           alBuscar={() => undefined}
           alAbrirPorDecidir={() => undefined}
           alSeguir={() => undefined}
+          alLeer={() => undefined}
         />,
       );
     },
@@ -690,6 +691,7 @@ describe('lo que se dejó atrás', () => {
             alBuscar={() => undefined}
             alAbrirPorDecidir={() => undefined}
             alSeguir={() => undefined}
+            alLeer={() => undefined}
           />,
         );
       },

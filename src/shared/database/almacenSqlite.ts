@@ -303,8 +303,9 @@ export async function crearAlmacenSqlite(
         `select * from registros
           where tipo_entidad = ? and usuario_id = ?
             ${incluirEliminados ? '' : 'and eliminado_en is null'}
+            and actualizado_en >= ?
           order by actualizado_en desc`,
-        [tipoEntidad, usuarioId],
+        [tipoEntidad, usuarioId, opciones?.desde ?? ''],
       );
       return filas.map(aRegistro);
     },

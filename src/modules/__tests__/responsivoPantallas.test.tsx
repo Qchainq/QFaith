@@ -30,6 +30,7 @@ import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor
 import { OracionContenedor } from '@modules/oracion/screens/OracionContenedor';
 import { PerfilContenedor } from '@modules/perfil/screens/PerfilContenedor';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
+import { ProgresoContenedor } from '@modules/progreso/screens/ProgresoContenedor';
 import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
 import { SermonesContenedor } from '@modules/sermones/screens/SermonesContenedor';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
@@ -88,6 +89,7 @@ const PANTALLAS = [
         alBuscar={() => undefined}
         alAbrirPorDecidir={() => undefined}
         alSeguir={() => undefined}
+        alLeer={() => undefined}
       />
     ),
   ],
@@ -126,6 +128,7 @@ const PANTALLAS = [
     ),
   ],
   ['Exportar', () => <ExportarContenedor alVolver={() => undefined} />],
+  ['Progreso', () => <ProgresoContenedor alVolver={() => undefined} />],
   ['Suscripción', () => <SuscripcionContenedor alVolver={() => undefined} />],
   ['Ayuda', () => <AyudaContenedor correo="ayuda@ejemplo.invalid" alVolver={() => undefined} />],
 ] as const;

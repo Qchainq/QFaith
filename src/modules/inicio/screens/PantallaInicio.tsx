@@ -3,13 +3,14 @@
 //
 // No conoce la navegación: recibe las acciones. Así se puede montar y probar
 // sola, igual que las demás pantallas del proyecto.
-//
-// El versículo del día no está porque todavía no hay texto bíblico con
-// licencia, y poner aquí uno escrito a mano es justo lo que no se puede hacer.
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import type { Pendiente } from '@modules/borradores/models/borrador';
+import { TarjetaDelDia } from '@modules/biblia/components/TarjetaDelDia';
+import type { VersiculoDelDia } from '@modules/biblia/hooks/useVersiculoDelDia';
+import { ResumenDeLaSemana } from '@modules/progreso/components/ResumenDeLaSemana';
+import type { Cuenta } from '@modules/progreso/models/progreso';
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { Casilla } from '@shared/components/Casilla';
@@ -47,6 +48,10 @@ export interface PropsPantallaInicio {
   /** Solo el de hoy. Aquí no hay historial, ni debe haberlo. */
   readonly pulso?: EstadoPulso | null;
   readonly habitos?: readonly HabitoDeHoy[];
+  /** `null` si no hay texto que enseñar. */
+  readonly versiculo?: VersiculoDelDia | null;
+  /** Lo hecho en los últimos siete días. */
+  readonly semana?: readonly Cuenta[];
   /** Cuántas cosas cambiaron en dos dispositivos y esperan a que elija. */
   readonly porDecidir?: number;
   /** Lo que se dejó a medio escribir, uno por formulario. */
@@ -58,6 +63,7 @@ export interface PropsPantallaInicio {
   readonly alAbrirPulso: () => void;
   readonly alBuscar: () => void;
   readonly alAlternarHabito: (id: string) => void;
+  readonly alLeer: (versiculo: VersiculoDelDia) => void;
   readonly alAbrir: (acceso: Acceso) => void;
   /** Inyectable para que la prueba no dependa de la hora en que se ejecute. */
   readonly ahora?: Date;
@@ -82,6 +88,8 @@ export function PantallaInicio({
   fecha,
   pulso = null,
   habitos = [],
+  versiculo = null,
+  semana = [],
   porDecidir = 0,
   aMedias = [],
   fallo = null,
@@ -90,6 +98,7 @@ export function PantallaInicio({
   alAbrirPulso,
   alBuscar,
   alAlternarHabito,
+  alLeer,
   alAbrir,
   ahora = new Date(),
 }: PropsPantallaInicio) {
@@ -157,6 +166,10 @@ export function PantallaInicio({
             invitacion={t('inicio.verPreparado')}
             alPulsar={alAbrirPulso}
           />
+        )}
+
+        {versiculo === null ? null : (
+          <TarjetaDelDia versiculo={versiculo} alPulsar={() => alLeer(versiculo)} />
         )}
 
         {/* Sin hábitos hoy no hay bloque: un hueco con su reproche sería peor. */}
@@ -230,6 +243,9 @@ export function PantallaInicio({
             </View>
           ))}
         </Seccion>
+
+        {/* Al final: nadie abre la aplicación para esto, y no puede parecer una nota. */}
+        <ResumenDeLaSemana cuentas={semana} />
       </Desplazable>
     </PantallaBase>
   );

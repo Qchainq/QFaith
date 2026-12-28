@@ -6,8 +6,8 @@
 import { prepararTexto, tienePalabra } from '@shared/services/contenido/palabras';
 import { crearRespiro } from '@shared/services/contenido/respiro';
 
-import type { Marcador, Traduccion, Versiculo } from '../models/biblia';
-import { estaEntera, type BibliaGuardada } from '../models/bibliaGuardada';
+import type { Versiculo } from '../models/biblia';
+import type { BibliaGuardada } from '../models/bibliaGuardada';
 import type { RepositorioBibliaGuardada } from '../repositories/repositorioBibliaGuardada';
 
 /** Como mucho, de una vez. Con más, lo que falta es otra palabra. */
@@ -47,30 +47,4 @@ export function versiculosCon(
     if (hallados.length === MAXIMO_DE_VERSICULOS) break;
   }
   return hallados;
-}
-
-/**
- * En qué traducción se busca: antes una que ya esté en el teléfono, para que nada salga
- * de él. A igualdad, la última que se leyó, y si no, una en el idioma de la persona.
- */
-export function traduccionParaBuscar(parametros: {
-  readonly traducciones: readonly Traduccion[];
-  readonly guardadas: readonly BibliaGuardada[];
-  /** Del más reciente al más antiguo. */
-  readonly marcadores: readonly Marcador[];
-  readonly idioma: string;
-}): { readonly traduccion: Traduccion; readonly enElTelefono: boolean } | null {
-  const enteras = new Set(
-    parametros.guardadas
-      .filter((una) => !una.retirada && estaEntera(una))
-      .map(({ traduccion }) => traduccion.id),
-  );
-  const ultima = parametros.marcadores[0]?.traduccionId;
-  const puntos = ({ id, idioma }: Traduccion): number =>
-    (enteras.has(id) ? 4 : 0) + (id === ultima ? 2 : 0) + (idioma === parametros.idioma ? 1 : 0);
-
-  const [elegida] = [...parametros.traducciones].sort((una, otra) => puntos(otra) - puntos(una));
-  return elegida === undefined
-    ? null
-    : { traduccion: elegida, enElTelefono: enteras.has(elegida.id) };
 }

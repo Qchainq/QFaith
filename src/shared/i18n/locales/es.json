@@ -569,6 +569,11 @@
         "subrayado": "Solo subrayado"
       }
     },
+    "delDia": {
+      "titulo": "Versículo del día",
+      "cita": "{{cita}} · {{traduccion}}",
+      "leido": "Versículo del día. {{texto}} {{cita}}."
+    },
     "alCitar": {
       "PSA": "Salmo"
     },
@@ -842,6 +847,37 @@
     "secciones": {
       "avisos": "Avisos",
       "datos": "Tus datos"
+    }
+  },
+  "progreso": {
+    "titulo": "Progreso",
+    "descripcion": "Lo que has ido haciendo. Se cuenta en tu teléfono y solo lo ves tú.",
+    "semana": "Tus últimos siete días",
+    "periodo": "Cuánto tiempo",
+    "periodos": {
+      "semana": "7 días",
+      "mes": "30 días",
+      "todo": "Todo"
+    },
+    "vacio": "Aquí irás viendo lo que hagas.",
+    "vacioEnEstosDias": "De estos días no hay nada apuntado, y no pasa nada.",
+    "hecho": {
+      "habitos_one": "{{count}} hábito cumplido",
+      "habitos_other": "{{count}} hábitos cumplidos",
+      "lecturas_one": "{{count}} lectura de tus planes",
+      "lecturas_other": "{{count}} lecturas de tus planes",
+      "planes_one": "{{count}} plan terminado",
+      "planes_other": "{{count}} planes terminados",
+      "oraciones_one": "{{count}} oración respondida",
+      "oraciones_other": "{{count}} oraciones respondidas",
+      "memoriales_one": "{{count}} recuerdo en tu Memorial",
+      "memoriales_other": "{{count}} recuerdos en tu Memorial",
+      "diario_one": "{{count}} entrada en tu diario",
+      "diario_other": "{{count}} entradas en tu diario",
+      "sermones_one": "{{count}} nota de un sermón",
+      "sermones_other": "{{count}} notas de sermones",
+      "propositos_one": "{{count}} propósito cumplido",
+      "propositos_other": "{{count}} propósitos cumplidos"
     }
   },
   "iglesia": {
