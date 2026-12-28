@@ -204,16 +204,15 @@ export function PantallaConfiguracion({
               valor={ajustes.respaldoEnNube}
               alCambiar={(valor) => alCambiar({ respaldoEnNube: valor })}
             />
-            {ajustes.respaldoEnNube ? (
-              <Interruptor
-                icono="wifi"
-                tinte="neutro"
-                etiqueta={t('perfil.ajustes.soloConWifi')}
-                detalle={t('perfil.ajustes.soloConWifiNota')}
-                valor={ajustes.soloConWifi}
-                alCambiar={(valor) => alCambiar({ soloConWifi: valor })}
-              />
-            ) : null}
+            {/* Con la copia apagada sigue valiendo: también para las descargas. */}
+            <Interruptor
+              icono="wifi"
+              tinte="neutro"
+              etiqueta={t('perfil.ajustes.soloConWifi')}
+              detalle={t('perfil.ajustes.soloConWifiNota')}
+              valor={ajustes.soloConWifi}
+              alCambiar={(valor) => alCambiar({ soloConWifi: valor })}
+            />
             <Interruptor
               icono="medir"
               tinte="neutro"

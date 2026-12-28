@@ -221,19 +221,17 @@ describe('configuración', () => {
     await elegida('Tema: Claro');
   });
 
-  it('sin copia en la nube se dice qué supone, y lo de la wifi ya no viene a cuento', async () => {
+  it('sin copia en la nube se dice qué supone, y lo de la wifi sigue: vale para las descargas', async () => {
     montar();
     fireEvent.press(await screen.findByRole('button', { name: 'Configuración' }));
     const interruptor = (name: string) => screen.findByRole('switch', { name });
-    fireEvent(await interruptor('Sincronizar solo con wifi'), 'valueChange', true);
-    await waitFor(async () =>
-      expect((await interruptor('Sincronizar solo con wifi')).props.value).toBe(true),
-    );
+    fireEvent(await interruptor('Usar solo wifi'), 'valueChange', true);
+    await waitFor(async () => expect((await interruptor('Usar solo wifi')).props.value).toBe(true));
     expect(screen.queryByText(/no se podrá recuperar/)).toBeNull();
 
     fireEvent(await interruptor('Copia de seguridad cifrada'), 'valueChange', false);
     expect(await screen.findByText(/no se podrá recuperar/)).toBeTruthy();
-    expect(screen.queryByRole('switch', { name: 'Sincronizar solo con wifi' })).toBeNull();
+    expect((await interruptor('Usar solo wifi')).props.value).toBe(true);
   });
 
   it('la analítica aparece apagada y dice que no incluye lo que escribes', async () => {

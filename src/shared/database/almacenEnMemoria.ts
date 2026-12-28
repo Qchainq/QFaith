@@ -114,12 +114,27 @@ export function crearAlmacenEnMemoria(): AlmacenLocal {
       cursor = Math.max(cursor, revision);
     },
 
-    async guardarDescarga(descarga) {
-      descargas.set(clave(descarga.tipo, descarga.id), descarga);
+    async guardarDescargas(nuevas) {
+      for (const descarga of nuevas) {
+        descargas.set(clave(descarga.tipo, descarga.id), descarga);
+      }
+    },
+
+    async obtenerDescarga(tipo, id) {
+      return descargas.get(clave(tipo, id)) ?? null;
     },
 
     async listarDescargas(tipo) {
       return [...descargas.values()].filter((descarga) => descarga.tipo === tipo);
+    },
+
+    async quitarDescargas(cuales) {
+      for (const [llave, descarga] of descargas) {
+        const toca = cuales.some(
+          ({ tipo, id }) => tipo === descarga.tipo && (id === undefined || id === descarga.id),
+        );
+        if (toca) descargas.delete(llave);
+      }
     },
 
     async guardarBorrador(borrador) {

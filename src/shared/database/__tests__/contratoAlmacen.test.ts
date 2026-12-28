@@ -318,8 +318,8 @@ describe.each(IMPLEMENTACIONES)('almacén $nombre', ({ crear }) => {
 
   describe('descargas', () => {
     it('se guardan por tipo y se leen enteras', async () => {
-      await almacen.guardarDescarga(descarga('a'));
-      await almacen.guardarDescarga(descarga('a', { tipo: 'otra_cosa' }));
+      await almacen.guardarDescargas([descarga('a')]);
+      await almacen.guardarDescargas([descarga('a', { tipo: 'otra_cosa' })]);
 
       expect(await almacen.listarDescargas('reading_plans')).toEqual([descarga('a')]);
       expect(await almacen.listarDescargas('nada')).toEqual([]);
@@ -330,14 +330,47 @@ describe.each(IMPLEMENTACIONES)('almacén $nombre', ({ crear }) => {
         sobre: sobreFalso('corregido'),
         descargadoEn: '2026-08-01T12:00:00.000Z',
       });
-      await almacen.guardarDescarga(descarga('a'));
-      await almacen.guardarDescarga(nueva);
+      await almacen.guardarDescargas([descarga('a')]);
+      await almacen.guardarDescargas([nueva]);
 
       expect(await almacen.listarDescargas('reading_plans')).toEqual([nueva]);
     });
 
+    it('varias de una vez, y cada una se encuentra por su nombre', async () => {
+      await almacen.guardarDescargas([descarga('a'), descarga('b'), descarga('c')]);
+
+      expect(await almacen.listarDescargas('reading_plans')).toHaveLength(3);
+      expect(await almacen.obtenerDescarga('reading_plans', 'b')).toEqual(descarga('b'));
+      expect(await almacen.obtenerDescarga('reading_plans', 'z')).toBeNull();
+      expect(await almacen.obtenerDescarga('otra_cosa', 'b')).toBeNull();
+    });
+
+    it('guardar o quitar ninguna no es un error', async () => {
+      await almacen.guardarDescargas([descarga('a')]);
+      await almacen.guardarDescargas([]);
+      await almacen.quitarDescargas([]);
+
+      expect(await almacen.listarDescargas('reading_plans')).toHaveLength(1);
+    });
+
+    it('se quita una por su nombre, o todas las de un tipo', async () => {
+      await almacen.guardarDescargas([
+        descarga('a'),
+        descarga('b'),
+        descarga('a', { tipo: 'otra_cosa' }),
+        descarga('b', { tipo: 'otra_cosa' }),
+        descarga('a', { tipo: 'una_mas' }),
+      ]);
+
+      await almacen.quitarDescargas([{ tipo: 'reading_plans', id: 'a' }, { tipo: 'otra_cosa' }]);
+
+      expect(await almacen.listarDescargas('reading_plans')).toEqual([descarga('b')]);
+      expect(await almacen.listarDescargas('otra_cosa')).toEqual([]);
+      expect(await almacen.listarDescargas('una_mas')).toHaveLength(1);
+    });
+
     it('no son de nadie: ni se suben ni salen en ninguna lista', async () => {
-      await almacen.guardarDescarga(descarga('a'));
+      await almacen.guardarDescargas([descarga('a')]);
 
       expect(await almacen.pendientesDeEnvio()).toEqual([]);
       expect(await almacen.listar('reading_plans', { incluirEliminados: true })).toEqual([]);
@@ -404,7 +437,7 @@ describe.each(IMPLEMENTACIONES)('almacén $nombre', ({ crear }) => {
   describe('vaciar', () => {
     it('borra registros, conflictos, descargas, borradores y cursor', async () => {
       await almacen.guardarBorrador(borrador('a'));
-      await almacen.guardarDescarga(descarga('a'));
+      await almacen.guardarDescargas([descarga('a')]);
       await almacen.guardar(registro({ id: 'a' }));
       await almacen.guardarConflicto(conflicto('c1', 'a'));
       await almacen.escribirCursorSincronizacion(5);
@@ -443,6 +476,30 @@ describe('persistencia en disco de SQLite', () => {
 
     await expect(crearAlmacenSqlite(ejecutor, USUARIO)).resolves.toBeDefined();
     expect(await primero.obtener(TIPO, 'a')).not.toBeNull();
+    await ejecutor.cerrar();
+  });
+});
+
+describe('las descargas que van juntas', () => {
+  it('si una no entra, no entra ninguna', async () => {
+    const ejecutor = crearEjecutorNodeSqlite();
+    const almacen = await crearAlmacenSqlite(ejecutor, USUARIO);
+    const rota = { ...descarga('b'), descargadoEn: null as unknown as string };
+
+    await expect(almacen.guardarDescargas([descarga('a'), rota])).rejects.toThrow();
+
+    expect(await almacen.listarDescargas('reading_plans')).toEqual([]);
+    await ejecutor.cerrar();
+  });
+
+  it('el libro con más capítulos cabe en una sola vez', async () => {
+    const ejecutor = crearEjecutorNodeSqlite();
+    const almacen = await crearAlmacenSqlite(ejecutor, USUARIO);
+    const muchas = Array.from({ length: 151 }, (_, i) => descarga(`PSA.${i}`));
+
+    await almacen.guardarDescargas(muchas);
+
+    expect(await almacen.listarDescargas('reading_plans')).toHaveLength(151);
     await ejecutor.cerrar();
   });
 });
@@ -524,13 +581,18 @@ describe('dos cuentas en el mismo teléfono', () => {
   it('las dos pueden tener el mismo plan, cada una el suyo', async () => {
     const { primera, segunda } = await abrir();
     const suya = descarga('a', { sobre: sobreFalso('de la otra') });
-    await primera.guardarDescarga(descarga('a'));
+    await primera.guardarDescargas([descarga('a')]);
     expect(await segunda.listarDescargas('reading_plans')).toEqual([]);
 
-    await segunda.guardarDescarga(suya);
+    await segunda.guardarDescargas([suya]);
 
     expect(await primera.listarDescargas('reading_plans')).toEqual([descarga('a')]);
     expect(await segunda.listarDescargas('reading_plans')).toEqual([suya]);
+
+    expect(await primera.obtenerDescarga('reading_plans', 'a')).toEqual(descarga('a'));
+    await segunda.quitarDescargas([{ tipo: 'reading_plans' }]);
+    expect(await segunda.obtenerDescarga('reading_plans', 'a')).toBeNull();
+    expect(await primera.listarDescargas('reading_plans')).toEqual([descarga('a')]);
   });
 
   it('lo que una dejó a medias no lo encuentra ni lo quita la otra', async () => {
@@ -550,7 +612,7 @@ describe('dos cuentas en el mismo teléfono', () => {
   it('vaciar una no toca la otra', async () => {
     const { primera, segunda } = await abrir();
     await primera.guardarBorrador(borrador('nuevo'));
-    await primera.guardarDescarga(descarga('a'));
+    await primera.guardarDescargas([descarga('a')]);
     await primera.guardar(registro({ id: 'a' }));
     await primera.guardarConflicto(conflicto('c1', 'a'));
     await primera.escribirCursorSincronizacion(7);

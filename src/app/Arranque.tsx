@@ -51,6 +51,7 @@ import { usePreferenciasPuestas } from '@modules/perfil/hooks/usePerfil';
 import { aplicarPreferenciasGuardadas } from '@modules/perfil/use-cases/aplicarPreferencias';
 import { AvisosAlDia } from '@modules/notificaciones/services/AvisosAlDia';
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
+import { BibliaAlDia } from '@modules/biblia/services/BibliaAlDia';
 import { PlanesAlDia } from '@modules/planes/services/PlanesAlDia';
 import { borrarContenidoLocal } from '@modules/sincronizacion/services/borrarContenidoLocal';
 import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
@@ -364,6 +365,7 @@ export function Arranque() {
             está abierta.
           */}
           <PlanesAlDia />
+          <BibliaAlDia />
           <ProveedorNotificaciones servicio={avisos}>
             <AvisosAlDia />
             {/*

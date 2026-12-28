@@ -21,6 +21,8 @@
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import { crearAlmacenSqlite } from '@shared/database/almacenSqlite';
 import type { AlmacenLocal, Metadatos, RegistroLocal } from '@shared/database/tipos';
+import type { BibliaGuardada } from '@modules/biblia/models/bibliaGuardada';
+import { crearRepositorioBibliaGuardada } from '@modules/biblia/repositories/repositorioBibliaGuardada';
 import { crearRepositorioMarcasBiblicas } from '@modules/biblia/repositories/repositorioMarcasBiblicas';
 import { crearRepositorioDiario } from '@modules/diario/repositories/repositorioDiario';
 import { exportarContenido } from '@modules/exportacion/use-cases/exportarContenido';
@@ -396,6 +398,94 @@ describe('abrir la lista del Diario', () => {
     // Presupuesto: «consultas locales frecuentes < 100 ms». Holgado porque
     // esto no es un teléfono, pero ya no crece.
     expect(conMuchas.mediana).toBeLessThan(200);
+  });
+});
+
+// ── La Biblia en el teléfono ──────────────────────────────────────────────
+//
+// Es lo más grande que se guarda de una vez: treinta y un mil versículos. Se hace una
+// vez, pero se abre un capítulo a cada rato, y no puede costar más por tenerla toda.
+
+describe('la Biblia descargada', () => {
+  // Las medidas de una de verdad, con texto inventado: 1.189 capítulos en 66 libros,
+  // unos 26 versículos por capítulo.
+  const LIBROS = Array.from({ length: 66 }, (_, i) => ({
+    codigo: `L${i}`,
+    nombre: `Libro ${i}`,
+    testamento: 'antiguo' as const,
+    orden: i,
+    capitulos: i === 0 ? 150 : i < 65 ? 16 : 15,
+  }));
+  const VERSICULO = PARRAFO.slice(0, 130);
+  const versiculosDe = ({ codigo, capitulos }: (typeof LIBROS)[number]) =>
+    Array.from({ length: capitulos * 26 }, (_, i) => ({
+      libro: codigo,
+      capitulo: Math.floor(i / 26) + 1,
+      numero: (i % 26) + 1,
+      texto: `${i} ${VERSICULO}`,
+    }));
+
+  it('se guarda entera, y abrir un capítulo no cuesta más por ello', async () => {
+    const ejecutor = crearEjecutorNodeSqlite();
+    const guardada = crearRepositorioBibliaGuardada({
+      almacen: await crearAlmacenSqlite(ejecutor, USUARIO),
+      usuarioId: USUARIO,
+      claveNotas: () => claves.de('notaBiblica'),
+      claveHash: () => claves.derivadas.claveHash,
+    });
+    const guardar = async (biblia: BibliaGuardada, libro: (typeof LIBROS)[number]) => {
+      const despues = await guardada.guardarLibro({
+        biblia,
+        libro: libro.codigo,
+        versiculos: versiculosDe(libro),
+        sigueHaciendoFalta: () => true,
+      });
+      if (despues === null) throw new Error('no se ha guardado');
+      return despues;
+    };
+    const abrirCapitulo = (nombre: string) =>
+      anotar(nombre, () => guardada.capitulo({ traduccionId: 't1', libro: 'L0', capitulo: 119 }));
+
+    const [primero, ...demas] = LIBROS;
+    if (primero === undefined) throw new Error('sin libros');
+    let biblia: BibliaGuardada = {
+      traduccion: {
+        id: 't1',
+        codigo: 'ejemplo',
+        nombre: 'Traducción de ejemplo',
+        idioma: 'es',
+        disponibleSinConexion: true,
+      },
+      libros: LIBROS,
+      traidos: [],
+      retirada: false,
+      comprobadaEn: '2026-08-01T00:00:00.000Z',
+    };
+    await guardada.anotar(biblia);
+    const conElPrimero = await guardar(biblia, primero);
+    const conUnLibro = await abrirCapitulo('abrir capítulo descargado · un libro');
+
+    const entera = await anotar(
+      'guardar 65 libros de la Biblia',
+      async () => {
+        // Desde el principio en cada vuelta: medir también calienta.
+        let una = conElPrimero;
+        for (const libro of demas) una = await guardar(una, libro);
+        biblia = una;
+      },
+      { repeticiones: 1 },
+    );
+    const conTodo = await abrirCapitulo('abrir capítulo descargado · la Biblia entera');
+    const peso = await ejecutor.primero<{ readonly bytes: number }>(
+      'select sum(length(sobre)) as bytes from descargas',
+    );
+
+    expect(biblia.traidos).toHaveLength(66);
+    // Lo que se dice al ofrecerla: «unos pocos megas».
+    expect((peso?.bytes ?? 0) / 1_000_000).toBeLessThan(10);
+    expect(conTodo.mediana).toBeLessThan(Math.max(5, conUnLibro.mediana * 4));
+    expect(entera.mediana).toBeLessThan(60_000);
+    await ejecutor.cerrar();
   });
 });
 

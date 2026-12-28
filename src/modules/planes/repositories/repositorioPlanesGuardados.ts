@@ -94,17 +94,19 @@ export function crearRepositorioPlanesGuardados(dependencias: DependenciasPlanes
   }
 
   async function guardar({ plan, dias, descargadoEn }: PlanGuardado): Promise<void> {
-    await almacen.guardarDescarga({
-      tipo: TIPO_PLAN_GUARDADO,
-      id: plan.id,
-      sobre: cifrar({
-        contenido: JSON.stringify({ plan, dias }),
-        clave: dependencias.clavePlanes(),
-        claveHash: dependencias.claveHash(),
-        vinculo: vinculo(plan.id),
-      }),
-      descargadoEn,
-    });
+    await almacen.guardarDescargas([
+      {
+        tipo: TIPO_PLAN_GUARDADO,
+        id: plan.id,
+        sobre: cifrar({
+          contenido: JSON.stringify({ plan, dias }),
+          clave: dependencias.clavePlanes(),
+          claveHash: dependencias.claveHash(),
+          vinculo: vinculo(plan.id),
+        }),
+        descargadoEn,
+      },
+    ]);
   }
 
   return { listar, guardar };

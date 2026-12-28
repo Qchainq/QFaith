@@ -8,6 +8,8 @@
 //
 // Se lee directamente de PostgREST y se cachea. El Documento 9 lo permite
 // expresamente para contenido público, y solo para él.
+// Lo que se baja para tenerlo sin conexión lo guarda `repositorioBibliaGuardada`.
+import { ErrorApp } from '@shared/errores/erroresApp';
 import type { ClienteRest } from '@shared/services/supabase/rest';
 
 import type { Libro, Traduccion, Versiculo } from '../models/biblia';
@@ -35,18 +37,20 @@ interface FilaVersiculo {
   readonly verse_text: string;
 }
 
+/** Lo que Supabase da como mucho de una vez, si no se cambia. */
+const POR_PAGINA = 1000;
+
 export interface DependenciasRepositorioBiblia {
   readonly rest: ClienteRest;
 }
 
 export function crearRepositorioBiblia({ rest }: DependenciasRepositorioBiblia) {
-  async function traducciones(idioma?: string): Promise<readonly Traduccion[]> {
-    const filtroIdioma = idioma === undefined ? '' : `&language_code=eq.${idioma}`;
+  async function pedirTraducciones(filtro: string): Promise<readonly Traduccion[]> {
     const respuesta = await rest.peticion<FilaTraduccion>({
       metodo: 'GET',
       ruta:
         '/bible_translations?is_active=eq.true' +
-        `${filtroIdioma}&select=id,code,name,language_code,offline_available&order=name.asc`,
+        `${filtro}&select=id,code,name,language_code,offline_available&order=name.asc`,
     });
     if (respuesta.estado >= 400) {
       throw rest.comoError(respuesta, 'leer:bible_translations');
@@ -59,6 +63,13 @@ export function crearRepositorioBiblia({ rest }: DependenciasRepositorioBiblia) 
       disponibleSinConexion: fila.offline_available,
     }));
   }
+
+  const traducciones = (idioma?: string): Promise<readonly Traduccion[]> =>
+    pedirTraducciones(idioma === undefined ? '' : `&language_code=eq.${idioma}`);
+
+  /** `null` si ya no se publica. */
+  const traduccion = async (id: string): Promise<Traduccion | null> =>
+    (await pedirTraducciones(`&id=eq.${encodeURIComponent(id)}`))[0] ?? null;
 
   async function libros(traduccionId: string): Promise<readonly Libro[]> {
     const respuesta = await rest.peticion<FilaLibro>({
@@ -79,18 +90,16 @@ export function crearRepositorioBiblia({ rest }: DependenciasRepositorioBiblia) 
     }));
   }
 
-  async function capitulo(parametros: {
-    readonly traduccionId: string;
-    readonly libro: string;
-    readonly capitulo: number;
-  }): Promise<readonly Versiculo[]> {
+  async function pedirVersiculos(
+    { traduccionId, libro }: { readonly traduccionId: string; readonly libro: string },
+    cuales: string,
+  ): Promise<readonly Versiculo[]> {
     const respuesta = await rest.peticion<FilaVersiculo>({
       metodo: 'GET',
       ruta:
-        `/bible_verses?translation_id=eq.${encodeURIComponent(parametros.traduccionId)}` +
-        `&book_code=eq.${encodeURIComponent(parametros.libro)}` +
-        `&chapter_number=eq.${parametros.capitulo}` +
-        '&select=book_code,chapter_number,verse_number,verse_text&order=verse_number.asc',
+        `/bible_verses?translation_id=eq.${encodeURIComponent(traduccionId)}` +
+        `&book_code=eq.${encodeURIComponent(libro)}` +
+        `&select=book_code,chapter_number,verse_number,verse_text&${cuales}`,
     });
     if (respuesta.estado >= 400) {
       throw rest.comoError(respuesta, 'leer:bible_verses');
@@ -103,7 +112,46 @@ export function crearRepositorioBiblia({ rest }: DependenciasRepositorioBiblia) 
     }));
   }
 
-  return { traducciones, libros, capitulo };
+  const capitulo = (parametros: {
+    readonly traduccionId: string;
+    readonly libro: string;
+    readonly capitulo: number;
+  }): Promise<readonly Versiculo[]> =>
+    pedirVersiculos(parametros, `chapter_number=eq.${parametros.capitulo}&order=verse_number.asc`);
+
+  /**
+   * Un libro entero, para guardarlo.
+   *
+   * Por páginas: Supabase corta cada respuesta sin avisar, y un libro al que le
+   * faltara el final parecería completo. Por eso no basta con que una página venga
+   * corta; además tiene que haber llegado el último capítulo.
+   */
+  async function libro(parametros: {
+    readonly traduccionId: string;
+    readonly libro: string;
+    readonly capitulos: number;
+  }): Promise<readonly Versiculo[]> {
+    const todos: Versiculo[] = [];
+    // Nunca hacen falta más páginas que capítulos: si no se acaba, es que algo de por
+    // medio devuelve siempre lo mismo, y seguir llenaría la memoria.
+    for (let pagina = 0; pagina <= parametros.capitulos; pagina += 1) {
+      const nuevos = await pedirVersiculos(
+        parametros,
+        `order=chapter_number.asc,verse_number.asc&limit=${POR_PAGINA}&offset=${todos.length}`,
+      );
+      todos.push(...nuevos);
+      const hastaElFinal = (todos[todos.length - 1]?.capitulo ?? 0) >= parametros.capitulos;
+      if (nuevos.length === 0 || (nuevos.length < POR_PAGINA && hastaElFinal)) return todos;
+    }
+    throw new ErrorApp({
+      codigo: 'LIBRO_SIN_FINAL',
+      categoria: 'servidor',
+      claveMensaje: 'errores.servidor',
+      puedeReintentarse: false,
+    });
+  }
+
+  return { traducciones, traduccion, libros, capitulo, libro };
 }
 
 export type RepositorioBiblia = ReturnType<typeof crearRepositorioBiblia>;

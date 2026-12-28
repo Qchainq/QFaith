@@ -3,7 +3,9 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { Aviso } from '@shared/components/Aviso';
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
+import { Boton } from '@shared/components/Boton';
 import { Cargando } from '@shared/components/Cargando';
 import { Desplazable } from '@shared/components/Desplazable';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
@@ -19,6 +21,10 @@ import { Texto } from '@shared/components/Texto';
 import type { CargaFallida } from '@shared/errores/fallos';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import {
+  DescargaDeTraduccion,
+  type PropsDescargaDeTraduccion,
+} from '../components/DescargaDeTraduccion';
 import type { Libro, Traduccion } from '../models/biblia';
 
 /** Un capítulo que se guardó para seguir leyendo por él. */
@@ -31,6 +37,13 @@ export interface LoDejado {
   readonly alAbrir: () => void;
 }
 
+/** Una traducción que ya no se puede tener en el teléfono. */
+export interface Retirada {
+  readonly id: string;
+  readonly nombre: string;
+  readonly alEnterarse: () => void;
+}
+
 export interface PropsPantallaLibros {
   /** Está en el teléfono: ni espera a la red ni desaparece sin ella. */
   readonly dejados: readonly LoDejado[];
@@ -38,7 +51,16 @@ export interface PropsPantallaLibros {
   /** `null` cuando no hay nada subrayado que repasar. */
   readonly alVerSubrayados: (() => void) | null;
   readonly traducciones: readonly Traduccion[];
+  /** Las que se pueden leer sin conexión. */
+  readonly enElTelefono: ReadonlySet<string>;
+  /** No se han podido traer las demás: solo están las del teléfono. */
+  readonly faltanTraducciones?: CargaFallida | null;
+  readonly retiradas: readonly Retirada[];
   readonly traduccionActiva: Traduccion | null;
+  /** Tener la traducción activa en el teléfono. `null` si su licencia no lo permite. */
+  readonly descarga: PropsDescargaDeTraduccion | null;
+  /** Pedirla o quitarla no ha salido. Clave de i18n. */
+  readonly falloAlDescargar?: string | null;
   readonly libros: readonly Libro[];
   readonly cargando?: boolean;
   readonly error?: boolean;
@@ -53,7 +75,12 @@ export function PantallaLibros({
   sinDejados = null,
   alVerSubrayados,
   traducciones,
+  enElTelefono,
+  faltanTraducciones = null,
+  retiradas,
   traduccionActiva,
+  descarga,
+  falloAlDescargar = null,
   libros,
   cargando = false,
   error = false,
@@ -89,18 +116,41 @@ export function PantallaLibros({
       </Seccion>
     );
   const loMio =
-    loDejado === null && alVerSubrayados === null ? null : (
+    loDejado === null &&
+    alVerSubrayados === null &&
+    descarga === null &&
+    retiradas.length === 0 ? null : (
       <View style={{ gap: tema.espaciado.lg }}>
-        {loDejado}
-        {alVerSubrayados === null ? null : (
-          <GrupoFilas>
-            <Fila
-              icono="subrayar"
-              titulo={t('biblia.marcas.subrayados')}
-              alPulsar={alVerSubrayados}
+        {retiradas.map(({ id, nombre, alEnterarse }) => (
+          <Aviso key={id} texto={t('biblia.descarga.retirada', { nombre })}>
+            <Boton
+              variante="texto"
+              etiqueta={t('biblia.descarga.entendido')}
+              onPress={alEnterarse}
             />
+          </Aviso>
+        ))}
+        {loDejado}
+        {alVerSubrayados === null && descarga === null ? null : (
+          <GrupoFilas>
+            {alVerSubrayados === null ? null : (
+              <Fila
+                icono="subrayar"
+                titulo={t('biblia.marcas.subrayados')}
+                alPulsar={alVerSubrayados}
+              />
+            )}
+            {descarga === null ? null : (
+              // Otra traducción, o esta ya entera, es otra pregunta: la que estuviera
+              // abierta no vale.
+              <DescargaDeTraduccion
+                key={`${traduccionActiva?.id}:${descarga.situacion.nombre === 'entera'}`}
+                {...descarga}
+              />
+            )}
           </GrupoFilas>
         )}
+        {falloAlDescargar === null ? null : <Aviso clase="error" texto={t(falloAlDescargar)} />}
       </View>
     );
   /** Lo suyo va primero, y lo demás debajo. */
@@ -153,10 +203,14 @@ export function PantallaLibros({
                     key={traduccion.id}
                     icono="biblia"
                     titulo={traduccion.nombre}
+                    {...(enElTelefono.has(traduccion.id)
+                      ? { detalle: t('biblia.descarga.entera') }
+                      : {})}
                     alPulsar={() => alElegirTraduccion(traduccion)}
                   />
                 ))}
               </GrupoFilas>
+              <AvisoDeCarga carga={faltanTraducciones} />
             </Seccion>
           ),
         )}

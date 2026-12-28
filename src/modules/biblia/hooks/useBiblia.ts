@@ -27,6 +27,10 @@ import {
 } from '../models/biblia';
 import { crearRepositorioBiblia, type RepositorioBiblia } from '../repositories/repositorioBiblia';
 import {
+  crearRepositorioBibliaGuardada,
+  type RepositorioBibliaGuardada,
+} from '../repositories/repositorioBibliaGuardada';
+import {
   crearRepositorioMarcasBiblicas,
   type RepositorioMarcasBiblicas,
 } from '../repositories/repositorioMarcasBiblicas';
@@ -41,6 +45,7 @@ import {
   listarLibros,
   listarTraducciones,
   notasDelCapitulo,
+  type FuentesDelTexto,
 } from '../use-cases/lecturaBiblia';
 
 /**
@@ -60,6 +65,10 @@ export const clavesConsulta = {
   libros: (traduccionId: string) => ['biblia', 'libros', traduccionId] as const,
   capitulo: (traduccionId: string, libro: string, capitulo: number) =>
     ['biblia', 'capitulo', traduccionId, libro, capitulo] as const,
+  guardadas: (usuarioId: string) => ['biblia', usuarioId, 'guardadas'] as const,
+  /** Sin `ids`, la de cualquiera. */
+  traer: (usuarioId: string, ids?: readonly string[]) =>
+    ['biblia', usuarioId, 'traer', ...(ids === undefined ? [] : [ids])] as const,
   notas: (usuarioId: string, libro: string, capitulo: number) =>
     ['biblia', usuarioId, 'notas', libro, capitulo] as const,
   subrayados: (usuarioId: string, traduccionId: string, libro: string, capitulo: number) =>
@@ -74,6 +83,28 @@ export function useRepositorioBiblia(): RepositorioBiblia {
     () => crearRepositorioBiblia({ rest: crearClienteRest({ proveerToken: tokenAcceso }) }),
     [],
   );
+}
+
+export function useRepositorioGuardada(): RepositorioBibliaGuardada {
+  const { almacen, usuarioId } = useSincronizacion();
+
+  return useMemo(
+    () =>
+      crearRepositorioBibliaGuardada({
+        almacen,
+        usuarioId,
+        claveNotas: () => claveDeDominio('notaBiblica'),
+        claveHash: () => clavesDerivadas().claveHash,
+      }),
+    [almacen, usuarioId],
+  );
+}
+
+/** De dónde sale el texto: de fuera, o de lo que ya está en el teléfono. */
+function useFuentesDelTexto(): FuentesDelTexto {
+  const repositorio = useRepositorioBiblia();
+  const guardada = useRepositorioGuardada();
+  return useMemo(() => ({ repositorio, guardada }), [repositorio, guardada]);
 }
 
 export function useRepositorioNotas(): RepositorioNotasBiblicas {
@@ -102,18 +133,18 @@ export function useTraducciones() {
 }
 
 export function useLibros(traduccionId: string | null) {
-  const repositorio = useRepositorioBiblia();
+  const fuentes = useFuentesDelTexto();
   return useQuery({
     queryKey: clavesConsulta.libros(traduccionId ?? ''),
-    queryFn: () => listarLibros(repositorio, traduccionId ?? ''),
+    queryFn: () => listarLibros(fuentes, traduccionId ?? ''),
     enabled: traduccionId !== null,
     ...TEXTO_PUBLICO,
   });
 }
 
-const consultaDeCapitulo = (repositorio: RepositorioBiblia, lugar: Lugar) => ({
+const consultaDeCapitulo = (fuentes: FuentesDelTexto, lugar: Lugar) => ({
   queryKey: clavesConsulta.capitulo(lugar.traduccionId, lugar.libro, lugar.capitulo),
-  queryFn: () => leerCapitulo(repositorio, lugar),
+  queryFn: () => leerCapitulo(fuentes, lugar),
   ...TEXTO_PUBLICO,
 });
 
@@ -122,11 +153,11 @@ export function useCapitulo(parametros: {
   readonly libro: string | null;
   readonly capitulo: number;
 }) {
-  const repositorio = useRepositorioBiblia();
+  const fuentes = useFuentesDelTexto();
   const habilitada = parametros.traduccionId !== null && parametros.libro !== null;
 
   return useQuery({
-    ...consultaDeCapitulo(repositorio, {
+    ...consultaDeCapitulo(fuentes, {
       traduccionId: parametros.traduccionId ?? '',
       libro: parametros.libro ?? '',
       capitulo: parametros.capitulo,
@@ -143,9 +174,9 @@ export function useTextosDe(lugares: readonly Lugar[]): {
   readonly textoDe: (lugar: Lugar) => readonly Versiculo[];
   readonly sinTexto: CargaFallida | null;
 } {
-  const repositorio = useRepositorioBiblia();
+  const fuentes = useFuentesDelTexto();
   const consultas = useQueries({
-    queries: lugares.map((lugar) => consultaDeCapitulo(repositorio, lugar)),
+    queries: lugares.map((lugar) => consultaDeCapitulo(fuentes, lugar)),
   });
   const textos = new Map(
     lugares.map((lugar, indice) => [claveDeLugar(lugar), consultas[indice]?.data]),

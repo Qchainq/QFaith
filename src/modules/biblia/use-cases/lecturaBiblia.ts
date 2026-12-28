@@ -6,23 +6,51 @@
 // sus notas, que sí van cifradas y sí se respaldan.
 import { ErrorApp } from '@shared/errores/erroresApp';
 
-import { esquemaBorradorNota, type BorradorNota, type NotaBiblica } from '../models/biblia';
+import {
+  esquemaBorradorNota,
+  type BorradorNota,
+  type Libro,
+  type Lugar,
+  type NotaBiblica,
+  type Versiculo,
+} from '../models/biblia';
 import type { RepositorioBiblia } from '../repositories/repositorioBiblia';
+import type { RepositorioBibliaGuardada } from '../repositories/repositorioBibliaGuardada';
 import type { RepositorioNotasBiblicas } from '../repositories/repositorioNotasBiblicas';
+
+/** De dónde sale el texto: de fuera, o de lo que ya se ha bajado. */
+export interface FuentesDelTexto {
+  readonly repositorio: Pick<RepositorioBiblia, 'libros' | 'capitulo'>;
+  readonly guardada: Pick<RepositorioBibliaGuardada, 'libros' | 'capitulo'>;
+}
 
 export async function listarTraducciones(repositorio: RepositorioBiblia) {
   return repositorio.traducciones();
 }
 
-export async function listarLibros(repositorio: RepositorioBiblia, traduccionId: string) {
-  return repositorio.libros(traduccionId);
+/**
+ * Primero lo que hay en el teléfono, y si no está, se pide.
+ *
+ * Con la traducción descargada no se usa la red ni habiéndola: es más rápido, no
+ * gasta datos y nadie ve qué se está leyendo. Si lo de aquí no se puede abrir, es
+ * como si no estuviera: el texto es público y se puede volver a pedir.
+ */
+async function primeroLoDeAqui<T>(aqui: Promise<T | null>, fuera: () => Promise<T>): Promise<T> {
+  return (await aqui.catch(() => null)) ?? fuera();
+}
+
+export async function listarLibros(
+  { repositorio, guardada }: FuentesDelTexto,
+  traduccionId: string,
+): Promise<readonly Libro[]> {
+  return primeroLoDeAqui(guardada.libros(traduccionId), () => repositorio.libros(traduccionId));
 }
 
 export async function leerCapitulo(
-  repositorio: RepositorioBiblia,
-  parametros: { readonly traduccionId: string; readonly libro: string; readonly capitulo: number },
-) {
-  return repositorio.capitulo(parametros);
+  { repositorio, guardada }: FuentesDelTexto,
+  lugar: Lugar,
+): Promise<readonly Versiculo[]> {
+  return primeroLoDeAqui(guardada.capitulo(lugar), () => repositorio.capitulo(lugar));
 }
 
 export async function notasDelCapitulo(

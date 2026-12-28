@@ -22,6 +22,7 @@ import {
   useSubrayadosDelCapitulo,
   useTraducciones,
 } from '../hooks/useBiblia';
+import { useBibliasEnElTelefono } from '../hooks/useBibliaGuardada';
 import {
   capitulosMarcados,
   claveDeLugar,
@@ -33,6 +34,7 @@ import {
   type Libro,
   type Lugar,
 } from '../models/biblia';
+import { estaEntera, juntarTraducciones } from '../models/bibliaGuardada';
 import { PantallaCapitulo } from './PantallaCapitulo';
 import { PantallaCapitulos } from './PantallaCapitulos';
 import { PantallaLibros } from './PantallaLibros';
@@ -58,6 +60,7 @@ type Vista =
 
 const LOS_LIBROS: Vista = { nombre: 'libros' };
 const LO_SUBRAYADO: Vista = { nombre: 'subrayados' };
+const SOLO_LAS_DESCARGADAS = 'biblia.descarga.soloLasDescargadas';
 
 /** Elegir entre un solo capítulo no es elegir. */
 const hayQueElegir = (libro: Libro): boolean => libro.capitulos > 1;
@@ -80,7 +83,11 @@ export function BibliaContenedor({ porSeguir }: PropsBibliaContenedor = {}) {
   const lugar = vista.nombre === 'lectura' ? vista.lugar : null;
   const libro = lugar?.libro ?? null;
   const capitulo = lugar?.capitulo ?? 1;
-  const traducciones = useTraducciones();
+  const deFuera = useTraducciones();
+  const enElTelefono = useBibliasEnElTelefono();
+  // Sin conexión, y mientras no contesta nadie, están las que ya se han bajado.
+  const traducciones = juntarTraducciones(deFuera.data ?? [], enElTelefono.guardadas);
+  const activa = traducciones.find(({ id }) => id === traduccionId) ?? null;
   const libros = useLibros(traduccionId);
   const versiculos = useCapitulo({ traduccionId, libro, capitulo });
   const notas = useNotasDelCapitulo(libro, capitulo);
@@ -101,6 +108,7 @@ export function BibliaContenedor({ porSeguir }: PropsBibliaContenedor = {}) {
     for (const accion of [subrayar, quitarSubrayado, marcar, quitarMarcador, eliminar]) {
       accion.reset();
     }
+    enElTelefono.olvidarFallo();
     setVista(otra);
   };
 
@@ -134,7 +142,7 @@ export function BibliaContenedor({ porSeguir }: PropsBibliaContenedor = {}) {
   if (vista.nombre === 'subrayados') {
     return (
       <SubrayadosContenedor
-        traducciones={traducciones.data ?? []}
+        traducciones={traducciones}
         nombreDe={nombreDe}
         alAbrir={(otro, versiculo) => leer(otro, { versiculo, repasando: true })}
         alVolver={() => irA(LOS_LIBROS)}
@@ -143,14 +151,16 @@ export function BibliaContenedor({ porSeguir }: PropsBibliaContenedor = {}) {
   }
 
   if (vista.nombre !== 'lectura' || lugar === null) {
-    const variasSinElegir = traduccionId === null && (traducciones.data?.length ?? 0) > 1;
+    const faltan = cargaFallida(deFuera);
+    const situacion = activa === null ? null : enElTelefono.situacionDe(activa);
+    const variasSinElegir = traduccionId === null && traducciones.length > 1;
     return (
       <PantallaLibros
         dejados={dondeSeguir(marcadores.data ?? [], traduccionId).map((marcador) => ({
           id: marcador.id,
           nombre: nombreDe(marcador),
           traduccion: variasSinElegir
-            ? traducciones.data?.find(({ id }) => id === marcador.traduccionId)?.nombre
+            ? traducciones.find(({ id }) => id === marcador.traduccionId)?.nombre
             : undefined,
           alAbrir: () =>
             leer({
@@ -164,18 +174,47 @@ export function BibliaContenedor({ porSeguir }: PropsBibliaContenedor = {}) {
         alVerSubrayados={
           (haySubrayados.data ?? haySubrayados.isLoadingError) ? () => irA(LO_SUBRAYADO) : null
         }
-        traducciones={traducciones.data ?? []}
-        traduccionActiva={traducciones.data?.find(({ id }) => id === traduccionId) ?? null}
+        traducciones={traducciones}
+        enElTelefono={
+          new Set(enElTelefono.guardadas.filter(estaEntera).map(({ traduccion }) => traduccion.id))
+        }
+        faltanTraducciones={faltan === null ? null : { ...faltan, error: SOLO_LAS_DESCARGADAS }}
+        retiradas={enElTelefono.guardadas
+          .filter(({ retirada }) => retirada)
+          .map(({ traduccion: { id, nombre } }) => ({
+            id,
+            nombre,
+            alEnterarse: () => enElTelefono.quitar(id),
+          }))}
+        traduccionActiva={activa}
+        descarga={
+          situacion === null || activa === null || libros.data === undefined
+            ? null
+            : {
+                situacion,
+                motivo: enElTelefono.motivo,
+                alDescargar: () => enElTelefono.pedir({ traduccion: activa, libros: libros.data }),
+                alQuitar: () => enElTelefono.quitar(activa.id),
+                alSeguir: enElTelefono.seguir,
+              }
+        }
+        falloAlDescargar={enElTelefono.fallo}
         libros={libros.data ?? []}
-        cargando={traducciones.isPending || (traduccionId !== null && libros.isPending)}
+        cargando={
+          (traducciones.length === 0 && deFuera.isPending) ||
+          (traduccionId !== null && libros.isPending)
+        }
         // Solo si no hay nada que enseñar: refrescar sin red no se lleva la lista.
-        error={traducciones.isLoadingError || libros.isLoadingError}
+        error={(traducciones.length === 0 && deFuera.isLoadingError) || libros.isLoadingError}
         alReintentar={() => {
-          void traducciones.refetch();
+          void deFuera.refetch();
           void libros.refetch();
         }}
         alElegirTraduccion={({ id }) => setTraduccionId(id)}
-        alCambiarTraduccion={() => setTraduccionId(null)}
+        alCambiarTraduccion={() => {
+          setTraduccionId(null);
+          irA(LOS_LIBROS);
+        }}
         alAbrirLibro={(elegido) => {
           if (hayQueElegir(elegido)) irA({ nombre: 'capitulos', libro: elegido.codigo });
           else if (traduccionId !== null) {

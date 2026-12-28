@@ -29,6 +29,10 @@ const esquemaConfiguracion = z.object({
   descargas: z.object({
     // Cuánto vale una copia de contenido público antes de volver a pedirla.
     vigenciaMs: z.number().int().positive(),
+    // Tras un corte se espera esto, y el doble la vez siguiente.
+    esperaMs: z.number().int().positive(),
+    // Y si aun así no vuelve la red, cada cuánto se prueba.
+    insistirMs: z.number().int().positive(),
   }),
   borradores: z.object({
     // Lo que se escribe tarda como mucho esto en quedar a salvo.
@@ -70,6 +74,8 @@ function leerConfiguracion(): Configuracion {
     },
     descargas: {
       vigenciaMs: 24 * 60 * 60 * 1000,
+      esperaMs: 1000,
+      insistirMs: 60 * 1000,
     },
     borradores: {
       esperaMs: 1000,

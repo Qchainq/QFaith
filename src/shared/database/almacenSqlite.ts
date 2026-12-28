@@ -167,6 +167,15 @@ interface FilaDescarga {
   readonly descargado_en: string;
 }
 
+function aDescarga(fila: FilaDescarga): Descarga {
+  return {
+    tipo: fila.tipo,
+    id: fila.id,
+    sobre: JSON.parse(fila.sobre) as Descarga['sobre'],
+    descargadoEn: fila.descargado_en,
+  };
+}
+
 function aRegistro(fila: FilaRegistro): RegistroLocal {
   return {
     id: fila.id,
@@ -409,23 +418,34 @@ export async function crearAlmacenSqlite(
       );
     },
 
-    async guardarDescarga(descarga) {
+    async guardarDescargas(descargas) {
+      if (descargas.length === 0) return;
       // La cuenta va en la clave: dos personas pueden seguir el mismo plan en
       // el mismo teléfono, y cada copia solo la abre quien la bajó.
       await ejecutor.correr(
+        // Una sola sentencia: SQLite la aplica entera o no la aplica.
         `insert into descargas (usuario_id, tipo, id, sobre, descargado_en)
-         values (?, ?, ?, ?, ?)
+         values ${descargas.map(() => '(?, ?, ?, ?, ?)').join(', ')}
          on conflict (usuario_id, tipo, id) do update set
            sobre         = excluded.sobre,
            descargado_en = excluded.descargado_en`,
-        [
+        descargas.flatMap((descarga) => [
           usuarioId,
           descarga.tipo,
           descarga.id,
           JSON.stringify(descarga.sobre),
           descarga.descargadoEn,
-        ],
+        ]),
       );
+    },
+
+    async obtenerDescarga(tipo, id) {
+      const fila = await ejecutor.primero<FilaDescarga>(
+        `select tipo, id, sobre, descargado_en from descargas
+          where usuario_id = ? and tipo = ? and id = ?`,
+        [usuarioId, tipo, id],
+      );
+      return fila === null ? null : aDescarga(fila);
     },
 
     async listarDescargas(tipo) {
@@ -434,12 +454,18 @@ export async function crearAlmacenSqlite(
           where usuario_id = ? and tipo = ?`,
         [usuarioId, tipo],
       );
-      return filas.map((fila) => ({
-        tipo: fila.tipo,
-        id: fila.id,
-        sobre: JSON.parse(fila.sobre) as Descarga['sobre'],
-        descargadoEn: fila.descargado_en,
-      }));
+      return filas.map(aDescarga);
+    },
+
+    async quitarDescargas(cuales) {
+      if (cuales.length === 0) return;
+      const condiciones = cuales.map(({ id }) =>
+        id === undefined ? 'tipo = ?' : '(tipo = ? and id = ?)',
+      );
+      await ejecutor.correr(
+        `delete from descargas where usuario_id = ? and (${condiciones.join(' or ')})`,
+        [usuarioId, ...cuales.flatMap(({ tipo, id }) => (id === undefined ? [tipo] : [tipo, id]))],
+      );
     },
 
     async guardarBorrador(borrador) {

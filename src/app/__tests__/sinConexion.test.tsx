@@ -76,6 +76,8 @@ const mockServidor: {
   diario: FilaDiario[];
   /** Empezó un plan de lectura en otro teléfono. */
   siguePlan: boolean;
+  /** La red se va cuando ya ha llegado un libro. */
+  bibliaAMedias: boolean;
   /** Con lo que se entra. Nunca es la contraseña que escribe la persona. */
   secreto: string;
   recuperacion: Record<string, unknown> | null;
@@ -94,6 +96,7 @@ const mockServidor: {
   eliminacion: 'ninguna',
   diario: [],
   siguePlan: false,
+  bibliaAMedias: false,
   secreto: '',
   recuperacion: null,
   rechazaLaProxima: false,
@@ -308,6 +311,21 @@ const INSCRIPCION = {
   last_modified_device_id: 'dispositivo-2',
 };
 
+const TRADUCCION = {
+  id: '80110000-0000-4000-8000-000000000001',
+  code: 'prueba',
+  name: 'Traducción de prueba',
+  language_code: 'es',
+  offline_available: true,
+};
+const LIBROS_DE_PRUEBA = ['RUT', 'JHN'].map((codigo, orden) => ({
+  book_code: codigo,
+  book_name: `Libro ${codigo}`,
+  testament: 'nuevo',
+  book_order: orden,
+  chapter_count: 1,
+}));
+
 /** Lo que hacen los disparadores al guardar: versión, revisión y fecha. */
 function guardarEnElServidor(
   previa: FilaDiario | undefined,
@@ -383,6 +401,16 @@ const servidor: typeof fetch = async (entrada, opciones) => {
   }
   if (mockServidor.siguePlan && ruta.startsWith('user_reading_plans')) {
     return responder(ruta.includes('sync_revision=gt.0') ? [INSCRIPCION] : []);
+  }
+  if (ruta.startsWith('bible_translations')) return responder([TRADUCCION]);
+  if (ruta.startsWith('bible_books')) return responder(LIBROS_DE_PRUEBA);
+  if (ruta.startsWith('bible_verses')) {
+    const libro = /book_code=eq\.(\w+)/.exec(ruta)?.[1] ?? '';
+    // Con uno basta para que el otro quede a medias.
+    if (libro === 'JHN' && mockServidor.bibliaAMedias) throw new TypeError('Network failed');
+    return responder([
+      { book_code: libro, chapter_number: 1, verse_number: 1, verse_text: `Ejemplo ${libro}.` },
+    ]);
   }
   if (ruta.startsWith('reading_plan_days')) return responder(DIAS_DEL_PLAN);
   if (ruta.startsWith('reading_plans')) return responder([PLAN]);
@@ -466,6 +494,7 @@ beforeEach(async () => {
     eliminacion: 'ninguna',
     diario: [],
     siguePlan: false,
+    bibliaAMedias: false,
     secreto: '',
     recuperacion: null,
     rechazaLaProxima: false,
@@ -524,6 +553,35 @@ it('un plan empezado en otro teléfono se lee en este sin red, sin haberlo abier
   fireEvent.press(screen.getByRole('button', { name: 'Marcar como leído' }));
   fireEvent.press(await screen.findByRole('button', { name: 'Volver' }));
   expect(await screen.findByText(/^Lo terminaste/)).toBeTruthy();
+});
+
+it('una Biblia a medio descargar se termina sola al abrir, y se lee sin red', async () => {
+  const guardados = () => mockBase?.prepare('select * from descargas').all() ?? [];
+  const pestana = () => screen.findByRole('button', { name: /^Biblia/ });
+  mockServidor.bibliaAMedias = true;
+  const primera = abrirDesdeCero();
+  await inicio();
+  fireEvent.press(await pestana());
+  fireEvent.press(await screen.findByRole('button', { name: TRADUCCION.name }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Descargar para leer sin conexión' }));
+  expect(await screen.findByText('1 de 2 libros')).toBeTruthy();
+  primera.cerrar();
+
+  // Sin entrar en la Biblia: solo con abrir la aplicación.
+  mockServidor.bibliaAMedias = false;
+  const segunda = abrirDesdeCero();
+  await inicio();
+  await waitFor(() => expect(guardados()).toHaveLength(1 + 2));
+  expect(JSON.stringify(guardados())).not.toMatch(/Ejemplo|Traducción|Libro/);
+  segunda.cerrar();
+
+  mockServidor.red = false;
+  abrirDesdeCero();
+  fireEvent.press(await pestana());
+  fireEvent.press(await screen.findByRole('button', { name: TRADUCCION.name }));
+  expect(await screen.findByText('Descargada')).toBeTruthy();
+  fireEvent.press(screen.getByRole('button', { name: 'Libro JHN' }));
+  expect(await screen.findByText(/Ejemplo JHN/)).toBeTruthy();
 });
 
 it('cada pestaña lleva su icono e Inicio se puede desplazar', async () => {

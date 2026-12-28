@@ -212,7 +212,7 @@ describe('una copia que no se puede abrir', () => {
     await traer(inscripcion('a'));
     const [descarga] = await almacen.listarDescargas(TIPO_PLAN_GUARDADO);
     if (descarga === undefined) throw new Error('No se guardó');
-    await almacen.guardarDescarga({ ...descarga, id: 'b' });
+    await almacen.guardarDescargas([{ ...descarga, id: 'b' }]);
 
     expect([...(await guardados.listar()).keys()]).toEqual(['a']);
   });

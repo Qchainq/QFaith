@@ -151,9 +151,20 @@ export interface AlmacenLocal {
   /** Última revisión del servidor que este dispositivo ya ha descargado. */
   leerCursorSincronizacion(): Promise<number>;
   escribirCursorSincronizacion(revision: number): Promise<void>;
-  /** Una descarga nueva sustituye a la que hubiera de lo mismo. */
-  guardarDescarga(descarga: Descarga): Promise<void>;
+  /**
+   * Una descarga nueva sustituye a la que hubiera de lo mismo. Las que van juntas
+   * entran juntas: o todas, o ninguna.
+   */
+  guardarDescargas(descargas: readonly Descarga[]): Promise<void>;
+  obtenerDescarga(tipo: string, id: string): Promise<Descarga | null>;
   listarDescargas(tipo: string): Promise<readonly Descarga[]>;
+  /**
+   * Las borra del todo, también juntas. Sin `id`, todas las de ese tipo. Se pueden
+   * volver a bajar: no van a la papelera.
+   */
+  quitarDescargas(
+    cuales: readonly { readonly tipo: string; readonly id?: string }[],
+  ): Promise<void>;
   /** Sustituye al que hubiera del mismo formulario. */
   guardarBorrador(borrador: BorradorLocal): Promise<void>;
   obtenerBorrador(tipo: string, clave: string): Promise<BorradorLocal | null>;

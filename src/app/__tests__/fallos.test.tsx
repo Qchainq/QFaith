@@ -104,8 +104,11 @@ jest.mock('@shared/services/supabase/rest', () => ({
 }));
 
 let sincronizacion: Sincronizacion;
+/** Si la licencia de la traducción deja tenerla en el teléfono. */
+let seDescarga = false;
 
 beforeEach(async () => {
+  seDescarga = false;
   bloquear();
   await olvidarDispositivo();
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
@@ -116,7 +119,11 @@ beforeEach(async () => {
   mockPeticion.mockImplementation(async ({ ruta }: { ruta: string }) => ({
     estado: 200,
     codigo: null,
-    filas: TABLAS[/^\/(\w+)/.exec(ruta)?.[1] ?? ''] ?? [],
+    filas: (TABLAS[/^\/(\w+)/.exec(ruta)?.[1] ?? ''] ?? []).map((fila) =>
+      ruta.startsWith('/bible_translations')
+        ? { ...(fila as object), offline_available: seDescarga }
+        : fila,
+    ),
   }));
   useEstadoSesion
     .getState()
@@ -148,6 +155,8 @@ function sinSitio(): () => void {
   const espias = [
     jest.spyOn(sincronizacion.motor, 'registrarCambioLocal').mockImplementation(lleno),
     jest.spyOn(sincronizacion.motor, 'registrarEliminacionLocal').mockImplementation(lleno),
+    jest.spyOn(sincronizacion.almacen, 'guardarDescargas').mockImplementation(lleno),
+    jest.spyOn(sincronizacion.almacen, 'quitarDescargas').mockImplementation(lleno),
   ];
   return () => espias.forEach((espia) => espia.mockRestore());
 }
@@ -449,6 +458,37 @@ const ACCIONES: readonly {
     aviso: errores.eliminar,
     intacto: () => expect(screen.getByDisplayValue('Perdonar cuesta')).toBeTruthy(),
     hecho: () => screen.getByText(sermones.sinNotas),
+  },
+  {
+    que: 'descargar la Biblia',
+    llegar: async () => {
+      seDescarga = true;
+      montar(<BibliaContenedor />);
+      await pulsar('Traducción de prueba');
+      await screen.findByRole('button', { name: biblia.descarga.descargar });
+    },
+    hacer: () => pulsar(biblia.descarga.descargar),
+    aviso: errores.cambio,
+    intacto: () =>
+      expect(screen.getByRole('button', { name: biblia.descarga.descargar })).toBeTruthy(),
+    hecho: () => screen.getByText('0 de 1 libro'),
+  },
+  {
+    que: 'dejar de descargarla',
+    llegar: async () => {
+      seDescarga = true;
+      montar(<BibliaContenedor />);
+      await pulsar('Traducción de prueba');
+      await pulsar(biblia.descarga.descargar);
+      await screen.findByText('0 de 1 libro');
+    },
+    hacer: async () => {
+      await pulsar(biblia.descarga.cancelar);
+      await pulsar(biblia.descarga.cancelarSi);
+    },
+    aviso: errores.cambio,
+    intacto: () => expect(screen.getByText('0 de 1 libro')).toBeTruthy(),
+    hecho: () => screen.getByRole('button', { name: biblia.descarga.descargar }),
   },
   {
     que: 'guardar dónde va en la Biblia',

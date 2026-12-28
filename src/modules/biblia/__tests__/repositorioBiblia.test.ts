@@ -142,3 +142,102 @@ describe('capítulo', () => {
     expect(rutas[0]).toContain('book_code=eq.1%20SAM');
   });
 });
+
+describe('un libro entero', () => {
+  const fila = (capitulo: number, versiculo: number) => ({
+    book_code: 'PSA',
+    chapter_number: capitulo,
+    verse_number: versiculo,
+    verse_text: `${capitulo}:${versiculo}`,
+  });
+  /** `cuantos` versículos, a cien por capítulo. */
+  const filas = (cuantos: number) =>
+    Array.from({ length: cuantos }, (_, i) => fila(Math.floor(i / 100) + 1, (i % 100) + 1));
+  /** Un servidor que da como mucho `tope` de una vez, diga lo que diga quien pide. */
+  function servir(todas: readonly unknown[], tope: number) {
+    const { rest, rutas } = crearRest([]);
+    jest.mocked(rest.peticion).mockImplementation(async ({ ruta }) => {
+      rutas.push(ruta);
+      const desde = Number(/offset=(\d+)/.exec(ruta)?.[1]);
+      const pedidas = Number(/limit=(\d+)/.exec(ruta)?.[1]);
+      const trozo = todas.slice(desde, desde + Math.min(pedidas, tope));
+      return { estado: 200, codigo: null, filas: trozo as never[] };
+    });
+    return { rest, rutas };
+  }
+  const pedir = (rest: ClienteRest, capitulos: number) =>
+    crearRepositorioBiblia({ rest }).libro({ traduccionId: 't1', libro: 'PSA', capitulos });
+
+  it('si cabe en una página, se pide una vez', async () => {
+    const { rest, rutas } = servir(filas(250), 1000);
+
+    expect(await pedir(rest, 3)).toHaveLength(250);
+    expect(rutas).toHaveLength(1);
+    expect(rutas[0]).toContain('book_code=eq.PSA');
+    // Sin un orden fijo, dos páginas podrían repetir unos y saltarse otros.
+    expect(rutas[0]).toContain('order=chapter_number.asc,verse_number.asc');
+  });
+
+  it('si no, página a página, sin repetir ni saltarse ninguno', async () => {
+    const { rest, rutas } = servir(filas(2461), 1000);
+
+    const versiculos = await pedir(rest, 25);
+
+    expect(versiculos.map(({ texto }) => texto)).toEqual(
+      filas(2461).map(({ verse_text: texto }) => texto),
+    );
+    expect(rutas).toHaveLength(3);
+  });
+
+  it('una última página justa no lo deja a medias', async () => {
+    const { rest } = servir(filas(2000), 1000);
+
+    expect(await pedir(rest, 20)).toHaveLength(2000);
+  });
+
+  it('una página que se llena a mitad del último capítulo no es la última', async () => {
+    const unSoloCapitulo = Array.from({ length: 1050 }, (_, i) => fila(1, i + 1));
+    const { rest } = servir(unSoloCapitulo, 1000);
+
+    expect(await pedir(rest, 1)).toHaveLength(1050);
+  });
+
+  it('si el servidor da menos de lo pedido, se sigue hasta el último capítulo', async () => {
+    const { rest } = servir(filas(1250), 500);
+
+    expect(await pedir(rest, 13)).toHaveLength(1250);
+  });
+
+  it('si le falta un capítulo al final, no se queda pidiendo para siempre', async () => {
+    const { rest, rutas } = servir(filas(250), 1000);
+
+    expect(await pedir(rest, 9)).toHaveLength(250);
+    expect(rutas).toHaveLength(2);
+  });
+
+  it('si siempre llega lo mismo, se para', async () => {
+    const { rest } = crearRest([]);
+    const peticion = jest
+      .mocked(rest.peticion)
+      .mockResolvedValue({ estado: 200, codigo: null, filas: [fila(1, 1)] as never[] });
+
+    await expect(pedir(rest, 3)).rejects.toMatchObject({ claveMensaje: 'errores.servidor' });
+    expect(peticion.mock.calls.length).toBeLessThan(6);
+  });
+
+  it('propaga el fallo del servidor', async () => {
+    const { rest } = crearRest([{ estado: 500, filas: [] }]);
+
+    await expect(pedir(rest, 1)).rejects.toThrow();
+  });
+});
+
+describe('una traducción', () => {
+  it('se pregunta por ella sola, y solo si sigue publicada', async () => {
+    const { rest, rutas } = crearRest([{ estado: 200, filas: [] }]);
+
+    expect(await crearRepositorioBiblia({ rest }).traduccion('t1')).toBeNull();
+    expect(rutas[0]).toContain('id=eq.t1');
+    expect(rutas[0]).toContain('is_active=eq.true');
+  });
+});

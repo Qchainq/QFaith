@@ -182,6 +182,14 @@ export function useCopiaEnLaNube(usuarioId: string): {
   };
 }
 
+/**
+ * Si se pidió no gastar datos móviles. `null` mientras no se sepa: quien lo use decide
+ * qué hacer entonces.
+ */
+export function useSoloConWifi(usuarioId: string): boolean | null {
+  return useCopiasLocales(usuarioId).ajustes?.wifi_only_downloads ?? null;
+}
+
 /** Lo que dice la copia del teléfono, sin pedirle nada al servidor. */
 function useCopiasLocales(usuarioId: string | null) {
   const cuenta = useRepositorioCuenta();
