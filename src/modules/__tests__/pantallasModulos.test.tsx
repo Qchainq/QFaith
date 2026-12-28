@@ -7,10 +7,13 @@ import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/s
 import { PantallaBiblia } from '@modules/biblia/screens/PantallaBiblia';
 import { IaContenedor } from '@modules/ia/screens/IaContenedor';
 import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
+import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { PantallaOracion } from '@modules/oracion/screens/PantallaOracion';
 import { PerfilContenedor } from '@modules/perfil/screens/PerfilContenedor';
 import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
+import { notificacionesNoDisponibles } from '@shared/services/notificaciones/puertoNotificaciones';
+import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { ACCIONES_DEL_PERFIL } from '@shared/testing/accionesDelPerfil';
@@ -34,7 +37,9 @@ function conSincronizacion(nodo: React.ReactElement) {
       dispositivoId="dispositivo-1"
       construir={async () => sincronizacion}
     >
-      {nodo}
+      <ProveedorNotificaciones servicio={crearServicioNotificaciones(notificacionesNoDisponibles)}>
+        {nodo}
+      </ProveedorNotificaciones>
     </ProveedorSincronizacion>
   );
 }

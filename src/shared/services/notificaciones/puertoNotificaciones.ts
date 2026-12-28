@@ -23,7 +23,8 @@ export type Permiso = (typeof PERMISOS)[number];
 export type Cadencia =
   | { readonly tipo: 'diaria' }
   | { readonly tipo: 'semanal'; readonly dia: DiaSemana }
-  | { readonly tipo: 'mensual'; readonly dia: number };
+  | { readonly tipo: 'mensual'; readonly dia: number }
+  | { readonly tipo: 'unica'; readonly fecha: string };
 
 /** Un aviso listo para programar. Sin texto libre: solo claves. */
 export interface AvisoProgramable {

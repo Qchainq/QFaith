@@ -9,7 +9,12 @@ import type { AvisoProgramable, Cadencia } from '../puertoNotificaciones';
 
 jest.mock('expo-notifications', () => ({
   AndroidImportance: { DEFAULT: 5 },
-  SchedulableTriggerInputTypes: { DAILY: 'daily', WEEKLY: 'weekly', MONTHLY: 'monthly' },
+  SchedulableTriggerInputTypes: {
+    DAILY: 'daily',
+    WEEKLY: 'weekly',
+    MONTHLY: 'monthly',
+    DATE: 'date',
+  },
   setNotificationHandler: jest.fn(),
   setNotificationChannelAsync: jest.fn(),
   getPermissionsAsync: jest.fn(),
@@ -76,6 +81,12 @@ describe('cuándo suena', () => {
     ['cada sábado', { tipo: 'semanal', dia: 6 }, { type: 'weekly', weekday: 7, ...HORA }],
     ['cada domingo', { tipo: 'semanal', dia: 7 }, { type: 'weekly', weekday: 1, ...HORA }],
     ['cada día 15', { tipo: 'mensual', dia: 15 }, { type: 'monthly', day: 15, ...HORA }],
+    [
+      'un solo día, a esa hora de aquí',
+      { tipo: 'unica', fecha: '2026-09-05' },
+      // En Bogotá son las ocho y cinco.
+      { type: 'date', date: new Date('2026-09-05T13:05:00.000Z'), channelId: 'recordatorios' },
+    ],
   ])('%s', async (_caso, cadencia, trigger) => {
     await puerto.programar({ ...AVISO, cadencia });
 

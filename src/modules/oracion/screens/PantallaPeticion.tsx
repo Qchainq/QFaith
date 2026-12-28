@@ -13,6 +13,10 @@ import {
 import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
 import { useFormulario } from '@modules/borradores/hooks/useFormulario';
 import type { AMedias } from '@modules/borradores/models/borrador';
+import { SeccionAviso } from '@modules/notificaciones/components/SeccionAviso';
+import type { AvisosDelFormulario } from '@modules/notificaciones/components/SeccionRecordatorio';
+import { avisoParaGuardar, comoSeEscribe } from '@modules/notificaciones/models/aviso';
+import { pedidoDeOracion } from '@modules/notificaciones/use-cases/recordatoriosConAviso';
 import { AccionesFormulario } from '@shared/components/AccionesFormulario';
 import { Aviso } from '@shared/components/Aviso';
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
@@ -45,6 +49,8 @@ export interface PropsPantallaPeticion {
   readonly aMedias?: AMedias<FormularioPeticion>;
   /** Sus fotos y archivos, que se guardan aparte. */
   readonly adjuntos?: AdjuntosDelFormulario;
+  /** Lo que hace falta para poder recordársela. */
+  readonly avisos?: AvisosDelFormulario;
   readonly guardando?: boolean;
   readonly alGuardar: (borrador: BorradorPeticion) => Promise<void>;
   readonly alCancelar: () => void;
@@ -76,6 +82,7 @@ export function PantallaPeticion({
   peticion,
   aMedias,
   adjuntos,
+  avisos,
   guardando = false,
   alGuardar,
   alCancelar,
@@ -103,20 +110,27 @@ export function PantallaPeticion({
       personas: (peticion?.personas ?? []).join(', '),
       categoria: peticion?.categoria ?? null,
       avance: '',
+      aviso: comoSeEscribe(peticion?.aviso ?? null),
     },
     esNuevo: esNueva,
     aMedias,
   });
   const { valores, cambiar, sinGuardar, descartar, dejarComoEstaba } = formulario;
-  const { titulo, detalle, personas, categoria, avance } = valores;
+  const { titulo, detalle, personas, categoria, avance, aviso } = valores;
   const { error, intentar } = useIntento();
   useAnotarQueHayAdjuntos(esNueva, adjuntos, cambiar);
   // Cada fallo, junto a su botón: el formulario es más largo que la pantalla.
   const enElEstado = useIntento();
   const enElAvance = useIntento();
 
+  const activa = peticion === undefined || peticion.estado === 'active';
+  // De la que ya no está activa no se avisa.
+  const conAviso = activa && avisos !== undefined;
+
   const guardar = () =>
     intentar(async () => {
+      // Antes que nada: si falta algo, no se guarda ni una parte.
+      const cambioDeAviso = conAviso ? { aviso: avisoParaGuardar(aviso) } : {};
       // Un avance escrito sin pulsar su botón también es de aquí: guardar cierra
       // la pantalla, y se perdería.
       if (avance.trim().length > 0 && alAnotarAvance !== undefined) {
@@ -129,6 +143,7 @@ export function PantallaPeticion({
         detalle,
         personas: separarPersonas(personas),
         categoria,
+        ...cambioDeAviso,
       });
       await descartar();
     }, 'errores.guardar');
@@ -139,8 +154,6 @@ export function PantallaPeticion({
       // Si se sigue aquí, lo que se dijo de no guardar no puede seguir en los campos.
       dejarComoEstaba();
     }, 'errores.cambio');
-
-  const activa = peticion === undefined || peticion.estado === 'active';
 
   return (
     <PantallaBase
@@ -188,6 +201,15 @@ export function PantallaPeticion({
           valor={categoria}
           alElegir={(elegida) => cambiar({ categoria: elegida })}
         />
+
+        {conAviso ? (
+          <SeccionAviso
+            escrito={aviso}
+            pedidoDe={(leido) => pedidoDeOracion(id, leido)}
+            avisos={avisos}
+            alCambiar={(escrito) => cambiar({ aviso: escrito })}
+          />
+        ) : null}
 
         {alCompartir === undefined ? null : (
           <BotonDeSalida

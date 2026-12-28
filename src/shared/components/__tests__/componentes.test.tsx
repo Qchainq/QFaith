@@ -15,10 +15,12 @@ import {
 } from 'react-native';
 import { create } from 'zustand';
 
+import { escrituraDelCalendario, inicioDeLaSemana } from '@shared/i18n/calendario';
 import { registrarActividad, ultimaActividadMs } from '@shared/services/seguridad/actividad';
 import { ProveedorVolver } from '@shared/navigation/volver';
+import { demasiadoPequenos, interactivosDe, sinNombre } from '@shared/testing/accesibilidad';
 import { loQueSeDesplaza } from '@shared/testing/desplazamiento';
-import { renderizar } from '@shared/testing/renderizar';
+import { renderizar, usarIdioma } from '@shared/testing/renderizar';
 
 import { Aviso } from '../Aviso';
 import { Boton } from '../Boton';
@@ -27,6 +29,7 @@ import { CampoTexto } from '../CampoTexto';
 import { Casilla } from '../Casilla';
 import { ContenidoDescrito } from '../ContenidoDescrito';
 import { Desplazable } from '../Desplazable';
+import { DiasDeLaSemana } from '../DiasDeLaSemana';
 import { Icono } from '../Icono';
 import { Lista, type PropsLista } from '../Lista';
 import type { Sitio } from '../sitio';
@@ -500,6 +503,62 @@ describe('Casilla', () => {
     expect(screen.getByRole('checkbox', { name: 'Leer' }).props.accessibilityState).toEqual({
       checked: true,
     });
+  });
+
+  it('si además se abre, marcarla y abrirla son dos cosas', () => {
+    const alCambiar = jest.fn();
+    const alAbrir = jest.fn();
+    renderizar(
+      <Casilla
+        etiqueta="Llamar"
+        detalle="Para el sábado"
+        marcada={false}
+        alCambiar={alCambiar}
+        alAbrir={alAbrir}
+      />,
+    );
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Llamar' }));
+    expect([alCambiar.mock.calls.length, alAbrir.mock.calls.length]).toEqual([1, 0]);
+    fireEvent.press(screen.getByRole('button', { name: 'Llamar' }));
+    expect([alCambiar.mock.calls.length, alAbrir.mock.calls.length]).toEqual([1, 1]);
+    const interactivos = interactivosDe(screen.UNSAFE_root);
+    expect([...new Set(interactivos.map(({ rol }) => rol))]).toEqual(['checkbox', 'button']);
+    expect([...sinNombre(interactivos), ...demasiadoPequenos(interactivos)]).toEqual([]);
+  });
+});
+
+describe('DiasDeLaSemana', () => {
+  const nombres = () =>
+    screen
+      .getAllByRole('button')
+      .map(({ props }) => props.accessibilityLabel as string)
+      .map((nombre) => nombre.replace('¿Qué días?: ', ''));
+
+  it('se suman y se quitan, y salen siempre en orden', () => {
+    const alElegir = jest.fn();
+    renderizar(
+      <DiasDeLaSemana
+        titulo="¿Qué días?"
+        nota="Los que quieras"
+        elegidos={[2, 5]}
+        alElegir={alElegir}
+      />,
+    );
+    expect(screen.getByText('Los que quieras')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: '¿Qué días?: Lunes', selected: false }));
+    fireEvent.press(screen.getByRole('button', { name: '¿Qué días?: Viernes', selected: true }));
+    expect(alElegir.mock.calls).toEqual([[[1, 2, 5]], [[2]]]);
+  });
+
+  it('empieza por donde empieza la semana en ese idioma', async () => {
+    const dias = <DiasDeLaSemana titulo="¿Qué días?" elegidos={[]} alElegir={() => undefined} />;
+    renderizar(dias);
+    const aqui = nombres();
+    expect(aqui).toHaveLength(7);
+    expect(aqui[0]).toBe(escrituraDelCalendario('es').diaDeLaSemana(inicioDeLaSemana('es') || 7));
+    await act(() => usarIdioma('en'));
+    expect(nombres()).toContain('Sunday');
+    await act(() => usarIdioma('es'));
   });
 });
 

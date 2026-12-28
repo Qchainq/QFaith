@@ -11,13 +11,20 @@ import { useSincronizacion } from '@modules/sincronizacion/services/contextoSinc
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
-import type { BorradorAccion, BorradorNota, NotaSermon } from '../models/sermon';
+import {
+  accionDeClave,
+  type AccionSermon,
+  type BorradorAccion,
+  type BorradorNota,
+  type NotaSermon,
+} from '../models/sermon';
 import {
   crearRepositorioSermones,
   type RepositorioSermones,
 } from '../repositories/repositorioNotasSermon';
 import {
   alternarHecha,
+  eliminarAccion,
   eliminarNota,
   guardarAccion,
   guardarNota,
@@ -29,6 +36,7 @@ import {
 export const clavesConsulta = {
   notas: (usuarioId: string) => ['sermones', usuarioId, 'notas'] as const,
   acciones: (usuarioId: string) => ['sermones', usuarioId, 'acciones'] as const,
+  conAviso: (usuarioId: string) => ['sermones', usuarioId, 'acciones', 'conAviso'] as const,
   publicados: (usuarioId: string, iglesiaId: string) =>
     ['sermones', usuarioId, 'publicados', iglesiaId] as const,
 };
@@ -72,6 +80,23 @@ export function useAcciones() {
     queryKey: clavesConsulta.acciones(usuarioId),
     queryFn: () => listarAcciones(repositorio),
   });
+}
+
+/** Las que tienen que avisar, para dejarlas programadas en el teléfono. */
+export function useAccionesConAviso() {
+  const repositorio = useRepositorioSermones();
+  const { usuarioId } = useSincronizacion();
+
+  return useQuery({
+    queryKey: clavesConsulta.conAviso(usuarioId),
+    queryFn: () => repositorio.listarAccionesConAviso(),
+  });
+}
+
+/** Una sola acción, por la clave de su formulario. */
+export function useBuscarAccion(): (clave: string) => Promise<AccionSermon | null> {
+  const { obtenerAccion } = useRepositorioSermones();
+  return (clave) => obtenerAccion(accionDeClave(clave));
 }
 
 /**
@@ -127,6 +152,16 @@ export function useGuardarAccion() {
 
   return useMutation({
     mutationFn: (borrador: BorradorAccion) => guardarAccion(repositorio, borrador),
+    onSuccess: refrescar,
+  });
+}
+
+export function useEliminarAccion() {
+  const repositorio = useRepositorioSermones();
+  const refrescar = useRefrescoDeSermones();
+
+  return useMutation({
+    mutationFn: (id: string) => eliminarAccion(repositorio, id),
     onSuccess: refrescar,
   });
 }

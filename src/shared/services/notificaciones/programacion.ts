@@ -11,6 +11,9 @@
 //     todo cada vez que se abre la aplicación.
 //   · **Mañana.** Antes se programaba solo la siguiente vez, así que quien no
 //     abría QFaith dejaba de recibir el aviso que había pedido para abrirlo.
+//
+// Lo que suena una sola vez sí es un instante, y se saca del calendario del teléfono:
+// ese día, a esa hora, donde esté la persona al programarlo.
 
 /** Minutos desde medianoche, hora local. */
 export type MinutoDelDia = number;
@@ -21,7 +24,9 @@ export type DiaSemana = number;
 export type Repeticion =
   | { readonly tipo: 'diaria' }
   | { readonly tipo: 'semanal'; readonly dias: readonly DiaSemana[] }
-  | { readonly tipo: 'mensual'; readonly dia: number };
+  | { readonly tipo: 'mensual'; readonly dia: number }
+  /** Ese día y ninguno más. `AAAA-MM-DD`. */
+  | { readonly tipo: 'unica'; readonly fecha: string };
 
 export interface Recordatorio {
   /** Hora local a la que debe sonar. */
@@ -30,6 +35,12 @@ export interface Recordatorio {
 }
 
 export const MINUTOS_POR_DIA = 1440;
+
+/** El instante de un día y una hora, en el huso del teléfono. */
+export function instanteDe(fecha: string, minutoDelDia: MinutoDelDia): Date {
+  const [ano = 0, mes = 0, dia = 0] = fecha.split('-').map(Number);
+  return new Date(ano, mes - 1, dia, Math.floor(minutoDelDia / 60), minutoDelDia % 60);
+}
 
 /** Convierte «08:30» en minutos desde medianoche. */
 export function aMinutoDelDia(hora: string): MinutoDelDia | null {

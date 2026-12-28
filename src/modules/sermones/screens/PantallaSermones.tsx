@@ -3,6 +3,7 @@
 // El aviso de que las notas son privadas va arriba y siempre visible: es lo
 // que permite escribir con libertad durante una predicación, y quien no lo
 // sepa no lo hará.
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -30,6 +31,8 @@ export interface PropsPantallaSermones {
   readonly sermones: readonly SermonConNotas[];
   readonly notasSueltas: readonly NotaSermon[];
   readonly acciones: readonly AccionSermon[];
+  /** Lo que ya se hizo. Se enseña si se pide. */
+  readonly hechas: readonly AccionSermon[];
   readonly ilegibles: number;
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
@@ -42,6 +45,7 @@ export interface PropsPantallaSermones {
   readonly alEscribirNota: (sermonId: string | null) => void;
   readonly alAbrirNota: (nota: NotaSermon) => void;
   readonly alNuevaAccion: () => void;
+  readonly alAbrirAccion: (accion: AccionSermon) => void;
   readonly alAlternarHecha: (id: string) => void;
 }
 
@@ -49,6 +53,7 @@ export function PantallaSermones({
   sermones,
   notasSueltas,
   acciones,
+  hechas,
   ilegibles,
   fallo = null,
   sinSermones = null,
@@ -58,11 +63,13 @@ export function PantallaSermones({
   alEscribirNota,
   alAbrirNota,
   alNuevaAccion,
+  alAbrirAccion,
   alAlternarHecha,
 }: PropsPantallaSermones) {
   const { t } = useTranslation();
   const tema = useTema();
   const legible = useFechaLegible();
+  const [conHechas, setConHechas] = useState(false);
 
   if (cargando) {
     return <PantallaBase titulo={t('sermones.titulo')} mensajeCargando={t('sermones.cargando')} />;
@@ -74,6 +81,19 @@ export function PantallaSermones({
       icono="diario"
       titulo={nota.texto.slice(0, 60)}
       alPulsar={() => alAbrirNota(nota)}
+    />
+  );
+
+  const casillaDe = (accion: AccionSermon) => (
+    <Casilla
+      key={accion.id}
+      etiqueta={accion.texto}
+      detalle={
+        accion.fechaLimite === null ? t('sermones.acciones.sinFecha') : legible(accion.fechaLimite)
+      }
+      marcada={accion.completadaEn !== null}
+      alCambiar={() => alAlternarHecha(accion.id)}
+      alAbrir={() => alAbrirAccion(accion)}
     />
   );
 
@@ -150,21 +170,7 @@ export function PantallaSermones({
               {t('sermones.acciones.sinAcciones')}
             </Texto>
           ) : (
-            <GrupoFilas>
-              {acciones.map((accion) => (
-                <Casilla
-                  key={accion.id}
-                  etiqueta={accion.texto}
-                  detalle={
-                    accion.fechaLimite === null
-                      ? t('sermones.acciones.sinFecha')
-                      : legible(accion.fechaLimite)
-                  }
-                  marcada={accion.completadaEn !== null}
-                  alCambiar={() => alAlternarHecha(accion.id)}
-                />
-              ))}
-            </GrupoFilas>
+            <GrupoFilas>{acciones.map(casillaDe)}</GrupoFilas>
           )}
           <Boton
             variante="secundario"
@@ -172,6 +178,20 @@ export function PantallaSermones({
             etiqueta={t('sermones.acciones.nueva')}
             onPress={alNuevaAccion}
           />
+          {hechas.length === 0 ? null : (
+            <>
+              <Boton
+                variante="texto"
+                etiqueta={
+                  conHechas
+                    ? t('sermones.acciones.ocultarHechas')
+                    : t('sermones.acciones.verHechas', { count: hechas.length })
+                }
+                onPress={() => setConHechas(!conHechas)}
+              />
+              {conHechas ? <GrupoFilas>{hechas.map(casillaDe)}</GrupoFilas> : null}
+            </>
+          )}
         </Seccion>
       </Desplazable>
     </PantallaBase>

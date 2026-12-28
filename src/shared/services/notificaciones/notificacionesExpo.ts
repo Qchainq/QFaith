@@ -21,6 +21,7 @@ import * as Notificaciones from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { leerAvisoTocado } from './aperturaDeNotificacion';
+import { instanteDe } from './programacion';
 import type { AvisoProgramable, Permiso, PuertoNotificaciones } from './puertoNotificaciones';
 
 /**
@@ -74,6 +75,12 @@ function disparadorDe({
       return { type: tipos.WEEKLY, weekday: (cadencia.dia % 7) + 1, ...comun };
     case 'mensual':
       return { type: tipos.MONTHLY, day: cadencia.dia, ...comun };
+    case 'unica':
+      return {
+        type: tipos.DATE,
+        date: instanteDe(cadencia.fecha, minutoDelDia),
+        channelId: CANAL,
+      };
   }
 }
 

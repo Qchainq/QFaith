@@ -131,7 +131,6 @@ describe('acciones', () => {
     await motor.sincronizar();
 
     const crudo = JSON.stringify(servidor.filas());
-    // La fecha la necesita el recordatorio para saber cuándo sonar.
     expect(crudo).toContain('2026-09-05');
     // El texto dice a quién y para qué. Eso no sale.
     expect(crudo).not.toContain('hermano');
@@ -170,6 +169,55 @@ describe('acciones', () => {
     expect(corregida.fechaLimite).toBe('2026-09-05');
     const sinFecha = await guardarAccion(repositorio, { id, texto: 'Llamarle', fechaLimite: null });
     expect(sinFecha.fechaLimite).toBeNull();
+  });
+
+  it('el recordatorio va cifrado, no se va solo y se puede quitar', async () => {
+    const { almacen, repositorio } = montar();
+    const aviso = { hora: '18:45', dias: [], fecha: '2026-09-05' };
+    const { id } = await guardarAccion(repositorio, { texto: 'Llamar', aviso });
+
+    const registro = await almacen.obtener(TIPO_ACCION, id);
+    expect(registro?.metadatos.reminder_enabled).toBe(true);
+    expect(JSON.stringify(registro)).not.toContain('18:45');
+
+    await expect(guardarAccion(repositorio, { id, texto: 'Llamarle' })).resolves.toMatchObject({
+      aviso,
+    });
+    const quitado = await guardarAccion(repositorio, { id, texto: 'Llamarle', aviso: null });
+    expect(quitado.aviso).toBeNull();
+    expect((await almacen.obtener(TIPO_ACCION, id))?.metadatos.reminder_enabled).toBe(false);
+  });
+
+  it('si otro teléfono lo ha apagado, está apagado', async () => {
+    const { almacen, motor, repositorio } = montar();
+    const aviso = { hora: '18:45', dias: [], fecha: null };
+    const { id } = await repositorio.guardarAccion({ texto: 'Llamar', aviso });
+    const { sobre, metadatos } = (await almacen.obtener(TIPO_ACCION, id))!;
+    await motor.registrarCambioLocal({
+      id,
+      tipoEntidad: TIPO_ACCION,
+      sobre,
+      metadatos: { ...metadatos, reminder_enabled: false },
+    });
+
+    await expect(repositorio.obtenerAccion(id)).resolves.toMatchObject({ aviso: null });
+  });
+
+  it('se avisa de las que lo piden y siguen por hacer', async () => {
+    const { repositorio } = montar();
+    const aviso = { hora: '18:45', dias: [], fecha: null };
+    const porHacer = await repositorio.guardarAccion({ texto: 'Llamar', aviso });
+    const hecha = await repositorio.guardarAccion({ texto: 'Servir', aviso });
+    await repositorio.guardarAccion({ texto: 'Sin recordatorio' });
+
+    await expect(
+      repositorio.alternarHecha(hecha.id, '2026-09-01T10:00:00.000Z'),
+    ).resolves.toMatchObject({ aviso });
+    const conAviso = await repositorio.listarAccionesConAviso();
+    expect(conAviso.map(({ id }) => id)).toEqual([porHacer.id]);
+
+    await repositorio.alternarHecha(hecha.id, '2026-09-02T10:00:00.000Z');
+    await expect(repositorio.listarAccionesConAviso()).resolves.toHaveLength(2);
   });
 
   it('editar el texto no marca ni desmarca por su cuenta', async () => {

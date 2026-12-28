@@ -55,12 +55,7 @@ export async function guardarPeticion(
     ...(borrador.id === undefined ? {} : { id: borrador.id }),
     ...datos,
     ...(borrador.categoria === undefined ? {} : { categoria }),
-    ...(borrador.recordatorioActivo === undefined
-      ? {}
-      : { recordatorioActivo: borrador.recordatorioActivo }),
-    ...(borrador.proximoRecordatorio === undefined
-      ? {}
-      : { proximoRecordatorio: borrador.proximoRecordatorio }),
+    ...(borrador.aviso === undefined ? {} : { aviso: borrador.aviso }),
   });
 }
 

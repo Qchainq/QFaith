@@ -24,6 +24,8 @@ import {
 
 export const clavesConsulta = {
   peticiones: (usuarioId: string) => ['oracion', usuarioId, 'peticiones'] as const,
+  /** Cuelga de la de arriba: lo que cambia la lista cambia también lo que avisa. */
+  conAviso: (usuarioId: string) => ['oracion', usuarioId, 'peticiones', 'conAviso'] as const,
   avances: (usuarioId: string, peticionId: string) =>
     ['oracion', usuarioId, 'avances', peticionId] as const,
 };
@@ -51,6 +53,17 @@ export function usePeticiones() {
   return useQuery({
     queryKey: clavesConsulta.peticiones(usuarioId),
     queryFn: () => listarPeticiones(repositorio),
+  });
+}
+
+/** Las que tienen que avisar, para dejarlas programadas en el teléfono. */
+export function usePeticionesConAviso() {
+  const repositorio = useRepositorioOracion();
+  const { usuarioId } = useSincronizacion();
+
+  return useQuery({
+    queryKey: clavesConsulta.conAviso(usuarioId),
+    queryFn: () => repositorio.listarConAviso(),
   });
 }
 

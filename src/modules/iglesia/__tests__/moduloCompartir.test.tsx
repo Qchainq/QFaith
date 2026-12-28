@@ -2,6 +2,7 @@
 // otra persona. Con el cifrado y la sincronización de verdad.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { OracionContenedor } from '@modules/oracion/screens/OracionContenedor';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 import {
@@ -9,6 +10,8 @@ import {
   type Sincronizacion,
 } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { configuracion } from '@shared/constants/configuracion';
+import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
+import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import { derivarParDeCompartir } from '@shared/services/crypto/comparticion';
 import { generarClaveMaestra } from '@shared/services/crypto/servicioCriptografia';
 import {
@@ -105,7 +108,9 @@ const montar = () =>
       construir={async () => sincronizacion}
       sincronizarEnSegundoPlano={false}
     >
-      <OracionContenedor />
+      <ProveedorNotificaciones servicio={crearServicioNotificaciones(puertoDePrueba().puerto)}>
+        <OracionContenedor />
+      </ProveedorNotificaciones>
     </ProveedorSincronizacion>,
   );
 

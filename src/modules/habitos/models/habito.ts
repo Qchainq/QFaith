@@ -55,6 +55,10 @@ export interface Habito extends ContenidoHabito {
   readonly actualizadoEn: string;
 }
 
+/** Con las demás, los días los pone la propia frecuencia. */
+export const seEligenDias = (frecuencia: Frecuencia): boolean =>
+  frecuencia === 'weekly' || frecuencia === 'custom';
+
 /** Un día cumplido. No existe registro para un día no cumplido. */
 export interface RegistroHabito {
   readonly id: string;
@@ -116,6 +120,8 @@ export const esquemaFormularioHabito = z.object({
   descripcion: z.string(),
   categoria: z.enum(CATEGORIAS_HABITO).nullable(),
   frecuencia: z.enum(FRECUENCIAS),
+  /** Lo que se dejó a medias antes de que se pudieran elegir no los trae. */
+  dias: esquemaConfiguracion.shape.dias.default([]),
   recordar: z.boolean(),
   /** Puede estar a medio escribir. */
   hora: z.string(),

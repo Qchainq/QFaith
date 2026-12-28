@@ -6,6 +6,7 @@
 import { clasificar } from '@modules/biblioteca-vida/use-cases/clasificador';
 import type { Tema } from '@modules/biblioteca-vida/models/biblioteca';
 import { claveDeDia } from '@modules/planes/models/plan';
+import { claveDeAccion } from '@modules/sermones/models/sermon';
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import type { LlaveDeContenido } from '@shared/services/contenido/abrirContenido';
 import type { TipoContenido } from '@shared/services/contenido/catalogo';
@@ -53,11 +54,9 @@ const huellaDe = ({ sobre, actualizadoEn }: RegistroLocal): string =>
 const texto = (valor: unknown): string | null => (typeof valor === 'string' ? valor : null);
 
 /** Lo que no se busca aunque esté: ni siquiera se abre. */
-const fuera = ({ metadatos, tipoEntidad }: RegistroLocal): boolean =>
+const fuera = ({ metadatos }: RegistroLocal): boolean =>
   // En el Arca se guarda para que no aparezca al buscar otra cosa.
-  metadatos.is_ark_protected === true ||
-  // Una acción ya hecha no se enseña en ninguna lista: no habría dónde llevar.
-  (tipoEntidad === 'sermon_actions' && texto(metadatos.completed_at) !== null);
+  metadatos.is_ark_protected === true;
 
 function abrir(llave: LlaveDeContenido, tipo: TipoContenido, registro: RegistroLocal): Abierto {
   const contenido = describirContenido(llave, { ...registro, tipo });
@@ -104,7 +103,7 @@ function destinoDe(tipo: TipoContenido, { registro, contenido }: Abierto): Desti
           };
     }
     case 'sermon_actions':
-      return { a: 'modulo', modulo: 'sermones' };
+      return { a: 'registro', tipo, clave: claveDeAccion(id) };
     default:
       return null;
   }

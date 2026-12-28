@@ -3,12 +3,13 @@
 import {
   createContext,
   useCallback,
+  useContext,
   useImperativeHandle,
   useRef,
   type ReactNode,
   type Ref,
 } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useHuecos } from '@shared/components/huecos';
 import { useVolverAlSitio, type Sitio } from '@shared/components/sitio';
@@ -16,7 +17,7 @@ import { useMovimientoReducido } from '@shared/theme/useMovimientoReducido';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { espaciado } from '@shared/theme/tokens';
 
-/** Dónde está algo que es hijo directo del cuerpo, y cuánto ocupa. */
+/** Dónde está algo que es hijo directo del cuerpo, o de un `Tramo`, y cuánto ocupa. */
 export interface Marco {
   readonly y: number;
   readonly height: number;
@@ -27,6 +28,37 @@ export interface Marco {
  * mueve. `null` fuera de un `Desplazable`.
  */
 export const ContextoTraerALaVista = createContext<((marco: Marco) => void) | null>(null);
+
+/**
+ * Un trozo del cuerpo que tiene dentro algo que se abre. Lo de dentro solo sabe a qué
+ * altura está de este trozo, y hay que sumarle la del trozo.
+ */
+export function Tramo({
+  children,
+  style,
+}: {
+  readonly children: ReactNode;
+  readonly style?: StyleProp<ViewStyle>;
+}) {
+  const traer = useContext(ContextoTraerALaVista);
+  const aqui = useRef(0);
+  const desdeAqui = useCallback(
+    ({ y, height }: Marco): void => traer?.({ y: aqui.current + y, height }),
+    [traer],
+  );
+  return (
+    <ContextoTraerALaVista value={desdeAqui}>
+      <View
+        style={style}
+        onLayout={({ nativeEvent }) => {
+          aqui.current = nativeEvent.layout.y;
+        }}
+      >
+        {children}
+      </View>
+    </ContextoTraerALaVista>
+  );
+}
 
 export interface PropsDesplazable {
   readonly children: ReactNode;

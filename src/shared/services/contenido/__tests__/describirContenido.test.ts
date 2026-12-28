@@ -56,6 +56,40 @@ describe('la tabla cubre todo lo que se sincroniza', () => {
   });
 });
 
+describe('cuándo suena el recordatorio', () => {
+  const datosDe = (aviso: unknown, reminder_enabled = true) =>
+    describir('prayers', { titulo: 'Por el viaje', aviso }, { reminder_enabled })
+      .datos.filter(({ campo }) => campo === 'reminder_time' || campo === 'reminder_days')
+      .map(({ valor }) => valor);
+
+  it('se dice, aunque vaya dentro de lo escrito', () => {
+    // Dos versiones que solo cambian en la hora no son iguales.
+    expect(datosDe({ hora: '06:15', dias: [1, 4], fecha: null })).toEqual([
+      { clase: 'literal', texto: '06:15' },
+      { clase: 'dias', dias: [1, 4] },
+    ]);
+    expect(datosDe({ hora: '06:15', dias: [], fecha: '2026-09-05' })).toEqual([
+      { clase: 'literal', texto: '06:15' },
+      { clase: 'fecha', dia: '2026-09-05' },
+    ]);
+  });
+
+  it('apagado, o en otro tipo, no se dice nada', () => {
+    const aviso = { hora: '06:15', dias: [], fecha: null };
+    expect(datosDe(aviso, false)).toEqual([]);
+    expect(datosDe(null)).toEqual([]);
+    expect(
+      describir('habits', { titulo: 'Leer', aviso }, { reminder_enabled: true }).datos.map(
+        ({ campo }) => campo,
+      ),
+    ).toEqual(Object.keys(FICHAS.habits.datos));
+  });
+
+  it('tiene su texto', () => {
+    expect(es.contenido.campos).toHaveProperty('reminder_days');
+  });
+});
+
 describe('describir', () => {
   it('una petición: título, texto, personas y datos legibles', () => {
     const descripcion = describir(

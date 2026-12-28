@@ -10,6 +10,7 @@
 import type { AlmacenLocal, Metadatos, RegistroLocal, ValorMetadato } from '@shared/database/tipos';
 import { diaDe } from '@shared/i18n/fechas';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
+import { avisoGuardado } from '@shared/services/notificaciones/aviso';
 
 import { abrirContenido, type LlaveDeContenido } from './abrirContenido';
 import { esTipoDeContenido, type TipoContenido } from './catalogo';
@@ -28,6 +29,8 @@ export interface Ficha {
   readonly identidad?: string;
   readonly pertenece?: { readonly campo: string; readonly tipo: TipoContenido };
   readonly datos: Readonly<Record<string, Formato>>;
+  /** Lo que se escribió lleva dentro cuándo se quiere un recordatorio. */
+  readonly conAviso?: true;
   readonly internos: readonly string[];
 }
 
@@ -50,6 +53,7 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
     titulo: 'titulo',
     texto: 'detalle',
     lista: 'personas',
+    conAviso: true,
     datos: {
       status: { opciones: 'oracion.estados' },
       category_code: { opciones: 'oracion.categorias' },
@@ -137,6 +141,7 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
   },
   sermon_actions: {
     texto: 'texto',
+    conAviso: true,
     datos: { due_date: 'fecha', completed_at: 'fecha', reminder_enabled: 'siNo' },
     internos: ['sermon_note_id'],
   },
@@ -189,6 +194,8 @@ export type ValorVisible =
   | { readonly clase: 'literal'; readonly texto: string }
   | { readonly clase: 'fecha'; readonly dia: string }
   | { readonly clase: 'clave'; readonly clave: string; readonly siFalta: string }
+  /** De la semana, de 1 a 7. Ninguno es cada día. */
+  | { readonly clase: 'dias'; readonly dias: readonly number[] }
   | { readonly clase: 'vacio' };
 
 export interface Dato {
@@ -245,6 +252,22 @@ function referenciaDe(ficha: Ficha, metadatos: Metadatos): Referencia | null {
   };
 }
 
+/** Cuándo suena. Sin esto, dos versiones que solo cambian en eso parecerían iguales. */
+function datosDelAviso(contenido: Readonly<Record<string, unknown>>): readonly Dato[] {
+  const aviso = avisoGuardado.parse(contenido.aviso);
+  if (aviso === null) return [];
+  return [
+    { campo: 'reminder_time', valor: { clase: 'literal', texto: aviso.hora } },
+    {
+      campo: 'reminder_days',
+      valor:
+        aviso.fecha === null
+          ? { clase: 'dias', dias: aviso.dias }
+          : { clase: 'fecha', dia: aviso.fecha },
+    },
+  ];
+}
+
 export function describirContenido(
   llave: LlaveDeContenido,
   registro: {
@@ -267,10 +290,15 @@ export function describirContenido(
   };
   const lista = ficha.lista === undefined ? undefined : contenido[ficha.lista];
 
-  const datos = Object.entries(ficha.datos).map(([campo, formato]) => ({
-    campo,
-    valor: valorVisible(registro.metadatos[campo], formato),
-  }));
+  const datos: readonly Dato[] = [
+    ...Object.entries(ficha.datos).map(([campo, formato]) => ({
+      campo,
+      valor: valorVisible(registro.metadatos[campo], formato),
+    })),
+    ...(ficha.conAviso === true && registro.metadatos.reminder_enabled === true
+      ? datosDelAviso(contenido)
+      : []),
+  ];
 
   return {
     tipo: registro.tipo,

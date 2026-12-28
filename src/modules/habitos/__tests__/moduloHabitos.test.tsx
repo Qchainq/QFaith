@@ -396,6 +396,81 @@ describe('el recordatorio', () => {
   });
 });
 
+describe('qué días', () => {
+  const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+  const dia = (nombre: string) => screen.getByRole('button', { name: `¿Qué días?: ${nombre}` });
+  const tocar = (...nombres: string[]): void =>
+    nombres.forEach((nombre) => fireEvent.press(dia(nombre)));
+  const elegidos = (): string[] =>
+    DIAS.filter((nombre) => dia(nombre).props.accessibilityState.selected);
+  const frecuencia = (cual: string): void =>
+    void fireEvent.press(screen.getByRole('button', { name: `Frecuencia: ${cual}` }));
+  const guardar = (): void => void fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+  const configuracion = async () =>
+    (await sincronizacion.almacen.listar('habits')).map(({ metadatos }) => [
+      metadatos.frequency,
+      metadatos.schedule_config,
+    ]);
+
+  const nuevo = async (): Promise<void> => {
+    // Un miércoles, en Bogotá.
+    fingirHoy('2026-09-02T15:00:00.000Z');
+    montar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
+    fireEvent.changeText(await screen.findByLabelText(/Qué quieres cultivar/), 'Leer');
+  };
+  afterEach(() => jest.useRealTimers());
+
+  it('cada día y cada mes no los preguntan', async () => {
+    await nuevo();
+    expect(screen.queryByText('¿Qué días?')).toBeNull();
+    frecuencia('Cada mes');
+    expect(screen.queryByText('¿Qué días?')).toBeNull();
+  });
+
+  it('cada semana empieza en el de hoy, y se le pueden sumar otros', async () => {
+    await nuevo();
+    frecuencia('Cada semana');
+    expect(elegidos()).toEqual(['Miércoles']);
+    tocar('Lunes');
+    expect(elegidos()).toEqual(['Lunes', 'Miércoles']);
+    // Quitarlos todos no deja una semana sin ninguno.
+    tocar('Lunes', 'Miércoles');
+    expect(elegidos()).toEqual(['Miércoles']);
+    tocar('Viernes', 'Domingo', 'Miércoles');
+    guardar();
+
+    await screen.findByText('Leer');
+    expect(await configuracion()).toEqual([['weekly', { dias: [5, 7] }]]);
+    fireEvent.press(await screen.findByRole('button', { name: 'Leer' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Editar hábito' }));
+    await screen.findByText('¿Qué días?');
+    expect(elegidos()).toEqual(['Viernes', 'Domingo']);
+  });
+
+  it('a mi manera, sin elegir ninguno, vale cualquiera', async () => {
+    await nuevo();
+    frecuencia('A mi manera');
+    expect(elegidos()).toEqual([]);
+    expect(screen.getByText('Si no eliges ninguno, vale cualquier día.')).toBeTruthy();
+    fireEvent(screen.getByLabelText('Recordármelo'), 'valueChange', true);
+    expect(await screen.findByText('Te avisaremos cada día a las 08:00.')).toBeTruthy();
+    tocar('Sábado');
+    expect(await screen.findByText('Te avisaremos cada sábado a las 08:00.')).toBeTruthy();
+    expect(screen.queryByText(/Si no eliges ninguno/)).toBeNull();
+  });
+
+  it('si al final es cada día, los que se eligieron no siguen mandando', async () => {
+    await nuevo();
+    frecuencia('A mi manera');
+    tocar('Sábado');
+    frecuencia('Cada día');
+    guardar();
+    await screen.findByText('Leer');
+    expect(await configuracion()).toEqual([['daily', { dias: [] }]]);
+  });
+});
+
 describe('al llegar desde un aviso', () => {
   const titulos = () =>
     screen

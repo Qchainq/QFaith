@@ -1,6 +1,7 @@
 // Recorrido del módulo completo, con el cifrado real: pantalla → hook → caso
 // de uso → repositorio → base local → motor.
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 
 import {
@@ -18,23 +19,48 @@ import {
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import type { PorSeguir } from '@shared/navigation/tipos';
+import { fingirHoy } from '@shared/testing/fingirHoy';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
-import { fechaLegible } from '@shared/i18n/fechas';
+import { elegirDia } from '@shared/testing/calendario';
+import { diaDe, fechaLegible } from '@shared/i18n/fechas';
+import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
+import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 
 import { OracionContenedor } from '../screens/OracionContenedor';
 
+/** El interruptor de avisos del Perfil, y su silencio. */
+const mockPerfil = { ajustes: {} as object };
+jest.mock('@modules/perfil/hooks/usePerfil', () => ({
+  useAjustes: () => ({ data: mockPerfil.ajustes }),
+  useCopiaEnLaNube: () => ({ encendida: true, soloConWifi: false }),
+  useGuardarAjustes: () => ({ error: null, reset: () => undefined, mutate: () => undefined }),
+}));
+const AJUSTES = {
+  notificaciones: true,
+  detalleNotificacion: 'generico',
+  silencioDesde: 22 * 60,
+  silencioHasta: 7 * 60,
+  maxEspiritualesAlDia: 3,
+  maxResumenesAlDia: 1,
+  maxPromocionalesALaSemana: 1,
+  aceptaPromocionales: false,
+};
+
 const USUARIO = 'usuario-1';
 const HOY = new Date().toISOString();
 let servidor: ServidorEnMemoria;
 let sincronizacion: Sincronizacion;
+let telefono: ReturnType<typeof puertoDePrueba>;
 
 beforeEach(async () => {
   bloquear();
   await olvidarDispositivo();
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
 
+  mockPerfil.ajustes = AJUSTES;
+  telefono = puertoDePrueba('sinDecidir');
   const almacen = crearAlmacenEnMemoria();
   servidor = crearServidorEnMemoria();
   sincronizacion = crearSincronizacionDePrueba({
@@ -50,7 +76,9 @@ const construir = async () => sincronizacion;
 
 const modulo = (porSeguir?: PorSeguir) => (
   <ProveedorSincronizacion usuarioId={USUARIO} dispositivoId="dispositivo-1" construir={construir}>
-    <OracionContenedor porSeguir={porSeguir} />
+    <ProveedorNotificaciones servicio={crearServicioNotificaciones(telefono.puerto)}>
+      <OracionContenedor porSeguir={porSeguir} />
+    </ProveedorNotificaciones>
   </ProveedorSincronizacion>
 );
 
@@ -64,6 +92,126 @@ async function escribirPeticion(titulo: string, personas = ''): Promise<void> {
   }
   fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
 }
+
+describe('recordármela', () => {
+  const encender = async (titulo = 'Por el viaje'): Promise<void> => {
+    fireEvent.press(await screen.findByRole('button', { name: 'Nueva petición' }));
+    fireEvent.changeText(await screen.findByLabelText(/Por qué quieres orar/), titulo);
+    fireEvent(screen.getByLabelText('Recordármelo'), 'valueChange', true);
+  };
+  const pulsar = (name: string): void => void fireEvent.press(screen.getByRole('button', { name }));
+
+  it('se pide el permiso después de guardar, y al abrirla sigue puesto', async () => {
+    montar();
+    await encender();
+    expect(await screen.findByText('Te avisaremos cada día a las 08:00.')).toBeTruthy();
+    // Para qué es, antes de que el teléfono pregunte.
+    expect(screen.getByText(/Solo lo usamos para los recordatorios que pongas tú/)).toBeTruthy();
+
+    pulsar('¿Cuándo?: Algunos días');
+    pulsar('¿Qué días?: Jueves');
+    expect(await screen.findByText('Te avisaremos cada jueves a las 08:00.')).toBeTruthy();
+    pulsar('¿Qué días?: Lunes');
+    fireEvent.changeText(screen.getByLabelText('¿A qué hora?'), '20:30');
+    expect(
+      await screen.findByText('Te avisaremos los días que elegiste, a las 20:30.'),
+    ).toBeTruthy();
+    expect(telefono.telefono.preguntas).toBe(0);
+    pulsar('Guardar');
+
+    fireEvent.press(await screen.findByRole('button', { name: 'Por el viaje' }));
+    expect(telefono.telefono.preguntas).toBe(1);
+    expect((await screen.findByLabelText('¿A qué hora?')).props.value).toBe('20:30');
+    expect(
+      ['Lunes', 'Martes', 'Jueves'].map(
+        (dia) =>
+          screen.getByRole('button', { name: `¿Qué días?: ${dia}` }).props.accessibilityState
+            .selected,
+      ),
+    ).toEqual([true, false, true]);
+  });
+
+  it('un día concreto, elegido en el calendario', async () => {
+    const manana = diaDe(new Date(Date.now() + 86_400_000).toISOString());
+    montar();
+    await encender();
+    pulsar('¿Cuándo?: Un día concreto');
+    // Sin elegirlo no se guarda: no sonaría nunca.
+    pulsar('Guardar');
+    expect(await screen.findByText('Elige qué día quieres el recordatorio.')).toBeTruthy();
+
+    elegirDia('¿Qué día?', manana);
+    expect(
+      await screen.findByText(
+        `Te avisaremos una sola vez: el ${fechaLegible(manana, 'es')} a las 08:00.`,
+      ),
+    ).toBeTruthy();
+    pulsar('Guardar');
+    expect(await screen.findByRole('button', { name: 'Por el viaje' })).toBeTruthy();
+  });
+
+  it('si ese momento ya ha pasado, lo dice', async () => {
+    fingirHoy('2026-09-05T18:00:00.000Z');
+    montar();
+    await encender();
+    pulsar('¿Cuándo?: Un día concreto');
+    elegirDia('¿Qué día?', '2026-09-05');
+    expect(await screen.findByText(/Ese momento ya ha pasado/)).toBeTruthy();
+    expect(screen.queryByText(/Te avisaremos/)).toBeNull();
+    // Y no se pide un permiso que no serviría de nada.
+    pulsar('Guardar');
+    expect(await screen.findByRole('button', { name: 'Por el viaje' })).toBeTruthy();
+    expect(telefono.telefono.preguntas).toBe(0);
+    jest.useRealTimers();
+  });
+
+  it('de la respondida no se avisa, y al reactivarla vuelve el que tenía', async () => {
+    montar();
+    await encender();
+    fireEvent.changeText(screen.getByLabelText('¿A qué hora?'), '9:15');
+    pulsar('Guardar');
+    fireEvent.press(await screen.findByRole('button', { name: 'Por el viaje' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Marcar como respondida' }));
+    await screen.findByRole('button', { name: 'Volver a activar' });
+    expect(screen.queryByLabelText('Recordármelo')).toBeNull();
+    // Corregirla no lo toca.
+    fireEvent.changeText(screen.getByLabelText('Personas'), 'Ana');
+    pulsar('Guardar');
+
+    fireEvent.press(await screen.findByRole('button', { name: 'Por el viaje' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Volver a activar' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Por el viaje' }));
+    expect((await screen.findByLabelText('¿A qué hora?')).props.value).toBe('09:15');
+  });
+
+  it('se puede apagar', async () => {
+    montar();
+    await encender();
+    pulsar('Guardar');
+    fireEvent.press(await screen.findByRole('button', { name: 'Por el viaje' }));
+    fireEvent(await screen.findByLabelText('Recordármelo'), 'valueChange', false);
+    pulsar('Guardar');
+    fireEvent.press(await screen.findByRole('button', { name: 'Por el viaje' }));
+    expect((await screen.findByLabelText('Recordármelo')).props.value).toBe(false);
+  });
+
+  it('tocar el aviso la abre; si ya no existe, lo dice y no abre una vacía', async () => {
+    const vista = montar();
+    await escribirPeticion('Por el viaje');
+    await screen.findByRole('button', { name: 'Por el viaje' });
+    const [guardada] = await sincronizacion.almacen.listar('prayers');
+
+    vista.rerender(modulo({ clave: guardada!.id }));
+    expect((await screen.findByLabelText(/Por qué quieres orar/)).props.value).toBe('Por el viaje');
+
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    vista.rerender(modulo({ clave: 'borrada' }));
+    expect(await screen.findByText('Eso ya no está disponible.')).toBeTruthy();
+    expect(screen.queryByLabelText(/Por qué quieres orar/)).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    expect(await screen.findByRole('button', { name: 'Por el viaje' })).toBeTruthy();
+  });
+});
 
 describe('vida de una petición', () => {
   it('se escribe y aparece sin pasar por la red', async () => {

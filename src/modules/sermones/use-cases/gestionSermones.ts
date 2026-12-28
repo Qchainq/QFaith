@@ -116,8 +116,13 @@ export async function guardarAccion(
     ...(borrador.notaId === undefined ? {} : { notaId: borrador.notaId }),
     texto: validado.data.texto,
     ...(borrador.fechaLimite === undefined ? {} : { fechaLimite: validado.data.fechaLimite }),
-    ...(borrador.recordatorio === undefined ? {} : { recordatorio: borrador.recordatorio }),
+    ...(borrador.aviso === undefined ? {} : { aviso: borrador.aviso }),
   });
+}
+
+export async function eliminarAccion(repositorio: RepositorioSermones, id: string): Promise<void> {
+  // Lógico, como la nota.
+  await repositorio.eliminarAccion(id);
 }
 
 /**

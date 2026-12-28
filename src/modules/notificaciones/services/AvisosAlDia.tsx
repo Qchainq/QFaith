@@ -5,10 +5,10 @@
 // recordatorios de alguien no dependen de en qué pestaña esté.
 //
 // Va **dentro** de los proveedores de sincronización y de notificaciones,
-// porque necesita los hábitos —que viven en la base local— y el servicio.
-import { useRecordatoriosDeHabitos } from '../hooks/useRecordatorios';
+// porque necesita lo que hay que recordar —que vive en la base local— y el servicio.
+import { useRecordatorios } from '../hooks/useRecordatorios';
 
 export function AvisosAlDia() {
-  useRecordatoriosDeHabitos();
+  useRecordatorios();
   return null;
 }

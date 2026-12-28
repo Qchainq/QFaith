@@ -2,9 +2,8 @@
 //
 // Es la traducción entre lo que el módulo de Hábitos sabe —qué hábitos hay,
 // cuáles tienen recordatorio y a qué hora— y lo que el servicio de
-// notificaciones necesita. Vive aquí y no dentro del módulo de Hábitos porque
-// mañana los planes de lectura y las oraciones pedirán lo mismo, y la forma
-// de pedirlo debe ser una sola.
+// notificaciones necesita. Vive aquí, junto a la de las oraciones y la de los
+// propósitos, porque la forma de pedirlo debe ser una sola.
 //
 // **No pasa el nombre del hábito.** Lo que se manda es el identificador, y el
 // texto lo elige el catálogo cerrado. Un hábito puede llamarse «dejar de
@@ -26,6 +25,9 @@ export type HabitoConAviso = Pick<
   | 'fechaInicio'
 >;
 
+/** Un hábito se repite: nunca avisa una sola vez. */
+export type RepeticionDeHabito = Exclude<Repeticion, { tipo: 'unica' }>;
+
 /**
  * Cada cuánto avisa un hábito.
  *
@@ -36,7 +38,7 @@ export type HabitoConAviso = Pick<
  */
 export function repeticionDeHabito(
   habito: Pick<Habito, 'frecuencia' | 'configuracion' | 'fechaInicio'>,
-): Repeticion {
+): RepeticionDeHabito {
   const { dias } = habito.configuracion;
   if (dias.length > 0) return { tipo: 'semanal', dias: [...new Set(dias)].sort() };
 
@@ -52,34 +54,30 @@ export function repeticionDeHabito(
 }
 
 /**
- * Los recordatorios que corresponden a estos hábitos.
+ * El recordatorio que corresponde a un hábito, si tiene.
  *
- * Se descartan los que no tienen recordatorio activo, los que no tienen hora
- * y los hábitos inactivos. Un hábito que alguien pausó y sigue avisando es de
+ * No lo tiene el que no lo ha encendido, el que no tiene hora ni el inactivo. Un hábito que alguien pausó y sigue avisando es de
  * las cosas que más rápido llevan a apagar las notificaciones enteras.
  */
-export function recordatoriosDeHabitos(
-  habitos: readonly HabitoConAviso[],
-): readonly RecordatorioPedido[] {
-  const pedidos: RecordatorioPedido[] = [];
+export function recordatorioDeHabito(habito: HabitoConAviso): RecordatorioPedido | undefined {
+  if (!habito.activo || !habito.recordatorioActivo) return undefined;
+  if (habito.horaRecordatorio === null) return undefined;
 
-  for (const habito of habitos) {
-    if (!habito.activo || !habito.recordatorioActivo) continue;
-    if (habito.horaRecordatorio === null) continue;
+  const minutoDelDia = aMinutoDelDia(habito.horaRecordatorio);
+  // Una hora mal escrita se salta, no tumba el resto: el mismo criterio que
+  // en toda la aplicación, donde un registro ilegible no se lleva por
+  // delante a los demás.
+  if (minutoDelDia === null) return undefined;
 
-    const minutoDelDia = aMinutoDelDia(habito.horaRecordatorio);
-    // Una hora mal escrita se salta, no tumba el resto: el mismo criterio que
-    // en toda la aplicación, donde un registro ilegible no se lleva por
-    // delante a los demás.
-    if (minutoDelDia === null) continue;
-
-    pedidos.push({
-      entidadId: habito.id,
-      categoria: 'habito',
-      recordatorio: { minutoDelDia, repeticion: repeticionDeHabito(habito) },
-      ruta: 'Habitos',
-    });
-  }
-
-  return pedidos;
+  return {
+    entidadId: habito.id,
+    categoria: 'habito',
+    recordatorio: { minutoDelDia, repeticion: repeticionDeHabito(habito) },
+    ruta: 'Habitos',
+  };
 }
+
+export const recordatoriosDeHabitos = (
+  habitos: readonly HabitoConAviso[],
+): readonly RecordatorioPedido[] =>
+  habitos.map(recordatorioDeHabito).filter((pedido) => pedido !== undefined);

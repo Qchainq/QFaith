@@ -6,6 +6,9 @@ import { FormularioAbierto } from '@modules/borradores/components/FormularioAbie
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
 import { useMisIglesias } from '@modules/iglesia/hooks/useIglesia';
+import { useAvisosDelFormulario } from '@modules/notificaciones/hooks/useAvisosDelFormulario';
+import { recordatorioDeAccion } from '@modules/notificaciones/use-cases/recordatoriosConAviso';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
@@ -14,7 +17,9 @@ import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIg
 import {
   useAcciones,
   useAlternarHecha,
+  useBuscarAccion,
   useBuscarNota,
+  useEliminarAccion,
   useEliminarNota,
   useGuardarAccion,
   useGuardarNota,
@@ -23,16 +28,20 @@ import {
 } from '../hooks/useSermones';
 import {
   CLAVE_ACCION,
+  claveDeAccion,
+  esClaveDeAccion,
   esquemaFormularioAccion,
   esquemaFormularioNota,
   pendientesPrimero,
+  yaHechas,
+  type AccionSermon,
   type BorradorAccion,
   type BorradorNota,
   type NotaSermon,
 } from '../models/sermon';
 import { componer, sueltas } from '../use-cases/gestionSermones';
+import { PantallaAccion } from './PantallaAccion';
 import { PantallaEditarNota } from './PantallaEditarNota';
-import { PantallaNuevaAccion } from './PantallaNuevaAccion';
 import { PantallaSermones } from './PantallaSermones';
 
 type Vista =
@@ -43,7 +52,7 @@ type Vista =
       readonly nota?: NotaSermon;
       readonly sermonId: string | null;
     }
-  | { readonly nombre: 'accion' };
+  | { readonly nombre: 'accion'; readonly clave: string; readonly accion?: AccionSermon };
 
 /** Cada sermón tiene su nota a medias: la de uno no puede acabar en otro. */
 const claveDeNueva = (sermonId: string | null): string =>
@@ -76,21 +85,27 @@ export function SermonesContenedor({
   const buscarNota = useBuscarNota();
   const guardarNota = useGuardarNota();
   const eliminarNota = useEliminarNota();
+  const buscarAccion = useBuscarAccion();
   const guardarAccion = useGuardarAccion();
+  const eliminarAccion = useEliminarAccion();
   const alternar = useAlternarHecha();
+  const { avisos, trasGuardar, olvidarFallo } = useAvisosDelFormulario();
 
   const abrir = (destino: Vista): void => {
     alternar.reset();
     setVista(destino);
   };
-  const volver = (): void => setVista({ nombre: 'lista' });
+  const volver = (): void => {
+    olvidarFallo();
+    setVista({ nombre: 'lista' });
+  };
 
   usePorSeguir(porSeguir, (clave) => {
     // Con algo abierto no se cierra: se perdería. El sermón va en el borrador.
     setVista((antes) => {
       if (antes.nombre !== 'lista') return antes;
-      return clave === CLAVE_ACCION
-        ? { nombre: 'accion' }
+      return esClaveDeAccion(clave)
+        ? { nombre: 'accion', clave }
         : { nombre: 'nota', clave, sermonId: null };
     });
   });
@@ -136,20 +151,39 @@ export function SermonesContenedor({
     return (
       <FormularioAbierto
         tipo="sermon_actions"
-        clave={CLAVE_ACCION}
+        clave={vista.clave}
         esquema={esquemaFormularioAccion}
+        registro={vista.accion}
         titulo={t('sermones.titulo')}
         alVolver={volver}
+        {...(vista.clave === CLAVE_ACCION
+          ? {}
+          : {
+              buscar: buscarAccion,
+              siNoEsta: (
+                <EstadoVacio icono="sermones" mensaje={t('notificaciones.apertura.noExiste')} />
+              ),
+            })}
       >
-        {({ aMedias }) => (
-          <PantallaNuevaAccion
+        {({ registro: accion, aMedias }) => (
+          <PantallaAccion
             aMedias={aMedias}
+            avisos={avisos}
             guardando={guardarAccion.isPending}
             alGuardar={async (borrador: BorradorAccion) => {
-              await guardarAccion.mutateAsync(borrador);
+              await trasGuardar(recordatorioDeAccion(await guardarAccion.mutateAsync(borrador)));
               volver();
             }}
             alCancelar={volver}
+            {...(accion === undefined
+              ? {}
+              : {
+                  accion,
+                  alEliminar: async (id: string) => {
+                    await eliminarAccion.mutateAsync(id);
+                    volver();
+                  },
+                })}
           />
         )}
       </FormularioAbierto>
@@ -170,6 +204,7 @@ export function SermonesContenedor({
       sermones={componer(publicados.data ?? [], todas)}
       notasSueltas={sueltas(publicados.data ?? [], todas)}
       acciones={pendientesPrimero(acciones.data ?? [])}
+      hechas={yaHechas(acciones.data ?? [])}
       ilegibles={notas.data?.ilegibles ?? 0}
       cargando={notas.isPending}
       sinSermones={cargaFallida(iglesias, publicados)}
@@ -182,7 +217,10 @@ export function SermonesContenedor({
       alAbrirNota={(nota) =>
         abrir({ nombre: 'nota', clave: nota.id, nota, sermonId: nota.sermonId })
       }
-      alNuevaAccion={() => abrir({ nombre: 'accion' })}
+      alNuevaAccion={() => abrir({ nombre: 'accion', clave: CLAVE_ACCION })}
+      alAbrirAccion={(accion) =>
+        abrir({ nombre: 'accion', clave: claveDeAccion(accion.id), accion })
+      }
       alAlternarHecha={(id) => alternar.mutate(id)}
     />
   );

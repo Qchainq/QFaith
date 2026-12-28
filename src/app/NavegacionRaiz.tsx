@@ -40,6 +40,7 @@ import {
 } from '@modules/perfil/screens/PerfilContenedor';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
 import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
+import { claveDeAccion } from '@modules/sermones/models/sermon';
 import { SermonesContenedor } from '@modules/sermones/screens/SermonesContenedor';
 import { PorDecidirContenedor } from '@modules/sincronizacion/screens/PorDecidirContenedor';
 import { useAnalitica } from '@modules/analitica/services/contextoAnalitica';
@@ -212,8 +213,16 @@ function abrirAviso(
     case 'Inicio':
     case 'Perfil':
     case 'Biblia':
-    case 'Oracion':
       navegar(ruta);
+      return;
+    case 'Oracion':
+      navegar(ruta, { porSeguir: { clave: entidadId } });
+      return;
+    case 'Sermones':
+      navegar('Inicio', {
+        screen: ruta,
+        params: { porSeguir: { clave: claveDeAccion(entidadId) } },
+      });
       return;
     case 'Habitos':
       navegar('Inicio', {

@@ -144,11 +144,7 @@ const MODULOS: readonly Modulo[] = [
   {
     nombre: 'un hábito',
     tipo: 'habits',
-    pantalla: (porSeguir) => (
-      <ProveedorNotificaciones servicio={avisos}>
-        <HabitosContenedor porSeguir={porSeguir} />
-      </ProveedorNotificaciones>
-    ),
+    pantalla: (porSeguir) => <HabitosContenedor porSeguir={porSeguir} />,
     nuevo: habitos.nuevo,
     editar: habitos.editar,
     campos: [
@@ -187,7 +183,7 @@ const envuelta = (pantalla: ReactElement) => (
     construir={construir}
     sincronizarEnSegundoPlano={false}
   >
-    {pantalla}
+    <ProveedorNotificaciones servicio={avisos}>{pantalla}</ProveedorNotificaciones>
   </ProveedorSincronizacion>
 );
 const construir = async (): Promise<Sincronizacion> => sincronizacion;
@@ -544,6 +540,28 @@ describe('cada formulario guarda también lo que no es texto', () => {
     const [peticion] = await sincronizacion.almacen.listar('prayers');
     expect(peticion?.metadatos).toMatchObject({ category_code: 'familia' });
     expect(await sincronizacion.almacen.listar('prayer_updates')).toHaveLength(1);
+  });
+
+  it('el recordatorio que se estaba poniendo, aunque le falte la hora', async () => {
+    const { recordatorio } = es;
+    let montada = montar(<OracionContenedor />);
+    await pulsar(oracion.nueva);
+    await escribir(oracion.campoTitulo, 'Por el viaje');
+    fireEvent(screen.getByLabelText(recordatorio.titulo), 'valueChange', true);
+    await pulsar(`${recordatorio.cuando.titulo}: ${recordatorio.cuando.algunosDias}`);
+    await pulsar(`${recordatorio.queDias}: Jueves`);
+    await escribir(recordatorio.hora, '9:');
+    await matar(montada);
+    // A qué hora ora alguien tampoco queda a la vista mientras lo escribe.
+    expect(JSON.stringify(await aMedias())).not.toContain('9:"');
+
+    montada = montar(<OracionContenedor />);
+    await pulsar(oracion.nueva);
+    await screen.findByText(borradores.recuperado);
+    expect(valorDe(recordatorio.hora)).toBe('9:');
+    expect(
+      screen.getByRole('button', { name: `${recordatorio.queDias}: Jueves`, selected: true }),
+    ).toBeTruthy();
   });
 
   it('de qué oración nació un memorial', async () => {

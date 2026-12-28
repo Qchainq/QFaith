@@ -385,6 +385,8 @@
     "campoCategoria": "Categoría",
     "sinCategoria": "Sin categoría",
     "campoFrecuencia": "Frecuencia",
+    "campoDias": "¿Qué días?",
+    "sinDias": "Si no eliges ninguno, vale cualquier día.",
     "hechoHoy": "Hecho hoy",
     "marcarHoy": "Marcar hoy",
     "resumen_one": "{{count}} día en los últimos {{ventana}}",
@@ -416,35 +418,6 @@
       "fechaInvalida": "Esa fecha no es válida.",
       "horaInvalida": "Escribe una hora del día, como 8:30."
     },
-    "recordatorio": {
-      "titulo": "Recordármelo",
-      "hora": "¿A qué hora?",
-      "horaAyuda": "Por ejemplo, 8:30. Para la tarde, 20:30.",
-      "diaria": "Te avisaremos cada día a las {{hora}}.",
-      "semanal": {
-        "1": "Te avisaremos cada lunes a las {{hora}}.",
-        "2": "Te avisaremos cada martes a las {{hora}}.",
-        "3": "Te avisaremos cada miércoles a las {{hora}}.",
-        "4": "Te avisaremos cada jueves a las {{hora}}.",
-        "5": "Te avisaremos cada viernes a las {{hora}}.",
-        "6": "Te avisaremos cada sábado a las {{hora}}.",
-        "7": "Te avisaremos cada domingo a las {{hora}}."
-      },
-      "variosDias": "Te avisaremos los días que elegiste, a las {{hora}}.",
-      "mensual": "Te avisaremos el día {{dia}} de cada mes, a las {{hora}}.",
-      "privacidad": "El aviso nunca dice de qué hábito se trata ni nada de lo que escribes.",
-      "encender": "Encender los avisos",
-      "abrirAjustes": "Abrir los ajustes del teléfono",
-      "situacion": {
-        "porPedir": "Al guardar, el teléfono te pedirá permiso para avisarte. Solo lo usamos para los recordatorios que pongas tú.",
-        "apagados": "Ahora tienes los avisos apagados en QFaith. Enciéndelos para que este suene.",
-        "denegado": "Este teléfono no permite avisos de QFaith. Puedes permitirlos en sus ajustes.",
-        "silencio": "A esa hora no sonará: tu horario de silencio va de {{desde}} a {{hasta}}. Puedes elegir otra hora o cambiarlo en Perfil.",
-        "limite_zero": "Has elegido no recibir recordatorios de este tipo. Puedes cambiarlo en Perfil.",
-        "limite_one": "Tu máximo es {{count}} recordatorio al día y con este habría más, así que alguno no sonará.",
-        "limite_other": "Tu máximo es {{count}} recordatorios al día y con este habría más, así que alguno no sonará."
-      }
-    },
     "detalle": "Tu hábito",
     "dias": {
       "titulo": "Los días que lo hiciste",
@@ -453,6 +426,50 @@
       "anotados_other": "{{count}} días anotados",
       "enTotal_one": "{{count}} día en total, el {{fecha}}",
       "enTotal_other": "{{count}} días en total, desde el {{fecha}}"
+    }
+  },
+  "recordatorio": {
+    "titulo": "Recordármelo",
+    "hora": "¿A qué hora?",
+    "horaAyuda": "Por ejemplo, 8:30. Para la tarde, 20:30.",
+    "cuando": {
+      "titulo": "¿Cuándo?",
+      "cadaDia": "Cada día",
+      "algunosDias": "Algunos días",
+      "unDia": "Un día concreto"
+    },
+    "queDias": "¿Qué días?",
+    "queDia": "¿Qué día?",
+    "unica": "Te avisaremos una sola vez: el {{fecha}} a las {{hora}}.",
+    "diaria": "Te avisaremos cada día a las {{hora}}.",
+    "semanal": {
+      "1": "Te avisaremos cada lunes a las {{hora}}.",
+      "2": "Te avisaremos cada martes a las {{hora}}.",
+      "3": "Te avisaremos cada miércoles a las {{hora}}.",
+      "4": "Te avisaremos cada jueves a las {{hora}}.",
+      "5": "Te avisaremos cada viernes a las {{hora}}.",
+      "6": "Te avisaremos cada sábado a las {{hora}}.",
+      "7": "Te avisaremos cada domingo a las {{hora}}."
+    },
+    "variosDias": "Te avisaremos los días que elegiste, a las {{hora}}.",
+    "mensual": "Te avisaremos el día {{dia}} de cada mes, a las {{hora}}.",
+    "privacidad": "El aviso nunca dice de qué se trata ni nada de lo que escribes.",
+    "encender": "Encender los avisos",
+    "abrirAjustes": "Abrir los ajustes del teléfono",
+    "situacion": {
+      "porPedir": "Al guardar, el teléfono te pedirá permiso para avisarte. Solo lo usamos para los recordatorios que pongas tú.",
+      "apagados": "Ahora tienes los avisos apagados en QFaith. Enciéndelos para que este suene.",
+      "denegado": "Este teléfono no permite avisos de QFaith. Puedes permitirlos en sus ajustes.",
+      "pasado": "Ese momento ya ha pasado, así que no sonará. Puedes elegir otro.",
+      "silencio": "A esa hora no sonará: tu horario de silencio va de {{desde}} a {{hasta}}. Puedes elegir otra hora o cambiarlo en Perfil.",
+      "limite_zero": "Has elegido no recibir recordatorios de este tipo. Puedes cambiarlo en Perfil.",
+      "limite_one": "Tu máximo es {{count}} recordatorio al día y con este habría más, así que alguno no sonará.",
+      "limite_other": "Tu máximo es {{count}} recordatorios al día y con este habría más, así que alguno no sonará."
+    },
+    "errores": {
+      "hora": "Escribe una hora del día, como 8:30.",
+      "dias": "Elige al menos un día para el recordatorio.",
+      "fecha": "Elige qué día quieres el recordatorio."
     }
   },
   "biblia": {
@@ -1041,7 +1058,10 @@
       "nueva": "Añadir algo que quieras hacer",
       "campoTexto": "¿Qué vas a hacer?",
       "campoFecha": "¿Para cuándo?",
-      "sinFecha": "Sin fecha"
+      "sinFecha": "Sin fecha",
+      "verHechas_one": "Ver lo que ya hiciste ({{count}})",
+      "verHechas_other": "Ver lo que ya hiciste ({{count}})",
+      "ocultarHechas": "Ocultar lo que ya hiciste"
     },
     "errores": {
       "notaVacia": "Escribe algo antes de guardar.",
@@ -1059,7 +1079,8 @@
       "limiteAlcanzado": "Ya se alcanzó el límite de hoy.",
       "sinConsentimiento": "Hace falta tu permiso para estos avisos.",
       "desactivadas": "Tienes las notificaciones desactivadas.",
-      "horaInvalida": "La hora debe tener la forma HH:MM."
+      "horaInvalida": "La hora debe tener la forma HH:MM.",
+      "yaPaso": "Ese momento ya ha pasado."
     },
     "visible": {
       "generico": {
@@ -1403,6 +1424,7 @@
       "start_date": "Desde",
       "end_date": "Hasta",
       "reminder_time": "Hora del recordatorio",
+      "reminder_days": "Días del recordatorio",
       "is_active": "Activo",
       "completion_date": "Día",
       "completed": "Hecho",

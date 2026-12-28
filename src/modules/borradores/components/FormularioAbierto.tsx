@@ -39,6 +39,12 @@ export interface PropsFormularioAbierto<V, R> {
   readonly alTocar?: (sinGuardar: boolean) => void;
   /** Lo que se enseña si no se puede leer, en lugar del error. */
   readonly siFalla?: ReactNode;
+  /**
+   * Lo que se enseña si no está lo que se buscaba y tampoco hay nada a medias de ello:
+   * se borró, y quien toca un aviso o un resultado antiguo no lo sabe. Sin decirlo, se
+   * abre como uno nuevo.
+   */
+  readonly siNoEsta?: ReactNode;
   readonly children: (abierto: Abierto<V, R>) => ReactNode;
 }
 
@@ -48,7 +54,7 @@ interface Leido<V, R> {
 }
 
 export function FormularioAbierto<V, R>(props: PropsFormularioAbierto<V, R>) {
-  const { tipo, clave, esquema, registro, buscar, titulo, alVolver, siFalla } = props;
+  const { tipo, clave, esquema, registro, buscar, titulo, alVolver, siFalla, siNoEsta } = props;
   const repositorio = useRepositorioBorradores();
   const { usuarioId } = useSincronizacion();
 
@@ -71,6 +77,16 @@ export function FormularioAbierto<V, R>(props: PropsFormularioAbierto<V, R>) {
   }
   // Son milésimas: un indicador de carga solo parpadearía.
   if (lectura.data === undefined) return <PantallaBase titulo={titulo} {...salida} />;
+
+  const { registro: encontrado, borrador } = lectura.data;
+  const hayAlgo = encontrado !== undefined || borrador.contenido !== null || borrador.ilegible;
+  if (!hayAlgo && siNoEsta !== undefined) {
+    return (
+      <PantallaBase titulo={titulo} {...salida}>
+        {siNoEsta}
+      </PantallaBase>
+    );
+  }
 
   // Con la clave: lo que se congela dentro es de un registro, y pasar a otro sin
   // cerrar escribiría lo de uno sobre el otro.

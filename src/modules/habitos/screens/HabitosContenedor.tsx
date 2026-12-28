@@ -1,21 +1,14 @@
 // Contenedor del módulo: conecta las pantallas puras con los hooks.
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking } from 'react-native';
 
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
-import {
-  usePedirPermisoNotificaciones,
-  useSituacionDeAviso,
-} from '@modules/notificaciones/hooks/useRecordatorios';
-import { usePreferenciasDeAviso } from '@modules/notificaciones/services/contextoNotificaciones';
-import { useGuardarAjustes } from '@modules/perfil/hooks/usePerfil';
+import { useAvisosDelFormulario } from '@modules/notificaciones/hooks/useAvisosDelFormulario';
+import { recordatorioDeHabito } from '@modules/notificaciones/use-cases/recordatoriosDeHabitos';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
-import { SILENCIO_POR_DEFECTO, LIMITES_MAXIMOS } from '@shared/services/notificaciones/politica';
-import { aHora } from '@shared/services/notificaciones/programacion';
 
 import {
   useAlternarDia,
@@ -65,11 +58,7 @@ export function HabitosContenedor({ porSeguir, delAviso = null }: PropsHabitosCo
   const dias = useDiasCumplidos(vista.nombre === 'detalle' ? vista.habitoId : null);
   const eliminar = useEliminarHabito();
 
-  const situacionDe = useSituacionDeAviso();
-  const pedirPermiso = usePedirPermisoNotificaciones();
-  const preferencias = usePreferenciasDeAviso();
-  const ajustes = useGuardarAjustes();
-  const silencio = preferencias?.silencio ?? SILENCIO_POR_DEFECTO;
+  const { avisos, trasGuardar, olvidarFallo } = useAvisosDelFormulario();
 
   const abrir = (destino: Vista): void => {
     alternar.reset();
@@ -77,7 +66,7 @@ export function HabitosContenedor({ porSeguir, delAviso = null }: PropsHabitosCo
     setVista(destino);
   };
   const aLaLista = (): void => {
-    ajustes.reset();
+    olvidarFallo();
     alternar.reset();
     setVista({ nombre: 'lista' });
   };
@@ -143,7 +132,7 @@ export function HabitosContenedor({ porSeguir, delAviso = null }: PropsHabitosCo
   // Se vuelve a donde se estaba: al hábito, si se ha entrado a corregirlo.
   const suyo = vista.habito?.id;
   const volver = (): void => {
-    ajustes.reset();
+    olvidarFallo();
     setVista(suyo === undefined ? { nombre: 'lista' } : { nombre: 'detalle', habitoId: suyo });
   };
 
@@ -163,21 +152,10 @@ export function HabitosContenedor({ porSeguir, delAviso = null }: PropsHabitosCo
           guardando={guardar.isPending}
           alGuardar={async (borrador: BorradorHabito) => {
             const guardado = await guardar.mutateAsync(borrador);
-            // El hábito ya está guardado: diga lo que diga la persona, o falle el
-            // teléfono, no se pierde. El formulario ya ha explicado para qué es.
-            if (situacionDe(guardado) === 'porPedir') {
-              await pedirPermiso.mutateAsync().catch(() => undefined);
-            }
+            await trasGuardar(recordatorioDeHabito(guardado));
             volver();
           }}
-          avisos={{
-            situacionDe,
-            silencio: { desde: aHora(silencio.desdeMinuto), hasta: aHora(silencio.hastaMinuto) },
-            maximo: (preferencias?.limites ?? LIMITES_MAXIMOS).espiritualesAlDia,
-            error: falloDeLoUltimo([ajustes, 'errores.cambio']),
-            alEncender: () => ajustes.mutate({ notificaciones: true }),
-            alAbrirAjustes: () => void Linking.openSettings(),
-          }}
+          avisos={avisos}
           alCancelar={volver}
           {...(habito === undefined
             ? {}

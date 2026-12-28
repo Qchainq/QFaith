@@ -9,7 +9,9 @@
 // ni siquiera quien predicó.**
 import { z } from 'zod';
 
+import { comoSeEscribe, esquemaAvisoEscrito } from '@modules/notificaciones/models/aviso';
 import { esDia } from '@shared/i18n/calendario';
+import { avisoGuardado, type Aviso } from '@shared/services/notificaciones/aviso';
 
 export const ESTADOS_PUBLICACION = ['draft', 'published', 'archived'] as const;
 export type EstadoPublicacion = (typeof ESTADOS_PUBLICACION)[number];
@@ -44,16 +46,18 @@ export interface NotaSermon extends ContenidoNota {
 }
 
 /** Lo que viaja cifrado de una acción. El texto lo dice todo. */
-export const esquemaContenidoAccion = z.object({ texto: z.string().max(300) });
+export const esquemaContenidoAccion = z.object({
+  texto: z.string().max(300),
+  aviso: avisoGuardado,
+});
 
 export interface AccionSermon {
   readonly id: string;
   readonly notaId: string | null;
   readonly texto: string;
-  /** En claro: es lo que necesita un recordatorio para saber cuándo sonar. */
   readonly fechaLimite: string | null;
   readonly completadaEn: string | null;
-  readonly recordatorio: boolean;
+  readonly aviso: Aviso | null;
 }
 
 export interface BorradorNota extends ContenidoNota {
@@ -89,18 +93,58 @@ export const esquemaBorradorAccion = z.object({
 
 /** Con qué se abre el formulario de algo que proponerse, que no es el de una nota. */
 export const CLAVE_ACCION = 'accion';
+const DE_UNA_ACCION = `${CLAVE_ACCION}:`;
+
+export const claveDeAccion = (id: string): string => DE_UNA_ACCION + id;
+export const esClaveDeAccion = (clave: string): boolean =>
+  clave === CLAVE_ACCION || clave.startsWith(DE_UNA_ACCION);
+export const accionDeClave = (clave: string): string => clave.slice(DE_UNA_ACCION.length);
 
 /** Lo que hay en ese formulario, tal como se escribe. */
-export const esquemaFormularioAccion = z.object({ texto: z.string(), fecha: z.string() });
+export const esquemaFormularioAccion = z.object({
+  texto: z.string(),
+  fecha: z.string(),
+  aviso: esquemaAvisoEscrito,
+});
 
 export type FormularioAccion = z.infer<typeof esquemaFormularioAccion>;
+
+export function formularioDeAccion(accion: AccionSermon | undefined): FormularioAccion {
+  const fecha = accion?.fechaLimite ?? '';
+  return {
+    texto: accion?.texto ?? '',
+    fecha,
+    // Con un día puesto, lo natural es que se recuerde ese día.
+    aviso: comoSeEscribe(accion?.aviso ?? null, {
+      fecha,
+      cuando: fecha === '' ? 'cadaDia' : 'unDia',
+    }),
+  };
+}
+
+/**
+ * Cambia para cuándo es. Si el recordatorio iba a ser ese mismo día, va con él: si no,
+ * sonaría en el que se acaba de quitar.
+ */
+export function conFechaLimite(
+  { fecha: antes, aviso }: Pick<FormularioAccion, 'fecha' | 'aviso'>,
+  fecha: string,
+): Pick<FormularioAccion, 'fecha' | 'aviso'> {
+  if (aviso.fecha !== antes) return { fecha, aviso };
+  const propuesto = fecha === '' ? 'cadaDia' : 'unDia';
+  return {
+    fecha,
+    aviso: { ...aviso, fecha, cuando: aviso.activo ? aviso.cuando : propuesto },
+  };
+}
 
 export interface BorradorAccion {
   readonly id?: string;
   readonly notaId?: string | null;
   readonly texto: string;
   readonly fechaLimite?: string | null;
-  readonly recordatorio?: boolean;
+  /** `null` lo quita. Sin decirlo, se queda como estaba. */
+  readonly aviso?: Aviso | null;
 }
 
 /**
@@ -119,3 +163,9 @@ export function pendientesPrimero(acciones: readonly AccionSermon[]): readonly A
       return a.fechaLimite.localeCompare(b.fechaLimite);
     });
 }
+
+/** Las que ya se hicieron, la última primero. */
+export const yaHechas = (acciones: readonly AccionSermon[]): readonly AccionSermon[] =>
+  acciones
+    .filter((accion) => accion.completadaEn !== null)
+    .sort((a, b) => (b.completadaEn ?? '').localeCompare(a.completadaEn ?? ''));

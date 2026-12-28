@@ -2,7 +2,14 @@
 import type { FilaSermon } from '@shared/services/supabase/repositorioIglesia';
 
 import type { RepositorioSermones } from '../repositories/repositorioNotasSermon';
-import { pendientesPrimero, type AccionSermon, type NotaSermon } from '../models/sermon';
+import {
+  conFechaLimite,
+  formularioDeAccion,
+  pendientesPrimero,
+  yaHechas,
+  type AccionSermon,
+  type NotaSermon,
+} from '../models/sermon';
 import { aSermon, componer, guardarAccion, sueltas } from '../use-cases/gestionSermones';
 
 const accion = (
@@ -15,7 +22,7 @@ const accion = (
   texto: id,
   fechaLimite,
   completadaEn,
-  recordatorio: false,
+  aviso: null,
 });
 
 const nota = (id: string, sermonId: string | null): NotaSermon => ({
@@ -71,6 +78,66 @@ describe('orden de las acciones', () => {
     ]);
 
     expect(orden.map((a) => a.id)).toEqual(['pendiente']);
+  });
+});
+
+it('lo que ya se hizo va aparte, lo último primero', () => {
+  const hechas = yaHechas([
+    accion('antes', null, '2026-09-01T10:00:00.000Z'),
+    accion('por hacer', null),
+    accion('después', null, '2026-09-03T10:00:00.000Z'),
+  ]);
+  expect(hechas.map((a) => a.id)).toEqual(['después', 'antes']);
+});
+
+describe('el día que se elige y el del recordatorio', () => {
+  const nueva = formularioDeAccion(undefined);
+
+  it('al ponerle un día, se propone recordarlo ese día', () => {
+    expect(conFechaLimite(nueva, '2026-09-05')).toEqual({
+      fecha: '2026-09-05',
+      aviso: { ...nueva.aviso, activo: false, cuando: 'unDia', fecha: '2026-09-05' },
+    });
+  });
+
+  it('y al quitárselo queda como al principio', () => {
+    const conDia = conFechaLimite(nueva, '2026-09-05');
+    expect(conFechaLimite(conDia, '')).toEqual({ fecha: '', aviso: nueva.aviso });
+  });
+
+  it('si iba a sonar ese día, cambia con él', () => {
+    const aviso = { ...nueva.aviso, activo: true, cuando: 'unDia' as const, fecha: '2026-09-05' };
+    expect(conFechaLimite({ fecha: '2026-09-05', aviso }, '2026-09-07').aviso).toEqual({
+      ...aviso,
+      fecha: '2026-09-07',
+    });
+  });
+
+  it('si se eligió otro, o cada día, se respeta', () => {
+    const otro = { ...nueva.aviso, activo: true, cuando: 'unDia' as const, fecha: '2026-09-04' };
+    expect(conFechaLimite({ fecha: '2026-09-05', aviso: otro }, '2026-09-07').aviso).toBe(otro);
+
+    const cadaDia = { ...nueva.aviso, activo: true };
+    expect(conFechaLimite({ fecha: '', aviso: cadaDia }, '2026-09-07').aviso.cuando).toBe(
+      'cadaDia',
+    );
+  });
+
+  it('una guardada sin recordatorio propone su día, y con él enseña el suyo', () => {
+    const guardada = accion('a', '2026-09-05');
+    expect(formularioDeAccion(guardada).aviso).toMatchObject({
+      activo: false,
+      cuando: 'unDia',
+      fecha: '2026-09-05',
+    });
+    const aviso = { hora: '18:45', dias: [2], fecha: null };
+    expect(formularioDeAccion({ ...guardada, aviso }).aviso).toEqual({
+      activo: true,
+      hora: '18:45',
+      cuando: 'algunosDias',
+      dias: [2],
+      fecha: '',
+    });
   });
 });
 

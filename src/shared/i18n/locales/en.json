@@ -385,6 +385,8 @@
     "campoCategoria": "Category",
     "sinCategoria": "No category",
     "campoFrecuencia": "Frequency",
+    "campoDias": "Which days?",
+    "sinDias": "If you choose none, any day counts.",
     "hechoHoy": "Done today",
     "marcarHoy": "Mark today",
     "resumen_one": "{{count}} day in the last {{ventana}}",
@@ -416,35 +418,6 @@
       "fechaInvalida": "That date isn't valid.",
       "horaInvalida": "Write a time of day, like 8:30."
     },
-    "recordatorio": {
-      "titulo": "Remind me",
-      "hora": "At what time?",
-      "horaAyuda": "For example, 8:30. Use 20:30 for the evening.",
-      "diaria": "We'll remind you every day at {{hora}}.",
-      "semanal": {
-        "1": "We'll remind you every Monday at {{hora}}.",
-        "2": "We'll remind you every Tuesday at {{hora}}.",
-        "3": "We'll remind you every Wednesday at {{hora}}.",
-        "4": "We'll remind you every Thursday at {{hora}}.",
-        "5": "We'll remind you every Friday at {{hora}}.",
-        "6": "We'll remind you every Saturday at {{hora}}.",
-        "7": "We'll remind you every Sunday at {{hora}}."
-      },
-      "variosDias": "We'll remind you on the days you chose, at {{hora}}.",
-      "mensual": "We'll remind you on day {{dia}} of each month, at {{hora}}.",
-      "privacidad": "The reminder never says which habit it is or anything you write.",
-      "encender": "Turn on reminders",
-      "abrirAjustes": "Open phone settings",
-      "situacion": {
-        "porPedir": "When you save, your phone will ask for permission to remind you. We only use it for reminders you set yourself.",
-        "apagados": "Reminders are turned off in QFaith right now. Turn them on so this one can sound.",
-        "denegado": "This phone doesn't allow reminders from QFaith. You can allow them in its settings.",
-        "silencio": "It won't sound at that time: your quiet hours run from {{desde}} to {{hasta}}. You can pick another time or change them in Profile.",
-        "limite_zero": "You've chosen not to get reminders of this kind. You can change that in Profile.",
-        "limite_one": "Your maximum is {{count}} reminder a day and this would go over it, so one of them won't sound.",
-        "limite_other": "Your maximum is {{count}} reminders a day and this would go over it, so one of them won't sound."
-      }
-    },
     "detalle": "Your habit",
     "dias": {
       "titulo": "The days you did it",
@@ -453,6 +426,50 @@
       "anotados_other": "{{count}} days noted",
       "enTotal_one": "{{count}} day in total, on {{fecha}}",
       "enTotal_other": "{{count}} days in total, since {{fecha}}"
+    }
+  },
+  "recordatorio": {
+    "titulo": "Remind me",
+    "hora": "At what time?",
+    "horaAyuda": "For example, 8:30. Use 20:30 for the evening.",
+    "cuando": {
+      "titulo": "When?",
+      "cadaDia": "Every day",
+      "algunosDias": "Some days",
+      "unDia": "One particular day"
+    },
+    "queDias": "Which days?",
+    "queDia": "Which day?",
+    "unica": "We'll remind you just once: on {{fecha}} at {{hora}}.",
+    "diaria": "We'll remind you every day at {{hora}}.",
+    "semanal": {
+      "1": "We'll remind you every Monday at {{hora}}.",
+      "2": "We'll remind you every Tuesday at {{hora}}.",
+      "3": "We'll remind you every Wednesday at {{hora}}.",
+      "4": "We'll remind you every Thursday at {{hora}}.",
+      "5": "We'll remind you every Friday at {{hora}}.",
+      "6": "We'll remind you every Saturday at {{hora}}.",
+      "7": "We'll remind you every Sunday at {{hora}}."
+    },
+    "variosDias": "We'll remind you on the days you chose, at {{hora}}.",
+    "mensual": "We'll remind you on day {{dia}} of each month, at {{hora}}.",
+    "privacidad": "The reminder never says what it is about or anything you write.",
+    "encender": "Turn on reminders",
+    "abrirAjustes": "Open phone settings",
+    "situacion": {
+      "porPedir": "When you save, your phone will ask for permission to remind you. We only use it for reminders you set yourself.",
+      "apagados": "Reminders are turned off in QFaith right now. Turn them on so this one can sound.",
+      "denegado": "This phone doesn't allow reminders from QFaith. You can allow them in its settings.",
+      "pasado": "That moment has already gone by, so it won't sound. You can pick another one.",
+      "silencio": "It won't sound at that time: your quiet hours run from {{desde}} to {{hasta}}. You can pick another time or change them in Profile.",
+      "limite_zero": "You've chosen not to get reminders of this kind. You can change that in Profile.",
+      "limite_one": "Your maximum is {{count}} reminder a day and this would go over it, so one of them won't sound.",
+      "limite_other": "Your maximum is {{count}} reminders a day and this would go over it, so one of them won't sound."
+    },
+    "errores": {
+      "hora": "Write a time of day, like 8:30.",
+      "dias": "Choose at least one day for the reminder.",
+      "fecha": "Choose which day you want the reminder."
     }
   },
   "biblia": {
@@ -1041,7 +1058,10 @@
       "nueva": "Add something you want to do",
       "campoTexto": "What will you do?",
       "campoFecha": "By when?",
-      "sinFecha": "No date"
+      "sinFecha": "No date",
+      "verHechas_one": "See what you have done ({{count}})",
+      "verHechas_other": "See what you have done ({{count}})",
+      "ocultarHechas": "Hide what you have done"
     },
     "errores": {
       "notaVacia": "Write something before saving.",
@@ -1059,7 +1079,8 @@
       "limiteAlcanzado": "Today's limit has been reached.",
       "sinConsentimiento": "We need your permission for these alerts.",
       "desactivadas": "You have notifications turned off.",
-      "horaInvalida": "The time must look like HH:MM."
+      "horaInvalida": "The time must look like HH:MM.",
+      "yaPaso": "That moment has already gone by."
     },
     "visible": {
       "generico": {
@@ -1403,6 +1424,7 @@
       "start_date": "From",
       "end_date": "Until",
       "reminder_time": "Reminder time",
+      "reminder_days": "Reminder days",
       "is_active": "Active",
       "completion_date": "Day",
       "completed": "Done",

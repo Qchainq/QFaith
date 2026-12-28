@@ -141,7 +141,7 @@ it('la nota se abre y el subrayado lleva a su versículo; sin nada escrito no ha
   ]);
 });
 
-it('sermones: la nota se abre, la acción lleva a su lista y la hecha ya no está', async () => {
+it('sermones: la nota se abre, y la acción también, hecha o no', async () => {
   poner('sermon_notes', 'n1', { texto: 'Servir', destacados: ['mesa'] });
   poner(
     'sermon_actions',
@@ -155,7 +155,11 @@ it('sermones: la nota se abre, la acción lleva a su lista y la hecha ya no est�
       textos: ['Servir', 'mesa'],
       destino: { a: 'registro', tipo: 'sermon_notes', clave: 'n1' },
     },
-    { fecha: '2026-09-01', destino: { a: 'modulo', modulo: 'sermones' } },
+    {
+      fecha: '2026-09-01',
+      destino: { a: 'registro', tipo: 'sermon_actions', clave: 'accion:a1' },
+    },
+    { destino: { a: 'registro', tipo: 'sermon_actions', clave: 'accion:a2' } },
   ]);
 });
 

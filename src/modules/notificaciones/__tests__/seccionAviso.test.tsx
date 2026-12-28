@@ -1,0 +1,97 @@
+// Elegir cuándo se quiere un recordatorio: que se pueda usar, y que diga la verdad.
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { useState } from 'react';
+
+import en from '@shared/i18n/locales/en.json';
+import {
+  demasiadoPequenos,
+  interactivosDe,
+  sinNombre,
+  sinRol,
+} from '@shared/testing/accesibilidad';
+import { renderizar, usarIdioma } from '@shared/testing/renderizar';
+
+import { SeccionAviso } from '../components/SeccionAviso';
+import type { AvisosDelFormulario } from '../components/SeccionRecordatorio';
+import { comoSeEscribe } from '../models/aviso';
+import { pedidoDeOracion } from '../use-cases/recordatoriosConAviso';
+
+const situacionDe = jest.fn();
+const AVISOS: AvisosDelFormulario = {
+  situacionDe,
+  silencio: { desde: '22:00', hasta: '07:00' },
+  maximo: 3,
+  error: null,
+  alEncender: () => undefined,
+  alAbrirAjustes: () => undefined,
+};
+
+function Seccion() {
+  const [escrito, setEscrito] = useState(comoSeEscribe(null));
+  return (
+    <SeccionAviso
+      escrito={escrito}
+      pedidoDe={(aviso) => pedidoDeOracion('p1', aviso)}
+      avisos={AVISOS}
+      alCambiar={setEscrito}
+    />
+  );
+}
+
+const encender = (nombre: string): void =>
+  void fireEvent(screen.getByLabelText(nombre), 'valueChange', true);
+const pulsar = (name: string): void => void fireEvent.press(screen.getByRole('button', { name }));
+
+afterEach(() => act(() => usarIdioma('es')));
+
+beforeEach(() => {
+  situacionDe.mockReset();
+  situacionDe.mockReturnValue(null);
+});
+
+it('apagado no pregunta nada ni dice nada', () => {
+  renderizar(<Seccion />);
+  expect(screen.queryByText('¿Cuándo?')).toBeNull();
+  expect(situacionDe).not.toHaveBeenCalled();
+});
+
+it('mientras no se sepa cuándo, pregunta solo si se podría avisar', () => {
+  situacionDe.mockReturnValue('apagados');
+  renderizar(<Seccion />);
+  encender('Recordármelo');
+  pulsar('¿Cuándo?: Algunos días');
+  expect(situacionDe).toHaveBeenLastCalledWith(undefined);
+  // Que estén apagados se dice ya: no hace falta terminar de elegir.
+  expect(screen.getByRole('button', { name: 'Encender los avisos' })).toBeTruthy();
+  expect(screen.queryByText(/Te avisaremos/)).toBeNull();
+
+  pulsar('¿Qué días?: Martes');
+  expect(situacionDe).toHaveBeenLastCalledWith({
+    entidadId: 'p1',
+    categoria: 'oracion',
+    ruta: 'Oracion',
+    recordatorio: { minutoDelDia: 480, repeticion: { tipo: 'semanal', dias: [2] } },
+  });
+});
+
+it.each([
+  ['algunos días', '¿Cuándo?: Algunos días'],
+  ['un día concreto', '¿Cuándo?: Un día concreto'],
+])('con %s, todo se puede tocar y tiene nombre', (_caso, cuando) => {
+  const { UNSAFE_root } = renderizar(<Seccion />);
+  encender('Recordármelo');
+  pulsar(cuando);
+  const interactivos = interactivosDe(UNSAFE_root);
+  expect(sinNombre(interactivos)).toEqual([]);
+  expect(sinRol(interactivos)).toEqual([]);
+  expect(demasiadoPequenos(interactivos)).toEqual([]);
+});
+
+it('en inglés los días también', async () => {
+  await usarIdioma('en');
+  renderizar(<Seccion />);
+  encender('Remind me');
+  pulsar(`${en.recordatorio.cuando.titulo}: ${en.recordatorio.cuando.algunosDias}`);
+  pulsar(`${en.recordatorio.queDias}: Sunday`);
+  expect(screen.getByText(/every Sunday at 08:00/)).toBeTruthy();
+});

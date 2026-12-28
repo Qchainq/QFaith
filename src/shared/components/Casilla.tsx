@@ -15,49 +15,86 @@ export interface PropsCasilla {
   readonly detalle?: string;
   readonly marcada: boolean;
   readonly alCambiar: () => void;
+  /** Si además se puede abrir: se marca en el círculo y se abre en lo escrito. */
+  readonly alAbrir?: () => void;
 }
 
 const LADO = 28;
 
-export function Casilla({ etiqueta, detalle, marcada, alCambiar }: PropsCasilla) {
+export function Casilla({ etiqueta, detalle, marcada, alCambiar, alAbrir }: PropsCasilla) {
   const tema = useTema();
   const { fondo, color } = tema.colores.tintes.oliva;
-  return (
-    <Pulsable
-      onPress={alCambiar}
-      accessibilityRole="checkbox"
-      accessibilityLabel={etiqueta}
-      accessibilityState={{ checked: marcada }}
-      estiloInterior={{
-        flexDirection: 'row',
+  const comoCasilla = {
+    onPress: alCambiar,
+    accessibilityRole: 'checkbox',
+    accessibilityLabel: etiqueta,
+    accessibilityState: { checked: marcada },
+  } as const;
+  const fila = {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: tema.espaciado.md,
+    minHeight: AREA_TACTIL_MINIMA,
+    paddingVertical: tema.espaciado.sm,
+  } as const;
+
+  const circulo = (
+    <View
+      style={{
+        width: LADO,
+        height: LADO,
+        borderRadius: tema.radios.completo,
+        borderWidth: 1.5,
+        borderColor: marcada ? color : tema.colores.textoTenue,
+        backgroundColor: marcada ? fondo : 'transparent',
         alignItems: 'center',
-        gap: tema.espaciado.md,
-        minHeight: AREA_TACTIL_MINIMA,
-        paddingVertical: tema.espaciado.sm,
+        justifyContent: 'center',
       }}
     >
-      <View
-        style={{
-          width: LADO,
-          height: LADO,
-          borderRadius: tema.radios.completo,
-          borderWidth: 1.5,
-          borderColor: marcada ? color : tema.colores.textoTenue,
-          backgroundColor: marcada ? fondo : 'transparent',
-          alignItems: 'center',
+      {marcada ? <Icono nombre="hecho" color={color} tamano={17} /> : null}
+    </View>
+  );
+  const escrito = (
+    <View style={{ flex: 1 }}>
+      <Texto nivel="texto">{etiqueta}</Texto>
+      {detalle === undefined ? null : (
+        <Texto nivel="nota" tono="secundario">
+          {detalle}
+        </Texto>
+      )}
+    </View>
+  );
+
+  if (alAbrir === undefined) {
+    return (
+      <Pulsable {...comoCasilla} estiloInterior={fila}>
+        {circulo}
+        {escrito}
+      </Pulsable>
+    );
+  }
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <Pulsable
+        {...comoCasilla}
+        estiloInterior={{
+          minHeight: AREA_TACTIL_MINIMA,
+          minWidth: AREA_TACTIL_MINIMA,
           justifyContent: 'center',
         }}
       >
-        {marcada ? <Icono nombre="hecho" color={color} tamano={17} /> : null}
-      </View>
-      <View style={{ flex: 1 }}>
-        <Texto nivel="texto">{etiqueta}</Texto>
-        {detalle === undefined ? null : (
-          <Texto nivel="nota" tono="secundario">
-            {detalle}
-          </Texto>
-        )}
-      </View>
-    </Pulsable>
+        {circulo}
+      </Pulsable>
+      <Pulsable
+        onPress={alAbrir}
+        accessibilityLabel={etiqueta}
+        {...(detalle === undefined ? {} : { accessibilityHint: detalle })}
+        estilo={{ flex: 1 }}
+        estiloInterior={fila}
+      >
+        {escrito}
+        <Icono nombre="seguir" color={tema.colores.textoTenue} tamano={20} />
+      </Pulsable>
+    </View>
   );
 }

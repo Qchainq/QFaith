@@ -8,6 +8,7 @@ import type { ReactElement } from 'react';
 
 import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
 import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
+import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { OracionContenedor } from '@modules/oracion/screens/OracionContenedor';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 import {
@@ -15,6 +16,8 @@ import {
   type Sincronizacion,
 } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
+import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import {
   bloquear,
   desbloquear,
@@ -280,7 +283,11 @@ describe('de qué cuelgan', () => {
   });
 
   it('también en una petición y en un memorial', async () => {
-    const { unmount } = montar(<OracionContenedor />);
+    const { unmount } = montar(
+      <ProveedorNotificaciones servicio={crearServicioNotificaciones(puertoDePrueba().puerto)}>
+        <OracionContenedor />
+      </ProveedorNotificaciones>,
+    );
     await pulsar('Nueva petición');
     await escribir('¿Por qué quieres orar?', 'Por el viaje');
     alElegir(FOTO);

@@ -2,12 +2,14 @@
 //
 // Igual que en el Diario, lo que decide la privacidad es en qué lado de la
 // frontera cae cada campo. Aquí hay una diferencia importante: el **estado**
-// y la **categoría** viajan en claro, porque el servidor los necesita para
-// los recordatorios y para no descargar toda la vida de oración de alguien
-// cada vez. A cambio, son códigos cerrados, nunca texto de la persona.
+// y la **categoría** viajan en claro, para no descargar toda la vida de oración
+// de alguien cada vez. A cambio, son códigos cerrados, nunca texto de la persona.
+// Del recordatorio solo se dice que lo hay: cuándo suena va cifrado.
 import { z } from 'zod';
 
 import { CAMPOS_DE_ADJUNTOS } from '@modules/archivos/models/formulario';
+import { esquemaAvisoEscrito } from '@modules/notificaciones/models/aviso';
+import { avisoGuardado, type Aviso } from '@shared/services/notificaciones/aviso';
 
 /** Coincide con el enum `prayer_status` del esquema. */
 export const ESTADOS_PETICION = ['active', 'answered', 'archived'] as const;
@@ -37,6 +39,7 @@ export const esquemaContenidoPeticion = z.object({
   titulo: z.string().max(200),
   detalle: z.string(),
   personas: z.array(z.string().max(120)).max(50),
+  aviso: avisoGuardado,
 });
 
 export type ContenidoPeticion = z.infer<typeof esquemaContenidoPeticion>;
@@ -45,9 +48,6 @@ export interface Peticion extends ContenidoPeticion {
   readonly id: string;
   readonly estado: EstadoPeticion;
   readonly categoria: CategoriaPeticion | null;
-  readonly recordatorioActivo: boolean;
-  /** Instante UTC del próximo recordatorio, o null si no hay. */
-  readonly proximoRecordatorio: string | null;
   readonly respondidaEn: string | null;
   readonly archivadaEn: string | null;
   readonly creadaEn: string;
@@ -72,16 +72,17 @@ export const esquemaFormularioPeticion = z.object({
   categoria: z.enum(CATEGORIAS_PETICION).nullable(),
   /** Un avance escrito que todavía no se ha anotado. */
   avance: z.string(),
+  aviso: esquemaAvisoEscrito,
   ...CAMPOS_DE_ADJUNTOS,
 });
 
 export type FormularioPeticion = z.infer<typeof esquemaFormularioPeticion>;
 
-export interface BorradorPeticion extends ContenidoPeticion {
+export interface BorradorPeticion extends Omit<ContenidoPeticion, 'aviso'> {
   readonly id?: string;
   readonly categoria?: CategoriaPeticion | null;
-  readonly recordatorioActivo?: boolean;
-  readonly proximoRecordatorio?: string | null;
+  /** `null` lo quita. Sin decirlo, se queda como estaba. */
+  readonly aviso?: Aviso | null;
 }
 
 export const esquemaBorradorPeticion = z.object({

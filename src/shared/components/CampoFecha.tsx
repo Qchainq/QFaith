@@ -33,7 +33,7 @@ export interface PropsCampoFecha {
   readonly obligatoria?: boolean;
 }
 
-/** Va directamente dentro de `Desplazable`, que es quien lo trae entero a la vista. */
+/** Va directamente dentro de `Desplazable` o de un `Tramo`, que lo traen entero a la vista. */
 export function CampoFecha({
   etiqueta,
   valor,

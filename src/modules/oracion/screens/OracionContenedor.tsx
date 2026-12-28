@@ -10,6 +10,9 @@ import { CompartirContenedor } from '@modules/iglesia/screens/CompartirContenedo
 import { BotonMemorial } from '@modules/memorial/components/BotonMemorial';
 import type { BorradorMemorial, Memorial } from '@modules/memorial/models/memorial';
 import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
+import { useAvisosDelFormulario } from '@modules/notificaciones/hooks/useAvisosDelFormulario';
+import { recordatorioDePeticion } from '@modules/notificaciones/use-cases/recordatoriosConAviso';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { cargaFallida } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
 
@@ -57,6 +60,7 @@ export function OracionContenedor({ porSeguir, alRegresar }: PropsOracionContene
   const cambiarEstado = useCambiarEstadoPeticion();
   const eliminar = useEliminarPeticion();
   const anotar = useAnotarAvance();
+  const { avisos, trasGuardar, olvidarFallo } = useAvisosDelFormulario();
 
   // Los avances cuelgan de una petición ya guardada. Con la lista abierta o
   // creando una nueva no hay a qué colgarlos, y la consulta queda vacía.
@@ -69,7 +73,10 @@ export function OracionContenedor({ porSeguir, alRegresar }: PropsOracionContene
   });
   useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
 
-  const volver = (): void => setVista({ nombre: 'lista' });
+  const volver = (): void => {
+    olvidarFallo();
+    setVista({ nombre: 'lista' });
+  };
   const abrir = (peticion: Peticion): void =>
     setVista({ nombre: 'escribir', clave: peticion.id, peticion });
 
@@ -115,6 +122,11 @@ export function OracionContenedor({ porSeguir, alRegresar }: PropsOracionContene
       titulo={t('oracion.titulo')}
       alVolver={volver}
       alTocar={setSinGuardar}
+      siNoEsta={
+        vista.clave === CLAVE_NUEVO ? undefined : (
+          <EstadoVacio icono="oracion" mensaje={t('notificaciones.apertura.noExiste')} />
+        )
+      }
     >
       {({ registro, aMedias }) => {
         // Al marcarla como respondida se sigue en ella: lo que se abrió ya no es
@@ -130,9 +142,10 @@ export function OracionContenedor({ porSeguir, alRegresar }: PropsOracionContene
             {(conEllos) => (
               <PantallaPeticion
                 {...conEllos}
+                avisos={avisos}
                 guardando={guardar.isPending}
                 alGuardar={async (borrador: BorradorPeticion) => {
-                  await guardar.mutateAsync(borrador);
+                  await trasGuardar(recordatorioDePeticion(await guardar.mutateAsync(borrador)));
                   // Lo nuevo queda arriba, y se vuelve a verlo.
                   if (peticion === undefined) sitio.current = 0;
                   volver();

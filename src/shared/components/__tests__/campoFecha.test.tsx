@@ -1,7 +1,7 @@
 // Elegir un día tocándolo, sea de esta semana o de hace cuarenta años.
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { AccessibilityInfo, Keyboard, ScrollView, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 
 import es from '@shared/i18n/locales/es.json';
 import {
@@ -13,7 +13,7 @@ import {
 import { renderizar, usarIdioma } from '@shared/testing/renderizar';
 
 import { CampoFecha } from '../CampoFecha';
-import { Desplazable } from '../Desplazable';
+import { Desplazable, Tramo } from '../Desplazable';
 import { ContextoHuecos } from '../huecos';
 
 const { calendario } = es;
@@ -324,6 +324,33 @@ describe('al abrirse, se ve entero', () => {
     colocar(400, 700);
 
     expect(bajar.mock.calls).toEqual([[{ y: 384, animated: true }]]);
+  });
+
+  it('dentro de un trozo, cuenta desde donde está el trozo', () => {
+    renderizar(
+      <ContextoHuecos value={{ lateral: 24, reservado: 100, accion: 0 }}>
+        <Desplazable>
+          <Tramo>
+            <Tramo>
+              <Campo />
+            </Tramo>
+          </Tramo>
+        </Desplazable>
+      </ContextoHuecos>,
+    );
+    const cuerpo = screen.UNSAFE_getByType(ScrollView);
+    const bajar = jest.spyOn(cuerpo.instance as ScrollView, 'scrollTo').mockReturnValue();
+    fireEvent(cuerpo, 'layout', { nativeEvent: { layout: { height: 600 } } });
+    const [fuera, dentro] = screen
+      .UNSAFE_getAllByType(Tramo)
+      .map((tramo) => tramo.findByType(View));
+    fireEvent(fuera!, 'layout', { nativeEvent: { layout: { y: 300, height: 100 } } });
+    fireEvent(dentro!, 'layout', { nativeEvent: { layout: { y: 60, height: 90 } } });
+    abrir();
+    colocar(40, 450);
+
+    // A 400 del principio, como si no hubiera trozos.
+    expect(bajar.mock.calls).toEqual([[{ y: 366, animated: true }]]);
   });
 
   it('al cerrarlo tampoco se mueve', () => {

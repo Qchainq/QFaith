@@ -10,7 +10,9 @@ import * as AlmacenSeguro from 'expo-secure-store';
 import { AppState } from 'react-native';
 
 import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
+import { crearRepositorioOracion } from '@modules/oracion/repositories/repositorioOracion';
 import type { Ajustes } from '@modules/perfil/models/perfil';
+import { crearRepositorioSermones } from '@modules/sermones/repositories/repositorioNotasSermon';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
@@ -279,6 +281,112 @@ describe('un hábito con recordatorio acaba programado', () => {
   });
 });
 
+describe('una oración y un propósito también', () => {
+  const AVISO = { hora: '09:00', dias: [1, 4], fecha: null };
+  const dependencias = (almacen: AlmacenLocal) => ({
+    motor: crearMotorSincronizacion({
+      almacen,
+      remoto: crearServidorEnMemoria(),
+      usuarioId: USUARIO,
+      dispositivoId: 'dispositivo-1',
+    }),
+    almacen,
+    usuarioId: USUARIO,
+    claveHash: () => clavesDerivadas().claveHash,
+  });
+  const oracionDe = (almacen: AlmacenLocal) =>
+    crearRepositorioOracion({
+      ...dependencias(almacen),
+      claveOracion: () => claveDeDominio('oracion'),
+    });
+  const sermonesDe = (almacen: AlmacenLocal) =>
+    crearRepositorioSermones({
+      ...dependencias(almacen),
+      claveSermon: () => claveDeDominio('notaSermon'),
+    });
+
+  it('cada uno con su día, su hora y a dónde lleva, y nada de lo escrito', async () => {
+    const almacen = crearAlmacenEnMemoria();
+    const { puerto, programados } = puertoDePrueba();
+    await crearHabito({ almacen, titulo: 'Leer', hora: '08:00' });
+    const { id: peticionId } = await oracionDe(almacen).guardar({
+      titulo: 'Por la salud de Marta',
+      detalle: '',
+      personas: ['Marta'],
+      aviso: AVISO,
+    });
+    const { id: accionId } = await sermonesDe(almacen).guardarAccion({
+      texto: 'Llamar a mi hermano',
+      aviso: { hora: '18:45', dias: [], fecha: '2999-01-02' },
+    });
+
+    await montar({
+      notificacionesActivas: true,
+      puerto,
+      almacen,
+      ajustes: { detalleNotificacion: 'area' },
+    });
+    await screen.findByText('montado');
+    await waitFor(() => expect(programados.size).toBe(4));
+
+    const avisos = [...programados.values()];
+    const jueves = { tipo: 'semanal', dia: 4 };
+    expect(avisos.filter(({ entidadId }) => entidadId === peticionId)).toEqual([
+      expect.objectContaining({ minutoDelDia: 540, cadencia: { tipo: 'semanal', dia: 1 } }),
+      expect.objectContaining({ minutoDelDia: 540, cadencia: jueves, ruta: 'Oracion' }),
+    ]);
+    expect(avisos.find(({ entidadId }) => entidadId === accionId)).toMatchObject({
+      minutoDelDia: 18 * 60 + 45,
+      cadencia: { tipo: 'unica', fecha: '2999-01-02' },
+      ruta: 'Sermones',
+      claveTitulo: 'notificaciones.visible.sermon.titulo',
+    });
+    expect(JSON.stringify(avisos)).not.toMatch(/Marta|hermano/);
+  });
+
+  it('de la respondida y de lo ya hecho no se avisa', async () => {
+    const almacen = crearAlmacenEnMemoria();
+    const { puerto, programados } = puertoDePrueba();
+    await crearHabito({ almacen, titulo: 'Leer', hora: '08:00' });
+    const oracion = oracionDe(almacen);
+    const { id } = await oracion.guardar({
+      titulo: 'Uno',
+      detalle: '',
+      personas: [],
+      aviso: AVISO,
+    });
+    await oracion.cambiarEstado(id, 'answered');
+    const sermones = sermonesDe(almacen);
+    const accion = await sermones.guardarAccion({ texto: 'Dos', aviso: AVISO });
+    await sermones.alternarHecha(accion.id, '2026-09-01T10:00:00.000Z');
+
+    await montar({ notificacionesActivas: true, puerto, almacen });
+    await screen.findByText('montado');
+    await waitFor(() => expect(programados.size).toBe(1));
+  });
+
+  it('si no caben todos, los hábitos van antes', async () => {
+    const almacen = crearAlmacenEnMemoria();
+    const { puerto, programados } = puertoDePrueba();
+    await sermonesDe(almacen).guardarAccion({ texto: 'Llamar', aviso: AVISO });
+    await oracionDe(almacen).guardar({ titulo: 'Uno', detalle: '', personas: [], aviso: AVISO });
+    await crearHabito({ almacen, titulo: 'Leer', hora: '08:00' });
+
+    await montar({
+      notificacionesActivas: true,
+      puerto,
+      almacen,
+      ajustes: { maxEspiritualesAlDia: 2 },
+    });
+    await screen.findByText('montado');
+    await waitFor(() => expect(programados.size).toBe(3));
+    expect([...new Set([...programados.values()].map(({ ruta }) => ruta))]).toEqual([
+      'Habitos',
+      'Oracion',
+    ]);
+  });
+});
+
 describe('no saber no es lo mismo que «ninguno»', () => {
   /** Tiempo de sobra para que un efecto que no debía correr haya corrido. */
   const esperar = () => act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
@@ -297,6 +405,22 @@ describe('no saber no es lo mismo que «ninguno»', () => {
     const { puerto, almacen, programados } = await conUnoPuesto();
 
     await montar({ notificacionesActivas: undefined, puerto, almacen });
+    await screen.findByText('montado');
+    await esperar();
+
+    expect([...programados.keys()]).toEqual(['de-antes']);
+  });
+
+  it.each(['prayers', 'sermon_actions'])('si falta por leer %s, no se toca nada', async (tipo) => {
+    const { puerto, almacen, programados } = await conUnoPuesto();
+    const listar = almacen.listar.bind(almacen);
+    jest
+      .spyOn(almacen, 'listar')
+      .mockImplementation((cual, ...resto) =>
+        cual === tipo ? new Promise(() => undefined) : listar(cual, ...resto),
+      );
+
+    await montar({ notificacionesActivas: true, puerto, almacen });
     await screen.findByText('montado');
     await esperar();
 

@@ -13,6 +13,8 @@
 // calcula el conjunto que debería existir y se cancela lo que sobra. Una API
 // de añadir y quitar deja restos en cuanto alguien se olvida de una llamada, y
 // los restos aquí son avisos que suenan cuando ya no tocaba.
+import { diaDeLaSemanaDe } from '@shared/i18n/calendario';
+
 import type { AvisoTocado } from './aperturaDeNotificacion';
 import { contenidoVisible, DETALLE_POR_DEFECTO, type Detalle } from './contenidoVisible';
 import {
@@ -24,7 +26,7 @@ import {
   type HorarioSilencio,
   type Limites,
 } from './politica';
-import { MINUTOS_POR_DIA, type DiaSemana, type Recordatorio } from './programacion';
+import { instanteDe, MINUTOS_POR_DIA, type DiaSemana, type Recordatorio } from './programacion';
 import type {
   AvisoProgramable,
   Cadencia,
@@ -76,13 +78,44 @@ function cadenciasDe({ repeticion }: Recordatorio): readonly Cadencia[] {
 }
 
 /**
- * Días de la semana en que puede sonar.
+ * Cuántos suenan cada día, para no pasar del máximo.
  *
- * Uno mensual cuenta en todos: el día 15 cae cada mes en uno distinto, y el
- * máximo diario es una promesa que se hace a la persona, no una media.
+ * Uno mensual cuenta en toda la semana: el día 15 cae cada mes en uno distinto, y
+ * el máximo diario es una promesa que se hace a la persona, no una media. El de un
+ * solo día cuenta en ese, y no en todos los martes.
  */
-const diasDe = ({ repeticion }: Recordatorio): readonly DiaSemana[] =>
-  repeticion.tipo === 'semanal' ? repeticion.dias : TODA_LA_SEMANA;
+function crearCuenta() {
+  const porDia = new Map<DiaSemana, number>();
+  const porFecha = new Map<string, number>();
+  const masUno = <C>(cuenta: Map<C, number>, cual: C) =>
+    cuenta.set(cual, (cuenta.get(cual) ?? 0) + 1);
+
+  const enUnDia = (dia: DiaSemana): number => {
+    const sueltos = [...porFecha].filter(([fecha]) => diaDeLaSemanaDe(fecha) === dia);
+    return (porDia.get(dia) ?? 0) + Math.max(0, ...sueltos.map(([, cuantos]) => cuantos));
+  };
+  const diasDe = ({ repeticion }: Recordatorio): readonly DiaSemana[] =>
+    repeticion.tipo === 'semanal' ? repeticion.dias : TODA_LA_SEMANA;
+
+  return {
+    /** Los que ya sonarían el día en que más coinciden con este. */
+    yaHay(recordatorio: Recordatorio): number {
+      const { repeticion } = recordatorio;
+      if (repeticion.tipo !== 'unica') return Math.max(0, ...diasDe(recordatorio).map(enUnDia));
+      const { fecha } = repeticion;
+      return (porDia.get(diaDeLaSemanaDe(fecha)) ?? 0) + (porFecha.get(fecha) ?? 0);
+    },
+    anotar(recordatorio: Recordatorio): void {
+      const { repeticion } = recordatorio;
+      if (repeticion.tipo === 'unica') masUno(porFecha, repeticion.fecha);
+      else for (const dia of diasDe(recordatorio)) masUno(porDia, dia);
+    },
+  };
+}
+
+/** Lo que suena una sola vez, cuando ya no va a sonar. */
+const yaPaso = ({ repeticion, minutoDelDia }: Recordatorio, ahora: Date): boolean =>
+  repeticion.tipo === 'unica' && instanteDe(repeticion.fecha, minutoDelDia) <= ahora;
 
 /**
  * Identificador estable de un aviso.
@@ -109,8 +142,9 @@ const identificadorDe = (entidadId: string, cadencia: Cadencia): string =>
 export function decidirAvisos(
   pedidos: readonly RecordatorioPedido[],
   preferencias: Preferencias,
+  ahora: Date = new Date(),
 ): readonly Decision[] {
-  const espiritualesPorDia = new Map<DiaSemana, number>();
+  const cuenta = crearCuenta();
 
   return pedidos.map((pedido) => {
     const { categoria, entidadId, recordatorio, ruta } = pedido;
@@ -119,7 +153,10 @@ export function decidirAvisos(
       return { pedido, avisos: [], motivo: 'notificaciones.errores.horaInvalida' };
     }
 
-    const dias = diasDe(recordatorio);
+    if (yaPaso(recordatorio, ahora)) {
+      return { pedido, avisos: [], motivo: 'notificaciones.errores.yaPaso' };
+    }
+
     const visible = contenidoVisible(categoria, preferencias.detalle);
     const veredicto = puedeEnviarse({
       categoria,
@@ -132,7 +169,7 @@ export function decidirAvisos(
       silencio: preferencias.silencio,
       limites: preferencias.limites,
       consumo: {
-        espiritualesHoy: Math.max(0, ...dias.map((dia) => espiritualesPorDia.get(dia) ?? 0)),
+        espiritualesHoy: cuenta.yaHay(recordatorio),
         // Nadie programa todavía resúmenes ni promocionales.
         resumenesHoy: 0,
         promocionalesEstaSemana: 0,
@@ -148,9 +185,7 @@ export function decidirAvisos(
       };
     }
 
-    if (esEspiritual(categoria)) {
-      for (const dia of dias) espiritualesPorDia.set(dia, (espiritualesPorDia.get(dia) ?? 0) + 1);
-    }
+    if (esEspiritual(categoria)) cuenta.anotar(recordatorio);
 
     return {
       pedido,

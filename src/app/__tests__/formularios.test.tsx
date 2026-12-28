@@ -9,11 +9,12 @@ import { PantallaCapitulo } from '@modules/biblia/screens/PantallaCapitulo';
 import { PantallaEntradaDiario } from '@modules/diario/screens/PantallaEntradaDiario';
 import { PantallaHabito } from '@modules/habitos/screens/PantallaHabito';
 import { PantallaEditarMemorial } from '@modules/memorial/screens/PantallaEditarMemorial';
+import type { AvisosDelFormulario } from '@modules/notificaciones/components/SeccionRecordatorio';
 import type { Peticion } from '@modules/oracion/models/peticion';
 import { PantallaPeticion } from '@modules/oracion/screens/PantallaPeticion';
 import { PantallaEditarPerfil } from '@modules/perfil/screens/PantallaEditarPerfil';
 import { PantallaEditarNota } from '@modules/sermones/screens/PantallaEditarNota';
-import { PantallaNuevaAccion } from '@modules/sermones/screens/PantallaNuevaAccion';
+import { PantallaAccion } from '@modules/sermones/screens/PantallaAccion';
 import { diaDe } from '@shared/i18n/fechas';
 import es from '@shared/i18n/locales/es.json';
 import { elegirDia } from '@shared/testing/calendario';
@@ -22,6 +23,15 @@ import { renderizar } from '@shared/testing/renderizar';
 const salir = jest.fn();
 const nada = async (): Promise<void> => undefined;
 
+const AVISOS: AvisosDelFormulario = {
+  situacionDe: () => null,
+  silencio: { desde: '22:00', hasta: '07:00' },
+  maximo: 3,
+  error: null,
+  alEncender: () => undefined,
+  alAbrirAjustes: () => undefined,
+};
+
 const PETICION: Peticion = {
   id: 'p1',
   titulo: 'Por el viaje',
@@ -29,8 +39,7 @@ const PETICION: Peticion = {
   personas: [],
   estado: 'active',
   categoria: null,
-  recordatorioActivo: false,
-  proximoRecordatorio: null,
+  aviso: null,
   respondidaEn: null,
   archivadaEn: null,
   creadaEn: '2026-08-03T10:00:00.000Z',
@@ -51,6 +60,7 @@ const { diario, memorial, habitos, sermones, perfil, oracion, biblia } = es;
 const peticion = (
   <PantallaPeticion
     peticion={PETICION}
+    avisos={AVISOS}
     alGuardar={nada}
     alCancelar={salir}
     alCambiarEstado={async () => salir()}
@@ -85,20 +95,7 @@ const FORMULARIOS: readonly {
   },
   {
     nombre: 'hábitos',
-    pantalla: (
-      <PantallaHabito
-        alGuardar={nada}
-        alCancelar={salir}
-        avisos={{
-          situacionDe: () => null,
-          silencio: { desde: '22:00', hasta: '07:00' },
-          maximo: 3,
-          error: null,
-          alEncender: () => undefined,
-          alAbrirAjustes: () => undefined,
-        }}
-      />
-    ),
+    pantalla: <PantallaHabito alGuardar={nada} alCancelar={salir} avisos={AVISOS} />,
     cambios: [
       escribir(habitos.campoTitulo),
       escribir(habitos.campoDescripcion),
@@ -127,7 +124,7 @@ const FORMULARIOS: readonly {
   },
   {
     nombre: 'acción de sermón',
-    pantalla: <PantallaNuevaAccion alGuardar={nada} alCancelar={salir} />,
+    pantalla: <PantallaAccion avisos={AVISOS} alGuardar={nada} alCancelar={salir} />,
     cambios: [
       escribir(sermones.acciones.campoTexto),
       {

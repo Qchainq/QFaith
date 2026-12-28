@@ -95,7 +95,8 @@ export function crearRepositorioSermones(dependencias: DependenciasRepositorioSe
       texto: contenido.data.texto,
       fechaLimite: textoONulo(registro.metadatos.due_date),
       completadaEn: textoONulo(registro.metadatos.completed_at),
-      recordatorio: registro.metadatos.reminder_enabled === true,
+      // Como en las oraciones: si lo que se ve dice que no hay, no lo hay.
+      aviso: registro.metadatos.reminder_enabled === true ? contenido.data.aviso : null,
     };
   }
 
@@ -153,26 +154,45 @@ export function crearRepositorioSermones(dependencias: DependenciasRepositorioSe
     return registros.map(aAccion).filter((accion): accion is AccionSermon => accion !== null);
   }
 
+  async function obtenerAccion(id: string): Promise<AccionSermon | null> {
+    const registro = await obtenerVigente(almacen, TIPO_ACCION, id);
+    return registro === null ? null : aAccion(registro);
+  }
+
+  /** Las que tienen que avisar. No se abre ninguna otra. */
+  async function listarAccionesConAviso(): Promise<readonly AccionSermon[]> {
+    return (await almacen.listar(TIPO_ACCION))
+      .filter(
+        ({ metadatos }) =>
+          metadatos.reminder_enabled === true && textoONulo(metadatos.completed_at) === null,
+      )
+      .map(aAccion)
+      .filter((accion) => accion !== null);
+  }
+
   async function guardarAccion(borrador: BorradorAccion): Promise<AccionSermon> {
     const id = borrador.id ?? generarUuid();
-    const registroPrevio =
-      borrador.id === undefined ? null : await obtenerVigente(almacen, TIPO_ACCION, id);
-    const existente = registroPrevio === null ? null : aAccion(registroPrevio);
+    const existente = borrador.id === undefined ? null : await obtenerAccion(borrador.id);
+    // `null` es que se ha quitado. Lo que no se dice se queda como estaba.
+    const aviso = borrador.aviso === undefined ? (existente?.aviso ?? null) : borrador.aviso;
 
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: TIPO_ACCION,
-      sobre: sobreDe(esquemaContenidoAccion.parse({ texto: borrador.texto }), TIPO_ACCION, id),
+      sobre: sobreDe(
+        esquemaContenidoAccion.parse({ texto: borrador.texto, aviso }),
+        TIPO_ACCION,
+        id,
+      ),
       metadatos: {
         sermon_note_id: borrador.notaId ?? existente?.notaId ?? null,
-        // `null` es que se ha quitado. Lo que no se dice se queda como estaba.
         due_date:
           borrador.fechaLimite === undefined
             ? (existente?.fechaLimite ?? null)
             : borrador.fechaLimite,
         // Editar el texto no marca ni desmarca: para eso está `alternarHecha`.
         completed_at: existente?.completadaEn ?? null,
-        reminder_enabled: borrador.recordatorio ?? existente?.recordatorio ?? false,
+        reminder_enabled: aviso !== null,
       },
     });
 
@@ -195,7 +215,7 @@ export function crearRepositorioSermones(dependencias: DependenciasRepositorioSe
         sermon_note_id: actual.notaId,
         due_date: actual.fechaLimite,
         completed_at: actual.completadaEn === null ? ahora : null,
-        reminder_enabled: actual.recordatorio,
+        reminder_enabled: actual.aviso !== null,
       },
     });
 
@@ -212,6 +232,8 @@ export function crearRepositorioSermones(dependencias: DependenciasRepositorioSe
     guardarNota,
     eliminarNota,
     listarAcciones,
+    obtenerAccion,
+    listarAccionesConAviso,
     guardarAccion,
     alternarHecha,
     eliminarAccion,

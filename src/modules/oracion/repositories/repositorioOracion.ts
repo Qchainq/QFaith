@@ -13,6 +13,7 @@ import { obtenerVigente } from '@shared/database/lecturaVigente';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
+import type { Aviso } from '@shared/services/notificaciones/aviso';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
 import {
@@ -91,10 +92,11 @@ export function crearRepositorioOracion(dependencias: DependenciasRepositorioOra
     return {
       id: registro.id,
       ...contenido.data,
+      // Dos teléfonos pueden haber cambiado cada uno una cosa. Manda lo que se ve:
+      // si dice que no hay recordatorio, no lo hay.
+      aviso: registro.metadatos.reminder_enabled === true ? contenido.data.aviso : null,
       estado: esEstado(estado) ? estado : 'active',
       categoria: esCategoria(categoria) ? categoria : null,
-      recordatorioActivo: registro.metadatos.reminder_enabled === true,
-      proximoRecordatorio: textoONulo(registro.metadatos.next_reminder_at),
       respondidaEn: textoONulo(registro.metadatos.answered_at),
       archivadaEn: textoONulo(registro.metadatos.archived_at),
       creadaEn: registro.creadoEn,
@@ -121,8 +123,7 @@ export function crearRepositorioOracion(dependencias: DependenciasRepositorioOra
   function metadatosDe(peticion: {
     readonly estado: EstadoPeticion;
     readonly categoria: CategoriaPeticion | null;
-    readonly recordatorioActivo: boolean;
-    readonly proximoRecordatorio: string | null;
+    readonly aviso: Aviso | null;
     readonly respondidaEn: string | null;
     readonly archivadaEn: string | null;
   }): Record<string, string | number | boolean | null> {
@@ -132,8 +133,9 @@ export function crearRepositorioOracion(dependencias: DependenciasRepositorioOra
       // acto voluntario y explícito, nunca un efecto secundario de guardar.
       visibility: 'private',
       category_code: peticion.categoria,
-      reminder_enabled: peticion.recordatorioActivo,
-      next_reminder_at: peticion.proximoRecordatorio,
+      reminder_enabled: peticion.aviso !== null,
+      // Avisa el teléfono. Cuándo ora una persona no es asunto del servidor.
+      next_reminder_at: null,
       answered_at: peticion.respondidaEn,
       archived_at: peticion.archivadaEn,
     };
@@ -159,6 +161,19 @@ export function crearRepositorioOracion(dependencias: DependenciasRepositorioOra
     return { peticiones, ilegibles };
   }
 
+  /**
+   * Las que tienen que avisar. Se miran al arrancar la aplicación, y por eso no se
+   * abre ninguna otra.
+   */
+  async function listarConAviso(): Promise<readonly Peticion[]> {
+    return (await almacen.listar(TIPO_PETICION))
+      .filter(
+        ({ metadatos }) => metadatos.reminder_enabled === true && metadatos.status === 'active',
+      )
+      .map(aPeticion)
+      .filter((peticion) => peticion !== null);
+  }
+
   async function obtener(id: string): Promise<Peticion | null> {
     const registro = await obtenerVigente(almacen, TIPO_PETICION, id);
     return registro === null ? null : aPeticion(registro);
@@ -168,10 +183,13 @@ export function crearRepositorioOracion(dependencias: DependenciasRepositorioOra
     const id = borrador.id ?? generarUuid();
     const existente = borrador.id === undefined ? null : await obtener(borrador.id);
 
+    // `null` es que se ha quitado. Lo que no se dice se queda como estaba.
+    const aviso = borrador.aviso === undefined ? (existente?.aviso ?? null) : borrador.aviso;
     const contenido = esquemaContenidoPeticion.parse({
       titulo: borrador.titulo,
       detalle: borrador.detalle,
       personas: borrador.personas,
+      aviso,
     });
 
     const registro = await motor.registrarCambioLocal({
@@ -187,14 +205,10 @@ export function crearRepositorioOracion(dependencias: DependenciasRepositorioOra
         // Editar el texto no cambia el estado: para eso están `responder` y
         // `archivar`, que son decisiones distintas.
         estado: existente?.estado ?? 'active',
-        // `null` es «sin categoría». Lo que no se dice se queda como estaba.
+        // Aquí `null` es «sin categoría».
         categoria:
           borrador.categoria === undefined ? (existente?.categoria ?? null) : borrador.categoria,
-        recordatorioActivo: borrador.recordatorioActivo ?? existente?.recordatorioActivo ?? false,
-        proximoRecordatorio:
-          borrador.proximoRecordatorio === undefined
-            ? (existente?.proximoRecordatorio ?? null)
-            : borrador.proximoRecordatorio,
+        aviso,
         respondidaEn: existente?.respondidaEn ?? null,
         archivadaEn: existente?.archivadaEn ?? null,
       }),
@@ -225,8 +239,7 @@ export function crearRepositorioOracion(dependencias: DependenciasRepositorioOra
       metadatos: metadatosDe({
         estado,
         categoria: actual.categoria,
-        recordatorioActivo: actual.recordatorioActivo,
-        proximoRecordatorio: actual.proximoRecordatorio,
+        aviso: actual.aviso,
         respondidaEn: estado === 'answered' ? (actual.respondidaEn ?? instante) : null,
         archivadaEn: estado === 'archived' ? (actual.archivadaEn ?? instante) : null,
       }),
@@ -272,7 +285,16 @@ export function crearRepositorioOracion(dependencias: DependenciasRepositorioOra
       .sort((a, b) => b.creadoEn.localeCompare(a.creadoEn));
   }
 
-  return { listar, obtener, guardar, cambiarEstado, eliminar, anotarAvance, listarAvances };
+  return {
+    listar,
+    listarConAviso,
+    obtener,
+    guardar,
+    cambiarEstado,
+    eliminar,
+    anotarAvance,
+    listarAvances,
+  };
 }
 
 export type RepositorioOracion = ReturnType<typeof crearRepositorioOracion>;

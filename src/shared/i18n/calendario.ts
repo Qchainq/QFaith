@@ -23,6 +23,10 @@ export function esDia(valor: string): boolean {
   return !Number.isNaN(fecha.getTime()) && comoDia(fecha) === valor;
 }
 
+/** De 1, lunes, a 7, domingo (ISO 8601). Para JavaScript el domingo es 0. */
+export const diaDeLaSemanaDe = (dia: string): number =>
+  new Date(`${dia}T00:00:00.000Z`).getUTCDay() || 7;
+
 export const mesDe = (dia: string): Mes => ({
   ano: Number(dia.slice(0, 4)),
   mes: Number(dia.slice(5, 7)),
@@ -71,6 +75,8 @@ export interface EscrituraDelCalendario {
   readonly nombreDelMes: (mes: number) => string;
   /** «Dic». */
   readonly mesCorto: (mes: number) => string;
+  /** «Lunes», de 1 a 7: el 7 es domingo (ISO 8601). */
+  readonly diaDeLaSemana: (dia: number) => string;
   /** «L», «M», «X»…, empezando por el que toque. */
   readonly inicialesDeLaSemana: (empieza: number) => readonly string[];
 }
@@ -90,6 +96,7 @@ export function escrituraDelCalendario(idioma: string): EscrituraDelCalendario {
   const mes = escritor({ month: 'long', year: 'numeric' });
   const nombreDelMes = escritor({ month: 'long' });
   const mesCorto = escritor({ month: 'short' });
+  const diaDeLaSemana = escritor({ weekday: 'long' });
   const inicial = escritor({ weekday: 'narrow' });
 
   return {
@@ -98,6 +105,7 @@ export function escrituraDelCalendario(idioma: string): EscrituraDelCalendario {
     nombreDelMes: (cual) => nombreDelMes(enUtc(2026, cual)),
     mesCorto: (cual) => mesCorto(enUtc(2026, cual)),
     // El 1 de febrero de 2026 es domingo.
+    diaDeLaSemana: (cual) => diaDeLaSemana(enUtc(2026, 2, 1 + cual)),
     inicialesDeLaSemana: (empieza) =>
       Array.from({ length: 7 }, (_, i) => inicial(enUtc(2026, 2, 1 + ((empieza + i) % 7)))),
   };

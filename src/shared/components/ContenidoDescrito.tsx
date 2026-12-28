@@ -7,22 +7,39 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Texto } from '@shared/components/Texto';
+import { escrituraDelCalendario } from '@shared/i18n/calendario';
 import { fechaLegible } from '@shared/i18n/fechas';
-import type { Dato, Descripcion } from '@shared/services/contenido/describirContenido';
+import type {
+  Dato,
+  Descripcion,
+  ValorVisible,
+} from '@shared/services/contenido/describirContenido';
 import { referenciaLegible } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 /** «Categoría: Familia», en el idioma de la persona. */
 export function textoDelDato(t: TFunction, idioma: string, { campo, valor }: Dato): string {
-  const leido =
-    valor.clase === 'literal'
-      ? valor.texto
-      : valor.clase === 'fecha'
-        ? fechaLegible(valor.dia, idioma)
-        : valor.clase === 'vacio'
-          ? t('contenido.sinPoner')
-          : t(valor.clave, { defaultValue: valor.siFalta });
-  return t('contenido.dato', { campo: t(`contenido.campos.${campo}`), valor: leido });
+  return t('contenido.dato', {
+    campo: t(`contenido.campos.${campo}`),
+    valor: valorLegible(t, idioma, valor),
+  });
+}
+
+function valorLegible(t: TFunction, idioma: string, valor: ValorVisible): string {
+  switch (valor.clase) {
+    case 'literal':
+      return valor.texto;
+    case 'fecha':
+      return fechaLegible(valor.dia, idioma);
+    case 'vacio':
+      return t('contenido.sinPoner');
+    case 'dias':
+      return valor.dias.length === 0
+        ? t('recordatorio.cuando.cadaDia')
+        : valor.dias.map(escrituraDelCalendario(idioma).diaDeLaSemana).join(', ');
+    case 'clave':
+      return t(valor.clave, { defaultValue: valor.siFalta });
+  }
 }
 
 export interface PropsContenidoDescrito {

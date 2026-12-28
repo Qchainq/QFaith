@@ -7,9 +7,11 @@ import {
   derivarClaves,
   generarClaveMaestra,
 } from '@shared/services/crypto/servicioCriptografia';
+import * as cifrado from '@shared/services/crypto/servicioCriptografia';
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 
+import { esquemaContenidoPeticion } from '../models/peticion';
 import {
   crearRepositorioOracion,
   TIPO_AVANCE,
@@ -52,6 +54,8 @@ const BORRADOR = {
   personas: ['Marta Ruiz', 'su madre'],
   categoria: 'salud' as const,
 };
+
+const AVISO = { hora: '06:15', dias: [1, 4], fecha: null };
 
 describe('privacidad', () => {
   it('ni el texto ni los nombres salen del sobre', async () => {
@@ -130,21 +134,16 @@ describe('ciclo de vida', () => {
 
   it('la categoría y el recordatorio se pueden quitar, y no se van solos', async () => {
     const { repositorio } = montar();
-    const cuando = '2026-09-05T10:00:00.000Z';
-    const { id } = await guardarPeticion(repositorio, {
-      ...BORRADOR,
-      recordatorioActivo: true,
-      proximoRecordatorio: cuando,
-    });
+    const { id } = await guardarPeticion(repositorio, { ...BORRADOR, aviso: AVISO });
     const { categoria: _, ...sinDecirla } = BORRADOR;
 
     await expect(guardarPeticion(repositorio, { ...sinDecirla, id })).resolves.toMatchObject({
       categoria: BORRADOR.categoria,
-      proximoRecordatorio: cuando,
+      aviso: AVISO,
     });
     await expect(
-      guardarPeticion(repositorio, { ...BORRADOR, id, categoria: null, proximoRecordatorio: null }),
-    ).resolves.toMatchObject({ categoria: null, proximoRecordatorio: null });
+      guardarPeticion(repositorio, { ...BORRADOR, id, categoria: null, aviso: null }),
+    ).resolves.toMatchObject({ categoria: null, aviso: null });
   });
 
   it('editar el texto no cambia el estado', async () => {
@@ -167,6 +166,81 @@ describe('ciclo de vida', () => {
     const { peticiones } = await repositorio.listar();
 
     expect(peticiones.map((p) => p.titulo)).toEqual(['Activa', 'Respondida']);
+  });
+});
+
+describe('el recordatorio', () => {
+  it('el servidor sabe que lo hay, y no cuándo ora esa persona', async () => {
+    const { repositorio, almacen } = montar();
+
+    const { id } = await repositorio.guardar({ ...BORRADOR, aviso: AVISO });
+
+    const registro = await almacen.obtener(TIPO_PETICION, id);
+    expect(registro?.metadatos).toMatchObject({ reminder_enabled: true, next_reminder_at: null });
+    expect(JSON.stringify(registro)).not.toContain('06:15');
+    await expect(repositorio.obtener(id)).resolves.toMatchObject({ aviso: AVISO });
+  });
+
+  it('sigue puesto al responderla y al volver a activarla', async () => {
+    const { repositorio, almacen } = montar();
+    const { id } = await repositorio.guardar({ ...BORRADOR, aviso: AVISO });
+
+    await expect(repositorio.cambiarEstado(id, 'answered')).resolves.toMatchObject({
+      aviso: AVISO,
+    });
+    expect((await almacen.obtener(TIPO_PETICION, id))?.metadatos.reminder_enabled).toBe(true);
+  });
+
+  it('si otro teléfono lo ha apagado, está apagado', async () => {
+    // Los cambios de dos teléfonos se juntan dato a dato: puede quedar escrito
+    // cuándo sonaba y, a la vez, que ya no.
+    const { repositorio, almacen, motor } = montar();
+    const { id } = await repositorio.guardar({ ...BORRADOR, aviso: AVISO });
+    const { sobre, metadatos } = (await almacen.obtener(TIPO_PETICION, id))!;
+    await motor.registrarCambioLocal({
+      id,
+      tipoEntidad: TIPO_PETICION,
+      sobre,
+      metadatos: { ...metadatos, reminder_enabled: false },
+    });
+
+    await expect(repositorio.obtener(id)).resolves.toMatchObject({ aviso: null });
+  });
+
+  it('para avisar solo se abren las activas que lo tienen', async () => {
+    const { repositorio, almacen, motor } = montar();
+    const conEl = await repositorio.guardar({ ...BORRADOR, aviso: AVISO });
+    const respondida = await repositorio.guardar({ ...BORRADOR, aviso: AVISO });
+    await repositorio.cambiarEstado(respondida.id, 'answered');
+    await repositorio.guardar(BORRADOR);
+    // Una que no se puede abrir no se lleva por delante a las demás.
+    const { sobre, metadatos } = (await almacen.obtener(TIPO_PETICION, conEl.id))!;
+    await motor.registrarCambioLocal({
+      id: 'rota',
+      tipoEntidad: TIPO_PETICION,
+      sobre,
+      metadatos,
+    });
+
+    const listar = jest.spyOn(cifrado, 'descifrar');
+    const conAviso = await repositorio.listarConAviso();
+    expect(conAviso.map(({ id }) => id)).toEqual([conEl.id]);
+    expect(listar).toHaveBeenCalledTimes(2);
+    listar.mockRestore();
+  });
+
+  it.each([
+    ['no lo trae', undefined],
+    ['no se entiende', { hora: '25:00', dias: [], fecha: null }],
+    ['es de un día que no existe', { hora: '08:00', dias: [], fecha: '2026-02-30' }],
+  ])('si lo guardado %s, la petición se abre sin él', (_caso, aviso) => {
+    const leida = esquemaContenidoPeticion.parse({
+      titulo: 'Por el viaje',
+      detalle: '',
+      personas: [],
+      ...(aviso === undefined ? {} : { aviso }),
+    });
+    expect(leida).toEqual({ titulo: 'Por el viaje', detalle: '', personas: [], aviso: null });
   });
 });
 

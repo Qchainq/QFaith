@@ -46,7 +46,7 @@ export const GRUPO_POR_TIPO: Readonly<Record<TipoContenido, Grupo | null>> = {
 export type Destino =
   | {
       readonly a: 'registro';
-      readonly tipo: Exclude<Pendiente['tipo'], 'spiritual_pulses' | 'habits' | 'sermon_actions'>;
+      readonly tipo: Exclude<Pendiente['tipo'], 'spiritual_pulses' | 'habits'>;
       readonly clave: string;
     }
   | {
