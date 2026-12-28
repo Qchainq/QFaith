@@ -42,6 +42,7 @@ export interface PropsPantallaPerfil {
   readonly alAbrirSuscripcion: () => void;
   readonly alAbrirPorDecidir: () => void;
   readonly alAbrirPapelera: () => void;
+  readonly alAbrirAyuda: () => void;
   readonly alCerrarSesion: () => void;
   /** Inyectable para que la prueba no dependa del día en que se ejecute. */
   readonly ahora?: Date;
@@ -64,6 +65,7 @@ export function PantallaPerfil({
   alAbrirSuscripcion,
   alAbrirPorDecidir,
   alAbrirPapelera,
+  alAbrirAyuda,
   alCerrarSesion,
   ahora = new Date(),
 }: PropsPantallaPerfil) {
@@ -165,6 +167,7 @@ export function PantallaPerfil({
             titulo={t('papelera.titulo')}
             alPulsar={alAbrirPapelera}
           />
+          <Fila icono="ayuda" titulo={t('ayuda.titulo')} alPulsar={alAbrirAyuda} />
         </GrupoFilas>
 
         <GrupoFilas>

@@ -17,6 +17,7 @@ acaba en el teléfono de cada persona. Ahí solo puede ir lo que ya es público:
 | `EXPO_PUBLIC_SUPABASE_URL` | Dirección del proyecto |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Clave publicable. La protege RLS, no el secreto |
 | `EXPO_PUBLIC_ENTORNO` | `development`, `staging` o `production` |
+| `EXPO_PUBLIC_CORREO_AYUDA` | A dónde escribe quien necesita ayuda. Sin ella, la pantalla de Ayuda no ofrece escribir |
 
 Van en `.env.local`, que `.gitignore` ya excluye. `.env.example` documenta los
 nombres y nunca lleva valores.

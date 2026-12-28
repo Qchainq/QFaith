@@ -34,6 +34,10 @@ const esquemaConfiguracion = z.object({
     // Y si aun así no vuelve la red, cada cuánto se prueba.
     insistirMs: z.number().int().positive(),
   }),
+  ayuda: z.object({
+    // A dónde escribe quien necesita ayuda. Sin él, no se ofrece escribir.
+    correo: z.email().nullable(),
+  }),
   borradores: z.object({
     // Lo que se escribe tarda como mucho esto en quedar a salvo.
     esperaMs: z.number().int().positive(),
@@ -76,6 +80,10 @@ function leerConfiguracion(): Configuracion {
       vigenciaMs: 24 * 60 * 60 * 1000,
       esperaMs: 1000,
       insistirMs: 60 * 1000,
+    },
+    ayuda: {
+      // Una variable sin rellenar llega vacía.
+      correo: process.env.EXPO_PUBLIC_CORREO_AYUDA || null,
     },
     borradores: {
       esperaMs: 1000,

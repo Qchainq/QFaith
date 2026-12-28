@@ -71,6 +71,8 @@ const DIBUJOS = {
   adjuntar: 'paperclip',
   audio: 'headphones',
   documento: 'file-text',
+  ayuda: 'help-circle',
+  idea: 'edit',
 } as const;
 
 export type NombreIcono = keyof typeof DIBUJOS;

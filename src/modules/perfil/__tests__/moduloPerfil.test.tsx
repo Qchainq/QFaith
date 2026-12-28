@@ -201,6 +201,14 @@ describe('portada', () => {
     expect(await screen.findByText('Ana')).toBeTruthy();
   });
 
+  it('se llega a la ayuda, y se vuelve', async () => {
+    montar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Ayuda' }));
+    expect(await screen.findByText('¿Quién puede leer lo que escribo?')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    expect(await screen.findByText('Ana')).toBeTruthy();
+  });
+
   it('cerrar sesión avisa a quien descarta las claves', async () => {
     const cerrar = jest.fn();
     montar(cerrar);

@@ -1487,5 +1487,94 @@
     "yaExiste": "Ya tienes uno igual, así que no hace falta restaurarlo.",
     "yaNoEsta": "Ya no estaba en la papelera.",
     "error": "No pudimos restaurarlo. Sigue en la papelera: puedes intentarlo de nuevo."
+  },
+  "ayuda": {
+    "titulo": "Ayuda",
+    "temas": {
+      "urgente": "Si lo estás pasando mal",
+      "privacidad": "Tu privacidad",
+      "telefono": "Tu contraseña y tu teléfono",
+      "guardado": "Lo que guardas",
+      "avisos": "Recordatorios",
+      "cuenta": "Tu cuenta"
+    },
+    "preguntas": {
+      "ahora": {
+        "pregunta": "Necesito hablar con alguien ahora",
+        "respuesta": "Llama a un servicio de emergencias de tu país, o escribe o llama a una persona de confianza que pueda acompañarte hoy. Si hay peligro inmediato, busca ayuda médica ya. QFaith no puede sustituir a una persona a tu lado, y aquí nadie está leyendo lo que escribes."
+      },
+      "quienLee": {
+        "pregunta": "¿Quién puede leer lo que escribo?",
+        "respuesta": "Solo tú. Se cifra en tu teléfono antes de salir de él, y nosotros no tenemos la llave. Únicamente sale lo que tú decidas: lo que compartes con alguien de tu iglesia, las conversaciones que permites enviar a la IA y la copia que te lleves."
+      },
+      "iglesia": {
+        "pregunta": "¿Qué puede ver mi iglesia?",
+        "respuesta": "El nombre con el que entraste, los grupos y eventos a los que te apuntas y las oraciones que compartas, que solo reciben las personas a quienes se las envías. Tu diario, tus notas, tu memorial, lo que hablas con la IA y el resto de tus oraciones no puede verlos nadie, tampoco quienes la dirigen."
+      },
+      "ia": {
+        "pregunta": "¿Qué pasa con lo que hablo con la IA?",
+        "respuesta": "Para responderte hay que enviar esa conversación al proveedor de la IA, y solo se hace si lo permites. No se envía nada más de lo que tienes aquí. Puede equivocarse, y nunca habla en nombre de Dios."
+      },
+      "arca": {
+        "pregunta": "¿Qué es el Arca?",
+        "respuesta": "Un sitio aparte para lo más íntimo de tu diario. Te pediremos identificarte cada vez que abras algo de ahí, y en la lista solo se ve el día."
+      },
+      "olvide": {
+        "pregunta": "He olvidado mi contraseña",
+        "respuesta": "Cierra la sesión y pulsa «Olvidé mi contraseña» en este mismo teléfono: te enviaremos un código y lo que escribiste seguirá aquí. En un teléfono nuevo te pediremos también la anterior, porque es la que abre lo que ya habías escrito. Sin ella y sin el teléfono de antes, nadie podrá abrirlo, tampoco nosotros."
+      },
+      "estreno": {
+        "pregunta": "Estreno teléfono",
+        "respuesta": "Instala QFaith y entra con tu correo y tu contraseña: lo que haya en tu copia en la nube aparecerá allí. Antes, mira en el Perfil del teléfono de siempre que no quede nada por sincronizar."
+      },
+      "perdido": {
+        "pregunta": "He perdido el teléfono",
+        "respuesta": "Entra en QFaith desde otro y, en Perfil, abre «Dispositivos» y retira el acceso al que perdiste. Si crees que alguien puede conocer tu contraseña, cámbiala también."
+      },
+      "sinConexion": {
+        "pregunta": "¿Funciona sin Internet?",
+        "respuesta": "Sí. Lo que escribes se guarda primero en tu teléfono y se sincroniza cuando hay conexión. La Biblia se puede descargar para leerla sin conexión, y los planes que has empezado también se quedan en tu teléfono. La IA, la iglesia y algunos cambios de tu cuenta sí la necesitan."
+      },
+      "aSalvo": {
+        "pregunta": "¿Cómo sé que está a salvo?",
+        "respuesta": "En Perfil, debajo de tu correo, verás cuándo se sincronizó por última vez, o si queda algo que solo está en este teléfono."
+      },
+      "borrado": {
+        "pregunta": "He eliminado algo sin querer",
+        "respuesta": "Mira en Perfil, en «Papelera». Lo que eliminas espera ahí 30 días y se puede restaurar."
+      },
+      "llevar": {
+        "pregunta": "¿Puedo llevarme lo que he escrito?",
+        "respuesta": "Sí, cuando quieras. En Perfil, «Llevarte tu contenido» prepara una copia que puedes abrir con otros programas."
+      },
+      "noLlegan": {
+        "pregunta": "No me llegan los recordatorios",
+        "respuesta": "Comprueba que estén encendidos en Perfil, en «Configuración», y que los ajustes de tu teléfono permitan los avisos de QFaith. En las horas sin avisos no suenan, y tampoco cuando ya han llegado los que pediste como mucho al día."
+      },
+      "eliminar": {
+        "pregunta": "¿Cómo elimino mi cuenta?",
+        "respuesta": "En Perfil, en «Eliminar la cuenta». Tendrás 30 días para cambiar de idea. Después se borra todo y no se puede recuperar, así que llévate antes lo que quieras conservar."
+      }
+    },
+    "contacto": {
+      "titulo": "Escríbenos",
+      "descripcion": "Se abrirá tu aplicación de correo. Un correo no va cifrado como lo que guardas aquí: no hace falta que cuentes nada íntimo.",
+      "motivos": {
+        "pregunta": "Hacer una pregunta",
+        "error": "Contar un error",
+        "idea": "Proponer una mejora"
+      },
+      "asuntos": {
+        "pregunta": "Una pregunta sobre QFaith",
+        "error": "Un error en QFaith",
+        "idea": "Una idea para QFaith"
+      },
+      "cuerpoDelError": "¿Qué estabas haciendo?\n\n\n¿Qué ha pasado?\n\n\nQFaith {{version}} · {{sistema}}",
+      "sinCorreo": "No hemos podido abrir una aplicación de correo en este teléfono. Puedes escribirnos a {{correo}}.",
+      "copiar": "Copiar la dirección",
+      "copiada": "Copiada",
+      "sinCopiar": "No hemos podido copiarla."
+    },
+    "version": "QFaith {{version}} · {{sistema}}"
   }
 }

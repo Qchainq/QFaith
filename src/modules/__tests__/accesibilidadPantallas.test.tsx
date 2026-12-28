@@ -11,6 +11,7 @@
 import { screen } from '@testing-library/react-native';
 
 import { PantallaCambiarContrasena } from '@modules/autenticacion/screens/PantallaCambiarContrasena';
+import { AyudaContenedor } from '@modules/ayuda/screens/AyudaContenedor';
 import { BibliaContenedor } from '@modules/biblia/screens/BibliaContenedor';
 import { BibliotecaContenedor } from '@modules/biblioteca-vida/screens/BibliotecaContenedor';
 import { BusquedaContenedor } from '@modules/busqueda/screens/BusquedaContenedor';
@@ -121,6 +122,7 @@ const PANTALLAS = [
   ],
   ['Exportar', () => <ExportarContenedor alVolver={() => undefined} />],
   ['Suscripción', () => <SuscripcionContenedor alVolver={() => undefined} />],
+  ['Ayuda', () => <AyudaContenedor correo="ayuda@ejemplo.invalid" alVolver={() => undefined} />],
 ] as const;
 
 beforeEach(() => {

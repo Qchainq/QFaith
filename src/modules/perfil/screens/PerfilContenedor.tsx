@@ -10,6 +10,7 @@ import {
   type PropsPantallaCambiarContrasena,
 } from '@modules/autenticacion/screens/PantallaCambiarContrasena';
 import type { AccionesDelCambioDeCorreo } from '@modules/autenticacion/screens/PantallaCambiarCorreo';
+import { AyudaContenedor } from '@modules/ayuda/screens/AyudaContenedor';
 import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContenedor';
 import { PapeleraContenedor } from '@modules/papelera/screens/PapeleraContenedor';
 import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
@@ -49,7 +50,8 @@ type Vista =
   | 'exportar'
   | 'suscripcion'
   | 'porDecidir'
-  | 'papelera';
+  | 'papelera'
+  | 'ayuda';
 
 export interface PropsPerfilContenedor {
   /** Inyectable para las pruebas: evita depender de la red. */
@@ -150,6 +152,8 @@ export function PerfilContenedor({
     return <PapeleraContenedor alVolver={volver} {...conAhora} />;
   }
 
+  if (vista === 'ayuda') return <AyudaContenedor alVolver={volver} />;
+
   if (vista === 'dispositivos') {
     return (
       <PantallaDispositivos
@@ -224,6 +228,7 @@ export function PerfilContenedor({
       alAbrirSuscripcion={() => setVista('suscripcion')}
       alAbrirPorDecidir={() => setVista('porDecidir')}
       alAbrirPapelera={() => setVista('papelera')}
+      alAbrirAyuda={() => setVista('ayuda')}
       alCerrarSesion={() => alCerrarSesion?.()}
       {...conAhora}
     />

@@ -1487,5 +1487,94 @@
     "yaExiste": "You already have an identical one, so there is no need to restore it.",
     "yaNoEsta": "It was no longer in the trash.",
     "error": "We couldn’t restore it. It is still in the trash: you can try again."
+  },
+  "ayuda": {
+    "titulo": "Help",
+    "temas": {
+      "urgente": "If you're going through a hard time",
+      "privacidad": "Your privacy",
+      "telefono": "Your password and your phone",
+      "guardado": "What you keep here",
+      "avisos": "Reminders",
+      "cuenta": "Your account"
+    },
+    "preguntas": {
+      "ahora": {
+        "pregunta": "I need to talk to someone now",
+        "respuesta": "Call an emergency service in your country, or message or call someone you trust who can be with you today. If there's immediate danger, get medical help now. QFaith can't replace a person by your side, and nobody here is reading what you write."
+      },
+      "quienLee": {
+        "pregunta": "Who can read what I write?",
+        "respuesta": "Only you. It's encrypted on your phone before it leaves it, and we don't have the key. The only things that go out are the ones you decide: what you share with someone in your church, the conversations you allow to be sent to the AI, and any copy you take with you."
+      },
+      "iglesia": {
+        "pregunta": "What can my church see?",
+        "respuesta": "The name you joined with, the groups and events you sign up for, and the prayers you share, which only reach the people you send them to. Your journal, your notes, your memorial, what you talk about with the AI and the rest of your prayers can't be seen by anyone, including those who lead it."
+      },
+      "ia": {
+        "pregunta": "What happens to what I tell the AI?",
+        "respuesta": "To answer you, that conversation has to be sent to the AI provider, and only if you allow it. Nothing else you keep here is sent. It can be wrong, and it never speaks for God."
+      },
+      "arca": {
+        "pregunta": "What is the Ark?",
+        "respuesta": "A separate place for the most personal parts of your journal. We'll ask you to identify yourself every time you open something there, and the list only shows the day."
+      },
+      "olvide": {
+        "pregunta": "I forgot my password",
+        "respuesta": "Sign out and tap “I forgot my password” on this same phone: we'll send you a code, and what you wrote will still be here. On a new phone we'll also ask for the previous one, because it's what opens what you had already written. Without it and without your old phone, nobody can open it, not even us."
+      },
+      "estreno": {
+        "pregunta": "I have a new phone",
+        "respuesta": "Install QFaith and sign in with your email and password: whatever is in your cloud copy will appear there. Before that, check in the Profile of your old phone that nothing is left to sync."
+      },
+      "perdido": {
+        "pregunta": "I lost my phone",
+        "respuesta": "Sign in to QFaith from another one and, in Profile, open “Devices” and remove access from the one you lost. If you think someone may know your password, change it too."
+      },
+      "sinConexion": {
+        "pregunta": "Does it work without Internet?",
+        "respuesta": "Yes. What you write is saved on your phone first and syncs when there's a connection. The Bible can be downloaded to read it offline, and the plans you've started also stay on your phone. The AI, the church and some account changes do need a connection."
+      },
+      "aSalvo": {
+        "pregunta": "How do I know it's safe?",
+        "respuesta": "In Profile, below your email, you'll see when it last synced, or whether something is only on this phone."
+      },
+      "borrado": {
+        "pregunta": "I deleted something by mistake",
+        "respuesta": "Look in Profile, under “Trash”. What you delete waits there for 30 days and can be restored."
+      },
+      "llevar": {
+        "pregunta": "Can I take what I have written with me?",
+        "respuesta": "Yes, whenever you want. In Profile, “Take your content with you” prepares a copy you can open with other programs."
+      },
+      "noLlegan": {
+        "pregunta": "I'm not getting my reminders",
+        "respuesta": "Check that they're turned on in Profile, under “Settings”, and that your phone settings allow QFaith notifications. They stay silent during your quiet hours, and also once you've received the most you asked for in a day."
+      },
+      "eliminar": {
+        "pregunta": "How do I delete my account?",
+        "respuesta": "In Profile, under “Delete account”. You'll have 30 days to change your mind. After that everything is erased and can't be recovered, so take what you want to keep with you first."
+      }
+    },
+    "contacto": {
+      "titulo": "Write to us",
+      "descripcion": "Your email app will open. An email isn't encrypted like what you keep here: there's no need to share anything personal.",
+      "motivos": {
+        "pregunta": "Ask a question",
+        "error": "Report a problem",
+        "idea": "Suggest an improvement"
+      },
+      "asuntos": {
+        "pregunta": "A question about QFaith",
+        "error": "A problem in QFaith",
+        "idea": "An idea for QFaith"
+      },
+      "cuerpoDelError": "What were you doing?\n\n\nWhat happened?\n\n\nQFaith {{version}} · {{sistema}}",
+      "sinCorreo": "We couldn't open an email app on this phone. You can write to us at {{correo}}.",
+      "copiar": "Copy the address",
+      "copiada": "Copied",
+      "sinCopiar": "We couldn't copy it."
+    },
+    "version": "QFaith {{version}} · {{sistema}}"
   }
 }
