@@ -123,6 +123,16 @@ export function medidaDe(ancho: number, alto: number): MedidaPantalla {
  */
 export const BARRA_PESTANAS = { alto: 66, margenLateral: espaciado.md } as const;
 
-/** Cuánto se levanta del borde, según la franja que reserve el sistema. */
+/** Desde aquí, la franja son los botones de Android. La de gestos no llega a 40. */
+const FRANJA_CON_BOTONES = 40;
+
+/**
+ * Cuánto se levanta del borde, según la franja que reserve el sistema.
+ *
+ * Donde solo hay una raya para los gestos, la barra puede entrar un poco en ella.
+ * Sobre los botones de Android no: taparía lo que se pulsa.
+ */
 export const separacionDeLaBarra = (franjaDelSistema: number): number =>
-  Math.max(espaciado.sm + espaciado.xs, franjaDelSistema - espaciado.sm);
+  franjaDelSistema >= FRANJA_CON_BOTONES
+    ? franjaDelSistema + espaciado.sm
+    : Math.max(espaciado.sm + espaciado.xs, franjaDelSistema - espaciado.sm);

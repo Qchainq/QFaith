@@ -2,7 +2,13 @@
 // pasar en cada una. Se prueban tamaños reales con nombre y no números
 // redondos: un `medidaDe(1000, 800)` no dice si alguien miró alguna vez una
 // tableta, y un iPhone SE sí existe y sigue vendiéndose.
-import { ANCHO_MAXIMO_LECTURA, CORTES, MARGEN_LATERAL_MINIMO, medidaDe } from '../dimensiones';
+import {
+  ANCHO_MAXIMO_LECTURA,
+  CORTES,
+  MARGEN_LATERAL_MINIMO,
+  medidaDe,
+  separacionDeLaBarra,
+} from '../dimensiones';
 import { espaciado } from '../tokens';
 
 /** Puntos, no píxeles: es lo que ve la aplicación. */
@@ -177,5 +183,19 @@ describe('tamaños imposibles', () => {
   it('un ancho de cero tampoco', () => {
     // Ocurre durante el primer render, antes de que se mida la ventana.
     expect(medidaDe(0, 0).anchoDeContenido).toBe(0);
+  });
+});
+
+describe('lo que se levanta la barra de pestañas', () => {
+  it('no se mete debajo de los tres botones de Android', () => {
+    expect(separacionDeLaBarra(48)).toBeGreaterThan(48);
+  });
+
+  it.each([
+    ['sin franja', 0, 12],
+    ['con los gestos de Android', 24, 16],
+    ['con la raya del iPhone', 34, 26],
+  ])('%s flota cerca del borde', (_nombre, franja, separacion) => {
+    expect(separacionDeLaBarra(franja)).toBe(separacion);
   });
 });

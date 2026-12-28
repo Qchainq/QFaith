@@ -274,6 +274,12 @@ probarlo en un teléfono.**
 Hecho: más de 3900 pruebas automatizadas y mutación aplicada a cada decisión de
 seguridad y privacidad, con cada superviviente investigado.
 
+La aplicación compila para Android y se ha usado en un teléfono simulado (Android
+11), con todo de verdad menos el servidor: crear la cuenta, escribir en el diario,
+una petición y un hábito, cerrarla a la fuerza, apagar el teléfono y volver. Todo
+seguía ahí, y nada de lo escrito quedó legible en el almacenamiento ni en el
+registro del sistema. El recordatorio llegó a su hora sin decir de qué era.
+
 **Falta** prueba interna con personas usando la aplicación en teléfonos. Cómo
 compilarla y qué mirar primero está en [`compilar-y-probar.md`](compilar-y-probar.md).
 

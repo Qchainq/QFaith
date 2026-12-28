@@ -105,6 +105,8 @@ export interface TemaColores {
   readonly cristalBorde: string;
   /** Más denso: por detrás de la barra pasa texto. */
   readonly cristalBarra: string;
+  /** Para la barra donde el sistema no desenfoca lo que hay detrás. */
+  readonly cristalBarraNitido: string;
   readonly textoPrincipal: string;
   readonly textoSecundario: string;
   readonly textoTenue: string;
@@ -143,6 +145,7 @@ export const coloresClaro: TemaColores = {
   // El filo claro del cristal. El contorno lo dibuja la sombra, por fuera.
   cristalBorde: 'rgba(255, 255, 255, 0.90)',
   cristalBarra: 'rgba(255, 255, 255, 0.88)',
+  cristalBarraNitido: 'rgba(255, 255, 255, 0.97)',
   textoPrincipal: paleta.neutro[900],
   textoSecundario: paleta.neutro[600],
   textoTenue: paleta.neutro[500],
@@ -192,6 +195,7 @@ export const coloresOscuro: TemaColores = {
   cristal: 'rgba(42, 58, 102, 0.38)',
   cristalBorde: 'rgba(255, 255, 255, 0.09)',
   cristalBarra: 'rgba(24, 34, 62, 0.92)',
+  cristalBarraNitido: 'rgba(24, 34, 62, 0.97)',
   textoPrincipal: '#F1EFEA',
   textoSecundario: '#B4B1AA',
   textoTenue: '#9B9892',

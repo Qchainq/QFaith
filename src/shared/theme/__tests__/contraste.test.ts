@@ -164,10 +164,19 @@ describe.each(TEMAS)('tema %s', (_nombre, tema) => {
 
   it('la barra se lee aunque por debajo pase un botón azul', () => {
     for (const debajo of [...tema.degradadoFondo, ...tema.degradadoBoton, tema.fondoElevado]) {
-      const barra = componer(tema.cristalBarra, debajo) ?? '';
-      expect(razonDeContraste(tema.textoTenue, barra)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
-      expect(razonDeContraste(tema.acento, barra)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+      for (const cristal of [tema.cristalBarra, tema.cristalBarraNitido]) {
+        const barra = componer(cristal, debajo) ?? '';
+        expect(razonDeContraste(tema.textoTenue, barra)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+        expect(razonDeContraste(tema.acento, barra)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+      }
     }
+  });
+
+  it('sin desenfoque, lo que pasa por detrás de la barra no se llega a leer', () => {
+    // Un título, que es lo más oscuro que puede pasar, casi no se distingue.
+    const barra = componer(tema.cristalBarraNitido, tema.fondoElevado) ?? '';
+    const titulo = componer(tema.cristalBarraNitido, tema.textoPrincipal) ?? '';
+    expect(razonDeContraste(titulo, barra)).toBeLessThan(1.1);
   });
 
   describe('colores de estado', () => {

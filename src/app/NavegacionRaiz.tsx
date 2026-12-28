@@ -16,7 +16,7 @@ import {
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BlurView } from 'expo-blur';
-import { StyleSheet, View, type ColorValue } from 'react-native';
+import { Platform, StyleSheet, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Pendiente } from '@modules/borradores/models/borrador';
@@ -98,8 +98,19 @@ function CristalDeLaBarra() {
       ]}
     >
       {/* El color va delante del desenfoque: detrás, un botón azul que pasara
-          por debajo se comería los rótulos. */}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: tema.colores.cristalBarra }]} />
+          por debajo se comería los rótulos. En Android no hay desenfoque, y el
+          texto de detrás se leería entre ellos: ahí el cristal es más denso. */}
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor:
+              Platform.OS === 'android'
+                ? tema.colores.cristalBarraNitido
+                : tema.colores.cristalBarra,
+          },
+        ]}
+      />
     </BlurView>
   );
 }
@@ -524,8 +535,12 @@ const styles = StyleSheet.create({
   // Flota: separada del borde y redonda, con el contenido pasando por detrás.
   barra: {
     position: 'absolute',
-    left: BARRA_PESTANAS.margenLateral,
-    right: BARRA_PESTANAS.margenLateral,
+    // `start` y `end`, no `left` y `right`: React Navigation los pone a cero y en
+    // un teléfono ganan ellos. En el navegador no, y por eso allí no se veía.
+    start: BARRA_PESTANAS.margenLateral,
+    end: BARRA_PESTANAS.margenLateral,
+    // La sombra es la nuestra. La suya, en Android, sale gris y por debajo.
+    elevation: 0,
     height: BARRA_PESTANAS.alto,
     // La franja del sistema ya queda por debajo de la barra, no dentro.
     paddingBottom: 0,
