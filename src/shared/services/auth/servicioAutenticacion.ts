@@ -199,6 +199,50 @@ export async function pedirCodigoDeRecuperacion(correo: string): Promise<void> {
   }
 }
 
+/** Dónde se apunta, en los datos de la cuenta, qué sobre va con la contraseña. */
+const MARCA = 'sobre';
+
+/**
+ * Cambia la contraseña de quien está dentro. Cierra sus demás sesiones.
+ *
+ * La `marca` se guarda **en la misma operación que la contraseña**: o están las
+ * dos o no está ninguna. Es lo que permite saber si el cambio llegó cuando lo que
+ * se pierde por el camino es la respuesta. No es secreta y no dice nada de nadie.
+ *
+ * `noSeSabe` es que tampoco se pudo preguntar. Se resuelve más tarde con
+ * `marcaDeLaContrasena`.
+ */
+export async function cambiarContrasena(parametros: {
+  readonly actual: SecretoDeAcceso;
+  readonly nueva: SecretoDeAcceso;
+  readonly marca: string;
+}): Promise<'cambiada' | 'noSeSabe'> {
+  const { error } = await clienteSupabase().auth.updateUser({
+    password: parametros.nueva,
+    // Solo la mira si el proyecto lo exige. Mandarla siempre evita que activar
+    // esa opción en el panel deje a todo el mundo sin poder cambiarla.
+    current_password: parametros.actual,
+    data: { [MARCA]: parametros.marca },
+  });
+  if (error === null) return 'cambiada';
+
+  const rechazada = error.status !== undefined && error.status >= 400 && error.status < 500;
+  if (!rechazada) {
+    const enVigor = await marcaDeLaContrasena().catch(() => undefined);
+    if (enVigor === undefined) return 'noSeSabe';
+    if (enVigor === parametros.marca) return 'cambiada';
+  }
+  throw traducir(error, 'errores.generico');
+}
+
+/** La que se guardó con la contraseña que vale ahora, preguntando al servidor. */
+export async function marcaDeLaContrasena(): Promise<string | null> {
+  const { data, error } = await clienteSupabase().auth.getUser();
+  if (error !== null) throw traducir(error);
+  const marca: unknown = data.user.user_metadata[MARCA];
+  return typeof marca === 'string' ? marca : null;
+}
+
 export interface RecuperacionAbierta {
   /** Se puede repetir si falla: el código ya está canjeado. */
   readonly cambiarContrasena: (nueva: SecretoDeAcceso) => Promise<void>;

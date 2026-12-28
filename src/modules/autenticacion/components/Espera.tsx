@@ -5,11 +5,11 @@ import { useTranslation } from 'react-i18next';
 
 import { Texto } from '@shared/components/Texto';
 
-export function Espera() {
+export function Espera({ clave = 'seguridad.abriendo' }: { readonly clave?: string }) {
   const { t } = useTranslation();
   return (
     <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
-      {t('seguridad.abriendo')}
+      {t(clave)}
     </Texto>
   );
 }

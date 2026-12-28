@@ -142,7 +142,9 @@
       "sinConexion": "It looks like you're offline. This needs the internet; try again when you're connected.",
       "codigoNoValido": "That code doesn't match or no longer works. Check it or ask for another.",
       "correoNoEnviado": "We couldn't send the email. Please try again later.",
-      "contrasenaAnteriorNoAbre": "That password doesn't open it. Check it and try again."
+      "contrasenaAnteriorNoAbre": "That password doesn't open it. Check it and try again.",
+      "vuelveAEntrar": "Before changing it, sign out and sign in again with your current password.",
+      "bloqueadaAMitad": "QFaith locked before it finished. Your password is still the previous one: you can try again."
     },
     "archivos": {
       "tipoNoAdmitido": "That kind of file can't be attached yet.",
@@ -202,6 +204,22 @@
       "otroCodigo": "Send another code",
       "reenviado": "Done. Always use the most recent code you have.",
       "cambiada": "Your password is changed. Sign in with the new one."
+    },
+    "cambiar": {
+      "titulo": "Change password",
+      "actual": "Current password",
+      "nueva": "New password",
+      "quePasa": "You'll be signed out on your other devices. Sign in there with the new one and everything will still be in its place.",
+      "cambiar": "Change password",
+      "cambiando": "We're changing it. This can take a moment: keep the app open.",
+      "noEsLaActual": "That isn't your current password.",
+      "esLaMisma": "That's the one you already have. Choose a different one.",
+      "noLaRecuerdas": "Don't remember the current one? Sign out and tap “I forgot my password” on this same device: what you've written will still be here.",
+      "hecho": "Your new password is in place.",
+      "faltaSubir": "Your new password is in place. One last step will finish on its own when there's a connection. Until then, a new device might also ask for the previous one.",
+      "noSeSabe": "The connection dropped right as we were changing it, and we don't know if it went through. What you've written is safe. If you're asked for your password, try the new one and, if it doesn't work, the previous one.",
+      "enLosOtros": "On your other devices you'll need to sign in with it. What you've written will still be there.",
+      "listo": "Done"
     }
   },
   "diario": {

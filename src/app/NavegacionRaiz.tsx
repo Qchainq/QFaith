@@ -29,7 +29,10 @@ import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
 import type { Acceso } from '@modules/inicio/screens/PantallaInicio';
 import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
 import { PantallaOracion } from '@modules/oracion/screens/PantallaOracion';
-import { PerfilContenedor } from '@modules/perfil/screens/PerfilContenedor';
+import {
+  PerfilContenedor,
+  type PropsPerfilContenedor,
+} from '@modules/perfil/screens/PerfilContenedor';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
 import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
 import { SermonesContenedor } from '@modules/sermones/screens/SermonesContenedor';
@@ -222,9 +225,10 @@ function NavegacionInicio() {
 export interface PropsNavegacionRaiz {
   /** Cerrar sesión vive en el arranque: es quien descarta las claves. */
   readonly alCerrarSesion?: () => void;
+  readonly alCambiarContrasena: PropsPerfilContenedor['alCambiarContrasena'];
 }
 
-export function NavegacionRaiz({ alCerrarSesion }: PropsNavegacionRaiz = {}) {
+export function NavegacionRaiz({ alCerrarSesion, alCambiarContrasena }: PropsNavegacionRaiz) {
   const tema = useTema();
   const { t } = useTranslation();
   const analitica = useAnalitica();
@@ -307,7 +311,12 @@ export function NavegacionRaiz({ alCerrarSesion }: PropsNavegacionRaiz = {}) {
           name="Perfil"
           options={{ title: t('navegacion.perfil'), tabBarIcon: ICONOS.perfil }}
         >
-          {() => <PerfilContenedor {...(alCerrarSesion === undefined ? {} : { alCerrarSesion })} />}
+          {() => (
+            <PerfilContenedor
+              alCambiarContrasena={alCambiarContrasena}
+              {...(alCerrarSesion === undefined ? {} : { alCerrarSesion })}
+            />
+          )}
         </Pestanas.Screen>
       </Pestanas.Navigator>
     </NavigationContainer>

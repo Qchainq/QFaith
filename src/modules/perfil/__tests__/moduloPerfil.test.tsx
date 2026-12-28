@@ -149,11 +149,14 @@ afterAll(() => {
   useEstadoSesion.getState().cerrarSesion();
 });
 
+const alCambiarContrasena = jest.fn(async () => 'hecho' as const);
+
 const montar = (alCerrarSesion?: () => void, repo: RepositorioPerfil = repositorio()) =>
   renderizar(
     <PerfilContenedor
       repositorio={repo}
       ahora={AHORA}
+      alCambiarContrasena={alCambiarContrasena}
       {...(alCerrarSesion === undefined ? {} : { alCerrarSesion })}
     />,
   );
@@ -164,6 +167,23 @@ describe('portada', () => {
 
     expect(await screen.findByText('Ana')).toBeTruthy();
     expect(screen.getByText('ana@ejemplo.invalid')).toBeTruthy();
+  });
+
+  it('se puede cambiar la contraseña y volver', async () => {
+    montar();
+    await screen.findByText('Ana');
+    const pulsar = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+    pulsar('Cambiar la contraseña');
+    fireEvent.changeText(screen.getByLabelText('Contraseña actual'), 'lámpara violín montaña');
+    fireEvent.changeText(screen.getByLabelText('Contraseña nueva'), 'puente cometa naranja');
+    pulsar('Cambiar contraseña');
+    expect(await screen.findByText('Tu contraseña ya es la nueva.')).toBeTruthy();
+    expect(alCambiarContrasena).toHaveBeenCalledWith({
+      actual: 'lámpara violín montaña',
+      nueva: 'puente cometa naranja',
+    });
+    pulsar('Listo');
+    expect(await screen.findByText('Ana')).toBeTruthy();
   });
 
   it('cerrar sesión avisa a quien descarta las claves', async () => {

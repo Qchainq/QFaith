@@ -27,6 +27,7 @@ import {
   cerrarSesion as cerrarSesionRemota,
   comprobarSesion,
   iniciarSesion as iniciarSesionRemota,
+  marcaDeLaContrasena,
   registrar,
   sesionActual,
   tokenAcceso,
@@ -108,11 +109,11 @@ export interface DependenciasAcceso {
   readonly rest?: ClienteRest;
 }
 
-function clienteDe(dependencias: DependenciasAcceso): ClienteRest {
+export function clienteDe(dependencias: DependenciasAcceso): ClienteRest {
   return dependencias.rest ?? crearClienteRest({ proveerToken: tokenAcceso });
 }
 
-function errorAcceso(codigo: string, claveMensaje: string): ErrorApp {
+export function errorAcceso(codigo: string, claveMensaje: string): ErrorApp {
   return new ErrorApp({
     codigo,
     categoria: 'autenticacion',
@@ -131,8 +132,9 @@ async function recordarCuenta(
   usuario: UsuarioSesion,
   dispositivoId: string,
   sobres: readonly SobreClavePersistido[],
+  sobrePorSubir: SobrePorSubir | null = null,
 ): Promise<void> {
-  await guardarCuentaLocal({ usuario, dispositivoId, sobres, sobrePorSubir: null }).catch(
+  await guardarCuentaLocal({ usuario, dispositivoId, sobres, sobrePorSubir }).catch(
     () => undefined,
   );
 }
@@ -325,7 +327,11 @@ async function abrirConLlave(
             sustituye: true,
           });
         } catch {
-          sobrePorSubir = { ...nuevo, enLugarDe: sobreRecuperacion.envoltorioBase64 };
+          sobrePorSubir = {
+            ...nuevo,
+            enLugarDe: sobreRecuperacion.envoltorioBase64,
+            siSeCambio: false,
+          };
         }
         break;
       }
@@ -444,6 +450,11 @@ async function anotarEliminacion(rest: ClienteRest, usuarioId: string): Promise<
   }
 }
 
+/** ¿Es de la contraseña que hay ahora, o de una que no llegó a cambiarse? */
+async function vale({ siSeCambio, nonceBase64 }: SobrePorSubir): Promise<boolean> {
+  return !siSeCambio || (await marcaDeLaContrasena()) === nonceBase64;
+}
+
 /**
  * Comprueba con el servidor una cuenta que se abrió sin preguntarle.
  *
@@ -466,10 +477,10 @@ export async function confirmarCuenta(
     const material = await descargarMaterialCuenta({ rest });
     const local = await leerCuentaLocal();
     const pendiente = local?.usuario.id === usuario.id ? local.sobrePorSubir : null;
-    if (pendiente !== null) {
+    if (pendiente !== null && (await vale(pendiente))) {
       const enElServidor = material.sobreRecuperacion?.envoltorioBase64;
       if (enElServidor === pendiente.enLugarDe) {
-        const { enLugarDe: _, ...sobreRecuperacion } = pendiente;
+        const { enLugarDe: _, siSeCambio: __, ...sobreRecuperacion } = pendiente;
         await subirSobreRecuperacion({
           rest,
           usuarioId: usuario.id,
@@ -496,13 +507,21 @@ export async function confirmarCuenta(
     const copia = await leerCuentaLocal();
     if (copia?.usuario.id === usuario.id) {
       const enElServidor = new Set(material.sobresClaves.map((sobre) => sobre.keyId));
-      await recordarCuenta(usuario, dispositivoId, [
-        // Nunca se tira una clave porque el servidor no la mencione: puede ser
-        // la única copia que queda.
-        ...copia.sobres.filter((sobre) => !enElServidor.has(sobre.keyId)),
-        ...material.sobresClaves,
-        ...nuevos,
-      ]);
+      // Si entretanto se ha empezado a cambiar la contraseña, lo que haya
+      // apuntado es de eso, y aquí todavía no se ha mirado.
+      const resuelto = copia.sobrePorSubir?.envoltorioBase64 === pendiente?.envoltorioBase64;
+      await recordarCuenta(
+        usuario,
+        dispositivoId,
+        [
+          // Nunca se tira una clave porque el servidor no la mencione: puede ser
+          // la única copia que queda.
+          ...copia.sobres.filter((sobre) => !enElServidor.has(sobre.keyId)),
+          ...material.sobresClaves,
+          ...nuevos,
+        ],
+        resuelto ? null : copia.sobrePorSubir,
+      );
     }
     return 'alDia';
   } catch {

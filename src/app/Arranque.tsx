@@ -28,6 +28,11 @@ import {
   type SiguientePaso,
 } from '@modules/autenticacion/use-cases/accesoACuenta';
 import {
+  cambiarContrasena,
+  type CambioDeContrasena,
+  type ResultadoDelCambio,
+} from '@modules/autenticacion/use-cases/cambiarContrasena';
+import {
   crearRecuperacionDeContrasena,
   type PasoTrasContrasena,
 } from '@modules/autenticacion/use-cases/recuperarContrasena';
@@ -280,6 +285,17 @@ export function Arranque() {
     [aplicarPaso, irASinSesion],
   );
 
+  const alCambiarContrasena = useCallback(
+    async (cambio: CambioDeContrasena): Promise<ResultadoDelCambio> => {
+      if (usuario === null) throw new Error('Nadie dentro');
+      const resultado = await cambiarContrasena(DEPENDENCIAS, usuario, cambio);
+      // Lo que falte lo termina la misma comprobación que se hace al abrir.
+      if (resultado !== 'hecho') setPorConfirmar(true);
+      return resultado;
+    },
+    [usuario],
+  );
+
   const bloquear = useCallback((): void => {
     // Primero se tapa y después se borran las claves: al revés, una pantalla
     // que se redibujara entre medias intentaría descifrar sin ellas.
@@ -374,7 +390,10 @@ export function Arranque() {
               la sesión abierta.
             */}
             <ProveedorAnalitica>
-              <NavegacionRaiz alCerrarSesion={() => void cerrarSesion()} />
+              <NavegacionRaiz
+                alCerrarSesion={() => void cerrarSesion()}
+                alCambiarContrasena={alCambiarContrasena}
+              />
             </ProveedorAnalitica>
           </ProveedorNotificaciones>
         </ProveedorSincronizacion>

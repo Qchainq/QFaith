@@ -4,6 +4,10 @@
 // pila de navegación: son vistas de la misma cosa, y meterlas en la pila
 // llenaría el botón «atrás» de pasos que nadie quiere deshacer uno a uno.
 import { useState } from 'react';
+import {
+  PantallaCambiarContrasena,
+  type PropsPantallaCambiarContrasena,
+} from '@modules/autenticacion/screens/PantallaCambiarContrasena';
 import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContenedor';
 import { PapeleraContenedor } from '@modules/papelera/screens/PapeleraContenedor';
 import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
@@ -36,6 +40,7 @@ type Vista =
   | 'editar'
   | 'configuracion'
   | 'dispositivos'
+  | 'contrasena'
   | 'eliminar'
   | 'exportar'
   | 'suscripcion'
@@ -46,14 +51,17 @@ export interface PropsPerfilContenedor {
   /** Inyectable para las pruebas: evita depender de la red. */
   readonly repositorio?: RepositorioPerfil;
   readonly alCerrarSesion?: () => void;
+  /** Cambiarla toca la sesión y las claves, que son del arranque. */
+  readonly alCambiarContrasena: PropsPantallaCambiarContrasena['alCambiar'];
   readonly ahora?: Date;
 }
 
 export function PerfilContenedor({
   repositorio,
   alCerrarSesion,
+  alCambiarContrasena,
   ahora,
-}: PropsPerfilContenedor = {}) {
+}: PropsPerfilContenedor) {
   const [vista, setVista] = useState<Vista>('portada');
   const [confirmandoBorrado, setConfirmandoBorrado] = useState(false);
   const [errorAjustes, setErrorAjustes] = useState<string | null>(null);
@@ -147,6 +155,16 @@ export function PerfilContenedor({
     );
   }
 
+  if (vista === 'contrasena') {
+    return (
+      <PantallaCambiarContrasena
+        correo={correo}
+        alCambiar={alCambiarContrasena}
+        alVolver={volver}
+      />
+    );
+  }
+
   if (vista === 'eliminar') {
     return (
       <PantallaEliminarCuenta
@@ -185,6 +203,7 @@ export function PerfilContenedor({
       alEditar={() => setVista('editar')}
       alAbrirConfiguracion={() => setVista('configuracion')}
       alAbrirDispositivos={() => setVista('dispositivos')}
+      alAbrirContrasena={() => setVista('contrasena')}
       alAbrirEliminacion={() => setVista('eliminar')}
       alAbrirExportacion={() => setVista('exportar')}
       alAbrirSuscripcion={() => setVista('suscripcion')}

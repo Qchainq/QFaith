@@ -82,6 +82,10 @@ empresa no podrá descifrar los datos privados.
 Nunca almacenar contraseñas. Toda autenticación será gestionada mediante
 Supabase Auth.
 
+Se puede cambiar desde el Perfil, y para eso hay que escribir la actual. Se
+cierra la sesión en los demás dispositivos, que conservan lo que tenían. Un corte
+a mitad no puede dejar el contenido cerrado con una contraseña que no es la suya.
+
 ## Sesiones
 
 Cada dispositivo tendrá su propia sesión. El usuario podrá cerrar sesión,

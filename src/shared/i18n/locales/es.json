@@ -142,7 +142,9 @@
       "sinConexion": "Parece que no hay conexión. Esto necesita Internet; prueba de nuevo cuando la tengas.",
       "codigoNoValido": "Ese código no coincide o ya no sirve. Revísalo o pide otro.",
       "correoNoEnviado": "No pudimos enviar el correo. Inténtalo más tarde.",
-      "contrasenaAnteriorNoAbre": "Con esa contraseña no se abre. Revísala e inténtalo otra vez."
+      "contrasenaAnteriorNoAbre": "Con esa contraseña no se abre. Revísala e inténtalo otra vez.",
+      "vuelveAEntrar": "Antes de cambiarla, cierra la sesión y vuelve a entrar con tu contraseña actual.",
+      "bloqueadaAMitad": "QFaith se bloqueó antes de terminar. Tu contraseña sigue siendo la de antes: puedes intentarlo de nuevo."
     },
     "archivos": {
       "tipoNoAdmitido": "Ese tipo de archivo todavía no se puede adjuntar.",
@@ -202,6 +204,22 @@
       "otroCodigo": "Enviar otro código",
       "reenviado": "Listo. Usa siempre el código más reciente que tengas.",
       "cambiada": "Tu contraseña ya está cambiada. Entra con la nueva."
+    },
+    "cambiar": {
+      "titulo": "Cambiar la contraseña",
+      "actual": "Contraseña actual",
+      "nueva": "Contraseña nueva",
+      "quePasa": "Se cerrará la sesión en tus otros dispositivos. Entra allí con la nueva y todo seguirá en su sitio.",
+      "cambiar": "Cambiar contraseña",
+      "cambiando": "Estamos cambiándola. Puede tardar un poco: deja la aplicación abierta.",
+      "noEsLaActual": "Esa no es tu contraseña actual.",
+      "esLaMisma": "Esa es la que ya tienes. Elige otra distinta.",
+      "noLaRecuerdas": "¿No recuerdas la actual? Cierra la sesión y pulsa «Olvidé mi contraseña» en este mismo dispositivo: lo que escribiste seguirá aquí.",
+      "hecho": "Tu contraseña ya es la nueva.",
+      "faltaSubir": "Tu contraseña ya es la nueva. Nos falta un último paso, que se hará solo cuando haya conexión. Hasta entonces, un dispositivo nuevo podría pedirte también la anterior.",
+      "noSeSabe": "Se cortó la conexión justo al cambiarla y no sabemos si llegó. Lo que escribiste está a salvo. Si te piden la contraseña, prueba con la nueva y, si no entra, con la anterior.",
+      "enLosOtros": "En tus otros dispositivos tendrás que entrar con ella. Lo que escribiste seguirá ahí.",
+      "listo": "Listo"
     }
   },
   "diario": {

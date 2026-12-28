@@ -10,6 +10,7 @@
 // comprobarse.
 import { screen } from '@testing-library/react-native';
 
+import { PantallaCambiarContrasena } from '@modules/autenticacion/screens/PantallaCambiarContrasena';
 import { BibliaContenedor } from '@modules/biblia/screens/BibliaContenedor';
 import { BibliotecaContenedor } from '@modules/biblioteca-vida/screens/BibliotecaContenedor';
 import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
@@ -74,7 +75,17 @@ const PANTALLAS = [
   ['Sermones', SermonesContenedor],
   ['Pulso', PulsoContenedor],
   ['Planes', PlanesContenedor],
-  ['Perfil', PerfilContenedor],
+  ['Perfil', () => <PerfilContenedor alCambiarContrasena={async () => 'hecho'} />],
+  [
+    'Cambiar la contraseña',
+    () => (
+      <PantallaCambiarContrasena
+        correo="ana@ejemplo.invalid"
+        alCambiar={async () => 'hecho'}
+        alVolver={() => undefined}
+      />
+    ),
+  ],
   ['Exportar', () => <ExportarContenedor alVolver={() => undefined} />],
   ['Suscripción', () => <SuscripcionContenedor alVolver={() => undefined} />],
 ] as const;

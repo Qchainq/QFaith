@@ -56,7 +56,11 @@ const PANTALLAS = [
   // La pestaña se llama «IA», pero la cabecera de la pantalla dice
   // «Acompañante»: el nombre corto es para la barra, no para quien entra.
   { Componente: IaContenedor, titulo: 'Acompañante', tituloEn: 'Companion' },
-  { Componente: PerfilContenedor, titulo: 'Perfil', tituloEn: 'Profile' },
+  {
+    Componente: () => <PerfilContenedor alCambiarContrasena={async () => 'hecho'} />,
+    titulo: 'Perfil',
+    tituloEn: 'Profile',
+  },
 ] as const;
 
 // El Perfil lee de quién es la cuenta antes de pintar nada, así que sin

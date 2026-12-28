@@ -33,6 +33,7 @@ export interface PropsPantallaPerfil {
   readonly alEditar: () => void;
   readonly alAbrirConfiguracion: () => void;
   readonly alAbrirDispositivos: () => void;
+  readonly alAbrirContrasena: () => void;
   readonly alAbrirEliminacion: () => void;
   readonly alAbrirExportacion: () => void;
   readonly alAbrirSuscripcion: () => void;
@@ -53,6 +54,7 @@ export function PantallaPerfil({
   alEditar,
   alAbrirConfiguracion,
   alAbrirDispositivos,
+  alAbrirContrasena,
   alAbrirEliminacion,
   alAbrirExportacion,
   alAbrirSuscripcion,
@@ -129,6 +131,11 @@ export function PantallaPerfil({
             icono="dispositivos"
             titulo={t('perfil.dispositivos')}
             alPulsar={alAbrirDispositivos}
+          />
+          <Fila
+            icono="clave"
+            titulo={t('autenticacion.cambiar.titulo')}
+            alPulsar={alAbrirContrasena}
           />
           <Fila
             icono="suscripcion"

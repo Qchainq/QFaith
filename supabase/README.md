@@ -84,6 +84,20 @@ que no le sirve. Se hacen una vez por proyecto, en **Authentication**:
 En un teléfono que ya usaba QFaith, cambiarla no pierde nada. En uno nuevo se
 pide también la anterior, que es la que cierra lo que ya estaba escrito.
 
+## Cambiar la contraseña desde el Perfil
+
+No necesita configurar nada: funciona con las opciones «Secure password change»
+y «Require current password when updating» encendidas o apagadas. Al cambiarla,
+Supabase cierra las demás sesiones de esa persona.
+
+Conviene encender el aviso por correo, que es el que exige el Documento 13: en
+**Authentication → Emails → Security**, activa **Password changed**. Así, si
+alguien la cambia sin ser su dueño, este se entera.
+
+En los metadatos de cada usuario aparece `sobre`. Dice con qué sobre de
+`recovery_configurations` va su contraseña, no es secreto y no hay que tocarlo:
+es lo que permite terminar un cambio que se cortó a mitad.
+
 ## Lo que Supabase llama «contraseña» no lo es
 
 La aplicación nunca envía la contraseña de la persona. Envía un secreto que saca

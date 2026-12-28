@@ -6,6 +6,7 @@ import { DOMINIOS_CIFRADO } from '@shared/services/crypto/tipos';
 import {
   borrarCuentaLocal,
   guardarCuentaLocal,
+  guardarSobrePorSubir,
   leerCuentaLocal,
   type CuentaLocal,
 } from '../cuentaLocal';
@@ -57,6 +58,7 @@ it('guarda el sobre que falta por subir y las claves maestras de antes', async (
       },
       version: 2,
       enLugarDe: 'la de antes',
+      siSeCambio: true,
     },
   };
   await guardarCuentaLocal(completa);
@@ -69,6 +71,49 @@ it('una copia de antes de que existiera ese sobre sigue valiendo', async () => {
   await guardarCuentaLocal(deAntes as CuentaLocal);
 
   expect(await leerCuentaLocal()).toEqual(CUENTA);
+});
+
+describe('apuntar lo que falta por subir', () => {
+  const POR_SUBIR = {
+    envoltorioBase64: 'cerrada',
+    nonceBase64: 'nonce',
+    parametrosKdf: {
+      algoritmo: 'argon2id' as const,
+      memoriaKiB: 19456,
+      iteraciones: 2,
+      paralelismo: 1,
+      salBase64: 'sal',
+    },
+    version: 2,
+    enLugarDe: 'la de antes',
+    siSeCambio: false,
+  };
+
+  it('se apunta y se quita sin tocar lo demás', async () => {
+    await guardarCuentaLocal(CUENTA);
+
+    await expect(guardarSobrePorSubir(CUENTA.usuario.id, POR_SUBIR)).resolves.toBe(true);
+    expect(await leerCuentaLocal()).toEqual({ ...CUENTA, sobrePorSubir: POR_SUBIR });
+    await expect(guardarSobrePorSubir(CUENTA.usuario.id, null)).resolves.toBe(true);
+    expect(await leerCuentaLocal()).toEqual(CUENTA);
+  });
+
+  it('no se lo apunta a otra persona, ni vuelve a abrir una sesión cerrada', async () => {
+    await guardarCuentaLocal(CUENTA);
+    await expect(guardarSobrePorSubir('otra', POR_SUBIR)).resolves.toBe(false);
+    expect(await leerCuentaLocal()).toEqual(CUENTA);
+
+    await borrarCuentaLocal();
+    await expect(guardarSobrePorSubir(CUENTA.usuario.id, POR_SUBIR)).resolves.toBe(false);
+    expect(almacen.size).toBe(0);
+  });
+
+  it('uno apuntado antes de que se pudiera dudar es seguro', async () => {
+    const { siSeCambio: _, ...deAntes } = POR_SUBIR;
+    await guardarCuentaLocal({ ...CUENTA, sobrePorSubir: deAntes } as CuentaLocal);
+
+    expect((await leerCuentaLocal())?.sobrePorSubir).toEqual(POR_SUBIR);
+  });
 });
 
 it('sin nada guardado no hay cuenta', async () => {

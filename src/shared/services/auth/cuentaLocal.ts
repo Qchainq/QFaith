@@ -50,6 +50,7 @@ const esquema = z.object({
       }),
       version: z.number(),
       enLugarDe: z.string(),
+      siSeCambio: z.boolean().default(false),
     })
     .nullable()
     .default(null),
@@ -59,6 +60,11 @@ const esquema = z.object({
 export interface SobrePorSubir extends SobreRecuperacion {
   /** El que había en el servidor cuando se cerró. Solo se sustituye ese. */
   readonly enLugarDe: string;
+  /**
+   * Se cerró **antes** de cambiar la contraseña y no se sabe si el cambio llegó.
+   * Subirlo sin comprobarlo dejaría la cuenta cerrada con una que no es.
+   */
+  readonly siSeCambio: boolean;
 }
 
 export interface CuentaLocal {
@@ -93,6 +99,22 @@ export async function leerCuentaLocal(): Promise<CuentaLocal | null> {
 
 export async function guardarCuentaLocal(cuenta: CuentaLocal): Promise<void> {
   await almacenamientoSesionSegura.setItem(CLAVE, JSON.stringify(cuenta));
+}
+
+/**
+ * Apunta, o quita, lo que falta por subir de esta cuenta.
+ *
+ * `false` si la que hay guardada ya no es la suya. Escribirla entonces volvería a
+ * abrir la aplicación a quien acaba de cerrar sesión.
+ */
+export async function guardarSobrePorSubir(
+  usuarioId: string,
+  sobrePorSubir: SobrePorSubir | null,
+): Promise<boolean> {
+  const cuenta = await leerCuentaLocal();
+  if (cuenta?.usuario.id !== usuarioId) return false;
+  await guardarCuentaLocal({ ...cuenta, sobrePorSubir });
+  return true;
 }
 
 export async function borrarCuentaLocal(): Promise<void> {

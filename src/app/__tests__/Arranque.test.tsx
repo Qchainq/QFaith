@@ -39,6 +39,12 @@ jest.mock('@modules/autenticacion/use-cases/recuperarContrasena', () => ({
   crearRecuperacionDeContrasena: () => ({ pedirCodigo: jest.fn(), terminar: mockTerminar }),
 }));
 
+const mockCambiar = jest.fn();
+jest.mock('@modules/autenticacion/use-cases/cambiarContrasena', () => ({
+  ...jest.requireActual('@modules/autenticacion/use-cases/cambiarContrasena'),
+  cambiarContrasena: (...args: never[]) => mockCambiar(...args),
+}));
+
 const USUARIO = { id: 'abc', correo: 'ana@ejemplo.invalid' };
 const CREDENCIALES = { correo: 'ana@ejemplo.invalid', contrasena: 'lámpara violín montaña' };
 
@@ -197,6 +203,44 @@ describe('cerrar sesión', () => {
     mockAcceso.crearCuenta.mockReturnValue(new Promise(() => undefined));
     fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' }));
     expect(mockAcceso.crearCuenta).toHaveBeenCalled();
+  });
+});
+
+describe('cambiar la contraseña desde el Perfil', () => {
+  async function cambiar(): Promise<void> {
+    mockAcceso.reanudarSesion.mockResolvedValue({
+      tipo: 'listo',
+      usuario: USUARIO,
+      dispositivoId: 'dispositivo-1',
+    });
+    mockAcceso.confirmarCuenta.mockReset().mockResolvedValue('alDia');
+    renderizar(<Arranque />);
+    fireEvent.press(await screen.findByRole('button', { name: /^Perfil, tab/ }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Cambiar la contraseña' }));
+    fireEvent.changeText(screen.getByLabelText('Contraseña actual'), CREDENCIALES.contrasena);
+    fireEvent.changeText(screen.getByLabelText('Contraseña nueva'), 'puente cometa naranja');
+    fireEvent.press(screen.getByRole('button', { name: 'Cambiar contraseña' }));
+    await screen.findByRole('button', { name: 'Listo' });
+  }
+
+  it('la cambia la cuenta que está dentro, y no queda nada por hacer', async () => {
+    mockCambiar.mockResolvedValue('hecho');
+    await cambiar();
+
+    expect(mockCambiar).toHaveBeenCalledWith(expect.anything(), USUARIO, {
+      actual: CREDENCIALES.contrasena,
+      nueva: 'puente cometa naranja',
+    });
+    expect(mockAcceso.confirmarCuenta).not.toHaveBeenCalled();
+  });
+
+  it.each(['faltaSubir', 'noSeSabe'])('si se queda en «%s», se termina solo', async (como) => {
+    mockCambiar.mockResolvedValue(como);
+    await cambiar();
+
+    await waitFor(() =>
+      expect(mockAcceso.confirmarCuenta).toHaveBeenCalledWith(expect.anything(), USUARIO),
+    );
   });
 });
 
