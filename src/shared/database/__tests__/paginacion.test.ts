@@ -109,6 +109,18 @@ describe('cortar antes de descifrar', () => {
   });
 });
 
+it('sin comparador, el orden es el que traen', () => {
+  // Para grupos que ya vienen ordenados.
+  const pagina = paginarDescifrando({
+    registros: ['c', 'a', 'b'],
+    leer: (grupo: string) => grupo,
+    opciones: { limite: 2 },
+  });
+
+  expect(pagina.elementos).toEqual(['c', 'a']);
+  expect(pagina.siguiente).toBe(2);
+});
+
 describe('el orden se decide sobre el conjunto entero', () => {
   it('recorrer las páginas da el mismo orden que no paginar', () => {
     const registros = desordenados();

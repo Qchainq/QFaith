@@ -69,17 +69,22 @@ export interface Pagina<T> {
  * `leer` devuelve `null` para un registro que no abre. No se descarta en
  * silencio: se cuenta.
  */
-export function paginarDescifrando<T>(parametros: {
-  readonly registros: readonly RegistroLocal[];
-  /** Comparador sobre registros sin abrir. Ver la cabecera de este archivo. */
-  readonly ordenar: (a: RegistroLocal, b: RegistroLocal) => number;
-  readonly leer: (registro: RegistroLocal) => T | null;
+export function paginarDescifrando<T, R = RegistroLocal>(parametros: {
+  /** Registros sin abrir, o grupos de ellos que se enseñan juntos. */
+  readonly registros: readonly R[];
+  /**
+   * Comparador sobre registros sin abrir. Ver la cabecera de este archivo.
+   * Sin él, se respeta el orden en que vienen.
+   */
+  readonly ordenar?: (a: R, b: R) => number;
+  readonly leer: (registro: R) => T | null;
   readonly opciones?: OpcionesPagina;
 }): Pagina<T> {
   const limite = Math.max(1, parametros.opciones?.limite ?? TAMANO_PAGINA);
   const desde = Math.max(0, parametros.opciones?.desde ?? 0);
 
-  const ordenados = [...parametros.registros].sort(parametros.ordenar);
+  const { registros, ordenar } = parametros;
+  const ordenados = ordenar === undefined ? registros : [...registros].sort(ordenar);
   const total = ordenados.length;
   const ventana = ordenados.slice(desde, desde + limite);
 

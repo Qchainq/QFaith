@@ -3,6 +3,7 @@
 // por el motor. Aquí se comprueba que las dos mitades conviven.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { useQueryClient } from '@tanstack/react-query';
+import { ScrollView } from 'react-native';
 
 import type { PorSeguir } from '@modules/borradores/hooks/useBorradores';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
@@ -14,6 +15,8 @@ import {
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import {
   bloquear,
+  claveDeDominio,
+  clavesDerivadas,
   inicializarCuenta,
   olvidarDispositivo,
 } from '@shared/services/keys/servicioClaves';
@@ -25,7 +28,9 @@ import es from '@shared/i18n/locales/es.json';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
+import { coloresClaro, espaciado } from '@shared/theme/tokens';
 
+import { crearRepositorioMarcasBiblicas } from '../repositories/repositorioMarcasBiblicas';
 import { BibliaContenedor } from '../screens/BibliaContenedor';
 
 const USUARIO = 'usuario-1';
@@ -965,6 +970,349 @@ describe('dónde lo dejé', () => {
 
     expect(await screen.findByRole('button', { name: 'Libro RUT' })).toBeTruthy();
     expect(boton('Volver')).toBeNull();
+  });
+});
+
+describe('repasar lo subrayado', () => {
+  const { biblia, comun, errores } = es;
+  const { subrayados: LO_SUBRAYADO, sinSubrayados, sinTexto, estilos } = biblia.marcas;
+  const boton = (nombre: string | RegExp) => screen.queryByRole('button', { name: nombre });
+  const pulsar = async (nombre: string) =>
+    void fireEvent.press(await screen.findByRole('button', { name: nombre }));
+  const traduccion = (id: string) => ({
+    id,
+    code: id,
+    name: `Traducción ${id}`,
+    language_code: 'es',
+    offline_available: false,
+  });
+  let traducciones = [traduccion('t1')];
+  const pedidos = () =>
+    mockPeticion.mock.calls
+      .map(([{ ruta }]: [{ ruta: string }]) => ruta)
+      .filter((ruta) => ruta.includes('bible_verses'));
+  const conRed = () =>
+    mockPeticion.mockImplementation(async ({ ruta }: { ruta: string }) => {
+      const libro = /book_code=eq\.(\w+)/.exec(ruta)?.[1] ?? '';
+      const capitulo = /chapter_number=eq\.(\d+)/.exec(ruta)?.[1] ?? '';
+      return {
+        estado: 200,
+        codigo: null,
+        filas: ruta.includes('bible_translations')
+          ? traducciones
+          : ruta.includes('bible_books')
+            ? ['RUT', 'JHN'].map((codigo, orden) => ({
+                book_code: codigo,
+                book_name: `Libro ${codigo}`,
+                testament: 'nuevo',
+                book_order: orden,
+                chapter_count: 40,
+              }))
+            : Array.from({ length: 12 }, (_, i) => ({
+                book_code: libro,
+                chapter_number: Number(capitulo),
+                verse_number: i + 1,
+                verse_text: `Texto ${libro} ${capitulo} v${i + 1}.`,
+              })),
+      };
+    });
+  const sinRed = () =>
+    mockPeticion.mockImplementation(async () => ({ estado: 503, codigo: null, filas: [] }));
+
+  beforeEach(() => {
+    mockPeticion.mockClear();
+    traducciones = [traduccion('t1')];
+    conRed();
+  });
+
+  /** Los deja subrayados sin pasar por la pantalla. */
+  const subrayados = async (
+    ...pasajes: readonly (readonly [
+      libro: string,
+      capitulo: number,
+      versiculos: readonly number[],
+      extra?: { traduccionId?: string; nota?: string },
+    ])[]
+  ): Promise<void> => {
+    const repositorio = crearRepositorioMarcasBiblicas({
+      almacen: sincronizacion.almacen,
+      motor: sincronizacion.motor,
+      usuarioId: USUARIO,
+      claveNotas: () => claveDeDominio('notaBiblica'),
+      claveHash: () => clavesDerivadas().claveHash,
+    });
+    for (const [libro, capitulo, versiculos, extra] of pasajes) {
+      for (const versiculo of versiculos) {
+        await repositorio.subrayar({
+          traduccionId: 't1',
+          libro,
+          capitulo,
+          versiculoInicio: versiculo,
+          versiculoFin: versiculo,
+          estilo: 'amarillo',
+          ...extra,
+        });
+      }
+    }
+  };
+
+  it('lo que se subraya al leer se encuentra después, y se abre con un toque', async () => {
+    montar({ clave: 't1:RUT:3' });
+    fireEvent.press(await screen.findByText(/Texto RUT 3 v5/));
+    await pulsar(estilos.verde);
+    await waitFor(async () =>
+      expect(await sincronizacion.almacen.listar('bible_highlights')).toHaveLength(1),
+    );
+    screen.unmount();
+
+    montar();
+    await pulsar(LO_SUBRAYADO);
+
+    expect(await screen.findByRole('button', { name: 'Rut 3:5' })).toBeTruthy();
+    // Con su color, y sin los versículos que no se marcaron.
+    const texto = await screen.findByText(/Texto RUT 3 v5/);
+    expect(JSON.stringify(texto.props.style)).toContain(coloresClaro.subrayados.verde);
+    expect(screen.queryByText(/Texto RUT 3 v4/)).toBeNull();
+
+    await pulsar('Rut 3:5');
+    expect(await screen.findByRole('header', { name: 'Libro RUT 3' })).toBeTruthy();
+    expect(await screen.findByText(/Texto RUT 3 v4/)).toBeTruthy();
+  });
+
+  it('tres versículos seguidos son un pasaje, y se cita como tal', async () => {
+    await subrayados(['RUT', 3, [7, 5, 6]], ['JHN', 1, [2]], ['RUT', 3, [9]]);
+    montar();
+    await pulsar(LO_SUBRAYADO);
+
+    expect(await screen.findByRole('button', { name: 'Rut 3:5-7, 9' })).toBeTruthy();
+    const nombres = screen
+      .getAllByRole('button')
+      .map(({ props }) => props.accessibilityLabel)
+      .filter((nombre) => /\d:\d/.test(nombre));
+    expect(nombres).toEqual(['Rut 3:5-7, 9', 'Juan 1:2']);
+    // En orden de lectura, no en el que se marcaron.
+    const textos = (await screen.findAllByText(/Texto RUT 3/)).map((uno) =>
+      [uno.props.children].flat(3).at(-1),
+    );
+    expect(textos).toEqual([5, 6, 7, 9].map((n) => `Texto RUT 3 v${n}.`));
+  });
+
+  it('de un capítulo muy subrayado se ve el principio, y cuántos faltan', async () => {
+    await subrayados(['RUT', 3, [1, 2, 3, 4, 5, 6, 7]], ['JHN', 1, [1, 2, 3, 4, 5, 6]]);
+    montar();
+    await pulsar(LO_SUBRAYADO);
+
+    expect(await screen.findByText('Y 2 versículos más')).toBeTruthy();
+    expect(await screen.findByText('Y 1 versículo más')).toBeTruthy();
+    expect(screen.getByText(/Texto RUT 3 v5/)).toBeTruthy();
+    expect(screen.queryByText(/Texto RUT 3 v6/)).toBeNull();
+  });
+
+  it('se ve lo que se escribió al marcarlo', async () => {
+    await subrayados(['RUT', 3, [5], { nota: 'Para cuando dude' }]);
+    montar();
+    await pulsar(LO_SUBRAYADO);
+
+    expect(await screen.findByText('Para cuando dude')).toBeTruthy();
+  });
+
+  it('volver lleva a lo subrayado, también después de seguir leyendo', async () => {
+    await subrayados(['RUT', 3, [5]]);
+    montar();
+    await pulsar(LO_SUBRAYADO);
+    await pulsar('Rut 3:5');
+    await pulsar('Libro RUT 4');
+    await screen.findByRole('header', { name: 'Libro RUT 4' });
+
+    await pulsar(comun.volver);
+    expect(await screen.findByRole('header', { name: LO_SUBRAYADO })).toBeTruthy();
+
+    await pulsar(comun.volver);
+    expect(await screen.findByRole('button', { name: 'Libro JHN' })).toBeTruthy();
+    // Y leyendo por otro camino, se vuelve por ese camino.
+    await pulsar('Libro JHN');
+    await pulsar('Capítulo 2');
+    await screen.findByRole('header', { name: 'Libro JHN 2' });
+    await pulsar(comun.volver);
+    expect(await screen.findByRole('button', { name: 'Capítulo 2' })).toBeTruthy();
+  });
+
+  it('al quitar el último, la lista lo dice y deja de ofrecerse', async () => {
+    await subrayados(['RUT', 3, [5]]);
+    montar();
+    await pulsar(LO_SUBRAYADO);
+    await pulsar('Rut 3:5');
+    fireEvent.press(await screen.findByText(/Texto RUT 3 v5/));
+    await pulsar(biblia.marcas.quitarSubrayado);
+    await waitFor(async () =>
+      expect(await sincronizacion.almacen.listar('bible_highlights')).toEqual([]),
+    );
+
+    await pulsar(comun.volver);
+    expect(await screen.findByText(sinSubrayados)).toBeTruthy();
+
+    await pulsar(comun.volver);
+    await screen.findByRole('button', { name: 'Libro JHN' });
+    await esperarQueSeVaya(() => boton(LO_SUBRAYADO));
+  });
+
+  it('sin nada subrayado no se ofrece', async () => {
+    montar();
+    await pulsar('Traducción t1');
+    expect(await screen.findByRole('button', { name: 'Libro RUT' })).toBeTruthy();
+    expect(boton(LO_SUBRAYADO)).toBeNull();
+  });
+
+  it('también se ofrece encima de los libros', async () => {
+    await subrayados(['RUT', 3, [5]]);
+    montar();
+    await pulsar('Traducción t1');
+    expect(await screen.findByRole('button', { name: 'Libro RUT' })).toBeTruthy();
+    expect(boton(LO_SUBRAYADO)).toBeTruthy();
+  });
+
+  it('sin red siguen ahí, y al volver la red llega el texto', async () => {
+    await subrayados(['RUT', 3, [5, 6]]);
+    sinRed();
+    montar();
+    await pulsar(LO_SUBRAYADO);
+
+    expect(await screen.findByText(sinTexto)).toBeTruthy();
+    expect(boton('Rut 3:5-6')).toBeTruthy();
+    expect(screen.queryByText(errores.cargar)).toBeNull();
+
+    conRed();
+    await pulsar(comun.reintentar);
+    expect(await screen.findByText(/Texto RUT 3 v6/)).toBeTruthy();
+    expect(screen.queryByText(sinTexto)).toBeNull();
+  });
+
+  it('el texto se pide una vez por capítulo, y al abrirlo ya está', async () => {
+    await subrayados(['RUT', 3, [5, 6]]);
+    montar();
+    await pulsar(LO_SUBRAYADO);
+    await screen.findByText(/Texto RUT 3 v5/);
+    expect(pedidos()).toHaveLength(1);
+
+    sinRed();
+    await pulsar('Rut 3:5-6');
+
+    expect(await screen.findByText(/Texto RUT 3 v1\./)).toBeTruthy();
+  });
+
+  it('con varias traducciones dice de cuál es cada uno, y abre la suya', async () => {
+    traducciones = [traduccion('t1'), traduccion('t2')];
+    await subrayados(['RUT', 3, [5]], ['JHN', 1, [2], { traduccionId: 't2' }]);
+    montar();
+    await pulsar(LO_SUBRAYADO);
+
+    expect(await screen.findByText('Traducción t1')).toBeTruthy();
+    expect(screen.getByText('Traducción t2')).toBeTruthy();
+
+    await pulsar('Juan 1:2');
+    await pulsar(biblia.volverALibros);
+    expect(await screen.findByRole('header', { name: 'Traducción t2' })).toBeTruthy();
+  });
+
+  it('con una sola traducción no la repite en cada tarjeta', async () => {
+    await subrayados(['RUT', 3, [5]]);
+    montar();
+    await pulsar(LO_SUBRAYADO);
+    await screen.findByText(/Texto RUT 3 v5/);
+
+    expect(screen.queryByText('Traducción t1')).toBeNull();
+  });
+
+  it('los más antiguos llegan al bajar', async () => {
+    await subrayados(
+      ...Array.from({ length: 14 }, (_, i) => ['RUT', i + 1, [1]] as [string, number, number[]]),
+    );
+    montar();
+    await pulsar(LO_SUBRAYADO);
+    const lista = await screen.findByTestId('lista-subrayados');
+    const cuantos = () => screen.getByTestId('lista-subrayados').props.data.length;
+    expect(cuantos()).toBe(12);
+
+    fireEvent(lista, 'endReached');
+
+    await waitFor(() => expect(cuantos()).toBe(14));
+  });
+
+  describe('se abre por el versículo', () => {
+    /** Dice dónde ha quedado lo que contiene un texto, y cuánto se ha bajado. */
+    const colocar = async (texto: RegExp, y: number): Promise<void> =>
+      void fireEvent(await screen.findByText(texto), 'layout', { nativeEvent: { layout: { y } } });
+    const espiar = () =>
+      jest
+        .spyOn(screen.UNSAFE_getByType(ScrollView).instance as ScrollView, 'scrollTo')
+        .mockImplementation(() => undefined);
+    const abrir = async (): Promise<void> => {
+      await subrayados(['RUT', 3, [8, 9]]);
+      montar();
+      await pulsar(LO_SUBRAYADO);
+      await pulsar('Rut 3:8-9');
+      await screen.findByText(/Texto RUT 3 v8/);
+    };
+
+    it('baja hasta el primero de los marcados, y una sola vez', async () => {
+      await abrir();
+      const bajar = espiar();
+
+      await colocar(/Texto RUT 3 v8/, 900);
+      // Aún no se sabe dónde empieza el texto.
+      expect(bajar).not.toHaveBeenCalled();
+      // El de otro versículo sin marcar es el del bloque entero.
+      await colocar(/Texto RUT 3 v2/, 40);
+      expect(bajar).toHaveBeenCalledWith({ y: 940 - espaciado.xl, animated: false });
+
+      // Girar el teléfono vuelve a colocarlo todo, y ya se está leyendo.
+      await colocar(/Texto RUT 3 v8/, 1200);
+      expect(bajar).toHaveBeenCalledTimes(1);
+    });
+
+    it('el primer versículo no pide subir por encima del principio', async () => {
+      await subrayados(['RUT', 3, [1]]);
+      montar();
+      await pulsar(LO_SUBRAYADO);
+      await pulsar('Rut 3:1');
+      await screen.findByText(/Texto RUT 3 v2/);
+      const bajar = espiar();
+
+      await colocar(/Texto RUT 3 v2/, 0);
+      await colocar(/Texto RUT 3 v1\./, 0);
+
+      expect(bajar).toHaveBeenCalledWith({ y: 0, animated: false });
+    });
+
+    it('el capítulo siguiente se abre por el principio', async () => {
+      await abrir();
+      await pulsar('Libro RUT 4');
+      await screen.findByText(/Texto RUT 4 v8/);
+      const bajar = espiar();
+
+      await colocar(/Texto RUT 4 v2/, 40);
+      await colocar(/Texto RUT 4 v8/, 900);
+
+      expect(bajar).not.toHaveBeenCalled();
+    });
+
+    it('con una nota recuperada arriba no se baja: la escondería', async () => {
+      montar({ clave: 't1:RUT:3' });
+      await screen.findByText(/Texto RUT 3 v8/);
+      fireEvent.changeText(screen.getByLabelText(biblia.campoNota), 'A medias');
+      screen.unmount();
+      await waitFor(async () =>
+        expect(await sincronizacion.almacen.listarBorradores()).toHaveLength(1),
+      );
+      await abrir();
+      expect(await screen.findByDisplayValue('A medias')).toBeTruthy();
+      const bajar = espiar();
+
+      await colocar(/Texto RUT 3 v2/, 400);
+      await colocar(/Texto RUT 3 v8/, 900);
+
+      expect(bajar).not.toHaveBeenCalled();
+    });
   });
 });
 

@@ -160,6 +160,34 @@ export interface Subrayado {
   readonly creadoEn: string;
 }
 
+/** Lo que se ha subrayado en un capítulo, junto. */
+export interface CapituloSubrayado extends Lugar {
+  readonly subrayados: readonly Subrayado[];
+}
+
+/** Los versículos que tienen algún subrayado, sin repetir y en orden de lectura. */
+export const versiculosMarcados = (subrayados: readonly Subrayado[]): readonly number[] =>
+  [
+    ...new Set(
+      subrayados.flatMap(({ versiculoInicio, versiculoFin }) =>
+        Array.from({ length: versiculoFin - versiculoInicio + 1 }, (_, i) => versiculoInicio + i),
+      ),
+    ),
+  ].sort((a, b) => a - b);
+
+/** «3, 5-7», como en cualquier cita. Los números, en orden. */
+export function versiculosLegibles(numeros: readonly number[]): string {
+  const tramos: { desde: number; hasta: number }[] = [];
+  for (const numero of numeros) {
+    const ultimo = tramos[tramos.length - 1];
+    if (ultimo?.hasta === numero - 1) ultimo.hasta = numero;
+    else tramos.push({ desde: numero, hasta: numero });
+  }
+  return tramos
+    .map(({ desde, hasta }) => (desde === hasta ? `${desde}` : `${desde}-${hasta}`))
+    .join(', ');
+}
+
 export interface BorradorSubrayado {
   readonly traduccionId: string;
   readonly libro: string;

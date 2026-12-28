@@ -35,6 +35,8 @@ export interface PropsPantallaLibros {
   /** Está en el teléfono: ni espera a la red ni desaparece sin ella. */
   readonly dejados: readonly LoDejado[];
   readonly sinDejados?: CargaFallida | null;
+  /** `null` cuando no hay nada subrayado que repasar. */
+  readonly alVerSubrayados: (() => void) | null;
   readonly traducciones: readonly Traduccion[];
   readonly traduccionActiva: Traduccion | null;
   readonly libros: readonly Libro[];
@@ -49,6 +51,7 @@ export interface PropsPantallaLibros {
 export function PantallaLibros({
   dejados,
   sinDejados = null,
+  alVerSubrayados,
   traducciones,
   traduccionActiva,
   libros,
@@ -85,25 +88,40 @@ export function PantallaLibros({
         )}
       </Seccion>
     );
-  /** Con algo que retomar, eso va primero y lo demás debajo. */
-  const debajoDeLoDejado = (resto: ReactNode): ReactNode =>
-    loDejado === null ? (
+  const loMio =
+    loDejado === null && alVerSubrayados === null ? null : (
+      <View style={{ gap: tema.espaciado.lg }}>
+        {loDejado}
+        {alVerSubrayados === null ? null : (
+          <GrupoFilas>
+            <Fila
+              icono="subrayar"
+              titulo={t('biblia.marcas.subrayados')}
+              alPulsar={alVerSubrayados}
+            />
+          </GrupoFilas>
+        )}
+      </View>
+    );
+  /** Lo suyo va primero, y lo demás debajo. */
+  const debajoDeLoMio = (resto: ReactNode): ReactNode =>
+    loMio === null ? (
       resto
     ) : (
       <Desplazable separacion="lg">
-        {loDejado}
+        {loMio}
         {resto}
       </Desplazable>
     );
 
   if (cargando) {
     const mensaje = t('biblia.cargandoLibros');
-    if (loDejado === null) {
+    if (loMio === null) {
       return <PantallaBase titulo={t('biblia.titulo')} mensajeCargando={mensaje} {...salida} />;
     }
     return (
       <PantallaBase titulo={t('biblia.titulo')} {...salida}>
-        {debajoDeLoDejado(<Cargando mensaje={mensaje} />)}
+        {debajoDeLoMio(<Cargando mensaje={mensaje} />)}
       </PantallaBase>
     );
   }
@@ -111,7 +129,7 @@ export function PantallaLibros({
   if (error) {
     return (
       <PantallaBase titulo={t('biblia.titulo')} {...salida}>
-        {debajoDeLoDejado(
+        {debajoDeLoMio(
           <ErrorDePantalla
             mensaje={t('biblia.librosSinConexion')}
             {...(alReintentar === undefined ? {} : { alReintentar })}
@@ -124,7 +142,7 @@ export function PantallaLibros({
   if (traduccionActiva === null) {
     return (
       <PantallaBase titulo={t('biblia.titulo')}>
-        {debajoDeLoDejado(
+        {debajoDeLoMio(
           traducciones.length === 0 ? (
             <EstadoVacio icono="biblia" mensaje={t('biblia.sinTraducciones')} />
           ) : (
@@ -151,9 +169,7 @@ export function PantallaLibros({
       <Lista
         data={libros}
         ListHeaderComponent={
-          loDejado === null ? null : (
-            <View style={{ marginBottom: tema.espaciado.lg }}>{loDejado}</View>
-          )
+          loMio === null ? null : <View style={{ marginBottom: tema.espaciado.lg }}>{loMio}</View>
         }
         // Dos columnas: son sesenta y seis, y su nombre cabe de sobra en media.
         numColumns={2}

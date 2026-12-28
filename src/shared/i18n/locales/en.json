@@ -378,6 +378,9 @@
       "sinMarcadores": "When you save where you are, it'll show up here.",
       "subrayados": "What you've highlighted",
       "sinSubrayados": "When you highlight a passage, it'll show up here.",
+      "sinTexto": "Seeing the text of the verses needs a connection. What you highlighted is still here.",
+      "otrosVersiculos_one": "And {{count}} more verse",
+      "otrosVersiculos_other": "And {{count}} more verses",
       "notaDelSubrayado": "Want to note something down? (optional)",
       "guardado": "Saved on this device",
       "estilos": {

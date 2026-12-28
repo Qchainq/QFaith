@@ -13,6 +13,7 @@
 // un teléfono con años de uso eso no se sostiene.
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
+import { paginarDescifrando, type OpcionesPagina, type Pagina } from '@shared/database/paginacion';
 import {
   abrirTextoOpcional,
   sobreQueConserva,
@@ -24,10 +25,13 @@ import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/ti
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
 import {
+  claveDeLugar,
   esEstiloSubrayado,
   esquemaContenidoSubrayado,
   ordenarRango,
   type BorradorSubrayado,
+  type CapituloSubrayado,
+  type Lugar,
   type Marcador,
   type Subrayado,
 } from '../models/biblia';
@@ -60,23 +64,30 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
       leer: (contenido) => esquemaContenidoSubrayado.parse(contenido).nota,
     });
 
-  function aSubrayado(registro: RegistroLocal): Subrayado | null {
-    const { metadatos } = registro;
+  /** Qué pasaje marca. **Sin descifrar nada.** */
+  function pasajeDe({ metadatos }: RegistroLocal) {
     const libro = metadatos.book_code;
     const capitulo = metadatos.chapter_number;
-    const inicio = metadatos.verse_start;
-    const fin = metadatos.verse_end;
-    const traduccion = metadatos.translation_id;
+    const versiculoInicio = metadatos.verse_start;
+    const versiculoFin = metadatos.verse_end;
+    const traduccionId = metadatos.translation_id;
 
     if (
       typeof libro !== 'string' ||
       typeof capitulo !== 'number' ||
-      typeof inicio !== 'number' ||
-      typeof fin !== 'number' ||
-      typeof traduccion !== 'string'
+      typeof versiculoInicio !== 'number' ||
+      typeof versiculoFin !== 'number' ||
+      typeof traduccionId !== 'string'
     ) {
       return null;
     }
+    return { traduccionId, libro, capitulo, versiculoInicio, versiculoFin };
+  }
+
+  function aSubrayado(registro: RegistroLocal): Subrayado | null {
+    const { metadatos } = registro;
+    const pasaje = pasajeDe(registro);
+    if (pasaje === null) return null;
 
     // Un estilo que esta versión no conoce **no descarta el subrayado**.
     //
@@ -96,11 +107,7 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
 
     return {
       id: registro.id,
-      traduccionId: traduccion,
-      libro,
-      capitulo,
-      versiculoInicio: inicio,
-      versiculoFin: fin,
+      ...pasaje,
       estilo,
       nota,
       creadoEn: registro.creadoEn,
@@ -162,8 +169,14 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
   const leerSubrayados = (registros: readonly RegistroLocal[]): readonly Subrayado[] =>
     registros.map(aSubrayado).filter((s): s is Subrayado => s !== null);
 
-  const subrayadosVigentes = async (): Promise<readonly Subrayado[]> =>
-    leerSubrayados(await almacen.listar(TIPO_SUBRAYADO));
+  /**
+   * Lo último que se marcó, primero.
+   *
+   * Al estrenar teléfono llegan todos de golpe y pueden tener la misma hora. Entonces
+   * manda el orden en que los recibió el servidor.
+   */
+  const loUltimoPrimero = (a: RegistroLocal, b: RegistroLocal): number =>
+    b.creadoEn.localeCompare(a.creadoEn) || b.revisionRemota - a.revisionRemota;
 
   /**
    * Subrayados de un capítulo, del más antiguo al más reciente.
@@ -184,9 +197,36 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
     return [...leerSubrayados(registros)].sort((a, b) => a.creadoEn.localeCompare(b.creadoEn));
   }
 
-  /** Todos los subrayados, del más reciente al más antiguo. Para repasarlos. */
-  async function todosLosSubrayados(): Promise<readonly Subrayado[]> {
-    return [...(await subrayadosVigentes())].sort((a, b) => b.creadoEn.localeCompare(a.creadoEn));
+  /** ¿Hay algo que repasar? Sin descifrar nada: se pregunta cada vez que se entra. */
+  async function haySubrayados(): Promise<boolean> {
+    return (await almacen.listar(TIPO_SUBRAYADO)).some((registro) => pasajeDe(registro) !== null);
+  }
+
+  /**
+   * Los capítulos con algo subrayado, para repasarlo. Primero, el último que se marcó.
+   *
+   * Juntos por capítulo porque se subraya de versículo en versículo: tres seguidos son
+   * un pasaje, no tres. Se agrupa por la referencia en claro, y solo se descifra la
+   * página que se pide.
+   */
+  async function porCapitulos(opciones?: OpcionesPagina): Promise<Pagina<CapituloSubrayado>> {
+    const capitulos = new Map<string, { readonly lugar: Lugar; readonly suyos: RegistroLocal[] }>();
+    for (const registro of [...(await almacen.listar(TIPO_SUBRAYADO))].sort(loUltimoPrimero)) {
+      const pasaje = pasajeDe(registro);
+      if (pasaje === null) continue;
+      const { traduccionId, libro, capitulo } = pasaje;
+      const lugar = { traduccionId, libro, capitulo };
+      const clave = claveDeLugar(lugar);
+      const grupo = capitulos.get(clave);
+      if (grupo === undefined) capitulos.set(clave, { lugar, suyos: [registro] });
+      else grupo.suyos.push(registro);
+    }
+
+    return paginarDescifrando({
+      registros: [...capitulos.values()],
+      leer: ({ lugar, suyos }) => ({ ...lugar, subrayados: leerSubrayados(suyos) }),
+      ...(opciones === undefined ? {} : { opciones }),
+    });
   }
 
   /**
@@ -281,15 +321,10 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
     await motor.registrarEliminacionLocal(TIPO_SUBRAYADO, id);
   }
 
-  /**
-   * Marcadores, del más reciente al más antiguo: el último sitio va primero.
-   *
-   * Al estrenar teléfono llegan todos de golpe y pueden tener la misma hora. Entonces
-   * manda el orden en que los recibió el servidor.
-   */
+  /** Marcadores, del más reciente al más antiguo: el último sitio va primero. */
   async function marcadores(): Promise<readonly Marcador[]> {
     return [...(await almacen.listar(TIPO_MARCADOR))]
-      .sort((a, b) => b.creadoEn.localeCompare(a.creadoEn) || b.revisionRemota - a.revisionRemota)
+      .sort(loUltimoPrimero)
       .map(aMarcador)
       .filter((m): m is Marcador => m !== null);
   }
@@ -362,7 +397,8 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
 
   return {
     delCapitulo,
-    todosLosSubrayados,
+    haySubrayados,
+    porCapitulos,
     subrayar,
     quitarSubrayado,
     subrayado,

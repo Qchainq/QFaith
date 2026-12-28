@@ -378,6 +378,9 @@
       "sinMarcadores": "Cuando guardes dónde vas, aparecerá aquí.",
       "subrayados": "Lo que has subrayado",
       "sinSubrayados": "Cuando subrayes un pasaje, aparecerá aquí.",
+      "sinTexto": "Para ver el texto de los versículos hace falta conexión. Lo que subrayaste sigue aquí.",
+      "otrosVersiculos_one": "Y {{count}} versículo más",
+      "otrosVersiculos_other": "Y {{count}} versículos más",
       "notaDelSubrayado": "¿Quieres anotar algo? (opcional)",
       "guardado": "Guardado en este dispositivo",
       "estilos": {

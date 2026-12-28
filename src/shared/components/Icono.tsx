@@ -53,6 +53,7 @@ const DIBUJOS = {
   lectura: 'book-open',
   reflexion: 'coffee',
   accion: 'compass',
+  subrayar: 'edit-3',
   correo: 'mail',
   clave: 'key',
   ver: 'eye',

@@ -26,6 +26,8 @@ import { Texto } from '@shared/components/Texto';
 import { useIntento, type CargaFallida } from '@shared/errores/fallos';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { TextoVersiculo } from '../components/TextoVersiculo';
+import { useEmpezarEn } from '../hooks/useEmpezarEn';
 import {
   ESTILOS_SUBRAYADO,
   subrayadosDe,
@@ -46,6 +48,8 @@ export interface PropsPantallaCapitulo {
   /** «Salmos 1». */
   readonly titulo: string;
   readonly versiculos: readonly Versiculo[];
+  /** Por qué versículo se abre. Sin él, por el principio. */
+  readonly empezarEn?: number | undefined;
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
   readonly notas: readonly NotaBiblica[];
@@ -76,6 +80,7 @@ export interface PropsPantallaCapitulo {
 export function PantallaCapitulo({
   titulo,
   versiculos,
+  empezarEn,
   fallo = null,
   notas,
   subrayados = [],
@@ -110,6 +115,7 @@ export function PantallaCapitulo({
   // Quien vuelve a terminar una nota no tiene que bajar el capítulo entero para
   // encontrarla. Se decide al abrir: después, el campo no se mueve.
   const [notasPrimero] = useState(formulario.aviso !== null);
+  const { cuerpo, alColocarTexto, alColocarVersiculo } = useEmpezarEn();
   const { error: errorNota, intentar } = useIntento();
   // Qué versículo tiene abierta la paleta. Uno cada vez: dos abiertas a la vez
   // taparían el texto, que es lo que se ha venido a leer.
@@ -205,37 +211,27 @@ export function PantallaCapitulo({
     }
     return (
       <>
-        <View style={{ gap: tema.espaciado.sm }}>
+        <View style={{ gap: tema.espaciado.sm }} onLayout={alColocarTexto}>
           {versiculos.map((versiculo) => {
             const encima = subrayadosDe(subrayados, versiculo.numero);
-            // El último que marcó queda arriba, como con dos rotuladores sobre
-            // papel; los de debajo se siguen viendo porque son translúcidos.
-            const ultimo = encima[encima.length - 1];
-            const fondo =
-              ultimo === undefined || ultimo.estilo === 'subrayado'
-                ? undefined
-                : tema.colores.subrayados[ultimo.estilo];
 
             return (
-              <View key={versiculo.numero}>
-                <Texto
-                  nivel="lectura"
-                  espiritual
-                  onPress={
+              <View
+                key={versiculo.numero}
+                // Con una nota recuperada arriba, bajar la escondería.
+                onLayout={
+                  versiculo.numero === empezarEn && !notasPrimero ? alColocarVersiculo : undefined
+                }
+              >
+                <TextoVersiculo
+                  versiculo={versiculo}
+                  subrayados={subrayados}
+                  alPulsar={
                     alSubrayar === undefined
                       ? undefined
                       : () => setEligiendo(eligiendo === versiculo.numero ? null : versiculo.numero)
                   }
-                  style={{
-                    ...(fondo === undefined ? {} : { backgroundColor: fondo }),
-                    ...(ultimo?.estilo === 'subrayado'
-                      ? { textDecorationLine: 'underline' as const }
-                      : {}),
-                  }}
-                >
-                  <Texto nivel="pie" tono="acento">{`${versiculo.numero}  `}</Texto>
-                  {versiculo.texto}
-                </Texto>
+                />
 
                 {eligiendo === versiculo.numero && alSubrayar !== undefined && (
                   <View
@@ -305,7 +301,7 @@ export function PantallaCapitulo({
       alDescartar={() => void descartar()}
       fallo={fallo}
     >
-      <Desplazable separacion="lg">
+      <Desplazable separacion="lg" ref={cuerpo}>
         {notasPrimero ? misNotas : null}
         {elTexto()}
         {/* También sin texto: lo escrito en los demás capítulos sí está aquí. */}

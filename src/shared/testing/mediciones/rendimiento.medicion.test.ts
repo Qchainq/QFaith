@@ -332,6 +332,17 @@ describe('abrir un capítulo con subrayados', () => {
     // absorber una máquina lenta y el transpilador de pruebas.
     expect(conMuchos.mediana).toBeLessThan(100);
   });
+
+  it('repasarlos tampoco los descifra todos', async () => {
+    const repositorio = await conSubrayados(3000);
+
+    const pagina = await anotar('repasar subrayados · 3000, primera página', () =>
+      repositorio.porCapitulos({ limite: 12 }),
+    );
+
+    // Descifrarlos todos costaba más de 370 ms aquí.
+    expect(pagina.mediana).toBeLessThan(100);
+  });
 });
 
 // ── Abrir el Diario ───────────────────────────────────────────────────────

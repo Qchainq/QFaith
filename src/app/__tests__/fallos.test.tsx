@@ -820,6 +820,19 @@ describe('lo que falla a medias no se da por sabido', () => {
     expect(screen.getByText(/Un versículo/)).toBeTruthy();
   });
 
+  it('repasar lo subrayado', async () => {
+    const leer = noSeLee('bible_highlights');
+    montar(<BibliaContenedor />);
+    // No se sabe si hay, y callarlo sería decir que no.
+    await pulsar(biblia.marcas.subrayados);
+    expect(await screen.findByText(errores.cargar)).toBeTruthy();
+    expect(screen.queryByText(biblia.marcas.sinSubrayados)).toBeNull();
+
+    leer();
+    await pulsar(comun.reintentar);
+    expect(await screen.findByText(biblia.marcas.sinSubrayados)).toBeTruthy();
+  });
+
   it('lo que se propuso en un sermón: las notas se siguen viendo', async () => {
     noSeLee('sermon_actions');
     montar(<SermonesContenedor />);

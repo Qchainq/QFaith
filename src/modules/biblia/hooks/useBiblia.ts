@@ -3,15 +3,28 @@
 // Las dos naturalezas del módulo se notan aquí: el texto bíblico se cachea
 // mucho tiempo porque es público e inmutable; las notas se releen en cuanto
 // cambian, como en cualquier otro módulo.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import { cargaFallida, type CargaFallida } from '@shared/errores/fallos';
 import { tokenAcceso } from '@shared/services/auth/servicioAutenticacion';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 import { crearClienteRest } from '@shared/services/supabase/rest';
 
-import type { BorradorNota, BorradorSubrayado } from '../models/biblia';
+import {
+  claveDeLugar,
+  type BorradorNota,
+  type BorradorSubrayado,
+  type Lugar,
+  type Versiculo,
+} from '../models/biblia';
 import { crearRepositorioBiblia, type RepositorioBiblia } from '../repositories/repositorioBiblia';
 import {
   crearRepositorioMarcasBiblicas,
@@ -51,6 +64,8 @@ export const clavesConsulta = {
     ['biblia', usuarioId, 'notas', libro, capitulo] as const,
   subrayados: (usuarioId: string, traduccionId: string, libro: string, capitulo: number) =>
     ['biblia', usuarioId, 'subrayados', traduccionId, libro, capitulo] as const,
+  haySubrayados: (usuarioId: string) => ['biblia', usuarioId, 'subrayados', 'hay'] as const,
+  todosLosSubrayados: (usuarioId: string) => ['biblia', usuarioId, 'subrayados', 'todos'] as const,
   marcadores: (usuarioId: string) => ['biblia', usuarioId, 'marcadores'] as const,
 };
 
@@ -96,6 +111,12 @@ export function useLibros(traduccionId: string | null) {
   });
 }
 
+const consultaDeCapitulo = (repositorio: RepositorioBiblia, lugar: Lugar) => ({
+  queryKey: clavesConsulta.capitulo(lugar.traduccionId, lugar.libro, lugar.capitulo),
+  queryFn: () => leerCapitulo(repositorio, lugar),
+  ...TEXTO_PUBLICO,
+});
+
 export function useCapitulo(parametros: {
   readonly traduccionId: string | null;
   readonly libro: string | null;
@@ -105,20 +126,34 @@ export function useCapitulo(parametros: {
   const habilitada = parametros.traduccionId !== null && parametros.libro !== null;
 
   return useQuery({
-    queryKey: clavesConsulta.capitulo(
-      parametros.traduccionId ?? '',
-      parametros.libro ?? '',
-      parametros.capitulo,
-    ),
-    queryFn: () =>
-      leerCapitulo(repositorio, {
-        traduccionId: parametros.traduccionId ?? '',
-        libro: parametros.libro ?? '',
-        capitulo: parametros.capitulo,
-      }),
+    ...consultaDeCapitulo(repositorio, {
+      traduccionId: parametros.traduccionId ?? '',
+      libro: parametros.libro ?? '',
+      capitulo: parametros.capitulo,
+    }),
     enabled: habilitada,
-    ...TEXTO_PUBLICO,
   });
+}
+
+/**
+ * El texto de varios capítulos. Es el mismo que se lee al abrirlos: lo que ya se ha
+ * leído no se vuelve a pedir, y lo que se pide aquí ya está al entrar.
+ */
+export function useTextosDe(lugares: readonly Lugar[]): {
+  readonly textoDe: (lugar: Lugar) => readonly Versiculo[];
+  readonly sinTexto: CargaFallida | null;
+} {
+  const repositorio = useRepositorioBiblia();
+  const consultas = useQueries({
+    queries: lugares.map((lugar) => consultaDeCapitulo(repositorio, lugar)),
+  });
+  const textos = new Map(
+    lugares.map((lugar, indice) => [claveDeLugar(lugar), consultas[indice]?.data]),
+  );
+  return {
+    textoDe: (lugar) => textos.get(claveDeLugar(lugar)) ?? [],
+    sinTexto: cargaFallida(...consultas),
+  };
 }
 
 export function useNotasDelCapitulo(libro: string | null, capitulo: number) {
@@ -194,6 +229,32 @@ export function useSubrayadosDelCapitulo(
         capitulo,
       }),
     enabled: traduccionId !== null && libro !== null,
+  });
+}
+
+export function useHaySubrayados() {
+  const repositorio = useRepositorioMarcas();
+  const { usuarioId } = useSincronizacion();
+
+  return useQuery({
+    queryKey: clavesConsulta.haySubrayados(usuarioId),
+    queryFn: () => repositorio.haySubrayados(),
+  });
+}
+
+/** Cada capítulo pide su texto: con menos por página, se piden menos a la vez. */
+const CAPITULOS_POR_PAGINA = 12;
+
+export function useCapitulosSubrayados() {
+  const repositorio = useRepositorioMarcas();
+  const { usuarioId } = useSincronizacion();
+
+  return useInfiniteQuery({
+    queryKey: clavesConsulta.todosLosSubrayados(usuarioId),
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      repositorio.porCapitulos({ desde: pageParam, limite: CAPITULOS_POR_PAGINA }),
+    getNextPageParam: (ultima) => ultima.siguiente,
   });
 }
 
