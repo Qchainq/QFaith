@@ -266,6 +266,11 @@ it('hoy y el elegido no se distinguen solo por el color', () => {
 
   expect(borde('Lunes, 28 de diciembre de 2026, hoy').borderColor).not.toBe('transparent');
   expect(borde('Domingo, 27 de diciembre de 2026').borderColor).toBe('transparent');
+  // Con hoy elegido, el aro sigue: entre varios, es lo que dice cuál es hoy.
+  pulsar('Lunes, 28 de diciembre de 2026, hoy');
+  abrir();
+  expect(borde('Lunes, 28 de diciembre de 2026, hoy').borderColor).not.toBe('transparent');
+  expect(borde('Sábado, 5 de diciembre de 2026').borderColor).toBe('transparent');
 });
 
 describe('al abrirse, se ve entero', () => {

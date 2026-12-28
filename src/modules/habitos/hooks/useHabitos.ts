@@ -11,7 +11,7 @@ import {
   type RepositorioHabitos,
 } from '../repositories/repositorioHabitos';
 import {
-  alternarHoy,
+  alternarDia,
   eliminarHabito,
   guardarHabito,
   listarHabitos,
@@ -22,6 +22,7 @@ export const clavesConsulta = {
   habitos: (usuarioId: string) => ['habitos', usuarioId, 'lista'] as const,
   resumen: (usuarioId: string, habitoId: string) =>
     ['habitos', usuarioId, 'resumen', habitoId] as const,
+  dias: (usuarioId: string, habitoId: string) => ['habitos', usuarioId, 'dias', habitoId] as const,
 };
 
 export function useRepositorioHabitos(): RepositorioHabitos {
@@ -67,6 +68,18 @@ export function useResumenes(habitoIds: readonly string[]) {
   });
 }
 
+/** Todos los días que se ha hecho, del más reciente al más antiguo. */
+export function useDiasCumplidos(habitoId: string | null) {
+  const repositorio = useRepositorioHabitos();
+  const { usuarioId } = useSincronizacion();
+
+  return useQuery({
+    queryKey: clavesConsulta.dias(usuarioId, habitoId ?? ''),
+    queryFn: () => repositorio.diasCumplidos(habitoId ?? ''),
+    enabled: habitoId !== null,
+  });
+}
+
 function useRefresco() {
   const { usuarioId } = useSincronizacion();
   const cliente = useQueryClient();
@@ -85,12 +98,15 @@ export function useGuardarHabito() {
   });
 }
 
-export function useAlternarHoy() {
+export function useAlternarDia() {
   const repositorio = useRepositorioHabitos();
   const refrescar = useRefresco();
 
   return useMutation({
-    mutationFn: (habitoId: string) => alternarHoy(repositorio, { habitoId }),
+    // De uno en uno: dos toques seguidos al mismo día leerían los dos «sin hacer».
+    scope: { id: 'habitos.dias' },
+    mutationFn: (cual: { readonly habitoId: string; readonly fecha?: string }) =>
+      alternarDia(repositorio, cual),
     onSuccess: refrescar,
   });
 }

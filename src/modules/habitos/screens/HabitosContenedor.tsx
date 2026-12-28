@@ -18,20 +18,28 @@ import { SILENCIO_POR_DEFECTO, LIMITES_MAXIMOS } from '@shared/services/notifica
 import { aHora } from '@shared/services/notificaciones/programacion';
 
 import {
-  useAlternarHoy,
+  useAlternarDia,
   useBuscarHabito,
+  useDiasCumplidos,
   useEliminarHabito,
   useGuardarHabito,
   useHabitos,
   useResumenes,
 } from '../hooks/useHabitos';
-import { esquemaFormularioHabito, type BorradorHabito, type Habito } from '../models/habito';
+import {
+  esquemaFormularioHabito,
+  fechaDeHoy,
+  type BorradorHabito,
+  type Habito,
+} from '../models/habito';
 import type { ResumenHabito } from '../use-cases/gestionHabitos';
+import { PantallaDetalleHabito } from './PantallaDetalleHabito';
 import { PantallaHabito } from './PantallaHabito';
 import { PantallaHabitos } from './PantallaHabitos';
 
 type Vista =
   | { readonly nombre: 'lista' }
+  | { readonly nombre: 'detalle'; readonly habitoId: string }
   | { readonly nombre: 'formulario'; readonly clave: string; readonly habito?: Habito };
 
 export interface PropsHabitosContenedor {
@@ -53,7 +61,8 @@ export function HabitosContenedor({ porSeguir, delAviso = null }: PropsHabitosCo
 
   const buscar = useBuscarHabito();
   const guardar = useGuardarHabito();
-  const alternar = useAlternarHoy();
+  const alternar = useAlternarDia();
+  const dias = useDiasCumplidos(vista.nombre === 'detalle' ? vista.habitoId : null);
   const eliminar = useEliminarHabito();
 
   const situacionDe = useSituacionDeAviso();
@@ -67,17 +76,38 @@ export function HabitosContenedor({ porSeguir, delAviso = null }: PropsHabitosCo
     setVisto(delAviso);
     setVista(destino);
   };
-  const volver = (): void => {
+  const aLaLista = (): void => {
     ajustes.reset();
+    alternar.reset();
     setVista({ nombre: 'lista' });
   };
 
   usePorSeguir(porSeguir, (clave) => {
     // Con algo abierto no se cierra: se perdería.
-    setVista((antes) => (antes.nombre === 'lista' ? { nombre: 'formulario', clave } : antes));
+    setVista((antes) => (antes.nombre === 'formulario' ? antes : { nombre: 'formulario', clave }));
   });
 
-  if (vista.nombre === 'lista') {
+  if (vista.nombre === 'detalle') {
+    const habito = habitos.find(({ id }) => id === vista.habitoId);
+    if (habito !== undefined) {
+      const sinDias = cargaFallida(dias);
+      return (
+        <PantallaDetalleHabito
+          habito={habito}
+          dias={dias.data}
+          hoy={fechaDeHoy()}
+          alReintentar={sinDias?.alReintentar}
+          fallo={falloDeLoUltimo([alternar, 'errores.cambio'])}
+          alAlternarDia={(fecha) => alternar.mutate({ habitoId: habito.id, fecha })}
+          alEditar={() => abrir({ nombre: 'formulario', clave: habito.id, habito })}
+          alVolver={aLaLista}
+        />
+      );
+    }
+  }
+
+  // También si el que se miraba se ha borrado en otro teléfono.
+  if (vista.nombre !== 'formulario') {
     // Los resúmenes también: sin saber si el de hoy está hecho, «Marcar hoy» lo
     // desmarcaría.
     const sinCargar = cargaFallida(consulta, ...resumenesConsulta);
@@ -104,11 +134,18 @@ export function HabitosContenedor({ porSeguir, delAviso = null }: PropsHabitosCo
         alReintentar={() => sinCargar?.alReintentar()}
         sitio={sitio}
         alCrear={() => abrir({ nombre: 'formulario', clave: CLAVE_NUEVO })}
-        alAbrir={(habito) => abrir({ nombre: 'formulario', clave: habito.id, habito })}
-        alAlternarHoy={(habitoId) => alternar.mutate(habitoId)}
+        alAbrir={({ id }) => abrir({ nombre: 'detalle', habitoId: id })}
+        alAlternarHoy={(habitoId) => alternar.mutate({ habitoId })}
       />
     );
   }
+
+  // Se vuelve a donde se estaba: al hábito, si se ha entrado a corregirlo.
+  const suyo = vista.habito?.id;
+  const volver = (): void => {
+    ajustes.reset();
+    setVista(suyo === undefined ? { nombre: 'lista' } : { nombre: 'detalle', habitoId: suyo });
+  };
 
   return (
     <FormularioAbierto
@@ -148,7 +185,7 @@ export function HabitosContenedor({ porSeguir, delAviso = null }: PropsHabitosCo
                 habito,
                 alEliminar: async (id: string) => {
                   await eliminar.mutateAsync(id);
-                  volver();
+                  aLaLista();
                 },
               })}
         />

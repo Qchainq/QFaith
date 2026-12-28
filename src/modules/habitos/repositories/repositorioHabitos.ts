@@ -221,14 +221,13 @@ export function crearRepositorioHabitos(dependencias: DependenciasRepositorioHab
     await motor.registrarEliminacionLocal(TIPO_HABITO, id);
   }
 
-  async function registrosDe(habitoId: string): Promise<readonly RegistroHabito[]> {
-    const registros = await almacen.listar(TIPO_REGISTRO);
-    return registros
-      .map(aRegistro)
-      .filter(
-        (registro): registro is RegistroHabito =>
-          registro !== null && registro.habitoId === habitoId,
-      );
+  /** Sin abrir la nota: para saber el día no hace falta, y con los años son miles. */
+  async function registrosDe(habitoId: string) {
+    return (await almacen.listar(TIPO_REGISTRO)).flatMap(({ id, metadatos }) =>
+      metadatos.habit_id === habitoId && typeof metadatos.completion_date === 'string'
+        ? [{ id, fecha: metadatos.completion_date }]
+        : [],
+    );
   }
 
   /**

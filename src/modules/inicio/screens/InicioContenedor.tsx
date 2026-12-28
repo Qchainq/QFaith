@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { usePendientes } from '@modules/borradores/hooks/useBorradores';
 import type { Pendiente } from '@modules/borradores/models/borrador';
 import { unoDeCadaTipo } from '@modules/borradores/use-cases/unoDeCadaTipo';
-import { useAlternarHoy, useHabitos, useResumenes } from '@modules/habitos/hooks/useHabitos';
+import { useAlternarDia, useHabitos, useResumenes } from '@modules/habitos/hooks/useHabitos';
 import { habitosDeHoy } from '@modules/habitos/use-cases/habitosDeHoy';
 import { usePerfil } from '@modules/perfil/hooks/usePerfil';
 import { usePulsoDeHoy } from '@modules/pulso/hooks/usePulso';
@@ -40,7 +40,7 @@ export function InicioContenedor({ ahora = new Date(), ...acciones }: PropsInici
   const lectura = useHabitos();
   const deHoy = habitosDeHoy(lectura.data?.habitos ?? [], hoy);
   const resumenes = useResumenes(deHoy.map((habito) => habito.id));
-  const alternar = useAlternarHoy();
+  const alternar = useAlternarDia();
 
   return (
     <PantallaInicio
@@ -58,7 +58,7 @@ export function InicioContenedor({ ahora = new Date(), ...acciones }: PropsInici
       porDecidir={porDecidir}
       aMedias={unoDeCadaTipo(aMedias.data ?? [])}
       fallo={falloDeLoUltimo([alternar, 'errores.cambio'])}
-      alAlternarHabito={(id) => alternar.mutate(id)}
+      alAlternarHabito={(habitoId) => alternar.mutate({ habitoId })}
       ahora={ahora}
       {...acciones}
       alAbrir={(acceso) => {

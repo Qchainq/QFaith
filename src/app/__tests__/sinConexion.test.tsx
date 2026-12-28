@@ -737,6 +737,7 @@ it('un recordatorio se pone, se cambia sin red y desaparece al salir', async () 
   abrirDesdeCero();
   fireEvent.press(await screen.findByRole('button', { name: 'Hábitos' }));
   fireEvent.press(await screen.findByRole('button', { name: 'Leer' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Editar hábito' }));
   expect(cuando()).toEqual(cadaDia(8));
   fireEvent.changeText(await screen.findByLabelText('¿A qué hora?'), '21');
   guardar();

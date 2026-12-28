@@ -142,3 +142,13 @@ export function cumplidosRecientes(fechas: readonly string[], hoy: string, venta
   const desde = limite.toISOString().slice(0, 10);
   return fechas.filter((fecha) => fecha >= desde && fecha <= hoy).length;
 }
+
+/**
+ * Hasta dónde se puede ir atrás a anotar: el año anterior al primero de estos días.
+ *
+ * Un hábito se crea a veces cuando ya se lleva tiempo con él.
+ */
+export function desdeCuandoSeAnota(dias: readonly string[]): string {
+  const primerAno = Math.min(...dias.map((dia) => Number(dia.slice(0, 4))));
+  return `${primerAno - 1}-01-01`;
+}

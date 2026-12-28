@@ -5,6 +5,7 @@
 // perdidos ni rachas rotas, y no debe añadirse ninguna: el dato no existe en
 // el esquema justamente para que no se pueda calcular por descuido.
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { esDia } from '@shared/i18n/calendario';
 
 import {
   cumplidosRecientes,
@@ -46,22 +47,28 @@ export async function guardarHabito(
   return repositorio.guardar({ ...datos, titulo, descripcion });
 }
 
-/** Alterna el día de hoy: si estaba cumplido lo retira, si no lo marca. */
-export async function alternarHoy(
+/**
+ * Alterna un día: si estaba cumplido lo retira, si no lo marca. Sin decir cuál, hoy.
+ *
+ * Los de antes también: quien lo hizo ayer y no lo apuntó no tiene por qué perderlo.
+ */
+export async function alternarDia(
   repositorio: RepositorioHabitos,
-  parametros: { readonly habitoId: string; readonly hoy?: string },
+  parametros: { readonly habitoId: string; readonly fecha?: string; readonly hoy?: string },
 ): Promise<boolean> {
   const hoy = parametros.hoy ?? fechaDeHoy();
-  const dias = await repositorio.diasCumplidos(parametros.habitoId);
+  const { habitoId, fecha = hoy } = parametros;
+  if (!esDia(fecha) || fecha > hoy) throw errorValidacion('habitos.errores.fechaInvalida');
+  const dias = await repositorio.diasCumplidos(habitoId);
 
-  if (dias.includes(hoy)) {
+  if (dias.includes(fecha)) {
     // Deshacer retira el registro. No queda constancia de un fallo, porque
     // nunca se registra lo que alguien no hizo.
-    await repositorio.deshacerCumplido(parametros.habitoId, hoy);
+    await repositorio.deshacerCumplido(habitoId, fecha);
     return false;
   }
 
-  await repositorio.marcarCumplido({ habitoId: parametros.habitoId, fecha: hoy });
+  await repositorio.marcarCumplido({ habitoId, fecha });
   return true;
 }
 

@@ -89,7 +89,8 @@ export function CampoFecha({ etiqueta, valor, alCambiar, cuando }: PropsCampoFec
       {abierto ? (
         <View style={{ marginTop: tema.espaciado.xs }}>
           <Calendario
-            elegido={esDia(valor) ? valor : null}
+            elegidos={esDia(valor) ? [valor] : []}
+            empezarEn={esDia(valor) ? valor : hoy}
             hoy={hoy}
             desde={cuando === 'pasado' ? EL_PRIMERO : hoy}
             hasta={cuando === 'pasado' ? hoy : `${mesDe(hoy).ano + ANOS_POR_DELANTE}-12-31`}

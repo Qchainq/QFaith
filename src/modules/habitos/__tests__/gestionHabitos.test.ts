@@ -4,7 +4,7 @@ import { esErrorApp } from '@shared/errores/erroresApp';
 
 import { cumplidosRecientes, fechaDeHoy } from '../models/habito';
 import type { RepositorioHabitos } from '../repositories/repositorioHabitos';
-import { alternarHoy, guardarHabito, resumirHabito } from '../use-cases/gestionHabitos';
+import { alternarDia, guardarHabito, resumirHabito } from '../use-cases/gestionHabitos';
 
 function repositorioFalso(dias: string[] = []) {
   const marcados = new Set(dias);
@@ -92,11 +92,11 @@ describe('guardar', () => {
   });
 });
 
-describe('alternar el día de hoy', () => {
+describe('alternar un día', () => {
   it('marca si no estaba y devuelve true', async () => {
     const { repositorio, marcados } = repositorioFalso();
 
-    await expect(alternarHoy(repositorio, { habitoId: 'h', hoy: '2026-08-02' })).resolves.toBe(
+    await expect(alternarDia(repositorio, { habitoId: 'h', hoy: '2026-08-02' })).resolves.toBe(
       true,
     );
     expect(marcados.has('2026-08-02')).toBe(true);
@@ -105,10 +105,26 @@ describe('alternar el día de hoy', () => {
   it('desmarca si ya estaba y devuelve false', async () => {
     const { repositorio, marcados } = repositorioFalso(['2026-08-02']);
 
-    await expect(alternarHoy(repositorio, { habitoId: 'h', hoy: '2026-08-02' })).resolves.toBe(
+    await expect(alternarDia(repositorio, { habitoId: 'h', hoy: '2026-08-02' })).resolves.toBe(
       false,
     );
     expect(marcados.has('2026-08-02')).toBe(false);
+  });
+
+  it('uno de antes, sin tocar el de hoy', async () => {
+    const { repositorio, marcados } = repositorioFalso(['2026-08-02']);
+
+    await alternarDia(repositorio, { habitoId: 'h', fecha: '2026-07-31', hoy: '2026-08-02' });
+    expect([...marcados].sort()).toEqual(['2026-07-31', '2026-08-02']);
+  });
+
+  it.each(['2026-08-03', '2026-02-30', 'ayer'])('%s no se puede anotar', async (fecha) => {
+    const { repositorio, marcados } = repositorioFalso();
+
+    await expect(
+      alternarDia(repositorio, { habitoId: 'h', fecha, hoy: '2026-08-02' }),
+    ).rejects.toMatchObject({ claveMensaje: 'habitos.errores.fechaInvalida' });
+    expect(marcados.size).toBe(0);
   });
 });
 

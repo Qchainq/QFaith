@@ -1,5 +1,5 @@
 // Recorrido del módulo completo con el cifrado real.
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 
 import {
@@ -19,6 +19,7 @@ import {
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
+import { fingirHoy } from '@shared/testing/fingirHoy';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { Linking } from 'react-native';
@@ -139,12 +140,131 @@ describe('vida de un hábito', () => {
     montar();
     await crearHabito('Para borrar');
     fireEvent.press(await screen.findByRole('button', { name: 'Para borrar' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Editar hábito' }));
 
     fireEvent.press(await screen.findByRole('button', { name: 'Eliminar' }));
 
     await esperarQueSeVaya(() => screen.queryByText('Para borrar'));
     const registros = await sincronizacion.almacen.listar('habits', { incluirEliminados: true });
     expect(registros[0]?.eliminadoEn).not.toBeNull();
+  });
+});
+
+describe('los días que se hizo', () => {
+  // Las diez y media de la noche del 28 en Bogotá: en Londres ya es 29.
+  beforeEach(() => {
+    fingirHoy('2026-12-29T03:30:00.000Z');
+  });
+  afterEach(() => jest.useRealTimers());
+
+  const HOY = 'Lunes, 28 de diciembre de 2026, hoy';
+  const AYER = 'Domingo, 27 de diciembre de 2026';
+  const marcados = () =>
+    screen
+      .queryAllByRole('button', { selected: true })
+      .map(({ props }) => (props as { accessibilityLabel: string }).accessibilityLabel);
+  const tocar = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+  const abrirLeer = async (): Promise<void> => {
+    montar();
+    await crearHabito('Leer');
+    fireEvent.press(await screen.findByRole('button', { name: 'Leer' }));
+    await screen.findByRole('button', { name: HOY });
+  };
+
+  it('sin ninguno, ni un cero', async () => {
+    await abrirLeer();
+
+    expect(marcados()).toEqual([]);
+    expect(screen.queryByText(/anotado/)).toBeNull();
+    expect(screen.queryByText(/en total/)).toBeNull();
+  });
+
+  it('se anota uno que se olvidó, y se quita si no era', async () => {
+    await abrirLeer();
+    tocar(AYER);
+
+    await waitFor(() => expect(marcados()).toEqual([AYER]));
+    expect(screen.getByText('1 día anotado')).toBeTruthy();
+    expect(screen.getByText('1 día en total, el 27 de diciembre de 2026')).toBeTruthy();
+
+    tocar(HOY);
+    await waitFor(() => expect(marcados()).toEqual([AYER, HOY]));
+    tocar(AYER);
+    await waitFor(() => expect(marcados()).toEqual([HOY]));
+
+    // Lo mismo se ve en la lista.
+    tocar('Volver');
+    expect(await screen.findByRole('button', { name: 'Hecho hoy' })).toBeTruthy();
+    expect(await screen.findByText(/1 día en los últimos 30/)).toBeTruthy();
+  });
+
+  it('dos toques seguidos al mismo día lo dejan como estaba', async () => {
+    await abrirLeer();
+    tocar(AYER);
+    tocar(AYER);
+    tocar(HOY);
+
+    await waitFor(() => expect(marcados()).toEqual([HOY]));
+  });
+
+  it('mes a mes, y el año de una vez', async () => {
+    await abrirLeer();
+    tocar(HOY);
+    tocar(AYER);
+    tocar('Mes anterior');
+    // En noviembre no hay ninguno, y no se dice nada.
+    await waitFor(() => expect(screen.getByText(/^2 días en total/)).toBeTruthy());
+    expect(screen.queryByText(/anotado/)).toBeNull();
+    tocar('Lunes, 30 de noviembre de 2026');
+    expect(await screen.findByText('1 día anotado')).toBeTruthy();
+    expect(screen.getByText('3 días en total, desde el 30 de noviembre de 2026')).toBeTruthy();
+
+    fireEvent.press(screen.getByA11yHint('Elegir otro año'));
+    expect(marcados()).toEqual(['2026']);
+    expect(screen.queryByText(/anotado/)).toBeNull();
+    tocar('2026');
+    expect(marcados()).toEqual(['Noviembre', 'Diciembre']);
+    expect(screen.getByText('3 días anotados')).toBeTruthy();
+  });
+
+  it('mañana todavía no, y hacia atrás hasta el año pasado', async () => {
+    await abrirLeer();
+
+    const manana = screen.getByRole('button', { name: 'Martes, 29 de diciembre de 2026' });
+    expect(manana.props.accessibilityState).toMatchObject({ disabled: true });
+    fireEvent.press(screen.getByA11yHint('Elegir otro año'));
+    const inactivo = (name: string) =>
+      screen.getByRole('button', { name }).props.accessibilityState.disabled;
+    expect([inactivo('2024'), inactivo('2025')]).toEqual([true, false]);
+  });
+
+  it('enseña lo que se escribió de él, y al corregirlo se vuelve aquí', async () => {
+    montar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
+    fireEvent.changeText(await screen.findByLabelText(/Qué quieres cultivar/), 'Leer');
+    fireEvent.changeText(screen.getByLabelText('Descripción'), 'Antes de dormir.');
+    tocar('Categoría: Lectura');
+    tocar('Guardar');
+    fireEvent.press(await screen.findByRole('button', { name: 'Leer' }));
+
+    expect(await screen.findByText('Antes de dormir.')).toBeTruthy();
+    expect(screen.getByText('Cada día · Lectura')).toBeTruthy();
+
+    tocar('Editar hábito');
+    fireEvent.changeText(await screen.findByDisplayValue('Leer'), 'Leer un salmo');
+    tocar('Guardar');
+    expect(await screen.findByText('Leer un salmo')).toBeTruthy();
+    expect(screen.getByRole('button', { name: HOY })).toBeTruthy();
+  });
+
+  it('si se borra en otro teléfono mientras se mira, queda la lista', async () => {
+    await abrirLeer();
+    const [suyo] = await sincronizacion.almacen.listar('habits');
+    await sincronizacion.motor.registrarEliminacionLocal('habits', suyo?.id ?? '');
+    tocar(HOY);
+
+    expect(await screen.findByRole('button', { name: 'Nuevo hábito' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Leer' })).toBeNull();
   });
 });
 
@@ -194,6 +314,7 @@ describe('el recordatorio', () => {
     await encender();
     guardar();
     fireEvent.press(await screen.findByRole('button', { name: 'Leer' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Editar hábito' }));
 
     expect(await screen.findByText(/no permite avisos de QFaith/)).toBeTruthy();
     expect(screen.queryByText(/Te avisaremos/)).toBeNull();
@@ -201,7 +322,7 @@ describe('el recordatorio', () => {
     expect(abrirAjustes).toHaveBeenCalled();
 
     guardar();
-    await screen.findByRole('button', { name: 'Nuevo hábito' });
+    await screen.findByRole('button', { name: 'Editar hábito' });
     expect(avisos.telefono.preguntas).toBe(1);
   });
 
@@ -258,6 +379,7 @@ describe('el recordatorio', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
     fireEvent.press(screen.getByRole('button', { name: 'Salir sin guardar' }));
     fireEvent.press(await screen.findByRole('button', { name: 'Leer' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Editar hábito' }));
     expect(await screen.findByText('Te avisaremos cada día a las 08:00.')).toBeTruthy();
   });
 
@@ -304,6 +426,7 @@ describe('al llegar desde un aviso', () => {
 
     // Si se borra desde aquí, quien lo ha borrado ya sabe que no está.
     fireEvent.press(screen.getByRole('button', { name: ultimo }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Editar hábito' }));
     fireEvent.press(await screen.findByRole('button', { name: 'Eliminar' }));
     await esperarQueSeVaya(() => screen.queryByRole('button', { name: 'Eliminar' }));
     await esperarQueSeVaya(() => screen.queryByRole('button', { name: ultimo }));

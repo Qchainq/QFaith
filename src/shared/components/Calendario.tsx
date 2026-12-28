@@ -1,4 +1,4 @@
-// Elegir un día tocándolo.
+// Elegir un día tocándolo, o varios.
 //
 // Pasar de mes en mes vale para lo de hace poco. Para lo de hace veinte años, el
 // título lleva a los años, y de ahí al mes y al día.
@@ -21,20 +21,25 @@ import {
   type Mes,
 } from '@shared/i18n/calendario';
 import { useTema } from '@shared/theme/ProveedorTema';
-import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
+import { AREA_TACTIL_MINIMA, type NombreTinte } from '@shared/theme/tokens';
 
 const ANOS_POR_PAGINA = 20;
 /** Siete columnas no dan para la letra más grande del sistema: se pisarían los números. */
 const LETRA_MAXIMA = 1.5;
 
 export interface PropsCalendario {
-  /** `AAAA-MM-DD`. El que ya está elegido, si lo hay. */
-  readonly elegido: string | null;
+  /** `AAAA-MM-DD`. Los que ya están elegidos, si hay alguno. */
+  readonly elegidos: readonly string[];
+  /** El mes por el que se abre es el de este día. */
+  readonly empezarEn: string;
   readonly hoy: string;
   /** El primero y el último que se pueden elegir. */
   readonly desde: string;
   readonly hasta: string;
   readonly alElegir: (dia: string) => void;
+  readonly tinte?: Extract<NombreTinte, 'acento' | 'oliva'>;
+  /** Cuántos de los elegidos caen en el mes, o en el año, que se está viendo. */
+  readonly contar?: (cuantos: number) => string;
 }
 
 type Vista = 'dias' | 'meses' | 'anos';
@@ -45,7 +50,16 @@ interface Paso {
   readonly alPulsar?: (() => void) | undefined;
 }
 
-export function Calendario({ elegido, hoy, desde, hasta, alElegir }: PropsCalendario) {
+export function Calendario({
+  elegidos,
+  empezarEn,
+  hoy,
+  desde,
+  hasta,
+  alElegir,
+  tinte = 'acento',
+  contar,
+}: PropsCalendario) {
   const { t, i18n } = useTranslation();
   const tema = useTema();
   const idioma = i18n.language;
@@ -53,8 +67,19 @@ export function Calendario({ elegido, hoy, desde, hasta, alElegir }: PropsCalend
   const empieza = useMemo(() => inicioDeLaSemana(idioma), [idioma]);
 
   const dentro = (dia: string): string => (dia < desde ? desde : dia > hasta ? hasta : dia);
-  const [mes, setMes] = useState<Mes>(() => mesDe(dentro(elegido ?? hoy)));
+  const [mes, setMes] = useState<Mes>(() => mesDe(dentro(empezarEn)));
   const [vista, setVista] = useState<Vista>('dias');
+
+  // Cada día es también su mes y su año: «2026-12-28», «2026-12» y «2026».
+  const cuantosEn = useMemo(() => {
+    const cuantos = new Map<string, number>();
+    for (const dia of elegidos) {
+      for (const tramo of [dia, dia.slice(0, 7), dia.slice(0, 4)]) {
+        cuantos.set(tramo, (cuantos.get(tramo) ?? 0) + 1);
+      }
+    }
+    return (tramo: string): number => cuantos.get(tramo) ?? 0;
+  }, [elegidos]);
 
   const seLlega = (a: Mes): boolean => ultimoDiaDe(a) >= desde && primerDiaDe(a) <= hasta;
   const irA = (a: Mes): (() => void) | undefined => (seLlega(a) ? () => setMes(a) : undefined);
@@ -126,7 +151,8 @@ export function Calendario({ elegido, hoy, desde, hasta, alElegir }: PropsCalend
                         ? t('calendario.hoy', { dia: escribir.dia(dia) })
                         : escribir.dia(dia)
                     }
-                    elegida={dia === elegido}
+                    elegida={cuantosEn(dia) > 0}
+                    tinte={tinte}
                     senalada={dia === hoy}
                     disponible={dia >= desde && dia <= hasta}
                     alPulsar={() => alElegir(dia)}
@@ -156,7 +182,8 @@ export function Calendario({ elegido, hoy, desde, hasta, alElegir }: PropsCalend
                 key={numero}
                 texto={escribir.mesCorto(numero)}
                 etiqueta={escribir.nombreDelMes(numero)}
-                elegida={elegido !== null && esElMes(elegido, este)}
+                elegida={cuantosEn(primerDiaDe(este).slice(0, 7)) > 0}
+                tinte={tinte}
                 senalada={esElMes(hoy, este)}
                 disponible={seLlega(este)}
                 alPulsar={() => {
@@ -182,7 +209,8 @@ export function Calendario({ elegido, hoy, desde, hasta, alElegir }: PropsCalend
               key={ano}
               texto={String(ano)}
               etiqueta={String(ano)}
-              elegida={elegido !== null && mesDe(elegido).ano === ano}
+              elegida={cuantosEn(String(ano)) > 0}
+              tinte={tinte}
               senalada={mesDe(hoy).ano === ano}
               disponible={ano >= primerAno && ano <= ultimoAno}
               alPulsar={() => {
@@ -196,6 +224,8 @@ export function Calendario({ elegido, hoy, desde, hasta, alElegir }: PropsCalend
     },
   };
   const { titulo, pista, alPulsarTitulo, atras, adelante, cuerpo } = vistas[vista];
+  const aLaVista =
+    vista === 'anos' ? 0 : cuantosEn(primerDiaDe(mes).slice(0, vista === 'dias' ? 7 : 4));
 
   return (
     <Superficie relleno="sm" separacion="xs">
@@ -220,6 +250,16 @@ export function Calendario({ elegido, hoy, desde, hasta, alElegir }: PropsCalend
       </View>
       {/* Siete filas siempre, haya dentro días, meses o años: así no da saltos. */}
       <View style={{ minHeight: AREA_TACTIL_MINIMA * 7 }}>{cuerpo}</View>
+      {contar === undefined ? null : (
+        <View style={{ minHeight: tema.tipografia.escala.nota.alturaLinea }}>
+          {/* Sin ninguno no se dice: «0 días» es un reproche con forma de dato. */}
+          {aLaVista === 0 ? null : (
+            <Texto nivel="nota" tono="secundario" style={styles.cuenta}>
+              {contar(aLaVista)}
+            </Texto>
+          )}
+        </View>
+      )}
     </Superficie>
   );
 }
@@ -260,11 +300,21 @@ interface PropsCasilla {
   /** Donde está hoy. */
   readonly senalada: boolean;
   readonly disponible: boolean;
+  readonly tinte: Extract<NombreTinte, 'acento' | 'oliva'>;
   readonly alPulsar: () => void;
 }
 
-function Casilla({ texto, etiqueta, elegida, senalada, disponible, alPulsar }: PropsCasilla) {
+function Casilla({
+  texto,
+  etiqueta,
+  elegida,
+  senalada,
+  disponible,
+  tinte,
+  alPulsar,
+}: PropsCasilla) {
   const tema = useTema();
+  const relleno = tinte === 'acento' ? tema.colores.acento : tema.colores.tintes.oliva.color;
   return (
     <Pulsable
       onPress={alPulsar}
@@ -276,20 +326,31 @@ function Casilla({ texto, etiqueta, elegida, senalada, disponible, alPulsar }: P
         styles.dentro,
         {
           borderRadius: tema.radios.completo,
+          // Hoy, por fuera: así se ve también cuando está elegido.
           borderWidth: 1,
-          borderColor: elegida || senalada ? tema.colores.acento : 'transparent',
-          backgroundColor: elegida ? tema.colores.acento : 'transparent',
+          borderColor: senalada ? relleno : 'transparent',
+          padding: 2,
           opacity: disponible ? 1 : 0.35,
         },
       ]}
     >
-      <Texto
-        nivel="etiqueta"
-        maxFontSizeMultiplier={LETRA_MAXIMA}
-        style={elegida ? { color: tema.colores.acentoContraste } : undefined}
+      <View
+        style={[
+          styles.relleno,
+          {
+            borderRadius: tema.radios.completo,
+            backgroundColor: elegida ? relleno : 'transparent',
+          },
+        ]}
       >
-        {texto}
-      </Texto>
+        <Texto
+          nivel="etiqueta"
+          maxFontSizeMultiplier={LETRA_MAXIMA}
+          style={elegida ? { color: tema.colores.acentoContraste } : undefined}
+        >
+          {texto}
+        </Texto>
+      </View>
     </Pulsable>
   );
 }
@@ -299,5 +360,7 @@ const styles = StyleSheet.create({
   titulo: { flex: 1 },
   casilla: { flex: 1, minHeight: AREA_TACTIL_MINIMA, justifyContent: 'center' },
   inicial: { alignItems: 'center' },
+  cuenta: { textAlign: 'center' },
+  relleno: { flexGrow: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   dentro: { minHeight: AREA_TACTIL_MINIMA, alignItems: 'center', justifyContent: 'center' },
 });

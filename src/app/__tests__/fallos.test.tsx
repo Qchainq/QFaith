@@ -315,6 +315,7 @@ const ACCIONES: readonly {
       await conUnHabito();
       montar(<HabitosContenedor />);
       await pulsar(/^Leer un salmo/);
+      await pulsar(habitos.editar);
     },
     hacer: () => pulsar(habitos.eliminar),
     aviso: errores.eliminar,

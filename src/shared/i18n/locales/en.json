@@ -427,6 +427,15 @@
         "limite_one": "Your maximum is {{count}} reminder a day and this would go over it, so one of them won't sound.",
         "limite_other": "Your maximum is {{count}} reminders a day and this would go over it, so one of them won't sound."
       }
+    },
+    "detalle": "Your habit",
+    "dias": {
+      "titulo": "The days you did it",
+      "ayuda": "Tap a day to note it. Tap it again to remove it.",
+      "anotados_one": "{{count}} day noted",
+      "anotados_other": "{{count}} days noted",
+      "enTotal_one": "{{count}} day in total, on {{fecha}}",
+      "enTotal_other": "{{count}} days in total, since {{fecha}}"
     }
   },
   "biblia": {

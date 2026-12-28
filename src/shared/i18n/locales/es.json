@@ -427,6 +427,15 @@
         "limite_one": "Tu máximo es {{count}} recordatorio al día y con este habría más, así que alguno no sonará.",
         "limite_other": "Tu máximo es {{count}} recordatorios al día y con este habría más, así que alguno no sonará."
       }
+    },
+    "detalle": "Tu hábito",
+    "dias": {
+      "titulo": "Los días que lo hiciste",
+      "ayuda": "Toca un día para anotarlo. Si lo tocas otra vez, se quita.",
+      "anotados_one": "{{count}} día anotado",
+      "anotados_other": "{{count}} días anotados",
+      "enTotal_one": "{{count}} día en total, el {{fecha}}",
+      "enTotal_other": "{{count}} días en total, desde el {{fecha}}"
     }
   },
   "biblia": {
