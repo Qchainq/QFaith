@@ -13,6 +13,7 @@ import {
   createNativeStackNavigator,
   type NativeStackNavigationProp,
 } from '@react-navigation/native-stack';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BlurView } from 'expo-blur';
 import { StyleSheet, View, type ColorValue } from 'react-native';
@@ -30,6 +31,7 @@ import { IaContenedor } from '@modules/ia/screens/IaContenedor';
 import { IglesiaContenedor } from '@modules/iglesia/screens/IglesiaContenedor';
 import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
 import type { Acceso } from '@modules/inicio/screens/PantallaInicio';
+import type { AvisoPorAbrir } from '@modules/notificaciones/hooks/useAvisoTocado';
 import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
 import { PantallaOracion } from '@modules/oracion/screens/PantallaOracion';
 import {
@@ -43,6 +45,7 @@ import { PorDecidirContenedor } from '@modules/sincronizacion/screens/PorDecidir
 import { useAnalitica } from '@modules/analitica/services/contextoAnalitica';
 import { pantallaDeRuta } from '@modules/analitica/use-cases/pantallaDeRuta';
 import { Icono, type NombreIcono } from '@shared/components/Icono';
+import type { AvisoTocado } from '@shared/services/notificaciones/aperturaDeNotificacion';
 import { ProveedorVolver } from '@shared/navigation/volver';
 import { BARRA_PESTANAS, separacionDeLaBarra } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -180,6 +183,34 @@ function abrirLoEncontrado(
 }
 
 /**
+ * Lleva a donde señalaba un aviso. Debajo queda la portada, para poder volver.
+ *
+ * Va encima de lo que hubiera abierto en Inicio, sin cerrarlo: puede haber algo a
+ * medio escribir.
+ */
+function abrirAviso(
+  navegar: NavigationProp<PestanasParamList>['navigate'],
+  { ruta, entidadId }: AvisoTocado,
+): void {
+  switch (ruta) {
+    case 'Inicio':
+    case 'Perfil':
+    case 'Biblia':
+    case 'Oracion':
+      navegar(ruta);
+      return;
+    case 'Habitos':
+      navegar('Inicio', {
+        screen: ruta,
+        params: { porSeguir: { clave: entidadId } },
+      });
+      return;
+    default:
+      navegar('Inicio', { screen: ruta });
+  }
+}
+
+/**
  * Pila de la pestaña Inicio. Los módulos secundarios cuelgan de aquí, nunca a
  * más de tres niveles de profundidad (Documento 10).
  */
@@ -226,9 +257,10 @@ function NavegacionInicio() {
       </PilaInicio.Screen>
       <PilaInicio.Screen
         name="Habitos"
-        component={HabitosContenedor}
         options={{ title: t('habitos.titulo'), headerShown: false }}
-      />
+      >
+        {({ route }) => <HabitosContenedor delAviso={route.params?.porSeguir.clave ?? null} />}
+      </PilaInicio.Screen>
       <PilaInicio.Screen
         name="Biblioteca"
         component={BibliotecaContenedor}
@@ -286,21 +318,28 @@ export interface PropsNavegacionRaiz {
   readonly alCerrarSesion?: () => void;
   readonly alCambiarContrasena: PropsPerfilContenedor['alCambiarContrasena'];
   readonly cambioDeCorreo: PropsPerfilContenedor['cambioDeCorreo'];
+  /** El aviso que se ha tocado, cuando ya se puede abrir. */
+  readonly avisoPorAbrir: AvisoPorAbrir;
 }
 
 export function NavegacionRaiz({
   alCerrarSesion,
   alCambiarContrasena,
   cambioDeCorreo,
+  avisoPorAbrir: { tocado, alAbrirlo },
 }: PropsNavegacionRaiz) {
   const tema = useTema();
   const { t } = useTranslation();
   const analitica = useAnalitica();
   const margenes = useSafeAreaInsets();
-  // Sin parámetro de tipo, la referencia queda tipada como `never` y
-  // `getCurrentRoute()` no se puede leer. No hace falta describir las rutas:
-  // lo único que se lee es su nombre, y la tabla decide cuáles se cuentan.
-  const navegacion = useNavigationContainerRef<Record<string, undefined>>();
+  const navegacion = useNavigationContainerRef<PestanasParamList>();
+  const [montada, setMontada] = useState(false);
+
+  useEffect(() => {
+    if (tocado === null || !montada) return;
+    alAbrirlo();
+    abrirAviso(navegacion.navigate, tocado);
+  }, [tocado, montada, alAbrirlo, navegacion]);
 
   /**
    * Cuenta la pantalla abierta.
@@ -330,7 +369,12 @@ export function NavegacionRaiz({
   };
 
   return (
-    <NavigationContainer ref={navegacion} theme={temaNavegacion} onStateChange={contarPantalla}>
+    <NavigationContainer
+      ref={navegacion}
+      theme={temaNavegacion}
+      onReady={() => setMontada(true)}
+      onStateChange={contarPantalla}
+    >
       <Pestanas.Navigator
         screenOptions={{
           headerShown: false,

@@ -10,6 +10,7 @@
 // de fechas en este archivo, algo se ha torcido (invariante 12).
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
+import { diaDe } from '@shared/i18n/fechas';
 import {
   abrirTextoOpcional,
   sobreQueConserva,
@@ -46,6 +47,8 @@ export interface DependenciasRepositorioSeguimiento {
 export function crearRepositorioSeguimiento(dependencias: DependenciasRepositorioSeguimiento) {
   const { motor, almacen, usuarioId } = dependencias;
   const ahora = dependencias.ahora ?? (() => new Date());
+  /** El día del teléfono. En UTC, de noche en América ya sería mañana. */
+  const hoy = (): string => diaDe(ahora().toISOString());
 
   const vinculo = (tipoEntidad: string, entidadId: string): VinculoRegistro => ({
     usuarioId,
@@ -201,7 +204,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
         plan_id: planId,
         current_day: 1,
         status: 'active',
-        started_at: ahora().toISOString().slice(0, 10),
+        started_at: hoy(),
         completed_at: null,
       },
     });
@@ -266,6 +269,18 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
   }
 
   /**
+   * ¿Leer este día es seguir con el plan, aunque estuviera en pausa o aparcado?
+   *
+   * El día por el que se iba, sí. Volver a uno anterior, no. Tampoco si ya hay otra
+   * vuelta en marcha, que el servidor solo admite una.
+   */
+  const vuelveASeguirlo = async (inscripcion: Inscripcion, numero: number): Promise<boolean> => {
+    if (numero !== inscripcion.diaActual) return false;
+    if (inscripcion.estado === 'paused') return true;
+    return inscripcion.estado === 'abandoned' && (await vivaDelPlan(inscripcion.planId)) === null;
+  };
+
+  /**
    * Marca un día como leído y guarda la reflexión.
    *
    * El plan avanza aquí y en ningún otro sitio. `siguienteDia` decide, y solo
@@ -314,8 +329,10 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
       // Terminar el plan solo ocurre al completar el último día. Marcar un día
       // suelto del final no lo da por acabado.
       ...(termina && parametros.numero === inscripcion.diaActual
-        ? { status: 'completed', completed_at: instante.slice(0, 10) }
-        : {}),
+        ? { status: 'completed', completed_at: hoy() }
+        : (await vuelveASeguirlo(inscripcion, parametros.numero))
+          ? { status: 'active' }
+          : {}),
     });
 
     const dia = aDia(registroDia);

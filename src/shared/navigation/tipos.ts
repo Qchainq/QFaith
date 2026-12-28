@@ -1,4 +1,5 @@
 // Rutas tipadas. Ninguna pantalla existe si no está en el Documento 10.
+import type { NavigatorScreenParams } from '@react-navigation/native';
 
 /** Qué se abre al llegar a un módulo desde fuera de él. Cada petición es otro objeto. */
 export interface PorSeguir {
@@ -22,7 +23,8 @@ export type InicioParamList = {
   Portada: undefined;
   Busqueda: undefined;
   Diario: ParametrosDeEscritura | undefined;
-  Habitos: undefined;
+  /** Aquí, el hábito del que hablaba el aviso que se ha tocado. */
+  Habitos: ParametrosDeEscritura | undefined;
   Biblioteca: undefined;
   Memorial: ParametrosDeEscritura | undefined;
   Iglesia: undefined;
@@ -33,7 +35,7 @@ export type InicioParamList = {
 };
 
 export type PestanasParamList = {
-  Inicio: undefined;
+  Inicio: NavigatorScreenParams<InicioParamList> | undefined;
   Biblia: ParametrosDeEscritura | undefined;
   Oracion: ParametrosDeEscritura | undefined;
   IA: undefined;

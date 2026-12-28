@@ -64,6 +64,7 @@ import i18n from '@shared/i18n';
 import { ProveedorAnalitica } from '@modules/analitica/services/contextoAnalitica';
 import { usePreferenciasPuestas } from '@modules/perfil/hooks/usePerfil';
 import { aplicarPreferenciasGuardadas } from '@modules/perfil/use-cases/aplicarPreferencias';
+import { useAvisoTocado } from '@modules/notificaciones/hooks/useAvisoTocado';
 import { AvisosAlDia } from '@modules/notificaciones/services/AvisosAlDia';
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { BibliaAlDia } from '@modules/biblia/services/BibliaAlDia';
@@ -105,6 +106,7 @@ export function Arranque() {
   const ponerCorreo = useEstadoSesion((estado) => estado.cambiarCorreo);
   const consultas = useQueryClient();
   usePreferenciasPuestas(usuario?.id ?? null);
+  const avisoPorAbrir = useAvisoTocado(avisos);
 
   const [modo, setModo] = useState<ModoAcceso>('registro');
   const [cargando, setCargando] = useState(false);
@@ -453,6 +455,7 @@ export function Arranque() {
                 alCerrarSesion={() => void cerrarSesion()}
                 alCambiarContrasena={alCambiarContrasena}
                 cambioDeCorreo={cambioDeCorreo}
+                avisoPorAbrir={avisoPorAbrir}
               />
             </ProveedorAnalitica>
           </ProveedorNotificaciones>

@@ -19,6 +19,7 @@ import {
   TIPO_ACCION,
   TIPO_NOTA,
 } from '../repositories/repositorioNotasSermon';
+import { guardarAccion } from '../use-cases/gestionSermones';
 
 const USUARIO = 'usuario-1';
 
@@ -156,6 +157,19 @@ describe('acciones', () => {
     const otraVez = await repositorio.alternarHecha(creada.id, '2026-09-02T10:00:00.000Z');
 
     expect(otraVez?.completadaEn).toBeNull();
+  });
+
+  it('la fecha se puede quitar, y no se va sola al corregir el texto', async () => {
+    const { repositorio } = montar();
+    const { id } = await guardarAccion(repositorio, {
+      texto: 'Llamar a mi hermano',
+      fechaLimite: '2026-09-05',
+    });
+
+    const corregida = await guardarAccion(repositorio, { id, texto: 'Llamarle' });
+    expect(corregida.fechaLimite).toBe('2026-09-05');
+    const sinFecha = await guardarAccion(repositorio, { id, texto: 'Llamarle', fechaLimite: null });
+    expect(sinFecha.fechaLimite).toBeNull();
   });
 
   it('editar el texto no marca ni desmarca por su cuenta', async () => {

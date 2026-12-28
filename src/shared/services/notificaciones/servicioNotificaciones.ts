@@ -13,6 +13,7 @@
 // calcula el conjunto que debería existir y se cancela lo que sobra. Una API
 // de añadir y quitar deja restos en cuanto alguien se olvida de una llamada, y
 // los restos aquí son avisos que suenan cuando ya no tocaba.
+import type { AvisoTocado } from './aperturaDeNotificacion';
 import { contenidoVisible, DETALLE_POR_DEFECTO, type Detalle } from './contenidoVisible';
 import {
   esEspiritual,
@@ -217,7 +218,10 @@ export function crearServicioNotificaciones(puerto: PuertoNotificaciones) {
   /** Al cerrar sesión no debe quedar ni uno: son avisos sobre contenido. */
   const olvidarTodo = (): Promise<void> => enTurno(() => puerto.cancelarTodos());
 
-  return { permiso, pedirPermiso, reprogramar, olvidarTodo };
+  /** Avisa de cada aviso que alguien toca. Devuelve cómo dejar de escuchar. */
+  const alTocar = (oyente: (tocado: AvisoTocado) => void): (() => void) => puerto.alTocar(oyente);
+
+  return { permiso, pedirPermiso, reprogramar, olvidarTodo, alTocar };
 }
 
 export type ServicioNotificaciones = ReturnType<typeof crearServicioNotificaciones>;

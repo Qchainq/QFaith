@@ -10,6 +10,7 @@
 // para cuando algo llega aquí el catálogo cerrado ya eligió el texto. Un
 // puerto que aceptara `titulo: string` invitaría a saltarse todo lo anterior
 // desde el sitio donde más a mano está el texto de verdad.
+import type { AvisoTocado } from './aperturaDeNotificacion';
 import type { Ruta } from './cargaRemota';
 import type { Categoria } from './politica';
 import type { DiaSemana, MinutoDelDia } from './programacion';
@@ -53,6 +54,12 @@ export interface PuertoNotificaciones {
   programados(): Promise<readonly string[]>;
   cancelarTodos(): Promise<void>;
 
+  /**
+   * Avisa de cada aviso que se toca, también del que abrió la aplicación. Devuelve
+   * cómo dejar de escuchar.
+   */
+  alTocar(oyente: (tocado: AvisoTocado) => void): () => void;
+
   /** Token de push de este dispositivo, o `null` si no hay. */
   tokenPush(): Promise<string | null>;
 }
@@ -72,5 +79,6 @@ export const notificacionesNoDisponibles: PuertoNotificaciones = {
   cancelar: async () => undefined,
   programados: async () => [],
   cancelarTodos: async () => undefined,
+  alTocar: () => () => undefined,
   tokenPush: async () => null,
 };

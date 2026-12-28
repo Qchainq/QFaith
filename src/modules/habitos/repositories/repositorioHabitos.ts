@@ -195,7 +195,8 @@ export function crearRepositorioHabitos(dependencias: DependenciasRepositorioHab
       tipoEntidad: TIPO_HABITO,
       sobre: sobreDe(contenido, TIPO_HABITO, id),
       metadatos: metadatosDe({
-        categoria: borrador.categoria ?? existente?.categoria ?? null,
+        categoria:
+          borrador.categoria === undefined ? (existente?.categoria ?? null) : borrador.categoria,
         frecuencia: borrador.frecuencia ?? existente?.frecuencia ?? 'daily',
         configuracion: borrador.configuracion ?? existente?.configuracion ?? { dias: [] },
         fechaInicio: borrador.fechaInicio ?? existente?.fechaInicio ?? ahora().slice(0, 10),

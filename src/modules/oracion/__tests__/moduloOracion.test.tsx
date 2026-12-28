@@ -112,6 +112,22 @@ describe('vida de una petición', () => {
     expect(await screen.findByText(/Activa/)).toBeTruthy();
   });
 
+  it('la categoría se puede quitar', async () => {
+    montar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Nueva petición' }));
+    fireEvent.changeText(await screen.findByLabelText(/Por qué quieres orar/), 'Por mi familia');
+    fireEvent.press(screen.getByRole('button', { name: 'Categoría: Familia' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText('Familia')).toBeTruthy();
+
+    fireEvent.press(await screen.findByRole('button', { name: 'Por mi familia' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Categoría: Sin categoría' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByRole('button', { name: 'Nueva petición' })).toBeTruthy();
+    await esperarQueSeVaya(() => screen.queryByText('Familia'));
+  });
+
   it('no deja guardar una petición sin decir por qué', async () => {
     montar();
     fireEvent.press(await screen.findByRole('button', { name: 'Nueva petición' }));

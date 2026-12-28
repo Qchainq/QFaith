@@ -23,7 +23,31 @@
 // documento señala como el que expone contenido sin desbloquear. Aquí la
 // decisión es un dato, se prueba sola, y quien navegue tiene que pasar por
 // ella.
+import { z } from 'zod';
+
+import { FORMA_ENTIDAD_ID, RUTAS } from './cargaRemota';
 import { CATEGORIAS, type Categoria } from './politica';
+
+const esquemaAvisoTocado = z.object({
+  ruta: z.enum(RUTAS),
+  /** Opaco. Lo que haya detrás se busca en el teléfono, ya desbloqueado. */
+  entidadId: z.string().regex(FORMA_ENTIDAD_ID),
+  categoria: z.enum(CATEGORIAS),
+});
+
+/** Un aviso que alguien ha tocado: a dónde lleva y de qué habla. */
+export type AvisoTocado = z.infer<typeof esquemaAvisoTocado>;
+
+/**
+ * Lee lo que el sistema guardó con el aviso, o `null` si no se entiende.
+ *
+ * Ha estado fuera del alcance de QFaith, y puede ser de una versión anterior: se
+ * comprueba como cualquier otra cosa que llega de fuera.
+ */
+export function leerAvisoTocado(datos: unknown): AvisoTocado | null {
+  const leido = esquemaAvisoTocado.safeParse(datos);
+  return leido.success ? leido.data : null;
+}
 
 /**
  * Categorías cuyo destino es contenido privado de la persona.

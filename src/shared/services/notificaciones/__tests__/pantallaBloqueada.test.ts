@@ -9,6 +9,7 @@ import es from '@shared/i18n/locales/es.json';
 import {
   claveDeMotivo,
   decidirApertura,
+  leerAvisoTocado,
   llevaAContenidoPrivado,
   MOTIVOS,
   type EstadoApertura,
@@ -260,5 +261,24 @@ describe('abrir lo que una notificación señala', () => {
       expect(claveDeMotivo(motivo)).toBe(`notificaciones.apertura.${motivo}`);
       expect(claveDeMotivo(motivo)).not.toContain(UUID);
     }
+  });
+});
+
+describe('lo que trae un aviso al tocarlo', () => {
+  const BUENO = { ruta: 'Habitos', entidadId: UUID, categoria: 'habito' };
+
+  it('se lee a dónde lleva y de qué habla, y nada más', () => {
+    expect(leerAvisoTocado({ ...BUENO, titulo: PRIVADO.peticion })).toEqual(BUENO);
+  });
+
+  it.each([
+    ['una pantalla que no existe', { ...BUENO, ruta: 'Administracion' }],
+    ['una categoría que no existe', { ...BUENO, categoria: 'otra' }],
+    ['texto donde va el identificador', { ...BUENO, entidadId: PRIVADO.diario }],
+    ['algo sin identificador', { ruta: 'Habitos', categoria: 'habito' }],
+    ['nada', undefined],
+    ['algo que no es un objeto', 'Habitos'],
+  ])('%s no abre nada', (_caso, datos) => {
+    expect(leerAvisoTocado(datos)).toBeNull();
   });
 });

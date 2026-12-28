@@ -50,9 +50,11 @@ export async function guardarPeticion(
     throw errorValidacion(validado.error.issues[0]?.message ?? 'errores.validacion');
   }
 
+  const { categoria, ...datos } = validado.data;
   return repositorio.guardar({
     ...(borrador.id === undefined ? {} : { id: borrador.id }),
-    ...validado.data,
+    ...datos,
+    ...(borrador.categoria === undefined ? {} : { categoria }),
     ...(borrador.recordatorioActivo === undefined
       ? {}
       : { recordatorioActivo: borrador.recordatorioActivo }),

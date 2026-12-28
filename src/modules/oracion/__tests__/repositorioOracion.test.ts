@@ -15,6 +15,7 @@ import {
   TIPO_AVANCE,
   TIPO_PETICION,
 } from '../repositories/repositorioOracion';
+import { guardarPeticion } from '../use-cases/gestionPeticiones';
 
 const USUARIO = 'usuario-1';
 
@@ -125,6 +126,25 @@ describe('ciclo de vida', () => {
 
     expect(activa?.estado).toBe('active');
     expect(activa?.respondidaEn).toBeNull();
+  });
+
+  it('la categoría y el recordatorio se pueden quitar, y no se van solos', async () => {
+    const { repositorio } = montar();
+    const cuando = '2026-09-05T10:00:00.000Z';
+    const { id } = await guardarPeticion(repositorio, {
+      ...BORRADOR,
+      recordatorioActivo: true,
+      proximoRecordatorio: cuando,
+    });
+    const { categoria: _, ...sinDecirla } = BORRADOR;
+
+    await expect(guardarPeticion(repositorio, { ...sinDecirla, id })).resolves.toMatchObject({
+      categoria: BORRADOR.categoria,
+      proximoRecordatorio: cuando,
+    });
+    await expect(
+      guardarPeticion(repositorio, { ...BORRADOR, id, categoria: null, proximoRecordatorio: null }),
+    ).resolves.toMatchObject({ categoria: null, proximoRecordatorio: null });
   });
 
   it('editar el texto no cambia el estado', async () => {

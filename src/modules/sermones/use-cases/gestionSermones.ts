@@ -115,7 +115,7 @@ export async function guardarAccion(
     ...(borrador.id === undefined ? {} : { id: borrador.id }),
     ...(borrador.notaId === undefined ? {} : { notaId: borrador.notaId }),
     texto: validado.data.texto,
-    fechaLimite: validado.data.fechaLimite,
+    ...(borrador.fechaLimite === undefined ? {} : { fechaLimite: validado.data.fechaLimite }),
     ...(borrador.recordatorio === undefined ? {} : { recordatorio: borrador.recordatorio }),
   });
 }

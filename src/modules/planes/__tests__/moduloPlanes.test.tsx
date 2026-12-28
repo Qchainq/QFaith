@@ -363,6 +363,19 @@ describe('dejar un plan a un lado', () => {
     expect(await screen.findByText('Retomar')).toBeTruthy();
   });
 
+  it('seguir leyéndolo ya es retomarlo', async () => {
+    montar();
+    await pulsar('Empezar este plan');
+    await pulsar('Dejarlo por ahora');
+    await screen.findByText(/Lo dejaste/);
+    await pulsar('Continuar');
+    await pulsar('Marcar como leído');
+    await volver();
+
+    expect(await screen.findByText('Pausar')).toBeTruthy();
+    expect(screen.queryByText(/Lo dejaste/)).toBeNull();
+  });
+
   it('retomarlo lo devuelve al día donde estaba', async () => {
     montar();
     await pulsar('Empezar este plan');

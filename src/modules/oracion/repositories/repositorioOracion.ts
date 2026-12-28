@@ -187,9 +187,14 @@ export function crearRepositorioOracion(dependencias: DependenciasRepositorioOra
         // Editar el texto no cambia el estado: para eso están `responder` y
         // `archivar`, que son decisiones distintas.
         estado: existente?.estado ?? 'active',
-        categoria: borrador.categoria ?? existente?.categoria ?? null,
+        // `null` es «sin categoría». Lo que no se dice se queda como estaba.
+        categoria:
+          borrador.categoria === undefined ? (existente?.categoria ?? null) : borrador.categoria,
         recordatorioActivo: borrador.recordatorioActivo ?? existente?.recordatorioActivo ?? false,
-        proximoRecordatorio: borrador.proximoRecordatorio ?? existente?.proximoRecordatorio ?? null,
+        proximoRecordatorio:
+          borrador.proximoRecordatorio === undefined
+            ? (existente?.proximoRecordatorio ?? null)
+            : borrador.proximoRecordatorio,
         respondidaEn: existente?.respondidaEn ?? null,
         archivadaEn: existente?.archivadaEn ?? null,
       }),

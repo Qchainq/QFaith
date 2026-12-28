@@ -29,8 +29,15 @@ type Vista =
   | { readonly nombre: 'nuevo' }
   | { readonly nombre: 'editar'; readonly habito: Habito };
 
-export function HabitosContenedor() {
+export interface PropsHabitosContenedor {
+  /** El hábito del aviso que se ha tocado, si se ha llegado así. */
+  readonly delAviso?: string | null;
+}
+
+export function HabitosContenedor({ delAviso = null }: PropsHabitosContenedor = {}) {
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
+  // El aviso ya está visto: lo que se borre después no es que «ya no esté».
+  const [visto, setVisto] = useState<string | null>(null);
   const consulta = useHabitos();
   const habitos = consulta.data?.habitos ?? [];
   const resumenesConsulta = useResumenes(habitos.map((habito) => habito.id));
@@ -47,6 +54,7 @@ export function HabitosContenedor() {
 
   const abrir = (destino: Vista): void => {
     alternar.reset();
+    setVisto(delAviso);
     setVista(destino);
   };
   const volver = (): void => {
@@ -65,7 +73,14 @@ export function HabitosContenedor() {
 
     return (
       <PantallaHabitos
-        habitos={habitos}
+        // El del aviso, delante: es el que se viene a marcar.
+        habitos={[
+          ...habitos.filter(({ id }) => id === delAviso),
+          ...habitos.filter(({ id }) => id !== delAviso),
+        ]}
+        yaNoEsta={
+          delAviso !== null && delAviso !== visto && !habitos.some(({ id }) => id === delAviso)
+        }
         resumenes={resumenes}
         ilegibles={consulta.data?.ilegibles ?? 0}
         cargando={consulta.isPending}

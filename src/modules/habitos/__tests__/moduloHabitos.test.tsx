@@ -9,6 +9,8 @@ import {
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import {
   bloquear,
+  claveDeDominio,
+  clavesDerivadas,
   inicializarCuenta,
   olvidarDispositivo,
 } from '@shared/services/keys/servicioClaves';
@@ -28,6 +30,7 @@ import { crearServicioNotificaciones } from '@shared/services/notificaciones/ser
 import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
 import { llaveDePrueba } from '@shared/testing/llave';
 
+import { crearRepositorioHabitos } from '../repositories/repositorioHabitos';
 import { HabitosContenedor } from '../screens/HabitosContenedor';
 
 const mockPerfil: { ajustes: Ajustes } = { ajustes: AJUSTES_POR_DEFECTO };
@@ -59,7 +62,7 @@ beforeEach(async () => {
   });
 });
 
-function montar() {
+function montar(delAviso: string | null = null) {
   return renderizar(
     <ProveedorSincronizacion
       usuarioId={USUARIO}
@@ -67,7 +70,7 @@ function montar() {
       construir={async () => sincronizacion}
     >
       <ProveedorNotificaciones servicio={crearServicioNotificaciones(avisos.puerto)}>
-        <HabitosContenedor />
+        <HabitosContenedor delAviso={delAviso} />
       </ProveedorNotificaciones>
     </ProveedorSincronizacion>,
   );
@@ -268,5 +271,55 @@ describe('el recordatorio', () => {
         /Te avisaremos cada (lunes|martes|miércoles|jueves|viernes|sábado|domingo) a las 08:00/,
       ),
     ).toBeTruthy();
+  });
+});
+
+describe('al llegar desde un aviso', () => {
+  const titulos = () =>
+    screen
+      .getAllByRole('button', { name: /^(Leer|Orar|Caminar)$/ })
+      .map(({ props }) => (props as { accessibilityLabel: string }).accessibilityLabel);
+
+  it('el suyo está el primero, listo para marcarlo, y los demás siguen en su orden', async () => {
+    const primera = montar();
+    for (const titulo of ['Leer', 'Orar', 'Caminar']) {
+      await crearHabito(titulo);
+      await screen.findByRole('button', { name: titulo });
+    }
+    const antes = titulos();
+    const ultimo = antes[2] ?? '';
+    const { habitos } = await crearRepositorioHabitos({
+      ...sincronizacion,
+      usuarioId: USUARIO,
+      claveHabito: () => claveDeDominio('habito'),
+      claveHash: () => clavesDerivadas().claveHash,
+    }).listar();
+    const suyo = habitos.find(({ titulo }) => titulo === ultimo);
+    primera.unmount();
+
+    montar(suyo?.id ?? null);
+    await screen.findByRole('button', { name: ultimo });
+    expect(titulos()).toEqual([ultimo, antes[0], antes[1]]);
+    expect(screen.queryByText('Eso ya no está disponible.')).toBeNull();
+
+    // Si se borra desde aquí, quien lo ha borrado ya sabe que no está.
+    fireEvent.press(screen.getByRole('button', { name: ultimo }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Eliminar' }));
+    await esperarQueSeVaya(() => screen.queryByRole('button', { name: 'Eliminar' }));
+    await esperarQueSeVaya(() => screen.queryByRole('button', { name: ultimo }));
+    expect(titulos()).toEqual([antes[0], antes[1]]);
+    expect(screen.queryByText('Eso ya no está disponible.')).toBeNull();
+  });
+
+  it('si ya no existe se dice sin contar cuál era, y los demás siguen ahí', async () => {
+    const primera = montar();
+    await crearHabito('Leer');
+    await screen.findByRole('button', { name: 'Leer' });
+    primera.unmount();
+
+    montar('3f2504e0-4f89-41d3-9a0c-0305e82c3301');
+
+    expect(await screen.findByText('Eso ya no está disponible.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Leer' })).toBeTruthy();
   });
 });

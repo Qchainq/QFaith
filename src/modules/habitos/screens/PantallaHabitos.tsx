@@ -16,6 +16,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import { claveDeMotivo } from '@shared/services/notificaciones/aperturaDeNotificacion';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { Habito } from '../models/habito';
@@ -25,6 +26,8 @@ export interface PropsPantallaHabitos {
   readonly habitos: readonly Habito[];
   readonly resumenes: Readonly<Record<string, ResumenHabito | undefined>>;
   readonly ilegibles: number;
+  /** Se ha llegado desde un aviso de un hábito que ya no existe. */
+  readonly yaNoEsta?: boolean;
   readonly cargando?: boolean;
   readonly error?: boolean;
   /** Clave de i18n de lo último que se pulsó y no salió. */
@@ -39,6 +42,7 @@ export function PantallaHabitos({
   habitos,
   resumenes,
   ilegibles,
+  yaNoEsta = false,
   cargando = false,
   error = false,
   fallo = null,
@@ -73,9 +77,12 @@ export function PantallaHabitos({
         data={habitos}
         keyExtractor={(habito) => habito.id}
         ListHeaderComponent={
-          ilegibles > 0 ? (
-            <View style={{ marginBottom: tema.espaciado.md }}>
-              <Aviso texto={t('habitos.ilegibles', { count: ilegibles })} />
+          ilegibles > 0 || yaNoEsta ? (
+            <View style={{ marginBottom: tema.espaciado.md, gap: tema.espaciado.md }}>
+              {yaNoEsta ? <Aviso texto={t(claveDeMotivo('noExiste'))} /> : null}
+              {ilegibles > 0 ? (
+                <Aviso texto={t('habitos.ilegibles', { count: ilegibles })} />
+              ) : null}
             </View>
           ) : null
         }

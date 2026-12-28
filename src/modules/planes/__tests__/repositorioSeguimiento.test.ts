@@ -26,7 +26,11 @@ const REFLEXION = 'Hoy entendí que no puedo cargar con lo de mi hermano.';
 const derivadas = derivarClaves(generarClaveMaestra());
 const clave = crearClaveContenido('planes');
 
-function montar({ servidor = crearServidorEnMemoria(), dispositivo = 'dispositivo-1' } = {}) {
+function montar({
+  servidor = crearServidorEnMemoria(),
+  dispositivo = 'dispositivo-1',
+  desde = '2026-08-01T14:00:00.000Z',
+} = {}) {
   const almacen = crearAlmacenEnMemoria();
   const motor = crearMotorSincronizacion({
     almacen,
@@ -37,7 +41,7 @@ function montar({ servidor = crearServidorEnMemoria(), dispositivo = 'dispositiv
 
   // Reloj controlado: aquí no se comprueba qué hora es, sino que la hora no
   // decide nada.
-  let instante = new Date('2026-08-01T09:00:00.000Z');
+  let instante = new Date(desde);
   const avanzar = (dias: number) => {
     instante = new Date(instante.getTime() + dias * 24 * 60 * 60 * 1000);
   };
@@ -65,6 +69,20 @@ describe('empezar un plan', () => {
 
     expect(inscripcion).toMatchObject({ planId: PLAN, diaActual: 1, estado: 'active' });
     expect(inscripcion.completadoEn).toBeNull();
+  });
+
+  it('de noche en América empieza y termina hoy, no mañana', async () => {
+    // Las diez de la noche del 31 de julio en Bogotá.
+    const { repositorio } = montar({ desde: '2026-08-01T03:00:00.000Z' });
+
+    const { id, empezadoEn } = await repositorio.empezar(PLAN);
+    const { inscripcion } = await repositorio.completarDia({
+      inscripcionId: id,
+      numero: 1,
+      totalDias: 1,
+    });
+
+    expect([empezadoEn, inscripcion.completadoEn]).toEqual(['2026-07-31', '2026-07-31']);
   });
 
   it('apuntarse dos veces es apuntarse una', async () => {
@@ -418,6 +436,51 @@ describe('pausar, retomar y abandonar', () => {
 
     expect(pausada.diaActual).toBe(2);
     expect(retomada).toMatchObject({ estado: 'active', diaActual: 2 });
+  });
+
+  it.each(['pausar', 'abandonar'] as const)(
+    'tras %s, leer el día que toca es seguir',
+    async (que) => {
+      const { repositorio } = montar();
+      const { id } = await repositorio.empezar(PLAN);
+      const leer = async (numero: number) =>
+        (await repositorio.completarDia({ inscripcionId: id, numero, totalDias: 7 })).inscripcion;
+      await leer(1);
+      const { estado } = await repositorio[que](id);
+
+      // Volver a uno anterior es releer, y no cambia lo que decidió.
+      expect(await leer(1)).toMatchObject({ estado, diaActual: 2 });
+      expect(await leer(2)).toMatchObject({ estado: 'active', diaActual: 3 });
+    },
+  );
+
+  it('si ya hay otra vuelta en marcha, la que se dejó sigue como estaba', async () => {
+    const { repositorio } = montar();
+    const { id } = await repositorio.empezar(PLAN);
+    await repositorio.abandonar(id);
+    const otra = await repositorio.empezar(PLAN);
+
+    const { inscripcion } = await repositorio.completarDia({
+      inscripcionId: id,
+      numero: 1,
+      totalDias: 7,
+    });
+
+    // El servidor solo admite una y rechazaría la segunda, con lo leído en ella.
+    expect(inscripcion).toMatchObject({ estado: 'abandoned', diaActual: 2 });
+    expect(await repositorio.vivaDelPlan(PLAN)).toMatchObject({ id: otra.id });
+  });
+
+  it('terminar uno que estaba en pausa lo termina', async () => {
+    const { repositorio } = montar();
+    const { id } = await repositorio.empezar(PLAN);
+    await repositorio.pausar(id);
+    const { inscripcion } = await repositorio.completarDia({
+      inscripcionId: id,
+      numero: 1,
+      totalDias: 1,
+    });
+    expect(inscripcion.estado).toBe('completed');
   });
 
   it('abandonar conserva lo leído', async () => {

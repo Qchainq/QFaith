@@ -182,11 +182,22 @@ const mockAvisos = {
   permiso: 'undetermined',
   preguntas: 0,
   programados: new Map<string, { readonly identifier: string; readonly trigger: unknown }>(),
+  /** El que se tocó con la aplicación cerrada. */
+  tocado: null as unknown,
+  oyentes: new Set<(tocado: unknown) => void>(),
 };
 jest.mock('expo-notifications', () => ({
   AndroidImportance: { DEFAULT: 5 },
   SchedulableTriggerInputTypes: { DAILY: 'daily', WEEKLY: 'weekly', MONTHLY: 'monthly' },
   setNotificationHandler: () => undefined,
+  getLastNotificationResponse: () => mockAvisos.tocado,
+  clearLastNotificationResponse: () => {
+    mockAvisos.tocado = null;
+  },
+  addNotificationResponseReceivedListener: (oyente: (tocado: unknown) => void) => {
+    mockAvisos.oyentes.add(oyente);
+    return { remove: () => mockAvisos.oyentes.delete(oyente) };
+  },
   setNotificationChannelAsync: async () => null,
   getPermissionsAsync: async () => ({ status: mockAvisos.permiso, canAskAgain: true }),
   requestPermissionsAsync: async () => {
@@ -507,6 +518,7 @@ beforeEach(async () => {
   });
   Object.assign(mockAvisos, { permiso: 'undetermined', preguntas: 0 });
   mockAvisos.programados.clear();
+  mockAvisos.tocado = null;
   mockCarpeta.clear();
   jest.spyOn(globalThis, 'fetch').mockImplementation(servidor);
   await guardarAjustesBloqueo(mockUsuario.id, { pedirAlAbrir: false, segundosDeEspera: 0 });
@@ -734,6 +746,81 @@ it('un recordatorio se pone, se cambia sin red y desaparece al salir', async () 
   fireEvent.press(await screen.findByRole('button', { name: /^Perfil/ }));
   fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
   await waitFor(() => expect(cuando()).toEqual([]));
+});
+
+describe('tocar el aviso de un hábito', () => {
+  /** Con dos hábitos escritos: el aviso es del segundo de la lista. */
+  async function conAviso(): Promise<{ readonly titulo: string; readonly aviso: unknown }> {
+    const dentro = abrirDesdeCero();
+    fireEvent.press(await screen.findByRole('button', { name: 'Hábitos' }));
+    for (const titulo of ['Leer', 'Orar']) {
+      fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
+      fireEvent.changeText(screen.getByLabelText(/Qué quieres cultivar/), titulo);
+      fireEvent(screen.getByLabelText('Recordármelo'), 'valueChange', true);
+      const encender = screen.queryByRole('button', { name: 'Encender los avisos' });
+      if (encender !== null) fireEvent.press(encender);
+      fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+      await screen.findByRole('button', { name: titulo });
+    }
+    const titulo = titulos()[1] ?? '';
+    await waitFor(() => expect(mockAvisos.programados.size).toBe(2));
+    // El identificador no dice de cuál es: se mira en qué orden se crearon.
+    const programado = [...mockAvisos.programados.values()][titulo === 'Leer' ? 0 : 1];
+    dentro.cerrar();
+    return { titulo, aviso: { notification: { request: programado } } };
+  }
+  const titulos = () =>
+    screen
+      .getAllByRole('button', { name: /^(Leer|Orar)$/ })
+      .map(({ props }) => (props as { accessibilityLabel: string }).accessibilityLabel);
+  const enHabitos = () => screen.queryAllByRole('button', { name: 'Nuevo hábito' });
+
+  it('con la aplicación cerrada: la abre, pide identificarse y lleva a él, también sin red', async () => {
+    const { titulo, aviso } = await conAviso();
+    mockServidor.red = false;
+    await guardarAjustesBloqueo(mockUsuario.id, { pedirAlAbrir: true, segundosDeEspera: 0 });
+    mockAvisos.tocado = aviso;
+    const primera = abrirDesdeCero();
+
+    // Antes de identificarse no se ve ni que hay hábitos.
+    const desbloquear = await screen.findByRole('button', { name: 'Desbloquear' });
+    expect(enHabitos()).toHaveLength(0);
+    fireEvent.press(desbloquear);
+    await screen.findByRole('button', { name: 'Nuevo hábito' });
+    await waitFor(() => expect(titulos()[0]).toBe(titulo));
+    // Se puede volver a la portada, como si se hubiera llegado desde ella.
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    await inicio();
+    primera.cerrar();
+
+    // Y la próxima vez que se abra, por la portada.
+    abrirDesdeCero();
+    await inicio();
+    expect(enHabitos()).toHaveLength(0);
+  });
+
+  it('con la aplicación abierta en otro sitio, sin perder lo que se escribía', async () => {
+    const { titulo, aviso } = await conAviso();
+    abrirDesdeCero();
+    fireEvent.press(await inicio());
+    fireEvent.press(await screen.findByRole('button', { name: 'Nueva entrada' }));
+    fireEvent.changeText(await screen.findByLabelText('Título'), 'A medias');
+    fireEvent.press(screen.getByRole('button', { name: /^Perfil/ }));
+
+    act(() => mockAvisos.oyentes.forEach((oyente) => oyente(aviso)));
+
+    await screen.findByRole('button', { name: 'Nuevo hábito' });
+    await waitFor(() => expect(titulos()[0]).toBe(titulo));
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    expect(await screen.findByDisplayValue('A medias')).toBeTruthy();
+
+    // Ya se abrió: bloquear y volver no lleva otra vez allí.
+    act(() => useEstadoSesion.getState().bloquear());
+    fireEvent.press(await screen.findByRole('button', { name: 'Desbloquear' }));
+    await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('lista'));
+    expect(enHabitos()).toHaveLength(0);
+    expect(screen.getByDisplayValue('A medias')).toBeTruthy();
+  });
 });
 
 it('se puede llevar su contenido sin red, del perfil al archivo, y volver', async () => {

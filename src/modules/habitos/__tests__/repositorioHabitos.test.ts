@@ -54,6 +54,15 @@ const BORRADOR = {
   fechaInicio: '2026-08-01',
 };
 
+it('la categoría se puede quitar, y no se va sola', async () => {
+  const { repositorio } = montar();
+  const { id } = await repositorio.guardar(BORRADOR);
+
+  const { categoria: _sinDecir, ...resto } = BORRADOR;
+  expect((await repositorio.guardar({ ...resto, id })).categoria).toBe('comunidad');
+  expect((await repositorio.guardar({ ...BORRADOR, id, categoria: null })).categoria).toBeNull();
+});
+
 describe('recordatorio', () => {
   it('se puede poner al crear el hábito', async () => {
     const { repositorio } = montar();

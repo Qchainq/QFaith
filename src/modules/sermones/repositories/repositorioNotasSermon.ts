@@ -165,7 +165,11 @@ export function crearRepositorioSermones(dependencias: DependenciasRepositorioSe
       sobre: sobreDe(esquemaContenidoAccion.parse({ texto: borrador.texto }), TIPO_ACCION, id),
       metadatos: {
         sermon_note_id: borrador.notaId ?? existente?.notaId ?? null,
-        due_date: borrador.fechaLimite ?? existente?.fechaLimite ?? null,
+        // `null` es que se ha quitado. Lo que no se dice se queda como estaba.
+        due_date:
+          borrador.fechaLimite === undefined
+            ? (existente?.fechaLimite ?? null)
+            : borrador.fechaLimite,
         // Editar el texto no marca ni desmarca: para eso está `alternarHecha`.
         completed_at: existente?.completadaEn ?? null,
         reminder_enabled: borrador.recordatorio ?? existente?.recordatorio ?? false,

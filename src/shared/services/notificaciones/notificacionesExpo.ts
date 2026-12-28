@@ -20,6 +20,7 @@
 import * as Notificaciones from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { leerAvisoTocado } from './aperturaDeNotificacion';
 import type { AvisoProgramable, Permiso, PuertoNotificaciones } from './puertoNotificaciones';
 
 /**
@@ -134,6 +135,26 @@ export function crearNotificacionesExpo(traducir: (clave: string) => string): Pu
 
     async cancelarTodos() {
       await Notificaciones.cancelAllScheduledNotificationsAsync();
+    },
+
+    alTocar(oyente) {
+      const dar = ({ notification }: Notificaciones.NotificationResponse): void => {
+        // Se olvida al darlo: si no, el sistema lo volvería a contar la próxima vez
+        // que se abriera la aplicación.
+        Notificaciones.clearLastNotificationResponse();
+        const tocado = leerAvisoTocado(notification.request.content.data);
+        if (tocado !== null) oyente(tocado);
+      };
+      try {
+        // El que abrió la aplicación se tocó antes de que hubiera quien escuchara.
+        const elQueAbrio = Notificaciones.getLastNotificationResponse();
+        if (elQueAbrio !== null) dar(elQueAbrio);
+      } catch {
+        // Donde no se pueda saber, se abre por la portada. Esto corre al arrancar, y
+        // un aviso no puede dejar a nadie fuera de su diario.
+      }
+      const suscripcion = Notificaciones.addNotificationResponseReceivedListener(dar);
+      return () => suscripcion.remove();
     },
 
     async tokenPush() {

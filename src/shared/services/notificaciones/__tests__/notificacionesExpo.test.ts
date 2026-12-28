@@ -15,6 +15,9 @@ jest.mock('expo-notifications', () => ({
   getPermissionsAsync: jest.fn(),
   requestPermissionsAsync: jest.fn(),
   scheduleNotificationAsync: jest.fn(),
+  getLastNotificationResponse: jest.fn(),
+  clearLastNotificationResponse: jest.fn(),
+  addNotificationResponseReceivedListener: jest.fn(),
 }));
 const sistema = jest.mocked(Notificaciones);
 
@@ -85,5 +88,72 @@ describe('cuándo suena', () => {
       },
       trigger,
     });
+  });
+});
+
+describe('al tocar un aviso', () => {
+  const TOCADO = {
+    ruta: 'Habitos',
+    entidadId: '3f2504e0-4f89-41d3-9a0c-0305e82c3301',
+    categoria: 'habito',
+  };
+  const respuesta = (data: unknown) =>
+    ({ notification: { request: { content: { data } } } }) as Notificaciones.NotificationResponse;
+  const dejarDeEscuchar = jest.fn();
+  const oyente = jest.fn();
+  const tocarAbierta = (data: unknown) =>
+    sistema.addNotificationResponseReceivedListener.mock.calls[0]?.[0](respuesta(data));
+
+  beforeEach(() => {
+    sistema.getLastNotificationResponse.mockReturnValue(null);
+    sistema.addNotificationResponseReceivedListener.mockReturnValue({ remove: dejarDeEscuchar });
+  });
+
+  it('se cuenta con la aplicación abierta, y se puede dejar de escuchar', () => {
+    const parar = puerto.alTocar(oyente);
+    expect(oyente).not.toHaveBeenCalled();
+
+    tocarAbierta(TOCADO);
+    expect(oyente).toHaveBeenCalledWith(TOCADO);
+
+    expect(dejarDeEscuchar).not.toHaveBeenCalled();
+    parar();
+    expect(dejarDeEscuchar).toHaveBeenCalled();
+  });
+
+  it('se cuenta el que abrió la aplicación, y no se repite al volver a abrirla', () => {
+    sistema.getLastNotificationResponse.mockReturnValue(respuesta(TOCADO));
+
+    puerto.alTocar(oyente);
+
+    expect(oyente).toHaveBeenCalledTimes(1);
+    expect(oyente).toHaveBeenCalledWith(TOCADO);
+    expect(sistema.clearLastNotificationResponse).toHaveBeenCalled();
+  });
+
+  it('el que se toca con ella abierta tampoco se repite', () => {
+    puerto.alTocar(oyente);
+    tocarAbierta(TOCADO);
+
+    expect(sistema.clearLastNotificationResponse).toHaveBeenCalled();
+  });
+
+  it('si el teléfono no sabe decir cuál la abrió, se sigue escuchando', () => {
+    sistema.getLastNotificationResponse.mockImplementation(() => {
+      throw new Error('no disponible');
+    });
+
+    puerto.alTocar(oyente);
+    tocarAbierta(TOCADO);
+
+    expect(oyente).toHaveBeenCalledWith(TOCADO);
+  });
+
+  it('lo que no se entiende no lleva a ningún sitio', () => {
+    puerto.alTocar(oyente);
+    tocarAbierta({ ...TOCADO, ruta: 'Administracion' });
+    tocarAbierta(undefined);
+
+    expect(oyente).not.toHaveBeenCalled();
   });
 });
