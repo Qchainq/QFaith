@@ -16,7 +16,7 @@ añadirse ninguna.**
 | `migraciones-pendientes.sql` | Generado. Solo de una migración en adelante, para una base que ya tiene parte aplicada. Regenerar con `npm run sql:pendientes 0006`. |
 | `correos/` | Plantillas para pegar en el panel de Supabase. |
 | `tests/00_sustituto_auth.sql` | Sustituto local del esquema `auth`. Solo para PostgreSQL local: **nunca se aplica a un proyecto real.** |
-| `tests/01_…` a `13_….sql` | Baterías de aislamiento, eliminación de cuenta, papelera, dispositivos retirados y compartir en la iglesia. |
+| `tests/01_…` a `14_….sql` | Baterías de aislamiento, eliminación de cuenta, papelera, dispositivos retirados, compartir en la iglesia y dejar de recibir. |
 | `tests/ejecutar-pruebas.sh` | Recrea una base limpia, aplica las migraciones y corre las baterías. |
 
 ## Aplicar el esquema
@@ -265,6 +265,35 @@ select church_id, user_id, role, membership_status, created_at
 
 La 0026 programa otro trabajo diario, `qfaith-limpiar-comparticiones`, que borra
 las copias caducadas.
+
+### Avisos de abuso
+
+Desde la 0027, quien recibe una oración puede avisar de un abuso. **Alguien tiene
+que mirarlos**, y pronto: al revisar una aplicación, Apple suele pedir que se
+atiendan en 24 horas. La aplicación no los enseña en ningún sitio. Hasta que haya un panel, se miran aquí:
+
+```sql
+-- Lo que falta por mirar. Varias personas avisando de la misma es lo que más dice.
+select r.reported_user_id, m.display_name, count(distinct r.reporter_user_id) as avisan,
+       array_agg(distinct r.reason) as motivos, min(r.created_at) as desde
+  from public.abuse_reports r
+  left join public.church_memberships m
+    on m.user_id = r.reported_user_id and m.membership_status = 'active'
+ where r.reviewed_at is null
+ group by 1, 2 order by avisan desc, desde;
+
+-- Que deje de poder compartir. Lo que ya compartió deja de verse. Con
+-- `suspended_until` vacío, hasta que se quite la fila. Nada de lo suyo se toca.
+insert into public.sharing_suspensions (user_id, suspended_until)
+  values ('…', now() + interval '30 days');
+
+-- Ya está mirado.
+update public.abuse_reports set reviewed_at = now()
+ where reported_user_id = '…' and reviewed_at is null;
+```
+
+No se puede ver el texto: está cifrado para quien lo recibió. Si hace falta saber
+más, hay que preguntárselo a quien avisó.
 
 ## Papelera
 

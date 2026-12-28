@@ -1,6 +1,6 @@
 // Una iglesia con varias personas, sin red. Para las pruebas.
 //
-// Hace lo que hacen las políticas de la migración 0026, que tienen sus propias
+// Hace lo que hacen las políticas de las migraciones 0026 y 0027, que tienen sus propias
 // pruebas en SQL: aquí está solo lo justo para que las pantallas se encuentren con
 // las mismas respuestas.
 import { ErrorApp } from '@shared/errores/erroresApp';
@@ -8,6 +8,7 @@ import type {
   Camino,
   CopiaSellada,
   FilaRecibida,
+  Motivo,
   RepositorioComparticion,
 } from '@shared/services/supabase/repositorioComparticion';
 import type {
@@ -45,6 +46,14 @@ const denegado = (): ErrorApp =>
     puedeReintentarse: false,
   });
 
+const noEsta = (): ErrorApp =>
+  new ErrorApp({
+    codigo: 'REST_404',
+    categoria: 'servidor',
+    claveMensaje: 'errores.servidor',
+    puedeReintentarse: false,
+  });
+
 export const LIDERAN = ['leader', 'pastor', 'administrator'];
 
 export function crearIglesiaEnMemoria() {
@@ -74,7 +83,14 @@ export function crearIglesiaEnMemoria() {
     /** Peticiones que están en el servidor. */
     nube: new Set<string>(),
     copias: [] as FilaCopia[],
+    bloqueos: [] as { readonly de: string; readonly a: string }[],
+    quitadas: new Set<string>(),
+    avisos: [] as { readonly de: string; readonly sobre: string; readonly motivo: Motivo }[],
+    suspendidas: new Set<string>(),
   };
+
+  const bloqueada = (de: string, a: string): boolean =>
+    datos.bloqueos.some((uno) => uno.de === de && uno.a === a);
 
   const estaDentro = (usuarioId: string, iglesiaId: string): boolean =>
     datos.membresias.some(
@@ -102,7 +118,7 @@ export function crearIglesiaEnMemoria() {
 
   /** `fn_llega_por`. */
   const llega = ({ via, id }: Camino, de: string, a: string): boolean => {
-    if (de === a) return false;
+    if (de === a || datos.suspendidas.has(de)) return false;
     if (via === 'group') return estaEnGrupo(de, id) && estaEnGrupo(a, id);
     if (via === 'mentor') {
       return datos.mentorias.some(
@@ -259,8 +275,11 @@ export function crearIglesiaEnMemoria() {
         return null;
       },
       mentorias: async (usuarioId) =>
-        datos.mentorias.filter((una) =>
-          [una.mentor_user_id, una.mentee_user_id].includes(usuarioId),
+        datos.mentorias.filter(
+          (una) =>
+            una.mentee_user_id === usuarioId ||
+            (una.mentor_user_id === usuarioId &&
+              !(una.status === 'pending' && bloqueada(yo, una.mentee_user_id))),
         ),
       pedirMentoria: async ({ mentorId, usuarioId }) => {
         datos.mentorias.push({
@@ -285,26 +304,46 @@ export function crearIglesiaEnMemoria() {
       sermones: async () => datos.sermones,
     };
 
+    /** La copia recibida de la que parte todo, o el 404 del servidor. */
+    const recibida = (copiaId: string): FilaCopia => {
+      const fila = datos.copias.find((una) => una.id === copiaId && una.recipient_user_id === yo);
+      if (fila === undefined) throw noEsta();
+      return fila;
+    };
+    const dejarDeRecibir = (otra: string): void => {
+      if (!bloqueada(yo, otra)) datos.bloqueos.unshift({ de: yo, a: otra });
+      for (const una of datos.mentorias) {
+        const dos = [una.mentor_user_id, una.mentee_user_id];
+        if (dos.includes(yo) && dos.includes(otra)) una.status = 'ended';
+      }
+      datos.copias = datos.copias.filter(
+        (una) => una.owner_user_id !== yo || una.recipient_user_id !== otra,
+      );
+    };
+
     const comparticion: RepositorioComparticion = {
       publicarClave: async ({ usuarioId, publicaBase64 }) => {
         if (usuarioId !== yo) throw denegado();
         datos.claves.set(usuarioId, publicaBase64);
       },
-      destinatarios: async (por) =>
-        [
+      destinatarios: async (por) => {
+        if (datos.suspendidas.has(yo)) throw denegado();
+        return [
           ...new Set([
             ...datos.membresias.map((una) => una.user_id),
             ...datos.deGrupo.map((una) => una.user_id),
             ...datos.mentorias.map((una) => una.mentor_user_id),
           ]),
         ]
-          .filter((otra) => llega(por, yo, otra))
+          .filter((otra) => llega(por, yo, otra) && !bloqueada(yo, otra))
           .sort()
           .slice(0, 501)
-          .map((otra) => ({ user_id: otra, public_key: datos.claves.get(otra) ?? null })),
+          .map((otra) => ({ user_id: otra, public_key: datos.claves.get(otra) ?? null }));
+      },
       estaEnLaNube: async (peticionId) => datos.nube.has(peticionId),
       compartir: async ({ peticionId, usuarioId, camino: por, copias, caducaEn }) => {
-        const vale = (copia: CopiaSellada): boolean => llega(por, yo, copia.destinatarioId);
+        const vale = (copia: CopiaSellada): boolean =>
+          llega(por, yo, copia.destinatarioId) && !bloqueada(yo, copia.destinatarioId);
         if (usuarioId !== yo || !datos.nube.has(peticionId) || !copias.every(vale)) {
           throw denegado();
         }
@@ -344,9 +383,31 @@ export function crearIglesiaEnMemoria() {
               usuarioId === yo &&
               una.recipient_user_id === yo &&
               (una.expires_at === null || new Date(una.expires_at) > new Date()) &&
-              llega(camino(una), una.owner_user_id, yo),
+              llega(camino(una), una.owner_user_id, yo) &&
+              !bloqueada(yo, una.owner_user_id) &&
+              !datos.quitadas.has(una.id),
           )
           .reverse(),
+      sinRecibirDe: async () => datos.bloqueos.filter((uno) => uno.de === yo).map((uno) => uno.a),
+      quitarDeMiLista: async (copias) => {
+        for (const una of datos.copias) {
+          if (copias.includes(una.id) && una.recipient_user_id === yo) datos.quitadas.add(una.id);
+        }
+      },
+      dejarDeRecibir: async (copiaId) => dejarDeRecibir(recibida(copiaId).owner_user_id),
+      volverARecibir: async (personaId) => {
+        datos.bloqueos = datos.bloqueos.filter((uno) => uno.de !== yo || uno.a !== personaId);
+      },
+      avisarDeAbuso: async ({ copiaId, motivo, dejarDeRecibir: tambien }) => {
+        const fila = recibida(copiaId);
+        datos.avisos.push({ de: yo, sobre: fila.owner_user_id, motivo });
+        for (const una of datos.copias) {
+          if (una.prayer_id === fila.prayer_id && una.recipient_user_id === yo) {
+            datos.quitadas.add(una.id);
+          }
+        }
+        if (tambien) dejarDeRecibir(fila.owner_user_id);
+      },
     };
 
     return { iglesia, comparticion };

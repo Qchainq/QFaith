@@ -1,5 +1,5 @@
 // Recorrido del módulo Iglesia por pantalla.
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { derivarParDeCompartir } from '@shared/services/crypto/comparticion';
 import { generarClaveMaestra } from '@shared/services/crypto/servicioCriptografia';
@@ -9,6 +9,7 @@ import {
   olvidarDispositivo,
   parDeCompartir,
 } from '@shared/services/keys/servicioClaves';
+import type { RepositorioComparticion } from '@shared/services/supabase/repositorioComparticion';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
@@ -49,10 +50,16 @@ afterAll(() => {
 });
 
 const repositorio = (): RepositorioIglesia => iglesia.para(MARTA).iglesia;
-const montar = (cambios: Partial<RepositorioIglesia> = {}) => {
+const montar = (
+  cambios: Partial<RepositorioIglesia> = {},
+  alCompartir: Partial<RepositorioComparticion> = {},
+) => {
   const { iglesia: repo, comparticion } = iglesia.para(MARTA);
   return renderizar(
-    <IglesiaContenedor repositorio={{ ...repo, ...cambios }} comparticion={comparticion} />,
+    <IglesiaContenedor
+      repositorio={{ ...repo, ...cambios }}
+      comparticion={{ ...comparticion, ...alCompartir }}
+    />,
   );
 };
 const pulsar = async (nombre: string): Promise<void> =>
@@ -332,19 +339,22 @@ describe('acompañamiento', () => {
   });
 });
 
+/** Alguien comparte con Marta, con toda la iglesia. */
+const comparte = async (quien: string, titulo: string): Promise<void> => {
+  iglesia.datos.nube.add(titulo);
+  await compartirPeticion(iglesia.para(quien).comparticion, {
+    usuarioId: quien,
+    peticionId: titulo,
+    contenido: { titulo, detalle: 'Que lleguen bien.' },
+    camino: { via: 'church', id: 'iglesia-1' },
+    personas: [{ usuarioId: MARTA, publicaBase64: parDeCompartir().publicaBase64 }],
+    caducaEn: null,
+    subir: async () => undefined,
+  });
+};
+
 describe('las peticiones que comparten otras personas', () => {
-  const deAna = async (titulo: string): Promise<void> => {
-    iglesia.datos.nube.add('peticion-de-ana');
-    await compartirPeticion(iglesia.para('ana').comparticion, {
-      usuarioId: 'ana',
-      peticionId: 'peticion-de-ana',
-      contenido: { titulo, detalle: 'Que lleguen bien.' },
-      camino: { via: 'church', id: 'iglesia-1' },
-      personas: [{ usuarioId: MARTA, publicaBase64: parDeCompartir().publicaBase64 }],
-      caducaEn: null,
-      subir: async () => undefined,
-    });
-  };
+  const deAna = (titulo: string): Promise<void> => comparte('ana', titulo);
 
   beforeEach(() => {
     estaDentro();
@@ -377,6 +387,221 @@ describe('las peticiones que comparten otras personas', () => {
 
     expect(await screen.findByText('Hay 1 que este dispositivo no puede abrir.')).toBeTruthy();
     expect(screen.queryByText(/Cuando alguien comparta/)).toBeNull();
+  });
+});
+
+describe('no querer recibir', () => {
+  beforeEach(async () => {
+    estaDentro();
+    iglesia.entra('ana', 'Ana', 'mentor');
+    iglesia.entra('pablo', 'Pablo');
+    iglesia.datos.claves.set('ana', parDeCompartir().publicaBase64);
+    await comparte('ana', 'Por el viaje');
+    await comparte('pablo', 'Por la mudanza');
+    await comparte('ana', 'Por el examen');
+  });
+
+  /** Abre las opciones de una de las tres, por su título. */
+  const abrir = async (titulo: string): Promise<void> => {
+    await screen.findByText(titulo);
+    const boton = screen
+      .getAllByRole('button', { name: 'Más opciones' })
+      .find((uno) => uno.props.accessibilityHint === titulo);
+    fireEvent.press(boton!);
+  };
+  const titulos = (): readonly string[] =>
+    ['Por el examen', 'Por la mudanza', 'Por el viaje'].filter(
+      (titulo) => screen.queryByText(titulo) !== null,
+    );
+
+  it('las opciones están, pero no son lo primero que se ve', async () => {
+    montar();
+    await abrir('Por la mudanza');
+    expect(screen.getAllByRole('button', { name: 'Quitar de mi lista' })).toHaveLength(1);
+    await pulsar('Cerrar');
+    expect(screen.queryByRole('button', { name: 'Quitar de mi lista' })).toBeNull();
+  });
+
+  it('quitar una se avisa antes, y no quita las demás de esa persona', async () => {
+    montar();
+    await abrir('Por el viaje');
+    await pulsar('Quitar de mi lista');
+    expect(await screen.findByText(/no se puede volver atrás/)).toBeTruthy();
+    expect(iglesia.datos.quitadas.size).toBe(0);
+    await pulsar('Quitarla');
+
+    expect(await screen.findByText('Quitada de tu lista.')).toBeTruthy();
+    expect(titulos()).toEqual(['Por el examen', 'Por la mudanza']);
+    expect(screen.queryByText('De quién no recibes')).toBeNull();
+  });
+
+  it('dejar de recibir quita todo lo de esa persona, y se puede deshacer', async () => {
+    iglesia.datos.mentorias.push({
+      id: 'mentoria-1',
+      mentor_user_id: 'ana',
+      mentee_user_id: MARTA,
+      status: 'active',
+    });
+    montar();
+    expect(await screen.findByText('Te acompaña')).toBeTruthy();
+    await abrir('Por el viaje');
+    await pulsar('Dejar de recibir de esta persona');
+    // Todo lo que va a pasar, antes de que pase.
+    expect(await screen.findByText(/ni le llegará lo que compartas tú/)).toBeTruthy();
+    await pulsar('Dejar de recibir');
+
+    expect(await screen.findByText(/Ya no recibirás lo que comparta esa persona/)).toBeTruthy();
+    expect(titulos()).toEqual(['Por la mudanza']);
+    expect(screen.queryByText('Te acompaña')).toBeNull();
+    expect(screen.getByText('De quién no recibes')).toBeTruthy();
+
+    // Tampoco se propone pedirle que acompañe.
+    await pulsar('Pedir a alguien que me acompañe');
+    expect(await screen.findByText(/no hay nadie más a quien pedírselo/)).toBeTruthy();
+
+    await pulsar('Volver a recibir');
+    expect(await screen.findByText(/^Vuelves a recibir/)).toBeTruthy();
+    expect(titulos()).toHaveLength(3);
+    expect(screen.queryByText('De quién no recibes')).toBeNull();
+    expect(iglesia.datos.bloqueos).toEqual([]);
+  });
+
+  it('quien envía no nota nada, y quien recibe no la ve', async () => {
+    montar();
+    await abrir('Por el viaje');
+    await pulsar('Dejar de recibir de esta persona');
+    await pulsar('Dejar de recibir');
+    await screen.findByText('De quién no recibes');
+
+    const { comparticion } = iglesia.para('ana');
+    const aQuien = await comparticion.destinatarios({ via: 'church', id: 'iglesia-1' });
+    expect(aQuien.map((una) => una.user_id)).toContain(MARTA);
+    await comparte('ana', 'Por mi hermano');
+    expect(iglesia.datos.copias.some((una) => una.prayer_id === 'Por mi hermano')).toBe(true);
+    const mia = iglesia.para(MARTA).comparticion;
+    expect((await mia.recibidas(MARTA)).map((una) => una.prayer_id)).toEqual(['Por la mudanza']);
+    // Y al revés: a Ana no se le envía.
+    expect(
+      (await mia.destinatarios({ via: 'church', id: 'iglesia-1' })).map((una) => una.user_id),
+    ).toEqual(['pablo']);
+  });
+
+  it('avisar dice qué llega y qué no, y pide un motivo', async () => {
+    montar();
+    await abrir('Por el viaje');
+    await pulsar('Avisar de un abuso');
+
+    expect(await screen.findByText(/no podemos leerlo/)).toBeTruthy();
+    expect(screen.getByText(/Esto no es un servicio de urgencias/)).toBeTruthy();
+    const enviar = () => screen.getByRole('button', { name: 'Enviar aviso' });
+    expect(enviar().props.accessibilityState).toMatchObject({ disabled: true });
+    await pulsar('Qué pasa: Engaña o pide dinero');
+    await pulsar('Enviar aviso');
+
+    expect(await screen.findByText(/^Aviso enviado\./)).toBeTruthy();
+    expect(iglesia.datos.avisos).toEqual([{ de: MARTA, sobre: 'ana', motivo: 'fraud' }]);
+    // De entrada se deja también de recibir.
+    expect(titulos()).toEqual(['Por la mudanza']);
+    expect(screen.getByText('De quién no recibes')).toBeTruthy();
+  });
+
+  it('se puede avisar de una y seguir recibiendo de esa persona', async () => {
+    montar();
+    await abrir('Por el viaje');
+    await pulsar('Avisar de un abuso');
+    await pulsar('Qué pasa: Otra cosa');
+    fireEvent(screen.getByLabelText('Dejar de recibir de esta persona'), 'valueChange', false);
+    await pulsar('Enviar aviso');
+
+    await screen.findByText(/^Aviso enviado\./);
+    expect(titulos()).toEqual(['Por el examen', 'Por la mudanza']);
+    expect(iglesia.datos.bloqueos).toEqual([]);
+  });
+
+  it('la confirmación se va al hacer otra cosa: ya no habla de lo último', async () => {
+    iglesia.grupo('g1', 'Jóvenes');
+    montar();
+    await abrir('Por la mudanza');
+    await pulsar('Quitar de mi lista');
+    await pulsar('Quitarla');
+    await screen.findByText('Quitada de tu lista.');
+    await pulsar('Pedir entrar');
+
+    await esperarQueSeVaya(() => screen.queryByText('Quitada de tu lista.'));
+  });
+
+  it('no se dice que está hecho con la oración todavía delante', async () => {
+    const { recibidas } = iglesia.para(MARTA).comparticion;
+    let soltar: () => void = () => undefined;
+    let veces = 0;
+    montar(
+      {},
+      {
+        recibidas: async (id) => {
+          veces += 1;
+          if (veces > 1) await new Promise<void>((seguir) => (soltar = seguir));
+          return recibidas(id);
+        },
+      },
+    );
+    await abrir('Por el viaje');
+    await pulsar('Quitar de mi lista');
+    await pulsar('Quitarla');
+    await waitFor(() => expect(veces).toBe(2));
+    expect(screen.queryByText('Quitada de tu lista.')).toBeNull();
+
+    await act(async () => soltar());
+    expect(await screen.findByText('Quitada de tu lista.')).toBeTruthy();
+    expect(titulos()).toEqual(['Por el examen', 'Por la mudanza']);
+  });
+
+  it('un fallo se dice ya, sin esperar a traerlo todo otra vez', async () => {
+    const { recibidas } = iglesia.para(MARTA).comparticion;
+    let veces = 0;
+    montar(
+      {},
+      {
+        // Sin red, volver a preguntar tarda en rendirse.
+        recibidas: (id) => ((veces += 1) === 1 ? recibidas(id) : new Promise(() => undefined)),
+        dejarDeRecibir: () => Promise.reject(errorDeRed()),
+      },
+    );
+    await abrir('Por el viaje');
+    await pulsar('Dejar de recibir de esta persona');
+    await pulsar('Dejar de recibir');
+
+    expect(await screen.findByText(/conexión/)).toBeTruthy();
+    expect(veces).toBe(2);
+  });
+
+  it('si no sale, sigue ahí con lo elegido y no se dice que se ha hecho', async () => {
+    montar({}, { avisarDeAbuso: () => Promise.reject(errorDeRed()) });
+    await abrir('Por el viaje');
+    await pulsar('Avisar de un abuso');
+    await pulsar('Qué pasa: Otra cosa');
+    await pulsar('Enviar aviso');
+
+    expect(await screen.findByText(/Necesitas conexión|Sin conexión|conexión/)).toBeTruthy();
+    expect(screen.queryByText(/^Aviso enviado/)).toBeNull();
+    expect(titulos()).toHaveLength(3);
+    expect(
+      screen.getByRole('button', { name: 'Qué pasa: Otra cosa' }).props.accessibilityState,
+    ).toMatchObject({ selected: true });
+  });
+
+  it('de quien ya no está en la iglesia no se sabe el nombre, y se puede volver a recibir', async () => {
+    iglesia.datos.bloqueos.push({ de: MARTA, a: 'alguien-que-se-fue' });
+    montar();
+    expect(await screen.findByText('Alguien que ya no está en tu iglesia')).toBeTruthy();
+    expect(screen.queryByText(/alguien-que-se-fue/)).toBeNull();
+    await pulsar('Volver a recibir');
+    await waitFor(() => expect(iglesia.datos.bloqueos).toEqual([]));
+  });
+
+  it('si no se sabe de quién no se recibe, se dice', async () => {
+    montar({}, { sinRecibirDe: () => Promise.reject(errorDeRed()) });
+    expect(await screen.findByText('Por el viaje')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy();
   });
 });
 

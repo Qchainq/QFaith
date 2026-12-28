@@ -19,9 +19,10 @@ import { EventosDeIglesia } from '../components/EventosDeIglesia';
 import { GruposDeIglesia } from '../components/GruposDeIglesia';
 import { MisIglesias } from '../components/MisIglesias';
 import { PeticionesRecibidas } from '../components/PeticionesRecibidas';
+import { SinRecibirDe } from '../components/SinRecibirDe';
 import { SolicitudesPorContestar } from '../components/SolicitudesPorContestar';
 import { UnirsePorCodigo, type PropsUnirsePorCodigo } from '../components/UnirsePorCodigo';
-import type { Recibidas } from '../models/compartir';
+import type { AccionSobreLoRecibido, Recibidas, SinRecibir } from '../models/compartir';
 import type { Evento, Grupo, Mentoria, Solicitud } from '../models/iglesia';
 import type { AccionDeIglesia, IglesiaConRol } from '../use-cases/gestionIglesia';
 
@@ -30,12 +31,16 @@ export interface PropsPantallaIglesia {
   readonly solicitudes: readonly Solicitud[];
   /** Faltan mientras no se hayan podido traer. */
   readonly recibidas?: Recibidas | undefined;
+  /** De quién se ha dejado de recibir. */
+  readonly sinRecibir: readonly SinRecibir[];
   readonly grupos: readonly Grupo[];
   readonly eventos: readonly Evento[];
   readonly mentorias: readonly Mentoria[];
   readonly eleccion: EleccionDeAcompanante | null;
   readonly unirse: Omit<PropsUnirsePorCodigo, 'trabajando'>;
   readonly usuarioId: string;
+  /** Clave de i18n de lo último que se ha hecho y hay que confirmar. */
+  readonly hecho?: string | null;
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
   /** Lo que no se ha podido traer. El resto sigue sirviendo. */
@@ -43,23 +48,27 @@ export interface PropsPantallaIglesia {
   readonly cargando?: boolean;
   readonly trabajando?: boolean;
   readonly alHacer: (accion: AccionDeIglesia, alSalirBien?: () => void) => void;
+  readonly alHacerConLoRecibido: (accion: AccionSobreLoRecibido) => void;
 }
 
 export function PantallaIglesia({
   mias,
   solicitudes,
   recibidas,
+  sinRecibir,
   grupos,
   eventos,
   mentorias,
   eleccion,
   unirse,
   usuarioId,
+  hecho = null,
   fallo = null,
   sinCargar = null,
   cargando = false,
   trabajando = false,
   alHacer,
+  alHacerConLoRecibido,
 }: PropsPantallaIglesia) {
   const { t } = useTranslation();
 
@@ -71,7 +80,13 @@ export function PantallaIglesia({
   const acciones = { trabajando, alHacer };
 
   return (
-    <PantallaBase titulo={t('iglesia.titulo')} fallo={fallo}>
+    <PantallaBase
+      titulo={t('iglesia.titulo')}
+      fallo={fallo}
+      // Fuera de lo que se desplaza: al irse una petición, lo de debajo sube y se
+      // lleva consigo lo que se dijera en su sitio.
+      bajoElTitulo={hecho === null ? null : <Aviso clase="hecho" texto={t(hecho)} />}
+    >
       <Desplazable separacion="lg">
         {/* Lo primero que se lee, siempre. */}
         <Aviso icono="privacidad" texto={t('iglesia.garantia')} />
@@ -98,7 +113,13 @@ export function PantallaIglesia({
 
         {dentro ? (
           <>
-            {recibidas === undefined ? null : <PeticionesRecibidas {...recibidas} />}
+            {recibidas === undefined ? null : (
+              <PeticionesRecibidas
+                {...recibidas}
+                trabajando={trabajando}
+                alHacer={alHacerConLoRecibido}
+              />
+            )}
             <GruposDeIglesia grupos={grupos} {...acciones} />
             {eventos.length === 0 && sinCargar !== null ? null : (
               <EventosDeIglesia eventos={eventos} {...acciones} />
@@ -122,6 +143,12 @@ export function PantallaIglesia({
             <UnirsePorCodigo {...unirse} trabajando={trabajando} />
           </Seccion>
         )}
+
+        <SinRecibirDe
+          personas={sinRecibir}
+          trabajando={trabajando}
+          alHacer={alHacerConLoRecibido}
+        />
       </Desplazable>
     </PantallaBase>
   );

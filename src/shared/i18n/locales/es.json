@@ -913,7 +913,8 @@
       "sinSubir": "Tu oración todavía no está en tu copia en la nube, y sin ella no se puede compartir. Comprueba en Perfil que la copia está encendida.",
       "haCambiado": "Ha cambiado quién la recibiría, y no se ha enviado a nadie. Míralo y vuelve a intentarlo.",
       "noEnviada": "No se ha podido enviar. No le ha llegado a nadie.",
-      "noRetirada": "No se ha podido retirar, y sigue compartida. Inténtalo de nuevo cuando haya conexión."
+      "noRetirada": "No se ha podido retirar, y sigue compartida. Inténtalo de nuevo cuando haya conexión.",
+      "suspendido": "Ahora mismo no puedes compartir con otras personas. Lo demás de QFaith sigue igual."
     },
     "recibidas": {
       "titulo": "Compartidas contigo",
@@ -927,7 +928,42 @@
       },
       "hayMas": "Aquí están las 200 más recientes.",
       "ilegibles_one": "Hay {{count}} que este dispositivo no puede abrir.",
-      "ilegibles_other": "Hay {{count}} que este dispositivo no puede abrir."
+      "ilegibles_other": "Hay {{count}} que este dispositivo no puede abrir.",
+      "yaNoEsta": "Ya no está: quien la compartió la retiró.",
+      "opciones": "Más opciones",
+      "quitar": "Quitar de mi lista",
+      "quitarPregunta": "Dejarás de verla aquí, y no se puede volver atrás. No se lo diremos a quien la compartió.",
+      "quitarSi": "Quitarla",
+      "dejar": "Dejar de recibir de esta persona",
+      "dejarPregunta": "No verás lo que comparta, ni le llegará lo que compartas tú. Lo que ya le habías compartido se retira, y si le acompañas o te acompaña, eso termina. No le diremos el motivo. Puedes volver a recibir cuando quieras, al final de esta pantalla.",
+      "dejarSi": "Dejar de recibir",
+      "avisar": "Avisar de un abuso",
+      "avisarUrgencia": "Esto no es un servicio de urgencias. Si alguien corre peligro, llama a emergencias o avisa a alguien que esté cerca.",
+      "motivo": "Qué pasa",
+      "motivos": {
+        "harassment": "Me molesta o me amenaza",
+        "hate": "Desprecia a otras personas",
+        "sexual": "Es contenido sexual",
+        "privacy": "Cuenta algo de alguien sin su permiso",
+        "fraud": "Engaña o pide dinero",
+        "other": "Otra cosa"
+      },
+      "avisarDejar": "Dejar de recibir de esta persona",
+      "avisarDejarNota": "Tampoco le llegará lo que tú compartas.",
+      "avisarNota": "Nos llega quién la compartió, por dónde y el motivo. El texto no: va cifrado y no podemos leerlo. A esa persona no le diremos que has avisado.",
+      "avisarSi": "Enviar aviso",
+      "hecho": {
+        "quitar": "Quitada de tu lista.",
+        "dejarDeRecibir": "Ya no recibirás lo que comparta esa persona. Puedes cambiarlo al final de esta pantalla.",
+        "avisar": "Aviso enviado. Esa oración ya no aparece en tu lista.",
+        "volverARecibir": "Vuelves a recibir lo que comparta esa persona."
+      }
+    },
+    "sinRecibir": {
+      "titulo": "De quién no recibes",
+      "nota": "No ves lo que comparten ni les llega lo que compartes tú.",
+      "sinNombre": "Alguien que ya no está en tu iglesia",
+      "volver": "Volver a recibir"
     }
   },
   "sermones": {

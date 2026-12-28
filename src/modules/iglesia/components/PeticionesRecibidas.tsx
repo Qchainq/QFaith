@@ -6,9 +6,21 @@ import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 
-import type { Recibidas } from '../models/compartir';
+import type { AccionSobreLoRecibido, Recibidas } from '../models/compartir';
+import { OpcionesDeLoRecibido } from './OpcionesDeLoRecibido';
 
-export function PeticionesRecibidas({ peticiones, ilegibles, hayMas }: Recibidas) {
+export interface PropsPeticionesRecibidas extends Recibidas {
+  readonly trabajando: boolean;
+  readonly alHacer: (accion: AccionSobreLoRecibido) => void;
+}
+
+export function PeticionesRecibidas({
+  peticiones,
+  ilegibles,
+  hayMas,
+  trabajando,
+  alHacer,
+}: PropsPeticionesRecibidas) {
   const { t } = useTranslation();
   const legible = useFechaLegible();
 
@@ -29,6 +41,7 @@ export function PeticionesRecibidas({ peticiones, ilegibles, hayMas }: Recibidas
           <Texto nivel="nota" tono="tenue">
             {`${t(`compartir.recibidas.por.${una.via}`)} · ${legible(una.recibidaEn)}`}
           </Texto>
+          <OpcionesDeLoRecibido peticion={una} trabajando={trabajando} alHacer={alHacer} />
         </Superficie>
       ))}
       {hayMas ? (

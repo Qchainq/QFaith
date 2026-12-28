@@ -21,6 +21,10 @@ export const MAXIMO_DE_DESTINATARIOS = 500;
 /** Cuántas de las recibidas se traen. */
 export const MAXIMO_DE_RECIBIDAS = 200;
 
+/** Por qué se avisa. Coincide con `abuse_reports.reason`. */
+export const MOTIVOS = ['harassment', 'hate', 'sexual', 'privacy', 'fraud', 'other'] as const;
+export type Motivo = (typeof MOTIVOS)[number];
+
 export interface FilaDestinatario {
   readonly user_id: string;
   /** Falta si esa persona no ha abierto la aplicación desde que existe esto. */
@@ -197,6 +201,25 @@ export function crearRepositorioComparticion(rest: ClienteRest) {
     );
   }
 
+  const llamar = async (funcion: string, cuerpo: unknown): Promise<void> => {
+    exigir(
+      await rest.peticion({ metodo: 'POST', ruta: `/rpc/${funcion}`, cuerpo }),
+      `llamar:${funcion}`,
+    );
+  };
+
+  /** De quién no se quiere recibir nada. Lo último, primero. */
+  async function sinRecibirDe(): Promise<readonly string[]> {
+    const filas = exigir(
+      await rest.peticion<{ readonly blocked_user_id: string }>({
+        metodo: 'GET',
+        ruta: '/user_blocks?select=blocked_user_id&order=created_at.desc',
+      }),
+      'leer:user_blocks',
+    );
+    return filas.map((fila) => fila.blocked_user_id);
+  }
+
   return {
     publicarClave,
     destinatarios,
@@ -205,6 +228,24 @@ export function crearRepositorioComparticion(rest: ClienteRest) {
     copiasDe,
     retirar,
     recibidas,
+    sinRecibirDe,
+    /** Deja de verse aquí. Quien la compartió no lo sabe. */
+    quitarDeMiLista: (copias: readonly string[]) =>
+      llamar('quitar_de_mi_lista', { p_copias: copias }),
+    /** De quién, lo saca el servidor de la copia. Tampoco se le dice. */
+    dejarDeRecibir: (copiaId: string) => llamar('dejar_de_recibir', { p_copia: copiaId }),
+    volverARecibir: (personaId: string) => llamar('volver_a_recibir', { p_persona: personaId }),
+    /** Sin el texto: solo cuál y por qué. */
+    avisarDeAbuso: (aviso: {
+      readonly copiaId: string;
+      readonly motivo: Motivo;
+      readonly dejarDeRecibir: boolean;
+    }) =>
+      llamar('avisar_de_abuso', {
+        p_copia: aviso.copiaId,
+        p_motivo: aviso.motivo,
+        p_dejar_de_recibir: aviso.dejarDeRecibir,
+      }),
   };
 }
 

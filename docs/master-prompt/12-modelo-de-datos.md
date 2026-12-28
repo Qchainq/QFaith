@@ -366,6 +366,28 @@ deriva de la clave maestra y nunca sale del dispositivo. Cada quien lee solo la
 suya: las de los demás las da `destinatarios_de_comparticion`, y solo de aquellas
 personas a las que puede compartir.
 
+## 12 ter. No querer recibir, y avisar
+
+De la migración 0027. Las escriben funciones del servidor, nunca la aplicación
+directamente, y siempre a partir de una copia recibida.
+
+| Tabla | Qué guarda | Quién la lee |
+| --- | --- | --- |
+| `user_blocks` | `user_id`, `blocked_user_id`: de quién no se quiere recibir | Solo quien lo decide |
+| `hidden_prayer_shares` | `user_id`, `prayer_share_id`: copias quitadas de la lista | Solo quien las quita |
+| `abuse_reports` | Quién avisa, de quién, qué petición, por dónde llegó, motivo y cuándo se revisó. **Nunca el texto** | Solo el panel |
+| `sharing_suspensions` | `user_id`, `suspended_until`: quién no puede compartir | Solo el panel |
+
+**Reglas:**
+
+- Dejar de recibir se aplica al leer. Quien envía no lo sabe ni lo puede deducir
+  contando a cuántas personas les llega.
+- Va en los dos sentidos: tampoco se le envía, lo ya compartido se retira y el
+  acompañamiento entre las dos personas termina.
+- La persona de la que se avisa la pone el servidor a partir de la copia.
+- Suspender afecta solo a compartir. Nunca a lo privado.
+- Un aviso revisado se borra al año. Uno sin revisar no se borra.
+
 ## 13. `memorials`
 
 ```sql

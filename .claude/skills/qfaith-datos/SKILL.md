@@ -89,6 +89,7 @@ valídalas también en TypeScript.
 | Claves | `user_key_envelopes` · `recovery_configurations` · `user_sharing_keys` |
 | Hábitos | `habits` · `habit_logs` · `spiritual_pulses` |
 | Oración | `prayers` · `prayer_updates` · `prayer_shares` · `memorials` |
+| Recibir | `user_blocks` · `hidden_prayer_shares` · `abuse_reports` · `sharing_suspensions` |
 | Diario | `journal_entries` · `private_media` |
 | Biblia | `bible_translations` · `bible_books` · `bible_verses` · `bible_highlights` · `bible_notes` · `bible_bookmarks` |
 | Planes | `reading_plans` · `reading_plan_days` · `user_reading_plans` · `reading_progress` |

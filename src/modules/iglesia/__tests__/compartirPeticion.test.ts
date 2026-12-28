@@ -24,6 +24,7 @@ import {
   compartirPeticion,
   destinosPosibles,
   dondeEstaCompartida,
+  hacerConLoRecibido,
   recibidasDe,
   retirarComparticion,
 } from '../use-cases/compartirPeticion';
@@ -85,6 +86,7 @@ describe('enviar', () => {
           {
             ...CONTENIDO,
             id: expect.any(String),
+            copias: [expect.any(String)],
             via: 'church',
             de: 'Marta',
             recibidaEn: expect.any(String),
@@ -394,5 +396,54 @@ describe('leer lo recibido', () => {
     const par = parDe('ana')();
     await recibidasDe(iglesia.para('ana'), 'ana', () => par);
     expect(par.privada.every((byte) => byte === 0)).toBe(true);
+  });
+});
+
+describe('hacer algo con lo recibido', () => {
+  it('quitar una que llegó por dos sitios quita las dos: si no, volvería a salir', async () => {
+    await enviar();
+    await enviar(EL_GRUPO);
+    const [peticion] = (await leer('ana')).peticiones;
+    expect(peticion?.copias).toHaveLength(2);
+
+    await hacerConLoRecibido(iglesia.para('ana').comparticion, {
+      hacer: 'quitar',
+      peticion: peticion!,
+    });
+    expect((await leer('ana')).peticiones).toEqual([]);
+    expect((await leer('elisa')).peticiones).toHaveLength(1);
+  });
+
+  it('si ya no queda ni la copia, se dice eso y no que falla el servicio', async () => {
+    await enviar();
+    const [peticion] = (await leer('ana')).peticiones;
+    iglesia.datos.copias = [];
+
+    const { comparticion } = iglesia.para('ana');
+    await expect(
+      hacerConLoRecibido(comparticion, { hacer: 'dejarDeRecibir', peticion: peticion! }),
+    ).rejects.toMatchObject({ claveMensaje: 'compartir.recibidas.yaNoEsta' });
+    await expect(
+      hacerConLoRecibido(
+        { ...comparticion, dejarDeRecibir: () => Promise.reject(errorDeRed()) },
+        { hacer: 'dejarDeRecibir', peticion: peticion! },
+      ),
+    ).rejects.toMatchObject({ categoria: 'conectividad' });
+  });
+});
+
+describe('quien no puede compartir', () => {
+  it('lo sabe, en vez de creer que no hay nadie', async () => {
+    iglesia.datos.suspendidas.add(MARTA);
+    const { comparticion } = iglesia.para(MARTA);
+    await expect(alcanceDe(comparticion, TODA_LA_IGLESIA)).rejects.toMatchObject({
+      claveMensaje: 'compartir.errores.suspendido',
+    });
+    await expect(
+      alcanceDe(
+        { ...comparticion, destinatarios: () => Promise.reject(errorDeRed()) },
+        TODA_LA_IGLESIA,
+      ),
+    ).rejects.toMatchObject({ categoria: 'conectividad' });
   });
 });

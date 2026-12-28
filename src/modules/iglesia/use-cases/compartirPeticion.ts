@@ -34,12 +34,14 @@ import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIg
 import {
   claveDeCamino,
   esquemaContenidoCompartido,
+  type AccionSobreLoRecibido,
   type Alcance,
   type Compartida,
   type ContenidoCompartido,
   type Destino,
   type Recibida,
   type Recibidas,
+  type SinRecibir,
 } from '../models/compartir';
 import { misIglesias, misMentorias, nombresPorPersona } from './gestionIglesia';
 
@@ -84,7 +86,15 @@ export async function alcanceDe(
   repositorio: RepositorioComparticion,
   camino: Camino,
 ): Promise<Alcance> {
-  const filas = await repositorio.destinatarios(camino);
+  let filas;
+  try {
+    filas = await repositorio.destinatarios(camino);
+  } catch (causa) {
+    if (esErrorApp(causa) && causa.codigo === 'REST_403') {
+      throw errorDeCompartir('COMPARTIR_SUSPENDIDO', 'compartir.errores.suspendido');
+    }
+    throw causa;
+  }
   if (filas.length > MAXIMO_DE_DESTINATARIOS) {
     return { personas: [], sinClave: 0, demasiadas: true };
   }
@@ -203,7 +213,9 @@ export async function retirarComparticion(
   await repositorio.retirar(parametros);
 }
 
-function abrirUna(fila: FilaRecibida, privada: Uint8Array): Omit<Recibida, 'de'> | null {
+type Abierta = Omit<Recibida, 'de' | 'copias'>;
+
+function abrirUna(fila: FilaRecibida, privada: Uint8Array): Abierta | null {
   if (!esVia(fila.shared_via)) return null;
   try {
     const abierto = abrirSobreSellado({
@@ -246,7 +258,7 @@ export async function recibidasDe(
 
   const { privada } = miPar();
   const respiro = crearRespiro();
-  const vistas = new Set<string>();
+  const vistas = new Map<string, string[]>();
   const peticiones: Recibida[] = [];
   let ilegibles = 0;
   try {
@@ -260,12 +272,55 @@ export async function recibidasDe(
       // Quien comparte con su grupo y con su iglesia manda dos copias a quien está
       // en los dos sitios. Si dicen lo mismo, se lee una vez.
       const huella = JSON.stringify([fila.prayer_id, abierta.titulo, abierta.detalle]);
-      if (vistas.has(huella)) continue;
-      vistas.add(huella);
-      peticiones.push({ ...abierta, de: nombres.get(fila.owner_user_id) ?? null });
+      const vista = vistas.get(huella);
+      if (vista !== undefined) {
+        vista.push(fila.id);
+        continue;
+      }
+      const copias = [fila.id];
+      vistas.set(huella, copias);
+      peticiones.push({ ...abierta, copias, de: nombres.get(fila.owner_user_id) ?? null });
     }
   } finally {
     limpiar(privada);
   }
   return { peticiones, ilegibles, hayMas: filas.length >= MAXIMO_DE_RECIBIDAS };
+}
+
+/** De quién se ha dejado de recibir, para poder cambiarlo. */
+export async function sinRecibirDe(repositorios: {
+  readonly comparticion: RepositorioComparticion;
+  readonly iglesia: RepositorioIglesia;
+}): Promise<readonly SinRecibir[]> {
+  const personas = await repositorios.comparticion.sinRecibirDe();
+  const nombres = await nombresPorPersona(repositorios.iglesia, personas);
+  return personas.map((personaId) => ({ personaId, nombre: nombres.get(personaId) ?? null }));
+}
+
+export async function hacerConLoRecibido(
+  repositorio: RepositorioComparticion,
+  accion: AccionSobreLoRecibido,
+): Promise<void> {
+  try {
+    switch (accion.hacer) {
+      case 'quitar':
+        return await repositorio.quitarDeMiLista(accion.peticion.copias);
+      case 'dejarDeRecibir':
+        return await repositorio.dejarDeRecibir(accion.peticion.id);
+      case 'volverARecibir':
+        return await repositorio.volverARecibir(accion.personaId);
+      case 'avisar':
+        return await repositorio.avisarDeAbuso({
+          copiaId: accion.peticion.id,
+          motivo: accion.motivo,
+          dejarDeRecibir: accion.dejarDeRecibir,
+        });
+    }
+  } catch (causa) {
+    // Se retiró hace tanto que ya no queda ni la fila.
+    if (esErrorApp(causa) && causa.codigo === 'REST_404') {
+      throw errorDeCompartir('COPIA_BORRADA', 'compartir.recibidas.yaNoEsta');
+    }
+    throw causa;
+  }
 }

@@ -70,6 +70,19 @@ equipo pastoral (`pastor`), un grupo (`group`) o toda la iglesia (`church`).
 - La copia lleva título y texto, que se pueden cambiar antes de enviar. Nunca las
   personas apuntadas, los avances ni las fotos.
 - Las recibidas viven solo en memoria: no se guardan ni se exportan ni se buscan.
+
+### No querer recibir (migración 0027)
+
+Quien recibe puede quitar una petición de su lista, dejar de recibir de una
+persona o avisar de un abuso. Cualquier función nueva que enseñe a alguien lo que
+escribe otra persona necesita estas tres cosas: las tiendas las exigen.
+
+- **Quien envía no se entera.** Se filtra al leer, nunca al enviar: un destinatario
+  menos ya lo diría.
+- El aviso lleva quién, por dónde y por qué. **Nunca el texto**, ni con permiso de
+  quien avisa: el texto es de otra persona.
+- La pantalla dice que esto no es un servicio de urgencias. No prometas que alguien
+  va a acudir ni en cuánto tiempo se mira.
 - Compartir una petición **no concede acceso al diario ni a ningún otro
   contenido**.
 

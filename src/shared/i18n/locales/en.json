@@ -913,7 +913,8 @@
       "sinSubir": "Your prayer isn't in your cloud backup yet, and it can't be shared without it. Check in Profile that the backup is on.",
       "haCambiado": "Who would receive it has changed, and it wasn't sent to anyone. Take a look and try again.",
       "noEnviada": "It couldn't be sent. It hasn't reached anyone.",
-      "noRetirada": "It couldn't be withdrawn, and it's still shared. Try again when you're online."
+      "noRetirada": "It couldn't be withdrawn, and it's still shared. Try again when you're online.",
+      "suspendido": "Right now you can't share with other people. Everything else in QFaith stays the same."
     },
     "recibidas": {
       "titulo": "Shared with you",
@@ -927,7 +928,42 @@
       },
       "hayMas": "These are the 200 most recent.",
       "ilegibles_one": "There is {{count}} this device can't open.",
-      "ilegibles_other": "There are {{count}} this device can't open."
+      "ilegibles_other": "There are {{count}} this device can't open.",
+      "yaNoEsta": "It's no longer here: whoever shared it withdrew it.",
+      "opciones": "More options",
+      "quitar": "Remove from my list",
+      "quitarPregunta": "You'll stop seeing it here, and this can't be undone. We won't tell the person who shared it.",
+      "quitarSi": "Remove it",
+      "dejar": "Stop receiving from this person",
+      "dejarPregunta": "You won't see what they share, and they won't receive what you share. Anything you had shared with them is withdrawn, and if either of you mentors the other, that ends. We won't tell them why. You can start receiving again whenever you want, at the end of this screen.",
+      "dejarSi": "Stop receiving",
+      "avisar": "Report abuse",
+      "avisarUrgencia": "This is not an emergency service. If someone is in danger, call emergency services or tell someone who is close by.",
+      "motivo": "What's happening",
+      "motivos": {
+        "harassment": "They bother or threaten me",
+        "hate": "It demeans other people",
+        "sexual": "It's sexual content",
+        "privacy": "It tells something about someone without their permission",
+        "fraud": "It's a scam or asks for money",
+        "other": "Something else"
+      },
+      "avisarDejar": "Stop receiving from this person",
+      "avisarDejarNota": "They won't receive what you share either.",
+      "avisarNota": "We receive who shared it, where, and the reason. Not the text: it's encrypted and we can't read it. We won't tell that person you reported it.",
+      "avisarSi": "Send report",
+      "hecho": {
+        "quitar": "Removed from your list.",
+        "dejarDeRecibir": "You won't receive what that person shares anymore. You can change this at the end of this screen.",
+        "avisar": "Report sent. That prayer is no longer in your list.",
+        "volverARecibir": "You will receive what that person shares again."
+      }
+    },
+    "sinRecibir": {
+      "titulo": "Who you don't receive from",
+      "nota": "You don't see what they share, and they don't receive what you share.",
+      "sinNombre": "Someone who is no longer in your church",
+      "volver": "Start receiving again"
     }
   },
   "sermones": {

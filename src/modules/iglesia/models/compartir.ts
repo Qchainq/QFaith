@@ -5,7 +5,7 @@
 // avances y sus fotos no caben aquí, y es a propósito.
 import { z } from 'zod';
 
-import type { Camino, Via } from '@shared/services/supabase/repositorioComparticion';
+import type { Camino, Motivo, Via } from '@shared/services/supabase/repositorioComparticion';
 
 export const MAXIMO_TITULO_COMPARTIDO = 200;
 /** Va una copia por persona: con quinientas, cada letra se envía quinientas veces. */
@@ -58,9 +58,29 @@ export interface Compartida extends Camino {
 /** Una petición de otra persona. Nunca se guarda en el teléfono. */
 export interface Recibida extends ContenidoCompartido {
   readonly id: string;
+  /** Todas las que dicen lo mismo: puede llegar por el grupo y por la iglesia. */
+  readonly copias: readonly string[];
   readonly via: Via;
   readonly de: string | null;
   readonly recibidaEn: string;
+}
+
+/** Lo que puede hacer quien recibe. Nada de esto se le dice a quien envía. */
+export type AccionSobreLoRecibido =
+  | { readonly hacer: 'quitar'; readonly peticion: Recibida }
+  | { readonly hacer: 'dejarDeRecibir'; readonly peticion: Recibida }
+  | {
+      readonly hacer: 'avisar';
+      readonly peticion: Recibida;
+      readonly motivo: Motivo;
+      readonly dejarDeRecibir: boolean;
+    }
+  | { readonly hacer: 'volverARecibir'; readonly personaId: string };
+
+/** Alguien de quien se ha dejado de recibir. Sin nombre si ya no está en la iglesia. */
+export interface SinRecibir {
+  readonly personaId: string;
+  readonly nombre: string | null;
 }
 
 export interface Recibidas {

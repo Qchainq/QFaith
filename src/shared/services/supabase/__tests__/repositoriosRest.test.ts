@@ -381,6 +381,30 @@ describe('lo que se comparte', () => {
     expect(peticiones[0]?.urlLegible).toContain('order=created_at.desc&limit=200');
   });
 
+  it('lo que hace quien recibe lleva la copia, nunca quién la envió', async () => {
+    const { comparticion, peticiones } = montar(
+      Array.from({ length: 4 }, () => ({ estado: 204, cuerpo: null })),
+    );
+    await comparticion.quitarDeMiLista(['c1', 'c2']);
+    await comparticion.dejarDeRecibir('c1');
+    await comparticion.avisarDeAbuso({ copiaId: 'c1', motivo: 'hate', dejarDeRecibir: false });
+    await comparticion.volverARecibir('ana');
+
+    expect(
+      peticiones.map(({ urlLegible, cuerpo }) => [urlLegible.split('/rpc/')[1], cuerpo]),
+    ).toEqual([
+      ['quitar_de_mi_lista', { p_copias: ['c1', 'c2'] }],
+      ['dejar_de_recibir', { p_copia: 'c1' }],
+      ['avisar_de_abuso', { p_copia: 'c1', p_motivo: 'hate', p_dejar_de_recibir: false }],
+      ['volver_a_recibir', { p_persona: 'ana' }],
+    ]);
+  });
+
+  it('de quién no se recibe es una lista de personas', async () => {
+    const { comparticion } = montar([{ estado: 200, cuerpo: [{ blocked_user_id: 'ana' }] }]);
+    expect(await comparticion.sinRecibirDe()).toEqual(['ana']);
+  });
+
   it('una petición en la papelera no cuenta como subida', async () => {
     const { comparticion, peticiones } = montar([
       { estado: 200, cuerpo: [] },
@@ -399,6 +423,11 @@ describe('lo que se comparte', () => {
     ['copiasDe', { peticionId: 'p1', usuarioId: USUARIO }],
     ['retirar', { peticionId: 'p1', usuarioId: USUARIO, camino: POR_EL_GRUPO }],
     ['recibidas', USUARIO],
+    ['sinRecibirDe', undefined],
+    ['quitarDeMiLista', ['c1']],
+    ['dejarDeRecibir', 'c1'],
+    ['volverARecibir', 'ana'],
+    ['avisarDeAbuso', { copiaId: 'c1', motivo: 'hate', dejarDeRecibir: true }],
     [
       'compartir',
       { peticionId: 'p1', usuarioId: USUARIO, camino: POR_EL_GRUPO, copias: [], caducaEn: null },

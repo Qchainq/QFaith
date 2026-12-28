@@ -65,6 +65,8 @@ export function Opciones<T extends string | number | null>({
           backgroundColor: elegida ? tema.colores.acento : tema.colores.cristal,
           opacity: deshabilitado ? 0.5 : 1,
         }}
+        // Sin esto, una larga se sale por la derecha en vez de partirse.
+        estilo={enLinea ? undefined : { flexShrink: 1 }}
       >
         <Texto
           nivel="etiqueta"

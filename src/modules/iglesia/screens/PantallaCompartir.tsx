@@ -113,7 +113,8 @@ export function PantallaCompartir({
 
   const yaEsta = new Set(compartida.map(claveDeCamino));
   const quedan = destinos.filter((destino) => !yaEsta.has(claveDeCamino(destino)));
-  /** Donde se acaba de pulsar: arriba no la vería quien ha bajado hasta el botón. */
+  // Fuera de lo que se desplaza: al compartir aparece otra sección arriba y empuja
+  // lo que se estaba mirando.
   const confirmacion =
     enviada === null ? null : (
       <Aviso
@@ -132,6 +133,7 @@ export function PantallaCompartir({
       alVolver={alVolver}
       sinGuardar={sinEnviar}
       fallo={falloAlRetirar}
+      bajoElTitulo={confirmacion}
       volverInactivo={enviando}
     >
       <Desplazable separacion="lg">
@@ -169,12 +171,9 @@ export function PantallaCompartir({
         {sinCargar !== null ? null : destinos.length === 0 ? (
           <EstadoVacio icono="iglesia" tinte="dorado" mensaje={t('compartir.sinSitios')} />
         ) : quedan.length === 0 ? (
-          <>
-            {confirmacion}
-            <Texto nivel="nota" tono="secundario">
-              {t('compartir.enTodas')}
-            </Texto>
-          </>
+          <Texto nivel="nota" tono="secundario">
+            {t('compartir.enTodas')}
+          </Texto>
         ) : (
           <>
             <Opciones<string | null>
@@ -254,7 +253,6 @@ export function PantallaCompartir({
               deshabilitado={enviando}
             />
 
-            {confirmacion}
             {falloAlEnviar === null ? null : <Aviso clase="error" texto={t(falloAlEnviar)} />}
             <Boton
               icono="enviar"

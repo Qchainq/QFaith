@@ -8,7 +8,7 @@ import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import type { RepositorioComparticion } from '@shared/services/supabase/repositorioComparticion';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
-import { useRecibidas } from '../hooks/useCompartir';
+import { useAccionSobreLoRecibido, useRecibidas, useSinRecibir } from '../hooks/useCompartir';
 import {
   useAccionDeIglesia,
   useAcompanantes,
@@ -49,6 +49,7 @@ export function IglesiaContenedor({ repositorio, comparticion }: PropsIglesiaCon
 
   const solicitudes = useSolicitudes(repositorio);
   const recibidas = useRecibidas({ iglesia: repositorio, comparticion });
+  const sinRecibir = useSinRecibir({ iglesia: repositorio, comparticion });
   const grupos = useGrupos(iglesiaId, repositorio);
   const eventos = useEventos(iglesiaId, repositorio);
   const mentorias = useMentorias(repositorio);
@@ -56,12 +57,18 @@ export function IglesiaContenedor({ repositorio, comparticion }: PropsIglesiaCon
 
   const buscar = useBuscarIglesia(repositorio);
   const accion = useAccionDeIglesia(repositorio);
+  const accionSobreLoRecibido = useAccionSobreLoRecibido(comparticion);
 
   const sinIglesias = cargaFallida(mias);
   if (sinIglesias !== null) {
     return <PantallaConError titulo={t('iglesia.titulo')} carga={sinIglesias} />;
   }
 
+  // Hasta que se haga otra cosa.
+  const hecho =
+    accionSobreLoRecibido.isSuccess && accionSobreLoRecibido.submittedAt >= accion.submittedAt
+      ? `compartir.recibidas.hecho.${accionSobreLoRecibido.variables.hacer}`
+      : null;
   const miNombre = nombre ?? perfil?.nombre ?? '';
   const olvidarBusqueda = (): void => {
     setEncontrada(null);
@@ -73,14 +80,20 @@ export function IglesiaContenedor({ repositorio, comparticion }: PropsIglesiaCon
       mias={mias.data ?? []}
       solicitudes={solicitudes.data ?? []}
       recibidas={recibidas.data}
+      sinRecibir={sinRecibir.data ?? []}
       grupos={grupos.data ?? []}
       eventos={eventos.data ?? []}
       mentorias={mentorias.data ?? []}
       usuarioId={usuarioId}
       cargando={mias.isPending}
-      sinCargar={cargaFallida(recibidas, solicitudes, grupos, eventos, mentorias)}
-      fallo={falloDeLoUltimo([buscar, 'errores.generico'], [accion, 'errores.cambio'])}
-      trabajando={buscar.isPending || accion.isPending}
+      sinCargar={cargaFallida(recibidas, sinRecibir, solicitudes, grupos, eventos, mentorias)}
+      hecho={hecho}
+      fallo={falloDeLoUltimo(
+        [buscar, 'errores.generico'],
+        [accion, 'errores.cambio'],
+        [accionSobreLoRecibido, 'errores.cambio'],
+      )}
+      trabajando={buscar.isPending || accion.isPending || accionSobreLoRecibido.isPending}
       eleccion={
         iglesiaId === null
           ? null
@@ -88,7 +101,11 @@ export function IglesiaContenedor({ repositorio, comparticion }: PropsIglesiaCon
               iglesiaId,
               abierta: eligiendo,
               alAbrir: setEligiendo,
-              personas: acompanantes.data,
+              // A quien no se quiere recibir no se le va a pedir que acompañe.
+              personas: acompanantes.data?.filter(
+                (persona) =>
+                  !sinRecibir.data?.some(({ personaId }) => personaId === persona.usuarioId),
+              ),
               sinCargar: cargaFallida(acompanantes),
             }
       }
@@ -130,6 +147,7 @@ export function IglesiaContenedor({ repositorio, comparticion }: PropsIglesiaCon
       alHacer={(que, alSalirBien) =>
         accion.mutate(que, alSalirBien === undefined ? {} : { onSuccess: alSalirBien })
       }
+      alHacerConLoRecibido={(que) => accionSobreLoRecibido.mutate(que)}
     />
   );
 }
