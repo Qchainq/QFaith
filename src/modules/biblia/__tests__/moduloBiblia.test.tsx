@@ -113,6 +113,7 @@ const montar = (porSeguir?: PorSeguir) => renderizar(laPestana(porSeguir));
 async function abrirCapitulo(): Promise<void> {
   fireEvent.press(await screen.findByRole('button', { name: 'Traducción de prueba' }));
   fireEvent.press(await screen.findByRole('button', { name: 'Libro de prueba' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Capítulo 1' }));
   await screen.findByText(/Primer versículo/);
 }
 
@@ -242,6 +243,7 @@ describe('pasar de capítulo', () => {
     montar();
     await pulsar('Traducción de prueba');
     await pulsar(libro);
+    await pulsar('Capítulo 1');
     await estaEn(`${libro} 1`);
   };
 
@@ -276,23 +278,87 @@ describe('pasar de capítulo', () => {
     expect(alPrincipio).toContain(biblia.capituloSiguiente);
     expect(alPrincipio).not.toContain(biblia.capituloAnterior);
 
-    await pulsar('Volver');
+    await pulsar(biblia.volverALibros);
     await pulsar('Libro TRES');
-    await pulsar('Libro TRES 2');
+    await pulsar('Capítulo 2');
     await estaEn('Libro TRES 2');
     const alFinal = screen.getAllByRole('button').map((uno) => uno.props.accessibilityHint);
     expect(alFinal).toContain(biblia.capituloAnterior);
     expect(alFinal).not.toContain(biblia.capituloSiguiente);
   });
 
-  it('volver lleva a los libros, no al capítulo de antes', async () => {
+  it('se empieza por el capítulo que se elija', async () => {
+    montar();
+    await pulsar('Traducción de prueba');
+    await pulsar('Libro UNO');
+
+    expect(await screen.findByRole('header', { name: 'Libro UNO' })).toBeTruthy();
+    expect(screen.getByText(biblia.elegirCapitulo)).toBeTruthy();
+    expect(boton('Capítulo 1')).toBeTruthy();
+    expect(boton('Capítulo 3')).toBeNull();
+    await pulsar('Capítulo 2');
+
+    await estaEn('Libro UNO 2');
+    expect(await screen.findByText(new RegExp(versiculo('UNO', 2)))).toBeTruthy();
+  });
+
+  it('un libro de un solo capítulo se abre sin preguntar', async () => {
+    montar();
+    await pulsar('Traducción de prueba');
+    await pulsar('Libro DOS');
+    await estaEn('Libro DOS 1');
+
+    // Y al volver tampoco hay una lista de uno.
+    await pulsar('Volver');
+    expect(await screen.findByRole('button', { name: 'Libro TRES' })).toBeTruthy();
+  });
+
+  it('volver lleva a los capítulos del libro que se lee, y después a los libros', async () => {
     await abrir('Libro UNO');
     await pulsar('Libro UNO 2');
-    await estaEn('Libro UNO 2');
+    await pulsar('Libro DOS 1');
+    await pulsar('Libro TRES 1');
+    await estaEn('Libro TRES 1');
 
     await pulsar('Volver');
+    expect(await screen.findByRole('header', { name: 'Libro TRES' })).toBeTruthy();
+    expect(boton('Capítulo 2')).toBeTruthy();
+
+    await pulsar('Volver');
+    expect(await screen.findByRole('button', { name: 'Libro UNO' })).toBeTruthy();
+  });
+
+  it('de un capítulo se puede ir derecho a los libros', async () => {
+    await abrir('Libro UNO');
+
+    await pulsar(biblia.volverALibros);
 
     expect(await screen.findByRole('button', { name: 'Libro TRES' })).toBeTruthy();
+  });
+
+  it('un refresco sin red no se lleva ni los capítulos ni los libros', async () => {
+    let releer = async (): Promise<void> => undefined;
+    const ConAcceso = () => {
+      const consultas = useQueryClient();
+      releer = () => consultas.invalidateQueries();
+      return laPestana();
+    };
+    renderizar(<ConAcceso />);
+    await pulsar('Traducción de prueba');
+    await pulsar('Libro UNO');
+    await screen.findByRole('button', { name: 'Capítulo 1' });
+    mockPeticion.mockImplementation(async () => ({ estado: 503, codigo: null, filas: [] }));
+
+    await act(async () => {
+      await releer();
+      // Lo que se pinta va un paso por detrás de lo que se pide.
+      await new Promise((seguir) => setTimeout(seguir, 50));
+    });
+
+    expect(boton('Capítulo 2')).toBeTruthy();
+    await pulsar('Volver');
+    expect(await screen.findByRole('button', { name: 'Libro TRES' })).toBeTruthy();
+    expect(screen.queryByText(biblia.sinConexion)).toBeNull();
   });
 
   it('cada nota se queda en su capítulo', async () => {
@@ -365,6 +431,10 @@ describe('pasar de capítulo', () => {
     expect(await screen.findByText(biblia.sinConexion)).toBeTruthy();
     expect(boton('UNO 1')).toBeNull();
     expect(boton('UNO 3')).toBeNull();
+    // Tampoco una lista de capítulos: volver lleva a los libros, y lo dice.
+    await pulsar('Volver');
+    expect(await screen.findByText(biblia.sinConexion)).toBeTruthy();
+    expect(screen.queryByLabelText(biblia.campoNota)).toBeNull();
   });
 });
 
@@ -463,6 +533,7 @@ describe('una nota a medias', () => {
 
     // Se vuelve a los libros de esa traducción, no a elegirla otra vez.
     await pulsar('Libro de prueba');
+    await pulsar('Capítulo 1');
     expect(await escrito()).toBe('');
     await sinNadaAMedias();
   });
@@ -534,7 +605,7 @@ describe('una nota a medias', () => {
       await escribir('Otra cosa');
       await pulsar('Volver');
       await pulsar(salida.salir);
-      await screen.findByRole('button', { name: 'Libro de prueba' });
+      await screen.findByRole('button', { name: 'Capítulo 3' });
 
       rerender(laPestana({ clave: EL_CAPITULO }));
 

@@ -221,6 +221,7 @@ describe('la nota de un capítulo', () => {
       anterior={{ nombre: 'Libro de prueba 1', alIr: salir }}
       siguiente={{ nombre: 'Libro de prueba 3', alIr: salir }}
       alVolver={salir}
+      alVerLibros={salir}
     />
   );
 

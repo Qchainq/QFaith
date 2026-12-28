@@ -204,6 +204,7 @@ async function abrirCapitulo(): Promise<void> {
   montar(<BibliaContenedor />);
   await pulsar('Traducción de prueba');
   await pulsar('Libro de prueba');
+  await pulsar('Capítulo 1');
   await screen.findByText(/Un versículo/);
 }
 const abrirPaleta = async (): Promise<void> =>
@@ -632,7 +633,7 @@ describe('lo que se dejó atrás', () => {
       fallar: () => pulsar(biblia.marcas.marcar),
       ir: () => pulsar(comun.volver),
       volver: async () => {
-        await pulsar('Libro de prueba');
+        await pulsar('Capítulo 1');
         // Mientras carga no hay sitio para el aviso, y parecería que se fue.
         await screen.findByText(/Un versículo/);
       },

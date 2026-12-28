@@ -69,6 +69,7 @@ export interface PropsPantallaCapitulo {
   readonly anterior: OtroCapitulo | null;
   readonly siguiente: OtroCapitulo | null;
   readonly alVolver: () => void;
+  readonly alVerLibros: () => void;
   readonly alReintentar?: () => void;
 }
 
@@ -93,6 +94,7 @@ export function PantallaCapitulo({
   anterior,
   siguiente,
   alVolver,
+  alVerLibros,
   alReintentar,
 }: PropsPantallaCapitulo) {
   const { t } = useTranslation();
@@ -310,7 +312,11 @@ export function PantallaCapitulo({
         {pasarDeCapitulo}
         {notasPrimero ? null : misNotas}
 
-        <BotonDeSalida variante="texto" etiqueta={t('biblia.volverALibros')} onPress={alVolver} />
+        <BotonDeSalida
+          variante="texto"
+          etiqueta={t('biblia.volverALibros')}
+          onPress={alVerLibros}
+        />
       </Desplazable>
     </PantallaBase>
   );

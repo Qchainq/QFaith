@@ -346,6 +346,7 @@
   "biblia": {
     "titulo": "Bible",
     "elegirTraduccion": "Choose a translation",
+    "elegirCapitulo": "Choose a chapter",
     "sinTraducciones": "No translations available yet.",
     "cargandoLibros": "Opening the Bible…",
     "cargandoCapitulo": "Loading the chapter…",

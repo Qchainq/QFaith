@@ -27,9 +27,11 @@ import {
   lugarDeClave,
   vecinosDe,
   type ContenidoNota,
+  type Libro,
   type Lugar,
 } from '../models/biblia';
 import { PantallaCapitulo } from './PantallaCapitulo';
+import { PantallaCapitulos } from './PantallaCapitulos';
 import { PantallaLibros } from './PantallaLibros';
 
 export interface PropsBibliaContenedor {
@@ -37,21 +39,32 @@ export interface PropsBibliaContenedor {
   readonly porSeguir?: PorSeguir | undefined;
 }
 
+type Vista =
+  | { readonly nombre: 'libros' }
+  | { readonly nombre: 'capitulos'; readonly libro: string }
+  | { readonly nombre: 'lectura'; readonly lugar: Lugar };
+
+const LOS_LIBROS: Vista = { nombre: 'libros' };
+
+/** Elegir entre un solo capítulo no es elegir. */
+const hayQueElegir = (libro: Libro): boolean => libro.capitulos > 1;
+
 export function BibliaContenedor({ porSeguir }: PropsBibliaContenedor = {}) {
   const { t } = useTranslation();
   const [traduccionId, setTraduccionId] = useState<string | null>(null);
-  const [lugar, setLugar] = useState<Lugar | null>(null);
+  const [vista, setVista] = useState<Vista>(LOS_LIBROS);
   const [sinGuardar, setSinGuardar] = useState(false);
 
   usePorSeguir(porSeguir, (clave) => {
     // La pestaña sigue montada, y puede haber otro capítulo abierto. Si solo se
     // estaba leyendo, se cambia por el que se pide; si tiene algo escrito, no.
-    if (lugar !== null && sinGuardar) return;
+    if (vista.nombre === 'lectura' && sinGuardar) return;
     const pedido = lugarDeClave(clave);
     setTraduccionId(pedido.traduccionId);
-    setLugar(pedido);
+    setVista({ nombre: 'lectura', lugar: pedido });
   });
 
+  const lugar = vista.nombre === 'lectura' ? vista.lugar : null;
   const libro = lugar?.libro ?? null;
   const capitulo = lugar?.capitulo ?? 1;
   const traducciones = useTraducciones();
@@ -69,13 +82,31 @@ export function BibliaContenedor({ porSeguir }: PropsBibliaContenedor = {}) {
   const marcar = useMarcar();
   const quitarMarcador = useQuitarMarcador();
 
-  /** A otro capítulo, o a los libros. Lo que falló en este se queda en este. */
-  const irA = (otro: Lugar | null): void => {
+  /** Dejar un capítulo. Lo que falló en él se queda en él. */
+  const irA = (otra: Vista): void => {
     for (const accion of [subrayar, quitarSubrayado, marcar, quitarMarcador, eliminar]) {
       accion.reset();
     }
-    setLugar(otro);
+    setVista(otra);
   };
+
+  const libroCon = (codigo: string): Libro | undefined =>
+    libros.data?.find((uno) => uno.codigo === codigo);
+  const abrir = (libroElegido: string, numero: number): void => {
+    if (traduccionId === null) return;
+    irA({ nombre: 'lectura', lugar: { traduccionId, libro: libroElegido, capitulo: numero } });
+  };
+
+  const porElegir = vista.nombre === 'capitulos' ? libroCon(vista.libro) : undefined;
+  if (porElegir !== undefined) {
+    return (
+      <PantallaCapitulos
+        libro={porElegir}
+        alElegir={(numero) => abrir(porElegir.codigo, numero)}
+        alVolver={() => irA(LOS_LIBROS)}
+      />
+    );
+  }
 
   if (lugar === null) {
     return (
@@ -84,28 +115,39 @@ export function BibliaContenedor({ porSeguir }: PropsBibliaContenedor = {}) {
         traduccionActiva={traducciones.data?.find(({ id }) => id === traduccionId) ?? null}
         libros={libros.data ?? []}
         cargando={traducciones.isPending || (traduccionId !== null && libros.isPending)}
-        error={traducciones.isError || libros.isError}
+        // Solo si no hay nada que enseñar: refrescar sin red no se lleva la lista.
+        error={traducciones.isLoadingError || libros.isLoadingError}
         alReintentar={() => {
           void traducciones.refetch();
           void libros.refetch();
         }}
         alElegirTraduccion={({ id }) => setTraduccionId(id)}
-        alAbrirLibro={(elegido) => {
-          if (traduccionId !== null) setLugar({ traduccionId, libro: elegido.codigo, capitulo: 1 });
-        }}
+        alAbrirLibro={(elegido) =>
+          hayQueElegir(elegido)
+            ? irA({ nombre: 'capitulos', libro: elegido.codigo })
+            : abrir(elegido.codigo, 1)
+        }
       />
     );
   }
 
   const nombreDe = ({ libro: buscado, capitulo: numero }: Lugar): string => {
-    const nombre =
-      libros.data?.find(({ codigo }) => codigo === buscado)?.nombre ?? nombreDeLibro(t, buscado);
+    const nombre = libroCon(buscado)?.nombre ?? nombreDeLibro(t, buscado);
     return `${nombre} ${numero}`;
   };
-  const volver = (): void => irA(null);
+  // Un paso atrás: a los capítulos de este libro, si se sabe cuántos son.
+  const elLibro = libroCon(lugar.libro);
+  const volver = (): void =>
+    irA(
+      elLibro !== undefined && hayQueElegir(elLibro)
+        ? { nombre: 'capitulos', libro: elLibro.codigo }
+        : LOS_LIBROS,
+    );
   const { anterior, siguiente } = vecinosDe(libros.data ?? [], lugar);
   const paso = (otro: Lugar | null) =>
-    otro === null ? null : { nombre: nombreDe(otro), alIr: () => irA(otro) };
+    otro === null
+      ? null
+      : { nombre: nombreDe(otro), alIr: () => irA({ nombre: 'lectura', lugar: otro }) };
 
   return (
     <FormularioAbierto<ContenidoNota, never>
@@ -169,6 +211,7 @@ export function BibliaContenedor({ porSeguir }: PropsBibliaContenedor = {}) {
           anterior={paso(anterior)}
           siguiente={paso(siguiente)}
           alVolver={volver}
+          alVerLibros={() => irA(LOS_LIBROS)}
         />
       )}
     </FormularioAbierto>
