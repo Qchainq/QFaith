@@ -47,6 +47,7 @@ const MERRIWEATHER_NEGRITA = `${FUENTES}/merriweather/700Bold/Merriweather_700Bo
 // Expo pueda guardar ahí el identificador del proyecto (`eas init`): en este
 // archivo no sabe escribir. Todo lo demás se decide aquí.
 const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
   name: `QFaith${sufijoPorEntorno[entorno]}`,
   slug: 'qfaith',
   version: '0.1.0',
