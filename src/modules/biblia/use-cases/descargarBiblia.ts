@@ -1,7 +1,8 @@
 // Tener una traducción en el teléfono (Documento 7).
 //
 // Solo si su licencia lo permite, y mientras lo permita: quien la publica puede
-// cambiar de idea, y entonces se quita también de aquí (Documento 12).
+// cambiar de idea, y entonces se quita también de aquí (Documento 12). Si corrige algo,
+// se baja de nuevo.
 import { configuracion } from '@shared/constants/configuracion';
 import { ErrorApp } from '@shared/errores/erroresApp';
 
@@ -47,7 +48,7 @@ export async function pedirBiblia(
 }
 
 export interface ParametrosTraerBiblias {
-  readonly repositorio: Pick<RepositorioBiblia, 'traduccion' | 'libro'>;
+  readonly repositorio: Pick<RepositorioBiblia, 'traduccion' | 'libros' | 'libro'>;
   readonly guardada: RepositorioBibliaGuardada;
   /** Se ha cancelado, se ha bloqueado la aplicación o se ha ido la wifi. */
   readonly cancelada: () => boolean;
@@ -80,7 +81,16 @@ export async function traerBiblias(parametros: ParametrosTraerBiblias): Promise<
       alAvanzar(await guardada.retirar(biblia));
       return null;
     }
-    const alDia = { ...biblia, traduccion, comprobadaEn: ahora().toISOString() };
+    let alDia = { ...biblia, traduccion, comprobadaEn: ahora().toISOString() };
+    if (traduccion.revision !== biblia.traduccion.revision) {
+      // Lo que hay aquí se sigue leyendo hasta que llega lo nuevo, libro a libro.
+      const libros = await repositorio.libros(traduccion.id);
+      if (cancelada()) return null;
+      // Sin libros parecería entera sin tener nada: está a medio publicar.
+      if (libros.length === 0) return biblia;
+      alDia = { ...alDia, libros, traidos: [] };
+      alAvanzar(alDia);
+    }
     await guardada.anotar(alDia);
     return alDia;
   }

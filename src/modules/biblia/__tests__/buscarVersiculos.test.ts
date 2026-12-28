@@ -26,6 +26,7 @@ const traduccion = (id: string, idioma = 'es'): Traduccion => ({
   nombre: id,
   idioma,
   disponibleSinConexion: true,
+  revision: '2026-07-01',
 });
 const guardada = (id: string, cambio: Partial<BibliaGuardada> = {}): BibliaGuardada => ({
   traduccion: traduccion(id),

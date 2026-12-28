@@ -39,6 +39,7 @@ const traduccion = (id: string, cambio: Partial<Traduccion> = {}): Traduccion =>
   nombre: `Traducción ${id}`,
   idioma: 'es',
   disponibleSinConexion: true,
+  revision: '2026-07-01',
   ...cambio,
 });
 const libro = (codigo: string, capitulos: number, orden: number): Libro => ({
@@ -72,6 +73,7 @@ let publicadas: Traduccion[];
 const pedidos: string[] = [];
 const repositorio = {
   traduccion: jest.fn(async (id: string) => publicadas.find((una) => una.id === id) ?? null),
+  libros: jest.fn(async (): Promise<readonly Libro[]> => LIBROS),
   libro: jest.fn(async (cual: { traduccionId: string; libro: string; capitulos: number }) => {
     pedidos.push(`${cual.traduccionId}:${cual.libro}`);
     return versiculosDe(cual.libro, cual.capitulos);
@@ -270,6 +272,118 @@ describe('dejar de traerla', () => {
     await expect(traer()).rejects.toThrow();
 
     expect(await textos()).toBe(0);
+  });
+});
+
+describe('si se corrige su texto', () => {
+  const corregida = () => [traduccion('t1', { revision: '2026-08-02' })];
+  const primero = async () =>
+    (await guardada.capitulo({ traduccionId: 't1', libro: 'JUD', capitulo: 1 }))?.[0]?.texto;
+  beforeEach(async () => {
+    await pedir();
+    await traer();
+    jest.clearAllMocks();
+    pedidos.length = 0;
+  });
+
+  it('se baja de nuevo, y mientras llega se lee lo que había', async () => {
+    publicadas = corregida();
+    const antes: (string | undefined)[] = [];
+    const llevaba: number[] = [];
+    const libro = async (cual: { readonly libro: string; readonly capitulos: number }) => {
+      pedidos.push(cual.libro);
+      antes.push(await primero());
+      return versiculosDe(cual.libro, cual.capitulos).map((uno) => ({
+        ...uno,
+        texto: 'Corregido',
+      }));
+    };
+    await traer({
+      repositorio: { ...repositorio, libro },
+      ahora: () => DENTRO_DE_DOS_DIAS,
+      alAvanzar: ({ traidos }) => llevaba.push(traidos.length),
+    });
+
+    expect(pedidos).toEqual(['RUT', 'PSA', 'JUD']);
+    expect(antes).toEqual(Array(3).fill('Ejemplo JUD 1:1'));
+    expect(llevaba).toEqual([0, 1, 2, 3]);
+    expect(await primero()).toBe('Corregido');
+    expect(await laUnica()).toMatchObject({ traduccion: { revision: '2026-08-02' } });
+
+    // Una vez.
+    jest.clearAllMocks();
+    await traer({ ahora: () => new Date('2026-08-06T10:00:00.000Z') });
+    expect(repositorio.traduccion).toHaveBeenCalledTimes(1);
+    expect(repositorio.libro).not.toHaveBeenCalled();
+  });
+
+  it('si se corta, sigue por donde iba aunque ya no toque preguntar', async () => {
+    publicadas = corregida();
+    repositorio.libro.mockImplementationOnce(async (cual) =>
+      versiculosDe(cual.libro, cual.capitulos),
+    );
+    repositorio.libro.mockRejectedValueOnce(sinRed());
+    await expect(traer({ ahora: () => DENTRO_DE_DOS_DIAS })).rejects.toThrow();
+    pedidos.length = 0;
+    await traer({ ahora: () => DENTRO_DE_DOS_DIAS });
+
+    expect(pedidos).toEqual(['t1:PSA', 't1:JUD']);
+    expect(estaEntera(await laUnica())).toBe(true);
+  });
+
+  it('también los libros: el nombre, y los que se añadan', async () => {
+    publicadas = corregida();
+    const nuevos = [...LIBROS, libro('REV', 2, 66)];
+    repositorio.libros.mockResolvedValueOnce(nuevos);
+    await traer({ ahora: () => DENTRO_DE_DOS_DIAS });
+
+    expect(await guardada.libros('t1')).toEqual(nuevos);
+    expect(estaEntera(await laUnica())).toBe(true);
+  });
+
+  it('lo bajado antes de que se supiera su revisión se baja una vez más', async () => {
+    const { traduccion: suya, ...resto } = await laUnica();
+    const { revision: _, ...sinRevision } = suya;
+    await guardada.anotar({ ...resto, traduccion: sinRevision as Traduccion });
+    expect(await laUnica()).toMatchObject({ traduccion: { revision: '' } });
+
+    await traer({ ahora: () => DENTRO_DE_DOS_DIAS });
+    expect(repositorio.libro).toHaveBeenCalledTimes(3);
+  });
+
+  it('a medio publicar no se cambia la que hay por una vacía', async () => {
+    publicadas = corregida();
+    repositorio.libros.mockResolvedValueOnce([]);
+    await traer({ ahora: () => DENTRO_DE_DOS_DIAS });
+
+    expect(await laUnica()).toMatchObject({ libros: LIBROS, comprobadaEn: HOY.toISOString() });
+    expect(estaEntera(await laUnica())).toBe(true);
+    // Y al publicarse del todo, llega.
+    await traer({ ahora: () => DENTRO_DE_DOS_DIAS });
+    expect(repositorio.libro).toHaveBeenCalledTimes(3);
+  });
+
+  it('y si además estaba a medio bajar, lo que falte no cuenta como corregido', async () => {
+    await guardada.anotar({ ...(await laUnica()), traidos: ['RUT', 'PSA'] });
+    publicadas = corregida();
+    repositorio.libros.mockResolvedValueOnce([]);
+    await traer({ ahora: () => DENTRO_DE_DOS_DIAS });
+
+    expect(estaEntera(await laUnica())).toBe(true);
+    expect(await laUnica()).toMatchObject({ traduccion: { revision: '2026-07-01' } });
+  });
+
+  it('cancelada mientras preguntaba por los libros, no toca nada', async () => {
+    publicadas = corregida();
+    let cancelada = false;
+    repositorio.libros.mockImplementationOnce(async () => {
+      cancelada = true;
+      return LIBROS;
+    });
+    await traer({ ahora: () => DENTRO_DE_DOS_DIAS, cancelada: () => cancelada });
+
+    expect(repositorio.libro).not.toHaveBeenCalled();
+    expect(await laUnica()).toMatchObject({ traduccion: { revision: '2026-07-01' } });
   });
 });
 

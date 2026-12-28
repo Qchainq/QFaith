@@ -61,9 +61,9 @@ contenido de pago a todo el mundo mientras durara el andamio; estos devuelven
 
 ## 3. Sin errores críticos — **Cumplido, con la salvedad de lo que no se ha probado en dispositivo**
 
-1261 pruebas en 87 archivos, todas en verde. Cobertura global 94,5 % de
-líneas, por encima del 80 % que pide el documento, y por encima del 90 % en
-dominio, seguridad, cifrado y sincronización.
+En diciembre de 2026, más de 3600 pruebas en 167 archivos, todas en verde.
+Cobertura global 98,9 % de líneas, por encima del 80 % que pide el documento, y
+por encima del 90 % en dominio, seguridad, cifrado y sincronización.
 
 Lo que no puede afirmarse desde aquí: que no haya errores críticos **en un
 teléfono**. Nada de esto ha corrido en un iPhone ni en un Android reales.
@@ -71,7 +71,11 @@ teléfono**. Nada de esto ha corrido en un iPhone ni en un Android reales.
 ## 4. Sin vulnerabilidades críticas conocidas — **Cumplido**
 
 `npm audit --audit-level=high` en cada Pull Request, escaneo de secretos sobre
-el historial, y diez baterías sobre un PostgreSQL de verdad.
+el historial, y las baterías de `supabase/tests/` sobre un PostgreSQL de verdad.
+
+Cualquiera con cuenta podía darse de alta como pastor, líder o mentor. No abría
+nada privado. **Lo cierra la 0026, que falta aplicar**: hasta entonces, no des
+códigos de iglesia.
 
 ## 5. La información privada se cifra antes de salir del dispositivo — **Cumplido**
 
@@ -86,7 +90,7 @@ texto **no está**.
 
 ## 6. La empresa no puede descifrar el contenido privado — **Cumplido**
 
-Verificado por los dos lados. Contra un PostgreSQL local, diez baterías de
+Verificado por los dos lados. Contra un PostgreSQL local, las baterías de
 políticas RLS. Contra el proyecto real, `npm run supabase:verificar`: **127
 comprobaciones**, y 208 cuando se le da la clave secreta y puede crear dos
 cuentas y comprobar el aislamiento entre ellas con sesiones y JWT de verdad.
@@ -258,9 +262,8 @@ probarlo en un teléfono.**
 
 ## 22. Supera las pruebas internas — **Parcial**
 
-Hecho: 1261 pruebas automatizadas y mutación aplicada a cada decisión de
-seguridad y privacidad —unas 200 mutaciones a lo largo del proyecto, cada
-superviviente investigado—.
+Hecho: más de 3600 pruebas automatizadas y mutación aplicada a cada decisión de
+seguridad y privacidad, con cada superviviente investigado.
 
 **Falta** prueba interna con personas usando la aplicación en teléfonos.
 
@@ -311,7 +314,7 @@ en tres:
   *Validación iOS*, y firmar un binario necesita certificados que aquí no hay.
   Lo que sí hace ya la tubería es **empaquetar el JavaScript para las dos
   plataformas**, que es donde está el fallo que ninguna otra comprobación
-  veía: mil cuatrocientas pruebas en verde no dicen nada sobre si la
+  veía: miles de pruebas en verde no dicen nada sobre si la
   aplicación llega a arrancar. Una importación que solo existe en Node o una
   dependencia que no resuelve pasan la suite entera y rompen el arranque.
 - **La base local no está cifrada por completo.** El Documento 7 lo pide y

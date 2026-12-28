@@ -20,6 +20,7 @@ interface FilaTraduccion {
   readonly name: string;
   readonly language_code: string;
   readonly offline_available: boolean;
+  readonly updated_at: string;
 }
 
 interface FilaLibro {
@@ -57,7 +58,7 @@ export function crearRepositorioBiblia({ rest }: DependenciasRepositorioBiblia) 
       metodo: 'GET',
       ruta:
         '/bible_translations?is_active=eq.true' +
-        `${filtro}&select=id,code,name,language_code,offline_available&order=name.asc`,
+        `${filtro}&select=id,code,name,language_code,offline_available,updated_at&order=name.asc`,
     });
     if (respuesta.estado >= 400) {
       throw rest.comoError(respuesta, 'leer:bible_translations');
@@ -68,6 +69,7 @@ export function crearRepositorioBiblia({ rest }: DependenciasRepositorioBiblia) 
       nombre: fila.name,
       idioma: fila.language_code,
       disponibleSinConexion: fila.offline_available,
+      revision: fila.updated_at,
     }));
   }
 

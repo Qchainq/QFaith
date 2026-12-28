@@ -383,6 +383,7 @@ describe('con la Biblia descargada', () => {
     nombre: 'Traducción de prueba',
     idioma: 'es',
     disponibleSinConexion: true,
+    revision: '2026-07-01',
   };
   const libro = {
     codigo: 'JHN',

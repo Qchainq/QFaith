@@ -25,6 +25,7 @@ describe('traducciones', () => {
     await crearRepositorioBiblia({ rest }).traducciones();
 
     expect(rutas[0]).toContain('is_active=eq.true');
+    expect(rutas[0]).toContain('updated_at');
   });
 
   it('traduce las filas al modelo del módulo', async () => {
@@ -38,6 +39,7 @@ describe('traducciones', () => {
             name: 'Reina-Valera 1909',
             language_code: 'es',
             offline_available: true,
+            updated_at: '2026-07-01T10:00:00+00:00',
           },
         ],
       },
@@ -52,6 +54,7 @@ describe('traducciones', () => {
         nombre: 'Reina-Valera 1909',
         idioma: 'es',
         disponibleSinConexion: true,
+        revision: '2026-07-01T10:00:00+00:00',
       },
     ]);
   });

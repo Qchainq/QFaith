@@ -50,6 +50,13 @@ transacción se deshace entera y el registro no puede mentir. La tabla no tiene
 políticas ni privilegios para `anon` ni `authenticated`; es información de
 operación, no del usuario.
 
+## Corregir el texto de una Biblia
+
+Basta con cambiar los versículos o los libros. Desde la 0029 eso cambia también la
+fecha de su traducción, y los teléfonos que la tienen descargada la bajan de nuevo en
+un día como mucho. Haz todas las correcciones en una sola vez: cada tanda es otra
+descarga entera para todo el mundo.
+
 ## Escribir un plan de lectura
 
 Las lecturas de cada día van en `reading_plan_days.bible_references`:

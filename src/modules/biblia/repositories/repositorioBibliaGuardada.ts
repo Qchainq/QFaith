@@ -28,6 +28,8 @@ const esquemaBiblia = z.object({
     nombre: z.string(),
     idioma: z.string(),
     disponibleSinConexion: z.boolean(),
+    // Lo bajado antes de que existiera se baja una vez más.
+    revision: z.string().default(''),
   }),
   libros: z.array(
     z.object({

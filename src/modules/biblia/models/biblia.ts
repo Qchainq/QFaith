@@ -16,6 +16,8 @@ export interface Traduccion {
   readonly nombre: string;
   readonly idioma: string;
   readonly disponibleSinConexion: boolean;
+  /** Cambia cuando se corrige algo de ella. Solo sirve para comparar. */
+  readonly revision: string;
 }
 
 export interface Libro {

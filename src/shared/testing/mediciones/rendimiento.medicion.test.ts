@@ -455,6 +455,7 @@ describe('la Biblia descargada', () => {
         nombre: 'Traducción de ejemplo',
         idioma: 'es',
         disponibleSinConexion: true,
+        revision: '2026-07-01',
       },
       libros: LIBROS,
       traidos: [],
