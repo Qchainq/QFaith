@@ -276,3 +276,61 @@ describe('un pasaje', () => {
     expect(screen.queryByLabelText(busqueda.campo)).toBeNull();
   });
 });
+
+describe('desde la Biblia', () => {
+  it('se busca, se abre un pasaje y se deshace el camino', async () => {
+    await pulsar(/^Biblia/);
+    await pulsar(biblia.buscar);
+    await escribir(busqueda.campo, 'juan 3:16');
+    await pulsar('Juan 3:16');
+    await screen.findByText(/Versículo de prueba/);
+
+    await pulsar('Volver');
+    await deVuelta('juan 3:16');
+    // Y de buscar, a la Biblia, donde queda al cerrar un capítulo. Inicio, como estaba.
+    await pulsar('Volver');
+    expect(await screen.findByText(biblia.elegirCapitulo)).toBeTruthy();
+    await esperarQueSeVaya(() => screen.queryByLabelText(busqueda.campo));
+    await pulsar(/^Inicio/);
+    await enInicio();
+  });
+
+  it('también con el botón del teléfono', async () => {
+    await pulsar(/^Biblia/);
+    await pulsar(biblia.buscar);
+    await screen.findByLabelText(busqueda.campo);
+    await act(async () => void atras.pulsar());
+    expect(await screen.findByRole('button', { name: biblia.buscar })).toBeTruthy();
+    await esperarQueSeVaya(() => screen.queryByLabelText(busqueda.campo));
+  });
+
+  it('buscando luego desde Inicio, se vuelve a Inicio', async () => {
+    await pulsar(/^Biblia/);
+    await pulsar(biblia.buscar);
+    await screen.findByLabelText(busqueda.campo);
+    await pulsar('Volver');
+    await pulsar(/^Inicio/);
+    await enInicio();
+    await buscar('juan');
+    await pulsar('Volver');
+    await enInicio();
+  });
+
+  it('una nota encontrada se abre entera, y al cambiarla se vuelve a buscar', async () => {
+    await buscar('juan 3:16');
+    await pulsar('Juan 3:16');
+    await escribir(biblia.campoNota, 'Junto al río');
+    await pulsar(biblia.guardarNota);
+    await screen.findByRole('button', { name: 'Junto al río' });
+    await pulsar('Volver');
+    await deVuelta('juan 3:16');
+
+    await escribir(busqueda.campo, 'rio');
+    await pulsar('Juan 3');
+    await screen.findByRole('button', { name: biblia.eliminarNota });
+    await escribir(biblia.campoNota, 'Junto al río grande');
+    await pulsar(biblia.guardarNota);
+    await deVuelta('rio');
+    expect(await screen.findByText(/grande/)).toBeTruthy();
+  });
+});

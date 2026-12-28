@@ -15,6 +15,8 @@ export interface Traduccion {
   readonly codigo: string;
   readonly nombre: string;
   readonly idioma: string;
+  /** Quien la publica. Va al pie de cada capítulo. */
+  readonly editor: string | null;
   readonly disponibleSinConexion: boolean;
   /** Cambia cuando se corrige algo de ella. Solo sirve para comparar. */
   readonly revision: string;
@@ -109,6 +111,20 @@ export interface NotaBiblica extends ContenidoNota, Referencia {
   readonly actualizadaEn: string;
 }
 
+/**
+ * Lo que se tiene delante al abrir una nota ya escrita. Lleva de qué pasaje es: si se
+ * borra desde otro teléfono mientras se edita, se puede guardar como nueva.
+ */
+export const esquemaNotaAbierta = z.object({
+  texto: z.string(),
+  traduccionId: z.string().nullable(),
+  libro: z.string(),
+  capitulo: z.number(),
+  versiculoInicio: z.number().nullable(),
+  versiculoFin: z.number().nullable(),
+});
+export type NotaAbierta = z.infer<typeof esquemaNotaAbierta>;
+
 export interface BorradorNota extends Referencia {
   readonly id?: string;
   readonly texto: string;
@@ -167,6 +183,11 @@ export interface CapituloSubrayado extends Lugar {
   readonly subrayados: readonly Subrayado[];
 }
 
+/** Los versículos favoritos de un capítulo, en orden de lectura. */
+export interface CapituloFavorito extends Lugar {
+  readonly versiculos: readonly number[];
+}
+
 /** Los versículos que tienen algún subrayado, sin repetir y en orden de lectura. */
 export const versiculosMarcados = (subrayados: readonly Subrayado[]): readonly number[] =>
   [
@@ -205,7 +226,10 @@ export interface Marcador {
   readonly traduccionId: string;
   readonly libro: string;
   readonly capitulo: number;
-  /** Nulo cuando se marca el capítulo entero, que es lo habitual. */
+  /**
+   * Nulo cuando se marca el capítulo entero, para seguir leyendo por él. Con versículo,
+   * es un favorito.
+   */
   readonly versiculo: number | null;
   readonly creadoEn: string;
 }
@@ -226,7 +250,7 @@ export function dondeSeguir(
   const libros = new Set<string>();
   return marcadores
     .filter((uno) => {
-      // El de un versículo es para volver a él, no para seguir leyendo.
+      // Un favorito es para volver a él, no para seguir leyendo.
       if (uno.versiculo !== null) return false;
       if (traduccionId !== null && uno.traduccionId !== traduccionId) return false;
       if (libros.has(uno.libro)) return false;

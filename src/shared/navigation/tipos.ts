@@ -21,7 +21,8 @@ export interface ParametrosDeEscritura {
  */
 export type InicioParamList = {
   Portada: undefined;
-  Busqueda: undefined;
+  /** Se abre encima de lo que hubiera en Inicio. Si se pide desde otra pestaña, se vuelve a ella. */
+  Busqueda: { readonly volverA: 'Biblia' } | undefined;
   Diario: ParametrosDeEscritura | undefined;
   /** O algo a medias, o el hábito del que hablaba el aviso que se ha tocado. */
   Habitos: ParametrosDeEscritura | { readonly delAviso: string } | undefined;

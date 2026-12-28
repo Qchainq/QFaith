@@ -1,4 +1,5 @@
-// Lo que se ha subrayado, para repasarlo. Pantalla pura.
+// Lo que se ha señalado en la Biblia —lo subrayado, o los favoritos—, para repasarlo.
+// Pantalla pura.
 //
 // Las marcas están en el teléfono; el texto, no siempre. Por eso cada tarjeta dice su
 // pasaje, y sirve aunque el texto no haya llegado.
@@ -8,6 +9,7 @@ import { View } from 'react-native';
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
+import type { NombreIcono } from '@shared/components/Icono';
 import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { TarjetaPulsable } from '@shared/components/TarjetaPulsable';
@@ -22,20 +24,24 @@ import type { Subrayado, Versiculo } from '../models/biblia';
 /** Un capítulo subrayado entero no puede ocupar la lista entera. */
 const VERSICULOS_POR_TARJETA = 5;
 
-export interface PasajeSubrayado {
+export interface Pasaje {
   readonly id: string;
   /** «Rut 3:5-7». */
   readonly referencia: string;
   /** El nombre de la traducción, cuando hay varias. */
   readonly traduccion?: string | undefined;
-  /** Solo los marcados. Vacío mientras no se tenga el texto. */
+  /** Solo los señalados. Vacío mientras no se tenga el texto. */
   readonly versiculos: readonly Versiculo[];
   readonly subrayados: readonly Subrayado[];
   readonly alAbrir: () => void;
 }
 
-export interface PropsPantallaSubrayados {
-  readonly pasajes: readonly PasajeSubrayado[];
+export interface PropsPantallaPasajes {
+  /** Ya traducidos por quien llama. */
+  readonly titulo: string;
+  readonly vacio: string;
+  readonly icono: NombreIcono;
+  readonly pasajes: readonly Pasaje[];
   readonly cargando?: boolean;
   /** No se han podido leer las marcas. */
   readonly error?: boolean;
@@ -51,7 +57,10 @@ export interface PropsPantallaSubrayados {
   readonly alVolver: () => void;
 }
 
-export function PantallaSubrayados({
+export function PantallaPasajes({
+  titulo,
+  vacio,
+  icono,
   pasajes,
   cargando = false,
   error = false,
@@ -62,10 +71,10 @@ export function PantallaSubrayados({
   alLlegarAlFinal,
   alReintentar,
   alVolver,
-}: PropsPantallaSubrayados) {
+}: PropsPantallaPasajes) {
   const { t } = useTranslation();
   const tema = useTema();
-  const base = { titulo: t('biblia.marcas.subrayados'), alVolver };
+  const base = { titulo, alVolver };
 
   if (cargando) return <PantallaBase {...base} mensajeCargando={t('comun.cargando')} />;
   if (error) {
@@ -79,7 +88,7 @@ export function PantallaSubrayados({
   return (
     <PantallaBase {...base}>
       <Lista
-        testID="lista-subrayados"
+        testID="lista-pasajes"
         data={pasajes}
         sitio={sitio}
         keyExtractor={({ id }) => id}
@@ -103,16 +112,14 @@ export function PantallaSubrayados({
             </View>
           )
         }
-        ListEmptyComponent={
-          <EstadoVacio icono="subrayar" mensaje={t('biblia.marcas.sinSubrayados')} />
-        }
+        ListEmptyComponent={<EstadoVacio icono={icono} mensaje={vacio} />}
         renderItem={({ item }) => <Tarjeta pasaje={item} />}
       />
     </PantallaBase>
   );
 }
 
-function Tarjeta({ pasaje }: { readonly pasaje: PasajeSubrayado }) {
+function Tarjeta({ pasaje }: { readonly pasaje: Pasaje }) {
   const { t } = useTranslation();
   const { referencia, traduccion, versiculos, subrayados, alAbrir } = pasaje;
   const demas = versiculos.length - VERSICULOS_POR_TARJETA;

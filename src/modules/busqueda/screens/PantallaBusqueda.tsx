@@ -70,6 +70,7 @@ export interface PropsPantallaBusqueda {
   readonly grupos: readonly GrupoALaVista[];
   readonly biblia: BibliaALaVista | null;
   readonly ilegibles?: number;
+  readonly alVolver?: (() => void) | undefined;
 }
 
 export function PantallaBusqueda({
@@ -82,6 +83,7 @@ export function PantallaBusqueda({
   grupos,
   biblia,
   ilegibles = 0,
+  alVolver,
 }: PropsPantallaBusqueda) {
   const { t } = useTranslation();
   const tema = useTema();
@@ -90,6 +92,7 @@ export function PantallaBusqueda({
   return (
     <PantallaBase
       titulo={t('busqueda.titulo')}
+      {...(alVolver === undefined ? {} : { alVolver })}
       bajoElTitulo={
         <CampoTexto
           etiqueta={t('busqueda.campo')}

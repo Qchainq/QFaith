@@ -457,6 +457,8 @@
   },
   "biblia": {
     "titulo": "Biblia",
+    "buscar": "Buscar en la Biblia",
+    "buscarQue": "Juan 3:16, una palabra, una nota…",
     "elegirTraduccion": "Elige una traducción",
     "elegirCapitulo": "Elige un capítulo",
     "sinTraducciones": "Todavía no hay traducciones disponibles.",
@@ -477,6 +479,31 @@
     "eliminarNota": "Eliminar nota",
     "sinNotas": "Todavía no has escrito nada sobre este capítulo.",
     "notaPrivada": "Tus notas se cifran. El texto bíblico no es tuyo y no se guarda con ellas.",
+    "notas": {
+      "ninguna": "Cuando escribas una nota sobre un capítulo, aparecerá aquí.",
+      "ilegibles_one": "Hay {{count}} nota que este dispositivo no puede abrir.",
+      "ilegibles_other": "Hay {{count}} notas que este dispositivo no puede abrir.",
+      "leer": "Leer el pasaje",
+      "yaNoEsta": "Esta nota ya no está. Si la eliminaste hace poco, sigue en la papelera."
+    },
+    "favoritos": {
+      "titulo": "Tus versículos favoritos",
+      "ninguno": "Toca un versículo mientras lees y márcalo como favorito. Aparecerá aquí.",
+      "favorito": "Favorito",
+      "anadir": "Añadir a favoritos",
+      "quitar": "Quitar de favoritos"
+    },
+    "subrayados": {
+      "titulo": "Lo que has subrayado",
+      "ninguno": "Cuando subrayes un pasaje, aparecerá aquí."
+    },
+    "compartir": {
+      "copiar": "Copiar",
+      "copiado": "Copiado",
+      "compartir": "Compartir",
+      "versiculo": "«{{texto}}»\n{{cita}} ({{traduccion}})",
+      "fallo": "No hemos podido hacerlo. Inténtalo de nuevo."
+    },
     "errores": {
       "notaVacia": "Escribe la nota antes de guardarla."
     },
@@ -509,13 +536,11 @@
       "soloLasDescargadas": "Sin conexión solo aparecen las que tienes en este teléfono."
     },
     "marcas": {
-      "quitarSubrayado": "Quitar el subrayado",
+      "quitarSubrayado": "Quitar el subrayado: {{estilo}}",
       "marcar": "Guardar dónde voy",
       "quitarMarcador": "Quitar el marcador",
       "marcadores": "Dónde lo dejé",
-      "subrayados": "Lo que has subrayado",
-      "sinSubrayados": "Cuando subrayes un pasaje, aparecerá aquí.",
-      "sinTexto": "Para ver el texto de los versículos hace falta conexión. Lo que subrayaste sigue aquí.",
+      "sinTexto": "Para ver el texto de los versículos hace falta conexión. Lo que has señalado sigue aquí.",
       "otrosVersiculos_one": "Y {{count}} versículo más",
       "otrosVersiculos_other": "Y {{count}} versículos más",
       "estilos": {

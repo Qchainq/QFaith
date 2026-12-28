@@ -561,7 +561,7 @@ describe('sin conexión', () => {
     await act(async () => void fireEvent.press(versiculo));
     await pulsar(biblia.marcas.estilos.verde);
     await pulsar(biblia.volverALibros);
-    await pulsar(biblia.marcas.subrayados);
+    await pulsar(biblia.subrayados.titulo);
 
     expect(await screen.findByText(/Ejemplo t1 RUT 1/)).toBeTruthy();
     expect(screen.queryByText(biblia.marcas.sinTexto)).toBeNull();

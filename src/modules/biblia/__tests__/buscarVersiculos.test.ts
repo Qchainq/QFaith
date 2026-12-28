@@ -25,6 +25,7 @@ const traduccion = (id: string, idioma = 'es'): Traduccion => ({
   codigo: id,
   nombre: id,
   idioma,
+  editor: null,
   disponibleSinConexion: true,
   revision: '2026-07-01',
 });

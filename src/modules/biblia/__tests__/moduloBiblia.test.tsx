@@ -722,7 +722,9 @@ describe('subrayar un pasaje', () => {
     await act(async () => {
       fireEvent.press(screen.getByText(/Primer versículo/));
     });
-    expect(await screen.findByRole('button', { name: 'Quitar el subrayado' })).toBeTruthy();
+    expect(
+      await screen.findByRole('button', { name: 'Quitar el subrayado: Amarillo' }),
+    ).toBeTruthy();
   });
 
   it('el versículo queda pintado del color elegido', async () => {
@@ -819,12 +821,14 @@ describe('subrayar un pasaje', () => {
     await act(async () => {
       fireEvent.press(screen.getByText(/Primer versículo/));
     });
-    await pulsar('Quitar el subrayado');
+    await pulsar('Quitar el subrayado: Amarillo');
 
     await act(async () => {
       fireEvent.press(screen.getByText(/Primer versículo/));
     });
-    await esperarQueSeVaya(() => screen.queryByRole('button', { name: 'Quitar el subrayado' }));
+    await esperarQueSeVaya(() =>
+      screen.queryByRole('button', { name: 'Quitar el subrayado: Amarillo' }),
+    );
   });
 });
 
@@ -1016,7 +1020,8 @@ describe('dónde lo dejé', () => {
 
 describe('repasar lo subrayado', () => {
   const { biblia, comun, errores } = es;
-  const { subrayados: LO_SUBRAYADO, sinSubrayados, sinTexto, estilos } = biblia.marcas;
+  const { titulo: LO_SUBRAYADO, ninguno: sinSubrayados } = biblia.subrayados;
+  const { sinTexto, estilos } = biblia.marcas;
   const boton = (nombre: string | RegExp) => screen.queryByRole('button', { name: nombre });
   const pulsar = async (nombre: string) =>
     void fireEvent.press(await screen.findByRole('button', { name: nombre }));
@@ -1206,7 +1211,7 @@ describe('repasar lo subrayado', () => {
       .spyOn(sincronizacion.almacen, 'listar')
       .mockRejectedValue(new Error('disco roto'));
 
-    fireEvent(screen.getByTestId('lista-subrayados'), 'endReached');
+    fireEvent(screen.getByTestId('lista-pasajes'), 'endReached');
 
     expect(await screen.findByText(errores.cargar)).toBeTruthy();
     expect(boton('Rut 14:1')).toBeTruthy();
@@ -1221,7 +1226,7 @@ describe('repasar lo subrayado', () => {
     await pulsar(LO_SUBRAYADO);
     await pulsar('Rut 3:5');
     fireEvent.press(await screen.findByText(/Texto RUT 3 v5/));
-    await pulsar(biblia.marcas.quitarSubrayado);
+    await pulsar('Quitar el subrayado: Amarillo');
     await waitFor(async () =>
       expect(await sincronizacion.almacen.listar('bible_highlights')).toEqual([]),
     );
@@ -1307,8 +1312,8 @@ describe('repasar lo subrayado', () => {
     );
     montar();
     await pulsar(LO_SUBRAYADO);
-    const lista = await screen.findByTestId('lista-subrayados');
-    const cuantos = () => screen.getByTestId('lista-subrayados').props.data.length;
+    const lista = await screen.findByTestId('lista-pasajes');
+    const cuantos = () => screen.getByTestId('lista-pasajes').props.data.length;
     expect(cuantos()).toBe(12);
 
     fireEvent(lista, 'endReached');

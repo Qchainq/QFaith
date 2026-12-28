@@ -38,6 +38,7 @@ const traduccion = (id: string, cambio: Partial<Traduccion> = {}): Traduccion =>
   codigo: id,
   nombre: `Traducción ${id}`,
   idioma: 'es',
+  editor: null,
   disponibleSinConexion: true,
   revision: '2026-07-01',
   ...cambio,

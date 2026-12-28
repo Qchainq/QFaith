@@ -7,6 +7,8 @@
 // compromiso consciente y anotado: permite mostrar la nota junto a su pasaje
 // sin descargar y descifrar todas las notas, a cambio de revelar qué pasajes
 // le interesan. Lo que piensa de ellos sigue siendo ilegible.
+import { obtenerVigente } from '@shared/database/lecturaVigente';
+import { paginarDescifrando, type OpcionesPagina, type Pagina } from '@shared/database/paginacion';
 import type { AlmacenLocal, Metadatos, RegistroLocal } from '@shared/database/tipos';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
@@ -23,11 +25,6 @@ export interface DependenciasRepositorioNotas {
   readonly usuarioId: string;
   readonly claveNotas: () => ClaveContenido;
   readonly claveHash: () => Uint8Array;
-}
-
-export interface LecturaNotas {
-  readonly notas: readonly NotaBiblica[];
-  readonly ilegibles: number;
 }
 
 const numeroONulo = (valor: unknown): number | null => (typeof valor === 'number' ? valor : null);
@@ -89,25 +86,40 @@ export function crearRepositorioNotasBiblicas(dependencias: DependenciasReposito
     };
   }
 
-  async function listar(): Promise<LecturaNotas> {
-    const registros = await almacen.listar(TIPO_NOTA);
-    const notas: NotaBiblica[] = [];
-    let ilegibles = 0;
+  /** Lo último que se tocó, primero. */
+  const loUltimoPrimero = (a: RegistroLocal, b: RegistroLocal): number =>
+    b.actualizadoEn.localeCompare(a.actualizadoEn) || b.revisionRemota - a.revisionRemota;
 
-    for (const registro of registros) {
-      const nota = aNota(registro);
-      if (nota === null) ilegibles += 1;
-      else notas.push(nota);
-    }
+  /** Las de toda la Biblia. */
+  async function listar(opciones?: OpcionesPagina): Promise<Pagina<NotaBiblica>> {
+    return paginarDescifrando({
+      registros: await almacen.listar(TIPO_NOTA),
+      ordenar: loUltimoPrimero,
+      leer: aNota,
+      ...(opciones === undefined ? {} : { opciones }),
+    });
+  }
 
-    notas.sort((a, b) => b.actualizadaEn.localeCompare(a.actualizadaEn));
-    return { notas, ilegibles };
+  /** ¿Hay alguna? Sin descifrar nada: se pregunta cada vez que se entra. */
+  async function hay(): Promise<boolean> {
+    return (await almacen.listar(TIPO_NOTA)).length > 0;
   }
 
   /** Notas de un capítulo concreto, para mostrarlas junto al texto. */
   async function delCapitulo(libro: string, capitulo: number): Promise<readonly NotaBiblica[]> {
-    const { notas } = await listar();
-    return notas.filter((nota) => nota.libro === libro && nota.capitulo === capitulo);
+    return (await almacen.listar(TIPO_NOTA))
+      .filter(
+        ({ metadatos }) => metadatos.book_code === libro && metadatos.chapter_number === capitulo,
+      )
+      .sort(loUltimoPrimero)
+      .map(aNota)
+      .filter((nota): nota is NotaBiblica => nota !== null);
+  }
+
+  /** La nota, o `null` si ya no está o está en la papelera. */
+  async function nota(id: string): Promise<NotaBiblica | null> {
+    const registro = await obtenerVigente(almacen, TIPO_NOTA, id);
+    return registro === null ? null : aNota(registro);
   }
 
   async function guardar(borrador: BorradorNota): Promise<NotaBiblica> {
@@ -137,7 +149,7 @@ export function crearRepositorioNotasBiblicas(dependencias: DependenciasReposito
     await motor.registrarEliminacionLocal(TIPO_NOTA, id);
   }
 
-  return { listar, delCapitulo, guardar, eliminar };
+  return { listar, hay, delCapitulo, nota, guardar, eliminar };
 }
 
 export type RepositorioNotasBiblicas = ReturnType<typeof crearRepositorioNotasBiblicas>;

@@ -30,6 +30,7 @@ import {
   esquemaContenidoSubrayado,
   ordenarRango,
   type BorradorSubrayado,
+  type CapituloFavorito,
   type CapituloSubrayado,
   type Lugar,
   type Marcador,
@@ -203,16 +204,21 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
   }
 
   /**
-   * Los capítulos con algo subrayado, para repasarlo. Primero, el último que se marcó.
+   * Lo que se ha marcado, junto por capítulo. Primero, el último que se marcó.
    *
-   * Juntos por capítulo porque se subraya de versículo en versículo: tres seguidos son
-   * un pasaje, no tres. Se agrupa por la referencia en claro, y solo se descifra la
-   * página que se pide.
+   * Se marca de versículo en versículo: tres seguidos son un pasaje, no tres. Se agrupa
+   * por la referencia en claro, y solo se descifra la página que se pide.
    */
-  async function porCapitulos(opciones?: OpcionesPagina): Promise<Pagina<CapituloSubrayado>> {
+  async function reunir<T>(parametros: {
+    readonly tipoEntidad: string;
+    readonly situar: (registro: RegistroLocal) => Lugar | null;
+    readonly leer: (lugar: Lugar, suyos: readonly RegistroLocal[]) => T;
+    readonly opciones: OpcionesPagina | undefined;
+  }): Promise<Pagina<T>> {
+    const { tipoEntidad, situar, leer, opciones } = parametros;
     const capitulos = new Map<string, { readonly lugar: Lugar; readonly suyos: RegistroLocal[] }>();
-    for (const registro of [...(await almacen.listar(TIPO_SUBRAYADO))].sort(loUltimoPrimero)) {
-      const pasaje = pasajeDe(registro);
+    for (const registro of [...(await almacen.listar(tipoEntidad))].sort(loUltimoPrimero)) {
+      const pasaje = situar(registro);
       if (pasaje === null) continue;
       const { traduccionId, libro, capitulo } = pasaje;
       const lugar = { traduccionId, libro, capitulo };
@@ -224,10 +230,38 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
 
     return paginarDescifrando({
       registros: [...capitulos.values()],
-      leer: ({ lugar, suyos }) => ({ ...lugar, subrayados: leerSubrayados(suyos) }),
+      leer: ({ lugar, suyos }) => leer(lugar, suyos),
       ...(opciones === undefined ? {} : { opciones }),
     });
   }
+
+  /** Los capítulos con algo subrayado, para repasarlo. */
+  const porCapitulos = (opciones?: OpcionesPagina): Promise<Pagina<CapituloSubrayado>> =>
+    reunir({
+      tipoEntidad: TIPO_SUBRAYADO,
+      situar: pasajeDe,
+      leer: (lugar, suyos) => ({ ...lugar, subrayados: leerSubrayados(suyos) }),
+      opciones,
+    });
+
+  /** El versículo que guarda, o `null` si lo que guarda es un capítulo. */
+  const versiculoFavorito = (registro: RegistroLocal): number | null =>
+    aMarcador(registro)?.versiculo ?? null;
+
+  /** Los capítulos con algún versículo favorito. */
+  const favoritos = (opciones?: OpcionesPagina): Promise<Pagina<CapituloFavorito>> =>
+    reunir({
+      tipoEntidad: TIPO_MARCADOR,
+      situar: (registro) => (versiculoFavorito(registro) === null ? null : aMarcador(registro)),
+      leer: (lugar, suyos) => ({
+        ...lugar,
+        versiculos: suyos
+          .map(versiculoFavorito)
+          .filter((numero): numero is number => numero !== null)
+          .sort((a, b) => a - b),
+      }),
+      opciones,
+    });
 
   /**
    * El identificador de una marca nueva, derivado de lo que marca.
@@ -334,8 +368,8 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
    *
    * Marcar dos veces el mismo sitio es marcarlo una: se devuelve el que ya
    * había. El capítulo entero y un versículo suyo son sitios distintos, y eso
-   * es deliberado: «dejé de leer en Salmo 88» y «quiero volver al 88:14» son
-   * dos cosas.
+   * es deliberado: «dejé de leer en Salmo 88» y «el 88:14 es de mis favoritos»
+   * son dos cosas.
    */
   async function marcar(parametros: {
     readonly traduccionId: string;
@@ -399,6 +433,7 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
     delCapitulo,
     haySubrayados,
     porCapitulos,
+    favoritos,
     subrayar,
     quitarSubrayado,
     subrayado,

@@ -227,6 +227,13 @@ async function abrirCapitulo(): Promise<void> {
   await pulsar('Capítulo 1');
   await screen.findByText(/Un versículo/);
 }
+async function abrirUnaNotaDeLaBiblia(): Promise<void> {
+  await abrirCapitulo();
+  await escribir(biblia.campoNota, 'Volver a leerlo');
+  await pulsar(biblia.guardarNota);
+  await pulsar('Volver a leerlo');
+  await screen.findByRole('button', { name: biblia.eliminarNota });
+}
 const abrirPaleta = async (): Promise<void> =>
   void (await act(async () => void fireEvent.press(screen.getByText(/Un versículo/))));
 
@@ -575,7 +582,7 @@ const ACCIONES: readonly {
     },
     hacer: async () => {
       await abrirPaleta();
-      await pulsar(biblia.marcas.quitarSubrayado);
+      await pulsar('Quitar el subrayado: Verde');
     },
     aviso: errores.cambio,
     intacto: () =>
@@ -586,16 +593,34 @@ const ACCIONES: readonly {
       }),
   },
   {
-    que: 'eliminar una nota de la Biblia',
+    que: 'añadir un versículo a los favoritos',
     llegar: async () => {
       await abrirCapitulo();
-      await escribir(biblia.campoNota, 'Volver a leerlo');
-      await pulsar(biblia.guardarNota);
-      await screen.findByText('Volver a leerlo');
+      await abrirPaleta();
     },
+    hacer: () => pulsar(biblia.favoritos.anadir),
+    aviso: errores.cambio,
+    intacto: () =>
+      expect(screen.getByRole('button', { name: biblia.favoritos.anadir })).toBeTruthy(),
+    hecho: () => screen.getByRole('button', { name: biblia.favoritos.quitar }),
+  },
+  {
+    que: 'cambiar una nota de la Biblia',
+    llegar: async () => {
+      await abrirUnaNotaDeLaBiblia();
+      await escribir(biblia.campoNota, 'Volver a leerlo despacio');
+    },
+    hacer: () => pulsar(biblia.guardarNota),
+    aviso: errores.guardar,
+    intacto: () => expect(screen.getByDisplayValue('Volver a leerlo despacio')).toBeTruthy(),
+    hecho: () => screen.getByRole('button', { name: 'Volver a leerlo despacio' }),
+  },
+  {
+    que: 'eliminar una nota de la Biblia',
+    llegar: async () => abrirUnaNotaDeLaBiblia(),
     hacer: () => pulsar(biblia.eliminarNota),
     aviso: errores.eliminar,
-    intacto: () => expect(screen.getByText('Volver a leerlo')).toBeTruthy(),
+    intacto: () => expect(screen.getByDisplayValue('Volver a leerlo')).toBeTruthy(),
     hecho: () => screen.getByText(biblia.sinNotas),
   },
 ];
@@ -900,17 +925,21 @@ describe('lo que falla a medias no se da por sabido', () => {
     expect(screen.getByText(/Un versículo/)).toBeTruthy();
   });
 
-  it('repasar lo subrayado', async () => {
-    const leer = noSeLee('bible_highlights');
+  it.each([
+    ['lo subrayado', 'bible_highlights', biblia.subrayados.titulo, biblia.subrayados.ninguno],
+    ['los favoritos', 'bible_bookmarks', biblia.favoritos.titulo, biblia.favoritos.ninguno],
+    ['las notas', 'bible_notes', biblia.misNotas, biblia.notas.ninguna],
+  ])('repasar %s', async (_que, tabla, titulo, ninguno) => {
+    const leer = noSeLee(tabla);
     montar(<BibliaContenedor />);
     // No se sabe si hay, y callarlo sería decir que no.
-    await pulsar(biblia.marcas.subrayados);
+    await pulsar(titulo);
     expect(await screen.findByText(errores.cargar)).toBeTruthy();
-    expect(screen.queryByText(biblia.marcas.sinSubrayados)).toBeNull();
+    expect(screen.queryByText(ninguno)).toBeNull();
 
     leer();
     await pulsar(comun.reintentar);
-    expect(await screen.findByText(biblia.marcas.sinSubrayados)).toBeTruthy();
+    expect(await screen.findByText(ninguno)).toBeTruthy();
   });
 
   it('lo que se propuso en un sermón: las notas se siguen viendo', async () => {

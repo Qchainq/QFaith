@@ -1,18 +1,22 @@
-// Junta las marcas, que están en el teléfono, con el texto, que viene de fuera.
+// Junta lo señalado, que está en el teléfono, con el texto, que viene de fuera.
+import { useTranslation } from 'react-i18next';
+
 import type { Sitio } from '@shared/components/sitio';
 import { cargaFallida, masSinTraer } from '@shared/errores/fallos';
 
-import { useCapitulosSubrayados, useTextosDe } from '../hooks/useBiblia';
-import {
-  claveDeLugar,
-  versiculosLegibles,
-  versiculosMarcados,
-  type Lugar,
-  type Traduccion,
-} from '../models/biblia';
-import { PantallaSubrayados } from './PantallaSubrayados';
+import type { NombreIcono } from '@shared/components/Icono';
 
-export interface PropsSubrayadosContenedor {
+import { useCapitulosSenalados, useTextosDe, type Senalado } from '../hooks/useBiblia';
+import { claveDeLugar, versiculosLegibles, type Lugar, type Traduccion } from '../models/biblia';
+import { PantallaPasajes } from './PantallaPasajes';
+
+export const ICONO_DE: Readonly<Record<Senalado, NombreIcono>> = {
+  favoritos: 'favorito',
+  subrayados: 'subrayar',
+};
+
+export interface PropsPasajesContenedor {
+  readonly cuales: Senalado;
   readonly traducciones: readonly Traduccion[];
   /** «Salmo 3». */
   readonly nombreDe: (lugar: Lugar) => string;
@@ -21,21 +25,25 @@ export interface PropsSubrayadosContenedor {
   readonly alVolver: () => void;
 }
 
-export function SubrayadosContenedor({
+export function PasajesContenedor({
+  cuales,
   traducciones,
   nombreDe,
   sitio,
   alAbrir,
   alVolver,
-}: PropsSubrayadosContenedor) {
-  const consulta = useCapitulosSubrayados();
+}: PropsPasajesContenedor) {
+  const { t } = useTranslation();
+  const consulta = useCapitulosSenalados(cuales);
   const capitulos = consulta.data?.pages.flatMap(({ elementos }) => elementos) ?? [];
   const { textoDe, sinTexto } = useTextosDe(capitulos);
 
   return (
-    <PantallaSubrayados
-      pasajes={capitulos.map(({ subrayados, ...lugar }) => {
-        const numeros = versiculosMarcados(subrayados);
+    <PantallaPasajes
+      titulo={t(`biblia.${cuales}.titulo`)}
+      vacio={t(`biblia.${cuales}.ninguno`)}
+      icono={ICONO_DE[cuales]}
+      pasajes={capitulos.map(({ subrayados, versiculos: numeros, ...lugar }) => {
         return {
           id: claveDeLugar(lugar),
           referencia: `${nombreDe(lugar)}:${versiculosLegibles(numeros)}`,

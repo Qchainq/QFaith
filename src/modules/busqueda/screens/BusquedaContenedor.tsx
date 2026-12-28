@@ -20,9 +20,11 @@ const CADA_VEZ = 20;
 
 export interface PropsBusquedaContenedor {
   readonly alAbrir: (destino: Destino) => void;
+  /** Sin decirlo, a la pantalla de antes. */
+  readonly alVolver?: (() => void) | undefined;
 }
 
-export function BusquedaContenedor({ alAbrir }: PropsBusquedaContenedor) {
+export function BusquedaContenedor({ alAbrir, alVolver }: PropsBusquedaContenedor) {
   const { t } = useTranslation();
   const fechaLegible = useFechaLegible();
   const [escrito, setEscrito] = useState('');
@@ -71,17 +73,9 @@ export function BusquedaContenedor({ alAbrir }: PropsBusquedaContenedor) {
   const titularPasaje = (libro: string, capitulo: number, versiculo: number | null): string =>
     referenciaLegible(t, { libro, capitulo, versiculoInicio: versiculo, versiculoFin: null });
 
-  const traduccionId = biblia?.traduccion.id ?? null;
-  const abrir = (destino: Destino): void =>
-    // Una nota puede no decir de qué traducción es. Se lee en la que haya.
-    alAbrir(
-      destino.a === 'pasaje' && destino.traduccionId === null
-        ? { ...destino, traduccionId }
-        : destino,
-    );
-
   return (
     <PantallaBusqueda
+      alVolver={alVolver}
       escrito={escrito}
       alEscribir={setEscrito}
       seBusca={palabras.length > 0}
@@ -100,7 +94,7 @@ export function BusquedaContenedor({ alAbrir }: PropsBusquedaContenedor) {
             trozos,
             temas: temas.map(nombreDeTema),
             fecha: documento.fecha === null ? null : fechaLegible(diaDe(documento.fecha)),
-            alAbrir: () => abrir(documento.destino),
+            alAbrir: () => alAbrir(documento.destino),
           };
         }),
       }))}
@@ -114,7 +108,13 @@ export function BusquedaContenedor({ alAbrir }: PropsBusquedaContenedor) {
                 id: libro.codigo,
                 titulo: titularPasaje(libro.codigo, capitulo, versiculo),
                 alAbrir: () =>
-                  abrir({ a: 'pasaje', traduccionId, libro: libro.codigo, capitulo, versiculo }),
+                  alAbrir({
+                    a: 'pasaje',
+                    traduccionId: biblia.traduccion.id,
+                    libro: libro.codigo,
+                    capitulo,
+                    versiculo,
+                  }),
               })),
               versiculos:
                 biblia.versiculos
@@ -124,7 +124,13 @@ export function BusquedaContenedor({ alAbrir }: PropsBusquedaContenedor) {
                     titulo: titularPasaje(libro, capitulo, numero),
                     trozos: fragmento(texto, palabras, Infinity),
                     alAbrir: () =>
-                      abrir({ a: 'pasaje', traduccionId, libro, capitulo, versiculo: numero }),
+                      alAbrir({
+                        a: 'pasaje',
+                        traduccionId: biblia.traduccion.id,
+                        libro,
+                        capitulo,
+                        versiculo: numero,
+                      }),
                   })) ?? null,
               alVerMas: verMas('versiculos', biblia.versiculos?.length ?? 0),
               hayDemasiados: biblia.versiculos?.length === MAXIMO_DE_VERSICULOS,

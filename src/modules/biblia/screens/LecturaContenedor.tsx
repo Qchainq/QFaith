@@ -1,11 +1,13 @@
 // Leer un capítulo: su texto, que es público, y lo que la persona tiene en él, que es
 // suyo y está en el teléfono.
+import { useTranslation } from 'react-i18next';
+
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
+import { compartirTexto, copiarTexto } from '@shared/services/compartir/texto';
 
 import {
   useCapitulo,
-  useEliminarNota,
   useGuardarNota,
   useMarcadores,
   useMarcar,
@@ -20,6 +22,9 @@ import {
   esquemaContenidoNota,
   type ContenidoNota,
   type Lugar,
+  type NotaBiblica,
+  type Traduccion,
+  type Versiculo,
 } from '../models/biblia';
 import { PantallaCapitulo, type OtroCapitulo } from './PantallaCapitulo';
 
@@ -27,12 +32,15 @@ export interface PropsLecturaContenedor {
   readonly lugar: Lugar;
   /** «Salmo 3». */
   readonly titulo: string;
+  /** `null` mientras no se sepa. */
+  readonly traduccion: Traduccion | null;
   /** Por dónde se abre, si no es por el principio. */
-  readonly versiculo: number | undefined;
+  readonly empezarEn: number | 'notas' | undefined;
   readonly anterior: OtroCapitulo | null;
   readonly siguiente: OtroCapitulo | null;
   /** Cada vez que cambia si hay algo sin guardar. */
   readonly alTocar: (sinGuardar: boolean) => void;
+  readonly alAbrirNota: (nota: NotaBiblica) => void;
   readonly alVolver: () => void;
   readonly alVerLibros: () => void;
 }
@@ -40,13 +48,16 @@ export interface PropsLecturaContenedor {
 export function LecturaContenedor({
   lugar,
   titulo,
-  versiculo,
+  traduccion,
+  empezarEn,
   anterior,
   siguiente,
   alTocar,
+  alAbrirNota,
   alVolver,
   alVerLibros,
 }: PropsLecturaContenedor) {
+  const { t } = useTranslation();
   const { traduccionId, libro, capitulo } = lugar;
   const versiculos = useCapitulo(lugar);
   const notas = useNotasDelCapitulo(libro, capitulo);
@@ -54,11 +65,33 @@ export function LecturaContenedor({
   const marcadores = useMarcadores();
 
   const guardar = useGuardarNota();
-  const eliminar = useEliminarNota();
   const subrayar = useSubrayar();
   const quitarSubrayado = useQuitarSubrayado();
   const marcar = useMarcar();
   const quitarMarcador = useQuitarMarcador();
+
+  const deAqui = (marcadores.data ?? []).filter(
+    (marcador) =>
+      marcador.traduccionId === traduccionId &&
+      marcador.libro === libro &&
+      marcador.capitulo === capitulo,
+  );
+  const marcadorDe = (versiculo: number | null): string | null =>
+    deAqui.find((marcador) => marcador.versiculo === versiculo)?.id ?? null;
+
+  // Va con su cita y su traducción: quien lo reciba tiene que saber qué está leyendo, y
+  // las licencias piden decirlo.
+  const sacar = (como: (texto: string) => Promise<void>) =>
+    traduccion === null
+      ? null
+      : ({ numero, texto }: Versiculo) =>
+          como(
+            t('biblia.compartir.versiculo', {
+              texto,
+              cita: `${titulo}:${numero}`,
+              traduccion: traduccion.nombre,
+            }),
+          );
 
   return (
     <FormularioAbierto<ContenidoNota, never>
@@ -73,7 +106,12 @@ export function LecturaContenedor({
         <PantallaCapitulo
           titulo={titulo}
           versiculos={versiculos.data ?? []}
-          empezarEn={versiculo}
+          traduccion={
+            traduccion === null
+              ? null
+              : [traduccion.nombre, traduccion.editor].filter((uno) => uno !== null).join(' · ')
+          }
+          empezarEn={empezarEn}
           notas={notas.data ?? []}
           subrayados={subrayados.data ?? []}
           sinLoMio={cargaFallida(notas, subrayados, marcadores)}
@@ -82,7 +120,6 @@ export function LecturaContenedor({
             [quitarSubrayado, 'errores.cambio'],
             [marcar, 'errores.cambio'],
             [quitarMarcador, 'errores.cambio'],
-            [eliminar, 'errores.eliminar'],
           )}
           cargando={versiculos.isPending}
           error={versiculos.isLoadingError}
@@ -99,15 +136,17 @@ export function LecturaContenedor({
             })
           }
           alQuitarSubrayado={(id) => quitarSubrayado.mutate(id)}
-          marcadorId={
-            (marcadores.data ?? []).find(
-              (marcador) =>
-                marcador.traduccionId === traduccionId &&
-                marcador.libro === libro &&
-                marcador.capitulo === capitulo &&
-                marcador.versiculo === null,
-            )?.id ?? null
+          favoritos={
+            new Set(deAqui.flatMap(({ versiculo }) => (versiculo === null ? [] : [versiculo])))
           }
+          alAlternarFavorito={(versiculo) => {
+            const puesto = marcadorDe(versiculo);
+            if (puesto === null) marcar.mutate({ ...lugar, versiculo });
+            else quitarMarcador.mutate(puesto);
+          }}
+          alCopiar={sacar(copiarTexto)}
+          alCompartir={sacar(compartirTexto)}
+          marcadorId={marcadorDe(null)}
           alMarcar={() => marcar.mutate(lugar)}
           alQuitarMarcador={(id) => quitarMarcador.mutate(id)}
           alReintentar={() => void versiculos.refetch()}
@@ -119,7 +158,7 @@ export function LecturaContenedor({
               versiculoFin: null,
             });
           }}
-          alEliminarNota={(id) => eliminar.mutate(id)}
+          alAbrirNota={alAbrirNota}
           anterior={anterior}
           siguiente={siguiente}
           alVolver={alVolver}

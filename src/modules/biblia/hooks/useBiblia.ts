@@ -20,9 +20,11 @@ import { crearClienteRest } from '@shared/services/supabase/rest';
 
 import {
   claveDeLugar,
+  versiculosMarcados,
   type BorradorNota,
   type BorradorSubrayado,
   type Lugar,
+  type Subrayado,
   type Versiculo,
 } from '../models/biblia';
 import { crearRepositorioBiblia, type RepositorioBiblia } from '../repositories/repositorioBiblia';
@@ -60,6 +62,14 @@ const TEXTO_PUBLICO = {
   gcTime: Infinity,
 };
 
+/** Los versículos que se pueden repasar juntos. */
+export type Senalado = 'favoritos' | 'subrayados';
+
+export interface CapituloSenalado extends Lugar {
+  readonly versiculos: readonly number[];
+  readonly subrayados: readonly Subrayado[];
+}
+
 export const clavesConsulta = {
   traducciones: () => ['biblia', 'traducciones'] as const,
   libros: (traduccionId: string) => ['biblia', 'libros', traduccionId] as const,
@@ -73,8 +83,12 @@ export const clavesConsulta = {
     ['biblia', usuarioId, 'notas', libro, capitulo] as const,
   subrayados: (usuarioId: string, traduccionId: string, libro: string, capitulo: number) =>
     ['biblia', usuarioId, 'subrayados', traduccionId, libro, capitulo] as const,
+  hayNotas: (usuarioId: string) => ['biblia', usuarioId, 'notas', 'hay'] as const,
+  todasLasNotas: (usuarioId: string) => ['biblia', usuarioId, 'notas', 'todas'] as const,
   haySubrayados: (usuarioId: string) => ['biblia', usuarioId, 'subrayados', 'hay'] as const,
-  todosLosSubrayados: (usuarioId: string) => ['biblia', usuarioId, 'subrayados', 'todos'] as const,
+  /** Cuelga de lo que se invalida al subrayar, o al poner un marcador. */
+  senalados: (usuarioId: string, cuales: Senalado) =>
+    ['biblia', usuarioId, cuales === 'favoritos' ? 'marcadores' : cuales, 'todos'] as const,
   marcadores: (usuarioId: string) => ['biblia', usuarioId, 'marcadores'] as const,
   /** El texto de una descargada, listo para buscar en él. */
   preparada: (usuarioId: string, traduccionId: string) =>
@@ -203,6 +217,29 @@ export function useNotasDelCapitulo(libro: string | null, capitulo: number) {
   });
 }
 
+export function useHayNotas() {
+  const repositorio = useRepositorioNotas();
+  const { usuarioId } = useSincronizacion();
+
+  return useQuery({
+    queryKey: clavesConsulta.hayNotas(usuarioId),
+    queryFn: () => repositorio.hay(),
+  });
+}
+
+/** Las notas de toda la Biblia, de la última que se tocó a la primera. */
+export function useNotas() {
+  const repositorio = useRepositorioNotas();
+  const { usuarioId } = useSincronizacion();
+
+  return useInfiniteQuery({
+    queryKey: clavesConsulta.todasLasNotas(usuarioId),
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => repositorio.listar({ desde: pageParam }),
+    getNextPageParam: (ultima) => ultima.siguiente,
+  });
+}
+
 export function useGuardarNota() {
   const repositorio = useRepositorioNotas();
   const { usuarioId } = useSincronizacion();
@@ -281,15 +318,30 @@ export function useHaySubrayados() {
 /** Cada capítulo pide su texto: con menos por página, se piden menos a la vez. */
 const CAPITULOS_POR_PAGINA = 12;
 
-export function useCapitulosSubrayados() {
+export function useCapitulosSenalados(cuales: Senalado) {
   const repositorio = useRepositorioMarcas();
   const { usuarioId } = useSincronizacion();
 
   return useInfiniteQuery({
-    queryKey: clavesConsulta.todosLosSubrayados(usuarioId),
+    queryKey: clavesConsulta.senalados(usuarioId, cuales),
     initialPageParam: 0,
-    queryFn: ({ pageParam }) =>
-      repositorio.porCapitulos({ desde: pageParam, limite: CAPITULOS_POR_PAGINA }),
+    queryFn: async ({
+      pageParam,
+    }): Promise<{ elementos: readonly CapituloSenalado[]; siguiente: number | null }> => {
+      const opciones = { desde: pageParam, limite: CAPITULOS_POR_PAGINA };
+      if (cuales === 'favoritos') {
+        const { elementos, siguiente } = await repositorio.favoritos(opciones);
+        return { elementos: elementos.map((uno) => ({ ...uno, subrayados: [] })), siguiente };
+      }
+      const { elementos, siguiente } = await repositorio.porCapitulos(opciones);
+      return {
+        elementos: elementos.map((uno) => ({
+          ...uno,
+          versiculos: versiculosMarcados(uno.subrayados),
+        })),
+        siguiente,
+      };
+    },
     getNextPageParam: (ultima) => ultima.siguiente,
   });
 }

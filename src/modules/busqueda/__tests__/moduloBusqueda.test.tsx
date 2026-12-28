@@ -356,8 +356,8 @@ describe('la Biblia', () => {
     expect(screen.queryByText(busqueda.biblia.titulo)).toBeNull();
   });
 
-  it('una nota sin traducción se abre en la que haya', async () => {
-    await crearRepositorioNotasBiblicas({
+  it('una nota se abre entera, no su capítulo', async () => {
+    const { id: clave } = await crearRepositorioNotasBiblicas({
       ...sincronizacion,
       claveNotas: () => claveDeDominio('notaBiblica'),
       claveHash,
@@ -372,7 +372,7 @@ describe('la Biblia', () => {
     await escribir('rio');
     await boton(busqueda.biblia.buscar);
     await pulsar('Juan 7:38');
-    expect(alAbrir).toHaveBeenCalledWith(expect.objectContaining({ traduccionId: 't1' }));
+    expect(alAbrir).toHaveBeenCalledWith({ a: 'registro', tipo: 'bible_notes', clave });
   });
 });
 
@@ -382,6 +382,7 @@ describe('con la Biblia descargada', () => {
     codigo: 'prueba',
     nombre: 'Traducción de prueba',
     idioma: 'es',
+    editor: null,
     disponibleSinConexion: true,
     revision: '2026-07-01',
   };

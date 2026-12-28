@@ -7,7 +7,14 @@ import { cargaFallida } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
 import { tituloDeCapitulo } from '@shared/services/contenido/referencia';
 
-import { useHaySubrayados, useLibros, useMarcadores, useTraducciones } from '../hooks/useBiblia';
+import {
+  useHayNotas,
+  useHaySubrayados,
+  useLibros,
+  useMarcadores,
+  useTraducciones,
+  type Senalado,
+} from '../hooks/useBiblia';
 import { useBibliasEnElTelefono } from '../hooks/useBibliaGuardada';
 import {
   capitulosMarcados,
@@ -17,41 +24,57 @@ import {
   vecinosDe,
   type Libro,
   type Lugar,
+  type NotaBiblica,
 } from '../models/biblia';
 import { estaEntera, juntarTraducciones } from '../models/bibliaGuardada';
 import { LecturaContenedor } from './LecturaContenedor';
+import { NotaContenedor } from './NotaContenedor';
+import { NotasContenedor } from './NotasContenedor';
 import { PantallaCapitulos } from './PantallaCapitulos';
-import { PantallaLibros } from './PantallaLibros';
-import { SubrayadosContenedor } from './SubrayadosContenedor';
+import { PantallaLibros, type LoGuardado } from './PantallaLibros';
+import { ICONO_DE, PasajesContenedor } from './PasajesContenedor';
 
 export interface PropsBibliaContenedor {
   /** Lo que se quiere abrir al llegar: algo a medias, o encontrado al buscar. */
   readonly porSeguir?: PorSeguir | undefined;
   /** Vuelve a donde se estaba antes de abrirlo. */
   readonly alRegresar?: () => void;
+  readonly alBuscar?: () => void;
 }
 
 type Vista =
   | { readonly nombre: 'libros' }
   | { readonly nombre: 'capitulos'; readonly libro: string }
-  | { readonly nombre: 'subrayados' }
+  | { readonly nombre: 'pasajes'; readonly cuales: Senalado }
+  | { readonly nombre: 'notas' }
+  | {
+      readonly nombre: 'nota';
+      readonly id: string;
+      /** Si ya se tiene. Si no, se busca. */
+      readonly nota?: NotaBiblica;
+      /** De dónde se ha llegado, que es a donde se vuelve. */
+      readonly desde: Vista;
+    }
   | {
       readonly nombre: 'lectura';
       readonly lugar: Lugar;
       /** Por dónde se abre, si no es por el principio. */
-      readonly versiculo?: number;
-      /** Se ha llegado desde lo subrayado, y ahí se vuelve. */
-      readonly repasando?: true;
+      readonly empezarEn?: number | 'notas';
+      /** De dónde se ha llegado, si no es de elegir libro y capítulo. */
+      readonly desde?: Vista;
     };
 
 const LOS_LIBROS: Vista = { nombre: 'libros' };
-const LO_SUBRAYADO: Vista = { nombre: 'subrayados' };
+const LAS_NOTAS: Vista = { nombre: 'notas' };
 const SOLO_LAS_DESCARGADAS = 'biblia.descarga.soloLasDescargadas';
 
 /** Elegir entre un solo capítulo no es elegir. */
 const hayQueElegir = (libro: Libro): boolean => libro.capitulos > 1;
 
-export function BibliaContenedor({ porSeguir, alRegresar }: PropsBibliaContenedor = {}) {
+/** Tiene un campo donde se escribe. */
+const seEscribe = ({ nombre }: Vista): boolean => nombre === 'lectura' || nombre === 'nota';
+
+export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibliaContenedor = {}) {
   const { t } = useTranslation();
   const [traduccionId, setTraduccionId] = useState<string | null>(null);
   const [vista, setVista] = useState<Vista>(LOS_LIBROS);
@@ -60,16 +83,21 @@ export function BibliaContenedor({ porSeguir, alRegresar }: PropsBibliaContenedo
   usePorSeguir(porSeguir, (clave, { versiculo }) => {
     // La pestaña sigue montada, y puede haber otro capítulo abierto. Si solo se
     // estaba leyendo, se cambia por el que se pide; si tiene algo escrito, no.
-    if (vista.nombre === 'lectura' && sinGuardar) return;
+    if (seEscribe(vista) && sinGuardar) return;
+    // La de un capítulo dice cuál es. La de una nota es su identificador.
+    if (!clave.includes(':')) {
+      setVista({ nombre: 'nota', id: clave, desde: LAS_NOTAS });
+      return;
+    }
     const pedido = lugarDeClave(clave);
     setTraduccionId(pedido.traduccionId);
     setVista({
       nombre: 'lectura',
       lugar: pedido,
-      ...(versiculo === undefined ? {} : { versiculo }),
+      ...(versiculo === undefined ? {} : { empezarEn: versiculo }),
     });
   });
-  const olvidarDeDonde = useRegresar(porSeguir, vista.nombre !== 'lectura', alRegresar);
+  const olvidarDeDonde = useRegresar(porSeguir, !seEscribe(vista), alRegresar);
 
   const lugar = vista.nombre === 'lectura' ? vista.lugar : null;
   const deFuera = useTraducciones();
@@ -80,10 +108,13 @@ export function BibliaContenedor({ porSeguir, alRegresar }: PropsBibliaContenedo
   const libros = useLibros(traduccionId);
   const marcadores = useMarcadores();
   const haySubrayados = useHaySubrayados();
+  const hayNotas = useHayNotas();
 
   const enLosLibros = useRef(0);
   const enLosCapitulos = useRef(0);
   const enLoSubrayado = useRef(0);
+  const enLosFavoritos = useRef(0);
+  const enLasNotas = useRef(0);
   const elegido = useRef<string | null>(null);
 
   const irA = (otra: Vista): void => {
@@ -101,7 +132,7 @@ export function BibliaContenedor({ porSeguir, alRegresar }: PropsBibliaContenedo
   const nombreDe = (cual: Lugar): string => tituloDeCapitulo(t, cual, libroCon(cual.libro)?.nombre);
   const leer = (
     otro: Lugar,
-    como: { readonly versiculo?: number; readonly repasando?: true } = {},
+    como: Pick<Extract<Vista, { nombre: 'lectura' }>, 'empezarEn' | 'desde'> = {},
   ): void => {
     setTraduccionId(otro.traduccionId);
     irA({ nombre: 'lectura', lugar: otro, ...como });
@@ -121,14 +152,53 @@ export function BibliaContenedor({ porSeguir, alRegresar }: PropsBibliaContenedo
     );
   }
 
-  if (vista.nombre === 'subrayados') {
+  if (vista.nombre === 'pasajes') {
+    const { cuales } = vista;
     return (
-      <SubrayadosContenedor
+      <PasajesContenedor
+        cuales={cuales}
         traducciones={traducciones}
         nombreDe={nombreDe}
-        sitio={enLoSubrayado}
-        alAbrir={(otro, versiculo) => leer(otro, { versiculo, repasando: true })}
+        sitio={cuales === 'favoritos' ? enLosFavoritos : enLoSubrayado}
+        alAbrir={(otro, versiculo) => leer(otro, { empezarEn: versiculo, desde: vista })}
         alVolver={() => irA(LOS_LIBROS)}
+      />
+    );
+  }
+
+  if (vista.nombre === 'notas') {
+    return (
+      <NotasContenedor
+        sitio={enLasNotas}
+        alAbrir={(nota) => irA({ nombre: 'nota', id: nota.id, nota, desde: LAS_NOTAS })}
+        alVolver={() => irA(LOS_LIBROS)}
+      />
+    );
+  }
+
+  if (vista.nombre === 'nota') {
+    const { id, nota, desde } = vista;
+    return (
+      <NotaContenedor
+        id={id}
+        nota={nota}
+        comoLeer={({ traduccionId: suya, libro, capitulo, versiculoInicio }) => {
+          // Puede haberse escrito en una que ya no se publica. Se lee en la que haya.
+          const enCual = (traducciones.find((una) => una.id === suya) ?? activa ?? traducciones[0])
+            ?.id;
+          if (desde.nombre === 'lectura' || enCual === undefined) return null;
+          return () =>
+            leer(
+              { traduccionId: enCual, libro, capitulo },
+              {
+                // Sin la que se traía: al volver, puede haber cambiado.
+                desde: { nombre: 'nota', id, desde },
+                ...(versiculoInicio === null ? {} : { empezarEn: versiculoInicio }),
+              },
+            );
+        }}
+        alTocar={setSinGuardar}
+        alVolver={() => irA(desde)}
       />
     );
   }
@@ -137,6 +207,18 @@ export function BibliaContenedor({ porSeguir, alRegresar }: PropsBibliaContenedo
     const faltan = cargaFallida(deFuera);
     const situacion = activa === null ? null : enElTelefono.situacionDe(activa);
     const variasSinElegir = traduccionId === null && traducciones.length > 1;
+    // Si no se pudo saber si hay algo, se ofrece igual: al entrar se dice qué ha pasado.
+    const pasajes = (cuales: Senalado, hay: boolean): readonly LoGuardado[] =>
+      hay
+        ? [
+            {
+              id: cuales,
+              icono: ICONO_DE[cuales],
+              titulo: t(`biblia.${cuales}.titulo`),
+              alAbrir: () => irA({ nombre: 'pasajes', cuales }),
+            },
+          ]
+        : [];
     return (
       <PantallaLibros
         dejados={dondeSeguir(marcadores.data ?? [], traduccionId).map((marcador) => ({
@@ -153,10 +235,24 @@ export function BibliaContenedor({ porSeguir, alRegresar }: PropsBibliaContenedo
             }),
         }))}
         sinDejados={cargaFallida(marcadores)}
-        // Si no se pudo saber, se ofrece igual: al entrar se dice qué ha pasado.
-        alVerSubrayados={
-          (haySubrayados.data ?? haySubrayados.isLoadingError) ? () => irA(LO_SUBRAYADO) : null
-        }
+        alBuscar={alBuscar}
+        guardado={[
+          ...pasajes(
+            'favoritos',
+            marcadores.data?.some((uno) => uno.versiculo !== null) ?? marcadores.isLoadingError,
+          ),
+          ...pasajes('subrayados', haySubrayados.data ?? haySubrayados.isLoadingError),
+          ...((hayNotas.data ?? hayNotas.isLoadingError)
+            ? [
+                {
+                  id: 'notas',
+                  icono: 'diario' as const,
+                  titulo: t('biblia.misNotas'),
+                  alAbrir: () => irA(LAS_NOTAS),
+                },
+              ]
+            : []),
+        ]}
         traducciones={traducciones}
         enElTelefono={
           new Set(enElTelefono.guardadas.filter(estaEntera).map(({ traduccion }) => traduccion.id))
@@ -211,14 +307,13 @@ export function BibliaContenedor({ porSeguir, alRegresar }: PropsBibliaContenedo
 
   // Un paso atrás: a los capítulos de este libro, si se sabe cuántos son.
   const elLibro = libroCon(lugar.libro);
-  const { versiculo, repasando } = vista;
+  const { empezarEn, desde } = vista;
   const volver = (): void =>
     irA(
-      repasando === true
-        ? LO_SUBRAYADO
-        : elLibro !== undefined && hayQueElegir(elLibro)
+      desde ??
+        (elLibro !== undefined && hayQueElegir(elLibro)
           ? { nombre: 'capitulos', libro: elLibro.codigo }
-          : LOS_LIBROS,
+          : LOS_LIBROS),
     );
   const { anterior, siguiente } = vecinosDe(libros.data ?? [], lugar);
   const paso = (otro: Lugar | null) =>
@@ -226,7 +321,7 @@ export function BibliaContenedor({ porSeguir, alRegresar }: PropsBibliaContenedo
       ? null
       : {
           nombre: nombreDe(otro),
-          alIr: () => leer(otro, repasando === undefined ? {} : { repasando }),
+          alIr: () => leer(otro, desde === undefined ? {} : { desde }),
         };
 
   return (
@@ -235,10 +330,24 @@ export function BibliaContenedor({ porSeguir, alRegresar }: PropsBibliaContenedo
       key={claveDeLugar(lugar)}
       lugar={lugar}
       titulo={nombreDe(lugar)}
-      versiculo={versiculo}
+      traduccion={traducciones.find(({ id }) => id === lugar.traduccionId) ?? null}
+      empezarEn={empezarEn}
       anterior={paso(anterior)}
       siguiente={paso(siguiente)}
       alTocar={setSinGuardar}
+      alAbrirNota={(nota) =>
+        irA({
+          nombre: 'nota',
+          id: nota.id,
+          nota,
+          desde: {
+            nombre: 'lectura',
+            lugar,
+            empezarEn: 'notas',
+            ...(desde === undefined ? {} : { desde }),
+          },
+        })
+      }
       alVolver={volver}
       alVerLibros={() => {
         olvidarDeDonde();

@@ -457,6 +457,8 @@
   },
   "biblia": {
     "titulo": "Bible",
+    "buscar": "Search the Bible",
+    "buscarQue": "John 3:16, a word, a note…",
     "elegirTraduccion": "Choose a translation",
     "elegirCapitulo": "Choose a chapter",
     "sinTraducciones": "No translations available yet.",
@@ -477,6 +479,31 @@
     "eliminarNota": "Delete note",
     "sinNotas": "You haven't written anything about this chapter yet.",
     "notaPrivada": "Your notes are encrypted. The Bible text isn't yours and isn't stored with them.",
+    "notas": {
+      "ninguna": "When you write a note about a chapter, it'll show up here.",
+      "ilegibles_one": "There is {{count}} note this device cannot open.",
+      "ilegibles_other": "There are {{count}} notes this device cannot open.",
+      "leer": "Read the passage",
+      "yaNoEsta": "This note is no longer here. If you deleted it recently, it's still in the trash."
+    },
+    "favoritos": {
+      "titulo": "Your favourite verses",
+      "ninguno": "Tap a verse while you read and mark it as a favourite. It'll show up here.",
+      "favorito": "Favourite",
+      "anadir": "Add to favourites",
+      "quitar": "Remove from favourites"
+    },
+    "subrayados": {
+      "titulo": "What you've highlighted",
+      "ninguno": "When you highlight a passage, it'll show up here."
+    },
+    "compartir": {
+      "copiar": "Copy",
+      "copiado": "Copied",
+      "compartir": "Share",
+      "versiculo": "“{{texto}}”\n{{cita}} ({{traduccion}})",
+      "fallo": "We couldn't do that. Please try again."
+    },
     "errores": {
       "notaVacia": "Write the note before saving it."
     },
@@ -509,13 +536,11 @@
       "soloLasDescargadas": "While you’re offline, only the ones on this phone show up."
     },
     "marcas": {
-      "quitarSubrayado": "Remove highlight",
+      "quitarSubrayado": "Remove highlight: {{estilo}}",
       "marcar": "Save where I am",
       "quitarMarcador": "Remove bookmark",
       "marcadores": "Where I left off",
-      "subrayados": "What you've highlighted",
-      "sinSubrayados": "When you highlight a passage, it'll show up here.",
-      "sinTexto": "Seeing the text of the verses needs a connection. What you highlighted is still here.",
+      "sinTexto": "Seeing the text of the verses needs a connection. What you marked is still here.",
       "otrosVersiculos_one": "And {{count}} more verse",
       "otrosVersiculos_other": "And {{count}} more verses",
       "estilos": {

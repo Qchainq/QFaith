@@ -1,4 +1,5 @@
-// Elegir traducción y libro. Pantalla pura.
+// La portada de la Biblia: buscar en ella, lo que se tiene en ella, y elegir traducción
+// y libro. Pantalla pura.
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -8,10 +9,12 @@ import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { Boton } from '@shared/components/Boton';
 import { Cargando } from '@shared/components/Cargando';
 import { Desplazable } from '@shared/components/Desplazable';
+import { EntradaDeBusqueda } from '@shared/components/EntradaDeBusqueda';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
+import type { NombreIcono } from '@shared/components/Icono';
 import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Pulsable } from '@shared/components/Pulsable';
@@ -38,6 +41,15 @@ export interface LoDejado {
   readonly alAbrir: () => void;
 }
 
+/** Una de las listas de lo que se ha ido señalando o escribiendo. */
+export interface LoGuardado {
+  readonly id: string;
+  readonly icono: NombreIcono;
+  /** Ya traducido. */
+  readonly titulo: string;
+  readonly alAbrir: () => void;
+}
+
 /** Una traducción que ya no se puede tener en el teléfono. */
 export interface Retirada {
   readonly id: string;
@@ -49,10 +61,11 @@ export interface PropsPantallaLibros {
   /** Está en el teléfono: ni espera a la red ni desaparece sin ella. */
   readonly dejados: readonly LoDejado[];
   readonly sinDejados?: CargaFallida | null;
-  /** `null` cuando no hay nada subrayado que repasar. */
+  /** Solo las que tienen algo. */
+  readonly guardado: readonly LoGuardado[];
+  readonly alBuscar?: (() => void) | undefined;
   /** Por dónde se iba en la lista. */
   readonly sitio?: Sitio;
-  readonly alVerSubrayados: (() => void) | null;
   readonly traducciones: readonly Traduccion[];
   /** Las que se pueden leer sin conexión. */
   readonly enElTelefono: ReadonlySet<string>;
@@ -76,7 +89,8 @@ export interface PropsPantallaLibros {
 export function PantallaLibros({
   dejados,
   sinDejados = null,
-  alVerSubrayados,
+  guardado,
+  alBuscar,
   traducciones,
   enElTelefono,
   faltanTraducciones = null,
@@ -120,11 +134,19 @@ export function PantallaLibros({
       </Seccion>
     );
   const loMio =
+    alBuscar === undefined &&
     loDejado === null &&
-    alVerSubrayados === null &&
+    guardado.length === 0 &&
     descarga === null &&
     retiradas.length === 0 ? null : (
       <View style={{ gap: tema.espaciado.lg }}>
+        {alBuscar === undefined ? null : (
+          <EntradaDeBusqueda
+            nombre={t('biblia.buscar')}
+            donde={t('biblia.buscarQue')}
+            alPulsar={alBuscar}
+          />
+        )}
         {retiradas.map(({ id, nombre, alEnterarse }) => (
           <Aviso key={id} texto={t('biblia.descarga.retirada', { nombre })}>
             <Boton
@@ -135,15 +157,11 @@ export function PantallaLibros({
           </Aviso>
         ))}
         {loDejado}
-        {alVerSubrayados === null && descarga === null ? null : (
+        {guardado.length === 0 && descarga === null ? null : (
           <GrupoFilas>
-            {alVerSubrayados === null ? null : (
-              <Fila
-                icono="subrayar"
-                titulo={t('biblia.marcas.subrayados')}
-                alPulsar={alVerSubrayados}
-              />
-            )}
+            {guardado.map(({ id, icono, titulo, alAbrir }) => (
+              <Fila key={id} icono={icono} titulo={titulo} alPulsar={alAbrir} />
+            ))}
             {descarga === null ? null : (
               // Otra traducción, o esta ya entera, es otra pregunta: la que estuviera
               // abierta no vale.

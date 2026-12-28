@@ -119,7 +119,7 @@ it('un avance se encuentra en su petición, y sin ella no sale', async () => {
   expect(documentos[0]).toMatchObject({ grupo: 'oracion', fecha: CUANDO });
 });
 
-it('notas y subrayados llevan a su versículo; sin nada escrito no hay qué encontrar', async () => {
+it('la nota se abre y el subrayado lleva a su versículo; sin nada escrito no hay qué encontrar', async () => {
   const en = { book_code: 'JHN', chapter_number: 3, verse_start: 16, verse_end: null };
   poner('bible_notes', 'n1', { texto: 'Una luz' }, { ...en, translation_id: null });
   poner('bible_highlights', 's1', { nota: 'Volver aquí' }, { ...en, translation_id: 't1' });
@@ -135,7 +135,7 @@ it('notas y subrayados llevan a su versículo; sin nada escrito no hay qué enco
       grupo: 'notas',
       titulo: '',
       referencia: { libro: 'JHN', capitulo: 3 },
-      destino: { ...pasaje, traduccionId: null },
+      destino: { a: 'registro', tipo: 'bible_notes', clave: 'n1' },
     },
     { id: 'bible_highlights:s1', destino: { ...pasaje, traduccionId: 't1' } },
   ]);

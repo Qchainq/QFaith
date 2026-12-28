@@ -635,3 +635,49 @@ describe('la misma marca en dos dispositivos', () => {
     expect(await almacen.obtener(TIPO_SUBRAYADO, primero.id)).toEqual(antes);
   });
 });
+
+describe('los favoritos', () => {
+  const donde = { traduccionId: TRADUCCION, libro: 'SAL', capitulo: 88 };
+  const sitios = async (repositorio: ReturnType<typeof montar>['repositorio']) =>
+    (await repositorio.favoritos()).elementos.map(({ libro, capitulo, versiculos }) => [
+      `${libro} ${capitulo}`,
+      versiculos,
+    ]);
+
+  it('juntos por capítulo y en orden de lectura; primero, el último que se marcó', async () => {
+    const { repositorio } = montar();
+    await repositorio.marcar({ ...donde, versiculo: 2 });
+    await repositorio.marcar({ ...donde, libro: 'JOB', versiculo: 1 });
+    await repositorio.marcar({ ...donde, versiculo: 14 });
+
+    expect(await sitios(repositorio)).toEqual([
+      ['SAL 88', [2, 14]],
+      ['JOB 88', [1]],
+    ]);
+  });
+
+  it('guardar por dónde se va leyendo no es un favorito', async () => {
+    const { repositorio } = montar();
+    await repositorio.marcar({ ...donde, capitulo: 3 });
+    await repositorio.marcar(donde);
+    await repositorio.marcar({ ...donde, versiculo: 14 });
+
+    expect(await sitios(repositorio)).toEqual([['SAL 88', [14]]]);
+  });
+
+  it('por páginas, y al quitar uno deja de salir', async () => {
+    const { repositorio } = montar();
+    const marcadores = [];
+    for (const capitulo of [1, 2, 3]) {
+      marcadores.push(await repositorio.marcar({ ...donde, capitulo, versiculo: 1 }));
+    }
+
+    expect(await repositorio.favoritos({ limite: 2 })).toMatchObject({
+      elementos: [{ capitulo: 3 }, { capitulo: 2 }],
+      siguiente: 2,
+    });
+
+    await repositorio.quitarMarcador(marcadores[2]!.id);
+    expect((await sitios(repositorio)).map(([sitio]) => sitio)).toEqual(['SAL 2', 'SAL 1']);
+  });
+});

@@ -16,6 +16,7 @@ import { Casilla } from '@shared/components/Casilla';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Emblema } from '@shared/components/Emblema';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
+import { EntradaDeBusqueda } from '@shared/components/EntradaDeBusqueda';
 import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Portada } from '@shared/components/Portada';
@@ -109,19 +110,11 @@ export function PantallaInicio({
   return (
     <PantallaBase titulo={saludo} descripcion={fecha} fallo={fallo}>
       <Desplazable separacion="lg">
-        <Pulsable
-          onPress={alBuscar}
-          accessibilityRole="button"
-          accessibilityLabel={t('inicio.buscar')}
-          accessibilityHint={t('inicio.buscarDonde')}
-        >
-          <Superficie relleno="md">
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.espaciado.md }}>
-              <Icono nombre="buscar" color={tema.colores.textoTenue} tamano={20} />
-              <Texto tono="tenue">{t('inicio.buscarDonde')}</Texto>
-            </View>
-          </Superficie>
-        </Pulsable>
+        <EntradaDeBusqueda
+          nombre={t('inicio.buscar')}
+          donde={t('inicio.buscarDonde')}
+          alPulsar={alBuscar}
+        />
 
         {porDecidir > 0 ? (
           <Aviso icono="porDecidir" texto={t('porDecidir.aviso', { count: porDecidir })}>

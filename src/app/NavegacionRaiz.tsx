@@ -180,12 +180,22 @@ function abrirLoEncontrado(
         navegacion,
         {
           tipo: 'bible_notes',
-          clave: claveDeLugar({ traduccionId: traduccionId ?? '', libro, capitulo }),
+          clave: claveDeLugar({ traduccionId, libro, capitulo }),
         },
         { regresar: true, ...(versiculo === null ? {} : { versiculo }) },
       );
     }
   }
+}
+
+/** Cierra lo que se abrió en Inicio desde otra pestaña, y vuelve a ella. */
+function volverALaPestana(
+  navegacion: NativeStackNavigationProp<InicioParamList>,
+  pestana: 'Biblia',
+): void {
+  // Primero se cierra: Inicio queda como estaba.
+  navegacion.goBack();
+  navegacion.getParent<NavigationProp<PestanasParamList>>()?.navigate(pestana, undefined);
 }
 
 /**
@@ -249,9 +259,17 @@ function NavegacionInicio() {
         name="Busqueda"
         options={{ title: t('busqueda.titulo'), headerShown: false }}
       >
-        {({ navigation }) => (
-          <BusquedaContenedor alAbrir={(destino) => abrirLoEncontrado(navigation, destino)} />
-        )}
+        {({ route, navigation }) => {
+          const volverA = route.params?.volverA;
+          return (
+            <BusquedaContenedor
+              alAbrir={(destino) => abrirLoEncontrado(navigation, destino)}
+              alVolver={
+                volverA === undefined ? undefined : () => volverALaPestana(navigation, volverA)
+              }
+            />
+          );
+        }}
       </PilaInicio.Screen>
       <PilaInicio.Screen name="Diario" options={{ title: t('diario.titulo'), headerShown: false }}>
         {({ route, navigation }) => (
@@ -413,6 +431,12 @@ export function NavegacionRaiz({
             <PantallaBiblia
               porSeguir={route.params?.porSeguir}
               alRegresar={() => navigation.goBack()}
+              alBuscar={() =>
+                navigation.navigate('Inicio', {
+                  screen: 'Busqueda',
+                  params: { volverA: 'Biblia' },
+                })
+              }
             />
           )}
         </Pestanas.Screen>

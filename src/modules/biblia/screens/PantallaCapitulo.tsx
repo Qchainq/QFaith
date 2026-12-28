@@ -1,4 +1,4 @@
-// Leer un capítulo y escribir notas sobre él.
+// Leer un capítulo, señalar versículos y escribir notas sobre él.
 //
 // Las dos naturalezas del módulo conviven en esta pantalla: arriba el texto
 // público, abajo lo que la persona escribe, que sí es suyo y va cifrado. El
@@ -19,17 +19,19 @@ import { CampoTexto } from '@shared/components/CampoTexto';
 import { Cargando } from '@shared/components/Cargando';
 import { Desplazable } from '@shared/components/Desplazable';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
+import { Icono } from '@shared/components/Icono';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
-import { Superficie } from '@shared/components/Superficie';
+import { TarjetaPulsable } from '@shared/components/TarjetaPulsable';
 import { Texto } from '@shared/components/Texto';
 import { useIntento, type CargaFallida } from '@shared/errores/fallos';
+import { useSalida } from '@shared/navigation/salida';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { AccionesDeVersiculo } from '../components/AccionesDeVersiculo';
 import { TextoVersiculo } from '../components/TextoVersiculo';
 import { useEmpezarEn } from '../hooks/useEmpezarEn';
 import {
-  ESTILOS_SUBRAYADO,
   subrayadosDe,
   type ContenidoNota,
   type EstiloSubrayado,
@@ -48,12 +50,16 @@ export interface PropsPantallaCapitulo {
   /** «Salmo 1». */
   readonly titulo: string;
   readonly versiculos: readonly Versiculo[];
-  /** Por qué versículo se abre. Sin él, por el principio. */
-  readonly empezarEn?: number | undefined;
+  /** De qué traducción es el texto y quién la publica. Ya escrito. */
+  readonly traduccion?: string | null;
+  /** Por dónde se abre: un versículo, o las notas. Sin decirlo, por el principio. */
+  readonly empezarEn?: number | 'notas' | undefined;
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
   readonly notas: readonly NotaBiblica[];
   readonly subrayados?: readonly Subrayado[];
+  /** Los números de los versículos favoritos de este capítulo. */
+  readonly favoritos?: ReadonlySet<number>;
   /** Las notas o las marcas propias que no se han podido abrir. */
   readonly sinLoMio?: CargaFallida | null;
   readonly cargando?: boolean;
@@ -62,9 +68,13 @@ export interface PropsPantallaCapitulo {
   /** Dónde queda a salvo la nota mientras no se guarda. */
   readonly aMedias?: AMedias<ContenidoNota>;
   readonly alGuardarNota: (texto: string) => Promise<void>;
-  readonly alEliminarNota: (id: string) => void;
-  readonly alSubrayar?: (versiculo: number, estilo: EstiloSubrayado) => void;
-  readonly alQuitarSubrayado?: (id: string) => void;
+  readonly alAbrirNota: (nota: NotaBiblica) => void;
+  readonly alSubrayar: (versiculo: number, estilo: EstiloSubrayado) => void;
+  readonly alQuitarSubrayado: (id: string) => void;
+  readonly alAlternarFavorito: (versiculo: number) => void;
+  /** `null` si no se sabe de qué traducción es: no puede salir de aquí sin decirlo. */
+  readonly alCopiar?: ((versiculo: Versiculo) => Promise<void>) | null;
+  readonly alCompartir?: ((versiculo: Versiculo) => Promise<void>) | null;
   /** Guardar por dónde va. `marcadorId` es null cuando aún no está marcado. */
   readonly alMarcar?: () => void;
   readonly marcadorId?: string | null;
@@ -77,22 +87,29 @@ export interface PropsPantallaCapitulo {
   readonly alReintentar?: () => void;
 }
 
+const SIN_FAVORITOS: ReadonlySet<number> = new Set();
+
 export function PantallaCapitulo({
   titulo,
   versiculos,
+  traduccion = null,
   empezarEn,
   fallo = null,
   notas,
   subrayados = [],
+  favoritos = SIN_FAVORITOS,
   sinLoMio = null,
   cargando = false,
   error = false,
   guardando = false,
   aMedias,
   alGuardarNota,
-  alEliminarNota,
+  alAbrirNota,
   alSubrayar,
   alQuitarSubrayado,
+  alAlternarFavorito,
+  alCopiar = null,
+  alCompartir = null,
   alMarcar,
   marcadorId = null,
   alQuitarMarcador,
@@ -115,7 +132,7 @@ export function PantallaCapitulo({
   // Quien vuelve a terminar una nota no tiene que bajar el capítulo entero para
   // encontrarla. Se decide al abrir: después, el campo no se mueve.
   const [notasPrimero] = useState(formulario.aviso !== null);
-  const { cuerpo, alColocarTexto, alColocarVersiculo } = useEmpezarEn();
+  const { cuerpo, alColocarTexto, alColocarVersiculo, alColocarNotas } = useEmpezarEn();
   const { error: errorNota, intentar } = useIntento();
   // Qué versículo tiene abierta la paleta. Uno cada vez: dos abiertas a la vez
   // taparían el texto, que es lo que se ha venido a leer.
@@ -140,15 +157,7 @@ export function PantallaCapitulo({
         )
       ) : (
         notas.map((item) => (
-          <Superficie key={item.id}>
-            <Texto nivel="texto">{item.texto}</Texto>
-            <Boton
-              variante="texto"
-              destructivo
-              etiqueta={t('biblia.eliminarNota')}
-              onPress={() => alEliminarNota(item.id)}
-            />
-          </Superficie>
+          <NotaEscrita key={item.id} nota={item} alAbrir={() => alAbrirNota(item)} />
         ))
       )}
 
@@ -213,7 +222,7 @@ export function PantallaCapitulo({
       <>
         <View style={{ gap: tema.espaciado.sm }} onLayout={alColocarTexto}>
           {versiculos.map((versiculo) => {
-            const encima = subrayadosDe(subrayados, versiculo.numero);
+            const abierto = eligiendo === versiculo.numero;
 
             return (
               <View
@@ -223,55 +232,52 @@ export function PantallaCapitulo({
                   versiculo.numero === empezarEn && !notasPrimero ? alColocarVersiculo : undefined
                 }
               >
-                <TextoVersiculo
-                  versiculo={versiculo}
-                  subrayados={subrayados}
-                  alPulsar={
-                    alSubrayar === undefined
-                      ? undefined
-                      : () => setEligiendo(eligiendo === versiculo.numero ? null : versiculo.numero)
-                  }
-                />
-
-                {eligiendo === versiculo.numero && alSubrayar !== undefined && (
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      flexWrap: 'wrap',
-                      gap: tema.espaciado.xs,
-                      marginTop: tema.espaciado.xs,
-                    }}
-                  >
-                    {ESTILOS_SUBRAYADO.map((estilo) => (
-                      <Boton
-                        key={estilo}
-                        variante="texto"
-                        etiqueta={t(`biblia.marcas.estilos.${estilo}`)}
-                        onPress={() => {
-                          alSubrayar(versiculo.numero, estilo);
-                          setEligiendo(null);
-                        }}
-                      />
-                    ))}
-                    {encima.map((subrayado) =>
-                      alQuitarSubrayado === undefined ? null : (
-                        <Boton
-                          key={subrayado.id}
-                          variante="texto"
-                          etiqueta={t('biblia.marcas.quitarSubrayado')}
-                          onPress={() => {
-                            alQuitarSubrayado(subrayado.id);
-                            setEligiendo(null);
-                          }}
-                        />
-                      ),
-                    )}
+                <View style={{ flexDirection: 'row', gap: tema.espaciado.sm }}>
+                  <View style={{ flex: 1 }}>
+                    <TextoVersiculo
+                      versiculo={versiculo}
+                      subrayados={subrayados}
+                      alPulsar={() => setEligiendo(abierto ? null : versiculo.numero)}
+                    />
                   </View>
-                )}
+                  {favoritos.has(versiculo.numero) ? (
+                    <View
+                      accessible
+                      accessibilityLabel={t('biblia.favoritos.favorito')}
+                      style={{ marginTop: tema.espaciado.xs + 2 }}
+                    >
+                      <Icono nombre="favorito" color={tema.colores.espiritual} tamano={16} />
+                    </View>
+                  ) : null}
+                </View>
+
+                {abierto ? (
+                  <AccionesDeVersiculo
+                    subrayados={subrayadosDe(subrayados, versiculo.numero)}
+                    alSubrayar={(estilo) => {
+                      alSubrayar(versiculo.numero, estilo);
+                      setEligiendo(null);
+                    }}
+                    alQuitarSubrayado={(id) => {
+                      alQuitarSubrayado(id);
+                      setEligiendo(null);
+                    }}
+                    esFavorito={favoritos.has(versiculo.numero)}
+                    alAlternarFavorito={() => alAlternarFavorito(versiculo.numero)}
+                    alCopiar={alCopiar === null ? null : () => alCopiar(versiculo)}
+                    alCompartir={alCompartir === null ? null : () => alCompartir(versiculo)}
+                  />
+                ) : null}
               </View>
             );
           })}
         </View>
+
+        {traduccion === null ? null : (
+          <Texto nivel="pie" tono="tenue">
+            {traduccion}
+          </Texto>
+        )}
 
         {/* Guardar dónde va se ofrece al final del capítulo, que es donde uno
             para de leer. Arriba sería un botón estorbando mientras se lee. */}
@@ -306,7 +312,12 @@ export function PantallaCapitulo({
         {elTexto()}
         {/* También sin texto: lo escrito en los demás capítulos sí está aquí. */}
         {pasarDeCapitulo}
-        {notasPrimero ? null : misNotas}
+        {notasPrimero ? null : (
+          // Hasta que no está el texto encima, no se sabe dónde quedan.
+          <View onLayout={empezarEn === 'notas' && !cargando ? alColocarNotas : undefined}>
+            {misNotas}
+          </View>
+        )}
 
         <BotonDeSalida
           variante="texto"
@@ -315,5 +326,21 @@ export function PantallaCapitulo({
         />
       </Desplazable>
     </PantallaBase>
+  );
+}
+
+/** Abrirla es salir del capítulo: si hay otra a medias, se pregunta antes. */
+function NotaEscrita({
+  nota,
+  alAbrir,
+}: {
+  readonly nota: NotaBiblica;
+  readonly alAbrir: () => void;
+}) {
+  const salir = useSalida();
+  return (
+    <TarjetaPulsable etiqueta={nota.texto} alPulsar={() => salir(alAbrir)}>
+      <Texto nivel="texto">{nota.texto}</Texto>
+    </TarjetaPulsable>
   );
 }

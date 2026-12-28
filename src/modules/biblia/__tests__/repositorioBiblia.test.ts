@@ -26,6 +26,7 @@ describe('traducciones', () => {
 
     expect(rutas[0]).toContain('is_active=eq.true');
     expect(rutas[0]).toContain('updated_at');
+    expect(rutas[0]).toContain('publisher');
   });
 
   it('traduce las filas al modelo del módulo', async () => {
@@ -38,6 +39,7 @@ describe('traducciones', () => {
             code: 'rv1909',
             name: 'Reina-Valera 1909',
             language_code: 'es',
+            publisher: 'Quien la publica',
             offline_available: true,
             updated_at: '2026-07-01T10:00:00+00:00',
           },
@@ -53,6 +55,7 @@ describe('traducciones', () => {
         codigo: 'rv1909',
         nombre: 'Reina-Valera 1909',
         idioma: 'es',
+        editor: 'Quien la publica',
         disponibleSinConexion: true,
         revision: '2026-07-01T10:00:00+00:00',
       },

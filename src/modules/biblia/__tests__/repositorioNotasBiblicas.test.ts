@@ -15,6 +15,9 @@ import { crearRepositorioNotasBiblicas, TIPO_NOTA } from '../repositories/reposi
 const USUARIO = 'usuario-1';
 
 function montar() {
+  // Reloj controlado: dos notas en el mismo milisegundo empatarían al ordenar.
+  let tic = 0;
+  const ahora = (): string => new Date(Date.UTC(2026, 7, 1) + tic++ * 1000).toISOString();
   const almacen = crearAlmacenEnMemoria();
   const servidor = crearServidorEnMemoria();
   const motor = crearMotorSincronizacion({
@@ -22,6 +25,7 @@ function montar() {
     remoto: servidor,
     usuarioId: USUARIO,
     dispositivoId: 'dispositivo-1',
+    ahora,
   });
   const derivadas = derivarClaves(generarClaveMaestra());
   const clave = crearClaveContenido('notaBiblica');
@@ -30,6 +34,7 @@ function montar() {
     almacen,
     servidor,
     motor,
+    clave,
     repositorio: crearRepositorioNotasBiblicas({
       motor,
       almacen,
@@ -128,6 +133,71 @@ describe('lectura por capítulo', () => {
   });
 });
 
+describe('las de toda la Biblia', () => {
+  /** Uno que cuenta lo que descifra. */
+  const contando = ({ almacen, motor, clave }: ReturnType<typeof montar>) => {
+    const claveNotas = jest.fn(() => clave);
+    return {
+      claveNotas,
+      otro: crearRepositorioNotasBiblicas({
+        motor,
+        almacen,
+        usuarioId: USUARIO,
+        claveNotas,
+        claveHash: () => new Uint8Array(32),
+      }),
+    };
+  };
+
+  it('la última que se tocó, primero', async () => {
+    const { repositorio } = montar();
+    const primera = await repositorio.guardar({ ...BORRADOR, texto: 'Una' });
+    await repositorio.guardar({ ...BORRADOR, capitulo: 4, texto: 'Dos' });
+    await repositorio.guardar({ ...BORRADOR, libro: 'MRK', texto: 'Tres' });
+    await repositorio.guardar({ ...BORRADOR, id: primera.id, texto: 'Una, cambiada' });
+
+    const { elementos } = await repositorio.listar();
+
+    expect(elementos.map(({ texto }) => texto)).toEqual(['Una, cambiada', 'Tres', 'Dos']);
+    expect((await repositorio.delCapitulo('JHN', 3)).map(({ id }) => id)).toEqual([primera.id]);
+  });
+
+  it('por páginas, y solo descifra la que se pide', async () => {
+    const montado = montar();
+    for (const capitulo of [1, 2, 3]) await montado.repositorio.guardar({ ...BORRADOR, capitulo });
+    const { otro, claveNotas } = contando(montado);
+
+    const pagina = await otro.listar({ limite: 2 });
+
+    expect(pagina.elementos.map(({ capitulo }) => capitulo)).toEqual([3, 2]);
+    expect(pagina.siguiente).toBe(2);
+    expect(claveNotas).toHaveBeenCalledTimes(2);
+  });
+
+  it('las de un capítulo no abren las demás, y saber si hay alguna no abre ninguna', async () => {
+    const montado = montar();
+    const { otro, claveNotas } = contando(montado);
+    expect(await otro.hay()).toBe(false);
+    for (const capitulo of [1, 2, 3]) await montado.repositorio.guardar({ ...BORRADOR, capitulo });
+
+    expect(await otro.hay()).toBe(true);
+    expect(claveNotas).not.toHaveBeenCalled();
+    expect(await otro.delCapitulo('JHN', 2)).toHaveLength(1);
+    expect(claveNotas).toHaveBeenCalledTimes(1);
+  });
+
+  it('una, por su identificador; la que está en la papelera no', async () => {
+    const { repositorio } = montar();
+    const { id } = await repositorio.guardar(BORRADOR);
+    expect(await repositorio.nota(id)).toMatchObject(BORRADOR);
+    expect(await repositorio.nota('otra')).toBeNull();
+
+    await repositorio.eliminar(id);
+    expect(await repositorio.nota(id)).toBeNull();
+    expect(await repositorio.hay()).toBe(false);
+  });
+});
+
 describe('sincronización', () => {
   it('el servidor recibe la referencia pero no la nota', async () => {
     const { repositorio, motor, servidor } = montar();
@@ -150,6 +220,6 @@ describe('borrado', () => {
 
     const registro = await almacen.obtener(TIPO_NOTA, nota.id);
     expect(registro?.eliminadoEn).not.toBeNull();
-    expect((await repositorio.listar()).notas).toHaveLength(0);
+    expect((await repositorio.listar()).elementos).toHaveLength(0);
   });
 });

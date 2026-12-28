@@ -27,6 +27,7 @@ const esquemaBiblia = z.object({
     codigo: z.string(),
     nombre: z.string(),
     idioma: z.string(),
+    editor: z.string().nullable().default(null),
     disponibleSinConexion: z.boolean(),
     // Lo bajado antes de que existiera se baja una vez más.
     revision: z.string().default(''),

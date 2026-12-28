@@ -88,13 +88,16 @@ function destinoDe(tipo: TipoContenido, { registro, contenido }: Abierto): Desti
         : null;
     }
     case 'bible_notes':
+      // De una que no dice de qué pasaje es no hay nada que abrir.
+      return contenido.referencia === null ? null : { a: 'registro', tipo, clave: id };
     case 'bible_highlights': {
       const { referencia } = contenido;
-      return referencia === null
+      const traduccionId = texto(metadatos.translation_id);
+      return referencia === null || traduccionId === null
         ? null
         : {
             a: 'pasaje',
-            traduccionId: texto(metadatos.translation_id),
+            traduccionId,
             libro: referencia.libro,
             capitulo: referencia.capitulo,
             versiculo: referencia.versiculoInicio,
