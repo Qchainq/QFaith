@@ -16,7 +16,7 @@ añadirse ninguna.**
 | `migraciones-pendientes.sql` | Generado. Solo de una migración en adelante, para una base que ya tiene parte aplicada. Regenerar con `npm run sql:pendientes 0006`. |
 | `correos/` | Plantillas para pegar en el panel de Supabase. |
 | `tests/00_sustituto_auth.sql` | Sustituto local del esquema `auth`. Solo para PostgreSQL local: **nunca se aplica a un proyecto real.** |
-| `tests/01_…` a `10_….sql` | Baterías de aislamiento, eliminación de cuenta y papelera. |
+| `tests/01_…` a `13_….sql` | Baterías de aislamiento, eliminación de cuenta, papelera, dispositivos retirados y compartir en la iglesia. |
 | `tests/ejecutar-pruebas.sh` | Recrea una base limpia, aplica las migraciones y corre las baterías. |
 
 ## Aplicar el esquema
@@ -237,6 +237,34 @@ select id, session_id, revoked_at from public.devices where status = 'revoked';
 select s.id from auth.sessions s join public.devices d on d.session_id = s.id
  where d.status = 'revoked';
 ```
+
+## Iglesias
+
+Las iglesias, los grupos, los eventos y los sermones se crean por ahora desde el
+panel, y los roles se dan ahí. La primera persona que lidera también:
+
+```sql
+-- Después de que haya pedido entrar desde la aplicación.
+update public.church_memberships set role = 'pastor', membership_status = 'active',
+    joined_at = now()
+ where church_id = '…' and user_id = '…';
+```
+
+A partir de ahí, quien lidera acepta a las demás desde «Iglesia».
+
+**Aplica la migración 0026 antes de dar a nadie el código de una iglesia.** Hasta
+ella, cualquiera con cuenta podía darse de alta como `pastor` y `active`. No abría
+nada privado, pero sí dejaba escribir eventos y sermones en nombre de la iglesia,
+y ver quién pertenece a ella. Si ya hay membresías, revisa quién tiene un rol que
+nadie le dio:
+
+```sql
+select church_id, user_id, role, membership_status, created_at
+  from public.church_memberships where role not in ('visitor', 'member');
+```
+
+La 0026 programa otro trabajo diario, `qfaith-limpiar-comparticiones`, que borra
+las copias caducadas.
 
 ## Papelera
 

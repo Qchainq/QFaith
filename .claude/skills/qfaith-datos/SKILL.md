@@ -86,7 +86,7 @@ valídalas también en TypeScript.
 | Grupo | Tablas |
 | --- | --- |
 | Identidad | `auth.users` · `profiles` · `user_settings` · `devices` |
-| Claves | `user_key_envelopes` · `recovery_configurations` |
+| Claves | `user_key_envelopes` · `recovery_configurations` · `user_sharing_keys` |
 | Hábitos | `habits` · `habit_logs` · `spiritual_pulses` |
 | Oración | `prayers` · `prayer_updates` · `prayer_shares` · `memorials` |
 | Diario | `journal_entries` · `private_media` |

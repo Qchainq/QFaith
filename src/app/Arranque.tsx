@@ -59,6 +59,7 @@ import { aplicarPreferenciasGuardadas } from '@modules/perfil/use-cases/aplicarP
 import { AvisosAlDia } from '@modules/notificaciones/services/AvisosAlDia';
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { BibliaAlDia } from '@modules/biblia/services/BibliaAlDia';
+import { ClaveDeCompartirAlDia } from '@modules/iglesia/services/ClaveDeCompartirAlDia';
 import { PlanesAlDia } from '@modules/planes/services/PlanesAlDia';
 import { borrarContenidoLocal } from '@modules/sincronizacion/services/borrarContenidoLocal';
 import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
@@ -405,6 +406,7 @@ export function Arranque() {
           */}
           <PlanesAlDia />
           <BibliaAlDia />
+          <ClaveDeCompartirAlDia />
           <ProveedorNotificaciones servicio={avisos}>
             <AvisosAlDia />
             {/*

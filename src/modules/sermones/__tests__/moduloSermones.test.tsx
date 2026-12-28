@@ -26,6 +26,7 @@ import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { diaDe, fechaLegible } from '@shared/i18n/fechas';
 import { elegirDia } from '@shared/testing/calendario';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
+import { crearIglesiaEnMemoria } from '@shared/testing/iglesiaEnMemoria';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 
@@ -52,42 +53,18 @@ const MEMBRESIA: FilaMembresia = {
   role: 'member',
   membership_status: 'active',
   joined_at: '2026-01-01T00:00:00.000Z',
+  display_name: 'Marta',
 };
 
 let servidor: ServidorEnMemoria;
 let sincronizacion: Sincronizacion;
 
-const repositorioIglesia = (): RepositorioIglesia =>
-  ({
-    buscarPorCodigo: async () => null,
-    misMembresias: async () => [MEMBRESIA],
-    iglesiasPorId: async () => [
-      {
-        id: 'iglesia-1',
-        name: 'Iglesia de prueba',
-        slug: 'iglesia-de-prueba',
-        description: null,
-        city: null,
-        country_code: null,
-      },
-    ],
-    solicitarIngreso: async () => MEMBRESIA,
-    abandonar: async () => null,
-    grupos: async () => [],
-    eventos: async () => [],
-    misInscripciones: async () => [],
-    inscribirse: async () => null,
-    anularInscripcion: async () => null,
-    mentorias: async () => [],
-    terminarMentoria: async () => null,
-    sermones: async () => [SERMON],
-    compartir: async () => {
-      throw new Error('no usado');
-    },
-    comparticionesDe: async () => [],
-    revocar: async () => null,
-    recibidas: async () => [],
-  }) satisfies RepositorioIglesia;
+const repositorioIglesia = (): RepositorioIglesia => {
+  const iglesia = crearIglesiaEnMemoria();
+  iglesia.datos.membresias.push(MEMBRESIA);
+  iglesia.datos.sermones.push(SERMON);
+  return iglesia.para(USUARIO).iglesia;
+};
 
 beforeEach(async () => {
   bloquear();

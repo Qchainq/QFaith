@@ -1,279 +1,219 @@
-// Casos de uso de Iglesia.
-//
-// Lo que se comprueba aquí es lo que la batería SQL no puede ver: que el
-// cliente sella el contenido antes de subirlo, que no degrada nunca a
-// «subirlo sin cifrar», y que un permiso de mentor inventado no significa
-// nada.
-import {
-  abrirSobreSellado,
-  contextoDeComparticion,
-  derivarParDeCompartir,
-} from '@shared/services/crypto/comparticion';
-import { generarClaveMaestra } from '@shared/services/crypto/servicioCriptografia';
-import type {
-  FilaComparticion,
-  FilaMentoria,
-  RepositorioIglesia,
-} from '@shared/services/supabase/repositorioIglesia';
+// Casos de uso de Iglesia: pertenecer, grupos y acompañamiento.
+import { crearIglesiaEnMemoria, type IglesiaEnMemoria } from '@shared/testing/iglesiaEnMemoria';
 
 import {
-  aMentoria,
+  aMembresia,
   buscarIglesia,
-  compartirPeticion,
+  eventosDe,
+  gruposDe,
+  hacerEnLaIglesia,
   misIglesias,
+  misMentorias,
+  quienesPuedenAcompanar,
+  solicitudesPara,
 } from '../use-cases/gestionIglesia';
 
-const MARTA = 'usuario-marta';
-const PETICION = 'peticion-1';
+const MARTA = 'marta';
+const IGLESIA = 'iglesia-1';
 
-interface Subido {
-  readonly cargaCifrada: string;
-  readonly claveEnvuelta: string;
-  readonly nonce: string;
-  readonly destino: { readonly tipo: string; readonly id: string };
-}
+let iglesia: IglesiaEnMemoria;
+const repo = (quien = MARTA) => iglesia.para(quien).iglesia;
 
-function repositorioFalso(subidos: Subido[], sobrescribir: Partial<RepositorioIglesia> = {}) {
-  const base: RepositorioIglesia = {
-    buscarPorCodigo: async () => null,
-    misMembresias: async () => [],
-    iglesiasPorId: async () => [],
-    solicitarIngreso: async () => {
-      throw new Error('no usado');
-    },
-    abandonar: async () => null,
-    grupos: async () => [],
-    eventos: async () => [],
-    misInscripciones: async () => [],
-    inscribirse: async () => null,
-    anularInscripcion: async () => null,
-    mentorias: async () => [],
-    terminarMentoria: async () => null,
-    sermones: async () => [],
-    compartir: async (parametros) => {
-      subidos.push({
-        cargaCifrada: parametros.cargaCifrada,
-        claveEnvuelta: parametros.claveEnvuelta,
-        nonce: parametros.nonce,
-        destino: parametros.destino,
-      });
-      return {
-        id: `share-${subidos.length}`,
-        prayer_id: parametros.peticionId,
-        owner_user_id: parametros.usuarioId,
-        recipient_user_id: parametros.destino.id,
-        group_id: null,
-        church_id: null,
-        encrypted_shared_payload: parametros.cargaCifrada,
-        encrypted_content_key: parametros.claveEnvuelta,
-        nonce: parametros.nonce,
-        expires_at: null,
-        revoked_at: null,
-      } satisfies FilaComparticion;
-    },
-    comparticionesDe: async () => [],
-    revocar: async () => null,
-    recibidas: async () => [],
-    ...sobrescribir,
-  };
-  return base;
-}
-
-const CONTENIDO = {
-  titulo: 'Por la salud de mi hermana',
-  detalle: 'Tengo miedo de lo que digan mañana.',
-};
-
-describe('compartir una petición', () => {
-  it('el destinatario la abre y nadie más', async () => {
-    const subidos: Subido[] = [];
-    const elisa = derivarParDeCompartir(generarClaveMaestra());
-    const pablo = derivarParDeCompartir(generarClaveMaestra());
-
-    const resultado = await compartirPeticion(repositorioFalso(subidos), {
-      usuarioId: MARTA,
-      peticionId: PETICION,
-      contenido: CONTENIDO,
-      destinatarios: [{ usuarioId: 'elisa', publicaBase64: elisa.publicaBase64 }],
-    });
-
-    expect(resultado.compartidas).toHaveLength(1);
-
-    const sobre = {
-      efimeraPublicaBase64: subidos[0]!.claveEnvuelta,
-      criptogramaBase64: subidos[0]!.cargaCifrada,
-      nonceBase64: subidos[0]!.nonce,
-    };
-    const contexto = contextoDeComparticion({ peticionId: PETICION, propietarioId: MARTA });
-
-    expect(
-      JSON.parse(abrirSobreSellado({ privada: elisa.privada, sobre, datosAsociados: contexto })),
-    ).toEqual(CONTENIDO);
-
-    expect(() =>
-      abrirSobreSellado({ privada: pablo.privada, sobre, datosAsociados: contexto }),
-    ).toThrow();
-  });
-
-  it('lo que sube no contiene ni una palabra del texto', async () => {
-    const subidos: Subido[] = [];
-    const elisa = derivarParDeCompartir(generarClaveMaestra());
-
-    await compartirPeticion(repositorioFalso(subidos), {
-      usuarioId: MARTA,
-      peticionId: PETICION,
-      contenido: CONTENIDO,
-      destinatarios: [{ usuarioId: 'elisa', publicaBase64: elisa.publicaBase64 }],
-    });
-
-    const crudo = JSON.stringify(subidos);
-    expect(crudo).not.toContain('hermana');
-    expect(crudo).not.toContain('miedo');
-  });
-
-  it('un sobre por persona, cada uno solo para el suyo', async () => {
-    const subidos: Subido[] = [];
-    const elisa = derivarParDeCompartir(generarClaveMaestra());
-    const ana = derivarParDeCompartir(generarClaveMaestra());
-    const contexto = contextoDeComparticion({ peticionId: PETICION, propietarioId: MARTA });
-
-    await compartirPeticion(repositorioFalso(subidos), {
-      usuarioId: MARTA,
-      peticionId: PETICION,
-      contenido: CONTENIDO,
-      destinatarios: [
-        { usuarioId: 'elisa', publicaBase64: elisa.publicaBase64 },
-        { usuarioId: 'ana', publicaBase64: ana.publicaBase64 },
-      ],
-    });
-
-    expect(subidos).toHaveLength(2);
-
-    // El sobre de Ana no lo abre Elisa. Sin esto, una «clave de grupo» dejaría
-    // a quien se marcha leyendo lo que se comparta después.
-    const sobreDeAna = {
-      efimeraPublicaBase64: subidos[1]!.claveEnvuelta,
-      criptogramaBase64: subidos[1]!.cargaCifrada,
-      nonceBase64: subidos[1]!.nonce,
-    };
-    expect(() =>
-      abrirSobreSellado({ privada: elisa.privada, sobre: sobreDeAna, datosAsociados: contexto }),
-    ).toThrow();
-  });
-
-  it('sin clave pública no se comparte con esa persona, y se dice', async () => {
-    const subidos: Subido[] = [];
-    const elisa = derivarParDeCompartir(generarClaveMaestra());
-
-    const resultado = await compartirPeticion(repositorioFalso(subidos), {
-      usuarioId: MARTA,
-      peticionId: PETICION,
-      contenido: CONTENIDO,
-      destinatarios: [
-        { usuarioId: 'elisa', publicaBase64: elisa.publicaBase64 },
-        { usuarioId: 'sin-clave', publicaBase64: null },
-      ],
-    });
-
-    // Nunca se degrada a subirlo sin cifrar: eso sería una fuga con forma de
-    // compatibilidad.
-    expect(subidos).toHaveLength(1);
-    expect(resultado.sinClavePublica).toEqual(['sin-clave']);
-  });
-
-  it('compartir sin destinatarios se rechaza en vez de no hacer nada', async () => {
-    await expect(
-      compartirPeticion(repositorioFalso([]), {
-        usuarioId: MARTA,
-        peticionId: PETICION,
-        contenido: CONTENIDO,
-        destinatarios: [],
-      }),
-    ).rejects.toMatchObject({ claveMensaje: 'iglesia.errores.sinDestinatarios' });
-  });
-});
-
-describe('permisos de mentor', () => {
-  const fila = (permisos: Record<string, unknown>): FilaMentoria => ({
-    id: 'm1',
-    mentor_user_id: 'elisa',
-    mentee_user_id: MARTA,
-    status: 'active',
-    permissions: permisos,
-  });
-
-  it('solo se reconocen los permisos del modelo', () => {
-    expect(aMentoria(fila({ oracionesCompartidas: true })).permisos).toEqual([
-      'oracionesCompartidas',
-    ]);
-  });
-
-  it('un permiso inventado no significa nada', () => {
-    // Alguien podría escribir «diario: true» en la base y creer que abre algo.
-    // No abre nada: no existe política que lo permita, y el modelo ni lo lee.
-    const mentoria = aMentoria(fila({ diario: true, todo: true, ia: true }));
-    expect(mentoria.permisos).toEqual([]);
-  });
+beforeEach(() => {
+  iglesia = crearIglesiaEnMemoria();
 });
 
 describe('buscar una iglesia', () => {
   it('un código con forma incorrecta se rechaza antes de llegar al servidor', async () => {
-    let consultado = false;
-    const repositorio = repositorioFalso([], {
-      buscarPorCodigo: async () => {
-        consultado = true;
-        return null;
-      },
-    });
-
-    await expect(buscarIglesia(repositorio, 'Mi Iglesia!')).rejects.toMatchObject({
-      claveMensaje: 'iglesia.errores.codigoInvalido',
-    });
-    expect(consultado).toBe(false);
+    const buscarPorCodigo = jest.fn(async () => null);
+    await expect(
+      buscarIglesia({ ...repo(), buscarPorCodigo }, 'Mi Iglesia!'),
+    ).rejects.toMatchObject({ claveMensaje: 'iglesia.errores.codigoInvalido' });
+    expect(buscarPorCodigo).not.toHaveBeenCalled();
   });
 
   it('se normaliza a minúsculas antes de consultar', async () => {
-    let recibido: string | null = null;
-    const repositorio = repositorioFalso([], {
-      buscarPorCodigo: async (slug) => {
-        recibido = slug;
-        return null;
-      },
-    });
-
-    await buscarIglesia(repositorio, '  MI-IGLESIA  ');
-    expect(recibido).toBe('mi-iglesia');
+    expect(await buscarIglesia(repo(), '  IGLESIA-DE-PRUEBA  ')).toMatchObject({ id: IGLESIA });
+    expect(await buscarIglesia(repo(), 'otra')).toBeNull();
   });
 });
 
 describe('mis iglesias', () => {
   it('las abandonadas no aparecen', async () => {
-    const repositorio = repositorioFalso([], {
-      misMembresias: async () => [
-        {
-          id: 'm1',
-          church_id: 'c1',
-          user_id: MARTA,
-          role: 'member',
-          membership_status: 'active',
-          joined_at: null,
-        },
-        {
-          id: 'm2',
-          church_id: 'c2',
-          user_id: MARTA,
-          role: 'member',
-          membership_status: 'left',
-          joined_at: null,
-        },
-      ],
-      iglesiasPorId: async () => [
-        { id: 'c1', name: 'Una', slug: 'una', description: null, city: null, country_code: null },
-        { id: 'c2', name: 'Otra', slug: 'otra', description: null, city: null, country_code: null },
-      ],
-    });
+    iglesia.entra(MARTA, 'Marta');
+    expect(await misIglesias(repo(), MARTA)).toHaveLength(1);
 
-    const lista = await misIglesias(repositorio, MARTA);
-    expect(lista.map((entrada) => entrada.iglesia.nombre)).toEqual(['Una']);
+    iglesia.datos.membresias[0]!.membership_status = 'left';
+    expect(await misIglesias(repo(), MARTA)).toEqual([]);
+  });
+
+  it('un rol o un estado desconocidos se quedan en lo mínimo', () => {
+    const fila = {
+      id: 'm',
+      church_id: IGLESIA,
+      user_id: MARTA,
+      role: 'emperador',
+      membership_status: 'vitalicio',
+      joined_at: null,
+      display_name: null,
+    };
+    expect(aMembresia(fila)).toMatchObject({ rol: 'visitor', estado: 'pending' });
+  });
+});
+
+describe('el nombre con el que le ven', () => {
+  it.each(['pedirEntrar', 'cambiarNombre'] as const)('%s lo exige', async (hacer) => {
+    const accion = (nombre: string) =>
+      hacer === 'pedirEntrar'
+        ? ({ hacer, iglesiaId: IGLESIA, nombre } as const)
+        : ({ hacer, membresiaId: 'm', nombre } as const);
+    await expect(hacerEnLaIglesia(repo(), MARTA, accion('   '))).rejects.toMatchObject({
+      claveMensaje: 'iglesia.errores.nombreVacio',
+    });
+    await expect(hacerEnLaIglesia(repo(), MARTA, accion('a'.repeat(81)))).rejects.toMatchObject({
+      claveMensaje: 'iglesia.errores.nombreLargo',
+    });
+  });
+
+  it('se guarda sin los espacios de alrededor', async () => {
+    await hacerEnLaIglesia(repo(), MARTA, {
+      hacer: 'pedirEntrar',
+      iglesiaId: IGLESIA,
+      nombre: ' Marta ',
+    });
+    const [mia] = iglesia.datos.membresias;
+    expect(mia).toMatchObject({ display_name: 'Marta', membership_status: 'pending' });
+
+    await hacerEnLaIglesia(repo(), MARTA, {
+      hacer: 'cambiarNombre',
+      membresiaId: mia!.id,
+      nombre: 'Marta R. ',
+    });
+    expect(mia?.display_name).toBe('Marta R.');
+  });
+});
+
+describe('grupos y eventos', () => {
+  it('de cada grupo se sabe si se está dentro, si se ha pedido o ninguna', async () => {
+    iglesia.entra(MARTA, 'Marta');
+    iglesia.grupo('g1', 'Jóvenes', MARTA);
+    iglesia.grupo('g2', 'Música');
+    iglesia.grupo('g3', 'Cocina');
+    await hacerEnLaIglesia(repo(), MARTA, { hacer: 'pedirGrupo', grupoId: 'g2' });
+
+    const grupos = await gruposDe(repo(), { iglesiaId: IGLESIA, usuarioId: MARTA });
+    expect(grupos.map(({ id, mio }) => [id, mio?.dentro ?? null])).toEqual([
+      ['g1', true],
+      ['g2', false],
+      ['g3', null],
+    ]);
+  });
+
+  it('apuntarse y desapuntarse', async () => {
+    iglesia.datos.eventos.push({
+      id: 'e1',
+      church_id: IGLESIA,
+      title: 'Vigilia',
+      description: null,
+      location: null,
+      starts_at: '2026-09-01T19:00:00.000Z',
+      ends_at: null,
+      capacity: null,
+      registration_required: true,
+      status: 'scheduled',
+    });
+    const voy = async () =>
+      (await eventosDe(repo(), { iglesiaId: IGLESIA, usuarioId: MARTA }))[0]?.inscrito;
+
+    await hacerEnLaIglesia(repo(), MARTA, { hacer: 'apuntarse', eventoId: 'e1' });
+    expect(await voy()).toBe(true);
+    await hacerEnLaIglesia(repo(), MARTA, { hacer: 'desapuntarse', eventoId: 'e1' });
+    expect(await voy()).toBe(false);
+  });
+});
+
+describe('acompañamiento', () => {
+  beforeEach(() => {
+    iglesia.entra(MARTA, 'Marta');
+    iglesia.entra('elisa', 'Elisa', 'mentor');
+    iglesia.entra('ana', 'Ana');
+  });
+
+  it('se le puede pedir a quien tiene un encargo, y no a uno mismo', async () => {
+    const aQuien = (quien: string) =>
+      quienesPuedenAcompanar(repo(quien), { iglesiaId: IGLESIA, usuarioId: quien });
+    expect(await aQuien(MARTA)).toEqual([{ usuarioId: 'elisa', nombre: 'Elisa', rol: 'mentor' }]);
+    expect(await aQuien('elisa')).toEqual([]);
+  });
+
+  it('cada una ve el nombre de la otra, y lo terminado deja de verse', async () => {
+    await hacerEnLaIglesia(repo(), MARTA, {
+      hacer: 'pedirAcompanamiento',
+      iglesiaId: IGLESIA,
+      mentorId: 'elisa',
+    });
+    expect((await misMentorias(repo(), MARTA)).map((una) => una.nombre)).toEqual(['Elisa']);
+    const [deMarta] = await misMentorias(repo('elisa'), 'elisa');
+    expect(deMarta).toMatchObject({ nombre: 'Marta', estado: 'pending' });
+
+    await hacerEnLaIglesia(repo(), MARTA, {
+      hacer: 'terminarAcompanamiento',
+      mentoriaId: deMarta!.id,
+    });
+    expect(await misMentorias(repo(), MARTA)).toEqual([]);
+  });
+});
+
+describe('lo que toca contestar', () => {
+  beforeEach(async () => {
+    iglesia.entra('elisa', 'Elisa', 'leader');
+    iglesia.entra('ana', 'Ana');
+    iglesia.grupo('g1', 'Jóvenes');
+    await hacerEnLaIglesia(repo(), MARTA, {
+      hacer: 'pedirEntrar',
+      iglesiaId: IGLESIA,
+      nombre: 'Marta',
+    });
+    await hacerEnLaIglesia(repo('ana'), 'ana', { hacer: 'pedirGrupo', grupoId: 'g1' });
+    await hacerEnLaIglesia(repo('ana'), 'ana', {
+      hacer: 'pedirAcompanamiento',
+      iglesiaId: IGLESIA,
+      mentorId: 'elisa',
+    });
+  });
+
+  it('dice quién y para qué', async () => {
+    const pedidas = await solicitudesPara(repo('elisa'), 'elisa');
+    expect(pedidas.map(({ clase, nombre, donde }) => [clase, nombre, donde])).toEqual([
+      ['iglesia', 'Marta', 'Iglesia de prueba'],
+      ['grupo', 'Ana', 'Jóvenes'],
+      ['acompanamiento', 'Ana', ''],
+    ]);
+  });
+
+  it('a quien no lidera nada no le llega ninguna, ni pregunta por ellas', async () => {
+    const solicitudesDeIngreso = jest.fn(async () => []);
+    // Ni siquiera la suya: pedir algo no es tener que contestarlo.
+    expect(await solicitudesPara({ ...repo('ana'), solicitudesDeIngreso }, 'ana')).toEqual([]);
+    expect(solicitudesDeIngreso).not.toHaveBeenCalled();
+
+    // Ni quien lo lideró y ya no está.
+    iglesia.datos.membresias[0]!.membership_status = 'inactive';
+    await solicitudesPara({ ...repo('elisa'), solicitudesDeIngreso }, 'elisa');
+    expect(solicitudesDeIngreso).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [true, 'active', 'active', 'active'],
+    [false, 'inactive', 'left', 'rejected'],
+  ])('contestar %s llega a cada sitio', async (aceptar, enIglesia, enGrupo, acompanada) => {
+    for (const solicitud of await solicitudesPara(repo('elisa'), 'elisa')) {
+      await hacerEnLaIglesia(repo('elisa'), 'elisa', { hacer: 'contestar', solicitud, aceptar });
+    }
+    const { membresias, deGrupo, mentorias } = iglesia.datos;
+    expect(membresias.find((una) => una.user_id === MARTA)?.membership_status).toBe(enIglesia);
+    expect(deGrupo[0]?.status).toBe(enGrupo);
+    expect(mentorias[0]?.status).toBe(acompanada);
+    expect(await solicitudesPara(repo('elisa'), 'elisa')).toEqual([]);
   });
 });

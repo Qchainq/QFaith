@@ -781,9 +781,8 @@
     "buscar": "Search by code",
     "campoCodigo": "Church code",
     "unirse": "Ask to join",
-    "solicitudEnviada": "Your request is pending. They'll let you know when it's accepted.",
+    "solicitudEnviada": "Your request is pending. Someone who leads the church has to accept it.",
     "abandonar": "Leave this church",
-    "abandonarConfirmar": "Leave this church? You can come back whenever you want.",
     "noEncontrada": "No church has that code.",
     "garantia": "Your church can never see your journal, your private prayers, your memorial or your conversations. Not the pastor, not an administrator.",
     "roles": {
@@ -802,14 +801,18 @@
     },
     "grupos": {
       "titulo": "Groups",
-      "sinGrupos": "This church doesn't have groups yet.",
       "tipos": {
         "grupo": "Group",
         "mentoria": "Mentoring",
         "discipulado": "Discipleship",
         "escuela": "School",
         "ministerio": "Ministry"
-      }
+      },
+      "pedir": "Ask to join",
+      "pedido": "You've asked to join. Someone who leads the group has to accept.",
+      "salir": "Leave the group",
+      "salirQuePasa": "What you shared with the group will be withdrawn. You can ask to join again whenever you want.",
+      "salirSi": "Yes, leave the group"
     },
     "eventos": {
       "titulo": "Events",
@@ -820,32 +823,112 @@
     },
     "mentorias": {
       "titulo": "Mentoring",
-      "sinMentorias": "You have no active mentoring.",
-      "comoMentor": "You mentor someone",
-      "comoAcompanado": "Someone mentors you",
+      "sinMentorias": "You have no mentoring under way.",
+      "comoMentor": "You mentor them",
+      "comoAcompanado": "Mentors you",
+      "pedida": "You've asked. They haven't answered yet.",
+      "pedir": "Ask someone to mentor me",
+      "aQuien": "Who do you want to ask?",
+      "nadie": "There's no one else to ask right now.",
       "terminar": "End",
-      "sinPermisos": "They see nothing of yours.",
-      "permisos": {
-        "oracionesCompartidas": "Prayers you share with them",
-        "objetivosCompartidos": "Goals you share with them"
-      },
-      "aviso": "A mentor only sees what you share, one thing at a time. Never your journal or your conversations."
-    },
-    "compartir": {
-      "titulo": "Share this prayer",
-      "explicacion": "An encrypted copy is sent for each person. No one else can read it, not even us. You can withdraw it whenever you want.",
-      "compartir": "Share",
-      "revocar": "Withdraw",
-      "revocada": "Withdrawn",
-      "sinComparticiones": "You haven't shared it with anyone.",
-      "sinClavePublica_one": "Couldn't share with {{count}} person: they haven't opened QFaith on any device yet.",
-      "sinClavePublica_other": "Couldn't share with {{count}} people: they haven't opened QFaith on any device yet."
+      "terminarComoMentor": "You'll stop seeing what they shared with you.",
+      "terminarComoAcompanado": "They'll stop seeing what you shared with them.",
+      "terminarSi": "Yes, end it",
+      "aviso": "A mentor only sees what is shared with them, one thing at a time. Never the journal or the conversations."
     },
     "errores": {
       "codigoInvalido": "That code isn't in the right form.",
-      "sinDestinatarios": "Choose at least one person."
+      "nombreVacio": "Write the name they will see.",
+      "nombreLargo": "That name is too long."
     },
-    "sinTraer": "Groups, events and mentoring"
+    "sinTraer": "Part of your church is missing",
+    "fuera": "You're not part of this church right now. You can ask to join again with its code.",
+    "campoNombre": "The name they will see",
+    "ayudaNombre": "People in your church see it. They see nothing else of yours, except what you share.",
+    "teVenComo": "Your name here: {{nombre}}",
+    "sinNombrePropio": "You haven't set the name they see. Without it, no one knows who shared something.",
+    "cambiarNombre": "Change how they see me",
+    "sinNombre": "Someone who hasn't set a name",
+    "retirarSolicitud": "Withdraw the request",
+    "abandonarQuePasa": "You'll also leave its groups and mentoring, and what you shared there will be withdrawn. You can ask to join again whenever you want.",
+    "abandonarSi": "Yes, leave this church",
+    "otraIglesia": "Do you have another church's code?",
+    "solicitudes": {
+      "titulo": "Waiting for your answer",
+      "pide": {
+        "iglesia": "Wants to join {{donde}}",
+        "grupo": "Wants to join the group {{donde}}",
+        "acompanamiento": "Asks you to be their mentor"
+      },
+      "aceptar": "Accept",
+      "noAceptar": "Don't accept"
+    }
+  },
+  "compartir": {
+    "titulo": "Share this prayer",
+    "compartir": "Share",
+    "explicacion": "An encrypted copy is sent to each person. No one else can read it, not even us. You can withdraw it whenever you want, but you can't make them forget it.",
+    "sinSitios": "To share a prayer you need to belong to a church. You can join yours from Home, under “Church”.",
+    "enTodas": "You're already sharing it everywhere you belong.",
+    "conQuien": "With whom",
+    "con": {
+      "mentor": "Your mentor: {{nombre}}",
+      "pastor": "Pastoral team: {{nombre}}",
+      "group": "Group: {{nombre}}",
+      "church": "The whole church: {{nombre}}"
+    },
+    "conSinNombre": {
+      "mentor": "Your mentor",
+      "pastor": "Pastoral team",
+      "group": "A group",
+      "church": "The whole church"
+    },
+    "contando": "Checking who it would reach…",
+    "laRecibiran_one": "{{count}} person will receive it. Anyone who joins later won't see it.",
+    "laRecibiran_other": "{{count}} people will receive it. Anyone who joins later won't see it.",
+    "sinClave_one": "{{count}} person won't receive it: they haven't opened the new version of QFaith yet.",
+    "sinClave_other": "{{count}} people won't receive it: they haven't opened the new version of QFaith yet.",
+    "sinNadie": "There's no one it can reach right now.",
+    "demasiadas": "That's more than 500 people, and it can't be sent to that many at once. Choose a group or a specific person.",
+    "loQueVeran": "What they will see",
+    "loQueNoVeran": "You can change it for this copy: your prayer stays the same. Your name goes with it. The people you listed, the updates and the photos aren't sent.",
+    "nombrados_one": "The text names {{nombres}}. Would they be fine with people knowing?",
+    "nombrados_other": "The text names: {{nombres}}. Would they be fine with people knowing?",
+    "hastaCuando": "Until when",
+    "duraciones": {
+      "siempre": "Until I withdraw it",
+      "semana": "One week",
+      "mes": "One month"
+    },
+    "enviada_one": "Shared with {{count}} person.",
+    "enviada_other": "Shared with {{count}} people.",
+    "donde": "Where it is shared",
+    "personas_one": "{{count}} person",
+    "personas_other": "{{count}} people",
+    "hastaRetirarla": "Until you withdraw it",
+    "hastaElDia": "Until {{fecha}}",
+    "retirar": "Withdraw",
+    "errores": {
+      "textoLargo": "That is too long to share. It can have up to 2,000 characters.",
+      "sinSubir": "Your prayer isn't in your cloud backup yet, and it can't be shared without it. Check in Profile that the backup is on.",
+      "haCambiado": "Who would receive it has changed, and it wasn't sent to anyone. Take a look and try again.",
+      "noEnviada": "It couldn't be sent. It hasn't reached anyone.",
+      "noRetirada": "It couldn't be withdrawn, and it's still shared. Try again when you're online."
+    },
+    "recibidas": {
+      "titulo": "Shared with you",
+      "nota": "They're only kept while you read them. If whoever shared one withdraws it, it disappears.",
+      "ninguna": "When someone shares a prayer with you, you will read it here.",
+      "por": {
+        "mentor": "Because you mentor them",
+        "pastor": "For the pastoral team",
+        "group": "In a group you're both in",
+        "church": "With the whole church"
+      },
+      "hayMas": "These are the 200 most recent.",
+      "ilegibles_one": "There is {{count}} this device can't open.",
+      "ilegibles_other": "There are {{count}} this device can't open."
+    }
   },
   "sermones": {
     "titulo": "Sermons",

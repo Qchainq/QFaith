@@ -130,6 +130,21 @@ recurso + permiso específico.
 > mentores o administradores leer contenido privado.** No existe un caso de uso
 > que lo justifique.
 
+## Lo que se comparte
+
+Compartir es sellar una copia para una persona, nunca dar acceso a lo propio
+(`crypto/comparticion.ts`: X25519 de un solo uso + HKDF + XChaCha20-Poly1305,
+atado a la petición y a quien la envía). El par se deriva de la clave maestra al
+pedirlo y se borra al terminar.
+
+Dos límites conocidos, que no se deben presentar como resueltos:
+
+- Las claves públicas las da el servidor. Uno malicioso podría dar la suya y leer
+  **lo que se comparta desde entonces**; nunca lo privado.
+- El sobre no demuestra quién lo envió: lo dice la fila, que protege RLS.
+
+Cerrarlos exige verificar claves entre personas. Es una decisión de Opus.
+
 ## Storage
 
 Cada usuario tiene su espacio y nunca puede acceder al de otro. Los archivos se

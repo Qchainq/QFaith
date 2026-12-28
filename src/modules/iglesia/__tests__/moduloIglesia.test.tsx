@@ -1,99 +1,44 @@
 // Recorrido del módulo Iglesia por pantalla.
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
-import type {
-  FilaEvento,
-  FilaIglesia,
-  FilaInscripcion,
-  FilaMembresia,
-  FilaMentoria,
-  RepositorioIglesia,
-} from '@shared/services/supabase/repositorioIglesia';
-import { ErrorApp } from '@shared/errores/erroresApp';
+import { derivarParDeCompartir } from '@shared/services/crypto/comparticion';
+import { generarClaveMaestra } from '@shared/services/crypto/servicioCriptografia';
+import {
+  bloquear,
+  inicializarCuenta,
+  olvidarDispositivo,
+  parDeCompartir,
+} from '@shared/services/keys/servicioClaves';
+import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
+import {
+  crearIglesiaEnMemoria,
+  errorDeRed,
+  type IglesiaEnMemoria,
+} from '@shared/testing/iglesiaEnMemoria';
+import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { IglesiaContenedor } from '../screens/IglesiaContenedor';
+import { compartirPeticion } from '../use-cases/compartirPeticion';
 
 const MARTA = 'usuario-marta';
+const CODIGO = 'iglesia-de-prueba';
 
-const IGLESIA: FilaIglesia = {
-  id: 'iglesia-1',
-  name: 'Iglesia de prueba',
-  slug: 'iglesia-de-prueba',
-  description: null,
-  city: 'Madrid',
-  country_code: 'ES',
-};
+const mockPerfil: { nombre: string | null } = { nombre: null };
+jest.mock('@modules/perfil/hooks/usePerfil', () => ({
+  usePerfil: () => ({ data: mockPerfil }),
+}));
 
-let membresias: FilaMembresia[];
-let eventos: FilaEvento[];
-let inscripciones: FilaInscripcion[];
-let mentorias: FilaMentoria[];
+let iglesia: IglesiaEnMemoria;
 
-function repositorio(): RepositorioIglesia {
-  return {
-    buscarPorCodigo: async (slug) => (slug === IGLESIA.slug ? IGLESIA : null),
-    misMembresias: async () => membresias,
-    iglesiasPorId: async (ids) => (ids.includes(IGLESIA.id) ? [IGLESIA] : []),
-    solicitarIngreso: async ({ iglesiaId, usuarioId }) => {
-      const nueva: FilaMembresia = {
-        id: 'membresia-1',
-        church_id: iglesiaId,
-        user_id: usuarioId,
-        role: 'visitor',
-        membership_status: 'pending',
-        joined_at: null,
-      };
-      membresias = [...membresias, nueva];
-      return nueva;
-    },
-    abandonar: async ({ membresiaId }) => {
-      membresias = membresias.map((fila) =>
-        fila.id === membresiaId ? { ...fila, membership_status: 'left' } : fila,
-      );
-      return membresias.find((fila) => fila.id === membresiaId) ?? null;
-    },
-    grupos: async () => [],
-    eventos: async () => eventos,
-    misInscripciones: async () => inscripciones,
-    inscribirse: async ({ eventoId, usuarioId }) => {
-      const nueva: FilaInscripcion = {
-        id: 'inscripcion-1',
-        event_id: eventoId,
-        user_id: usuarioId,
-        status: 'registered',
-      };
-      inscripciones = [...inscripciones, nueva];
-      return nueva;
-    },
-    anularInscripcion: async ({ eventoId }) => {
-      inscripciones = inscripciones.filter((fila) => fila.event_id !== eventoId);
-      return null;
-    },
-    mentorias: async () => mentorias,
-    terminarMentoria: async ({ mentoriaId }) => {
-      mentorias = mentorias.map((fila) =>
-        fila.id === mentoriaId ? { ...fila, status: 'ended' } : fila,
-      );
-      return null;
-    },
-    sermones: async () => [],
-    compartir: async () => {
-      throw new Error('no usado en este recorrido');
-    },
-    comparticionesDe: async () => [],
-    revocar: async () => null,
-    recibidas: async () => [],
-  };
-}
-
-beforeEach(() => {
-  membresias = [];
-  eventos = [];
-  inscripciones = [];
-  mentorias = [];
+beforeEach(async () => {
+  iglesia = crearIglesiaEnMemoria();
+  mockPerfil.nombre = 'Marta';
+  bloquear();
+  await olvidarDispositivo();
+  await inicializarCuenta({ usuarioId: MARTA, llave: llaveDePrueba() });
   useEstadoSesion
     .getState()
     .abrirSesion({ id: MARTA, correo: 'marta@ejemplo.invalid' }, 'dispositivo-1');
@@ -103,20 +48,40 @@ afterAll(() => {
   useEstadoSesion.getState().cerrarSesion();
 });
 
-const montar = (cambios: Partial<RepositorioIglesia> = {}) =>
-  renderizar(<IglesiaContenedor repositorio={{ ...repositorio(), ...cambios }} />);
-
-const conMembresiaActiva = () => {
-  membresias = [
-    {
-      id: 'membresia-1',
-      church_id: IGLESIA.id,
-      user_id: MARTA,
-      role: 'member',
-      membership_status: 'active',
-      joined_at: '2026-01-01T00:00:00.000Z',
-    },
-  ];
+const repositorio = (): RepositorioIglesia => iglesia.para(MARTA).iglesia;
+const montar = (cambios: Partial<RepositorioIglesia> = {}) => {
+  const { iglesia: repo, comparticion } = iglesia.para(MARTA);
+  return renderizar(
+    <IglesiaContenedor repositorio={{ ...repo, ...cambios }} comparticion={comparticion} />,
+  );
+};
+const pulsar = async (nombre: string): Promise<void> =>
+  void fireEvent.press(await screen.findByRole('button', { name: nombre }));
+const escribir = async (etiqueta: string, texto: string): Promise<void> =>
+  void fireEvent.changeText(await screen.findByLabelText(etiqueta), texto);
+const miMembresia = () => iglesia.datos.membresias.find((una) => una.user_id === MARTA);
+const estaDentro = (role = 'member'): void => iglesia.entra(MARTA, 'Marta', role);
+const conEvento = (location: string | null = null): void =>
+  void iglesia.datos.eventos.push({
+    id: 'evento-1',
+    church_id: 'iglesia-1',
+    title: 'Vigilia de oración',
+    description: null,
+    location,
+    starts_at: '2026-09-01T19:00:00.000Z',
+    ends_at: null,
+    capacity: null,
+    registration_required: true,
+    status: 'scheduled',
+  });
+const conMentora = (status = 'active'): void => {
+  iglesia.entra('elisa', 'Elisa', 'mentor');
+  iglesia.datos.mentorias.push({
+    id: 'mentoria-1',
+    mentor_user_id: 'elisa',
+    mentee_user_id: MARTA,
+    status,
+  });
 };
 
 describe('la garantía', () => {
@@ -138,116 +103,280 @@ describe('la garantía', () => {
 });
 
 describe('unirse', () => {
+  const buscar = async (codigo: string): Promise<void> => {
+    await escribir('Código de la iglesia', codigo);
+    await pulsar('Buscar por código');
+  };
+
   it('un código que no existe lo dice, y no deja nada a medias', async () => {
     montar();
-
-    fireEvent.changeText(await screen.findByLabelText('Código de la iglesia'), 'no-existe');
-    fireEvent.press(screen.getByRole('button', { name: 'Buscar por código' }));
+    await buscar('no-existe');
 
     expect(await screen.findByText('No hay ninguna iglesia con ese código.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Solicitar unirme' })).toBeNull();
   });
 
-  it('la solicitud queda pendiente: unirse no es un acto unilateral', async () => {
+  it('se pide con el nombre del perfil, y queda pendiente: no es un acto unilateral', async () => {
     montar();
-
-    fireEvent.changeText(await screen.findByLabelText('Código de la iglesia'), 'iglesia-de-prueba');
-    fireEvent.press(screen.getByRole('button', { name: 'Buscar por código' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Solicitar unirme' }));
+    await buscar(CODIGO);
+    expect(await screen.findByDisplayValue('Marta')).toBeTruthy();
+    // Lo encontrado queda a la vista, sin el saludo de quien no tiene iglesia encima.
+    expect(screen.queryByText(/Todavía no perteneces/)).toBeNull();
+    await pulsar('Solicitar unirme');
 
     expect(await screen.findByText(/Tu solicitud está pendiente/)).toBeTruthy();
+    expect(miMembresia()).toMatchObject({ display_name: 'Marta', membership_status: 'pending' });
+    // Sin estar dentro no hay grupos, eventos ni nada que compartan.
+    expect(screen.queryByText('Eventos')).toBeNull();
+    expect(screen.queryByText('Compartidas contigo')).toBeNull();
+  });
+
+  it('se puede pedir con otro nombre, pero no sin ninguno', async () => {
+    mockPerfil.nombre = null;
+    montar();
+    await buscar(CODIGO);
+
+    const unirme = await screen.findByRole('button', { name: 'Solicitar unirme' });
+    expect(unirme.props.accessibilityState).toMatchObject({ disabled: true });
+    await escribir('Con qué nombre te verán', 'Marta R.');
+    await pulsar('Solicitar unirme');
+
+    await waitFor(() => expect(miMembresia()?.display_name).toBe('Marta R.'));
   });
 
   it('escribir otro código descarta el resultado anterior', async () => {
     // Sin esto se podría acabar solicitando entrar en una iglesia distinta de
     // la que se acaba de teclear.
     montar();
-
-    const campo = await screen.findByLabelText('Código de la iglesia');
-    fireEvent.changeText(campo, 'iglesia-de-prueba');
-    fireEvent.press(screen.getByRole('button', { name: 'Buscar por código' }));
+    await buscar(CODIGO);
     await screen.findByRole('button', { name: 'Solicitar unirme' });
 
-    fireEvent.changeText(campo, 'otra-cosa');
+    await escribir('Código de la iglesia', 'otra-cosa');
 
     expect(screen.queryByRole('button', { name: 'Solicitar unirme' })).toBeNull();
   });
 
-  it('salir de la iglesia no necesita el permiso de nadie', async () => {
-    conMembresiaActiva();
+  it('una solicitud se retira sin preguntas', async () => {
+    estaDentro();
+    miMembresia()!.membership_status = 'pending';
     montar();
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Salir de esta iglesia' }));
+    await pulsar('Retirar la solicitud');
+    await waitFor(() => expect(miMembresia()?.membership_status).toBe('left'));
+  });
 
-    await waitFor(() => expect(membresias[0]?.membership_status).toBe('left'));
+  it('salir no necesita el permiso de nadie, y antes se cuenta qué pasa', async () => {
+    estaDentro();
+    montar();
+
+    await pulsar('Salir de esta iglesia');
+    expect(await screen.findByText(/se retirará lo que hayas compartido allí/)).toBeTruthy();
+    expect(miMembresia()?.membership_status).toBe('active');
+    await pulsar('Cancelar');
+    expect(screen.queryByText(/se retirará lo que hayas compartido allí/)).toBeNull();
+
+    await pulsar('Salir de esta iglesia');
+    await pulsar('Sí, salir de esta iglesia');
+    await waitFor(() => expect(miMembresia()?.membership_status).toBe('left'));
+  });
+
+  it('quien no fue aceptado lo ve, y no parece dentro', async () => {
+    estaDentro();
+    miMembresia()!.membership_status = 'inactive';
+    montar();
+
+    expect(await screen.findByText(/no formas parte de esta iglesia/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cambiar cómo me ven' })).toBeNull();
+  });
+
+  it('el nombre con el que le ven se cambia desde aquí', async () => {
+    iglesia.entra(MARTA, null);
+    montar();
+    expect(await screen.findByText(/No has puesto con qué nombre te ven/)).toBeTruthy();
+
+    await pulsar('Cambiar cómo me ven');
+    await escribir('Con qué nombre te verán', 'Otra cosa');
+    await pulsar('Cancelar');
+    expect(miMembresia()?.display_name).toBeNull();
+
+    await pulsar('Cambiar cómo me ven');
+    await escribir('Con qué nombre te verán', 'Marta R.');
+    await pulsar('Guardar');
+
+    expect(await screen.findByText('Tu nombre aquí: Marta R.')).toBeTruthy();
+    expect(screen.queryByLabelText('Con qué nombre te verán')).toBeNull();
+  });
+});
+
+describe('contestar a quien lo pide', () => {
+  beforeEach(() => {
+    estaDentro('leader');
+    iglesia.entra('ana', 'Ana');
+    iglesia.datos.membresias.push({
+      id: 'de-pablo',
+      church_id: 'iglesia-1',
+      user_id: 'pablo',
+      role: 'member',
+      membership_status: 'pending',
+      joined_at: null,
+      display_name: 'Pablo',
+    });
+    iglesia.datos.mentorias.push({
+      id: 'de-ana',
+      mentor_user_id: MARTA,
+      mentee_user_id: 'ana',
+      status: 'pending',
+    });
+  });
+
+  it('se ve quién y qué, y cada respuesta es de una sola', async () => {
+    montar();
+    expect(await screen.findByText('Quiere entrar en Iglesia de prueba')).toBeTruthy();
+    expect(screen.getByText('Te pide que le acompañes')).toBeTruthy();
+
+    // Con el lector de pantalla, de quién es cada botón.
+    const deQuien = (nombre: string) =>
+      screen.getAllByRole('button', { name: nombre }).map((boton) => boton.props.accessibilityHint);
+    expect(deQuien('Aceptar')).toEqual(['Pablo', 'Ana']);
+
+    fireEvent.press(screen.getAllByRole('button', { name: 'Aceptar' })[0]!);
+    await esperarQueSeVaya(() => screen.queryByText('Quiere entrar en Iglesia de prueba'));
+    fireEvent.press(await screen.findByRole('button', { name: 'No aceptar' }));
+    await esperarQueSeVaya(() => screen.queryByText('Esperan tu respuesta'));
+
+    const { membresias, mentorias } = iglesia.datos;
+    expect(membresias.find((una) => una.user_id === 'pablo')?.membership_status).toBe('active');
+    expect(mentorias[0]?.status).toBe('rejected');
+  });
+
+  it('un acompañamiento aceptado pasa a verse abajo, con su nombre', async () => {
+    montar();
+    await screen.findByText('Te pide que le acompañes');
+    fireEvent.press(screen.getAllByRole('button', { name: 'Aceptar' })[1]!);
+
+    expect(await screen.findByText('Le acompañas')).toBeTruthy();
+    await pulsar('Terminar');
+    expect(await screen.findByText('Dejarás de ver lo que te ha compartido.')).toBeTruthy();
+    await pulsar('Sí, terminar');
+    await waitFor(() => expect(iglesia.datos.mentorias[0]?.status).toBe('ended'));
+  });
+});
+
+describe('grupos', () => {
+  beforeEach(() => {
+    estaDentro();
+    iglesia.grupo('g1', 'Jóvenes');
+  });
+
+  it('se pide entrar, se espera y se sale', async () => {
+    montar();
+    await pulsar('Pedir entrar');
+    expect(await screen.findByText(/Has pedido entrar/)).toBeTruthy();
+
+    iglesia.datos.deGrupo[0]!.status = 'active';
+    screen.unmount();
+    montar();
+    await pulsar('Salir del grupo');
+    expect(await screen.findByText(/Se retirará lo que hayas compartido/)).toBeTruthy();
+    await pulsar('Sí, salir del grupo');
+
+    expect(await screen.findByRole('button', { name: 'Pedir entrar' })).toBeTruthy();
+    expect(iglesia.datos.deGrupo[0]?.status).toBe('left');
   });
 });
 
 describe('eventos', () => {
-  beforeEach(() => {
-    conMembresiaActiva();
-    eventos = [
-      {
-        id: 'evento-1',
-        church_id: IGLESIA.id,
-        title: 'Vigilia de oración',
-        description: null,
-        location: 'Salón principal',
-        starts_at: '2026-09-01T19:00:00.000Z',
-        ends_at: null,
-        capacity: null,
-        registration_required: true,
-        status: 'scheduled',
-      },
-    ];
-  });
-
   it('apuntarse y desapuntarse funciona en los dos sentidos', async () => {
+    estaDentro();
+    conEvento('Salón principal');
     montar();
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Apuntarme' }));
-    await waitFor(() => expect(inscripciones).toHaveLength(1));
-
-    fireEvent.press(await screen.findByRole('button', { name: 'Ya no puedo ir' }));
-    await waitFor(() => expect(inscripciones).toHaveLength(0));
+    await pulsar('Apuntarme');
+    await waitFor(() => expect(iglesia.datos.inscripciones).toHaveLength(1));
+    await pulsar('Ya no puedo ir');
+    await waitFor(() => expect(iglesia.datos.inscripciones).toHaveLength(0));
   });
 });
 
 describe('acompañamiento', () => {
-  it('dice exactamente qué ve el mentor, y «nada» cuando no ve nada', async () => {
-    conMembresiaActiva();
-    mentorias = [
-      {
-        id: 'mentoria-1',
-        mentor_user_id: 'elisa',
-        mentee_user_id: MARTA,
-        status: 'active',
-        // Permisos inventados que nadie respalda con una política.
-        permissions: { diario: true, todo: true },
-      },
-    ];
+  it('se le pide a alguien con un encargo, y espera a que conteste', async () => {
+    estaDentro();
+    iglesia.entra('elisa', 'Elisa', 'mentor');
+    iglesia.entra('ana', 'Ana');
     montar();
 
-    expect(await screen.findByText('Alguien te acompaña')).toBeTruthy();
-    expect(screen.getByText('No ve nada tuyo.')).toBeTruthy();
+    await pulsar('Pedir a alguien que me acompañe');
+    expect(await screen.findByRole('button', { name: 'Elisa' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ana' })).toBeNull();
+    await pulsar('Elisa');
+
+    expect(await screen.findByText(/Todavía no ha contestado/)).toBeTruthy();
+    expect(iglesia.datos.mentorias[0]).toMatchObject({ status: 'pending', mentee_user_id: MARTA });
+
+    // Ya se le ha pedido: no se ofrece otra vez.
+    await pulsar('Pedir a alguien que me acompañe');
+    expect(await screen.findByText(/no hay nadie más a quien pedírselo/)).toBeTruthy();
   });
 
-  it('terminar el acompañamiento es cosa de una sola persona', async () => {
-    conMembresiaActiva();
-    mentorias = [
-      {
-        id: 'mentoria-1',
-        mentor_user_id: 'elisa',
-        mentee_user_id: MARTA,
-        status: 'active',
-        permissions: { oracionesCompartidas: true },
-      },
-    ];
+  it('terminarlo es cosa de una sola persona, y se cuenta qué deja de verse', async () => {
+    estaDentro();
+    conMentora();
     montar();
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Terminar' }));
+    expect(await screen.findByText('Te acompaña')).toBeTruthy();
+    await pulsar('Terminar');
+    expect(await screen.findByText('Dejará de ver lo que le has compartido.')).toBeTruthy();
+    await pulsar('Sí, terminar');
 
-    await waitFor(() => expect(mentorias[0]?.status).toBe('ended'));
+    await waitFor(() => expect(iglesia.datos.mentorias[0]?.status).toBe('ended'));
+  });
+});
+
+describe('las peticiones que comparten otras personas', () => {
+  const deAna = async (titulo: string): Promise<void> => {
+    iglesia.datos.nube.add('peticion-de-ana');
+    await compartirPeticion(iglesia.para('ana').comparticion, {
+      usuarioId: 'ana',
+      peticionId: 'peticion-de-ana',
+      contenido: { titulo, detalle: 'Que lleguen bien.' },
+      camino: { via: 'church', id: 'iglesia-1' },
+      personas: [{ usuarioId: MARTA, publicaBase64: parDeCompartir().publicaBase64 }],
+      caducaEn: null,
+      subir: async () => undefined,
+    });
+  };
+
+  beforeEach(() => {
+    estaDentro();
+    iglesia.entra('ana', 'Ana');
+  });
+
+  it('se leen aquí, con quién y por dónde', async () => {
+    await deAna('Por el viaje');
+    montar();
+
+    expect(await screen.findByText('Por el viaje')).toBeTruthy();
+    expect(screen.getByText('Que lleguen bien.')).toBeTruthy();
+    expect(screen.getByText('Ana')).toBeTruthy();
+    expect(screen.getByText(/^Con toda la iglesia · /)).toBeTruthy();
+  });
+
+  it('sin ninguna, se dice dónde aparecerán', async () => {
+    montar();
+    expect(
+      await screen.findByText('Cuando alguien comparta una oración contigo, la leerás aquí.'),
+    ).toBeTruthy();
+  });
+
+  it('las que no se abren se cuentan, y no parece que no haya ninguna', async () => {
+    await deAna('Por el viaje');
+    const [copia] = iglesia.datos.copias;
+    const otra = derivarParDeCompartir(generarClaveMaestra()).publicaBase64;
+    iglesia.datos.copias = [{ ...copia!, encrypted_content_key: otra }];
+    montar();
+
+    expect(await screen.findByText('Hay 1 que este dispositivo no puede abrir.')).toBeTruthy();
+    expect(screen.queryByText(/Cuando alguien comparta/)).toBeNull();
   });
 });
 
@@ -258,50 +387,19 @@ describe('cuando no hay conexión', () => {
   const conRed =
     <P extends readonly unknown[], R>(de: (...args: P) => Promise<R>) =>
     async (...args: P): Promise<R> => {
-      if (red.caida) {
-        throw new ErrorApp({
-          codigo: 'RED_NO_DISPONIBLE',
-          categoria: 'conectividad',
-          claveMensaje: 'errores.sinConexion',
-          puedeReintentarse: true,
-        });
-      }
+      if (red.caida) throw errorDeRed();
       return de(...args);
     };
-  const pulsar = async (nombre: string): Promise<void> =>
-    void fireEvent.press(await screen.findByRole('button', { name: nombre }));
 
   beforeEach(() => {
     red.caida = true;
-    eventos = [
-      {
-        id: 'evento-1',
-        church_id: IGLESIA.id,
-        title: 'Vigilia de oración',
-        description: null,
-        location: null,
-        starts_at: '2026-09-01T19:00:00.000Z',
-        ends_at: null,
-        capacity: null,
-        registration_required: true,
-        status: 'scheduled',
-      },
-    ];
-    mentorias = [
-      {
-        id: 'mentoria-1',
-        mentor_user_id: 'elisa',
-        mentee_user_id: MARTA,
-        status: 'active',
-        permissions: { oracionesCompartidas: true },
-      },
-    ];
+    conEvento();
   });
 
   it('no poder buscar no es que no exista', async () => {
     montar({ buscarPorCodigo: conRed(repositorio().buscarPorCodigo) });
     const campo = await screen.findByLabelText('Código de la iglesia');
-    fireEvent.changeText(campo, IGLESIA.slug);
+    fireEvent.changeText(campo, CODIGO);
     await pulsar('Buscar por código');
 
     expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
@@ -330,7 +428,7 @@ describe('cuando no hay conexión', () => {
   it('escribir otro código quita el aviso', async () => {
     montar({ buscarPorCodigo: conRed(repositorio().buscarPorCodigo) });
     const campo = await screen.findByLabelText('Código de la iglesia');
-    fireEvent.changeText(campo, IGLESIA.slug);
+    fireEvent.changeText(campo, CODIGO);
     await pulsar('Buscar por código');
     await screen.findByText(SIN_CONEXION);
 
@@ -350,7 +448,7 @@ describe('cuando no hay conexión', () => {
 
   it('pedir unirse conserva la iglesia encontrada para repetirlo', async () => {
     montar({ solicitarIngreso: conRed(repositorio().solicitarIngreso) });
-    fireEvent.changeText(await screen.findByLabelText('Código de la iglesia'), IGLESIA.slug);
+    fireEvent.changeText(await screen.findByLabelText('Código de la iglesia'), CODIGO);
     await pulsar('Buscar por código');
     await pulsar('Solicitar unirme');
 
@@ -361,25 +459,43 @@ describe('cuando no hay conexión', () => {
   });
 
   it.each([
-    { boton: 'Salir de esta iglesia', metodo: 'abandonar' },
-    { boton: 'Apuntarme', metodo: 'inscribirse' },
-    { boton: 'Terminar', metodo: 'terminarMentoria' },
-  ] as const)('«$boton» se avisa y no parece hecho', async ({ boton, metodo }) => {
-    conMembresiaActiva();
+    { boton: 'Salir de esta iglesia', si: 'Sí, salir de esta iglesia', metodo: 'abandonar' },
+    { boton: 'Apuntarme', si: null, metodo: 'inscribirse' },
+    { boton: 'Pedir entrar', si: null, metodo: 'pedirGrupo' },
+    { boton: 'Terminar', si: 'Sí, terminar', metodo: 'terminarMentoria' },
+  ] as const)('«$boton» se avisa y no parece hecho', async ({ boton, si, metodo }) => {
+    estaDentro();
+    conMentora();
+    iglesia.grupo('g1', 'Jóvenes');
     montar({ [metodo]: conRed(repositorio()[metodo] as () => Promise<never>) });
-    await pulsar(boton);
+    const hacerlo = async (): Promise<void> => {
+      await pulsar(boton);
+      if (si !== null) await pulsar(si);
+    };
+    await hacerlo();
 
     expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
     expect(screen.getByRole('button', { name: boton })).toBeTruthy();
 
     red.caida = false;
-    await pulsar(boton);
+    await hacerlo();
     await esperarQueSeVaya(() => screen.queryByRole('button', { name: boton }));
     expect(screen.queryByText(SIN_CONEXION)).toBeNull();
   });
 
+  it('un nombre que no se guarda sigue escrito', async () => {
+    estaDentro();
+    montar({ cambiarNombre: conRed(repositorio().cambiarNombre) });
+    await pulsar('Cambiar cómo me ven');
+    await escribir('Con qué nombre te verán', 'Marta R.');
+    await pulsar('Guardar');
+
+    expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
+    expect(screen.getByDisplayValue('Marta R.')).toBeTruthy();
+  });
+
   it('no se le dice «no perteneces a ninguna» a quien no se ha podido preguntar', async () => {
-    conMembresiaActiva();
+    estaDentro();
     montar({ misMembresias: conRed(repositorio().misMembresias) });
 
     expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
@@ -395,10 +511,10 @@ describe('cuando no hay conexión', () => {
     {
       que: 'los acompañamientos',
       metodo: 'mentorias',
-      vacio: 'No tienes ningún acompañamiento activo.',
+      vacio: 'No tienes ningún acompañamiento en marcha.',
     },
   ] as const)('$que sin traer no son que no haya', async ({ metodo, vacio }) => {
-    conMembresiaActiva();
+    estaDentro();
     montar({ [metodo]: conRed(repositorio()[metodo] as () => Promise<never>) });
 
     expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
@@ -412,7 +528,7 @@ describe('cuando no hay conexión', () => {
   });
 
   it('los grupos sin traer también se dicen', async () => {
-    conMembresiaActiva();
+    estaDentro();
     montar({ grupos: conRed(repositorio().grupos) });
 
     expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();

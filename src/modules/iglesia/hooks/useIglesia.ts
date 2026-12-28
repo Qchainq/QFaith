@@ -11,24 +11,29 @@ import {
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 
 import {
-  abandonarIglesia,
-  alternarInscripcion,
   buscarIglesia,
   eventosDe,
   gruposDe,
+  hacerEnLaIglesia,
   misIglesias,
   misMentorias,
-  solicitarIngreso,
-  terminarMentoria,
+  quienesPuedenAcompanar,
+  solicitudesPara,
+  type AccionDeIglesia,
 } from '../use-cases/gestionIglesia';
 
 export const clavesConsulta = {
+  /** Todo lo de Iglesia. Lo que se comparte cuelga también de aquí. */
+  todo: (usuarioId: string) => ['iglesia', usuarioId] as const,
   mias: (usuarioId: string) => ['iglesia', usuarioId, 'mias'] as const,
   grupos: (usuarioId: string, iglesiaId: string) =>
     ['iglesia', usuarioId, 'grupos', iglesiaId] as const,
   eventos: (usuarioId: string, iglesiaId: string) =>
     ['iglesia', usuarioId, 'eventos', iglesiaId] as const,
   mentorias: (usuarioId: string) => ['iglesia', usuarioId, 'mentorias'] as const,
+  acompanantes: (usuarioId: string, iglesiaId: string) =>
+    ['iglesia', usuarioId, 'acompanantes', iglesiaId] as const,
+  solicitudes: (usuarioId: string) => ['iglesia', usuarioId, 'solicitudes'] as const,
 };
 
 export function useRepositorioIglesia(repositorio?: RepositorioIglesia): RepositorioIglesia {
@@ -38,7 +43,7 @@ export function useRepositorioIglesia(repositorio?: RepositorioIglesia): Reposit
   );
 }
 
-function useUsuarioId(): string {
+export function useUsuarioId(): string {
   const usuario = useEstadoSesion((estado) => estado.usuario);
   if (usuario === null) throw new Error('useIglesia sin sesión abierta');
   return usuario.id;
@@ -60,7 +65,7 @@ export function useGrupos(iglesiaId: string | null, repositorio?: RepositorioIgl
 
   return useQuery({
     queryKey: clavesConsulta.grupos(usuarioId, iglesiaId ?? 'ninguna'),
-    queryFn: () => (iglesiaId === null ? [] : gruposDe(repo, iglesiaId)),
+    queryFn: () => (iglesiaId === null ? [] : gruposDe(repo, { iglesiaId, usuarioId })),
   });
 }
 
@@ -84,12 +89,31 @@ export function useMentorias(repositorio?: RepositorioIglesia) {
   });
 }
 
-function useRefrescoDeIglesia() {
+/** A quién se le puede pedir que acompañe. Solo se pregunta cuando se va a elegir. */
+export function useAcompanantes(
+  iglesiaId: string | null,
+  eligiendo: boolean,
+  repositorio?: RepositorioIglesia,
+) {
+  const repo = useRepositorioIglesia(repositorio);
   const usuarioId = useUsuarioId();
-  const cliente = useQueryClient();
-  return () => {
-    void cliente.invalidateQueries({ queryKey: ['iglesia', usuarioId] });
-  };
+
+  return useQuery({
+    queryKey: clavesConsulta.acompanantes(usuarioId, iglesiaId ?? 'ninguna'),
+    queryFn: () =>
+      iglesiaId === null ? [] : quienesPuedenAcompanar(repo, { iglesiaId, usuarioId }),
+    enabled: eligiendo && iglesiaId !== null,
+  });
+}
+
+export function useSolicitudes(repositorio?: RepositorioIglesia) {
+  const repo = useRepositorioIglesia(repositorio);
+  const usuarioId = useUsuarioId();
+
+  return useQuery({
+    queryKey: clavesConsulta.solicitudes(usuarioId),
+    queryFn: () => solicitudesPara(repo, usuarioId),
+  });
 }
 
 export function useBuscarIglesia(repositorio?: RepositorioIglesia) {
@@ -97,47 +121,16 @@ export function useBuscarIglesia(repositorio?: RepositorioIglesia) {
   return useMutation({ mutationFn: (codigo: string) => buscarIglesia(repo, codigo) });
 }
 
-export function useSolicitarIngreso(repositorio?: RepositorioIglesia) {
+export function useAccionDeIglesia(repositorio?: RepositorioIglesia) {
   const repo = useRepositorioIglesia(repositorio);
   const usuarioId = useUsuarioId();
-  const refrescar = useRefrescoDeIglesia();
+  const cliente = useQueryClient();
 
   return useMutation({
-    mutationFn: (iglesiaId: string) => solicitarIngreso(repo, { iglesiaId, usuarioId }),
-    onSuccess: refrescar,
-  });
-}
-
-export function useAbandonarIglesia(repositorio?: RepositorioIglesia) {
-  const repo = useRepositorioIglesia(repositorio);
-  const usuarioId = useUsuarioId();
-  const refrescar = useRefrescoDeIglesia();
-
-  return useMutation({
-    mutationFn: (membresiaId: string) => abandonarIglesia(repo, { membresiaId, usuarioId }),
-    onSuccess: refrescar,
-  });
-}
-
-export function useAlternarInscripcion(repositorio?: RepositorioIglesia) {
-  const repo = useRepositorioIglesia(repositorio);
-  const usuarioId = useUsuarioId();
-  const refrescar = useRefrescoDeIglesia();
-
-  return useMutation({
-    mutationFn: (parametros: { readonly eventoId: string; readonly inscrito: boolean }) =>
-      alternarInscripcion(repo, { ...parametros, usuarioId }),
-    onSuccess: refrescar,
-  });
-}
-
-export function useTerminarMentoria(repositorio?: RepositorioIglesia) {
-  const repo = useRepositorioIglesia(repositorio);
-  const usuarioId = useUsuarioId();
-  const refrescar = useRefrescoDeIglesia();
-
-  return useMutation({
-    mutationFn: (mentoriaId: string) => terminarMentoria(repo, { mentoriaId, usuarioId }),
-    onSuccess: refrescar,
+    mutationFn: (accion: AccionDeIglesia) => hacerEnLaIglesia(repo, usuarioId, accion),
+    // También si falla: lo normal es que lo que se veía ya no fuera así.
+    onSettled: () => {
+      void cliente.invalidateQueries({ queryKey: clavesConsulta.todo(usuarioId) });
+    },
   });
 }

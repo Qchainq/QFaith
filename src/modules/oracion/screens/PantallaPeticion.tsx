@@ -49,6 +49,8 @@ export interface PropsPantallaPeticion {
   readonly alCancelar: () => void;
   readonly alCambiarEstado?: (estado: EstadoPeticion) => Promise<void>;
   readonly alEliminar?: (id: string) => Promise<void>;
+  /** Abre lo de mandarle una copia a alguien. Desde ahí se elige a quién. */
+  readonly alCompartir?: () => void;
   /**
    * Recorrido anotado de la petición.
    *
@@ -76,6 +78,7 @@ export function PantallaPeticion({
   alCancelar,
   alCambiarEstado,
   alEliminar,
+  alCompartir,
   avances,
   sinAvances = null,
   alAnotarAvance,
@@ -177,6 +180,15 @@ export function PantallaPeticion({
           valor={categoria}
           alElegir={(elegida) => cambiar({ categoria: elegida })}
         />
+
+        {alCompartir === undefined ? null : (
+          <BotonDeSalida
+            variante="secundario"
+            icono="enviar"
+            etiqueta={t('compartir.titulo')}
+            onPress={alCompartir}
+          />
+        )}
 
         {peticion !== undefined && alCambiarEstado !== undefined ? (
           <Superficie relleno="md" separacion="xs">

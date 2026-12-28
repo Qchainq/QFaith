@@ -24,6 +24,7 @@ import {
   incorporarSobres,
   inicializarCuenta,
   olvidarDispositivo,
+  parDeCompartir,
   reabrir,
   rotarClaveDeDominio,
   type SobreClavePersistido,
@@ -612,6 +613,35 @@ describe('bloqueo por inactividad', () => {
     bloquear();
 
     expect(await reabrir(USUARIO)).toBe(false);
+  });
+});
+
+describe('el par con el que le comparten', () => {
+  it('es el mismo en todos los dispositivos de la cuenta, y de nadie más', async () => {
+    const material = await nuevaCuenta();
+    const { publicaBase64 } = parDeCompartir();
+
+    simularDispositivoNuevo();
+    await abrirConContrasena({ usuarioId: USUARIO, llave: LLAVE, ...material });
+    expect(parDeCompartir().publicaBase64).toBe(publicaBase64);
+
+    simularDispositivoNuevo();
+    await nuevaCuenta('otra-persona');
+    expect(parDeCompartir().publicaBase64).not.toBe(publicaBase64);
+  });
+
+  it('quien lo pide puede borrar la privada sin estropear la siguiente', async () => {
+    await nuevaCuenta();
+    const primera = parDeCompartir();
+    const copia = [...primera.privada];
+    primera.privada.fill(0);
+    expect([...parDeCompartir().privada]).toEqual(copia);
+  });
+
+  it('con la aplicación bloqueada no hay par', async () => {
+    await nuevaCuenta();
+    bloquearTemporalmente();
+    expect(() => parDeCompartir()).toThrow(expect.objectContaining({ codigo: 'SESION_BLOQUEADA' }));
   });
 });
 

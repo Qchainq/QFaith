@@ -318,26 +318,53 @@ version            BIGINT NOT NULL DEFAULT 1
 
 ## 12. `prayer_shares`
 
-Compartición voluntaria de peticiones.
+Compartición voluntaria de peticiones. Cada fila es **una copia para una persona**
+(migración 0026).
 
 ```sql
 id                       UUID PRIMARY KEY
 prayer_id                UUID NOT NULL
 owner_user_id            UUID NOT NULL
-recipient_user_id        UUID NULL
-group_id                 UUID NULL
-church_id                UUID NULL
-encrypted_shared_payload TEXT NOT NULL
-encrypted_content_key    TEXT NOT NULL
+recipient_user_id        UUID NULL       -- siempre una persona desde la 0026
+group_id                 UUID NULL       -- sin uso desde la 0026
+church_id                UUID NULL       -- sin uso desde la 0026
+shared_via               VARCHAR(20) NULL  -- church | group | mentor | pastor
+shared_via_id            UUID NULL       -- iglesia, grupo o mentoría
+encrypted_shared_payload TEXT NOT NULL   -- hasta 20.000 caracteres
+encrypted_content_key    TEXT NOT NULL   -- clave pública de un solo uso
+nonce                    TEXT NOT NULL
 permission_level         VARCHAR(30) NOT NULL
 expires_at               TIMESTAMPTZ NULL
 revoked_at               TIMESTAMPTZ NULL
 created_at               TIMESTAMPTZ NOT NULL
 ```
 
-**Reglas:** debe existir un único destino válido. El propietario puede revocar
-el acceso. Compartir no concede acceso al diario ni a otros contenidos. El
-contenido se cifrará específicamente para los destinatarios.
+**Reglas:**
+
+- El contenido se cifra en el dispositivo para cada destinatario, con su clave de
+  `user_sharing_keys`. No hay clave de grupo ni de iglesia.
+- Una copia sin `shared_via` no la puede insertar ni leer nadie más que su dueño.
+- `shared_via` dice por dónde le llega. Solo se puede enviar, y solo se puede
+  leer, mientras los dos sigan en ese sitio. Quien entra después no la ve.
+- Al salir de la iglesia o del grupo, al terminar la mentoría, al borrar la
+  petición o al pedir la eliminación de la cuenta, las copias se retiran solas.
+- Retirar borra el contenido de la copia, no solo la marca.
+- Compartir no concede acceso al diario ni a otros contenidos.
+
+## 12 bis. `user_sharing_keys`
+
+```sql
+user_id    UUID PRIMARY KEY
+public_key TEXT NOT NULL
+algorithm  TEXT NOT NULL   -- x25519
+created_at TIMESTAMPTZ NOT NULL
+updated_at TIMESTAMPTZ NOT NULL
+```
+
+La clave pública con la que otras personas le sellan una copia. La privada se
+deriva de la clave maestra y nunca sale del dispositivo. Cada quien lee solo la
+suya: las de los demás las da `destinatarios_de_comparticion`, y solo de aquellas
+personas a las que puede compartir.
 
 ## 13. `memorials`
 
@@ -746,7 +773,8 @@ id                UUID PRIMARY KEY
 church_id         UUID NOT NULL
 user_id           UUID NOT NULL
 role              church_role NOT NULL DEFAULT 'member'
-membership_status VARCHAR(20) NOT NULL
+membership_status VARCHAR(20) NOT NULL   -- pending | active | inactive | left
+display_name      TEXT NULL              -- con qué nombre le ven, 1–80
 joined_at         TIMESTAMPTZ NULL
 invited_by        UUID NULL
 created_at        TIMESTAMPTZ NOT NULL
@@ -756,7 +784,10 @@ updated_at        TIMESTAMPTZ NOT NULL
 **Restricciones:** `UNIQUE(church_id, user_id)`
 
 **Reglas:** un rol no concede acceso a contenido espiritual privado. Los
-permisos institucionales se definirán por separado.
+permisos institucionales se definirán por separado. Quien pide entrar queda
+`pending` y `member`, ponga lo que ponga; aceptar es de quien lidera, y nadie se
+acepta a sí mismo ni se cambia el rol. El nombre lo escribe cada persona y lo ven
+las de su iglesia.
 
 ## 34. `church_groups`
 
@@ -780,13 +811,16 @@ id         UUID PRIMARY KEY
 group_id   UUID NOT NULL
 user_id    UUID NOT NULL
 role       VARCHAR(20) NOT NULL
-status     VARCHAR(20) NOT NULL
+status     VARCHAR(20) NOT NULL   -- pending | active | left
 joined_at  TIMESTAMPTZ NULL
 created_at TIMESTAMPTZ NOT NULL
 updated_at TIMESTAMPTZ NOT NULL
 ```
 
 **Restricciones:** `UNIQUE(group_id, user_id)`
+
+**Reglas:** se pide estando en la iglesia y lo acepta quien lidera el grupo o la
+iglesia.
 
 ## 36. `church_events`
 
@@ -835,9 +869,10 @@ created_at     TIMESTAMPTZ NOT NULL
 updated_at     TIMESTAMPTZ NOT NULL
 ```
 
-**Reglas:** `permissions` solo concede acceso a información compartida. Nunca
-concede acceso general al diario, IA o memorial. El usuario puede revocar
-permisos.
+**Reglas:** la pide quien será acompañado y la acepta quien acompaña; la termina
+cualquiera de los dos. Quien acompaña ve solo lo que se le comparte, una copia
+cada vez (`prayer_shares`): nunca el diario, la IA ni el memorial. `permissions`
+no se consulta: el permiso es cada copia, y se retira retirándola.
 
 ## 39. `notifications`
 

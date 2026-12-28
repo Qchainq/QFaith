@@ -27,10 +27,6 @@ export type EstadoMembresia = (typeof ESTADOS_MEMBRESIA)[number];
 export const TIPOS_GRUPO = ['grupo', 'mentoria', 'discipulado', 'escuela', 'ministerio'] as const;
 export type TipoGrupo = (typeof TIPOS_GRUPO)[number];
 
-/** Niveles de `visibility_level`. El usuario elige en cada petición. */
-export const NIVELES_COMPARTICION = ['private', 'trusted_person', 'group', 'church'] as const;
-export type NivelComparticion = (typeof NIVELES_COMPARTICION)[number];
-
 export interface Iglesia {
   readonly id: string;
   readonly nombre: string;
@@ -47,6 +43,15 @@ export interface Membresia {
   readonly rol: RolIglesia;
   readonly estado: EstadoMembresia;
   readonly desde: string | null;
+  /** Cómo se le ve en esa iglesia. Lo elige cada persona, y puede faltar. */
+  readonly nombre: string | null;
+}
+
+/** Alguien de la iglesia, con el nombre que ha puesto para ella. */
+export interface Persona {
+  readonly usuarioId: string;
+  readonly nombre: string | null;
+  readonly rol: RolIglesia;
 }
 
 export interface Grupo {
@@ -55,6 +60,8 @@ export interface Grupo {
   readonly nombre: string;
   readonly descripcion: string | null;
   readonly tipo: TipoGrupo;
+  /** Si se está dentro o se ha pedido entrar. `null`, ninguna de las dos. */
+  readonly mio: { readonly membresiaId: string; readonly dentro: boolean } | null;
 }
 
 export interface Evento {
@@ -77,36 +84,27 @@ export interface Mentoria {
   readonly mentorId: string;
   readonly acompanadoId: string;
   readonly estado: 'pending' | 'active' | 'ended' | 'rejected';
-  /**
-   * Qué información compartida alcanza el mentor.
-   *
-   * Es una lista cerrada a propósito. Un objeto libre invitaría a inventar
-   * permisos que ninguna política respalda, y alguien acabaría creyendo que
-   * `{diario: true}` significa algo. No significa nada: no existe política
-   * que permita a un mentor leer el diario.
-   */
-  readonly permisos: readonly PermisoMentor[];
+  /** Cómo se llama la otra persona. */
+  readonly nombre: string | null;
 }
 
-export const PERMISOS_MENTOR = ['oracionesCompartidas', 'objetivosCompartidos'] as const;
-export type PermisoMentor = (typeof PERMISOS_MENTOR)[number];
-
-export interface Comparticion {
+/** Algo que otra persona ha pedido y toca contestar. */
+export interface Solicitud {
   readonly id: string;
-  readonly peticionId: string;
-  readonly destino:
-    | { readonly tipo: 'persona'; readonly id: string }
-    | { readonly tipo: 'grupo'; readonly id: string }
-    | { readonly tipo: 'iglesia'; readonly id: string };
-  readonly caducaEn: string | null;
-  readonly revocadaEn: string | null;
+  readonly clase: 'iglesia' | 'grupo' | 'acompanamiento';
+  readonly nombre: string | null;
+  /** La iglesia o el grupo. En un acompañamiento no hay nada que nombrar. */
+  readonly donde: string;
 }
 
-/** Contenido que se cifra **para el destinatario**, no con la clave propia. */
-export const esquemaContenidoCompartido = z.object({
-  titulo: z.string().max(200),
-  detalle: z.string(),
-});
+/** Lo que cabe en el nombre. Coincide con `church_memberships.display_name`. */
+export const MAXIMO_NOMBRE = 80;
+
+export const esquemaNombre = z
+  .string()
+  .trim()
+  .min(1, 'iglesia.errores.nombreVacio')
+  .max(MAXIMO_NOMBRE, 'iglesia.errores.nombreLargo');
 
 export const esquemaCodigoIglesia = z
   .string()
@@ -116,15 +114,3 @@ export const esquemaCodigoIglesia = z
 
 /** ¿Este rol administra la vida institucional? Nunca implica leer nada privado. */
 export const esLiderazgo = (rol: RolIglesia): boolean => ROLES_LIDERAZGO.includes(rol);
-
-/**
- * ¿Sigue vigente una compartición?
- *
- * La verdad la tiene la política de la base de datos; esta función existe
- * para que la pantalla no ofrezca revocar algo que ya caducó.
- */
-export function estaVigente(comparticion: Comparticion, ahora: Date): boolean {
-  if (comparticion.revocadaEn !== null) return false;
-  if (comparticion.caducaEn === null) return true;
-  return new Date(comparticion.caducaEn).getTime() > ahora.getTime();
-}

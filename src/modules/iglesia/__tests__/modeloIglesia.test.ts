@@ -1,59 +1,58 @@
-// Modelo de Iglesia.
-//
-// `estaVigente` decide si la pantalla ofrece revocar una compartición, y
-// estaba sin probar. La verdad la tiene la política de la base de datos, pero
-// una función de seguridad que nadie ejercita es una función que nadie sabe
-// si funciona: si dijera que sigue vigente lo que ya caducó, la interfaz
-// mentiría sobre quién puede leer una oración.
-import { ROLES_IGLESIA, esLiderazgo, estaVigente, type Comparticion } from '../models/iglesia';
+// Modelo de Iglesia, y de lo que se comparte.
+import {
+  caducidad,
+  esquemaContenidoCompartido,
+  MAXIMO_DETALLE_COMPARTIDO,
+  nombresEnElTexto,
+} from '../models/compartir';
+import { ROLES_IGLESIA, esLiderazgo } from '../models/iglesia';
 
-const AHORA = new Date('2026-08-03T12:00:00.000Z');
+describe('hasta cuándo se comparte', () => {
+  const AHORA = new Date('2026-08-03T12:00:00.000Z');
 
-const comparticion = (cambios: Partial<Comparticion> = {}): Comparticion => ({
-  id: 'share-1',
-  peticionId: 'peticion-1',
-  destino: { tipo: 'persona', id: 'elisa' },
-  caducaEn: null,
-  revocadaEn: null,
-  ...cambios,
+  it.each([
+    ['siempre', null],
+    ['semana', '2026-08-10T12:00:00.000Z'],
+    ['mes', '2026-09-02T12:00:00.000Z'],
+  ] as const)('%s', (duracion, fecha) => {
+    expect(caducidad(duracion, AHORA)).toBe(fecha);
+  });
 });
 
-describe('vigencia de una compartición', () => {
-  it('sin caducidad ni revocación sigue vigente', () => {
-    expect(estaVigente(comparticion(), AHORA)).toBe(true);
-  });
-
-  it('revocada no está vigente, aunque no haya caducado', () => {
-    expect(estaVigente(comparticion({ revocadaEn: '2026-08-01T00:00:00.000Z' }), AHORA)).toBe(
-      false,
-    );
-  });
-
-  it('caducada no está vigente, aunque no se haya revocado', () => {
-    expect(estaVigente(comparticion({ caducaEn: '2026-08-02T00:00:00.000Z' }), AHORA)).toBe(false);
-  });
-
-  it('con caducidad futura sigue vigente', () => {
-    expect(estaVigente(comparticion({ caducaEn: '2026-09-01T00:00:00.000Z' }), AHORA)).toBe(true);
-  });
-
-  it('la revocación manda sobre una caducidad futura', () => {
-    // Revocar corta el acceso ya, sin esperar a ninguna caducidad.
+describe('lo que cabe en una copia', () => {
+  it('solo el título y el texto: lo demás de la petición se queda fuera', () => {
     expect(
-      estaVigente(
-        comparticion({
-          caducaEn: '2026-09-01T00:00:00.000Z',
-          revocadaEn: '2026-08-02T00:00:00.000Z',
-        }),
-        AHORA,
-      ),
-    ).toBe(false);
+      esquemaContenidoCompartido.parse({
+        titulo: ' Por el viaje ',
+        detalle: 'Salen el martes.',
+        personas: ['Ana'],
+      }),
+    ).toEqual({ titulo: 'Por el viaje', detalle: 'Salen el martes.' });
   });
 
-  it('en el instante exacto de caducar ya no está vigente', () => {
-    // Se compara con `>` a propósito: dar el minuto de gracia sería regalar
-    // un acceso que la persona ya había puesto fecha de fin.
-    expect(estaVigente(comparticion({ caducaEn: AHORA.toISOString() }), AHORA)).toBe(false);
+  it.each([
+    ['sin título', { titulo: '  ', detalle: '' }, 'oracion.errores.tituloVacio'],
+    [
+      'demasiado largo',
+      { titulo: 'a', detalle: 'a'.repeat(MAXIMO_DETALLE_COMPARTIDO + 1) },
+      'compartir.errores.textoLargo',
+    ],
+  ])('%s se dice qué le pasa', (_caso, contenido, mensaje) => {
+    expect(esquemaContenidoCompartido.safeParse(contenido).error?.issues[0]?.message).toBe(mensaje);
+  });
+});
+
+describe('a quién se nombra en lo que se va a enviar', () => {
+  it.each([
+    ['por su nombre de pila', ['Ana Ruiz'], 'Que a Ana le vaya bien.', ['Ana Ruiz']],
+    ['sin mirar tildes ni mayúsculas', ['José'], 'por JOSE, que viaja', ['José']],
+    ['al principio y al final', ['Eva', 'Leo'], 'Eva cuida de Leo', ['Eva', 'Leo']],
+    ['no dentro de otra palabra', ['Ana'], 'Mañana sale la caravana', []],
+    ['ni quien no aparece', ['Ana', 'Leo'], 'Por el viaje', []],
+    ['ni una inicial suelta', ['A.'], 'a ver qué pasa', []],
+    ['ni un nombre vacío', ['  '], 'Por el viaje', []],
+  ])('%s', (_caso, personas, texto, esperados) => {
+    expect(nombresEnElTexto(personas, texto)).toEqual(esperados);
   });
 });
 

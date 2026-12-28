@@ -7,6 +7,7 @@ import { ErrorApp } from '@shared/errores/erroresApp';
 
 import { generarUuid } from '../crypto/aleatoriedad';
 import { aBase64, desdeBase64, limpiar } from '../crypto/codificacion';
+import { derivarParDeCompartir, type ParDeClavesComparticion } from '../crypto/comparticion';
 import {
   abrirSobreRecuperacion,
   crearSobreRecuperacion,
@@ -454,6 +455,16 @@ function exigirSesion(): SesionClaves {
 
 export function clavesDerivadas(): ClavesDerivadas {
   return exigirSesion().derivadas;
+}
+
+/**
+ * El par con el que otras personas le sellan algo a esta, y con el que lo abre.
+ *
+ * Se deriva cada vez en lugar de guardarse: así bloquear no tiene otra clave que
+ * borrar. Quien la pide la limpia al terminar.
+ */
+export function parDeCompartir(): ParDeClavesComparticion {
+  return derivarParDeCompartir(exigirSesion().claveMaestra);
 }
 
 /** Las de antes, para abrir los archivos que se envolvieron con ellas. */

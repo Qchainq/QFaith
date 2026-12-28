@@ -22,6 +22,7 @@ import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
 import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContenedor';
 import { HabitosContenedor } from '@modules/habitos/screens/HabitosContenedor';
 import { IaContenedor } from '@modules/ia/screens/IaContenedor';
+import { CompartirContenedor } from '@modules/iglesia/screens/CompartirContenedor';
 import { IglesiaContenedor } from '@modules/iglesia/screens/IglesiaContenedor';
 import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
 import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
@@ -40,6 +41,7 @@ import { crearServicioNotificaciones } from '@shared/services/notificaciones/ser
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { estiloPlano } from '@shared/testing/accesibilidad';
+import { crearIglesiaEnMemoria } from '@shared/testing/iglesiaEnMemoria';
 import { renderizar } from '@shared/testing/renderizar';
 import { ANCHO_MAXIMO_LECTURA, medidaDe } from '@shared/theme/dimensiones';
 
@@ -57,6 +59,22 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions');
 const mockDimensiones = jest.mocked(useWindowDimensions);
 
 const avisos = crearServicioNotificaciones(notificacionesNoDisponibles);
+
+/** Con todo lo que puede llegar a haber en pantalla. */
+const unaIglesia = crearIglesiaEnMemoria();
+unaIglesia.entra('usuario-1', 'Marta', 'leader');
+unaIglesia.entra('usuario-2', 'Ana');
+unaIglesia.grupo('g1', 'Jóvenes', 'usuario-1', 'usuario-2');
+unaIglesia.datos.mentorias.push({
+  id: 'm1',
+  mentor_user_id: 'usuario-1',
+  mentee_user_id: 'usuario-2',
+  status: 'pending',
+});
+const enUnaIglesia = () => {
+  const { iglesia, comparticion } = unaIglesia.para('usuario-1');
+  return { repositorio: iglesia, comparticion };
+};
 
 const PANTALLAS = [
   [
@@ -79,6 +97,17 @@ const PANTALLAS = [
   ['Biblioteca de vida', BibliotecaContenedor],
   ['Memorial', MemorialContenedor],
   ['Acompañante', IaContenedor],
+  ['Iglesia, dentro', () => <IglesiaContenedor {...enUnaIglesia()} />],
+  [
+    'Compartir',
+    () => (
+      <CompartirContenedor
+        peticion={{ id: 'p1', titulo: 'Por el viaje', detalle: 'De Ana.', personas: ['Ana'] }}
+        alVolver={() => undefined}
+        {...enUnaIglesia()}
+      />
+    ),
+  ],
   ['Iglesia', IglesiaContenedor],
   ['Sermones', SermonesContenedor],
   ['Pulso', PulsoContenedor],

@@ -290,7 +290,11 @@ alter table public.prayer_shares
   add constraint prayer_shares_via_valida
     check (shared_via is null or shared_via in ('church', 'group', 'mentor', 'pastor')),
   add constraint prayer_shares_via_completa
-    check ((shared_via is null) = (shared_via_id is null));
+    check ((shared_via is null) = (shared_via_id is null)),
+  -- Va una por persona: lo que se manda a una iglesia entera se multiplica por
+  -- quinientas. La aplicación deja escribir 2.200 letras, y esto le sobra.
+  add constraint prayer_shares_tamano
+    check (length(encrypted_shared_payload) <= 20000);
 
 comment on column public.prayer_shares.shared_via is
   'Por dónde llega: la iglesia, un grupo, un acompañamiento o el pastor. La copia '

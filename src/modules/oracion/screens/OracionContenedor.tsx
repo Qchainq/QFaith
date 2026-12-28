@@ -6,6 +6,7 @@ import { ConAdjuntos } from '@modules/archivos/components/ConAdjuntos';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
+import { CompartirContenedor } from '@modules/iglesia/screens/CompartirContenedor';
 import { cargaFallida } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
 
@@ -28,7 +29,8 @@ import { PantallaPeticion } from './PantallaPeticion';
 
 type Vista =
   | { readonly nombre: 'lista' }
-  | { readonly nombre: 'escribir'; readonly clave: string; readonly peticion?: Peticion };
+  | { readonly nombre: 'escribir'; readonly clave: string; readonly peticion?: Peticion }
+  | { readonly nombre: 'compartir'; readonly peticion: Peticion };
 
 export interface PropsOracionContenedor {
   /** Lo que se quiere abrir al llegar: algo a medias, o encontrado al buscar. */
@@ -69,6 +71,17 @@ export function OracionContenedor({ porSeguir, alRegresar }: PropsOracionContene
     );
   }
 
+  if (vista.nombre === 'compartir') {
+    const { peticion } = vista;
+    return (
+      <CompartirContenedor
+        peticion={peticion}
+        alTocar={setSinGuardar}
+        alVolver={() => setVista({ nombre: 'escribir', clave: peticion.id, peticion })}
+      />
+    );
+  }
+
   return (
     <FormularioAbierto
       tipo="prayers"
@@ -100,6 +113,7 @@ export function OracionContenedor({ porSeguir, alRegresar }: PropsOracionContene
                 ? {}
                 : {
                     peticion,
+                    alCompartir: () => setVista({ nombre: 'compartir', peticion }),
                     alCambiarEstado: async (estado: EstadoPeticion) => {
                       await cambiarEstado.mutateAsync({ id: peticion.id, estado });
                       volver();

@@ -21,6 +21,7 @@ import { renderizar } from '@shared/testing/renderizar';
 
 import { Aviso } from '../Aviso';
 import { Boton } from '../Boton';
+import { BotonConPregunta } from '../BotonConPregunta';
 import { CampoTexto } from '../CampoTexto';
 import { Casilla } from '../Casilla';
 import { ContenidoDescrito } from '../ContenidoDescrito';
@@ -693,6 +694,50 @@ describe('un aviso de fallo', () => {
     enPlataforma('ios');
     renderizar(<Aviso texto="Se cifra en tu teléfono" />);
     expect(decir).not.toHaveBeenCalled();
+  });
+});
+
+describe('BotonConPregunta', () => {
+  const montar = (deshabilitado = false) => {
+    const alConfirmar = jest.fn();
+    renderizar(
+      <BotonConPregunta
+        etiqueta="Salir"
+        pregunta="Dejarán de verte."
+        confirmar="Sí, salir"
+        alConfirmar={alConfirmar}
+        deshabilitado={deshabilitado}
+      />,
+    );
+    return alConfirmar;
+  };
+  const pulsar = (nombre: string): void =>
+    void fireEvent.press(screen.getByRole('button', { name: nombre }));
+
+  it('no hace nada hasta que se confirma, y entonces una sola vez', () => {
+    const alConfirmar = montar();
+    pulsar('Salir');
+    expect(alConfirmar).not.toHaveBeenCalled();
+    expect(screen.getByText('Dejarán de verte.').props.accessibilityLiveRegion).toBe('polite');
+
+    pulsar('Sí, salir');
+    expect(alConfirmar).toHaveBeenCalledTimes(1);
+    // Si algo falla, quien llama lo dice; aquí queda todo como al principio.
+    expect(screen.queryByText('Dejarán de verte.')).toBeNull();
+  });
+
+  it('cancelar deja todo como estaba', () => {
+    const alConfirmar = montar();
+    pulsar('Salir');
+    pulsar('Cancelar');
+    expect(alConfirmar).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Salir' })).toBeTruthy();
+  });
+
+  it('deshabilitado ni siquiera pregunta', () => {
+    montar(true);
+    pulsar('Salir');
+    expect(screen.queryByText('Dejarán de verte.')).toBeNull();
   });
 });
 

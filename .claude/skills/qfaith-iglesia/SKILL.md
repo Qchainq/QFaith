@@ -56,22 +56,27 @@ asistencia · cursos · objetivos compartidos · notas voluntarias.
 
 ## Compartición de peticiones
 
-Niveles (`visibility_level`): `private` · `trusted_person` · `group` ·
-`church`. El usuario elige el nivel **en cada petición**.
+El usuario elige con quién **en cada petición**: quien le acompaña (`mentor`), el
+equipo pastoral (`pastor`), un grupo (`group`) o toda la iglesia (`church`).
 
-`prayer_shares` implementa la compartición:
+`prayer_shares` implementa la compartición (migración 0026):
 
-- Un único destino válido por registro (`recipient_user_id`, `group_id` o
-  `church_id`).
-- `encrypted_shared_payload` + `encrypted_content_key`: el contenido se cifra
-  **específicamente para los destinatarios**.
-- `expires_at` y `revoked_at`: el propietario puede revocar cuando quiera.
+- **Una copia por persona**, cifrada en el dispositivo con la clave pública de esa
+  persona. No hay clave de grupo ni de iglesia. Sin clave no se le envía, y se dice.
+- `shared_via` + `shared_via_id` dicen por dónde llega. El permiso es que los dos
+  sigan ahí: `fn_llega_por` lo comprueba al enviar **y** al leer.
+- Salir de la iglesia o del grupo, terminar la mentoría, borrar la petición o pedir
+  la eliminación de la cuenta retiran las copias solas. Retirar borra el contenido.
+- La copia lleva título y texto, que se pueden cambiar antes de enviar. Nunca las
+  personas apuntadas, los avances ni las fotos.
+- Las recibidas viven solo en memoria: no se guardan ni se exportan ni se buscan.
 - Compartir una petición **no concede acceso al diario ni a ningún otro
   contenido**.
 
 ## Mentores
 
-`mentor_relationships` con `permissions JSONB`.
+`mentor_relationships`. La pide quien será acompañado; la acepta quien acompaña.
+`permissions` existe pero **no se consulta**: el permiso es cada copia compartida.
 
 El mentor ve solo: información autorizada, solicitudes compartidas y objetivos
 compartidos. **Nunca acceso completo.** El usuario puede revocar los permisos
@@ -82,7 +87,9 @@ en cualquier momento.
 Buscar iglesia · código de acceso · aceptar invitación · escanear QR. El
 usuario puede **abandonar la iglesia cuando quiera**.
 
-`church_memberships` es `UNIQUE(church_id, user_id)`.
+`church_memberships` es `UNIQUE(church_id, user_id)`. Se pide y la acepta quien
+lidera: el servidor ignora el rol y el estado que mande el cliente. Lo mismo en los
+grupos.
 
 ## Panel de la iglesia
 

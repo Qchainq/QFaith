@@ -1,4 +1,4 @@
-// Forma exacta de las peticiones de Iglesia, claves de compartición y
+// Forma exacta de las peticiones de Iglesia, de lo que se comparte y de las
 // notificaciones.
 //
 // Es lo que ni las pruebas de módulo ni las que corren contra el proyecto
@@ -8,7 +8,7 @@
 // La misma clase de prueba ya destapó dos fallos en `repositorioPerfil` —un
 // `PATCH` sin filtro de usuario y un periodo de gracia ignorado—, así que
 // vale la pena repetirla en los tres repositorios que estaban sin cubrir.
-import { crearRepositorioClavesComparticion } from '../repositorioClavesComparticion';
+import { crearRepositorioComparticion } from '../repositorioComparticion';
 import { crearRepositorioIglesia } from '../repositorioIglesia';
 import { crearRepositorioNotificaciones } from '../repositorioNotificaciones';
 import { crearClienteRest } from '../rest';
@@ -54,7 +54,7 @@ function montar(respuestas: { estado: number; cuerpo: unknown }[] = []) {
   return {
     peticiones,
     iglesia: crearRepositorioIglesia(rest),
-    claves: crearRepositorioClavesComparticion(rest),
+    comparticion: crearRepositorioComparticion(rest),
     notificaciones: crearRepositorioNotificaciones(rest),
   };
 }
@@ -70,18 +70,103 @@ describe('iglesia', () => {
     expect(peticiones[0]?.url).toContain('mi-iglesia%26select');
   });
 
-  it('unirse entra como pendiente y visitante, nunca como miembro activo', async () => {
+  it('unirse pide estar pendiente, y no dice con qué rol', async () => {
     const { iglesia, peticiones } = montar([
       { estado: 201, cuerpo: [{ id: 'm1', membership_status: 'pending' }] },
     ]);
 
-    await iglesia.solicitarIngreso({ iglesiaId: 'iglesia-1', usuarioId: USUARIO });
+    await iglesia.solicitarIngreso({
+      iglesiaId: 'iglesia-1',
+      usuarioId: USUARIO,
+      nombre: 'Marta',
+    });
 
-    // Si el cliente pudiera ponerse `active`, cualquiera se declararía miembro
-    // de cualquier iglesia.
-    expect(peticiones[0]?.cuerpo).toMatchObject({
+    // Volver a pedirlo es la misma fila: con el rol aquí, se lo cambiaría.
+    expect(peticiones[0]?.cuerpo).toEqual({
+      church_id: 'iglesia-1',
+      user_id: USUARIO,
       membership_status: 'pending',
-      role: 'visitor',
+      display_name: 'Marta',
+    });
+    expect(peticiones[0]?.urlLegible).toContain('on_conflict=church_id,user_id');
+  });
+
+  it('cambiar el nombre solo alcanza lo propio', async () => {
+    const { iglesia, peticiones } = montar();
+    await iglesia.cambiarNombre({ membresiaId: 'm1', usuarioId: USUARIO, nombre: 'Marta R.' });
+
+    expect(peticiones[0]?.metodo).toBe('PATCH');
+    expect(peticiones[0]?.urlLegible).toContain(`id=eq.m1&user_id=eq.${USUARIO}`);
+    expect(peticiones[0]?.cuerpo).toEqual({ display_name: 'Marta R.' });
+  });
+
+  it.each([
+    ['responderIngreso', 'church_memberships', 'membership_status', 'active', 'inactive'],
+    ['responderGrupo', 'group_memberships', 'status', 'active', 'left'],
+    ['responderMentoria', 'mentor_relationships', 'status', 'active', 'rejected'],
+  ] as const)('%s solo contesta a lo que sigue pendiente', async (metodo, tabla, campo, si, no) => {
+    const { iglesia, peticiones } = montar();
+    await iglesia[metodo]('s1', true);
+    await iglesia[metodo]('s1', false);
+
+    for (const { metodo: verbo, urlLegible } of peticiones) {
+      expect(verbo).toBe('PATCH');
+      // Sin esto, contestar tarde volvería a meter a quien ya se fue.
+      expect(urlLegible).toMatch(new RegExp(`/${tabla}\\?id=eq\\.s1&${campo}=eq\\.pending$`));
+    }
+    expect(peticiones.map((una) => una.cuerpo)).toEqual([{ [campo]: si }, { [campo]: no }]);
+  });
+
+  it.each([
+    ['nombresDe', []],
+    ['gruposPorId', []],
+  ] as const)('%s de nadie no pregunta por todo', async (metodo, ids) => {
+    const { iglesia, peticiones } = montar();
+    expect(await iglesia[metodo](ids)).toEqual([]);
+    expect(peticiones).toHaveLength(0);
+  });
+
+  it('se piden los nombres de quien está dentro, y nada más de esa persona', async () => {
+    const { iglesia, peticiones } = montar();
+    await iglesia.nombresDe(['a', 'b']);
+    await iglesia.quienesSirven('iglesia-1');
+
+    expect(peticiones[0]?.urlLegible).toContain('user_id=in.(a,b)&membership_status=eq.active');
+    expect(peticiones[1]?.urlLegible).toContain(
+      'church_id=eq.iglesia-1&membership_status=eq.active&role=not.in.(visitor,member)',
+    );
+    for (const { urlLegible } of peticiones) {
+      expect(urlLegible).toContain('select=church_id,user_id,role,display_name');
+    }
+  });
+
+  it('un grupo se pide pendiente, y pedirlo dos veces es pedirlo una', async () => {
+    const { iglesia, peticiones } = montar([{ estado: 201, cuerpo: null }]);
+    await iglesia.pedirGrupo({ grupoId: 'g1', usuarioId: USUARIO });
+    await iglesia.salirDelGrupo({ membresiaId: 'mg1', usuarioId: USUARIO });
+    await iglesia.misGrupos(USUARIO);
+    await iglesia.solicitudesDeGrupo(USUARIO);
+    await iglesia.solicitudesDeIngreso('iglesia-1');
+
+    expect(peticiones[0]?.urlLegible).toContain('on_conflict=group_id,user_id');
+    expect(peticiones[0]?.cuerpo).toEqual({ group_id: 'g1', user_id: USUARIO, status: 'pending' });
+    expect(peticiones[1]?.urlLegible).toContain(`id=eq.mg1&user_id=eq.${USUARIO}`);
+    expect(peticiones[1]?.cuerpo).toEqual({ status: 'left' });
+    expect(peticiones[2]?.urlLegible).toContain(`user_id=eq.${USUARIO}&status=in.(pending,active)`);
+    expect(peticiones[3]?.urlLegible).toContain(`status=eq.pending&user_id=neq.${USUARIO}`);
+    expect(peticiones[4]?.urlLegible).toContain(
+      'church_id=eq.iglesia-1&membership_status=eq.pending',
+    );
+  });
+
+  it('un acompañamiento lo pide quien va a ser acompañado', async () => {
+    const { iglesia, peticiones } = montar([{ estado: 201, cuerpo: null }]);
+    await iglesia.pedirMentoria({ iglesiaId: 'iglesia-1', mentorId: 'elisa', usuarioId: USUARIO });
+
+    expect(peticiones[0]?.cuerpo).toEqual({
+      church_id: 'iglesia-1',
+      mentor_user_id: 'elisa',
+      mentee_user_id: USUARIO,
     });
   });
 
@@ -103,68 +188,6 @@ describe('iglesia', () => {
     expect(peticiones).toHaveLength(0);
   });
 
-  it('compartir manda un único destino, según el tipo', async () => {
-    const { iglesia, peticiones } = montar([
-      { estado: 201, cuerpo: [{ id: 's1', prayer_id: 'p1' }] },
-      { estado: 201, cuerpo: [{ id: 's2', prayer_id: 'p1' }] },
-    ]);
-
-    const comun = {
-      peticionId: 'p1',
-      usuarioId: USUARIO,
-      cargaCifrada: 'cifrado',
-      claveEnvuelta: 'efimera',
-      nonce: 'nonce',
-    };
-
-    await iglesia.compartir({ ...comun, destino: { tipo: 'persona', id: 'elisa' } });
-    await iglesia.compartir({ ...comun, destino: { tipo: 'iglesia', id: 'iglesia-1' } });
-
-    // Dos destinos a la vez serían un permiso ambiguo; el esquema lo prohíbe y
-    // el cliente no lo intenta siquiera.
-    expect(peticiones[0]?.cuerpo).toMatchObject({ recipient_user_id: 'elisa' });
-    expect(peticiones[0]?.cuerpo?.church_id).toBeUndefined();
-    expect(peticiones[1]?.cuerpo).toMatchObject({ church_id: 'iglesia-1' });
-    expect(peticiones[1]?.cuerpo?.recipient_user_id).toBeUndefined();
-  });
-
-  it('compartir sin caducidad no manda el campo en vez de mandar null', async () => {
-    const { iglesia, peticiones } = montar([{ estado: 201, cuerpo: [{ id: 's1' }] }]);
-
-    await iglesia.compartir({
-      peticionId: 'p1',
-      usuarioId: USUARIO,
-      destino: { tipo: 'persona', id: 'elisa' },
-      cargaCifrada: 'cifrado',
-      claveEnvuelta: 'efimera',
-      nonce: 'nonce',
-      caducaEn: null,
-    });
-
-    expect(peticiones[0]?.cuerpo).not.toHaveProperty('expires_at');
-  });
-
-  it('revocar solo alcanza lo propio', async () => {
-    const { iglesia, peticiones } = montar([{ estado: 200, cuerpo: [{ id: 's1' }] }]);
-
-    await iglesia.revocar({ comparticionId: 's1', usuarioId: USUARIO });
-
-    expect(peticiones[0]?.metodo).toBe('PATCH');
-    expect(peticiones[0]?.urlLegible).toContain(`owner_user_id=eq.${USUARIO}`);
-    expect(peticiones[0]?.cuerpo?.revoked_at).toEqual(expect.any(String));
-  });
-
-  it('las comparticiones recibidas las filtra la política, no el cliente', async () => {
-    const { iglesia, peticiones } = montar();
-
-    await iglesia.recibidas();
-
-    // El cliente no puede saber a qué grupos pertenece sin preguntar; pedir
-    // solo las no revocadas y dejar el resto a RLS es lo correcto.
-    expect(peticiones[0]?.urlLegible).toContain('revoked_at=is.null');
-    expect(peticiones[0]?.urlLegible).not.toContain('recipient_user_id=eq.');
-  });
-
   it('un error del servidor se convierte en ErrorApp, no en lista vacía', async () => {
     const { iglesia } = montar([{ estado: 500, cuerpo: { code: 'PGRST000' } }]);
 
@@ -178,33 +201,8 @@ describe('iglesia', () => {
     const { iglesia } = montar([{ estado: 200, cuerpo: [] }]);
 
     await expect(
-      iglesia.solicitarIngreso({ iglesiaId: 'iglesia-1', usuarioId: USUARIO }),
+      iglesia.solicitarIngreso({ iglesiaId: 'iglesia-1', usuarioId: USUARIO, nombre: 'Marta' }),
     ).rejects.toMatchObject({ name: 'ErrorApp' });
-  });
-
-  it('una respuesta vacía al compartir falla: decir «compartido» sin estarlo es peor', async () => {
-    const { iglesia } = montar([{ estado: 200, cuerpo: [] }]);
-
-    await expect(
-      iglesia.compartir({
-        peticionId: 'p1',
-        usuarioId: USUARIO,
-        destino: { tipo: 'persona', id: 'elisa' },
-        cargaCifrada: 'cifrado',
-        claveEnvuelta: 'efimera',
-        nonce: 'nonce',
-      }),
-    ).rejects.toMatchObject({ name: 'ErrorApp' });
-  });
-
-  it('las comparticiones de una petición son solo las propias', async () => {
-    const { iglesia, peticiones } = montar();
-
-    await iglesia.comparticionesDe({ peticionId: 'p1', usuarioId: USUARIO });
-
-    // Sin el filtro de propietario, la política dejaría ver también las
-    // recibidas de esa misma petición: otra lista, otra pantalla.
-    expect(peticiones[0]?.urlLegible).toContain(`owner_user_id=eq.${USUARIO}`);
   });
 
   it('los eventos son los programados y en orden de calendario', async () => {
@@ -288,15 +286,6 @@ describe('iglesia', () => {
     expect(peticiones[0]?.urlLegible).toContain('id=in.(a,b)');
   });
 
-  it('revocar algo que no es tuyo devuelve null, no un falso éxito', async () => {
-    // La política deja pasar el PATCH y no cambia nada: cero filas. Si eso se
-    // leyera como correcto, la pantalla diría «revocado» y la otra persona
-    // seguiría viendo la petición.
-    const { iglesia } = montar([{ estado: 200, cuerpo: [] }]);
-
-    expect(await iglesia.revocar({ comparticionId: 'de-otro', usuarioId: USUARIO })).toBeNull();
-  });
-
   it('mis membresías se piden por usuario, no todas las de la iglesia', async () => {
     const { iglesia, peticiones } = montar();
 
@@ -306,47 +295,119 @@ describe('iglesia', () => {
   });
 });
 
-describe('claves de compartición', () => {
-  it('publicar es un upsert: la clave es siempre la misma', async () => {
-    const { claves, peticiones } = montar([{ estado: 201, cuerpo: [] }]);
+describe('lo que se comparte', () => {
+  const POR_EL_GRUPO = { via: 'group', id: 'g1' } as const;
 
-    await claves.publicar({ usuarioId: USUARIO, publicaBase64: 'publica' });
+  it('publicar la clave es un upsert: es siempre la misma', async () => {
+    const { comparticion, peticiones } = montar([{ estado: 201, cuerpo: null }]);
+    await comparticion.publicarClave({ usuarioId: USUARIO, publicaBase64: 'publica' });
 
     expect(peticiones[0]?.urlLegible).toContain('on_conflict=user_id');
-    expect(peticiones[0]?.cuerpo).toMatchObject({ algorithm: 'x25519' });
+    expect(peticiones[0]?.cuerpo).toEqual({
+      user_id: USUARIO,
+      public_key: 'publica',
+      algorithm: 'x25519',
+    });
   });
 
-  it('sin identificadores no consulta nada', async () => {
-    const { claves, peticiones } = montar();
+  it('a quién llegaría lo dice el servidor, no una lista de claves', async () => {
+    const personas = [{ user_id: 'elisa', public_key: null }];
+    const { comparticion, peticiones } = montar([{ estado: 200, cuerpo: personas }]);
 
-    expect(await claves.publicasDe([])).toEqual(new Map());
-    expect(peticiones).toHaveLength(0);
+    expect(await comparticion.destinatarios(POR_EL_GRUPO)).toEqual(personas);
+    expect(peticiones[0]?.urlLegible).toMatch(/\/rpc\/destinatarios_de_comparticion$/);
+    expect(peticiones[0]?.cuerpo).toEqual({ p_via: 'group', p_via_id: 'g1' });
   });
 
-  it('un error al publicar la clave se propaga: compartir sin clave no funcionaría', async () => {
-    const { claves } = montar([{ estado: 500, cuerpo: { code: 'PGRST000' } }]);
+  it('todas las copias van en una sola petición: o llegan todas o ninguna', async () => {
+    const { comparticion, peticiones } = montar([{ estado: 201, cuerpo: null }]);
+    const copia = (destinatarioId: string) => ({
+      destinatarioId,
+      cargaCifrada: `cifrado-${destinatarioId}`,
+      efimeraPublica: `efimera-${destinatarioId}`,
+      nonce: `nonce-${destinatarioId}`,
+    });
 
+    await comparticion.compartir({
+      peticionId: 'p1',
+      usuarioId: USUARIO,
+      camino: POR_EL_GRUPO,
+      copias: [copia('ana'), copia('elisa')],
+      caducaEn: '2026-09-01T00:00:00.000Z',
+    });
+
+    expect(peticiones).toHaveLength(1);
+    expect(peticiones[0]?.cuerpo).toEqual(
+      ['ana', 'elisa'].map((quien) => ({
+        prayer_id: 'p1',
+        owner_user_id: USUARIO,
+        recipient_user_id: quien,
+        shared_via: 'group',
+        shared_via_id: 'g1',
+        encrypted_shared_payload: `cifrado-${quien}`,
+        encrypted_content_key: `efimera-${quien}`,
+        nonce: `nonce-${quien}`,
+        expires_at: '2026-09-01T00:00:00.000Z',
+      })),
+    );
+  });
+
+  it('retirar alcanza a todas las personas de ese sitio, y solo lo propio', async () => {
+    const { comparticion, peticiones } = montar([{ estado: 204, cuerpo: null }]);
+    await comparticion.retirar({ peticionId: 'p1', usuarioId: USUARIO, camino: POR_EL_GRUPO });
+
+    expect(peticiones[0]?.metodo).toBe('PATCH');
+    expect(peticiones[0]?.urlLegible).toContain(
+      `prayer_id=eq.p1&owner_user_id=eq.${USUARIO}&shared_via=eq.group&shared_via_id=eq.g1`,
+    );
+    expect(peticiones[0]?.cuerpo).toEqual({ revoked_at: expect.any(String) });
+  });
+
+  it('dónde está compartida cuenta solo lo propio que sigue en pie', async () => {
+    const { comparticion, peticiones } = montar();
+    await comparticion.copiasDe({ peticionId: 'p1', usuarioId: USUARIO });
+
+    // Sin el filtro de quién comparte saldrían también las recibidas.
+    expect(peticiones[0]?.urlLegible).toContain(
+      `prayer_id=eq.p1&owner_user_id=eq.${USUARIO}&revoked_at=is.null`,
+    );
+  });
+
+  it('las recibidas no son las enviadas, que también se pueden leer', async () => {
+    const { comparticion, peticiones } = montar();
+    await comparticion.recibidas(USUARIO);
+
+    expect(peticiones[0]?.urlLegible).toContain(`recipient_user_id=eq.${USUARIO}`);
+    expect(peticiones[0]?.urlLegible).toContain('order=created_at.desc&limit=200');
+  });
+
+  it('una petición en la papelera no cuenta como subida', async () => {
+    const { comparticion, peticiones } = montar([
+      { estado: 200, cuerpo: [] },
+      { estado: 200, cuerpo: [{ id: 'p1' }] },
+    ]);
+
+    expect(await comparticion.estaEnLaNube('p1')).toBe(false);
+    expect(await comparticion.estaEnLaNube('p1')).toBe(true);
+    expect(peticiones[0]?.urlLegible).toContain('id=eq.p1&deleted_at=is.null');
+  });
+
+  it.each([
+    ['publicarClave', { usuarioId: USUARIO, publicaBase64: 'publica' }],
+    ['destinatarios', POR_EL_GRUPO],
+    ['estaEnLaNube', 'p1'],
+    ['copiasDe', { peticionId: 'p1', usuarioId: USUARIO }],
+    ['retirar', { peticionId: 'p1', usuarioId: USUARIO, camino: POR_EL_GRUPO }],
+    ['recibidas', USUARIO],
+    [
+      'compartir',
+      { peticionId: 'p1', usuarioId: USUARIO, camino: POR_EL_GRUPO, copias: [], caducaEn: null },
+    ],
+  ] as const)('si %s falla, se dice: callarlo sería darlo por hecho', async (metodo, con) => {
+    const { comparticion } = montar([{ estado: 500, cuerpo: { code: 'PGRST000' } }]);
     await expect(
-      claves.publicar({ usuarioId: USUARIO, publicaBase64: 'publica' }),
-    ).rejects.toMatchObject({ name: 'ErrorApp' });
-  });
-
-  it('un error al leer las claves no devuelve un mapa vacío', async () => {
-    // Un mapa vacío se leería como «nadie tiene clave publicada» y la pantalla
-    // diría que no se puede compartir con nadie, que es falso.
-    const { claves } = montar([{ estado: 500, cuerpo: { code: 'PGRST000' } }]);
-
-    await expect(claves.publicasDe(['elisa'])).rejects.toMatchObject({ name: 'ErrorApp' });
-  });
-
-  it('devuelve un mapa para poder distinguir a quién le falta', async () => {
-    // Sin clave publicada no se comparte con esa persona, y eso hay que
-    // decirlo: una lista no permitiría saber cuál falta.
-    const { claves } = montar([{ estado: 200, cuerpo: [{ user_id: 'elisa', public_key: 'k1' }] }]);
-
-    const mapa = await claves.publicasDe(['elisa', 'sin-clave']);
-    expect(mapa.get('elisa')).toBe('k1');
-    expect(mapa.get('sin-clave')).toBeUndefined();
+      (comparticion[metodo] as (con: unknown) => Promise<unknown>)(con),
+    ).rejects.toMatchObject({ name: 'ErrorApp', codigo: 'REST_500' });
   });
 });
 

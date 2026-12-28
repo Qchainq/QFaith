@@ -6,19 +6,17 @@
 //
 // Retirarlo no tiene vuelta atrás y echa a quien lo esté usando, así que antes se
 // pregunta y se cuenta qué va a pasar.
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
-import { Boton } from '@shared/components/Boton';
+import { BotonConPregunta } from '@shared/components/BotonConPregunta';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { Insignia } from '@shared/components/Insignia';
 import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Renglon } from '@shared/components/Renglon';
 import { Superficie } from '@shared/components/Superficie';
-import { Texto } from '@shared/components/Texto';
 import { fechaYHoraLegible } from '@shared/i18n/fechas';
 import { useTema } from '@shared/theme/ProveedorTema';
 
@@ -44,7 +42,6 @@ export function PantallaDispositivos({
 }: PropsPantallaDispositivos) {
   const { t, i18n } = useTranslation();
   const tema = useTema();
-  const [preguntando, setPreguntando] = useState<string | null>(null);
 
   if (cargando) {
     return (
@@ -105,32 +102,12 @@ export function PantallaDispositivos({
             ) : null}
             {item.estado === 'revoked' ? (
               <Insignia texto={t('perfil.dispositivosPantalla.revocado')} />
-            ) : item.esEste ? null : preguntando === item.id ? (
-              <View style={{ gap: tema.espaciado.sm }}>
-                <Texto nivel="nota" accessibilityLiveRegion="polite">
-                  {t('perfil.dispositivosPantalla.quePasa')}
-                </Texto>
-                <Boton
-                  variante="secundario"
-                  destructivo
-                  etiqueta={t('perfil.dispositivosPantalla.revocarSi')}
-                  onPress={() => {
-                    setPreguntando(null);
-                    alRevocar(item.id);
-                  }}
-                />
-                <Boton
-                  variante="texto"
-                  etiqueta={t('comun.cancelar')}
-                  onPress={() => setPreguntando(null)}
-                />
-              </View>
-            ) : (
-              <Boton
-                variante="texto"
-                destructivo
+            ) : item.esEste ? null : (
+              <BotonConPregunta
                 etiqueta={t('perfil.dispositivosPantalla.revocar')}
-                onPress={() => setPreguntando(item.id)}
+                pregunta={t('perfil.dispositivosPantalla.quePasa')}
+                confirmar={t('perfil.dispositivosPantalla.revocarSi')}
+                alConfirmar={() => alRevocar(item.id)}
                 deshabilitado={revocando}
               />
             )}

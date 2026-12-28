@@ -382,6 +382,29 @@ select pg_temp.debe('borrar la petición retira sus copias, y no las de otra',
      and prayer_id = '13000000-0000-4000-8000-0000000000d1'));
 select pg_temp.no_puede('se compartió una petición que está en la papelera',
   $$select pg_temp.compartir('d1', 3, 'church', 'a1')$$);
+-- Cada copia va a un teléfono ajeno: que no se pueda mandar una de varios megas.
+do $$
+declare
+  largo integer;
+begin
+  foreach largo in array array[20000, 20001] loop
+    begin
+      insert into public.prayer_shares (prayer_id, owner_user_id, recipient_user_id, shared_via,
+          shared_via_id, encrypted_shared_payload, encrypted_content_key, nonce)
+        values ('13000000-0000-4000-8000-0000000000d2', auth.uid(),
+          '13000000-0000-4000-8000-000000000003', 'church',
+          '13000000-0000-4000-8000-0000000000a1', repeat('a', largo), 'efimera', 'nonce');
+      if largo > 20000 then
+        raise exception 'FALLO: se guardó una copia más grande de lo que se puede enviar';
+      end if;
+    exception
+      when check_violation then
+        if largo <= 20000 then
+          raise exception 'FALLO: no cabe lo que la aplicación deja escribir';
+        end if;
+    end;
+  end loop;
+end $$;
 insert into public.account_deletion_requests (user_id) values (auth.uid());
 select pg_temp.debe('pedir la eliminación retira todo lo compartido',
   (select count(*) = 0 from public.prayer_shares where revoked_at is null));

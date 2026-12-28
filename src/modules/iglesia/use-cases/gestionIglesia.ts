@@ -1,27 +1,10 @@
-// Casos de uso de Iglesia y comunidad.
+// Casos de uso de Iglesia y comunidad: pertenecer, grupos, eventos y
+// acompañamiento. Compartir una petición está en `compartirPeticion`.
 //
-// La regla que gobierna todo el archivo: **compartir es crear una copia
-// cifrada para alguien, nunca conceder acceso a lo propio.** Por eso aquí se
-// sella el contenido antes de subirlo y nunca se envía un identificador que
-// abra otra cosa.
-//
-// Dos consecuencias prácticas:
-//
-//   · Compartir con un grupo de diez crea diez sobres. Es más filas y menos
-//     formas de equivocarse que una clave de grupo que habría que rotar cada
-//     vez que alguien se marcha.
-//   · Si falta la clave pública de alguien, **no se comparte con esa persona
-//     y se dice**. Nunca se degrada a «subirlo sin cifrar para ese»: una
-//     compartición a medias es una fuga.
+// Entrar en cualquier sitio son siempre dos actos de dos personas: una lo pide y
+// otra contesta. Lo impone el servidor (migración 0026); aquí solo se pide.
 import { ErrorApp } from '@shared/errores/erroresApp';
-import {
-  contextoDeComparticion,
-  derivarParDeCompartir,
-  sellarPara,
-  type ParDeClavesComparticion,
-} from '@shared/services/crypto/comparticion';
 import type {
-  FilaComparticion,
   FilaEvento,
   FilaGrupo,
   FilaIglesia,
@@ -29,21 +12,21 @@ import type {
   FilaMentoria,
   RepositorioIglesia,
 } from '@shared/services/supabase/repositorioIglesia';
-import type { RepositorioClavesComparticion } from '@shared/services/supabase/repositorioClavesComparticion';
 
 import {
+  esLiderazgo,
   esquemaCodigoIglesia,
-  PERMISOS_MENTOR,
+  esquemaNombre,
   ROLES_IGLESIA,
   TIPOS_GRUPO,
-  type Comparticion,
   type Evento,
   type Grupo,
   type Iglesia,
   type Membresia,
   type Mentoria,
-  type PermisoMentor,
+  type Persona,
   type RolIglesia,
+  type Solicitud,
   type TipoGrupo,
 } from '../models/iglesia';
 
@@ -51,10 +34,9 @@ function errorApp(codigo: string, claveMensaje: string): ErrorApp {
   return new ErrorApp({ codigo, categoria: 'validacion', claveMensaje, puedeReintentarse: false });
 }
 
-const esRol = (valor: string): valor is RolIglesia =>
-  (ROLES_IGLESIA as readonly string[]).includes(valor);
-const esTipoGrupo = (valor: string): valor is TipoGrupo =>
-  (TIPOS_GRUPO as readonly string[]).includes(valor);
+const aRol = (valor: string): RolIglesia => ROLES_IGLESIA.find((rol) => rol === valor) ?? 'visitor';
+const aTipoGrupo = (valor: string): TipoGrupo =>
+  TIPOS_GRUPO.find((tipo) => tipo === valor) ?? 'grupo';
 
 export const aIglesia = (fila: FilaIglesia): Iglesia => ({
   id: fila.id,
@@ -69,23 +51,24 @@ export const aMembresia = (fila: FilaMembresia): Membresia => ({
   id: fila.id,
   iglesiaId: fila.church_id,
   usuarioId: fila.user_id,
-  rol: esRol(fila.role) ? fila.role : 'visitor',
+  rol: aRol(fila.role),
   estado:
     fila.membership_status === 'active' ||
-    fila.membership_status === 'pending' ||
     fila.membership_status === 'inactive' ||
     fila.membership_status === 'left'
       ? fila.membership_status
       : 'pending',
   desde: fila.joined_at,
+  nombre: fila.display_name,
 });
 
-export const aGrupo = (fila: FilaGrupo): Grupo => ({
+export const aGrupo = (fila: FilaGrupo, mio: Grupo['mio']): Grupo => ({
   id: fila.id,
   iglesiaId: fila.church_id,
   nombre: fila.name,
   descripcion: fila.description,
-  tipo: esTipoGrupo(fila.group_type) ? fila.group_type : 'grupo',
+  tipo: aTipoGrupo(fila.group_type),
+  mio,
 });
 
 export const aEvento = (fila: FilaEvento, inscrito: boolean): Evento => ({
@@ -102,36 +85,28 @@ export const aEvento = (fila: FilaEvento, inscrito: boolean): Evento => ({
   inscrito,
 });
 
-/** Solo se reconocen los permisos del modelo. Lo demás se descarta. */
-export function aMentoria(fila: FilaMentoria): Mentoria {
-  const permisos = PERMISOS_MENTOR.filter((permiso) => fila.permissions[permiso] === true);
-  return {
-    id: fila.id,
-    mentorId: fila.mentor_user_id,
-    acompanadoId: fila.mentee_user_id,
-    estado:
-      fila.status === 'active' || fila.status === 'ended' || fila.status === 'rejected'
-        ? fila.status
-        : 'pending',
-    permisos,
-  };
-}
+export const aMentoria = (fila: FilaMentoria, nombre: string | null): Mentoria => ({
+  id: fila.id,
+  mentorId: fila.mentor_user_id,
+  acompanadoId: fila.mentee_user_id,
+  estado:
+    fila.status === 'active' || fila.status === 'ended' || fila.status === 'rejected'
+      ? fila.status
+      : 'pending',
+  nombre,
+});
 
-export function aComparticion(fila: FilaComparticion): Comparticion {
-  const destino =
-    fila.recipient_user_id !== null
-      ? ({ tipo: 'persona', id: fila.recipient_user_id } as const)
-      : fila.group_id !== null
-        ? ({ tipo: 'grupo', id: fila.group_id } as const)
-        : ({ tipo: 'iglesia', id: fila.church_id ?? '' } as const);
-
-  return {
-    id: fila.id,
-    peticionId: fila.prayer_id,
-    destino,
-    caducaEn: fila.expires_at,
-    revocadaEn: fila.revoked_at,
-  };
+/** Cómo se llaman estas personas. Quien no ha puesto nombre no está en el mapa. */
+export async function nombresPorPersona(
+  repositorio: RepositorioIglesia,
+  usuarioIds: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  const filas = await repositorio.nombresDe([...new Set(usuarioIds)]);
+  return new Map(
+    filas.flatMap(({ user_id, display_name }) =>
+      display_name === null ? [] : [[user_id, display_name] as const],
+    ),
+  );
 }
 
 // ── Pertenencia ──────────────────────────────────────────────────────────
@@ -154,12 +129,10 @@ export async function misIglesias(
   );
   const porId = new Map(iglesias.map((fila) => [fila.id, aIglesia(fila)]));
 
-  return membresias
-    .map((membresia) => {
-      const iglesia = porId.get(membresia.iglesiaId);
-      return iglesia === undefined ? null : { iglesia, membresia };
-    })
-    .filter((entrada): entrada is IglesiaConRol => entrada !== null);
+  return membresias.flatMap((membresia) => {
+    const iglesia = porId.get(membresia.iglesiaId);
+    return iglesia === undefined ? [] : [{ iglesia, membresia }];
+  });
 }
 
 export async function buscarIglesia(
@@ -174,35 +147,31 @@ export async function buscarIglesia(
   return fila === null ? null : aIglesia(fila);
 }
 
-/**
- * Solicita entrar.
- *
- * Queda pendiente: unirse no es unilateral y el rol lo asigna el liderazgo.
- * Si el cliente pudiera ponerse `active`, cualquiera se declararía miembro de
- * cualquier iglesia.
- */
-export async function solicitarIngreso(
-  repositorio: RepositorioIglesia,
-  parametros: { readonly iglesiaId: string; readonly usuarioId: string },
-): Promise<Membresia> {
-  return aMembresia(await repositorio.solicitarIngreso(parametros));
-}
-
-/** Abandonar. Es un derecho, no una petición: no necesita permiso de nadie. */
-export async function abandonarIglesia(
-  repositorio: RepositorioIglesia,
-  parametros: { readonly membresiaId: string; readonly usuarioId: string },
-): Promise<void> {
-  await repositorio.abandonar(parametros);
+function nombreValido(nombre: string): string {
+  const validado = esquemaNombre.safeParse(nombre);
+  if (!validado.success) {
+    throw errorApp(
+      'NOMBRE_INVALIDO',
+      validado.error.issues[0]?.message ?? 'iglesia.errores.nombreVacio',
+    );
+  }
+  return validado.data;
 }
 
 // ── Vida institucional ───────────────────────────────────────────────────
 
 export async function gruposDe(
   repositorio: RepositorioIglesia,
-  iglesiaId: string,
+  parametros: { readonly iglesiaId: string; readonly usuarioId: string },
 ): Promise<readonly Grupo[]> {
-  return (await repositorio.grupos(iglesiaId)).map(aGrupo);
+  const [grupos, mios] = await Promise.all([
+    repositorio.grupos(parametros.iglesiaId),
+    repositorio.misGrupos(parametros.usuarioId),
+  ]);
+  const porGrupo = new Map(
+    mios.map((fila) => [fila.group_id, { membresiaId: fila.id, dentro: fila.status === 'active' }]),
+  );
+  return grupos.map((fila) => aGrupo(fila, porGrupo.get(fila.id) ?? null));
 }
 
 export async function eventosDe(
@@ -217,143 +186,172 @@ export async function eventosDe(
   return eventos.map((fila) => aEvento(fila, inscrito.has(fila.id)));
 }
 
-export async function alternarInscripcion(
-  repositorio: RepositorioIglesia,
-  parametros: {
-    readonly eventoId: string;
-    readonly usuarioId: string;
-    readonly inscrito: boolean;
-  },
-): Promise<void> {
-  if (parametros.inscrito) {
-    await repositorio.anularInscripcion(parametros);
-  } else {
-    await repositorio.inscribirse(parametros);
-  }
-}
+// ── Acompañamiento ───────────────────────────────────────────────────────
 
-// ── Mentorías ────────────────────────────────────────────────────────────
+const laOtra = (fila: FilaMentoria, usuarioId: string): string =>
+  fila.mentor_user_id === usuarioId ? fila.mentee_user_id : fila.mentor_user_id;
 
+/** Los que están en marcha y los que esperan contestación. */
 export async function misMentorias(
   repositorio: RepositorioIglesia,
   usuarioId: string,
 ): Promise<readonly Mentoria[]> {
-  return (await repositorio.mentorias(usuarioId)).map(aMentoria);
+  const abiertas = (await repositorio.mentorias(usuarioId)).filter(
+    ({ status }) => status === 'active' || status === 'pending',
+  );
+  const nombres = await nombresPorPersona(
+    repositorio,
+    abiertas.map((fila) => laOtra(fila, usuarioId)),
+  );
+  return abiertas.map((fila) => aMentoria(fila, nombres.get(laOtra(fila, usuarioId)) ?? null));
 }
 
-export async function terminarMentoria(
+/** A quién se le puede pedir que acompañe: quien tiene un encargo en la iglesia. */
+export async function quienesPuedenAcompanar(
   repositorio: RepositorioIglesia,
-  parametros: { readonly mentoriaId: string; readonly usuarioId: string },
-): Promise<void> {
-  await repositorio.terminarMentoria(parametros);
+  parametros: { readonly iglesiaId: string; readonly usuarioId: string },
+): Promise<readonly Persona[]> {
+  return (await repositorio.quienesSirven(parametros.iglesiaId))
+    .filter((fila) => fila.user_id !== parametros.usuarioId)
+    .map((fila) => ({
+      usuarioId: fila.user_id,
+      nombre: fila.display_name,
+      rol: aRol(fila.role),
+    }));
 }
 
-/** Permisos que un mentor podría llegar a tener. La lista es cerrada. */
-export const permisosPosibles = (): readonly PermisoMentor[] => PERMISOS_MENTOR;
-
-// ── Compartir una petición ───────────────────────────────────────────────
-
-export interface DestinatarioComparticion {
-  readonly usuarioId: string;
-  readonly publicaBase64: string | null;
-}
-
-export interface ResultadoComparticion {
-  readonly compartidas: readonly Comparticion[];
-  /** Con quién no se pudo, por no tener clave publicada. Se dice, no se oculta. */
-  readonly sinClavePublica: readonly string[];
-}
+// ── Lo que toca contestar ────────────────────────────────────────────────
 
 /**
- * Comparte una petición con un conjunto de personas.
+ * Quien ha pedido entrar o que se le acompañe.
  *
- * Un sobre por persona (decisión 3 del servicio de compartición). El
- * contenido se sella aquí; el repositorio nunca ve texto en claro.
+ * El servidor solo enseña las solicitudes de lo que se lidera. Preguntar por las de
+ * una iglesia que no se lidera sería pedirle una lista vacía.
  */
-export async function compartirPeticion(
+export async function solicitudesPara(
   repositorio: RepositorioIglesia,
-  parametros: {
-    readonly usuarioId: string;
-    readonly peticionId: string;
-    readonly contenido: { readonly titulo: string; readonly detalle: string };
-    readonly destinatarios: readonly DestinatarioComparticion[];
-    readonly caducaEn?: string | null;
-  },
-): Promise<ResultadoComparticion> {
-  if (parametros.destinatarios.length === 0) {
-    throw errorApp('SIN_DESTINATARIOS', 'iglesia.errores.sinDestinatarios');
-  }
+  usuarioId: string,
+): Promise<readonly Solicitud[]> {
+  const lideradas = (await misIglesias(repositorio, usuarioId)).filter(
+    ({ membresia }) => membresia.estado === 'active' && esLiderazgo(membresia.rol),
+  );
+  const [deIglesia, deGrupo, mentorias] = await Promise.all([
+    Promise.all(
+      lideradas.map(async ({ iglesia }) =>
+        (await repositorio.solicitudesDeIngreso(iglesia.id))
+          .filter((fila) => fila.user_id !== usuarioId)
+          .map((fila): Solicitud => ({
+            id: fila.id,
+            clase: 'iglesia',
+            nombre: fila.display_name,
+            donde: iglesia.nombre,
+          })),
+      ),
+    ),
+    repositorio.solicitudesDeGrupo(usuarioId),
+    misMentorias(repositorio, usuarioId),
+  ]);
 
-  const contexto = contextoDeComparticion({
-    peticionId: parametros.peticionId,
-    propietarioId: parametros.usuarioId,
-  });
-  const contenido = JSON.stringify(parametros.contenido);
+  const [grupos, nombres] = await Promise.all([
+    repositorio.gruposPorId([...new Set(deGrupo.map((fila) => fila.group_id))]),
+    nombresPorPersona(
+      repositorio,
+      deGrupo.map((fila) => fila.user_id),
+    ),
+  ]);
+  const nombreDelGrupo = new Map(grupos.map((fila) => [fila.id, fila.name]));
 
-  const compartidas: Comparticion[] = [];
-  const sinClavePublica: string[] = [];
+  return [
+    ...deIglesia.flat(),
+    ...deGrupo.map((fila): Solicitud => ({
+      id: fila.id,
+      clase: 'grupo',
+      nombre: nombres.get(fila.user_id) ?? null,
+      donde: nombreDelGrupo.get(fila.group_id) ?? '',
+    })),
+    ...mentorias
+      .filter((una) => una.estado === 'pending' && una.mentorId === usuarioId)
+      .map(({ id, nombre }): Solicitud => ({ id, clase: 'acompanamiento', nombre, donde: '' })),
+  ];
+}
 
-  for (const destinatario of parametros.destinatarios) {
-    if (destinatario.publicaBase64 === null) {
-      // Nunca se degrada a subirlo sin cifrar: eso sería una fuga con forma
-      // de compatibilidad.
-      sinClavePublica.push(destinatario.usuarioId);
-      continue;
+// ── Lo que se puede hacer ────────────────────────────────────────────────
+
+/**
+ * Todo lo que se pulsa en Iglesia es lo mismo: pedirle una cosa al servidor y
+ * volver a mirar cómo ha quedado.
+ */
+export type AccionDeIglesia =
+  | { readonly hacer: 'pedirEntrar'; readonly iglesiaId: string; readonly nombre: string }
+  | { readonly hacer: 'cambiarNombre'; readonly membresiaId: string; readonly nombre: string }
+  /** Es un derecho, no una petición: no necesita permiso de nadie. */
+  | { readonly hacer: 'salir'; readonly membresiaId: string }
+  | { readonly hacer: 'pedirGrupo'; readonly grupoId: string }
+  | { readonly hacer: 'salirDelGrupo'; readonly membresiaId: string }
+  | { readonly hacer: 'apuntarse'; readonly eventoId: string }
+  | { readonly hacer: 'desapuntarse'; readonly eventoId: string }
+  | {
+      readonly hacer: 'pedirAcompanamiento';
+      readonly iglesiaId: string;
+      readonly mentorId: string;
     }
+  | { readonly hacer: 'terminarAcompanamiento'; readonly mentoriaId: string }
+  | {
+      readonly hacer: 'contestar';
+      readonly solicitud: Pick<Solicitud, 'id' | 'clase'>;
+      readonly aceptar: boolean;
+    };
 
-    const sobre = sellarPara({
-      publicaDestinoBase64: destinatario.publicaBase64,
-      contenido,
-      datosAsociados: contexto,
-    });
-
-    const fila = await repositorio.compartir({
-      peticionId: parametros.peticionId,
-      usuarioId: parametros.usuarioId,
-      destino: { tipo: 'persona', id: destinatario.usuarioId },
-      cargaCifrada: sobre.criptogramaBase64,
-      // La pública efímera viaja aquí: sin ella el sobre no se abre, y no es
-      // secreta.
-      claveEnvuelta: sobre.efimeraPublicaBase64,
-      nonce: sobre.nonceBase64,
-      ...(parametros.caducaEn === undefined ? {} : { caducaEn: parametros.caducaEn }),
-    });
-
-    compartidas.push(aComparticion(fila));
-  }
-
-  return { compartidas, sinClavePublica };
-}
-
-export async function comparticionesDe(
+export async function hacerEnLaIglesia(
   repositorio: RepositorioIglesia,
-  parametros: { readonly peticionId: string; readonly usuarioId: string },
-): Promise<readonly Comparticion[]> {
-  return (await repositorio.comparticionesDe(parametros)).map(aComparticion);
-}
-
-/** Revocar. Corta el acceso ya, sin esperar a ninguna caducidad. */
-export async function revocarComparticion(
-  repositorio: RepositorioIglesia,
-  parametros: { readonly comparticionId: string; readonly usuarioId: string },
+  usuarioId: string,
+  accion: AccionDeIglesia,
 ): Promise<void> {
-  await repositorio.revocar(parametros);
-}
-
-/**
- * Publica la clave pública de compartición del usuario.
- *
- * Se llama al abrir sesión. Sin ella nadie puede sellarle nada, y es idempotente:
- * la clave se deriva de la maestra, así que siempre es la misma.
- */
-export async function publicarClaveDeCompartir(
-  repositorio: RepositorioClavesComparticion,
-  parametros: { readonly usuarioId: string; readonly claveMaestra: Uint8Array },
-): Promise<ParDeClavesComparticion> {
-  const par = derivarParDeCompartir(parametros.claveMaestra);
-  await repositorio.publicar({
-    usuarioId: parametros.usuarioId,
-    publicaBase64: par.publicaBase64,
-  });
-  return par;
+  switch (accion.hacer) {
+    case 'pedirEntrar':
+      await repositorio.solicitarIngreso({
+        iglesiaId: accion.iglesiaId,
+        usuarioId,
+        nombre: nombreValido(accion.nombre),
+      });
+      return;
+    case 'cambiarNombre':
+      await repositorio.cambiarNombre({
+        membresiaId: accion.membresiaId,
+        usuarioId,
+        nombre: nombreValido(accion.nombre),
+      });
+      return;
+    case 'salir':
+      await repositorio.abandonar({ membresiaId: accion.membresiaId, usuarioId });
+      return;
+    case 'pedirGrupo':
+      await repositorio.pedirGrupo({ grupoId: accion.grupoId, usuarioId });
+      return;
+    case 'salirDelGrupo':
+      await repositorio.salirDelGrupo({ membresiaId: accion.membresiaId, usuarioId });
+      return;
+    case 'apuntarse':
+      await repositorio.inscribirse({ eventoId: accion.eventoId, usuarioId });
+      return;
+    case 'desapuntarse':
+      await repositorio.anularInscripcion({ eventoId: accion.eventoId, usuarioId });
+      return;
+    case 'pedirAcompanamiento':
+      await repositorio.pedirMentoria({
+        iglesiaId: accion.iglesiaId,
+        mentorId: accion.mentorId,
+        usuarioId,
+      });
+      return;
+    case 'terminarAcompanamiento':
+      await repositorio.terminarMentoria({ mentoriaId: accion.mentoriaId, usuarioId });
+      return;
+    case 'contestar': {
+      const { id, clase } = accion.solicitud;
+      if (clase === 'iglesia') await repositorio.responderIngreso(id, accion.aceptar);
+      else if (clase === 'grupo') await repositorio.responderGrupo(id, accion.aceptar);
+      else await repositorio.responderMentoria(id, accion.aceptar);
+    }
+  }
 }

@@ -5,79 +5,70 @@
 // conversaciones.** Quien duda de si unirse merece leerlo antes de decidir,
 // no después.
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
-import { Boton } from '@shared/components/Boton';
-import { CampoTexto } from '@shared/components/CampoTexto';
 import { Desplazable } from '@shared/components/Desplazable';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
-import { GrupoFilas } from '@shared/components/GrupoFilas';
-import { Insignia } from '@shared/components/Insignia';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { Renglon } from '@shared/components/Renglon';
 import { Seccion } from '@shared/components/Seccion';
-import { Superficie } from '@shared/components/Superficie';
-import { Texto } from '@shared/components/Texto';
-import { fechaYHoraLegible } from '@shared/i18n/fechas';
 import type { CargaFallida } from '@shared/errores/fallos';
-import { useTema } from '@shared/theme/ProveedorTema';
 
-import type { Evento, Grupo, Mentoria } from '../models/iglesia';
-import type { IglesiaConRol } from '../use-cases/gestionIglesia';
+import { Acompanamiento, type EleccionDeAcompanante } from '../components/Acompanamiento';
+import { EventosDeIglesia } from '../components/EventosDeIglesia';
+import { GruposDeIglesia } from '../components/GruposDeIglesia';
+import { MisIglesias } from '../components/MisIglesias';
+import { PeticionesRecibidas } from '../components/PeticionesRecibidas';
+import { SolicitudesPorContestar } from '../components/SolicitudesPorContestar';
+import { UnirsePorCodigo, type PropsUnirsePorCodigo } from '../components/UnirsePorCodigo';
+import type { Recibidas } from '../models/compartir';
+import type { Evento, Grupo, Mentoria, Solicitud } from '../models/iglesia';
+import type { AccionDeIglesia, IglesiaConRol } from '../use-cases/gestionIglesia';
 
 export interface PropsPantallaIglesia {
   readonly mias: readonly IglesiaConRol[];
+  readonly solicitudes: readonly Solicitud[];
+  /** Faltan mientras no se hayan podido traer. */
+  readonly recibidas?: Recibidas | undefined;
   readonly grupos: readonly Grupo[];
   readonly eventos: readonly Evento[];
   readonly mentorias: readonly Mentoria[];
+  readonly eleccion: EleccionDeAcompanante | null;
+  readonly unirse: Omit<PropsUnirsePorCodigo, 'trabajando'>;
   readonly usuarioId: string;
-  readonly codigo: string;
-  readonly encontrada: { readonly id: string; readonly nombre: string } | null;
-  readonly buscada: boolean;
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
-  /** Grupos, eventos o acompañamientos que no se han podido traer. */
+  /** Lo que no se ha podido traer. El resto sigue sirviendo. */
   readonly sinCargar?: CargaFallida | null;
   readonly cargando?: boolean;
   readonly trabajando?: boolean;
-  readonly alEscribirCodigo: (codigo: string) => void;
-  readonly alBuscar: () => void;
-  readonly alUnirse: (iglesiaId: string) => void;
-  readonly alAbandonar: (membresiaId: string) => void;
-  readonly alAlternarInscripcion: (eventoId: string, inscrito: boolean) => void;
-  readonly alTerminarMentoria: (mentoriaId: string) => void;
+  readonly alHacer: (accion: AccionDeIglesia, alSalirBien?: () => void) => void;
 }
 
 export function PantallaIglesia({
   mias,
+  solicitudes,
+  recibidas,
   grupos,
   eventos,
   mentorias,
+  eleccion,
+  unirse,
   usuarioId,
-  codigo,
-  encontrada,
-  buscada,
   fallo = null,
   sinCargar = null,
   cargando = false,
   trabajando = false,
-  alEscribirCodigo,
-  alBuscar,
-  alUnirse,
-  alAbandonar,
-  alAlternarInscripcion,
-  alTerminarMentoria,
+  alHacer,
 }: PropsPantallaIglesia) {
-  const { t, i18n } = useTranslation();
-  const tema = useTema();
+  const { t } = useTranslation();
 
   if (cargando) {
     return <PantallaBase titulo={t('iglesia.titulo')} mensajeCargando={t('iglesia.cargando')} />;
   }
 
-  const activas = mentorias.filter((mentoria) => mentoria.estado === 'active');
+  const dentro = mias.some(({ membresia }) => membresia.estado === 'active');
+  const acciones = { trabajando, alHacer };
 
   return (
     <PantallaBase titulo={t('iglesia.titulo')} fallo={fallo}>
@@ -86,61 +77,18 @@ export function PantallaIglesia({
         <Aviso icono="privacidad" texto={t('iglesia.garantia')} />
 
         {mias.length === 0 ? (
-          <EstadoVacio icono="iglesia" tinte="dorado" mensaje={t('iglesia.sinIglesia')} />
+          <>
+            {/* Con una encontrada estorba: la dejaría debajo de la barra. */}
+            {unirse.encontrada === null ? (
+              <EstadoVacio icono="iglesia" tinte="dorado" mensaje={t('iglesia.sinIglesia')} />
+            ) : null}
+            <UnirsePorCodigo {...unirse} trabajando={trabajando} />
+          </>
         ) : (
-          mias.map(({ iglesia, membresia }) => (
-            <Superficie key={iglesia.id} separacion="sm">
-              <Texto nivel="subtitulo">{iglesia.nombre}</Texto>
-              <Insignia
-                tinte={membresia.estado === 'active' ? 'oliva' : 'neutro'}
-                texto={`${t(`iglesia.roles.${membresia.rol}`)} · ${t(`iglesia.estados.${membresia.estado}`)}`}
-              />
-              {membresia.estado === 'pending' ? (
-                <Texto nivel="nota" tono="tenue">
-                  {t('iglesia.solicitudEnviada')}
-                </Texto>
-              ) : null}
-              <Boton
-                variante="texto"
-                destructivo
-                etiqueta={t('iglesia.abandonar')}
-                onPress={() => alAbandonar(membresia.id)}
-                deshabilitado={trabajando}
-              />
-            </Superficie>
-          ))
+          <MisIglesias mias={mias} {...acciones} />
         )}
 
-        <Superficie separacion="md">
-          <CampoTexto
-            etiqueta={t('iglesia.campoCodigo')}
-            value={codigo}
-            onChangeText={alEscribirCodigo}
-            autoCapitalize="none"
-          />
-          <Boton
-            variante="secundario"
-            icono="buscar"
-            etiqueta={t('iglesia.buscar')}
-            onPress={alBuscar}
-            deshabilitado={codigo.trim().length === 0 || trabajando}
-          />
-
-          {encontrada !== null ? (
-            <View style={{ gap: tema.espaciado.sm }}>
-              <Texto nivel="subtitulo">{encontrada.nombre}</Texto>
-              <Boton
-                etiqueta={t('iglesia.unirse')}
-                onPress={() => alUnirse(encontrada.id)}
-                cargando={trabajando}
-              />
-            </View>
-          ) : buscada ? (
-            <Texto nivel="nota" tono="secundario">
-              {t('iglesia.noEncontrada')}
-            </Texto>
-          ) : null}
-        </Superficie>
+        <SolicitudesPorContestar solicitudes={solicitudes} {...acciones} />
 
         {sinCargar === null ? null : (
           <Seccion titulo={t('iglesia.sinTraer')}>
@@ -148,90 +96,30 @@ export function PantallaIglesia({
           </Seccion>
         )}
 
-        {grupos.length === 0 ? null : (
-          <Seccion titulo={t('iglesia.grupos.titulo')}>
-            <GrupoFilas>
-              {grupos.map((grupo) => (
-                <Renglon
-                  key={grupo.id}
-                  icono="iglesia"
-                  tinte="dorado"
-                  titulo={grupo.nombre}
-                  detalle={t(`iglesia.grupos.tipos.${grupo.tipo}`)}
-                />
-              ))}
-            </GrupoFilas>
-          </Seccion>
-        )}
-
-        {eventos.length === 0 && sinCargar !== null ? null : (
-          <Seccion titulo={t('iglesia.eventos.titulo')}>
-            {eventos.length === 0 ? (
-              <Texto nivel="nota" tono="secundario">
-                {t('iglesia.eventos.sinEventos')}
-              </Texto>
-            ) : (
-              eventos.map((evento) => (
-                <Superficie key={evento.id} relleno="md" separacion="xs">
-                  <Renglon
-                    icono="calendario"
-                    titulo={evento.titulo}
-                    detalle={[fechaYHoraLegible(evento.comienzaEn, i18n.language), evento.lugar]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  />
-                  <Boton
-                    variante={evento.inscrito ? 'texto' : 'secundario'}
-                    etiqueta={
-                      evento.inscrito
-                        ? t('iglesia.eventos.anular')
-                        : t('iglesia.eventos.inscribirse')
-                    }
-                    onPress={() => alAlternarInscripcion(evento.id, evento.inscrito)}
-                    deshabilitado={trabajando}
-                  />
-                </Superficie>
-              ))
+        {dentro ? (
+          <>
+            {recibidas === undefined ? null : <PeticionesRecibidas {...recibidas} />}
+            <GruposDeIglesia grupos={grupos} {...acciones} />
+            {eventos.length === 0 && sinCargar !== null ? null : (
+              <EventosDeIglesia eventos={eventos} {...acciones} />
             )}
-          </Seccion>
-        )}
+          </>
+        ) : null}
 
-        {activas.length === 0 && sinCargar !== null ? null : (
-          <Seccion
-            titulo={t('iglesia.mentorias.titulo')}
-            descripcion={t('iglesia.mentorias.aviso')}
-          >
-            {activas.length === 0 ? (
-              <Texto nivel="nota" tono="secundario">
-                {t('iglesia.mentorias.sinMentorias')}
-              </Texto>
-            ) : (
-              activas.map((mentoria) => (
-                <Superficie key={mentoria.id} separacion="xs">
-                  <Texto nivel="subtitulo">
-                    {mentoria.mentorId === usuarioId
-                      ? t('iglesia.mentorias.comoMentor')
-                      : t('iglesia.mentorias.comoAcompanado')}
-                  </Texto>
-                  {/* Se enumera exactamente lo que alcanza. Sin permisos, se dice
-                    que no ve nada: es la respuesta que la gente necesita. */}
-                  <Texto nivel="nota" tono="secundario">
-                    {mentoria.permisos.length === 0
-                      ? t('iglesia.mentorias.sinPermisos')
-                      : mentoria.permisos
-                          .map((permiso) => t(`iglesia.mentorias.permisos.${permiso}`))
-                          .join(' · ')}
-                  </Texto>
-                  <Boton
-                    variante="texto"
-                    destructivo
-                    etiqueta={t('iglesia.mentorias.terminar')}
-                    onPress={() => alTerminarMentoria(mentoria.id)}
-                    deshabilitado={trabajando}
-                  />
-                </Superficie>
-              ))
-            )}
+        {/* Un acompañamiento de antes sigue a la vista aunque ya no se esté en la
+            iglesia: tiene que poder terminarse. */}
+        {mentorias.length > 0 || (dentro && sinCargar === null) ? (
+          <Acompanamiento
+            mentorias={mentorias}
+            usuarioId={usuarioId}
+            eleccion={eleccion}
+            {...acciones}
+          />
+        ) : null}
+
+        {mias.length === 0 ? null : (
+          <Seccion titulo={t('iglesia.otraIglesia')}>
+            <UnirsePorCodigo {...unirse} trabajando={trabajando} />
           </Seccion>
         )}
       </Desplazable>
