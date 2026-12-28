@@ -42,7 +42,9 @@
       "sermon_notes": "Seguir con la nota del sermón",
       "bible_notes": "Seguir con la nota de la Biblia",
       "reading_progress": "Seguir con lo que escribías del plan",
-      "spiritual_pulses": "Seguir con el pulso espiritual"
+      "spiritual_pulses": "Seguir con el pulso espiritual",
+      "habits": "Seguir con el hábito",
+      "sermon_actions": "Seguir con lo que te proponías"
     },
     "recuperado": "Esto es lo que estabas escribiendo. Todavía no está guardado.",
     "cambiado": "Esto es lo que estabas escribiendo, pero lo que ya tenías guardado ha cambiado después. Si guardas, se queda lo que ves aquí. Si sales sin guardar, se queda lo otro.",

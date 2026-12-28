@@ -10,7 +10,12 @@
 // las tres de la mañana recibe respuesta aunque no haya autorizado nada y
 // aunque no haya red.
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
+import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
+import { useFormulario } from '@modules/borradores/hooks/useFormulario';
+import { CLAVE_NUEVO, type AMedias } from '@modules/borradores/models/borrador';
 import type { ProveedorIa } from '@shared/services/ia/tipos';
 
 import {
@@ -20,6 +25,7 @@ import {
   useMensajes,
   useServicioIa,
 } from '../hooks/useIa';
+import { esquemaMensajeSinEnviar, type MensajeSinEnviar } from '../models/conversacion';
 import { esDemasiadoLargo } from '../use-cases/conversar';
 import { PantallaIa } from './PantallaIa';
 
@@ -28,16 +34,39 @@ export interface PropsIaContenedor {
   readonly proveedor?: ProveedorIa;
 }
 
-export function IaContenedor({ proveedor }: PropsIaContenedor = {}) {
+export function IaContenedor(props: PropsIaContenedor = {}) {
+  const { t } = useTranslation();
+  return (
+    <FormularioAbierto
+      tipo="ai_messages"
+      clave={CLAVE_NUEVO}
+      esquema={esquemaMensajeSinEnviar}
+      titulo={t('ia.titulo')}
+      // Quien pide ayuda tiene que poder escribir aunque no se pueda leer nada.
+      siFalla={<Conversar {...props} />}
+    >
+      {({ aMedias }) => <Conversar {...props} aMedias={aMedias} />}
+    </FormularioAbierto>
+  );
+}
+
+function Conversar({
+  proveedor,
+  aMedias,
+}: PropsIaContenedor & { readonly aMedias?: AMedias<MensajeSinEnviar> }) {
   const [conversacionId, setConversacionId] = useState<string | null>(null);
-  const [borrador, setBorrador] = useState('');
+  const formulario = useFormulario<MensajeSinEnviar>({
+    partida: { texto: '' },
+    esNuevo: true,
+    aMedias,
+  });
+  const { texto } = formulario.valores;
   const [autorizado, setAutorizado] = useState(false);
   const [confirmandoBorrado, setConfirmandoBorrado] = useState(false);
 
-  const servicio = useServicioIa(autorizado, proveedor);
   const conversaciones = useConversaciones();
   const mensajes = useMensajes(conversacionId);
-  const enviar = useEnviarMensaje({ servicio, conversacionId });
+  const enviar = useEnviarMensaje({ servicioCon: useServicioIa(proveedor), conversacionId });
   const borrar = useBorrarMemoria();
 
   return (
@@ -45,34 +74,44 @@ export function IaContenedor({ proveedor }: PropsIaContenedor = {}) {
       mensajes={mensajes.data ?? []}
       conversaciones={conversaciones.data ?? []}
       conversacionId={conversacionId}
-      borrador={borrador}
+      borrador={texto}
+      // Lo recuperado está en el campo y se explica solo. Lo que no se abre, no.
+      avisoDeBorrador={
+        formulario.aviso === 'ilegible' ? <AvisoDeBorrador formulario={formulario} /> : null
+      }
       autorizado={autorizado}
       cargando={mensajes.isPending}
       pensando={enviar.isPending}
-      demasiadoLargo={esDemasiadoLargo(borrador)}
+      demasiadoLargo={esDemasiadoLargo(texto)}
       falloAlCargar={mensajes.isError || conversaciones.isError}
       falloAlEnviar={enviar.isError}
       falloAlBorrar={borrar.isError}
       sinGuardar={enviar.data?.sinGuardar ?? null}
       borrando={borrar.isPending}
       confirmandoBorrado={confirmandoBorrado}
-      alEscribir={setBorrador}
+      alEscribir={(escrito) => formulario.cambiar({ texto: escrito })}
       alEnviar={() => {
-        if (borrador.trim().length === 0) return;
+        if (texto.trim().length === 0) return;
         // El borrador se limpia solo cuando el mensaje quedó guardado. Si algo
         // falla, lo escrito sigue en el campo.
-        enviar.mutate(borrador, {
-          onSuccess: (resultado) => {
-            setConversacionId(resultado.conversacionId);
-            if (resultado.pregunta !== null) setBorrador('');
+        enviar.mutate(
+          { texto, autorizado },
+          {
+            onSuccess: (resultado) => {
+              setConversacionId(resultado.conversacionId);
+              if (resultado.pregunta !== null) formulario.cambiar({ texto: '' });
+            },
           },
-        });
+        );
       }}
       alReintentarCarga={() => {
         void mensajes.refetch();
         void conversaciones.refetch();
       }}
-      alAutorizar={() => setAutorizado(true)}
+      alAutorizar={() => {
+        setAutorizado(true);
+        enviar.mutate({ texto: null, autorizado: true });
+      }}
       alAbrirConversacion={(id) => {
         // Lo que se estaba escribiendo se queda en el campo. Lo que no se pudo
         // guardar era de la otra conversación.

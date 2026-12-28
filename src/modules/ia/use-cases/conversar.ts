@@ -42,6 +42,7 @@ export interface ResultadoEnvio {
   readonly conversacionId: string | null;
   /** `null` si no se pudo guardar: lo escrito tiene que seguir en el campo. */
   readonly pregunta: Mensaje | null;
+  /** `null` si no se pudo guardar, o si falta el permiso para pedirla. */
   readonly respuesta: Mensaje | null;
   /**
    * Lo que se contestó y no se pudo guardar. Se enseña igual: quien ha pedido
@@ -50,12 +51,9 @@ export interface ResultadoEnvio {
   readonly sinGuardar: RespuestaAsistente | null;
 }
 
-export interface ParametrosEnvio {
+export interface ParametrosRespuesta {
   readonly repositorio: RepositorioIa;
   readonly servicio: ServicioIa;
-  /** `null` abre una conversación nueva con el título deducido del mensaje. */
-  readonly conversacionId: string | null;
-  readonly texto: string;
   /**
    * Respaldo cuando el servicio falla de forma inesperada.
    *
@@ -65,14 +63,6 @@ export interface ParametrosEnvio {
    * eso» culparía a la pregunta de un fallo nuestro.
    */
   readonly textoRespaldo: string;
-  /**
-   * Qué contestar cuando falta el permiso de envío.
-   *
-   * Tiene texto propio porque decir «prefiero no responder a eso» cuando lo
-   * que falta es un permiso haría creer a la persona que su pregunta estaba
-   * mal. No lo estaba.
-   */
-  readonly textoSinAutorizacion: string;
 }
 
 /**
@@ -83,21 +73,73 @@ export interface ParametrosEnvio {
 export const esDemasiadoLargo = (texto: string): boolean =>
   texto.trim().length > MAXIMO_CARACTERES && !hayCrisis(texto);
 
-/** Pregunta al servicio. Si algo va mal, la respuesta es que no la hay. */
+/**
+ * Pregunta al servicio. Si algo va mal, la respuesta es que no la hay.
+ *
+ * `null` si falta el permiso de envío. No es una respuesta: la pregunta se queda sin
+ * contestar hasta que se dé, y entonces se contesta sin tener que repetirla.
+ */
 async function contestar(
-  { servicio, textoRespaldo, textoSinAutorizacion }: ParametrosEnvio,
+  { servicio, textoRespaldo }: ParametrosRespuesta,
   mensajes: () => Promise<readonly MensajeIa[]>,
-): Promise<RespuestaAsistente> {
+): Promise<RespuestaAsistente | null> {
   try {
     return await servicio.responder(await mensajes());
   } catch (causa) {
-    const sinPermiso = esErrorApp(causa) && causa.codigo === 'IA_SIN_AUTORIZACION';
-    return {
-      texto: sinPermiso ? textoSinAutorizacion : textoRespaldo,
-      origen: sinPermiso ? 'filtrada' : 'sinServicio',
-      categoriaSeguridad: null,
-    };
+    if (esErrorApp(causa) && causa.codigo === 'IA_SIN_AUTORIZACION') return null;
+    return { texto: textoRespaldo, origen: 'sinServicio', categoriaSeguridad: null };
   }
+}
+
+type Contestado = Pick<ResultadoEnvio, 'respuesta' | 'sinGuardar'>;
+
+/** Contesta a lo último de una conversación y lo guarda en ella. */
+async function contestarEn(
+  conversacionId: string,
+  parametros: ParametrosRespuesta,
+  mensajes: () => Promise<readonly MensajeIa[]>,
+): Promise<Contestado> {
+  const contestacion = await contestar(parametros, mensajes);
+  if (contestacion === null) return { respuesta: null, sinGuardar: null };
+  try {
+    const respuesta = await parametros.repositorio.anotarMensaje({
+      conversacionId,
+      rol: 'asistente',
+      texto: contestacion.texto,
+      categoriaSeguridad: contestacion.categoriaSeguridad,
+    });
+    return { respuesta, sinGuardar: null };
+  } catch {
+    // La aplicación pudo bloquearse mientras se esperaba, y sin claves no se
+    // guarda nada. La pregunta sí está: no hay que volver a escribirla.
+    return { respuesta: null, sinGuardar: contestacion };
+  }
+}
+
+const deLaConversacion = (mensajes: readonly Mensaje[]): readonly MensajeIa[] =>
+  mensajes.map(({ rol, texto }) => ({ rol, texto }));
+
+/**
+ * Contesta a lo que se preguntó antes de dar el permiso de envío.
+ *
+ * Si lo último ya es una respuesta no hace nada. Nunca falla: sin poder leer la
+ * conversación no se sabe si hay algo que contestar, y quien solo daba el permiso no
+ * ha pedido más.
+ */
+export async function contestarLoPendiente(
+  parametros: ParametrosRespuesta & { readonly conversacionId: string },
+): Promise<Contestado> {
+  const { repositorio, conversacionId } = parametros;
+  const mensajes = await repositorio.mensajesDe(conversacionId).catch(() => []);
+  return mensajes.at(-1)?.rol === 'usuario'
+    ? contestarEn(conversacionId, parametros, async () => deLaConversacion(mensajes))
+    : { respuesta: null, sinGuardar: null };
+}
+
+export interface ParametrosEnvio extends ParametrosRespuesta {
+  /** `null` abre una conversación nueva con el título deducido del mensaje. */
+  readonly conversacionId: string | null;
+  readonly texto: string;
 }
 
 /**
@@ -140,27 +182,12 @@ export async function enviarMensaje(parametros: ParametrosEnvio): Promise<Result
     };
   }
 
-  const contestacion = await contestar(
+  const contestado = await contestarEn(
+    conversacionId,
     parametros,
-    urgente
-      ? soloEste
-      : async () =>
-          (await repositorio.mensajesDe(conversacionId)).map(({ rol, texto }) => ({ rol, texto })),
+    urgente ? soloEste : async () => deLaConversacion(await repositorio.mensajesDe(conversacionId)),
   );
-
-  try {
-    const respuesta = await repositorio.anotarMensaje({
-      conversacionId,
-      rol: 'asistente',
-      texto: contestacion.texto,
-      categoriaSeguridad: contestacion.categoriaSeguridad,
-    });
-    return { conversacionId, pregunta, respuesta, sinGuardar: null };
-  } catch {
-    // La aplicación pudo bloquearse mientras se esperaba, y sin claves no se
-    // guarda nada. La pregunta sí está: no hay que volver a escribirla.
-    return { conversacionId, pregunta, respuesta: null, sinGuardar: contestacion };
-  }
+  return { conversacionId, pregunta, ...contestado };
 }
 
 /**

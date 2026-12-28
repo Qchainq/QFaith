@@ -23,8 +23,8 @@ export type InicioParamList = {
   Portada: undefined;
   Busqueda: undefined;
   Diario: ParametrosDeEscritura | undefined;
-  /** Aquí, el hábito del que hablaba el aviso que se ha tocado. */
-  Habitos: ParametrosDeEscritura | undefined;
+  /** O algo a medias, o el hábito del que hablaba el aviso que se ha tocado. */
+  Habitos: ParametrosDeEscritura | { readonly delAviso: string } | undefined;
   Biblioteca: undefined;
   Memorial: ParametrosDeEscritura | undefined;
   Iglesia: undefined;

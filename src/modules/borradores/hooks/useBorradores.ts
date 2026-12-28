@@ -6,7 +6,7 @@ import { useSincronizacion } from '@modules/sincronizacion/services/contextoSinc
 import type { PorSeguir } from '@shared/navigation/tipos';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
-import type { Pendiente } from '../models/borrador';
+import type { LugarDeBorrador } from '../models/borrador';
 import {
   crearRepositorioBorradores,
   type RepositorioBorradores,
@@ -14,7 +14,7 @@ import {
 
 export const clavesConsulta = {
   pendientes: (usuarioId: string) => ['borradores', usuarioId, 'pendientes'] as const,
-  formulario: (usuarioId: string, { tipo, clave }: Pendiente) =>
+  formulario: (usuarioId: string, { tipo, clave }: LugarDeBorrador) =>
     ['borradores', usuarioId, 'formulario', tipo, clave] as const,
 };
 

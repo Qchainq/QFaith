@@ -15,6 +15,9 @@ export const TIPOS_CON_BORRADOR = [
   'bible_notes',
   'reading_progress',
   'spiritual_pulses',
+  'habits',
+  'sermon_actions',
+  'ai_messages',
 ] as const satisfies readonly TipoContenido[];
 
 export type TipoConBorrador = (typeof TIPOS_CON_BORRADOR)[number];
@@ -25,11 +28,21 @@ export const tieneBorrador = (tipo: string): tipo is TipoConBorrador =>
 /** Con qué se abre el formulario de algo que todavía no existe. */
 export const CLAVE_NUEVO = 'nuevo';
 
-/** Un formulario que se quedó a medias. No dice qué hay escrito en él. */
-export interface Pendiente {
+/** De qué formulario es un borrador. No dice qué hay escrito en él. */
+export interface LugarDeBorrador {
   readonly tipo: TipoConBorrador;
   /** El identificador del registro que se editaba, o la clave de uno nuevo. */
   readonly clave: string;
+}
+
+/**
+ * Un formulario que se quedó a medias, y que Inicio ofrece terminar.
+ *
+ * El mensaje a la IA no: dejarlo sin enviar es lo normal, su campo está siempre a la
+ * vista y recordárselo a alguien sería empujar a hablar con ella.
+ */
+export interface Pendiente extends LugarDeBorrador {
+  readonly tipo: Exclude<TipoConBorrador, 'ai_messages'>;
 }
 
 export interface ContenidoBorrador<V> {

@@ -133,6 +133,8 @@ it('lista lo que hay a medias, lo último primero, y solo de lo que sabe abrir',
   await dejar('prayers', 'nuevo', 1);
   await dejar('de_otra_version', 'nuevo', 2);
   await dejar('journal_entries', 'a', 3);
+  // Un mensaje sin enviar no es algo que haya que terminar.
+  await dejar('ai_messages', 'nuevo', 4);
 
   expect(await repositorioDe().listar()).toEqual([
     { tipo: 'journal_entries', clave: 'a' },

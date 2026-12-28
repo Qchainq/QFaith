@@ -4,7 +4,7 @@
 // punto del módulo donde aparece un proveedor, y ni siquiera es un SDK: es la
 // función Edge, que es la que guarda la credencial.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
@@ -17,9 +17,11 @@ import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioC
 import { crearRepositorioIa, type RepositorioIa } from '../repositories/repositorioIa';
 import {
   borrarMemoria,
+  contestarLoPendiente,
   enviarMensaje,
   listarConversaciones,
   listarMensajes,
+  type ResultadoEnvio,
 } from '../use-cases/conversar';
 
 export const clavesConsulta = {
@@ -45,17 +47,19 @@ export function useRepositorioIa(): RepositorioIa {
 }
 
 /**
- * Servicio de IA listo para usar.
+ * Cómo construir el servicio de IA.
  *
  * `autorizadoEnviar` llega desde la pantalla, no de una configuración global:
  * el permiso es por conversación y por sesión, no una casilla que alguien
  * marcó una vez y olvidó.
  */
-export function useServicioIa(autorizadoEnviar: boolean, proveedor?: ProveedorIa): ServicioIa {
+export function useServicioIa(
+  proveedor: ProveedorIa | undefined,
+): (autorizadoEnviar: boolean) => ServicioIa {
   const { t } = useTranslation();
 
-  return useMemo(
-    () =>
+  return useCallback(
+    (autorizadoEnviar) =>
       crearServicioIa({
         proveedor: proveedor ?? crearProveedorEdge({ proveerToken: tokenAcceso }),
         textos: {
@@ -66,7 +70,7 @@ export function useServicioIa(autorizadoEnviar: boolean, proveedor?: ProveedorIa
         },
         autorizadoEnviar,
       }),
-    [autorizadoEnviar, proveedor, t],
+    [proveedor, t],
   );
 }
 
@@ -98,24 +102,35 @@ function useRefrescoDeIa() {
   };
 }
 
+export interface Envio {
+  /** `null` para que se conteste a lo que ya se había preguntado. */
+  readonly texto: string | null;
+  readonly autorizado: boolean;
+}
+
 export function useEnviarMensaje(parametros: {
-  readonly servicio: ServicioIa;
+  readonly servicioCon: (autorizadoEnviar: boolean) => ServicioIa;
   readonly conversacionId: string | null;
 }) {
   const repositorio = useRepositorioIa();
   const refrescar = useRefrescoDeIa();
   const { t } = useTranslation();
+  const { servicioCon, conversacionId } = parametros;
 
   return useMutation({
-    mutationFn: (texto: string) =>
-      enviarMensaje({
+    mutationFn: async ({ texto, autorizado }: Envio): Promise<ResultadoEnvio> => {
+      const comun = {
         repositorio,
-        servicio: parametros.servicio,
-        conversacionId: parametros.conversacionId,
-        texto,
+        servicio: servicioCon(autorizado),
         textoRespaldo: t('ia.sinServicio'),
-        textoSinAutorizacion: t('ia.errores.sinAutorizacion'),
-      }),
+      };
+      if (texto !== null) return enviarMensaje({ ...comun, conversacionId, texto });
+      const contestado =
+        conversacionId === null
+          ? { respuesta: null, sinGuardar: null }
+          : await contestarLoPendiente({ ...comun, conversacionId });
+      return { conversacionId, pregunta: null, ...contestado };
+    },
     // También si falla: puede haberse guardado una parte.
     onSettled: refrescar,
   });

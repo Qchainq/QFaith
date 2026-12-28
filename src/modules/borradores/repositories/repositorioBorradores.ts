@@ -18,6 +18,7 @@ import {
   tieneBorrador,
   type ContenidoBorrador,
   type LecturaBorrador,
+  type LugarDeBorrador,
   type Pendiente,
   type TipoConBorrador,
 } from '../models/borrador';
@@ -53,14 +54,16 @@ export function crearRepositorioBorradores(dependencias: DependenciasBorradores)
     entidadId: clave,
   });
 
-  /** Lo que quedó a medias, lo más reciente primero. */
+  /** Lo que quedó a medias y se ofrece terminar, lo más reciente primero. */
   async function listar(): Promise<readonly Pendiente[]> {
     const borradores = await porTurno(() => almacen.listarBorradores());
-    return borradores.flatMap(({ tipo, clave }) => (tieneBorrador(tipo) ? [{ tipo, clave }] : []));
+    return borradores.flatMap(({ tipo, clave }) =>
+      tieneBorrador(tipo) && tipo !== 'ai_messages' ? [{ tipo, clave }] : [],
+    );
   }
 
   async function leer<V>(
-    { tipo, clave }: Pendiente,
+    { tipo, clave }: LugarDeBorrador,
     esquema: z.ZodType<V>,
   ): Promise<LecturaBorrador<V>> {
     const guardado = await porTurno(() => almacen.obtenerBorrador(tipo, clave));
@@ -89,7 +92,7 @@ export function crearRepositorioBorradores(dependencias: DependenciasBorradores)
   }
 
   async function guardar<V>(
-    { tipo, clave }: Pendiente,
+    { tipo, clave }: LugarDeBorrador,
     contenido: ContenidoBorrador<V>,
   ): Promise<void> {
     // Se cierra antes de esperar turno: para entonces la aplicación puede
@@ -104,7 +107,7 @@ export function crearRepositorioBorradores(dependencias: DependenciasBorradores)
     await porTurno(() => almacen.guardarBorrador({ tipo, clave, sobre, guardadoEn }));
   }
 
-  async function quitar({ tipo, clave }: Pendiente): Promise<void> {
+  async function quitar({ tipo, clave }: LugarDeBorrador): Promise<void> {
     await porTurno(() => almacen.quitarBorrador(tipo, clave));
   }
 

@@ -1,5 +1,6 @@
 // Lo que decide el caso de uso: el orden en que se guardan las cosas.
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
+import { ErrorApp } from '@shared/errores/erroresApp';
 import {
   crearClaveContenido,
   derivarClaves,
@@ -11,7 +12,12 @@ import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizac
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 
 import { crearRepositorioIa } from '../repositories/repositorioIa';
-import { enviarMensaje, esDemasiadoLargo, listarConversaciones } from '../use-cases/conversar';
+import {
+  contestarLoPendiente,
+  enviarMensaje,
+  esDemasiadoLargo,
+  listarConversaciones,
+} from '../use-cases/conversar';
 
 const USUARIO = 'usuario-1';
 
@@ -34,7 +40,7 @@ function montar() {
   });
 }
 
-const TEXTOS = { textoRespaldo: 'respaldo', textoSinAutorizacion: 'falta permiso' };
+const TEXTOS = { textoRespaldo: 'respaldo' };
 
 const servicioQueResponde = (texto: string): ServicioIa => ({
   responder: async () => ({ texto, origen: 'proveedor', categoriaSeguridad: null }),
@@ -233,5 +239,69 @@ describe('lo que no cabe en un envío', () => {
 
   it('a quien pide ayuda no se le pide que abrevie', () => {
     expect(esDemasiadoLargo(`${'a '.repeat(MAXIMO_CARACTERES)} quiero morirme`)).toBe(false);
+  });
+});
+
+describe('sin el permiso de envío', () => {
+  const sinPermiso: ServicioIa = {
+    responder: async () => {
+      throw new ErrorApp({
+        codigo: 'IA_SIN_AUTORIZACION',
+        categoria: 'permisos',
+        claveMensaje: 'ia.errores.sinAutorizacion',
+        puedeReintentarse: false,
+      });
+    },
+  };
+  const preguntar = (repositorio: ReturnType<typeof montar>) =>
+    enviarMensaje({
+      repositorio,
+      servicio: sinPermiso,
+      conversacionId: null,
+      texto: 'Primera pregunta',
+      ...TEXTOS,
+    });
+
+  it('la pregunta se guarda y se queda sin contestar', async () => {
+    const repositorio = montar();
+
+    const { conversacionId, ...resultado } = await preguntar(repositorio);
+
+    expect(resultado).toMatchObject({ respuesta: null, sinGuardar: null });
+    expect(await repositorio.mensajesDe(conversacionId ?? '')).toHaveLength(1);
+  });
+
+  it('con él se contesta, con todo lo dicho hasta entonces y una sola vez', async () => {
+    const repositorio = montar();
+    const { conversacionId } = await preguntar(repositorio);
+    const responder = jest.fn(servicioQueResponde('claro').responder);
+    const contestar = () =>
+      contestarLoPendiente({
+        repositorio,
+        servicio: { responder },
+        conversacionId: conversacionId ?? '',
+        ...TEXTOS,
+      });
+
+    expect((await contestar()).respuesta?.texto).toBe('claro');
+    expect(responder).toHaveBeenCalledWith([{ rol: 'usuario', texto: 'Primera pregunta' }]);
+
+    expect(await contestar()).toEqual({ respuesta: null, sinGuardar: null });
+    expect(responder).toHaveBeenCalledTimes(1);
+    expect(await repositorio.mensajesDe(conversacionId ?? '')).toHaveLength(2);
+  });
+
+  it('si no se puede leer la conversación, no se pregunta a nadie ni falla', async () => {
+    const responder = jest.fn();
+
+    expect(
+      await contestarLoPendiente({
+        repositorio: { ...montar(), mensajesDe: jest.fn().mockRejectedValue(new Error('roto')) },
+        servicio: { responder },
+        conversacionId: 'conversacion-1',
+        ...TEXTOS,
+      }),
+    ).toEqual({ respuesta: null, sinGuardar: null });
+    expect(responder).not.toHaveBeenCalled();
   });
 });

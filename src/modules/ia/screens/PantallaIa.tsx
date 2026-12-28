@@ -9,6 +9,7 @@
 //      que explica exactamente qué sale del dispositivo y qué no.
 //   3. **Borrar la memoria está aquí**, no enterrado en ajustes (Documento 6:
 //      la opción debe ser visible y funcionar de verdad).
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, View } from 'react-native';
 
@@ -36,6 +37,8 @@ export interface PropsPantallaIa {
   readonly conversaciones: readonly Conversacion[];
   readonly conversacionId: string | null;
   readonly borrador: string;
+  /** Que había algo escrito y no se puede abrir. */
+  readonly avisoDeBorrador?: ReactNode;
   readonly autorizado: boolean;
   readonly cargando?: boolean;
   readonly pensando?: boolean;
@@ -63,6 +66,7 @@ export function PantallaIa({
   conversaciones,
   conversacionId,
   borrador,
+  avisoDeBorrador = null,
   autorizado,
   cargando = false,
   pensando = false,
@@ -193,6 +197,7 @@ export function PantallaIa({
       />
 
       <View style={{ gap: tema.espaciado.sm, paddingTop: tema.espaciado.sm }}>
+        {avisoDeBorrador}
         {falloAlEnviar ? <Aviso clase="error" texto={t('ia.errores.envio')} /> : null}
         <CampoTexto
           etiqueta={t('ia.campoMensaje')}

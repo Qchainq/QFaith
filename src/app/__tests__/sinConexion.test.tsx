@@ -725,7 +725,7 @@ it('un recordatorio se pone, se cambia sin red y desaparece al salir', async () 
   const primera = abrirDesdeCero();
   fireEvent.press(await screen.findByRole('button', { name: 'Hábitos' }));
   fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
-  fireEvent.changeText(screen.getByLabelText(/Qué quieres cultivar/), 'Leer');
+  fireEvent.changeText(await screen.findByLabelText(/Qué quieres cultivar/), 'Leer');
   fireEvent(screen.getByLabelText('Recordármelo'), 'valueChange', true);
   fireEvent.press(await screen.findByRole('button', { name: 'Encender los avisos' }));
   await screen.findByText(/el teléfono te pedirá permiso/);
@@ -755,7 +755,7 @@ describe('tocar el aviso de un hábito', () => {
     fireEvent.press(await screen.findByRole('button', { name: 'Hábitos' }));
     for (const titulo of ['Leer', 'Orar']) {
       fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
-      fireEvent.changeText(screen.getByLabelText(/Qué quieres cultivar/), titulo);
+      fireEvent.changeText(await screen.findByLabelText(/Qué quieres cultivar/), titulo);
       fireEvent(screen.getByLabelText('Recordármelo'), 'valueChange', true);
       const encender = screen.queryByRole('button', { name: 'Encender los avisos' });
       if (encender !== null) fireEvent.press(encender);

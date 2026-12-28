@@ -1,7 +1,9 @@
 // Crear o editar un hábito.
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
+import { useFormulario } from '@modules/borradores/hooks/useFormulario';
+import type { AMedias } from '@modules/borradores/models/borrador';
 import { AccionesFormulario } from '@shared/components/AccionesFormulario';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Opciones } from '@shared/components/Opciones';
@@ -10,7 +12,6 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { useIntento } from '@shared/errores/fallos';
 import { repeticionDeHabito } from '@modules/notificaciones/use-cases/recordatoriosDeHabitos';
 import { leerHora } from '@shared/services/notificaciones/programacion';
-import { useHayCambios } from '@shared/navigation/salida';
 
 import {
   CATEGORIAS_HABITO,
@@ -18,7 +19,7 @@ import {
   FRECUENCIAS,
   type BorradorHabito,
   type CategoriaHabito,
-  type Frecuencia,
+  type FormularioHabito,
   type Habito,
 } from '../models/habito';
 import { SeccionRecordatorio, type AvisosDelFormulario } from './SeccionRecordatorio';
@@ -28,6 +29,8 @@ const HORA_PROPUESTA = '08:00';
 
 export interface PropsPantallaHabito {
   readonly habito?: Habito;
+  /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
+  readonly aMedias?: AMedias<FormularioHabito>;
   readonly guardando?: boolean;
   readonly avisos: AvisosDelFormulario;
   readonly alGuardar: (borrador: BorradorHabito) => Promise<void>;
@@ -37,6 +40,7 @@ export interface PropsPantallaHabito {
 
 export function PantallaHabito({
   habito,
+  aMedias,
   guardando = false,
   avisos,
   alGuardar,
@@ -45,14 +49,21 @@ export function PantallaHabito({
 }: PropsPantallaHabito) {
   const { t } = useTranslation();
 
-  const [titulo, setTitulo] = useState(habito?.titulo ?? '');
-  const [descripcion, setDescripcion] = useState(habito?.descripcion ?? '');
-  const [categoria, setCategoria] = useState<CategoriaHabito | null>(habito?.categoria ?? null);
-  const [frecuencia, setFrecuencia] = useState<Frecuencia>(habito?.frecuencia ?? 'daily');
-  const [recordar, setRecordar] = useState(habito?.recordatorioActivo ?? false);
-  const [hora, setHora] = useState(habito?.horaRecordatorio ?? HORA_PROPUESTA);
+  const formulario = useFormulario<FormularioHabito>({
+    partida: {
+      titulo: habito?.titulo ?? '',
+      descripcion: habito?.descripcion ?? '',
+      categoria: habito?.categoria ?? null,
+      frecuencia: habito?.frecuencia ?? 'daily',
+      recordar: habito?.recordatorioActivo ?? false,
+      hora: habito?.horaRecordatorio ?? HORA_PROPUESTA,
+    },
+    esNuevo: habito === undefined,
+    aMedias,
+  });
+  const { valores, cambiar, sinGuardar, descartar } = formulario;
+  const { titulo, descripcion, categoria, frecuencia, recordar, hora } = valores;
   const { error, intentar } = useIntento();
-  const sinGuardar = useHayCambios({ titulo, descripcion, categoria, frecuencia, recordar, hora });
 
   // Lo mismo que se guardará, para decir antes de guardar cuándo va a sonar.
   const programado = {
@@ -77,6 +88,7 @@ export function PantallaHabito({
         // Apagado, una hora a medio escribir no puede impedir guardar.
         horaRecordatorio: recordar ? leerHora(hora) : (habito?.horaRecordatorio ?? null),
       });
+      await descartar();
     }, 'errores.guardar');
 
   return (
@@ -84,18 +96,20 @@ export function PantallaHabito({
       titulo={habito === undefined ? t('habitos.nuevo') : t('habitos.editar')}
       alVolver={alCancelar}
       sinGuardar={sinGuardar}
+      alDescartar={() => void descartar()}
     >
       <Desplazable separacion="ml">
+        <AvisoDeBorrador formulario={formulario} />
         <CampoTexto
           etiqueta={t('habitos.campoTitulo')}
           value={titulo}
-          onChangeText={setTitulo}
+          onChangeText={(escrito) => cambiar({ titulo: escrito })}
           autoCapitalize="sentences"
         />
         <CampoTexto
           etiqueta={t('habitos.campoDescripcion')}
           value={descripcion}
-          onChangeText={setDescripcion}
+          onChangeText={(escrito) => cambiar({ descripcion: escrito })}
           multiline
           numberOfLines={3}
           autoCapitalize="sentences"
@@ -107,7 +121,7 @@ export function PantallaHabito({
             etiqueta: t(`habitos.frecuencias.${valor}`),
           }))}
           valor={frecuencia}
-          alElegir={setFrecuencia}
+          alElegir={(elegida) => cambiar({ frecuencia: elegida })}
         />
         <Opciones<CategoriaHabito | null>
           titulo={t('habitos.campoCategoria')}
@@ -119,7 +133,7 @@ export function PantallaHabito({
             })),
           ]}
           valor={categoria}
-          alElegir={setCategoria}
+          alElegir={(elegida) => cambiar({ categoria: elegida })}
         />
 
         <SeccionRecordatorio
@@ -129,8 +143,8 @@ export function PantallaHabito({
           repeticion={repeticionDeHabito(programado)}
           avisos={avisos}
           situacion={avisos.situacionDe(programado)}
-          alCambiarActivo={setRecordar}
-          alCambiarHora={setHora}
+          alCambiarActivo={(activo) => cambiar({ recordar: activo })}
+          alCambiarHora={(escrita) => cambiar({ hora: escrita })}
         />
 
         <AccionesFormulario
@@ -146,7 +160,11 @@ export function PantallaHabito({
               ? undefined
               : {
                   etiqueta: t('habitos.eliminar'),
-                  alPulsar: () => void intentar(() => alEliminar(habito.id), 'errores.eliminar'),
+                  alPulsar: () =>
+                    void intentar(async () => {
+                      await alEliminar(habito.id);
+                      await descartar();
+                    }, 'errores.eliminar'),
                 }
           }
         />

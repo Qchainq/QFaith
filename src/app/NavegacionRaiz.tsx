@@ -153,6 +153,12 @@ function abrirEnSuModulo(
       return;
     case 'spiritual_pulses':
       navegacion.navigate('Pulso', parametros);
+      return;
+    case 'habits':
+      navegacion.navigate('Habitos', parametros);
+      return;
+    case 'sermon_actions':
+      navegacion.navigate('Sermones', parametros);
   }
 }
 
@@ -202,7 +208,7 @@ function abrirAviso(
     case 'Habitos':
       navegar('Inicio', {
         screen: ruta,
-        params: { porSeguir: { clave: entidadId } },
+        params: { delAviso: entidadId },
       });
       return;
     default:
@@ -259,7 +265,7 @@ function NavegacionInicio() {
         name="Habitos"
         options={{ title: t('habitos.titulo'), headerShown: false }}
       >
-        {({ route }) => <HabitosContenedor delAviso={route.params?.porSeguir.clave ?? null} />}
+        {({ route }) => <HabitosContenedor {...route.params} />}
       </PilaInicio.Screen>
       <PilaInicio.Screen
         name="Biblioteca"

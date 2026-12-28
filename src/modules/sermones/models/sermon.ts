@@ -87,6 +87,14 @@ export const esquemaBorradorAccion = z.object({
   fechaLimite: z.string().refine(esDia, 'sermones.errores.fechaInvalida').nullable(),
 });
 
+/** Con qué se abre el formulario de algo que proponerse, que no es el de una nota. */
+export const CLAVE_ACCION = 'accion';
+
+/** Lo que hay en ese formulario, tal como se escribe. */
+export const esquemaFormularioAccion = z.object({ texto: z.string(), fecha: z.string() });
+
+export type FormularioAccion = z.infer<typeof esquemaFormularioAccion>;
+
 export interface BorradorAccion {
   readonly id?: string;
   readonly notaId?: string | null;

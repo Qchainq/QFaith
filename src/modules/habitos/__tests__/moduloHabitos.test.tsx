@@ -78,7 +78,7 @@ function montar(delAviso: string | null = null) {
 
 async function crearHabito(titulo: string): Promise<void> {
   fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
-  fireEvent.changeText(screen.getByLabelText(/Qué quieres cultivar/), titulo);
+  fireEvent.changeText(await screen.findByLabelText(/Qué quieres cultivar/), titulo);
   fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
 }
 
@@ -130,7 +130,7 @@ describe('vida de un hábito', () => {
     montar();
     fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
 
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Guardar' }));
 
     expect(await screen.findByText('Escribe qué quieres cultivar.')).toBeTruthy();
   });
@@ -140,7 +140,7 @@ describe('vida de un hábito', () => {
     await crearHabito('Para borrar');
     fireEvent.press(await screen.findByRole('button', { name: 'Para borrar' }));
 
-    fireEvent.press(screen.getByRole('button', { name: 'Eliminar' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Eliminar' }));
 
     await esperarQueSeVaya(() => screen.queryByText('Para borrar'));
     const registros = await sincronizacion.almacen.listar('habits', { incluirEliminados: true });
@@ -154,7 +154,7 @@ describe('el recordatorio', () => {
   /** Abre un hábito nuevo con título y el recordatorio encendido. */
   async function encender(titulo = 'Leer'): Promise<void> {
     fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
-    fireEvent.changeText(screen.getByLabelText(/Qué quieres cultivar/), titulo);
+    fireEvent.changeText(await screen.findByLabelText(/Qué quieres cultivar/), titulo);
     fireEvent(screen.getByLabelText('Recordármelo'), 'valueChange', true);
   }
 

@@ -22,6 +22,8 @@ import {
   useSermonesPublicados,
 } from '../hooks/useSermones';
 import {
+  CLAVE_ACCION,
+  esquemaFormularioAccion,
   esquemaFormularioNota,
   pendientesPrimero,
   type BorradorAccion,
@@ -84,9 +86,12 @@ export function SermonesContenedor({
 
   usePorSeguir(porSeguir, (clave) => {
     // Con algo abierto no se cierra: se perdería. El sermón va en el borrador.
-    setVista((antes) =>
-      antes.nombre === 'lista' ? { nombre: 'nota', clave, sermonId: null } : antes,
-    );
+    setVista((antes) => {
+      if (antes.nombre !== 'lista') return antes;
+      return clave === CLAVE_ACCION
+        ? { nombre: 'accion' }
+        : { nombre: 'nota', clave, sermonId: null };
+    });
   });
   useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
 
@@ -128,14 +133,25 @@ export function SermonesContenedor({
 
   if (vista.nombre === 'accion') {
     return (
-      <PantallaNuevaAccion
-        guardando={guardarAccion.isPending}
-        alGuardar={async (borrador: BorradorAccion) => {
-          await guardarAccion.mutateAsync(borrador);
-          volver();
-        }}
-        alCancelar={volver}
-      />
+      <FormularioAbierto
+        tipo="sermon_actions"
+        clave={CLAVE_ACCION}
+        esquema={esquemaFormularioAccion}
+        titulo={t('sermones.titulo')}
+        alVolver={volver}
+      >
+        {({ aMedias }) => (
+          <PantallaNuevaAccion
+            aMedias={aMedias}
+            guardando={guardarAccion.isPending}
+            alGuardar={async (borrador: BorradorAccion) => {
+              await guardarAccion.mutateAsync(borrador);
+              volver();
+            }}
+            alCancelar={volver}
+          />
+        )}
+      </FormularioAbierto>
     );
   }
 

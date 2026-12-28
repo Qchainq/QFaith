@@ -4,7 +4,7 @@
 // al abrir la búsqueda y se olvida al cerrarla. Guardarlo sería tener otra copia de todo
 // lo escrito, y habría que protegerla igual que la primera.
 import type { Tema } from '@modules/biblioteca-vida/models/biblioteca';
-import type { TipoConBorrador } from '@modules/borradores/models/borrador';
+import type { Pendiente } from '@modules/borradores/models/borrador';
 import type { TipoContenido } from '@shared/services/contenido/catalogo';
 import type { Referencia } from '@shared/services/contenido/referencia';
 
@@ -46,7 +46,10 @@ export const GRUPO_POR_TIPO: Readonly<Record<TipoContenido, Grupo | null>> = {
 export type Destino =
   | {
       readonly a: 'registro';
-      readonly tipo: Exclude<TipoConBorrador, 'bible_notes' | 'spiritual_pulses'>;
+      readonly tipo: Exclude<
+        Pendiente['tipo'],
+        'bible_notes' | 'spiritual_pulses' | 'habits' | 'sermon_actions'
+      >;
       readonly clave: string;
     }
   | {

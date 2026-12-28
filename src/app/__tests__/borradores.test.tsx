@@ -8,7 +8,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { AppState, type AppStateStatus } from 'react-native';
 
-import type { TipoConBorrador } from '@modules/borradores/models/borrador';
+import type { Pendiente } from '@modules/borradores/models/borrador';
 import { crearRepositorioBorradores } from '@modules/borradores/repositories/repositorioBorradores';
 import { crearAlmacenSqlite } from '@shared/database/almacenSqlite';
 import { crearEjecutorExpo } from '@shared/database/ejecutorExpo';
@@ -203,26 +203,34 @@ describe('con otra petición abierta en su pestaña', () => {
   });
 });
 
-it.each<{ tipo: TipoConBorrador; clave: string; valores: Record<string, unknown>; seVe: string }>([
-  {
-    tipo: 'spiritual_pulses',
-    clave: '2026-08-03',
-    valores: { estado: 'triste', nota: 'Ha sido una semana larga.' },
-    seVe: '3 de agosto de 2026',
-  },
-  {
-    tipo: 'reading_progress',
-    clave: 'plan-1:2',
-    valores: { reflexion: 'Ha sido una semana larga.' },
-    seVe: 'Ha sido una semana larga.',
-  },
-  {
-    tipo: 'bible_notes',
-    clave: 'traduccion-1:PSA:23',
-    valores: { texto: 'Ha sido una semana larga.' },
-    seVe: 'Salmos 23',
-  },
-])('desde Inicio se llega a lo que se dejó en $tipo', async ({ tipo, clave, valores, seVe }) => {
+it.each<{ tipo: Pendiente['tipo']; clave: string; valores: Record<string, unknown>; seVe: string }>(
+  [
+    {
+      tipo: 'spiritual_pulses',
+      clave: '2026-08-03',
+      valores: { estado: 'triste', nota: 'Ha sido una semana larga.' },
+      seVe: '3 de agosto de 2026',
+    },
+    {
+      tipo: 'reading_progress',
+      clave: 'plan-1:2',
+      valores: { reflexion: 'Ha sido una semana larga.' },
+      seVe: 'Ha sido una semana larga.',
+    },
+    {
+      tipo: 'bible_notes',
+      clave: 'traduccion-1:PSA:23',
+      valores: { texto: 'Ha sido una semana larga.' },
+      seVe: 'Salmos 23',
+    },
+    {
+      tipo: 'sermon_actions',
+      clave: 'accion',
+      valores: { texto: 'Ha sido una semana larga.', fecha: '' },
+      seVe: 'Añadir algo que quieras hacer',
+    },
+  ],
+)('desde Inicio se llega a lo que se dejó en $tipo', async ({ tipo, clave, valores, seVe }) => {
   const vacio = Object.fromEntries(
     Object.keys(valores).map((campo) => [campo, campo === 'estado' ? null : '']),
   );

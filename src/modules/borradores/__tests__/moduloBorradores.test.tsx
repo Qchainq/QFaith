@@ -8,7 +8,9 @@ import type { ReactElement } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
+import { HabitosContenedor } from '@modules/habitos/screens/HabitosContenedor';
 import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
+import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { OracionContenedor } from '@modules/oracion/screens/OracionContenedor';
 import { SermonesContenedor } from '@modules/sermones/screens/SermonesContenedor';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
@@ -22,6 +24,8 @@ import {
   inicializarCuenta,
   olvidarDispositivo,
 } from '@shared/services/keys/servicioClaves';
+import { notificacionesNoDisponibles } from '@shared/services/notificaciones/puertoNotificaciones';
+import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 import {
   crearServidorEnMemoria,
@@ -37,7 +41,8 @@ import type { PorSeguir } from '@shared/navigation/tipos';
 import type { TipoConBorrador } from '../models/borrador';
 
 const USUARIO = 'usuario-1';
-const { diario, oracion, memorial, sermones, borradores, salida } = es;
+const { diario, oracion, memorial, sermones, habitos, borradores, salida } = es;
+const avisos = crearServicioNotificaciones(notificacionesNoDisponibles);
 
 const iglesia = {
   misMembresias: async () => [
@@ -130,6 +135,20 @@ const MODULOS: readonly Modulo[] = [
     campos: [
       [sermones.campoTexto, 'La espera también es camino.'],
       [sermones.campoDestacado, 'Despacio'],
+    ],
+  },
+  {
+    nombre: 'un hábito',
+    tipo: 'habits',
+    pantalla: (porSeguir) => (
+      <ProveedorNotificaciones servicio={avisos}>
+        <HabitosContenedor porSeguir={porSeguir} />
+      </ProveedorNotificaciones>
+    ),
+    nuevo: habitos.nuevo,
+    campos: [
+      [habitos.campoTitulo, 'Caminar al atardecer'],
+      [habitos.campoDescripcion, 'Sin prisa y sin teléfono.'],
     ],
   },
 ];
@@ -404,70 +423,74 @@ describe.each(MODULOS)('$nombre', ({ tipo, pantalla, nuevo, campos }) => {
   });
 });
 
-describe('lo guardado cambió mientras había algo a medias', () => {
-  const [caso] = MODULOS;
-  const { pantalla, nuevo } = caso!;
+describe.each(MODULOS.filter(({ tipo }) => tipo === 'journal_entries' || tipo === 'habits'))(
+  'lo guardado de $nombre cambió mientras había algo a medias',
+  ({ tipo, pantalla, nuevo, campos }) => {
+    const [titulo = '', cuerpo = ''] = campos.map(([etiqueta]) => etiqueta);
 
-  /** Otra entrada con lo mismo menos lo que se cambie, como si llegara de otro teléfono. */
-  async function guardarYDejarAMedias(): Promise<string> {
-    const primera = montar(pantalla());
-    await pulsar(nuevo);
-    await escribir(diario.campoTitulo, 'Un día largo');
-    await escribir(diario.campoCuerpo, 'Como estaba.');
-    await pulsar('Guardar');
-    await screen.findByText('Un día largo');
-    await waitFor(async () => expect(await aMedias()).toEqual([]));
-    primera.unmount();
-    const [registro] = await sincronizacion.almacen.listar('journal_entries');
-    return registro!.id;
-  }
-  async function cambiarPorOtroLado(etiqueta: string, texto: string): Promise<void> {
-    // Con el borrador apartado, para poder editar la entrada sin él.
-    const clave = (await aMedias())[0]!.clave;
-    const borrador = (await sincronizacion.almacen.obtenerBorrador('journal_entries', clave))!;
-    await sincronizacion.almacen.quitarBorrador('journal_entries', clave);
-    const otra = montar(pantalla());
-    fireEvent.press(await screen.findByText('Un día largo'));
-    await escribir(etiqueta, texto);
-    await pulsar('Guardar');
-    await screen.findByRole('button', { name: nuevo });
-    await waitFor(async () => expect(await aMedias()).toEqual([]));
-    otra.unmount();
-    await sincronizacion.almacen.guardarBorrador(borrador);
-  }
+    /** Otro con lo mismo menos lo que se cambie, como si llegara de otro teléfono. */
+    async function guardarYDejarAMedias(): Promise<string> {
+      const primera = montar(pantalla());
+      await pulsar(nuevo);
+      await escribir(titulo, 'Un día largo');
+      await escribir(cuerpo, 'Como estaba.');
+      await pulsar('Guardar');
+      await screen.findByText('Un día largo');
+      await waitFor(async () => expect(await aMedias()).toEqual([]));
+      primera.unmount();
+      const [registro] = await sincronizacion.almacen.listar(tipo);
+      return registro!.id;
+    }
+    async function cambiarPorOtroLado(etiqueta: string, texto: string): Promise<void> {
+      // Con el borrador apartado, para poder editar la entrada sin él.
+      const clave = (await aMedias())[0]!.clave;
+      const borrador = (await sincronizacion.almacen.obtenerBorrador(tipo, clave))!;
+      await sincronizacion.almacen.quitarBorrador(tipo, clave);
+      const otra = montar(pantalla());
+      fireEvent.press(await screen.findByText('Un día largo'));
+      await escribir(etiqueta, texto);
+      await pulsar('Guardar');
+      await screen.findByRole('button', { name: nuevo });
+      await waitFor(async () => expect(await aMedias()).toEqual([]));
+      otra.unmount();
+      await sincronizacion.almacen.guardarBorrador(borrador);
+    }
 
-  beforeEach(async () => {
-    await guardarYDejarAMedias();
-    const montada = montar(pantalla());
-    fireEvent.press(await screen.findByText('Un día largo'));
-    await escribir(diario.campoCuerpo, 'Lo de este teléfono.');
-    await matar(montada);
-  });
+    beforeEach(async () => {
+      await guardarYDejarAMedias();
+      const montada = montar(pantalla());
+      fireEvent.press(await screen.findByText('Un día largo'));
+      await escribir(cuerpo, 'Lo de este teléfono.');
+      await matar(montada);
+    });
 
-  it('en otra cosa: se quedan los dos cambios, sin molestar a nadie', async () => {
-    await cambiarPorOtroLado(diario.campoTitulo, 'Un día muy largo');
+    it('en otra cosa: se quedan los dos cambios, sin molestar a nadie', async () => {
+      await cambiarPorOtroLado(titulo, 'Un día muy largo');
 
-    montar(pantalla());
-    fireEvent.press(await screen.findByText('Un día muy largo'));
+      montar(pantalla());
+      fireEvent.press(await screen.findByText('Un día muy largo'));
 
-    expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
-    expect(valorDe(diario.campoTitulo)).toBe('Un día muy largo');
-    expect(valorDe(diario.campoCuerpo)).toBe('Lo de este teléfono.');
-  });
+      expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
+      expect(valorDe(titulo)).toBe('Un día muy largo');
+      expect(valorDe(cuerpo)).toBe('Lo de este teléfono.');
+    });
 
-  it('en lo mismo: se dice, y salir sin guardar deja lo otro', async () => {
-    await cambiarPorOtroLado(diario.campoCuerpo, 'Lo del otro teléfono.');
+    it('en lo mismo: se dice, y salir sin guardar deja lo otro', async () => {
+      await cambiarPorOtroLado(cuerpo, 'Lo del otro teléfono.');
 
-    montar(pantalla());
-    fireEvent.press(await screen.findByText('Un día largo'));
+      montar(pantalla());
+      fireEvent.press(await screen.findByText('Un día largo'));
 
-    expect(await screen.findByText(borradores.cambiado)).toBeTruthy();
-    expect(valorDe(diario.campoCuerpo)).toBe('Lo de este teléfono.');
-    await pulsar('Cancelar');
-    await pulsar(salida.salir);
-    expect(await screen.findByText('Lo del otro teléfono.')).toBeTruthy();
-  });
-});
+      expect(await screen.findByText(borradores.cambiado)).toBeTruthy();
+      expect(valorDe(cuerpo)).toBe('Lo de este teléfono.');
+      await pulsar('Cancelar');
+      await pulsar(salida.salir);
+      fireEvent.press(await screen.findByText('Un día largo'));
+      await screen.findByLabelText(cuerpo);
+      expect(valorDe(cuerpo)).toBe('Lo del otro teléfono.');
+    });
+  },
+);
 
 describe('cada formulario guarda también lo que no es texto', () => {
   it('el tipo de una entrada y el día en que se empezó', async () => {
@@ -577,6 +600,58 @@ describe('cada formulario guarda también lo que no es texto', () => {
     await screen.findByText('Despacio.');
     const [nota] = await sincronizacion.almacen.listar('sermon_notes');
     expect(nota?.metadatos).toMatchObject({ sermon_id: 'sermon-1' });
+  });
+});
+
+describe('lo que alguien se propone a partir de un sermón', () => {
+  const { nueva, campoTexto, campoFecha } = sermones.acciones;
+  const enSermones = (porSeguir?: PorSeguir) => (
+    <SermonesContenedor repositorioIglesia={iglesia} porSeguir={porSeguir} />
+  );
+  const dejarAMedias = async (): Promise<void> => {
+    const montada = montar(enSermones());
+    await pulsar(nueva);
+    await escribir(campoTexto, 'Llamar a mi hermano');
+    elegirDia(campoFecha, '2026-08-20');
+    await matar(montada);
+  };
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date('2026-08-10T10:00:00-05:00'), doNotFake: [...NO_FINGIR] });
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('sigue ahí al volver, con su fecha, y se quita al guardarlo', async () => {
+    await dejarAMedias();
+    const [lugar] = await aMedias();
+    expect(lugar?.tipo).toBe('sermon_actions');
+    expect(JSON.stringify(lugar)).not.toContain('Llamar a mi hermano');
+
+    // Se llega a este formulario y no al de una nota.
+    montar(enSermones({ clave: lugar!.clave }));
+    expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
+    expect(valorDe(campoTexto)).toBe('Llamar a mi hermano');
+    expect(diaElegido(campoFecha)).toBe('2026-08-20');
+    await pulsar('Guardar');
+
+    await screen.findByText('Llamar a mi hermano');
+    await waitFor(async () => expect(await aMedias()).toEqual([]));
+    const [accion] = await sincronizacion.almacen.listar('sermon_actions');
+    expect(accion?.metadatos.due_date).toBe('2026-08-20');
+    await pulsar(nueva);
+    expect((await screen.findByLabelText(campoTexto)).props.value).toBe('');
+  });
+
+  it('quien sale sin guardar no se lo vuelve a encontrar', async () => {
+    await dejarAMedias();
+    montar(enSermones());
+    await pulsar(nueva);
+    await screen.findByText(borradores.recuperado);
+
+    await pulsar('Cancelar');
+    await pulsar(salida.salir);
+
+    await waitFor(async () => expect(await aMedias()).toEqual([]));
   });
 });
 

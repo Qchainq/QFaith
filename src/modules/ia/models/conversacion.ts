@@ -11,6 +11,11 @@ export type TipoConversacion = (typeof TIPOS_CONVERSACION)[number];
 export const esquemaContenidoConversacion = z.object({ titulo: z.string().max(200) });
 export const esquemaContenidoMensaje = z.object({ texto: z.string() });
 
+/** Lo que hay en el campo, sin enviar. */
+export const esquemaMensajeSinEnviar = z.object({ texto: z.string() });
+
+export type MensajeSinEnviar = z.infer<typeof esquemaMensajeSinEnviar>;
+
 export interface Conversacion {
   readonly id: string;
   readonly titulo: string;

@@ -110,6 +110,19 @@ export const esquemaBorradorHabito = z
     'habitos.errores.horaInvalida',
   );
 
+/** Lo que hay en el formulario, tal como se escribe. */
+export const esquemaFormularioHabito = z.object({
+  titulo: z.string(),
+  descripcion: z.string(),
+  categoria: z.enum(CATEGORIAS_HABITO).nullable(),
+  frecuencia: z.enum(FRECUENCIAS),
+  recordar: z.boolean(),
+  /** Puede estar a medio escribir. */
+  hora: z.string(),
+});
+
+export type FormularioHabito = z.infer<typeof esquemaFormularioHabito>;
+
 /** Día de hoy en el calendario del dispositivo, no en UTC. */
 export function fechaDeHoy(ahora: Date = new Date()): string {
   const con2 = (valor: number): string => String(valor).padStart(2, '0');

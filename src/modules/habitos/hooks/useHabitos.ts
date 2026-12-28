@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
-import type { BorradorHabito } from '../models/habito';
+import type { BorradorHabito, Habito } from '../models/habito';
 import {
   crearRepositorioHabitos,
   type RepositorioHabitos,
@@ -38,6 +38,10 @@ export function useRepositorioHabitos(): RepositorioHabitos {
       }),
     [motor, almacen, usuarioId],
   );
+}
+
+export function useBuscarHabito(): (id: string) => Promise<Habito | null> {
+  return useRepositorioHabitos().obtener;
 }
 
 export function useHabitos() {

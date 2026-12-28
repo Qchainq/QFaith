@@ -42,7 +42,9 @@
       "sermon_notes": "Continue the sermon note",
       "bible_notes": "Continue the Bible note",
       "reading_progress": "Continue what you were writing about the plan",
-      "spiritual_pulses": "Continue the spiritual pulse"
+      "spiritual_pulses": "Continue the spiritual pulse",
+      "habits": "Continue the habit",
+      "sermon_actions": "Continue what you were setting out to do"
     },
     "recuperado": "This is what you were writing. It isn’t saved yet.",
     "cambiado": "This is what you were writing, but what you already had saved has changed since. If you save, what you see here stays. If you leave without saving, the other one stays.",

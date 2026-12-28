@@ -37,6 +37,8 @@ export interface PropsFormularioAbierto<V, R> {
   readonly alVolver?: () => void;
   /** Al abrirse y cada vez que cambia si hay algo sin guardar. */
   readonly alTocar?: (sinGuardar: boolean) => void;
+  /** Lo que se enseña si no se puede leer, en lugar del error. */
+  readonly siFalla?: ReactNode;
   readonly children: (abierto: Abierto<V, R>) => ReactNode;
 }
 
@@ -46,7 +48,7 @@ interface Leido<V, R> {
 }
 
 export function FormularioAbierto<V, R>(props: PropsFormularioAbierto<V, R>) {
-  const { tipo, clave, esquema, registro, buscar, titulo, alVolver } = props;
+  const { tipo, clave, esquema, registro, buscar, titulo, alVolver, siFalla } = props;
   const repositorio = useRepositorioBorradores();
   const { usuarioId } = useSincronizacion();
 
@@ -64,6 +66,7 @@ export function FormularioAbierto<V, R>(props: PropsFormularioAbierto<V, R>) {
   const salida = alVolver === undefined ? {} : { alVolver };
   const sinCargar = cargaFallida(lectura);
   if (sinCargar !== null) {
+    if (siFalla !== undefined) return <>{siFalla}</>;
     return <PantallaConError titulo={titulo} carga={sinCargar} {...salida} />;
   }
   // Son milésimas: un indicador de carga solo parpadearía.

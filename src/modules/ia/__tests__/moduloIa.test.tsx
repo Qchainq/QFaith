@@ -5,7 +5,7 @@
 // cumple lo prometido. Un filtro perfecto no sirve de nada si la conversación
 // acaba legible en el servidor.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { FlatList, Keyboard } from 'react-native';
+import { AppState, FlatList, Keyboard, type AppStateStatus } from 'react-native';
 
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 
@@ -62,6 +62,8 @@ beforeEach(async () => {
 
 afterEach(() => jest.restoreAllMocks());
 
+const campo = () => screen.getByLabelText('¿De qué quieres hablar?');
+
 function montar(proveedor: ProveedorIa = proveedorFalso()) {
   return renderizar(
     <ProveedorSincronizacion
@@ -100,8 +102,58 @@ describe('conversar', () => {
     // Lo que la persona escribió sigue ahí, guardado en su dispositivo.
     expect(await screen.findByText('¿Cómo oro por mi hermano?')).toBeTruthy();
     expect(recibido).toHaveLength(0);
-    // Y se le dice que falta un permiso, no que su pregunta esté mal.
-    expect(await screen.findByText(/permiso para enviar/)).toBeTruthy();
+    // Y se le dice qué falta para contestarla, no que su pregunta esté mal.
+    expect(await screen.findByText(/Para responderte hay que enviar/)).toBeTruthy();
+    expect(await sincronizacion.almacen.listar('ai_messages')).toHaveLength(1);
+  });
+
+  it('al dar el permiso se contesta lo que ya se había preguntado, sin repetirlo', async () => {
+    montar();
+    await escribir('¿Cómo oro por mi hermano?');
+    await screen.findByText('¿Cómo oro por mi hermano?');
+    fireEvent.changeText(campo(), 'Y por mi hermana');
+
+    await autorizar();
+
+    expect(await screen.findByText('El Salmo 23 habla de eso.')).toBeTruthy();
+    expect(JSON.stringify(recibido)).toContain('¿Cómo oro por mi hermano?');
+    expect(screen.getAllByText('¿Cómo oro por mi hermano?')).toHaveLength(1);
+    expect(await sincronizacion.almacen.listar('ai_messages')).toHaveLength(2);
+    // Lo que se escribía mientras tanto no se ha enviado.
+    expect(campo().props.value).toBe('Y por mi hermana');
+    expect(JSON.stringify(recibido)).not.toContain('Y por mi hermana');
+  });
+
+  it('dar el permiso sin haber preguntado nada no envía nada', async () => {
+    const primera = montar();
+    await autorizar();
+    await escribir('Hablemos del bautismo.');
+    await screen.findByText('El Salmo 23 habla de eso.');
+    primera.unmount();
+    expect(recibido).toHaveLength(1);
+
+    // Tampoco si se vuelve a una conversación que ya estaba contestada.
+    montar();
+    await autorizar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Hablemos del bautismo.' }));
+    await screen.findByText('El Salmo 23 habla de eso.');
+    screen.getByRole('button', { name: 'Nueva conversación' });
+    await act(async () => new Promise((resolver) => setTimeout(resolver, 20)));
+    expect(recibido).toHaveLength(1);
+  });
+
+  it('y al volver a una sin contestar, basta con el permiso', async () => {
+    const primera = montar();
+    await escribir('Hablemos del bautismo.');
+    await screen.findByText('Hablemos del bautismo.');
+    primera.unmount();
+
+    montar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Hablemos del bautismo.' }));
+    await screen.findByRole('button', { name: 'Nueva conversación' });
+    await autorizar();
+
+    expect(await screen.findByText('El Salmo 23 habla de eso.')).toBeTruthy();
   });
 
   it('al proveedor solo le llega la conversación actual', async () => {
@@ -215,7 +267,6 @@ describe('borrar la memoria', () => {
 });
 
 describe('cuando algo falla, se dice', () => {
-  const campo = () => screen.getByLabelText('¿De qué quieres hablar?');
   const sinSitio = async (): Promise<never> => {
     throw new Error('disco lleno');
   };
@@ -413,6 +464,76 @@ describe('cuando algo falla, se dice', () => {
   });
 });
 
+describe('lo que se escribe y no se envía', () => {
+  const oyentes = new Set<(estado: AppStateStatus) => void>();
+  const aMedias = () => sincronizacion.almacen.obtenerBorrador('ai_messages', 'nuevo');
+
+  beforeEach(() => {
+    oyentes.clear();
+    jest.mocked(AppState.addEventListener).mockImplementation((_tipo, oyente) => {
+      oyentes.add(oyente);
+      return { remove: () => oyentes.delete(oyente) };
+    });
+  });
+  async function dejarSinEnviar(texto: string): Promise<void> {
+    const montada = montar();
+    fireEvent.changeText(await screen.findByLabelText('¿De qué quieres hablar?'), texto);
+    await act(async () => oyentes.forEach((oyente) => oyente('background')));
+    await waitFor(async () => expect(await aMedias()).not.toBeNull());
+    montada.unmount();
+  }
+
+  it('sigue en el campo al volver a abrir la aplicación, y en el teléfono va cifrado', async () => {
+    await dejarSinEnviar('Llevo días dándole vueltas');
+    expect(JSON.stringify(await aMedias())).not.toContain('vueltas');
+
+    montar();
+
+    expect(await screen.findByDisplayValue('Llevo días dándole vueltas')).toBeTruthy();
+    // Ni se envía ni se guarda en ninguna conversación hasta que se quiera.
+    expect(recibido).toHaveLength(0);
+    expect(await sincronizacion.almacen.listar('ai_messages')).toHaveLength(0);
+  });
+
+  it('al enviarlo deja de estar a medias', async () => {
+    await dejarSinEnviar('Llevo días dándole vueltas');
+    montar();
+    await screen.findByDisplayValue('Llevo días dándole vueltas');
+
+    fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
+
+    await waitFor(() => expect(campo().props.value).toBe(''));
+    await waitFor(async () => expect(await aMedias()).toBeNull());
+  });
+
+  it('si no se puede abrir se dice, y se puede dejar de ver', async () => {
+    await dejarSinEnviar('Llevo días dándole vueltas');
+    const guardado = (await aMedias())!;
+    await sincronizacion.almacen.guardarBorrador({
+      ...guardado,
+      sobre: { ...guardado.sobre, encryptedPayload: guardado.sobre.nonce },
+    });
+
+    montar();
+    expect(await screen.findByText(/algo a medio escribir que no se puede abrir/)).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Descartarlo' }));
+
+    await waitFor(async () => expect(await aMedias()).toBeNull());
+    expect(screen.queryByText(/algo a medio escribir que no se puede abrir/)).toBeNull();
+  });
+
+  it('si no se puede ni leer, quien pide ayuda la recibe igual', async () => {
+    jest
+      .spyOn(sincronizacion.almacen, 'obtenerBorrador')
+      .mockRejectedValue(new Error('disco roto'));
+    montar();
+
+    await escribir('ya no quiero seguir viviendo');
+
+    expect(await screen.findByText(/servicio de emergencias/)).toBeTruthy();
+  });
+});
+
 describe('cambiar de conversación', () => {
   it('no tira lo que se estaba escribiendo', async () => {
     montar();
@@ -477,9 +598,7 @@ describe('la ayuda ante una crisis, a la vista', () => {
 
     // Si la conversación sigue por otro lado, vuelve a hacer falta.
     await escribir('¿Qué dice la Biblia sobre el descanso?');
-    expect(
-      await screen.findByText('Hace falta tu permiso para enviar esta conversación.'),
-    ).toBeTruthy();
+    await screen.findByText('¿Qué dice la Biblia sobre el descanso?');
     expect(permiso()).toBeTruthy();
   });
 });
