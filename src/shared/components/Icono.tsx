@@ -52,6 +52,7 @@ const DIBUJOS = {
   sinConexion: 'cloud-off',
   organizar: 'layers',
   calendario: 'calendar',
+  etiqueta: 'tag',
   lectura: 'book-open',
   reflexion: 'coffee',
   accion: 'compass',

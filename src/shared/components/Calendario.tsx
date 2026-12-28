@@ -38,6 +38,11 @@ export interface PropsCalendario {
   readonly hasta: string;
   readonly alElegir: (dia: string) => void;
   readonly tinte?: Extract<NombreTinte, 'acento' | 'oliva'>;
+  /** Los que tienen algo, y cómo se dice en voz alta que lo tienen. Llevan un punto. */
+  readonly marcados?: {
+    readonly dias: readonly string[];
+    readonly decir: (cual: string) => string;
+  };
   /** Cuántos de los elegidos caen en el mes, o en el año, que se está viendo. */
   readonly contar?: (cuantos: number) => string;
 }
@@ -58,6 +63,7 @@ export function Calendario({
   hasta,
   alElegir,
   tinte = 'acento',
+  marcados,
   contar,
 }: PropsCalendario) {
   const { t, i18n } = useTranslation();
@@ -70,16 +76,18 @@ export function Calendario({
   const [mes, setMes] = useState<Mes>(() => mesDe(dentro(empezarEn)));
   const [vista, setVista] = useState<Vista>('dias');
 
-  // Cada día es también su mes y su año: «2026-12-28», «2026-12» y «2026».
-  const cuantosEn = useMemo(() => {
-    const cuantos = new Map<string, number>();
-    for (const dia of elegidos) {
-      for (const tramo of [dia, dia.slice(0, 7), dia.slice(0, 4)]) {
-        cuantos.set(tramo, (cuantos.get(tramo) ?? 0) + 1);
-      }
-    }
-    return (tramo: string): number => cuantos.get(tramo) ?? 0;
-  }, [elegidos]);
+  const cuantosEn = useMemo(() => contarPorTramos(elegidos), [elegidos]);
+  const marcadosEn = useMemo(() => contarPorTramos(marcados?.dias ?? []), [marcados?.dias]);
+  /** Lo que comparten un día, un mes y un año: si están elegidos y si tienen algo. */
+  const estado = (tramo: string, etiqueta: string) => {
+    const marcada = marcados !== undefined && marcadosEn(tramo) > 0;
+    return {
+      tinte,
+      elegida: cuantosEn(tramo) > 0,
+      marcada,
+      etiqueta: marcada ? marcados.decir(etiqueta) : etiqueta,
+    };
+  };
 
   const seLlega = (a: Mes): boolean => ultimoDiaDe(a) >= desde && primerDiaDe(a) <= hasta;
   const irA = (a: Mes): (() => void) | undefined => (seLlega(a) ? () => setMes(a) : undefined);
@@ -146,13 +154,12 @@ export function Calendario({
                   <Casilla
                     key={columna}
                     texto={String(Number(dia.slice(8)))}
-                    etiqueta={
+                    {...estado(
+                      dia,
                       dia === hoy
                         ? t('calendario.hoy', { dia: escribir.dia(dia) })
-                        : escribir.dia(dia)
-                    }
-                    elegida={cuantosEn(dia) > 0}
-                    tinte={tinte}
+                        : escribir.dia(dia),
+                    )}
                     senalada={dia === hoy}
                     disponible={dia >= desde && dia <= hasta}
                     alPulsar={() => alElegir(dia)}
@@ -181,9 +188,7 @@ export function Calendario({
               <Casilla
                 key={numero}
                 texto={escribir.mesCorto(numero)}
-                etiqueta={escribir.nombreDelMes(numero)}
-                elegida={cuantosEn(primerDiaDe(este).slice(0, 7)) > 0}
-                tinte={tinte}
+                {...estado(primerDiaDe(este).slice(0, 7), escribir.nombreDelMes(numero))}
                 senalada={esElMes(hoy, este)}
                 disponible={seLlega(este)}
                 alPulsar={() => {
@@ -208,9 +213,7 @@ export function Calendario({
             <Casilla
               key={ano}
               texto={String(ano)}
-              etiqueta={String(ano)}
-              elegida={cuantosEn(String(ano)) > 0}
-              tinte={tinte}
+              {...estado(String(ano), String(ano))}
               senalada={mesDe(hoy).ano === ano}
               disponible={ano >= primerAno && ano <= ultimoAno}
               alPulsar={() => {
@@ -264,6 +267,17 @@ export function Calendario({
   );
 }
 
+/** Cada día es también su mes y su año: «2026-12-28», «2026-12» y «2026». */
+function contarPorTramos(dias: readonly string[]): (tramo: string) => number {
+  const cuantos = new Map<string, number>();
+  for (const dia of dias) {
+    for (const tramo of [dia, dia.slice(0, 7), dia.slice(0, 4)]) {
+      cuantos.set(tramo, (cuantos.get(tramo) ?? 0) + 1);
+    }
+  }
+  return (tramo) => cuantos.get(tramo) ?? 0;
+}
+
 const esElMes = (dia: string, { ano, mes }: Mes): boolean => {
   const suyo = mesDe(dia);
   return suyo.ano === ano && suyo.mes === mes;
@@ -297,6 +311,7 @@ interface PropsCasilla {
   readonly texto: string;
   readonly etiqueta: string;
   readonly elegida: boolean;
+  readonly marcada: boolean;
   /** Donde está hoy. */
   readonly senalada: boolean;
   readonly disponible: boolean;
@@ -308,6 +323,7 @@ function Casilla({
   texto,
   etiqueta,
   elegida,
+  marcada,
   senalada,
   disponible,
   tinte,
@@ -350,6 +366,17 @@ function Casilla({
         >
           {texto}
         </Texto>
+        {marcada ? (
+          <View
+            style={[
+              styles.punto,
+              {
+                borderRadius: tema.radios.completo,
+                backgroundColor: elegida ? tema.colores.acentoContraste : relleno,
+              },
+            ]}
+          />
+        ) : null}
       </View>
     </Pulsable>
   );
@@ -362,5 +389,7 @@ const styles = StyleSheet.create({
   inicial: { alignItems: 'center' },
   cuenta: { textAlign: 'center' },
   relleno: { flexGrow: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
+  // Fuera del reparto: el número se queda en su sitio, lo tenga o no.
+  punto: { position: 'absolute', bottom: 5, width: 4, height: 4 },
   dentro: { minHeight: AREA_TACTIL_MINIMA, alignItems: 'center', justifyContent: 'center' },
 });

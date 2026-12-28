@@ -19,6 +19,7 @@ import {
   type BorradorEntrada,
   type EntradaDiario,
 } from '../models/entradaDiario';
+import { entraEn, type Filtro } from '../models/filtro';
 import { PantallaDiario } from './PantallaDiario';
 import { PantallaEntradaDiario } from './PantallaEntradaDiario';
 
@@ -31,12 +32,17 @@ export interface PropsDiarioContenedor {
   readonly porSeguir?: PorSeguir | undefined;
   /** Vuelve a donde se estaba antes de abrirlo. */
   readonly alRegresar?: () => void;
+  readonly alBuscar?: () => void;
 }
 
-export function DiarioContenedor({ porSeguir, alRegresar }: PropsDiarioContenedor = {}) {
+export function DiarioContenedor({ porSeguir, alRegresar, alBuscar }: PropsDiarioContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
-  const sitio = useRef(0);
+  const [filtro, setFiltro] = useState<Filtro | null>(null);
+  // Al dejar de filtrar, la lista entera sigue por donde iba.
+  const sitioEntero = useRef(0);
+  const sitioFiltrado = useRef(0);
+  const sitio = filtro === null ? sitioEntero : sitioFiltrado;
   const buscar = useBuscarEntrada();
   const guardar = useGuardarEntrada();
   const eliminar = useEliminarEntrada();
@@ -48,11 +54,18 @@ export function DiarioContenedor({ porSeguir, alRegresar }: PropsDiarioContenedo
   useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
 
   const volver = (): void => setVista({ nombre: 'lista' });
+  const filtrar = (nuevo: Filtro | null): void => {
+    sitioFiltrado.current = 0;
+    setFiltro(nuevo);
+  };
 
   if (vista.nombre === 'lista') {
     return (
       <PantallaDiario
+        filtro={filtro}
+        alFiltrar={filtrar}
         sitio={sitio}
+        alBuscar={alBuscar}
         alCrear={() => setVista({ nombre: 'escribir', clave: CLAVE_NUEVO })}
         alAbrir={(entrada) =>
           setVista({
@@ -90,11 +103,17 @@ export function DiarioContenedor({ porSeguir, alRegresar }: PropsDiarioContenedo
             {(conEllos) => (
               <PantallaEntradaDiario
                 {...conEllos}
+                // Mirando un día, lo nuevo es de ese día.
+                dia={filtro?.por === 'dia' ? filtro.dia : undefined}
                 guardando={guardar.isPending}
                 alGuardar={async (borrador: BorradorEntrada) => {
                   await guardar.mutateAsync(borrador);
-                  // Lo nuevo queda arriba, y se vuelve a verlo.
-                  if (entrada === undefined) sitio.current = 0;
+                  // A lo nuevo se vuelve para verlo: queda arriba, y no puede taparlo el filtro.
+                  if (entrada === undefined) {
+                    if (filtro !== null && !entraEn(filtro, borrador)) setFiltro(null);
+                    sitioEntero.current = 0;
+                    sitioFiltrado.current = 0;
+                  }
                   volver();
                 }}
                 alCancelar={volver}

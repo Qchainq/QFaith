@@ -3,23 +3,38 @@
 // Es el único punto del módulo que conoce React Query, y el único que la
 // pantalla llama. Nadie por encima toca el repositorio ni el motor
 // (invariante 10).
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
 import type { BorradorEntrada, EntradaDiario, EntradaEnLista } from '../models/entradaDiario';
+import { agruparEtiquetas } from '../models/etiquetas';
+import type { Filtro } from '../models/filtro';
 import {
   crearRepositorioDiario,
+  type EtiquetasEscritas,
   type Lectura,
+  type OpcionesLista,
   type RepositorioDiario,
 } from '../repositories/repositorioDiario';
 import { eliminarEntrada, guardarEntrada, listarEntradas } from '../use-cases/gestionEntradas';
 
 /** Clave de caché. Lleva el usuario dentro: dos cuentas no comparten caché. */
 export const clavesConsulta = {
+  /** Todo lo que sale de leerlas: al cambiar una se vuelve a mirar. */
   entradas: (usuarioId: string) => ['diario', usuarioId, 'entradas'] as const,
+  lista: (usuarioId: string, filtro: Filtro | null) =>
+    [...clavesConsulta.entradas(usuarioId), 'lista', filtro] as const,
+  dias: (usuarioId: string) => [...clavesConsulta.entradas(usuarioId), 'dias'] as const,
+  etiquetas: (usuarioId: string) => [...clavesConsulta.entradas(usuarioId), 'etiquetas'] as const,
 };
 
 export function useRepositorioDiario(): RepositorioDiario {
@@ -50,17 +65,56 @@ export function useRepositorioDiario(): RepositorioDiario {
  * la siguiente cuando la persona llega abajo, que es cuando de verdad hace
  * falta.
  */
-export function useEntradasDiario() {
+export function useEntradasDiario(filtro: Filtro | null = null) {
   const repositorio = useRepositorioDiario();
   const { usuarioId } = useSincronizacion();
+  const cliente = useQueryClient();
+  const etiquetas = useOpcionesDeEtiquetas();
+  const soloLas = async (): Promise<OpcionesLista> => {
+    if (filtro === null) return {};
+    if (filtro.por === 'dia') return { dia: filtro.dia };
+    const suya = agrupar(await cliente.fetchQuery(etiquetas)).etiquetas.find(
+      ({ clave }) => clave === filtro.clave,
+    );
+    return { ids: suya?.entradas ?? new Set() };
+  };
 
   return useInfiniteQuery({
-    queryKey: clavesConsulta.entradas(usuarioId),
+    queryKey: clavesConsulta.lista(usuarioId, filtro),
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => listarEntradas(repositorio, { desde: pageParam }),
+    queryFn: async ({ pageParam: desde }) =>
+      listarEntradas(repositorio, { ...(await soloLas()), desde }),
     getNextPageParam: (ultima) => ultima.siguiente,
   });
 }
+
+/** Los días de los que hay algo escrito. */
+export function useDiasEscritos() {
+  const repositorio = useRepositorioDiario();
+  const { usuarioId } = useSincronizacion();
+  return useQuery({
+    queryKey: clavesConsulta.dias(usuarioId),
+    queryFn: () => repositorio.diasEscritos(),
+  });
+}
+
+function useOpcionesDeEtiquetas() {
+  const repositorio = useRepositorioDiario();
+  const { usuarioId } = useSincronizacion();
+  const cliente = useQueryClient();
+  const queryKey = clavesConsulta.etiquetas(usuarioId);
+  return queryOptions({
+    queryKey,
+    queryFn: () => repositorio.etiquetas(cliente.getQueryData<EtiquetasEscritas>(queryKey)),
+  });
+}
+
+const agrupar = ({ porEntrada, ilegibles }: EtiquetasEscritas) => ({
+  etiquetas: agruparEtiquetas([...porEntrada].map(([id, { etiquetas }]) => [id, etiquetas])),
+  ilegibles,
+});
+
+export const useEtiquetas = () => useQuery({ ...useOpcionesDeEtiquetas(), select: agrupar });
 
 /**
  * Aplana las páginas en lo que la pantalla necesita.

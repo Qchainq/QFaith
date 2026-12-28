@@ -279,12 +279,15 @@
   "diario": {
     "titulo": "Diario espiritual",
     "descripcion": "Lo que escribas aquí se cifra en tu dispositivo antes de salir.",
+    "buscar": "Buscar",
+    "verTodo": "Dejar de ver solo: {{filtro}}",
     "nueva": "Nueva entrada",
     "editar": "Editar entrada",
     "guardar": "Guardar",
     "eliminar": "Eliminar",
     "campoTitulo": "Título",
-    "campoCuerpo": "¿Qué quieres recordar de hoy?",
+    "campoCuerpo": "¿Qué quieres recordar?",
+    "campoFecha": "Día",
     "campoEtiquetas": "Etiquetas",
     "ayudaEtiquetas": "Sepáralas con comas. También viajan cifradas.",
     "campoTipo": "Tipo de entrada",
@@ -300,6 +303,20 @@
       "gratitude": "Gratitud",
       "private_confession": "Confesión privada",
       "general": "General"
+    },
+    "calendario": {
+      "titulo": "Calendario",
+      "ayuda": "Los días con un punto tienen algo escrito. Toca uno para verlo.",
+      "conAlgo": "{{cual}}, con algo escrito",
+      "sinNada": "De este día no hay nada escrito. Si quieres, puedes escribirlo ahora."
+    },
+    "etiquetas": {
+      "titulo": "Etiquetas",
+      "ayuda": "Toca una para ver lo que hay de ella. Las de lo que guardas en el Arca no salen aquí.",
+      "ninguna": "Cuando pongas etiquetas a lo que escribes, aquí podrás ver lo que hay de cada una.",
+      "cuantas_one": "{{nombre}}: {{count}} entrada",
+      "cuantas_other": "{{nombre}}: {{count}} entradas",
+      "sinNada": "No hay ninguna entrada con esta etiqueta."
     },
     "errores": {
       "tituloVacio": "Ponle un título, aunque sea corto.",

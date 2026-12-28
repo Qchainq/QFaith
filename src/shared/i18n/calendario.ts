@@ -14,6 +14,9 @@ export interface Mes {
 const enUtc = (ano: number, mes: number, dia = 1): Date => new Date(Date.UTC(ano, mes - 1, dia));
 const comoDia = (fecha: Date): string => fecha.toISOString().slice(0, 10);
 
+/** Nadie recuerda de primera mano nada anterior. */
+export const EL_PRIMER_DIA = '1900-01-01';
+
 /** Un día que existe y está bien escrito: el 30 de febrero, al leerlo, sale marzo. */
 export function esDia(valor: string): boolean {
   const fecha = new Date(`${valor}T00:00:00.000Z`);

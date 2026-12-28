@@ -258,6 +258,7 @@ function NavegacionInicio() {
           <DiarioContenedor
             porSeguir={route.params?.porSeguir}
             alRegresar={() => navigation.goBack()}
+            alBuscar={() => navigation.navigate('Busqueda')}
           />
         )}
       </PilaInicio.Screen>

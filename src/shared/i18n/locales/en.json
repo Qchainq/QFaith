@@ -279,12 +279,15 @@
   "diario": {
     "titulo": "Spiritual journal",
     "descripcion": "Whatever you write here is encrypted on your device before it leaves.",
+    "buscar": "Search",
+    "verTodo": "Stop showing only: {{filtro}}",
     "nueva": "New entry",
     "editar": "Edit entry",
     "guardar": "Save",
     "eliminar": "Delete",
     "campoTitulo": "Title",
-    "campoCuerpo": "What do you want to remember about today?",
+    "campoCuerpo": "What do you want to remember?",
+    "campoFecha": "Day",
     "campoEtiquetas": "Tags",
     "ayudaEtiquetas": "Separate them with commas. They're encrypted too.",
     "campoTipo": "Entry type",
@@ -300,6 +303,20 @@
       "gratitude": "Gratitude",
       "private_confession": "Private confession",
       "general": "General"
+    },
+    "calendario": {
+      "titulo": "Calendar",
+      "ayuda": "Days with a dot have something written. Tap one to see it.",
+      "conAlgo": "{{cual}}, with something written",
+      "sinNada": "There is nothing written for this day. You can write it now if you like."
+    },
+    "etiquetas": {
+      "titulo": "Tags",
+      "ayuda": "Tap one to see what it holds. Tags on entries kept in the Ark do not appear here.",
+      "ninguna": "Once you tag what you write, you will be able to see it by tag here.",
+      "cuantas_one": "{{nombre}}: {{count}} entry",
+      "cuantas_other": "{{nombre}}: {{count}} entries",
+      "sinNada": "There are no entries with this tag."
     },
     "errores": {
       "tituloVacio": "Give it a title, even a short one.",

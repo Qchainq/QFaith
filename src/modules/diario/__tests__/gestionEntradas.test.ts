@@ -64,10 +64,12 @@ describe('guardar una entrada', () => {
 
     await guardarEntrada(repositorio, {
       ...VALIDO,
-      etiquetas: ['  fe ', 'fe', '', '   ', 'duda'],
+      etiquetas: ['  Oración ', 'oracion', '#oración', '', '   ', 'duda', '🙏', '🙏'],
     });
 
-    expect(guardar).toHaveBeenCalledWith(expect.objectContaining({ etiquetas: ['fe', 'duda'] }));
+    expect(guardar).toHaveBeenCalledWith(
+      expect.objectContaining({ etiquetas: ['Oración', 'duda', '🙏'] }),
+    );
   });
 
   it('una entrada nueva va sin identificador, para que lo asigne el repositorio', async () => {

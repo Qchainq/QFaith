@@ -1,0 +1,16 @@
+// Ver solo una parte del diario.
+import type { BorradorEntrada } from './entradaDiario';
+import { claveDeEtiqueta } from './etiquetas';
+
+export type Filtro =
+  | { readonly por: 'dia'; readonly dia: string }
+  | { readonly por: 'etiqueta'; readonly clave: string; readonly nombre: string };
+
+/** Si algo que se acaba de escribir se vería con él puesto. */
+export const entraEn = (
+  filtro: Filtro,
+  { fecha, etiquetas }: Pick<BorradorEntrada, 'fecha' | 'etiquetas'>,
+): boolean =>
+  filtro.por === 'dia'
+    ? filtro.dia === fecha
+    : etiquetas.some((etiqueta) => claveDeEtiqueta(etiqueta) === filtro.clave);

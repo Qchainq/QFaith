@@ -10,6 +10,7 @@ import { retirarAdjuntosDe } from '@modules/archivos/use-cases/adjuntosDe';
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
 import { paginarDescifrando, type OpcionesPagina } from '@shared/database/paginacion';
+import { crearRespiro } from '@shared/services/contenido/respiro';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
@@ -51,6 +52,22 @@ export interface Lectura {
   readonly total: number;
   /** Desde dónde pedir la siguiente página, o `null` si no hay más. */
   readonly siguiente: number | null;
+}
+
+export interface OpcionesLista extends OpcionesPagina {
+  /** Solo las de un día. */
+  readonly dia?: string;
+  /** Solo estas. */
+  readonly ids?: ReadonlySet<string>;
+}
+
+/** Las etiquetas de cada entrada, de la más reciente a la más antigua. */
+export interface EtiquetasEscritas {
+  readonly porEntrada: ReadonlyMap<
+    string,
+    { readonly huella: string; readonly etiquetas: readonly string[] }
+  >;
+  readonly ilegibles: number;
 }
 
 const esTipoEntrada = (valor: unknown): valor is TipoEntrada =>
@@ -136,13 +153,17 @@ export function crearRepositorioDiario(dependencias: DependenciasRepositorio) {
    * tanto como todo lo que la persona hubiera escrito en su vida: ver
    * `paginacion.ts` y la medida que lo motivó.
    */
-  async function listar(opciones?: OpcionesPagina): Promise<Lectura> {
+  async function listar({ dia, ids, ...opciones }: OpcionesLista = {}): Promise<Lectura> {
     const registros = await almacen.listar(TIPO_ENTIDAD);
     const pagina = paginarDescifrando({
-      registros,
+      registros: registros.filter(
+        (registro) =>
+          (dia === undefined || fechaDe(registro) === dia) &&
+          (ids === undefined || ids.has(registro.id)),
+      ),
       ordenar: masRecientePrimero,
       leer: enLista,
-      ...(opciones === undefined ? {} : { opciones }),
+      opciones,
     });
 
     return {
@@ -151,6 +172,34 @@ export function crearRepositorioDiario(dependencias: DependenciasRepositorio) {
       total: pagina.total,
       siguiente: pagina.siguiente,
     };
+  }
+
+  /** Los días de los que hay algo, sin abrir nada. */
+  async function diasEscritos(): Promise<readonly string[]> {
+    return [...new Set((await almacen.listar(TIPO_ENTIDAD)).map(fechaDe))].sort();
+  }
+
+  /**
+   * Hay que abrir el diario entero, porque las etiquetas van dentro. Con lo de la vez
+   * anterior solo se abre lo que haya cambiado.
+   *
+   * Lo del Arca ni se abre: una etiqueta ya dice de qué habla.
+   */
+  async function etiquetas(anterior?: EtiquetasEscritas): Promise<EtiquetasEscritas> {
+    const respirar = crearRespiro();
+    const porEntrada = new Map<string, { huella: string; etiquetas: readonly string[] }>();
+    let ilegibles = 0;
+    const registros = await almacen.listar(TIPO_ENTIDAD);
+    for (const registro of [...registros].sort(masRecientePrimero)) {
+      if (registro.metadatos.is_ark_protected === true) continue;
+      const huella = `${registro.sobre.nonce} ${registro.actualizadoEn}`;
+      const deAntes = anterior?.porEntrada.get(registro.id);
+      const leida = deAntes?.huella === huella ? deAntes : aEntrada(registro);
+      if (leida === null) ilegibles += 1;
+      else porEntrada.set(registro.id, { huella, etiquetas: leida.etiquetas });
+      await respirar();
+    }
+    return { porEntrada, ilegibles };
   }
 
   async function obtener(id: string): Promise<EntradaDiario | null> {
@@ -199,7 +248,7 @@ export function crearRepositorioDiario(dependencias: DependenciasRepositorio) {
     await retirarAdjuntosDe(dependencias, 'journal', id);
   }
 
-  return { listar, obtener, guardar, eliminar };
+  return { listar, diasEscritos, etiquetas, obtener, guardar, eliminar };
 }
 
 export type RepositorioDiario = ReturnType<typeof crearRepositorioDiario>;

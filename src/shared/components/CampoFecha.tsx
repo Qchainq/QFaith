@@ -13,13 +13,11 @@ import { ContextoTraerALaVista } from '@shared/components/Desplazable';
 import { Icono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
-import { esDia, mesDe } from '@shared/i18n/calendario';
+import { EL_PRIMER_DIA, esDia, mesDe } from '@shared/i18n/calendario';
 import { diaDe } from '@shared/i18n/fechas';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-/** Nadie recuerda de primera mano nada anterior. */
-const EL_PRIMERO = '1900-01-01';
 const ANOS_POR_DELANTE = 19;
 
 export interface PropsCampoFecha {
@@ -31,10 +29,18 @@ export interface PropsCampoFecha {
   readonly alCambiar: (dia: string) => void;
   /** Lo que ya pasó no puede ser mañana, y lo que se propone no puede ser ayer. */
   readonly cuando: 'pasado' | 'porVenir';
+  /** Siempre es de algún día: se cambia, y no se quita. */
+  readonly obligatoria?: boolean;
 }
 
 /** Va directamente dentro de `Desplazable`, que es quien lo trae entero a la vista. */
-export function CampoFecha({ etiqueta, valor, alCambiar, cuando }: PropsCampoFecha) {
+export function CampoFecha({
+  etiqueta,
+  valor,
+  alCambiar,
+  cuando,
+  obligatoria = false,
+}: PropsCampoFecha) {
   const { t } = useTranslation();
   const tema = useTema();
   const legible = useFechaLegible();
@@ -92,13 +98,13 @@ export function CampoFecha({ etiqueta, valor, alCambiar, cuando }: PropsCampoFec
             elegidos={esDia(valor) ? [valor] : []}
             empezarEn={esDia(valor) ? valor : hoy}
             hoy={hoy}
-            desde={cuando === 'pasado' ? EL_PRIMERO : hoy}
+            desde={cuando === 'pasado' ? EL_PRIMER_DIA : hoy}
             hasta={cuando === 'pasado' ? hoy : `${mesDe(hoy).ano + ANOS_POR_DELANTE}-12-31`}
             alElegir={elegir}
           />
         </View>
       ) : null}
-      {abierto && valor.length > 0 ? (
+      {abierto && valor.length > 0 && !obligatoria ? (
         <Boton variante="texto" etiqueta={t('calendario.quitar')} onPress={() => elegir('')} />
       ) : null}
     </View>

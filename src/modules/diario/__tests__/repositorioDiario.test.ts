@@ -382,3 +382,106 @@ describe('borrado', () => {
     expect(registro?.eliminadoEn).not.toBeNull();
   });
 });
+
+describe('ver solo una parte', () => {
+  const conEtiquetas = (titulo: string, fecha: string, etiquetas: string[], arca = false) => ({
+    ...BORRADOR,
+    titulo,
+    fecha,
+    etiquetas,
+    protegidaConArca: arca,
+  });
+
+  it('la de un día, por páginas y contando solo las suyas', async () => {
+    const { repositorio } = montar();
+    for (const titulo of ['Una', 'Dos', 'Tres']) {
+      await repositorio.guardar({ ...BORRADOR, titulo, fecha: '2026-08-04' });
+    }
+    await repositorio.guardar({ ...BORRADOR, titulo: 'De otro', fecha: '2026-08-05' });
+
+    const primera = await repositorio.listar({ dia: '2026-08-04', limite: 2 });
+    const segunda = await repositorio.listar({ dia: '2026-08-04', limite: 2, desde: 2 });
+
+    expect([primera.total, primera.siguiente, segunda.siguiente]).toEqual([3, 2, null]);
+    expect([...primera.entradas, ...segunda.entradas].map(tituloDe).sort()).toEqual([
+      'Dos',
+      'Tres',
+      'Una',
+    ]);
+  });
+
+  it('las que se piden, y ninguna si no se pide ninguna', async () => {
+    const { repositorio } = montar();
+    const { id } = await repositorio.guardar({ ...BORRADOR, titulo: 'Esta' });
+    await repositorio.guardar({ ...BORRADOR, titulo: 'Esta no' });
+
+    const { entradas } = await repositorio.listar({ ids: new Set([id]) });
+    expect(entradas.map(tituloDe)).toEqual(['Esta']);
+    expect((await repositorio.listar({ ids: new Set() })).total).toBe(0);
+  });
+
+  it('los días escritos salen una vez, en orden y sin abrir nada', async () => {
+    const { repositorio, almacen, motor } = montar();
+    const { id } = await repositorio.guardar(conEtiquetas('Una', '2026-08-04', []));
+    await repositorio.guardar(conEtiquetas('Dos', '2026-08-04', []));
+    await repositorio.guardar(conEtiquetas('Tres', '2025-01-31', [], true));
+    const borrada = await repositorio.guardar(conEtiquetas('Cuatro', '2024-01-01', []));
+    await repositorio.eliminar(borrada.id);
+    const cerrado = crearRepositorioDiario({
+      motor,
+      almacen,
+      usuarioId: USUARIO,
+      claveDiario: () => {
+        throw new Error('no hace falta');
+      },
+      claveHash: () => new Uint8Array(32),
+    });
+
+    expect(await cerrado.diasEscritos()).toEqual(['2025-01-31', '2026-08-04']);
+    expect(id).toBeTruthy();
+  });
+
+  it('las etiquetas se leen de lo reciente a lo antiguo, sin abrir lo del Arca', async () => {
+    const { repositorio, almacen, motor, clave } = montar();
+    const antigua = await repositorio.guardar(conEtiquetas('Una', '2026-08-01', ['fe']));
+    const reciente = await repositorio.guardar(conEtiquetas('Dos', '2026-08-04', ['duda', 'fe']));
+    await repositorio.guardar(conEtiquetas('Tres', '2026-08-03', ['secreto'], true));
+    const pedirClave = jest.fn(() => clave);
+    const contado = crearRepositorioDiario({
+      motor,
+      almacen,
+      usuarioId: USUARIO,
+      claveDiario: pedirClave,
+      claveHash: () => new Uint8Array(32),
+    });
+
+    const leidas = await contado.etiquetas();
+    expect([...leidas.porEntrada].map(([id, { etiquetas }]) => [id, etiquetas])).toEqual([
+      [reciente.id, ['duda', 'fe']],
+      [antigua.id, ['fe']],
+    ]);
+    expect(leidas.ilegibles).toBe(0);
+    expect(pedirClave).toHaveBeenCalledTimes(2);
+
+    // La segunda vez solo se abre lo que ha cambiado.
+    await repositorio.guardar({
+      ...conEtiquetas('Una', '2026-08-01', ['gozo']),
+      id: antigua.id,
+    });
+    pedirClave.mockClear();
+    const otraVez = await contado.etiquetas(leidas);
+    expect(otraVez.porEntrada.get(antigua.id)?.etiquetas).toEqual(['gozo']);
+    expect(otraVez.porEntrada.get(reciente.id)?.etiquetas).toEqual(['duda', 'fe']);
+    expect(pedirClave).toHaveBeenCalledTimes(1);
+
+    // Y lo que no se puede abrir se cuenta.
+    const conOtraClave = crearRepositorioDiario({
+      motor,
+      almacen,
+      usuarioId: USUARIO,
+      claveDiario: () => crearClaveContenido('diario'),
+      claveHash: () => new Uint8Array(32),
+    });
+    expect(await conOtraClave.etiquetas()).toEqual({ porEntrada: new Map(), ilegibles: 2 });
+  });
+});

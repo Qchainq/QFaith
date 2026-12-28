@@ -2,13 +2,11 @@
 //
 // Antes esto era un botón que iba rotando: para llegar a la octava había que
 // pulsar ocho veces, y sin saber cuáles eran las otras siete.
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
-import { useHuecos } from '@shared/components/huecos';
-import { Pulsable } from '@shared/components/Pulsable';
+import { Ficha, Fichas } from '@shared/components/Ficha';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
-import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
 export interface Opcion<T> {
   readonly valor: T;
@@ -42,41 +40,6 @@ export function Opciones<T extends string | number | null>({
   deshabilitado = false,
 }: PropsOpciones<T>) {
   const tema = useTema();
-  const { lateral } = useHuecos();
-
-  const fichas = opciones.map((opcion) => {
-    const elegida = opcion.valor === valor;
-    return (
-      <Pulsable
-        key={String(opcion.valor)}
-        onPress={() => alElegir(opcion.valor)}
-        disabled={deshabilitado}
-        accessibilityLabel={
-          titulo === undefined ? opcion.etiqueta : `${titulo}: ${opcion.etiqueta}`
-        }
-        accessibilityState={{ selected: elegida, disabled: deshabilitado }}
-        estiloInterior={{
-          minHeight: AREA_TACTIL_MINIMA,
-          justifyContent: 'center',
-          paddingHorizontal: tema.espaciado.md,
-          borderRadius: tema.radios.completo,
-          borderWidth: 1,
-          borderColor: elegida ? tema.colores.acento : tema.colores.separador,
-          backgroundColor: elegida ? tema.colores.acento : tema.colores.cristal,
-          opacity: deshabilitado ? 0.5 : 1,
-        }}
-        // Sin esto, una larga se sale por la derecha en vez de partirse.
-        estilo={enLinea ? undefined : { flexShrink: 1 }}
-      >
-        <Texto
-          nivel="etiqueta"
-          style={elegida ? { color: tema.colores.acentoContraste } : undefined}
-        >
-          {opcion.etiqueta}
-        </Texto>
-      </Pulsable>
-    );
-  });
 
   return (
     <View style={{ gap: tema.espaciado.sm }}>
@@ -90,22 +53,18 @@ export function Opciones<T extends string | number | null>({
           {nota}
         </Texto>
       )}
-      {enLinea ? (
-        // Hasta el borde de la pantalla: cortada por el margen, no parece que siga.
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          style={{ marginHorizontal: -lateral, flexGrow: 0 }}
-          contentContainerStyle={{ gap: tema.espaciado.sm, paddingHorizontal: lateral }}
-        >
-          {fichas}
-        </ScrollView>
-      ) : (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.espaciado.sm }}>
-          {fichas}
-        </View>
-      )}
+      <Fichas enLinea={enLinea}>
+        {opciones.map((opcion) => (
+          <Ficha
+            key={String(opcion.valor)}
+            etiqueta={opcion.etiqueta}
+            nombre={titulo === undefined ? opcion.etiqueta : `${titulo}: ${opcion.etiqueta}`}
+            elegida={opcion.valor === valor}
+            deshabilitada={deshabilitado}
+            alPulsar={() => alElegir(opcion.valor)}
+          />
+        ))}
+      </Fichas>
     </View>
   );
 }

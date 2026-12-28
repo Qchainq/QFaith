@@ -3,11 +3,11 @@
 // Capa fina a propósito, pero no vacía: aquí vive la validación, que es una
 // regla del dominio y no de la pantalla. Si mañana se crea una entrada desde
 // una notificación o desde la IA, la regla sigue aplicándose sin duplicarla.
-import type { OpcionesPagina } from '@shared/database/paginacion';
 import { ErrorApp } from '@shared/errores/erroresApp';
 
 import { esquemaBorrador, type BorradorEntrada, type EntradaDiario } from '../models/entradaDiario';
-import type { Lectura, RepositorioDiario } from '../repositories/repositorioDiario';
+import { claveDeEtiqueta } from '../models/etiquetas';
+import type { Lectura, OpcionesLista, RepositorioDiario } from '../repositories/repositorioDiario';
 
 function errorValidacion(claveMensaje: string): ErrorApp {
   return new ErrorApp({
@@ -20,7 +20,7 @@ function errorValidacion(claveMensaje: string): ErrorApp {
 
 export async function listarEntradas(
   repositorio: RepositorioDiario,
-  opciones?: OpcionesPagina,
+  opciones?: OpcionesLista,
 ): Promise<Lectura> {
   return repositorio.listar(opciones);
 }
@@ -41,21 +41,22 @@ export async function entradasFueraDelArca(
 /**
  * Guarda una entrada, nueva o existente.
  *
- * Las etiquetas se normalizan aquí: repetirlas con distinta caja crearía
- * grupos duplicados que el usuario no entendería, y como viajan cifradas no
- * hay forma de limpiarlas después desde el servidor.
+ * De una etiqueta escrita dos veces, aunque sea con distinta caja, se queda la
+ * primera: como viajan cifradas, no hay forma de limpiarlas desde el servidor.
  */
 export async function guardarEntrada(
   repositorio: RepositorioDiario,
   borrador: BorradorEntrada,
 ): Promise<EntradaDiario> {
-  const etiquetas = [
-    ...new Set(
-      borrador.etiquetas
-        .map((etiqueta) => etiqueta.trim())
-        .filter((etiqueta) => etiqueta.length > 0),
-    ),
-  ];
+  const claves = new Set<string>();
+  const etiquetas = borrador.etiquetas
+    .map((etiqueta) => etiqueta.trim())
+    .filter((etiqueta) => {
+      const clave = claveDeEtiqueta(etiqueta);
+      if (clave === '' || claves.has(clave)) return false;
+      claves.add(clave);
+      return true;
+    });
 
   const validado = esquemaBorrador.safeParse({
     titulo: borrador.titulo,

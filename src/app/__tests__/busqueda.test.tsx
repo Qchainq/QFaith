@@ -149,6 +149,22 @@ it('se edita lo encontrado y se vuelve a la búsqueda, que ya lo sabe', async ()
   await enInicio();
 });
 
+it('desde el diario se busca, se abre lo encontrado y se deshace el camino', async () => {
+  await crearEntrada('Paseo');
+  await pulsar('Diario espiritual');
+  await pulsar(diario.buscar);
+  await escribir(busqueda.campo, 'rio');
+  await pulsar('Paseo');
+  expect((await screen.findByLabelText(diario.campoTitulo)).props.value).toBe('Paseo');
+
+  await pulsar('Volver');
+  await deVuelta('rio');
+  await pulsar('Volver');
+  expect(await screen.findByRole('button', { name: diario.calendario.titulo })).toBeTruthy();
+  await pulsar('Volver');
+  await enInicio();
+});
+
 it('con algo escrito se pregunta antes de volver, y se vuelve una sola vez', async () => {
   await crearEntrada('Paseo');
   await buscar('rio');

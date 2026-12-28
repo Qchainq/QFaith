@@ -2,11 +2,12 @@
 //
 // Va dentro de la pantalla y no en una ventana del sistema: una ventana se
 // quedaría por encima del bloqueo.
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { Fondo } from '@shared/components/Fondo';
+import { ContextoHuecos, type Huecos } from '@shared/components/huecos';
 import { Icono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
@@ -39,6 +40,10 @@ export function CapaEncima({
 }: PropsCapaEncima) {
   const { t } = useTranslation();
   const tema = useTema();
+  const huecos = useMemo<Huecos>(
+    () => ({ lateral, reservado: abajo, accion: 0 }),
+    [lateral, abajo],
+  );
   return (
     <View
       accessibilityViewIsModal
@@ -79,7 +84,7 @@ export function CapaEncima({
             <Icono nombre="cerrar" color={tema.colores.textoPrincipal} tamano={22} />
           </Pulsable>
         </View>
-        {contenido}
+        <ContextoHuecos.Provider value={huecos}>{contenido}</ContextoHuecos.Provider>
       </View>
     </View>
   );

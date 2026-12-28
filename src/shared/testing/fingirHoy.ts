@@ -1,4 +1,4 @@
-// Que hoy sea otro día, sin parar el reloj: las esperas siguen su curso.
+// Que sea otro momento. La hora se queda quieta en él, pero las esperas siguen su curso.
 //
 // Se deshace con `jest.useRealTimers()`.
 export function fingirHoy(instante: string): void {

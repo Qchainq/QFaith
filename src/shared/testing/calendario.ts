@@ -13,11 +13,18 @@ const pulsar = (name: string | RegExp): void =>
 
 /** De los últimos veinte años, que son los que salen al pedir otro año. */
 export function elegirDia(etiqueta: string, dia: string): void {
-  const { ano, mes } = mesDe(dia);
   pulsar(new RegExp(`^${literal(etiqueta)}: `));
+  tocarDia(dia);
+}
+
+/** Con el calendario ya a la vista. */
+export function tocarDia(dia: string): void {
+  const { ano, mes } = mesDe(dia);
+  // Si tiene algo, también lo dice: «2026, con algo escrito».
+  const cual = (nombre: string): RegExp => new RegExp(`^${literal(nombre)}(,|$)`);
   fireEvent.press(screen.getByA11yHint(es.calendario.otroAno));
-  pulsar(String(ano));
-  pulsar(escrituraDelCalendario('es').nombreDelMes(mes));
+  pulsar(cual(String(ano)));
+  pulsar(cual(escrituraDelCalendario('es').nombreDelMes(mes)));
   // El suyo dice también el día de la semana: «Sábado, 14 de marzo de 2026».
   pulsar(new RegExp(`, ${literal(fechaLegible(dia, 'es'))}`));
 }

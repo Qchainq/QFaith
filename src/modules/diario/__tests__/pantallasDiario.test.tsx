@@ -53,14 +53,31 @@ const ENTRADA: EntradaDiario = {
 describe('lista del diario', () => {
   it('avisa mientras abre el diario', () => {
     mockConsulta.mockReturnValue({ isPending: true });
-    renderizar(<PantallaDiario alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
 
     expect(screen.getByText('Abriendo tu diario…')).toBeTruthy();
   });
 
+  it('mientras llega lo de un día no se dice que esté vacío, y se puede quitar', () => {
+    mockConsulta.mockReturnValue({ isPending: true });
+    const alFiltrar = jest.fn();
+    renderizar(
+      <PantallaDiario
+        filtro={{ por: 'dia', dia: '2026-08-02' }}
+        alFiltrar={alFiltrar}
+        alCrear={jest.fn()}
+        alAbrir={jest.fn()}
+      />,
+    );
+
+    expect(screen.queryByText(/no hay nada escrito/)).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: /^Dejar de ver solo/ }));
+    expect(alFiltrar).toHaveBeenCalledWith(null);
+  });
+
   it('el estado vacío invita sin culpabilizar', () => {
     mockConsulta.mockReturnValue(conPaginas({ entradas: [], ilegibles: 0 }));
-    renderizar(<PantallaDiario alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
 
     expect(screen.getByText(/Todavía no has escrito nada/)).toBeTruthy();
   });
@@ -68,7 +85,7 @@ describe('lista del diario', () => {
   it('permite reintentar cuando la lectura falla', () => {
     const refetch = jest.fn();
     mockConsulta.mockReturnValue({ isPending: false, isLoadingError: true, refetch });
-    renderizar(<PantallaDiario alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
 
     fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
 
@@ -78,7 +95,7 @@ describe('lista del diario', () => {
   it('muestra las entradas y abre la que se pulsa', () => {
     const alAbrir = jest.fn();
     mockConsulta.mockReturnValue(conPaginas({ entradas: [ENTRADA], ilegibles: 0 }));
-    renderizar(<PantallaDiario alCrear={jest.fn()} alAbrir={alAbrir} />);
+    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={alAbrir} />);
 
     fireEvent.press(screen.getByRole('button', { name: 'Gratitud de hoy' }));
 
@@ -87,7 +104,7 @@ describe('lista del diario', () => {
 
   it('avisa de las entradas que este dispositivo no puede abrir', () => {
     mockConsulta.mockReturnValue(conPaginas({ entradas: [ENTRADA], ilegibles: 2 }));
-    renderizar(<PantallaDiario alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
 
     expect(screen.getByText(/2 entradas que este dispositivo no puede abrir/)).toBeTruthy();
   });
@@ -100,7 +117,7 @@ describe('lista del diario', () => {
     mockConsulta.mockReturnValue(
       conPaginas({ entradas: [ENTRADA], ilegibles: 0 }, { entradas: [otra], ilegibles: 0 }),
     );
-    renderizar(<PantallaDiario alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
 
     expect(screen.getByText('Gratitud de hoy')).toBeTruthy();
     expect(screen.getByText('Lo de ayer')).toBeTruthy();
@@ -113,7 +130,7 @@ describe('lista del diario', () => {
     mockConsulta.mockReturnValue(
       conPaginas({ entradas: [ENTRADA], ilegibles: 2 }, { entradas: [], ilegibles: 3 }),
     );
-    renderizar(<PantallaDiario alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
 
     expect(screen.getByText(/5 entradas que este dispositivo no puede abrir/)).toBeTruthy();
   });
@@ -125,7 +142,7 @@ describe('lista del diario', () => {
       hasNextPage: true,
       fetchNextPage,
     });
-    renderizar(<PantallaDiario alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
 
     fireEvent(screen.getByTestId('lista-diario'), 'endReached');
 
@@ -140,7 +157,7 @@ describe('lista del diario', () => {
       error: new Error('disco roto'),
       fetchNextPage,
     });
-    renderizar(<PantallaDiario alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
 
     expect(screen.getByText('Gratitud de hoy')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
@@ -158,7 +175,7 @@ describe('lista del diario', () => {
       isFetchingNextPage: true,
       fetchNextPage,
     });
-    renderizar(<PantallaDiario alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
 
     fireEvent(screen.getByTestId('lista-diario'), 'endReached');
 
@@ -172,7 +189,7 @@ describe('lista del diario', () => {
       hasNextPage: false,
       fetchNextPage,
     });
-    renderizar(<PantallaDiario alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
 
     fireEvent(screen.getByTestId('lista-diario'), 'endReached');
 

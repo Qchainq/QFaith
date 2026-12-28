@@ -16,12 +16,11 @@ import { AccionesFormulario } from '@shared/components/AccionesFormulario';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Opciones } from '@shared/components/Opciones';
 import { Interruptor } from '@shared/components/Interruptor';
+import { CampoFecha } from '@shared/components/CampoFecha';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Superficie } from '@shared/components/Superficie';
-import { Texto } from '@shared/components/Texto';
 import { useIntento } from '@shared/errores/fallos';
-import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 
 import {
   fechaDeHoy,
@@ -34,6 +33,8 @@ import {
 export interface PropsPantallaEntradaDiario {
   /** Ausente al crear una entrada nueva. */
   readonly entrada?: EntradaDiario;
+  /** De qué día es una nueva, mientras no se diga otro. Si no, de hoy. */
+  readonly dia?: string | undefined;
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioEntrada>;
   /** Sus fotos y archivos, que se guardan aparte. */
@@ -53,6 +54,7 @@ const separarEtiquetas = (texto: string): string[] =>
 
 export function PantallaEntradaDiario({
   entrada,
+  dia,
   aMedias,
   adjuntos,
   guardando = false,
@@ -61,7 +63,6 @@ export function PantallaEntradaDiario({
   alEliminar,
 }: PropsPantallaEntradaDiario) {
   const { t } = useTranslation();
-  const legible = useFechaLegible();
 
   const esNueva = entrada === undefined;
   const id = entrada?.id ?? adjuntos?.origenId ?? '';
@@ -74,7 +75,7 @@ export function PantallaEntradaDiario({
       cuerpo: entrada?.cuerpo ?? '',
       etiquetas: (entrada?.etiquetas ?? []).join(', '),
       tipo: entrada?.tipo ?? 'general',
-      fecha: entrada?.fecha ?? fechaDeHoy(),
+      fecha: entrada?.fecha ?? dia ?? fechaDeHoy(),
       enArca: entrada?.protegidaConArca ?? false,
     },
     esNuevo: esNueva,
@@ -113,10 +114,6 @@ export function PantallaEntradaDiario({
     >
       <Desplazable separacion="ml">
         <AvisoDeBorrador formulario={formulario} />
-        <Texto nivel="nota" tono="tenue">
-          {legible(fecha)}
-        </Texto>
-
         <CampoTexto
           etiqueta={t('diario.campoTitulo')}
           value={titulo}
@@ -130,6 +127,13 @@ export function PantallaEntradaDiario({
           multiline
           numberOfLines={8}
           autoCapitalize="sentences"
+        />
+        <CampoFecha
+          etiqueta={t('diario.campoFecha')}
+          valor={fecha}
+          alCambiar={(elegida) => cambiar({ fecha: elegida })}
+          cuando="pasado"
+          obligatoria
         />
         <Opciones
           titulo={t('diario.campoTipo')}
