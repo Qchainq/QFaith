@@ -6,6 +6,7 @@
 // cuando lo está.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import * as AutenticacionLocal from 'expo-local-authentication';
 import { Platform } from 'react-native';
 
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
@@ -124,6 +125,24 @@ describe('antes de generarla', () => {
     montar();
 
     expect(await screen.findByText(/ni nosotros podemos hacerlo por ti/)).toBeTruthy();
+  });
+});
+
+describe('quién la prepara', () => {
+  it('hay que identificarse: un teléfono abierto no basta para llevárselo todo', async () => {
+    await escribirDiario();
+    jest
+      .mocked(AutenticacionLocal.authenticateAsync)
+      .mockResolvedValueOnce({ success: false, error: 'user_cancel' });
+    montar();
+
+    await generar();
+
+    expect(await screen.findByText(/No hemos podido confirmar que eres tú/)).toBeTruthy();
+    expect(screen.queryByText('Tu copia está lista.')).toBeNull();
+
+    await generar();
+    expect(await screen.findByText('Tu copia está lista.')).toBeTruthy();
   });
 });
 

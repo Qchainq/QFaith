@@ -11,6 +11,8 @@
 import { useMutation } from '@tanstack/react-query';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import { ErrorApp } from '@shared/errores/erroresApp';
+import { pedirDesbloqueoBiometrico } from '@shared/services/keys/almacenSeguro';
 import { claveDeDominio } from '@shared/services/keys/servicioClaves';
 import {
   guardarEnCarpeta,
@@ -33,11 +35,22 @@ export interface CopiaPreparada {
   readonly comprobada: boolean;
 }
 
-export function useExportarContenido() {
+/** `motivo`, ya traducido: lo enseña el sistema al pedir que se identifique. */
+export function useExportarContenido(motivo: string) {
   const { almacen, usuarioId } = useSincronizacion();
 
   return useMutation<CopiaPreparada>({
     mutationFn: async () => {
+      // Un teléfono abierto encima de una mesa no puede bastar para llevárselo
+      // todo, y menos lo que está en el Arca.
+      if (!(await pedirDesbloqueoBiometrico(motivo))) {
+        throw new ErrorApp({
+          codigo: 'NO_IDENTIFICADO',
+          categoria: 'permisos',
+          claveMensaje: 'seguridad.noIdentificado',
+          puedeReintentarse: true,
+        });
+      }
       const { ultimaCorrecta, fase } = useEstadoSincronizacion.getState();
       return {
         comprobada: ultimaCorrecta !== null && fase !== 'error',

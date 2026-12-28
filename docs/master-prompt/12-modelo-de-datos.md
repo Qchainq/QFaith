@@ -380,7 +380,9 @@ last_modified_device_id UUID NULL
 ```
 
 **Reglas:** título, contenido y etiquetas privadas estarán cifrados.
-`is_ark_protected` exigirá autenticación adicional en el cliente (Modo Arca).
+`is_ark_protected` exigirá autenticación adicional en el cliente (Modo Arca), cada
+vez que se abra. Fuera de ella solo se verá el día: ni en la lista, ni en la
+Biblioteca de Vida, ni en una búsqueda aparecerá nada de lo que dice.
 El servidor no podrá distinguir el contenido de una confesión privada.
 
 **Índices:** `user_id, entry_date` · `user_id, entry_type` ·

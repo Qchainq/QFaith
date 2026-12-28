@@ -1098,8 +1098,19 @@
     "loQueEscribiste": "Lo que escribiste",
     "ilegible": "Lo que escribiste este día no se puede abrir en este dispositivo. Sigue guardado."
   },
+  "arca": {
+    "titulo": "Esto está en el Arca",
+    "descripcion": "Identifícate para abrirlo.",
+    "motivo": "Identifícate para abrir lo que guardas en el Arca.",
+    "identificarme": "Identificarme",
+    "guardar": "Guardar en el Arca",
+    "guardarDetalle": "Te pediremos identificarte cada vez que la abras, y en la lista solo se verá el día. Si tu teléfono no tiene bloqueo, no podremos pedirlo.",
+    "enLista": "Guardada en el Arca",
+    "entrada": "Entrada del {{fecha}}, guardada en el Arca"
+  },
   "exportacion": {
     "titulo": "Llevarte tu contenido",
+    "motivo": "Identifícate para preparar una copia de todo lo que has escrito.",
     "explicacion": "Se genera aquí, en tu teléfono. Es el único sitio donde tu contenido existe legible: ni nosotros podemos hacerlo por ti.",
     "aviso": "El archivo sale sin cifrar, para que puedas abrirlo con otros programas. Guárdalo donde guardarías algo íntimo.",
     "generar": "Preparar mi copia",

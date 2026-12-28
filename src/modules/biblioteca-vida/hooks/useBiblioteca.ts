@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useRepositorioDiario } from '@modules/diario/hooks/useDiario';
+import { entradasFueraDelArca } from '@modules/diario/use-cases/gestionEntradas';
 import { useRepositorioOracion } from '@modules/oracion/hooks/useOracion';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
@@ -16,7 +17,7 @@ import {
   crearRepositorioBiblioteca,
   type RepositorioBiblioteca,
 } from '../repositories/repositorioBiblioteca';
-import { listarBiblioteca, organizar } from '../use-cases/organizarBiblioteca';
+import { listarBiblioteca, organizar, originalesALaVista } from '../use-cases/organizarBiblioteca';
 
 export const clavesConsulta = {
   biblioteca: (usuarioId: string) => ['biblioteca', usuarioId] as const,
@@ -52,8 +53,7 @@ export function useFuentes(): readonly FuenteBiblioteca[] {
     () => [
       {
         async aportaciones() {
-          const { entradas } = await diario.listar();
-          return entradas.map((entrada) => ({
+          return (await entradasFueraDelArca(diario)).map((entrada) => ({
             origen: 'diario' as const,
             origenId: entrada.id,
             titulo: entrada.titulo,
@@ -81,11 +81,15 @@ export function useFuentes(): readonly FuenteBiblioteca[] {
 
 export function useBiblioteca() {
   const repositorio = useRepositorioBiblioteca();
-  const { usuarioId } = useSincronizacion();
+  const { almacen, usuarioId } = useSincronizacion();
 
   return useQuery({
     queryKey: clavesConsulta.biblioteca(usuarioId),
-    queryFn: () => listarBiblioteca(repositorio),
+    queryFn: async () => listarBiblioteca(repositorio, await originalesALaVista(almacen)),
+    // Se lee cada vez que se entra: lo que se acaba de guardar en el Arca no puede
+    // seguir aquí porque quede de la vez anterior.
+    staleTime: 0,
+    gcTime: 0,
   });
 }
 

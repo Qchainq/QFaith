@@ -9,7 +9,7 @@ import { useMemo } from 'react';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
-import type { BorradorEntrada, EntradaDiario } from '../models/entradaDiario';
+import type { BorradorEntrada, EntradaDiario, EntradaEnLista } from '../models/entradaDiario';
 import {
   crearRepositorioDiario,
   type Lectura,
@@ -70,7 +70,7 @@ export function useEntradasDiario() {
  * puede pasar con algo que la persona ha perdido.
  */
 export function unirPaginas(paginas: readonly Lectura[]): {
-  readonly entradas: readonly EntradaDiario[];
+  readonly entradas: readonly EntradaEnLista[];
   readonly ilegibles: number;
   readonly total: number;
 } {

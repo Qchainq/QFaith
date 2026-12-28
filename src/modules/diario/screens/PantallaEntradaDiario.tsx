@@ -11,8 +11,10 @@ import type { AMedias } from '@modules/borradores/models/borrador';
 import { AccionesFormulario } from '@shared/components/AccionesFormulario';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Opciones } from '@shared/components/Opciones';
+import { Interruptor } from '@shared/components/Interruptor';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useIntento } from '@shared/errores/fallos';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
@@ -61,12 +63,13 @@ export function PantallaEntradaDiario({
       etiquetas: (entrada?.etiquetas ?? []).join(', '),
       tipo: entrada?.tipo ?? 'general',
       fecha: entrada?.fecha ?? fechaDeHoy(),
+      enArca: entrada?.protegidaConArca ?? false,
     },
     esNuevo: entrada === undefined,
     aMedias,
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
-  const { titulo, cuerpo, etiquetas, tipo, fecha } = valores;
+  const { titulo, cuerpo, etiquetas, tipo, fecha, enArca } = valores;
   const { error, intentar } = useIntento();
 
   const guardar = () =>
@@ -79,7 +82,7 @@ export function PantallaEntradaDiario({
         tipo,
         fecha,
         esFavorita: entrada?.esFavorita ?? false,
-        protegidaConArca: entrada?.protegidaConArca ?? false,
+        protegidaConArca: enArca,
       });
       await descartar();
     }, 'errores.guardar');
@@ -127,6 +130,15 @@ export function PantallaEntradaDiario({
           ayuda={t('diario.ayudaEtiquetas')}
           autoCapitalize="none"
         />
+        <Superficie relleno="md">
+          <Interruptor
+            icono="privacidad"
+            etiqueta={t('arca.guardar')}
+            detalle={t('arca.guardarDetalle')}
+            valor={enArca}
+            alCambiar={(valor) => cambiar({ enArca: valor })}
+          />
+        </Superficie>
 
         <AccionesFormulario
           error={error}

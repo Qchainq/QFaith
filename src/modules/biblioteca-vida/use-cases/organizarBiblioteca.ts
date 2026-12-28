@@ -8,6 +8,8 @@
 //   2. **Reclasificar actualiza, no acumula.** El identificador de la ficha
 //      se deriva del origen, así que pasar el organizador dos veces deja el
 //      mismo número de elementos.
+import type { AlmacenLocal } from '@shared/database/tipos';
+import type { TipoContenido } from '@shared/services/contenido/catalogo';
 import { generarUuidDesde } from '@shared/services/crypto/aleatoriedad';
 
 import {
@@ -15,6 +17,7 @@ import {
   type Aportacion,
   type ElementoBiblioteca,
   type FuenteBiblioteca,
+  type Origen,
 } from '../models/biblioteca';
 import type {
   LecturaBiblioteca,
@@ -22,10 +25,38 @@ import type {
 } from '../repositories/repositorioBiblioteca';
 import { clasificar } from './clasificador';
 
+const TIPO_DEL_ORIGINAL: Record<Origen, TipoContenido> = {
+  diario: 'journal_entries',
+  oracion: 'prayers',
+  habito: 'habits',
+  notaBiblica: 'bible_notes',
+};
+
+/** Los originales de los que se puede enseñar algo: ni borrados ni en el Arca. */
+export async function originalesALaVista(almacen: AlmacenLocal): Promise<ReadonlySet<string>> {
+  const registros = await Promise.all(
+    Object.values(TIPO_DEL_ORIGINAL).map((tipo) => almacen.listar(tipo)),
+  );
+  return new Set(
+    registros
+      .flat()
+      .filter((registro) => registro.metadatos.is_ark_protected !== true)
+      .map((registro) => registro.id),
+  );
+}
+
+/**
+ * Las fichas, menos las de lo que ya no está a la vista.
+ *
+ * Una ficha lleva el título y un resumen, y sigue guardada hasta que se vuelva a
+ * organizar. Sin esto, lo que se guarda en el Arca se seguiría leyendo aquí.
+ */
 export async function listarBiblioteca(
   repositorio: RepositorioBiblioteca,
+  aLaVista: ReadonlySet<string>,
 ): Promise<LecturaBiblioteca> {
-  return repositorio.listar();
+  const { elementos, ilegibles } = await repositorio.listar();
+  return { elementos: elementos.filter(({ origenId }) => aLaVista.has(origenId)), ilegibles };
 }
 
 /** Identificador estable de la ficha de un registro. */

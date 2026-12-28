@@ -32,7 +32,8 @@ export interface PropsPantallaExportar {
   /** No se pudo preguntar al servidor si falta algo de otro dispositivo. */
   readonly sinComprobar?: boolean;
   readonly generando?: boolean;
-  readonly falloAlGenerar?: boolean;
+  /** Clave de i18n de por qué no se ha podido preparar. */
+  readonly falloAlGenerar?: string | null;
   readonly guardando?: boolean;
   readonly guardada?: boolean;
   readonly falloAlGuardar?: boolean;
@@ -47,7 +48,7 @@ export function PantallaExportar({
   exportacion,
   sinComprobar = false,
   generando = false,
-  falloAlGenerar = false,
+  falloAlGenerar = null,
   guardando = false,
   guardada = false,
   falloAlGuardar = false,
@@ -81,7 +82,7 @@ export function PantallaExportar({
               onPress={alGenerar}
               deshabilitado={generando}
             />
-            {falloAlGenerar && <Aviso clase="error" texto={t('exportacion.errorGenerar')} />}
+            {falloAlGenerar !== null && <Aviso clase="error" texto={t(falloAlGenerar)} />}
           </>
         ) : (
           <>

@@ -1098,7 +1098,18 @@
     "loQueEscribiste": "What you wrote",
     "ilegible": "What you wrote on this day can't be opened on this device. It's still saved."
   },
+  "arca": {
+    "titulo": "This is in the Ark",
+    "descripcion": "Confirm it's you to open it.",
+    "motivo": "Confirm it's you to open what you keep in the Ark.",
+    "identificarme": "Confirm it's me",
+    "guardar": "Keep in the Ark",
+    "guardarDetalle": "We'll ask you to confirm it's you each time you open it, and the list will only show the day. If your phone has no lock, we can't ask.",
+    "enLista": "Kept in the Ark",
+    "entrada": "Entry from {{fecha}}, kept in the Ark"
+  },
   "exportacion": {
+    "motivo": "Confirm it's you to prepare a copy of everything you've written.",
     "titulo": "Take your content with you",
     "explicacion": "It's built here, on your phone. That's the only place your content exists in readable form — not even we can do it for you.",
     "aviso": "The file comes out unencrypted, so you can open it with other software. Keep it where you'd keep something private.",

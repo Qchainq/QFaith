@@ -4,6 +4,7 @@
 // dispositivos después: iguales, y sin que haya desaparecido nada que la
 // persona no eligiera perder.
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import * as AutenticacionLocal from 'expo-local-authentication';
 import * as AlmacenSeguro from 'expo-secure-store';
 
 import {
@@ -27,6 +28,7 @@ import type { RepositorioPerfil } from '@shared/services/supabase/repositorioPer
 import type { PuertoRemoto } from '@shared/services/sync/puertoRemoto';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
+import { ponerEnPrimerPlano } from '@shared/testing/primerPlano';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 
@@ -390,6 +392,17 @@ it('en la lista no se lee nada de lo que está en el Arca', async () => {
 
   expect(await screen.findByText('Entrada del diario · Protegida con el Arca')).toBeTruthy();
   expect(screen.queryByText(/Reservado/)).toBeNull();
+
+  // Para comparar las dos hay que leerlas, y eso pide identificarse.
+  ponerEnPrimerPlano();
+  jest
+    .mocked(AutenticacionLocal.authenticateAsync)
+    .mockResolvedValueOnce({ success: false, error: 'user_cancel' });
+  await pulsar('Ver las dos versiones');
+  expect(await screen.findByText(/No hemos podido confirmar que eres tú/)).toBeTruthy();
+  expect(screen.queryByText(/Reservado/)).toBeNull();
+  await pulsar('Identificarme');
+  expect(await screen.findByText(/Reservado A/)).toBeTruthy();
 });
 
 it('si no se puede abrir ninguna, no se dice que sean iguales ni se ofrece duplicar', async () => {

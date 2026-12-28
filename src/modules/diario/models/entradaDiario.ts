@@ -47,9 +47,24 @@ export interface EntradaDiario extends ContenidoPrivado {
   readonly esFavorita: boolean;
   /** Modo Arca: el cliente exige autenticación adicional para abrirla. */
   readonly protegidaConArca: boolean;
+  readonly cerrada?: never;
   readonly creadaEn: string;
   readonly actualizadaEn: string;
 }
+
+/**
+ * Una entrada del Arca vista desde fuera: que existe y de qué día es.
+ *
+ * Es otro tipo, y no una entrada con el texto dentro y una marca, para que nadie
+ * que recorra el diario pueda enseñar o copiar lo que hay en ella por descuido.
+ */
+export interface EntradaCerrada {
+  readonly id: string;
+  readonly fecha: string;
+  readonly cerrada: true;
+}
+
+export type EntradaEnLista = EntradaDiario | EntradaCerrada;
 
 /** Datos que la pantalla entrega para crear o modificar una entrada. */
 export interface BorradorEntrada extends ContenidoPrivado {
@@ -72,6 +87,8 @@ export const esquemaFormularioEntrada = z.object({
   etiquetas: z.string(),
   tipo: z.enum(TIPOS_ENTRADA),
   fecha: z.string(),
+  // Los borradores de antes de que se pudiera elegir no lo llevan.
+  enArca: z.boolean().default(false),
 });
 
 export type FormularioEntrada = z.infer<typeof esquemaFormularioEntrada>;

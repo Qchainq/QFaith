@@ -15,6 +15,7 @@ import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidor
 
 import { TAMANO_PAGINA } from '@shared/database/paginacion';
 
+import type { EntradaEnLista } from '../models/entradaDiario';
 import { crearRepositorioDiario, TIPO_ENTIDAD } from '../repositories/repositorioDiario';
 
 const USUARIO = 'usuario-1';
@@ -43,6 +44,9 @@ function montar(clavePropia?: ClaveContenido) {
 
   return { repositorio, almacen, motor, servidor, clave };
 }
+
+const tituloDe = (entrada: EntradaEnLista): string | undefined =>
+  entrada.cerrada === true ? undefined : entrada.titulo;
 
 const BORRADOR = {
   titulo: 'Gratitud de hoy',
@@ -133,7 +137,7 @@ describe('listar', () => {
 
     const { entradas } = await repositorio.listar();
 
-    expect(entradas.map((entrada) => entrada.titulo)).toEqual(['Reciente', 'Antigua']);
+    expect(entradas.map(tituloDe)).toEqual(['Reciente', 'Antigua']);
   });
 
   it('cuenta las entradas que este dispositivo no puede abrir en vez de esconderlas', async () => {
@@ -154,6 +158,31 @@ describe('listar', () => {
 
     expect(lectura.entradas).toHaveLength(0);
     expect(lectura.ilegibles).toBe(1);
+  });
+
+  it('de lo que está en el Arca entrega el día y nada de lo que dice', async () => {
+    const { repositorio } = montar();
+    const { id } = await repositorio.guardar({ ...BORRADOR, protegidaConArca: true });
+
+    const lectura = await repositorio.listar();
+
+    expect(lectura.entradas).toEqual([{ id, fecha: BORRADOR.fecha, cerrada: true }]);
+    // Pidiéndola por su nombre sí: es lo que hace quien ya se ha identificado.
+    expect((await repositorio.obtener(id))?.cuerpo).toBe(BORRADOR.cuerpo);
+  });
+
+  it('y si no se puede abrir también se cuenta, en vez de fingir que está bien', async () => {
+    const { repositorio, almacen, motor } = montar();
+    await repositorio.guardar({ ...BORRADOR, protegidaConArca: true });
+    const otro = crearRepositorioDiario({
+      motor,
+      almacen,
+      usuarioId: USUARIO,
+      claveDiario: () => crearClaveContenido('diario'),
+      claveHash: () => derivarClaves(generarClaveMaestra()).claveHash,
+    });
+
+    expect(await otro.listar()).toMatchObject({ entradas: [], ilegibles: 1 });
   });
 
   it('no devuelve las entradas eliminadas', async () => {
@@ -185,7 +214,7 @@ describe('paginar', () => {
 
     const lectura = await repositorio.listar({ limite: 2 });
 
-    expect(lectura.entradas.map((e) => e.titulo)).toEqual(['Día 5', 'Día 4']);
+    expect(lectura.entradas.map(tituloDe)).toEqual(['Día 5', 'Día 4']);
     expect(lectura.total).toBe(5);
     expect(lectura.siguiente).toBe(2);
   });
@@ -196,14 +225,14 @@ describe('paginar', () => {
     // ninguna de las dos.
     const { repositorio } = await conCinco();
 
-    const titulos: string[] = [];
+    const titulos: (string | undefined)[] = [];
     let desde: number | null = 0;
     // Con freno. Si `siguiente` nunca llegara a `null` esto sería un bucle
     // infinito, y como cada vuelta espera una promesa ya resuelta, el
     // temporizador de Jest no llega a saltar: la prueba no falla, se cuelga.
     for (let vuelta = 0; vuelta < 100 && desde !== null; vuelta += 1) {
       const lectura = await repositorio.listar({ limite: 2, desde });
-      titulos.push(...lectura.entradas.map((e) => e.titulo));
+      titulos.push(...lectura.entradas.map(tituloDe));
       desde = lectura.siguiente;
     }
 
@@ -290,7 +319,7 @@ describe('paginar', () => {
 
     const { entradas } = await repositorio.listar();
 
-    expect(entradas.map((e) => e.titulo)).toEqual(['Día 5', 'Día 4', 'Día 3', 'Día 2', 'Día 1']);
+    expect(entradas.map(tituloDe)).toEqual(['Día 5', 'Día 4', 'Día 3', 'Día 2', 'Día 1']);
   });
 
   it('los ilegibles no descuadran el índice de la página siguiente', async () => {

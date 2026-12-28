@@ -1,6 +1,8 @@
 // Contenedor de la exportación.
+import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
 
+import { falloDeLoUltimo } from '@shared/errores/fallos';
 import type { SelectorDeCarpeta } from '@shared/services/storage/guardarEnCarpeta';
 import { selectorDeCarpetaExpo } from '@shared/services/storage/selectorDeCarpetaExpo';
 
@@ -17,7 +19,8 @@ export function ExportarContenedor({
   alVolver,
   selector = selectorDeCarpetaExpo,
 }: PropsExportarContenedor) {
-  const preparar = useExportarContenido();
+  const { t } = useTranslation();
+  const preparar = useExportarContenido(t('exportacion.motivo'));
   const guardar = useGuardarCopia(selector);
   const copia = preparar.data;
 
@@ -26,7 +29,7 @@ export function ExportarContenedor({
       exportacion={copia?.exportacion ?? null}
       sinComprobar={copia?.comprobada === false}
       generando={preparar.isPending}
-      falloAlGenerar={preparar.isError}
+      falloAlGenerar={falloDeLoUltimo([preparar, 'exportacion.errorGenerar'])}
       guardando={guardar.isPending}
       guardada={guardar.data === 'guardado'}
       falloAlGuardar={guardar.isError}

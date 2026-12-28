@@ -19,12 +19,12 @@ import { Texto } from '@shared/components/Texto';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import type { EntradaDiario } from '../models/entradaDiario';
+import type { EntradaEnLista } from '../models/entradaDiario';
 import { unirPaginas, useEntradasDiario } from '../hooks/useDiario';
 
 export interface PropsPantallaDiario {
   readonly alCrear: () => void;
-  readonly alAbrir: (entrada: EntradaDiario) => void;
+  readonly alAbrir: (entrada: EntradaEnLista) => void;
 }
 
 export function PantallaDiario({ alCrear, alAbrir }: PropsPantallaDiario) {
@@ -82,20 +82,34 @@ export function PantallaDiario({ alCrear, alAbrir }: PropsPantallaDiario) {
           ) : null
         }
         ListEmptyComponent={<EstadoVacio icono="diario" mensaje={t('diario.sinEntradas')} />}
-        renderItem={({ item }) => (
-          <TarjetaPulsable etiqueta={item.titulo} alPulsar={() => alAbrir(item)}>
-            <Texto nivel="nota" tono="tenue">
-              {legible(item.fecha)}
-            </Texto>
-            <Texto nivel="subtitulo">{item.titulo}</Texto>
-            <Texto nivel="texto" tono="secundario" numberOfLines={2}>
-              {item.cuerpo}
-            </Texto>
-            <View style={{ marginTop: tema.espaciado.sm }}>
-              <Insignia tinte="acento" texto={t(`diario.tipos.${item.tipo}`)} />
-            </View>
-          </TarjetaPulsable>
-        )}
+        renderItem={({ item }) =>
+          item.cerrada === true ? (
+            <TarjetaPulsable
+              etiqueta={t('arca.entrada', { fecha: legible(item.fecha) })}
+              alPulsar={() => alAbrir(item)}
+            >
+              <Texto nivel="nota" tono="tenue">
+                {legible(item.fecha)}
+              </Texto>
+              <Texto nivel="subtitulo" tono="secundario">
+                {t('arca.enLista')}
+              </Texto>
+            </TarjetaPulsable>
+          ) : (
+            <TarjetaPulsable etiqueta={item.titulo} alPulsar={() => alAbrir(item)}>
+              <Texto nivel="nota" tono="tenue">
+                {legible(item.fecha)}
+              </Texto>
+              <Texto nivel="subtitulo">{item.titulo}</Texto>
+              <Texto nivel="texto" tono="secundario" numberOfLines={2}>
+                {item.cuerpo}
+              </Texto>
+              <View style={{ marginTop: tema.espaciado.sm }}>
+                <Insignia tinte="acento" texto={t(`diario.tipos.${item.tipo}`)} />
+              </View>
+            </TarjetaPulsable>
+          )
+        }
       />
     </PantallaBase>
   );

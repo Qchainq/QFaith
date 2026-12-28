@@ -2,8 +2,11 @@
 // → base local → motor. Es la prueba que dice si el módulo está terminado,
 // porque ejercita las capas juntas y con el cifrado real.
 import { fireEvent, screen } from '@testing-library/react-native';
+import * as AutenticacionLocal from 'expo-local-authentication';
+
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 
+import type { PorSeguir } from '@modules/borradores/hooks/useBorradores';
 import {
   ProveedorSincronizacion,
   type Sincronizacion,
@@ -19,9 +22,11 @@ import {
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
+import { ponerEnPrimerPlano } from '@shared/testing/primerPlano';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 
+import { esquemaFormularioEntrada } from '../models/entradaDiario';
 import { DiarioContenedor } from '../screens/DiarioContenedor';
 
 const USUARIO = 'usuario-1';
@@ -47,14 +52,14 @@ beforeEach(async () => {
 // puede pillar a una relectura en vuelo, que se queda esperando una clave que
 // ya no existe.
 
-function montar() {
+function montar(porSeguir?: PorSeguir) {
   return renderizar(
     <ProveedorSincronizacion
       usuarioId={USUARIO}
       dispositivoId="dispositivo-1"
       construir={async () => sincronizacion}
     >
-      <DiarioContenedor />
+      <DiarioContenedor porSeguir={porSeguir} />
     </ProveedorSincronizacion>,
   );
 }
@@ -135,4 +140,111 @@ describe('escribir y volver a leer', () => {
 
     expect(await screen.findByText('Ponle un título, aunque sea corto.')).toBeTruthy();
   });
+});
+
+describe('lo que se guarda en el Arca', () => {
+  const identificarse = jest.mocked(AutenticacionLocal.authenticateAsync);
+  const EN_LA_LISTA = /^Entrada del .+, guardada en el Arca$/;
+  const guardarEnElArca = () =>
+    fireEvent(screen.getByLabelText('Guardar en el Arca'), 'valueChange', true);
+
+  async function escribirEnElArca(): Promise<void> {
+    fireEvent.press(await screen.findByRole('button', { name: 'Nueva entrada' }));
+    fireEvent.changeText(await screen.findByLabelText('Título'), 'Solo mío');
+    fireEvent.changeText(screen.getByLabelText(/Qué quieres recordar/), 'Lo que no cuento.');
+    guardarEnElArca();
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+  }
+
+  beforeEach(() => {
+    ponerEnPrimerPlano();
+    identificarse.mockClear();
+  });
+
+  it('en la lista se ve el día, y ni el título ni el texto', async () => {
+    montar();
+    await escribirEnElArca();
+
+    expect(await screen.findByRole('button', { name: EN_LA_LISTA })).toBeTruthy();
+    expect(screen.queryByText(/Solo mío|Lo que no cuento/)).toBeNull();
+    // Guardarla no pide nada: quien la escribe ya está delante.
+    expect(identificarse).not.toHaveBeenCalled();
+  });
+
+  it('para leerla hay que identificarse', async () => {
+    montar();
+    await escribirEnElArca();
+
+    fireEvent.press(await screen.findByRole('button', { name: EN_LA_LISTA }));
+
+    expect(await screen.findByDisplayValue('Lo que no cuento.')).toBeTruthy();
+    expect(identificarse).toHaveBeenCalledTimes(1);
+    expect(identificarse).toHaveBeenCalledWith(
+      expect.objectContaining({ promptMessage: expect.stringContaining('Arca') }),
+    );
+  });
+
+  it('quien no se identifica no ve nada, y puede volver a intentarlo o irse', async () => {
+    montar();
+    await escribirEnElArca();
+    identificarse.mockResolvedValueOnce({ success: false, error: 'user_cancel' });
+
+    fireEvent.press(await screen.findByRole('button', { name: EN_LA_LISTA }));
+
+    expect(await screen.findByText(/No hemos podido confirmar que eres tú/)).toBeTruthy();
+    expect(screen.queryByDisplayValue(/Solo mío|Lo que no cuento/)).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    expect(await screen.findByText('Diario espiritual')).toBeTruthy();
+
+    identificarse.mockResolvedValueOnce({ success: false, error: 'user_cancel' });
+    fireEvent.press(await screen.findByRole('button', { name: EN_LA_LISTA }));
+    await screen.findByText(/No hemos podido confirmar que eres tú/);
+    fireEvent.press(screen.getByRole('button', { name: 'Identificarme' }));
+    expect(await screen.findByDisplayValue('Lo que no cuento.')).toBeTruthy();
+  });
+
+  it('se pide cada vez que se abre, no solo la primera', async () => {
+    montar();
+    await escribirEnElArca();
+    for (const vez of [1, 2]) {
+      fireEvent.press(await screen.findByRole('button', { name: EN_LA_LISTA }));
+      await screen.findByDisplayValue('Lo que no cuento.');
+      expect(identificarse).toHaveBeenCalledTimes(vez);
+      fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    }
+  });
+
+  it('se puede sacar, y entonces vuelve a leerse en la lista', async () => {
+    montar();
+    await escribirEnElArca();
+    fireEvent.press(await screen.findByRole('button', { name: EN_LA_LISTA }));
+
+    fireEvent(await screen.findByLabelText('Guardar en el Arca'), 'valueChange', false);
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('Solo mío')).toBeTruthy();
+  });
+
+  it('lo que se dejó a medias para el Arca tampoco se abre sin identificarse', async () => {
+    const primera = montar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Nueva entrada' }));
+    fireEvent.changeText(await screen.findByLabelText('Título'), 'A medias');
+    guardarEnElArca();
+    // Meterla en el Arca no se la cierra a quien la está escribiendo.
+    expect(screen.getByDisplayValue('A medias')).toBeTruthy();
+    primera.unmount();
+
+    identificarse.mockResolvedValueOnce({ success: false, error: 'user_cancel' });
+    montar({ clave: 'nuevo' });
+
+    await screen.findByText(/No hemos podido confirmar que eres tú/);
+    expect(screen.queryByDisplayValue('A medias')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Identificarme' }));
+    expect(await screen.findByDisplayValue('A medias')).toBeTruthy();
+  });
+});
+
+it('un borrador de antes del Arca se sigue abriendo', () => {
+  const antiguo = { titulo: 'a', cuerpo: 'b', etiquetas: '', tipo: 'general', fecha: '2026-08-02' };
+  expect(esquemaFormularioEntrada.parse(antiguo)).toEqual({ ...antiguo, enArca: false });
 });

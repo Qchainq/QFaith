@@ -33,6 +33,19 @@ export async function obtenerEntrada(
 }
 
 /**
+ * Todo el diario menos lo que está en el Arca, para quien lo recorre entero.
+ *
+ * De una vez y no por páginas: quien lo organiza por temas da por borrado lo que
+ * no ve, y con una sola página daba por borrado todo lo anterior.
+ */
+export async function entradasFueraDelArca(
+  repositorio: RepositorioDiario,
+): Promise<readonly EntradaDiario[]> {
+  const { entradas } = await repositorio.listar({ limite: Number.MAX_SAFE_INTEGER });
+  return entradas.filter((entrada) => entrada.cerrada !== true);
+}
+
+/**
  * Guarda una entrada, nueva o existente.
  *
  * Las etiquetas se normalizan aquí: repetirlas con distinta caja crearía

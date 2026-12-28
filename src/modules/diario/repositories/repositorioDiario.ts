@@ -19,6 +19,7 @@ import {
   TIPOS_ENTRADA,
   type BorradorEntrada,
   type EntradaDiario,
+  type EntradaEnLista,
   type TipoEntrada,
 } from '../models/entradaDiario';
 
@@ -43,7 +44,7 @@ export interface DependenciasRepositorio {
  * es el de **esta** página, por lo explicado en `paginacion.ts`.
  */
 export interface Lectura {
-  readonly entradas: readonly EntradaDiario[];
+  readonly entradas: readonly EntradaEnLista[];
   readonly ilegibles: number;
   /** Entradas que hay en total. Se sabe sin descifrar ninguna. */
   readonly total: number;
@@ -116,6 +117,13 @@ export function crearRepositorioDiario(dependencias: DependenciasRepositorio) {
       ? registro.metadatos.entry_date
       : registro.creadoEn.slice(0, 10);
 
+  /** Se abre igual, para poder decir que no se puede, pero no se entrega lo que dice. */
+  function enLista(registro: RegistroLocal): EntradaEnLista | null {
+    const entrada = aEntrada(registro);
+    if (entrada === null || !entrada.protegidaConArca) return entrada;
+    return { id: entrada.id, fecha: entrada.fecha, cerrada: true };
+  }
+
   /** Más recientes primero por fecha del diario; a igualdad, por escritura. */
   const masRecientePrimero = (a: RegistroLocal, b: RegistroLocal): number =>
     fechaDe(b).localeCompare(fechaDe(a)) || b.actualizadoEn.localeCompare(a.actualizadoEn);
@@ -132,7 +140,7 @@ export function crearRepositorioDiario(dependencias: DependenciasRepositorio) {
     const pagina = paginarDescifrando({
       registros,
       ordenar: masRecientePrimero,
-      leer: aEntrada,
+      leer: enLista,
       ...(opciones === undefined ? {} : { opciones }),
     });
 

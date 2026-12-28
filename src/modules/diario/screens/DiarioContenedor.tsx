@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir, type PorSeguir } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
+import { PuertaDelArca } from '@shared/components/PuertaDelArca';
 
 import { useBuscarEntrada, useEliminarEntrada, useGuardarEntrada } from '../hooks/useDiario';
 import {
@@ -46,7 +47,13 @@ export function DiarioContenedor({ porSeguir }: PropsDiarioContenedor = {}) {
     return (
       <PantallaDiario
         alCrear={() => setVista({ nombre: 'escribir', clave: CLAVE_NUEVO })}
-        alAbrir={(entrada) => setVista({ nombre: 'escribir', clave: entrada.id, entrada })}
+        alAbrir={(entrada) =>
+          setVista({
+            nombre: 'escribir',
+            clave: entrada.id,
+            ...(entrada.cerrada === true ? {} : { entrada }),
+          })
+        }
       />
     );
   }
@@ -62,24 +69,30 @@ export function DiarioContenedor({ porSeguir }: PropsDiarioContenedor = {}) {
       alVolver={volver}
     >
       {({ registro: entrada, aMedias }) => (
-        <PantallaEntradaDiario
-          aMedias={aMedias}
-          guardando={guardar.isPending}
-          alGuardar={async (borrador: BorradorEntrada) => {
-            await guardar.mutateAsync(borrador);
-            volver();
-          }}
-          alCancelar={volver}
-          {...(entrada === undefined
-            ? {}
-            : {
-                entrada,
-                alEliminar: async (id: string) => {
-                  await eliminar.mutateAsync(id);
-                  volver();
-                },
-              })}
-        />
+        // También lo que se dejó a medias: el borrador lleva el mismo texto.
+        <PuertaDelArca
+          cerrada={entrada?.protegidaConArca === true || aMedias.contenido?.valores.enArca === true}
+          alVolver={volver}
+        >
+          <PantallaEntradaDiario
+            aMedias={aMedias}
+            guardando={guardar.isPending}
+            alGuardar={async (borrador: BorradorEntrada) => {
+              await guardar.mutateAsync(borrador);
+              volver();
+            }}
+            alCancelar={volver}
+            {...(entrada === undefined
+              ? {}
+              : {
+                  entrada,
+                  alEliminar: async (id: string) => {
+                    await eliminar.mutateAsync(id);
+                    volver();
+                  },
+                })}
+          />
+        </PuertaDelArca>
       )}
     </FormularioAbierto>
   );

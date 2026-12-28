@@ -2,6 +2,7 @@
 import { useState } from 'react';
 
 import { useDudasDeCuenta, useResolverDuda } from '@modules/perfil/hooks/usePerfil';
+import { PuertaDelArca } from '@shared/components/PuertaDelArca';
 import type { RepositorioPerfil } from '@shared/services/supabase/repositorioPerfil';
 
 import { useDecidir, usePorDecidir } from '../hooks/usePorDecidir';
@@ -35,22 +36,29 @@ export function PorDecidirContenedor({
   // Si lo que se miraba ya no está —se decidió en otro sitio, o llegó una
   // versión más nueva—, se vuelve sola a la lista.
   if (versiones !== undefined) {
+    const volver = (): void => {
+      decidir.reset();
+      setAbierto(null);
+    };
     return (
-      <PantallaElegirVersion
-        versiones={versiones}
-        guardando={decidir.isPending}
-        falloAlGuardar={decidir.isError}
-        alElegir={(quedarseCon) =>
-          decidir.mutate(
-            { clase: 'dosVersiones', id: versiones.id, quedarseCon },
-            { onSuccess: () => setAbierto(null) },
-          )
-        }
-        alVolver={() => {
-          decidir.reset();
-          setAbierto(null);
-        }}
-      />
+      <PuertaDelArca
+        key={versiones.id}
+        cerrada={versiones.local.contenido.protegida || versiones.remota.contenido.protegida}
+        alVolver={volver}
+      >
+        <PantallaElegirVersion
+          versiones={versiones}
+          guardando={decidir.isPending}
+          falloAlGuardar={decidir.isError}
+          alElegir={(quedarseCon) =>
+            decidir.mutate(
+              { clase: 'dosVersiones', id: versiones.id, quedarseCon },
+              { onSuccess: () => setAbierto(null) },
+            )
+          }
+          alVolver={volver}
+        />
+      </PuertaDelArca>
     );
   }
 
