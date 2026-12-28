@@ -1042,6 +1042,8 @@ describe('repasar lo subrayado', () => {
       claveHash: () => clavesDerivadas().claveHash,
     });
     for (const [libro, capitulo, versiculos, extra] of pasajes) {
+      // Nadie marca dos pasajes en el mismo milisegundo, y aquí empatarían.
+      await new Promise((listo) => setTimeout(listo, 3));
       for (const versiculo of versiculos) {
         await repositorio.subrayar({
           traduccionId: 't1',

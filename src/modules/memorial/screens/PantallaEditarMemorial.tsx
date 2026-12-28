@@ -10,6 +10,7 @@ import { useFormulario } from '@modules/borradores/hooks/useFormulario';
 import type { AMedias } from '@modules/borradores/models/borrador';
 import { AccionesFormulario } from '@shared/components/AccionesFormulario';
 import { Aviso } from '@shared/components/Aviso';
+import { CampoFecha } from '@shared/components/CampoFecha';
 import { Desplazable } from '@shared/components/Desplazable';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
@@ -66,7 +67,7 @@ export function PantallaEditarMemorial({
         titulo,
         relato,
         personas: personas.split(',').map((persona) => persona.trim()),
-        ocurrioEl: ocurrioEl.trim().length === 0 ? null : ocurrioEl.trim(),
+        ocurrioEl: ocurrioEl.length === 0 ? null : ocurrioEl,
       });
       await descartar();
     }, 'errores.guardar');
@@ -99,11 +100,11 @@ export function PantallaEditarMemorial({
           value={personas}
           onChangeText={(escrito) => cambiar({ personas: escrito })}
         />
-        <CampoTexto
+        <CampoFecha
           etiqueta={t('memorial.campoFecha')}
-          value={ocurrioEl}
-          onChangeText={(escrito) => cambiar({ ocurrioEl: escrito })}
-          autoCapitalize="none"
+          valor={ocurrioEl}
+          alCambiar={(dia) => cambiar({ ocurrioEl: dia })}
+          cuando="pasado"
         />
 
         <AccionesFormulario

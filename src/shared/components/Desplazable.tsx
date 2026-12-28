@@ -1,11 +1,31 @@
 // El cuerpo de una pantalla que no cabe entero. Su contenido
 // pasa por detrás de la barra de pestañas, y aun así se puede leer hasta el final.
-import type { ReactNode, Ref } from 'react';
+import {
+  createContext,
+  useCallback,
+  useImperativeHandle,
+  useRef,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { ScrollView } from 'react-native';
 
 import { useHuecos } from '@shared/components/huecos';
+import { useMovimientoReducido } from '@shared/theme/useMovimientoReducido';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { espaciado } from '@shared/theme/tokens';
+
+/** Dónde está algo que es hijo directo del cuerpo, y cuánto ocupa. */
+export interface Sitio {
+  readonly y: number;
+  readonly height: number;
+}
+
+/**
+ * Baja lo justo para que se vea entero lo que se acaba de abrir. Si ya se ve, no se
+ * mueve. `null` fuera de un `Desplazable`.
+ */
+export const ContextoTraerALaVista = createContext<((sitio: Sitio) => void) | null>(null);
 
 export interface PropsDesplazable {
   readonly children: ReactNode;
@@ -16,26 +36,53 @@ export interface PropsDesplazable {
 
 export function Desplazable({ children, separacion = 'md', ref }: PropsDesplazable) {
   const tema = useTema();
+  const quieto = useMovimientoReducido();
   const { lateral, reservado, accion } = useHuecos();
+  const cuerpo = useRef<ScrollView>(null);
+  useImperativeHandle(ref, () => cuerpo.current as ScrollView);
+
+  const alto = useRef(0);
+  const bajado = useRef(0);
+  const margen = tema.espaciado.md;
+  const traerALaVista = useCallback(
+    ({ y, height }: Sitio): void => {
+      // Lo de abajo lo tapa la barra de pestañas.
+      const seVe = alto.current - reservado;
+      // Si no cabe entero, manda el principio: es lo que dice qué se está mirando.
+      const hasta = Math.min(y + height + margen - seVe, y - margen);
+      if (hasta > bajado.current) cuerpo.current?.scrollTo({ y: hasta, animated: !quieto });
+    },
+    [reservado, margen, quieto],
+  );
+
   return (
-    <ScrollView
-      ref={ref}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-      // Sube un poco para que quepa la sombra de lo primero: si no, se corta.
-      style={{
-        marginTop: -tema.espaciado.md,
-        marginHorizontal: -lateral,
-        marginBottom: -reservado,
-      }}
-      contentContainerStyle={{
-        gap: tema.espaciado[separacion],
-        paddingHorizontal: lateral,
-        paddingTop: tema.espaciado.md,
-        paddingBottom: reservado + accion + tema.espaciado.md,
-      }}
-    >
-      {children}
-    </ScrollView>
+    <ContextoTraerALaVista value={traerALaVista}>
+      <ScrollView
+        ref={cuerpo}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        onLayout={({ nativeEvent }) => {
+          alto.current = nativeEvent.layout.height;
+        }}
+        onScroll={({ nativeEvent }) => {
+          bajado.current = nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={64}
+        // Sube un poco para que quepa la sombra de lo primero: si no, se corta.
+        style={{
+          marginTop: -tema.espaciado.md,
+          marginHorizontal: -lateral,
+          marginBottom: -reservado,
+        }}
+        contentContainerStyle={{
+          gap: tema.espaciado[separacion],
+          paddingHorizontal: lateral,
+          paddingTop: tema.espaciado.md,
+          paddingBottom: reservado + accion + tema.espaciado.md,
+        }}
+      >
+        {children}
+      </ScrollView>
+    </ContextoTraerALaVista>
   );
 }

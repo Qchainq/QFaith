@@ -9,6 +9,8 @@
 // ni siquiera quien predicó.**
 import { z } from 'zod';
 
+import { esDia } from '@shared/i18n/calendario';
+
 export const ESTADOS_PUBLICACION = ['draft', 'published', 'archived'] as const;
 export type EstadoPublicacion = (typeof ESTADOS_PUBLICACION)[number];
 
@@ -82,10 +84,7 @@ export const esquemaBorradorAccion = z.object({
     .trim()
     .min(1, 'sermones.errores.accionVacia')
     .max(300, 'sermones.errores.accionLarga'),
-  fechaLimite: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'sermones.errores.fechaInvalida')
-    .nullable(),
+  fechaLimite: z.string().refine(esDia, 'sermones.errores.fechaInvalida').nullable(),
 });
 
 export interface BorradorAccion {

@@ -30,6 +30,7 @@ import {
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { llaveDePrueba } from '@shared/testing/llave';
+import { diaElegido, elegirDia } from '@shared/testing/calendario';
 import { renderizar } from '@shared/testing/renderizar';
 
 import type { PorSeguir } from '../hooks/useBorradores';
@@ -80,7 +81,7 @@ interface Modulo {
   readonly pantalla: (porSeguir?: PorSeguir) => ReactElement;
   /** El botón de escribir algo nuevo. El último, si hay varios iguales. */
   readonly nuevo: string;
-  /** Todos los campos de texto, y con qué rellenarlos. El primero es el que se lee en la lista. */
+  /** Todos los campos, y con qué rellenarlos. El primero es el que se lee en la lista. */
   readonly campos: readonly (readonly [etiqueta: string, texto: string])[];
 }
 
@@ -188,9 +189,13 @@ const pulsar = async (nombre: string): Promise<void> => {
   fireEvent.press((await screen.findAllByRole('button', { name: nombre })).at(-1)!);
 };
 const escribir = async (etiqueta: string, texto: string): Promise<void> => {
-  fireEvent.changeText(await screen.findByLabelText(etiqueta), texto);
+  if (etiqueta === memorial.campoFecha) elegirDia(etiqueta, texto);
+  else fireEvent.changeText(await screen.findByLabelText(etiqueta), texto);
 };
-const valorDe = (etiqueta: string): string => screen.getByLabelText(etiqueta).props.value;
+const valorDe = (etiqueta: string): string =>
+  etiqueta === memorial.campoFecha
+    ? diaElegido(etiqueta)
+    : screen.getByLabelText(etiqueta).props.value;
 
 /** El sistema la cierra. Al dejar de estar delante ya tiene que haber quedado. */
 async function matar(montada: { unmount: () => void }): Promise<void> {
@@ -358,8 +363,9 @@ describe.each(MODULOS)('$nombre', ({ tipo, pantalla, nuevo, campos }) => {
     montar(pantalla({ clave: id }));
     expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
     // Lo que no se había tocado también vuelve: ya no queda de dónde sacarlo.
-    for (const [, texto] of campos.slice(1)) {
-      expect(screen.queryByDisplayValue(texto) ?? screen.queryByText(texto)).not.toBeNull();
+    for (const [etiqueta, texto] of campos.slice(1)) {
+      if (etiqueta === memorial.campoFecha) expect(valorDe(etiqueta)).toBe(texto);
+      else expect(screen.queryByDisplayValue(texto) ?? screen.queryByText(texto)).not.toBeNull();
     }
     await pulsar('Guardar');
 

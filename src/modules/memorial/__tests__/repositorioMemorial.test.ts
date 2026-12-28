@@ -103,6 +103,15 @@ describe('guardar y releer', () => {
     expect(editado.ocurrioEl).toBe('2026-03-14');
   });
 
+  it('quitar la fecha la quita', async () => {
+    const { repositorio } = montar();
+    const { id } = await repositorio.guardar(BORRADOR);
+
+    await repositorio.guardar({ ...BORRADOR, id, ocurrioEl: null });
+
+    expect((await repositorio.obtener(id))?.ocurrioEl).toBeNull();
+  });
+
   it('un registro ilegible se cuenta, no se pierde en silencio', async () => {
     const { almacen, repositorio } = montar();
     const roto = await repositorio.guardar(BORRADOR);

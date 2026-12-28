@@ -14,7 +14,9 @@ import { PantallaPeticion } from '@modules/oracion/screens/PantallaPeticion';
 import { PantallaEditarPerfil } from '@modules/perfil/screens/PantallaEditarPerfil';
 import { PantallaEditarNota } from '@modules/sermones/screens/PantallaEditarNota';
 import { PantallaNuevaAccion } from '@modules/sermones/screens/PantallaNuevaAccion';
+import { diaDe } from '@shared/i18n/fechas';
 import es from '@shared/i18n/locales/es.json';
+import { elegirDia } from '@shared/testing/calendario';
 import { renderizar } from '@shared/testing/renderizar';
 
 const salir = jest.fn();
@@ -78,7 +80,7 @@ const FORMULARIOS: readonly {
       escribir(memorial.campoTitulo),
       escribir(memorial.campoRelato),
       escribir(memorial.campoPersonas),
-      escribir(memorial.campoFecha),
+      { que: memorial.campoFecha, hacer: () => elegirDia(memorial.campoFecha, '2026-03-14') },
     ],
   },
   {
@@ -126,7 +128,13 @@ const FORMULARIOS: readonly {
   {
     nombre: 'acción de sermón',
     pantalla: <PantallaNuevaAccion alGuardar={nada} alCancelar={salir} />,
-    cambios: [escribir(sermones.acciones.campoTexto), escribir(sermones.acciones.campoFecha)],
+    cambios: [
+      escribir(sermones.acciones.campoTexto),
+      {
+        que: sermones.acciones.campoFecha,
+        hacer: () => elegirDia(sermones.acciones.campoFecha, diaDe(new Date().toISOString())),
+      },
+    ],
   },
   {
     nombre: 'perfil',

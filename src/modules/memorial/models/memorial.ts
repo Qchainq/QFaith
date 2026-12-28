@@ -5,6 +5,8 @@
 // de qué petición nació.
 import { z } from 'zod';
 
+import { esDia } from '@shared/i18n/calendario';
+
 /**
  * Lo que viaja cifrado.
  *
@@ -52,10 +54,7 @@ export const esquemaBorradorMemorial = z.object({
   personas: z
     .array(z.string().trim().min(1).max(120))
     .max(50, 'memorial.errores.demasiadasPersonas'),
-  ocurrioEl: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'memorial.errores.fechaInvalida')
-    .nullable(),
+  ocurrioEl: z.string().refine(esDia, 'memorial.errores.fechaInvalida').nullable().optional(),
 });
 
 /** Lo que hay en el formulario, tal como se escribe: las personas, en una línea. */

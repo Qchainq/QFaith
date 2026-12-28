@@ -20,6 +20,7 @@ import {
   crearServidorEnMemoria,
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import { elegirDia } from '@shared/testing/calendario';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 
@@ -73,7 +74,7 @@ async function anotar(campos: {
     fireEvent.changeText(screen.getByLabelText('Personas (separadas por comas)'), campos.personas);
   }
   if (campos.fecha !== undefined) {
-    fireEvent.changeText(screen.getByLabelText('¿Qué día fue? (AAAA-MM-DD)'), campos.fecha);
+    elegirDia('¿Qué día fue?', campos.fecha);
   }
 
   fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
@@ -91,6 +92,27 @@ describe('anotar una respuesta', () => {
 
     expect(await screen.findByText('Volvió a hablarme mi padre')).toBeTruthy();
     expect(screen.getByText('2026')).toBeTruthy();
+  });
+
+  it('a uno ya guardado se le puede cambiar la fecha, y quitar', async () => {
+    montar();
+    await anotar({ titulo: 'Volvió a llamar', fecha: '2026-03-14' });
+    const abrirlo = async () =>
+      fireEvent.press(await screen.findByRole('button', { name: /Volvió a llamar/ }));
+    const guardar = () => fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+
+    await abrirlo();
+    await screen.findByRole('button', { name: '¿Qué día fue?: 14 de marzo de 2026' });
+    elegirDia('¿Qué día fue?', '2019-08-02');
+    guardar();
+    expect(await screen.findByText('2 de agosto de 2019')).toBeTruthy();
+
+    await abrirlo();
+    fireEvent.press(await screen.findByRole('button', { name: /^¿Qué día fue\?/ }));
+    fireEvent.press(screen.getByRole('button', { name: 'Quitar la fecha' }));
+    guardar();
+    expect(await screen.findByText('Sin fecha')).toBeTruthy();
+    expect(screen.queryByText('2 de agosto de 2019')).toBeNull();
   });
 
   it('sin fecha va a su propio tramo, no al año en curso', async () => {

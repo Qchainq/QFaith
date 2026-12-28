@@ -17,6 +17,21 @@
     "seguir": "Seguir editando",
     "salir": "Salir sin guardar"
   },
+  "calendario": {
+    "elegir": "Elegir el día",
+    "quitar": "Quitar la fecha",
+    "quitada": "Sin fecha",
+    "hoy": "{{dia}}, hoy",
+    "tramo": "{{desde}} – {{hasta}}",
+    "otroAno": "Elegir otro año",
+    "volverAlMes": "Volver a los días",
+    "mesAnterior": "Mes anterior",
+    "mesSiguiente": "Mes siguiente",
+    "anoAnterior": "Año anterior",
+    "anoSiguiente": "Año siguiente",
+    "anosAnteriores": "Años anteriores",
+    "anosSiguientes": "Años siguientes"
+  },
   "borradores": {
     "pendiente": "Tienes algo a medio escribir. Puedes seguir cuando quieras.",
     "seguir": {
@@ -568,7 +583,7 @@
     "campoTitulo": "¿Qué pasó?",
     "campoRelato": "Cuéntalo con tus palabras",
     "campoPersonas": "Personas (separadas por comas)",
-    "campoFecha": "¿Qué día fue? (AAAA-MM-DD)",
+    "campoFecha": "¿Qué día fue?",
     "guardar": "Guardar",
     "guardando": "Guardando…",
     "cancelar": "Cancelar",
@@ -580,7 +595,7 @@
       "tituloVacio": "Escribe al menos unas palabras sobre qué pasó.",
       "tituloLargo": "El título es demasiado largo.",
       "demasiadasPersonas": "Son demasiadas personas para un solo memorial.",
-      "fechaInvalida": "La fecha debe tener la forma AAAA-MM-DD."
+      "fechaInvalida": "Ese día no existe. Elígelo en el calendario."
     }
   },
   "perfil": {
@@ -783,7 +798,7 @@
       "sinAcciones": "No tienes nada pendiente.",
       "nueva": "Añadir algo que quieras hacer",
       "campoTexto": "¿Qué vas a hacer?",
-      "campoFecha": "¿Para cuándo? (AAAA-MM-DD)",
+      "campoFecha": "¿Para cuándo?",
       "sinFecha": "Sin fecha",
       "hecha": "Hecho"
     },
@@ -791,7 +806,7 @@
       "notaVacia": "Escribe algo antes de guardar.",
       "accionVacia": "Escribe qué quieres hacer.",
       "accionLarga": "Es demasiado largo para una sola acción.",
-      "fechaInvalida": "La fecha debe tener la forma AAAA-MM-DD."
+      "fechaInvalida": "Ese día no existe. Elígelo en el calendario."
     },
     "deTuIglesia": "Sermones de tu iglesia"
   },

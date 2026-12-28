@@ -1,8 +1,9 @@
 // Casos de uso de Sermones: validación, composición y orden.
 import type { FilaSermon } from '@shared/services/supabase/repositorioIglesia';
 
+import type { RepositorioSermones } from '../repositories/repositorioNotasSermon';
 import { pendientesPrimero, type AccionSermon, type NotaSermon } from '../models/sermon';
-import { aSermon, componer, sueltas } from '../use-cases/gestionSermones';
+import { aSermon, componer, guardarAccion, sueltas } from '../use-cases/gestionSermones';
 
 const accion = (
   id: string,
@@ -24,6 +25,16 @@ const nota = (id: string, sermonId: string | null): NotaSermon => ({
   destacados: [],
   creadaEn: '2026-08-01T00:00:00.000Z',
   actualizadaEn: '2026-08-01T00:00:00.000Z',
+});
+
+it('un día que no existe se rechaza antes de guardar nada', async () => {
+  const guardar = jest.fn();
+  const repositorio = { guardarAccion: guardar } as unknown as RepositorioSermones;
+
+  await expect(
+    guardarAccion(repositorio, { texto: 'Llamar', fechaLimite: '2026-02-30' }),
+  ).rejects.toMatchObject({ claveMensaje: 'sermones.errores.fechaInvalida' });
+  expect(guardar).not.toHaveBeenCalled();
 });
 
 describe('orden de las acciones', () => {

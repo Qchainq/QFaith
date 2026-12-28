@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AccionesFormulario } from '@shared/components/AccionesFormulario';
+import { CampoFecha } from '@shared/components/CampoFecha';
 import { Desplazable } from '@shared/components/Desplazable';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
@@ -40,7 +41,7 @@ export function PantallaNuevaAccion({
       await alGuardar({
         ...(notaId === undefined || notaId === null ? {} : { notaId }),
         texto,
-        fechaLimite: fecha.trim().length === 0 ? null : fecha.trim(),
+        fechaLimite: fecha.length === 0 ? null : fecha,
       });
     }, 'errores.guardar');
 
@@ -56,11 +57,11 @@ export function PantallaNuevaAccion({
           value={texto}
           onChangeText={setTexto}
         />
-        <CampoTexto
+        <CampoFecha
           etiqueta={t('sermones.acciones.campoFecha')}
-          value={fecha}
-          onChangeText={setFecha}
-          autoCapitalize="none"
+          valor={fecha}
+          alCambiar={setFecha}
+          cuando="porVenir"
         />
 
         <AccionesFormulario

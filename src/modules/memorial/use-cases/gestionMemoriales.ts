@@ -46,16 +46,18 @@ export async function guardarMemorial(
     titulo: borrador.titulo,
     relato: borrador.relato,
     personas,
-    ocurrioEl: borrador.ocurrioEl ?? null,
+    ...(borrador.ocurrioEl === undefined ? {} : { ocurrioEl: borrador.ocurrioEl }),
   });
 
   if (!validado.success) {
     throw errorValidacion(validado.error.issues[0]?.message ?? 'errores.validacion');
   }
 
+  const { ocurrioEl, ...resto } = validado.data;
   return repositorio.guardar({
     ...(borrador.id === undefined ? {} : { id: borrador.id }),
-    ...validado.data,
+    ...resto,
+    ...(ocurrioEl === undefined ? {} : { ocurrioEl }),
     ...(borrador.peticionId === undefined ? {} : { peticionId: borrador.peticionId }),
     ...(borrador.favorito === undefined ? {} : { favorito: borrador.favorito }),
   });

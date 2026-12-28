@@ -44,6 +44,8 @@ const DIBUJOS = {
   buscar: 'search',
   volver: 'chevron-left',
   seguir: 'chevron-right',
+  desplegar: 'chevron-down',
+  plegar: 'chevron-up',
   hecho: 'check',
   porDecidir: 'git-merge',
   aviso: 'info',

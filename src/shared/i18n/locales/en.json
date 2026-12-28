@@ -17,6 +17,21 @@
     "seguir": "Keep editing",
     "salir": "Leave without saving"
   },
+  "calendario": {
+    "elegir": "Choose the day",
+    "quitar": "Remove the date",
+    "quitada": "No date",
+    "hoy": "{{dia}}, today",
+    "tramo": "{{desde}} – {{hasta}}",
+    "otroAno": "Choose another year",
+    "volverAlMes": "Back to the days",
+    "mesAnterior": "Previous month",
+    "mesSiguiente": "Next month",
+    "anoAnterior": "Previous year",
+    "anoSiguiente": "Next year",
+    "anosAnteriores": "Earlier years",
+    "anosSiguientes": "Later years"
+  },
   "borradores": {
     "pendiente": "You have something half written. You can pick it up whenever you like.",
     "seguir": {
@@ -568,7 +583,7 @@
     "campoTitulo": "What happened?",
     "campoRelato": "Tell it in your own words",
     "campoPersonas": "People (comma separated)",
-    "campoFecha": "What day was it? (YYYY-MM-DD)",
+    "campoFecha": "What day was it?",
     "guardar": "Save",
     "guardando": "Saving…",
     "cancelar": "Cancel",
@@ -580,7 +595,7 @@
       "tituloVacio": "Write at least a few words about what happened.",
       "tituloLargo": "The title is too long.",
       "demasiadasPersonas": "That's too many people for a single memorial.",
-      "fechaInvalida": "The date must look like YYYY-MM-DD."
+      "fechaInvalida": "That day does not exist. Choose it in the calendar."
     }
   },
   "perfil": {
@@ -783,7 +798,7 @@
       "sinAcciones": "Nothing pending.",
       "nueva": "Add something you want to do",
       "campoTexto": "What will you do?",
-      "campoFecha": "By when? (YYYY-MM-DD)",
+      "campoFecha": "By when?",
       "sinFecha": "No date",
       "hecha": "Done"
     },
@@ -791,7 +806,7 @@
       "notaVacia": "Write something before saving.",
       "accionVacia": "Write what you want to do.",
       "accionLarga": "That's too long for a single action.",
-      "fechaInvalida": "The date must look like YYYY-MM-DD."
+      "fechaInvalida": "That day does not exist. Choose it in the calendar."
     },
     "deTuIglesia": "Your church's sermons"
   },

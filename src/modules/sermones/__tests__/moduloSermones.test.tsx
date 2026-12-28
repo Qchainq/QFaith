@@ -23,6 +23,8 @@ import {
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { diaDe, fechaLegible } from '@shared/i18n/fechas';
+import { elegirDia } from '@shared/testing/calendario';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
@@ -199,6 +201,18 @@ describe('lo que te propusiste', () => {
     fireEvent.press(screen.getByRole('checkbox', { name: 'Llamar a mi hermano' }));
     // Al marcarla desaparece de las pendientes: la lista no acumula deudas.
     await esperarQueSeVaya(() => screen.queryByText('Llamar a mi hermano'));
+  });
+
+  it('se le puede poner un día, elegido en el calendario', async () => {
+    const manana = diaDe(new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString());
+    montar();
+    await screen.findByText('Sobre el perdón');
+    fireEvent.press(screen.getByRole('button', { name: 'Añadir algo que quieras hacer' }));
+    fireEvent.changeText(await screen.findByLabelText('¿Qué vas a hacer?'), 'Llamar a mi hermano');
+    elegirDia('¿Para cuándo?', manana);
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText(fechaLegible(manana, 'es'))).toBeTruthy();
   });
 
   it('el estado vacío no reprocha nada', async () => {
