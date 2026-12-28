@@ -8,6 +8,7 @@
 // El almacenamiento de archivos es en memoria: las pruebas de pantalla no
 // deben tocar el disco ni la red, y lo que se comprueba de verdad sobre
 // archivos está en las pruebas del repositorio.
+import { olvidarBytes } from '@modules/archivos/use-cases/adjuntosDe';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import type { AlmacenLocal } from '@shared/database/tipos';
 import {
@@ -48,18 +49,20 @@ export function crearSincronizacionDePrueba(parametros: {
   readonly almacen?: AlmacenLocal;
 }): Sincronizacion {
   const almacen = parametros.almacen ?? crearAlmacenEnMemoria();
+  const almacenamientoLocal = crearAlmacenamientoEnMemoria();
 
   return {
     almacen,
     usuarioId: parametros.usuarioId,
     almacenamientoRemoto: crearCuboEnMemoria(),
-    almacenamientoLocal: crearAlmacenamientoEnMemoria(),
+    almacenamientoLocal,
     motor: crearMotorSincronizacion({
       almacen,
       remoto: parametros.remoto,
       usuarioId: parametros.usuarioId,
       dispositivoId: parametros.dispositivoId ?? 'dispositivo-1',
       alQuedarPorSubir: () => useEstadoSincronizacion.getState().anotarPorSubir(true),
+      alQuitar: (registro) => olvidarBytes(almacenamientoLocal, registro),
     }),
   };
 }

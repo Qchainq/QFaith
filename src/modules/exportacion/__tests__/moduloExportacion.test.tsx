@@ -14,6 +14,7 @@ import {
   ProveedorSincronizacion,
   type Sincronizacion,
 } from '@modules/sincronizacion/services/contextoSincronizacion';
+import { crearRepositorioArchivos } from '@modules/archivos/repositories/repositorioArchivos';
 import { crearRepositorioDiario } from '@modules/diario/repositories/repositorioDiario';
 import {
   AJUSTES_DE_PARTIDA,
@@ -30,7 +31,7 @@ import {
 } from '@shared/services/keys/servicioClaves';
 import { cifrar } from '@shared/services/crypto/servicioCriptografia';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
-import type { SelectorDeCarpeta } from '@shared/services/storage/guardarEnCarpeta';
+import type { CarpetaElegida, SelectorDeCarpeta } from '@shared/services/storage/guardarEnCarpeta';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
@@ -72,20 +73,49 @@ async function escribirDiario(): Promise<void> {
   });
 }
 
+const archivosDeLaCuenta = () =>
+  crearRepositorioArchivos({
+    motor: sincronizacion.motor,
+    almacen: sincronizacion.almacen,
+    local: sincronizacion.almacenamientoLocal,
+    remoto: sincronizacion.almacenamientoRemoto,
+    usuarioId: USUARIO,
+    claveMedios: () => claveDeDominio('medios'),
+    claveEnvoltorio: () => clavesDerivadas().claveEnvoltorio,
+    claveHash: () => clavesDerivadas().claveHash,
+  });
+const adjuntar = (nombre: string) =>
+  archivosDeLaCuenta().adjuntar({
+    origen: 'journal',
+    origenId: 'entrada-1',
+    tipo: 'application/pdf',
+    nombre,
+    contenido: new TextEncoder().encode(`dentro de ${nombre}`),
+  });
+
 /** Una carpeta que se queda con lo que le escriben. */
 function carpetaDePrueba() {
   const archivos = new Map<string, string>();
-  const selector: SelectorDeCarpeta = {
-    elegir: async () => ({
-      crear: (nombre) =>
-        archivos.has(nombre)
-          ? null
-          : {
-              escribir: (contenido) => void archivos.set(nombre, contenido),
-              borrar: () => void archivos.delete(nombre),
-            },
+  const dentroDe = (ruta: string): CarpetaElegida => ({
+    crear: (nombre) =>
+      archivos.has(`${ruta}${nombre}`)
+        ? null
+        : {
+            escribir: (contenido) =>
+              void archivos.set(
+                `${ruta}${nombre}`,
+                typeof contenido === 'string' ? contenido : new TextDecoder().decode(contenido),
+              ),
+            borrar: () => void archivos.delete(`${ruta}${nombre}`),
+          },
+    crearCarpeta: (nombre) => ({
+      ...dentroDe(`${ruta}${nombre}/`),
+      borrar: () => {
+        throw new Error('no debería hacer falta');
+      },
     }),
-  };
+  });
+  const selector: SelectorDeCarpeta = { elegir: async () => dentroDe('') };
   return { archivos, selector };
 }
 
@@ -184,6 +214,39 @@ describe('lo que se lleva', () => {
       ajustes: { tema: 'dark' },
     });
     await borrarCopias(USUARIO);
+  });
+
+  it('las fotos y los archivos van al lado, abiertos, también los de la papelera', async () => {
+    await adjuntar('carta.pdf');
+    await archivosDeLaCuenta().retirar((await adjuntar('quitada.pdf')).id);
+    const { archivos, selector } = carpetaDePrueba();
+    montar(selector);
+
+    await generar();
+    await guardar();
+
+    expect(await screen.findByText(/está guardada en la carpeta/)).toBeTruthy();
+    expect(screen.queryByText(/no hemos podido incluir/)).toBeNull();
+    const rutas = [...archivos.keys()];
+    expect(rutas).toHaveLength(3);
+    expect(new Set(rutas.map((ruta) => ruta.split('/')[0])).size).toBe(1);
+    const abiertos = [...archivos.values()];
+    expect(abiertos).toEqual(
+      expect.arrayContaining(['dentro de carta.pdf', 'dentro de quitada.pdf']),
+    );
+  });
+
+  it('si uno no se ha podido traer, lo dice: puede ir a borrar su cuenta después', async () => {
+    const { id } = await adjuntar('carta.pdf');
+    await sincronizacion.almacenamientoLocal.borrar(`${USUARIO}/${id}`);
+    const { archivos, selector } = carpetaDePrueba();
+    montar(selector);
+
+    await generar();
+    await guardar();
+
+    expect(await screen.findByText(/Hay 1 archivo que no hemos podido incluir/)).toBeTruthy();
+    expect(archivos.size).toBe(1);
   });
 
   it('el archivo que se guarda no lleva ninguna clave', async () => {

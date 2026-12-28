@@ -1,57 +1,84 @@
 // Reglas del modelo de archivos, sueltas del repositorio.
 //
-// Son funciones pequeñas y aburridas, y por eso mismo conviene fijarlas: el
-// nombre que se enseña cuando no hay nombre, el tamaño legible y el orden en
-// que se comprueban las cosas antes de cifrar.
+// Son funciones pequeñas y aburridas, y por eso mismo conviene fijarlas: cómo se
+// llama lo que se guarda fuera, el tamaño legible y el orden en que se comprueban
+// las cosas antes de cifrar.
 import {
   motivoDeRechazo,
-  nombreParaMostrar,
   rutaEnCubo,
   TAMANO_MAXIMO_BYTES,
-  type Archivo,
+  tamanoLegible,
+  tipoConocido,
+  TIPOS_QUE_SE_PIDEN,
 } from '../models/archivo';
-import { tamanoLegible } from '../components/ListaAdjuntos';
+import { nombreDeCopia } from '../models/copia';
 
-const archivo = (extra: Partial<Archivo>): Archivo => ({
-  id: 'archivo-1',
-  origen: 'memorial',
-  origenId: 'memorial-1',
-  tipo: 'application/pdf',
-  nombre: '',
-  tamanoBytes: 100,
-  estadoSubida: 'uploaded',
-  creadoEn: '2026-08-03T10:00:00.000Z',
-  ...extra,
-});
-
-describe('nombre que se enseña', () => {
-  it('usa el original cuando lo hay', () => {
-    expect(nombreParaMostrar(archivo({ nombre: 'carta.pdf' }))).toBe('carta.pdf');
+describe('cómo lo llama cada teléfono', () => {
+  it.each([
+    ['audio/x-m4a', 'audio/m4a'],
+    ['audio/mp4', 'audio/m4a'],
+    ['audio/mp3', 'audio/mpeg'],
+    ['audio/vnd.wave', 'audio/wav'],
+    ['image/heif', 'image/heic'],
+    ['application/pdf', 'application/pdf'],
+  ])('%s es %s', (dicho, conocido) => {
+    expect(tipoConocido(dicho)).toBe(conocido);
   });
 
+  it('lo que no conoce lo deja como está, y se rechaza después', () => {
+    expect(tipoConocido('video/mp4')).toBe('video/mp4');
+  });
+
+  it('se piden todos los nombres: si no, en ese teléfono no se podría elegir', () => {
+    expect(TIPOS_QUE_SE_PIDEN).toEqual(expect.arrayContaining(['audio/x-m4a', 'image/jpeg']));
+    for (const pedido of TIPOS_QUE_SE_PIDEN) {
+      expect(motivoDeRechazo({ tipo: tipoConocido(pedido), contenido: new Uint8Array(1) })).toBe(
+        null,
+      );
+    }
+  });
+});
+
+describe('cómo se llama la copia que se guarda fuera', () => {
+  const creadoEn = '2026-08-03T10:00:00.000Z';
+
   it.each([
-    ['image/jpeg' as const, 'archivos.sinNombre.imagen'],
-    ['audio/m4a' as const, 'archivos.sinNombre.audio'],
-    ['application/pdf' as const, 'archivos.sinNombre.documento'],
-  ])('sin nombre, %s cae en una clave de i18n', (tipo, clave) => {
-    // Nunca un literal: el Documento 13 exige que todo texto visible pase por
-    // i18n, también los de relleno.
-    expect(nombreParaMostrar(archivo({ tipo }))).toBe(clave);
+    ['carta.pdf', 'application/pdf' as const, 'carta.pdf'],
+    ['Carta.PDF', 'application/pdf' as const, 'Carta.pdf'],
+    ['nota de voz', 'audio/m4a' as const, 'nota de voz.m4a'],
+    ['../../a/b:c.pdf', 'application/pdf' as const, '-..-a-b-c.pdf'],
+    ['', 'image/jpeg' as const, 'qfaith-foto-2026-08-03.jpg'],
+    ['...', 'audio/mpeg' as const, 'qfaith-archivo-2026-08-03.mp3'],
+  ])('«%s» de tipo %s se guarda como %s', (nombre, tipo, esperado) => {
+    expect(nombreDeCopia({ nombre, tipo, creadoEn })).toBe(esperado);
+  });
+
+  it('si ya hay una igual, se numera antes de la extensión', () => {
+    expect(nombreDeCopia({ nombre: 'carta.pdf', tipo: 'application/pdf', creadoEn }, 2)).toBe(
+      'carta-2.pdf',
+    );
+  });
+
+  it('uno larguísimo se recorta, sin perder la extensión', () => {
+    const largo = nombreDeCopia({ nombre: 'a'.repeat(400), tipo: 'application/pdf', creadoEn });
+    expect(largo).toBe(`${'a'.repeat(100)}.pdf`);
   });
 });
 
 describe('tamaño legible', () => {
   it.each([
-    [512, '512 B'],
-    [2048, '2 KB'],
-    [5 * 1024 * 1024, '5.0 MB'],
-  ])('%i bytes se enseñan como %s', (bytes, esperado) => {
-    expect(tamanoLegible(bytes)).toBe(esperado);
+    [512, 'es', '512 B'],
+    [2048, 'es', '2 KB'],
+    [5 * 1024 * 1024, 'es', '5 MB'],
+    [2_300_000, 'es', '2,2 MB'],
+    [2_300_000, 'en', '2.2 MB'],
+  ])('%i bytes en «%s» se enseñan como %s', (bytes, idioma, esperado) => {
+    expect(tamanoLegible(bytes, idioma)).toBe(esperado);
   });
 
   it('no enseña decimales por debajo del mega', () => {
     // «1,37 KB» no ayuda a nadie a decidir nada.
-    expect(tamanoLegible(1400)).not.toContain('.');
+    expect(tamanoLegible(1400, 'es')).toBe('1 KB');
   });
 });
 

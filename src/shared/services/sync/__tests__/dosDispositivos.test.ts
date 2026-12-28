@@ -5,7 +5,7 @@
 // papelera de los dos y se puede sacar de ella, y que nada se pierde ni se
 // queda atascado sin que nadie se entere.
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
-import type { Metadatos } from '@shared/database/tipos';
+import type { Metadatos, RegistroLocal } from '@shared/database/tipos';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
 
 import { crearMotorSincronizacion, type EleccionConflicto } from '../motorSincronizacion';
@@ -14,6 +14,7 @@ import { crearServidorEnMemoria as crearServidor } from './servidorEnMemoria';
 
 const TIPO = 'prayers';
 const ID = '22222222-2222-4222-8222-222222222222';
+const OTRO = '33333333-3333-4333-8333-333333333333';
 const UN_DIA = 86_400_000;
 
 let siguienteNonce = 0;
@@ -32,7 +33,12 @@ beforeEach(() => {
 
 const crearServidorEnMemoria = () => crearServidor(() => new Date((reloj += 1)).toISOString());
 
-function dispositivo(remoto: PuertoRemoto, nombre: string, tiposDerivados?: readonly string[]) {
+function dispositivo(
+  remoto: PuertoRemoto,
+  nombre: string,
+  tiposDerivados?: readonly string[],
+  alQuitar?: (registro: RegistroLocal) => Promise<void>,
+) {
   const almacen = crearAlmacenEnMemoria();
   const motor = crearMotorSincronizacion({
     almacen,
@@ -41,6 +47,7 @@ function dispositivo(remoto: PuertoRemoto, nombre: string, tiposDerivados?: read
     dispositivoId: nombre,
     ahora: () => new Date((reloj += 1)).toISOString(),
     ...(tiposDerivados === undefined ? {} : { tiposDerivados }),
+    ...(alQuitar === undefined ? {} : { alQuitar }),
   });
   const registro = async (id = ID) => almacen.obtener(TIPO, id);
   return {
@@ -635,6 +642,26 @@ describe('cuando el servidor cumple el plazo', () => {
     await tableta.sincronizar();
 
     expect(await tableta.registro()).toBeNull();
+  });
+
+  it('lo que colgaba de él se quita antes, en cada teléfono', async () => {
+    const servidor = crearServidorEnMemoria();
+    const orden: string[] = [];
+    const movil = dispositivo(servidor, 'movil', undefined, async ({ id }) => {
+      orden.push(`${id === ID ? 'suyo' : 'otro'}, y ${(await movil.registro()) ? 'sigue' : 'no'}`);
+    });
+    await movil.guardar('antes');
+    await movil.guardar('otra', {}, OTRO);
+    await movil.sincronizar();
+    await movil.borrar();
+    await movil.sincronizar();
+    expect(orden).toEqual([]);
+
+    servidor.purgar();
+    await movil.sincronizar();
+
+    expect(orden).toEqual(['suyo, y sigue']);
+    expect(await movil.registro()).toBeNull();
   });
 
   it('a quien nunca lo tuvo no le llega nada', async () => {

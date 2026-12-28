@@ -9,7 +9,8 @@
     "verContrasena": "Ver la contraseña",
     "ocultarContrasena": "Ocultar la contraseña",
     "marca": "QFaith",
-    "guardando": "Guardando…"
+    "guardando": "Guardando…",
+    "cerrar": "Cerrar"
   },
   "salida": {
     "titulo": "¿Salir sin guardar?",
@@ -154,7 +155,11 @@
       "demasiadoGrande": "Ese archivo pesa más de 50 MB. Prueba con uno más pequeño.",
       "ilegible": "No pudimos abrir este archivo en este dispositivo.",
       "noEncontrado": "No encontramos este archivo.",
-      "almacenamiento": "No pudimos guardar el archivo ahora mismo. Lo intentaremos de nuevo."
+      "almacenamiento": "Ahora mismo no podemos traer este archivo. Prueba de nuevo en un rato.",
+      "sinSubir": "Este archivo sigue solo en el teléfono donde se añadió. Llegará aquí cuando ese teléfono tenga conexión.",
+      "sinGuardar": "No hemos podido guardarlo en el teléfono. Mira si queda espacio y prueba de nuevo.",
+      "fotoIlegible": "Hay una foto que no hemos podido abrir. Prueba con otra.",
+      "sinCamara": "QFaith no tiene permiso para usar la cámara. Puedes dárselo en los ajustes del teléfono."
     }
   },
   "vacios": {
@@ -1033,25 +1038,31 @@
     }
   },
   "archivos": {
-    "titulo": "Archivos",
-    "adjuntos": "Adjuntos",
-    "anadir": "Añadir un archivo",
-    "sinAdjuntos": "Todavía no has adjuntado nada.",
-    "cifradoAviso": "Se cifra en tu teléfono antes de salir. Nadie más puede abrirlo.",
-    "abrir": "Abrir",
-    "abriendo": "Abriendo…",
-    "retirar": "Quitar",
-    "estado": {
-      "pending": "Se subirá cuando haya conexión",
-      "uploading": "Subiendo…",
-      "uploaded": "Guardado en tus dispositivos",
-      "failed": "No se pudo subir"
+    "titulo": "Fotos y archivos",
+    "cifradoAviso": "Se cifran en tu teléfono antes de salir. Nadie más puede abrirlos.",
+    "origen": {
+      "fotos": "Elegir fotos",
+      "camara": "Hacer una foto",
+      "documento": "Audio o documento"
     },
-    "sinNombre": {
-      "imagen": "Imagen",
-      "audio": "Audio",
-      "documento": "Documento"
-    }
+    "anadiendo": "Guardando lo que has elegido…",
+    "fotoDe": "Foto {{numero}} de {{total}}",
+    "verGrande": "Se abre en grande.",
+    "tipos": {
+      "image/jpeg": "Foto",
+      "image/png": "Foto",
+      "image/heic": "Foto",
+      "image/webp": "Foto",
+      "audio/m4a": "Audio",
+      "audio/mpeg": "Audio",
+      "audio/wav": "Audio",
+      "application/pdf": "Documento"
+    },
+    "guardarCopia": "Guardar una copia",
+    "guardarCopiaAviso": "La copia sale de QFaith sin cifrar.",
+    "copiaGuardada": "La copia está en la carpeta que elegiste.",
+    "retirar": "Quitar",
+    "retirarAyuda": "Va a la papelera. Puedes recuperarlo durante 30 días."
   },
   "planes": {
     "titulo": "Planes de lectura",
@@ -1119,6 +1130,8 @@
     "guardar": "Guardar en una carpeta",
     "guardando": "Guardando…",
     "guardada": "Tu copia está guardada en la carpeta que elegiste. Desde ahí puedes moverla o enviarla.",
+    "sinIncluir_one": "Hay 1 archivo que no hemos podido incluir. Con conexión, puedes guardar la copia de nuevo.",
+    "sinIncluir_other": "Hay {{count}} archivos que no hemos podido incluir. Con conexión, puedes guardar la copia de nuevo.",
     "errorGenerar": "No hemos podido preparar tu copia. Inténtalo de nuevo.",
     "errorGuardar": "No hemos podido guardar la copia en esa carpeta. Prueba con otra.",
     "sinDescargas": "Android no deja elegir la carpeta Descargas. Puedes usar Documentos o crear una nueva.",
@@ -1230,7 +1243,8 @@
       "highlight_style": "Color",
       "started_at": "Empezado el",
       "current_day": "Día del plan",
-      "day_number": "Día"
+      "day_number": "Día",
+      "mime_type": "Tipo"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "De «{{titulo}}»",

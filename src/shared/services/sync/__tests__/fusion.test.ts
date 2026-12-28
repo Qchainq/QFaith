@@ -204,6 +204,42 @@ describe('el servidor escribe los datos a su manera', () => {
   });
 });
 
+describe('lo que la aplicación anota sola', () => {
+  const ficha = (estado: string, resto: Metadatos = {}, borrada: string | null = null) =>
+    v('foto', { upload_status: estado, ...resto }, borrada);
+
+  it('si uno la sabe subida, está subida', () => {
+    for (const [aqui, alli] of [
+      ['uploaded', 'failed'],
+      ['failed', 'uploaded'],
+    ] as const) {
+      expect(fusionar(ficha('pending'), ficha(aqui), ficha(alli))?.metadatos).toEqual({
+        upload_status: 'uploaded',
+      });
+    }
+  });
+
+  it('quitar una foto mientras el otro teléfono termina de subirla es quitarla', () => {
+    const quitada = ficha('pending', {}, HOY);
+    for (const [local, remota] of [
+      [quitada, ficha('uploaded')],
+      [ficha('uploaded'), quitada],
+    ] as const) {
+      expect(fusionar(ficha('pending'), local, remota)?.eliminadoEn).toBe(HOY);
+    }
+  });
+
+  it('pero si además cambió algo de verdad, se pregunta', () => {
+    expect(
+      fusionar(
+        ficha('pending', { owner_id: 'a' }),
+        ficha('pending', { owner_id: 'a' }, HOY),
+        ficha('uploaded', { owner_id: 'b' }),
+      ),
+    ).toBeNull();
+  });
+});
+
 describe('¿es la misma versión?', () => {
   it('ni con otro texto, ni si una está borrada', () => {
     expect(mismaVersion(v('a'), v('b'))).toBe(false);

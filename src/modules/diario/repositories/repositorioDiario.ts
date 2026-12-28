@@ -6,6 +6,7 @@
 //
 // Todo se escribe primero en local (invariante 4). La subida la hace el motor
 // después y por su cuenta: guardar una entrada nunca espera a la red.
+import { retirarAdjuntosDe } from '@modules/archivos/use-cases/adjuntosDe';
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
 import { paginarDescifrando, type OpcionesPagina } from '@shared/database/paginacion';
@@ -195,6 +196,7 @@ export function crearRepositorioDiario(dependencias: DependenciasRepositorio) {
   /** Borrado lógico: la entrada va a la papelera, no desaparece (invariante 6). */
   async function eliminar(id: string): Promise<void> {
     await motor.registrarEliminacionLocal(TIPO_ENTIDAD, id);
+    await retirarAdjuntosDe(dependencias, 'journal', id);
   }
 
   return { listar, obtener, guardar, eliminar };

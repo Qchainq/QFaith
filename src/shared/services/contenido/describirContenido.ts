@@ -168,14 +168,14 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
   },
   private_media: {
     titulo: 'nombre',
-    datos: {},
+    identidad: 'mime_type',
+    datos: { mime_type: { opciones: 'archivos.tipos' } },
     internos: [
       'owner_type',
       'owner_id',
       'storage_path',
       'encrypted_file_key',
       'file_nonce',
-      'mime_type',
       'file_size_bytes',
       'content_hash',
       'upload_status',

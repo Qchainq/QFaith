@@ -31,7 +31,8 @@ export function ExportarContenedor({
       generando={preparar.isPending}
       falloAlGenerar={falloDeLoUltimo([preparar, 'exportacion.errorGenerar'])}
       guardando={guardar.isPending}
-      guardada={guardar.data === 'guardado'}
+      guardada={guardar.data?.resultado === 'guardado'}
+      archivosSinIncluir={guardar.data?.sinIncluir ?? 0}
       falloAlGuardar={guardar.isError}
       sinDescargas={Platform.OS === 'android'}
       alGenerar={() => {

@@ -37,8 +37,9 @@ import type {
   AlmacenamientoRemoto,
 } from '@shared/services/storage/puertoAlmacenamiento';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
-import { ErrorApp } from '@shared/errores/erroresApp';
+import { ErrorApp, esErrorApp } from '@shared/errores/erroresApp';
 
+import { esDe, retirarAdjuntosDe, TIPO_ARCHIVO } from '../use-cases/adjuntosDe';
 import {
   esEstadoSubida,
   esOrigenValido,
@@ -48,11 +49,10 @@ import {
   rutaEnCubo,
   type Archivo,
   type BorradorArchivo,
+  type ContenidoArchivo,
   type EstadoSubida,
   type OrigenArchivo,
 } from '../models/archivo';
-
-export const TIPO_ARCHIVO = 'private_media';
 
 /** El dominio de cifrado al que pertenecen los archivos. */
 const DOMINIO = 'medios';
@@ -109,13 +109,13 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
     }
     if (!esTipoAdmitido(metadatos.mime_type)) return null;
 
-    let nombre = '';
+    let contenido: ContenidoArchivo = { nombre: '', miniatura: '' };
     // Un nombre que no abre no invalida el archivo: los bytes siguen siendo
     // recuperables y es más importante poder abrirlos que saber cómo se
     // llamaban.
     if (registro.sobre.encryptedPayload.length > 0) {
       try {
-        const contenido = esquemaContenidoArchivo.safeParse(
+        contenido = esquemaContenidoArchivo.parse(
           JSON.parse(
             descifrar({
               sobre: registro.sobre,
@@ -124,9 +124,8 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
             }),
           ),
         );
-        nombre = contenido.success ? contenido.data.nombre : '';
       } catch {
-        nombre = '';
+        // Se queda sin nombre ni miniatura.
       }
     }
 
@@ -138,7 +137,7 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
       origen: metadatos.owner_type,
       origenId: metadatos.owner_id,
       tipo: metadatos.mime_type,
-      nombre,
+      ...contenido,
       tamanoBytes: typeof tamano === 'number' ? tamano : 0,
       estadoSubida: esEstadoSubida(estado) ? estado : 'pending',
       creadoEn: registro.creadoEn,
@@ -160,10 +159,7 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
   async function deOrigen(origen: OrigenArchivo, origenId: string): Promise<readonly Archivo[]> {
     const registros = await listarTodos();
     return registros
-      .filter(
-        (registro) =>
-          registro.metadatos.owner_type === origen && registro.metadatos.owner_id === origenId,
-      )
+      .filter((registro) => esDe(registro, origen, origenId))
       .map(aArchivo)
       .filter((archivo): archivo is Archivo => archivo !== null)
       .sort((a, b) => a.creadoEn.localeCompare(b.creadoEn));
@@ -197,15 +193,20 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
     // el segundo se cifraría, se guardaría en local y solo reventaría al
     // sincronizar: un error incomprensible, mucho después y lejos de aquí.
     //
+    // La restricción cuenta también lo que está en la papelera: quien vuelve a
+    // añadir la foto que quitó ayer la está recuperando.
+    //
     // El hash lleva clave, de modo que esto solo reconoce duplicados dentro
     // de la propia cuenta. Es exactamente el alcance que se quiere.
-    const yaEstaba = (await listarTodos()).find(
+    const yaEstaba = (await almacen.listar(TIPO_ARCHIVO, { incluirEliminados: true })).find(
       (registro) =>
-        registro.metadatos.owner_type === borrador.origen &&
-        registro.metadatos.owner_id === borrador.origenId &&
+        esDe(registro, borrador.origen, borrador.origenId) &&
         registro.metadatos.content_hash === sobreArchivo.contentHash,
     );
     if (yaEstaba !== undefined) {
+      if (yaEstaba.eliminadoEn !== null) {
+        await motor.registrarRestauracionLocal(TIPO_ARCHIVO, yaEstaba.id);
+      }
       const existente = aArchivo(yaEstaba);
       if (existente !== null) return existente;
     }
@@ -224,7 +225,12 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
       id,
       tipoEntidad: TIPO_ARCHIVO,
       sobre: cifrar({
-        contenido: JSON.stringify(esquemaContenidoArchivo.parse({ nombre: borrador.nombre })),
+        contenido: JSON.stringify(
+          esquemaContenidoArchivo.parse({
+            nombre: borrador.nombre,
+            miniatura: borrador.miniatura,
+          }),
+        ),
         clave: dependencias.claveMedios(),
         claveHash: dependencias.claveHash(),
         vinculo: vinculo(id),
@@ -267,15 +273,13 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
    *
    * Nunca lanza hacia arriba: la llama el mismo temporizador que sincroniza,
    * y un fallo de red no puede tumbar nada. Devuelve el recuento para que se
-   * pueda decir cuántos quedan: los que fallan y se volverán a intentar son
-   * `porSubir`; los que ya no están en ningún sitio, no.
+   * pueda decir cuántos quedan.
    */
   async function subirPendientes(
     seguir: () => boolean = () => true,
-  ): Promise<{ subidos: number; fallidos: number; porSubir: number }> {
+  ): Promise<{ subidos: number; porSubir: number }> {
     const registros = await listarTodos();
     let subidos = 0;
-    let fallidos = 0;
     let porSubir = 0;
 
     for (const registro of registros) {
@@ -286,11 +290,8 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
 
       const contenido = await local.leer(ruta);
       if (contenido === null) {
-        // El blob local desapareció —caché limpiada por el sistema, por
-        // ejemplo— y ya no está en ningún sitio. Queda marcado para que la
-        // pantalla lo pueda decir en vez de fingir que todo va bien.
-        await marcarEstado(registro, 'failed');
-        fallidos += 1;
+        // Se añadió en otro teléfono, que todavía no lo ha subido: es él quien
+        // lo tiene. Marcarlo desde aquí le discutiría algo que solo él sabe.
         continue;
       }
 
@@ -300,13 +301,12 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
         subidos += 1;
       } catch {
         // Se deja en `pending`, no en `failed`: el intento siguiente lo
-        // recogerá. `failed` es para lo que no tiene arreglo solo.
-        fallidos += 1;
+        // recogerá.
         porSubir += 1;
       }
     }
 
-    return { subidos, fallidos, porSubir };
+    return { subidos, porSubir };
   }
 
   /**
@@ -315,9 +315,16 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
    * Busca primero en local; si no está, lo descarga. Comprueba el `content_hash`
    * antes de devolver nada: un blob cambiado en el servidor debe fallar de
    * forma segura, no producir una imagen rara.
+   *
+   * `enPapelera` es para quien se lleva todo lo suyo, también lo que borró.
    */
-  async function abrir(id: string): Promise<Uint8Array> {
-    const registro = await obtenerVigente(almacen, TIPO_ARCHIVO, id);
+  async function abrir(
+    id: string,
+    { enPapelera = false }: { readonly enPapelera?: boolean } = {},
+  ): Promise<Uint8Array> {
+    const registro = await (enPapelera
+      ? almacen.obtener(TIPO_ARCHIVO, id)
+      : obtenerVigente(almacen, TIPO_ARCHIVO, id));
     if (registro === null) {
       throw errorArchivo('ARCHIVO_NO_ENCONTRADO', 'errores.archivos.noEncontrado');
     }
@@ -340,7 +347,15 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
 
     let criptograma = await local.leer(ruta);
     if (criptograma === null) {
-      criptograma = await remoto.descargar(ruta);
+      try {
+        criptograma = await remoto.descargar(ruta);
+      } catch (causa) {
+        // Sin conexión no se sabe nada de él. Con ella, si no consta como subido es que
+        // sigue en el teléfono que lo añadió.
+        const sinConexion = esErrorApp(causa) && causa.categoria === 'conectividad';
+        if (sinConexion || metadatos.upload_status === 'uploaded') throw causa;
+        throw errorArchivo('ARCHIVO_SIN_SUBIR', 'errores.archivos.sinSubir');
+      }
       // Se guarda para no volver a bajarlo. Si esto falla —disco lleno— no se
       // pierde nada: se ha descargado igual.
       await local.escribir({ ruta, contenido: criptograma }).catch(() => undefined);
@@ -396,28 +411,17 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
    *
    * El blob **no se borra**: mientras la ficha esté en la papelera la persona
    * puede arrepentirse, y sin el blob el arrepentimiento no serviría de nada
-   * (invariante 6). Lo borra la purga junto con la ficha.
+   * (invariante 6). Se borra cuando la ficha se quita del todo.
    */
   async function retirar(id: string): Promise<void> {
     await motor.registrarEliminacionLocal(TIPO_ARCHIVO, id);
   }
 
-  /**
-   * Borra de verdad, blob incluido. Solo para la purga de la papelera y para
-   * la eliminación de cuenta.
-   */
-  async function purgar(id: string): Promise<void> {
-    const registro = await almacen.obtener(TIPO_ARCHIVO, id);
-    const ruta = registro?.metadatos.storage_path;
-    if (typeof ruta !== 'string') return;
+  /** Todo lo de un registro que se va. Vuelve con él desde la papelera. */
+  const retirarDe = (origen: OrigenArchivo, origenId: string): Promise<void> =>
+    retirarAdjuntosDe({ motor, almacen }, origen, origenId);
 
-    await local.borrar(ruta);
-    // Que el remoto falle no puede dejar la copia local: lo importante es que
-    // deje de estar en el dispositivo.
-    await remoto.borrar(ruta).catch(() => undefined);
-  }
-
-  return { deOrigen, adjuntar, abrir, retirar, purgar, subirPendientes };
+  return { deOrigen, adjuntar, abrir, retirar, retirarDe, subirPendientes };
 }
 
 export type RepositorioArchivos = ReturnType<typeof crearRepositorioArchivos>;

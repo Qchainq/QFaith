@@ -47,6 +47,7 @@ import { esErrorApp } from '@shared/errores/erroresApp';
 import { pedirDesbloqueoBiometrico } from '@shared/services/keys/almacenSeguro';
 import { crearNotificacionesExpo } from '@shared/services/notificaciones/notificacionesExpo';
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
+import { borrarTemporales } from '@shared/services/storage/sistemaDeArchivosExpo';
 import { eliminacionesCompletadas } from '@shared/services/supabase/preguntasSinSesion';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
@@ -222,6 +223,10 @@ export function Arranque() {
     // el correo de la persona (invariante 2).
     setMensaje({ errorGeneral: esErrorApp(causa) ? causa.claveMensaje : 'errores.generico' });
   }, []);
+
+  // Si el teléfono cerró la aplicación mientras se elegía una foto, su copia sin cifrar
+  // sigue ahí.
+  useEffect(borrarTemporales, []);
 
   useEffect(() => {
     if (fase !== 'comprobando' || comprobando.current) {

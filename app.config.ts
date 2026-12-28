@@ -70,6 +70,15 @@ const config: ExpoConfig = {
         faceIDPermission: 'QFaith usa Face ID para desbloquear tu contenido privado.',
       },
     ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'QFaith guarda, cifradas, las fotos que elijas.',
+        cameraPermission: 'QFaith guarda, cifradas, las fotos que hagas desde aquí.',
+        // No se graba nada: sin esto, Android pediría también el micrófono.
+        microphonePermission: false,
+      },
+    ],
     // Las dos tipografías del Documento 3, dentro de la aplicación. Sin esto
     // los nombres que usa el tema no existen en el teléfono y todo el texto
     // sale con la letra del sistema. Solo los pesos que el tema usa.

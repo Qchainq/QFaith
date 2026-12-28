@@ -45,6 +45,8 @@ export interface RegistroExportado {
   readonly contenido: unknown;
   /** Lo que el servidor sí veía: fechas, estados, referencias. */
   readonly datos: Readonly<Record<string, unknown>>;
+  /** De una foto o un archivo: cómo se llama en esta carpeta. `null` si no se pudo traer. */
+  readonly archivo?: string | null;
 }
 
 export interface ModuloExportado {
@@ -111,7 +113,11 @@ export const CAMPOS_PROHIBIDOS = [
  * `intento` lo numera cuando ese día ya se guardó otra: la anterior no se pisa.
  */
 export const nombreDeArchivo = (fecha: string, intento = 1): string =>
-  `qfaith-${fecha.slice(0, 10)}${intento === 1 ? '' : `-${intento}`}.json`;
+  `${nombreDeCarpeta(fecha, intento)}.json`;
+
+/** La que lleva dentro el archivo y las fotos. */
+export const nombreDeCarpeta = (fecha: string, intento = 1): string =>
+  `qfaith-${fecha.slice(0, 10)}${intento === 1 ? '' : `-${intento}`}`;
 
 /**
  * Busca campos sensibles recorriendo el objeto.

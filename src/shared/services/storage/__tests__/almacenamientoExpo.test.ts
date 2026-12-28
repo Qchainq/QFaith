@@ -1,9 +1,8 @@
 // La copia local de los archivos cifrados.
 //
 // Aquí lo que se prueba no es escribir y leer —eso lo hace el sistema de
-// archivos—, sino **qué pasa cuando el disco falla**. Un teléfono lleno o un
-// permiso denegado no pueden tumbar la pantalla en la que alguien acaba de
-// elegir la foto de su padre.
+// archivos—, sino **qué pasa cuando el disco falla**. Con el teléfono lleno, quien
+// acaba de elegir la foto de su padre tiene que saber que no se ha guardado.
 import { crearAlmacenamientoDeArchivos, nombrePlano } from '../almacenamientoExpo';
 import type { SistemaDeArchivos } from '../almacenamientoExpo';
 
@@ -80,12 +79,16 @@ describe('funcionamiento normal', () => {
 });
 
 describe('cuando el disco falla', () => {
-  it('escribir no lanza: quien llama está pintando una pantalla', async () => {
+  it('no poder escribir se dice: seguir enseñaría como guardada una foto que no está', async () => {
     const almacenamiento = crearAlmacenamientoDeArchivos(sistemaQueFalla());
 
-    await expect(
-      almacenamiento.escribir({ ruta: RUTA, contenido: CONTENIDO }),
-    ).resolves.toBeUndefined();
+    const causa: unknown = await almacenamiento
+      .escribir({ ruta: RUTA, contenido: CONTENIDO })
+      .catch((error: unknown) => error);
+
+    expect(causa).toMatchObject({ claveMensaje: 'errores.archivos.sinGuardar' });
+    // La causa lleva la ruta, y la ruta dos identificadores.
+    expect((causa as Error).cause).toBeUndefined();
   });
 
   it('leer devuelve null en vez de romper', async () => {
@@ -112,7 +115,7 @@ describe('cuando el disco falla', () => {
     });
 
     const almacenamiento = crearAlmacenamientoDeArchivos(sistemaQueFalla());
-    await almacenamiento.escribir({ ruta: RUTA, contenido: CONTENIDO });
+    await almacenamiento.escribir({ ruta: RUTA, contenido: CONTENIDO }).catch(() => undefined);
     await almacenamiento.leer(RUTA);
 
     expect(registrado).toHaveLength(0);

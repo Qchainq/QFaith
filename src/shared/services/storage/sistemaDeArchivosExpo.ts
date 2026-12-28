@@ -64,3 +64,23 @@ export function borrarArchivosDe(usuarioId: string): void {
     if (archivo.name.startsWith(suyos)) archivo.delete();
   }
 }
+
+/** Donde dejan sus copias, en claro, el selector de fotos y quien las reduce. */
+const TEMPORALES = ['ImagePicker', 'ImageManipulator'];
+
+/**
+ * Borra las copias en claro que quedaran de elegir una foto.
+ *
+ * Cada una se borra al terminar con ella. Esto es para cuando no dio tiempo: el sistema
+ * cerró la aplicación con la cámara abierta.
+ */
+export function borrarTemporales(): void {
+  for (const nombre of TEMPORALES) {
+    try {
+      const carpeta = new Directory(Paths.cache, nombre);
+      if (carpeta.exists) for (const copia of carpeta.list()) copia.delete();
+    } catch {
+      // Se vuelve a intentar al abrir la aplicación y antes de elegir otra.
+    }
+  }
+}

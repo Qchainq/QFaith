@@ -37,6 +37,12 @@ jest.mock('@modules/autenticacion/use-cases/accesoACuenta', () => ({
   olvidarEsteDispositivo: (...args: never[]) => mockAcceso.olvidarEsteDispositivo(...args),
 }));
 
+const mockBorrarTemporales = jest.fn();
+jest.mock('@shared/services/storage/sistemaDeArchivosExpo', () => ({
+  ...jest.requireActual('@shared/services/storage/sistemaDeArchivosExpo'),
+  borrarTemporales: () => mockBorrarTemporales(),
+}));
+
 const mockTerminar = jest.fn();
 jest.mock('@modules/autenticacion/use-cases/recuperarContrasena', () => ({
   crearRecuperacionDeContrasena: () => ({ pedirCodigo: jest.fn(), terminar: mockTerminar }),
@@ -70,6 +76,12 @@ function rellenarYEnviar(): void {
 }
 
 describe('primer arranque', () => {
+  it('borra las copias sin cifrar que quedaran de elegir una foto', () => {
+    mockBorrarTemporales.mockClear();
+    renderizar(<Arranque />);
+    expect(mockBorrarTemporales).toHaveBeenCalledTimes(1);
+  });
+
   it('lleva al onboarding cuando no hay sesión guardada', async () => {
     renderizar(<Arranque />);
 

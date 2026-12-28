@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ConAdjuntos } from '@modules/archivos/components/ConAdjuntos';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir, type PorSeguir } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
@@ -74,24 +75,33 @@ export function DiarioContenedor({ porSeguir }: PropsDiarioContenedor = {}) {
           cerrada={entrada?.protegidaConArca === true || aMedias.contenido?.valores.enArca === true}
           alVolver={volver}
         >
-          <PantallaEntradaDiario
+          <ConAdjuntos
+            origen="journal"
+            registroId={entrada?.id}
+            clave={vista.clave}
             aMedias={aMedias}
-            guardando={guardar.isPending}
-            alGuardar={async (borrador: BorradorEntrada) => {
-              await guardar.mutateAsync(borrador);
-              volver();
-            }}
-            alCancelar={volver}
-            {...(entrada === undefined
-              ? {}
-              : {
-                  entrada,
-                  alEliminar: async (id: string) => {
-                    await eliminar.mutateAsync(id);
-                    volver();
-                  },
-                })}
-          />
+          >
+            {(conEllos) => (
+              <PantallaEntradaDiario
+                {...conEllos}
+                guardando={guardar.isPending}
+                alGuardar={async (borrador: BorradorEntrada) => {
+                  await guardar.mutateAsync(borrador);
+                  volver();
+                }}
+                alCancelar={volver}
+                {...(entrada === undefined
+                  ? {}
+                  : {
+                      entrada,
+                      alEliminar: async (id: string) => {
+                        await eliminar.mutateAsync(id);
+                        volver();
+                      },
+                    })}
+              />
+            )}
+          </ConAdjuntos>
         </PuertaDelArca>
       )}
     </FormularioAbierto>

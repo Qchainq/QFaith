@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ConAdjuntos } from '@modules/archivos/components/ConAdjuntos';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir, type PorSeguir } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
@@ -109,24 +110,33 @@ export function MemorialContenedor({ borradorInicial, porSeguir }: PropsMemorial
       alVolver={volver}
     >
       {({ registro: memorial, aMedias }) => (
-        <PantallaEditarMemorial
-          {...(memorial === undefined ? {} : { memorial })}
+        <ConAdjuntos
+          origen="memorial"
+          registroId={memorial?.id}
+          clave={vista.clave}
           aMedias={aMedias}
-          guardando={guardar.isPending}
-          alGuardar={async (borrador: BorradorMemorial) => {
-            await guardar.mutateAsync(borrador);
-            volver();
-          }}
-          alCancelar={volver}
-          {...(memorial?.id === undefined
-            ? {}
-            : {
-                alEliminar: async (id: string) => {
-                  await eliminar.mutateAsync(id);
-                  volver();
-                },
-              })}
-        />
+        >
+          {(conEllos) => (
+            <PantallaEditarMemorial
+              {...(memorial === undefined ? {} : { memorial })}
+              {...conEllos}
+              guardando={guardar.isPending}
+              alGuardar={async (borrador: BorradorMemorial) => {
+                await guardar.mutateAsync(borrador);
+                volver();
+              }}
+              alCancelar={volver}
+              {...(memorial?.id === undefined
+                ? {}
+                : {
+                    alEliminar: async (id: string) => {
+                      await eliminar.mutateAsync(id);
+                      volver();
+                    },
+                  })}
+            />
+          )}
+        </ConAdjuntos>
       )}
     </FormularioAbierto>
   );

@@ -6,6 +6,8 @@
 // El disco de verdad lo toca `sistemaDeArchivosExpo`, que no se puede
 // ejecutar fuera de un dispositivo. Aquí queda lo que sí importa probar: qué
 // hacer cuando ese disco falla.
+import { ErrorApp } from '@shared/errores/erroresApp';
+
 import type { AlmacenamientoLocal } from './puertoAlmacenamiento';
 
 /**
@@ -33,13 +35,12 @@ export const nombrePlano = (ruta: string): string => ruta.split('/').join('_');
 /**
  * Almacenamiento local de archivos.
  *
- * Ninguna operación lanza hacia arriba. Un disco lleno o un permiso denegado
- * no pueden tumbar la pantalla en la que alguien acaba de elegir una foto: se
- * devuelve `null` al leer y se sigue adelante al escribir, y quien llama ya
- * sabe tratar la ausencia —el repositorio marca el archivo como fallido y lo
- * dice.
+ * Leer y borrar no lanzan: que un archivo no esté es algo que quien llama ya
+ * sabe tratar. **Escribir sí.** Con el teléfono lleno no se ha guardado nada, y
+ * seguir adelante enseñaría como añadida una foto que ya no está en ningún
+ * sitio.
  *
- * Los errores **no se registran**: llevan la ruta dentro, y una ruta lleva
+ * Los errores salen **sin su causa**: lleva la ruta dentro, y una ruta lleva
  * dos identificadores (invariante 2).
  */
 export function crearAlmacenamientoDeArchivos(sistema: SistemaDeArchivos): AlmacenamientoLocal {
@@ -48,9 +49,12 @@ export function crearAlmacenamientoDeArchivos(sistema: SistemaDeArchivos): Almac
       try {
         await sistema.escribir(ruta, contenido);
       } catch {
-        // Sin copia local, el archivo se sube en el intento siguiente o se
-        // marca fallido. Perder la escritura es malo; perder la pantalla,
-        // peor.
+        throw new ErrorApp({
+          codigo: 'ARCHIVO_SIN_GUARDAR',
+          categoria: 'permisos',
+          claveMensaje: 'errores.archivos.sinGuardar',
+          puedeReintentarse: true,
+        });
       }
     },
 

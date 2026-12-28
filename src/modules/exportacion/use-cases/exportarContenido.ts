@@ -7,9 +7,8 @@
 //
 // Qué tipos existen y con qué clave se abren está en el catálogo de contenido.
 //
-// Los archivos privados salen como ficha, no como bytes: un JSON con cincuenta
-// megas de fotografías dentro no lo abre nadie. Llevarse las fotos necesita la
-// pantalla de adjuntos, que todavía no existe.
+// De las fotos y los archivos sale aquí la ficha. Los bytes van aparte, al guardar la
+// copia: ver `guardarCopia`.
 import type { CuentaGuardada } from '@modules/perfil/use-cases/cuentaGuardada';
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { abrirContenido } from '@shared/services/contenido/abrirContenido';
@@ -59,6 +58,12 @@ const datosVisibles = (registro: RegistroLocal): Record<string, unknown> =>
     Object.entries(registro.metadatos).filter(([clave]) => !CAMPOS_DE_SOBRE.has(clave)),
   );
 
+/** El archivo entero va al lado: su miniatura solo sería ruido en medio del texto. */
+function sinMiniatura(contenido: unknown): unknown {
+  if (typeof contenido !== 'object' || contenido === null) return contenido;
+  return Object.fromEntries(Object.entries(contenido).filter(([clave]) => clave !== 'miniatura'));
+}
+
 export async function exportarContenido(
   dependencias: DependenciasExportacion,
 ): Promise<Exportacion> {
@@ -94,7 +99,7 @@ export async function exportarContenido(
         creadoEn: registro.creadoEn,
         actualizadoEn: registro.actualizadoEn,
         ...(registro.eliminadoEn === null ? {} : { enPapeleraDesde: registro.eliminadoEn }),
-        contenido: abierto.contenido,
+        contenido: tipo === 'private_media' ? sinMiniatura(abierto.contenido) : abierto.contenido,
         datos: datosVisibles(registro),
       });
     }

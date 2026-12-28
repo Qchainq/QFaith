@@ -7,6 +7,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, screen } from '@testing-library/react-native';
 
 import { crearRepositorioMarcasBiblicas } from '@modules/biblia/repositories/repositorioMarcasBiblicas';
+import type { OrigenArchivo } from '@modules/archivos/models/archivo';
+import { crearRepositorioArchivos } from '@modules/archivos/repositories/repositorioArchivos';
 import type { BorradorEntrada } from '@modules/diario/models/entradaDiario';
 import { crearRepositorioDiario } from '@modules/diario/repositories/repositorioDiario';
 import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
@@ -52,6 +54,13 @@ function dispositivo(remoto: PuertoRemoto, nombre: string) {
     motor,
     almacen,
     papelera: { motor, almacen, usuarioId: USUARIO, claveDeDominio },
+    archivos: crearRepositorioArchivos({
+      ...comun,
+      local: sincronizacion.almacenamientoLocal,
+      remoto: sincronizacion.almacenamientoRemoto,
+      claveMedios: () => claveDeDominio('medios'),
+      claveEnvoltorio: () => clavesDerivadas().claveEnvoltorio,
+    }),
     diario: crearRepositorioDiario({ ...comun, claveDiario: () => claveDeDominio('diario') }),
     habitos: crearRepositorioHabitos({ ...comun, claveHabito: () => claveDeDominio('habito') }),
     ia: crearRepositorioIa({ ...comun, claveIa: () => claveDeDominio('ia') }),
@@ -308,6 +317,84 @@ describe('restaurar', () => {
     await restaurar(movil.papelera, { tipo: 'habits', id });
 
     expect(await movil.habitos.diasCumplidos(id)).toEqual(['2026-03-01']);
+  });
+});
+
+describe('las fotos y los archivos', () => {
+  const adjuntar = (origenId: string, nombre: string, origen: OrigenArchivo = 'journal') =>
+    movil.archivos.adjuntar({
+      origen,
+      origenId,
+      tipo: 'application/pdf',
+      nombre,
+      contenido: new TextEncoder().encode(nombre),
+    });
+  const nombresDe = async (id: string) =>
+    (await movil.archivos.deOrigen('journal', id)).map(({ nombre }) => nombre).sort();
+
+  it('uno que se quitó suelto sale con su nombre, y vuelve a su entrada', async () => {
+    const { id } = await entrada('Una tarde');
+    const carta = await adjuntar(id, 'carta.pdf');
+    await movil.archivos.retirar(carta.id);
+    montar();
+
+    expect(await screen.findByText('carta.pdf')).toBeTruthy();
+    await pulsar('Restaurar');
+    await screen.findByText('Restaurado. Ya está otra vez en su sitio.');
+
+    expect(await nombresDe(id)).toEqual(['carta.pdf']);
+  });
+
+  it('lo que se borró con su entrada no sale aparte: vuelve con ella', async () => {
+    const { id } = await entrada('Una tarde');
+    await adjuntar(id, 'a.pdf');
+    await adjuntar(id, 'b.pdf');
+    await movil.motor.sincronizar();
+    await movil.diario.eliminar(id);
+
+    expect(await enLaPapelera()).toEqual(['journal_entries']);
+    // También cuando la fecha ya es la que puso el servidor al recibirlo.
+    await movil.motor.sincronizar();
+    expect(await enLaPapelera()).toEqual(['journal_entries']);
+    await restaurar(movil.papelera, { tipo: 'journal_entries', id });
+
+    expect(await nombresDe(id)).toEqual(['a.pdf', 'b.pdf']);
+  });
+
+  it('la que se había quitado días antes sigue quitada, y entonces se ve', async () => {
+    const { id } = await entrada('Una tarde');
+    const vieja = await adjuntar(id, 'vieja.pdf');
+    await adjuntar(id, 'buena.pdf');
+    await movil.archivos.retirar(vieja.id);
+    await movil.motor.sincronizar();
+    const ficha = await movil.almacen.obtener('private_media', vieja.id);
+    if (ficha === null) throw new Error('debería estar');
+    await movil.almacen.guardar({
+      ...ficha,
+      eliminadoEn: new Date(Date.now() - 3 * UN_DIA).toISOString(),
+    });
+    await movil.diario.eliminar(id);
+
+    await restaurar(movil.papelera, { tipo: 'journal_entries', id });
+
+    expect(await nombresDe(id)).toEqual(['buena.pdf']);
+    expect(await enLaPapelera()).toEqual(['private_media']);
+  });
+
+  it('la de una entrada del Arca no dice cómo se llama', async () => {
+    const { id } = await entrada('Muy mío', { protegidaConArca: true });
+    await movil.archivos.retirar((await adjuntar(id, 'secreto.pdf')).id);
+    montar();
+
+    expect(await screen.findByText('Quedan 30 días')).toBeTruthy();
+    expect(screen.queryByText('secreto.pdf')).toBeNull();
+  });
+
+  it('la de otra cosa que no está no sale: restaurarla la dejaría sin sitio', async () => {
+    await movil.archivos.retirar((await adjuntar('no-existe', 'suelta.pdf')).id);
+    await movil.archivos.retirar((await adjuntar('no-existe', 'suelta.pdf', 'prayer')).id);
+
+    expect(await enLaPapelera()).toEqual([]);
   });
 });
 

@@ -10,20 +10,19 @@
 // minutos después de salir de la pantalla. Aquí el resultado es todo, en claro.
 import { useMutation } from '@tanstack/react-query';
 
+import { useRepositorioArchivos } from '@modules/archivos/hooks/useArchivos';
 import { leerCuentaGuardada } from '@modules/perfil/use-cases/cuentaGuardada';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { ErrorApp } from '@shared/errores/erroresApp';
 import { pedirDesbloqueoBiometrico } from '@shared/services/keys/almacenSeguro';
 import { claveDeDominio } from '@shared/services/keys/servicioClaves';
-import {
-  guardarEnCarpeta,
-  type ResultadoGuardar,
-  type SelectorDeCarpeta,
-} from '@shared/services/storage/guardarEnCarpeta';
+import type { SelectorDeCarpeta } from '@shared/services/storage/guardarEnCarpeta';
+import { hastaDesbloquear } from '@shared/state/hastaDesbloquear';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 
-import { nombreDeArchivo, type Exportacion } from '../models/exportacion';
-import { comoTexto, exportarContenido } from '../use-cases/exportarContenido';
+import type { Exportacion } from '../models/exportacion';
+import { exportarContenido } from '../use-cases/exportarContenido';
+import { guardarCopia, type CopiaGuardada } from '../use-cases/guardarCopia';
 
 export interface CopiaPreparada {
   readonly exportacion: Exportacion;
@@ -71,13 +70,21 @@ export function useExportarContenido(motivo: string) {
 }
 
 export function useGuardarCopia(selector: SelectorDeCarpeta) {
-  return useMutation<ResultadoGuardar, Error, Exportacion>({
+  const archivos = useRepositorioArchivos();
+
+  return useMutation<CopiaGuardada, Error, Exportacion>({
     mutationFn: (exportacion) =>
-      guardarEnCarpeta({
-        selector,
-        nombre: (intento) => nombreDeArchivo(exportacion.generadaEn, intento),
-        contenido: comoTexto(exportacion),
-      }),
+      guardarCopia(
+        {
+          selector,
+          abrirArchivo: async (id) => {
+            // Elegir la carpeta lleva fuera, y la aplicación se ha podido bloquear.
+            await hastaDesbloquear();
+            return archivos.abrir(id, { enPapelera: true });
+          },
+        },
+        exportacion,
+      ),
     // Reintentar solo volvería a abrir el selector sin que nadie lo pidiera.
     retry: false,
     gcTime: 0,

@@ -4,6 +4,7 @@
 // usuario. El sermón en sí no: es institucional, va en claro y lo trae el
 // repositorio de Iglesia. Que estén separados no es casualidad — es lo que
 // hace imposible que una nota acabe compartiendo política con un sermón.
+import { retirarAdjuntosDe } from '@modules/archivos/use-cases/adjuntosDe';
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
@@ -144,6 +145,7 @@ export function crearRepositorioSermones(dependencias: DependenciasRepositorioSe
 
   async function eliminarNota(id: string): Promise<void> {
     await motor.registrarEliminacionLocal(TIPO_NOTA, id);
+    await retirarAdjuntosDe(dependencias, 'sermon_note', id);
   }
 
   async function listarAcciones(): Promise<readonly AccionSermon[]> {

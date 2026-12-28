@@ -25,7 +25,7 @@ import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidor
 // Los tipos de entidad reales, tomados de cada repositorio. Importarlos es lo
 // que hace que la primera prueba valga: una lista copiada aquí se quedaría
 // desfasada en silencio, que es justo el fallo que se quiere evitar.
-import { TIPO_ARCHIVO } from '@modules/archivos/repositories/repositorioArchivos';
+import { TIPO_ARCHIVO } from '@modules/archivos/use-cases/adjuntosDe';
 import {
   TIPO_MARCADOR,
   TIPO_SUBRAYADO,
@@ -359,18 +359,19 @@ describe('qué se lleva', () => {
     expect(exportacion.ilegiblesEnTotal).toBe(0);
   });
 
-  it('los archivos privados salen como ficha, no como bytes', async () => {
+  it('los archivos privados salen como ficha: los bytes, y la miniatura, van aparte', async () => {
     // Un JSON con cincuenta megas de fotografías dentro no lo abre nadie.
     const { escribir, exportar } = montar();
     await escribir({
       tipo: 'private_media',
       dominio: 'medios',
-      contenido: { nombre: 'carta.pdf' },
+      contenido: { nombre: 'carta.pdf', miniatura: 'bWluaWF0dXJh' },
       metadatos: { mime_type: 'application/pdf', file_size_bytes: 4821 },
     });
 
     const archivos = (await exportar()).modulos.find((m) => m.tipo === 'private_media');
     expect(archivos?.registros[0]?.datos).toMatchObject({ mime_type: 'application/pdf' });
+    expect(archivos?.registros[0]?.contenido).toEqual({ nombre: 'carta.pdf' });
   });
 });
 

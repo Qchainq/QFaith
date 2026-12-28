@@ -84,6 +84,8 @@ const esTexto = (valor: ValorMetadato | undefined): valor is string => typeof va
 const elPrimero = (a: ValorMetadato, b: ValorMetadato): ValorMetadato | null =>
   esTexto(a) && esTexto(b) ? (new Date(a) <= new Date(b) ? a : b) : null;
 
+const loSubido = (a: ValorMetadato, b: ValorMetadato): ValorMetadato => (a === 'uploaded' ? a : b);
+
 const elMayor = (a: ValorMetadato, b: ValorMetadato): ValorMetadato | null =>
   esNumero(a) && esNumero(b) ? Math.max(a, b) : null;
 
@@ -101,7 +103,19 @@ const SIN_PREGUNTAR: Readonly<Record<string, typeof elPrimero>> = {
   archived_at: elPrimero,
   started_at: elPrimero,
   current_day: elMayor,
+  // Lo anota la aplicación al subir el archivo. Si uno lo sabe subido, lo está.
+  upload_status: loSubido,
 };
+
+/** Lo que cambia solo, sin que nadie haya hecho nada. */
+const SIN_AUTOR: ReadonlySet<string> = new Set(['upload_status']);
+
+const sinLoQueNadieToca = (version: VersionRegistro): VersionRegistro => ({
+  ...version,
+  metadatos: Object.fromEntries(
+    Object.entries(version.metadatos).filter(([clave]) => !SIN_AUTOR.has(clave)),
+  ),
+});
 
 /**
  * La combinación de las dos, o `null` si tiene que decidir la persona.
@@ -158,6 +172,6 @@ export function fusionar(
     estaBorrada(local) === estaBorrada(base) ? [remota, local] : [local, remota];
   // Uno lo borró y el otro siguió escribiendo: borrarlo se llevaría lo que
   // acaba de escribir, y dejarlo desharía el borrado. Que decida.
-  if (!mismoContenido(elOtro, base)) return null;
+  if (!mismoContenido(sinLoQueNadieToca(elOtro), base)) return null;
   return { ...combinada, eliminadoEn: quienLoCambio.eliminadoEn };
 }

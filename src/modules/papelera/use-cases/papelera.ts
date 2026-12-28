@@ -4,8 +4,13 @@
 // ni a guardar nada: solo quita la marca de borrado, así que lo que vuelve es
 // exactamente lo que había.
 import { DIAS_DE_PAPELERA, type AlmacenLocal, type RegistroLocal } from '@shared/database/tipos';
+import { obtenerVigente } from '@shared/database/lecturaVigente';
 import type { LlaveDeContenido } from '@shared/services/contenido/abrirContenido';
-import { esTipoDeContenido, type TipoContenido } from '@shared/services/contenido/catalogo';
+import {
+  esTipoDeContenido,
+  TIPO_DEL_DUENO,
+  type TipoContenido,
+} from '@shared/services/contenido/catalogo';
 import {
   describirContenido,
   type Descripcion,
@@ -23,20 +28,34 @@ export interface DependenciasPapelera extends LlaveDeContenido {
  *   · `si` — sale en la lista y se restaura solo.
  *   · `conHijos` — al borrarlo se borró también lo que tenía dentro, y vuelve
  *     con él. Restaurar una conversación vacía no sería restaurarla.
+ *     Con `soloSuyos`, solo lo que se fue con él: una foto que se quitó antes ya
+ *     estaba quitada.
  *   · `no` — no sale, y por qué.
  */
 type Trato =
   | { readonly clase: 'si' }
-  | { readonly clase: 'conHijos'; readonly hijos: TipoContenido; readonly campo: string }
+  | {
+      readonly clase: 'conHijos';
+      readonly hijos: TipoContenido;
+      readonly campo: string;
+      readonly soloSuyos?: true;
+    }
   | { readonly clase: 'no'; readonly motivo: string };
 
+const CON_ADJUNTOS = {
+  clase: 'conHijos',
+  hijos: 'private_media',
+  campo: 'owner_id',
+  soloSuyos: true,
+} as const;
+
 export const TRATO: Readonly<Record<TipoContenido, Trato>> = {
-  journal_entries: { clase: 'si' },
-  prayers: { clase: 'si' },
+  journal_entries: CON_ADJUNTOS,
+  prayers: CON_ADJUNTOS,
   habits: { clase: 'si' },
-  memorials: { clase: 'si' },
+  memorials: CON_ADJUNTOS,
   spiritual_pulses: { clase: 'si' },
-  sermon_notes: { clase: 'si' },
+  sermon_notes: CON_ADJUNTOS,
   sermon_actions: { clase: 'si' },
   bible_notes: { clase: 'si' },
   bible_highlights: { clase: 'si' },
@@ -49,7 +68,8 @@ export const TRATO: Readonly<Record<TipoContenido, Trato>> = {
   prayer_updates: { clase: 'no', motivo: 'No hay dónde borrar uno suelto.' },
   habit_logs: { clase: 'no', motivo: 'Se desmarca un día; volver a marcarlo ya lo recupera.' },
   life_library_items: { clase: 'no', motivo: 'Se rehace sola a partir de lo que resume.' },
-  private_media: { clase: 'no', motivo: 'Todavía no hay pantalla de adjuntos.' },
+  // Uno que se quitó suelto. Si lo que se borró fue lo que lo llevaba, vuelve con ello.
+  private_media: { clase: 'si' },
 };
 
 /**
@@ -84,6 +104,17 @@ export function diasQueQuedan(eliminadoEn: string, ahora: Date): number {
   return Math.min(DIAS_DE_PAPELERA, Math.max(0, Math.ceil(DIAS_DE_PAPELERA - pasados)));
 }
 
+/** Aquello a lo que estaba adjunto, si sigue en su sitio. */
+async function duenoDe(
+  almacen: AlmacenLocal,
+  { metadatos }: RegistroLocal,
+): Promise<RegistroLocal | null> {
+  const { owner_type: origen, owner_id: id } = metadatos;
+  if (typeof origen !== 'string' || !Object.hasOwn(TIPO_DEL_DUENO, origen)) return null;
+  const tipo = TIPO_DEL_DUENO[origen as keyof typeof TIPO_DEL_DUENO];
+  return obtenerVigente(almacen, tipo, String(id));
+}
+
 /** Lo que se puede sacar de la papelera, lo último que se borró primero. */
 export async function listarPapelera(
   dependencias: DependenciasPapelera,
@@ -95,10 +126,15 @@ export async function listarPapelera(
     if (!esTipoDeContenido(tipo) || TRATO[tipo].clase === 'no') continue;
     // Lo que espera una decisión se decide en su sitio, no aquí.
     if (registro.estado === 'conflicto' || registro.eliminadoEn === null) continue;
+    const contenido = describirContenido(dependencias, { ...registro, tipo });
+    const dueno = tipo === 'private_media' ? await duenoDe(dependencias.almacen, registro) : null;
+    if (tipo === 'private_media' && dueno === null) continue;
     lista.push({
       id: registro.id,
       tipo,
-      contenido: describirContenido(dependencias, { ...registro, tipo }),
+      // El nombre de lo que se quitó de una entrada del Arca es cosa del Arca.
+      contenido:
+        dueno?.metadatos.is_ark_protected === true ? { ...contenido, protegida: true } : contenido,
       diasQueQuedan: diasQueQuedan(registro.eliminadoEn, ahora),
     });
   }
@@ -125,6 +161,16 @@ async function yaHayOtroIgual(
   );
 }
 
+/**
+ * La fecha de cada baja la pone el servidor al recibirla, y llegan una detrás de otra:
+ * no son la misma. Si una tardó más, no se pierde: sale suelta en la papelera en cuanto
+ * vuelve lo que la llevaba.
+ */
+const MARGEN_MS = 60_000;
+
+const seFueronJuntos = (elQueLoLleva: string, loDeDentro: string): boolean =>
+  Date.parse(loDeDentro) >= Date.parse(elQueLoLleva) - MARGEN_MS;
+
 export type ResultadoRestaurar = 'restaurado' | 'yaExiste' | 'yaNoEsta';
 
 export async function restaurar(
@@ -140,7 +186,8 @@ export async function restaurar(
   const trato = TRATO[tipo];
   if (trato.clase === 'conHijos') {
     for (const hijo of await almacen.listar(trato.hijos, { incluirEliminados: true })) {
-      if (hijo.eliminadoEn !== null && hijo.metadatos[trato.campo] === id) {
+      if (hijo.eliminadoEn === null || hijo.metadatos[trato.campo] !== id) continue;
+      if (trato.soloSuyos !== true || seFueronJuntos(registro.eliminadoEn, hijo.eliminadoEn)) {
         await motor.registrarRestauracionLocal(trato.hijos, hijo.id);
       }
     }

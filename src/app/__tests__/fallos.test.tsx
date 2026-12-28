@@ -40,6 +40,7 @@ import { renderizar } from '@shared/testing/renderizar';
 const USUARIO = 'usuario-1';
 const {
   errores,
+  archivos,
   biblia,
   biblioteca,
   comun,
@@ -101,6 +102,16 @@ jest.mock('@shared/services/supabase/rest', () => ({
     peticion: (parametros: unknown) => mockPeticion(parametros),
     comoError: () => new Error('fallo del servidor'),
   }),
+}));
+
+jest.mock('@shared/services/storage/selectorDeArchivosExpo', () => ({
+  selectorDeArchivosExpo: {
+    elegir: async (
+      _deDonde: unknown,
+      _admite: unknown,
+      alTener: (elegido: unknown) => Promise<void>,
+    ) => alTener({ tipo: 'image/jpeg', nombre: '', miniatura: '', contenido: new Uint8Array([1]) }),
+  },
 }));
 
 let sincronizacion: Sincronizacion;
@@ -391,6 +402,32 @@ const ACCIONES: readonly {
     aviso: errores.guardar,
     intacto: () => expect(screen.getByDisplayValue('Salieron ayer')).toBeTruthy(),
     hecho: () => screen.getByText('Salieron ayer'),
+  },
+  {
+    que: 'añadir una foto',
+    llegar: async () => {
+      montar(<DiarioContenedor />);
+      await pulsar(diario.nueva);
+      await escribir(diario.campoTitulo, 'Un martes');
+    },
+    hacer: () => pulsar(archivos.origen.fotos),
+    aviso: errores.guardar,
+    intacto: () => expect(screen.getByDisplayValue('Un martes')).toBeTruthy(),
+    hecho: () => screen.getByRole('button', { name: 'Foto 1 de 1' }),
+  },
+  {
+    que: 'quitar una foto',
+    llegar: async () => {
+      montar(<DiarioContenedor />);
+      await pulsar(diario.nueva);
+      await pulsar(archivos.origen.fotos);
+      await pulsar('Foto 1 de 1');
+      await screen.findByRole('header', { name: 'Foto 1 de 1' });
+    },
+    hacer: () => pulsar(archivos.retirar),
+    aviso: errores.eliminar,
+    intacto: () => expect(screen.getByRole('header', { name: 'Foto 1 de 1' })).toBeTruthy(),
+    hecho: () => expect(screen.queryByRole('button', { name: 'Foto 1 de 1' })).toBeNull(),
   },
   {
     que: 'eliminar una entrada del diario',

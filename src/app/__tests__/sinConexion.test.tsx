@@ -216,16 +216,18 @@ jest.mock('expo-file-system', () => {
     write = (contenido: string) => void mockCarpeta.set(this.uri, contenido);
   }
   class Directory {
-    readonly exists = true;
     list = () => [];
     readonly uri: string;
-    constructor(uri: string) {
-      this.uri = uri;
+    constructor(...partes: (string | { uri: string })[]) {
+      this.uri = new File(...partes).uri;
+    }
+    get exists() {
+      return !this.uri.startsWith('file:///elegida/');
     }
     static pickDirectoryAsync = async () => new Directory('file:///elegida');
     createFile = (nombre: string) => new File(this.uri, nombre);
   }
-  return { Directory, File, Paths: { document: 'file:///documentos' } };
+  return { Directory, File, Paths: { document: 'file:///documentos', cache: 'file:///cache' } };
 });
 
 const PERFIL = {

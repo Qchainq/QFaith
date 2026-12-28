@@ -11,13 +11,20 @@
 import { ErrorApp } from '@shared/errores/erroresApp';
 
 export interface ArchivoEnCarpeta {
-  escribir(contenido: string): void;
+  escribir(contenido: string | Uint8Array): void;
   borrar(): void;
 }
 
 export interface CarpetaElegida {
   /** `null` si ya hay un archivo con ese nombre. Nunca lo sustituye. */
-  crear(nombre: string): ArchivoEnCarpeta | null;
+  crear(nombre: string, tipo: string): ArchivoEnCarpeta | null;
+  /** Otra dentro. `null` si ya hay algo con ese nombre. */
+  crearCarpeta(nombre: string): CarpetaNueva | null;
+}
+
+export interface CarpetaNueva extends CarpetaElegida {
+  /** Con todo lo que tenga dentro. */
+  borrar(): void;
 }
 
 export interface SelectorDeCarpeta {
@@ -30,33 +37,57 @@ export type ResultadoGuardar = 'guardado' | 'cancelado';
 /** Los nombres que se prueban antes de rendirse. */
 const MAXIMO_DE_INTENTOS = 50;
 
-export async function guardarEnCarpeta(parametros: {
-  readonly selector: SelectorDeCarpeta;
+const JSON_MIME = 'application/json';
+
+/** Prueba nombres hasta dar con uno libre. */
+export function sinPisar<T>(crear: (intento: number) => T | null): T {
+  for (let intento = 1; intento <= MAXIMO_DE_INTENTOS; intento += 1) {
+    const creado = crear(intento);
+    if (creado !== null) return creado;
+  }
+  throw new Error('sin nombre libre');
+}
+
+export interface PorEscribir {
   /** El nombre para cada intento, contando desde 1. */
   readonly nombre: (intento: number) => string;
-  readonly contenido: string;
-}): Promise<ResultadoGuardar> {
-  let archivo: ArchivoEnCarpeta | null = null;
+  readonly contenido: string | Uint8Array;
+  /** El tipo MIME: en Android decide con qué se abre. */
+  readonly tipo?: string;
+}
 
+/** Entero o nada: un archivo a medias parece una copia y no lo es. */
+export function escribirEn(
+  carpeta: CarpetaElegida,
+  { nombre, contenido, tipo }: PorEscribir,
+): void {
+  const archivo = sinPisar((intento) => carpeta.crear(nombre(intento), tipo ?? JSON_MIME));
   try {
-    const carpeta = await parametros.selector.elegir();
-    if (carpeta === null) return 'cancelado';
+    archivo.escribir(contenido);
+  } catch (causa) {
+    borrarSiDeja(archivo);
+    throw causa;
+  }
+}
 
-    for (let intento = 1; archivo === null && intento <= MAXIMO_DE_INTENTOS; intento += 1) {
-      archivo = carpeta.crear(parametros.nombre(intento));
-    }
-    if (archivo === null) throw new Error('sin nombre libre');
-
-    archivo.escribir(parametros.contenido);
-    return 'guardado';
+export function borrarSiDeja(creado: { borrar(): void }): void {
+  try {
+    creado.borrar();
   } catch {
-    // Un archivo a medias parece una copia y no lo es.
-    try {
-      archivo?.borrar();
-    } catch {
-      // Si tampoco deja borrarlo, lo que importa sigue siendo decir que no se
-      // ha guardado.
-    }
+    // Si tampoco deja borrarlo, lo que importa sigue siendo decir que no se ha
+    // guardado.
+  }
+}
+
+/** `null` si se cierra el selector sin elegir. */
+export async function enUnaCarpeta<T>(
+  selector: SelectorDeCarpeta,
+  escribir: (carpeta: CarpetaElegida) => T | Promise<T>,
+): Promise<T | null> {
+  try {
+    const carpeta = await selector.elegir();
+    return carpeta === null ? null : await escribir(carpeta);
+  } catch {
     // Sin la causa: suele llevar dentro la ruta de la carpeta (invariante 2).
     throw new ErrorApp({
       codigo: 'ARCHIVO_NO_GUARDADO',
@@ -65,4 +96,15 @@ export async function guardarEnCarpeta(parametros: {
       puedeReintentarse: true,
     });
   }
+}
+
+export async function guardarEnCarpeta({
+  selector,
+  ...porEscribir
+}: PorEscribir & { readonly selector: SelectorDeCarpeta }): Promise<ResultadoGuardar> {
+  const guardado = await enUnaCarpeta(selector, (carpeta) => {
+    escribirEn(carpeta, porEscribir);
+    return true;
+  });
+  return guardado === null ? 'cancelado' : 'guardado';
 }

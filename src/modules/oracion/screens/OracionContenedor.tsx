@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ConAdjuntos } from '@modules/archivos/components/ConAdjuntos';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir, type PorSeguir } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
@@ -76,36 +77,45 @@ export function OracionContenedor({ porSeguir }: PropsOracionContenedor = {}) {
       alTocar={setSinGuardar}
     >
       {({ registro: peticion, aMedias }) => (
-        <PantallaPeticion
+        <ConAdjuntos
+          origen="prayer"
+          registroId={peticion?.id}
+          clave={vista.clave}
           aMedias={aMedias}
-          guardando={guardar.isPending}
-          alGuardar={async (borrador: BorradorPeticion) => {
-            await guardar.mutateAsync(borrador);
-            volver();
-          }}
-          alCancelar={volver}
-          {...(peticion === undefined
-            ? {}
-            : {
-                peticion,
-                alCambiarEstado: async (estado: EstadoPeticion) => {
-                  await cambiarEstado.mutateAsync({ id: peticion.id, estado });
-                  volver();
-                },
-                alEliminar: async (id: string) => {
-                  await eliminar.mutateAsync(id);
-                  volver();
-                },
-                avances: avances.data ?? [],
-                sinAvances: cargaFallida(avances),
-                anotando: anotar.isPending,
-                alAnotarAvance: async (texto: string) => {
-                  // No se vuelve a la lista: anotar un avance es seguir en la
-                  // misma petición, no terminar con ella.
-                  await anotar.mutateAsync({ peticionId: peticion.id, texto });
-                },
-              })}
-        />
+        >
+          {(conEllos) => (
+            <PantallaPeticion
+              {...conEllos}
+              guardando={guardar.isPending}
+              alGuardar={async (borrador: BorradorPeticion) => {
+                await guardar.mutateAsync(borrador);
+                volver();
+              }}
+              alCancelar={volver}
+              {...(peticion === undefined
+                ? {}
+                : {
+                    peticion,
+                    alCambiarEstado: async (estado: EstadoPeticion) => {
+                      await cambiarEstado.mutateAsync({ id: peticion.id, estado });
+                      volver();
+                    },
+                    alEliminar: async (id: string) => {
+                      await eliminar.mutateAsync(id);
+                      volver();
+                    },
+                    avances: avances.data ?? [],
+                    sinAvances: cargaFallida(avances),
+                    anotando: anotar.isPending,
+                    alAnotarAvance: async (texto: string) => {
+                      // No se vuelve a la lista: anotar un avance es seguir en la
+                      // misma petición, no terminar con ella.
+                      await anotar.mutateAsync({ peticionId: peticion.id, texto });
+                    },
+                  })}
+            />
+          )}
+        </ConAdjuntos>
       )}
     </FormularioAbierto>
   );

@@ -51,6 +51,8 @@ export interface OpcionesMotor {
   readonly tiposDerivados?: readonly string[];
   /** Se ha guardado algo aquí que el servidor todavía no tiene. */
   readonly alQuedarPorSubir?: () => void;
+  /** Se va de este teléfono para siempre. Lo que cuelgue de él tiene que irse también. */
+  readonly alQuitar?: (registro: RegistroLocal) => Promise<void>;
   /** Inyectable para que las pruebas no dependan del reloj real. */
   readonly ahora?: () => string;
 }
@@ -136,6 +138,12 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
   const tamanoLote = opciones.tamanoLote ?? 100;
   const derivados = new Set(opciones.tiposDerivados ?? []);
   const ahora = opciones.ahora ?? (() => new Date().toISOString());
+
+  /** Primero lo que cuelga: al revés, un corte a medias lo dejaría sin nadie que lo quite. */
+  async function quitarDelTodo(registro: RegistroLocal): Promise<void> {
+    await opciones.alQuitar?.(registro);
+    await almacen.quitar(registro.tipoEntidad, registro.id);
+  }
 
   let cola: Promise<unknown> = Promise.resolve();
   /** La ronda en marcha ha dejado algo listo que el servidor aún no tiene. */
@@ -411,7 +419,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       // Con revisión 0 el servidor no lo conocía: no es de esto de lo que avisa.
       if (local === null || local.revisionRemota === 0) return 'ignorado';
       if (local.estado === 'sincronizado') {
-        await almacen.quitar(local.tipoEntidad, local.id);
+        await quitarDelTodo(local);
         return 'aplicado';
       }
       // Se borró en otro sitio hace un mes, y aquí se ha seguido escribiendo.
@@ -530,7 +538,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       if (registro.estado !== 'sincronizado' || registro.eliminadoEn === null) continue;
       const espera = registro.revisionRemota === 0 ? DIAS_DE_PAPELERA : 2 * DIAS_DE_PAPELERA;
       if (instante - new Date(registro.eliminadoEn).getTime() > espera * 86_400_000) {
-        await almacen.quitar(registro.tipoEntidad, registro.id);
+        await quitarDelTodo(registro);
       }
     }
   }

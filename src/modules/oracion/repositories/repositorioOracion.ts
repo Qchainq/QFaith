@@ -7,6 +7,7 @@
 //     memorial (Documento 12).
 //   · Los avances viven en su propia tabla. Sobrescribir la petición cada vez
 //     perdería la cronología, que es lo que hace valiosa una respuesta.
+import { retirarAdjuntosDe } from '@modules/archivos/use-cases/adjuntosDe';
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
@@ -231,6 +232,7 @@ export function crearRepositorioOracion(dependencias: DependenciasRepositorioOra
 
   async function eliminar(id: string): Promise<void> {
     await motor.registrarEliminacionLocal(TIPO_PETICION, id);
+    await retirarAdjuntosDe(dependencias, 'prayer', id);
   }
 
   /** Anota un avance. No modifica la petición: se añade a su cronología. */

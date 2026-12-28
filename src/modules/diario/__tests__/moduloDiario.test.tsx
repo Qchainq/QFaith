@@ -246,5 +246,5 @@ describe('lo que se guarda en el Arca', () => {
 
 it('un borrador de antes del Arca se sigue abriendo', () => {
   const antiguo = { titulo: 'a', cuerpo: 'b', etiquetas: '', tipo: 'general', fecha: '2026-08-02' };
-  expect(esquemaFormularioEntrada.parse(antiguo)).toEqual({ ...antiguo, enArca: false });
+  expect(esquemaFormularioEntrada.parse(antiguo)).toMatchObject({ ...antiguo, enArca: false });
 });

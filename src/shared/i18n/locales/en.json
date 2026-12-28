@@ -9,7 +9,8 @@
     "verContrasena": "Show password",
     "ocultarContrasena": "Hide password",
     "marca": "QFaith",
-    "guardando": "Saving…"
+    "guardando": "Saving…",
+    "cerrar": "Close"
   },
   "salida": {
     "titulo": "Leave without saving?",
@@ -154,7 +155,11 @@
       "demasiadoGrande": "That file is over 50 MB. Try a smaller one.",
       "ilegible": "We couldn't open this file on this device.",
       "noEncontrado": "We couldn't find this file.",
-      "almacenamiento": "We couldn't save the file right now. We'll try again."
+      "almacenamiento": "We can't bring this file right now. Try again in a while.",
+      "sinSubir": "This file is still only on the phone it was added from. It will get here once that phone is online.",
+      "sinGuardar": "We couldn't save it on this phone. Check if there's space left and try again.",
+      "fotoIlegible": "There's a photo we couldn't open. Try another one.",
+      "sinCamara": "QFaith doesn't have permission to use the camera. You can allow it in your phone's settings."
     }
   },
   "vacios": {
@@ -1033,25 +1038,31 @@
     }
   },
   "archivos": {
-    "titulo": "Files",
-    "adjuntos": "Attachments",
-    "anadir": "Add a file",
-    "sinAdjuntos": "You haven't attached anything yet.",
-    "cifradoAviso": "Encrypted on your phone before it leaves. No one else can open it.",
-    "abrir": "Open",
-    "abriendo": "Opening…",
-    "retirar": "Remove",
-    "estado": {
-      "pending": "Will upload when you have a connection",
-      "uploading": "Uploading…",
-      "uploaded": "Saved to your devices",
-      "failed": "Couldn't upload"
+    "titulo": "Photos and files",
+    "cifradoAviso": "Encrypted on your phone before they leave. No one else can open them.",
+    "origen": {
+      "fotos": "Choose photos",
+      "camara": "Take a photo",
+      "documento": "Audio or document"
     },
-    "sinNombre": {
-      "imagen": "Image",
-      "audio": "Audio",
-      "documento": "Document"
-    }
+    "anadiendo": "Saving what you chose…",
+    "fotoDe": "Photo {{numero}} of {{total}}",
+    "verGrande": "Opens full size.",
+    "tipos": {
+      "image/jpeg": "Photo",
+      "image/png": "Photo",
+      "image/heic": "Photo",
+      "image/webp": "Photo",
+      "audio/m4a": "Audio",
+      "audio/mpeg": "Audio",
+      "audio/wav": "Audio",
+      "application/pdf": "Document"
+    },
+    "guardarCopia": "Save a copy",
+    "guardarCopiaAviso": "The copy leaves QFaith unencrypted.",
+    "copiaGuardada": "The copy is in the folder you chose.",
+    "retirar": "Remove",
+    "retirarAyuda": "It goes to the trash. You can get it back for 30 days."
   },
   "planes": {
     "titulo": "Reading plans",
@@ -1119,6 +1130,8 @@
     "guardar": "Save to a folder",
     "guardando": "Saving…",
     "guardada": "Your copy is saved in the folder you chose. You can move it or send it from there.",
+    "sinIncluir_one": "There's 1 file we couldn't include. Once you're online, you can save the copy again.",
+    "sinIncluir_other": "There are {{count}} files we couldn't include. Once you're online, you can save the copy again.",
     "errorGenerar": "We couldn't prepare your copy. Please try again.",
     "errorGuardar": "We couldn't save the copy in that folder. Try another one.",
     "sinDescargas": "Android doesn't allow choosing the Downloads folder. You can use Documents or create a new one.",
@@ -1230,7 +1243,8 @@
       "highlight_style": "Colour",
       "started_at": "Started on",
       "current_day": "Plan day",
-      "day_number": "Day"
+      "day_number": "Day",
+      "mime_type": "Type"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "From “{{titulo}}”",

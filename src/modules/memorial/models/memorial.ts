@@ -5,6 +5,7 @@
 // de qué petición nació.
 import { z } from 'zod';
 
+import { CAMPOS_DE_ADJUNTOS } from '@modules/archivos/models/formulario';
 import { esDia } from '@shared/i18n/calendario';
 
 /**
@@ -65,6 +66,7 @@ export const esquemaFormularioMemorial = z.object({
   ocurrioEl: z.string(),
   /** De qué petición nació. No se cambia, pero sin ella se perdería el lazo. */
   peticionId: z.string().nullable(),
+  ...CAMPOS_DE_ADJUNTOS,
 });
 
 export type FormularioMemorial = z.infer<typeof esquemaFormularioMemorial>;

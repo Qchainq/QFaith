@@ -8,6 +8,7 @@
 // claro no aparece en ningún sitio al que el servidor tenga acceso.** Todo lo
 // demás protege detalles alrededor de eso.
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
+import { ErrorApp } from '@shared/errores/erroresApp';
 import {
   crearClaveContenido,
   derivarClaves,
@@ -19,7 +20,8 @@ import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizac
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 
 import { TAMANO_MAXIMO_BYTES } from '../models/archivo';
-import { crearRepositorioArchivos, TIPO_ARCHIVO } from '../repositories/repositorioArchivos';
+import { crearRepositorioArchivos } from '../repositories/repositorioArchivos';
+import { olvidarBytes, TIPO_ARCHIVO } from '../use-cases/adjuntosDe';
 
 const USUARIO = 'usuario-1';
 const MEMORIAL = 'memorial-1';
@@ -221,7 +223,7 @@ describe('sin conexión', () => {
     const archivo = await adjuntarCarta(repositorio);
     const resultado = await repositorio.subirPendientes();
 
-    expect(resultado).toEqual({ subidos: 0, fallidos: 1, porSubir: 1 });
+    expect(resultado).toEqual({ subidos: 0, porSubir: 1 });
     // `pending` y no `failed`: el intento siguiente lo recogerá solo.
     const despues = await repositorio.deOrigen('memorial', MEMORIAL);
     expect(despues[0]?.estadoSubida).toBe('pending');
@@ -241,13 +243,11 @@ describe('sin conexión', () => {
 
     expect(await repositorio.subirPendientes(() => false)).toEqual({
       subidos: 0,
-      fallidos: 0,
       porSubir: 0,
     });
     expect(subidas).toHaveLength(0);
     expect(await repositorio.subirPendientes(() => true)).toEqual({
       subidos: 1,
-      fallidos: 0,
       porSubir: 0,
     });
   });
@@ -256,7 +256,7 @@ describe('sin conexión', () => {
     const { repositorio, subidas } = montar();
 
     await adjuntarCarta(repositorio);
-    expect(await repositorio.subirPendientes()).toEqual({ subidos: 1, fallidos: 0, porSubir: 0 });
+    expect(await repositorio.subirPendientes()).toEqual({ subidos: 1, porSubir: 0 });
 
     expect(subidas).toHaveLength(1);
     expect((await repositorio.deOrigen('memorial', MEMORIAL))[0]?.estadoSubida).toBe('uploaded');
@@ -284,15 +284,16 @@ describe('sin conexión', () => {
     expect(subidas).toHaveLength(0);
   });
 
-  it('si el blob local desapareció, se marca fallido en vez de fingir', async () => {
-    const { repositorio, local } = montar();
-
+  it('el que está en otro teléfono no se toca: lo subirá quien lo tiene', async () => {
+    const { repositorio, almacen, local, subidas } = montar();
     const archivo = await adjuntarCarta(repositorio);
-    // El sistema limpió la caché. Ya no está en ninguna parte.
     await local.borrar(`${USUARIO}/${archivo.id}`);
+    const antes = await almacen.obtener(TIPO_ARCHIVO, archivo.id);
 
-    expect(await repositorio.subirPendientes()).toEqual({ subidos: 0, fallidos: 1, porSubir: 0 });
-    expect((await repositorio.deOrigen('memorial', MEMORIAL))[0]?.estadoSubida).toBe('failed');
+    expect(await repositorio.subirPendientes()).toEqual({ subidos: 0, porSubir: 0 });
+
+    expect(subidas).toHaveLength(0);
+    expect(await almacen.obtener(TIPO_ARCHIVO, archivo.id)).toEqual(antes);
   });
 });
 
@@ -358,6 +359,44 @@ describe('abrir', () => {
     });
 
     await expect(repositorio.abrir(otro.id)).rejects.toMatchObject({ categoria: 'cifrado' });
+  });
+
+  it('si todavía no ha llegado, dice dónde está en vez de que falta', async () => {
+    const { repositorio, local } = montar();
+    const archivo = await adjuntarCarta(repositorio);
+    await local.borrar(`${USUARIO}/${archivo.id}`);
+
+    await expect(repositorio.abrir(archivo.id)).rejects.toMatchObject({
+      claveMensaje: 'errores.archivos.sinSubir',
+    });
+  });
+
+  it('sin conexión no se sabe si llegó: se dice que no hay conexión', async () => {
+    const { repositorio, local, remoto } = montar();
+    const archivo = await adjuntarCarta(repositorio);
+    await local.borrar(`${USUARIO}/${archivo.id}`);
+    jest.spyOn(remoto, 'descargar').mockRejectedValue(
+      new ErrorApp({
+        codigo: 'RED_NO_DISPONIBLE',
+        categoria: 'conectividad',
+        claveMensaje: 'errores.sinConexion',
+        puedeReintentarse: true,
+      }),
+    );
+
+    await expect(repositorio.abrir(archivo.id)).rejects.toMatchObject({
+      categoria: 'conectividad',
+    });
+  });
+
+  it('con el teléfono lleno se abre igual, aunque no se pueda guardar la copia', async () => {
+    const { repositorio, local } = montar();
+    const archivo = await adjuntarCarta(repositorio);
+    await repositorio.subirPendientes();
+    await local.borrar(`${USUARIO}/${archivo.id}`);
+    jest.spyOn(local, 'escribir').mockRejectedValue(new Error('lleno'));
+
+    expect(await repositorio.abrir(archivo.id)).toEqual(CONTENIDO);
   });
 
   it('un archivo en la papelera no se abre', async () => {
@@ -496,34 +535,65 @@ describe('papelera', () => {
     expect(await local.leer(`${USUARIO}/${archivo.id}`)).not.toBeNull();
   });
 
-  it('purgar se lleva la copia local y la del cubo', async () => {
-    const { repositorio, local, enElCubo } = montar();
+  it('volver a añadir la que se quitó la recupera, en vez de hacer otra', async () => {
+    // El servidor no admite dos iguales en el mismo registro, y cuenta también
+    // la de la papelera: la segunda no se sincronizaría nunca.
+    const { repositorio, almacen } = montar();
+    const primera = await adjuntarCarta(repositorio);
+    await repositorio.retirar(primera.id);
 
-    const archivo = await adjuntarCarta(repositorio);
-    await repositorio.subirPendientes();
-    await repositorio.retirar(archivo.id);
-    await repositorio.purgar(archivo.id);
+    const segunda = await adjuntarCarta(repositorio);
 
-    expect(await local.leer(`${USUARIO}/${archivo.id}`)).toBeNull();
-    expect(enElCubo.has(`${USUARIO}/${archivo.id}`)).toBe(false);
+    expect(segunda.id).toBe(primera.id);
+    expect(await repositorio.deOrigen('memorial', MEMORIAL)).toHaveLength(1);
+    expect(await almacen.listar(TIPO_ARCHIVO, { incluirEliminados: true })).toHaveLength(1);
+    expect(await repositorio.abrir(segunda.id)).toEqual(CONTENIDO);
   });
 
-  it('si el cubo falla al purgar, la copia local se va igual', async () => {
-    const { repositorio, local, remoto } = montar();
-    const archivo = await adjuntarCarta(repositorio);
-
-    jest.spyOn(remoto, 'borrar').mockRejectedValue(new Error('sin red'));
-    await repositorio.purgar(archivo.id);
-
-    // Lo urgente es que deje de estar en el teléfono, que es lo que la
-    // persona tiene delante.
-    expect(await local.leer(`${USUARIO}/${archivo.id}`)).toBeNull();
-  });
-
-  it('purgar algo que ya no está no rompe nada', async () => {
+  it('retirar los de un registro deja en paz los de los demás', async () => {
     const { repositorio } = montar();
+    await adjuntarCarta(repositorio);
+    await repositorio.adjuntar({
+      origen: 'memorial',
+      origenId: 'otro-memorial',
+      tipo: 'application/pdf',
+      nombre: '',
+      contenido: CONTENIDO,
+    });
+    await repositorio.adjuntar({
+      origen: 'journal',
+      origenId: MEMORIAL,
+      tipo: 'application/pdf',
+      nombre: '',
+      contenido: CONTENIDO,
+    });
 
-    await expect(repositorio.purgar('no-existe')).resolves.toBeUndefined();
+    await repositorio.retirarDe('memorial', MEMORIAL);
+
+    expect(await repositorio.deOrigen('memorial', MEMORIAL)).toHaveLength(0);
+    expect(await repositorio.deOrigen('memorial', 'otro-memorial')).toHaveLength(1);
+    expect(await repositorio.deOrigen('journal', MEMORIAL)).toHaveLength(1);
+  });
+
+  it('quien se lo lleva todo puede abrir también lo de la papelera', async () => {
+    const { repositorio } = montar();
+    const archivo = await adjuntarCarta(repositorio);
+    await repositorio.retirar(archivo.id);
+
+    expect(await repositorio.abrir(archivo.id, { enPapelera: true })).toEqual(CONTENIDO);
+  });
+
+  it('cuando la ficha se va del todo, se van los bytes de este teléfono', async () => {
+    const { repositorio, almacen, local } = montar();
+    const archivo = await adjuntarCarta(repositorio);
+    const ficha = await almacen.obtener(TIPO_ARCHIVO, archivo.id);
+    if (ficha === null) throw new Error('debería estar');
+
+    await olvidarBytes(local, { ...ficha, tipoEntidad: 'journal_entries' });
+    expect(await local.leer(`${USUARIO}/${archivo.id}`)).not.toBeNull();
+
+    await olvidarBytes(local, ficha);
+    expect(await local.leer(`${USUARIO}/${archivo.id}`)).toBeNull();
   });
 });
 
@@ -558,6 +628,31 @@ describe('lista de adjuntos', () => {
     // El mismo identificador con otro tipo de origen no cuenta: `owner_id` no
     // es único entre tablas.
     expect(adjuntos.map((a) => a.nombre)).toEqual(['primero.png']);
+  });
+
+  it('la miniatura va dentro del sobre: se ve en otro teléfono, y el servidor no la ve', async () => {
+    const { repositorio, almacen } = montar();
+    await repositorio.adjuntar({
+      origen: 'memorial',
+      origenId: MEMORIAL,
+      tipo: 'image/jpeg',
+      nombre: '',
+      miniatura: 'bWluaWF0dXJh',
+      contenido: bytesDe('foto'),
+    });
+
+    const [foto] = await repositorio.deOrigen('memorial', MEMORIAL);
+
+    expect(foto?.miniatura).toBe('bWluaWF0dXJh');
+    expect(JSON.stringify(await almacen.listar(TIPO_ARCHIVO))).not.toContain('bWluaWF0dXJh');
+  });
+
+  it('sin sitio donde guardarla no queda una ficha que promete un archivo', async () => {
+    const { repositorio, almacen, local } = montar();
+    jest.spyOn(local, 'escribir').mockRejectedValue(new Error('lleno'));
+
+    await expect(adjuntarCarta(repositorio)).rejects.toThrow();
+    expect(await almacen.listar(TIPO_ARCHIVO)).toHaveLength(0);
   });
 
   it('enseña el nombre descifrado', async () => {

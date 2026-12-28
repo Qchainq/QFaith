@@ -60,6 +60,12 @@ const DIBUJOS = {
   clave: 'key',
   ver: 'eye',
   ocultar: 'eye-off',
+  cerrar: 'x',
+  foto: 'image',
+  camara: 'camera',
+  adjuntar: 'paperclip',
+  audio: 'headphones',
+  documento: 'file-text',
 } as const;
 
 export type NombreIcono = keyof typeof DIBUJOS;

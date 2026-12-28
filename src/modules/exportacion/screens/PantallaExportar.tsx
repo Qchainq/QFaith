@@ -36,6 +36,8 @@ export interface PropsPantallaExportar {
   readonly falloAlGenerar?: string | null;
   readonly guardando?: boolean;
   readonly guardada?: boolean;
+  /** Fotos y archivos que no se han podido traer. */
+  readonly archivosSinIncluir?: number;
   readonly falloAlGuardar?: boolean;
   /** El sistema no deja elegir la carpeta de descargas, y conviene saberlo antes. */
   readonly sinDescargas?: boolean;
@@ -51,6 +53,7 @@ export function PantallaExportar({
   falloAlGenerar = null,
   guardando = false,
   guardada = false,
+  archivosSinIncluir = 0,
   falloAlGuardar = false,
   sinDescargas = false,
   alGenerar,
@@ -139,6 +142,12 @@ export function PantallaExportar({
                   </Texto>
                 )}
                 {guardada && <Aviso clase="hecho" texto={t('exportacion.guardada')} />}
+                {archivosSinIncluir > 0 && (
+                  <Aviso
+                    clase="error"
+                    texto={t('exportacion.sinIncluir', { count: archivosSinIncluir })}
+                  />
+                )}
                 {falloAlGuardar && <Aviso clase="error" texto={t('exportacion.errorGuardar')} />}
               </>
             )}

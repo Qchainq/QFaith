@@ -415,6 +415,11 @@ archivo original abierto. No usar URLs públicas. Acceso mediante rutas privadas
 y autorización temporal. `owner_type` podrá ser `journal`, `prayer`, `memorial`
 o `sermon_note`.
 
+En `encrypted_original_name` va, junto al nombre y dentro del mismo sobre, la
+miniatura de las fotos (240 px): así se reconocen en otro dispositivo sin
+descargarlas, y el servidor sigue sin ver nada de ellas. Las fotos se reducen a
+2048 px antes de cifrarse; los demás archivos se guardan tal cual.
+
 **Índices:** `user_id` · `owner_type, owner_id` · `content_hash`
 
 ## 16. `bible_translations`

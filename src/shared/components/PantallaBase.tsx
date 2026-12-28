@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Aviso } from '@shared/components/Aviso';
+import { CapaEncima, type Encima } from '@shared/components/CapaEncima';
 import { Cargando } from '@shared/components/Cargando';
 import { ALTO_BOTON, Boton } from '@shared/components/Boton';
 import { Fondo } from '@shared/components/Fondo';
@@ -81,6 +82,11 @@ export interface PropsPantallaBase {
   readonly conMarca?: boolean;
   /** Flota sobre la lista, al alcance del pulgar. */
   readonly accion?: AccionPrincipal;
+  /**
+   * Algo que se abre sobre la pantalla sin salir de ella: lo que se escribía sigue
+   * debajo. Volver atrás lo cierra.
+   */
+  readonly encima?: Encima | null;
 }
 
 export function PantallaBase({
@@ -96,6 +102,7 @@ export function PantallaBase({
   alDescartar,
   conMarca = false,
   accion,
+  encima = null,
 }: PropsPantallaBase) {
   const tema = useTema();
   const { t } = useTranslation();
@@ -133,6 +140,7 @@ export function PantallaBase({
 
   useAtras(() => {
     if (pendiente !== null) setPendiente(null);
+    else if (encima !== null) encima.alCerrar();
     else if (volver === null) return false;
     else if (!volverInactivo) salir(volver);
     return true;
@@ -156,6 +164,7 @@ export function PantallaBase({
   const lateral = medida.margenLateral;
   const reservado = ocupadoAbajo + tema.espaciado.sm;
   const hayAccion = accion !== undefined;
+  const tapada = pendiente !== null || encima !== null;
   const huecos = useMemo<Huecos>(
     () => ({ lateral, reservado, accion: hayAccion ? ALTO_BOTON + tema.espaciado.md : 0 }),
     [lateral, reservado, hayAccion, tema],
@@ -168,9 +177,10 @@ export function PantallaBase({
         <GuardiaDeRuta
           // Un formulario va dentro de la pantalla de la pila: sin esto, el
           // gesto de volver se saltaría su lista.
-          cerrada={sinGuardar || volverInactivo || alVolver !== undefined}
+          cerrada={sinGuardar || volverInactivo || alVolver !== undefined || encima !== null}
           alSalir={(seguir, esPasoAtras) => {
             if (saliendo.current) seguir();
+            else if (encima !== null && esPasoAtras) encima.alCerrar();
             else if (!volverInactivo) salir(esPasoAtras ? (alVolver ?? seguir) : seguir);
           }}
         />
@@ -182,9 +192,9 @@ export function PantallaBase({
         // El teclado tapa también la barra: sin descontarla quedaría un hueco.
         keyboardVerticalOffset={-ocupadoAbajo}
         style={[styles.contenedor, { paddingTop: arriba, paddingHorizontal: lateral }]}
-        // Mientras se pregunta, el lector de pantalla no se pasea por detrás.
-        accessibilityElementsHidden={pendiente !== null}
-        importantForAccessibility={pendiente === null ? 'auto' : 'no-hide-descendants'}
+        // Con algo encima, el lector de pantalla no se pasea por detrás.
+        accessibilityElementsHidden={tapada}
+        importantForAccessibility={tapada ? 'no-hide-descendants' : 'auto'}
       >
         <View style={[styles.contenedor, { paddingBottom: reservado }]}>
           <View
@@ -303,6 +313,15 @@ export function PantallaBase({
           )}
         </View>
       </KeyboardAvoidingView>
+      {encima === null ? null : (
+        <CapaEncima
+          {...encima}
+          arriba={arriba}
+          abajo={reservado}
+          lateral={lateral}
+          anchoMaximo={medida.anchoDeContenido}
+        />
+      )}
       {pendiente === null ? null : (
         <PreguntaDeSalida
           alSeguir={() => setPendiente(null)}

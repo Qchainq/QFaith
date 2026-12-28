@@ -5,6 +5,10 @@
 // por un log, por analítica ni por el título de una pantalla (invariante 2).
 import { useTranslation } from 'react-i18next';
 
+import {
+  useAnotarQueHayAdjuntos,
+  type AdjuntosDelFormulario,
+} from '@modules/archivos/hooks/useAdjuntosDelFormulario';
 import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
 import { useFormulario } from '@modules/borradores/hooks/useFormulario';
 import type { AMedias } from '@modules/borradores/models/borrador';
@@ -32,6 +36,8 @@ export interface PropsPantallaEntradaDiario {
   readonly entrada?: EntradaDiario;
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioEntrada>;
+  /** Sus fotos y archivos, que se guardan aparte. */
+  readonly adjuntos?: AdjuntosDelFormulario;
   readonly guardando?: boolean;
   readonly alGuardar: (borrador: BorradorEntrada) => Promise<void>;
   readonly alCancelar: () => void;
@@ -48,6 +54,7 @@ const separarEtiquetas = (texto: string): string[] =>
 export function PantallaEntradaDiario({
   entrada,
   aMedias,
+  adjuntos,
   guardando = false,
   alGuardar,
   alCancelar,
@@ -56,8 +63,13 @@ export function PantallaEntradaDiario({
   const { t } = useTranslation();
   const legible = useFechaLegible();
 
+  const esNueva = entrada === undefined;
+  const id = entrada?.id ?? adjuntos?.origenId ?? '';
+
   const formulario = useFormulario<FormularioEntrada>({
     partida: {
+      id,
+      conAdjuntos: false,
       titulo: entrada?.titulo ?? '',
       cuerpo: entrada?.cuerpo ?? '',
       etiquetas: (entrada?.etiquetas ?? []).join(', '),
@@ -65,17 +77,18 @@ export function PantallaEntradaDiario({
       fecha: entrada?.fecha ?? fechaDeHoy(),
       enArca: entrada?.protegidaConArca ?? false,
     },
-    esNuevo: entrada === undefined,
+    esNuevo: esNueva,
     aMedias,
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { titulo, cuerpo, etiquetas, tipo, fecha, enArca } = valores;
   const { error, intentar } = useIntento();
+  useAnotarQueHayAdjuntos(esNueva, adjuntos, cambiar);
 
   const guardar = () =>
     intentar(async () => {
       await alGuardar({
-        ...(entrada === undefined ? {} : { id: entrada.id }),
+        ...(id === '' ? {} : { id }),
         titulo,
         cuerpo,
         etiquetas: separarEtiquetas(etiquetas),
@@ -89,10 +102,14 @@ export function PantallaEntradaDiario({
 
   return (
     <PantallaBase
-      titulo={entrada === undefined ? t('diario.nueva') : t('diario.editar')}
+      titulo={esNueva ? t('diario.nueva') : t('diario.editar')}
       alVolver={alCancelar}
       sinGuardar={sinGuardar}
-      alDescartar={() => void descartar()}
+      alDescartar={() => {
+        void descartar();
+        if (esNueva) void adjuntos?.retirarTodos();
+      }}
+      encima={adjuntos?.encima ?? null}
     >
       <Desplazable separacion="ml">
         <AvisoDeBorrador formulario={formulario} />
@@ -130,6 +147,7 @@ export function PantallaEntradaDiario({
           ayuda={t('diario.ayudaEtiquetas')}
           autoCapitalize="none"
         />
+        {adjuntos?.seccion}
         <Superficie relleno="md">
           <Interruptor
             icono="privacidad"

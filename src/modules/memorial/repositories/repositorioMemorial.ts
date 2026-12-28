@@ -4,6 +4,7 @@
 // memorial **sobrevive a la petición de la que nació**: si alguien borra la
 // oración, el recuerdo de la respuesta sigue en pie. Por eso `peticionId` es
 // una referencia suelta y nada aquí la da por buena.
+import { retirarAdjuntosDe } from '@modules/archivos/use-cases/adjuntosDe';
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
@@ -160,6 +161,7 @@ export function crearRepositorioMemorial(dependencias: DependenciasRepositorioMe
 
   async function eliminar(id: string): Promise<void> {
     await motor.registrarEliminacionLocal(TIPO_MEMORIAL, id);
+    await retirarAdjuntosDe(dependencias, 'memorial', id);
   }
 
   return { listar, obtener, guardar, alternarFavorito, eliminar };

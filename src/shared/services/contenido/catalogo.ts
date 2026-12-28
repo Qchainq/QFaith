@@ -42,3 +42,11 @@ export const esTipoDeContenido = (tipo: string): tipo is TipoContenido =>
  * módulo, y se rehace sola. Ni se pregunta por ella ni se restaura.
  */
 export const TIPOS_DERIVADOS: readonly TipoContenido[] = ['life_library_items'];
+
+/** Qué es aquello a lo que se adjunta un archivo, según su `owner_type`. */
+export const TIPO_DEL_DUENO = {
+  journal: 'journal_entries',
+  prayer: 'prayers',
+  memorial: 'memorials',
+  sermon_note: 'sermon_notes',
+} as const satisfies Readonly<Record<string, TipoContenido>>;

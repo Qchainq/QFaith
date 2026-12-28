@@ -4,7 +4,7 @@
 // entrada del diario, a una oración o a la nota de un sermón. Por eso todo
 // aquí lleva el registro de destino como parámetro y la caché se organiza por
 // ese destino.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
@@ -14,7 +14,7 @@ import {
   envoltoriosAnteriores,
 } from '@shared/services/keys/servicioClaves';
 
-import type { BorradorArchivo, OrigenArchivo } from '../models/archivo';
+import type { OrigenArchivo } from '../models/archivo';
 import {
   crearRepositorioArchivos,
   type RepositorioArchivos,
@@ -53,55 +53,15 @@ export function useAdjuntos(origen: OrigenArchivo, origenId: string) {
   return useQuery({
     queryKey: clavesConsulta.deOrigen(usuarioId, origen, origenId),
     queryFn: () => repositorio.deOrigen(origen, origenId),
-    // Un registro sin guardar todavía no tiene identificador con el que
-    // buscar adjuntos.
-    enabled: origenId.length > 0,
+    // Lleva las miniaturas: al cerrar no quedan descifradas.
+    gcTime: 0,
   });
 }
 
-export function useAdjuntar(origen: OrigenArchivo, origenId: string) {
-  const repositorio = useRepositorioArchivos();
+/** Volver a leerlos después de tocarlos. Se puede esperar a que esté. */
+export function useReleerAdjuntos(origen: OrigenArchivo, origenId: string): () => Promise<void> {
   const { usuarioId } = useSincronizacion();
   const cliente = useQueryClient();
-
-  return useMutation({
-    mutationFn: (borrador: BorradorArchivo) => repositorio.adjuntar(borrador),
-    onSuccess: () => {
-      void cliente.invalidateQueries({
-        queryKey: clavesConsulta.deOrigen(usuarioId, origen, origenId),
-      });
-    },
-  });
-}
-
-export function useRetirarAdjunto(origen: OrigenArchivo, origenId: string) {
-  const repositorio = useRepositorioArchivos();
-  const { usuarioId } = useSincronizacion();
-  const cliente = useQueryClient();
-
-  return useMutation({
-    mutationFn: (id: string) => repositorio.retirar(id),
-    onSuccess: () => {
-      void cliente.invalidateQueries({
-        queryKey: clavesConsulta.deOrigen(usuarioId, origen, origenId),
-      });
-    },
-  });
-}
-
-/**
- * Abre un archivo y devuelve sus bytes en claro.
- *
- * Es una mutación y no una consulta a propósito: descifrar un archivo es algo
- * que la persona **pide**, no algo que ocurra por tener la pantalla abierta.
- * Como consulta, React Query lo abriría solo al montar y al recuperar el
- * foco, y tendría contenido privado descifrado en su caché sin que nadie lo
- * haya pedido.
- */
-export function useAbrirArchivo() {
-  const repositorio = useRepositorioArchivos();
-
-  return useMutation({
-    mutationFn: (id: string) => repositorio.abrir(id),
-  });
+  return () =>
+    cliente.invalidateQueries({ queryKey: clavesConsulta.deOrigen(usuarioId, origen, origenId) });
 }

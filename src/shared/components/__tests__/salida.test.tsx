@@ -19,7 +19,9 @@ import { renderizar } from '@shared/testing/renderizar';
 import { AccionesFormulario } from '../AccionesFormulario';
 import { BotonDeSalida } from '../BotonDeSalida';
 import { CampoTexto } from '../CampoTexto';
+import type { Encima } from '../CapaEncima';
 import { PantallaBase } from '../PantallaBase';
+import { Texto } from '../Texto';
 
 const alVolver = jest.fn();
 let atras: ReturnType<typeof simularBotonAtras>;
@@ -185,6 +187,53 @@ describe('la pregunta', () => {
   });
 });
 
+describe('algo abierto encima', () => {
+  const alCerrar = jest.fn();
+  beforeEach(() => alCerrar.mockClear());
+
+  const abrir = (sinGuardar = false) =>
+    renderizar(
+      <PantallaBase
+        titulo="Nota"
+        alVolver={alVolver}
+        sinGuardar={sinGuardar}
+        encima={{ titulo: 'Foto 1 de 2', alCerrar, contenido: <Texto>La foto</Texto> }}
+      >
+        <Texto>Lo que se escribía</Texto>
+      </PantallaBase>,
+    );
+
+  it('se ve con su título, y lo de debajo sigue montado sin que se pueda leer', () => {
+    abrir();
+
+    expect(screen.getByRole('header', { name: 'Foto 1 de 2' })).toBeTruthy();
+    expect(screen.getByText('La foto')).toBeTruthy();
+    expect(screen.queryByText('Lo que se escribía')).toBeNull();
+    expect(screen.getByText('Lo que se escribía', { includeHiddenElements: true })).toBeTruthy();
+    // Cada sistema mira la suya.
+    expect(screen.UNSAFE_getByType(KeyboardAvoidingView).props).toMatchObject({
+      accessibilityElementsHidden: true,
+      importantForAccessibility: 'no-hide-descendants',
+    });
+  });
+
+  it('volver atrás lo cierra, sin salir y sin preguntar por lo que hay debajo', async () => {
+    abrir(true);
+
+    await atras.pulsar();
+
+    expect(alCerrar).toHaveBeenCalledTimes(1);
+    expect(alVolver).not.toHaveBeenCalled();
+    expect(pregunta()).toBeNull();
+  });
+
+  it('tiene su propio botón de cerrar', () => {
+    abrir();
+    pulsar('Cerrar');
+    expect(alCerrar).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('el botón de Android', () => {
   it('no saca de lo que no se puede dejar a medias', async () => {
     renderizar(<Formulario inactivo />);
@@ -232,6 +281,7 @@ describe('dentro de la pila', () => {
     readonly sinGuardar?: boolean;
     readonly volverInactivo?: boolean;
     readonly alVolver?: () => void;
+    readonly encima?: Encima;
   }
   const useCaso = create<Caso>(() => ({}));
   const intentar = jest.fn();
@@ -281,6 +331,20 @@ describe('dentro de la pila', () => {
     act(atrasEnLaPila);
 
     expect(alVolver).toHaveBeenCalledTimes(1);
+    expect(donde()).toBe('Nota');
+  });
+
+  it.each([
+    ['deslizar', () => navegacion.dispatch(StackActions.pop(1))],
+    ['volver', () => navegacion.goBack()],
+  ] as const)('%s con algo abierto encima lo cierra, y se sigue aquí', (_nombre, atrasEnLaPila) => {
+    const alCerrar = jest.fn();
+    abrirNota({ sinGuardar: true, encima: { titulo: 'Foto', contenido: null, alCerrar } });
+
+    act(atrasEnLaPila);
+
+    expect(alCerrar).toHaveBeenCalledTimes(1);
+    expect(pregunta()).toBeNull();
     expect(donde()).toBe('Nota');
   });
 

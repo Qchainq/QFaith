@@ -5,6 +5,10 @@
 // persona está mirando, no gestos rápidos que se puedan hacer sin querer.
 import { useTranslation } from 'react-i18next';
 
+import {
+  useAnotarQueHayAdjuntos,
+  type AdjuntosDelFormulario,
+} from '@modules/archivos/hooks/useAdjuntosDelFormulario';
 import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
 import { useFormulario } from '@modules/borradores/hooks/useFormulario';
 import type { AMedias } from '@modules/borradores/models/borrador';
@@ -38,6 +42,8 @@ export interface PropsPantallaPeticion {
   readonly peticion?: Peticion;
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioPeticion>;
+  /** Sus fotos y archivos, que se guardan aparte. */
+  readonly adjuntos?: AdjuntosDelFormulario;
   readonly guardando?: boolean;
   readonly alGuardar: (borrador: BorradorPeticion) => Promise<void>;
   readonly alCancelar: () => void;
@@ -64,6 +70,7 @@ const separarPersonas = (texto: string): string[] =>
 export function PantallaPeticion({
   peticion,
   aMedias,
+  adjuntos,
   guardando = false,
   alGuardar,
   alCancelar,
@@ -77,20 +84,26 @@ export function PantallaPeticion({
   const { t } = useTranslation();
   const legible = useFechaLegible();
 
+  const esNueva = peticion === undefined;
+  const id = peticion?.id ?? adjuntos?.origenId ?? '';
+
   const formulario = useFormulario<FormularioPeticion>({
     partida: {
+      id,
+      conAdjuntos: false,
       titulo: peticion?.titulo ?? '',
       detalle: peticion?.detalle ?? '',
       personas: (peticion?.personas ?? []).join(', '),
       categoria: peticion?.categoria ?? null,
       avance: '',
     },
-    esNuevo: peticion === undefined,
+    esNuevo: esNueva,
     aMedias,
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { titulo, detalle, personas, categoria, avance } = valores;
   const { error, intentar } = useIntento();
+  useAnotarQueHayAdjuntos(esNueva, adjuntos, cambiar);
   // Cada fallo, junto a su botón: el formulario es más largo que la pantalla.
   const enElEstado = useIntento();
   const enElAvance = useIntento();
@@ -104,7 +117,7 @@ export function PantallaPeticion({
         cambiar({ avance: '' });
       }
       await alGuardar({
-        ...(peticion === undefined ? {} : { id: peticion.id }),
+        ...(id === '' ? {} : { id }),
         titulo,
         detalle,
         personas: separarPersonas(personas),
@@ -120,10 +133,14 @@ export function PantallaPeticion({
 
   return (
     <PantallaBase
-      titulo={peticion === undefined ? t('oracion.nueva') : t('oracion.editar')}
+      titulo={esNueva ? t('oracion.nueva') : t('oracion.editar')}
       alVolver={alCancelar}
       sinGuardar={sinGuardar}
-      alDescartar={() => void descartar()}
+      alDescartar={() => {
+        void descartar();
+        if (esNueva) void adjuntos?.retirarTodos();
+      }}
+      encima={adjuntos?.encima ?? null}
     >
       <Desplazable separacion="ml">
         <AvisoDeBorrador formulario={formulario} />
@@ -236,6 +253,8 @@ export function PantallaPeticion({
             />
           </Seccion>
         ) : null}
+
+        {adjuntos?.seccion}
 
         <AccionesFormulario
           error={error}

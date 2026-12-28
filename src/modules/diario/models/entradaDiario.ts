@@ -6,6 +6,8 @@
 // campo al lado equivocado es una fuga, no un detalle de diseño.
 import { z } from 'zod';
 
+import { CAMPOS_DE_ADJUNTOS } from '@modules/archivos/models/formulario';
+
 /** Tipos del Documento 11. Coinciden con el enum `journal_type` del esquema. */
 export const TIPOS_ENTRADA = [
   'reflection',
@@ -68,7 +70,7 @@ export type EntradaEnLista = EntradaDiario | EntradaCerrada;
 
 /** Datos que la pantalla entrega para crear o modificar una entrada. */
 export interface BorradorEntrada extends ContenidoPrivado {
-  /** Ausente al crear; presente al editar. */
+  /** El que ya tiene, o con el que se quiere guardar. Sin él, se le da uno. */
   readonly id?: string;
   readonly tipo: TipoEntrada;
   readonly fecha: string;
@@ -89,6 +91,7 @@ export const esquemaFormularioEntrada = z.object({
   fecha: z.string(),
   // Los borradores de antes de que se pudiera elegir no lo llevan.
   enArca: z.boolean().default(false),
+  ...CAMPOS_DE_ADJUNTOS,
 });
 
 export type FormularioEntrada = z.infer<typeof esquemaFormularioEntrada>;

@@ -252,8 +252,8 @@ cifrado de extremo a extremo, y ocultarlo ahí sería mentir donde más importa.
 
 Exportar no requiere suscripción ni conexión. La copia se escribe directamente
 en la carpeta que elige la persona, sin dejar otra sin cifrar dentro de la
-aplicación, y avisa si no se pudo comprobar que estuviera completa. No incluye
-los archivos adjuntos (solo su ficha), el perfil ni los ajustes. **Falta
+aplicación, y avisa si no se pudo comprobar que estuviera completa. Lleva también
+el perfil, los ajustes y, en la misma carpeta, las fotos y los archivos. **Falta
 probarlo en un teléfono.**
 
 ## 22. Supera las pruebas internas — **Parcial**

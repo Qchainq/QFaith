@@ -60,6 +60,8 @@ export interface Archivo {
   readonly tipo: TipoArchivo;
   /** Descifrado. Puede estar vacío si el origen no traía nombre. */
   readonly nombre: string;
+  /** JPEG pequeño en base64, para enseñarlo sin abrirlo. Vacía si no es una foto. */
+  readonly miniatura: string;
   readonly tamanoBytes: number;
   readonly estadoSubida: EstadoSubida;
   readonly creadoEn: string;
@@ -68,8 +70,10 @@ export interface Archivo {
 export interface BorradorArchivo {
   readonly origen: OrigenArchivo;
   readonly origenId: string;
-  readonly tipo: TipoArchivo;
+  /** El que diga el teléfono. Si se admite o no se mira al adjuntarlo. */
+  readonly tipo: string;
   readonly nombre: string;
+  readonly miniatura?: string;
   readonly contenido: Uint8Array;
 }
 
@@ -77,10 +81,12 @@ export interface BorradorArchivo {
  * Lo único que se guarda cifrado del archivo aparte de sus bytes.
  *
  * Va en un sobre propio y no junto al blob porque la pantalla necesita
- * enseñar la lista de adjuntos —con sus nombres— sin descargar cada archivo.
+ * enseñar la lista de adjuntos —con sus nombres y sus miniaturas— sin
+ * descargar cada archivo.
  */
 export const esquemaContenidoArchivo = z.object({
   nombre: z.string().default(''),
+  miniatura: z.string().default(''),
 });
 
 export type ContenidoArchivo = z.infer<typeof esquemaContenidoArchivo>;
@@ -125,10 +131,36 @@ export function motivoDeRechazo(borrador: {
 export const rutaEnCubo = (usuarioId: string, archivoId: string): string =>
   `${usuarioId}/${archivoId}`;
 
-/** Nombre visible cuando el original se perdió o nunca existió. */
-export function nombreParaMostrar(archivo: Archivo): string {
-  if (archivo.nombre.length > 0) return archivo.nombre;
-  if (archivo.tipo.startsWith('image/')) return 'archivos.sinNombre.imagen';
-  if (archivo.tipo.startsWith('audio/')) return 'archivos.sinNombre.audio';
-  return 'archivos.sinNombre.documento';
+export const esFoto = ({ tipo }: Pick<Archivo, 'tipo'>): boolean => tipo.startsWith('image/');
+
+/**
+ * Lo mismo, llamado de otra manera por según qué teléfono.
+ *
+ * Los de la lista son los que admite la restricción de la 0016.
+ */
+const TAMBIEN_LLAMADO: Readonly<Record<string, TipoArchivo>> = {
+  'image/jpg': 'image/jpeg',
+  'image/heif': 'image/heic',
+  'audio/x-m4a': 'audio/m4a',
+  'audio/mp4': 'audio/m4a',
+  'audio/mp3': 'audio/mpeg',
+  'audio/x-wav': 'audio/wav',
+  'audio/wave': 'audio/wav',
+  'audio/vnd.wave': 'audio/wav',
+};
+
+export const tipoConocido = (tipo: string): string => TAMBIEN_LLAMADO[tipo] ?? tipo;
+
+/** Lo que se pide al selector de documentos, con todos sus nombres. */
+export const TIPOS_QUE_SE_PIDEN: readonly string[] = [
+  ...TIPOS_ARCHIVO,
+  ...Object.keys(TAMBIEN_LLAMADO),
+];
+
+/** Tamaño legible. Sin decimales por debajo del mega: nadie los necesita. */
+export function tamanoLegible(bytes: number, idioma: string): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  const megas = new Intl.NumberFormat(idioma, { maximumFractionDigits: 1 });
+  return `${megas.format(bytes / (1024 * 1024))} MB`;
 }

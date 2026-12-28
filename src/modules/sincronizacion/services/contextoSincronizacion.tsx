@@ -30,6 +30,7 @@ import {
 import { configuracion } from '@shared/constants/configuracion';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 
+import { olvidarBytes } from '@modules/archivos/use-cases/adjuntosDe';
 import { crearRepositorioArchivos } from '@modules/archivos/repositories/repositorioArchivos';
 import {
   claveDeDominio,
@@ -87,11 +88,12 @@ async function construirPorDefecto(parametros: {
     proveerToken: tokenAcceso,
     usuarioId: parametros.usuarioId,
   });
+  const almacenamientoLocal = crearAlmacenamientoDeArchivos(crearSistemaDeArchivosExpo());
   return {
     almacen,
     usuarioId: parametros.usuarioId,
     almacenamientoRemoto: crearAlmacenamientoSupabase({ proveerToken: tokenAcceso }),
-    almacenamientoLocal: crearAlmacenamientoDeArchivos(crearSistemaDeArchivosExpo()),
+    almacenamientoLocal,
     motor: crearMotorSincronizacion({
       almacen,
       remoto,
@@ -100,6 +102,7 @@ async function construirPorDefecto(parametros: {
       tamanoLote: configuracion.sincronizacion.tamanoLote,
       tiposDerivados: TIPOS_DERIVADOS,
       alQuedarPorSubir: () => useEstadoSincronizacion.getState().anotarPorSubir(true),
+      alQuitar: (registro) => olvidarBytes(almacenamientoLocal, registro),
     }),
   };
 }

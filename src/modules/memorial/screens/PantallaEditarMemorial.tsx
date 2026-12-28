@@ -5,6 +5,10 @@
 // pasó, y cortarlo sería decidir por él cuánto merece la pena recordar.
 import { useTranslation } from 'react-i18next';
 
+import {
+  useAnotarQueHayAdjuntos,
+  type AdjuntosDelFormulario,
+} from '@modules/archivos/hooks/useAdjuntosDelFormulario';
 import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
 import { useFormulario } from '@modules/borradores/hooks/useFormulario';
 import type { AMedias } from '@modules/borradores/models/borrador';
@@ -23,6 +27,8 @@ export interface PropsPantallaEditarMemorial {
   readonly memorial?: Memorial | BorradorMemorial;
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioMemorial>;
+  /** Sus fotos y archivos, que se guardan aparte. */
+  readonly adjuntos?: AdjuntosDelFormulario;
   readonly guardando?: boolean;
   readonly alGuardar: (borrador: BorradorMemorial) => Promise<void>;
   readonly alCancelar: () => void;
@@ -35,6 +41,7 @@ const idDe = (memorial: Memorial | BorradorMemorial | undefined): string | undef
 export function PantallaEditarMemorial({
   memorial,
   aMedias,
+  adjuntos,
   guardando = false,
   alGuardar,
   alCancelar,
@@ -42,27 +49,31 @@ export function PantallaEditarMemorial({
 }: PropsPantallaEditarMemorial) {
   const { t } = useTranslation();
 
-  const id = idDe(memorial);
+  const esNuevo = idDe(memorial) === undefined;
+  const id = idDe(memorial) ?? adjuntos?.origenId ?? '';
 
   const formulario = useFormulario<FormularioMemorial>({
     partida: {
+      id,
+      conAdjuntos: false,
       titulo: memorial?.titulo ?? '',
       relato: memorial?.relato ?? '',
       personas: (memorial?.personas ?? []).join(', '),
       ocurrioEl: memorial?.ocurrioEl ?? '',
       peticionId: memorial?.peticionId ?? null,
     },
-    esNuevo: id === undefined,
+    esNuevo,
     aMedias,
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { titulo, relato, personas, ocurrioEl, peticionId } = valores;
   const { error, intentar } = useIntento();
+  useAnotarQueHayAdjuntos(esNuevo, adjuntos, cambiar);
 
   const guardar = () =>
     intentar(async () => {
       await alGuardar({
-        ...(id === undefined ? {} : { id }),
+        ...(id === '' ? {} : { id }),
         ...(peticionId === null ? {} : { peticionId }),
         titulo,
         relato,
@@ -74,10 +85,14 @@ export function PantallaEditarMemorial({
 
   return (
     <PantallaBase
-      titulo={id === undefined ? t('memorial.nuevo') : t('memorial.titulo')}
+      titulo={esNuevo ? t('memorial.nuevo') : t('memorial.titulo')}
       alVolver={alCancelar}
       sinGuardar={sinGuardar}
-      alDescartar={() => void descartar()}
+      alDescartar={() => {
+        void descartar();
+        if (esNuevo) void adjuntos?.retirarTodos();
+      }}
+      encima={adjuntos?.encima ?? null}
     >
       <Desplazable separacion="ml">
         <AvisoDeBorrador formulario={formulario} />
@@ -107,6 +122,8 @@ export function PantallaEditarMemorial({
           cuando="pasado"
         />
 
+        {adjuntos?.seccion}
+
         <AccionesFormulario
           error={error}
           guardar={{
@@ -116,7 +133,7 @@ export function PantallaEditarMemorial({
           }}
           cancelar={{ etiqueta: t('memorial.cancelar'), alPulsar: alCancelar }}
           eliminar={
-            alEliminar === undefined || id === undefined
+            alEliminar === undefined || esNuevo
               ? undefined
               : {
                   etiqueta: t('memorial.eliminar'),

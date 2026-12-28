@@ -7,6 +7,8 @@
 // cada vez. A cambio, son códigos cerrados, nunca texto de la persona.
 import { z } from 'zod';
 
+import { CAMPOS_DE_ADJUNTOS } from '@modules/archivos/models/formulario';
+
 /** Coincide con el enum `prayer_status` del esquema. */
 export const ESTADOS_PETICION = ['active', 'answered', 'archived'] as const;
 export type EstadoPeticion = (typeof ESTADOS_PETICION)[number];
@@ -70,6 +72,7 @@ export const esquemaFormularioPeticion = z.object({
   categoria: z.enum(CATEGORIAS_PETICION).nullable(),
   /** Un avance escrito que todavía no se ha anotado. */
   avance: z.string(),
+  ...CAMPOS_DE_ADJUNTOS,
 });
 
 export type FormularioPeticion = z.infer<typeof esquemaFormularioPeticion>;
