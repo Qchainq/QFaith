@@ -375,7 +375,7 @@ const ACCIONES: readonly {
     hacer: () => pulsar(oracion.marcarRespondida),
     aviso: errores.cambio,
     intacto: () => expect(screen.getByDisplayValue('Por el viaje')).toBeTruthy(),
-    hecho: () => screen.getByRole('button', { name: oracion.nueva }),
+    hecho: () => screen.getByRole('button', { name: oracion.reactivar }),
   },
   {
     que: 'archivar una petición',

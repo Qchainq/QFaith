@@ -105,7 +105,6 @@ beforeEach(() => {
   ajustes = {
     user_id: 'usuario-1',
     theme: 'system',
-    font_scale: 1,
     notifications_enabled: true,
     analytics_enabled: false,
     biometric_lock_enabled: false,

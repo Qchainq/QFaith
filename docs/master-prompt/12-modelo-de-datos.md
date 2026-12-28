@@ -103,6 +103,9 @@ contendrá información espiritual privada.
 
 **Índices:** `account_status`, `created_at`
 
+Cada persona escribe su perfil, pero no `account_status` ni las fechas (migración
+0028).
+
 ## 3. `user_settings`
 
 ```sql

@@ -89,7 +89,6 @@ export function aPerfil(fila: FilaPerfil): Perfil {
 export function aAjustes(fila: FilaAjustes): Ajustes {
   return {
     tema: esTema(fila.theme) ? fila.theme : 'system',
-    escalaTexto: fila.font_scale,
     notificaciones: fila.notifications_enabled,
     analitica: fila.analytics_enabled,
     bloqueoBiometrico: fila.biometric_lock_enabled,

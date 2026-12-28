@@ -1,8 +1,8 @@
 // Contenedor del módulo: conecta las pantallas puras con los hooks.
 //
-// Acepta un borrador de entrada para el caso que da sentido al módulo: llegar
-// aquí desde una oración que se acaba de marcar respondida, con el título y
-// las personas ya puestos.
+// Se puede llegar con un memorial ya abierto, que es el caso que da sentido al
+// módulo: desde una oración respondida, con el título y las personas ya puestos.
+// Quien viene de allí vuelve allí, y no a la lista.
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -44,18 +44,21 @@ const claveDe = ({ id, peticionId = null }: BorradorMemorial): string =>
   id ?? (peticionId === null ? CLAVE_NUEVO : `peticion:${peticionId}`);
 
 export interface PropsMemorialContenedor {
-  /** Borrador con el que abrir directamente el editor. */
-  readonly borradorInicial?: BorradorMemorial;
+  /** Con qué abrir directamente el editor. Al cerrarlo se regresa. */
+  readonly borradorInicial?: Memorial | BorradorMemorial;
   /** Lo que se quiere abrir al llegar: algo a medias, o encontrado al buscar. */
   readonly porSeguir?: PorSeguir | undefined;
   /** Vuelve a donde se estaba antes de abrirlo. */
   readonly alRegresar?: () => void;
+  /** Al abrirse el editor y cada vez que cambia si hay algo sin guardar. */
+  readonly alTocar?: (sinGuardar: boolean) => void;
 }
 
 export function MemorialContenedor({
   borradorInicial,
   porSeguir,
   alRegresar,
+  alTocar,
 }: PropsMemorialContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>(
@@ -79,7 +82,10 @@ export function MemorialContenedor({
       ...(memorial === undefined ? { clave: CLAVE_NUEVO } : { clave: memorial.id, memorial }),
     });
   };
-  const volver = (): void => setVista({ nombre: 'lista' });
+  const volver = (): void => {
+    if (borradorInicial !== undefined && alRegresar !== undefined) alRegresar();
+    else setVista({ nombre: 'lista' });
+  };
 
   usePorSeguir(porSeguir, (clave) => {
     // Con algo abierto no se cierra: se perdería.
@@ -118,6 +124,7 @@ export function MemorialContenedor({
       buscar={buscar}
       titulo={t('memorial.titulo')}
       alVolver={volver}
+      {...(alTocar === undefined ? {} : { alTocar })}
     >
       {({ registro: memorial, aMedias }) => (
         <ConAdjuntos

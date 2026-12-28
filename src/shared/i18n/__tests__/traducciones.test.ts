@@ -3,6 +3,9 @@
 //
 // Esta prueba también vigila el tono: el Documento 13 prohíbe expresamente
 // el lenguaje culpabilizador y la urgencia falsa en cualquier texto visible.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import en from '../locales/en.json';
 import es from '../locales/es.json';
 
@@ -63,6 +66,24 @@ describe('paridad entre idiomas', () => {
     mapaEs.forEach((texto, ruta) => {
       expect(interpolaciones(mapaEn.get(ruta) ?? '')).toEqual(interpolaciones(texto));
     });
+  });
+});
+
+describe('lo que se traduce y lo que se usa', () => {
+  const codigo = readdirSync('src', { recursive: true, encoding: 'utf8' })
+    .filter((ruta) => /\.tsx?$/.test(ruta))
+    .map((ruta) => readFileSync(join('src', ruta), 'utf8'))
+    .join('\n');
+  const citadas = new Set([...codigo.matchAll(/['"`](\w+(?:\.\w+)+)['"`]/g)].map(([, c]) => c));
+  // `pulso.estados.${estado}`: con el principio basta.
+  const aTrozos = [...codigo.matchAll(/`([\w.]+\.)\$\{/g)].map(([, c]) => c ?? '');
+
+  it('ningún texto se queda sin que nadie lo enseñe', () => {
+    const sobran = rutasEs
+      .map((ruta) => ruta.replace(/_(one|other)$/, ''))
+      .filter((ruta) => !citadas.has(ruta) && !aTrozos.some((trozo) => ruta.startsWith(trozo)));
+
+    expect(sobran).toEqual([]);
   });
 });
 

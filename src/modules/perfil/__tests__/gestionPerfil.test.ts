@@ -46,7 +46,6 @@ const PERFIL: FilaPerfil = {
 const AJUSTES: FilaAjustes = {
   user_id: 'usuario-1',
   theme: 'dark',
-  font_scale: 1,
   notifications_enabled: true,
   analytics_enabled: false,
   biometric_lock_enabled: false,

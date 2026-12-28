@@ -1,6 +1,5 @@
 {
   "comun": {
-    "continuar": "Continuar",
     "cancelar": "Cancelar",
     "guardar": "Guardar",
     "volver": "Volver",
@@ -56,12 +55,7 @@
     "biblia": "Biblia",
     "oracion": "Oración",
     "ia": "IA",
-    "perfil": "Perfil",
-    "memorial": "Memorial",
-    "iglesia": "Iglesia",
-    "sermones": "Sermones",
-    "notificaciones": "Notificaciones",
-    "pulso": "Pulso"
+    "perfil": "Perfil"
   },
   "inicio": {
     "saludo": {
@@ -173,9 +167,6 @@
       "envoltorioInvalido": "No pudimos preparar tus claves en este dispositivo.",
       "descifradoFallido": "No pudimos abrir este contenido. Puede que esté dañado."
     },
-    "sincronizacion": {
-      "conflicto": "Este elemento cambió en otro dispositivo. Elige qué versión conservar."
-    },
     "cuenta": {
       "credencialesInvalidas": "El correo o la contraseña no coinciden.",
       "correoYaRegistrado": "Ya existe una cuenta con este correo. Inicia sesión.",
@@ -202,12 +193,6 @@
       "fotoIlegible": "Hay una foto que no hemos podido abrir. Prueba con otra.",
       "sinCamara": "QFaith no tiene permiso para usar la cámara. Puedes dárselo en los ajustes del teléfono."
     }
-  },
-  "vacios": {
-    "diario": "Aquí guardarás lo que Dios va haciendo en tu vida.",
-    "oraciones": "Cuando escribas tu primera petición, aparecerá aquí.",
-    "memorial": "Aquí recordarás las oraciones que Dios ya respondió.",
-    "habitos": "Elige un hábito para empezar a caminar con constancia."
   },
   "onboarding": {
     "bienvenidaTitulo": "Bienvenido a QFaith",
@@ -307,7 +292,6 @@
     "cargando": "Abriendo tu diario…",
     "ilegibles_one": "Hay 1 entrada que este dispositivo no puede abrir.",
     "ilegibles_other": "Hay {{count}} entradas que este dispositivo no puede abrir.",
-    "guardadaEnDispositivo": "Guardado en este dispositivo",
     "tipos": {
       "reflection": "Reflexión",
       "testimony": "Testimonio",
@@ -341,8 +325,8 @@
     "marcarRespondida": "Marcar como respondida",
     "archivar": "Archivar",
     "reactivar": "Volver a activar",
+    "respondidaEl": "Respondida el {{fecha}}",
     "avances": "Avances",
-    "nuevoAvance": "Anotar un avance",
     "sinPeticiones": "Aquí irán tus peticiones. Escribe la primera cuando quieras.",
     "cargando": "Abriendo tus peticiones…",
     "ilegibles_one": "Hay 1 petición que este dispositivo no puede abrir.",
@@ -462,7 +446,6 @@
     "antiguoTestamento": "Antiguo Testamento",
     "nuevoTestamento": "Nuevo Testamento",
     "misNotas": "Mis notas",
-    "nuevaNota": "Escribir una nota",
     "campoNota": "Tu nota sobre este pasaje",
     "guardarNota": "Guardar nota",
     "eliminarNota": "Eliminar nota",
@@ -500,19 +483,15 @@
       "soloLasDescargadas": "Sin conexión solo aparecen las que tienes en este teléfono."
     },
     "marcas": {
-      "subrayar": "Subrayar",
       "quitarSubrayado": "Quitar el subrayado",
       "marcar": "Guardar dónde voy",
       "quitarMarcador": "Quitar el marcador",
       "marcadores": "Dónde lo dejé",
-      "sinMarcadores": "Cuando guardes dónde vas, aparecerá aquí.",
       "subrayados": "Lo que has subrayado",
       "sinSubrayados": "Cuando subrayes un pasaje, aparecerá aquí.",
       "sinTexto": "Para ver el texto de los versículos hace falta conexión. Lo que subrayaste sigue aquí.",
       "otrosVersiculos_one": "Y {{count}} versículo más",
       "otrosVersiculos_other": "Y {{count}} versículos más",
-      "notaDelSubrayado": "¿Quieres anotar algo? (opcional)",
-      "guardado": "Guardado en este dispositivo",
       "estilos": {
         "amarillo": "Amarillo",
         "verde": "Verde",
@@ -632,10 +611,8 @@
     "enviar": "Enviar",
     "pensando": "Pensando…",
     "nuevaConversacion": "Nueva conversación",
-    "sinConversaciones": "Aquí aparecerán tus conversaciones. Son privadas y se cifran.",
     "cargando": "Abriendo tus conversaciones…",
     "borrarMemoria": "Borrar toda la memoria",
-    "memoriaBorrada": "Se borró todo. No queda copia.",
     "autorizarEnvio": "Permitir enviar esta conversación",
     "avisoEnvio": "Para responderte hay que enviar esta conversación al proveedor. No se envía nada más: ni tu diario, ni tus oraciones, ni tus notas.",
     "crisis": "Lo que cuentas importa y no deberías pasarlo solo. Habla ahora mismo con alguien: llama a un servicio de emergencias de tu país, o escribe o llama a una persona de confianza que pueda acompañarte hoy. Si hay peligro inmediato, busca ayuda médica ya. Puedo quedarme aquí contigo, pero no puedo sustituir a una persona a tu lado, y aquí no hay nadie leyendo esta conversación.",
@@ -644,7 +621,6 @@
     "sinServicio": "No he podido responder esta vez, y no es por lo que has escrito. Tu mensaje está guardado. Prueba de nuevo en unos minutos.",
     "errores": {
       "sinAutorizacion": "Hace falta tu permiso para enviar esta conversación.",
-      "mensajeVacio": "Escribe algo antes de enviar.",
       "envio": "No pudimos guardar tu mensaje, así que no se ha enviado. Sigue escrito aquí abajo.",
       "respuestaSinGuardar": "No pudimos guardar esta respuesta en tu teléfono.",
       "carga": "No pudimos abrir tus conversaciones.",
@@ -681,6 +657,8 @@
     "quitarFavorito": "Quitar de favoritos",
     "eliminar": "Eliminar",
     "desdeOracion": "Nació de una oración que marcaste respondida.",
+    "guardarOracion": "Guardarla en tu Memorial",
+    "verOracion": "Verla en tu Memorial",
     "errores": {
       "tituloVacio": "Escribe al menos unas palabras sobre qué pasó.",
       "tituloLargo": "El título es demasiado largo.",
@@ -698,11 +676,9 @@
     "campoAnoNacimiento": "Año de nacimiento",
     "guardar": "Guardar",
     "guardando": "Guardando…",
-    "guardado": "Guardado.",
     "cancelar": "Cancelar",
     "editar": "Editar perfil",
     "configuracion": "Configuración",
-    "seguridad": "Seguridad",
     "dispositivos": "Dispositivos",
     "cerrarSesion": "Cerrar sesión",
     "tema": {
@@ -844,8 +820,7 @@
       "titulo": "Eventos",
       "sinEventos": "No hay eventos anunciados.",
       "inscribirse": "Apuntarme",
-      "anular": "Ya no puedo ir",
-      "inscrito": "Estás apuntado"
+      "anular": "Ya no puedo ir"
     },
     "mentorias": {
       "titulo": "Acompañamiento",
@@ -1000,7 +975,6 @@
     "sinNotas": "Aquí aparecerán tus notas. Puedes escribir también sin que haya un sermón.",
     "ilegibles_one": "Hay {{count}} nota que este dispositivo no puede leer.",
     "ilegibles_other": "Hay {{count}} notas que este dispositivo no puede leer.",
-    "notaSuelta": "Nota suelta",
     "nuevaNota": "Escribir una nota",
     "notasPropias": "Tus notas",
     "campoTexto": "¿Qué te llevas de aquí?",
@@ -1010,15 +984,13 @@
     "guardando": "Guardando…",
     "cancelar": "Cancelar",
     "eliminar": "Eliminar",
-    "volver": "Volver",
     "acciones": {
       "titulo": "Lo que te propusiste",
       "sinAcciones": "No tienes nada pendiente.",
       "nueva": "Añadir algo que quieras hacer",
       "campoTexto": "¿Qué vas a hacer?",
       "campoFecha": "¿Para cuándo?",
-      "sinFecha": "Sin fecha",
-      "hecha": "Hecho"
+      "sinFecha": "Sin fecha"
     },
     "errores": {
       "notaVacia": "Escribe algo antes de guardar.",
@@ -1029,36 +1001,6 @@
     "deTuIglesia": "Sermones de tu iglesia"
   },
   "notificaciones": {
-    "titulo": "Notificaciones",
-    "descripcion": "Nunca aparece en tu pantalla bloqueada nada de lo que escribes. Ni una oración, ni un nombre, ni de qué trata una entrada.",
-    "sinNotificaciones": "No tienes avisos.",
-    "marcarLeida": "Marcar como leída",
-    "silencio": {
-      "titulo": "Horario de silencio",
-      "explicacion": "Durante estas horas no suena nada, salvo un aviso de seguridad.",
-      "desde": "Desde (HH:MM)",
-      "hasta": "Hasta (HH:MM)"
-    },
-    "limites": {
-      "titulo": "Cuántas al día",
-      "explicacion": "Puedes pedir menos cuando quieras. Nunca te enviaremos más.",
-      "espirituales_one": "{{count}} recordatorio al día",
-      "espirituales_other": "{{count}} recordatorios al día",
-      "ninguna": "Ninguno"
-    },
-    "fatiga": "Últimamente no abres estos recordatorios. ¿Quieres recibir menos?",
-    "reducir": "Sí, menos",
-    "dejarComoEsta": "Dejarlo como está",
-    "volver": "Volver",
-    "tipos": {
-      "seguridad": "Seguridad",
-      "dispositivo_nuevo": "Dispositivo nuevo",
-      "respaldo": "Copia de seguridad",
-      "iglesia": "Tu iglesia",
-      "evento": "Evento",
-      "suscripcion": "Suscripción",
-      "sistema": "QFaith"
-    },
     "errores": {
       "vacio": "Un aviso sin texto no se envía.",
       "lenguajeProhibido": "Ese texto usa lenguaje que QFaith no emplea.",
@@ -1216,8 +1158,6 @@
     "hablarConAlguien": "Hablar con alguien de confianza ayuda más de lo que parece. No hace falta que sea hoy, pero tenlo cerca.",
     "privacidad": "Esto es tuyo. Tu iglesia no lo ve, y nunca se usa para publicidad ni para diagnosticarte nada.",
     "errores": {
-      "fechaInvalida": "Esa fecha no tiene la forma correcta.",
-      "intensidadInvalida": "La intensidad va de 1 a 5.",
       "notaLarga": "Es demasiado largo para esta nota."
     }
   },
@@ -1350,13 +1290,11 @@
   "suscripcion": {
     "titulo": "Suscripción",
     "invitacion": "QFaith funciona sin pagar nada. La suscripción añade funciones; no desbloquea tu vida.",
-    "incluye": "Qué añade",
     "noDisponible": "Todavía no se puede suscribir desde aquí.",
     "comprar": "Suscribirme",
     "comprando": "Un momento…",
     "restaurar": "Ya pagué en otro teléfono",
     "restaurando": "Buscando…",
-    "gestionar": "Gestionar en la tienda",
     "siempreTuyo": "Pase lo que pase con la suscripción, tu contenido sigue siendo tuyo: puedes leerlo, escribirlo, exportarlo y recuperarlo.",
     "estado": {
       "sinSuscripcion": "No tienes suscripción.",

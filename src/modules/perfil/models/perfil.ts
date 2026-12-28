@@ -24,7 +24,6 @@ export interface Perfil {
 
 export interface Ajustes {
   readonly tema: Tema;
-  readonly escalaTexto: number;
   readonly notificaciones: boolean;
   /** Desactivada por defecto: privacidad por defecto (Documento 5). */
   readonly analitica: boolean;

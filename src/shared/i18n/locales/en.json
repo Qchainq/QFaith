@@ -1,6 +1,5 @@
 {
   "comun": {
-    "continuar": "Continue",
     "cancelar": "Cancel",
     "guardar": "Save",
     "volver": "Back",
@@ -56,12 +55,7 @@
     "biblia": "Bible",
     "oracion": "Prayer",
     "ia": "AI",
-    "perfil": "Profile",
-    "memorial": "Memorial",
-    "iglesia": "Church",
-    "sermones": "Sermons",
-    "notificaciones": "Notifications",
-    "pulso": "Pulse"
+    "perfil": "Profile"
   },
   "inicio": {
     "saludo": {
@@ -173,9 +167,6 @@
       "envoltorioInvalido": "We couldn't set up your keys on this device.",
       "descifradoFallido": "We couldn't open this content. It may be damaged."
     },
-    "sincronizacion": {
-      "conflicto": "This item changed on another device. Choose which version to keep."
-    },
     "cuenta": {
       "credencialesInvalidas": "That email and password don't match.",
       "correoYaRegistrado": "An account already exists with this email. Sign in instead.",
@@ -202,12 +193,6 @@
       "fotoIlegible": "There's a photo we couldn't open. Try another one.",
       "sinCamara": "QFaith doesn't have permission to use the camera. You can allow it in your phone's settings."
     }
-  },
-  "vacios": {
-    "diario": "This is where you'll keep what God is doing in your life.",
-    "oraciones": "Once you write your first request, it will appear here.",
-    "memorial": "This is where you'll remember the prayers God has answered.",
-    "habitos": "Choose a habit to start walking with consistency."
   },
   "onboarding": {
     "bienvenidaTitulo": "Welcome to QFaith",
@@ -307,7 +292,6 @@
     "cargando": "Opening your journal…",
     "ilegibles_one": "There is 1 entry this device can't open.",
     "ilegibles_other": "There are {{count}} entries this device can't open.",
-    "guardadaEnDispositivo": "Saved on this device",
     "tipos": {
       "reflection": "Reflection",
       "testimony": "Testimony",
@@ -341,8 +325,8 @@
     "marcarRespondida": "Mark as answered",
     "archivar": "Archive",
     "reactivar": "Make active again",
+    "respondidaEl": "Answered on {{fecha}}",
     "avances": "Updates",
-    "nuevoAvance": "Add an update",
     "sinPeticiones": "Your requests will live here. Write the first one whenever you want.",
     "cargando": "Opening your requests…",
     "ilegibles_one": "There is 1 request this device can't open.",
@@ -462,7 +446,6 @@
     "antiguoTestamento": "Old Testament",
     "nuevoTestamento": "New Testament",
     "misNotas": "My notes",
-    "nuevaNota": "Write a note",
     "campoNota": "Your note about this passage",
     "guardarNota": "Save note",
     "eliminarNota": "Delete note",
@@ -500,19 +483,15 @@
       "soloLasDescargadas": "While you’re offline, only the ones on this phone show up."
     },
     "marcas": {
-      "subrayar": "Highlight",
       "quitarSubrayado": "Remove highlight",
       "marcar": "Save where I am",
       "quitarMarcador": "Remove bookmark",
       "marcadores": "Where I left off",
-      "sinMarcadores": "When you save where you are, it'll show up here.",
       "subrayados": "What you've highlighted",
       "sinSubrayados": "When you highlight a passage, it'll show up here.",
       "sinTexto": "Seeing the text of the verses needs a connection. What you highlighted is still here.",
       "otrosVersiculos_one": "And {{count}} more verse",
       "otrosVersiculos_other": "And {{count}} more verses",
-      "notaDelSubrayado": "Want to note something down? (optional)",
-      "guardado": "Saved on this device",
       "estilos": {
         "amarillo": "Yellow",
         "verde": "Green",
@@ -632,10 +611,8 @@
     "enviar": "Send",
     "pensando": "Thinking…",
     "nuevaConversacion": "New conversation",
-    "sinConversaciones": "Your conversations will show up here. They're private and encrypted.",
     "cargando": "Opening your conversations…",
     "borrarMemoria": "Erase all memory",
-    "memoriaBorrada": "Everything was erased. No copy remains.",
     "autorizarEnvio": "Allow sending this conversation",
     "avisoEnvio": "To reply, this conversation has to be sent to the provider. Nothing else is sent: not your journal, not your prayers, not your notes.",
     "crisis": "What you're sharing matters, and you shouldn't carry it alone. Please talk to someone right now: call an emergency service in your country, or call or message someone you trust who can be with you today. If there's immediate danger, get medical help now. I can stay here with you, but I can't replace a person by your side, and nobody is reading this conversation.",
@@ -644,7 +621,6 @@
     "sinServicio": "I couldn't reply this time, and it's not because of what you wrote. Your message is saved. Try again in a few minutes.",
     "errores": {
       "sinAutorizacion": "We need your permission to send this conversation.",
-      "mensajeVacio": "Write something before sending.",
       "envio": "We couldn't save your message, so it wasn't sent. It's still written below.",
       "respuestaSinGuardar": "We couldn't save this reply on your phone.",
       "carga": "We couldn't open your conversations.",
@@ -681,6 +657,8 @@
     "quitarFavorito": "Remove from favourites",
     "eliminar": "Delete",
     "desdeOracion": "It came from a prayer you marked as answered.",
+    "guardarOracion": "Keep it in your Memorial",
+    "verOracion": "See it in your Memorial",
     "errores": {
       "tituloVacio": "Write at least a few words about what happened.",
       "tituloLargo": "The title is too long.",
@@ -698,11 +676,9 @@
     "campoAnoNacimiento": "Year of birth",
     "guardar": "Save",
     "guardando": "Saving…",
-    "guardado": "Saved.",
     "cancelar": "Cancel",
     "editar": "Edit profile",
     "configuracion": "Settings",
-    "seguridad": "Security",
     "dispositivos": "Devices",
     "cerrarSesion": "Sign out",
     "tema": {
@@ -844,8 +820,7 @@
       "titulo": "Events",
       "sinEventos": "No events announced.",
       "inscribirse": "Sign me up",
-      "anular": "I can't make it",
-      "inscrito": "You're signed up"
+      "anular": "I can't make it"
     },
     "mentorias": {
       "titulo": "Mentoring",
@@ -1000,7 +975,6 @@
     "sinNotas": "Your notes will appear here. You can also write without a sermon.",
     "ilegibles_one": "There is {{count}} note this device cannot read.",
     "ilegibles_other": "There are {{count}} notes this device cannot read.",
-    "notaSuelta": "Loose note",
     "nuevaNota": "Write a note",
     "notasPropias": "Your notes",
     "campoTexto": "What are you taking from this?",
@@ -1010,15 +984,13 @@
     "guardando": "Saving…",
     "cancelar": "Cancel",
     "eliminar": "Delete",
-    "volver": "Back",
     "acciones": {
       "titulo": "What you set out to do",
       "sinAcciones": "Nothing pending.",
       "nueva": "Add something you want to do",
       "campoTexto": "What will you do?",
       "campoFecha": "By when?",
-      "sinFecha": "No date",
-      "hecha": "Done"
+      "sinFecha": "No date"
     },
     "errores": {
       "notaVacia": "Write something before saving.",
@@ -1029,36 +1001,6 @@
     "deTuIglesia": "Your church's sermons"
   },
   "notificaciones": {
-    "titulo": "Notifications",
-    "descripcion": "Nothing you write ever appears on your lock screen. Not a prayer, not a name, not what an entry is about.",
-    "sinNotificaciones": "You have no alerts.",
-    "marcarLeida": "Mark as read",
-    "silencio": {
-      "titulo": "Quiet hours",
-      "explicacion": "During these hours nothing sounds, except a security alert.",
-      "desde": "From (HH:MM)",
-      "hasta": "Until (HH:MM)"
-    },
-    "limites": {
-      "titulo": "How many per day",
-      "explicacion": "You can ask for fewer whenever you want. We'll never send more.",
-      "espirituales_one": "{{count}} reminder per day",
-      "espirituales_other": "{{count}} reminders per day",
-      "ninguna": "None"
-    },
-    "fatiga": "You haven't been opening these reminders. Want fewer?",
-    "reducir": "Yes, fewer",
-    "dejarComoEsta": "Leave it as it is",
-    "volver": "Back",
-    "tipos": {
-      "seguridad": "Security",
-      "dispositivo_nuevo": "New device",
-      "respaldo": "Backup",
-      "iglesia": "Your church",
-      "evento": "Event",
-      "suscripcion": "Subscription",
-      "sistema": "QFaith"
-    },
     "errores": {
       "vacio": "An alert with no text isn't sent.",
       "lenguajeProhibido": "That text uses language QFaith doesn't use.",
@@ -1216,8 +1158,6 @@
     "hablarConAlguien": "Talking to someone you trust helps more than it seems. It doesn't have to be today, but keep it close.",
     "privacidad": "This is yours. Your church can't see it, and it's never used for advertising or to diagnose you with anything.",
     "errores": {
-      "fechaInvalida": "That date isn't in the right form.",
-      "intensidadInvalida": "Intensity goes from 1 to 5.",
       "notaLarga": "That's too long for this note."
     }
   },
@@ -1350,13 +1290,11 @@
   "suscripcion": {
     "titulo": "Subscription",
     "invitacion": "QFaith works without paying anything. A subscription adds features; it doesn't unlock your life.",
-    "incluye": "What it adds",
     "noDisponible": "You can't subscribe from here yet.",
     "comprar": "Subscribe",
     "comprando": "One moment…",
     "restaurar": "I already paid on another phone",
     "restaurando": "Looking…",
-    "gestionar": "Manage in the store",
     "siempreTuyo": "Whatever happens with the subscription, your content stays yours: you can read it, write it, export it and recover it.",
     "estado": {
       "sinSuscripcion": "You don't have a subscription.",

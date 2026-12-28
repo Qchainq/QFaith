@@ -97,6 +97,21 @@ describe('la pregunta', () => {
 });
 
 describe('responder', () => {
+  it('una nota que no cabe dice por qué, y al acortarla se guarda', async () => {
+    montar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Cansado' }));
+    const campo = screen.getByLabelText(es.pulso.campoNota);
+    fireEvent.changeText(campo, 'a'.repeat(2001));
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText(es.pulso.errores.notaLarga)).toBeTruthy();
+    expect(await sincronizacion.almacen.listar('spiritual_pulses')).toEqual([]);
+
+    fireEvent.changeText(campo, 'a'.repeat(2000));
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText('Hoy dijiste que estás así:')).toBeTruthy();
+  });
+
   it('guarda y muestra el acompañamiento de ese estado', async () => {
     montar();
 

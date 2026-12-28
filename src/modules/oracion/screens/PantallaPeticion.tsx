@@ -3,6 +3,7 @@
 // Las tres acciones de estado —responder, archivar, reactivar— están aquí y
 // no en la lista a propósito: son decisiones sobre algo concreto que la
 // persona está mirando, no gestos rápidos que se puedan hacer sin querer.
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -51,6 +52,8 @@ export interface PropsPantallaPeticion {
   readonly alEliminar?: (id: string) => Promise<void>;
   /** Abre lo de mandarle una copia a alguien. Desde ahí se elige a quién. */
   readonly alCompartir?: () => void;
+  /** Lo que lleva al Memorial. Solo se enseña si está respondida. */
+  readonly recuerdo?: ReactNode;
   /**
    * Recorrido anotado de la petición.
    *
@@ -79,6 +82,7 @@ export function PantallaPeticion({
   alCambiarEstado,
   alEliminar,
   alCompartir,
+  recuerdo,
   avances,
   sinAvances = null,
   alAnotarAvance,
@@ -103,7 +107,7 @@ export function PantallaPeticion({
     esNuevo: esNueva,
     aMedias,
   });
-  const { valores, cambiar, sinGuardar, descartar } = formulario;
+  const { valores, cambiar, sinGuardar, descartar, dejarComoEstaba } = formulario;
   const { titulo, detalle, personas, categoria, avance } = valores;
   const { error, intentar } = useIntento();
   useAnotarQueHayAdjuntos(esNueva, adjuntos, cambiar);
@@ -130,7 +134,11 @@ export function PantallaPeticion({
     }, 'errores.guardar');
 
   const cambiarA = (estado: EstadoPeticion): void =>
-    void enElEstado.intentar(async () => alCambiarEstado?.(estado), 'errores.cambio');
+    void enElEstado.intentar(async () => {
+      await alCambiarEstado?.(estado);
+      // Si se sigue aquí, lo que se dijo de no guardar no puede seguir en los campos.
+      dejarComoEstaba();
+    }, 'errores.cambio');
 
   const activa = peticion === undefined || peticion.estado === 'active';
 
@@ -191,7 +199,7 @@ export function PantallaPeticion({
         )}
 
         {peticion !== undefined && alCambiarEstado !== undefined ? (
-          <Superficie relleno="md" separacion="xs">
+          <Superficie relleno="md" separacion="sm">
             {activa ? (
               <>
                 <BotonDeSalida
@@ -207,11 +215,23 @@ export function PantallaPeticion({
                 />
               </>
             ) : (
-              <BotonDeSalida
-                variante="secundario"
-                etiqueta={t('oracion.reactivar')}
-                onPress={() => cambiarA('active')}
-              />
+              <>
+                {peticion.estado !== 'answered' ? null : (
+                  <>
+                    {peticion.respondidaEn === null ? null : (
+                      <Texto nivel="nota" tono="secundario">
+                        {t('oracion.respondidaEl', { fecha: legible(peticion.respondidaEn) })}
+                      </Texto>
+                    )}
+                    {recuerdo}
+                  </>
+                )}
+                <BotonDeSalida
+                  variante={peticion.estado === 'answered' ? 'texto' : 'secundario'}
+                  etiqueta={t('oracion.reactivar')}
+                  onPress={() => cambiarA('active')}
+                />
+              </>
             )}
             {enElEstado.error === null ? null : <Aviso clase="error" texto={t(enElEstado.error)} />}
           </Superficie>

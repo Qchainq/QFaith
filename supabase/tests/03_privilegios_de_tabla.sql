@@ -161,7 +161,7 @@ declare
   v_tabla text;
   v_operacion text;
   v_necesario text[][] := array[
-    ['profiles', 'SELECT'], ['profiles', 'INSERT'], ['profiles', 'UPDATE'],
+    ['profiles', 'SELECT'],
     ['journal_entries', 'SELECT'], ['journal_entries', 'INSERT'], ['journal_entries', 'UPDATE'],
     ['sync_change_log', 'SELECT'],
     ['audit_events', 'SELECT'],
@@ -233,6 +233,27 @@ begin
   if not has_column_privilege('authenticated', 'public.prayer_shares', 'shared_via', 'INSERT') then
     raise exception 'authenticated necesita poder compartir';
   end if;
+end
+$$;
+
+-- Del perfil, lo que rellena la persona. El estado de la cuenta no es suyo.
+do $$
+declare
+  v_columna text;
+  v_operacion text;
+begin
+  for v_columna in
+    select attname from pg_attribute
+     where attrelid = 'public.profiles'::regclass and attnum > 0 and not attisdropped
+  loop
+    foreach v_operacion in array array['INSERT', 'UPDATE'] loop
+      if has_column_privilege('authenticated', 'public.profiles', v_columna, v_operacion)
+         <> (v_columna in ('id', 'display_name', 'avatar_path', 'language_code', 'timezone',
+                           'country_code', 'birth_year', 'onboarding_completed')) then
+        raise exception 'profiles.%: permiso % inesperado', v_columna, v_operacion;
+      end if;
+    end loop;
+  end loop;
 end
 $$;
 

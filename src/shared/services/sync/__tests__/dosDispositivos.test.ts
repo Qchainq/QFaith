@@ -895,3 +895,102 @@ describe('lo que el servidor no ha querido', () => {
     expect(await movil.motor.rechazadosPendientes()).toEqual([]);
   });
 });
+
+describe('cuándo se escribió', () => {
+  const fechas = async (d: ReturnType<typeof dispositivo>) => {
+    const r = (await d.registro())!;
+    return { creadoEn: r.creadoEn, actualizadoEn: r.actualizadoEn };
+  };
+
+  it('en el teléfono nuevo es de cuando se escribió, no de cuando llegó', async () => {
+    const servidor = crearServidorEnMemoria();
+    const movil = dispositivo(servidor, 'movil');
+    await movil.guardar('en el avión');
+    const escrito = (await fechas(movil)).creadoEn;
+    // Días sin cobertura, y más días hasta estrenar la tableta.
+    reloj += 3 * UN_DIA;
+    await movil.sincronizar();
+    reloj += 3 * UN_DIA;
+    const tableta = dispositivo(servidor, 'tableta');
+    await tableta.sincronizar();
+
+    expect(await fechas(tableta)).toEqual({
+      creadoEn: escrito,
+      // Cuándo se tocó por última vez lo cuenta el servidor, y tampoco es hoy.
+      actualizadoEn: servidor.filas()[0]!.actualizadoEn,
+    });
+    expect((await fechas(tableta)).actualizadoEn < new Date(reloj - 2 * UN_DIA).toISOString()).toBe(
+      true,
+    );
+  });
+
+  it('editarlo en el otro no la cambia en ninguno', async () => {
+    const servidor = crearServidorEnMemoria();
+    const movil = dispositivo(servidor, 'movil');
+    const tableta = dispositivo(servidor, 'tableta');
+    await movil.guardar('uno');
+    const escrito = (await fechas(movil)).creadoEn;
+    await movil.sincronizar();
+    await tableta.sincronizar();
+    reloj += UN_DIA;
+    await tableta.guardar('dos');
+    await tableta.sincronizar();
+    await movil.sincronizar();
+
+    expect(await movil.ve()).toMatchObject({ texto: 'dos' });
+    expect((await fechas(movil)).creadoEn).toBe(escrito);
+    expect((await fechas(tableta)).creadoEn).toBe(escrito);
+  });
+
+  it('entre lo que sabe el teléfono y lo que dice el servidor, vale lo más antiguo', async () => {
+    const servidor = crearServidorEnMemoria();
+    const movil = dispositivo(servidor, 'movil');
+    const tableta = dispositivo(servidor, 'tableta');
+    await movil.guardar('uno');
+    const escrito = (await fechas(movil)).creadoEn;
+    await movil.sincronizar();
+    await tableta.sincronizar();
+    const despues = '2026-09-01T00:00:00.000Z';
+    const antes = '2026-07-01T00:00:00.000Z';
+
+    // La tableta lo bajó cuando la fecha no viajaba y apuntó la de ese día.
+    await tableta.almacen.guardar({ ...(await tableta.registro())!, creadoEn: despues });
+    // Y el móvil sabe que es anterior a lo que tiene apuntado el servidor.
+    await movil.almacen.guardar({ ...(await movil.registro())!, creadoEn: antes });
+    await tableta.guardar('dos');
+    await tableta.sincronizar();
+    await movil.sincronizar();
+    await movil.guardar('tres');
+    await movil.sincronizar();
+    await tableta.sincronizar();
+
+    expect((await fechas(tableta)).creadoEn).toBe(escrito);
+    expect((await fechas(movil)).creadoEn).toBe(antes);
+  });
+
+  it('si el servidor no lo dice, se apunta cuándo llegó', async () => {
+    const servidor = crearServidorEnMemoria();
+    const movil = dispositivo(servidor, 'movil');
+    await movil.guardar('uno');
+    await movil.sincronizar();
+    const tableta = dispositivo(
+      {
+        enviar: (cambios) => servidor.enviar(cambios),
+        descargar: async (parametros) => {
+          const { cambios, revisionFinal } = await servidor.descargar(parametros);
+          return {
+            revisionFinal,
+            cambios: cambios.map((c) => ({ ...c, creadoEn: null, actualizadoEn: null })),
+          };
+        },
+      },
+      'tableta',
+    );
+    reloj += UN_DIA;
+    const llegada = new Date(reloj).toISOString();
+    await tableta.sincronizar();
+
+    const { creadoEn, actualizadoEn } = await fechas(tableta);
+    expect(creadoEn >= llegada && actualizadoEn >= llegada).toBe(true);
+  });
+});

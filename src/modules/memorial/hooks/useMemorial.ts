@@ -47,6 +47,19 @@ export function useMemoriales() {
   });
 }
 
+/** El memorial que ya nació de una oración, o `null` si todavía no hay ninguno. */
+export function useMemorialDePeticion(peticionId: string) {
+  const repositorio = useRepositorioMemorial();
+  const { usuarioId } = useSincronizacion();
+
+  return useQuery({
+    queryKey: clavesConsulta.memoriales(usuarioId),
+    queryFn: () => listarMemoriales(repositorio),
+    select: ({ memoriales }) =>
+      memoriales.find((memorial) => memorial.peticionId === peticionId) ?? null,
+  });
+}
+
 /** Uno solo, para quien llega a él sin pasar por la lista. */
 export function useBuscarMemorial(): (id: string) => Promise<Memorial | null> {
   return useRepositorioMemorial().obtener;

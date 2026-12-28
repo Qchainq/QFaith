@@ -256,7 +256,6 @@ const PERFIL = {
 const AJUSTES = {
   user_id: mockUsuario.id,
   theme: 'system',
-  font_scale: 1,
   notifications_enabled: false,
   analytics_enabled: false,
   biometric_lock_enabled: false,

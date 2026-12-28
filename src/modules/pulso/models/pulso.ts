@@ -43,7 +43,9 @@ const DIFICILES: readonly EstadoPulso[] = [
 export const esDificil = (estado: EstadoPulso): boolean => DIFICILES.includes(estado);
 
 /** Lo que viaja cifrado: el «por qué», si la persona quiere escribirlo. */
-export const esquemaContenidoPulso = z.object({ nota: z.string().max(2000) });
+export const esquemaContenidoPulso = z.object({
+  nota: z.string().max(2000, 'pulso.errores.notaLarga'),
+});
 
 /** Lo que hay en el formulario. El estado va en claro al guardarlo; aquí, no. */
 export const esquemaFormularioPulso = z.object({
@@ -72,18 +74,6 @@ export interface BorradorPulso {
   readonly intensidad?: number | null;
   readonly nota?: string;
 }
-
-export const esquemaBorradorPulso = z.object({
-  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'pulso.errores.fechaInvalida'),
-  estado: z.enum(ESTADOS_PULSO),
-  intensidad: z
-    .number()
-    .int()
-    .min(1, 'pulso.errores.intensidadInvalida')
-    .max(5, 'pulso.errores.intensidadInvalida')
-    .nullable(),
-  nota: z.string().trim().max(2000, 'pulso.errores.notaLarga'),
-});
 
 /**
  * Acompañamiento que se ofrece según el estado.

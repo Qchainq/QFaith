@@ -22,6 +22,8 @@ interface FilaServidor {
   version: number;
   revision: number;
   eliminadoEn: string | null;
+  readonly creadoEn: string;
+  actualizadoEn: string;
 }
 
 export interface ServidorEnMemoria extends PuertoRemoto {
@@ -89,6 +91,8 @@ export function crearServidorEnMemoria(
       version,
       revision: revisionActual,
       eliminadoEn,
+      creadoEn: existente?.creadoEn ?? cambio.creadoEn,
+      actualizadoEn: ahora(),
     });
 
     return { estado: 'aceptado', id: cambio.id, revision: revisionActual, version, eliminadoEn };
@@ -113,6 +117,8 @@ export function crearServidorEnMemoria(
           sobre: fila.sobre,
           metadatos: fila.metadatos,
           eliminadoEn: fila.eliminadoEn,
+          creadoEn: fila.creadoEn,
+          actualizadoEn: fila.actualizadoEn,
         };
       });
       const cambios = [...deFilas, ...purgas.values()]
@@ -143,6 +149,8 @@ export function crearServidorEnMemoria(
           sobre: null,
           metadatos: {},
           eliminadoEn: null,
+          creadoEn: null,
+          actualizadoEn: null,
         });
       }
     },

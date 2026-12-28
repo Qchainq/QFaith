@@ -26,7 +26,6 @@ export interface FilaPerfil {
 export interface FilaAjustes {
   readonly user_id: string;
   readonly theme: string;
-  readonly font_scale: number;
   readonly notifications_enabled: boolean;
   readonly analytics_enabled: boolean;
   readonly biometric_lock_enabled: boolean;
@@ -61,7 +60,7 @@ export interface FilaEliminacion {
 const COLUMNAS_PERFIL =
   'id,display_name,language_code,timezone,country_code,birth_year,onboarding_completed';
 const COLUMNAS_AJUSTES =
-  'user_id,theme,font_scale,notifications_enabled,analytics_enabled,' +
+  'user_id,theme,notifications_enabled,analytics_enabled,' +
   'biometric_lock_enabled,auto_lock_seconds,cloud_backup_enabled,wifi_only_downloads,' +
   'notification_detail,quiet_from_minute,quiet_to_minute,' +
   'max_spiritual_per_day,max_summaries_per_day,max_promotional_per_week,promotional_consent';

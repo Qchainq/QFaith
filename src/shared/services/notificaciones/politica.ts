@@ -260,15 +260,3 @@ export function puedeEnviarse(contexto: Contexto): Veredicto {
 
   return { aceptado: true };
 }
-
-/**
- * ¿Conviene sugerir reducir esta categoría?
- *
- * El Documento 13 pide detectar fatiga y **preguntar dentro de la
- * aplicación**, nunca aumentar la presión ni reprochar nada. Tres avisos
- * seguidos ignorados es señal suficiente: insistir una cuarta vez ya es
- * insistir.
- */
-export function sugerirReducir(ignoradasSeguidas: number): boolean {
-  return ignoradasSeguidas >= 3;
-}

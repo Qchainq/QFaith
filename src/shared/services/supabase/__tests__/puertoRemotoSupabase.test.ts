@@ -83,6 +83,7 @@ const cambio = (parciales: Partial<CambioSaliente> = {}): CambioSaliente => ({
   metadatos: { entry_type: 'gratitude', entry_date: '2026-08-02', is_favorite: false },
   versionBase: 3,
   dispositivoId: '44444444-4444-4444-8444-444444444444',
+  creadoEn: '2026-08-01T21:30:00.000Z',
   ...parciales,
 });
 
@@ -128,6 +129,8 @@ describe('envío de cambios', () => {
       user_id: USUARIO,
       encrypted_payload: 'criptograma',
       entry_type: 'gratitude',
+      // Se escribió ayer sin cobertura: el servidor no puede saberlo.
+      created_at: '2026-08-01T21:30:00.000Z',
     });
   });
 
@@ -156,6 +159,8 @@ describe('envío de cambios', () => {
 
     expect(peticiones[0]?.cuerpo).not.toHaveProperty('id');
     expect(peticiones[0]?.cuerpo).not.toHaveProperty('user_id');
+    // Y cuándo se escribió no cambia por editarlo después, ni desde otro teléfono.
+    expect(peticiones[0]?.cuerpo).not.toHaveProperty('created_at');
   });
 
   it('el borrado es lógico: marca deleted_at, nunca hace DELETE', async () => {
@@ -723,6 +728,39 @@ describe('descarga', () => {
       is_ark_protected: false,
     });
     expect(cambios[0]?.sobre).toEqual(sobre);
+  });
+
+  it('trae cuándo se escribió y cuándo se tocó, escrito como lo escribe el teléfono', async () => {
+    const { puerto, peticiones } = crearPuerto([
+      {
+        estado: 200,
+        cuerpo: [
+          filaRemota({
+            created_at: '2026-08-01T21:30:00.123456+00:00',
+            updated_at: '2026-08-02T03:00:00+05:00',
+          }),
+        ],
+      },
+    ]);
+
+    const { cambios } = await puerto.descargar({ desdeRevision: 0, limite: 10 });
+
+    expect(peticiones[0]?.url).toMatch(/select=[^&]*\bcreated_at,updated_at\b/);
+    // Se ordenan como texto: con otra zona u otros decimales no se podrían comparar.
+    expect(cambios[0]).toMatchObject({
+      creadoEn: '2026-08-01T21:30:00.123Z',
+      actualizadoEn: '2026-08-01T22:00:00.000Z',
+    });
+  });
+
+  it('sin una fecha que se entienda no se inventa ninguna', async () => {
+    const { puerto } = crearPuerto([
+      { estado: 200, cuerpo: [filaRemota({ updated_at: 'infinity' })] },
+    ]);
+
+    const { cambios } = await puerto.descargar({ desdeRevision: 0, limite: 10 });
+
+    expect(cambios[0]).toMatchObject({ creadoEn: null, actualizadoEn: null });
   });
 });
 

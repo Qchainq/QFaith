@@ -200,6 +200,8 @@ const COLUMNAS_COMUNES = [
   'user_id',
   'version',
   'sync_revision',
+  'created_at',
+  'updated_at',
   'deleted_at',
   'last_modified_device_id',
 ] as const;
@@ -247,6 +249,8 @@ interface FilaRemota {
   readonly id: string;
   readonly version: number;
   readonly sync_revision: number;
+  readonly created_at?: string;
+  readonly updated_at?: string;
   readonly deleted_at: string | null;
   readonly last_modified_device_id?: string | null;
   // No todas las tablas las tienen: ver `MapeoEntidad.sobre`.
@@ -352,6 +356,15 @@ const traeLoMismo = (remota: FilaRemota, cambio: CambioSaliente, mapeo: MapeoEnt
     },
   );
 
+/**
+ * Un instante escrito como los de aquí. El servidor los da con otra zona y otros
+ * decimales, y al ordenarlos junto a los de aquí, como texto, saldrían donde no toca.
+ */
+function instanteDe(valor: string | undefined): string | null {
+  const instante = new Date(valor ?? '');
+  return Number.isNaN(instante.getTime()) ? null : instante.toISOString();
+}
+
 function cambioEntranteDe(fila: FilaRemota, tipoEntidad: string): CambioEntrante {
   const mapeo = mapeoDe(tipoEntidad);
   // El borrado es siempre lógico: una fila con `deleted_at` es una baja que
@@ -366,6 +379,8 @@ function cambioEntranteDe(fila: FilaRemota, tipoEntidad: string): CambioEntrante
     sobre: sobreDe(fila, mapeo),
     metadatos: metadatosDe(fila, mapeo),
     eliminadoEn: fila.deleted_at,
+    creadoEn: instanteDe(fila.created_at),
+    actualizadoEn: instanteDe(fila.updated_at),
   };
 }
 
@@ -506,7 +521,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
       const respuesta = await rest.peticion<FilaRemota>({
         metodo: 'POST',
         ruta: `/${mapeo.tabla}?select=${seleccion(mapeo)}`,
-        cuerpo: filaDe(cambio),
+        cuerpo: { ...filaDe(cambio), created_at: cambio.creadoEn },
         prefer: 'return=representation',
       });
 
@@ -594,6 +609,8 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
       sobre: null,
       metadatos: {},
       eliminadoEn: null,
+      creadoEn: null,
+      actualizadoEn: null,
     }));
   }
 

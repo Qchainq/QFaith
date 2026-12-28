@@ -10,7 +10,6 @@ import {
   prioridadDe,
   puedeEnviarse,
   SILENCIO_POR_DEFECTO,
-  sugerirReducir,
   textoPermitido,
   type Categoria,
   type Contexto,
@@ -278,12 +277,5 @@ describe('prioridades', () => {
     for (const categoria of ['habito', 'oracion', 'devocional', 'promocional'] as const) {
       expect(prioridadDe(categoria)).not.toBe('critica');
     }
-  });
-});
-
-describe('fatiga', () => {
-  it('a la tercera ignorada se sugiere reducir, no se insiste más', () => {
-    expect(sugerirReducir(2)).toBe(false);
-    expect(sugerirReducir(3)).toBe(true);
   });
 });

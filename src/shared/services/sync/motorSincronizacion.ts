@@ -114,6 +114,17 @@ const esLaMismaEdicion = (a: RegistroLocal, b: RegistroLocal): boolean =>
   a.eliminadoEn === b.eliminadoEn &&
   JSON.stringify(a.metadatos) === JSON.stringify(b.metadatos);
 
+/**
+ * Cuándo se escribió algo que está en dos sitios: lo más antiguo que se sepa.
+ *
+ * El teléfono en el que se escribió lo sabe. Otro solo sabe lo que le digan, y antes
+ * de que esta fecha viajara apuntaba la del día en que lo bajó.
+ */
+const laPrimera = (local: string | undefined, remota: string | null): string | undefined =>
+  local !== undefined && remota !== null && remota < local
+    ? remota
+    : (local ?? remota ?? undefined);
+
 interface VersionRemota extends VersionRegistro {
   readonly version: number;
   readonly revision: number;
@@ -474,8 +485,9 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       version: cambio.version,
       revisionRemota: cambio.revision,
       estado: 'sincronizado',
-      creadoEn: local?.creadoEn ?? instante,
-      actualizadoEn: instante,
+      creadoEn: laPrimera(local?.creadoEn, cambio.creadoEn) ?? instante,
+      // No es de cuando nos hemos enterado: al estrenar teléfono, todo parecería de hoy.
+      actualizadoEn: cambio.actualizadoEn ?? instante,
       // Lo que se borró en otro teléfono también va a la papelera de este: es
       // donde alguien lo buscará si cambia de móvil.
       eliminadoEn,
@@ -507,6 +519,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
         // contra la local, que ya incluye los cambios sin enviar.
         versionBase: registro.version - 1,
         dispositivoId: registro.dispositivoId,
+        creadoEn: registro.creadoEn,
       }));
 
       const resultados = await remoto.enviar(cambios);

@@ -25,13 +25,6 @@ export async function listarEntradas(
   return repositorio.listar(opciones);
 }
 
-export async function obtenerEntrada(
-  repositorio: RepositorioDiario,
-  id: string,
-): Promise<EntradaDiario | null> {
-  return repositorio.obtener(id);
-}
-
 /**
  * Todo el diario menos lo que está en el Arca, para quien lo recorre entero.
  *

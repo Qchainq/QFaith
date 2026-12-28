@@ -19,6 +19,8 @@ export interface CambioSaliente {
    */
   readonly versionBase: number;
   readonly dispositivoId: string | null;
+  /** Cuándo se escribió aquí, que puede ser días antes de poder subirlo. */
+  readonly creadoEn: string;
 }
 
 export type ResultadoCambio =
@@ -65,6 +67,9 @@ export interface CambioEntrante {
   readonly sobre: SobreCifrado | null;
   readonly metadatos: Metadatos;
   readonly eliminadoEn: string | null;
+  /** Cuándo se escribió y cuándo se tocó. `null` si ya no existe. */
+  readonly creadoEn: string | null;
+  readonly actualizadoEn: string | null;
 }
 
 export interface PuertoRemoto {

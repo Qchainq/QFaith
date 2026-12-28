@@ -112,12 +112,6 @@ describe('listar planes', () => {
     expect(peticiones).toHaveLength(0);
   });
 
-  it('un plan que no existe devuelve null, no una ficha vacía', async () => {
-    const { catalogo } = montar([{ estado: 200, cuerpo: [] }]);
-
-    expect(await catalogo.plan('no-existe')).toBeNull();
-  });
-
   it('un error del servidor no se convierte en catálogo vacío', async () => {
     // Un catálogo vacío se leería como «no hay planes», y la persona pensaría
     // que la aplicación no tiene nada que ofrecerle.

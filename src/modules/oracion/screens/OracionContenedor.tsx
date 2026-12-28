@@ -7,6 +7,9 @@ import { FormularioAbierto } from '@modules/borradores/components/FormularioAbie
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
 import { CompartirContenedor } from '@modules/iglesia/screens/CompartirContenedor';
+import { BotonMemorial } from '@modules/memorial/components/BotonMemorial';
+import type { BorradorMemorial, Memorial } from '@modules/memorial/models/memorial';
+import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
 import { cargaFallida } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
 
@@ -30,7 +33,12 @@ import { PantallaPeticion } from './PantallaPeticion';
 type Vista =
   | { readonly nombre: 'lista' }
   | { readonly nombre: 'escribir'; readonly clave: string; readonly peticion?: Peticion }
-  | { readonly nombre: 'compartir'; readonly peticion: Peticion };
+  | { readonly nombre: 'compartir'; readonly peticion: Peticion }
+  | {
+      readonly nombre: 'recordar';
+      readonly peticion: Peticion;
+      readonly memorial: Memorial | BorradorMemorial;
+    };
 
 export interface PropsOracionContenedor {
   /** Lo que se quiere abrir al llegar: algo a medias, o encontrado al buscar. */
@@ -62,13 +70,15 @@ export function OracionContenedor({ porSeguir, alRegresar }: PropsOracionContene
   useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
 
   const volver = (): void => setVista({ nombre: 'lista' });
+  const abrir = (peticion: Peticion): void =>
+    setVista({ nombre: 'escribir', clave: peticion.id, peticion });
 
   if (vista.nombre === 'lista') {
     return (
       <PantallaListaOracion
         sitio={sitio}
         alCrear={() => setVista({ nombre: 'escribir', clave: CLAVE_NUEVO })}
-        alAbrir={(peticion) => setVista({ nombre: 'escribir', clave: peticion.id, peticion })}
+        alAbrir={abrir}
       />
     );
   }
@@ -79,7 +89,18 @@ export function OracionContenedor({ porSeguir, alRegresar }: PropsOracionContene
       <CompartirContenedor
         peticion={peticion}
         alTocar={setSinGuardar}
-        alVolver={() => setVista({ nombre: 'escribir', clave: peticion.id, peticion })}
+        alVolver={() => abrir(peticion)}
+      />
+    );
+  }
+
+  if (vista.nombre === 'recordar') {
+    const { peticion, memorial } = vista;
+    return (
+      <MemorialContenedor
+        borradorInicial={memorial}
+        alTocar={setSinGuardar}
+        alRegresar={() => abrir(peticion)}
       />
     );
   }
@@ -95,50 +116,68 @@ export function OracionContenedor({ porSeguir, alRegresar }: PropsOracionContene
       alVolver={volver}
       alTocar={setSinGuardar}
     >
-      {({ registro: peticion, aMedias }) => (
-        <ConAdjuntos
-          origen="prayer"
-          registroId={peticion?.id}
-          clave={vista.clave}
-          aMedias={aMedias}
-        >
-          {(conEllos) => (
-            <PantallaPeticion
-              {...conEllos}
-              guardando={guardar.isPending}
-              alGuardar={async (borrador: BorradorPeticion) => {
-                await guardar.mutateAsync(borrador);
-                // Lo nuevo queda arriba, y se vuelve a verlo.
-                if (peticion === undefined) sitio.current = 0;
-                volver();
-              }}
-              alCancelar={volver}
-              {...(peticion === undefined
-                ? {}
-                : {
-                    peticion,
-                    alCompartir: () => setVista({ nombre: 'compartir', peticion }),
-                    alCambiarEstado: async (estado: EstadoPeticion) => {
-                      await cambiarEstado.mutateAsync({ id: peticion.id, estado });
-                      volver();
-                    },
-                    alEliminar: async (id: string) => {
-                      await eliminar.mutateAsync(id);
-                      volver();
-                    },
-                    avances: avances.data ?? [],
-                    sinAvances: cargaFallida(avances),
-                    anotando: anotar.isPending,
-                    alAnotarAvance: async (texto: string) => {
-                      // No se vuelve a la lista: anotar un avance es seguir en la
-                      // misma petición, no terminar con ella.
-                      await anotar.mutateAsync({ peticionId: peticion.id, texto });
-                    },
-                  })}
-            />
-          )}
-        </ConAdjuntos>
-      )}
+      {({ registro, aMedias }) => {
+        // Al marcarla como respondida se sigue en ella: lo que se abrió ya no es
+        // lo que hay.
+        const peticion = vista.peticion ?? registro;
+        return (
+          <ConAdjuntos
+            origen="prayer"
+            registroId={peticion?.id}
+            clave={vista.clave}
+            aMedias={aMedias}
+          >
+            {(conEllos) => (
+              <PantallaPeticion
+                {...conEllos}
+                guardando={guardar.isPending}
+                alGuardar={async (borrador: BorradorPeticion) => {
+                  await guardar.mutateAsync(borrador);
+                  // Lo nuevo queda arriba, y se vuelve a verlo.
+                  if (peticion === undefined) sitio.current = 0;
+                  volver();
+                }}
+                alCancelar={volver}
+                {...(peticion === undefined
+                  ? {}
+                  : {
+                      peticion,
+                      alCompartir: () => setVista({ nombre: 'compartir', peticion }),
+                      alCambiarEstado: async (estado: EstadoPeticion) => {
+                        const cambiada = await cambiarEstado.mutateAsync({
+                          id: peticion.id,
+                          estado,
+                        });
+                        // Es el momento de guardarla en el Memorial, si se quiere.
+                        if (cambiada?.estado === 'answered') abrir(cambiada);
+                        else volver();
+                      },
+                      recuerdo: (
+                        <BotonMemorial
+                          peticion={peticion}
+                          alAbrir={(memorial) =>
+                            setVista({ nombre: 'recordar', peticion, memorial })
+                          }
+                        />
+                      ),
+                      alEliminar: async (id: string) => {
+                        await eliminar.mutateAsync(id);
+                        volver();
+                      },
+                      avances: avances.data ?? [],
+                      sinAvances: cargaFallida(avances),
+                      anotando: anotar.isPending,
+                      alAnotarAvance: async (texto: string) => {
+                        // No se vuelve a la lista: anotar un avance es seguir en la
+                        // misma petición, no terminar con ella.
+                        await anotar.mutateAsync({ peticionId: peticion.id, texto });
+                      },
+                    })}
+              />
+            )}
+          </ConAdjuntos>
+        );
+      }}
     </FormularioAbierto>
   );
 }

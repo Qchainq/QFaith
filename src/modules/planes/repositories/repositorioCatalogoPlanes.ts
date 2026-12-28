@@ -104,15 +104,6 @@ export function crearRepositorioCatalogoPlanes(rest: ClienteRest) {
     return (await exigir(respuesta, 'leer:reading_plans')).map(aPlan);
   }
 
-  async function plan(id: string): Promise<Plan | null> {
-    const respuesta = await rest.peticion<FilaPlan>({
-      metodo: 'GET',
-      ruta: `/reading_plans?id=eq.${encodeURIComponent(id)}&select=${COL_PLAN}`,
-    });
-    const fila = (await exigir(respuesta, 'leer:reading_plans'))[0];
-    return fila === undefined ? null : aPlan(fila);
-  }
-
   /** Días de un plan, en orden. */
   async function dias(planId: string): Promise<readonly DiaPlan[]> {
     const respuesta = await rest.peticion<FilaDia>({
@@ -143,7 +134,7 @@ export function crearRepositorioCatalogoPlanes(rest: ClienteRest) {
     return (await exigir(respuesta, 'leer:reading_plans')).map(aPlan);
   }
 
-  return { planes, plan, dias, planesPorId };
+  return { planes, dias, planesPorId };
 }
 
 export type RepositorioCatalogoPlanes = ReturnType<typeof crearRepositorioCatalogoPlanes>;

@@ -10,6 +10,7 @@
 // mismo día y ninguno sabría cuál vale.
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
+import { ErrorApp } from '@shared/errores/erroresApp';
 import {
   abrirTextoOpcional,
   sobreQueConserva,
@@ -103,6 +104,15 @@ export function crearRepositorioPulso(dependencias: DependenciasRepositorioPulso
   async function guardar(borrador: BorradorPulso): Promise<Pulso> {
     const id = idDelDia(borrador.fecha);
     const nota = borrador.nota ?? '';
+    const contenido = esquemaContenidoPulso.safeParse({ nota });
+    if (!contenido.success) {
+      throw new ErrorApp({
+        codigo: 'PULSO_INVALIDO',
+        categoria: 'validacion',
+        claveMensaje: contenido.error.issues[0]?.message ?? 'errores.validacion',
+        puedeReintentarse: false,
+      });
+    }
     const previo = await obtenerVigente(almacen, TIPO_PULSO, id);
 
     const registro = await motor.registrarCambioLocal({
@@ -115,7 +125,7 @@ export function crearRepositorioPulso(dependencias: DependenciasRepositorioPulso
           cifrar({
             // Sin nota se cifra una nota vacía en lugar de omitir el sobre: así
             // el motor trata todas las filas igual y no hay dos formas de leerlas.
-            contenido: JSON.stringify(esquemaContenidoPulso.parse({ nota })),
+            contenido: JSON.stringify(contenido.data),
             clave: dependencias.clavePulso(),
             claveHash: dependencias.claveHash(),
             vinculo: vinculo(id),
