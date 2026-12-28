@@ -374,6 +374,7 @@
     "guardarAvance": "Guardar el avance"
   },
   "habitos": {
+    "abrirBiblia": "Abrir la Biblia",
     "titulo": "Hábitos",
     "descripcion": "Constancia, a tu ritmo. Aquí solo se anota lo que sí haces.",
     "nuevo": "Nuevo hábito",
@@ -474,6 +475,14 @@
   },
   "biblia": {
     "titulo": "Biblia",
+    "enlazar": {
+      "titulo": "Pasajes",
+      "campo": "Añadir un pasaje",
+      "ayuda": "Escríbelo como «Juan 3:16».",
+      "anadir": "Añadir {{pasaje}}",
+      "quitar": "Quitar {{pasaje}}",
+      "sinReconocer": "No sabemos qué pasaje es el que has escrito. Elígelo entre los que aparecen, escríbelo como «Juan 3:16» o bórralo."
+    },
     "buscar": "Buscar en la Biblia",
     "buscarQue": "Juan 3:16, una palabra, una nota…",
     "elegirTraduccion": "Elige una traducción",
@@ -482,6 +491,7 @@
     "cargandoLibros": "Abriendo la Biblia…",
     "cargandoCapitulo": "Cargando el capítulo…",
     "sinConexion": "Este capítulo no está descargado y ahora no hay conexión.",
+    "sinCapitulo": "Esta traducción no tiene este capítulo. Puedes elegir otra en la lista de libros.",
     "librosSinConexion": "Para ver los libros hace falta conexión, y ahora no hay.",
     "capitulo": "Capítulo {{numero}}",
     "capituloMarcado": "Capítulo {{numero}}, con marcador",
@@ -1105,7 +1115,16 @@
       "accionLarga": "Es demasiado largo para una sola acción.",
       "fechaInvalida": "Ese día no existe. Elígelo en el calendario."
     },
-    "deTuIglesia": "Sermones de tu iglesia"
+    "deTuIglesia": "Sermones de tu iglesia",
+    "enlace": {
+      "titulo": "Sermón",
+      "enlazar": "Enlazar un sermón",
+      "quitar": "Quitar el sermón",
+      "sinTitulo": "Un sermón",
+      "sinNota": "No se encuentra esa nota",
+      "ninguno": "Cuando tomes una nota de un sermón, podrás enlazarla aquí.",
+      "verMas": "Ver más"
+    }
   },
   "notificaciones": {
     "errores": {
@@ -1475,13 +1494,17 @@
       "started_at": "Empezado el",
       "current_day": "Día del plan",
       "day_number": "Día",
-      "mime_type": "Tipo"
+      "mime_type": "Tipo",
+      "pasajes": "Pasajes",
+      "sermon": "Sermón"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "De «{{titulo}}»",
     "si": "Sí",
     "no": "No",
     "sinPoner": "Sin poner",
+    "unSermon": "Uno de tu iglesia",
+    "unaNota": "Una nota tuya",
     "protegida": "Protegida con el Arca",
     "ilegible": "Este dispositivo no puede abrirlo."
   },

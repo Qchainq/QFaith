@@ -14,7 +14,8 @@ import { avisoGuardado } from '@shared/services/notificaciones/aviso';
 
 import { abrirContenido, type LlaveDeContenido } from './abrirContenido';
 import { esTipoDeContenido, type TipoContenido } from './catalogo';
-import type { Referencia } from './referencia';
+import { pasajesGuardados, type Referencia } from './referencia';
+import { sermonGuardado } from './sermonEnlazado';
 
 /** Cómo se enseña un dato. Con `opciones`, la clave donde están traducidas. */
 type Formato = 'fecha' | 'hora' | 'siNo' | 'numero' | { readonly opciones: string };
@@ -29,10 +30,15 @@ export interface Ficha {
   readonly identidad?: string;
   readonly pertenece?: { readonly campo: string; readonly tipo: TipoContenido };
   readonly datos: Readonly<Record<string, Formato>>;
+  /** Lo que se escribió lleva dentro qué se le ha enlazado. */
+  readonly conEnlace?: Enlace;
   /** Lo que se escribió lleva dentro cuándo se quiere un recordatorio. */
   readonly conAviso?: true;
   readonly internos: readonly string[];
 }
+
+/** Qué se enlaza. Es también el nombre del dato, y el del campo donde va. */
+type Enlace = 'pasajes' | 'sermon';
 
 const RANGO = ['verse_start', 'verse_end'] as const;
 const DEL_PASAJE = ['translation_id', 'book_code', 'chapter_number'] as const;
@@ -42,6 +48,7 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
     titulo: 'titulo',
     texto: 'cuerpo',
     lista: 'etiquetas',
+    conEnlace: 'sermon',
     datos: {
       entry_type: { opciones: 'diario.tipos' },
       entry_date: 'fecha',
@@ -53,6 +60,7 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
     titulo: 'titulo',
     texto: 'detalle',
     lista: 'personas',
+    conEnlace: 'pasajes',
     conAviso: true,
     datos: {
       status: { opciones: 'oracion.estados' },
@@ -196,6 +204,7 @@ export type ValorVisible =
   | { readonly clase: 'clave'; readonly clave: string; readonly siFalta: string }
   /** De la semana, de 1 a 7. Ninguno es cada día. */
   | { readonly clase: 'dias'; readonly dias: readonly number[] }
+  | { readonly clase: 'pasajes'; readonly pasajes: readonly Referencia[] }
   | { readonly clase: 'vacio' };
 
 export interface Dato {
@@ -213,6 +222,8 @@ export interface Descripcion {
   /** El dato que lo identifica, si no tiene título. */
   readonly identidad: Dato | null;
   readonly datos: readonly Dato[];
+  /** Lo que se le ha enlazado, si hay algo. También está entre los datos. */
+  readonly enlazado: Dato | null;
   /** Entrada en el Arca: no se enseña nada suyo en una lista. */
   readonly protegida: boolean;
 }
@@ -268,6 +279,30 @@ function datosDelAviso(contenido: Readonly<Record<string, unknown>>): readonly D
   ];
 }
 
+function loEnlazado(
+  enlace: Enlace | undefined,
+  contenido: Readonly<Record<string, unknown>>,
+): Dato | null {
+  if (enlace === 'pasajes') {
+    const pasajes = pasajesGuardados.parse(contenido.pasajes);
+    return pasajes.length === 0 ? null : { campo: enlace, valor: { clase: 'pasajes', pasajes } };
+  }
+  const sermon = enlace === 'sermon' ? sermonGuardado.parse(contenido.sermon) : null;
+  if (sermon === null) return null;
+  const titulo = 'titulo' in sermon ? sermon.titulo : '';
+  return {
+    campo: 'sermon',
+    valor:
+      titulo === ''
+        ? {
+            clase: 'clave',
+            clave: `contenido.${'notaId' in sermon ? 'unaNota' : 'unSermon'}`,
+            siFalta: '',
+          }
+        : { clase: 'literal', texto: titulo },
+  };
+}
+
 export function describirContenido(
   llave: LlaveDeContenido,
   registro: {
@@ -290,7 +325,9 @@ export function describirContenido(
   };
   const lista = ficha.lista === undefined ? undefined : contenido[ficha.lista];
 
+  const enlazado = loEnlazado(ficha.conEnlace, contenido);
   const datos: readonly Dato[] = [
+    ...(enlazado === null ? [] : [enlazado]),
     ...Object.entries(ficha.datos).map(([campo, formato]) => ({
       campo,
       valor: valorVisible(registro.metadatos[campo], formato),
@@ -311,6 +348,7 @@ export function describirContenido(
     referencia: referenciaDe(ficha, registro.metadatos),
     identidad: datos.find((dato) => dato.campo === ficha.identidad) ?? null,
     datos,
+    enlazado,
     protegida: registro.metadatos.is_ark_protected === true,
   };
 }
@@ -323,7 +361,9 @@ const LARGO_DEL_ROTULO = 80;
  * De lo protegido con el Arca no se dice nada: en una lista se ve sin haberlo
  * abierto.
  */
-export function rotuloDe(descripcion: Descripcion): string | null {
+export function rotuloDe(
+  descripcion: Pick<Descripcion, 'titulo' | 'texto' | 'protegida'>,
+): string | null {
   if (descripcion.protegida) return null;
   const primeraLinea = descripcion.texto.split('\n', 1)[0]?.trim() ?? '';
   const rotulo = descripcion.titulo || primeraLinea;

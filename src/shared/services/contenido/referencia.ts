@@ -1,12 +1,32 @@
 import type { TFunction } from 'i18next';
+import { z } from 'zod';
+
+const numero = z.number().int().positive();
+export const esquemaReferencia = z.object({
+  libro: z.string().min(1).max(20),
+  capitulo: numero,
+  versiculoInicio: numero.nullable(),
+  versiculoFin: numero.nullable(),
+});
 
 /** Un pasaje de la Biblia. El libro va con su código: `JHN`, `PSA`. */
-export interface Referencia {
-  readonly libro: string;
-  readonly capitulo: number;
-  readonly versiculoInicio: number | null;
-  readonly versiculoFin: number | null;
-}
+export type Referencia = Readonly<z.infer<typeof esquemaReferencia>>;
+
+export const MAXIMO_DE_PASAJES = 20;
+
+/**
+ * Los que lleva algo ya guardado. Lo de antes de que se pudieran enlazar no tiene, y uno
+ * que no se entienda no deja sin abrir lo demás.
+ */
+export const pasajesGuardados = z.array(esquemaReferencia).catch([]);
+
+/** Dos iguales son el mismo pasaje. */
+export const claveDeReferencia = ({
+  libro,
+  capitulo,
+  versiculoInicio,
+  versiculoFin,
+}: Referencia): string => [libro, capitulo, versiculoInicio, versiculoFin].join(':');
 
 /**
  * El nombre de un libro por su código: «Juan».

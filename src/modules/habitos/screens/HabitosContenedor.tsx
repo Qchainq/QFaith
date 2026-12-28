@@ -40,9 +40,14 @@ export interface PropsHabitosContenedor {
   readonly porSeguir?: PorSeguir | undefined;
   /** El hábito del aviso que se ha tocado, si se ha llegado así. */
   readonly delAviso?: string | null;
+  readonly alAbrirBiblia?: () => void;
 }
 
-export function HabitosContenedor({ porSeguir, delAviso = null }: PropsHabitosContenedor = {}) {
+export function HabitosContenedor({
+  porSeguir,
+  delAviso = null,
+  alAbrirBiblia,
+}: PropsHabitosContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
   const sitio = useRef(0);
@@ -90,6 +95,7 @@ export function HabitosContenedor({ porSeguir, delAviso = null }: PropsHabitosCo
           alAlternarDia={(fecha) => alternar.mutate({ habitoId: habito.id, fecha })}
           alEditar={() => abrir({ nombre: 'formulario', clave: habito.id, habito })}
           alVolver={aLaLista}
+          alAbrirBiblia={alAbrirBiblia}
         />
       );
     }

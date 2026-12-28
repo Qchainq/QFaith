@@ -12,6 +12,7 @@ import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
+import type { Referencia } from '@shared/services/contenido/referencia';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
 import {
@@ -65,12 +66,15 @@ export interface PropsSermonesContenedor {
   readonly porSeguir?: PorSeguir | undefined;
   /** Vuelve a donde se estaba antes de abrirlo. */
   readonly alRegresar?: () => void;
+  /** Abre un pasaje en la Biblia. */
+  readonly alLeer?: (pasaje: Referencia) => void;
 }
 
 export function SermonesContenedor({
   repositorioIglesia,
   porSeguir,
   alRegresar,
+  alLeer,
 }: PropsSermonesContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
@@ -222,6 +226,7 @@ export function SermonesContenedor({
         abrir({ nombre: 'accion', clave: claveDeAccion(accion.id), accion })
       }
       alAlternarHecha={(id) => alternar.mutate(id)}
+      alLeer={alLeer}
     />
   );
 }

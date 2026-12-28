@@ -218,6 +218,28 @@ describe('las dos versiones dicen cosas distintas', () => {
   });
 });
 
+it('si solo cambian los pasajes enlazados se ven, y se pueden conservar las dos', async () => {
+  const con = (libro: string) => ({
+    titulo: 'Por el viaje',
+    pasajes: [{ libro, capitulo: 3, versiculoInicio: 16, versiculoFin: null }],
+  });
+  await movil.escribir('prayers', { titulo: 'Por el viaje' }, PETICION);
+  await movil.motor.sincronizar();
+  await chocar(
+    () => tableta.escribir('prayers', con('JHN'), PETICION),
+    () => movil.escribir('prayers', con('REV'), PETICION),
+  );
+  montar();
+  await pulsar('Ver las dos versiones');
+
+  expect(await screen.findByText('Pasajes: Juan 3:16')).toBeTruthy();
+  expect(screen.getByText('Pasajes: Apocalipsis 3:16')).toBeTruthy();
+  // Son algo que la persona puso: elegir una es perder la otra.
+  await pulsar('Conservar las dos');
+  expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+  expect(await movil.titulos('prayers')).toEqual(['Por el viaje', 'Por el viaje']);
+});
+
 it('si no se puede guardar la decisión, se dice y siguen las dos', async () => {
   await chocarEnElTexto();
   jest.spyOn(movil.sincronizacion.motor, 'resolverConflicto').mockRejectedValue(new Error('disco'));

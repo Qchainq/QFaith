@@ -374,6 +374,7 @@
     "guardarAvance": "Save update"
   },
   "habitos": {
+    "abrirBiblia": "Open the Bible",
     "titulo": "Habits",
     "descripcion": "Steadiness, at your own pace. Only what you do gets recorded here.",
     "nuevo": "New habit",
@@ -474,6 +475,14 @@
   },
   "biblia": {
     "titulo": "Bible",
+    "enlazar": {
+      "titulo": "Passages",
+      "campo": "Add a passage",
+      "ayuda": "Write it like “John 3:16”.",
+      "anadir": "Add {{pasaje}}",
+      "quitar": "Remove {{pasaje}}",
+      "sinReconocer": "We can’t tell which passage you’ve written. Choose one of those shown, write it like “John 3:16”, or clear it."
+    },
     "buscar": "Search the Bible",
     "buscarQue": "John 3:16, a word, a note…",
     "elegirTraduccion": "Choose a translation",
@@ -482,6 +491,7 @@
     "cargandoLibros": "Opening the Bible…",
     "cargandoCapitulo": "Loading the chapter…",
     "sinConexion": "This chapter isn't downloaded and you're offline right now.",
+    "sinCapitulo": "This translation doesn’t have this chapter. You can choose another from the list of books.",
     "librosSinConexion": "Seeing the books needs a connection, and there isn't one right now.",
     "capitulo": "Chapter {{numero}}",
     "capituloMarcado": "Chapter {{numero}}, bookmarked",
@@ -1105,7 +1115,16 @@
       "accionLarga": "That's too long for a single action.",
       "fechaInvalida": "That day does not exist. Choose it in the calendar."
     },
-    "deTuIglesia": "Your church's sermons"
+    "deTuIglesia": "Your church's sermons",
+    "enlace": {
+      "titulo": "Sermon",
+      "enlazar": "Link a sermon",
+      "quitar": "Remove the sermon",
+      "sinTitulo": "A sermon",
+      "sinNota": "That note can’t be found",
+      "ninguno": "Once you take a note on a sermon, you can link it here.",
+      "verMas": "See more"
+    }
   },
   "notificaciones": {
     "errores": {
@@ -1475,13 +1494,17 @@
       "started_at": "Started on",
       "current_day": "Plan day",
       "day_number": "Day",
-      "mime_type": "Type"
+      "mime_type": "Type",
+      "pasajes": "Passages",
+      "sermon": "Sermon"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "From “{{titulo}}”",
     "si": "Yes",
     "no": "No",
     "sinPoner": "Not set",
+    "unSermon": "One from your church",
+    "unaNota": "One of your notes",
     "protegida": "Protected with the Ark",
     "ilegible": "This device can’t open it."
   },

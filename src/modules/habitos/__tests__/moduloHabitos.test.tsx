@@ -63,6 +63,7 @@ beforeEach(async () => {
   });
 });
 
+const alAbrirBiblia = jest.fn();
 function montar(delAviso: string | null = null) {
   return renderizar(
     <ProveedorSincronizacion
@@ -71,7 +72,7 @@ function montar(delAviso: string | null = null) {
       construir={async () => sincronizacion}
     >
       <ProveedorNotificaciones servicio={crearServicioNotificaciones(avisos.puerto)}>
-        <HabitosContenedor delAviso={delAviso} />
+        <HabitosContenedor delAviso={delAviso} alAbrirBiblia={alAbrirBiblia} />
       </ProveedorNotificaciones>
     </ProveedorSincronizacion>,
   );
@@ -170,6 +171,17 @@ describe('los días que se hizo', () => {
     fireEvent.press(await screen.findByRole('button', { name: 'Leer' }));
     await screen.findByRole('button', { name: HOY });
   };
+
+  it('desde uno de lectura se abre la Biblia, y desde los demás no se ofrece', async () => {
+    await abrirLeer();
+    expect(screen.queryByRole('button', { name: 'Abrir la Biblia' })).toBeNull();
+
+    tocar('Editar hábito');
+    fireEvent.press(await screen.findByRole('button', { name: 'Categoría: Lectura' }));
+    tocar('Guardar');
+    fireEvent.press(await screen.findByRole('button', { name: 'Abrir la Biblia' }));
+    expect(alAbrirBiblia).toHaveBeenCalledTimes(1);
+  });
 
   it('sin ninguno, ni un cero', async () => {
     await abrirLeer();

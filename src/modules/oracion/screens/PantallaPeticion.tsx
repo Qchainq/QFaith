@@ -10,6 +10,8 @@ import {
   useAnotarQueHayAdjuntos,
   type AdjuntosDelFormulario,
 } from '@modules/archivos/hooks/useAdjuntosDelFormulario';
+import { SeccionPasajes } from '@modules/biblia/components/SeccionPasajes';
+import { pasajesAlGuardar } from '@modules/biblia/use-cases/enlazarPasajes';
 import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
 import { useFormulario } from '@modules/borradores/hooks/useFormulario';
 import type { AMedias } from '@modules/borradores/models/borrador';
@@ -32,6 +34,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { useIntento, type CargaFallida } from '@shared/errores/fallos';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
+import type { Referencia } from '@shared/services/contenido/referencia';
 
 import {
   CATEGORIAS_PETICION,
@@ -70,6 +73,8 @@ export interface PropsPantallaPeticion {
   readonly sinAvances?: CargaFallida | null;
   readonly alAnotarAvance?: (texto: string) => Promise<void>;
   readonly anotando?: boolean;
+  /** Abre un pasaje en la Biblia. */
+  readonly alLeer?: ((pasaje: Referencia) => void) | undefined;
 }
 
 const separarPersonas = (texto: string): string[] =>
@@ -94,6 +99,7 @@ export function PantallaPeticion({
   sinAvances = null,
   alAnotarAvance,
   anotando = false,
+  alLeer,
 }: PropsPantallaPeticion) {
   const { t } = useTranslation();
   const legible = useFechaLegible();
@@ -111,6 +117,8 @@ export function PantallaPeticion({
       categoria: peticion?.categoria ?? null,
       avance: '',
       aviso: comoSeEscribe(peticion?.aviso ?? null),
+      pasajes: peticion?.pasajes ?? [],
+      pasaje: '',
     },
     esNuevo: esNueva,
     aMedias,
@@ -131,6 +139,7 @@ export function PantallaPeticion({
     intentar(async () => {
       // Antes que nada: si falta algo, no se guarda ni una parte.
       const cambioDeAviso = conAviso ? { aviso: avisoParaGuardar(aviso) } : {};
+      const pasajes = pasajesAlGuardar(t, valores);
       // Un avance escrito sin pulsar su botón también es de aquí: guardar cierra
       // la pantalla, y se perdería.
       if (avance.trim().length > 0 && alAnotarAvance !== undefined) {
@@ -143,6 +152,7 @@ export function PantallaPeticion({
         detalle,
         personas: separarPersonas(personas),
         categoria,
+        pasajes,
         ...cambioDeAviso,
       });
       await descartar();
@@ -201,6 +211,8 @@ export function PantallaPeticion({
           valor={categoria}
           alElegir={(elegida) => cambiar({ categoria: elegida })}
         />
+
+        <SeccionPasajes escritos={valores} alCambiar={cambiar} alLeer={alLeer} />
 
         {conAviso ? (
           <SeccionAviso

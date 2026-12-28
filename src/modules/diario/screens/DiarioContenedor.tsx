@@ -10,6 +10,7 @@ import { ConAdjuntos } from '@modules/archivos/components/ConAdjuntos';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
+import { EnlaceASermon } from '@modules/sermones/components/EnlaceASermon';
 import { PuertaDelArca } from '@shared/components/PuertaDelArca';
 import type { PorSeguir } from '@shared/navigation/tipos';
 
@@ -33,9 +34,16 @@ export interface PropsDiarioContenedor {
   /** Vuelve a donde se estaba antes de abrirlo. */
   readonly alRegresar?: () => void;
   readonly alBuscar?: () => void;
+  /** Abre una nota de sermón o, sin ella, los sermones. Al volver se sigue aquí. */
+  readonly alAbrirSermon?: (notaId: string | null) => void;
 }
 
-export function DiarioContenedor({ porSeguir, alRegresar, alBuscar }: PropsDiarioContenedor = {}) {
+export function DiarioContenedor({
+  porSeguir,
+  alRegresar,
+  alBuscar,
+  alAbrirSermon,
+}: PropsDiarioContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
   const [filtro, setFiltro] = useState<Filtro | null>(null);
@@ -106,6 +114,7 @@ export function DiarioContenedor({ porSeguir, alRegresar, alBuscar }: PropsDiari
                 // Mirando un día, lo nuevo es de ese día.
                 dia={filtro?.por === 'dia' ? filtro.dia : undefined}
                 guardando={guardar.isPending}
+                sermon={(enlace) => <EnlaceASermon {...enlace} alAbrir={alAbrirSermon} />}
                 alGuardar={async (borrador: BorradorEntrada) => {
                   await guardar.mutateAsync(borrador);
                   // A lo nuevo se vuelve para verlo: queda arriba, y no puede taparlo el filtro.

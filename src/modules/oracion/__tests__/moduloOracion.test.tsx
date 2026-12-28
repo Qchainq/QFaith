@@ -74,10 +74,13 @@ beforeEach(async () => {
 // Siempre la misma: con otra, el proveedor empezaría de cero.
 const construir = async () => sincronizacion;
 
+const alLeer = jest.fn();
+beforeEach(() => alLeer.mockClear());
+
 const modulo = (porSeguir?: PorSeguir) => (
   <ProveedorSincronizacion usuarioId={USUARIO} dispositivoId="dispositivo-1" construir={construir}>
     <ProveedorNotificaciones servicio={crearServicioNotificaciones(telefono.puerto)}>
-      <OracionContenedor porSeguir={porSeguir} />
+      <OracionContenedor porSeguir={porSeguir} alLeer={alLeer} />
     </ProveedorNotificaciones>
   </ProveedorSincronizacion>
 );
@@ -303,6 +306,79 @@ describe('vida de una petición', () => {
 //
 // Sin ellos, una oración respondida es un interruptor. Con ellos es una
 // historia, y es lo que después da sentido a un memorial.
+describe('pasajes de la Biblia', () => {
+  const JUAN = { libro: 'JHN', capitulo: 3, versiculoInicio: 16, versiculoFin: null };
+  const boton = (name: string) => screen.queryByRole('button', { name });
+  const pulsar = async (name: string) =>
+    void fireEvent.press(await screen.findByRole('button', { name }));
+  const apuntar = async (texto: string) =>
+    void fireEvent.changeText(await screen.findByLabelText('Añadir un pasaje'), texto);
+  const nueva = async () => {
+    montar();
+    await pulsar('Nueva petición');
+    fireEvent.changeText(await screen.findByLabelText(/Por qué quieres orar/), 'Por el viaje');
+  };
+  const abrirla = async () => {
+    await pulsar('Por el viaje');
+    await screen.findByLabelText('Añadir un pasaje');
+  };
+
+  it('se ofrece el que se escribe, y al añadirlo se puede leer', async () => {
+    await nueva();
+    await apuntar('juan 3:16');
+    await pulsar('Añadir Juan 3:16');
+
+    expect(screen.getByLabelText('Añadir un pasaje').props.value).toBe('');
+    await pulsar('Juan 3:16');
+    expect(alLeer).toHaveBeenCalledWith(JUAN);
+    // Lo escrito sigue ahí para cuando se vuelva.
+    expect(screen.getByLabelText(/Por qué quieres orar/).props.value).toBe('Por el viaje');
+
+    await apuntar('juan 3:16');
+    expect(boton('Añadir Juan 3:16')).toBeNull();
+    await apuntar('');
+    await pulsar('Guardar');
+    await abrirla();
+    expect(boton('Juan 3:16')).toBeTruthy();
+
+    await pulsar('Quitar Juan 3:16');
+    await pulsar('Guardar');
+    await abrirla();
+    expect(boton('Juan 3:16')).toBeNull();
+  });
+
+  it('con la tecla de aceptar se añade, si solo puede ser uno', async () => {
+    await nueva();
+    const aceptar = () =>
+      fireEvent(screen.getByLabelText('Añadir un pasaje'), 'submitEditing', { nativeEvent: {} });
+    await apuntar('ju 1');
+    aceptar();
+    expect(boton('Quitar Juan 1')).toBeNull();
+    expect(boton('Añadir Judas 1')).toBeTruthy();
+    await apuntar('juan 1');
+    aceptar();
+    expect(await screen.findByRole('button', { name: 'Quitar Juan 1' })).toBeTruthy();
+  });
+
+  it('el que se escribió sin añadirlo se guarda igual', async () => {
+    await nueva();
+    await apuntar('Juan 3:16');
+    await pulsar('Guardar');
+    await abrirla();
+    expect(boton('Juan 3:16')).toBeTruthy();
+  });
+
+  it('si no se sabe cuál es, se dice y no se pierde nada', async () => {
+    await nueva();
+    await apuntar('el del domingo');
+    await pulsar('Guardar');
+
+    expect(await screen.findByText(/No sabemos qué pasaje es/)).toBeTruthy();
+    expect(screen.getByLabelText('Añadir un pasaje').props.value).toBe('el del domingo');
+    expect(screen.getByLabelText(/Por qué quieres orar/).props.value).toBe('Por el viaje');
+  });
+});
+
 describe('avances de una petición', () => {
   const abrir = async (titulo: string) => {
     await escribirPeticion(titulo);

@@ -71,8 +71,8 @@ export interface Rechazado {
 
 export type PorDecidir = DosVersiones | Rechazado;
 
-const loEscrito = ({ titulo, texto, lista }: Descripcion): string =>
-  JSON.stringify([titulo, texto, lista]);
+const loEscrito = ({ titulo, texto, lista, enlazado }: Descripcion): string =>
+  JSON.stringify([titulo, texto, lista, enlazado]);
 
 const mismoDato = (uno: Dato, otro: Dato | undefined): boolean =>
   JSON.stringify(uno.valor) === JSON.stringify(otro?.valor);

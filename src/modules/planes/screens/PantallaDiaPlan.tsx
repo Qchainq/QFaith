@@ -9,6 +9,7 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { FilasDePasajes } from '@modules/biblia/components/FilasDePasajes';
 import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
 import { useFormulario } from '@modules/borradores/hooks/useFormulario';
 import type { AMedias } from '@modules/borradores/models/borrador';
@@ -22,10 +23,9 @@ import { Insignia } from '@shared/components/Insignia';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { PunteoDorado } from '@shared/components/PunteoDorado';
 import { Seccion } from '@shared/components/Seccion';
-import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useIntento } from '@shared/errores/fallos';
-import { referenciaLegible } from '@shared/services/contenido/referencia';
+import type { Referencia } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import {
@@ -52,6 +52,8 @@ export interface PropsPantallaDiaPlan {
   readonly alAnterior: (() => void) | null;
   readonly alSiguiente: (() => void) | null;
   readonly alVolver: () => void;
+  /** Abre un pasaje en la Biblia. */
+  readonly alLeer?: ((pasaje: Referencia) => void) | undefined;
 }
 
 /**
@@ -70,6 +72,7 @@ export function PantallaDiaPlan({
   alAnterior,
   alSiguiente,
   alVolver,
+  alLeer,
 }: PropsPantallaDiaPlan) {
   const { t } = useTranslation();
   const tema = useTema();
@@ -134,25 +137,19 @@ export function PantallaDiaPlan({
         ) : (
           <>
             {dia.referencias.length > 0 && (
-              <Superficie separacion="xs">
-                <Texto nivel="etiqueta" tono="secundario">
-                  {t(yaLeido ? 'planes.lecturaDelDia' : 'planes.pasajes')}
-                </Texto>
-                {dia.referencias
-                  .map(({ libro, capitulo, versiculoInicial, versiculoFinal }) =>
-                    referenciaLegible(t, {
+              <Seccion titulo={t(yaLeido ? 'planes.lecturaDelDia' : 'planes.pasajes')}>
+                <FilasDePasajes
+                  pasajes={dia.referencias.map(
+                    ({ libro, capitulo, versiculoInicial, versiculoFinal }) => ({
                       libro,
                       capitulo,
                       versiculoInicio: versiculoInicial ?? null,
                       versiculoFin: versiculoFinal ?? null,
                     }),
-                  )
-                  .map((lectura) => (
-                    <Texto key={lectura} nivel="subtitulo" espiritual>
-                      {lectura}
-                    </Texto>
-                  ))}
-              </Superficie>
+                  )}
+                  alLeer={alLeer}
+                />
+              </Seccion>
             )}
 
             {dia.contenido.length > 0 && <Texto>{dia.contenido}</Texto>}

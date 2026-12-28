@@ -1,30 +1,60 @@
 // Una línea que lleva a otra pantalla o hace algo, dentro de un `GrupoFilas`.
+import { View } from 'react-native';
+
 import { Icono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Renglon, type PropsRenglon } from '@shared/components/Renglon';
 import { useTema } from '@shared/theme/ProveedorTema';
+import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
 export interface PropsFila extends PropsRenglon {
-  readonly alPulsar: () => void;
+  /** Sin esto solo se lee. */
+  readonly alPulsar?: () => void;
+  /** Un aspa al final, para quitarla de donde está. */
+  readonly quitar?: { readonly nombre: string; readonly alPulsar: () => void };
   readonly deshabilitada?: boolean;
 }
 
-export function Fila({ alPulsar, deshabilitada = false, ...renglon }: PropsFila) {
+export function Fila({ alPulsar, quitar, deshabilitada = false, ...renglon }: PropsFila) {
   const tema = useTema();
+  const cuerpo =
+    alPulsar === undefined ? (
+      <View style={{ flex: quitar === undefined ? undefined : 1 }}>
+        <Renglon {...renglon} />
+      </View>
+    ) : (
+      <Pulsable
+        onPress={alPulsar}
+        disabled={deshabilitada}
+        accessibilityLabel={renglon.titulo}
+        accessibilityState={{ disabled: deshabilitada }}
+        // Un nombre que se tapa al leerlo entero no ayuda: el detalle va aparte.
+        {...(renglon.detalle === undefined ? {} : { accessibilityHint: renglon.detalle })}
+        estiloInterior={{ opacity: deshabilitada ? 0.5 : 1 }}
+        {...(quitar === undefined ? {} : { estilo: { flex: 1 } })}
+      >
+        <Renglon
+          {...renglon}
+          fin={renglon.fin ?? <Icono nombre="seguir" color={tema.colores.textoTenue} tamano={20} />}
+        />
+      </Pulsable>
+    );
+  if (quitar === undefined) return cuerpo;
   return (
-    <Pulsable
-      onPress={alPulsar}
-      disabled={deshabilitada}
-      accessibilityLabel={renglon.titulo}
-      accessibilityState={{ disabled: deshabilitada }}
-      // Un nombre que se tapa al leerlo entero no ayuda: el detalle va aparte.
-      {...(renglon.detalle === undefined ? {} : { accessibilityHint: renglon.detalle })}
-      estiloInterior={{ opacity: deshabilitada ? 0.5 : 1 }}
-    >
-      <Renglon
-        {...renglon}
-        fin={renglon.fin ?? <Icono nombre="seguir" color={tema.colores.textoTenue} tamano={20} />}
-      />
-    </Pulsable>
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      {cuerpo}
+      <Pulsable
+        onPress={quitar.alPulsar}
+        accessibilityLabel={quitar.nombre}
+        estiloInterior={{
+          minHeight: AREA_TACTIL_MINIMA,
+          minWidth: AREA_TACTIL_MINIMA,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icono nombre="cerrar" color={tema.colores.textoTenue} tamano={18} />
+      </Pulsable>
+    </View>
   );
 }

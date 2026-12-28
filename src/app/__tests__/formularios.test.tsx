@@ -40,6 +40,7 @@ const PETICION: Peticion = {
   estado: 'active',
   categoria: null,
   aviso: null,
+  pasajes: [],
   respondidaEn: null,
   archivadaEn: null,
   creadaEn: '2026-08-03T10:00:00.000Z',

@@ -37,7 +37,8 @@ export type InicioParamList = {
 
 export type PestanasParamList = {
   Inicio: NavigatorScreenParams<InicioParamList> | undefined;
-  Biblia: ParametrosDeEscritura | undefined;
+  /** `volverA`: la pestaña a la que se vuelve al cerrarlo, si no es la de Inicio. */
+  Biblia: (ParametrosDeEscritura & { readonly volverA?: 'Oracion' }) | undefined;
   Oracion: ParametrosDeEscritura | undefined;
   IA: undefined;
   Perfil: undefined;

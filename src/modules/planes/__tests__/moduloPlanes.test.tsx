@@ -101,6 +101,7 @@ beforeEach(async () => {
   }));
 });
 
+const alLeer = jest.fn();
 const montar = (porSeguir?: PorSeguir, alRegresar: () => void = () => undefined) =>
   renderizar(
     <ProveedorSincronizacion
@@ -109,7 +110,7 @@ const montar = (porSeguir?: PorSeguir, alRegresar: () => void = () => undefined)
       construir={async () => sincronizacion}
       sincronizarEnSegundoPlano={false}
     >
-      <PlanesContenedor porSeguir={porSeguir} alRegresar={alRegresar} />
+      <PlanesContenedor porSeguir={porSeguir} alRegresar={alRegresar} alLeer={alLeer} />
     </ProveedorSincronizacion>,
   );
 
@@ -201,6 +202,22 @@ describe('leer un día', () => {
     expect(screen.getByText('Mateo 6:25-34')).toBeTruthy();
     expect(await screen.findByText('Texto del día 1.')).toBeTruthy();
     expect(await screen.findByText('¿Qué te preocupa hoy?')).toBeTruthy();
+  });
+
+  it('sus pasajes se pueden leer en la Biblia, sin perder lo escrito', async () => {
+    montar();
+    await pulsar('Empezar este plan');
+    await pulsar('Continuar');
+    fireEvent.changeText(await screen.findByLabelText(/Qué te ha dicho hoy/), 'A medias');
+    await pulsar('Mateo 6:25-34');
+
+    expect(alLeer).toHaveBeenLastCalledWith({
+      libro: 'MAT',
+      capitulo: 6,
+      versiculoInicio: 25,
+      versiculoFin: 34,
+    });
+    expect(screen.getByLabelText(/Qué te ha dicho hoy/).props.value).toBe('A medias');
   });
 
   it('dice que la reflexión es opcional', async () => {

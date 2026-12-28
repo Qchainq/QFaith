@@ -15,7 +15,7 @@ import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidor
 
 import { TAMANO_PAGINA } from '@shared/database/paginacion';
 
-import type { EntradaEnLista } from '../models/entradaDiario';
+import { esquemaContenidoPrivado, type EntradaEnLista } from '../models/entradaDiario';
 import { crearRepositorioDiario, TIPO_ENTIDAD } from '../repositories/repositorioDiario';
 
 const USUARIO = 'usuario-1';
@@ -126,6 +126,40 @@ describe('guardar', () => {
     expect(editada.id).toBe(original.id);
     expect(editada.cuerpo).toBe('Texto corregido.');
     expect((await repositorio.listar()).entradas).toHaveLength(1);
+  });
+});
+
+describe('el sermón del que habla', () => {
+  const SERMON = { sermonId: 'sermon-1', titulo: 'Sobre el perdón' };
+
+  it('va dentro del sobre: a qué iglesia va alguien no lo sabe el servidor', async () => {
+    const { repositorio, almacen } = montar();
+    const { id } = await repositorio.guardar({ ...BORRADOR, sermon: SERMON });
+
+    const crudo = JSON.stringify(await almacen.obtener(TIPO_ENTIDAD, id));
+    expect(crudo).not.toContain('sermon-1');
+    expect(crudo).not.toContain('perdón');
+    expect((await repositorio.obtener(id))?.sermon).toEqual(SERMON);
+  });
+
+  it('guardar sin mencionarlo lo deja, y con `null` se quita', async () => {
+    const { repositorio } = montar();
+    const { id } = await repositorio.guardar({ ...BORRADOR, sermon: { notaId: 'nota-1' } });
+
+    expect((await repositorio.guardar({ ...BORRADOR, id })).sermon).toEqual({ notaId: 'nota-1' });
+    expect((await repositorio.guardar({ ...BORRADOR, id, sermon: null })).sermon).toBeNull();
+    expect((await repositorio.obtener(id))?.sermon).toBeNull();
+  });
+
+  it.each([
+    ['no lo trae', undefined],
+    ['no se entiende', { otraCosa: 1 }],
+  ])('si lo guardado %s, la entrada se abre sin él', (_caso, sermon) => {
+    const escrito = { titulo: 'Hoy', cuerpo: 'Texto', etiquetas: [] };
+    expect(esquemaContenidoPrivado.parse({ ...escrito, sermon })).toEqual({
+      ...escrito,
+      sermon: null,
+    });
   });
 });
 

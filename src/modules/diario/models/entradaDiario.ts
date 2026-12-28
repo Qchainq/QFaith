@@ -7,6 +7,7 @@
 import { z } from 'zod';
 
 import { CAMPOS_DE_ADJUNTOS } from '@modules/archivos/models/formulario';
+import { sermonGuardado, type SermonEnlazado } from '@shared/services/contenido/sermonEnlazado';
 
 /** Tipos del Documento 11. Coinciden con el enum `journal_type` del esquema. */
 export const TIPOS_ENTRADA = [
@@ -31,6 +32,7 @@ export const esquemaContenidoPrivado = z.object({
   titulo: z.string().max(200),
   cuerpo: z.string(),
   etiquetas: z.array(z.string().max(60)).max(20),
+  sermon: sermonGuardado,
 });
 
 export type ContenidoPrivado = z.infer<typeof esquemaContenidoPrivado>;
@@ -69,13 +71,15 @@ export interface EntradaCerrada {
 export type EntradaEnLista = EntradaDiario | EntradaCerrada;
 
 /** Datos que la pantalla entrega para crear o modificar una entrada. */
-export interface BorradorEntrada extends ContenidoPrivado {
+export interface BorradorEntrada extends Omit<ContenidoPrivado, 'sermon'> {
   /** El que ya tiene, o con el que se quiere guardar. Sin él, se le da uno. */
   readonly id?: string;
   readonly tipo: TipoEntrada;
   readonly fecha: string;
   readonly esFavorita?: boolean;
   readonly protegidaConArca?: boolean;
+  /** `null` lo quita. Sin decirlo, se queda el que estaba. */
+  readonly sermon?: SermonEnlazado | null;
 }
 
 /**
@@ -91,6 +95,7 @@ export const esquemaFormularioEntrada = z.object({
   fecha: z.string(),
   // Los borradores de antes de que se pudiera elegir no lo llevan.
   enArca: z.boolean().default(false),
+  sermon: sermonGuardado,
   ...CAMPOS_DE_ADJUNTOS,
 });
 

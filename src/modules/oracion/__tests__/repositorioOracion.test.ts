@@ -11,7 +11,7 @@ import * as cifrado from '@shared/services/crypto/servicioCriptografia';
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 
-import { esquemaContenidoPeticion } from '../models/peticion';
+import { esquemaContenidoPeticion, esquemaFormularioPeticion } from '../models/peticion';
 import {
   crearRepositorioOracion,
   TIPO_AVANCE,
@@ -240,7 +240,52 @@ describe('el recordatorio', () => {
       personas: [],
       ...(aviso === undefined ? {} : { aviso }),
     });
-    expect(leida).toEqual({ titulo: 'Por el viaje', detalle: '', personas: [], aviso: null });
+    expect(leida.aviso).toBeNull();
+    expect(leida.titulo).toBe('Por el viaje');
+  });
+});
+
+describe('los pasajes enlazados', () => {
+  const PASAJE = { libro: 'JHN', capitulo: 3, versiculoInicio: 16, versiculoFin: null };
+
+  it('van dentro del sobre: lo que alguien lee al orar dice por qué ora', async () => {
+    const { repositorio, almacen } = montar();
+    const { id } = await repositorio.guardar({ ...BORRADOR, pasajes: [PASAJE] });
+
+    expect(JSON.stringify(await almacen.obtener(TIPO_PETICION, id))).not.toContain('JHN');
+    expect((await repositorio.obtener(id))?.pasajes).toEqual([PASAJE]);
+  });
+
+  it('guardar sin mencionarlos los deja; una lista vacía los quita', async () => {
+    const { repositorio } = montar();
+    const { id } = await repositorio.guardar({ ...BORRADOR, pasajes: [PASAJE] });
+
+    expect((await repositorio.guardar({ ...BORRADOR, id })).pasajes).toEqual([PASAJE]);
+    await repositorio.cambiarEstado(id, 'answered');
+    expect((await repositorio.obtener(id))?.pasajes).toEqual([PASAJE]);
+    expect((await repositorio.guardar({ ...BORRADOR, id, pasajes: [] })).pasajes).toEqual([]);
+  });
+
+  it.each([
+    ['no los trae', undefined],
+    ['no se entienden', [{ libro: 'JHN', capitulo: 'tres' }]],
+  ])('si lo guardado %s, la petición se abre sin ellos', (_caso, pasajes) => {
+    const escrito = { titulo: 'Por el viaje', detalle: '', personas: [], aviso: null };
+    expect(esquemaContenidoPeticion.parse({ ...escrito, pasajes })).toEqual({
+      ...escrito,
+      pasajes: [],
+    });
+  });
+
+  it('un borrador de antes de que se pudieran enlazar se sigue abriendo', () => {
+    const { pasajes, pasaje } = esquemaFormularioPeticion.parse({
+      titulo: 'Por el viaje',
+      detalle: '',
+      personas: '',
+      categoria: null,
+      avance: '',
+    });
+    expect({ pasajes, pasaje }).toEqual({ pasajes: [], pasaje: '' });
   });
 });
 

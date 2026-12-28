@@ -31,6 +31,8 @@ export interface PropsPantallaDetalleHabito {
   readonly alAlternarDia: (dia: string) => void;
   readonly alEditar: () => void;
   readonly alVolver: () => void;
+  /** Se ofrece en los de lectura. */
+  readonly alAbrirBiblia?: (() => void) | undefined;
 }
 
 export function PantallaDetalleHabito({
@@ -42,6 +44,7 @@ export function PantallaDetalleHabito({
   alAlternarDia,
   alEditar,
   alVolver,
+  alAbrirBiblia,
 }: PropsPantallaDetalleHabito) {
   const { t } = useTranslation();
   const tema = useTema();
@@ -86,6 +89,14 @@ export function PantallaDetalleHabito({
             </View>
           </View>
           {habito.descripcion.length === 0 ? null : <Texto>{habito.descripcion}</Texto>}
+          {alAbrirBiblia === undefined || habito.categoria !== 'lectura' ? null : (
+            <Boton
+              variante="secundario"
+              icono="biblia"
+              etiqueta={t('habitos.abrirBiblia')}
+              onPress={alAbrirBiblia}
+            />
+          )}
           <Boton variante="secundario" etiqueta={t('habitos.editar')} onPress={alEditar} />
         </Superficie>
 

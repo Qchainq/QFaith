@@ -159,6 +159,50 @@ describe('describir', () => {
     });
   });
 
+  const PASAJE = { libro: 'JHN', capitulo: 3, versiculoInicio: 16, versiculoFin: null };
+  it.each([
+    [
+      'prayers',
+      { pasajes: [PASAJE] },
+      { campo: 'pasajes', valor: { clase: 'pasajes', pasajes: [PASAJE] } },
+    ],
+    [
+      'journal_entries',
+      { sermon: { sermonId: 's', titulo: 'Sobre el perdón' } },
+      { campo: 'sermon', valor: { clase: 'literal', texto: 'Sobre el perdón' } },
+    ],
+    [
+      'journal_entries',
+      { sermon: { sermonId: 's', titulo: '' } },
+      { campo: 'sermon', valor: { clase: 'clave', clave: 'contenido.unSermon', siFalta: '' } },
+    ],
+    [
+      'journal_entries',
+      { sermon: { notaId: 'n' } },
+      { campo: 'sermon', valor: { clase: 'clave', clave: 'contenido.unaNota', siFalta: '' } },
+    ],
+  ] as const)('%s: %j se dice, y tiene texto', (tipo, contenido, dato) => {
+    const { enlazado, datos } = describir(tipo, contenido);
+    expect(enlazado).toEqual(dato);
+    expect(datos[0]).toEqual(dato);
+    expect(es.contenido.campos).toHaveProperty(dato.campo);
+    if (dato.valor.clase === 'clave') expect(es).toHaveProperty(dato.valor.clave);
+  });
+
+  it.each([
+    ['prayers', { pasajes: [] }],
+    ['prayers', {}],
+    ['journal_entries', { sermon: null }],
+    ['journal_entries', {}],
+    // Solo de lo que se puede enlazar.
+    ['memorials', { pasajes: [PASAJE], sermon: { notaId: 'n' } }],
+  ] as const)('%s: %j no tiene nada enlazado', (tipo, contenido) => {
+    const { enlazado, datos } = describir(tipo, contenido);
+    expect(enlazado).toBeNull();
+    expect(datos.map(({ campo }) => campo)).not.toContain('pasajes');
+    expect(datos.map(({ campo }) => campo)).not.toContain('sermon');
+  });
+
   it('lo que no se puede abrir lo dice, y no inventa nada', () => {
     const ajeno = cerrar('prayers', { titulo: 'Secreto' }, 'otro-registro');
     const descripcion = describirContenido(llave, {

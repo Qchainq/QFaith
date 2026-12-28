@@ -37,6 +37,8 @@ function valorLegible(t: TFunction, idioma: string, valor: ValorVisible): string
       return valor.dias.length === 0
         ? t('recordatorio.cuando.cadaDia')
         : valor.dias.map(escrituraDelCalendario(idioma).diaDeLaSemana).join(', ');
+    case 'pasajes':
+      return valor.pasajes.map((uno) => referenciaLegible(t, uno)).join(', ');
     case 'clave':
       return t(valor.clave, { defaultValue: valor.siFalta });
   }

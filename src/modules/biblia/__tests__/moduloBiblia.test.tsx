@@ -31,6 +31,7 @@ import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 import { coloresClaro, espaciado } from '@shared/theme/tokens';
 
+import { claveSinTraduccion } from '../models/biblia';
 import { crearRepositorioMarcasBiblicas } from '../repositories/repositorioMarcasBiblicas';
 import { BibliaContenedor } from '../screens/BibliaContenedor';
 
@@ -138,6 +139,83 @@ describe('leer', () => {
     await abrirCapitulo();
 
     expect(screen.getByText(/Todavía no has escrito nada sobre este capítulo/)).toBeTruthy();
+  });
+});
+
+describe('un pasaje enlazado desde otro sitio, sin decir en qué traducción', () => {
+  const enlazado = (capitulo: number): PorSeguir => ({
+    clave: claveSinTraduccion({ libro: 'LBR', capitulo }),
+    regresar: true,
+  });
+  const una = (id: string) => ({
+    id,
+    code: id,
+    name: `Traducción ${id}`,
+    language_code: 'es',
+    offline_available: false,
+  });
+  /** Cada una con su texto, y solo el primer capítulo. */
+  const conTraducciones = (traducciones: () => Promise<readonly object[]>) => {
+    const deSiempre = mockPeticion.getMockImplementation()!;
+    mockPeticion.mockImplementation(async (peticion: { ruta: string }) => {
+      const { ruta } = peticion;
+      if (ruta.includes('bible_translations')) {
+        return { estado: 200, codigo: null, filas: await traducciones() };
+      }
+      if (!ruta.includes('bible_verses')) return deSiempre(peticion);
+      const enCual = /translation_id=eq\.(\w+)/.exec(ruta)?.[1] ?? '';
+      const filas = ruta.includes('chapter_number=eq.1')
+        ? [
+            {
+              book_code: 'LBR',
+              chapter_number: 1,
+              verse_number: 1,
+              verse_text: `Como lo dice ${enCual}.`,
+            },
+          ]
+        : [];
+      return { estado: 200, codigo: null, filas };
+    });
+  };
+
+  it('se lee en la que se está usando', async () => {
+    conTraducciones(async () => [una('t1'), una('t2')]);
+    const { rerender } = montar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Traducción t2' }));
+    await screen.findByRole('button', { name: 'Libro de prueba' });
+
+    rerender(laPestana(enlazado(1)));
+    expect(await screen.findByText(/Como lo dice t2/)).toBeTruthy();
+  });
+
+  it('si no se ha elegido ninguna, espera a saber cuáles hay', async () => {
+    let llegan: () => void = () => undefined;
+    const esperar = new Promise<void>((seguir) => (llegan = seguir));
+    conTraducciones(async () => {
+      await esperar;
+      return [una('t1')];
+    });
+    montar(enlazado(1));
+    await act(async () => new Promise((seguir) => setTimeout(seguir, 30)));
+    // Pedirlo sin saber en cuál no traería nada.
+    expect(mockPeticion.mock.calls.some(([{ ruta }]) => ruta.includes('bible_verses'))).toBe(false);
+
+    await act(async () => llegan());
+    expect(await screen.findByText(/Como lo dice t1/)).toBeTruthy();
+  });
+
+  it('si no hay ninguna, se dice', async () => {
+    conTraducciones(async () => []);
+    montar(enlazado(1));
+    expect(await screen.findByText(es.biblia.sinTraducciones)).toBeTruthy();
+  });
+
+  it('si la que hay no lo trae, se dice en vez de dejar la página en blanco', async () => {
+    conTraducciones(async () => [una('t1')]);
+    montar(enlazado(9));
+    expect(await screen.findByText(es.biblia.sinCapitulo)).toBeTruthy();
+    // Ni se ofrece guardar por dónde se va de lo que no se puede leer.
+    expect(screen.queryByRole('button', { name: es.biblia.marcas.marcar })).toBeNull();
   });
 });
 

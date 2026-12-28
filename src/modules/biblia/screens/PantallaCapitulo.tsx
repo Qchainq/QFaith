@@ -19,6 +19,7 @@ import { CampoTexto } from '@shared/components/CampoTexto';
 import { Cargando } from '@shared/components/Cargando';
 import { Desplazable } from '@shared/components/Desplazable';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { Icono } from '@shared/components/Icono';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
@@ -217,6 +218,10 @@ export function PantallaCapitulo({
           {...(alReintentar === undefined ? {} : { alReintentar })}
         />
       );
+    }
+    // Un pasaje enlazado puede ser de un libro que esta no trae.
+    if (versiculos.length === 0) {
+      return <EstadoVacio icono="biblia" mensaje={t('biblia.sinCapitulo')} />;
     }
     return (
       <>

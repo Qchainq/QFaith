@@ -1,4 +1,5 @@
-// Buscar, abrir lo encontrado y volver a la búsqueda, con la aplicación entera.
+// Ir de un sitio a otro y volver, con la aplicación entera: al buscar, y por lo que está
+// enlazado.
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
@@ -307,6 +308,130 @@ it('el versículo del día se lee en la Biblia, y al volver se está en Inicio',
   await esperarQueSeVaya(() => screen.queryByText(/El de antes/));
   await pulsar(inicio.buscar);
   await screen.findByLabelText(busqueda.campo);
+});
+
+describe('lo enlazado', () => {
+  /** Una petición sin guardar, con un pasaje. */
+  const orarCon = async (pasaje: string) => {
+    await pulsar(/^Oración/);
+    await pulsar(oracion.nueva);
+    await escribir(oracion.campoTitulo, 'Por el viaje');
+    await escribir(biblia.enlazar.campo, pasaje);
+    await pulsar(`Añadir ${pasaje}`);
+    await pulsar(pasaje);
+  };
+  const enLaOracion = async () => {
+    // La pestaña de la Biblia sigue montada: se mira cuál está delante.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Oración/ }).props.accessibilityState).toEqual(
+        expect.objectContaining({ selected: true }),
+      ),
+    );
+    expect(screen.getByLabelText(oracion.campoTitulo).props.value).toBe('Por el viaje');
+  };
+
+  it('un pasaje de una oración se lee, y se vuelve a lo que se estaba escribiendo', async () => {
+    await orarCon('Juan 3:16');
+    await screen.findByText(/El de antes/);
+    seAbrePorElVersiculo();
+    await pulsar('Volver');
+    await enLaOracion();
+
+    // Y otra vez, con el botón del teléfono.
+    await pulsar('Juan 3:16');
+    await screen.findByText(/El de antes/);
+    await act(async () => void atras.pulsar());
+    await enLaOracion();
+    expect(atras.salirDeLaAplicacion).not.toHaveBeenCalled();
+    await pulsar('Guardar');
+    await pulsar(/^Por el viaje/);
+    expect(await screen.findByRole('button', { name: 'Juan 3:16' })).toBeTruthy();
+  });
+
+  it('leído uno desde una oración, lo que se abra desde Inicio vuelve a Inicio', async () => {
+    await orarCon('Juan 3:16');
+    await screen.findByText(/El de antes/);
+    await pulsar('Volver');
+    await enLaOracion();
+
+    await pulsar(/^Inicio/);
+    await buscar('juan 3:16');
+    await pulsar('Juan 3:16');
+    await screen.findByText(/El de antes/);
+    await pulsar('Volver');
+    await deVuelta('juan 3:16');
+  });
+
+  describe('en un plan', () => {
+    const plan = 'plan-1';
+    beforeEach(() => {
+      mockTablas.reading_plans = [
+        {
+          id: plan,
+          creator_type: 'qfaith',
+          title: 'Plan de prueba',
+          description: '',
+          language_code: 'es',
+          duration_days: 1,
+          is_premium: false,
+        },
+      ];
+      mockTablas.reading_plan_days = [
+        {
+          id: 'dia-1',
+          plan_id: plan,
+          day_number: 1,
+          title: 'Día 1',
+          content: 'Texto del día.',
+          bible_references: [{ libro: 'JHN', capitulo: 3, versiculoInicial: 16 }],
+          reflection_questions: [],
+        },
+      ];
+    });
+    afterEach(() => {
+      delete mockTablas.reading_plans;
+      delete mockTablas.reading_plan_days;
+    });
+
+    it('la lectura del día se abre en la Biblia, y se vuelve al día', async () => {
+      await pulsar(/^Planes/);
+      await pulsar('Empezar este plan');
+      await pulsar('Continuar');
+      await screen.findByText('Texto del día.');
+      await pulsar('Juan 3:16');
+      await screen.findByText(/El de antes/);
+
+      await pulsar('Volver');
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: /^Inicio/ }).props.accessibilityState).toEqual(
+          expect.objectContaining({ selected: true }),
+        ),
+      );
+      expect(screen.getByText('Texto del día.')).toBeTruthy();
+    });
+  });
+
+  it('una nota de sermón se abre desde el diario, y se vuelve a la entrada sin guardar', async () => {
+    await pulsar(/^Sermones/);
+    await pulsar(sermones.nuevaNota);
+    await escribir(sermones.campoTexto, 'Como un río');
+    await pulsar('Guardar');
+    await screen.findByText('Como un río');
+    await pulsar('Volver');
+
+    await pulsar('Diario espiritual');
+    await pulsar(diario.nueva);
+    await escribir(diario.campoTitulo, 'Domingo');
+    await pulsar(sermones.enlace.enlazar);
+    await pulsar(/^Como un río/);
+    await pulsar('Como un río');
+    expect((await screen.findByLabelText(sermones.campoTexto)).props.value).toBe('Como un río');
+
+    await pulsar('Volver');
+    await esperarQueSeVaya(() => screen.queryByLabelText(sermones.campoTexto));
+    expect(screen.getByLabelText(diario.campoTitulo).props.value).toBe('Domingo');
+    expect(screen.getByRole('button', { name: sermones.enlace.quitar })).toBeTruthy();
+  });
 });
 
 describe('desde la Biblia', () => {

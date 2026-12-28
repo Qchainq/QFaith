@@ -9,7 +9,9 @@ import {
   yaHechas,
   type AccionSermon,
   type NotaSermon,
+  type Sermon,
 } from '../models/sermon';
+import { notaDe, sermonesQueEnlazar } from '../use-cases/enlazarSermon';
 import { aSermon, componer, guardarAccion, sueltas } from '../use-cases/gestionSermones';
 
 const accion = (
@@ -141,19 +143,21 @@ describe('el día que se elige y el del recordatorio', () => {
   });
 });
 
+const sermonPublicado = (id: string): FilaSermon => ({
+  id,
+  church_id: 'iglesia-1',
+  title: id,
+  speaker_name: null,
+  sermon_date: null,
+  public_summary: null,
+  bible_references: null,
+  audio_path: null,
+  video_url: null,
+  publication_status: 'published',
+});
+
 describe('composición', () => {
-  const sermon = (id: string): FilaSermon => ({
-    id,
-    church_id: 'iglesia-1',
-    title: id,
-    speaker_name: null,
-    sermon_date: null,
-    public_summary: null,
-    bible_references: null,
-    audio_path: null,
-    video_url: null,
-    publication_status: 'published',
-  });
+  const sermon = sermonPublicado;
 
   it('cada sermón recoge solo sus propias notas', () => {
     const compuesto = componer(
@@ -174,6 +178,42 @@ describe('composición', () => {
     const notas = [nota('n1', 's1'), nota('n2', 's2'), nota('n3', null)];
     expect(sueltas([aSermon(sermon('s1'))], notas).map((n) => n.id)).toEqual(['n2', 'n3']);
     expect(sueltas([], notas)).toEqual(notas);
+  });
+});
+
+describe('de qué sermones se puede escribir en el diario', () => {
+  const sermon = (id: string, fecha: string | null, titulo: string | null = id): Sermon => ({
+    ...aSermon(sermonPublicado(id)),
+    titulo,
+    fecha,
+  });
+  const suelta = { ...nota('n3', null), texto: 'Sobre la espera\nY algo más' };
+
+  it('los de la iglesia y las notas sueltas, lo más reciente primero', () => {
+    const todos = sermonesQueEnlazar(
+      [sermon('sin-fecha', null, null), sermon('viejo', '2026-07-01'), sermon('s1', '2026-09-01')],
+      [nota('n1', 's1'), suelta],
+    );
+    expect(todos.map(({ enlace, titulo }) => [enlace, titulo])).toEqual([
+      [{ sermonId: 's1', titulo: 's1' }, 's1'],
+      [{ notaId: 'n3' }, 'Sobre la espera'],
+      [{ sermonId: 'viejo', titulo: 'viejo' }, 'viejo'],
+      [{ sermonId: 'sin-fecha', titulo: '' }, ''],
+    ]);
+  });
+
+  it('de uno que ahora no se ve queda la nota que se tomó', () => {
+    expect(sermonesQueEnlazar([], [nota('n1', 's1')]).map(({ enlace }) => enlace)).toEqual([
+      { notaId: 'n1' },
+    ]);
+  });
+
+  it('el enlace lleva a la nota, si la hay', () => {
+    const notas = [nota('n1', 's1'), suelta];
+    expect(notaDe({ notaId: 'n3' }, notas)).toEqual({ id: 'n3', rotulo: 'Sobre la espera' });
+    expect(notaDe({ sermonId: 's1', titulo: 'x' }, notas)?.id).toBe('n1');
+    expect(notaDe({ sermonId: 's2', titulo: 'x' }, notas)).toBeNull();
+    expect(notaDe({ notaId: 's1' }, notas)).toBeNull();
   });
 });
 

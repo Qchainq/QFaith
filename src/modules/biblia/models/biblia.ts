@@ -52,6 +52,10 @@ export interface Lugar {
 export const claveDeLugar = ({ traduccionId, libro, capitulo }: Lugar): string =>
   [traduccionId, libro, capitulo].join(':');
 
+/** Un capítulo sin decir en qué traducción: se lee en la que se esté usando. */
+export const claveSinTraduccion = (lugar: Omit<Lugar, 'traduccionId'>): string =>
+  claveDeLugar({ traduccionId: '', ...lugar });
+
 export function lugarDeClave(clave: string): Lugar {
   const [traduccionId = '', libro = '', capitulo = ''] = clave.split(':');
   return { traduccionId, libro, capitulo: Number(capitulo) };

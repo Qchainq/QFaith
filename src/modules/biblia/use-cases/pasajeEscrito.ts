@@ -3,10 +3,15 @@ import { palabrasDe } from '@shared/services/contenido/palabras';
 
 import type { Libro } from '../models/biblia';
 
-export interface PasajeEscrito {
-  readonly libro: Libro;
+/** De un libro basta con esto para saber si es el que se escribe. */
+type LibroBuscable = Pick<Libro, 'codigo' | 'nombre' | 'capitulos'>;
+
+export interface PasajeEscrito<L = Libro> {
+  readonly libro: L;
   readonly capitulo: number;
   readonly versiculo: number | null;
+  /** El último, si son varios seguidos. */
+  readonly hasta: number | null;
 }
 
 /** «Ju 3» puede ser de varios libros: se ofrecen, pero no una lista entera. */
@@ -29,11 +34,11 @@ function esAbreviatura(corta: string, nombre: string): boolean {
  * `nombreDe` da el nombre en el idioma de la persona, que puede no ser el de la
  * traducción.
  */
-export function pasajesEscritos(
+export function pasajesEscritos<L extends LibroBuscable>(
   escrito: string,
-  libros: readonly Libro[],
+  libros: readonly L[],
   nombreDe: (codigo: string) => string,
-): readonly PasajeEscrito[] {
+): readonly PasajeEscrito<L>[] {
   // El número pegado al nombre, «1juan», es el del libro.
   const palabras = palabrasDe(escrito).flatMap((palabra) => {
     const [, numero, resto] = /^([123])([a-z].*)$/.exec(palabra) ?? [];
@@ -47,13 +52,18 @@ export function pasajesEscritos(
   const numeros = palabras.slice(donde);
   // «Juan 3:16-18» son tres. Con algo más detrás ya no es solo un pasaje.
   if (/^\d+$/.test(nombre) || numeros.length > 3 || !numeros.every(esNumero)) return [];
-  const [primero = 0, segundo = null] = numeros.map(Number);
+  // «Juan 3-4» son dos capítulos, y no el versículo cuatro: se abre por el primero.
+  const sonCapitulos = numeros.length === 2 && /\d\s*[-–]\s*\d+\s*$/.test(escrito);
+  const [primero = 0, segundo = null, ultimo = null] = numeros
+    .slice(0, sonCapitulos ? 1 : numeros.length)
+    .map(Number);
+  const hasta = ultimo !== null && segundo !== null && ultimo > segundo ? ultimo : null;
 
   const conNombres = libros.map((libro) => ({
     libro,
     nombres: [libro.nombre, nombreDe(libro.codigo)].map((uno) => palabrasDe(uno).join(' ')),
   }));
-  const los = (vale: (de: string) => boolean): readonly Libro[] =>
+  const los = (vale: (de: string) => boolean): readonly L[] =>
     conNombres.filter(({ nombres }) => nombres.some(vale)).map(({ libro }) => libro);
 
   // Si alguno empieza así, los que solo se le parecen no se ofrecen.
@@ -61,12 +71,12 @@ export function pasajesEscritos(
   const candidatos = empiezan.length > 0 ? empiezan : los((de) => esAbreviatura(nombre, de));
 
   return candidatos
-    .map((libro): PasajeEscrito => {
+    .map((libro): PasajeEscrito<L> => {
       // Judas tiene un capítulo: «Judas 5» es el versículo.
       const soloUno = libro.capitulos === 1 && primero > 1 && segundo === null;
       return soloUno
-        ? { libro, capitulo: 1, versiculo: primero }
-        : { libro, capitulo: primero, versiculo: segundo };
+        ? { libro, capitulo: 1, versiculo: primero, hasta }
+        : { libro, capitulo: primero, versiculo: segundo, hasta };
     })
     .filter(
       ({ libro, capitulo, versiculo }) =>

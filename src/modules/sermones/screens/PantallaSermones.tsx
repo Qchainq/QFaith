@@ -22,8 +22,10 @@ import { Texto } from '@shared/components/Texto';
 import type { Sitio } from '@shared/components/sitio';
 import type { CargaFallida } from '@shared/errores/fallos';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
+import type { Referencia } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { PasajesDelSermon } from '../components/PasajesDelSermon';
 import type { AccionSermon, NotaSermon } from '../models/sermon';
 import type { SermonConNotas } from '../use-cases/gestionSermones';
 
@@ -47,6 +49,8 @@ export interface PropsPantallaSermones {
   readonly alNuevaAccion: () => void;
   readonly alAbrirAccion: (accion: AccionSermon) => void;
   readonly alAlternarHecha: (id: string) => void;
+  /** Abre un pasaje en la Biblia. */
+  readonly alLeer?: ((pasaje: Referencia) => void) | undefined;
 }
 
 export function PantallaSermones({
@@ -65,6 +69,7 @@ export function PantallaSermones({
   alNuevaAccion,
   alAbrirAccion,
   alAlternarHecha,
+  alLeer,
 }: PropsPantallaSermones) {
   const { t } = useTranslation();
   const tema = useTema();
@@ -133,6 +138,8 @@ export function PantallaSermones({
                   </Texto>
                 )}
               </View>
+
+              <PasajesDelSermon referencias={sermon.referencias} alLeer={alLeer} />
 
               {notas.length === 0 ? null : <View>{notas.map(filaDeNota)}</View>}
 

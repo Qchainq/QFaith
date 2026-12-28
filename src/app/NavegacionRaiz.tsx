@@ -23,7 +23,7 @@ import type { Pendiente } from '@modules/borradores/models/borrador';
 import { PantallaBiblia } from '@modules/biblia/screens/PantallaBiblia';
 import type { Destino } from '@modules/busqueda/models/busqueda';
 import { BusquedaContenedor } from '@modules/busqueda/screens/BusquedaContenedor';
-import { claveDeLugar } from '@modules/biblia/models/biblia';
+import { claveDeLugar, claveSinTraduccion } from '@modules/biblia/models/biblia';
 import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
 import { BibliotecaContenedor } from '@modules/biblioteca-vida/screens/BibliotecaContenedor';
 import { HabitosContenedor } from '@modules/habitos/screens/HabitosContenedor';
@@ -51,6 +51,7 @@ import { ProveedorVolver } from '@shared/navigation/volver';
 import { BARRA_PESTANAS, separacionDeLaBarra } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { InicioParamList, PestanasParamList, PorSeguir } from '@shared/navigation/tipos';
+import type { Referencia } from '@shared/services/contenido/referencia';
 
 const Pestanas = createBottomTabNavigator<PestanasParamList>();
 const PilaInicio = createNativeStackNavigator<InicioParamList>();
@@ -124,6 +125,10 @@ const RUTAS = {
   iglesia: 'Iglesia',
 } as const satisfies Record<Acceso, keyof InicioParamList>;
 
+/** Las pestañas, desde algo que cuelga de Inicio. */
+const pestanasDe = (navegacion: NativeStackNavigationProp<InicioParamList>) =>
+  navegacion.getParent<NavigationProp<PestanasParamList>>();
+
 /** Lleva a donde vive un registro, con él ya abierto. */
 function abrirEnSuModulo(
   navegacion: NativeStackNavigationProp<InicioParamList>,
@@ -132,7 +137,7 @@ function abrirEnSuModulo(
 ): void {
   const parametros = { porSeguir: { clave, ...como } };
   // Oración y Biblia son pestañas, no cuelgan de Inicio.
-  const pestanas = navegacion.getParent<NavigationProp<PestanasParamList>>();
+  const pestanas = pestanasDe(navegacion);
   switch (tipo) {
     case 'prayers':
       pestanas?.navigate('Oracion', parametros);
@@ -189,6 +194,22 @@ function abrirDesdeAqui(
   }
 }
 
+/** Lee un pasaje que se cita fuera de la Biblia, en la traducción que se esté usando. */
+function leerPasaje(
+  pestanas: Pick<NavigationProp<PestanasParamList>, 'navigate'> | undefined,
+  { libro, capitulo, versiculoInicio }: Referencia,
+  volverA?: 'Oracion',
+): void {
+  pestanas?.navigate('Biblia', {
+    porSeguir: {
+      clave: claveSinTraduccion({ libro, capitulo }),
+      regresar: true,
+      ...(versiculoInicio === null ? {} : { versiculo: versiculoInicio }),
+    },
+    ...(volverA === undefined ? {} : { volverA }),
+  });
+}
+
 /** Cierra lo que se abrió en Inicio desde otra pestaña, y vuelve a ella. */
 function volverALaPestana(
   navegacion: NativeStackNavigationProp<InicioParamList>,
@@ -196,7 +217,7 @@ function volverALaPestana(
 ): void {
   // Primero se cierra: Inicio queda como estaba.
   navegacion.goBack();
-  navegacion.getParent<NavigationProp<PestanasParamList>>()?.navigate(pestana, undefined);
+  pestanasDe(navegacion)?.navigate(pestana, undefined);
 }
 
 /**
@@ -289,6 +310,12 @@ function NavegacionInicio() {
             porSeguir={route.params?.porSeguir}
             alRegresar={() => navigation.goBack()}
             alBuscar={() => navigation.navigate('Busqueda')}
+            alAbrirSermon={(clave) =>
+              navigation.navigate(
+                'Sermones',
+                clave === null ? undefined : { porSeguir: { clave, regresar: true } },
+              )
+            }
           />
         )}
       </PilaInicio.Screen>
@@ -296,7 +323,12 @@ function NavegacionInicio() {
         name="Habitos"
         options={{ title: t('habitos.titulo'), headerShown: false }}
       >
-        {({ route }) => <HabitosContenedor {...route.params} />}
+        {({ route, navigation }) => (
+          <HabitosContenedor
+            {...route.params}
+            alAbrirBiblia={() => pestanasDe(navigation)?.navigate('Biblia')}
+          />
+        )}
       </PilaInicio.Screen>
       <PilaInicio.Screen
         name="Biblioteca"
@@ -327,6 +359,7 @@ function NavegacionInicio() {
           <SermonesContenedor
             porSeguir={route.params?.porSeguir}
             alRegresar={() => navigation.goBack()}
+            alLeer={(pasaje) => leerPasaje(pestanasDe(navigation), pasaje)}
           />
         )}
       </PilaInicio.Screen>
@@ -338,6 +371,7 @@ function NavegacionInicio() {
           <PlanesContenedor
             porSeguir={route.params?.porSeguir}
             alRegresar={() => navigation.goBack()}
+            alLeer={(pasaje) => leerPasaje(pestanasDe(navigation), pasaje)}
           />
         )}
       </PilaInicio.Screen>
@@ -442,7 +476,7 @@ export function NavegacionRaiz({
           {({ route, navigation }) => (
             <PantallaBiblia
               porSeguir={route.params?.porSeguir}
-              alRegresar={() => navigation.goBack()}
+              alRegresar={() => navigation.navigate(route.params?.volverA ?? 'Inicio')}
               alBuscar={() =>
                 navigation.navigate('Inicio', {
                   screen: 'Busqueda',
@@ -460,6 +494,7 @@ export function NavegacionRaiz({
             <PantallaOracion
               porSeguir={route.params?.porSeguir}
               alRegresar={() => navigation.goBack()}
+              alLeer={(pasaje) => leerPasaje(navigation, pasaje, 'Oracion')}
             />
           )}
         </Pestanas.Screen>

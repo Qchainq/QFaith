@@ -215,10 +215,16 @@ export function crearRepositorioDiario(dependencias: DependenciasRepositorio) {
    */
   async function guardar(borrador: BorradorEntrada): Promise<EntradaDiario> {
     const id = borrador.id ?? generarUuid();
+    // `null` es que se ha quitado. Lo que no se dice se queda como estaba.
+    const sermon =
+      borrador.sermon !== undefined || borrador.id === undefined
+        ? borrador.sermon
+        : (await obtener(borrador.id))?.sermon;
     const contenido = esquemaContenidoPrivado.parse({
       titulo: borrador.titulo,
       cuerpo: borrador.cuerpo,
       etiquetas: borrador.etiquetas,
+      sermon: sermon ?? null,
     });
 
     const registro = await motor.registrarCambioLocal({

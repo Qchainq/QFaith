@@ -15,6 +15,7 @@ import { recordatorioDePeticion } from '@modules/notificaciones/use-cases/record
 import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { cargaFallida } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
+import type { Referencia } from '@shared/services/contenido/referencia';
 
 import {
   useAnotarAvance,
@@ -48,9 +49,11 @@ export interface PropsOracionContenedor {
   readonly porSeguir?: PorSeguir | undefined;
   /** Vuelve a donde se estaba antes de abrirlo. */
   readonly alRegresar?: () => void;
+  /** Abre un pasaje en la Biblia. Al cerrarlo se vuelve aquí, que sigue igual. */
+  readonly alLeer?: (pasaje: Referencia) => void;
 }
 
-export function OracionContenedor({ porSeguir, alRegresar }: PropsOracionContenedor = {}) {
+export function OracionContenedor({ porSeguir, alRegresar, alLeer }: PropsOracionContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
   const sitio = useRef(0);
@@ -143,6 +146,7 @@ export function OracionContenedor({ porSeguir, alRegresar }: PropsOracionContene
               <PantallaPeticion
                 {...conEllos}
                 avisos={avisos}
+                alLeer={alLeer}
                 guardando={guardar.isPending}
                 alGuardar={async (borrador: BorradorPeticion) => {
                   await trasGuardar(recordatorioDePeticion(await guardar.mutateAsync(borrador)));

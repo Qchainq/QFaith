@@ -12,6 +12,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
+import type { Referencia } from '@shared/services/contenido/referencia';
 
 import {
   useCambiarEstadoPlan,
@@ -44,9 +45,11 @@ export interface PropsPlanesContenedor {
   readonly porSeguir?: PorSeguir | undefined;
   /** Vuelve a donde se estaba antes de abrirlo. */
   readonly alRegresar?: () => void;
+  /** Abre un pasaje en la Biblia. Al cerrarlo se vuelve aquí, que sigue igual. */
+  readonly alLeer?: (pasaje: Referencia) => void;
 }
 
-export function PlanesContenedor({ porSeguir, alRegresar }: PropsPlanesContenedor = {}) {
+export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesContenedor = {}) {
   const { t, i18n } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
   const sitio = useRef(0);
@@ -130,6 +133,7 @@ export function PlanesContenedor({ porSeguir, alRegresar }: PropsPlanesContenedo
             guardando={completar.isPending || reescribir.isPending}
             aMedias={aMedias}
             alVolver={volver}
+            alLeer={alLeer}
             alAnterior={abierta !== null && numero > 1 ? irAlDia(numero - 1) : null}
             alSiguiente={
               abierta !== null && numero < abierta.diaActual ? irAlDia(numero + 1) : null

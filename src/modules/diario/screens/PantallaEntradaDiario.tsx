@@ -3,6 +3,7 @@
 // El texto vive en el estado del componente hasta que se guarda; fuera de ahí
 // solo existe cifrado, también el borrador. Nada de lo que se escribe aquí pasa
 // por un log, por analítica ni por el título de una pantalla (invariante 2).
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -21,6 +22,7 @@ import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Superficie } from '@shared/components/Superficie';
 import { useIntento } from '@shared/errores/fallos';
+import type { SermonEnlazado } from '@shared/services/contenido/sermonEnlazado';
 
 import {
   fechaDeHoy,
@@ -43,6 +45,11 @@ export interface PropsPantallaEntradaDiario {
   readonly alGuardar: (borrador: BorradorEntrada) => Promise<void>;
   readonly alCancelar: () => void;
   readonly alEliminar?: (id: string) => Promise<void>;
+  /** De qué sermón habla, y cómo se cambia. */
+  readonly sermon?: (enlace: {
+    readonly valor: SermonEnlazado | null;
+    readonly alCambiar: (valor: SermonEnlazado | null) => void;
+  }) => ReactNode;
 }
 
 /** Las etiquetas se escriben separadas por comas, que es lo que la gente hace. */
@@ -61,6 +68,7 @@ export function PantallaEntradaDiario({
   alGuardar,
   alCancelar,
   alEliminar,
+  sermon: seccionDelSermon,
 }: PropsPantallaEntradaDiario) {
   const { t } = useTranslation();
 
@@ -77,12 +85,13 @@ export function PantallaEntradaDiario({
       tipo: entrada?.tipo ?? 'general',
       fecha: entrada?.fecha ?? dia ?? fechaDeHoy(),
       enArca: entrada?.protegidaConArca ?? false,
+      sermon: entrada?.sermon ?? null,
     },
     esNuevo: esNueva,
     aMedias,
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
-  const { titulo, cuerpo, etiquetas, tipo, fecha, enArca } = valores;
+  const { titulo, cuerpo, etiquetas, tipo, fecha, enArca, sermon } = valores;
   const { error, intentar } = useIntento();
   useAnotarQueHayAdjuntos(esNueva, adjuntos, cambiar);
 
@@ -97,6 +106,7 @@ export function PantallaEntradaDiario({
         fecha,
         esFavorita: entrada?.esFavorita ?? false,
         protegidaConArca: enArca,
+        sermon,
       });
       await descartar();
     }, 'errores.guardar');
@@ -151,6 +161,10 @@ export function PantallaEntradaDiario({
           ayuda={t('diario.ayudaEtiquetas')}
           autoCapitalize="none"
         />
+        {seccionDelSermon?.({
+          valor: sermon,
+          alCambiar: (elegido) => cambiar({ sermon: elegido }),
+        })}
         {adjuntos?.seccion}
         <Superficie relleno="md">
           <Interruptor

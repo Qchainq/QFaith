@@ -24,8 +24,8 @@ const EN_INGLES: Record<string, string> = { JHN: 'John', PSA: 'Psalms' };
 
 const leer = (escrito: string) =>
   pasajesEscritos(escrito, LIBROS, (codigo) => EN_INGLES[codigo] ?? codigo).map(
-    ({ libro: { codigo }, capitulo, versiculo }) =>
-      `${codigo} ${capitulo}${versiculo === null ? '' : `:${versiculo}`}`,
+    ({ libro: { codigo }, capitulo, versiculo, hasta }) =>
+      `${codigo} ${capitulo}${versiculo === null ? '' : `:${versiculo}`}${hasta === null ? '' : `-${hasta}`}`,
   );
 
 it.each([
@@ -33,7 +33,14 @@ it.each([
   ['juan 3', ['JHN 3']],
   ['JUAN 3.16', ['JHN 3:16']],
   ['Juan 3 16', ['JHN 3:16']],
-  ['juan 3:16-18', ['JHN 3:16']],
+  ['juan 3:16-18', ['JHN 3:16-18']],
+  ['juan 3:16 – 18', ['JHN 3:16-18']],
+  // Al revés o el mismo no es un tramo.
+  ['juan 3:18-16', ['JHN 3:18']],
+  ['juan 3:16-16', ['JHN 3:16']],
+  // Dos capítulos: se abre por el primero, y no por el versículo cuatro.
+  ['juan 3-4', ['JHN 3']],
+  ['1 juan 3-4', ['1JN 3']],
   // En el idioma de la persona, aunque la traducción esté en otro.
   ['john 3:16', ['JHN 3:16']],
   ['jn 3', ['JHN 3']],

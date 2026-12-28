@@ -16,6 +16,7 @@ import {
   type Senalado,
 } from '../hooks/useBiblia';
 import { useBibliasEnElTelefono } from '../hooks/useBibliaGuardada';
+import { useTraduccionPreferida } from '../hooks/useTraduccionPreferida';
 import {
   capitulosMarcados,
   claveDeLugar,
@@ -80,7 +81,15 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
   const [vista, setVista] = useState<Vista>(LOS_LIBROS);
   const [sinGuardar, setSinGuardar] = useState(false);
 
-  usePorSeguir(porSeguir, (clave, { versiculo }) => {
+  // En qué se lee lo que se pide sin decirlo. Hasta saberlo no se abre.
+  const preferida = useTraduccionPreferida();
+  const enCualLeer = traduccionId ?? preferida?.traduccion.id ?? null;
+  const esperar =
+    enCualLeer === null &&
+    porSeguir?.clave.includes(':') === true &&
+    lugarDeClave(porSeguir.clave).traduccionId === '';
+
+  usePorSeguir(esperar ? undefined : porSeguir, (clave, { versiculo }) => {
     // La pestaña sigue montada, y puede haber otro capítulo abierto. Si solo se
     // estaba leyendo, se cambia por el que se pide; si tiene algo escrito, no.
     if (seEscribe(vista) && sinGuardar) return;
@@ -89,7 +98,8 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
       setVista({ nombre: 'nota', id: clave, desde: LAS_NOTAS });
       return;
     }
-    const pedido = lugarDeClave(clave);
+    const { traduccionId: suya, ...donde } = lugarDeClave(clave);
+    const pedido = { traduccionId: suya === '' ? (enCualLeer ?? '') : suya, ...donde };
     setTraduccionId(pedido.traduccionId);
     setVista({
       nombre: 'lectura',

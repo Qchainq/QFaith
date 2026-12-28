@@ -46,6 +46,7 @@ const ENTRADA: EntradaDiario = {
   fecha: '2026-08-02',
   esFavorita: false,
   protegidaConArca: false,
+  sermon: null,
   creadaEn: '2026-08-02T10:00:00.000Z',
   actualizadaEn: '2026-08-02T10:00:00.000Z',
 };

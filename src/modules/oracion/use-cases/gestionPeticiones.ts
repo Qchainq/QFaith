@@ -44,18 +44,20 @@ export async function guardarPeticion(
     detalle: borrador.detalle,
     personas,
     categoria: borrador.categoria ?? null,
+    pasajes: borrador.pasajes ?? [],
   });
 
   if (!validado.success) {
     throw errorValidacion(validado.error.issues[0]?.message ?? 'errores.validacion');
   }
 
-  const { categoria, ...datos } = validado.data;
+  const { categoria, pasajes, ...datos } = validado.data;
   return repositorio.guardar({
     ...(borrador.id === undefined ? {} : { id: borrador.id }),
     ...datos,
     ...(borrador.categoria === undefined ? {} : { categoria }),
     ...(borrador.aviso === undefined ? {} : { aviso: borrador.aviso }),
+    ...(borrador.pasajes === undefined ? {} : { pasajes }),
   });
 }
 

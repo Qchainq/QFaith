@@ -118,12 +118,14 @@ afterAll(() => {
 // Siempre la misma: con otra, el proveedor empezaría de cero.
 const construir = async () => sincronizacion;
 
+const alLeer = jest.fn();
 const modulo = (cambios: Partial<RepositorioIglesia> = {}, porSeguir?: PorSeguir) => (
   <ProveedorSincronizacion usuarioId={USUARIO} dispositivoId="dispositivo-1" construir={construir}>
     <ProveedorNotificaciones servicio={crearServicioNotificaciones(telefono.puerto)}>
       <SermonesContenedor
         repositorioIglesia={{ ...repositorioIglesia(), ...cambios }}
         porSeguir={porSeguir}
+        alLeer={alLeer}
       />
     </ProveedorNotificaciones>
   </ProveedorSincronizacion>
@@ -168,6 +170,23 @@ describe('sermones publicados', () => {
         'sermon-1',
       ),
     );
+  });
+});
+
+describe('los pasajes de un sermón', () => {
+  it('el que se entiende se puede leer, y el que no se enseña como lo escribieron', async () => {
+    const sermon = { ...SERMON, bible_references: ['Mateo 18:21-35', 'Todo el libro de Rut'] };
+    montar({ sermones: async () => [sermon] });
+
+    fireEvent.press(await screen.findByRole('button', { name: 'Mateo 18:21-35' }));
+    expect(alLeer).toHaveBeenCalledWith({
+      libro: 'MAT',
+      capitulo: 18,
+      versiculoInicio: 21,
+      versiculoFin: 35,
+    });
+    expect(screen.getByText('Todo el libro de Rut')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Todo el libro de Rut' })).toBeNull();
   });
 });
 

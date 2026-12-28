@@ -190,6 +190,7 @@ export function crearRepositorioOracion(dependencias: DependenciasRepositorioOra
       detalle: borrador.detalle,
       personas: borrador.personas,
       aviso,
+      pasajes: borrador.pasajes ?? existente?.pasajes,
     });
 
     const registro = await motor.registrarCambioLocal({

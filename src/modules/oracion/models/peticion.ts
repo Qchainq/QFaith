@@ -9,6 +9,12 @@ import { z } from 'zod';
 
 import { CAMPOS_DE_ADJUNTOS } from '@modules/archivos/models/formulario';
 import { esquemaAvisoEscrito } from '@modules/notificaciones/models/aviso';
+import {
+  esquemaReferencia,
+  MAXIMO_DE_PASAJES,
+  pasajesGuardados,
+  type Referencia,
+} from '@shared/services/contenido/referencia';
 import { avisoGuardado, type Aviso } from '@shared/services/notificaciones/aviso';
 
 /** Coincide con el enum `prayer_status` del esquema. */
@@ -40,6 +46,7 @@ export const esquemaContenidoPeticion = z.object({
   detalle: z.string(),
   personas: z.array(z.string().max(120)).max(50),
   aviso: avisoGuardado,
+  pasajes: pasajesGuardados,
 });
 
 export type ContenidoPeticion = z.infer<typeof esquemaContenidoPeticion>;
@@ -73,16 +80,22 @@ export const esquemaFormularioPeticion = z.object({
   /** Un avance escrito que todavía no se ha anotado. */
   avance: z.string(),
   aviso: esquemaAvisoEscrito,
+  // Los borradores de antes de que se pudieran enlazar no los llevan.
+  pasajes: pasajesGuardados,
+  /** Uno escrito que todavía no se ha añadido. */
+  pasaje: z.string().default(''),
   ...CAMPOS_DE_ADJUNTOS,
 });
 
 export type FormularioPeticion = z.infer<typeof esquemaFormularioPeticion>;
 
-export interface BorradorPeticion extends Omit<ContenidoPeticion, 'aviso'> {
+export interface BorradorPeticion extends Omit<ContenidoPeticion, 'aviso' | 'pasajes'> {
   readonly id?: string;
   readonly categoria?: CategoriaPeticion | null;
   /** `null` lo quita. Sin decirlo, se queda como estaba. */
   readonly aviso?: Aviso | null;
+  /** Sin decirlos, se quedan los que estaban. */
+  readonly pasajes?: readonly Referencia[];
 }
 
 export const esquemaBorradorPeticion = z.object({
@@ -96,4 +109,5 @@ export const esquemaBorradorPeticion = z.object({
     .array(z.string().trim().min(1).max(120))
     .max(50, 'oracion.errores.demasiadasPersonas'),
   categoria: z.enum(CATEGORIAS_PETICION).nullable(),
+  pasajes: z.array(esquemaReferencia).max(MAXIMO_DE_PASAJES),
 });

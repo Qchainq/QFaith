@@ -84,6 +84,7 @@ describe('desde una oración respondida', () => {
     estado: 'answered',
     categoria: 'familia',
     aviso: null,
+    pasajes: [],
     respondidaEn: '2026-04-02T09:30:00.000Z',
     archivadaEn: null,
     creadaEn: '2025-08-01T10:00:00.000Z',
