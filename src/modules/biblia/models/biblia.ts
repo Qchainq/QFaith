@@ -180,6 +180,48 @@ export interface Marcador {
   readonly creadoEn: string;
 }
 
+/** Cuántos se ofrecen para seguir leyendo. Con más, habría que buscar. */
+const MAXIMO_PARA_SEGUIR = 3;
+
+/**
+ * Por dónde seguir leyendo: lo último que se guardó de cada libro. Lo de antes no se
+ * quita —lo decide quien lo puso—, y se ve al elegir capítulo.
+ *
+ * `marcadores` viene del más reciente al más antiguo. Sin traducción, valen todas.
+ */
+export function dondeSeguir(
+  marcadores: readonly Marcador[],
+  traduccionId: string | null,
+): readonly Marcador[] {
+  const libros = new Set<string>();
+  return marcadores
+    .filter((uno) => {
+      // El de un versículo es para volver a él, no para seguir leyendo.
+      if (uno.versiculo !== null) return false;
+      if (traduccionId !== null && uno.traduccionId !== traduccionId) return false;
+      if (libros.has(uno.libro)) return false;
+      libros.add(uno.libro);
+      return true;
+    })
+    .slice(0, MAXIMO_PARA_SEGUIR);
+}
+
+/** Qué capítulos de un libro tienen marcador. */
+export const capitulosMarcados = (
+  marcadores: readonly Marcador[],
+  donde: Omit<Lugar, 'capitulo'>,
+): ReadonlySet<number> =>
+  new Set(
+    marcadores
+      .filter(
+        (uno) =>
+          uno.versiculo === null &&
+          uno.traduccionId === donde.traduccionId &&
+          uno.libro === donde.libro,
+      )
+      .map(({ capitulo }) => capitulo),
+  );
+
 export const esEstiloSubrayado = (valor: unknown): valor is EstiloSubrayado =>
   typeof valor === 'string' && (ESTILOS_SUBRAYADO as readonly string[]).includes(valor);
 

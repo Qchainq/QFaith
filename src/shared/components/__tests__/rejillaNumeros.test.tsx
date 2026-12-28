@@ -1,12 +1,13 @@
 // La rejilla con la que se elige un capítulo: que quepa en cualquier pantalla y
 // con cualquier tamaño de letra, y que diga qué es cada número.
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { FlatList, useWindowDimensions } from 'react-native';
 
 import { estiloPlano } from '@shared/testing/accesibilidad';
 import { renderizar } from '@shared/testing/renderizar';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
+import { Icono } from '../Icono';
 import { RejillaNumeros } from '../RejillaNumeros';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions');
@@ -59,6 +60,20 @@ it('la última fila se completa, para que sus números no se estiren', () => {
 
   rerender(rejilla(10));
   expect(casillas()).toBe(10);
+});
+
+it('solo los marcados llevan su marca', () => {
+  const marcas = () => screen.UNSAFE_queryAllByType(Icono).map(({ props }) => props.nombre);
+  const { rerender } = renderizar(rejilla(4));
+  expect(marcas()).toEqual([]);
+
+  rerender(
+    <RejillaNumeros hasta={4} etiqueta={String} marcados={new Set([2, 4])} alElegir={alElegir} />,
+  );
+
+  expect(marcas()).toEqual(['memorial', 'memorial']);
+  const segundo = within(screen.getByRole('button', { name: '2' }));
+  expect(segundo.UNSAFE_queryAllByType(Icono)).toHaveLength(1);
 });
 
 it('girar el teléfono la rehace', () => {

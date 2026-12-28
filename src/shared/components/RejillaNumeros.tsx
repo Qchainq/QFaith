@@ -2,6 +2,7 @@
 // o ciento cincuenta. Se recicla al desplazarse, como cualquier lista.
 import { useWindowDimensions, View } from 'react-native';
 
+import { Icono } from '@shared/components/Icono';
 import { Lista } from '@shared/components/Lista';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
@@ -26,10 +27,12 @@ export interface PropsRejillaNumeros {
   readonly hasta: number;
   /** Lo que lee el lector de pantalla: «7» a secas no dice de qué. */
   readonly etiqueta: (numero: number) => string;
+  /** Los que llevan un marcador en la esquina. Dilo también en su `etiqueta`. */
+  readonly marcados?: ReadonlySet<number>;
   readonly alElegir: (numero: number) => void;
 }
 
-export function RejillaNumeros({ hasta, etiqueta, alElegir }: PropsRejillaNumeros) {
+export function RejillaNumeros({ hasta, etiqueta, marcados, alElegir }: PropsRejillaNumeros) {
   const tema = useTema();
   const { width, height, fontScale } = useWindowDimensions();
   const columnas = columnasEn(medidaDe(width, height).anchoDeContenido, fontScale);
@@ -64,6 +67,13 @@ export function RejillaNumeros({ hasta, etiqueta, alElegir }: PropsRejillaNumero
             }}
           >
             <Texto nivel="boton">{numero}</Texto>
+            {marcados?.has(numero) === true ? (
+              <View
+                style={{ position: 'absolute', top: tema.espaciado.xs, right: tema.espaciado.xs }}
+              >
+                <Icono nombre="memorial" color={tema.colores.acento} tamano={13} />
+              </View>
+            ) : null}
           </Pulsable>
         )
       }

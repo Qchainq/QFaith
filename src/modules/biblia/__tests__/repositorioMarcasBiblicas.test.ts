@@ -399,6 +399,28 @@ describe('marcadores', () => {
     expect((await repositorio.marcadores())[0]?.id).toBe(ultimo.id);
   });
 
+  it('con la misma hora, manda el orden en que los recibió el servidor', async () => {
+    // Al estrenar teléfono llegan todos de golpe.
+    const { repositorio, almacen } = montar();
+    for (const [capitulo, revisionRemota] of [
+      [1, 12],
+      [2, 31],
+      [3, 25],
+    ] as const) {
+      const { id } = await repositorio.marcar({
+        traduccionId: TRADUCCION,
+        libro: 'SAL',
+        capitulo,
+      });
+      const registro = await almacen.obtener(TIPO_MARCADOR, id);
+      if (registro === null) throw new Error('no se guardó');
+      const alLlegar = '2026-08-01T10:00:00.000Z';
+      await almacen.guardar({ ...registro, creadoEn: alLlegar, revisionRemota });
+    }
+
+    expect((await repositorio.marcadores()).map(({ capitulo }) => capitulo)).toEqual([2, 3, 1]);
+  });
+
   it('quitarlo lo saca de la lista', async () => {
     const { repositorio } = montar();
     const marcador = await repositorio.marcar({

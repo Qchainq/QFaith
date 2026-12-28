@@ -22,7 +22,9 @@ import {
   useTraducciones,
 } from '../hooks/useBiblia';
 import {
+  capitulosMarcados,
   claveDeLugar,
+  dondeSeguir,
   esquemaContenidoNota,
   lugarDeClave,
   vecinosDe,
@@ -92,25 +94,46 @@ export function BibliaContenedor({ porSeguir }: PropsBibliaContenedor = {}) {
 
   const libroCon = (codigo: string): Libro | undefined =>
     libros.data?.find((uno) => uno.codigo === codigo);
-  const abrir = (libroElegido: string, numero: number): void => {
-    if (traduccionId === null) return;
-    irA({ nombre: 'lectura', lugar: { traduccionId, libro: libroElegido, capitulo: numero } });
+  const nombreDe = ({ libro: buscado, capitulo: numero }: Lugar): string => {
+    const nombre = libroCon(buscado)?.nombre ?? nombreDeLibro(t, buscado);
+    return `${nombre} ${numero}`;
+  };
+  const leer = (otro: Lugar): void => {
+    setTraduccionId(otro.traduccionId);
+    irA({ nombre: 'lectura', lugar: otro });
   };
 
   const porElegir = vista.nombre === 'capitulos' ? libroCon(vista.libro) : undefined;
-  if (porElegir !== undefined) {
+  if (porElegir !== undefined && traduccionId !== null) {
+    const donde = { traduccionId, libro: porElegir.codigo };
     return (
       <PantallaCapitulos
         libro={porElegir}
-        alElegir={(numero) => abrir(porElegir.codigo, numero)}
+        marcados={capitulosMarcados(marcadores.data ?? [], donde)}
+        alElegir={(numero) => leer({ ...donde, capitulo: numero })}
         alVolver={() => irA(LOS_LIBROS)}
       />
     );
   }
 
   if (lugar === null) {
+    const variasSinElegir = traduccionId === null && (traducciones.data?.length ?? 0) > 1;
     return (
       <PantallaLibros
+        dejados={dondeSeguir(marcadores.data ?? [], traduccionId).map((marcador) => ({
+          id: marcador.id,
+          nombre: nombreDe(marcador),
+          traduccion: variasSinElegir
+            ? traducciones.data?.find(({ id }) => id === marcador.traduccionId)?.nombre
+            : undefined,
+          alAbrir: () =>
+            leer({
+              traduccionId: marcador.traduccionId,
+              libro: marcador.libro,
+              capitulo: marcador.capitulo,
+            }),
+        }))}
+        sinDejados={cargaFallida(marcadores)}
         traducciones={traducciones.data ?? []}
         traduccionActiva={traducciones.data?.find(({ id }) => id === traduccionId) ?? null}
         libros={libros.data ?? []}
@@ -122,19 +145,17 @@ export function BibliaContenedor({ porSeguir }: PropsBibliaContenedor = {}) {
           void libros.refetch();
         }}
         alElegirTraduccion={({ id }) => setTraduccionId(id)}
-        alAbrirLibro={(elegido) =>
-          hayQueElegir(elegido)
-            ? irA({ nombre: 'capitulos', libro: elegido.codigo })
-            : abrir(elegido.codigo, 1)
-        }
+        alCambiarTraduccion={() => setTraduccionId(null)}
+        alAbrirLibro={(elegido) => {
+          if (hayQueElegir(elegido)) irA({ nombre: 'capitulos', libro: elegido.codigo });
+          else if (traduccionId !== null) {
+            leer({ traduccionId, libro: elegido.codigo, capitulo: 1 });
+          }
+        }}
       />
     );
   }
 
-  const nombreDe = ({ libro: buscado, capitulo: numero }: Lugar): string => {
-    const nombre = libroCon(buscado)?.nombre ?? nombreDeLibro(t, buscado);
-    return `${nombre} ${numero}`;
-  };
   // Un paso atrás: a los capítulos de este libro, si se sabe cuántos son.
   const elLibro = libroCon(lugar.libro);
   const volver = (): void =>
@@ -145,9 +166,7 @@ export function BibliaContenedor({ porSeguir }: PropsBibliaContenedor = {}) {
     );
   const { anterior, siguiente } = vecinosDe(libros.data ?? [], lugar);
   const paso = (otro: Lugar | null) =>
-    otro === null
-      ? null
-      : { nombre: nombreDe(otro), alIr: () => irA({ nombre: 'lectura', lugar: otro }) };
+    otro === null ? null : { nombre: nombreDe(otro), alIr: () => leer(otro) };
 
   return (
     <FormularioAbierto<ContenidoNota, never>

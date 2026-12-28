@@ -1,7 +1,11 @@
 // Elegir traducción y libro. Pantalla pura.
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
+import { Cargando } from '@shared/components/Cargando';
+import { Desplazable } from '@shared/components/Desplazable';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { Fila } from '@shared/components/Fila';
@@ -12,47 +16,107 @@ import { Pulsable } from '@shared/components/Pulsable';
 import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import type { CargaFallida } from '@shared/errores/fallos';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { Libro, Traduccion } from '../models/biblia';
 
+/** Un capítulo que se guardó para seguir leyendo por él. */
+export interface LoDejado {
+  readonly id: string;
+  /** «Rut 4». */
+  readonly nombre: string;
+  /** El nombre de la traducción, cuando hay varias y aún no se ha elegido. */
+  readonly traduccion?: string | undefined;
+  readonly alAbrir: () => void;
+}
+
 export interface PropsPantallaLibros {
+  /** Está en el teléfono: ni espera a la red ni desaparece sin ella. */
+  readonly dejados: readonly LoDejado[];
+  readonly sinDejados?: CargaFallida | null;
   readonly traducciones: readonly Traduccion[];
   readonly traduccionActiva: Traduccion | null;
   readonly libros: readonly Libro[];
   readonly cargando?: boolean;
   readonly error?: boolean;
   readonly alElegirTraduccion: (traduccion: Traduccion) => void;
+  readonly alCambiarTraduccion: () => void;
   readonly alAbrirLibro: (libro: Libro) => void;
   readonly alReintentar?: () => void;
 }
 
 export function PantallaLibros({
+  dejados,
+  sinDejados = null,
   traducciones,
   traduccionActiva,
   libros,
   cargando = false,
   error = false,
   alElegirTraduccion,
+  alCambiarTraduccion,
   alAbrirLibro,
   alReintentar,
 }: PropsPantallaLibros) {
   const { t } = useTranslation();
   const tema = useTema();
 
+  // A «Dónde lo dejé» se entra con la traducción ya puesta: tiene que haber cómo
+  // elegir otra.
+  const salida =
+    traduccionActiva !== null && traducciones.length > 1 ? { alVolver: alCambiarTraduccion } : {};
+  const loDejado =
+    dejados.length === 0 && sinDejados === null ? null : (
+      <Seccion titulo={t('biblia.marcas.marcadores')}>
+        <AvisoDeCarga carga={sinDejados} />
+        {dejados.length === 0 ? null : (
+          <GrupoFilas>
+            {dejados.map(({ id, nombre, traduccion, alAbrir }) => (
+              <Fila
+                key={id}
+                icono="memorial"
+                titulo={nombre}
+                {...(traduccion === undefined ? {} : { detalle: traduccion })}
+                alPulsar={alAbrir}
+              />
+            ))}
+          </GrupoFilas>
+        )}
+      </Seccion>
+    );
+  /** Con algo que retomar, eso va primero y lo demás debajo. */
+  const debajoDeLoDejado = (resto: ReactNode): ReactNode =>
+    loDejado === null ? (
+      resto
+    ) : (
+      <Desplazable separacion="lg">
+        {loDejado}
+        {resto}
+      </Desplazable>
+    );
+
   if (cargando) {
+    const mensaje = t('biblia.cargandoLibros');
+    if (loDejado === null) {
+      return <PantallaBase titulo={t('biblia.titulo')} mensajeCargando={mensaje} {...salida} />;
+    }
     return (
-      <PantallaBase titulo={t('biblia.titulo')} mensajeCargando={t('biblia.cargandoLibros')} />
+      <PantallaBase titulo={t('biblia.titulo')} {...salida}>
+        {debajoDeLoDejado(<Cargando mensaje={mensaje} />)}
+      </PantallaBase>
     );
   }
 
   if (error) {
     return (
-      <PantallaBase titulo={t('biblia.titulo')}>
-        <ErrorDePantalla
-          mensaje={t('biblia.sinConexion')}
-          {...(alReintentar === undefined ? {} : { alReintentar })}
-        />
+      <PantallaBase titulo={t('biblia.titulo')} {...salida}>
+        {debajoDeLoDejado(
+          <ErrorDePantalla
+            mensaje={t('biblia.librosSinConexion')}
+            {...(alReintentar === undefined ? {} : { alReintentar })}
+          />,
+        )}
       </PantallaBase>
     );
   }
@@ -60,30 +124,37 @@ export function PantallaLibros({
   if (traduccionActiva === null) {
     return (
       <PantallaBase titulo={t('biblia.titulo')}>
-        {traducciones.length === 0 ? (
-          <EstadoVacio icono="biblia" mensaje={t('biblia.sinTraducciones')} />
-        ) : (
-          <Seccion titulo={t('biblia.elegirTraduccion')}>
-            <GrupoFilas>
-              {traducciones.map((traduccion) => (
-                <Fila
-                  key={traduccion.id}
-                  icono="biblia"
-                  titulo={traduccion.nombre}
-                  alPulsar={() => alElegirTraduccion(traduccion)}
-                />
-              ))}
-            </GrupoFilas>
-          </Seccion>
+        {debajoDeLoDejado(
+          traducciones.length === 0 ? (
+            <EstadoVacio icono="biblia" mensaje={t('biblia.sinTraducciones')} />
+          ) : (
+            <Seccion titulo={t('biblia.elegirTraduccion')}>
+              <GrupoFilas>
+                {traducciones.map((traduccion) => (
+                  <Fila
+                    key={traduccion.id}
+                    icono="biblia"
+                    titulo={traduccion.nombre}
+                    alPulsar={() => alElegirTraduccion(traduccion)}
+                  />
+                ))}
+              </GrupoFilas>
+            </Seccion>
+          ),
         )}
       </PantallaBase>
     );
   }
 
   return (
-    <PantallaBase titulo={traduccionActiva.nombre}>
+    <PantallaBase titulo={traduccionActiva.nombre} {...salida}>
       <Lista
         data={libros}
+        ListHeaderComponent={
+          loDejado === null ? null : (
+            <View style={{ marginBottom: tema.espaciado.lg }}>{loDejado}</View>
+          )
+        }
         // Dos columnas: son sesenta y seis, y su nombre cabe de sobra en media.
         numColumns={2}
         columnWrapperStyle={{ gap: tema.espaciado.sm }}

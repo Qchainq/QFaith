@@ -184,7 +184,7 @@ describe('sin conexión', () => {
     mockPeticion.mockImplementation(async () => ({ estado: 503, codigo: null, filas: [] }));
     montar();
 
-    expect(await screen.findByText(/no está descargado y ahora no hay conexión/)).toBeTruthy();
+    expect(await screen.findByText(es.biblia.librosSinConexion)).toBeTruthy();
   });
 });
 
@@ -433,7 +433,7 @@ describe('pasar de capítulo', () => {
     expect(boton('UNO 3')).toBeNull();
     // Tampoco una lista de capítulos: volver lleva a los libros, y lo dice.
     await pulsar('Volver');
-    expect(await screen.findByText(biblia.sinConexion)).toBeTruthy();
+    expect(await screen.findByText(biblia.librosSinConexion)).toBeTruthy();
     expect(screen.queryByLabelText(biblia.campoNota)).toBeNull();
   });
 });
@@ -779,6 +779,192 @@ describe('subrayar un pasaje', () => {
       fireEvent.press(screen.getByText(/Primer versículo/));
     });
     await esperarQueSeVaya(() => screen.queryByRole('button', { name: 'Quitar el subrayado' }));
+  });
+});
+
+describe('dónde lo dejé', () => {
+  const { biblia, errores, comun } = es;
+  const { marcadores: DONDE, marcar, quitarMarcador } = biblia.marcas;
+  const boton = (nombre: string) => screen.queryByRole('button', { name: nombre });
+  const pulsar = async (nombre: string) =>
+    void fireEvent.press(await screen.findByRole('button', { name: nombre }));
+  const traduccion = (id: string) => ({
+    id,
+    code: id,
+    name: `Traducción ${id}`,
+    language_code: 'es',
+    offline_available: false,
+  });
+  let traducciones = [traduccion('t1')];
+  const conRed = () =>
+    mockPeticion.mockImplementation(async ({ ruta }: { ruta: string }) => ({
+      estado: 200,
+      codigo: null,
+      filas: ruta.includes('bible_translations')
+        ? traducciones
+        : ruta.includes('bible_books')
+          ? ['RUT', 'JHN'].map((codigo, orden) => ({
+              book_code: codigo,
+              book_name: `Libro ${codigo}`,
+              testament: 'nuevo',
+              book_order: orden,
+              chapter_count: 4,
+            }))
+          : [{ book_code: 'RUT', chapter_number: 1, verse_number: 1, verse_text: 'Un texto.' }],
+    }));
+
+  beforeEach(() => {
+    traducciones = [traduccion('t1')];
+    conRed();
+  });
+
+  /** Lo deja guardado y cierra la aplicación. */
+  const guardarEn = async (
+    capitulos: readonly (readonly [string, number])[],
+    traduccionId = 't1',
+  ): Promise<void> => {
+    for (const [libro, capitulo] of capitulos) {
+      montar({ clave: [traduccionId, libro, capitulo].join(':') });
+      await pulsar(marcar);
+      await screen.findByRole('button', { name: quitarMarcador });
+      screen.unmount();
+    }
+  };
+
+  it('se ve al entrar en la Biblia y se sigue con un toque', async () => {
+    await guardarEn([['RUT', 3]]);
+
+    montar();
+    expect(await screen.findByRole('header', { name: DONDE })).toBeTruthy();
+    // Aún no se ha elegido traducción: el nombre es el de siempre.
+    await pulsar('Rut 3');
+
+    expect(await screen.findByRole('header', { name: 'Libro RUT 3' })).toBeTruthy();
+    expect(await screen.findByText(/Un texto/)).toBeTruthy();
+    // Y volver lleva a los capítulos de ese libro, con el suyo señalado.
+    await pulsar('Volver');
+    expect(await screen.findByRole('button', { name: 'Capítulo 3, con marcador' })).toBeTruthy();
+    expect(boton('Capítulo 2')).toBeTruthy();
+  });
+
+  it('también está encima de los libros, y lo último va primero', async () => {
+    await guardarEn([
+      ['RUT', 1],
+      ['JHN', 2],
+      ['RUT', 4],
+    ]);
+
+    montar();
+    await pulsar('Traducción t1');
+    await screen.findByRole('button', { name: 'Libro JHN' });
+
+    const nombres = screen.getAllByRole('button').map((uno) => uno.props.accessibilityLabel);
+    expect(nombres).toEqual(['Libro RUT 4', 'Libro JHN 2', 'Libro RUT', 'Libro JHN']);
+    // El anterior del mismo libro no se ha perdido.
+    await pulsar('Libro RUT');
+    expect(await screen.findByRole('button', { name: 'Capítulo 1, con marcador' })).toBeTruthy();
+    expect(boton('Capítulo 4, con marcador')).toBeTruthy();
+  });
+
+  it('sin nada guardado no aparece', async () => {
+    montar();
+    expect(await screen.findByRole('button', { name: 'Traducción t1' })).toBeTruthy();
+    expect(screen.queryByText(DONDE)).toBeNull();
+
+    await pulsar('Traducción t1');
+    expect(await screen.findByRole('button', { name: 'Libro RUT' })).toBeTruthy();
+    expect(screen.queryByText(DONDE)).toBeNull();
+  });
+
+  it('al quitar el marcador desaparece', async () => {
+    await guardarEn([['RUT', 3]]);
+    montar();
+    await pulsar('Rut 3');
+    await pulsar(quitarMarcador);
+    await screen.findByRole('button', { name: marcar });
+
+    await pulsar(biblia.volverALibros);
+
+    expect(await screen.findByRole('button', { name: 'Libro RUT' })).toBeTruthy();
+    expect(screen.queryByText(DONDE)).toBeNull();
+  });
+
+  it('no espera a la red', async () => {
+    await guardarEn([['RUT', 3]]);
+    mockPeticion.mockImplementation(() => new Promise(() => undefined));
+
+    montar();
+
+    expect(await screen.findByRole('button', { name: 'Rut 3' })).toBeTruthy();
+    expect(screen.getByText(biblia.cargandoLibros)).toBeTruthy();
+  });
+
+  it('sin red sigue ahí', async () => {
+    await guardarEn([['RUT', 3]]);
+    mockPeticion.mockImplementation(async () => ({ estado: 503, codigo: null, filas: [] }));
+
+    montar();
+
+    expect(await screen.findByText(biblia.librosSinConexion)).toBeTruthy();
+    expect(boton('Rut 3')).toBeTruthy();
+    // Y volviendo la red, se sigue por donde se iba.
+    conRed();
+    await pulsar(comun.reintentar);
+    expect(await screen.findByRole('button', { name: 'Traducción t1' })).toBeTruthy();
+  });
+
+  it('si no se pudo leer, lo dice y se puede volver a pedir', async () => {
+    await guardarEn([['RUT', 3]]);
+    const { almacen } = sincronizacion;
+    const listar = almacen.listar.bind(almacen);
+    const roto = jest.spyOn(almacen, 'listar').mockImplementation(async (tipo, opciones) => {
+      if (tipo === 'bible_bookmarks') throw new Error('disco roto');
+      return listar(tipo, opciones);
+    });
+
+    montar();
+    expect(await screen.findByText(errores.cargar)).toBeTruthy();
+    expect(screen.getByRole('header', { name: DONDE })).toBeTruthy();
+    // Lo demás sigue sirviendo.
+    expect(await screen.findByRole('button', { name: 'Traducción t1' })).toBeTruthy();
+
+    roto.mockRestore();
+    await pulsar(comun.reintentar);
+    expect(await screen.findByRole('button', { name: 'Rut 3' })).toBeTruthy();
+    expect(screen.queryByText(errores.cargar)).toBeNull();
+  });
+
+  it('con varias traducciones dice de cuál es, y se puede pasar a otra', async () => {
+    traducciones = [traduccion('t1'), traduccion('t2')];
+    await guardarEn([['RUT', 3]], 't2');
+    await guardarEn([['JHN', 1]], 't1');
+
+    montar();
+    const rut = await screen.findByRole('button', { name: 'Rut 3' });
+    expect((await screen.findAllByText('Traducción t2')).length).toBe(2);
+    fireEvent.press(rut);
+    await screen.findByRole('header', { name: 'Libro RUT 3' });
+    await pulsar(biblia.volverALibros);
+
+    // En los libros de una traducción, solo lo suyo, y sin repetir su nombre.
+    expect(await screen.findByRole('header', { name: 'Traducción t2' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Libro RUT 3' })).toBeTruthy();
+    expect(boton('Libro JHN 1')).toBeNull();
+    expect(screen.getAllByText('Traducción t2')).toHaveLength(1);
+
+    await pulsar('Volver');
+    // Por su etiqueta: en «Dónde lo dejé» también se lee su nombre.
+    fireEvent.press(await screen.findByLabelText('Traducción t1'));
+    expect(await screen.findByRole('button', { name: 'Libro JHN 1' })).toBeTruthy();
+    expect(boton('Libro RUT 3')).toBeNull();
+  });
+
+  it('con una sola traducción no hay otra a la que volver', async () => {
+    montar();
+    await pulsar('Traducción t1');
+
+    expect(await screen.findByRole('button', { name: 'Libro RUT' })).toBeTruthy();
+    expect(boton('Volver')).toBeNull();
   });
 });
 

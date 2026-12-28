@@ -8,11 +8,13 @@ import type { Libro } from '../models/biblia';
 
 export interface PropsPantallaCapitulos {
   readonly libro: Libro;
+  /** Los que se guardaron con «Guardar dónde voy». */
+  readonly marcados: ReadonlySet<number>;
   readonly alElegir: (capitulo: number) => void;
   readonly alVolver: () => void;
 }
 
-export function PantallaCapitulos({ libro, alElegir, alVolver }: PropsPantallaCapitulos) {
+export function PantallaCapitulos({ libro, marcados, alElegir, alVolver }: PropsPantallaCapitulos) {
   const { t } = useTranslation();
   return (
     <PantallaBase
@@ -22,7 +24,10 @@ export function PantallaCapitulos({ libro, alElegir, alVolver }: PropsPantallaCa
     >
       <RejillaNumeros
         hasta={libro.capitulos}
-        etiqueta={(numero) => t('biblia.capitulo', { numero })}
+        etiqueta={(numero) =>
+          t(marcados.has(numero) ? 'biblia.capituloMarcado' : 'biblia.capitulo', { numero })
+        }
+        marcados={marcados}
         alElegir={alElegir}
       />
     </PantallaBase>

@@ -281,12 +281,17 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
     await motor.registrarEliminacionLocal(TIPO_SUBRAYADO, id);
   }
 
-  const marcadoresVigentes = async (): Promise<readonly Marcador[]> =>
-    (await almacen.listar(TIPO_MARCADOR)).map(aMarcador).filter((m): m is Marcador => m !== null);
-
-  /** Marcadores, del más reciente al más antiguo: el último sitio va primero. */
+  /**
+   * Marcadores, del más reciente al más antiguo: el último sitio va primero.
+   *
+   * Al estrenar teléfono llegan todos de golpe y pueden tener la misma hora. Entonces
+   * manda el orden en que los recibió el servidor.
+   */
   async function marcadores(): Promise<readonly Marcador[]> {
-    return [...(await marcadoresVigentes())].sort((a, b) => b.creadoEn.localeCompare(a.creadoEn));
+    return [...(await almacen.listar(TIPO_MARCADOR))]
+      .sort((a, b) => b.creadoEn.localeCompare(a.creadoEn) || b.revisionRemota - a.revisionRemota)
+      .map(aMarcador)
+      .filter((m): m is Marcador => m !== null);
   }
 
   /**
@@ -305,7 +310,7 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
   }): Promise<Marcador> {
     const versiculo = parametros.versiculo ?? null;
 
-    const existente = (await marcadoresVigentes()).find(
+    const existente = (await marcadores()).find(
       (marcador) =>
         marcador.traduccionId === parametros.traduccionId &&
         marcador.libro === parametros.libro &&
