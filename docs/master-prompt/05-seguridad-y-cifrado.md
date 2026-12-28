@@ -135,6 +135,10 @@ caché y archivos temporales.
 El usuario podrá visualizar dispositivos activos, fecha, sistema operativo,
 última conexión, y cerrar sesión remotamente.
 
+Al retirar el acceso a un dispositivo se cierra su sesión, el servidor deja de
+contestarle y, en cuanto se conecta, borra la clave que guarda. Mientras siga sin
+conexión solo lo protege el bloqueo del teléfono.
+
 ## Modo sin Internet
 
 La aplicación continuará funcionando. Toda la información permanecerá cifrada.

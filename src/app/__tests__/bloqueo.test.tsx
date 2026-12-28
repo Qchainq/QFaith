@@ -52,8 +52,9 @@ jest.mock('@shared/services/supabase/repositorioClaves', () => ({
   },
 }));
 jest.mock('@shared/services/supabase/repositorioDispositivos', () => ({
+  ...jest.requireActual('@shared/services/supabase/repositorioDispositivos'),
   identificadorDeInstalacion: async () => 'instalacion-1',
-  asegurarDispositivo: async () => 'dispositivo-1',
+  asegurarDispositivo: async () => ({ id: 'dispositivo-1', retirado: false }),
 }));
 
 const oyentes = new Set<(estado: AppStateStatus) => void>();

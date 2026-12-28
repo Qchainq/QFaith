@@ -451,6 +451,7 @@ describe('sin conexión', () => {
     await screen.findByRole('button', { name: 'Retirar el acceso' });
     red = false;
     await pulsar('Retirar el acceso');
+    await pulsar('Sí, retirar el acceso');
 
     expect(await screen.findByText(/todavía puede sincronizar/)).toBeTruthy();
     expect(screen.queryByText('Acceso retirado')).toBeNull();
@@ -545,11 +546,40 @@ describe('dispositivos', () => {
     expect(screen.getByText(/Este dispositivo/)).toBeTruthy();
   });
 
+  it('uno sin nombre se reconoce por lo que es', async () => {
+    dispositivos = ['ios', 'android', 'web', 'nevera'].map((platform, n) => ({
+      ...dispositivos[0]!,
+      id: `d-${n}`,
+      device_name: null,
+      platform,
+    }));
+    montar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Dispositivos' }));
+
+    for (const nombre of [
+      'iPhone o iPad',
+      'Dispositivo Android',
+      'Navegador',
+      'Otro dispositivo',
+    ]) {
+      expect(await screen.findByText(nombre)).toBeTruthy();
+    }
+  });
+
   it('retirar el acceso a otro dispositivo lo marca como revocado', async () => {
     montar();
     fireEvent.press(await screen.findByRole('button', { name: 'Dispositivos' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Retirar el acceso' }));
+    const pulsar = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+    await screen.findByRole('button', { name: 'Retirar el acceso' });
+    // Pulsarlo sin querer no puede echar a nadie.
+    pulsar('Retirar el acceso');
+    expect(screen.getByText(/Se cerrará la sesión en ese dispositivo/)).toBeTruthy();
+    pulsar('Cancelar');
+    expect(screen.queryByText(/Se cerrará la sesión en ese dispositivo/)).toBeNull();
+    expect(dispositivos.every(({ status }) => status === 'active')).toBe(true);
 
+    pulsar('Retirar el acceso');
+    pulsar('Sí, retirar el acceso');
     expect(await screen.findByText('Acceso retirado')).toBeTruthy();
     // No se borra la fila: un dispositivo borrado volvería a darse de alta
     // solo con abrir la aplicación.

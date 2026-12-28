@@ -3,8 +3,13 @@
 // tenía asignado.
 import * as AlmacenSeguro from 'expo-secure-store';
 
-import { asegurarDispositivo, identificadorDeInstalacion } from '../repositorioDispositivos';
-import type { ClienteRest } from '../rest';
+import {
+  asegurarDispositivo,
+  esPorEstarRetirado,
+  identificadorDeInstalacion,
+  olvidarIdentificador,
+} from '../repositorioDispositivos';
+import { crearClienteRest, type ClienteRest } from '../rest';
 
 const almacenInterno = (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen;
 
@@ -54,6 +59,52 @@ describe('identificador de instalación', () => {
   });
 });
 
+describe('dispositivo retirado', () => {
+  it('lo dice al anunciarse', async () => {
+    const { rest, peticiones } = crearRestFalso({
+      estado: 200,
+      filas: [{ id: 'uuid', status: 'revoked' }],
+    });
+
+    await expect(
+      asegurarDispositivo({
+        rest,
+        usuarioId: USUARIO,
+        identificadorPublico: 'instalacion-a',
+        plataforma: 'ios',
+      }),
+    ).resolves.toEqual({ id: 'uuid', retirado: true });
+    expect(peticiones[0]?.ruta).toContain('select=id,status');
+  });
+
+  it('para volver estrena identificador', async () => {
+    const deAntes = await identificadorDeInstalacion();
+    await olvidarIdentificador();
+
+    expect(await identificadorDeInstalacion()).not.toBe(deAntes);
+  });
+
+  it('se distingue de cualquier otro rechazo del servidor', async () => {
+    const con = async (estado: number, code: string) => {
+      const rest = crearClienteRest({
+        url: 'https://ejemplo.invalid',
+        claveAnonima: 'publica',
+        proveerToken: async () => 'token',
+        transporte: (async () =>
+          new Response(JSON.stringify({ code }), { status: estado })) as typeof fetch,
+      });
+      const respuesta = await rest.peticion({ metodo: 'GET', ruta: '/journal_entries' });
+      return esPorEstarRetirado(rest.comoError(respuesta, 'leer:journal_entries'));
+    };
+
+    await expect(con(401, 'PT401')).resolves.toBe(true);
+    // Un reloj desajustado da un 401, y no es motivo para borrar nada.
+    await expect(con(401, 'PGRST303')).resolves.toBe(false);
+    await expect(con(403, '42501')).resolves.toBe(false);
+    expect(esPorEstarRetirado(new Error('PT401'))).toBe(false);
+  });
+});
+
 describe('alta del dispositivo', () => {
   it('devuelve el UUID que asigna el servidor', async () => {
     const { rest } = crearRestFalso({ estado: 201, filas: [{ id: 'uuid-del-servidor' }] });
@@ -65,7 +116,7 @@ describe('alta del dispositivo', () => {
         identificadorPublico: 'instalacion-a',
         plataforma: 'ios',
       }),
-    ).resolves.toBe('uuid-del-servidor');
+    ).resolves.toEqual({ id: 'uuid-del-servidor', retirado: false });
   });
 
   it('se apoya en la restricción única para no duplicar', async () => {

@@ -13,6 +13,7 @@ import {
   guardarSobrePorSubir,
   leerCuentaLocal,
 } from '@shared/services/auth/cuentaLocal';
+import { ErrorApp } from '@shared/errores/erroresApp';
 import type { SecretoDeAcceso } from '@shared/services/crypto/contrasena';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { SobreRecuperacion } from '@shared/services/crypto/tipos';
@@ -23,6 +24,7 @@ import {
   estaDesbloqueada,
   type SobreClavePersistido,
 } from '@shared/services/keys/servicioClaves';
+import { leerClaveMaestra } from '@shared/services/keys/almacenSeguro';
 import { guardarAjustesBloqueo } from '@shared/services/seguridad/ajustesBloqueo';
 
 import {
@@ -60,7 +62,14 @@ const DEPENDENCIAS = { plataforma: 'ios' as const, rest: {} as never };
 // ─── El servidor ────────────────────────────────────────────────────────────
 
 type Operacion =
-  'sobres' | 'recuperacion' | 'descargar' | 'dispositivo' | 'cerrarSesion' | 'cambiar' | 'marca';
+  | 'sobres'
+  | 'recuperacion'
+  | 'descargar'
+  | 'dispositivo'
+  | 'cerrarSesion'
+  | 'cambiar'
+  | 'marca'
+  | 'meRetiraron';
 
 const mockServidor = {
   secreto: null as string | null,
@@ -70,6 +79,9 @@ const mockServidor = {
   dueno: null as { id: string; correo: string } | null,
   sesion: null as typeof USUARIO | null,
   otros: (): Record<string, { sesion: unknown }> => ({}),
+  /** Los identificadores que se han dado de alta, y los que se han retirado. */
+  instalaciones: [] as string[],
+  retirados: [] as string[],
   sobres: [] as SobreClavePersistido[],
   recuperacion: null as SobreRecuperacion | null,
   confirmaCorreo: false,
@@ -175,10 +187,25 @@ jest.mock('@shared/services/supabase/repositorioClaves', () => ({
 }));
 
 jest.mock('@shared/services/supabase/repositorioDispositivos', () => ({
-  identificadorDeInstalacion: async () => 'instalacion-1',
-  asegurarDispositivo: async (datos: object) => {
+  ...jest.requireActual('@shared/services/supabase/repositorioDispositivos'),
+  asegurarDispositivo: async (datos: { identificadorPublico: string }) => {
     mockServidor.hacer('dispositivo', datos, () => undefined);
-    return 'uuid-del-dispositivo';
+    const { identificadorPublico } = datos;
+    if (!mockServidor.instalaciones.includes(identificadorPublico)) {
+      mockServidor.instalaciones.push(identificadorPublico);
+    }
+    return {
+      id: `dispositivo-${mockServidor.instalaciones.indexOf(identificadorPublico)}`,
+      retirado: mockServidor.retirados.includes(identificadorPublico),
+    };
+  },
+}));
+jest.mock('@shared/services/supabase/preguntasSinSesion', () => ({
+  dispositivoRetirado: async (id: string) => {
+    mockServidor.hacer('meRetiraron', id, () => undefined);
+    return mockServidor.retirados.some(
+      (cual) => id === `dispositivo-${mockServidor.instalaciones.indexOf(cual)}`,
+    );
   },
 }));
 
@@ -261,7 +288,11 @@ function pideLaAnterior(paso: SiguientePaso): ContrasenaAnterior {
   return paso;
 }
 
-const LISTO = { tipo: 'listo', usuario: USUARIO, dispositivoId: 'uuid-del-dispositivo' };
+const LISTO = {
+  tipo: 'listo',
+  usuario: USUARIO,
+  dispositivoId: expect.stringMatching(/^dispositivo-\d+$/),
+};
 
 beforeEach(async () => {
   Object.assign(servidor, {
@@ -269,6 +300,8 @@ beforeEach(async () => {
     marca: null,
     dueno: null,
     otros: () => telefonos,
+    instalaciones: [],
+    retirados: [],
     sesion: null,
     sobres: [],
     recuperacion: null,
@@ -552,7 +585,14 @@ describe('cambiar la contraseña estando dentro', () => {
   it('primero la contraseña y después el sobre, con la marca de los dos', async () => {
     await cambiar();
 
-    expect(loQueRecibio()).toEqual(['entrar', 'descargar', 'cambiar', 'recuperacion']);
+    // Antes de nada dice con qué sesión está: es la que se cierra si se retira.
+    expect(loQueRecibio()).toEqual([
+      'entrar',
+      'dispositivo',
+      'descargar',
+      'cambiar',
+      'recuperacion',
+    ]);
     expect(servidor.marca).toBe(servidor.recuperacion?.nonceBase64);
     expect(servidor.marca).toBeTruthy();
   });
@@ -742,6 +782,92 @@ describe('cambiar la contraseña estando dentro', () => {
     await apuntar;
 
     expect(await porSubir()).toEqual(apuntado);
+  });
+});
+
+describe('teléfono al que se le retira el acceso', () => {
+  let nota: Escrito;
+  /** El identificador del que se tiene en la mano. */
+  const instalacion = () => {
+    const [ultima] = servidor.instalaciones.slice(-1);
+    if (ultima === undefined) throw new Error('no se ha dado de alta ninguno');
+    return ultima;
+  };
+  beforeEach(async () => {
+    await crear();
+    nota = escribir('de antes');
+    servidor.recibido = [];
+  });
+  /** Lo que hace la aplicación cuando se le dice que está retirado. */
+  async function echar(): Promise<void> {
+    await expect(confirmar()).resolves.toBe('retirada');
+    await olvidarEsteDispositivo();
+  }
+
+  it('se entera al anunciarse', async () => {
+    servidor.retirados = [instalacion()];
+    await expect(confirmar()).resolves.toBe('retirada');
+  });
+
+  it('se entera si el servidor le cierra las tablas', async () => {
+    servidor.alHacer = (que) => {
+      if (que !== 'descargar') return;
+      throw new ErrorApp({
+        codigo: 'REST_401',
+        categoria: 'autenticacion',
+        claveMensaje: 'errores.autenticacion',
+        puedeReintentarse: false,
+        contexto: { codigoPostgrest: 'PT401' },
+      });
+    };
+    await expect(confirmar()).resolves.toBe('retirada');
+  });
+
+  it('se entera con la sesión ya cerrada', async () => {
+    servidor.sesion = null;
+    servidor.retirados = [instalacion()];
+    await expect(confirmar()).resolves.toBe('retirada');
+  });
+
+  it('una sesión que se cierra por otra cosa no es eso', async () => {
+    servidor.sesion = null;
+    await expect(confirmar()).resolves.toBe('cerrada');
+    // Tampoco si no se puede averiguar: la clave puede hacer falta.
+    servidor.fallos = { meRetiraron: 'falla' };
+    await expect(confirmar()).resolves.toBe('cerrada');
+  });
+
+  it('no queda nada con lo que abrir lo que hay en él', async () => {
+    servidor.retirados = [instalacion()];
+    await echar();
+
+    expect(estaDesbloqueada()).toBe(false);
+    await expect(leerClaveMaestra(USUARIO.id)).resolves.toBeNull();
+    await expect(reanudarSesion()).resolves.toEqual({ tipo: 'sinSesion' });
+  });
+
+  it('su dueño puede volver con la contraseña, como un dispositivo nuevo', async () => {
+    const perdido = instalacion();
+    servidor.retirados = [perdido];
+    await echar();
+
+    await expect(entrar()).resolves.toEqual({ ...LISTO, dispositivoId: 'dispositivo-1' });
+
+    expect(seLee(nota)).toBe(true);
+    expect(instalacion()).not.toBe(perdido);
+    // Y ya es uno más: no vuelve a salir.
+    await expect(confirmar()).resolves.toBe('alDia');
+  });
+
+  it('no puede cambiar la contraseña', async () => {
+    const { secreto } = servidor;
+    servidor.retirados = [instalacion()];
+
+    await expect(
+      cambiarDesdeDentro(DEPENDENCIAS, USUARIO, { actual: CONTRASENA, nueva: NUEVA }),
+    ).rejects.toMatchObject({ codigo: 'DISPOSITIVO_RETIRADO' });
+
+    expect(servidor.secreto).toBe(secreto);
   });
 });
 

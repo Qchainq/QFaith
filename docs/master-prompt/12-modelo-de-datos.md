@@ -139,6 +139,7 @@ public_key       TEXT NULL
 status           device_status NOT NULL DEFAULT 'active'
 last_seen_at     TIMESTAMPTZ
 revoked_at       TIMESTAMPTZ NULL
+session_id       UUID NULL
 created_at       TIMESTAMPTZ NOT NULL
 updated_at       TIMESTAMPTZ NOT NULL
 ```
@@ -147,7 +148,9 @@ updated_at       TIMESTAMPTZ NOT NULL
 
 **Reglas:** nunca almacenar identificadores publicitarios. `public_key` podrá
 utilizarse para compartir claves cifradas entre dispositivos. Un dispositivo
-revocado no podrá sincronizar.
+revocado no podrá sincronizar: al revocarlo se cierra su sesión —`session_id`, que
+pone el servidor— y toda tabla con RLS lleva la política `dispositivo_autorizado`.
+Revocar no tiene vuelta atrás; quien vuelve a entrar en él estrena otro.
 
 **Índices:** `user_id`, `status`, `last_seen_at`
 

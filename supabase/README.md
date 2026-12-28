@@ -221,6 +221,23 @@ Mientras no se haga, de una cuenta eliminada quedarían sus archivos cifrados
 sin la clave que los abre. Hoy no hay ninguno: la aplicación todavía no tiene
 pantalla para adjuntar.
 
+## Dispositivos retirados
+
+La migración 0024 cierra la sesión de un dispositivo al retirarlo y añade a toda
+tabla con RLS la política `dispositivo_autorizado`. **Una tabla nueva necesita la
+suya**; la batería 11 falla si se olvida.
+
+Compruébalo una vez en el proyecto real, después de retirar un dispositivo de
+prueba. Si la segunda consulta devuelve algo, la plataforma no deja borrar
+sesiones desde una migración: las tablas se le cierran igual, pero su sesión
+sigue viva y hay que cerrarla desde el panel.
+
+```sql
+select id, session_id, revoked_at from public.devices where status = 'revoked';
+select s.id from auth.sessions s join public.devices d on d.session_id = s.id
+ where d.status = 'revoked';
+```
+
 ## Papelera
 
 Lo que se borra se marca con `deleted_at` y espera 30 días. La migración 0022

@@ -10,6 +10,7 @@ import * as AutenticacionLocal from 'expo-local-authentication';
 import { ErrorApp } from '@shared/errores/erroresApp';
 import { guardarAjustesBloqueo } from '@shared/services/seguridad/ajustesBloqueo';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { Arranque } from '../Arranque';
@@ -22,6 +23,7 @@ const mockAcceso = {
   bloquearSesion: jest.fn(),
   confirmarCuenta: jest.fn(),
   salir: jest.fn(),
+  olvidarEsteDispositivo: jest.fn(),
 };
 
 jest.mock('@modules/autenticacion/use-cases/accesoACuenta', () => ({
@@ -32,6 +34,7 @@ jest.mock('@modules/autenticacion/use-cases/accesoACuenta', () => ({
   bloquearSesion: () => mockAcceso.bloquearSesion(),
   confirmarCuenta: (...args: never[]) => mockAcceso.confirmarCuenta(...args),
   salir: (...args: never[]) => mockAcceso.salir(...args),
+  olvidarEsteDispositivo: (...args: never[]) => mockAcceso.olvidarEsteDispositivo(...args),
 }));
 
 const mockTerminar = jest.fn();
@@ -136,6 +139,39 @@ describe('cuenta abierta sin preguntar al servidor', () => {
     expect(await screen.findByText(/Tu sesión ha caducado/)).toBeTruthy();
     expect(useEstadoSesion.getState()).toMatchObject({ fase: 'sinSesion', usuario: null });
     expect(mockAcceso.salir).toHaveBeenCalled();
+  });
+
+  it('si se le ha retirado el acceso, además olvida la clave, y dice por qué', async () => {
+    mockAcceso.reanudarSesion.mockResolvedValue(PASO);
+    mockAcceso.confirmarCuenta.mockResolvedValue('retirada');
+    renderizar(<Arranque />);
+
+    expect(await screen.findByText(/Se ha retirado el acceso a este dispositivo/)).toBeTruthy();
+    expect(useEstadoSesion.getState()).toMatchObject({ fase: 'sinSesion', usuario: null });
+    expect(mockAcceso.olvidarEsteDispositivo).toHaveBeenCalled();
+    expect(mockAcceso.salir).not.toHaveBeenCalled();
+  });
+
+  it('si el servidor deja de admitir la sesión al sincronizar, lo comprueba', async () => {
+    mockAcceso.reanudarSesion.mockResolvedValue({ ...PASO, porConfirmar: false });
+    mockAcceso.confirmarCuenta.mockResolvedValue('alDia');
+    renderizar(<Arranque />);
+    await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('lista'));
+    expect(mockAcceso.confirmarCuenta).not.toHaveBeenCalled();
+    const { fallar, comenzar } = useEstadoSincronizacion.getState();
+
+    // Sin red, o con el servidor caído, no hay nada que comprobar.
+    await act(async () => fallar('errores.sinConexion'));
+    expect(mockAcceso.confirmarCuenta).not.toHaveBeenCalled();
+    // Y si sigue sin admitirla en la siguiente ronda, se vuelve a preguntar.
+    for (const vez of [1, 2]) {
+      await act(async () => {
+        comenzar();
+        fallar('errores.autenticacion');
+      });
+      await waitFor(() => expect(mockAcceso.confirmarCuenta).toHaveBeenCalledTimes(vez));
+      await act(async () => comenzar());
+    }
   });
 
   it('sin respuesta sigue dentro y vuelve a preguntar más tarde', async () => {
@@ -315,6 +351,10 @@ describe('desbloqueo', () => {
 
     await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('lista'));
     expect(AutenticacionLocal.authenticateAsync).toHaveBeenCalled();
+    // Puede llevar horas cerrada: el acceso ha podido retirarse mientras tanto.
+    await waitFor(() =>
+      expect(mockAcceso.confirmarCuenta).toHaveBeenCalledWith(expect.anything(), USUARIO),
+    );
   });
 
   it('si el usuario no se identifica, la sesión sigue bloqueada', async () => {

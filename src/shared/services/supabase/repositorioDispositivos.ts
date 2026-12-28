@@ -12,6 +12,7 @@
 // publicitarios ni nada que sirva para rastrear a la persona.**
 import * as AlmacenSeguro from 'expo-secure-store';
 
+import { esErrorApp } from '@shared/errores/erroresApp';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 
 import type { ClienteRest } from './rest';
@@ -20,8 +21,18 @@ const IDENTIFICADOR_INSTALACION = 'qfaith.identificador_dispositivo';
 
 export type Plataforma = 'ios' | 'android' | 'web';
 
+/** Con esto contesta el servidor, a lo que sea, a un dispositivo retirado (0024). */
+const CODIGO_RETIRADO = 'PT401';
+
 interface FilaDispositivo {
   readonly id: string;
+  readonly status?: string;
+}
+
+export interface DispositivoAnunciado {
+  readonly id: string;
+  /** Alguien le retiró el acceso desde otro. */
+  readonly retirado: boolean;
 }
 
 /**
@@ -43,6 +54,21 @@ export async function identificadorDeInstalacion(): Promise<string> {
 }
 
 /**
+ * Deja de ser el dispositivo que era.
+ *
+ * Retirar uno no tiene vuelta atrás. Quien vuelve a entrar en él con la
+ * contraseña estrena otro, y el retirado se queda en la lista como lo que fue.
+ */
+export async function olvidarIdentificador(): Promise<void> {
+  await AlmacenSeguro.deleteItemAsync(IDENTIFICADOR_INSTALACION);
+}
+
+/** ¿Falló porque a este dispositivo le han retirado el acceso? */
+export function esPorEstarRetirado(causa: unknown): boolean {
+  return esErrorApp(causa) && causa.contexto.codigoPostgrest === CODIGO_RETIRADO;
+}
+
+/**
  * Da de alta el dispositivo si hace falta y devuelve su UUID.
  *
  * Es idempotente: la tabla tiene una restricción única por
@@ -55,10 +81,10 @@ export async function asegurarDispositivo(parametros: {
   readonly identificadorPublico: string;
   readonly plataforma: Plataforma;
   readonly nombre?: string;
-}): Promise<string> {
+}): Promise<DispositivoAnunciado> {
   const respuesta = await parametros.rest.peticion<FilaDispositivo>({
     metodo: 'POST',
-    ruta: '/devices?on_conflict=user_id,device_public_id&select=id',
+    ruta: '/devices?on_conflict=user_id,device_public_id&select=id,status',
     cuerpo: {
       user_id: parametros.usuarioId,
       device_public_id: parametros.identificadorPublico,
@@ -80,5 +106,5 @@ export async function asegurarDispositivo(parametros: {
       'registrar:devices',
     );
   }
-  return fila.id;
+  return { id: fila.id, retirado: fila.status === 'revoked' };
 }

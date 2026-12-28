@@ -22,6 +22,7 @@ import {
   entrarConCuenta,
   reabrirSesion,
   reanudarSesion,
+  olvidarEsteDispositivo,
   salir,
   type ContrasenaAnterior,
   type DependenciasAcceso,
@@ -46,7 +47,7 @@ import { esErrorApp } from '@shared/errores/erroresApp';
 import { pedirDesbloqueoBiometrico } from '@shared/services/keys/almacenSeguro';
 import { crearNotificacionesExpo } from '@shared/services/notificaciones/notificacionesExpo';
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
-import { eliminacionesCompletadas } from '@shared/services/supabase/eliminacionesCompletadas';
+import { eliminacionesCompletadas } from '@shared/services/supabase/preguntasSinSesion';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import i18n from '@shared/i18n';
@@ -108,32 +109,35 @@ export function Arranque() {
   // durante la comprobación la lanzaría otra vez.
   const comprobando = useRef(false);
 
-  const cerrarSesion = useCallback(async (): Promise<void> => {
-    // El contenido desaparece ya, sin esperar a nadie. Mientras el servidor
-    // contesta no se deja entrar otra vez: la salida, que llegaría después,
-    // cerraría la sesión nueva.
-    olvidarSesion();
-    setCargando(true);
-    try {
-      // Cierra la sesión en el servidor y descarta las claves de memoria. Sin
-      // esto, «cerrar sesión» solo cambiaba de pantalla: el token seguía
-      // siendo válido y el contenido privado, descifrable.
-      await salir({ notificaciones: avisos });
-    } catch {
-      // Si el servidor no responde, la salida local ya está hecha: dejar a
-      // alguien dentro porque no hay red sería peor.
-    } finally {
-      // Lo que se leyó está descifrado en la caché, y ahí seguiría varios
-      // minutos después de salir.
-      consultas.clear();
-      useEstadoSincronizacion.getState().reiniciar();
-      setCargando(false);
-    }
-  }, [olvidarSesion, consultas]);
+  const cerrarSesion = useCallback(
+    async (como = salir): Promise<void> => {
+      // El contenido desaparece ya, sin esperar a nadie. Mientras el servidor
+      // contesta no se deja entrar otra vez: la salida, que llegaría después,
+      // cerraría la sesión nueva.
+      olvidarSesion();
+      setCargando(true);
+      try {
+        // Cierra la sesión en el servidor y descarta las claves de memoria. Sin
+        // esto, «cerrar sesión» solo cambiaba de pantalla: el token seguía
+        // siendo válido y el contenido privado, descifrable.
+        await como({ notificaciones: avisos });
+      } catch {
+        // Si el servidor no responde, la salida local ya está hecha: dejar a
+        // alguien dentro porque no hay red sería peor.
+      } finally {
+        // Lo que se leyó está descifrado en la caché, y ahí seguiría varios
+        // minutos después de salir.
+        consultas.clear();
+        useEstadoSincronizacion.getState().reiniciar();
+        setCargando(false);
+      }
+    },
+    [olvidarSesion, consultas],
+  );
 
   // Una cuenta que se abrió con lo que había en el teléfono se comprueba con
-  // el servidor en cuanto se puede: al entrar, cada vez que se desbloquea y
-  // cada intervalo, hasta que conteste.
+  // el servidor en cuanto se puede: al entrar y cada vez que se desbloquea. Si
+  // no contesta, cada intervalo hasta que lo haga.
   useEffect(() => {
     if (fase !== 'lista' || !porConfirmar || usuario === null) return;
 
@@ -149,10 +153,13 @@ export function Arranque() {
         return;
       }
       setPorConfirmar(false);
-      if (resultado === 'cerrada') {
-        await cerrarSesion();
+      if (resultado !== 'alDia') {
+        const retirada = resultado === 'retirada';
+        await cerrarSesion(retirada ? olvidarEsteDispositivo : salir);
         setModo('inicioSesion');
-        setMensaje({ errorGeneral: 'errores.autenticacion' });
+        setMensaje({
+          errorGeneral: retirada ? 'errores.cuenta.dispositivoRetirado' : 'errores.autenticacion',
+        });
         // O no la cerró nadie: se cumplió el plazo de una eliminación.
         if ((await limpiarCuentasEliminadas(LIMPIEZA)).includes(usuario.id)) {
           setModo('registro');
@@ -167,6 +174,15 @@ export function Arranque() {
       clearTimeout(reloj);
     };
   }, [fase, porConfirmar, usuario, cerrarSesion]);
+
+  // El servidor ya no admite esta sesión. Puede ser cualquier cosa, y averiguar
+  // cuál es lo que hace `confirmarCuenta`.
+  const sesionEnDuda = useEstadoSincronizacion(
+    ({ claveError }) => claveError === 'errores.autenticacion',
+  );
+  useEffect(() => {
+    if (sesionEnDuda) setPorConfirmar(true);
+  }, [sesionEnDuda]);
 
   const aplicarPaso = useCallback(
     (paso: SiguientePaso): void => {
@@ -316,6 +332,8 @@ export function Arranque() {
       return true;
     }
     abrirSesion(actual);
+    // Puede llevar horas sin abrirse, y entretanto haberse retirado desde otro.
+    setPorConfirmar(true);
     // Una lectura que coincidiera con el bloqueo se quedó sin claves y contó
     // lo que no pudo abrir como ilegible. Se relee todo para que nadie vea un
     // aviso de contenido perdido que no lo está.

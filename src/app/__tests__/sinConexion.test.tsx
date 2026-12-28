@@ -757,7 +757,9 @@ it('se puede llevar su contenido sin red, del perfil al archivo, y volver', asyn
 
   // La suscripción tampoco tenía salida.
   fireEvent.press(screen.getByRole('button', { name: 'Suscripción' }));
-  fireEvent.press(await screen.findByRole('button', { name: 'Volver' }));
+  // Mientras carga, el botón es otro: pulsarlo justo al cambiar no llega a nadie.
+  await screen.findByRole('button', { name: 'Reintentar' });
+  fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
   expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
 });
 

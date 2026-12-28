@@ -115,13 +115,15 @@ describeIntegracion('dos dispositivos contra el proyecto real', () => {
     for (const nombre of ['dispositivo-1', 'dispositivo-2']) {
       dispositivos.set(
         nombre,
-        await asegurarDispositivo({
-          rest,
-          usuarioId,
-          identificadorPublico: `prueba-${nombre}`,
-          plataforma: 'ios',
-          nombre,
-        }),
+        (
+          await asegurarDispositivo({
+            rest,
+            usuarioId,
+            identificadorPublico: `prueba-${nombre}`,
+            plataforma: 'ios',
+            nombre,
+          })
+        ).id,
       );
     }
   });

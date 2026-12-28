@@ -45,6 +45,21 @@ as $$
   );
 $$;
 
+-- El token entero. De ahí sale `session_id`, que en Supabase identifica la sesión
+-- y no cambia al renovarlo.
+create or replace function auth.jwt()
+returns jsonb
+language sql
+stable
+as $$
+  select nullif(current_setting('request.jwt.claims', true), '')::jsonb;
+$$;
+
+create table if not exists auth.sessions (
+  id uuid primary key,
+  user_id uuid not null references auth.users (id) on delete cascade
+);
+
 -- Roles que Supabase crea por defecto.
 do $$
 begin

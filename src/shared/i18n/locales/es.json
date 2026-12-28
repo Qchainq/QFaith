@@ -144,6 +144,7 @@
       "correoNoEnviado": "No pudimos enviar el correo. Inténtalo más tarde.",
       "contrasenaAnteriorNoAbre": "Con esa contraseña no se abre. Revísala e inténtalo otra vez.",
       "vuelveAEntrar": "Antes de cambiarla, cierra la sesión y vuelve a entrar con tu contraseña actual.",
+      "dispositivoRetirado": "Se ha retirado el acceso a este dispositivo desde otro. Si es tuyo, entra con tu contraseña y todo seguirá aquí.",
       "bloqueadaAMitad": "QFaith se bloqueó antes de terminar. Tu contraseña sigue siendo la de antes: puedes intentarlo de nuevo."
     },
     "archivos": {
@@ -680,8 +681,17 @@
       "descripcion": "Dispositivos que pueden sincronizar tu cuenta.",
       "esteDispositivo": "Este dispositivo",
       "revocar": "Retirar el acceso",
+      "quePasa": "Se cerrará la sesión en ese dispositivo en cuanto se conecte a Internet, y se borrará de él la clave que abre lo que escribiste. Para volver a usarlo habrá que entrar con tu contraseña. Si crees que alguien puede conocerla, cámbiala también.",
+      "revocarSi": "Sí, retirar el acceso",
+      "plataforma": {
+        "ios": "iPhone o iPad",
+        "android": "Dispositivo Android",
+        "web": "Navegador",
+        "otra": "Otro dispositivo"
+      },
       "revocado": "Acceso retirado",
       "sinDispositivos": "Aquí aparecerán los dispositivos donde entres.",
+      "visto": "Última conexión: {{cuando}}",
       "vistoNunca": "Todavía no ha sincronizado",
       "errorConsultar": "Sin conexión no podemos mostrarte tus dispositivos.",
       "errorRevocar": "No hemos podido retirar el acceso: ese dispositivo todavía puede sincronizar. Comprueba la conexión e inténtalo de nuevo."

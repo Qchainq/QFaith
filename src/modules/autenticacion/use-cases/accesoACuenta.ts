@@ -60,9 +60,13 @@ import {
 } from '@shared/services/supabase/repositorioClaves';
 import {
   asegurarDispositivo,
+  esPorEstarRetirado,
   identificadorDeInstalacion,
+  olvidarIdentificador,
+  type DispositivoAnunciado,
   type Plataforma,
 } from '@shared/services/supabase/repositorioDispositivos';
+import { dispositivoRetirado } from '@shared/services/supabase/preguntasSinSesion';
 import { crearRepositorioPerfil } from '@shared/services/supabase/repositorioPerfil';
 import { crearClienteRest, type ClienteRest } from '@shared/services/supabase/rest';
 import { leerAjustesBloqueo } from '@shared/services/seguridad/ajustesBloqueo';
@@ -139,17 +143,38 @@ async function recordarCuenta(
   );
 }
 
-/** Da de alta el dispositivo y devuelve el UUID con el que sincronizará. */
-export async function registrarDispositivo(
+/**
+ * Dice al servidor que este dispositivo está aquí, con esta sesión.
+ *
+ * Eso último importa: es la sesión que se cierra si alguien lo retira, así que
+ * hay que decirlo cada vez que se estrena una.
+ */
+export async function anunciarDispositivo(
   dependencias: DependenciasAcceso,
   usuarioId: string,
-): Promise<string> {
+): Promise<DispositivoAnunciado> {
   return asegurarDispositivo({
     rest: clienteDe(dependencias),
     usuarioId,
     identificadorPublico: await identificadorDeInstalacion(),
     plataforma: dependencias.plataforma,
   });
+}
+
+/**
+ * Da de alta el dispositivo de quien acaba de entrar con su contraseña.
+ *
+ * Si se le había retirado el acceso, es que su dueño lo ha recuperado: vuelve
+ * como un dispositivo nuevo.
+ */
+async function registrarDispositivo(
+  dependencias: DependenciasAcceso,
+  usuarioId: string,
+): Promise<string> {
+  const conocido = await anunciarDispositivo(dependencias, usuarioId);
+  if (!conocido.retirado) return conocido.id;
+  await olvidarIdentificador();
+  return (await anunciarDispositivo(dependencias, usuarioId)).id;
 }
 
 /**
@@ -459,19 +484,22 @@ async function vale({ siSeCambio, nonceBase64 }: SobrePorSubir): Promise<boolean
  * Comprueba con el servidor una cuenta que se abrió sin preguntarle.
  *
  * Va por detrás, con el contenido ya en pantalla. Devuelve `cerrada` solo si
- * el servidor **dice** que la sesión no vale: es como se cierra desde lejos la
- * de un teléfono perdido, y quien llama tiene que echar a quien esté dentro.
- * No tener red, o que algo falle a medias, no es motivo para echar a nadie;
- * quien llama lo reintenta.
+ * el servidor **dice** que la sesión no vale, y quien llama tiene que echar a
+ * quien esté dentro. No tener red, o que algo falle a medias, no es motivo para
+ * echar a nadie; quien llama lo reintenta.
+ *
+ * `retirada` es que alguien le quitó el acceso a este teléfono desde otro, que es
+ * lo que se hace cuando se pierde. Además de salir hay que borrar la clave.
  */
 export async function confirmarCuenta(
   dependencias: DependenciasAcceso,
   usuario: UsuarioSesion,
-): Promise<'alDia' | 'sinRespuesta' | 'cerrada'> {
+): Promise<'alDia' | 'sinRespuesta' | 'cerrada' | 'retirada'> {
   try {
     const sesion = await comprobarSesion();
     if (sesion.tipo === 'sinRespuesta') return 'sinRespuesta';
-    if (sesion.tipo === 'cerrada' || sesion.usuario.id !== usuario.id) return 'cerrada';
+    if (sesion.tipo === 'cerrada') return (await meRetiraron(usuario.id)) ? 'retirada' : 'cerrada';
+    if (sesion.usuario.id !== usuario.id) return 'cerrada';
 
     const rest = clienteDe(dependencias);
     const material = await descargarMaterialCuenta({ rest });
@@ -499,7 +527,8 @@ export async function confirmarCuenta(
 
     // Volver a darlo de alta es idempotente y además refresca `last_seen_at`,
     // que es lo que permite al usuario reconocer sus dispositivos activos.
-    const dispositivoId = await registrarDispositivo(dependencias, usuario.id);
+    const { id: dispositivoId, retirado } = await anunciarDispositivo(dependencias, usuario.id);
+    if (retirado) return 'retirada';
     await anotarEliminacion(rest, usuario.id);
 
     // Si mientras tanto cerró sesión, la copia ya no está, y volver a
@@ -524,11 +553,23 @@ export async function confirmarCuenta(
       );
     }
     return 'alDia';
-  } catch {
+  } catch (causa) {
     // Nunca se registra el motivo: puede llevar dentro datos de la cuenta
     // (invariante 2).
-    return 'sinRespuesta';
+    return esPorEstarRetirado(causa) ? 'retirada' : 'sinRespuesta';
   }
+}
+
+/**
+ * ¿La sesión se cerró porque retiraron este teléfono?
+ *
+ * Si no se puede averiguar se sale igual, sin borrar la clave: quien solo cambió
+ * la contraseña desde otro sitio puede necesitarla.
+ */
+async function meRetiraron(usuarioId: string): Promise<boolean> {
+  const local = await leerCuentaLocal();
+  if (local?.usuario.id !== usuarioId) return false;
+  return dispositivoRetirado(local.dispositivoId).catch(() => false);
 }
 
 /** Borra las claves de memoria por inactividad, sin cerrar la sesión. */

@@ -52,7 +52,12 @@ import {
 import type { ClienteRest } from '@shared/services/supabase/rest';
 import type { UsuarioSesion } from '@shared/state/estadoSesion';
 
-import { clienteDe, errorAcceso, type DependenciasAcceso } from './accesoACuenta';
+import {
+  anunciarDispositivo,
+  clienteDe,
+  errorAcceso,
+  type DependenciasAcceso,
+} from './accesoACuenta';
 
 export interface CambioDeContrasena {
   readonly actual: string;
@@ -79,6 +84,11 @@ export async function cambiarContrasena(
   const { correo } = usuario;
   const deAntes = await derivarDeContrasena({ correo, contrasena: actual });
   await comprobarQueEsEsta(usuario, deAntes);
+
+  // Se acaba de estrenar una sesión. Si no se dijera, retirar luego este teléfono
+  // cerraría la anterior y dejaría viva esta.
+  const { retirado } = await anunciarDispositivo(dependencias, usuario.id);
+  if (retirado) throw errorAcceso('DISPOSITIVO_RETIRADO', 'errores.cuenta.vuelveAEntrar');
 
   const rest = clienteDe(dependencias);
   const enElServidor = await sobreAlDia(rest, usuario.id, deAntes.llaveDeSobre);

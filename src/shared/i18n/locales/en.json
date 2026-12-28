@@ -144,6 +144,7 @@
       "correoNoEnviado": "We couldn't send the email. Please try again later.",
       "contrasenaAnteriorNoAbre": "That password doesn't open it. Check it and try again.",
       "vuelveAEntrar": "Before changing it, sign out and sign in again with your current password.",
+      "dispositivoRetirado": "Access for this device was removed from another one. If it's yours, sign in with your password and everything will still be here.",
       "bloqueadaAMitad": "QFaith locked before it finished. Your password is still the previous one: you can try again."
     },
     "archivos": {
@@ -680,8 +681,17 @@
       "descripcion": "Devices that can sync your account.",
       "esteDispositivo": "This device",
       "revocar": "Remove access",
+      "quePasa": "That device will be signed out as soon as it connects to the Internet, and the key that opens what you've written will be erased from it. Using it again will require your password. If you think someone may know it, change it too.",
+      "revocarSi": "Yes, remove access",
+      "plataforma": {
+        "ios": "iPhone or iPad",
+        "android": "Android device",
+        "web": "Browser",
+        "otra": "Another device"
+      },
       "revocado": "Access removed",
       "sinDispositivos": "Devices you sign in on will appear here.",
+      "visto": "Last connected: {{cuando}}",
       "vistoNunca": "Hasn't synced yet",
       "errorConsultar": "You’re offline, so we can’t show your devices.",
       "errorRevocar": "We couldn’t remove access: that device can still sync. Check your connection and try again."
