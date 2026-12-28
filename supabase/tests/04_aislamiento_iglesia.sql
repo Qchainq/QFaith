@@ -175,22 +175,30 @@ end $$;
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
 
 insert into public.prayer_shares
-  (id, prayer_id, owner_user_id, recipient_user_id,
+  (id, prayer_id, owner_user_id, recipient_user_id, shared_via, shared_via_id,
    encrypted_shared_payload, encrypted_content_key, nonce)
 values (
   'dddddddd-0000-4000-8000-000000000001',
   'bbbbbbbb-0000-4000-8000-000000000001',
   '11111111-1111-4111-8111-111111111111',
   '33333333-3333-4333-8333-333333333333',
+  'church', 'aaaaaaaa-0000-4000-8000-000000000001',
   'copia-cifrada-para-elisa', 'clave-envuelta-para-elisa', 'nonce-compartido'
+), (
+  'dddddddd-0000-4000-8000-000000000002',
+  'bbbbbbbb-0000-4000-8000-000000000001',
+  '11111111-1111-4111-8111-111111111111',
+  '33333333-3333-4333-8333-333333333333',
+  'church', 'aaaaaaaa-0000-4000-8000-000000000001',
+  'otra-copia-para-elisa', 'otra-clave-para-elisa', 'otro-nonce'
 );
 
 select set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', false);
 
 do $$
 begin
-  -- Elisa recibe la copia cifrada…
-  if (select count(*) from public.prayer_shares) <> 1 then
+  -- Elisa recibe las dos copias cifradas…
+  if (select count(*) from public.prayer_shares) <> 2 then
     raise exception 'El destinatario debería ver la compartición vigente';
   end if;
   -- …y sigue sin alcanzar la petición original ni nada más.
@@ -210,7 +218,7 @@ update public.prayer_shares set revoked_at = now()
 select set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', false);
 do $$
 begin
-  if (select count(*) from public.prayer_shares) <> 0 then
+  if (select count(*) from public.prayer_shares) <> 1 then
     raise exception 'FALLO GRAVE: una compartición revocada sigue siendo legible';
   end if;
 end $$;
@@ -218,8 +226,8 @@ end $$;
 -- Una compartición caducada tampoco vale, aunque no se haya revocado.
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
 update public.prayer_shares
-  set revoked_at = null, expires_at = now() - interval '1 hour'
-  where id = 'dddddddd-0000-4000-8000-000000000001';
+  set expires_at = now() - interval '1 hour'
+  where id = 'dddddddd-0000-4000-8000-000000000002';
 
 select set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', false);
 do $$
@@ -256,12 +264,13 @@ do $$
 begin
   begin
     insert into public.prayer_shares
-      (prayer_id, owner_user_id, recipient_user_id,
+      (prayer_id, owner_user_id, recipient_user_id, shared_via, shared_via_id,
        encrypted_shared_payload, encrypted_content_key, nonce)
     values (
       'bbbbbbbb-0000-4000-8000-000000000001',
       '11111111-1111-4111-8111-111111111111',
       '22222222-2222-4222-8222-222222222222',
+      'church', 'aaaaaaaa-0000-4000-8000-000000000001',
       'copia', 'clave', 'nonce'
     );
     raise exception 'FALLO GRAVE: el pastor fabricó una compartición a su favor';
@@ -294,7 +303,9 @@ end $$;
 
 -- ── Un solo destino por compartición ─────────────────────────────────────
 
-select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+-- Como propietario de la tabla: la aplicación ni siquiera puede nombrar esas
+-- columnas, y aquí se prueba la restricción.
+reset role;
 
 do $$
 begin
@@ -314,6 +325,8 @@ begin
     when check_violation then null;
   end;
 end $$;
+
+set role authenticated;
 
 -- ── El pastor que predicó no lee las notas de quien le escuchó ───────────
 
@@ -395,12 +408,18 @@ select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222
 
 do $$
 begin
-  -- Cualquiera puede leerla: es el único modo de poder sellarle algo.
-  if (select count(*) from public.user_sharing_keys) <> 1 then
-    raise exception 'La clave pública de compartición debería ser legible';
+  -- No se listan: con las claves iría el identificador de todas las cuentas. Las
+  -- entrega `destinatarios_de_comparticion`, y solo dentro de la misma iglesia.
+  if (select count(*) from public.user_sharing_keys) <> 0 then
+    raise exception 'Las claves públicas no deberían poder listarse';
+  end if;
+  if (select public_key from public.destinatarios_de_comparticion(
+        'church', 'aaaaaaaa-0000-4000-8000-000000000001')
+      where user_id = '11111111-1111-4111-8111-111111111111') <> 'publica-de-marta' then
+    raise exception 'La clave pública de compartición debería llegar a su iglesia';
   end if;
 
-  -- Pero nadie puede sustituirla por la suya, que sería la forma de hacer que
+  -- Y nadie puede sustituirla por la suya, que sería la forma de hacer que
   -- lo compartido con otro acabe llegando a uno mismo.
   begin
     update public.user_sharing_keys set public_key = 'publica-del-pastor'
@@ -412,7 +431,8 @@ begin
     when insufficient_privilege then null;
   end;
 
-  if (select public_key from public.user_sharing_keys
+  if (select public_key from public.destinatarios_de_comparticion(
+        'church', 'aaaaaaaa-0000-4000-8000-000000000001')
       where user_id = '11111111-1111-4111-8111-111111111111') <> 'publica-de-marta' then
     raise exception 'FALLO GRAVE: la clave pública de Marta cambió';
   end if;

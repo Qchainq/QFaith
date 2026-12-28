@@ -76,6 +76,10 @@ declare
     ['authenticated', 'event_registrations', 'DELETE'],
     ['authenticated', 'mentor_relationships', 'DELETE'],
     ['authenticated', 'prayer_shares', 'DELETE'],
+    -- Se inserta y se retira por columnas (0026). Con la tabla entera se podría
+    -- cambiar a quién va una copia después de comprobarlo.
+    ['authenticated', 'prayer_shares', 'INSERT'],
+    ['authenticated', 'prayer_shares', 'UPDATE'],
     -- Borrar la clave pública de alguien le dejaría sin poder recibir nada.
     ['authenticated', 'user_sharing_keys', 'DELETE'],
     ['authenticated', 'sermons', 'DELETE'],
@@ -188,7 +192,7 @@ declare
     ['event_registrations', 'UPDATE'],
     ['mentor_relationships', 'SELECT'], ['mentor_relationships', 'INSERT'],
     ['mentor_relationships', 'UPDATE'],
-    ['prayer_shares', 'SELECT'], ['prayer_shares', 'INSERT'], ['prayer_shares', 'UPDATE'],
+    ['prayer_shares', 'SELECT'],
     ['user_sharing_keys', 'SELECT'], ['user_sharing_keys', 'INSERT'],
     ['user_sharing_keys', 'UPDATE'],
     ['sermons', 'SELECT'], ['sermons', 'INSERT'], ['sermons', 'UPDATE'],
@@ -209,6 +213,26 @@ begin
         v_operacion, v_tabla;
     end if;
   end loop;
+end
+$$;
+
+-- De lo que se comparte, después solo se toca cuándo deja de valer.
+do $$
+declare
+  v_columna text;
+begin
+  for v_columna in
+    select attname from pg_attribute
+     where attrelid = 'public.prayer_shares'::regclass and attnum > 0 and not attisdropped
+  loop
+    if has_column_privilege('authenticated', 'public.prayer_shares', v_columna, 'UPDATE')
+       <> (v_columna in ('revoked_at', 'expires_at')) then
+      raise exception 'prayer_shares.%: permiso de cambio inesperado', v_columna;
+    end if;
+  end loop;
+  if not has_column_privilege('authenticated', 'public.prayer_shares', 'shared_via', 'INSERT') then
+    raise exception 'authenticated necesita poder compartir';
+  end if;
 end
 $$;
 
