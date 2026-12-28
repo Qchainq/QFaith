@@ -77,11 +77,10 @@ teléfono**. Nada de esto ha corrido en un iPhone ni en un Android reales.
 `npm audit --audit-level=high` en cada Pull Request, escaneo de secretos sobre
 el historial, y las baterías de `supabase/tests/` sobre un PostgreSQL de verdad.
 
-A 28 de diciembre de 2026 no hay ningún aviso crítico, pero sí 11 altos, y **ese
-paso de la tubería falla** con ellos. Vienen de las herramientas de Expo, de `jsdom`
-en las pruebas y del lector de enlaces de React Navigation, que la aplicación no usa.
-La mayoría se quita al actualizar Expo dentro de la 57, y eso conviene hacerlo cuando se
-pueda probar en un teléfono.
+A 28 de diciembre de 2026 no hay ningún aviso crítico ni alto, y ese paso pasa.
+Quedan cuatro moderados, que piden cambiar de versión mayor. En `package.json`,
+`overrides` obliga a `jsdom` —solo se usa en las pruebas— a tomar la versión corregida de
+`parse5`: se quita cuando `jest-expo` traiga un `jsdom` que ya la pida.
 
 Cualquiera con cuenta podía darse de alta como pastor, líder o mentor. No abría
 nada privado. **Lo cierra la 0026, que falta aplicar**: hasta entonces, no des
