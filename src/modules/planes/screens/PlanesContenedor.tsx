@@ -3,7 +3,7 @@
 // Junta las dos mitades del módulo: el catálogo, que es de todos, y el
 // seguimiento, que es de cada uno. La pantalla no sabe que vienen de sitios
 // distintos y no tiene por qué saberlo.
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
@@ -49,6 +49,7 @@ export interface PropsPlanesContenedor {
 export function PlanesContenedor({ porSeguir, alRegresar }: PropsPlanesContenedor = {}) {
   const { t, i18n } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
+  const sitio = useRef(0);
 
   const catalogo = usePlanesDisponibles(i18n.language);
   const mios = useMisPlanes();
@@ -187,6 +188,7 @@ export function PlanesContenedor({ porSeguir, alRegresar }: PropsPlanesContenedo
         [cambiarEstado, 'errores.cambio'],
       )}
       empezando={empezar.isPending || repetir.isPending}
+      sitio={sitio}
       alEmpezar={(planId) => empezar.mutate(planId)}
       alRepetir={(id) =>
         repetir.mutate(id, {

@@ -221,7 +221,7 @@ it.each<{ tipo: Pendiente['tipo']; clave: string; valores: Record<string, unknow
       tipo: 'bible_notes',
       clave: 'traduccion-1:PSA:23',
       valores: { texto: 'Ha sido una semana larga.' },
-      seVe: 'Salmos 23',
+      seVe: 'Salmo 23',
     },
     {
       tipo: 'sermon_actions',

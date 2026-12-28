@@ -23,7 +23,8 @@ const conPaginas = (
   ...paginas: readonly { entradas: readonly EntradaDiario[]; ilegibles: number }[]
 ) => ({
   isPending: false,
-  isError: false,
+  isLoadingError: false,
+  isFetchNextPageError: false,
   data: {
     pages: paginas.map((pagina, indice) => ({
       ...pagina,
@@ -51,7 +52,7 @@ const ENTRADA: EntradaDiario = {
 
 describe('lista del diario', () => {
   it('avisa mientras abre el diario', () => {
-    mockConsulta.mockReturnValue({ isPending: true, isError: false });
+    mockConsulta.mockReturnValue({ isPending: true });
     renderizar(<PantallaDiario alCrear={jest.fn()} alAbrir={jest.fn()} />);
 
     expect(screen.getByText('Abriendo tu diario…')).toBeTruthy();
@@ -66,7 +67,7 @@ describe('lista del diario', () => {
 
   it('permite reintentar cuando la lectura falla', () => {
     const refetch = jest.fn();
-    mockConsulta.mockReturnValue({ isPending: false, isError: true, refetch });
+    mockConsulta.mockReturnValue({ isPending: false, isLoadingError: true, refetch });
     renderizar(<PantallaDiario alCrear={jest.fn()} alAbrir={jest.fn()} />);
 
     fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
@@ -129,6 +130,22 @@ describe('lista del diario', () => {
     fireEvent(screen.getByTestId('lista-diario'), 'endReached');
 
     expect(fetchNextPage).toHaveBeenCalled();
+  });
+
+  it('si no llega, lo de antes se sigue viendo y se puede volver a pedir', () => {
+    const fetchNextPage = jest.fn();
+    mockConsulta.mockReturnValue({
+      ...conPaginas({ entradas: [ENTRADA], ilegibles: 0 }),
+      isFetchNextPageError: true,
+      error: new Error('disco roto'),
+      fetchNextPage,
+    });
+    renderizar(<PantallaDiario alCrear={jest.fn()} alAbrir={jest.fn()} />);
+
+    expect(screen.getByText('Gratitud de hoy')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+
+    expect(fetchNextPage).toHaveBeenCalledTimes(1);
   });
 
   it('no vuelve a pedirla mientras la anterior sigue llegando', () => {

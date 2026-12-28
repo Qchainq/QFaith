@@ -522,6 +522,9 @@
         "subrayado": "Underline only"
       }
     },
+    "alCitar": {
+      "PSA": "Psalm"
+    },
     "libros": {
       "GEN": "Genesis",
       "EXO": "Exodus",

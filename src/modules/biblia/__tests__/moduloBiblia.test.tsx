@@ -26,6 +26,7 @@ import {
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import es from '@shared/i18n/locales/es.json';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
+import { bajarHasta, seAbrePor } from '@shared/testing/desplazamiento';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 import { coloresClaro, espaciado } from '@shared/theme/tokens';
@@ -333,6 +334,30 @@ describe('pasar de capítulo', () => {
     expect(await screen.findByRole('button', { name: 'Libro UNO' })).toBeTruthy();
   });
 
+  it('los libros y los capítulos están donde se dejaron', async () => {
+    montar();
+    await pulsar('Traducción de prueba');
+    await pulsar('Libro UNO');
+    await screen.findByRole('button', { name: 'Capítulo 1' });
+    bajarHasta(300);
+    await pulsar('Capítulo 1');
+    await estaEn('Libro UNO 1');
+    await pulsar('Volver');
+    await screen.findByRole('button', { name: 'Capítulo 1' });
+    expect(seAbrePor()).toBe(300);
+
+    await pulsar('Volver');
+    await screen.findByRole('button', { name: 'Libro UNO' });
+    bajarHasta(700);
+    // En otro libro, el sitio de este no dice nada.
+    await pulsar('Libro TRES');
+    await screen.findByRole('button', { name: 'Capítulo 1' });
+    expect(seAbrePor()).toBe(0);
+    await pulsar('Volver');
+    await screen.findByRole('button', { name: 'Libro UNO' });
+    expect(seAbrePor()).toBe(700);
+  });
+
   it('de un capítulo se puede ir derecho a los libros', async () => {
     await abrir('Libro UNO');
 
@@ -410,6 +435,22 @@ describe('pasar de capítulo', () => {
     expect(await screen.findByText(es.errores.cambio)).toBeTruthy();
 
     await pulsar('Libro UNO 2');
+    await estaEn('Libro UNO 2');
+    expect(screen.queryByText(es.errores.cambio)).toBeNull();
+    jest.restoreAllMocks();
+  });
+
+  it('tampoco al llegar al otro desde Inicio', async () => {
+    const { rerender } = montar({ clave: 't1:UNO:1' });
+    await estaEn('Libro UNO 1');
+    jest
+      .spyOn(sincronizacion.motor, 'registrarCambioLocal')
+      .mockRejectedValueOnce(new Error('disco lleno'));
+    await pulsar(biblia.marcas.marcar);
+    expect(await screen.findByText(es.errores.cambio)).toBeTruthy();
+
+    rerender(laPestana({ clave: 't1:UNO:2' }));
+
     await estaEn('Libro UNO 2');
     expect(screen.queryByText(es.errores.cambio)).toBeNull();
     jest.restoreAllMocks();
@@ -1137,6 +1178,41 @@ describe('repasar lo subrayado', () => {
     await screen.findByRole('header', { name: 'Libro JHN 2' });
     await pulsar(comun.volver);
     expect(await screen.findByRole('button', { name: 'Capítulo 2' })).toBeTruthy();
+  });
+
+  it('al volver, lo subrayado está donde se dejó', async () => {
+    await subrayados(['RUT', 3, [5]], ['JHN', 2, [1]]);
+    montar();
+    await pulsar(LO_SUBRAYADO);
+    await screen.findByRole('button', { name: 'Rut 3:5' });
+    bajarHasta(400);
+
+    await pulsar('Rut 3:5');
+    await screen.findByRole('header', { name: 'Libro RUT 3' });
+    await pulsar(comun.volver);
+
+    await screen.findByRole('button', { name: 'Libro RUT 3:5' });
+    expect(seAbrePor()).toBe(400);
+  });
+
+  it('si los más antiguos no llegan se dice, y lo que había sigue a la vista', async () => {
+    await subrayados(
+      ...Array.from({ length: 14 }, (_, i) => ['RUT', i + 1, [1]] as [string, number, number[]]),
+    );
+    montar();
+    await pulsar(LO_SUBRAYADO);
+    await screen.findByRole('button', { name: 'Rut 14:1' });
+    const roto = jest
+      .spyOn(sincronizacion.almacen, 'listar')
+      .mockRejectedValue(new Error('disco roto'));
+
+    fireEvent(screen.getByTestId('lista-subrayados'), 'endReached');
+
+    expect(await screen.findByText(errores.cargar)).toBeTruthy();
+    expect(boton('Rut 14:1')).toBeTruthy();
+    roto.mockRestore();
+    await pulsar(comun.reintentar);
+    await esperarQueSeVaya(() => screen.queryByText(errores.cargar));
   });
 
   it('al quitar el último, la lista lo dice y deja de ofrecerse', async () => {

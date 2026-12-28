@@ -30,6 +30,7 @@ import es from '@shared/i18n/locales/es.json';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
+import { bajarHasta, seAbrePor } from '@shared/testing/desplazamiento';
 import { llaveDePrueba } from '@shared/testing/llave';
 
 import { crearRepositorioPlanesGuardados } from '../repositories/repositorioPlanesGuardados';
@@ -126,6 +127,21 @@ const volver = async () => {
     fireEvent.press(flecha);
   });
 };
+
+describe('al cerrar un día', () => {
+  it('la lista de planes está donde se dejó', async () => {
+    montar();
+    await pulsar('Empezar este plan');
+    await screen.findByText('Continuar');
+    bajarHasta(500);
+
+    await pulsar('Continuar');
+    await volver();
+
+    await screen.findByText('Continuar');
+    expect(seAbrePor()).toBe(500);
+  });
+});
 
 describe('descubrir y empezar', () => {
   it('el catálogo se enseña con su duración', async () => {

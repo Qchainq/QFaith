@@ -11,12 +11,13 @@ import {
 import { ScrollView } from 'react-native';
 
 import { useHuecos } from '@shared/components/huecos';
+import { useVolverAlSitio, type Sitio } from '@shared/components/sitio';
 import { useMovimientoReducido } from '@shared/theme/useMovimientoReducido';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { espaciado } from '@shared/theme/tokens';
 
 /** Dónde está algo que es hijo directo del cuerpo, y cuánto ocupa. */
-export interface Sitio {
+export interface Marco {
   readonly y: number;
   readonly height: number;
 }
@@ -25,16 +26,18 @@ export interface Sitio {
  * Baja lo justo para que se vea entero lo que se acaba de abrir. Si ya se ve, no se
  * mueve. `null` fuera de un `Desplazable`.
  */
-export const ContextoTraerALaVista = createContext<((sitio: Sitio) => void) | null>(null);
+export const ContextoTraerALaVista = createContext<((marco: Marco) => void) | null>(null);
 
 export interface PropsDesplazable {
   readonly children: ReactNode;
   readonly separacion?: keyof typeof espaciado;
   /** Para llevarlo a un sitio que no sea el principio. */
   readonly ref?: Ref<ScrollView>;
+  /** Para volver a donde se estaba al cerrar lo que se abra desde aquí. */
+  readonly sitio?: Sitio | undefined;
 }
 
-export function Desplazable({ children, separacion = 'md', ref }: PropsDesplazable) {
+export function Desplazable({ children, separacion = 'md', ref, sitio }: PropsDesplazable) {
   const tema = useTema();
   const quieto = useMovimientoReducido();
   const { lateral, reservado, accion } = useHuecos();
@@ -45,7 +48,7 @@ export function Desplazable({ children, separacion = 'md', ref }: PropsDesplazab
   const bajado = useRef(0);
   const margen = tema.espaciado.md;
   const traerALaVista = useCallback(
-    ({ y, height }: Sitio): void => {
+    ({ y, height }: Marco): void => {
       // Lo de abajo lo tapa la barra de pestañas.
       const seVe = alto.current - reservado;
       // Si no cabe entero, manda el principio: es lo que dice qué se está mirando.
@@ -55,6 +58,8 @@ export function Desplazable({ children, separacion = 'md', ref }: PropsDesplazab
     [reservado, margen, quieto],
   );
 
+  const volver = useVolverAlSitio(sitio, (y) => cuerpo.current?.scrollTo({ y, animated: false }));
+
   return (
     <ContextoTraerALaVista value={traerALaVista}>
       <ScrollView
@@ -63,9 +68,13 @@ export function Desplazable({ children, separacion = 'md', ref }: PropsDesplazab
         showsVerticalScrollIndicator={false}
         onLayout={({ nativeEvent }) => {
           alto.current = nativeEvent.layout.height;
+          volver.alMedir(nativeEvent.layout.height);
         }}
+        onContentSizeChange={(_ancho, total) => volver.alCrecer(total)}
+        onScrollBeginDrag={volver.alArrastrar}
         onScroll={({ nativeEvent }) => {
           bajado.current = nativeEvent.contentOffset.y;
+          volver.alMover(nativeEvent.contentOffset.y);
         }}
         scrollEventThrottle={64}
         // Sube un poco para que quepa la sombra de lo primero: si no, se corta.

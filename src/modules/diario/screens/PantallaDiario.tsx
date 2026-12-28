@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
+import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { Insignia } from '@shared/components/Insignia';
@@ -16,6 +17,8 @@ import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { TarjetaPulsable } from '@shared/components/TarjetaPulsable';
 import { Texto } from '@shared/components/Texto';
+import type { Sitio } from '@shared/components/sitio';
+import { masSinTraer } from '@shared/errores/fallos';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
@@ -23,11 +26,13 @@ import type { EntradaEnLista } from '../models/entradaDiario';
 import { unirPaginas, useEntradasDiario } from '../hooks/useDiario';
 
 export interface PropsPantallaDiario {
+  /** Por dónde se iba en la lista. */
+  readonly sitio?: Sitio;
   readonly alCrear: () => void;
   readonly alAbrir: (entrada: EntradaEnLista) => void;
 }
 
-export function PantallaDiario({ alCrear, alAbrir }: PropsPantallaDiario) {
+export function PantallaDiario({ sitio, alCrear, alAbrir }: PropsPantallaDiario) {
   const { t } = useTranslation();
   const tema = useTema();
   const legible = useFechaLegible();
@@ -37,7 +42,7 @@ export function PantallaDiario({ alCrear, alAbrir }: PropsPantallaDiario) {
     return <PantallaBase titulo={t('diario.titulo')} mensajeCargando={t('diario.cargando')} />;
   }
 
-  if (consulta.isError) {
+  if (consulta.isLoadingError) {
     return (
       <PantallaBase titulo={t('diario.titulo')}>
         <ErrorDePantalla alReintentar={() => void consulta.refetch()} />
@@ -46,6 +51,7 @@ export function PantallaDiario({ alCrear, alAbrir }: PropsPantallaDiario) {
   }
 
   const { entradas, ilegibles } = unirPaginas(consulta.data.pages);
+  const sinMas = masSinTraer(consulta);
 
   return (
     <PantallaBase
@@ -56,6 +62,7 @@ export function PantallaDiario({ alCrear, alAbrir }: PropsPantallaDiario) {
       <Lista
         testID="lista-diario"
         data={entradas}
+        sitio={sitio}
         keyExtractor={(entrada) => entrada.id}
         // La lista llega por páginas: cada entrada hay que descifrarla, y
         // hacerlo con todas al abrir la pantalla dejaba esperando a quien
@@ -79,7 +86,11 @@ export function PantallaDiario({ alCrear, alAbrir }: PropsPantallaDiario) {
             <Texto nivel="nota" tono="secundario">
               {t('diario.cargando')}
             </Texto>
-          ) : null
+          ) : sinMas === null ? null : (
+            <View style={{ marginTop: tema.espaciado.md }}>
+              <AvisoDeCarga carga={sinMas} />
+            </View>
+          )
         }
         ListEmptyComponent={<EstadoVacio icono="diario" mensaje={t('diario.sinEntradas')} />}
         renderItem={({ item }) =>

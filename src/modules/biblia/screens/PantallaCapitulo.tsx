@@ -39,13 +39,13 @@ import {
 } from '../models/biblia';
 
 export interface OtroCapitulo {
-  /** «Salmos 2». */
+  /** «Salmo 2». */
   readonly nombre: string;
   readonly alIr: () => void;
 }
 
 export interface PropsPantallaCapitulo {
-  /** «Salmos 1». */
+  /** «Salmo 1». */
   readonly titulo: string;
   readonly versiculos: readonly Versiculo[];
   /** Por qué versículo se abre. Sin él, por el principio. */

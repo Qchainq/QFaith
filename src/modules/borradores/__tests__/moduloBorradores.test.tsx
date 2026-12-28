@@ -34,6 +34,7 @@ import {
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { llaveDePrueba } from '@shared/testing/llave';
+import { bajarHasta, seAbrePor } from '@shared/testing/desplazamiento';
 import { diaElegido, elegirDia } from '@shared/testing/calendario';
 import { renderizar } from '@shared/testing/renderizar';
 
@@ -600,6 +601,47 @@ describe('cada formulario guarda también lo que no es texto', () => {
     await screen.findByText('Despacio.');
     const [nota] = await sincronizacion.almacen.listar('sermon_notes');
     expect(nota?.metadatos).toMatchObject({ sermon_id: 'sermon-1' });
+  });
+});
+
+describe.each(MODULOS)('al cerrar $nombre', ({ tipo, pantalla, nuevo, campos }) => {
+  const [[primerCampo, loPrimero] = ['', '']] = campos;
+  const anadir = async (titulo = loPrimero): Promise<void> => {
+    await pulsar(nuevo);
+    for (const [etiqueta, texto] of campos) await escribir(etiqueta, texto);
+    await escribir(primerCampo, titulo);
+    await pulsar('Guardar');
+    await screen.findByText(titulo);
+  };
+
+  it('la lista está donde se dejó', async () => {
+    montar(pantalla());
+    await anadir();
+    bajarHasta(900);
+
+    fireEvent.press(screen.getByText(loPrimero));
+    await escribir(primerCampo, 'Con otro nombre');
+    await pulsar('Guardar');
+    await screen.findByText('Con otro nombre');
+    expect(seAbrePor()).toBe(900);
+
+    // Mirar algo nuevo y dejarlo no es motivo para perder el sitio.
+    await pulsar(nuevo);
+    await screen.findByLabelText(primerCampo);
+    await pulsar('Cancelar');
+    await screen.findByText('Con otro nombre');
+    expect(seAbrePor()).toBe(900);
+  });
+
+  if (tipo !== 'journal_entries' && tipo !== 'prayers') return;
+  it('si es algo nuevo queda arriba, y se ve', async () => {
+    montar(pantalla());
+    await anadir();
+    bajarHasta(900);
+
+    await anadir('Otra cosa');
+
+    expect(seAbrePor()).toBe(0);
   });
 });
 

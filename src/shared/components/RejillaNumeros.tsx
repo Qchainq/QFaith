@@ -4,6 +4,7 @@ import { useWindowDimensions, View } from 'react-native';
 
 import { Icono } from '@shared/components/Icono';
 import { Lista } from '@shared/components/Lista';
+import type { Sitio } from '@shared/components/sitio';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
 import { medidaDe } from '@shared/theme/dimensiones';
@@ -29,10 +30,18 @@ export interface PropsRejillaNumeros {
   readonly etiqueta: (numero: number) => string;
   /** Los que llevan un marcador en la esquina. Dilo también en su `etiqueta`. */
   readonly marcados?: ReadonlySet<number>;
+  /** Para volver a donde se estaba al cerrar el que se elija. */
+  readonly sitio?: Sitio | undefined;
   readonly alElegir: (numero: number) => void;
 }
 
-export function RejillaNumeros({ hasta, etiqueta, marcados, alElegir }: PropsRejillaNumeros) {
+export function RejillaNumeros({
+  hasta,
+  etiqueta,
+  marcados,
+  sitio,
+  alElegir,
+}: PropsRejillaNumeros) {
   const tema = useTema();
   const { width, height, fontScale } = useWindowDimensions();
   const columnas = columnasEn(medidaDe(width, height).anchoDeContenido, fontScale);
@@ -44,6 +53,7 @@ export function RejillaNumeros({ hasta, etiqueta, marcados, alElegir }: PropsRej
       // Al girar el teléfono cambian las columnas, y la lista no sabe rehacerse.
       key={columnas}
       data={casillas}
+      sitio={sitio}
       numColumns={columnas}
       {...(columnas === 1 ? {} : { columnWrapperStyle: { gap: tema.espaciado[HUECO] } })}
       separacion={HUECO}

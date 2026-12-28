@@ -10,6 +10,7 @@ import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { TarjetaPulsable } from '@shared/components/TarjetaPulsable';
 import { Texto } from '@shared/components/Texto';
+import type { Sitio } from '@shared/components/sitio';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { NombreTinte } from '@shared/theme/tokens';
 
@@ -17,6 +18,8 @@ import type { EstadoPeticion, Peticion } from '../models/peticion';
 import { usePeticiones } from '../hooks/useOracion';
 
 export interface PropsPantallaListaOracion {
+  /** Por dónde se iba en la lista. */
+  readonly sitio?: Sitio;
   readonly alCrear: () => void;
   readonly alAbrir: (peticion: Peticion) => void;
 }
@@ -28,7 +31,7 @@ const TINTES: Readonly<Record<EstadoPeticion, NombreTinte>> = {
   archived: 'neutro',
 };
 
-export function PantallaListaOracion({ alCrear, alAbrir }: PropsPantallaListaOracion) {
+export function PantallaListaOracion({ sitio, alCrear, alAbrir }: PropsPantallaListaOracion) {
   const { t } = useTranslation();
   const tema = useTema();
   const consulta = usePeticiones();
@@ -37,7 +40,7 @@ export function PantallaListaOracion({ alCrear, alAbrir }: PropsPantallaListaOra
     return <PantallaBase titulo={t('oracion.titulo')} mensajeCargando={t('oracion.cargando')} />;
   }
 
-  if (consulta.isError) {
+  if (consulta.isLoadingError) {
     return (
       <PantallaBase titulo={t('oracion.titulo')}>
         <ErrorDePantalla alReintentar={() => void consulta.refetch()} />
@@ -55,6 +58,7 @@ export function PantallaListaOracion({ alCrear, alAbrir }: PropsPantallaListaOra
     >
       <Lista
         data={peticiones}
+        sitio={sitio}
         keyExtractor={(peticion) => peticion.id}
         ListHeaderComponent={
           ilegibles > 0 ? (

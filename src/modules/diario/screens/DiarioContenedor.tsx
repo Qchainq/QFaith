@@ -3,7 +3,7 @@
 // Las pantallas de arriba son puras —reciben datos y devuelven acciones— para
 // poder probarlas sin base de datos ni red. Este componente es el único que
 // junta ambas cosas.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConAdjuntos } from '@modules/archivos/components/ConAdjuntos';
@@ -36,6 +36,7 @@ export interface PropsDiarioContenedor {
 export function DiarioContenedor({ porSeguir, alRegresar }: PropsDiarioContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
+  const sitio = useRef(0);
   const buscar = useBuscarEntrada();
   const guardar = useGuardarEntrada();
   const eliminar = useEliminarEntrada();
@@ -51,6 +52,7 @@ export function DiarioContenedor({ porSeguir, alRegresar }: PropsDiarioContenedo
   if (vista.nombre === 'lista') {
     return (
       <PantallaDiario
+        sitio={sitio}
         alCrear={() => setVista({ nombre: 'escribir', clave: CLAVE_NUEVO })}
         alAbrir={(entrada) =>
           setVista({
@@ -91,6 +93,8 @@ export function DiarioContenedor({ porSeguir, alRegresar }: PropsDiarioContenedo
                 guardando={guardar.isPending}
                 alGuardar={async (borrador: BorradorEntrada) => {
                   await guardar.mutateAsync(borrador);
+                  // Lo nuevo queda arriba, y se vuelve a verlo.
+                  if (entrada === undefined) sitio.current = 0;
                   volver();
                 }}
                 alCancelar={volver}

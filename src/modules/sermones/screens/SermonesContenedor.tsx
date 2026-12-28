@@ -1,5 +1,5 @@
 // Contenedor del módulo de Sermones.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
@@ -65,6 +65,7 @@ export function SermonesContenedor({
 }: PropsSermonesContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
+  const sitio = useRef(0);
 
   const notas = useNotas();
   const acciones = useAcciones();
@@ -174,6 +175,7 @@ export function SermonesContenedor({
       sinSermones={cargaFallida(iglesias, publicados)}
       sinAcciones={cargaFallida(acciones)}
       fallo={falloDeLoUltimo([alternar, 'errores.cambio'])}
+      sitio={sitio}
       alEscribirNota={(sermonId) =>
         abrir({ nombre: 'nota', clave: claveDeNueva(sermonId), sermonId })
       }

@@ -3,7 +3,7 @@
 // Acepta un borrador de entrada para el caso que da sentido al módulo: llegar
 // aquí desde una oración que se acaba de marcar respondida, con el título y
 // las personas ya puestos.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConAdjuntos } from '@modules/archivos/components/ConAdjuntos';
@@ -64,6 +64,7 @@ export function MemorialContenedor({
       : { nombre: 'editar', clave: claveDe(borradorInicial), memorial: borradorInicial },
   );
   const [favoritos, setFavoritos] = useState(false);
+  const sitio = useRef(0);
 
   const consulta = useMemoriales();
   const buscar = useBuscarMemorial();
@@ -99,6 +100,7 @@ export function MemorialContenedor({
         soloFavoritos={favoritos}
         cargando={consulta.isPending}
         fallo={falloDeLoUltimo([alternar, 'errores.cambio'])}
+        sitio={sitio}
         alCrear={() => abrir()}
         alAbrir={abrir}
         alAlternarFavorito={(id) => alternar.mutate(id)}

@@ -69,6 +69,22 @@ export function cargaFallida(...consultas: readonly ConsultaIntentada[]): CargaF
   };
 }
 
+/** Lo que hace falta de una consulta que llega por páginas. */
+export interface ConsultaPorPaginas {
+  readonly isFetchNextPageError: boolean;
+  readonly error: unknown;
+  readonly fetchNextPage: () => unknown;
+}
+
+/** La página siguiente, que no ha llegado. Lo de antes se sigue viendo. */
+export function masSinTraer(consulta: ConsultaPorPaginas): CargaFallida | null {
+  if (!consulta.isFetchNextPageError) return null;
+  return {
+    error: mensajeDeFallo(consulta.error, 'errores.cargar'),
+    alReintentar: () => void consulta.fetchNextPage(),
+  };
+}
+
 export interface Intento {
   /** Clave de i18n de lo que falló la última vez. */
   readonly error: string | null;

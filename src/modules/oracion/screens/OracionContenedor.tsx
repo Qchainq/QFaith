@@ -1,5 +1,5 @@
 // Contenedor del módulo: conecta las pantallas puras con los hooks.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConAdjuntos } from '@modules/archivos/components/ConAdjuntos';
@@ -42,6 +42,7 @@ export interface PropsOracionContenedor {
 export function OracionContenedor({ porSeguir, alRegresar }: PropsOracionContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
+  const sitio = useRef(0);
   const [sinGuardar, setSinGuardar] = useState(false);
   const buscar = useBuscarPeticion();
   const guardar = useGuardarPeticion();
@@ -65,6 +66,7 @@ export function OracionContenedor({ porSeguir, alRegresar }: PropsOracionContene
   if (vista.nombre === 'lista') {
     return (
       <PantallaListaOracion
+        sitio={sitio}
         alCrear={() => setVista({ nombre: 'escribir', clave: CLAVE_NUEVO })}
         alAbrir={(peticion) => setVista({ nombre: 'escribir', clave: peticion.id, peticion })}
       />
@@ -106,6 +108,8 @@ export function OracionContenedor({ porSeguir, alRegresar }: PropsOracionContene
               guardando={guardar.isPending}
               alGuardar={async (borrador: BorradorPeticion) => {
                 await guardar.mutateAsync(borrador);
+                // Lo nuevo queda arriba, y se vuelve a verlo.
+                if (peticion === undefined) sitio.current = 0;
                 volver();
               }}
               alCancelar={volver}

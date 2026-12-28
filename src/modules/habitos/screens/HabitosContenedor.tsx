@@ -1,5 +1,5 @@
 // Contenedor del módulo: conecta las pantallas puras con los hooks.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
 
@@ -44,6 +44,7 @@ export interface PropsHabitosContenedor {
 export function HabitosContenedor({ porSeguir, delAviso = null }: PropsHabitosContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
+  const sitio = useRef(0);
   // El aviso ya está visto: lo que se borre después no es que «ya no esté».
   const [visto, setVisto] = useState<string | null>(null);
   const consulta = useHabitos();
@@ -101,6 +102,7 @@ export function HabitosContenedor({ porSeguir, delAviso = null }: PropsHabitosCo
         error={sinCargar !== null}
         fallo={falloDeLoUltimo([alternar, 'errores.cambio'])}
         alReintentar={() => sinCargar?.alReintentar()}
+        sitio={sitio}
         alCrear={() => abrir({ nombre: 'formulario', clave: CLAVE_NUEVO })}
         alAbrir={(habito) => abrir({ nombre: 'formulario', clave: habito.id, habito })}
         alAlternarHoy={(habitoId) => alternar.mutate(habitoId)}

@@ -16,6 +16,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import type { Sitio } from '@shared/components/sitio';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
@@ -29,6 +30,8 @@ export interface PropsPantallaMemorial {
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
   readonly cargando?: boolean;
+  /** Por dónde se iba en la lista. */
+  readonly sitio?: Sitio;
   readonly alCrear: () => void;
   readonly alAbrir: (memorial: Memorial) => void;
   readonly alAlternarFavorito: (id: string) => void;
@@ -41,6 +44,7 @@ export function PantallaMemorial({
   soloFavoritos,
   fallo = null,
   cargando = false,
+  sitio,
   alCrear,
   alAbrir,
   alAlternarFavorito,
@@ -64,6 +68,7 @@ export function PantallaMemorial({
       <Lista
         separacion="lg"
         data={tramos}
+        sitio={sitio}
         keyExtractor={(tramo) => tramo.ano ?? 'sin-fecha'}
         ListHeaderComponent={
           <View style={{ gap: tema.espaciado.md, marginBottom: tema.espaciado.md }}>

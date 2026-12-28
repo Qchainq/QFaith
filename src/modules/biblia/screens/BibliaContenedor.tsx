@@ -1,42 +1,25 @@
 // Contenedor del módulo: conecta las pantallas puras con los hooks.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
-import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
+import { cargaFallida } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
-import { nombreDeLibro } from '@shared/services/contenido/referencia';
+import { tituloDeCapitulo } from '@shared/services/contenido/referencia';
 
-import {
-  useCapitulo,
-  useEliminarNota,
-  useGuardarNota,
-  useHaySubrayados,
-  useLibros,
-  useMarcadores,
-  useMarcar,
-  useNotasDelCapitulo,
-  useQuitarMarcador,
-  useQuitarSubrayado,
-  useSubrayar,
-  useSubrayadosDelCapitulo,
-  useTraducciones,
-} from '../hooks/useBiblia';
+import { useHaySubrayados, useLibros, useMarcadores, useTraducciones } from '../hooks/useBiblia';
 import { useBibliasEnElTelefono } from '../hooks/useBibliaGuardada';
 import {
   capitulosMarcados,
   claveDeLugar,
   dondeSeguir,
-  esquemaContenidoNota,
   lugarDeClave,
   vecinosDe,
-  type ContenidoNota,
   type Libro,
   type Lugar,
 } from '../models/biblia';
 import { estaEntera, juntarTraducciones } from '../models/bibliaGuardada';
-import { PantallaCapitulo } from './PantallaCapitulo';
+import { LecturaContenedor } from './LecturaContenedor';
 import { PantallaCapitulos } from './PantallaCapitulos';
 import { PantallaLibros } from './PantallaLibros';
 import { SubrayadosContenedor } from './SubrayadosContenedor';
@@ -89,43 +72,33 @@ export function BibliaContenedor({ porSeguir, alRegresar }: PropsBibliaContenedo
   const olvidarDeDonde = useRegresar(porSeguir, vista.nombre !== 'lectura', alRegresar);
 
   const lugar = vista.nombre === 'lectura' ? vista.lugar : null;
-  const libro = lugar?.libro ?? null;
-  const capitulo = lugar?.capitulo ?? 1;
   const deFuera = useTraducciones();
   const enElTelefono = useBibliasEnElTelefono();
   // Sin conexión, y mientras no contesta nadie, están las que ya se han bajado.
   const traducciones = juntarTraducciones(deFuera.data ?? [], enElTelefono.guardadas);
   const activa = traducciones.find(({ id }) => id === traduccionId) ?? null;
   const libros = useLibros(traduccionId);
-  const versiculos = useCapitulo({ traduccionId, libro, capitulo });
-  const notas = useNotasDelCapitulo(libro, capitulo);
-  const subrayados = useSubrayadosDelCapitulo(traduccionId, libro, capitulo);
-
   const marcadores = useMarcadores();
   const haySubrayados = useHaySubrayados();
 
-  const guardar = useGuardarNota();
-  const eliminar = useEliminarNota();
-  const subrayar = useSubrayar();
-  const quitarSubrayado = useQuitarSubrayado();
-  const marcar = useMarcar();
-  const quitarMarcador = useQuitarMarcador();
+  const enLosLibros = useRef(0);
+  const enLosCapitulos = useRef(0);
+  const enLoSubrayado = useRef(0);
+  const elegido = useRef<string | null>(null);
 
-  /** Dejar un capítulo. Lo que falló en él se queda en él. */
   const irA = (otra: Vista): void => {
-    for (const accion of [subrayar, quitarSubrayado, marcar, quitarMarcador, eliminar]) {
-      accion.reset();
-    }
     enElTelefono.olvidarFallo();
+    // El sitio en los capítulos es el de un libro. En otro no dice nada.
+    if (otra.nombre === 'capitulos' && otra.libro !== elegido.current) {
+      elegido.current = otra.libro;
+      enLosCapitulos.current = 0;
+    }
     setVista(otra);
   };
 
   const libroCon = (codigo: string): Libro | undefined =>
     libros.data?.find((uno) => uno.codigo === codigo);
-  const nombreDe = ({ libro: buscado, capitulo: numero }: Lugar): string => {
-    const nombre = libroCon(buscado)?.nombre ?? nombreDeLibro(t, buscado);
-    return `${nombre} ${numero}`;
-  };
+  const nombreDe = (cual: Lugar): string => tituloDeCapitulo(t, cual, libroCon(cual.libro)?.nombre);
   const leer = (
     otro: Lugar,
     como: { readonly versiculo?: number; readonly repasando?: true } = {},
@@ -141,6 +114,7 @@ export function BibliaContenedor({ porSeguir, alRegresar }: PropsBibliaContenedo
       <PantallaCapitulos
         libro={porElegir}
         marcados={capitulosMarcados(marcadores.data ?? [], donde)}
+        sitio={enLosCapitulos}
         alElegir={(numero) => leer({ ...donde, capitulo: numero })}
         alVolver={() => irA(LOS_LIBROS)}
       />
@@ -152,6 +126,7 @@ export function BibliaContenedor({ porSeguir, alRegresar }: PropsBibliaContenedo
       <SubrayadosContenedor
         traducciones={traducciones}
         nombreDe={nombreDe}
+        sitio={enLoSubrayado}
         alAbrir={(otro, versiculo) => leer(otro, { versiculo, repasando: true })}
         alVolver={() => irA(LOS_LIBROS)}
       />
@@ -208,6 +183,7 @@ export function BibliaContenedor({ porSeguir, alRegresar }: PropsBibliaContenedo
         }
         falloAlDescargar={enElTelefono.fallo}
         libros={libros.data ?? []}
+        sitio={enLosLibros}
         cargando={
           (traducciones.length === 0 && deFuera.isPending) ||
           (traduccionId !== null && libros.isPending)
@@ -223,10 +199,10 @@ export function BibliaContenedor({ porSeguir, alRegresar }: PropsBibliaContenedo
           setTraduccionId(null);
           irA(LOS_LIBROS);
         }}
-        alAbrirLibro={(elegido) => {
-          if (hayQueElegir(elegido)) irA({ nombre: 'capitulos', libro: elegido.codigo });
+        alAbrirLibro={(abierto) => {
+          if (hayQueElegir(abierto)) irA({ nombre: 'capitulos', libro: abierto.codigo });
           else if (traduccionId !== null) {
-            leer({ traduccionId, libro: elegido.codigo, capitulo: 1 });
+            leer({ traduccionId, libro: abierto.codigo, capitulo: 1 });
           }
         }}
       />
@@ -254,74 +230,20 @@ export function BibliaContenedor({ porSeguir, alRegresar }: PropsBibliaContenedo
         };
 
   return (
-    <FormularioAbierto<ContenidoNota, never>
-      tipo="bible_notes"
-      clave={claveDeLugar(lugar)}
-      esquema={esquemaContenidoNota}
+    <LecturaContenedor
+      // Cada capítulo es otro: lo que falló en uno se queda en él.
+      key={claveDeLugar(lugar)}
+      lugar={lugar}
       titulo={nombreDe(lugar)}
-      alVolver={volver}
+      versiculo={versiculo}
+      anterior={paso(anterior)}
+      siguiente={paso(siguiente)}
       alTocar={setSinGuardar}
-    >
-      {({ aMedias }) => (
-        <PantallaCapitulo
-          titulo={nombreDe(lugar)}
-          versiculos={versiculos.data ?? []}
-          empezarEn={versiculo}
-          notas={notas.data ?? []}
-          subrayados={subrayados.data ?? []}
-          sinLoMio={cargaFallida(notas, subrayados, marcadores)}
-          fallo={falloDeLoUltimo(
-            [subrayar, 'errores.cambio'],
-            [quitarSubrayado, 'errores.cambio'],
-            [marcar, 'errores.cambio'],
-            [quitarMarcador, 'errores.cambio'],
-            [eliminar, 'errores.eliminar'],
-          )}
-          cargando={versiculos.isPending}
-          error={versiculos.isLoadingError}
-          guardando={guardar.isPending}
-          aMedias={aMedias}
-          alSubrayar={(numero, estilo) =>
-            subrayar.mutate({
-              ...lugar,
-              // Se subraya el versículo entero: seleccionar palabras sueltas en un
-              // móvil es un gesto difícil y el resultado se lee peor.
-              versiculoInicio: numero,
-              versiculoFin: numero,
-              estilo,
-            })
-          }
-          alQuitarSubrayado={(id) => quitarSubrayado.mutate(id)}
-          marcadorId={
-            (marcadores.data ?? []).find(
-              (marcador) =>
-                marcador.traduccionId === lugar.traduccionId &&
-                marcador.libro === lugar.libro &&
-                marcador.capitulo === lugar.capitulo &&
-                marcador.versiculo === null,
-            )?.id ?? null
-          }
-          alMarcar={() => marcar.mutate(lugar)}
-          alQuitarMarcador={(id) => quitarMarcador.mutate(id)}
-          alReintentar={() => void versiculos.refetch()}
-          alGuardarNota={async (texto: string) => {
-            await guardar.mutateAsync({
-              ...lugar,
-              texto,
-              versiculoInicio: null,
-              versiculoFin: null,
-            });
-          }}
-          alEliminarNota={(id) => eliminar.mutate(id)}
-          anterior={paso(anterior)}
-          siguiente={paso(siguiente)}
-          alVolver={volver}
-          alVerLibros={() => {
-            olvidarDeDonde();
-            irA(LOS_LIBROS);
-          }}
-        />
-      )}
-    </FormularioAbierto>
+      alVolver={volver}
+      alVerLibros={() => {
+        olvidarDeDonde();
+        irA(LOS_LIBROS);
+      }}
+    />
   );
 }

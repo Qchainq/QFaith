@@ -17,6 +17,7 @@ import { create } from 'zustand';
 
 import { registrarActividad, ultimaActividadMs } from '@shared/services/seguridad/actividad';
 import { ProveedorVolver } from '@shared/navigation/volver';
+import { loQueSeDesplaza } from '@shared/testing/desplazamiento';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { Aviso } from '../Aviso';
@@ -28,6 +29,7 @@ import { ContenidoDescrito } from '../ContenidoDescrito';
 import { Desplazable } from '../Desplazable';
 import { Icono } from '../Icono';
 import { Lista, type PropsLista } from '../Lista';
+import type { Sitio } from '../sitio';
 import { Monograma } from '../Monograma';
 import { Opciones } from '../Opciones';
 import { PantallaBase } from '../PantallaBase';
@@ -521,6 +523,89 @@ describe('Portada', () => {
   });
 });
 
+describe('volver a donde se estaba', () => {
+  describe.each([
+    [
+      'una lista',
+      (sitio: Sitio) => (
+        <Lista data={['a', 'b']} sitio={sitio} renderItem={({ item }) => <Text>{item}</Text>} />
+      ),
+    ],
+    [
+      'lo demás',
+      (sitio: Sitio) => (
+        <Desplazable sitio={sitio}>
+          <Text>a</Text>
+        </Desplazable>
+      ),
+    ],
+  ])('en %s', (_cual, pintar) => {
+    function abrir(sitio: Sitio) {
+      renderizar(pintar(sitio));
+      return loQueSeDesplaza();
+    }
+
+    it('se apunta por dónde se va, y al abrirla otra vez se baja hasta ahí', () => {
+      const sitio = { current: 0 };
+      const primera = abrir(sitio);
+      primera.mide();
+      primera.crece(3000);
+      expect(primera.bajadas).toEqual([]);
+      primera.pasa(900);
+      expect(sitio.current).toBe(900);
+      screen.unmount();
+
+      const segunda = abrir(sitio);
+      segunda.mide();
+      segunda.crece(3000);
+      expect(segunda.bajadas).toEqual([900]);
+
+      // Una sola vez: después, manda quien la mueve.
+      segunda.crece(4000);
+      expect(segunda.bajadas).toEqual([900]);
+      segunda.pasa(200);
+      expect(sitio.current).toBe(200);
+    });
+
+    it('espera a que haya bastante pintado, y el camino no cambia el sitio', () => {
+      const sitio = { current: 2000 };
+      const { mide, crece, pasa, bajadas } = abrir(sitio);
+
+      // Se sabe lo que ocupa antes de saber lo que cabe.
+      crece(1000);
+      expect(bajadas).toEqual([]);
+      mide();
+      expect(bajadas).toEqual([400]);
+      pasa(400);
+      expect(sitio.current).toBe(2000);
+
+      crece(3000);
+      expect(bajadas).toEqual([400, 2000]);
+    });
+
+    it('si ahora hay menos, no se pelea con quien la mueve', () => {
+      const sitio = { current: 2000 };
+      const { mide, crece, coge, pasa, bajadas } = abrir(sitio);
+      mide();
+      crece(1000);
+
+      coge();
+      pasa(100);
+      crece(1200);
+
+      expect(bajadas).toEqual([400]);
+      expect(sitio.current).toBe(100);
+    });
+
+    it('si cabe entera, no baja nada', () => {
+      const { mide, crece, bajadas } = abrir({ current: 2000 });
+      mide();
+      crece(300);
+      expect(bajadas).toEqual([0]);
+    });
+  });
+});
+
 describe('Lista', () => {
   type Cosas = Pick<PropsLista<string>, 'data' | 'sigue'>;
   const useCosas = create<Cosas>(() => ({ data: [] }));
@@ -760,7 +845,7 @@ describe('ContenidoDescrito', () => {
       />,
     );
 
-    expect(screen.getByText('Salmos 23:1-3')).toBeTruthy();
+    expect(screen.getByText('Salmo 23:1-3')).toBeTruthy();
     expect(screen.getByText('Para releer')).toBeTruthy();
   });
 });

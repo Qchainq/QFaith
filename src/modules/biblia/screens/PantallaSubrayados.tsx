@@ -12,6 +12,7 @@ import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { TarjetaPulsable } from '@shared/components/TarjetaPulsable';
 import { Texto } from '@shared/components/Texto';
+import type { Sitio } from '@shared/components/sitio';
 import type { CargaFallida } from '@shared/errores/fallos';
 import { useTema } from '@shared/theme/ProveedorTema';
 
@@ -41,6 +42,10 @@ export interface PropsPantallaSubrayados {
   /** Las marcas están, pero falta el texto de alguna. */
   readonly sinTexto?: CargaFallida | null;
   readonly trayendoMas?: boolean;
+  /** Los más antiguos no han llegado. */
+  readonly sinMas?: CargaFallida | null;
+  /** Por dónde se iba en la lista. */
+  readonly sitio?: Sitio;
   readonly alLlegarAlFinal: () => void;
   readonly alReintentar: () => void;
   readonly alVolver: () => void;
@@ -52,6 +57,8 @@ export function PantallaSubrayados({
   error = false,
   sinTexto = null,
   trayendoMas = false,
+  sinMas = null,
+  sitio,
   alLlegarAlFinal,
   alReintentar,
   alVolver,
@@ -74,6 +81,7 @@ export function PantallaSubrayados({
       <Lista
         testID="lista-subrayados"
         data={pasajes}
+        sitio={sitio}
         keyExtractor={({ id }) => id}
         onEndReachedThreshold={0.5}
         onEndReached={alLlegarAlFinal}
@@ -89,7 +97,11 @@ export function PantallaSubrayados({
             <Texto nivel="nota" tono="secundario">
               {t('comun.cargando')}
             </Texto>
-          ) : null
+          ) : sinMas === null ? null : (
+            <View style={{ marginTop: tema.espaciado.md }}>
+              <AvisoDeCarga carga={sinMas} />
+            </View>
+          )
         }
         ListEmptyComponent={
           <EstadoVacio icono="subrayar" mensaje={t('biblia.marcas.sinSubrayados')} />

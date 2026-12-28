@@ -2,7 +2,7 @@ import { inicializarI18n } from '@shared/i18n';
 import en from '@shared/i18n/locales/en.json';
 import es from '@shared/i18n/locales/es.json';
 
-import { referenciaLegible } from '../referencia';
+import { referenciaLegible, tituloDeCapitulo } from '../referencia';
 
 const i18n = inicializarI18n();
 
@@ -29,8 +29,22 @@ describe('escribir una referencia', () => {
   });
 
   it('el libro va en el idioma de la persona', () => {
-    expect(escribir('PSA')).toBe('Salmos 3');
-    expect(escribir('PSA', null, null, 'en')).toBe('Psalms 3');
+    expect(escribir('JHN', null, null, 'en')).toBe('John 3');
+  });
+
+  it('el libro son los Salmos, pero se cita uno', () => {
+    expect(escribir('PSA')).toBe('Salmo 3');
+    expect(escribir('PSA', 1, 3)).toBe('Salmo 3:1-3');
+    expect(escribir('PSA', null, null, 'en')).toBe('Psalm 3');
+  });
+
+  it('leyendo, el libro se llama como lo llame su traducción', () => {
+    const titulo = (nombre: string) =>
+      tituloDeCapitulo(i18n.getFixedT('es'), { libro: 'PSA', capitulo: 3 }, nombre);
+
+    expect(titulo('Salmos')).toBe('Salmo 3');
+    expect(titulo('Psalms')).toBe('Psalms 3');
+    expect(titulo('El Salterio')).toBe('El Salterio 3');
   });
 
   it('un libro que no se conoce se enseña como está', () => {

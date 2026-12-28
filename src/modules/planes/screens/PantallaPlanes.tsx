@@ -25,6 +25,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import type { Sitio } from '@shared/components/sitio';
 import type { CargaFallida } from '@shared/errores/fallos';
 import { useTema } from '@shared/theme/ProveedorTema';
 
@@ -50,6 +51,8 @@ export interface PropsPantallaPlanes {
   readonly bajando?: boolean;
   readonly cargando?: boolean;
   readonly empezando?: boolean;
+  /** Por dónde se iba en la lista. */
+  readonly sitio?: Sitio;
   readonly alEmpezar: (planId: string) => void;
   readonly alRepetir: (inscripcionId: string) => void;
   readonly alAbrir: (inscripcionId: string) => void;
@@ -67,6 +70,7 @@ export function PantallaPlanes({
   bajando = false,
   cargando = false,
   empezando = false,
+  sitio,
   alEmpezar,
   alRepetir,
   alAbrir,
@@ -85,7 +89,7 @@ export function PantallaPlanes({
 
   return (
     <PantallaBase titulo={t('planes.titulo')} fallo={fallo}>
-      <Desplazable separacion="lg">
+      <Desplazable separacion="lg" sitio={sitio}>
         <Seccion titulo={t('planes.mios')}>
           {mios.length === 0 ? (
             <Texto nivel="nota" tono="secundario">

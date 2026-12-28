@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { FlatList, View, type FlatListProps } from 'react-native';
 
 import { useHuecos } from '@shared/components/huecos';
+import { useVolverAlSitio, type Sitio } from '@shared/components/sitio';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { espaciado } from '@shared/theme/tokens';
 
@@ -15,6 +16,8 @@ export interface PropsLista<T> extends Omit<
   | 'contentContainerStyle'
   | 'ItemSeparatorComponent'
   | 'onContentSizeChange'
+  | 'onLayout'
+  | 'onScroll'
   | 'onScrollBeginDrag'
   | 'onScrollToIndexFailed'
 > {
@@ -29,9 +32,17 @@ export interface PropsLista<T> extends Omit<
    * líneas de una respuesta larga, y en una crisis son las que dicen qué hacer.
    */
   readonly sigue?: 'ultimo' | 'final';
+  /** Para volver a donde se estaba al cerrar lo que se abra desde ella. */
+  readonly sitio?: Sitio | undefined;
 }
 
-export function Lista<T>({ separacion = 'md', hastaAbajo = true, sigue, ...resto }: PropsLista<T>) {
+export function Lista<T>({
+  separacion = 'md',
+  hastaAbajo = true,
+  sigue,
+  sitio,
+  ...resto
+}: PropsLista<T>) {
   const lista = useRef<FlatList<T>>(null);
   const tema = useTema();
   const { lateral, reservado, accion } = useHuecos();
@@ -63,10 +74,19 @@ export function Lista<T>({ separacion = 'md', hastaAbajo = true, sigue, ...resto
     }
   };
 
+  const volver = useVolverAlSitio(sitio, (y) =>
+    lista.current?.scrollToOffset({ offset: y, animated: false }),
+  );
+
   return (
     <FlatList
       ref={lista}
-      onContentSizeChange={seguir}
+      onLayout={({ nativeEvent }) => volver.alMedir(nativeEvent.layout.height)}
+      onContentSizeChange={(_ancho, total) => {
+        seguir();
+        volver.alCrecer(total);
+      }}
+      onScroll={({ nativeEvent }) => volver.alMover(nativeEvent.contentOffset.y)}
       // Lo último aún no se ha medido. Se baja, para que se pinte, y se vuelve a
       // probar enseguida: que crezca la lista y que se mida lo nuevo son dos
       // avisos distintos, y pueden llegar en ese orden.
@@ -77,6 +97,7 @@ export function Lista<T>({ separacion = 'md', hastaAbajo = true, sigue, ...resto
       }}
       onScrollBeginDrag={() => {
         movida.current = true;
+        volver.alArrastrar();
       }}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}

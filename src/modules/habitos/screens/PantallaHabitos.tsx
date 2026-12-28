@@ -16,6 +16,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import type { Sitio } from '@shared/components/sitio';
 import { claveDeMotivo } from '@shared/services/notificaciones/aperturaDeNotificacion';
 import { useTema } from '@shared/theme/ProveedorTema';
 
@@ -32,6 +33,8 @@ export interface PropsPantallaHabitos {
   readonly error?: boolean;
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
+  /** Por dónde se iba en la lista. */
+  readonly sitio?: Sitio;
   readonly alCrear: () => void;
   readonly alAbrir: (habito: Habito) => void;
   readonly alAlternarHoy: (habitoId: string) => void;
@@ -46,6 +49,7 @@ export function PantallaHabitos({
   cargando = false,
   error = false,
   fallo = null,
+  sitio,
   alCrear,
   alAbrir,
   alAlternarHoy,
@@ -75,6 +79,7 @@ export function PantallaHabitos({
     >
       <Lista
         data={habitos}
+        sitio={sitio}
         keyExtractor={(habito) => habito.id}
         ListHeaderComponent={
           ilegibles > 0 || yaNoEsta ? (

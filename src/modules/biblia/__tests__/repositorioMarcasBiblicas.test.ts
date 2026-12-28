@@ -371,7 +371,7 @@ describe('marcadores', () => {
   });
 
   it('el capítulo entero y un versículo suyo son sitios distintos', async () => {
-    // «Dejé de leer en Salmos 88» y «quiero volver al 88:14» son dos cosas.
+    // «Dejé de leer en Salmo 88» y «quiero volver al 88:14» son dos cosas.
     const { repositorio } = montar();
 
     await repositorio.marcar({ traduccionId: TRADUCCION, libro: 'SAL', capitulo: 88 });

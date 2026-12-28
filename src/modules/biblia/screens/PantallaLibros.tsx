@@ -18,6 +18,7 @@ import { Pulsable } from '@shared/components/Pulsable';
 import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import type { Sitio } from '@shared/components/sitio';
 import type { CargaFallida } from '@shared/errores/fallos';
 import { useTema } from '@shared/theme/ProveedorTema';
 
@@ -49,6 +50,8 @@ export interface PropsPantallaLibros {
   readonly dejados: readonly LoDejado[];
   readonly sinDejados?: CargaFallida | null;
   /** `null` cuando no hay nada subrayado que repasar. */
+  /** Por dónde se iba en la lista. */
+  readonly sitio?: Sitio;
   readonly alVerSubrayados: (() => void) | null;
   readonly traducciones: readonly Traduccion[];
   /** Las que se pueden leer sin conexión. */
@@ -84,6 +87,7 @@ export function PantallaLibros({
   libros,
   cargando = false,
   error = false,
+  sitio,
   alElegirTraduccion,
   alCambiarTraduccion,
   alAbrirLibro,
@@ -222,6 +226,7 @@ export function PantallaLibros({
     <PantallaBase titulo={traduccionActiva.nombre} {...salida}>
       <Lista
         data={libros}
+        sitio={sitio}
         ListHeaderComponent={
           loMio === null ? null : <View style={{ marginBottom: tema.espaciado.lg }}>{loMio}</View>
         }
@@ -236,11 +241,12 @@ export function PantallaLibros({
               accessibilityLabel={item.nombre}
               onPress={() => alAbrirLibro(item)}
               estilo={{ flex: 1 }}
+              estiloInterior={{ flexGrow: 1 }}
             >
-              <Superficie relleno="md" separacion="xs">
-                <Texto nivel="subtitulo" numberOfLines={1}>
-                  {item.nombre}
-                </Texto>
+              {/* Con la letra grande un nombre largo ocupa dos líneas, y su pareja crece
+                  con él. */}
+              <Superficie relleno="md" separacion="xs" estilo={{ flexGrow: 1 }}>
+                <Texto nivel="subtitulo">{item.nombre}</Texto>
                 <Texto nivel="pie" tono="secundario">
                   {item.testamento === 'nuevo'
                     ? t('biblia.nuevoTestamento')

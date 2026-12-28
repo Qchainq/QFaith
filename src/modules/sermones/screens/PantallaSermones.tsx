@@ -18,6 +18,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import type { Sitio } from '@shared/components/sitio';
 import type { CargaFallida } from '@shared/errores/fallos';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -36,6 +37,8 @@ export interface PropsPantallaSermones {
   readonly sinSermones?: CargaFallida | null;
   readonly sinAcciones?: CargaFallida | null;
   readonly cargando?: boolean;
+  /** Por dónde se iba en la lista. */
+  readonly sitio?: Sitio;
   readonly alEscribirNota: (sermonId: string | null) => void;
   readonly alAbrirNota: (nota: NotaSermon) => void;
   readonly alNuevaAccion: () => void;
@@ -51,6 +54,7 @@ export function PantallaSermones({
   sinSermones = null,
   sinAcciones = null,
   cargando = false,
+  sitio,
   alEscribirNota,
   alAbrirNota,
   alNuevaAccion,
@@ -79,7 +83,7 @@ export function PantallaSermones({
       descripcion={t('sermones.descripcion')}
       fallo={fallo}
     >
-      <Desplazable separacion="lg">
+      <Desplazable separacion="lg" sitio={sitio}>
         {ilegibles > 0 ? <Aviso texto={t('sermones.ilegibles', { count: ilegibles })} /> : null}
 
         {sinSermones !== null ? (

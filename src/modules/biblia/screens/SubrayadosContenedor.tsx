@@ -1,5 +1,6 @@
 // Junta las marcas, que están en el teléfono, con el texto, que viene de fuera.
-import { cargaFallida } from '@shared/errores/fallos';
+import type { Sitio } from '@shared/components/sitio';
+import { cargaFallida, masSinTraer } from '@shared/errores/fallos';
 
 import { useCapitulosSubrayados, useTextosDe } from '../hooks/useBiblia';
 import {
@@ -13,8 +14,9 @@ import { PantallaSubrayados } from './PantallaSubrayados';
 
 export interface PropsSubrayadosContenedor {
   readonly traducciones: readonly Traduccion[];
-  /** «Salmos 3». */
+  /** «Salmo 3». */
   readonly nombreDe: (lugar: Lugar) => string;
+  readonly sitio: Sitio;
   readonly alAbrir: (lugar: Lugar, versiculo: number) => void;
   readonly alVolver: () => void;
 }
@@ -22,6 +24,7 @@ export interface PropsSubrayadosContenedor {
 export function SubrayadosContenedor({
   traducciones,
   nombreDe,
+  sitio,
   alAbrir,
   alVolver,
 }: PropsSubrayadosContenedor) {
@@ -49,6 +52,8 @@ export function SubrayadosContenedor({
       error={cargaFallida(consulta) !== null}
       sinTexto={sinTexto === null ? null : { ...sinTexto, error: 'biblia.marcas.sinTexto' }}
       trayendoMas={consulta.isFetchingNextPage}
+      sinMas={masSinTraer(consulta)}
+      sitio={sitio}
       alLlegarAlFinal={() => {
         if (consulta.hasNextPage && !consulta.isFetchingNextPage) void consulta.fetchNextPage();
       }}

@@ -334,7 +334,7 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
    *
    * Marcar dos veces el mismo sitio es marcarlo una: se devuelve el que ya
    * había. El capítulo entero y un versículo suyo son sitios distintos, y eso
-   * es deliberado: «dejé de leer en Salmos 88» y «quiero volver al 88:14» son
+   * es deliberado: «dejé de leer en Salmo 88» y «quiero volver al 88:14» son
    * dos cosas.
    */
   async function marcar(parametros: {
