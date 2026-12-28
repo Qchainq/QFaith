@@ -20,10 +20,10 @@ tareas y una auditoría.
 
 ## 1. Todos los módulos del MVP implementados — **Cumplido**
 
-Los diecisiete módulos de `src/modules/`, cada uno con repositorio, casos de
-uso, hooks, pantallas y pruebas.
+Los módulos de `src/modules/`, cada uno con lo que necesita de repositorio,
+casos de uso, hooks y pantallas, y todos con pruebas.
 
-Tres barridos montan las quince pantallas que una persona puede abrir y
+Tres barridos montan las pantallas principales que una persona puede abrir y
 comprueban, respectivamente, que todas se pintan con su cabecera y sin dejar a
 la vista una clave de traducción (`pantallasModulos`), que todo lo pulsable
 tiene nombre, papel y área táctil suficiente (`accesibilidadPantallas`), y que
@@ -32,6 +32,10 @@ ninguna estira el texto en una tableta (`responsivoPantallas`).
 Los cuatro estados —cargando, vacío, error y sin conexión— se comprueban en
 las pruebas de cada módulo, no en un barrido común: dependen de qué pide cada
 pantalla y un barrido genérico no podría provocarlos de verdad.
+
+Falta a propósito una pantalla del mapa: los «Objetivos» del Perfil quedan para
+después del lanzamiento
+([por qué](master-prompt/README.md#aplazado-para-después-del-lanzamiento)).
 
 ## 2. Sin funciones simuladas visibles — **Cumplido**
 
@@ -61,7 +65,7 @@ contenido de pago a todo el mundo mientras durara el andamio; estos devuelven
 
 ## 3. Sin errores críticos — **Cumplido, con la salvedad de lo que no se ha probado en dispositivo**
 
-En diciembre de 2026, más de 3600 pruebas en 167 archivos, todas en verde.
+En diciembre de 2026, más de 3900 pruebas en 181 archivos, todas en verde.
 Cobertura global 98,9 % de líneas, por encima del 80 % que pide el documento, y
 por encima del 90 % en dominio, seguridad, cifrado y sincronización.
 
@@ -72,6 +76,12 @@ teléfono**. Nada de esto ha corrido en un iPhone ni en un Android reales.
 
 `npm audit --audit-level=high` en cada Pull Request, escaneo de secretos sobre
 el historial, y las baterías de `supabase/tests/` sobre un PostgreSQL de verdad.
+
+A 28 de diciembre de 2026 no hay ningún aviso crítico, pero sí 11 altos, y **ese
+paso de la tubería falla** con ellos. Vienen de las herramientas de Expo, de `jsdom`
+en las pruebas y del lector de enlaces de React Navigation, que la aplicación no usa.
+La mayoría se quita al actualizar Expo dentro de la 57, y eso conviene hacerlo cuando se
+pueda probar en un teléfono.
 
 Cualquiera con cuenta podía darse de alta como pastor, líder o mentor. No abría
 nada privado. **Lo cierra la 0026, que falta aplicar**: hasta entonces, no des

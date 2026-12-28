@@ -35,6 +35,14 @@ Casos ya resueltos:
   del Documento 4; el 12 usa `sync_revision` y `last_modified_device_id` como
   nombres definitivos.
 
+## Aplazado para después del lanzamiento
+
+- **«Objetivos» del Perfil** (Documentos 10 y 11). Decidido en diciembre de 2026.
+  Ningún documento dice qué guardan, y el 12 no les da tabla. Hasta entonces, los
+  hábitos y lo que uno se propone en un sermón cubren casi lo mismo. Al retomarlo hay
+  que definir antes qué son y dónde se guardan; irán cifrados, como el resto de lo
+  personal (Documento 5).
+
 ## Cómo usar esto sin gastar tokens
 
 No leas los 15 documentos al empezar una sesión. `CLAUDE.md` ya carga los
