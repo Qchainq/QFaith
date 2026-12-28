@@ -1,0 +1,174 @@
+# Compilar QFaith y probarla en un teléfono
+
+La aplicación nunca ha corrido en un teléfono de verdad. Esta guía explica cómo
+compilarla y qué mirar primero.
+
+> **Usa solo datos inventados** mientras pruebas: un correo de pruebas y textos de
+> mentira. Nada de oraciones ni de diarios reales, ni tuyos.
+
+## Qué hace falta
+
+| | Android | iPhone |
+| --- | --- | --- |
+| Un ordenador con [Node.js](https://nodejs.org) 22 y [Git](https://git-scm.com) | Sí | Sí |
+| Cuenta de [Expo](https://expo.dev/signup), gratuita | Sí | Sí |
+| Cuenta de desarrollador de Apple, 99 USD al año | No | **Sí, también para probar** |
+
+**Empieza por Android** si puedes: es más rápido y no cuesta nada. La compilación se
+hace en los servidores de Expo, así que el ordenador puede ser cualquiera. El plan
+gratuito incluye unas cuantas compilaciones al mes ([precios](https://expo.dev/pricing)).
+
+## 1. Dejar lista la base de datos
+
+En el panel de Supabase, y en este orden:
+
+1. **Cambia la clave secreta** si ha pasado por un chat, un correo o una captura:
+   *Project Settings → API*.
+2. **Aplica las migraciones que falten.** Mira cuál fue la última:
+
+   ```sql
+   select version from public.schema_migrations order by version;
+   ```
+
+   Si es la 0020, pega entero
+   [`migraciones-pendientes.sql`](../supabase/migraciones-pendientes.sql) en el editor
+   de SQL y ejecútalo una vez. Si es otra, mira
+   [cómo generar las que faltan](../supabase/README.md#aplicar-el-esquema).
+3. **Configura los correos** de
+   [«Olvidé mi contraseña»](../supabase/README.md#correo-de-olvidé-mi-contraseña) y de
+   [cambiar el correo](../supabase/README.md#cambiar-el-correo-desde-el-perfil). Puedes
+   dejarlo para después, pero hasta entonces esas dos cosas no funcionan.
+
+El correo que trae Supabase de fábrica solo llega a los miembros del proyecto. Para la
+primera prueba, crea la cuenta con el mismo correo con el que entras en Supabase.
+
+## 2. Preparar el ordenador
+
+Una sola vez. En una terminal:
+
+```sh
+git clone https://github.com/Qchainq/QFaith.git
+cd QFaith
+git checkout claude/skills-setup-token-optimization-tjze3p
+npm ci
+npm install --global eas-cli
+eas login
+eas init
+```
+
+`eas init` crea el proyecto en tu cuenta de Expo y guarda su identificador en
+`app.json`. No es secreto. **Sube ese cambio** para no tener que repetirlo:
+
+```sh
+git add app.json
+git commit -m "build: enlazar el proyecto de Expo"
+git push
+```
+
+## 3. Dar a Expo las dos variables públicas
+
+También una sola vez. Los dos valores están en Supabase, en *Project Settings → API*.
+Cambia lo que va entre comillas:
+
+```sh
+eas env:set --environment preview --visibility plaintext --name EXPO_PUBLIC_SUPABASE_URL --value "https://tu-proyecto.supabase.co"
+eas env:set --environment preview --visibility plaintext --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value "la clave publishable o anon"
+```
+
+> **Nunca la clave secreta** (`sb_secret_…` o `service_role`): quedaría dentro de la
+> aplicación, en el teléfono de cada persona. Si te equivocas, la compilación se para y
+> te lo dice; aun así, cámbiala en Supabase.
+>
+> No uses `eas env:push` con `.env.local`: subiría también la secreta, si la tienes ahí.
+
+Si quieres que la pantalla de Ayuda ofrezca escribir un correo, añade igual
+`EXPO_PUBLIC_CORREO_AYUDA`.
+
+## 4. Compilar e instalar
+
+### Android
+
+```sh
+eas build --platform android --profile preview
+```
+
+La primera vez pregunta si crea una clave de firma (*keystore*): di que sí. Al terminar
+da un enlace y un código QR. Ábrelo en el teléfono, descarga el archivo e instálalo.
+Android pedirá permiso para instalar aplicaciones del navegador; es normal, porque no
+viene de la tienda.
+
+### iPhone
+
+```sh
+eas device:create
+eas build --platform ios --profile preview
+```
+
+El primer comando da un enlace para registrar tu iPhone; ábrelo en él. El segundo pide
+entrar con tu cuenta de Apple.
+
+Si pregunta *«iOS app only uses standard/exempt encryption?»*, responde que **no**, y
+confírmalo. Es una declaración para Apple y QFaith cifra por su cuenta, así que esa
+respuesta la tiene que revisar un profesional antes de publicar. Para probar no cambia
+nada.
+
+En el teléfono aparecerá como **QFaith (staging)**. Puede convivir con la de la tienda.
+
+## 5. Qué probar primero
+
+Por orden: si falla uno de los primeros, lo demás no se puede juzgar.
+
+| | Qué hacer | Qué tiene que pasar |
+| --- | --- | --- |
+| 1 | Abrirla | Se abre, con la letra y los colores de las capturas |
+| 2 | **Crear cuenta y cronometrar** | Tarda unos segundos: ahí se hacen las llaves. Apunta cuántos |
+| 3 | Confirmar el correo y entrar | El enlace del correo puede acabar en una página en blanco: el correo ya está confirmado. Vuelve y entra |
+| 4 | Escribir en el diario, cerrar la aplicación del todo y abrirla | Pide huella o cara, y lo escrito sigue ahí |
+| 5 | Dejarla abierta y cambiar a otra aplicación | En la lista de aplicaciones abiertas no se lee nada tuyo |
+| 6 | Modo avión: escribir, cerrar, abrir, quitar el modo avión | No se pierde nada, y al volver la red se sube solo |
+| 7 | **Entrar con la misma cuenta en otro teléfono** | Aparece todo. Es el criterio de salida de la Fase 1 |
+| 8 | Poner un recordatorio para dentro de dos minutos y bloquear el teléfono | Suena, y en la pantalla bloqueada no dice de qué es |
+| 9 | Añadir al diario una foto de la cámara y otra de la galería | Se ven al volver a entrar, también sin conexión |
+| 10 | En Android, ir atrás con el gesto o el botón desde varias pantallas | Vuelve a la anterior; no cierra la aplicación ni pierde lo escrito |
+| 11 | Copiar y compartir un versículo, y escribir desde Ayuda | Solo si ya hay una Biblia cargada y un correo de ayuda |
+| 12 | Cambiar la contraseña, «Olvidé mi contraseña» y cambiar el correo | Necesitan los correos del paso 1 |
+| 13 | Exportar todo desde el Perfil | Deja en la carpeta que elijas un archivo que se puede leer, con las fotos |
+| 14 | Subir al máximo la letra del teléfono y activar TalkBack o VoiceOver | Nada se corta, y cada botón dice lo que es |
+| 15 | Eliminar la cuenta | Dice cuándo se borrará y deja cancelarlo |
+
+**Lo que hoy estará vacío o no responderá**, y no es un fallo: la Biblia y los planes
+(faltan los textos), la IA, la suscripción y los avisos enviados desde el servidor
+(faltan los proveedores), y la iglesia si no has creado ninguna en Supabase.
+
+## 6. Cómo contar un fallo
+
+Con esto suele bastar: modelo del teléfono y versión del sistema, qué tocaste, qué
+esperabas y qué pasó. Una captura ayuda si solo salen datos inventados. **Nunca mandes
+contraseñas ni claves.**
+
+## 7. Compilar para las tiendas
+
+El perfil está preparado, pero **todavía no**: antes hace falta lo siguiente.
+
+- **Icono y pantalla de inicio.** Aún no hay; sale el de Expo. Apple no acepta una
+  aplicación sin icono.
+- **Un proyecto de Supabase aparte para producción**, con sus propias claves, para no
+  mezclar las pruebas con las personas de verdad (Documento 12). Sus dos variables van
+  como en el paso 3, con `--environment production`.
+- **La cuenta de Google Play**, además de la de Apple. Si es personal y nueva, Google
+  exige antes [una prueba cerrada con 12 personas durante 14 días
+  seguidos](https://support.google.com/googleplay/android-developer/answer/14151465).
+- **La política de privacidad y los términos**, y la declaración sobre el cifrado, con
+  un profesional.
+- **Los avisos desde el servidor**, si se quieren en la primera versión: necesitan las
+  claves de Apple y de Google, que se ponen con `eas credentials`.
+
+Cuando esté todo:
+
+```sh
+eas build --platform all --profile production
+eas submit --platform all --latest
+```
+
+El número de compilación sube solo. La versión que ve la gente (`0.1.0`) se cambia en
+`app.config.ts`.

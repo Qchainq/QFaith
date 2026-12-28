@@ -271,10 +271,11 @@ probarlo en un teléfono.**
 
 ## 22. Supera las pruebas internas — **Parcial**
 
-Hecho: más de 3600 pruebas automatizadas y mutación aplicada a cada decisión de
+Hecho: más de 3900 pruebas automatizadas y mutación aplicada a cada decisión de
 seguridad y privacidad, con cada superviviente investigado.
 
-**Falta** prueba interna con personas usando la aplicación en teléfonos.
+**Falta** prueba interna con personas usando la aplicación en teléfonos. Cómo
+compilarla y qué mirar primero está en [`compilar-y-probar.md`](compilar-y-probar.md).
 
 ## 23. La beta no tiene bloqueos graves — **Pendiente**
 
@@ -283,12 +284,13 @@ cuentas de desarrollador. **Depende de ti.**
 
 ## 24. App Store y Google Play preparados — **Pendiente**
 
-Requiere cuentas, certificados, iconos, capturas, fichas y declaraciones de
-datos. **Depende de ti.**
+Requiere cuentas, certificados, capturas, fichas y declaraciones de datos.
+**Depende de ti.** Falta también el icono, y la declaración de Apple sobre el
+cifrado, que tiene que revisar un profesional: QFaith cifra por su cuenta.
 
-Lo que sí está: eliminación de cuenta en la aplicación (obligatoria en las dos
-tiendas), permisos solo cuando hacen falta, y nada de contactos, ubicación
-precisa ni seguimiento publicitario.
+Lo que sí está: los perfiles de compilación (`eas.json`), la eliminación de cuenta
+en la aplicación (obligatoria en las dos tiendas), permisos solo cuando hacen
+falta, y nada de contactos, ubicación precisa ni seguimiento publicitario.
 
 ## 25. La documentación técnica está actualizada — **Cumplido**
 

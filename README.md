@@ -64,6 +64,16 @@ Rotarla en el panel de Supabase (*Project Settings → API*). La anterior deja
 de valer al instante; no hay nada que limpiar en el repositorio porque nunca
 llega a escribirse en él.
 
+## Compilar y probar en un teléfono
+
+[`docs/compilar-y-probar.md`](docs/compilar-y-probar.md) va paso a paso: qué cuentas
+hacen falta, cómo compilar la versión de prueba y qué mirar primero.
+
+`eas.json` tiene dos perfiles: `preview`, para instalar directamente, y `production`,
+para las tiendas. Antes de cada compilación, `scripts/comprobar-entorno.mjs` la para si
+falta una variable o si la clave de Supabase es la secreta. `app.json` solo guarda el
+identificador del proyecto en Expo; lo demás está en `app.config.ts`.
+
 ## Comprobaciones
 
 | Comando | Qué hace |

@@ -2,7 +2,7 @@
 // entornos llegan por variables de entorno; ninguno se escribe aquí en duro.
 // Este archivo nunca debe contener secretos: solo la clave pública anónima de
 // Supabase, que está pensada para vivir en el cliente y va acompañada de RLS.
-import type { ExpoConfig } from 'expo/config';
+import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 type Entorno = 'development' | 'test' | 'staging' | 'production';
 
@@ -22,13 +22,31 @@ const identificadorPorEntorno: Record<Entorno, string> = {
   production: 'com.qchainq.qfaith',
 };
 
+// Lo que dice iOS al pedir cada permiso. Lo enseña el sistema, así que no puede
+// salir de los textos de la aplicación.
+const PERMISOS = {
+  es: {
+    NSFaceIDUsageDescription: 'QFaith usa Face ID para desbloquear tu contenido privado.',
+    NSPhotoLibraryUsageDescription: 'QFaith guarda, cifradas, las fotos que elijas.',
+    NSCameraUsageDescription: 'QFaith guarda, cifradas, las fotos que hagas desde aquí.',
+  },
+  en: {
+    NSFaceIDUsageDescription: 'QFaith uses Face ID to unlock your private content.',
+    NSPhotoLibraryUsageDescription: 'QFaith encrypts and keeps the photos you choose.',
+    NSCameraUsageDescription: 'QFaith encrypts and keeps the photos you take here.',
+  },
+};
+
 const FUENTES = 'node_modules/@expo-google-fonts';
 const INTER_NORMAL = `${FUENTES}/inter/400Regular/Inter_400Regular.ttf`;
 const INTER_SEMINEGRITA = `${FUENTES}/inter/600SemiBold/Inter_600SemiBold.ttf`;
 const MERRIWEATHER_NORMAL = `${FUENTES}/merriweather/400Regular/Merriweather_400Regular.ttf`;
 const MERRIWEATHER_NEGRITA = `${FUENTES}/merriweather/700Bold/Merriweather_700Bold.ttf`;
 
-const config: ExpoConfig = {
+// Lo que llega en `config` es `app.json`. Solo existe para que la herramienta de
+// Expo pueda guardar ahí el identificador del proyecto (`eas init`): en este
+// archivo no sabe escribir. Todo lo demás se decide aquí.
+const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
   name: `QFaith${sufijoPorEntorno[entorno]}`,
   slug: 'qfaith',
   version: '0.1.0',
@@ -52,14 +70,19 @@ const config: ExpoConfig = {
   ios: {
     supportsTablet: true,
     bundleIdentifier: identificadorPorEntorno[entorno],
-    infoPlist: {
-      // Justificación obligatoria del permiso, en el idioma del usuario.
-      NSFaceIDUsageDescription:
-        'QFaith usa Face ID para desbloquear tu contenido privado en este dispositivo.',
-    },
   },
+  // En el idioma del teléfono. iOS exige además un texto sin traducir: es el que
+  // reciben los complementos, más abajo.
+  locales: { es: { ios: PERMISOS.es }, en: { ios: PERMISOS.en } },
   android: {
     package: identificadorPorEntorno[entorno],
+    // Sin esto Android copia los datos de la aplicación a la cuenta de Google.
+    // El contenido va cifrado, pero no las fechas ni los estados, y quien apaga la
+    // copia de seguridad en QFaith espera que nada salga de su teléfono.
+    allowBackup: false,
+    // Viene en la plantilla para las herramientas de desarrollo. Es el permiso de
+    // «mostrarse sobre otras aplicaciones», y aquí no hace falta.
+    blockedPermissions: ['android.permission.SYSTEM_ALERT_WINDOW'],
   },
   plugins: [
     'expo-localization',
@@ -67,14 +90,14 @@ const config: ExpoConfig = {
     [
       'expo-local-authentication',
       {
-        faceIDPermission: 'QFaith usa Face ID para desbloquear tu contenido privado.',
+        faceIDPermission: PERMISOS.es.NSFaceIDUsageDescription,
       },
     ],
     [
       'expo-image-picker',
       {
-        photosPermission: 'QFaith guarda, cifradas, las fotos que elijas.',
-        cameraPermission: 'QFaith guarda, cifradas, las fotos que hagas desde aquí.',
+        photosPermission: PERMISOS.es.NSPhotoLibraryUsageDescription,
+        cameraPermission: PERMISOS.es.NSCameraUsageDescription,
         // No se graba nada: sin esto, Android pediría también el micrófono.
         microphonePermission: false,
       },
@@ -110,8 +133,9 @@ const config: ExpoConfig = {
     ],
   ],
   extra: {
+    ...config.extra,
     entorno,
   },
-};
+});
 
-export default config;
+export default crearConfiguracion;

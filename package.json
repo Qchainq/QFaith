@@ -19,6 +19,7 @@
     "test:integracion": "jest --config jest.integracion.config.js",
     "medir": "jest --config jest.rendimiento.config.js",
     "empaquetar": "expo export --platform all --output-dir dist-ci",
+    "eas-build-pre-install": "node scripts/comprobar-entorno.mjs",
     "verify": "npm run lint && npm run format:check && npm run typecheck && npm run test",
     "sql:combinar": "bash scripts/combinar-migraciones.sh",
     "supabase:verificar": "NODE_USE_ENV_PROXY=1 node --env-file-if-exists=.env.local scripts/verificar-supabase.mjs",

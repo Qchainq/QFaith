@@ -11,12 +11,10 @@ dist/
 dist-ci/
 web-build/
 *.jsbundle
-ios/Pods/
-ios/build/
-android/build/
-android/app/build/
-android/.gradle/
-android/local.properties
+# Los proyectos nativos se generan a partir de `app.config.ts`. Si se subieran, se
+# compilarían tal cual y la configuración dejaría de contar.
+/ios/
+/android/
 *.xcuserstate
 
 # Secretos — nunca deben entrar al repositorio

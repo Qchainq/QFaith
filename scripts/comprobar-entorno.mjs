@@ -1,0 +1,68 @@
+// Se ejecuta en el servidor de Expo antes de compilar (`eas-build-pre-install`).
+//
+// Todo lo que empieza por `EXPO_PUBLIC_` acaba dentro de la aplicación, en el
+// teléfono de cada persona, y de ahí no se puede retirar. Aquí se para la
+// compilación si en ese sitio hay una clave secreta, o si falta algo sin lo que la
+// aplicación se cerraría al abrirse.
+//
+// Nunca imprime el valor de una variable: solo su nombre.
+import { pathToFileURL } from 'node:url';
+
+const ENTORNOS = ['development', 'test', 'staging', 'production'];
+const SOLO_PARA_VERIFICAR = ['QFAITH_SUPABASE_SECRET', 'SUPABASE_SERVICE_ROLE_KEY'];
+
+/** Las claves antiguas de Supabase son un JWT que dice dentro qué papel tienen. */
+function papelDe(valor) {
+  const partes = valor.split('.');
+  if (partes.length !== 3) return null;
+  try {
+    return JSON.parse(Buffer.from(partes[1], 'base64url').toString('utf8')).role ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function esClaveSecreta(valor) {
+  const limpio = valor.trim();
+  return limpio.startsWith('sb_secret_') || papelDe(limpio) === 'service_role';
+}
+
+/** @returns {string[]} lo que hay que corregir; vacío si se puede compilar. */
+export function problemasDelEntorno(variables) {
+  const problemas = [];
+
+  for (const [nombre, valor] of Object.entries(variables)) {
+    if (nombre.startsWith('EXPO_PUBLIC_') && valor && esClaveSecreta(valor)) {
+      problemas.push(
+        `${nombre} contiene una clave SECRETA de Supabase. Quedaría dentro de la aplicación. ` +
+          'Pon la clave pública («publishable» o «anon») y cambia la secreta en Supabase.',
+      );
+    }
+  }
+  for (const nombre of SOLO_PARA_VERIFICAR) {
+    if (variables[nombre]) {
+      problemas.push(`${nombre} no hace falta para compilar. Bórrala de las variables de Expo.`);
+    }
+  }
+
+  const entorno = variables.EXPO_PUBLIC_ENTORNO ?? 'development';
+  if (!ENTORNOS.includes(entorno)) {
+    problemas.push(`EXPO_PUBLIC_ENTORNO tiene que ser uno de estos: ${ENTORNOS.join(', ')}.`);
+  }
+  if (entorno === 'staging' || entorno === 'production') {
+    if (!/^https:\/\/[^\s/]+/.test(variables.EXPO_PUBLIC_SUPABASE_URL ?? '')) {
+      problemas.push('Falta EXPO_PUBLIC_SUPABASE_URL, o no empieza por https://.');
+    }
+    if (!variables.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim()) {
+      problemas.push('Falta EXPO_PUBLIC_SUPABASE_ANON_KEY.');
+    }
+  }
+  return problemas;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const problemas = problemasDelEntorno(process.env);
+  for (const problema of problemas) console.error(`✗ ${problema}`);
+  if (problemas.length > 0) process.exit(1);
+  console.log('✓ Las variables de entorno están bien para compilar.');
+}
