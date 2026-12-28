@@ -37,9 +37,9 @@ export interface ResultadoSincronizacion {
  * que existe en un sitio donde no está.
  *
  * Se pasa como función y no como dependencia fija para que este caso de uso
- * siga sin saber nada de archivos.
+ * siga sin saber nada de archivos. Devuelve si le ha quedado algo por subir.
  */
-export type TareaDeFondo = () => Promise<unknown>;
+export type TareaDeFondo = () => Promise<boolean>;
 
 export async function sincronizarConEstado(
   motor: MotorSincronizacion,
@@ -48,6 +48,7 @@ export async function sincronizarConEstado(
 ): Promise<ResultadoSincronizacion> {
   const estado = useEstadoSincronizacion.getState();
   estado.comenzar();
+  let quedaDeLasTareas = false;
 
   try {
     const resumen = await motor.sincronizar();
@@ -60,7 +61,7 @@ export async function sincronizarConEstado(
     // decir lo contrario haría que la pantalla avisara de un problema que no
     // afecta a lo que la persona acaba de escribir.
     for (const tarea of tareas) {
-      await tarea().catch(() => undefined);
+      if (await tarea().catch(() => true)) quedaDeLasTareas = true;
     }
     useEstadoSincronizacion.getState().terminar({
       enviados: resumen.enviados,
@@ -77,15 +78,21 @@ export async function sincronizarConEstado(
   } finally {
     // También si falló: lo que quedó por decidir en otras rondas sigue ahí
     // aunque hoy no haya red.
-    await contarPorDecidir(motor).catch(() => undefined);
+    await contarLoQueQueda(motor, quedaDeLasTareas).catch(() => undefined);
   }
 }
 
-/** Actualiza cuántas cosas esperan una decisión de la persona. */
-export async function contarPorDecidir(motor: MotorSincronizacion): Promise<void> {
-  const [conflictos, rechazados] = await Promise.all([
+/** Actualiza cuántas cosas esperan una decisión, y si algo espera a subir. */
+export async function contarLoQueQueda(
+  motor: MotorSincronizacion,
+  quedaAparte = false,
+): Promise<void> {
+  const [conflictos, rechazados, quedaPorSubir] = await Promise.all([
     motor.conflictosPendientes(),
     motor.rechazadosPendientes(),
+    motor.quedaPorSubir(),
   ]);
-  useEstadoSincronizacion.getState().anotarPorDecidir(conflictos.length + rechazados.length);
+  const estado = useEstadoSincronizacion.getState();
+  estado.anotarPorDecidir(conflictos.length + rechazados.length);
+  estado.anotarPorSubir(quedaPorSubir || quedaAparte);
 }

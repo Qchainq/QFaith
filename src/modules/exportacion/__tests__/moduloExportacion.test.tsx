@@ -15,6 +15,11 @@ import {
   type Sincronizacion,
 } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { crearRepositorioDiario } from '@modules/diario/repositories/repositorioDiario';
+import {
+  AJUSTES_DE_PARTIDA,
+  PERFIL_DE_PARTIDA,
+} from '@modules/perfil/repositories/repositorioCuenta';
+import { borrarCopias, guardarCopia } from '@shared/database/copiaDeCuenta';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import {
   bloquear,
@@ -155,6 +160,30 @@ describe('lo que se lleva', () => {
 
     expect(await screen.findByText('Tu copia está lista.')).toBeTruthy();
     expect(await screen.findByLabelText('Diario: 1')).toBeTruthy();
+  });
+
+  it('van también su nombre y sus ajustes, con lo que cambió sin red', async () => {
+    await escribirDiario();
+    await guardarCopia('perfil', USUARIO, {
+      fila: { id: USUARIO, ...PERFIL_DE_PARTIDA, display_name: 'Ana' },
+      cambios: { display_name: { antes: 'Ana', ahora: 'Ana María' } },
+    });
+    await guardarCopia('ajustes', USUARIO, {
+      fila: { user_id: USUARIO, ...AJUSTES_DE_PARTIDA, theme: 'dark' },
+      cambios: {},
+    });
+    const { archivos, selector } = carpetaDePrueba();
+    montar(selector);
+
+    await generar();
+    await guardar();
+
+    const [guardado = ''] = [...archivos.values()];
+    expect(JSON.parse(guardado).cuenta).toMatchObject({
+      perfil: { nombre: 'Ana María' },
+      ajustes: { tema: 'dark' },
+    });
+    await borrarCopias(USUARIO);
   });
 
   it('el archivo que se guarda no lleva ninguna clave', async () => {

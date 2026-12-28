@@ -332,7 +332,8 @@ describe('mientras llega', () => {
 
 describe('si se corta', () => {
   it('queda en pausa, y al volver la red sigue sola desde donde iba', async () => {
-    jest.replaceProperty(configuracion.descargas, 'insistirMs', 40);
+    // Entre intento e intento tiene que dar tiempo a ver la pausa.
+    jest.replaceProperty(configuracion.descargas, 'insistirMs', 300);
     const soltar = retener('OBA');
     montar();
     await descargar();

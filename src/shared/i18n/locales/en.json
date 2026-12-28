@@ -88,12 +88,13 @@
     }
   },
   "sincronizacion": {
+    "apagada": "What you write is only on this phone: cloud backup is off.",
+    "esperaWifi": "Saved on this phone. It will reach your other devices once there's Wi-Fi.",
     "sincronizando": "Syncing…",
-    "pendiente": "Pending",
-    "sinConexion": "Offline",
-    "sincronizado": "Synced",
-    "guardadoLocal": "Saved on this device. It will sync once you're back online.",
-    "error": "We couldn't sync right now. Your changes are saved."
+    "pendiente": "Saved on this phone. It will reach your other devices once you're online.",
+    "sinConexion": "You're offline. What you write is saved on this phone.",
+    "error": "We couldn't sync right now. Your changes are saved.",
+    "alDia": "Synced on {{cuando}}"
   },
   "seguridad": {
     "desbloquear": "Unlock",

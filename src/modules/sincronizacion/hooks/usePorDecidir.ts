@@ -11,7 +11,7 @@ import {
   type Decision,
   type DependenciasPorDecidir,
 } from '../use-cases/porDecidir';
-import { contarPorDecidir } from '../use-cases/sincronizarConEstado';
+import { contarLoQueQueda } from '../use-cases/sincronizarConEstado';
 
 function useDependencias(): DependenciasPorDecidir {
   const { motor, almacen, usuarioId } = useSincronizacion();
@@ -44,7 +44,7 @@ export function useDecidir() {
     // Se refresca también si falla: puede que lo que se veía ya no esté, y
     // entonces insistir fallaría siempre.
     onSettled: async () => {
-      await contarPorDecidir(dependencias.motor);
+      await contarLoQueQueda(dependencias.motor);
       // Todas y no solo esta: lo elegido se ve en el diario, en la oración o
       // donde viva, y sus recordatorios pueden cambiar.
       await consultas.invalidateQueries();

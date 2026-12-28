@@ -526,6 +526,7 @@ describe('exportar todo el contenido', () => {
           almacen,
           usuarioId: USUARIO,
           claveDeDominio: claves.de,
+          cuenta: { perfil: null, ajustes: null },
         }),
       { repeticiones: 5 },
     );

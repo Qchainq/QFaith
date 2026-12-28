@@ -19,6 +19,8 @@ interface EstadoSincronizacion {
   readonly cambiosRecibidos: number;
   /** Lo que no se sube hasta que la persona decida algo. */
   readonly porDecidir: number;
+  /** Hay algo guardado aquí que el servidor todavía no tiene. */
+  readonly porSubir: boolean;
   /**
    * Clave de i18n del último error. Nunca el mensaje técnico: puede llevar
    * dentro identificadores o rutas (invariante 2).
@@ -34,6 +36,7 @@ interface EstadoSincronizacion {
   fallar(claveError: string): void;
   /** Aparte de `terminar`: lo que hay por decidir no depende de tener red. */
   anotarPorDecidir(cuantos: number): void;
+  anotarPorSubir(hay: boolean): void;
   reiniciar(): void;
 }
 
@@ -43,6 +46,7 @@ const INICIAL = {
   cambiosSubidos: 0,
   cambiosRecibidos: 0,
   porDecidir: 0,
+  porSubir: false,
   claveError: null,
 };
 
@@ -65,6 +69,8 @@ export const useEstadoSincronizacion = create<EstadoSincronizacion>((set) => ({
   fallar: (claveError) => set({ fase: 'error', claveError }),
 
   anotarPorDecidir: (cuantos) => set({ porDecidir: cuantos }),
+
+  anotarPorSubir: (hay) => set({ porSubir: hay }),
 
   reiniciar: () => set(INICIAL),
 }));

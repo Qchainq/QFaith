@@ -28,6 +28,7 @@ import {
   type MotorSincronizacion,
 } from '@shared/services/sync/motorSincronizacion';
 import { configuracion } from '@shared/constants/configuracion';
+import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 
 import { crearRepositorioArchivos } from '@modules/archivos/repositories/repositorioArchivos';
 import {
@@ -37,7 +38,7 @@ import {
 } from '@shared/services/keys/servicioClaves';
 
 import { usePuedeSincronizar } from '../hooks/usePuedeSincronizar';
-import { contarPorDecidir, sincronizarConEstado } from '../use-cases/sincronizarConEstado';
+import { contarLoQueQueda, sincronizarConEstado } from '../use-cases/sincronizarConEstado';
 
 export interface Sincronizacion {
   readonly motor: MotorSincronizacion;
@@ -98,6 +99,7 @@ async function construirPorDefecto(parametros: {
       dispositivoId: parametros.dispositivoId,
       tamanoLote: configuracion.sincronizacion.tamanoLote,
       tiposDerivados: TIPOS_DERIVADOS,
+      alQuedarPorSubir: () => useEstadoSincronizacion.getState().anotarPorSubir(true),
     }),
   };
 }
@@ -148,7 +150,7 @@ export function ProveedorSincronizacion({
   useEffect(() => {
     if (sincronizacion === null || !sincronizarEnSegundoPlano) return;
     if (!puedeSincronizar) {
-      void contarPorDecidir(sincronizacion.motor).catch(() => undefined);
+      void contarLoQueQueda(sincronizacion.motor).catch(() => undefined);
       return;
     }
 
@@ -156,7 +158,7 @@ export function ProveedorSincronizacion({
     // Los archivos pendientes se suben en la misma vuelta. El repositorio se
     // construye aquí, dentro del efecto, porque necesita las claves de la
     // sesión y estas solo existen con la cuenta desbloqueada.
-    const subirArchivosPendientes = async (): Promise<void> => {
+    const subirArchivosPendientes = async (): Promise<boolean> => {
       const archivos = crearRepositorioArchivos({
         motor: sincronizacion.motor,
         almacen: sincronizacion.almacen,
@@ -169,7 +171,8 @@ export function ProveedorSincronizacion({
         claveHash: () => clavesDerivadas().claveHash,
       });
       // La copia se ha podido apagar, o irse la wifi, mientras viajaba lo demás.
-      await archivos.subirPendientes(() => vigente);
+      const { porSubir } = await archivos.subirPendientes(() => vigente);
+      return porSubir > 0;
     };
 
     const intentar = (): void => {

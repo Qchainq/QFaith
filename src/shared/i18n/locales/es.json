@@ -88,12 +88,13 @@
     }
   },
   "sincronizacion": {
+    "apagada": "Lo que escribes está solo en este teléfono: la copia en la nube está apagada.",
+    "esperaWifi": "Guardado en este teléfono. Llegará a tus otros dispositivos cuando haya wifi.",
     "sincronizando": "Sincronizando…",
-    "pendiente": "Pendiente",
-    "sinConexion": "Sin conexión",
-    "sincronizado": "Sincronizado",
-    "guardadoLocal": "Guardado en este dispositivo. Se sincronizará cuando vuelvas a tener conexión.",
-    "error": "No pudimos sincronizar ahora. Tus cambios están guardados."
+    "pendiente": "Guardado en este teléfono. Llegará a tus otros dispositivos cuando haya conexión.",
+    "sinConexion": "Sin conexión. Lo que escribas queda guardado en este teléfono.",
+    "error": "No pudimos sincronizar ahora. Tus cambios están guardados.",
+    "alDia": "Sincronizado el {{cuando}}"
   },
   "seguridad": {
     "desbloquear": "Desbloquear",

@@ -11,6 +11,7 @@ import {
 import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContenedor';
 import { PapeleraContenedor } from '@modules/papelera/screens/PapeleraContenedor';
 import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
+import { useSituacionDeSincronizacion } from '@modules/sincronizacion/hooks/useSituacionDeSincronizacion';
 import { PorDecidirContenedor } from '@modules/sincronizacion/screens/PorDecidirContenedor';
 import { SuscripcionContenedor } from '@modules/suscripcion/screens/SuscripcionContenedor';
 
@@ -67,8 +68,10 @@ export function PerfilContenedor({
   const [errorAjustes, setErrorAjustes] = useState<string | null>(null);
 
   const correo = useEstadoSesion((estado) => estado.usuario?.correo ?? '');
+  const usuarioId = useEstadoSesion((estado) => estado.usuario?.id ?? '');
 
   const porDecidir = useCuantoPorDecidir(repositorio);
+  const situacion = useSituacionDeSincronizacion(usuarioId);
 
   const perfil = usePerfil(repositorio);
   const ajustes = useAjustes(repositorio);
@@ -199,7 +202,9 @@ export function PerfilContenedor({
       eliminacionPendiente={pendiente.data ?? null}
       porDecidir={porDecidir}
       cargando={perfil.isPending}
-      sinEnviar={perfil.sinEnviar}
+      // El nombre va por su lado, pero para quien lo mira es lo mismo: algo suyo
+      // que todavía no ha salido de aquí.
+      sincronizacion={perfil.sinEnviar ? { en: 'pendiente' } : situacion}
       alEditar={() => setVista('editar')}
       alAbrirConfiguracion={() => setVista('configuracion')}
       alAbrirDispositivos={() => setVista('dispositivos')}

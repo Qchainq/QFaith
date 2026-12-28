@@ -763,6 +763,30 @@ it('se puede llevar su contenido sin red, del perfil al archivo, y volver', asyn
   expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
 });
 
+it('el perfil dice dónde está lo escrito: al día con red, y aquí cuando no la hay', async () => {
+  const primera = abrirDesdeCero();
+  fireEvent.press(await inicio());
+  await escribirEnElDiario('Con red');
+  await screen.findByText('Con red');
+  primera.cerrar();
+
+  // Al volver a abrir sube lo que quedaba, y se dice.
+  const segunda = abrirDesdeCero();
+  await inicio();
+  fireEvent.press(await screen.findByRole('button', { name: /^Perfil/ }));
+  expect(await screen.findByText(/^Sincronizado el /)).toBeTruthy();
+  segunda.cerrar();
+
+  mockServidor.red = false;
+  abrirDesdeCero();
+  fireEvent.press(await inicio());
+  await escribirEnElDiario('Sin red');
+  await screen.findByText('Sin red');
+  fireEvent.press(screen.getByRole('button', { name: /^Perfil/ }));
+  expect(await screen.findByText(/^Guardado en este teléfono/)).toBeTruthy();
+  expect(screen.queryByText(/^Sincronizado el /)).toBeNull();
+});
+
 it('el nombre y los ajustes se cambian sin red, siguen al volver a abrir y llegan solos', async () => {
   const pulsar = async (name: string | RegExp) =>
     fireEvent.press(await screen.findByRole('button', { name }));

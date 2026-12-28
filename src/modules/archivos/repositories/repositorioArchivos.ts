@@ -266,15 +266,17 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
    * Sube lo que quedó pendiente.
    *
    * Nunca lanza hacia arriba: la llama el mismo temporizador que sincroniza,
-   * y un fallo de red no puede tumbar nada. Devuelve el recuento para que la
-   * pantalla pueda decir cuántos quedan.
+   * y un fallo de red no puede tumbar nada. Devuelve el recuento para que se
+   * pueda decir cuántos quedan: los que fallan y se volverán a intentar son
+   * `porSubir`; los que ya no están en ningún sitio, no.
    */
   async function subirPendientes(
     seguir: () => boolean = () => true,
-  ): Promise<{ subidos: number; fallidos: number }> {
+  ): Promise<{ subidos: number; fallidos: number; porSubir: number }> {
     const registros = await listarTodos();
     let subidos = 0;
     let fallidos = 0;
+    let porSubir = 0;
 
     for (const registro of registros) {
       if (!seguir()) break;
@@ -300,10 +302,11 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
         // Se deja en `pending`, no en `failed`: el intento siguiente lo
         // recogerá. `failed` es para lo que no tiene arreglo solo.
         fallidos += 1;
+        porSubir += 1;
       }
     }
 
-    return { subidos, fallidos };
+    return { subidos, fallidos, porSubir };
   }
 
   /**

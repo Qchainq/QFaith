@@ -29,7 +29,7 @@
 // 4. **Lleva un recuento por módulo.** Sin él, nadie puede saber si la
 //    exportación está completa: un fallo silencioso que se lleve un módulo
 //    entero produciría un archivo con buena pinta y un hueco invisible.
-import { z } from 'zod';
+import type { CuentaGuardada } from '@modules/perfil/use-cases/cuentaGuardada';
 
 /** Versión del formato. Cambia si deja de poder leerse igual. */
 export const VERSION_EXPORTACION = 1;
@@ -59,6 +59,8 @@ export interface Exportacion {
   readonly generadaEn: string;
   readonly usuarioId: string;
   readonly aplicacion: string;
+  /** Su perfil y sus ajustes: también son suyos, aunque no los haya escrito. */
+  readonly cuenta: CuentaGuardada;
   readonly modulos: readonly ModuloExportado[];
   readonly resumen: Readonly<Record<string, number>>;
   /**
@@ -98,22 +100,6 @@ export const CAMPOS_PROHIBIDOS = [
   'keyId',
   'key_id',
 ] as const;
-
-export const esquemaExportacion = z.object({
-  version: z.number().int().positive(),
-  generadaEn: z.string(),
-  usuarioId: z.string(),
-  aplicacion: z.string(),
-  modulos: z.array(
-    z.object({
-      tipo: z.string(),
-      registros: z.array(z.unknown()),
-      ilegibles: z.number().int().nonnegative(),
-    }),
-  ),
-  resumen: z.record(z.string(), z.number()),
-  ilegiblesEnTotal: z.number().int().nonnegative(),
-});
 
 /**
  * Nombre del archivo.

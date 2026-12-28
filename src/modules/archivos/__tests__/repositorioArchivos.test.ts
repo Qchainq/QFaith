@@ -221,7 +221,7 @@ describe('sin conexión', () => {
     const archivo = await adjuntarCarta(repositorio);
     const resultado = await repositorio.subirPendientes();
 
-    expect(resultado).toEqual({ subidos: 0, fallidos: 1 });
+    expect(resultado).toEqual({ subidos: 0, fallidos: 1, porSubir: 1 });
     // `pending` y no `failed`: el intento siguiente lo recogerá solo.
     const despues = await repositorio.deOrigen('memorial', MEMORIAL);
     expect(despues[0]?.estadoSubida).toBe('pending');
@@ -239,16 +239,24 @@ describe('sin conexión', () => {
     const { repositorio, subidas } = montar();
     await adjuntarCarta(repositorio);
 
-    expect(await repositorio.subirPendientes(() => false)).toEqual({ subidos: 0, fallidos: 0 });
+    expect(await repositorio.subirPendientes(() => false)).toEqual({
+      subidos: 0,
+      fallidos: 0,
+      porSubir: 0,
+    });
     expect(subidas).toHaveLength(0);
-    expect(await repositorio.subirPendientes(() => true)).toEqual({ subidos: 1, fallidos: 0 });
+    expect(await repositorio.subirPendientes(() => true)).toEqual({
+      subidos: 1,
+      fallidos: 0,
+      porSubir: 0,
+    });
   });
 
   it('recuperada la red, lo pendiente sube y se marca', async () => {
     const { repositorio, subidas } = montar();
 
     await adjuntarCarta(repositorio);
-    expect(await repositorio.subirPendientes()).toEqual({ subidos: 1, fallidos: 0 });
+    expect(await repositorio.subirPendientes()).toEqual({ subidos: 1, fallidos: 0, porSubir: 0 });
 
     expect(subidas).toHaveLength(1);
     expect((await repositorio.deOrigen('memorial', MEMORIAL))[0]?.estadoSubida).toBe('uploaded');
@@ -283,7 +291,7 @@ describe('sin conexión', () => {
     // El sistema limpió la caché. Ya no está en ninguna parte.
     await local.borrar(`${USUARIO}/${archivo.id}`);
 
-    expect(await repositorio.subirPendientes()).toEqual({ subidos: 0, fallidos: 1 });
+    expect(await repositorio.subirPendientes()).toEqual({ subidos: 0, fallidos: 1, porSubir: 0 });
     expect((await repositorio.deOrigen('memorial', MEMORIAL))[0]?.estadoSubida).toBe('failed');
   });
 });

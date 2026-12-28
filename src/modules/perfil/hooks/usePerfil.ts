@@ -172,11 +172,13 @@ export function usePreferenciasPuestas(usuarioId: string | null): void {
  * esperar a que lleguen sus ajustes antes de subir nada.
  */
 export function useCopiaEnLaNube(usuarioId: string): {
+  readonly seSabe: boolean;
   readonly encendida: boolean;
   readonly soloConWifi: boolean;
 } {
   const { ajustes } = useCopiasLocales(usuarioId);
   return {
+    seSabe: ajustes !== null && ajustes !== undefined,
     encendida: ajustes?.cloud_backup_enabled ?? false,
     soloConWifi: ajustes?.wifi_only_downloads ?? false,
   };

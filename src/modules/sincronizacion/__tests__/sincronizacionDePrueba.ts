@@ -15,6 +15,7 @@ import {
   type AlmacenamientoRemoto,
 } from '@shared/services/storage/puertoAlmacenamiento';
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
+import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import type { PuertoRemoto } from '@shared/services/sync/puertoRemoto';
 
 import type { Sincronizacion } from '../services/contextoSincronizacion';
@@ -58,6 +59,7 @@ export function crearSincronizacionDePrueba(parametros: {
       remoto: parametros.remoto,
       usuarioId: parametros.usuarioId,
       dispositivoId: parametros.dispositivoId ?? 'dispositivo-1',
+      alQuedarPorSubir: () => useEstadoSincronizacion.getState().anotarPorSubir(true),
     }),
   };
 }

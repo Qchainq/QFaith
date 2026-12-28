@@ -49,6 +49,8 @@ export interface OpcionesMotor {
    * coge la del servidor, y la próxima vez que se calculen quedarán al día.
    */
   readonly tiposDerivados?: readonly string[];
+  /** Se ha guardado algo aquí que el servidor todavía no tiene. */
+  readonly alQuedarPorSubir?: () => void;
   /** Inyectable para que las pruebas no dependan del reloj real. */
   readonly ahora?: () => string;
 }
@@ -685,18 +687,26 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     await almacen.eliminarConflicto(parametros.conflictoId);
   }
 
+  /** Lo que hace la persona, que es lo que deja algo por subir. */
+  async function escribirAqui<T>(tarea: () => Promise<T>): Promise<T> {
+    const resultado = await enTurno(tarea);
+    opciones.alQuedarPorSubir?.();
+    return resultado;
+  }
+
   return {
     registrarCambioLocal: (parametros: Parameters<typeof guardarCambio>[0]) =>
-      enTurno(() => guardarCambio(parametros)),
+      escribirAqui(() => guardarCambio(parametros)),
     registrarEliminacionLocal: (tipoEntidad: string, id: string) =>
-      enTurno(() => guardarEliminacion(tipoEntidad, id)),
+      escribirAqui(() => guardarEliminacion(tipoEntidad, id)),
     registrarRestauracionLocal: (tipoEntidad: string, id: string) =>
-      enTurno(() => guardarRestauracion(tipoEntidad, id)),
+      escribirAqui(() => guardarRestauracion(tipoEntidad, id)),
     registrarReintento: (tipoEntidad: string, id: string) =>
-      enTurno(() => guardarReintento(tipoEntidad, id)),
+      escribirAqui(() => guardarReintento(tipoEntidad, id)),
+    quedaPorSubir: async (): Promise<boolean> => (await almacen.pendientesDeEnvio()).length > 0,
     sincronizar,
     resolverConflicto: (parametros: Parameters<typeof aplicarDecision>[0]) =>
-      enTurno(() => aplicarDecision(parametros)),
+      escribirAqui(() => aplicarDecision(parametros)),
     conflictosPendientes: () => almacen.listarConflictos(),
     /** Lo que el servidor no ha querido y no tiene otra versión con la que elegir. */
     rechazadosPendientes: async (): Promise<readonly RegistroLocal[]> => {

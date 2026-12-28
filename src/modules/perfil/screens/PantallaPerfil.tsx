@@ -7,6 +7,8 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { LineaDeSincronizacion } from '@modules/sincronizacion/components/LineaDeSincronizacion';
+import type { SituacionDeSincronizacion } from '@modules/sincronizacion/hooks/useSituacionDeSincronizacion';
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
@@ -28,8 +30,8 @@ export interface PropsPantallaPerfil {
   /** Cuántos cambios esperan a que elija. Sin ninguno, no hay fila. */
   readonly porDecidir?: number;
   readonly cargando?: boolean;
-  /** Hay datos cambiados que solo están en este teléfono. */
-  readonly sinEnviar?: boolean;
+  /** `null` si todavía no hay nada que decir. */
+  readonly sincronizacion?: SituacionDeSincronizacion | null;
   readonly alEditar: () => void;
   readonly alAbrirConfiguracion: () => void;
   readonly alAbrirDispositivos: () => void;
@@ -50,7 +52,7 @@ export function PantallaPerfil({
   eliminacionPendiente,
   porDecidir = 0,
   cargando = false,
-  sinEnviar = false,
+  sincronizacion = null,
   alEditar,
   alAbrirConfiguracion,
   alAbrirDispositivos,
@@ -85,11 +87,6 @@ export function PantallaPerfil({
               <Texto nivel="nota" tono="secundario">
                 {correo}
               </Texto>
-              {sinEnviar ? (
-                <Texto nivel="nota" tono="tenue">
-                  {t('perfil.sinEnviar')}
-                </Texto>
-              ) : null}
             </View>
           </View>
           {perfil === null ? (
@@ -100,6 +97,7 @@ export function PantallaPerfil({
           ) : (
             <Boton variante="secundario" etiqueta={t('perfil.editar')} onPress={alEditar} />
           )}
+          {sincronizacion === null ? null : <LineaDeSincronizacion situacion={sincronizacion} />}
         </Superficie>
 
         {eliminacionPendiente === null ? null : (

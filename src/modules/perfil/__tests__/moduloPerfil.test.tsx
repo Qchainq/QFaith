@@ -18,7 +18,7 @@ import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 
-import { useAjustes } from '../hooks/usePerfil';
+import { useAjustes, useCopiaEnLaNube } from '../hooks/usePerfil';
 import type { Perfil } from '../models/perfil';
 import { PantallaEditarPerfil } from '../screens/PantallaEditarPerfil';
 import { PerfilContenedor } from '../screens/PerfilContenedor';
@@ -513,6 +513,19 @@ it('distingue lo que ha confirmado el servidor de lo que recuerda el teléfono',
   red = false;
   renderizar(<Sonda />);
   expect(await screen.findByText('recordado')).toBeTruthy();
+});
+
+it('mientras no conoce los ajustes, no da por apagada la copia en la nube', async () => {
+  const visto: string[] = [];
+  function Sonda() {
+    const { seSabe, encendida } = useCopiaEnLaNube('usuario-1');
+    useAjustes(repositorio());
+    visto.push(seSabe ? `sabe ${encendida}` : 'no sabe');
+    return <Texto>{visto.at(-1)}</Texto>;
+  }
+  renderizar(<Sonda />);
+  expect(await screen.findByText('sabe true')).toBeTruthy();
+  expect(new Set(visto)).toEqual(new Set(['no sabe', 'sabe true']));
 });
 
 it('el formulario se compara con el perfil con el que se abrió', async () => {

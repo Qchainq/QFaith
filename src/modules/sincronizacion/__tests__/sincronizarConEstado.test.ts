@@ -11,7 +11,7 @@ import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizac
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 
-import { sincronizarConEstado } from '../use-cases/sincronizarConEstado';
+import { contarLoQueQueda, sincronizarConEstado } from '../use-cases/sincronizarConEstado';
 
 const AHORA = '2026-08-03T12:00:00.000Z';
 
@@ -148,6 +148,7 @@ describe('tareas de fondo', () => {
     await sincronizarConEstado(observado, () => AHORA, [
       async () => {
         orden.push('tarea');
+        return false;
       },
     ]);
 
@@ -184,11 +185,67 @@ describe('tareas de fondo', () => {
       [
         async () => {
           intentada = true;
+          return false;
         },
       ],
     );
 
     // Sin red para la ficha tampoco la hay para el archivo.
     expect(intentada).toBe(false);
+  });
+});
+
+describe('si queda algo por subir', () => {
+  const porSubir = () => useEstadoSincronizacion.getState().porSubir;
+
+  it('lo que se escribe queda anotado al momento, y se quita cuando llega', async () => {
+    const almacen = crearAlmacenEnMemoria();
+    const servidor = crearServidorEnMemoria();
+    const motor = crearMotorSincronizacion({
+      almacen,
+      remoto: servidor,
+      usuarioId: 'usuario-1',
+      dispositivoId: 'dispositivo-1',
+      alQuedarPorSubir: () => useEstadoSincronizacion.getState().anotarPorSubir(true),
+    });
+    servidor.desconectar();
+    await motor.registrarCambioLocal({
+      id: '11111111-1111-4111-8111-111111111111',
+      tipoEntidad: 'prayers',
+      sobre: {
+        encryptedPayload: 'x',
+        encryptionVersion: 1,
+        keyId: '22222222-2222-4222-8222-222222222222',
+        nonce: 'n',
+        contentHash: 'h',
+      },
+    });
+    expect(porSubir()).toBe(true);
+
+    await sincronizarConEstado(motor);
+    expect(porSubir()).toBe(true);
+
+    servidor.conectar();
+    await sincronizarConEstado(motor);
+    expect(porSubir()).toBe(false);
+
+    // Recién abierta, sin poder sincronizar: se sabe por lo que hay guardado.
+    servidor.desconectar();
+    await motor.registrarEliminacionLocal('prayers', '11111111-1111-4111-8111-111111111111');
+    useEstadoSincronizacion.getState().reiniciar();
+    await contarLoQueQueda(motor);
+    expect(porSubir()).toBe(true);
+  });
+
+  it('una tarea que falla deja algo por subir, y una que termina no', async () => {
+    const terminada = async () => false;
+    await sincronizarConEstado(motorReal(), () => AHORA, [
+      () => Promise.reject(new Error('el cubo no responde')),
+      terminada,
+    ]);
+    expect(porSubir()).toBe(true);
+
+    await sincronizarConEstado(motorReal(), () => AHORA, [terminada]);
+    expect(porSubir()).toBe(false);
   });
 });

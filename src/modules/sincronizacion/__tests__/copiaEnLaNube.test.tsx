@@ -12,14 +12,14 @@ import { renderizar } from '@shared/testing/renderizar';
 
 import { ProveedorSincronizacion, type Sincronizacion } from '../services/contextoSincronizacion';
 
-const PARTIDA = { encendida: false, soloConWifi: false, hayWifi: false };
+const PARTIDA = { seSabe: true, encendida: false, soloConWifi: false, hayWifi: false };
 const mockAjustes = create(() => PARTIDA);
 jest.mock('@modules/perfil/hooks/usePerfil', () => ({ useCopiaEnLaNube: () => mockAjustes() }));
 jest.mock('@shared/services/red/wifi', () => ({
   useHayWifi: (mirar: boolean) => mockAjustes().hayWifi && mirar,
 }));
 
-const mockSubirArchivos = jest.fn(async (_seguir: () => boolean) => undefined);
+const mockSubirArchivos = jest.fn(async (_seguir: () => boolean) => ({ porSubir: 0 }));
 jest.mock('@modules/archivos/repositories/repositorioArchivos', () => ({
   crearRepositorioArchivos: () => ({ subirPendientes: mockSubirArchivos }),
 }));
@@ -32,6 +32,7 @@ const sincronizacion = {
     sincronizar,
     conflictosPendientes: async () => ['uno'],
     rechazadosPendientes: async () => ['dos'],
+    quedaPorSubir: async () => false,
   } as unknown as MotorSincronizacion,
 } as Sincronizacion;
 const construir = async () => sincronizacion;
@@ -96,4 +97,10 @@ it('si se apaga con una vuelta en marcha, los archivos ya no salen', async () =>
   expect(sincronizar).toHaveBeenCalledTimes(1);
   // Se le pregunta antes de cada archivo.
   expect(mockSubirArchivos.mock.calls.map(([seguir]) => seguir())).toEqual([false]);
+});
+
+it('una foto que no se pudo subir cuenta como algo por subir', async () => {
+  mockSubirArchivos.mockResolvedValueOnce({ porSubir: 1 });
+  await montar({ encendida: true });
+  expect(useEstadoSincronizacion.getState().porSubir).toBe(true);
 });

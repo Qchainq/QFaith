@@ -10,6 +10,7 @@
 // Los archivos privados salen como ficha, no como bytes: un JSON con cincuenta
 // megas de fotografías dentro no lo abre nadie. Llevarse las fotos necesita la
 // pantalla de adjuntos, que todavía no existe.
+import type { CuentaGuardada } from '@modules/perfil/use-cases/cuentaGuardada';
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { abrirContenido } from '@shared/services/contenido/abrirContenido';
 import { TIPOS_DE_CONTENIDO } from '@shared/services/contenido/catalogo';
@@ -26,6 +27,7 @@ import {
 export interface DependenciasExportacion {
   readonly almacen: AlmacenLocal;
   readonly usuarioId: string;
+  readonly cuenta: CuentaGuardada;
   readonly claveDeDominio: (dominio: DominioCifrado) => ClaveContenido;
   readonly ahora?: () => string;
   readonly version?: string;
@@ -107,6 +109,7 @@ export async function exportarContenido(
     generadaEn: ahora(),
     usuarioId: dependencias.usuarioId,
     aplicacion: `QFaith ${dependencias.version ?? ''}`.trim(),
+    cuenta: dependencias.cuenta,
     modulos,
     resumen,
     ilegiblesEnTotal,

@@ -10,6 +10,7 @@
 // minutos después de salir de la pantalla. Aquí el resultado es todo, en claro.
 import { useMutation } from '@tanstack/react-query';
 
+import { leerCuentaGuardada } from '@modules/perfil/use-cases/cuentaGuardada';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { ErrorApp } from '@shared/errores/erroresApp';
 import { pedirDesbloqueoBiometrico } from '@shared/services/keys/almacenSeguro';
@@ -54,7 +55,12 @@ export function useExportarContenido(motivo: string) {
       const { ultimaCorrecta, fase } = useEstadoSincronizacion.getState();
       return {
         comprobada: ultimaCorrecta !== null && fase !== 'error',
-        exportacion: await exportarContenido({ almacen, usuarioId, claveDeDominio }),
+        exportacion: await exportarContenido({
+          almacen,
+          usuarioId,
+          claveDeDominio,
+          cuenta: await leerCuentaGuardada(usuarioId),
+        }),
       };
     },
     // Sin reintento automático: si falló por un campo prohibido, repetirlo
