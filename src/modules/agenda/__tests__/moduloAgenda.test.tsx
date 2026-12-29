@@ -207,7 +207,6 @@ describe('apuntar', () => {
     await apuntar('Reservar el salón');
     expect(await screen.findByText(agenda.tareas.sinDia)).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: 'Reservar el salón' })).toBeTruthy();
-
   });
 
   it('con día, una tarea sigue a la vista en Tareas', async () => {

@@ -79,7 +79,7 @@ function montar(porSeguir?: PorSeguir) {
 }
 
 async function escribirEntrada(titulo: string, cuerpo: string): Promise<void> {
-  fireEvent.press(await screen.findByRole('button', { name: 'Nueva entrada' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Escribir' }));
   fireEvent.changeText(await screen.findByLabelText('Título'), titulo);
   fireEvent.changeText(screen.getByLabelText(/Qué quieres recordar/), cuerpo);
   fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
@@ -148,7 +148,7 @@ describe('escribir y volver a leer', () => {
 
   it('no deja guardar una entrada vacía', async () => {
     montar();
-    fireEvent.press(await screen.findByRole('button', { name: 'Nueva entrada' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Escribir' }));
 
     fireEvent.press(await screen.findByRole('button', { name: 'Guardar' }));
 
@@ -184,7 +184,7 @@ describe('el sermón del que habla una entrada', () => {
       usuarioId: USUARIO,
       claveSermon: () => claveDeDominio('notaSermon'),
       claveHash: () => clavesDerivadas().claveHash,
-    }).guardarNota({ sermonId, texto, destacados: [] });
+    }).guardarNota({ sermonId, titulo: '', texto, destacados: [], pasajes: [] });
 
   let misMembresias: jest.SpyInstance;
   let iglesia: ReturnType<ReturnType<typeof crearIglesiaEnMemoria>['para']>['iglesia'];
@@ -212,7 +212,7 @@ describe('el sermón del que habla una entrada', () => {
 
   const abrirNueva = async () => {
     montar();
-    await pulsar('Nueva entrada');
+    await pulsar('Escribir');
     fireEvent.changeText(await screen.findByLabelText('Título'), 'Domingo');
     fireEvent.changeText(screen.getByLabelText(/Qué quieres recordar/), 'Lo que me llevo');
   };
@@ -320,14 +320,20 @@ describe('el sermón del que habla una entrada', () => {
 describe('lo que se guarda en el Arca', () => {
   const identificarse = jest.mocked(AutenticacionLocal.authenticateAsync);
   const EN_LA_LISTA = /^Entrada del .+, guardada en el Arca$/;
-  const guardarEnElArca = () =>
-    fireEvent(screen.getByLabelText('Guardar en el Arca'), 'valueChange', true);
+  const DEL_ARCA = { fuera: 'Solo lo lees tú', dentro: 'Guardada en el Arca' };
+  /** Está recogido abajo: se abre tocando quién lo lee. */
+  const elAjuste = async (ahora: string) => {
+    fireEvent.press(await screen.findByRole('button', { name: ahora }));
+    return screen.getByLabelText('Guardar en el Arca');
+  };
+  const guardarEnElArca = async () =>
+    void fireEvent(await elAjuste(DEL_ARCA.fuera), 'valueChange', true);
 
   async function escribirEnElArca(): Promise<void> {
-    fireEvent.press(await screen.findByRole('button', { name: 'Nueva entrada' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Escribir' }));
     fireEvent.changeText(await screen.findByLabelText('Título'), 'Solo mío');
     fireEvent.changeText(screen.getByLabelText(/Qué quieres recordar/), 'Lo que no cuento.');
-    guardarEnElArca();
+    await guardarEnElArca();
     fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
   }
 
@@ -369,7 +375,7 @@ describe('lo que se guarda en el Arca', () => {
     expect(await screen.findByText(/No hemos podido confirmar que eres tú/)).toBeTruthy();
     expect(screen.queryByDisplayValue(/Solo mío|Lo que no cuento/)).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
-    expect(await screen.findByText('Diario espiritual')).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Diario' })).toBeTruthy();
 
     identificarse.mockResolvedValueOnce({ success: false, error: 'user_cancel' });
     fireEvent.press(await screen.findByRole('button', { name: EN_LA_LISTA }));
@@ -385,7 +391,7 @@ describe('lo que se guarda en el Arca', () => {
       fireEvent.press(await screen.findByRole('button', { name: EN_LA_LISTA }));
       await screen.findByDisplayValue('Lo que no cuento.');
       expect(identificarse).toHaveBeenCalledTimes(vez);
-      fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Cerrar' }));
     }
   });
 
@@ -394,7 +400,7 @@ describe('lo que se guarda en el Arca', () => {
     await escribirEnElArca();
     fireEvent.press(await screen.findByRole('button', { name: EN_LA_LISTA }));
 
-    fireEvent(await screen.findByLabelText('Guardar en el Arca'), 'valueChange', false);
+    fireEvent(await elAjuste(DEL_ARCA.dentro), 'valueChange', false);
     fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(await screen.findByText('Solo mío')).toBeTruthy();
@@ -402,9 +408,9 @@ describe('lo que se guarda en el Arca', () => {
 
   it('lo que se dejó a medias para el Arca tampoco se abre sin identificarse', async () => {
     const primera = montar();
-    fireEvent.press(await screen.findByRole('button', { name: 'Nueva entrada' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Escribir' }));
     fireEvent.changeText(await screen.findByLabelText('Título'), 'A medias');
-    guardarEnElArca();
+    await guardarEnElArca();
     // Meterla en el Arca no se la cierra a quien la está escribiendo.
     expect(screen.getByDisplayValue('A medias')).toBeTruthy();
     primera.unmount();

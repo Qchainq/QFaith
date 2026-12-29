@@ -1,12 +1,12 @@
 // Puente entre los formularios y los borradores.
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import type { PorSeguir } from '@shared/navigation/tipos';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
-import type { LugarDeBorrador } from '../models/borrador';
+import type { LugarDeBorrador, TipoConBorrador } from '../models/borrador';
 import {
   crearRepositorioBorradores,
   type RepositorioBorradores,
@@ -40,6 +40,34 @@ export function usePendientes() {
     queryKey: clavesConsulta.pendientes(usuarioId),
     queryFn: () => repositorio.listar(),
   });
+}
+
+/**
+ * Lo que se borra desde fuera de su formulario se lleva también lo que se estaba
+ * cambiando: si no, se seguiría invitando a terminarlo.
+ */
+export function useOlvidarLoAMedias(): (
+  tipo: TipoConBorrador,
+  esSuyo: (clave: string) => boolean,
+) => Promise<void> {
+  const repositorio = useRepositorioBorradores();
+  const { usuarioId } = useSincronizacion();
+  const consultas = useQueryClient();
+  return useCallback(
+    async (tipo, esSuyo) => {
+      try {
+        const suyos = (await repositorio.listar()).filter(
+          (lugar) => lugar.tipo === tipo && esSuyo(lugar.clave),
+        );
+        if (suyos.length === 0) return;
+        await Promise.all(suyos.map((lugar) => repositorio.quitar(lugar)));
+        await consultas.invalidateQueries({ queryKey: clavesConsulta.pendientes(usuarioId) });
+      } catch {
+        // Lo que se quería borrar ya está borrado. Esto se puede descartar al abrirlo.
+      }
+    },
+    [consultas, repositorio, usuarioId],
+  );
 }
 
 /**

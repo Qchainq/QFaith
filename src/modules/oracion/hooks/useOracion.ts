@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { useOlvidarLoAMedias } from '@modules/borradores/hooks/useBorradores';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
@@ -118,9 +119,14 @@ export function useCambiarEstadoPeticion() {
 export function useEliminarPeticion() {
   const repositorio = useRepositorioOracion();
   const refrescar = useRefrescoDeLista();
+  const olvidar = useOlvidarLoAMedias();
 
   return useMutation({
-    mutationFn: (id: string) => eliminarPeticion(repositorio, id),
+    mutationFn: async (id: string) => {
+      await eliminarPeticion(repositorio, id);
+      await olvidar('prayers', (clave) => clave === id);
+      await olvidar('prayer_updates', (clave) => clave === id);
+    },
     onSuccess: refrescar,
   });
 }

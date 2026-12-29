@@ -37,6 +37,12 @@ import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { llaveDePrueba } from '@shared/testing/llave';
 import { bajarHasta, seAbrePor } from '@shared/testing/desplazamiento';
 import { diaElegido, elegirDia } from '@shared/testing/calendario';
+import {
+  etiquetasPuestas,
+  personasPuestas,
+  ponerEtiquetas,
+  ponerPersonas,
+} from '@shared/testing/fichas';
 import { fingirHoy } from '@shared/testing/fingirHoy';
 import { renderizar } from '@shared/testing/renderizar';
 
@@ -87,10 +93,12 @@ interface Modulo {
   readonly nombre: string;
   readonly tipo: TipoConBorrador;
   readonly pantalla: (porSeguir?: PorSeguir) => ReactElement;
-  /** El botón de escribir algo nuevo. El último, si hay varios iguales. */
-  readonly nuevo: string;
+  /** El título de la lista: por él se sabe que se ha vuelto a ella. */
+  readonly lista: string;
   /** El botón de cambiarlo, si al abrirlo se ve antes de poder escribir en él. */
   readonly editar?: string;
+  /** Cómo se borra: en el formulario, o desde el menú de cuando se mira. */
+  readonly borrar: { readonly boton: string; readonly alMirarlo?: boolean };
   /** Todos los campos, y con qué rellenarlos. El primero es el que se lee en la lista. */
   readonly campos: readonly (readonly [etiqueta: string, texto: string])[];
 }
@@ -100,18 +108,21 @@ const MODULOS: readonly Modulo[] = [
     nombre: 'el diario',
     tipo: 'journal_entries',
     pantalla: (porSeguir) => <DiarioContenedor porSeguir={porSeguir} />,
-    nuevo: diario.nueva,
+    lista: diario.titulo,
+    borrar: { boton: diario.eliminar },
     campos: [
       [diario.campoTitulo, 'Un día largo'],
       [diario.campoCuerpo, 'Hemos andado hasta el río.'],
-      [diario.campoEtiquetas, 'campo, familia'],
+      [diario.etiquetas.titulo, 'campo, familia'],
     ],
   },
   {
     nombre: 'una oración',
     tipo: 'prayers',
     pantalla: (porSeguir) => <OracionContenedor porSeguir={porSeguir} />,
-    nuevo: oracion.nueva,
+    lista: oracion.titulo,
+    editar: oracion.editar,
+    borrar: { boton: oracion.eliminar, alMirarlo: true },
     campos: [
       [oracion.campoTitulo, 'Por el viaje'],
       [oracion.campoDetalle, 'Salen el martes.'],
@@ -122,7 +133,8 @@ const MODULOS: readonly Modulo[] = [
     nombre: 'un memorial',
     tipo: 'memorials',
     pantalla: (porSeguir) => <MemorialContenedor porSeguir={porSeguir} />,
-    nuevo: memorial.nuevo,
+    lista: memorial.titulo,
+    borrar: { boton: memorial.eliminar },
     campos: [
       [memorial.campoTitulo, 'Llegaron bien'],
       [memorial.campoRelato, 'Llamaron desde la estación.'],
@@ -136,8 +148,10 @@ const MODULOS: readonly Modulo[] = [
     pantalla: (porSeguir) => (
       <SermonesContenedor repositorioIglesia={iglesia} porSeguir={porSeguir} />
     ),
-    nuevo: sermones.nuevaNota,
+    lista: sermones.titulo,
+    borrar: { boton: sermones.eliminar },
     campos: [
+      [sermones.campoTema, 'Lo que aprendí'],
       [sermones.campoTexto, 'La espera también es camino.'],
       [sermones.campoDestacado, 'Despacio'],
     ],
@@ -146,8 +160,9 @@ const MODULOS: readonly Modulo[] = [
     nombre: 'un hábito',
     tipo: 'habits',
     pantalla: (porSeguir) => <HabitosContenedor porSeguir={porSeguir} />,
-    nuevo: habitos.nuevo,
+    lista: habitos.titulo,
     editar: habitos.editar,
+    borrar: { boton: habitos.eliminar },
     campos: [
       [habitos.campoTitulo, 'Caminar al atardecer'],
       [habitos.campoDescripcion, 'Sin prisa y sin teléfono.'],
@@ -155,11 +170,33 @@ const MODULOS: readonly Modulo[] = [
   },
 ];
 
+it('borrar una cita desde su ficha se lleva también lo que se estaba cambiando', async () => {
+  const { agenda } = es;
+  const pantalla = <AgendaContenedor repositorioIglesia={iglesia} alAbrirFuera={() => undefined} />;
+  const montada = montar(pantalla);
+  await pulsar(/^Apuntar algo/);
+  await escribir(agenda.escribir.frase, 'Café con Marta hoy a las 23:50');
+  await pulsar('Guardar');
+  await pulsar(/^Café con Marta/);
+  await pulsar(agenda.detalle.editar);
+  await escribir(agenda.escribir.titulo, 'Merienda con Marta');
+  await matar(montada);
+
+  montar(pantalla);
+  await pulsar(/^Café con Marta/);
+  await pulsar(es.comun.masOpciones);
+  await pulsar(agenda.detalle.borrar);
+  await waitFor(async () =>
+    expect(await sincronizacion.almacen.listar('agenda_items')).toEqual([]),
+  );
+  await waitFor(async () => expect(await aMedias()).toEqual([]));
+});
+
 it('la frase de la agenda vuelve con lo que se había cambiado a mano, y se guarda entera', async () => {
   const { agenda } = es;
   const pantalla = <AgendaContenedor repositorioIglesia={iglesia} alAbrirFuera={() => undefined} />;
   const montada = montar(pantalla);
-  await pulsar(agenda.apuntar);
+  await pulsar(/^Apuntar algo/);
   await escribir(agenda.escribir.frase, 'Café con Marta mañana a las 5');
   fireEvent.press(await screen.findByRole('button', { name: /^Lugar/ }));
   await escribir(agenda.escribir.lugar, 'La plaza');
@@ -168,7 +205,7 @@ it('la frase de la agenda vuelve con lo que se había cambiado a mano, y se guar
   expect(JSON.stringify(guardado)).not.toMatch(/Marta|plaza/);
 
   montar(pantalla);
-  await pulsar(agenda.apuntar);
+  await pulsar(/^Apuntar algo/);
   expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
   expect(valorDe(agenda.escribir.frase)).toBe('Café con Marta mañana a las 5');
   expect(screen.getByRole('button', { name: /^Lugar: La plaza/ })).toBeTruthy();
@@ -211,10 +248,25 @@ const envuelta = (pantalla: ReactElement) => (
 );
 const construir = async (): Promise<Sincronizacion> => sincronizacion;
 const montar = (pantalla: ReactElement) => renderizar(envuelta(pantalla));
+/** Lo que hace el «+» de la barra con esta pantalla delante. */
+const crear = async (
+  { rerender }: ReturnType<typeof montar>,
+  pantalla: Modulo['pantalla'],
+  lista: string,
+): Promise<void> => {
+  await enLaLista(lista);
+  await act(async () => rerender(envuelta(pantalla({ clave: 'nuevo' }))));
+  await screen.findByRole('button', { name: 'Guardar' });
+};
+const enLaLista = async (lista: string): Promise<void> => {
+  await screen.findByRole('header', { name: lista });
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull());
+};
 
 const aMedias = () => sincronizacion.almacen.listarBorradores();
-const pulsar = async (nombre: string): Promise<void> => {
-  fireEvent.press((await screen.findAllByRole('button', { name: nombre })).at(-1)!);
+const pulsar = async (nombre: string | RegExp): Promise<void> => {
+  const uno = (await screen.findAllByRole('button', { name: nombre })).at(-1)!;
+  await act(async () => void fireEvent.press(uno));
 };
 /** Desde la lista, hasta poder cambiarlo. */
 const abrir = async (texto: string, editar?: string): Promise<void> => {
@@ -229,12 +281,19 @@ const irALaLista = async (editar?: string): Promise<void> => {
 };
 const escribir = async (etiqueta: string, texto: string): Promise<void> => {
   if (etiqueta === memorial.campoFecha) elegirDia(etiqueta, texto);
+  else if (DE_PERSONAS.includes(etiqueta)) ponerPersonas(texto);
+  else if (etiqueta === diario.etiquetas.titulo) ponerEtiquetas(texto);
   else fireEvent.changeText(await screen.findByLabelText(etiqueta), texto);
 };
+const DE_PERSONAS: readonly string[] = [oracion.campoPersonas, memorial.campoPersonas];
 const valorDe = (etiqueta: string): string =>
   etiqueta === memorial.campoFecha
     ? diaElegido(etiqueta)
-    : screen.getByLabelText(etiqueta).props.value;
+    : DE_PERSONAS.includes(etiqueta)
+      ? personasPuestas(etiqueta)
+      : etiqueta === diario.etiquetas.titulo
+        ? etiquetasPuestas()
+        : screen.getByLabelText(etiqueta).props.value;
 
 /** El sistema la cierra. Al dejar de estar delante ya tiene que haber quedado. */
 async function matar(montada: { unmount: () => void }): Promise<void> {
@@ -243,20 +302,20 @@ async function matar(montada: { unmount: () => void }): Promise<void> {
   montada.unmount();
 }
 
-describe.each(MODULOS)('$nombre', ({ tipo, pantalla, nuevo, editar, campos }) => {
+describe.each(MODULOS)('$nombre', ({ tipo, pantalla, lista, editar, borrar, campos }) => {
   const [[principal, leido] = ['', '']] = campos;
   const rellenar = async (): Promise<void> => {
     for (const [etiqueta, texto] of campos) await escribir(etiqueta, texto);
   };
   async function dejarNuevoAMedias(): Promise<void> {
     const montada = montar(pantalla());
-    await pulsar(nuevo);
+    await crear(montada, pantalla, lista);
     await rellenar();
     await matar(montada);
   }
   async function guardarUno(): Promise<string> {
     const montada = montar(pantalla());
-    await pulsar(nuevo);
+    await crear(montada, pantalla, lista);
     await rellenar();
     await pulsar('Guardar');
     await screen.findByText(leido);
@@ -269,8 +328,7 @@ describe.each(MODULOS)('$nombre', ({ tipo, pantalla, nuevo, editar, campos }) =>
   it('lo que se escribía sigue ahí, entero, y se dice que falta guardarlo', async () => {
     await dejarNuevoAMedias();
 
-    montar(pantalla());
-    await pulsar(nuevo);
+    await crear(montar(pantalla()), pantalla, lista);
 
     expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
     expect(campos.map(([etiqueta]) => [etiqueta, valorDe(etiqueta)])).toEqual(campos);
@@ -289,40 +347,39 @@ describe.each(MODULOS)('$nombre', ({ tipo, pantalla, nuevo, editar, campos }) =>
 
   it('al guardar deja de estar a medias, y lo siguiente empieza en blanco', async () => {
     await dejarNuevoAMedias();
-    montar(pantalla());
-    await pulsar(nuevo);
+    const montada = montar(pantalla());
+    await crear(montada, pantalla, lista);
     await screen.findByText(borradores.recuperado);
 
     await pulsar('Guardar');
 
     expect(await screen.findByText(leido)).toBeTruthy();
     await waitFor(async () => expect(await aMedias()).toEqual([]));
-    await pulsar(nuevo);
+    await crear(montada, pantalla, lista);
     expect((await screen.findByLabelText(principal)).props.value).toBe('');
     expect(screen.queryByText(borradores.recuperado)).toBeNull();
   });
 
   it('quien sale sin guardar no se lo vuelve a encontrar', async () => {
     await dejarNuevoAMedias();
-    montar(pantalla());
-    await pulsar(nuevo);
+    const montada = montar(pantalla());
+    await crear(montada, pantalla, lista);
     await screen.findByText(borradores.recuperado);
 
-    await pulsar('Cancelar');
+    await pulsar('Cerrar');
     await pulsar(salida.salir);
 
     await waitFor(async () => expect(await aMedias()).toEqual([]));
-    await pulsar(nuevo);
+    await crear(montada, pantalla, lista);
     expect((await screen.findByLabelText(principal)).props.value).toBe('');
   });
 
   it('quien duda y sigue editando no pierde la copia', async () => {
     await dejarNuevoAMedias();
-    montar(pantalla());
-    await pulsar(nuevo);
+    await crear(montar(pantalla()), pantalla, lista);
     await screen.findByText(borradores.recuperado);
 
-    await pulsar('Cancelar');
+    await pulsar('Cerrar');
     await pulsar(salida.seguir);
 
     expect(valorDe(principal)).toBe(leido);
@@ -337,10 +394,9 @@ describe.each(MODULOS)('$nombre', ({ tipo, pantalla, nuevo, editar, campos }) =>
     await matar(montada);
     expect(await aMedias()).toEqual([expect.objectContaining({ tipo, clave: id })]);
 
-    montar(pantalla());
-    await pulsar(nuevo);
+    await crear(montar(pantalla()), pantalla, lista);
     expect((await screen.findByLabelText(principal)).props.value).toBe('');
-    await pulsar('Cancelar');
+    await pulsar('Cerrar');
     await abrir(leido, editar);
 
     expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
@@ -360,11 +416,16 @@ describe.each(MODULOS)('$nombre', ({ tipo, pantalla, nuevo, editar, campos }) =>
     await matar(montada);
 
     montar(pantalla());
-    await abrir(leido, editar);
-    await screen.findByText(borradores.recuperado);
-    await pulsar('Eliminar');
+    if (borrar.alMirarlo === true) {
+      await abrir(leido);
+      await pulsar(es.comun.masOpciones);
+    } else {
+      await abrir(leido, editar);
+      await screen.findByText(borradores.recuperado);
+    }
+    await pulsar(borrar.boton);
 
-    await esperarQueSeVaya(() => screen.queryByLabelText(principal));
+    await esperarQueSeVaya(() => screen.queryByText(leido));
     await waitFor(async () => expect(await aMedias()).toEqual([]));
   });
 
@@ -379,13 +440,16 @@ describe.each(MODULOS)('$nombre', ({ tipo, pantalla, nuevo, editar, campos }) =>
     const primera = montar(pantalla({ clave: 'nuevo' }));
     expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
     expect(valorDe(principal)).toBe(leido);
-    expect(screen.queryByRole('button', { name: 'Eliminar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: borrar.boton })).toBeNull();
     primera.unmount();
 
-    montar(pantalla({ clave: id }));
+    // Es lo que se toca en Inicio para seguir: se abre para escribir, no para mirarlo.
+    montar(pantalla({ clave: id, escribir: true }));
     expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
     expect(valorDe(principal)).toBe('Corregido a medias');
-    expect(screen.getByRole('button', { name: 'Eliminar' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: borrar.boton }) === null).toBe(
+      borrar.alMirarlo === true,
+    );
     await pulsar('Guardar');
     await waitFor(async () => expect(await aMedias()).toHaveLength(1));
     expect(await sincronizacion.almacen.listar(tipo)).toHaveLength(1);
@@ -399,13 +463,11 @@ describe.each(MODULOS)('$nombre', ({ tipo, pantalla, nuevo, editar, campos }) =>
     await matar(montada);
     await sincronizacion.motor.registrarEliminacionLocal(tipo, id);
 
-    montar(pantalla({ clave: id }));
+    // Es lo que se toca en Inicio para seguir: se abre para escribir, no para mirarlo.
+    montar(pantalla({ clave: id, escribir: true }));
     expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
     // Lo que no se había tocado también vuelve: ya no queda de dónde sacarlo.
-    for (const [etiqueta, texto] of campos.slice(1)) {
-      if (etiqueta === memorial.campoFecha) expect(valorDe(etiqueta)).toBe(texto);
-      else expect(screen.queryByDisplayValue(texto) ?? screen.queryByText(texto)).not.toBeNull();
-    }
+    for (const [etiqueta, texto] of campos.slice(1)) expect(valorDe(etiqueta)).toBe(texto);
     await pulsar('Guardar');
 
     expect(await screen.findByText('Corregido a medias')).toBeTruthy();
@@ -421,10 +483,10 @@ describe.each(MODULOS)('$nombre', ({ tipo, pantalla, nuevo, editar, campos }) =>
     const montada = montar(pantalla(peticion));
     await screen.findByText(borradores.recuperado);
 
-    await pulsar('Cancelar');
+    await pulsar('Cerrar');
     await pulsar(salida.salir);
     montada.rerender(envuelta(pantalla(peticion)));
-    expect((await screen.findAllByRole('button', { name: nuevo })).length).toBeGreaterThan(0);
+    await enLaLista(lista);
     expect(screen.queryByLabelText(principal)).toBeNull();
 
     // Otra petición sí, aunque diga lo mismo.
@@ -434,7 +496,7 @@ describe.each(MODULOS)('$nombre', ({ tipo, pantalla, nuevo, editar, campos }) =>
 
   it('con algo abierto, la petición no se lo lleva por delante', async () => {
     const montada = montar(pantalla());
-    await pulsar(nuevo);
+    await crear(montada, pantalla, lista);
     await escribir(principal, 'En esto estoy');
 
     montada.rerender(envuelta(pantalla({ clave: 'otra-cosa' })));
@@ -445,13 +507,13 @@ describe.each(MODULOS)('$nombre', ({ tipo, pantalla, nuevo, editar, campos }) =>
 
 describe.each(MODULOS.filter(({ tipo }) => tipo === 'journal_entries' || tipo === 'habits'))(
   'lo guardado de $nombre cambió mientras había algo a medias',
-  ({ tipo, pantalla, nuevo, editar, campos }) => {
+  ({ tipo, pantalla, lista, editar, campos }) => {
     const [titulo = '', cuerpo = ''] = campos.map(([etiqueta]) => etiqueta);
 
     /** Otro con lo mismo menos lo que se cambie, como si llegara de otro teléfono. */
     async function guardarYDejarAMedias(): Promise<string> {
       const primera = montar(pantalla());
-      await pulsar(nuevo);
+      await crear(primera, pantalla, lista);
       await escribir(titulo, 'Un día largo');
       await escribir(cuerpo, 'Como estaba.');
       await pulsar('Guardar');
@@ -471,7 +533,7 @@ describe.each(MODULOS.filter(({ tipo }) => tipo === 'journal_entries' || tipo ==
       await escribir(etiqueta, texto);
       await pulsar('Guardar');
       await irALaLista(editar);
-      await screen.findByRole('button', { name: nuevo });
+      await enLaLista(lista);
       await waitFor(async () => expect(await aMedias()).toEqual([]));
       otra.unmount();
       await sincronizacion.almacen.guardarBorrador(borrador);
@@ -504,7 +566,7 @@ describe.each(MODULOS.filter(({ tipo }) => tipo === 'journal_entries' || tipo ==
 
       expect(await screen.findByText(borradores.cambiado)).toBeTruthy();
       expect(valorDe(cuerpo)).toBe('Lo de este teléfono.');
-      await pulsar('Cancelar');
+      await pulsar('Cerrar');
       await pulsar(salida.salir);
       await irALaLista(editar);
       await abrir('Un día largo', editar);
@@ -518,15 +580,16 @@ describe('cada formulario guarda también lo que no es texto', () => {
   it('el tipo de una entrada y el día en que se empezó', async () => {
     fingirHoy('2026-08-10T23:50:00-05:00');
     const montada = montar(<DiarioContenedor />);
-    await pulsar(diario.nueva);
+    await pulsar(diario.escribir);
     await escribir(diario.campoTitulo, 'Antes de dormir');
     await escribir(diario.campoCuerpo, 'Gracias.');
+    await pulsar(`${diario.campoTipo}: ${diario.tipos.general}`);
     await pulsar(`${diario.campoTipo}: ${diario.tipos.gratitude}`);
     await matar(montada);
 
     jest.setSystemTime(new Date('2026-08-11T07:00:00-05:00'));
     montar(<DiarioContenedor />);
-    await pulsar(diario.nueva);
+    await pulsar(diario.escribir);
     await screen.findByText(borradores.recuperado);
     await pulsar('Guardar');
 
@@ -540,23 +603,32 @@ describe('cada formulario guarda también lo que no es texto', () => {
   });
 
   it('la categoría de una petición, y el avance que no se llegó a anotar', async () => {
-    let montada = montar(<OracionContenedor />);
+    const primera = montar(<OracionContenedor />);
     await pulsar(oracion.nueva);
     await escribir(oracion.campoTitulo, 'Por el viaje');
     await pulsar('Guardar');
-    fireEvent.press(await screen.findByText('Por el viaje'));
+    await abrir('Por el viaje', oracion.editar);
     await pulsar(`${oracion.campoCategoria}: ${oracion.categorias.familia}`);
-    await escribir(oracion.campoAvance, 'Ya tienen los billetes.');
-    await matar(montada);
+    await matar(primera);
 
-    montada = montar(<OracionContenedor />);
-    fireEvent.press(await screen.findByText('Por el viaje'));
+    // Son dos cosas distintas: cada una vuelve en su sitio.
+    const segunda = montar(<OracionContenedor />);
+    await abrir('Por el viaje', oracion.anotarAvance);
+    expect(screen.queryByText(borradores.recuperado)).toBeNull();
+    await escribir(oracion.campoAvance, 'Ya tienen los billetes.');
+    await act(async () => oyentes.forEach((oyente) => oyente('background')));
+    await waitFor(async () => expect(await aMedias()).toHaveLength(2));
+    segunda.unmount();
+
+    montar(<OracionContenedor />);
+    await abrir('Por el viaje', oracion.anotarAvance);
     await screen.findByText(borradores.recuperado);
     expect(valorDe(oracion.campoAvance)).toBe('Ya tienen los billetes.');
-    await pulsar(oracion.guardarAvance);
-    // Lo anotado ya no está a medias; la categoría, sí.
-    await waitFor(() => expect(valorDe(oracion.campoAvance)).toBe(''));
-    expect(screen.getByText(borradores.recuperado)).toBeTruthy();
+    await pulsar('Guardar');
+    expect(await screen.findByText('Ya tienen los billetes.')).toBeTruthy();
+    await waitFor(async () => expect(await aMedias()).toHaveLength(1));
+    await pulsar(oracion.editar);
+    await screen.findByText(borradores.recuperado);
     await pulsar('Guardar');
 
     await waitFor(async () => expect(await aMedias()).toEqual([]));
@@ -605,7 +677,7 @@ describe('cada formulario guarda también lo que no es texto', () => {
     otra.unmount();
 
     montar(<MemorialContenedor porSeguir={{ clave }} />);
-    expect(await screen.findByText(memorial.desdeOracion)).toBeTruthy();
+    expect(await screen.findByText(memorial.peticion.yaNoEsta)).toBeTruthy();
     await pulsar('Guardar');
     await screen.findByText('Por el viaje');
     const [guardado] = await sincronizacion.almacen.listar('memorials');
@@ -616,41 +688,54 @@ describe('cada formulario guarda también lo que no es texto', () => {
     const enSermones = (porSeguir?: PorSeguir) => (
       <SermonesContenedor repositorioIglesia={iglesia} porSeguir={porSeguir} />
     );
-    const escribirSobre = async (indice: number): Promise<void> => {
+    /** Sin decir de cuál, la suelta. */
+    const escribirSobre = async (sermon?: string): Promise<void> => {
       await screen.findByText('Sobre el pan');
-      fireEvent.press(screen.getAllByRole('button', { name: sermones.nuevaNota })[indice]!);
+      const cual = sermon === undefined ? 0 : ['Sobre la espera', 'Sobre el pan'].indexOf(sermon);
+      const botones = screen.getAllByRole('button', {
+        name: sermon === undefined ? sermones.nuevaNota : sermones.tomarNota,
+      });
+      await act(async () => void fireEvent.press(botones[cual]!));
       await screen.findByLabelText(sermones.campoTexto);
     };
     const montada = montar(enSermones());
-    await escribirSobre(0);
+    await escribirSobre('Sobre la espera');
     await escribir(sermones.campoTexto, 'Despacio.');
     await escribir(sermones.campoDestacado, 'También es camino');
-    await pulsar(sermones.anadirDestacado);
+    await pulsar(sermones.otraFrase);
+    fireEvent.changeText(
+      screen.getAllByLabelText(sermones.campoDestacado).at(-1)!,
+      'Y hay quien espera contigo',
+    );
     await matar(montada);
     const [{ clave } = { clave: '' }] = await aMedias();
 
     // La nota de otro sermón, y la suelta, empiezan en blanco.
     const otra = montar(enSermones());
-    await escribirSobre(1);
+    await escribirSobre('Sobre el pan');
     expect(valorDe(sermones.campoTexto)).toBe('');
-    await pulsar('Cancelar');
-    await escribirSobre(2);
+    await pulsar('Cerrar');
+    await escribirSobre();
     expect(valorDe(sermones.campoTexto)).toBe('');
     otra.unmount();
 
     montar(enSermones({ clave }));
-    expect(await screen.findByText('También es camino')).toBeTruthy();
+    await screen.findByText(borradores.recuperado);
+    expect(
+      screen.getAllByLabelText(sermones.campoDestacado).map(({ props }) => props.value),
+    ).toEqual(['También es camino', 'Y hay quien espera contigo']);
     await pulsar('Guardar');
-    await screen.findByText('Despacio.');
+    // Sin tema propio, se llama como el sermón.
+    await screen.findByRole('button', { name: 'Sobre la espera' });
     const [nota] = await sincronizacion.almacen.listar('sermon_notes');
     expect(nota?.metadatos).toMatchObject({ sermon_id: 'sermon-1' });
   });
 });
 
-describe.each(MODULOS)('al cerrar $nombre', ({ tipo, pantalla, nuevo, editar, campos }) => {
+describe.each(MODULOS)('al cerrar $nombre', ({ tipo, pantalla, lista, editar, campos }) => {
   const [[primerCampo, loPrimero] = ['', '']] = campos;
-  const anadir = async (titulo = loPrimero): Promise<void> => {
-    await pulsar(nuevo);
+  const anadir = async (montada: ReturnType<typeof montar>, titulo = loPrimero): Promise<void> => {
+    await crear(montada, pantalla, lista);
     for (const [etiqueta, texto] of campos) await escribir(etiqueta, texto);
     await escribir(primerCampo, titulo);
     await pulsar('Guardar');
@@ -658,8 +743,8 @@ describe.each(MODULOS)('al cerrar $nombre', ({ tipo, pantalla, nuevo, editar, ca
   };
 
   it('la lista está donde se dejó', async () => {
-    montar(pantalla());
-    await anadir();
+    const montada = montar(pantalla());
+    await anadir(montada);
     bajarHasta(900);
 
     await abrir(loPrimero, editar);
@@ -670,20 +755,20 @@ describe.each(MODULOS)('al cerrar $nombre', ({ tipo, pantalla, nuevo, editar, ca
     expect(seAbrePor()).toBe(900);
 
     // Mirar algo nuevo y dejarlo no es motivo para perder el sitio.
-    await pulsar(nuevo);
+    await crear(montada, pantalla, lista);
     await screen.findByLabelText(primerCampo);
-    await pulsar('Cancelar');
+    await pulsar('Cerrar');
     await screen.findByText('Con otro nombre');
     expect(seAbrePor()).toBe(900);
   });
 
   if (tipo !== 'journal_entries' && tipo !== 'prayers') return;
   it('si es algo nuevo queda arriba, y se ve', async () => {
-    montar(pantalla());
-    await anadir();
+    const montada = montar(pantalla());
+    await anadir(montada);
     bajarHasta(900);
 
-    await anadir('Otra cosa');
+    await anadir(montada, 'Otra cosa');
 
     expect(seAbrePor()).toBe(0);
   });
@@ -734,7 +819,7 @@ describe('lo que alguien se propone a partir de un sermón', () => {
     await pulsar(nueva);
     await screen.findByText(borradores.recuperado);
 
-    await pulsar('Cancelar');
+    await pulsar('Cerrar');
     await pulsar(salida.salir);
 
     await waitFor(async () => expect(await aMedias()).toEqual([]));
@@ -744,7 +829,7 @@ describe('lo que alguien se propone a partir de un sermón', () => {
 describe('cuando algo no se puede', () => {
   const dejarAMedias = async (): Promise<void> => {
     const montada = montar(<DiarioContenedor />);
-    await pulsar(diario.nueva);
+    await pulsar(diario.escribir);
     await escribir(diario.campoTitulo, 'Un día largo');
     await matar(montada);
   };
@@ -759,7 +844,7 @@ describe('cuando algo no se puede', () => {
     });
 
     montar(<DiarioContenedor />);
-    await pulsar(diario.nueva);
+    await pulsar(diario.escribir);
     expect(await screen.findByText(borradores.ilegible)).toBeTruthy();
     await pulsar(borradores.descartar);
 
@@ -774,7 +859,7 @@ describe('cuando algo no se puede', () => {
       .mockRejectedValueOnce(new Error('disco roto'));
 
     montar(<DiarioContenedor />);
-    await pulsar(diario.nueva);
+    await pulsar(diario.escribir);
     expect(await screen.findByText(es.errores.cargar)).toBeTruthy();
     expect(screen.queryByLabelText(diario.campoTitulo)).toBeNull();
     await pulsar(es.comun.reintentar);
@@ -787,7 +872,7 @@ describe('cuando algo no se puede', () => {
       .spyOn(sincronizacion.almacen, 'guardarBorrador')
       .mockRejectedValue(new Error('disco lleno'));
     montar(<DiarioContenedor />);
-    await pulsar(diario.nueva);
+    await pulsar(diario.escribir);
     await escribir(diario.campoTitulo, 'Un día largo');
     await escribir(diario.campoCuerpo, 'Hasta el río.');
     await act(async () => oyentes.forEach((oyente) => oyente('background')));
@@ -803,7 +888,7 @@ describe('cuando algo no se puede', () => {
       .spyOn(sincronizacion.almacen, 'quitarBorrador')
       .mockRejectedValue(new Error('disco lleno'));
     montar(<DiarioContenedor />);
-    await pulsar(diario.nueva);
+    await pulsar(diario.escribir);
     await screen.findByText(borradores.recuperado);
     await escribir(diario.campoCuerpo, 'Hasta el río.');
 

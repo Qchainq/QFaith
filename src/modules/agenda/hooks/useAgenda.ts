@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { useOlvidarLoAMedias } from '@modules/borradores/hooks/useBorradores';
 import { useCumplidos, useHabitos } from '@modules/habitos/hooks/useHabitos';
 import { useEventosDeMisIglesias } from '@modules/iglesia/hooks/useIglesia';
 import { usePeticionesConAviso } from '@modules/oracion/hooks/useOracion';
@@ -12,6 +13,7 @@ import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioC
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
 import type { Apunte, BorradorApunte } from '../models/apunte';
+import { leerClaveDeFormulario } from '../models/clave';
 import {
   crearRepositorioAgenda,
   type LecturaAgenda,
@@ -150,9 +152,18 @@ export function usePasarA() {
 export function useQuitarApunte() {
   const repositorio = useRepositorioAgenda();
   const refrescar = useRefresco();
+  const olvidar = useOlvidarLoAMedias();
   return useMutation({
-    mutationFn: ({ alcance, ...cual }: CualApunte & { readonly alcance: Alcance }) =>
-      quitarApunte(repositorio, cual, alcance),
+    mutationFn: async ({ alcance, ...cual }: CualApunte & { readonly alcance: Alcance }) => {
+      await quitarApunte(repositorio, cual, alcance);
+      // Si se repite y no se quita entero, lo de los demás días sigue valiendo.
+      const queda = (await repositorio.obtener(cual.id)) !== null;
+      await olvidar('agenda_items', (clave) => {
+        const suyo = leerClaveDeFormulario(clave);
+        if (suyo?.id !== cual.id) return false;
+        return !queda || (alcance === 'soloEste' ? suyo.dia === cual.dia : suyo.dia >= cual.dia);
+      });
+    },
     onSuccess: refrescar,
   });
 }

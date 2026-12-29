@@ -2,6 +2,7 @@
 // tocar el día. Con la aplicación en español.
 import { fireEvent, screen } from '@testing-library/react-native';
 
+import { CampoDeDia } from '@shared/components/CampoDeDia';
 import { CampoFecha } from '@shared/components/CampoFecha';
 import { escrituraDelCalendario, mesDe } from '@shared/i18n/calendario';
 import { fechaLegible } from '@shared/i18n/fechas';
@@ -13,7 +14,11 @@ const pulsar = (name: string | RegExp): void =>
 
 /** De los últimos veinte años, que son los que salen al pedir otro año. */
 export function elegirDia(etiqueta: string, dia: string): void {
-  pulsar(new RegExp(`^${literal(etiqueta)}: `));
+  // Con los días más próximos a mano, el calendario es la última opción.
+  const aMano = screen.queryAllByRole('button', { name: new RegExp(`^${literal(etiqueta)} `) });
+  const calendario = aMano.at(-1);
+  if (calendario === undefined) pulsar(new RegExp(`^${literal(etiqueta)}: `));
+  else fireEvent.press(calendario);
   tocarDia(dia);
 }
 
@@ -31,5 +36,6 @@ export function tocarDia(dia: string): void {
 
 /** El que tiene puesto un campo, o vacío. */
 export const diaElegido = (etiqueta: string): string =>
-  screen.UNSAFE_getAllByType(CampoFecha).find(({ props }) => props.etiqueta === etiqueta)?.props
-    .valor ?? '';
+  [...screen.UNSAFE_queryAllByType(CampoFecha), ...screen.UNSAFE_queryAllByType(CampoDeDia)].find(
+    ({ props }) => props.etiqueta === etiqueta,
+  )?.props.valor ?? '';

@@ -1,8 +1,10 @@
 // Las pantallas son puras: reciben datos y devuelven acciones. Se prueban sin
 // base de datos ni red, que es justo lo que permite esa separación.
 import { fireEvent, screen } from '@testing-library/react-native';
+import type { ComponentProps } from 'react';
 
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { campoAbierto, etiquetasPuestas } from '@shared/testing/fichas';
 import { renderizar } from '@shared/testing/renderizar';
 
 import type { EntradaDiario } from '../models/entradaDiario';
@@ -10,12 +12,14 @@ import { PantallaDiario } from '../screens/PantallaDiario';
 import { PantallaEntradaDiario } from '../screens/PantallaEntradaDiario';
 
 const mockConsulta = jest.fn();
+const mockEtiquetas = jest.fn();
 // Se sustituye la consulta y **no** `unirPaginas`: esa es lógica de verdad
 // —suma los ilegibles de todas las páginas— y sustituirla dejaría sin probar
 // justo lo que puede equivocarse al paginar.
 jest.mock('../hooks/useDiario', () => ({
   ...jest.requireActual('../hooks/useDiario'),
   useEntradasDiario: () => mockConsulta(),
+  useEtiquetas: () => mockEtiquetas(),
 }));
 
 /** Respuesta del hook con las páginas ya cargadas. */
@@ -51,34 +55,78 @@ const ENTRADA: EntradaDiario = {
   actualizadaEn: '2026-08-02T10:00:00.000Z',
 };
 
+type Props = ComponentProps<typeof PantallaDiario>;
+const montarLista = (props: Partial<Props> = {}) =>
+  renderizar(
+    <PantallaDiario
+      alFiltrar={jest.fn()}
+      alCrear={jest.fn()}
+      alAbrir={jest.fn()}
+      alVerCalendario={jest.fn()}
+      alVerEtiquetas={jest.fn()}
+      {...props}
+    />,
+  );
+beforeEach(() => mockEtiquetas.mockReturnValue({ data: undefined }));
+
 describe('lista del diario', () => {
   it('avisa mientras abre el diario', () => {
     mockConsulta.mockReturnValue({ isPending: true });
-    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    montarLista();
 
     expect(screen.getByText('Abriendo tu diario…')).toBeTruthy();
   });
 
-  it('mientras llega lo de un día no se dice que esté vacío, y se puede quitar', () => {
+  it('mientras llega lo de una etiqueta no se dice que no haya nada, y se puede quitar', () => {
     mockConsulta.mockReturnValue({ isPending: true });
     const alFiltrar = jest.fn();
-    renderizar(
-      <PantallaDiario
-        filtro={{ por: 'dia', dia: '2026-08-02' }}
-        alFiltrar={alFiltrar}
-        alCrear={jest.fn()}
-        alAbrir={jest.fn()}
-      />,
-    );
+    montarLista({ filtro: { por: 'etiqueta', clave: 'mar', nombre: 'Mar' }, alFiltrar });
 
-    expect(screen.queryByText(/no hay nada escrito/)).toBeNull();
-    fireEvent.press(screen.getByRole('button', { name: /^Dejar de ver solo/ }));
+    expect(screen.queryByText(/No hay ninguna entrada/)).toBeNull();
+    // La que se mira está a la vista aunque sus etiquetas no hayan llegado.
+    const suya = screen.getByRole('button', { name: 'Ver lo que hay de Mar' });
+    expect(suya.props.accessibilityState).toMatchObject({ selected: true });
+    fireEvent.press(screen.getByRole('button', { name: 'Todo' }));
     expect(alFiltrar).toHaveBeenCalledWith(null);
+  });
+
+  it('las cinco etiquetas más usadas se ven de un vistazo, y las demás en su pantalla', () => {
+    mockConsulta.mockReturnValue(conPaginas({ entradas: [ENTRADA], ilegibles: 0 }));
+    mockEtiquetas.mockReturnValue({
+      data: {
+        etiquetas: ['a', 'b', 'c', 'd', 'e', 'f'].map((nombre) => ({ clave: nombre, nombre })),
+      },
+    });
+    const alVerEtiquetas = jest.fn();
+    montarLista({ alVerEtiquetas });
+
+    expect(screen.getAllByRole('button', { name: /^Ver lo que hay de/ })).toHaveLength(5);
+    fireEvent.press(screen.getByRole('button', { name: 'Etiquetas' }));
+    expect(alVerEtiquetas).toHaveBeenCalled();
+  });
+
+  it('se agrupan por meses, y cada una dice de qué día es', () => {
+    const DE_JULIO = { ...ENTRADA, id: 'e2', titulo: 'En julio', fecha: '2026-07-31' };
+    const DE_ANTES = { ...ENTRADA, id: 'e3', titulo: 'De antes', fecha: '2019-07-31' };
+    mockConsulta.mockReturnValue(
+      conPaginas({ entradas: [ENTRADA, DE_JULIO, DE_ANTES], ilegibles: 0 }),
+    );
+    jest.useFakeTimers({ now: new Date('2026-08-03T12:00:00Z') });
+    montarLista();
+    jest.useRealTimers();
+
+    const meses = screen.getAllByRole('header').map(({ props }) => props.children);
+    // El año, solo si no es este.
+    expect(meses).toEqual(['Diario', 'Agosto', 'Julio', 'Julio de 2019']);
+    expect(screen.getByRole('button', { name: 'En julio' }).props.accessibilityValue).toEqual({
+      text: '31 de julio de 2026',
+    });
+    expect(screen.getAllByText('Viernes · Gratitud · fe')).toHaveLength(1);
   });
 
   it('el estado vacío invita sin culpabilizar', () => {
     mockConsulta.mockReturnValue(conPaginas({ entradas: [], ilegibles: 0 }));
-    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    montarLista();
 
     expect(screen.getByText(/Todavía no has escrito nada/)).toBeTruthy();
   });
@@ -86,7 +134,7 @@ describe('lista del diario', () => {
   it('permite reintentar cuando la lectura falla', () => {
     const refetch = jest.fn();
     mockConsulta.mockReturnValue({ isPending: false, isLoadingError: true, refetch });
-    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    montarLista();
 
     fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
 
@@ -96,7 +144,7 @@ describe('lista del diario', () => {
   it('muestra las entradas y abre la que se pulsa', () => {
     const alAbrir = jest.fn();
     mockConsulta.mockReturnValue(conPaginas({ entradas: [ENTRADA], ilegibles: 0 }));
-    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={alAbrir} />);
+    montarLista({ alAbrir });
 
     fireEvent.press(screen.getByRole('button', { name: 'Gratitud de hoy' }));
 
@@ -105,7 +153,7 @@ describe('lista del diario', () => {
 
   it('avisa de las entradas que este dispositivo no puede abrir', () => {
     mockConsulta.mockReturnValue(conPaginas({ entradas: [ENTRADA], ilegibles: 2 }));
-    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    montarLista();
 
     expect(screen.getByText(/2 entradas que este dispositivo no puede abrir/)).toBeTruthy();
   });
@@ -118,7 +166,7 @@ describe('lista del diario', () => {
     mockConsulta.mockReturnValue(
       conPaginas({ entradas: [ENTRADA], ilegibles: 0 }, { entradas: [otra], ilegibles: 0 }),
     );
-    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    montarLista();
 
     expect(screen.getByText('Gratitud de hoy')).toBeTruthy();
     expect(screen.getByText('Lo de ayer')).toBeTruthy();
@@ -131,7 +179,7 @@ describe('lista del diario', () => {
     mockConsulta.mockReturnValue(
       conPaginas({ entradas: [ENTRADA], ilegibles: 2 }, { entradas: [], ilegibles: 3 }),
     );
-    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    montarLista();
 
     expect(screen.getByText(/5 entradas que este dispositivo no puede abrir/)).toBeTruthy();
   });
@@ -143,7 +191,7 @@ describe('lista del diario', () => {
       hasNextPage: true,
       fetchNextPage,
     });
-    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    montarLista();
 
     fireEvent(screen.getByTestId('lista-diario'), 'endReached');
 
@@ -158,7 +206,7 @@ describe('lista del diario', () => {
       error: new Error('disco roto'),
       fetchNextPage,
     });
-    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    montarLista();
 
     expect(screen.getByText('Gratitud de hoy')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
@@ -176,7 +224,7 @@ describe('lista del diario', () => {
       isFetchingNextPage: true,
       fetchNextPage,
     });
-    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    montarLista();
 
     fireEvent(screen.getByTestId('lista-diario'), 'endReached');
 
@@ -190,7 +238,7 @@ describe('lista del diario', () => {
       hasNextPage: false,
       fetchNextPage,
     });
-    renderizar(<PantallaDiario alFiltrar={jest.fn()} alCrear={jest.fn()} alAbrir={jest.fn()} />);
+    montarLista();
 
     fireEvent(screen.getByTestId('lista-diario'), 'endReached');
 
@@ -205,7 +253,10 @@ describe('escribir una entrada', () => {
 
     fireEvent.changeText(screen.getByLabelText('Título'), 'Mi título');
     fireEvent.changeText(screen.getByLabelText(/Qué quieres recordar/), 'Mi texto');
-    fireEvent.changeText(screen.getByLabelText('Etiquetas'), ' fe , duda ');
+    fireEvent.press(screen.getByRole('button', { name: 'Nueva etiqueta' }));
+    fireEvent.changeText(campoAbierto('Nueva etiqueta'), ' fe ,');
+    // La segunda se deja escrita, sin decir que ya está: también cuenta.
+    fireEvent.changeText(campoAbierto('Nueva etiqueta'), ' duda ');
     fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(alGuardar).toHaveBeenCalledWith(
@@ -223,7 +274,31 @@ describe('escribir una entrada', () => {
     );
 
     expect(screen.getByDisplayValue('Gratitud de hoy')).toBeTruthy();
-    expect(screen.getByDisplayValue('fe')).toBeTruthy();
+    expect(etiquetasPuestas()).toBe('fe');
+  });
+
+  it('las etiquetas se ponen de una en una, sin repetir, y se quitan tocándolas', () => {
+    mockEtiquetas.mockReturnValue({
+      data: {
+        etiquetas: [
+          { clave: 'familia', nombre: 'Familia' },
+          { clave: 'fe', nombre: 'fe' },
+        ],
+      },
+    });
+    renderizar(
+      <PantallaEntradaDiario entrada={ENTRADA} alGuardar={jest.fn()} alCancelar={jest.fn()} />,
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Nueva etiqueta' }));
+    // Se proponen las que ya se han usado, menos las puestas.
+    expect(screen.queryByRole('button', { name: 'Poner la etiqueta fe' })).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Poner la etiqueta Familia' }));
+    fireEvent.changeText(campoAbierto('Nueva etiqueta'), 'FE');
+    fireEvent(campoAbierto('Nueva etiqueta'), 'submitEditing');
+    expect(etiquetasPuestas()).toBe('fe, Familia');
+
+    fireEvent.press(screen.getByRole('button', { name: 'Quitar la etiqueta fe' }));
+    expect(etiquetasPuestas()).toBe('Familia');
   });
 
   it('muestra el error del caso de uso sin detalles técnicos', async () => {
