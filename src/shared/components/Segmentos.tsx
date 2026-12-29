@@ -19,6 +19,8 @@ export interface PropsSegmentos<T> {
   readonly alElegir: (valor: T) => void;
   /** Sin decirlo, el de los botones de la pantalla. */
   readonly color?: NombreBoton;
+  /** Lo que se elige se queda puesto, como un ajuste: no es otra forma de ver lo mismo. */
+  readonly esAjuste?: boolean;
 }
 
 export function Segmentos<T extends string>({
@@ -27,11 +29,12 @@ export function Segmentos<T extends string>({
   valor,
   alElegir,
   color,
+  esAjuste = false,
 }: PropsSegmentos<T>) {
   const { colores, boton, enLaCabecera, espaciado, radios } = useTema();
   return (
     <View
-      accessibilityRole="tablist"
+      accessibilityRole={esAjuste ? 'radiogroup' : 'tablist'}
       accessibilityLabel={nombre}
       style={{
         flexDirection: 'row',
@@ -49,9 +52,9 @@ export function Segmentos<T extends string>({
           <Pulsable
             key={opcion.valor}
             onPress={() => alElegir(opcion.valor)}
-            accessibilityRole="tab"
-            accessibilityLabel={opcion.etiqueta}
-            accessibilityState={{ selected: elegida }}
+            accessibilityRole={esAjuste ? 'radio' : 'tab'}
+            accessibilityLabel={opcion.nombre ?? opcion.etiqueta}
+            accessibilityState={esAjuste ? { checked: elegida } : { selected: elegida }}
             // Una palabra larga se lleva más sitio: a partes iguales se cortaría.
             estilo={{ flexGrow: 1, flexShrink: 1, flexBasis: 'auto' }}
             estiloInterior={{

@@ -38,6 +38,12 @@ export function fechaBreve(dia: string, idioma: string, hoy: string): string {
   }).format(new Date(`${dia}T00:00:00.000Z`));
 }
 
+/** «30 nov», donde no cabe más. */
+export const diaYMesCorto = (dia: string, idioma: string): string =>
+  new Intl.DateTimeFormat(idioma, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+    new Date(`${dia}T00:00:00.000Z`),
+  );
+
 /** «domingo, 27 de diciembre», para seguir una frase. En inglés va siempre en mayúscula. */
 export function diaDeLaSemanaEnFrase(dia: string, idioma: string): string {
   return new Intl.DateTimeFormat(idioma, {

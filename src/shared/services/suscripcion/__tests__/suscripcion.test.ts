@@ -9,7 +9,7 @@
 //   3. Que caducar no bloquee nada de lo que ya es suyo.
 import { crearClienteRest } from '@shared/services/supabase/rest';
 
-import { mensajeDeAcceso, pareceConAcceso, SIEMPRE_DISPONIBLE } from '../estadoDeAcceso';
+import { situacionDeAcceso, pareceConAcceso, SIEMPRE_DISPONIBLE } from '../estadoDeAcceso';
 import { pagosNoDisponibles } from '../puertoPagos';
 import { crearRepositorioSuscripcion, type Suscripcion } from '../repositorioSuscripcion';
 
@@ -178,35 +178,23 @@ describe('lo que la pantalla enseña coincide con lo que hará el servidor', () 
 
 describe('cómo se cuenta', () => {
   it.each([
-    ['sin suscripción', null, 'suscripcion.estado.sinSuscripcion'],
-    ['activa', suscripcion({}), 'suscripcion.estado.activa'],
-    ['en prueba', suscripcion({ estado: 'trialing' }), 'suscripcion.estado.prueba'],
-    [
-      'en gracia',
-      suscripcion({ estado: 'grace', enGraciaHasta: EN_UN_MES }),
-      'suscripcion.estado.gracia',
-    ],
-    [
-      'cancelada pero vigente',
-      suscripcion({ estado: 'canceled' }),
-      'suscripcion.estado.terminaPronto',
-    ],
+    ['sin suscripción', null, 'sinSuscripcion'],
+    ['activa', suscripcion({}), 'activa'],
+    ['en prueba', suscripcion({ estado: 'trialing' }), 'prueba'],
+    ['en gracia', suscripcion({ estado: 'grace', enGraciaHasta: EN_UN_MES }), 'gracia'],
+    ['cancelada pero vigente', suscripcion({ estado: 'canceled' }), 'terminaPronto'],
     [
       'activa marcada para no renovar',
       suscripcion({ terminaAlAcabarElPeriodo: true }),
-      'suscripcion.estado.terminaPronto',
+      'terminaPronto',
     ],
-    [
-      'caducada',
-      suscripcion({ estado: 'expired', renuevaEn: HACE_UN_MES }),
-      'suscripcion.estado.caducada',
-    ],
+    ['caducada', suscripcion({ estado: 'expired', renuevaEn: HACE_UN_MES }), 'caducada'],
   ])('%s', (_caso, entrada, esperado) => {
-    expect(mensajeDeAcceso(entrada, AHORA)).toBe(esperado);
+    expect(situacionDeAcceso(entrada, AHORA)).toBe(esperado);
   });
 
   it('siempre devuelve claves de i18n, nunca texto', () => {
-    expect(mensajeDeAcceso(null).startsWith('suscripcion.')).toBe(true);
+    expect(situacionDeAcceso(null).startsWith('suscripcion.')).toBe(true);
   });
 });
 

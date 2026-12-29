@@ -11,13 +11,8 @@
 import type { EstadoSuscripcion, Suscripcion } from './repositorioSuscripcion';
 
 /** Qué se le dice a la persona. Devuelve claves de i18n. */
-export type MensajeAcceso =
-  | 'suscripcion.estado.sinSuscripcion'
-  | 'suscripcion.estado.prueba'
-  | 'suscripcion.estado.activa'
-  | 'suscripcion.estado.gracia'
-  | 'suscripcion.estado.terminaPronto'
-  | 'suscripcion.estado.caducada';
+export type SituacionDeAcceso =
+  'sinSuscripcion' | 'prueba' | 'activa' | 'gracia' | 'terminaPronto' | 'caducada';
 
 const VIVOS: readonly EstadoSuscripcion[] = ['trialing', 'active', 'grace'];
 
@@ -57,20 +52,20 @@ export function pareceConAcceso(
  * vale también aquí, y en pagos la tentación de apretar es mayor que en
  * ningún otro sitio.
  */
-export function mensajeDeAcceso(
+export function situacionDeAcceso(
   suscripcion: Suscripcion | null,
   ahora: Date = new Date(),
-): MensajeAcceso {
-  if (suscripcion === null) return 'suscripcion.estado.sinSuscripcion';
-  if (!pareceConAcceso(suscripcion, ahora)) return 'suscripcion.estado.caducada';
+): SituacionDeAcceso {
+  if (suscripcion === null) return 'sinSuscripcion';
+  if (!pareceConAcceso(suscripcion, ahora)) return 'caducada';
 
-  if (suscripcion.estado === 'grace') return 'suscripcion.estado.gracia';
-  if (suscripcion.estado === 'trialing') return 'suscripcion.estado.prueba';
+  if (suscripcion.estado === 'grace') return 'gracia';
+  if (suscripcion.estado === 'trialing') return 'prueba';
   // Cancelada o marcada para no renovar, pero todavía dentro del periodo.
   if (suscripcion.estado === 'canceled' || suscripcion.terminaAlAcabarElPeriodo) {
-    return 'suscripcion.estado.terminaPronto';
+    return 'terminaPronto';
   }
-  return 'suscripcion.estado.activa';
+  return 'activa';
 }
 
 /**

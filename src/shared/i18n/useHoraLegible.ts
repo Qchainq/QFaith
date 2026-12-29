@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { horaLegible } from './horas';
 
-export function useHoraLegible(): (hora: string) => string {
+export function useHoraLegible(corta = false): (hora: string) => string {
   const { i18n } = useTranslation();
-  return useCallback((hora) => horaLegible(hora, i18n.language), [i18n.language]);
+  return useCallback((hora) => horaLegible(hora, i18n.language, corta), [i18n.language, corta]);
 }

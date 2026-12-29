@@ -1,9 +1,10 @@
 // Contenedor del módulo de Perfil.
 //
-// Las pantallas viven en una máquina de estados local en vez de en una
-// pila de navegación: son vistas de la misma cosa, y meterlas en la pila
-// llenaría el botón «atrás» de pasos que nadie quiere deshacer uno a uno.
+// Las pantallas viven en una máquina de estados local en vez de en una pila de navegación:
+// son vistas de la misma cosa. Volver lleva a la que abrió cada una, no siempre a la portada.
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
 import { CambiarCorreoContenedor } from '@modules/autenticacion/screens/CambiarCorreoContenedor';
 import {
   PantallaCambiarContrasena,
@@ -12,17 +13,24 @@ import {
 import type { AccionesDelCambioDeCorreo } from '@modules/autenticacion/screens/PantallaCambiarCorreo';
 import { AyudaContenedor } from '@modules/ayuda/screens/AyudaContenedor';
 import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContenedor';
+import { fechaDeHoy } from '@modules/habitos/models/habito';
+import { useCuantoEnPapelera } from '@modules/papelera/hooks/usePapelera';
 import { PapeleraContenedor } from '@modules/papelera/screens/PapeleraContenedor';
+import { progresoEnBreve } from '@modules/progreso/components/enBreve';
+import { useLoHecho } from '@modules/progreso/hooks/useLoHecho';
+import type { CosaHecha } from '@modules/progreso/models/progreso';
 import { ProgresoContenedor } from '@modules/progreso/screens/ProgresoContenedor';
 import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
 import { useSituacionDeSincronizacion } from '@modules/sincronizacion/hooks/useSituacionDeSincronizacion';
 import { PorDecidirContenedor } from '@modules/sincronizacion/screens/PorDecidirContenedor';
+import { useSuscripcionActual } from '@modules/suscripcion/hooks/useSuscripcion';
 import { SuscripcionContenedor } from '@modules/suscripcion/screens/SuscripcionContenedor';
-
-import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { esErrorApp } from '@shared/errores/erroresApp';
 import type { RepositorioPerfil } from '@shared/services/supabase/repositorioPerfil';
+import { situacionDeAcceso } from '@shared/services/suscripcion/estadoDeAcceso';
+import { useEstadoSesion } from '@shared/state/estadoSesion';
 
+import type { PropsDeAjustes } from '../components/PantallaDeAjustes';
 import {
   useAjustes,
   useCancelarEliminacion,
@@ -34,26 +42,17 @@ import {
   useRevocarDispositivo,
   useSolicitarEliminacion,
 } from '../hooks/usePerfil';
-import { PantallaConfiguracion } from './PantallaConfiguracion';
+import { AvisosContenedor } from './AvisosContenedor';
+import { PantallaBloqueo } from './PantallaBloqueo';
+import { PantallaConfiguracion, type DestinoDeConfiguracion } from './PantallaConfiguracion';
+import { PantallaCopiaYDatos } from './PantallaCopiaYDatos';
 import { PantallaDispositivos } from './PantallaDispositivos';
 import { PantallaEditarPerfil } from './PantallaEditarPerfil';
 import { PantallaEliminarCuenta } from './PantallaEliminarCuenta';
-import { PantallaPerfil } from './PantallaPerfil';
+import { PantallaPerfil, type DestinoDelPerfil } from './PantallaPerfil';
+import { PantallaTuCuenta, type DestinoDeLaCuenta } from './PantallaTuCuenta';
 
-type Vista =
-  | 'portada'
-  | 'editar'
-  | 'progreso'
-  | 'configuracion'
-  | 'dispositivos'
-  | 'correo'
-  | 'contrasena'
-  | 'eliminar'
-  | 'exportar'
-  | 'suscripcion'
-  | 'porDecidir'
-  | 'papelera'
-  | 'ayuda';
+type Vista = DestinoDelPerfil | DestinoDeLaCuenta | DestinoDeConfiguracion;
 
 export interface PropsPerfilContenedor {
   /** Inyectable para las pruebas: evita depender de la red. */
@@ -62,6 +61,8 @@ export interface PropsPerfilContenedor {
   /** Cambiarla toca la sesión y las claves, que son del arranque. */
   readonly alCambiarContrasena: PropsPantallaCambiarContrasena['alCambiar'];
   readonly cambioDeCorreo: AccionesDelCambioDeCorreo;
+  /** Al módulo donde vive lo que cuenta el progreso. */
+  readonly alAbrirModulo?: (que: CosaHecha) => void;
   readonly ahora?: Date;
 }
 
@@ -70,9 +71,12 @@ export function PerfilContenedor({
   alCerrarSesion,
   alCambiarContrasena,
   cambioDeCorreo,
+  alAbrirModulo,
   ahora,
 }: PropsPerfilContenedor) {
-  const [vista, setVista] = useState<Vista>('portada');
+  const { t, i18n } = useTranslation();
+  /** Por dónde se ha llegado a la que se ve. Vacío es la portada. */
+  const [camino, setCamino] = useState<readonly Vista[]>([]);
   const [confirmandoBorrado, setConfirmandoBorrado] = useState(false);
   const [errorAjustes, setErrorAjustes] = useState<string | null>(null);
 
@@ -81,6 +85,9 @@ export function PerfilContenedor({
 
   const porDecidir = useCuantoPorDecidir(repositorio);
   const situacion = useSituacionDeSincronizacion(usuarioId);
+  const semana = useLoHecho('semana', fechaDeHoy(ahora ?? new Date()));
+  const suscripcion = useSuscripcionActual();
+  const enPapelera = useCuantoEnPapelera();
 
   const perfil = usePerfil(repositorio);
   const ajustes = useAjustes(repositorio);
@@ -93,123 +100,151 @@ export function PerfilContenedor({
   const solicitar = useSolicitarEliminacion(repositorio);
   const cancelar = useCancelarEliminacion(repositorio);
 
-  const volver = (): void => setVista('portada');
+  const abrir = (vista: Vista): void => {
+    // Lo que falló la última vez que se entró no es de ahora.
+    setErrorAjustes(null);
+    setConfirmandoBorrado(false);
+    revocar.reset();
+    setCamino([...camino, vista]);
+  };
+  const volver = (): void => {
+    setErrorAjustes(null);
+    setCamino(camino.slice(0, -1));
+  };
   const conAhora = ahora === undefined ? {} : { ahora };
+  // El nombre va por su lado, pero para quien lo mira es lo mismo: algo suyo
+  // que todavía no ha salido de aquí.
+  const sincronizacion = perfil.sinEnviar ? ({ en: 'pendiente' } as const) : situacion;
 
-  if (vista === 'editar' && perfil.data !== undefined) {
-    return (
-      <PantallaEditarPerfil
-        perfil={perfil.data}
-        guardando={guardarPerfil.isPending}
-        alGuardar={async (borrador, visto) => {
-          await guardarPerfil.mutateAsync({ borrador, visto });
-          volver();
-        }}
-        alCancelar={volver}
-      />
-    );
-  }
+  const deAjustes: PropsDeAjustes = {
+    ajustes: ajustes.data ?? null,
+    cargando: ajustes.isPending,
+    sinEnviar: ajustes.sinEnviar,
+    error: errorAjustes,
+    alCambiar: (cambio) => {
+      setErrorAjustes(null);
+      guardarAjustes.mutate(cambio, {
+        // Un fallo al encender la biometría no puede quedar en silencio:
+        // el interruptor volvería a su sitio y parecería un error de la
+        // aplicación en vez de un dispositivo sin huella configurada.
+        onError: (causa) =>
+          setErrorAjustes(esErrorApp(causa) ? causa.claveMensaje : 'errores.generico'),
+      });
+    },
+    alVolver: volver,
+  };
 
-  if (vista === 'configuracion') {
-    return (
-      <PantallaConfiguracion
-        ajustes={ajustes.data ?? null}
-        cargando={ajustes.isPending}
-        sinEnviar={ajustes.sinEnviar}
-        guardando={guardarAjustes.isPending}
-        error={errorAjustes}
-        alCambiar={(cambio) => {
-          setErrorAjustes(null);
-          guardarAjustes.mutate(cambio, {
-            // Un fallo al encender la biometría no puede quedar en silencio:
-            // el interruptor volvería a su sitio y parecería un error de la
-            // aplicación en vez de un dispositivo sin huella configurada.
-            onError: (causa) =>
-              setErrorAjustes(esErrorApp(causa) ? causa.claveMensaje : 'errores.generico'),
-          });
-        }}
-        alVolver={volver}
-      />
-    );
-  }
-
-  if (vista === 'suscripcion') {
-    return <SuscripcionContenedor alVolver={volver} />;
-  }
-
-  if (vista === 'exportar') {
-    return <ExportarContenedor alVolver={volver} />;
-  }
-
-  if (vista === 'porDecidir') {
-    return (
-      <PorDecidirContenedor
-        alVolver={volver}
-        {...(repositorio === undefined ? {} : { repositorioPerfil: repositorio })}
-      />
-    );
-  }
-
-  if (vista === 'papelera') {
-    return <PapeleraContenedor alVolver={volver} {...conAhora} />;
-  }
-
-  if (vista === 'progreso') return <ProgresoContenedor alVolver={volver} {...conAhora} />;
-
-  if (vista === 'ayuda') return <AyudaContenedor alVolver={volver} />;
-
-  if (vista === 'dispositivos') {
-    return (
-      <PantallaDispositivos
-        dispositivos={dispositivos.data ?? []}
-        cargando={dispositivos.isPending}
-        revocando={revocar.isPending}
-        fallo={revocar.isError ? 'errorRevocar' : dispositivos.isError ? 'errorConsultar' : null}
-        alRevocar={(id) => revocar.mutate(id)}
-        alVolver={volver}
-      />
-    );
-  }
-
-  if (vista === 'contrasena') {
-    return (
-      <PantallaCambiarContrasena
-        correo={correo}
-        alCambiar={alCambiarContrasena}
-        alVolver={volver}
-      />
-    );
-  }
-
-  if (vista === 'correo') {
-    return <CambiarCorreoContenedor acciones={cambioDeCorreo} alVolver={volver} />;
-  }
-
-  if (vista === 'eliminar') {
-    return (
-      <PantallaEliminarCuenta
-        pendiente={pendiente.data ?? null}
-        confirmando={confirmandoBorrado}
-        trabajando={solicitar.isPending || cancelar.isPending}
-        fallo={
-          solicitar.isError
-            ? 'errorSolicitar'
-            : cancelar.isError
-              ? 'errorCancelar'
-              : pendiente.isError
-                ? 'errorConsultar'
-                : null
-        }
-        alPedirConfirmacion={() => setConfirmandoBorrado(true)}
-        alConfirmar={() =>
-          solicitar.mutate(undefined, { onSuccess: () => setConfirmandoBorrado(false) })
-        }
-        alCancelarConfirmacion={() => setConfirmandoBorrado(false)}
-        alCancelarEliminacion={(solicitudId) => cancelar.mutate(solicitudId)}
-        alVolver={volver}
-        {...conAhora}
-      />
-    );
+  switch (camino.at(-1)) {
+    case 'editar':
+      // Sin sus datos no hay nada que editar: se queda en la portada, que lo dice.
+      if (perfil.data === undefined) break;
+      return (
+        <PantallaEditarPerfil
+          perfil={perfil.data}
+          guardando={guardarPerfil.isPending}
+          alGuardar={async (borrador, visto) => {
+            await guardarPerfil.mutateAsync({ borrador, visto });
+            volver();
+          }}
+          alCancelar={volver}
+        />
+      );
+    case 'progreso':
+      return (
+        <ProgresoContenedor
+          alAbrir={(que) => alAbrirModulo?.(que)}
+          alVolver={volver}
+          {...conAhora}
+        />
+      );
+    case 'configuracion':
+      return <PantallaConfiguracion {...deAjustes} alAbrir={abrir} />;
+    case 'avisos':
+      return <AvisosContenedor {...deAjustes} />;
+    case 'bloqueo':
+      return <PantallaBloqueo {...deAjustes} />;
+    case 'copia':
+      return (
+        <PantallaCopiaYDatos
+          {...deAjustes}
+          sincronizacion={sincronizacion}
+          alExportar={() => abrir('exportar')}
+        />
+      );
+    case 'cuenta':
+      return (
+        <PantallaTuCuenta
+          correo={correo}
+          dispositivos={dispositivos.data?.filter(({ estado }) => estado === 'active').length}
+          alAbrir={abrir}
+          alCerrarSesion={() => alCerrarSesion?.()}
+          alVolver={volver}
+        />
+      );
+    case 'correo':
+      return <CambiarCorreoContenedor acciones={cambioDeCorreo} alVolver={volver} />;
+    case 'contrasena':
+      return (
+        <PantallaCambiarContrasena
+          correo={correo}
+          alCambiar={alCambiarContrasena}
+          alVolver={volver}
+        />
+      );
+    case 'dispositivos':
+      return (
+        <PantallaDispositivos
+          dispositivos={dispositivos.data ?? []}
+          cargando={dispositivos.isPending}
+          revocando={revocar.isPending}
+          fallo={revocar.isError ? 'errorRevocar' : dispositivos.isError ? 'errorConsultar' : null}
+          alRevocar={(id) => revocar.mutate(id)}
+          alVolver={volver}
+          {...conAhora}
+        />
+      );
+    case 'eliminar':
+      return (
+        <PantallaEliminarCuenta
+          pendiente={pendiente.data ?? null}
+          confirmando={confirmandoBorrado}
+          trabajando={solicitar.isPending || cancelar.isPending}
+          fallo={
+            solicitar.isError
+              ? 'errorSolicitar'
+              : cancelar.isError
+                ? 'errorCancelar'
+                : pendiente.isError
+                  ? 'errorConsultar'
+                  : null
+          }
+          alPedirConfirmacion={() => setConfirmandoBorrado(true)}
+          alConfirmar={() =>
+            solicitar.mutate(undefined, { onSuccess: () => setConfirmandoBorrado(false) })
+          }
+          alCancelarConfirmacion={() => setConfirmandoBorrado(false)}
+          alCancelarEliminacion={(solicitudId) => cancelar.mutate(solicitudId)}
+          alVolver={volver}
+          {...conAhora}
+        />
+      );
+    case 'suscripcion':
+      return <SuscripcionContenedor alVolver={volver} />;
+    case 'exportar':
+      return <ExportarContenedor alVolver={volver} />;
+    case 'porDecidir':
+      return (
+        <PorDecidirContenedor
+          alVolver={volver}
+          {...(repositorio === undefined ? {} : { repositorioPerfil: repositorio })}
+        />
+      );
+    case 'papelera':
+      return <PapeleraContenedor alVolver={volver} {...conAhora} />;
+    case 'ayuda':
+      return <AyudaContenedor alVolver={volver} />;
+    case undefined:
+      break;
   }
 
   return (
@@ -219,22 +254,13 @@ export function PerfilContenedor({
       eliminacionPendiente={pendiente.data ?? null}
       porDecidir={porDecidir}
       cargando={perfil.isPending}
-      // El nombre va por su lado, pero para quien lo mira es lo mismo: algo suyo
-      // que todavía no ha salido de aquí.
-      sincronizacion={perfil.sinEnviar ? { en: 'pendiente' } : situacion}
-      alEditar={() => setVista('editar')}
-      alAbrirProgreso={() => setVista('progreso')}
-      alAbrirConfiguracion={() => setVista('configuracion')}
-      alAbrirDispositivos={() => setVista('dispositivos')}
-      alAbrirCorreo={() => setVista('correo')}
-      alAbrirContrasena={() => setVista('contrasena')}
-      alAbrirEliminacion={() => setVista('eliminar')}
-      alAbrirExportacion={() => setVista('exportar')}
-      alAbrirSuscripcion={() => setVista('suscripcion')}
-      alAbrirPorDecidir={() => setVista('porDecidir')}
-      alAbrirPapelera={() => setVista('papelera')}
-      alAbrirAyuda={() => setVista('ayuda')}
-      alCerrarSesion={() => alCerrarSesion?.()}
+      sincronizacion={sincronizacion}
+      progreso={progresoEnBreve(semana.cuentas, t, i18n.language)}
+      suscripcion={
+        suscripcion.data === undefined ? 'sinSaber' : situacionDeAcceso(suscripcion.data)
+      }
+      enPapelera={enPapelera}
+      alAbrir={abrir}
       {...conAhora}
     />
   );

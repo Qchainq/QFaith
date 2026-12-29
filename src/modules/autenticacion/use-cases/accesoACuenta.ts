@@ -112,6 +112,8 @@ export interface ContrasenaAnterior {
 
 export interface DependenciasAcceso {
   readonly plataforma: Plataforma;
+  /** Qué aparato es, para reconocerlo en la lista de dispositivos. */
+  readonly modelo?: string | undefined;
   /** Inyectable para las pruebas. */
   readonly rest?: ClienteRest;
 }
@@ -161,6 +163,7 @@ export async function anunciarDispositivo(
     usuarioId,
     identificadorPublico: await identificadorDeInstalacion(),
     plataforma: dependencias.plataforma,
+    ...(dependencias.modelo === undefined ? {} : { nombre: dependencias.modelo }),
   });
 }
 

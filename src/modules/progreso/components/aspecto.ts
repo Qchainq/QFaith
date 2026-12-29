@@ -3,16 +3,16 @@ import type { NombreTinte } from '@shared/theme/tokens';
 
 import type { CosaHecha } from '../models/progreso';
 
-/** Con el icono y el tinte que ya tiene cada módulo en Inicio. */
+/** El icono y el color de cada módulo: «acento», aquí dentro, sería el oliva del Progreso. */
 export const ASPECTO: Readonly<
   Record<CosaHecha, { readonly icono: NombreIcono; readonly tinte: NombreTinte }>
 > = {
   habitos: { icono: 'habitos', tinte: 'oliva' },
-  lecturas: { icono: 'lectura', tinte: 'acento' },
+  lecturas: { icono: 'lectura', tinte: 'azul' },
   planes: { icono: 'planes', tinte: 'oliva' },
-  oraciones: { icono: 'oracion', tinte: 'oliva' },
+  oraciones: { icono: 'oracion', tinte: 'arcilla' },
   memoriales: { icono: 'memorial', tinte: 'dorado' },
-  diario: { icono: 'diario', tinte: 'acento' },
-  sermones: { icono: 'sermones', tinte: 'acento' },
+  diario: { icono: 'diario', tinte: 'azul' },
+  sermones: { icono: 'sermones', tinte: 'azul' },
   propositos: { icono: 'accion', tinte: 'oliva' },
 };

@@ -6,6 +6,7 @@ import { useSincronizacion } from '@modules/sincronizacion/services/contextoSinc
 import { claveDeDominio } from '@shared/services/keys/servicioClaves';
 
 import {
+  contarPapelera,
   listarPapelera,
   restaurar,
   type DependenciasPapelera,
@@ -29,6 +30,16 @@ export function usePapelera(ahora?: Date) {
     // esta lista: se vuelve a mirar cada vez que se abre.
     staleTime: 0,
   });
+}
+
+/** Cuántas cosas esperan ahí, o `undefined` mientras no se sepa. */
+export function useCuantoEnPapelera(): number | undefined {
+  const { almacen, usuarioId } = useSincronizacion();
+  return useQuery({
+    queryKey: ['papelera', usuarioId, 'cuantas'],
+    queryFn: () => contarPapelera(almacen),
+    staleTime: 0,
+  }).data;
 }
 
 export function useRestaurar() {

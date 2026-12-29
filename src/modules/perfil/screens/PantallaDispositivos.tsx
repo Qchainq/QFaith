@@ -1,24 +1,26 @@
 // Dispositivos con acceso a la cuenta. Pantalla pura.
 //
-// El dispositivo actual se marca y **no ofrece el botón de retirar acceso**.
-// Retirárselo a uno mismo desde aquí dejaría a la persona con una aplicación
-// que ya no sincroniza sin entender por qué; el camino es cerrar sesión.
+// El dispositivo actual se marca y **no ofrece el botón de quitar**. Quitárselo a uno mismo
+// desde aquí dejaría a la persona con una aplicación que ya no sincroniza sin entender por
+// qué; el camino es cerrar sesión.
 //
-// Retirarlo no tiene vuelta atrás y echa a quien lo esté usando, así que antes se
-// pregunta y se cuenta qué va a pasar.
+// Quitarlo no tiene vuelta atrás y echa a quien lo esté usando, así que antes se pregunta y
+// se cuenta qué va a pasar.
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
-import { BotonConPregunta } from '@shared/components/BotonConPregunta';
+import { Boton } from '@shared/components/Boton';
+import { Desplazable } from '@shared/components/Desplazable';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { GrupoFilas } from '@shared/components/GrupoFilas';
+import { HojaInferior } from '@shared/components/HojaInferior';
 import { Insignia } from '@shared/components/Insignia';
-import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Renglon } from '@shared/components/Renglon';
-import { Superficie } from '@shared/components/Superficie';
-import { fechaYHoraLegible } from '@shared/i18n/fechas';
-import { useTema } from '@shared/theme/ProveedorTema';
+import { Texto } from '@shared/components/Texto';
+import { useMomentoLegible } from '@shared/i18n/useMomentoLegible';
 
 import type { Dispositivo } from '../models/perfil';
 
@@ -30,7 +32,12 @@ export interface PropsPantallaDispositivos {
   readonly fallo?: 'errorConsultar' | 'errorRevocar' | null;
   readonly alRevocar: (id: string) => void;
   readonly alVolver: () => void;
+  /** Inyectable para que la prueba no dependa del día en que se ejecute. */
+  readonly ahora?: Date;
 }
+
+/** Solo se guarda el sistema, no el tamaño: el nombre suele decirlo. */
+const PARECE_TABLETA = /ipad|tablet|galaxy tab/i;
 
 export function PantallaDispositivos({
   dispositivos,
@@ -39,9 +46,11 @@ export function PantallaDispositivos({
   fallo = null,
   alRevocar,
   alVolver,
+  ahora,
 }: PropsPantallaDispositivos) {
-  const { t, i18n } = useTranslation();
-  const tema = useTema();
+  const { t } = useTranslation();
+  const { suelto } = useMomentoLegible(ahora);
+  const [quitando, setQuitando] = useState<Dispositivo | null>(null);
 
   if (cargando) {
     return (
@@ -53,67 +62,98 @@ export function PantallaDispositivos({
     );
   }
 
+  const nombreDe = ({ nombre, plataforma }: Dispositivo): string =>
+    nombre ??
+    t(`perfil.dispositivosPantalla.plataforma.${plataforma}`, {
+      defaultValue: t('perfil.dispositivosPantalla.plataforma.otra'),
+    });
+
   return (
     <PantallaBase
       titulo={t('perfil.dispositivosPantalla.titulo')}
-      descripcion={t('perfil.dispositivosPantalla.descripcion')}
       alVolver={alVolver}
+      fallo={fallo === null ? null : `perfil.dispositivosPantalla.${fallo}`}
+      sinPestanas={quitando !== null}
+      pie={
+        quitando === null ? undefined : (
+          <HojaInferior
+            titulo={t('perfil.dispositivosPantalla.pregunta', { nombre: nombreDe(quitando) })}
+            alCerrar={() => setQuitando(null)}
+          >
+            <Texto>{t('perfil.dispositivosPantalla.quePasa')}</Texto>
+            <Boton
+              destructivo
+              etiqueta={t('perfil.dispositivosPantalla.revocarSi')}
+              onPress={() => {
+                alRevocar(quitando.id);
+                setQuitando(null);
+              }}
+            />
+          </HojaInferior>
+        )
+      }
     >
-      <Lista
-        data={dispositivos}
-        keyExtractor={(dispositivo) => dispositivo.id}
-        alPrincipio={
-          fallo === null ? null : (
-            <View style={{ marginBottom: tema.espaciado.md }}>
-              <Aviso clase="error" texto={t(`perfil.dispositivosPantalla.${fallo}`)} />
-            </View>
-          )
-        }
-        ListEmptyComponent={
-          // Si no se pudo preguntar, no se dice que no hay ninguno.
-          fallo === 'errorConsultar' ? null : (
-            <EstadoVacio
-              icono="dispositivos"
-              mensaje={t('perfil.dispositivosPantalla.sinDispositivos')}
+      <Desplazable separacion="md">
+        {dispositivos.length > 0 ? (
+          <>
+            <Texto nivel="nota" tono="secundario">
+              {t('perfil.dispositivosPantalla.descripcion')}
+            </Texto>
+            <GrupoFilas>
+              {dispositivos.map((dispositivo) => (
+                <Renglon
+                  key={dispositivo.id}
+                  icono={PARECE_TABLETA.test(dispositivo.nombre ?? '') ? 'tableta' : 'dispositivos'}
+                  tinte={dispositivo.estado === 'revoked' ? 'neutro' : 'acento'}
+                  titulo={nombreDe(dispositivo)}
+                  detalle={
+                    dispositivo.vistoEn === null
+                      ? t('perfil.dispositivosPantalla.vistoNunca')
+                      : suelto(dispositivo.vistoEn)
+                  }
+                  fin={
+                    dispositivo.estado === 'revoked' || dispositivo.esEste ? (
+                      <View>
+                        <Insignia
+                          tinte={dispositivo.esEste ? 'oliva' : 'neutro'}
+                          texto={t(
+                            dispositivo.esEste
+                              ? 'perfil.dispositivosPantalla.esteDispositivo'
+                              : 'perfil.dispositivosPantalla.revocado',
+                          )}
+                        />
+                      </View>
+                    ) : (
+                      <Boton
+                        compacto
+                        destructivo
+                        variante="texto"
+                        etiqueta={t('perfil.dispositivosPantalla.revocar')}
+                        accessibilityLabel={t('perfil.dispositivosPantalla.revocarNombre', {
+                          nombre: nombreDe(dispositivo),
+                        })}
+                        deshabilitado={revocando}
+                        onPress={() => setQuitando(dispositivo)}
+                      />
+                    )
+                  }
+                />
+              ))}
+            </GrupoFilas>
+            <Aviso
+              icono="seguridad"
+              titulo={t('perfil.dispositivosPantalla.perdido.titulo')}
+              texto={t('perfil.dispositivosPantalla.perdido.texto')}
             />
-          )
-        }
-        renderItem={({ item }) => (
-          <Superficie separacion="sm">
-            <Renglon
-              icono="dispositivos"
-              tinte={item.esEste ? 'acento' : 'neutro'}
-              titulo={
-                item.nombre ??
-                t(`perfil.dispositivosPantalla.plataforma.${item.plataforma}`, {
-                  defaultValue: t('perfil.dispositivosPantalla.plataforma.otra'),
-                })
-              }
-              detalle={
-                item.vistoEn === null
-                  ? t('perfil.dispositivosPantalla.vistoNunca')
-                  : t('perfil.dispositivosPantalla.visto', {
-                      cuando: fechaYHoraLegible(item.vistoEn, i18n.language),
-                    })
-              }
-            />
-            {item.esEste ? (
-              <Insignia tinte="acento" texto={t('perfil.dispositivosPantalla.esteDispositivo')} />
-            ) : null}
-            {item.estado === 'revoked' ? (
-              <Insignia texto={t('perfil.dispositivosPantalla.revocado')} />
-            ) : item.esEste ? null : (
-              <BotonConPregunta
-                etiqueta={t('perfil.dispositivosPantalla.revocar')}
-                pregunta={t('perfil.dispositivosPantalla.quePasa')}
-                confirmar={t('perfil.dispositivosPantalla.revocarSi')}
-                alConfirmar={() => alRevocar(item.id)}
-                deshabilitado={revocando}
-              />
-            )}
-          </Superficie>
+          </>
+        ) : // Si no se pudo preguntar, no se dice que no hay ninguno.
+        fallo === 'errorConsultar' ? null : (
+          <EstadoVacio
+            icono="dispositivos"
+            mensaje={t('perfil.dispositivosPantalla.sinDispositivos')}
+          />
         )}
-      />
+      </Desplazable>
     </PantallaBase>
   );
 }

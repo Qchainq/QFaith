@@ -3,9 +3,15 @@ import { useCallback, useMemo } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { useAlVolverAVerse } from '@shared/navigation/alVolverAVerse';
+import { claveDeDominio } from '@shared/services/keys/servicioClaves';
 
-import { contar, desdeCuando, type Periodo } from '../models/progreso';
+import { contar, desdeCuando, diasConAlgo, type Cuenta, type Periodo } from '../models/progreso';
 import { crearRepositorioProgreso } from '../repositories/repositorioProgreso';
+
+export interface CuentaConNombre extends Cuenta {
+  /** Cómo se llama lo último, si se puede decir. */
+  readonly nombre: string | null;
+}
 
 /**
  * Lo que se ha hecho en un periodo.
@@ -20,12 +26,20 @@ export function useLoHecho(periodo: Periodo, hoy: string) {
 
   const consulta = useQuery({
     queryKey: ['progreso', usuarioId, desde],
-    queryFn: async () => contar(await repositorio.hechos(desde), desde),
+    queryFn: async () => {
+      const hechos = await repositorio.hechos(desde);
+      const cuentas: CuentaConNombre[] = [];
+      for (const cuenta of contar(hechos, desde)) {
+        const nombre = await repositorio.nombreDe(cuenta.ultimo, { usuarioId, claveDeDominio });
+        cuentas.push({ ...cuenta, nombre });
+      }
+      return { cuentas, dias: diasConAlgo(hechos, desde) };
+    },
     staleTime: 0,
   });
   const { data, isLoadingError, refetch } = consulta;
   const volverAContar = useCallback(() => void refetch(), [refetch]);
   useAlVolverAVerse(volverAContar);
 
-  return { cuentas: data, fallida: isLoadingError, volverAContar };
+  return { ...data, fallida: isLoadingError, volverAContar };
 }

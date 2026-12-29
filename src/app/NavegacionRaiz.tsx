@@ -40,6 +40,7 @@ import {
   type PropsPerfilContenedor,
 } from '@modules/perfil/screens/PerfilContenedor';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
+import type { CosaHecha } from '@modules/progreso/models/progreso';
 import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
 import { claveDeAccion } from '@modules/sermones/models/sermon';
 import { SermonesContenedor } from '@modules/sermones/screens/SermonesContenedor';
@@ -76,6 +77,18 @@ const RUTAS = {
   sermones: 'Sermones',
   iglesia: 'Iglesia',
 } as const satisfies Record<Acceso, keyof InicioParamList>;
+
+/** A dónde lleva cada cosa del progreso. La oración es una pestaña. */
+const DONDE_SE_HACE = {
+  habitos: 'habitos',
+  lecturas: 'planes',
+  planes: 'planes',
+  oraciones: 'oracion',
+  memoriales: 'memorial',
+  diario: 'diario',
+  sermones: 'sermones',
+  propositos: 'sermones',
+} as const satisfies Record<CosaHecha, Acceso | 'oracion'>;
 
 /** Azul, lo que se escribe; oliva, lo que crece; arcilla, orar y los demás; dorado, lo guardado. */
 const TONOS: Readonly<Record<keyof InicioParamList, NombreTono>> = {
@@ -452,7 +465,16 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
         options={{ title: t('porDecidir.titulo'), headerShown: false }}
       />
       <PilaInicio.Screen name="Perfil" options={{ title: t('perfil.titulo'), headerShown: false }}>
-        {() => <PerfilContenedor {...perfil} />}
+        {({ navigation }) => (
+          <PerfilContenedor
+            {...perfil}
+            alAbrirModulo={(que) => {
+              const modulo = DONDE_SE_HACE[que];
+              if (modulo === 'oracion') pestanasDe(navigation)?.navigate('Oracion', undefined);
+              else navigation.navigate(RUTAS[modulo]);
+            }}
+          />
+        )}
       </PilaInicio.Screen>
     </PilaInicio.Navigator>
   );

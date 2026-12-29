@@ -14,6 +14,7 @@ import type { VersiculoDelDia } from '@modules/biblia/hooks/useVersiculoDelDia';
 import { ComoEstaTuCorazon } from '@modules/pulso/components/ComoEstaTuCorazon';
 import type { EstadoPulso } from '@modules/pulso/models/pulso';
 import { Aviso } from '@shared/components/Aviso';
+import { AvisoPulsable } from '@shared/components/AvisoPulsable';
 import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
@@ -154,19 +155,11 @@ export function PantallaInicio({
         )}
 
         {porDecidir > 0 ? (
-          <Aviso
-            tinte="dorado"
+          <AvisoPulsable
             icono="porDecidir"
-            texto={t('porDecidir.aviso', { count: porDecidir })}
-          >
-            <Boton
-              compacto
-              variante="texto"
-              color="dorado"
-              etiqueta={t('porDecidir.revisar')}
-              onPress={alAbrirPorDecidir}
-            />
-          </Aviso>
+            texto={t('porDecidir.breve', { count: porDecidir })}
+            alPulsar={alAbrirPorDecidir}
+          />
         ) : null}
 
         {/* No dice nada de lo que hay escrito, solo dónde: Inicio es lo que se

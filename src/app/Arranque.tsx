@@ -55,6 +55,7 @@ import { esErrorApp } from '@shared/errores/erroresApp';
 import { pedirDesbloqueoBiometrico } from '@shared/services/keys/almacenSeguro';
 import { crearNotificacionesExpo } from '@shared/services/notificaciones/notificacionesExpo';
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
+import { modeloDelAparato } from '@shared/services/supabase/modeloDelAparato';
 import { borrarTemporales } from '@shared/services/storage/sistemaDeArchivosExpo';
 import { eliminacionesCompletadas } from '@shared/services/supabase/preguntasSinSesion';
 import { useEstadoSesion, type UsuarioSesion } from '@shared/state/estadoSesion';
@@ -78,6 +79,7 @@ import { NavegacionRaiz } from './NavegacionRaiz';
 
 const DEPENDENCIAS: DependenciasAcceso = {
   plataforma: Platform.OS === 'android' ? 'android' : Platform.OS === 'ios' ? 'ios' : 'web',
+  modelo: modeloDelAparato(),
 };
 
 const LIMPIEZA: DependenciasLimpieza = {

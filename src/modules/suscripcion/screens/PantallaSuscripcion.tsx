@@ -11,7 +11,7 @@
 //     amenaza.** «Sigues teniendo acceso mientras lo resuelves» es literal: el
 //     periodo de gracia existe en el esquema.
 //
-//   · **Se dice qué pasa si se acaba**, y se dice siempre, también estando
+//   · **Se dice lo que no depende de pagar**, y se dice siempre, también estando
 //     suscrito. Lo que se pierde son funciones nuevas, nunca lo ya escrito.
 //
 //   · **Restaurar compras está a la vista.** Cambiar de teléfono no puede
@@ -23,15 +23,17 @@ import { Aviso } from '@shared/components/Aviso';
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
-import { Emblema } from '@shared/components/Emblema';
+import { Icono } from '@shared/components/Icono';
+import { Ilustracion } from '@shared/components/Ilustracion';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Renglon } from '@shared/components/Renglon';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
-import { mensajeDeAcceso } from '@shared/services/suscripcion/estadoDeAcceso';
+import type { CargaFallida } from '@shared/errores/fallos';
+import { useFechaLegible } from '@shared/i18n/useFechaLegible';
+import { situacionDeAcceso } from '@shared/services/suscripcion/estadoDeAcceso';
 import type { ProductoTienda } from '@shared/services/suscripcion/puertoPagos';
 import type { Suscripcion } from '@shared/services/suscripcion/repositorioSuscripcion';
-import { useFechaLegible } from '@shared/i18n/useFechaLegible';
-import type { CargaFallida } from '@shared/errores/fallos';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 export interface PropsPantallaSuscripcion {
@@ -50,6 +52,9 @@ export interface PropsPantallaSuscripcion {
   readonly alVolver: () => void;
 }
 
+/** Lo que nunca depende de haber pagado: `SIEMPRE_DISPONIBLE`, en cuatro palabras. */
+const SIEMPRE = ['leer', 'escribir', 'llevar', 'recuperar'] as const;
+
 export function PantallaSuscripcion({
   suscripcion,
   productos,
@@ -64,80 +69,116 @@ export function PantallaSuscripcion({
   alVolver,
 }: PropsPantallaSuscripcion) {
   const { t } = useTranslation();
-  const tema = useTema();
+  const { colores, espaciado } = useTema();
   const legible = useFechaLegible();
 
   if (cargando) {
     return (
       <PantallaBase
         titulo={t('suscripcion.titulo')}
+        forma="centrada"
         mensajeCargando={t('comun.cargando')}
         alVolver={alVolver}
       />
     );
   }
 
+  const situacion = situacionDeAcceso(suscripcion);
+  const detalle = (): string | null => {
+    if (situacion === 'gracia') return t('suscripcion.graciaDetalle');
+    if (suscripcion !== null && suscripcion.renuevaEn !== null) {
+      const termina = suscripcion.terminaAlAcabarElPeriodo || suscripcion.estado === 'canceled';
+      return t(termina ? 'suscripcion.terminaEn' : 'suscripcion.renuevaEn', {
+        fecha: legible(suscripcion.renuevaEn),
+      });
+    }
+    return productos.length === 0 && sinProductos === null ? t('suscripcion.noDisponible') : null;
+  };
+  const suDetalle = detalle();
+
   return (
-    <PantallaBase titulo={t('suscripcion.titulo')} alVolver={alVolver} fallo={fallo}>
-      <Desplazable separacion="ml">
+    <PantallaBase
+      titulo={t('suscripcion.titulo')}
+      forma="centrada"
+      alVolver={alVolver}
+      fallo={fallo}
+    >
+      <Desplazable separacion="md">
         {/* Antes del precio y antes de la lista de funciones. */}
-        <Texto nivel="subtitulo">{t('suscripcion.invitacion')}</Texto>
-
-        <Superficie>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.espaciado.md }}>
-            <Emblema icono="suscripcion" tinte="dorado" />
-            <Texto style={{ flex: 1 }}>{t(mensajeDeAcceso(suscripcion))}</Texto>
-          </View>
-          {suscripcion?.renuevaEn !== null && suscripcion?.renuevaEn !== undefined && (
-            <Texto nivel="pie" tono="secundario">
-              {t(
-                suscripcion.terminaAlAcabarElPeriodo || suscripcion.estado === 'canceled'
-                  ? 'suscripcion.terminaEn'
-                  : 'suscripcion.renuevaEn',
-                { fecha: legible(suscripcion.renuevaEn) },
-              )}
-            </Texto>
-          )}
-        </Superficie>
-
-        {sinProductos !== null ? (
-          <AvisoDeCarga carga={sinProductos} />
-        ) : productos.length === 0 ? (
-          <Texto nivel="pie" tono="secundario">
-            {t('suscripcion.noDisponible')}
+        <View style={{ alignItems: 'center', gap: espaciado.sm, marginBottom: espaciado.sm }}>
+          <Ilustracion icono="favoritoLleno" tinte="dorado" tamano="pequena" vivo />
+          <Texto
+            nivel="tituloPrincipal"
+            serif
+            accessibilityRole="header"
+            style={{ textAlign: 'center', marginTop: espaciado.sm }}
+          >
+            {t('suscripcion.lema')}
           </Texto>
-        ) : (
-          productos.map((producto) => (
-            <Superficie key={producto.id} separacion="sm">
-              {/* El precio lo pone la tienda, ya formateado en su moneda. */}
-              <Texto nivel="tituloSecundario">{`${producto.precio} ${t(`suscripcion.periodicidad.${producto.periodicidad}`)}`}</Texto>
-              {producto.diasDePrueba > 0 && (
-                <Texto nivel="pie" tono="secundario">
-                  {t('suscripcion.prueba', { dias: producto.diasDePrueba })}
-                </Texto>
-              )}
-              <Boton
-                etiqueta={comprando ? t('suscripcion.comprando') : t('suscripcion.comprar')}
-                onPress={() => alComprar(producto.id)}
-                deshabilitado={comprando}
-              />
-            </Superficie>
-          ))
-        )}
-
-        <View style={{ gap: tema.espaciado.sm }}>
-          <Boton
-            variante="texto"
-            etiqueta={restaurando ? t('suscripcion.restaurando') : t('suscripcion.restaurar')}
-            onPress={alRestaurar}
-            deshabilitado={restaurando}
-          />
-          {nadaQueRestaurar ? <Aviso texto={t('suscripcion.nadaQueRestaurar')} /> : null}
-          {/* Siempre, también estando suscrito: es lo que quita el miedo. */}
-          <Texto nivel="pie" tono="secundario">
-            {t('suscripcion.siempreTuyo')}
+          <Texto tono="secundario" style={{ textAlign: 'center' }}>
+            {t('suscripcion.invitacion')}
           </Texto>
         </View>
+
+        {/* Siempre, también estando suscrito: es lo que quita el miedo. */}
+        <Superficie separacion="sm">
+          <Texto nivel="boton">{t('suscripcion.siempre.titulo')}</Texto>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: espaciado.sm }}>
+            {SIEMPRE.map((que) => (
+              <View
+                key={que}
+                style={{
+                  width: '50%',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: espaciado.sm + 2,
+                }}
+              >
+                <Icono nombre="hecho" color={colores.tintes.oliva.color} tamano={16} />
+                <Texto nivel="nota" style={{ flex: 1 }}>
+                  {t(`suscripcion.siempre.${que}`)}
+                </Texto>
+              </View>
+            ))}
+          </View>
+        </Superficie>
+
+        <Superficie relleno="md">
+          <View style={{ marginVertical: -espaciado.sm }}>
+            <Renglon
+              icono="suscripcion"
+              tinte="dorado"
+              titulo={t(`suscripcion.estado.${situacion}`)}
+              {...(suDetalle === null ? {} : { detalle: suDetalle })}
+            />
+          </View>
+        </Superficie>
+
+        {sinProductos === null ? null : <AvisoDeCarga carga={sinProductos} />}
+        {productos.map((producto) => (
+          <Superficie key={producto.id} separacion="sm">
+            {/* El precio lo pone la tienda, ya formateado en su moneda. */}
+            <Texto nivel="tituloSecundario">{`${producto.precio} ${t(`suscripcion.periodicidad.${producto.periodicidad}`)}`}</Texto>
+            {producto.diasDePrueba > 0 && (
+              <Texto nivel="nota" tono="secundario">
+                {t('suscripcion.prueba', { dias: producto.diasDePrueba })}
+              </Texto>
+            )}
+            <Boton
+              etiqueta={comprando ? t('suscripcion.comprando') : t('suscripcion.comprar')}
+              onPress={() => alComprar(producto.id)}
+              deshabilitado={comprando}
+            />
+          </Superficie>
+        ))}
+
+        <Boton
+          variante="texto"
+          etiqueta={restaurando ? t('suscripcion.restaurando') : t('suscripcion.restaurar')}
+          onPress={alRestaurar}
+          deshabilitado={restaurando}
+        />
+        {nadaQueRestaurar ? <Aviso texto={t('suscripcion.nadaQueRestaurar')} /> : null}
       </Desplazable>
     </PantallaBase>
   );

@@ -13,9 +13,16 @@ export interface PropsIlustracion {
   readonly icono: NombreIcono;
   readonly tinte?: NombreTinte;
   readonly tamano?: keyof typeof LADOS;
+  /** El dibujo, en el dorado del sol: no lleva nada que haya que leer. */
+  readonly vivo?: boolean;
 }
 
-export function Ilustracion({ icono, tinte = 'acento', tamano = 'normal' }: PropsIlustracion) {
+export function Ilustracion({
+  icono,
+  tinte = 'acento',
+  tamano = 'normal',
+  vivo = false,
+}: PropsIlustracion) {
   const { colores, radios } = useTema();
   const { fondo, color } = colores.tintes[tinte];
   const lado = LADOS[tamano];
@@ -51,7 +58,14 @@ export function Ilustracion({ icono, tinte = 'acento', tamano = 'normal' }: Prop
           }}
         />
       )}
-      <Icono nombre={icono} color={color} tamano={lado * (suelta ? 0.68 : 0.32)} />
+      {/* Dentro de una vista: en la web, un dibujo suelto queda debajo de lo de detrás. */}
+      <View>
+        <Icono
+          nombre={icono}
+          color={vivo ? colores.doradoVivo : color}
+          tamano={lado * (suelta ? 0.68 : vivo ? 0.42 : 0.32)}
+        />
+      </View>
       <View
         style={{
           position: 'absolute',
@@ -61,7 +75,7 @@ export function Ilustracion({ icono, tinte = 'acento', tamano = 'normal' }: Prop
           width: punto,
           height: punto,
           borderRadius: radios.completo,
-          backgroundColor: tinte === 'dorado' ? colores.tonos.marino.punto : colores.espiritual,
+          backgroundColor: tinte === 'dorado' ? colores.tonos.arcilla.cabecera : colores.espiritual,
         }}
       />
     </View>

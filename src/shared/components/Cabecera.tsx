@@ -42,6 +42,8 @@ export interface PropsCabecera {
   readonly sinArco?: boolean;
   /** Al lado del título: el retrato del Perfil. */
   readonly junto?: ReactNode;
+  /** Una línea más, debajo de la descripción. */
+  readonly bajoLaDescripcion?: ReactNode;
   readonly conOla: boolean;
   /** En horizontal, donde lo escaso es el alto, el título va en la fila de los botones. */
   readonly compacta: boolean;
@@ -80,6 +82,7 @@ function Dentro({
   anchoLibre,
   sinArco = false,
   junto,
+  bajoLaDescripcion,
   conOla,
   compacta,
   arriba,
@@ -203,6 +206,7 @@ function Dentro({
               <View style={{ flex: 1, gap: 2 }}>
                 {elTitulo}
                 {laDescripcion}
+                {bajoLaDescripcion}
               </View>
             </View>
           )}

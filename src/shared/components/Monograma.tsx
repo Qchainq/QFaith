@@ -15,21 +15,30 @@ export interface PropsMonograma {
   readonly tinte?: NombreTinte;
   /** Sobre un paisaje: en blanco, que es lo que se ve sobre cualquiera. */
   readonly enBlanco?: boolean;
+  /** Con el arco del sol alrededor, en una cabecera de color. */
+  readonly enOrbita?: boolean;
 }
+
+/** Lo que se separa la órbita, y el punto que va por ella. */
+const ORBITA = 11;
+const PUNTO = 18;
+/** Dónde queda, a media altura entre arriba y la derecha. */
+const EN_DIAGONAL = 1 - Math.SQRT1_2;
 
 export function Monograma({
   nombre,
   tamano = 'normal',
   tinte = 'azul',
   enBlanco = false,
+  enOrbita = false,
 }: PropsMonograma) {
-  const { colores, escena, radios } = useTema();
+  const { colores, escena, radios, tono } = useTema();
   const { fondo, color } = colores.tintes[tinte];
   // Por punto de código: cortar por posición partiría en dos algunas letras.
   const inicial = [...(nombre ?? '').trim()][0]?.toLocaleUpperCase() ?? null;
   const tinta = enBlanco ? escena.sobreBlanco : color;
   const lado = LADOS[tamano];
-  return (
+  const inicialEnSuCirculo = (
     <View
       // Adorno: el nombre entero está al lado.
       accessibilityElementsHidden
@@ -56,6 +65,36 @@ export function Monograma({
           {inicial}
         </Texto>
       )}
+    </View>
+  );
+  if (!enOrbita) return inicialEnSuCirculo;
+
+  const { linea, punto } = colores.tonos[tono];
+  const fuera = lado + ORBITA * 2;
+  const borde = (fuera / 2) * EN_DIAGONAL - PUNTO / 2;
+  return (
+    <View
+      style={{
+        width: fuera,
+        height: fuera,
+        padding: ORBITA - 1,
+        borderRadius: radios.completo,
+        borderWidth: 1,
+        borderColor: linea,
+      }}
+    >
+      {inicialEnSuCirculo}
+      <View
+        style={{
+          position: 'absolute',
+          top: borde,
+          right: borde,
+          width: PUNTO,
+          height: PUNTO,
+          borderRadius: radios.completo,
+          backgroundColor: punto,
+        }}
+      />
     </View>
   );
 }

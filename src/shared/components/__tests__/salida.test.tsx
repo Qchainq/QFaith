@@ -16,7 +16,6 @@ import { useHayCambios } from '@shared/navigation/salida';
 import { simularBotonAtras } from '@shared/testing/botonAtras';
 import { renderizar } from '@shared/testing/renderizar';
 
-import { AccionesFormulario } from '../AccionesFormulario';
 import { BotonDeSalida } from '../BotonDeSalida';
 import { CampoTexto } from '../CampoTexto';
 import type { Encima } from '../CapaEncima';
@@ -42,10 +41,7 @@ function Formulario({ inactivo = false }: { readonly inactivo?: boolean }) {
       sinGuardar={useHayCambios({ texto })}
     >
       <CampoTexto etiqueta="Texto" value={texto} onChangeText={setTexto} />
-      <AccionesFormulario
-        guardar={{ etiqueta: 'Guardar', alPulsar: () => undefined }}
-        cancelar={{ etiqueta: 'Cancelar', alPulsar: alVolver }}
-      />
+      <BotonDeSalida etiqueta="Cancelar" onPress={alVolver} />
     </PantallaBase>
   );
 }

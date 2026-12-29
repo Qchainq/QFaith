@@ -39,7 +39,7 @@ const DIBUJOS = {
   nube: 'cloud',
   wifi: 'wifi',
   medir: 'bar-chart-2',
-  progreso: 'list',
+  progreso: 'bar-chart-2',
   // Acciones y señales.
   anadir: 'plus',
   enviar: 'arrow-up',
@@ -49,7 +49,7 @@ const DIBUJOS = {
   desplegar: 'chevron-down',
   plegar: 'chevron-up',
   hecho: 'check',
-  porDecidir: 'git-merge',
+  porDecidir: 'copy',
   aviso: 'info',
   sinConexion: 'cloud-off',
   organizar: 'layers',

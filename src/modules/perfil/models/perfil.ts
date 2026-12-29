@@ -16,7 +16,6 @@ export interface Perfil {
   readonly id: string;
   readonly nombre: string | null;
   readonly idioma: Idioma;
-  readonly zonaHoraria: string;
   readonly pais: string | null;
   readonly anoNacimiento: number | null;
   readonly onboardingCompletado: boolean;
@@ -91,7 +90,6 @@ export const DIAS_DE_GRACIA = 30;
 export const esquemaPerfil = z.object({
   nombre: z.string().trim().max(80, 'perfil.errores.nombreLargo').nullable(),
   idioma: z.enum(IDIOMAS),
-  zonaHoraria: z.string().trim().min(1, 'perfil.errores.zonaHorariaVacia'),
   pais: z
     .string()
     .trim()

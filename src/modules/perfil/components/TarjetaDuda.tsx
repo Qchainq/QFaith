@@ -28,10 +28,14 @@ function describir(
   switch (columna) {
     case 'display_name':
       return { nombre: t('porDecidir.cuenta.nombre'), leer: talCual };
-    case 'timezone':
-      return { nombre: t('perfil.campoZonaHoraria'), leer: talCual };
     case 'country_code':
-      return { nombre: t('porDecidir.cuenta.pais'), leer: talCual };
+      return {
+        nombre: t('perfil.campoPais'),
+        leer: (valor) =>
+          valor === null
+            ? talCual(valor)
+            : t(`perfil.paises.${String(valor)}`, { defaultValue: String(valor) }),
+      };
     case 'birth_year':
       return { nombre: t('perfil.campoAnoNacimiento'), leer: talCual };
     case 'theme':

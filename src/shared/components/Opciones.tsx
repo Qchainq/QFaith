@@ -13,6 +13,8 @@ export interface Opcion<T> {
   readonly valor: T;
   /** Ya traducida por quien llama. */
   readonly etiqueta: string;
+  /** Cómo se lee en voz alta, si va abreviada: «5 min». */
+  readonly nombre?: string;
 }
 
 export interface PropsOpciones<T> {

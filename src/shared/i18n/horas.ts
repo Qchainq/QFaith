@@ -13,11 +13,12 @@ export function horaDe(instante: string): string {
   return `${con2(cuando.getHours())}:${con2(cuando.getMinutes())}`;
 }
 
-export function horaLegible(hora: string, idioma: string): string {
+/** `corta`: «10 p. m.» cuando es en punto, para lo que va muy justo de sitio. */
+export function horaLegible(hora: string, idioma: string, corta = false): string {
   if (!/^\d{2}:\d{2}$/.test(hora) || !conDocena()) return hora;
   return new Intl.DateTimeFormat(idioma, {
     hour: 'numeric',
-    minute: '2-digit',
+    ...(corta && hora.endsWith(':00') ? {} : { minute: '2-digit' as const }),
     hour12: true,
     // La hora ya está decidida; aquí solo se escribe.
     timeZone: 'UTC',

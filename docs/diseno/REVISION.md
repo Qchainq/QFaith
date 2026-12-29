@@ -90,5 +90,24 @@ sigue tal cual.
 | 8.4 | «Puedes estar en más de una» iglesia, y la app solo enseñaba la primera | Se cambia de una a otra desde «Grupos», y la agenda recoge los eventos de todas |
 | 8.4 | (En la app) La lista de eventos enseñaba también los que ya habían pasado | Solo los que faltan |
 | 8.4 | El acompañamiento de una persona está dentro de «Eventos» | Va en «Grupos», con la gente |
+| 9.1 | «Correo, clave y dispositivos» | «Correo, contraseña y dispositivos» |
+| 9.1 | «4 hábitos y 1 entrada» no dice de cuándo | «En 7 días: 4 hábitos y 1 entrada» |
+| 9.1 | (En la app) El aviso de que la cuenta se va a borrar no llevaba a ningún sitio | Se toca, y lleva a donde se cancela |
+| 9.2 | «Zona horaria: para que los avisos lleguen a tu hora» no es verdad: suenan con el reloj del teléfono, viaje a donde viaje. Nada usa ese dato | El campo se quita |
+| 9.2 | El país y el año de nacimiento **no se usan para nada** en la aplicación | Se dejan, porque están en la lámina, pero como opcionales. Recomendación: quitarlos. Lo que no se pide no se puede perder |
+| 9.2 | (En la app) El país se escribía con dos letras, «CO» | Se elige por su nombre, con buscador |
+| 9.3 | Los días sin nada, sin una frase que lo acompañe, parecen faltas | Un anillo pequeño, sin porcentajes ni comparaciones, y sin nada nunca se dice «0 días» |
+| 9.3 | Solo está dibujado con 7 días | Con 30, treinta puntos y las fechas de los extremos; con «Todo», el número |
+| 9.3 | Las filas llevan flecha, y en la app no llevaban a ningún sitio | Cada una abre su módulo |
+| 9.4 | No hay sitio para los precios, la renovación ni un pago que falla | Debajo del estado, cuando los haya |
+| 9.5 | (En la app) «Cerrar sesión» cerraba al primer toque | Pregunta antes, y dice qué hará falta para volver |
+| 9.8 | «Teléfono de Ana» y «Tableta de Ana»: la aplicación nunca guardó cómo se llama cada uno, así que dos Android se verían iguales y no se sabría cuál quitar | Se guarda el modelo («Samsung SM-S901B»). El nombre que le puso su dueño, no: lleva el suyo, y el servidor lo vería |
+| 9.8 | Un dispositivo quitado desaparece sin más | Se queda en la lista como «Quitado» |
+| 10.1 | «Rostro o huella, tras 1 minuto» junta dos cosas distintas | «Al abrir, y tras 1 minuto sin usarla» |
+| 10.2 | En el aviso de ejemplo, el título y el texto decían los dos «Agenda de Líder» | «Tienes un recordatorio.» Y al encender «Decir de qué es», el ejemplo cambia |
+| 10.2 | «Vale para hábitos, oración, lectura y devocional»: también cuentan los sermones, y la agenda no | Se dice |
+| 10.2 | Si el teléfono no deja avisar, los interruptores no sirven de nada y no se dice | Se dice, con un botón a los ajustes del teléfono |
+| 10.3 | No hay forma de que no se bloquee sola, y en la app sí la había | «Nunca», y qué supone |
+| 10.4 | No se dice qué pasa al apagar la copia | Un aviso, solo si está apagada |
 | 10.2 | «Sin avisos hasta las 7:00» encima de las horas de **empezar** | Se dice desde y hasta |
 | 11.1 | La lista de lo que se lleva no nombra todo lo que va en el archivo | Se nombra todo |

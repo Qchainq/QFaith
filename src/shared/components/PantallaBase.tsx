@@ -133,7 +133,9 @@ export interface PropsPantallaBase {
   readonly sinArco?: boolean;
   /** Cuánto se mete lo primero en esa cabecera. */
   readonly montado?: number;
+  /** Al lado del título, y otra línea debajo de la descripción: el Perfil. */
   readonly junto?: ReactNode;
+  readonly bajoLaDescripcion?: ReactNode;
   /**
    * Algo que se abre sobre la pantalla sin salir de ella: lo que se escribía sigue
    * debajo. Volver atrás lo cierra.
@@ -169,6 +171,7 @@ export function PantallaBase({
   sinArco = false,
   montado = 0,
   junto,
+  bajoLaDescripcion,
   encima = null,
 }: PropsPantallaBase) {
   const tema = useTema();
@@ -308,6 +311,7 @@ export function PantallaBase({
           {...(dibujo === undefined ? {} : { altoMinimo: dibujo.alto })}
           {...(dibujo?.libre === undefined ? {} : { anchoLibre: dibujo.libre })}
           junto={junto}
+          bajoLaDescripcion={bajoLaDescripcion}
           conOla={tema.conOla && dibujo === undefined}
           compacta={compacta}
           sinArco={sinArco}

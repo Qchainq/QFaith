@@ -87,7 +87,6 @@ export function aPerfil(fila: FilaPerfil): Perfil {
     id: fila.id,
     nombre: fila.display_name,
     idioma: esIdioma(fila.language_code) ? fila.language_code : 'es',
-    zonaHoraria: fila.timezone,
     pais: fila.country_code,
     anoNacimiento: fila.birth_year,
     onboardingCompletado: fila.onboarding_completed,
@@ -162,7 +161,6 @@ export const AJUSTES_POR_DEFECTO: Ajustes = aAjustes({ user_id: '', ...AJUSTES_D
 const aColumnas = (perfil: BorradorPerfil) => ({
   display_name: perfil.nombre,
   language_code: perfil.idioma,
-  timezone: perfil.zonaHoraria,
   country_code: perfil.pais,
   birth_year: perfil.anoNacimiento,
 });

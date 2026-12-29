@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { Texto } from '@shared/components/Texto';
-import { fechaYHoraLegible } from '@shared/i18n/fechas';
+import { useMomentoLegible } from '@shared/i18n/useMomentoLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { SituacionDeSincronizacion } from '../hooks/useSituacionDeSincronizacion';
@@ -20,20 +20,40 @@ const ICONOS: Record<SituacionDeSincronizacion['en'], NombreIcono> = {
   alDia: 'hecho',
 };
 
+export interface PropsLineaDeSincronizacion {
+  readonly situacion: SituacionDeSincronizacion;
+  /** Al lado del retrato no cabe más que lo justo. */
+  readonly corta?: boolean;
+  /** Inyectable para que la prueba no dependa del día en que se ejecute. */
+  readonly ahora?: Date;
+}
+
 export function LineaDeSincronizacion({
   situacion,
-}: {
-  readonly situacion: SituacionDeSincronizacion;
-}) {
-  const { t, i18n } = useTranslation();
-  const tema = useTema();
-  const cuando =
-    situacion.en === 'alDia' ? fechaYHoraLegible(situacion.desde, i18n.language) : undefined;
+  corta = false,
+  ahora,
+}: PropsLineaDeSincronizacion) {
+  const { t } = useTranslation();
+  const { colores, espaciado } = useTema();
+  const { momento } = useMomentoLegible(ahora);
+
+  const texto = (): string => {
+    if (situacion.en !== 'alDia') {
+      return corta
+        ? t(`sincronizacion.corta.${situacion.en}`)
+        : t(`sincronizacion.${situacion.en}`);
+    }
+    const { cual, partes } = momento(situacion.desde);
+    return t(`sincronizacion.alDia.${cual}`, { ...partes });
+  };
+
   return (
-    <View style={{ flexDirection: 'row', gap: tema.espaciado.sm }}>
-      <Icono nombre={ICONOS[situacion.en]} color={tema.colores.textoTenue} tamano={16} />
-      <Texto nivel="nota" tono="tenue" style={{ flex: 1 }}>
-        {t(`sincronizacion.${situacion.en}`, { cuando })}
+    <View style={{ flexDirection: 'row', gap: espaciado.sm - 1 }}>
+      <View style={{ paddingTop: corta ? 2 : 3 }}>
+        <Icono nombre={ICONOS[situacion.en]} color={colores.textoSecundario} tamano={14} />
+      </View>
+      <Texto nivel={corta ? 'pie' : 'nota'} tono="secundario" style={{ flexShrink: 1 }}>
+        {texto()}
       </Texto>
     </View>
   );

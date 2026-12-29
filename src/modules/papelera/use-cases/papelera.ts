@@ -116,30 +116,52 @@ async function duenoDe(
   return obtenerVigente(almacen, tipo, String(id));
 }
 
+interface Recuperable {
+  readonly registro: RegistroLocal;
+  readonly tipo: TipoContenido;
+  readonly eliminadoEn: string;
+  readonly dueno: RegistroLocal | null;
+}
+
+/** Lo que se puede sacar de la papelera, sin abrirlo. */
+async function loRecuperable(almacen: AlmacenLocal): Promise<readonly Recuperable[]> {
+  const lista: Recuperable[] = [];
+  for (const registro of await almacen.listarEliminados()) {
+    const { tipoEntidad: tipo, eliminadoEn } = registro;
+    if (!esTipoDeContenido(tipo) || TRATO[tipo].clase === 'no') continue;
+    // Lo que espera una decisión se decide en su sitio, no aquí.
+    if (registro.estado === 'conflicto' || eliminadoEn === null) continue;
+    const dueno = tipo === 'private_media' ? await duenoDe(almacen, registro) : null;
+    if (tipo === 'private_media' && dueno === null) continue;
+    lista.push({ registro, tipo, eliminadoEn, dueno });
+  }
+  return lista;
+}
+
+/** Cuántas cosas hay. No abre ninguna: para contarlas no hace falta saber qué dicen. */
+export const contarPapelera = async (almacen: AlmacenLocal): Promise<number> =>
+  (await loRecuperable(almacen)).length;
+
 /** Lo que se puede sacar de la papelera, lo último que se borró primero. */
 export async function listarPapelera(
   dependencias: DependenciasPapelera,
   ahora: Date,
 ): Promise<readonly EnPapelera[]> {
-  const lista: EnPapelera[] = [];
-  for (const registro of await dependencias.almacen.listarEliminados()) {
-    const tipo = registro.tipoEntidad;
-    if (!esTipoDeContenido(tipo) || TRATO[tipo].clase === 'no') continue;
-    // Lo que espera una decisión se decide en su sitio, no aquí.
-    if (registro.estado === 'conflicto' || registro.eliminadoEn === null) continue;
-    const contenido = describirContenido(dependencias, { ...registro, tipo });
-    const dueno = tipo === 'private_media' ? await duenoDe(dependencias.almacen, registro) : null;
-    if (tipo === 'private_media' && dueno === null) continue;
-    lista.push({
-      id: registro.id,
-      tipo,
-      // El nombre de lo que se quitó de una entrada del Arca es cosa del Arca.
-      contenido:
-        dueno?.metadatos.is_ark_protected === true ? { ...contenido, protegida: true } : contenido,
-      diasQueQuedan: diasQueQuedan(registro.eliminadoEn, ahora),
-    });
-  }
-  return lista;
+  return (await loRecuperable(dependencias.almacen)).map(
+    ({ registro, tipo, eliminadoEn, dueno }) => {
+      const contenido = describirContenido(dependencias, { ...registro, tipo });
+      return {
+        id: registro.id,
+        tipo,
+        // El nombre de lo que se quitó de una entrada del Arca es cosa del Arca.
+        contenido:
+          dueno?.metadatos.is_ark_protected === true
+            ? { ...contenido, protegida: true }
+            : contenido,
+        diasQueQuedan: diasQueQuedan(eliminadoEn, ahora),
+      };
+    },
+  );
 }
 
 const ocupaSuSitio = (tipo: TipoContenido, { metadatos }: RegistroLocal): boolean =>

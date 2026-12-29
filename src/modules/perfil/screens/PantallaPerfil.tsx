@@ -1,50 +1,52 @@
 // Portada del perfil. Pantalla pura.
 //
-// Es la puerta a todo lo que la persona puede decidir sobre su cuenta:
-// configuración, seguridad, dispositivos y eliminación. Están a un toque a
-// propósito — esconder la eliminación de cuenta en un submenú de tercer nivel
-// es una forma de dificultarla, y eso no se hace aquí.
+// Es la puerta a todo lo que la persona puede decidir sobre lo suyo, y cada puerta dice qué
+// hay detrás. La cuenta entera, con su eliminación, está a dos toques: esconderla más sería
+// una forma de dificultarla.
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 
 import { LineaDeSincronizacion } from '@modules/sincronizacion/components/LineaDeSincronizacion';
 import type { SituacionDeSincronizacion } from '@modules/sincronizacion/hooks/useSituacionDeSincronizacion';
 import { Aviso } from '@shared/components/Aviso';
-import { Boton } from '@shared/components/Boton';
+import { AvisoPulsable } from '@shared/components/AvisoPulsable';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { Monograma } from '@shared/components/Monograma';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { Superficie } from '@shared/components/Superficie';
-import { Texto } from '@shared/components/Texto';
-import { useTema } from '@shared/theme/ProveedorTema';
+import type { SituacionDeAcceso } from '@shared/services/suscripcion/estadoDeAcceso';
 
 import { diasHastaElBorrado, type Perfil, type SolicitudEliminacion } from '../models/perfil';
+
+export type DestinoDelPerfil =
+  | 'editar'
+  | 'progreso'
+  | 'configuracion'
+  | 'cuenta'
+  | 'eliminar'
+  | 'suscripcion'
+  | 'exportar'
+  | 'papelera'
+  | 'porDecidir'
+  | 'ayuda';
 
 export interface PropsPantallaPerfil {
   /** `null` si este teléfono todavía no ha podido recibirlo. */
   readonly perfil: Perfil | null;
   readonly correo: string;
   readonly eliminacionPendiente: SolicitudEliminacion | null;
-  /** Cuántos cambios esperan a que elija. Sin ninguno, no hay fila. */
+  /** Cuántos cambios esperan a que elija. Sin ninguno, no hay aviso. */
   readonly porDecidir?: number;
   readonly cargando?: boolean;
   /** `null` si todavía no hay nada que decir. */
   readonly sincronizacion?: SituacionDeSincronizacion | null;
-  readonly alEditar: () => void;
-  readonly alAbrirProgreso: () => void;
-  readonly alAbrirConfiguracion: () => void;
-  readonly alAbrirDispositivos: () => void;
-  readonly alAbrirCorreo: () => void;
-  readonly alAbrirContrasena: () => void;
-  readonly alAbrirEliminacion: () => void;
-  readonly alAbrirExportacion: () => void;
-  readonly alAbrirSuscripcion: () => void;
-  readonly alAbrirPorDecidir: () => void;
-  readonly alAbrirPapelera: () => void;
-  readonly alAbrirAyuda: () => void;
-  readonly alCerrarSesion: () => void;
+  /** Los últimos siete días en media línea, ya escrita. */
+  readonly progreso: string;
+  /** `sinSaber` si no se ha podido preguntar: a quien paga no se le dice que no. */
+  readonly suscripcion: SituacionDeAcceso | 'sinSaber';
+  /** `undefined` mientras no se sepa. */
+  readonly enPapelera?: number | undefined;
+  readonly alAbrir: (destino: DestinoDelPerfil) => void;
   /** Inyectable para que la prueba no dependa del día en que se ejecute. */
   readonly ahora?: Date;
 }
@@ -56,141 +58,109 @@ export function PantallaPerfil({
   porDecidir = 0,
   cargando = false,
   sincronizacion = null,
-  alEditar,
-  alAbrirProgreso,
-  alAbrirConfiguracion,
-  alAbrirDispositivos,
-  alAbrirCorreo,
-  alAbrirContrasena,
-  alAbrirEliminacion,
-  alAbrirExportacion,
-  alAbrirSuscripcion,
-  alAbrirPorDecidir,
-  alAbrirPapelera,
-  alAbrirAyuda,
-  alCerrarSesion,
+  progreso,
+  suscripcion,
+  enPapelera,
+  alAbrir,
   ahora = new Date(),
 }: PropsPantallaPerfil) {
   const { t } = useTranslation();
-  const tema = useTema();
 
   if (cargando) {
     return <PantallaBase titulo={t('perfil.titulo')} mensajeCargando={t('perfil.cargando')} />;
   }
 
   return (
-    <PantallaBase titulo={t('perfil.titulo')}>
-      <Desplazable separacion="lg">
-        <Superficie separacion="md">
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.espaciado.md }}>
-            <Monograma nombre={perfil?.nombre ?? correo} />
-            <View style={{ flex: 1 }}>
-              {perfil === null ? null : (
-                <Texto nivel="subtitulo">{perfil.nombre ?? t('perfil.sinNombre')}</Texto>
-              )}
-              {/* El correo va en claro y siempre lo estuvo: es la identidad de la
-                  cuenta, no contenido espiritual (Documento 5). */}
-              <Texto nivel="nota" tono="secundario">
-                {correo}
-              </Texto>
-            </View>
-          </View>
-          {perfil === null ? (
-            // Un formulario en blanco parecería que no hay nada guardado.
-            <Texto nivel="nota" tono="secundario">
-              {t('perfil.sinDatos')}
-            </Texto>
-          ) : (
-            <Boton variante="secundario" etiqueta={t('perfil.editar')} onPress={alEditar} />
-          )}
-          {sincronizacion === null ? null : <LineaDeSincronizacion situacion={sincronizacion} />}
-        </Superficie>
-
+    <PantallaBase
+      titulo={perfil?.nombre ?? t('perfil.titulo')}
+      // El correo va en claro y siempre lo estuvo: es la identidad de la cuenta, no
+      // contenido espiritual (Documento 5).
+      descripcion={correo}
+      junto={<Monograma nombre={perfil?.nombre ?? correo} tamano="grande" enBlanco enOrbita />}
+      // Ya lo lleva el retrato.
+      sinArco
+      bajoLaDescripcion={
+        sincronizacion === null ? null : (
+          <LineaDeSincronizacion corta situacion={sincronizacion} ahora={ahora} />
+        )
+      }
+      // Un formulario en blanco parecería que no hay nada guardado.
+      {...(perfil === null
+        ? {}
+        : {
+            botones: [
+              { icono: 'editar', etiqueta: t('perfil.editar'), alPulsar: () => alAbrir('editar') },
+            ],
+          })}
+    >
+      <Desplazable separacion="md">
         {eliminacionPendiente === null ? null : (
-          <Aviso
-            clase="error"
+          <AvisoPulsable
+            tinte="error"
+            icono="eliminarCuenta"
             texto={t('perfil.eliminar.pendiente', {
               count: diasHastaElBorrado(eliminacionPendiente, ahora),
             })}
+            alPulsar={() => alAbrir('eliminar')}
           />
         )}
-
         {porDecidir === 0 ? null : (
-          <Aviso icono="porDecidir" texto={t('porDecidir.aviso', { count: porDecidir })}>
-            <Boton
-              variante="texto"
-              etiqueta={t('porDecidir.revisar')}
-              onPress={alAbrirPorDecidir}
-            />
-          </Aviso>
+          <AvisoPulsable
+            icono="porDecidir"
+            texto={t('porDecidir.breve', { count: porDecidir })}
+            alPulsar={() => alAbrir('porDecidir')}
+          />
         )}
+        {perfil === null ? <Aviso icono="sinConexion" texto={t('perfil.sinDatos')} /> : null}
 
         <GrupoFilas>
           <Fila
             icono="progreso"
             tinte="oliva"
             titulo={t('progreso.titulo')}
-            alPulsar={alAbrirProgreso}
+            detalle={progreso}
+            alPulsar={() => alAbrir('progreso')}
           />
           <Fila
             icono="configuracion"
             titulo={t('perfil.configuracion')}
-            alPulsar={alAbrirConfiguracion}
-          />
-          <Fila
-            icono="dispositivos"
-            titulo={t('perfil.dispositivos')}
-            alPulsar={alAbrirDispositivos}
-          />
-          <Fila
-            icono="correo"
-            titulo={t('autenticacion.cambiarCorreo.titulo')}
-            alPulsar={alAbrirCorreo}
+            detalle={t('perfil.detalles.configuracion')}
+            alPulsar={() => alAbrir('configuracion')}
           />
           <Fila
             icono="clave"
-            titulo={t('autenticacion.cambiar.titulo')}
-            alPulsar={alAbrirContrasena}
+            titulo={t('perfil.cuenta.titulo')}
+            detalle={t('perfil.detalles.cuenta')}
+            alPulsar={() => alAbrir('cuenta')}
           />
           <Fila
             icono="suscripcion"
             tinte="dorado"
             titulo={t('suscripcion.titulo')}
-            alPulsar={alAbrirSuscripcion}
+            detalle={t(`suscripcion.breve.${suscripcion}`)}
+            alPulsar={() => alAbrir('suscripcion')}
           />
-        </GrupoFilas>
-
-        {/* Llevarse el contenido va antes de cerrar sesión y de eliminar la
-            cuenta: quien está pensando en irse debería encontrarlo primero. */}
-        <GrupoFilas>
           <Fila
             icono="exportar"
             tinte="oliva"
             titulo={t('exportacion.titulo')}
-            alPulsar={alAbrirExportacion}
+            detalle={t('perfil.detalles.exportacion')}
+            alPulsar={() => alAbrir('exportar')}
           />
           <Fila
             icono="papelera"
-            tinte="neutro"
             titulo={t('papelera.titulo')}
-            alPulsar={alAbrirPapelera}
-          />
-          <Fila icono="ayuda" titulo={t('ayuda.titulo')} alPulsar={alAbrirAyuda} />
-        </GrupoFilas>
-
-        <GrupoFilas>
-          <Fila
-            icono="salir"
-            tinte="neutro"
-            titulo={t('perfil.cerrarSesion')}
-            alPulsar={alCerrarSesion}
+            {...(enPapelera === undefined
+              ? {}
+              : { detalle: t('papelera.cuantas', { count: enPapelera }) })}
+            alPulsar={() => alAbrir('papelera')}
           />
           <Fila
-            icono="eliminarCuenta"
-            tinte="error"
-            tono="error"
-            titulo={t('perfil.eliminar.titulo')}
-            alPulsar={alAbrirEliminacion}
+            icono="ayuda"
+            tinte="arcilla"
+            titulo={t('ayuda.titulo')}
+            detalle={t('perfil.detalles.ayuda')}
+            alPulsar={() => alAbrir('ayuda')}
           />
         </GrupoFilas>
       </Desplazable>
