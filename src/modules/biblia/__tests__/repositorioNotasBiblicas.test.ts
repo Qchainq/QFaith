@@ -117,7 +117,7 @@ describe('lectura por capítulo', () => {
     expect(await repositorio.delCapitulo('MRK', 3)).toHaveLength(1);
   });
 
-  it('cuenta las notas que este dispositivo no puede abrir', async () => {
+  it('las que este dispositivo no puede abrir no salen, y se sabe dónde están', async () => {
     const { repositorio, almacen, motor } = montar();
     await repositorio.guardar(BORRADOR);
 
@@ -129,7 +129,8 @@ describe('lectura por capítulo', () => {
       claveHash: () => derivarClaves(generarClaveMaestra()).claveHash,
     });
 
-    expect((await otro.listar()).ilegibles).toBe(1);
+    expect(await otro.delCapitulo('JHN', 3)).toEqual([]);
+    expect(await otro.situadas()).toMatchObject([{ libro: 'JHN', capitulo: 3 }]);
   });
 });
 
@@ -149,41 +150,48 @@ describe('las de toda la Biblia', () => {
     };
   };
 
-  it('la última que se tocó, primero', async () => {
-    const { repositorio } = montar();
+  it('dónde están se sabe sin abrir ninguna', async () => {
+    const montado = montar();
+    const { otro, claveNotas } = contando(montado);
+    expect(await otro.situadas()).toEqual([]);
+    const { id } = await montado.repositorio.guardar({ ...BORRADOR, traduccionId: 't1' });
+    await montado.repositorio.guardar({ ...BORRADOR, capitulo: 4, versiculoInicio: null });
+
+    const situadas = await otro.situadas();
+    expect(situadas).toHaveLength(2);
+    expect(situadas.find((una) => una.id === id)).toEqual({
+      id,
+      libro: 'JHN',
+      capitulo: 3,
+      versiculoInicio: 16,
+      versiculoFin: 16,
+      traduccionId: 't1',
+      actualizadaEn: expect.any(String),
+    });
+    expect(claveNotas).not.toHaveBeenCalled();
+  });
+
+  it('una que no dice de qué pasaje es no se puede situar', async () => {
+    const { repositorio, almacen } = montar();
+    const { id } = await repositorio.guardar(BORRADOR);
+    const registro = await almacen.obtener(TIPO_NOTA, id);
+    await almacen.guardar({ ...registro!, metadatos: {} });
+    expect(await repositorio.situadas()).toEqual([]);
+    expect(await repositorio.nota(id)).toBeNull();
+  });
+
+  it('las de un capítulo no abren las demás, y la última que se tocó va primero', async () => {
+    const montado = montar();
+    const { repositorio } = montado;
+    const { otro, claveNotas } = contando(montado);
     const primera = await repositorio.guardar({ ...BORRADOR, texto: 'Una' });
-    await repositorio.guardar({ ...BORRADOR, capitulo: 4, texto: 'Dos' });
-    await repositorio.guardar({ ...BORRADOR, libro: 'MRK', texto: 'Tres' });
+    await repositorio.guardar({ ...BORRADOR, texto: 'Dos' });
+    await repositorio.guardar({ ...BORRADOR, capitulo: 4, texto: 'De otro' });
     await repositorio.guardar({ ...BORRADOR, id: primera.id, texto: 'Una, cambiada' });
 
-    const { elementos } = await repositorio.listar();
-
-    expect(elementos.map(({ texto }) => texto)).toEqual(['Una, cambiada', 'Tres', 'Dos']);
-    expect((await repositorio.delCapitulo('JHN', 3)).map(({ id }) => id)).toEqual([primera.id]);
-  });
-
-  it('por páginas, y solo descifra la que se pide', async () => {
-    const montado = montar();
-    for (const capitulo of [1, 2, 3]) await montado.repositorio.guardar({ ...BORRADOR, capitulo });
-    const { otro, claveNotas } = contando(montado);
-
-    const pagina = await otro.listar({ limite: 2 });
-
-    expect(pagina.elementos.map(({ capitulo }) => capitulo)).toEqual([3, 2]);
-    expect(pagina.siguiente).toBe(2);
+    const notas = await otro.delCapitulo('JHN', 3);
+    expect(notas.map(({ texto }) => texto)).toEqual(['Una, cambiada', 'Dos']);
     expect(claveNotas).toHaveBeenCalledTimes(2);
-  });
-
-  it('las de un capítulo no abren las demás, y saber si hay alguna no abre ninguna', async () => {
-    const montado = montar();
-    const { otro, claveNotas } = contando(montado);
-    expect(await otro.hay()).toBe(false);
-    for (const capitulo of [1, 2, 3]) await montado.repositorio.guardar({ ...BORRADOR, capitulo });
-
-    expect(await otro.hay()).toBe(true);
-    expect(claveNotas).not.toHaveBeenCalled();
-    expect(await otro.delCapitulo('JHN', 2)).toHaveLength(1);
-    expect(claveNotas).toHaveBeenCalledTimes(1);
   });
 
   it('una, por su identificador; la que está en la papelera no', async () => {
@@ -194,7 +202,7 @@ describe('las de toda la Biblia', () => {
 
     await repositorio.eliminar(id);
     expect(await repositorio.nota(id)).toBeNull();
-    expect(await repositorio.hay()).toBe(false);
+    expect(await repositorio.situadas()).toEqual([]);
   });
 });
 
@@ -220,6 +228,6 @@ describe('borrado', () => {
 
     const registro = await almacen.obtener(TIPO_NOTA, nota.id);
     expect(registro?.eliminadoEn).not.toBeNull();
-    expect((await repositorio.listar()).elementos).toHaveLength(0);
+    expect(await repositorio.situadas()).toHaveLength(0);
   });
 });

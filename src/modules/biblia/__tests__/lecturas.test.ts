@@ -62,6 +62,11 @@ describe('lo último que se ha leído', () => {
     expect(una).toEqual(leida(en('RUT', 1), EL_28));
   });
 
+  it('cuántos versículos tiene, si se sabe', () => {
+    const [una] = conLectura([], { ...en('RUT', 1), versiculos: 22 }, EL_28);
+    expect(una?.versiculos).toBe(22);
+  });
+
   it('por días, en el orden en que se leyó', () => {
     const dias = lecturasPorDia([
       leida(en('JHN', 4), EL_28),

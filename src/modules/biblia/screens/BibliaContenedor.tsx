@@ -98,6 +98,9 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
       traducciones.find(({ id }) => id === laDeAntes)?.id ??
       preferida?.traduccion.id ??
       null);
+  // Y ya puesta, solo la cambia la persona: al acabar de descargar otra, esa pasaría a ser
+  // la que más conviene.
+  if (elegida === null && traduccionId !== null && !deFuera.isPending) setElegida(traduccionId);
   const activa = traducciones.find(({ id }) => id === traduccionId) ?? null;
   const libros = useLibros(traduccionId);
 

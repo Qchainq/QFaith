@@ -5,6 +5,7 @@ import { Icono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
+import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
 /** Entera se lee al abrirla: aquí es para saber cuál es. */
 const RENGLONES = 4;
@@ -23,7 +24,7 @@ export function NotaEscrita({ referencia, texto, alAbrir }: PropsNotaEscrita) {
       onPress={alAbrir}
       accessibilityLabel={referencia === undefined ? texto : `${referencia}. ${texto}`}
       estiloInterior={{
-        minHeight: 40,
+        minHeight: AREA_TACTIL_MINIMA,
         flexDirection: 'row',
         gap: espaciado.sm + 2,
         paddingHorizontal: espaciado.sm + espaciado.xs,

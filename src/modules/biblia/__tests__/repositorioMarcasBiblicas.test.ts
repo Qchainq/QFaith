@@ -180,9 +180,7 @@ describe('subrayar', () => {
     await repositorio.subrayar(salmo({ estilo: 'azul' }));
 
     // Son dos rotuladores distintos sobre el mismo papel.
-    expect(
-      await repositorio.delCapitulo({ traduccionId: TRADUCCION, libro: 'SAL', capitulo: 88 }),
-    ).toHaveLength(2);
+    expect(await repositorio.delCapitulo({ libro: 'SAL', capitulo: 88 })).toHaveLength(2);
   });
 
   it('los que se solapan no se funden', async () => {
@@ -193,11 +191,7 @@ describe('subrayar', () => {
 
     // Fundirlos en un 3-6 cambiaría lo que marcó y se llevaría la nota de uno
     // de los dos.
-    const delCapitulo = await repositorio.delCapitulo({
-      traduccionId: TRADUCCION,
-      libro: 'SAL',
-      capitulo: 88,
-    });
+    const delCapitulo = await repositorio.delCapitulo({ libro: 'SAL', capitulo: 88 });
     expect(delCapitulo.map((s) => [s.versiculoInicio, s.versiculoFin])).toEqual([
       [3, 5],
       [4, 6],
@@ -206,7 +200,7 @@ describe('subrayar', () => {
 });
 
 describe('leer un capítulo', () => {
-  it('solo trae los de ese capítulo y esa traducción', async () => {
+  it('solo trae los de ese capítulo, y los de cualquier traducción', async () => {
     const { repositorio, almacen } = montar();
 
     // Mismo pasaje y mismo color en cuatro sitios distintos, que es el caso
@@ -225,19 +219,13 @@ describe('leer un capítulo', () => {
     expect(new Set([enSalmo88.id, enSalmo89.id, enJob.id, enOtraTraduccion.id]).size).toBe(4);
     expect(await almacen.listar(TIPO_SUBRAYADO)).toHaveLength(4);
 
-    // La traducción importa: el versículo 3 de un capítulo no cae en el mismo
-    // sitio en dos traducciones distintas.
-    const de = async (p: { traduccionId?: string; libro?: string; capitulo?: number }) =>
-      repositorio.delCapitulo({
-        traduccionId: p.traduccionId ?? TRADUCCION,
-        libro: p.libro ?? 'SAL',
-        capitulo: p.capitulo ?? 88,
-      });
-
-    expect((await de({})).map((s) => s.id)).toEqual([enSalmo88.id]);
-    expect((await de({ capitulo: 89 })).map((s) => s.id)).toEqual([enSalmo89.id]);
-    expect((await de({ libro: 'JOB' })).map((s) => s.id)).toEqual([enJob.id]);
-    expect((await de({ traduccionId: 'otra' })).map((s) => s.id)).toEqual([enOtraTraduccion.id]);
+    // Quien subraya en una traducción y lee en otra encuentra lo suyo: lo que señaló es
+    // el versículo, no el papel.
+    const de = async (libro: string, capitulo: number) =>
+      (await repositorio.delCapitulo({ libro, capitulo })).map(({ id }) => id);
+    expect(await de('SAL', 88)).toEqual([enSalmo88.id, enOtraTraduccion.id]);
+    expect(await de('SAL', 89)).toEqual([enSalmo89.id]);
+    expect(await de('JOB', 88)).toEqual([enJob.id]);
   });
 
   it('llegan del más antiguo al más reciente, para pintarlos superpuestos', async () => {
@@ -247,11 +235,7 @@ describe('leer un capítulo', () => {
     const segundo = await repositorio.subrayar(salmo({ estilo: 'verde' }));
 
     // Lo último que marcó queda encima, como con dos rotuladores sobre papel.
-    const delCapitulo = await repositorio.delCapitulo({
-      traduccionId: TRADUCCION,
-      libro: 'SAL',
-      capitulo: 88,
-    });
+    const delCapitulo = await repositorio.delCapitulo({ libro: 'SAL', capitulo: 88 });
     expect(delCapitulo.map((s) => s.id)).toEqual([primero.id, segundo.id]);
   });
 
@@ -260,11 +244,7 @@ describe('leer un capítulo', () => {
 
     await repositorio.subrayar(salmo({ versiculoInicio: 3, versiculoFin: 5 }));
     await repositorio.subrayar(salmo({ versiculoInicio: 4, versiculoFin: 6, estilo: 'verde' }));
-    const delCapitulo = await repositorio.delCapitulo({
-      traduccionId: TRADUCCION,
-      libro: 'SAL',
-      capitulo: 88,
-    });
+    const delCapitulo = await repositorio.delCapitulo({ libro: 'SAL', capitulo: 88 });
 
     expect(subrayadosDe(delCapitulo, 4)).toHaveLength(2);
     expect(subrayadosDe(delCapitulo, 3)).toHaveLength(1);
@@ -297,7 +277,7 @@ describe('leer un capítulo', () => {
     }
 
     vecesQueSePidioLaClave = 0;
-    await repositorio.delCapitulo({ traduccionId: TRADUCCION, libro: 'SAL', capitulo: 88 });
+    await repositorio.delCapitulo({ libro: 'SAL', capitulo: 88 });
 
     expect(vecesQueSePidioLaClave).toBe(1);
   });
@@ -310,9 +290,7 @@ describe('quitar un subrayado', () => {
 
     await repositorio.quitarSubrayado(subrayado.id);
 
-    expect(
-      await repositorio.delCapitulo({ traduccionId: TRADUCCION, libro: 'SAL', capitulo: 88 }),
-    ).toHaveLength(0);
+    expect(await repositorio.delCapitulo({ libro: 'SAL', capitulo: 88 })).toHaveLength(0);
     expect(await repositorio.subrayado(subrayado.id)).toBeNull();
   });
 
@@ -436,78 +414,10 @@ describe('marcadores', () => {
 });
 
 describe('repasar lo subrayado', () => {
-  const sitios = async ({ repositorio }: ReturnType<typeof montar>) =>
-    (await repositorio.porCapitulos()).elementos.map(({ libro, capitulo, subrayados }) => [
-      `${libro} ${capitulo}`,
-      subrayados.map(({ versiculoInicio }) => versiculoInicio).sort(),
-    ]);
-  const versiculo = (numero: number, extra: Record<string, unknown> = {}) =>
-    salmo({ versiculoInicio: numero, versiculoFin: numero, ...extra });
-
-  it('juntos por capítulo, y primero el último que se marcó', async () => {
-    const montado = montar();
-    const { repositorio } = montado;
-    await repositorio.subrayar(versiculo(3));
-    await repositorio.subrayar(versiculo(7, { libro: 'JOB', capitulo: 3 }));
-    await repositorio.subrayar(versiculo(9, { capitulo: 89 }));
-    await repositorio.subrayar(versiculo(4));
-
-    expect(await sitios(montado)).toEqual([
-      ['SAL 88', [3, 4]],
-      ['SAL 89', [9]],
-      ['JOB 3', [7]],
-    ]);
-  });
-
-  it('el mismo capítulo en dos traducciones son dos', async () => {
-    const montado = montar();
-    await montado.repositorio.subrayar(versiculo(3));
-    await montado.repositorio.subrayar(versiculo(3, { traduccionId: 'traduccion-2' }));
-
-    const { elementos } = await montado.repositorio.porCapitulos();
-
-    expect(elementos.map(({ traduccionId }) => traduccionId)).toEqual(['traduccion-2', TRADUCCION]);
-  });
-
-  it('trae lo que se escribió al marcarlo', async () => {
-    const { repositorio } = montar();
-    await repositorio.subrayar(salmo({ nota: NOTA }));
-
-    const { elementos } = await repositorio.porCapitulos();
-
-    expect(elementos[0]?.subrayados[0]?.nota).toBe(NOTA);
-  });
-
-  it('por páginas, y solo descifra la que se pide', async () => {
-    const { almacen, motor, hash, clave, repositorio } = montar();
-    for (const capitulo of [1, 2, 3, 4, 5]) {
-      await repositorio.subrayar(versiculo(1, { capitulo }));
-      await repositorio.subrayar(versiculo(2, { capitulo }));
-    }
-    const claveNotas = jest.fn(() => clave);
-    const otro = crearRepositorioMarcasBiblicas({
-      almacen,
-      usuarioId: USUARIO,
-      motor,
-      claveNotas,
-      claveHash: () => hash,
-    });
-
-    const primera = await otro.porCapitulos({ limite: 2 });
-
-    expect(primera.elementos.map(({ capitulo }) => capitulo)).toEqual([5, 4]);
-    expect(primera).toMatchObject({ total: 5, siguiente: 2 });
-    // Dos capítulos de dos: una clave por sobre abierto.
-    expect(claveNotas).toHaveBeenCalledTimes(4);
-
-    const segunda = await otro.porCapitulos({ limite: 2, desde: 2 });
-    expect(segunda.elementos.map(({ capitulo }) => capitulo)).toEqual([3, 2]);
-  });
-
-  it('saber si hay algo no descifra nada', async () => {
+  it('dónde está y de qué color se sabe sin descifrar nada', async () => {
     const { almacen, motor, hash, repositorio } = montar();
-    expect(await repositorio.haySubrayados()).toBe(false);
-    const { id } = await repositorio.subrayar(salmo());
+    await repositorio.subrayar(salmo({ nota: NOTA }));
+    const { id } = await repositorio.subrayar(salmo({ capitulo: 89, estilo: 'verde' }));
     const bloqueado = crearRepositorioMarcasBiblicas({
       almacen,
       usuarioId: USUARIO,
@@ -518,11 +428,36 @@ describe('repasar lo subrayado', () => {
       claveHash: () => hash,
     });
 
-    expect(await bloqueado.haySubrayados()).toBe(true);
+    const todos = await bloqueado.subrayados();
+    expect(todos).toHaveLength(2);
+    expect(todos.find((uno) => uno.id === id)).toEqual({
+      ...salmo({ capitulo: 89, estilo: 'verde' }),
+      id,
+      creadoEn: expect.any(String),
+    });
 
     await repositorio.quitarSubrayado(id);
-    expect(await bloqueado.haySubrayados()).toBe(false);
-    expect((await repositorio.porCapitulos()).elementos).toEqual([]);
+    expect(await bloqueado.subrayados()).toHaveLength(1);
+  });
+});
+
+describe('cambiar de color uno que ya está', () => {
+  it('es el mismo, con lo que se escribiera al marcarlo', async () => {
+    const { repositorio, almacen } = montar();
+    const { id } = await repositorio.subrayar(salmo({ nota: NOTA }));
+    await repositorio.cambiarEstilo(id, 'verde');
+
+    expect(await repositorio.subrayado(id)).toMatchObject({ id, estilo: 'verde', nota: NOTA });
+    expect(await almacen.listar(TIPO_SUBRAYADO)).toHaveLength(1);
+    expect(await repositorio.delCapitulo({ libro: 'SAL', capitulo: 88 })).toHaveLength(1);
+  });
+
+  it('el que ya no está no vuelve por cambiarlo', async () => {
+    const { repositorio } = montar();
+    const { id } = await repositorio.subrayar(salmo());
+    await repositorio.quitarSubrayado(id);
+    await repositorio.cambiarEstilo(id, 'verde');
+    expect(await repositorio.subrayados()).toEqual([]);
   });
 });
 
@@ -553,11 +488,7 @@ describe('lo que llega de otra versión de la aplicación', () => {
       },
     });
 
-    const delCapitulo = await repositorio.delCapitulo({
-      traduccionId: TRADUCCION,
-      libro: 'SAL',
-      capitulo: 88,
-    });
+    const delCapitulo = await repositorio.delCapitulo({ libro: 'SAL', capitulo: 88 });
 
     expect(delCapitulo).toHaveLength(1);
     // Feo pero honesto: la marca sigue estando.
@@ -575,11 +506,7 @@ describe('dos subrayados del mismo color en un capítulo', () => {
     await repositorio.subrayar(salmo({ versiculoInicio: 3, versiculoFin: 5 }));
     await repositorio.subrayar(salmo({ versiculoInicio: 10, versiculoFin: 12 }));
 
-    const delCapitulo = await repositorio.delCapitulo({
-      traduccionId: TRADUCCION,
-      libro: 'SAL',
-      capitulo: 88,
-    });
+    const delCapitulo = await repositorio.delCapitulo({ libro: 'SAL', capitulo: 88 });
     expect(delCapitulo).toHaveLength(2);
   });
 });
@@ -633,51 +560,5 @@ describe('la misma marca en dos dispositivos', () => {
     expect(segundo).toMatchObject({ nota: '' });
     expect(segundo.id).not.toBe(primero.id);
     expect(await almacen.obtener(TIPO_SUBRAYADO, primero.id)).toEqual(antes);
-  });
-});
-
-describe('los favoritos', () => {
-  const donde = { traduccionId: TRADUCCION, libro: 'SAL', capitulo: 88 };
-  const sitios = async (repositorio: ReturnType<typeof montar>['repositorio']) =>
-    (await repositorio.favoritos()).elementos.map(({ libro, capitulo, versiculos }) => [
-      `${libro} ${capitulo}`,
-      versiculos,
-    ]);
-
-  it('juntos por capítulo y en orden de lectura; primero, el último que se marcó', async () => {
-    const { repositorio } = montar();
-    await repositorio.marcar({ ...donde, versiculo: 2 });
-    await repositorio.marcar({ ...donde, libro: 'JOB', versiculo: 1 });
-    await repositorio.marcar({ ...donde, versiculo: 14 });
-
-    expect(await sitios(repositorio)).toEqual([
-      ['SAL 88', [2, 14]],
-      ['JOB 88', [1]],
-    ]);
-  });
-
-  it('guardar por dónde se va leyendo no es un favorito', async () => {
-    const { repositorio } = montar();
-    await repositorio.marcar({ ...donde, capitulo: 3 });
-    await repositorio.marcar(donde);
-    await repositorio.marcar({ ...donde, versiculo: 14 });
-
-    expect(await sitios(repositorio)).toEqual([['SAL 88', [14]]]);
-  });
-
-  it('por páginas, y al quitar uno deja de salir', async () => {
-    const { repositorio } = montar();
-    const marcadores = [];
-    for (const capitulo of [1, 2, 3]) {
-      marcadores.push(await repositorio.marcar({ ...donde, capitulo, versiculo: 1 }));
-    }
-
-    expect(await repositorio.favoritos({ limite: 2 })).toMatchObject({
-      elementos: [{ capitulo: 3 }, { capitulo: 2 }],
-      siguiente: 2,
-    });
-
-    await repositorio.quitarMarcador(marcadores[2]!.id);
-    expect((await sitios(repositorio)).map(([sitio]) => sitio)).toEqual(['SAL 2', 'SAL 1']);
   });
 });

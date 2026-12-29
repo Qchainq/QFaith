@@ -20,6 +20,12 @@ import {
 } from '@shared/services/keys/servicioClaves';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import {
+  demasiadoPequenos,
+  interactivosDe,
+  sinNombre,
+  sinRol,
+} from '@shared/testing/accesibilidad';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar } from '@shared/testing/renderizar';
@@ -29,7 +35,12 @@ import { BibliaAlDia } from '../services/BibliaAlDia';
 
 const USUARIO = 'usuario-1';
 const { biblia, comun, errores } = es;
-const { descarga } = biblia;
+const { descarga, traducciones } = biblia;
+const UNA = 'Traducción t1';
+const de = (clave: string, nombre: string) => `${clave}: ${nombre}`;
+const DESCARGAR = de(descarga.descargar, UNA);
+/** Solo está en las que ya han llegado enteras. */
+const QUITAR = de(descarga.quitar, UNA);
 
 const mockPeticion = jest.fn();
 jest.mock('@shared/services/supabase/rest', () => ({
@@ -163,35 +174,49 @@ const textosGuardados = async (id = 't1') =>
   (await sincronizacion.almacen.listarDescargas(`bible_verses:${id}`)).length;
 const progreso = () => screen.getByRole('progressbar').props.accessibilityValue.now;
 
-async function descargar(nombre = 'Traducción t1'): Promise<void> {
-  await pulsar(nombre);
-  await pulsar(descarga.descargar);
+/** «En pausa 1 de 3 libros». */
+const vaPor = (libros: number, como: 'enMarcha' | 'enPausa' | 'fallida' | 'esperaWifi') =>
+  `${descarga[como]} ${libros} de 3 libros`;
+/** Desde los libros, a la lista de traducciones. */
+const irALaLista = () => pulsar(biblia.traducciones.cambiar.replace('{{nombre}}', UNA));
+const entera = (nombre = UNA) =>
+  screen.findByRole('button', { name: de(descarga.quitar, nombre) }, { timeout: 3_000 });
+async function descargar(): Promise<void> {
+  await irALaLista();
+  await pulsar(DESCARGAR);
 }
 async function yaDescargada(): Promise<void> {
   const { unmount } = montar();
   await descargar();
-  await screen.findByRole('button', { name: descarga.entera });
+  await entera();
   unmount();
   mockPeticion.mockClear();
 }
 
 describe('ofrecerla', () => {
-  it('se ofrece encima de los libros, y con un toque queda en el teléfono', async () => {
+  it('está en la lista de traducciones, y con un toque queda en el teléfono', async () => {
     montar();
-    await descargar();
+    await irALaLista();
+    expect(await screen.findByText(traducciones.paraDescargar)).toBeTruthy();
+    expect(screen.getByText(traducciones.enUsoConConexion)).toBeTruthy();
+    await pulsar(DESCARGAR);
 
-    expect(await screen.findByRole('button', { name: descarga.entera })).toBeTruthy();
+    expect(await entera()).toBeTruthy();
     expect(await textosGuardados()).toBe(4);
-    expect(boton(descarga.descargar)).toBeNull();
+    expect(boton(DESCARGAR)).toBeNull();
+    expect(screen.getByText(traducciones.enElTelefono)).toBeTruthy();
+    expect(screen.getByText(traducciones.enUso)).toBeTruthy();
+    for (const malos of [sinNombre, sinRol, demasiadoPequenos]) {
+      expect(malos(interactivosDe(screen.UNSAFE_root))).toEqual([]);
+    }
   });
 
-  it('si su licencia no lo permite, no se menciona', async () => {
+  it('si su licencia no lo permite, no se ofrece y se dice que hace falta conexión', async () => {
     fuera.traducciones = [traduccion('t1', { offline_available: false })];
     montar();
-    await pulsar('Traducción t1');
-
-    expect(await screen.findByRole('button', { name: 'Libro RUT' })).toBeTruthy();
-    expect(screen.queryByText(descarga.descargar)).toBeNull();
+    await irALaLista();
+    expect(await screen.findByText(traducciones.conConexion)).toBeTruthy();
+    expect(boton(DESCARGAR)).toBeNull();
   });
 
   it('no se baja nada sin pedirlo', async () => {
@@ -201,11 +226,26 @@ describe('ofrecerla', () => {
         <BibliaContenedor />
       </>,
     );
-    await pulsar('Traducción t1');
-    await screen.findByRole('button', { name: descarga.descargar });
+    await irALaLista();
+    await screen.findByRole('button', { name: DESCARGAR });
     await unRato();
 
     expect(pedidos('bible_verses')).toBe(0);
+  });
+
+  it('descargar una no la pone a leer', async () => {
+    fuera.traducciones = [traduccion('t1'), traduccion('t2')];
+    montar();
+    await irALaLista();
+    await pulsar(de(descarga.descargar, 'Traducción t2'));
+    await entera('Traducción t2');
+    expect(screen.getByText(traducciones.sinConexion)).toBeTruthy();
+    expect(
+      screen
+        .getAllByRole('radio')
+        .filter(({ props }) => props.accessibilityState.checked)
+        .map(({ props }) => props.accessibilityLabel),
+    ).toEqual([UNA]);
   });
 });
 
@@ -215,11 +255,12 @@ describe('mientras llega', () => {
     montar();
     await descargar();
 
-    expect(await screen.findByText('1 de 3 libros')).toBeTruthy();
-    expect(screen.getByText(descarga.enMarcha)).toBeTruthy();
+    expect(await screen.findByText(vaPor(1, 'enMarcha'))).toBeTruthy();
+    expect(screen.getByText(descarga.enMarchaNota)).toBeTruthy();
     // La mitad de los capítulos, aunque sea un tercio de los libros.
     expect(progreso()).toBe(50);
 
+    await pulsar(comun.volver);
     await pulsar('Libro RUT');
     await pulsar('Capítulo 2');
     expect(await screen.findByText(/Ejemplo t1 RUT 2/)).toBeTruthy();
@@ -227,15 +268,17 @@ describe('mientras llega', () => {
     expect(pedidos('chapter_number=eq.2')).toBe(0);
 
     await act(async () => soltar());
-    await pulsar(biblia.volverALibros);
-    expect(await screen.findByRole('button', { name: descarga.entera })).toBeTruthy();
+    await pulsar(comun.volver);
+    await pulsar(comun.volver);
+    await irALaLista();
+    expect(await entera()).toBeTruthy();
   });
 
   it('sigue aunque se salga de la Biblia', async () => {
     const soltar = retener('OBA');
     const { unmount } = montar();
     await descargar();
-    await screen.findByText('1 de 3 libros');
+    await screen.findByText(vaPor(1, 'enMarcha'));
     unmount();
 
     montar(<BibliaAlDia />);
@@ -251,7 +294,7 @@ describe('mientras llega', () => {
       </>,
     );
     await descargar();
-    await screen.findByRole('button', { name: descarga.entera });
+    await entera();
 
     expect(pedidos('bible_verses')).toBe(3);
   });
@@ -260,16 +303,17 @@ describe('mientras llega', () => {
     const soltar = retener('OBA');
     montar();
     await descargar();
-    await screen.findByText('1 de 3 libros');
+    await screen.findByText(vaPor(1, 'enMarcha'));
 
     await pulsar(descarga.cancelar);
     expect(screen.getByText(descarga.preguntaCancelar)).toBeTruthy();
     await pulsar(descarga.cancelarNo);
-    expect(screen.getByText(descarga.enMarcha)).toBeTruthy();
+    expect(screen.queryByText(descarga.preguntaCancelar)).toBeNull();
+    expect(screen.getByText(vaPor(1, 'enMarcha'))).toBeTruthy();
 
     await pulsar(descarga.cancelar);
     await pulsar(descarga.cancelarSi);
-    expect(await screen.findByRole('button', { name: descarga.descargar })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: DESCARGAR })).toBeTruthy();
     // Lo que estaba llegando ya no se guarda.
     await act(async () => soltar());
     await unRato();
@@ -277,15 +321,15 @@ describe('mientras llega', () => {
     expect(await sincronizacion.almacen.listarDescargas('bible_translations')).toEqual([]);
 
     // Y si se cambia de idea, se puede volver a pedir.
-    await pulsar(descarga.descargar);
-    expect(await screen.findByRole('button', { name: descarga.entera })).toBeTruthy();
+    await pulsar(DESCARGAR);
+    expect(await entera()).toBeTruthy();
   });
 
   it('un libro que llega justo al cancelar no la trae de vuelta', async () => {
     const soltar = retener('OBA');
     montar();
     await descargar();
-    await screen.findByText('1 de 3 libros');
+    await screen.findByText(vaPor(1, 'enMarcha'));
     const { almacen } = sincronizacion;
     const deVerdad = almacen.quitarDescargas.bind(almacen);
     jest.spyOn(almacen, 'quitarDescargas').mockImplementationOnce(async (cuales) => {
@@ -296,7 +340,7 @@ describe('mientras llega', () => {
     await pulsar(descarga.cancelar);
     await pulsar(descarga.cancelarSi);
 
-    expect(await screen.findByRole('button', { name: descarga.descargar })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: DESCARGAR })).toBeTruthy();
     expect(await textosGuardados()).toBe(0);
     expect(await almacen.listarDescargas('bible_translations')).toEqual([]);
   });
@@ -305,11 +349,11 @@ describe('mientras llega', () => {
     const soltar = retener('OBA');
     montar();
     await descargar();
-    await screen.findByText('1 de 3 libros');
+    await screen.findByText(vaPor(1, 'enMarcha'));
     await pulsar(descarga.cancelar);
     await act(async () => soltar());
 
-    expect(await screen.findByRole('button', { name: descarga.entera })).toBeTruthy();
+    expect(await entera()).toBeTruthy();
     expect(screen.queryByText(descarga.preguntaQuitar)).toBeNull();
   });
 
@@ -317,14 +361,14 @@ describe('mientras llega', () => {
     fuera.traducciones = [traduccion('t1'), traduccion('t2')];
     const soltar = retener('OBA');
     montar();
-    await descargar('Traducción t1');
-    await screen.findByText('1 de 3 libros');
-    await pulsar(comun.volver);
-    await descargar('Traducción t2');
-    await screen.findByText('0 de 3 libros');
+    await descargar();
+    await screen.findByText(vaPor(1, 'enMarcha'));
+    await pulsar(de(descarga.descargar, 'Traducción t2'));
+    await screen.findByText(vaPor(0, 'enMarcha'));
     await act(async () => soltar());
 
-    expect(await screen.findByRole('button', { name: descarga.entera })).toBeTruthy();
+    expect(await entera()).toBeTruthy();
+    expect(await entera('Traducción t2')).toBeTruthy();
     expect(await textosGuardados('t1')).toBe(4);
     expect(await textosGuardados('t2')).toBe(4);
   });
@@ -337,75 +381,72 @@ describe('si se corta', () => {
     const soltar = retener('OBA');
     montar();
     await descargar();
-    await screen.findByText('1 de 3 libros');
+    await screen.findByText(vaPor(1, 'enMarcha'));
     fuera.hayRed = false;
     await act(async () => soltar());
 
-    expect(await screen.findByText(descarga.enPausa)).toBeTruthy();
-    expect(screen.getByText('1 de 3 libros')).toBeTruthy();
-    expect(screen.queryByText(descarga.sinSitio)).toBeNull();
+    expect(await screen.findByText(vaPor(1, 'enPausa'))).toBeTruthy();
+    expect(screen.getByText(descarga.enPausaNota)).toBeTruthy();
 
     mockPeticion.mockClear();
     fuera.hayRed = true;
-    expect(await screen.findByRole('button', { name: descarga.entera })).toBeTruthy();
+    expect(await entera()).toBeTruthy();
     expect(pedidos('book_code=eq.RUT')).toBe(0);
   });
 
   it('se puede pedir que siga ya', async () => {
     montar();
-    await pulsar('Traducción t1');
-    await screen.findByRole('button', { name: descarga.descargar });
+    await irALaLista();
+    await screen.findByRole('button', { name: DESCARGAR });
     fuera.hayRed = false;
     // Pedirla sin red también vale.
-    await pulsar(descarga.descargar);
-    expect(await screen.findByText(descarga.enPausa)).toBeTruthy();
-    expect(screen.getByText('0 de 3 libros')).toBeTruthy();
+    await pulsar(DESCARGAR);
+    expect(await screen.findByText(vaPor(0, 'enPausa'))).toBeTruthy();
 
     fuera.hayRed = true;
     await pulsar(descarga.seguir);
-    expect(await screen.findByRole('button', { name: descarga.entera })).toBeTruthy();
+    expect(await entera()).toBeTruthy();
   });
 
   it('un tropiezo de un momento ni se nota', async () => {
-    mockPeticion.mockImplementation(contestar);
     montar();
-    await pulsar('Traducción t1');
-    await screen.findByRole('button', { name: descarga.descargar });
+    await irALaLista();
+    await screen.findByRole('button', { name: DESCARGAR });
     mockPeticion.mockRejectedValueOnce(sinRed());
-    await pulsar(descarga.descargar);
+    await pulsar(DESCARGAR);
 
-    expect(await screen.findByRole('button', { name: descarga.entera })).toBeTruthy();
-    expect(screen.queryByText(descarga.enPausa)).toBeNull();
+    expect(await entera()).toBeTruthy();
+    expect(screen.queryByText(descarga.enPausaNota)).toBeNull();
   });
 
   it('al abrir la aplicación otra vez sigue sin que nadie lo pida', async () => {
     const soltar = retener('OBA');
     const { unmount } = montar();
     await descargar();
-    await screen.findByText('1 de 3 libros');
+    await screen.findByText(vaPor(1, 'enMarcha'));
     unmount();
     soltar();
 
     montar();
-    await pulsar('Traducción t1');
-    expect(await screen.findByRole('button', { name: descarga.entera })).toBeTruthy();
+    await irALaLista();
+    expect(await entera()).toBeTruthy();
     expect(pedidos('book_code=eq.RUT')).toBe(1);
   });
 
   it('sin sitio en el teléfono lo dice, y no insiste sola', async () => {
     jest.replaceProperty(configuracion.descargas, 'insistirMs', 20);
     montar();
-    await pulsar('Traducción t1');
-    await screen.findByRole('button', { name: descarga.descargar });
+    await irALaLista();
+    await screen.findByRole('button', { name: DESCARGAR });
     const { almacen } = sincronizacion;
     const deVerdad = almacen.guardarDescargas.bind(almacen);
     const lleno = jest.spyOn(almacen, 'guardarDescargas').mockImplementation(async (varias) => {
       if (varias.length > 1) throw new Error('SQLITE_FULL: database or disk is full');
       return deVerdad(varias);
     });
-    await pulsar(descarga.descargar);
+    await pulsar(DESCARGAR);
 
-    expect(await screen.findByText(descarga.fallida)).toBeTruthy();
+    expect(await screen.findByText(vaPor(0, 'fallida'))).toBeTruthy();
     expect(screen.getByText(descarga.sinSitio)).toBeTruthy();
     // Volvería a bajar lo mismo, una y otra vez, para nada.
     const pedidas = mockPeticion.mock.calls.length;
@@ -414,13 +455,13 @@ describe('si se corta', () => {
 
     lleno.mockRestore();
     await pulsar(descarga.seguir);
-    expect(await screen.findByRole('button', { name: descarga.entera })).toBeTruthy();
+    expect(await entera()).toBeTruthy();
   });
 
   it('abierta sin conexión no hay sesión todavía: espera, y no manda a entrar otra vez', async () => {
     montar();
-    await pulsar('Traducción t1');
-    await screen.findByRole('button', { name: descarga.descargar });
+    await irALaLista();
+    await screen.findByRole('button', { name: DESCARGAR });
     mockPeticion.mockRejectedValue(
       new ErrorApp({
         codigo: 'SIN_SESION',
@@ -429,9 +470,9 @@ describe('si se corta', () => {
         puedeReintentarse: false,
       }),
     );
-    await pulsar(descarga.descargar);
+    await pulsar(DESCARGAR);
 
-    expect(await screen.findByText(descarga.enPausa)).toBeTruthy();
+    expect(await screen.findByText(vaPor(0, 'enPausa'))).toBeTruthy();
     expect(screen.queryByText(errores.autenticacion)).toBeNull();
   });
 });
@@ -453,7 +494,8 @@ describe('cuándo no se usa la red', () => {
     montar();
     await descargar();
 
-    expect(await screen.findByText(descarga.esperaWifi)).toBeTruthy();
+    expect(await screen.findByText(vaPor(0, 'esperaWifi'))).toBeTruthy();
+    expect(screen.getByText(descarga.esperaWifiNota)).toBeTruthy();
     await unRato();
     expect(pedidos('bible_verses')).toBe(0);
     expect(boton(descarga.seguir)).toBeNull();
@@ -464,7 +506,7 @@ describe('cuándo no se usa la red', () => {
     montar();
     await descargar();
 
-    expect(await screen.findByRole('button', { name: descarga.entera })).toBeTruthy();
+    expect(await entera()).toBeTruthy();
   });
 
   it('con la copia en la nube apagada también: no es contenido suyo', async () => {
@@ -472,7 +514,7 @@ describe('cuándo no se usa la red', () => {
     montar();
     await descargar();
 
-    expect(await screen.findByRole('button', { name: descarga.entera })).toBeTruthy();
+    expect(await entera()).toBeTruthy();
   });
 
   it('mientras no se sepa qué red quiere usar, no empieza', async () => {
@@ -489,7 +531,7 @@ describe('cuándo no se usa la red', () => {
       </ProveedorSincronizacion>,
     );
     await descargar();
-    await screen.findByText('0 de 3 libros');
+    await screen.findByText(/0 de 3 libros/);
     await unRato();
 
     expect(pedidos('bible_verses')).toBe(0);
@@ -499,7 +541,7 @@ describe('cuándo no se usa la red', () => {
     const soltar = retener('OBA');
     montar();
     await descargar();
-    await screen.findByText('1 de 3 libros');
+    await screen.findByText(vaPor(1, 'enMarcha'));
     act(() => useEstadoSesion.getState().bloquear());
     await act(async () => soltar());
     await unRato();
@@ -508,22 +550,20 @@ describe('cuándo no se usa la red', () => {
     act(() =>
       useEstadoSesion.getState().abrirSesion({ id: USUARIO, correo: 'a@ejemplo.invalid' }, 'd-1'),
     );
-    expect(await screen.findByRole('button', { name: descarga.entera })).toBeTruthy();
+    await waitFor(async () => expect(await textosGuardados()).toBe(4));
   });
 });
 
 describe('sin conexión', () => {
-  it('se elige, se busca el libro y se lee', async () => {
+  it('se busca el libro, se lee y se pasa al siguiente', async () => {
     await yaDescargada();
     fuera.hayRed = false;
     montar();
 
-    await pulsar('Traducción t1');
     await pulsar('Libro RUT');
     await pulsar('Capítulo 2');
     expect(await screen.findByText(/Ejemplo t1 RUT 2/)).toBeTruthy();
-    // Y se pasa al siguiente.
-    await pulsar('Libro OBA 1');
+    await pulsar(`${biblia.capituloSiguiente}: Libro OBA 1`);
     expect(await screen.findByText(/Ejemplo t1 OBA 1/)).toBeTruthy();
   });
 
@@ -532,7 +572,6 @@ describe('sin conexión', () => {
     mockPeticion.mockImplementation(() => new Promise(() => undefined));
     montar();
 
-    await pulsar('Traducción t1');
     expect(await screen.findByRole('button', { name: 'Libro RUT' })).toBeTruthy();
     expect(screen.queryByText(biblia.cargandoLibros)).toBeNull();
   });
@@ -541,12 +580,12 @@ describe('sin conexión', () => {
     await yaDescargada();
     fuera.hayRed = false;
     montar();
+    await irALaLista();
     expect(await screen.findByText(descarga.soloLasDescargadas)).toBeTruthy();
-    expect(screen.queryByText(biblia.librosSinConexion)).toBeNull();
 
     Object.assign(fuera, { hayRed: true, traducciones: [traduccion('t1'), traduccion('t2')] });
     await pulsar(comun.reintentar);
-    expect(await screen.findByRole('button', { name: 'Traducción t2' })).toBeTruthy();
+    expect(await screen.findByRole('radio', { name: 'Traducción t2' })).toBeTruthy();
     expect(screen.queryByText(descarga.soloLasDescargadas)).toBeNull();
   });
 
@@ -554,23 +593,26 @@ describe('sin conexión', () => {
     await yaDescargada();
     fuera.hayRed = false;
     montar();
-    await pulsar('Traducción t1');
     await pulsar('Libro RUT');
     await pulsar('Capítulo 1');
     const versiculo = await screen.findByText(/Ejemplo t1 RUT 1/);
     await act(async () => void fireEvent.press(versiculo));
     await pulsar(biblia.marcas.estilos.verde);
-    await pulsar(biblia.volverALibros);
-    await pulsar(biblia.subrayados.titulo);
+    await pulsar(comun.volver);
+    await pulsar(comun.volver);
+    await act(async () =>
+      fireEvent.press(
+        await screen.findByRole('button', { name: new RegExp(biblia.guardado.titulo) }),
+      ),
+    );
 
     expect(await screen.findByText(/Ejemplo t1 RUT 1/)).toBeTruthy();
-    expect(screen.queryByText(biblia.marcas.sinTexto)).toBeNull();
+    expect(screen.queryByText(biblia.guardado.sinTexto)).toBeNull();
   });
 
   it('con conexión tampoco se pide lo que ya está', async () => {
     await yaDescargada();
     montar();
-    await pulsar('Traducción t1');
     await pulsar('Libro RUT');
     await pulsar('Capítulo 2');
     await screen.findByText(/Ejemplo t1 RUT 2/);
@@ -584,16 +626,16 @@ describe('quitarla', () => {
   it('pregunta antes, y se puede dejar', async () => {
     await yaDescargada();
     montar();
-    await pulsar('Traducción t1');
-    await pulsar(descarga.entera);
+    await irALaLista();
+    await pulsar(QUITAR);
     expect(screen.getByText(descarga.preguntaQuitar)).toBeTruthy();
     await pulsar(descarga.dejarla);
     expect(screen.queryByText(descarga.preguntaQuitar)).toBeNull();
     expect(await textosGuardados()).toBe(4);
 
-    await pulsar(descarga.entera);
-    await pulsar(descarga.quitar);
-    expect(await screen.findByRole('button', { name: descarga.descargar })).toBeTruthy();
+    await pulsar(QUITAR);
+    await pulsar(descarga.quitarSi);
+    expect(await screen.findByRole('button', { name: DESCARGAR })).toBeTruthy();
     expect(await textosGuardados()).toBe(0);
   });
 
@@ -608,23 +650,14 @@ describe('quitarla', () => {
       </QueryClientProvider>,
     );
     await descargar();
-    await pulsar(descarga.entera);
-    await pulsar(descarga.quitar);
-    await pulsar(descarga.descargar);
+    await pulsar(QUITAR);
+    await pulsar(descarga.quitarSi);
+    await pulsar(DESCARGAR);
 
-    expect(await screen.findByRole('button', { name: descarga.entera })).toBeTruthy();
+    expect(await entera()).toBeTruthy();
     expect(await textosGuardados()).toBe(4);
     screen.unmount();
     cliente.clear();
-  });
-
-  it('en la lista de traducciones se ve cuál está en el teléfono', async () => {
-    fuera.traducciones = [traduccion('t1'), traduccion('t2')];
-    await yaDescargada();
-    montar();
-    await screen.findByRole('button', { name: 'Traducción t2' });
-
-    expect(screen.getAllByText(descarga.entera)).toHaveLength(1);
   });
 });
 
@@ -636,7 +669,7 @@ describe('si dejan de permitirla', () => {
     await new Promise((listo) => setTimeout(listo, 5));
     montar();
 
-    const aviso = descarga.retirada.replace('{{nombre}}', 'Traducción t1');
+    const aviso = descarga.retirada.replace('{{nombre}}', UNA);
     expect(await screen.findByText(aviso)).toBeTruthy();
     expect(await textosGuardados()).toBe(0);
 
@@ -644,46 +677,45 @@ describe('si dejan de permitirla', () => {
     await esperarQueSeVaya(() => screen.queryByText(aviso));
     expect(await sincronizacion.almacen.listarDescargas('bible_translations')).toEqual([]);
     // Con conexión se sigue leyendo.
-    await pulsar('Traducción t1');
     expect(await screen.findByRole('button', { name: 'Libro RUT' })).toBeTruthy();
-    expect(screen.queryByText(descarga.descargar)).toBeNull();
+    await irALaLista();
+    expect(await screen.findByText(traducciones.conConexion)).toBeTruthy();
   });
 });
 
 describe('lo que se pulsa y no sale', () => {
   it('no se ha podido anotar: se dice, y al irse a otra cosa no se arrastra', async () => {
-    fuera.traducciones = [traduccion('t1'), traduccion('t2')];
     montar();
-    await pulsar('Traducción t1');
-    await screen.findByRole('button', { name: descarga.descargar });
+    await irALaLista();
+    await screen.findByRole('button', { name: DESCARGAR });
     jest
       .spyOn(sincronizacion.almacen, 'guardarDescargas')
       .mockRejectedValueOnce(new Error('SQLITE_FULL'));
-    await pulsar(descarga.descargar);
+    await pulsar(DESCARGAR);
     expect(await screen.findByText(errores.cambio)).toBeTruthy();
-    expect(boton(descarga.descargar)).toBeTruthy();
+    expect(boton(DESCARGAR)).toBeTruthy();
 
     await pulsar(comun.volver);
-    await pulsar('Traducción t2');
-    await screen.findByRole('button', { name: descarga.descargar });
+    await irALaLista();
+    await screen.findByRole('button', { name: DESCARGAR });
     expect(screen.queryByText(errores.cambio)).toBeNull();
   });
 
   it('no se ha podido quitar: sigue aquí, y se puede repetir', async () => {
     await yaDescargada();
     montar();
-    await pulsar('Traducción t1');
+    await irALaLista();
     jest
       .spyOn(sincronizacion.almacen, 'quitarDescargas')
       .mockRejectedValueOnce(new Error('SQLITE_IOERR'));
-    await pulsar(descarga.entera);
-    await pulsar(descarga.quitar);
+    await pulsar(QUITAR);
+    await pulsar(descarga.quitarSi);
     expect(await screen.findByText(errores.cambio)).toBeTruthy();
     expect(await textosGuardados()).toBe(4);
 
-    await pulsar(descarga.entera);
-    await pulsar(descarga.quitar);
-    expect(await screen.findByRole('button', { name: descarga.descargar })).toBeTruthy();
+    await pulsar(QUITAR);
+    await pulsar(descarga.quitarSi);
+    expect(await screen.findByRole('button', { name: DESCARGAR })).toBeTruthy();
     expect(screen.queryByText(errores.cambio)).toBeNull();
   });
 });
