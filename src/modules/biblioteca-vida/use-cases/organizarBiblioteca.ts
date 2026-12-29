@@ -14,10 +14,12 @@ import { generarUuidDesde } from '@shared/services/crypto/aleatoriedad';
 
 import {
   resumir,
+  TEMAS,
   type Aportacion,
   type ElementoBiblioteca,
   type FuenteBiblioteca,
   type Origen,
+  type Tema,
 } from '../models/biblioteca';
 import type {
   LecturaBiblioteca,
@@ -25,24 +27,38 @@ import type {
 } from '../repositories/repositorioBiblioteca';
 import { clasificar } from './clasificador';
 
-const TIPO_DEL_ORIGINAL: Record<Origen, TipoContenido> = {
+/** Dónde vive cada original: a él lleva su ficha. */
+export const TIPO_DEL_ORIGINAL = {
   diario: 'journal_entries',
   oracion: 'prayers',
   habito: 'habits',
   notaBiblica: 'bible_notes',
-};
+} as const satisfies Record<Origen, TipoContenido>;
 
-/** Los originales de los que se puede enseñar algo: ni borrados ni en el Arca. */
-export async function originalesALaVista(almacen: AlmacenLocal): Promise<ReadonlySet<string>> {
+/** De los que se hace ficha. De los otros dos, todavía ninguna. */
+const SE_ORGANIZAN: readonly TipoContenido[] = [
+  TIPO_DEL_ORIGINAL.diario,
+  TIPO_DEL_ORIGINAL.oracion,
+];
+
+/** Los originales de los que se puede enseñar algo, y de qué son: ni borrados ni en el Arca. */
+export async function originalesALaVista(
+  almacen: AlmacenLocal,
+): Promise<ReadonlyMap<string, string>> {
   const registros = await Promise.all(
     Object.values(TIPO_DEL_ORIGINAL).map((tipo) => almacen.listar(tipo)),
   );
-  return new Set(
+  return new Map(
     registros
       .flat()
       .filter((registro) => registro.metadatos.is_ark_protected !== true)
-      .map((registro) => registro.id),
+      .map(({ id, tipoEntidad }) => [id, tipoEntidad]),
   );
+}
+
+export interface BibliotecaALaVista extends LecturaBiblioteca {
+  /** Lo escrito que todavía no tiene su ficha. */
+  readonly porOrganizar: number;
 }
 
 /**
@@ -53,10 +69,29 @@ export async function originalesALaVista(almacen: AlmacenLocal): Promise<Readonl
  */
 export async function listarBiblioteca(
   repositorio: RepositorioBiblioteca,
-  aLaVista: ReadonlySet<string>,
-): Promise<LecturaBiblioteca> {
+  aLaVista: ReadonlyMap<string, string>,
+): Promise<BibliotecaALaVista> {
   const { elementos, ilegibles } = await repositorio.listar();
-  return { elementos: elementos.filter(({ origenId }) => aLaVista.has(origenId)), ilegibles };
+  const conFicha = new Set(elementos.map(({ origenId }) => origenId));
+  return {
+    elementos: elementos.filter(({ origenId }) => aLaVista.has(origenId)),
+    ilegibles,
+    porOrganizar: [...aLaVista].filter(
+      ([id, tipo]) => (SE_ORGANIZAN as readonly string[]).includes(tipo) && !conFicha.has(id),
+    ).length,
+  };
+}
+
+export interface TemaConTextos {
+  readonly tema: Tema;
+  readonly cuantos: number;
+}
+
+/** De qué se ha escrito, y cuánto. Primero de lo que más; de lo que no hay nada, nada. */
+export function temasConTextos(elementos: readonly ElementoBiblioteca[]): readonly TemaConTextos[] {
+  return TEMAS.map((tema) => ({ tema, cuantos: filtrarPorTema(elementos, tema).length }))
+    .filter(({ cuantos }) => cuantos > 0)
+    .sort((a, b) => b.cuantos - a.cuantos);
 }
 
 /** Identificador estable de la ficha de un registro. */
@@ -117,8 +152,8 @@ export async function organizar(
 /** Filtra por tema. Sin tema devuelve todo, en su orden cronológico. */
 export function filtrarPorTema(
   elementos: readonly ElementoBiblioteca[],
-  tema: string | null,
+  tema: Tema | null,
 ): readonly ElementoBiblioteca[] {
   if (tema === null) return elementos;
-  return elementos.filter((elemento) => (elemento.temas as readonly string[]).includes(tema));
+  return elementos.filter(({ temas }) => temas.includes(tema));
 }

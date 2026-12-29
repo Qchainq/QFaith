@@ -113,7 +113,12 @@ export interface PropsPantallaBase {
   readonly enHoja?: boolean;
   readonly sinPestanas?: boolean;
   /** Un dibujo en la cabecera. Con él, se desplaza con lo demás: ocupa demasiado. */
-  readonly dibujo?: { readonly alto: number; readonly pintado: ReactNode };
+  readonly dibujo?: {
+    readonly alto: number;
+    readonly pintado: ReactNode;
+    /** Lo que deja a su izquierda para lo escrito, en puntos. */
+    readonly libre?: number;
+  };
   /**
    * Una cabecera suya, en vez de la del módulo. También se va con lo demás. `color` es el
    * de su borde de arriba: con él sigue detrás de la hora, y al tirar de la lista.
@@ -292,6 +297,7 @@ export function PantallaBase({
         bajo={bajoElTitulo}
         dibujo={dibujo?.pintado}
         {...(dibujo === undefined ? {} : { altoMinimo: dibujo.alto })}
+        {...(dibujo?.libre === undefined ? {} : { anchoLibre: dibujo.libre })}
         junto={junto}
         conOla={tema.conOla && dibujo === undefined}
         compacta={compacta}

@@ -125,8 +125,10 @@ export function crearRepositorioSermones(dependencias: DependenciasRepositorioSe
     const existente = borrador.id === undefined ? null : await obtenerNota(borrador.id);
 
     const contenido = esquemaContenidoNota.parse({
+      titulo: borrador.titulo,
       texto: borrador.texto,
       destacados: borrador.destacados,
+      pasajes: borrador.pasajes,
     });
 
     const registro = await motor.registrarCambioLocal({

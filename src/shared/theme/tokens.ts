@@ -450,6 +450,9 @@ export const escena = {
     honda: '#163A72',
     hondaLuz: '#24518F',
     brillo: '#A9C6F2',
+    /** El círculo claro de detrás, y la sombra que dejan en la loma. */
+    halo: '#FFDA89',
+    sombra: '#B87D1D',
   },
   iglesia: { pared: '#FEF4EA', sombra: '#F2CAB6', techo: '#7B2B14', copa: '#6E8240' },
   sobre: BLANCO,
@@ -489,6 +492,8 @@ export const tipografia = {
     // Source Serif 4 para titulares y para lo que se lee despacio. Nunca una tercera.
     titular: 'Source Serif 4',
   },
+  /** En grande, esta letra pide ir más junta. Solo la de los titulares. */
+  entreLetras: { portada: -0.9, tituloPrincipal: -0.75, tituloSecundario: -0.4 },
   escala: {
     /** El de una bienvenida: solo, en medio de la pantalla. */
     portada: { tamano: 38, alturaLinea: 46, peso: '600' },

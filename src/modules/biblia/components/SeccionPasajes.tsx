@@ -23,14 +23,21 @@ export interface PropsSeccionPasajes {
   readonly escritos: PasajesEnFormulario;
   readonly alCambiar: (cambio: { pasajes?: Referencia[]; pasaje?: string }) => void;
   readonly alLeer?: ((pasaje: Referencia) => void) | undefined;
+  /** Se acaba de pedir añadir uno: se empieza ya por escribirlo. */
+  readonly escribiendo?: boolean;
 }
 
-export function SeccionPasajes({ escritos, alCambiar, alLeer }: PropsSeccionPasajes) {
+export function SeccionPasajes({
+  escritos,
+  alCambiar,
+  alLeer,
+  escribiendo = false,
+}: PropsSeccionPasajes) {
   const { t } = useTranslation();
   const { espaciado } = useTema();
   const { pasajes, pasaje } = escritos;
   // Lo que se dejó a medio escribir se ve al volver.
-  const [abierto, setAbierto] = useState(pasaje !== '');
+  const [abierto, setAbierto] = useState(escribiendo || pasaje !== '');
   const posibles = pasajesPorAnadir(t, escritos);
   const anadir = (uno: Referencia): void => {
     alCambiar({ pasajes: [...pasajes, uno], pasaje: '' });

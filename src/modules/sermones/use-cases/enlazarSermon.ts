@@ -2,10 +2,9 @@
 //
 // Para quien escribe, un sermón es lo que escuchó. Si lo publicó su iglesia, es ese; si no,
 // es la nota que tomó. Las notas de uno publicado no salen aparte: serían el mismo dos veces.
-import { rotuloDe } from '@shared/services/contenido/describirContenido';
 import type { SermonEnlazado } from '@shared/services/contenido/sermonEnlazado';
 
-import type { NotaSermon, Sermon } from '../models/sermon';
+import { rotuloDeNota, type NotaSermon, type Sermon } from '../models/sermon';
 import { sueltas } from './gestionSermones';
 
 export interface SermonQueEnlazar {
@@ -16,9 +15,6 @@ export interface SermonQueEnlazar {
   readonly de: string | null;
   readonly fecha: string | null;
 }
-
-const rotuloDeNota = ({ texto }: NotaSermon): string =>
-  rotuloDe({ titulo: '', texto, protegida: false }) ?? '';
 
 /** Los más recientes primero. De los que no se sabe cuándo fueron, al final. */
 export function sermonesQueEnlazar(

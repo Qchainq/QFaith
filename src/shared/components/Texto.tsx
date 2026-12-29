@@ -41,6 +41,9 @@ export function Texto({
     fontWeight: escala.peso,
     color: colorPorTono[tono],
     fontFamily: serif ? tipografia.familias.titular : tipografia.familias.texto,
+    ...(serif && nivel in tipografia.entreLetras
+      ? { letterSpacing: tipografia.entreLetras[nivel as keyof typeof tipografia.entreLetras] }
+      : {}),
   };
 
   return <TextoNativo {...resto} style={[estiloBase, style]} />;

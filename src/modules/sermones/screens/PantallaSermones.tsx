@@ -1,8 +1,7 @@
 // Sermones y notas. Pantalla pura.
 //
-// El aviso de que las notas son privadas va arriba y siempre visible: es lo
-// que permite escribir con libertad durante una predicación, y quien no lo
-// sepa no lo hará.
+// Quién puede leer las notas va arriba y siempre a la vista: es lo que permite escribir con
+// libertad durante una predicación, y quien no lo sepa no lo hará.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -10,31 +9,33 @@ import { View } from 'react-native';
 import { Aviso } from '@shared/components/Aviso';
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { Boton } from '@shared/components/Boton';
+import { CajaPunteada } from '@shared/components/CajaPunteada';
 import { Casilla } from '@shared/components/Casilla';
 import { Desplazable } from '@shared/components/Desplazable';
-import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
-import { Superficie } from '@shared/components/Superficie';
-import { Texto } from '@shared/components/Texto';
 import type { Sitio } from '@shared/components/sitio';
 import type { CargaFallida } from '@shared/errores/fallos';
-import { useFechaLegible } from '@shared/i18n/useFechaLegible';
+import { diaDe, diaDeLaSemanaLegible, fechaBreve } from '@shared/i18n/fechas';
 import type { Referencia } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import { PasajesDelSermon } from '../components/PasajesDelSermon';
-import type { AccionSermon, NotaSermon } from '../models/sermon';
+import { TarjetaDeSermon } from '../components/TarjetaDeSermon';
+import { useCuandoEs } from '../hooks/useCuandoEs';
+import { rotuloDeNota, type AccionSermon, type NotaSermon } from '../models/sermon';
 import type { SermonConNotas } from '../use-cases/gestionSermones';
 
 export interface PropsPantallaSermones {
   readonly sermones: readonly SermonConNotas[];
-  readonly notasSueltas: readonly NotaSermon[];
+  readonly notas: readonly NotaSermon[];
+  /** Por hacer. */
   readonly acciones: readonly AccionSermon[];
-  /** Lo que ya se hizo. Se enseña si se pide. */
-  readonly hechas: readonly AccionSermon[];
+  /** Lo de esta semana, con lo pendiente. */
+  readonly recientes: readonly AccionSermon[];
+  /** Lo que se hizo antes. Se enseña si se pide. */
+  readonly anteriores: readonly AccionSermon[];
   readonly ilegibles: number;
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
@@ -51,13 +52,17 @@ export interface PropsPantallaSermones {
   readonly alAlternarHecha: (id: string) => void;
   /** Abre un pasaje en la Biblia. */
   readonly alLeer?: ((pasaje: Referencia) => void) | undefined;
+  readonly alBuscar?: (() => void) | undefined;
 }
+
+const DE_UNA_VEZ = 5;
 
 export function PantallaSermones({
   sermones,
-  notasSueltas,
+  notas,
   acciones,
-  hechas,
+  recientes,
+  anteriores,
   ilegibles,
   fallo = null,
   sinSermones = null,
@@ -70,134 +75,147 @@ export function PantallaSermones({
   alAbrirAccion,
   alAlternarHecha,
   alLeer,
+  alBuscar,
 }: PropsPantallaSermones) {
-  const { t } = useTranslation();
-  const tema = useTema();
-  const legible = useFechaLegible();
-  const [conHechas, setConHechas] = useState(false);
+  const { t, i18n } = useTranslation();
+  const { espaciado } = useTema();
+  const cuandoEs = useCuandoEs();
+  const [conAnteriores, setConAnteriores] = useState(false);
+  const [cuantas, setCuantas] = useState(DE_UNA_VEZ);
 
-  if (cargando) {
-    return <PantallaBase titulo={t('sermones.titulo')} mensajeCargando={t('sermones.cargando')} />;
-  }
+  const comunes = {
+    titulo: t('sermones.titulo'),
+    descripcion: t('sermones.descripcion'),
+    conCandado: true,
+  };
+  if (cargando) return <PantallaBase {...comunes} mensajeCargando={t('sermones.cargando')} />;
 
-  const filaDeNota = (nota: NotaSermon) => (
-    <Fila
-      key={nota.id}
-      icono="diario"
-      titulo={nota.texto.slice(0, 60)}
-      alPulsar={() => alAbrirNota(nota)}
-    />
-  );
-
-  const casillaDe = (accion: AccionSermon) => (
-    <Casilla
-      key={accion.id}
-      etiqueta={accion.texto}
-      detalle={
-        accion.fechaLimite === null ? t('sermones.acciones.sinFecha') : legible(accion.fechaLimite)
-      }
-      marcada={accion.completadaEn !== null}
-      alCambiar={() => alAlternarHecha(accion.id)}
-      alAbrir={() => alAbrirAccion(accion)}
-    />
-  );
+  const hoy = diaDe(new Date().toISOString());
+  const escribirDia = (cuando: string): string => {
+    const dia = diaDe(cuando);
+    return dia.slice(0, 4) === hoy.slice(0, 4)
+      ? diaDeLaSemanaLegible(dia, i18n.language)
+      : fechaBreve(dia, i18n.language, hoy);
+  };
+  const filaDeNota = (nota: NotaSermon) => {
+    const delSermon = sermones.find(({ sermon }) => sermon.id === nota.sermonId)?.sermon.titulo;
+    const titulo = rotuloDeNota(nota, delSermon ?? null);
+    const dia = escribirDia(nota.creadaEn);
+    return (
+      <Fila
+        key={nota.id}
+        icono="sermones"
+        titulo={titulo}
+        detalle={
+          delSermon === undefined || delSermon === null || delSermon === titulo
+            ? dia
+            : t('sermones.deUnSermon', { titulo: delSermon, fecha: dia })
+        }
+        alPulsar={() => alAbrirNota(nota)}
+      />
+    );
+  };
+  const casillaDe = (accion: AccionSermon) => {
+    const detalle = cuandoEs(accion);
+    return (
+      <Casilla
+        key={accion.id}
+        etiqueta={accion.texto}
+        {...(detalle === null ? {} : { detalle })}
+        marcada={accion.completadaEn !== null}
+        alCambiar={() => alAlternarHecha(accion.id)}
+        alAbrir={() => alAbrirAccion(accion)}
+      />
+    );
+  };
+  const propuesto = [...acciones, ...recientes];
 
   return (
     <PantallaBase
-      titulo={t('sermones.titulo')}
-      descripcion={t('sermones.descripcion')}
+      {...comunes}
       fallo={fallo}
+      botones={
+        alBuscar === undefined
+          ? []
+          : [{ icono: 'buscar', etiqueta: t('sermones.buscar'), alPulsar: alBuscar }]
+      }
     >
       <Desplazable separacion="lg" sitio={sitio}>
         {ilegibles > 0 ? <Aviso texto={t('sermones.ilegibles', { count: ilegibles })} /> : null}
 
-        {sinSermones !== null ? (
-          <Seccion titulo={t('sermones.deTuIglesia')}>
-            <AvisoDeCarga carga={sinSermones} />
-          </Seccion>
-        ) : sermones.length === 0 ? (
-          <EstadoVacio icono="sermones" mensaje={t('sermones.sinSermones')} />
-        ) : (
-          sermones.map(({ sermon, notas }) => (
-            <Superficie key={sermon.id} separacion="md">
-              <View>
-                <Texto nivel="nota" tono="tenue">
-                  {[sermon.predicador, sermon.fecha === null ? null : legible(sermon.fecha)]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Texto>
-                <Texto nivel="subtitulo">{sermon.titulo ?? t('sermones.titulo')}</Texto>
-                {sermon.resumen === null ? null : (
-                  <Texto
-                    nivel="texto"
-                    tono="secundario"
-                    numberOfLines={3}
-                    style={{ marginTop: tema.espaciado.xs }}
-                  >
-                    {sermon.resumen}
-                  </Texto>
-                )}
-              </View>
-
-              <PasajesDelSermon referencias={sermon.referencias} alLeer={alLeer} />
-
-              {notas.length === 0 ? null : <View>{notas.map(filaDeNota)}</View>}
-
-              <Boton
-                variante="secundario"
-                icono="anadir"
-                etiqueta={t('sermones.nuevaNota')}
-                onPress={() => alEscribirNota(sermon.id)}
-              />
-            </Superficie>
-          ))
-        )}
-
-        <Seccion titulo={t('sermones.notasPropias')}>
-          {notasSueltas.length === 0 ? (
-            <Texto nivel="nota" tono="secundario">
-              {t('sermones.sinNotas')}
-            </Texto>
+        <Seccion
+          titulo={t('sermones.notasPropias')}
+          accion={{
+            icono: 'anadir',
+            etiqueta: t('sermones.unaNota'),
+            nombre: t('sermones.nuevaNota'),
+            alPulsar: () => alEscribirNota(null),
+          }}
+        >
+          {notas.length === 0 ? (
+            <CajaPunteada texto={t('sermones.sinNotas')} />
           ) : (
-            <GrupoFilas>{notasSueltas.map(filaDeNota)}</GrupoFilas>
+            <GrupoFilas>{notas.slice(0, cuantas).map(filaDeNota)}</GrupoFilas>
           )}
-          <Boton
-            variante="secundario"
-            icono="anadir"
-            etiqueta={t('sermones.nuevaNota')}
-            onPress={() => alEscribirNota(null)}
-          />
+          {notas.length <= cuantas ? null : (
+            <Boton
+              variante="texto"
+              compacto
+              etiqueta={t('sermones.verTodas', { count: notas.length })}
+              onPress={() => setCuantas(notas.length)}
+            />
+          )}
         </Seccion>
 
-        <Seccion titulo={t('sermones.acciones.titulo')}>
+        <Seccion
+          titulo={t('sermones.acciones.titulo')}
+          accion={{
+            icono: 'anadir',
+            etiqueta: t('sermones.acciones.uno'),
+            nombre: t('sermones.acciones.nueva'),
+            alPulsar: alNuevaAccion,
+          }}
+        >
           {sinAcciones !== null ? (
             <AvisoDeCarga carga={sinAcciones} />
-          ) : acciones.length === 0 ? (
-            <Texto nivel="nota" tono="secundario">
-              {t('sermones.acciones.sinAcciones')}
-            </Texto>
+          ) : propuesto.length === 0 ? (
+            <CajaPunteada texto={t('sermones.acciones.sinAcciones')} />
           ) : (
-            <GrupoFilas>{acciones.map(casillaDe)}</GrupoFilas>
+            <GrupoFilas>{propuesto.map(casillaDe)}</GrupoFilas>
           )}
-          <Boton
-            variante="secundario"
-            icono="anadir"
-            etiqueta={t('sermones.acciones.nueva')}
-            onPress={alNuevaAccion}
-          />
-          {hechas.length === 0 ? null : (
-            <>
+          {anteriores.length === 0 ? null : (
+            <View style={{ gap: espaciado.sm }}>
               <Boton
                 variante="texto"
+                compacto
                 etiqueta={
-                  conHechas
+                  conAnteriores
                     ? t('sermones.acciones.ocultarHechas')
-                    : t('sermones.acciones.verHechas', { count: hechas.length })
+                    : t('sermones.acciones.verHechas', { count: anteriores.length })
                 }
-                onPress={() => setConHechas(!conHechas)}
+                onPress={() => setConAnteriores(!conAnteriores)}
               />
-              {conHechas ? <GrupoFilas>{hechas.map(casillaDe)}</GrupoFilas> : null}
-            </>
+              {conAnteriores ? <GrupoFilas>{anteriores.map(casillaDe)}</GrupoFilas> : null}
+            </View>
+          )}
+        </Seccion>
+
+        <Seccion titulo={t('sermones.deTuIglesia')}>
+          {sinSermones !== null ? (
+            <AvisoDeCarga carga={sinSermones} />
+          ) : sermones.length === 0 ? (
+            <CajaPunteada texto={t('sermones.sinSermones')} />
+          ) : (
+            sermones.map((uno) => (
+              <TarjetaDeSermon
+                key={uno.sermon.id}
+                {...uno}
+                fecha={uno.sermon.fecha === null ? null : escribirDia(uno.sermon.fecha)}
+                alLeer={alLeer}
+                alEscribirNota={() => alEscribirNota(uno.sermon.id)}
+                alAbrirNota={alAbrirNota}
+              />
+            ))
           )}
         </Seccion>
       </Desplazable>

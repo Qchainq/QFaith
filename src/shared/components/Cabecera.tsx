@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
-import { ALTO_OLA, Ola, Orbita } from '@shared/components/dibujos/adornos';
+import { ALTO_OLA, LADO_DEL_ARCO, Ola, Orbita } from '@shared/components/dibujos/adornos';
 import { Icono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
@@ -37,6 +37,8 @@ export interface PropsCabecera {
   readonly dibujo?: ReactNode;
   /** El sitio que pide ese dibujo. */
   readonly altoMinimo?: number;
+  /** Lo que deja a su izquierda para lo escrito, en puntos. */
+  readonly anchoLibre?: number;
   /** Al lado del título: el retrato del Perfil. */
   readonly junto?: ReactNode;
   readonly conOla: boolean;
@@ -74,6 +76,7 @@ function Dentro({
   bajo,
   dibujo,
   altoMinimo = 0,
+  anchoLibre,
   junto,
   conOla,
   compacta,
@@ -87,7 +90,7 @@ function Dentro({
   // El arco solo sale si no lo pisa el título. Se sabe al medirlo.
   const [ancho, setAncho] = useState<number | null>(null);
   const deVerdad = useRef(false);
-  const cabeElArco = ancho !== null && lateral + ancho < width - 116;
+  const cabeElArco = ancho !== null && lateral + ancho < width - LADO_DEL_ARCO;
 
   const escrito =
     titulo === null ? null : (
@@ -131,7 +134,13 @@ function Dentro({
 
   const laDescripcion =
     descripcion === undefined ? null : (
-      <View style={{ flexDirection: 'row', gap: espaciado.sm - 1 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          gap: espaciado.sm - 1,
+          ...(anchoLibre === undefined || compacta ? {} : { maxWidth: anchoLibre }),
+        }}
+      >
         {conCandado ? (
           <View style={{ paddingTop: 3 }}>
             <Icono nombre="privacidad" color={colores.textoSecundario} tamano={13} />

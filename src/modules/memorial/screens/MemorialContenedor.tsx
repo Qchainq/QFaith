@@ -10,10 +10,12 @@ import { ConAdjuntos } from '@modules/archivos/components/ConAdjuntos';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
+import { usePeticiones } from '@modules/oracion/hooks/useOracion';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
 
+import { ElegirPeticion, PeticionDeOrigen } from '../components/PeticionDeOrigen';
 import {
   useAlternarFavorito,
   useBuscarMemorial,
@@ -70,6 +72,8 @@ export function MemorialContenedor({
   const sitio = useRef(0);
 
   const consulta = useMemoriales();
+  // Solo para decir de cuál viene cada uno: si no se pueden leer, se dice sin su nombre.
+  const peticiones = usePeticiones();
   const buscar = useBuscarMemorial();
   const guardar = useGuardarMemorial();
   const alternar = useAlternarFavorito();
@@ -104,6 +108,7 @@ export function MemorialContenedor({
         tramos={porAno(filtrarFavoritos(consulta.data?.memoriales ?? [], favoritos))}
         ilegibles={consulta.data?.ilegibles ?? 0}
         soloFavoritos={favoritos}
+        peticionDe={(id) => peticiones.data?.peticiones.find((una) => una.id === id)?.titulo}
         cargando={consulta.isPending}
         fallo={falloDeLoUltimo([alternar, 'errores.cambio'])}
         sitio={sitio}
@@ -137,6 +142,10 @@ export function MemorialContenedor({
             <PantallaEditarMemorial
               {...(memorial === undefined ? {} : { memorial })}
               {...conEllos}
+              peticion={{
+                campo: (valor, acciones) => <PeticionDeOrigen valor={valor} {...acciones} />,
+                elegir: (alElegir) => <ElegirPeticion alElegir={alElegir} />,
+              }}
               guardando={guardar.isPending}
               alGuardar={async (borrador: BorradorMemorial) => {
                 await guardar.mutateAsync(borrador);

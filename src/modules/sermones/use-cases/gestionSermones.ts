@@ -76,7 +76,12 @@ export async function guardarNota(
     ...new Set(borrador.destacados.map((entrada) => entrada.trim()).filter((e) => e.length > 0)),
   ];
 
-  const validado = esquemaBorradorNota.safeParse({ texto: borrador.texto, destacados });
+  const validado = esquemaBorradorNota.safeParse({
+    titulo: borrador.titulo,
+    texto: borrador.texto,
+    destacados,
+    pasajes: borrador.pasajes,
+  });
   if (!validado.success) {
     throw errorValidacion(validado.error.issues[0]?.message ?? 'errores.validacion');
   }

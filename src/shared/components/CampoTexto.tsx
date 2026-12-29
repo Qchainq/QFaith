@@ -62,6 +62,9 @@ export function CampoTexto({
     fontSize: escala.tamano,
     fontFamily: suelto ? tema.tipografia.familias.titular : tema.tipografia.familias.texto,
     ...(suelto ? { fontWeight: escala.peso, lineHeight: escala.alturaLinea } : {}),
+    ...(enLaHoja === 'titulo'
+      ? { letterSpacing: tema.tipografia.entreLetras.tituloPrincipal }
+      : {}),
   };
 
   return (

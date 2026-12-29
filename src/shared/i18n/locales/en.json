@@ -32,7 +32,13 @@
     "anoAnterior": "Previous year",
     "anoSiguiente": "Next year",
     "anosAnteriores": "Earlier years",
-    "anosSiguientes": "Later years"
+    "anosSiguientes": "Later years",
+    "desdeHoy": {
+      "hoy": "Today",
+      "manana": "Tomorrow",
+      "ayer": "Yesterday"
+    },
+    "eseDia": "{{dia}}"
   },
   "borradores": {
     "pendiente": "You have something half written. You can pick it up whenever you like.",
@@ -521,7 +527,6 @@
     },
     "queDias": "Which days?",
     "queDia": "Which day?",
-    "unica": "On {{fecha}}, {{hora}}",
     "diaria": "Every day, {{hora}}",
     "semanal": {
       "1": "Every Monday, {{hora}}",
@@ -551,6 +556,12 @@
       "hora": "Write a time of day, like 8:30.",
       "dias": "Choose at least one day for the reminder.",
       "fecha": "Choose which day you want the reminder."
+    },
+    "unica": {
+      "hoy": "Today, {{hora}}",
+      "manana": "Tomorrow, {{hora}}",
+      "ayer": "Yesterday, {{hora}}",
+      "otro": "{{dia}}, {{hora}}"
     }
   },
   "biblia": {
@@ -806,15 +817,13 @@
   },
   "biblioteca": {
     "titulo": "Life library",
-    "descripcion": "Your journey, organised. Nothing is copied here: each card points to its original.",
-    "organizar": "Organise now",
+    "descripcion": "Sorted on your phone",
+    "organizar": "Sort what is new",
     "organizando": "Organising…",
     "cargando": "Opening your library…",
-    "sinElementos": "Once you write in your journal or save a prayer, it'll show up here.",
-    "todos": "All",
+    "sinElementos": "When you write in your journal or save a prayer, you can see it sorted here.",
     "ilegibles_one": "There is 1 card this device can't open.",
     "ilegibles_other": "There are {{count}} cards this device can't open.",
-    "clasificacionLocal": "Sorting happens on your device. The server doesn't know what any of this is about.",
     "origenes": {
       "diario": "Journal",
       "oracion": "Prayer",
@@ -833,7 +842,21 @@
       "liderazgo": "Leadership",
       "evangelismo": "Evangelism"
     },
-    "sinOrganizar": "We couldn't finish organizing it. Nothing has been lost: you can try again."
+    "sinOrganizar": "We couldn't finish organizing it. Nothing has been lost: you can try again.",
+    "buscar": "Search what you have written",
+    "organizarOtraVez": "Sort again",
+    "vaciaTitulo": "Your journey, by topic",
+    "porEmpezarTitulo": "Your journey, by topic",
+    "porEmpezar_one": "You have {{count}} text to sort. It happens here, and nothing leaves your phone.",
+    "porEmpezar_other": "You have {{count}} texts to sort. It happens here, and nothing leaves your phone.",
+    "textos_one": "{{count}} text",
+    "textos_other": "{{count}} texts",
+    "todo": "Everything",
+    "verTodo": "See everything",
+    "verMasTemas": "See more topics",
+    "verMenosTemas": "See fewer topics",
+    "verMas": "See more",
+    "deDonde": "{{origen}}, {{fecha}}"
   },
   "ia": {
     "titulo": "Companion",
@@ -868,26 +891,19 @@
   },
   "memorial": {
     "titulo": "Memorial",
-    "descripcion": "What you have seen God do. Kept here so you can read it again.",
-    "nuevo": "Record an answer",
+    "descripcion": "What God has done in your life",
+    "nuevo": "New memory",
     "cargando": "Opening your memorial…",
-    "sinMemoriales": "You haven't written anything here yet. When you want to remember something that happened, this is where it goes.",
+    "sinMemoriales": "When something happens that you want to hold on to, save it here to read again.",
     "ilegibles_one": "There is {{count}} memorial this device cannot read.",
     "ilegibles_other": "There are {{count}} memorials this device cannot read.",
-    "todos": "All",
-    "favoritos": "Favourites",
     "sinFecha": "No date",
     "campoTitulo": "What happened?",
     "campoRelato": "Tell it in your own words",
-    "campoPersonas": "People (comma separated)",
+    "campoPersonas": "Who was there?",
     "campoFecha": "What day was it?",
     "guardar": "Save",
-    "guardando": "Saving…",
-    "cancelar": "Cancel",
-    "marcarFavorito": "Mark as favourite",
-    "quitarFavorito": "Remove from favourites",
-    "eliminar": "Delete",
-    "desdeOracion": "It came from a prayer you marked as answered.",
+    "eliminar": "Delete this memory",
     "guardarOracion": "Keep it in your Memorial",
     "verOracion": "See it in your Memorial",
     "errores": {
@@ -895,6 +911,29 @@
       "tituloLargo": "The title is too long.",
       "demasiadasPersonas": "That's too many people for a single memorial.",
       "fechaInvalida": "That day does not exist. Choose it in the calendar."
+    },
+    "editar": "Your memory",
+    "escribir": "Save a memory",
+    "sinMemorialesTitulo": "A place to remember",
+    "soloFavoritos": "Favorites only",
+    "sinFavoritosTitulo": "No favorites yet",
+    "sinFavoritos": "Tap the star on a memory to keep it close here.",
+    "verTodos": "See all",
+    "favorito": "Favorite: {{titulo}}",
+    "deTuPeticion": "From your prayer: {{titulo}}",
+    "deUnaPeticion": "From a prayer of yours",
+    "deEsteAno_one": "{{count}} stone from this year. Come back to it whenever you need to.",
+    "deEsteAno_other": "{{count}} stones from this year. Come back to them whenever you need to.",
+    "enTotal_one": "{{count}} stone. Come back to it whenever you need to.",
+    "enTotal_other": "{{count}} stones. Come back to them whenever you need to.",
+    "cifrado": "Everything is encrypted on your phone before it leaves.",
+    "peticion": {
+      "campo": "Came from a prayer",
+      "elegir": "Choose a prayer",
+      "quitar": "Remove the prayer",
+      "yaNoEsta": "A prayer that is no longer here",
+      "ninguna": "When you write a prayer, you can link it here.",
+      "verMas": "See more"
     }
   },
   "perfil": {
@@ -1229,38 +1268,51 @@
   "sermones": {
     "titulo": "Sermons",
     "cargando": "Opening your notes…",
-    "descripcion": "What you write here is yours. Not even the pastor who preached can read it.",
-    "sinSermones": "Your church hasn't published any sermons yet.",
-    "sinNotas": "Your notes will appear here. You can also write without a sermon.",
+    "descripcion": "Not even the preacher can read your notes",
+    "sinSermones": "When your church publishes a sermon, it will appear here.",
+    "sinNotas": "Your notes will be here. You can write them in any church, or while listening at home.",
     "ilegibles_one": "There is {{count}} note this device cannot read.",
     "ilegibles_other": "There are {{count}} notes this device cannot read.",
     "nuevaNota": "Write a note",
     "notasPropias": "Your notes",
     "campoTexto": "What are you taking from this?",
-    "campoDestacado": "A line you want to remember",
-    "anadirDestacado": "Add",
+    "campoDestacado": "A line to remember",
     "guardar": "Save",
-    "guardando": "Saving…",
-    "cancelar": "Cancel",
     "eliminar": "Delete",
     "acciones": {
       "titulo": "What you set out to do",
-      "sinAcciones": "Nothing pending.",
-      "nueva": "Add something you want to do",
+      "sinAcciones": "If something you hear moves you to act, write it down here.",
+      "nueva": "New intention",
       "campoTexto": "What will you do?",
       "campoFecha": "By when?",
-      "sinFecha": "No date",
-      "verHechas_one": "See what you have done ({{count}})",
-      "verHechas_other": "See what you have done ({{count}})",
-      "ocultarHechas": "Hide what you have done"
+      "verHechas_one": "See what you did before ({{count}})",
+      "verHechas_other": "See what you did before ({{count}})",
+      "ocultarHechas": "Hide what you did before",
+      "uno": "Intention",
+      "una": "Your intention",
+      "para": {
+        "hoy": "For today",
+        "manana": "For tomorrow",
+        "otro": "For {{dia}}",
+        "pasado": "You set it for {{dia}}"
+      },
+      "hecho": {
+        "hoy": "Done today",
+        "ayer": "Done yesterday",
+        "otro": "Done on {{dia}}"
+      },
+      "deTuNota": "From your note",
+      "cualNota": "{{titulo}}, {{fecha}}."
     },
     "errores": {
       "notaVacia": "Write something before saving.",
       "accionVacia": "Write what you want to do.",
       "accionLarga": "That's too long for a single action.",
-      "fechaInvalida": "That day does not exist. Choose it in the calendar."
+      "fechaInvalida": "That day does not exist. Choose it in the calendar.",
+      "temaLargo": "The topic is too long.",
+      "fraseLarga": "That line is too long. You can put it above, in what you take away."
     },
-    "deTuIglesia": "Your church's sermons",
+    "deTuIglesia": "From your church",
     "enlace": {
       "enlazar": "Link a sermon",
       "quitar": "Remove the sermon",
@@ -1268,7 +1320,20 @@
       "sinNota": "That note can’t be found",
       "ninguno": "Once you take a note on a sermon, you can link it here.",
       "verMas": "See more"
-    }
+    },
+    "buscar": "Search what you have written",
+    "nota": "Sermon note",
+    "unaNota": "Note",
+    "verTodas": "See all {{count}} notes",
+    "deUnSermon": "{{titulo}} · {{fecha}}",
+    "tomarNota": "Take a note",
+    "abrirNota": "Open your note",
+    "campoTema": "Topic",
+    "ejemploDestacado": "Something said that you want to keep",
+    "otraFrase": "Another line",
+    "anadirPasaje": "Add a passage",
+    "anadirProposito": "Add an intention",
+    "soloTu": "Only you can read it"
   },
   "notificaciones": {
     "errores": {
@@ -1453,7 +1518,6 @@
   },
   "archivos": {
     "titulo": "Photos and files",
-    "cifradoAviso": "Encrypted on your phone before they leave. No one else can open them.",
     "origen": {
       "fotos": "Choose photos",
       "camara": "Take a photo",
@@ -1476,7 +1540,12 @@
     "guardarCopiaAviso": "The copy leaves Agenda de Líder unencrypted.",
     "copiaGuardada": "The copy is in the folder you chose.",
     "retirar": "Remove",
-    "retirarAyuda": "It goes to the trash. You can get it back for 30 days."
+    "retirarAyuda": "It goes to the trash. You can get it back for 30 days.",
+    "deDonde": {
+      "fotos": "Photo",
+      "camara": "Camera",
+      "documento": "File"
+    }
   },
   "planes": {
     "titulo": "Reading plans",

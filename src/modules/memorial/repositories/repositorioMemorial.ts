@@ -121,8 +121,9 @@ export function crearRepositorioMemorial(dependencias: DependenciasRepositorioMe
       }),
       metadatos: {
         // La petición de origen no se pierde al editar el texto: es lo que
-        // ata la respuesta a lo que se pidió.
-        prayer_id: borrador.peticionId ?? existente?.peticionId ?? null,
+        // ata la respuesta a lo que se pidió. Quitarla es `null`.
+        prayer_id:
+          borrador.peticionId === undefined ? (existente?.peticionId ?? null) : borrador.peticionId,
         // Quitar la fecha es `null`; no decir nada de ella, dejarla como estaba.
         occurred_on:
           borrador.ocurrioEl === undefined ? (existente?.ocurrioEl ?? null) : borrador.ocurrioEl,

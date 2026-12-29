@@ -2,7 +2,7 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useFechaLegible } from '@shared/i18n/useFechaLegible';
+import { diaDe, diaDesdeHoy } from '@shared/i18n/fechas';
 import { useHoraLegible } from '@shared/i18n/useHoraLegible';
 import type { Repeticion } from '@shared/services/notificaciones/programacion';
 
@@ -13,8 +13,7 @@ export interface Cuando {
 }
 
 export function useCuandoSuena(): (cuando: Cuando) => string {
-  const { t } = useTranslation();
-  const legible = useFechaLegible();
+  const { t, i18n } = useTranslation();
   const escribirHora = useHoraLegible();
   return useCallback(
     ({ hora: enElDia, repeticion }) => {
@@ -24,14 +23,20 @@ export function useCuandoSuena(): (cuando: Cuando) => string {
           return t('recordatorio.diaria', { hora });
         case 'mensual':
           return t('recordatorio.mensual', { dia: repeticion.dia, hora });
-        case 'unica':
-          return t('recordatorio.unica', { fecha: legible(repeticion.fecha), hora });
+        case 'unica': {
+          const hoy = diaDe(new Date().toISOString());
+          const visto = diaDesdeHoy(repeticion.fecha, i18n.language, hoy);
+          return t(`recordatorio.unica.${visto.cual}`, {
+            hora,
+            ...(visto.cual === 'otro' ? { dia: visto.escrito } : {}),
+          });
+        }
         case 'semanal':
           return repeticion.dias.length === 1
             ? t(`recordatorio.semanal.${repeticion.dias[0]}`, { hora })
             : t('recordatorio.variosDias', { hora });
       }
     },
-    [t, legible, escribirHora],
+    [t, i18n.language, escribirHora],
   );
 }

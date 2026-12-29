@@ -12,6 +12,8 @@ export const CALLADO = {
 
 const LADO = 132;
 const RADIO = 95;
+/** Lo que ocupa a la altura del título, contando el punto. */
+export const LADO_DEL_ARCO = 94;
 
 /**
  * El centro cae en el borde de la derecha: se ve media órbita. `arriba` es donde empieza

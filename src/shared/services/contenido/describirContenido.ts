@@ -145,8 +145,10 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
     internos: ['conversation_id', 'role', 'safety_category'],
   },
   sermon_notes: {
+    titulo: 'titulo',
     texto: 'texto',
     lista: 'destacados',
+    conEnlace: 'pasajes',
     datos: {},
     internos: ['sermon_id'],
   },

@@ -70,3 +70,28 @@ export function mesCorto(dia: string, idioma: string, hoy: string): string {
     timeZone: 'UTC',
   }).format(new Date(`${dia}T00:00:00.000Z`));
 }
+
+/** Un día visto desde hoy. `escrito` va dentro de una frase: «Para el {{dia}}». */
+export type DiaDesdeHoy =
+  | { readonly cual: 'hoy' | 'manana' | 'ayer' }
+  | { readonly cual: 'otro'; readonly escrito: string };
+
+/**
+ * «Hoy», «mañana», «ayer», y a menos de una semana por su nombre: «sábado». Más lejos, la
+ * fecha: «el sábado» ya sería otro.
+ */
+export function diaDesdeHoy(dia: string, idioma: string, hoy: string): DiaDesdeHoy {
+  const lejos = Math.round((Date.parse(dia) - Date.parse(hoy)) / 86_400_000);
+  if (lejos === 0) return { cual: 'hoy' };
+  if (lejos === 1) return { cual: 'manana' };
+  if (lejos === -1) return { cual: 'ayer' };
+  return {
+    cual: 'otro',
+    escrito:
+      Math.abs(lejos) < 7
+        ? new Intl.DateTimeFormat(idioma, { weekday: 'long', timeZone: 'UTC' }).format(
+            new Date(`${dia}T00:00:00.000Z`),
+          )
+        : fechaBreve(dia, idioma, hoy),
+  };
+}

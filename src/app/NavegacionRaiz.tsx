@@ -391,9 +391,15 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
       </PilaInicio.Screen>
       <PilaInicio.Screen
         name="Biblioteca"
-        component={BibliotecaContenedor}
         options={{ title: t('biblioteca.titulo'), headerShown: false }}
-      />
+      >
+        {({ navigation }) => (
+          <BibliotecaContenedor
+            alAbrir={(original) => abrirEnSuModulo(navigation, original, { regresar: true })}
+            alBuscar={() => navigation.navigate('Busqueda')}
+          />
+        )}
+      </PilaInicio.Screen>
       <PilaInicio.Screen
         name="Memorial"
         options={{ title: t('memorial.titulo'), headerShown: false }}
@@ -418,6 +424,7 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
           <SermonesContenedor
             porSeguir={route.params?.porSeguir}
             alRegresar={() => cerrar(navigation, route.params)}
+            alBuscar={() => navigation.navigate('Busqueda')}
             alLeer={(pasaje) => leerPasaje(pestanasDe(navigation), pasaje)}
           />
         )}

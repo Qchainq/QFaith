@@ -70,10 +70,10 @@ export function Casilla({ etiqueta, detalle, marcada, alCambiar, alAbrir }: Prop
     paddingVertical: tema.espaciado.sm,
   } as const;
 
-  const circulo = <CirculoDeCasilla marcado={marcada} />;
+  const circulo = <CirculoDeCasilla marcado={marcada} lado={AREA_TACTIL_MINIMA} />;
   const escrito = (
     <View style={{ flex: 1 }}>
-      <Texto nivel="texto">{etiqueta}</Texto>
+      <Texto nivel="boton">{etiqueta}</Texto>
       {detalle === undefined ? null : (
         <Texto nivel="nota" tono="secundario">
           {detalle}
@@ -91,7 +91,13 @@ export function Casilla({ etiqueta, detalle, marcada, alCambiar, alAbrir }: Prop
     );
   }
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: tema.espaciado.sm + tema.espaciado.xs,
+      }}
+    >
       <Pulsable
         {...comoCasilla}
         estiloInterior={{

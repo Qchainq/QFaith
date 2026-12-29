@@ -10,10 +10,9 @@ import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { Emblema } from '@shared/components/Emblema';
 import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
-import type { NombreIcono } from '@shared/components/Icono';
+import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
-import { Seccion } from '@shared/components/Seccion';
-import { Superficie } from '@shared/components/Superficie';
+import { Rotulo } from '@shared/components/Rotulo';
 import { Texto } from '@shared/components/Texto';
 import type { CargaFallida } from '@shared/errores/fallos';
 import type { DeDonde } from '@shared/services/storage/selectorDeArchivos';
@@ -132,36 +131,43 @@ export function Adjuntos({
   }
 
   return (
-    <Seccion titulo={t('archivos.titulo')} descripcion={t('archivos.cifradoAviso')}>
+    <View style={{ gap: tema.espaciado.sm }}>
+      <Rotulo texto={t('archivos.titulo')} opcional />
+      <View style={{ flexDirection: 'row', gap: tema.espaciado.sm }}>
+        {ORIGENES.map(({ deDonde, icono }) => (
+          <Pulsable
+            key={deDonde}
+            onPress={() => alAnadir(deDonde)}
+            disabled={anadiendo}
+            accessibilityLabel={t(`archivos.origen.${deDonde}`)}
+            accessibilityState={{ disabled: anadiendo, busy: anadiendo }}
+            estilo={{ flex: 1 }}
+            estiloInterior={{
+              minHeight: 70,
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: tema.espaciado.xs + 2,
+              paddingVertical: tema.espaciado.sm + tema.espaciado.xs,
+              paddingHorizontal: tema.espaciado.xs,
+              borderRadius: tema.radios.lg - 4,
+              backgroundColor: tema.colores.fondoElevado,
+              boxShadow: tema.colores.sombraTarjeta,
+              opacity: anadiendo ? 0.5 : 1,
+            }}
+          >
+            <Icono
+              nombre={icono}
+              color={tema.tono === 'dorado' ? tema.colores.doradoContorno : tema.colores.acento}
+              tamano={20}
+            />
+            <Texto nivel="etiqueta" style={{ textAlign: 'center' }}>
+              {t(`archivos.deDonde.${deDonde}`)}
+            </Texto>
+          </Pulsable>
+        ))}
+      </View>
       {puesto}
-
-      <Superficie relleno="sm">
-        <View style={{ flexDirection: 'row', gap: tema.espaciado.xs }}>
-          {ORIGENES.map(({ deDonde, icono }) => (
-            <Pulsable
-              key={deDonde}
-              onPress={() => alAnadir(deDonde)}
-              disabled={anadiendo}
-              accessibilityLabel={t(`archivos.origen.${deDonde}`)}
-              accessibilityState={{ disabled: anadiendo, busy: anadiendo }}
-              estilo={{ flex: 1 }}
-              estiloInterior={{
-                alignItems: 'center',
-                gap: tema.espaciado.xs,
-                paddingVertical: tema.espaciado.sm,
-                opacity: anadiendo ? 0.5 : 1,
-              }}
-            >
-              <Emblema icono={icono} tinte="acento" tamano="pequeno" />
-              <Texto nivel="nota" tono="secundario" style={{ textAlign: 'center' }}>
-                {t(`archivos.origen.${deDonde}`)}
-              </Texto>
-            </Pulsable>
-          ))}
-        </View>
-      </Superficie>
-
       {alAnadirlos}
-    </Seccion>
+    </View>
   );
 }

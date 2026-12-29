@@ -11,6 +11,7 @@ import { recordatorioDeAccion } from '@modules/notificaciones/use-cases/recordat
 import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
+import { diaDe } from '@shared/i18n/fechas';
 import type { PorSeguir } from '@shared/navigation/tipos';
 import type { Referencia } from '@shared/services/contenido/referencia';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
@@ -28,36 +29,50 @@ import {
   useSermonesPublicados,
 } from '../hooks/useSermones';
 import {
-  CLAVE_ACCION,
   claveDeAccion,
+  claveDeAccionNueva,
   esClaveDeAccion,
+  esClaveDeAccionNueva,
   esquemaFormularioAccion,
   esquemaFormularioNota,
+  notaDeClave,
   pendientesPrimero,
-  yaHechas,
+  repartirHechas,
+  rotuloDeNota,
   type AccionSermon,
   type BorradorAccion,
   type BorradorNota,
   type NotaSermon,
 } from '../models/sermon';
-import { componer, sueltas } from '../use-cases/gestionSermones';
+import { componer } from '../use-cases/gestionSermones';
 import { PantallaAccion } from './PantallaAccion';
 import { PantallaEditarNota } from './PantallaEditarNota';
 import { PantallaSermones } from './PantallaSermones';
 
+interface VistaDeNota {
+  readonly nombre: 'nota';
+  readonly clave: string;
+  readonly nota?: NotaSermon;
+  readonly sermonId: string | null;
+}
+
 type Vista =
   | { readonly nombre: 'lista' }
+  | VistaDeNota
   | {
-      readonly nombre: 'nota';
+      readonly nombre: 'accion';
       readonly clave: string;
-      readonly nota?: NotaSermon;
-      readonly sermonId: string | null;
-    }
-  | { readonly nombre: 'accion'; readonly clave: string; readonly accion?: AccionSermon };
+      readonly accion?: AccionSermon;
+      /** La nota desde la que se abrió: al cerrarlo se vuelve a ella. */
+      readonly desde?: VistaDeNota;
+    };
 
 /** Cada sermón tiene su nota a medias: la de uno no puede acabar en otro. */
+const DE_UN_SERMON = 'sermon:';
 const claveDeNueva = (sermonId: string | null): string =>
-  sermonId === null ? CLAVE_NUEVO : `sermon:${sermonId}`;
+  sermonId === null ? CLAVE_NUEVO : DE_UN_SERMON + sermonId;
+const sermonDeClave = (clave: string): string | null =>
+  clave.startsWith(DE_UN_SERMON) ? clave.slice(DE_UN_SERMON.length) : null;
 
 export interface PropsSermonesContenedor {
   /** Inyectable para las pruebas: evita depender de la red. */
@@ -68,6 +83,7 @@ export interface PropsSermonesContenedor {
   readonly alRegresar?: () => void;
   /** Abre un pasaje en la Biblia. */
   readonly alLeer?: (pasaje: Referencia) => void;
+  readonly alBuscar?: () => void;
 }
 
 export function SermonesContenedor({
@@ -75,6 +91,7 @@ export function SermonesContenedor({
   porSeguir,
   alRegresar,
   alLeer,
+  alBuscar,
 }: PropsSermonesContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
@@ -101,16 +118,21 @@ export function SermonesContenedor({
   };
   const volver = (): void => {
     olvidarFallo();
-    setVista({ nombre: 'lista' });
+    setVista((antes) =>
+      antes.nombre === 'accion' && antes.desde !== undefined ? antes.desde : { nombre: 'lista' },
+    );
   };
+  const todas = notas.data?.notas ?? [];
+  const tituloDelSermon = (id: string | null): string | null =>
+    publicados.data?.find((sermon) => sermon.id === id)?.titulo ?? null;
 
   usePorSeguir(porSeguir, (clave) => {
-    // Con algo abierto no se cierra: se perdería. El sermón va en el borrador.
+    // Con algo abierto no se cierra: se perdería.
     setVista((antes) => {
       if (antes.nombre !== 'lista') return antes;
       return esClaveDeAccion(clave)
         ? { nombre: 'accion', clave }
-        : { nombre: 'nota', clave, sermonId: null };
+        : { nombre: 'nota', clave, sermonId: sermonDeClave(clave) };
     });
   });
   useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
@@ -128,14 +150,40 @@ export function SermonesContenedor({
       >
         {({ registro: nota, aMedias }) => (
           <PantallaEditarNota
-            sermonId={vista.sermonId}
+            sermon={
+              vista.sermonId === null
+                ? null
+                : { id: vista.sermonId, titulo: tituloDelSermon(vista.sermonId) }
+            }
+            propositos={
+              nota === undefined
+                ? []
+                : (acciones.data ?? []).filter(({ notaId }) => notaId === nota.id)
+            }
             aMedias={aMedias}
             guardando={guardarNota.isPending}
             alGuardar={async (borrador: BorradorNota) => {
               await guardarNota.mutateAsync(borrador);
               volver();
             }}
+            alProponer={async (borrador, accion) => {
+              const guardada = borrador === null ? nota : await guardarNota.mutateAsync(borrador);
+              if (guardada === undefined) return;
+              abrir({
+                nombre: 'accion',
+                ...(accion === undefined
+                  ? { clave: claveDeAccionNueva(guardada.id) }
+                  : { clave: claveDeAccion(accion.id), accion }),
+                desde: {
+                  nombre: 'nota',
+                  clave: guardada.id,
+                  nota: guardada,
+                  sermonId: guardada.sermonId,
+                },
+              });
+            }}
             alCancelar={volver}
+            alLeer={alLeer}
             {...(nota === undefined
               ? {}
               : {
@@ -152,6 +200,15 @@ export function SermonesContenedor({
   }
 
   if (vista.nombre === 'accion') {
+    const notaDe = (id: string | null) => {
+      const nota = todas.find((una) => una.id === id);
+      return nota === undefined
+        ? null
+        : {
+            titulo: rotuloDeNota(nota, tituloDelSermon(nota.sermonId)),
+            creadaEn: nota.creadaEn,
+          };
+    };
     return (
       <FormularioAbierto
         tipo="sermon_actions"
@@ -160,7 +217,7 @@ export function SermonesContenedor({
         registro={vista.accion}
         titulo={t('sermones.titulo')}
         alVolver={volver}
-        {...(vista.clave === CLAVE_ACCION
+        {...(esClaveDeAccionNueva(vista.clave)
           ? {}
           : {
               buscar: buscarAccion,
@@ -172,10 +229,15 @@ export function SermonesContenedor({
         {({ registro: accion, aMedias }) => (
           <PantallaAccion
             aMedias={aMedias}
+            nota={notaDe(accion?.notaId ?? notaDeClave(vista.clave))}
             avisos={avisos}
             guardando={guardarAccion.isPending}
             alGuardar={async (borrador: BorradorAccion) => {
-              await trasGuardar(recordatorioDeAccion(await guardarAccion.mutateAsync(borrador)));
+              const guardado = await guardarAccion.mutateAsync({
+                ...borrador,
+                ...(borrador.id === undefined ? { notaId: notaDeClave(vista.clave) } : {}),
+              });
+              await trasGuardar(recordatorioDeAccion(guardado));
               volver();
             }}
             alCancelar={volver}
@@ -201,14 +263,12 @@ export function SermonesContenedor({
     return <PantallaConError titulo={t('sermones.titulo')} carga={sinCargar} />;
   }
 
-  const todas = notas.data?.notas ?? [];
-
   return (
     <PantallaSermones
       sermones={componer(publicados.data ?? [], todas)}
-      notasSueltas={sueltas(publicados.data ?? [], todas)}
+      notas={todas}
       acciones={pendientesPrimero(acciones.data ?? [])}
-      hechas={yaHechas(acciones.data ?? [])}
+      {...repartirHechas(acciones.data ?? [], diaDe(new Date().toISOString()))}
       ilegibles={notas.data?.ilegibles ?? 0}
       cargando={notas.isPending}
       sinSermones={cargaFallida(iglesias, publicados)}
@@ -221,12 +281,13 @@ export function SermonesContenedor({
       alAbrirNota={(nota) =>
         abrir({ nombre: 'nota', clave: nota.id, nota, sermonId: nota.sermonId })
       }
-      alNuevaAccion={() => abrir({ nombre: 'accion', clave: CLAVE_ACCION })}
+      alNuevaAccion={() => abrir({ nombre: 'accion', clave: claveDeAccionNueva(null) })}
       alAbrirAccion={(accion) =>
         abrir({ nombre: 'accion', clave: claveDeAccion(accion.id), accion })
       }
       alAlternarHecha={(id) => alternar.mutate(id)}
       alLeer={alLeer}
+      alBuscar={alBuscar}
     />
   );
 }

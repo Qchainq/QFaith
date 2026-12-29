@@ -32,7 +32,13 @@
     "anoAnterior": "Año anterior",
     "anoSiguiente": "Año siguiente",
     "anosAnteriores": "Años anteriores",
-    "anosSiguientes": "Años siguientes"
+    "anosSiguientes": "Años siguientes",
+    "desdeHoy": {
+      "hoy": "Hoy",
+      "manana": "Mañana",
+      "ayer": "Ayer"
+    },
+    "eseDia": "El {{dia}}"
   },
   "borradores": {
     "pendiente": "Tienes algo a medio escribir. Puedes seguir cuando quieras.",
@@ -521,7 +527,6 @@
     },
     "queDias": "¿Qué días?",
     "queDia": "¿Qué día?",
-    "unica": "El {{fecha}}, {{hora}}",
     "diaria": "Cada día, {{hora}}",
     "semanal": {
       "1": "Cada lunes, {{hora}}",
@@ -551,6 +556,12 @@
       "hora": "Escribe una hora del día, como 8:30.",
       "dias": "Elige al menos un día para el recordatorio.",
       "fecha": "Elige qué día quieres el recordatorio."
+    },
+    "unica": {
+      "hoy": "Hoy, {{hora}}",
+      "manana": "Mañana, {{hora}}",
+      "ayer": "Ayer, {{hora}}",
+      "otro": "El {{dia}}, {{hora}}"
     }
   },
   "biblia": {
@@ -806,15 +817,13 @@
   },
   "biblioteca": {
     "titulo": "Biblioteca de vida",
-    "descripcion": "Tu recorrido, organizado. Aquí no se guarda una copia: cada ficha lleva a su original.",
-    "organizar": "Organizar ahora",
+    "descripcion": "Se ordena en tu teléfono",
+    "organizar": "Organizar lo nuevo",
     "organizando": "Organizando…",
     "cargando": "Abriendo tu biblioteca…",
-    "sinElementos": "Cuando escribas en el diario o guardes una oración, aparecerán aquí.",
-    "todos": "Todos",
+    "sinElementos": "Cuando escribas en el diario o guardes una petición, podrás verlo aquí ordenado.",
     "ilegibles_one": "Hay 1 ficha que este dispositivo no puede abrir.",
     "ilegibles_other": "Hay {{count}} fichas que este dispositivo no puede abrir.",
-    "clasificacionLocal": "La clasificación se hace en tu dispositivo. El servidor no sabe de qué trata nada de esto.",
     "origenes": {
       "diario": "Diario",
       "oracion": "Oración",
@@ -833,7 +842,21 @@
       "liderazgo": "Liderazgo",
       "evangelismo": "Evangelismo"
     },
-    "sinOrganizar": "No pudimos terminar de organizarla. No se ha perdido nada: puedes intentarlo de nuevo."
+    "sinOrganizar": "No pudimos terminar de organizarla. No se ha perdido nada: puedes intentarlo de nuevo.",
+    "buscar": "Buscar en lo que has escrito",
+    "organizarOtraVez": "Volver a organizar",
+    "vaciaTitulo": "Tu recorrido, por temas",
+    "porEmpezarTitulo": "Tu recorrido, por temas",
+    "porEmpezar_one": "Hay {{count}} texto tuyo por ordenar. Se hace aquí, sin que salga nada de tu teléfono.",
+    "porEmpezar_other": "Hay {{count}} textos tuyos por ordenar. Se hace aquí, sin que salga nada de tu teléfono.",
+    "textos_one": "{{count}} texto",
+    "textos_other": "{{count}} textos",
+    "todo": "Todo",
+    "verTodo": "Ver todo",
+    "verMasTemas": "Ver más temas",
+    "verMenosTemas": "Ver menos temas",
+    "verMas": "Ver más",
+    "deDonde": "{{origen}}, {{fecha}}"
   },
   "ia": {
     "titulo": "Acompañante",
@@ -868,26 +891,19 @@
   },
   "memorial": {
     "titulo": "Memorial",
-    "descripcion": "Lo que has visto que Dios hizo. Guardado aquí para poder volver a leerlo.",
-    "nuevo": "Anotar una respuesta",
+    "descripcion": "Lo que Dios ha hecho en tu vida",
+    "nuevo": "Nuevo recuerdo",
     "cargando": "Abriendo tu memorial…",
-    "sinMemoriales": "Todavía no has anotado nada aquí. Cuando quieras recordar algo que pasó, este es su sitio.",
+    "sinMemoriales": "Cuando pase algo que no quieras olvidar, guárdalo aquí para volver a leerlo.",
     "ilegibles_one": "Hay {{count}} memorial que este dispositivo no puede leer.",
     "ilegibles_other": "Hay {{count}} memoriales que este dispositivo no puede leer.",
-    "todos": "Todos",
-    "favoritos": "Favoritos",
     "sinFecha": "Sin fecha",
     "campoTitulo": "¿Qué pasó?",
     "campoRelato": "Cuéntalo con tus palabras",
-    "campoPersonas": "Personas (separadas por comas)",
+    "campoPersonas": "¿Quién estaba?",
     "campoFecha": "¿Qué día fue?",
     "guardar": "Guardar",
-    "guardando": "Guardando…",
-    "cancelar": "Cancelar",
-    "marcarFavorito": "Marcar como favorito",
-    "quitarFavorito": "Quitar de favoritos",
-    "eliminar": "Eliminar",
-    "desdeOracion": "Nació de una oración que marcaste respondida.",
+    "eliminar": "Eliminar este recuerdo",
     "guardarOracion": "Guardarla en tu Memorial",
     "verOracion": "Verla en tu Memorial",
     "errores": {
@@ -895,6 +911,29 @@
       "tituloLargo": "El título es demasiado largo.",
       "demasiadasPersonas": "Son demasiadas personas para un solo memorial.",
       "fechaInvalida": "Ese día no existe. Elígelo en el calendario."
+    },
+    "editar": "Tu recuerdo",
+    "escribir": "Guardar un recuerdo",
+    "sinMemorialesTitulo": "Un sitio para recordar",
+    "soloFavoritos": "Solo favoritos",
+    "sinFavoritosTitulo": "Sin favoritos por ahora",
+    "sinFavoritos": "Toca la estrella de un recuerdo para tenerlo a mano aquí.",
+    "verTodos": "Ver todos",
+    "favorito": "Favorito: {{titulo}}",
+    "deTuPeticion": "De tu petición: {{titulo}}",
+    "deUnaPeticion": "De una petición tuya",
+    "deEsteAno_one": "{{count}} piedra de este año. Vuelve a ella cuando te haga falta.",
+    "deEsteAno_other": "{{count}} piedras de este año. Vuelve a ellas cuando te haga falta.",
+    "enTotal_one": "{{count}} piedra. Vuelve a ella cuando te haga falta.",
+    "enTotal_other": "{{count}} piedras. Vuelve a ellas cuando te haga falta.",
+    "cifrado": "Todo se cifra en tu teléfono antes de salir.",
+    "peticion": {
+      "campo": "Viene de una petición",
+      "elegir": "Elegir una petición",
+      "quitar": "Quitar la petición",
+      "yaNoEsta": "Una petición que ya no está",
+      "ninguna": "Cuando escribas una petición, podrás enlazarla aquí.",
+      "verMas": "Ver más"
     }
   },
   "perfil": {
@@ -1229,38 +1268,51 @@
   "sermones": {
     "titulo": "Sermones",
     "cargando": "Abriendo tus notas…",
-    "descripcion": "Lo que anotes aquí es tuyo. Ni el pastor que predicó puede leerlo.",
-    "sinSermones": "Tu iglesia todavía no ha publicado ningún sermón.",
-    "sinNotas": "Aquí aparecerán tus notas. Puedes escribir también sin que haya un sermón.",
+    "descripcion": "Tus notas no las lee ni quien predicó",
+    "sinSermones": "Cuando tu iglesia publique un sermón, aparecerá aquí.",
+    "sinNotas": "Aquí estarán tus notas. Puedes escribirlas en cualquier iglesia, o escuchando en casa.",
     "ilegibles_one": "Hay {{count}} nota que este dispositivo no puede leer.",
     "ilegibles_other": "Hay {{count}} notas que este dispositivo no puede leer.",
     "nuevaNota": "Escribir una nota",
     "notasPropias": "Tus notas",
     "campoTexto": "¿Qué te llevas de aquí?",
-    "campoDestacado": "Una frase que quieras recordar",
-    "anadirDestacado": "Añadir",
+    "campoDestacado": "Una frase para recordar",
     "guardar": "Guardar",
-    "guardando": "Guardando…",
-    "cancelar": "Cancelar",
     "eliminar": "Eliminar",
     "acciones": {
       "titulo": "Lo que te propusiste",
-      "sinAcciones": "No tienes nada pendiente.",
-      "nueva": "Añadir algo que quieras hacer",
+      "sinAcciones": "Si algo de lo que escuchas te mueve a hacer algo, anótalo aquí.",
+      "nueva": "Nuevo propósito",
       "campoTexto": "¿Qué vas a hacer?",
       "campoFecha": "¿Para cuándo?",
-      "sinFecha": "Sin fecha",
-      "verHechas_one": "Ver lo que ya hiciste ({{count}})",
-      "verHechas_other": "Ver lo que ya hiciste ({{count}})",
-      "ocultarHechas": "Ocultar lo que ya hiciste"
+      "verHechas_one": "Ver lo que hiciste antes ({{count}})",
+      "verHechas_other": "Ver lo que hiciste antes ({{count}})",
+      "ocultarHechas": "Ocultar lo que hiciste antes",
+      "uno": "Propósito",
+      "una": "Tu propósito",
+      "para": {
+        "hoy": "Para hoy",
+        "manana": "Para mañana",
+        "otro": "Para el {{dia}}",
+        "pasado": "Lo pusiste para el {{dia}}"
+      },
+      "hecho": {
+        "hoy": "Hecho hoy",
+        "ayer": "Hecho ayer",
+        "otro": "Hecho el {{dia}}"
+      },
+      "deTuNota": "Viene de tu nota",
+      "cualNota": "{{titulo}}, {{fecha}}."
     },
     "errores": {
       "notaVacia": "Escribe algo antes de guardar.",
       "accionVacia": "Escribe qué quieres hacer.",
       "accionLarga": "Es demasiado largo para una sola acción.",
-      "fechaInvalida": "Ese día no existe. Elígelo en el calendario."
+      "fechaInvalida": "Ese día no existe. Elígelo en el calendario.",
+      "temaLargo": "El tema es demasiado largo.",
+      "fraseLarga": "Esa frase es demasiado larga. Puedes ponerla arriba, en lo que te llevas."
     },
-    "deTuIglesia": "Sermones de tu iglesia",
+    "deTuIglesia": "De tu iglesia",
     "enlace": {
       "enlazar": "Enlazar un sermón",
       "quitar": "Quitar el sermón",
@@ -1268,7 +1320,20 @@
       "sinNota": "No se encuentra esa nota",
       "ninguno": "Cuando tomes una nota de un sermón, podrás enlazarla aquí.",
       "verMas": "Ver más"
-    }
+    },
+    "buscar": "Buscar en lo que has escrito",
+    "nota": "Nota de sermón",
+    "unaNota": "Nota",
+    "verTodas": "Ver las {{count}} notas",
+    "deUnSermon": "{{titulo}} · {{fecha}}",
+    "tomarNota": "Tomar nota",
+    "abrirNota": "Abrir tu nota",
+    "campoTema": "Tema",
+    "ejemploDestacado": "Algo que dijeron y no quieres perder",
+    "otraFrase": "Otra frase",
+    "anadirPasaje": "Añadir un pasaje",
+    "anadirProposito": "Añadir un propósito",
+    "soloTu": "Solo la lees tú"
   },
   "notificaciones": {
     "errores": {
@@ -1453,7 +1518,6 @@
   },
   "archivos": {
     "titulo": "Fotos y archivos",
-    "cifradoAviso": "Se cifran en tu teléfono antes de salir. Nadie más puede abrirlos.",
     "origen": {
       "fotos": "Elegir fotos",
       "camara": "Hacer una foto",
@@ -1476,7 +1540,12 @@
     "guardarCopiaAviso": "La copia sale de Agenda de Líder sin cifrar.",
     "copiaGuardada": "La copia está en la carpeta que elegiste.",
     "retirar": "Quitar",
-    "retirarAyuda": "Va a la papelera. Puedes recuperarlo durante 30 días."
+    "retirarAyuda": "Va a la papelera. Puedes recuperarlo durante 30 días.",
+    "deDonde": {
+      "fotos": "Foto",
+      "camara": "Cámara",
+      "documento": "Archivo"
+    }
   },
   "planes": {
     "titulo": "Planes de lectura",

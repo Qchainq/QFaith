@@ -57,6 +57,18 @@ sigue tal cual.
 | 5.7 | Un pasaje sin conexión se quedaría sin texto | Se dice, y la referencia y la nota siguen ahí |
 | 5.8 | «6 versículos» no se podía saber sin volver a pedir el capítulo | Se apunta al leerlo |
 | 6.1 | La estrella dorada sobre blanco no se distingue lo suficiente | Lleva contorno |
+| 6.1 | «De tu petición por el viaje» solo suena bien con algunos títulos | «De tu petición: Por el viaje» |
+| 6.1 | «Dos piedras de este año» deja de ser verdad en cuanto hay de otros años | Se cuentan las que hay; los años anteriores y lo que no tiene fecha van con su encabezado |
+| 6.2 | No se ve quién estaba, que ya se podía escribir, ni cómo eliminar o quitar la petición | Están los tres. Quitar la petición antes no se podía |
+| 6.3 | «Ver más temas» está junto a «Familia», como si fuera de ella | Debajo de los temas; al lado queda «Ver todo» |
+| 6.3 | No dice qué se ve sin elegir tema ni antes de organizar | Todo, y cuántos textos hay por ordenar |
+| 6.3 | Las fichas llevan flecha, y en la aplicación no abrían nada | Abren lo que se escribió, en su sitio |
+| 6.4 | La nota de un sermón de la iglesia no salía en «Tus notas» | Están todas, y la de uno publicado se abre también desde él |
+| 6.4 | Lo hecho se quedaría para siempre con lo pendiente | Se queda una semana; lo anterior, si se pide |
+| 6.4 | No dice qué pone cuando ya pasó el día | «Lo pusiste para el lunes»: ni «vencido» ni en rojo |
+| 6.5 | «Una frase», y se podían guardar varias | Una a la vista, y «Otra frase» |
+| 6.5 | Una nota no podía llevar tema, pasajes ni propósitos | Ahora sí. Todo va cifrado con ella |
+| 6.6 | «El sábado» no vale si hoy es viernes o sábado | Entonces ofrece el primer día que no sea hoy ni mañana |
 | 7.1 | El camino tiene siete pasos fijos, y hay planes de más y de menos días | Enseña los de alrededor del día en que se va |
 | 7.3 | «Te avisaremos» de planes nuevos, y ese aviso no existe | No se promete |
 | 8.4 | El acompañamiento de una persona está dentro de «Eventos» | Va en «Grupos», con la gente |
