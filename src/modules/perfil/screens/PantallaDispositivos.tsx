@@ -13,6 +13,7 @@ import { View } from 'react-native';
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
+import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { HojaInferior } from '@shared/components/HojaInferior';
@@ -20,6 +21,7 @@ import { Insignia } from '@shared/components/Insignia';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Renglon } from '@shared/components/Renglon';
 import { Texto } from '@shared/components/Texto';
+import type { CargaFallida } from '@shared/errores/fallos';
 import { useMomentoLegible } from '@shared/i18n/useMomentoLegible';
 
 import type { Dispositivo } from '../models/perfil';
@@ -29,7 +31,9 @@ export interface PropsPantallaDispositivos {
   readonly cargando?: boolean;
   readonly revocando?: boolean;
   /** Qué no se pudo hacer. Clave dentro de `perfil.dispositivosPantalla`. */
-  readonly fallo?: 'errorConsultar' | 'errorRevocar' | null;
+  readonly fallo?: 'errorRevocar' | null;
+  /** No se ha podido preguntar cuáles son. */
+  readonly sinCargar?: CargaFallida | null;
   readonly alRevocar: (id: string) => void;
   readonly alVolver: () => void;
   /** Inyectable para que la prueba no dependa del día en que se ejecute. */
@@ -44,6 +48,7 @@ export function PantallaDispositivos({
   cargando = false,
   revocando = false,
   fallo = null,
+  sinCargar = null,
   alRevocar,
   alVolver,
   ahora,
@@ -146,8 +151,9 @@ export function PantallaDispositivos({
               texto={t('perfil.dispositivosPantalla.perdido.texto')}
             />
           </>
-        ) : // Si no se pudo preguntar, no se dice que no hay ninguno.
-        fallo === 'errorConsultar' ? null : (
+        ) : sinCargar !== null ? (
+          <ErrorDePantalla mensaje={t(sinCargar.error)} alReintentar={sinCargar.alReintentar} />
+        ) : (
           <EstadoVacio
             icono="dispositivos"
             mensaje={t('perfil.dispositivosPantalla.sinDispositivos')}

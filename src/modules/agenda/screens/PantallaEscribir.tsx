@@ -16,6 +16,7 @@ import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { Calendario } from '@shared/components/Calendario';
 import { CampoFecha } from '@shared/components/CampoFecha';
+import { CampoHora } from '@shared/components/CampoHora';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { DiasDeLaSemana } from '@shared/components/DiasDeLaSemana';
 import { Desplazable, Tramo } from '@shared/components/Desplazable';
@@ -399,15 +400,13 @@ function LaHora({
   const { t } = useTranslation();
   const { clase, hora, horaFin, dura } = valores;
   const esCita = clase === 'cita';
-  const comun = { keyboardType: 'numbers-and-punctuation', maxLength: 5 } as const;
   return (
     <>
-      <CampoTexto
-        {...comun}
+      <CampoHora
+        conAyuda
         etiqueta={t(esCita ? 'agenda.escribir.empieza' : 'agenda.escribir.aLas')}
-        ayuda={t('agenda.escribir.horaAyuda')}
-        value={hora}
-        onChangeText={(escrita) => alCambiar({ hora: escrita })}
+        valor={hora}
+        alCambiar={(escrita) => alCambiar({ hora: escrita })}
       />
       {hora === '' || !esCita ? null : (
         <>
@@ -420,11 +419,10 @@ function LaHora({
             valor={horaFin === '' ? 0 : (dura ?? 0)}
             alElegir={(minutos) => alCambiar({ horaFin: horaMas(hora, minutos) })}
           />
-          <CampoTexto
-            {...comun}
+          <CampoHora
             etiqueta={t('agenda.escribir.acaba')}
-            value={horaFin}
-            onChangeText={(escrita) => alCambiar({ horaFin: escrita })}
+            valor={horaFin}
+            alCambiar={(escrita) => alCambiar({ horaFin: escrita })}
           />
         </>
       )}

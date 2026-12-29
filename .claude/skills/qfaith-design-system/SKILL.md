@@ -1,10 +1,10 @@
 ---
 name: qfaith-design-system
 description: >-
-  Design System Liquid Glass de QFaith: filosofía visual, paleta (azul
-  profundo, verde oliva, dorado tenue), tipografía Inter y Merriweather,
-  efecto cristal, botones, campos, tarjetas, espaciado, animaciones,
-  transiciones, modo oscuro diseñado aparte, iconografía, ilustraciones y
+  Design System de QFaith según las once láminas: filosofía visual, un color por
+  módulo (marino, azul, oliva, arcilla, dorado), tipografía Inter y Source Serif 4,
+  formas de pantalla, cabeceras, botones, campos, tarjetas, efecto cristal,
+  espaciado, animaciones, modo oscuro diseñado aparte, iconografía, ilustraciones y
   accesibilidad. Úsala ANTES de escribir cualquier estilo, componente visual,
   pantalla, tema, color, animación o icono. Actívala si se menciona diseño,
   estilo, UI, tema, dark mode, colores, tipografía, tarjeta, botón, cristal,
@@ -14,7 +14,10 @@ description: >-
 # Design System — Liquid Glass
 
 Fuente:
-[Documento 3](docs/master-prompt/03-design-system-liquid-glass.md).
+[Documento 3](docs/master-prompt/03-design-system-liquid-glass.md) y las once láminas
+de `docs/diseno/`, que son la referencia visual. Lo que se cambió de ellas y por qué está
+en [REVISION.md](docs/diseno/REVISION.md): **léelo antes de «corregir» algo para que se
+parezca más a la lámina.**
 
 > Todo estilo sale del Design System. **Ningún componente lleva estilos
 > propios.** Si necesitas algo que no existe, se añade al sistema, no al
@@ -49,17 +52,23 @@ accesibilidad.
 
 ## Color
 
-| Rol | Color | Uso |
+Cada módulo tiene su tono, que pone `ProveedorTono` y llevan su cabecera, su botón
+principal y sus fichas (`acento`):
+
+| Tono | Significa | Módulos |
 | --- | --- | --- |
-| Principal | Azul profundo | Botones primarios, enlaces, estados activos |
-| Secundario | Verde oliva suave | Hábitos, progreso, respuestas de oración |
-| Espiritual | Dorado tenue, nunca brillante | Solo detalles pequeños |
+| `marino` | Lo demás, y lo de la persona | Biblia, Acompañante, Perfil, cuenta, configuración |
+| `azul` | Lo que se escribe y se organiza | Diario, Sermones, Agenda |
+| `oliva` | Lo que crece | Hábitos, Planes, Progreso |
+| `arcilla` | Orar y estar con otros | Oración, Iglesia |
+| `dorado` | Lo que se guarda | Memorial, Biblioteca de Vida |
 
-**Fondos claro:** blanco cálido, gris muy claro, cristal translúcido.
-**Fondos oscuro:** azul noche, negro grafito, cristal oscuro.
+Fondo azul muy pálido con tarjetas blancas; de noche, azul noche con su paleta. Un
+`tinte` es una mancha y el color de lo que lleva encima: **siempre en pareja**. `vivo`
+es para lo que no lleva nada encima, un punto o una raya.
 
-**Estados:** éxito verde · advertencia ámbar · error rojo suave · información
-azul.
+**Estados:** éxito oliva · advertencia ámbar · error rojo suave · información azul. El
+interruptor encendido es oliva en toda la aplicación.
 
 Nunca colores extremadamente saturados. Ningún estado depende solo del color:
 siempre acompaña con icono o texto.
@@ -67,33 +76,40 @@ siempre acompaña con icono o texto.
 ## Tipografía
 
 - **Inter** — todo el producto.
-- **Merriweather** — solo títulos espirituales.
+- **Source Serif 4** (`serif` en `Texto`) — titulares, y lo que se lee despacio.
 
 Jerarquía: título principal · título secundario · subtítulo · texto · nota ·
 pie de página.
 
-**Nunca más de dos familias tipográficas.** El texto debe escalar con la
-preferencia del sistema (`font_scale` en `user_settings`).
+**Nunca más de dos familias tipográficas.** El texto escala con el teléfono: hasta el
+doble lo que se lee, y menos los titulares (`letraMaximaDe`). Donde el sitio es fijo lleva
+su `maxFontSizeMultiplier`; donde van dos cosas en una línea, con `esLetraGrande` va una
+debajo de la otra. **Ninguna palabra se parte.** Se mira con la letra a 1,6.
+
+## Formas de pantalla
+
+`PantallaBase` tiene cuatro, en `forma`: `color` (la cabecera del módulo), `formulario`
+(«×», título y «Guardar», sin barra), `clara` (leer o conversar) y `centrada` (un momento
+a solas). No se inventa una quinta.
 
 ## Efecto Liquid Glass
 
-Toda tarjeta: transparencia moderada + desenfoque + brillo suave + sombra
-ligera + borde fino.
+Solo **lo que flota**: la barra, los botones redondos de una cabecera, la mancha de un
+botón (`Relleno`) y lo que se abre encima. Las tarjetas son opacas: en ellas se lee.
 
-**Nunca tarjetas completamente opacas. Nunca exagerar el efecto.**
-
-La barra de pestañas también usa cristal.
+**Nunca exagerar el efecto.** Donde el sistema no desenfoca, `barraNitida`.
 
 ## Componentes
 
-**Botones** — tres tipos: primario, secundario, texto. Comparten altura, radio,
-tipografía y animación. Nunca crear un cuarto tipo ni dos estilos para la misma
-función.
+**Botones** — tres tipos: primario, secundario, texto; sobre un paisaje, el secundario es
+`cristal`. Comparten altura, radio, tipografía y animación. Nunca crear otro tipo ni dos
+estilos para la misma función. Un primario por pantalla.
 
-**Campos de texto** — borde suave, fondo translúcido, icono opcional. Estados:
-normal, activo, error, deshabilitado.
+**Campos de texto** — borde que se distinga, fondo blanco, icono opcional y la etiqueta
+encima. Estados: normal, activo, error, deshabilitado.
 
-**Tarjetas** — cristal, sombra ligera, borde fino, espaciado amplio.
+**Tarjetas** — opacas, sombra ligera, esquinas de 24, espaciado amplio. Las filas de una
+misma lista van en una sola tarjeta con una raya entre ellas.
 
 **Bordes** — todo redondeado. Nunca esquinas completamente rectas.
 
@@ -120,11 +136,13 @@ movimiento» del sistema.
 ## Modo oscuro
 
 **No inviertas colores.** El modo oscuro se diseña específicamente, con su
-propia paleta de cristal oscuro.
+propia paleta. Los paisajes no cambian: un amanecer es un amanecer.
 
 ## Ilustraciones e imágenes
 
-Ilustraciones minimalistas, modernas, de colores suaves. Nunca infantiles.
+Ilustraciones minimalistas, modernas, de colores suaves. Nunca infantiles. Están en
+`src/shared/components/dibujos/`, y se reutilizan. El sol y su arco vienen del icono: son la
+firma de la aplicación.
 
 Imágenes solo cuando aporten valor real. Evitar fotografías genéricas.
 
@@ -156,17 +174,22 @@ Lo que hay, en `src/shared/components/`:
 
 | Para… | Componente |
 | --- | --- |
-| La pantalla entera: fondo, título, volver, acción flotante, algo fijo bajo el título | `PantallaBase` |
+| La pantalla entera | `PantallaBase` |
 | Lo que se desplaza | `Lista` · `Desplazable`. Nunca `FlatList` ni `ScrollView` sueltos: tapan la barra y cortan las sombras |
-| Una tarjeta | `Superficie` · `TarjetaPulsable` si se pulsa entera · `Portada`, una por pantalla |
-| Filas de ajustes o de menú | `GrupoFilas` con `Fila` o `Interruptor` |
-| Elegir una entre pocas | `Opciones`. Nunca un botón que va rotando |
+| Una tarjeta | `Superficie` · `TarjetaPulsable` si se pulsa entera · `TarjetaDestacada`, una por pantalla |
+| Filas de ajustes, de menú o de una lista | `GrupoFilas` con `Fila`, `Interruptor` o `FilaDesplegable` |
+| Elegir una entre pocas | `Opciones` · `Elecciones` si de cada una hay que decir algo más. Nunca un botón que va rotando |
+| Cambiar de vista | `Segmentos` |
+| Filtrar, sugerir, poner etiquetas | `Fichas` con `Ficha` |
+| Un día · una hora · varios nombres · una contraseña | `CampoFecha`, `CampoDeDia` · `CampoHora` · `CampoDeNombres` · `CampoContrasena` |
+| Dos botones que valen lo mismo | `Pareja`: con la letra grande, uno debajo del otro |
 | Marcar algo como hecho | `Casilla` |
-| Título de una parte de la pantalla | `Seccion` |
-| Nada que enseñar · un aviso · un fallo al leer | `EstadoVacio` · `Aviso` · `ErrorDePantalla` |
-| El pie de un formulario | `AccionesFormulario` |
+| Título de una parte de la pantalla · nombre de un campo | `Seccion` · `Rotulo` |
+| Nada que enseñar · un hueco pequeño · un aviso · un fallo al leer | `EstadoVacio` · `CajaPunteada` · `Aviso` · `ErrorDePantalla` |
+| Algo que se abre encima | `HojaInferior` · `MenuDeCabecera` para el «…» |
+| Preguntar antes de algo sin vuelta atrás | `BotonConPregunta` |
+| Quién puede leer esto | `NotaPrivada` |
 | Icono con su mancha de color · etiqueta pequeña | `Emblema` · `Insignia` |
 | Cualquier cosa que se pulse y no sea un botón | `Pulsable`: responde al dedo y respeta «reducir movimiento» |
 
-Un texto puede caer sobre cualquier tono del degradado, una mancha de color o la
-barra. `contraste.test.ts` lo comprueba todo: un color nuevo se añade ahí.
+Un texto puede caer sobre una cabecera, una mancha de color, un subrayado o la barra. `contraste.test.ts` lo comprueba todo: un color nuevo se añade ahí.

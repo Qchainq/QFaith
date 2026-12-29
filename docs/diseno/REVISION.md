@@ -132,3 +132,73 @@ sigue tal cual.
 | Citas, tareas y lo de la iglesia, de colores casi iguales | Azul, dorado, oliva, arcilla y marino, siempre con su nombre |
 | Las horas, siempre de 24, aunque el teléfono las ponga de 12 | Como las tenga el teléfono |
 | Borrar preguntaba antes, y en el resto de la app no | A la papelera directamente. Solo se pregunta si se repite, para saber cuántas |
+
+## El icono
+
+| Qué tenía | Qué se ha hecho |
+| --- | --- |
+| La hoja izquierda es casi blanca, y sobre el blanco del arranque esa mitad desaparecía | El símbolo queda igual. El fondo del arranque es el de la aplicación: azul muy claro de día y azul noche de noche, así que tampoco hay un salto al abrir |
+
+## Fallos de la aplicación
+
+Salieron al repasarla entera, pantalla por pantalla, con las láminas delante. No son de
+las láminas: ya estaban, o los trajo el propio cambio. Todos están corregidos.
+
+### Lo que hacía algo que no debía
+
+| Qué pasaba | Cómo queda |
+| --- | --- |
+| Con el teléfono en 12 horas se leía «5:00 p. m.», pero al cambiarla había que escribir «17:00». Quien pusiera «5:30» pensando en la tarde la guardaba de madrugada | Se escribe «5:30» y al lado se elige «a. m.» o «p. m.» |
+| «Lo siguiente», Inicio y el plazo para borrar la cuenta ponían la hora en 24 aunque el teléfono la tuviera en 12 | Como la tenga el teléfono, en todas partes |
+| Al borrar una petición o un apunte a medio editar, su borrador se quedaba guardado | Se va con ellos |
+| La traducción de la Biblia cambiaba sola al descargar otra | Solo cambia si se elige |
+| Un pasaje escrito en el otro idioma («John 3:16» con la app en español) daba error | Se entienden los dos |
+| El medidor daba por segura una contraseña repetida, como «sol mar sol mar» | Hacen falta también letras distintas |
+| «Nueva conversación» no hacía nada mientras se esperaba una respuesta | No se ofrece hasta que llega, para que la respuesta no se quede sin su conversación |
+| Al cerrar sesión se ofrecía crear una cuenta | Se ofrece entrar |
+
+### Lo que decía algo que no era
+
+| Qué pasaba | Cómo queda |
+| --- | --- |
+| Varios textos mandaban a «Perfil» como si siguiera en la barra | Dicen dónde está ahora |
+| La ayuda en inglés mandaba a «Notifications», y la pantalla se llama «Reminders» | El mismo nombre |
+| En inglés se mezclaban «agenda» y «calendar», y dos clases de apóstrofo | Uno de cada |
+| «Dispositivos», sin conexión, salía en rojo como si algo se hubiera roto, y sin poder reintentar | Se dice con calma, con «Reintentar» |
+| La pista de un resultado de la búsqueda acababa en «..», y la nota de los avisos en «a. m..» | Un punto |
+
+### Lo que no se veía, o no se podía tocar
+
+| Qué pasaba | Cómo queda |
+| --- | --- |
+| Un interruptor apagado casi no se distinguía del fondo | Un gris más oscuro |
+| El sol de la cabecera pisaba la flecha del mes siguiente | Se aparta |
+| La ficha «Más» del corazón salía en oscuro, como si estuviera elegida | En azul, como lo que hace algo |
+| En «Hablar con alguien», el icono del botón quedaba lejos de su texto | Juntos |
+| Las notas de la Biblia eran demasiado bajas para el dedo | 44 puntos, como todo |
+
+### Con la letra del teléfono grande
+
+| Qué pasaba | Cómo queda |
+| --- | --- |
+| «Guardar» tapaba el título | El título baja a su propio renglón |
+| Palabras partidas por la mitad: «Memo-rial», «Esperan-za», las horas de la agenda | Cada tamaño crece hasta donde cabe, y las columnas con él |
+| El sol quedaba detrás del texto de la bienvenida | Se atenúa si el texto llega hasta él |
+| Dos botones juntos se salían, como «Respondida» | Uno debajo del otro |
+| La tarjeta del evento tapaba lo que dice la iglesia de sí misma | Le deja su sitio |
+
+### Con el teléfono tumbado, y en una tableta
+
+| Qué pasaba | Cómo queda |
+| --- | --- |
+| Tumbado, los títulos quedaban descentrados y la conversación del acompañante apenas se veía | Título y botones, en una línea |
+| Tumbado, la tarjeta del evento tapaba la cabecera de la iglesia | Va debajo |
+| En la tableta se partían títulos y libros de la Biblia aunque sobrara sitio | Enteros |
+
+### Para quien no ve la pantalla
+
+| Qué pasaba | Cómo queda |
+| --- | --- |
+| El botón de guardar el versículo del día no tenía nombre | Lo dice, y si ya está guardado |
+| El campo de buscar no se anunciaba como búsqueda | Se anuncia |
+| No se decía qué país estaba elegido | Se dice |

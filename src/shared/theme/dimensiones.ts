@@ -60,6 +60,15 @@ export const ANCHO_MAXIMO_LECTURA = 640;
 /** Por debajo de esto el texto queda pegado al borde. */
 export const MARGEN_LATERAL_MINIMO = espaciado.md;
 
+/**
+ * Desde aquí, dos cosas que caben juntas dejan de caber.
+ *
+ * Se ponen una debajo de otra: encogerlas sería no hacer caso a quien pidió la letra
+ * grande, y dejarlas como están parte las palabras por la mitad.
+ */
+const LETRA_GRANDE = 1.3;
+export const esLetraGrande = (fontScale: number): boolean => fontScale > LETRA_GRANDE;
+
 export interface MedidaPantalla {
   readonly tamano: TamanoPantalla;
   readonly orientacion: Orientacion;

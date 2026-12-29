@@ -54,12 +54,28 @@ const RECORRIDO = [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((avance) => {
   return { avance, ...enElArco(desde.angulo + (hasta.angulo - desde.angulo) * resto) };
 });
 
+/** Dónde empiezan los montes, y a cuánto está un punto del lienzo de la pantalla. */
+const medidas = (width: number, height: number) => {
+  const altoDeMontes = Math.min((ALTO * width) / ANCHO, height * PARTE_DE_ABAJO);
+  return { altoDeMontes, escala: altoDeMontes / ALTO, horizonte: height - altoDeMontes };
+};
+
+/** Hasta dónde baja el cielo limpio: desde ahí van el arco y el sol. */
+export const altoDelCielo = (width: number, height: number): number => {
+  const { escala, horizonte } = medidas(width, height);
+  return horizonte - (RADIO - CENTRO) * escala;
+};
+
 export interface PropsPaisaje {
   /** De día, por qué paso va el sol. `noche`: se ha puesto. */
   readonly sol: 0 | 1 | 2 | 'noche';
+  /** Lo escrito llega hasta el arco: se queda en una sombra de sí mismo, y se puede leer. */
+  readonly cubierto?: boolean;
 }
 
-export function Paisaje({ sol }: PropsPaisaje) {
+const APENAS = 0.16;
+
+export function Paisaje({ sol, cubierto = false }: PropsPaisaje) {
   const { escena, movimiento } = useTema();
   const { width, height } = useWindowDimensions();
   const quieto = useMovimientoReducido();
@@ -81,9 +97,7 @@ export function Paisaje({ sol }: PropsPaisaje) {
     }).start();
   }, [avance, paso, quieto, movimiento]);
 
-  const altoDeMontes = Math.min((ALTO * width) / ANCHO, height * PARTE_DE_ABAJO);
-  const escala = altoDeMontes / ALTO;
-  const horizonte = height - altoDeMontes;
+  const { altoDeMontes, escala, horizonte } = medidas(width, height);
   const en = (medida: number) => medida * escala;
   const momento = deNoche ? 'noche' : 'dia';
   const montes = escena.montes[momento];
@@ -143,6 +157,7 @@ export function Paisaje({ sol }: PropsPaisaje) {
           position: 'absolute',
           left: width / 2 - en(RADIO + 6),
           top: horizonte - en(RADIO - CENTRO + 6),
+          opacity: cubierto ? APENAS : 1,
         }}
       >
         <Circle
@@ -168,6 +183,7 @@ export function Paisaje({ sol }: PropsPaisaje) {
             position: 'absolute',
             left: width / 2 - halo,
             top: horizonte - halo,
+            opacity: cubierto ? APENAS : 1,
             transform: [
               {
                 translateX: avance.interpolate({

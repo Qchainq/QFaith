@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { CampoTexto } from '@shared/components/CampoTexto';
+import { CampoHora } from '@shared/components/CampoHora';
 import { Tramo } from '@shared/components/Desplazable';
 import { Interruptor } from '@shared/components/Interruptor';
 import { Superficie } from '@shared/components/Superficie';
@@ -74,13 +74,11 @@ export function SeccionRecordatorio({
         {activo ? (
           <Tramo style={{ marginTop: tema.espaciado.sm, gap: tema.espaciado.md }}>
             {children}
-            <CampoTexto
+            <CampoHora
+              conAyuda
               etiqueta={t('recordatorio.hora')}
-              ayuda={t('recordatorio.horaAyuda')}
-              value={hora}
-              onChangeText={alCambiarHora}
-              keyboardType="numbers-and-punctuation"
-              maxLength={5}
+              valor={hora}
+              alCambiar={alCambiarHora}
             />
 
             <SituacionDelAviso situacion={situacion} avisos={avisos} />

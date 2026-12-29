@@ -38,6 +38,16 @@ it('en el idioma de la persona', async () => {
   await i18n.changeLanguage('es');
 });
 
+it('y si ahí no es nada, en el otro', async () => {
+  expect(referenciasEscritas(t, 'john 3:16')).toEqual([JUAN]);
+  await i18n.changeLanguage('en');
+  expect(referenciasEscritas(t, 'Juan 3:16')).toEqual([JUAN]);
+  expect(referenciasEscritas(t, 'Salmo 23')).toHaveLength(1);
+  // En el suyo primero: «Jo 1» es John, y no Josué.
+  expect(referenciasEscritas(t, 'joh 1').map(({ libro }) => libro)).toEqual(['JHN']);
+  await i18n.changeLanguage('es');
+});
+
 it('el que ya está no se ofrece otra vez', () => {
   expect(pasajesPorAnadir(t, { pasajes: [], pasaje: 'juan 3:16' })).toEqual([JUAN]);
   expect(pasajesPorAnadir(t, { pasajes: [JUAN], pasaje: 'juan 3:16' })).toEqual([]);

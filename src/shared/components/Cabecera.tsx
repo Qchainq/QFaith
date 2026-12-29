@@ -39,6 +39,8 @@ export interface PropsCabecera {
   readonly altoMinimo?: number;
   /** Lo que deja a su izquierda para lo escrito, en puntos. */
   readonly anchoLibre?: number;
+  /** Lo que se le monta por debajo la primera tarjeta. */
+  readonly montado?: number;
   readonly sinArco?: boolean;
   /** Al lado del título: el retrato del Perfil. */
   readonly junto?: ReactNode;
@@ -51,6 +53,11 @@ export interface PropsCabecera {
   readonly arriba: number;
   readonly lateral: number;
 }
+
+const LADO_DE_LA_FLECHA = 20;
+const LETRA_JUNTO_AL_DIBUJO = 1.1;
+/** Lo que mide lo escrito en el teléfono donde se tomó la medida de `anchoLibre`. */
+const ANCHO_DE_REFERENCIA = 350;
 
 export function Cabecera(props: PropsCabecera) {
   const { colores, tono } = useTema();
@@ -80,6 +87,7 @@ function Dentro({
   dibujo,
   altoMinimo = 0,
   anchoLibre,
+  montado = 0,
   sinArco = false,
   junto,
   bajoLaDescripcion,
@@ -91,11 +99,18 @@ function Dentro({
   const { colores, espaciado } = useTema();
   const { width } = useWindowDimensions();
   const ola = conOla && !compacta;
+  // El dibujo no crece: lo que la pantalla tenga de más es para lo escrito.
+  const libre =
+    anchoLibre === undefined || compacta
+      ? undefined
+      : anchoLibre + Math.max(0, width - 2 * lateral - ANCHO_DE_REFERENCIA);
 
   // El arco solo sale si no lo pisa el título. Se sabe al medirlo.
   const [ancho, setAncho] = useState<number | null>(null);
   const deVerdad = useRef(false);
-  const cabeElArco = !sinArco && ancho !== null && lateral + ancho < width - LADO_DEL_ARCO;
+  // El que se pulsa lleva detrás su flecha.
+  const flecha = alPulsarTitulo === undefined ? 0 : espaciado.sm + LADO_DE_LA_FLECHA;
+  const cabeElArco = !sinArco && ancho !== null && lateral + ancho + flecha < width - LADO_DEL_ARCO;
 
   const escrito =
     titulo === null ? null : (
@@ -103,6 +118,8 @@ function Dentro({
         nivel={compacta || titulo.length > TITULO_LARGO ? 'tituloSecundario' : 'tituloPrincipal'}
         serif
         accessibilityRole="header"
+        // Al lado de un dibujo hay menos sitio, y una palabra no se parte.
+        {...(libre === undefined ? {} : { maxFontSizeMultiplier: LETRA_JUNTO_AL_DIBUJO })}
         onTextLayout={({ nativeEvent: { lines } }) => {
           deVerdad.current = true;
           setAncho(Math.max(0, ...lines.map((linea) => linea.width)));
@@ -112,9 +129,9 @@ function Dentro({
           if (!deVerdad.current) setAncho(nativeEvent.layout.width);
         }}
         style={{
-          alignSelf: 'flex-start',
+          alignSelf: compacta ? 'center' : 'flex-start',
           flexShrink: 1,
-          ...(anchoLibre === undefined || compacta ? {} : { maxWidth: anchoLibre }),
+          ...(libre === undefined ? {} : { maxWidth: libre }),
         }}
       >
         {titulo}
@@ -129,14 +146,14 @@ function Dentro({
         accessibilityLabel={titulo ?? ''}
         accessibilityHint={alPulsarTitulo.pista}
         accessibilityLiveRegion="polite"
-        estilo={{ alignSelf: 'flex-start' }}
+        estilo={{ alignSelf: compacta ? 'center' : 'flex-start' }}
         estiloInterior={{ flexDirection: 'row', alignItems: 'center', gap: espaciado.sm }}
       >
         {escrito}
         <Icono
           nombre={alPulsarTitulo.abierto ? 'plegar' : 'desplegar'}
           color={colores.textoSecundario}
-          tamano={20}
+          tamano={LADO_DE_LA_FLECHA}
         />
       </Pulsable>
     );
@@ -147,7 +164,7 @@ function Dentro({
         style={{
           flexDirection: 'row',
           gap: espaciado.sm - 1,
-          ...(anchoLibre === undefined || compacta ? {} : { maxWidth: anchoLibre }),
+          ...(libre === undefined ? {} : { maxWidth: libre }),
         }}
       >
         {conCandado ? (
@@ -171,7 +188,7 @@ function Dentro({
           ? espaciado.sm + espaciado.xs
           : ola
             ? ALTO_OLA + espaciado.sm
-            : espaciado.ml,
+            : espaciado.ml + montado,
       }}
     >
       {compacta ? null : (dibujo ?? (cabeElArco ? <Orbita arriba={arriba} alta={ola} /> : null))}

@@ -5,6 +5,7 @@
 import {
   ANCHO_MAXIMO_LECTURA,
   CORTES,
+  esLetraGrande,
   MARGEN_LATERAL_MINIMO,
   medidaDe,
   separacionDeLaBarra,
@@ -198,4 +199,9 @@ describe('lo que se levanta la barra de pestañas', () => {
   ])('%s flota cerca del borde', (_nombre, franja, separacion) => {
     expect(separacionDeLaBarra(franja)).toBe(separacion);
   });
+});
+
+it('la letra es grande cuando ya no caben dos cosas en una línea', () => {
+  // 1,3 es lo más que daba Android hasta hace poco, y ahí todavía caben.
+  expect([1, 1.15, 1.3, 1.5, 2].map(esLetraGrande)).toEqual([false, false, false, true, true]);
 });

@@ -439,7 +439,7 @@ describe('configuración', () => {
     await elegir('Sin avisos desde 23:00');
 
     await elegida('Sin avisos desde 23:00');
-    expect(screen.getByText(/^De 23:00 a 07:00\./)).toBeTruthy();
+    expect(screen.getByText(/^De 23:00 a 07:00 solo sonarán/)).toBeTruthy();
     await waitFor(() => expect(ajustes.quiet_from_minute).toBe(1380));
   });
 
@@ -547,7 +547,7 @@ describe('sin conexión', () => {
     await screen.findByText('Ana');
     // La lista de dispositivos es lo último que se pide al montar.
     await ir('Tu cuenta', 'Dispositivos');
-    await screen.findByText(/no podemos mostrarte tus dispositivos/);
+    await screen.findByText(/No pudimos abrir esta parte/);
     await ir('Volver', 'Volver');
     expect(screen.queryByText(GUARDADO_AQUI)).toBeNull();
   });
@@ -590,8 +590,13 @@ describe('sin conexión', () => {
     montar();
     await ir('Tu cuenta', 'Dispositivos');
 
-    expect(await screen.findByText(/no podemos mostrarte tus dispositivos/)).toBeTruthy();
+    expect(await screen.findByText(/No pudimos abrir esta parte/)).toBeTruthy();
     expect(screen.queryByText(/Aquí aparecerán los dispositivos/)).toBeNull();
+
+    // Y al volver la conexión no hace falta salir y entrar.
+    red = true;
+    await pulsar('Reintentar');
+    expect(await screen.findByText('Móvil de Ana')).toBeTruthy();
   });
 
   it('si no se pudo retirar un acceso, no lo calla', async () => {

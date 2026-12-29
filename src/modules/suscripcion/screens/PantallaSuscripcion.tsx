@@ -110,6 +110,8 @@ export function PantallaSuscripcion({
           <Texto
             nivel="tituloPrincipal"
             serif
+            // Media frase va unida, para que no quede una palabra sola: más grande no cabría.
+            maxFontSizeMultiplier={1.15}
             accessibilityRole="header"
             style={{ textAlign: 'center', marginTop: espaciado.sm }}
           >

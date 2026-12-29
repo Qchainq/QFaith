@@ -44,6 +44,12 @@ import { AREA_TACTIL_MINIMA, type NombreTono } from '@shared/theme/tokens';
  */
 export type FormaDePantalla = 'color' | 'formulario' | 'clara' | 'centrada';
 
+/**
+ * Lo que tiene que medir la pantalla, con la letra de siempre, para que quepan en la misma
+ * línea el aspa, el título más largo que hay y «Guardar».
+ */
+const ANCHO_CON_GUARDAR = 355;
+
 export interface Guardar {
   /** Ya traducida por quien llama. Corta: comparte la línea con el título. */
   readonly etiqueta: string;
@@ -178,7 +184,7 @@ export function PantallaBase({
   const { colores, espaciado } = tema;
   const { t } = useTranslation();
   const margenes = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const volverDePila = useVolver();
   const volver = alVolver ?? volverDePila;
   const enRuta = useContext(NavigationRouteContext) !== undefined;
@@ -256,6 +262,9 @@ export function PantallaBase({
   const tapada = pendiente !== null || encima !== null || conMenu;
   const fondo = enHoja ? colores.hoja : colores.fondo;
 
+  // Con el botón de guardar al lado, el título de en medio necesita sitio. Si no lo hay, por
+  // un teléfono estrecho o una letra grande, baja a su propio renglón.
+  const tituloDebajo = guardar !== undefined && width / fontScale < ANCHO_CON_GUARDAR;
   // En las del título en medio, lo que piden los de la derecha se deja también a la izquierda.
   const anchoDeLado = AREA_TACTIL_MINIMA * Math.max(1, botones.length);
   const alCerrar: BotonDeCabecera[] =
@@ -292,6 +301,36 @@ export function PantallaBase({
       </View>
     );
 
+  const tituloEnMedio = (
+    <View style={styles.medio}>
+      {enMedio !== undefined ? (
+        enMedio
+      ) : alPulsarTitulo !== undefined ? (
+        <Pulsable
+          onPress={alPulsarTitulo.alPulsar}
+          accessibilityLabel={titulo}
+          accessibilityHint={alPulsarTitulo.pista}
+          accessibilityState={{ expanded: alPulsarTitulo.abierto }}
+          estiloInterior={{
+            minHeight: AREA_TACTIL_MINIMA,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: espaciado.xs + 2,
+          }}
+        >
+          <Texto nivel="subtitulo" serif numberOfLines={2} style={styles.encoge}>
+            {titulo}
+          </Texto>
+          <Icono nombre="desplegar" color={colores.textoPrincipal} tamano={16} />
+        </Pulsable>
+      ) : (
+        <Texto nivel="boton" accessibilityRole="header" numberOfLines={2} style={styles.centrado}>
+          {titulo}
+        </Texto>
+      )}
+    </View>
+  );
+
   const enSuTono = (algo: ReactNode): ReactNode =>
     dibujo?.tono === undefined ? algo : <ProveedorTono tono={dibujo.tono}>{algo}</ProveedorTono>;
   const cabecera =
@@ -310,6 +349,7 @@ export function PantallaBase({
           dibujo={dibujo?.pintado}
           {...(dibujo === undefined ? {} : { altoMinimo: dibujo.alto })}
           {...(dibujo?.libre === undefined ? {} : { anchoLibre: dibujo.libre })}
+          montado={montado}
           junto={junto}
           bajoLaDescripcion={bajoLaDescripcion}
           conOla={tema.conOla && dibujo === undefined}
@@ -328,7 +368,15 @@ export function PantallaBase({
           zIndex: 1,
         }}
       >
-        {forma === 'clara' ? (
+        {forma === 'clara' && compacta ? (
+          // En horizontal no se gasta un renglón en el título: es lo que falta para leer.
+          <View style={[styles.fila, { gap: espaciado.sm }]}>
+            <Texto nivel="tituloSecundario" serif accessibilityRole="header" style={styles.ancho}>
+              {titulo}
+            </Texto>
+            <BotonesDeCabecera botones={botones} />
+          </View>
+        ) : forma === 'clara' ? (
           <>
             {fila}
             <Texto nivel="tituloPrincipal" serif accessibilityRole="header">
@@ -340,38 +388,7 @@ export function PantallaBase({
             <View style={[styles.lado, { minWidth: anchoDeLado }]}>
               <BotonesDeCabecera botones={alCerrar} />
             </View>
-            <View style={styles.medio}>
-              {enMedio !== undefined ? (
-                enMedio
-              ) : alPulsarTitulo !== undefined ? (
-                <Pulsable
-                  onPress={alPulsarTitulo.alPulsar}
-                  accessibilityLabel={titulo}
-                  accessibilityHint={alPulsarTitulo.pista}
-                  accessibilityState={{ expanded: alPulsarTitulo.abierto }}
-                  estiloInterior={{
-                    minHeight: AREA_TACTIL_MINIMA,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: espaciado.xs + 2,
-                  }}
-                >
-                  <Texto nivel="subtitulo" serif numberOfLines={2} style={styles.encoge}>
-                    {titulo}
-                  </Texto>
-                  <Icono nombre="desplegar" color={colores.textoPrincipal} tamano={16} />
-                </Pulsable>
-              ) : (
-                <Texto
-                  nivel="boton"
-                  accessibilityRole="header"
-                  numberOfLines={2}
-                  style={styles.centrado}
-                >
-                  {titulo}
-                </Texto>
-              )}
-            </View>
+            {tituloDebajo ? null : tituloEnMedio}
             <View style={[styles.lado, styles.derecha, { minWidth: anchoDeLado }]}>
               {guardar === undefined ? (
                 <BotonesDeCabecera botones={botones} />
@@ -388,6 +405,7 @@ export function PantallaBase({
             </View>
           </View>
         )}
+        {forma !== 'clara' && tituloDebajo ? tituloEnMedio : null}
         {descripcion === undefined ? null : (
           <Texto nivel="nota" tono="secundario">
             {descripcion}
@@ -400,7 +418,9 @@ export function PantallaBase({
   const reservado = pie === undefined ? libreAbajo : 0;
   const huecos = useMemo<Huecos>(() => ({ lateral, reservado }), [lateral, reservado]);
   // Solo la llevan las que tienen dibujo, y esas la pintan una vez: no hace falta recordarla.
-  const conCabecera: Huecos = conLoDemas ? { ...huecos, cabecera, colorDeArriba, montado } : huecos;
+  const conCabecera: Huecos = conLoDemas
+    ? { ...huecos, cabecera, colorDeArriba, montado: compacta ? 0 : montado }
+    : huecos;
 
   return (
     <View style={[styles.contenedor, { backgroundColor: fondo }]}>
@@ -580,7 +600,7 @@ const styles = StyleSheet.create({
   contenedor: { flex: 1 },
   fila: { flexDirection: 'row', alignItems: 'center', pointerEvents: 'box-none' },
   // Aunque no haya flecha, los de la derecha se quedan en su esquina.
-  alFinal: { marginLeft: 'auto', flexShrink: 1, flexDirection: 'row' },
+  alFinal: { marginLeft: 'auto', flexShrink: 1, flexDirection: 'row', alignItems: 'center' },
   ancho: { flex: 1 },
   // Los dos lados miden lo mismo: así el título queda en medio de verdad.
   lado: { flexGrow: 1, flexBasis: 0, alignItems: 'flex-start' },

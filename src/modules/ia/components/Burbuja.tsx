@@ -53,7 +53,7 @@ export function Burbuja({ propia, texto, esCrisis, nota, alLeer }: PropsBurbuja)
           <Texto nivel="nota" tono="secundario">
             {t('ia.avisoCrisis')}
           </Texto>
-          <EscribirAAlguien />
+          <EscribirAAlguien estrecho />
         </>
       ) : null}
       {nota === undefined ? null : (

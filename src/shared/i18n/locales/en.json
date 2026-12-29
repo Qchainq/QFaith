@@ -15,7 +15,7 @@
   },
   "salida": {
     "titulo": "Leave without saving?",
-    "texto": "The changes you made here haven't been saved yet.",
+    "texto": "The changes you made here haven’t been saved yet.",
     "seguir": "Keep editing",
     "salir": "Leave without saving"
   },
@@ -78,15 +78,15 @@
       "tarde": "Good afternoon, {{nombre}}",
       "noche": "Good evening, {{nombre}}"
     },
-    "verPreparado": "See what's here for today",
+    "verPreparado": "See what’s here for today",
     "verAgenda": "See calendar",
     "buscar": "Search what is yours",
     "ahora": "Now",
     "enMinutos_one": "In {{count}} minute",
     "enMinutos_other": "In {{count}} minutes",
     "aLas": "At {{hora}}",
-    "tuAgenda": "Today's calendar",
-    "habitosDeHoy": "Today's habits",
+    "tuAgenda": "Today’s calendar",
+    "habitosDeHoy": "Today’s habits",
     "verTodos": "See all",
     "sinHabitos": {
       "titulo": "None for today",
@@ -156,11 +156,11 @@
   },
   "sincronizacion": {
     "apagada": "What you write is only on this phone: cloud backup is off.",
-    "esperaWifi": "Saved on this phone. It will reach your other devices once there's Wi-Fi.",
+    "esperaWifi": "Saved on this phone. It will reach your other devices once there’s Wi-Fi.",
     "sincronizando": "Syncing…",
-    "pendiente": "Saved on this phone. It will reach your other devices once you're online.",
-    "sinConexion": "You're offline. What you write is saved on this phone.",
-    "error": "We couldn't sync right now. Your changes are saved.",
+    "pendiente": "Saved on this phone. It will reach your other devices once you’re online.",
+    "sinConexion": "You’re offline. What you write is saved on this phone.",
+    "error": "We couldn’t sync right now. Your changes are saved.",
     "alDia": {
       "hoy": "Synced today, {{hora}}",
       "ayer": "Synced yesterday, {{hora}}",
@@ -183,14 +183,14 @@
     "restaurarDescripcion": "Your new password is set. What you wrote before is still locked with the previous one.",
     "restaurarCampo": "Previous password",
     "restaurar": "Open my content",
-    "noLaRecuerdas": "Don't remember it?",
+    "noLaRecuerdas": "Don’t remember it?",
     "enElOtroTelefono": "If you use Agenda de Líder on another phone, sign in there with your new password and come back here. Everything will open.",
     "empezarDeNuevo": "Start over",
-    "empezarDeNuevoQuePasa": "Your account will stay, but empty. What you wrote before isn't deleted: it stays locked, and we can't open it either. If you later sign in from a phone that still has it, it will come back.",
+    "empezarDeNuevoQuePasa": "Your account will stay, but empty. What you wrote before isn’t deleted: it stays locked, and we can’t open it either. If you later sign in from a phone that still has it, it will come back.",
     "empezarDeNuevoConfirmar": "Yes, start over",
     "bloqueado": "Your agenda\nis closed",
     "bloqueadoDescripcion": "Open it to pick up where you left off.",
-    "noIdentificado": "We couldn't confirm it's you. Try again whenever you're ready.",
+    "noIdentificado": "We couldn’t confirm it’s you. Try again whenever you’re ready.",
     "abrir": "Open",
     "abrirConFaceId": "Open with Face ID",
     "abrirConTouchId": "Open with Touch ID",
@@ -199,52 +199,52 @@
   },
   "errores": {
     "generico": "Something went wrong. Please try again.",
-    "guardar": "We couldn't save it. What you wrote is still here: you can try again.",
-    "cambio": "We couldn't save that change. Everything is as it was: you can try again.",
-    "eliminar": "We couldn't delete it. It's still here: you can try again.",
-    "cargar": "We couldn't open this part. Nothing has been deleted: you can try again.",
-    "sinConexion": "You're offline. We saved your change and will sync it later.",
+    "guardar": "We couldn’t save it. What you wrote is still here: you can try again.",
+    "cambio": "We couldn’t save that change. Everything is as it was: you can try again.",
+    "eliminar": "We couldn’t delete it. It’s still here: you can try again.",
+    "cargar": "We couldn’t open this part. Nothing has been deleted: you can try again.",
+    "sinConexion": "You’re offline. We saved your change and will sync it later.",
     "validacion": "Please check the details and try again.",
     "autenticacion": "Your session expired. Please sign in again.",
-    "permisos": "You don't have access to this content.",
-    "servidor": "The service isn't available right now. Try again in a few minutes.",
+    "permisos": "You don’t have access to this content.",
+    "servidor": "The service isn’t available right now. Try again in a few minutes.",
     "cifrado": {
-      "claveInvalida": "We couldn't prepare your private space. Please try again.",
-      "claveNoCorresponde": "We couldn't open this content on this device.",
-      "envoltorioInvalido": "We couldn't set up your keys on this device.",
-      "descifradoFallido": "We couldn't open this content. It may be damaged."
+      "claveInvalida": "We couldn’t prepare your private space. Please try again.",
+      "claveNoCorresponde": "We couldn’t open this content on this device.",
+      "envoltorioInvalido": "We couldn’t set up your keys on this device.",
+      "descifradoFallido": "We couldn’t open this content. It may be damaged."
     },
     "cuenta": {
-      "credencialesInvalidas": "That email and password don't match.",
+      "credencialesInvalidas": "That email and password don’t match.",
       "correoYaRegistrado": "An account already exists with this email. Sign in instead.",
       "contrasenaDebil": "Choose a longer or less common password.",
       "correoSinConfirmar": "Confirm your email from the message we sent, then sign in again.",
       "demasiadosIntentos": "Too many attempts in a row. Try again in a few minutes.",
-      "sinConexion": "It looks like you're offline. This needs the internet; try again when you're connected.",
-      "codigoNoValido": "That code doesn't match or no longer works. Check it or ask for another.",
-      "correoNoEnviado": "We couldn't send the email. Please try again later.",
-      "contrasenaAnteriorNoAbre": "That password doesn't open it. Check it and try again.",
+      "sinConexion": "It looks like you’re offline. This needs the internet; try again when you’re connected.",
+      "codigoNoValido": "That code doesn’t match or no longer works. Check it or ask for another.",
+      "correoNoEnviado": "We couldn’t send the email. Please try again later.",
+      "contrasenaAnteriorNoAbre": "That password doesn’t open it. Check it and try again.",
       "vuelveAEntrar": "Before this change, sign out and sign in again with your current password.",
-      "dispositivoRetirado": "Access for this device was removed from another one. If it's yours, sign in with your password and everything will still be here.",
+      "dispositivoRetirado": "Access for this device was removed from another one. If it’s yours, sign in with your password and everything will still be here.",
       "bloqueadaAMitad": "Agenda de Líder locked before it finished. Nothing has changed: you can try again."
     },
     "archivos": {
-      "tipoNoAdmitido": "That kind of file can't be attached yet.",
+      "tipoNoAdmitido": "That kind of file can’t be attached yet.",
       "vacio": "That file is empty.",
       "demasiadoGrande": "That file is over 50 MB. Try a smaller one.",
-      "ilegible": "We couldn't open this file on this device.",
-      "noEncontrado": "We couldn't find this file.",
-      "almacenamiento": "We can't bring this file right now. Try again in a while.",
+      "ilegible": "We couldn’t open this file on this device.",
+      "noEncontrado": "We couldn’t find this file.",
+      "almacenamiento": "We can’t bring this file right now. Try again in a while.",
       "sinSubir": "This file is still only on the phone it was added from. It will get here once that phone is online.",
-      "sinGuardar": "We couldn't save it on this phone. Check if there's space left and try again.",
-      "fotoIlegible": "There's a photo we couldn't open. Try another one.",
-      "sinCamara": "Agenda de Líder doesn't have permission to use the camera. You can allow it in your phone's settings."
+      "sinGuardar": "We couldn’t save it on this phone. Check if there’s space left and try again.",
+      "fotoIlegible": "There’s a photo we couldn’t open. Try another one.",
+      "sinCamara": "Agenda de Líder doesn’t have permission to use the camera. You can allow it in your phone’s settings."
     }
   },
   "onboarding": {
     "bienvenidaTitulo": "Welcome to Agenda de Líder",
     "bienvenidaTexto": "A space to walk with God each day, at your own pace.",
-    "privacidadTitulo": "What's yours stays yours",
+    "privacidadTitulo": "What’s yours stays yours",
     "privacidadTexto": "What you write is encrypted on your phone. Neither we nor your church can read it.",
     "ritmoTitulo": "At your pace,\nno pressure",
     "ritmoTexto": "No streaks to lose and no reproach here. We only note what you do.",
@@ -260,73 +260,73 @@
     "olvideContrasena": "I forgot my password",
     "yaTengoCuenta": "I already have an account",
     "correoInvalido": "Please enter a valid email.",
-    "contrasenaCorta": "Use at least 12 characters. Three or four words you'll remember work well.",
+    "contrasenaCorta": "Use at least 12 characters. Three or four words you’ll remember work well.",
     "contrasenaFacil": "That one is easy to guess. Try three or four words only you would put together.",
     "codigoInvalido": "The code is numbers only. Copy it just as it appears in the email.",
     "volverAEntrar": "Enter your password to open your content on this phone.",
     "recuperar": {
       "titulo": "Choose a new password",
-      "pideCorreo": "Enter your account's email and we'll send you a code.",
+      "pideCorreo": "Enter your account’s email and we’ll send you a code.",
       "enviar": "Send code",
       "yaTengo": "I already have a code",
-      "pideCodigo": "If there's an account for {{correo}}, a code will arrive in a few minutes. Check your spam folder too.",
+      "pideCodigo": "If there’s an account for {{correo}}, a code will arrive in a few minutes. Check your spam folder too.",
       "codigo": "Code from the email",
       "contrasenaNueva": "New password",
-      "quePasa": "You'll be signed out on your other devices.",
+      "quePasa": "You’ll be signed out on your other devices.",
       "cambiar": "Change password",
       "otroCodigo": "Send another code",
       "reenviado": "Done. Always use the most recent code you have.",
       "cambiada": "Your password is changed. Sign in with the new one.",
       "recupera": "Get back in",
       "anteriorTitulo": "Keep the previous one handy",
-      "anteriorTexto": "If this phone is new to you, we'll ask for it later: it opens what you already wrote.",
-      "enEsteTelefonoTitulo": "What you wrote isn't lost",
-      "enEsteTelefono": "On a phone where you already used Agenda de Líder, everything stays open. On a new one, we'll also ask for your previous password."
+      "anteriorTexto": "If this phone is new to you, we’ll ask for it later: it opens what you already wrote.",
+      "enEsteTelefonoTitulo": "What you wrote isn’t lost",
+      "enEsteTelefono": "On a phone where you already used Agenda de Líder, everything stays open. On a new one, we’ll also ask for your previous password."
     },
     "cambiar": {
       "titulo": "Change your password",
       "actual": "Current password",
       "nueva": "New password",
-      "quePasa": "You'll be signed out on your other devices. Sign in there with the new one and everything will still be in its place.",
+      "quePasa": "You’ll be signed out on your other devices. Sign in there with the new one and everything will still be in its place.",
       "cambiar": "Change password",
-      "cambiando": "We're changing it. This can take a moment: keep the app open.",
-      "noEsLaActual": "That isn't your current password.",
-      "esLaMisma": "That's the one you already have. Choose a different one.",
-      "noLaRecuerdas": "Don't remember it? Sign out and tap “I forgot my password” on this phone. What you wrote will still be here.",
+      "cambiando": "We’re changing it. This can take a moment: keep the app open.",
+      "noEsLaActual": "That isn’t your current password.",
+      "esLaMisma": "That’s the one you already have. Choose a different one.",
+      "noLaRecuerdas": "Don’t remember it? Sign out and tap “I forgot my password” on this phone. What you wrote will still be here.",
       "hecho": "Your new password is in place.",
-      "faltaSubir": "Your new password is in place. One last step will finish on its own when there's a connection. Until then, a new device might also ask for the previous one.",
-      "noSeSabe": "The connection dropped right as we were changing it, and we don't know if it went through. What you've written is safe. If you're asked for your password, try the new one and, if it doesn't work, the previous one.",
-      "enLosOtros": "On your other devices you'll need to sign in with it. What you've written will still be there.",
+      "faltaSubir": "Your new password is in place. One last step will finish on its own when there’s a connection. Until then, a new device might also ask for the previous one.",
+      "noSeSabe": "The connection dropped right as we were changing it, and we don’t know if it went through. What you’ve written is safe. If you’re asked for your password, try the new one and, if it doesn’t work, the previous one.",
+      "enLosOtros": "On your other devices you’ll need to sign in with it. What you’ve written will still be there.",
       "listo": "Done"
     },
     "cambiarCorreo": {
       "titulo": "Change your email",
       "ahora": "You currently sign in with {{correo}}.",
       "nuevo": "New email",
-      "quePasa": "We'll send a code to that email. Your password doesn't change and what you wrote stays where it is.",
+      "quePasa": "We’ll send a code to that email. Your password doesn’t change and what you wrote stays where it is.",
       "enviar": "Send code",
-      "preparando": "We're getting it ready. This can take a moment: keep the app open.",
-      "esElMismo": "That's the email you already have.",
+      "preparando": "We’re getting it ready. This can take a moment: keep the app open.",
+      "esElMismo": "That’s the email you already have.",
       "contrasenaParecida": "Your password is too similar to that email and would be easy to guess. Change your password first.",
-      "yaEnUso": "There's already an account with that email. Try another one.",
+      "yaEnUso": "There’s already an account with that email. Try another one.",
       "pideCodigo": "A code will arrive at {{correo}} in a few minutes. Check your spam folder too.",
-      "pideElOtro": "That email is confirmed. We still need the code sent to {{correo}}, so we know it's you asking.",
+      "pideElOtro": "That email is confirmed. We still need the code sent to {{correo}}, so we know it’s you asking.",
       "confirmar": "Confirm",
       "hecho": "Your email is now {{correo}}. Sign in with it from now on, with the same password as always.",
-      "enLosOtros": "On your other devices you'll need to sign in with the new email. What you've written will still be there.",
-      "avisoDeContrasena": "You might get a notice that your password changed. It's part of this change: yours is still the same.",
-      "faltaTerminar": "Your email is now {{correo}}. One last step will finish on its own when there's a connection. Until then, don't sign out on this device.",
+      "enLosOtros": "On your other devices you’ll need to sign in with the new email. What you’ve written will still be there.",
+      "avisoDeContrasena": "You might get a notice that your password changed. It’s part of this change: yours is still the same.",
+      "faltaTerminar": "Your email is now {{correo}}. One last step will finish on its own when there’s a connection. Until then, don’t sign out on this device.",
       "empiezaDeNuevo": "That change is no longer in progress. Enter the new email again.",
       "mientrasTanto": "Until you enter it, your account keeps its current email.",
       "otraVez": "Enter the email again",
-      "comprobaremos": "We'll check that it's yours",
-      "seCierra": "You'll be signed out on your other devices."
+      "comprobaremos": "We’ll check that it’s yours",
+      "seCierra": "You’ll be signed out on your other devices."
     },
     "crearTitulo": "Create your account",
     "entrarTitulo": "Good to see you",
     "nadieTitulo": "No one can recover it for you",
-    "nadieTexto": "It protects everything you write. If you forget it and lose your phone, we won't be able to open it.",
-    "yaLaGuarde": "I've kept it somewhere safe",
+    "nadieTexto": "It protects everything you write. If you forget it and lose your phone, we won’t be able to open it.",
+    "yaLaGuarde": "I’ve kept it somewhere safe",
     "faltaGuardarla": "Keep it somewhere safe before you go on, then tick this box.",
     "estrenasTitulo": "New phone?",
     "estrenasTexto": "Sign in with your email and password, and what you wrote will open here.",
@@ -349,10 +349,10 @@
     "campoCuerpo": "What do you want to remember?",
     "campoFecha": "Day",
     "campoTipo": "Entry type",
-    "sinEntradas": "You haven't written anything yet. It'll be here whenever you want.",
+    "sinEntradas": "You haven’t written anything yet. It’ll be here whenever you want.",
     "cargando": "Opening your journal…",
-    "ilegibles_one": "There is 1 entry this device can't open.",
-    "ilegibles_other": "There are {{count}} entries this device can't open.",
+    "ilegibles_one": "There is 1 entry this device can’t open.",
+    "ilegibles_other": "There are {{count}} entries this device can’t open.",
     "tipos": {
       "reflection": "Reflection",
       "testimony": "Testimony",
@@ -379,8 +379,8 @@
       "tituloVacio": "Give it a title, even a short one.",
       "tituloLargo": "That title is too long.",
       "cuerpoVacio": "Write something before saving.",
-      "demasiadasEtiquetas": "That's too many tags.",
-      "fechaInvalida": "That date isn't valid."
+      "demasiadasEtiquetas": "That’s too many tags.",
+      "fechaInvalida": "That date isn’t valid."
     },
     "cifrado": "Encrypted on your phone",
     "todo": "All",
@@ -411,8 +411,8 @@
     "avances": "Updates",
     "sinPeticiones": "Your requests will live here. Write the first one whenever you want.",
     "cargando": "Opening your requests…",
-    "ilegibles_one": "There is 1 request this device can't open.",
-    "ilegibles_other": "There are {{count}} requests this device can't open.",
+    "ilegibles_one": "There is 1 request this device can’t open.",
+    "ilegibles_other": "There are {{count}} requests this device can’t open.",
     "categorias": {
       "personal": "Personal",
       "familia": "Family",
@@ -425,12 +425,12 @@
     },
     "errores": {
       "tituloVacio": "Write what you want to pray about.",
-      "tituloLargo": "That's too long for a title.",
-      "demasiadasPersonas": "That's too many people for one request.",
+      "tituloLargo": "That’s too long for a title.",
+      "demasiadasPersonas": "That’s too many people for one request.",
       "avanceVacio": "Write the update before saving it."
     },
     "campoAvance": "What happened?",
-    "sinAvances": "You haven't written anything about this prayer yet.",
+    "sinAvances": "You haven’t written anything about this prayer yet.",
     "buscar": "Search",
     "cuales": {
       "titulo": "Which requests to see",
@@ -490,8 +490,8 @@
     "pausado": "Paused",
     "sinHabitos": "Your habits will live here. Start with a small one.",
     "cargando": "Opening your habits…",
-    "ilegibles_one": "There is 1 habit this device can't open.",
-    "ilegibles_other": "There are {{count}} habits this device can't open.",
+    "ilegibles_one": "There is 1 habit this device can’t open.",
+    "ilegibles_other": "There are {{count}} habits this device can’t open.",
     "frecuencias": {
       "daily": "Every day",
       "weekly": "Every week",
@@ -510,8 +510,8 @@
     },
     "errores": {
       "tituloVacio": "Write what you want to cultivate.",
-      "tituloLargo": "That's too long for a title.",
-      "fechaInvalida": "That date isn't valid.",
+      "tituloLargo": "That’s too long for a title.",
+      "fechaInvalida": "That date isn’t valid.",
       "horaInvalida": "Write a time of day, like 8:30."
     },
     "dias": {
@@ -523,14 +523,13 @@
     },
     "hechoHoyDe": "{{titulo}}: done today",
     "hoy": "Today",
-    "verAgenda": "See in the agenda",
+    "verAgenda": "See in your calendar",
     "enSieteDias_one": "Once in the last seven days",
     "enSieteDias_other": "{{count}} times in the last seven days"
   },
   "recordatorio": {
     "titulo": "Remind me",
     "hora": "At what time?",
-    "horaAyuda": "For example, 8:30. Use 20:30 for the evening.",
     "cuando": {
       "titulo": "When?",
       "cadaDia": "Every day",
@@ -557,12 +556,12 @@
     "situacion": {
       "porPedir": "When you save, your phone will ask for permission to remind you. We only use it for reminders you set yourself.",
       "apagados": "Reminders are turned off in Agenda de Líder right now. Turn them on so this one can sound.",
-      "denegado": "This phone doesn't allow reminders from Agenda de Líder. You can allow them in its settings.",
-      "pasado": "The time for that reminder has already gone by, so it won't sound. You can pick another one.",
-      "silencio": "That reminder won't sound: your quiet hours run from {{desde}} to {{hasta}}. You can pick another time or change them in your profile, under “Settings”.",
-      "limite_zero": "You've chosen not to get reminders of this kind. You can change that in your profile, under “Settings”.",
-      "limite_one": "Your maximum is {{count}} reminder a day and this would go over it, so one of them won't sound.",
-      "limite_other": "Your maximum is {{count}} reminders a day and this would go over it, so one of them won't sound."
+      "denegado": "This phone doesn’t allow reminders from Agenda de Líder. You can allow them in its settings.",
+      "pasado": "The time for that reminder has already gone by, so it won’t sound. You can pick another one.",
+      "silencio": "That reminder won’t sound: your quiet hours run from {{desde}} to {{hasta}}. You can pick another time or change them in your profile, under “Settings”.",
+      "limite_zero": "You’ve chosen not to get reminders of this kind. You can change that in your profile, under “Settings”.",
+      "limite_one": "Your maximum is {{count}} reminder a day and this would go over it, so one of them won’t sound.",
+      "limite_other": "Your maximum is {{count}} reminders a day and this would go over it, so one of them won’t sound."
     },
     "errores": {
       "hora": "Write a time of day, like 8:30.",
@@ -592,9 +591,9 @@
     "sinTraducciones": "No translations available yet.",
     "cargandoLibros": "Opening the Bible…",
     "cargandoCapitulo": "Loading the chapter…",
-    "sinConexion": "This chapter isn't downloaded and you're offline right now.",
+    "sinConexion": "This chapter isn’t downloaded and you’re offline right now.",
     "sinCapitulo": "This translation doesn’t have this chapter. You can choose another one under “Aa”.",
-    "librosSinConexion": "Seeing the books needs a connection, and there isn't one right now.",
+    "librosSinConexion": "Seeing the books needs a connection, and there isn’t one right now.",
     "capituloAnterior": "Previous chapter",
     "capituloSiguiente": "Next chapter",
     "antiguoTestamento": "Old Testament",
@@ -605,12 +604,12 @@
       "copiado": "Copied",
       "compartir": "Share",
       "versiculo": "“{{texto}}”\n{{cita}} ({{traduccion}})",
-      "fallo": "We couldn't do that. Please try again."
+      "fallo": "We couldn’t do that. Please try again."
     },
     "historial": {
       "titulo": "Recent reading",
       "nota": "Kept only on this phone",
-      "ninguna": "When you read a chapter, it'll show up here.",
+      "ninguna": "When you read a chapter, it’ll show up here.",
       "hoy": "Today",
       "ayer": "Yesterday",
       "borrar": "Clear recent reading",
@@ -622,7 +621,7 @@
     "comparar": {
       "comparar": "Compare",
       "sinTexto": "Some translations are missing. You may be offline right now.",
-      "sinVersiculo": "This translation doesn't have this verse, or numbers it differently.",
+      "sinVersiculo": "This translation doesn’t have this verse, or numbers it differently.",
       "verMas": "See more translations",
       "enOtras": "Compare with other translations"
     },
@@ -834,8 +833,8 @@
     "organizando": "Organising…",
     "cargando": "Opening your library…",
     "sinElementos": "When you write in your journal or save a prayer, you can see it sorted here.",
-    "ilegibles_one": "There is 1 card this device can't open.",
-    "ilegibles_other": "There are {{count}} cards this device can't open.",
+    "ilegibles_one": "There is 1 card this device can’t open.",
+    "ilegibles_other": "There are {{count}} cards this device can’t open.",
     "origenes": {
       "diario": "Journal",
       "oracion": "Prayer",
@@ -854,7 +853,7 @@
       "liderazgo": "Leadership",
       "evangelismo": "Evangelism"
     },
-    "sinOrganizar": "We couldn't finish organizing it. Nothing has been lost: you can try again.",
+    "sinOrganizar": "We couldn’t finish organizing it. Nothing has been lost: you can try again.",
     "buscar": "Search what you have written",
     "organizarOtraVez": "Sort again",
     "vaciaTitulo": "Your journey, by topic",
@@ -879,16 +878,16 @@
     "nuevaConversacion": "New conversation",
     "cargando": "Opening your conversations…",
     "borrarMemoria": "Erase all memory",
-    "crisis": "What you're sharing matters, and you shouldn't carry it alone. Please talk to someone right now: call an emergency service in your country, or call or message someone you trust who can be with you today. If there's immediate danger, get medical help now. I can stay here with you, but I can't replace a person by your side, and nobody is reading this conversation.",
-    "respaldo": "I'd rather not answer that. I can walk with you through what the Bible says and help you think it over, but that decision is yours and belongs with the people who know you.",
+    "crisis": "What you’re sharing matters, and you shouldn’t carry it alone. Please talk to someone right now: call an emergency service in your country, or call or message someone you trust who can be with you today. If there’s immediate danger, get medical help now. I can stay here with you, but I can’t replace a person by your side, and nobody is reading this conversation.",
+    "respaldo": "I’d rather not answer that. I can walk with you through what the Bible says and help you think it over, but that decision is yours and belongs with the people who know you.",
     "sinConexion": "I need a connection to reply. The rest of the app keeps working.",
-    "sinServicio": "I couldn't reply this time, and it's not because of what you wrote. Your message is saved. Try again in a few minutes.",
+    "sinServicio": "I couldn’t reply this time, and it’s not because of what you wrote. Your message is saved. Try again in a few minutes.",
     "errores": {
       "sinAutorizacion": "We need your permission to send this conversation.",
-      "envio": "We couldn't save your message, so it wasn't sent. It's still written below.",
-      "respuestaSinGuardar": "We couldn't save this reply on your phone.",
-      "carga": "We couldn't open your conversations.",
-      "borrado": "We couldn't delete everything. Please try again.",
+      "envio": "We couldn’t save your message, so it wasn’t sent. It’s still written below.",
+      "respuestaSinGuardar": "We couldn’t save this reply on your phone.",
+      "carga": "We couldn’t open your conversations.",
+      "borrado": "We couldn’t delete everything. Please try again.",
       "largo": "This is too long to send at once. You can send it in parts."
     },
     "avisoCrisis": "This needs a person, not an app.",
@@ -972,7 +971,7 @@
     "errores": {
       "tituloVacio": "Write at least a few words about what happened.",
       "tituloLargo": "The title is too long.",
-      "demasiadasPersonas": "That's too many people for a single memorial.",
+      "demasiadasPersonas": "That’s too many people for a single memorial.",
       "fechaInvalida": "That day does not exist. Choose it in the calendar."
     },
     "editar": "Your memory",
@@ -1033,14 +1032,14 @@
       "silencio": "Quiet hours",
       "maxDiarios": "Reminders a day, at most",
       "maxDiariosNinguno": "None",
-      "maxDiariosNota": "Applies to habits, prayer, reading, devotionals and sermons. Your agenda is separate.",
+      "maxDiariosNota": "Applies to habits, prayer, reading, devotionals and sermons. Your calendar is separate.",
       "promocionales": "App news",
       "silencioDesde": "No reminders from",
       "titulo": "Reminders",
       "promocionalesNota": "One a week, at most",
       "asiSeVe": "How it looks on a locked phone",
       "ahora": "now",
-      "silencioNota": "From {{desde}} to {{hasta}}. Only security alerts about your account will sound.",
+      "silencioNota": "From {{desde}} to {{hasta}}, only security alerts about your account will sound.",
       "respaldoApagado": {
         "titulo": "New things stay only here",
         "texto": "Your devices stop keeping up with each other. If you lose this phone or uninstall the app, it can’t be recovered. What was already in the cloud is still there, encrypted; to see it on another phone, turn this back on."
@@ -1050,7 +1049,7 @@
       "titulo": "Lock",
       "biometrico": "Face or fingerprint",
       "espera": "Lock after a while unused",
-      "sinEspera": "Don't lock on inactivity",
+      "sinEspera": "Don’t lock on inactivity",
       "segundos_one": "{{count}} second",
       "segundos_other": "{{count}} seconds",
       "minutos_one": "{{count}} minute",
@@ -1074,7 +1073,7 @@
       "descripcion": "These can sync your account.",
       "esteDispositivo": "This one",
       "revocar": "Remove",
-      "quePasa": "That device will be signed out as soon as it connects to the Internet, and the key that opens what you've written will be erased from it. Using it again will require your password. If you think someone may know it, change it too.",
+      "quePasa": "That device will be signed out as soon as it connects to the Internet, and the key that opens what you’ve written will be erased from it. Using it again will require your password. If you think someone may know it, change it too.",
       "revocarSi": "Remove this device",
       "plataforma": {
         "ios": "iPhone or iPad",
@@ -1084,8 +1083,7 @@
       },
       "revocado": "Removed",
       "sinDispositivos": "Devices you sign in on will appear here.",
-      "vistoNunca": "Hasn't synced yet",
-      "errorConsultar": "You’re offline, so we can’t show your devices.",
+      "vistoNunca": "Hasn’t synced yet",
       "errorRevocar": "We couldn’t remove it: that device can still sync. Check your connection and try again.",
       "revocarNombre": "Remove {{nombre}}",
       "pregunta": "Remove {{nombre}}?",
@@ -1103,12 +1101,12 @@
       "cancelar": "Cancel deletion",
       "cancelada": "The deletion has been cancelled.",
       "pendiente_zero": "Your account will be deleted today",
-      "confirmacion_one": "You'll have {{count}} day to cancel. After that everything will be deleted, including what's on this phone, and it can't be recovered.",
-      "confirmacion_other": "You'll have {{count}} days to cancel. After that everything will be deleted, including what's on this phone, and it can't be recovered.",
+      "confirmacion_one": "You’ll have {{count}} day to cancel. After that everything will be deleted, including what’s on this phone, and it can’t be recovered.",
+      "confirmacion_other": "You’ll have {{count}} days to cancel. After that everything will be deleted, including what’s on this phone, and it can’t be recovered.",
       "completada": "Your account has been deleted, along with everything on this phone.",
-      "errorConsultar": "You're offline, so we can't check whether a deletion is already in progress.",
-      "errorSolicitar": "We couldn't register your request. Check your connection and try again.",
-      "errorCancelar": "We couldn't cancel the deletion. Check your connection and try again.",
+      "errorConsultar": "You’re offline, so we can’t check whether a deletion is already in progress.",
+      "errorSolicitar": "We couldn’t register your request. Check your connection and try again.",
+      "errorCancelar": "We couldn’t cancel the deletion. Check your connection and try again.",
       "aviso": {
         "titulo": "Everything of yours will be deleted",
         "texto": "We can’t read it, so we won’t be able to give it back to you."
@@ -1123,9 +1121,9 @@
     "errores": {
       "nombreLargo": "That name is too long.",
       "paisInvalido": "The country is two letters, like ES or MX.",
-      "anoInvalido": "That year doesn't look right.",
+      "anoInvalido": "That year doesn’t look right.",
       "biometriaNoDisponible": "This device has no fingerprint or face recognition.",
-      "biometriaSinConfigurar": "Set up fingerprint or face in your phone's settings and come back.",
+      "biometriaSinConfigurar": "Set up fingerprint or face in your phone’s settings and come back.",
       "noRevocarEsteDispositivo": "To leave this device, sign out."
     },
     "sinEnviar": "Saved on this phone. It will reach your other devices when you’re back online.",
@@ -1409,7 +1407,7 @@
     "resumen": {
       "avisos": {
         "apagados": "Off",
-        "hasta_zero": "Only the ones for your agenda and church",
+        "hasta_zero": "Only the ones for your calendar and church",
         "hasta_one": "One a day, and quiet at night",
         "hasta_other": "Up to {{count}} a day, and quiet at night"
       },
@@ -1438,7 +1436,7 @@
       "todo": "Everything"
     },
     "vacio": "What you do will show up here.",
-    "vacioEnEstosDias": "Nothing is noted down for these days, and that's all right.",
+    "vacioEnEstosDias": "Nothing is noted down for these days, and that’s all right.",
     "hecho": {
       "habitos_one": "{{count}} habit completed",
       "habitos_other": "{{count}} habits completed",
@@ -1529,7 +1527,7 @@
     },
     "eventos": {
       "sinEventos": "When your church announces something, it will appear here.",
-      "anular": "I can't make it",
+      "anular": "I can’t make it",
       "ir": "I’m going",
       "vas": "Going",
       "masAdelante": "When there are more events, they will appear here.",
@@ -1539,29 +1537,29 @@
       "titulo": "Mentoring",
       "comoMentor": "You walk with this person",
       "comoAcompanado": "Mentors you",
-      "pedida": "You've asked. They haven't answered yet.",
+      "pedida": "You’ve asked. They haven’t answered yet.",
       "pedir": "Ask someone to walk with me",
       "aQuien": "Who do you want to ask?",
-      "nadie": "There's no one else to ask right now.",
+      "nadie": "There’s no one else to ask right now.",
       "terminar": "End",
-      "terminarComoMentor": "You'll stop seeing what they shared with you.",
-      "terminarComoAcompanado": "They'll stop seeing what you shared with them.",
+      "terminarComoMentor": "You’ll stop seeing what they shared with you.",
+      "terminarComoAcompanado": "They’ll stop seeing what you shared with them.",
       "terminarSi": "Yes, end it",
       "aviso": "Ask someone from your church to walk with you. They will only see what you share with them, one thing at a time."
     },
     "errores": {
-      "codigoInvalido": "That code isn't in the right form.",
+      "codigoInvalido": "That code isn’t in the right form.",
       "nombreVacio": "Write the name they will see.",
       "nombreLargo": "That name is too long."
     },
     "sinTraer": "Part of your church is missing",
-    "fuera": "You're not part of this church right now. You can ask to join again with its code.",
+    "fuera": "You’re not part of this church right now. You can ask to join again with its code.",
     "campoNombre": "The name they will see",
     "ayudaNombre": "People in your church see it. They see nothing else of yours, except what you share.",
-    "sinNombrePropio": "You haven't set the name they see. Without it, no one knows who shared something.",
-    "sinNombre": "Someone who hasn't set a name",
+    "sinNombrePropio": "You haven’t set the name they see. Without it, no one knows who shared something.",
+    "sinNombre": "Someone who hasn’t set a name",
     "retirarSolicitud": "Withdraw the request",
-    "abandonarQuePasa": "You'll also leave its groups and mentoring, and what you shared there will be withdrawn. You can ask to join again whenever you want.",
+    "abandonarQuePasa": "You’ll also leave its groups and mentoring, and what you shared there will be withdrawn. You can ask to join again whenever you want.",
     "abandonarSi": "Yes, leave this church",
     "solicitudes": {
       "titulo": "Waiting for your answer",
@@ -1571,7 +1569,7 @@
         "acompanamiento": "Asks you to be their mentor"
       },
       "aceptar": "Accept",
-      "noAceptar": "Don't accept"
+      "noAceptar": "Don’t accept"
     },
     "sinIglesia": {
       "titulo": "Your church, if you wish",
@@ -1608,7 +1606,7 @@
   "compartir": {
     "titulo": "Share request",
     "sinSitios": "To share a prayer you need to belong to a church. You can join yours from Home, under “Church”.",
-    "enTodas": "You're already sharing it everywhere you belong.",
+    "enTodas": "You’re already sharing it everywhere you belong.",
     "conQuien": "With whom",
     "con": {
       "mentor": "Walks alongside you",
@@ -1617,12 +1615,12 @@
       "church": "The whole church"
     },
     "contando": "Checking who it would reach…",
-    "laRecibiran_one": "{{count}} person will receive it. Anyone who joins later won't see it.",
-    "laRecibiran_other": "{{count}} people will receive it. Anyone who joins later won't see it.",
-    "sinClave_one": "{{count}} person won't receive it: they haven't opened the new version of Agenda de Líder yet.",
-    "sinClave_other": "{{count}} people won't receive it: they haven't opened the new version of Agenda de Líder yet.",
-    "sinNadie": "There's no one it can reach right now.",
-    "demasiadas": "That's more than 500 people, and it can't be sent to that many at once. Choose a group or a specific person.",
+    "laRecibiran_one": "{{count}} person will receive it. Anyone who joins later won’t see it.",
+    "laRecibiran_other": "{{count}} people will receive it. Anyone who joins later won’t see it.",
+    "sinClave_one": "{{count}} person won’t receive it: they haven’t opened the new version of Agenda de Líder yet.",
+    "sinClave_other": "{{count}} people won’t receive it: they haven’t opened the new version of Agenda de Líder yet.",
+    "sinNadie": "There’s no one it can reach right now.",
+    "demasiadas": "That’s more than 500 people, and it can’t be sent to that many at once. Choose a group or a specific person.",
     "loQueNoVeran": "It is encrypted for each person. The people you listed, the updates and the photos are not sent. Your original request does not change.",
     "nombrados_one": "The text names {{nombres}}. Would they be fine with people knowing?",
     "nombrados_other": "The text names: {{nombres}}. Would they be fine with people knowing?",
@@ -1642,11 +1640,11 @@
     "retirar": "Withdraw",
     "errores": {
       "textoLargo": "That is too long to share. It can have up to 2,000 characters.",
-      "sinSubir": "Your prayer isn't in your cloud backup yet, and it can't be shared without it. Check in your profile, under “Settings”, that the backup is on.",
-      "haCambiado": "Who would receive it has changed, and it wasn't sent to anyone. Take a look and try again.",
-      "noEnviada": "It couldn't be sent. It hasn't reached anyone.",
-      "noRetirada": "It couldn't be withdrawn, and it's still shared. Try again when you're online.",
-      "suspendido": "Right now you can't share with other people. Everything else in Agenda de Líder stays the same."
+      "sinSubir": "Your prayer isn’t in your cloud backup yet, and it can’t be shared without it. Check in your profile, under “Settings”, that the backup is on.",
+      "haCambiado": "Who would receive it has changed, and it wasn’t sent to anyone. Take a look and try again.",
+      "noEnviada": "It couldn’t be sent. It hasn’t reached anyone.",
+      "noRetirada": "It couldn’t be withdrawn, and it’s still shared. Try again when you’re online.",
+      "suspendido": "Right now you can’t share with other people. Everything else in Agenda de Líder stays the same."
     },
     "recibidas": {
       "ninguna": "When someone shares a prayer with you, you will read it here. To share one of yours, open it in Prayer.",
@@ -1657,29 +1655,29 @@
         "church": "Shared with the whole church"
       },
       "hayMas": "These are the 200 most recent.",
-      "ilegibles_one": "There is {{count}} this device can't open.",
-      "ilegibles_other": "There are {{count}} this device can't open.",
-      "yaNoEsta": "It's no longer here: whoever shared it withdrew it.",
+      "ilegibles_one": "There is {{count}} this device can’t open.",
+      "ilegibles_other": "There are {{count}} this device can’t open.",
+      "yaNoEsta": "It’s no longer here: whoever shared it withdrew it.",
       "quitar": "Remove from my list",
-      "quitarPregunta": "You'll stop seeing it here, and this can't be undone. We won't tell the person who shared it.",
+      "quitarPregunta": "You’ll stop seeing it here, and this can’t be undone. We won’t tell the person who shared it.",
       "quitarSi": "Remove it",
       "dejar": "Stop receiving from this person",
       "dejarPregunta": "You will not see what they share, nor will they get what you share. What you had already shared with them is withdrawn, and if either of you walks with the other, that ends. We will not tell them why. You can start receiving again whenever you want, from the menu above.",
       "dejarSi": "Stop receiving",
       "avisar": "Report abuse",
       "avisarUrgencia": "This is not an emergency service. If someone is in danger, call emergency services or tell someone who is close by.",
-      "motivo": "What's happening",
+      "motivo": "What’s happening",
       "motivos": {
         "harassment": "They bother or threaten me",
         "hate": "It demeans other people",
-        "sexual": "It's sexual content",
+        "sexual": "It’s sexual content",
         "privacy": "It tells something about someone without their permission",
-        "fraud": "It's a scam or asks for money",
+        "fraud": "It’s a scam or asks for money",
         "other": "Something else"
       },
       "avisarDejar": "Stop receiving from this person",
-      "avisarDejarNota": "They won't receive what you share either.",
-      "avisarNota": "We receive who shared it, where, and the reason. Not the text: it's encrypted and we can't read it. We won't tell that person you reported it.",
+      "avisarDejarNota": "They won’t receive what you share either.",
+      "avisarNota": "We receive who shared it, where, and the reason. Not the text: it’s encrypted and we can’t read it. We won’t tell that person you reported it.",
       "avisarSi": "Send",
       "hecho": {
         "quitar": "Removed from your list.",
@@ -1694,8 +1692,8 @@
       "soloTuLoSabes": "Only you know who you pray for"
     },
     "sinRecibir": {
-      "titulo": "Who you don't receive from",
-      "nota": "You don't see what they share, and they don't receive what you share.",
+      "titulo": "Who you don’t receive from",
+      "nota": "You don’t see what they share, and they don’t receive what you share.",
       "sinNombre": "Someone who is no longer in your church",
       "volver": "Start receiving again",
       "nadie": "You receive from everyone in your church."
@@ -1749,7 +1747,7 @@
     "errores": {
       "notaVacia": "Write something before saving.",
       "accionVacia": "Write what you want to do.",
-      "accionLarga": "That's too long for a single action.",
+      "accionLarga": "That’s too long for a single action.",
       "fechaInvalida": "That day does not exist. Choose it in the calendar.",
       "temaLargo": "The topic is too long.",
       "fraseLarga": "That line is too long. You can put it above, in what you take away."
@@ -1779,10 +1777,10 @@
   },
   "notificaciones": {
     "errores": {
-      "vacio": "An alert with no text isn't sent.",
-      "lenguajeProhibido": "That text uses language Agenda de Líder doesn't use.",
-      "enSilencio": "It's quiet hours.",
-      "limiteAlcanzado": "Today's limit has been reached.",
+      "vacio": "An alert with no text isn’t sent.",
+      "lenguajeProhibido": "That text uses language Agenda de Líder doesn’t use.",
+      "enSilencio": "It’s quiet hours.",
+      "limiteAlcanzado": "Today’s limit has been reached.",
       "sinConsentimiento": "We need your permission for these alerts.",
       "desactivadas": "You have notifications turned off.",
       "horaInvalida": "The time must look like HH:MM.",
@@ -1795,7 +1793,7 @@
       },
       "habito": {
         "titulo": "Your habit",
-        "cuerpo": "Today's moment is available."
+        "cuerpo": "Today’s moment is available."
       },
       "oracion": {
         "titulo": "Your prayer time",
@@ -1803,7 +1801,7 @@
       },
       "devocional": {
         "titulo": "Your devotional",
-        "cuerpo": "It's ready when you are."
+        "cuerpo": "It’s ready when you are."
       },
       "lectura": {
         "titulo": "Your reading",
@@ -1823,11 +1821,11 @@
       },
       "iglesia": {
         "titulo": "Your church",
-        "cuerpo": "There's news from your church."
+        "cuerpo": "There’s news from your church."
       },
       "respaldo": {
         "titulo": "Backup",
-        "cuerpo": "It's worth checking your backup."
+        "cuerpo": "It’s worth checking your backup."
       },
       "resumen": {
         "titulo": "Your summary",
@@ -1839,14 +1837,14 @@
       },
       "seguridad": {
         "titulo": "Security",
-        "cuerpo": "There's account activity worth reviewing."
+        "cuerpo": "There’s account activity worth reviewing."
       }
     },
     "apertura": {
       "sinSesion": "Sign in to continue.",
       "dispositivoNoAutorizado": "This device is not authorised to open your content.",
-      "sinPermiso": "You can't open this.",
-      "noExiste": "That's no longer available.",
+      "sinPermiso": "You can’t open this.",
+      "noExiste": "That’s no longer available.",
       "requiereDesbloqueo": "Unlock Agenda de Líder to continue."
     },
     "canal": "Reminders",
@@ -1856,7 +1854,7 @@
     "titulo": "Spiritual pulse",
     "pregunta": "How is your heart today?",
     "preguntaDeOtroDia": "How was your heart that day?",
-    "opcional": "You can skip it. That's fine.",
+    "opcional": "You can skip it. That’s fine.",
     "cargando": "One moment…",
     "estados": {
       "enPaz": "Peace",
@@ -1870,7 +1868,7 @@
       "alejadoDeDios": "Far from God"
     },
     "campoNota": "Tell more, if you want",
-    "ilegible": "What you wrote can't be opened on this device. It's still saved, and you can change your answer without losing it.",
+    "ilegible": "What you wrote can’t be opened on this device. It’s still saved, and you can change your answer without losing it.",
     "guardar": "Save",
     "guardando": "Saving…",
     "cambiar": "Change my answer",
@@ -1878,47 +1876,47 @@
       "enPaz": {
         "reflexion": "Peace needs tending too. Today might be a good day to be thankful for it.",
         "oracion": "Thank you for this rest. Help me not take it for granted.",
-        "accion": "Write a line about why you're at peace today."
+        "accion": "Write a line about why you’re at peace today."
       },
       "agradecido": {
         "reflexion": "What you name, you remember. Naming it makes it real.",
         "oracion": "Thank you for what did go well today.",
-        "accion": "Tell someone you're grateful for them."
+        "accion": "Tell someone you’re grateful for them."
       },
       "ansioso": {
-        "reflexion": "Anxiety isn't a lack of faith. It's a sign that something matters a lot.",
-        "oracion": "I don't know how this will turn out. Stay with me while I wait.",
+        "reflexion": "Anxiety isn’t a lack of faith. It’s a sign that something matters a lot.",
+        "oracion": "I don’t know how this will turn out. Stay with me while I wait.",
         "accion": "Write down exactly what worries you. Sometimes it shrinks when you look at it."
       },
       "triste": {
-        "reflexion": "Sadness doesn't have to be fixed today. You can just be in it.",
-        "oracion": "I'm sad and I don't have much more to say. Stay.",
+        "reflexion": "Sadness doesn’t have to be fixed today. You can just be in it.",
+        "oracion": "I’m sad and I don’t have much more to say. Stay.",
         "accion": "Rest. Nothing else is needed."
       },
       "cansado": {
-        "reflexion": "Tiredness isn't solved with more effort.",
-        "oracion": "I'm worn out. Teach me to stop without feeling guilty.",
+        "reflexion": "Tiredness isn’t solved with more effort.",
+        "oracion": "I’m worn out. Teach me to stop without feeling guilty.",
         "accion": "Pick one thing you can leave until tomorrow."
       },
       "tentado": {
-        "reflexion": "Being tempted doesn't say who you are. What you do next doesn't decide everything either.",
+        "reflexion": "Being tempted doesn’t say who you are. What you do next doesn’t decide everything either.",
         "oracion": "Help me not be alone with this.",
         "accion": "Change place or activity for ten minutes."
       },
       "confundido": {
-        "reflexion": "You don't always have to decide today. Waiting is a decision too.",
-        "oracion": "I can't see clearly. Give me patience while it clears.",
+        "reflexion": "You don’t always have to decide today. Waiting is a decision too.",
+        "oracion": "I can’t see clearly. Give me patience while it clears.",
         "accion": "Write down both options without choosing yet."
       },
       "necesitoDireccion": {
-        "reflexion": "Asking for direction isn't weakness; it's what anyone serious does.",
+        "reflexion": "Asking for direction isn’t weakness; it’s what anyone serious does.",
         "oracion": "Show me the next step. One is enough.",
-        "accion": "Talk to someone who's been through something similar."
+        "accion": "Talk to someone who’s been through something similar."
       },
       "alejadoDeDios": {
-        "reflexion": "The distance you feel isn't the distance there is. And coming back is never late or humiliating.",
-        "oracion": "It's been a while since I talked to you. Here I am.",
-        "accion": "You don't have to catch up all at once. Start with today."
+        "reflexion": "The distance you feel isn’t the distance there is. And coming back is never late or humiliating.",
+        "oracion": "It’s been a while since I talked to you. Here I am.",
+        "accion": "You don’t have to catch up all at once. Start with today."
       }
     },
     "etiquetas": {
@@ -1927,9 +1925,9 @@
       "oracion": "To pray",
       "accion": "Something small"
     },
-    "hablarConAlguien": "Talking to someone you trust helps more than it seems. It doesn't have to be today, but keep it close.",
+    "hablarConAlguien": "Talking to someone you trust helps more than it seems. It doesn’t have to be today, but keep it close.",
     "errores": {
-      "notaLarga": "That's too long for this note."
+      "notaLarga": "That’s too long for this note."
     },
     "hoy": {
       "enPaz": "Today, peace",
@@ -1956,7 +1954,7 @@
     "mas": "More",
     "masRespuestas": "More answers",
     "soloTu": "Only you can see it. Never used for advertising.",
-    "noEsDiagnostico": "Your church can't see it, and it isn't a diagnosis."
+    "noEsDiagnostico": "Your church can’t see it, and it isn’t a diagnosis."
   },
   "archivos": {
     "titulo": "Photos and files",
@@ -2021,13 +2019,13 @@
     "leidos_one": "1 day read",
     "leidos_other": "{{count}} days read",
     "sinDia": "This day is no longer part of the plan. What you wrote is still saved.",
-    "sinBajar": "This plan isn't on this device yet. It needs a connection to be downloaded.",
+    "sinBajar": "This plan isn’t on this device yet. It needs a connection to be downloaded.",
     "leido": "Read",
     "diaAnterior": "Previous day",
     "diaSiguiente": "Next day",
     "lecturaDelDia": "That day’s reading",
     "loQueEscribiste": "What you wrote",
-    "ilegible": "What you wrote on this day can't be opened on this device. It's still saved.",
+    "ilegible": "What you wrote on this day can’t be opened on this device. It’s still saved.",
     "terminados": "Ones you have read",
     "duracion_one": "{{count}} day",
     "duracion_other": "{{count}} days",
@@ -2044,17 +2042,17 @@
   },
   "arca": {
     "titulo": "This is in the Ark",
-    "descripcion": "Confirm it's you to open it.",
-    "motivo": "Confirm it's you to open what you keep in the Ark.",
-    "identificarme": "Confirm it's me",
+    "descripcion": "Confirm it’s you to open it.",
+    "motivo": "Confirm it’s you to open what you keep in the Ark.",
+    "identificarme": "Confirm it’s me",
     "guardar": "Keep in the Ark",
-    "guardarDetalle": "We'll ask you to confirm it's you each time you open it, and the list will only show the day. If your phone has no lock, we can't ask.",
+    "guardarDetalle": "We’ll ask you to confirm it’s you each time you open it, and the list will only show the day. If your phone has no lock, we can’t ask.",
     "enLista": "Kept in the Ark",
     "entrada": "Entry from {{fecha}}, kept in the Ark",
     "ver": "Opens the setting to keep it in the Ark."
   },
   "exportacion": {
-    "motivo": "Confirm it's you to prepare a copy of everything you've written.",
+    "motivo": "Confirm it’s you to prepare a copy of everything you’ve written.",
     "titulo": "Take what’s yours",
     "explicacion": "The file is prepared here, on your phone. It’s the only place where it can be read: not even we can do it for you.",
     "generar": "Prepare my copy",
@@ -2062,20 +2060,20 @@
     "guardar": "Save to a folder",
     "guardando": "Saving…",
     "guardada": "Your copy is saved in the folder you chose. You can move it or send it from there.",
-    "sinIncluir_one": "There's 1 file we couldn't include. Once you're online, you can save the copy again.",
-    "sinIncluir_other": "There are {{count}} files we couldn't include. Once you're online, you can save the copy again.",
-    "errorGenerar": "We couldn't prepare your copy. Please try again.",
-    "errorGuardar": "We couldn't save the copy in that folder. Try another one.",
-    "sinDescargas": "Android doesn't allow choosing the Downloads folder. You can use Documents or create a new one.",
-    "sinComprobar": "It includes everything on this phone. We couldn't check whether anything from another device is missing. You can prepare it again once you're online.",
+    "sinIncluir_one": "There’s 1 file we couldn’t include. Once you’re online, you can save the copy again.",
+    "sinIncluir_other": "There are {{count}} files we couldn’t include. Once you’re online, you can save the copy again.",
+    "errorGenerar": "We couldn’t prepare your copy. Please try again.",
+    "errorGuardar": "We couldn’t save the copy in that folder. Try another one.",
+    "sinDescargas": "Android doesn’t allow choosing the Downloads folder. You can use Documents or create a new one.",
+    "sinComprobar": "It includes everything on this phone. We couldn’t check whether anything from another device is missing. You can prepare it again once you’re online.",
     "generarDeNuevo": "Prepare it again",
     "listo": "Your copy is ready.",
-    "incompleta_one": "There is 1 record this device can't open, and it isn't included.",
-    "incompleta_other": "There are {{count}} records this device can't open, and they aren't included.",
+    "incompleta_one": "There is 1 record this device can’t open, and it isn’t included.",
+    "incompleta_other": "There are {{count}} records this device can’t open, and they aren’t included.",
     "vacia": "There’s nothing on this phone to take with you yet.",
     "grupos": {
       "agenda": {
-        "nombre": "Agenda",
+        "nombre": "Calendar",
         "cuantos_one": "{{count}} item",
         "cuantos_other": "{{count}} items"
       },
@@ -2160,10 +2158,10 @@
     "prueba": "{{dias}}-day trial",
     "renuevaEn": "Renews on {{fecha}}",
     "terminaEn": "Ends on {{fecha}}",
-    "nadaQueRestaurar": "We didn't find a subscription in your store account.",
+    "nadaQueRestaurar": "We didn’t find a subscription in your store account.",
     "errores": {
-      "comprar": "We couldn't finish the subscription. Before trying again, check in the store whether it went through.",
-      "restaurar": "We couldn't reach the store. Please try again in a few minutes."
+      "comprar": "We couldn’t finish the subscription. Before trying again, check in the store whether it went through.",
+      "restaurar": "We couldn’t reach the store. Please try again in a few minutes."
     },
     "lema": "Everything of yours works for free",
     "siempre": {
@@ -2348,7 +2346,7 @@
       },
       "iglesia": {
         "pregunta": "What can my church see?",
-        "respuesta": "The name you joined with, the groups and events you sign up for, and the prayers you share, which only reach the people you send them to. Your journal, your calendar, your notes, your memorial, what you talk about with the AI and the rest of your prayers can't be seen by anyone, including those who lead it."
+        "respuesta": "The name you joined with, the groups and events you sign up for, and the prayers you share, which only reach the people you send them to. Your journal, your calendar, your notes, your memorial, what you talk about with the AI and the rest of your prayers can’t be seen by anyone, including those who lead it."
       },
       "ia": {
         "pregunta": "What happens to what I tell the AI?",
@@ -2356,11 +2354,11 @@
       },
       "arca": {
         "pregunta": "What is the Ark?",
-        "respuesta": "A separate place for the most personal parts of your journal. We'll ask you to identify yourself every time you open something there, and the list only shows the day."
+        "respuesta": "A separate place for the most personal parts of your journal. We’ll ask you to identify yourself every time you open something there, and the list only shows the day."
       },
       "olvide": {
         "pregunta": "I forgot my password",
-        "respuesta": "Sign out and tap “I forgot my password” on this same phone: we'll send you a code, and what you wrote will still be here. On a new phone we'll also ask for the previous one, because it's what opens what you had already written. Without it and without your old phone, nobody can open it, not even us."
+        "respuesta": "Sign out and tap “I forgot my password” on this same phone: we’ll send you a code, and what you wrote will still be here. On a new phone we’ll also ask for the previous one, because it’s what opens what you had already written. Without it and without your old phone, nobody can open it, not even us."
       },
       "estreno": {
         "pregunta": "I have a new phone",
@@ -2372,10 +2370,10 @@
       },
       "sinConexion": {
         "pregunta": "Does it work without internet?",
-        "respuesta": "Yes. What you write is saved on your phone first and syncs when there's a connection. The Bible can be downloaded to read it offline, and the plans you've started also stay on your phone. The AI, the church and some account changes do need a connection."
+        "respuesta": "Yes. What you write is saved on your phone first and syncs when there’s a connection. The Bible can be downloaded to read it offline, and the plans you’ve started also stay on your phone. The AI, the church and some account changes do need a connection."
       },
       "aSalvo": {
-        "pregunta": "How do I know it's safe?",
+        "pregunta": "How do I know it’s safe?",
         "respuesta": "In your profile, below your email, you’ll see when it last synced, or whether something is only on this phone."
       },
       "borrado": {
@@ -2387,7 +2385,7 @@
         "respuesta": "Yes, whenever you want. In your profile, “Take what’s yours” prepares a copy you can open with other programs."
       },
       "noLlegan": {
-        "pregunta": "I'm not getting my reminders",
+        "pregunta": "I’m not getting my reminders",
         "respuesta": "In your profile, open “Settings” and then “Reminders”, and check that they’re on. Your phone’s settings have to allow them too. They don’t sound during quiet hours, or once you’ve had the most you asked for in a day."
       },
       "eliminar": {
@@ -2397,7 +2395,7 @@
     },
     "contacto": {
       "titulo": "Write to us",
-      "descripcion": "Your email app will open. An email isn't encrypted like what you keep here: there's no need to share anything personal.",
+      "descripcion": "Your email app will open. An email isn’t encrypted like what you keep here: there’s no need to share anything personal.",
       "motivos": {
         "pregunta": "Ask a question",
         "error": "Report a problem",
@@ -2409,10 +2407,10 @@
         "idea": "An idea for Agenda de Líder"
       },
       "cuerpoDelError": "What were you doing?\n\n\nWhat happened?\n\n\nAgenda de Líder {{version}} · {{sistema}}",
-      "sinCorreo": "We couldn't open an email app on this phone. You can write to us at {{correo}}.",
+      "sinCorreo": "We couldn’t open an email app on this phone. You can write to us at {{correo}}.",
       "copiar": "Copy the address",
       "copiada": "Copied",
-      "sinCopiar": "We couldn't copy it."
+      "sinCopiar": "We couldn’t copy it."
     },
     "version": "Agenda de Líder {{version}} · {{sistema}}",
     "ahora": {
@@ -2506,9 +2504,9 @@
     "conAlgo_one": "{{cual}}, {{count}} thing",
     "conAlgo_other": "{{cual}}, {{count}} things",
     "cargando": "Opening your calendar…",
-    "ilegibles_one": "There is {{count}} thing in your calendar that can't be opened on this phone.",
-    "ilegibles_other": "There are {{count}} things in your calendar that can't be opened on this phone.",
-    "sinIglesia": "We couldn't load your church's events. Everything of yours is here.",
+    "ilegibles_one": "There is {{count}} thing in your calendar that can’t be opened on this phone.",
+    "ilegibles_other": "There are {{count}} things in your calendar that can’t be opened on this phone.",
+    "sinIglesia": "We couldn’t load your church’s events. Everything of yours is here.",
     "tareas": {
       "deAntes": "From earlier days",
       "sinDia": "No day",
@@ -2537,7 +2535,7 @@
     "escribir": {
       "nuevo": "Add something",
       "editar": "Edit item",
-      "frase": "Write it the way you'd say it",
+      "frase": "Write it the way you’d say it",
       "ejemplo": "Coffee with Marta tomorrow at 5",
       "entendido": "This is what we understood. Tap whatever you want to change.",
       "clase": "What it is",
@@ -2552,7 +2550,6 @@
       "empieza": "Starts at",
       "aLas": "At",
       "acaba": "Ends at",
-      "horaAyuda": "For example, 8:30. For the evening, 20:30.",
       "dura": "How long",
       "duraciones": {
         "30": "30 minutes",
@@ -2570,7 +2567,7 @@
       "avisoDe": "Reminder: {{cuando}}",
       "avisoSinHora": "Since it has no time, we count from 9:00 that day.",
       "repite": "Repeats",
-      "noSeRepite": "Doesn't repeat",
+      "noSeRepite": "Doesn’t repeat",
       "queDias": "Which days",
       "hastaCuando": "Until when",
       "notas": "Notes",
@@ -2617,8 +2614,8 @@
   "crear": {
     "abrir": "Create something new",
     "agenda": {
-      "titulo": "Add to your agenda",
-      "detalle": "An event or something to do"
+      "titulo": "Add to your calendar",
+      "detalle": "An appointment or something to do"
     },
     "diario": {
       "titulo": "Write in your journal",
@@ -2640,5 +2637,13 @@
       "titulo": "Take sermon notes",
       "detalle": "What you take with you today"
     }
+  },
+  "hora": {
+    "ayuda": "For example, 8:30. For the evening, 20:30.",
+    "ayudaDeDoce": "For example, 8:30.",
+    "am": "AM",
+    "pm": "PM",
+    "de": "{{campo}}, {{parte}}",
+    "cambiar": "Change to {{parte}}"
   }
 }

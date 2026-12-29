@@ -1,6 +1,6 @@
 # Documento 10 — Mapa de Pantallas y Flujo de Navegación
 
-> Versión 1.0
+> Versión 2.0 — según las once láminas de [`docs/diseno/`](../diseno/REVISION.md).
 
 ## Objetivo
 
@@ -19,88 +19,111 @@ tres niveles para encontrar una función.
 ## Flujo general
 
 ```
-Splash → Onboarding → Registro / Inicio de sesión → Configuración inicial → Inicio
+Arranque → Bienvenida → Crear cuenta / Iniciar sesión → Inicio
 ```
+
+Quien entra en un teléfono nuevo con la contraseña cambiada pasa antes por «Abre lo que
+ya tenías». Con el bloqueo puesto, cada vez que se abre hay que identificarse.
 
 ## Navegación principal
 
-Cinco pestañas: **Inicio · Agenda · Biblia · Oración · Perfil**
+Una barra flotante: **Inicio · Agenda · Biblia · (+) · Oración · Acompañante**
 
-La IA ocupaba una y se abre ahora desde Inicio: la agenda se consulta varias veces
-al día, y no caben seis.
+- El **«+»** crea algo desde cualquier sitio: apuntar en la agenda, escribir en el
+  diario, añadir una petición, empezar un hábito, guardar un recuerdo o anotar un
+  sermón. Ninguna cabecera lleva otro «+»; las listas vacías, un botón para empezar.
+- El **Perfil** se abre desde el retrato de Inicio, arriba a la derecha.
+- La barra se quita al escribir, al leer un capítulo y en el momento de orar.
 
 ### 1. Inicio
 
-Contendrá: saludo, lo siguiente que se tiene, el día completo, versículo diario,
-pulso espiritual, devocional, accesos rápidos, resumen semanal, Biblioteca de
-Vida, y un botón «+» para apuntar algo en la agenda.
-
-Desde Inicio se podrá acceder a: agenda, hábitos, oraciones, devocional, Biblia,
-diario, IA, biblioteca, memorial, perfil.
+Saludo, buscar y retrato · versículo del día · la agenda de hoy · cómo está tu corazón
+· hábitos de hoy · accesos a Diario, Memorial, Planes, Iglesia, Sermones y Biblioteca de
+Vida. También lo que está a medias: algo sin terminar de escribir, cambios por decidir.
 
 ### 2. Agenda
 
-Día · Semana · Mes · Tareas · Apuntar · Detalle · Cambiar
+Día · Semana · Mes · Tareas («Para hoy» y «Más adelante») · Apuntar · Detalle · Cambiar
 
 ### 3. Biblia
 
-Lista de Biblias · Lector · Capítulos · Marcadores · Notas · Favoritos ·
-Planes · Búsqueda · Audio · Historial
+Libros · Capítulos · Lectura · Acciones de un versículo (color, guardar, nota, copiar,
+compartir, comparar) · Nota · Letra y traducción · Traducciones · Lo que guardas ·
+Últimas lecturas · Buscar
 
 ### 4. Oración
 
-Lista de peticiones · Nueva oración · Detalle · Editar · Respuestas · Memorial
-· Compartir
+Peticiones (activas, respondidas, archivadas) · Momento de orar · Petición · Nueva y
+editar · Anotar un avance · Compartir con mi iglesia
 
-### 5. Perfil
+### 5. Acompañante
 
-Perfil · Objetivos · Progreso · Configuración · Privacidad · Seguridad ·
-Dispositivos · Suscripción · Ayuda
+Presentación y permiso, la primera vez · Conversación · Conversaciones anteriores
 
-## Módulos secundarios
+## Desde Inicio
 
 | Módulo | Pantallas |
 | --- | --- |
-| **IA** | Chat · Nueva conversación · Historial · Planes personalizados · Explicación bíblica · Devocionales · Biblioteca |
-| **Diario Espiritual** | Nueva entrada · Editar · Calendario · Buscar · Archivos · Etiquetas |
-| **Hábitos** | Lista · Nuevo · Editar · Calendario · Estadísticas · Historial |
-| **Memorial** | Listado · Detalle · Filtros · Cronología |
-| **Biblioteca de Vida** | Temas · Versículos · Reflexiones · Testimonios · Respuestas · Búsqueda |
-| **Sermones** | Lista · Detalle · Notas · Audio · Video · Archivos |
-| **Iglesia** | Inicio · Eventos · Grupos · Cursos · Noticias · Calendario · Ministerios |
-| **Configuración** | Cuenta · Idioma · Tema · Seguridad · Notificaciones · Sincronización · Respaldo · Biometría · Eliminar cuenta |
-| **Seguridad** | Cambiar contraseña · Cambiar correo · PIN · Face ID · Touch ID · Huella · Dispositivos |
-| **Notificaciones** | Listado · Detalle · Configuración |
-| **Ayuda** | Centro de ayuda · Preguntas frecuentes · Contacto · Reportar error · Sugerencias |
+| **Buscar** | Todo, o solo un módulo |
+| **Pulso** | Cómo está tu corazón · Lo que se propone después |
+| **Diario** | Entradas · Nueva y editar · Calendario · Etiquetas · Arca |
+| **Hábitos** | Los de hoy · Nuevo y editar · El mes de un hábito |
+| **Memorial** | Recuerdos por fecha · Recuerdo · Nuevo y editar |
+| **Biblioteca de Vida** | Temas y textos. Cada texto abre lo que se escribió, en su sitio |
+| **Sermones** | Tus notas, lo que te propusiste y los de tu iglesia · Nota (tema, frases, pasajes, propósitos) · Propósito |
+| **Planes** | El camino del plan · El día |
+| **Iglesia** | Unirse · Peticiones, grupos y eventos · Cómo te ven · De quién no recibes · Avisar de un abuso |
+| **Cambios por decidir** | Lista · Las dos versiones |
 
-## Onboarding
+## Desde el Perfil
+
+| Pantalla | Dentro |
+| --- | --- |
+| **Editar perfil** | Nombre, idioma, país y año de nacimiento |
+| **Progreso** | 7 días, 30 días o todo |
+| **Configuración** | Tema · Avisos · Bloqueo · Copia y datos |
+| **Tu cuenta** | Correo · Contraseña · Dispositivos · Cerrar sesión · Eliminar la cuenta |
+| **Suscripción** | Estado, y los precios cuando los haya |
+| **Llévate lo tuyo** | Preparar la copia y guardarla |
+| **Papelera** | Restaurar |
+| **Ayuda** | Hablar con alguien ahora · Preguntas · Escribirnos |
+
+## Bienvenida
 
 | Pantalla | Contenido |
 | --- | --- |
 | 1 | Bienvenida |
-| 2 | Privacidad |
-| 3 | Hábitos |
-| 4 | IA |
-| 5 | Iglesia |
-| 6 | Crear cuenta |
+| 2 | Lo tuyo es tuyo |
+| 3 | A tu ritmo, sin presión |
+
+Se puede saltar, y desde cualquiera de las tres se llega a «Ya tengo cuenta».
 
 ## Autenticación
 
-Registro · Inicio · Olvidé contraseña · Verificación · Cerrar sesión
+Crear cuenta · Iniciar sesión · Recupera tu acceso · Abre lo que ya tenías · Desbloquear
+· Cambiar el correo · Cambiar la contraseña
 
-## Modales
+## Lo que se abre encima
 
-Agregar oración · Agregar hábito · Nueva nota · Nuevo objetivo · Confirmaciones
+El menú «+» · las acciones de un versículo · letra y traducción · la fecha y la hora · las
+preguntas antes de perder algo · «Hablar con alguien ahora»
+
+## Para después del lanzamiento
+
+Estaban en la primera versión de este documento y no entran en la primera de la
+aplicación: objetivos, audio de la Biblia, audio y video de los sermones, cursos y
+noticias de la iglesia, planes hechos por la IA, y la lista de avisos recibidos. **No se
+desarrollan sin volver a ponerlas arriba.**
 
 ## Búsqueda global
 
-Permitirá buscar: agenda, versículos, notas, diario, oraciones, memorial,
-biblioteca, sermones, planes.
+Permitirá buscar: agenda, diario, oraciones, memorial, notas de la Biblia, sermones y
+planes, y desde ahí ir a la Biblia con lo mismo. **Se busca en el teléfono.** Lo único que
+sale es una búsqueda en una traducción sin descargar, y se dice antes.
 
 ## Flujo de navegación
 
-Toda pantalla deberá tener: botón volver, título, acción principal, acción
-secundaria.
+Toda pantalla deberá tener: forma de volver, título y una acción principal, si la hay.
 
 **Nunca dejar al usuario sin una forma clara de regresar.**
 

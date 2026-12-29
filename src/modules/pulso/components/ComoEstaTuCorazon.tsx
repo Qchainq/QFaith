@@ -85,12 +85,14 @@ export function ComoEstaTuCorazon({
             key={estado}
             etiqueta={t(`pulso.estados.${estado}`)}
             tinte={TONO_DE[estado]}
+            accion
             alPulsar={() => alResponder(estado)}
           />
         ))}
         <Ficha
           etiqueta={t('pulso.mas')}
           nombre={t('pulso.masRespuestas')}
+          accion
           alPulsar={() => alResponder(null)}
         />
       </Fichas>

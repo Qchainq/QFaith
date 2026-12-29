@@ -1,11 +1,10 @@
 // Quien ha pedido entrar, o que se le acompañe, y espera contestación.
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 
 import { Boton } from '@shared/components/Boton';
+import { Pareja } from '@shared/components/Pareja';
 import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
-import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { Solicitud } from '../models/iglesia';
 import type { AccionDeIglesia } from '../use-cases/gestionIglesia';
@@ -23,7 +22,6 @@ export function SolicitudesPorContestar({
   alHacer,
 }: PropsSolicitudesPorContestar) {
   const { t } = useTranslation();
-  const { espaciado } = useTema();
   if (solicitudes.length === 0) return null;
 
   return (
@@ -42,7 +40,7 @@ export function SolicitudesPorContestar({
             />
             {/* De quién es cada botón: con el lector, dos «Aceptar» seguidos no se
                 distinguen. */}
-            <View style={{ flexDirection: 'row', gap: espaciado.sm }}>
+            <Pareja>
               <Boton
                 compacto
                 variante="secundario"
@@ -51,7 +49,6 @@ export function SolicitudesPorContestar({
                 accessibilityHint={nombre}
                 onPress={() => contestar(false)}
                 deshabilitado={trabajando}
-                estilo={{ flex: 1 }}
               />
               <Boton
                 compacto
@@ -59,9 +56,8 @@ export function SolicitudesPorContestar({
                 accessibilityHint={nombre}
                 onPress={() => contestar(true)}
                 deshabilitado={trabajando}
-                estilo={{ flex: 1 }}
               />
-            </View>
+            </Pareja>
           </Superficie>
         );
       })}

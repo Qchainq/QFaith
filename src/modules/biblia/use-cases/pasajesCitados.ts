@@ -4,11 +4,11 @@
 // ser cualquier cosa, y un botón que no lleva a lo que se dice estorba más que ayuda.
 import type { TFunction } from 'i18next';
 
+import { configuracion } from '@shared/constants/configuracion';
 import { igualar } from '@shared/services/contenido/palabras';
 import {
   claveDeReferencia,
-  tituloDeCapitulo,
-  nombreDeLibro,
+  formasDeNombrar,
   type Referencia,
 } from '@shared/services/contenido/referencia';
 
@@ -18,12 +18,12 @@ import { referenciasEscritas } from './enlazarPasajes';
 /** Más serían una lista, y no un atajo. */
 const MAXIMO = 3;
 
-/** «Salmos» y también «Salmo», que es como se cita. */
+/** En todos los idiomas: a quien pregunta en español con el teléfono en inglés se le contesta
+ * en español. */
 function nombresDeLibros(t: TFunction): readonly string[] {
-  const todos = LIBROS_COMUNES.flatMap(({ codigo }) => [
-    nombreDeLibro(t, codigo),
-    tituloDeCapitulo(t, { libro: codigo, capitulo: 1 }).replace(/ 1$/, ''),
-  ]);
+  const todos = LIBROS_COMUNES.flatMap(({ codigo }) =>
+    configuracion.idiomas.soportados.flatMap((idioma) => formasDeNombrar(t, codigo, idioma)),
+  );
   // De más largo a más corto: si no, «1 Juan 4» se quedaría en «Juan 4».
   return [...new Set(todos.map(igualar))].sort((uno, otro) => otro.length - uno.length);
 }

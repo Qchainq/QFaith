@@ -34,8 +34,18 @@ export const claveDeReferencia = ({
  * Un código que no se conoce se enseña como está. Es feo, pero dice qué leer, y
  * un libro mal escrito en el catálogo no puede dejar el día sin su lectura.
  */
-export const nombreDeLibro = (t: TFunction, codigo: string): string =>
-  t(`biblia.libros.${codigo}`, { defaultValue: codigo });
+/** `idioma`, si no es el de la persona. */
+export const nombreDeLibro = (t: TFunction, codigo: string, idioma?: string): string =>
+  t(`biblia.libros.${codigo}`, {
+    defaultValue: codigo,
+    ...(idioma === undefined ? {} : { lng: idioma }),
+  });
+
+/** Cómo puede llamarse un libro en un idioma: «Salmos», y «Salmo» al citar uno. */
+export function formasDeNombrar(t: TFunction, codigo: string, idioma: string): readonly string[] {
+  const nombre = nombreDeLibro(t, codigo, idioma);
+  return [nombre, t(`biblia.alCitar.${codigo}`, { defaultValue: nombre, lng: idioma })];
+}
 
 /**
  * «Juan 3», «Salmo 23». El libro son los Salmos, pero se cita uno.

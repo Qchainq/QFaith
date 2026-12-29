@@ -6,7 +6,6 @@ import { View } from 'react-native';
 
 import { Ficha, Fichas } from '@shared/components/Ficha';
 import { Rotulo } from '@shared/components/Rotulo';
-import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 export interface Opcion<T> {
@@ -24,8 +23,6 @@ export interface PropsOpciones<T> {
    */
   readonly titulo?: string;
   readonly opcional?: boolean;
-  /** Qué significa elegir, debajo del título. */
-  readonly nota?: string;
   readonly opciones: readonly Opcion<T>[];
   readonly valor: T;
   readonly alElegir: (valor: T) => void;
@@ -37,7 +34,6 @@ export interface PropsOpciones<T> {
 export function Opciones<T extends string | number | null>({
   titulo,
   opcional = false,
-  nota,
   opciones,
   valor,
   alElegir,
@@ -49,11 +45,6 @@ export function Opciones<T extends string | number | null>({
   return (
     <View style={{ gap: tema.espaciado.sm }}>
       {titulo === undefined ? null : <Rotulo texto={titulo} opcional={opcional} />}
-      {nota === undefined ? null : (
-        <Texto nivel="nota" tono="secundario">
-          {nota}
-        </Texto>
-      )}
       <Fichas enLinea={enLinea}>
         {opciones.map((opcion) => (
           <Ficha

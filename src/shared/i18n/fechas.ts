@@ -69,13 +69,6 @@ export function nombreDelDia(dia: string, idioma: string): string {
   return escrito.charAt(0).toLocaleUpperCase(idioma) + escrito.slice(1);
 }
 
-/** Un instante, en la hora de quien lo lee: «27 de diciembre de 2026, 18:30». */
-export function fechaYHoraLegible(instante: string, idioma: string): string {
-  const cuando = new Date(instante);
-  if (Number.isNaN(cuando.getTime())) return instante;
-  return new Intl.DateTimeFormat(idioma, { dateStyle: 'long', timeStyle: 'short' }).format(cuando);
-}
-
 /** «dic», debajo del número del día. Si es de otro año, «dic 2025». */
 export function mesCorto(dia: string, idioma: string, hoy: string): string {
   return new Intl.DateTimeFormat(idioma, {

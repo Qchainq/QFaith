@@ -9,6 +9,18 @@ import type { tipografia } from '@shared/theme/tokens';
 export type NivelTexto = keyof typeof tipografia.escala;
 type TonoTexto = 'principal' | 'secundario' | 'tenue' | 'acento' | 'error' | 'exito';
 
+/**
+ * Lo más que crece cada uno con el ajuste del teléfono. Lo que se lee, hasta el doble. Un
+ * titular ya es grande: más allá, sus palabras no caben enteras en un renglón.
+ */
+const LETRA_MAXIMA: Readonly<Partial<Record<NivelTexto, number>>> = {
+  portada: 1.3,
+  tituloPrincipal: 1.4,
+  tituloSecundario: 1.6,
+};
+const EL_DOBLE = 2;
+export const letraMaximaDe = (nivel: NivelTexto): number => LETRA_MAXIMA[nivel] ?? EL_DOBLE;
+
 export interface PropsTexto extends TextProps {
   readonly nivel?: NivelTexto;
   readonly tono?: TonoTexto;
@@ -46,5 +58,11 @@ export function Texto({
       : {}),
   };
 
-  return <TextoNativo {...resto} style={[estiloBase, style]} />;
+  return (
+    <TextoNativo
+      maxFontSizeMultiplier={letraMaximaDe(nivel)}
+      {...resto}
+      style={[estiloBase, style]}
+    />
+  );
 }

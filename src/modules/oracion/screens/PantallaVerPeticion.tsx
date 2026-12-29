@@ -16,6 +16,7 @@ import { Desplazable } from '@shared/components/Desplazable';
 import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { Nombres } from '@shared/components/Nombres';
+import { Pareja } from '@shared/components/Pareja';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
@@ -119,22 +120,16 @@ export function PantallaVerPeticion({
     >
       <Desplazable>
         {estado === 'active' ? (
-          <View style={{ flexDirection: 'row', gap: espaciado.sm + espaciado.xs }}>
-            <Boton
-              color="marino"
-              etiqueta={t('oracion.orarAhora')}
-              onPress={alOrar}
-              estilo={{ flex: 1 }}
-            />
+          <Pareja>
+            <Boton color="marino" etiqueta={t('oracion.orarAhora')} onPress={alOrar} />
             <Boton
               color="dorado"
               icono="memorial"
               etiqueta={t('oracion.respondida')}
               accessibilityLabel={t('oracion.marcarRespondida')}
               onPress={() => cambiarA('answered')}
-              estilo={{ flex: 1 }}
             />
-          </View>
+          </Pareja>
         ) : estado === 'answered' ? (
           <View style={{ gap: espaciado.sm }}>
             {recuerdo}

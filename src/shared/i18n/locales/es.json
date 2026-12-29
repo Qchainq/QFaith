@@ -530,7 +530,6 @@
   "recordatorio": {
     "titulo": "Recordármelo",
     "hora": "¿A qué hora?",
-    "horaAyuda": "Por ejemplo, 8:30. Para la tarde, 20:30.",
     "cuando": {
       "titulo": "¿Cuándo?",
       "cadaDia": "Cada día",
@@ -1040,7 +1039,7 @@
       "promocionalesNota": "Una a la semana, como mucho",
       "asiSeVe": "Así se ve con el teléfono bloqueado",
       "ahora": "ahora",
-      "silencioNota": "De {{desde}} a {{hasta}}. Solo sonarán los de seguridad de tu cuenta.",
+      "silencioNota": "De {{desde}} a {{hasta}} solo sonarán los de seguridad de tu cuenta.",
       "respaldoApagado": {
         "titulo": "Lo nuevo se queda solo aquí",
         "texto": "Tus dispositivos dejan de ponerse al día entre sí. Si pierdes este teléfono o desinstalas la app, no se podrá recuperar. Lo que ya estaba en la nube sigue ahí, cifrado; para verlo en otro teléfono, vuelve a encenderla."
@@ -1085,7 +1084,6 @@
       "revocado": "Quitado",
       "sinDispositivos": "Aquí aparecerán los dispositivos donde entres.",
       "vistoNunca": "Todavía no ha sincronizado",
-      "errorConsultar": "Sin conexión no podemos mostrarte tus dispositivos.",
       "errorRevocar": "No hemos podido quitarlo: ese dispositivo todavía puede sincronizar. Comprueba la conexión e inténtalo de nuevo.",
       "revocarNombre": "Quitar {{nombre}}",
       "pregunta": "¿Quitar {{nombre}}?",
@@ -2552,7 +2550,6 @@
       "empieza": "Empieza a las",
       "aLas": "A las",
       "acaba": "Acaba a las",
-      "horaAyuda": "Por ejemplo, 8:30. Para la tarde, 20:30.",
       "dura": "Cuánto dura",
       "duraciones": {
         "30": "30 minutos",
@@ -2640,5 +2637,13 @@
       "titulo": "Anotar un sermón",
       "detalle": "Lo que te llevas de hoy"
     }
+  },
+  "hora": {
+    "ayuda": "Por ejemplo, 8:30. Para la tarde, 20:30.",
+    "ayudaDeDoce": "Por ejemplo, 8:30.",
+    "am": "a. m.",
+    "pm": "p. m.",
+    "de": "{{campo}}, {{parte}}",
+    "cambiar": "Cambiar a {{parte}}"
   }
 }

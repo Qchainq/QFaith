@@ -1,6 +1,6 @@
 // Un evento anunciado: cuándo, dónde, y si se va.
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { Boton } from '@shared/components/Boton';
 import { Superficie } from '@shared/components/Superficie';
@@ -9,6 +9,7 @@ import { moverDia } from '@shared/i18n/calendario';
 import { diaDe, mesCorto, nombreDelDia } from '@shared/i18n/fechas';
 import { horaDe } from '@shared/i18n/horas';
 import { useHoraLegible } from '@shared/i18n/useHoraLegible';
+import { esLetraGrande } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { Evento } from '../models/iglesia';
@@ -34,6 +35,22 @@ export function TarjetaDeEvento({
   const dia = diaDe(comienzaEn);
   const hoy = diaDe(new Date().toISOString());
   const { fondo, color } = colores.tintes.dorado;
+  // Al lado, el botón le quitaría el sitio al nombre del evento.
+  const debajo = esLetraGrande(useWindowDimensions().fontScale);
+
+  const ir = (
+    <Boton
+      compacto
+      variante={inscrito ? 'secundario' : 'primario'}
+      color={inscrito ? 'oliva' : 'azul'}
+      {...(inscrito ? { icono: 'hecho' as const } : {})}
+      etiqueta={t(inscrito ? 'iglesia.eventos.vas' : 'iglesia.eventos.ir')}
+      accessibilityLabel={`${t(inscrito ? 'iglesia.eventos.vas' : 'iglesia.eventos.ir')}: ${titulo}`}
+      {...(inscrito ? { accessibilityHint: t('iglesia.eventos.anular') } : {})}
+      onPress={() => alHacer({ hacer: inscrito ? 'desapuntarse' : 'apuntarse', eventoId: id })}
+      deshabilitado={trabajando}
+    />
+  );
 
   return (
     <Superficie relleno="md" separacion="sm">
@@ -69,18 +86,9 @@ export function TarjetaDeEvento({
             </Texto>
           )}
         </View>
-        <Boton
-          compacto
-          variante={inscrito ? 'secundario' : 'primario'}
-          color={inscrito ? 'oliva' : 'azul'}
-          {...(inscrito ? { icono: 'hecho' as const } : {})}
-          etiqueta={t(inscrito ? 'iglesia.eventos.vas' : 'iglesia.eventos.ir')}
-          accessibilityLabel={`${t(inscrito ? 'iglesia.eventos.vas' : 'iglesia.eventos.ir')}: ${titulo}`}
-          {...(inscrito ? { accessibilityHint: t('iglesia.eventos.anular') } : {})}
-          onPress={() => alHacer({ hacer: inscrito ? 'desapuntarse' : 'apuntarse', eventoId: id })}
-          deshabilitado={trabajando}
-        />
+        {debajo ? null : ir}
       </View>
+      {debajo ? ir : null}
       {conDescripcion && descripcion !== null && descripcion !== '' ? (
         <Texto nivel="texto">{descripcion}</Texto>
       ) : null}

@@ -1,15 +1,18 @@
 // Pasar de una forma de ver lo mismo a otra: todas a la vista y una puesta.
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import type { Opcion } from '@shared/components/Opciones';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Relleno } from '@shared/components/Relleno';
 import { Texto } from '@shared/components/Texto';
+import { medidaDe } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA, type NombreBoton } from '@shared/theme/tokens';
 
 /** Comparten una línea: con la letra más grande del sistema no cabrían. */
 const LETRA_MAXIMA = 1.3;
+/** Lo que ocupa una letra de estas, por término medio. */
+const ANCHO_DE_LETRA = 7.7;
 
 export interface PropsSegmentos<T> {
   /** De qué se elige, para el lector de pantalla. Ya traducido por quien llama. */
@@ -32,6 +35,11 @@ export function Segmentos<T extends string>({
   esAjuste = false,
 }: PropsSegmentos<T>) {
   const { colores, boton, enLaCabecera, espaciado, radios } = useTema();
+  const { width, height } = useWindowDimensions();
+  // Crecen hasta donde caben todas enteras: «Fav…» no dice nada a nadie.
+  const letras = opciones.reduce((suma, { etiqueta }) => suma + etiqueta.length, 0);
+  const libre = medidaDe(width, height).anchoDeContenido - espaciado.sm * (opciones.length * 2 + 1);
+  const crece = Math.min(LETRA_MAXIMA, Math.max(1, libre / (letras * ANCHO_DE_LETRA)));
   return (
     <View
       accessibilityRole={esAjuste ? 'radiogroup' : 'tablist'}
@@ -72,7 +80,7 @@ export function Segmentos<T extends string>({
             <Texto
               nivel="etiqueta"
               tono="secundario"
-              maxFontSizeMultiplier={LETRA_MAXIMA}
+              maxFontSizeMultiplier={crece}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.85}

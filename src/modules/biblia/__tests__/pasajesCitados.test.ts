@@ -44,6 +44,11 @@ describe('en español', () => {
   });
 });
 
+it('también en el idioma que no es el del teléfono', async () => {
+  const t = await enIdioma('en');
+  expect(vistos(t, 'Lee el Salmo 23 y luego 1 Juan 4:8.')).toEqual(['PSA 23', '1JN 4 8']);
+});
+
 it('y en inglés', async () => {
   expect(vistos(await enIdioma('en'), 'See Psalm 23 and 1 John 4:8.')).toEqual([
     'PSA 23',

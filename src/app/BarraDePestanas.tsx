@@ -33,8 +33,8 @@ const ICONOS: Readonly<Record<NombreDePestana, readonly [NombreIcono, NombreIcon
 
 /** Las que van antes del «+». */
 const A_LA_IZQUIERDA = 3;
-/** Seis cosas en una línea: con la letra más grande del sistema no se leería ninguna. */
-const LETRA_MAXIMA = 1.15;
+/** Seis cosas en una línea: en grande quedarían cortadas, y el dibujo ya dice cuál es cada una. */
+const LETRA_MAXIMA = 1;
 
 export interface PropsBarraDePestanas extends BottomTabBarProps {
   /** Se ha elegido empezar algo, y desde qué pestaña. */

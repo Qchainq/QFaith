@@ -24,6 +24,8 @@ const TINTES: Readonly<Record<Tema, NombreTinte>> = {
   evangelismo: 'dorado',
 };
 
+/** Media pantalla para una palabra: más grande, «Evangelismo» se partiría. */
+const LETRA_MAXIMA = 1.15;
 /** El hueco entre la tarjeta y la línea que rodea a la elegida. Está siempre: nada se mueve. */
 const HUECO = 3;
 const LINEA = 2.5;
@@ -64,7 +66,12 @@ export function TarjetaDeTema({ tema, cuantos, elegido, alPulsar }: PropsTarjeta
           backgroundColor: fondo,
         }}
       >
-        <Texto nivel="lectura" serif style={{ color, fontWeight: '600' }}>
+        <Texto
+          nivel="lectura"
+          serif
+          maxFontSizeMultiplier={LETRA_MAXIMA}
+          style={{ color, fontWeight: '600' }}
+        >
           {nombre}
         </Texto>
         <Texto nivel="pie" style={{ color }}>

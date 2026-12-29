@@ -1,6 +1,7 @@
 // Los pasajes que alguien enlaza a lo que escribe: a una oración, por ahora.
 import type { TFunction } from 'i18next';
 
+import { configuracion } from '@shared/constants/configuracion';
 import { ErrorApp } from '@shared/errores/erroresApp';
 import {
   claveDeReferencia,
@@ -17,16 +18,28 @@ export interface PasajesEnFormulario {
   readonly pasaje: string;
 }
 
-/** Los pasajes que puede ser lo escrito. Vacío si no parece ninguno. */
-export const referenciasEscritas = (t: TFunction, escrito: string): readonly Referencia[] =>
-  pasajesEscritos(escrito, LIBROS_COMUNES, (codigo) => nombreDeLibro(t, codigo)).map(
-    ({ libro, capitulo, versiculo, hasta }) => ({
+/**
+ * Los pasajes que puede ser lo escrito. Vacío si no parece ninguno.
+ *
+ * Se mira primero en el idioma de la persona, y solo si ahí no es nada, en los demás: quien
+ * tiene el teléfono en inglés puede leer una Biblia en español, y citarla como la lee.
+ */
+export function referenciasEscritas(t: TFunction, escrito: string): readonly Referencia[] {
+  const enCada = [undefined, ...configuracion.idiomas.soportados];
+  for (const idioma of enCada) {
+    const pasajes = pasajesEscritos(escrito, LIBROS_COMUNES, (codigo) =>
+      nombreDeLibro(t, codigo, idioma),
+    );
+    if (pasajes.length === 0) continue;
+    return pasajes.map(({ libro, capitulo, versiculo, hasta }) => ({
       libro: libro.codigo,
       capitulo,
       versiculoInicio: versiculo,
       versiculoFin: hasta,
-    }),
-  );
+    }));
+  }
+  return [];
+}
 
 const estaEntre = (pasajes: readonly Referencia[], uno: Referencia): boolean =>
   pasajes.some((otro) => claveDeReferencia(otro) === claveDeReferencia(uno));

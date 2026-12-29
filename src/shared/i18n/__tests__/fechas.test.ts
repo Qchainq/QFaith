@@ -8,7 +8,6 @@ import {
   diaYMesCorto,
   fechaBreve,
   fechaLegible,
-  fechaYHoraLegible,
   mesCorto,
   nombreDelDia,
 } from '../fechas';
@@ -54,19 +53,6 @@ describe('diaDeLaSemanaLegible', () => {
   it('dentro de una frase, en minúscula, menos en inglés', () => {
     expect(diaDeLaSemanaEnFrase('2026-12-27', 'es')).toBe('domingo, 27 de diciembre');
     expect(diaDeLaSemanaEnFrase('2026-12-27', 'en')).toBe('Sunday, December 27');
-  });
-});
-
-describe('fechaYHoraLegible', () => {
-  it('es la hora de quien lo lee', () => {
-    // Las 02:30 de Londres son las 21:30 del día anterior en Bogotá.
-    const escrito = fechaYHoraLegible('2027-01-01T02:30:00.000Z', 'es');
-    expect(escrito).toMatch(/^31 de diciembre de 2026/);
-    expect(escrito).toMatch(/21:30$/);
-  });
-
-  it('lo que no entiende lo enseña tal cual', () => {
-    expect(fechaYHoraLegible('ayer', 'es')).toBe('ayer');
   });
 });
 

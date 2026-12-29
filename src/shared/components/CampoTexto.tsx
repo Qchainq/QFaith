@@ -9,7 +9,7 @@ import { StyleSheet, TextInput, View, type TextInputProps, type TextStyle } from
 import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { cajaDeCampo } from '@shared/components/cajaDeCampo';
 import { Rotulo } from '@shared/components/Rotulo';
-import { Texto } from '@shared/components/Texto';
+import { letraMaximaDe, Texto } from '@shared/components/Texto';
 import { registrarActividad } from '@shared/services/seguridad/actividad';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
@@ -53,10 +53,8 @@ export function CampoTexto({
 
   const hayError = error !== undefined && error.length > 0;
   const suelto = enLaHoja !== undefined;
-  const escala =
-    tema.tipografia.escala[
-      enLaHoja === 'titulo' ? 'tituloPrincipal' : suelto ? 'lectura' : 'texto'
-    ];
+  const nivel = enLaHoja === 'titulo' ? 'tituloPrincipal' : suelto ? 'lectura' : 'texto';
+  const escala = tema.tipografia.escala[nivel];
   const letra: TextStyle = {
     color: delCampo.textoPrincipal,
     fontSize: escala.tamano,
@@ -75,6 +73,7 @@ export function CampoTexto({
         <TextInput
           // El lector de pantalla dice que es para buscar: esa pantalla no tiene más título.
           {...(enPildora === 'buscar' ? { accessibilityRole: 'search' as const } : {})}
+          maxFontSizeMultiplier={letraMaximaDe(nivel)}
           {...resto}
           editable={!deshabilitado}
           onChangeText={(texto) => {

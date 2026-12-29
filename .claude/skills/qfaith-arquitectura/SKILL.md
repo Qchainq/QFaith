@@ -56,7 +56,7 @@ src/
   modules/        # un directorio por módulo de negocio
   shared/
     components/   # Design System; el catálogo está en `qfaith-design-system`
-    theme/        # tokens, tema, degradado, contraste y tamaño de pantalla
+    theme/        # tokens, tema, tono del módulo, contraste y tamaño de pantalla
     services/     # servicios únicos: analitica, auth, crypto, ia, keys,
                   # notificaciones, red, seguridad, storage, supabase, suscripcion, sync
     database/     # almacén local (SQLite y en memoria), tipos y paginación
@@ -78,7 +78,7 @@ Módulos:
 - **Contenido de la persona:** `agenda` · `diario` · `oracion` · `habitos` ·
   `memorial` · `pulso` · `biblia` · `planes` · `sermones` · `biblioteca-vida` · `archivos`
 - **Resto de pantallas:** `inicio` · `busqueda` · `ia` · `iglesia` · `perfil` (incluye la
-  configuración) · `suscripcion` · `exportacion` · `papelera` ·
+  configuración) · `progreso` · `suscripcion` · `exportacion` · `papelera` · `ayuda` ·
   `sincronizacion` (cambios por decidir) · `autenticacion`
 - **Sin pantalla propia:** `borradores` · `notificaciones` · `analitica`
 
@@ -135,13 +135,17 @@ antes de subirlo.
 
 ## Navegación
 
-Cinco pestañas inferiores con efecto cristal: **Inicio · Agenda · Biblia ·
-Oración · Perfil**. Todo lo demás es navegación interna; la IA se abre desde Inicio.
+Una barra flotante con cinco pestañas y el «+» de crear en medio: **Inicio · Agenda
+· Biblia · (+) · Oración · Acompañante**. El Perfil se abre desde el retrato de
+Inicio. Todo lo demás es navegación interna. Están en `src/app/BarraDePestanas.tsx`,
+`MenuCrear.tsx` y `NavegacionRaiz.tsx`; las rutas, en `src/shared/navigation/tipos.ts`.
 
-Ninguna función a más de tres niveles de profundidad. Toda pantalla tiene botón
-volver, título, acción principal y acción secundaria. La flecha la pinta
-`PantallaBase`: en una pila vuelve sola (`ProveedorVolver`), y un formulario
-pasa su `alVolver`, porque su «atrás» es la lista y no la portada.
+**Lo que crea algo se añade al menú «+»**, no a la cabecera del módulo.
+
+Ninguna función a más de tres niveles de profundidad. Toda pantalla tiene forma de
+volver, título y, si la hay, una acción principal. Las pinta `PantallaBase`: en una
+pila vuelve sola (`ProveedorVolver`), y un formulario pasa su `alVolver`, porque su
+«atrás» es la lista y no la portada.
 
 El mapa completo de pantallas está en el
 [Documento 10](docs/master-prompt/10-mapa-de-pantallas.md).

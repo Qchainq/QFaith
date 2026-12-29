@@ -297,7 +297,9 @@ export function Calendario({ tarjeta = 'dentro', contar, ...uso }: PropsCalendar
         tarjeta === 'fuera' ? { justifyContent: 'flex-start' } : null,
       ]}
     >
-      <Texto nivel="subtitulo">{titulo}</Texto>
+      <Texto nivel="subtitulo" style={styles.elMes}>
+        {titulo}
+      </Texto>
       <Desplegar abierto={eligiendoAno} />
     </Pulsable>
   );
@@ -469,8 +471,10 @@ const styles = StyleSheet.create({
   titulo: { flex: 1 },
   casilla: { flex: 1, minHeight: AREA_TACTIL_MINIMA, justifyContent: 'center' },
   inicial: { alignItems: 'center', minHeight: ALTO_DE_LAS_INICIALES },
+  // Con la letra grande baja a otro renglón, y no empuja la flecha fuera.
+  elMes: { flexShrink: 1 },
   cuenta: { textAlign: 'center' },
-  aLaDerecha: { flex: 1, alignItems: 'flex-end' },
+  aLaDerecha: { flexGrow: 1, alignItems: 'flex-end' },
   dia: { width: LADO_DEL_DIA, height: LADO_DEL_DIA },
   mesOAno: { alignSelf: 'stretch', height: LADO_DEL_DIA, marginHorizontal: 2 },
   relleno: { flexGrow: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },

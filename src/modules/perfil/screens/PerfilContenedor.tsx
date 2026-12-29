@@ -26,6 +26,7 @@ import { PorDecidirContenedor } from '@modules/sincronizacion/screens/PorDecidir
 import { useSuscripcionActual } from '@modules/suscripcion/hooks/useSuscripcion';
 import { SuscripcionContenedor } from '@modules/suscripcion/screens/SuscripcionContenedor';
 import { esErrorApp } from '@shared/errores/erroresApp';
+import { cargaFallida } from '@shared/errores/fallos';
 import type { RepositorioPerfil } from '@shared/services/supabase/repositorioPerfil';
 import { situacionDeAcceso } from '@shared/services/suscripcion/estadoDeAcceso';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
@@ -199,7 +200,8 @@ export function PerfilContenedor({
           dispositivos={dispositivos.data ?? []}
           cargando={dispositivos.isPending}
           revocando={revocar.isPending}
-          fallo={revocar.isError ? 'errorRevocar' : dispositivos.isError ? 'errorConsultar' : null}
+          fallo={revocar.isError ? 'errorRevocar' : null}
+          sinCargar={cargaFallida(dispositivos)}
           alRevocar={(id) => revocar.mutate(id)}
           alVolver={volver}
           {...conAhora}

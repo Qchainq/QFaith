@@ -19,6 +19,7 @@ import { Segmentos } from '@shared/components/Segmentos';
 import { Texto } from '@shared/components/Texto';
 import type { Sitio } from '@shared/components/sitio';
 import type { CargaFallida } from '@shared/errores/fallos';
+import { medidaDe } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
@@ -58,7 +59,7 @@ export interface PropsPantallaLibros {
 }
 
 /** Lo que pide el nombre de un libro para leerse entero. */
-const ANCHO_DE_LIBRO = 102;
+const ANCHO_DE_LIBRO = 101;
 const MAXIMO_DE_COLUMNAS = 6;
 /** Los más largos van con la letra de un pie: partidos en dos se leen peor. */
 const NOMBRE_LARGO = 13;
@@ -256,12 +257,12 @@ function Rejilla({
   readonly alAbrir: (libro: Libro) => void;
 }) {
   const { colores, espaciado, radios } = useTema();
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   // Con la letra grande caben menos por fila. En una tableta, más.
-  const columnas = Math.min(
-    MAXIMO_DE_COLUMNAS,
-    Math.max(1, Math.floor((width - 2 * espaciado.ml) / (ANCHO_DE_LIBRO * fontScale))),
-  );
+  const hueco = espaciado.sm;
+  const caben =
+    (medidaDe(width, height).anchoDeContenido + hueco) / (ANCHO_DE_LIBRO * fontScale + hueco);
+  const columnas = Math.min(MAXIMO_DE_COLUMNAS, Math.max(1, Math.floor(caben)));
   const filas = Array.from({ length: Math.ceil(libros.length / columnas) }, (_, fila) =>
     libros.slice(fila * columnas, (fila + 1) * columnas),
   );
@@ -296,8 +297,8 @@ function Rejilla({
             </Pulsable>
           ))}
           {/* Los últimos no se estiran a todo lo ancho. */}
-          {Array.from({ length: columnas - fila.length }, (_, hueco) => (
-            <View key={hueco} style={{ flex: 1 }} />
+          {Array.from({ length: columnas - fila.length }, (_, i) => (
+            <View key={i} style={{ flex: 1 }} />
           ))}
         </View>
       ))}

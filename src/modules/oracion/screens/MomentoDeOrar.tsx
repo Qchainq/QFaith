@@ -13,6 +13,7 @@ import { BotonesDeCabecera } from '@shared/components/BotonesDeCabecera';
 import { AIRE_ARRIBA } from '@shared/components/Cabecera';
 import { ALTO_HASTA_LA_LUNA, Noche } from '@shared/components/dibujos/Noche';
 import { Nombres } from '@shared/components/Nombres';
+import { Pareja } from '@shared/components/Pareja';
 import { Texto } from '@shared/components/Texto';
 import { useIntento } from '@shared/errores/fallos';
 import { useAtras } from '@shared/navigation/atras';
@@ -172,40 +173,26 @@ function Dentro({
         ) : (
           <Boton color="dorado" etiqueta={t('oracion.momento.amen')} onPress={alAmen} />
         )}
-        <View style={{ flexDirection: 'row', gap: espaciado.sm + 2 }}>
-          {respondida ? (
-            <>
-              <Boton
-                variante="cristal"
-                etiqueta={t('oracion.momento.deshacer')}
-                onPress={() => cambiarA('active')}
-                estilo={{ flex: 1 }}
-              />
-              <Boton
-                variante="cristal"
-                etiqueta={t('oracion.momento.seguir')}
-                onPress={alAmen}
-                estilo={{ flex: 1 }}
-              />
-            </>
-          ) : (
-            <>
-              <Boton
-                variante="cristal"
-                etiqueta={t('oracion.anotarAvance')}
-                onPress={alAnotar}
-                estilo={{ flex: 1 }}
-              />
-              <Boton
-                variante="cristal"
-                etiqueta={t('oracion.respondida')}
-                accessibilityLabel={t('oracion.marcarRespondida')}
-                onPress={() => cambiarA('answered')}
-                estilo={{ flex: 1 }}
-              />
-            </>
-          )}
-        </View>
+        {respondida ? (
+          <Pareja>
+            <Boton
+              variante="cristal"
+              etiqueta={t('oracion.momento.deshacer')}
+              onPress={() => cambiarA('active')}
+            />
+            <Boton variante="cristal" etiqueta={t('oracion.momento.seguir')} onPress={alAmen} />
+          </Pareja>
+        ) : (
+          <Pareja>
+            <Boton variante="cristal" etiqueta={t('oracion.anotarAvance')} onPress={alAnotar} />
+            <Boton
+              variante="cristal"
+              etiqueta={t('oracion.respondida')}
+              accessibilityLabel={t('oracion.marcarRespondida')}
+              onPress={() => cambiarA('answered')}
+            />
+          </Pareja>
+        )}
       </View>
     </View>
   );

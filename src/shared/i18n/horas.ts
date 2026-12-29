@@ -4,7 +4,7 @@
 import { getCalendars } from 'expo-localization';
 
 /** El teléfono puede no saberlo, y entonces no hay quien dude con las de veinticuatro. */
-const conDocena = (): boolean => getCalendars()[0]?.uses24hourClock === false;
+export const conDocena = (): boolean => getCalendars()[0]?.uses24hourClock === false;
 
 /** La hora de un instante donde esté el teléfono. */
 export function horaDe(instante: string): string {

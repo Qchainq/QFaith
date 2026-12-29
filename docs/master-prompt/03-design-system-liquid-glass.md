@@ -1,6 +1,7 @@
 # Documento 3 — Design System: Liquid Glass
 
-> Versión 1.0
+> Versión 2.0 — según las once láminas de [`docs/diseno/`](../diseno/REVISION.md),
+> que son la referencia visual. Ante una duda, mandan ellas.
 
 ## Objetivo
 
@@ -26,32 +27,42 @@ accesibilidad).
 
 ## Colores
 
-| Rol | Color | Uso |
+Cada parte de la aplicación tiene el suyo, y su cabecera lo lleva entero:
+
+| Color | Qué significa | Dónde |
 | --- | --- | --- |
-| Principal | Azul profundo | Botones principales, enlaces, estados activos |
-| Secundario | Verde oliva suave | Hábitos, progreso, respuestas de oración |
-| Espiritual | Dorado tenue (nunca brillante) | Solo para pequeños detalles |
+| **Marino** | Lo demás, y lo que es de la persona | Biblia, Acompañante, Perfil, cuenta, configuración |
+| **Azul** | Lo que se escribe y se organiza | Diario, Sermones, Agenda |
+| **Oliva** | Lo que crece | Hábitos, Planes, Progreso |
+| **Arcilla** | Orar y estar con otros | Oración, Iglesia |
+| **Dorado** | Lo que se guarda | Memorial, Biblioteca de Vida |
 
-### Fondos
+Los tonos exactos están en `src/shared/theme/tokens.ts`, y ningún componente
+escribe un color por su cuenta.
 
-- **Modo claro:** blanco cálido, gris muy claro, cristal translúcido.
-- **Modo oscuro:** azul noche, negro grafito, cristal oscuro.
+- **Fondo claro:** azul muy pálido, con las tarjetas blancas encima.
+- **Fondo oscuro:** azul noche, con su propia paleta. Nunca el claro invertido.
+- **Tintes:** cada color tiene una mancha suave con el tono que se lee encima.
+  Van siempre en pareja, y es la pareja lo que comprueban las pruebas de contraste.
 
 ### Colores de estado
 
-Éxito: verde · Advertencia: ámbar · Error: rojo suave · Información: azul
+Éxito: oliva · Advertencia: ámbar · Error: rojo suave · Información: azul
 
-Nunca utilizar colores extremadamente saturados.
+Ningún estado depende solo del color: siempre lleva su texto o su icono. Nunca
+utilizar colores extremadamente saturados.
 
 ## Tipografía
 
 - **Fuente principal:** Inter
-- **Fuente para títulos espirituales:** Merriweather
+- **Fuente para titulares y para lo que se lee despacio** —un versículo, una
+  entrada del diario—: Source Serif 4
 
 Jerarquía: título principal · título secundario · subtítulo · texto · nota ·
 pie de página.
 
-**Nunca utilizar más de dos familias tipográficas.**
+**Nunca utilizar más de dos familias tipográficas.** El texto crece con el ajuste
+del teléfono; donde el sitio es fijo, como la barra o un calendario, tiene un tope.
 
 ## Iconografía
 
@@ -63,30 +74,50 @@ deberán compartir el mismo estilo.
 Todos los componentes tendrán bordes redondeados. Nunca esquinas completamente
 rectas.
 
+## Cabeceras
+
+Hay cuatro formas de pantalla, y no se inventa una quinta:
+
+| Forma | Para qué |
+| --- | --- |
+| **De color** | Las pantallas de un módulo: título grande sobre su color, con el arco y el sol, y a veces un dibujo |
+| **Formulario** | Crear o cambiar algo: «×», título en el centro y «Guardar» |
+| **Clara** | Leer o conversar: el Acompañante, un capítulo |
+| **Centrada** | Un momento a solas o una explicación: Pulso, Suscripción |
+
+El arco solo sale si no lo pisa el título. En horizontal la cabecera se recoge en
+una línea, porque lo escaso ahí es el alto.
+
 ## Efecto Liquid Glass
 
-Todas las tarjetas tendrán: transparencia moderada, desenfoque, brillo suave,
-sombras ligeras.
+Es para **lo que flota**: la barra de abajo, los botones redondos de una cabecera y
+lo que se abre encima. Transparencia moderada, desenfoque, borde fino y sombra
+ligera. Donde el sistema no sabe desenfocar, casi opaco: lo de detrás no puede
+estorbar a lo que se lee.
 
 **Nunca exagerar el efecto.**
 
 ## Botones
 
-Tres tipos: primario, secundario, texto.
+Tres tipos: primario, secundario, texto. El primario va del color del módulo, y
+hay uno por pantalla. Sobre un paisaje, el secundario es de cristal.
 
-Todos deberán compartir altura, radio, tipografía y animación.
+Todos deberán compartir altura, radio, tipografía y animación. Nada que se pueda
+tocar mide menos de 44 puntos.
 
 ## Campos de texto
 
-Borde suave. Fondo translúcido. Icono opcional.
+Borde que se distinga, fondo blanco e icono opcional. Con la etiqueta encima,
+siempre a la vista: un ejemplo dentro del campo no es una etiqueta.
 
 Estados: normal, activo, error, deshabilitado.
 
 ## Tarjetas
 
-Cristal, sombra ligera, borde fino, espaciado amplio.
+Fondo entero, sin transparencia, sombra ligera, esquinas de 24 puntos y espaciado
+amplio. El texto largo se lee en ellas, y sobre cristal no se leería igual.
 
-Nunca utilizar tarjetas completamente opacas.
+Las filas de una misma lista van juntas en una sola tarjeta, separadas por una línea.
 
 ## Espaciado
 
@@ -101,14 +132,15 @@ Transiciones: fade, slide, scale. Nunca rebotes exagerados.
 
 ## Navegación
 
-Barra inferior con cinco pestañas: Inicio · Agenda · Biblia · Oración · Perfil.
-
-La barra deberá utilizar efecto cristal.
+Barra flotante con cinco pestañas y el «+» en medio: Inicio · Agenda · Biblia ·
+**+** · Oración · Acompañante. Es de cristal, y se quita al escribir y en los
+momentos de leer u orar sin distracciones.
 
 ## Pantalla de inicio
 
-Mostrar: saludo, versículo, estado espiritual, resumen diario, accesos rápidos.
-Todo sin saturar la pantalla.
+Un amanecer con el saludo, y debajo: el versículo del día, la agenda de hoy, cómo
+está el corazón, los hábitos y los accesos a los demás módulos. Lo que no hay no
+ocupa sitio. Todo sin saturar la pantalla.
 
 ## Modo oscuro
 
@@ -116,7 +148,13 @@ No invertir simplemente colores. Diseñar específicamente para modo oscuro.
 
 ## Ilustraciones e imágenes
 
-Ilustraciones minimalistas, modernas, colores suaves. Nunca infantiles.
+Ilustraciones minimalistas, modernas, colores suaves. Nunca infantiles. Hay siete, y
+se reutilizan: el paisaje con su camino, las piedras del Memorial, el sendero de los
+Planes, la noche para orar, el templo de la Iglesia, las dos hojas de un conflicto y
+el arco con el sol.
+
+El sol y el arco son la firma de la aplicación y vienen del icono. No son los rayos de
+luz que este documento prohíbe: no bajan de ningún sitio ni señalan a nadie.
 
 Imágenes: solo utilizar cuando realmente aporten valor. Evitar fotografías
 genéricas.

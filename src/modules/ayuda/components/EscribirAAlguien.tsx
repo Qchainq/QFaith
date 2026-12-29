@@ -11,18 +11,23 @@ import { useIntento } from '@shared/errores/fallos';
 import { compartirTexto } from '@shared/services/compartir/texto';
 
 export interface PropsEscribirAAlguien {
+  /** Donde es estrecho y se parte en dos líneas, el dibujo se queda lejos de lo que dice. */
+  readonly estrecho?: boolean;
   /** Inyectable para las pruebas. */
   readonly enviar?: (texto: string) => Promise<void>;
 }
 
-export function EscribirAAlguien({ enviar = compartirTexto }: PropsEscribirAAlguien) {
+export function EscribirAAlguien({
+  estrecho = false,
+  enviar = compartirTexto,
+}: PropsEscribirAAlguien) {
   const { t } = useTranslation();
   const { error, intentar } = useIntento();
   return (
     <>
       <Boton
         color="arcilla"
-        icono="enviar"
+        {...(estrecho ? {} : { icono: 'enviar' as const })}
         etiqueta={t('ayuda.ahora.escribir')}
         accessibilityHint={t('ayuda.ahora.escribirAyuda')}
         onPress={() =>

@@ -3,7 +3,7 @@
 // Se marca en el círculo y se abre en lo escrito. Lo hecho no se tacha ni se esconde: se ve
 // que está hecho, y ya.
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { CIRCULO, CirculoDeCasilla } from '@shared/components/Casilla';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
@@ -41,6 +41,7 @@ export function Renglones({ renglones, ...resto }: PropsRenglones) {
 
 /** Cabe «Todo el día» en dos líneas, y las horas de todos quedan alineadas. */
 const ANCHO_DE_LA_HORA = 58;
+const LETRA_DE_LA_HORA = 1.4;
 
 function RenglonDeAgenda({
   renglon,
@@ -56,6 +57,8 @@ function RenglonDeAgenda({
   const tema = useTema();
   const legible = useHoraLegible(true);
   const deQueHoraAQueHora = useDeQueHoraAQueHora();
+  // La columna crece con las cifras: si no, «20:00» se partiría.
+  const letra = Math.min(LETRA_DE_LA_HORA, Math.max(1, useWindowDimensions().fontScale));
   const { de, titulo, hora, horaFin, lugar, hecho, tramo } = renglon;
 
   const aQueHora = esSinHora(renglon)
@@ -92,7 +95,12 @@ function RenglonDeAgenda({
         }}
       >
         {!conHoras ? null : (
-          <Texto nivel="nota" tono="secundario" style={{ width: ANCHO_DE_LA_HORA }}>
+          <Texto
+            nivel="nota"
+            tono="secundario"
+            maxFontSizeMultiplier={LETRA_DE_LA_HORA}
+            style={{ width: ANCHO_DE_LA_HORA * letra }}
+          >
             {aQueHora}
           </Texto>
         )}
