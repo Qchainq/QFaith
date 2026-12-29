@@ -10,7 +10,7 @@ export function modeloDelAparato(): string | undefined {
   if (Platform.OS === 'ios') return Platform.isPad ? 'iPad' : 'iPhone';
   if (Platform.OS !== 'android') return undefined;
   const { Manufacturer: marca, Model: modelo } = Platform.constants;
-  // Algunos ya la llevan delante: «Redmi Note 12», «moto g(60)».
+  // Algunos ya la llevan delante: «motorola edge 40».
   return modelo.toLowerCase().startsWith(marca.toLowerCase())
     ? modelo
     : `${marca.charAt(0).toUpperCase()}${marca.slice(1)} ${modelo}`;

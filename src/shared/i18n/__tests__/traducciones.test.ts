@@ -70,10 +70,10 @@ describe('paridad entre idiomas', () => {
 });
 
 describe('lo que se traduce y lo que se usa', () => {
-  const codigo = readdirSync('src', { recursive: true, encoding: 'utf8' })
+  const archivos = readdirSync('src', { recursive: true, encoding: 'utf8' })
     .filter((ruta) => /\.tsx?$/.test(ruta))
-    .map((ruta) => readFileSync(join('src', ruta), 'utf8'))
-    .join('\n');
+    .map((ruta) => ({ ruta, texto: readFileSync(join('src', ruta), 'utf8') }));
+  const codigo = archivos.map(({ texto }) => texto).join('\n');
   const citadas = new Set([...codigo.matchAll(/['"`](\w+(?:\.\w+)+)['"`]/g)].map(([, c]) => c));
   // `pulso.estados.${estado}`: con el principio basta.
   const aTrozos = [
@@ -88,6 +88,28 @@ describe('lo que se traduce y lo que se usa', () => {
       .filter((ruta) => !citadas.has(ruta) && !aTrozos.some((trozo) => ruta.startsWith(trozo)));
 
     expect(sobran).toEqual([]);
+  });
+
+  it('ningún texto que se pide falta', () => {
+    // Si falta se enseña su clave, o la lee el lector de pantalla, que es peor: no se ve.
+    const hay = new Set(
+      rutasEs.flatMap((ruta) => {
+        const sinCuantos = ruta.replace(/_(zero|one|other)$/, '');
+        // Un trozo también vale: hay componentes que reciben «errores.agenda» y lo completan.
+        const partes = sinCuantos.split('.');
+        return partes.map((_, i) => partes.slice(0, i + 1).join('.'));
+      }),
+    );
+    const faltan = archivos
+      // Los nombres de los eventos de uso se parecen, y no son textos.
+      .filter(({ ruta }) => !/__tests__|testing|analitica/.test(ruta))
+      .flatMap(({ ruta, texto }) =>
+        [...texto.matchAll(/['"`](\w+(?:\.\w+)+)(?:['"`]|\.\$\{)/g)]
+          .map(([, clave]) => clave ?? '')
+          .filter((clave) => hay.has(clave.split('.')[0] ?? '') && !hay.has(clave))
+          .map((clave) => `${ruta}: ${clave}`),
+      );
+    expect(faltan).toEqual([]);
   });
 });
 

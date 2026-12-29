@@ -133,7 +133,7 @@ export function useAlternarTarea() {
   const refrescar = useRefresco();
   return useMutation({
     // De una en una: dos toques seguidos leerían los dos «sin hacer».
-    scope: { id: 'agenda.hechas' },
+    scope: { id: 'agenda/hechas' },
     mutationFn: (cual: CualApunte) => alternarHecha(repositorio, cual),
     onSuccess: refrescar,
   });

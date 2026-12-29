@@ -79,7 +79,7 @@ export function TarjetaDelDia({
         </Texto>
         {boton(
           guardado === true ? 'guardadoLleno' : 'guardado',
-          t(guardado === true ? 'biblia.favoritos.quitar' : 'biblia.favoritos.anadir'),
+          t(guardado === true ? 'biblia.guardar.quitar' : 'biblia.guardar.poner'),
           alGuardar,
           { selected: guardado === true, disabled: guardado === null },
         )}

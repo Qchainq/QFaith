@@ -226,6 +226,38 @@ it.each<{ tipo: Pendiente['tipo']; clave: string; valores: Record<string, unknow
   expect(JSON.stringify(screen.toJSON())).toContain('Ha sido una semana larga.');
 });
 
+it('a un hábito y a un avance de una petición también', async () => {
+  let abierta = abrirDesdeCero();
+  await enInicio();
+  await crear('habito');
+  await escribir(es.habitos.campoTitulo, 'Leer un salmo');
+  await pasarASegundoPlano();
+  abierta.cerrar();
+
+  abierta = abrirDesdeCero();
+  await pulsar(borradores.seguir.habits);
+  expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
+  expect(screen.getByLabelText(es.habitos.campoTitulo).props.value).toBe('Leer un salmo');
+  abierta.cerrar();
+
+  abierta = abrirDesdeCero();
+  await enInicio();
+  await crear('peticion');
+  await escribir(oracion.campoTitulo, 'Por el viaje');
+  await pulsar(comun.guardar);
+  await enInicio();
+  await irA('oracion');
+  await pulsar('Por el viaje');
+  await pulsar(oracion.anotar);
+  await escribir(oracion.campoAvance, 'Ya tiene fecha');
+  await pasarASegundoPlano();
+  abierta.cerrar();
+
+  abrirDesdeCero();
+  await pulsar(borradores.seguir.prayer_updates);
+  expect((await screen.findByLabelText(oracion.campoAvance)).props.value).toBe('Ya tiene fecha');
+});
+
 it('con varias cosas a medias hay un botón para cada una', async () => {
   await dejarAMedias(true, true);
 

@@ -23,7 +23,20 @@ import { renderizar } from '@shared/testing/renderizar';
 import { Arranque } from '../Arranque';
 import { abrir, crear, enInicio, escribir, estaEn, irA, pulsar } from './laAppEntera';
 
-const { biblia, busqueda, comun, diario, inicio, memorial, oracion, planes, salida, sermones } = es;
+const {
+  biblia,
+  biblioteca,
+  busqueda,
+  comun,
+  diario,
+  habitos,
+  inicio,
+  memorial,
+  oracion,
+  planes,
+  salida,
+  sermones,
+} = es;
 const mockUsuario = { id: 'usuario-1', correo: 'ana@ejemplo.invalid' };
 
 jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
@@ -472,5 +485,51 @@ describe('desde la Biblia', () => {
     await pulsar(comun.guardar);
     await deVuelta('rio');
     expect(await screen.findByText(/grande/)).toBeTruthy();
+  });
+});
+
+describe('de un módulo a otro', () => {
+  it('lo que ordena la biblioteca se abre donde se escribió, y se vuelve a ella', async () => {
+    await crear('diario');
+    await escribir(diario.campoTitulo, 'Con mi hermano');
+    await escribir(diario.campoCuerpo, 'Hoy hablamos del perdón');
+    await pulsar(comun.guardar);
+    await enInicio();
+    await abrir('biblioteca');
+    await pulsar(biblioteca.organizar);
+    await pulsar('Con mi hermano');
+    expect((await screen.findByLabelText(diario.campoTitulo)).props.value).toBe('Con mi hermano');
+
+    await pulsar(comun.cerrar);
+    await screen.findByRole('header', { name: biblioteca.titulo });
+    await pulsar(biblioteca.buscar);
+    await screen.findByLabelText(busqueda.campo);
+    await pulsar(comun.volver);
+    await screen.findByRole('header', { name: biblioteca.titulo });
+  });
+
+  it('un hábito de lectura lleva a la Biblia, y la lista a la agenda', async () => {
+    await crear('habito');
+    await escribir(habitos.campoTitulo, 'Leer un salmo');
+    await pulsar(`${habitos.campoCategoria}: ${habitos.categorias.lectura}`);
+    await pulsar(comun.guardar);
+    await pulsar(inicio.verTodos);
+    await pulsar('Leer un salmo');
+    await pulsar(habitos.abrirBiblia);
+    await estaEn('biblia');
+
+    // En su pestaña todo sigue donde se dejó.
+    await irA('inicio');
+    await pulsar(comun.volver);
+    await pulsar(habitos.verAgenda);
+    await estaEn('agenda');
+  });
+
+  it('desde Sermones se busca, y se vuelve a Sermones', async () => {
+    await abrir('sermones');
+    await pulsar(sermones.buscar);
+    await screen.findByLabelText(busqueda.campo);
+    await pulsar(comun.volver);
+    await screen.findByRole('header', { name: sermones.titulo });
   });
 });
