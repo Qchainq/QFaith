@@ -37,6 +37,9 @@ const PERMISOS = {
   },
 };
 
+// Todos salen del mismo dibujo, `icono.svg`.
+const ICONOS = './assets/icono';
+
 const FUENTES = 'node_modules/@expo-google-fonts';
 const INTER_NORMAL = `${FUENTES}/inter/400Regular/Inter_400Regular.ttf`;
 const INTER_SEMINEGRITA = `${FUENTES}/inter/600SemiBold/Inter_600SemiBold.ttf`;
@@ -68,7 +71,14 @@ const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
   orientation: 'default',
   scheme: 'agendadelider',
   userInterfaceStyle: 'automatic',
+  icon: `${ICONOS}/icono.png`,
   ios: {
+    // El oscuro va sin fondo: lo pone iOS. El tintado, en grises: el color también.
+    icon: {
+      light: `${ICONOS}/icono.png`,
+      dark: `${ICONOS}/icono-oscuro.png`,
+      tinted: `${ICONOS}/icono-tintado.png`,
+    },
     supportsTablet: true,
     bundleIdentifier: identificadorPorEntorno[entorno],
   },
@@ -77,6 +87,12 @@ const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
   locales: { es: { ios: PERMISOS.es }, en: { ios: PERMISOS.en } },
   android: {
     package: identificadorPorEntorno[entorno],
+    // Cada teléfono lo recorta a su manera, así que el dibujo va aparte del fondo.
+    adaptiveIcon: {
+      foregroundImage: `${ICONOS}/android-delante.png`,
+      backgroundImage: `${ICONOS}/android-fondo.png`,
+      monochromeImage: `${ICONOS}/android-un-color.png`,
+    },
     // Sin esto Android copia los datos de la aplicación a la cuenta de Google.
     // El contenido va cifrado, pero no las fechas ni los estados, y quien apaga la
     // copia de seguridad en QFaith espera que nada salga de su teléfono.
@@ -86,6 +102,18 @@ const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
     blockedPermissions: ['android.permission.SYSTEM_ALERT_WINDOW'],
   },
   plugins: [
+    [
+      'expo-splash-screen',
+      {
+        // Los fondos claro y oscuro del tema, para que al abrir no haya un salto.
+        backgroundColor: '#FAF9F7',
+        image: `${ICONOS}/arranque.png`,
+        imageWidth: 132,
+        dark: { backgroundColor: '#0A0F1C', image: `${ICONOS}/arranque-oscuro.png` },
+      },
+    ],
+    // Android enseña el icono de un aviso en un solo color.
+    ['expo-notifications', { icon: `${ICONOS}/aviso.png`, color: '#2F5DA8' }],
     'expo-localization',
     'expo-secure-store',
     [

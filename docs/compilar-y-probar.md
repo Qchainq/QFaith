@@ -151,8 +151,6 @@ contraseñas ni claves.**
 
 El perfil está preparado, pero **todavía no**: antes hace falta lo siguiente.
 
-- **Icono y pantalla de inicio.** Aún no hay; sale el de Expo. Apple no acepta una
-  aplicación sin icono.
 - **Un proyecto de Supabase aparte para producción**, con sus propias claves, para no
   mezclar las pruebas con las personas de verdad (Documento 12). Sus dos variables van
   como en el paso 3, con `--environment production`.
