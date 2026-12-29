@@ -2506,22 +2506,17 @@
     "conAlgo_one": "{{cual}}, {{count}} cosa",
     "conAlgo_other": "{{cual}}, {{count}} cosas",
     "cargando": "Abriendo tu agenda…",
-    "vacio": {
-      "dia": "No hay nada este día. Toca «+» cuando quieras apuntar algo.",
-      "semana": "No hay nada en estos siete días. Toca «+» cuando quieras apuntar algo.",
-      "soloLoDeCadaDia": "En estos siete días solo tienes lo que haces cada día. Está en «Día».",
-      "tareas": "Aquí verás lo que tengas por hacer. Toca «+» para apuntar lo primero."
-    },
     "ilegibles_one": "Hay {{count}} cosa de tu agenda que no se puede abrir en este teléfono.",
     "ilegibles_other": "Hay {{count}} cosas de tu agenda que no se pueden abrir en este teléfono.",
     "sinIglesia": "No hemos podido traer los eventos de tu iglesia. Lo tuyo está al completo.",
     "tareas": {
       "deAntes": "De días anteriores",
-      "porVenir": "Con día",
       "sinDia": "Sin día",
       "hechas": "Hechas",
       "verHechas_one": "Ver {{count}} hecha",
-      "verHechas_other": "Ver {{count}} hechas"
+      "verHechas_other": "Ver {{count}} hechas",
+      "paraHoy": "Para hoy",
+      "masAdelante": "Más adelante"
     },
     "detalle": {
       "editar": "Editar",
@@ -2529,10 +2524,8 @@
       "desmarcar": "Volver a dejarla por hacer",
       "aHoy": "Pasar a hoy",
       "aManana": "Pasar a mañana",
-      "borrar": "Borrar",
-      "preguntaBorrar": "Pasará a la papelera, y puedes recuperarla durante 30 días.",
-      "confirmarBorrar": "Sí, borrar",
-      "preguntaSerie": "Se repite. ¿Qué quieres borrar?",
+      "borrar": "Eliminar",
+      "preguntaSerie": "Se repite. ¿Qué quieres eliminar?",
       "noExiste": "Esto ya no está en tu agenda."
     },
     "alcance": {
@@ -2542,8 +2535,8 @@
       "ayuda": "Los días que ya pasaron se quedan como estaban."
     },
     "escribir": {
-      "nuevo": "¿Qué quieres apuntar?",
-      "editar": "Cambiar lo apuntado",
+      "nuevo": "Apuntar algo",
+      "editar": "Editar apunte",
       "frase": "Escríbelo como lo dirías",
       "ejemplo": "Café con Marta mañana a las 5",
       "entendido": "Lo entendimos así. Toca lo que quieras cambiar.",
@@ -2582,7 +2575,7 @@
       "hastaCuando": "Hasta cuándo",
       "notas": "Notas",
       "sinNotas": "Sin notas",
-      "privacidad": "Se guarda cifrado: ni tu iglesia ni nosotros podemos leerlo."
+      "privacidad": "Se cifra en tu teléfono. Solo lo lees tú."
     },
     "errores": {
       "sinTitulo": "Escribe qué quieres apuntar.",
@@ -2593,6 +2586,32 @@
       "hora": "Escribe una hora del día, como 8:30.",
       "acabaAntes": "Acaba antes de empezar. Revisa los días.",
       "repiteAntes": "Dejaría de repetirse antes de empezar. Revisa hasta cuándo se repite."
+    },
+    "cuando": {
+      "hoy": "Hoy",
+      "manana": "Mañana",
+      "ayer": "Ayer",
+      "otro": "El {{dia}}"
+    },
+    "apuntarAqui": "Apuntar",
+    "apuntarEn": "Apuntar algo en este día: {{dia}}",
+    "vacio": {
+      "dia": {
+        "titulo": "No hay nada este día",
+        "texto": "Escribe una cita o algo por hacer, como lo dirías."
+      },
+      "semana": {
+        "titulo": "Nada en estos siete días",
+        "texto": "Lo que apuntes para estos días aparecerá aquí."
+      },
+      "soloLoDeCadaDia": {
+        "titulo": "Solo lo de cada día",
+        "texto": "En estos siete días tienes lo que haces a diario. Lo verás en «Día»."
+      },
+      "tareas": {
+        "titulo": "Nada por hacer",
+        "texto": "Aquí verás las tareas que apuntes."
+      }
     }
   },
   "crear": {

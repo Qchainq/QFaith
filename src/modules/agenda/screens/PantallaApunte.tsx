@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Boton } from '@shared/components/Boton';
-import { BotonConPregunta } from '@shared/components/BotonConPregunta';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
@@ -14,7 +13,8 @@ import { Texto } from '@shared/components/Texto';
 import { diaDeLaSemanaLegible } from '@shared/i18n/fechas';
 import { antelacionLegible, repeticionLegible } from '@shared/services/contenido/agenda';
 
-import { preguntaDeAlcance } from '../components/PreguntaDeAlcance';
+import { useDeQueHoraAQueHora } from '../components/aspecto';
+import { PreguntaDeAlcance } from '../components/PreguntaDeAlcance';
 import { acabaEl, estaHecha, seRepite, type Ocasion } from '../models/apunte';
 import type { Alcance } from '../use-cases/gestionAgenda';
 
@@ -47,8 +47,9 @@ export function PantallaApunte({
   const idioma = i18n.language;
   const [borrando, setBorrando] = useState(false);
   const { apunte, dia } = ocasion;
-  const { hora, horaFin, lugar, personas, notas, aviso, repeticion } = apunte;
+  const { lugar, personas, notas, aviso, repeticion } = apunte;
   const ultimo = acabaEl(ocasion);
+  const aQueHora = useDeQueHoraAQueHora()(apunte);
   const legible = (cual: string): string => diaDeLaSemanaLegible(cual, idioma);
 
   return (
@@ -58,17 +59,41 @@ export function PantallaApunte({
       fallo={fallo}
       alVolver={alVolver}
       volverInactivo={trabajando}
-      encima={
-        borrando
-          ? preguntaDeAlcance(t('agenda.detalle.preguntaSerie'), () => setBorrando(false), {
-              destructiva: true,
-              alElegir: (alcance) => {
-                // Si no sale, el aviso está en la pantalla de debajo.
-                setBorrando(false);
-                alBorrar(alcance);
-              },
-            })
-          : null
+      botones={[
+        {
+          icono: 'editar',
+          etiqueta: t('agenda.detalle.editar'),
+          alPulsar: alEditar,
+          inactivo: trabajando,
+        },
+      ]}
+      menu={[
+        {
+          icono: 'papelera',
+          etiqueta: t('agenda.detalle.borrar'),
+          destructivo: true,
+          alPulsar: () => {
+            if (trabajando) return;
+            // A la papelera, como todo: solo hay algo que preguntar si son varias veces.
+            if (seRepite(apunte)) setBorrando(true);
+            else alBorrar('siguientes');
+          },
+        },
+      ]}
+      sinPestanas={borrando}
+      pie={
+        borrando ? (
+          <PreguntaDeAlcance
+            titulo={t('agenda.detalle.preguntaSerie')}
+            destructiva
+            alCerrar={() => setBorrando(false)}
+            alElegir={(alcance) => {
+              // Si no sale, el aviso está en la pantalla.
+              setBorrando(false);
+              alBorrar(alcance);
+            }}
+          />
+        ) : undefined
       }
     >
       <Desplazable separacion="ml">
@@ -87,11 +112,7 @@ export function PantallaApunte({
             <Fila
               icono="historial"
               titulo={
-                hora === null
-                  ? t(apunte.clase === 'cita' ? 'agenda.todoElDia' : 'agenda.sinHora')
-                  : horaFin === null
-                    ? hora
-                    : t('agenda.deHasta', { hora, horaFin })
+                aQueHora ?? t(apunte.clase === 'cita' ? 'agenda.todoElDia' : 'agenda.sinHora')
               }
             />
           )}
@@ -119,19 +140,13 @@ export function PantallaApunte({
         {apunte.clase === 'cita' ? null : (
           <Boton
             icono="hecho"
+            color="oliva"
             etiqueta={t(estaHecha(ocasion) ? 'agenda.detalle.desmarcar' : 'agenda.detalle.marcar')}
             variante={estaHecha(ocasion) ? 'secundario' : 'primario'}
             deshabilitado={trabajando}
             onPress={alMarcar}
           />
         )}
-        <Boton
-          variante="secundario"
-          icono="idea"
-          etiqueta={t('agenda.detalle.editar')}
-          deshabilitado={trabajando}
-          onPress={alEditar}
-        />
         {(
           [
             ['aHoy', alPasarAHoy],
@@ -148,23 +163,6 @@ export function PantallaApunte({
               onPress={alPasar}
             />
           ),
-        )}
-        {!seRepite(apunte) ? (
-          <BotonConPregunta
-            etiqueta={t('agenda.detalle.borrar')}
-            pregunta={t('agenda.detalle.preguntaBorrar')}
-            confirmar={t('agenda.detalle.confirmarBorrar')}
-            deshabilitado={trabajando}
-            alConfirmar={() => alBorrar('siguientes')}
-          />
-        ) : (
-          <Boton
-            variante="texto"
-            destructivo
-            etiqueta={t('agenda.detalle.borrar')}
-            deshabilitado={trabajando}
-            onPress={() => setBorrando(true)}
-          />
         )}
       </Desplazable>
     </PantallaBase>

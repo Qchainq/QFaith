@@ -78,7 +78,8 @@ export function reunirDias(hay: LoQueHay, entre: Entre): ReadonlyMap<string, rea
 export interface Tareas {
   /** Las que se quedaron sin hacer su día. Siguen estando, sin más. */
   readonly deAntes: readonly Renglon[];
-  readonly porVenir: readonly Renglon[];
+  readonly paraHoy: readonly Renglon[];
+  readonly masAdelante: readonly Renglon[];
   readonly sinDia: readonly Renglon[];
   /** Con la última primero. */
   readonly hechas: readonly Renglon[];
@@ -109,7 +110,8 @@ export function reunirTareas({ apuntes, acciones = [] }: LoQueHay, hoy: string):
   const enOrden = porHacer.sort((a, b) => a.dia.localeCompare(b.dia) || porHora(a, b));
   return {
     deAntes: enOrden.filter(({ dia }) => dia !== '' && dia < hoy),
-    porVenir: enOrden.filter(({ dia }) => dia >= hoy),
+    paraHoy: enOrden.filter(({ dia }) => dia === hoy),
+    masAdelante: enOrden.filter(({ dia }) => dia > hoy),
     sinDia: enOrden.filter(({ dia }) => dia === ''),
     hechas: hechas.sort((a, b) => b.cuando.localeCompare(a.cuando)).map(({ renglon }) => renglon),
   };

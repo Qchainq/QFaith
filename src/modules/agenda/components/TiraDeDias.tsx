@@ -6,6 +6,8 @@ import { View } from 'react-native';
 import { Icono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
 import { PuntosDeColor } from '@shared/components/PuntosDeColor';
+import { Relleno } from '@shared/components/Relleno';
+import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import {
   diaDeLaSemanaDe,
@@ -30,6 +32,8 @@ export interface PropsTiraDeDias {
   readonly decir: (escrito: string, dia: string) => string;
 }
 
+const RADIO = 16;
+
 /** El primer día de la semana en que cae otro, según por cuál empiece en este teléfono. */
 export const empiezaLaSemana = (dia: string, empieza: number): string =>
   moverDia(dia, -((diaDeLaSemanaDe(dia) - empieza + 7) % 7));
@@ -44,9 +48,12 @@ export function TiraDeDias({ dia, hoy, alElegir, tintes, decir }: PropsTiraDeDia
   const primero = empiezaLaSemana(dia, empieza);
 
   return (
-    <View style={{ gap: tema.espaciado.xs }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Texto nivel="etiqueta" tono="secundario" style={{ flex: 1 }}>
+    <Superficie
+      relleno="sm"
+      estilo={{ gap: tema.espaciado.xs, paddingBottom: tema.espaciado.sm + tema.espaciado.xs }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: tema.espaciado.sm }}>
+        <Texto nivel="boton" style={{ flex: 1 }}>
           {escribir.mes(mesDe(dia))}
         </Texto>
         {dia === hoy ? null : (
@@ -105,13 +112,13 @@ export function TiraDeDias({ dia, hoy, alElegir, tintes, decir }: PropsTiraDeDia
                 alignItems: 'center',
                 paddingVertical: tema.espaciado.sm,
                 marginHorizontal: 2,
-                borderRadius: tema.radios.md,
+                borderRadius: RADIO,
                 // Hoy, por fuera: así se ve también cuando se mira otro día.
                 borderWidth: 1,
-                borderColor: este === hoy ? tema.colores.acento : 'transparent',
-                backgroundColor: elegido ? tema.colores.acento : 'transparent',
+                borderColor: este === hoy && !elegido ? tema.colores.acento : 'transparent',
               }}
             >
+              {elegido ? <Relleno color={tema.boton} radio={RADIO} /> : null}
               <Texto
                 nivel="pie"
                 tono="secundario"
@@ -128,6 +135,6 @@ export function TiraDeDias({ dia, hoy, alElegir, tintes, decir }: PropsTiraDeDia
           );
         })}
       </View>
-    </View>
+    </Superficie>
   );
 }

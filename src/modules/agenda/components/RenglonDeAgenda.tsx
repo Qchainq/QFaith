@@ -9,17 +9,18 @@ import { CIRCULO, CirculoDeCasilla } from '@shared/components/Casilla';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
+import { useHoraLegible } from '@shared/i18n/useHoraLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
 import { claveDe, type Renglon } from '../models/renglon';
-import { deQueHoraAQueHora, TINTE_DE } from './aspecto';
+import { TINTE_DE, useDeQueHoraAQueHora } from './aspecto';
 
 export interface PropsRenglones {
   readonly renglones: readonly Renglon[];
   readonly alAbrir: (renglon: Renglon) => void;
   readonly alMarcar: (renglon: Renglon) => void;
-  /** En una lista de tareas el día se dice en el detalle, y no hay columna de horas. */
+  /** En una lista de tareas se dice para cuándo son, y no hay columna de horas. */
   readonly cuando?: (renglon: Renglon) => string | null;
 }
 
@@ -53,15 +54,22 @@ function RenglonDeAgenda({
 }) {
   const { t } = useTranslation();
   const tema = useTema();
+  const legible = useHoraLegible(true);
+  const deQueHoraAQueHora = useDeQueHoraAQueHora();
   const { de, titulo, hora, horaFin, lugar, hecho, tramo } = renglon;
 
   const aQueHora = esSinHora(renglon)
     ? t('agenda.sinHora')
-    : (hora ?? (horaFin === null ? t('agenda.todoElDia') : t('agenda.hasta', { hora: horaFin })));
+    : hora === null
+      ? horaFin === null
+        ? t('agenda.todoElDia')
+        : t('agenda.hasta', { hora: legible(horaFin) })
+      : legible(hora);
   const detalle = [
-    t(`agenda.origen.${de}`),
+    // Entre tareas no hace falta decir que lo es.
+    cuando !== undefined && de === 'tarea' ? null : t(`agenda.origen.${de}`),
     cuando?.(renglon) ?? null,
-    hora === null || horaFin === null ? null : deQueHoraAQueHora(t, renglon),
+    hora === null || horaFin === null ? null : deQueHoraAQueHora(renglon),
     tramo === null ? null : t('agenda.tramo', { ...tramo }),
     lugar === '' ? null : lugar,
   ]
@@ -73,7 +81,7 @@ function RenglonDeAgenda({
       <Pulsable
         onPress={() => alAbrir(renglon)}
         accessibilityLabel={conHoras ? `${aQueHora}, ${titulo}` : titulo}
-        accessibilityHint={detalle}
+        {...(detalle === '' ? {} : { accessibilityHint: detalle })}
         estilo={{ flex: 1 }}
         estiloInterior={{
           flexDirection: 'row',
@@ -93,14 +101,16 @@ function RenglonDeAgenda({
             width: 4,
             alignSelf: 'stretch',
             borderRadius: tema.radios.completo,
-            backgroundColor: tema.colores.tintes[TINTE_DE[de]].color,
+            backgroundColor: tema.colores.tintes[TINTE_DE[de]].vivo,
           }}
         />
         <View style={{ flex: 1 }}>
           <Texto nivel="boton">{titulo}</Texto>
-          <Texto nivel="nota" tono="secundario">
-            {detalle}
-          </Texto>
+          {detalle === '' ? null : (
+            <Texto nivel="nota" tono="secundario">
+              {detalle}
+            </Texto>
+          )}
         </View>
       </Pulsable>
       {hecho === null ? null : (

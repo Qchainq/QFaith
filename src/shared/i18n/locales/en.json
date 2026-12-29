@@ -2506,22 +2506,17 @@
     "conAlgo_one": "{{cual}}, {{count}} thing",
     "conAlgo_other": "{{cual}}, {{count}} things",
     "cargando": "Opening your calendar…",
-    "vacio": {
-      "dia": "There is nothing on this day. Tap “+” whenever you want to add something.",
-      "semana": "There is nothing in these seven days. Tap “+” whenever you want to add something.",
-      "soloLoDeCadaDia": "In these seven days you only have what you do every day. You'll find it in “Day”.",
-      "tareas": "Your to-dos will show up here. Tap “+” to add the first one."
-    },
     "ilegibles_one": "There is {{count}} thing in your calendar that can't be opened on this phone.",
     "ilegibles_other": "There are {{count}} things in your calendar that can't be opened on this phone.",
     "sinIglesia": "We couldn't load your church's events. Everything of yours is here.",
     "tareas": {
       "deAntes": "From earlier days",
-      "porVenir": "With a day",
       "sinDia": "No day",
       "hechas": "Done",
       "verHechas_one": "See {{count}} done",
-      "verHechas_other": "See {{count}} done"
+      "verHechas_other": "See {{count}} done",
+      "paraHoy": "For today",
+      "masAdelante": "Later on"
     },
     "detalle": {
       "editar": "Edit",
@@ -2530,8 +2525,6 @@
       "aHoy": "Move to today",
       "aManana": "Move to tomorrow",
       "borrar": "Delete",
-      "preguntaBorrar": "It will go to the trash, and you can restore it for 30 days.",
-      "confirmarBorrar": "Yes, delete",
       "preguntaSerie": "It repeats. What do you want to delete?",
       "noExiste": "This is no longer in your calendar."
     },
@@ -2542,8 +2535,8 @@
       "ayuda": "The days that have already passed stay as they were."
     },
     "escribir": {
-      "nuevo": "What do you want to add?",
-      "editar": "Change it",
+      "nuevo": "Add something",
+      "editar": "Edit item",
       "frase": "Write it the way you'd say it",
       "ejemplo": "Coffee with Marta tomorrow at 5",
       "entendido": "This is what we understood. Tap whatever you want to change.",
@@ -2582,7 +2575,7 @@
       "hastaCuando": "Until when",
       "notas": "Notes",
       "sinNotas": "No notes",
-      "privacidad": "It is stored encrypted: neither your church nor we can read it."
+      "privacidad": "Encrypted on your phone. Only you can read it."
     },
     "errores": {
       "sinTitulo": "Write what you want to add.",
@@ -2593,6 +2586,32 @@
       "hora": "Write a time of day, like 8:30.",
       "acabaAntes": "It ends before it starts. Check the days.",
       "repiteAntes": "It would stop repeating before it starts. Check until when it repeats."
+    },
+    "cuando": {
+      "hoy": "Today",
+      "manana": "Tomorrow",
+      "ayer": "Yesterday",
+      "otro": "{{dia}}"
+    },
+    "apuntarAqui": "Add",
+    "apuntarEn": "Add something on this day: {{dia}}",
+    "vacio": {
+      "dia": {
+        "titulo": "Nothing on this day",
+        "texto": "Write an appointment or something to do, just as you’d say it."
+      },
+      "semana": {
+        "titulo": "Nothing in these seven days",
+        "texto": "What you write down for these days will appear here."
+      },
+      "soloLoDeCadaDia": {
+        "titulo": "Only everyday things",
+        "texto": "In these seven days you have what you do every day. You’ll see it in “Day”."
+      },
+      "tareas": {
+        "titulo": "Nothing to do",
+        "texto": "You’ll see the tasks you write down here."
+      }
     }
   },
   "crear": {

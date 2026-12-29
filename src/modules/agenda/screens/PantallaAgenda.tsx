@@ -3,25 +3,27 @@
 // Lo que es de cada día —un hábito diario, una oración de cada noche— sale en su día. En la
 // semana y en los puntos del calendario no: siete veces lo mismo tapa la cita del jueves,
 // que es lo que se ha venido a mirar.
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Aviso } from '@shared/components/Aviso';
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { Boton } from '@shared/components/Boton';
+import { CajaPunteada } from '@shared/components/CajaPunteada';
 import { Calendario } from '@shared/components/Calendario';
 import { Desplazable } from '@shared/components/Desplazable';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
+import type { NombreIcono } from '@shared/components/Icono';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import { Segmentos } from '@shared/components/Segmentos';
 import type { Sitio } from '@shared/components/sitio';
 import type { CargaFallida } from '@shared/errores/fallos';
 import { EL_PRIMER_DIA, mesDe, moverDia, type Mes } from '@shared/i18n/calendario';
-import { diaDeLaSemanaEnFrase, diaDeLaSemanaLegible } from '@shared/i18n/fechas';
+import { useHoraLegible } from '@shared/i18n/useHoraLegible';
 import type { NombreTinte } from '@shared/theme/tokens';
 
-import { TINTE_DE } from '../components/aspecto';
+import { TINTE_DE, useParaCuando, useTituloDelDia } from '../components/aspecto';
 import { LoDelDia } from '../components/LoDelDia';
 import { Renglones } from '../components/RenglonDeAgenda';
 import { TiraDeDias } from '../components/TiraDeDias';
@@ -62,7 +64,7 @@ const NADA: readonly Renglon[] = [];
 
 export function PantallaAgenda(props: PropsPantallaAgenda) {
   const { vista, ilegibles = 0, cargando = false, sinEventos = null, fallo = null } = props;
-  const { alCambiarVista, alApuntar, alBuscar, sitio } = props;
+  const { alCambiarVista, alBuscar, sitio } = props;
   const { t } = useTranslation();
 
   const cuerpos: Record<VistaDeAgenda, () => React.JSX.Element> = {
@@ -76,12 +78,9 @@ export function PantallaAgenda(props: PropsPantallaAgenda) {
     <PantallaBase
       titulo={t('agenda.titulo')}
       fallo={fallo}
-      botones={[
-        ...(alBuscar === undefined
-          ? []
-          : [{ icono: 'buscar' as const, etiqueta: t('agenda.buscar'), alPulsar: alBuscar }]),
-        { icono: 'anadir', etiqueta: t('agenda.apuntar'), alPulsar: alApuntar },
-      ]}
+      {...(alBuscar === undefined
+        ? {}
+        : { botones: [{ icono: 'buscar', etiqueta: t('agenda.buscar'), alPulsar: alBuscar }] })}
       bajoElTitulo={
         <Segmentos
           nombre={t('agenda.vistas.titulo')}
@@ -106,17 +105,6 @@ export function PantallaAgenda(props: PropsPantallaAgenda) {
   );
 }
 
-/** «Hoy, martes, 29 de diciembre». */
-function useTituloDelDia(hoy: string): (dia: string) => string {
-  const { t, i18n } = useTranslation();
-  return (dia) => {
-    const cual = dia === hoy ? 'hoy' : dia === moverDia(hoy, 1) ? 'manana' : null;
-    return cual === null
-      ? diaDeLaSemanaLegible(dia, i18n.language)
-      : t(`agenda.dias.${cual}`, { dia: diaDeLaSemanaEnFrase(dia, i18n.language) });
-  };
-}
-
 /** Lo que distingue a un día de otro: de qué color es, y cuánto hay. */
 function useLoDeCadaDia({ dias }: PropsPantallaAgenda) {
   const { t } = useTranslation();
@@ -139,14 +127,55 @@ function useLoDeCadaDia({ dias }: PropsPantallaAgenda) {
   };
 }
 
-function ElDiaQueSeMira({ dia, dias, hoy, alAbrir, alMarcar }: PropsPantallaAgenda) {
+/** Lo que se ve donde todavía no hay nada, con la forma de poner algo. */
+function SinNada({
+  cual,
+  icono = 'calendario',
+  alApuntar,
+}: {
+  readonly cual: 'dia' | 'semana' | 'soloLoDeCadaDia' | 'tareas';
+  readonly icono?: NombreIcono;
+  /** Sin decirlo, ya se ofrece al lado. */
+  readonly alApuntar?: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <EstadoVacio
+      icono={icono}
+      titulo={t(`agenda.vacio.${cual}.titulo`)}
+      mensaje={t(`agenda.vacio.${cual}.texto`)}
+    >
+      {alApuntar === undefined ? null : (
+        <Boton etiqueta={t('agenda.apuntar')} onPress={alApuntar} />
+      )}
+    </EstadoVacio>
+  );
+}
+
+function ElDiaQueSeMira({
+  dia,
+  dias,
+  hoy,
+  alAbrir,
+  alMarcar,
+  alApuntar,
+  siNada,
+}: PropsPantallaAgenda & { readonly siNada: ReactNode }) {
   const { t } = useTranslation();
   const titulo = useTituloDelDia(hoy);
+  const renglones = dias.get(dia) ?? NADA;
   return (
     <LoDelDia
       titulo={titulo(dia)}
-      renglones={dias.get(dia) ?? NADA}
-      siNada={<EstadoVacio icono="calendario" mensaje={t('agenda.vacio.dia')} />}
+      renglones={renglones}
+      siNada={siNada}
+      // En el día que se mira, de un toque: es lo que más se hace aquí.
+      accion={{
+        icono: 'anadir',
+        etiqueta: t('agenda.apuntarAqui'),
+        nombre: t('agenda.apuntarEn', { dia: titulo(dia) }),
+        alPulsar: alApuntar,
+      }}
       alAbrir={alAbrir}
       alMarcar={alMarcar}
     />
@@ -159,14 +188,13 @@ function UnDia(props: PropsPantallaAgenda) {
   return (
     <>
       <TiraDeDias dia={dia} hoy={hoy} alElegir={alElegirDia} tintes={tintes} decir={decir} />
-      <ElDiaQueSeMira {...props} />
+      <ElDiaQueSeMira {...props} siNada={<SinNada cual="dia" />} />
     </>
   );
 }
 
 function LaSemana(props: PropsPantallaAgenda) {
-  const { dia, hoy, dias, alElegirDia, alAbrir, alMarcar } = props;
-  const { t } = useTranslation();
+  const { dia, hoy, dias, alElegirDia, alAbrir, alMarcar, alApuntar } = props;
   const titulo = useTituloDelDia(hoy);
   const { senalados, tintes, decir } = useLoDeCadaDia(props);
   const siete = Array.from({ length: DIAS_DE_LA_SEMANA }, (_, i) => moverDia(dia, i));
@@ -179,13 +207,9 @@ function LaSemana(props: PropsPantallaAgenda) {
     <>
       <TiraDeDias dia={dia} hoy={hoy} alElegir={alElegirDia} tintes={tintes} decir={decir} />
       {conAlgo.length === 0 ? (
-        <EstadoVacio
-          icono="calendario"
-          mensaje={t(
-            siete.some((cual) => dias.has(cual))
-              ? 'agenda.vacio.soloLoDeCadaDia'
-              : 'agenda.vacio.semana',
-          )}
+        <SinNada
+          cual={siete.some((cual) => dias.has(cual)) ? 'soloLoDeCadaDia' : 'semana'}
+          alApuntar={alApuntar}
         />
       ) : (
         conAlgo.map(({ cual, suyos }) => (
@@ -200,6 +224,7 @@ function LaSemana(props: PropsPantallaAgenda) {
 
 function ElMes(props: PropsPantallaAgenda) {
   const { dia, hoy, alElegirDia, alVerMes } = props;
+  const { t } = useTranslation();
   const { senalados, tintes, decir } = useLoDeCadaDia(props);
   const marcados = useMemo(
     () => [...senalados].flatMap(([cual, suyos]) => (suyos.length === 0 ? [] : [cual])),
@@ -218,31 +243,33 @@ function ElMes(props: PropsPantallaAgenda) {
         marcados={{ dias: marcados, decir }}
         tintes={tintes}
       />
-      <ElDiaQueSeMira {...props} />
+      {/* Debajo del calendario un dibujo quedaría fuera de la vista. */}
+      <ElDiaQueSeMira {...props} siNada={<CajaPunteada texto={t('agenda.vacio.dia.titulo')} />} />
     </>
   );
 }
 
-function LasTareas({ tareas, hoy, alAbrir, alMarcar }: PropsPantallaAgenda) {
+function LasTareas({ tareas, hoy, alAbrir, alMarcar, alApuntar }: PropsPantallaAgenda) {
   const { t } = useTranslation();
-  const titulo = useTituloDelDia(hoy);
+  const cuando = useParaCuando(hoy);
+  const legible = useHoraLegible();
   const [verHechas, setVerHechas] = useState(false);
   const { hechas } = tareas;
-  const cuando = ({ dia, hora }: Renglon): string | null =>
-    dia === '' ? null : hora === null ? titulo(dia) : `${titulo(dia)}, ${hora}`;
-  const grupos = (['deAntes', 'porVenir', 'sinDia'] as const).filter(
+  // Debajo de «Para hoy» ya se sabe el día.
+  const soloLaHora = ({ hora }: Renglon): string | null => (hora === null ? null : legible(hora));
+  const grupos = (['deAntes', 'paraHoy', 'masAdelante', 'sinDia'] as const).filter(
     (grupo) => tareas[grupo].length > 0,
   );
   return (
     <>
       {grupos.length === 0 ? (
-        <EstadoVacio icono="tarea" mensaje={t('agenda.vacio.tareas')} />
+        <SinNada cual="tareas" icono="tarea" alApuntar={alApuntar} />
       ) : (
         grupos.map((grupo) => (
           <Seccion key={grupo} titulo={t(`agenda.tareas.${grupo}`)}>
             <Renglones
               renglones={tareas[grupo]}
-              cuando={cuando}
+              cuando={grupo === 'paraHoy' ? soloLaHora : cuando}
               alAbrir={alAbrir}
               alMarcar={alMarcar}
             />

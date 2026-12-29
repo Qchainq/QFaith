@@ -19,6 +19,8 @@ export type NombreTono = 'marino' | 'azul' | 'oliva' | 'arcilla' | 'dorado';
 export interface Tinte {
   readonly fondo: string;
   readonly color: string;
+  /** Para lo que no lleva nada encima: un punto, una raya. Siempre con su nombre al lado. */
+  readonly vivo: string;
 }
 
 /** `acento` es el del módulo en el que se está; los demás, siempre el mismo. */
@@ -239,14 +241,14 @@ export const coloresClaro: TemaColores = {
     },
   },
   tintes: {
-    acento: { fondo: '#D6E2F7', color: AZUL },
-    azul: { fondo: '#D6E2F7', color: AZUL },
-    marino: { fondo: '#DCE4F1', color: MARINO },
-    oliva: { fondo: '#E0E9CB', color: '#43552B' },
-    arcilla: { fondo: '#FAD5C6', color: '#8C351B' },
-    dorado: { fondo: '#FCE4B3', color: '#5C4310' },
-    neutro: { fondo: '#DEE4ED', color: '#4B5872' },
-    error: { fondo: '#F9DBDC', color: '#A81F2D' },
+    acento: { fondo: '#D6E2F7', color: AZUL, vivo: AZUL },
+    azul: { fondo: '#D6E2F7', color: AZUL, vivo: AZUL },
+    marino: { fondo: '#DCE4F1', color: MARINO, vivo: MARINO },
+    oliva: { fondo: '#E0E9CB', color: '#43552B', vivo: '#7C9546' },
+    arcilla: { fondo: '#FAD5C6', color: '#8C351B', vivo: '#D0593B' },
+    dorado: { fondo: '#FCE4B3', color: '#5C4310', vivo: DORADO },
+    neutro: { fondo: '#DEE4ED', color: '#4B5872', vivo: '#7E8BA3' },
+    error: { fondo: '#F9DBDC', color: '#A81F2D', vivo: '#A81F2D' },
   },
   // Contorno finísimo, sombra de contacto y sombra de ambiente. Con una sola,
   // la tarjeta parece recortada y pegada.
@@ -386,14 +388,14 @@ export const coloresOscuro: TemaColores = {
     },
   },
   tintes: {
-    acento: { fondo: '#263C66', color: '#B9D0F7' },
-    azul: { fondo: '#263C66', color: '#B9D0F7' },
-    marino: { fondo: '#2A3654', color: '#DCE6F7' },
-    oliva: { fondo: '#323D27', color: '#D0DEA8' },
-    arcilla: { fondo: '#4A2C2A', color: '#FAC1AD' },
-    dorado: { fondo: '#443A22', color: '#F8D88F' },
-    neutro: { fondo: '#26334F', color: '#C2CDE1' },
-    error: { fondo: '#4A2632', color: '#F9BFC3' },
+    acento: { fondo: '#263C66', color: '#B9D0F7', vivo: '#7FA6E6' },
+    azul: { fondo: '#263C66', color: '#B9D0F7', vivo: '#7FA6E6' },
+    marino: { fondo: '#2A3654', color: '#DCE6F7', vivo: '#C3D2EE' },
+    oliva: { fondo: '#323D27', color: '#D0DEA8', vivo: '#A9BF6E' },
+    arcilla: { fondo: '#4A2C2A', color: '#FAC1AD', vivo: '#E98A6C' },
+    dorado: { fondo: '#443A22', color: '#F8D88F', vivo: '#F2C46B' },
+    neutro: { fondo: '#26334F', color: '#C2CDE1', vivo: '#8C9BB8' },
+    error: { fondo: '#4A2632', color: '#F9BFC3', vivo: '#F08D95' },
   },
   // De noche una sombra azulada no se ve: lo que separa es la profundidad.
   sombraTarjeta: '0px 6px 18px rgba(0, 0, 0, 0.22)',

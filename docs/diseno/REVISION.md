@@ -120,3 +120,15 @@ sigue tal cual.
 | 11.5 | «En la tableta»: la app no sabe en cuál de los otros se escribió | «En otro dispositivo», con el día y la hora |
 | 11.5 | «Quedarme con esta» borra la otra para siempre, y no se avisa | Se pregunta antes, solo si se pierde algo escrito |
 | 11.6 | No se dice que hay 30 días para arrepentirse | Se dice antes de pedirlo y al confirmar; y mientras corre el plazo, cuántos quedan |
+
+## La agenda, que no está en las láminas
+
+| Qué tenía | Qué se ha hecho |
+| --- | --- |
+| Las láminas no la incluyen, y su barra tiene un sitio menos | Se conserva en la barra, con los mismos colores, tarjetas y dibujos que lo demás |
+| Dos «+» en la misma pantalla | Uno en la barra; y «Apuntar» al lado del día que se mira, para hacerlo de un toque |
+| Las tareas de hoy, mezcladas con las que vienen | «Para hoy» y «Más adelante» |
+| «Tarea · Mañana, miércoles, 30 de diciembre, 20:00» | «Mañana, 20:00» |
+| Citas, tareas y lo de la iglesia, de colores casi iguales | Azul, dorado, oliva, arcilla y marino, siempre con su nombre |
+| Las horas, siempre de 24, aunque el teléfono las ponga de 12 | Como las tenga el teléfono |
+| Borrar preguntaba antes, y en el resto de la app no | A la papelera directamente. Solo se pregunta si se repite, para saber cuántas |

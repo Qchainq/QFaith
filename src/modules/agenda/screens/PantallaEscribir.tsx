@@ -22,8 +22,10 @@ import { Desplazable, Tramo } from '@shared/components/Desplazable';
 import { FilaDesplegable } from '@shared/components/FilaDesplegable';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import type { NombreIcono } from '@shared/components/Icono';
+import { NotaPrivada } from '@shared/components/NotaPrivada';
 import { Opciones } from '@shared/components/Opciones';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Segmentos } from '@shared/components/Segmentos';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useIntento } from '@shared/errores/fallos';
@@ -36,7 +38,8 @@ import {
   type Repeticion,
 } from '@shared/services/contenido/agenda';
 
-import { preguntaDeAlcance } from '../components/PreguntaDeAlcance';
+import { useDeQueHoraAQueHora } from '../components/aspecto';
+import { PreguntaDeAlcance } from '../components/PreguntaDeAlcance';
 import {
   CLASES,
   LARGO_DE_LAS_NOTAS,
@@ -93,6 +96,7 @@ export function PantallaEscribir({
   const { t, i18n } = useTranslation();
   const idioma = i18n.language;
   const legible = useFechaLegible();
+  const deQueHoraAQueHora = useDeQueHoraAQueHora();
   const formulario = useFormulario<FormularioApunte>({
     partida,
     esNuevo,
@@ -173,13 +177,15 @@ export function PantallaEscribir({
           else void guardar('siguientes');
         },
       }}
-      encima={
-        preguntando
-          ? preguntaDeAlcance(t('agenda.alcance.titulo'), () => setPreguntando(false), {
-              trabajando: guardando,
-              alElegir: (alcance) => void guardar(alcance),
-            })
-          : null
+      pie={
+        preguntando ? (
+          <PreguntaDeAlcance
+            titulo={t('agenda.alcance.titulo')}
+            trabajando={guardando}
+            alCerrar={() => setPreguntando(false)}
+            alElegir={(alcance) => void guardar(alcance)}
+          />
+        ) : undefined
       }
     >
       <Desplazable separacion="ml">
@@ -206,8 +212,9 @@ export function PantallaEscribir({
             maxLength={LARGO_DEL_TITULO}
           />
         )}
-        <Opciones
-          titulo={t('agenda.escribir.clase')}
+        <Segmentos
+          nombre={t('agenda.escribir.clase')}
+          esAjuste
           opciones={CLASES.map((valor) => ({ valor, etiqueta: t(`agenda.clases.${valor}`) }))}
           valor={clase}
           alElegir={(elegida) => aMano({ clase: elegida })}
@@ -289,11 +296,7 @@ export function PantallaEscribir({
               : fila(
                   'hora',
                   'historial',
-                  hora === ''
-                    ? null
-                    : horaFin === ''
-                      ? hora
-                      : t('agenda.deHasta', { hora, horaFin }),
+                  deQueHoraAQueHora({ hora: hora || null, horaFin: horaFin || null }),
                   t(esCita ? 'agenda.todoElDia' : 'agenda.sinHora'),
                   <LaHora valores={valores} alCambiar={aMano} />,
                 )}
@@ -379,9 +382,7 @@ export function PantallaEscribir({
           </GrupoFilas>
         </Tramo>
 
-        <Texto nivel="nota" tono="tenue">
-          {t('agenda.escribir.privacidad')}
-        </Texto>
+        <NotaPrivada texto={t('agenda.escribir.privacidad')} />
         {esDeUnaSerie && cambiaLaSerie ? <Aviso texto={t('agenda.alcance.ayuda')} /> : null}
       </Desplazable>
     </PantallaBase>
