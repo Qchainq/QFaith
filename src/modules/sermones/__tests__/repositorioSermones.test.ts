@@ -50,6 +50,8 @@ function montar() {
 }
 
 const NOTA = {
+  titulo: 'El hermano mayor',
+  pasajes: [{ libro: 'LUK', capitulo: 15, versiculoInicio: 25, versiculoFin: 32 }],
   texto: 'Esto va por mí. Tengo que hablar con mi hermano esta semana.',
   destacados: ['El perdón no es olvidar'],
   sermonId: 'sermon-1',
@@ -61,12 +63,11 @@ describe('notas', () => {
 
     const guardada = await repositorio.guardarNota(NOTA);
 
-    expect(guardada.texto).toBe(NOTA.texto);
-    expect(guardada.destacados).toEqual(NOTA.destacados);
-    expect(guardada.sermonId).toBe('sermon-1');
+    expect(guardada).toMatchObject(NOTA);
+    await expect(repositorio.listarNotas()).resolves.toMatchObject({ notas: [NOTA] });
   });
 
-  it('el servidor no ve nada de lo anotado, ni siquiera el destacado', async () => {
+  it('el servidor no ve nada de lo anotado: ni el título, ni el destacado, ni el pasaje', async () => {
     const { repositorio, motor, servidor } = montar();
     await repositorio.guardarNota(NOTA);
 
@@ -75,6 +76,8 @@ describe('notas', () => {
     const crudo = JSON.stringify(servidor.filas());
     expect(crudo).not.toContain('hermano');
     expect(crudo).not.toContain('perdón');
+    expect(crudo).not.toContain('mayor');
+    expect(crudo).not.toContain('LUK');
     // Sí ve de qué sermón es: lo necesita para poder agruparlas sin descifrar.
     expect(crudo).toContain('sermon-1');
   });
@@ -83,8 +86,10 @@ describe('notas', () => {
     const { repositorio } = montar();
 
     const guardada = await repositorio.guardarNota({
+      titulo: '',
       texto: 'Un apunte sin sermón',
       destacados: [],
+      pasajes: [],
     });
 
     expect(guardada.sermonId).toBeNull();
@@ -96,8 +101,10 @@ describe('notas', () => {
 
     const editada = await repositorio.guardarNota({
       id: creada.id,
+      titulo: '',
       texto: 'Otra cosa',
       destacados: [],
+      pasajes: [],
     });
 
     expect(editada.sermonId).toBe('sermon-1');
@@ -106,7 +113,7 @@ describe('notas', () => {
   it('una nota ilegible se cuenta, no se pierde en silencio', async () => {
     const { almacen, repositorio } = montar();
     const rota = await repositorio.guardarNota(NOTA);
-    await repositorio.guardarNota({ texto: 'Esta sí se lee', destacados: [] });
+    await repositorio.guardarNota({ ...NOTA, texto: 'Esta sí se lee' });
 
     const registro = await almacen.obtener(TIPO_NOTA, rota.id);
     await almacen.guardar({

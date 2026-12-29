@@ -55,9 +55,14 @@ export function loDeHoy(deHoy: readonly Renglon[], ahora: Date): LoDeHoy {
 const UNA_HORA = 60;
 
 /** «En 50 minutos». Con más de una hora dice cuál es: contarla obligaría a hacer la suma. */
-export function cuantoFalta(t: TFunction, { renglon, minutos }: Siguiente): string {
+export function cuantoFalta(
+  t: TFunction,
+  { renglon, minutos }: Siguiente,
+  /** Como la escribe el teléfono: de 24 horas o de 12. */
+  legible: (hora: string) => string,
+): string {
   if (minutos === 0) return t('inicio.ahora');
   return minutos < UNA_HORA
     ? t('inicio.enMinutos', { count: minutos })
-    : t('inicio.aLas', { hora: renglon.hora ?? '' });
+    : t('inicio.aLas', { hora: legible(renglon.hora ?? '') });
 }

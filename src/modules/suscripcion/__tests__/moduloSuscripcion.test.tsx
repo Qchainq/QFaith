@@ -6,6 +6,7 @@
 // empujado.
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
+import es from '@shared/i18n/locales/es.json';
 import type { ProductoTienda, PuertoPagos } from '@shared/services/suscripcion/puertoPagos';
 import type {
   RepositorioSuscripcion,
@@ -28,6 +29,8 @@ const tiendaCon = (productos: readonly ProductoTienda[]): PuertoPagos => ({
   restaurar: async () => [],
 });
 
+const { suscripcion } = es;
+
 const PRODUCTO: ProductoTienda = {
   id: 'anual',
   precio: '29,99 €',
@@ -48,8 +51,8 @@ describe('el tono', () => {
   it('lo primero que dice es que la aplicación funciona sin pagar', async () => {
     montar();
 
-    expect(await screen.findByText(/funciona sin pagar nada/)).toBeTruthy();
-    expect(screen.getByText(/no desbloquea tu vida/)).toBeTruthy();
+    expect(await screen.findByText(suscripcion.lema)).toBeTruthy();
+    expect(screen.getByText(suscripcion.invitacion)).toBeTruthy();
   });
 
   it('dice que el contenido sigue siendo suyo pase lo que pase', async () => {
@@ -64,7 +67,7 @@ describe('el tono', () => {
       },
     });
 
-    expect(await screen.findByText(/tu contenido sigue siendo tuyo/)).toBeTruthy();
+    expect(await screen.findByText(suscripcion.siempre.titulo)).toBeTruthy();
   });
 
   it('un pago rechazado se cuenta sin amenazar', async () => {
@@ -85,7 +88,7 @@ describe('el tono', () => {
 
   it('no mete prisa ni culpa', async () => {
     montar({ pagos: tiendaCon([PRODUCTO]) });
-    await screen.findByText(/funciona sin pagar nada/);
+    await screen.findByText(suscripcion.lema);
 
     const texto = JSON.stringify(screen.toJSON()).toLowerCase();
     for (const prohibido of [
@@ -104,7 +107,7 @@ describe('sin proveedor de pago', () => {
   it('lo dice en vez de enseñar un botón que no hace nada', async () => {
     montar();
 
-    expect(await screen.findByText('Todavía no se puede suscribir desde aquí.')).toBeTruthy();
+    expect(await screen.findByText(suscripcion.noDisponible)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Suscribirme' })).toBeNull();
   });
 
@@ -140,7 +143,7 @@ describe('con productos en la tienda', () => {
 
     // El repositorio sigue diciendo que no hay suscripción, y la pantalla lo
     // respeta en vez de adelantarse.
-    expect(await screen.findByText('No tienes suscripción.')).toBeTruthy();
+    expect(await screen.findByText(suscripcion.estado.sinSuscripcion)).toBeTruthy();
   });
 });
 
@@ -156,7 +159,7 @@ describe('el estado de la suscripción', () => {
       },
     });
 
-    expect(await screen.findByText('Tu suscripción está activa.')).toBeTruthy();
+    expect(await screen.findByText(suscripcion.estado.activa)).toBeTruthy();
     expect(screen.getByText(/Se renueva el 4 de septiembre de 2099/)).toBeTruthy();
   });
 
@@ -179,7 +182,7 @@ describe('el estado de la suscripción', () => {
   it('sin suscripción no inventa fechas', async () => {
     montar();
 
-    expect(await screen.findByText('No tienes suscripción.')).toBeTruthy();
+    expect(await screen.findByText(suscripcion.estado.sinSuscripcion)).toBeTruthy();
     expect(screen.queryByText(/Se renueva/)).toBeNull();
     expect(screen.queryByText(/Termina el/)).toBeNull();
   });
@@ -206,10 +209,10 @@ describe('cuando algo no sale', () => {
     renderizar(<SuscripcionContenedor alVolver={() => undefined} repositorio={{ actual }} />);
 
     expect(await screen.findByText(/^No pudimos abrir esta parte/)).toBeTruthy();
-    expect(screen.queryByText('No tienes suscripción.')).toBeNull();
+    expect(screen.queryByText(suscripcion.estado.sinSuscripcion)).toBeNull();
 
     await pulsar('Reintentar');
-    expect(await screen.findByText('Tu suscripción está activa.')).toBeTruthy();
+    expect(await screen.findByText(suscripcion.estado.activa)).toBeTruthy();
   });
 
   it('de una compra a medias no se asegura ni que se cobró ni que no', async () => {
@@ -239,7 +242,7 @@ describe('cuando algo no sale', () => {
 
   it('buscar y no encontrar también se dice', async () => {
     montar();
-    expect(await screen.findByText('No tienes suscripción.')).toBeTruthy();
+    expect(await screen.findByText(suscripcion.estado.sinSuscripcion)).toBeTruthy();
     expect(screen.queryByText(/^No encontramos ninguna/)).toBeNull();
 
     await pulsar('Ya pagué en otro teléfono');
@@ -255,7 +258,7 @@ describe('cuando algo no sale', () => {
     montar({ pagos: { ...tiendaCon([]), productos } });
 
     expect(await screen.findByText(/^No pudimos abrir esta parte/)).toBeTruthy();
-    expect(screen.queryByText('Todavía no se puede suscribir desde aquí.')).toBeNull();
+    expect(screen.queryByText(suscripcion.noDisponible)).toBeNull();
 
     await pulsar('Reintentar');
     expect(await screen.findByRole('button', { name: 'Suscribirme' })).toBeTruthy();

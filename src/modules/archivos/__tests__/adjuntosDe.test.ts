@@ -68,7 +68,8 @@ function montar() {
       eliminar: memorial.eliminar,
     },
     sermon_note: {
-      guardar: (id: string) => sermones.guardarNota({ id, texto: 'a', destacados: [] }),
+      guardar: (id: string) =>
+        sermones.guardarNota({ id, titulo: '', texto: 'a', destacados: [], pasajes: [] }),
       eliminar: sermones.eliminarNota,
     },
   };

@@ -101,7 +101,7 @@ const montar = (ahora?: Date) =>
     </ProveedorSincronizacion>,
   );
 
-const pulsar = async (nombre: string) =>
+const pulsar = async (nombre: string | RegExp) =>
   fireEvent.press(await screen.findByRole('button', { name: nombre }));
 
 const enLaPapelera = async () =>
@@ -125,14 +125,14 @@ describe('lo que hay dentro', () => {
     montar();
 
     expect(await screen.findByText('Una tarde')).toBeTruthy();
-    expect(screen.getByText('Quedan 30 días')).toBeTruthy();
+    expect(screen.getByText(/Quedan 30 días$/)).toBeTruthy();
   });
 
   it('vacía, lo dice', async () => {
     await entrada('Sigue en el diario');
     montar();
 
-    expect(await screen.findByText('No hay nada en la papelera.')).toBeTruthy();
+    expect(await screen.findByText('No hay nada aquí')).toBeTruthy();
     expect(screen.queryByText('Sigue en el diario')).toBeNull();
     await pulsar('Volver');
     expect(alVolver).toHaveBeenCalledTimes(1);
@@ -142,7 +142,7 @@ describe('lo que hay dentro', () => {
     await movil.diario.eliminar((await entrada('Muy mío', { protegidaConArca: true })).id);
     montar();
 
-    expect(await screen.findByText('Quedan 30 días')).toBeTruthy();
+    expect(await screen.findByText(/Quedan 30 días$/)).toBeTruthy();
     expect(screen.queryByText('Muy mío')).toBeNull();
   });
 
@@ -186,7 +186,7 @@ describe('lo que hay dentro', () => {
         </QueryClientProvider>,
       );
     const primera = abrir();
-    await screen.findByText('No hay nada en la papelera.');
+    await screen.findByText('No hay nada aquí');
     primera.unmount();
 
     await movil.diario.eliminar((await entrada('Una tarde')).id);
@@ -240,7 +240,7 @@ describe('cuántos días quedan', () => {
     await movil.diario.eliminar((await entrada('Una tarde')).id);
     montar(new Date(Date.now() + 31 * UN_DIA));
 
-    expect(await screen.findByText('Está a punto de desaparecer')).toBeTruthy();
+    expect(await screen.findByText(/Está a punto de desaparecer$/)).toBeTruthy();
   });
 });
 
@@ -255,10 +255,10 @@ describe('restaurar', () => {
     expect(await tableta.diario.obtener(id)).toBeNull();
 
     montar();
-    await pulsar('Restaurar');
+    await pulsar(/^Restaurar «/);
 
     expect(await screen.findByText('Restaurado. Ya está otra vez en su sitio.')).toBeTruthy();
-    expect(await screen.findByText('No hay nada en la papelera.')).toBeTruthy();
+    expect(await screen.findByText('No hay nada aquí')).toBeTruthy();
     expect(await movil.diario.obtener(id)).toMatchObject({
       titulo: 'Una tarde',
       cuerpo: 'algo escrito',
@@ -339,7 +339,7 @@ describe('las fotos y los archivos', () => {
     montar();
 
     expect(await screen.findByText('carta.pdf')).toBeTruthy();
-    await pulsar('Restaurar');
+    await pulsar(/^Restaurar «/);
     await screen.findByText('Restaurado. Ya está otra vez en su sitio.');
 
     expect(await nombresDe(id)).toEqual(['carta.pdf']);
@@ -386,7 +386,7 @@ describe('las fotos y los archivos', () => {
     await movil.archivos.retirar((await adjuntar(id, 'secreto.pdf')).id);
     montar();
 
-    expect(await screen.findByText('Quedan 30 días')).toBeTruthy();
+    expect(await screen.findByText(/Quedan 30 días$/)).toBeTruthy();
     expect(screen.queryByText('secreto.pdf')).toBeNull();
   });
 
@@ -414,7 +414,7 @@ describe('cuando ya hay otro igual', () => {
     await movil.motor.sincronizar();
 
     montar();
-    await pulsar('Restaurar');
+    await pulsar(/^Restaurar «/);
 
     expect(
       await screen.findByText('Ya tienes uno igual, así que no hace falta restaurarlo.'),
@@ -508,7 +508,7 @@ describe('cuando no se puede', () => {
     servidor.purgar();
     await movil.motor.sincronizar();
 
-    await pulsar('Restaurar');
+    await pulsar(/^Restaurar «/);
 
     expect(await screen.findByText('Ya no estaba en la papelera.')).toBeTruthy();
     await esperarQueSeVaya(() => screen.queryByText('Una tarde'));
@@ -532,7 +532,7 @@ describe('cuando no se puede', () => {
       },
     });
     montar();
-    await pulsar('Restaurar');
+    await pulsar(/^Restaurar «/);
 
     expect(
       await screen.findByText(
@@ -542,7 +542,7 @@ describe('cuando no se puede', () => {
     expect(screen.getByText('Una tarde')).toBeTruthy();
 
     Object.assign(movil.motor, { registrarRestauracionLocal: guardar });
-    await pulsar('Restaurar');
-    expect(await screen.findByText('No hay nada en la papelera.')).toBeTruthy();
+    await pulsar(/^Restaurar «/);
+    expect(await screen.findByText('No hay nada aquí')).toBeTruthy();
   });
 });

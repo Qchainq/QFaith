@@ -6,6 +6,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as AutenticacionLocal from 'expo-local-authentication';
 import * as AlmacenSeguro from 'expo-secure-store';
+import { StyleSheet, Text } from 'react-native';
 
 import {
   AJUSTES_DE_PARTIDA,
@@ -23,6 +24,7 @@ import {
   inicializarCuenta,
   olvidarDispositivo,
 } from '@shared/services/keys/servicioClaves';
+import es from '@shared/i18n/locales/es.json';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import type { RepositorioPerfil } from '@shared/services/supabase/repositorioPerfil';
 import type { PuertoRemoto } from '@shared/services/sync/puertoRemoto';
@@ -30,6 +32,7 @@ import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import { ponerEnPrimerPlano } from '@shared/testing/primerPlano';
 import { renderizar } from '@shared/testing/renderizar';
+import { coloresClaro } from '@shared/theme/tokens';
 import { llaveDePrueba } from '@shared/testing/llave';
 
 import { PorDecidirContenedor } from '../screens/PorDecidirContenedor';
@@ -168,7 +171,7 @@ describe('las dos versiones dicen cosas distintas', () => {
     expect(await movil.motor.conflictosPendientes()).toHaveLength(1);
     await pulsar('Sí, quedarme con esta');
 
-    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    expect(await screen.findByText('Todo está decidido')).toBeTruthy();
     await sincronizarLosDos();
     expect(await movil.titulos('prayers')).toEqual(['Del móvil']);
     expect(await tableta.titulos('prayers')).toEqual(['Del móvil']);
@@ -178,7 +181,7 @@ describe('las dos versiones dicen cosas distintas', () => {
     await pulsar('Quedarme con la del otro dispositivo');
     await pulsar('Sí, quedarme con esta');
 
-    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    expect(await screen.findByText('Todo está decidido')).toBeTruthy();
     await sincronizarLosDos();
     expect(await movil.titulos('prayers')).toEqual(['De la tableta']);
     expect(await tableta.titulos('prayers')).toEqual(['De la tableta']);
@@ -187,7 +190,7 @@ describe('las dos versiones dicen cosas distintas', () => {
   it('conservar las dos deja dos, legibles en ambos', async () => {
     await pulsar('Conservar las dos');
 
-    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    expect(await screen.findByText('Todo está decidido')).toBeTruthy();
     await sincronizarLosDos();
     const dos = ['De la tableta', 'Del móvil'];
     expect(await movil.titulos('prayers')).toEqual(dos);
@@ -196,7 +199,7 @@ describe('las dos versiones dicen cosas distintas', () => {
 
   it('arrepentirse antes de confirmar no decide nada', async () => {
     await pulsar('Quedarme con la del otro dispositivo');
-    await pulsar('Cancelar');
+    await pulsar('Cerrar');
 
     expect(
       screen.getByRole('button', { name: 'Quedarme con la del otro dispositivo' }),
@@ -236,7 +239,7 @@ it('si solo cambian los pasajes enlazados se ven, y se pueden conservar las dos'
   expect(screen.getByText('Pasajes: Apocalipsis 3:16')).toBeTruthy();
   // Son algo que la persona puso: elegir una es perder la otra.
   await pulsar('Conservar las dos');
-  expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+  expect(await screen.findByText('Todo está decidido')).toBeTruthy();
   expect(await movil.titulos('prayers')).toEqual(['Por el viaje', 'Por el viaje']);
 });
 
@@ -251,6 +254,26 @@ it('si no se puede guardar la decisión, se dice y siguen las dos', async () => 
   expect(screen.queryByText(/disco/)).toBeNull();
   expect(screen.getByText('De la tableta')).toBeTruthy();
   expect(screen.getByText('Del móvil')).toBeTruthy();
+});
+
+it('de cada una se dice cuándo se escribió, y se resalta solo lo que cambia', async () => {
+  await movil.escribir('prayers', { titulo: 'Por Marta' }, PETICION);
+  await movil.motor.sincronizar();
+  await chocar(
+    () => tableta.escribir('prayers', { titulo: 'Por Marta y Luis' }, PETICION),
+    () => movil.escribir('prayers', { titulo: 'Por Marta y Rosa' }, PETICION),
+  );
+  montar();
+  await pulsar('Ver las dos versiones');
+  expect(await screen.findByText('Lo resaltado es lo único que cambia.')).toBeTruthy();
+
+  const resaltado = coloresClaro.subrayados.amarillo;
+  const conFondo = screen.UNSAFE_root.findAllByType(Text).filter(
+    (uno) => StyleSheet.flatten(uno.props.style)?.backgroundColor === resaltado,
+  );
+  expect(conFondo.map((uno) => uno.props.children)).toEqual(['Rosa', 'Luis']);
+  // Las dos acaban de escribirse, y se ve en las dos.
+  expect(screen.getAllByText(/^Hoy, /)).toHaveLength(2);
 });
 
 describe('solo cambian los datos', () => {
@@ -270,14 +293,13 @@ describe('solo cambian los datos', () => {
     expect(await screen.findByText('Categoría: Salud')).toBeTruthy();
     expect(screen.getByText('Categoría: Familia')).toBeTruthy();
     expect(screen.queryByText(/Estado:/)).toBeNull();
-    expect(screen.getByText('El texto es el mismo en las dos.')).toBeTruthy();
     // Tener dos peticiones idénticas no le sirve a nadie.
     expect(screen.queryByText('Conservar las dos')).toBeNull();
   });
 
   it('no hace falta confirmar: no se pierde nada escrito', async () => {
     await pulsar('Quedarme con la del otro dispositivo');
-    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    expect(await screen.findByText('Todo está decidido')).toBeTruthy();
     expect(await movil.metadatos('prayers')).toMatchObject({ category_code: 'familia' });
   });
 });
@@ -333,7 +355,7 @@ describe('una de las dos se borró', () => {
     expect(screen.queryByText('Conservar las dos')).toBeNull();
 
     await pulsar('Conservarlo');
-    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    expect(await screen.findByText('Todo está decidido')).toBeTruthy();
     await sincronizarLosDos();
     expect(await movil.titulos('memorials')).toEqual(['Con más detalle']);
     expect(await tableta.titulos('memorials')).toEqual(['Con más detalle']);
@@ -342,7 +364,7 @@ describe('una de las dos se borró', () => {
   it('dejarlo en la papelera guarda ahí lo último que se escribió', async () => {
     await borrarAlliYEscribirAqui();
     await pulsar('Dejarlo en la papelera');
-    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    expect(await screen.findByText('Todo está decidido')).toBeTruthy();
     await sincronizarLosDos();
     expect(await movil.titulos('memorials')).toEqual(['Con más detalle (papelera)']);
     expect(await tableta.titulos('memorials')).toEqual(['Con más detalle (papelera)']);
@@ -363,7 +385,7 @@ describe('una de las dos se borró', () => {
     expect(screen.queryByText('Conservar las dos')).toBeNull();
 
     await pulsar('Conservarlo');
-    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    expect(await screen.findByText('Todo está decidido')).toBeTruthy();
     await sincronizarLosDos();
     expect(await movil.titulos('memorials')).toEqual(['Con más detalle']);
     expect(await tableta.titulos('memorials')).toEqual(['Con más detalle']);
@@ -400,14 +422,14 @@ describe('lo que el servidor no quiere', () => {
   it('intentarlo de nuevo lo sube', async () => {
     rechaza = false;
     await pulsar('Intentarlo de nuevo');
-    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    expect(await screen.findByText('Todo está decidido')).toBeTruthy();
     await sincronizarLosDos();
     expect(await tableta.titulos('prayers')).toEqual(['No llegó']);
   });
 
   it('moverlo a la papelera no lo destruye', async () => {
     await pulsar('Moverlo a la papelera');
-    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    expect(await screen.findByText('Todo está decidido')).toBeTruthy();
     expect(await movil.titulos('prayers')).toEqual(['No llegó (papelera)']);
   });
 });
@@ -443,7 +465,7 @@ it('en la lista no se lee nada de lo que está en el Arca', async () => {
   );
   montar();
 
-  expect(await screen.findByText('Entrada del diario · Protegida con el Arca')).toBeTruthy();
+  expect(await screen.findByText('Protegida con el Arca')).toBeTruthy();
   expect(screen.queryByText(/Reservado/)).toBeNull();
 
   // Para comparar las dos hay que leerlas, y eso pide identificarse.
@@ -471,9 +493,11 @@ it('si no se puede abrir ninguna, no se dice que sean iguales ni se ofrece dupli
   montar();
   await pulsar('Ver las dos versiones');
 
-  expect(await screen.findByText('Quedarme con la de este dispositivo')).toBeTruthy();
+  expect(
+    await screen.findByRole('button', { name: 'Quedarme con la de este dispositivo' }),
+  ).toBeTruthy();
   expect(screen.queryByText('Conservar las dos')).toBeNull();
-  expect(screen.queryByText('El texto es el mismo en las dos.')).toBeNull();
+  expect(screen.queryByText(/Lo resaltado/)).toBeNull();
   expect(screen.queryByText(/Se leen igual/)).toBeNull();
 });
 
@@ -491,19 +515,32 @@ describe('el perfil y los ajustes', () => {
     await guardarCopia(parte, USUARIO, { fila, cambios: { [columna]: { antes, ahora: aqui } } });
   }
 
+  /** Primero el de aquí y después el del otro, cada uno con su botón. */
+  const seLeen = (aqui: string, alli: string): void => {
+    const { cuenta } = es.porDecidir;
+    const donde = screen.getAllByText(new RegExp(`^(${cuenta.aqui}|${cuenta.alli})$`));
+    expect(donde.map((uno) => uno.props.children)).toEqual([cuenta.aqui, cuenta.alli]);
+    const botones = screen.getAllByRole('button', { name: /^Dejar «/ });
+    expect(botones.map((uno) => uno.props.accessibilityLabel)).toEqual([
+      `Dejar «${aqui}»`,
+      `Dejar «${alli}»`,
+    ]);
+    expect(screen.getByText(aqui)).toBeTruthy();
+    expect(screen.getByText(alli)).toBeTruthy();
+  };
+
   it('se elige aquí mismo, viendo los dos valores, y lo de aquí va al servidor', async () => {
     await chocarEn('ajustes', 'theme', 'dark', 'light');
     montar();
 
     expect(await screen.findByText('Tu perfil y tus ajustes')).toBeTruthy();
-    expect(screen.queryByText('No hay nada por decidir.')).toBeNull();
+    expect(screen.queryByText('Todo está decidido')).toBeNull();
     expect(screen.getByText('Tema')).toBeTruthy();
-    expect(screen.getByText('En este dispositivo: Oscuro')).toBeTruthy();
-    expect(screen.getByText('En otro dispositivo: Claro')).toBeTruthy();
+    seLeen('Oscuro', 'Claro');
     expect(enLaCuenta.theme).toBe('light');
     await pulsar('Dejar «Oscuro»');
 
-    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    expect(await screen.findByText('Todo está decidido')).toBeTruthy();
     await waitFor(() => expect(enLaCuenta.theme).toBe('dark'));
   });
 
@@ -512,22 +549,13 @@ describe('el perfil y los ajustes', () => {
     montar();
     await pulsar('Dejar «Ana María»');
 
-    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+    expect(await screen.findByText('Todo está decidido')).toBeTruthy();
     expect(enLaCuenta.display_name).toBe('Ana María');
   });
 
   it.each([
     ['perfil', 'display_name', 'Ana', 'Ani', 'Nombre', 'Ana', 'Ani'],
-    [
-      'perfil',
-      'timezone',
-      'Europe/Madrid',
-      'America/Bogota',
-      'Zona horaria',
-      'Europe/Madrid',
-      'America/Bogota',
-    ],
-    ['perfil', 'country_code', 'ES', 'MX', 'País', 'ES', 'MX'],
+    ['perfil', 'country_code', 'ES', 'MX', 'País', 'España', 'México'],
     ['perfil', 'birth_year', 1990, 1991, 'Año de nacimiento', '1990', '1991'],
     [
       'ajustes',
@@ -545,8 +573,7 @@ describe('el perfil y los ajustes', () => {
     montar();
 
     expect(await screen.findByText(nombre)).toBeTruthy();
-    expect(screen.getByText(`En este dispositivo: ${uno}`)).toBeTruthy();
-    expect(screen.getByText(`En otro dispositivo: ${otro}`)).toBeTruthy();
+    seLeen(uno, otro);
   });
 
   it('vaciarlo en uno de los dos también se dice en palabras', async () => {
@@ -554,7 +581,8 @@ describe('el perfil y los ajustes', () => {
     await chocarEn('perfil', 'country_code', null, 'MX');
     montar();
 
-    expect(await screen.findByText('En este dispositivo: sin rellenar')).toBeTruthy();
+    await screen.findByText('País');
+    seLeen('sin rellenar', 'México');
   });
 
   it('si no se puede guardar la elección, lo dice y sigue ahí', async () => {

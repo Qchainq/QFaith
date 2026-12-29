@@ -62,16 +62,16 @@ it('la última fila se completa, para que sus números no se estiren', () => {
   expect(casillas()).toBe(10);
 });
 
-it('solo los marcados llevan su marca', () => {
+it('solo los hechos llevan su señal', () => {
   const marcas = () => screen.UNSAFE_queryAllByType(Icono).map(({ props }) => props.nombre);
   const { rerender } = renderizar(rejilla(4));
   expect(marcas()).toEqual([]);
 
   rerender(
-    <RejillaNumeros hasta={4} etiqueta={String} marcados={new Set([2, 4])} alElegir={alElegir} />,
+    <RejillaNumeros hasta={4} etiqueta={String} hechos={new Set([2, 4])} alElegir={alElegir} />,
   );
 
-  expect(marcas()).toEqual(['memorial', 'memorial']);
+  expect(marcas()).toEqual(['hecho', 'hecho']);
   const segundo = within(screen.getByRole('button', { name: '2' }));
   expect(segundo.UNSAFE_queryAllByType(Icono)).toHaveLength(1);
 });

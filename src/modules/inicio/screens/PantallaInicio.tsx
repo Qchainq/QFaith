@@ -20,6 +20,7 @@ import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import { TarjetaDestacada } from '@shared/components/TarjetaDestacada';
+import { useHoraLegible } from '@shared/i18n/useHoraLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import { Accesos, type Acceso } from '../components/Accesos';
@@ -111,6 +112,7 @@ export function PantallaInicio({
 
   const hoy = deHoy === null ? null : loDeHoy(deHoy, ahora);
   const siguiente = hoy?.siguiente ?? null;
+  const legible = useHoraLegible();
   // Lo primero va sobre el paisaje, y ha de ser una tarjeta.
   const corazon = (
     <ComoEstaTuCorazon
@@ -187,7 +189,7 @@ export function PantallaInicio({
             {siguiente === null ? null : (
               <TarjetaDestacada
                 titulo={siguiente.renglon.titulo}
-                detalle={[cuantoFalta(t, siguiente), siguiente.renglon.lugar]
+                detalle={[cuantoFalta(t, siguiente, legible), siguiente.renglon.lugar]
                   .filter(Boolean)
                   .join(' · ')}
                 alPulsar={() => alAbrirDelDia(siguiente.renglon)}

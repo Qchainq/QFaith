@@ -27,7 +27,6 @@ import { Boton } from '../Boton';
 import { BotonConPregunta } from '../BotonConPregunta';
 import { CampoTexto } from '../CampoTexto';
 import { Casilla } from '../Casilla';
-import { ContenidoDescrito } from '../ContenidoDescrito';
 import { Desplazable } from '../Desplazable';
 import { DiasDeLaSemana } from '../DiasDeLaSemana';
 import { Icono } from '../Icono';
@@ -36,7 +35,6 @@ import type { Sitio } from '../sitio';
 import { Monograma } from '../Monograma';
 import { Opciones } from '../Opciones';
 import { PantallaBase } from '../PantallaBase';
-import { Portada } from '../Portada';
 import { Superficie } from '../Superficie';
 import { Texto } from '../Texto';
 
@@ -99,8 +97,8 @@ describe('Boton', () => {
     expect(boton).toBeTruthy();
   });
 
-  it('acepta las tres variantes del sistema', () => {
-    (['primario', 'secundario', 'texto'] as const).forEach((variante) => {
+  it('acepta las variantes del sistema', () => {
+    (['primario', 'secundario', 'texto', 'cristal'] as const).forEach((variante) => {
       const { unmount } = renderizar(
         <Boton etiqueta={variante} onPress={jest.fn()} variante={variante} />,
       );
@@ -223,7 +221,7 @@ describe('Texto', () => {
     });
   });
 
-  it('usa la fuente espiritual solo cuando se pide', () => {
+  it('usa la letra con remates solo cuando se pide', () => {
     renderizar(
       <>
         <Texto>normal</Texto>
@@ -236,23 +234,11 @@ describe('Texto', () => {
       StyleSheet.flatten(screen.getByText(texto).props.style)?.fontFamily;
 
     expect(fuenteDe('normal')).toBe('Inter');
-    expect(fuenteDe('espiritual')).toBe('Merriweather');
+    expect(fuenteDe('espiritual')).toBe('Source Serif 4');
   });
 });
 
 describe('Superficie', () => {
-  it('envuelve su contenido en las dos variantes', () => {
-    (['elevada', 'plana'] as const).forEach((variante) => {
-      const { unmount } = renderizar(
-        <Superficie variante={variante}>
-          <Text>{`contenido ${variante}`}</Text>
-        </Superficie>,
-      );
-      expect(screen.getByText(`contenido ${variante}`)).toBeTruthy();
-      unmount();
-    });
-  });
-
   it('separa lo de dentro del borde y entre sí, donde de verdad está', () => {
     renderizar(
       <Superficie separacion="sm">
@@ -369,45 +355,83 @@ describe('PantallaBase', () => {
     expect(screen.queryByRole('button', { name: 'Volver' })).toBeNull();
   });
 
-  it('la acción flota, y lo último de la lista se puede subir por encima de ella', () => {
-    const alPulsar = jest.fn();
+  it('lo del pie se queda a la vista, por debajo de lo que se desplaza', () => {
     renderizar(
-      <PantallaBase titulo="Diario" accion={{ etiqueta: 'Nueva entrada', alPulsar }}>
+      <PantallaBase titulo="Plan" pie={<Text>Empezar</Text>}>
         <Desplazable>
           <Text>la más antigua</Text>
         </Desplazable>
       </PantallaBase>,
     );
 
-    fireEvent.press(screen.getByRole('button', { name: 'Nueva entrada' }));
-    expect(alPulsar).toHaveBeenCalledTimes(1);
-    // La franja (34 + 8), el botón con su separación (52 + 16) y un respiro.
+    expect(within(screen.UNSAFE_getByType(ScrollView)).queryByText('Empezar')).toBeNull();
+    expect(huecoDebajoDe('Empezar')).toBe(34 + 8);
+    // El pie ya deja libre la franja del sistema: dejarla otra vez sería un hueco vacío.
     const { contentContainerStyle, style } = screen.UNSAFE_getByType(ScrollView).props;
-    expect(StyleSheet.flatten(contentContainerStyle).paddingBottom).toBe(42 + 68 + 16);
-    expect(StyleSheet.flatten(style).marginBottom).toBe(-42);
+    expect(StyleSheet.flatten(contentContainerStyle).paddingBottom).toBe(16);
+    expect(StyleSheet.flatten(style).marginBottom).toBeCloseTo(0);
   });
 
-  it('lo que sube se desvanece bajo el título, sin tapar nada mientras está quieto', () => {
-    renderizar(
-      <PantallaBase titulo="Diario">
-        <Desplazable>
-          <Text>una entrada</Text>
-        </Desplazable>
-      </PantallaBase>,
+  it('sin color en la cabecera, lo que sube se desvanece debajo de ella', () => {
+    const montar = (forma?: 'clara') =>
+      renderizar(
+        <PantallaBase titulo="Diario" {...(forma === undefined ? {} : { forma })}>
+          <Desplazable>
+            <Text>una entrada</Text>
+          </Desplazable>
+        </PantallaBase>,
+      );
+    const { unmount } = montar();
+    expect(screen.UNSAFE_queryAllByType(LinearGradient)).toHaveLength(0);
+    unmount();
+
+    montar('clara');
+    const [velo] = screen.UNSAFE_getAllByType(LinearGradient);
+    // No tapa nada mientras está quieto: ocupa el hueco que se deja antes de lo primero.
+    const { top, height, pointerEvents } = StyleSheet.flatten(velo?.props.style);
+    expect(top + height).toBeLessThan(0);
+    expect(pointerEvents).toBe('none');
+  });
+
+  it('un formulario se cierra con un aspa y se guarda desde arriba', () => {
+    const alVolver = jest.fn();
+    const alPulsar = jest.fn();
+    const montar = (cargando: boolean) => (
+      <PantallaBase
+        titulo="Nueva entrada"
+        forma="formulario"
+        alVolver={alVolver}
+        guardar={{ etiqueta: 'Guardar', alPulsar, cargando }}
+      />
     );
-    const cuantos = screen.UNSAFE_getAllByType(LinearGradient).length;
+    const { rerender } = renderizar(montar(false));
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Cerrar' }));
+    expect([alPulsar.mock.calls.length, alVolver.mock.calls.length]).toEqual([1, 1]);
 
-    let nodo = screen.UNSAFE_getByType(ScrollView).parent;
-    while (nodo !== null && nodo.props.onLayout === undefined) nodo = nodo.parent;
-    fireEvent(nodo!, 'layout', { nativeEvent: { layout: { y: 90 } } });
+    rerender(montar(true));
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    expect(alPulsar).toHaveBeenCalledTimes(1);
+  });
 
-    const degradados = screen.UNSAFE_getAllByType(LinearGradient);
-    expect(degradados).toHaveLength(cuantos + 1);
-    const velo = StyleSheet.flatten(degradados.at(-1)?.props.style);
-    const hueco = StyleSheet.flatten(
-      screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle,
-    ).paddingTop;
-    expect(velo).toMatchObject({ height: hueco, top: -hueco, pointerEvents: 'none' });
+  it('lo que no se hace cada día sale de un menú, y se cierra al elegir', () => {
+    const alPulsar = jest.fn();
+    renderizar(
+      <PantallaBase
+        titulo="Petición"
+        menu={[{ icono: 'papelera', etiqueta: 'Eliminar', alPulsar, destructivo: true }]}
+      />,
+    );
+    const abrir = () => fireEvent.press(screen.getByRole('button', { name: 'Más opciones' }));
+    expect(screen.queryByText('Eliminar')).toBeNull();
+
+    abrir();
+    // El lector de pantalla no se pasea por lo de debajo.
+    expect(screen.queryByRole('header', { name: 'Petición' })).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Eliminar' }));
+    expect(alPulsar).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Eliminar')).toBeNull();
+    expect(screen.getByRole('header', { name: 'Petición' })).toBeTruthy();
   });
 
   it('lo fijo va con la cabecera: lo que sube no pasa por detrás', () => {
@@ -559,26 +583,6 @@ describe('DiasDeLaSemana', () => {
     await act(() => usarIdioma('en'));
     expect(nombres()).toContain('Sunday');
     await act(() => usarIdioma('es'));
-  });
-});
-
-describe('Portada', () => {
-  it('se pulsa entera y el lector dice qué pasará', () => {
-    const alPulsar = jest.fn();
-    renderizar(
-      <Portada
-        rotulo="Hoy"
-        titulo="¿Cómo estás?"
-        detalle="Puedes saltarlo."
-        invitacion="Responder"
-        alPulsar={alPulsar}
-      />,
-    );
-
-    const portada = screen.getByRole('button', { name: '¿Cómo estás?' });
-    expect(portada.props.accessibilityHint).toBe('Puedes saltarlo. Responder');
-    fireEvent.press(portada);
-    expect(alPulsar).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -882,31 +886,5 @@ describe('BotonConPregunta', () => {
     montar(true);
     pulsar('Salir');
     expect(screen.queryByText('Dejarán de verte.')).toBeNull();
-  });
-});
-
-describe('ContenidoDescrito', () => {
-  it('dice de qué pasaje es, con el nombre del libro', () => {
-    renderizar(
-      <ContenidoDescrito
-        contenido={{
-          tipo: 'bible_notes',
-          legible: true,
-          titulo: '',
-          texto: 'Para releer',
-          lista: [],
-          referencia: { libro: 'PSA', capitulo: 23, versiculoInicio: 1, versiculoFin: 3 },
-          identidad: null,
-          datos: [],
-          escritos: [],
-          enlazado: null,
-          protegida: false,
-        }}
-        datos={[]}
-      />,
-    );
-
-    expect(screen.getByText('Salmo 23:1-3')).toBeTruthy();
-    expect(screen.getByText('Para releer')).toBeTruthy();
   });
 });

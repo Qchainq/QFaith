@@ -10,33 +10,6 @@
 // comprobarse.
 import { screen } from '@testing-library/react-native';
 
-import { PantallaCambiarContrasena } from '@modules/autenticacion/screens/PantallaCambiarContrasena';
-import { AyudaContenedor } from '@modules/ayuda/screens/AyudaContenedor';
-import { BibliaContenedor } from '@modules/biblia/screens/BibliaContenedor';
-import { BibliotecaContenedor } from '@modules/biblioteca-vida/screens/BibliotecaContenedor';
-import { BusquedaContenedor } from '@modules/busqueda/screens/BusquedaContenedor';
-import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
-import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContenedor';
-import { HabitosContenedor } from '@modules/habitos/screens/HabitosContenedor';
-import { IaContenedor } from '@modules/ia/screens/IaContenedor';
-import { CompartirContenedor } from '@modules/iglesia/screens/CompartirContenedor';
-import { IglesiaContenedor } from '@modules/iglesia/screens/IglesiaContenedor';
-import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
-import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
-import { OracionContenedor } from '@modules/oracion/screens/OracionContenedor';
-import { PerfilContenedor } from '@modules/perfil/screens/PerfilContenedor';
-import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
-import { ProgresoContenedor } from '@modules/progreso/screens/ProgresoContenedor';
-import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
-import { SermonesContenedor } from '@modules/sermones/screens/SermonesContenedor';
-import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
-import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
-import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
-import { SuscripcionContenedor } from '@modules/suscripcion/screens/SuscripcionContenedor';
-import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
-import { notificacionesNoDisponibles } from '@shared/services/notificaciones/puertoNotificaciones';
-import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
-import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import {
   demasiadoPequenos,
@@ -44,9 +17,8 @@ import {
   sinNombre,
   sinRol,
 } from '@shared/testing/accesibilidad';
-import { ACCIONES_DEL_PERFIL } from '@shared/testing/accionesDelPerfil';
-import { crearIglesiaEnMemoria } from '@shared/testing/iglesiaEnMemoria';
-import { renderizar } from '@shared/testing/renderizar';
+
+import { montarPantalla, PANTALLAS, titulos } from './todasLasPantallas';
 
 jest.mock('@shared/services/supabase/rest', () => ({
   crearClienteRest: () => ({
@@ -55,113 +27,11 @@ jest.mock('@shared/services/supabase/rest', () => ({
   }),
 }));
 
-/** Todas las pantallas que una persona puede abrir. */
-const avisos = crearServicioNotificaciones(notificacionesNoDisponibles);
-
-/** Con todo lo que puede llegar a haber en pantalla. */
-const unaIglesia = crearIglesiaEnMemoria();
-unaIglesia.entra('usuario-1', 'Marta', 'leader');
-unaIglesia.entra('usuario-2', 'Ana');
-unaIglesia.grupo('g1', 'Jóvenes', 'usuario-1', 'usuario-2');
-unaIglesia.datos.mentorias.push({
-  id: 'm1',
-  mentor_user_id: 'usuario-1',
-  mentee_user_id: 'usuario-2',
-  status: 'pending',
-});
-const enUnaIglesia = () => {
-  const { iglesia, comparticion } = unaIglesia.para('usuario-1');
-  return { repositorio: iglesia, comparticion };
-};
-
-const PANTALLAS = [
-  [
-    'Inicio',
-    () => (
-      <InicioContenedor
-        alAbrir={() => undefined}
-        alAbrirPulso={() => undefined}
-        alBuscar={() => undefined}
-        alAbrirPorDecidir={() => undefined}
-        alAbrirDelDia={() => undefined}
-        alVerAgenda={() => undefined}
-        alApuntar={() => undefined}
-        alSeguir={() => undefined}
-        alLeer={() => undefined}
-      />
-    ),
-  ],
-  ['Búsqueda', () => <BusquedaContenedor alAbrir={() => undefined} />],
-  ['Diario', DiarioContenedor],
-  ['Oración', OracionContenedor],
-  ['Hábitos', HabitosContenedor],
-  ['Biblia', BibliaContenedor],
-  ['Biblioteca de vida', BibliotecaContenedor],
-  ['Memorial', MemorialContenedor],
-  ['Acompañante', IaContenedor],
-  ['Iglesia, dentro', () => <IglesiaContenedor {...enUnaIglesia()} />],
-  [
-    'Compartir',
-    () => (
-      <CompartirContenedor
-        peticion={{ id: 'p1', titulo: 'Por el viaje', detalle: 'De Ana.', personas: ['Ana'] }}
-        alVolver={() => undefined}
-        {...enUnaIglesia()}
-      />
-    ),
-  ],
-  ['Iglesia', IglesiaContenedor],
-  ['Sermones', SermonesContenedor],
-  ['Pulso', PulsoContenedor],
-  ['Planes', PlanesContenedor],
-  ['Perfil', () => <PerfilContenedor {...ACCIONES_DEL_PERFIL} />],
-  [
-    'Cambiar la contraseña',
-    () => (
-      <PantallaCambiarContrasena
-        correo="ana@ejemplo.invalid"
-        alCambiar={async () => 'hecho'}
-        alVolver={() => undefined}
-      />
-    ),
-  ],
-  ['Exportar', () => <ExportarContenedor alVolver={() => undefined} />],
-  ['Progreso', () => <ProgresoContenedor alVolver={() => undefined} />],
-  ['Suscripción', () => <SuscripcionContenedor alVolver={() => undefined} />],
-  ['Ayuda', () => <AyudaContenedor correo="ayuda@ejemplo.invalid" alVolver={() => undefined} />],
-] as const;
-
 beforeEach(() => {
   useEstadoSesion
     .getState()
     .abrirSesion({ id: 'usuario-1', correo: 'ana@ejemplo.invalid' }, 'dispositivo-1');
 });
-
-afterAll(() => {
-  useEstadoSesion.getState().cerrarSesion();
-});
-
-function montar(Componente: (typeof PANTALLAS)[number][1]) {
-  const almacen = crearAlmacenEnMemoria();
-  const sincronizacion = crearSincronizacionDePrueba({
-    almacen,
-    usuarioId: 'usuario-1',
-    remoto: crearServidorEnMemoria(),
-  });
-
-  return renderizar(
-    <ProveedorSincronizacion
-      usuarioId="usuario-1"
-      dispositivoId="dispositivo-1"
-      construir={async () => sincronizacion}
-      sincronizarEnSegundoPlano={false}
-    >
-      <ProveedorNotificaciones servicio={avisos}>
-        <Componente />
-      </ProveedorNotificaciones>
-    </ProveedorSincronizacion>,
-  );
-}
 
 /**
  * Cuántos elementos interactivos encuentra el barrido en total.
@@ -169,58 +39,31 @@ function montar(Componente: (typeof PANTALLAS)[number][1]) {
  * Existe porque todo lo de abajo comprueba listas de incumplimientos, y una
  * lista vacía pasa igual cuando no hay nada que revisar que cuando está todo
  * bien. Si el detector dejara de reconocer los botones —un cambio en React
- * Native, un componente nuevo—, las sesenta pruebas seguirían en verde sin
- * mirar nada. Esta no.
+ * Native, un componente nuevo—, seguiría todo en verde sin mirar nada.
  */
 let encontrados = 0;
 
 afterAll(() => {
-  expect(encontrados).toBeGreaterThan(20);
+  useEstadoSesion.getState().cerrarSesion();
+  expect(encontrados).toBeGreaterThan(PANTALLAS.length * 2);
 });
 
 describe.each(PANTALLAS)('%s', (_nombre, Componente) => {
-  it('todo lo que se puede pulsar tiene nombre para el lector de pantalla', async () => {
-    const { unmount } = montar(Componente);
-    // Las pantallas montan la sincronización de forma asíncrona: sin esperar,
-    // se estaría midiendo un árbol vacío y la prueba pasaría sin ver nada.
-    await screen.findAllByRole('header');
-
+  it('se puede usar con un lector de pantalla y con un dedo cualquiera', async () => {
+    await montarPantalla(Componente);
     const interactivos = interactivosDe(screen.UNSAFE_root);
     encontrados += interactivos.length;
-    const anonimos = sinNombre(interactivos);
 
-    // Un botón sin nombre lo anuncia VoiceOver como «botón» y nada más: la
-    // persona que no ve la pantalla no puede saber qué hace.
-    expect(anonimos.map((e) => e.rol)).toEqual([]);
-    unmount();
-  });
-
-  it('todo lo que se puede pulsar declara su papel', async () => {
-    const { unmount } = montar(Componente);
-    await screen.findAllByRole('header');
-
-    // Sin papel, el lector no dice que sea pulsable y quien navega por
-    // gestos se lo salta.
-    expect(sinRol(interactivosDe(screen.UNSAFE_root)).map((e) => e.nombre)).toEqual([]);
-    unmount();
-  });
-
-  it('ninguna área táctil se declara por debajo del mínimo', async () => {
-    const { unmount } = montar(Componente);
-    await screen.findAllByRole('header');
-
-    // 44 puntos es el mínimo de las guías de Apple y el de WCAG 2.5.5. Por
-    // debajo, quien tiene temblor o dedos grandes falla el objetivo.
-    expect(demasiadoPequenos(interactivosDe(screen.UNSAFE_root)).map((e) => e.nombre)).toEqual([]);
-    unmount();
-  });
-
-  it('la pantalla tiene una cabecera que la nombra', async () => {
-    // Es lo primero que anuncia el lector al entrar. Sin ella, quien no ve la
-    // pantalla no sabe dónde está.
-    const { unmount } = montar(Componente);
-
-    expect((await screen.findAllByRole('header'))[0]?.props.children).toBeTruthy();
-    unmount();
+    expect({
+      // Un botón sin nombre lo anuncia VoiceOver como «botón» y nada más.
+      sinNombre: sinNombre(interactivos).map((uno) => uno.rol),
+      // Sin papel no dice que se pueda pulsar, y navegando por gestos se salta.
+      sinPapel: sinRol(interactivos).map((uno) => uno.nombre),
+      // 44 puntos: el mínimo de las guías de Apple y el de WCAG 2.5.5.
+      pequenos: demasiadoPequenos(interactivos).map((uno) => uno.nombre),
+    }).toEqual({ sinNombre: [], sinPapel: [], pequenos: [] });
+    // Lo primero que se anuncia al entrar: sin eso no se sabe dónde se está.
+    const { accessibilityLabel, children } = titulos()[0]!.props;
+    expect(accessibilityLabel ?? children).toBeTruthy();
   });
 });

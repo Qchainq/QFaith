@@ -145,7 +145,7 @@ export const coloresClaro: TemaColores = {
   error: '#A81F2D',
   informacion: AZUL,
   separador: '#D3DCEA',
-  interruptor: { puesto: OLIVA, quitado: '#8590A8' },
+  interruptor: { puesto: OLIVA, quitado: '#76839D' },
   botonDelInterruptor: BLANCO,
   barra: 'rgba(239, 245, 255, 0.90)',
   barraNitida: 'rgba(239, 245, 255, 0.97)',

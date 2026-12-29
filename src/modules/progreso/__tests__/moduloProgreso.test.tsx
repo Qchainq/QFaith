@@ -1,4 +1,4 @@
-// El versículo del día y la semana en Inicio, y el progreso en el Perfil.
+// El versículo del día, en Inicio, y el progreso, en el Perfil.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
@@ -103,12 +103,12 @@ const montarInicio = () =>
     <InicioContenedor
       ahora={AHORA}
       alAbrir={() => undefined}
+      alAbrirPerfil={() => undefined}
       alAbrirPulso={() => undefined}
       alBuscar={() => undefined}
       alAbrirPorDecidir={() => undefined}
       alAbrirDelDia={() => undefined}
       alVerAgenda={() => undefined}
-      alApuntar={() => undefined}
       alSeguir={() => undefined}
       alLeer={alLeer}
     />,
@@ -216,42 +216,18 @@ describe('el versículo del día', () => {
   });
 });
 
-describe('la semana, en Inicio', () => {
-  it('sin nada hecho no se nombra', async () => {
-    await unHabitoHecho('2026-12-01');
-    montarInicio();
-    await screen.findByRole('checkbox', { name: 'Leer un salmo' });
-    await act(async () => undefined);
-    expect(screen.queryByText(progreso.semana)).toBeNull();
-  });
-
-  it('al marcar un hábito se cuenta en el momento, y al desmarcarlo también', async () => {
-    await unHabitoHecho('2026-12-22', '2026-12-21');
-    montarInicio();
-    expect(await screen.findByText('1 hábito cumplido')).toBeTruthy();
-    // El hábito se marca en el día de verdad: el de la pantalla es fingido.
-    jest.useFakeTimers({ now: AHORA, advanceTimers: true });
-    try {
-      const casilla = await screen.findByRole('checkbox', { name: 'Leer un salmo' });
-      await act(async () => void fireEvent.press(casilla));
-      expect(await screen.findByText('2 hábitos cumplidos')).toBeTruthy();
-      await act(async () => void fireEvent.press(casilla));
-      expect(await screen.findByText('1 hábito cumplido')).toBeTruthy();
-    } finally {
-      jest.useRealTimers();
-    }
-  });
-});
-
 describe('el progreso, en el Perfil', () => {
+  const alAbrirModulo = jest.fn();
   const abrir = async (): Promise<void> => {
-    montar(<PerfilContenedor {...ACCIONES_DEL_PERFIL} ahora={AHORA} />);
+    montar(
+      <PerfilContenedor {...ACCIONES_DEL_PERFIL} ahora={AHORA} alAbrirModulo={alAbrirModulo} />,
+    );
     fireEvent.press(await screen.findByRole('button', { name: progreso.titulo }));
     await screen.findByText(progreso.descripcion);
   };
   const elegir = (periodo: string) =>
     act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: `${progreso.periodo}: ${periodo}` }));
+      fireEvent.press(screen.getByRole('tab', { name: periodo }));
     });
 
   it('se ve lo de estos días, lo del mes y lo de siempre', async () => {
@@ -266,7 +242,36 @@ describe('el progreso, en el Perfil', () => {
     expect(screen.queryByText(es.pulso.titulo)).toBeNull();
 
     fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
-    expect(await screen.findByText(es.perfil.titulo)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: es.perfil.configuracion })).toBeTruthy();
+  });
+
+  it('dice en qué días hubo algo, sin contar los que no', async () => {
+    // Un hábito dos días y nada más: ni «faltan», ni «seguidos».
+    await unHabitoHecho(HOY, '2026-12-23');
+    await abrir();
+    expect(await screen.findByLabelText('2 días con algo tuyo: miércoles y hoy')).toBeTruthy();
+    await elegir(progreso.periodos.mes);
+    expect(await screen.findByLabelText('2 días con algo tuyo')).toBeTruthy();
+  });
+
+  it('cada cosa dice cuál fue la última, y lleva a lo suyo', async () => {
+    await unHabitoHecho(HOY, '2026-12-27');
+    await abrir();
+    const fila = await screen.findByRole('button', { name: '2 hábitos cumplidos' });
+    expect(fila.props.accessibilityHint).toBe('Lo último: Leer un salmo');
+    fireEvent.press(fila);
+    expect(alAbrirModulo).toHaveBeenCalledWith('habitos');
+  });
+
+  it('en la portada del Perfil se resume lo de la semana, y sin nada también se dice algo', async () => {
+    montar(<PerfilContenedor {...ACCIONES_DEL_PERFIL} ahora={AHORA} />);
+    const pista = async () =>
+      (await screen.findByRole('button', { name: progreso.titulo })).props.accessibilityHint;
+    await waitFor(async () => expect(await pista()).toBe(progreso.sinNada));
+    cleanup();
+    await unHabitoHecho(HOY);
+    montar(<PerfilContenedor {...ACCIONES_DEL_PERFIL} ahora={AHORA} />);
+    await waitFor(async () => expect(await pista()).toBe('En 7 días: 1 hábito'));
   });
 
   it('al volver a entrar se cuenta otra vez, aunque acabe de contarse', async () => {
@@ -302,9 +307,10 @@ describe('el progreso, en el Perfil', () => {
   it('si no se puede leer se dice, y se puede reintentar', async () => {
     await unHabitoHecho(HOY);
     const listar = jest.spyOn(sincronizacion.almacen, 'listar');
-    montar(<PerfilContenedor {...ACCIONES_DEL_PERFIL} ahora={AHORA} />);
-    const fila = await screen.findByRole('button', { name: progreso.titulo });
     listar.mockRejectedValue(new Error('disco'));
+    montar(<PerfilContenedor {...ACCIONES_DEL_PERFIL} ahora={AHORA} />);
+    // En la portada no se avisa: no es a lo que se venía.
+    const fila = await screen.findByRole('button', { name: progreso.titulo });
     fireEvent.press(fila);
     const reintentar = await screen.findByRole('button', { name: 'Reintentar' });
     listar.mockRestore();

@@ -72,6 +72,7 @@ export function ElegirPais({ valor, alElegir }: PropsElegirPais) {
           <Fila
             titulo={nombre}
             alPulsar={() => alElegir(codigo)}
+            elegida={codigo === valor}
             fin={
               codigo === valor ? (
                 <Icono nombre="hecho" color={colores.acento} tamano={20} />

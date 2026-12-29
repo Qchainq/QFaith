@@ -76,11 +76,15 @@ describe('lo que se traduce y lo que se usa', () => {
     .join('\n');
   const citadas = new Set([...codigo.matchAll(/['"`](\w+(?:\.\w+)+)['"`]/g)].map(([, c]) => c));
   // `pulso.estados.${estado}`: con el principio basta.
-  const aTrozos = [...codigo.matchAll(/`([\w.]+\.)\$\{/g)].map(([, c]) => c ?? '');
+  const aTrozos = [
+    ...[...codigo.matchAll(/`([\w.]+\.)\$\{/g)].map(([, c]) => c ?? ''),
+    // Lo que se guarda como un código y se dice con palabras, en `describirContenido.ts`.
+    ...[...codigo.matchAll(/opciones: '([\w.]+)'/g)].map(([, c]) => `${c}.`),
+  ];
 
   it('ningún texto se queda sin que nadie lo enseñe', () => {
     const sobran = rutasEs
-      .map((ruta) => ruta.replace(/_(one|other)$/, ''))
+      .map((ruta) => ruta.replace(/_(zero|one|other)$/, ''))
       .filter((ruta) => !citadas.has(ruta) && !aTrozos.some((trozo) => ruta.startsWith(trozo)));
 
     expect(sobran).toEqual([]);

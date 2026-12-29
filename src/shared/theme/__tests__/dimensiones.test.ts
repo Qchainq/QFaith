@@ -80,16 +80,16 @@ describe('no estirar la interfaz móvil', () => {
   });
 
   it('un plegable al abrirse tampoco estira el texto', () => {
-    // Este cae justo por debajo del tope: 673 menos los dos márgenes son 625,
-    // y no hay nada que recortar. Es la banda estrecha —entre unos 640 y unos
-    // 690 de ventana— en la que el contenido va sin recortar y sin centrar
+    // Este cae justo por debajo del tope: 673 menos los dos márgenes son 633,
+    // y no hay nada que recortar. Es la banda estrecha —entre 640 y 680
+    // de ventana— en la que el contenido va sin recortar y sin centrar
     // porque ya cabe. Se comprueba la propiedad, no la igualdad: exigir aquí
     // exactamente el tope pediría recortar por debajo de lo disponible, que
     // sería desperdiciar sitio sin ganar legibilidad.
     const abierto = medidaDe(APARATOS.plegableAbierto.ancho, APARATOS.plegableAbierto.alto);
 
     expect(abierto.anchoDeContenido).toBeLessThanOrEqual(ANCHO_MAXIMO_LECTURA);
-    expect(abierto.anchoDeContenido).toBe(APARATOS.plegableAbierto.ancho - espaciado.lg * 2);
+    expect(abierto.anchoDeContenido).toBe(APARATOS.plegableAbierto.ancho - espaciado.ml * 2);
   });
 
   it('nunca, en ninguna pantalla, se pasa del ancho de lectura', () => {
@@ -111,7 +111,7 @@ describe('no estirar la interfaz móvil', () => {
     // dejaría hueco desperdiciado en la pantalla que menos sitio tiene.
     const telefono = medidaDe(APARATOS.telefonoVertical.ancho, APARATOS.telefonoVertical.alto);
 
-    expect(telefono.anchoDeContenido).toBe(390 - espaciado.lg * 2);
+    expect(telefono.anchoDeContenido).toBe(390 - espaciado.ml * 2);
     expect(telefono.seCentra).toBe(false);
   });
 
@@ -128,11 +128,11 @@ describe('el teléfono pequeño', () => {
     const se = medidaDe(APARATOS.seVertical.ancho, APARATOS.seVertical.alto);
 
     expect(se.margenLateral).toBe(MARGEN_LATERAL_MINIMO);
-    expect(se.margenLateral).toBeLessThan(espaciado.lg);
+    expect(se.margenLateral).toBeLessThan(espaciado.ml);
   });
 
   it('pero un teléfono normal conserva el margen holgado', () => {
-    expect(medidaDe(390, 844).margenLateral).toBe(espaciado.lg);
+    expect(medidaDe(390, 844).margenLateral).toBe(espaciado.ml);
   });
 
   it('el margen reducido sigue separando el texto del borde', () => {
@@ -154,7 +154,7 @@ describe('en horizontal se recorta arriba, no a los lados', () => {
 
   it('el lateral no', () => {
     // Estrechar los lados sí afecta a la lectura; acortar arriba, no.
-    expect(medidaDe(844, 390).margenLateral).toBe(espaciado.lg);
+    expect(medidaDe(844, 390).margenLateral).toBe(espaciado.ml);
   });
 });
 

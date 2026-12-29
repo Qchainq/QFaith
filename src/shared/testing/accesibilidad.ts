@@ -67,6 +67,8 @@ export function interactivosDe(raiz: ReactTestInstance): readonly Interactivo[] 
     const props = nodo.props as Record<string, unknown>;
     const estilo = estiloPlano(props.style);
     const altura = estilo.minHeight ?? estilo.height;
+    // Lo que se puede tocar por fuera de lo que se ve también cuenta.
+    const alrededor = typeof props.hitSlop === 'number' ? props.hitSlop : 0;
 
     return {
       nombre:
@@ -74,7 +76,7 @@ export function interactivosDe(raiz: ReactTestInstance): readonly Interactivo[] 
           ? props.accessibilityLabel
           : textoDe(nodo),
       rol: String(props.accessibilityRole ?? ''),
-      alturaMinima: typeof altura === 'number' ? altura : null,
+      alturaMinima: typeof altura === 'number' ? altura + alrededor * 2 : null,
     };
   });
 }

@@ -4,6 +4,7 @@
 // no puntúa, no dice que un estado sea peor que otro, y no deja que el
 // servidor sepa por qué alguien se siente como se siente.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import i18next from 'i18next';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import type { PorSeguir } from '@shared/navigation/tipos';
@@ -14,6 +15,7 @@ import {
   type Sincronizacion,
 } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
+import { referenciaLegible } from '@shared/services/contenido/referencia';
 import {
   bloquear,
   inicializarCuenta,
@@ -51,13 +53,28 @@ beforeEach(async () => {
   });
 });
 
+const alLeer = jest.fn();
 const construir = async (): Promise<Sincronizacion> => sincronizacion;
 const elDia = (hoy: string, porSeguir?: PorSeguir) => (
   <ProveedorSincronizacion usuarioId={USUARIO} dispositivoId="dispositivo-1" construir={construir}>
-    <PulsoContenedor hoy={hoy} porSeguir={porSeguir} />
+    <PulsoContenedor hoy={hoy} porSeguir={porSeguir} alLeer={alLeer} />
   </ProveedorSincronizacion>
 );
 const montar = (hoy = HOY, porSeguir?: PorSeguir) => renderizar(elDia(hoy, porSeguir));
+
+/** Los estados se eligen: para el lector de pantalla no son botones. */
+const elegir = async (nombre: string): Promise<void> => {
+  const uno = await screen.findByRole('radio', { name: nombre });
+  await act(async () => void fireEvent.press(uno));
+};
+const elegido = (nombre: string): boolean | undefined =>
+  screen.getByRole('radio', { name: nombre }).props.accessibilityState?.checked;
+const pulsar = async (nombre: string): Promise<void> => {
+  const uno = await screen.findByRole('button', { name: nombre });
+  await act(async () => void fireEvent.press(uno));
+};
+const seRespondio = (estado: keyof typeof es.pulso.hoy) => screen.findByText(es.pulso.hoy[estado]);
+const NOTA_DE_PRUEBA = 'Ha sido una semana larga.';
 
 describe('la pregunta', () => {
   it('dice que se puede saltar antes de que nadie responda', async () => {
@@ -73,19 +90,10 @@ describe('la pregunta', () => {
     montar();
     await screen.findByText('¿Cómo está tu corazón hoy?');
 
-    for (const etiqueta of [
-      'En paz',
-      'Agradecido',
-      'Ansioso',
-      'Triste',
-      'Cansado',
-      'Tentado',
-      'Confundido',
-      'Necesito dirección',
-      'Alejado de Dios',
-    ]) {
-      expect(screen.getByRole('button', { name: etiqueta })).toBeTruthy();
-    }
+    expect(screen.getAllByRole('radio').map(({ props }) => props.accessibilityLabel)).toEqual(
+      ESTADOS_PULSO.map((estado) => es.pulso.estados[estado]),
+    );
+    expect(ESTADOS_PULSO).toHaveLength(9);
   });
 
   it('no se puede guardar sin elegir: la respuesta es de la persona', async () => {
@@ -99,26 +107,26 @@ describe('la pregunta', () => {
 describe('responder', () => {
   it('una nota que no cabe dice por qué, y al acortarla se guarda', async () => {
     montar();
-    fireEvent.press(await screen.findByRole('button', { name: 'Cansado' }));
+    await elegir('Cansancio');
     const campo = screen.getByLabelText(es.pulso.campoNota);
     fireEvent.changeText(campo, 'a'.repeat(2001));
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await pulsar('Guardar');
 
     expect(await screen.findByText(es.pulso.errores.notaLarga)).toBeTruthy();
     expect(await sincronizacion.almacen.listar('spiritual_pulses')).toEqual([]);
 
     fireEvent.changeText(campo, 'a'.repeat(2000));
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    expect(await screen.findByText('Hoy dijiste que estás así:')).toBeTruthy();
+    await pulsar('Guardar');
+    expect(await seRespondio('cansado')).toBeTruthy();
   });
 
   it('guarda y muestra el acompañamiento de ese estado', async () => {
     montar();
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Cansado' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await elegir('Cansancio');
+    await pulsar('Guardar');
 
-    expect(await screen.findByText('Hoy dijiste que estás así:')).toBeTruthy();
+    expect(await seRespondio('cansado')).toBeTruthy();
     expect(screen.getByText('Mateo 11:28')).toBeTruthy();
     expect(screen.getByText(/El cansancio no se resuelve con más esfuerzo/)).toBeTruthy();
   });
@@ -128,59 +136,56 @@ describe('responder', () => {
     // sabría cuál vale.
     montar();
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Triste' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    await screen.findByText('Hoy dijiste que estás así:');
+    await elegir('Tristeza');
+    await pulsar('Guardar');
+    await seRespondio('triste');
 
-    fireEvent.press(screen.getByRole('button', { name: 'Cambiar mi respuesta' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'En paz' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await pulsar('Cambiar mi respuesta');
+    await elegir('Paz');
+    await pulsar('Guardar');
 
     await waitFor(async () =>
       expect(await sincronizacion.almacen.listar('spiritual_pulses')).toHaveLength(1),
     );
-    expect(await screen.findByText('En paz')).toBeTruthy();
+    expect(await seRespondio('enPaz')).toBeTruthy();
   });
 
   it('quien no quería cambiarla vuelve a lo que respondió, sin perderlo', async () => {
     montar();
-    fireEvent.press(await screen.findByRole('button', { name: 'Triste' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Cambiar mi respuesta' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'En paz' }));
+    await elegir('Tristeza');
+    await pulsar('Guardar');
+    await pulsar('Cambiar mi respuesta');
+    await elegir('Paz');
 
-    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    await pulsar('Cerrar');
 
-    expect(await screen.findByText('Hoy dijiste que estás así:')).toBeTruthy();
-    expect(screen.getByText('Triste')).toBeTruthy();
+    expect(await seRespondio('triste')).toBeTruthy();
   });
 
   it('al cambiar el estado, la nota que ya había sigue ahí', async () => {
     // Abrir en blanco la borraba al guardar, sin decirlo.
     montar();
-    fireEvent.press(await screen.findByRole('button', { name: 'Triste' }));
-    fireEvent.changeText(screen.getByLabelText(/contar por qué/), 'Ha sido una semana larga.');
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await elegir('Tristeza');
+    fireEvent.changeText(screen.getByLabelText(es.pulso.campoNota), 'Ha sido una semana larga.');
+    await pulsar('Guardar');
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Cambiar mi respuesta' }));
+    await pulsar('Cambiar mi respuesta');
     expect(await screen.findByDisplayValue('Ha sido una semana larga.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Triste' }).props.accessibilityState?.selected).toBe(
-      true,
-    );
-    fireEvent.press(screen.getByRole('button', { name: 'En paz' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    expect(elegido('Tristeza')).toBe(true);
+    await elegir('Paz');
+    await pulsar('Guardar');
 
-    expect(await screen.findByText('Hoy dijiste que estás así:')).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'Cambiar mi respuesta' }));
+    expect(await seRespondio('enPaz')).toBeTruthy();
+    await pulsar('Cambiar mi respuesta');
     expect(await screen.findByDisplayValue('Ha sido una semana larga.')).toBeTruthy();
   });
 
   it('una nota que no se abre se dice, y cambiar la respuesta no la borra', async () => {
     montar();
-    fireEvent.press(await screen.findByRole('button', { name: 'Triste' }));
-    fireEvent.changeText(screen.getByLabelText(/contar por qué/), 'Ha sido una semana larga.');
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    await screen.findByText('Hoy dijiste que estás así:');
+    await elegir('Tristeza');
+    fireEvent.changeText(screen.getByLabelText(es.pulso.campoNota), 'Ha sido una semana larga.');
+    await pulsar('Guardar');
+    await seRespondio('triste');
     screen.unmount();
 
     const [guardado] = await sincronizacion.almacen.listar('spiritual_pulses');
@@ -189,15 +194,14 @@ describe('responder', () => {
     await sincronizacion.almacen.guardar({ ...guardado, sobre });
 
     montar();
-    fireEvent.press(await screen.findByRole('button', { name: 'Cambiar mi respuesta' }));
+    await pulsar('Cambiar mi respuesta');
     expect(await screen.findByText(/^Lo que contaste no se puede abrir/)).toBeTruthy();
-    expect(screen.queryByLabelText(/contar por qué/)).toBeNull();
+    expect(screen.queryByLabelText(es.pulso.campoNota)).toBeNull();
 
-    fireEvent.press(screen.getByRole('button', { name: 'En paz' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await elegir('Paz');
+    await pulsar('Guardar');
 
-    await screen.findByText('Hoy dijiste que estás así:');
-    expect(await screen.findByText('En paz')).toBeTruthy();
+    await seRespondio('enPaz');
     const [despues] = await sincronizacion.almacen.listar('spiritual_pulses');
     expect(despues?.metadatos.mood_code).toBe('enPaz');
     expect(despues?.sobre).toEqual(sobre);
@@ -205,15 +209,15 @@ describe('responder', () => {
 
   it('con la nota a medias, salir pregunta antes', async () => {
     montar();
-    fireEvent.press(await screen.findByRole('button', { name: 'Triste' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Cambiar mi respuesta' }));
+    await elegir('Tristeza');
+    await pulsar('Guardar');
+    await pulsar('Cambiar mi respuesta');
     fireEvent.changeText(
-      await screen.findByLabelText(/contar por qué/),
+      await screen.findByLabelText(es.pulso.campoNota),
       'Ha sido una semana larga.',
     );
 
-    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    await pulsar('Cerrar');
 
     expect(screen.getByText('¿Salir sin guardar?')).toBeTruthy();
   });
@@ -221,8 +225,8 @@ describe('responder', () => {
   it('en un momento difícil sugiere hablar con alguien, sin alarma', async () => {
     montar();
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Alejado de Dios' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await elegir('Lejos de Dios');
+    await pulsar('Guardar');
 
     expect(await screen.findByText(/Hablar con alguien de confianza ayuda/)).toBeTruthy();
   });
@@ -231,42 +235,48 @@ describe('responder', () => {
     // Ofrecerla siempre la convertiría en ruido y dejaría de leerse.
     montar();
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Agradecido' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    await screen.findByText('Hoy dijiste que estás así:');
+    await elegir('Gratitud');
+    await pulsar('Guardar');
+    await seRespondio('agradecido');
 
     expect(screen.queryByText(/Hablar con alguien de confianza ayuda/)).toBeNull();
   });
 });
 
+describe('lo que se prepara', () => {
+  it('la lectura se abre en la Biblia', async () => {
+    montar();
+    await elegir('Cansancio');
+    await pulsar('Guardar');
+    await pulsar('Mateo 11:28');
+    expect(alLeer).toHaveBeenCalledWith(acompanamientoDe('cansado').lectura);
+  });
+});
+
 describe('lo que se deja a medias', () => {
-  const NOTA = 'Ha sido una semana larga.';
+  const NOTA = NOTA_DE_PRUEBA;
   const MANANA = '2026-08-04';
   const { borradores, salida } = es;
   const aMedias = () => sincronizacion.almacen.listarBorradores();
-  const pulsar = async (nombre: string) =>
-    void fireEvent.press(await screen.findByRole('button', { name: nombre }));
   const escribir = async (texto: string) =>
-    void fireEvent.changeText(await screen.findByLabelText(/contar por qué/), texto);
+    void fireEvent.changeText(await screen.findByLabelText(es.pulso.campoNota), texto);
   const escrito = async (): Promise<string> =>
-    (await screen.findByLabelText(/contar por qué/)).props.value;
-  const elegido = (nombre: string): boolean | undefined =>
-    screen.getByRole('button', { name: nombre }).props.accessibilityState?.selected;
+    (await screen.findByLabelText(es.pulso.campoNota)).props.value;
   /** El sistema cierra la aplicación con algo escrito y sin guardar. */
   const dejar = async (): Promise<void> => {
     screen.unmount();
     await waitFor(async () => expect(await aMedias()).toHaveLength(1));
   };
   const responder = async (estado: string, nota: string): Promise<void> => {
-    await pulsar(estado);
+    await elegir(estado);
     await escribir(nota);
     await pulsar('Guardar');
-    await screen.findByText('Hoy dijiste que estás así:');
+    await screen.findByRole('button', { name: 'Cambiar mi respuesta' });
   };
 
   it('vuelve entero ese mismo día, y al guardarlo deja de estar a medias', async () => {
     montar();
-    await pulsar('Triste');
+    await elegir('Tristeza');
     await escribir(NOTA);
     await dejar();
     expect(JSON.stringify(await aMedias())).not.toMatch(/semana|triste/);
@@ -275,16 +285,16 @@ describe('lo que se deja a medias', () => {
     montar();
     expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
     expect(await escrito()).toBe(NOTA);
-    expect(elegido('Triste')).toBe(true);
+    expect(elegido('Tristeza')).toBe(true);
     await pulsar('Guardar');
 
-    expect(await screen.findByText('Hoy dijiste que estás así:')).toBeTruthy();
+    expect(await seRespondio('triste')).toBeTruthy();
     await waitFor(async () => expect(await aMedias()).toEqual([]));
   });
 
   it('tocar un estado y marcharse no deja nada que terminar', async () => {
     montar();
-    await pulsar('Triste');
+    await elegir('Tristeza');
     await escribir('  '.trim());
     screen.unmount();
 
@@ -305,7 +315,7 @@ describe('lo que se deja a medias', () => {
 
   it('y si se quiere terminar, se guarda en su día, diciendo cuál es', async () => {
     montar();
-    await pulsar('Triste');
+    await elegir('Tristeza');
     await escribir(NOTA);
     await dejar();
 
@@ -317,9 +327,9 @@ describe('lo que se deja a medias', () => {
     expect(await escrito()).toBe(NOTA);
     await pulsar('Guardar');
 
-    expect(await screen.findByText('Ese día dijiste que estabas así:')).toBeTruthy();
+    expect(await screen.findByText(es.pulso.eseDia.triste)).toBeTruthy();
     expect(screen.getByText('3 de agosto de 2026')).toBeTruthy();
-    expect(screen.queryByText('Hoy dijiste que estás así:')).toBeNull();
+    expect(screen.queryByText(es.pulso.hoy.triste)).toBeNull();
     const pulsos = await sincronizacion.almacen.listar('spiritual_pulses');
     expect(pulsos.map(({ metadatos }) => metadatos.pulse_date)).toEqual([HOY]);
     await waitFor(async () => expect(await aMedias()).toEqual([]));
@@ -327,7 +337,7 @@ describe('lo que se deja a medias', () => {
 
   it('escribiendo a medianoche, sigue siendo el día en que se empezó', async () => {
     const { rerender } = montar();
-    await pulsar('Triste');
+    await elegir('Tristeza');
     expect(screen.queryByText('3 de agosto de 2026')).toBeNull();
     await escribir(NOTA);
 
@@ -336,14 +346,14 @@ describe('lo que se deja a medias', () => {
     expect(await screen.findByText('3 de agosto de 2026')).toBeTruthy();
     expect(await escrito()).toBe(NOTA);
     await pulsar('Guardar');
-    await screen.findByText('Ese día dijiste que estabas así:');
+    await screen.findByText(es.pulso.eseDia.triste);
     const pulsos = await sincronizacion.almacen.listar('spiritual_pulses');
     expect(pulsos.map(({ metadatos }) => metadatos.pulse_date)).toEqual([HOY]);
   });
 
   it('ya guardado, al día siguiente se vuelve a preguntar', async () => {
     const { rerender } = montar();
-    await responder('Triste', NOTA);
+    await responder('Tristeza', NOTA);
 
     rerender(elDia(MANANA));
 
@@ -353,7 +363,7 @@ describe('lo que se deja a medias', () => {
 
   it('seguir con algo ya respondido abre lo que se estaba cambiando', async () => {
     montar();
-    await responder('Triste', NOTA);
+    await responder('Tristeza', NOTA);
     await pulsar('Cambiar mi respuesta');
     await escribir('Y hoy un poco mejor.');
     await dejar();
@@ -361,9 +371,9 @@ describe('lo que se deja a medias', () => {
     montar(HOY, { clave: HOY });
 
     expect(await escrito()).toBe('Y hoy un poco mejor.');
-    await pulsar('Volver');
+    await pulsar('Cerrar');
     await pulsar(salida.salir);
-    expect(await screen.findByText('Hoy dijiste que estás así:')).toBeTruthy();
+    expect(await seRespondio('triste')).toBeTruthy();
     await waitFor(async () => expect(await aMedias()).toEqual([]));
     await pulsar('Cambiar mi respuesta');
     expect(await escrito()).toBe(NOTA);
@@ -371,7 +381,7 @@ describe('lo que se deja a medias', () => {
 
   it('si no se pudo guardar, la copia se queda', async () => {
     montar();
-    await pulsar('Triste');
+    await elegir('Tristeza');
     await escribir(NOTA);
     await dejar();
     montar();
@@ -394,7 +404,7 @@ describe('lo que se deja a medias', () => {
       return { remove: () => oyentes.delete(oyente) };
     });
     montar();
-    await responder('Triste', 'Lo primero.');
+    await responder('Tristeza', 'Lo primero.');
     await pulsar('Cambiar mi respuesta');
     await escribir(NOTA);
     await dejar();
@@ -407,18 +417,18 @@ describe('lo que se deja a medias', () => {
 
     montar(HOY, { clave: HOY });
     expect(await screen.findByText(NOTA)).toBeTruthy();
-    expect(screen.queryByLabelText(/contar por qué/)).toBeNull();
+    expect(screen.queryByLabelText(es.pulso.campoNota)).toBeNull();
 
     // Salir no pregunta por algo que no se puede guardar, y no lo pierde.
-    await pulsar('Volver');
+    await pulsar('Cerrar');
     expect(screen.queryByText(salida.titulo)).toBeNull();
     await pulsar('Cambiar mi respuesta');
     expect(await screen.findByText(NOTA)).toBeTruthy();
 
     // Responder otra cosa ni lo mete donde no cabe ni lo borra.
-    await pulsar('En paz');
+    await elegir('Paz');
     await pulsar('Guardar');
-    await screen.findByText('Hoy dijiste que estás así:');
+    await seRespondio('enPaz');
     expect(await aMedias()).toHaveLength(1);
     await pulsar('Cambiar mi respuesta');
 
@@ -435,13 +445,13 @@ describe('lo que ve el servidor', () => {
   it('el estado sí, el porqué no', async () => {
     montar();
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Ansioso' }));
+    await elegir('Ansiedad');
     fireEvent.changeText(
-      screen.getByLabelText('¿Quieres contar por qué? (opcional)'),
+      screen.getByLabelText(es.pulso.campoNota),
       'Mañana dan los resultados de mi madre.',
     );
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    await screen.findByText('Hoy dijiste que estás así:');
+    await pulsar('Guardar');
+    await seRespondio('ansioso');
 
     await sincronizacion.motor.sincronizar();
 
@@ -456,9 +466,9 @@ describe('lo que ve el servidor', () => {
 
   it('no se guarda nada que permita contar rachas', async () => {
     montar();
-    fireEvent.press(await screen.findByRole('button', { name: 'Triste' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    await screen.findByText('Hoy dijiste que estás así:');
+    await elegir('Tristeza');
+    await pulsar('Guardar');
+    await seRespondio('triste');
 
     await sincronizacion.motor.sincronizar();
 
@@ -477,7 +487,9 @@ describe('el modelo', () => {
     // el día en que alguien lo elige.
     for (const estado of ESTADOS_PULSO) {
       const acompanamiento = acompanamientoDe(estado);
-      expect(acompanamiento.claveLectura).toContain(estado);
+      // Con esto se abre el pasaje en la Biblia: sin capítulo no llevaría a ningún sitio.
+      expect(acompanamiento.lectura.capitulo).toBeGreaterThan(0);
+      expect(referenciaLegible(i18next.t, acompanamiento.lectura)).toMatch(/ \d+/);
       expect(acompanamiento.claveReflexion).toContain(estado);
       expect(acompanamiento.claveOracion).toContain(estado);
       expect(acompanamiento.claveAccion).toContain(estado);

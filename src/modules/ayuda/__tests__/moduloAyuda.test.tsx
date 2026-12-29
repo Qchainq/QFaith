@@ -1,12 +1,13 @@
 // La Ayuda: que se pueda leer entera, que lo que dice sea verdad y que escribirnos no
 // lleve nada que no se vea.
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { Linking, Share } from 'react-native';
 
 import { DIAS_DE_GRACIA } from '@modules/perfil/models/perfil';
 import { DIAS_DE_PAPELERA } from '@shared/database/tipos';
 import en from '@shared/i18n/locales/en.json';
 import es from '@shared/i18n/locales/es.json';
+import { interactivosDe } from '@shared/testing/accesibilidad';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { TEMAS } from '../models/ayuda';
@@ -53,6 +54,9 @@ describe('las preguntas', () => {
   it('están todas, por temas, y cada una se abre y se cierra', async () => {
     montar();
     expect(screen.getByRole('header', { name: titulo })).toBeTruthy();
+    // La que más se hace está contestada antes de preguntarla.
+    expect(screen.getByText(preguntas.quienLee.respuesta)).toBeTruthy();
+    await pulsar(preguntas.quienLee.pregunta);
     for (const { id, preguntas: suyas } of TEMAS) {
       expect(screen.getByText(temas[id])).toBeTruthy();
       for (const una of suyas) {
@@ -97,6 +101,41 @@ describe('las preguntas', () => {
     // Y los plazos son los que se aplican.
     expect(ayuda.preguntas.borrado.respuesta).toContain(` ${DIAS_DE_PAPELERA} `);
     expect(ayuda.preguntas.eliminar.respuesta).toContain(` ${DIAS_DE_GRACIA} `);
+  });
+});
+
+describe('hablar con alguien ahora', () => {
+  const { ahora } = es.ayuda;
+  let compartir: jest.SpyInstance;
+  beforeEach(() => {
+    compartir = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+  });
+
+  it('es lo primero, y dice antes que nada qué hacer si hay peligro', async () => {
+    montar();
+    expect(interactivosDe(screen.UNSAFE_root).map(({ nombre }) => nombre)[1]).toBe(ahora.titulo);
+    await pulsar(ahora.titulo);
+    const [primero, segundo] = [ahora.peligro.titulo, ahora.persona.titulo].map((cual) =>
+      JSON.stringify(screen.toJSON()).indexOf(cual),
+    );
+    expect(primero).toBeGreaterThan(0);
+    expect(segundo).toBeGreaterThan(primero ?? 0);
+    // Aquí no hay nadie al otro lado, y no se deja creer que sí.
+    expect(screen.getByText(ahora.nadieLee)).toBeTruthy();
+    await pulsar('Cerrar');
+    expect(screen.queryByText(ahora.nadieLee)).toBeNull();
+  });
+
+  it('abre un mensaje ya empezado, y si no se puede dice qué hacer', async () => {
+    montar();
+    await pulsar(ahora.titulo);
+    await pulsar(ahora.escribir);
+    expect(compartir).toHaveBeenCalledWith({ message: ahora.mensaje });
+    expect(screen.queryByText(ahora.sinEscribir)).toBeNull();
+
+    compartir.mockRejectedValue(new Error('sin menú'));
+    await pulsar(ahora.escribir);
+    expect(await screen.findByText(ahora.sinEscribir)).toBeTruthy();
   });
 });
 

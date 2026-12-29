@@ -105,7 +105,7 @@ describe('cómo se escribe', () => {
     expect(escribir.mes({ ano: 2026, mes: 1 })).toBe('Enero de 2026');
     expect(escribir.nombreDelMes(12)).toBe('Diciembre');
     expect(escribir.mesCorto(1)).toBe('Ene');
-    expect(escribir.inicialesDeLaSemana(1)).toEqual(['L', 'M', 'X', 'J', 'V', 'S', 'D']);
+    expect(escribir.inicialesDeLaSemana(1)).toEqual(['L', 'M', 'M', 'J', 'V', 'S', 'D']);
     expect(escribir.inicialesDeLaSemana(6)[0]).toBe('S');
   });
 

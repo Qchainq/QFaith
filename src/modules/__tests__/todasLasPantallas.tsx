@@ -1,0 +1,159 @@
+// Las pantallas de la aplicación, para las pruebas que las recorren todas.
+//
+// En un solo sitio: con una lista en cada prueba, la que se olvida de una
+// pantalla nueva sigue en verde sin haberla mirado.
+import { screen, waitFor } from '@testing-library/react-native';
+
+import { AgendaContenedor } from '@modules/agenda/screens/AgendaContenedor';
+import { CambiarCorreoContenedor } from '@modules/autenticacion/screens/CambiarCorreoContenedor';
+import { PantallaCambiarContrasena } from '@modules/autenticacion/screens/PantallaCambiarContrasena';
+import { AyudaContenedor } from '@modules/ayuda/screens/AyudaContenedor';
+import { BibliaContenedor } from '@modules/biblia/screens/BibliaContenedor';
+import { BibliotecaContenedor } from '@modules/biblioteca-vida/screens/BibliotecaContenedor';
+import { BusquedaContenedor } from '@modules/busqueda/screens/BusquedaContenedor';
+import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
+import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContenedor';
+import { HabitosContenedor } from '@modules/habitos/screens/HabitosContenedor';
+import { IaContenedor } from '@modules/ia/screens/IaContenedor';
+import { CompartirContenedor } from '@modules/iglesia/screens/CompartirContenedor';
+import { IglesiaContenedor } from '@modules/iglesia/screens/IglesiaContenedor';
+import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
+import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
+import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
+import { OracionContenedor } from '@modules/oracion/screens/OracionContenedor';
+import { PapeleraContenedor } from '@modules/papelera/screens/PapeleraContenedor';
+import { PerfilContenedor } from '@modules/perfil/screens/PerfilContenedor';
+import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
+import { ProgresoContenedor } from '@modules/progreso/screens/ProgresoContenedor';
+import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
+import { SermonesContenedor } from '@modules/sermones/screens/SermonesContenedor';
+import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
+import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import { PorDecidirContenedor } from '@modules/sincronizacion/screens/PorDecidirContenedor';
+import { SuscripcionContenedor } from '@modules/suscripcion/screens/SuscripcionContenedor';
+import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
+import { notificacionesNoDisponibles } from '@shared/services/notificaciones/puertoNotificaciones';
+import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
+import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import { ACCIONES_DEL_PERFIL } from '@shared/testing/accionesDelPerfil';
+import { crearIglesiaEnMemoria } from '@shared/testing/iglesiaEnMemoria';
+import { renderizar } from '@shared/testing/renderizar';
+
+const nada = (): undefined => undefined;
+
+/** Con todo lo que puede llegar a haber en pantalla. */
+const unaIglesia = crearIglesiaEnMemoria();
+unaIglesia.entra('usuario-1', 'Marta', 'leader');
+unaIglesia.entra('usuario-2', 'Ana');
+unaIglesia.grupo('g1', 'Jóvenes', 'usuario-1', 'usuario-2');
+unaIglesia.datos.mentorias.push({
+  id: 'm1',
+  mentor_user_id: 'usuario-1',
+  mentee_user_id: 'usuario-2',
+  status: 'pending',
+});
+const enUnaIglesia = () => {
+  const { iglesia, comparticion } = unaIglesia.para('usuario-1');
+  return { repositorio: iglesia, comparticion };
+};
+
+/** Todas las que una persona puede abrir. */
+export const PANTALLAS = [
+  [
+    'Inicio',
+    () => (
+      <InicioContenedor
+        alAbrir={nada}
+        alAbrirPulso={nada}
+        alBuscar={nada}
+        alAbrirPorDecidir={nada}
+        alAbrirDelDia={nada}
+        alVerAgenda={nada}
+        alSeguir={nada}
+        alLeer={nada}
+        alAbrirPerfil={nada}
+      />
+    ),
+  ],
+  [
+    'Agenda',
+    () => <AgendaContenedor porSeguir={undefined} alRegresar={nada} alAbrirFuera={nada} />,
+  ],
+  ['Búsqueda', () => <BusquedaContenedor alAbrir={nada} />],
+  ['Diario', DiarioContenedor],
+  ['Oración', OracionContenedor],
+  ['Hábitos', HabitosContenedor],
+  ['Biblia', BibliaContenedor],
+  ['Biblioteca de vida', BibliotecaContenedor],
+  ['Memorial', MemorialContenedor],
+  ['Acompañante', IaContenedor],
+  ['Iglesia, dentro', () => <IglesiaContenedor {...enUnaIglesia()} />],
+  [
+    'Compartir',
+    () => (
+      <CompartirContenedor
+        peticion={{ id: 'p1', titulo: 'Por el viaje', detalle: 'De Ana.', personas: ['Ana'] }}
+        alVolver={nada}
+        {...enUnaIglesia()}
+      />
+    ),
+  ],
+  ['Iglesia', IglesiaContenedor],
+  ['Sermones', SermonesContenedor],
+  ['Pulso', () => <PulsoContenedor alLeer={nada} />],
+  ['Planes', PlanesContenedor],
+  ['Perfil', () => <PerfilContenedor {...ACCIONES_DEL_PERFIL} />],
+  [
+    'Cambiar la contraseña',
+    () => (
+      <PantallaCambiarContrasena
+        correo="ana@ejemplo.invalid"
+        alCambiar={async () => 'hecho'}
+        alVolver={nada}
+      />
+    ),
+  ],
+  [
+    'Cambiar el correo',
+    () => <CambiarCorreoContenedor acciones={ACCIONES_DEL_PERFIL.cambioDeCorreo} alVolver={nada} />,
+  ],
+  ['Por decidir', () => <PorDecidirContenedor alVolver={nada} />],
+  ['Papelera', () => <PapeleraContenedor alVolver={nada} />],
+  ['Exportar', () => <ExportarContenedor alVolver={nada} />],
+  ['Progreso', () => <ProgresoContenedor alAbrir={nada} alVolver={nada} />],
+  ['Suscripción', () => <SuscripcionContenedor alVolver={nada} />],
+  ['Ayuda', () => <AyudaContenedor correo="ayuda@ejemplo.invalid" alVolver={nada} />],
+] as const;
+
+const avisos = crearServicioNotificaciones(notificacionesNoDisponibles);
+
+export type UnaPantalla = (typeof PANTALLAS)[number][1];
+
+/** Lo que dice dónde se está. En Buscar no hay más título que el propio campo. */
+export const titulos = () => [
+  ...screen.queryAllByRole('header'),
+  ...screen.queryAllByRole('search'),
+];
+
+/** La monta y espera a que enseñe algo: hasta entonces no hay nada que mirar. */
+export async function montarPantalla(Componente: UnaPantalla) {
+  const sincronizacion = crearSincronizacionDePrueba({
+    almacen: crearAlmacenEnMemoria(),
+    usuarioId: 'usuario-1',
+    remoto: crearServidorEnMemoria(),
+  });
+  const montada = renderizar(
+    <ProveedorSincronizacion
+      usuarioId="usuario-1"
+      dispositivoId="dispositivo-1"
+      construir={async () => sincronizacion}
+      sincronizarEnSegundoPlano={false}
+    >
+      <ProveedorNotificaciones servicio={avisos}>
+        <Componente />
+      </ProveedorNotificaciones>
+    </ProveedorSincronizacion>,
+  );
+  await waitFor(() => expect(titulos()).not.toHaveLength(0));
+  return montada;
+}

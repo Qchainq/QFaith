@@ -75,6 +75,7 @@ export function crearServidorEnMemoria(
         sobreRemoto: existente.sobre,
         metadatosRemotos: existente.metadatos,
         eliminadoRemotoEn: existente.eliminadoEn,
+        actualizadoRemotoEn: existente.actualizadoEn,
       };
     }
 

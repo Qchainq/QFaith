@@ -30,11 +30,13 @@ export function FilaHallada({
   alAbrir,
 }: PropsFilaHallada) {
   const tema = useTema();
-  const detalle = [trozos.map(({ texto }) => texto).join(''), donde ?? ''].filter(
-    (parte) => parte !== '',
-  );
+  const detalle = [trozos.map(({ texto }) => texto).join(''), donde ?? '']
+    .filter((parte) => parte !== '')
+    .join('. ')
+    // Lo escrito puede traer ya su punto.
+    .replace(/([.!?…])\. /u, '$1 ');
   return (
-    <Pulsable onPress={alAbrir} accessibilityLabel={titulo} accessibilityHint={detalle.join('. ')}>
+    <Pulsable onPress={alAbrir} accessibilityLabel={titulo} accessibilityHint={detalle}>
       <View style={{ paddingVertical: tema.espaciado.sm + tema.espaciado.xs, gap: 3 }}>
         <TextoHallado trozos={enTitulo} nivel="boton" />
         {trozos.length === 0 ? null : <TextoHallado trozos={trozos} />}

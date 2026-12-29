@@ -30,8 +30,10 @@ const accion = (
 const nota = (id: string, sermonId: string | null): NotaSermon => ({
   id,
   sermonId,
+  titulo: '',
   texto: id,
   destacados: [],
+  pasajes: [],
   creadaEn: '2026-08-01T00:00:00.000Z',
   actualizadaEn: '2026-08-01T00:00:00.000Z',
 });

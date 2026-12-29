@@ -1,6 +1,17 @@
 // Las pruebas corren en hora de Bogotá (jest.config.js): en UTC, el día del
 // instante y el del teléfono serían el mismo y ninguna notaría la diferencia.
-import { diaDe, diaDeLaSemanaLegible, fechaLegible, fechaYHoraLegible } from '../fechas';
+import {
+  diaDe,
+  diaDeLaSemanaEnFrase,
+  diaDeLaSemanaLegible,
+  diaDesdeHoy,
+  diaYMesCorto,
+  fechaBreve,
+  fechaLegible,
+  fechaYHoraLegible,
+  mesCorto,
+  nombreDelDia,
+} from '../fechas';
 
 describe('diaDe', () => {
   it('un día elegido es el mismo en cualquier parte', () => {
@@ -37,6 +48,12 @@ describe('diaDeLaSemanaLegible', () => {
   it('encabeza una línea, así que empieza en mayúscula', () => {
     expect(diaDeLaSemanaLegible('2026-12-27', 'es')).toBe('Domingo, 27 de diciembre');
     expect(diaDeLaSemanaLegible('2026-12-27', 'en')).toBe('Sunday, December 27');
+    expect(nombreDelDia('2026-12-27', 'es')).toBe('Domingo');
+  });
+
+  it('dentro de una frase, en minúscula, menos en inglés', () => {
+    expect(diaDeLaSemanaEnFrase('2026-12-27', 'es')).toBe('domingo, 27 de diciembre');
+    expect(diaDeLaSemanaEnFrase('2026-12-27', 'en')).toBe('Sunday, December 27');
   });
 });
 
@@ -50,5 +67,29 @@ describe('fechaYHoraLegible', () => {
 
   it('lo que no entiende lo enseña tal cual', () => {
     expect(fechaYHoraLegible('ayer', 'es')).toBe('ayer');
+  });
+});
+
+describe('donde cabe poco', () => {
+  const HOY = '2026-12-29';
+
+  it('el año solo se dice si es otro', () => {
+    expect(fechaBreve('2026-12-27', 'es', HOY)).toBe('27 de diciembre');
+    expect(fechaBreve('2025-12-27', 'es', HOY)).toBe('27 dic 2025');
+    expect(mesCorto('2026-12-27', 'es', HOY)).toBe('dic');
+    expect(mesCorto('2025-12-27', 'es', HOY)).toBe('dic 2025');
+    expect(diaYMesCorto('2026-11-30', 'es')).toBe('30 nov');
+  });
+
+  it.each([
+    ['2026-12-29', { cual: 'hoy' }],
+    ['2026-12-30', { cual: 'manana' }],
+    ['2026-12-28', { cual: 'ayer' }],
+    ['2027-01-04', { cual: 'otro', escrito: 'lunes' }],
+    // Dentro de siete días es martes otra vez: su nombre a secas sería el de hoy.
+    ['2027-01-05', { cual: 'otro', escrito: '5 ene 2027' }],
+    ['2026-12-20', { cual: 'otro', escrito: '20 de diciembre' }],
+  ])('%s, visto desde hoy', (dia, visto) => {
+    expect(diaDesdeHoy(dia, 'es', HOY)).toEqual(visto);
   });
 });

@@ -13,9 +13,11 @@ export interface PropsFila extends PropsRenglon {
   /** Un aspa al final, para quitarla de donde está. */
   readonly quitar?: { readonly nombre: string; readonly alPulsar: () => void };
   readonly deshabilitada?: boolean;
+  /** En una lista para elegir una: si es la que está puesta. */
+  readonly elegida?: boolean;
 }
 
-export function Fila({ alPulsar, quitar, deshabilitada = false, ...renglon }: PropsFila) {
+export function Fila({ alPulsar, quitar, deshabilitada = false, elegida, ...renglon }: PropsFila) {
   const tema = useTema();
   const cuerpo =
     alPulsar === undefined ? (
@@ -27,7 +29,10 @@ export function Fila({ alPulsar, quitar, deshabilitada = false, ...renglon }: Pr
         onPress={alPulsar}
         disabled={deshabilitada}
         accessibilityLabel={renglon.titulo}
-        accessibilityState={{ disabled: deshabilitada }}
+        accessibilityState={{
+          disabled: deshabilitada,
+          ...(elegida === undefined ? {} : { selected: elegida }),
+        }}
         // Un nombre que se tapa al leerlo entero no ayuda: el detalle va aparte.
         {...(renglon.detalle === undefined ? {} : { accessibilityHint: renglon.detalle })}
         {...(renglon.valor === undefined ? {} : { accessibilityValue: { text: renglon.valor } })}

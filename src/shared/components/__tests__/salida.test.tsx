@@ -139,14 +139,14 @@ describe('la pregunta', () => {
     escribir('Lo de hoy');
     pulsar('Volver');
 
-    expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull();
     // Cada sistema mira la suya.
     expect(screen.UNSAFE_getByType(KeyboardAvoidingView).props).toMatchObject({
       accessibilityElementsHidden: true,
       importantForAccessibility: 'no-hide-descendants',
     });
     pulsar('Seguir editando');
-    expect(screen.getByRole('button', { name: 'Guardar' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeTruthy();
   });
 
   it('se retira sola si se guarda mientras tanto, y no vuelve por su cuenta', () => {

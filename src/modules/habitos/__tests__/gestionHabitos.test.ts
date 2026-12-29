@@ -139,6 +139,15 @@ describe('resumen', () => {
     expect(resumen.ventana).toBe(30);
   });
 
+  it('de la última semana, los días en que se hizo y ninguno más', async () => {
+    const { repositorio } = repositorioFalso(['2026-08-02', '2026-07-27', '2026-07-26']);
+
+    const { ultimos } = await resumirHabito(repositorio, { habitoId: 'h', hoy: '2026-08-02' });
+
+    // El 26 de julio fue hace siete días: ya es de la semana anterior.
+    expect(ultimos).toEqual(['2026-08-02', '2026-07-27']);
+  });
+
   it('no expone en ningún campo los días no cumplidos', async () => {
     // No es una cuestión de redacción: el dato no se calcula. Una racha
     // punitiva no se puede construir a partir de este resumen.
@@ -146,7 +155,7 @@ describe('resumen', () => {
 
     const resumen = await resumirHabito(repositorio, { habitoId: 'h', hoy: '2026-08-02' });
 
-    expect(Object.keys(resumen).sort()).toEqual(['cumplidoHoy', 'cumplidos', 'ventana']);
+    expect(Object.keys(resumen).sort()).toEqual(['cumplidoHoy', 'cumplidos', 'ultimos', 'ventana']);
     expect(JSON.stringify(resumen)).not.toMatch(/fallad|perdid|racha|streak/i);
   });
 

@@ -25,10 +25,10 @@ const TEMAS: readonly (readonly [string, TemaColores])[] = [
 ];
 
 /** Colores que llevan texto encima. Un texto se lee sobre uno de estos. */
-const FONDOS = ['fondo', 'fondoElevado'] as const;
+const FONDOS = ['fondo', 'fondoElevado', 'hoja', 'ficha', 'pista', 'campo'] as const;
 
-/** Colores de texto. Todos se comprueban contra los dos fondos. */
-const TEXTOS = ['textoPrincipal', 'textoSecundario', 'textoTenue'] as const;
+/** Colores de texto. Todos se comprueban contra todos los fondos. */
+const TEXTOS = ['textoPrincipal', 'textoSecundario', 'textoTenue', 'acento'] as const;
 
 /**
  * Colores de estado. Se usan como texto —«guardado», un mensaje de error— así
@@ -82,8 +82,8 @@ describe('la fórmula', () => {
   });
 
   it('compone un color translúcido sobre su fondo', () => {
-    // El cristal del Design System es translúcido: para medir el texto que va
-    // encima hay que saber de qué color queda de verdad.
+    // La barra y las líneas son translúcidas: para medir lo que va encima hay
+    // que saber de qué color quedan de verdad.
     expect(componer('rgba(255, 255, 255, 0.5)', '#000000')).toBe('#808080');
     expect(componer('rgba(0, 0, 0, 1)', '#FFFFFF')).toBe('#000000');
   });
@@ -100,82 +100,62 @@ describe.each(TEMAS)('tema %s', (_nombre, tema) => {
     });
   });
 
-  describe('texto sobre el cristal', () => {
-    // El cristal es translúcido y se apoya en el fondo, así que el color real
-    // del texto encima no es el del token: hay que componerlo primero. Sin
-    // esto, la comprobación se haría sobre un fondo que en pantalla no existe.
-    const sobreCristal = componer(tema.cristal, tema.fondo);
-
-    it.each(TEXTOS)('%s sobre el cristal llega a 4,5:1', (texto) => {
-      expect(sobreCristal).not.toBeNull();
-      const razon = razonDeContraste(tema[texto], sobreCristal ?? '');
-      expect(razon).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
-    });
-  });
-
-  describe('el degradado de fondo', () => {
-    // El fondo cambia de tono de arriba abajo, y un texto puede caer en
-    // cualquiera de los tres. Los colores sueltos ya no bastan.
-    const pares = [...TEXTOS, 'acento'].flatMap((texto) =>
-      tema.degradadoFondo.map((fondo) => [texto as (typeof TEXTOS)[number], fondo] as const),
-    );
-
-    it.each(pares)('%s se lee sobre %s, y sobre una tarjeta encima', (texto, fondo) => {
-      expect(razonDeContraste(tema[texto], fondo)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
-      expect(
-        razonDeContraste(tema[texto], componer(tema.cristal, fondo) ?? ''),
-      ).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
-    });
-  });
-
   describe('las manchas de color', () => {
-    // Llevan texto encima —una insignia, un aviso— y van sobre una tarjeta o
-    // sobre el fondo.
-    const pares = Object.entries(tema.tintes).flatMap(([nombre, tinte]) =>
-      [...tema.degradadoFondo, componer(tema.cristal, tema.fondo) ?? ''].map(
-        (debajo) => [nombre, debajo, tinte] as const,
-      ),
-    );
-
-    it.each(pares)('la de %s se lee sobre %s', (_tinte, debajo, { fondo, color }) => {
-      expect(razonDeContraste(color, componer(fondo, debajo) ?? '')).toBeGreaterThanOrEqual(
-        MINIMOS_AA.texto,
-      );
+    it.each(Object.entries(tema.tintes))('la de %s se lee', (_tinte, { fondo, color }) => {
+      expect(razonDeContraste(color, fondo)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
     });
   });
 
-  describe('lo que va sobre azul', () => {
-    it.each(tema.degradadoBoton)('el botón se lee en la parte %s', (tramo) => {
-      expect(razonDeContraste(tema.acentoContraste, tramo)).toBeGreaterThanOrEqual(
-        MINIMOS_AA.texto,
-      );
+  describe('las cabeceras de color', () => {
+    it.each(Object.entries(tema.tonos))('la de %s se lee, y sus botones también', (_tono, tono) => {
+      for (const debajo of [tono.cabecera, tono.cristal]) {
+        for (const texto of [tono.sobre, tono.sobreSecundario]) {
+          expect(razonDeContraste(texto, debajo)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+        }
+      }
     });
 
-    it.each(tema.degradadoPortada)('la portada se lee en la parte %s', (tramo) => {
-      for (const texto of [tema.sobrePortada, tema.sobrePortadaSecundario]) {
-        expect(razonDeContraste(texto, tramo)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
-      }
-      // Lo que hay que pulsar va sobre un cristal más claro que el resto.
-      expect(
-        razonDeContraste(tema.sobrePortada, componer(tema.cristalPortada, tramo) ?? ''),
-      ).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+    it.each(Object.entries(tema.tonos))('sobre la de %s se ve la hora del teléfono', (_n, tono) => {
+      const hora = tono.barraDeEstado === 'light' ? '#FFFFFF' : '#000000';
+      expect(razonDeContraste(hora, tono.cabecera)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+    });
+  });
+
+  describe('los botones', () => {
+    const tramos = Object.entries(tema.botones).flatMap(([nombre, { degradado, texto }]) =>
+      degradado.map((tramo) => [nombre, tramo, texto] as const),
+    );
+
+    it.each(tramos)('el %s se lee en la parte %s', (_nombre, tramo, texto) => {
+      expect(razonDeContraste(texto, tramo)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+    });
+
+    it('lo elegido, también', () => {
+      expect(razonDeContraste(tema.sobreRelleno, tema.relleno)).toBeGreaterThanOrEqual(
+        MINIMOS_AA.texto,
+      );
     });
   });
 
   it('la barra se lee aunque por debajo pase un botón azul', () => {
-    for (const debajo of [...tema.degradadoFondo, ...tema.degradadoBoton, tema.fondoElevado]) {
-      for (const cristal of [tema.cristalBarra, tema.cristalBarraNitido]) {
+    for (const debajo of [tema.fondo, tema.fondoElevado, ...tema.botones.azul.degradado]) {
+      for (const cristal of [tema.barra, tema.barraNitida]) {
         const barra = componer(cristal, debajo) ?? '';
         expect(razonDeContraste(tema.textoTenue, barra)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
-        expect(razonDeContraste(tema.acento, barra)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+        expect(razonDeContraste(tema.textoPrincipal, barra)).toBeGreaterThanOrEqual(
+          MINIMOS_AA.texto,
+        );
       }
     }
+    expect(razonDeContraste(tema.acento, tema.barraActiva)).toBeGreaterThanOrEqual(
+      MINIMOS_AA.texto,
+    );
   });
 
   it('sin desenfoque, lo que pasa por detrás de la barra no se llega a leer', () => {
     // Un título, que es lo más oscuro que puede pasar, casi no se distingue.
-    const barra = componer(tema.cristalBarraNitido, tema.fondoElevado) ?? '';
-    const titulo = componer(tema.cristalBarraNitido, tema.textoPrincipal) ?? '';
+    const barra = componer(tema.barraNitida, tema.fondoElevado) ?? '';
+    const titulo = componer(tema.barraNitida, tema.textoPrincipal) ?? '';
     expect(razonDeContraste(titulo, barra)).toBeLessThan(1.1);
   });
 
@@ -194,15 +174,25 @@ describe.each(TEMAS)('tema %s', (_nombre, tema) => {
       expect(razon).toBeGreaterThanOrEqual(MINIMOS_AA.elementoNoTextual);
     });
 
-    it('el texto sobre el acento se lee: es el botón principal', () => {
-      // Es el par más usado de la aplicación.
-      const razon = razonDeContraste(tema.acentoContraste, tema.acento);
-      expect(razon).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
-    });
+    it.each(['fondo', 'fondoElevado', 'hoja'] as const)(
+      'sobre %s se ve dónde se escribe y si un interruptor está puesto',
+      (fondo) => {
+        for (const borde of [
+          tema.campoBorde,
+          tema.doradoContorno,
+          tema.interruptor.puesto,
+          tema.interruptor.quitado,
+        ]) {
+          expect(razonDeContraste(borde, tema[fondo])).toBeGreaterThanOrEqual(
+            MINIMOS_AA.elementoNoTextual,
+          );
+        }
+      },
+    );
 
-    it('el separador se ve sobre el fondo', () => {
-      const sobreFondo = componer(tema.separador, tema.fondo);
-      const razon = razonDeContraste(sobreFondo ?? '', tema.fondo);
+    it('el separador se ve sobre una tarjeta, que es donde va', () => {
+      const sobreTarjeta = componer(tema.separador, tema.fondoElevado);
+      const razon = razonDeContraste(sobreTarjeta ?? '', tema.fondoElevado);
       // Un separador no transmite información por sí solo: 3:1 basta, y
       // exigirle 4,5 lo convertiría en una línea negra que rompe el diseño.
       expect(razon).toBeGreaterThanOrEqual(1.2);
@@ -215,8 +205,7 @@ describe.each(TEMAS)('tema %s', (_nombre, tema) => {
     const colores = Object.entries(tema.subrayados).filter(([, color]) => color !== 'transparent');
 
     it.each(colores)('el texto sigue leyéndose sobre %s', (_estilo, color) => {
-      const conSubrayado = componer(color, tema.fondo);
-      const razon = razonDeContraste(tema.textoPrincipal, conSubrayado ?? '');
+      const razon = razonDeContraste(tema.textoPrincipal, color);
       expect(razon).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
     });
 

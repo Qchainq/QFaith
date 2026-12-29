@@ -1,7 +1,7 @@
 // La búsqueda en pantalla: qué sale, qué no, y qué se envía. El cifrado, el almacén y los
 // repositorios son los de verdad; solo la red es un doble.
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import type { Traduccion, Versiculo } from '@modules/biblia/models/biblia';
 import {
@@ -148,7 +148,13 @@ const enviadas = (): unknown[] =>
   mockPeticion.mock.calls
     .filter(([{ ruta }]) => ruta === '/rpc/buscar_versiculos')
     .map(([{ cuerpo }]) => cuerpo.p_palabras);
-const buscarEnLaBiblia = () => pulsar(busqueda.biblia.buscar);
+/** Dice qué se va a buscar: «Buscar «rio» en la Biblia». */
+const BUSCAR_EN_LA_BIBLIA = /^Buscar «.*» en la Biblia$/;
+const buscarEnLaBiblia = () => pulsar(BUSCAR_EN_LA_BIBLIA);
+const UNO_SOLO = busqueda.encontrado_one.replace('{{count}}', '1');
+/** Lo que ha salido con ese nombre, en orden. */
+const salidos = (nombre: RegExp): string[] =>
+  screen.queryAllByRole('button', { name: nombre }).map(({ props }) => props.accessibilityLabel);
 
 describe('lo propio', () => {
   it('antes de escribir explica qué se busca y dónde', async () => {
@@ -166,14 +172,15 @@ describe('lo propio', () => {
     montar();
     await escribir('RIO');
 
-    expect(await screen.findByText('1 resultado')).toBeTruthy();
-    expect(screen.getByText(busqueda.grupos.diario)).toBeTruthy();
-    expect(screen.queryByText(busqueda.grupos.oracion)).toBeNull();
+    expect(await screen.findByText(UNO_SOLO)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Por el viaje' })).toBeNull();
     const fila = await boton('Junto al agua');
     expect(within(fila).getByText('río')).toBeTruthy();
-    expect(within(fila).getByText('20 de julio de 2026')).toBeTruthy();
+    expect(within(fila).getByText('Diario · 20 de julio de 2026')).toBeTruthy();
     // Quien no lo ve lo oye: por qué ha salido y de cuándo es.
-    expect(fila.props.accessibilityHint).toBe('Hoy vi el río en calma.. 20 de julio de 2026');
+    expect(fila.props.accessibilityHint).toBe(
+      'Hoy vi el río en calma. Diario · 20 de julio de 2026',
+    );
 
     fireEvent.press(fila);
     expect(alAbrir).toHaveBeenCalledWith({
@@ -188,8 +195,8 @@ describe('lo propio', () => {
     await escribirEntrada('Lo del río', 'Solo mío', '2026-07-21', true);
     montar();
     await escribir('rio');
-    expect(await screen.findByText('1 resultado')).toBeTruthy();
-    expect(screen.queryByText('Lo del río')).toBeNull();
+    expect(await screen.findByText(UNO_SOLO)).toBeTruthy();
+    expect(salidos(/río/)).toEqual(['El río']);
     expect(screen.queryByText(/no se puede abrir/)).toBeNull();
   });
 
@@ -200,36 +207,52 @@ describe('lo propio', () => {
     expect(within(await boton('Mañana')).getByText(es.biblioteca.temas.ansiedad)).toBeTruthy();
   });
 
-  it('empieza por tres, y se pueden ver más hasta que se busca otra cosa', async () => {
+  it('empieza por tres, y se puede seguir mirando en su sitio', async () => {
     for (const dia of [1, 2, 3, 4, 5]) {
       await escribirEntrada(`Paseo ${dia}`, 'El río', `2026-07-0${dia}`);
     }
+    await oracion().guardar({ titulo: 'Por el paseo', detalle: '', personas: [], categoria: null });
     montar();
     await escribir('paseo');
-    expect(await screen.findByText('5 resultados')).toBeTruthy();
-    expect(screen.getAllByText(/^Paseo \d$/).map(({ props }) => props.children)).toEqual([
-      'Paseo 5',
-      'Paseo 4',
-      'Paseo 3',
-    ]);
+    expect(await screen.findByText('6 resultados en lo tuyo')).toBeTruthy();
+    expect(salidos(/^Paseo \d$/)).toEqual(['Paseo 5', 'Paseo 4', 'Paseo 3']);
 
     await pulsar('Más en Diario');
-    expect(screen.getAllByText(/^Paseo \d$/)).toHaveLength(5);
-    expect(screen.queryByRole('button', { name: 'Más en Diario' })).toBeNull();
+    expect(salidos(/^Paseo \d$/)).toHaveLength(5);
+    expect(salidos(/^Por el paseo$/)).toEqual([]);
+    expect((await boton('Buscar solo en Diario')).props.accessibilityState).toMatchObject({
+      selected: true,
+    });
+    await pulsar('Buscar en todo');
+    expect(salidos(/^Paseo \d$/)).toHaveLength(3);
+  });
 
-    for (const vez of [1, 2, 3, 4]) {
-      await oracion().guardar({ titulo: `Río ${vez}`, detalle: '', personas: [], categoria: null });
-    }
-    screen.unmount();
+  it('en un sitio con mucho se va viendo por partes, hasta que se busca otra cosa', async () => {
+    for (let vez = 1; vez <= 25; vez += 1) await escribirEntrada(`Paseo ${vez}`, 'El río');
     montar();
+    await pulsar('Buscar solo en Diario');
     await escribir('paseo');
-    await pulsar('Más en Diario');
+    await waitFor(() => expect(salidos(/^Paseo \d+$/)).toHaveLength(20));
+    await pulsar(busqueda.verMas);
+    expect(salidos(/^Paseo \d+$/)).toHaveLength(25);
+    expect(screen.queryByRole('button', { name: busqueda.verMas })).toBeNull();
+
     await escribir('rio');
-    expect(screen.getAllByText(/^Paseo \d$/)).toHaveLength(3);
-    // Ampliar otro grupo no arrastra lo que se amplió antes.
-    await pulsar('Más en Oraciones');
-    expect(screen.getAllByText(/^Río \d$/)).toHaveLength(4);
-    expect(screen.getAllByText(/^Paseo \d$/)).toHaveLength(3);
+    await waitFor(() => expect(salidos(/^Paseo \d+$/)).toHaveLength(20));
+  });
+
+  it('si no está en ese sitio pero sí en otro, lo dice', async () => {
+    await escribirEntrada('El río', 'De siempre');
+    montar();
+    await pulsar('Buscar solo en Oración');
+    await escribir('rio');
+    expect(await screen.findByText(busqueda.nadaAqui)).toBeTruthy();
+    // La Biblia no es de ese sitio.
+    expect(screen.queryByRole('button', { name: BUSCAR_EN_LA_BIBLIA })).toBeNull();
+    await escribir('zanahoria');
+    expect(await screen.findByText(busqueda.nada)).toBeTruthy();
+    await pulsar('Buscar solo en Biblia');
+    expect(await boton(BUSCAR_EN_LA_BIBLIA)).toBeTruthy();
   });
 
   it('sin nada que enseñar lo dice con calma, y se puede borrar lo escrito', async () => {
@@ -255,7 +278,7 @@ describe('lo propio', () => {
       );
     montar();
     await escribir('rio');
-    expect(await screen.findByText('1 resultado')).toBeTruthy();
+    expect(await screen.findByText(UNO_SOLO)).toBeTruthy();
     expect(screen.getByText(/^Hay 1 cosa que no se puede abrir/)).toBeTruthy();
   });
 
@@ -272,7 +295,7 @@ describe('lo propio', () => {
 
     espia.mockRestore();
     await act(async () => void fireEvent.press(reintentar));
-    expect(await screen.findByText('1 resultado')).toBeTruthy();
+    expect(await screen.findByText(UNO_SOLO)).toBeTruthy();
   });
 });
 
@@ -297,7 +320,7 @@ describe('la Biblia', () => {
     expect(await screen.findByText(busqueda.biblia.seEnvia)).toBeTruthy();
     expect(enviadas()).toEqual([]);
 
-    await buscarEnLaBiblia();
+    await pulsar('Buscar «rio» en la Biblia');
     fireEvent.press(await boton('Juan 7:38'));
     expect(enviadas()).toEqual([['rio']]);
     expect(alAbrir).toHaveBeenCalledWith({
@@ -311,7 +334,7 @@ describe('la Biblia', () => {
     // Lo siguiente que se escriba no se envía solo.
     await escribir('rios');
     expect(screen.queryByText('Juan 7:38')).toBeNull();
-    expect(await boton(busqueda.biblia.buscar)).toBeTruthy();
+    expect(await boton(BUSCAR_EN_LA_BIBLIA)).toBeTruthy();
     expect(enviadas()).toEqual([['rio']]);
   });
 
@@ -352,7 +375,7 @@ describe('la Biblia', () => {
     await escribirEntrada('El río', 'De siempre');
     montar();
     await escribir('rio');
-    expect(await screen.findByText('1 resultado')).toBeTruthy();
+    expect(await screen.findByText(UNO_SOLO)).toBeTruthy();
     expect(screen.queryByText(busqueda.biblia.titulo)).toBeNull();
   });
 
@@ -370,7 +393,7 @@ describe('la Biblia', () => {
     });
     montar();
     await escribir('rio');
-    await boton(busqueda.biblia.buscar);
+    await boton(BUSCAR_EN_LA_BIBLIA);
     await pulsar('Juan 7:38');
     expect(alAbrir).toHaveBeenCalledWith({ a: 'registro', tipo: 'bible_notes', clave });
   });
@@ -499,7 +522,7 @@ it('en inglés, los temas y los libros se buscan por su nombre en inglés', asyn
   montar();
   const campo = await screen.findByLabelText('What you want to find');
   await act(async () => void fireEvent.changeText(campo, 'anxiety'));
-  expect(await screen.findByText('1 result')).toBeTruthy();
+  expect(await screen.findByText('1 result in what is yours')).toBeTruthy();
   await act(async () => void fireEvent.changeText(campo, 'john 3'));
   expect(await screen.findByRole('button', { name: 'John 3' })).toBeTruthy();
   screen.unmount();

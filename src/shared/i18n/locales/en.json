@@ -2388,7 +2388,7 @@
       },
       "noLlegan": {
         "pregunta": "I'm not getting my reminders",
-        "respuesta": "In your profile, open “Settings” and then “Notifications”, and check that they’re on. Your phone’s settings have to allow them too. They don’t sound during quiet hours, or once you’ve had the most you asked for in a day."
+        "respuesta": "In your profile, open “Settings” and then “Reminders”, and check that they’re on. Your phone’s settings have to allow them too. They don’t sound during quiet hours, or once you’ve had the most you asked for in a day."
       },
       "eliminar": {
         "pregunta": "How do I delete my account?",

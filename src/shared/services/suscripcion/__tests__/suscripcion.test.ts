@@ -193,8 +193,8 @@ describe('cómo se cuenta', () => {
     expect(situacionDeAcceso(entrada, AHORA)).toBe(esperado);
   });
 
-  it('siempre devuelve claves de i18n, nunca texto', () => {
-    expect(situacionDeAcceso(null).startsWith('suscripcion.')).toBe(true);
+  it('sin haber pagado nunca, lo dice sin más', () => {
+    expect(situacionDeAcceso(null)).toBe('sinSuscripcion');
   });
 });
 

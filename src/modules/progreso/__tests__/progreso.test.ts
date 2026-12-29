@@ -11,7 +11,14 @@ import { crearClaveContenido } from '@shared/services/crypto/servicioCriptografi
 import type { DominioCifrado } from '@shared/services/crypto/tipos';
 import { fingirHoy } from '@shared/testing/fingirHoy';
 
-import { contar, desdeCuando, type Hecho } from '../models/progreso';
+import {
+  contar,
+  desdeCuando,
+  diasConAlgo,
+  diasDelPeriodo,
+  type CosaHecha,
+  type Hecho,
+} from '../models/progreso';
 import { crearRepositorioProgreso } from '../repositories/repositorioProgreso';
 
 const HOY = '2026-08-15';
@@ -22,22 +29,47 @@ describe('los periodos', () => {
     expect(desdeCuando('mes', HOY)).toBe('2026-07-17');
     expect(desdeCuando('todo', HOY)).toBeNull();
   });
+
+  it('sus días van en orden, con hoy al final', () => {
+    const semana = diasDelPeriodo('semana', HOY);
+    expect([semana.length, semana[0], semana.at(-1)]).toEqual([7, desdeCuando('semana', HOY), HOY]);
+    expect(diasDelPeriodo('mes', HOY)).toHaveLength(30);
+  });
 });
 
 describe('contar', () => {
+  const hecho = (que: CosaHecha, dia: string, hora = '10'): Hecho => ({
+    que,
+    dia,
+    cuando: `${dia}T${hora}:00:00.000Z`,
+    de: null,
+  });
+  const ultimo = hecho('habitos', '2026-08-15', '18');
   const hechos: readonly Hecho[] = [
-    { que: 'diario', dia: '2026-08-15' },
-    { que: 'habitos', dia: '2026-08-08' },
-    { que: 'habitos', dia: '2026-08-09' },
-    { que: 'habitos', dia: '2026-08-15' },
+    hecho('diario', '2026-08-15'),
+    hecho('habitos', '2026-08-08'),
+    ultimo,
+    hecho('habitos', '2026-08-15'),
   ];
 
   it('entra el primer día y no el de antes', () => {
-    expect(contar(hechos, '2026-08-09')).toEqual([
-      { que: 'habitos', veces: 2 },
-      { que: 'diario', veces: 1 },
+    const veces = (desde: string | null) =>
+      contar(hechos, desde).map((cuenta) => [cuenta.que, cuenta.veces]);
+    expect(veces('2026-08-09')).toEqual([
+      ['habitos', 2],
+      ['diario', 1],
     ]);
-    expect(contar(hechos, null)[0]).toEqual({ que: 'habitos', veces: 3 });
+    expect(veces('2026-08-08')[0]).toEqual(['habitos', 3]);
+    expect(veces(null)[0]).toEqual(['habitos', 3]);
+  });
+
+  it('de cada cosa se enseña la última, también entre las de un mismo día', () => {
+    expect(contar(hechos, null)[0]?.ultimo).toBe(ultimo);
+  });
+
+  it('un día con algo cuenta una vez, sean cuantas sean', () => {
+    expect([...diasConAlgo(hechos, '2026-08-09')]).toEqual(['2026-08-15']);
+    expect(diasConAlgo(hechos, null).size).toBe(2);
   });
 
   it('lo que no se ha hecho no se nombra', () => {
@@ -112,7 +144,12 @@ describe('de dónde sale', () => {
       etiquetas: [],
       fecha: '2026-08-15',
     });
-    const { id: notaId } = await sermones.guardarNota({ texto: 'N', destacados: [] });
+    const { id: notaId } = await sermones.guardarNota({
+      titulo: '',
+      pasajes: [],
+      texto: 'N',
+      destacados: [],
+    });
     const { id: hecha } = await sermones.guardarAccion({ notaId, texto: 'A', fechaLimite: null });
     await sermones.guardarAccion({ notaId, texto: 'B', fechaLimite: null });
     await sermones.alternarHecha(hecha, new Date().toISOString());

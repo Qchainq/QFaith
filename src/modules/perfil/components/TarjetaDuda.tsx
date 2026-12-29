@@ -1,6 +1,7 @@
 // Un dato de la cuenta que cambió en dos dispositivos: los dos valores y elegir.
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { useHoraLegible } from '@shared/i18n/useHoraLegible';
 
 import { Boton } from '@shared/components/Boton';
 import type { NombreIcono } from '@shared/components/Icono';
@@ -23,6 +24,7 @@ import { plazoEnPalabras } from '../screens/plazoEnPalabras';
 function describir(
   columna: string,
   t: TFunction,
+  horaLegible: (hora: string) => string,
 ): { readonly nombre: string; readonly leer: (valor: ValorDeColumna) => string } {
   const talCual = (valor: ValorDeColumna): string =>
     valor === null ? t('porDecidir.cuenta.sinRellenar') : String(valor);
@@ -56,7 +58,10 @@ function describir(
         leer: (valor) => plazoEnPalabras(Number(valor), t),
       };
     case 'quiet_from_minute':
-      return { nombre: t('perfil.ajustes.silencioDesde'), leer: (valor) => aHora(Number(valor)) };
+      return {
+        nombre: t('perfil.ajustes.silencioDesde'),
+        leer: (valor) => horaLegible(aHora(Number(valor))),
+      };
     case 'max_spiritual_per_day':
       return {
         nombre: t('perfil.ajustes.maxDiarios'),
@@ -76,7 +81,7 @@ export interface PropsTarjetaDuda {
 
 export function TarjetaDuda({ duda, guardando, alElegir }: PropsTarjetaDuda) {
   const { t } = useTranslation();
-  const { nombre, leer } = describir(duda.columna, t);
+  const { nombre, leer } = describir(duda.columna, t, useHoraLegible());
 
   const opcion = (eleccion: 'aqui' | 'alli', icono: NombreIcono, valor: string) => (
     <Renglon

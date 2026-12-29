@@ -246,12 +246,18 @@ describe('cuando la escritura no afecta a ninguna fila', () => {
     expect(resultado).toEqual({ estado: 'ausente', id: ENTIDAD });
   });
 
-  it('el conflicto dice si la otra versión está borrada', async () => {
+  it('el conflicto dice si la otra versión está borrada, y de cuándo es', async () => {
     const { puerto } = crearPuerto([
       { estado: 200, cuerpo: [] },
       {
         estado: 200,
-        cuerpo: [filaRemota({ version: 9, deleted_at: '2026-08-01T00:00:00+00:00' })],
+        cuerpo: [
+          filaRemota({
+            version: 9,
+            updated_at: '2026-08-01T10:00:00+00:00',
+            deleted_at: '2026-08-01T00:00:00+00:00',
+          }),
+        ],
       },
     ]);
 
@@ -262,6 +268,7 @@ describe('cuando la escritura no afecta a ninguna fila', () => {
       revisionRemota: 17,
       versionRemota: 9,
       eliminadoRemotoEn: '2026-08-01T00:00:00+00:00',
+      actualizadoRemotoEn: '2026-08-01T10:00:00.000Z',
     });
   });
 

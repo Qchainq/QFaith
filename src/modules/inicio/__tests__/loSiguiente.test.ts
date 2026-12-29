@@ -2,7 +2,8 @@
 import type { Renglon } from '@modules/agenda/models/renglon';
 import { inicializarI18n } from '@shared/i18n';
 
-import { cuantoFalta, siguienteDe } from '../use-cases/loSiguiente';
+import { horaDelCielo } from '../use-cases/horaDelCielo';
+import { cuantoFalta, loDeHoy, siguienteDe } from '../use-cases/loSiguiente';
 
 const t = inicializarI18n().getFixedT('es');
 const a = (hora: string): Date => new Date(`2026-12-29T${hora}:00`);
@@ -22,14 +23,14 @@ const renglon = (hora: string | null, cambios: Partial<Renglon> = {}): Renglon =
 
 const dicho = (hora: string, ahora: string): string | null => {
   const siguiente = siguienteDe([renglon(hora)], a(ahora));
-  return siguiente === null ? null : cuantoFalta(t, siguiente);
+  return siguiente === null ? null : cuantoFalta(t, siguiente, (cual) => `${cual} h`);
 };
 
 it.each([
-  ['10:30', '10:30', 'ahora'],
-  ['10:30', '10:29', 'en 1 minuto'],
-  ['10:30', '09:40', 'en 50 minutos'],
-  ['10:30', '09:30', 'a las 10:30'],
+  ['10:30', '10:30', 'Ahora'],
+  ['10:30', '10:29', 'En 1 minuto'],
+  ['10:30', '09:40', 'En 50 minutos'],
+  ['10:30', '09:30', 'A las 10:30 h'],
   ['10:30', '10:31', null],
 ])('lo de las %s, siendo las %s: %s', (hora, ahora, esperado) => {
   expect(dicho(hora, ahora)).toBe(esperado);
@@ -40,4 +41,55 @@ it('no es lo siguiente ni lo que no tiene hora ni lo que ya está hecho', () => 
   expect(siguienteDe([renglon(null)], ahora)).toBeNull();
   expect(siguienteDe([renglon('10:00', { de: 'habito', hecho: true })], ahora)).toBeNull();
   expect(siguienteDe([], ahora)).toBeNull();
+});
+
+describe('loDeHoy', () => {
+  const tarea = (id: string, hecho: boolean, hora: string | null = null) =>
+    renglon(hora, { id, de: 'tarea', hecho });
+
+  it('lo próximo va destacado, y no se repite debajo', () => {
+    const cafe = renglon('17:00', { id: 'cafe' });
+    const ensayo = renglon('19:00', { id: 'ensayo' });
+    const { siguiente, lista } = loDeHoy([cafe, ensayo], a('09:00'));
+    expect(siguiente?.renglon).toBe(cafe);
+    expect(lista).toEqual([ensayo]);
+  });
+
+  it('los hábitos van aparte, y no quitan el sitio a una cita', () => {
+    const caminar = renglon('10:00', { id: 'caminar', de: 'habito', hecho: false });
+    const cafe = renglon('17:00', { id: 'cafe' });
+    const { siguiente, habitos, lista } = loDeHoy([caminar, cafe], a('09:00'));
+    expect(siguiente?.renglon).toBe(cafe);
+    expect(habitos).toEqual([caminar]);
+    expect(lista).toEqual([]);
+  });
+
+  it('una cita que ya acabó se quita; la que sigue en marcha, no', () => {
+    const pasada = renglon('07:00', { id: 'pasada', horaFin: '08:00' });
+    const enMarcha = renglon('08:30', { id: 'enMarcha', horaFin: '09:30' });
+    const todoElDia = renglon(null, { id: 'todoElDia' });
+    expect(loDeHoy([pasada, enMarcha, todoElDia], a('09:00')).lista).toEqual([enMarcha, todoElDia]);
+  });
+
+  it('una tarea se queda aunque esté hecha: si no, no se podría desmarcar', () => {
+    const hecha = tarea('hecha', true, '07:00');
+    expect(loDeHoy([hecha], a('09:00')).lista).toEqual([hecha]);
+  });
+
+  it('aquí caben pocas: enteras están en la agenda', () => {
+    const muchas = ['1', '2', '3', '4', '5'].map((id) => tarea(id, false));
+    expect(loDeHoy(muchas, a('09:00')).lista.map(({ id }) => id)).toEqual(['1', '2', '3']);
+  });
+});
+
+it.each([
+  ['04:59', 'noche'],
+  ['05:00', 'amanecer'],
+  ['10:00', 'manana'],
+  ['12:00', 'mediodia'],
+  ['17:00', 'atardecer'],
+  ['19:00', 'anochecer'],
+  ['21:00', 'noche'],
+])('a las %s, el cielo es de %s', (hora, cielo) => {
+  expect(horaDelCielo(a(hora))).toBe(cielo);
 });

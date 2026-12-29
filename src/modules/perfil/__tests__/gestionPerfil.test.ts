@@ -46,6 +46,7 @@ const PERFIL: FilaPerfil = {
 const AJUSTES: FilaAjustes = {
   user_id: 'usuario-1',
   theme: 'dark',
+  font_scale: 1,
   notifications_enabled: true,
   analytics_enabled: false,
   biometric_lock_enabled: false,
@@ -130,8 +131,8 @@ describe('guardar el perfil', () => {
   });
 
   it('solo se apunta lo que cambia, y escribirlo de otra forma no es cambiarlo', async () => {
-    await expect(guardar({ zonaHoraria: 'UTC', pais: 'es', nombre: ' Ana ' })).resolves.toEqual({
-      timezone: 'UTC',
+    await expect(guardar({ anoNacimiento: 1991, pais: 'es', nombre: ' Ana ' })).resolves.toEqual({
+      birth_year: 1991,
     });
   });
 
@@ -141,25 +142,25 @@ describe('guardar el perfil', () => {
   });
 
   it('un campo sin tocar que cambió en otro dispositivo no vuelve atrás', async () => {
-    // Se abrió el formulario y, mientras se rellenaba, llegó otra zona horaria.
+    // Se abrió el formulario y, mientras se rellenaba, llegó otro país.
     const { cuenta, cambios } = await enElTelefono({
-      leerPerfil: async () => ({ ...PERFIL, timezone: 'America/Bogota' }),
+      leerPerfil: async () => ({ ...PERFIL, country_code: 'CO' }),
     });
     await guardarPerfil(cuenta, 'usuario-1', { ...VISTO, nombre: 'Ana María' }, VISTO);
 
     await expect(cambios('perfil')).resolves.toEqual({ display_name: 'Ana María' });
     const copia = await cuenta.perfil.leer('usuario-1');
-    expect(conCambios(copia!)).toMatchObject({ timezone: 'America/Bogota' });
+    expect(conCambios(copia!)).toMatchObject({ country_code: 'CO' });
   });
 
   it('y uno que sí se tocó se compara con lo que se veía, no con lo que llegó', async () => {
     const { cuenta } = await enElTelefono({
-      leerPerfil: async () => ({ ...PERFIL, timezone: 'America/Bogota' }),
+      leerPerfil: async () => ({ ...PERFIL, country_code: 'CO' }),
     });
-    await guardarPerfil(cuenta, 'usuario-1', { ...VISTO, zonaHoraria: 'UTC' }, VISTO);
+    await guardarPerfil(cuenta, 'usuario-1', { ...VISTO, pais: 'MX' }, VISTO);
 
     expect((await cuenta.perfil.leer('usuario-1'))?.cambios).toEqual({
-      timezone: { antes: 'Europe/Madrid', ahora: 'UTC' },
+      country_code: { antes: 'ES', ahora: 'MX' },
     });
   });
 

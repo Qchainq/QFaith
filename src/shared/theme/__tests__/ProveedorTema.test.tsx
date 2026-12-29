@@ -76,15 +76,19 @@ describe('lo que elige la persona manda sobre el sistema', () => {
 });
 
 describe('el modo oscuro se diseña aparte', () => {
-  it('no es una simple inversión: el cristal y los acentos son propios', () => {
-    expect(coloresOscuro.cristal).not.toBe(coloresClaro.cristal);
+  it('no es una simple inversión: las tarjetas, los acentos y las cabeceras son propios', () => {
+    expect(coloresOscuro.fondoElevado).not.toBe(coloresClaro.fondoElevado);
     expect(coloresOscuro.acento).not.toBe(coloresClaro.acento);
     expect(coloresOscuro.espiritual).not.toBe(coloresClaro.espiritual);
+    for (const tono of ['marino', 'azul', 'oliva', 'arcilla', 'dorado'] as const) {
+      expect(coloresOscuro.tonos[tono].cabecera).not.toBe(coloresClaro.tonos[tono].cabecera);
+    }
   });
 
-  it('las tarjetas nunca son completamente opacas en ninguno de los dos modos', () => {
-    [coloresClaro.cristal, coloresOscuro.cristal].forEach((cristal) => {
-      expect(cristal).toMatch(/rgba\(.+,\s*0?\.\d+\)$/);
+  it('solo deja ver lo de detrás la barra, que es lo que pasa por encima de algo', () => {
+    [coloresClaro, coloresOscuro].forEach((colores) => {
+      expect(colores.barra).toMatch(/^rgba/);
+      expect([colores.fondoElevado, colores.hoja, colores.campo].join()).not.toMatch(/rgba/);
     });
   });
 });

@@ -40,7 +40,7 @@ const deAndroid = android?.adaptiveIcon ?? {};
 it.each([
   ['el general', icon as string, false],
   ['el claro de iPhone', deIphone.light, false],
-  ['el oscuro de iPhone', deIphone.dark, true],
+  ['el oscuro de iPhone', deIphone.dark, false],
   ['el tintado de iPhone', deIphone.tinted, false],
   ['el dibujo de Android', deAndroid.foregroundImage as string, true],
   ['el fondo de Android', deAndroid.backgroundImage as string, false],

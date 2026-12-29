@@ -289,6 +289,7 @@ describe.each(IMPLEMENTACIONES)('almacén $nombre', ({ crear }) => {
         sobreRemoto: sobreFalso('remoto-nuevo'),
         metadatosRemotos: { is_favorite: true },
         eliminadoRemotoEn: '2026-08-01T00:00:00.000Z',
+        actualizadoRemotoEn: '2026-08-01T10:00:00.000Z',
       };
       await almacen.guardarConflicto(masReciente);
 

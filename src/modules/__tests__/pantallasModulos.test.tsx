@@ -1,5 +1,4 @@
-// Las cinco pestañas del Documento 10. En Fase 1 solo fijan la entrada de
-// cada módulo, pero conviene comprobar que cada una monta, muestra su título
+// Las pantallas de la barra, y el Perfil: cada una monta, muestra su título
 // traducido y no filtra texto sin traducir.
 import { screen } from '@testing-library/react-native';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
@@ -14,6 +13,8 @@ import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contex
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import { notificacionesNoDisponibles } from '@shared/services/notificaciones/puertoNotificaciones';
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
+import en from '@shared/i18n/locales/en.json';
+import es from '@shared/i18n/locales/es.json';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { ACCIONES_DEL_PERFIL } from '@shared/testing/accionesDelPerfil';
@@ -54,7 +55,7 @@ const PANTALLAS = [
         alAbrirPorDecidir={() => undefined}
         alAbrirDelDia={() => undefined}
         alVerAgenda={() => undefined}
-        alApuntar={() => undefined}
+        alAbrirPerfil={() => undefined}
         alSeguir={() => undefined}
         alLeer={() => undefined}
       />
@@ -64,9 +65,8 @@ const PANTALLAS = [
   },
   { Componente: PantallaBiblia, titulo: 'Biblia', tituloEn: 'Bible' },
   { Componente: PantallaOracion, titulo: 'Oración', tituloEn: 'Prayer' },
-  // La pestaña se llama «IA», pero la cabecera de la pantalla dice
-  // «Acompañante»: el nombre corto es para la barra, no para quien entra.
-  { Componente: IaContenedor, titulo: 'Acompañante', tituloEn: 'Companion' },
+  // La primera vez, antes del título, dice lo que es y lo que no.
+  { Componente: IaContenedor, titulo: es.ia.primeraVez.titulo, tituloEn: en.ia.primeraVez.titulo },
   {
     Componente: () => <PerfilContenedor {...ACCIONES_DEL_PERFIL} />,
     titulo: 'Perfil',
@@ -106,7 +106,9 @@ describe('pestañas principales', () => {
       // Una clave sin traducir se vería tal cual, con su punto separador. Se
       // busca entre el texto visible en lugar de serializar el árbol: el árbol
       // incluye ahora el proveedor, que tiene referencias circulares.
-      expect(screen.queryByText(/^(navegacion|vacios|comun|oracion|ia|perfil)\.\w+/)).toBeNull();
+      expect(
+        screen.queryByText(/^(navegacion|vacios|comun|inicio|biblia|oracion|ia|perfil)\.\w+/),
+      ).toBeNull();
       unmount();
     }
   });

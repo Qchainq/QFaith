@@ -49,6 +49,8 @@ jest.mock('@modules/perfil/hooks/usePerfil', () => ({
 
 const { agenda, salida } = es;
 const { escribir, detalle, alcance, vistas } = agenda;
+/** El del día que se mira dice además cuál es. */
+const APUNTAR = /^Apuntar algo/;
 const USUARIO = 'usuario-1';
 let servidor: ServidorEnMemoria;
 let sincronizacion: Sincronizacion;
@@ -125,7 +127,7 @@ const poner = async (campo: string, texto: string): Promise<void> => {
   await act(async () => void fireEvent.changeText(caja, texto));
 };
 const apuntar = async (frase: string): Promise<void> => {
-  await pulsar(agenda.apuntar);
+  await pulsar(APUNTAR);
   await poner(escribir.frase, frase);
   await pulsar('Guardar');
   await esperarQueSeVaya(() => screen.queryByLabelText(escribir.frase));
@@ -135,8 +137,8 @@ const elDia = (cual: string) => screen.findByText(cual);
 describe('apuntar', () => {
   it('se escribe como se diría, se ve lo entendido y se guarda en su día', async () => {
     montar();
-    expect(await screen.findByText(agenda.vacio.dia)).toBeTruthy();
-    await pulsar(agenda.apuntar);
+    expect(await screen.findByText(agenda.vacio.dia.titulo)).toBeTruthy();
+    await pulsar(APUNTAR);
     await poner(escribir.frase, 'Café con Marta mañana a las 5');
 
     expect(screen.getByRole('button', { name: 'Título: Café con Marta' })).toBeTruthy();
@@ -146,7 +148,7 @@ describe('apuntar', () => {
     await pulsar('Guardar');
 
     // Se va al día de lo que se acaba de apuntar.
-    expect(await elDia('Mañana, miércoles, 30 de diciembre')).toBeTruthy();
+    expect(await elDia('Mañana, 30 de diciembre')).toBeTruthy();
     expect(await screen.findByRole('button', { name: '17:00, Café con Marta' })).toBeTruthy();
     // Está en el teléfono sin haber pasado por la red, y sale cifrado.
     expect(servidor.filas()).toHaveLength(0);
@@ -157,7 +159,7 @@ describe('apuntar', () => {
 
   it('lo que no se entendió bien se corrige ahí mismo', async () => {
     montar();
-    await pulsar(agenda.apuntar);
+    await pulsar(APUNTAR);
     await poner(escribir.frase, 'Ensayo mañana a las 7 de la tarde');
     await pulsar(/^Hora:/);
     await poner(escribir.empieza, '20:15');
@@ -175,7 +177,7 @@ describe('apuntar', () => {
 
   it('sin título o con una hora que no existe se dice, y no se pierde lo escrito', async () => {
     montar();
-    await pulsar(agenda.apuntar);
+    await pulsar(APUNTAR);
     await pulsar('Guardar');
     expect(await screen.findByText(agenda.errores.sinTitulo)).toBeTruthy();
 
@@ -189,29 +191,46 @@ describe('apuntar', () => {
 
   it('al salir con algo escrito se pregunta, y lo que se deja no se guarda', async () => {
     montar();
-    await pulsar(agenda.apuntar);
+    await pulsar(APUNTAR);
     await poner(escribir.frase, 'Café');
-    await pulsar('Volver');
+    await pulsar('Cerrar');
     await pulsar(salida.salir);
-    expect(await screen.findByText(agenda.vacio.dia)).toBeTruthy();
-    await pulsar(agenda.apuntar);
+    expect(await screen.findByText(agenda.vacio.dia.titulo)).toBeTruthy();
+    await pulsar(APUNTAR);
     expect((await screen.findByLabelText(escribir.frase)).props.value).toBe('');
   });
 
   it('desde Tareas se apunta una tarea, sin día, y se queda en Tareas', async () => {
     montar();
     await verComo('tareas');
-    expect(await screen.findByText(agenda.vacio.tareas)).toBeTruthy();
+    expect(await screen.findByText(agenda.vacio.tareas.titulo)).toBeTruthy();
     await apuntar('Reservar el salón');
     expect(await screen.findByText(agenda.tareas.sinDia)).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: 'Reservar el salón' })).toBeTruthy();
 
-    // Lo que tiene día se queda también a la vista.
+  });
+
+  it('con día, una tarea sigue a la vista en Tareas', async () => {
+    montar();
+    await verComo('tareas');
     await apuntar('Comprar el pan mañana');
-    expect(await screen.findByText(agenda.tareas.porVenir)).toBeTruthy();
-    // Y una cita se va a su día, que en Tareas no saldría.
+    expect(await screen.findByText(agenda.tareas.masAdelante)).toBeTruthy();
+    expect(screen.getByText('Mañana')).toBeTruthy();
+  });
+
+  it('y una cita se va a su día, que en Tareas no saldría', async () => {
+    montar();
+    await verComo('tareas');
     await apuntar('Café con Marta mañana a las 5');
-    expect(await elDia('Mañana, miércoles, 30 de diciembre')).toBeTruthy();
+    expect(await elDia('Mañana, 30 de diciembre')).toBeTruthy();
+  });
+
+  it('se apunta en el día que se está mirando', async () => {
+    montar();
+    await pulsar(agenda.semanaSiguiente);
+    await pulsar(/^Apuntar algo en este día: Martes, 5 de enero$/);
+    await poner(escribir.frase, 'Café');
+    expect(screen.getByRole('button', { name: 'Día: Martes, 5 de enero' })).toBeTruthy();
   });
 });
 
@@ -246,7 +265,7 @@ describe('mirar', () => {
     await pulsar(agenda.semanaSiguiente);
     expect(await elDia('Martes, 5 de enero')).toBeTruthy();
     await pulsar(agenda.irAHoy);
-    expect(await elDia('Hoy, martes, 29 de diciembre')).toBeTruthy();
+    expect(await elDia('Hoy, 29 de diciembre')).toBeTruthy();
     expect(screen.queryByRole('button', { name: agenda.irAHoy })).toBeNull();
   });
 
@@ -263,6 +282,12 @@ describe('mirar', () => {
     expect(screen.getByText(agenda.ilegibles_one.replace('{{count}}', '1'))).toBeTruthy();
   });
 });
+
+/** Lo que no se hace cada día sale del menú. */
+const eliminar = async (): Promise<void> => {
+  await pulsar(es.comun.masOpciones);
+  await pulsar(detalle.borrar);
+};
 
 describe('una tarea', () => {
   it('se marca donde está, y se desmarca', async () => {
@@ -341,30 +366,29 @@ describe('lo que se repite', () => {
   it('al borrar se pregunta cuántas, y se puede uno arrepentir', async () => {
     montar();
     await pulsar(reunion);
-    await pulsar(detalle.borrar);
+    await eliminar();
     await screen.findByText(detalle.preguntaSerie);
     await pulsar('Cerrar');
     await esperarQueSeVaya(() => screen.queryByText(detalle.preguntaSerie));
-    await pulsar(detalle.borrar);
+    await eliminar();
     await pulsar(alcance.soloEste);
 
-    expect(await screen.findByText(agenda.vacio.dia)).toBeTruthy();
+    expect(await screen.findByText(agenda.vacio.dia.titulo)).toBeTruthy();
     await pulsar(agenda.semanaSiguiente);
     await pulsar(reunion);
-    await pulsar(detalle.borrar);
+    await eliminar();
     await pulsar(alcance.siguientes);
-    expect(await screen.findByText(agenda.vacio.dia)).toBeTruthy();
+    expect(await screen.findByText(agenda.vacio.dia.titulo)).toBeTruthy();
   });
 });
 
-it('una cita suelta se borra después de decir que va a la papelera', async () => {
-  await yaApuntado({ titulo: 'Café', fecha: '2026-12-29' });
+it('una cita suelta va a la papelera sin preguntar: de ahí se recupera', async () => {
+  const { id } = await yaApuntado({ titulo: 'Café', fecha: '2026-12-29' });
   montar();
   await pulsar('17:00, Café');
-  await pulsar(detalle.borrar);
-  expect(await screen.findByText(detalle.preguntaBorrar)).toBeTruthy();
-  await pulsar(detalle.confirmarBorrar);
-  expect(await screen.findByText(agenda.vacio.dia)).toBeTruthy();
+  await eliminar();
+  expect(await screen.findByText(agenda.vacio.dia.titulo)).toBeTruthy();
+  expect((await sincronizacion.almacen.obtener('agenda_items', id))?.eliminadoEn).not.toBeNull();
 });
 
 describe('al llegar desde otro sitio', () => {
@@ -389,13 +413,13 @@ describe('al llegar desde otro sitio', () => {
     montar({ clave: '00000000-0000-4000-8000-000000000000' });
     expect(await screen.findByText(detalle.noExiste)).toBeTruthy();
     await pulsar('Volver');
-    expect(await screen.findByText(agenda.vacio.dia)).toBeTruthy();
+    expect(await screen.findByText(agenda.vacio.dia.titulo)).toBeTruthy();
   });
 
   it('para apuntar algo nuevo, se abre ya el formulario', async () => {
     montar({ clave: 'nuevo', regresar: true });
     expect(await screen.findByLabelText(escribir.frase)).toBeTruthy();
-    await pulsar('Volver');
+    await pulsar('Cerrar');
     await waitFor(() => expect(alRegresar).toHaveBeenCalledTimes(1));
   });
 });
@@ -411,7 +435,7 @@ describe('si el aviso va a sonar, se sabe antes de guardar', () => {
   const { situacion } = es.recordatorio;
   const escribirUna = async (frase: string): Promise<void> => {
     montar();
-    await pulsar(agenda.apuntar);
+    await pulsar(APUNTAR);
     await poner(escribir.frase, frase);
   };
 

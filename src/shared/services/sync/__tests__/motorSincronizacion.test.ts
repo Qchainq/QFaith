@@ -231,6 +231,8 @@ describe('conflictos', () => {
     expect(
       descifrar({ sobre: conflicto.sobreRemoto, clave: tablet.clave, vinculo: vinculoDe(id) }),
     ).toBe('versión del móvil');
+    // Y se sabe cuándo se escribió la otra: es lo que ayuda a elegir.
+    expect(conflicto.actualizadoRemotoEn).toBe(servidor.filas()[0]?.actualizadoEn);
   });
 
   it('el usuario conserva su versión y esta llega al servidor', async () => {

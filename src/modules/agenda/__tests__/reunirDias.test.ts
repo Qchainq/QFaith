@@ -271,6 +271,7 @@ describe('las tareas', () => {
           tarea({ id: 'suelta', titulo: 'Suelta' }),
           tarea({ id: 'ayer', titulo: 'Ayer', fecha: '2026-12-28' }),
           tarea({ id: 'viernes', titulo: 'Viernes', fecha: '2027-01-01' }),
+          tarea({ id: 'hoy', titulo: 'Hoy', fecha: HOY }),
           tarea({ id: 'hecha', titulo: 'Hecha', completadaEn: '2026-12-27T10:00:00.000Z' }),
         ],
         acciones: [
@@ -282,7 +283,8 @@ describe('las tareas', () => {
       HOY,
     );
     expect(titulos(tareas.deAntes)).toEqual(['Ayer']);
-    expect(titulos(tareas.porVenir)).toEqual(['Escribir a un amigo', 'Viernes']);
+    expect(titulos(tareas.paraHoy)).toEqual(['Escribir a un amigo', 'Hoy']);
+    expect(titulos(tareas.masAdelante)).toEqual(['Viernes']);
     expect(titulos(tareas.sinDia)).toEqual(['Sin fecha', 'Suelta']);
     expect(titulos(tareas.hechas)).toEqual(['Hecha ayer', 'Hecha']);
   });
@@ -294,13 +296,13 @@ describe('las tareas', () => {
       hechas: ['2026-12-15', HOY],
       saltadas: ['2027-01-05'],
     });
-    const { deAntes, porVenir, hechas } = reunirTareas({ apuntes: [cada] }, HOY);
-    expect(porVenir.map(({ dia }) => dia)).toEqual(['2027-01-12']);
+    const { masAdelante, ...lasDemas } = reunirTareas({ apuntes: [cada] }, HOY);
+    expect(masAdelante.map(({ dia }) => dia)).toEqual(['2027-01-12']);
     // Las que no se hicieron no se amontonan.
-    expect([...deAntes, ...hechas]).toEqual([]);
+    expect(Object.values(lasDemas).flat()).toEqual([]);
 
     const acabada = { ...cada, repeticion: { ...CADA_SEMANA, hasta: HOY } };
-    expect(reunirTareas({ apuntes: [acabada] }, HOY).porVenir).toEqual([]);
+    expect(Object.values(reunirTareas({ apuntes: [acabada] }, HOY)).flat()).toEqual([]);
   });
 });
 

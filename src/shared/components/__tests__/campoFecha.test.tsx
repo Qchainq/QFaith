@@ -261,23 +261,28 @@ it('todo lo que se toca tiene nombre y sitio para el dedo', () => {
 it('hoy y el elegido no se distinguen solo por el color', () => {
   renderizar(<Campo valor="2026-12-05" />);
   abrir();
-  const borde = (name: string) =>
-    StyleSheet.flatten(boton(name).props.style as object) as { borderColor?: string };
+  /** El aro, que va dentro de lo que se toca. */
+  const conAro = (name: string): boolean =>
+    boton(name).findAll(({ props }) => {
+      const color = StyleSheet.flatten(props['style'] as object | undefined) as
+        { borderColor?: string } | undefined;
+      return color?.borderColor !== undefined && color.borderColor !== 'transparent';
+    }).length > 0;
 
-  expect(borde('Lunes, 28 de diciembre de 2026, hoy').borderColor).not.toBe('transparent');
-  expect(borde('Domingo, 27 de diciembre de 2026').borderColor).toBe('transparent');
+  expect(conAro('Lunes, 28 de diciembre de 2026, hoy')).toBe(true);
+  expect(conAro('Domingo, 27 de diciembre de 2026')).toBe(false);
   // Con hoy elegido, el aro sigue: entre varios, es lo que dice cuál es hoy.
   pulsar('Lunes, 28 de diciembre de 2026, hoy');
   abrir();
-  expect(borde('Lunes, 28 de diciembre de 2026, hoy').borderColor).not.toBe('transparent');
-  expect(borde('Sábado, 5 de diciembre de 2026').borderColor).toBe('transparent');
+  expect(conAro('Lunes, 28 de diciembre de 2026, hoy')).toBe(true);
+  expect(conAro('Sábado, 5 de diciembre de 2026')).toBe(false);
 });
 
 describe('al abrirse, se ve entero', () => {
   /** En una pantalla de 600, de la que la barra tapa 100. */
   function montar() {
     renderizar(
-      <ContextoHuecos value={{ lateral: 24, reservado: 100, accion: 0 }}>
+      <ContextoHuecos value={{ lateral: 24, reservado: 100 }}>
         <Desplazable>
           <Campo />
         </Desplazable>
@@ -328,7 +333,7 @@ describe('al abrirse, se ve entero', () => {
 
   it('dentro de un trozo, cuenta desde donde está el trozo', () => {
     renderizar(
-      <ContextoHuecos value={{ lateral: 24, reservado: 100, accion: 0 }}>
+      <ContextoHuecos value={{ lateral: 24, reservado: 100 }}>
         <Desplazable>
           <Tramo>
             <Tramo>

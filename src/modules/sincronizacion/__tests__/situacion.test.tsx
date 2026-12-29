@@ -3,11 +3,15 @@
 import { renderHook, screen } from '@testing-library/react-native';
 import { create } from 'zustand';
 
+import es from '@shared/i18n/locales/es.json';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { LineaDeSincronizacion } from '../components/LineaDeSincronizacion';
-import { useSituacionDeSincronizacion } from '../hooks/useSituacionDeSincronizacion';
+import {
+  useSituacionDeSincronizacion,
+  type SituacionDeSincronizacion,
+} from '../hooks/useSituacionDeSincronizacion';
 
 const PARTIDA = { seSabe: true, encendida: true, soloConWifi: false, hayWifi: false };
 const mockAjustes = create(() => PARTIDA);
@@ -77,7 +81,23 @@ it('con la copia apagada, o esperando a una wifi, lo dice aunque antes fuera bie
   expect(situacion()).toEqual({ en: 'apagada' });
 });
 
-it('se lee como una frase', () => {
-  renderizar(<LineaDeSincronizacion situacion={{ en: 'alDia', desde: AHORA }} />);
-  expect(screen.getByText('Sincronizado el 3 de agosto de 2026 a las 8:30')).toBeTruthy();
+describe('lo que se lee', () => {
+  const linea = (situacion: SituacionDeSincronizacion, resto: { corta?: true } = {}) =>
+    renderizar(<LineaDeSincronizacion situacion={situacion} ahora={new Date(AHORA)} {...resto} />);
+
+  it.each([
+    ['2026-08-03T13:30:00.000Z', 'Sincronizado hoy, 08:30'],
+    ['2026-08-03T04:30:00.000Z', 'Sincronizado ayer, 23:30'],
+    ['2026-08-01T13:30:00.000Z', 'Sincronizado el sábado, 08:30'],
+  ])('la última vez, como se diría', (desde, dicho) => {
+    linea({ en: 'alDia', desde });
+    expect(screen.getByText(dicho)).toBeTruthy();
+  });
+
+  it('al lado del retrato, lo mismo en menos', () => {
+    linea({ en: 'pendiente' }, { corta: true });
+    expect(screen.getByText(es.sincronizacion.corta.pendiente)).toBeTruthy();
+    linea({ en: 'pendiente' });
+    expect(screen.getByText(es.sincronizacion.pendiente)).toBeTruthy();
+  });
 });

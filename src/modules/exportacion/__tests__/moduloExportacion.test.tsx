@@ -146,12 +146,21 @@ const generar = () => pulsar('Preparar mi copia');
 const guardar = () => pulsar('Guardar en una carpeta');
 
 describe('antes de generarla', () => {
+  beforeEach(() => escribirDiario());
+
+  it('dice qué va y cuánto hay, sin abrir nada ni pedir que se identifique', async () => {
+    montar();
+
+    expect(await screen.findByLabelText('Diario: 1 entrada')).toBeTruthy();
+    expect(AutenticacionLocal.authenticateAsync).not.toHaveBeenCalled();
+  });
+
   it('avisa de que el archivo sale sin cifrar', async () => {
     // Antes, no después: quien pulsa ya sabe que va a tener toda su vida
     // espiritual junta y legible en un archivo.
     montar();
 
-    expect(await screen.findByText(/sale sin cifrar/)).toBeTruthy();
+    expect(await screen.findByText('Sale sin cifrar')).toBeTruthy();
   });
 
   it('explica que solo el teléfono puede hacerlo', async () => {
@@ -189,7 +198,7 @@ describe('lo que se lleva', () => {
     await generar();
 
     expect(await screen.findByText('Tu copia está lista.')).toBeTruthy();
-    expect(await screen.findByLabelText('Diario: 1')).toBeTruthy();
+    expect(await screen.findByLabelText('Diario: 1 entrada')).toBeTruthy();
   });
 
   it('van también su nombre y sus ajustes, con lo que cambió sin red', async () => {
@@ -274,18 +283,18 @@ describe('lo que se lleva', () => {
 
     await generar();
 
-    expect(await screen.findByLabelText('Diario: 1')).toBeTruthy();
-    expect(screen.queryByText('Hábitos: 0')).toBeNull();
+    expect(await screen.findByLabelText('Diario: 1 entrada')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Hábitos/)).toBeNull();
   });
 
   it('una cuenta vacía lo dice sin dar a entender que algo falló', async () => {
     montar();
 
-    await generar();
-
-    expect(await screen.findByText('Todavía no hay nada que llevarte.')).toBeTruthy();
-    // Y no se ofrece guardar un archivo vacío.
-    expect(screen.queryByRole('button', { name: 'Guardar en una carpeta' })).toBeNull();
+    expect(
+      await screen.findByText('Todavía no hay nada en este teléfono que puedas llevarte.'),
+    ).toBeTruthy();
+    // Y no se ofrece preparar un archivo vacío.
+    expect(screen.queryByRole('button', { name: 'Preparar mi copia' })).toBeNull();
   });
 });
 
@@ -434,7 +443,7 @@ describe('si no se pudo comprobar con el servidor', () => {
     await generar();
 
     expect(await screen.findByText(AVISO)).toBeTruthy();
-    expect(screen.getByLabelText('Diario: 1')).toBeTruthy();
+    expect(screen.getByLabelText('Diario: 1 entrada')).toBeTruthy();
   });
 
   it('también si la última vez falló', async () => {
@@ -460,19 +469,22 @@ describe('cuando no se puede preparar', () => {
   it('lo dice y deja intentarlo otra vez', async () => {
     await escribirDiario();
     const { almacen } = sincronizacion;
-    jest.spyOn(almacen, 'listar').mockRejectedValueOnce(new Error('disco'));
     montar();
+    // Lo que se enseña antes ya se ha contado.
+    await screen.findByLabelText('Diario: 1 entrada');
+    jest.spyOn(almacen, 'listar').mockRejectedValueOnce(new Error('disco'));
 
     await generar();
     expect(await screen.findByText(/No hemos podido preparar tu copia/)).toBeTruthy();
 
     await generar();
-    expect(await screen.findByLabelText('Diario: 1')).toBeTruthy();
+    expect(await screen.findByLabelText('Diario: 1 entrada')).toBeTruthy();
     expect(screen.queryByText(/No hemos podido (guardar|preparar)/)).toBeNull();
   });
 });
 
 it('siempre hay forma de volver', async () => {
+  await escribirDiario();
   montar();
   await pulsar('Volver');
   expect(alVolver).toHaveBeenCalledTimes(1);

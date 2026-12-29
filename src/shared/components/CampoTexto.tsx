@@ -73,6 +73,8 @@ export function CampoTexto({
 
       <View>
         <TextInput
+          // El lector de pantalla dice que es para buscar: esa pantalla no tiene más título.
+          {...(enPildora === 'buscar' ? { accessibilityRole: 'search' as const } : {})}
           {...resto}
           editable={!deshabilitado}
           onChangeText={(texto) => {
