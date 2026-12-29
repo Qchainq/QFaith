@@ -1,6 +1,6 @@
 // Recorrido del módulo de Sermones con el almacén, el motor y el cifrado
 // reales, y un repositorio de Iglesia inyectado para los sermones publicados.
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 
@@ -26,10 +26,11 @@ import {
 import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
-import { diaDe, fechaLegible } from '@shared/i18n/fechas';
-import { elegirDia } from '@shared/testing/calendario';
+import es from '@shared/i18n/locales/es.json';
+import { diaElegido, elegirDia } from '@shared/testing/calendario';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import type { PorSeguir } from '@shared/navigation/tipos';
+import { fingirHoy } from '@shared/testing/fingirHoy';
 import { crearIglesiaEnMemoria } from '@shared/testing/iglesiaEnMemoria';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
@@ -55,6 +56,7 @@ const AJUSTES = {
   aceptaPromocionales: false,
 };
 
+const { sermones, recordatorio } = es;
 const USUARIO = 'usuario-1';
 const SERMON: FilaSermon = {
   id: 'sermon-1',
@@ -91,6 +93,8 @@ const repositorioIglesia = (): RepositorioIglesia => {
 };
 
 beforeEach(async () => {
+  // Lunes, por la mañana en Bogotá.
+  fingirHoy('2026-08-31T14:00:00.000Z');
   bloquear();
   await olvidarDispositivo();
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
@@ -111,6 +115,7 @@ beforeEach(async () => {
     .abrirSesion({ id: USUARIO, correo: 'marta@ejemplo.invalid' }, 'dispositivo-1');
 });
 
+afterEach(() => jest.useRealTimers());
 afterAll(() => {
   useEstadoSesion.getState().cerrarSesion();
 });
@@ -119,57 +124,105 @@ afterAll(() => {
 const construir = async () => sincronizacion;
 
 const alLeer = jest.fn();
+const alBuscar = jest.fn();
 const modulo = (cambios: Partial<RepositorioIglesia> = {}, porSeguir?: PorSeguir) => (
-  <ProveedorSincronizacion usuarioId={USUARIO} dispositivoId="dispositivo-1" construir={construir}>
+  <ProveedorSincronizacion
+    usuarioId={USUARIO}
+    dispositivoId="dispositivo-1"
+    construir={construir}
+    sincronizarEnSegundoPlano={false}
+  >
     <ProveedorNotificaciones servicio={crearServicioNotificaciones(telefono.puerto)}>
       <SermonesContenedor
         repositorioIglesia={{ ...repositorioIglesia(), ...cambios }}
         porSeguir={porSeguir}
         alLeer={alLeer}
+        alBuscar={alBuscar}
       />
     </ProveedorNotificaciones>
   </ProveedorSincronizacion>
 );
+let montada: ReturnType<typeof renderizar>;
+const montar = (cambios: Partial<RepositorioIglesia> = {}) =>
+  (montada = renderizar(modulo(cambios)));
 
-const montar = (cambios: Partial<RepositorioIglesia> = {}) => renderizar(modulo(cambios));
+const boton = (name: string | RegExp) => screen.queryByRole('button', { name });
+const pulsar = async (name: string | RegExp): Promise<void> => {
+  const uno = await screen.findByRole('button', { name });
+  await act(async () => void fireEvent.press(uno));
+};
+const guardar = (): Promise<void> => pulsar('Guardar');
+const poner = async (etiqueta: string, texto: string): Promise<void> =>
+  void fireEvent.changeText(await screen.findByLabelText(etiqueta), texto);
+const enLaLista = () => screen.findByRole('header', { name: sermones.titulo });
+
+/** La suelta, sin ningún sermón detrás. */
+const anotar = async (texto: string, tema = ''): Promise<void> => {
+  await pulsar(sermones.nuevaNota);
+  await poner(sermones.campoTexto, texto);
+  if (tema !== '') await poner(sermones.campoTema, tema);
+  await guardar();
+  await enLaLista();
+};
 
 describe('la promesa del módulo', () => {
-  it('dice que la nota es privada antes de que nadie escriba', async () => {
+  it('dice que la nota es privada antes de que nadie escriba, y al escribirla', async () => {
     montar();
-
     // Es lo que permite tomar notas con libertad durante una predicación.
+    expect(await screen.findByText(sermones.descripcion)).toBeTruthy();
+    await pulsar(sermones.nuevaNota);
+    expect(await screen.findByText(sermones.soloTu)).toBeTruthy();
+  });
+
+  it('lo primero es lo propio, y sin nada escrito se dice para qué es', async () => {
+    montar({ sermones: async () => [] });
+    expect(await screen.findByText(sermones.sinSermones)).toBeTruthy();
+    expect(screen.getByText(sermones.sinNotas)).toBeTruthy();
+    expect(screen.getByText(sermones.acciones.sinAcciones)).toBeTruthy();
+    const titulos = [sermones.notasPropias, sermones.acciones.titulo, sermones.deTuIglesia];
     expect(
-      await screen.findByText('Lo que anotes aquí es tuyo. Ni el pastor que predicó puede leerlo.'),
-    ).toBeTruthy();
+      screen
+        .getAllByRole('header')
+        .map(({ props }) => props.children as string)
+        .filter((titulo) => titulos.includes(titulo)),
+    ).toEqual(titulos);
+    await pulsar(sermones.buscar);
+    expect(alBuscar).toHaveBeenCalled();
   });
 });
 
 describe('sermones publicados', () => {
-  it('muestra el que publicó la iglesia', async () => {
+  it('muestra el que publicó la iglesia, con quién y cuándo', async () => {
     montar();
-
     expect(await screen.findByText('Sobre el perdón')).toBeTruthy();
-    expect(screen.getByText(/Pablo/)).toBeTruthy();
+    expect(screen.getByText('Pablo · Domingo, 30 de agosto')).toBeTruthy();
+    expect(screen.getByText('Un recorrido por Mateo 18.')).toBeTruthy();
   });
 
-  it('se puede escribir una nota sobre él, y queda atada al sermón', async () => {
+  it('la nota que se toma de él queda atada, y desde él se vuelve a ella', async () => {
     montar();
-    await screen.findByText('Sobre el perdón');
+    await pulsar(sermones.tomarNota);
+    // Ya se sabe de qué va.
+    expect((await screen.findByLabelText(sermones.campoTema)).props.value).toBe('Sobre el perdón');
+    await poner(sermones.campoTexto, 'Tengo que hablar con mi hermano.');
+    await guardar();
 
-    // El primer botón de escribir es el del sermón; el segundo, el de notas
-    // sueltas.
-    fireEvent.press(screen.getAllByRole('button', { name: 'Escribir una nota' })[0]!);
-    fireEvent.changeText(
-      await screen.findByLabelText('¿Qué te llevas de aquí?'),
+    await pulsar(sermones.abrirNota);
+    expect((await screen.findByLabelText(sermones.campoTexto)).props.value).toBe(
       'Tengo que hablar con mi hermano.',
     );
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    const [nota] = await sincronizacion.almacen.listar('sermon_notes');
+    expect(nota?.metadatos.sermon_id).toBe('sermon-1');
+  });
 
-    await waitFor(async () =>
-      expect((await sincronizacion.almacen.listar('sermon_notes'))[0]?.metadatos.sermon_id).toBe(
-        'sermon-1',
-      ),
-    );
+  it('con otro tema, en la lista se dice también de qué sermón es', async () => {
+    montar();
+    await pulsar(sermones.tomarNota);
+    await poner(sermones.campoTema, 'Setenta veces');
+    await poner(sermones.campoTexto, 'Tengo que hablar con mi hermano.');
+    await guardar();
+    const suya = await screen.findByRole('button', { name: 'Setenta veces' });
+    expect(suya.props.accessibilityHint).toBe('Sobre el perdón · Lunes, 31 de agosto');
   });
 });
 
@@ -178,7 +231,7 @@ describe('los pasajes de un sermón', () => {
     const sermon = { ...SERMON, bible_references: ['Mateo 18:21-35', 'Todo el libro de Rut'] };
     montar({ sermones: async () => [sermon] });
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Mateo 18:21-35' }));
+    await pulsar('Mateo 18:21-35');
     expect(alLeer).toHaveBeenCalledWith({
       libro: 'MAT',
       capitulo: 18,
@@ -186,98 +239,148 @@ describe('los pasajes de un sermón', () => {
       versiculoFin: 35,
     });
     expect(screen.getByText('Todo el libro de Rut')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Todo el libro de Rut' })).toBeNull();
+    expect(boton('Todo el libro de Rut')).toBeNull();
   });
 });
 
 describe('notas sueltas', () => {
   it('se puede escribir sin que haya ningún sermón detrás', async () => {
     montar();
-    await screen.findByText('Sobre el perdón');
-
-    fireEvent.press(screen.getAllByRole('button', { name: 'Escribir una nota' })[1]!);
-    fireEvent.changeText(await screen.findByLabelText('¿Qué te llevas de aquí?'), 'Un apunte');
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-
-    expect(await screen.findByText('Un apunte')).toBeTruthy();
+    await anotar('Un apunte');
+    // Sin tema, se llama por lo que dice.
+    expect(await screen.findByRole('button', { name: 'Un apunte' })).toBeTruthy();
+    await anotar('Otro apunte', 'La espera');
+    expect(await screen.findByRole('button', { name: 'La espera' })).toBeTruthy();
   });
 
   it('una nota vacía no guarda nada y lo dice sin reprochar', async () => {
     montar();
-    await screen.findByText('Sobre el perdón');
+    await pulsar(sermones.nuevaNota);
+    await poner(sermones.campoTexto, '   ');
+    await guardar();
+    expect(await screen.findByText(sermones.errores.notaVacia)).toBeTruthy();
+  });
 
-    fireEvent.press(screen.getAllByRole('button', { name: 'Escribir una nota' })[1]!);
-    fireEvent.changeText(await screen.findByLabelText('¿Qué te llevas de aquí?'), '   ');
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+  it('se le ponen varias frases y un pasaje, y al abrirla están', async () => {
+    montar();
+    await pulsar(sermones.nuevaNota);
+    await poner(sermones.campoTexto, 'Lo de esperar');
+    // Vacía la que hay, no se ofrece otra.
+    expect(boton(sermones.otraFrase)).toBeNull();
+    await poner(sermones.campoDestacado, 'Esperar también es camino');
+    await pulsar(sermones.otraFrase);
+    const frases = () => screen.getAllByLabelText(sermones.campoDestacado);
+    fireEvent.changeText(frases()[1]!, 'No esperas a solas');
+    await pulsar(sermones.anadirPasaje);
+    await poner(es.biblia.enlazar.campo, 'Salmos 27:14');
+    await guardar();
 
-    expect(await screen.findByText('Escribe algo antes de guardar.')).toBeTruthy();
+    await pulsar('Lo de esperar');
+    await screen.findByLabelText(sermones.campoTexto);
+    expect(frases().map(({ props }) => props.value)).toEqual([
+      'Esperar también es camino',
+      'No esperas a solas',
+    ]);
+    alLeer.mockClear();
+    await pulsar('Salmo 27:14');
+    expect(alLeer).toHaveBeenCalledWith(expect.objectContaining({ libro: 'PSA', capitulo: 27 }));
+  });
+
+  it('las más recientes, y las demás si se piden', async () => {
+    montar();
+    for (let i = 1; i <= 6; i += 1) await anotar(`Apunte ${i}`);
+    await screen.findByRole('button', { name: 'Apunte 6' });
+    expect(screen.getAllByRole('button', { name: /^Apunte/ })).toHaveLength(5);
+    await pulsar(sermones.verTodas.replace('{{count}}', '6'));
+    expect(screen.getAllByRole('button', { name: /^Apunte/ })).toHaveLength(6);
   });
 });
 
 describe('lo que te propusiste', () => {
-  it('se añade, se marca y se puede desmarcar', async () => {
+  const { acciones } = sermones;
+  const LLAMAR = 'Llamar a mi hermano';
+  const casilla = (checked: boolean) => screen.findByRole('checkbox', { name: LLAMAR, checked });
+  /** Se propone algo y lo deja sin guardar. */
+  const proponerse = async (para = ''): Promise<void> => {
+    await pulsar(acciones.nueva);
+    await poner(acciones.campoTexto, LLAMAR);
+    if (para !== '') await pulsar(`${acciones.campoFecha} ${para}`);
+  };
+
+  it('se marca, y lo de hoy se queda a la vista por si fue sin querer', async () => {
     montar();
-    await screen.findByText('Sobre el perdón');
+    await proponerse();
+    await guardar();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Añadir algo que quieras hacer' }));
-    fireEvent.changeText(await screen.findByLabelText('¿Qué vas a hacer?'), 'Llamar a mi hermano');
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-
-    expect(await screen.findByText('Llamar a mi hermano')).toBeTruthy();
-
-    fireEvent.press(screen.getByRole('checkbox', { name: 'Llamar a mi hermano' }));
-    // Al marcarla desaparece de las pendientes: la lista no acumula deudas.
-    await esperarQueSeVaya(() => screen.queryByText('Llamar a mi hermano'));
-
-    // Pero está donde lo que ya se hizo, por si se marcó sin querer.
-    fireEvent.press(await screen.findByRole('button', { name: 'Ver lo que ya hiciste (1)' }));
-    fireEvent.press(screen.getByRole('checkbox', { name: 'Llamar a mi hermano', checked: true }));
-    expect(
-      await screen.findByRole('checkbox', { name: 'Llamar a mi hermano', checked: false }),
-    ).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /lo que ya hiciste/ })).toBeNull();
+    fireEvent.press(await casilla(false));
+    await casilla(true);
+    expect(await screen.findByText(acciones.hecho.hoy)).toBeTruthy();
+    fireEvent.press(await casilla(true));
+    await casilla(false);
+    await esperarQueSeVaya(() => screen.queryByText(acciones.hecho.hoy));
   });
 
-  /** Se propone algo para mañana y lo deja sin guardar. */
-  const proponerse = async (manana: string): Promise<void> => {
-    fireEvent.press(await screen.findByRole('button', { name: 'Añadir algo que quieras hacer' }));
-    fireEvent.changeText(await screen.findByLabelText('¿Qué vas a hacer?'), 'Llamar a mi hermano');
-    elegirDia('¿Para cuándo?', manana);
-  };
-  const enUnosDias = (dias: number): string =>
-    diaDe(new Date(Date.now() + dias * 24 * 60 * 60 * 1000).toISOString());
+  it('lo que se hizo hace días se recoge: la lista no acumula', async () => {
+    const primera = montar();
+    await proponerse();
+    await guardar();
+    fireEvent.press(await casilla(false));
+    await casilla(true);
+    primera.unmount();
+
+    fingirHoy('2026-09-10T14:00:00.000Z');
+    montar();
+    const verlas = acciones.verHechas_one.replace('{{count}}', '1');
+    await screen.findByRole('button', { name: verlas });
+    expect(screen.queryByRole('checkbox', { name: LLAMAR })).toBeNull();
+    await pulsar(verlas);
+    expect(await casilla(true)).toBeTruthy();
+    await pulsar(acciones.ocultarHechas);
+    expect(screen.queryByRole('checkbox', { name: LLAMAR })).toBeNull();
+  });
 
   it('se recuerda ese mismo día, y si se cambia el día cambia el aviso', async () => {
     montar();
-    await proponerse(enUnosDias(1));
-    fireEvent(screen.getByLabelText('Recordármelo'), 'valueChange', true);
-    const cuando = (dias: number): string =>
-      `Te avisaremos una sola vez: el ${fechaLegible(enUnosDias(dias), 'es')} a las 08:00.`;
-    expect(await screen.findByText(cuando(1))).toBeTruthy();
-    elegirDia('¿Para cuándo?', enUnosDias(2));
-    expect(await screen.findByText(cuando(2))).toBeTruthy();
+    await proponerse('Mañana');
+    fireEvent(screen.getByLabelText(recordatorio.titulo), 'valueChange', true);
+    expect(await screen.findByText('Mañana, 08:00')).toBeTruthy();
+    elegirDia(acciones.campoFecha, '2026-09-02');
+    expect(await screen.findByText('El miércoles, 08:00')).toBeTruthy();
     expect(telefono.telefono.preguntas).toBe(0);
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await guardar();
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Llamar a mi hermano' }));
+    await pulsar(LLAMAR);
     expect(telefono.telefono.preguntas).toBe(1);
-    expect(await screen.findByText(cuando(2))).toBeTruthy();
-    expect((await screen.findByLabelText('Recordármelo')).props.value).toBe(true);
+    expect(diaElegido(acciones.campoFecha)).toBe('2026-09-02');
+    expect((await screen.findByLabelText(recordatorio.titulo)).props.value).toBe(true);
+  });
+
+  it('se dice para cuándo es, y tocar el día puesto lo quita', async () => {
+    montar();
+    await proponerse('Mañana');
+    await guardar();
+    expect(await screen.findByText(acciones.para.manana)).toBeTruthy();
+
+    await pulsar(LLAMAR);
+    await pulsar(`${acciones.campoFecha} Mañana`);
+    await guardar();
+    await enLaLista();
+    await esperarQueSeVaya(() => screen.queryByText(acciones.para.manana));
   });
 
   it('se puede corregir y eliminar', async () => {
     montar();
-    await proponerse(enUnosDias(1));
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Llamar a mi hermano' }));
-    fireEvent.changeText(await screen.findByDisplayValue('Llamar a mi hermano'), 'Visitarle');
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await proponerse();
+    await guardar();
+    await pulsar(LLAMAR);
+    await poner(acciones.campoTexto, 'Visitarle');
+    await guardar();
 
     // La misma, y no otra al lado.
-    fireEvent.press(await screen.findByRole('button', { name: 'Visitarle' }));
-    expect(screen.queryByText('Llamar a mi hermano')).toBeNull();
-    fireEvent.press(await screen.findByRole('button', { name: 'Eliminar' }));
-    expect(await screen.findByText('No tienes nada pendiente.')).toBeTruthy();
+    await pulsar('Visitarle');
+    expect(screen.queryByText(LLAMAR)).toBeNull();
+    await pulsar(sermones.eliminar);
+    expect(await screen.findByText(acciones.sinAcciones)).toBeTruthy();
     // Va a la papelera: no se borra.
     await expect(sincronizacion.almacen.listarEliminados()).resolves.toMatchObject([
       { tipoEntidad: 'sermon_actions' },
@@ -286,68 +389,75 @@ describe('lo que te propusiste', () => {
 
   it('de lo ya hecho no se ofrece recordar nada', async () => {
     montar();
-    await proponerse(enUnosDias(1));
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    fireEvent.press(await screen.findByRole('checkbox', { name: 'Llamar a mi hermano' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Ver lo que ya hiciste (1)' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Llamar a mi hermano' }));
-    expect(await screen.findByDisplayValue('Llamar a mi hermano')).toBeTruthy();
-    expect(screen.queryByLabelText('Recordármelo')).toBeNull();
+    await proponerse();
+    await guardar();
+    fireEvent.press(await casilla(false));
+    await casilla(true);
+    await pulsar(LLAMAR);
+    expect(await screen.findByDisplayValue(LLAMAR)).toBeTruthy();
+    expect(screen.queryByLabelText(recordatorio.titulo)).toBeNull();
   });
 
   it('tocar el aviso la abre; si ya no existe, lo dice', async () => {
-    const vista = montar();
-    await proponerse(enUnosDias(1));
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    await screen.findByRole('button', { name: 'Llamar a mi hermano' });
+    montar();
+    await proponerse();
+    await guardar();
+    await screen.findByRole('button', { name: LLAMAR });
     const [guardada] = await sincronizacion.almacen.listar('sermon_actions');
 
-    vista.rerender(modulo({}, { clave: claveDeAccion(guardada!.id) }));
-    expect(await screen.findByDisplayValue('Llamar a mi hermano')).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    await act(async () => montada.rerender(modulo({}, { clave: claveDeAccion(guardada!.id) })));
+    expect(await screen.findByDisplayValue(LLAMAR)).toBeTruthy();
+    await pulsar(es.comun.cerrar);
 
-    vista.rerender(modulo({}, { clave: claveDeAccion('borrada') }));
-    expect(await screen.findByText('Eso ya no está disponible.')).toBeTruthy();
-    expect(screen.queryByLabelText('¿Qué vas a hacer?')).toBeNull();
+    await act(async () => montada.rerender(modulo({}, { clave: claveDeAccion('borrada') })));
+    expect(await screen.findByText(es.notificaciones.apertura.noExiste)).toBeTruthy();
+    expect(screen.queryByLabelText(acciones.campoTexto)).toBeNull();
   });
 
-  it('se le puede poner un día, elegido en el calendario', async () => {
-    const manana = diaDe(new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString());
+  it('desde una nota se guarda la nota, y el propósito dice de cuál viene', async () => {
     montar();
-    await screen.findByText('Sobre el perdón');
-    fireEvent.press(screen.getByRole('button', { name: 'Añadir algo que quieras hacer' }));
-    fireEvent.changeText(await screen.findByLabelText('¿Qué vas a hacer?'), 'Llamar a mi hermano');
-    elegirDia('¿Para cuándo?', manana);
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await pulsar(sermones.tomarNota);
+    await poner(sermones.campoTexto, 'Tengo que hablar con él.');
+    await pulsar(sermones.anadirProposito);
+    expect(await screen.findByText(acciones.deTuNota)).toBeTruthy();
+    expect(screen.getByText(/^Sobre el perdón, /)).toBeTruthy();
+    await poner(acciones.campoTexto, LLAMAR);
+    await guardar();
 
-    expect(await screen.findByText(fechaLegible(manana, 'es'))).toBeTruthy();
+    // Se vuelve a la nota, que ya lo enseña.
+    await screen.findByRole('header', { name: sermones.nota });
+    expect(await screen.findByRole('button', { name: LLAMAR })).toBeTruthy();
+    const [nota] = await sincronizacion.almacen.listar('sermon_notes');
+    const [accion] = await sincronizacion.almacen.listar('sermon_actions');
+    expect(accion?.metadatos.sermon_note_id).toBe(nota?.id);
+
+    // Y desde ella se abre, y se vuelve a ella.
+    await pulsar(LLAMAR);
+    await screen.findByLabelText(acciones.campoTexto);
+    await pulsar(es.comun.cerrar);
+    await screen.findByLabelText(sermones.campoTexto);
+    await pulsar(es.comun.cerrar);
+    await enLaLista();
   });
 
-  it('el estado vacío no reprocha nada', async () => {
+  it('una nota sin nada escrito no deja proponerse nada desde ella', async () => {
     montar();
-
-    expect(await screen.findByText('No tienes nada pendiente.')).toBeTruthy();
+    await pulsar(sermones.nuevaNota);
+    await pulsar(sermones.anadirProposito);
+    expect(await screen.findByText(sermones.errores.notaVacia)).toBeTruthy();
+    expect(await sincronizacion.almacen.listar('sermon_notes')).toEqual([]);
   });
 });
 
 describe('lo que ve el servidor', () => {
   it('nada de la nota viaja legible', async () => {
     montar();
-    await screen.findByText('Sobre el perdón');
-
-    fireEvent.press(screen.getAllByRole('button', { name: 'Escribir una nota' })[1]!);
-    fireEvent.changeText(
-      await screen.findByLabelText('¿Qué te llevas de aquí?'),
-      'Me sentí señalado y creo que con razón.',
-    );
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    await screen.findByText('Me sentí señalado y creo que con razón.');
-
+    await anotar('Me sentí señalado y creo que con razón.', 'Lo que me cuesta');
     await sincronizacion.motor.sincronizar();
 
     const crudo = JSON.stringify(servidor.filas());
     expect(crudo).not.toContain('señalado');
-    expect(crudo).not.toContain('razón');
+    expect(crudo).not.toContain('cuesta');
     expect(crudo).toContain('sermon_notes');
   });
 });
@@ -361,21 +471,21 @@ describe('sin conexión', () => {
       montar(cambios);
 
       expect(await screen.findByText(/^No pudimos abrir esta parte/)).toBeTruthy();
-      expect(screen.queryByText(/todavía no ha publicado/)).toBeNull();
+      expect(screen.queryByText(sermones.sinSermones)).toBeNull();
     },
   );
 
   it('la nota de un sermón que no se ha podido traer sigue a la vista', async () => {
     const { unmount } = montar();
-    await screen.findByText('Sobre el perdón');
-    fireEvent.press(screen.getAllByRole('button', { name: 'Escribir una nota' })[0]!);
-    fireEvent.changeText(await screen.findByLabelText('¿Qué te llevas de aquí?'), 'Setenta veces');
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    await screen.findByText('Setenta veces');
+    await pulsar(sermones.tomarNota);
+    await poner(sermones.campoTexto, 'Setenta veces');
+    await guardar();
+    await screen.findByRole('button', { name: 'Sobre el perdón' });
     unmount();
 
     montar({ sermones: sinRed });
 
-    expect(await screen.findByText('Setenta veces')).toBeTruthy();
+    // Su tema se guardó con ella: no depende de la red.
+    expect(await screen.findByRole('button', { name: 'Sobre el perdón' })).toBeTruthy();
   });
 });

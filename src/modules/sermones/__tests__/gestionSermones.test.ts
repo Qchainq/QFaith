@@ -6,6 +6,7 @@ import {
   conFechaLimite,
   formularioDeAccion,
   pendientesPrimero,
+  repartirHechas,
   yaHechas,
   type AccionSermon,
   type NotaSermon,
@@ -92,6 +93,24 @@ it('lo que ya se hizo va aparte, lo último primero', () => {
     accion('después', null, '2026-09-03T10:00:00.000Z'),
   ]);
   expect(hechas.map((a) => a.id)).toEqual(['después', 'antes']);
+});
+
+describe('lo que ya se hizo', () => {
+  it('lo de esta semana sigue a la vista; lo de antes se recoge, y lo pendiente no es nada de eso', () => {
+    const hecha = (id: string, completadaEn: string | null) => accion(id, null, completadaEn);
+    const { recientes, anteriores } = repartirHechas(
+      [
+        hecha('pendiente', null),
+        hecha('hoy', '2026-08-31T14:00:00.000Z'),
+        // Las once de la noche del 25 en Bogotá: en Londres ya es 26.
+        hecha('seisDias', '2026-08-26T04:00:00.000Z'),
+        hecha('sieteDias', '2026-08-25T04:00:00.000Z'),
+      ],
+      '2026-08-31',
+    );
+    expect(recientes.map(({ id }) => id)).toEqual(['hoy', 'seisDias']);
+    expect(anteriores.map(({ id }) => id)).toEqual(['sieteDias']);
+  });
 });
 
 describe('el día que se elige y el del recordatorio', () => {

@@ -114,7 +114,7 @@ export function HabitosContenedor({
 
   // También si el que se miraba se ha borrado en otro teléfono.
   if (vista.nombre !== 'formulario') {
-    // Los resúmenes también: sin saber si el de hoy está hecho, «Marcar hoy» lo
+    // Los resúmenes también: sin saber si el de hoy está hecho, marcarlo lo
     // desmarcaría.
     const sinCargar = cargaFallida(consulta, ...resumenesConsulta);
     const resumenes: Record<string, ResumenHabito | undefined> = {};

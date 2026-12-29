@@ -1,5 +1,5 @@
 // Recorrido del módulo completo con el cifrado real.
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 
 import {
@@ -18,6 +18,8 @@ import {
   crearServidorEnMemoria,
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import es from '@shared/i18n/locales/es.json';
+import type { PorSeguir } from '@shared/navigation/tipos';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { fingirHoy } from '@shared/testing/fingirHoy';
 import { renderizar } from '@shared/testing/renderizar';
@@ -31,6 +33,7 @@ import { crearServicioNotificaciones } from '@shared/services/notificaciones/ser
 import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
 import { llaveDePrueba } from '@shared/testing/llave';
 
+import { SieteDias } from '../components/SieteDias';
 import { crearRepositorioHabitos } from '../repositories/repositorioHabitos';
 import { HabitosContenedor } from '../screens/HabitosContenedor';
 
@@ -41,6 +44,7 @@ jest.mock('@modules/perfil/hooks/usePerfil', () => ({
   useGuardarAjustes: () => ({ error: null, reset: () => undefined, mutate: () => undefined }),
 }));
 
+const { habitos, recordatorio } = es;
 const USUARIO = 'usuario-1';
 let servidor: ServidorEnMemoria;
 let sincronizacion: Sincronizacion;
@@ -64,25 +68,68 @@ beforeEach(async () => {
 });
 
 const alAbrirBiblia = jest.fn();
-function montar(delAviso: string | null = null) {
-  return renderizar(
-    <ProveedorSincronizacion
-      usuarioId={USUARIO}
-      dispositivoId="dispositivo-1"
-      construir={async () => sincronizacion}
-    >
-      <ProveedorNotificaciones servicio={crearServicioNotificaciones(avisos.puerto)}>
-        <HabitosContenedor delAviso={delAviso} alAbrirBiblia={alAbrirBiblia} />
-      </ProveedorNotificaciones>
-    </ProveedorSincronizacion>,
-  );
+const alVerAgenda = jest.fn();
+const construir = async (): Promise<Sincronizacion> => sincronizacion;
+interface Llegada {
+  readonly delAviso?: string | null;
+  readonly porSeguir?: PorSeguir;
 }
+const modulo = (llegada: Llegada = {}) => (
+  <ProveedorSincronizacion
+    usuarioId={USUARIO}
+    dispositivoId="dispositivo-1"
+    construir={construir}
+    sincronizarEnSegundoPlano={false}
+  >
+    <ProveedorNotificaciones servicio={crearServicioNotificaciones(avisos.puerto)}>
+      <HabitosContenedor
+        alAbrirBiblia={alAbrirBiblia}
+        alVerAgenda={alVerAgenda}
+        delAviso={null}
+        {...llegada}
+      />
+    </ProveedorNotificaciones>
+  </ProveedorSincronizacion>
+);
+let montada: ReturnType<typeof renderizar>;
+const montar = (llegada: Llegada = {}) => (montada = renderizar(modulo(llegada)));
+const llegar = (porSeguir: PorSeguir): Promise<void> =>
+  act(async () => montada.rerender(modulo({ porSeguir })));
 
-async function crearHabito(titulo: string): Promise<void> {
-  fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
-  fireEvent.changeText(await screen.findByLabelText(/Qué quieres cultivar/), titulo);
-  fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+const boton = (name: string | RegExp) => screen.queryByRole('button', { name });
+const pulsar = async (name: string | RegExp): Promise<void> => {
+  const uno = await screen.findByRole('button', { name });
+  await act(async () => void fireEvent.press(uno));
+};
+const guardar = (): Promise<void> => pulsar('Guardar');
+
+/** El «+» de la barra, con los hábitos delante. */
+async function nuevo(titulo: string): Promise<void> {
+  await screen.findByRole('header', { name: habitos.titulo });
+  await llegar({ clave: 'nuevo' });
+  fireEvent.changeText(await screen.findByLabelText(habitos.campoTitulo), titulo);
 }
+async function crearHabito(titulo: string): Promise<void> {
+  await nuevo(titulo);
+  await guardar();
+  await screen.findByRole('button', { name: titulo });
+}
+/** El círculo de su tarjeta. */
+const deHoy = (titulo: string) =>
+  screen.findByRole('checkbox', { name: habitos.hechoHoyDe.replace('{{titulo}}', titulo) });
+const marcarHoy = async (titulo: string): Promise<void> =>
+  void fireEvent.press(await deHoy(titulo));
+const queEste = async (titulo: string, checked: boolean): Promise<void> => {
+  await waitFor(() =>
+    expect(
+      screen.getByRole('checkbox', {
+        name: habitos.hechoHoyDe.replace('{{titulo}}', titulo),
+        checked,
+      }),
+    ).toBeTruthy(),
+  );
+};
+const loQueDice = (titulo: string) => boton(titulo)?.props.accessibilityValue.text;
 
 describe('vida de un hábito', () => {
   it('se crea y aparece sin pasar por la red', async () => {
@@ -94,28 +141,58 @@ describe('vida de un hábito', () => {
     expect(servidor.filas()).toHaveLength(0);
   });
 
-  it('marcar hoy cambia la acción y no habla de días perdidos', async () => {
+  it('sin ninguno, se invita a empezar por uno pequeño', async () => {
+    montar();
+    expect(await screen.findByText(habitos.sinHabitos)).toBeTruthy();
+    await pulsar(habitos.nuevo);
+    expect(await screen.findByLabelText(habitos.campoTitulo)).toBeTruthy();
+  });
+
+  it('marcar hoy se cuenta, y no se habla de días perdidos', async () => {
     montar();
     await crearHabito('Leer diez minutos');
+    await queEste('Leer diez minutos', false);
+    // Ni siquiera un cero: contar lo que falta es un reproche con forma de dato.
+    expect(loQueDice('Leer diez minutos')).toBeUndefined();
+    await marcarHoy('Leer diez minutos');
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Marcar hoy' }));
-
-    expect(await screen.findByRole('button', { name: 'Hecho hoy' })).toBeTruthy();
-    // Lo que se muestra es lo cumplido. Nunca «llevas X días sin».
-    expect(await screen.findByText(/1 día en los últimos 30/)).toBeTruthy();
+    await queEste('Leer diez minutos', true);
+    await waitFor(() => expect(loQueDice('Leer diez minutos')).toBe('1 día en los últimos 30'));
+    expect(screen.getByText(habitos.enSieteDias_one)).toBeTruthy();
   });
 
   it('se puede deshacer el día sin que quede constancia de un fallo', async () => {
     montar();
     await crearHabito('Orar por la mañana');
-    fireEvent.press(await screen.findByRole('button', { name: 'Marcar hoy' }));
-    await screen.findByRole('button', { name: 'Hecho hoy' });
+    await marcarHoy('Orar por la mañana');
+    await queEste('Orar por la mañana', true);
+    await marcarHoy('Orar por la mañana');
 
-    fireEvent.press(screen.getByRole('button', { name: 'Hecho hoy' }));
+    await queEste('Orar por la mañana', false);
+    await waitFor(() => expect(loQueDice('Orar por la mañana')).toBeUndefined());
+    expect(screen.queryByText(/en los últimos/)).toBeNull();
+  });
 
-    expect(await screen.findByRole('button', { name: 'Marcar hoy' })).toBeTruthy();
-    // Ni siquiera un cero: contar lo que falta es un reproche con forma de dato.
-    expect(screen.queryByText(/en los últimos 30/)).toBeNull();
+  it('entre todos se cuentan las veces de los últimos siete días', async () => {
+    montar();
+    for (const titulo of ['Leer', 'Orar']) {
+      await crearHabito(titulo);
+      await marcarHoy(titulo);
+      await queEste(titulo, true);
+    }
+    expect(await screen.findByText('2 veces en los últimos siete días')).toBeTruthy();
+    await pulsar(habitos.verAgenda);
+    expect(alVerAgenda).toHaveBeenCalled();
+  });
+
+  it('del que es una vez al mes no se pinta la semana, que no diría nada', async () => {
+    montar();
+    await nuevo('Ayunar');
+    await pulsar(`${habitos.campoFrecuencia}: ${habitos.frecuencias.monthly}`);
+    await guardar();
+    await marcarHoy('Ayunar');
+    expect(await screen.findByText('1 día en los últimos 30')).toBeTruthy();
+    expect(screen.UNSAFE_queryByType(SieteDias)).toBeNull();
   });
 
   it('al sincronizar, el servidor no ve el título', async () => {
@@ -130,9 +207,8 @@ describe('vida de un hábito', () => {
 
   it('no deja crear un hábito sin título', async () => {
     montar();
-    fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
-
-    fireEvent.press(await screen.findByRole('button', { name: 'Guardar' }));
+    await pulsar(habitos.nuevo);
+    await guardar();
 
     expect(await screen.findByText('Escribe qué quieres cultivar.')).toBeTruthy();
   });
@@ -165,6 +241,8 @@ describe('los días que se hizo', () => {
       .queryAllByRole('button', { selected: true })
       .map(({ props }) => (props as { accessibilityLabel: string }).accessibilityLabel);
   const tocar = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+  /** Junto al nombre del mes, o del año. */
+  const cuantos = () => screen.queryByText(/^\d+ días?$/)?.props.children as string | undefined;
   const abrirLeer = async (): Promise<void> => {
     montar();
     await crearHabito('Leer');
@@ -187,7 +265,7 @@ describe('los días que se hizo', () => {
     await abrirLeer();
 
     expect(marcados()).toEqual([]);
-    expect(screen.queryByText(/anotado/)).toBeNull();
+    expect(cuantos()).toBeUndefined();
     expect(screen.queryByText(/en total/)).toBeNull();
   });
 
@@ -196,7 +274,7 @@ describe('los días que se hizo', () => {
     tocar(AYER);
 
     await waitFor(() => expect(marcados()).toEqual([AYER]));
-    expect(screen.getByText('1 día anotado')).toBeTruthy();
+    expect(cuantos()).toBe('1 día');
     expect(screen.getByText('1 día en total, el 27 de diciembre de 2026')).toBeTruthy();
 
     tocar(HOY);
@@ -206,8 +284,8 @@ describe('los días que se hizo', () => {
 
     // Lo mismo se ve en la lista.
     tocar('Volver');
-    expect(await screen.findByRole('button', { name: 'Hecho hoy' })).toBeTruthy();
-    expect(await screen.findByText(/1 día en los últimos 30/)).toBeTruthy();
+    await queEste('Leer', true);
+    await waitFor(() => expect(loQueDice('Leer')).toBe('1 día en los últimos 30'));
   });
 
   it('dos toques seguidos al mismo día lo dejan como estaba', async () => {
@@ -226,17 +304,19 @@ describe('los días que se hizo', () => {
     tocar('Mes anterior');
     // En noviembre no hay ninguno, y no se dice nada.
     await waitFor(() => expect(screen.getByText(/^2 días en total/)).toBeTruthy());
-    expect(screen.queryByText(/anotado/)).toBeNull();
+    expect(cuantos()).toBeUndefined();
     tocar('Lunes, 30 de noviembre de 2026');
-    expect(await screen.findByText('1 día anotado')).toBeTruthy();
-    expect(screen.getByText('3 días en total, desde el 30 de noviembre de 2026')).toBeTruthy();
+    expect(
+      await screen.findByText('3 días en total, desde el 30 de noviembre de 2026'),
+    ).toBeTruthy();
+    expect(cuantos()).toBe('1 día');
 
     fireEvent.press(screen.getByA11yHint('Elegir otro año'));
     expect(marcados()).toEqual(['2026']);
-    expect(screen.queryByText(/anotado/)).toBeNull();
+    expect(cuantos()).toBeUndefined();
     tocar('2026');
     expect(marcados()).toEqual(['Noviembre', 'Diciembre']);
-    expect(screen.getByText('3 días anotados')).toBeTruthy();
+    expect(cuantos()).toBe('3 días');
   });
 
   it('mañana todavía no, y hacia atrás hasta el año pasado', async () => {
@@ -252,12 +332,15 @@ describe('los días que se hizo', () => {
 
   it('enseña lo que se escribió de él, y al corregirlo se vuelve aquí', async () => {
     montar();
-    fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
-    fireEvent.changeText(await screen.findByLabelText(/Qué quieres cultivar/), 'Leer');
-    fireEvent.changeText(screen.getByLabelText('Descripción'), 'Antes de dormir.');
+    await nuevo('Leer');
+    fireEvent.changeText(screen.getByLabelText(habitos.campoDescripcion), 'Antes de dormir.');
     tocar('Categoría: Lectura');
-    tocar('Guardar');
-    fireEvent.press(await screen.findByRole('button', { name: 'Leer' }));
+    await guardar();
+    // En la lista, cada cuánto y la nota se leen con él.
+    await waitFor(() =>
+      expect(boton('Leer')?.props.accessibilityHint).toBe('Cada día · Antes de dormir.'),
+    );
+    await pulsar('Leer');
 
     expect(await screen.findByText('Antes de dormir.')).toBeTruthy();
     expect(screen.getByText('Cada día · Lectura')).toBeTruthy();
@@ -275,18 +358,16 @@ describe('los días que se hizo', () => {
     await sincronizacion.motor.registrarEliminacionLocal('habits', suyo?.id ?? '');
     tocar(HOY);
 
-    expect(await screen.findByRole('button', { name: 'Nuevo hábito' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Leer' })).toBeNull();
+    expect(await screen.findByText(habitos.sinHabitos)).toBeTruthy();
+    expect(boton('Leer')).toBeNull();
   });
 });
 
 describe('el recordatorio', () => {
-  const guardar = () => fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-
+  const CUANDO_SUENA = /^Cada .+, \d\d:\d\d$/;
   /** Abre un hábito nuevo con título y el recordatorio encendido. */
   async function encender(titulo = 'Leer'): Promise<void> {
-    fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
-    fireEvent.changeText(await screen.findByLabelText(/Qué quieres cultivar/), titulo);
+    await nuevo(titulo);
     fireEvent(screen.getByLabelText('Recordármelo'), 'valueChange', true);
   }
 
@@ -300,11 +381,11 @@ describe('el recordatorio', () => {
     montar();
     await encender();
 
-    expect(await screen.findByText(/el teléfono te pedirá permiso/)).toBeTruthy();
-    expect(screen.getByText('Te avisaremos cada día a las 08:00.')).toBeTruthy();
+    expect(await screen.findByText(recordatorio.situacion.porPedir)).toBeTruthy();
+    expect(screen.getByText('Cada día, 08:00')).toBeTruthy();
     expect(avisos.telefono.preguntas).toBe(0);
 
-    guardar();
+    await guardar();
     await screen.findByText('Leer');
     expect(avisos.telefono.preguntas).toBe(1);
     expect(await guardados()).toEqual([[true, '08:00']]);
@@ -324,16 +405,16 @@ describe('el recordatorio', () => {
     const abrirAjustes = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
     montar();
     await encender();
-    guardar();
+    await guardar();
     fireEvent.press(await screen.findByRole('button', { name: 'Leer' }));
     fireEvent.press(await screen.findByRole('button', { name: 'Editar hábito' }));
 
     expect(await screen.findByText(/no permite avisos de Agenda de Líder/)).toBeTruthy();
-    expect(screen.queryByText(/Te avisaremos/)).toBeNull();
+    expect(screen.queryByText(CUANDO_SUENA)).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Abrir los ajustes del teléfono' }));
     expect(abrirAjustes).toHaveBeenCalled();
 
-    guardar();
+    await guardar();
     await screen.findByRole('button', { name: 'Editar hábito' });
     expect(avisos.telefono.preguntas).toBe(1);
   });
@@ -342,13 +423,13 @@ describe('el recordatorio', () => {
     montar();
     await encender();
     fireEvent.changeText(screen.getByLabelText('¿A qué hora?'), '25');
-    expect(screen.queryByText(/Te avisaremos/)).toBeNull();
-    guardar();
+    expect(screen.queryByText(CUANDO_SUENA)).toBeNull();
+    await guardar();
     expect(await screen.findByText(/Escribe una hora del día/)).toBeTruthy();
 
     fireEvent.changeText(screen.getByLabelText('¿A qué hora?'), '9.15');
-    expect(await screen.findByText('Te avisaremos cada día a las 09:15.')).toBeTruthy();
-    guardar();
+    expect(await screen.findByText('Cada día, 09:15')).toBeTruthy();
+    await guardar();
     await screen.findByText('Leer');
     expect(await guardados()).toEqual([[true, '09:15']]);
   });
@@ -358,7 +439,7 @@ describe('el recordatorio', () => {
     await encender();
     fireEvent.changeText(screen.getByLabelText('¿A qué hora?'), '9:');
     fireEvent(screen.getByLabelText('Recordármelo'), 'valueChange', false);
-    guardar();
+    await guardar();
 
     await screen.findByText('Leer');
     expect(await guardados()).toEqual([[false, null]]);
@@ -370,8 +451,8 @@ describe('el recordatorio', () => {
     fireEvent.changeText(screen.getByLabelText('¿A qué hora?'), '22:30');
 
     expect(await screen.findByText(/tu horario de silencio va de 22:00 a 07:00/)).toBeTruthy();
-    expect(screen.queryByText(/Te avisaremos/)).toBeNull();
-    guardar();
+    expect(screen.queryByText(CUANDO_SUENA)).toBeNull();
+    await guardar();
     await screen.findByText('Leer');
     // No va a sonar, así que preguntar por el permiso sería para nada.
     expect(avisos.telefono.preguntas).toBe(0);
@@ -381,28 +462,28 @@ describe('el recordatorio', () => {
     mockPerfil.ajustes = { ...AJUSTES_POR_DEFECTO, maxEspiritualesAlDia: 1 };
     montar();
     await encender('Leer');
-    guardar();
+    await guardar();
     await screen.findByText('Leer');
 
     await encender('Orar');
     expect(await screen.findByText(/Tu máximo es 1 recordatorio al día/)).toBeTruthy();
 
     // El que ya estaba, abierto otra vez, no compite consigo mismo.
-    fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Salir sin guardar' }));
+    await pulsar('Cerrar');
+    await pulsar(es.salida.salir);
     fireEvent.press(await screen.findByRole('button', { name: 'Leer' }));
     fireEvent.press(await screen.findByRole('button', { name: 'Editar hábito' }));
-    expect(await screen.findByText('Te avisaremos cada día a las 08:00.')).toBeTruthy();
+    expect(await screen.findByText('Cada día, 08:00')).toBeTruthy();
   });
 
   it('uno semanal dice qué día', async () => {
     montar();
     await encender();
-    fireEvent.press(screen.getByRole('button', { name: 'Frecuencia: Cada semana' }));
+    await pulsar(`${habitos.campoFrecuencia}: ${habitos.frecuencias.weekly}`);
 
     expect(
       await screen.findByText(
-        /Te avisaremos cada (lunes|martes|miércoles|jueves|viernes|sábado|domingo) a las 08:00/,
+        /^Cada (lunes|martes|miércoles|jueves|viernes|sábado|domingo), 08:00$/,
       ),
     ).toBeTruthy();
   });
@@ -416,32 +497,32 @@ describe('qué días', () => {
   const elegidos = (): string[] =>
     DIAS.filter((nombre) => dia(nombre).props.accessibilityState.selected);
   const frecuencia = (cual: string): void =>
-    void fireEvent.press(screen.getByRole('button', { name: `Frecuencia: ${cual}` }));
-  const guardar = (): void => void fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    void fireEvent.press(
+      screen.getByRole('button', { name: `${habitos.campoFrecuencia}: ${cual}` }),
+    );
   const configuracion = async () =>
     (await sincronizacion.almacen.listar('habits')).map(({ metadatos }) => [
       metadatos.frequency,
       metadatos.schedule_config,
     ]);
 
-  const nuevo = async (): Promise<void> => {
+  const unoNuevo = async (): Promise<void> => {
     // Un miércoles, en Bogotá.
     fingirHoy('2026-09-02T15:00:00.000Z');
     montar();
-    fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
-    fireEvent.changeText(await screen.findByLabelText(/Qué quieres cultivar/), 'Leer');
+    await nuevo('Leer');
   };
   afterEach(() => jest.useRealTimers());
 
   it('cada día y cada mes no los preguntan', async () => {
-    await nuevo();
+    await unoNuevo();
     expect(screen.queryByText('¿Qué días?')).toBeNull();
     frecuencia('Cada mes');
     expect(screen.queryByText('¿Qué días?')).toBeNull();
   });
 
   it('cada semana empieza en el de hoy, y se le pueden sumar otros', async () => {
-    await nuevo();
+    await unoNuevo();
     frecuencia('Cada semana');
     expect(elegidos()).toEqual(['Miércoles']);
     tocar('Lunes');
@@ -450,7 +531,7 @@ describe('qué días', () => {
     tocar('Lunes', 'Miércoles');
     expect(elegidos()).toEqual(['Miércoles']);
     tocar('Viernes', 'Domingo', 'Miércoles');
-    guardar();
+    await guardar();
 
     await screen.findByText('Leer');
     expect(await configuracion()).toEqual([['weekly', { dias: [5, 7] }]]);
@@ -461,23 +542,23 @@ describe('qué días', () => {
   });
 
   it('a mi manera, sin elegir ninguno, vale cualquiera', async () => {
-    await nuevo();
+    await unoNuevo();
     frecuencia('A mi manera');
     expect(elegidos()).toEqual([]);
     expect(screen.getByText('Si no eliges ninguno, vale cualquier día.')).toBeTruthy();
     fireEvent(screen.getByLabelText('Recordármelo'), 'valueChange', true);
-    expect(await screen.findByText('Te avisaremos cada día a las 08:00.')).toBeTruthy();
+    expect(await screen.findByText('Cada día, 08:00')).toBeTruthy();
     tocar('Sábado');
-    expect(await screen.findByText('Te avisaremos cada sábado a las 08:00.')).toBeTruthy();
+    expect(await screen.findByText('Cada sábado, 08:00')).toBeTruthy();
     expect(screen.queryByText(/Si no eliges ninguno/)).toBeNull();
   });
 
   it('si al final es cada día, los que se eligieron no siguen mandando', async () => {
-    await nuevo();
+    await unoNuevo();
     frecuencia('A mi manera');
     tocar('Sábado');
     frecuencia('Cada día');
-    guardar();
+    await guardar();
     await screen.findByText('Leer');
     expect(await configuracion()).toEqual([['daily', { dias: [] }]]);
   });
@@ -497,16 +578,16 @@ describe('al llegar desde un aviso', () => {
     }
     const antes = titulos();
     const ultimo = antes[2] ?? '';
-    const { habitos } = await crearRepositorioHabitos({
+    const { habitos: guardados } = await crearRepositorioHabitos({
       ...sincronizacion,
       usuarioId: USUARIO,
       claveHabito: () => claveDeDominio('habito'),
       claveHash: () => clavesDerivadas().claveHash,
     }).listar();
-    const suyo = habitos.find(({ titulo }) => titulo === ultimo);
+    const suyo = guardados.find(({ titulo }) => titulo === ultimo);
     primera.unmount();
 
-    montar(suyo?.id ?? null);
+    montar({ delAviso: suyo?.id ?? null });
     await screen.findByRole('button', { name: ultimo });
     expect(titulos()).toEqual([ultimo, antes[0], antes[1]]);
     expect(screen.queryByText('Eso ya no está disponible.')).toBeNull();
@@ -527,7 +608,7 @@ describe('al llegar desde un aviso', () => {
     await screen.findByRole('button', { name: 'Leer' });
     primera.unmount();
 
-    montar('3f2504e0-4f89-41d3-9a0c-0305e82c3301');
+    montar({ delAviso: '3f2504e0-4f89-41d3-9a0c-0305e82c3301' });
 
     expect(await screen.findByText('Eso ya no está disponible.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Leer' })).toBeTruthy();
