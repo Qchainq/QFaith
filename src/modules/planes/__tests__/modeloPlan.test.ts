@@ -4,6 +4,9 @@
 // nunca cuando pasa el tiempo.** Es lo que separa un acompañamiento de una
 // deuda, y el invariante 12 no admite lo segundo.
 import {
+  comoReferencia,
+  diasAtras,
+  diasDelCamino,
   diasLeidos,
   posicionEnPlan,
   siguienteDia,
@@ -116,4 +119,45 @@ describe('cómo se dice dónde vas', () => {
     const enCurso = posicionEnPlan(inscripcion(), 30);
     expect(enCurso.clave.startsWith('planes.')).toBe(true);
   });
+});
+
+describe('el camino dibujado', () => {
+  const visto = (total: number, vaPor: number): string =>
+    diasDelCamino(total, vaPor)
+      .map(({ numero, sitio }) => `${numero}@${sitio}`)
+      .join(' ');
+
+  it.each([
+    [7, 1, '1@0 2@1 3@2 4@3 5@4 6@5 7@6'],
+    // Uno corto se reparte: el último es siempre el final.
+    [3, 2, '1@0 2@3 3@6'],
+    [1, 1, '1@6'],
+    // Uno largo enseña los de alrededor, con el de antes delante.
+    [30, 1, '1@0 2@1 3@2 4@3 5@4 6@5 7@6'],
+    [30, 12, '11@0 12@1 13@2 14@3 15@4 16@5 17@6'],
+    // Y al llegar al final no se sale de él.
+    [30, 29, '24@0 25@1 26@2 27@3 28@4 29@5 30@6'],
+    [30, 31, '24@0 25@1 26@2 27@3 28@4 29@5 30@6'],
+    [0, 1, ''],
+  ])('de %i días, yendo por el %i', (total, vaPor, esperado) => {
+    expect(visto(total, vaPor)).toBe(esperado);
+  });
+
+  it('lo que queda atrás son los días de antes, y terminado son todos', () => {
+    expect(diasAtras(inscripcion({ diaActual: 1 }), 7)).toBe(0);
+    expect(diasAtras(inscripcion({ diaActual: 4, estado: 'paused' }), 7)).toBe(3);
+    expect(diasAtras(inscripcion({ diaActual: 7, estado: 'completed' }), 7)).toBe(7);
+  });
+});
+
+it('un capítulo entero no lleva versículos, y uno concreto sí', () => {
+  expect(comoReferencia({ libro: 'MAT', capitulo: 6 })).toEqual({
+    libro: 'MAT',
+    capitulo: 6,
+    versiculoInicio: null,
+    versiculoFin: null,
+  });
+  expect(
+    comoReferencia({ libro: 'MAT', capitulo: 6, versiculoInicial: 25, versiculoFinal: 34 }),
+  ).toMatchObject({ versiculoInicio: 25, versiculoFin: 34 });
 });

@@ -178,13 +178,13 @@ export function PantallaIa({
       descripcion={t('ia.descripcion')}
       sinPestanas={confirmandoBorrado}
       menu={[
-        ...(abierta
+        // Mientras se espera una respuesta no se cambia: es de esta conversación.
+        ...(abierta && !pensando
           ? [
               {
                 icono: 'anadir' as const,
                 etiqueta: t('ia.nuevaConversacion'),
-                // La respuesta que se espera es de esta conversación.
-                alPulsar: () => (pensando ? undefined : alAbrirConversacion(null)),
+                alPulsar: () => alAbrirConversacion(null),
               },
             ]
           : []),

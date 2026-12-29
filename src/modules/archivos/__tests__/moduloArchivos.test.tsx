@@ -18,6 +18,7 @@ import {
 import { ErrorApp } from '@shared/errores/erroresApp';
 import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
+import es from '@shared/i18n/locales/es.json';
 import {
   bloquear,
   desbloquear,
@@ -34,6 +35,7 @@ import {
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import type { PorSeguir } from '@shared/navigation/tipos';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { ponerEnPrimerPlano } from '@shared/testing/primerPlano';
 import { llaveDePrueba } from '@shared/testing/llave';
@@ -41,6 +43,7 @@ import { renderizar } from '@shared/testing/renderizar';
 
 import { TIPO_ARCHIVO } from '../use-cases/adjuntosDe';
 
+const { archivos, diario, oracion } = es;
 const USUARIO = 'usuario-1';
 const SECRETO = 'La última carta que me escribió mi padre.';
 
@@ -114,17 +117,25 @@ beforeEach(async () => {
 });
 afterAll(() => useEstadoSesion.getState().cerrarSesion());
 
+const construir = async (): Promise<Sincronizacion> => sincronizacion;
+const conTodo = (pantalla: ReactElement) => (
+  <ProveedorSincronizacion
+    usuarioId={USUARIO}
+    dispositivoId="dispositivo-1"
+    construir={construir}
+    sincronizarEnSegundoPlano={false}
+  >
+    {pantalla}
+  </ProveedorSincronizacion>
+);
+let montada: ReturnType<typeof renderizar>;
 const montar = (pantalla: ReactElement = <DiarioContenedor />) =>
-  renderizar(
-    <ProveedorSincronizacion
-      usuarioId={USUARIO}
-      dispositivoId="dispositivo-1"
-      construir={async () => sincronizacion}
-      sincronizarEnSegundoPlano={false}
-    >
-      {pantalla}
-    </ProveedorSincronizacion>,
-  );
+  (montada = renderizar(conTodo(pantalla)));
+/** El «+» de la barra, con la lista delante. */
+async function nuevoEn(titulo: string, pantalla: ReactElement): Promise<void> {
+  await screen.findByRole('header', { name: titulo });
+  await act(async () => montada.rerender(conTodo(pantalla)));
+}
 
 const pulsar = async (nombre: string | RegExp): Promise<void> => {
   const boton = await screen.findByRole('button', { name: nombre });
@@ -137,7 +148,7 @@ const fichas = (opciones?: { incluirEliminados: boolean }) =>
 const entradas = () => sincronizacion.almacen.listar('journal_entries');
 
 async function entradaConFoto(): Promise<void> {
-  await pulsar('Nueva entrada');
+  await pulsar(diario.escribir);
   await escribir('Título', 'La despedida');
   await escribir(/Qué quieres recordar/, 'Fuimos al mar.');
   alElegir(FOTO);
@@ -146,20 +157,17 @@ async function entradaConFoto(): Promise<void> {
 }
 
 describe('añadir', () => {
-  it('dice que se cifra antes de salir', async () => {
+  it('dice que es solo para uno antes de añadir nada', async () => {
     // Quien va a añadir la foto de alguien que murió merece saberlo antes de
     // decidirse, no después.
     montar();
-    await pulsar('Nueva entrada');
-
-    expect(
-      await screen.findByText('Se cifran en tu teléfono antes de salir. Nadie más puede abrirlos.'),
-    ).toBeTruthy();
+    await pulsar(diario.escribir);
+    expect(await screen.findByText(diario.soloTu)).toBeTruthy();
   });
 
   it('cada botón abre lo suyo, y pide solo lo que se puede guardar', async () => {
     montar();
-    await pulsar('Nueva entrada');
+    await pulsar(diario.escribir);
 
     for (const boton of ['Elegir fotos', 'Hacer una foto', 'Audio o documento']) {
       await pulsar(boton);
@@ -180,7 +188,7 @@ describe('añadir', () => {
 
   it('las fotos salen en pequeño y lo demás por su nombre', async () => {
     montar();
-    await pulsar('Nueva entrada');
+    await pulsar(diario.escribir);
     alElegir(FOTO, { ...FOTO, contenido: bytes('otra') }, CARTA);
     await pulsar('Elegir fotos');
 
@@ -191,7 +199,7 @@ describe('añadir', () => {
 
   it('un nombre raro del mismo formato también entra', async () => {
     montar();
-    await pulsar('Nueva entrada');
+    await pulsar(diario.escribir);
     alElegir({ ...CARTA, tipo: 'audio/x-m4a', nombre: '' });
     await pulsar('Audio o documento');
 
@@ -201,7 +209,7 @@ describe('añadir', () => {
 
   it('lo que no se admite se dice, y no deja nada a medias', async () => {
     montar();
-    await pulsar('Nueva entrada');
+    await pulsar(diario.escribir);
     alElegir({ ...CARTA, tipo: 'video/mp4' });
     await pulsar('Audio o documento');
 
@@ -213,7 +221,7 @@ describe('añadir', () => {
 
   it('lo que el teléfono no deja se explica', async () => {
     montar();
-    await pulsar('Nueva entrada');
+    await pulsar(diario.escribir);
     mockElegir.mockRejectedValueOnce(
       new ErrorApp({
         codigo: 'SIN_PERMISO_DE_CAMARA',
@@ -247,7 +255,7 @@ describe('añadir', () => {
 
   it('si la aplicación se bloquea con la galería abierta, espera en vez de fallar', async () => {
     montar();
-    await pulsar('Nueva entrada');
+    await pulsar(diario.escribir);
     mockElegir.mockImplementationOnce(async (_deDonde, _admite, alTener) => {
       bloquear();
       useEstadoSesion.getState().bloquear();
@@ -283,13 +291,15 @@ describe('de qué cuelgan', () => {
   });
 
   it('también en una petición y en un memorial', async () => {
-    const { unmount } = montar(
-      <ProveedorNotificaciones servicio={crearServicioNotificaciones(puertoDePrueba().puerto)}>
-        <OracionContenedor />
-      </ProveedorNotificaciones>,
+    const avisos = crearServicioNotificaciones(puertoDePrueba().puerto);
+    const enOracion = (porSeguir?: PorSeguir) => (
+      <ProveedorNotificaciones servicio={avisos}>
+        <OracionContenedor porSeguir={porSeguir} />
+      </ProveedorNotificaciones>
     );
-    await pulsar('Nueva petición');
-    await escribir('¿Por qué quieres orar?', 'Por el viaje');
+    const { unmount } = montar(enOracion());
+    await nuevoEn(oracion.titulo, enOracion({ clave: 'nuevo' }));
+    await escribir(oracion.campoTitulo, 'Por el viaje');
     alElegir(FOTO);
     await pulsar('Elegir fotos');
     await screen.findByRole('button', { name: 'Foto 1 de 1' });
@@ -299,8 +309,8 @@ describe('de qué cuelgan', () => {
     unmount();
 
     montar(<MemorialContenedor />);
-    await pulsar('Anotar una respuesta');
-    await escribir('¿Qué pasó?', 'La respuesta');
+    await nuevoEn(es.memorial.titulo, <MemorialContenedor porSeguir={{ clave: 'nuevo' }} />);
+    await escribir(es.memorial.campoTitulo, 'La respuesta');
     alElegir(FOTO);
     await pulsar('Elegir fotos');
     await screen.findByRole('button', { name: 'Foto 1 de 1' });
@@ -322,12 +332,12 @@ describe('de qué cuelgan', () => {
 describe('salir sin guardar', () => {
   it('una foto sola ya es algo que se perdería: se pregunta', async () => {
     montar();
-    await pulsar('Nueva entrada');
+    await pulsar(diario.escribir);
     alElegir(FOTO);
     await pulsar('Elegir fotos');
     await screen.findByRole('button', { name: 'Foto 1 de 1' });
 
-    await pulsar('Volver');
+    await pulsar(es.comun.cerrar);
     expect(await screen.findByText('¿Salir sin guardar?')).toBeTruthy();
     await pulsar('Salir sin guardar');
 
@@ -344,7 +354,7 @@ describe('salir sin guardar', () => {
     await screen.findByRole('button', { name: 'Foto 1 de 1' });
     await escribir('Título', 'Otra cosa');
 
-    await pulsar('Volver');
+    await pulsar(es.comun.cerrar);
     await pulsar('Salir sin guardar');
     await screen.findByText('La despedida');
 
@@ -353,7 +363,7 @@ describe('salir sin guardar', () => {
 
   it('la que se estaba preparando al salir no se queda sin dueño', async () => {
     montar();
-    await pulsar('Nueva entrada');
+    await pulsar(diario.escribir);
     let soltar: () => Promise<void> = async () => undefined;
     mockElegir.mockImplementationOnce(
       (_deDonde, _admite, alTener) =>
@@ -365,10 +375,10 @@ describe('salir sin guardar', () => {
         }),
     );
     await pulsar('Elegir fotos');
-    expect(await screen.findByText('Guardando lo que has elegido…')).toBeTruthy();
-    await pulsar('Volver');
+    expect(await screen.findByText(archivos.anadiendo)).toBeTruthy();
+    await pulsar(es.comun.cerrar);
     await pulsar('Salir sin guardar');
-    await screen.findByRole('button', { name: 'Nueva entrada' });
+    await screen.findByRole('button', { name: diario.escribir });
 
     await act(soltar);
 
@@ -377,16 +387,16 @@ describe('salir sin guardar', () => {
 
   it('quitar la única foto deja el formulario como estaba: ya no se pregunta', async () => {
     montar();
-    await pulsar('Nueva entrada');
+    await pulsar(diario.escribir);
     alElegir(FOTO);
     await pulsar('Elegir fotos');
     await pulsar('Foto 1 de 1');
     await pulsar('Quitar');
     await esperarQueSeVaya(() => screen.queryByRole('button', { name: 'Foto 1 de 1' }));
 
-    await pulsar('Volver');
+    await pulsar(es.comun.cerrar);
 
-    expect(await screen.findByRole('button', { name: 'Nueva entrada' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: diario.escribir })).toBeTruthy();
     expect(screen.queryByText('¿Salir sin guardar?')).toBeNull();
   });
 });
@@ -394,7 +404,7 @@ describe('salir sin guardar', () => {
 describe('dejarlo a medias', () => {
   it('al retomarlo la foto sigue ahí, y se guarda con ella', async () => {
     const { unmount } = montar();
-    await pulsar('Nueva entrada');
+    await pulsar(diario.escribir);
     alElegir(FOTO);
     await pulsar('Elegir fotos');
     await screen.findByRole('button', { name: 'Foto 1 de 1' });
@@ -405,7 +415,7 @@ describe('dejarlo a medias', () => {
     );
 
     montar();
-    await pulsar('Nueva entrada');
+    await pulsar(diario.escribir);
     expect(await screen.findByRole('button', { name: 'Foto 1 de 1' })).toBeTruthy();
     await escribir('Título', 'La despedida');
     await escribir(/Qué quieres recordar/, 'Fuimos al mar.');
@@ -491,7 +501,7 @@ describe('verla en grande', () => {
 
   it('un documento no se enseña aquí, pero se puede guardar con su nombre', async () => {
     montar();
-    await pulsar('Nueva entrada');
+    await pulsar(diario.escribir);
     alElegir(CARTA);
     await pulsar('Audio o documento');
     await pulsar('carta-de-mi-padre.pdf');
@@ -522,7 +532,7 @@ describe('quitar', () => {
     await pulsar('Guardar');
     await pulsar('La despedida');
     await pulsar('Eliminar');
-    await screen.findByRole('button', { name: 'Nueva entrada' });
+    await screen.findByRole('button', { name: diario.escribir });
 
     expect(await fichas()).toHaveLength(0);
   });

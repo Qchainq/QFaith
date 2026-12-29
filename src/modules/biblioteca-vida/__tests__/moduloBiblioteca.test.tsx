@@ -1,7 +1,7 @@
 // Recorrido del módulo con los repositorios reales de Diario y Oración. Es la
 // prueba que dice si los módulos pueden leerse entre sí sin que ninguno
 // conozca al otro y sin romper el aislamiento.
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 
 import {
@@ -22,6 +22,7 @@ import {
   inicializarCuenta,
   olvidarDispositivo,
 } from '@shared/services/keys/servicioClaves';
+import es from '@shared/i18n/locales/es.json';
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 import {
   crearServidorEnMemoria,
@@ -32,6 +33,7 @@ import { llaveDePrueba } from '@shared/testing/llave';
 
 import { BibliotecaContenedor } from '../screens/BibliotecaContenedor';
 
+const { biblioteca } = es;
 const USUARIO = 'usuario-1';
 let servidor: ServidorEnMemoria;
 let sincronizacion: Sincronizacion;
@@ -84,6 +86,7 @@ beforeEach(async () => {
   });
 });
 
+const alAbrir = jest.fn();
 function montar() {
   return renderizar(
     <ProveedorSincronizacion
@@ -91,32 +94,74 @@ function montar() {
       dispositivoId="dispositivo-1"
       construir={async () => sincronizacion}
     >
-      <BibliotecaContenedor />
+      <BibliotecaContenedor alAbrir={alAbrir} />
     </ProveedorSincronizacion>,
   );
 }
 
+const pulsar = async (name: string | RegExp): Promise<void> => {
+  const uno = await screen.findByRole('button', { name });
+  await act(async () => void fireEvent.press(uno));
+};
+/** Con algo por ordenar dice una cosa, y sin nada otra. */
+const organizar = (): Promise<void> => pulsar(/^(Organizar lo nuevo|Volver a organizar)$/);
+const tema = (nombre: string) => screen.queryByRole('button', { name: new RegExp(`^${nombre}, `) });
+
 describe('organizar', () => {
   it('recoge lo escrito en el diario y en oración', async () => {
     montar();
-
-    fireEvent.press(await screen.findByRole('button', { name: 'Organizar ahora' }));
+    // Antes se dice cuánto hay, y que se hace en el teléfono.
+    expect(await screen.findByText(/^Hay 2 textos tuyos por ordenar/)).toBeTruthy();
+    await organizar();
 
     expect(await screen.findByText('Gratitud de hoy')).toBeTruthy();
     expect(await screen.findByText('Por la salud de Marta')).toBeTruthy();
+    // Con todo ordenado se puede volver a hacer, sin que parezca que falta algo.
+    expect(screen.getByRole('button', { name: biblioteca.organizarOtraVez })).toBeTruthy();
+  });
+
+  it('cada ficha abre lo que se escribió', async () => {
+    montar();
+    await organizar();
+    const [entrada] = (await diario.listar()).entradas;
+    await pulsar('Gratitud de hoy');
+    expect(alAbrir).toHaveBeenLastCalledWith({ tipo: 'journal_entries', clave: entrada?.id });
+    await pulsar('Por la salud de Marta');
+    expect(alAbrir).toHaveBeenLastCalledWith(expect.objectContaining({ tipo: 'prayers' }));
+  });
+
+  it('lo que se escribe después se ofrece ordenarlo, y solo eso', async () => {
+    const primera = montar();
+    await organizar();
+    await screen.findByText('Gratitud de hoy');
+    primera.unmount();
+    await diario.guardar({
+      titulo: 'Otra tarde',
+      cuerpo: 'Texto.',
+      etiquetas: [],
+      tipo: 'general',
+      fecha: '2026-08-03',
+    });
+    montar();
+    await pulsar(biblioteca.organizar);
+    expect(await screen.findByText('Otra tarde')).toBeTruthy();
   });
 
   it('clasifica cada elemento en su tema, en el dispositivo', async () => {
     montar();
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Organizar ahora' }));
+    await organizar();
     await screen.findByText('Gratitud de hoy');
 
-    fireEvent.press(screen.getByRole('button', { name: 'Ansiedad' }));
+    // Solo los temas de los que hay algo.
+    expect(tema('Perdón')).toBeNull();
+    fireEvent.press(tema('Ansiedad')!);
 
     // Solo queda la petición: el filtro es real, no decorativo.
     expect(await screen.findByText('Por la salud de Marta')).toBeTruthy();
     expect(screen.queryByText('Gratitud de hoy')).toBeNull();
+    await pulsar(biblioteca.verTodo);
+    expect(await screen.findByText('Gratitud de hoy')).toBeTruthy();
   });
 
   it('recoge el diario entero, no solo la primera página', async () => {
@@ -132,7 +177,7 @@ describe('organizar', () => {
     }
     montar();
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Organizar ahora' }));
+    await organizar();
 
     await waitFor(async () =>
       expect(await sincronizacion.almacen.listar('life_library_items')).toHaveLength(
@@ -143,7 +188,7 @@ describe('organizar', () => {
 
   it('de lo que se guarda en el Arca no queda nada, ni sin volver a organizar', async () => {
     const primera = montar();
-    fireEvent.press(await screen.findByRole('button', { name: 'Organizar ahora' }));
+    await organizar();
     await screen.findByText('Gratitud de hoy');
     primera.unmount();
 
@@ -156,7 +201,7 @@ describe('organizar', () => {
     expect(screen.queryByText('Gratitud de hoy')).toBeNull();
 
     // Al organizar, su ficha se retira de verdad.
-    fireEvent.press(screen.getByRole('button', { name: 'Organizar ahora' }));
+    await organizar();
     await waitFor(async () =>
       expect(await sincronizacion.almacen.listar('life_library_items')).toHaveLength(1),
     );
@@ -164,7 +209,7 @@ describe('organizar', () => {
 
   it('lo que se borró tampoco se sigue leyendo aquí', async () => {
     const primera = montar();
-    fireEvent.press(await screen.findByRole('button', { name: 'Organizar ahora' }));
+    await organizar();
     await screen.findByText('Gratitud de hoy');
     primera.unmount();
 
@@ -178,7 +223,7 @@ describe('organizar', () => {
 
   it('el servidor no recibe de qué trata nada de esto', async () => {
     montar();
-    fireEvent.press(await screen.findByRole('button', { name: 'Organizar ahora' }));
+    await organizar();
     await screen.findByText('Gratitud de hoy');
 
     await sincronizacion.motor.sincronizar();
@@ -199,6 +244,7 @@ describe('organizar', () => {
     };
     montar();
 
-    expect(await screen.findByText(/aparecerán aquí/)).toBeTruthy();
+    expect(await screen.findByText(biblioteca.sinElementos)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /rganizar/ })).toBeNull();
   });
 });

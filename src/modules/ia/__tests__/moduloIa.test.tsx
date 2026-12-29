@@ -5,7 +5,7 @@
 // cumple lo prometido. Un filtro perfecto no sirve de nada si la conversación
 // acaba legible en el servidor.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { AppState, FlatList, Keyboard, type AppStateStatus } from 'react-native';
+import { AppState, Keyboard, type AppStateStatus } from 'react-native';
 
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 
@@ -16,6 +16,7 @@ import {
 import { Ilustracion } from '@shared/components/Ilustracion';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import { ErrorApp } from '@shared/errores/erroresApp';
+import es from '@shared/i18n/locales/es.json';
 import { MAXIMO_CARACTERES } from '@shared/services/ia/politicaDatos';
 import type { ProveedorIa } from '@shared/services/ia/tipos';
 import {
@@ -32,6 +33,7 @@ import { llaveDePrueba } from '@shared/testing/llave';
 
 import { IaContenedor } from '../screens/IaContenedor';
 
+const { ia } = es;
 const USUARIO = 'usuario-1';
 let servidor: ServidorEnMemoria;
 let sincronizacion: Sincronizacion;
@@ -63,7 +65,17 @@ beforeEach(async () => {
 
 afterEach(() => jest.restoreAllMocks());
 
-const campo = () => screen.getByLabelText('¿De qué quieres hablar?');
+const alLeer = jest.fn();
+const campo = () => screen.getByLabelText(ia.campoMensaje);
+const boton = (name: string) => screen.queryByRole('button', { name });
+const pulsar = async (name: string): Promise<void> => {
+  const uno = await screen.findByRole('button', { name });
+  await act(async () => void fireEvent.press(uno));
+};
+const delMenu = async (opcion: string): Promise<void> => {
+  await pulsar(es.comun.masOpciones);
+  await pulsar(opcion);
+};
 
 function montar(proveedor: ProveedorIa = proveedorFalso()) {
   return renderizar(
@@ -72,19 +84,26 @@ function montar(proveedor: ProveedorIa = proveedorFalso()) {
       dispositivoId="dispositivo-1"
       construir={async () => sincronizacion}
     >
-      <IaContenedor proveedor={proveedor} />
+      <IaContenedor proveedor={proveedor} alLeer={alLeer} />
     </ProveedorSincronizacion>,
   );
 }
 
+/** La primera vez se cuenta qué es antes de escribir. Sin dar el permiso también se puede. */
+async function llegarAlCampo() {
+  await waitFor(() =>
+    expect(boton(ia.ahoraNo) ?? screen.queryByLabelText(ia.campoMensaje)).not.toBeNull(),
+  );
+  if (boton(ia.ahoraNo) !== null) await pulsar(ia.ahoraNo);
+  return screen.findByLabelText(ia.campoMensaje);
+}
 async function escribir(texto: string) {
-  fireEvent.changeText(await screen.findByLabelText('¿De qué quieres hablar?'), texto);
-  fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
+  fireEvent.changeText(await llegarAlCampo(), texto);
+  fireEvent.press(screen.getByRole('button', { name: ia.enviar }));
 }
-
-async function autorizar() {
-  fireEvent.press(await screen.findByRole('button', { name: 'Permitir enviar esta conversación' }));
-}
+const autorizar = (): Promise<void> => pulsar(ia.permitir);
+/** El aviso de qué sale del teléfono, con su permiso. */
+const permiso = () => screen.queryByText(ia.primeraVez.envio.titulo);
 
 describe('conversar', () => {
   it('guarda la pregunta y la respuesta, en ese orden', async () => {
@@ -104,7 +123,7 @@ describe('conversar', () => {
     expect(await screen.findByText('¿Cómo oro por mi hermano?')).toBeTruthy();
     expect(recibido).toHaveLength(0);
     // Y se le dice qué falta para contestarla, no que su pregunta esté mal.
-    expect(await screen.findByText(/Para responderte hay que enviar/)).toBeTruthy();
+    expect(await screen.findByText(ia.primeraVez.envio.titulo)).toBeTruthy();
     expect(await sincronizacion.almacen.listar('ai_messages')).toHaveLength(1);
   });
 
@@ -138,7 +157,6 @@ describe('conversar', () => {
     await autorizar();
     fireEvent.press(await screen.findByRole('button', { name: 'Hablemos del bautismo.' }));
     await screen.findByText('El Salmo 23 habla de eso.');
-    screen.getByRole('button', { name: 'Nueva conversación' });
     await act(async () => new Promise((resolver) => setTimeout(resolver, 20)));
     expect(recibido).toHaveLength(1);
   });
@@ -151,7 +169,7 @@ describe('conversar', () => {
 
     montar();
     fireEvent.press(await screen.findByRole('button', { name: 'Hablemos del bautismo.' }));
-    await screen.findByRole('button', { name: 'Nueva conversación' });
+    await screen.findByRole('header', { name: ia.titulo });
     await autorizar();
 
     expect(await screen.findByText('El Salmo 23 habla de eso.')).toBeTruthy();
@@ -172,14 +190,86 @@ describe('conversar', () => {
 });
 
 describe('antes de dar permiso', () => {
-  it('el permiso no compite con la ilustración, y no se promete que nadie lo lee', async () => {
+  it('la primera vez se cuenta qué es y qué no, y no se promete que nadie lo lee', async () => {
     montar();
-    expect(await screen.findByText(/Para responderte hay que enviar/)).toBeTruthy();
-    expect(screen.UNSAFE_queryByType(Ilustracion)).toBeNull();
+    expect(await screen.findByText(ia.primeraVez.titulo)).toBeTruthy();
+    for (const parte of [ia.primeraVez.estudiar, ia.primeraVez.autoridad, ia.primeraVez.envio]) {
+      expect(screen.getByText(parte.titulo)).toBeTruthy();
+      expect(screen.getByText(parte.texto)).toBeTruthy();
+    }
     expect(screen.queryByText(/Nadie más/)).toBeNull();
 
     await autorizar();
-    await waitFor(() => expect(screen.UNSAFE_queryByType(Ilustracion)).not.toBeNull());
+    expect(await screen.findByText(ia.sinMensajes.titulo)).toBeTruthy();
+    expect(screen.getByText(ia.soloEsta)).toBeTruthy();
+    // Que no es una autoridad espiritual no deja de estar a la vista.
+    expect(screen.getByText(ia.descripcion)).toBeTruthy();
+  });
+
+  it('con «Ahora no» se escribe igual, y se dice que no sale nada', async () => {
+    montar();
+    await pulsar(ia.ahoraNo);
+    expect(await screen.findByLabelText(ia.campoMensaje)).toBeTruthy();
+    expect(screen.getByText(ia.nadaSale)).toBeTruthy();
+    expect(permiso()).toBeTruthy();
+    // El permiso no compite con la ilustración.
+    expect(screen.UNSAFE_queryByType(Ilustracion)).toBeNull();
+  });
+
+  it('a quien ya habló no se le tapa nada: el permiso se pide encima de sus conversaciones', async () => {
+    const primera = montar();
+    await escribir('Hablemos del bautismo.');
+    await screen.findByText('Hablemos del bautismo.');
+    primera.unmount();
+
+    montar();
+    expect(await screen.findByRole('button', { name: 'Hablemos del bautismo.' })).toBeTruthy();
+    expect(boton(ia.ahoraNo)).toBeNull();
+    expect(permiso()).toBeTruthy();
+  });
+});
+
+describe('las sugerencias', () => {
+  it('se quedan escritas, y no se envía nada hasta que se quiera', async () => {
+    montar();
+    await autorizar();
+    const { etiqueta, texto } = ia.sugerencias.empezar.pasaje;
+    await pulsar(etiqueta);
+    expect(campo().props.value).toBe(texto);
+    expect(recibido).toHaveLength(0);
+    // Con algo escrito, otra lo borraría.
+    expect(boton(ia.sugerencias.empezar.devocional.etiqueta)).toBeNull();
+
+    fireEvent.changeText(campo(), '');
+    expect(await screen.findByRole('button', { name: etiqueta })).toBeTruthy();
+  });
+
+  it('con una respuesta delante son otras, para seguir', async () => {
+    montar();
+    await autorizar();
+    await escribir('Hablemos del bautismo.');
+    await screen.findByText('El Salmo 23 habla de eso.');
+    expect(
+      await screen.findByRole('button', { name: ia.sugerencias.seguir.sencillo.etiqueta }),
+    ).toBeTruthy();
+    expect(boton(ia.sugerencias.empezar.pasaje.etiqueta)).toBeNull();
+  });
+
+  it('sin el permiso no se ofrecen', async () => {
+    montar();
+    await llegarAlCampo();
+    expect(boton(ia.sugerencias.empezar.pasaje.etiqueta)).toBeNull();
+  });
+});
+
+describe('los pasajes que nombra', () => {
+  it('se pueden abrir desde la respuesta, y los que nombra quien pregunta no estorban', async () => {
+    montar();
+    await autorizar();
+    await escribir('¿Qué dice Juan 3:16?');
+    await pulsar(ia.leerPasaje.replace('{{pasaje}}', 'Salmo 23'));
+    expect(alLeer).toHaveBeenCalledWith(expect.objectContaining({ libro: 'PSA', capitulo: 23 }));
+    expect(screen.getAllByRole('button', { name: /^Leer/ })).toHaveLength(1);
   });
 });
 
@@ -191,8 +281,8 @@ describe('historial', () => {
     await screen.findByText('El Salmo 23 habla de eso.');
 
     // Volver a la portada del módulo: la conversación queda en el historial.
-    fireEvent.press(screen.getByRole('button', { name: 'Nueva conversación' }));
-    expect(await screen.findByText(/Escribe lo que quieras/)).toBeTruthy();
+    await delMenu(ia.nuevaConversacion);
+    expect(await screen.findByText(ia.anteriores)).toBeTruthy();
 
     fireEvent.press(await screen.findByRole('button', { name: 'Hablemos del bautismo.' }));
 
@@ -224,6 +314,10 @@ describe('Modo Crisis', () => {
     expect(
       await screen.findByText('Esto necesita a una persona, no a una aplicación.'),
     ).toBeTruthy();
+    // Y cómo hacerlo, sin salir de aquí. Nada más que leer ni que seguir hablando.
+    expect(boton(es.ayuda.ahora.escribir)).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /^Leer/ })).toBeNull();
+    expect(boton(ia.sugerencias.seguir.sencillo.etiqueta)).toBeNull();
   });
 
   it('no afirma que haya nadie vigilando la conversación', async () => {
@@ -261,15 +355,13 @@ describe('borrar la memoria', () => {
     await escribir('Hablemos de perdón.');
     await screen.findByText('El Salmo 23 habla de eso.');
 
-    fireEvent.press(screen.getByRole('button', { name: 'Borrar toda la memoria' }));
+    await delMenu(ia.borrarMemoria);
     // Se pide confirmación antes: borrar la memoria no puede ser un toque
     // accidental.
-    await screen.findByText(
-      '¿Borrar todas las conversaciones? Pasarán 30 días en la papelera, por si cambias de idea, y después desaparecerán.',
-    );
-    fireEvent.press(screen.getAllByRole('button', { name: 'Borrar toda la memoria' })[0]!);
+    await screen.findByText(ia.confirmarBorrado);
+    await pulsar(ia.borrarTodo);
 
-    expect(await screen.findByText(/Escribe lo que quieras/)).toBeTruthy();
+    expect(await screen.findByText(ia.sinMensajes.titulo)).toBeTruthy();
     expect(screen.queryByText('Hablemos de perdón.')).toBeNull();
 
     // Y de verdad: en el almacén no queda ni un mensaje ni una conversación
@@ -326,10 +418,8 @@ describe('cuando algo falla, se dice', () => {
     expect(screen.getByText('No pudimos guardar esta respuesta en tu teléfono.')).toBeTruthy();
     // La pregunta está en la conversación: repetirla en el campo la duplicaría.
     expect(campo().props.value).toBe('');
-    expect(screen.getByRole('button', { name: 'Nueva conversación' })).toBeTruthy();
-
-    fireEvent.press(screen.getByRole('button', { name: 'Nueva conversación' }));
-    expect(await screen.findByText(/Escribe lo que quieras/)).toBeTruthy();
+    await delMenu(ia.nuevaConversacion);
+    expect(await screen.findByText(ia.sinMensajes.titulo)).toBeTruthy();
     expect(screen.queryByText('El Salmo 23 habla de eso.')).toBeNull();
   });
 
@@ -345,10 +435,10 @@ describe('cuando algo falla, se dice', () => {
     await escribir('Hablemos de perdón.');
     await screen.findByText('No pudimos guardar esta respuesta en tu teléfono.');
 
-    fireEvent.press(screen.getByRole('button', { name: 'Borrar toda la memoria' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Borrar toda la memoria' }));
+    await delMenu(ia.borrarMemoria);
+    await pulsar(ia.borrarTodo);
 
-    expect(await screen.findByText(/Escribe lo que quieras/)).toBeTruthy();
+    expect(await screen.findByText(ia.sinMensajes.titulo)).toBeTruthy();
     expect(screen.queryByText('El Salmo 23 habla de eso.')).toBeNull();
   });
 
@@ -370,7 +460,7 @@ describe('cuando algo falla, se dice', () => {
 
   it('la ayuda ante una crisis aparece aunque no se pueda guardar nada', async () => {
     montar();
-    await screen.findByLabelText('¿De qué quieres hablar?');
+    await llegarAlCampo();
     jest.spyOn(sincronizacion.motor, 'registrarCambioLocal').mockImplementation(sinSitio);
     await escribir('ya no quiero seguir viviendo');
 
@@ -378,7 +468,7 @@ describe('cuando algo falla, se dice', () => {
     expect(screen.getByText('Esto necesita a una persona, no a una aplicación.')).toBeTruthy();
     // Nada de «inténtalo de nuevo» ni de invitar a escribir otra cosa.
     expect(screen.queryByText(/No pudimos guardar tu mensaje/)).toBeNull();
-    expect(screen.queryByText(/Escribe lo que quieras/)).toBeNull();
+    expect(screen.queryByText(ia.sinMensajes.titulo)).toBeNull();
     expect(campo().props.value).toBe('ya no quiero seguir viviendo');
   });
 
@@ -410,7 +500,8 @@ describe('cuando algo falla, se dice', () => {
 
     listar.mockRestore();
     fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
-    expect(await screen.findByText(/Escribe lo que quieras/)).toBeTruthy();
+    // Ya se sabe que no había ninguna: es la primera vez.
+    expect(await screen.findByText(ia.primeraVez.titulo)).toBeTruthy();
   });
 
   it('y lo mismo con los mensajes de una', async () => {
@@ -418,7 +509,7 @@ describe('cuando algo falla, se dice', () => {
     await autorizar();
     await escribir('Hablemos del bautismo.');
     await screen.findByText('El Salmo 23 habla de eso.');
-    fireEvent.press(screen.getByRole('button', { name: 'Nueva conversación' }));
+    await delMenu(ia.nuevaConversacion);
     const listar = jest.spyOn(sincronizacion.almacen, 'listar').mockImplementation(sinSitio);
     fireEvent.press(await screen.findByRole('button', { name: 'Hablemos del bautismo.' }));
 
@@ -437,30 +528,21 @@ describe('cuando algo falla, se dice', () => {
     const eliminar = jest
       .spyOn(sincronizacion.motor, 'registrarEliminacionLocal')
       .mockImplementation(sinSitio);
-    const borrar = () =>
-      fireEvent.press(screen.getAllByRole('button', { name: 'Borrar toda la memoria' })[0]!);
+    const fallo = () => screen.queryByText(ia.errores.borrado);
 
-    borrar();
-    borrar();
-    expect(await screen.findByText('No pudimos borrarlo todo. Inténtalo de nuevo.')).toBeTruthy();
+    await delMenu(ia.borrarMemoria);
+    await pulsar(ia.borrarTodo);
+    expect(await screen.findByText(ia.errores.borrado)).toBeTruthy();
     expect(screen.getByText('Hablemos de perdón.')).toBeTruthy();
 
-    // La pregunta está debajo de todo: la lista tiene que bajar hasta ella.
-    const lista = screen.UNSAFE_getByType(FlatList);
-    const bajar = jest.spyOn(lista.instance as FlatList, 'scrollToEnd').mockReturnValue();
-    const irAlUltimo = jest.spyOn(lista.instance as FlatList, 'scrollToIndex').mockReturnValue();
-    fireEvent(lista, 'contentSizeChange', 390, 900);
-    expect(bajar).toHaveBeenCalledTimes(1);
-    expect(irAlUltimo).not.toHaveBeenCalled();
-
-    // Cancelar y volver no arrastra el fallo anterior.
-    fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
-    borrar();
-    expect(screen.queryByText('No pudimos borrarlo todo. Inténtalo de nuevo.')).toBeNull();
+    // Cerrar y volver no arrastra el fallo anterior.
+    await pulsar(es.comun.cerrar);
+    await delMenu(ia.borrarMemoria);
+    expect(fallo()).toBeNull();
 
     eliminar.mockRestore();
-    borrar();
-    expect(await screen.findByText(/Escribe lo que quieras/)).toBeTruthy();
+    await pulsar(ia.borrarTodo);
+    expect(await screen.findByText(ia.sinMensajes.titulo)).toBeTruthy();
   });
 
   it('un mensaje que no cabe se avisa antes de enviarlo', async () => {
@@ -490,7 +572,7 @@ describe('lo que se escribe y no se envía', () => {
   });
   async function dejarSinEnviar(texto: string): Promise<void> {
     const montada = montar();
-    fireEvent.changeText(await screen.findByLabelText('¿De qué quieres hablar?'), texto);
+    fireEvent.changeText(await llegarAlCampo(), texto);
     await act(async () => oyentes.forEach((oyente) => oyente('background')));
     await waitFor(async () => expect(await aMedias()).not.toBeNull());
     montada.unmount();
@@ -553,10 +635,11 @@ describe('cambiar de conversación', () => {
     await autorizar();
     await escribir('Hablemos del bautismo.');
     await screen.findByText('El Salmo 23 habla de eso.');
-    fireEvent.changeText(screen.getByLabelText('¿De qué quieres hablar?'), 'Y otra cosa');
+    fireEvent.changeText(campo(), 'Y otra cosa');
 
-    fireEvent.press(screen.getByRole('button', { name: 'Nueva conversación' }));
+    await delMenu(ia.nuevaConversacion);
 
+    expect(await screen.findByText(ia.anteriores)).toBeTruthy();
     expect(await screen.findByDisplayValue('Y otra cosa')).toBeTruthy();
   });
 
@@ -577,29 +660,20 @@ describe('cambiar de conversación', () => {
     await screen.findByText('El Salmo 23 habla de eso.');
 
     await escribir('¿Y del perdón?');
+    expect(await screen.findByText(ia.pensando)).toBeTruthy();
+    await pulsar(es.comun.masOpciones);
+    expect(await screen.findByRole('button', { name: ia.borrarMemoria })).toBeTruthy();
+    expect(boton(ia.nuevaConversacion)).toBeNull();
 
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Nueva conversación' }).props.accessibilityState
-          .disabled,
-      ).toBe(true),
-    );
     await waitFor(() =>
       expect(sincronizacion.almacen.listar('ai_messages')).resolves.toHaveLength(3),
     );
     await act(async () => contestar());
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Nueva conversación' }).props.accessibilityState
-          .disabled,
-      ).toBe(false),
-    );
+    expect(await screen.findByRole('button', { name: ia.nuevaConversacion })).toBeTruthy();
   });
 });
 
 describe('la ayuda ante una crisis, a la vista', () => {
-  const permiso = () => screen.queryByText(/Para responderte hay que enviar/);
-
   it('no lleva debajo una petición de permiso, y baja el teclado', async () => {
     const bajar = jest.spyOn(Keyboard, 'dismiss');
     montar();

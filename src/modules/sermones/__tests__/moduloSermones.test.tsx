@@ -288,7 +288,10 @@ describe('notas sueltas', () => {
 
   it('las más recientes, y las demás si se piden', async () => {
     montar();
-    for (let i = 1; i <= 6; i += 1) await anotar(`Apunte ${i}`);
+    for (let i = 1; i <= 6; i += 1) {
+      fingirHoy(`2026-08-31T14:0${i}:00.000Z`);
+      await anotar(`Apunte ${i}`);
+    }
     await screen.findByRole('button', { name: 'Apunte 6' });
     expect(screen.getAllByRole('button', { name: /^Apunte/ })).toHaveLength(5);
     await pulsar(sermones.verTodas.replace('{{count}}', '6'));
@@ -351,8 +354,8 @@ describe('lo que te propusiste', () => {
 
     await pulsar(LLAMAR);
     expect(telefono.telefono.preguntas).toBe(1);
-    expect(diaElegido(acciones.campoFecha)).toBe('2026-09-02');
     expect((await screen.findByLabelText(recordatorio.titulo)).props.value).toBe(true);
+    expect(diaElegido(acciones.campoFecha)).toBe('2026-09-02');
   });
 
   it('se dice para cuándo es, y tocar el día puesto lo quita', async () => {
