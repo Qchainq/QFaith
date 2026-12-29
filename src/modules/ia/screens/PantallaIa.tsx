@@ -143,8 +143,14 @@ export function PantallaIa({
               mensaje={t('ia.errores.carga')}
               {...(alReintentarCarga === undefined ? {} : { alReintentar: alReintentarCarga })}
             />
-          ) : (
+          ) : autorizado ? (
             <EstadoVacio icono="ia" mensaje={t('ia.sinMensajes')} />
+          ) : (
+            // Con la ilustración, en un teléfono normal el botón del permiso
+            // queda cortado: hasta que se dé, el sitio es suyo.
+            <Texto nivel="texto" tono="secundario">
+              {t('ia.sinMensajes')}
+            </Texto>
           )
         }
         ListFooterComponent={

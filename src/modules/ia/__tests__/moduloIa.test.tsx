@@ -13,6 +13,7 @@ import {
   ProveedorSincronizacion,
   type Sincronizacion,
 } from '@modules/sincronizacion/services/contextoSincronizacion';
+import { Ilustracion } from '@shared/components/Ilustracion';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import { ErrorApp } from '@shared/errores/erroresApp';
 import { MAXIMO_CARACTERES } from '@shared/services/ia/politicaDatos';
@@ -167,6 +168,18 @@ describe('conversar', () => {
     // Un solo mensaje de usuario: no se le adjunta el historial de nadie ni
     // contenido de otros módulos.
     expect(enviado.match(/"rol":"usuario"/g)).toHaveLength(1);
+  });
+});
+
+describe('antes de dar permiso', () => {
+  it('el permiso no compite con la ilustración, y no se promete que nadie lo lee', async () => {
+    montar();
+    expect(await screen.findByText(/Para responderte hay que enviar/)).toBeTruthy();
+    expect(screen.UNSAFE_queryByType(Ilustracion)).toBeNull();
+    expect(screen.queryByText(/Nadie más/)).toBeNull();
+
+    await autorizar();
+    await waitFor(() => expect(screen.UNSAFE_queryByType(Ilustracion)).not.toBeNull());
   });
 });
 

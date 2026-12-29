@@ -25,7 +25,15 @@ export function TextoVersiculo({ versiculo, subrayados, alPulsar }: PropsTextoVe
       style={{
         ...(estilo === undefined || estilo === 'subrayado'
           ? {}
-          : { backgroundColor: tema.colores.subrayados[estilo] }),
+          : {
+              backgroundColor: tema.colores.subrayados[estilo],
+              // El color sobresale un poco de la letra, como un rotulador, sin
+              // mover el texto respecto a los versículos de al lado.
+              borderRadius: tema.radios.sm,
+              overflow: 'hidden' as const,
+              paddingHorizontal: tema.espaciado.xs,
+              marginHorizontal: -tema.espaciado.xs,
+            }),
         ...(estilo === 'subrayado' ? { textDecorationLine: 'underline' as const } : {}),
       }}
     >
