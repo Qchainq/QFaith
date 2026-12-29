@@ -2,11 +2,12 @@
 //
 // El fallo que esto vigila: desde un formulario, el botón de Android saltaba a
 // la portada y lo escrito se perdía sin preguntar.
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { StackActions } from '@react-navigation/native';
+import { act, screen, waitFor } from '@testing-library/react-native';
+import { StackActions, TabActions } from '@react-navigation/native';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { AppState, type AppStateStatus } from 'react-native';
 
+import es from '@shared/i18n/locales/es.json';
 import { guardarCuentaLocal } from '@shared/services/auth/cuentaLocal';
 import { bloquear, inicializarCuenta } from '@shared/services/keys/servicioClaves';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
@@ -15,6 +16,9 @@ import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { Arranque } from '../Arranque';
+import { abrir, crear, desbloquear, enInicio, escribir, irA, pulsar } from './laAppEntera';
+
+const { diario, pulso, seguridad } = es;
 
 const mockUsuario = { id: 'usuario-1', correo: 'ana@ejemplo.invalid' };
 
@@ -69,28 +73,24 @@ beforeEach(async () => {
 
 afterEach(() => jest.restoreAllMocks());
 
-const pulsar = async (nombre: string | RegExp): Promise<void> => {
-  fireEvent.press(await screen.findByRole('button', { name: nombre }));
-};
-const pestana = (nombre: RegExp): unknown =>
-  fireEvent.press(screen.getByRole('button', { name: nombre }));
 const escrito = () => screen.queryByDisplayValue('Hoy he dado gracias');
-const pregunta = () => screen.queryByText('¿Salir sin guardar?');
-const enLaLista = () => screen.findByRole('button', { name: 'Nueva entrada' });
-const enLaPortada = () => screen.findByRole('button', { name: 'Diario espiritual' });
+const pregunta = () => screen.queryByText(es.salida.titulo);
+const enLaLista = () => screen.findByText(diario.sinEntradas);
+const enLaPortada = enInicio;
 
 async function entrar(): Promise<void> {
   renderizar(<Arranque />);
-  await pulsar('Desbloquear');
+  await desbloquear();
   await enLaPortada();
 }
 
 async function abrirElDiario({ escribiendo }: { readonly escribiendo: boolean }): Promise<void> {
   await entrar();
-  await pulsar('Diario espiritual');
-  await pulsar('Nueva entrada');
-  const campo = await screen.findByLabelText(/Qué quieres recordar/);
-  if (escribiendo) fireEvent.changeText(campo, 'Hoy he dado gracias');
+  await abrir('diario');
+  await enLaLista();
+  await crear('diario');
+  await screen.findByLabelText(diario.campoCuerpo);
+  if (escribiendo) await escribir(diario.campoCuerpo, 'Hoy he dado gracias');
 }
 
 /** Lo que manda la pila nativa cuando se desliza desde el borde. */
@@ -106,7 +106,7 @@ describe.each([
 
     await volver();
     expect(await enLaLista()).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Diario espiritual' })).toBeNull();
+    expect(screen.queryByRole('button', { name: es.inicio.abrirPerfil })).toBeNull();
 
     await volver();
     expect(await enLaPortada()).toBeTruthy();
@@ -133,8 +133,8 @@ describe.each([
 
   it('una pantalla de la pila que es ella misma un formulario también pregunta', async () => {
     await entrar();
-    await pulsar(/corazón hoy/);
-    fireEvent.changeText(await screen.findByLabelText(/contar por qué/), 'Ha sido un día largo');
+    await pulsar(pulso.estados.enPaz);
+    await escribir(new RegExp(pulso.campoNota), 'Ha sido un día largo');
 
     await volver();
     expect(pregunta()).toBeTruthy();
@@ -144,36 +144,22 @@ describe.each([
   });
 });
 
-describe('tocar la pestaña en la que ya se está', () => {
-  const esperar = (): Promise<void> =>
-    act(async () => new Promise((seguir) => setTimeout(seguir, 40)));
+it('tocar la pestaña en la que ya se está lleva a la portada', async () => {
+  await entrar();
+  await abrir('diario');
+  await enLaLista();
 
-  it('lleva a la portada si no hay nada que perder', async () => {
-    await abrirElDiario({ escribiendo: false });
+  await irA('inicio');
 
-    pestana(/^Inicio, tab/);
-
-    expect(await enLaPortada()).toBeTruthy();
-  });
-
-  it('con algo escrito pregunta antes, y al confirmar llega a donde se quería ir', async () => {
-    await abrirElDiario({ escribiendo: true });
-
-    pestana(/^Inicio, tab/);
-    await waitFor(() => expect(pregunta()).toBeTruthy());
-    expect(screen.queryByRole('button', { name: 'Diario espiritual' })).toBeNull();
-    await pulsar('Salir sin guardar');
-    await esperar();
-
-    expect(await enLaPortada()).toBeTruthy();
-  });
+  expect(await enLaPortada()).toBeTruthy();
 });
 
 describe('lo que no se ve no responde', () => {
   it('un formulario de otra pestaña se queda como estaba', async () => {
     await abrirElDiario({ escribiendo: true });
-    pestana(/^Perfil, tab/);
-    await screen.findByRole('button', { name: /Configuración/ });
+    // Mientras se escribe no hay barra, pero tocar un aviso sí cambia de pestaña.
+    await act(async () => mockNavegacion.current?.dispatch(TabActions.jumpTo('Agenda')));
+    await screen.findByRole('tab', { name: es.agenda.vistas.dia });
 
     await atras.pulsar();
 
@@ -189,11 +175,11 @@ describe('lo que no se ve no responde', () => {
     const reloj = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000);
     await act(async () => oyentes.forEach((oyente) => oyente('active')));
     reloj.mockRestore();
-    expect(screen.getByText('Agenda de Líder está bloqueada')).toBeTruthy();
+    expect(screen.getByText(seguridad.bloqueado)).toBeTruthy();
 
     await atras.pulsar();
     expect(atras.salirDeLaAplicacion).toHaveBeenCalledTimes(1);
-    await pulsar('Desbloquear');
+    await desbloquear();
 
     await waitFor(() => expect(escrito()).toBeTruthy());
     expect(pregunta()).toBeNull();

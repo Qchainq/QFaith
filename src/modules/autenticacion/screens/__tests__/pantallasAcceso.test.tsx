@@ -1,76 +1,94 @@
 // Pruebas de las pantallas del flujo de acceso. Comprueban lo que decide si
 // el usuario puede entrar, salir o quedarse atascado.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import i18next from 'i18next';
-import { AppState, type AppStateStatus } from 'react-native';
+import { AuthenticationType, supportedAuthenticationTypesAsync } from 'expo-local-authentication';
+import { useState } from 'react';
+import { AppState, Platform, type AppStateStatus } from 'react-native';
 
 import { ErrorApp } from '@shared/errores/erroresApp';
+import es from '@shared/i18n/locales/es.json';
 import { simularBotonAtras } from '@shared/testing/botonAtras';
 import { renderizar } from '@shared/testing/renderizar';
 
-import { PantallaAcceso } from '../PantallaAcceso';
+import { PantallaAcceso, type ModoAcceso } from '../PantallaAcceso';
 import { PantallaDesbloqueo } from '../PantallaDesbloqueo';
-import { PantallaOnboarding } from '../PantallaOnboarding';
+import { PantallaOnboarding, type PasoDeBienvenida } from '../PantallaOnboarding';
 import { PantallaRestaurar } from '../PantallaRestaurar';
 
+const { onboarding, autenticacion, comun, errores, perfil, seguridad } = es;
+const boton = (name: string) => screen.getByRole('button', { name });
+const pulsar = (name: string) => fireEvent.press(boton(name));
+const campo = (etiqueta: string) => screen.getByLabelText(etiqueta);
+const apagado = (name: string) => boton(name).props.accessibilityState.disabled === true;
+
 describe('PantallaOnboarding', () => {
-  it('recorre los seis pasos en el orden del Documento 10', () => {
+  /** Como en la aplicación, que recuerda el paso al volver de crear la cuenta. */
+  function Bienvenida({ alTerminar }: { readonly alTerminar: (modo: ModoAcceso) => void }) {
+    const [paso, setPaso] = useState<PasoDeBienvenida>(0);
+    return <PantallaOnboarding paso={paso} alCambiarPaso={setPaso} alTerminar={alTerminar} />;
+  }
+  const montar = () => {
     const alTerminar = jest.fn();
-    renderizar(<PantallaOnboarding alTerminar={alTerminar} />);
+    renderizar(<Bienvenida alTerminar={alTerminar} />);
+    return alTerminar;
+  };
 
-    const titulos = [
-      'Bienvenido a Agenda de Líder',
-      'Lo tuyo es tuyo',
-      'Constancia sin presión',
-      'Un acompañante, no una autoridad',
-      'Tu iglesia, si tú quieres',
-      'Empecemos',
-    ];
-
-    titulos.forEach((titulo, indice) => {
-      expect(screen.getByText(titulo)).toBeTruthy();
-      if (indice < titulos.length - 1) {
-        fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
-      }
+  it('son tres pasos, y del último se va a crear la cuenta', () => {
+    const alTerminar = montar();
+    expect(screen.getByText(onboarding.bienvenidaTitulo)).toBeTruthy();
+    // El sol lo dice con un dibujo; esto, a quien no lo ve.
+    expect(screen.getByRole('progressbar').props.accessibilityValue).toEqual({
+      min: 1,
+      max: 3,
+      now: 1,
     });
-
-    // En el último paso el botón cambia y ya no se ofrece saltar.
-    expect(screen.queryByRole('button', { name: 'Saltar' })).toBeNull();
-    fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' }));
-    expect(alTerminar).toHaveBeenCalledTimes(1);
+    pulsar(onboarding.siguiente);
+    expect(screen.getByText(onboarding.privacidadTitulo)).toBeTruthy();
+    pulsar(onboarding.siguiente);
+    expect(screen.getByText(onboarding.ritmoTitulo)).toBeTruthy();
+    // En el último ya no hay nada que saltar.
+    expect(screen.queryByRole('button', { name: onboarding.saltar })).toBeNull();
+    pulsar(autenticacion.crearCuenta);
+    expect(alTerminar.mock.calls).toEqual([['registro']]);
   });
 
   it('se puede saltar desde el principio', () => {
-    const alTerminar = jest.fn();
-    renderizar(<PantallaOnboarding alTerminar={alTerminar} />);
+    const alTerminar = montar();
+    pulsar(onboarding.saltar);
+    expect(alTerminar.mock.calls).toEqual([['registro']]);
+  });
 
-    fireEvent.press(screen.getByRole('button', { name: 'Saltar' }));
+  it('quien ya tiene cuenta entra desde cualquier paso', () => {
+    const alTerminar = montar();
+    pulsar(autenticacion.yaTengoCuenta);
+    pulsar(onboarding.siguiente);
+    pulsar(autenticacion.yaTengoCuenta);
+    expect(alTerminar.mock.calls).toEqual([['inicioSesion'], ['inicioSesion']]);
+  });
 
-    expect(alTerminar).toHaveBeenCalledTimes(1);
+  it('se vuelve al paso anterior, y en el primero no hay a dónde', () => {
+    montar();
+    expect(screen.queryByRole('button', { name: comun.volver })).toBeNull();
+    pulsar(onboarding.siguiente);
+    pulsar(comun.volver);
+    expect(screen.getByText(onboarding.bienvenidaTitulo)).toBeTruthy();
   });
 
   it('el botón «atrás» de Android va al paso anterior, y desde el primero sale', async () => {
     const atras = simularBotonAtras();
-    renderizar(<PantallaOnboarding alTerminar={jest.fn()} />);
-    fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
+    montar();
+    pulsar(onboarding.siguiente);
+    pulsar(onboarding.siguiente);
 
     await atras.pulsar();
-    expect(screen.getByText('Lo tuyo es tuyo')).toBeTruthy();
+    expect(screen.getByText(onboarding.privacidadTitulo)).toBeTruthy();
     await atras.pulsar();
-    expect(screen.getByText('Bienvenido a Agenda de Líder')).toBeTruthy();
+    expect(screen.getByText(onboarding.bienvenidaTitulo)).toBeTruthy();
     expect(atras.salirDeLaAplicacion).not.toHaveBeenCalled();
     await atras.pulsar();
 
     expect(atras.salirDeLaAplicacion).toHaveBeenCalledTimes(1);
     jest.restoreAllMocks();
-  });
-
-  it('informa del progreso sin convertirlo en una recompensa', () => {
-    renderizar(<PantallaOnboarding alTerminar={jest.fn()} />);
-
-    const barra = screen.getByRole('progressbar');
-    expect(barra.props.accessibilityValue).toEqual({ min: 1, max: 6, now: 1 });
   });
 });
 
@@ -89,20 +107,58 @@ describe('PantallaAcceso', () => {
     return { alEnviar, alCambiarModo };
   }
 
-  it('no deja enviar hasta que los datos son válidos', () => {
+  const CORREO = 'ana@ejemplo.invalid';
+  const BUENA = 'lámpara violín montaña';
+  const rellenar = (correo = CORREO, contrasena = BUENA) => {
+    fireEvent.changeText(campo(autenticacion.correo), correo);
+    fireEvent.changeText(campo(autenticacion.contrasena), contrasena);
+  };
+  const guardada = () => screen.getByRole('checkbox', { name: autenticacion.yaLaGuarde });
+
+  it('con los datos bien y la contraseña guardada, se crea la cuenta', () => {
     const { alEnviar } = montar();
+    expect(apagado(autenticacion.crearCuenta)).toBe(true);
+    rellenar();
+    fireEvent.press(guardada());
+    pulsar(autenticacion.crearCuenta);
+    expect(alEnviar.mock.calls).toEqual([[{ correo: CORREO, contrasena: BUENA }]]);
+  });
 
-    const boton = screen.getByRole('button', { name: 'Crear cuenta' });
-    expect(boton.props.accessibilityState.disabled).toBe(true);
+  it('antes de crearla pide que la guarde: después no tiene remedio', () => {
+    const { alEnviar } = montar();
+    expect(screen.getByText(autenticacion.nadieTitulo)).toBeTruthy();
+    expect(screen.getByText(autenticacion.nadieTexto)).toBeTruthy();
+    rellenar();
+    expect(guardada().props.accessibilityState.checked).toBe(false);
+    expect(screen.queryByText(autenticacion.faltaGuardarla)).toBeNull();
+    pulsar(autenticacion.crearCuenta);
+    expect(screen.getByText(autenticacion.faltaGuardarla)).toBeTruthy();
+    // También a quien no ve el recuadro en rojo.
+    expect(guardada().props.accessibilityHint).toBe(autenticacion.faltaGuardarla);
+    expect(alEnviar).not.toHaveBeenCalled();
 
-    fireEvent.changeText(screen.getByLabelText('Correo electrónico'), 'ana@ejemplo.invalid');
-    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'lámpara violín montaña');
+    fireEvent.press(guardada());
+    expect(guardada().props.accessibilityState.checked).toBe(true);
+    expect(screen.queryByText(autenticacion.faltaGuardarla)).toBeNull();
+    pulsar(autenticacion.crearCuenta);
+    expect(alEnviar).toHaveBeenCalledTimes(1);
+  });
 
-    fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' }));
-    expect(alEnviar).toHaveBeenCalledWith({
-      correo: 'ana@ejemplo.invalid',
-      contrasena: 'lámpara violín montaña',
-    });
+  it('al elegirla dice, con palabras, cuánto cuesta adivinarla', () => {
+    montar();
+    const dice = (contrasena: string) => {
+      rellenar(CORREO, contrasena);
+      return Object.values(autenticacion.fuerza).filter(
+        (nombre) => screen.queryByText(nombre) !== null,
+      );
+    };
+    expect(dice('')).toEqual([]);
+    expect(dice('corta')).toEqual([autenticacion.fuerza.corta]);
+    expect(dice('contraseña2026')).toEqual([autenticacion.fuerza.facil]);
+    expect(dice(BUENA)).toEqual([autenticacion.fuerza.muySegura]);
+    screen.unmount();
+    montar({ modo: 'inicioSesion' });
+    expect(dice('corta')).toEqual([]);
   });
 
   it('avisa del correo mal escrito al salir del campo', () => {
@@ -158,13 +214,11 @@ describe('PantallaAcceso', () => {
     expect(alEnviar).not.toHaveBeenCalled();
   });
 
-  it('en el alta dice qué pasa si se olvida; al entrar ya no', () => {
-    montar();
-    expect(screen.getByText(/nadie podrá abrirlo/)).toBeTruthy();
-
-    screen.unmount();
+  it('al entrar no habla de guardarla, sino de que lo escrito se abre aquí', () => {
     montar({ modo: 'inicioSesion' });
-    expect(screen.queryByText(/nadie podrá abrirlo/)).toBeNull();
+    expect(screen.queryByText(autenticacion.nadieTexto)).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.getByText(autenticacion.estrenasTexto)).toBeTruthy();
   });
 
   it('la contraseña se puede ver mientras se escribe, y volver a ocultar', () => {
@@ -231,7 +285,7 @@ describe('PantallaAcceso', () => {
     const alOlvidarContrasena = jest.fn();
     montar({ alOlvidarContrasena });
     expect(screen.queryByRole('button', { name: 'Olvidé mi contraseña' })).toBeNull();
-    expect(screen.queryByText(/¿Estrenas teléfono?/)).toBeNull();
+    expect(screen.queryByText(autenticacion.estrenasTitulo)).toBeNull();
 
     screen.unmount();
     montar({ modo: 'inicioSesion', alOlvidarContrasena });
@@ -248,22 +302,48 @@ describe('PantallaAcceso', () => {
   });
 
   it('mientras carga no se puede reenviar', () => {
-    const { alEnviar } = montar({ cargando: true });
+    const alVolver = jest.fn();
+    const { alEnviar, alCambiarModo } = montar({ cargando: true, alVolver });
+    rellenar();
+    fireEvent.press(guardada());
+    expect(guardada().props.accessibilityState).toEqual({ checked: false, disabled: true });
+    pulsar(autenticacion.crearCuenta);
+    pulsar(autenticacion.yaTengoCuenta);
+    pulsar(comun.volver);
+    for (const nada of [alEnviar, alCambiarModo, alVolver]) expect(nada).not.toHaveBeenCalled();
+  });
 
-    fireEvent.changeText(screen.getByLabelText('Correo electrónico'), 'ana@ejemplo.invalid');
-    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'lámpara violín montaña');
-    fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' }));
-
-    expect(alEnviar).not.toHaveBeenCalled();
+  it('se puede volver a la bienvenida', () => {
+    const alVolver = jest.fn();
+    montar({ alVolver });
+    pulsar(comun.volver);
+    expect(alVolver).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('PantallaDesbloqueo', () => {
+  it.each([
+    ['el rostro en un iPhone', 'ios', ['FACIAL_RECOGNITION'], seguridad.abrirConFaceId],
+    ['la huella en un iPhone', 'ios', ['FINGERPRINT'], seguridad.abrirConTouchId],
+    ['la huella en Android', 'android', ['FINGERPRINT'], seguridad.abrirConHuella],
+    // Puede tener las dos y elige la persona, o el sistema: no se adivina.
+    ['las dos en Android', 'android', ['FINGERPRINT', 'FACIAL_RECOGNITION'], seguridad.abrir],
+    ['solo el código del teléfono', 'ios', [], seguridad.abrir],
+  ] as const)('con %s, el botón lo dice por su nombre', async (_con, sistema, tipos, nombre) => {
+    jest.replaceProperty(Platform, 'OS', sistema);
+    jest
+      .mocked(supportedAuthenticationTypesAsync)
+      .mockResolvedValueOnce(tipos.map((tipo) => AuthenticationType[tipo]));
+    renderizar(<PantallaDesbloqueo alDesbloquear={jest.fn()} alCerrarSesion={jest.fn()} />);
+    expect(await screen.findByRole('button', { name: nombre })).toBeTruthy();
+    jest.restoreAllMocks();
+  });
+
   it('desbloquea cuando el usuario se identifica', async () => {
     const alDesbloquear = jest.fn(async () => true);
     renderizar(<PantallaDesbloqueo alDesbloquear={alDesbloquear} alCerrarSesion={jest.fn()} />);
 
-    fireEvent.press(screen.getByRole('button', { name: 'Desbloquear' }));
+    fireEvent.press(screen.getByRole('button', { name: seguridad.abrir }));
 
     await waitFor(() => expect(alDesbloquear).toHaveBeenCalledTimes(1));
     expect(screen.queryByText('Algo no ha salido bien. Inténtalo de nuevo.')).toBeNull();
@@ -273,12 +353,12 @@ describe('PantallaDesbloqueo', () => {
     const alDesbloquear = jest.fn(async () => false);
     renderizar(<PantallaDesbloqueo alDesbloquear={alDesbloquear} alCerrarSesion={jest.fn()} />);
 
-    fireEvent.press(screen.getByRole('button', { name: 'Desbloquear' }));
+    fireEvent.press(screen.getByRole('button', { name: seguridad.abrir }));
 
     await waitFor(() =>
       expect(screen.getByText(/No hemos podido confirmar que eres tú/)).toBeTruthy(),
     );
-    expect(screen.getByRole('button', { name: 'Desbloquear' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Abrir/ })).toBeTruthy();
   });
 
   it('si se identificó pero no se pudo abrir, dice por qué', async () => {
@@ -292,9 +372,9 @@ describe('PantallaDesbloqueo', () => {
     });
     renderizar(<PantallaDesbloqueo alDesbloquear={alDesbloquear} alCerrarSesion={jest.fn()} />);
 
-    fireEvent.press(screen.getByRole('button', { name: 'Desbloquear' }));
+    fireEvent.press(screen.getByRole('button', { name: seguridad.abrir }));
 
-    expect(await screen.findByText(i18next.t('errores.sinConexion'))).toBeTruthy();
+    expect(await screen.findByText(errores.sinConexion)).toBeTruthy();
   });
 
   it('pide identificarse sola al volver a primer plano, y solo una vez', async () => {
@@ -331,12 +411,12 @@ describe('PantallaDesbloqueo', () => {
       <PantallaDesbloqueo alDesbloquear={alDesbloquear} alCerrarSesion={alCerrarSesion} />,
     );
 
-    fireEvent.press(screen.getByRole('button', { name: 'Desbloquear' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    fireEvent.press(screen.getByRole('button', { name: seguridad.abrir }));
+    fireEvent.press(screen.getByRole('button', { name: perfil.cerrarSesion }));
     expect(alCerrarSesion).not.toHaveBeenCalled();
 
     await act(async () => terminar(false));
-    fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    fireEvent.press(screen.getByRole('button', { name: perfil.cerrarSesion }));
     expect(alCerrarSesion).toHaveBeenCalledTimes(1);
   });
 
@@ -349,7 +429,7 @@ describe('PantallaDesbloqueo', () => {
       />,
     );
 
-    fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    fireEvent.press(screen.getByRole('button', { name: perfil.cerrarSesion }));
 
     expect(alCerrarSesion).toHaveBeenCalledTimes(1);
   });
@@ -375,7 +455,6 @@ describe('PantallaRestaurar', () => {
     return { alAbrir, alEmpezarDeNuevo, alCancelar };
   }
 
-  const boton = (name: string) => screen.getByRole('button', { name });
   const pulsar = (name: string) => act(async () => fireEvent.press(boton(name)));
   const escribir = (texto: string) =>
     fireEvent.changeText(screen.getByLabelText('Contraseña anterior'), texto);
@@ -425,7 +504,7 @@ describe('PantallaRestaurar', () => {
   it('quien no la recuerda ve antes la salida que no pierde nada', () => {
     montar();
 
-    expect(screen.getByText(/entra ahí con tu contraseña nueva/)).toBeTruthy();
+    expect(screen.getByText(seguridad.enElOtroTelefono)).toBeTruthy();
   });
 
   it('empezar de nuevo se confirma, sabiendo lo que pasa', async () => {

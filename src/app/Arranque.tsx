@@ -130,6 +130,8 @@ export function Arranque() {
       // contesta no se deja entrar otra vez: la salida, que llegaría después,
       // cerraría la sesión nueva.
       olvidarSesion();
+      // Quien sale ya tiene cuenta. Ofrecerle crear otra parecería que la ha perdido.
+      setModo('inicioSesion');
       setCargando(true);
       try {
         // Cierra la sesión en el servidor y descarta las claves de memoria. Sin
@@ -178,7 +180,6 @@ export function Arranque() {
       if (resultado !== 'alDia') {
         const retirada = resultado === 'retirada';
         await cerrarSesion(retirada ? olvidarEsteDispositivo : salir);
-        setModo('inicioSesion');
         setMensaje({
           errorGeneral: retirada ? 'errores.cuenta.dispositivoRetirado' : 'errores.autenticacion',
         });

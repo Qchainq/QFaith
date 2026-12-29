@@ -9,6 +9,7 @@ import * as AutenticacionLocal from 'expo-local-authentication';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { AppState, type AppStateStatus } from 'react-native';
 
+import es from '@shared/i18n/locales/es.json';
 import { guardarCuentaLocal } from '@shared/services/auth/cuentaLocal';
 import {
   bloquear,
@@ -22,6 +23,9 @@ import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 
 import { Arranque } from '../Arranque';
+import { abrir, crear, desbloquear, enInicio, escribir } from './laAppEntera';
+
+const { diario, seguridad } = es;
 
 const mockUsuario = { id: 'usuario-1', correo: 'ana@ejemplo.invalid' };
 const mockServidor: { conectado: boolean; sobres: readonly SobreClavePersistido[] } = {
@@ -104,31 +108,28 @@ async function salirYVolver(segundos: number): Promise<void> {
   reloj.mockRestore();
 }
 
-const desbloquear = (): unknown =>
-  fireEvent.press(screen.getByRole('button', { name: 'Desbloquear' }));
-
 async function abrirElDiarioYEscribir(texto: string): Promise<void> {
-  fireEvent.press(await screen.findByRole('button', { name: 'Diario espiritual' }));
-  fireEvent.press(await screen.findByRole('button', { name: 'Nueva entrada' }));
-  fireEvent.changeText(await screen.findByLabelText(/Qué quieres recordar/), texto);
+  await enInicio();
+  await crear('diario');
+  await escribir(diario.campoCuerpo, texto);
 }
 
 describe('al abrir la aplicación', () => {
   it('pide identificarse antes de abrir ninguna clave', async () => {
     renderizar(<Arranque />);
 
-    expect(await screen.findByText('Agenda de Líder está bloqueada')).toBeTruthy();
+    expect(await screen.findByText(seguridad.bloqueado)).toBeTruthy();
     expect(estaDesbloqueada()).toBe(false);
     expect(screen.queryByTestId('contenido-privado', { includeHiddenElements: true })).toBeNull();
   });
 
   it('entra al identificarse', async () => {
     renderizar(<Arranque />);
-    await screen.findByText('Agenda de Líder está bloqueada');
+    await screen.findByText(seguridad.bloqueado);
 
-    desbloquear();
+    await desbloquear();
 
-    expect(await screen.findByRole('button', { name: 'Diario espiritual' })).toBeTruthy();
+    expect(await enInicio()).toBeTruthy();
     expect(estaDesbloqueada()).toBe(true);
   });
 
@@ -137,9 +138,9 @@ describe('al abrir la aplicación', () => {
       'qfaith.clave_maestra',
     );
     renderizar(<Arranque />);
-    await screen.findByText('Agenda de Líder está bloqueada');
+    await screen.findByText(seguridad.bloqueado);
 
-    desbloquear();
+    await desbloquear();
 
     expect(await screen.findByText(/para abrir tu contenido en este teléfono/)).toBeTruthy();
     expect(screen.getByLabelText('Correo electrónico').props.value).toBe(mockUsuario.correo);
@@ -150,7 +151,7 @@ describe('al abrir la aplicación', () => {
     await guardarAjustesBloqueo(mockUsuario.id, { pedirAlAbrir: false, segundosDeEspera: 0 });
     renderizar(<Arranque />);
 
-    expect(await screen.findByRole('button', { name: 'Diario espiritual' })).toBeTruthy();
+    expect(await enInicio()).toBeTruthy();
     expect(autenticar).not.toHaveBeenCalled();
   });
 });
@@ -158,24 +159,25 @@ describe('al abrir la aplicación', () => {
 describe('tras un rato fuera', () => {
   it('oculta lo que se escribía, y al volver sin red sigue ahí y se puede guardar', async () => {
     renderizar(<Arranque />);
-    await screen.findByText('Agenda de Líder está bloqueada');
-    desbloquear();
+    await screen.findByText(seguridad.bloqueado);
+    await desbloquear();
     await abrirElDiarioYEscribir('Hoy he dado gracias');
 
     mockServidor.conectado = false;
     await salirYVolver(61);
 
-    expect(screen.getByText('Agenda de Líder está bloqueada')).toBeTruthy();
+    expect(screen.getByText(seguridad.bloqueado)).toBeTruthy();
     expect(screen.queryByDisplayValue('Hoy he dado gracias')).toBeNull();
     expect(estaDesbloqueada()).toBe(false);
 
-    desbloquear();
+    await desbloquear();
 
     expect(await screen.findByDisplayValue('Hoy he dado gracias')).toBeTruthy();
-    fireEvent.changeText(screen.getByLabelText('Título'), 'Un buen día');
+    fireEvent.changeText(screen.getByLabelText(diario.campoTitulo), 'Un buen día');
     fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    // De vuelta en la lista: se cifró y se volvió a descifrar tras reabrir.
-    expect(await screen.findByRole('button', { name: 'Nueva entrada' })).toBeTruthy();
+    // De vuelta en Inicio. Se cifró y se volvió a descifrar tras reabrir.
+    await enInicio();
+    await abrir('diario');
     expect(await screen.findByText(/Un buen día/)).toBeTruthy();
   });
 
@@ -191,40 +193,42 @@ describe('tras un rato fuera', () => {
         <Arranque />
       </>,
     );
-    await screen.findByText('Agenda de Líder está bloqueada');
-    desbloquear();
+    await screen.findByText(seguridad.bloqueado);
+    await desbloquear();
     await abrirElDiarioYEscribir('Hoy he dado gracias');
-    fireEvent.changeText(screen.getByLabelText('Título'), 'Un buen día');
+    fireEvent.changeText(screen.getByLabelText(diario.campoTitulo), 'Un buen día');
     fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await enInicio();
+    await abrir('diario');
     await screen.findByText(/Un buen día/);
 
     await salirYVolver(61);
     await act(async () => consultas?.invalidateQueries());
-    desbloquear();
+    await desbloquear();
 
     expect(await screen.findByText(/Un buen día/)).toBeTruthy();
   });
 
   it('quien no se identifica no ve nada', async () => {
     renderizar(<Arranque />);
-    await screen.findByText('Agenda de Líder está bloqueada');
-    desbloquear();
-    await screen.findByRole('button', { name: 'Diario espiritual' });
+    await screen.findByText(seguridad.bloqueado);
+    await desbloquear();
+    await enInicio();
     await salirYVolver(61);
 
     autenticar.mockResolvedValueOnce({ success: false, error: 'user_cancel' });
-    desbloquear();
+    await desbloquear();
 
     expect(await screen.findByText(/No hemos podido confirmar/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Diario espiritual' })).toBeNull();
+    expect(screen.queryByRole('button', { name: es.inicio.abrirPerfil })).toBeNull();
     expect(estaDesbloqueada()).toBe(false);
   });
 
   it('cerrar sesión desde el bloqueo desmonta el contenido', async () => {
     renderizar(<Arranque />);
-    await screen.findByText('Agenda de Líder está bloqueada');
-    desbloquear();
-    await screen.findByRole('button', { name: 'Diario espiritual' });
+    await screen.findByText(seguridad.bloqueado);
+    await desbloquear();
+    await enInicio();
     await salirYVolver(61);
 
     fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));

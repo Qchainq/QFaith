@@ -41,7 +41,7 @@ const fallo = (claveMensaje: string) =>
 it('dice antes lo que va a pasar, y qué hacer si no recuerda la actual', () => {
   expect(screen.getByText(textos.quePasa)).toBeTruthy();
   expect(screen.getByText(textos.noLaRecuerdas)).toBeTruthy();
-  expect(screen.getByText(es.autenticacion.loQueCierra)).toBeTruthy();
+  expect(screen.getByText(es.autenticacion.nadieTexto)).toBeTruthy();
   expect(boton(textos.cambiar).props.accessibilityState.disabled).toBe(true);
 });
 

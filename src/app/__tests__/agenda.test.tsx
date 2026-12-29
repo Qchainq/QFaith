@@ -2,7 +2,7 @@
 // lo que vive en otros sitios, y siempre se vuelve a donde se estaba.
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
-import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
 
 import es from '@shared/i18n/locales/es.json';
@@ -17,8 +17,9 @@ import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { Arranque } from '../Arranque';
+import { abrir, abrirPerfil, crear, enInicio, escribir, estaEn, irA, pulsar } from './laAppEntera';
 
-const { agenda, busqueda, habitos, inicio, oracion, papelera, pulso, sermones } = es;
+const { agenda, busqueda, comun, habitos, inicio, oracion, papelera, pulso, sermones } = es;
 const mockUsuario = { id: 'usuario-1', correo: 'ana@ejemplo.invalid' };
 
 jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
@@ -79,44 +80,37 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-const enInicio = () => screen.findByRole('button', { name: inicio.buscar });
 const enLaAgenda = () => screen.findByRole('tab', { name: agenda.vistas.dia });
-const pulsar = async (nombre: string | RegExp): Promise<void> => {
-  const uno = (await screen.findAllByRole('button', { name: nombre })).at(-1)!;
-  await act(async () => void fireEvent.press(uno));
-};
-const escribir = async (etiqueta: string, texto: string): Promise<void> => {
-  const campo = await screen.findByLabelText(etiqueta);
-  await act(async () => void fireEvent.changeText(campo, texto));
-};
 const apuntarDesdeInicio = async (frase: string): Promise<void> => {
-  await pulsar(agenda.apuntar);
+  await crear('agenda');
   await escribir(agenda.escribir.frase, frase);
-  await pulsar('Guardar');
+  await pulsar(comun.guardar);
   await esperarQueSeVaya(() => screen.queryByLabelText(agenda.escribir.frase));
-  await enInicio();
+  await estaEn('inicio');
 };
 
 describe('en Inicio', () => {
   it('se apunta con «+» y, al guardar, se vuelve y ya está en el día', async () => {
-    expect(await screen.findByText(inicio.diaSinNada)).toBeTruthy();
-    // Sin nada próximo, lo destacado es la pregunta del día.
-    expect(screen.getByRole('button', { name: new RegExp(`^${pulso.titulo}`) })).toBeTruthy();
+    // Sin nada apuntado no se habla de la agenda, que tiene su pestaña.
+    expect(screen.queryByText(inicio.tuAgenda)).toBeNull();
 
     await apuntarDesdeInicio('Café con Julián hoy a las 10:30 de la mañana');
-    const destacado = await screen.findByRole('button', { name: /^Lo siguiente · en 30 minutos/ });
-    expect(within(destacado).getByText('Café con Julián')).toBeTruthy();
-    expect(await screen.findByRole('button', { name: '10:30, Café con Julián' })).toBeTruthy();
-    // La pregunta del día no desaparece: baja.
+    expect(await screen.findByText(inicio.tuAgenda)).toBeTruthy();
+    const destacado = await screen.findByRole('button', { name: 'Café con Julián' });
+    expect(destacado.props.accessibilityHint).toMatch(/^En 30 minutos/);
+    // La pregunta del día sigue ahí.
     expect(screen.getByText(pulso.pregunta)).toBeTruthy();
+    await pulsar(inicio.verAgenda);
+    await estaEn('agenda');
+    expect(await screen.findByRole('button', { name: /^10:30, Café con Julián/ })).toBeTruthy();
   });
 
   it('«+» y volver sin escribir nada deja en Inicio', async () => {
-    await pulsar(agenda.apuntar);
+    await crear('agenda');
     await screen.findByLabelText(agenda.escribir.frase);
     await atras.pulsar();
     await esperarQueSeVaya(() => screen.queryByLabelText(agenda.escribir.frase));
-    await enInicio();
+    await estaEn('inicio');
     expect(atras.salirDeLaAplicacion).not.toHaveBeenCalled();
   });
 
@@ -130,14 +124,7 @@ describe('en Inicio', () => {
 
     await pulsar('Comprar el pan');
     expect(await screen.findByRole('button', { name: agenda.detalle.desmarcar })).toBeTruthy();
-    await pulsar('Volver');
-    await enInicio();
-  });
-
-  it('el acompañante se abre desde sus espacios, y se vuelve', async () => {
-    await pulsar(new RegExp(`^${es.ia.titulo}`));
-    expect(await screen.findByLabelText(es.ia.campoMensaje)).toBeTruthy();
-    await pulsar('Volver');
+    await pulsar(comun.volver);
     await enInicio();
   });
 });
@@ -146,107 +133,117 @@ describe('desde la agenda', () => {
   /** Un hábito, una petición y algo de un sermón, los tres con hora y para hoy. */
   const algoDeCada = {
     habito: async () => {
-      await pulsar(/^Hábitos/);
-      await pulsar(habitos.nuevo);
+      await crear('habito');
       await escribir(habitos.campoTitulo, 'Leer un salmo');
-      await pulsar('Guardar');
-      await screen.findByText('Leer un salmo');
-      await pulsar('Volver');
-      await enInicio();
+      await pulsar(comun.guardar);
+      await estaEn('inicio');
+      expect(await screen.findByRole('checkbox', { name: /Leer un salmo/ })).toBeTruthy();
     },
     sermon: async () => {
-      await pulsar(/^Sermones/);
+      await abrir('sermones');
       await pulsar(sermones.acciones.nueva);
       await escribir(sermones.acciones.campoTexto, 'Llamar a mi hermano');
-      await pulsar(/^.Para cuándo/);
-      await pulsar(/29 de diciembre de 2026, hoy$/);
-      await pulsar('Guardar');
+      await pulsar(`${sermones.acciones.campoFecha} ${es.agenda.cuando.hoy}`);
+      await pulsar(comun.guardar);
       await screen.findByText('Llamar a mi hermano');
-      await pulsar('Volver');
+      await pulsar(comun.volver);
       await enInicio();
     },
   };
 
   it.each([
-    ['un hábito', algoDeCada.habito, 'Leer un salmo', habitos.dias.titulo],
-    ['algo de un sermón', algoDeCada.sermon, 'Llamar a mi hermano', sermones.acciones.campoTexto],
-  ])('%s se abre en su sitio, y se vuelve a la agenda', async (_que, crear, titulo, suyo) => {
-    await crear();
-    await pulsar(/^Agenda/);
+    [
+      'un hábito',
+      algoDeCada.habito,
+      'Leer un salmo',
+      () => screen.findByText(habitos.dias.ayuda),
+      comun.volver,
+    ],
+    [
+      'algo de un sermón',
+      algoDeCada.sermon,
+      'Llamar a mi hermano',
+      () => screen.findByLabelText(sermones.acciones.campoTexto),
+      comun.cerrar,
+    ],
+  ])('%s se abre en su sitio, y se vuelve a la agenda', async (_q, alta, titulo, suyo, cerrar) => {
+    await alta();
+    await irA('agenda');
     await enLaAgenda();
     await pulsar(new RegExp(`(^|, )${titulo}$`));
-    expect(
-      (await screen.findAllByText(suyo).catch(() => null)) ?? (await screen.findByLabelText(suyo)),
-    ).toBeTruthy();
-    await pulsar('Volver');
-    await enLaAgenda();
+    expect(await suyo()).toBeTruthy();
+    await pulsar(cerrar);
+    await estaEn('agenda');
     // E Inicio queda como estaba, sin nada abierto encima.
-    await pulsar(/^Inicio/);
+    await irA('inicio');
     await enInicio();
   });
 
   it('se busca, se abre lo encontrado y se deshace el camino', async () => {
     await apuntarDesdeInicio('Café con Julián el lunes a las 5');
-    await pulsar(/^Agenda/);
+    await irA('agenda');
     await pulsar(agenda.buscar);
     await escribir(busqueda.campo, 'julian');
     await pulsar(/^Café con Julián/);
     expect(await screen.findByText('Lunes, 4 de enero')).toBeTruthy();
-    await pulsar('Volver');
+    await pulsar(comun.volver);
     expect((await screen.findByLabelText(busqueda.campo)).props.value).toBe('julian');
-    await pulsar('Volver');
+    await pulsar(comun.volver);
     await enLaAgenda();
-    await pulsar(/^Inicio/);
+    await irA('inicio');
     await enInicio();
   });
 });
 
 it('una petición está en la agenda si tiene aviso, se abre en su pestaña y se vuelve', async () => {
   const peticion = async (titulo: string, conAviso: boolean): Promise<void> => {
-    await pulsar(oracion.nueva);
+    await crear('peticion');
     await escribir(oracion.campoTitulo, titulo);
     if (conAviso) {
-      const aviso = screen.getByRole('switch', { name: es.recordatorio.titulo });
+      const aviso = await screen.findByRole('switch');
       await act(async () => void fireEvent(aviso, 'valueChange', true));
       await escribir(es.recordatorio.hora, '21:30');
     }
-    await pulsar('Guardar');
-    await screen.findByText(titulo);
+    await pulsar(comun.guardar);
+    await screen.findByRole('button', { name: titulo });
   };
-  await pulsar(/^Oración/);
+  await irA('oracion');
   await peticion('Por el viaje', false);
   await peticion('Por Rosa', true);
 
-  await pulsar(/^Agenda/);
+  await irA('agenda');
   await pulsar('21:30, Por Rosa');
-  expect((await screen.findByLabelText(oracion.campoTitulo)).props.value).toBe('Por Rosa');
-  await pulsar('Volver');
-  await enLaAgenda();
+  await estaEn('oracion');
+  expect(await screen.findByRole('button', { name: oracion.marcarRespondida })).toBeTruthy();
+  await pulsar(comun.volver);
+  await estaEn('agenda');
   await screen.findByRole('button', { name: '21:30, Por Rosa' });
   expect(screen.queryByRole('button', { name: /, Por el viaje$/ })).toBeNull();
   // Lo que se abra luego en su pestaña ya no viene de la agenda.
-  await pulsar(/^Oración/);
-  await pulsar(/^Por el viaje/);
-  await pulsar('Volver');
-  expect(await screen.findByRole('button', { name: oracion.nueva })).toBeTruthy();
+  await irA('oracion');
+  await pulsar('Por el viaje');
+  await screen.findByRole('button', { name: oracion.marcarRespondida });
+  await pulsar(comun.volver);
+  await estaEn('oracion');
 });
 
 it('lo borrado se restaura desde la papelera y vuelve a su día', async () => {
   await apuntarDesdeInicio('Café con Julián mañana a las 10');
-  await pulsar(/^Agenda/);
-  await pulsar(/, 30 de diciembre/);
+  await irA('agenda');
+  // Se abre por el día de lo que se acaba de apuntar.
   await pulsar('10:00, Café con Julián');
+  await pulsar(comun.masOpciones);
   await pulsar(agenda.detalle.borrar);
-  await pulsar(agenda.detalle.confirmarBorrar);
   await enLaAgenda();
   await esperarQueSeVaya(() => screen.queryByRole('button', { name: '10:00, Café con Julián' }));
 
-  await pulsar(/^Perfil/);
+  await irA('inicio');
+  await abrirPerfil();
   await pulsar(new RegExp(`^${papelera.titulo}`));
   expect(await screen.findByText('Café con Julián')).toBeTruthy();
-  await pulsar(new RegExp(`^${papelera.restaurar}`));
+  await pulsar(papelera.restaurarCual.replace('{{titulo}}', 'Café con Julián'));
   await screen.findByText(papelera.restaurado);
 
-  await pulsar(/^Agenda/);
+  await irA('agenda');
   expect(await screen.findByRole('button', { name: '10:00, Café con Julián' })).toBeTruthy();
 });

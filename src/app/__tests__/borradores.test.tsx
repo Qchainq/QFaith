@@ -4,7 +4,7 @@
 // que aparezca al volver tiene que haber pasado por ella.
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { AppState, type AppStateStatus } from 'react-native';
 
@@ -27,8 +27,9 @@ import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { Arranque } from '../Arranque';
+import { cerrarSesion, crear, enInicio, escribir, irA, pulsar } from './laAppEntera';
 
-const { borradores, diario, oracion, salida } = es;
+const { borradores, comun, diario, oracion, salida, sermones } = es;
 const mockUsuario = { id: 'usuario-1', correo: 'ana@ejemplo.invalid' };
 
 jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
@@ -87,13 +88,6 @@ function abrirDesdeCero(): { cerrar: () => void } {
   return { cerrar: () => unmount() };
 }
 const enElTelefono = () => mockBase.prepare('select tipo, clave, sobre from borradores').all();
-const pulsar = async (nombre: string | RegExp): Promise<void> => {
-  fireEvent.press((await screen.findAllByRole('button', { name: nombre })).at(-1)!);
-};
-const inicio = () => screen.findByRole('button', { name: 'Diario espiritual' });
-const escribir = async (etiqueta: string, texto: string): Promise<void> => {
-  fireEvent.changeText(await screen.findByLabelText(etiqueta), texto);
-};
 const pasarASegundoPlano = async (): Promise<void> => {
   const antes = enElTelefono().length;
   await act(async () => oyentes.forEach((oyente) => oyente('background')));
@@ -101,19 +95,17 @@ const pasarASegundoPlano = async (): Promise<void> => {
 };
 async function dejarAMedias(enDiario: boolean, enOracion: boolean): Promise<void> {
   const abierta = abrirDesdeCero();
-  await inicio();
+  await enInicio();
   if (enDiario) {
-    await pulsar('Diario espiritual');
-    await pulsar(diario.nueva);
+    await crear('diario');
     await escribir(diario.campoTitulo, 'Un día largo');
     await pasarASegundoPlano();
   }
   abierta.cerrar();
   if (!enOracion) return;
   const otra = abrirDesdeCero();
-  await inicio();
-  await pulsar(/^Oración/);
-  await pulsar(oracion.nueva);
+  await enInicio();
+  await crear('peticion');
   await escribir(oracion.campoTitulo, 'Por el viaje');
   await pasarASegundoPlano();
   otra.cerrar();
@@ -131,10 +123,11 @@ it('Inicio lo ofrece sin contar qué es, y lleva derecho a terminarlo', async ()
   expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
   expect(screen.getByLabelText(diario.campoTitulo).props.value).toBe('Un día largo');
   await escribir(diario.campoCuerpo, 'Hasta el río.');
-  await pulsar('Guardar');
+  await pulsar(comun.guardar);
+  // Se abrió en el diario, y ahí se queda, ya guardado.
   expect(await screen.findByText('Un día largo')).toBeTruthy();
-  await pulsar('Volver');
-  await inicio();
+  await pulsar(comun.volver);
+  await enInicio();
   await esperarQueSeVaya(() => screen.queryByText(borradores.pendiente));
   expect(enElTelefono()).toEqual([]);
 });
@@ -142,64 +135,45 @@ it('Inicio lo ofrece sin contar qué es, y lleva derecho a terminarlo', async ()
 it('una petición se abre en su pestaña, también si ya estaba abierta', async () => {
   await dejarAMedias(false, true);
   abrirDesdeCero();
-  await inicio();
+  await enInicio();
   // La pestaña ya montada, con su lista delante.
-  await pulsar(/^Oración/);
-  await screen.findByRole('button', { name: oracion.nueva });
-  await pulsar(/^Inicio/);
+  await irA('oracion');
+  await screen.findByText(oracion.sinPeticiones);
+  await irA('inicio');
 
   await pulsar(borradores.seguir.prayers);
   expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
   expect(screen.getByLabelText(oracion.campoTitulo).props.value).toBe('Por el viaje');
-
-  // Pedir lo mismo otra vez vuelve a abrirlo.
-  await pulsar(/^Inicio/);
-  await pulsar(borradores.seguir.prayers);
-  await waitFor(() =>
-    expect(screen.getByLabelText(oracion.campoTitulo).props.value).toBe('Por el viaje'),
-  );
 });
 
 describe('con otra petición abierta en su pestaña', () => {
   beforeEach(async () => {
     const primera = abrirDesdeCero();
-    await inicio();
-    await pulsar(/^Oración/);
-    await pulsar(oracion.nueva);
+    await enInicio();
+    await irA('oracion');
+    await crear('peticion');
     await escribir(oracion.campoTitulo, 'La de siempre');
-    await pulsar('Guardar');
+    await pulsar(comun.guardar);
     await screen.findByText('La de siempre');
     primera.cerrar();
     await dejarAMedias(false, true);
 
     abrirDesdeCero();
-    await inicio();
-    await pulsar(/^Oración/);
-    fireEvent.press(await screen.findByText('La de siempre'));
-    await screen.findByRole('button', { name: 'Eliminar' });
+    await enInicio();
+    await irA('oracion');
+    await pulsar('La de siempre');
+    await screen.findByRole('button', { name: oracion.marcarRespondida });
   });
-  const abierta = (): string => screen.getByLabelText(oracion.campoTitulo).props.value;
 
-  it('si solo se estaba leyendo, se cambia por la que se dejó a medias', async () => {
-    await pulsar(/^Inicio/);
+  it('se cambia por la que se dejó a medias, que es la nueva y no la otra con otro texto', async () => {
+    await irA('inicio');
     await pulsar(borradores.seguir.prayers);
 
     expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
-    expect(abierta()).toBe('Por el viaje');
-    // Es la nueva, no la otra con otro texto.
-    expect(screen.queryByRole('button', { name: 'Eliminar' })).toBeNull();
-    await pulsar('Guardar');
-    expect(await screen.findByText('Por el viaje')).toBeTruthy();
-    expect(screen.getByText('La de siempre')).toBeTruthy();
-  });
-
-  it('si tiene algo escrito, sigue ahí', async () => {
-    await escribir(oracion.campoTitulo, 'La de siempre, con más');
-    await pulsar(/^Inicio/);
-    await pulsar(borradores.seguir.prayers);
-
-    await act(async () => new Promise((seguir) => setTimeout(seguir, 50)));
-    expect(abierta()).toBe('La de siempre, con más');
+    expect(screen.getByLabelText(oracion.campoTitulo).props.value).toBe('Por el viaje');
+    await pulsar(comun.guardar);
+    expect(await screen.findByRole('button', { name: 'Por el viaje' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'La de siempre' })).toBeTruthy();
   });
 });
 
@@ -227,7 +201,7 @@ it.each<{ tipo: Pendiente['tipo']; clave: string; valores: Record<string, unknow
       tipo: 'sermon_actions',
       clave: 'accion',
       valores: { texto: 'Ha sido una semana larga.', fecha: '' },
-      seVe: 'Añadir algo que quieras hacer',
+      seVe: sermones.acciones.nueva,
     },
   ],
 )('desde Inicio se llega a lo que se dejó en $tipo', async ({ tipo, clave, valores, seVe }) => {
@@ -264,7 +238,7 @@ it('con varias cosas a medias hay un botón para cada una', async () => {
 
 it('sin nada a medias, Inicio no dice nada', async () => {
   abrirDesdeCero();
-  await inicio();
+  await enInicio();
   await act(async () => new Promise((seguir) => setTimeout(seguir, 50)));
 
   expect(screen.queryByText(borradores.pendiente)).toBeNull();
@@ -276,35 +250,20 @@ it('quien sale sin guardar deja de verlo en Inicio', async () => {
   await pulsar(borradores.seguir.journal_entries);
   await screen.findByText(borradores.recuperado);
 
-  await pulsar('Volver');
+  await pulsar(comun.cerrar);
   await pulsar(salida.salir);
-  await pulsar('Volver');
+  await pulsar(comun.volver);
 
-  await inicio();
+  await enInicio();
   await esperarQueSeVaya(() => screen.queryByText(borradores.pendiente));
   expect(enElTelefono()).toEqual([]);
-});
-
-it('lo que se deja escribiendo aparece en Inicio sin reabrir la aplicación', async () => {
-  abrirDesdeCero();
-  await inicio();
-  await pulsar(/^Oración/);
-  await pulsar(oracion.nueva);
-  await escribir(oracion.campoTitulo, 'Por el viaje');
-  await pasarASegundoPlano();
-  await act(async () => oyentes.forEach((oyente) => oyente('active')));
-
-  await pulsar(/^Inicio/);
-
-  expect(await screen.findByRole('button', { name: borradores.seguir.prayers })).toBeTruthy();
 });
 
 it('cerrar la sesión no se lo lleva, y sigue sin poder leerse', async () => {
   await dejarAMedias(true, false);
   abrirDesdeCero();
-  await inicio();
-  await pulsar(/^Perfil/);
-  await pulsar('Cerrar sesión');
+  await enInicio();
+  await cerrarSesion();
   await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('sinSesion'));
 
   expect(enElTelefono()).toHaveLength(1);

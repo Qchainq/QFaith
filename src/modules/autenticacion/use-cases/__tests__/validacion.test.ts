@@ -1,4 +1,10 @@
-import { esquemaCodigo, esquemaCorreo, primerError, revisarContrasenaNueva } from '../validacion';
+import {
+  esquemaCodigo,
+  esquemaCorreo,
+  fuerzaDeContrasena,
+  primerError,
+  revisarContrasenaNueva,
+} from '../validacion';
 
 describe('correo', () => {
   it('acepta correos válidos y los normaliza', () => {
@@ -50,12 +56,38 @@ describe('contraseña que se está eligiendo', () => {
     'Marisol.2026!',
     'qfaith123456',
     '123456789012',
+    // Todas distintas, y de las primeras que se prueban.
+    'abcdefghijkl',
   ])('«%s» es fácil de adivinar', (contrasena) => {
     expect(revisar(contrasena)).toBe('autenticacion.contrasenaFacil');
   });
 
   it('todavía sin correo, no se confunde', () => {
     expect(revisarContrasenaNueva('lámpara violín montaña', '')).toBeNull();
+  });
+
+  it.each([
+    ['', 1, 'corta'],
+    ['Marisol.2026!', 1, 'facil'],
+    ['mesa y 4 sillas', 3, 'segura'],
+    ['Puente7cometa', 2, 'vale'],
+    ['lámpara violín montaña', 4, 'muySegura'],
+    // Larga, pero siempre con lo mismo: no por eso cuesta más.
+    ['sol mar sol mar sol mar', 2, 'vale'],
+  ] as const)('de «%s» dice cuánto cuesta adivinarla', (contrasena, tramos, nombre) => {
+    expect(fuerzaDeContrasena(contrasena, 'marisol@correo.invalid')).toEqual({ tramos, nombre });
+  });
+
+  it('lo que dice y lo que deja pasar van a una', () => {
+    for (const contrasena of [
+      'corta',
+      'contraseña123',
+      'Puente7cometa!',
+      'lámpara violín montaña',
+    ]) {
+      const vale = revisar(contrasena) === null;
+      expect(fuerzaDeContrasena(contrasena, 'marisol@correo.invalid').tramos > 1).toBe(vale);
+    }
   });
 });
 

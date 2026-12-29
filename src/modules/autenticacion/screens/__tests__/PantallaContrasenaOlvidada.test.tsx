@@ -4,10 +4,12 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { ErrorApp } from '@shared/errores/erroresApp';
+import es from '@shared/i18n/locales/es.json';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { PantallaContrasenaOlvidada } from '../PantallaContrasenaOlvidada';
 
+const { recuperar } = es.autenticacion;
 const CORREO = 'ana@ejemplo.invalid';
 
 function montar(correoInicial?: string) {
@@ -77,9 +79,12 @@ it('pide el código, cambia la contraseña y entrega el paso siguiente', async (
 
 it('explica qué pasa con el contenido antes de cambiarla', async () => {
   montar(CORREO);
+  // Antes de empezar, que tenga a mano la anterior: hará falta en un teléfono nuevo.
+  expect(screen.getByText(recuperar.anteriorTexto)).toBeTruthy();
   await llegarAlCodigo();
 
-  expect(screen.getByText(/otros dispositivos.*no pierdes nada.*contraseña anterior/)).toBeTruthy();
+  expect(screen.getByText(recuperar.enEsteTelefono)).toBeTruthy();
+  expect(screen.getByText(recuperar.quePasa)).toBeTruthy();
 });
 
 it('no deja pedirlo sin un correo válido, y dice por qué', () => {

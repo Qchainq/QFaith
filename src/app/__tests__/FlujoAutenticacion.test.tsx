@@ -3,10 +3,13 @@
 // o dejar a alguien atrapado sin salida, así que se prueba fase por fase.
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
+import es from '@shared/i18n/locales/es.json';
 import { renderizar } from '@shared/testing/renderizar';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 
 import { FlujoAutenticacion, type AccionesAutenticacion } from '../FlujoAutenticacion';
+
+const { onboarding, autenticacion, comun, seguridad } = es;
 
 function accionesDePrueba(): AccionesAutenticacion {
   return {
@@ -14,6 +17,7 @@ function accionesDePrueba(): AccionesAutenticacion {
     cargando: false,
     alEnviarCredenciales: jest.fn(),
     alCambiarModo: jest.fn(),
+    alElegirModo: jest.fn(),
     correoEscrito: 'ana@ejemplo.invalid',
     alOlvidarContrasena: jest.fn(),
     crearRecuperacion: () => ({ pedirCodigo: jest.fn(), terminar: jest.fn() }),
@@ -44,7 +48,7 @@ describe('cada fase muestra su pantalla', () => {
   it('en onboarding empieza por la bienvenida', () => {
     useEstadoSesion.setState({ fase: 'onboarding' });
     montar();
-    expect(screen.getByText('Bienvenido a Agenda de Líder')).toBeTruthy();
+    expect(screen.getByText(onboarding.bienvenidaTitulo)).toBeTruthy();
   });
 
   it('sin sesión muestra el formulario de acceso', () => {
@@ -62,24 +66,37 @@ describe('cada fase muestra su pantalla', () => {
   it('bloqueada pide desbloquear y no muestra contenido', () => {
     useEstadoSesion.setState({ fase: 'bloqueada' });
     montar();
-    expect(screen.getByText('Agenda de Líder está bloqueada')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Desbloquear' })).toBeTruthy();
+    expect(screen.getByText(seguridad.bloqueado)).toBeTruthy();
+    expect(screen.getByRole('button', { name: seguridad.abrir })).toBeTruthy();
   });
 
   it('lista no pinta nada del flujo de autenticación', () => {
     useEstadoSesion.setState({ fase: 'lista' });
     montar();
-    expect(screen.queryByText('Agenda de Líder está bloqueada')).toBeNull();
-    expect(screen.queryByText('Bienvenido a Agenda de Líder')).toBeNull();
+    expect(screen.queryByText(seguridad.bloqueado)).toBeNull();
+    expect(screen.queryByText(onboarding.bienvenidaTitulo)).toBeNull();
   });
 });
 
 describe('salidas sin callejones', () => {
+  it('de la bienvenida se va a crear la cuenta o a entrar, y al volver está el mismo paso', () => {
+    useEstadoSesion.setState({ fase: 'onboarding' });
+    const { alElegirModo } = montar();
+    fireEvent.press(screen.getByRole('button', { name: onboarding.siguiente }));
+    fireEvent.press(screen.getByRole('button', { name: autenticacion.yaTengoCuenta }));
+    expect(jest.mocked(alElegirModo).mock.calls).toEqual([['inicioSesion']]);
+    expect(useEstadoSesion.getState().fase).toBe('sinSesion');
+
+    fireEvent.press(screen.getByRole('button', { name: comun.volver }));
+    expect(useEstadoSesion.getState().fase).toBe('onboarding');
+    expect(screen.getByText(onboarding.privacidadTitulo)).toBeTruthy();
+  });
+
   it('quien estrena teléfono sabe que con entrar basta, y no tiene que repetir el correo', () => {
     useEstadoSesion.setState({ fase: 'sinSesion' });
     montar({ ...accionesDePrueba(), modo: 'inicioSesion' });
 
-    expect(screen.getByText(/tu contenido se abrirá aquí/)).toBeTruthy();
+    expect(screen.getByText(autenticacion.estrenasTexto)).toBeTruthy();
     expect(screen.getByLabelText('Correo electrónico').props.value).toBe('ana@ejemplo.invalid');
   });
 

@@ -8,12 +8,14 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as AutenticacionLocal from 'expo-local-authentication';
 
 import { ErrorApp } from '@shared/errores/erroresApp';
+import es from '@shared/i18n/locales/es.json';
 import { guardarAjustesBloqueo } from '@shared/services/seguridad/ajustesBloqueo';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { Arranque } from '../Arranque';
+import { abrirPerfil, pulsar as tocar } from './laAppEntera';
 
 const mockAcceso = {
   crearCuenta: jest.fn(),
@@ -83,10 +85,13 @@ beforeEach(() => {
   mockAcceso.reabrirSesion.mockResolvedValue({ tipo: 'reabierta' });
 });
 
+const { onboarding, autenticacion, perfil } = es;
+
 function rellenarYEnviar(): void {
   fireEvent.changeText(screen.getByLabelText('Correo electrónico'), CREDENCIALES.correo);
   fireEvent.changeText(screen.getByLabelText('Contraseña'), CREDENCIALES.contrasena);
-  fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' }));
+  fireEvent.press(screen.getByRole('checkbox', { name: autenticacion.yaLaGuarde }));
+  fireEvent.press(screen.getByRole('button', { name: autenticacion.crearCuenta }));
 }
 
 describe('primer arranque', () => {
@@ -100,7 +105,7 @@ describe('primer arranque', () => {
     renderizar(<Arranque />);
 
     await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('onboarding'));
-    expect(screen.getByText('Bienvenido a Agenda de Líder')).toBeTruthy();
+    expect(screen.getByText(onboarding.bienvenidaTitulo)).toBeTruthy();
   });
 
   it('con sesión y claves en el dispositivo entra directo', async () => {
@@ -120,7 +125,7 @@ describe('primer arranque', () => {
     renderizar(<Arranque />);
 
     expect(await screen.findByText(/para abrir tu contenido en este teléfono/)).toBeTruthy();
-    expect(screen.getByRole('header', { name: 'Iniciar sesión' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: autenticacion.entrarTitulo })).toBeTruthy();
     expect(screen.getByLabelText('Correo electrónico').props.value).toBe(USUARIO.correo);
   });
 
@@ -258,13 +263,19 @@ describe('cerrar sesión', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
 
     expect(useEstadoSesion.getState().fase).toBe('sinSesion');
-    rellenarYEnviar();
-    expect(mockAcceso.crearCuenta).not.toHaveBeenCalled();
+    // Quien sale ya tiene cuenta: no se le ofrece crear otra.
+    expect(screen.getByRole('header', { name: autenticacion.entrarTitulo })).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText(autenticacion.correo), CREDENCIALES.correo);
+    fireEvent.changeText(screen.getByLabelText(autenticacion.contrasena), CREDENCIALES.contrasena);
+    const entrar = () =>
+      fireEvent.press(screen.getByRole('button', { name: autenticacion.iniciarSesion }));
+    entrar();
+    expect(mockAcceso.entrarConCuenta).not.toHaveBeenCalled();
 
     await act(async () => terminar());
-    mockAcceso.crearCuenta.mockReturnValue(new Promise(() => undefined));
-    fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' }));
-    expect(mockAcceso.crearCuenta).toHaveBeenCalled();
+    mockAcceso.entrarConCuenta.mockReturnValue(new Promise(() => undefined));
+    entrar();
+    expect(mockAcceso.entrarConCuenta).toHaveBeenCalled();
   });
 });
 
@@ -277,8 +288,9 @@ describe('cambiar la contraseña desde el Perfil', () => {
     });
     mockAcceso.confirmarCuenta.mockReset().mockResolvedValue('alDia');
     renderizar(<Arranque />);
-    fireEvent.press(await screen.findByRole('button', { name: /^Perfil, tab/ }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Cambiar la contraseña' }));
+    await abrirPerfil();
+    await tocar(perfil.cuenta.titulo);
+    await tocar(perfil.cuenta.contrasena);
     fireEvent.changeText(screen.getByLabelText('Contraseña actual'), CREDENCIALES.contrasena);
     fireEvent.changeText(screen.getByLabelText('Contraseña nueva'), 'puente cometa naranja');
     fireEvent.press(screen.getByRole('button', { name: 'Cambiar contraseña' }));
@@ -328,8 +340,9 @@ describe('cambiar el correo desde el Perfil', () => {
 
   async function hastaElCodigo(): Promise<void> {
     renderizar(<Arranque />);
-    await pulsar(/^Perfil, tab/);
-    await pulsar('Cambiar el correo');
+    await abrirPerfil();
+    await tocar(perfil.cuenta.titulo);
+    await tocar(perfil.cuenta.correo);
     fireEvent.changeText(await screen.findByLabelText('Correo nuevo'), YA_CON_EL.correo);
     fireEvent.changeText(screen.getByLabelText('Contraseña actual'), CREDENCIALES.contrasena);
     await pulsar('Enviar código');
@@ -355,9 +368,9 @@ describe('cambiar el correo desde el Perfil', () => {
     await waitFor(() =>
       expect(mockAcceso.confirmarCuenta).toHaveBeenCalledWith(expect.anything(), YA_CON_EL),
     );
-    // Quien lo mira en el Perfil ve ya el nuevo.
+    // Quien lo mira en su cuenta ve ya el nuevo.
     await pulsar('Listo');
-    expect(await screen.findByText(YA_CON_EL.correo)).toBeTruthy();
+    expect((await screen.findAllByText(YA_CON_EL.correo)).length).toBeGreaterThan(0);
   });
 
   it('si no se pudo terminar, se vuelve a intentar y entonces cambia', async () => {
@@ -401,7 +414,7 @@ describe('alta de cuenta', () => {
     await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('sinSesion'));
     expect(screen.getByText(/Confirma tu correo/)).toBeTruthy();
     // Al volver ya tiene cuenta. Ofrecerle crearla otra vez daría un error.
-    expect(screen.getByRole('header', { name: 'Iniciar sesión' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: autenticacion.entrarTitulo })).toBeTruthy();
   });
 
   it('muestra el mensaje del error, nunca el del proveedor', async () => {
@@ -440,7 +453,7 @@ describe('desbloqueo', () => {
     useEstadoSesion.setState({ fase: 'bloqueada', usuario: USUARIO });
     renderizar(<Arranque />);
 
-    fireEvent.press(screen.getByRole('button', { name: 'Desbloquear' }));
+    fireEvent.press(screen.getByRole('button', { name: /^Abrir/ }));
 
     await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('lista'));
     expect(AutenticacionLocal.authenticateAsync).toHaveBeenCalled();
@@ -457,7 +470,7 @@ describe('desbloqueo', () => {
     useEstadoSesion.setState({ fase: 'bloqueada', usuario: USUARIO });
     renderizar(<Arranque />);
 
-    fireEvent.press(screen.getByRole('button', { name: 'Desbloquear' }));
+    fireEvent.press(screen.getByRole('button', { name: /^Abrir/ }));
 
     await waitFor(() =>
       expect(screen.getByText(/No hemos podido confirmar que eres tú/)).toBeTruthy(),
@@ -472,7 +485,7 @@ describe('desbloqueo', () => {
     useEstadoSesion.setState({ fase: 'bloqueada', usuario: null });
     renderizar(<Arranque />);
 
-    fireEvent.press(screen.getByRole('button', { name: 'Desbloquear' }));
+    fireEvent.press(screen.getByRole('button', { name: /^Abrir/ }));
 
     await waitFor(() => expect(AutenticacionLocal.authenticateAsync).toHaveBeenCalled());
     expect(useEstadoSesion.getState().fase).toBe('bloqueada');
@@ -545,7 +558,7 @@ describe('contenido cerrado con la contraseña anterior', () => {
     await llegar();
     pulsar('Volver');
 
-    expect(screen.getByRole('header', { name: 'Iniciar sesión' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: autenticacion.entrarTitulo })).toBeTruthy();
     expect(screen.getByLabelText('Correo electrónico').props.value).toBe(CREDENCIALES.correo);
   });
 });
@@ -597,7 +610,7 @@ describe('contraseña olvidada', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Olvidé mi contraseña' }));
     fireEvent.press(await screen.findByRole('button', { name: 'Volver' }));
 
-    expect(screen.getByRole('header', { name: 'Iniciar sesión' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: autenticacion.entrarTitulo })).toBeTruthy();
     expect(screen.queryByText(/no coinciden/)).toBeNull();
   });
 
@@ -606,7 +619,7 @@ describe('contraseña olvidada', () => {
     await cambiarla();
 
     expect(await screen.findByText(/Tu contraseña ya está cambiada/)).toBeTruthy();
-    expect(screen.getByRole('header', { name: 'Iniciar sesión' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: autenticacion.entrarTitulo })).toBeTruthy();
   });
 });
 
@@ -615,10 +628,10 @@ describe('cambio entre alta e inicio de sesión', () => {
     useEstadoSesion.setState({ fase: 'sinSesion' });
     renderizar(<Arranque />);
 
-    expect(screen.getByRole('header', { name: 'Crear cuenta' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: autenticacion.crearTitulo })).toBeTruthy();
 
     fireEvent.press(screen.getByRole('button', { name: 'Ya tengo cuenta' }));
 
-    expect(screen.getByRole('header', { name: 'Iniciar sesión' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: autenticacion.entrarTitulo })).toBeTruthy();
   });
 });
