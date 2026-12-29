@@ -75,13 +75,13 @@ export function PantallaHabitos({
       titulo={t('habitos.titulo')}
       descripcion={t('habitos.descripcion')}
       fallo={fallo}
-      accion={{ etiqueta: t('habitos.nuevo'), icono: 'anadir', alPulsar: alCrear }}
+      botones={[{ etiqueta: t('habitos.nuevo'), icono: 'anadir', alPulsar: alCrear }]}
     >
       <Lista
         data={habitos}
         sitio={sitio}
         keyExtractor={(habito) => habito.id}
-        ListHeaderComponent={
+        alPrincipio={
           ilegibles > 0 || yaNoEsta ? (
             <View style={{ marginBottom: tema.espaciado.md, gap: tema.espaciado.md }}>
               {yaNoEsta ? <Aviso texto={t(claveDeMotivo('noExiste'))} /> : null}

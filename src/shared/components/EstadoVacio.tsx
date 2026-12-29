@@ -14,27 +14,35 @@ import type { NombreTinte } from '@shared/theme/tokens';
 export interface PropsEstadoVacio {
   readonly icono: NombreIcono;
   readonly tinte?: NombreTinte;
-  /** Ya traducido por quien llama. */
+  /** Ya traducidos por quien llama. */
+  readonly titulo?: string;
   readonly mensaje: string;
   readonly children?: ReactNode;
 }
 
-export function EstadoVacio({ icono, tinte, mensaje, children }: PropsEstadoVacio) {
-  const tema = useTema();
+export function EstadoVacio({ icono, tinte, titulo, mensaje, children }: PropsEstadoVacio) {
+  const { espaciado } = useTema();
   return (
     <View
       style={{
         flexGrow: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        gap: tema.espaciado.lg,
-        paddingVertical: tema.espaciado.xl,
+        gap: espaciado.lg,
+        paddingVertical: espaciado.xl,
       }}
     >
       <Ilustracion icono={icono} {...(tinte === undefined ? {} : { tinte })} />
-      <Texto nivel="texto" tono="secundario" style={{ textAlign: 'center', maxWidth: 300 }}>
-        {mensaje}
-      </Texto>
+      <View style={{ gap: espaciado.sm, alignItems: 'center' }}>
+        {titulo === undefined ? null : (
+          <Texto nivel="tituloSecundario" serif style={{ textAlign: 'center' }}>
+            {titulo}
+          </Texto>
+        )}
+        <Texto nivel="texto" tono="secundario" style={{ textAlign: 'center', maxWidth: 270 }}>
+          {mensaje}
+        </Texto>
+      </View>
       {children}
     </View>
   );

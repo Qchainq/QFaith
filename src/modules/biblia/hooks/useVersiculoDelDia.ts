@@ -15,6 +15,8 @@ export interface VersiculoDelDia {
   /** Dónde se lee entero, y por dónde se abre. */
   readonly lugar: Lugar;
   readonly versiculo: number;
+  /** El último, si son varios seguidos. */
+  readonly hasta: number;
 }
 
 /** `null` mientras no se tenga, y si no se puede tener: es un añadido, y no se avisa. */
@@ -33,5 +35,6 @@ export function useVersiculoDelDia(dia: string): VersiculoDelDia | null {
     atribucion: atribucionDe(traduccion),
     lugar: { traduccionId: traduccion.id, libro, capitulo },
     versiculo: pasaje.versiculoInicio,
+    hasta: pasaje.versiculoFin,
   };
 }

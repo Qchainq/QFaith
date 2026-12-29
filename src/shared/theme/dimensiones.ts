@@ -66,6 +66,8 @@ export interface MedidaPantalla {
   /** Ancho que debe ocupar el contenido, ya recortado. */
   readonly anchoDeContenido: number;
   readonly margenLateral: number;
+  /** Lo que queda a cada lado del contenido: el margen y, si sobra sitio, lo que sobra. */
+  readonly lateral: number;
   readonly margenSuperior: number;
   /**
    * Si el contenido debe centrarse.
@@ -95,7 +97,7 @@ export function medidaDe(ancho: number, alto: number): MedidaPantalla {
   const orientacion: Orientacion = ancho > alto ? 'horizontal' : 'vertical';
 
   // Un teléfono pequeño no puede permitirse el margen holgado; uno normal sí.
-  const margenLateral = ancho < 360 ? MARGEN_LATERAL_MINIMO : espaciado.lg;
+  const margenLateral = ancho < 360 ? MARGEN_LATERAL_MINIMO : espaciado.ml;
 
   // En horizontal lo escaso es el alto. Se recorta arriba, nunca a los lados.
   const margenSuperior = orientacion === 'horizontal' ? espaciado.md : espaciado.lg;
@@ -110,6 +112,7 @@ export function medidaDe(ancho: number, alto: number): MedidaPantalla {
     orientacion,
     anchoDeContenido,
     margenLateral,
+    lateral: (ancho - anchoDeContenido) / 2,
     margenSuperior,
     seCentra: anchoDeContenido < disponible,
   };
@@ -121,7 +124,7 @@ export function medidaDe(ancho: number, alto: number): MedidaPantalla {
  * Aquí y no en la navegación, porque la pantalla tiene que dejar libre
  * exactamente lo que la barra ocupa.
  */
-export const BARRA_PESTANAS = { alto: 66, margenLateral: espaciado.md } as const;
+export const BARRA_PESTANAS = { alto: 62, margenLateral: espaciado.ml, anchoMaximo: 480 } as const;
 
 /** Desde aquí, la franja son los botones de Android. La de gestos no llega a 40. */
 const FRANJA_CON_BOTONES = 40;

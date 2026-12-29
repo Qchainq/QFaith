@@ -94,7 +94,7 @@ export function PantallaPasajes({
         keyExtractor={({ id }) => id}
         onEndReachedThreshold={0.5}
         onEndReached={alLlegarAlFinal}
-        ListHeaderComponent={
+        alPrincipio={
           sinTexto === null ? null : (
             <View style={{ marginBottom: tema.espaciado.md }}>
               <AvisoDeCarga carga={sinTexto} />

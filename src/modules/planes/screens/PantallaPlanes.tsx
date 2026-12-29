@@ -112,7 +112,7 @@ export function PantallaPlanes({
                       </Texto>
                     )
                   ) : (
-                    <Texto nivel="subtitulo" espiritual>
+                    <Texto nivel="subtitulo" serif>
                       {plan.titulo}
                     </Texto>
                   )}
@@ -201,7 +201,7 @@ export function PantallaPlanes({
                   <Insignia texto={t('planes.duracion', { dias: plan.dias })} />
                   {plan.esDePago && <Insignia tinte="dorado" texto={t('planes.dePago')} />}
                 </View>
-                <Texto nivel="subtitulo" espiritual>
+                <Texto nivel="subtitulo" serif>
                   {plan.titulo}
                 </Texto>
                 {plan.descripcion.length > 0 && (

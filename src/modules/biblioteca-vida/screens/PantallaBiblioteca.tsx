@@ -50,17 +50,19 @@ export function PantallaBiblioteca({
       titulo={t('biblioteca.titulo')}
       descripcion={t('biblioteca.descripcion')}
       fallo={fallo}
-      accion={{
-        etiqueta: organizando ? t('biblioteca.organizando') : t('biblioteca.organizar'),
-        icono: 'organizar',
-        alPulsar: alOrganizar,
-        cargando: organizando,
-      }}
+      botones={[
+        {
+          etiqueta: organizando ? t('biblioteca.organizando') : t('biblioteca.organizar'),
+          icono: 'organizar',
+          alPulsar: alOrganizar,
+          inactivo: organizando,
+        },
+      ]}
     >
       <Lista
         data={elementos}
         keyExtractor={(elemento) => elemento.id}
-        ListHeaderComponent={
+        alPrincipio={
           <View style={{ gap: tema.espaciado.md, marginBottom: tema.espaciado.md }}>
             {ilegibles > 0 ? (
               <Aviso texto={t('biblioteca.ilegibles', { count: ilegibles })} />

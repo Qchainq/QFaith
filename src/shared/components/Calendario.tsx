@@ -39,7 +39,6 @@ export interface PropsCalendario {
   readonly desde: string;
   readonly hasta: string;
   readonly alElegir: (dia: string) => void;
-  readonly tinte?: Extract<NombreTinte, 'acento' | 'oliva'>;
   /** Los que tienen algo, y cómo se dice en voz alta que lo tienen. Llevan un punto. */
   readonly marcados?: {
     readonly dias: readonly string[];
@@ -73,7 +72,6 @@ export function Calendario({
   desde,
   hasta,
   alElegir,
-  tinte = 'acento',
   marcados,
   contar,
   tintes,
@@ -103,9 +101,8 @@ export function Calendario({
       marcadosEn(tramo) > 0 &&
       (tintes === undefined || tramo.length === LARGO_DE_UN_DIA);
     return {
-      tinte,
       elegida: cuantosEn(tramo) > 0,
-      puntos: marcada ? (tintes?.(tramo) ?? [tinte]) : [],
+      puntos: marcada ? (tintes?.(tramo) ?? ['acento' as const]) : [],
       etiqueta: marcada ? marcados.decir(etiqueta, tramo) : etiqueta,
     };
   };
@@ -343,7 +340,6 @@ interface PropsCasilla {
   /** Donde está hoy. */
   readonly senalada: boolean;
   readonly disponible: boolean;
-  readonly tinte: Extract<NombreTinte, 'acento' | 'oliva'>;
   readonly alPulsar: () => void;
 }
 
@@ -354,11 +350,10 @@ function Casilla({
   puntos,
   senalada,
   disponible,
-  tinte,
   alPulsar,
 }: PropsCasilla) {
   const tema = useTema();
-  const relleno = tinte === 'acento' ? tema.colores.acento : tema.colores.tintes.oliva.color;
+  const { relleno, sobreRelleno } = tema.colores;
   return (
     <Pulsable
       onPress={alPulsar}
@@ -390,7 +385,7 @@ function Casilla({
         <Texto
           nivel="etiqueta"
           maxFontSizeMultiplier={LETRA_MAXIMA}
-          style={elegida ? { color: tema.colores.acentoContraste } : undefined}
+          style={elegida ? { color: sobreRelleno } : undefined}
         >
           {texto}
         </Texto>

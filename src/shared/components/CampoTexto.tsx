@@ -4,9 +4,11 @@
 // El mensaje de error se anuncia al lector de pantalla y no depende solo del
 // color del borde.
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { StyleSheet, TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
 
+import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { cajaDeCampo } from '@shared/components/cajaDeCampo';
+import { Rotulo } from '@shared/components/Rotulo';
 import { Texto } from '@shared/components/Texto';
 import { registrarActividad } from '@shared/services/seguridad/actividad';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -18,6 +20,12 @@ export interface PropsCampoTexto extends Omit<TextInputProps, 'style' | 'editabl
   /** Mensaje de error ya traducido; su presencia activa el estado de error. */
   readonly error?: string;
   readonly ayuda?: string;
+  /** Lo dice al lado del nombre. */
+  readonly opcional?: boolean;
+  /** Como en una hoja: con letra de lectura, sin caja y sin rótulo a la vista. */
+  readonly enLaHoja?: 'titulo' | 'texto';
+  /** Una píldora sola, que dice dentro lo que se escribe en ella: buscar, o contar algo. */
+  readonly enPildora?: NombreIcono;
   readonly deshabilitado?: boolean;
   /** Un botón pequeño dentro del campo, a la derecha. Solo en los de una línea. */
   readonly accesorio?: ReactNode;
@@ -27,6 +35,9 @@ export function CampoTexto({
   etiqueta,
   error,
   ayuda,
+  opcional = false,
+  enLaHoja,
+  enPildora,
   deshabilitado = false,
   accesorio,
   onFocus,
@@ -35,20 +46,27 @@ export function CampoTexto({
   ...resto
 }: PropsCampoTexto) {
   const tema = useTema();
+  const { delCampo, enLaCabecera } = tema;
+  // En la cabecera va en la fila de los botones, y es igual de alto que ellos.
+  const altoDePildora = enLaCabecera ? AREA_TACTIL_MINIMA : 52;
   const [activo, setActivo] = useState(false);
 
   const hayError = error !== undefined && error.length > 0;
-  const colorBorde = hayError
-    ? tema.colores.error
-    : activo
-      ? tema.colores.acento
-      : tema.colores.separador;
+  const suelto = enLaHoja !== undefined;
+  const escala =
+    tema.tipografia.escala[
+      enLaHoja === 'titulo' ? 'tituloPrincipal' : suelto ? 'lectura' : 'texto'
+    ];
+  const letra: TextStyle = {
+    color: delCampo.textoPrincipal,
+    fontSize: escala.tamano,
+    fontFamily: suelto ? tema.tipografia.familias.titular : tema.tipografia.familias.texto,
+    ...(suelto ? { fontWeight: escala.peso, lineHeight: escala.alturaLinea } : {}),
+  };
 
   return (
-    <View style={{ gap: tema.espaciado.xs }}>
-      <Texto nivel="etiqueta" tono="secundario">
-        {etiqueta}
-      </Texto>
+    <View style={{ gap: tema.espaciado.sm - 2 }}>
+      {suelto || enPildora !== undefined ? null : <Rotulo texto={etiqueta} opcional={opcional} />}
 
       <View>
         <TextInput
@@ -69,14 +87,27 @@ export function CampoTexto({
           }}
           accessibilityLabel={etiqueta}
           {...(hayError ? { accessibilityHint: error } : {})}
-          placeholderTextColor={tema.colores.textoTenue}
+          placeholderTextColor={delCampo.textoTenue}
           keyboardAppearance={tema.esOscuro ? 'dark' : 'light'}
           style={[
             // Android centra el texto en vertical, también en los de varias líneas.
             resto.multiline === true ? styles.variasLineas : null,
-            cajaDeCampo(tema, colorBorde),
+            suelto
+              ? styles.suelto
+              : cajaDeCampo(tema, hayError ? 'error' : activo ? 'activo' : 'normal'),
+            letra,
+            enPildora === undefined
+              ? null
+              : {
+                  borderRadius: tema.radios.xl,
+                  paddingLeft: tema.espaciado.xxl,
+                  ...(enLaCabecera
+                    ? { minHeight: altoDePildora, paddingVertical: 8 }
+                    : { paddingVertical: 15 }),
+                  ...(activo || hayError ? {} : { borderColor: delCampo.fichaBorde }),
+                  boxShadow: delCampo.fichaSombra,
+                },
             {
-              color: tema.colores.textoPrincipal,
               ...(accesorio === undefined
                 ? {}
                 : { paddingRight: AREA_TACTIL_MINIMA + tema.espaciado.xs }),
@@ -85,16 +116,19 @@ export function CampoTexto({
               ...(resto.multiline === true
                 ? {
                     minHeight:
-                      tema.tipografia.escala.texto.alturaLinea * (resto.numberOfLines ?? 3) +
-                      tema.espaciado.lg,
+                      escala.alturaLinea * (resto.numberOfLines ?? 3) +
+                      (suelto ? 0 : tema.espaciado.lg + tema.espaciado.xs),
                   }
                 : {}),
-              fontSize: tema.tipografia.escala.texto.tamano,
-              fontFamily: tema.tipografia.familias.texto,
               opacity: deshabilitado ? 0.5 : 1,
             },
           ]}
         />
+        {enPildora === undefined ? null : (
+          <View style={[styles.icono, { height: altoDePildora }]}>
+            <Icono nombre={enPildora} color={delCampo.acento} tamano={18} />
+          </View>
+        )}
         {accesorio === undefined ? null : <View style={styles.accesorio}>{accesorio}</View>}
       </View>
 
@@ -112,6 +146,15 @@ export function CampoTexto({
 }
 
 const styles = StyleSheet.create({
+  // Sin caja no hay relleno: el cursor cae donde empieza lo escrito.
+  suelto: { padding: 0 },
   variasLineas: { textAlignVertical: 'top' },
+  icono: {
+    position: 'absolute',
+    left: 19,
+    top: 0,
+    justifyContent: 'center',
+    pointerEvents: 'none',
+  },
   accesorio: { position: 'absolute', right: 0, top: 0, bottom: 0, justifyContent: 'center' },
 });

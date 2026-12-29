@@ -14,6 +14,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
 
+import { CampoContrasenaNueva } from '../components/CampoContrasenaNueva';
 import { Espera } from '../components/Espera';
 import type { CambioDeContrasena, ResultadoDelCambio } from '../use-cases/cambiarContrasena';
 import { CLAVE_NO_ES_LA_ACTUAL } from '../use-cases/relevoDeLlaves';
@@ -69,8 +70,13 @@ export function PantallaCambiarContrasena({
 
   if (resultado !== null) {
     return (
-      <PantallaBase titulo={t('autenticacion.cambiar.titulo')} alVolver={alVolver}>
-        <Desplazable separacion="ml">
+      <PantallaBase
+        titulo={t('autenticacion.cambiar.titulo')}
+        enHoja
+        sinPestanas
+        alVolver={alVolver}
+      >
+        <Desplazable separacion="md">
           <Aviso
             clase={resultado === 'noSeSabe' ? 'informacion' : 'hecho'}
             texto={t(RESULTADOS[resultado])}
@@ -90,10 +96,12 @@ export function PantallaCambiarContrasena({
   return (
     <PantallaBase
       titulo={t('autenticacion.cambiar.titulo')}
+      enHoja
+      sinPestanas
       alVolver={alVolver}
       volverInactivo={ocupado}
     >
-      <Desplazable separacion="ml">
+      <Desplazable separacion="md">
         <CampoContrasena
           etiqueta={t('autenticacion.cambiar.actual')}
           value={actual}
@@ -104,22 +112,22 @@ export function PantallaCambiarContrasena({
           deshabilitado={ocupado}
           {...(noEsLaActual ? { error: t(CLAVE_NO_ES_LA_ACTUAL) } : {})}
         />
-        <CampoContrasena
+        <CampoContrasenaNueva
           etiqueta={t('autenticacion.cambiar.nueva')}
           value={nueva}
           onChangeText={setNueva}
           onBlur={() => setNuevaTocada(true)}
-          nueva
+          correo={correo}
           deshabilitado={ocupado}
           {...(nuevaTocada && nueva.length > 0 && falta !== null ? { error: t(falta) } : {})}
         />
 
-        <Texto nivel="nota" tono="secundario">
-          {t('autenticacion.loQueCierra')}
-        </Texto>
-        <Texto nivel="nota" tono="secundario">
-          {t('autenticacion.cambiar.quePasa')}
-        </Texto>
+        <Aviso
+          titulo={t('autenticacion.nadieTitulo')}
+          texto={t('autenticacion.nadieTexto')}
+          tinte="dorado"
+          icono="clave"
+        />
 
         {error === null || noEsLaActual ? null : <Aviso clase="error" texto={t(error)} />}
 
@@ -131,6 +139,9 @@ export function PantallaCambiarContrasena({
         />
         {ocupado ? <Espera clave="autenticacion.cambiar.cambiando" /> : null}
 
+        <Texto nivel="nota" tono="secundario">
+          {t('autenticacion.cambiar.quePasa')}
+        </Texto>
         <Texto nivel="nota" tono="secundario">
           {t('autenticacion.cambiar.noLaRecuerdas')}
         </Texto>

@@ -102,7 +102,6 @@ export function PantallaDetalleHabito({
 
         <Seccion titulo={t('habitos.dias.titulo')} descripcion={t('habitos.dias.ayuda')}>
           <Calendario
-            tinte="oliva"
             elegidos={dias}
             empezarEn={hoy}
             hoy={hoy}

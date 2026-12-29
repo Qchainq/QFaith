@@ -10,23 +10,28 @@ import { useAhora } from '@modules/agenda/hooks/useAhora';
 import { useMarcar } from '@modules/agenda/hooks/useMarcar';
 import type { Renglon } from '@modules/agenda/models/renglon';
 import { reunirDias } from '@modules/agenda/use-cases/reunirDias';
+import { useGuardarElDelDia } from '@modules/biblia/hooks/useGuardarElDelDia';
 import { useVersiculoDelDia, type VersiculoDelDia } from '@modules/biblia/hooks/useVersiculoDelDia';
 import { usePendientes } from '@modules/borradores/hooks/useBorradores';
 import type { Pendiente } from '@modules/borradores/models/borrador';
 import { unoDeCadaTipo } from '@modules/borradores/use-cases/unoDeCadaTipo';
 import { usePerfil } from '@modules/perfil/hooks/usePerfil';
-import { useLoHecho } from '@modules/progreso/hooks/useLoHecho';
 import { usePulsoDeHoy } from '@modules/pulso/hooks/usePulso';
-import { fechaDeHoy } from '@modules/pulso/models/pulso';
+import { fechaDeHoy, type EstadoPulso } from '@modules/pulso/models/pulso';
 import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
+import { useIntento } from '@shared/errores/fallos';
 import { diaDeLaSemanaLegible } from '@shared/i18n/fechas';
+import { compartirTexto } from '@shared/services/compartir/texto';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
-import { PantallaInicio, type Acceso } from './PantallaInicio';
+import type { Acceso } from '../components/Accesos';
+import { PantallaInicio } from './PantallaInicio';
 
 export interface PropsInicioContenedor {
+  readonly alAbrirPerfil: () => void;
   readonly alAbrirPorDecidir: () => void;
-  readonly alAbrirPulso: () => void;
+  /** Con la respuesta que se haya tocado, si se ha tocado una. */
+  readonly alAbrirPulso: (elegido?: EstadoPulso) => void;
   readonly alBuscar: () => void;
   readonly alAbrir: (acceso: Acceso) => void;
   /** Lleva derecho al formulario que se quedó a medias. */
@@ -36,7 +41,6 @@ export interface PropsInicioContenedor {
   /** Abre algo de hoy en el sitio donde vive. */
   readonly alAbrirDelDia: (renglon: Renglon) => void;
   readonly alVerAgenda: () => void;
-  readonly alApuntar: () => void;
   /** Inyectable para las pruebas: evita depender de la red. */
   readonly repositorioIglesia?: RepositorioIglesia;
   /** Inyectable para que la prueba no dependa del día en que se ejecute. */
@@ -48,7 +52,7 @@ export function InicioContenedor({
   repositorioIglesia,
   ...acciones
 }: PropsInicioContenedor) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const reloj = useAhora();
   const ahora = elegida ?? reloj;
   const hoy = fechaDeHoy(ahora);
@@ -59,8 +63,9 @@ export function InicioContenedor({
   const aMedias = usePendientes();
   const agenda = useAgenda(repositorioIglesia);
   const versiculo = useVersiculoDelDia(hoy);
-  const semana = useLoHecho('semana', hoy);
-  const { marcar, fallo, olvidarFallo } = useMarcar(semana.volverAContar);
+  const { marcar, ...delMarcar } = useMarcar();
+  const favorito = useGuardarElDelDia(versiculo);
+  const compartir = useIntento();
 
   const { hay } = agenda;
   const deHoy = useMemo(
@@ -71,7 +76,8 @@ export function InicioContenedor({
   const yendose =
     <A extends readonly unknown[]>(ir: (...args: A) => void) =>
     (...args: A): void => {
-      olvidarFallo();
+      delMarcar.olvidarFallo();
+      favorito.olvidarFallo();
       ir(...args);
     };
 
@@ -83,12 +89,13 @@ export function InicioContenedor({
       // Lo de la agenda puede fallar sin llevarse por delante lo demás de Inicio.
       deHoy={agenda.cargando || agenda.sinCargar !== null ? null : deHoy}
       versiculo={versiculo}
-      semana={semana.cuentas ?? []}
+      versiculoGuardado={favorito.guardado}
       porDecidir={porDecidir}
       aMedias={unoDeCadaTipo(aMedias.data ?? [])}
-      fallo={fallo}
+      fallo={delMarcar.fallo ?? favorito.fallo ?? compartir.error}
       ahora={ahora}
       alMarcar={marcar}
+      alAbrirPerfil={yendose(acciones.alAbrirPerfil)}
       alAbrirPorDecidir={acciones.alAbrirPorDecidir}
       alAbrirPulso={acciones.alAbrirPulso}
       alBuscar={acciones.alBuscar}
@@ -97,7 +104,18 @@ export function InicioContenedor({
       alLeer={yendose(acciones.alLeer)}
       alAbrirDelDia={yendose(acciones.alAbrirDelDia)}
       alVerAgenda={yendose(acciones.alVerAgenda)}
-      alApuntar={yendose(acciones.alApuntar)}
+      alGuardarVersiculo={favorito.alternar}
+      alCompartirVersiculo={() => {
+        if (versiculo === null) return;
+        const { texto, cita, atribucion } = versiculo;
+        void compartir.intentar(
+          () =>
+            compartirTexto(
+              t('biblia.compartir.versiculo', { texto, cita, traduccion: atribucion }),
+            ),
+          'biblia.compartir.fallo',
+        );
+      }}
     />
   );
 }

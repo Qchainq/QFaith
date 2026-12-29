@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Ficha, Fichas } from '@shared/components/Ficha';
+import { Rotulo } from '@shared/components/Rotulo';
 import { Texto } from '@shared/components/Texto';
 import { escrituraDelCalendario, inicioDeLaSemana } from '@shared/i18n/calendario';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -33,11 +34,9 @@ export function DiasDeLaSemana({ titulo, nota, elegidos, alElegir }: PropsDiasDe
 
   return (
     <View style={{ gap: tema.espaciado.sm }}>
-      <Texto nivel="etiqueta" tono="secundario">
-        {titulo}
-      </Texto>
+      <Rotulo texto={titulo} />
       {nota === undefined ? null : (
-        <Texto nivel="nota" tono="tenue">
+        <Texto nivel="nota" tono="secundario">
           {nota}
         </Texto>
       )}

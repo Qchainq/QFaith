@@ -12,6 +12,7 @@ import { Calendario } from '@shared/components/Calendario';
 import { ContextoTraerALaVista } from '@shared/components/Desplazable';
 import { Icono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
+import { Rotulo } from '@shared/components/Rotulo';
 import { Texto } from '@shared/components/Texto';
 import { EL_PRIMER_DIA, esDia, mesDe } from '@shared/i18n/calendario';
 import { diaDe } from '@shared/i18n/fechas';
@@ -33,6 +34,7 @@ export interface PropsCampoFecha {
   readonly desde?: string;
   /** Siempre es de algún día: se cambia, y no se quita. */
   readonly obligatoria?: boolean;
+  readonly opcional?: boolean;
 }
 
 /** Va directamente dentro de `Desplazable` o de un `Tramo`, que lo traen entero a la vista. */
@@ -43,6 +45,7 @@ export function CampoFecha({
   cuando,
   desde,
   obligatoria = false,
+  opcional = false,
 }: PropsCampoFecha) {
   const { t } = useTranslation();
   const tema = useTema();
@@ -71,7 +74,7 @@ export function CampoFecha({
 
   return (
     <View
-      style={{ gap: tema.espaciado.xs }}
+      style={{ gap: tema.espaciado.sm - 2 }}
       onLayout={({ nativeEvent: { layout } }) => {
         // Solo al abrirlo: después se está eligiendo, y no se mueve bajo el dedo.
         if (!recienAbierto.current) return;
@@ -79,17 +82,12 @@ export function CampoFecha({
         traerALaVista?.(layout);
       }}
     >
-      <Texto nivel="etiqueta" tono="secundario">
-        {etiqueta}
-      </Texto>
+      <Rotulo texto={etiqueta} opcional={opcional} />
       <Pulsable
         onPress={alternar}
         accessibilityLabel={`${etiqueta}: ${escrito}`}
         accessibilityState={{ expanded: abierto }}
-        estiloInterior={[
-          styles.caja,
-          cajaDeCampo(tema, abierto ? tema.colores.acento : tema.colores.separador),
-        ]}
+        estiloInterior={[styles.caja, cajaDeCampo(tema, abierto ? 'activo' : 'normal')]}
       >
         <Texto tono={valor.length === 0 ? 'tenue' : 'principal'} style={styles.escrito}>
           {escrito}

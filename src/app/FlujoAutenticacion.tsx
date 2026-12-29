@@ -3,20 +3,25 @@
 // Cada fase tiene exactamente una pantalla. Concentrarlo aquí evita que cada
 // pantalla decida por su cuenta a dónde ir, que es como aparecen los estados
 // imposibles, como contenido visible antes de desbloquear.
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PantallaAcceso, type ModoAcceso } from '@modules/autenticacion/screens/PantallaAcceso';
 import { PantallaContrasenaOlvidada } from '@modules/autenticacion/screens/PantallaContrasenaOlvidada';
 import { PantallaDesbloqueo } from '@modules/autenticacion/screens/PantallaDesbloqueo';
-import { PantallaOnboarding } from '@modules/autenticacion/screens/PantallaOnboarding';
+import {
+  PantallaOnboarding,
+  type PasoDeBienvenida,
+} from '@modules/autenticacion/screens/PantallaOnboarding';
 import { PantallaRestaurar } from '@modules/autenticacion/screens/PantallaRestaurar';
 import type {
   PasoTrasContrasena,
   RecuperacionDeContrasena,
 } from '@modules/autenticacion/use-cases/recuperarContrasena';
 import type { Credenciales } from '@modules/autenticacion/use-cases/validacion';
-import { PantallaBase } from '@shared/components/PantallaBase';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+
+import { PantallaDeEspera } from './PantallaDeEspera';
 
 export interface AccionesAutenticacion {
   readonly modo: ModoAcceso;
@@ -25,6 +30,8 @@ export interface AccionesAutenticacion {
   readonly aviso?: string;
   readonly alEnviarCredenciales: (credenciales: Credenciales) => void;
   readonly alCambiarModo: () => void;
+  /** Desde la bienvenida ya se elige si crear una cuenta o entrar. */
+  readonly alElegirModo: (modo: ModoAcceso) => void;
   /** El último que se escribió o el de la sesión, para no volver a pedirlo. */
   readonly correoEscrito: string;
   readonly alOlvidarContrasena: (correo: string) => void;
@@ -42,17 +49,31 @@ export function FlujoAutenticacion({ acciones }: { readonly acciones: AccionesAu
   const { t } = useTranslation();
   const fase = useEstadoSesion((estado) => estado.fase);
   const irASinSesion = useEstadoSesion((estado) => estado.irASinSesion);
+  const irAOnboarding = useEstadoSesion((estado) => estado.irAOnboarding);
+  // Quien vuelve atrás desde la cuenta encuentra el paso que dejó.
+  const [paso, setPaso] = useState<PasoDeBienvenida>(0);
 
   switch (fase) {
     case 'comprobando':
-      return <PantallaBase titulo={t('comun.marca')} mensajeCargando={t('comun.cargando')} />;
+      return <PantallaDeEspera mensaje={t('comun.cargando')} />;
 
     case 'onboarding':
-      return <PantallaOnboarding alTerminar={irASinSesion} />;
+      return (
+        <PantallaOnboarding
+          paso={paso}
+          alCambiarPaso={setPaso}
+          alTerminar={(modo) => {
+            acciones.alElegirModo(modo);
+            irASinSesion();
+          }}
+        />
+      );
 
     case 'sinSesion':
       return (
         <PantallaAcceso
+          // Otra pantalla, y no la misma con otro título: lo escrito en una no es de la otra.
+          key={acciones.modo}
           modo={acciones.modo}
           correoInicial={acciones.correoEscrito}
           cargando={acciones.cargando}
@@ -60,6 +81,7 @@ export function FlujoAutenticacion({ acciones }: { readonly acciones: AccionesAu
           {...(acciones.aviso === undefined ? {} : { aviso: acciones.aviso })}
           alEnviar={acciones.alEnviarCredenciales}
           alCambiarModo={acciones.alCambiarModo}
+          alVolver={irAOnboarding}
           alOlvidarContrasena={acciones.alOlvidarContrasena}
         />
       );
@@ -75,9 +97,7 @@ export function FlujoAutenticacion({ acciones }: { readonly acciones: AccionesAu
       );
 
     case 'preparandoCuenta':
-      return (
-        <PantallaBase titulo={t('comun.marca')} mensajeCargando={t('seguridad.generandoClaves')} />
-      );
+      return <PantallaDeEspera mensaje={t('seguridad.generandoClaves')} />;
 
     case 'restaurando':
       return (

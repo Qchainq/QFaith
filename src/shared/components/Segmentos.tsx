@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import type { Opcion } from '@shared/components/Opciones';
 import { Pulsable } from '@shared/components/Pulsable';
+import { Relleno } from '@shared/components/Relleno';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
@@ -24,16 +25,19 @@ export function Segmentos<T extends string>({
   valor,
   alElegir,
 }: PropsSegmentos<T>) {
-  const tema = useTema();
+  const { colores, boton, enLaCabecera, espaciado, radios } = useTema();
   return (
     <View
       accessibilityRole="tablist"
       accessibilityLabel={nombre}
       style={{
         flexDirection: 'row',
-        padding: tema.espaciado.xs - 1,
-        borderRadius: tema.radios.completo,
-        backgroundColor: tema.colores.separador,
+        padding: espaciado.xs - 1,
+        borderRadius: radios.completo,
+        borderWidth: 1,
+        borderColor: colores.pistaBorde,
+        backgroundColor: colores.pista,
+        boxShadow: colores.fichaSombra,
       }}
     >
       {opciones.map((opcion) => {
@@ -45,25 +49,28 @@ export function Segmentos<T extends string>({
             accessibilityRole="tab"
             accessibilityLabel={opcion.etiqueta}
             accessibilityState={{ selected: elegida }}
-            estilo={{ flex: 1 }}
+            // Una palabra larga se lleva más sitio: a partes iguales se cortaría.
+            estilo={{ flexGrow: 1, flexShrink: 1, flexBasis: 'auto' }}
             estiloInterior={{
               minHeight: AREA_TACTIL_MINIMA,
+              paddingHorizontal: espaciado.sm,
               alignItems: 'center',
               justifyContent: 'center',
-              borderRadius: tema.radios.completo,
+              borderRadius: radios.completo,
               ...(elegida
-                ? {
-                    backgroundColor: tema.colores.fondoElevado,
-                    boxShadow: tema.colores.sombraTarjeta,
-                  }
+                ? { backgroundColor: colores.relleno, boxShadow: colores.fichaSombra }
                 : {}),
             }}
           >
+            {elegida && !enLaCabecera ? <Relleno color={boton} /> : null}
             <Texto
               nivel="etiqueta"
-              tono={elegida ? 'acento' : 'secundario'}
+              tono="secundario"
               maxFontSizeMultiplier={LETRA_MAXIMA}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              style={elegida ? { color: colores.sobreRelleno } : undefined}
             >
               {opcion.etiqueta}
             </Texto>

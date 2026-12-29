@@ -6,6 +6,7 @@ import { View } from 'react-native';
 
 import { Icono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
+import { Relleno } from '@shared/components/Relleno';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
@@ -19,26 +20,36 @@ export interface PropsCasilla {
   readonly alAbrir?: () => void;
 }
 
-export const CIRCULO = 28;
+export const CIRCULO = 30;
 
 /** Solo el dibujo: quien lo pone es quien dice qué se marca y se deja tocar. */
-export function CirculoDeCasilla({ marcado }: { readonly marcado: boolean }) {
+export function CirculoDeCasilla({
+  marcado,
+  lado = CIRCULO,
+}: {
+  readonly marcado: boolean;
+  readonly lado?: number;
+}) {
   const { colores, radios } = useTema();
-  const { fondo, color } = colores.tintes.oliva;
   return (
     <View
       style={{
-        width: CIRCULO,
-        height: CIRCULO,
+        width: lado,
+        height: lado,
         borderRadius: radios.completo,
-        borderWidth: 1.5,
-        borderColor: marcado ? color : colores.textoTenue,
-        backgroundColor: marcado ? fondo : 'transparent',
+        ...(marcado
+          ? { boxShadow: colores.botones.oliva.sombra }
+          : { borderWidth: 1.75, borderColor: colores.exito }),
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      {marcado ? <Icono nombre="hecho" color={color} tamano={17} /> : null}
+      {marcado ? (
+        <>
+          <Relleno color="oliva" />
+          <Icono nombre="hecho" color={colores.botones.oliva.texto} tamano={lado * 0.48} />
+        </>
+      ) : null}
     </View>
   );
 }

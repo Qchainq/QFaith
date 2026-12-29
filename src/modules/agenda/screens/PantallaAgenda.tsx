@@ -76,9 +76,12 @@ export function PantallaAgenda(props: PropsPantallaAgenda) {
     <PantallaBase
       titulo={t('agenda.titulo')}
       fallo={fallo}
-      {...(alBuscar === undefined
-        ? {}
-        : { alLado: { icono: 'buscar', etiqueta: t('agenda.buscar'), alPulsar: alBuscar } })}
+      botones={[
+        ...(alBuscar === undefined
+          ? []
+          : [{ icono: 'buscar' as const, etiqueta: t('agenda.buscar'), alPulsar: alBuscar }]),
+        { icono: 'anadir', etiqueta: t('agenda.apuntar'), alPulsar: alApuntar },
+      ]}
       bajoElTitulo={
         <Segmentos
           nombre={t('agenda.vistas.titulo')}
@@ -87,11 +90,6 @@ export function PantallaAgenda(props: PropsPantallaAgenda) {
           alElegir={alCambiarVista}
         />
       }
-      accion={{
-        soloIcono: 'anadir',
-        etiqueta: t('agenda.apuntar'),
-        alPulsar: alApuntar,
-      }}
       {...(cargando ? { mensajeCargando: t('agenda.cargando') } : {})}
     >
       {cargando ? undefined : (

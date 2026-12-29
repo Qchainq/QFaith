@@ -41,6 +41,18 @@ export async function consultarBiometria(): Promise<EstadoBiometria> {
   return { disponible, configurada };
 }
 
+/** Qué ha puesto en el teléfono para identificarse. Las dos falsas: un PIN, o nada. */
+export async function conQueSeIdentifica(): Promise<{
+  readonly rostro: boolean;
+  readonly huella: boolean;
+}> {
+  // El teléfono dice lo que sabe hacer aunque no se use: sin nada dado de alta, no hay.
+  if (!(await AutenticacionLocal.isEnrolledAsync())) return { rostro: false, huella: false };
+  const tipos = await AutenticacionLocal.supportedAuthenticationTypesAsync();
+  const { FACIAL_RECOGNITION, FINGERPRINT } = AutenticacionLocal.AuthenticationType;
+  return { rostro: tipos.includes(FACIAL_RECOGNITION), huella: tipos.includes(FINGERPRINT) };
+}
+
 /**
  * Pide confirmar quién está delante: huella, rostro o, si no hay, el PIN.
  *

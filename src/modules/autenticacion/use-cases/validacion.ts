@@ -12,6 +12,7 @@ import { z } from 'zod';
  */
 export const LONGITUD_MINIMA_CONTRASENA = 12;
 const LETRAS_DISTINTAS_MINIMAS = 5;
+const SIN_SEGUIDAS_MINIMAS = 5;
 
 /**
  * Lo que la gente alarga con números para llegar al mínimo.
@@ -72,6 +73,12 @@ const RESTO_MINIMO = 8;
  */
 const NO_SON_LETRAS = /[\u0000-\u0060\u007b-\u00bf\u0300-\u036f]/g;
 
+/** Las que no repiten la de antes ni son la siguiente del abecedario, o de los números. */
+function sinSeguidas(contrasena: string): number {
+  const puntos = [...contrasena].map((letra) => letra.codePointAt(0) ?? 0);
+  return puntos.filter((punto, i) => Math.abs(punto - (puntos[i - 1] ?? -9)) > 1).length;
+}
+
 /**
  * Qué le falta a una contraseña que se está eligiendo, o `null` si vale.
  *
@@ -88,10 +95,34 @@ export function revisarContrasenaNueva(contrasena: string, correo: string): stri
 
   const facil =
     new Set(enMinusculas).size < LETRAS_DISTINTAS_MINIMAS ||
+    // «abcdefghijkl» tiene doce letras distintas, y es de las primeras que se prueban.
+    sinSeguidas(enMinusculas) < SIN_SEGUIDAS_MINIMAS ||
     DEMASIADO_COMUNES.has(soloLetras) ||
     // El nombre del correo no cuenta: solo lo que se le haya añadido.
     enMinusculas.replace(nombreDelCorreo, '').length < RESTO_MINIMO;
   return facil ? 'autenticacion.contrasenaFacil' : null;
+}
+
+export interface Fuerza {
+  /** De cuatro. */
+  readonly tramos: 1 | 2 | 3 | 4;
+  readonly nombre: 'corta' | 'facil' | 'vale' | 'segura' | 'muySegura';
+}
+
+/**
+ * Lo que costaría adivinarla. La que no vale se queda en un tramo; de las que valen, lo que
+ * cuenta es el largo, que es lo que de verdad encarece probarlas todas.
+ */
+export function fuerzaDeContrasena(contrasena: string, correo: string): Fuerza {
+  const falta = revisarContrasenaNueva(contrasena, correo);
+  if (falta === 'autenticacion.contrasenaCorta') return { tramos: 1, nombre: 'corta' };
+  if (falta !== null) return { tramos: 1, nombre: 'facil' };
+  const enMinusculas = contrasena.toLowerCase();
+  const cuentan = sinSeguidas(enMinusculas);
+  const distintas = new Set(enMinusculas).size;
+  if (cuentan >= 18 && distintas >= 8) return { tramos: 4, nombre: 'muySegura' };
+  if (cuentan >= 14 && distintas >= 7) return { tramos: 3, nombre: 'segura' };
+  return { tramos: 2, nombre: 'vale' };
 }
 
 /**

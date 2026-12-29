@@ -1,19 +1,19 @@
 // «Olvidé mi contraseña»: pedir un código por correo y elegir otra.
 //
 // Nunca dice si existe una cuenta con ese correo. Quien la prueba podría no ser
-// su dueño, y que alguien use QFaith ya dice algo de esa persona.
+// su dueño, y que alguien use la aplicación ya dice algo de esa persona.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
-import { CampoContrasena } from '@shared/components/CampoContrasena';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
 
+import { CampoContrasenaNueva } from '../components/CampoContrasenaNueva';
 import { Espera } from '../components/Espera';
 import type {
   PasoTrasContrasena,
@@ -127,16 +127,18 @@ export function PantallaContrasenaOlvidada({
 
   return (
     <PantallaBase
-      titulo={t('autenticacion.recuperar.titulo')}
+      titulo={t(
+        paso === 'correo' ? 'autenticacion.recuperar.recupera' : 'autenticacion.recuperar.titulo',
+      )}
+      enHoja
+      sinPestanas
       alVolver={volver}
       volverInactivo={ocupado !== null}
     >
-      <Desplazable separacion="ml">
+      <Desplazable separacion="md">
         {paso === 'correo' ? (
           <>
-            <Texto nivel="texto" tono="secundario">
-              {t('autenticacion.recuperar.pideCorreo')}
-            </Texto>
+            <Texto nivel="texto">{t('autenticacion.recuperar.pideCorreo')}</Texto>
 
             <CampoTexto
               etiqueta={t('autenticacion.correo')}
@@ -170,10 +172,16 @@ export function PantallaContrasenaOlvidada({
                 setPaso('codigo');
               }}
             />
+            <Aviso
+              titulo={t('autenticacion.recuperar.anteriorTitulo')}
+              texto={t('autenticacion.recuperar.anteriorTexto')}
+              tinte="dorado"
+              icono="clave"
+            />
           </>
         ) : (
           <>
-            <Texto nivel="texto" tono="secundario">
+            <Texto nivel="texto">
               {t('autenticacion.recuperar.pideCodigo', { correo: correoLeido.data ?? correo })}
             </Texto>
 
@@ -190,16 +198,21 @@ export function PantallaContrasenaOlvidada({
               {...errorDe('codigo', primerError(codigoLeido))}
             />
 
-            <CampoContrasena
+            <CampoContrasenaNueva
               etiqueta={t('autenticacion.recuperar.contrasenaNueva')}
               value={contrasena}
               onChangeText={setContrasena}
               onBlur={tocar('contrasena')}
-              nueva
+              correo={correo}
               deshabilitado={ocupado !== null}
               {...errorDe('contrasena', falta)}
             />
 
+            <Aviso
+              titulo={t('autenticacion.recuperar.enEsteTelefonoTitulo')}
+              texto={t('autenticacion.recuperar.enEsteTelefono')}
+              icono="privacidad"
+            />
             <Texto nivel="nota" tono="secundario">
               {t('autenticacion.recuperar.quePasa')}
             </Texto>

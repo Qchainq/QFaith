@@ -71,7 +71,7 @@ export function PantallaNotas({
         keyExtractor={({ id }) => id}
         onEndReachedThreshold={0.5}
         onEndReached={alLlegarAlFinal}
-        ListHeaderComponent={
+        alPrincipio={
           ilegibles === 0 ? null : (
             <View style={{ marginBottom: tema.espaciado.md }}>
               <Aviso texto={t('biblia.notas.ilegibles', { count: ilegibles })} />

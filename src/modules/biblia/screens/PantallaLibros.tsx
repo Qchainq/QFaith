@@ -245,7 +245,7 @@ export function PantallaLibros({
       <Lista
         data={libros}
         sitio={sitio}
-        ListHeaderComponent={
+        alPrincipio={
           loMio === null ? null : <View style={{ marginBottom: tema.espaciado.lg }}>{loMio}</View>
         }
         // Dos columnas: son sesenta y seis, y su nombre cabe de sobra en media.

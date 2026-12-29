@@ -13,14 +13,14 @@ export interface Marcar {
   readonly olvidarFallo: () => void;
 }
 
-export function useMarcar(alMarcarHabito?: () => unknown): Marcar {
+export function useMarcar(): Marcar {
   const tarea = useAlternarTarea();
   const habito = useAlternarDia();
   const accion = useAlternarHecha();
   return {
     marcar: ({ de, id, dia }) => {
       if (de === 'habito') {
-        habito.mutate({ habitoId: id, fecha: dia }, { onSuccess: () => void alMarcarHabito?.() });
+        habito.mutate({ habitoId: id, fecha: dia });
       } else if (de === 'sermon') accion.mutate(id);
       else tarea.mutate({ id, dia });
     },

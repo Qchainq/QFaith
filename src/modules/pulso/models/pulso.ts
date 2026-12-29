@@ -10,6 +10,8 @@
 // una oración, no para medir a nadie (invariante 12).
 import { z } from 'zod';
 
+import type { Referencia } from '@shared/services/contenido/referencia';
+
 export const ESTADOS_PULSO = [
   'enPaz',
   'agradecido',
@@ -78,14 +80,14 @@ export interface BorradorPulso {
 /**
  * Acompañamiento que se ofrece según el estado.
  *
- * Son **claves de i18n**, no texto: lo que se muestra pasa por traducción y
- * por revisión, como todo lo que lee el usuario. Y son cuatro cosas fijas por
- * estado —lectura, reflexión, oración y acción— porque el Documento 6 lo pide
+ * La lectura es un pasaje, para poder abrirlo. Lo demás son **claves de i18n**, no
+ * texto: lo que se muestra pasa por traducción y por revisión, como todo lo que lee el
+ * usuario. Y son cuatro cosas fijas por estado —lectura, reflexión, oración y acción— porque el Documento 6 lo pide
  * así y porque una respuesta que varía cada día invita a volver a mirar, que
  * es justo lo que no se busca.
  */
 export interface Acompanamiento {
-  readonly claveLectura: string;
+  readonly lectura: Referencia;
   readonly claveReflexion: string;
   readonly claveOracion: string;
   readonly claveAccion: string;
@@ -99,9 +101,28 @@ export interface Acompanamiento {
   readonly sugerirHablarConAlguien: boolean;
 }
 
+const pasaje = (
+  libro: string,
+  capitulo: number,
+  versiculoInicio: number | null = null,
+  versiculoFin: number | null = null,
+): Referencia => ({ libro, capitulo, versiculoInicio, versiculoFin });
+
+const LECTURAS: Readonly<Record<EstadoPulso, Referencia>> = {
+  enPaz: pasaje('PSA', 23),
+  agradecido: pasaje('PSA', 103),
+  ansioso: pasaje('PHP', 4, 6, 7),
+  triste: pasaje('PSA', 34, 18),
+  cansado: pasaje('MAT', 11, 28),
+  tentado: pasaje('1CO', 10, 13),
+  confundido: pasaje('PRO', 3, 5, 6),
+  necesitoDireccion: pasaje('PSA', 25, 4, 5),
+  alejadoDeDios: pasaje('LUK', 15, 11, 24),
+};
+
 export function acompanamientoDe(estado: EstadoPulso): Acompanamiento {
   return {
-    claveLectura: `pulso.acompanamiento.${estado}.lectura`,
+    lectura: LECTURAS[estado],
     claveReflexion: `pulso.acompanamiento.${estado}.reflexion`,
     claveOracion: `pulso.acompanamiento.${estado}.oracion`,
     claveAccion: `pulso.acompanamiento.${estado}.accion`,

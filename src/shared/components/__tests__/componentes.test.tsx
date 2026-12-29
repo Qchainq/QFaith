@@ -227,7 +227,7 @@ describe('Texto', () => {
     renderizar(
       <>
         <Texto>normal</Texto>
-        <Texto espiritual>espiritual</Texto>
+        <Texto serif>espiritual</Texto>
       </>,
     );
 

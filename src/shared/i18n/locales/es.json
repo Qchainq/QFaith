@@ -9,7 +9,8 @@
     "ocultarContrasena": "Ocultar la contraseña",
     "marca": "Agenda de Líder",
     "guardando": "Guardando…",
-    "cerrar": "Cerrar"
+    "cerrar": "Cerrar",
+    "opcional": "(opcional)"
   },
   "salida": {
     "titulo": "¿Salir sin guardar?",
@@ -56,7 +57,7 @@
     "agenda": "Agenda",
     "biblia": "Biblia",
     "oracion": "Oración",
-    "perfil": "Perfil"
+    "ia": "Acompañante"
   },
   "inicio": {
     "saludo": {
@@ -69,33 +70,29 @@
       "tarde": "Buenas tardes, {{nombre}}",
       "noche": "Buenas noches, {{nombre}}"
     },
-    "responder": "Responder",
-    "hoyDijiste": "Hoy respondiste",
     "verPreparado": "Ver lo que hay para hoy",
-    "loSiguiente": "Lo siguiente · {{cuando}}",
-    "ahora": "ahora",
-    "enMinutos_one": "en {{count}} minuto",
-    "enMinutos_other": "en {{count}} minutos",
-    "aLas": "a las {{hora}}",
-    "verCita": "Ver la cita",
-    "verTarea": "Ver la tarea",
-    "verSuyo": "Abrir",
-    "tuDia": "Tu día",
     "verAgenda": "Ver agenda",
-    "diaSinNada": "No hay nada apuntado para hoy. Toca «+» cuando quieras apuntar algo.",
-    "espacios": "Tus espacios",
-    "accesos": {
-      "diario": "Escribe lo que quieres recordar",
-      "ia": "Pregunta o cuenta cómo estás",
-      "habitos": "A tu ritmo, sin rachas",
-      "memorial": "Lo que no quieres olvidar",
-      "biblioteca": "Todo lo tuyo, por temas",
-      "planes": "Lee cuando estés listo",
-      "sermones": "Tus notas y acciones",
-      "iglesia": "Eventos y grupos"
-    },
     "buscar": "Buscar en lo tuyo",
-    "buscarDonde": "Tu agenda, tu diario, la Biblia…"
+    "ahora": "Ahora",
+    "enMinutos_one": "En {{count}} minuto",
+    "enMinutos_other": "En {{count}} minutos",
+    "aLas": "A las {{hora}}",
+    "tuAgenda": "Tu agenda de hoy",
+    "habitosDeHoy": "Tus hábitos de hoy",
+    "verTodos": "Ver todos",
+    "sinHabitos": {
+      "titulo": "Hoy no te toca ninguno",
+      "detalle": "Mira los que tienes, o empieza uno"
+    },
+    "accesos": {
+      "diario": "Diario",
+      "memorial": "Memorial",
+      "planes": "Planes",
+      "iglesia": "Iglesia",
+      "sermones": "Sermones",
+      "biblioteca": "Biblioteca"
+    },
+    "abrirPerfil": "Tu perfil"
   },
   "busqueda": {
     "titulo": "Buscar",
@@ -106,8 +103,8 @@
     "privacidad": "Se busca dentro de este teléfono. Lo que guardas en el Arca no sale aquí.",
     "pasajes": "Ir al pasaje",
     "preparando": "Abriendo lo que has escrito…",
-    "encontrado_one": "{{count}} resultado",
-    "encontrado_other": "{{count}} resultados",
+    "encontrado_one": "{{count}} resultado en lo tuyo",
+    "encontrado_other": "{{count}} resultados en lo tuyo",
     "nada": "No hay nada tuyo con esas palabras. Prueba con menos, o solo con el principio.",
     "grupos": {
       "agenda": "Agenda",
@@ -124,7 +121,7 @@
     "ilegibles_other": "Hay {{count}} cosas que no se pueden abrir en este teléfono, y no se ha buscado en ellas.",
     "biblia": {
       "titulo": "En la Biblia",
-      "buscar": "Buscar estas palabras en la Biblia",
+      "buscar": "Buscar «{{texto}}» en la Biblia",
       "aqui": "La tienes descargada: se busca en este teléfono.",
       "seEnvia": "Hace falta conexión, y estas palabras se envían para buscarlas. Si descargas la traducción, se busca en este teléfono.",
       "buscando": "Buscando en la Biblia…",
@@ -133,7 +130,21 @@
       "nada": "No hay ningún versículo con esas palabras.",
       "verMas": "Más versículos",
       "demasiados": "Puede haber más. Con otra palabra será más fácil encontrar el que buscas."
-    }
+    },
+    "filtros": {
+      "todo": "Todo",
+      "agenda": "Agenda",
+      "diario": "Diario",
+      "oracion": "Oración",
+      "notas": "Biblia",
+      "memorial": "Memorial",
+      "sermones": "Sermones",
+      "planes": "Planes"
+    },
+    "soloEn": "Buscar solo en {{donde}}",
+    "enTodo": "Buscar en todo",
+    "nadaAqui": "Aquí no hay nada con esas palabras. En otros sitios, sí: míralo en «Todo».",
+    "verMas": "Ver más"
   },
   "sincronizacion": {
     "apagada": "Lo que escribes está solo en este teléfono: la copia en la nube está apagada.",
@@ -145,22 +156,26 @@
     "alDia": "Sincronizado el {{cuando}}"
   },
   "seguridad": {
-    "desbloquear": "Desbloquear",
     "desbloquearMotivo": "Desbloquea Agenda de Líder para ver tu contenido privado.",
     "generandoClaves": "Preparando tu espacio privado…",
     "abriendo": "Abriendo tu contenido. Puede tardar un poco.",
     "restaurarTitulo": "Abre lo que ya tenías",
-    "restaurarDescripcion": "Tu contraseña ya es la nueva. Lo que escribiste antes sigue cerrado con la anterior: escríbela y lo abrimos.",
+    "restaurarDescripcion": "Tu contraseña ya es la nueva. Lo que escribiste antes sigue cerrado con la anterior.",
     "restaurarCampo": "Contraseña anterior",
     "restaurar": "Abrir mi contenido",
     "noLaRecuerdas": "¿No la recuerdas?",
-    "enElOtroTelefono": "Si usas Agenda de Líder en otro teléfono, entra ahí con tu contraseña nueva y después vuelve a entrar aquí. Se abrirá todo sin la anterior.",
+    "enElOtroTelefono": "Si usas Agenda de Líder en otro teléfono, entra allí con tu contraseña nueva y vuelve aquí. Se abrirá todo.",
     "empezarDeNuevo": "Empezar de nuevo",
     "empezarDeNuevoQuePasa": "Tu cuenta seguirá, pero en blanco. Lo que escribiste antes no se borra: queda cerrado, y nosotros tampoco podemos abrirlo. Si más adelante entras desde un teléfono que todavía lo tenga, volverá a aparecer.",
     "empezarDeNuevoConfirmar": "Sí, empezar de nuevo",
-    "bloqueado": "Agenda de Líder está bloqueada",
-    "bloqueadoDescripcion": "Desbloquea para ver tu contenido privado.",
-    "noIdentificado": "No hemos podido confirmar que eres tú. Inténtalo cuando quieras."
+    "bloqueado": "Tu agenda\nestá cerrada",
+    "bloqueadoDescripcion": "Ábrela para seguir donde ibas.",
+    "noIdentificado": "No hemos podido confirmar que eres tú. Inténtalo cuando quieras.",
+    "abrir": "Abrir",
+    "abrirConFaceId": "Abrir con Face ID",
+    "abrirConTouchId": "Abrir con Touch ID",
+    "abrirConHuella": "Abrir con la huella",
+    "empezarDeNuevoSiNo": "Si no tienes otra forma de abrirlo, puedes empezar con todo en blanco."
   },
   "errores": {
     "generico": "Algo no ha salido bien. Inténtalo de nuevo.",
@@ -207,18 +222,13 @@
     }
   },
   "onboarding": {
-    "bienvenidaTitulo": "Bienvenido a Agenda de Líder",
+    "bienvenidaTitulo": "Te damos la bienvenida a Agenda de Líder",
     "bienvenidaTexto": "Un espacio para caminar con Dios cada día, a tu ritmo.",
     "privacidadTitulo": "Lo tuyo es tuyo",
-    "privacidadTexto": "Tu diario, tus oraciones y tus notas se cifran en este dispositivo antes de salir. Ni siquiera nosotros podemos leerlos.",
-    "habitosTitulo": "Constancia sin presión",
-    "habitosTexto": "Elige los hábitos que quieras cultivar. Aquí no hay rachas que perder ni reproches.",
-    "iaTitulo": "Un acompañante, no una autoridad",
-    "iaTexto": "La IA te ayuda a estudiar la Biblia y preparar devocionales. Nunca habla en nombre de Dios ni sustituye a tu pastor.",
-    "iglesiaTitulo": "Tu iglesia, si tú quieres",
-    "iglesiaTexto": "Puedes unirte a tu comunidad para eventos y grupos. Tu contenido privado sigue siendo privado.",
-    "crearCuentaTitulo": "Empecemos",
-    "crearCuentaTexto": "Crea tu cuenta para guardar tu historia espiritual y recuperarla en cualquier dispositivo.",
+    "privacidadTexto": "Lo que escribes se cifra en tu teléfono. Ni nosotros ni tu iglesia podemos leerlo.",
+    "ritmoTitulo": "A tu ritmo,\nsin presión",
+    "ritmoTexto": "Aquí no hay rachas que perder ni reproches. Solo se anota lo que sí haces.",
+    "paso": "Paso {{paso}} de {{de}}",
     "saltar": "Saltar",
     "siguiente": "Siguiente"
   },
@@ -232,9 +242,7 @@
     "correoInvalido": "Escribe un correo válido.",
     "contrasenaCorta": "Usa al menos 12 caracteres. Tres o cuatro palabras que recuerdes van bien.",
     "contrasenaFacil": "Esa es fácil de adivinar. Prueba con tres o cuatro palabras que solo tú juntarías.",
-    "loQueCierra": "Tu contraseña también cierra lo que escribes, y nosotros no la conocemos. Si la olvidas y además pierdes el teléfono, nadie podrá abrirlo. Guárdala en un lugar seguro.",
     "codigoInvalido": "El código son solo números. Cópialo tal como llega en el correo.",
-    "dispositivoNuevo": "¿Estrenas teléfono? Entra con tu correo y tu contraseña y tu contenido se abrirá aquí.",
     "volverAEntrar": "Escribe tu contraseña para abrir tu contenido en este teléfono.",
     "recuperar": {
       "titulo": "Elige una contraseña nueva",
@@ -244,14 +252,19 @@
       "pideCodigo": "Si hay una cuenta con {{correo}}, te llegará un código en unos minutos. Mira también en el correo no deseado.",
       "codigo": "Código del correo",
       "contrasenaNueva": "Contraseña nueva",
-      "quePasa": "Se cerrará la sesión en tus otros dispositivos. En un teléfono donde ya usabas Agenda de Líder no pierdes nada. En uno nuevo te pediremos también la contraseña anterior para abrir lo que ya escribiste.",
+      "quePasa": "Se cerrará la sesión en tus otros dispositivos.",
       "cambiar": "Cambiar contraseña",
       "otroCodigo": "Enviar otro código",
       "reenviado": "Listo. Usa siempre el código más reciente que tengas.",
-      "cambiada": "Tu contraseña ya está cambiada. Entra con la nueva."
+      "cambiada": "Tu contraseña ya está cambiada. Entra con la nueva.",
+      "recupera": "Recupera tu acceso",
+      "anteriorTitulo": "Ten a mano la anterior",
+      "anteriorTexto": "Si este teléfono es nuevo para ti, te la pediremos después: abre lo que ya escribiste.",
+      "enEsteTelefonoTitulo": "Lo que escribiste no se pierde",
+      "enEsteTelefono": "En un teléfono donde ya usabas Agenda de Líder, todo sigue abierto. En uno nuevo te pediremos también la contraseña anterior."
     },
     "cambiar": {
-      "titulo": "Cambiar la contraseña",
+      "titulo": "Cambia tu contraseña",
       "actual": "Contraseña actual",
       "nueva": "Contraseña nueva",
       "quePasa": "Se cerrará la sesión en tus otros dispositivos. Entra allí con la nueva y todo seguirá en su sitio.",
@@ -259,7 +272,7 @@
       "cambiando": "Estamos cambiándola. Puede tardar un poco: deja la aplicación abierta.",
       "noEsLaActual": "Esa no es tu contraseña actual.",
       "esLaMisma": "Esa es la que ya tienes. Elige otra distinta.",
-      "noLaRecuerdas": "¿No recuerdas la actual? Cierra la sesión y pulsa «Olvidé mi contraseña» en este mismo dispositivo: lo que escribiste seguirá aquí.",
+      "noLaRecuerdas": "¿No la recuerdas? Cierra la sesión y toca «Olvidé mi contraseña» en este teléfono. Lo que escribiste seguirá aquí.",
       "hecho": "Tu contraseña ya es la nueva.",
       "faltaSubir": "Tu contraseña ya es la nueva. Nos falta un último paso, que se hará solo cuando haya conexión. Hasta entonces, un dispositivo nuevo podría pedirte también la anterior.",
       "noSeSabe": "Se cortó la conexión justo al cambiarla y no sabemos si llegó. Lo que escribiste está a salvo. Si te piden la contraseña, prueba con la nueva y, si no entra, con la anterior.",
@@ -267,10 +280,10 @@
       "listo": "Listo"
     },
     "cambiarCorreo": {
-      "titulo": "Cambiar el correo",
+      "titulo": "Cambia tu correo",
       "ahora": "Ahora entras con {{correo}}.",
       "nuevo": "Correo nuevo",
-      "quePasa": "Te enviaremos un código para comprobar que ese correo es tuyo. Tu contraseña seguirá siendo la misma y lo que escribiste no se mueve de su sitio. Se cerrará la sesión en tus otros dispositivos.",
+      "quePasa": "Te enviaremos un código a ese correo. Tu contraseña no cambia y lo que escribiste sigue en su sitio.",
       "enviar": "Enviar código",
       "preparando": "Estamos preparándolo. Puede tardar un poco: deja la aplicación abierta.",
       "esElMismo": "Ese es el correo que ya tienes.",
@@ -285,7 +298,24 @@
       "faltaTerminar": "El correo ya es el nuevo, {{correo}}. Falta un último paso, que se hará solo cuando haya conexión. Hasta entonces, no cierres la sesión en este dispositivo.",
       "empiezaDeNuevo": "Ese cambio ya no está en marcha. Escribe otra vez el correo nuevo.",
       "mientrasTanto": "Hasta que lo escribas, tu cuenta sigue con el correo de ahora.",
-      "otraVez": "Escribir otra vez el correo"
+      "otraVez": "Escribir otra vez el correo",
+      "comprobaremos": "Comprobaremos que es tuyo",
+      "seCierra": "Se cerrará la sesión en tus otros dispositivos."
+    },
+    "crearTitulo": "Crea tu cuenta",
+    "entrarTitulo": "Qué bueno verte",
+    "nadieTitulo": "Nadie puede recuperarla por ti",
+    "nadieTexto": "Protege todo lo que escribes. Si la olvidas y pierdes el teléfono, no podremos abrirlo.",
+    "yaLaGuarde": "Ya la guardé en un lugar seguro",
+    "faltaGuardarla": "Guárdala antes de seguir, y marca esta casilla.",
+    "estrenasTitulo": "¿Estrenas teléfono?",
+    "estrenasTexto": "Entra con tu correo y tu contraseña, y lo que escribiste se abrirá aquí.",
+    "fuerza": {
+      "corta": "Aún es corta",
+      "facil": "Fácil de adivinar",
+      "vale": "Aceptable",
+      "segura": "Segura",
+      "muySegura": "Muy segura"
     }
   },
   "diario": {
@@ -1236,74 +1266,63 @@
     "opcional": "Puedes saltarlo. No pasa nada.",
     "cargando": "Un momento…",
     "estados": {
-      "enPaz": "En paz",
-      "agradecido": "Agradecido",
-      "ansioso": "Ansioso",
-      "triste": "Triste",
-      "cansado": "Cansado",
-      "tentado": "Tentado",
-      "confundido": "Confundido",
-      "necesitoDireccion": "Necesito dirección",
-      "alejadoDeDios": "Alejado de Dios"
+      "enPaz": "Paz",
+      "agradecido": "Gratitud",
+      "ansioso": "Ansiedad",
+      "triste": "Tristeza",
+      "cansado": "Cansancio",
+      "tentado": "Tentación",
+      "confundido": "Confusión",
+      "necesitoDireccion": "Busco guía",
+      "alejadoDeDios": "Lejos de Dios"
     },
-    "campoNota": "¿Quieres contar por qué? (opcional)",
+    "campoNota": "Cuéntalo, si quieres",
     "ilegible": "Lo que contaste no se puede abrir en este dispositivo. Sigue guardado, y puedes cambiar tu respuesta sin perderlo.",
     "guardar": "Guardar",
     "guardando": "Guardando…",
     "cambiar": "Cambiar mi respuesta",
-    "hoyRespondiste": "Hoy dijiste que estás así:",
-    "eseDiaRespondiste": "Ese día dijiste que estabas así:",
     "acompanamiento": {
       "enPaz": {
-        "lectura": "Salmo 23",
         "reflexion": "La paz también se cuida. Hoy puede ser un buen día para agradecerla.",
         "oracion": "Gracias por este descanso. Ayúdame a no darlo por hecho.",
         "accion": "Escribe una línea sobre por qué hoy estás en paz."
       },
       "agradecido": {
-        "lectura": "Salmo 103",
         "reflexion": "Lo que se agradece se recuerda mejor. Nombrarlo lo hace concreto.",
         "oracion": "Gracias por lo que hoy sí ha ido bien.",
         "accion": "Dile a alguien que se lo agradeces."
       },
       "ansioso": {
-        "lectura": "Filipenses 4:6-7",
         "reflexion": "La ansiedad no es falta de fe. Es una señal de que algo importa mucho.",
         "oracion": "No sé cómo va a salir esto. Acompáñame mientras espero.",
         "accion": "Escribe qué es exactamente lo que te preocupa. A veces se encoge al mirarlo."
       },
       "triste": {
-        "lectura": "Salmo 34:18",
         "reflexion": "La tristeza no hay que arreglarla hoy. Se puede simplemente estar en ella.",
         "oracion": "Estoy triste y no tengo mucho más que decir. Quédate.",
         "accion": "Descansa. No hace falta nada más."
       },
       "cansado": {
-        "lectura": "Mateo 11:28",
         "reflexion": "El cansancio no se resuelve con más esfuerzo.",
         "oracion": "Estoy agotado. Enséñame a parar sin sentirme culpable.",
         "accion": "Elige una sola cosa que puedas dejar para mañana."
       },
       "tentado": {
-        "lectura": "1 Corintios 10:13",
         "reflexion": "Que algo te tiente no dice quién eres. Lo que hagas después tampoco lo decide todo.",
         "oracion": "Ayúdame a no estar solo con esto.",
         "accion": "Cambia de sitio o de actividad durante diez minutos."
       },
       "confundido": {
-        "lectura": "Proverbios 3:5-6",
         "reflexion": "No siempre hay que decidir hoy. Esperar también es una decisión.",
         "oracion": "No veo claro. Dame paciencia mientras se aclara.",
         "accion": "Escribe las dos opciones sin elegir ninguna todavía."
       },
       "necesitoDireccion": {
-        "lectura": "Salmo 25:4-5",
         "reflexion": "Pedir dirección no es debilidad; es lo que hace cualquiera que va en serio.",
         "oracion": "Muéstrame el siguiente paso. Con uno me basta.",
         "accion": "Habla con alguien que ya haya pasado por algo parecido."
       },
       "alejadoDeDios": {
-        "lectura": "Lucas 15:11-24",
         "reflexion": "La distancia que sientes no es la que hay. Y volver nunca es tarde ni humillante.",
         "oracion": "Hace tiempo que no hablo contigo. Aquí estoy.",
         "accion": "No hace falta ponerse al día de golpe. Empieza por hoy."
@@ -1316,10 +1335,35 @@
       "accion": "Algo pequeño"
     },
     "hablarConAlguien": "Hablar con alguien de confianza ayuda más de lo que parece. No hace falta que sea hoy, pero tenlo cerca.",
-    "privacidad": "Esto es tuyo. Tu iglesia no lo ve, y nunca se usa para publicidad ni para diagnosticarte nada.",
     "errores": {
       "notaLarga": "Es demasiado largo para esta nota."
-    }
+    },
+    "hoy": {
+      "enPaz": "Hoy, paz",
+      "agradecido": "Hoy, gratitud",
+      "ansioso": "Hoy, ansiedad",
+      "triste": "Hoy, tristeza",
+      "cansado": "Hoy, cansancio",
+      "tentado": "Hoy, tentación",
+      "confundido": "Hoy, confusión",
+      "necesitoDireccion": "Hoy, busco guía",
+      "alejadoDeDios": "Hoy, lejos de Dios"
+    },
+    "eseDia": {
+      "enPaz": "Ese día, paz",
+      "agradecido": "Ese día, gratitud",
+      "ansioso": "Ese día, ansiedad",
+      "triste": "Ese día, tristeza",
+      "cansado": "Ese día, cansancio",
+      "tentado": "Ese día, tentación",
+      "confundido": "Ese día, confusión",
+      "necesitoDireccion": "Ese día, buscaba guía",
+      "alejadoDeDios": "Ese día, lejos de Dios"
+    },
+    "mas": "Más",
+    "masRespuestas": "Más respuestas",
+    "soloTu": "Solo lo ves tú. Nunca se usa para publicidad.",
+    "noEsDiagnostico": "Tu iglesia no lo ve, y no es un diagnóstico."
   },
   "archivos": {
     "titulo": "Fotos y archivos",
@@ -1863,6 +1907,33 @@
       "hora": "Escribe una hora del día, como 8:30.",
       "acabaAntes": "Acaba antes de empezar. Revisa los días.",
       "repiteAntes": "Dejaría de repetirse antes de empezar. Revisa hasta cuándo se repite."
+    }
+  },
+  "crear": {
+    "abrir": "Crear algo nuevo",
+    "agenda": {
+      "titulo": "Apuntar en la agenda",
+      "detalle": "Una cita o algo por hacer"
+    },
+    "diario": {
+      "titulo": "Escribir en el diario",
+      "detalle": "Lo que quieres recordar"
+    },
+    "peticion": {
+      "titulo": "Añadir una petición",
+      "detalle": "Por alguien o por ti"
+    },
+    "habito": {
+      "titulo": "Empezar un hábito",
+      "detalle": "Algo que quieras cultivar"
+    },
+    "recuerdo": {
+      "titulo": "Guardar un recuerdo",
+      "detalle": "Lo que Dios ha hecho"
+    },
+    "sermon": {
+      "titulo": "Anotar un sermón",
+      "detalle": "Lo que te llevas de hoy"
     }
   }
 }

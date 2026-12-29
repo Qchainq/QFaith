@@ -7,7 +7,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { z } from 'zod';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
-import { PantallaBase } from '@shared/components/PantallaBase';
+import { PantallaBase, type FormaDePantalla } from '@shared/components/PantallaBase';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida } from '@shared/errores/fallos';
 
@@ -34,6 +34,8 @@ export interface PropsFormularioAbierto<V, R> {
   readonly buscar?: (clave: string) => Promise<R | null>;
   /** Ya traducido. Se ve solo mientras se abre. */
   readonly titulo: string;
+  /** La de la pantalla que se va a abrir: la misma mientras tanto, para que no salte. */
+  readonly forma?: FormaDePantalla;
   readonly alVolver?: () => void;
   /** Al abrirse y cada vez que cambia si hay algo sin guardar. */
   readonly alTocar?: (sinGuardar: boolean) => void;
@@ -54,7 +56,8 @@ interface Leido<V, R> {
 }
 
 export function FormularioAbierto<V, R>(props: PropsFormularioAbierto<V, R>) {
-  const { tipo, clave, esquema, registro, buscar, titulo, alVolver, siFalla, siNoEsta } = props;
+  const { tipo, clave, esquema, registro, buscar, titulo, siFalla, siNoEsta } = props;
+  const { alVolver, forma = 'formulario' } = props;
   const repositorio = useRepositorioBorradores();
   const { usuarioId } = useSincronizacion();
 
@@ -76,13 +79,13 @@ export function FormularioAbierto<V, R>(props: PropsFormularioAbierto<V, R>) {
     return <PantallaConError titulo={titulo} carga={sinCargar} {...salida} />;
   }
   // Son milésimas: un indicador de carga solo parpadearía.
-  if (lectura.data === undefined) return <PantallaBase titulo={titulo} {...salida} />;
+  if (lectura.data === undefined) return <PantallaBase titulo={titulo} forma={forma} {...salida} />;
 
   const { registro: encontrado, borrador } = lectura.data;
   const hayAlgo = encontrado !== undefined || borrador.contenido !== null || borrador.ilegible;
   if (!hayAlgo && siNoEsta !== undefined) {
     return (
-      <PantallaBase titulo={titulo} {...salida}>
+      <PantallaBase titulo={titulo} forma={forma} sinPestanas={false} {...salida}>
         {siNoEsta}
       </PantallaBase>
     );

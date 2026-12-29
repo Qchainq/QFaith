@@ -6,43 +6,33 @@ import { Text as TextoNativo, type TextProps, type TextStyle } from 'react-nativ
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { tipografia } from '@shared/theme/tokens';
 
-type NivelTexto = keyof typeof tipografia.escala;
-type TonoTexto =
-  | 'principal'
-  | 'secundario'
-  | 'tenue'
-  | 'acento'
-  | 'error'
-  | 'exito'
-  | 'sobrePortada'
-  | 'sobrePortadaSecundario';
+export type NivelTexto = keyof typeof tipografia.escala;
+type TonoTexto = 'principal' | 'secundario' | 'tenue' | 'acento' | 'error' | 'exito';
 
 export interface PropsTexto extends TextProps {
   readonly nivel?: NivelTexto;
   readonly tono?: TonoTexto;
-  /** Merriweather, reservada a títulos espirituales. */
-  readonly espiritual?: boolean;
+  /** Source Serif 4: titulares, y lo que se lee despacio. */
+  readonly serif?: boolean;
 }
 
 export function Texto({
   nivel = 'texto',
   tono = 'principal',
-  espiritual = false,
+  serif = false,
   style,
   ...resto
 }: PropsTexto) {
-  const tema = useTema();
-  const escala = tema.tipografia.escala[nivel];
+  const { colores, tipografia } = useTema();
+  const escala = tipografia.escala[nivel];
 
   const colorPorTono: Record<TonoTexto, string> = {
-    principal: tema.colores.textoPrincipal,
-    secundario: tema.colores.textoSecundario,
-    tenue: tema.colores.textoTenue,
-    acento: tema.colores.acento,
-    error: tema.colores.error,
-    exito: tema.colores.exito,
-    sobrePortada: tema.colores.sobrePortada,
-    sobrePortadaSecundario: tema.colores.sobrePortadaSecundario,
+    principal: colores.textoPrincipal,
+    secundario: colores.textoSecundario,
+    tenue: colores.textoTenue,
+    acento: colores.acento,
+    error: colores.error,
+    exito: colores.exito,
   };
 
   const estiloBase: TextStyle = {
@@ -50,7 +40,7 @@ export function Texto({
     lineHeight: escala.alturaLinea,
     fontWeight: escala.peso,
     color: colorPorTono[tono],
-    fontFamily: espiritual ? tema.tipografia.familias.espiritual : tema.tipografia.familias.texto,
+    fontFamily: serif ? tipografia.familias.titular : tipografia.familias.texto,
   };
 
   return <TextoNativo {...resto} style={[estiloBase, style]} />;

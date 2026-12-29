@@ -9,7 +9,8 @@
     "ocultarContrasena": "Hide password",
     "marca": "Agenda de Líder",
     "guardando": "Saving…",
-    "cerrar": "Close"
+    "cerrar": "Close",
+    "opcional": "(optional)"
   },
   "salida": {
     "titulo": "Leave without saving?",
@@ -56,7 +57,7 @@
     "agenda": "Calendar",
     "biblia": "Bible",
     "oracion": "Prayer",
-    "perfil": "Profile"
+    "ia": "Companion"
   },
   "inicio": {
     "saludo": {
@@ -69,33 +70,29 @@
       "tarde": "Good afternoon, {{nombre}}",
       "noche": "Good evening, {{nombre}}"
     },
-    "responder": "Answer",
-    "hoyDijiste": "Today you answered",
     "verPreparado": "See what's here for today",
-    "loSiguiente": "Up next · {{cuando}}",
-    "ahora": "now",
-    "enMinutos_one": "in {{count}} minute",
-    "enMinutos_other": "in {{count}} minutes",
-    "aLas": "at {{hora}}",
-    "verCita": "See the appointment",
-    "verTarea": "See the task",
-    "verSuyo": "Open",
-    "tuDia": "Your day",
     "verAgenda": "See calendar",
-    "diaSinNada": "There is nothing for today. Tap “+” whenever you want to add something.",
-    "espacios": "Your spaces",
-    "accesos": {
-      "diario": "Write what you want to remember",
-      "ia": "Ask, or share how you are",
-      "habitos": "At your pace, no streaks",
-      "memorial": "What you don't want to forget",
-      "biblioteca": "Everything of yours, by theme",
-      "planes": "Read whenever you're ready",
-      "sermones": "Your notes and actions",
-      "iglesia": "Events and groups"
-    },
     "buscar": "Search what is yours",
-    "buscarDonde": "Your calendar, your journal, the Bible…"
+    "ahora": "Now",
+    "enMinutos_one": "In {{count}} minute",
+    "enMinutos_other": "In {{count}} minutes",
+    "aLas": "At {{hora}}",
+    "tuAgenda": "Today's calendar",
+    "habitosDeHoy": "Today's habits",
+    "verTodos": "See all",
+    "sinHabitos": {
+      "titulo": "None for today",
+      "detalle": "See the ones you have, or start one"
+    },
+    "accesos": {
+      "diario": "Journal",
+      "memorial": "Memorial",
+      "planes": "Plans",
+      "iglesia": "Church",
+      "sermones": "Sermons",
+      "biblioteca": "Library"
+    },
+    "abrirPerfil": "Your profile"
   },
   "busqueda": {
     "titulo": "Search",
@@ -106,8 +103,8 @@
     "privacidad": "The search stays on this phone. What you keep in the Ark does not show up here.",
     "pasajes": "Go to the passage",
     "preparando": "Opening what you have written…",
-    "encontrado_one": "{{count}} result",
-    "encontrado_other": "{{count}} results",
+    "encontrado_one": "{{count}} result in what is yours",
+    "encontrado_other": "{{count}} results in what is yours",
     "nada": "Nothing of yours has those words. Try fewer words, or just the beginning.",
     "grupos": {
       "agenda": "Calendar",
@@ -124,7 +121,7 @@
     "ilegibles_other": "There are {{count}} items that cannot be opened on this phone, so they were not searched.",
     "biblia": {
       "titulo": "In the Bible",
-      "buscar": "Search the Bible for these words",
+      "buscar": "Search the Bible for “{{texto}}”",
       "aqui": "You have it downloaded: the search stays on this phone.",
       "seEnvia": "This needs a connection, and these words are sent to look them up. If you download the translation, the search stays on this phone.",
       "buscando": "Searching the Bible…",
@@ -133,7 +130,21 @@
       "nada": "No verse has those words.",
       "verMas": "More verses",
       "demasiados": "There may be more. Another word will make it easier to find the one you want."
-    }
+    },
+    "filtros": {
+      "todo": "All",
+      "agenda": "Calendar",
+      "diario": "Journal",
+      "oracion": "Prayer",
+      "notas": "Bible",
+      "memorial": "Memorial",
+      "sermones": "Sermons",
+      "planes": "Plans"
+    },
+    "soloEn": "Search only in {{donde}}",
+    "enTodo": "Search everywhere",
+    "nadaAqui": "Nothing here has those words. Other places do: see them in “All”.",
+    "verMas": "See more"
   },
   "sincronizacion": {
     "apagada": "What you write is only on this phone: cloud backup is off.",
@@ -145,22 +156,26 @@
     "alDia": "Synced on {{cuando}}"
   },
   "seguridad": {
-    "desbloquear": "Unlock",
     "desbloquearMotivo": "Unlock Agenda de Líder to see your private content.",
     "generandoClaves": "Preparing your private space…",
     "abriendo": "Opening your content. This may take a moment.",
     "restaurarTitulo": "Open what you already had",
-    "restaurarDescripcion": "Your new password is set. What you wrote before is still locked with the previous one: enter it and we'll open it.",
+    "restaurarDescripcion": "Your new password is set. What you wrote before is still locked with the previous one.",
     "restaurarCampo": "Previous password",
     "restaurar": "Open my content",
     "noLaRecuerdas": "Don't remember it?",
-    "enElOtroTelefono": "If you use Agenda de Líder on another phone, sign in there with your new password and then sign in here again. Everything will open without the previous one.",
+    "enElOtroTelefono": "If you use Agenda de Líder on another phone, sign in there with your new password and come back here. Everything will open.",
     "empezarDeNuevo": "Start over",
     "empezarDeNuevoQuePasa": "Your account will stay, but empty. What you wrote before isn't deleted: it stays locked, and we can't open it either. If you later sign in from a phone that still has it, it will come back.",
     "empezarDeNuevoConfirmar": "Yes, start over",
-    "bloqueado": "Agenda de Líder is locked",
-    "bloqueadoDescripcion": "Unlock to see your private content.",
-    "noIdentificado": "We couldn't confirm it's you. Try again whenever you're ready."
+    "bloqueado": "Your agenda\nis closed",
+    "bloqueadoDescripcion": "Open it to pick up where you left off.",
+    "noIdentificado": "We couldn't confirm it's you. Try again whenever you're ready.",
+    "abrir": "Open",
+    "abrirConFaceId": "Open with Face ID",
+    "abrirConTouchId": "Open with Touch ID",
+    "abrirConHuella": "Open with your fingerprint",
+    "empezarDeNuevoSiNo": "If you have no other way to open it, you can start with everything empty."
   },
   "errores": {
     "generico": "Something went wrong. Please try again.",
@@ -210,15 +225,10 @@
     "bienvenidaTitulo": "Welcome to Agenda de Líder",
     "bienvenidaTexto": "A space to walk with God each day, at your own pace.",
     "privacidadTitulo": "What's yours stays yours",
-    "privacidadTexto": "Your journal, prayers and notes are encrypted on this device before they leave it. Not even we can read them.",
-    "habitosTitulo": "Consistency without pressure",
-    "habitosTexto": "Choose the habits you want to grow. There are no streaks to lose and no reproach here.",
-    "iaTitulo": "A companion, not an authority",
-    "iaTexto": "The AI helps you study the Bible and prepare devotionals. It never speaks for God and never replaces your pastor.",
-    "iglesiaTitulo": "Your church, if you want",
-    "iglesiaTexto": "You can join your community for events and groups. Your private content stays private.",
-    "crearCuentaTitulo": "Let's begin",
-    "crearCuentaTexto": "Create your account to keep your spiritual history and restore it on any device.",
+    "privacidadTexto": "What you write is encrypted on your phone. Neither we nor your church can read it.",
+    "ritmoTitulo": "At your pace,\nno pressure",
+    "ritmoTexto": "No streaks to lose and no reproach here. We only note what you do.",
+    "paso": "Step {{paso}} of {{de}}",
     "saltar": "Skip",
     "siguiente": "Next"
   },
@@ -232,9 +242,7 @@
     "correoInvalido": "Please enter a valid email.",
     "contrasenaCorta": "Use at least 12 characters. Three or four words you'll remember work well.",
     "contrasenaFacil": "That one is easy to guess. Try three or four words only you would put together.",
-    "loQueCierra": "Your password also locks what you write, and we don't know it. If you forget it and lose your phone too, no one will be able to open it. Keep it somewhere safe.",
     "codigoInvalido": "The code is numbers only. Copy it just as it appears in the email.",
-    "dispositivoNuevo": "New phone? Sign in with your email and password and your content will open here.",
     "volverAEntrar": "Enter your password to open your content on this phone.",
     "recuperar": {
       "titulo": "Choose a new password",
@@ -244,14 +252,19 @@
       "pideCodigo": "If there's an account for {{correo}}, a code will arrive in a few minutes. Check your spam folder too.",
       "codigo": "Code from the email",
       "contrasenaNueva": "New password",
-      "quePasa": "You'll be signed out on your other devices. On a phone where you already used Agenda de Líder, you lose nothing. On a new one, we'll also ask for your previous password to open what you already wrote.",
+      "quePasa": "You'll be signed out on your other devices.",
       "cambiar": "Change password",
       "otroCodigo": "Send another code",
       "reenviado": "Done. Always use the most recent code you have.",
-      "cambiada": "Your password is changed. Sign in with the new one."
+      "cambiada": "Your password is changed. Sign in with the new one.",
+      "recupera": "Get back in",
+      "anteriorTitulo": "Keep the previous one handy",
+      "anteriorTexto": "If this phone is new to you, we'll ask for it later: it opens what you already wrote.",
+      "enEsteTelefonoTitulo": "What you wrote isn't lost",
+      "enEsteTelefono": "On a phone where you already used Agenda de Líder, everything stays open. On a new one, we'll also ask for your previous password."
     },
     "cambiar": {
-      "titulo": "Change password",
+      "titulo": "Change your password",
       "actual": "Current password",
       "nueva": "New password",
       "quePasa": "You'll be signed out on your other devices. Sign in there with the new one and everything will still be in its place.",
@@ -259,7 +272,7 @@
       "cambiando": "We're changing it. This can take a moment: keep the app open.",
       "noEsLaActual": "That isn't your current password.",
       "esLaMisma": "That's the one you already have. Choose a different one.",
-      "noLaRecuerdas": "Don't remember the current one? Sign out and tap “I forgot my password” on this same device: what you've written will still be here.",
+      "noLaRecuerdas": "Don't remember it? Sign out and tap “I forgot my password” on this phone. What you wrote will still be here.",
       "hecho": "Your new password is in place.",
       "faltaSubir": "Your new password is in place. One last step will finish on its own when there's a connection. Until then, a new device might also ask for the previous one.",
       "noSeSabe": "The connection dropped right as we were changing it, and we don't know if it went through. What you've written is safe. If you're asked for your password, try the new one and, if it doesn't work, the previous one.",
@@ -267,10 +280,10 @@
       "listo": "Done"
     },
     "cambiarCorreo": {
-      "titulo": "Change email",
+      "titulo": "Change your email",
       "ahora": "You currently sign in with {{correo}}.",
       "nuevo": "New email",
-      "quePasa": "We'll send you a code to check that the email is yours. Your password stays the same and what you've written stays where it is. You'll be signed out on your other devices.",
+      "quePasa": "We'll send a code to that email. Your password doesn't change and what you wrote stays where it is.",
       "enviar": "Send code",
       "preparando": "We're getting it ready. This can take a moment: keep the app open.",
       "esElMismo": "That's the email you already have.",
@@ -285,7 +298,24 @@
       "faltaTerminar": "Your email is now {{correo}}. One last step will finish on its own when there's a connection. Until then, don't sign out on this device.",
       "empiezaDeNuevo": "That change is no longer in progress. Enter the new email again.",
       "mientrasTanto": "Until you enter it, your account keeps its current email.",
-      "otraVez": "Enter the email again"
+      "otraVez": "Enter the email again",
+      "comprobaremos": "We'll check that it's yours",
+      "seCierra": "You'll be signed out on your other devices."
+    },
+    "crearTitulo": "Create your account",
+    "entrarTitulo": "Good to see you",
+    "nadieTitulo": "No one can recover it for you",
+    "nadieTexto": "It protects everything you write. If you forget it and lose your phone, we won't be able to open it.",
+    "yaLaGuarde": "I've kept it somewhere safe",
+    "faltaGuardarla": "Keep it somewhere safe before you go on, then tick this box.",
+    "estrenasTitulo": "New phone?",
+    "estrenasTexto": "Sign in with your email and password, and what you wrote will open here.",
+    "fuerza": {
+      "corta": "Still short",
+      "facil": "Easy to guess",
+      "vale": "Fair",
+      "segura": "Strong",
+      "muySegura": "Very strong"
     }
   },
   "diario": {
@@ -1236,74 +1266,63 @@
     "opcional": "You can skip it. That's fine.",
     "cargando": "One moment…",
     "estados": {
-      "enPaz": "At peace",
-      "agradecido": "Grateful",
-      "ansioso": "Anxious",
-      "triste": "Sad",
-      "cansado": "Tired",
-      "tentado": "Tempted",
-      "confundido": "Confused",
-      "necesitoDireccion": "I need direction",
+      "enPaz": "Peace",
+      "agradecido": "Gratitude",
+      "ansioso": "Anxiety",
+      "triste": "Sadness",
+      "cansado": "Weariness",
+      "tentado": "Temptation",
+      "confundido": "Confusion",
+      "necesitoDireccion": "Seeking guidance",
       "alejadoDeDios": "Far from God"
     },
-    "campoNota": "Want to say why? (optional)",
+    "campoNota": "Tell more, if you want",
     "ilegible": "What you wrote can't be opened on this device. It's still saved, and you can change your answer without losing it.",
     "guardar": "Save",
     "guardando": "Saving…",
     "cambiar": "Change my answer",
-    "hoyRespondiste": "Today you said you feel:",
-    "eseDiaRespondiste": "That day you said you felt:",
     "acompanamiento": {
       "enPaz": {
-        "lectura": "Psalm 23",
         "reflexion": "Peace needs tending too. Today might be a good day to be thankful for it.",
         "oracion": "Thank you for this rest. Help me not take it for granted.",
         "accion": "Write a line about why you're at peace today."
       },
       "agradecido": {
-        "lectura": "Psalm 103",
         "reflexion": "What you name, you remember. Naming it makes it real.",
         "oracion": "Thank you for what did go well today.",
         "accion": "Tell someone you're grateful for them."
       },
       "ansioso": {
-        "lectura": "Philippians 4:6-7",
         "reflexion": "Anxiety isn't a lack of faith. It's a sign that something matters a lot.",
         "oracion": "I don't know how this will turn out. Stay with me while I wait.",
         "accion": "Write down exactly what worries you. Sometimes it shrinks when you look at it."
       },
       "triste": {
-        "lectura": "Psalm 34:18",
         "reflexion": "Sadness doesn't have to be fixed today. You can just be in it.",
         "oracion": "I'm sad and I don't have much more to say. Stay.",
         "accion": "Rest. Nothing else is needed."
       },
       "cansado": {
-        "lectura": "Matthew 11:28",
         "reflexion": "Tiredness isn't solved with more effort.",
         "oracion": "I'm worn out. Teach me to stop without feeling guilty.",
         "accion": "Pick one thing you can leave until tomorrow."
       },
       "tentado": {
-        "lectura": "1 Corinthians 10:13",
         "reflexion": "Being tempted doesn't say who you are. What you do next doesn't decide everything either.",
         "oracion": "Help me not be alone with this.",
         "accion": "Change place or activity for ten minutes."
       },
       "confundido": {
-        "lectura": "Proverbs 3:5-6",
         "reflexion": "You don't always have to decide today. Waiting is a decision too.",
         "oracion": "I can't see clearly. Give me patience while it clears.",
         "accion": "Write down both options without choosing yet."
       },
       "necesitoDireccion": {
-        "lectura": "Psalm 25:4-5",
         "reflexion": "Asking for direction isn't weakness; it's what anyone serious does.",
         "oracion": "Show me the next step. One is enough.",
         "accion": "Talk to someone who's been through something similar."
       },
       "alejadoDeDios": {
-        "lectura": "Luke 15:11-24",
         "reflexion": "The distance you feel isn't the distance there is. And coming back is never late or humiliating.",
         "oracion": "It's been a while since I talked to you. Here I am.",
         "accion": "You don't have to catch up all at once. Start with today."
@@ -1316,10 +1335,35 @@
       "accion": "Something small"
     },
     "hablarConAlguien": "Talking to someone you trust helps more than it seems. It doesn't have to be today, but keep it close.",
-    "privacidad": "This is yours. Your church can't see it, and it's never used for advertising or to diagnose you with anything.",
     "errores": {
       "notaLarga": "That's too long for this note."
-    }
+    },
+    "hoy": {
+      "enPaz": "Today, peace",
+      "agradecido": "Today, gratitude",
+      "ansioso": "Today, anxiety",
+      "triste": "Today, sadness",
+      "cansado": "Today, weariness",
+      "tentado": "Today, temptation",
+      "confundido": "Today, confusion",
+      "necesitoDireccion": "Today, seeking guidance",
+      "alejadoDeDios": "Today, far from God"
+    },
+    "eseDia": {
+      "enPaz": "That day, peace",
+      "agradecido": "That day, gratitude",
+      "ansioso": "That day, anxiety",
+      "triste": "That day, sadness",
+      "cansado": "That day, weariness",
+      "tentado": "That day, temptation",
+      "confundido": "That day, confusion",
+      "necesitoDireccion": "That day, seeking guidance",
+      "alejadoDeDios": "That day, far from God"
+    },
+    "mas": "More",
+    "masRespuestas": "More answers",
+    "soloTu": "Only you can see it. Never used for advertising.",
+    "noEsDiagnostico": "Your church can't see it, and it isn't a diagnosis."
   },
   "archivos": {
     "titulo": "Photos and files",
@@ -1863,6 +1907,33 @@
       "hora": "Write a time of day, like 8:30.",
       "acabaAntes": "It ends before it starts. Check the days.",
       "repiteAntes": "It would stop repeating before it starts. Check until when it repeats."
+    }
+  },
+  "crear": {
+    "abrir": "Create something new",
+    "agenda": {
+      "titulo": "Add to your agenda",
+      "detalle": "An event or something to do"
+    },
+    "diario": {
+      "titulo": "Write in your journal",
+      "detalle": "What you want to remember"
+    },
+    "peticion": {
+      "titulo": "Add a prayer request",
+      "detalle": "For someone else or for you"
+    },
+    "habito": {
+      "titulo": "Start a habit",
+      "detalle": "Something you want to grow"
+    },
+    "recuerdo": {
+      "titulo": "Keep a memory",
+      "detalle": "What God has done"
+    },
+    "sermon": {
+      "titulo": "Take sermon notes",
+      "detalle": "What you take with you today"
     }
   }
 }

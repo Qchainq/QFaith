@@ -1,147 +1,93 @@
-// Onboarding: las seis pantallas del Documento 10.
+// La bienvenida: tres pasos, y el sol subiendo de uno a otro (Documento 10).
 //
-// El contenido está en datos y no repetido en seis componentes, de modo que
-// cambiar el orden o el texto de un paso no obliga a tocar la interfaz.
-import { useState } from 'react';
+// Quien ya tiene cuenta puede entrar desde cualquiera. Lo que hace falta saber del
+// acompañante y de la iglesia se cuenta al llegar a ellos, que es cuando importa.
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Boton } from '@shared/components/Boton';
-import type { NombreIcono } from '@shared/components/Icono';
-import { Ilustracion } from '@shared/components/Ilustracion';
-import { PantallaBase } from '@shared/components/PantallaBase';
+import { BotonesDeCabecera } from '@shared/components/BotonesDeCabecera';
+import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
 import { useAtras } from '@shared/navigation/atras';
-import { useTema } from '@shared/theme/ProveedorTema';
-import type { NombreTinte } from '@shared/theme/tokens';
+import { SobreLaCabecera, useTema } from '@shared/theme/ProveedorTema';
+import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
-interface PasoOnboarding {
-  readonly clave: string;
-  readonly claveTitulo: string;
-  readonly claveTexto: string;
-  readonly icono: NombreIcono;
-  readonly tinte: NombreTinte;
-}
+import { SobreElPaisaje } from '../components/SobreElPaisaje';
+import type { ModoAcceso } from './PantallaAcceso';
 
-/** Orden exacto del Documento 10. */
-const PASOS: readonly PasoOnboarding[] = [
-  {
-    clave: 'bienvenida',
-    claveTitulo: 'onboarding.bienvenidaTitulo',
-    claveTexto: 'onboarding.bienvenidaTexto',
-    icono: 'biblia',
-    tinte: 'dorado',
-  },
-  {
-    clave: 'privacidad',
-    claveTitulo: 'onboarding.privacidadTitulo',
-    claveTexto: 'onboarding.privacidadTexto',
-    icono: 'seguridad',
-    tinte: 'acento',
-  },
-  {
-    clave: 'habitos',
-    claveTitulo: 'onboarding.habitosTitulo',
-    claveTexto: 'onboarding.habitosTexto',
-    icono: 'habitos',
-    tinte: 'oliva',
-  },
-  {
-    clave: 'ia',
-    claveTitulo: 'onboarding.iaTitulo',
-    claveTexto: 'onboarding.iaTexto',
-    icono: 'ia',
-    tinte: 'acento',
-  },
-  {
-    clave: 'iglesia',
-    claveTitulo: 'onboarding.iglesiaTitulo',
-    claveTexto: 'onboarding.iglesiaTexto',
-    icono: 'iglesia',
-    tinte: 'dorado',
-  },
-  {
-    clave: 'cuenta',
-    claveTitulo: 'onboarding.crearCuentaTitulo',
-    claveTexto: 'onboarding.crearCuentaTexto',
-    icono: 'diario',
-    tinte: 'acento',
-  },
-];
+const PASOS = ['bienvenida', 'privacidad', 'ritmo'] as const;
+
+/** En qué paso se está. Lo guarda quien la enseña, para volver a él desde la cuenta. */
+export type PasoDeBienvenida = 0 | 1 | 2;
 
 export interface PropsPantallaOnboarding {
-  readonly alTerminar: () => void;
+  readonly paso: PasoDeBienvenida;
+  readonly alCambiarPaso: (paso: PasoDeBienvenida) => void;
+  readonly alTerminar: (modo: ModoAcceso) => void;
 }
 
-export function PantallaOnboarding({ alTerminar }: PropsPantallaOnboarding) {
+export function PantallaOnboarding({ paso, alCambiarPaso, alTerminar }: PropsPantallaOnboarding) {
   const { t } = useTranslation();
-  const tema = useTema();
-  const [indice, setIndice] = useState(0);
+  const { escena } = useTema();
+  const esElUltimo = paso === 2;
+  const alAnterior = paso === 0 ? null : () => alCambiarPaso(paso === 2 ? 1 : 0);
 
   // En Android, «atrás» es el paso anterior; desde el primero, salir.
   useAtras(() => {
-    if (indice === 0) return false;
-    setIndice(indice - 1);
+    if (alAnterior === null) return false;
+    alAnterior();
     return true;
   });
 
-  const paso = PASOS[indice];
-  if (paso === undefined) {
-    return null;
-  }
-
-  const esUltimo = indice === PASOS.length - 1;
-
   return (
-    <PantallaBase titulo={t(paso.claveTitulo)}>
-      <View style={styles.cuerpo}>
-        <Texto nivel="texto" tono="secundario">
-          {t(paso.claveTexto)}
-        </Texto>
-        <View style={styles.dibujo}>
-          <Ilustracion icono={paso.icono} tinte={paso.tinte} tamano="grande" />
-        </View>
-      </View>
-
-      <View style={{ gap: tema.espaciado.sm, paddingBottom: tema.espaciado.md }}>
-        {/* Indicador de progreso: informa sin gamificar. */}
-        <View
-          style={styles.progreso}
-          // Se marca como elemento accesible para que el lector de pantalla
-          // lo anuncie como una unidad con su valor; sin esto, la barra pasa
-          // desapercibida y el usuario no sabe cuántos pasos quedan.
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityValue={{ min: 1, max: PASOS.length, now: indice + 1 }}
-        >
-          {PASOS.map((otro, posicion) => (
-            <View
-              key={otro.clave}
-              style={{
-                height: 4,
-                flex: 1,
-                borderRadius: tema.radios.completo,
-                backgroundColor: posicion <= indice ? tema.colores.acento : tema.colores.separador,
-              }}
+    <SobreElPaisaje
+      sol={paso}
+      titulo={t(`onboarding.${PASOS[paso]}Titulo`)}
+      texto={t(`onboarding.${PASOS[paso]}Texto`)}
+      fila={
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <SobreLaCabecera>
+            <BotonesDeCabecera
+              botones={
+                alAnterior === null
+                  ? []
+                  : [{ icono: 'volver', etiqueta: t('comun.volver'), alPulsar: alAnterior }]
+              }
             />
-          ))}
+          </SobreLaCabecera>
+          {/* El sol lo dice con un dibujo; esto, a quien no lo ve. */}
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={t('onboarding.paso', { paso: paso + 1, de: PASOS.length })}
+            accessibilityValue={{ min: 1, max: PASOS.length, now: paso + 1 }}
+            style={{ flex: 1 }}
+          />
+          {esElUltimo ? null : (
+            <Pulsable
+              onPress={() => alTerminar('registro')}
+              accessibilityLabel={t('onboarding.saltar')}
+              estiloInterior={{ minHeight: AREA_TACTIL_MINIMA, justifyContent: 'center' }}
+            >
+              <Texto nivel="boton" style={{ color: escena.sobre }}>
+                {t('onboarding.saltar')}
+              </Texto>
+            </Pulsable>
+          )}
         </View>
-
-        <Boton
-          etiqueta={esUltimo ? t('autenticacion.crearCuenta') : t('onboarding.siguiente')}
-          onPress={() => (esUltimo ? alTerminar() : setIndice(indice + 1))}
-        />
-
-        {esUltimo ? null : (
-          <Boton etiqueta={t('onboarding.saltar')} variante="texto" onPress={alTerminar} />
-        )}
-      </View>
-    </PantallaBase>
+      }
+    >
+      <Boton
+        color="dorado"
+        etiqueta={esElUltimo ? t('autenticacion.crearCuenta') : t('onboarding.siguiente')}
+        onPress={() => (esElUltimo ? alTerminar('registro') : alCambiarPaso(paso === 0 ? 1 : 2))}
+      />
+      <Boton
+        variante="cristal"
+        etiqueta={t('autenticacion.yaTengoCuenta')}
+        onPress={() => alTerminar('inicioSesion')}
+      />
+    </SobreElPaisaje>
   );
 }
-
-const styles = StyleSheet.create({
-  cuerpo: { flex: 1 },
-  dibujo: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  progreso: { flexDirection: 'row', gap: 6, marginBottom: 8 },
-});

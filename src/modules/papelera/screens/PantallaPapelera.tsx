@@ -49,7 +49,7 @@ export function PantallaPapelera({
       <Lista
         data={elementos}
         keyExtractor={(elemento) => `${elemento.tipo}:${elemento.id}`}
-        ListHeaderComponent={
+        alPrincipio={
           resultado === null ? null : (
             <View style={{ marginBottom: tema.espaciado.md }}>
               <Aviso

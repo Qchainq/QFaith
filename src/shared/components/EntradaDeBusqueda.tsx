@@ -1,9 +1,6 @@
 // Parece un campo, y al tocarlo lleva a la búsqueda.
-import { View } from 'react-native';
-
 import { Icono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
-import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 
@@ -16,17 +13,30 @@ export interface PropsEntradaDeBusqueda {
 }
 
 export function EntradaDeBusqueda({ nombre, donde, alPulsar }: PropsEntradaDeBusqueda) {
-  const tema = useTema();
+  const { colores, espaciado, radios } = useTema();
   return (
-    <Pulsable onPress={alPulsar} accessibilityLabel={nombre} accessibilityHint={donde}>
-      <Superficie relleno="md">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.espaciado.md }}>
-          <Icono nombre="buscar" color={tema.colores.textoTenue} tamano={20} />
-          <Texto tono="tenue" style={{ flexShrink: 1 }}>
-            {donde}
-          </Texto>
-        </View>
-      </Superficie>
+    <Pulsable
+      onPress={alPulsar}
+      accessibilityLabel={nombre}
+      accessibilityHint={donde}
+      estiloInterior={{
+        minHeight: 52,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: espaciado.sm + 2,
+        paddingHorizontal: espaciado.md + 2,
+        paddingVertical: espaciado.sm,
+        borderRadius: radios.completo,
+        borderWidth: 1,
+        borderColor: colores.fichaBorde,
+        backgroundColor: colores.ficha,
+        boxShadow: colores.fichaSombra,
+      }}
+    >
+      <Icono nombre="buscar" color={colores.textoPrincipal} tamano={19} />
+      <Texto tono="secundario" style={{ flexShrink: 1 }}>
+        {donde}
+      </Texto>
     </Pulsable>
   );
 }

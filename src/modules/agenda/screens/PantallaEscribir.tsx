@@ -163,7 +163,8 @@ export function PantallaEscribir({
       alDescartar={() => void descartar()}
       fallo={error}
       // Siempre a la vista, también con el teclado abierto: casi siempre basta con la frase.
-      accion={{
+      forma="formulario"
+      guardar={{
         etiqueta: t(guardando ? 'comun.guardando' : 'comun.guardar'),
         cargando: guardando,
         alPulsar: () => {

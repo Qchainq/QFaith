@@ -5,9 +5,10 @@
 // cambiar esta tabla.
 import Feather from '@expo/vector-icons/Feather';
 import type { ColorValue } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 const DIBUJOS = {
-  // Las cinco pestañas.
+  // Las pestañas.
   inicio: 'home',
   biblia: 'book-open',
   oracion: 'heart',
@@ -16,8 +17,6 @@ const DIBUJOS = {
   // Los módulos.
   diario: 'feather',
   habitos: 'check-circle',
-  biblioteca: 'archive',
-  memorial: 'bookmark',
   iglesia: 'users',
   sermones: 'mic',
   planes: 'map',
@@ -42,7 +41,7 @@ const DIBUJOS = {
   progreso: 'list',
   // Acciones y señales.
   anadir: 'plus',
-  enviar: 'send',
+  enviar: 'arrow-up',
   buscar: 'search',
   volver: 'chevron-left',
   seguir: 'chevron-right',
@@ -63,9 +62,13 @@ const DIBUJOS = {
   reflexion: 'coffee',
   accion: 'compass',
   subrayar: 'edit-3',
+  editar: 'edit-2',
+  mas: 'more-horizontal',
+  guardado: 'bookmark',
+  tableta: 'tablet',
   subrayado: 'underline',
   copiar: 'copy',
-  compartir: 'share-2',
+  compartir: 'share',
   comparar: 'columns',
   historial: 'clock',
   correo: 'mail',
@@ -82,23 +85,128 @@ const DIBUJOS = {
   idea: 'edit',
 } as const;
 
-export type NombreIcono = keyof typeof DIBUJOS;
+interface Trazo {
+  readonly d: string;
+  /** Relleno, y no solo el contorno. */
+  readonly lleno?: true;
+}
+
+/**
+ * Los que la biblioteca no tiene, dibujados en su misma cuadrícula de 24 y con su mismo
+ * trazo. Los `…Lleno` son los de la pestaña en la que se está.
+ */
+const PROPIOS = {
+  // Piedras apiladas: «para que esto sea señal entre vosotros» (Josué 4).
+  memorial: [
+    { d: 'M9.6 4.2h4.6a2 2 0 0 1 0 4H9.8a2 2 0 0 1-.2-4z' },
+    { d: 'M7.6 9.8h8.6a2.3 2.3 0 0 1 0 4.6H7.8a2.3 2.3 0 0 1-.2-4.6z' },
+    { d: 'M5.6 15.8h12.8a2.5 2.5 0 0 1 0 5H5.6a2.5 2.5 0 0 1 0-5z' },
+  ],
+  biblioteca: [
+    { d: 'M4 4h3.4v16H4z' },
+    { d: 'M7.4 4h3.8v16H7.4z' },
+    { d: 'M13.2 5.1l3.6-1 4.1 15-3.6 1z' },
+    { d: 'M7.4 8.2h3.8' },
+  ],
+  hoja: [
+    { d: 'M20 4c.6 8.4-2.7 14-9.2 14A5.8 5.8 0 0 1 5 12.2C5 6.6 11.2 4.3 20 4z' },
+    { d: 'M4 20.5c1.8-4 4.7-7 8.7-9' },
+  ],
+  novedades: [
+    { d: 'M4 10v4h3.2l8.8 4.5V5.5L7.2 10z' },
+    { d: 'M7.2 14v4.8h2.8V15.4' },
+    { d: 'M19.4 9.6a3.4 3.4 0 0 1 0 4.8' },
+  ],
+  identificarse: [
+    { d: 'M3.5 8V5.5a2 2 0 0 1 2-2H8' },
+    { d: 'M16 3.5h2.5a2 2 0 0 1 2 2V8' },
+    { d: 'M20.5 16v2.5a2 2 0 0 1-2 2H16' },
+    { d: 'M8 20.5H5.5a2 2 0 0 1-2-2V16' },
+    { d: 'M9 9v1.2' },
+    { d: 'M15 9v1.2' },
+    { d: 'M12 9v3.4h-1' },
+    { d: 'M9 15.2c1.7 1.4 4.3 1.4 6 0' },
+  ],
+  cita: [
+    { d: 'M5 11.5h4.5V17H5v-6c0-2.7 1.3-4.3 3.7-4.9', lleno: true },
+    { d: 'M14 11.5h4.5V17H14v-6c0-2.7 1.3-4.3 3.7-4.9', lleno: true },
+  ],
+  letra: [
+    { d: 'M3 18l5-12h.6l5 12' },
+    { d: 'M4.9 13.8h6.9' },
+    { d: 'M21 11.5V18' },
+    { d: 'M21 14.8a2.9 2.9 0 1 1-5.8 0 2.9 2.9 0 0 1 5.8 0z' },
+  ],
+  inicioLleno: [
+    {
+      d: 'M12 2.3L3 9.3V20a1.8 1.8 0 0 0 1.8 1.8h4.4v-6.6a1 1 0 0 1 1-1h3.6a1 1 0 0 1 1 1v6.6h4.4A1.8 1.8 0 0 0 21 20V9.3z',
+      lleno: true,
+    },
+  ],
+  agendaLleno: [
+    { d: 'M5 4h14a2 2 0 0 1 2 2v2.5H3V6a2 2 0 0 1 2-2z', lleno: true },
+    { d: 'M3 11h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', lleno: true },
+    { d: 'M8 2v4' },
+    { d: 'M16 2v4' },
+  ],
+  bibliaLleno: [
+    { d: 'M2 3.5h6a3.5 3.5 0 0 1 3.3 2.4V20A4 4 0 0 0 8.5 18.7H2z', lleno: true },
+    { d: 'M22 3.5h-6a3.5 3.5 0 0 0-3.3 2.4V20a4 4 0 0 1 2.8-1.3H22z', lleno: true },
+  ],
+  oracionLleno: [
+    {
+      d: 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z',
+      lleno: true,
+    },
+  ],
+  iaLleno: [
+    {
+      d: 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z',
+      lleno: true,
+    },
+  ],
+  guardadoLleno: [{ d: 'M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z', lleno: true }],
+  favoritoLleno: [
+    {
+      d: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z',
+      lleno: true,
+    },
+  ],
+} as const satisfies Readonly<Record<string, readonly Trazo[]>>;
+
+export type NombreIcono = keyof typeof DIBUJOS | keyof typeof PROPIOS;
+
+const esPropio = (nombre: NombreIcono): nombre is keyof typeof PROPIOS => nombre in PROPIOS;
+
+/** Siempre acompaña a un texto, que es lo que lee el lector de pantalla. */
+const CALLADO = { accessibilityElementsHidden: true, importantForAccessibility: 'no' } as const;
 
 export interface PropsIcono {
   readonly nombre: NombreIcono;
   readonly color: ColorValue;
   readonly tamano: number;
+  /** El de alrededor de los llenos, si no es el mismo: una estrella dorada sobre blanco. */
+  readonly contorno?: ColorValue;
 }
 
-export function Icono({ nombre, color, tamano }: PropsIcono) {
+export function Icono({ nombre, color, tamano, contorno = color }: PropsIcono) {
+  if (!esPropio(nombre)) {
+    return <Feather name={DIBUJOS[nombre]} color={color} size={tamano} {...CALLADO} />;
+  }
+  const trazos: readonly Trazo[] = PROPIOS[nombre];
   return (
-    <Feather
-      name={DIBUJOS[nombre]}
-      color={color}
-      size={tamano}
-      // Siempre acompaña a un texto, que es lo que lee el lector de pantalla.
-      accessibilityElementsHidden
-      importantForAccessibility="no"
-    />
+    <Svg width={tamano} height={tamano} viewBox="0 0 24 24" {...CALLADO}>
+      {trazos.map(({ d, lleno }) => (
+        <Path
+          key={d}
+          d={d}
+          stroke={contorno}
+          strokeWidth={lleno === true && contorno === color ? 1 : 2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill={lleno === true ? color : 'none'}
+        />
+      ))}
+    </Svg>
   );
 }

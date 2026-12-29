@@ -62,7 +62,7 @@ export function PantallaDispositivos({
       <Lista
         data={dispositivos}
         keyExtractor={(dispositivo) => dispositivo.id}
-        ListHeaderComponent={
+        alPrincipio={
           fallo === null ? null : (
             <View style={{ marginBottom: tema.espaciado.md }}>
               <Aviso clase="error" texto={t(`perfil.dispositivosPantalla.${fallo}`)} />

@@ -20,6 +20,9 @@ export const GRUPOS = [
 ] as const;
 export type Grupo = (typeof GRUPOS)[number];
 
+/** Dónde se busca. En `notas` va también el texto de la Biblia. */
+export type Filtro = Grupo | null;
+
 /**
  * Dónde sale cada cosa. `null` si no se busca.
  *

@@ -3,18 +3,19 @@
 // Solo se llega aquí tras cambiarla con «Olvidé mi contraseña» en un teléfono
 // que no tenía la clave. Quien está aquí probablemente **no** recuerda la
 // anterior, así que lo importante de esta pantalla es la otra salida: entrar en
-// el teléfono que ya usaba QFaith, que lo arregla sin necesitarla.
+// el teléfono que ya la usaba, que lo arregla sin necesitarla.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { CampoContrasena } from '@shared/components/CampoContrasena';
 import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { esErrorApp } from '@shared/errores/erroresApp';
+import { useTema } from '@shared/theme/ProveedorTema';
 
 import { Espera } from '../components/Espera';
 
@@ -30,6 +31,7 @@ export function PantallaRestaurar({
   alCancelar,
 }: PropsPantallaRestaurar) {
   const { t } = useTranslation();
+  const { colores } = useTema();
   const [anterior, setAnterior] = useState('');
   const [confirmando, setConfirmando] = useState(false);
   const [ocupado, setOcupado] = useState<'abriendo' | 'empezando' | null>(null);
@@ -55,13 +57,13 @@ export function PantallaRestaurar({
   return (
     <PantallaBase
       titulo={t('seguridad.restaurarTitulo')}
+      enHoja
+      sinPestanas
       alVolver={alCancelar}
       volverInactivo={ocupado !== null}
     >
-      <Desplazable separacion="ml">
-        <Texto nivel="texto" tono="secundario">
-          {t('seguridad.restaurarDescripcion')}
-        </Texto>
+      <Desplazable separacion="md">
+        <Texto nivel="texto">{t('seguridad.restaurarDescripcion')}</Texto>
 
         <CampoContrasena
           etiqueta={t('seguridad.restaurarCampo')}
@@ -80,37 +82,44 @@ export function PantallaRestaurar({
         />
         {ocupado === 'abriendo' ? <Espera /> : null}
 
-        <Superficie separacion="md">
-          <Texto nivel="subtitulo">{t('seguridad.noLaRecuerdas')}</Texto>
-          <Texto nivel="texto" tono="secundario">
-            {t('seguridad.enElOtroTelefono')}
-          </Texto>
+        <Aviso
+          titulo={t('seguridad.noLaRecuerdas')}
+          texto={t('seguridad.enElOtroTelefono')}
+          icono="clave"
+        />
 
-          {confirmando ? (
-            <>
-              <Texto nivel="texto">{t('seguridad.empezarDeNuevoQuePasa')}</Texto>
-              {aviso}
-              <Boton
-                variante="secundario"
-                destructivo
-                etiqueta={t('seguridad.empezarDeNuevoConfirmar')}
-                deshabilitado={ocupado === 'abriendo'}
-                cargando={ocupado === 'empezando'}
-                onPress={() => void intentar('empezando', alEmpezarDeNuevo)}
-              />
-              <Boton
-                variante="texto"
-                etiqueta={t('comun.cancelar')}
-                deshabilitado={ocupado !== null}
-                onPress={() => {
-                  setError(null);
-                  setConfirmando(false);
-                }}
-              />
-            </>
-          ) : (
+        <View style={{ height: 1, backgroundColor: colores.separador }} />
+
+        {confirmando ? (
+          <>
+            <Texto nivel="texto">{t('seguridad.empezarDeNuevoQuePasa')}</Texto>
+            {aviso}
+            <Boton
+              variante="secundario"
+              destructivo
+              etiqueta={t('seguridad.empezarDeNuevoConfirmar')}
+              deshabilitado={ocupado === 'abriendo'}
+              cargando={ocupado === 'empezando'}
+              onPress={() => void intentar('empezando', alEmpezarDeNuevo)}
+            />
             <Boton
               variante="texto"
+              etiqueta={t('comun.cancelar')}
+              deshabilitado={ocupado !== null}
+              onPress={() => {
+                setError(null);
+                setConfirmando(false);
+              }}
+            />
+          </>
+        ) : (
+          <View>
+            <Texto nivel="nota" tono="secundario" style={{ textAlign: 'center' }}>
+              {t('seguridad.empezarDeNuevoSiNo')}
+            </Texto>
+            <Boton
+              variante="texto"
+              destructivo
               etiqueta={t('seguridad.empezarDeNuevo')}
               deshabilitado={ocupado !== null}
               onPress={() => {
@@ -118,8 +127,8 @@ export function PantallaRestaurar({
                 setConfirmando(true);
               }}
             />
-          )}
-        </Superficie>
+          </View>
+        )}
       </Desplazable>
     </PantallaBase>
   );

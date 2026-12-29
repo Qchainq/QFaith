@@ -241,7 +241,7 @@ interface PropsBurbuja {
 function Burbuja({ propia, texto, esCrisis, nota }: PropsBurbuja) {
   const { t } = useTranslation();
   const tema = useTema();
-  const sobreAzul = { color: tema.colores.acentoContraste };
+  const sobreAzul = { color: tema.colores.sobreRelleno };
   const contenido = (
     <>
       <Texto nivel="pie" {...(propia ? { style: sobreAzul } : { tono: 'tenue' as const })}>

@@ -37,14 +37,14 @@ const PERMISOS = {
   },
 };
 
-// Todos salen del mismo dibujo, `icono.svg`.
+// Todos salen de los dibujos de `docs/diseno/marca/`.
 const ICONOS = './assets/icono';
 
 const FUENTES = 'node_modules/@expo-google-fonts';
 const INTER_NORMAL = `${FUENTES}/inter/400Regular/Inter_400Regular.ttf`;
 const INTER_SEMINEGRITA = `${FUENTES}/inter/600SemiBold/Inter_600SemiBold.ttf`;
-const MERRIWEATHER_NORMAL = `${FUENTES}/merriweather/400Regular/Merriweather_400Regular.ttf`;
-const MERRIWEATHER_NEGRITA = `${FUENTES}/merriweather/700Bold/Merriweather_700Bold.ttf`;
+const SERIF_NORMAL = `${FUENTES}/source-serif-4/400Regular/SourceSerif4_400Regular.ttf`;
+const SERIF_SEMINEGRITA = `${FUENTES}/source-serif-4/600SemiBold/SourceSerif4_600SemiBold.ttf`;
 
 // Lo que llega en `config` es `app.json`. Solo existe para que la herramienta de
 // Expo pueda guardar ahí el identificador del proyecto (`eas init`): en este
@@ -110,14 +110,14 @@ const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
       'expo-splash-screen',
       {
         // Los fondos claro y oscuro del tema, para que al abrir no haya un salto.
-        backgroundColor: '#FAF9F7',
+        backgroundColor: '#E2E9F4',
         image: `${ICONOS}/arranque.png`,
-        imageWidth: 132,
-        dark: { backgroundColor: '#0A0F1C', image: `${ICONOS}/arranque-oscuro.png` },
+        imageWidth: 288,
+        dark: { backgroundColor: '#0B1428', image: `${ICONOS}/arranque-oscuro.png` },
       },
     ],
     // Android enseña el icono de un aviso en un solo color.
-    ['expo-notifications', { icon: `${ICONOS}/aviso.png`, color: '#2F5DA8' }],
+    ['expo-notifications', { icon: `${ICONOS}/aviso.png`, color: '#24508F' }],
     'expo-localization',
     'expo-secure-store',
     [
@@ -142,7 +142,7 @@ const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
       'expo-font',
       {
         ios: {
-          fonts: [INTER_NORMAL, INTER_SEMINEGRITA, MERRIWEATHER_NORMAL, MERRIWEATHER_NEGRITA],
+          fonts: [INTER_NORMAL, INTER_SEMINEGRITA, SERIF_NORMAL, SERIF_SEMINEGRITA],
         },
         android: {
           fonts: [
@@ -154,10 +154,10 @@ const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
               ],
             },
             {
-              fontFamily: 'Merriweather',
+              fontFamily: 'Source Serif 4',
               fontDefinitions: [
-                { path: MERRIWEATHER_NORMAL, weight: 400 },
-                { path: MERRIWEATHER_NEGRITA, weight: 700 },
+                { path: SERIF_NORMAL, weight: 400 },
+                { path: SERIF_SEMINEGRITA, weight: 600 },
               ],
             },
           ],

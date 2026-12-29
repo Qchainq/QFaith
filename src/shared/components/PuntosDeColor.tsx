@@ -25,7 +25,7 @@ export function PuntosDeColor({ tintes, sobreAcento = false }: PropsPuntosDeColo
             width: LADO,
             height: LADO,
             borderRadius: radios.completo,
-            backgroundColor: sobreAcento ? colores.acentoContraste : colores.tintes[tinte].color,
+            backgroundColor: sobreAcento ? colores.sobreRelleno : colores.tintes[tinte].color,
           }}
         />
       ))}

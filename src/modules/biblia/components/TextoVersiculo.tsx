@@ -20,7 +20,7 @@ export function TextoVersiculo({ versiculo, subrayados, alPulsar }: PropsTextoVe
   return (
     <Texto
       nivel="lectura"
-      espiritual
+      serif
       onPress={alPulsar}
       style={{
         ...(estilo === undefined || estilo === 'subrayado'

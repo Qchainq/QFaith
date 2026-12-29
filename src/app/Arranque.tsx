@@ -393,6 +393,10 @@ export function Arranque() {
         setMensaje({});
         setModo(modo === 'registro' ? 'inicioSesion' : 'registro');
       },
+      alElegirModo: (elegido) => {
+        setMensaje({});
+        setModo(elegido);
+      },
       correoEscrito,
       alOlvidarContrasena: (correo) => {
         setMensaje({});

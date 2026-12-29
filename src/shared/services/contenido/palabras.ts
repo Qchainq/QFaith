@@ -44,7 +44,7 @@ const LARGO = 160;
  * Lo que hay alrededor de la primera coincidencia, con las coincidencias señaladas. Sin
  * ninguna, el principio.
  *
- * Corta entre palabras: por letras partiría un emoji en dos.
+ * Con `Infinity`, entero. Corta entre palabras: por letras partiría un emoji en dos.
  */
 export function fragmento(
   texto: string,
@@ -61,7 +61,9 @@ export function fragmento(
   const primera = palabras.find(({ buscada }) => buscada)?.desde ?? 0;
   // Si lo encontrado está al principio, se empieza por el principio.
   const inicio =
-    primera <= ANTES ? 0 : (palabras.find(({ desde }) => desde >= primera - ANTES)?.desde ?? 0);
+    primera <= ANTES || largo === Infinity
+      ? 0
+      : (palabras.find(({ desde }) => desde >= primera - ANTES)?.desde ?? 0);
   const fin =
     seguido.length - inicio <= largo
       ? seguido.length

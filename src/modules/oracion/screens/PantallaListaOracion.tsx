@@ -54,13 +54,13 @@ export function PantallaListaOracion({ sitio, alCrear, alAbrir }: PropsPantallaL
     <PantallaBase
       titulo={t('oracion.titulo')}
       descripcion={t('oracion.descripcion')}
-      accion={{ etiqueta: t('oracion.nueva'), icono: 'anadir', alPulsar: alCrear }}
+      botones={[{ etiqueta: t('oracion.nueva'), icono: 'anadir', alPulsar: alCrear }]}
     >
       <Lista
         data={peticiones}
         sitio={sitio}
         keyExtractor={(peticion) => peticion.id}
-        ListHeaderComponent={
+        alPrincipio={
           ilegibles > 0 ? (
             <View style={{ marginBottom: tema.espaciado.md }}>
               <Aviso texto={t('oracion.ilegibles', { count: ilegibles })} />

@@ -11,7 +11,7 @@ import { fragmento } from '@shared/services/contenido/palabras';
 import { referenciaLegible } from '@shared/services/contenido/referencia';
 
 import { useLoQueSeEncuentra } from '../hooks/useBusqueda';
-import type { Destino, Documento, Grupo } from '../models/busqueda';
+import type { Destino, Documento, Filtro, Grupo } from '../models/busqueda';
 import { aResultado, buscar, loQueSeBusca } from '../use-cases/buscar';
 import { PantallaBusqueda } from './PantallaBusqueda';
 
@@ -40,13 +40,20 @@ export function BusquedaContenedor({ alAbrir }: PropsBusquedaContenedor) {
     [documentos, palabras, t],
   );
 
+  const [filtro, setFiltro] = useState<Filtro>(null);
+  const total = grupos.reduce((suma, { documentos: suyos }) => suma + suyos.length, 0);
+  const aLaVista = filtro === null ? grupos : grupos.filter(({ grupo }) => grupo === filtro);
+  const deLaVista = aLaVista.reduce((suma, { documentos: suyos }) => suma + suyos.length, 0);
+  const conBiblia = filtro === null || filtro === 'notas';
+
   // Cuántos se ven de cada grupo. Vale para lo que se buscaba, no para lo siguiente.
   const [ampliado, setAmpliado] = useState<{
     readonly de: string;
     readonly hasta: Partial<Record<Grupo | 'versiculos', number>>;
   }>({ de: '', hasta: {} });
   const hastaDe = (cual: Grupo | 'versiculos'): number =>
-    (ampliado.de === buscado ? ampliado.hasta[cual] : undefined) ?? DE_ENTRADA;
+    (ampliado.de === buscado ? ampliado.hasta[cual] : undefined) ??
+    (cual === filtro ? CADA_VEZ : DE_ENTRADA);
   const verMas = (cual: Grupo | 'versiculos', hay: number): (() => void) | null =>
     hay <= hastaDe(cual)
       ? null
@@ -79,24 +86,36 @@ export function BusquedaContenedor({ alAbrir }: PropsBusquedaContenedor) {
       cargando={cargando}
       sinCargar={sinCargar}
       ilegibles={ilegibles}
-      total={grupos.reduce((suma, { documentos: suyos }) => suma + suyos.length, 0)}
-      grupos={grupos.map(({ grupo, documentos: suyos }) => ({
+      filtro={filtro}
+      alFiltrar={setFiltro}
+      total={deLaVista}
+      hayFuera={total > deLaVista}
+      grupos={aLaVista.map(({ grupo, documentos: suyos }) => ({
         grupo,
-        alVerMas: verMas(grupo, suyos.length),
+        // Desde «Todo» se va a lo de ese sitio, que es donde se puede seguir mirando.
+        alVerMas:
+          filtro === null && suyos.length > DE_ENTRADA
+            ? () => setFiltro(grupo)
+            : verMas(grupo, suyos.length),
         resultados: suyos.slice(0, hastaDe(grupo)).map((documento) => {
           const { trozos, temas } = aResultado(documento, palabras, nombreDeTema);
+          const titulo = tituloDe(documento);
           return {
             id: documento.id,
-            titulo: tituloDe(documento),
+            titulo,
+            enTitulo: fragmento(titulo, palabras, Infinity),
             trozos,
             temas: temas.map(nombreDeTema),
-            fecha: documento.fecha === null ? null : fechaLegible(diaDe(documento.fecha)),
+            donde: [
+              t(`busqueda.grupos.${grupo}`),
+              ...(documento.fecha === null ? [] : [fechaLegible(diaDe(documento.fecha))]),
+            ].join(' · '),
             alAbrir: () => alAbrir(documento.destino),
           };
         }),
       }))}
       biblia={
-        biblia === null
+        biblia === null || !conBiblia
           ? null
           : {
               traduccion: biblia.traduccion.nombre,

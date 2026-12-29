@@ -8,8 +8,10 @@ import type { AMedias } from '@modules/borradores/models/borrador';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
+import type { Referencia } from '@shared/services/contenido/referencia';
 
 import {
+  ESTADOS_PULSO,
   esquemaFormularioPulso,
   fechaDeHoy,
   type EstadoPulso,
@@ -23,9 +25,17 @@ export interface PropsPulsoContenedor {
   readonly hoy?: string;
   /** Lo que se dejó a medias y se quiere terminar. Su clave es el día. */
   readonly porSeguir?: PorSeguir | undefined;
+  /** La respuesta que se tocó en Inicio. */
+  readonly elegido?: string | undefined;
+  readonly alLeer: (pasaje: Referencia) => void;
 }
 
-export function PulsoContenedor({ hoy = fechaDeHoy(), porSeguir }: PropsPulsoContenedor = {}) {
+export function PulsoContenedor({
+  hoy = fechaDeHoy(),
+  porSeguir,
+  elegido,
+  alLeer,
+}: PropsPulsoContenedor) {
   const { t } = useTranslation();
   const [editando, setEditando] = useState(false);
   // El día de lo que se está escribiendo. Sin fijarlo, a medianoche se abriría el
@@ -62,7 +72,9 @@ export function PulsoContenedor({ hoy = fechaDeHoy(), porSeguir }: PropsPulsoCon
       cargando={pulso.isPending}
       guardando={guardar.isPending}
       editando={editando}
+      elegido={ESTADOS_PULSO.find((estado) => estado === elegido) ?? null}
       {...(aMedias === undefined ? {} : { aMedias })}
+      alLeer={alLeer}
       alCambiar={() => setEditando(true)}
       alDejarDeEditar={() => setEditando(false)}
       alResponder={async (estado: EstadoPulso, nota: string) => {

@@ -71,9 +71,8 @@ export function RejillaNumeros({
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: tema.radios.md,
-              borderWidth: 1,
-              borderColor: tema.colores.separador,
-              backgroundColor: tema.colores.cristal,
+              backgroundColor: tema.colores.fondoElevado,
+              boxShadow: tema.colores.sombraTarjeta,
             }}
           >
             <Texto nivel="boton">{numero}</Texto>
@@ -81,7 +80,7 @@ export function RejillaNumeros({
               <View
                 style={{ position: 'absolute', top: tema.espaciado.xs, right: tema.espaciado.xs }}
               >
-                <Icono nombre="memorial" color={tema.colores.acento} tamano={13} />
+                <Icono nombre="guardadoLleno" color={tema.colores.acento} tamano={13} />
               </View>
             ) : null}
           </Pulsable>

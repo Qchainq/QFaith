@@ -20,6 +20,38 @@ export function siguienteDe(deHoy: readonly Renglon[], ahora: Date): Siguiente |
   return suyo === null ? null : { renglon, minutos: suyo - minuto };
 }
 
+export interface LoDeHoy {
+  /** Lo que se enseña destacado. */
+  readonly siguiente: Siguiente | null;
+  /** Lo demás que queda, o que se puede marcar. Unos pocos: entero está en la agenda. */
+  readonly lista: readonly Renglon[];
+  /** Tienen su sitio aparte, con hora o sin ella. */
+  readonly habitos: readonly Renglon[];
+}
+
+const EN_INICIO = 3;
+
+/** Lo de hoy, repartido como se ve en Inicio. */
+export function loDeHoy(deHoy: readonly Renglon[], ahora: Date): LoDeHoy {
+  const habitos = deHoy.filter(({ de }) => de === 'habito');
+  const resto = deHoy.filter(({ de }) => de !== 'habito');
+  const siguiente = siguienteDe(resto, ahora);
+  const minuto = aHora(ahora.getHours() * 60 + ahora.getMinutes());
+  return {
+    siguiente,
+    habitos,
+    // Una cita que ya pasó no hace falta aquí. Una tarea sí, hecha o sin hacer: si al
+    // marcarla desapareciera, no se podría corregir.
+    lista: resto
+      .filter(
+        (renglon) =>
+          renglon !== siguiente?.renglon &&
+          (renglon.hecho !== null || (renglon.horaFin ?? renglon.hora ?? '24:00') >= minuto),
+      )
+      .slice(0, EN_INICIO),
+  };
+}
+
 const UNA_HORA = 60;
 
 /** «En 50 minutos». Con más de una hora dice cuál es: contarla obligaría a hacer la suma. */

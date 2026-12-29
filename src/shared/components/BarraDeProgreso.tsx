@@ -1,4 +1,5 @@
-// Cuánto lleva algo que tarda. Quieta y sin porcentaje: informa, no apremia.
+// Cuánto lleva algo que tarda, o cuántos días van de unos cuantos. Quieta y sin
+// porcentaje: informa, no apremia.
 import { View } from 'react-native';
 
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -11,7 +12,7 @@ export interface PropsBarraDeProgreso {
 }
 
 export function BarraDeProgreso({ etiqueta, parte }: PropsBarraDeProgreso) {
-  const tema = useTema();
+  const { colores, radios, enLaCabecera, tono } = useTema();
   const porCiento = Math.round(parte * 100);
   return (
     <View
@@ -20,9 +21,9 @@ export function BarraDeProgreso({ etiqueta, parte }: PropsBarraDeProgreso) {
       accessibilityLabel={etiqueta}
       accessibilityValue={{ min: 0, max: 100, now: porCiento }}
       style={{
-        height: 4,
-        borderRadius: tema.radios.completo,
-        backgroundColor: tema.colores.separador,
+        height: 6,
+        borderRadius: radios.completo,
+        backgroundColor: colores.separador,
         overflow: 'hidden',
       }}
     >
@@ -30,8 +31,8 @@ export function BarraDeProgreso({ etiqueta, parte }: PropsBarraDeProgreso) {
         style={{
           height: '100%',
           width: `${porCiento}%`,
-          borderRadius: tema.radios.completo,
-          backgroundColor: tema.colores.acento,
+          borderRadius: radios.completo,
+          backgroundColor: enLaCabecera ? colores.tonos[tono].punto : colores.relleno,
         }}
       />
     </View>

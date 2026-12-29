@@ -19,7 +19,7 @@ export interface PropsInterruptor {
 }
 
 export function Interruptor({ etiqueta, valor, alCambiar, ...resto }: PropsInterruptor) {
-  const tema = useTema();
+  const { interruptor, botonDelInterruptor } = useTema().colores;
   return (
     <Renglon
       titulo={etiqueta}
@@ -29,10 +29,10 @@ export function Interruptor({ etiqueta, valor, alCambiar, ...resto }: PropsInter
           accessibilityLabel={etiqueta}
           value={valor}
           onValueChange={alCambiar}
-          trackColor={{ false: tema.colores.separador, true: tema.colores.acento }}
+          trackColor={{ false: interruptor.quitado, true: interruptor.puesto }}
           // Android lo pinta del color del sistema si no se le dice nada.
-          thumbColor={tema.colores.botonDelInterruptor}
-          ios_backgroundColor={tema.colores.separador}
+          thumbColor={botonDelInterruptor}
+          ios_backgroundColor={interruptor.quitado}
         />
       }
     />

@@ -1,0 +1,168 @@
+// La cabecera de color de una pantalla: dice en qué parte de la aplicación se está antes de
+// leer el título.
+import { useRef, useState, type ReactNode } from 'react';
+import { useWindowDimensions, View } from 'react-native';
+
+import { ALTO_OLA, Ola, Orbita } from '@shared/components/dibujos/adornos';
+import { Icono } from '@shared/components/Icono';
+import { Texto } from '@shared/components/Texto';
+import { SobreLaCabecera, useTema } from '@shared/theme/ProveedorTema';
+import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
+
+/** Lo que se separa del borde de arriba, por debajo de la hora del teléfono. */
+export const AIRE_ARRIBA = 7;
+
+export interface PropsCabecera {
+  /** `null` si en su lugar va algo en la fila de los botones. */
+  readonly titulo: string | null;
+  readonly descripcion?: string | undefined;
+  /** La descripción dice quién puede leer lo que hay aquí. */
+  readonly conCandado?: boolean;
+  /** Los botones de arriba. Sin ninguno, el título sube a su sitio. */
+  readonly fila?: ReactNode;
+  readonly bajo?: ReactNode;
+  /** Un dibujo suyo, detrás de lo escrito, en vez del arco. */
+  readonly dibujo?: ReactNode;
+  /** El sitio que pide ese dibujo. */
+  readonly altoMinimo?: number;
+  /** Al lado del título: el retrato del Perfil. */
+  readonly junto?: ReactNode;
+  readonly conOla: boolean;
+  /** En horizontal, donde lo escaso es el alto, el título va en la fila de los botones. */
+  readonly compacta: boolean;
+  /** Lo que tapa la franja del sistema. */
+  readonly arriba: number;
+  readonly lateral: number;
+}
+
+export function Cabecera(props: PropsCabecera) {
+  const { colores, tono } = useTema();
+  return (
+    <View
+      style={{
+        backgroundColor: colores.tonos[tono].cabecera,
+        overflow: 'hidden',
+        // Por encima de lo que se desplaza, que si no asomaría su sombra.
+        zIndex: 1,
+      }}
+    >
+      <SobreLaCabecera>
+        <Dentro {...props} />
+      </SobreLaCabecera>
+    </View>
+  );
+}
+
+function Dentro({
+  titulo,
+  descripcion,
+  conCandado = false,
+  fila,
+  bajo,
+  dibujo,
+  altoMinimo = 0,
+  junto,
+  conOla,
+  compacta,
+  arriba,
+  lateral,
+}: PropsCabecera) {
+  const { colores, espaciado } = useTema();
+  const { width } = useWindowDimensions();
+  const ola = conOla && !compacta;
+
+  // El arco solo sale si no lo pisa el título. Se sabe al medirlo.
+  const [ancho, setAncho] = useState<number | null>(null);
+  const deVerdad = useRef(false);
+  const cabeElArco = ancho !== null && lateral + ancho < width - 116;
+
+  const elTitulo =
+    titulo === null ? null : (
+      <Texto
+        nivel={compacta ? 'tituloSecundario' : 'tituloPrincipal'}
+        serif
+        accessibilityRole="header"
+        onTextLayout={({ nativeEvent: { lines } }) => {
+          deVerdad.current = true;
+          setAncho(Math.max(0, ...lines.map((linea) => linea.width)));
+        }}
+        // Lo que mide la caja, donde no se sabe lo que miden los renglones.
+        onLayout={({ nativeEvent }) => {
+          if (!deVerdad.current) setAncho(nativeEvent.layout.width);
+        }}
+        style={{ alignSelf: 'flex-start', flexShrink: 1 }}
+      >
+        {titulo}
+      </Texto>
+    );
+
+  const laDescripcion =
+    descripcion === undefined ? null : (
+      <View style={{ flexDirection: 'row', gap: espaciado.sm - 1 }}>
+        {conCandado ? (
+          <View style={{ paddingTop: 3 }}>
+            <Icono nombre="privacidad" color={colores.textoSecundario} tamano={13} />
+          </View>
+        ) : null}
+        <Texto nivel="nota" tono="secundario" style={{ flexShrink: 1 }}>
+          {descripcion}
+        </Texto>
+      </View>
+    );
+
+  return (
+    <View
+      style={{
+        minHeight: compacta ? 0 : arriba + altoMinimo,
+        paddingTop: arriba + AIRE_ARRIBA,
+        paddingHorizontal: lateral,
+        paddingBottom: compacta
+          ? espaciado.sm + espaciado.xs
+          : ola
+            ? ALTO_OLA + espaciado.sm
+            : espaciado.ml,
+      }}
+    >
+      {compacta ? null : (dibujo ?? (cabeElArco ? <Orbita arriba={arriba} alta={ola} /> : null))}
+      {ola ? <Ola /> : null}
+      {compacta && titulo === null ? (
+        fila
+      ) : compacta ? (
+        <View>
+          <View style={{ minHeight: AREA_TACTIL_MINIMA, justifyContent: 'center' }}>
+            {/* Deja a los lados el sitio de los botones, que van encima. */}
+            <View style={{ alignItems: 'center', paddingHorizontal: 110 }}>{elTitulo}</View>
+            <View style={{ position: 'absolute', left: 0, right: 0 }}>{fila}</View>
+          </View>
+        </View>
+      ) : (
+        <>
+          {fila === undefined ? null : (
+            <View style={{ minHeight: AREA_TACTIL_MINIMA, marginBottom: titulo === null ? 0 : 10 }}>
+              {fila}
+            </View>
+          )}
+          {titulo === null ? (
+            laDescripcion
+          ) : junto === undefined ? (
+            <View style={{ gap: 3 }}>
+              {elTitulo}
+              {laDescripcion}
+            </View>
+          ) : (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaciado.md }}>
+              {junto}
+              <View style={{ flex: 1, gap: 2 }}>
+                {elTitulo}
+                {laDescripcion}
+              </View>
+            </View>
+          )}
+        </>
+      )}
+      {bajo === undefined || bajo === null ? null : (
+        <View style={{ marginTop: compacta ? espaciado.sm : espaciado.md }}>{bajo}</View>
+      )}
+    </View>
+  );
+}

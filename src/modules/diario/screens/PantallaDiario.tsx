@@ -103,7 +103,7 @@ export function PantallaDiario({
     <PantallaBase
       titulo={t('diario.titulo')}
       descripcion={t('diario.descripcion')}
-      accion={{ etiqueta: t('diario.nueva'), icono: 'diario', alPulsar: alCrear }}
+      botones={[{ etiqueta: t('diario.nueva'), icono: 'anadir', alPulsar: alCrear }]}
       encima={
         eligiendo === null ? null : { ...encima[eligiendo], alCerrar: () => setEligiendo(null) }
       }
@@ -154,7 +154,7 @@ export function PantallaDiario({
             void consulta.fetchNextPage();
           }
         }}
-        ListHeaderComponent={
+        alPrincipio={
           ilegibles > 0 ? (
             // No se esconden: a quien le falte una entrada le corresponde saberlo.
             <View style={{ marginBottom: tema.espaciado.md }}>

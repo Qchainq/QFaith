@@ -1,4 +1,4 @@
-// Cómo se coloca una línea de ajustes: emblema, texto y lo que vaya al final.
+// Cómo se coloca una línea de una lista: emblema, texto y lo que vaya al final.
 // Una sola disposición para `Fila` e `Interruptor`, que conviven en la misma
 // tarjeta: un punto de diferencia entre las dos se nota.
 import type { ReactNode } from 'react';
@@ -27,20 +27,20 @@ export function Renglon({
   tono = 'principal',
   fin,
 }: PropsRenglon) {
-  const tema = useTema();
+  const { espaciado } = useTema();
   return (
     <View
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: tema.espaciado.md,
-        minHeight: AREA_TACTIL_MINIMA,
-        paddingVertical: tema.espaciado.sm,
+        gap: espaciado.sm + espaciado.xs,
+        minHeight: AREA_TACTIL_MINIMA + espaciado.sm,
+        paddingVertical: espaciado.sm,
       }}
     >
-      {icono === undefined ? null : <Emblema icono={icono} tinte={tinte} tamano="pequeno" />}
+      {icono === undefined ? null : <Emblema icono={icono} tinte={tinte} />}
       <View style={{ flex: 1 }}>
-        <Texto nivel="texto" tono={tono}>
+        <Texto nivel="boton" tono={tono}>
           {titulo}
         </Texto>
         {detalle === undefined ? null : (

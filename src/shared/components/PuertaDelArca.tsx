@@ -50,7 +50,7 @@ function Cerrada({
     <PantallaBase titulo={t('arca.titulo')} descripcion={t('arca.descripcion')} alVolver={alVolver}>
       <View style={{ flex: 1, gap: tema.espaciado.md }}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <Ilustracion icono="privacidad" tamano="grande" />
+          <Ilustracion icono="privacidad" />
         </View>
         {claveError === null ? null : <Aviso clase="error" texto={t(claveError)} />}
         <Boton

@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { CabeceraQueSeVa } from '@shared/components/CabeceraQueSeVa';
 import { useHuecos } from '@shared/components/huecos';
 import { useVolverAlSitio, type Sitio } from '@shared/components/sitio';
 import { useMovimientoReducido } from '@shared/theme/useMovimientoReducido';
@@ -72,7 +73,9 @@ export interface PropsDesplazable {
 export function Desplazable({ children, separacion = 'md', ref, sitio }: PropsDesplazable) {
   const tema = useTema();
   const quieto = useMovimientoReducido();
-  const { lateral, reservado, accion } = useHuecos();
+  const { lateral, reservado, cabecera } = useHuecos();
+  const conCabecera = cabecera !== undefined;
+  const arriba = conCabecera ? 0 : tema.espaciado.ml;
   const cuerpo = useRef<ScrollView>(null);
   useImperativeHandle(ref, () => cuerpo.current as ScrollView);
 
@@ -109,19 +112,26 @@ export function Desplazable({ children, separacion = 'md', ref, sitio }: PropsDe
           volver.alMover(nativeEvent.contentOffset.y);
         }}
         scrollEventThrottle={64}
-        // Sube un poco para que quepa la sombra de lo primero: si no, se corta.
+        // Sube hasta la cabecera: lo que se desplaza pasa por debajo de ella.
         style={{
-          marginTop: -tema.espaciado.md,
+          marginTop: -arriba,
           marginHorizontal: -lateral,
           marginBottom: -reservado,
         }}
         contentContainerStyle={{
+          flexGrow: 1,
           gap: tema.espaciado[separacion],
           paddingHorizontal: lateral,
-          paddingTop: tema.espaciado.md,
-          paddingBottom: reservado + accion + tema.espaciado.md,
+          paddingTop: arriba,
+          paddingBottom: reservado + tema.espaciado.md,
         }}
       >
+        {conCabecera ? (
+          // Su hueco ya lo trae ella: el de entre lo demás se sumaría.
+          <View style={{ marginBottom: -tema.espaciado[separacion] }}>
+            <CabeceraQueSeVa />
+          </View>
+        ) : null}
         {children}
       </ScrollView>
     </ContextoTraerALaVista>

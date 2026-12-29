@@ -9,11 +9,12 @@ import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
-import { Ilustracion } from '@shared/components/Ilustracion';
-import { PantallaBase } from '@shared/components/PantallaBase';
-import { Texto } from '@shared/components/Texto';
+import { Icono } from '@shared/components/Icono';
+import { useComoSeAbre } from '@shared/services/seguridad/useComoSeAbre';
 import { useIdentificarse } from '@shared/services/seguridad/useIdentificarse';
 import { useTema } from '@shared/theme/ProveedorTema';
+
+import { SobreElPaisaje } from '../components/SobreElPaisaje';
 
 export interface PropsPantallaDesbloqueo {
   /**
@@ -26,48 +27,63 @@ export interface PropsPantallaDesbloqueo {
   readonly alCerrarSesion: () => void;
 }
 
+const LADO = 76;
+
 export function PantallaDesbloqueo({ alDesbloquear, alCerrarSesion }: PropsPantallaDesbloqueo) {
   const { t } = useTranslation();
-  const tema = useTema();
+  const { escena, radios } = useTema();
   const { intentando, claveError, intentar } = useIdentificarse(alDesbloquear);
+  const como = useComoSeAbre();
 
   return (
-    <PantallaBase titulo={t('seguridad.bloqueado')} conMarca>
-      <View style={{ flex: 1, gap: tema.espaciado.md }}>
-        <Texto nivel="texto" tono="secundario">
-          {t('seguridad.bloqueadoDescripcion')}
-        </Texto>
-
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <Ilustracion icono="seguridad" tamano="grande" />
-        </View>
-
-        {claveError === null ? null : (
-          // Sin reproche: el desbloqueo puede fallar por mil motivos y
-          // ninguno es culpa del usuario.
-          <Aviso clase="error" texto={t(claveError)} />
-        )}
-
-        <Boton
-          etiqueta={t('seguridad.desbloquear')}
-          cargando={intentando}
-          onPress={() => {
-            void intentar();
+    <SobreElPaisaje
+      sol="noche"
+      titulo={t('seguridad.bloqueado')}
+      texto={t('seguridad.bloqueadoDescripcion')}
+      senal={
+        <View
+          style={{
+            width: LADO,
+            height: LADO,
+            borderRadius: radios.completo,
+            borderWidth: 1,
+            borderColor: escena.cristalBorde,
+            backgroundColor: escena.cristalClaro,
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
-        />
+        >
+          <Icono nombre="privacidad" color={escena.sobre} tamano={28} />
+        </View>
+      }
+    >
+      {claveError === null ? null : (
+        // Sin reproche: el desbloqueo puede fallar por mil motivos y
+        // ninguno es culpa del usuario.
+        <Aviso clase="error" texto={t(claveError)} />
+      )}
 
-        {/*
-          Dice lo que hace. Ponía «Cancelar», y quien lo pulsara para quitarse
-          el diálogo de encima se encontraba con la sesión cerrada. Mientras se
-          abre no se puede pulsar: la sesión se reabriría después de salir.
-        */}
-        <Boton
-          etiqueta={t('perfil.cerrarSesion')}
-          variante="texto"
-          onPress={alCerrarSesion}
-          deshabilitado={intentando}
-        />
-      </View>
-    </PantallaBase>
+      <Boton
+        color="dorado"
+        icono={como.icono}
+        etiqueta={t(como.clave)}
+        cargando={intentando}
+        onPress={() => {
+          void intentar();
+        }}
+      />
+
+      {/*
+        Dice lo que hace. Ponía «Cancelar», y quien lo pulsara para quitarse
+        el diálogo de encima se encontraba con la sesión cerrada. Mientras se
+        abre no se puede pulsar: la sesión se reabriría después de salir.
+      */}
+      <Boton
+        etiqueta={t('perfil.cerrarSesion')}
+        variante="cristal"
+        onPress={alCerrarSesion}
+        deshabilitado={intentando}
+      />
+    </SobreElPaisaje>
   );
 }

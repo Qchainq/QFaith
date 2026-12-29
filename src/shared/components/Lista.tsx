@@ -1,7 +1,8 @@
 // Lista del Design System: separación, márgenes y qué se ve cuando está vacía.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { FlatList, View, type FlatListProps } from 'react-native';
 
+import { CabeceraQueSeVa } from '@shared/components/CabeceraQueSeVa';
 import { useHuecos } from '@shared/components/huecos';
 import { useVolverAlSitio, type Sitio } from '@shared/components/sitio';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -20,7 +21,10 @@ export interface PropsLista<T> extends Omit<
   | 'onScroll'
   | 'onScrollBeginDrag'
   | 'onScrollToIndexFailed'
+  | 'ListHeaderComponent'
 > {
+  /** Lo que va encima de la primera, y sube con ella. */
+  readonly alPrincipio?: ReactNode;
   readonly separacion?: keyof typeof espaciado;
   /** Falso cuando debajo hay algo fijo, como el campo de una conversación. */
   readonly hastaAbajo?: boolean;
@@ -41,11 +45,15 @@ export function Lista<T>({
   hastaAbajo = true,
   sigue,
   sitio,
+  alPrincipio,
   ...resto
 }: PropsLista<T>) {
   const lista = useRef<FlatList<T>>(null);
   const tema = useTema();
-  const { lateral, reservado, accion } = useHuecos();
+  const { lateral, reservado, cabecera } = useHuecos();
+  const conCabecera = cabecera !== undefined;
+  const hayPrincipio = alPrincipio !== undefined && alPrincipio !== null;
+  const arriba = conCabecera ? 0 : tema.espaciado.ml;
   const debajo = hastaAbajo ? reservado : 0;
   const cuantos = resto.data?.length ?? 0;
 
@@ -68,8 +76,8 @@ export function Lista<T>({
       lista.current?.scrollToIndex({
         index: cuantos - 1,
         animated: false,
-        // Lo que ocupa el desvanecido de arriba.
-        viewOffset: tema.espaciado.md,
+        // Que no quede pegado a la cabecera.
+        viewOffset: arriba,
       });
     }
   };
@@ -102,14 +110,24 @@ export function Lista<T>({
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       {...resto}
-      // Sube un poco para que quepa la sombra de lo primero: si no, se corta.
-      style={{ marginTop: -tema.espaciado.md, marginHorizontal: -lateral, marginBottom: -debajo }}
+      ListHeaderComponent={
+        conCabecera || hayPrincipio ? (
+          <>
+            <CabeceraQueSeVa />
+            {hayPrincipio ? (
+              <View style={{ marginBottom: tema.espaciado[separacion] }}>{alPrincipio}</View>
+            ) : null}
+          </>
+        ) : null
+      }
+      // Sube hasta la cabecera: lo que se desplaza pasa por debajo de ella.
+      style={{ marginTop: -arriba, marginHorizontal: -lateral, marginBottom: -debajo }}
       contentContainerStyle={{
         // Que lo vacío pueda ocupar la pantalla y quedar en su centro.
         flexGrow: 1,
         paddingHorizontal: lateral,
-        paddingTop: tema.espaciado.md,
-        paddingBottom: debajo + (hastaAbajo ? accion : 0) + tema.espaciado.md,
+        paddingTop: arriba,
+        paddingBottom: debajo + tema.espaciado.md,
       }}
       ItemSeparatorComponent={() => <View style={{ height: tema.espaciado[separacion] }} />}
     />

@@ -10,16 +10,31 @@ import {
   coloresClaro,
   coloresOscuro,
   cristal,
+  escena,
   espaciado,
   movimiento,
   radios,
   tipografia,
+  type NombreBoton,
+  type NombreTono,
   type TemaColores,
 } from './tokens';
+import { BOTON_DEL_TONO, coloresDelTono, coloresSobreElTono } from './tono';
 
 export interface Tema {
   readonly esOscuro: boolean;
+  /** El del módulo en el que se está. */
+  readonly tono: NombreTono;
+  /** De qué color es el botón principal aquí. */
+  readonly boton: NombreBoton;
+  /** La loma de abajo de la cabecera: la llevan las pantallas de la cuenta. */
+  readonly conOla: boolean;
+  /** Se está encima de una cabecera de color, donde lo elegido es blanco. */
+  readonly enLaCabecera: boolean;
   readonly colores: TemaColores;
+  /** Los de la pantalla, también encima de la cabecera: un campo es blanco igual. */
+  readonly delCampo: TemaColores;
+  readonly escena: typeof escena;
   readonly espaciado: typeof espaciado;
   readonly radios: typeof radios;
   readonly tipografia: typeof tipografia;
@@ -37,7 +52,13 @@ export function ProveedorTema({ children }: { readonly children: ReactNode }) {
   const tema = useMemo<Tema>(
     () => ({
       esOscuro,
+      tono: 'marino',
+      boton: BOTON_DEL_TONO.marino,
+      conOla: true,
+      enLaCabecera: false,
       colores: esOscuro ? coloresOscuro : coloresClaro,
+      delCampo: esOscuro ? coloresOscuro : coloresClaro,
+      escena,
       espaciado,
       radios,
       tipografia,
@@ -56,4 +77,43 @@ export function useTema(): Tema {
     throw new Error('useTema debe usarse dentro de ProveedorTema');
   }
   return tema;
+}
+
+export interface PropsProveedorTono {
+  readonly tono: NombreTono;
+  readonly conOla?: boolean;
+  readonly children: ReactNode;
+}
+
+/** Todo lo de dentro es de un módulo, y lleva su color. */
+export function ProveedorTono({ tono, conOla = false, children }: PropsProveedorTono) {
+  const tema = useTema();
+  const propio = useMemo<Tema>(() => {
+    const base = tema.esOscuro ? coloresOscuro : coloresClaro;
+    const colores = coloresDelTono(base, tono, tema.esOscuro);
+    return {
+      ...tema,
+      tono,
+      boton: BOTON_DEL_TONO[tono],
+      conOla,
+      enLaCabecera: false,
+      colores,
+      delCampo: colores,
+    };
+  }, [tema, tono, conOla]);
+  return <ContextoTema.Provider value={propio}>{children}</ContextoTema.Provider>;
+}
+
+/** Todo lo de dentro va encima de la cabecera del módulo. */
+export function SobreLaCabecera({ children }: { readonly children: ReactNode }) {
+  const tema = useTema();
+  const encima = useMemo<Tema>(
+    () => ({
+      ...tema,
+      enLaCabecera: true,
+      colores: coloresSobreElTono(tema.colores, tema.tono),
+    }),
+    [tema],
+  );
+  return <ContextoTema.Provider value={encima}>{children}</ContextoTema.Provider>;
 }

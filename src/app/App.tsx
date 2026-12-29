@@ -10,6 +10,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { inicializarI18n } from '@shared/i18n';
+import { elMarco, useEstadoMarco } from '@shared/state/estadoMarco';
 import { ProveedorTema, useTema } from '@shared/theme/ProveedorTema';
 
 import { Arranque } from './Arranque';
@@ -39,19 +40,20 @@ function crearClienteConsultas(): QueryClient {
 }
 
 /**
- * La hora de arriba y los botones de Android de abajo, legibles sobre el fondo.
+ * La hora de arriba y los botones de Android de abajo, legibles sobre lo que tengan debajo.
  *
- * En automático seguirían el tema del teléfono, que puede no ser el elegido: con
- * el oscuro puesto a mano saldrían en negro sobre negro.
+ * Lo decide la pantalla que se ve: sobre una cabecera azul van en blanco, y sobre una
+ * dorada, en negro. Mientras no hay ninguna, el tema elegido.
  */
 function BarrasDelSistema() {
+  const marco = useEstadoMarco(elMarco);
   // En las dos es el color de lo que se dibuja, no el del fondo. Los tipos de
   // `expo-navigation-bar` dicen lo contrario; su código, esto.
-  const estilo = useTema().esOscuro ? 'light' : 'dark';
+  const delTema = useTema().esOscuro ? 'light' : 'dark';
   return (
     <>
-      <StatusBar style={estilo} />
-      <NavigationBar style={estilo} />
+      <StatusBar style={marco?.arriba ?? delTema} />
+      <NavigationBar style={marco?.abajo ?? delTema} />
     </>
   );
 }

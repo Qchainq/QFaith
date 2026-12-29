@@ -10,6 +10,8 @@ import { CampoTexto } from '@shared/components/CampoTexto';
 import { Cargando } from '@shared/components/Cargando';
 import { Desplazable } from '@shared/components/Desplazable';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { Ficha, Fichas } from '@shared/components/Ficha';
+import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { Icono } from '@shared/components/Icono';
 import { PantallaBase } from '@shared/components/PantallaBase';
@@ -22,15 +24,18 @@ import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
 import { FilaHallada } from '../components/FilaHallada';
-import type { Grupo } from '../models/busqueda';
+import { GRUPOS, type Filtro, type Grupo } from '../models/busqueda';
 
 /** Todo ya traducido. */
 export interface ResultadoALaVista {
   readonly id: string;
   readonly titulo: string;
+  /** El mismo título, con lo que se buscaba señalado. */
+  readonly enTitulo?: readonly Trozo[];
   readonly trozos?: readonly Trozo[];
   readonly temas?: readonly string[];
-  readonly fecha?: string | null;
+  /** De dónde y de cuándo es. */
+  readonly donde?: string | null;
   readonly alAbrir: () => void;
 }
 
@@ -62,11 +67,16 @@ export interface PropsPantallaBusqueda {
   readonly alEscribir: (texto: string) => void;
   /** Lo escrito da para buscar. */
   readonly seBusca: boolean;
+  /** `null`: en todo. */
+  readonly filtro: Filtro;
+  readonly alFiltrar: (filtro: Filtro) => void;
   /** Se está abriendo lo propio. */
   readonly cargando?: boolean;
   readonly sinCargar?: CargaFallida | null;
   /** Cuánto se ha encontrado de lo propio. */
   readonly total: number;
+  /** Hay algo donde no se está mirando. */
+  readonly hayFuera?: boolean;
   readonly grupos: readonly GrupoALaVista[];
   readonly biblia: BibliaALaVista | null;
   readonly ilegibles?: number;
@@ -76,9 +86,12 @@ export function PantallaBusqueda({
   escrito,
   alEscribir,
   seBusca,
+  filtro,
+  alFiltrar,
   cargando = false,
   sinCargar = null,
   total,
+  hayFuera = false,
   grupos,
   biblia,
   ilegibles = 0,
@@ -90,8 +103,9 @@ export function PantallaBusqueda({
   return (
     <PantallaBase
       titulo={t('busqueda.titulo')}
-      bajoElTitulo={
+      enMedio={
         <CampoTexto
+          enPildora="buscar"
           etiqueta={t('busqueda.campo')}
           placeholder={t('busqueda.ejemplo')}
           value={escrito}
@@ -112,14 +126,33 @@ export function PantallaBusqueda({
                   justifyContent: 'center',
                 }}
               >
-                <Icono nombre="cerrar" color={tema.colores.textoTenue} tamano={20} />
+                <Icono nombre="cerrar" color={tema.colores.textoTenue} tamano={18} />
               </Pulsable>
             )
           }
         />
       }
+      bajoElTitulo={
+        <Fichas enLinea>
+          <Ficha
+            etiqueta={t('busqueda.filtros.todo')}
+            nombre={t('busqueda.enTodo')}
+            elegida={filtro === null}
+            alPulsar={() => alFiltrar(null)}
+          />
+          {GRUPOS.map((grupo) => (
+            <Ficha
+              key={grupo}
+              etiqueta={t(`busqueda.filtros.${grupo}`)}
+              nombre={t('busqueda.soloEn', { donde: t(`busqueda.filtros.${grupo}`) })}
+              elegida={filtro === grupo}
+              alPulsar={() => alFiltrar(grupo)}
+            />
+          ))}
+        </Fichas>
+      }
     >
-      <Desplazable separacion="lg">
+      <Desplazable key={filtro ?? 'todo'} separacion="lg">
         {!seBusca ? (
           <EstadoVacio icono="buscar" mensaje={t('busqueda.queSeBusca')}>
             <Texto nivel="nota" tono="tenue" style={{ textAlign: 'center', maxWidth: 300 }}>
@@ -137,23 +170,29 @@ export function PantallaBusqueda({
             <AvisoDeCarga carga={sinCargar} />
             {cargando ? (
               <Cargando mensaje={t('busqueda.preparando')} />
-            ) : sinCargar !== null ? null : (
+            ) : sinCargar !== null ? null : total === 0 ? (
               <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
-                {total === 0 ? t('busqueda.nada') : t('busqueda.encontrado', { count: total })}
+                {t(hayFuera ? 'busqueda.nadaAqui' : 'busqueda.nada')}
               </Texto>
+            ) : (
+              <Seccion titulo={t('busqueda.encontrado', { count: total })}>
+                {grupos.map(({ grupo, resultados, alVerMas }) => (
+                  <View key={grupo}>
+                    <Filas resultados={resultados} />
+                    <VerMas
+                      alVerMas={alVerMas}
+                      etiqueta={
+                        filtro === null
+                          ? t('busqueda.masEn', { grupo: t(`busqueda.grupos.${grupo}`) })
+                          : t('busqueda.verMas')
+                      }
+                    />
+                  </View>
+                ))}
+              </Seccion>
             )}
 
-            {grupos.map(({ grupo, resultados, alVerMas }) => (
-              <Seccion key={grupo} titulo={t(`busqueda.grupos.${grupo}`)}>
-                <Filas resultados={resultados} />
-                <VerMas
-                  alVerMas={alVerMas}
-                  etiqueta={t('busqueda.masEn', { grupo: t(`busqueda.grupos.${grupo}`) })}
-                />
-              </Seccion>
-            ))}
-
-            {biblia === null ? null : <EnLaBiblia biblia={biblia} />}
+            {biblia === null ? null : <EnLaBiblia biblia={biblia} escrito={escrito.trim()} />}
 
             {ilegibles > 0 ? <Aviso texto={t('busqueda.ilegibles', { count: ilegibles })} /> : null}
           </>
@@ -171,7 +210,6 @@ const Filas = ({ resultados }: { readonly resultados: readonly ResultadoALaVista
   </GrupoFilas>
 );
 
-/** El lector de pantalla no ve de qué grupo es: se lo dice la etiqueta. */
 function VerMas({
   alVerMas,
   etiqueta,
@@ -184,7 +222,13 @@ function VerMas({
   );
 }
 
-function EnLaBiblia({ biblia }: { readonly biblia: BibliaALaVista }) {
+function EnLaBiblia({
+  biblia,
+  escrito,
+}: {
+  readonly biblia: BibliaALaVista;
+  readonly escrito: string;
+}) {
   const { t } = useTranslation();
   const tema = useTema();
   const { versiculos, buscando, fallida, alVerMas } = biblia;
@@ -200,12 +244,15 @@ function EnLaBiblia({ biblia }: { readonly biblia: BibliaALaVista }) {
         ) : (
           <Aviso icono="sinConexion" texto={t('busqueda.biblia.fallida')} />
         )}
-        <Boton
-          variante="secundario"
-          icono="buscar"
-          etiqueta={t('busqueda.biblia.buscar')}
-          onPress={biblia.alBuscar}
-        />
+        <GrupoFilas>
+          <Fila
+            icono="lectura"
+            tinte="azul"
+            titulo={t('busqueda.biblia.buscar', { texto: escrito })}
+            detalle={biblia.traduccion}
+            alPulsar={biblia.alBuscar}
+          />
+        </GrupoFilas>
         <Texto nivel="nota" tono="tenue">
           {t(biblia.enElTelefono ? 'busqueda.biblia.aqui' : 'busqueda.biblia.seEnvia')}
         </Texto>
@@ -232,7 +279,11 @@ function EnLaBiblia({ biblia }: { readonly biblia: BibliaALaVista }) {
   }
 
   return (
-    <Seccion titulo={t('busqueda.biblia.titulo')} descripcion={biblia.traduccion}>
+    <Seccion
+      titulo={t('busqueda.biblia.titulo')}
+      // Antes de buscar ya lo dice la línea que se toca.
+      {...(versiculos === null ? {} : { descripcion: biblia.traduccion })}
+    >
       {dentro}
     </Seccion>
   );

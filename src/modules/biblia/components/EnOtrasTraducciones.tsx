@@ -48,7 +48,7 @@ export function EnOtrasTraducciones({ lugar, versiculo, otras }: PropsEnOtrasTra
                 {t(estado === 'llegando' ? 'comun.cargando' : 'biblia.comparar.sinVersiculo')}
               </Texto>
             ) : (
-              <Texto nivel="lectura" espiritual>
+              <Texto nivel="lectura" serif>
                 {suyo.texto}
               </Texto>
             )}

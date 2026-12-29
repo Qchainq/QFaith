@@ -1,28 +1,24 @@
-// Ilustración del Design System: un icono en el centro de unos círculos, con un
-// punto dorado en órbita. Minimalista y siempre la misma (Documento 3).
+// Ilustración del Design System: un icono en el centro de un círculo, con un punto en
+// órbita. Es el mismo arco del sol de la bienvenida, cerrado (Documento 3).
 import { View } from 'react-native';
 
 import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { NombreTinte } from '@shared/theme/tokens';
 
+const LADOS = { pequena: 112, normal: 160 } as const;
+
 export interface PropsIlustracion {
   readonly icono: NombreIcono;
   readonly tinte?: NombreTinte;
-  readonly tamano?: 'normal' | 'grande';
+  readonly tamano?: keyof typeof LADOS;
 }
 
 export function Ilustracion({ icono, tinte = 'acento', tamano = 'normal' }: PropsIlustracion) {
-  const tema = useTema();
-  const { fondo, color } = tema.colores.tintes[tinte];
-  const lado = tamano === 'grande' ? 208 : 136;
-
-  const circulo = (parte: number) => ({
-    position: 'absolute' as const,
-    width: lado * parte,
-    height: lado * parte,
-    borderRadius: tema.radios.completo,
-  });
+  const { colores, radios } = useTema();
+  const { fondo, color } = colores.tintes[tinte];
+  const lado = LADOS[tamano];
+  const punto = lado * 0.115;
 
   return (
     <View
@@ -31,22 +27,37 @@ export function Ilustracion({ icono, tinte = 'acento', tamano = 'normal' }: Prop
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <View style={[circulo(1), { borderWidth: 1, borderColor: tema.colores.separador }]} />
-      <View style={[circulo(0.76), { backgroundColor: fondo, opacity: 0.55 }]} />
       <View
-        style={[circulo(0.48), { backgroundColor: fondo, boxShadow: tema.colores.sombraTarjeta }]}
+        style={{
+          position: 'absolute',
+          width: lado,
+          height: lado,
+          borderRadius: radios.completo,
+          borderWidth: 1,
+          borderColor: colores.campoBorde,
+          opacity: 0.55,
+        }}
       />
-      <Icono nombre={icono} color={color} tamano={lado * 0.19} />
+      <View
+        style={{
+          position: 'absolute',
+          width: lado * 0.72,
+          height: lado * 0.72,
+          borderRadius: radios.completo,
+          backgroundColor: fondo,
+        }}
+      />
+      <Icono nombre={icono} color={color} tamano={lado * 0.32} />
       <View
         style={{
           position: 'absolute',
           // Sobre la línea de fuera, arriba a la derecha.
-          top: lado * 0.146 - 5,
-          right: lado * 0.146 - 5,
-          width: 10,
-          height: 10,
-          borderRadius: tema.radios.completo,
-          backgroundColor: tema.colores.espiritual,
+          top: lado * 0.146 - punto / 2,
+          right: lado * 0.146 - punto / 2,
+          width: punto,
+          height: punto,
+          borderRadius: radios.completo,
+          backgroundColor: tinte === 'dorado' ? colores.tonos.marino.punto : colores.espiritual,
         }}
       />
     </View>

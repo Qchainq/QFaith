@@ -5,17 +5,17 @@
 // 2), ni registra el correo ni la contraseña en ningún sitio.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
+import { Acuerdo } from '@shared/components/Acuerdo';
 import { CampoContrasena } from '@shared/components/CampoContrasena';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { CampoContrasenaNueva } from '../components/CampoContrasenaNueva';
 import { Espera } from '../components/Espera';
 import {
   esquemaCorreo,
@@ -37,6 +37,8 @@ export interface PropsPantallaAcceso {
   readonly aviso?: string;
   readonly alEnviar: (credenciales: Credenciales) => void;
   readonly alCambiarModo: () => void;
+  /** A la bienvenida. */
+  readonly alVolver?: () => void;
   /** Recibe lo que haya escrito, para no pedírselo otra vez. */
   readonly alOlvidarContrasena?: (correo: string) => void;
 }
@@ -49,6 +51,7 @@ export function PantallaAcceso({
   aviso,
   alEnviar,
   alCambiarModo,
+  alVolver,
   alOlvidarContrasena,
 }: PropsPantallaAcceso) {
   const { t } = useTranslation();
@@ -56,6 +59,8 @@ export function PantallaAcceso({
 
   const [correo, setCorreo] = useState(correoInicial);
   const [contrasena, setContrasena] = useState('');
+  const [guardada, setGuardada] = useState(false);
+  const [faltaGuardarla, setFaltaGuardarla] = useState(false);
   const [tocados, setTocados] = useState<{ correo: boolean; contrasena: boolean }>({
     correo: false,
     contrasena: false,
@@ -73,15 +78,21 @@ export function PantallaAcceso({
   // todo valiera dejaba a la persona ante un botón muerto sin saber por qué.
   const enviar = (): void => {
     setTocados({ correo: true, contrasena: true });
-    if (!resultadoCorreo.success || falta !== null) return;
+    // Nadie puede abrirle lo suyo si la pierde: se pregunta ahora, que tiene remedio.
+    setFaltaGuardarla(registrando && !guardada);
+    if (!resultadoCorreo.success || falta !== null || (registrando && !guardada)) return;
     alEnviar({ correo: resultadoCorreo.data, contrasena });
   };
 
-  const titulo = registrando ? t('autenticacion.crearCuenta') : t('autenticacion.iniciarSesion');
-
   return (
-    <PantallaBase titulo={titulo} conMarca>
-      <Desplazable separacion="ml">
+    <PantallaBase
+      titulo={t(registrando ? 'autenticacion.crearTitulo' : 'autenticacion.entrarTitulo')}
+      enHoja
+      sinPestanas
+      volverInactivo={cargando}
+      {...(alVolver === undefined ? {} : { alVolver })}
+    >
+      <Desplazable separacion="md">
         <CampoTexto
           etiqueta={t('autenticacion.correo')}
           value={correo}
@@ -94,57 +105,79 @@ export function PantallaAcceso({
           {...(errorCorreo === null ? {} : { error: t(errorCorreo) })}
         />
 
-        <CampoContrasena
-          etiqueta={t('autenticacion.contrasena')}
-          value={contrasena}
-          onChangeText={setContrasena}
-          onBlur={() => setTocados((previos) => ({ ...previos, contrasena: true }))}
-          nueva={registrando}
-          {...(errorContrasena === null ? {} : { error: t(errorContrasena) })}
-        />
+        {registrando ? (
+          <CampoContrasenaNueva
+            etiqueta={t('autenticacion.contrasena')}
+            value={contrasena}
+            onChangeText={setContrasena}
+            onBlur={() => setTocados((previos) => ({ ...previos, contrasena: true }))}
+            correo={correo}
+            {...(errorContrasena === null ? {} : { error: t(errorContrasena) })}
+          />
+        ) : (
+          <CampoContrasena
+            etiqueta={t('autenticacion.contrasena')}
+            value={contrasena}
+            onChangeText={setContrasena}
+          />
+        )}
 
         {registrando ? (
-          <Texto nivel="nota" tono="secundario">
-            {t('autenticacion.loQueCierra')}
-          </Texto>
-        ) : null}
+          <>
+            <Aviso
+              titulo={t('autenticacion.nadieTitulo')}
+              texto={t('autenticacion.nadieTexto')}
+              tinte="dorado"
+              icono="clave"
+            />
+            <Acuerdo
+              etiqueta={t('autenticacion.yaLaGuarde')}
+              marcado={guardada}
+              alCambiar={(si) => {
+                setGuardada(si);
+                setFaltaGuardarla(false);
+              }}
+              deshabilitado={cargando}
+              {...(faltaGuardarla ? { error: t('autenticacion.faltaGuardarla') } : {})}
+            />
+          </>
+        ) : alOlvidarContrasena === undefined ? null : (
+          <Boton
+            compacto
+            variante="texto"
+            etiqueta={t('autenticacion.olvideContrasena')}
+            deshabilitado={cargando}
+            onPress={() => alOlvidarContrasena(correo.trim())}
+            // Es del campo de arriba, y no una cosa más que hacer.
+            estilo={{ alignSelf: 'flex-start', marginTop: -tema.espaciado.sm }}
+          />
+        )}
 
         {errorGeneral === undefined ? null : <Aviso clase="error" texto={t(errorGeneral)} />}
 
         {aviso === undefined ? null : <Aviso texto={t(aviso)} />}
 
         <Boton
-          etiqueta={titulo}
+          etiqueta={t(registrando ? 'autenticacion.crearCuenta' : 'autenticacion.iniciarSesion')}
           deshabilitado={correo.trim().length === 0 || contrasena.length === 0}
           cargando={cargando}
           onPress={enviar}
         />
         {cargando && !registrando ? <Espera /> : null}
 
-        <View style={{ gap: tema.espaciado.xs }}>
-          {!registrando && alOlvidarContrasena !== undefined ? (
-            <Boton
-              etiqueta={t('autenticacion.olvideContrasena')}
-              variante="texto"
-              deshabilitado={cargando}
-              onPress={() => alOlvidarContrasena(correo.trim())}
-            />
-          ) : null}
-
-          <Boton
-            etiqueta={
-              registrando ? t('autenticacion.yaTengoCuenta') : t('autenticacion.crearCuenta')
-            }
-            variante="texto"
-            deshabilitado={cargando}
-            onPress={alCambiarModo}
-          />
-        </View>
+        <Boton
+          etiqueta={t(registrando ? 'autenticacion.yaTengoCuenta' : 'autenticacion.crearCuenta')}
+          variante="texto"
+          deshabilitado={cargando}
+          onPress={alCambiarModo}
+        />
 
         {registrando ? null : (
-          <Texto nivel="nota" tono="secundario">
-            {t('autenticacion.dispositivoNuevo')}
-          </Texto>
+          <Aviso
+            titulo={t('autenticacion.estrenasTitulo')}
+            texto={t('autenticacion.estrenasTexto')}
+            icono="privacidad"
+          />
         )}
       </Desplazable>
     </PantallaBase>

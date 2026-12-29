@@ -89,7 +89,7 @@ export function TiraDeDias({ dia, hoy, alElegir, tintes, decir }: PropsTiraDeDia
         {iniciales.map((inicial, i) => {
           const este = moverDia(primero, i);
           const elegido = este === dia;
-          const color = elegido ? { color: tema.colores.acentoContraste } : undefined;
+          const color = elegido ? { color: tema.colores.sobreRelleno } : undefined;
           const escrito = escribir.dia(este);
           return (
             <Pulsable

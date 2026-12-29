@@ -1,8 +1,10 @@
-// Botón del Design System. Tres variantes y ninguna más (Documento 3):
-// primario, secundario y texto. Todas comparten altura, radio, tipografía y
-// animación, así que un botón nuevo se resuelve eligiendo variante, nunca
-// escribiendo estilos sueltos.
-import { LinearGradient } from 'expo-linear-gradient';
+// Botón del Design System. Cuatro variantes y ninguna más (Documento 3): primario,
+// secundario, texto y cristal, que es el que va sobre un paisaje. Todas comparten
+// altura, radio, tipografía y animación, así que un botón nuevo se resuelve eligiendo
+// variante, nunca escribiendo estilos sueltos.
+//
+// El color lo pone el módulo: azul, oliva en hábitos y planes, arcilla en oración e
+// iglesia. Solo se pide otro para lo que tiene el suyo, como «Respondida» en dorado.
 import {
   ActivityIndicator,
   StyleSheet,
@@ -14,98 +16,128 @@ import {
 
 import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
+import { Relleno } from '@shared/components/Relleno';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
-import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
+import { AREA_TACTIL_MINIMA, type NombreBoton, type NombreTinte } from '@shared/theme/tokens';
 
-export type VarianteBoton = 'primario' | 'secundario' | 'texto';
+export type VarianteBoton = 'primario' | 'secundario' | 'texto' | 'cristal';
 
 /** Lo que ocupa un botón de una línea. La pantalla lo reserva bajo una lista. */
 export const ALTO_BOTON = AREA_TACTIL_MINIMA + 8;
 
-export interface PropsBoton extends Pick<AccessibilityProps, 'accessibilityHint'> {
+export interface PropsBoton extends Pick<
+  AccessibilityProps,
+  'accessibilityHint' | 'accessibilityLabel'
+> {
   /** Ya traducido por quien llama: aquí nunca se escribe texto literal. */
   readonly etiqueta: string;
   readonly onPress: () => void;
   readonly variante?: VarianteBoton;
+  /** Solo si no es el del módulo. */
+  readonly color?: NombreBoton;
   readonly icono?: NombreIcono;
   /** Detrás del texto: hacia dónde lleva. */
   readonly iconoFinal?: NombreIcono;
   /** Quita o termina algo. Cambia el color, no la forma: sigue siendo el mismo. */
   readonly destructivo?: boolean;
+  /** El de una cabecera o el de al lado de un título. */
+  readonly compacto?: boolean;
   readonly deshabilitado?: boolean;
   readonly cargando?: boolean;
   readonly estilo?: StyleProp<ViewStyle>;
 }
 
+/** El fondo claro que va con cada color. El dorado y el rojo tienen el suyo. */
+const TINTE_DEL_BOTON: Readonly<Record<NombreBoton, NombreTinte>> = {
+  azul: 'azul',
+  marino: 'marino',
+  oliva: 'oliva',
+  arcilla: 'arcilla',
+  dorado: 'dorado',
+  error: 'error',
+};
+
 export function Boton({
   etiqueta,
   onPress,
   variante = 'primario',
+  color,
   icono,
   iconoFinal,
   destructivo = false,
+  compacto = false,
   deshabilitado = false,
   cargando = false,
   estilo,
   accessibilityHint,
+  accessibilityLabel = etiqueta,
 }: PropsBoton) {
-  const tema = useTema();
+  const { colores, boton, escena, espaciado, radios } = useTema();
   const inactivo = deshabilitado || cargando;
+  const elColor = destructivo ? 'error' : (color ?? boton);
+  const tinte = colores.tintes[TINTE_DEL_BOTON[elColor]];
 
-  const { colores } = tema;
-  const colorTexto =
-    variante === 'primario'
-      ? colores.acentoContraste
-      : destructivo
-        ? colores.error
-        : colores.acento;
-  const fondo =
-    variante === 'secundario' ? colores.tintes[destructivo ? 'error' : 'acento'].fondo : undefined;
+  const colorTexto = {
+    primario: colores.botones[elColor].texto,
+    secundario: tinte.color,
+    texto: destructivo ? colores.error : color === undefined ? colores.acento : tinte.color,
+    cristal: escena.sobre,
+  }[variante];
 
-  const esquinas = { borderRadius: tema.radios.xl };
+  const caja: Readonly<Record<VarianteBoton, ViewStyle | null>> = {
+    primario: inactivo ? null : { boxShadow: colores.botones[elColor].sombra },
+    secundario: { backgroundColor: tinte.fondo },
+    texto: null,
+    cristal: {
+      backgroundColor: escena.cristal,
+      borderWidth: 1,
+      borderColor: escena.cristalBorde,
+    },
+  };
 
   return (
     <Pulsable
       onPress={onPress}
       disabled={inactivo}
-      accessibilityLabel={etiqueta}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: inactivo, busy: cargando }}
       {...(accessibilityHint === undefined ? {} : { accessibilityHint })}
       estilo={estilo}
       estiloInterior={[
         styles.base,
-        esquinas,
         {
-          paddingHorizontal: tema.espaciado.lg,
-          paddingVertical: tema.espaciado.sm,
+          minHeight: compacto ? AREA_TACTIL_MINIMA : ALTO_BOTON,
+          borderRadius: radios.completo,
+          paddingHorizontal:
+            variante === 'texto' && compacto ? 0 : compacto ? espaciado.md : espaciado.lg,
+          paddingVertical: espaciado.sm,
           // El estado deshabilitado no depende solo del color: además del
           // tono, el lector de pantalla lo anuncia.
           opacity: inactivo ? 0.5 : 1,
         },
-        fondo === undefined ? null : { backgroundColor: fondo },
-        variante === 'primario' && !inactivo ? { boxShadow: colores.sombraBoton } : null,
+        caja[variante],
       ]}
     >
-      {variante === 'primario' ? (
-        <LinearGradient
-          colors={colores.degradadoBoton}
-          style={[StyleSheet.absoluteFill, esquinas, { pointerEvents: 'none' }]}
-        />
-      ) : null}
-      <View style={[styles.contenido, { gap: tema.espaciado.sm }]}>
+      {variante === 'primario' ? <Relleno color={elColor} /> : null}
+      <View style={[styles.contenido, { gap: espaciado.sm }]}>
         {cargando ? (
           <ActivityIndicator color={colorTexto} accessibilityElementsHidden />
         ) : (
           <>
-            {icono === undefined ? null : <Icono nombre={icono} color={colorTexto} tamano={19} />}
+            {icono === undefined ? null : (
+              <Icono nombre={icono} color={colorTexto} tamano={compacto ? 17 : 19} />
+            )}
             {/* Centrado también cuando ocupa dos líneas: en otro idioma, o con
                 la letra grande, le pasa a cualquiera. */}
-            <Texto nivel="boton" style={[styles.texto, { color: colorTexto }]}>
+            <Texto
+              nivel={compacto ? 'etiqueta' : 'boton'}
+              style={[styles.texto, { color: colorTexto }]}
+            >
               {etiqueta}
             </Texto>
             {iconoFinal === undefined ? null : (
-              <Icono nombre={iconoFinal} color={colorTexto} tamano={19} />
+              <Icono nombre={iconoFinal} color={colorTexto} tamano={compacto ? 17 : 19} />
             )}
           </>
         )}
@@ -115,7 +147,7 @@ export function Boton({
 }
 
 const styles = StyleSheet.create({
-  base: { minHeight: ALTO_BOTON, justifyContent: 'center' },
+  base: { justifyContent: 'center' },
   contenido: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   texto: { textAlign: 'center', flexShrink: 1 },
 });

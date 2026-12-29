@@ -63,14 +63,14 @@ export function PantallaMemorial({
       titulo={t('memorial.titulo')}
       descripcion={t('memorial.descripcion')}
       fallo={fallo}
-      accion={{ etiqueta: t('memorial.nuevo'), icono: 'memorial', alPulsar: alCrear }}
+      botones={[{ etiqueta: t('memorial.nuevo'), icono: 'anadir', alPulsar: alCrear }]}
     >
       <Lista
         separacion="lg"
         data={tramos}
         sitio={sitio}
         keyExtractor={(tramo) => tramo.ano ?? 'sin-fecha'}
-        ListHeaderComponent={
+        alPrincipio={
           <View style={{ gap: tema.espaciado.md, marginBottom: tema.espaciado.md }}>
             {ilegibles > 0 ? <Aviso texto={t('memorial.ilegibles', { count: ilegibles })} /> : null}
             <Opciones
@@ -88,7 +88,7 @@ export function PantallaMemorial({
         }
         renderItem={({ item: tramo }) => (
           <View style={{ gap: tema.espaciado.sm + tema.espaciado.xs }}>
-            <Texto nivel="tituloSecundario" espiritual tono="secundario">
+            <Texto nivel="tituloSecundario" serif tono="secundario">
               {tramo.ano ?? t('memorial.sinFecha')}
             </Texto>
 

@@ -2,7 +2,7 @@
 //
 // Son dos pasos separados por un correo que hay que ir a leer a otra aplicación. El
 // segundo no necesita nada del primero: quien vuelve al rato lo encuentra donde lo
-// dejó, aunque el teléfono haya cerrado QFaith.
+// dejó, aunque el teléfono haya cerrado la aplicación.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -105,8 +105,13 @@ export function PantallaCambiarCorreo({
 
   if (paso === 'hecho' || paso === 'faltaTerminar') {
     return (
-      <PantallaBase titulo={t('autenticacion.cambiarCorreo.titulo')} alVolver={alVolver}>
-        <Desplazable separacion="ml">
+      <PantallaBase
+        titulo={t('autenticacion.cambiarCorreo.titulo')}
+        enHoja
+        sinPestanas
+        alVolver={alVolver}
+      >
+        <Desplazable separacion="md">
           <Aviso
             clase={paso === 'hecho' ? 'hecho' : 'informacion'}
             texto={t(`autenticacion.cambiarCorreo.${paso}`, { correo: direccion })}
@@ -128,13 +133,13 @@ export function PantallaCambiarCorreo({
     return (
       <PantallaBase
         titulo={t('autenticacion.cambiarCorreo.titulo')}
+        enHoja
+        sinPestanas
         alVolver={alVolver}
         volverInactivo={ocupado !== null}
       >
-        <Desplazable separacion="ml">
-          <Texto nivel="texto" tono="secundario">
-            {t('autenticacion.cambiarCorreo.ahora', { correo })}
-          </Texto>
+        <Desplazable separacion="md">
+          <Texto nivel="texto">{t('autenticacion.cambiarCorreo.ahora', { correo })}</Texto>
           <CampoTexto
             etiqueta={t('autenticacion.cambiarCorreo.nuevo')}
             value={nuevo}
@@ -160,10 +165,6 @@ export function PantallaCambiarCorreo({
             {...(noEsLaActual ? { error: t(CLAVE_NO_ES_LA_ACTUAL) } : {})}
           />
 
-          <Texto nivel="nota" tono="secundario">
-            {t('autenticacion.cambiarCorreo.quePasa')}
-          </Texto>
-
           {error === null || noEsLaActual ? null : <Aviso clase="error" texto={t(error)} />}
 
           <Boton
@@ -174,6 +175,14 @@ export function PantallaCambiarCorreo({
           />
           {ocupado === null ? null : <Espera clave="autenticacion.cambiarCorreo.preparando" />}
 
+          <Aviso
+            titulo={t('autenticacion.cambiarCorreo.comprobaremos')}
+            texto={t('autenticacion.cambiarCorreo.quePasa')}
+            icono="correo"
+          />
+          <Texto nivel="nota" tono="secundario">
+            {t('autenticacion.cambiarCorreo.seCierra')}
+          </Texto>
           <Texto nivel="nota" tono="secundario">
             {t('autenticacion.cambiar.noLaRecuerdas')}
           </Texto>
@@ -186,10 +195,12 @@ export function PantallaCambiarCorreo({
   return (
     <PantallaBase
       titulo={t('autenticacion.cambiarCorreo.titulo')}
+      enHoja
+      sinPestanas
       alVolver={alVolver}
       volverInactivo={ocupado !== null}
     >
-      <Desplazable separacion="ml">
+      <Desplazable separacion="md">
         <Texto nivel="texto" tono="secundario">
           {elOtro
             ? t('autenticacion.cambiarCorreo.pideElOtro', { correo })
