@@ -87,6 +87,8 @@ declare
     -- DELETE directo (invariante 6).
     ['authenticated', 'sermon_notes', 'DELETE'],
     ['authenticated', 'sermon_actions', 'DELETE'],
+    -- Una cita borrada sin querer se recupera de la papelera, como todo.
+    ['authenticated', 'agenda_items', 'DELETE'],
     -- Las notificaciones las escribe el servidor. Si el cliente pudiera,
     -- cualquiera se fabricaría un aviso de seguridad falso a nombre de otro.
     ['authenticated', 'notifications', 'INSERT'],
@@ -198,6 +200,7 @@ declare
     ['sermons', 'SELECT'], ['sermons', 'INSERT'], ['sermons', 'UPDATE'],
     ['sermon_notes', 'SELECT'], ['sermon_notes', 'INSERT'], ['sermon_notes', 'UPDATE'],
     ['sermon_actions', 'SELECT'], ['sermon_actions', 'INSERT'], ['sermon_actions', 'UPDATE'],
+    ['agenda_items', 'SELECT'], ['agenda_items', 'INSERT'], ['agenda_items', 'UPDATE'],
     ['notifications', 'SELECT'], ['notifications', 'UPDATE'],
     ['spiritual_pulses', 'SELECT'], ['spiritual_pulses', 'INSERT'],
     ['spiritual_pulses', 'UPDATE']

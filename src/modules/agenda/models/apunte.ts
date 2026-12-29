@@ -1,0 +1,96 @@
+// Lo que se apunta en la agenda: una cita o una tarea.
+//
+// **Va cifrado entero, también el día y la hora.** Un calendario sin títulos sigue
+// contando la vida de alguien: a qué horas se reúne, cada cuánto, qué noches no está en
+// casa. Lo único suelto es cuándo se marcó una tarea (migración 0030).
+//
+// Las horas son las del sitio donde esté la persona. «A las cinco» se queda a las cinco
+// también después de un viaje, que es lo que se espera de lo que uno se apunta.
+import { z } from 'zod';
+
+import { moverDia } from '@shared/i18n/calendario';
+
+import {
+  esquemaAntelacion,
+  esquemaDia,
+  esquemaHora,
+  esquemaRepeticion,
+} from '@shared/services/contenido/agenda';
+
+import { diasEntre, type Serie } from './repeticion';
+
+export const CLASES = ['cita', 'tarea'] as const;
+export type Clase = (typeof CLASES)[number];
+
+export const LARGO_DEL_TITULO = 200;
+export const LARGO_DEL_LUGAR = 200;
+export const LARGO_DE_LAS_NOTAS = 10_000;
+
+/**
+ * Lo que viaja cifrado.
+ *
+ * `catch` en lo que no es imprescindible: si algo no se entiende, se pierde eso y no la
+ * cita entera.
+ */
+export const esquemaContenidoApunte = z.object({
+  clase: z.enum(CLASES),
+  titulo: z.string().min(1).max(LARGO_DEL_TITULO),
+  /** El de la primera vez. Una tarea puede no tenerlo; una cita, no. */
+  fecha: esquemaDia.nullable(),
+  /** `HH:MM`, o `null` si es todo el día. */
+  hora: esquemaHora.nullable(),
+  /** Solo si acaba otro día: un retiro, una vigilia. */
+  fechaFin: esquemaDia.nullable().catch(null),
+  horaFin: esquemaHora.nullable().catch(null),
+  lugar: z.string().max(LARGO_DEL_LUGAR).catch(''),
+  personas: z.array(z.string().max(120)).max(50).catch([]),
+  notas: z.string().max(LARGO_DE_LAS_NOTAS).catch(''),
+  /** Cuántos minutos antes se avisa, o `null` si no. */
+  aviso: esquemaAntelacion.nullable().catch(null),
+  repeticion: esquemaRepeticion.nullable().catch(null),
+  saltadas: z.array(esquemaDia).catch([]),
+  /** De una tarea que se repite, los días que se ha hecho. */
+  hechas: z.array(esquemaDia).catch([]),
+});
+export type ContenidoApunte = z.infer<typeof esquemaContenidoApunte>;
+
+export interface Apunte extends ContenidoApunte {
+  readonly id: string;
+  /** De una tarea que no se repite. */
+  readonly completadaEn: string | null;
+  readonly creadoEn: string;
+  readonly actualizadoEn: string;
+}
+
+/** Lo que se guarda. Las excepciones no se escriben: las ponen las acciones. */
+export interface BorradorApunte extends Omit<ContenidoApunte, 'saltadas' | 'hechas'> {
+  readonly id?: string;
+}
+
+/** Una vez concreta de algo que quizá se repite. */
+export interface Ocasion {
+  readonly apunte: Apunte;
+  /** El día en que empieza esta vez. */
+  readonly dia: string;
+}
+
+export const seRepite = ({ repeticion }: Pick<Apunte, 'repeticion'>): boolean =>
+  repeticion !== null;
+
+/** Cuántos días más dura, después del primero. */
+export const diasDeMas = ({ fecha, fechaFin }: Pick<Apunte, 'fecha' | 'fechaFin'>): number =>
+  fecha === null || fechaFin === null ? 0 : Math.max(0, diasEntre(fecha, fechaFin));
+
+/** El día en que acaba esta vez. */
+export const acabaEl = ({ apunte, dia }: Ocasion): string => moverDia(dia, diasDeMas(apunte));
+
+/** ¿Está hecha? De una cita no se dice nunca. */
+export const estaHecha = ({ apunte, dia }: Ocasion): boolean =>
+  apunte.clase === 'tarea' &&
+  (seRepite(apunte) ? apunte.hechas.includes(dia) : apunte.completadaEn !== null);
+
+export const serieDe = ({ fecha, repeticion, saltadas }: Apunte): Serie => ({
+  fecha,
+  repeticion,
+  saltadas,
+});

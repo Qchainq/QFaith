@@ -13,6 +13,7 @@ import type { SobreCifrado } from '@shared/services/crypto/tipos';
 import { avisoGuardado } from '@shared/services/notificaciones/aviso';
 
 import { abrirContenido, type LlaveDeContenido } from './abrirContenido';
+import { esquemaDatosDeAgenda, type Repeticion } from './agenda';
 import { esTipoDeContenido, type TipoContenido } from './catalogo';
 import { pasajesGuardados, type Referencia } from './referencia';
 import { sermonGuardado } from './sermonEnlazado';
@@ -34,6 +35,8 @@ export interface Ficha {
   readonly conEnlace?: Enlace;
   /** Lo que se escribió lleva dentro cuándo se quiere un recordatorio. */
   readonly conAviso?: true;
+  /** El día, la hora y lo demás van dentro de lo cifrado: es de la agenda. */
+  readonly conAgenda?: true;
   readonly internos: readonly string[];
 }
 
@@ -179,6 +182,14 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
     datos: { day_number: 'numero', completed_at: 'fecha' },
     internos: ['user_plan_id'],
   },
+  agenda_items: {
+    titulo: 'titulo',
+    texto: 'notas',
+    lista: 'personas',
+    conAgenda: true,
+    datos: { completed_at: 'fecha' },
+    internos: [],
+  },
   private_media: {
     titulo: 'nombre',
     identidad: 'mime_type',
@@ -205,6 +216,15 @@ export type ValorVisible =
   /** De la semana, de 1 a 7. Ninguno es cada día. */
   | { readonly clase: 'dias'; readonly dias: readonly number[] }
   | { readonly clase: 'pasajes'; readonly pasajes: readonly Referencia[] }
+  /** Días sueltos. Los que sean, y los que quepan. */
+  | { readonly clase: 'fechas'; readonly dias: readonly string[] }
+  | {
+      readonly clase: 'repeticion';
+      readonly repeticion: Repeticion;
+      readonly fecha: string | null;
+    }
+  /** Cuántos minutos antes. */
+  | { readonly clase: 'antelacion'; readonly minutos: number }
   | { readonly clase: 'vacio' };
 
 export interface Dato {
@@ -222,6 +242,8 @@ export interface Descripcion {
   /** El dato que lo identifica, si no tiene título. */
   readonly identidad: Dato | null;
   readonly datos: readonly Dato[];
+  /** Los que van dentro de lo cifrado porque se escribieron. También están entre los datos. */
+  readonly escritos: readonly Dato[];
   /** Lo que se le ha enlazado, si hay algo. También está entre los datos. */
   readonly enlazado: Dato | null;
   /** Entrada en el Arca: no se enseña nada suyo en una lista. */
@@ -279,6 +301,32 @@ function datosDelAviso(contenido: Readonly<Record<string, unknown>>): readonly D
   ];
 }
 
+/** Todo, también lo que está vacío: que una de las dos no tenga hora es una diferencia. */
+function datosDeLaAgenda(contenido: Readonly<Record<string, unknown>>): readonly Dato[] {
+  const { clase, fecha, hora, fechaFin, horaFin, lugar, aviso, repeticion, saltadas, hechas } =
+    esquemaDatosDeAgenda.parse(contenido);
+  const dia = (cual: string | null): ValorVisible =>
+    cual === null ? VACIO : { clase: 'fecha', dia: cual };
+  const literal = (escrito: string | null): ValorVisible =>
+    escrito === null || escrito === '' ? VACIO : { clase: 'literal', texto: escrito };
+  const fechas = (dias: readonly string[]): ValorVisible =>
+    dias.length === 0 ? VACIO : { clase: 'fechas', dias };
+
+  const valores: Readonly<Record<string, ValorVisible>> = {
+    clase: { clase: 'clave', clave: `agenda.clases.${clase}`, siFalta: clase },
+    fecha: dia(fecha),
+    hora: literal(hora),
+    fechaFin: dia(fechaFin),
+    horaFin: literal(horaFin),
+    lugar: literal(lugar),
+    repeticion: repeticion === null ? VACIO : { clase: 'repeticion', repeticion, fecha },
+    aviso: aviso === null ? VACIO : { clase: 'antelacion', minutos: aviso },
+    saltadas: fechas(saltadas),
+    hechas: fechas(hechas),
+  };
+  return Object.entries(valores).map(([campo, valor]) => ({ campo, valor }));
+}
+
 function loEnlazado(
   enlace: Enlace | undefined,
   contenido: Readonly<Record<string, unknown>>,
@@ -326,8 +374,10 @@ export function describirContenido(
   const lista = ficha.lista === undefined ? undefined : contenido[ficha.lista];
 
   const enlazado = loEnlazado(ficha.conEnlace, contenido);
+  const escritos = ficha.conAgenda === true && abierto.legible ? datosDeLaAgenda(contenido) : [];
   const datos: readonly Dato[] = [
     ...(enlazado === null ? [] : [enlazado]),
+    ...escritos,
     ...Object.entries(ficha.datos).map(([campo, formato]) => ({
       campo,
       valor: valorVisible(registro.metadatos[campo], formato),
@@ -348,6 +398,7 @@ export function describirContenido(
     referencia: referenciaDe(ficha, registro.metadatos),
     identidad: datos.find((dato) => dato.campo === ficha.identidad) ?? null,
     datos,
+    escritos,
     enlazado,
     protegida: registro.metadatos.is_ark_protected === true,
   };

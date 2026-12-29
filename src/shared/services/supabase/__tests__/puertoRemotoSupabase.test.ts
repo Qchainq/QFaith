@@ -651,6 +651,45 @@ describe('lo que cumplió su plazo en la papelera', () => {
   });
 });
 
+describe('una tabla posterior a la aplicación', () => {
+  /** Un servidor sin esa tabla. En las demás no hay nada, menos en el diario. */
+  const sinTabla = (tabla: string) =>
+    crearPuertoRemotoSupabase({
+      transporte: (async (url: string) => {
+        const pide = (cual: string) => String(url).includes(`/${cual}?`);
+        const cuerpo = pide(tabla)
+          ? { code: 'PGRST205' }
+          : pide('journal_entries')
+            ? [filaRemota({ sync_revision: 8 })]
+            : [];
+        return {
+          status: pide(tabla) ? 404 : 200,
+          text: async () => JSON.stringify(cuerpo),
+        } as Response;
+      }) as unknown as typeof fetch,
+      proveerToken: async () => 'token',
+      url: 'https://proyecto.supabase.co',
+      claveAnonima: 'clave',
+      usuarioId: USUARIO,
+    });
+
+  it('la agenda puede no estar todavía: lo demás baja igual', async () => {
+    const { cambios } = await sinTabla('agenda_items').descargar({ desdeRevision: 0, limite: 10 });
+    expect(cambios).toHaveLength(1);
+  });
+
+  it('lo que se apunte mientras tanto espera, sin cortar lo demás', async () => {
+    const [resultado] = await sinTabla('agenda_items').enviar([
+      cambio({ tipoEntidad: 'agenda_items', operacion: 'create', metadatos: {} }),
+    ]);
+    expect(resultado).toMatchObject({ estado: 'rechazado', reintentable: true });
+  });
+
+  it('que falte cualquier otra sí es un fallo', async () => {
+    await expect(sinTabla('prayers').descargar({ desdeRevision: 0, limite: 10 })).rejects.toThrow();
+  });
+});
+
 describe('envío de varios cambios', () => {
   it('los aplica en serie y en el orden recibido', async () => {
     // El motor entrega eliminar, actualizar y crear en ese orden. En paralelo

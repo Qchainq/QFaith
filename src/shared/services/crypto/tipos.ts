@@ -16,6 +16,7 @@ export const DOMINIOS_CIFRADO = [
   'bibliotecaVida',
   'medios',
   'planes',
+  'agenda',
 ] as const;
 
 export type DominioCifrado = (typeof DOMINIOS_CIFRADO)[number];

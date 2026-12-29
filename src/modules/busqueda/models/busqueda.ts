@@ -9,7 +9,15 @@ import type { TipoContenido } from '@shared/services/contenido/catalogo';
 import type { Referencia } from '@shared/services/contenido/referencia';
 
 /** En este orden se enseñan. */
-export const GRUPOS = ['diario', 'oracion', 'memorial', 'notas', 'sermones', 'planes'] as const;
+export const GRUPOS = [
+  'agenda',
+  'diario',
+  'oracion',
+  'memorial',
+  'notas',
+  'sermones',
+  'planes',
+] as const;
 export type Grupo = (typeof GRUPOS)[number];
 
 /**
@@ -19,6 +27,7 @@ export type Grupo = (typeof GRUPOS)[number];
  * que nadie lo decida.
  */
 export const GRUPO_POR_TIPO: Readonly<Record<TipoContenido, Grupo | null>> = {
+  agenda_items: 'agenda',
   journal_entries: 'diario',
   prayers: 'oracion',
   prayer_updates: 'oracion',

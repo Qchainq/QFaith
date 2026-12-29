@@ -97,6 +97,7 @@ const TABLAS = [
   'sermons',
   'sermon_notes',
   'sermon_actions',
+  'agenda_items',
   'notifications',
   'spiritual_pulses',
   'private_media',
@@ -530,6 +531,12 @@ async function faseAutenticada(cuentas) {
       metodo: 'POST',
       cuerpo: { user_id: a.id, due_date: '2026-09-05', ...sobre('A') },
     }),
+    // De una cita, ni el día: va todo en el sobre.
+    peticion('/rest/v1/agenda_items', {
+      token: a.token,
+      metodo: 'POST',
+      cuerpo: { user_id: a.id, ...sobre('A') },
+    }),
   ]);
 
   // B no alcanza nada de A.
@@ -549,6 +556,7 @@ async function faseAutenticada(cuentas) {
     'ai_conversations',
     'ai_messages',
     'memorials',
+    'agenda_items',
   ]) {
     // La comprobación solo tiene valor si A sí ve algo ahí.
     const vistoPorA = await peticion(`/rest/v1/${tabla}?select=*`, { token: a.token });

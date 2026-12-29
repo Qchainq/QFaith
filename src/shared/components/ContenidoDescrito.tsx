@@ -9,6 +9,7 @@ import { View } from 'react-native';
 import { Texto } from '@shared/components/Texto';
 import { escrituraDelCalendario } from '@shared/i18n/calendario';
 import { fechaLegible } from '@shared/i18n/fechas';
+import { antelacionLegible, repeticionLegible } from '@shared/services/contenido/agenda';
 import type {
   Dato,
   Descripcion,
@@ -16,6 +17,9 @@ import type {
 } from '@shared/services/contenido/describirContenido';
 import { referenciaLegible } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
+
+/** Más días seguidos no los lee nadie. */
+const DIAS_A_LA_VISTA = 5;
 
 /** «Categoría: Familia», en el idioma de la persona. */
 export function textoDelDato(t: TFunction, idioma: string, { campo, valor }: Dato): string {
@@ -39,6 +43,19 @@ function valorLegible(t: TFunction, idioma: string, valor: ValorVisible): string
         : valor.dias.map(escrituraDelCalendario(idioma).diaDeLaSemana).join(', ');
     case 'pasajes':
       return valor.pasajes.map((uno) => referenciaLegible(t, uno)).join(', ');
+    case 'fechas': {
+      // Los últimos: son los que se acaban de tocar.
+      const escritos = valor.dias
+        .slice(-DIAS_A_LA_VISTA)
+        .map((dia) => fechaLegible(dia, idioma))
+        .join(' · ');
+      const mas = valor.dias.length - DIAS_A_LA_VISTA;
+      return mas > 0 ? t('contenido.yMas', { count: mas, escritos }) : escritos;
+    }
+    case 'repeticion':
+      return repeticionLegible(t, idioma, valor.repeticion, valor.fecha);
+    case 'antelacion':
+      return antelacionLegible(t, valor.minutos);
     case 'clave':
       return t(valor.clave, { defaultValue: valor.siFalta });
   }

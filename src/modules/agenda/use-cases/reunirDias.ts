@@ -1,0 +1,246 @@
+// Qué hay cada día, de todos los sitios donde se apuntan cosas con fecha.
+//
+// Nada se copia a la agenda: un hábito sigue siendo un hábito y se cambia en Hábitos. Aquí
+// solo se mira qué día cae cada cosa y se pone junto.
+//
+// **Lo que ya pasó no señala a nadie.** De los días anteriores se enseña lo que hubo y lo
+// que se hizo; no los hábitos que no se marcaron ni las oraciones que tocaban
+// (invariante 12). Una tarea sin hacer sí sigue en su día, porque ahí la puso alguien y ahí
+// la buscará.
+import type { Habito } from '@modules/habitos/models/habito';
+import { habitosDeHoy } from '@modules/habitos/use-cases/habitosDeHoy';
+import type { Evento } from '@modules/iglesia/models/iglesia';
+import type { Peticion } from '@modules/oracion/models/peticion';
+import type { AccionSermon } from '@modules/sermones/models/sermon';
+import { diaDeLaSemanaDe, moverDia } from '@shared/i18n/calendario';
+import { diaDe } from '@shared/i18n/fechas';
+import { aHora } from '@shared/services/notificaciones/programacion';
+
+import { diasDeMas, estaHecha, seRepite, serieDe, type Apunte } from '../models/apunte';
+import { claveDe, type Renglon } from '../models/renglon';
+import { diasEnQueCae, diasEntre, proximaVez } from '../models/repeticion';
+
+export interface LoQueHay {
+  readonly apuntes: readonly Apunte[];
+  readonly habitos?: readonly Habito[];
+  /** De cada hábito, los días que se ha hecho. Del que falte no se sabe todavía. */
+  readonly cumplidos?: ReadonlyMap<string, readonly string[]>;
+  readonly peticiones?: readonly Peticion[];
+  readonly acciones?: readonly AccionSermon[];
+  readonly eventos?: readonly Evento[];
+}
+
+export interface Entre {
+  readonly desde: string;
+  readonly hasta: string;
+  readonly hoy: string;
+}
+
+/** Lo que cae cada día, en orden. Un día sin nada no está. */
+export function reunirDias(hay: LoQueHay, entre: Entre): ReadonlyMap<string, readonly Renglon[]> {
+  const dias = new Map<string, Renglon[]>();
+  const poner = (dia: string, renglon: Renglon): void => {
+    if (dia < entre.desde || dia > entre.hasta) return;
+    const suyos = dias.get(dia);
+    if (suyos === undefined) dias.set(dia, [renglon]);
+    else suyos.push(renglon);
+  };
+
+  for (const apunte of hay.apuntes) ponerApunte(apunte, entre, poner);
+  for (const evento of hay.eventos ?? []) ponerEvento(evento, poner);
+  for (const accion of hay.acciones ?? []) {
+    if (accion.fechaLimite !== null) poner(accion.fechaLimite, deAccion(accion));
+  }
+  const habitos = hay.habitos ?? [];
+  const peticiones = hay.peticiones ?? [];
+  if (habitos.length > 0 || peticiones.length > 0) {
+    for (let dia = entre.desde; dia <= entre.hasta; dia = moverDia(dia, 1)) {
+      for (const habito of habitosDeHoy(habitos, dia)) {
+        const hechos = hay.cumplidos?.get(habito.id);
+        // Hasta saber si ya está hecho no se enseña: marcarlo entonces lo desmarcaría.
+        if (hechos === undefined) continue;
+        const hecho = hechos.includes(dia);
+        if (dia < entre.hoy && !hecho) continue;
+        // Lo de mañana todavía no se puede marcar.
+        poner(dia, deHabito(habito, dia, dia > entre.hoy ? null : hecho));
+      }
+      for (const peticion of peticiones) {
+        if (dia >= entre.hoy && avisaEse(peticion, dia)) poner(dia, dePeticion(peticion, dia));
+      }
+    }
+  }
+
+  for (const suyos of dias.values()) suyos.sort(porHora);
+  return dias;
+}
+
+export interface Tareas {
+  /** Las que se quedaron sin hacer su día. Siguen estando, sin más. */
+  readonly deAntes: readonly Renglon[];
+  readonly porVenir: readonly Renglon[];
+  readonly sinDia: readonly Renglon[];
+  /** Con la última primero. */
+  readonly hechas: readonly Renglon[];
+}
+
+/** Todo lo que hay por hacer. De lo que se repite, solo la próxima vez. */
+export function reunirTareas({ apuntes, acciones = [] }: LoQueHay, hoy: string): Tareas {
+  const hechas: { readonly cuando: string; readonly renglon: Renglon }[] = [];
+  const porHacer: Renglon[] = [];
+
+  for (const apunte of apuntes) {
+    if (apunte.clase !== 'tarea') continue;
+    if (!seRepite(apunte)) {
+      const renglon = deApunte(apunte, apunte.fecha ?? '');
+      if (apunte.completadaEn === null) porHacer.push(renglon);
+      else hechas.push({ cuando: apunte.completadaEn, renglon });
+      continue;
+    }
+    const saltadas = [...apunte.saltadas, ...apunte.hechas];
+    const dia = proximaVez({ ...serieDe(apunte), saltadas }, hoy);
+    if (dia !== null) porHacer.push(deApunte(apunte, dia));
+  }
+  for (const accion of acciones) {
+    if (accion.completadaEn === null) porHacer.push(deAccion(accion));
+    else hechas.push({ cuando: accion.completadaEn, renglon: deAccion(accion) });
+  }
+
+  const enOrden = porHacer.sort((a, b) => a.dia.localeCompare(b.dia) || porHora(a, b));
+  return {
+    deAntes: enOrden.filter(({ dia }) => dia !== '' && dia < hoy),
+    porVenir: enOrden.filter(({ dia }) => dia >= hoy),
+    sinDia: enOrden.filter(({ dia }) => dia === ''),
+    hechas: hechas.sort((a, b) => b.cuando.localeCompare(a.cuando)).map(({ renglon }) => renglon),
+  };
+}
+
+/** Lo próximo que tiene hora de aquí a que acabe el día. */
+export function loSiguiente(deHoy: readonly Renglon[], ahora: string): Renglon | null {
+  const conHora = deHoy.filter(({ hora, hecho }) => hora !== null && hecho !== true);
+  return conHora.find(({ hora }) => (hora ?? '') >= ahora) ?? null;
+}
+
+const HORAS_DEL_DIA = 24;
+
+/** Lo que es todo el día, antes. Lo que está por hacer sin hora, después. */
+const turno = ({ hora, de }: Renglon): string =>
+  hora ?? (de === 'cita' || de === 'iglesia' ? '' : `${HORAS_DEL_DIA}`);
+
+const porHora = (uno: Renglon, otro: Renglon): number =>
+  turno(uno).localeCompare(turno(otro)) ||
+  uno.titulo.localeCompare(otro.titulo) ||
+  claveDe(uno).localeCompare(claveDe(otro));
+
+type Poner = (dia: string, renglon: Renglon) => void;
+
+/** Pone algo en cada uno de sus días. A media mañana no se vuelve a empezar. */
+function ponerSeguidos(renglon: Renglon, mas: number, poner: Poner): void {
+  if (mas === 0) {
+    poner(renglon.dia, renglon);
+    return;
+  }
+  for (let cual = 0; cual <= mas; cual += 1) {
+    poner(moverDia(renglon.dia, cual), {
+      ...renglon,
+      hora: cual === 0 ? renglon.hora : null,
+      horaFin: cual === mas ? renglon.horaFin : null,
+      tramo: { cual: cual + 1, de: mas + 1 },
+    });
+  }
+}
+
+/** De diez de la noche a dos de la mañana es una noche, y no cosa de dos días. */
+const esUnaNoche = (mas: number, hora: string | null, horaFin: string | null): boolean =>
+  mas === 1 && hora !== null && horaFin !== null && horaFin < hora;
+
+function ponerApunte(apunte: Apunte, { desde, hasta }: Entre, poner: Poner): void {
+  const mas = diasDeMas(apunte);
+  const seguidos = esUnaNoche(mas, apunte.hora, apunte.horaFin) ? 0 : mas;
+  // Lo que empezó antes puede seguir hoy.
+  for (const dia of diasEnQueCae(serieDe(apunte), moverDia(desde, -seguidos), hasta)) {
+    ponerSeguidos(deApunte(apunte, dia), seguidos, poner);
+  }
+}
+
+const deApunte = (apunte: Apunte, dia: string): Renglon => ({
+  de: apunte.clase,
+  id: apunte.id,
+  dia,
+  titulo: apunte.titulo,
+  hora: apunte.hora,
+  horaFin: apunte.horaFin,
+  lugar: apunte.lugar,
+  hecho: apunte.clase === 'tarea' ? estaHecha({ apunte, dia }) : null,
+  tramo: null,
+});
+
+const deHabito = (habito: Habito, dia: string, hecho: boolean | null): Renglon => ({
+  de: 'habito',
+  id: habito.id,
+  dia,
+  titulo: habito.titulo,
+  hora: habito.recordatorioActivo ? habito.horaRecordatorio : null,
+  horaFin: null,
+  lugar: '',
+  hecho,
+  tramo: null,
+});
+
+/** ¿Pidió que se le recordara ese día? */
+function avisaEse({ aviso, estado, creadaEn }: Peticion, dia: string): boolean {
+  if (aviso === null || estado !== 'active' || dia < diaDe(creadaEn)) return false;
+  if (aviso.fecha !== null) return aviso.fecha === dia;
+  return aviso.dias.length === 0 || aviso.dias.includes(diaDeLaSemanaDe(dia));
+}
+
+const dePeticion = (peticion: Peticion, dia: string): Renglon => ({
+  de: 'oracion',
+  id: peticion.id,
+  dia,
+  titulo: peticion.titulo,
+  hora: peticion.aviso?.hora ?? null,
+  horaFin: null,
+  lugar: '',
+  hecho: null,
+  tramo: null,
+});
+
+const deAccion = (accion: AccionSermon): Renglon => ({
+  de: 'sermon',
+  id: accion.id,
+  dia: accion.fechaLimite ?? '',
+  titulo: accion.texto,
+  hora: null,
+  horaFin: null,
+  lugar: '',
+  hecho: accion.completadaEn !== null,
+  tramo: null,
+});
+
+/** La hora de un instante donde esté el teléfono. */
+const horaDe = (instante: string): string => {
+  const cuando = new Date(instante);
+  return aHora(cuando.getHours() * 60 + cuando.getMinutes());
+};
+
+function ponerEvento(evento: Evento, poner: Poner): void {
+  const dia = diaDe(evento.comienzaEn);
+  const hora = horaDe(evento.comienzaEn);
+  const horaFin = evento.terminaEn === null ? null : horaDe(evento.terminaEn);
+  const mas = evento.terminaEn === null ? 0 : Math.max(0, diasEntre(dia, diaDe(evento.terminaEn)));
+  ponerSeguidos(
+    {
+      de: 'iglesia',
+      id: evento.id,
+      dia,
+      titulo: evento.titulo,
+      hora,
+      horaFin: horaFin === hora && mas === 0 ? null : horaFin,
+      lugar: evento.lugar ?? '',
+      hecho: null,
+      tramo: null,
+    },
+    esUnaNoche(mas, hora, horaFin) ? 0 : mas,
+    poner,
+  );
+}

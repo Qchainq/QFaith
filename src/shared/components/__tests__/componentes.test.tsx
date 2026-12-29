@@ -898,6 +898,7 @@ describe('ContenidoDescrito', () => {
           referencia: { libro: 'PSA', capitulo: 23, versiculoInicio: 1, versiculoFin: 3 },
           identidad: null,
           datos: [],
+          escritos: [],
           enlazado: null,
           protegida: false,
         }}

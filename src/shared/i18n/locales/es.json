@@ -43,7 +43,8 @@
       "reading_progress": "Seguir con lo que escribías del plan",
       "spiritual_pulses": "Seguir con el pulso espiritual",
       "habits": "Seguir con el hábito",
-      "sermon_actions": "Seguir con lo que te proponías"
+      "sermon_actions": "Seguir con lo que te proponías",
+      "agenda_items": "Seguir con lo de la agenda"
     },
     "recuperado": "Esto es lo que estabas escribiendo. Todavía no está guardado.",
     "cambiado": "Esto es lo que estabas escribiendo, pero lo que ya tenías guardado ha cambiado después. Si guardas, se queda lo que ves aquí. Si sales sin guardar, se queda lo otro.",
@@ -91,7 +92,7 @@
     "campo": "Qué quieres encontrar",
     "ejemplo": "Una palabra o Juan 3:16",
     "borrar": "Borrar lo escrito",
-    "queSeBusca": "Busca en tu diario, tus oraciones, tu memorial, tus notas, tus sermones y tus planes. También puedes ir a un pasaje de la Biblia.",
+    "queSeBusca": "Busca en tu agenda, tu diario, tus oraciones, tu memorial, tus notas, tus sermones y tus planes. También puedes ir a un pasaje de la Biblia.",
     "privacidad": "Se busca dentro de este teléfono. Lo que guardas en el Arca no sale aquí.",
     "pasajes": "Ir al pasaje",
     "preparando": "Abriendo lo que has escrito…",
@@ -99,6 +100,7 @@
     "encontrado_other": "{{count}} resultados",
     "nada": "No hay nada tuyo con esas palabras. Prueba con menos, o solo con el principio.",
     "grupos": {
+      "agenda": "Agenda",
       "diario": "Diario",
       "oracion": "Oraciones",
       "memorial": "Memorial",
@@ -1479,7 +1481,8 @@
       "spiritual_pulses": "Pulso espiritual",
       "user_reading_plans": "Plan de lectura",
       "reading_progress": "Día de un plan",
-      "private_media": "Archivo"
+      "private_media": "Archivo",
+      "agenda_items": "Apunte de la agenda"
     },
     "campos": {
       "entry_type": "Tipo",
@@ -1512,7 +1515,17 @@
       "day_number": "Día",
       "mime_type": "Tipo",
       "pasajes": "Pasajes",
-      "sermon": "Sermón"
+      "sermon": "Sermón",
+      "clase": "Tipo",
+      "fecha": "Día",
+      "hora": "Hora",
+      "fechaFin": "Acaba el",
+      "horaFin": "Acaba a las",
+      "lugar": "Lugar",
+      "repeticion": "Se repite",
+      "aviso": "Aviso",
+      "saltadas": "Días quitados",
+      "hechas": "Hecha los días"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "De «{{titulo}}»",
@@ -1522,7 +1535,8 @@
     "unSermon": "Uno de tu iglesia",
     "unaNota": "Una nota tuya",
     "protegida": "Protegida con el Arca",
-    "ilegible": "Este dispositivo no puede abrirlo."
+    "ilegible": "Este dispositivo no puede abrirlo.",
+    "yMas": "{{escritos}} y {{count}} más"
   },
   "porDecidir": {
     "titulo": "Cambios por decidir",
@@ -1673,5 +1687,55 @@
       "sinCopiar": "No hemos podido copiarla."
     },
     "version": "Agenda de Líder {{version}} · {{sistema}}"
+  },
+  "repeticion": {
+    "dia_one": "Cada día",
+    "dia_other": "Cada {{count}} días",
+    "semana_one": "Cada semana",
+    "semana_other": "Cada {{count}} semanas",
+    "mes_one": "Cada mes",
+    "mes_other": "Cada {{count}} meses",
+    "ano_one": "Cada año",
+    "ano_other": "Cada {{count}} años",
+    "cadaUno": "Cada {{dia}}",
+    "laborables": "de lunes a viernes",
+    "elDia": "el día {{numero}}",
+    "orden": {
+      "1": "el primer {{dia}}",
+      "2": "el segundo {{dia}}",
+      "3": "el tercer {{dia}}",
+      "4": "el cuarto {{dia}}",
+      "5": "el último {{dia}}"
+    },
+    "conDetalle": "{{cada}}, {{detalle}}",
+    "hasta": "{{repeticion}}, hasta el {{fecha}}",
+    "y": "{{antes}} y {{ultimo}}",
+    "soloLaborables": "De lunes a viernes"
+  },
+  "antelacion": {
+    "nada": "Al empezar",
+    "minutos_one": "{{count}} minuto antes",
+    "minutos_other": "{{count}} minutos antes",
+    "horas_one": "{{count}} hora antes",
+    "horas_other": "{{count}} horas antes",
+    "dias_one": "{{count}} día antes",
+    "dias_other": "{{count}} días antes",
+    "semanas_one": "{{count}} semana antes",
+    "semanas_other": "{{count}} semanas antes"
+  },
+  "agenda": {
+    "clases": {
+      "cita": "Cita",
+      "tarea": "Tarea"
+    },
+    "errores": {
+      "sinTitulo": "Escribe qué quieres apuntar.",
+      "tituloLargo": "El título es demasiado largo. Puedes poner el resto en las notas.",
+      "lugarLargo": "El lugar es demasiado largo. Puedes poner el resto en las notas.",
+      "notasLargas": "Las notas son demasiado largas.",
+      "sinDia": "Elige qué día es la cita.",
+      "acabaAntes": "Acaba antes de empezar. Revisa los días.",
+      "repiteAntes": "Dejaría de repetirse antes de empezar. Revisa hasta cuándo se repite."
+    }
   }
 }

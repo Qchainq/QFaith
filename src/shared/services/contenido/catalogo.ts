@@ -26,6 +26,7 @@ export const DOMINIO_POR_TIPO = {
   user_reading_plans: 'planes',
   reading_progress: 'planes',
   private_media: 'medios',
+  agenda_items: 'agenda',
 } as const satisfies Readonly<Record<string, DominioCifrado>>;
 
 export type TipoContenido = keyof typeof DOMINIO_POR_TIPO;

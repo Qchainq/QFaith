@@ -53,6 +53,13 @@ const huellaDe = ({ sobre, actualizadoEn }: RegistroLocal): string =>
 
 const texto = (valor: unknown): string | null => (typeof valor === 'string' ? valor : null);
 
+/** Un dato que va dentro de lo cifrado: el día de una cita, o dónde es. */
+function datoDe({ datos }: Descripcion, campo: string): string | null {
+  const valor = datos.find((dato) => dato.campo === campo)?.valor;
+  if (valor?.clase === 'fecha') return valor.dia;
+  return valor?.clase === 'literal' ? valor.texto : null;
+}
+
 /** Lo que no se busca aunque esté: ni siquiera se abre. */
 const fuera = ({ metadatos }: RegistroLocal): boolean =>
   // En el Arca se guarda para que no aparezca al buscar otra cosa.
@@ -60,7 +67,11 @@ const fuera = ({ metadatos }: RegistroLocal): boolean =>
 
 function abrir(llave: LlaveDeContenido, tipo: TipoContenido, registro: RegistroLocal): Abierto {
   const contenido = describirContenido(llave, { ...registro, tipo });
-  const textos = [contenido.texto, contenido.lista.join(' · ')].filter((uno) => uno !== '');
+  const textos = [
+    contenido.texto,
+    contenido.lista.join(' · '),
+    datoDe(contenido, 'lugar') ?? '',
+  ].filter((uno) => uno !== '');
   const todo = [contenido.titulo, ...textos].join('\n');
   return {
     huella: huellaDe(registro),
@@ -75,6 +86,7 @@ function abrir(llave: LlaveDeContenido, tipo: TipoContenido, registro: RegistroL
 function destinoDe(tipo: TipoContenido, { registro, contenido }: Abierto): Destino | null {
   const { id, metadatos } = registro;
   switch (tipo) {
+    case 'agenda_items':
     case 'journal_entries':
     case 'prayers':
     case 'memorials':
@@ -109,8 +121,11 @@ function destinoDe(tipo: TipoContenido, { registro, contenido }: Abierto): Desti
   }
 }
 
-function fechaDe(tipo: TipoContenido, { metadatos, creadoEn }: RegistroLocal): string | null {
+function fechaDe(tipo: TipoContenido, { registro, contenido }: Abierto): string | null {
+  const { metadatos, creadoEn } = registro;
   switch (tipo) {
+    case 'agenda_items':
+      return datoDe(contenido, 'fecha');
     case 'journal_entries':
       return texto(metadatos.entry_date) ?? creadoEn;
     case 'memorials':
@@ -150,7 +165,7 @@ function aDocumento(
     // Un avance es parte de su petición: se escribe y se lee en ella.
     textos: [...abierto.textos, ...avances.flatMap(({ textos }) => textos)],
     temas: abierto.temas,
-    fecha: fechaDe(tipo, abierto.registro),
+    fecha: fechaDe(tipo, abierto),
     palabras: [abierto, ...avances].map(({ palabras }) => palabras).join(''),
     destino,
   };

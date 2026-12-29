@@ -10,6 +10,7 @@
 //   2. **Que no salga ninguna clave.** Alguien puede compartir su exportación
 //      pensando que es «solo mi diario»; si llevara la clave dentro estaría
 //      entregando también todo lo que suba en el futuro.
+import { TIPO_AGENDA } from '@modules/agenda/repositories/repositorioAgenda';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import { DOMINIO_POR_TIPO, TIPOS_DE_CONTENIDO } from '@shared/services/contenido/catalogo';
 import {
@@ -138,6 +139,7 @@ describe('cobertura de módulos', () => {
       TIPO_INSCRIPCION,
       TIPO_PROGRESO,
       TIPO_ARCHIVO,
+      TIPO_AGENDA,
     ];
     const exportables = new Set<string>(TIPOS_DE_CONTENIDO);
 
@@ -174,6 +176,7 @@ describe('cobertura de módulos', () => {
       TIPO_INSCRIPCION,
       TIPO_PROGRESO,
       TIPO_ARCHIVO,
+      TIPO_AGENDA,
     ]);
 
     const sobrantes = TIPOS_DE_CONTENIDO.filter((tipo) => !tiposReales.has(tipo));

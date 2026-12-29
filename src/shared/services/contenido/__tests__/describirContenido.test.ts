@@ -90,6 +90,64 @@ describe('cuándo suena el recordatorio', () => {
   });
 });
 
+describe('un apunte de la agenda', () => {
+  const reunion = {
+    clase: 'cita',
+    titulo: 'Reunión',
+    fecha: '2026-12-30',
+    hora: '19:00',
+    lugar: 'Salón',
+    personas: ['Ana'],
+    notas: 'Presupuesto',
+    aviso: 60,
+    repeticion: { cada: 'semana', intervalo: 1, dias: [], orden: null, hasta: null },
+    saltadas: ['2027-01-06'],
+  };
+  const datosDe = (contenido: unknown) =>
+    Object.fromEntries(
+      describir('agenda_items', contenido).datos.map(({ campo, valor }) => [campo, valor]),
+    );
+
+  it('enseña el día, la hora y lo demás, aunque vaya todo dentro', () => {
+    expect(describir('agenda_items', reunion)).toMatchObject({
+      titulo: 'Reunión',
+      texto: 'Presupuesto',
+      lista: ['Ana'],
+    });
+    expect(datosDe(reunion)).toEqual({
+      clase: { clase: 'clave', clave: 'agenda.clases.cita', siFalta: 'cita' },
+      fecha: { clase: 'fecha', dia: '2026-12-30' },
+      hora: { clase: 'literal', texto: '19:00' },
+      fechaFin: { clase: 'vacio' },
+      horaFin: { clase: 'vacio' },
+      lugar: { clase: 'literal', texto: 'Salón' },
+      repeticion: { clase: 'repeticion', repeticion: reunion.repeticion, fecha: '2026-12-30' },
+      aviso: { clase: 'antelacion', minutos: 60 },
+      saltadas: { clase: 'fechas', dias: ['2027-01-06'] },
+      hechas: { clase: 'vacio' },
+      completed_at: { clase: 'vacio' },
+    });
+  });
+
+  it('cada dato tiene su texto, y lo que no se entiende no estorba', () => {
+    const raro = datosDe({ ...reunion, hora: 'tarde', aviso: -3, repeticion: { cada: 'siglo' } });
+    expect(raro.hora).toEqual({ clase: 'vacio' });
+    expect(raro.aviso).toEqual({ clase: 'vacio' });
+    expect(raro.repeticion).toEqual({ clase: 'vacio' });
+    Object.keys(raro).forEach((campo) => expect(es.contenido.campos).toHaveProperty(campo));
+  });
+
+  it('lo que no se abre no dice nada de sí mismo', () => {
+    const { escritos } = describirContenido(llave, {
+      tipo: 'agenda_items',
+      id: 'otro',
+      sobre: cerrar('agenda_items', reunion),
+      metadatos: {},
+    });
+    expect(escritos).toEqual([]);
+  });
+});
+
 describe('describir', () => {
   it('una petición: título, texto, personas y datos legibles', () => {
     const descripcion = describir(

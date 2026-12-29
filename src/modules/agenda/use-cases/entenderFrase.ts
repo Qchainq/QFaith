@@ -1,0 +1,283 @@
+// «Café con Marta mañana a las 5»: qué es, cuándo y con quién.
+//
+// Se entiende aquí, en el teléfono, con reglas escritas. Ni sale de él ni pasa por la IA:
+// apuntar una cita no puede depender de tener conexión ni enseñarle a nadie con quién se
+// queda. A cambio no lo entiende todo, y por eso lo entendido siempre se enseña antes de
+// guardarlo y se puede cambiar.
+import { mesDe, moverDia, moverMes } from '@shared/i18n/calendario';
+import type { Repeticion } from '@shared/services/contenido/agenda';
+import { aHora } from '@shared/services/notificaciones/programacion';
+
+import type { Clase } from '../models/apunte';
+import { porOrden, proximaVez } from '../models/repeticion';
+import type { Franja, Hallazgo, HoraDicha, Lengua, Repite } from './frases/comun';
+import { EN } from './frases/en';
+import { ES } from './frases/es';
+
+const LENGUAS: Readonly<Record<string, Lengua>> = { es: ES, en: EN };
+
+export interface CuandoSeEscribe {
+  readonly idioma: string;
+  readonly hoy: string;
+  /** Los minutos que han pasado de hoy. */
+  readonly ahora: number;
+  /** El día que se está mirando, que es el que vale si no se dice otro. */
+  readonly dia: string;
+}
+
+/** Lo que se ha entendido. Lo que no se ha dicho es `null`. */
+export interface Entendido {
+  readonly titulo: string;
+  readonly clase: Clase | null;
+  readonly fecha: string | null;
+  readonly fechaFin: string | null;
+  readonly hora: string | null;
+  readonly horaFin: string | null;
+  readonly personas: readonly string[];
+  readonly repeticion: Repeticion | null;
+  readonly aviso: number | null;
+}
+
+const UN_DIA = 1440;
+const MEDIO_DIA = 720;
+/** Donde había algo que ya se ha entendido. */
+const HUECO = '\n';
+
+/** Sin tildes ni mayúsculas, y del mismo largo. */
+const aplanar = (frase: string): string =>
+  [...frase]
+    .map((letra) => {
+      const [plana = letra] = letra.normalize('NFD').toLowerCase();
+      return plana.length === letra.length ? plana : letra;
+    })
+    .join('');
+
+export function entenderFrase(escrita: string, cuando: CuandoSeEscribe): Entendido {
+  const frase = escrita.normalize('NFC');
+  const lengua = LENGUAS[cuando.idioma.slice(0, 2)] ?? ES;
+  const plana = aplanar(frase);
+  const { hallado, resto } = reconocer(plana, lengua, cuando.hoy);
+
+  const titulo = loQueQueda(frase, resto, lengua);
+  const personas = personasEn(frase, resto, lengua);
+  const pistas = resto.replace(/\n+/g, ' ');
+
+  // «En dos horas» ya es un día y una hora.
+  const pronto =
+    hallado.dentroDe === undefined ? null : cuando.ahora + Math.round(hallado.dentroDe);
+  const dicha = pronto === null ? hallado.fecha : moverDia(cuando.hoy, Math.floor(pronto / UN_DIA));
+
+  const repite =
+    hallado.repite ??
+    (hallado.fecha !== undefined && lengua.anual.test(plana) ? { cada: 'ano' as const } : null);
+  const repeticion = repite === null ? null : aRepeticion(repite, hallado.hasta ?? null);
+
+  const desde = primeraVez(dicha ?? cuando.dia, repite, repeticion);
+  // Lo que se repite no es solo hoy: que ya hayan pasado las nueve no lo hace nocturno.
+  const soloHoy = desde === cuando.hoy && repite === null;
+  const horas =
+    pronto === null
+      ? lasHoras(hallado, lengua, pistas, soloHoy ? cuando.ahora : null)
+      : { empieza: pronto % UN_DIA, acaba: null };
+
+  // Sin nada que repetir, «hasta el 30» es cuándo acaba.
+  const fechaFin = hallado.fechaFin ?? (repite === null ? hallado.hasta : undefined) ?? null;
+  let fecha = dicha === undefined && repite === null && fechaFin === null ? null : desde;
+  if (horas !== null && dicha === undefined && desde === cuando.hoy) {
+    // «A las cinco», dicho a las seis, es mañana.
+    if (horas.empieza % UN_DIA <= cuando.ahora && horas.empieza < UN_DIA) {
+      fecha = primeraVez(moverDia(desde, 1), repite, repeticion);
+    }
+  }
+  if (horas !== null && horas.empieza >= UN_DIA) fecha = moverDia(fecha ?? desde, 1);
+
+  return {
+    titulo: titulo === '' ? frase.trim() : titulo,
+    clase: queEs(hallado, resto, lengua),
+    fecha,
+    fechaFin,
+    hora: horas === null ? null : aHora(horas.empieza % UN_DIA),
+    horaFin: horas === null || horas.acaba === null ? null : aHora(horas.acaba % UN_DIA),
+    personas,
+    repeticion,
+    aviso: hallado.aviso ?? null,
+  };
+}
+
+/** Pasa los temas uno a uno. Lo que uno reconoce ya no lo ve el siguiente. */
+function reconocer(
+  plana: string,
+  lengua: Lengua,
+  hoy: string,
+): { readonly hallado: Hallazgo; readonly resto: string } {
+  let resto = plana;
+  let hallado: Hallazgo = {};
+  for (const tema of lengua.temas) {
+    buscar: for (const { patron, leer } of tema) {
+      for (const encontrado of resto.matchAll(patron)) {
+        const [entero, ...grupos] = encontrado;
+        const fin = encontrado.index + entero.length;
+        const leido = leer({
+          grupos: grupos.map((grupo: string | undefined) => grupo ?? ''),
+          entero,
+          despues: resto.slice(fin),
+          hoy,
+        });
+        if (leido === null) continue;
+        // Lo que ya se sabía no se cambia, y lo que no aporta nada se queda en el título.
+        const nuevo = Object.keys(leido).filter((clave) => !(clave in hallado));
+        if (nuevo.length === 0 && Object.keys(leido).length > 0) continue;
+        hallado = { ...leido, ...hallado };
+        resto = resto.slice(0, encontrado.index) + HUECO.repeat(entero.length) + resto.slice(fin);
+        break buscar;
+      }
+    }
+  }
+  return { hallado, resto };
+}
+
+/** La frase sin lo entendido, y sin lo que se quedaría colgando a su lado. */
+function loQueQueda(frase: string, resto: string, { colgante }: Lengua): string {
+  const trozos: string[] = [];
+  let trozo = '';
+  for (let i = 0; i < frase.length; i += 1) {
+    if (resto[i] !== HUECO) trozo += frase[i];
+    else if (resto[i - 1] !== HUECO) {
+      trozos.push(trozo);
+      trozo = '';
+    }
+  }
+  const limpios = trozos.map((uno) => {
+    // Solo los que tienen un hueco detrás: «¿Quién va a?» se escribe así.
+    let limpio = sinBordes(uno);
+    while (colgante.test(limpio)) limpio = sinBordes(limpio.replace(colgante, ''));
+    return limpio;
+  });
+  const titulo = [...limpios, sinBordes(trozo)]
+    .filter((uno) => uno !== '')
+    .join(' ')
+    .replace(/\s+/g, ' ');
+  return titulo.charAt(0).toLocaleUpperCase() + titulo.slice(1);
+}
+
+const sinBordes = (texto: string): string => texto.replace(/^[\s,;:.–—-]+|[\s,;:–—-]+$/g, '');
+
+function personasEn(frase: string, resto: string, lengua: Lengua): readonly string[] {
+  const aLaVista = frase
+    .split('')
+    .map((letra, i) => (resto[i] === HUECO ? HUECO : letra))
+    .join('');
+  const nombres = lengua.conQuien.exec(aLaVista)?.[1];
+  return nombres === undefined ? [] : [...new Set(nombres.split(lengua.entreNombres))];
+}
+
+function queEs(hallado: Hallazgo, resto: string, lengua: Lengua): Clase | null {
+  if (hallado.esTarea === true) return 'tarea';
+  // Lo que acaba, dura: se está en ello.
+  if (hallado.acaba !== undefined || hallado.dura !== undefined) return 'cita';
+  const primera = /[a-z]+/.exec(resto.replace(/\n+/g, ' '))?.[0] ?? '';
+  if (lengua.seHace(primera)) return 'tarea';
+  return hallado.empieza === undefined && hallado.dentroDe === undefined ? null : 'cita';
+}
+
+const aRepeticion = (
+  { cada, intervalo = 1, dias = [], orden }: Repite,
+  hasta: string | null,
+): Repeticion => ({ cada, intervalo, dias: [...dias], orden: orden?.cual ?? null, hasta });
+
+/** El primer día en que cae, de uno en adelante. */
+function primeraVez(desde: string, repite: Repite | null, repeticion: Repeticion | null): string {
+  if (repite === null || repeticion === null) return desde;
+  if (repite.orden !== undefined) {
+    const { dia, cual } = repite.orden;
+    const deEste = porOrden(mesDe(desde), dia, cual);
+    return deEste >= desde ? deEste : porOrden(moverMes(mesDe(desde), 1), dia, cual);
+  }
+  const seguida = { ...repeticion, intervalo: 1, hasta: null };
+  return proximaVez({ fecha: desde, repeticion: seguida, saltadas: [] }, desde) ?? desde;
+}
+
+/** A qué hora se supone que es, si solo se ha dicho qué parte del día. */
+const POR_FRANJA: Readonly<Partial<Record<Franja, number>>> = {
+  madrugada: 5 * 60,
+  manana: 9 * 60,
+  tarde: 16 * 60,
+  noche: 20 * 60,
+};
+
+/** De las dos horas que puede ser, la que dice la parte del día. Más de un día es medianoche. */
+function conFranja(hora: number, franja: Franja): number {
+  switch (franja) {
+    case 'am':
+    case 'madrugada':
+      return hora % 12;
+    case 'pm':
+      return (hora % 12) + 12;
+    case 'manana':
+      return hora;
+    case 'mediodia':
+    case 'tarde':
+      return hora === 12 ? 12 : (hora % 12) + 12;
+    case 'noche':
+      if (hora === 12) return 24;
+      return hora <= 4 ? hora : (hora % 12) + 12;
+  }
+}
+
+/** En minutos desde que empieza el día. `ahora` solo si es para hoy. */
+function lasHoras(
+  { empieza, acaba, dura, franja }: Hallazgo,
+  { deManana, deTarde }: Lengua,
+  pistas: string,
+  ahora: number | null,
+): { readonly empieza: number; readonly acaba: number | null } | null {
+  if (empieza === undefined) {
+    const supuesta = franja === undefined ? undefined : POR_FRANJA[franja];
+    return supuesta === undefined ? null : { empieza: supuesta, acaba: null };
+  }
+  const enMinutos = (dicha: HoraDicha, hora: number): number => hora * 60 + dicha.minuto;
+
+  const fin =
+    acaba === undefined
+      ? null
+      : acaba.exacta || acaba.franja === null
+        ? null
+        : enMinutos(acaba, conFranja(acaba.hora, acaba.franja));
+
+  const inicio = ((): number => {
+    if (empieza.exacta) return enMinutos(empieza, empieza.hora);
+    const suya = empieza.franja ?? franja;
+    if (suya !== undefined && suya !== null)
+      return enMinutos(empieza, conFranja(empieza.hora, suya));
+    if (acaba !== undefined && acaba.franja !== null && fin !== null) {
+      // «De 5 a 7 de la tarde»: la tarde es de las dos. «De 11 a 1 de la tarde», no.
+      const comoElFin = enMinutos(empieza, conFranja(empieza.hora, acaba.franja));
+      return comoElFin < fin ? comoElFin : enMinutos(empieza, empieza.hora);
+    }
+    if (empieza.hora === 12) return enMinutos(empieza, 12);
+    const temprano = enMinutos(empieza, empieza.hora);
+    const [una, otra] =
+      !deTarde.test(pistas) && (deManana.test(pistas) || empieza.hora >= 8)
+        ? [temprano, temprano + MEDIO_DIA]
+        : [temprano + MEDIO_DIA, temprano];
+    return ahora !== null && una <= ahora && otra > ahora ? otra : una;
+  })();
+
+  if (acaba === undefined) {
+    return {
+      empieza: inicio,
+      acaba: dura === undefined || dura >= UN_DIA ? null : inicio + Math.round(dura),
+    };
+  }
+  if (fin !== null) return { empieza: inicio, acaba: fin };
+  // Sin decir de cuál se habla, la primera que venga después.
+  const saltos = acaba.exacta ? [0, UN_DIA] : [0, MEDIO_DIA, UN_DIA, UN_DIA + MEDIO_DIA];
+  const cruda = enMinutos(acaba, acaba.hora % 24);
+  return {
+    empieza: inicio,
+    acaba: saltos.map((salto) => cruda + salto).find((uno) => uno > inicio) ?? null,
+  };
+}
+
+/** Los minutos que han pasado del día. */
+export const minutosDe = (fecha: Date): number => fecha.getHours() * 60 + fecha.getMinutes();

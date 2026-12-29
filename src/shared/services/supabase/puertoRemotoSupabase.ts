@@ -53,6 +53,12 @@ interface MapeoEntidad {
    *     comunes describen otra cosa.
    */
   readonly sobre?: 'ninguno' | { readonly enColumna: string };
+  /**
+   * La tabla es posterior a la aplicación: puede que el servidor no la tenga todavía.
+   * Mientras no esté no hay nada que traer de ella, y lo demás se sigue sincronizando.
+   * Lo que se escriba espera en el teléfono.
+   */
+  readonly puedeFaltar?: true;
 }
 
 export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
@@ -192,6 +198,13 @@ export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
       'encryption_version',
     ],
     sobre: { enColumna: 'encrypted_original_name' },
+  },
+  agenda_items: {
+    tabla: 'agenda_items',
+    // Ni el día ni la hora: a qué horas se reúne alguien, y cada cuánto, ya es contar su
+    // vida. Solo cuándo se marcó una tarea.
+    columnasMetadatos: ['completed_at'],
+    puedeFaltar: true,
   },
 };
 
@@ -638,6 +651,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
               `/${mapeo.tabla}?sync_revision=gt.${desdeRevision}` +
               `&select=${seleccion(mapeo)}&order=sync_revision.asc&limit=${limite}`,
           });
+          if (respuesta.estado === 404 && mapeo.puedeFaltar === true) return [];
           if (respuesta.estado >= 400) {
             throw rest.comoError(respuesta, `descargar:${mapeo.tabla}`);
           }

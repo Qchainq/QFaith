@@ -39,6 +39,7 @@ const PUEDEN_SER_DOS: readonly TipoContenido[] = [
   'bible_notes',
   'sermon_notes',
   'sermon_actions',
+  'agenda_items',
 ];
 
 export interface VersionParaElegir {
@@ -71,8 +72,8 @@ export interface Rechazado {
 
 export type PorDecidir = DosVersiones | Rechazado;
 
-const loEscrito = ({ titulo, texto, lista, enlazado }: Descripcion): string =>
-  JSON.stringify([titulo, texto, lista, enlazado]);
+const loEscrito = ({ titulo, texto, lista, escritos, enlazado }: Descripcion): string =>
+  JSON.stringify([titulo, texto, lista, escritos, enlazado]);
 
 const mismoDato = (uno: Dato, otro: Dato | undefined): boolean =>
   JSON.stringify(uno.valor) === JSON.stringify(otro?.valor);

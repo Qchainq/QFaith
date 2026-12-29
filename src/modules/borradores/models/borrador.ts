@@ -17,6 +17,7 @@ export const TIPOS_CON_BORRADOR = [
   'spiritual_pulses',
   'habits',
   'sermon_actions',
+  'agenda_items',
   'ai_messages',
 ] as const satisfies readonly TipoContenido[];
 

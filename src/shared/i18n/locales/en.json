@@ -43,7 +43,8 @@
       "reading_progress": "Continue what you were writing about the plan",
       "spiritual_pulses": "Continue the spiritual pulse",
       "habits": "Continue the habit",
-      "sermon_actions": "Continue what you were setting out to do"
+      "sermon_actions": "Continue what you were setting out to do",
+      "agenda_items": "Continue your calendar item"
     },
     "recuperado": "This is what you were writing. It isn’t saved yet.",
     "cambiado": "This is what you were writing, but what you already had saved has changed since. If you save, what you see here stays. If you leave without saving, the other one stays.",
@@ -91,7 +92,7 @@
     "campo": "What you want to find",
     "ejemplo": "A word or John 3:16",
     "borrar": "Clear the text",
-    "queSeBusca": "Search your journal, your prayers, your memorial, your notes, your sermons and your plans. You can also go to a Bible passage.",
+    "queSeBusca": "Search your calendar, your journal, your prayers, your memorial, your notes, your sermons and your plans. You can also go to a Bible passage.",
     "privacidad": "The search stays on this phone. What you keep in the Ark does not show up here.",
     "pasajes": "Go to the passage",
     "preparando": "Opening what you have written…",
@@ -99,6 +100,7 @@
     "encontrado_other": "{{count}} results",
     "nada": "Nothing of yours has those words. Try fewer words, or just the beginning.",
     "grupos": {
+      "agenda": "Calendar",
       "diario": "Journal",
       "oracion": "Prayers",
       "memorial": "Memorial",
@@ -1479,7 +1481,8 @@
       "spiritual_pulses": "Spiritual pulse",
       "user_reading_plans": "Reading plan",
       "reading_progress": "Reading plan day",
-      "private_media": "File"
+      "private_media": "File",
+      "agenda_items": "Calendar item"
     },
     "campos": {
       "entry_type": "Type",
@@ -1512,7 +1515,17 @@
       "day_number": "Day",
       "mime_type": "Type",
       "pasajes": "Passages",
-      "sermon": "Sermon"
+      "sermon": "Sermon",
+      "clase": "Type",
+      "fecha": "Day",
+      "hora": "Time",
+      "fechaFin": "Ends on",
+      "horaFin": "Ends at",
+      "lugar": "Place",
+      "repeticion": "Repeats",
+      "aviso": "Reminder",
+      "saltadas": "Days removed",
+      "hechas": "Done on"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "From “{{titulo}}”",
@@ -1522,7 +1535,8 @@
     "unSermon": "One from your church",
     "unaNota": "One of your notes",
     "protegida": "Protected with the Ark",
-    "ilegible": "This device can’t open it."
+    "ilegible": "This device can’t open it.",
+    "yMas": "{{escritos}} and {{count}} more"
   },
   "porDecidir": {
     "titulo": "Changes to review",
@@ -1673,5 +1687,55 @@
       "sinCopiar": "We couldn't copy it."
     },
     "version": "Agenda de Líder {{version}} · {{sistema}}"
+  },
+  "repeticion": {
+    "dia_one": "Every day",
+    "dia_other": "Every {{count}} days",
+    "semana_one": "Every week",
+    "semana_other": "Every {{count}} weeks",
+    "mes_one": "Every month",
+    "mes_other": "Every {{count}} months",
+    "ano_one": "Every year",
+    "ano_other": "Every {{count}} years",
+    "cadaUno": "Every {{dia}}",
+    "laborables": "Monday to Friday",
+    "elDia": "on day {{numero}}",
+    "orden": {
+      "1": "on the first {{dia}}",
+      "2": "on the second {{dia}}",
+      "3": "on the third {{dia}}",
+      "4": "on the fourth {{dia}}",
+      "5": "on the last {{dia}}"
+    },
+    "conDetalle": "{{cada}}, {{detalle}}",
+    "hasta": "{{repeticion}}, until {{fecha}}",
+    "y": "{{antes}} and {{ultimo}}",
+    "soloLaborables": "Monday to Friday"
+  },
+  "antelacion": {
+    "nada": "When it starts",
+    "minutos_one": "{{count}} minute before",
+    "minutos_other": "{{count}} minutes before",
+    "horas_one": "{{count}} hour before",
+    "horas_other": "{{count}} hours before",
+    "dias_one": "{{count}} day before",
+    "dias_other": "{{count}} days before",
+    "semanas_one": "{{count}} week before",
+    "semanas_other": "{{count}} weeks before"
+  },
+  "agenda": {
+    "clases": {
+      "cita": "Appointment",
+      "tarea": "Task"
+    },
+    "errores": {
+      "sinTitulo": "Write what you want to add.",
+      "tituloLargo": "The title is too long. You can put the rest in the notes.",
+      "lugarLargo": "The place is too long. You can put the rest in the notes.",
+      "notasLargas": "The notes are too long.",
+      "sinDia": "Choose the day of the appointment.",
+      "acabaAntes": "It ends before it starts. Check the days.",
+      "repiteAntes": "It would stop repeating before it starts. Check until when it repeats."
+    }
   }
 }

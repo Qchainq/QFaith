@@ -84,6 +84,8 @@ export interface EscrituraDelCalendario {
   readonly mesCorto: (mes: number) => string;
   /** «Lunes», de 1 a 7: el 7 es domingo (ISO 8601). */
   readonly diaDeLaSemana: (dia: number) => string;
+  /** Lo mismo en mitad de una frase: «cada lunes». */
+  readonly diaEnFrase: (dia: number) => string;
   /** «L», «M», «X»…, empezando por el que toque. */
   readonly inicialesDeLaSemana: (empieza: number) => readonly string[];
 }
@@ -105,6 +107,7 @@ export function escrituraDelCalendario(idioma: string): EscrituraDelCalendario {
   const mesCorto = escritor({ month: 'short' });
   const diaDeLaSemana = escritor({ weekday: 'long' });
   const inicial = escritor({ weekday: 'narrow' });
+  const enFrase = new Intl.DateTimeFormat(idioma, { weekday: 'long', timeZone: 'UTC' });
 
   return {
     dia: (cual) => dia(new Date(`${cual}T00:00:00.000Z`)),
@@ -113,6 +116,7 @@ export function escrituraDelCalendario(idioma: string): EscrituraDelCalendario {
     mesCorto: (cual) => mesCorto(enUtc(2026, cual)),
     // El 1 de febrero de 2026 es domingo.
     diaDeLaSemana: (cual) => diaDeLaSemana(enUtc(2026, 2, 1 + cual)),
+    diaEnFrase: (cual) => enFrase.format(enUtc(2026, 2, 1 + cual)),
     inicialesDeLaSemana: (empieza) =>
       Array.from({ length: 7 }, (_, i) => inicial(enUtc(2026, 2, 1 + ((empieza + i) % 7)))),
   };

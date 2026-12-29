@@ -1,0 +1,321 @@
+import type { Habito } from '@modules/habitos/models/habito';
+import type { Evento } from '@modules/iglesia/models/iglesia';
+import type { Peticion } from '@modules/oracion/models/peticion';
+import type { AccionSermon } from '@modules/sermones/models/sermon';
+
+import type { Apunte } from '../models/apunte';
+import { claveDe, type Renglon } from '../models/renglon';
+import { loSiguiente, reunirDias, reunirTareas, type LoQueHay } from '../use-cases/reunirDias';
+import { CADA_SEMANA, CITA, TAREA } from './enMemoria';
+
+// Martes.
+const HOY = '2026-12-29';
+
+const apunte = (mas: Partial<Apunte> = {}): Apunte => ({
+  ...CITA,
+  id: 'a1',
+  fecha: HOY,
+  saltadas: [],
+  hechas: [],
+  completadaEn: null,
+  creadoEn: '2026-12-01T00:00:00.000Z',
+  actualizadoEn: '2026-12-01T00:00:00.000Z',
+  ...mas,
+});
+const tarea = (mas: Partial<Apunte> = {}): Apunte => apunte({ ...TAREA, ...mas });
+
+const habito = (mas: Partial<Habito> = {}): Habito => ({
+  id: 'h1',
+  titulo: 'Leer un salmo',
+  descripcion: '',
+  categoria: null,
+  frecuencia: 'daily',
+  configuracion: { dias: [] },
+  fechaInicio: '2026-12-01',
+  fechaFin: null,
+  recordatorioActivo: true,
+  horaRecordatorio: '07:00',
+  activo: true,
+  creadoEn: '2026-12-01T00:00:00.000Z',
+  actualizadoEn: '2026-12-01T00:00:00.000Z',
+  ...mas,
+});
+
+const peticion = (mas: Partial<Peticion> = {}): Peticion => ({
+  id: 'p1',
+  titulo: 'Por Rosa',
+  detalle: '',
+  personas: [],
+  pasajes: [],
+  aviso: { hora: '21:30', dias: [], fecha: null },
+  estado: 'active',
+  categoria: null,
+  respondidaEn: null,
+  archivadaEn: null,
+  creadaEn: '2026-12-01T12:00:00.000Z',
+  actualizadaEn: '2026-12-01T12:00:00.000Z',
+  ...mas,
+});
+
+const accion = (mas: Partial<AccionSermon> = {}): AccionSermon => ({
+  id: 's1',
+  notaId: null,
+  texto: 'Escribir a un amigo',
+  fechaLimite: HOY,
+  completadaEn: null,
+  aviso: null,
+  ...mas,
+});
+
+// En Bogotá son las 19:00 del martes.
+const evento = (mas: Partial<Evento> = {}): Evento => ({
+  id: 'e1',
+  iglesiaId: 'i1',
+  titulo: 'Culto de oración',
+  descripcion: null,
+  lugar: 'Salón 2',
+  comienzaEn: '2026-12-30T00:00:00.000Z',
+  terminaEn: null,
+  aforo: null,
+  requiereInscripcion: false,
+  estado: 'scheduled',
+  inscrito: false,
+  ...mas,
+});
+
+const entre = (hay: Partial<LoQueHay>, desde = HOY, hasta = desde) =>
+  reunirDias({ apuntes: [], ...hay }, { desde, hasta, hoy: HOY });
+const enUnDia = (hay: Partial<LoQueHay>, dia = HOY): readonly Renglon[] =>
+  entre(hay, dia).get(dia) ?? [];
+const titulos = (renglones: readonly Renglon[]) => renglones.map(({ titulo }) => titulo);
+
+describe('un día', () => {
+  it('junta lo de todas partes, por hora', () => {
+    const dia = enUnDia({
+      apuntes: [
+        apunte({ hora: '10:30', titulo: 'Café' }),
+        apunte({ id: 'a2', hora: null, titulo: 'Aniversario' }),
+        tarea({ id: 'a3', fecha: HOY, titulo: 'Comprar' }),
+        tarea({ id: 'a4', fecha: HOY, hora: '12:00', titulo: 'Llamar' }),
+      ],
+      habitos: [habito()],
+      cumplidos: new Map([['h1', []]]),
+      peticiones: [peticion()],
+      acciones: [accion()],
+      eventos: [evento()],
+    });
+    expect(dia.map(({ de, hora, titulo }) => [de, hora, titulo])).toEqual([
+      // Lo que ocupa el día entero va antes que nada…
+      ['cita', null, 'Aniversario'],
+      ['habito', '07:00', 'Leer un salmo'],
+      ['cita', '10:30', 'Café'],
+      ['tarea', '12:00', 'Llamar'],
+      ['iglesia', '19:00', 'Culto de oración'],
+      ['oracion', '21:30', 'Por Rosa'],
+      // …y lo que se hace cuando se pueda, después.
+      ['tarea', null, 'Comprar'],
+      ['sermon', null, 'Escribir a un amigo'],
+    ]);
+    expect(new Set(dia.map(claveDe)).size).toBe(dia.length);
+  });
+
+  it('dice qué se marca, y qué no', () => {
+    const dia = enUnDia({
+      apuntes: [
+        apunte(),
+        tarea({ id: 'a2', fecha: HOY, completadaEn: '2026-12-29T10:00:00.000Z' }),
+      ],
+      habitos: [habito()],
+      cumplidos: new Map([['h1', [HOY]]]),
+      peticiones: [peticion()],
+      acciones: [accion()],
+      eventos: [evento()],
+    });
+    expect(Object.fromEntries(dia.map(({ de, hecho }) => [de, hecho]))).toEqual({
+      cita: null,
+      tarea: true,
+      habito: true,
+      oracion: null,
+      sermon: false,
+      iglesia: null,
+    });
+  });
+
+  it('sin nada, no está', () => {
+    expect(entre({ apuntes: [apunte({ fecha: '2027-01-01' })] }).size).toBe(0);
+  });
+});
+
+describe('lo que se repite', () => {
+  const martes = tarea({
+    fecha: '2026-12-22',
+    repeticion: { ...CADA_SEMANA },
+    saltadas: ['2027-01-05'],
+    hechas: ['2026-12-22'],
+  });
+
+  it('cae en cada uno de sus días, y cada vez se marca aparte', () => {
+    const dias = entre({ apuntes: [martes] }, '2026-12-20', '2027-01-20');
+    expect([...dias].map(([dia, [uno]]) => [dia, uno?.dia, uno?.hecho])).toEqual([
+      ['2026-12-22', '2026-12-22', true],
+      ['2026-12-29', '2026-12-29', false],
+      ['2027-01-12', '2027-01-12', false],
+      ['2027-01-19', '2027-01-19', false],
+    ]);
+  });
+});
+
+describe('lo que dura varios días', () => {
+  const retiro = apunte({
+    fecha: '2026-12-28',
+    hora: '18:00',
+    fechaFin: '2026-12-30',
+    horaFin: '12:00',
+  });
+
+  it('está en todos, y dice cuál es', () => {
+    const dias = entre({ apuntes: [retiro] }, '2026-12-27', '2026-12-31');
+    expect([...dias].map(([dia, [uno]]) => [dia, uno?.hora, uno?.horaFin, uno?.tramo])).toEqual([
+      ['2026-12-28', '18:00', null, { cual: 1, de: 3 }],
+      ['2026-12-29', null, null, { cual: 2, de: 3 }],
+      ['2026-12-30', null, '12:00', { cual: 3, de: 3 }],
+    ]);
+  });
+
+  it('se ve aunque empezara antes de lo que se mira, y se sabe cuándo empezó', () => {
+    expect(enUnDia({ apuntes: [retiro] })).toMatchObject([{ dia: '2026-12-28' }]);
+  });
+
+  it('una noche no es cosa de dos días', () => {
+    const vigilia = apunte({ hora: '22:00', fechaFin: '2026-12-30', horaFin: '02:00' });
+    const dias = entre({ apuntes: [vigilia] }, HOY, '2026-12-31');
+    expect([...dias.keys()]).toEqual([HOY]);
+    expect(dias.get(HOY)).toMatchObject([{ hora: '22:00', horaFin: '02:00', tramo: null }]);
+  });
+});
+
+describe('los hábitos', () => {
+  const cumplidos = new Map([['h1', ['2026-12-27']]]);
+
+  it('de lo que ya pasó, solo lo que se hizo', () => {
+    const dias = entre({ habitos: [habito()], cumplidos }, '2026-12-26', '2026-12-30');
+    expect([...dias].map(([dia, [uno]]) => [dia, uno?.hecho])).toEqual([
+      ['2026-12-27', true],
+      [HOY, false],
+      // Mañana todavía no se puede marcar.
+      ['2026-12-30', null],
+    ]);
+  });
+
+  it('hasta saber si está hecho no sale', () => {
+    expect(enUnDia({ habitos: [habito()] })).toEqual([]);
+  });
+
+  it('sin recordatorio no tiene hora', () => {
+    const suelto = habito({ recordatorioActivo: false });
+    expect(enUnDia({ habitos: [suelto], cumplidos })).toMatchObject([{ hora: null }]);
+  });
+});
+
+describe('las oraciones', () => {
+  const dias = (mas: Partial<Peticion>) => [
+    ...entre({ peticiones: [peticion(mas)] }, '2026-12-26', '2027-01-02').keys(),
+  ];
+
+  it('salen los días que se pidió recordarlas, de hoy en adelante', () => {
+    expect(dias({})).toEqual([HOY, '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+    expect(dias({ aviso: { hora: '21:30', dias: [4], fecha: null } })).toEqual(['2026-12-31']);
+    expect(dias({ aviso: { hora: '21:30', dias: [], fecha: '2027-01-01' } })).toEqual([
+      '2027-01-01',
+    ]);
+  });
+
+  it('las respondidas y las que no avisan, no', () => {
+    expect(dias({ estado: 'answered' })).toEqual([]);
+    expect(dias({ aviso: null })).toEqual([]);
+  });
+});
+
+describe('los eventos de la iglesia', () => {
+  it('están en el día y la hora de aquí', () => {
+    expect(enUnDia({ eventos: [evento({ terminaEn: '2026-12-30T02:00:00.000Z' })] })).toMatchObject(
+      [{ hora: '19:00', horaFin: '21:00', lugar: 'Salón 2', tramo: null }],
+    );
+  });
+
+  it('una vigilia es de la noche en que empieza, y un campamento, de todos sus días', () => {
+    const hay = {
+      eventos: [
+        evento({ terminaEn: '2026-12-30T07:00:00.000Z' }),
+        evento({ id: 'e2', terminaEn: '2027-01-01T17:00:00.000Z' }),
+        evento({ id: 'e3', lugar: null, terminaEn: '2026-12-30T00:00:00.000Z' }),
+      ],
+    };
+    const dias = entre(hay, HOY, '2027-01-05');
+    expect([...dias].map(([dia, unos]) => [dia, unos.map(({ id }) => id)])).toEqual([
+      [HOY, ['e1', 'e2', 'e3']],
+      ['2026-12-30', ['e2']],
+      ['2026-12-31', ['e2']],
+      ['2027-01-01', ['e2']],
+    ]);
+    expect(dias.get(HOY)?.[2]).toMatchObject({ horaFin: null, lugar: '' });
+  });
+});
+
+describe('las tareas', () => {
+  it('por cuándo son, con las de sermón entre ellas', () => {
+    const tareas = reunirTareas(
+      {
+        apuntes: [
+          apunte({ id: 'cita' }),
+          tarea({ id: 'suelta', titulo: 'Suelta' }),
+          tarea({ id: 'ayer', titulo: 'Ayer', fecha: '2026-12-28' }),
+          tarea({ id: 'viernes', titulo: 'Viernes', fecha: '2027-01-01' }),
+          tarea({ id: 'hecha', titulo: 'Hecha', completadaEn: '2026-12-27T10:00:00.000Z' }),
+        ],
+        acciones: [
+          accion(),
+          accion({ id: 's2', texto: 'Sin fecha', fechaLimite: null }),
+          accion({ id: 's3', texto: 'Hecha ayer', completadaEn: '2026-12-28T10:00:00.000Z' }),
+        ],
+      },
+      HOY,
+    );
+    expect(titulos(tareas.deAntes)).toEqual(['Ayer']);
+    expect(titulos(tareas.porVenir)).toEqual(['Escribir a un amigo', 'Viernes']);
+    expect(titulos(tareas.sinDia)).toEqual(['Sin fecha', 'Suelta']);
+    expect(titulos(tareas.hechas)).toEqual(['Hecha ayer', 'Hecha']);
+  });
+
+  it('de las que se repiten, la próxima que quede por hacer', () => {
+    const cada = tarea({
+      fecha: '2026-12-15',
+      repeticion: { ...CADA_SEMANA },
+      hechas: ['2026-12-15', HOY],
+      saltadas: ['2027-01-05'],
+    });
+    const { deAntes, porVenir, hechas } = reunirTareas({ apuntes: [cada] }, HOY);
+    expect(porVenir.map(({ dia }) => dia)).toEqual(['2027-01-12']);
+    // Las que no se hicieron no se amontonan.
+    expect([...deAntes, ...hechas]).toEqual([]);
+
+    const acabada = { ...cada, repeticion: { ...CADA_SEMANA, hasta: HOY } };
+    expect(reunirTareas({ apuntes: [acabada] }, HOY).porVenir).toEqual([]);
+  });
+});
+
+describe('lo siguiente', () => {
+  const dia = enUnDia({
+    apuntes: [
+      apunte({ hora: '10:30', titulo: 'Café' }),
+      apunte({ id: 'a2', hora: null, titulo: 'Aniversario' }),
+      tarea({ id: 'a3', fecha: HOY, hora: '09:50', completadaEn: '2026-12-29T10:00:00.000Z' }),
+    ],
+  });
+
+  it('es lo primero con hora que quede, y que no esté hecho', () => {
+    expect(loSiguiente(dia, '09:41')?.titulo).toBe('Café');
+    expect(loSiguiente(dia, '10:30')?.titulo).toBe('Café');
+    expect(loSiguiente(dia, '10:31')).toBeNull();
+  });
+});
