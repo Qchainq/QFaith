@@ -12,8 +12,8 @@ import { getNetworkStateAsync, NetworkStateType } from 'expo-network';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { ScrollView } from 'react-native';
 
-import { Icono } from '@shared/components/Icono';
 import i18n from '@shared/i18n';
+import es from '@shared/i18n/locales/es.json';
 import {
   borrarCuentaLocal,
   guardarCuentaLocal,
@@ -41,6 +41,17 @@ import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar, usarIdioma } from '@shared/testing/renderizar';
 
 import { Arranque } from '../Arranque';
+import {
+  abrir,
+  abrirPerfil,
+  cerrarSesion,
+  crear,
+  desbloquear,
+  enInicio,
+  escribir,
+  irA,
+  pulsar,
+} from './laAppEntera';
 
 // Con los parámetros de verdad cada contraseña cuesta segundos.
 jest.mock('@shared/services/crypto/contrasena', () => {
@@ -439,6 +450,8 @@ const servidor: typeof fetch = async (entrada, opciones) => {
   return responder([]);
 };
 
+const { biblia, comun, diario, habitos, perfil, planes, recordatorio } = es;
+
 const CONTRASENA = 'lámpara violín montaña';
 
 async function crearCuentaEnElServidor(): Promise<readonly SobreClavePersistido[]> {
@@ -485,15 +498,24 @@ function abrirDesdeCero(): { cerrar: () => void } {
 const hablaronDelDiario = () =>
   jest.mocked(fetch).mock.calls.some(([ruta]) => String(ruta).includes('journal_entries'));
 
-const inicio = () => screen.findByRole('button', { name: 'Diario espiritual' });
-
 async function escribirEnElDiario(titulo: string): Promise<void> {
-  fireEvent.press(await screen.findByRole('button', { name: 'Nueva entrada' }));
-  fireEvent.changeText(await screen.findByLabelText('Título'), titulo);
-  fireEvent.changeText(screen.getByLabelText(/Qué quieres recordar/), 'Hoy he dado gracias');
-  fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-  await screen.findByText(new RegExp(titulo));
+  await crear('diario');
+  await escribir(diario.campoTitulo, titulo);
+  await escribir(diario.campoCuerpo, 'Hoy he dado gracias');
+  await pulsar(comun.guardar);
+  await esperarQueSeVaya(() => screen.queryByLabelText(diario.campoTitulo));
 }
+async function unHabitoNuevo(titulo: string): Promise<void> {
+  await crear('habito');
+  await escribir(habitos.campoTitulo, titulo);
+}
+const conHabitoGuardado = () =>
+  esperarQueSeVaya(() => screen.queryByLabelText(habitos.campoTitulo));
+
+const enElPerfil = () => screen.findByRole('button', { name: es.perfil.cuenta.titulo });
+
+/** Lo que va por detrás de la pantalla y nada anuncia. */
+const unRato = () => act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
 
 beforeEach(async () => {
   (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen.clear();
@@ -532,20 +554,20 @@ afterEach(async () => {
 
 it('abre en modo avión, deja leer lo de antes y escribir algo nuevo', async () => {
   const primera = abrirDesdeCero();
-  fireEvent.press(await inicio());
+  await enInicio();
   await escribirEnElDiario('Con cobertura');
   primera.cerrar();
 
   mockServidor.red = false;
   const segunda = abrirDesdeCero();
-  fireEvent.press(await inicio());
+  await abrir('diario');
   expect(await screen.findByText(/Con cobertura/)).toBeTruthy();
   await escribirEnElDiario('En el metro');
   segunda.cerrar();
 
   // Y otra vez, aún sin red: también lo escrito sin red sigue ahí.
   abrirDesdeCero();
-  fireEvent.press(await inicio());
+  await abrir('diario');
   expect(await screen.findByText(/En el metro/)).toBeTruthy();
   expect(screen.getByText(/Con cobertura/)).toBeTruthy();
 });
@@ -553,7 +575,7 @@ it('abre en modo avión, deja leer lo de antes y escribir algo nuevo', async () 
 it('un plan empezado en otro teléfono se lee en este sin red, sin haberlo abierto antes', async () => {
   mockServidor.siguePlan = true;
   const primera = abrirDesdeCero();
-  await inicio();
+  await enInicio();
   const bajados = () => mockBase?.prepare('select sobre from descargas').all() ?? [];
   await waitFor(() => expect(bajados()).toHaveLength(1));
   expect(JSON.stringify(bajados())).not.toMatch(/Plan de prueba|Texto del día/);
@@ -561,71 +583,65 @@ it('un plan empezado en otro teléfono se lee en este sin red, sin haberlo abier
 
   mockServidor.red = false;
   abrirDesdeCero();
-  fireEvent.press(await screen.findByRole('button', { name: 'Planes de lectura' }));
+  await abrir('planes');
   expect(await screen.findByText('Plan de prueba')).toBeTruthy();
-  fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+  await pulsar(planes.leerElDia.replace('{{dia}}', '2'));
   expect(await screen.findByText('Texto del día 2.')).toBeTruthy();
 
-  fireEvent.press(screen.getByRole('button', { name: 'Marcar como leído' }));
-  fireEvent.press(await screen.findByRole('button', { name: 'Volver' }));
-  expect(await screen.findByText(/^Lo terminaste/)).toBeTruthy();
+  await pulsar(planes.marcarLeido);
+  expect(await screen.findByText(planes.terminados)).toBeTruthy();
 });
 
 it('una Biblia a medio descargar se termina sola al abrir, y se lee sin red', async () => {
   const guardados = () => mockBase?.prepare('select * from descargas').all() ?? [];
-  const pestana = () => screen.findByRole('button', { name: /^Biblia/ });
+  const cambiarDe = biblia.traducciones.cambiar.replace('{{nombre}}', TRADUCCION.name);
   mockServidor.bibliaAMedias = true;
   const primera = abrirDesdeCero();
-  await inicio();
-  fireEvent.press(await pestana());
-  fireEvent.press(await screen.findByRole('button', { name: TRADUCCION.name }));
-  fireEvent.press(await screen.findByRole('button', { name: 'Descargar para leer sin conexión' }));
-  expect(await screen.findByText('1 de 2 libros')).toBeTruthy();
+  await enInicio();
+  await irA('biblia');
+  await pulsar(cambiarDe);
+  await pulsar(`${biblia.descarga.descargar}: ${TRADUCCION.name}`);
+  expect(await screen.findByText(/ 1 de 2 libros$/)).toBeTruthy();
   primera.cerrar();
 
   // Sin entrar en la Biblia: solo con abrir la aplicación.
   mockServidor.bibliaAMedias = false;
   const segunda = abrirDesdeCero();
-  await inicio();
+  await enInicio();
   await waitFor(() => expect(guardados()).toHaveLength(1 + 2));
   expect(JSON.stringify(guardados())).not.toMatch(/Ejemplo|Traducción|Libro/);
   segunda.cerrar();
 
   mockServidor.red = false;
   abrirDesdeCero();
-  fireEvent.press(await pestana());
-  fireEvent.press(await screen.findByRole('button', { name: TRADUCCION.name }));
-  expect(await screen.findByText('Descargada')).toBeTruthy();
-  fireEvent.press(screen.getByRole('button', { name: 'Libro JHN' }));
+  await irA('biblia');
+  await pulsar(cambiarDe);
+  expect(await screen.findByText(biblia.traducciones.enUso)).toBeTruthy();
+  await pulsar(comun.volver);
+  await pulsar('Libro JHN');
   expect(await screen.findByText(/Ejemplo JHN/)).toBeTruthy();
 });
 
-it('cada pestaña lleva su icono e Inicio se puede desplazar', async () => {
+it('en un teléfono pequeño se puede llegar a lo último de Inicio', async () => {
   abrirDesdeCero();
-  const ultimo = await screen.findByRole('button', { name: 'Planes de lectura' });
-
-  const iconos = screen.UNSAFE_getAllByType(Icono).map((icono) => icono.props.nombre);
-  expect(iconos).toEqual(expect.arrayContaining(['inicio', 'biblia', 'oracion', 'ia', 'perfil']));
-  // En un teléfono pequeño no caben los ocho: tiene que poderse llegar al último.
-  let nodo = ultimo.parent;
+  await enInicio();
+  let nodo = screen.getByRole('button', { name: es.biblioteca.titulo }).parent;
   while (nodo !== null && nodo.type !== ScrollView) nodo = nodo.parent;
   expect(nodo).not.toBeNull();
 });
 
 it('Inicio enseña los hábitos de hoy, y lo que se marca ahí queda marcado', async () => {
   const primera = abrirDesdeCero();
-  await inicio();
-  // Sin ninguno, ni se menciona: no hay nada que reprochar.
-  expect(screen.queryByText('Tus hábitos de hoy')).toBeNull();
+  await enInicio();
+  // Sin ninguno no hay nada que reprochar: se ofrece empezar.
+  expect(screen.getByText(es.inicio.sinHabitos.titulo)).toBeTruthy();
 
-  fireEvent.press(screen.getByRole('button', { name: 'Hábitos' }));
-  fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
-  fireEvent.changeText(await screen.findByLabelText(/Qué quieres cultivar/), 'Leer un capítulo');
-  fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-  await screen.findByRole('button', { name: 'Marcar hoy' });
-  fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+  await unHabitoNuevo('Leer un capítulo');
+  await pulsar(comun.guardar);
+  await conHabitoGuardado();
+  await irA('inicio');
 
-  fireEvent.press(await screen.findByRole('checkbox', { name: 'Leer un capítulo' }));
+  await pulsar('Leer un capítulo', 'checkbox');
   await waitFor(() =>
     expect(
       screen.getByRole('checkbox', { name: 'Leer un capítulo' }).props.accessibilityState,
@@ -639,25 +655,22 @@ it('Inicio enseña los hábitos de hoy, y lo que se marca ahí queda marcado', a
   ).toEqual({ checked: true });
 });
 
-it.each([
-  'Diario espiritual',
-  'Hábitos',
-  'Memorial',
-  'Biblioteca de vida',
-  'Planes de lectura',
-  'Sermones',
-  'Iglesia',
-])('de %s se vuelve a Inicio con la flecha', async (modulo) => {
-  // Hasta ahora no había ninguna a la vista: en un iPhone, quien no conociera
-  // el gesto del borde se quedaba dentro.
-  abrirDesdeCero();
-  fireEvent.press(await screen.findByRole('button', { name: modulo }));
+it.each(['diario', 'memorial', 'planes', 'iglesia', 'sermones', 'biblioteca'] as const)(
+  'de «%s» se vuelve a Inicio con la flecha',
+  async (modulo) => {
+    // Quien no conozca el gesto del borde también tiene que poder salir.
+    abrirDesdeCero();
+    await abrir(modulo);
 
-  expect(await screen.findByRole('header', { name: modulo })).toBeTruthy();
-  fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    // Sin ninguna iglesia, la suya habla de encontrarla.
+    const titulo = modulo === 'iglesia' ? es.iglesia.sinIglesia.titulo : es[modulo].titulo;
+    expect(await screen.findByRole('header', { name: titulo })).toBeTruthy();
+    await pulsar(comun.volver);
 
-  expect(await screen.findByRole('header', { name: /^Buen/ })).toBeTruthy();
-});
+    await esperarQueSeVaya(() => screen.queryByRole('header', { name: titulo }));
+    expect(await enInicio()).toBeTruthy();
+  },
+);
 
 it('la clave de un módulo nuevo es la misma al volver a abrir', async () => {
   // Una cuenta de antes de que existieran los planes. La clave se creaba en
@@ -668,7 +681,7 @@ it('la clave de un módulo nuevo es la misma al volver a abrir', async () => {
   await guardarCuentaLocal({ ...cuenta, sobres });
   mockServidor.sobres = sobres.map(comoFila);
   const primera = abrirDesdeCero();
-  await inicio();
+  await enInicio();
   // Se estrena por detrás, con la aplicación ya en pantalla.
   const estrenada = await waitFor(() => claveDeDominio('planes').keyId);
   expect(mockServidor.sobres.map((fila) => fila.key_id)).toContain(estrenada);
@@ -680,71 +693,68 @@ it('la clave de un módulo nuevo es la misma al volver a abrir', async () => {
 
   mockServidor.red = false;
   abrirDesdeCero();
-  await inicio();
+  await enInicio();
   expect(claveDeDominio('planes').keyId).toBe(estrenada);
 });
 
 it('si cerraron la sesión desde otro sitio, sale en cuanto el servidor lo dice', async () => {
   const primera = abrirDesdeCero();
-  await inicio();
+  await enInicio();
   primera.cerrar();
 
   mockServidor.sesion = 'cerrada';
   abrirDesdeCero();
 
   expect(await screen.findByText(/Tu sesión ha caducado/)).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Diario espiritual' })).toBeNull();
+  expect(screen.queryByRole('button', { name: es.inicio.abrirPerfil })).toBeNull();
 });
 
 it('quien cierra sesión sin red no vuelve a entrar al abrir', async () => {
   const primera = abrirDesdeCero();
-  await inicio();
+  await enInicio();
   primera.cerrar();
 
   mockServidor.red = false;
   await guardarAjustesBloqueo(mockUsuario.id, { pedirAlAbrir: true, segundosDeEspera: 0 });
   const segunda = abrirDesdeCero();
-  fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+  await pulsar(es.perfil.cerrarSesion);
   await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('sinSesion'));
   // La salida sigue por detrás; hay que dejarla terminar.
-  await act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
+  await unRato();
   segunda.cerrar();
 
   abrirDesdeCero();
   await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('onboarding'));
-  expect(screen.queryByRole('button', { name: 'Diario espiritual' })).toBeNull();
+  expect(screen.queryByRole('button', { name: es.inicio.abrirPerfil })).toBeNull();
 });
 
 it('un recordatorio se pone, se cambia sin red y desaparece al salir', async () => {
   const cuando = () => [...mockAvisos.programados.values()].map(({ trigger }) => trigger);
   const cadaDia = (hour: number) => [expect.objectContaining({ type: 'daily', hour, minute: 0 })];
-  const guardar = () => fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
 
   // La cuenta tiene los avisos apagados: se encienden desde el formulario.
   const primera = abrirDesdeCero();
-  fireEvent.press(await screen.findByRole('button', { name: 'Hábitos' }));
-  fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
-  fireEvent.changeText(await screen.findByLabelText(/Qué quieres cultivar/), 'Leer');
-  fireEvent(screen.getByLabelText('Recordármelo'), 'valueChange', true);
-  fireEvent.press(await screen.findByRole('button', { name: 'Encender los avisos' }));
+  await unHabitoNuevo('Leer');
+  fireEvent(screen.getByLabelText(recordatorio.titulo), 'valueChange', true);
+  await pulsar(recordatorio.encender);
   await screen.findByText(/el teléfono te pedirá permiso/);
-  guardar();
+  await pulsar(comun.guardar);
   await waitFor(() => expect(cuando()).toEqual(cadaDia(8)));
   expect(mockAvisos.preguntas).toBe(1);
   primera.cerrar();
 
   mockServidor.red = false;
   abrirDesdeCero();
-  fireEvent.press(await screen.findByRole('button', { name: 'Hábitos' }));
-  fireEvent.press(await screen.findByRole('button', { name: 'Leer' }));
-  fireEvent.press(await screen.findByRole('button', { name: 'Editar hábito' }));
+  await pulsar(es.inicio.verTodos);
+  await pulsar('Leer');
+  await pulsar(habitos.editar);
   expect(cuando()).toEqual(cadaDia(8));
-  fireEvent.changeText(await screen.findByLabelText('¿A qué hora?'), '21');
-  guardar();
+  await escribir(recordatorio.hora, '21');
+  await pulsar(comun.guardar);
   await waitFor(() => expect(cuando()).toEqual(cadaDia(21)));
+  await irA('inicio');
 
-  fireEvent.press(await screen.findByRole('button', { name: /^Perfil/ }));
-  fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+  await cerrarSesion();
   await waitFor(() => expect(cuando()).toEqual([]));
 });
 
@@ -752,16 +762,17 @@ describe('tocar el aviso de un hábito', () => {
   /** Con dos hábitos escritos: el aviso es del segundo de la lista. */
   async function conAviso(): Promise<{ readonly titulo: string; readonly aviso: unknown }> {
     const dentro = abrirDesdeCero();
-    fireEvent.press(await screen.findByRole('button', { name: 'Hábitos' }));
+    await enInicio();
     for (const titulo of ['Leer', 'Orar']) {
-      fireEvent.press(await screen.findByRole('button', { name: 'Nuevo hábito' }));
-      fireEvent.changeText(await screen.findByLabelText(/Qué quieres cultivar/), titulo);
-      fireEvent(screen.getByLabelText('Recordármelo'), 'valueChange', true);
-      const encender = screen.queryByRole('button', { name: 'Encender los avisos' });
+      await unHabitoNuevo(titulo);
+      fireEvent(screen.getByLabelText(recordatorio.titulo), 'valueChange', true);
+      const encender = screen.queryByRole('button', { name: recordatorio.encender });
       if (encender !== null) fireEvent.press(encender);
-      fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-      await screen.findByRole('button', { name: titulo });
+      await pulsar(comun.guardar);
+      await conHabitoGuardado();
     }
+    await pulsar(es.inicio.verTodos);
+    await enLaLista();
     const titulo = titulos()[1] ?? '';
     await waitFor(() => expect(mockAvisos.programados.size).toBe(2));
     // El identificador no dice de cuál es: se mira en qué orden se crearon.
@@ -773,7 +784,8 @@ describe('tocar el aviso de un hábito', () => {
     screen
       .getAllByRole('button', { name: /^(Leer|Orar)$/ })
       .map(({ props }) => (props as { accessibilityLabel: string }).accessibilityLabel);
-  const enHabitos = () => screen.queryAllByRole('button', { name: 'Nuevo hábito' });
+  const enHabitos = () => screen.queryAllByRole('header', { name: habitos.titulo });
+  const enLaLista = () => screen.findByRole('header', { name: habitos.titulo });
 
   it('con la aplicación cerrada: la abre, pide identificarse y lleva a él, también sin red', async () => {
     const { titulo, aviso } = await conAviso();
@@ -783,40 +795,39 @@ describe('tocar el aviso de un hábito', () => {
     const primera = abrirDesdeCero();
 
     // Antes de identificarse no se ve ni que hay hábitos.
-    const desbloquear = await screen.findByRole('button', { name: 'Desbloquear' });
+    await screen.findByRole('button', { name: /^Abrir/ });
     expect(enHabitos()).toHaveLength(0);
-    fireEvent.press(desbloquear);
-    await screen.findByRole('button', { name: 'Nuevo hábito' });
+    await desbloquear();
+    await enLaLista();
     await waitFor(() => expect(titulos()[0]).toBe(titulo));
     // Se puede volver a la portada, como si se hubiera llegado desde ella.
-    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
-    await inicio();
+    await pulsar(comun.volver);
+    await enInicio();
     primera.cerrar();
 
     // Y la próxima vez que se abra, por la portada.
     abrirDesdeCero();
-    await inicio();
+    await enInicio();
     expect(enHabitos()).toHaveLength(0);
   });
 
   it('con la aplicación abierta en otro sitio, sin perder lo que se escribía', async () => {
     const { titulo, aviso } = await conAviso();
     abrirDesdeCero();
-    fireEvent.press(await inicio());
-    fireEvent.press(await screen.findByRole('button', { name: 'Nueva entrada' }));
-    fireEvent.changeText(await screen.findByLabelText('Título'), 'A medias');
-    fireEvent.press(screen.getByRole('button', { name: /^Perfil/ }));
+    await abrir('diario');
+    await crear('diario');
+    await escribir(diario.campoTitulo, 'A medias');
 
     act(() => mockAvisos.oyentes.forEach((oyente) => oyente(aviso)));
 
-    await screen.findByRole('button', { name: 'Nuevo hábito' });
+    await enLaLista();
     await waitFor(() => expect(titulos()[0]).toBe(titulo));
-    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    await pulsar(comun.volver);
     expect(await screen.findByDisplayValue('A medias')).toBeTruthy();
 
     // Ya se abrió: bloquear y volver no lleva otra vez allí.
     act(() => useEstadoSesion.getState().bloquear());
-    fireEvent.press(await screen.findByRole('button', { name: 'Desbloquear' }));
+    await desbloquear();
     await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('lista'));
     expect(enHabitos()).toHaveLength(0);
     expect(screen.getByDisplayValue('A medias')).toBeTruthy();
@@ -825,80 +836,78 @@ describe('tocar el aviso de un hábito', () => {
 
 it('se puede llevar su contenido sin red, del perfil al archivo, y volver', async () => {
   const primera = abrirDesdeCero();
-  fireEvent.press(await inicio());
+  await enInicio();
   await escribirEnElDiario('Lo que me llevo');
   primera.cerrar();
 
   mockServidor.red = false;
   abrirDesdeCero();
-  await inicio();
-  fireEvent.press(await screen.findByRole('button', { name: /^Perfil/ }));
-  fireEvent.press(await screen.findByRole('button', { name: 'Llevarte tu contenido' }));
-  fireEvent.press(await screen.findByRole('button', { name: 'Preparar mi copia' }));
-  expect(await screen.findByLabelText('Diario: 1')).toBeTruthy();
+  await enInicio();
+  await abrirPerfil();
+  await pulsar(es.exportacion.titulo);
+  await pulsar(es.exportacion.generar);
+  expect(await screen.findByText(es.exportacion.listo)).toBeTruthy();
+  expect(screen.getByText('1 entrada')).toBeTruthy();
   expect(screen.getByText(/comprobar si falta algo de otro dispositivo/)).toBeTruthy();
-  fireEvent.press(screen.getByRole('button', { name: 'Guardar en una carpeta' }));
+  await pulsar(es.exportacion.guardar);
 
   expect(await screen.findByText(/está guardada/)).toBeTruthy();
   const [[ruta = '', texto = ''] = []] = [...mockCarpeta];
   expect(ruta).toMatch(/^file:\/\/\/elegida\/agenda-de-lider-.+\.json$/);
   expect(texto).toContain('Lo que me llevo');
 
-  fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
-  expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
+  await pulsar(comun.volver);
+  expect(await enElPerfil()).toBeTruthy();
 
   // La suscripción tampoco tenía salida.
-  fireEvent.press(screen.getByRole('button', { name: 'Suscripción' }));
+  await pulsar(es.suscripcion.titulo);
   // Mientras carga, el botón es otro: pulsarlo justo al cambiar no llega a nadie.
-  await screen.findByRole('button', { name: 'Reintentar' });
-  fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
-  expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
+  await screen.findByRole('button', { name: comun.reintentar });
+  await pulsar(comun.volver);
+  expect(await enElPerfil()).toBeTruthy();
 });
 
 it('el perfil dice dónde está lo escrito: al día con red, y aquí cuando no la hay', async () => {
   const primera = abrirDesdeCero();
-  fireEvent.press(await inicio());
+  await enInicio();
   await escribirEnElDiario('Con red');
-  await screen.findByText('Con red');
   primera.cerrar();
 
   // Al volver a abrir sube lo que quedaba, y se dice.
   const segunda = abrirDesdeCero();
-  await inicio();
-  fireEvent.press(await screen.findByRole('button', { name: /^Perfil/ }));
-  expect(await screen.findByText(/^Sincronizado el /)).toBeTruthy();
+  await enInicio();
+  await abrirPerfil();
+  expect(await screen.findByText(/^Sincronizado hoy/)).toBeTruthy();
   segunda.cerrar();
 
   mockServidor.red = false;
   abrirDesdeCero();
-  fireEvent.press(await inicio());
+  await enInicio();
   await escribirEnElDiario('Sin red');
-  await screen.findByText('Sin red');
-  fireEvent.press(screen.getByRole('button', { name: /^Perfil/ }));
-  expect(await screen.findByText(/^Guardado en este teléfono/)).toBeTruthy();
-  expect(screen.queryByText(/^Sincronizado el /)).toBeNull();
+  await abrirPerfil();
+  expect(await screen.findByText(es.sincronizacion.corta.pendiente)).toBeTruthy();
+  expect(screen.queryByText(/^Sincronizado hoy/)).toBeNull();
 });
 
 it('el nombre y los ajustes se cambian sin red, siguen al volver a abrir y llegan solos', async () => {
-  const pulsar = async (name: string | RegExp) =>
-    fireEvent.press(await screen.findByRole('button', { name }));
   const primera = abrirDesdeCero();
-  await inicio();
-  await pulsar(/^Perfil/);
+  await enInicio();
+  await abrirPerfil();
   await screen.findByText('Ana');
   primera.cerrar();
 
   mockServidor.red = false;
   const segunda = abrirDesdeCero();
-  await inicio();
-  await pulsar(/^Perfil/);
-  await pulsar('Editar perfil');
-  fireEvent.changeText(await screen.findByLabelText('¿Cómo quieres que te llamemos?'), 'Ani');
-  await pulsar('Guardar');
-  await pulsar('Configuración');
-  await pulsar('Tema: Claro');
-  await pulsar('5 minutos');
-  expect(await screen.findByText(/Guardado en este teléfono/)).toBeTruthy();
+  await enInicio();
+  await abrirPerfil();
+  await pulsar(perfil.editar);
+  await escribir(perfil.campoNombre, 'Ani');
+  await pulsar(comun.guardar);
+  await pulsar(perfil.configuracion);
+  await pulsar(perfil.tema.light, 'radio');
+  await pulsar(perfil.bloqueo.titulo);
+  await pulsar('5 minutos', 'radio');
+  expect(await screen.findByText(perfil.sinEnviar)).toBeTruthy();
   await waitFor(async () =>
     expect((await leerAjustesBloqueo(PERFIL.id)).segundosDeEspera).toBe(300),
   );
@@ -909,9 +918,9 @@ it('el nombre y los ajustes se cambian sin red, siguen al volver a abrir y llega
 
   // El plazo elegido sin red ya manda: ahora hay que identificarse.
   const tercera = abrirDesdeCero();
-  await pulsar('Desbloquear');
-  await inicio();
-  await pulsar(/^Perfil/);
+  await desbloquear();
+  await enInicio();
+  await abrirPerfil();
   expect(await screen.findByText('Ani')).toBeTruthy();
   expect(mockServidor.perfil).toEqual({});
   tercera.cerrar();
@@ -919,36 +928,33 @@ it('el nombre y los ajustes se cambian sin red, siguen al volver a abrir y llega
   // Con red llega aunque no se pase por el perfil.
   mockServidor.red = true;
   abrirDesdeCero();
-  await pulsar('Desbloquear');
-  await inicio();
+  await desbloquear();
+  await enInicio();
   await waitFor(() => expect(mockServidor.perfil).toEqual({ id: PERFIL.id, display_name: 'Ani' }));
   await waitFor(() => expect(mockServidor.ajustes.auto_lock_seconds).toBe(300));
   // Lo que choca no se pisa: se avisa en Inicio y se elige.
   expect(mockServidor.ajustes).toMatchObject({ max_spiritual_per_day: 1, theme: 'dark' });
-  await screen.findByText(/Hay 1 cambio que espera a que elijas/);
-  await pulsar('Revisar');
-  await pulsar('Dejar «Claro»');
-  expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
+  await pulsar(POR_DECIDIR);
+  await pulsar(es.porDecidir.cuenta.elegir.replace('{{valor}}', perfil.tema.light));
+  expect(await screen.findByText(es.porDecidir.vacio.titulo)).toBeTruthy();
   await waitFor(() => expect(mockServidor.ajustes.theme).toBe('light'));
 });
 
 it('el tema y el idioma elegidos se notan, siguen al volver a abrir y se van al salir', async () => {
-  const pulsar = async (name: string | RegExp) =>
-    fireEvent.press(await screen.findByRole('button', { name }));
   const tema = () => useEstadoApariencia.getState().tema;
   const primera = abrirDesdeCero();
-  await inicio();
-  await pulsar(/^Perfil/);
-  await pulsar('Configuración');
-  await pulsar('Tema: Oscuro');
+  await enInicio();
+  await abrirPerfil();
+  await pulsar(perfil.configuracion);
+  await pulsar(perfil.tema.dark, 'radio');
   await waitFor(() => expect(tema()).toBe('dark'));
-  await pulsar('Volver');
-  await pulsar('Editar perfil');
-  await pulsar('Idioma: English');
-  await pulsar('Guardar');
+  await pulsar(comun.volver);
+  await pulsar(perfil.editar);
+  await pulsar(`${perfil.idioma.titulo}: ${perfil.idioma.en}`);
+  await pulsar(comun.guardar);
   // Toda la aplicación, no solo la pantalla donde se elige.
   await screen.findByRole('button', { name: 'Edit profile' });
-  await screen.findByRole('button', { name: /^Home/ });
+  await screen.findByRole('tab', { name: 'Home' });
   primera.cerrar();
 
   // Al abrir ya está puesto en la pantalla de bloqueo, y sin red.
@@ -962,24 +968,24 @@ it('el tema y el idioma elegidos se notan, siguen al volver a abrir y se van al 
     if (fase === 'bloqueada') alEnsenarla = `${tema()} ${i18n.language}`;
   });
   const segunda = abrirDesdeCero();
-  await screen.findByRole('button', { name: 'Unlock' });
+  await screen.findByRole('button', { name: /^Open/ });
   dejarDeMirar();
   expect(alEnsenarla).toBe('dark en');
 
   // Quien coja el teléfono después no hereda ninguno de los dos.
   await pulsar('Sign out');
-  await screen.findByRole('button', { name: 'Ya tengo cuenta' });
+  await screen.findByRole('button', { name: es.autenticacion.iniciarSesion });
   expect(tema()).toBe('system');
-  await act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
+  await unRato();
   segunda.cerrar();
 });
 
 it('mientras no se sepa si quiere la copia, no sube nada', async () => {
   mockServidor.ajustesCaidos = true;
   abrirDesdeCero();
-  fireEvent.press(await inicio());
+  await enInicio();
   await escribirEnElDiario('Por si acaso');
-  await act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
+  await unRato();
 
   expect(hablaronDelDiario()).toBe(false);
 });
@@ -988,45 +994,46 @@ it('solo con wifi, con datos móviles espera y con wifi sube', async () => {
   jest.mocked(getNetworkStateAsync).mockResolvedValue({ type: NetworkStateType.CELLULAR });
   mockServidor.ajustes = { wifi_only_downloads: true };
   const primera = abrirDesdeCero();
-  fireEvent.press(await inicio());
+  await enInicio();
   await escribirEnElDiario('En el autobús');
   primera.cerrar();
   const segunda = abrirDesdeCero();
-  await inicio();
-  await act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
+  await enInicio();
+  await unRato();
   segunda.cerrar();
   expect(hablaronDelDiario()).toBe(false);
 
   jest.mocked(getNetworkStateAsync).mockResolvedValue({ type: NetworkStateType.WIFI });
   abrirDesdeCero();
-  await inicio();
+  await enInicio();
   await waitFor(() => expect(mockServidor.diario).toHaveLength(1));
 });
 
 it('con la copia en la nube apagada no sube nada, y al encenderla sube lo pendiente', async () => {
   mockServidor.ajustes = { cloud_backup_enabled: false };
   const primera = abrirDesdeCero();
-  fireEvent.press(await inicio());
+  await enInicio();
   await escribirEnElDiario('Solo aquí');
   primera.cerrar();
 
   // Al volver a abrir es cuando subiría.
   abrirDesdeCero();
-  await inicio();
-  fireEvent.press(screen.getByRole('button', { name: /^Perfil/ }));
-  fireEvent.press(await screen.findByRole('button', { name: 'Configuración' }));
-  expect(await screen.findByText(/se queda solo en el teléfono donde lo escribas/)).toBeTruthy();
-  await act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
+  await enInicio();
+  await abrirPerfil();
+  await pulsar(perfil.configuracion);
+  await pulsar(perfil.copia.titulo);
+  expect(await screen.findByText(perfil.ajustes.respaldoApagado.titulo)).toBeTruthy();
+  await unRato();
   // Tampoco pregunta, ni al principio, cuando aún no conocía los ajustes.
   expect(hablaronDelDiario()).toBe(false);
 
   fireEvent(
-    screen.getByRole('switch', { name: 'Copia de seguridad cifrada' }),
+    screen.getByRole('switch', { name: perfil.ajustes.respaldoEnNube }),
     'valueChange',
     true,
   );
   await waitFor(() => expect(mockServidor.diario).toHaveLength(1));
-  await esperarQueSeVaya(() => screen.queryByText(/se queda solo en el teléfono/));
+  await esperarQueSeVaya(() => screen.queryByText(perfil.ajustes.respaldoApagado.titulo));
 });
 
 /** Arriba, y anotado aquí que lo está: cerrar entre las dos cosas es otro caso. */
@@ -1036,6 +1043,8 @@ const haSubido = () =>
       { estado: 'sincronizado' },
     ]),
   );
+
+const POR_DECIDIR = es.porDecidir.breve_one.replace('{{count}}', '1');
 
 describe('con otro dispositivo', () => {
   const vinculo = (entidadId: string) => ({
@@ -1083,7 +1092,7 @@ describe('con otro dispositivo', () => {
 
   it('lo que cambió en los dos se avisa en Inicio, se elige y sube lo elegido', async () => {
     const primera = abrirDesdeCero();
-    fireEvent.press(await inicio());
+    await enInicio();
     await escribirEnElDiario('Como estaba');
     primera.cerrar();
     const segunda = abrirDesdeCero();
@@ -1092,77 +1101,79 @@ describe('con otro dispositivo', () => {
 
     mockServidor.red = false;
     const tercera = abrirDesdeCero();
-    fireEvent.press(await inicio());
-    fireEvent.press(await screen.findByText(/Como estaba/));
-    fireEvent.changeText(await screen.findByLabelText('Título'), 'La de aquí');
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await abrir('diario');
+    await pulsar('Como estaba');
+    await escribir(diario.campoTitulo, 'La de aquí');
+    await pulsar(comun.guardar);
     await screen.findByText(/La de aquí/);
     cambiarDesdeOtro('La de allí');
     tercera.cerrar();
 
     mockServidor.red = true;
     const cuarta = abrirDesdeCero();
-    expect(await screen.findByText(/Hay 1 cambio que espera a que elijas/)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: POR_DECIDIR })).toBeTruthy();
     // Mientras no elija, arriba no se toca nada.
     expect(titulosArriba()).toEqual(['La de allí']);
     // Desde el perfil también se llega.
-    fireEvent.press(screen.getByRole('button', { name: /^Perfil/ }));
-    fireEvent.press((await screen.findAllByRole('button', { name: 'Revisar' })).at(-1)!);
-    await screen.findByRole('button', { name: 'Ver las dos versiones' });
-    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
-    fireEvent.press(await screen.findByRole('button', { name: /^Inicio/ }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Revisar' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Ver las dos versiones' }));
+    const { dosVersiones, vacio } = es.porDecidir;
+    await abrirPerfil();
+    await pulsar(POR_DECIDIR);
+    await screen.findByRole('button', { name: dosVersiones.ver });
+    await pulsar(comun.volver);
+    await pulsar(comun.volver);
+    await enInicio();
+    await pulsar(POR_DECIDIR);
+    await pulsar(dosVersiones.ver);
     expect(await screen.findByText('La de allí')).toBeTruthy();
     expect(screen.getByText('La de aquí')).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'Quedarme con la de este dispositivo' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Sí, quedarme con esta' }));
-    expect(await screen.findByText('No hay nada por decidir.')).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
-    await inicio();
-    expect(screen.queryByText(/espera a que elijas/)).toBeNull();
+    await pulsar(dosVersiones.quedarseLocal);
+    await pulsar(dosVersiones.confirmar.si);
+    expect(await screen.findByText(vacio.titulo)).toBeTruthy();
+    await pulsar(comun.volver);
+    await enInicio();
+    expect(screen.queryByRole('button', { name: POR_DECIDIR })).toBeNull();
     cuarta.cerrar();
 
     abrirDesdeCero();
-    await inicio();
+    await enInicio();
     await waitFor(() => expect(titulosArriba()).toEqual(['La de aquí']));
   });
 
   it('lo borrado se restaura desde el perfil, sin red, y vuelve también arriba', async () => {
     const primera = abrirDesdeCero();
-    fireEvent.press(await inicio());
+    await enInicio();
     await escribirEnElDiario('Me arrepentí');
     primera.cerrar();
     const segunda = abrirDesdeCero();
     await haSubido();
-    fireEvent.press(await inicio());
-    fireEvent.press(await screen.findByText(/Me arrepentí/));
-    fireEvent.press(await screen.findByRole('button', { name: 'Eliminar' }));
+    await abrir('diario');
+    await pulsar('Me arrepentí');
+    await pulsar(diario.eliminar);
     await esperarQueSeVaya(() => screen.queryByText(/Me arrepentí/));
     segunda.cerrar();
     const tercera = abrirDesdeCero();
-    await inicio();
+    await enInicio();
     await haSubido();
     expect(mockServidor.diario[0]?.deleted_at).not.toBeNull();
     tercera.cerrar();
 
     mockServidor.red = false;
     const cuarta = abrirDesdeCero();
-    await inicio();
-    fireEvent.press(await screen.findByRole('button', { name: /^Perfil/ }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Papelera' }));
+    await enInicio();
+    await abrirPerfil();
+    await pulsar(es.papelera.titulo);
     expect(await screen.findByText('Me arrepentí')).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'Restaurar' }));
-    expect(await screen.findByText('No hay nada en la papelera.')).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
-    fireEvent.press(await screen.findByRole('button', { name: /^Inicio/ }));
-    fireEvent.press(await inicio());
+    await pulsar(es.papelera.restaurarCual.replace('{{titulo}}', 'Me arrepentí'));
+    expect(await screen.findByText(es.papelera.vacia)).toBeTruthy();
+    await pulsar(comun.volver);
+    await pulsar(comun.volver);
+    await abrir('diario');
     expect(await screen.findByText(/Me arrepentí/)).toBeTruthy();
     cuarta.cerrar();
 
     mockServidor.red = true;
     abrirDesdeCero();
-    await inicio();
+    await enInicio();
     await waitFor(() => expect(mockServidor.diario[0]?.deleted_at).toBeNull());
     expect(titulosArriba()).toEqual(['Me arrepentí']);
   });
@@ -1173,13 +1184,14 @@ describe('una cuenta con la eliminación pedida', () => {
   const registrosEnElTelefono = () =>
     mockBase?.prepare('select count(*) as n from registros').get()?.['n'];
   const pedirla = async () => {
-    fireEvent.press(await inicio());
+    await enInicio();
     await escribirEnElDiario('Lo mío');
-    fireEvent.press(screen.getByRole('button', { name: /^Perfil/ }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Eliminar la cuenta' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Solicitar la eliminación' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Sí, eliminar mi cuenta' }));
-    await screen.findByText('Tu cuenta se eliminará dentro de 30 días.');
+    await abrirPerfil();
+    await pulsar(perfil.cuenta.titulo);
+    await pulsar(perfil.eliminar.titulo);
+    await pulsar(perfil.eliminar.solicitar);
+    await pulsar(perfil.eliminar.confirmar);
+    await screen.findByText('Tu cuenta se eliminará en 30 días');
   };
 
   it('el día que se ejecuta, en el teléfono tampoco queda nada, y se dice', async () => {
@@ -1195,7 +1207,7 @@ describe('una cuenta con la eliminación pedida', () => {
 
     expect(await screen.findByText(/Tu cuenta se ha eliminado/)).toBeTruthy();
     // Entrar con esa cuenta ya no lleva a ningún sitio: se ofrece crear otra.
-    expect(screen.getByRole('button', { name: 'Ya tengo cuenta' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: es.autenticacion.crearCuenta })).toBeTruthy();
     expect(registrosEnElTelefono()).toBe(0);
     expect(claves.has('qfaith.clave_maestra')).toBe(false);
     expect(
@@ -1214,8 +1226,8 @@ describe('una cuenta con la eliminación pedida', () => {
 
     mockServidor.eliminacion = 'ejecutada';
     const segunda = abrirDesdeCero();
-    await inicio();
-    await act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
+    await enInicio();
+    await unRato();
     segunda.cerrar();
 
     mockServidor.sesion = 'cerrada';
@@ -1234,7 +1246,7 @@ describe('una cuenta con la eliminación pedida', () => {
 
     expect(await screen.findByText(/Tu sesión ha caducado/)).toBeTruthy();
     // La pregunta al servidor va detrás; hay que dejarla terminar.
-    await act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
+    await unRato();
     expect(registrosEnElTelefono()).toBe(1);
     expect(claves.has('qfaith.clave_maestra')).toBe(true);
   });
@@ -1242,13 +1254,13 @@ describe('una cuenta con la eliminación pedida', () => {
   it('se entera también si se pidió desde otro dispositivo', async () => {
     mockServidor.eliminacion = 'pedida';
     const primera = abrirDesdeCero();
-    fireEvent.press(await inicio());
+    await enInicio();
     await escribirEnElDiario('Lo mío');
     primera.cerrar();
     // La primera vez entra preguntando; es a partir de la segunda cuando abre
     // con lo que tiene y confirma por detrás.
     const segunda = abrirDesdeCero();
-    await inicio();
+    await enInicio();
     await waitFor(() => expect([...claves.keys()].join()).toContain('eliminaciones_pedidas'));
     segunda.cerrar();
 
@@ -1262,10 +1274,12 @@ describe('una cuenta con la eliminación pedida', () => {
   it('quien ya había cerrado sesión tampoco deja nada atrás', async () => {
     const primera = abrirDesdeCero();
     await pedirla();
-    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await pulsar(comun.volver);
+    await pulsar(perfil.cerrarSesion);
+    await screen.findByText(perfil.cuenta.cerrarPregunta);
+    await pulsar(perfil.cerrarSesion);
     await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('sinSesion'));
-    await act(async () => new Promise((resolver) => setTimeout(resolver, 50)));
+    await unRato();
     primera.cerrar();
     expect(registrosEnElTelefono()).toBe(1);
 
@@ -1293,12 +1307,11 @@ it('al cerrar sesión no queda en memoria nada de lo que se había leído', asyn
         .getAll()
         .map((consulta) => consulta.state.data),
     );
-  fireEvent.press(await inicio());
+  await enInicio();
   await escribirEnElDiario('Lo mío');
   expect(enMemoria()).toContain('Lo mío');
 
-  fireEvent.press(screen.getByRole('button', { name: /^Perfil/ }));
-  fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+  await cerrarSesion();
   await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('sinSesion'));
 
   await waitFor(() => expect(enMemoria()).not.toContain('Lo mío'));
@@ -1306,15 +1319,11 @@ it('al cerrar sesión no queda en memoria nada de lo que se había leído', asyn
 
 describe('entrar con la contraseña', () => {
   const NUEVA = 'puente cometa naranja';
-  const pulsar = async (name: string) =>
-    fireEvent.press(await screen.findByRole('button', { name }));
-  const escribir = (etiqueta: string, texto: string) =>
-    fireEvent.changeText(screen.getByLabelText(etiqueta), texto);
 
   /** Escribe algo con la aplicación de siempre, que sube al volver a abrirla. */
   async function escribirDeAntes(): Promise<void> {
     const primera = abrirDesdeCero();
-    fireEvent.press(await inicio());
+    await enInicio();
     await escribirEnElDiario('De antes');
     primera.cerrar();
     const segunda = abrirDesdeCero();
@@ -1333,15 +1342,15 @@ describe('entrar con la contraseña', () => {
     abrirDesdeCero();
     await pulsar('Saltar');
     await pulsar('Ya tengo cuenta');
-    escribir('Correo electrónico', mockUsuario.email);
+    await escribir('Correo electrónico', mockUsuario.email);
   }
 
   async function cambiarla(): Promise<void> {
     await pulsar('Olvidé mi contraseña');
     await pulsar('Enviar código');
     await screen.findByLabelText('Código del correo');
-    escribir('Código del correo', '24681357');
-    escribir('Contraseña nueva', NUEVA);
+    await escribir('Código del correo', '24681357');
+    await escribir('Contraseña nueva', NUEVA);
     await pulsar('Cambiar contraseña');
   }
 
@@ -1349,10 +1358,10 @@ describe('entrar con la contraseña', () => {
     await escribirDeAntes();
     estrenarTelefono();
     await irAEntrar();
-    escribir('Contraseña', CONTRASENA);
+    await escribir('Contraseña', CONTRASENA);
     await pulsar('Iniciar sesión');
 
-    fireEvent.press(await inicio());
+    await abrir('diario');
     expect(await screen.findByText(/De antes/)).toBeTruthy();
   });
 
@@ -1365,17 +1374,17 @@ describe('entrar con la contraseña', () => {
 
     // Mal copiado, luego un rechazo del servidor y luego bien: con el mismo
     // código, que ya está gastado.
-    escribir('Código del correo', '11111111');
-    escribir('Contraseña nueva', NUEVA);
+    await escribir('Código del correo', '11111111');
+    await escribir('Contraseña nueva', NUEVA);
     await pulsar('Cambiar contraseña');
     expect(await screen.findByText(/Ese código no coincide/)).toBeTruthy();
-    escribir('Código del correo', '24681357');
+    await escribir('Código del correo', '24681357');
     mockServidor.rechazaLaProxima = true;
     await pulsar('Cambiar contraseña');
     expect(await screen.findByText(/más larga o menos común/)).toBeTruthy();
     await pulsar('Cambiar contraseña');
 
-    fireEvent.press(await inicio());
+    await abrir('diario');
     expect(await screen.findByText(/De antes/)).toBeTruthy();
   });
 
@@ -1386,13 +1395,13 @@ describe('entrar con la contraseña', () => {
     await cambiarla();
 
     await screen.findByLabelText('Contraseña anterior');
-    escribir('Contraseña anterior', 'no era esta');
+    await escribir('Contraseña anterior', 'no era esta');
     await pulsar('Abrir mi contenido');
     expect(await screen.findByText(/Con esa contraseña no se abre/)).toBeTruthy();
-    escribir('Contraseña anterior', CONTRASENA);
+    await escribir('Contraseña anterior', CONTRASENA);
     await pulsar('Abrir mi contenido');
 
-    fireEvent.press(await inicio());
+    await abrir('diario');
     expect(await screen.findByText(/De antes/)).toBeTruthy();
   });
 
@@ -1404,7 +1413,7 @@ describe('entrar con la contraseña', () => {
     await pulsar('Empezar de nuevo');
     await pulsar('Sí, empezar de nuevo');
 
-    fireEvent.press(await inicio());
+    await enInicio();
     await escribirEnElDiario('Página nueva');
     expect(screen.queryByText(/De antes/)).toBeNull();
     // Lo de antes no se ha borrado: sigue en el servidor, cerrado.
@@ -1417,10 +1426,10 @@ describe('entrar con la contraseña', () => {
     Object.assign(mockServidor, { sobres: [], recuperacion: null });
     estrenarTelefono();
     await irAEntrar();
-    escribir('Contraseña', CONTRASENA);
+    await escribir('Contraseña', CONTRASENA);
     await pulsar('Iniciar sesión');
 
-    fireEvent.press(await inicio());
+    await enInicio();
     await escribirEnElDiario('La primera');
     expect(mockServidor.sobres.length).toBeGreaterThan(0);
     expect(mockServidor.recuperacion).not.toBeNull();

@@ -559,8 +559,8 @@
       "apagados": "Ahora tienes los avisos apagados en Agenda de Líder. Enciéndelos para que este suene.",
       "denegado": "Este teléfono no permite avisos de Agenda de Líder. Puedes permitirlos en sus ajustes.",
       "pasado": "El momento de ese aviso ya ha pasado, así que no sonará. Puedes elegir otro.",
-      "silencio": "Ese aviso no sonará: tu horario de silencio va de {{desde}} a {{hasta}}. Puedes elegir otra hora o cambiarlo en Perfil.",
-      "limite_zero": "Has elegido no recibir recordatorios de este tipo. Puedes cambiarlo en Perfil.",
+      "silencio": "Ese aviso no sonará: tu horario de silencio va de {{desde}} a {{hasta}}. Puedes elegir otra hora o cambiarlo en tu perfil, en «Configuración».",
+      "limite_zero": "Has elegido no recibir recordatorios de este tipo. Puedes cambiarlo en tu perfil, en «Configuración».",
       "limite_one": "Tu máximo es {{count}} recordatorio al día y con este habría más, así que alguno no sonará.",
       "limite_other": "Tu máximo es {{count}} recordatorios al día y con este habría más, así que alguno no sonará."
     },
@@ -1642,7 +1642,7 @@
     "retirar": "Retirar",
     "errores": {
       "textoLargo": "Es demasiado largo para compartirlo. Caben 2.000 letras.",
-      "sinSubir": "Tu oración todavía no está en tu copia en la nube, y sin ella no se puede compartir. Comprueba en Perfil que la copia está encendida.",
+      "sinSubir": "Tu oración todavía no está en tu copia en la nube, y sin ella no se puede compartir. Mira en tu perfil, en «Configuración», que la copia esté encendida.",
       "haCambiado": "Ha cambiado quién la recibiría, y no se ha enviado a nadie. Míralo y vuelve a intentarlo.",
       "noEnviada": "No se ha podido enviar. No le ha llegado a nadie.",
       "noRetirada": "No se ha podido retirar, y sigue compartida. Inténtalo de nuevo cuando haya conexión.",

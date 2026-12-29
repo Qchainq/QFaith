@@ -559,8 +559,8 @@
       "apagados": "Reminders are turned off in Agenda de Líder right now. Turn them on so this one can sound.",
       "denegado": "This phone doesn't allow reminders from Agenda de Líder. You can allow them in its settings.",
       "pasado": "The time for that reminder has already gone by, so it won't sound. You can pick another one.",
-      "silencio": "That reminder won't sound: your quiet hours run from {{desde}} to {{hasta}}. You can pick another time or change them in Profile.",
-      "limite_zero": "You've chosen not to get reminders of this kind. You can change that in Profile.",
+      "silencio": "That reminder won't sound: your quiet hours run from {{desde}} to {{hasta}}. You can pick another time or change them in your profile, under “Settings”.",
+      "limite_zero": "You've chosen not to get reminders of this kind. You can change that in your profile, under “Settings”.",
       "limite_one": "Your maximum is {{count}} reminder a day and this would go over it, so one of them won't sound.",
       "limite_other": "Your maximum is {{count}} reminders a day and this would go over it, so one of them won't sound."
     },
@@ -1642,7 +1642,7 @@
     "retirar": "Withdraw",
     "errores": {
       "textoLargo": "That is too long to share. It can have up to 2,000 characters.",
-      "sinSubir": "Your prayer isn't in your cloud backup yet, and it can't be shared without it. Check in Profile that the backup is on.",
+      "sinSubir": "Your prayer isn't in your cloud backup yet, and it can't be shared without it. Check in your profile, under “Settings”, that the backup is on.",
       "haCambiado": "Who would receive it has changed, and it wasn't sent to anyone. Take a look and try again.",
       "noEnviada": "It couldn't be sent. It hasn't reached anyone.",
       "noRetirada": "It couldn't be withdrawn, and it's still shared. Try again when you're online.",
