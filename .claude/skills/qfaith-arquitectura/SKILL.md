@@ -75,8 +75,8 @@ proveedores de contexto, respectivamente.
 
 Módulos:
 
-- **Contenido de la persona:** `diario` · `oracion` · `habitos` · `memorial` ·
-  `pulso` · `biblia` · `planes` · `sermones` · `biblioteca-vida` · `archivos`
+- **Contenido de la persona:** `agenda` · `diario` · `oracion` · `habitos` ·
+  `memorial` · `pulso` · `biblia` · `planes` · `sermones` · `biblioteca-vida` · `archivos`
 - **Resto de pantallas:** `inicio` · `busqueda` · `ia` · `iglesia` · `perfil` (incluye la
   configuración) · `suscripcion` · `exportacion` · `papelera` ·
   `sincronizacion` (cambios por decidir) · `autenticacion`
@@ -135,8 +135,8 @@ antes de subirlo.
 
 ## Navegación
 
-Cinco pestañas inferiores con efecto cristal: **Inicio · Biblia · Oración · IA
-· Perfil**. Todo lo demás es navegación interna.
+Cinco pestañas inferiores con efecto cristal: **Inicio · Agenda · Biblia ·
+Oración · Perfil**. Todo lo demás es navegación interna; la IA se abre desde Inicio.
 
 Ninguna función a más de tres niveles de profundidad. Toda pantalla tiene botón
 volver, título, acción principal y acción secundaria. La flecha la pinta

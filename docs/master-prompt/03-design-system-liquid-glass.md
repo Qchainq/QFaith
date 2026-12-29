@@ -101,7 +101,7 @@ Transiciones: fade, slide, scale. Nunca rebotes exagerados.
 
 ## Navegación
 
-Barra inferior con cinco pestañas: Inicio · Biblia · Oración · IA · Perfil.
+Barra inferior con cinco pestañas: Inicio · Agenda · Biblia · Oración · Perfil.
 
 La barra deberá utilizar efecto cristal.
 

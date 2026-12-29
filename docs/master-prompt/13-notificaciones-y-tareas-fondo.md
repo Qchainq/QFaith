@@ -40,6 +40,7 @@ comportamiento. Nunca deberán convertirse en una herramienta adictiva.
 10. Suscripción y facturación
 11. Modo crisis, únicamente bajo condiciones estrictas
 12. Actualizaciones importantes de la aplicación
+13. Citas y tareas de la agenda
 
 ## Clasificación por prioridad
 
@@ -55,8 +56,9 @@ promocional.**
 
 ### Prioridad alta
 
-Evento próximo confirmado. Recordatorio solicitado expresamente. Plan que el
-usuario configuró con hora concreta. Acción de seguridad pendiente.
+Evento próximo confirmado. Cita o tarea de la agenda. Recordatorio solicitado
+expresamente. Plan que el usuario configuró con hora concreta. Acción de
+seguridad pendiente.
 
 ### Prioridad normal
 
@@ -159,6 +161,20 @@ Ejemplo: «Revisa la aplicación práctica que guardaste esta semana.»
 
 No incluir el contenido privado de la nota en la pantalla bloqueada.
 
+## Citas y tareas de la agenda
+
+Cada una avisa cuando la persona diga: al empezar, unos minutos, unas horas o unos
+días antes. Si tiene hora se propone uno, que se puede quitar. Lo que no tiene hora se
+cuenta desde las nueve de la mañana.
+
+- **No cuentan para el máximo diario**, que es de los avisos espirituales: callar la
+  cuarta cita del día sería perderla. Sí respetan el horario de silencio.
+- **El aviso nunca dice de qué trata**, ni con quién ni dónde.
+- El formulario dice **antes de guardar** si no va a sonar, y por qué.
+- De lo que se repite se programan sueltas las próximas veces, hasta 60 días y 40
+  avisos: un iPhone guarda 64 por aplicación. Se rehace cada vez que se abre.
+- En Android van en un canal propio, para poder callar los demás sin perder estos.
+
 ## Eventos de iglesia
 
 Podrán enviarse notificaciones por: inscripción confirmada, cambio de horario,
@@ -212,7 +228,7 @@ familiar, dificultades económicas.
 
 ## Notificaciones locales
 
-Se utilizarán para: hábitos, oración, devocional, lectura, sermón,
+Se utilizarán para: agenda, hábitos, oración, devocional, lectura, sermón,
 recordatorios personales.
 
 **Ventajas:** funcionan sin Internet, mantienen mayor privacidad, reducen

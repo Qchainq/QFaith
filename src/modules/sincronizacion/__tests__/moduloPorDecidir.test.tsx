@@ -282,6 +282,37 @@ describe('solo cambian los datos', () => {
   });
 });
 
+it('de una cita que se ha pasado a dos horas distintas se ven las dos horas', async () => {
+  const cita = (hora: string) => ({
+    clase: 'cita',
+    titulo: 'Reunión',
+    fecha: '2026-12-30',
+    hora,
+    personas: ['Marta'],
+    notas: '',
+  });
+  await movil.escribir('agenda_items', cita('17:00'));
+  await movil.motor.sincronizar();
+  await chocar(
+    () => tableta.escribir('agenda_items', cita('18:00')),
+    () => movil.escribir('agenda_items', cita('19:30')),
+  );
+  montar();
+  await pulsar('Ver las dos versiones');
+
+  expect(await screen.findByText(/18:00/)).toBeTruthy();
+  expect(screen.getByText(/19:30/)).toBeTruthy();
+  // Lo que es igual en las dos no se repite.
+  expect(screen.queryByText(/30 de diciembre/)).toBeNull();
+
+  await pulsar('Quedarme con la del otro dispositivo');
+  await pulsar('Sí, quedarme con esta');
+  await waitFor(async () => {
+    const guardada = await movil.sincronizacion.almacen.obtener('agenda_items', ID);
+    expect(guardada?.estado).not.toBe('conflicto');
+  });
+});
+
 describe('una de las dos se borró', () => {
   async function borrarAlliYEscribirAqui() {
     await movil.escribir('memorials', { titulo: 'Antes' });

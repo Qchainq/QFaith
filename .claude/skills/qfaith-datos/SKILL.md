@@ -1,7 +1,7 @@
 ---
 name: qfaith-datos
 description: >-
-  Modelo de datos oficial de QFaith: las 44 tablas de PostgreSQL/Supabase, sus
+  Modelo de datos oficial de QFaith: las 45 tablas de PostgreSQL/Supabase, sus
   campos, enumeraciones, restricciones, índices, campos comunes de
   sincronización y cifrado, reglas de RLS, soft delete y papelera, retención,
   búsqueda local sobre contenido cifrado, migraciones versionadas y entornos.
@@ -81,12 +81,13 @@ content_hash        TEXT NULL
 Valores exactos en el Documento 12. Créalas como tipos ENUM de PostgreSQL y
 valídalas también en TypeScript.
 
-## Las 44 tablas por grupo
+## Las 45 tablas por grupo
 
 | Grupo | Tablas |
 | --- | --- |
 | Identidad | `auth.users` · `profiles` · `user_settings` · `devices` |
 | Claves | `user_key_envelopes` · `recovery_configurations` · `user_sharing_keys` |
+| Agenda | `agenda_items` |
 | Hábitos | `habits` · `habit_logs` · `spiritual_pulses` |
 | Oración | `prayers` · `prayer_updates` · `prayer_shares` · `memorials` |
 | Recibir | `user_blocks` · `hidden_prayer_shares` · `abuse_reports` · `sharing_suspensions` |
@@ -107,6 +108,8 @@ Todo el contenido escrito por el usuario. Ejemplos:
 
 - `prayers`: título, descripción, personas implicadas, detalles.
 - `journal_entries`: título, contenido, etiquetas privadas.
+- `agenda_items`: todo, **también el día y la hora**. Solo queda suelto
+  `completed_at`.
 - `habits`: `title_encrypted`, `description_encrypted` (campos separados, no
   payload).
 - `ai_messages`: el texto completo del mensaje.

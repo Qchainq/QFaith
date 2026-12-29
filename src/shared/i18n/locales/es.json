@@ -1635,7 +1635,7 @@
       },
       "iglesia": {
         "pregunta": "¿Qué puede ver mi iglesia?",
-        "respuesta": "El nombre con el que entraste, los grupos y eventos a los que te apuntas y las oraciones que compartas, que solo reciben las personas a quienes se las envías. Tu diario, tus notas, tu memorial, lo que hablas con la IA y el resto de tus oraciones no puede verlos nadie, tampoco quienes la dirigen."
+        "respuesta": "El nombre con el que entraste, los grupos y eventos a los que te apuntas y las oraciones que compartas, que solo reciben las personas a quienes se las envías. Tu diario, tu agenda, tus notas, tu memorial, lo que hablas con la IA y el resto de tus oraciones no puede verlos nadie, tampoco quienes la dirigen."
       },
       "ia": {
         "pregunta": "¿Qué pasa con lo que hablo con la IA?",

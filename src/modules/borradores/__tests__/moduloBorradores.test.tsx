@@ -7,6 +7,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
+import { AgendaContenedor } from '@modules/agenda/screens/AgendaContenedor';
 import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
 import { HabitosContenedor } from '@modules/habitos/screens/HabitosContenedor';
 import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
@@ -153,6 +154,28 @@ const MODULOS: readonly Modulo[] = [
     ],
   },
 ];
+
+it('la frase de la agenda vuelve con lo que se había cambiado a mano, y se guarda entera', async () => {
+  const { agenda } = es;
+  const pantalla = <AgendaContenedor repositorioIglesia={iglesia} alAbrirFuera={() => undefined} />;
+  const montada = montar(pantalla);
+  await pulsar(agenda.apuntar);
+  await escribir(agenda.escribir.frase, 'Café con Marta mañana a las 5');
+  fireEvent.press(await screen.findByRole('button', { name: /^Lugar/ }));
+  await escribir(agenda.escribir.lugar, 'La plaza');
+  await matar(montada);
+  const guardado = await sincronizacion.almacen.obtenerBorrador('agenda_items', 'nuevo');
+  expect(JSON.stringify(guardado)).not.toMatch(/Marta|plaza/);
+
+  montar(pantalla);
+  await pulsar(agenda.apuntar);
+  expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
+  expect(valorDe(agenda.escribir.frase)).toBe('Café con Marta mañana a las 5');
+  expect(screen.getByRole('button', { name: /^Lugar: La plaza/ })).toBeTruthy();
+  await pulsar('Guardar');
+  await waitFor(async () => expect(await aMedias()).toEqual([]));
+  expect(await sincronizacion.almacen.listar('agenda_items')).toHaveLength(1);
+});
 
 let servidor: ServidorEnMemoria;
 let sincronizacion: Sincronizacion;

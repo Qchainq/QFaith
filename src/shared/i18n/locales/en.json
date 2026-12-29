@@ -1635,7 +1635,7 @@
       },
       "iglesia": {
         "pregunta": "What can my church see?",
-        "respuesta": "The name you joined with, the groups and events you sign up for, and the prayers you share, which only reach the people you send them to. Your journal, your notes, your memorial, what you talk about with the AI and the rest of your prayers can't be seen by anyone, including those who lead it."
+        "respuesta": "The name you joined with, the groups and events you sign up for, and the prayers you share, which only reach the people you send them to. Your journal, your calendar, your notes, your memorial, what you talk about with the AI and the rest of your prayers can't be seen by anyone, including those who lead it."
       },
       "ia": {
         "pregunta": "What happens to what I tell the AI?",

@@ -14,11 +14,12 @@ deberá seguir exactamente este documento.
 Será la pantalla más utilizada. Debe cargar en **menos de dos segundos**. Debe
 mostrar únicamente información importante. Nunca saturar al usuario.
 
-**Componentes:** saludo personalizado, versículo del día, Pulso Espiritual,
-devocional recomendado, hábitos del día, oración pendiente, accesos rápidos,
-resumen semanal, Biblioteca de Vida.
+**Componentes:** saludo personalizado, lo siguiente que se tiene, el día completo
+(citas, tareas, hábitos, oraciones y lo de los sermones), versículo del día, Pulso
+Espiritual, devocional recomendado, accesos rápidos, resumen semanal, Biblioteca
+de Vida.
 
-**Acciones:** leer devocional, registrar hábito, iniciar oración, abrir Biblia,
+**Acciones:** apuntar en la agenda, marcar lo hecho, leer devocional, registrar hábito, iniciar oración, abrir Biblia,
 abrir IA, crear nota, agregar oración.
 
 ## Módulo 2 — Biblia
@@ -101,6 +102,32 @@ suscripción, progreso, dispositivos.
 
 **Funciones:** tema, idioma, notificaciones, biometría, backups,
 sincronización, eliminar cuenta.
+
+## Módulo 11 — Agenda
+
+**Objetivo:** que apuntar algo cueste lo mismo que decirlo, y que el día se vea
+entero en un solo sitio.
+
+**Funciones:** citas y tareas, vista por día, semana y mes, lista de tareas,
+repeticiones, avisos antes de cada cita, personas, lugar y notas.
+
+**Apuntar.** Se escribe una frase, «Café con Marta mañana a las 5», y los datos se
+rellenan solos, **en el teléfono**: sin conexión y sin IA. Debajo se ve lo que se ha
+entendido y se cambia ahí mismo. Lo que se cambia a mano ya no lo mueve la frase.
+
+**Lo que se repite.** Cada día, semana, mes o año, cada cuántos, qué días, el primer
+domingo o el último, y hasta cuándo. Al cambiar o borrar se pregunta si es solo ese
+día o también los siguientes. Los que ya pasaron no se tocan.
+
+**Lo de otros sitios.** Hábitos, oraciones con aviso, lo que uno se propone en un
+sermón y los eventos de su iglesia aparecen en su día. No se copian: se leen de donde
+viven, se abren allí, y al cerrarlos se vuelve a la agenda.
+
+**Una tarea de otro día** se puede pasar a hoy o a mañana. Nunca se dice que esté
+atrasada ni se cuenta cuántas quedan sin hacer.
+
+**Privacidad.** Se cifra entera, también el día y la hora. Ni la iglesia ni la empresa
+pueden leerla, y nadie puede ver la agenda de otra persona.
 
 ## Integraciones
 

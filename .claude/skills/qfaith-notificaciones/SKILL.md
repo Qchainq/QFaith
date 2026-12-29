@@ -62,14 +62,14 @@ progreso.**
 | Nivel | Uso |
 | --- | --- |
 | **Crítica** | Login sospechoso, dispositivo nuevo, cambio de clave de recuperación, revocación de sesión, fallo grave de respaldo, riesgo inmediato en crisis. **Nunca para hábitos ni promoción** |
-| **Alta** | Evento próximo confirmado, recordatorio pedido expresamente, plan con hora concreta, acción de seguridad pendiente |
+| **Alta** | Evento próximo confirmado, cita o tarea de la agenda, recordatorio pedido expresamente, plan con hora concreta, acción de seguridad pendiente |
 | **Normal** | Devocional, hábito, oración, lectura, sermón |
 | **Baja** | Resumen semanal, contenido nuevo, sugerencias, informativos |
 
 ## Locales frente a remotas
 
-**Locales** (hábitos, oración, devocional, lectura, sermón, recordatorios
-personales) son la opción **por defecto**: funcionan sin Internet, protegen la
+**Locales** (agenda, hábitos, oración, devocional, lectura, sermón,
+recordatorios personales) son la opción **por defecto**: funcionan sin Internet, protegen la
 privacidad y reducen coste.
 
 Reprográmalas cuando cambie zona horaria, horario, preferencias, estado del

@@ -92,7 +92,7 @@ Cada módulo será independiente.
 
 Navegación inferior con cinco pestañas principales:
 
-Inicio · Biblia · Oración · IA · Perfil
+Inicio · Agenda · Biblia · Oración · Perfil
 
 Las funciones secundarias se abrirán mediante navegación interna.
 

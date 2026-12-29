@@ -92,6 +92,27 @@ it('una entrada: título, texto, etiquetas, temas y su fecha', async () => {
   ]);
 });
 
+it('una cita se encuentra por con quién es, dónde y lo anotado, con su día', async () => {
+  poner('agenda_items', 'c1', {
+    clase: 'cita',
+    titulo: 'Café',
+    fecha: '2026-12-30',
+    hora: '17:00',
+    lugar: 'La plaza',
+    personas: ['Marta', 'Julián'],
+    notas: 'Llevar el libro',
+  });
+  const [cita] = (await preparar()).documentos;
+  expect(cita).toMatchObject({
+    grupo: 'agenda',
+    fecha: '2026-12-30',
+    destino: { a: 'registro', tipo: 'agenda_items', clave: 'c1' },
+  });
+  for (const palabra of ['cafe', 'plaza', 'marta', 'julian', 'libro']) {
+    expect(cita?.palabras).toContain(palabra);
+  }
+});
+
 it('lo del Arca ni se encuentra ni se abre', async () => {
   poner(
     'journal_entries',

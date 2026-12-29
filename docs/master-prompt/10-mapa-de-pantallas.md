@@ -24,31 +24,33 @@ Splash → Onboarding → Registro / Inicio de sesión → Configuración inicia
 
 ## Navegación principal
 
-Cinco pestañas: **Inicio · Biblia · Oración · IA · Perfil**
+Cinco pestañas: **Inicio · Agenda · Biblia · Oración · Perfil**
+
+La IA ocupaba una y se abre ahora desde Inicio: la agenda se consulta varias veces
+al día, y no caben seis.
 
 ### 1. Inicio
 
-Contendrá: saludo, versículo diario, pulso espiritual, hábitos del día,
-devocional, accesos rápidos, resumen semanal, Biblioteca de Vida,
-recordatorios.
+Contendrá: saludo, lo siguiente que se tiene, el día completo, versículo diario,
+pulso espiritual, devocional, accesos rápidos, resumen semanal, Biblioteca de
+Vida, y un botón «+» para apuntar algo en la agenda.
 
-Desde Inicio se podrá acceder a: hábitos, oraciones, devocional, Biblia,
+Desde Inicio se podrá acceder a: agenda, hábitos, oraciones, devocional, Biblia,
 diario, IA, biblioteca, memorial, perfil.
 
-### 2. Biblia
+### 2. Agenda
+
+Día · Semana · Mes · Tareas · Apuntar · Detalle · Cambiar
+
+### 3. Biblia
 
 Lista de Biblias · Lector · Capítulos · Marcadores · Notas · Favoritos ·
 Planes · Búsqueda · Audio · Historial
 
-### 3. Oración
+### 4. Oración
 
 Lista de peticiones · Nueva oración · Detalle · Editar · Respuestas · Memorial
 · Compartir
-
-### 4. IA
-
-Chat · Nueva conversación · Historial · Planes personalizados · Explicación
-bíblica · Devocionales · Biblioteca
 
 ### 5. Perfil
 
@@ -59,6 +61,7 @@ Dispositivos · Suscripción · Ayuda
 
 | Módulo | Pantallas |
 | --- | --- |
+| **IA** | Chat · Nueva conversación · Historial · Planes personalizados · Explicación bíblica · Devocionales · Biblioteca |
 | **Diario Espiritual** | Nueva entrada · Editar · Calendario · Buscar · Archivos · Etiquetas |
 | **Hábitos** | Lista · Nuevo · Editar · Calendario · Estadísticas · Historial |
 | **Memorial** | Listado · Detalle · Filtros · Cronología |
@@ -91,8 +94,8 @@ Agregar oración · Agregar hábito · Nueva nota · Nuevo objetivo · Confirmac
 
 ## Búsqueda global
 
-Permitirá buscar: versículos, notas, diario, oraciones, memorial, biblioteca,
-sermones, planes.
+Permitirá buscar: agenda, versículos, notas, diario, oraciones, memorial,
+biblioteca, sermones, planes.
 
 ## Flujo de navegación
 

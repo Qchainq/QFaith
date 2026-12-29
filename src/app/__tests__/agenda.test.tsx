@@ -18,7 +18,7 @@ import { renderizar } from '@shared/testing/renderizar';
 
 import { Arranque } from '../Arranque';
 
-const { agenda, busqueda, habitos, inicio, oracion, pulso, sermones } = es;
+const { agenda, busqueda, habitos, inicio, oracion, papelera, pulso, sermones } = es;
 const mockUsuario = { id: 'usuario-1', correo: 'ana@ejemplo.invalid' };
 
 jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
@@ -229,4 +229,24 @@ it('una petición está en la agenda si tiene aviso, se abre en su pestaña y se
   await pulsar(/^Por el viaje/);
   await pulsar('Volver');
   expect(await screen.findByRole('button', { name: oracion.nueva })).toBeTruthy();
+});
+
+it('lo borrado se restaura desde la papelera y vuelve a su día', async () => {
+  await apuntarDesdeInicio('Café con Julián mañana a las 10');
+  await pulsar(/^Agenda/);
+  await pulsar(/, 30 de diciembre/);
+  await pulsar('10:00, Café con Julián');
+  await pulsar(agenda.detalle.borrar);
+  await pulsar(agenda.detalle.confirmarBorrar);
+  await enLaAgenda();
+  await esperarQueSeVaya(() => screen.queryByRole('button', { name: '10:00, Café con Julián' }));
+
+  await pulsar(/^Perfil/);
+  await pulsar(new RegExp(`^${papelera.titulo}`));
+  expect(await screen.findByText('Café con Julián')).toBeTruthy();
+  await pulsar(new RegExp(`^${papelera.restaurar}`));
+  await screen.findByText(papelera.restaurado);
+
+  await pulsar(/^Agenda/);
+  expect(await screen.findByRole('button', { name: '10:00, Café con Julián' })).toBeTruthy();
 });

@@ -1011,13 +1011,48 @@ status        VARCHAR(20) NOT NULL
 anonimizar los datos según obligaciones legales. El contenido privado deberá
 eliminarse permanentemente.
 
+## 45. `agenda_items`
+
+Las citas y las tareas de la persona. No estaba en la primera versión de este
+documento: había hábitos y recordatorios, pero ningún sitio para «Café con Marta el
+jueves a las 5».
+
+```sql
+id                      UUID PRIMARY KEY
+user_id                 UUID NOT NULL
+encrypted_payload       TEXT NOT NULL
+encryption_version      SMALLINT NOT NULL
+key_id                  UUID NOT NULL
+nonce                   TEXT NOT NULL
+content_hash            TEXT NULL
+completed_at            TIMESTAMPTZ NULL
+created_at              TIMESTAMPTZ NOT NULL
+updated_at              TIMESTAMPTZ NOT NULL
+deleted_at              TIMESTAMPTZ NULL
+version                 BIGINT NOT NULL DEFAULT 1
+last_modified_device_id UUID NULL
+sync_revision           BIGINT NOT NULL DEFAULT 0
+```
+
+**Reglas:**
+
+- **El día y la hora van cifrados**, a diferencia de otras tablas. El servidor no los
+  necesita, porque avisa el teléfono, y un calendario sin títulos sigue contando la
+  vida de alguien.
+- También va cifrado si es cita o tarea, cómo se repite, qué días se ha saltado y, de
+  una tarea que se repite, cuáles se ha hecho.
+- `completed_at` es el único dato suelto. Permite marcar una tarea en un teléfono
+  mientras se corrige en otro sin tener que elegir entre las dos versiones.
+- Lo que la agenda enseña de otros módulos no se guarda aquí.
+- Solo la lee su dueño. No hay política para nadie más.
+
 ---
 
 ## Relaciones principales
 
 **Un usuario tiene:** un perfil, una configuración, muchos dispositivos, muchos
 hábitos, muchos registros de hábitos, muchas oraciones, muchas entradas del
-diario, muchos memoriales, muchas notas bíblicas, muchas conversaciones con IA,
+diario, muchos memoriales, muchas citas y tareas, muchas notas bíblicas, muchas conversaciones con IA,
 muchas pertenencias a iglesias o grupos.
 
 **Una oración puede tener:** muchas actualizaciones, muchos archivos, varios
@@ -1069,8 +1104,8 @@ No crear índices innecesarios sobre contenido cifrado.
 
 El servidor no realizará búsquedas semánticas sobre contenido privado cifrado.
 
-La búsqueda del diario, oraciones, memorial y Biblioteca de Vida se realizará
-**localmente** mediante un índice cifrado o protegido.
+La búsqueda de la agenda, el diario, oraciones, memorial y Biblioteca de Vida se
+realizará **localmente** mediante un índice cifrado o protegido.
 
 Ese índice **solo existe en memoria**: se hace al abrir la búsqueda y se olvida al
 cerrarla. Guardarlo sería tener otra copia de todo lo escrito. Lo que está en el
