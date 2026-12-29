@@ -62,6 +62,7 @@ describe('el permiso', () => {
       expect(sistema.setNotificationChannelAsync).toHaveBeenCalledWith('recordatorios', {
         name: '[notificaciones.canal]',
         importance: 5,
+        enableVibrate: true,
       });
       return contesta('granted', true);
     });
@@ -114,6 +115,7 @@ it('las citas van en su propio canal, que asoma en lo alto de la pantalla', asyn
   expect(sistema.setNotificationChannelAsync).toHaveBeenCalledWith('agenda', {
     name: '[notificaciones.canalDeAgenda]',
     importance: 6,
+    enableVibrate: true,
   });
   expect(sistema.scheduleNotificationAsync).toHaveBeenCalledWith(
     expect.objectContaining({ trigger: expect.objectContaining({ channelId: 'agenda' }) }),

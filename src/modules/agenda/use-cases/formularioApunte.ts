@@ -13,7 +13,7 @@ import type { Repeticion } from '@shared/services/contenido/agenda';
 import { aHora, aMinutoDelDia, leerHora } from '@shared/services/notificaciones/programacion';
 import type { RecordatorioPedido } from '@shared/services/notificaciones/servicioNotificaciones';
 
-import { CLASES, diasDeMas, type Apunte, type BorradorApunte, type Clase } from '../models/apunte';
+import { CLASES, diasDeMas, type Apunte, type BorradorApunte } from '../models/apunte';
 import { diasEntre, ordenDe } from '../models/repeticion';
 import { entenderFrase, type CuandoSeEscribe } from './entenderFrase';
 
@@ -65,12 +65,26 @@ type Datos = Pick<FormularioApunte, Campo>;
 
 /** Lo que dura una cita mientras no se diga otra cosa. */
 const LO_QUE_DURA = 60;
-const AVISO_DE_CITA = 30;
+/** El que se propone para una cita, y los que siguen si es tan pronto que ya habría pasado. */
+const AVISOS_DE_CITA = [30, 10, 0] as const;
 const UN_DIA = 1440;
 
+/** El momento en que se escribe: el día y los minutos que han pasado de él. */
+export type Ahora = Pick<CuandoSeEscribe, 'hoy' | 'ahora'>;
+
 /** Con hora se avisa. Sin ella no se sabe cuándo, y hay que pedirlo. */
-const avisoSupuesto = (clase: Clase, hora: string): number | null =>
-  hora === '' ? null : clase === 'cita' ? AVISO_DE_CITA : 0;
+function avisoSupuesto(
+  { clase, fecha, hora, repeticion }: Pick<Datos, 'clase' | 'fecha' | 'hora' | 'repeticion'>,
+  { hoy, ahora }: Ahora,
+): number | null {
+  if (hora === '') return null;
+  if (clase === 'tarea') return 0;
+  // Para «un café en un cuarto de hora», media hora antes no sirve. De lo que se repite
+  // sí: el de hoy no llega, y todos los demás sí.
+  const empieza = fecha === hoy && repeticion === null ? enMinutos(hora) : null;
+  const llega = AVISOS_DE_CITA.find((aviso) => empieza === null || empieza - aviso > ahora);
+  return llega ?? AVISOS_DE_CITA[0];
+}
 
 const SIN_NADA = {
   frase: '',
@@ -141,13 +155,14 @@ export function horaMas(hora: string, minutos: number): string {
 export function cambiarAMano(
   valores: FormularioApunte,
   cambio: Partial<Datos>,
-  hoy: string,
+  cuando: Ahora,
 ): FormularioApunte {
   const aMano = CAMPOS.filter((campo) => campo in cambio || valores.aMano.includes(campo));
   const nuevo: FormularioApunte = { ...valores, ...cambio, aMano };
 
   // Una cita es siempre de algún día.
-  if (nuevo.clase === 'cita' && nuevo.fecha === '') nuevo.fecha = valores.partida.fecha || hoy;
+  if (nuevo.clase === 'cita' && nuevo.fecha === '')
+    nuevo.fecha = valores.partida.fecha || cuando.hoy;
 
   if ('horaFin' in cambio) {
     // A medio escribir no se sabe, y se queda lo que duraba.
@@ -169,7 +184,7 @@ export function cambiarAMano(
   if ('fecha' in cambio && !('repeticion' in cambio)) {
     nuevo.repeticion = conSuDia(valores.repeticion, valores.fecha, nuevo.fecha);
   }
-  if (!aMano.includes('aviso')) nuevo.aviso = avisoSupuesto(nuevo.clase, nuevo.hora);
+  if (!aMano.includes('aviso')) nuevo.aviso = avisoSupuesto(nuevo, cuando);
   return conRepeticionDe(nuevo);
 }
 
@@ -222,11 +237,12 @@ export function conFrase(
     lugar: '',
     personas: dicho.personas.join(', '),
     notas: '',
-    aviso: dicho.aviso ?? avisoSupuesto(clase, hora),
+    aviso: dicho.aviso,
     repeticion: dicho.repeticion,
   };
   const suyo = Object.fromEntries(aMano.map((campo) => [campo, valores[campo]]));
   const puesto = { ...valores, ...entendido, ...suyo, frase };
+  if (!esSuyo('aviso')) puesto.aviso ??= avisoSupuesto(puesto, cuando);
   return conRepeticionDe({
     ...puesto,
     dura: esSuyo('horaFin') ? valores.dura : (loQueDura(hora, puesto.horaFin) ?? LO_QUE_DURA),

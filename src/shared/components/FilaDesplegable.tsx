@@ -54,7 +54,8 @@ export function FilaDesplegable({
           recienAbierta.current = !abierta;
           alAlternar();
         }}
-        accessibilityLabel={`${nombre}: ${valor}`}
+        // «Aviso: 30 minutos antes» ya dice de qué es: con el nombre delante se oiría dos veces.
+        accessibilityLabel={valor.startsWith(`${nombre}: `) ? valor : `${nombre}: ${valor}`}
         accessibilityState={{ expanded: abierta }}
         estiloInterior={{
           flexDirection: 'row',

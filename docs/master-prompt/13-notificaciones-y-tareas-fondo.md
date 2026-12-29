@@ -164,8 +164,9 @@ No incluir el contenido privado de la nota en la pantalla bloqueada.
 ## Citas y tareas de la agenda
 
 Cada una avisa cuando la persona diga: al empezar, unos minutos, unas horas o unos
-días antes. Si tiene hora se propone uno, que se puede quitar. Lo que no tiene hora se
-cuenta desde las nueve de la mañana.
+días antes. Si tiene hora se propone uno, que se puede quitar: media hora antes, o menos
+si es tan pronto que ya habría pasado. Lo que no tiene hora se cuenta desde las nueve de
+la mañana.
 
 - **No cuentan para el máximo diario**, que es de los avisos espirituales: callar la
   cuarta cita del día sería perderla. Sí respetan el horario de silencio.
@@ -173,7 +174,8 @@ cuenta desde las nueve de la mañana.
 - El formulario dice **antes de guardar** si no va a sonar, y por qué.
 - De lo que se repite se programan sueltas las próximas veces, hasta 60 días y 40
   avisos: un iPhone guarda 64 por aplicación. Se rehace cada vez que se abre.
-- En Android van en un canal propio, para poder callar los demás sin perder estos.
+- En Android van en un canal propio, para poder callar los demás sin perder estos. Suena
+  y vibra: mucha gente lleva el teléfono siempre en vibración.
 
 ## Eventos de iglesia
 

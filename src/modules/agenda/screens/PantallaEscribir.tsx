@@ -104,21 +104,21 @@ export function PantallaEscribir({
   const { clase, titulo, fecha, fechaFin, hora, horaFin, lugar, notas } = valores;
   const { personas, aviso, repeticion } = valores;
   const { error, intentar } = useIntento();
-  const pedido = avisoDe(valores, new Date());
+  const ahora = new Date();
+  const pedido = avisoDe(valores, ahora);
   const situacion = pedido === undefined ? null : avisos.situacionDe(pedido);
   const [abierta, setAbierta] = useState<Fila | null>(null);
   const [preguntando, setPreguntando] = useState(false);
   // Lo recuperado de algo que ya no está vuelve sin su frase: solo queda el título.
   const [porFrase] = useState(esNuevo && !(valores.frase === '' && valores.titulo !== ''));
 
-  const hoy = diaDe(new Date().toISOString());
+  const hoy = diaDe(ahora.toISOString());
+  const cuando = { hoy, ahora: minutosDe(ahora) };
   const esCita = clase === 'cita';
   const aMano = (cambio: Parameters<typeof cambiarAMano>[1]): void =>
-    cambiar(cambiarAMano(valores, cambio, hoy));
-  const escribirFrase = (frase: string): void => {
-    const ahora = new Date();
-    cambiar(conFrase(valores, frase, { idioma, hoy, ahora: minutosDe(ahora) }));
-  };
+    cambiar(cambiarAMano(valores, cambio, cuando));
+  const escribirFrase = (frase: string): void =>
+    cambiar(conFrase(valores, frase, { idioma, ...cuando }));
 
   const guardar = (alcance: Alcance) =>
     intentar(async () => {
@@ -131,7 +131,8 @@ export function PantallaEscribir({
   // Cambiar cada cuánto se repite no puede ser cosa de un solo día. Pasar la del martes al
   // miércoles sí, aunque con el día cambie lo que dice.
   const cambiaLaSerie =
-    JSON.stringify(repeticion) !== JSON.stringify(cambiarAMano(partida, { fecha }, hoy).repeticion);
+    JSON.stringify(repeticion) !==
+    JSON.stringify(cambiarAMano(partida, { fecha }, cuando).repeticion);
 
   const fila = (
     cual: Fila,

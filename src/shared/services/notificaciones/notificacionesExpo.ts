@@ -116,6 +116,9 @@ export function crearNotificacionesExpo(traducir: (clave: string) => string): Pu
     await Notificaciones.setNotificationChannelAsync(canal, {
       name: traducir(clave),
       importance: Notificaciones.AndroidImportance[importancia],
+      // Si no se pide, el canal nace sin vibrar, y con el teléfono en vibración el aviso
+      // no se notaría de ninguna manera.
+      enableVibrate: true,
     });
   }
 

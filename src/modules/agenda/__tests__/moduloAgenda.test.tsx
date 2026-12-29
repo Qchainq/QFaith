@@ -142,7 +142,7 @@ describe('apuntar', () => {
     expect(screen.getByRole('button', { name: 'Título: Café con Marta' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Día: Miércoles, 30 de diciembre' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Hora: 17:00 – 18:00' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Aviso: Aviso: 30 minutos/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Aviso: 30 minutos antes' })).toBeTruthy();
     await pulsar('Guardar');
 
     // Se va al día de lo que se acaba de apuntar.
@@ -437,6 +437,10 @@ describe('si el aviso va a sonar, se sabe antes de guardar', () => {
 
   it('se dice si ya es tarde para ese aviso o si cae en las horas de silencio', async () => {
     await escribirUna('Café con Rosa hoy a las 10:15');
+    // Se propone uno que llega, y si se quiere otro se dice que ese ya no.
+    expect(screen.queryByText(situacion.pasado)).toBeNull();
+    await pulsar('Aviso: 10 minutos antes');
+    await pulsar('30 minutos antes');
     expect(screen.getByText(situacion.pasado)).toBeTruthy();
     await poner(escribir.frase, 'Café con Rosa hoy a las 23:00');
     expect(screen.getByText(/horario de silencio va de 22:00 a 07:00/)).toBeTruthy();

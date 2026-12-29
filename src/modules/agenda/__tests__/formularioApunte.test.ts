@@ -27,7 +27,7 @@ const escrito = (frase: string, desde: FormularioApunte = CITA_NUEVA): Formulari
 const aMano = (
   valores: FormularioApunte,
   cambio: Parameters<typeof cambiarAMano>[1],
-): FormularioApunte => cambiarAMano(valores, cambio, HOY);
+): FormularioApunte => cambiarAMano(valores, cambio, CUANDO);
 
 type Repositorio = ReturnType<typeof crearRepositorioAgenda>;
 const guardado = async (borrador: Parameters<typeof guardarApunte>[1]) =>
@@ -55,6 +55,19 @@ describe('con la frase', () => {
       horaFin: '',
       aviso: null,
     });
+  });
+
+  it('si es tan pronto que el aviso ya habría pasado, se propone el siguiente que llega', () => {
+    // Son las diez.
+    expect(escrito('Café con Marta a las 10:31').aviso).toBe(30);
+    expect(escrito('Café con Marta a las 10:30').aviso).toBe(10);
+    expect(escrito('Café con Marta en 10 minutos').aviso).toBe(0);
+    // Mañana a esa hora queda tiempo de sobra, y el de cada martes sirve para los demás.
+    expect(escrito('Café con Marta mañana a las 10:05').aviso).toBe(30);
+    expect(escrito('Café con Marta cada martes a las 10:05').aviso).toBe(30);
+    // También al cambiar la hora a mano. Lo que se pidió no se toca.
+    expect(aMano(escrito('Café con Marta a las 18:00'), { hora: '10:15' }).aviso).toBe(10);
+    expect(escrito('Café con Marta a las 10:15, avísame una hora antes').aviso).toBe(60);
   });
 
   it('una tarea que empieza sin día se queda sin él, salvo que tenga hora', () => {
