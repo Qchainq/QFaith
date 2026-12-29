@@ -10,6 +10,7 @@
 import type { Habito } from '@modules/habitos/models/habito';
 import { habitosDeHoy } from '@modules/habitos/use-cases/habitosDeHoy';
 import type { Evento } from '@modules/iglesia/models/iglesia';
+import { repeticionDeHabito } from '@modules/notificaciones/use-cases/recordatoriosDeHabitos';
 import type { Peticion } from '@modules/oracion/models/peticion';
 import type { AccionSermon } from '@modules/sermones/models/sermon';
 import { diaDeLaSemanaDe, moverDia } from '@shared/i18n/calendario';
@@ -172,6 +173,7 @@ const deApunte = (apunte: Apunte, dia: string): Renglon => ({
   lugar: apunte.lugar,
   hecho: apunte.clase === 'tarea' ? estaHecha({ apunte, dia }) : null,
   tramo: null,
+  deCadaDia: apunte.repeticion?.cada === 'dia' && apunte.repeticion.intervalo === 1,
 });
 
 const deHabito = (habito: Habito, dia: string, hecho: boolean | null): Renglon => ({
@@ -184,6 +186,7 @@ const deHabito = (habito: Habito, dia: string, hecho: boolean | null): Renglon =
   lugar: '',
   hecho,
   tramo: null,
+  deCadaDia: repeticionDeHabito(habito).tipo === 'diaria',
 });
 
 /** ¿Pidió que se le recordara ese día? */
@@ -192,6 +195,12 @@ function avisaEse({ aviso, estado, creadaEn }: Peticion, dia: string): boolean {
   if (aviso.fecha !== null) return aviso.fecha === dia;
   return aviso.dias.length === 0 || aviso.dias.includes(diaDeLaSemanaDe(dia));
 }
+
+const DIAS_DE_LA_SEMANA = 7;
+const esDeCadaDia = (aviso: Peticion['aviso']): boolean =>
+  aviso !== null &&
+  aviso.fecha === null &&
+  (aviso.dias.length === 0 || aviso.dias.length === DIAS_DE_LA_SEMANA);
 
 const dePeticion = (peticion: Peticion, dia: string): Renglon => ({
   de: 'oracion',
@@ -203,6 +212,7 @@ const dePeticion = (peticion: Peticion, dia: string): Renglon => ({
   lugar: '',
   hecho: null,
   tramo: null,
+  deCadaDia: esDeCadaDia(peticion.aviso),
 });
 
 const deAccion = (accion: AccionSermon): Renglon => ({
@@ -215,6 +225,7 @@ const deAccion = (accion: AccionSermon): Renglon => ({
   lugar: '',
   hecho: accion.completadaEn !== null,
   tramo: null,
+  deCadaDia: false,
 });
 
 /** La hora de un instante donde esté el teléfono. */
@@ -239,6 +250,7 @@ function ponerEvento(evento: Evento, poner: Poner): void {
       lugar: evento.lugar ?? '',
       hecho: null,
       tramo: null,
+      deCadaDia: false,
     },
     esUnaNoche(mas, hora, horaFin) ? 0 : mas,
     poner,

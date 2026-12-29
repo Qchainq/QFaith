@@ -53,9 +53,9 @@
   },
   "navegacion": {
     "inicio": "Home",
+    "agenda": "Calendar",
     "biblia": "Bible",
     "oracion": "Prayer",
-    "ia": "AI",
     "perfil": "Profile"
   },
   "inicio": {
@@ -72,11 +72,21 @@
     "responder": "Answer",
     "hoyDijiste": "Today you answered",
     "verPreparado": "See what's here for today",
-    "habitosDeHoy": "Your habits today",
-    "verTodos": "See all",
+    "loSiguiente": "Up next · {{cuando}}",
+    "ahora": "now",
+    "enMinutos_one": "in {{count}} minute",
+    "enMinutos_other": "in {{count}} minutes",
+    "aLas": "at {{hora}}",
+    "verCita": "See the appointment",
+    "verTarea": "See the task",
+    "verSuyo": "Open",
+    "tuDia": "Your day",
+    "verAgenda": "See calendar",
+    "diaSinNada": "There is nothing for today. Tap “+” whenever you want to add something.",
     "espacios": "Your spaces",
     "accesos": {
       "diario": "Write what you want to remember",
+      "ia": "Ask, or share how you are",
       "habitos": "At your pace, no streaks",
       "memorial": "What you don't want to forget",
       "biblioteca": "Everything of yours, by theme",
@@ -85,7 +95,7 @@
       "iglesia": "Events and groups"
     },
     "buscar": "Search what is yours",
-    "buscarDonde": "Your journal, your prayers, the Bible…"
+    "buscarDonde": "Your calendar, your journal, the Bible…"
   },
   "busqueda": {
     "titulo": "Search",
@@ -1728,12 +1738,124 @@
       "cita": "Appointment",
       "tarea": "Task"
     },
+    "titulo": "Calendar",
+    "buscar": "Search what is yours",
+    "apuntar": "Add something",
+    "vistas": {
+      "titulo": "How to see it",
+      "dia": "Day",
+      "semana": "Week",
+      "mes": "Month",
+      "tareas": "Tasks"
+    },
+    "origen": {
+      "cita": "Appointment",
+      "tarea": "Task",
+      "habito": "Habit",
+      "oracion": "Prayer",
+      "sermon": "From a sermon",
+      "iglesia": "Your church"
+    },
+    "dias": {
+      "hoy": "Today, {{dia}}",
+      "manana": "Tomorrow, {{dia}}"
+    },
+    "irAHoy": "Go to today",
+    "semanaAnterior": "Previous week",
+    "semanaSiguiente": "Next week",
+    "todoElDia": "All day",
+    "hasta": "Until {{hora}}",
+    "deHasta": "{{hora}} – {{horaFin}}",
+    "tramo": "Day {{cual}} of {{de}}",
+    "sinHora": "No time",
+    "conAlgo_one": "{{cual}}, {{count}} thing",
+    "conAlgo_other": "{{cual}}, {{count}} things",
+    "cargando": "Opening your calendar…",
+    "vacio": {
+      "dia": "There is nothing on this day. Tap “+” whenever you want to add something.",
+      "semana": "There is nothing in these seven days. Tap “+” whenever you want to add something.",
+      "soloLoDeCadaDia": "In these seven days you only have what you do every day. You'll find it in “Day”.",
+      "tareas": "Your to-dos will show up here. Tap “+” to add the first one."
+    },
+    "ilegibles_one": "There is {{count}} thing in your calendar that can't be opened on this phone.",
+    "ilegibles_other": "There are {{count}} things in your calendar that can't be opened on this phone.",
+    "sinIglesia": "We couldn't load your church's events. Everything of yours is here.",
+    "tareas": {
+      "deAntes": "From earlier days",
+      "porVenir": "With a day",
+      "sinDia": "No day",
+      "hechas": "Done",
+      "verHechas_one": "See {{count}} done",
+      "verHechas_other": "See {{count}} done"
+    },
+    "detalle": {
+      "editar": "Edit",
+      "marcar": "Mark as done",
+      "desmarcar": "Mark as not done",
+      "aHoy": "Move to today",
+      "aManana": "Move to tomorrow",
+      "borrar": "Delete",
+      "preguntaBorrar": "It will go to the trash, and you can restore it for 30 days.",
+      "confirmarBorrar": "Yes, delete",
+      "preguntaSerie": "It repeats. What do you want to delete?",
+      "noExiste": "This is no longer in your calendar."
+    },
+    "alcance": {
+      "titulo": "It repeats. What do you want to change?",
+      "soloEste": "Only this day",
+      "siguientes": "This one and the next ones",
+      "ayuda": "The days that have already passed stay as they were."
+    },
+    "escribir": {
+      "nuevo": "What do you want to add?",
+      "editar": "Change it",
+      "frase": "Write it the way you'd say it",
+      "ejemplo": "Coffee with Marta tomorrow at 5",
+      "entendido": "This is what we understood. Tap whatever you want to change.",
+      "clase": "What it is",
+      "titulo": "Title",
+      "sinTitulo": "No title yet",
+      "dia": "Day",
+      "sinDia": "No day",
+      "quitarDia": "Leave it without a day",
+      "acabaEl": "Last day",
+      "delAl": "{{desde}} – {{hasta}}",
+      "hora": "Time",
+      "empieza": "Starts at",
+      "aLas": "At",
+      "acaba": "Ends at",
+      "horaAyuda": "For example, 8:30. For the evening, 20:30.",
+      "dura": "How long",
+      "duraciones": {
+        "30": "30 minutes",
+        "60": "1 hour",
+        "90": "An hour and a half",
+        "120": "2 hours"
+      },
+      "personas": "With whom",
+      "sinPersonas": "No one else",
+      "personasAyuda": "If there are several people, separate them with commas.",
+      "lugar": "Place",
+      "sinLugar": "No place",
+      "aviso": "Reminder",
+      "sinAviso": "No reminder",
+      "avisoDe": "Reminder: {{cuando}}",
+      "avisoSinHora": "Since it has no time, we count from 9:00 that day.",
+      "repite": "Repeats",
+      "noSeRepite": "Doesn't repeat",
+      "queDias": "Which days",
+      "hastaCuando": "Until when",
+      "notas": "Notes",
+      "sinNotas": "No notes",
+      "privacidad": "It is stored encrypted: neither your church nor we can read it."
+    },
     "errores": {
       "sinTitulo": "Write what you want to add.",
       "tituloLargo": "The title is too long. You can put the rest in the notes.",
       "lugarLargo": "The place is too long. You can put the rest in the notes.",
       "notasLargas": "The notes are too long.",
       "sinDia": "Choose the day of the appointment.",
+      "hora": "Write a time of day, like 8:30.",
       "acabaAntes": "It ends before it starts. Check the days.",
       "repiteAntes": "It would stop repeating before it starts. Check until when it repeats."
     }

@@ -20,11 +20,9 @@ const CADA_VEZ = 20;
 
 export interface PropsBusquedaContenedor {
   readonly alAbrir: (destino: Destino) => void;
-  /** Sin decirlo, a la pantalla de antes. */
-  readonly alVolver?: (() => void) | undefined;
 }
 
-export function BusquedaContenedor({ alAbrir, alVolver }: PropsBusquedaContenedor) {
+export function BusquedaContenedor({ alAbrir }: PropsBusquedaContenedor) {
   const { t } = useTranslation();
   const fechaLegible = useFechaLegible();
   const [escrito, setEscrito] = useState('');
@@ -75,7 +73,6 @@ export function BusquedaContenedor({ alAbrir, alVolver }: PropsBusquedaContenedo
 
   return (
     <PantallaBusqueda
-      alVolver={alVolver}
       escrito={escrito}
       alEscribir={setEscrito}
       seBusca={palabras.length > 0}

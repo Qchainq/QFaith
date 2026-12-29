@@ -11,6 +11,11 @@ export interface PorSeguir {
   readonly regresar?: true;
 }
 
+/** La pestaña a la que se vuelve al cerrarlo, si no es de Inicio de donde se vino. */
+export interface VolverA<P extends keyof PestanasParamList> {
+  readonly volverA?: P;
+}
+
 export interface ParametrosDeEscritura {
   readonly porSeguir: PorSeguir;
 }
@@ -22,25 +27,31 @@ export interface ParametrosDeEscritura {
 export type InicioParamList = {
   Portada: undefined;
   /** Se abre encima de lo que hubiera en Inicio. Si se pide desde otra pestaña, se vuelve a ella. */
-  Busqueda: { readonly volverA: 'Biblia' } | undefined;
+  Busqueda: VolverA<'Biblia' | 'Agenda'> | undefined;
   Diario: ParametrosDeEscritura | undefined;
   /** O algo a medias, o el hábito del que hablaba el aviso que se ha tocado. */
-  Habitos: ParametrosDeEscritura | { readonly delAviso: string } | undefined;
+  /** `ver`: para mirarlo, y no para seguir escribiéndolo. */
+  Habitos:
+    | (ParametrosDeEscritura & { readonly ver: true } & VolverA<'Agenda'>)
+    | ParametrosDeEscritura
+    | { readonly delAviso: string }
+    | undefined;
   Biblioteca: undefined;
   Memorial: ParametrosDeEscritura | undefined;
-  Iglesia: undefined;
-  Sermones: ParametrosDeEscritura | undefined;
+  Iglesia: VolverA<'Agenda'> | undefined;
+  Sermones: (ParametrosDeEscritura & VolverA<'Agenda'>) | undefined;
   Pulso: ParametrosDeEscritura | undefined;
   Planes: ParametrosDeEscritura | undefined;
+  /** El acompañante. */
+  IA: undefined;
   PorDecidir: undefined;
 };
 
 export type PestanasParamList = {
   Inicio: NavigatorScreenParams<InicioParamList> | undefined;
-  /** `volverA`: la pestaña a la que se vuelve al cerrarlo, si no es la de Inicio. */
-  Biblia: (ParametrosDeEscritura & { readonly volverA?: 'Oracion' }) | undefined;
-  Oracion: ParametrosDeEscritura | undefined;
-  IA: undefined;
+  Agenda: ParametrosDeEscritura | undefined;
+  Biblia: (ParametrosDeEscritura & VolverA<'Oracion'>) | undefined;
+  Oracion: (ParametrosDeEscritura & VolverA<'Agenda'>) | undefined;
   Perfil: undefined;
 };
 

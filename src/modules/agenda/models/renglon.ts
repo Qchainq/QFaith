@@ -18,6 +18,8 @@ export interface Renglon {
   readonly hecho: boolean | null;
   /** Lo que dura varios días lleva cuál es y de cuántos. */
   readonly tramo: { readonly cual: number; readonly de: number } | null;
+  /** Es de todos los días. Donde se mira más de uno no se enseña: taparía lo demás. */
+  readonly deCadaDia: boolean;
 }
 
 /** Con esto no se confunden dos en una misma lista. */

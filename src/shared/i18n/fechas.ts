@@ -28,14 +28,19 @@ export function fechaLegible(valor: string, idioma: string): string {
   }).format(dia);
 }
 
-/** «Domingo, 27 de diciembre»: el de hoy, que no necesita decir el año. */
-export function diaDeLaSemanaLegible(dia: string, idioma: string): string {
-  const escrito = new Intl.DateTimeFormat(idioma, {
+/** «domingo, 27 de diciembre», para seguir una frase. En inglés va siempre en mayúscula. */
+export function diaDeLaSemanaEnFrase(dia: string, idioma: string): string {
+  return new Intl.DateTimeFormat(idioma, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     timeZone: 'UTC',
   }).format(new Date(`${dia}T00:00:00.000Z`));
+}
+
+/** «Domingo, 27 de diciembre»: el de hoy, que no necesita decir el año. */
+export function diaDeLaSemanaLegible(dia: string, idioma: string): string {
+  const escrito = diaDeLaSemanaEnFrase(dia, idioma);
   // En español los días van en minúscula, pero esto encabeza una línea.
   return escrito.charAt(0).toLocaleUpperCase(idioma) + escrito.slice(1);
 }

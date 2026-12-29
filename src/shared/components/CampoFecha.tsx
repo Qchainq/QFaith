@@ -29,6 +29,8 @@ export interface PropsCampoFecha {
   readonly alCambiar: (dia: string) => void;
   /** Lo que ya pasó no puede ser mañana, y lo que se propone no puede ser ayer. */
   readonly cuando: 'pasado' | 'porVenir';
+  /** El primero que se puede elegir, cuando depende de otro: nada acaba antes de empezar. */
+  readonly desde?: string;
   /** Siempre es de algún día: se cambia, y no se quita. */
   readonly obligatoria?: boolean;
 }
@@ -39,6 +41,7 @@ export function CampoFecha({
   valor,
   alCambiar,
   cuando,
+  desde,
   obligatoria = false,
 }: PropsCampoFecha) {
   const { t } = useTranslation();
@@ -49,6 +52,7 @@ export function CampoFecha({
   const recienAbierto = useRef(false);
 
   const hoy = diaDe(new Date().toISOString());
+  const primero = desde ?? (cuando === 'pasado' ? EL_PRIMER_DIA : hoy);
   const escrito = valor.length === 0 ? t('calendario.elegir') : legible(valor);
 
   const alternar = (): void => {
@@ -96,9 +100,9 @@ export function CampoFecha({
         <View style={{ marginTop: tema.espaciado.xs }}>
           <Calendario
             elegidos={esDia(valor) ? [valor] : []}
-            empezarEn={esDia(valor) ? valor : hoy}
+            empezarEn={esDia(valor) ? valor : (desde ?? hoy)}
             hoy={hoy}
-            desde={cuando === 'pasado' ? EL_PRIMER_DIA : hoy}
+            desde={primero}
             hasta={cuando === 'pasado' ? hoy : `${mesDe(hoy).ano + ANOS_POR_DELANTE}-12-31`}
             alElegir={elegir}
           />

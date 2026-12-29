@@ -8,13 +8,15 @@ import type { CargaFallida } from '@shared/errores/fallos';
 
 export interface PropsAvisoDeCarga {
   readonly carga: CargaFallida | null;
+  /** Ya traducido, cuando hay que decir qué parte es. Sin él, por qué falló. */
+  readonly texto?: string;
 }
 
-export function AvisoDeCarga({ carga }: PropsAvisoDeCarga) {
+export function AvisoDeCarga({ carga, texto }: PropsAvisoDeCarga) {
   const { t } = useTranslation();
   if (carga === null) return null;
   return (
-    <Aviso icono="sinConexion" texto={t(carga.error)}>
+    <Aviso icono="sinConexion" texto={texto ?? t(carga.error)}>
       <Boton variante="texto" etiqueta={t('comun.reintentar')} onPress={carga.alReintentar} />
     </Aviso>
   );

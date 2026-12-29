@@ -53,9 +53,9 @@
   },
   "navegacion": {
     "inicio": "Inicio",
+    "agenda": "Agenda",
     "biblia": "Biblia",
     "oracion": "Oración",
-    "ia": "IA",
     "perfil": "Perfil"
   },
   "inicio": {
@@ -72,11 +72,21 @@
     "responder": "Responder",
     "hoyDijiste": "Hoy respondiste",
     "verPreparado": "Ver lo que hay para hoy",
-    "habitosDeHoy": "Tus hábitos de hoy",
-    "verTodos": "Ver todos",
+    "loSiguiente": "Lo siguiente · {{cuando}}",
+    "ahora": "ahora",
+    "enMinutos_one": "en {{count}} minuto",
+    "enMinutos_other": "en {{count}} minutos",
+    "aLas": "a las {{hora}}",
+    "verCita": "Ver la cita",
+    "verTarea": "Ver la tarea",
+    "verSuyo": "Abrir",
+    "tuDia": "Tu día",
+    "verAgenda": "Ver agenda",
+    "diaSinNada": "No hay nada apuntado para hoy. Toca «+» cuando quieras apuntar algo.",
     "espacios": "Tus espacios",
     "accesos": {
       "diario": "Escribe lo que quieres recordar",
+      "ia": "Pregunta o cuenta cómo estás",
       "habitos": "A tu ritmo, sin rachas",
       "memorial": "Lo que no quieres olvidar",
       "biblioteca": "Todo lo tuyo, por temas",
@@ -85,7 +95,7 @@
       "iglesia": "Eventos y grupos"
     },
     "buscar": "Buscar en lo tuyo",
-    "buscarDonde": "Tu diario, tus oraciones, la Biblia…"
+    "buscarDonde": "Tu agenda, tu diario, la Biblia…"
   },
   "busqueda": {
     "titulo": "Buscar",
@@ -1728,12 +1738,124 @@
       "cita": "Cita",
       "tarea": "Tarea"
     },
+    "titulo": "Agenda",
+    "buscar": "Buscar en lo tuyo",
+    "apuntar": "Apuntar algo",
+    "vistas": {
+      "titulo": "Cómo verla",
+      "dia": "Día",
+      "semana": "Semana",
+      "mes": "Mes",
+      "tareas": "Tareas"
+    },
+    "origen": {
+      "cita": "Cita",
+      "tarea": "Tarea",
+      "habito": "Hábito",
+      "oracion": "Oración",
+      "sermon": "De un sermón",
+      "iglesia": "Tu iglesia"
+    },
+    "dias": {
+      "hoy": "Hoy, {{dia}}",
+      "manana": "Mañana, {{dia}}"
+    },
+    "irAHoy": "Ir a hoy",
+    "semanaAnterior": "Semana anterior",
+    "semanaSiguiente": "Semana siguiente",
+    "todoElDia": "Todo el día",
+    "hasta": "Hasta las {{hora}}",
+    "deHasta": "{{hora}} – {{horaFin}}",
+    "tramo": "Día {{cual}} de {{de}}",
+    "sinHora": "Sin hora",
+    "conAlgo_one": "{{cual}}, {{count}} cosa",
+    "conAlgo_other": "{{cual}}, {{count}} cosas",
+    "cargando": "Abriendo tu agenda…",
+    "vacio": {
+      "dia": "No hay nada este día. Toca «+» cuando quieras apuntar algo.",
+      "semana": "No hay nada en estos siete días. Toca «+» cuando quieras apuntar algo.",
+      "soloLoDeCadaDia": "En estos siete días solo tienes lo que haces cada día. Está en «Día».",
+      "tareas": "Aquí verás lo que tengas por hacer. Toca «+» para apuntar lo primero."
+    },
+    "ilegibles_one": "Hay {{count}} cosa de tu agenda que no se puede abrir en este teléfono.",
+    "ilegibles_other": "Hay {{count}} cosas de tu agenda que no se pueden abrir en este teléfono.",
+    "sinIglesia": "No hemos podido traer los eventos de tu iglesia. Lo tuyo está al completo.",
+    "tareas": {
+      "deAntes": "De días anteriores",
+      "porVenir": "Con día",
+      "sinDia": "Sin día",
+      "hechas": "Hechas",
+      "verHechas_one": "Ver {{count}} hecha",
+      "verHechas_other": "Ver {{count}} hechas"
+    },
+    "detalle": {
+      "editar": "Editar",
+      "marcar": "Marcar como hecha",
+      "desmarcar": "Volver a dejarla por hacer",
+      "aHoy": "Pasar a hoy",
+      "aManana": "Pasar a mañana",
+      "borrar": "Borrar",
+      "preguntaBorrar": "Pasará a la papelera, y puedes recuperarla durante 30 días.",
+      "confirmarBorrar": "Sí, borrar",
+      "preguntaSerie": "Se repite. ¿Qué quieres borrar?",
+      "noExiste": "Esto ya no está en tu agenda."
+    },
+    "alcance": {
+      "titulo": "Se repite. ¿Qué quieres cambiar?",
+      "soloEste": "Solo este día",
+      "siguientes": "Este y los siguientes",
+      "ayuda": "Los días que ya pasaron se quedan como estaban."
+    },
+    "escribir": {
+      "nuevo": "¿Qué quieres apuntar?",
+      "editar": "Cambiar lo apuntado",
+      "frase": "Escríbelo como lo dirías",
+      "ejemplo": "Café con Marta mañana a las 5",
+      "entendido": "Lo entendimos así. Toca lo que quieras cambiar.",
+      "clase": "Qué es",
+      "titulo": "Título",
+      "sinTitulo": "Sin título todavía",
+      "dia": "Día",
+      "sinDia": "Sin día",
+      "quitarDia": "Dejarla sin día",
+      "acabaEl": "Último día",
+      "delAl": "{{desde}} – {{hasta}}",
+      "hora": "Hora",
+      "empieza": "Empieza a las",
+      "aLas": "A las",
+      "acaba": "Acaba a las",
+      "horaAyuda": "Por ejemplo, 8:30. Para la tarde, 20:30.",
+      "dura": "Cuánto dura",
+      "duraciones": {
+        "30": "30 minutos",
+        "60": "1 hora",
+        "90": "1 hora y media",
+        "120": "2 horas"
+      },
+      "personas": "Con quién",
+      "sinPersonas": "Sin nadie más",
+      "personasAyuda": "Si son varias personas, sepáralas con comas.",
+      "lugar": "Lugar",
+      "sinLugar": "Sin lugar",
+      "aviso": "Aviso",
+      "sinAviso": "Sin aviso",
+      "avisoDe": "Aviso: {{cuando}}",
+      "avisoSinHora": "Como no tiene hora, contamos desde las 9:00 de ese día.",
+      "repite": "Se repite",
+      "noSeRepite": "No se repite",
+      "queDias": "Qué días",
+      "hastaCuando": "Hasta cuándo",
+      "notas": "Notas",
+      "sinNotas": "Sin notas",
+      "privacidad": "Se guarda cifrado: ni tu iglesia ni nosotros podemos leerlo."
+    },
     "errores": {
       "sinTitulo": "Escribe qué quieres apuntar.",
       "tituloLargo": "El título es demasiado largo. Puedes poner el resto en las notas.",
       "lugarLargo": "El lugar es demasiado largo. Puedes poner el resto en las notas.",
       "notasLargas": "Las notas son demasiado largas.",
       "sinDia": "Elige qué día es la cita.",
+      "hora": "Escribe una hora del día, como 8:30.",
       "acabaAntes": "Acaba antes de empezar. Revisa los días.",
       "repiteAntes": "Dejaría de repetirse antes de empezar. Revisa hasta cuándo se repite."
     }

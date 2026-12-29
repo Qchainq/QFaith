@@ -41,7 +41,18 @@ export interface AccionPrincipal {
   readonly icono?: NombreIcono;
   readonly alPulsar: () => void;
   readonly cargando?: boolean;
+  /** Redondo y sin letras, para lo que ya se entiende con el dibujo: el «+» de la agenda. */
+  readonly soloIcono?: NombreIcono;
 }
+
+/** Lo que se tiene a mano junto al título. La etiqueta la dice el lector de pantalla. */
+export interface JuntoAlTitulo {
+  readonly icono: NombreIcono;
+  readonly etiqueta: string;
+  readonly alPulsar: () => void;
+}
+
+const LADO_REDONDO = 60;
 
 export interface PropsPantallaBase {
   readonly titulo: string;
@@ -82,6 +93,7 @@ export interface PropsPantallaBase {
   readonly conMarca?: boolean;
   /** Flota sobre la lista, al alcance del pulgar. */
   readonly accion?: AccionPrincipal;
+  readonly alLado?: JuntoAlTitulo | undefined;
   /**
    * Algo que se abre sobre la pantalla sin salir de ella: lo que se escribía sigue
    * debajo. Volver atrás lo cierra.
@@ -102,6 +114,7 @@ export function PantallaBase({
   alDescartar,
   conMarca = false,
   accion,
+  alLado,
   encima = null,
 }: PropsPantallaBase) {
   const tema = useTema();
@@ -163,11 +176,12 @@ export function PantallaBase({
 
   const lateral = medida.margenLateral;
   const reservado = ocupadoAbajo + tema.espaciado.sm;
-  const hayAccion = accion !== undefined;
+  const altoAccion =
+    accion === undefined ? 0 : accion.soloIcono === undefined ? ALTO_BOTON : LADO_REDONDO;
   const tapada = pendiente !== null || encima !== null;
   const huecos = useMemo<Huecos>(
-    () => ({ lateral, reservado, accion: hayAccion ? ALTO_BOTON + tema.espaciado.md : 0 }),
-    [lateral, reservado, hayAccion, tema],
+    () => ({ lateral, reservado, accion: altoAccion === 0 ? 0 : altoAccion + tema.espaciado.md }),
+    [lateral, reservado, altoAccion, tema],
   );
 
   return (
@@ -214,24 +228,12 @@ export function PantallaBase({
             ) : null}
             <View style={[styles.cabecera, { gap: tema.espaciado.sm + tema.espaciado.xs }]}>
               {volver === null ? null : (
-                <Pulsable
-                  onPress={() => salir(volver)}
-                  disabled={volverInactivo}
-                  accessibilityLabel={t('comun.volver')}
-                  accessibilityState={{ disabled: volverInactivo }}
-                  estiloInterior={[
-                    styles.volver,
-                    {
-                      borderRadius: tema.radios.completo,
-                      borderColor: tema.colores.cristalBorde,
-                      backgroundColor: tema.colores.cristal,
-                      boxShadow: tema.colores.sombraTarjeta,
-                      opacity: volverInactivo ? 0.5 : 1,
-                    },
-                  ]}
-                >
-                  <Icono nombre="volver" color={tema.colores.textoPrincipal} tamano={22} />
-                </Pulsable>
+                <BotonDeCabecera
+                  icono="volver"
+                  etiqueta={t('comun.volver')}
+                  alPulsar={() => salir(volver)}
+                  inactivo={volverInactivo}
+                />
               )}
               <Texto
                 nivel={volver === null ? 'tituloPrincipal' : 'tituloSecundario'}
@@ -241,6 +243,11 @@ export function PantallaBase({
               >
                 {titulo}
               </Texto>
+              {alLado === undefined ? null : (
+                <View style={styles.alFinal}>
+                  <BotonDeCabecera {...alLado} />
+                </View>
+              )}
             </View>
             {descripcion === undefined ? null : (
               <Texto nivel="nota" tono="secundario" style={{ marginTop: tema.espaciado.sm }}>
@@ -303,12 +310,34 @@ export function PantallaBase({
                 medida.seCentra ? styles.centrada : null,
               ]}
             >
-              <Boton
-                etiqueta={accion.etiqueta}
-                onPress={accion.alPulsar}
-                {...(accion.icono === undefined ? {} : { icono: accion.icono })}
-                {...(accion.cargando === undefined ? {} : { cargando: accion.cargando })}
-              />
+              {accion.soloIcono === undefined ? (
+                <Boton
+                  etiqueta={accion.etiqueta}
+                  onPress={accion.alPulsar}
+                  {...(accion.icono === undefined ? {} : { icono: accion.icono })}
+                  {...(accion.cargando === undefined ? {} : { cargando: accion.cargando })}
+                />
+              ) : (
+                <Pulsable
+                  onPress={accion.alPulsar}
+                  accessibilityLabel={accion.etiqueta}
+                  estiloInterior={{
+                    width: LADO_REDONDO,
+                    height: LADO_REDONDO,
+                    borderRadius: tema.radios.completo,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: tema.colores.acento,
+                    boxShadow: tema.colores.sombraBoton,
+                  }}
+                >
+                  <Icono
+                    nombre={accion.soloIcono}
+                    color={tema.colores.acentoContraste}
+                    tamano={28}
+                  />
+                </Pulsable>
+              )}
             </View>
           )}
         </View>
@@ -339,6 +368,35 @@ export function PantallaBase({
   );
 }
 
+function BotonDeCabecera({
+  icono,
+  etiqueta,
+  alPulsar,
+  inactivo = false,
+}: JuntoAlTitulo & { readonly inactivo?: boolean }) {
+  const tema = useTema();
+  return (
+    <Pulsable
+      onPress={alPulsar}
+      disabled={inactivo}
+      accessibilityLabel={etiqueta}
+      accessibilityState={{ disabled: inactivo }}
+      estiloInterior={[
+        styles.deCabecera,
+        {
+          borderRadius: tema.radios.completo,
+          borderColor: tema.colores.cristalBorde,
+          backgroundColor: tema.colores.cristal,
+          boxShadow: tema.colores.sombraTarjeta,
+          opacity: inactivo ? 0.5 : 1,
+        },
+      ]}
+    >
+      <Icono nombre={icono} color={tema.colores.textoPrincipal} tamano={22} />
+    </Pulsable>
+  );
+}
+
 const styles = StyleSheet.create({
   contenedor: { flex: 1 },
   columna: { flex: 1, width: '100%' },
@@ -347,7 +405,9 @@ const styles = StyleSheet.create({
   cabecera: { flexDirection: 'row', alignItems: 'center', zIndex: 1 },
   fijo: { zIndex: 1 },
   titulo: { flexShrink: 1 },
-  volver: {
+  // Aunque el título ocupe varias líneas, se queda en su esquina.
+  alFinal: { marginLeft: 'auto' },
+  deCabecera: {
     width: AREA_TACTIL_MINIMA,
     height: AREA_TACTIL_MINIMA,
     borderWidth: 1,

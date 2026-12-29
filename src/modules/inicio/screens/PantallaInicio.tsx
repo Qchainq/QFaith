@@ -6,6 +6,9 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { aQueHoraYDonde } from '@modules/agenda/components/aspecto';
+import { LoDelDia } from '@modules/agenda/components/LoDelDia';
+import type { Origen, Renglon } from '@modules/agenda/models/renglon';
 import type { Pendiente } from '@modules/borradores/models/borrador';
 import { TarjetaDelDia } from '@modules/biblia/components/TarjetaDelDia';
 import type { VersiculoDelDia } from '@modules/biblia/hooks/useVersiculoDelDia';
@@ -13,9 +16,9 @@ import { ResumenDeLaSemana } from '@modules/progreso/components/ResumenDeLaSeman
 import type { Cuenta } from '@modules/progreso/models/progreso';
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
-import { Casilla } from '@shared/components/Casilla';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Emblema } from '@shared/components/Emblema';
+import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { EntradaDeBusqueda } from '@shared/components/EntradaDeBusqueda';
 import { Icono, type NombreIcono } from '@shared/components/Icono';
@@ -29,16 +32,11 @@ import { useTema } from '@shared/theme/ProveedorTema';
 import type { NombreTinte } from '@shared/theme/tokens';
 import type { EstadoPulso } from '@modules/pulso/models/pulso';
 
+import { cuantoFalta, siguienteDe } from '../use-cases/loSiguiente';
 import { momentoDelDia } from '../use-cases/momentoDelDia';
 
-export interface HabitoDeHoy {
-  readonly id: string;
-  readonly titulo: string;
-  readonly hecho: boolean;
-}
-
 export type Acceso =
-  'diario' | 'habitos' | 'memorial' | 'biblioteca' | 'planes' | 'sermones' | 'iglesia';
+  'diario' | 'ia' | 'habitos' | 'memorial' | 'biblioteca' | 'planes' | 'sermones' | 'iglesia';
 
 export interface PropsPantallaInicio {
   /** `null` si no lo ha puesto o este teléfono todavía no lo tiene. */
@@ -47,7 +45,11 @@ export interface PropsPantallaInicio {
   readonly fecha: string;
   /** Solo el de hoy. Aquí no hay historial, ni debe haberlo. */
   readonly pulso?: EstadoPulso | null;
-  readonly habitos?: readonly HabitoDeHoy[];
+  /**
+   * Todo lo de hoy: citas, tareas, hábitos, oraciones y eventos. `null` si todavía no se
+   * sabe: «no hay nada» dicho antes de tiempo sería mentira.
+   */
+  readonly deHoy?: readonly Renglon[] | null;
   /** `null` si no hay texto que enseñar. */
   readonly versiculo?: VersiculoDelDia | null;
   /** Lo hecho en los últimos siete días. */
@@ -62,7 +64,10 @@ export interface PropsPantallaInicio {
   readonly alSeguir: (pendiente: Pendiente) => void;
   readonly alAbrirPulso: () => void;
   readonly alBuscar: () => void;
-  readonly alAlternarHabito: (id: string) => void;
+  readonly alMarcar: (renglon: Renglon) => void;
+  readonly alAbrirDelDia: (renglon: Renglon) => void;
+  readonly alVerAgenda: () => void;
+  readonly alApuntar: () => void;
   readonly alLeer: (versiculo: VersiculoDelDia) => void;
   readonly alAbrir: (acceso: Acceso) => void;
   /** Inyectable para que la prueba no dependa de la hora en que se ejecute. */
@@ -75,6 +80,7 @@ const ACCESOS: readonly {
   readonly tinte: NombreTinte;
 }[] = [
   { acceso: 'diario', icono: 'diario', tinte: 'acento' },
+  { acceso: 'ia', icono: 'ia', tinte: 'marino' },
   { acceso: 'habitos', icono: 'habitos', tinte: 'oliva' },
   { acceso: 'memorial', icono: 'memorial', tinte: 'dorado' },
   { acceso: 'biblioteca', icono: 'biblioteca', tinte: 'neutro' },
@@ -83,11 +89,19 @@ const ACCESOS: readonly {
   { acceso: 'iglesia', icono: 'iglesia', tinte: 'dorado' },
 ];
 
+const INVITACION: Partial<Readonly<Record<Origen, string>>> = {
+  cita: 'inicio.verCita',
+  tarea: 'inicio.verTarea',
+};
+
+/** Los primeros van a lo ancho; los demás, de dos en dos. */
+const A_LO_ANCHO = 2;
+
 export function PantallaInicio({
   nombre = null,
   fecha,
   pulso = null,
-  habitos = [],
+  deHoy = null,
   versiculo = null,
   semana = [],
   porDecidir = 0,
@@ -97,7 +111,10 @@ export function PantallaInicio({
   alSeguir,
   alAbrirPulso,
   alBuscar,
-  alAlternarHabito,
+  alMarcar,
+  alAbrirDelDia,
+  alVerAgenda,
+  alApuntar,
   alLeer,
   alAbrir,
   ahora = new Date(),
@@ -111,13 +128,19 @@ export function PantallaInicio({
       ? t(`inicio.saludo.${momento}`)
       : t(`inicio.saludoConNombre.${momento}`, { nombre });
 
-  const [primero, ...resto] = ACCESOS;
+  const siguiente = deHoy === null ? null : siguienteDe(deHoy, ahora);
+  const resto = ACCESOS.slice(A_LO_ANCHO);
   const parejas = resto.flatMap((_, indice) =>
     indice % 2 === 0 ? [resto.slice(indice, indice + 2)] : [],
   );
 
   return (
-    <PantallaBase titulo={saludo} descripcion={fecha} fallo={fallo}>
+    <PantallaBase
+      titulo={saludo}
+      descripcion={fecha}
+      fallo={fallo}
+      accion={{ soloIcono: 'anadir', etiqueta: t('agenda.apuntar'), alPulsar: alApuntar }}
+    >
       <Desplazable separacion="lg">
         <EntradaDeBusqueda
           nombre={t('inicio.buscar')}
@@ -150,50 +173,62 @@ export function PantallaInicio({
           </Aviso>
         )}
 
-        {/* El pulso va primero: es la pregunta del día y lo demás puede esperar. */}
-        {pulso === null ? (
+        {/* Una sola tarjeta destacada: lo próximo que se tiene, y si no hay nada, la
+            pregunta del día. */}
+        {siguiente === null ? (
           <Portada
-            rotulo={t('pulso.titulo')}
-            titulo={t('pulso.pregunta')}
-            detalle={t('pulso.opcional')}
-            invitacion={t('inicio.responder')}
+            rotulo={t(pulso === null ? 'pulso.titulo' : 'inicio.hoyDijiste')}
+            titulo={t(pulso === null ? 'pulso.pregunta' : `pulso.estados.${pulso}`)}
+            {...(pulso === null ? { detalle: t('pulso.opcional') } : {})}
+            invitacion={t(pulso === null ? 'inicio.responder' : 'inicio.verPreparado')}
             alPulsar={alAbrirPulso}
           />
         ) : (
           <Portada
-            rotulo={t('inicio.hoyDijiste')}
-            titulo={t(`pulso.estados.${pulso}`)}
-            invitacion={t('inicio.verPreparado')}
-            alPulsar={alAbrirPulso}
+            rotulo={t('inicio.loSiguiente', { cuando: cuantoFalta(t, siguiente) })}
+            titulo={siguiente.renglon.titulo}
+            detalle={aQueHoraYDonde(t, siguiente.renglon)}
+            invitacion={t(INVITACION[siguiente.renglon.de] ?? 'inicio.verSuyo')}
+            alPulsar={() => alAbrirDelDia(siguiente.renglon)}
           />
+        )}
+
+        {deHoy === null ? null : (
+          <LoDelDia
+            titulo={t('inicio.tuDia')}
+            accion={{ etiqueta: t('inicio.verAgenda'), alPulsar: alVerAgenda }}
+            renglones={deHoy}
+            siNada={
+              <Superficie relleno="md">
+                <Texto nivel="nota" tono="secundario">
+                  {t('inicio.diaSinNada')}
+                </Texto>
+              </Superficie>
+            }
+            alAbrir={alAbrirDelDia}
+            alMarcar={alMarcar}
+          />
+        )}
+
+        {siguiente === null ? null : (
+          <GrupoFilas>
+            <Fila
+              icono="pulso"
+              titulo={t(pulso === null ? 'pulso.pregunta' : `pulso.estados.${pulso}`)}
+              detalle={t(pulso === null ? 'pulso.opcional' : 'inicio.verPreparado')}
+              alPulsar={alAbrirPulso}
+            />
+          </GrupoFilas>
         )}
 
         {versiculo === null ? null : (
           <TarjetaDelDia versiculo={versiculo} alPulsar={() => alLeer(versiculo)} />
         )}
 
-        {/* Sin hábitos hoy no hay bloque: un hueco con su reproche sería peor. */}
-        {habitos.length === 0 ? null : (
-          <Seccion
-            titulo={t('inicio.habitosDeHoy')}
-            accion={{ etiqueta: t('inicio.verTodos'), alPulsar: () => alAbrir('habitos') }}
-          >
-            <GrupoFilas>
-              {habitos.map((habito) => (
-                <Casilla
-                  key={habito.id}
-                  etiqueta={habito.titulo}
-                  marcada={habito.hecho}
-                  alCambiar={() => alAlternarHabito(habito.id)}
-                />
-              ))}
-            </GrupoFilas>
-          </Seccion>
-        )}
-
         <Seccion titulo={t('inicio.espacios')}>
-          {primero === undefined ? null : (
+          {ACCESOS.slice(0, A_LO_ANCHO).map((primero) => (
             <Pulsable
+              key={primero.acceso}
               onPress={() => alAbrir(primero.acceso)}
               accessibilityLabel={t(`${primero.acceso}.titulo`)}
               accessibilityHint={t(`inicio.accesos.${primero.acceso}`)}
@@ -213,7 +248,7 @@ export function PantallaInicio({
                 </View>
               </Superficie>
             </Pulsable>
-          )}
+          ))}
 
           {parejas.map((pareja) => (
             <View

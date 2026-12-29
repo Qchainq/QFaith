@@ -1,0 +1,406 @@
+// La agenda en pantalla, con el cifrado de verdad: apuntar, mirar, cambiar y borrar.
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+
+import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
+import { AJUSTES_POR_DEFECTO } from '@modules/perfil/use-cases/gestionPerfil';
+import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
+import {
+  ProveedorSincronizacion,
+  type Sincronizacion,
+} from '@modules/sincronizacion/services/contextoSincronizacion';
+import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
+import es from '@shared/i18n/locales/es.json';
+import type { PorSeguir } from '@shared/navigation/tipos';
+import {
+  bloquear,
+  claveDeDominio,
+  clavesDerivadas,
+  inicializarCuenta,
+  olvidarDispositivo,
+} from '@shared/services/keys/servicioClaves';
+import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
+import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
+import {
+  crearServidorEnMemoria,
+  type ServidorEnMemoria,
+} from '@shared/services/sync/__tests__/servidorEnMemoria';
+import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { esperarQueSeVaya } from '@shared/testing/desaparicion';
+import { fingirHoy } from '@shared/testing/fingirHoy';
+import { llaveDePrueba } from '@shared/testing/llave';
+import { renderizar } from '@shared/testing/renderizar';
+
+import type { BorradorApunte } from '../models/apunte';
+import type { Renglon } from '../models/renglon';
+import { crearRepositorioAgenda } from '../repositories/repositorioAgenda';
+import { AgendaContenedor } from '../screens/AgendaContenedor';
+import { guardarApunte } from '../use-cases/gestionAgenda';
+
+import { CADA_SEMANA, CITA, TAREA } from './enMemoria';
+
+const mockAjustes = AJUSTES_POR_DEFECTO;
+jest.mock('@modules/perfil/hooks/usePerfil', () => ({
+  useAjustes: () => ({ data: mockAjustes }),
+  useCopiaEnLaNube: () => ({ encendida: true, soloConWifi: false }),
+  useGuardarAjustes: () => ({ error: null, reset: () => undefined, mutate: () => undefined }),
+}));
+
+const { agenda, salida } = es;
+const { escribir, detalle, alcance, vistas } = agenda;
+const USUARIO = 'usuario-1';
+let servidor: ServidorEnMemoria;
+let sincronizacion: Sincronizacion;
+const alAbrirFuera = jest.fn<undefined, [Renglon]>();
+const alRegresar = jest.fn();
+
+beforeEach(async () => {
+  // Martes, a las diez de la mañana en Bogotá.
+  fingirHoy('2026-12-29T15:00:00.000Z');
+  jest.clearAllMocks();
+  bloquear();
+  await olvidarDispositivo();
+  await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
+  useEstadoSesion
+    .getState()
+    .abrirSesion({ id: USUARIO, correo: 'ana@ejemplo.invalid' }, 'dispositivo-1');
+  servidor = crearServidorEnMemoria();
+  sincronizacion = crearSincronizacionDePrueba({
+    almacen: crearAlmacenEnMemoria(),
+    usuarioId: USUARIO,
+    remoto: servidor,
+    dispositivoId: 'dispositivo-1',
+  });
+});
+afterEach(() => {
+  jest.useRealTimers();
+});
+afterAll(() => useEstadoSesion.getState().cerrarSesion());
+
+const sinIglesia = { misIglesias: async () => [], misMembresias: async () => [] } as never;
+
+function montar(porSeguir?: PorSeguir) {
+  return renderizar(
+    <ProveedorSincronizacion
+      usuarioId={USUARIO}
+      dispositivoId="dispositivo-1"
+      construir={async () => sincronizacion}
+    >
+      <ProveedorNotificaciones
+        servicio={crearServicioNotificaciones(puertoDePrueba('sinDecidir').puerto)}
+      >
+        <AgendaContenedor
+          repositorioIglesia={sinIglesia}
+          porSeguir={porSeguir}
+          alRegresar={alRegresar}
+          alAbrirFuera={alAbrirFuera}
+        />
+      </ProveedorNotificaciones>
+    </ProveedorSincronizacion>,
+  );
+}
+
+const repositorio = () =>
+  crearRepositorioAgenda({
+    motor: sincronizacion.motor,
+    almacen: sincronizacion.almacen,
+    usuarioId: USUARIO,
+    claveAgenda: () => claveDeDominio('agenda'),
+    claveHash: () => clavesDerivadas().claveHash,
+  });
+const yaApuntado = (borrador: Partial<BorradorApunte>) =>
+  guardarApunte(repositorio(), { ...CITA, ...borrador });
+
+const pulsar = async (nombre: string | RegExp): Promise<void> => {
+  const uno = (await screen.findAllByRole('button', { name: nombre })).at(-1)!;
+  await act(async () => void fireEvent.press(uno));
+};
+const verComo = async (vista: keyof typeof vistas): Promise<void> => {
+  const pestana = await screen.findByRole('tab', { name: vistas[vista] });
+  await act(async () => void fireEvent.press(pestana));
+};
+const poner = async (campo: string, texto: string): Promise<void> => {
+  const caja = await screen.findByLabelText(campo);
+  await act(async () => void fireEvent.changeText(caja, texto));
+};
+const apuntar = async (frase: string): Promise<void> => {
+  await pulsar(agenda.apuntar);
+  await poner(escribir.frase, frase);
+  await pulsar('Guardar');
+  await esperarQueSeVaya(() => screen.queryByLabelText(escribir.frase));
+};
+const elDia = (cual: string) => screen.findByText(cual);
+
+describe('apuntar', () => {
+  it('se escribe como se diría, se ve lo entendido y se guarda en su día', async () => {
+    montar();
+    expect(await screen.findByText(agenda.vacio.dia)).toBeTruthy();
+    await pulsar(agenda.apuntar);
+    await poner(escribir.frase, 'Café con Marta mañana a las 5');
+
+    expect(screen.getByRole('button', { name: 'Título: Café con Marta' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Día: Miércoles, 30 de diciembre' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Hora: 17:00 – 18:00' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Aviso: Aviso: 30 minutos/ })).toBeTruthy();
+    await pulsar('Guardar');
+
+    // Se va al día de lo que se acaba de apuntar.
+    expect(await elDia('Mañana, miércoles, 30 de diciembre')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: '17:00, Café con Marta' })).toBeTruthy();
+    // Está en el teléfono sin haber pasado por la red, y sale cifrado.
+    expect(servidor.filas()).toHaveLength(0);
+    await sincronizacion.motor.sincronizar();
+    expect(servidor.filas()).toHaveLength(1);
+    expect(JSON.stringify(servidor.filas())).not.toMatch(/Marta|Café|17:00/);
+  });
+
+  it('lo que no se entendió bien se corrige ahí mismo', async () => {
+    montar();
+    await pulsar(agenda.apuntar);
+    await poner(escribir.frase, 'Ensayo mañana a las 7 de la tarde');
+    await pulsar(/^Hora:/);
+    await poner(escribir.empieza, '20:15');
+    await pulsar('30 minutos');
+    await pulsar(/^Día:/);
+    await pulsar(/, 31 de diciembre de 2026$/);
+    await pulsar(/^Lugar:/);
+    await poner(escribir.lugar, 'Salón 2');
+    await pulsar('Guardar');
+
+    const renglon = await screen.findByRole('button', { name: '20:15, Ensayo' });
+    expect(renglon.props.accessibilityHint).toBe('Cita · 20:15 – 20:45 · Salón 2');
+    expect(screen.getByText('Jueves, 31 de diciembre')).toBeTruthy();
+  });
+
+  it('sin título o con una hora que no existe se dice, y no se pierde lo escrito', async () => {
+    montar();
+    await pulsar(agenda.apuntar);
+    await pulsar('Guardar');
+    expect(await screen.findByText(agenda.errores.sinTitulo)).toBeTruthy();
+
+    await poner(escribir.frase, 'Café');
+    await pulsar(/^Hora:/);
+    await poner(escribir.empieza, '25:00');
+    await pulsar('Guardar');
+    expect(await screen.findByText(agenda.errores.hora)).toBeTruthy();
+    expect(screen.getByLabelText(escribir.frase).props.value).toBe('Café');
+  });
+
+  it('al salir con algo escrito se pregunta, y lo que se deja no se guarda', async () => {
+    montar();
+    await pulsar(agenda.apuntar);
+    await poner(escribir.frase, 'Café');
+    await pulsar('Volver');
+    await pulsar(salida.salir);
+    expect(await screen.findByText(agenda.vacio.dia)).toBeTruthy();
+    await pulsar(agenda.apuntar);
+    expect((await screen.findByLabelText(escribir.frase)).props.value).toBe('');
+  });
+
+  it('desde Tareas se apunta una tarea, sin día, y se queda en Tareas', async () => {
+    montar();
+    await verComo('tareas');
+    expect(await screen.findByText(agenda.vacio.tareas)).toBeTruthy();
+    await apuntar('Reservar el salón');
+    expect(await screen.findByText(agenda.tareas.sinDia)).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Reservar el salón' })).toBeTruthy();
+
+    // Lo que tiene día se queda también a la vista.
+    await apuntar('Comprar el pan mañana');
+    expect(await screen.findByText(agenda.tareas.porVenir)).toBeTruthy();
+    // Y una cita se va a su día, que en Tareas no saldría.
+    await apuntar('Café con Marta mañana a las 5');
+    expect(await elDia('Mañana, miércoles, 30 de diciembre')).toBeTruthy();
+  });
+});
+
+describe('mirar', () => {
+  it('por semanas salen los días que tienen algo; lo de cada día, solo hoy', async () => {
+    await yaApuntado({ titulo: 'Café', fecha: '2026-12-31' });
+    await yaApuntado({
+      titulo: 'Leer',
+      fecha: '2026-12-01',
+      repeticion: { ...CADA_SEMANA, cada: 'dia' },
+    });
+    montar();
+    await verComo('semana');
+    expect(await screen.findByRole('button', { name: '17:00, Café' })).toBeTruthy();
+    expect(screen.getByText('Jueves, 31 de diciembre')).toBeTruthy();
+    expect(screen.queryByText('Viernes, 1 de enero')).toBeNull();
+    expect(screen.getAllByRole('button', { name: '17:00, Leer' })).toHaveLength(1);
+  });
+
+  it('por meses se ve qué días tienen algo, y al tocar uno se abre debajo', async () => {
+    await yaApuntado({ titulo: 'Cumpleaños de Rosa', fecha: '2027-01-08', hora: null });
+    montar();
+    await verComo('mes');
+    await pulsar('Mes siguiente');
+    await pulsar(/8 de enero de 2027, 1 cosa$/);
+    expect(await screen.findByText('Viernes, 8 de enero')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Todo el día, Cumpleaños de Rosa' })).toBeTruthy();
+  });
+
+  it('se va de semana en semana y se vuelve a hoy de un toque', async () => {
+    montar();
+    await pulsar(agenda.semanaSiguiente);
+    expect(await elDia('Martes, 5 de enero')).toBeTruthy();
+    await pulsar(agenda.irAHoy);
+    expect(await elDia('Hoy, martes, 29 de diciembre')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: agenda.irAHoy })).toBeNull();
+  });
+
+  it('lo que no se puede abrir se dice, y lo demás se ve', async () => {
+    await yaApuntado({ titulo: 'Café', fecha: '2026-12-29' });
+    const otro = await yaApuntado({ titulo: 'Otro', fecha: '2026-12-29' });
+    const roto = await sincronizacion.almacen.obtener('agenda_items', otro.id);
+    await sincronizacion.almacen.guardar({
+      ...roto!,
+      sobre: { ...roto!.sobre, encryptedPayload: 'AAAA' },
+    });
+    montar();
+    expect(await screen.findByRole('button', { name: '17:00, Café' })).toBeTruthy();
+    expect(screen.getByText(agenda.ilegibles_one.replace('{{count}}', '1'))).toBeTruthy();
+  });
+});
+
+describe('una tarea', () => {
+  it('se marca donde está, y se desmarca', async () => {
+    await yaApuntado({ ...TAREA, fecha: '2026-12-29' });
+    montar();
+    const queEste = async (checked: boolean) => {
+      const casilla = await screen.findByRole('checkbox', {
+        name: 'Reservar el salón',
+        checked,
+      });
+      await act(async () => void fireEvent.press(casilla));
+    };
+    await queEste(false);
+    await queEste(true);
+    await queEste(false);
+  });
+
+  it('la de otro día se pasa a hoy sin reproches', async () => {
+    await yaApuntado({ ...TAREA, fecha: '2026-12-26' });
+    montar();
+    await verComo('tareas');
+    expect(await screen.findByText(agenda.tareas.deAntes)).toBeTruthy();
+    await pulsar('Reservar el salón');
+    await pulsar(detalle.aHoy);
+    expect(await screen.findByText('Martes, 29 de diciembre')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: detalle.aHoy })).toBeNull();
+    // Y al terminar se marca desde aquí mismo.
+    await pulsar(detalle.marcar);
+    expect(await screen.findByRole('button', { name: detalle.desmarcar })).toBeTruthy();
+  });
+});
+
+describe('lo que se repite', () => {
+  beforeEach(async () => {
+    await yaApuntado({
+      titulo: 'Reunión',
+      fecha: '2026-12-29',
+      hora: '19:00',
+      horaFin: '20:00',
+      repeticion: { ...CADA_SEMANA, dias: [2] },
+    });
+  });
+  const reunion = '19:00, Reunión';
+
+  it('se cambia solo un día, y los demás siguen igual', async () => {
+    montar();
+    await pulsar(reunion);
+    expect(await screen.findByText('Cada martes')).toBeTruthy();
+    await pulsar(detalle.editar);
+    await pulsar(/^Hora:/);
+    await poner(escribir.empieza, '18:00');
+    await pulsar('Guardar');
+    expect(await screen.findByText(alcance.titulo)).toBeTruthy();
+    await pulsar(alcance.soloEste);
+
+    expect(await screen.findByText('18:00 – 19:00')).toBeTruthy();
+    await pulsar('Volver');
+    expect(await screen.findByRole('button', { name: '18:00, Reunión' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: reunion })).toBeNull();
+    await pulsar(agenda.semanaSiguiente);
+    expect(await screen.findByRole('button', { name: reunion })).toBeTruthy();
+  });
+
+  it('si se cambia cada cuánto no se pregunta: no puede ser cosa de un día', async () => {
+    montar();
+    await pulsar(reunion);
+    await pulsar(detalle.editar);
+    await pulsar(/^Se repite:/);
+    await pulsar('Cada 2 semanas, martes');
+    expect(await screen.findByText(alcance.ayuda)).toBeTruthy();
+    await pulsar('Guardar');
+    expect(await screen.findByText('Cada 2 semanas, martes')).toBeTruthy();
+    expect(screen.queryByText(alcance.titulo)).toBeNull();
+  });
+
+  it('al borrar se pregunta cuántas, y se puede uno arrepentir', async () => {
+    montar();
+    await pulsar(reunion);
+    await pulsar(detalle.borrar);
+    await screen.findByText(detalle.preguntaSerie);
+    await pulsar('Cerrar');
+    await esperarQueSeVaya(() => screen.queryByText(detalle.preguntaSerie));
+    await pulsar(detalle.borrar);
+    await pulsar(alcance.soloEste);
+
+    expect(await screen.findByText(agenda.vacio.dia)).toBeTruthy();
+    await pulsar(agenda.semanaSiguiente);
+    await pulsar(reunion);
+    await pulsar(detalle.borrar);
+    await pulsar(alcance.siguientes);
+    expect(await screen.findByText(agenda.vacio.dia)).toBeTruthy();
+  });
+});
+
+it('una cita suelta se borra después de decir que va a la papelera', async () => {
+  await yaApuntado({ titulo: 'Café', fecha: '2026-12-29' });
+  montar();
+  await pulsar('17:00, Café');
+  await pulsar(detalle.borrar);
+  expect(await screen.findByText(detalle.preguntaBorrar)).toBeTruthy();
+  await pulsar(detalle.confirmarBorrar);
+  expect(await screen.findByText(agenda.vacio.dia)).toBeTruthy();
+});
+
+describe('al llegar desde otro sitio', () => {
+  it('se abre lo pedido, y al cerrarlo se regresa', async () => {
+    const { id } = await yaApuntado({ titulo: 'Café', fecha: '2027-01-08', lugar: 'Plaza' });
+    montar({ clave: id, regresar: true });
+    expect(await screen.findByText('Plaza')).toBeTruthy();
+    await pulsar('Volver');
+    await waitFor(() => expect(alRegresar).toHaveBeenCalledTimes(1));
+  });
+
+  it('de lo que se repite se abre la próxima vez', async () => {
+    const { id } = await yaApuntado({
+      fecha: '2026-12-01',
+      repeticion: { ...CADA_SEMANA, dias: [2, 5] },
+    });
+    montar({ clave: id });
+    expect(await screen.findByText('Martes, 29 de diciembre')).toBeTruthy();
+  });
+
+  it('si ya no está, se dice', async () => {
+    montar({ clave: '00000000-0000-4000-8000-000000000000' });
+    expect(await screen.findByText(detalle.noExiste)).toBeTruthy();
+    await pulsar('Volver');
+    expect(await screen.findByText(agenda.vacio.dia)).toBeTruthy();
+  });
+
+  it('para apuntar algo nuevo, se abre ya el formulario', async () => {
+    montar({ clave: 'nuevo', regresar: true });
+    expect(await screen.findByLabelText(escribir.frase)).toBeTruthy();
+    await pulsar('Volver');
+    await waitFor(() => expect(alRegresar).toHaveBeenCalledTimes(1));
+  });
+});
+
+it('la hora es la primera cosa que se lee de cada renglón', async () => {
+  await yaApuntado({ titulo: 'Café', fecha: '2026-12-29' });
+  montar();
+  const renglon = await screen.findByRole('button', { name: '17:00, Café' });
+  expect(within(renglon).getByText('17:00')).toBeTruthy();
+});

@@ -296,7 +296,11 @@ it('el versículo del día se lee en la Biblia, y al volver se está en Inicio',
     const { libro, capitulo } = pasajeDelDia(dia);
     return libro === 'JHN' && capitulo === 3;
   });
+  // La aplicación se abre ya en ese día: si no, lo sabría al empezar el minuto siguiente.
+  screen.unmount();
   fingirHoy(`${elDia}T15:00:00.000Z`);
+  renderizar(<Arranque />);
+  await enInicio();
   // De paso, lo escrito se cuenta al volver a Inicio.
   await crearEntrada('Paseo');
   expect(await screen.findByText('1 entrada en tu diario')).toBeTruthy();

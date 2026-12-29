@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { Icono, type NombreIcono } from '@shared/components/Icono';
+import { PuntosDeColor } from '@shared/components/PuntosDeColor';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
@@ -24,6 +25,7 @@ import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA, type NombreTinte } from '@shared/theme/tokens';
 
 const ANOS_POR_PAGINA = 20;
+const LARGO_DE_UN_DIA = 'AAAA-MM-DD'.length;
 /** Siete columnas no dan para la letra más grande del sistema: se pisarían los números. */
 const LETRA_MAXIMA = 1.5;
 
@@ -41,8 +43,17 @@ export interface PropsCalendario {
   /** Los que tienen algo, y cómo se dice en voz alta que lo tienen. Llevan un punto. */
   readonly marcados?: {
     readonly dias: readonly string[];
-    readonly decir: (cual: string) => string;
+    readonly decir: (escrito: string, cual: string) => string;
   };
+  /**
+   * De qué colores son los puntos de cada día, cuando dicen qué clase de cosas tiene. Con
+   * ellos se marcan los días y no los meses ni los años.
+   */
+  readonly tintes?: (dia: string) => readonly NombreTinte[];
+  /** Sin su tarjeta, para lo que ya va dentro de una. */
+  readonly sinTarjeta?: boolean;
+  /** El mes que se está viendo, cada vez que cambia. */
+  readonly alVerMes?: (mes: Mes) => void;
   /** Cuántos de los elegidos caen en el mes, o en el año, que se está viendo. */
   readonly contar?: (cuantos: number) => string;
 }
@@ -65,6 +76,9 @@ export function Calendario({
   tinte = 'acento',
   marcados,
   contar,
+  tintes,
+  sinTarjeta = false,
+  alVerMes,
 }: PropsCalendario) {
   const { t, i18n } = useTranslation();
   const tema = useTema();
@@ -74,23 +88,30 @@ export function Calendario({
 
   const dentro = (dia: string): string => (dia < desde ? desde : dia > hasta ? hasta : dia);
   const [mes, setMes] = useState<Mes>(() => mesDe(dentro(empezarEn)));
+  const verMes = (cual: Mes): void => {
+    setMes(cual);
+    alVerMes?.(cual);
+  };
   const [vista, setVista] = useState<Vista>('dias');
 
   const cuantosEn = useMemo(() => contarPorTramos(elegidos), [elegidos]);
   const marcadosEn = useMemo(() => contarPorTramos(marcados?.dias ?? []), [marcados?.dias]);
   /** Lo que comparten un día, un mes y un año: si están elegidos y si tienen algo. */
   const estado = (tramo: string, etiqueta: string) => {
-    const marcada = marcados !== undefined && marcadosEn(tramo) > 0;
+    const marcada =
+      marcados !== undefined &&
+      marcadosEn(tramo) > 0 &&
+      (tintes === undefined || tramo.length === LARGO_DE_UN_DIA);
     return {
       tinte,
       elegida: cuantosEn(tramo) > 0,
-      marcada,
-      etiqueta: marcada ? marcados.decir(etiqueta) : etiqueta,
+      puntos: marcada ? (tintes?.(tramo) ?? [tinte]) : [],
+      etiqueta: marcada ? marcados.decir(etiqueta, tramo) : etiqueta,
     };
   };
 
   const seLlega = (a: Mes): boolean => ultimoDiaDe(a) >= desde && primerDiaDe(a) <= hasta;
-  const irA = (a: Mes): (() => void) | undefined => (seLlega(a) ? () => setMes(a) : undefined);
+  const irA = (a: Mes): (() => void) | undefined => (seLlega(a) ? () => verMes(a) : undefined);
   /** El mismo mes de otro año, o el más cercano que se pueda. */
   const enElAno = (ano: number): Mes => mesDe(dentro(primerDiaDe({ ano, mes: mes.mes })));
 
@@ -105,11 +126,11 @@ export function Calendario({
   );
   const pagina = (haciaDonde: 1 | -1): (() => void) | undefined => {
     const ano = haciaDonde === 1 ? finDePagina + 1 : finDePagina - ANOS_POR_PAGINA;
-    return ano < primerAno || ano > ultimoAno ? undefined : () => setMes(enElAno(ano));
+    return ano < primerAno || ano > ultimoAno ? undefined : () => verMes(enElAno(ano));
   };
   const deAnoEnAno = (cuantos: 1 | -1): (() => void) | undefined => {
     const ano = mes.ano + cuantos;
-    return ano < primerAno || ano > ultimoAno ? undefined : () => setMes(enElAno(ano));
+    return ano < primerAno || ano > ultimoAno ? undefined : () => verMes(enElAno(ano));
   };
 
   const vistas: Record<
@@ -192,7 +213,7 @@ export function Calendario({
                 senalada={esElMes(hoy, este)}
                 disponible={seLlega(este)}
                 alPulsar={() => {
-                  setMes(este);
+                  verMes(este);
                   setVista('dias');
                 }}
               />
@@ -217,7 +238,7 @@ export function Calendario({
               senalada={mesDe(hoy).ano === ano}
               disponible={ano >= primerAno && ano <= ultimoAno}
               alPulsar={() => {
-                setMes(enElAno(ano));
+                verMes(enElAno(ano));
                 setVista('meses');
               }}
             />
@@ -230,8 +251,8 @@ export function Calendario({
   const aLaVista =
     vista === 'anos' ? 0 : cuantosEn(primerDiaDe(mes).slice(0, vista === 'dias' ? 7 : 4));
 
-  return (
-    <Superficie relleno="sm" separacion="xs">
+  const dentroDeLaTarjeta = (
+    <>
       <View style={[styles.fila, { flexGrow: 0 }]}>
         <Flecha {...atras} icono="volver" />
         <Pulsable
@@ -263,6 +284,13 @@ export function Calendario({
           )}
         </View>
       )}
+    </>
+  );
+  return sinTarjeta ? (
+    <View style={{ gap: tema.espaciado.xs }}>{dentroDeLaTarjeta}</View>
+  ) : (
+    <Superficie relleno="sm" separacion="xs">
+      {dentroDeLaTarjeta}
     </Superficie>
   );
 }
@@ -311,7 +339,7 @@ interface PropsCasilla {
   readonly texto: string;
   readonly etiqueta: string;
   readonly elegida: boolean;
-  readonly marcada: boolean;
+  readonly puntos: readonly NombreTinte[];
   /** Donde está hoy. */
   readonly senalada: boolean;
   readonly disponible: boolean;
@@ -323,7 +351,7 @@ function Casilla({
   texto,
   etiqueta,
   elegida,
-  marcada,
+  puntos,
   senalada,
   disponible,
   tinte,
@@ -366,17 +394,11 @@ function Casilla({
         >
           {texto}
         </Texto>
-        {marcada ? (
-          <View
-            style={[
-              styles.punto,
-              {
-                borderRadius: tema.radios.completo,
-                backgroundColor: elegida ? tema.colores.acentoContraste : relleno,
-              },
-            ]}
-          />
-        ) : null}
+        {puntos.length === 0 ? null : (
+          <View style={styles.puntos}>
+            <PuntosDeColor tintes={puntos} sobreAcento={elegida} />
+          </View>
+        )}
       </View>
     </Pulsable>
   );
@@ -390,6 +412,6 @@ const styles = StyleSheet.create({
   cuenta: { textAlign: 'center' },
   relleno: { flexGrow: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   // Fuera del reparto: el número se queda en su sitio, lo tenga o no.
-  punto: { position: 'absolute', bottom: 5, width: 4, height: 4 },
+  puntos: { position: 'absolute', bottom: 4 },
   dentro: { minHeight: AREA_TACTIL_MINIMA, alignItems: 'center', justifyContent: 'center' },
 });

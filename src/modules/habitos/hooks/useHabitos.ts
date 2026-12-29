@@ -1,6 +1,6 @@
 // Puente entre las pantallas de Hábitos y los casos de uso.
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
@@ -77,6 +77,31 @@ export function useDiasCumplidos(habitoId: string | null) {
     queryKey: clavesConsulta.dias(usuarioId, habitoId ?? ''),
     queryFn: () => repositorio.diasCumplidos(habitoId ?? ''),
     enabled: habitoId !== null,
+  });
+}
+
+/** Lo mismo de varios a la vez. El que falte es que todavía no se sabe. */
+export function useCumplidos(habitos: readonly Habito[]): ReadonlyMap<string, readonly string[]> {
+  const repositorio = useRepositorioHabitos();
+  const { usuarioId } = useSincronizacion();
+
+  // Fuera de cada pintada: con otra función, `useQueries` daría un mapa nuevo siempre.
+  const combine = useCallback(
+    (consultas: readonly { readonly data: readonly string[] | undefined }[]) =>
+      new Map(
+        habitos.flatMap(({ id }, i): readonly (readonly [string, readonly string[]])[] => {
+          const dias = consultas[i]?.data;
+          return dias === undefined ? [] : [[id, dias]];
+        }),
+      ),
+    [habitos],
+  );
+  return useQueries({
+    queries: habitos.map(({ id }) => ({
+      queryKey: clavesConsulta.dias(usuarioId, id),
+      queryFn: () => repositorio.diasCumplidos(id),
+    })),
+    combine,
   });
 }
 

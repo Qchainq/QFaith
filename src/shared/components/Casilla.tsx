@@ -19,11 +19,32 @@ export interface PropsCasilla {
   readonly alAbrir?: () => void;
 }
 
-const LADO = 28;
+export const CIRCULO = 28;
+
+/** Solo el dibujo: quien lo pone es quien dice qué se marca y se deja tocar. */
+export function CirculoDeCasilla({ marcado }: { readonly marcado: boolean }) {
+  const { colores, radios } = useTema();
+  const { fondo, color } = colores.tintes.oliva;
+  return (
+    <View
+      style={{
+        width: CIRCULO,
+        height: CIRCULO,
+        borderRadius: radios.completo,
+        borderWidth: 1.5,
+        borderColor: marcado ? color : colores.textoTenue,
+        backgroundColor: marcado ? fondo : 'transparent',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {marcado ? <Icono nombre="hecho" color={color} tamano={17} /> : null}
+    </View>
+  );
+}
 
 export function Casilla({ etiqueta, detalle, marcada, alCambiar, alAbrir }: PropsCasilla) {
   const tema = useTema();
-  const { fondo, color } = tema.colores.tintes.oliva;
   const comoCasilla = {
     onPress: alCambiar,
     accessibilityRole: 'checkbox',
@@ -38,22 +59,7 @@ export function Casilla({ etiqueta, detalle, marcada, alCambiar, alAbrir }: Prop
     paddingVertical: tema.espaciado.sm,
   } as const;
 
-  const circulo = (
-    <View
-      style={{
-        width: LADO,
-        height: LADO,
-        borderRadius: tema.radios.completo,
-        borderWidth: 1.5,
-        borderColor: marcada ? color : tema.colores.textoTenue,
-        backgroundColor: marcada ? fondo : 'transparent',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      {marcada ? <Icono nombre="hecho" color={color} tamano={17} /> : null}
-    </View>
-  );
+  const circulo = <CirculoDeCasilla marcado={marcada} />;
   const escrito = (
     <View style={{ flex: 1 }}>
       <Texto nivel="texto">{etiqueta}</Texto>

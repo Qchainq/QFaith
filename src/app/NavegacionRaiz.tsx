@@ -19,7 +19,9 @@ import { BlurView } from 'expo-blur';
 import { Platform, StyleSheet, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { Pendiente } from '@modules/borradores/models/borrador';
+import type { Renglon } from '@modules/agenda/models/renglon';
+import { AgendaContenedor } from '@modules/agenda/screens/AgendaContenedor';
+import { CLAVE_NUEVO, type Pendiente } from '@modules/borradores/models/borrador';
 import { PantallaBiblia } from '@modules/biblia/screens/PantallaBiblia';
 import type { Destino } from '@modules/busqueda/models/busqueda';
 import { BusquedaContenedor } from '@modules/busqueda/screens/BusquedaContenedor';
@@ -119,15 +121,16 @@ function CristalDeLaBarra() {
 // barra los montaría de nuevo.
 const ICONOS = {
   inicio: iconoDe('inicio'),
+  agenda: iconoDe('calendario'),
   biblia: iconoDe('biblia'),
   oracion: iconoDe('oracion'),
-  ia: iconoDe('ia'),
   perfil: iconoDe('perfil'),
 } as const;
 
 /** Qué pantalla abre cada acceso de la portada. */
 const RUTAS = {
   diario: 'Diario',
+  ia: 'IA',
   habitos: 'Habitos',
   memorial: 'Memorial',
   biblioteca: 'Biblioteca',
@@ -137,7 +140,7 @@ const RUTAS = {
 } as const satisfies Record<Acceso, keyof InicioParamList>;
 
 /** Las pestañas, desde algo que cuelga de Inicio. */
-const pestanasDe = (navegacion: NativeStackNavigationProp<InicioParamList>) =>
+const pestanasDe = (navegacion: Pick<NativeStackNavigationProp<InicioParamList>, 'getParent'>) =>
   navegacion.getParent<NavigationProp<PestanasParamList>>();
 
 /** Lleva a donde vive un registro, con él ya abierto. */
@@ -147,9 +150,12 @@ function abrirEnSuModulo(
   como: Omit<PorSeguir, 'clave'> = {},
 ): void {
   const parametros = { porSeguir: { clave, ...como } };
-  // Oración y Biblia son pestañas, no cuelgan de Inicio.
+  // Agenda, Oración y Biblia son pestañas, no cuelgan de Inicio.
   const pestanas = pestanasDe(navegacion);
   switch (tipo) {
+    case 'agenda_items':
+      pestanas?.navigate('Agenda', parametros);
+      return;
     case 'prayers':
       pestanas?.navigate('Oracion', parametros);
       return;
@@ -221,14 +227,55 @@ function leerPasaje(
   });
 }
 
-/** Cierra lo que se abrió en Inicio desde otra pestaña, y vuelve a ella. */
-function volverALaPestana(
-  navegacion: NativeStackNavigationProp<InicioParamList>,
-  pestana: 'Biblia',
+/** Desde qué pestaña se abrió algo que vive en la de Inicio, si no fue desde ella. */
+function deDondeVino(
+  parametros: InicioParamList[keyof InicioParamList],
+): 'Biblia' | 'Agenda' | undefined {
+  return parametros !== undefined && 'volverA' in parametros ? parametros.volverA : undefined;
+}
+
+/** Cierra lo que hay abierto encima de la portada, y vuelve a donde se estaba. */
+function cerrar(
+  navegacion: Pick<NativeStackNavigationProp<InicioParamList>, 'goBack' | 'getParent'>,
+  parametros: InicioParamList[keyof InicioParamList],
 ): void {
+  const pestana = deDondeVino(parametros);
   // Primero se cierra: Inicio queda como estaba.
   navegacion.goBack();
-  pestanasDe(navegacion)?.navigate(pestana, undefined);
+  if (pestana !== undefined) pestanasDe(navegacion)?.navigate(pestana, undefined);
+}
+
+/** Abre algo del día en el sitio donde vive. Al cerrarlo se vuelve a la pestaña de antes. */
+function abrirDelDia(
+  navegar: NavigationProp<PestanasParamList>['navigate'],
+  { de, id }: Pick<Renglon, 'de' | 'id'>,
+  desdeLaAgenda: boolean,
+): void {
+  const volverA = desdeLaAgenda ? { volverA: 'Agenda' as const } : {};
+  const porSeguir = (clave: string) => ({ porSeguir: { clave, regresar: true as const } });
+  switch (de) {
+    case 'cita':
+    case 'tarea':
+      navegar('Agenda', porSeguir(id));
+      return;
+    case 'oracion':
+      navegar('Oracion', { ...porSeguir(id), ...volverA });
+      return;
+    case 'habito':
+      navegar('Inicio', {
+        screen: 'Habitos',
+        params: { ...porSeguir(id), ver: true, ...volverA },
+      });
+      return;
+    case 'sermon':
+      navegar('Inicio', {
+        screen: 'Sermones',
+        params: { ...porSeguir(claveDeAccion(id)), ...volverA },
+      });
+      return;
+    case 'iglesia':
+      navegar('Inicio', { screen: 'Iglesia', params: volverA });
+  }
 }
 
 /**
@@ -281,13 +328,27 @@ function NavegacionInicio() {
         route.name === 'Portada' ? (
           children
         ) : (
-          <ProveedorVolver alVolver={() => navigation.goBack()}>{children}</ProveedorVolver>
+          <ProveedorVolver alVolver={() => cerrar(navigation, route.params)}>
+            {children}
+          </ProveedorVolver>
         )
       }
+      // Deslizar deja en la portada, y desde otra pestaña no se estaba en ella.
+      screenOptions={({ route }) => ({ gestureEnabled: deDondeVino(route.params) === undefined })}
     >
       <PilaInicio.Screen name="Portada" options={{ headerShown: false }}>
         {({ navigation }) => (
           <InicioContenedor
+            alAbrirDelDia={(renglon) => {
+              const pestanas = pestanasDe(navigation);
+              if (pestanas !== undefined) abrirDelDia(pestanas.navigate, renglon, false);
+            }}
+            alVerAgenda={() => pestanasDe(navigation)?.navigate('Agenda')}
+            alApuntar={() =>
+              pestanasDe(navigation)?.navigate('Agenda', {
+                porSeguir: { clave: CLAVE_NUEVO, regresar: true },
+              })
+            }
             alAbrirPorDecidir={() => navigation.navigate('PorDecidir')}
             alAbrirPulso={() => navigation.navigate('Pulso')}
             alBuscar={() => navigation.navigate('Busqueda')}
@@ -303,17 +364,9 @@ function NavegacionInicio() {
         name="Busqueda"
         options={{ title: t('busqueda.titulo'), headerShown: false }}
       >
-        {({ route, navigation }) => {
-          const volverA = route.params?.volverA;
-          return (
-            <BusquedaContenedor
-              alAbrir={(destino) => abrirDesdeAqui(navigation, destino)}
-              alVolver={
-                volverA === undefined ? undefined : () => volverALaPestana(navigation, volverA)
-              }
-            />
-          );
-        }}
+        {({ navigation }) => (
+          <BusquedaContenedor alAbrir={(destino) => abrirDesdeAqui(navigation, destino)} />
+        )}
       </PilaInicio.Screen>
       <PilaInicio.Screen name="Diario" options={{ title: t('diario.titulo'), headerShown: false }}>
         {({ route, navigation }) => (
@@ -337,6 +390,7 @@ function NavegacionInicio() {
         {({ route, navigation }) => (
           <HabitosContenedor
             {...route.params}
+            alRegresar={() => cerrar(navigation, route.params)}
             alAbrirBiblia={() => pestanasDe(navigation)?.navigate('Biblia')}
           />
         )}
@@ -369,7 +423,7 @@ function NavegacionInicio() {
         {({ route, navigation }) => (
           <SermonesContenedor
             porSeguir={route.params?.porSeguir}
-            alRegresar={() => navigation.goBack()}
+            alRegresar={() => cerrar(navigation, route.params)}
             alLeer={(pasaje) => leerPasaje(pestanasDe(navigation), pasaje)}
           />
         )}
@@ -386,6 +440,11 @@ function NavegacionInicio() {
           />
         )}
       </PilaInicio.Screen>
+      <PilaInicio.Screen
+        name="IA"
+        component={IaContenedor}
+        options={{ title: t('ia.titulo'), headerShown: false }}
+      />
       <PilaInicio.Screen
         name="PorDecidir"
         component={PorDecidirContenedor}
@@ -481,6 +540,24 @@ export function NavegacionRaiz({
           options={{ title: t('navegacion.inicio'), tabBarIcon: ICONOS.inicio }}
         />
         <Pestanas.Screen
+          name="Agenda"
+          options={{ title: t('navegacion.agenda'), tabBarIcon: ICONOS.agenda }}
+        >
+          {({ route, navigation }) => (
+            <AgendaContenedor
+              porSeguir={route.params?.porSeguir}
+              alRegresar={() => navigation.navigate('Inicio')}
+              alBuscar={() =>
+                navigation.navigate('Inicio', {
+                  screen: 'Busqueda',
+                  params: { volverA: 'Agenda' },
+                })
+              }
+              alAbrirFuera={(renglon) => abrirDelDia(navigation.navigate, renglon, true)}
+            />
+          )}
+        </Pestanas.Screen>
+        <Pestanas.Screen
           name="Biblia"
           options={{ title: t('navegacion.biblia'), tabBarIcon: ICONOS.biblia }}
         >
@@ -504,16 +581,11 @@ export function NavegacionRaiz({
           {({ route, navigation }) => (
             <PantallaOracion
               porSeguir={route.params?.porSeguir}
-              alRegresar={() => navigation.goBack()}
+              alRegresar={() => navigation.navigate(route.params?.volverA ?? 'Inicio')}
               alLeer={(pasaje) => leerPasaje(navigation, pasaje, 'Oracion')}
             />
           )}
         </Pestanas.Screen>
-        <Pestanas.Screen
-          name="IA"
-          component={IaContenedor}
-          options={{ title: t('navegacion.ia'), tabBarIcon: ICONOS.ia, headerShown: false }}
-        />
         <Pestanas.Screen
           name="Perfil"
           options={{ title: t('navegacion.perfil'), tabBarIcon: ICONOS.perfil }}

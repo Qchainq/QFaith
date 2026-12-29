@@ -83,6 +83,9 @@ const PANTALLAS = [
         alAbrirPulso={() => undefined}
         alBuscar={() => undefined}
         alAbrirPorDecidir={() => undefined}
+        alAbrirDelDia={() => undefined}
+        alVerAgenda={() => undefined}
+        alApuntar={() => undefined}
         alSeguir={() => undefined}
         alLeer={() => undefined}
       />

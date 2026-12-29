@@ -43,8 +43,9 @@ export interface ApunteAGuardar {
   readonly completadaEn: string | null;
 }
 
-const huellaDe = ({ sobre, actualizadoEn }: RegistroLocal): string =>
-  `${sobre.nonce} ${actualizadoEn}`;
+/** Marcarla no la vuelve a cifrar: solo cambia lo que va fuera del sobre. */
+const huellaDe = ({ sobre, metadatos, actualizadoEn }: RegistroLocal): string =>
+  [sobre.nonce, actualizadoEn, metadatos.completed_at].join(' ');
 
 export function crearRepositorioAgenda(dependencias: DependenciasRepositorioAgenda) {
   const { motor, almacen, usuarioId } = dependencias;

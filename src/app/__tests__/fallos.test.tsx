@@ -296,6 +296,9 @@ const ACCIONES: readonly {
           alAbrirPulso={() => undefined}
           alBuscar={() => undefined}
           alAbrirPorDecidir={() => undefined}
+          alAbrirDelDia={() => undefined}
+          alVerAgenda={() => undefined}
+          alApuntar={() => undefined}
           alSeguir={() => undefined}
           alLeer={() => undefined}
         />,
@@ -690,6 +693,9 @@ describe('lo que se dejó atrás', () => {
             alAbrirPulso={() => undefined}
             alBuscar={() => undefined}
             alAbrirPorDecidir={() => undefined}
+            alAbrirDelDia={() => undefined}
+            alVerAgenda={() => undefined}
+            alApuntar={() => undefined}
             alSeguir={() => undefined}
             alLeer={() => undefined}
           />,

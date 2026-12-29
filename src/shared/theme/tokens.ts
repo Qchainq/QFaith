@@ -96,7 +96,7 @@ export type Degradado = readonly [string, string, ...string[]];
 export type EstiloSubrayadoTema = keyof typeof paleta.subrayado;
 
 /** Azul, lo de siempre; oliva, hábitos y respuestas; dorado, lo que se guarda. */
-export type NombreTinte = 'acento' | 'oliva' | 'dorado' | 'neutro' | 'error';
+export type NombreTinte = 'acento' | 'marino' | 'oliva' | 'dorado' | 'neutro' | 'error';
 
 export interface TemaColores {
   readonly fondo: string;
@@ -168,6 +168,7 @@ export const coloresClaro: TemaColores = {
   doradoPortada: paleta.dorado[300],
   tintes: {
     acento: { fondo: '#E6EDF9', color: paleta.azul[500] },
+    marino: { fondo: '#E1E6EF', color: paleta.azul[900] },
     oliva: { fondo: '#ECF0E3', color: paleta.oliva[700] },
     dorado: { fondo: '#F5EEDC', color: '#7D6226' },
     neutro: { fondo: '#EFEDE8', color: paleta.neutro[600] },
@@ -218,6 +219,8 @@ export const coloresOscuro: TemaColores = {
   doradoPortada: paleta.dorado[300],
   tintes: {
     acento: { fondo: 'rgba(143, 176, 228, 0.16)', color: '#9DBBEA' },
+    // De noche el azul oscuro no se vería: el que se distingue del acento es el pálido.
+    marino: { fondo: 'rgba(214, 226, 245, 0.14)', color: '#DCE6F7' },
     oliva: { fondo: 'rgba(191, 203, 158, 0.15)', color: paleta.oliva[300] },
     dorado: { fondo: 'rgba(227, 211, 168, 0.14)', color: paleta.dorado[300] },
     neutro: { fondo: 'rgba(255, 255, 255, 0.09)', color: '#B4B1AA' },

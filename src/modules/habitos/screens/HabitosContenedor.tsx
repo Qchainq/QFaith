@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
-import { usePorSeguir } from '@modules/borradores/hooks/useBorradores';
+import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
 import { useAvisosDelFormulario } from '@modules/notificaciones/hooks/useAvisosDelFormulario';
 import { recordatorioDeHabito } from '@modules/notificaciones/use-cases/recordatoriosDeHabitos';
@@ -38,6 +38,10 @@ type Vista =
 export interface PropsHabitosContenedor {
   /** Lo que se dejó a medias y se quiere seguir. */
   readonly porSeguir?: PorSeguir | undefined;
+  /** Es para verlo, y no para seguir escribiéndolo. */
+  readonly ver?: true;
+  /** Vuelve a donde se estaba antes de abrirlo. */
+  readonly alRegresar?: () => void;
   /** El hábito del aviso que se ha tocado, si se ha llegado así. */
   readonly delAviso?: string | null;
   readonly alAbrirBiblia?: () => void;
@@ -45,6 +49,8 @@ export interface PropsHabitosContenedor {
 
 export function HabitosContenedor({
   porSeguir,
+  ver,
+  alRegresar,
   delAviso = null,
   alAbrirBiblia,
 }: PropsHabitosContenedor = {}) {
@@ -78,8 +84,12 @@ export function HabitosContenedor({
 
   usePorSeguir(porSeguir, (clave) => {
     // Con algo abierto no se cierra: se perdería.
-    setVista((antes) => (antes.nombre === 'formulario' ? antes : { nombre: 'formulario', clave }));
+    setVista((antes) => {
+      if (antes.nombre === 'formulario') return antes;
+      return ver ? { nombre: 'detalle', habitoId: clave } : { nombre: 'formulario', clave };
+    });
   });
+  useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
 
   if (vista.nombre === 'detalle') {
     const habito = habitos.find(({ id }) => id === vista.habitoId);

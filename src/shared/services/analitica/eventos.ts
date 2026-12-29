@@ -44,6 +44,7 @@
 export const PANTALLAS = [
   'inicio',
   'busqueda',
+  'agenda',
   'biblia',
   'oracion',
   'ia',
