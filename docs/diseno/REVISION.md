@@ -81,6 +81,14 @@ sigue tal cual.
 | 7.5 | Las sugerencias («Sí, compáralos») solo valdrían para esa pregunta | Unas para empezar y otras para seguir, que valen siempre. Se quedan escritas para revisarlas antes de enviarlas |
 | 7.5 | No se ve cómo volver a una conversación de antes ni cómo borrar la memoria | Las anteriores salen al empezar una nueva. Borrar está en «…», y pregunta antes |
 | 7.3 | Falta cómo se ve un plan en pausa, uno que se dejó y uno terminado | Con la misma tarjeta, sin gris ni reproche. Los terminados, al final, para releerlos |
+| 8.1 | «No ve: tus oraciones», y una petición sí se puede compartir | «Tus oraciones privadas». Y se dice que tampoco las ven el pastor ni quien administra |
+| 8.1 | Falta qué pasa al encontrar la iglesia, con qué nombre se entra y que alguien tiene que aceptarte | La tarjeta de la iglesia, tu nombre para ella y «Esperando respuesta» |
+| 8.1 | El código de ejemplo va en mayúsculas, y los códigos son en minúsculas | «olivo-24» |
+| 8.2 | «Orar por Tomás» no dice si Tomás se entera | «Por quién oras solo lo sabes tú»: se guarda cifrado y en este teléfono |
+| 8.2 | No hay forma de quitar una petición, de dejar de recibir de alguien ni de avisar de un abuso | En el «…» de cada una |
+| 8.3 | «Esperando respuesta» no se puede deshacer, y a un grupo en el que ya se está no se le ve la salida | «Retirar la solicitud», «Estás dentro» y «Salir del grupo», que pregunta antes |
+| 8.4 | «Puedes estar en más de una» iglesia, y la app solo enseñaba la primera | Se cambia de una a otra desde «Grupos», y la agenda recoge los eventos de todas |
+| 8.4 | (En la app) La lista de eventos enseñaba también los que ya habían pasado | Solo los que faltan |
 | 8.4 | El acompañamiento de una persona está dentro de «Eventos» | Va en «Grupos», con la gente |
 | 10.2 | «Sin avisos hasta las 7:00» encima de las horas de **empezar** | Se dice desde y hasta |
 | 11.1 | La lista de lo que se lleva no nombra todo lo que va en el archivo | Se nombra todo |

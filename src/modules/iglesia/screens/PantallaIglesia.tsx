@@ -1,43 +1,65 @@
-// Iglesia y comunidad. Pantalla pura.
+// Una iglesia por dentro: lo que piden, los grupos y lo que hay anunciado. Pantalla pura.
 //
-// La garantía va arriba y siempre visible, no en un aviso legal: **la iglesia
-// no puede ver tu diario, tus oraciones privadas, tu memorial ni tus
-// conversaciones.** Quien duda de si unirse merece leerlo antes de decidir,
-// no después.
+// **Solo ve lo que se comparte** va bajo su nombre y siempre a la vista. Lo que no verá
+// nunca está dicho entero al unirse y en «Cómo te ven».
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Aviso } from '@shared/components/Aviso';
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
+import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
-import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { ALTO_DE_TEMPLO, Templo } from '@shared/components/dibujos/Templo';
+import { Fila } from '@shared/components/Fila';
+import { GrupoFilas } from '@shared/components/GrupoFilas';
+import { HojaInferior } from '@shared/components/HojaInferior';
+import type { AccionDeMenu } from '@shared/components/MenuDeCabecera';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
+import { Segmentos } from '@shared/components/Segmentos';
+import { Texto } from '@shared/components/Texto';
 import type { CargaFallida } from '@shared/errores/fallos';
 
 import { Acompanamiento, type EleccionDeAcompanante } from '../components/Acompanamiento';
 import { EventosDeIglesia } from '../components/EventosDeIglesia';
 import { GruposDeIglesia } from '../components/GruposDeIglesia';
-import { MisIglesias } from '../components/MisIglesias';
+import { OpcionesDeLoRecibido } from '../components/OpcionesDeLoRecibido';
 import { PeticionesRecibidas } from '../components/PeticionesRecibidas';
-import { SinRecibirDe } from '../components/SinRecibirDe';
 import { SolicitudesPorContestar } from '../components/SolicitudesPorContestar';
-import { UnirsePorCodigo, type PropsUnirsePorCodigo } from '../components/UnirsePorCodigo';
-import type { AccionSobreLoRecibido, Recibidas, SinRecibir } from '../models/compartir';
+import { SuSituacion } from '../components/SuSituacion';
+import { TarjetaDeEvento } from '../components/TarjetaDeEvento';
+import type { AccionSobreLoRecibido, Recibida, Recibidas, SinRecibir } from '../models/compartir';
 import type { Evento, Grupo, Mentoria, Solicitud } from '../models/iglesia';
 import type { AccionDeIglesia, IglesiaConRol } from '../use-cases/gestionIglesia';
+import { LIBRE_JUNTO_AL_TEMPLO } from './medidas';
+import { PantallaAvisarDeAbuso } from './PantallaAvisarDeAbuso';
+import { PantallaComoTeVen } from './PantallaComoTeVen';
+import { PantallaSinRecibirDe } from './PantallaSinRecibirDe';
 
-export interface PropsPantallaIglesia {
-  readonly mias: readonly IglesiaConRol[];
+export const PARTES = ['peticiones', 'grupos', 'eventos'] as const;
+export type Parte = (typeof PARTES)[number];
+
+/** Lo que se mete el próximo evento en la cabecera. */
+const MONTADO = 58;
+/** Y lo que se levanta el dibujo para que no lo tape. */
+const ALZA = 21;
+
+export interface PropsPantallaIglesia extends IglesiaConRol {
+  /** Las demás a las que se pertenece. */
+  readonly otras: readonly IglesiaConRol[];
+  readonly parte: Parte;
   readonly solicitudes: readonly Solicitud[];
   /** Faltan mientras no se hayan podido traer. */
   readonly recibidas?: Recibidas | undefined;
+  /** Por cuáles de ellas se está orando. */
+  readonly orando: readonly string[];
   /** De quién se ha dejado de recibir. */
   readonly sinRecibir: readonly SinRecibir[];
   readonly grupos: readonly Grupo[];
+  /** Los que no han pasado, del más cercano al más lejano. */
   readonly eventos: readonly Evento[];
   readonly mentorias: readonly Mentoria[];
   readonly eleccion: EleccionDeAcompanante | null;
-  readonly unirse: Omit<PropsUnirsePorCodigo, 'trabajando'>;
   readonly usuarioId: string;
   /** Clave de i18n de lo último que se ha hecho y hay que confirmar. */
   readonly hecho?: string | null;
@@ -45,62 +67,168 @@ export interface PropsPantallaIglesia {
   readonly fallo?: string | null;
   /** Lo que no se ha podido traer. El resto sigue sirviendo. */
   readonly sinCargar?: CargaFallida | null;
-  readonly cargando?: boolean;
   readonly trabajando?: boolean;
+  readonly alElegirParte: (parte: Parte) => void;
+  readonly alCambiarDeIglesia: (iglesiaId: string) => void;
+  readonly alUnirseAOtra: () => void;
+  readonly alOrar: (peticion: Recibida) => void;
   readonly alHacer: (accion: AccionDeIglesia, alSalirBien?: () => void) => void;
-  readonly alHacerConLoRecibido: (accion: AccionSobreLoRecibido) => void;
+  readonly alHacerConLoRecibido: (accion: AccionSobreLoRecibido, alSalirBien?: () => void) => void;
 }
 
+/** Lo que se abre desde aquí y tapa la pantalla, o sube desde abajo. */
+type Abierto =
+  | { readonly que: 'comoTeVen' | 'sinRecibir' | 'salir' }
+  | { readonly que: 'opciones' | 'avisar'; readonly peticion: Recibida };
+
 export function PantallaIglesia({
-  mias,
+  iglesia,
+  membresia,
+  otras,
+  parte,
   solicitudes,
   recibidas,
+  orando,
   sinRecibir,
   grupos,
   eventos,
   mentorias,
   eleccion,
-  unirse,
   usuarioId,
   hecho = null,
   fallo = null,
   sinCargar = null,
-  cargando = false,
   trabajando = false,
+  alElegirParte,
+  alCambiarDeIglesia,
+  alUnirseAOtra,
+  alOrar,
   alHacer,
   alHacerConLoRecibido,
 }: PropsPantallaIglesia) {
   const { t } = useTranslation();
+  const [abierto, setAbierto] = useState<Abierto | null>(null);
+  const cerrar = (): void => setAbierto(null);
+  const comun = { trabajando, fallo, alCerrar: cerrar };
 
-  if (cargando) {
-    return <PantallaBase titulo={t('iglesia.titulo')} mensajeCargando={t('iglesia.cargando')} />;
+  // Se cierran cuando ya está hecho: si falla, lo escrito sigue ahí.
+  if (abierto?.que === 'comoTeVen') {
+    return (
+      <PantallaComoTeVen
+        {...comun}
+        nombre={membresia.nombre}
+        alGuardar={(nombre) =>
+          alHacer({ hacer: 'cambiarNombre', membresiaId: membresia.id, nombre }, cerrar)
+        }
+      />
+    );
+  }
+  if (abierto?.que === 'avisar') {
+    return (
+      <PantallaAvisarDeAbuso
+        {...comun}
+        alEnviar={(motivo, dejarDeRecibir) =>
+          alHacerConLoRecibido(
+            { hacer: 'avisar', peticion: abierto.peticion, motivo, dejarDeRecibir },
+            cerrar,
+          )
+        }
+      />
+    );
+  }
+  if (abierto?.que === 'sinRecibir') {
+    return (
+      <PantallaSinRecibirDe
+        {...comun}
+        personas={sinRecibir}
+        alVolverARecibir={(personaId) =>
+          alHacerConLoRecibido({ hacer: 'volverARecibir', personaId })
+        }
+      />
+    );
   }
 
-  const dentro = mias.some(({ membresia }) => membresia.estado === 'active');
+  const dentro = membresia.estado === 'active';
+  const salir = (): void => alHacer({ hacer: 'salir', membresiaId: membresia.id }, cerrar);
+  const [siguiente, ...despues] = dentro ? eventos : [];
   const acciones = { trabajando, alHacer };
+
+  const menu: AccionDeMenu[] = [
+    ...(membresia.estado === 'inactive'
+      ? []
+      : [
+          {
+            icono: 'perfil' as const,
+            etiqueta: t('iglesia.comoTeVen'),
+            alPulsar: () => setAbierto({ que: 'comoTeVen' }),
+          },
+        ]),
+    ...(sinRecibir.length === 0
+      ? []
+      : [
+          {
+            icono: 'ocultar' as const,
+            etiqueta: t('compartir.sinRecibir.titulo'),
+            alPulsar: () => setAbierto({ que: 'sinRecibir' }),
+          },
+        ]),
+    ...(dentro
+      ? [
+          {
+            icono: 'salir' as const,
+            etiqueta: t('iglesia.abandonar'),
+            destructivo: true,
+            alPulsar: () => setAbierto({ que: 'salir' }),
+          },
+        ]
+      : []),
+  ];
+
+  const pie =
+    abierto?.que === 'opciones' ? (
+      <OpcionesDeLoRecibido
+        peticion={abierto.peticion}
+        trabajando={trabajando}
+        alHacer={alHacerConLoRecibido}
+        alAvisar={() => setAbierto({ que: 'avisar', peticion: abierto.peticion })}
+        alCerrar={cerrar}
+      />
+    ) : abierto?.que === 'salir' ? (
+      <HojaInferior titulo={t('iglesia.abandonar')} alCerrar={cerrar}>
+        <Texto>{t('iglesia.abandonarQuePasa')}</Texto>
+        <Boton
+          destructivo
+          etiqueta={t('iglesia.abandonarSi')}
+          onPress={salir}
+          cargando={trabajando}
+        />
+      </HojaInferior>
+    ) : hecho === null ? undefined : (
+      // Fuera de lo que se desplaza: al irse una petición, lo de debajo sube y se
+      // lleva consigo lo que se dijera en su sitio.
+      <Aviso clase="hecho" texto={t(hecho)} />
+    );
 
   return (
     <PantallaBase
-      titulo={t('iglesia.titulo')}
+      titulo={iglesia.nombre}
+      descripcion={t('iglesia.soloLoQueCompartes')}
+      conCandado
+      dibujo={{
+        alto: ALTO_DE_TEMPLO + (siguiente === undefined ? 0 : ALZA),
+        pintado: <Templo alza={siguiente === undefined ? 0 : ALZA} />,
+        libre: LIBRE_JUNTO_AL_TEMPLO,
+      }}
+      montado={siguiente === undefined ? 0 : MONTADO}
       fallo={fallo}
-      // Fuera de lo que se desplaza: al irse una petición, lo de debajo sube y se
-      // lleva consigo lo que se dijera en su sitio.
-      bajoElTitulo={hecho === null ? null : <Aviso clase="hecho" texto={t(hecho)} />}
+      menu={menu}
+      sinPestanas={abierto !== null}
+      pie={pie}
     >
-      <Desplazable separacion="lg">
-        {/* Lo primero que se lee, siempre. */}
-        <Aviso icono="privacidad" texto={t('iglesia.garantia')} />
-
-        {mias.length === 0 ? (
-          <>
-            {/* Con una encontrada estorba: la dejaría debajo de la barra. */}
-            {unirse.encontrada === null ? (
-              <EstadoVacio icono="iglesia" tinte="dorado" mensaje={t('iglesia.sinIglesia')} />
-            ) : null}
-            <UnirsePorCodigo {...unirse} trabajando={trabajando} />
-          </>
-        ) : (
-          <MisIglesias mias={mias} {...acciones} />
+      <Desplazable>
+        {siguiente === undefined ? null : <TarjetaDeEvento evento={siguiente} {...acciones} />}
+        {dentro ? null : (
+          <SuSituacion membresia={membresia} trabajando={trabajando} alRetirar={salir} />
         )}
 
         <SolicitudesPorContestar solicitudes={solicitudes} {...acciones} />
@@ -112,43 +240,79 @@ export function PantallaIglesia({
         )}
 
         {dentro ? (
-          <>
-            {recibidas === undefined ? null : (
-              <PeticionesRecibidas
-                {...recibidas}
-                trabajando={trabajando}
-                alHacer={alHacerConLoRecibido}
-              />
-            )}
-            <GruposDeIglesia grupos={grupos} {...acciones} />
-            {eventos.length === 0 && sinCargar !== null ? null : (
-              <EventosDeIglesia eventos={eventos} {...acciones} />
-            )}
-          </>
+          <Segmentos
+            nombre={t('iglesia.partes.nombre')}
+            opciones={PARTES.map((valor) => ({ valor, etiqueta: t(`iglesia.partes.${valor}`) }))}
+            valor={parte}
+            alElegir={alElegirParte}
+          />
+        ) : null}
+
+        {!dentro || parte !== 'peticiones' ? null : recibidas !== undefined ? (
+          <PeticionesRecibidas
+            {...recibidas}
+            orando={orando}
+            trabajando={trabajando}
+            alOrar={alOrar}
+            alAbrirOpciones={(peticion) => setAbierto({ que: 'opciones', peticion })}
+          />
+        ) : sinCargar === null ? (
+          <Texto nivel="nota" tono="secundario">
+            {t('comun.cargando')}
+          </Texto>
+        ) : null}
+
+        {dentro && parte === 'grupos' && (grupos.length > 0 || sinCargar === null) ? (
+          <GruposDeIglesia grupos={grupos} {...acciones} />
         ) : null}
 
         {/* Un acompañamiento de antes sigue a la vista aunque ya no se esté en la
             iglesia: tiene que poder terminarse. */}
-        {mentorias.length > 0 || (dentro && sinCargar === null) ? (
+        {dentro ? (
+          parte === 'grupos' && (mentorias.length > 0 || sinCargar === null) ? (
+            <Acompanamiento
+              mentorias={mentorias}
+              usuarioId={usuarioId}
+              eleccion={eleccion}
+              {...acciones}
+            />
+          ) : null
+        ) : mentorias.length === 0 ? null : (
           <Acompanamiento
             mentorias={mentorias}
             usuarioId={usuarioId}
-            eleccion={eleccion}
+            eleccion={null}
             {...acciones}
           />
-        ) : null}
-
-        {mias.length === 0 ? null : (
-          <Seccion titulo={t('iglesia.otraIglesia')}>
-            <UnirsePorCodigo {...unirse} trabajando={trabajando} />
-          </Seccion>
         )}
 
-        <SinRecibirDe
-          personas={sinRecibir}
-          trabajando={trabajando}
-          alHacer={alHacerConLoRecibido}
-        />
+        {dentro && parte === 'eventos' && (eventos.length > 0 || sinCargar === null) ? (
+          <EventosDeIglesia hayMas={siguiente !== undefined} eventos={despues} {...acciones} />
+        ) : null}
+
+        {dentro && parte !== 'grupos' ? null : (
+          <GrupoFilas>
+            {otras.map(({ iglesia: otra, membresia: { estado } }) => (
+              <Fila
+                key={otra.id}
+                icono="iglesia"
+                tinte="arcilla"
+                titulo={otra.nombre}
+                detalle={t(
+                  estado === 'pending' ? 'iglesia.esperando' : `iglesia.estados.${estado}`,
+                )}
+                alPulsar={() => alCambiarDeIglesia(otra.id)}
+              />
+            ))}
+            <Fila
+              icono="clave"
+              tinte="dorado"
+              titulo={t('iglesia.otra.titulo')}
+              detalle={t('iglesia.otra.puedes')}
+              alPulsar={alUnirseAOtra}
+            />
+          </GrupoFilas>
+        )}
       </Desplazable>
     </PantallaBase>
   );

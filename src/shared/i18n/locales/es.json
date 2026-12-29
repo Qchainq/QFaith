@@ -1131,14 +1131,12 @@
   "iglesia": {
     "titulo": "Iglesia",
     "cargando": "Abriendo tu iglesia…",
-    "sinIglesia": "Todavía no perteneces a ninguna iglesia. Puedes unirte con el código que te den, o seguir usando Agenda de Líder sin ninguna: nada de lo tuyo depende de esto.",
-    "buscar": "Buscar por código",
+    "buscar": "Buscar mi iglesia",
     "campoCodigo": "Código de la iglesia",
-    "unirse": "Solicitar unirme",
-    "solicitudEnviada": "Tu solicitud está pendiente. Quien lidera la iglesia tiene que aceptarla.",
+    "unirse": "Pedir unirme",
+    "solicitudEnviada": "Quien lidera la iglesia tiene que aceptarte. Mientras tanto, nada tuyo se ve allí salvo tu nombre.",
     "abandonar": "Salir de esta iglesia",
-    "noEncontrada": "No hay ninguna iglesia con ese código.",
-    "garantia": "Tu iglesia nunca puede ver tu diario, tus oraciones privadas, tu memorial ni tus conversaciones. Ni el pastor, ni un administrador.",
+    "noEncontrada": "No hay ninguna iglesia con ese código. Revísalo con quien te lo dio.",
     "roles": {
       "visitor": "Visitante",
       "member": "Miembro",
@@ -1148,13 +1146,10 @@
       "administrator": "Administrador"
     },
     "estados": {
-      "pending": "Pendiente",
       "active": "Activa",
-      "inactive": "Inactiva",
-      "left": "Fuera"
+      "inactive": "Inactiva"
     },
     "grupos": {
-      "titulo": "Grupos",
       "tipos": {
         "grupo": "Grupo",
         "mentoria": "Mentoría",
@@ -1163,31 +1158,33 @@
         "ministerio": "Ministerio"
       },
       "pedir": "Pedir entrar",
-      "pedido": "Has pedido entrar. Quien lidera el grupo tiene que aceptarlo.",
       "salir": "Salir del grupo",
       "salirQuePasa": "Se retirará lo que hayas compartido con el grupo. Puedes volver a pedir entrar cuando quieras.",
-      "salirSi": "Sí, salir del grupo"
+      "salirSi": "Sí, salir del grupo",
+      "ninguno": "Cuando tu iglesia abra grupos, aparecerán aquí.",
+      "dentro": "Estás dentro"
     },
     "eventos": {
-      "titulo": "Eventos",
-      "sinEventos": "No hay eventos anunciados.",
-      "inscribirse": "Apuntarme",
-      "anular": "Ya no puedo ir"
+      "sinEventos": "Cuando tu iglesia anuncie algo, aparecerá aquí.",
+      "anular": "Ya no puedo ir",
+      "ir": "Voy a ir",
+      "vas": "Vas a ir",
+      "masAdelante": "Cuando haya más eventos, aparecerán aquí.",
+      "enTuAgenda": "También los tienes en tu agenda"
     },
     "mentorias": {
       "titulo": "Acompañamiento",
-      "sinMentorias": "No tienes ningún acompañamiento en marcha.",
-      "comoMentor": "Le acompañas",
+      "comoMentor": "Acompañas a esta persona",
       "comoAcompanado": "Te acompaña",
       "pedida": "Se lo has pedido. Todavía no ha contestado.",
-      "pedir": "Pedir a alguien que me acompañe",
+      "pedir": "Pedir que me acompañen",
       "aQuien": "¿A quién se lo quieres pedir?",
       "nadie": "Ahora mismo no hay nadie más a quien pedírselo.",
       "terminar": "Terminar",
       "terminarComoMentor": "Dejarás de ver lo que te ha compartido.",
       "terminarComoAcompanado": "Dejará de ver lo que le has compartido.",
       "terminarSi": "Sí, terminar",
-      "aviso": "Quien acompaña solo ve lo que se le comparte, una cosa cada vez. Nunca el diario ni las conversaciones."
+      "aviso": "Pide a alguien de tu iglesia que camine contigo. Solo verá lo que le compartas, una cosa a la vez."
     },
     "errores": {
       "codigoInvalido": "Ese código no tiene la forma correcta.",
@@ -1198,14 +1195,11 @@
     "fuera": "Ahora mismo no formas parte de esta iglesia. Puedes volver a pedir entrar con su código.",
     "campoNombre": "Con qué nombre te verán",
     "ayudaNombre": "Lo ven las personas de tu iglesia. De ti no ven nada más, salvo lo que compartas.",
-    "teVenComo": "Tu nombre aquí: {{nombre}}",
     "sinNombrePropio": "No has puesto con qué nombre te ven. Sin él, nadie sabe de quién es lo que compartes.",
-    "cambiarNombre": "Cambiar cómo me ven",
     "sinNombre": "Alguien que no ha puesto su nombre",
     "retirarSolicitud": "Retirar la solicitud",
     "abandonarQuePasa": "Saldrás también de sus grupos y acompañamientos, y se retirará lo que hayas compartido allí. Puedes volver a pedir entrar cuando quieras.",
     "abandonarSi": "Sí, salir de esta iglesia",
-    "otraIglesia": "¿Tienes el código de otra iglesia?",
     "solicitudes": {
       "titulo": "Esperan tu respuesta",
       "pide": {
@@ -1215,6 +1209,37 @@
       },
       "aceptar": "Aceptar",
       "noAceptar": "No aceptar"
+    },
+    "sinIglesia": {
+      "titulo": "Tu iglesia, si tú quieres",
+      "texto": "Únete con el código que te den, o sigue sin iglesia: nada de lo tuyo depende de esto."
+    },
+    "otra": {
+      "titulo": "Código de otra iglesia",
+      "puedes": "Puedes estar en más de una",
+      "texto": "Únete a otra con el código que te den. Sigues en la que ya estás."
+    },
+    "ejemploCodigo": "Por ejemplo, olivo-24",
+    "yaEstas": "Ya estás en esta iglesia, o esperando a que te respondan.",
+    "soloLoQueCompartes": "Solo ve lo que compartes",
+    "comoTeVen": "Cómo te ven",
+    "esperando": "Esperando respuesta",
+    "quitarDeAqui": "Quitarla de aquí",
+    "queSeVe": {
+      "si": {
+        "titulo": "Sí ve",
+        "texto": "Tu nombre y lo que decidas compartir."
+      },
+      "no": {
+        "titulo": "Nunca ve",
+        "texto": "Tu diario, tus oraciones privadas, tu memorial ni tus conversaciones. Tampoco el pastor ni quien administra."
+      }
+    },
+    "partes": {
+      "nombre": "Qué ver de tu iglesia",
+      "peticiones": "Peticiones",
+      "grupos": "Grupos",
+      "eventos": "Eventos"
     }
   },
   "compartir": {
@@ -1261,25 +1286,22 @@
       "suspendido": "Ahora mismo no puedes compartir con otras personas. Lo demás de Agenda de Líder sigue igual."
     },
     "recibidas": {
-      "titulo": "Compartidas contigo",
-      "nota": "Solo se guardan mientras las lees. Si quien las compartió las retira, dejan de verse.",
-      "ninguna": "Cuando alguien comparta una oración contigo, la leerás aquí.",
+      "ninguna": "Cuando alguien comparta una oración contigo, la leerás aquí. Para compartir una tuya, ábrela en Oración.",
       "por": {
-        "mentor": "Porque le acompañas",
-        "pastor": "Para el equipo pastoral",
-        "group": "En un grupo en el que estáis",
-        "church": "Con toda la iglesia"
+        "mentor": "Te la ha compartido porque acompañas a esta persona",
+        "pastor": "La ha compartido con el equipo pastoral",
+        "group": "La ha compartido con tu grupo",
+        "church": "La ha compartido con toda la iglesia"
       },
       "hayMas": "Aquí están las 200 más recientes.",
       "ilegibles_one": "Hay {{count}} que este dispositivo no puede abrir.",
       "ilegibles_other": "Hay {{count}} que este dispositivo no puede abrir.",
       "yaNoEsta": "Ya no está: quien la compartió la retiró.",
-      "opciones": "Más opciones",
       "quitar": "Quitar de mi lista",
       "quitarPregunta": "Dejarás de verla aquí, y no se puede volver atrás. No se lo diremos a quien la compartió.",
       "quitarSi": "Quitarla",
       "dejar": "Dejar de recibir de esta persona",
-      "dejarPregunta": "No verás lo que comparta, ni le llegará lo que compartas tú. Lo que ya le habías compartido se retira, y si le acompañas o te acompaña, eso termina. No le diremos el motivo. Puedes volver a recibir cuando quieras, al final de esta pantalla.",
+      "dejarPregunta": "No verás lo que comparta, ni le llegará lo que compartas tú. Lo que ya le habías compartido se retira, y si hay un acompañamiento entre las dos personas, termina. No le diremos el motivo. Puedes volver a recibir cuando quieras, desde el menú de arriba.",
       "dejarSi": "Dejar de recibir",
       "avisar": "Avisar de un abuso",
       "avisarUrgencia": "Esto no es un servicio de urgencias. Si alguien corre peligro, llama a emergencias o avisa a alguien que esté cerca.",
@@ -1295,19 +1317,25 @@
       "avisarDejar": "Dejar de recibir de esta persona",
       "avisarDejarNota": "Tampoco le llegará lo que tú compartas.",
       "avisarNota": "Nos llega quién la compartió, por dónde y el motivo. El texto no: va cifrado y no podemos leerlo. A esa persona no le diremos que has avisado.",
-      "avisarSi": "Enviar aviso",
+      "avisarSi": "Enviar",
       "hecho": {
         "quitar": "Quitada de tu lista.",
-        "dejarDeRecibir": "Ya no recibirás lo que comparta esa persona. Puedes cambiarlo al final de esta pantalla.",
+        "dejarDeRecibir": "Ya no recibirás lo que comparta esa persona. Puedes cambiarlo en el menú de arriba.",
         "avisar": "Aviso enviado. Esa oración ya no aparece en tu lista.",
         "volverARecibir": "Vuelves a recibir lo que comparta esa persona."
-      }
+      },
+      "orarPor": "Orar por {{nombre}}",
+      "orar": "Orar por esto",
+      "orando": "Estás orando",
+      "dejarDeOrar": "Tócalo para quitarlo",
+      "soloTuLoSabes": "Por quién oras solo lo sabes tú"
     },
     "sinRecibir": {
       "titulo": "De quién no recibes",
       "nota": "No ves lo que comparten ni les llega lo que compartes tú.",
       "sinNombre": "Alguien que ya no está en tu iglesia",
-      "volver": "Volver a recibir"
+      "volver": "Volver a recibir",
+      "nadie": "Recibes de todas las personas de tu iglesia."
     },
     "enviar": "Enviar",
     "asiLaVeran": "Así la verán",

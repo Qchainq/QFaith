@@ -1,19 +1,20 @@
 // A quién se acompaña, quién acompaña, y cómo pedírselo a alguien.
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { Boton } from '@shared/components/Boton';
 import { BotonConPregunta } from '@shared/components/BotonConPregunta';
 import { Fila } from '@shared/components/Fila';
-import { GrupoFilas } from '@shared/components/GrupoFilas';
-import { Renglon } from '@shared/components/Renglon';
 import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import type { CargaFallida } from '@shared/errores/fallos';
+import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { Mentoria, Persona } from '../models/iglesia';
 import type { AccionDeIglesia } from '../use-cases/gestionIglesia';
+import { PersonaDeIglesia } from './PersonaDeIglesia';
 
 /** Elegir a quién pedírselo. */
 export interface EleccionDeAcompanante {
@@ -42,6 +43,7 @@ export function Acompanamiento({
   alHacer,
 }: PropsAcompanamiento) {
   const { t } = useTranslation();
+  const { espaciado } = useTema();
   const conAlguien = new Set(
     mentorias.filter((una) => una.acompanadoId === usuarioId).map((una) => una.mentorId),
   );
@@ -52,99 +54,102 @@ export function Acompanamiento({
   const libres = eleccion?.personas?.filter((persona) => !conAlguien.has(persona.usuarioId));
 
   return (
-    <Seccion titulo={t('iglesia.mentorias.titulo')} descripcion={t('iglesia.mentorias.aviso')}>
-      {visibles.length === 0 ? (
-        <Texto nivel="nota" tono="secundario">
-          {t('iglesia.mentorias.sinMentorias')}
-        </Texto>
-      ) : (
-        visibles.map((una) => {
-          const soyMentor = una.mentorId === usuarioId;
-          const terminar = (): void =>
-            alHacer({ hacer: 'terminarAcompanamiento', mentoriaId: una.id });
-          return (
-            <Superficie key={una.id} relleno="md" separacion="xs">
-              <Renglon
-                icono="perfil"
-                titulo={una.nombre ?? t('iglesia.sinNombre')}
-                detalle={
-                  una.estado === 'pending'
-                    ? t('iglesia.mentorias.pedida')
-                    : soyMentor
-                      ? t('iglesia.mentorias.comoMentor')
-                      : t('iglesia.mentorias.comoAcompanado')
-                }
+    <Seccion titulo={t('iglesia.mentorias.titulo')}>
+      {visibles.map((una) => {
+        const soyMentor = una.mentorId === usuarioId;
+        const terminar = (): void =>
+          alHacer({ hacer: 'terminarAcompanamiento', mentoriaId: una.id });
+        return (
+          <Superficie key={una.id} relleno="md" separacion="xs">
+            <PersonaDeIglesia
+              nombre={una.nombre}
+              detalle={
+                una.estado === 'pending'
+                  ? t('iglesia.mentorias.pedida')
+                  : soyMentor
+                    ? t('iglesia.mentorias.comoMentor')
+                    : t('iglesia.mentorias.comoAcompanado')
+              }
+            />
+            {una.estado === 'pending' ? (
+              <Boton
+                compacto
+                variante="texto"
+                etiqueta={t('iglesia.retirarSolicitud')}
+                onPress={terminar}
+                deshabilitado={trabajando}
               />
-              {una.estado === 'pending' ? (
-                <Boton
-                  variante="texto"
-                  etiqueta={t('iglesia.retirarSolicitud')}
-                  onPress={terminar}
-                  deshabilitado={trabajando}
-                />
-              ) : (
-                <BotonConPregunta
-                  etiqueta={t('iglesia.mentorias.terminar')}
-                  pregunta={t(
-                    soyMentor
-                      ? 'iglesia.mentorias.terminarComoMentor'
-                      : 'iglesia.mentorias.terminarComoAcompanado',
-                  )}
-                  confirmar={t('iglesia.mentorias.terminarSi')}
-                  alConfirmar={terminar}
-                  deshabilitado={trabajando}
-                />
-              )}
-            </Superficie>
-          );
-        })
-      )}
+            ) : (
+              <BotonConPregunta
+                etiqueta={t('iglesia.mentorias.terminar')}
+                pregunta={t(
+                  soyMentor
+                    ? 'iglesia.mentorias.terminarComoMentor'
+                    : 'iglesia.mentorias.terminarComoAcompanado',
+                )}
+                confirmar={t('iglesia.mentorias.terminarSi')}
+                alConfirmar={terminar}
+                deshabilitado={trabajando}
+              />
+            )}
+          </Superficie>
+        );
+      })}
 
-      {eleccion === null ? null : !eleccion.abierta ? (
-        <Boton
-          variante="secundario"
-          etiqueta={t('iglesia.mentorias.pedir')}
-          onPress={() => eleccion.alAbrir(true)}
-        />
-      ) : (
-        <>
-          <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
-            {eleccion.sinCargar !== null
-              ? t('iglesia.mentorias.aQuien')
-              : libres === undefined
-                ? t('comun.cargando')
-                : libres.length === 0
-                  ? t('iglesia.mentorias.nadie')
-                  : t('iglesia.mentorias.aQuien')}
-          </Texto>
-          <AvisoDeCarga carga={eleccion.sinCargar} />
-          {libres === undefined || libres.length === 0 ? null : (
-            <GrupoFilas>
-              {libres.map((persona) => (
-                <Fila
-                  key={persona.usuarioId}
-                  icono="perfil"
-                  titulo={persona.nombre ?? t('iglesia.sinNombre')}
-                  detalle={t(`iglesia.roles.${persona.rol}`)}
-                  deshabilitada={trabajando}
-                  alPulsar={() => {
-                    eleccion.alAbrir(false);
-                    alHacer({
-                      hacer: 'pedirAcompanamiento',
-                      iglesiaId: eleccion.iglesiaId,
-                      mentorId: persona.usuarioId,
-                    });
-                  }}
-                />
-              ))}
-            </GrupoFilas>
+      {eleccion === null ? null : (
+        <Superficie relleno="md" separacion="md">
+          {!eleccion.abierta ? (
+            <>
+              <Texto tono="secundario">{t('iglesia.mentorias.aviso')}</Texto>
+              <Boton
+                variante="secundario"
+                etiqueta={t('iglesia.mentorias.pedir')}
+                onPress={() => eleccion.alAbrir(true)}
+              />
+            </>
+          ) : (
+            <>
+              <Texto nivel="etiqueta" accessibilityLiveRegion="polite">
+                {eleccion.sinCargar !== null
+                  ? t('iglesia.mentorias.aQuien')
+                  : libres === undefined
+                    ? t('comun.cargando')
+                    : libres.length === 0
+                      ? t('iglesia.mentorias.nadie')
+                      : t('iglesia.mentorias.aQuien')}
+              </Texto>
+              <AvisoDeCarga carga={eleccion.sinCargar} />
+              {libres === undefined || libres.length === 0 ? null : (
+                <View style={{ marginVertical: -espaciado.sm }}>
+                  {libres.map((persona) => (
+                    <Fila
+                      key={persona.usuarioId}
+                      icono="perfil"
+                      tinte="arcilla"
+                      titulo={persona.nombre ?? t('iglesia.sinNombre')}
+                      detalle={t(`iglesia.roles.${persona.rol}`)}
+                      deshabilitada={trabajando}
+                      alPulsar={() => {
+                        eleccion.alAbrir(false);
+                        alHacer({
+                          hacer: 'pedirAcompanamiento',
+                          iglesiaId: eleccion.iglesiaId,
+                          mentorId: persona.usuarioId,
+                        });
+                      }}
+                    />
+                  ))}
+                </View>
+              )}
+              <Boton
+                compacto
+                variante="texto"
+                etiqueta={t('comun.cancelar')}
+                onPress={() => eleccion.alAbrir(false)}
+              />
+            </>
           )}
-          <Boton
-            variante="texto"
-            etiqueta={t('comun.cancelar')}
-            onPress={() => eleccion.alAbrir(false)}
-          />
-        </>
+        </Superficie>
       )}
     </Seccion>
   );

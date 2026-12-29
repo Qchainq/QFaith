@@ -15,7 +15,7 @@ import type { Peticion } from '@modules/oracion/models/peticion';
 import type { AccionSermon } from '@modules/sermones/models/sermon';
 import { diaDeLaSemanaDe, moverDia } from '@shared/i18n/calendario';
 import { diaDe } from '@shared/i18n/fechas';
-import { aHora } from '@shared/services/notificaciones/programacion';
+import { horaDe } from '@shared/i18n/horas';
 
 import { diasDeMas, estaHecha, seRepite, serieDe, type Apunte } from '../models/apunte';
 import { claveDe, type Renglon } from '../models/renglon';
@@ -227,12 +227,6 @@ const deAccion = (accion: AccionSermon): Renglon => ({
   tramo: null,
   deCadaDia: false,
 });
-
-/** La hora de un instante donde esté el teléfono. */
-const horaDe = (instante: string): string => {
-  const cuando = new Date(instante);
-  return aHora(cuando.getHours() * 60 + cuando.getMinutes());
-};
 
 function ponerEvento(evento: Evento, poner: Poner): void {
   const dia = diaDe(evento.comienzaEn);

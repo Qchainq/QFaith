@@ -1,8 +1,9 @@
 // Contenedor del módulo Iglesia.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { usePerfil } from '@modules/perfil/hooks/usePerfil';
+import { PantallaBase } from '@shared/components/PantallaBase';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import type { RepositorioComparticion } from '@shared/services/supabase/repositorioComparticion';
@@ -20,8 +21,11 @@ import {
   useSolicitudes,
   useUsuarioId,
 } from '../hooks/useIglesia';
+import { useAlternarOrando, useOrando } from '../hooks/useOrando';
 import type { Iglesia } from '../models/iglesia';
-import { PantallaIglesia } from './PantallaIglesia';
+import { proximos } from '../use-cases/gestionIglesia';
+import { PantallaIglesia, type Parte } from './PantallaIglesia';
+import { PantallaUnirse } from './PantallaUnirse';
 
 export interface PropsIglesiaContenedor {
   /** Inyectables para las pruebas: evitan depender de la red. */
@@ -37,31 +41,45 @@ export function IglesiaContenedor({ repositorio, comparticion }: PropsIglesiaCon
   /** Lo que se ha escrito. Mientras no se escriba nada, vale el del perfil. */
   const [nombre, setNombre] = useState<string | null>(null);
   const [eligiendo, setEligiendo] = useState(false);
+  /** Cuál se está viendo, si se ha elegido. Se puede estar en más de una. */
+  const [vista, setVista] = useState<string | null>(null);
+  const [parte, setParte] = useState<Parte>('peticiones');
+  const [uniendose, setUniendose] = useState(false);
 
   const usuarioId = useUsuarioId();
   const perfil = usePerfil().data;
 
   const mias = useMisIglesias(repositorio);
-  // La primera iglesia activa manda: grupos y eventos son los suyos. Con más
-  // de una, el selector llega cuando haga falta; hoy no hay quien tenga dos.
-  const activa = (mias.data ?? []).find((entrada) => entrada.membresia.estado === 'active');
-  const iglesiaId = activa?.iglesia.id ?? null;
+  const todas = mias.data ?? [];
+  // Sin elegir, la primera en la que se está de verdad. Grupos y eventos son los suyos.
+  const actual =
+    todas.find(({ iglesia }) => iglesia.id === vista) ??
+    todas.find(({ membresia }) => membresia.estado === 'active') ??
+    todas[0];
+  const iglesiaId = actual?.membresia.estado === 'active' ? actual.iglesia.id : null;
 
   const solicitudes = useSolicitudes(repositorio);
   const recibidas = useRecibidas({ iglesia: repositorio, comparticion });
   const sinRecibir = useSinRecibir({ iglesia: repositorio, comparticion });
   const grupos = useGrupos(iglesiaId, repositorio);
   const eventos = useEventos(iglesiaId, repositorio);
+  const porVenir = useMemo(() => proximos(eventos.data ?? [], new Date()), [eventos.data]);
   const mentorias = useMentorias(repositorio);
   const acompanantes = useAcompanantes(iglesiaId, eligiendo, repositorio);
 
   const buscar = useBuscarIglesia(repositorio);
   const accion = useAccionDeIglesia(repositorio);
   const accionSobreLoRecibido = useAccionSobreLoRecibido(comparticion);
+  const orando = useOrando();
+  const alternarOrando = useAlternarOrando(recibidas.data?.peticiones ?? []);
 
   const sinIglesias = cargaFallida(mias);
   if (sinIglesias !== null) {
     return <PantallaConError titulo={t('iglesia.titulo')} carga={sinIglesias} />;
+  }
+  // El próximo evento va arriba del todo: puesto después, bajaría lo que ya se está leyendo.
+  if (mias.isPending || (eventos.isPending && eventos.failureCount === 0)) {
+    return <PantallaBase titulo={t('iglesia.titulo')} mensajeCargando={t('iglesia.cargando')} />;
   }
 
   // Hasta que se haga otra cosa.
@@ -75,25 +93,98 @@ export function IglesiaContenedor({ repositorio, comparticion }: PropsIglesiaCon
     setBuscada(false);
   };
 
+  const fallo = falloDeLoUltimo(
+    [buscar, 'errores.generico'],
+    [accion, 'errores.cambio'],
+    [accionSobreLoRecibido, 'errores.cambio'],
+    [alternarOrando, 'errores.cambio'],
+  );
+  const trabajando = buscar.isPending || accion.isPending || accionSobreLoRecibido.isPending;
+
+  if (actual === undefined || uniendose) {
+    return (
+      <PantallaUnirse
+        esOtra={actual !== undefined}
+        fallo={fallo}
+        alCerrar={
+          actual === undefined
+            ? undefined
+            : () => {
+                setUniendose(false);
+                setCodigo('');
+                olvidarBusqueda();
+              }
+        }
+        codigo={codigo}
+        encontrada={
+          encontrada === null
+            ? null
+            : {
+                ...encontrada,
+                mia: todas.some(
+                  ({ iglesia, membresia }) =>
+                    iglesia.id === encontrada.id && membresia.estado !== 'inactive',
+                ),
+              }
+        }
+        buscada={buscada}
+        nombre={miNombre}
+        trabajando={trabajando}
+        alEscribirNombre={setNombre}
+        alEscribirCodigo={(valor) => {
+          setCodigo(valor);
+          // Escribir de nuevo borra el resultado anterior: dejarlo llevaría a
+          // unirse a una iglesia distinta de la que se acaba de teclear.
+          olvidarBusqueda();
+          buscar.reset();
+        }}
+        alBuscar={() => {
+          // Lo anterior ya no vale. Si esta búsqueda falla, no se sabe si existe:
+          // decir que no la hay mandaría a pedir otro código sin motivo.
+          olvidarBusqueda();
+          buscar.mutate(codigo, {
+            onSuccess: (iglesia) => {
+              setEncontrada(iglesia);
+              setBuscada(true);
+            },
+          });
+        }}
+        alPedir={(id) =>
+          accion.mutate(
+            { hacer: 'pedirEntrar', iglesiaId: id, nombre: miNombre },
+            {
+              onSuccess: () => {
+                olvidarBusqueda();
+                setCodigo('');
+                setUniendose(false);
+                setVista(id);
+              },
+            },
+          )
+        }
+      />
+    );
+  }
+
   return (
     <PantallaIglesia
-      mias={mias.data ?? []}
+      // Otra iglesia empieza por arriba, y sin nada abierto.
+      key={actual.iglesia.id}
+      {...actual}
+      otras={todas.filter((una) => una !== actual)}
+      parte={parte}
       solicitudes={solicitudes.data ?? []}
       recibidas={recibidas.data}
+      orando={orando.data ?? []}
       sinRecibir={sinRecibir.data ?? []}
       grupos={grupos.data ?? []}
-      eventos={eventos.data ?? []}
+      eventos={porVenir}
       mentorias={mentorias.data ?? []}
       usuarioId={usuarioId}
-      cargando={mias.isPending}
       sinCargar={cargaFallida(recibidas, sinRecibir, solicitudes, grupos, eventos, mentorias)}
       hecho={hecho}
-      fallo={falloDeLoUltimo(
-        [buscar, 'errores.generico'],
-        [accion, 'errores.cambio'],
-        [accionSobreLoRecibido, 'errores.cambio'],
-      )}
-      trabajando={buscar.isPending || accion.isPending || accionSobreLoRecibido.isPending}
+      fallo={fallo}
+      trabajando={trabajando}
       eleccion={
         iglesiaId === null
           ? null
@@ -109,45 +200,26 @@ export function IglesiaContenedor({ repositorio, comparticion }: PropsIglesiaCon
               sinCargar: cargaFallida(acompanantes),
             }
       }
-      unirse={{
-        codigo,
-        encontrada,
-        buscada,
-        nombre: miNombre,
-        alEscribirNombre: setNombre,
-        alEscribirCodigo: (valor) => {
-          setCodigo(valor);
-          // Escribir de nuevo borra el resultado anterior: dejarlo llevaría a
-          // unirse a una iglesia distinta de la que se acaba de teclear.
-          olvidarBusqueda();
-          buscar.reset();
-        },
-        alBuscar: () => {
-          // Lo anterior ya no vale. Si esta búsqueda falla, no se sabe si existe:
-          // decir que no la hay mandaría a pedir otro código sin motivo.
-          olvidarBusqueda();
-          buscar.mutate(codigo, {
-            onSuccess: (iglesia) => {
-              setEncontrada(iglesia);
-              setBuscada(true);
-            },
-          });
-        },
-        alPedir: (id) =>
-          accion.mutate(
-            { hacer: 'pedirEntrar', iglesiaId: id, nombre: miNombre },
-            {
-              onSuccess: () => {
-                olvidarBusqueda();
-                setCodigo('');
-              },
-            },
-          ),
+      alElegirParte={(cual) => {
+        setParte(cual);
+        // Lo que se confirmó ya se ha leído.
+        accionSobreLoRecibido.reset();
       }}
+      alCambiarDeIglesia={(id) => {
+        setVista(id);
+        setEligiendo(false);
+      }}
+      alUnirseAOtra={() => setUniendose(true)}
+      alOrar={(peticion) => alternarOrando.mutate(peticion)}
       alHacer={(que, alSalirBien) =>
         accion.mutate(que, alSalirBien === undefined ? {} : { onSuccess: alSalirBien })
       }
-      alHacerConLoRecibido={(que) => accionSobreLoRecibido.mutate(que)}
+      alHacerConLoRecibido={(que, alSalirBien) =>
+        accionSobreLoRecibido.mutate(
+          que,
+          alSalirBien === undefined ? {} : { onSuccess: alSalirBien },
+        )
+      }
     />
   );
 }

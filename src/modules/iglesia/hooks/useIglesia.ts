@@ -1,5 +1,11 @@
 // Puente entre las pantallas de Iglesia y los casos de uso.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { tokenAcceso } from '@shared/services/auth/servicioAutenticacion';
@@ -9,7 +15,9 @@ import {
   type RepositorioIglesia,
 } from '@shared/services/supabase/repositorioIglesia';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { cargaFallida, type CargaFallida } from '@shared/errores/fallos';
 
+import type { Evento } from '../models/iglesia';
 import {
   buscarIglesia,
   eventosDe,
@@ -77,6 +85,36 @@ export function useEventos(iglesiaId: string | null, repositorio?: RepositorioIg
     queryKey: clavesConsulta.eventos(usuarioId, iglesiaId ?? 'ninguna'),
     queryFn: () => (iglesiaId === null ? [] : eventosDe(repo, { iglesiaId, usuarioId })),
   });
+}
+
+const NINGUNO: readonly Evento[] = [];
+
+/** Los de todas las iglesias en las que se está. Que falle una no se lleva los de otra. */
+export function useEventosDeMisIglesias(repositorio?: RepositorioIglesia): {
+  readonly eventos: readonly Evento[];
+  readonly sinCargar: CargaFallida | null;
+} {
+  const repo = useRepositorioIglesia(repositorio);
+  const usuarioId = useUsuarioId();
+  const activas = (useMisIglesias(repositorio).data ?? []).filter(
+    ({ membresia }) => membresia.estado === 'active',
+  );
+  return useQueries({
+    queries: activas.map(({ iglesia: { id } }) => ({
+      queryKey: clavesConsulta.eventos(usuarioId, id),
+      queryFn: () => eventosDe(repo, { iglesiaId: id, usuarioId }),
+    })),
+    combine: juntarEventos,
+  });
+}
+
+/** Fuera del componente: así solo se vuelve a juntar cuando cambia algo. */
+function juntarEventos(consultas: readonly UseQueryResult<readonly Evento[]>[]) {
+  const eventos = consultas.flatMap(({ data }) => data ?? NINGUNO);
+  return {
+    eventos: eventos.length === 0 ? NINGUNO : eventos,
+    sinCargar: cargaFallida(...consultas),
+  };
 }
 
 export function useMentorias(repositorio?: RepositorioIglesia) {

@@ -19,6 +19,7 @@ const DIBUJOS = {
   habitos: 'check-circle',
   iglesia: 'users',
   sermones: 'mic',
+  servicio: 'gift',
   planes: 'map',
   pulso: 'sun',
   // La cuenta.

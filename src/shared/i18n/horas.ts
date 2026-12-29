@@ -6,6 +6,13 @@ import { getCalendars } from 'expo-localization';
 /** El teléfono puede no saberlo, y entonces no hay quien dude con las de veinticuatro. */
 const conDocena = (): boolean => getCalendars()[0]?.uses24hourClock === false;
 
+/** La hora de un instante donde esté el teléfono. */
+export function horaDe(instante: string): string {
+  const cuando = new Date(instante);
+  const con2 = (valor: number): string => String(valor).padStart(2, '0');
+  return `${con2(cuando.getHours())}:${con2(cuando.getMinutes())}`;
+}
+
 export function horaLegible(hora: string, idioma: string): string {
   if (!/^\d{2}:\d{2}$/.test(hora) || !conDocena()) return hora;
   return new Intl.DateTimeFormat(idioma, {

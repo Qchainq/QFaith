@@ -463,7 +463,14 @@ export const escena = {
     halo: '#FFDA89',
     sombra: '#B87D1D',
   },
-  iglesia: { pared: '#FEF4EA', sombra: '#F2CAB6', techo: '#7B2B14', copa: '#6E8240' },
+  iglesia: {
+    pared: '#FEF4EA',
+    sombra: '#F2CAB6',
+    techo: '#7B2B14',
+    copa: '#6E8240',
+    copaSombra: '#546A2F',
+    ventana: '#F2B343',
+  },
   sobre: BLANCO,
   sobreSecundario: '#E3EBF8',
   /** Lo que se escribe sobre una mancha blanca, sea de día o de noche. */

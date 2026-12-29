@@ -4,6 +4,7 @@
 // Entrar en cualquier sitio son siempre dos actos de dos personas: una lo pide y
 // otra contesta. Lo impone el servidor (migración 0026); aquí solo se pide.
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { diaDe } from '@shared/i18n/fechas';
 import type {
   FilaEvento,
   FilaGrupo,
@@ -184,6 +185,19 @@ export async function eventosDe(
   ]);
   const inscrito = new Set(inscripciones.map((fila) => fila.event_id));
   return eventos.map((fila) => aEvento(fila, inscrito.has(fila.id)));
+}
+
+/**
+ * Los que no han terminado. Sin hora de acabar, los de hoy siguen hasta que acabe el día:
+ * quien llega tarde a la cena todavía la busca.
+ *
+ * El servidor los da todos, también los pasados: la agenda los necesita.
+ */
+export function proximos(eventos: readonly Evento[], ahora: Date): readonly Evento[] {
+  const hoy = diaDe(ahora.toISOString());
+  return eventos.filter(({ comienzaEn, terminaEn }) =>
+    terminaEn === null ? diaDe(comienzaEn) >= hoy : new Date(terminaEn) > ahora,
+  );
 }
 
 // ── Acompañamiento ───────────────────────────────────────────────────────

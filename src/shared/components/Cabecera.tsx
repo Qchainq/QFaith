@@ -108,7 +108,11 @@ function Dentro({
         onLayout={({ nativeEvent }) => {
           if (!deVerdad.current) setAncho(nativeEvent.layout.width);
         }}
-        style={{ alignSelf: 'flex-start', flexShrink: 1 }}
+        style={{
+          alignSelf: 'flex-start',
+          flexShrink: 1,
+          ...(anchoLibre === undefined || compacta ? {} : { maxWidth: anchoLibre }),
+        }}
       >
         {titulo}
       </Texto>

@@ -55,6 +55,14 @@ export function diaDeLaSemanaLegible(dia: string, idioma: string): string {
   return escrito.charAt(0).toLocaleUpperCase(idioma) + escrito.slice(1);
 }
 
+/** «Viernes», al principio de una línea: el día ya se ve al lado. */
+export function nombreDelDia(dia: string, idioma: string): string {
+  const escrito = new Intl.DateTimeFormat(idioma, { weekday: 'long', timeZone: 'UTC' }).format(
+    new Date(`${dia}T00:00:00.000Z`),
+  );
+  return escrito.charAt(0).toLocaleUpperCase(idioma) + escrito.slice(1);
+}
+
 /** Un instante, en la hora de quien lo lee: «27 de diciembre de 2026, 18:30». */
 export function fechaYHoraLegible(instante: string, idioma: string): string {
   const cuando = new Date(instante);

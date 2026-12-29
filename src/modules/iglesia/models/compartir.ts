@@ -55,9 +55,11 @@ export interface Compartida extends Camino {
   readonly caducaEn: string | null;
 }
 
-/** Una petición de otra persona. Nunca se guarda en el teléfono. */
+/** Una petición de otra persona. Lo que dice nunca se guarda en el teléfono. */
 export interface Recibida extends ContenidoCompartido {
   readonly id: string;
+  /** Cuál es, para quien la escribió. La misma aunque la vuelva a compartir. */
+  readonly peticionId: string;
   /** Todas las que dicen lo mismo: puede llegar por el grupo y por la iglesia. */
   readonly copias: readonly string[];
   readonly via: Via;

@@ -233,6 +233,7 @@ function abrirUna(fila: FilaRecibida, privada: Uint8Array): Abierta | null {
     return {
       ...esquemaContenidoCompartido.parse(JSON.parse(abierto)),
       id: fila.id,
+      peticionId: fila.prayer_id,
       via: fila.shared_via,
       recibidaEn: fila.created_at,
     };

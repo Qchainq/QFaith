@@ -1131,14 +1131,12 @@
   "iglesia": {
     "titulo": "Church",
     "cargando": "Opening your church…",
-    "sinIglesia": "You don't belong to a church yet. You can join with a code, or keep using Agenda de Líder without one: nothing of yours depends on this.",
-    "buscar": "Search by code",
+    "buscar": "Find my church",
     "campoCodigo": "Church code",
     "unirse": "Ask to join",
-    "solicitudEnviada": "Your request is pending. Someone who leads the church has to accept it.",
+    "solicitudEnviada": "Whoever leads the church has to accept you. Meanwhile, nothing of yours is seen there except your name.",
     "abandonar": "Leave this church",
-    "noEncontrada": "No church has that code.",
-    "garantia": "Your church can never see your journal, your private prayers, your memorial or your conversations. Not the pastor, not an administrator.",
+    "noEncontrada": "There is no church with that code. Check it with whoever gave it to you.",
     "roles": {
       "visitor": "Visitor",
       "member": "Member",
@@ -1148,13 +1146,10 @@
       "administrator": "Administrator"
     },
     "estados": {
-      "pending": "Pending",
       "active": "Active",
-      "inactive": "Inactive",
-      "left": "Left"
+      "inactive": "Inactive"
     },
     "grupos": {
-      "titulo": "Groups",
       "tipos": {
         "grupo": "Group",
         "mentoria": "Mentoring",
@@ -1163,31 +1158,33 @@
         "ministerio": "Ministry"
       },
       "pedir": "Ask to join",
-      "pedido": "You've asked to join. Someone who leads the group has to accept.",
       "salir": "Leave the group",
       "salirQuePasa": "What you shared with the group will be withdrawn. You can ask to join again whenever you want.",
-      "salirSi": "Yes, leave the group"
+      "salirSi": "Yes, leave the group",
+      "ninguno": "When your church opens groups, they will appear here.",
+      "dentro": "You are in"
     },
     "eventos": {
-      "titulo": "Events",
-      "sinEventos": "No events announced.",
-      "inscribirse": "Sign me up",
-      "anular": "I can't make it"
+      "sinEventos": "When your church announces something, it will appear here.",
+      "anular": "I can't make it",
+      "ir": "I’m going",
+      "vas": "Going",
+      "masAdelante": "When there are more events, they will appear here.",
+      "enTuAgenda": "You also have them in your calendar"
     },
     "mentorias": {
       "titulo": "Mentoring",
-      "sinMentorias": "You have no mentoring under way.",
-      "comoMentor": "You mentor them",
+      "comoMentor": "You walk with this person",
       "comoAcompanado": "Mentors you",
       "pedida": "You've asked. They haven't answered yet.",
-      "pedir": "Ask someone to mentor me",
+      "pedir": "Ask someone to walk with me",
       "aQuien": "Who do you want to ask?",
       "nadie": "There's no one else to ask right now.",
       "terminar": "End",
       "terminarComoMentor": "You'll stop seeing what they shared with you.",
       "terminarComoAcompanado": "They'll stop seeing what you shared with them.",
       "terminarSi": "Yes, end it",
-      "aviso": "A mentor only sees what is shared with them, one thing at a time. Never the journal or the conversations."
+      "aviso": "Ask someone from your church to walk with you. They will only see what you share with them, one thing at a time."
     },
     "errores": {
       "codigoInvalido": "That code isn't in the right form.",
@@ -1198,14 +1195,11 @@
     "fuera": "You're not part of this church right now. You can ask to join again with its code.",
     "campoNombre": "The name they will see",
     "ayudaNombre": "People in your church see it. They see nothing else of yours, except what you share.",
-    "teVenComo": "Your name here: {{nombre}}",
     "sinNombrePropio": "You haven't set the name they see. Without it, no one knows who shared something.",
-    "cambiarNombre": "Change how they see me",
     "sinNombre": "Someone who hasn't set a name",
     "retirarSolicitud": "Withdraw the request",
     "abandonarQuePasa": "You'll also leave its groups and mentoring, and what you shared there will be withdrawn. You can ask to join again whenever you want.",
     "abandonarSi": "Yes, leave this church",
-    "otraIglesia": "Do you have another church's code?",
     "solicitudes": {
       "titulo": "Waiting for your answer",
       "pide": {
@@ -1215,6 +1209,37 @@
       },
       "aceptar": "Accept",
       "noAceptar": "Don't accept"
+    },
+    "sinIglesia": {
+      "titulo": "Your church, if you wish",
+      "texto": "Join with the code they give you, or carry on without a church: nothing of yours depends on this."
+    },
+    "otra": {
+      "titulo": "Another church’s code",
+      "puedes": "You can be in more than one",
+      "texto": "Join another one with the code they give you. You stay in the one you are already in."
+    },
+    "ejemploCodigo": "For example, olive-24",
+    "yaEstas": "You are already in this church, or waiting for an answer.",
+    "soloLoQueCompartes": "It only sees what you share",
+    "comoTeVen": "How they see you",
+    "esperando": "Waiting for an answer",
+    "quitarDeAqui": "Remove it from here",
+    "queSeVe": {
+      "si": {
+        "titulo": "It sees",
+        "texto": "Your name and whatever you decide to share."
+      },
+      "no": {
+        "titulo": "It never sees",
+        "texto": "Your journal, private prayers, memorial or conversations. Nor does the pastor or whoever runs it."
+      }
+    },
+    "partes": {
+      "nombre": "What to see of your church",
+      "peticiones": "Requests",
+      "grupos": "Groups",
+      "eventos": "Events"
     }
   },
   "compartir": {
@@ -1261,25 +1286,22 @@
       "suspendido": "Right now you can't share with other people. Everything else in Agenda de Líder stays the same."
     },
     "recibidas": {
-      "titulo": "Shared with you",
-      "nota": "They're only kept while you read them. If whoever shared one withdraws it, it disappears.",
-      "ninguna": "When someone shares a prayer with you, you will read it here.",
+      "ninguna": "When someone shares a prayer with you, you will read it here. To share one of yours, open it in Prayer.",
       "por": {
-        "mentor": "Because you mentor them",
-        "pastor": "For the pastoral team",
-        "group": "In a group you're both in",
-        "church": "With the whole church"
+        "mentor": "Shared with you because you walk with this person",
+        "pastor": "Shared with the pastoral team",
+        "group": "Shared with your group",
+        "church": "Shared with the whole church"
       },
       "hayMas": "These are the 200 most recent.",
       "ilegibles_one": "There is {{count}} this device can't open.",
       "ilegibles_other": "There are {{count}} this device can't open.",
       "yaNoEsta": "It's no longer here: whoever shared it withdrew it.",
-      "opciones": "More options",
       "quitar": "Remove from my list",
       "quitarPregunta": "You'll stop seeing it here, and this can't be undone. We won't tell the person who shared it.",
       "quitarSi": "Remove it",
       "dejar": "Stop receiving from this person",
-      "dejarPregunta": "You won't see what they share, and they won't receive what you share. Anything you had shared with them is withdrawn, and if either of you mentors the other, that ends. We won't tell them why. You can start receiving again whenever you want, at the end of this screen.",
+      "dejarPregunta": "You will not see what they share, nor will they get what you share. What you had already shared with them is withdrawn, and if either of you walks with the other, that ends. We will not tell them why. You can start receiving again whenever you want, from the menu above.",
       "dejarSi": "Stop receiving",
       "avisar": "Report abuse",
       "avisarUrgencia": "This is not an emergency service. If someone is in danger, call emergency services or tell someone who is close by.",
@@ -1295,19 +1317,25 @@
       "avisarDejar": "Stop receiving from this person",
       "avisarDejarNota": "They won't receive what you share either.",
       "avisarNota": "We receive who shared it, where, and the reason. Not the text: it's encrypted and we can't read it. We won't tell that person you reported it.",
-      "avisarSi": "Send report",
+      "avisarSi": "Send",
       "hecho": {
         "quitar": "Removed from your list.",
-        "dejarDeRecibir": "You won't receive what that person shares anymore. You can change this at the end of this screen.",
+        "dejarDeRecibir": "You will no longer receive what that person shares. You can change it in the menu above.",
         "avisar": "Report sent. That prayer is no longer in your list.",
         "volverARecibir": "You will receive what that person shares again."
-      }
+      },
+      "orarPor": "Pray for {{nombre}}",
+      "orar": "Pray for this",
+      "orando": "You are praying",
+      "dejarDeOrar": "Tap to remove it",
+      "soloTuLoSabes": "Only you know who you pray for"
     },
     "sinRecibir": {
       "titulo": "Who you don't receive from",
       "nota": "You don't see what they share, and they don't receive what you share.",
       "sinNombre": "Someone who is no longer in your church",
-      "volver": "Start receiving again"
+      "volver": "Start receiving again",
+      "nadie": "You receive from everyone in your church."
     },
     "enviar": "Send",
     "asiLaVeran": "What they will see",

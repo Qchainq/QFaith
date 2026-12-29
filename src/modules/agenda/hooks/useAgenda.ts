@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useCumplidos, useHabitos } from '@modules/habitos/hooks/useHabitos';
-import { useEventos, useMisIglesias } from '@modules/iglesia/hooks/useIglesia';
+import { useEventosDeMisIglesias } from '@modules/iglesia/hooks/useIglesia';
 import { usePeticionesConAviso } from '@modules/oracion/hooks/useOracion';
 import { useAcciones } from '@modules/sermones/hooks/useSermones';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
@@ -85,12 +85,10 @@ export function useAgenda(repositorioIglesia?: RepositorioIglesia): AgendaEntera
   const cumplidos = useCumplidos(habitos);
   const peticiones = usePeticionesConAviso().data ?? NINGUNO;
   const acciones = useAcciones().data ?? NINGUNO;
-  const iglesias = useMisIglesias(repositorioIglesia);
-  const activa = (iglesias.data ?? []).find(({ membresia }) => membresia.estado === 'active');
-  const eventos = useEventos(activa?.iglesia.id ?? null, repositorioIglesia);
+  const { eventos: deLaIglesia, sinCargar: sinEventos } =
+    useEventosDeMisIglesias(repositorioIglesia);
 
   const suyos = apuntes.data?.apuntes ?? NINGUNO;
-  const deLaIglesia = eventos.data ?? NINGUNO;
   return {
     hay: useMemo(
       () => ({ apuntes: suyos, habitos, cumplidos, peticiones, acciones, eventos: deLaIglesia }),
@@ -99,7 +97,7 @@ export function useAgenda(repositorioIglesia?: RepositorioIglesia): AgendaEntera
     ilegibles: apuntes.data?.ilegibles ?? 0,
     cargando: apuntes.isPending,
     sinCargar: cargaFallida(apuntes),
-    sinEventos: cargaFallida(eventos),
+    sinEventos,
   };
 }
 
