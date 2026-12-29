@@ -5,6 +5,7 @@ import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
 
+import { EscribirAAlguien } from '@modules/ayuda/components/EscribirAAlguien';
 import { pasajesCitados } from '@modules/biblia/use-cases/pasajesCitados';
 import { Icono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
@@ -31,7 +32,8 @@ export interface PropsBurbuja {
 export function Burbuja({ propia, texto, esCrisis, nota, alLeer }: PropsBurbuja) {
   const { t } = useTranslation();
   const { colores, espaciado } = useTema();
-  // Debajo de «llama a emergencias» no se ofrece nada más.
+  // Debajo de «llama a emergencias» solo se ofrece cómo hacerlo: nada que leer ni que seguir
+  // hablando.
   const conPasajes = !propia && !esCrisis && alLeer !== undefined;
   const pasajes = useMemo(
     () => (conPasajes ? pasajesCitados(t, texto) : []),
@@ -47,9 +49,12 @@ export function Burbuja({ propia, texto, esCrisis, nota, alLeer }: PropsBurbuja)
         {texto}
       </Texto>
       {esCrisis ? (
-        <Texto nivel="nota" tono="secundario">
-          {t('ia.avisoCrisis')}
-        </Texto>
+        <>
+          <Texto nivel="nota" tono="secundario">
+            {t('ia.avisoCrisis')}
+          </Texto>
+          <EscribirAAlguien />
+        </>
       ) : null}
       {nota === undefined ? null : (
         <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">

@@ -3,6 +3,8 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import { Boton } from '@shared/components/Boton';
+import type { NombreIcono } from '@shared/components/Icono';
+import { Renglon } from '@shared/components/Renglon';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import type { ValorDeColumna } from '@shared/database/copiaDeCuenta';
@@ -75,26 +77,32 @@ export interface PropsTarjetaDuda {
 export function TarjetaDuda({ duda, guardando, alElegir }: PropsTarjetaDuda) {
   const { t } = useTranslation();
   const { nombre, leer } = describir(duda.columna, t);
-  const aqui = leer(duda.aqui);
-  const alli = leer(duda.alli);
+
+  const opcion = (eleccion: 'aqui' | 'alli', icono: NombreIcono, valor: string) => (
+    <Renglon
+      icono={icono}
+      titulo={valor}
+      detalle={t(`porDecidir.cuenta.${eleccion}`)}
+      fin={
+        <Boton
+          variante="secundario"
+          compacto
+          etiqueta={t('porDecidir.cuenta.dejar')}
+          accessibilityLabel={t('porDecidir.cuenta.elegir', { valor })}
+          onPress={() => alElegir(eleccion)}
+          deshabilitado={guardando}
+        />
+      }
+    />
+  );
 
   return (
-    <Superficie separacion="sm">
-      <Texto nivel="subtitulo">{nombre}</Texto>
-      <Texto tono="secundario">{t('porDecidir.cuenta.aqui', { valor: aqui })}</Texto>
-      <Texto tono="secundario">{t('porDecidir.cuenta.alli', { valor: alli })}</Texto>
-      <Boton
-        variante="secundario"
-        etiqueta={t('porDecidir.cuenta.elegir', { valor: aqui })}
-        onPress={() => alElegir('aqui')}
-        deshabilitado={guardando}
-      />
-      <Boton
-        variante="secundario"
-        etiqueta={t('porDecidir.cuenta.elegir', { valor: alli })}
-        onPress={() => alElegir('alli')}
-        deshabilitado={guardando}
-      />
+    <Superficie relleno="md">
+      <Texto nivel="subtitulo" accessibilityRole="header">
+        {nombre}
+      </Texto>
+      {opcion('aqui', 'dispositivos', leer(duda.aqui))}
+      {opcion('alli', 'tableta', leer(duda.alli))}
     </Superficie>
   );
 }

@@ -13,6 +13,7 @@ import { Seccion } from '@shared/components/Seccion';
 import { Texto } from '@shared/components/Texto';
 import { useIntento } from '@shared/errores/fallos';
 
+import { HojaHablarAhora, TarjetaHablarAhora } from '../components/HablarAhora';
 import { Pregunta } from '../components/Pregunta';
 import { MOTIVOS, TEMAS, type Aplicacion, type Motivo } from '../models/ayuda';
 
@@ -29,6 +30,8 @@ export interface PropsPantallaAyuda {
   /** Falla si el teléfono no tiene con qué abrir un correo. */
   readonly alEscribir: (motivo: Motivo) => Promise<void>;
   readonly alCopiarCorreo: () => Promise<void>;
+  /** Inyectable para las pruebas. */
+  readonly alEscribirAAlguien?: (texto: string) => Promise<void>;
   readonly alVolver: () => void;
 }
 
@@ -37,21 +40,40 @@ export function PantallaAyuda({
   aplicacion,
   alEscribir,
   alCopiarCorreo,
+  alEscribirAAlguien,
   alVolver,
 }: PropsPantallaAyuda) {
   const { t } = useTranslation();
+  const [hablando, setHablando] = useState(false);
 
   return (
-    <PantallaBase titulo={t('ayuda.titulo')} alVolver={alVolver}>
+    <PantallaBase
+      titulo={t('ayuda.titulo')}
+      alVolver={alVolver}
+      sinArco
+      sinPestanas={hablando}
+      pie={
+        hablando ? (
+          <HojaHablarAhora
+            alCerrar={() => setHablando(false)}
+            {...(alEscribirAAlguien === undefined ? {} : { enviar: alEscribirAAlguien })}
+          />
+        ) : undefined
+      }
+    >
       <Desplazable separacion="lg">
-        {TEMAS.map(({ id, preguntas }) => (
+        <TarjetaHablarAhora alPulsar={() => setHablando(true)} />
+
+        {TEMAS.map(({ id, preguntas }, tema) => (
           <Seccion key={id} titulo={t(`ayuda.temas.${id}`)}>
             <GrupoFilas>
-              {preguntas.map((una) => (
+              {preguntas.map((una, cual) => (
                 <Pregunta
                   key={una}
                   pregunta={t(`ayuda.preguntas.${una}.pregunta`)}
                   respuesta={t(`ayuda.preguntas.${una}.respuesta`)}
+                  // La que más se hace, contestada antes de preguntarla.
+                  abiertaDeEntrada={tema === 0 && cual === 0}
                 />
               ))}
             </GrupoFilas>
@@ -62,7 +84,7 @@ export function PantallaAyuda({
           <Escribirnos correo={correo} alEscribir={alEscribir} alCopiarCorreo={alCopiarCorreo} />
         )}
 
-        <Texto nivel="pie" tono="tenue">
+        <Texto nivel="pie" tono="tenue" style={{ textAlign: 'center' }}>
           {t('ayuda.version', { ...aplicacion })}
         </Texto>
       </Desplazable>

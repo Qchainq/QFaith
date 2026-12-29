@@ -86,6 +86,8 @@ export interface ConflictoLocal {
   readonly metadatosRemotos?: Metadatos;
   /** Cuándo se borró en el otro dispositivo. Falta si allí sigue existiendo. */
   readonly eliminadoRemotoEn?: string;
+  /** Cuándo se tocó en el otro dispositivo. Falta en los guardados antes de existir. */
+  readonly actualizadoRemotoEn?: string;
   readonly creadoEn: string;
 }
 

@@ -1096,20 +1096,29 @@
     },
     "eliminar": {
       "titulo": "Delete account",
-      "explicacion": "Everything of yours will be deleted. We can't read it, so we can't give it back either.",
       "solicitar": "Request deletion",
       "confirmar": "Yes, delete my account",
-      "pendiente_one": "Your account will be deleted in {{count}} day.",
-      "pendiente_other": "Your account will be deleted in {{count}} days.",
+      "pendiente_one": "Your account will be deleted in {{count}} day",
+      "pendiente_other": "Your account will be deleted in {{count}} days",
       "cancelar": "Cancel deletion",
       "cancelada": "The deletion has been cancelled.",
-      "pendiente_zero": "Your account will be deleted today.",
+      "pendiente_zero": "Your account will be deleted today",
       "confirmacion_one": "You'll have {{count}} day to cancel. After that everything will be deleted, including what's on this phone, and it can't be recovered.",
       "confirmacion_other": "You'll have {{count}} days to cancel. After that everything will be deleted, including what's on this phone, and it can't be recovered.",
       "completada": "Your account has been deleted, along with everything on this phone.",
       "errorConsultar": "You're offline, so we can't check whether a deletion is already in progress.",
       "errorSolicitar": "We couldn't register your request. Check your connection and try again.",
-      "errorCancelar": "We couldn't cancel the deletion. Check your connection and try again."
+      "errorCancelar": "We couldn't cancel the deletion. Check your connection and try again.",
+      "aviso": {
+        "titulo": "Everything of yours will be deleted",
+        "texto": "We can’t read it, so we won’t be able to give it back to you."
+      },
+      "antes": "Before you go",
+      "conservar": "Keep my account",
+      "pregunta": "Delete your account?",
+      "plazo_one": "You’ll have {{count}} day to change your mind.",
+      "plazo_other": "You’ll have {{count}} days to change your mind.",
+      "pendienteTexto": "Until then you can keep it, and everything will stay as it is. After that everything will be deleted, including what’s on this phone."
     },
     "errores": {
       "nombreLargo": "That name is too long.",
@@ -2047,8 +2056,7 @@
   "exportacion": {
     "motivo": "Confirm it's you to prepare a copy of everything you've written.",
     "titulo": "Take what’s yours",
-    "explicacion": "It's built here, on your phone. That's the only place your content exists in readable form — not even we can do it for you.",
-    "aviso": "The file comes out unencrypted, so you can open it with other software. Keep it where you'd keep something private.",
+    "explicacion": "The file is prepared here, on your phone. It’s the only place where it can be read: not even we can do it for you.",
     "generar": "Prepare my copy",
     "generando": "Preparing…",
     "guardar": "Save to a folder",
@@ -2064,28 +2072,70 @@
     "listo": "Your copy is ready.",
     "incompleta_one": "There is 1 record this device can't open, and it isn't included.",
     "incompleta_other": "There are {{count}} records this device can't open, and they aren't included.",
-    "resumen": "What you're taking",
-    "vacia": "There's nothing to take with you yet.",
-    "modulos": {
-      "journal_entries": "Journal",
-      "prayers": "Prayers",
-      "prayer_updates": "Prayer updates",
-      "habits": "Habits",
-      "habit_logs": "Habit days",
-      "bible_notes": "Bible notes",
-      "bible_highlights": "Highlights",
-      "bible_bookmarks": "Bookmarks",
-      "life_library_items": "Life library",
-      "memorials": "Memorial",
-      "ai_conversations": "Conversations",
-      "ai_messages": "Messages",
-      "sermon_notes": "Sermon notes",
-      "sermon_actions": "Sermon actions",
-      "spiritual_pulses": "Spiritual pulse",
-      "user_reading_plans": "Reading plans",
-      "reading_progress": "Plan days",
-      "private_media": "Files"
-    }
+    "vacia": "There’s nothing on this phone to take with you yet.",
+    "grupos": {
+      "agenda": {
+        "nombre": "Agenda",
+        "cuantos_one": "{{count}} item",
+        "cuantos_other": "{{count}} items"
+      },
+      "diario": {
+        "nombre": "Journal",
+        "cuantos_one": "{{count}} entry",
+        "cuantos_other": "{{count}} entries"
+      },
+      "oracion": {
+        "nombre": "Prayer",
+        "cuantos_one": "{{count}} request",
+        "cuantos_other": "{{count}} requests"
+      },
+      "habitos": {
+        "nombre": "Habits",
+        "cuantos_one": "{{count}} habit",
+        "cuantos_other": "{{count}} habits"
+      },
+      "memorial": {
+        "nombre": "Memorial",
+        "cuantos_one": "{{count}} memory",
+        "cuantos_other": "{{count}} memories"
+      },
+      "biblia": {
+        "nombre": "Bible",
+        "cuantos_one": "{{count}} note or mark",
+        "cuantos_other": "{{count}} notes and marks"
+      },
+      "sermones": {
+        "nombre": "Sermons",
+        "cuantos_one": "{{count}} note or intention",
+        "cuantos_other": "{{count}} notes and intentions"
+      },
+      "planes": {
+        "nombre": "Plans",
+        "cuantos_one": "{{count}} plan",
+        "cuantos_other": "{{count}} plans"
+      },
+      "pulso": {
+        "nombre": "Pulse",
+        "cuantos_one": "{{count}} day",
+        "cuantos_other": "{{count}} days"
+      },
+      "ia": {
+        "nombre": "Companion",
+        "cuantos_one": "{{count}} conversation",
+        "cuantos_other": "{{count}} conversations"
+      },
+      "archivos": {
+        "nombre": "Files",
+        "cuantos_one": "{{count}} photo or file",
+        "cuantos_other": "{{count}} photos and files"
+      }
+    },
+    "aviso": {
+      "titulo": "It isn’t encrypted",
+      "texto": "That way you can open it with other programs. Keep it where you’d keep something personal."
+    },
+    "loQueTeLlevas": "What you take with you",
+    "tambien": "Your profile, your settings and anything in the trash go with it too."
   },
   "suscripcion": {
     "titulo": "Subscription",
@@ -2213,11 +2263,9 @@
   "porDecidir": {
     "titulo": "Changes to review",
     "cargando": "Looking for what is left to decide…",
-    "vacio": "There is nothing to decide.",
     "errorLista": "We couldn’t open this list. What you wrote is still saved.",
     "dosVersiones": {
-      "titulo": "Changed on two devices",
-      "explicacion": "Both versions are saved. Once you choose, your devices will match again.",
+      "explicacion": "You wrote the same thing in two places and it didn’t turn out the same. Both versions are saved.",
       "ver": "See both versions",
       "local": "On this device",
       "remota": "On another device",
@@ -2226,22 +2274,29 @@
       "quedarseLocal": "Keep the one on this device",
       "quedarseRemota": "Keep the one on the other device",
       "ambas": "Keep both",
-      "ambasNota": "You will have them separately, and you can delete the one you don’t want later.",
+      "ambasNota": "You’ll have them separately, and you can delete one later.",
       "conservar": "Keep it",
       "borrar": "Leave it in the trash",
-      "confirmar": "The other version is not kept and you won’t be able to see it again. Continue?",
-      "confirmarSi": "Yes, keep this one",
-      "mismoTexto": "The text is the same in both.",
-      "iguales": "They read the same: only an internal detail differs. Either one is fine."
+      "iguales": "They read the same: only an internal detail differs. Either one is fine.",
+      "despues": "Once you choose, your devices will match again.",
+      "resaltado": "Only the highlighted part is different.",
+      "quedarse": "Keep this one",
+      "confirmar": {
+        "titulo": "Keep this one?",
+        "local": "You’ll keep the one on this device. The other one isn’t saved, and you won’t be able to see it again.",
+        "remota": "You’ll keep the one from the other device. The one here isn’t saved, and you won’t be able to see it again.",
+        "si": "Yes, keep this one"
+      }
     },
     "cuenta": {
       "titulo": "Your profile and settings",
       "explicacion": "You changed these here and on another device too. What you choose will be the same on all of them.",
       "nombre": "Name",
       "sinRellenar": "not filled in",
-      "aqui": "On this device: {{valor}}",
-      "alli": "On another device: {{valor}}",
-      "elegir": "Keep “{{valor}}”"
+      "aqui": "On this device",
+      "alli": "On another device",
+      "elegir": "Keep “{{valor}}”",
+      "dejar": "Use this"
     },
     "rechazado": {
       "titulo": "Only on this device",
@@ -2251,17 +2306,21 @@
     },
     "error": "We couldn’t save your choice. Nothing was lost: you can try again.",
     "breve_one": "You have {{count}} change to decide",
-    "breve_other": "You have {{count}} changes to decide"
+    "breve_other": "You have {{count}} changes to decide",
+    "vacio": {
+      "titulo": "All settled",
+      "texto": "Your devices have the same things."
+    }
   },
   "papelera": {
     "titulo": "Trash",
-    "explicacion": "What you delete waits here for 30 days, in case you change your mind. Then it disappears from all your devices.",
+    "explicacion": "What you delete waits 30 days, in case you change your mind. Then it disappears from all your devices.",
     "cargando": "Opening the trash…",
-    "vacia": "There is nothing in the trash.",
+    "vacia": "Nothing here",
     "errorLista": "We couldn’t open the trash. What is inside is still saved.",
     "quedan_zero": "About to disappear",
-    "quedan_one": "{{count}} day left",
-    "quedan_other": "{{count}} days left",
+    "quedan_one": "{{count}} day left",
+    "quedan_other": "{{count}} days left",
     "restaurar": "Restore",
     "restaurarAyuda": "Puts it back where it was",
     "restaurado": "Restored. It is back where it was.",
@@ -2270,12 +2329,12 @@
     "error": "We couldn’t restore it. It is still in the trash: you can try again.",
     "cuantas_zero": "Empty",
     "cuantas_one": "{{count}} thing you can restore",
-    "cuantas_other": "{{count}} things you can restore"
+    "cuantas_other": "{{count}} things you can restore",
+    "restaurarCual": "Restore “{{titulo}}”"
   },
   "ayuda": {
     "titulo": "Help",
     "temas": {
-      "urgente": "If you're going through a hard time",
       "privacidad": "Your privacy",
       "telefono": "Your password and your phone",
       "guardado": "What you keep here",
@@ -2283,13 +2342,9 @@
       "cuenta": "Your account"
     },
     "preguntas": {
-      "ahora": {
-        "pregunta": "I need to talk to someone now",
-        "respuesta": "Call an emergency service in your country, or message or call someone you trust who can be with you today. If there's immediate danger, get medical help now. Agenda de Líder can't replace a person by your side, and nobody here is reading what you write."
-      },
       "quienLee": {
         "pregunta": "Who can read what I write?",
-        "respuesta": "Only you. It's encrypted on your phone before it leaves it, and we don't have the key. The only things that go out are the ones you decide: what you share with someone in your church, the conversations you allow to be sent to the AI, and any copy you take with you."
+        "respuesta": "Only you. It’s encrypted on your phone, and neither we nor your church can open it. Only what you decide leaves it: what you share with someone from your church, the conversations you allow to be sent to the AI, and the copy you take with you."
       },
       "iglesia": {
         "pregunta": "What can my church see?",
@@ -2309,35 +2364,35 @@
       },
       "estreno": {
         "pregunta": "I have a new phone",
-        "respuesta": "Install Agenda de Líder and sign in with your email and password: whatever is in your cloud copy will appear there. Before that, check in the Profile of your old phone that nothing is left to sync."
+        "respuesta": "Install Agenda de Líder and sign in with your email and password: whatever is in your cloud copy will appear there. Before that, open your profile on your current phone and check that nothing is left to send."
       },
       "perdido": {
         "pregunta": "I lost my phone",
-        "respuesta": "Sign in to Agenda de Líder from another one and, in Profile, open “Devices” and remove access from the one you lost. If you think someone may know your password, change it too."
+        "respuesta": "Sign in to Agenda de Líder from another one. In your profile, open “Your account” and then “Devices”, and remove the one you lost. If you think someone may know your password, change it too."
       },
       "sinConexion": {
-        "pregunta": "Does it work without Internet?",
+        "pregunta": "Does it work without internet?",
         "respuesta": "Yes. What you write is saved on your phone first and syncs when there's a connection. The Bible can be downloaded to read it offline, and the plans you've started also stay on your phone. The AI, the church and some account changes do need a connection."
       },
       "aSalvo": {
         "pregunta": "How do I know it's safe?",
-        "respuesta": "In Profile, below your email, you'll see when it last synced, or whether something is only on this phone."
+        "respuesta": "In your profile, below your email, you’ll see when it last synced, or whether something is only on this phone."
       },
       "borrado": {
-        "pregunta": "I deleted something by mistake",
-        "respuesta": "Look in Profile, under “Trash”. What you delete waits there for 30 days and can be restored."
+        "pregunta": "I deleted something by accident",
+        "respuesta": "Open “Trash” in your profile. What you delete waits there for 30 days and can be restored."
       },
       "llevar": {
         "pregunta": "Can I take what I have written with me?",
-        "respuesta": "Yes, whenever you want. In Profile, “Take your content with you” prepares a copy you can open with other programs."
+        "respuesta": "Yes, whenever you want. In your profile, “Take what’s yours” prepares a copy you can open with other programs."
       },
       "noLlegan": {
         "pregunta": "I'm not getting my reminders",
-        "respuesta": "Check that they're turned on in Profile, under “Settings”, and that your phone settings allow Agenda de Líder notifications. They stay silent during your quiet hours, and also once you've received the most you asked for in a day."
+        "respuesta": "In your profile, open “Settings” and then “Notifications”, and check that they’re on. Your phone’s settings have to allow them too. They don’t sound during quiet hours, or once you’ve had the most you asked for in a day."
       },
       "eliminar": {
         "pregunta": "How do I delete my account?",
-        "respuesta": "In Profile, under “Delete account”. You'll have 30 days to change your mind. After that everything is erased and can't be recovered, so take what you want to keep with you first."
+        "respuesta": "In your profile, open “Your account” and then “Delete account”. You’ll have 30 days to change your mind. After that everything is deleted and can’t be recovered, so first take what you want to keep."
       }
     },
     "contacto": {
@@ -2359,7 +2414,24 @@
       "copiada": "Copied",
       "sinCopiar": "We couldn't copy it."
     },
-    "version": "Agenda de Líder {{version}} · {{sistema}}"
+    "version": "Agenda de Líder {{version}} · {{sistema}}",
+    "ahora": {
+      "antes": "If you’re having a hard time",
+      "titulo": "Talk to someone now",
+      "peligro": {
+        "titulo": "If there is danger",
+        "texto": "Call your country’s emergency services now, or get medical help."
+      },
+      "persona": {
+        "titulo": "Someone you trust",
+        "texto": "Who can be with you today, in person or on the phone."
+      },
+      "escribir": "Message someone you trust",
+      "escribirAyuda": "Opens your phone’s menu with a message already started. You choose who, and you can change it.",
+      "mensaje": "Hi. I’m having a hard time and it would help to talk with you. Can you call me?",
+      "sinEscribir": "We couldn’t open the menu to send messages. Call that person, if you can.",
+      "nadieLee": "No one here is reading what you write, and an app can’t take the place of a person."
+    }
   },
   "repeticion": {
     "dia_one": "Every day",

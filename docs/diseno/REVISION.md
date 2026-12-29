@@ -110,4 +110,13 @@ sigue tal cual.
 | 10.3 | No hay forma de que no se bloquee sola, y en la app sí la había | «Nunca», y qué supone |
 | 10.4 | No se dice qué pasa al apagar la copia | Un aviso, solo si está apagada |
 | 10.2 | «Sin avisos hasta las 7:00» encima de las horas de **empezar** | Se dice desde y hasta |
-| 11.1 | La lista de lo que se lleva no nombra todo lo que va en el archivo | Se nombra todo |
+| 11.1 | La lista de lo que se lleva no nombra todo lo que va en el archivo | Se nombra todo, también que van el perfil, los ajustes y la papelera |
+| 11.1 | (Fallo de la app) Lo de la agenda iba en el archivo, pero la lista no sabía cómo llamarlo | Se cuenta como lo demás, y un tipo nuevo sin nombre ya no compila |
+| 11.1 | No dice qué se ve cuando la copia ya está lista, ni si no hay nada | «Tu copia está lista» y dónde guardarla, sin que se mueva el botón; y si no hay nada, se dice |
+| 11.2 | Solo está la papelera vacía | Con cosas: qué es cada una, cuántos días le quedan y «Restaurar» |
+| 11.3 | «Hablar con alguien ahora» no dice a dónde lleva, y aquí no hay nadie al otro lado | Qué hacer si hay peligro, y un mensaje ya empezado para alguien de confianza. No se dan números de teléfono: cambian en cada país y uno equivocado haría daño |
+| 11.3 | «Ni nosotros ni tu iglesia podemos abrirlo» no cuenta lo que sí sale: lo compartido, la IA y la copia | Se dice en la misma respuesta |
+| 11.3 | (Fallo de la app) Cuatro respuestas mandaban a sitios que el diseño nuevo ha movido | Dicen el camino de ahora |
+| 11.5 | «En la tableta»: la app no sabe en cuál de los otros se escribió | «En otro dispositivo», con el día y la hora |
+| 11.5 | «Quedarme con esta» borra la otra para siempre, y no se avisa | Se pregunta antes, solo si se pierde algo escrito |
+| 11.6 | No se dice que hay 30 días para arrepentirse | Se dice antes de pedirlo y al confirmar; y mientras corre el plazo, cuántos quedan |

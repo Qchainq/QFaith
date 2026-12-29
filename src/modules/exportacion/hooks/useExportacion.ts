@@ -1,6 +1,6 @@
 // Puente entre la pantalla de exportación y sus casos de uso.
 //
-// Son mutaciones y no consultas a propósito: generar la copia es algo que la
+// Prepararla y guardarla son mutaciones y no consultas a propósito: generar la copia es algo que la
 // persona **pide**, no algo que ocurra por abrir la pantalla. Como consulta,
 // React Query la generaría sola al montar y al recuperar el foco, y tendría
 // toda la vida espiritual de alguien descifrada en su caché sin que nadie la
@@ -8,7 +8,7 @@
 //
 // Y con `gcTime: 0`: por defecto, React Query conserva el resultado cinco
 // minutos después de salir de la pantalla. Aquí el resultado es todo, en claro.
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { useRepositorioArchivos } from '@modules/archivos/hooks/useArchivos';
 import { leerCuentaGuardada } from '@modules/perfil/use-cases/cuentaGuardada';
@@ -21,6 +21,8 @@ import { hastaDesbloquear } from '@shared/state/hastaDesbloquear';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 
 import type { Exportacion } from '../models/exportacion';
+import type { LoQueVa } from '../models/loQueTeLlevas';
+import { contarContenido } from '../use-cases/contarContenido';
 import { exportarContenido } from '../use-cases/exportarContenido';
 import { guardarCopia, type CopiaGuardada } from '../use-cases/guardarCopia';
 
@@ -67,6 +69,17 @@ export function useExportarContenido(motivo: string) {
     retry: false,
     gcTime: 0,
   });
+}
+
+/** Cuánto hay de cada cosa. Esto sí es una consulta: son números, y no abre nada. */
+export function useLoQueHay(): readonly LoQueVa[] | undefined {
+  const { almacen, usuarioId } = useSincronizacion();
+  return useQuery({
+    queryKey: ['exportacion', usuarioId, 'loQueHay'],
+    queryFn: () => contarContenido(almacen),
+    // Se escribe desde diez módulos: se cuenta cada vez que se abre.
+    staleTime: 0,
+  }).data;
 }
 
 export function useGuardarCopia(selector: SelectorDeCarpeta) {

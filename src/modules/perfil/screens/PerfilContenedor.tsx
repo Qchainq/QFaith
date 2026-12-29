@@ -105,6 +105,8 @@ export function PerfilContenedor({
     setErrorAjustes(null);
     setConfirmandoBorrado(false);
     revocar.reset();
+    solicitar.reset();
+    cancelar.reset();
     setCamino([...camino, vista]);
   };
   const volver = (): void => {
@@ -223,7 +225,9 @@ export function PerfilContenedor({
             solicitar.mutate(undefined, { onSuccess: () => setConfirmandoBorrado(false) })
           }
           alCancelarConfirmacion={() => setConfirmandoBorrado(false)}
+          cancelada={cancelar.isSuccess}
           alCancelarEliminacion={(solicitudId) => cancelar.mutate(solicitudId)}
+          alExportar={() => abrir('exportar')}
           alVolver={volver}
           {...conAhora}
         />

@@ -40,6 +40,7 @@ export type ResultadoCambio =
       readonly sobreRemoto: SobreCifrado;
       readonly metadatosRemotos: Metadatos;
       readonly eliminadoRemotoEn: string | null;
+      readonly actualizadoRemotoEn: string | null;
     }
   | {
       /**

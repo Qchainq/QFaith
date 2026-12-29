@@ -1096,20 +1096,29 @@
     },
     "eliminar": {
       "titulo": "Eliminar la cuenta",
-      "explicacion": "Se borrará todo lo tuyo. Nosotros no podemos leerlo, así que tampoco podremos devolvértelo.",
       "solicitar": "Solicitar la eliminación",
       "confirmar": "Sí, eliminar mi cuenta",
-      "pendiente_one": "Tu cuenta se eliminará dentro de {{count}} día.",
-      "pendiente_other": "Tu cuenta se eliminará dentro de {{count}} días.",
+      "pendiente_one": "Tu cuenta se eliminará en {{count}} día",
+      "pendiente_other": "Tu cuenta se eliminará en {{count}} días",
       "cancelar": "Cancelar la eliminación",
       "cancelada": "La eliminación se ha cancelado.",
-      "pendiente_zero": "Tu cuenta se eliminará hoy.",
+      "pendiente_zero": "Tu cuenta se eliminará hoy",
       "confirmacion_one": "Tendrás {{count}} día para cancelarla. Después se borrará todo, también lo que haya en este teléfono, y no se podrá recuperar.",
       "confirmacion_other": "Tendrás {{count}} días para cancelarla. Después se borrará todo, también lo que haya en este teléfono, y no se podrá recuperar.",
       "completada": "Tu cuenta se ha eliminado, y también lo que había en este teléfono.",
       "errorConsultar": "Sin conexión no podemos comprobar si ya hay una eliminación en marcha.",
       "errorSolicitar": "No hemos podido registrar tu solicitud. Comprueba la conexión e inténtalo de nuevo.",
-      "errorCancelar": "No hemos podido cancelar la eliminación. Comprueba la conexión e inténtalo de nuevo."
+      "errorCancelar": "No hemos podido cancelar la eliminación. Comprueba la conexión e inténtalo de nuevo.",
+      "aviso": {
+        "titulo": "Se borrará todo lo tuyo",
+        "texto": "Nosotros no podemos leerlo, así que tampoco podremos devolvértelo."
+      },
+      "antes": "Antes de irte",
+      "conservar": "Conservar mi cuenta",
+      "pregunta": "¿Eliminar tu cuenta?",
+      "plazo_one": "Tendrás {{count}} día para cambiar de idea.",
+      "plazo_other": "Tendrás {{count}} días para cambiar de idea.",
+      "pendienteTexto": "Hasta entonces puedes conservarla, y todo seguirá como está. Después se borrará todo, también lo que haya en este teléfono."
     },
     "errores": {
       "nombreLargo": "El nombre es demasiado largo.",
@@ -2047,8 +2056,7 @@
   "exportacion": {
     "titulo": "Llévate lo tuyo",
     "motivo": "Identifícate para preparar una copia de todo lo que has escrito.",
-    "explicacion": "Se genera aquí, en tu teléfono. Es el único sitio donde tu contenido existe legible: ni nosotros podemos hacerlo por ti.",
-    "aviso": "El archivo sale sin cifrar, para que puedas abrirlo con otros programas. Guárdalo donde guardarías algo íntimo.",
+    "explicacion": "El archivo se prepara aquí, en tu teléfono. Es el único sitio donde se puede leer: ni nosotros podemos hacerlo por ti.",
     "generar": "Preparar mi copia",
     "generando": "Preparando…",
     "guardar": "Guardar en una carpeta",
@@ -2064,28 +2072,70 @@
     "listo": "Tu copia está lista.",
     "incompleta_one": "Hay 1 registro que este dispositivo no puede abrir y no va incluido.",
     "incompleta_other": "Hay {{count}} registros que este dispositivo no puede abrir y no van incluidos.",
-    "resumen": "Qué llevas",
-    "vacia": "Todavía no hay nada que llevarte.",
-    "modulos": {
-      "journal_entries": "Diario",
-      "prayers": "Oraciones",
-      "prayer_updates": "Avances de oración",
-      "habits": "Hábitos",
-      "habit_logs": "Días de hábitos",
-      "bible_notes": "Notas bíblicas",
-      "bible_highlights": "Subrayados",
-      "bible_bookmarks": "Marcadores",
-      "life_library_items": "Biblioteca de vida",
-      "memorials": "Memorial",
-      "ai_conversations": "Conversaciones",
-      "ai_messages": "Mensajes",
-      "sermon_notes": "Notas de sermones",
-      "sermon_actions": "Acciones de sermones",
-      "spiritual_pulses": "Pulso espiritual",
-      "user_reading_plans": "Planes de lectura",
-      "reading_progress": "Días de planes",
-      "private_media": "Archivos"
-    }
+    "vacia": "Todavía no hay nada en este teléfono que puedas llevarte.",
+    "grupos": {
+      "agenda": {
+        "nombre": "Agenda",
+        "cuantos_one": "{{count}} apunte",
+        "cuantos_other": "{{count}} apuntes"
+      },
+      "diario": {
+        "nombre": "Diario",
+        "cuantos_one": "{{count}} entrada",
+        "cuantos_other": "{{count}} entradas"
+      },
+      "oracion": {
+        "nombre": "Oración",
+        "cuantos_one": "{{count}} petición",
+        "cuantos_other": "{{count}} peticiones"
+      },
+      "habitos": {
+        "nombre": "Hábitos",
+        "cuantos_one": "{{count}} hábito",
+        "cuantos_other": "{{count}} hábitos"
+      },
+      "memorial": {
+        "nombre": "Memorial",
+        "cuantos_one": "{{count}} recuerdo",
+        "cuantos_other": "{{count}} recuerdos"
+      },
+      "biblia": {
+        "nombre": "Biblia",
+        "cuantos_one": "{{count}} nota o marca",
+        "cuantos_other": "{{count}} notas y marcas"
+      },
+      "sermones": {
+        "nombre": "Sermones",
+        "cuantos_one": "{{count}} nota o propósito",
+        "cuantos_other": "{{count}} notas y propósitos"
+      },
+      "planes": {
+        "nombre": "Planes",
+        "cuantos_one": "{{count}} plan",
+        "cuantos_other": "{{count}} planes"
+      },
+      "pulso": {
+        "nombre": "Pulso",
+        "cuantos_one": "{{count}} día",
+        "cuantos_other": "{{count}} días"
+      },
+      "ia": {
+        "nombre": "Acompañante",
+        "cuantos_one": "{{count}} conversación",
+        "cuantos_other": "{{count}} conversaciones"
+      },
+      "archivos": {
+        "nombre": "Archivos",
+        "cuantos_one": "{{count}} foto o archivo",
+        "cuantos_other": "{{count}} fotos y archivos"
+      }
+    },
+    "aviso": {
+      "titulo": "Sale sin cifrar",
+      "texto": "Así podrás abrirlo con otros programas. Guárdalo donde guardarías algo íntimo."
+    },
+    "loQueTeLlevas": "Lo que te llevas",
+    "tambien": "También van tu perfil, tus ajustes y lo que esté en la papelera."
   },
   "suscripcion": {
     "titulo": "Suscripción",
@@ -2213,11 +2263,9 @@
   "porDecidir": {
     "titulo": "Cambios por decidir",
     "cargando": "Buscando lo que queda por decidir…",
-    "vacio": "No hay nada por decidir.",
     "errorLista": "No pudimos abrir esta lista. Lo que escribiste sigue guardado.",
     "dosVersiones": {
-      "titulo": "Cambió en dos dispositivos",
-      "explicacion": "Las dos versiones están guardadas. Cuando elijas, tus dispositivos volverán a estar iguales.",
+      "explicacion": "Escribiste lo mismo en dos sitios y no quedó igual. Las dos versiones están guardadas.",
       "ver": "Ver las dos versiones",
       "local": "En este dispositivo",
       "remota": "En otro dispositivo",
@@ -2226,22 +2274,29 @@
       "quedarseLocal": "Quedarme con la de este dispositivo",
       "quedarseRemota": "Quedarme con la del otro dispositivo",
       "ambas": "Conservar las dos",
-      "ambasNota": "Las tendrás por separado, y podrás borrar la que no quieras más adelante.",
+      "ambasNota": "Las tendrás por separado y podrás borrar una más adelante.",
       "conservar": "Conservarlo",
       "borrar": "Dejarlo en la papelera",
-      "confirmar": "La otra versión no se guarda y no podrás volver a verla. ¿Seguimos?",
-      "confirmarSi": "Sí, quedarme con esta",
-      "mismoTexto": "El texto es el mismo en las dos.",
-      "iguales": "Se leen igual: solo cambia un dato interno. Vale cualquiera de las dos."
+      "iguales": "Se leen igual: solo cambia un dato interno. Vale cualquiera de las dos.",
+      "despues": "Cuando elijas, tus dispositivos volverán a estar iguales.",
+      "resaltado": "Lo resaltado es lo único que cambia.",
+      "quedarse": "Quedarme con esta",
+      "confirmar": {
+        "titulo": "¿Quedarte con esta?",
+        "local": "Te quedas con la de este dispositivo. La otra no se guarda, y no podrás volver a verla.",
+        "remota": "Te quedas con la del otro dispositivo. La de este no se guarda, y no podrás volver a verla.",
+        "si": "Sí, quedarme con esta"
+      }
     },
     "cuenta": {
       "titulo": "Tu perfil y tus ajustes",
       "explicacion": "Los cambiaste aquí y también en otro dispositivo. Lo que elijas quedará igual en todos.",
       "nombre": "Nombre",
       "sinRellenar": "sin rellenar",
-      "aqui": "En este dispositivo: {{valor}}",
-      "alli": "En otro dispositivo: {{valor}}",
-      "elegir": "Dejar «{{valor}}»"
+      "aqui": "En este dispositivo",
+      "alli": "En otro dispositivo",
+      "elegir": "Dejar «{{valor}}»",
+      "dejar": "Dejar este"
     },
     "rechazado": {
       "titulo": "Solo está en este dispositivo",
@@ -2251,17 +2306,21 @@
     },
     "error": "No pudimos guardar tu decisión. No se ha perdido nada: puedes intentarlo de nuevo.",
     "breve_one": "Tienes {{count}} cambio por decidir",
-    "breve_other": "Tienes {{count}} cambios por decidir"
+    "breve_other": "Tienes {{count}} cambios por decidir",
+    "vacio": {
+      "titulo": "Todo está decidido",
+      "texto": "Tus dispositivos tienen lo mismo."
+    }
   },
   "papelera": {
     "titulo": "Papelera",
-    "explicacion": "Lo que borras espera aquí 30 días, por si cambias de idea. Después desaparece de todos tus dispositivos.",
+    "explicacion": "Lo que borras espera 30 días, por si cambias de idea. Después desaparece de todos tus dispositivos.",
     "cargando": "Abriendo la papelera…",
-    "vacia": "No hay nada en la papelera.",
+    "vacia": "No hay nada aquí",
     "errorLista": "No pudimos abrir la papelera. Lo que hay dentro sigue guardado.",
     "quedan_zero": "Está a punto de desaparecer",
-    "quedan_one": "Queda {{count}} día",
-    "quedan_other": "Quedan {{count}} días",
+    "quedan_one": "Queda {{count}} día",
+    "quedan_other": "Quedan {{count}} días",
     "restaurar": "Restaurar",
     "restaurarAyuda": "Lo devuelve a donde estaba",
     "restaurado": "Restaurado. Ya está otra vez en su sitio.",
@@ -2270,12 +2329,12 @@
     "error": "No pudimos restaurarlo. Sigue en la papelera: puedes intentarlo de nuevo.",
     "cuantas_zero": "Vacía",
     "cuantas_one": "{{count}} cosa que puedes recuperar",
-    "cuantas_other": "{{count}} cosas que puedes recuperar"
+    "cuantas_other": "{{count}} cosas que puedes recuperar",
+    "restaurarCual": "Restaurar «{{titulo}}»"
   },
   "ayuda": {
     "titulo": "Ayuda",
     "temas": {
-      "urgente": "Si lo estás pasando mal",
       "privacidad": "Tu privacidad",
       "telefono": "Tu contraseña y tu teléfono",
       "guardado": "Lo que guardas",
@@ -2283,13 +2342,9 @@
       "cuenta": "Tu cuenta"
     },
     "preguntas": {
-      "ahora": {
-        "pregunta": "Necesito hablar con alguien ahora",
-        "respuesta": "Llama a un servicio de emergencias de tu país, o escribe o llama a una persona de confianza que pueda acompañarte hoy. Si hay peligro inmediato, busca ayuda médica ya. Agenda de Líder no puede sustituir a una persona a tu lado, y aquí nadie está leyendo lo que escribes."
-      },
       "quienLee": {
         "pregunta": "¿Quién puede leer lo que escribo?",
-        "respuesta": "Solo tú. Se cifra en tu teléfono antes de salir de él, y nosotros no tenemos la llave. Únicamente sale lo que tú decidas: lo que compartes con alguien de tu iglesia, las conversaciones que permites enviar a la IA y la copia que te lleves."
+        "respuesta": "Solo tú. Se cifra en tu teléfono y ni nosotros ni tu iglesia podemos abrirlo. Solo sale lo que tú decidas: lo que compartes con alguien de tu iglesia, las conversaciones que permites enviar a la IA y la copia que te lleves."
       },
       "iglesia": {
         "pregunta": "¿Qué puede ver mi iglesia?",
@@ -2304,40 +2359,40 @@
         "respuesta": "Un sitio aparte para lo más íntimo de tu diario. Te pediremos identificarte cada vez que abras algo de ahí, y en la lista solo se ve el día."
       },
       "olvide": {
-        "pregunta": "He olvidado mi contraseña",
+        "pregunta": "Olvidé mi contraseña",
         "respuesta": "Cierra la sesión y pulsa «Olvidé mi contraseña» en este mismo teléfono: te enviaremos un código y lo que escribiste seguirá aquí. En un teléfono nuevo te pediremos también la anterior, porque es la que abre lo que ya habías escrito. Sin ella y sin el teléfono de antes, nadie podrá abrirlo, tampoco nosotros."
       },
       "estreno": {
         "pregunta": "Estreno teléfono",
-        "respuesta": "Instala Agenda de Líder y entra con tu correo y tu contraseña: lo que haya en tu copia en la nube aparecerá allí. Antes, mira en el Perfil del teléfono de siempre que no quede nada por sincronizar."
+        "respuesta": "Instala Agenda de Líder y entra con tu correo y tu contraseña: lo que haya en tu copia en la nube aparecerá allí. Antes, abre tu perfil en el teléfono de siempre y mira que no quede nada por enviar."
       },
       "perdido": {
-        "pregunta": "He perdido el teléfono",
-        "respuesta": "Entra en Agenda de Líder desde otro y, en Perfil, abre «Dispositivos» y retira el acceso al que perdiste. Si crees que alguien puede conocer tu contraseña, cámbiala también."
+        "pregunta": "Perdí el teléfono",
+        "respuesta": "Entra en Agenda de Líder desde otro. En tu perfil, abre «Tu cuenta» y después «Dispositivos», y quita el que perdiste. Si crees que alguien puede conocer tu contraseña, cámbiala también."
       },
       "sinConexion": {
-        "pregunta": "¿Funciona sin Internet?",
+        "pregunta": "¿Funciona sin internet?",
         "respuesta": "Sí. Lo que escribes se guarda primero en tu teléfono y se sincroniza cuando hay conexión. La Biblia se puede descargar para leerla sin conexión, y los planes que has empezado también se quedan en tu teléfono. La IA, la iglesia y algunos cambios de tu cuenta sí la necesitan."
       },
       "aSalvo": {
         "pregunta": "¿Cómo sé que está a salvo?",
-        "respuesta": "En Perfil, debajo de tu correo, verás cuándo se sincronizó por última vez, o si queda algo que solo está en este teléfono."
+        "respuesta": "En tu perfil, debajo de tu correo, verás cuándo se sincronizó por última vez, o si queda algo que solo está en este teléfono."
       },
       "borrado": {
-        "pregunta": "He eliminado algo sin querer",
-        "respuesta": "Mira en Perfil, en «Papelera». Lo que eliminas espera ahí 30 días y se puede restaurar."
+        "pregunta": "Borré algo sin querer",
+        "respuesta": "Abre «Papelera», en tu perfil. Lo que borras espera ahí 30 días y se puede restaurar."
       },
       "llevar": {
         "pregunta": "¿Puedo llevarme lo que he escrito?",
-        "respuesta": "Sí, cuando quieras. En Perfil, «Llevarte tu contenido» prepara una copia que puedes abrir con otros programas."
+        "respuesta": "Sí, cuando quieras. En tu perfil, «Llévate lo tuyo» prepara una copia que puedes abrir con otros programas."
       },
       "noLlegan": {
         "pregunta": "No me llegan los recordatorios",
-        "respuesta": "Comprueba que estén encendidos en Perfil, en «Configuración», y que los ajustes de tu teléfono permitan los avisos de Agenda de Líder. En las horas sin avisos no suenan, y tampoco cuando ya han llegado los que pediste como mucho al día."
+        "respuesta": "En tu perfil, abre «Configuración» y después «Avisos», y comprueba que estén encendidos. Los ajustes de tu teléfono también tienen que permitirlos. En las horas sin avisos no suenan, y tampoco cuando ya han llegado los que pediste como mucho al día."
       },
       "eliminar": {
         "pregunta": "¿Cómo elimino mi cuenta?",
-        "respuesta": "En Perfil, en «Eliminar la cuenta». Tendrás 30 días para cambiar de idea. Después se borra todo y no se puede recuperar, así que llévate antes lo que quieras conservar."
+        "respuesta": "En tu perfil, abre «Tu cuenta» y después «Eliminar la cuenta». Tendrás 30 días para cambiar de idea. Después se borra todo y no se puede recuperar, así que llévate antes lo que quieras conservar."
       }
     },
     "contacto": {
@@ -2359,7 +2414,24 @@
       "copiada": "Copiada",
       "sinCopiar": "No hemos podido copiarla."
     },
-    "version": "Agenda de Líder {{version}} · {{sistema}}"
+    "version": "Agenda de Líder {{version}} · {{sistema}}",
+    "ahora": {
+      "antes": "Si lo estás pasando mal",
+      "titulo": "Hablar con alguien ahora",
+      "peligro": {
+        "titulo": "Si hay peligro",
+        "texto": "Llama ya a emergencias de tu país o busca ayuda médica."
+      },
+      "persona": {
+        "titulo": "Alguien de confianza",
+        "texto": "Que pueda acompañarte hoy, a tu lado o por teléfono."
+      },
+      "escribir": "Escribir a alguien de confianza",
+      "escribirAyuda": "Abre el menú de tu teléfono con un mensaje ya empezado. Eliges a quién, y puedes cambiarlo.",
+      "mensaje": "Hola. No lo estoy pasando bien y me ayudaría hablar contigo. ¿Puedes llamarme?",
+      "sinEscribir": "No hemos podido abrir el menú para enviar mensajes. Llama a esa persona, si puedes.",
+      "nadieLee": "Aquí nadie está leyendo lo que escribes, y una aplicación no puede sustituir a una persona."
+    }
   },
   "repeticion": {
     "dia_one": "Cada día",

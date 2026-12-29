@@ -7,7 +7,7 @@ import type { SelectorDeCarpeta } from '@shared/services/storage/guardarEnCarpet
 import { selectorDeCarpetaExpo } from '@shared/services/storage/selectorDeCarpetaExpo';
 
 import { PantallaExportar } from './PantallaExportar';
-import { useExportarContenido, useGuardarCopia } from '../hooks/useExportacion';
+import { useExportarContenido, useGuardarCopia, useLoQueHay } from '../hooks/useExportacion';
 
 export interface PropsExportarContenedor {
   readonly alVolver: () => void;
@@ -22,10 +22,12 @@ export function ExportarContenedor({
   const { t } = useTranslation();
   const preparar = useExportarContenido(t('exportacion.motivo'));
   const guardar = useGuardarCopia(selector);
+  const loQueHay = useLoQueHay();
   const copia = preparar.data;
 
   return (
     <PantallaExportar
+      loQueHay={loQueHay}
       exportacion={copia?.exportacion ?? null}
       sinComprobar={copia?.comprobada === false}
       generando={preparar.isPending}

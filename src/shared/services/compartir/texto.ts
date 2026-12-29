@@ -1,8 +1,9 @@
 // Sacar un texto de la aplicación porque la persona lo pide: al portapapeles, o a otra
 // aplicación con el menú del teléfono.
 //
-// Solo para lo que es público, como un versículo. Lo que alguien ha escrito aquí es
-// privado, y al salir por este camino lo podría leer cualquier otra aplicación.
+// Solo para lo que es público, como un versículo, o lo que ha escrito la aplicación y es igual
+// para todo el mundo. Lo que alguien ha escrito aquí es privado, y al salir por este camino lo
+// podría leer cualquier otra aplicación.
 import { setStringAsync } from 'expo-clipboard';
 import { Share } from 'react-native';
 

@@ -52,6 +52,8 @@ const DIBUJOS = {
   porDecidir: 'copy',
   aviso: 'info',
   sinConexion: 'cloud-off',
+  sinCifrar: 'unlock',
+  llamar: 'phone',
   organizar: 'layers',
   calendario: 'calendar',
   tarea: 'check-square',

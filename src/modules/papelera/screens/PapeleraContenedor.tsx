@@ -16,7 +16,8 @@ export function PapeleraContenedor({ alVolver, ahora }: PropsPapeleraContenedor)
     <PantallaPapelera
       elementos={consulta.data ?? []}
       cargando={consulta.isPending}
-      falloAlCargar={consulta.isError}
+      falloAlCargar={consulta.isLoadingError}
+      alReintentarCarga={() => void consulta.refetch()}
       restaurando={restaurar.isPending}
       resultado={restaurar.isError ? 'error' : (restaurar.data ?? null)}
       alRestaurar={(elemento) => restaurar.mutate(elemento)}

@@ -495,6 +495,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
       sobreRemoto: sobreDe(remota, mapeo),
       metadatosRemotos: metadatosDe(remota, mapeo),
       eliminadoRemotoEn: remota.deleted_at,
+      actualizadoRemotoEn: instanteDe(remota.updated_at),
     };
   }
 

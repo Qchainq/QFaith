@@ -47,6 +47,8 @@ export interface VersionParaElegir {
   /** Solo los datos que no coinciden con los de la otra: el resto distrae. */
   readonly datosDistintos: readonly Dato[];
   readonly borradaEn: string | null;
+  /** Cuándo se tocó. `null` si no se sabe: los conflictos de antes no lo guardaban. */
+  readonly cuando: string | null;
 }
 
 export interface DosVersiones {
@@ -114,11 +116,13 @@ function compararVersiones(
       contenido: local,
       datosDistintos: distintosDe(local, remota),
       borradaEn: registro.eliminadoEn,
+      cuando: registro.actualizadoEn,
     },
     remota: {
       contenido: remota,
       datosDistintos: distintosDe(remota, local),
       borradaEn: borradaAlli,
+      cuando: conflicto.actualizadoRemotoEn ?? null,
     },
     cambiaLoEscrito,
     puedenSerDos:

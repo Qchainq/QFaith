@@ -10,13 +10,19 @@
 // protege de la decisión impulsiva, y todo lo demás sería retener a alguien
 // por cansancio.
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
+import { Fila } from '@shared/components/Fila';
+import { GrupoFilas } from '@shared/components/GrupoFilas';
+import { HojaInferior } from '@shared/components/HojaInferior';
+import { NotaPrivada } from '@shared/components/NotaPrivada';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { Superficie } from '@shared/components/Superficie';
+import { Seccion } from '@shared/components/Seccion';
 import { Texto } from '@shared/components/Texto';
+import { useTema } from '@shared/theme/ProveedorTema';
 
 import { DIAS_DE_GRACIA, diasHastaElBorrado, type SolicitudEliminacion } from '../models/perfil';
 
@@ -28,10 +34,13 @@ export interface PropsPantallaEliminarCuenta {
   readonly trabajando?: boolean;
   /** Qué no ha salido bien. Aquí un fallo callado es creer lo contrario de lo que hay. */
   readonly fallo?: FalloEliminacion | null;
+  /** Se acaba de cancelar, y conviene que se diga. */
+  readonly cancelada?: boolean;
   readonly alPedirConfirmacion: () => void;
   readonly alConfirmar: () => void;
   readonly alCancelarConfirmacion: () => void;
   readonly alCancelarEliminacion: (solicitudId: string) => void;
+  readonly alExportar: () => void;
   readonly alVolver: () => void;
   readonly ahora?: Date;
 }
@@ -41,66 +50,106 @@ export function PantallaEliminarCuenta({
   confirmando,
   trabajando = false,
   fallo = null,
+  cancelada = false,
   alPedirConfirmacion,
   alConfirmar,
   alCancelarConfirmacion,
   alCancelarEliminacion,
+  alExportar,
   alVolver,
   ahora = new Date(),
 }: PropsPantallaEliminarCuenta) {
   const { t } = useTranslation();
+  const { espaciado } = useTema();
 
-  return (
-    <PantallaBase titulo={t('perfil.eliminar.titulo')} alVolver={alVolver}>
-      <Desplazable separacion="lg">
-        <Texto nivel="texto" tono="secundario">
-          {t('perfil.eliminar.explicacion')}
-        </Texto>
+  const elFallo =
+    fallo === null ? null : <Aviso clase="error" texto={t(`perfil.eliminar.${fallo}`)} />;
 
+  const pie =
+    confirmando && pendiente === null ? (
+      <HojaInferior titulo={t('perfil.eliminar.pregunta')} alCerrar={alCancelarConfirmacion}>
+        <Texto>{t('perfil.eliminar.confirmacion', { count: DIAS_DE_GRACIA })}</Texto>
+        {elFallo}
+        <Boton
+          destructivo
+          etiqueta={t('perfil.eliminar.confirmar')}
+          onPress={alConfirmar}
+          cargando={trabajando}
+        />
+      </HojaInferior>
+    ) : (
+      <View style={{ gap: espaciado.sm + espaciado.xs }}>
+        {elFallo}
         {pendiente === null ? (
-          confirmando ? (
-            <Superficie separacion="md">
-              <Texto nivel="texto">
-                {t('perfil.eliminar.confirmacion', { count: DIAS_DE_GRACIA })}
-              </Texto>
-              <Boton
-                variante="secundario"
-                destructivo
-                etiqueta={t('perfil.eliminar.confirmar')}
-                onPress={alConfirmar}
-                cargando={trabajando}
-              />
-              <Boton
-                variante="texto"
-                etiqueta={t('perfil.cancelar')}
-                onPress={alCancelarConfirmacion}
-                deshabilitado={trabajando}
-              />
-            </Superficie>
-          ) : (
+          <>
+            <NotaPrivada
+              icono="historial"
+              texto={t('perfil.eliminar.plazo', { count: DIAS_DE_GRACIA })}
+            />
+            <Boton etiqueta={t('perfil.eliminar.conservar')} onPress={alVolver} />
             <Boton
               variante="secundario"
               destructivo
               etiqueta={t('perfil.eliminar.solicitar')}
               onPress={alPedirConfirmacion}
             />
-          )
+          </>
         ) : (
-          <Superficie separacion="md">
-            <Texto nivel="texto">
-              {t('perfil.eliminar.pendiente', { count: diasHastaElBorrado(pendiente, ahora) })}
-            </Texto>
-            {/* Cancelar tiene que ser lo más fácil de esta pantalla: es el
-                único motivo por el que existe el periodo de gracia. */}
-            <Boton
-              etiqueta={t('perfil.eliminar.cancelar')}
-              onPress={() => alCancelarEliminacion(pendiente.id)}
-              cargando={trabajando}
-            />
-          </Superficie>
+          // Cancelar tiene que ser lo más fácil de esta pantalla: es el único
+          // motivo por el que existe el periodo de gracia.
+          <Boton
+            etiqueta={t('perfil.eliminar.conservar')}
+            accessibilityHint={t('perfil.eliminar.cancelar')}
+            onPress={() => alCancelarEliminacion(pendiente.id)}
+            cargando={trabajando}
+          />
+        )}
+      </View>
+    );
+
+  return (
+    <PantallaBase
+      titulo={t('perfil.eliminar.titulo')}
+      alVolver={alVolver}
+      sinArco
+      sinPestanas
+      pie={pie}
+    >
+      <Desplazable separacion="lg">
+        {cancelada && pendiente === null ? (
+          <Aviso clase="hecho" texto={t('perfil.eliminar.cancelada')} />
+        ) : null}
+
+        {/* Con título y sin `clase`: explica, no es que algo haya fallado. */}
+        {pendiente === null ? (
+          <Aviso
+            tinte="error"
+            icono="papelera"
+            titulo={t('perfil.eliminar.aviso.titulo')}
+            texto={t('perfil.eliminar.aviso.texto')}
+          />
+        ) : (
+          <Aviso
+            tinte="error"
+            icono="historial"
+            titulo={t('perfil.eliminar.pendiente', {
+              count: diasHastaElBorrado(pendiente, ahora),
+            })}
+            texto={t('perfil.eliminar.pendienteTexto')}
+          />
         )}
 
-        {fallo !== null && <Aviso clase="error" texto={t(`perfil.eliminar.${fallo}`)} />}
+        <Seccion titulo={t('perfil.eliminar.antes')}>
+          <GrupoFilas>
+            <Fila
+              icono="exportar"
+              tinte="oliva"
+              titulo={t('exportacion.titulo')}
+              detalle={t('perfil.detalles.exportacion')}
+              alPulsar={alExportar}
+            />
+          </GrupoFilas>
+        </Seccion>
       </Desplazable>
     </PantallaBase>
   );

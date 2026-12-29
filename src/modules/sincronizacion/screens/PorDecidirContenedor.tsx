@@ -67,7 +67,8 @@ export function PorDecidirContenedor({
       pendientes={pendientes}
       dudas={dudas}
       cargando={consulta.isPending}
-      falloAlCargar={consulta.isError}
+      falloAlCargar={consulta.isLoadingError}
+      alReintentarCarga={() => void consulta.refetch()}
       guardando={decidir.isPending || resolver.isPending}
       falloAlGuardar={decidir.isError || resolver.isError}
       alResolver={(duda, eleccion) => resolver.mutate({ duda, eleccion })}

@@ -4,18 +4,19 @@ import { View } from 'react-native';
 
 import { Icono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
-import { Renglon } from '@shared/components/Renglon';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
+import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
 export interface PropsPregunta {
   readonly pregunta: string;
   readonly respuesta: string;
+  readonly abiertaDeEntrada?: boolean;
 }
 
-export function Pregunta({ pregunta, respuesta }: PropsPregunta) {
-  const tema = useTema();
-  const [abierta, setAbierta] = useState(false);
+export function Pregunta({ pregunta, respuesta, abiertaDeEntrada = false }: PropsPregunta) {
+  const { colores, espaciado } = useTema();
+  const [abierta, setAbierta] = useState(abiertaDeEntrada);
 
   return (
     <View>
@@ -23,24 +24,31 @@ export function Pregunta({ pregunta, respuesta }: PropsPregunta) {
         onPress={() => setAbierta(!abierta)}
         accessibilityLabel={pregunta}
         accessibilityState={{ expanded: abierta }}
+        estiloInterior={{
+          minHeight: AREA_TACTIL_MINIMA + 2,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: espaciado.sm + espaciado.xs,
+          paddingVertical: espaciado.sm,
+        }}
       >
-        <Renglon
-          titulo={pregunta}
-          fin={
-            <Icono
-              nombre={abierta ? 'plegar' : 'desplegar'}
-              color={tema.colores.textoTenue}
-              tamano={20}
-            />
-          }
+        <Texto nivel={abierta ? 'boton' : 'texto'} style={{ flex: 1 }}>
+          {pregunta}
+        </Texto>
+        <Icono
+          nombre={abierta ? 'plegar' : 'desplegar'}
+          color={colores.textoSecundario}
+          tamano={20}
         />
       </Pulsable>
       {abierta ? (
-        <View style={{ paddingBottom: tema.espaciado.md }}>
-          <Texto nivel="texto" tono="secundario">
-            {respuesta}
-          </Texto>
-        </View>
+        <Texto
+          nivel="nota"
+          tono="secundario"
+          style={{ fontSize: 15, lineHeight: 22, paddingBottom: espaciado.md }}
+        >
+          {respuesta}
+        </Texto>
       ) : null}
     </View>
   );

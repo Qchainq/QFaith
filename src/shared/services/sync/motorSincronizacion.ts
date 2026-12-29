@@ -128,6 +128,8 @@ const laPrimera = (local: string | undefined, remota: string | null): string | u
 interface VersionRemota extends VersionRegistro {
   readonly version: number;
   readonly revision: number;
+  /** Cuándo se tocó allí. No decide nada: se enseña para poder elegir. */
+  readonly actualizadoEn: string | null;
 }
 
 /**
@@ -198,6 +200,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       sobreRemoto: remoto.sobre,
       metadatosRemotos: remoto.metadatos,
       ...(remoto.eliminadoEn === null ? {} : { eliminadoRemotoEn: remoto.eliminadoEn }),
+      ...(remoto.actualizadoEn === null ? {} : { actualizadoRemotoEn: remoto.actualizadoEn }),
       creadoEn: ahora(),
     });
   }
@@ -392,6 +395,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
         sobre: resultado.sobreRemoto,
         metadatos: resultado.metadatosRemotos,
         eliminadoEn: resultado.eliminadoRemotoEn,
+        actualizadoEn: resultado.actualizadoRemotoEn,
       });
     }
 
@@ -453,6 +457,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
         sobre: cambio.sobre,
         metadatos: cambio.metadatos,
         eliminadoEn: cambio.eliminadoEn,
+        actualizadoEn: cambio.actualizadoEn,
       });
       if (desenlace === 'combinado') return 'aplicado';
       // El mismo conflicto no se cuenta dos veces.

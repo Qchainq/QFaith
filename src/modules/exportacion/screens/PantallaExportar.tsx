@@ -1,4 +1,4 @@
-// Llevarte tu contenido. Pantalla pura.
+// Llevarte lo tuyo. Pantalla pura.
 //
 // Tres cosas de esta pantalla son decisiones:
 //
@@ -14,20 +14,21 @@
 //     sin mencionarlo sería lo peor que puede hacer esta pantalla, porque
 //     quien la usa antes de borrar su cuenta no tiene forma de comprobarlo.
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { Seccion } from '@shared/components/Seccion';
-import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
-import { useTema } from '@shared/theme/ProveedorTema';
 
+import { LoQueTeLlevas } from '../components/LoQueTeLlevas';
 import type { Exportacion } from '../models/exportacion';
+import { agrupar, type LoQueVa } from '../models/loQueTeLlevas';
 
 export interface PropsPantallaExportar {
+  /** Lo que hay, sin haberlo abierto. `undefined` mientras no se sepa. */
+  readonly loQueHay?: readonly LoQueVa[] | undefined;
   readonly exportacion: Exportacion | null;
   /** No se pudo preguntar al servidor si falta algo de otro dispositivo. */
   readonly sinComprobar?: boolean;
@@ -47,6 +48,7 @@ export interface PropsPantallaExportar {
 }
 
 export function PantallaExportar({
+  loQueHay,
   exportacion,
   sinComprobar = false,
   generando = false,
@@ -61,75 +63,58 @@ export function PantallaExportar({
   alVolver,
 }: PropsPantallaExportar) {
   const { t } = useTranslation();
-  const tema = useTema();
 
-  const total =
-    exportacion === null
-      ? 0
-      : Object.values(exportacion.resumen).reduce((suma, cuantos) => suma + cuantos, 0);
+  // Una vez preparada, lo que lleva de verdad: lo que no se pudo abrir no va.
+  const lista = exportacion === null ? loQueHay : agrupar(exportacion.resumen);
+  const sinNada = lista?.length === 0 && (exportacion?.ilegiblesEnTotal ?? 0) === 0;
 
   return (
-    <PantallaBase
-      titulo={t('exportacion.titulo')}
-      descripcion={t('exportacion.explicacion')}
-      alVolver={alVolver}
-    >
-      <Desplazable separacion="ml">
-        {/* Antes de generarlo, no después. */}
-        <Aviso icono="privacidad" texto={t('exportacion.aviso')} />
-
-        {exportacion === null ? (
-          <>
-            <Boton
-              etiqueta={generando ? t('exportacion.generando') : t('exportacion.generar')}
-              onPress={alGenerar}
-              deshabilitado={generando}
-            />
-            {falloAlGenerar !== null && <Aviso clase="error" texto={t(falloAlGenerar)} />}
-          </>
+    <PantallaBase titulo={t('exportacion.titulo')} alVolver={alVolver}>
+      <Desplazable separacion="md">
+        {sinNada ? (
+          <EstadoVacio icono="exportar" tinte="oliva" mensaje={t('exportacion.vacia')} />
         ) : (
           <>
-            <Aviso clase="hecho" texto={t('exportacion.listo')} />
+            {/* En el mismo sitio, para que lo que viene debajo no se mueva al terminar. */}
+            {exportacion === null ? (
+              <Texto>{t('exportacion.explicacion')}</Texto>
+            ) : (
+              <Aviso
+                clase="hecho"
+                texto={t(guardada ? 'exportacion.guardada' : 'exportacion.listo')}
+              />
+            )}
 
-            {exportacion.ilegiblesEnTotal > 0 && (
+            {lista === undefined || lista.length === 0 ? null : <LoQueTeLlevas lista={lista} />}
+
+            {exportacion !== null && exportacion.ilegiblesEnTotal > 0 && (
               <Aviso
                 clase="error"
                 texto={t('exportacion.incompleta', { count: exportacion.ilegiblesEnTotal })}
               />
             )}
+            {exportacion !== null && sinComprobar && (
+              <Aviso icono="sinConexion" texto={t('exportacion.sinComprobar')} />
+            )}
 
-            {sinComprobar && <Aviso icono="sinConexion" texto={t('exportacion.sinComprobar')} />}
+            {/* Antes de generarlo, no después. */}
+            <Aviso
+              tinte="dorado"
+              icono="sinCifrar"
+              titulo={t('exportacion.aviso.titulo')}
+              texto={t('exportacion.aviso.texto')}
+            />
 
-            <Seccion titulo={t('exportacion.resumen')}>
-              {total === 0 ? (
-                <Texto nivel="pie" tono="secundario">
-                  {t('exportacion.vacia')}
-                </Texto>
-              ) : (
-                <Superficie separacion="sm">
-                  {/* Solo los módulos con algo dentro: una lista de dieciocho
-                    ceros no informa, agobia. */}
-                  {Object.entries(exportacion.resumen)
-                    .filter(([, cuantos]) => cuantos > 0)
-                    .map(([tipo, cuantos]) => (
-                      <View
-                        key={tipo}
-                        accessible
-                        accessibilityLabel={`${t(`exportacion.modulos.${tipo}`)}: ${cuantos}`}
-                        style={{ flexDirection: 'row', gap: tema.espaciado.md }}
-                      >
-                        <Texto nivel="texto" tono="secundario" style={{ flex: 1 }}>
-                          {t(`exportacion.modulos.${tipo}`)}
-                        </Texto>
-                        <Texto nivel="texto">{cuantos}</Texto>
-                      </View>
-                    ))}
-                </Superficie>
-              )}
-            </Seccion>
-
-            {/* Sin nada dentro no hay nada que guardar. */}
-            {total > 0 && (
+            {exportacion === null ? (
+              <>
+                <Boton
+                  etiqueta={generando ? t('exportacion.generando') : t('exportacion.generar')}
+                  onPress={alGenerar}
+                  deshabilitado={generando}
+                />
+                {falloAlGenerar !== null && <Aviso clase="error" texto={t(falloAlGenerar)} />}
+              </>
+            ) : (
               <>
                 <Boton
                   etiqueta={guardando ? t('exportacion.guardando') : t('exportacion.guardar')}
@@ -141,7 +126,6 @@ export function PantallaExportar({
                     {t('exportacion.sinDescargas')}
                   </Texto>
                 )}
-                {guardada && <Aviso clase="hecho" texto={t('exportacion.guardada')} />}
                 {archivosSinIncluir > 0 && (
                   <Aviso
                     clase="error"
@@ -149,15 +133,14 @@ export function PantallaExportar({
                   />
                 )}
                 {falloAlGuardar && <Aviso clase="error" texto={t('exportacion.errorGuardar')} />}
+                <Boton
+                  variante="texto"
+                  etiqueta={t('exportacion.generarDeNuevo')}
+                  onPress={alGenerar}
+                  deshabilitado={guardando}
+                />
               </>
             )}
-
-            <Boton
-              variante="texto"
-              etiqueta={t('exportacion.generarDeNuevo')}
-              onPress={alGenerar}
-              deshabilitado={guardando}
-            />
           </>
         )}
       </Desplazable>
