@@ -565,46 +565,18 @@
       "pasaje": "Passage"
     },
     "buscar": "Search the Bible",
-    "buscarQue": "John 3:16, a word, a note…",
-    "elegirTraduccion": "Choose a translation",
-    "elegirCapitulo": "Choose a chapter",
+    "buscarQue": "John 3:16, a word, a note",
     "sinTraducciones": "No translations available yet.",
     "cargandoLibros": "Opening the Bible…",
     "cargandoCapitulo": "Loading the chapter…",
     "sinConexion": "This chapter isn't downloaded and you're offline right now.",
-    "sinCapitulo": "This translation doesn’t have this chapter. You can choose another from the list of books.",
+    "sinCapitulo": "This translation doesn’t have this chapter. You can choose another one under “Aa”.",
     "librosSinConexion": "Seeing the books needs a connection, and there isn't one right now.",
-    "capitulo": "Chapter {{numero}}",
-    "capituloMarcado": "Chapter {{numero}}, bookmarked",
     "capituloAnterior": "Previous chapter",
     "capituloSiguiente": "Next chapter",
-    "volverALibros": "See the books",
     "antiguoTestamento": "Old Testament",
     "nuevoTestamento": "New Testament",
-    "misNotas": "My notes",
-    "campoNota": "Your note about this passage",
-    "guardarNota": "Save note",
-    "eliminarNota": "Delete note",
-    "sinNotas": "You haven't written anything about this chapter yet.",
-    "notaPrivada": "Your notes are encrypted. The Bible text isn't yours and isn't stored with them.",
-    "notas": {
-      "ninguna": "When you write a note about a chapter, it'll show up here.",
-      "ilegibles_one": "There is {{count}} note this device cannot open.",
-      "ilegibles_other": "There are {{count}} notes this device cannot open.",
-      "leer": "Read the passage",
-      "yaNoEsta": "This note is no longer here. If you deleted it recently, it's still in the trash."
-    },
-    "favoritos": {
-      "titulo": "Your favourite verses",
-      "ninguno": "Tap a verse while you read and mark it as a favourite. It'll show up here.",
-      "favorito": "Favourite",
-      "anadir": "Add to favourites",
-      "quitar": "Remove from favourites"
-    },
-    "subrayados": {
-      "titulo": "What you've highlighted",
-      "ninguno": "When you highlight a passage, it'll show up here."
-    },
+    "misNotas": "Your notes",
     "compartir": {
       "copiar": "Copy",
       "copiado": "Copied",
@@ -614,28 +586,28 @@
     },
     "historial": {
       "titulo": "Recent reading",
-      "nota": "Kept encrypted, and only on this phone.",
+      "nota": "Kept only on this phone",
       "ninguna": "When you read a chapter, it'll show up here.",
       "hoy": "Today",
       "ayer": "Yesterday",
       "borrar": "Clear recent reading",
       "preguntaBorrar": "Clear your recent reading? Your notes, favourites and highlights will stay.",
-      "borrarSi": "Yes, clear it"
+      "borrarSi": "Yes, clear it",
+      "versiculos_one": "{{count}} verse",
+      "versiculos_other": "{{count}} verses"
     },
     "comparar": {
       "comparar": "Compare",
       "sinTexto": "Some translations are missing. You may be offline right now.",
       "sinVersiculo": "This translation doesn't have this verse, or numbers it differently.",
-      "verMas": "See more translations"
+      "verMas": "See more translations",
+      "enOtras": "Compare with other translations"
     },
     "errores": {
       "notaVacia": "Write the note before saving it."
     },
     "descarga": {
       "descargar": "Download to read offline",
-      "descargarNota": "It’s just a few megabytes. You can remove it whenever you like.",
-      "entera": "Downloaded",
-      "enteraNota": "You can read it offline too.",
       "enMarcha": "Downloading…",
       "enMarchaNota": "You can keep using the app.",
       "esperaWifi": "Waiting for wifi",
@@ -657,24 +629,20 @@
       "noPermitida": "This translation can only be read online.",
       "retirada": "The publisher of “{{nombre}}” no longer allows keeping it downloaded, so we’ve removed it from this phone. Your notes and highlights are still here.",
       "entendido": "Got it",
-      "soloLasDescargadas": "While you’re offline, only the ones on this phone show up."
+      "soloLasDescargadas": "While you’re offline, only the ones on this phone show up.",
+      "quitarSi": "Yes, remove it"
     },
     "marcas": {
       "quitarSubrayado": "Remove highlight: {{estilo}}",
-      "marcar": "Save where I am",
-      "quitarMarcador": "Remove bookmark",
-      "marcadores": "Where I left off",
-      "sinTexto": "Seeing the text of the verses needs a connection. What you marked is still here.",
-      "otrosVersiculos_one": "And {{count}} more verse",
-      "otrosVersiculos_other": "And {{count}} more verses",
       "estilos": {
         "amarillo": "Yellow",
         "verde": "Green",
         "azul": "Blue",
-        "rosa": "Pink",
-        "naranja": "Orange",
+        "rosa": "Lilac",
+        "naranja": "Coral",
         "subrayado": "Underline only"
-      }
+      },
+      "letraDeLaRaya": "U"
     },
     "delDia": {
       "titulo": "Verse of the day",
@@ -751,6 +719,89 @@
       "3JN": "3 John",
       "JUD": "Jude",
       "REV": "Revelation"
+    },
+    "testamentos": "Testament",
+    "seguirLeyendo": "Keep reading",
+    "partes": {
+      "ley": "Law",
+      "historia": "History",
+      "poesia": "Poetry and wisdom",
+      "profetasMayores": "Major prophets",
+      "profetasMenores": "Minor prophets",
+      "evangelios": "Gospels",
+      "cartasDePablo": "Paul’s letters",
+      "otrasCartas": "Other letters",
+      "profecia": "Prophecy",
+      "otros": "Other books"
+    },
+    "capitulos": {
+      "cuantos_one": "{{count}} chapter.",
+      "cuantos_other": "{{count}} chapters.",
+      "leyenda": "The ones with a check mark, you’ve read.",
+      "uno": "Chapter {{numero}}",
+      "leido": "Chapter {{numero}}, read"
+    },
+    "lectura": {
+      "tocar": "Tap to highlight it, save it or write a note",
+      "marcar": "Mark as read",
+      "leido": "Read",
+      "quitarLeido": "Read. Tap to remove the mark",
+      "verCapitulos": "Choose another chapter"
+    },
+    "letra": {
+      "titulo": "How you read",
+      "tamano": "Text at {{porciento}}%",
+      "muestra": "Aa"
+    },
+    "guardar": {
+      "guardar": "Save",
+      "guardado": "Saved",
+      "poner": "Save to favorites",
+      "quitar": "Remove from favorites"
+    },
+    "nota": {
+      "titulo": "Note",
+      "campo": "Write what this passage says to you",
+      "soloTu": "Only you can read it",
+      "eliminar": "Delete note",
+      "escribir": "Write a note",
+      "abrir": "Open your note",
+      "conNota": "Has a note of yours",
+      "delCapitulo": "Chapter note",
+      "ilegible": "There’s a note this device can’t open.",
+      "yaNoEsta": "This note is no longer here. If you deleted it recently, it’s still in the trash."
+    },
+    "guardado": {
+      "titulo": "What you save",
+      "pasajes_one": "{{count}} passage",
+      "pasajes_other": "{{count}} passages",
+      "filtros": {
+        "todo": "All",
+        "favoritos": "Favorites",
+        "subrayados": "Highlights",
+        "notas": "Notes"
+      },
+      "vacio": {
+        "todo": "Tap a verse while you read. Whatever you save, highlight or write comes together here.",
+        "favoritos": "Tap a verse while you read and choose “Save”. It will show up here.",
+        "subrayados": "When you highlight a passage, it will show up here.",
+        "notas": "When you write a note about a passage, it will show up here."
+      },
+      "sinTexto": "You need a connection to see the text of the verses. What you saved is still here.",
+      "otrosVersiculos_one": "And {{count}} more verse",
+      "otrosVersiculos_other": "And {{count}} more verses"
+    },
+    "traducciones": {
+      "titulo": "Translations",
+      "una": "Translation",
+      "cambiar": "{{nombre}}. Change translation",
+      "enElTelefono": "On your phone",
+      "paraDescargar": "To download",
+      "conConexion": "Online only",
+      "enUso": "In use, works offline",
+      "enUsoConConexion": "In use, needs a connection",
+      "sinConexion": "Works offline",
+      "seConserva": "When you change translation, your favorites, highlights and notes stay."
     }
   },
   "biblioteca": {

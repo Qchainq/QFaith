@@ -14,6 +14,7 @@ export const esquemaLecturas = z.array(
     libro: z.string(),
     capitulo: z.number(),
     leidaEn: z.string(),
+    versiculos: z.number().optional(),
   }),
 );
 
@@ -21,6 +22,8 @@ export const esquemaLecturas = z.array(
 export interface Lectura extends Lugar {
   /** Instante en UTC. */
   readonly leidaEn: string;
+  /** Cuántos tiene. Las de antes no lo dicen. */
+  readonly versiculos?: number | undefined;
 }
 
 export interface LecturasDeUnDia {
@@ -38,10 +41,13 @@ export const MAXIMO_DE_LECTURAS = 100;
  */
 export function conLectura(
   lecturas: readonly Lectura[],
-  { traduccionId, libro, capitulo }: Lugar,
+  { traduccionId, libro, capitulo, versiculos }: Omit<Lectura, 'leidaEn'>,
   leidaEn: string,
 ): readonly Lectura[] {
-  const nueva = { traduccionId, libro, capitulo, leidaEn };
+  const nueva = {
+    ...{ traduccionId, libro, capitulo, leidaEn },
+    ...(versiculos === undefined ? {} : { versiculos }),
+  };
   const esLaMisma = (una: Lectura): boolean =>
     claveDeLugar(una) === claveDeLugar(nueva) && diaDe(una.leidaEn) === diaDe(leidaEn);
   return [nueva, ...lecturas.filter((una) => !esLaMisma(una))].slice(0, MAXIMO_DE_LECTURAS);

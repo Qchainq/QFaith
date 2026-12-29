@@ -6,6 +6,7 @@ import { Icono } from '@shared/components/Icono';
 import { Lista } from '@shared/components/Lista';
 import type { Sitio } from '@shared/components/sitio';
 import { Pulsable } from '@shared/components/Pulsable';
+import { Relleno } from '@shared/components/Relleno';
 import { Texto } from '@shared/components/Texto';
 import { medidaDe } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -28,8 +29,10 @@ export interface PropsRejillaNumeros {
   readonly hasta: number;
   /** Lo que lee el lector de pantalla: «7» a secas no dice de qué. */
   readonly etiqueta: (numero: number) => string;
-  /** Los que llevan un marcador en la esquina. Dilo también en su `etiqueta`. */
-  readonly marcados?: ReadonlySet<number>;
+  /** Los que ya están hechos: otro color y una señal. Dilo también en su `etiqueta`. */
+  readonly hechos?: ReadonlySet<number>;
+  /** En el que se está. */
+  readonly actual?: number | undefined;
   /** Para volver a donde se estaba al cerrar el que se elija. */
   readonly sitio?: Sitio | undefined;
   readonly alElegir: (numero: number) => void;
@@ -38,7 +41,8 @@ export interface PropsRejillaNumeros {
 export function RejillaNumeros({
   hasta,
   etiqueta,
-  marcados,
+  hechos,
+  actual,
   sitio,
   alElegir,
 }: PropsRejillaNumeros) {
@@ -58,34 +62,40 @@ export function RejillaNumeros({
       {...(columnas === 1 ? {} : { columnWrapperStyle: { gap: tema.espaciado[HUECO] } })}
       separacion={HUECO}
       keyExtractor={String}
-      renderItem={({ item: numero }) =>
-        numero > hasta ? (
-          <View style={{ flex: 1 }} />
-        ) : (
+      renderItem={({ item: numero }) => {
+        if (numero > hasta) return <View style={{ flex: 1 }} />;
+        const esActual = numero === actual;
+        const hecho = hechos?.has(numero) === true;
+        const color = esActual
+          ? tema.colores.botones[tema.boton].texto
+          : hecho
+            ? tema.colores.tintes.acento.color
+            : tema.colores.textoPrincipal;
+        return (
           <Pulsable
             onPress={() => alElegir(numero)}
             accessibilityLabel={etiqueta(numero)}
+            accessibilityState={{ selected: esActual }}
             estilo={{ flex: 1 }}
             estiloInterior={{
-              minHeight: LADO_MINIMO,
+              minHeight: AREA_TACTIL_MINIMA,
+              flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
-              borderRadius: tema.radios.md,
-              backgroundColor: tema.colores.fondoElevado,
-              boxShadow: tema.colores.sombraTarjeta,
+              gap: 2,
+              borderRadius: tema.radios.completo,
+              backgroundColor: hecho ? tema.colores.tintes.acento.fondo : tema.colores.fondoElevado,
+              boxShadow: tema.colores.fichaSombra,
             }}
           >
-            <Texto nivel="boton">{numero}</Texto>
-            {marcados?.has(numero) === true ? (
-              <View
-                style={{ position: 'absolute', top: tema.espaciado.xs, right: tema.espaciado.xs }}
-              >
-                <Icono nombre="guardadoLleno" color={tema.colores.acento} tamano={13} />
-              </View>
-            ) : null}
+            {esActual ? <Relleno color={tema.boton} /> : null}
+            <Texto nivel="etiqueta" style={{ color }}>
+              {numero}
+            </Texto>
+            {hecho ? <Icono nombre="hecho" color={color} tamano={11} /> : null}
           </Pulsable>
-        )
-      }
+        );
+      }}
     />
   );
 }

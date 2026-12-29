@@ -8,7 +8,6 @@
 // sin descargar y descifrar todas las notas, a cambio de revelar qué pasajes
 // le interesan. Lo que piensa de ellos sigue siendo ilegible.
 import { obtenerVigente } from '@shared/database/lecturaVigente';
-import { paginarDescifrando, type OpcionesPagina, type Pagina } from '@shared/database/paginacion';
 import type { AlmacenLocal, Metadatos, RegistroLocal } from '@shared/database/tipos';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
@@ -16,6 +15,7 @@ import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/ti
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
 import { esquemaContenidoNota, type BorradorNota, type NotaBiblica } from '../models/biblia';
+import type { NotaSituada } from '../models/guardado';
 
 export const TIPO_NOTA = 'bible_notes';
 
@@ -38,6 +38,21 @@ export function crearRepositorioNotasBiblicas(dependencias: DependenciasReposito
     entidadId,
   });
 
+  /** De qué pasaje es. **Sin descifrar nada.** */
+  function situar({ id, metadatos, actualizadoEn }: RegistroLocal): NotaSituada | null {
+    const { book_code: libro, chapter_number: capitulo, translation_id: traduccion } = metadatos;
+    if (typeof libro !== 'string' || typeof capitulo !== 'number') return null;
+    return {
+      id,
+      libro,
+      capitulo,
+      versiculoInicio: numeroONulo(metadatos.verse_start),
+      versiculoFin: numeroONulo(metadatos.verse_end),
+      traduccionId: typeof traduccion === 'string' ? traduccion : null,
+      actualizadaEn: actualizadoEn,
+    };
+  }
+
   function aNota(registro: RegistroLocal): NotaBiblica | null {
     let contenido;
     try {
@@ -54,26 +69,8 @@ export function crearRepositorioNotasBiblicas(dependencias: DependenciasReposito
       return null;
     }
 
-    const libro = registro.metadatos.book_code;
-    const capitulo = registro.metadatos.chapter_number;
-    if (typeof libro !== 'string' || typeof capitulo !== 'number') {
-      return null;
-    }
-
-    return {
-      id: registro.id,
-      ...contenido,
-      libro,
-      capitulo,
-      versiculoInicio: numeroONulo(registro.metadatos.verse_start),
-      versiculoFin: numeroONulo(registro.metadatos.verse_end),
-      traduccionId:
-        typeof registro.metadatos.translation_id === 'string'
-          ? registro.metadatos.translation_id
-          : null,
-      creadaEn: registro.creadoEn,
-      actualizadaEn: registro.actualizadoEn,
-    };
+    const situada = situar(registro);
+    return situada === null ? null : { ...situada, ...contenido, creadaEn: registro.creadoEn };
   }
 
   function metadatosDe(borrador: BorradorNota): Metadatos {
@@ -90,20 +87,9 @@ export function crearRepositorioNotasBiblicas(dependencias: DependenciasReposito
   const loUltimoPrimero = (a: RegistroLocal, b: RegistroLocal): number =>
     b.actualizadoEn.localeCompare(a.actualizadoEn) || b.revisionRemota - a.revisionRemota;
 
-  /** Las de toda la Biblia. */
-  async function listar(opciones?: OpcionesPagina): Promise<Pagina<NotaBiblica>> {
-    return paginarDescifrando({
-      registros: await almacen.listar(TIPO_NOTA),
-      ordenar: loUltimoPrimero,
-      leer: aNota,
-      ...(opciones === undefined ? {} : { opciones }),
-    });
-  }
-
-  /** ¿Hay alguna? Sin descifrar nada: se pregunta cada vez que se entra. */
-  async function hay(): Promise<boolean> {
-    return (await almacen.listar(TIPO_NOTA)).length > 0;
-  }
+  /** Las de toda la Biblia, para repasarlas. Sin abrir ninguna. */
+  const situadas = async (): Promise<readonly NotaSituada[]> =>
+    (await almacen.listar(TIPO_NOTA)).map(situar).filter((una): una is NotaSituada => una !== null);
 
   /** Notas de un capítulo concreto, para mostrarlas junto al texto. */
   async function delCapitulo(libro: string, capitulo: number): Promise<readonly NotaBiblica[]> {
@@ -149,7 +135,7 @@ export function crearRepositorioNotasBiblicas(dependencias: DependenciasReposito
     await motor.registrarEliminacionLocal(TIPO_NOTA, id);
   }
 
-  return { listar, hay, delCapitulo, nota, guardar, eliminar };
+  return { situadas, delCapitulo, nota, guardar, eliminar };
 }
 
 export type RepositorioNotasBiblicas = ReturnType<typeof crearRepositorioNotasBiblicas>;

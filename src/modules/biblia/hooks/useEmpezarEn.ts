@@ -1,4 +1,4 @@
-// Abrir un capítulo por un sitio que no es el principio: un versículo, o las notas.
+// Abrir un capítulo por un versículo, y no por el principio.
 import { useRef, type RefObject } from 'react';
 import type { LayoutChangeEvent, ScrollView } from 'react-native';
 
@@ -13,8 +13,6 @@ export interface EmpezarEn {
   readonly alColocarTexto: AlColocar;
   /** Para el versículo, hijo directo de ese bloque. */
   readonly alColocarVersiculo: AlColocar;
-  /** Para las notas, hijas directas de `cuerpo`. Cuando ya esté el texto encima. */
-  readonly alColocarNotas: AlColocar;
 }
 
 /**
@@ -47,6 +45,5 @@ export function useEmpezarEn(): EmpezarEn {
     cuerpo,
     alColocarTexto: colocar('texto'),
     alColocarVersiculo: colocar('versiculo'),
-    alColocarNotas: ({ nativeEvent }) => bajarHasta(nativeEvent.layout.y),
   };
 }

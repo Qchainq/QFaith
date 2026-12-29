@@ -1,4 +1,5 @@
-// Parece un campo, y al tocarlo lleva a la búsqueda.
+// Parece un campo, y al tocarlo lleva a la búsqueda. Va en una cabecera de color, y es blanco
+// como cualquier otro campo.
 import { Icono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
@@ -13,7 +14,7 @@ export interface PropsEntradaDeBusqueda {
 }
 
 export function EntradaDeBusqueda({ nombre, donde, alPulsar }: PropsEntradaDeBusqueda) {
-  const { colores, espaciado, radios } = useTema();
+  const { delCampo, espaciado, radios } = useTema();
   return (
     <Pulsable
       onPress={alPulsar}
@@ -28,15 +29,13 @@ export function EntradaDeBusqueda({ nombre, donde, alPulsar }: PropsEntradaDeBus
         paddingVertical: espaciado.sm,
         borderRadius: radios.completo,
         borderWidth: 1,
-        borderColor: colores.fichaBorde,
-        backgroundColor: colores.ficha,
-        boxShadow: colores.fichaSombra,
+        borderColor: delCampo.fichaBorde,
+        backgroundColor: delCampo.campo,
+        boxShadow: delCampo.fichaSombra,
       }}
     >
-      <Icono nombre="buscar" color={colores.textoPrincipal} tamano={19} />
-      <Texto tono="secundario" style={{ flexShrink: 1 }}>
-        {donde}
-      </Texto>
+      <Icono nombre="buscar" color={delCampo.acento} tamano={19} />
+      <Texto style={{ flexShrink: 1, color: delCampo.textoTenue }}>{donde}</Texto>
     </Pulsable>
   );
 }

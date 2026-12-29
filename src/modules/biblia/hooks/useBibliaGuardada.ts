@@ -13,7 +13,7 @@ import { esErrorApp } from '@shared/errores/erroresApp';
 import { falloDeLoUltimo, mensajeDeFallo } from '@shared/errores/fallos';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 
-import type { Libro, Traduccion } from '../models/biblia';
+import type { Traduccion } from '../models/biblia';
 import {
   situacionDeDescarga,
   type BibliaGuardada,
@@ -21,7 +21,12 @@ import {
   type SituacionDescarga,
 } from '../models/bibliaGuardada';
 import { pedirBiblia, traerBiblias } from '../use-cases/descargarBiblia';
-import { clavesConsulta, useRepositorioBiblia, useRepositorioGuardada } from './useBiblia';
+import {
+  clavesConsulta,
+  useRepositorioBiblia,
+  useRepositorioGuardada,
+  useTraerLibros,
+} from './useBiblia';
 
 const NINGUNA: readonly BibliaGuardada[] = [];
 
@@ -116,10 +121,9 @@ export interface BibliasEnElTelefono {
   /** Lo último que se ha pulsado y no ha salido. Clave de i18n. */
   readonly fallo: string | null;
   readonly olvidarFallo: () => void;
-  readonly pedir: (pedida: {
-    readonly traduccion: Traduccion;
-    readonly libros: readonly Libro[];
-  }) => void;
+  readonly pedir: (traduccion: Traduccion) => void;
+  /** La que se acaba de pedir, mientras se mira qué trae. */
+  readonly pidiendo: string | null;
   readonly quitar: (traduccionId: string) => void;
   readonly seguir: () => void;
 }
@@ -129,6 +133,7 @@ export function useBibliasEnElTelefono(): BibliasEnElTelefono {
   const { usuarioId } = useSincronizacion();
   const cliente = useQueryClient();
   const { guardadas, marcha, consulta } = useTraerBiblias();
+  const traerLibros = useTraerLibros();
 
   const ponerAlDia = async (): Promise<void> => {
     await cliente.invalidateQueries({ queryKey: clavesConsulta.guardadas(usuarioId) });
@@ -141,8 +146,8 @@ export function useBibliasEnElTelefono(): BibliasEnElTelefono {
   };
 
   const pedir = useMutation({
-    mutationFn: (pedida: { readonly traduccion: Traduccion; readonly libros: readonly Libro[] }) =>
-      pedirBiblia(guardada, pedida),
+    mutationFn: async (traduccion: Traduccion) =>
+      pedirBiblia(guardada, { traduccion, libros: await traerLibros(traduccion.id) }),
     onSettled: () => void ponerAlDia(),
   });
   const quitar = useMutation({
@@ -169,7 +174,8 @@ export function useBibliasEnElTelefono(): BibliasEnElTelefono {
       pedir.reset();
       quitar.reset();
     },
-    pedir: (pedida) => pedir.mutate(pedida),
+    pedir: (traduccion) => pedir.mutate(traduccion),
+    pidiendo: pedir.isPending ? pedir.variables.id : null,
     quitar: (traduccionId) => quitar.mutate(traduccionId),
     seguir: () => void consulta.refetch(),
   };

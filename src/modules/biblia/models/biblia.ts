@@ -64,6 +64,15 @@ export interface Lugar {
 export const claveDeLugar = ({ traduccionId, libro, capitulo }: Lugar): string =>
   [traduccionId, libro, capitulo].join(':');
 
+/** La de una nota que todavía no se ha guardado: de un versículo, o del capítulo entero. */
+export const claveDeNotaNueva = (lugar: Lugar, versiculo: number | null): string =>
+  versiculo === null ? claveDeLugar(lugar) : `${claveDeLugar(lugar)}:${versiculo}`;
+
+export function versiculoDeClave(clave: string): number | null {
+  const versiculo = clave.split(':')[3];
+  return versiculo === undefined ? null : Number(versiculo);
+}
+
 /** Un capítulo sin decir en qué traducción: se lee en la que se esté usando. */
 export const claveSinTraduccion = (lugar: Omit<Lugar, 'traduccionId'>): string =>
   claveDeLugar({ traduccionId: '', ...lugar });
@@ -78,7 +87,7 @@ export function lugarDeClave(clave: string): Lugar {
  * al pasar la hoja. `null` si no hay más, o si aún no se sabe qué libros hay.
  */
 export function vecinosDe(
-  libros: readonly Libro[],
+  libros: readonly Pick<Libro, 'codigo' | 'capitulos'>[],
   lugar: Lugar,
 ): { readonly anterior: Lugar | null; readonly siguiente: Lugar | null } {
   const { traduccionId, capitulo } = lugar;
@@ -198,26 +207,6 @@ export interface Subrayado {
   readonly creadoEn: string;
 }
 
-/** Lo que se ha subrayado en un capítulo, junto. */
-export interface CapituloSubrayado extends Lugar {
-  readonly subrayados: readonly Subrayado[];
-}
-
-/** Los versículos favoritos de un capítulo, en orden de lectura. */
-export interface CapituloFavorito extends Lugar {
-  readonly versiculos: readonly number[];
-}
-
-/** Los versículos que tienen algún subrayado, sin repetir y en orden de lectura. */
-export const versiculosMarcados = (subrayados: readonly Subrayado[]): readonly number[] =>
-  [
-    ...new Set(
-      subrayados.flatMap(({ versiculoInicio, versiculoFin }) =>
-        Array.from({ length: versiculoFin - versiculoInicio + 1 }, (_, i) => versiculoInicio + i),
-      ),
-    ),
-  ].sort((a, b) => a - b);
-
 /** «3, 5-7», como en cualquier cita. Los números, en orden. */
 export function versiculosLegibles(numeros: readonly number[]): string {
   const tramos: { desde: number; hasta: number }[] = [];
@@ -247,54 +236,47 @@ export interface Marcador {
   readonly libro: string;
   readonly capitulo: number;
   /**
-   * Nulo cuando se marca el capítulo entero, para seguir leyendo por él. Con versículo,
-   * es un favorito.
+   * Nulo cuando es el capítulo entero, que se ha dado por leído. Con versículo, es un
+   * favorito.
    */
   readonly versiculo: number | null;
   readonly creadoEn: string;
 }
 
-/** Cuántos se ofrecen para seguir leyendo. Con más, habría que buscar. */
-const MAXIMO_PARA_SEGUIR = 3;
+/** Un capítulo de un libro, en la traducción que sea. */
+export type Capitulo = Omit<Lugar, 'traduccionId'>;
 
 /**
- * Por dónde seguir leyendo: lo último que se guardó de cada libro. Lo de antes no se
- * quita —lo decide quien lo puso—, y se ve al elegir capítulo.
- *
- * `marcadores` viene del más reciente al más antiguo. Sin traducción, valen todas.
+ * Lo leído de un libro. Da igual en qué traducción: cambiar de una a otra no es volver a
+ * empezar.
  */
-export function dondeSeguir(
+export const capitulosLeidos = (
   marcadores: readonly Marcador[],
-  traduccionId: string | null,
-): readonly Marcador[] {
-  const libros = new Set<string>();
-  return marcadores
-    .filter((uno) => {
-      // Un favorito es para volver a él, no para seguir leyendo.
-      if (uno.versiculo !== null) return false;
-      if (traduccionId !== null && uno.traduccionId !== traduccionId) return false;
-      if (libros.has(uno.libro)) return false;
-      libros.add(uno.libro);
-      return true;
-    })
-    .slice(0, MAXIMO_PARA_SEGUIR);
-}
-
-/** Qué capítulos de un libro tienen marcador. */
-export const capitulosMarcados = (
-  marcadores: readonly Marcador[],
-  donde: Omit<Lugar, 'capitulo'>,
+  libro: string,
 ): ReadonlySet<number> =>
   new Set(
     marcadores
-      .filter(
-        (uno) =>
-          uno.versiculo === null &&
-          uno.traduccionId === donde.traduccionId &&
-          uno.libro === donde.libro,
-      )
+      .filter((uno) => uno.versiculo === null && uno.libro === libro)
       .map(({ capitulo }) => capitulo),
   );
+
+/**
+ * Por dónde se iba: lo último que se ha tenido abierto o, si ya se dio por leído, lo que
+ * sigue. `null` si no se ha abierto nada, o si es de un libro que esta traducción no trae.
+ */
+export function porDondeSeguir(parametros: {
+  readonly traduccionId: string;
+  readonly libros: readonly Pick<Libro, 'codigo' | 'capitulos'>[];
+  readonly ultimo: Capitulo | null;
+  readonly marcadores: readonly Marcador[];
+}): Lugar | null {
+  const { traduccionId, libros, ultimo, marcadores } = parametros;
+  if (ultimo === null || !libros.some(({ codigo }) => codigo === ultimo.libro)) return null;
+  const { libro, capitulo } = ultimo;
+  const aqui = { traduccionId, libro, capitulo };
+  if (!capitulosLeidos(marcadores, libro).has(capitulo)) return aqui;
+  return vecinosDe(libros, aqui).siguiente ?? aqui;
+}
 
 export const esEstiloSubrayado = (valor: unknown): valor is EstiloSubrayado =>
   typeof valor === 'string' && (ESTILOS_SUBRAYADO as readonly string[]).includes(valor);
@@ -319,9 +301,13 @@ export function ordenarRango(
     : { versiculoInicio: fin, versiculoFin: inicio };
 }
 
+type EnUnRango = Pick<Subrayado, 'versiculoInicio' | 'versiculoFin' | 'creadoEn'>;
+
 /** ¿Este subrayado toca este versículo? Sirve para pintarlo. */
-export const cubreVersiculo = (subrayado: Subrayado, versiculo: number): boolean =>
-  versiculo >= subrayado.versiculoInicio && versiculo <= subrayado.versiculoFin;
+export const cubreVersiculo = (
+  { versiculoInicio, versiculoFin }: Pick<EnUnRango, 'versiculoInicio' | 'versiculoFin'>,
+  versiculo: number,
+): boolean => versiculo >= versiculoInicio && versiculo <= versiculoFin;
 
 /**
  * Subrayados que tocan un versículo, en el orden en que se pintan.
@@ -331,10 +317,21 @@ export const cubreVersiculo = (subrayado: Subrayado, versiculo: number): boolean
  * devuelven del más antiguo al más reciente, para que lo último que marcó
  * quede encima, como con dos rotuladores sobre papel.
  */
-export const subrayadosDe = (
-  subrayados: readonly Subrayado[],
+export const subrayadosDe = <T extends EnUnRango>(
+  subrayados: readonly T[],
   versiculo: number,
-): readonly Subrayado[] =>
+): readonly T[] =>
   subrayados
     .filter((subrayado) => cubreVersiculo(subrayado, versiculo))
     .sort((a, b) => a.creadoEn.localeCompare(b.creadoEn));
+
+/** Las notas que hablan de un versículo. Las del capítulo entero no son de ninguno. */
+export const notasDeVersiculo = <T extends Referencia>(
+  notas: readonly T[],
+  versiculo: number,
+): readonly T[] =>
+  notas.filter(
+    ({ versiculoInicio, versiculoFin }) =>
+      versiculoInicio !== null &&
+      cubreVersiculo({ versiculoInicio, versiculoFin: versiculoFin ?? versiculoInicio }, versiculo),
+  );

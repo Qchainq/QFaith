@@ -22,8 +22,13 @@ export interface Perfil {
   readonly onboardingCompletado: boolean;
 }
 
+/** Cuánto se agranda la letra al leer la Biblia, sobre lo que ya pida el teléfono. */
+export const LETRAS_AL_LEER = [0.85, 1, 1.15, 1.3, 1.5] as const;
+
 export interface Ajustes {
   readonly tema: Tema;
+  /** Una de `LETRAS_AL_LEER`. */
+  readonly letraAlLeer: number;
   readonly notificaciones: boolean;
   /** Desactivada por defecto: privacidad por defecto (Documento 5). */
   readonly analitica: boolean;

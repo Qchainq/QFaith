@@ -11,9 +11,11 @@
 // que en `bible_notes`: sin la referencia en claro habría que descargar y
 // descifrar todos los subrayados de una persona para pintar un capítulo, y en
 // un teléfono con años de uso eso no se sostiene.
+//
+// Cada marca recuerda en qué traducción se hizo, y se ve en todas: lo que se señaló es el
+// versículo, y quien cambia de traducción no espera encontrarse la Biblia en blanco.
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
-import { paginarDescifrando, type OpcionesPagina, type Pagina } from '@shared/database/paginacion';
 import {
   abrirTextoOpcional,
   sobreQueConserva,
@@ -25,17 +27,16 @@ import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/ti
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
 import {
-  claveDeLugar,
   esEstiloSubrayado,
   esquemaContenidoSubrayado,
   ordenarRango,
   type BorradorSubrayado,
-  type CapituloFavorito,
-  type CapituloSubrayado,
-  type Lugar,
+  type Capitulo,
+  type EstiloSubrayado,
   type Marcador,
   type Subrayado,
 } from '../models/biblia';
+import type { SubrayadoSituado } from '../models/guardado';
 
 export const TIPO_SUBRAYADO = 'bible_highlights';
 export const TIPO_MARCADOR = 'bible_bookmarks';
@@ -85,34 +86,32 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
     return { traduccionId, libro, capitulo, versiculoInicio, versiculoFin };
   }
 
-  function aSubrayado(registro: RegistroLocal): Subrayado | null {
-    const { metadatos } = registro;
+  /** Dónde está y de qué color. **Sin descifrar nada.** */
+  function situar(registro: RegistroLocal): SubrayadoSituado | null {
     const pasaje = pasajeDe(registro);
     if (pasaje === null) return null;
-
-    // Un estilo que esta versión no conoce **no descarta el subrayado**.
-    //
-    // El caso es real: si una versión posterior añade un color y la persona lo
-    // usa en su teléfono nuevo, el viejo recibiría ese subrayado al
-    // sincronizar. Descartarlo haría desaparecer de la pantalla algo que la
-    // persona marcó, sin aviso y sin forma de recuperarlo desde ahí. Se pinta
-    // con el estilo neutro, que es feo pero honesto: la marca sigue estando.
-    const estilo = esEstiloSubrayado(metadatos.highlight_style)
-      ? metadatos.highlight_style
-      : 'subrayado';
-
-    // Una nota que no abre no invalida el subrayado: el pasaje sigue marcado y
-    // eso es lo que la pantalla necesita para pintarlo. Perder el color por no
-    // poder leer un texto opcional sería el peor de los dos males.
-    const { texto: nota } = notaDe(registro);
-
+    const { highlight_style: guardado } = registro.metadatos;
     return {
       id: registro.id,
       ...pasaje,
-      estilo,
-      nota,
+      // Un estilo que esta versión no conoce **no descarta el subrayado**.
+      //
+      // El caso es real: si una versión posterior añade un color y la persona lo
+      // usa en su teléfono nuevo, el viejo recibiría ese subrayado al
+      // sincronizar. Descartarlo haría desaparecer de la pantalla algo que la
+      // persona marcó, sin aviso y sin forma de recuperarlo desde ahí. Se pinta
+      // con el estilo neutro, que es feo pero honesto: la marca sigue estando.
+      estilo: esEstiloSubrayado(guardado) ? guardado : 'subrayado',
       creadoEn: registro.creadoEn,
     };
+  }
+
+  function aSubrayado(registro: RegistroLocal): Subrayado | null {
+    const situado = situar(registro);
+    // Una nota que no abre no invalida el subrayado: el pasaje sigue marcado y
+    // eso es lo que la pantalla necesita para pintarlo. Perder el color por no
+    // poder leer un texto opcional sería el peor de los dos males.
+    return situado === null ? null : { ...situado, nota: notaDe(registro).texto };
   }
 
   function aMarcador(registro: RegistroLocal): Marcador | null {
@@ -151,21 +150,8 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
    * el presupuesto del Documento 14 para abrir contenido privado es 500 ms —
    * en un servidor, no en un teléfono.
    */
-  function esDelCapitulo(
-    registro: RegistroLocal,
-    parametros: {
-      readonly traduccionId: string;
-      readonly libro: string;
-      readonly capitulo: number;
-    },
-  ): boolean {
-    const { metadatos } = registro;
-    return (
-      metadatos.translation_id === parametros.traduccionId &&
-      metadatos.book_code === parametros.libro &&
-      metadatos.chapter_number === parametros.capitulo
-    );
-  }
+  const esDelCapitulo = ({ metadatos }: RegistroLocal, { libro, capitulo }: Capitulo): boolean =>
+    metadatos.book_code === libro && metadatos.chapter_number === capitulo;
 
   const leerSubrayados = (registros: readonly RegistroLocal[]): readonly Subrayado[] =>
     registros.map(aSubrayado).filter((s): s is Subrayado => s !== null);
@@ -180,88 +166,25 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
     b.creadoEn.localeCompare(a.creadoEn) || b.revisionRemota - a.revisionRemota;
 
   /**
-   * Subrayados de un capítulo, del más antiguo al más reciente.
+   * Subrayados de un capítulo, en cualquier traducción, del más antiguo al más reciente.
    *
    * En ese orden porque los solapados se pintan superpuestos y lo último que
    * marcó la persona debe quedar encima, igual que con dos rotuladores.
    *
    * Se filtra **antes** de descifrar, no después. Ver `esDelCapitulo`.
    */
-  async function delCapitulo(parametros: {
-    readonly traduccionId: string;
-    readonly libro: string;
-    readonly capitulo: number;
-  }): Promise<readonly Subrayado[]> {
+  async function delCapitulo(cual: Capitulo): Promise<readonly Subrayado[]> {
     const registros = (await almacen.listar(TIPO_SUBRAYADO)).filter((registro) =>
-      esDelCapitulo(registro, parametros),
+      esDelCapitulo(registro, cual),
     );
     return [...leerSubrayados(registros)].sort((a, b) => a.creadoEn.localeCompare(b.creadoEn));
   }
 
-  /** ¿Hay algo que repasar? Sin descifrar nada: se pregunta cada vez que se entra. */
-  async function haySubrayados(): Promise<boolean> {
-    return (await almacen.listar(TIPO_SUBRAYADO)).some((registro) => pasajeDe(registro) !== null);
-  }
-
-  /**
-   * Lo que se ha marcado, junto por capítulo. Primero, el último que se marcó.
-   *
-   * Se marca de versículo en versículo: tres seguidos son un pasaje, no tres. Se agrupa
-   * por la referencia en claro, y solo se descifra la página que se pide.
-   */
-  async function reunir<T>(parametros: {
-    readonly tipoEntidad: string;
-    readonly situar: (registro: RegistroLocal) => Lugar | null;
-    readonly leer: (lugar: Lugar, suyos: readonly RegistroLocal[]) => T;
-    readonly opciones: OpcionesPagina | undefined;
-  }): Promise<Pagina<T>> {
-    const { tipoEntidad, situar, leer, opciones } = parametros;
-    const capitulos = new Map<string, { readonly lugar: Lugar; readonly suyos: RegistroLocal[] }>();
-    for (const registro of [...(await almacen.listar(tipoEntidad))].sort(loUltimoPrimero)) {
-      const pasaje = situar(registro);
-      if (pasaje === null) continue;
-      const { traduccionId, libro, capitulo } = pasaje;
-      const lugar = { traduccionId, libro, capitulo };
-      const clave = claveDeLugar(lugar);
-      const grupo = capitulos.get(clave);
-      if (grupo === undefined) capitulos.set(clave, { lugar, suyos: [registro] });
-      else grupo.suyos.push(registro);
-    }
-
-    return paginarDescifrando({
-      registros: [...capitulos.values()],
-      leer: ({ lugar, suyos }) => leer(lugar, suyos),
-      ...(opciones === undefined ? {} : { opciones }),
-    });
-  }
-
-  /** Los capítulos con algo subrayado, para repasarlo. */
-  const porCapitulos = (opciones?: OpcionesPagina): Promise<Pagina<CapituloSubrayado>> =>
-    reunir({
-      tipoEntidad: TIPO_SUBRAYADO,
-      situar: pasajeDe,
-      leer: (lugar, suyos) => ({ ...lugar, subrayados: leerSubrayados(suyos) }),
-      opciones,
-    });
-
-  /** El versículo que guarda, o `null` si lo que guarda es un capítulo. */
-  const versiculoFavorito = (registro: RegistroLocal): number | null =>
-    aMarcador(registro)?.versiculo ?? null;
-
-  /** Los capítulos con algún versículo favorito. */
-  const favoritos = (opciones?: OpcionesPagina): Promise<Pagina<CapituloFavorito>> =>
-    reunir({
-      tipoEntidad: TIPO_MARCADOR,
-      situar: (registro) => (versiculoFavorito(registro) === null ? null : aMarcador(registro)),
-      leer: (lugar, suyos) => ({
-        ...lugar,
-        versiculos: suyos
-          .map(versiculoFavorito)
-          .filter((numero): numero is number => numero !== null)
-          .sort((a, b) => a - b),
-      }),
-      opciones,
-    });
+  /** Todos, para repasarlos. Sin descifrar nada: pueden ser miles. */
+  const subrayados = async (): Promise<readonly SubrayadoSituado[]> =>
+    (await almacen.listar(TIPO_SUBRAYADO))
+      .map(situar)
+      .filter((uno): uno is SubrayadoSituado => uno !== null);
 
   /**
    * El identificador de una marca nueva, derivado de lo que marca.
@@ -300,6 +223,7 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
     // capítulo y no los de la Biblia entera.
     const existente = (await delCapitulo(borrador)).find(
       (subrayado) =>
+        subrayado.traduccionId === borrador.traduccionId &&
         subrayado.versiculoInicio === rango.versiculoInicio &&
         subrayado.versiculoFin === rango.versiculoFin &&
         subrayado.estilo === borrador.estilo,
@@ -348,6 +272,21 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
     const subrayado = aSubrayado(registro);
     if (subrayado === null) throw new Error('El subrayado recién creado no se puede releer');
     return subrayado;
+  }
+
+  /**
+   * Cambia de color uno que ya está. Es el mismo subrayado: quitarlo y poner otro dejaría
+   * el primero en la papelera, y con él lo que se escribiera al marcarlo.
+   */
+  async function cambiarEstilo(id: string, estilo: EstiloSubrayado): Promise<void> {
+    const registro = await obtenerVigente(almacen, TIPO_SUBRAYADO, id);
+    if (registro === null) return;
+    await motor.registrarCambioLocal({
+      id,
+      tipoEntidad: TIPO_SUBRAYADO,
+      sobre: registro.sobre,
+      metadatos: { ...registro.metadatos, highlight_style: estilo },
+    });
   }
 
   /** Quita el subrayado. A la papelera, no de verdad: puede llevar una nota. */
@@ -431,10 +370,9 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
 
   return {
     delCapitulo,
-    haySubrayados,
-    porCapitulos,
-    favoritos,
+    subrayados,
     subrayar,
+    cambiarEstilo,
     quitarSubrayado,
     subrayado,
     marcadores,

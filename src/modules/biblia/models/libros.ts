@@ -21,3 +21,50 @@ export const LIBROS_COMUNES = Object.entries(CAPITULOS).map(([codigo, capitulos]
   nombre: codigo,
   capitulos,
 }));
+
+/**
+ * En qué parte de la Biblia va cada libro, como las reúne cualquier índice. Sesenta y seis
+ * seguidos no se buscan: se recorren.
+ */
+export const PARTES = {
+  ley: ['GEN', 'EXO', 'LEV', 'NUM', 'DEU'],
+  historia: [
+    ...['JOS', 'JDG', 'RUT', '1SA', '2SA', '1KI', '2KI', '1CH', '2CH', 'EZR', 'NEH', 'EST'],
+    'ACT',
+  ],
+  poesia: ['JOB', 'PSA', 'PRO', 'ECC', 'SNG'],
+  profetasMayores: ['ISA', 'JER', 'LAM', 'EZK', 'DAN'],
+  profetasMenores: [
+    ...['HOS', 'JOL', 'AMO', 'OBA', 'JON', 'MIC', 'NAM', 'HAB', 'ZEP', 'HAG', 'ZEC', 'MAL'],
+  ],
+  evangelios: ['MAT', 'MRK', 'LUK', 'JHN'],
+  cartasDePablo: [
+    ...['ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT'],
+    'PHM',
+  ],
+  otrasCartas: ['HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD'],
+  profecia: ['REV'],
+} as const;
+
+export type ParteDeLaBiblia = keyof typeof PARTES | 'otros';
+
+const PARTE_DE = new Map<string, ParteDeLaBiblia>(
+  (Object.keys(PARTES) as (keyof typeof PARTES)[]).flatMap((parte) =>
+    PARTES[parte].map((codigo) => [codigo, parte] as const),
+  ),
+);
+
+/** Los de un testamento, por partes. En el orden en que los trae la traducción. */
+export function porPartes<T extends { readonly codigo: string }>(
+  libros: readonly T[],
+): readonly { readonly parte: ParteDeLaBiblia; readonly libros: readonly T[] }[] {
+  const partes = new Map<ParteDeLaBiblia, T[]>();
+  for (const libro of libros) {
+    // Una traducción puede traer alguno que las demás no traen.
+    const parte = PARTE_DE.get(libro.codigo) ?? 'otros';
+    const suyos = partes.get(parte);
+    if (suyos === undefined) partes.set(parte, [libro]);
+    else suyos.push(libro);
+  }
+  return [...partes].map(([parte, suyos]) => ({ parte, libros: suyos }));
+}

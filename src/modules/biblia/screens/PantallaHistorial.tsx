@@ -23,8 +23,8 @@ export interface CapituloLeido {
   readonly id: string;
   /** «Rut 4». */
   readonly nombre: string;
-  /** El nombre de la traducción, cuando hay varias. */
-  readonly traduccion?: string | undefined;
+  /** Cuánto tiene y en qué traducción se leyó. Ya traducido. */
+  readonly detalle?: string | undefined;
   readonly alAbrir: () => void;
 }
 
@@ -58,6 +58,7 @@ export function PantallaHistorial({
   const base = {
     titulo: t('biblia.historial.titulo'),
     descripcion: t('biblia.historial.nota'),
+    conCandado: true,
     alVolver,
   };
 
@@ -101,12 +102,12 @@ export function PantallaHistorial({
         renderItem={({ item: { dia, capitulos } }) => (
           <Seccion titulo={nombreDelDia(dia)}>
             <GrupoFilas>
-              {capitulos.map(({ id, nombre, traduccion, alAbrir }) => (
+              {capitulos.map(({ id, nombre, detalle, alAbrir }) => (
                 <Fila
                   key={id}
                   icono="biblia"
                   titulo={nombre}
-                  {...(traduccion === undefined ? {} : { detalle: traduccion })}
+                  {...(detalle === undefined ? {} : { detalle })}
                   alPulsar={alAbrir}
                 />
               ))}

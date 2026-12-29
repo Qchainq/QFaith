@@ -6,6 +6,7 @@ import { useSincronizacion } from '@modules/sincronizacion/services/contextoSinc
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
 import type { Lugar } from '../models/biblia';
+import type { Lectura } from '../models/lecturas';
 import {
   crearRepositorioLecturas,
   type RepositorioLecturas,
@@ -56,17 +57,25 @@ export const useBorrarLecturas = () =>
   useCambiarLecturas<void>((repositorio) => repositorio.borrar());
 
 /**
- * Anota un capítulo cuando lleva un rato abierto. Si no sale, no se dice: nadie lo ha
- * pedido, y no hay nada que la persona tenga que hacer.
+ * Anota un capítulo cuando lleva un rato abierto, o al momento con lo que devuelve: quien
+ * lo da por leído ya ha dicho que lo leyó. Si no sale, no se dice: nadie lo ha pedido, y
+ * no hay nada que la persona tenga que hacer.
  */
-export function useAnotarLectura({ traduccionId, libro, capitulo }: Lugar, seLee: boolean): void {
-  const { mutate } = useCambiarLecturas<Lugar>((repositorio, lugar) => repositorio.anotar(lugar));
+export function useAnotarLectura(
+  { traduccionId, libro, capitulo }: Lugar,
+  /** Cuántos versículos tiene lo que se está viendo. Cero mientras no haya llegado. */
+  versiculos: number,
+): () => void {
+  const { mutate } = useCambiarLecturas<Omit<Lectura, 'leidaEn'>>((repositorio, leida) =>
+    repositorio.anotar(leida),
+  );
   useEffect(() => {
-    if (!seLee) return undefined;
+    if (versiculos === 0) return undefined;
     const espera = setTimeout(
-      () => mutate({ traduccionId, libro, capitulo }),
+      () => mutate({ traduccionId, libro, capitulo, versiculos }),
       LO_QUE_TARDA_EN_CONTAR,
     );
     return () => clearTimeout(espera);
-  }, [mutate, traduccionId, libro, capitulo, seLee]);
+  }, [mutate, traduccionId, libro, capitulo, versiculos]);
+  return () => mutate({ traduccionId, libro, capitulo, versiculos });
 }

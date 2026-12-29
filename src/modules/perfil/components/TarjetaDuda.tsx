@@ -39,6 +39,11 @@ function describir(
         nombre: t('perfil.tema.titulo'),
         leer: (valor) => t(`perfil.tema.${String(valor)}`),
       };
+    case 'font_scale':
+      return {
+        nombre: t('biblia.letra.titulo'),
+        leer: (valor) => t('biblia.letra.tamano', { porciento: Math.round(Number(valor) * 100) }),
+      };
     case 'auto_lock_seconds':
       return {
         nombre: t('perfil.bloqueo.espera'),

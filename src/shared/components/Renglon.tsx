@@ -53,8 +53,13 @@ export function Renglon({
         )}
       </View>
       {valor === undefined ? null : (
-        // Encoge antes que el título: es lo que se puede leer dentro.
-        <Texto nivel="nota" tono="secundario" style={{ flexShrink: 1, textAlign: 'right' }}>
+        // Encoge antes que el título: es lo que se puede leer dentro. Y nunca le quita más de
+        // la mitad: un correo largo lo dejaría en una letra por renglón.
+        <Texto
+          nivel="nota"
+          tono="secundario"
+          style={{ flexShrink: 1, maxWidth: '50%', textAlign: 'right' }}
+        >
           {valor}
         </Texto>
       )}

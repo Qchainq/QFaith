@@ -9,8 +9,9 @@ import type { Libro } from '../models/biblia';
 
 export interface PropsPantallaCapitulos {
   readonly libro: Libro;
-  /** Los que se guardaron con «Guardar dónde voy». */
-  readonly marcados: ReadonlySet<number>;
+  readonly leidos: ReadonlySet<number>;
+  /** El último que se abrió, si es de este libro. */
+  readonly actual?: number | undefined;
   /** Por dónde se iba en los capítulos. */
   readonly sitio?: Sitio;
   readonly alElegir: (capitulo: number) => void;
@@ -19,24 +20,28 @@ export interface PropsPantallaCapitulos {
 
 export function PantallaCapitulos({
   libro,
-  marcados,
+  leidos,
+  actual,
   sitio,
   alElegir,
   alVolver,
 }: PropsPantallaCapitulos) {
   const { t } = useTranslation();
+  const cuantos = t('biblia.capitulos.cuantos', { count: libro.capitulos });
   return (
     <PantallaBase
       titulo={libro.nombre}
-      descripcion={t('biblia.elegirCapitulo')}
+      // Sin ninguno leído, explicar cómo se ven no explicaría nada.
+      descripcion={leidos.size === 0 ? cuantos : `${cuantos} ${t('biblia.capitulos.leyenda')}`}
       alVolver={alVolver}
     >
       <RejillaNumeros
         hasta={libro.capitulos}
         etiqueta={(numero) =>
-          t(marcados.has(numero) ? 'biblia.capituloMarcado' : 'biblia.capitulo', { numero })
+          t(leidos.has(numero) ? 'biblia.capitulos.leido' : 'biblia.capitulos.uno', { numero })
         }
-        marcados={marcados}
+        hechos={leidos}
+        actual={actual}
         sitio={sitio}
         alElegir={alElegir}
       />

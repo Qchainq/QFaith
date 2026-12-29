@@ -338,9 +338,7 @@ describe('abrir un capítulo con subrayados', () => {
   it('repasarlos tampoco los descifra todos', async () => {
     const repositorio = await conSubrayados(3000);
 
-    const pagina = await anotar('repasar subrayados · 3000, primera página', () =>
-      repositorio.porCapitulos({ limite: 12 }),
-    );
+    const pagina = await anotar('repasar subrayados · 3000', () => repositorio.subrayados());
 
     // Descifrarlos todos costaba más de 370 ms aquí.
     expect(pagina.mediana).toBeLessThan(100);

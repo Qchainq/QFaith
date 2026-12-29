@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import type { Sitio } from '@shared/components/sitio';
 import { falloDeLoUltimo } from '@shared/errores/fallos';
 
@@ -22,6 +24,7 @@ export function HistorialContenedor({
   alAbrir,
   alVolver,
 }: PropsHistorialContenedor) {
+  const { t } = useTranslation();
   const consulta = useLecturas();
   const borrar = useBorrarLecturas();
 
@@ -29,13 +32,20 @@ export function HistorialContenedor({
     <PantallaHistorial
       dias={lecturasPorDia(consulta.data ?? []).map(({ dia, lecturas }) => ({
         dia,
-        capitulos: lecturas.map(({ leidaEn: _, ...lugar }) => ({
+        capitulos: lecturas.map(({ leidaEn: _, versiculos, ...lugar }) => ({
           id: claveDeLugar(lugar),
           nombre: nombreDe(lugar),
-          traduccion:
-            traducciones.length > 1
-              ? traducciones.find(({ id }) => id === lugar.traduccionId)?.nombre
-              : undefined,
+          detalle:
+            [
+              versiculos === undefined
+                ? undefined
+                : t('biblia.historial.versiculos', { count: versiculos }),
+              traducciones.length > 1
+                ? traducciones.find(({ id }) => id === lugar.traduccionId)?.nombre
+                : undefined,
+            ]
+              .filter((dato) => dato !== undefined)
+              .join(' · ') || undefined,
           alAbrir: () => alAbrir(lugar),
         })),
       }))}

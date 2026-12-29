@@ -565,46 +565,18 @@
       "pasaje": "Pasaje"
     },
     "buscar": "Buscar en la Biblia",
-    "buscarQue": "Juan 3:16, una palabra, una nota…",
-    "elegirTraduccion": "Elige una traducción",
-    "elegirCapitulo": "Elige un capítulo",
+    "buscarQue": "Juan 3:16, una palabra, una nota",
     "sinTraducciones": "Todavía no hay traducciones disponibles.",
     "cargandoLibros": "Abriendo la Biblia…",
     "cargandoCapitulo": "Cargando el capítulo…",
     "sinConexion": "Este capítulo no está descargado y ahora no hay conexión.",
-    "sinCapitulo": "Esta traducción no tiene este capítulo. Puedes elegir otra en la lista de libros.",
+    "sinCapitulo": "Esta traducción no tiene este capítulo. Puedes elegir otra en «Aa».",
     "librosSinConexion": "Para ver los libros hace falta conexión, y ahora no hay.",
-    "capitulo": "Capítulo {{numero}}",
-    "capituloMarcado": "Capítulo {{numero}}, con marcador",
     "capituloAnterior": "Capítulo anterior",
     "capituloSiguiente": "Capítulo siguiente",
-    "volverALibros": "Ver los libros",
     "antiguoTestamento": "Antiguo Testamento",
     "nuevoTestamento": "Nuevo Testamento",
-    "misNotas": "Mis notas",
-    "campoNota": "Tu nota sobre este pasaje",
-    "guardarNota": "Guardar nota",
-    "eliminarNota": "Eliminar nota",
-    "sinNotas": "Todavía no has escrito nada sobre este capítulo.",
-    "notaPrivada": "Tus notas se cifran. El texto bíblico no es tuyo y no se guarda con ellas.",
-    "notas": {
-      "ninguna": "Cuando escribas una nota sobre un capítulo, aparecerá aquí.",
-      "ilegibles_one": "Hay {{count}} nota que este dispositivo no puede abrir.",
-      "ilegibles_other": "Hay {{count}} notas que este dispositivo no puede abrir.",
-      "leer": "Leer el pasaje",
-      "yaNoEsta": "Esta nota ya no está. Si la eliminaste hace poco, sigue en la papelera."
-    },
-    "favoritos": {
-      "titulo": "Tus versículos favoritos",
-      "ninguno": "Toca un versículo mientras lees y márcalo como favorito. Aparecerá aquí.",
-      "favorito": "Favorito",
-      "anadir": "Añadir a favoritos",
-      "quitar": "Quitar de favoritos"
-    },
-    "subrayados": {
-      "titulo": "Lo que has subrayado",
-      "ninguno": "Cuando subrayes un pasaje, aparecerá aquí."
-    },
+    "misNotas": "Tus notas",
     "compartir": {
       "copiar": "Copiar",
       "copiado": "Copiado",
@@ -614,28 +586,28 @@
     },
     "historial": {
       "titulo": "Últimas lecturas",
-      "nota": "Se guardan cifradas, y solo en este teléfono.",
+      "nota": "Se guardan solo en este teléfono",
       "ninguna": "Cuando leas un capítulo, aparecerá aquí.",
       "hoy": "Hoy",
       "ayer": "Ayer",
       "borrar": "Borrar las últimas lecturas",
       "preguntaBorrar": "¿Borrar las últimas lecturas? Tus notas, tus favoritos y lo que has subrayado se quedan.",
-      "borrarSi": "Sí, borrarlas"
+      "borrarSi": "Sí, borrarlas",
+      "versiculos_one": "{{count}} versículo",
+      "versiculos_other": "{{count}} versículos"
     },
     "comparar": {
       "comparar": "Comparar",
       "sinTexto": "Falta el texto de alguna traducción. Puede que ahora no haya conexión.",
       "sinVersiculo": "Esta traducción no tiene este versículo, o le da otro número.",
-      "verMas": "Ver más traducciones"
+      "verMas": "Ver más traducciones",
+      "enOtras": "Comparar con otras traducciones"
     },
     "errores": {
       "notaVacia": "Escribe la nota antes de guardarla."
     },
     "descarga": {
       "descargar": "Descargar para leer sin conexión",
-      "descargarNota": "Son unos pocos megas. Puedes quitarla cuando quieras.",
-      "entera": "Descargada",
-      "enteraNota": "Se lee también sin conexión.",
       "enMarcha": "Descargando…",
       "enMarchaNota": "Puedes seguir usando la aplicación.",
       "esperaWifi": "Esperando a que haya wifi",
@@ -657,24 +629,20 @@
       "noPermitida": "Esta traducción solo se puede leer con conexión.",
       "retirada": "Quien publica «{{nombre}}» ya no permite tenerla descargada, y la hemos quitado de este teléfono. Tus notas y lo que has subrayado siguen aquí.",
       "entendido": "Entendido",
-      "soloLasDescargadas": "Sin conexión solo aparecen las que tienes en este teléfono."
+      "soloLasDescargadas": "Sin conexión solo aparecen las que tienes en este teléfono.",
+      "quitarSi": "Sí, quitarla"
     },
     "marcas": {
       "quitarSubrayado": "Quitar el subrayado: {{estilo}}",
-      "marcar": "Guardar dónde voy",
-      "quitarMarcador": "Quitar el marcador",
-      "marcadores": "Dónde lo dejé",
-      "sinTexto": "Para ver el texto de los versículos hace falta conexión. Lo que has señalado sigue aquí.",
-      "otrosVersiculos_one": "Y {{count}} versículo más",
-      "otrosVersiculos_other": "Y {{count}} versículos más",
       "estilos": {
         "amarillo": "Amarillo",
         "verde": "Verde",
         "azul": "Azul",
-        "rosa": "Rosa",
-        "naranja": "Naranja",
+        "rosa": "Lila",
+        "naranja": "Coral",
         "subrayado": "Solo subrayado"
-      }
+      },
+      "letraDeLaRaya": "S"
     },
     "delDia": {
       "titulo": "Versículo del día",
@@ -751,6 +719,89 @@
       "3JN": "3 Juan",
       "JUD": "Judas",
       "REV": "Apocalipsis"
+    },
+    "testamentos": "Testamento",
+    "seguirLeyendo": "Seguir leyendo",
+    "partes": {
+      "ley": "Ley",
+      "historia": "Historia",
+      "poesia": "Poesía y sabiduría",
+      "profetasMayores": "Profetas mayores",
+      "profetasMenores": "Profetas menores",
+      "evangelios": "Evangelios",
+      "cartasDePablo": "Cartas de Pablo",
+      "otrasCartas": "Otras cartas",
+      "profecia": "Profecía",
+      "otros": "Otros libros"
+    },
+    "capitulos": {
+      "cuantos_one": "{{count}} capítulo.",
+      "cuantos_other": "{{count}} capítulos.",
+      "leyenda": "Con una marca, los que ya leíste.",
+      "uno": "Capítulo {{numero}}",
+      "leido": "Capítulo {{numero}}, leído"
+    },
+    "lectura": {
+      "tocar": "Tócalo para subrayarlo, guardarlo o escribir una nota",
+      "marcar": "Marcar como leído",
+      "leido": "Leído",
+      "quitarLeido": "Leído. Tócalo para quitar la marca",
+      "verCapitulos": "Elegir otro capítulo"
+    },
+    "letra": {
+      "titulo": "Cómo lees",
+      "tamano": "Letra al {{porciento}} %",
+      "muestra": "Aa"
+    },
+    "guardar": {
+      "guardar": "Guardar",
+      "guardado": "Guardado",
+      "poner": "Guardar en favoritos",
+      "quitar": "Quitar de favoritos"
+    },
+    "nota": {
+      "titulo": "Nota",
+      "campo": "Escribe lo que te dice este pasaje",
+      "soloTu": "Solo la lees tú",
+      "eliminar": "Eliminar nota",
+      "escribir": "Escribir una nota",
+      "abrir": "Abrir tu nota",
+      "conNota": "Con una nota tuya",
+      "delCapitulo": "Nota del capítulo",
+      "ilegible": "Hay una nota que este dispositivo no puede abrir.",
+      "yaNoEsta": "Esta nota ya no está. Si la eliminaste hace poco, sigue en la papelera."
+    },
+    "guardado": {
+      "titulo": "Lo que guardas",
+      "pasajes_one": "{{count}} pasaje",
+      "pasajes_other": "{{count}} pasajes",
+      "filtros": {
+        "todo": "Todo",
+        "favoritos": "Favoritos",
+        "subrayados": "Subrayados",
+        "notas": "Notas"
+      },
+      "vacio": {
+        "todo": "Toca un versículo mientras lees. Lo que guardes, subrayes o escribas se junta aquí.",
+        "favoritos": "Toca un versículo mientras lees y elige «Guardar». Aparecerá aquí.",
+        "subrayados": "Cuando subrayes un pasaje, aparecerá aquí.",
+        "notas": "Cuando escribas una nota sobre un pasaje, aparecerá aquí."
+      },
+      "sinTexto": "Para ver el texto de los versículos hace falta conexión. Lo que guardaste sigue aquí.",
+      "otrosVersiculos_one": "Y {{count}} versículo más",
+      "otrosVersiculos_other": "Y {{count}} versículos más"
+    },
+    "traducciones": {
+      "titulo": "Traducciones",
+      "una": "Traducción",
+      "cambiar": "{{nombre}}. Cambiar de traducción",
+      "enElTelefono": "En tu teléfono",
+      "paraDescargar": "Para descargar",
+      "conConexion": "Solo con conexión",
+      "enUso": "En uso, funciona sin conexión",
+      "enUsoConConexion": "En uso, necesita conexión",
+      "sinConexion": "Funciona sin conexión",
+      "seConserva": "Al cambiar de traducción se conservan tus favoritos, subrayados y notas."
     }
   },
   "biblioteca": {

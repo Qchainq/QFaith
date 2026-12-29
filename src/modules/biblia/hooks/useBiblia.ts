@@ -4,7 +4,7 @@
 // mucho tiempo porque es público e inmutable; las notas se releen en cuanto
 // cambian, como en cualquier otro módulo.
 import {
-  useInfiniteQuery,
+  keepPreviousData,
   useMutation,
   useQueries,
   useQuery,
@@ -20,11 +20,12 @@ import { crearClienteRest } from '@shared/services/supabase/rest';
 
 import {
   claveDeLugar,
-  versiculosMarcados,
   type BorradorNota,
   type BorradorSubrayado,
+  type EstiloSubrayado,
+  type Libro,
   type Lugar,
-  type Subrayado,
+  type NotaBiblica,
   type Versiculo,
 } from '../models/biblia';
 import { crearRepositorioBiblia, type RepositorioBiblia } from '../repositories/repositorioBiblia';
@@ -62,14 +63,6 @@ const TEXTO_PUBLICO = {
   gcTime: Infinity,
 };
 
-/** Los versículos que se pueden repasar juntos. */
-export type Senalado = 'favoritos' | 'subrayados';
-
-export interface CapituloSenalado extends Lugar {
-  readonly versiculos: readonly number[];
-  readonly subrayados: readonly Subrayado[];
-}
-
 export const clavesConsulta = {
   traducciones: () => ['biblia', 'traducciones'] as const,
   libros: (traduccionId: string) => ['biblia', 'libros', traduccionId] as const,
@@ -81,14 +74,13 @@ export const clavesConsulta = {
     ['biblia', usuarioId, 'traer', ...(ids === undefined ? [] : [ids])] as const,
   notas: (usuarioId: string, libro: string, capitulo: number) =>
     ['biblia', usuarioId, 'notas', libro, capitulo] as const,
-  subrayados: (usuarioId: string, traduccionId: string, libro: string, capitulo: number) =>
-    ['biblia', usuarioId, 'subrayados', traduccionId, libro, capitulo] as const,
-  hayNotas: (usuarioId: string) => ['biblia', usuarioId, 'notas', 'hay'] as const,
+  subrayados: (usuarioId: string, libro: string, capitulo: number) =>
+    ['biblia', usuarioId, 'subrayados', libro, capitulo] as const,
+  /** Dónde están, sin lo que dicen. */
+  todosLosSubrayados: (usuarioId: string) => ['biblia', usuarioId, 'subrayados', 'todos'] as const,
   todasLasNotas: (usuarioId: string) => ['biblia', usuarioId, 'notas', 'todas'] as const,
-  haySubrayados: (usuarioId: string) => ['biblia', usuarioId, 'subrayados', 'hay'] as const,
-  /** Cuelga de lo que se invalida al subrayar, o al poner un marcador. */
-  senalados: (usuarioId: string, cuales: Senalado) =>
-    ['biblia', usuarioId, cuales === 'favoritos' ? 'marcadores' : cuales, 'todos'] as const,
+  notasAbiertas: (usuarioId: string, ids: readonly string[]) =>
+    ['biblia', usuarioId, 'notas', 'abiertas', ids] as const,
   marcadores: (usuarioId: string) => ['biblia', usuarioId, 'marcadores'] as const,
   /** El texto de una descargada, listo para buscar en él. */
   preparada: (usuarioId: string, traduccionId: string) =>
@@ -151,14 +143,25 @@ export function useTraducciones() {
   });
 }
 
+const consultaDeLibros = (fuentes: FuentesDelTexto, traduccionId: string) => ({
+  queryKey: clavesConsulta.libros(traduccionId),
+  queryFn: () => listarLibros(fuentes, traduccionId),
+  ...TEXTO_PUBLICO,
+});
+
 export function useLibros(traduccionId: string | null) {
   const fuentes = useFuentesDelTexto();
   return useQuery({
-    queryKey: clavesConsulta.libros(traduccionId ?? ''),
-    queryFn: () => listarLibros(fuentes, traduccionId ?? ''),
+    ...consultaDeLibros(fuentes, traduccionId ?? ''),
     enabled: traduccionId !== null,
-    ...TEXTO_PUBLICO,
   });
+}
+
+/** Los de una que no es la que se lee: para bajarla hay que saber qué trae. */
+export function useTraerLibros(): (traduccionId: string) => Promise<readonly Libro[]> {
+  const fuentes = useFuentesDelTexto();
+  const cliente = useQueryClient();
+  return (traduccionId) => cliente.fetchQuery(consultaDeLibros(fuentes, traduccionId));
 }
 
 const consultaDeCapitulo = (fuentes: FuentesDelTexto, lugar: Lugar) => ({
@@ -223,27 +226,28 @@ export function useNotasDelCapitulo(libro: string | null, capitulo: number) {
   });
 }
 
-export function useHayNotas() {
+/** Dónde hay notas en toda la Biblia, sin abrir ninguna. */
+export function useNotasSituadas() {
   const repositorio = useRepositorioNotas();
   const { usuarioId } = useSincronizacion();
-
   return useQuery({
-    queryKey: clavesConsulta.hayNotas(usuarioId),
-    queryFn: () => repositorio.hay(),
+    queryKey: clavesConsulta.todasLasNotas(usuarioId),
+    queryFn: () => repositorio.situadas(),
   });
 }
 
-/** Las notas de toda la Biblia, de la última que se tocó a la primera. */
-export function useNotas() {
+/** Lo que dicen unas notas. La que este teléfono no puede abrir está, y vale `null`. */
+export function useNotasAbiertas(ids: readonly string[]): ReadonlyMap<string, NotaBiblica | null> {
   const repositorio = useRepositorioNotas();
   const { usuarioId } = useSincronizacion();
-
-  return useInfiniteQuery({
-    queryKey: clavesConsulta.todasLasNotas(usuarioId),
-    initialPageParam: 0,
-    queryFn: ({ pageParam }) => repositorio.listar({ desde: pageParam }),
-    getNextPageParam: (ultima) => ultima.siguiente,
+  const { data } = useQuery({
+    queryKey: clavesConsulta.notasAbiertas(usuarioId, ids),
+    queryFn: async () =>
+      new Map(await Promise.all(ids.map(async (id) => [id, await repositorio.nota(id)] as const))),
+    // Al pedir más, las que ya se leían no se van.
+    placeholderData: keepPreviousData,
   });
+  return data ?? new Map<string, NotaBiblica | null>();
 }
 
 export function useGuardarNota() {
@@ -291,64 +295,23 @@ export function useRepositorioMarcas(): RepositorioMarcasBiblicas {
   );
 }
 
-export function useSubrayadosDelCapitulo(
-  traduccionId: string | null,
-  libro: string | null,
-  capitulo: number,
-) {
+export function useSubrayadosDelCapitulo(libro: string, capitulo: number) {
   const repositorio = useRepositorioMarcas();
   const { usuarioId } = useSincronizacion();
 
   return useQuery({
-    queryKey: clavesConsulta.subrayados(usuarioId, traduccionId ?? '', libro ?? '', capitulo),
-    queryFn: () =>
-      repositorio.delCapitulo({
-        traduccionId: traduccionId ?? '',
-        libro: libro ?? '',
-        capitulo,
-      }),
-    enabled: traduccionId !== null && libro !== null,
+    queryKey: clavesConsulta.subrayados(usuarioId, libro, capitulo),
+    queryFn: () => repositorio.delCapitulo({ libro, capitulo }),
   });
 }
 
-export function useHaySubrayados() {
+/** Dónde hay algo subrayado en toda la Biblia. */
+export function useSubrayadosSituados() {
   const repositorio = useRepositorioMarcas();
   const { usuarioId } = useSincronizacion();
-
   return useQuery({
-    queryKey: clavesConsulta.haySubrayados(usuarioId),
-    queryFn: () => repositorio.haySubrayados(),
-  });
-}
-
-/** Cada capítulo pide su texto: con menos por página, se piden menos a la vez. */
-const CAPITULOS_POR_PAGINA = 12;
-
-export function useCapitulosSenalados(cuales: Senalado) {
-  const repositorio = useRepositorioMarcas();
-  const { usuarioId } = useSincronizacion();
-
-  return useInfiniteQuery({
-    queryKey: clavesConsulta.senalados(usuarioId, cuales),
-    initialPageParam: 0,
-    queryFn: async ({
-      pageParam,
-    }): Promise<{ elementos: readonly CapituloSenalado[]; siguiente: number | null }> => {
-      const opciones = { desde: pageParam, limite: CAPITULOS_POR_PAGINA };
-      if (cuales === 'favoritos') {
-        const { elementos, siguiente } = await repositorio.favoritos(opciones);
-        return { elementos: elementos.map((uno) => ({ ...uno, subrayados: [] })), siguiente };
-      }
-      const { elementos, siguiente } = await repositorio.porCapitulos(opciones);
-      return {
-        elementos: elementos.map((uno) => ({
-          ...uno,
-          versiculos: versiculosMarcados(uno.subrayados),
-        })),
-        siguiente,
-      };
-    },
-    getNextPageParam: (ultima) => ultima.siguiente,
+    queryKey: clavesConsulta.todosLosSubrayados(usuarioId),
+    queryFn: () => repositorio.subrayados(),
   });
 }
 
@@ -365,14 +328,31 @@ export function useSubrayar() {
   });
 }
 
+export function useCambiarEstilo() {
+  const repositorio = useRepositorioMarcas();
+  const { usuarioId } = useSincronizacion();
+  const cliente = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, estilo }: { readonly id: string; readonly estilo: EstiloSubrayado }) =>
+      repositorio.cambiarEstilo(id, estilo),
+    onSuccess: () => {
+      void cliente.invalidateQueries({ queryKey: ['biblia', usuarioId, 'subrayados'] });
+    },
+  });
+}
+
 export function useQuitarSubrayado() {
   const repositorio = useRepositorioMarcas();
   const { usuarioId } = useSincronizacion();
   const cliente = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => repositorio.quitarSubrayado(id),
-    onSuccess: () => {
+    /** Varios si lo mismo se marcó en más de una traducción. */
+    mutationFn: async (ids: readonly string[]) => {
+      for (const id of ids) await repositorio.quitarSubrayado(id);
+    },
+    onSettled: () => {
       void cliente.invalidateQueries({ queryKey: ['biblia', usuarioId, 'subrayados'] });
     },
   });
@@ -412,8 +392,11 @@ export function useQuitarMarcador() {
   const cliente = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => repositorio.quitarMarcador(id),
-    onSuccess: () => {
+    /** Varios si lo mismo se marcó en más de una traducción. */
+    mutationFn: async (ids: readonly string[]) => {
+      for (const id of ids) await repositorio.quitarMarcador(id);
+    },
+    onSettled: () => {
       void cliente.invalidateQueries({ queryKey: clavesConsulta.marcadores(usuarioId) });
     },
   });

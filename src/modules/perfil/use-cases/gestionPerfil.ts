@@ -40,6 +40,7 @@ import {
   DIAS_DE_GRACIA,
   esquemaPerfil,
   IDIOMAS,
+  LETRAS_AL_LEER,
   TEMAS,
   type Ajustes,
   type BorradorPerfil,
@@ -67,6 +68,13 @@ function errorValidacion(claveMensaje: string): ErrorApp {
 const minutoValido = (valor: number, porDefecto: number): number =>
   Number.isFinite(valor) && valor >= 0 && valor < MINUTOS_POR_DIA ? Math.trunc(valor) : porDefecto;
 
+/** La más parecida de las que se ofrecen: una que no esté no se podría volver a elegir. */
+const letraValida = (valor: number): number =>
+  LETRAS_AL_LEER.reduce<number>(
+    (mejor, una) => (Math.abs(una - valor) < Math.abs(mejor - valor) ? una : mejor),
+    1,
+  );
+
 const esIdioma = (valor: string): valor is Idioma => (IDIOMAS as readonly string[]).includes(valor);
 const esTema = (valor: string): valor is Tema => (TEMAS as readonly string[]).includes(valor);
 
@@ -89,6 +97,7 @@ export function aPerfil(fila: FilaPerfil): Perfil {
 export function aAjustes(fila: FilaAjustes): Ajustes {
   return {
     tema: esTema(fila.theme) ? fila.theme : 'system',
+    letraAlLeer: letraValida(Number(fila.font_scale)),
     notificaciones: fila.notifications_enabled,
     analitica: fila.analytics_enabled,
     bloqueoBiometrico: fila.biometric_lock_enabled,
@@ -197,6 +206,7 @@ export async function guardarPerfil(
 
 export interface CambioAjustes {
   readonly tema?: Tema;
+  readonly letraAlLeer?: number;
   readonly notificaciones?: boolean;
   readonly analitica?: boolean;
   readonly bloqueoBiometrico?: boolean;
@@ -241,6 +251,7 @@ export async function guardarAjustes(
 
   const cuerpo: Record<string, string | number | boolean> = {};
   if (cambio.tema !== undefined) cuerpo.theme = cambio.tema;
+  if (cambio.letraAlLeer !== undefined) cuerpo.font_scale = letraValida(cambio.letraAlLeer);
   if (cambio.notificaciones !== undefined) cuerpo.notifications_enabled = cambio.notificaciones;
   if (cambio.analitica !== undefined) cuerpo.analytics_enabled = cambio.analitica;
   if (cambio.bloqueoBiometrico !== undefined) {

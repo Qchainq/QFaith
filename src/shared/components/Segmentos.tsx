@@ -6,7 +6,7 @@ import { Pulsable } from '@shared/components/Pulsable';
 import { Relleno } from '@shared/components/Relleno';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
-import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
+import { AREA_TACTIL_MINIMA, type NombreBoton } from '@shared/theme/tokens';
 
 /** Comparten una línea: con la letra más grande del sistema no cabrían. */
 const LETRA_MAXIMA = 1.3;
@@ -17,6 +17,8 @@ export interface PropsSegmentos<T> {
   readonly opciones: readonly Opcion<T>[];
   readonly valor: T;
   readonly alElegir: (valor: T) => void;
+  /** Sin decirlo, el de los botones de la pantalla. */
+  readonly color?: NombreBoton;
 }
 
 export function Segmentos<T extends string>({
@@ -24,6 +26,7 @@ export function Segmentos<T extends string>({
   opciones,
   valor,
   alElegir,
+  color,
 }: PropsSegmentos<T>) {
   const { colores, boton, enLaCabecera, espaciado, radios } = useTema();
   return (
@@ -62,7 +65,7 @@ export function Segmentos<T extends string>({
                 : {}),
             }}
           >
-            {elegida && !enLaCabecera ? <Relleno color={boton} /> : null}
+            {elegida && !enLaCabecera ? <Relleno color={color ?? boton} /> : null}
             <Texto
               nivel="etiqueta"
               tono="secundario"

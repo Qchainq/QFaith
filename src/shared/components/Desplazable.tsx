@@ -9,7 +9,13 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  ScrollView,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import { CabeceraQueSeVa } from '@shared/components/CabeceraQueSeVa';
 import { useHuecos } from '@shared/components/huecos';
@@ -37,9 +43,11 @@ export const ContextoTraerALaVista = createContext<((marco: Marco) => void) | nu
 export function Tramo({
   children,
   style,
+  alColocar,
 }: {
   readonly children: ReactNode;
   readonly style?: StyleProp<ViewStyle>;
+  readonly alColocar?: (evento: LayoutChangeEvent) => void;
 }) {
   const traer = useContext(ContextoTraerALaVista);
   const aqui = useRef(0);
@@ -51,8 +59,9 @@ export function Tramo({
     <ContextoTraerALaVista value={desdeAqui}>
       <View
         style={style}
-        onLayout={({ nativeEvent }) => {
-          aqui.current = nativeEvent.layout.y;
+        onLayout={(evento) => {
+          aqui.current = evento.nativeEvent.layout.y;
+          alColocar?.(evento);
         }}
       >
         {children}
@@ -60,6 +69,9 @@ export function Tramo({
     </ContextoTraerALaVista>
   );
 }
+
+/** Lo que puede tardar en encogerse el sitio, por algo que sube desde abajo. */
+const MIENTRAS_SE_COLOCA_MS = 600;
 
 export interface PropsDesplazable {
   readonly children: ReactNode;
@@ -81,9 +93,12 @@ export function Desplazable({ children, separacion = 'md', ref, sitio }: PropsDe
 
   const alto = useRef(0);
   const bajado = useRef(0);
+  const pedido = useRef<{ readonly marco: Marco; readonly en: number } | null>(null);
   const margen = tema.espaciado.md;
   const traerALaVista = useCallback(
-    ({ y, height }: Marco): void => {
+    (marco: Marco): void => {
+      const { y, height } = marco;
+      if (pedido.current?.marco !== marco) pedido.current = { marco, en: Date.now() };
       // Lo de abajo lo tapa la barra de pestañas.
       const seVe = alto.current - reservado;
       // Si no cabe entero, manda el principio: es lo que dice qué se está mirando.
@@ -103,6 +118,10 @@ export function Desplazable({ children, separacion = 'md', ref, sitio }: PropsDe
         showsVerticalScrollIndicator={false}
         onLayout={({ nativeEvent }) => {
           alto.current = nativeEvent.layout.height;
+          // Lo que se acaba de tocar abre algo abajo, y puede quedar justo detrás.
+          if (pedido.current !== null && Date.now() - pedido.current.en < MIENTRAS_SE_COLOCA_MS) {
+            traerALaVista(pedido.current.marco);
+          }
           volver.alMedir(nativeEvent.layout.height);
         }}
         onContentSizeChange={(_ancho, total) => volver.alCrecer(total)}

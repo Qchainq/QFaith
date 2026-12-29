@@ -7,7 +7,6 @@ import type { AlmacenLocal } from '@shared/database/tipos';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido } from '@shared/services/crypto/tipos';
 
-import type { Lugar } from '../models/biblia';
 import { conLectura, esquemaLecturas, type Lectura } from '../models/lecturas';
 
 export const TIPO_LECTURAS = 'bible_history';
@@ -39,9 +38,9 @@ export function crearRepositorioLecturas(dependencias: DependenciasLecturas) {
     }
   }
 
-  async function anotar(lugar: Lugar): Promise<void> {
+  async function anotar(leida: Omit<Lectura, 'leidaEn'>): Promise<void> {
     const leidaEn = new Date().toISOString();
-    const lecturas = conLectura(await listar(), lugar, leidaEn);
+    const lecturas = conLectura(await listar(), leida, leidaEn);
     await almacen.guardarDescargas([
       {
         tipo: TIPO_LECTURAS,

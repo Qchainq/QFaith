@@ -1,54 +1,29 @@
-// La portada de la Biblia: buscar en ella, lo que se tiene en ella, y elegir traducción
-// y libro. Pantalla pura.
-import type { ReactNode } from 'react';
+// La portada de la Biblia: seguir por donde se iba, lo que se guarda en ella, y los libros.
+// Pantalla pura.
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { Boton } from '@shared/components/Boton';
-import { Cargando } from '@shared/components/Cargando';
 import { Desplazable } from '@shared/components/Desplazable';
 import { EntradaDeBusqueda } from '@shared/components/EntradaDeBusqueda';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
-import { Fila } from '@shared/components/Fila';
-import { GrupoFilas } from '@shared/components/GrupoFilas';
-import type { NombreIcono } from '@shared/components/Icono';
 import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Pulsable } from '@shared/components/Pulsable';
+import { Relleno } from '@shared/components/Relleno';
 import { Seccion } from '@shared/components/Seccion';
-import { Superficie } from '@shared/components/Superficie';
+import { Segmentos } from '@shared/components/Segmentos';
 import { Texto } from '@shared/components/Texto';
 import type { Sitio } from '@shared/components/sitio';
 import type { CargaFallida } from '@shared/errores/fallos';
 import { useTema } from '@shared/theme/ProveedorTema';
+import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
-import {
-  DescargaDeTraduccion,
-  type PropsDescargaDeTraduccion,
-} from '../components/DescargaDeTraduccion';
-import type { Libro, Traduccion } from '../models/biblia';
-
-/** Un capítulo que se guardó para seguir leyendo por él. */
-export interface LoDejado {
-  readonly id: string;
-  /** «Rut 4». */
-  readonly nombre: string;
-  /** El nombre de la traducción, cuando hay varias y aún no se ha elegido. */
-  readonly traduccion?: string | undefined;
-  readonly alAbrir: () => void;
-}
-
-/** Una de las listas de lo que se ha ido señalando o escribiendo. */
-export interface LoGuardado {
-  readonly id: string;
-  readonly icono: NombreIcono;
-  /** Ya traducido. */
-  readonly titulo: string;
-  readonly alAbrir: () => void;
-}
+import type { Libro } from '../models/biblia';
+import { porPartes } from '../models/libros';
 
 /** Una traducción que ya no se puede tener en el teléfono. */
 export interface Retirada {
@@ -58,225 +33,274 @@ export interface Retirada {
 }
 
 export interface PropsPantallaLibros {
-  /** Está en el teléfono: ni espera a la red ni desaparece sin ella. */
-  readonly dejados: readonly LoDejado[];
-  readonly sinDejados?: CargaFallida | null;
-  /** Solo las que tienen algo. */
-  readonly guardado: readonly LoGuardado[];
+  /** El nombre de la que se está leyendo. `null` si no hay ninguna, o aún no se sabe. */
+  readonly traduccion: string | null;
+  readonly alVerTraducciones: () => void;
+  readonly alVerHistorial: () => void;
   readonly alBuscar?: (() => void) | undefined;
+  /** Por dónde se iba. `null` si no se ha leído nada. */
+  readonly seguir: { readonly nombre: string; readonly alAbrir: () => void } | null;
+  /** Cuántos pasajes tiene guardados. */
+  readonly guardados: number;
+  readonly alVerLoGuardado: () => void;
+  /** Lo suyo que no se ha podido leer. */
+  readonly sinLoMio?: CargaFallida | null;
+  readonly retiradas: readonly Retirada[];
+  readonly libros: readonly Libro[];
+  readonly testamento: Libro['testamento'];
+  readonly alElegirTestamento: (testamento: Libro['testamento']) => void;
+  readonly alAbrirLibro: (libro: Libro) => void;
   /** Por dónde se iba en la lista. */
   readonly sitio?: Sitio;
-  readonly traducciones: readonly Traduccion[];
-  /** Las que se pueden leer sin conexión. */
-  readonly enElTelefono: ReadonlySet<string>;
-  /** No se han podido traer las demás: solo están las del teléfono. */
-  readonly faltanTraducciones?: CargaFallida | null;
-  readonly retiradas: readonly Retirada[];
-  readonly traduccionActiva: Traduccion | null;
-  /** Tener la traducción activa en el teléfono. `null` si su licencia no lo permite. */
-  readonly descarga: PropsDescargaDeTraduccion | null;
-  /** Pedirla o quitarla no ha salido. Clave de i18n. */
-  readonly falloAlDescargar?: string | null;
-  readonly libros: readonly Libro[];
   readonly cargando?: boolean;
   readonly error?: boolean;
-  readonly alElegirTraduccion: (traduccion: Traduccion) => void;
-  readonly alCambiarTraduccion: () => void;
-  readonly alAbrirLibro: (libro: Libro) => void;
   readonly alReintentar?: () => void;
 }
 
+/** Lo que pide el nombre de un libro para leerse entero. */
+const ANCHO_DE_LIBRO = 102;
+const MAXIMO_DE_COLUMNAS = 6;
+/** Los más largos van con la letra de un pie: partidos en dos se leen peor. */
+const NOMBRE_LARGO = 13;
+
 export function PantallaLibros({
-  dejados,
-  sinDejados = null,
-  guardado,
+  traduccion,
+  alVerTraducciones,
+  alVerHistorial,
   alBuscar,
-  traducciones,
-  enElTelefono,
-  faltanTraducciones = null,
+  seguir,
+  guardados,
+  alVerLoGuardado,
+  sinLoMio = null,
   retiradas,
-  traduccionActiva,
-  descarga,
-  falloAlDescargar = null,
   libros,
+  testamento,
+  alElegirTestamento,
+  alAbrirLibro,
+  sitio,
   cargando = false,
   error = false,
-  sitio,
-  alElegirTraduccion,
-  alCambiarTraduccion,
-  alAbrirLibro,
   alReintentar,
 }: PropsPantallaLibros) {
   const { t } = useTranslation();
-  const tema = useTema();
+  const { espaciado } = useTema();
+  const base = {
+    titulo: t('biblia.titulo'),
+    botones: [
+      {
+        icono: 'historial' as const,
+        etiqueta: t('biblia.historial.titulo'),
+        alPulsar: alVerHistorial,
+      },
+    ],
+    ...(traduccion === null
+      ? {}
+      : {
+          selector: {
+            etiqueta: traduccion,
+            nombre: t('biblia.traducciones.cambiar', { nombre: traduccion }),
+            alPulsar: alVerTraducciones,
+          },
+        }),
+    ...(alBuscar === undefined
+      ? {}
+      : {
+          bajoElTitulo: (
+            <EntradaDeBusqueda
+              nombre={t('biblia.buscar')}
+              donde={t('biblia.buscarQue')}
+              alPulsar={alBuscar}
+            />
+          ),
+        }),
+  };
 
-  // A «Dónde lo dejé» se entra con la traducción ya puesta: tiene que haber cómo
-  // elegir otra.
-  const salida =
-    traduccionActiva !== null && traducciones.length > 1 ? { alVolver: alCambiarTraduccion } : {};
-  const loDejado =
-    dejados.length === 0 && sinDejados === null ? null : (
-      <Seccion titulo={t('biblia.marcas.marcadores')}>
-        <AvisoDeCarga carga={sinDejados} />
-        {dejados.length === 0 ? null : (
-          <GrupoFilas>
-            {dejados.map(({ id, nombre, traduccion, alAbrir }) => (
-              <Fila
-                key={id}
-                icono="memorial"
-                titulo={nombre}
-                {...(traduccion === undefined ? {} : { detalle: traduccion })}
-                alPulsar={alAbrir}
-              />
-            ))}
-          </GrupoFilas>
-        )}
-      </Seccion>
-    );
-  const loMio =
-    alBuscar === undefined &&
-    loDejado === null &&
-    guardado.length === 0 &&
-    descarga === null &&
-    retiradas.length === 0 ? null : (
-      <View style={{ gap: tema.espaciado.lg }}>
-        {alBuscar === undefined ? null : (
-          <EntradaDeBusqueda
-            nombre={t('biblia.buscar')}
-            donde={t('biblia.buscarQue')}
-            alPulsar={alBuscar}
+  const avisos = retiradas.map(({ id, nombre, alEnterarse }) => (
+    <Aviso key={id} texto={t('biblia.descarga.retirada', { nombre })}>
+      <Boton variante="texto" etiqueta={t('biblia.descarga.entendido')} onPress={alEnterarse} />
+    </Aviso>
+  ));
+  const tarjetas =
+    seguir === null && guardados === 0 ? null : (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaciado.sm }}>
+        {seguir === null ? null : (
+          <Tarjeta
+            rotulo={t('biblia.seguirLeyendo')}
+            valor={seguir.nombre}
+            destacada
+            alPulsar={seguir.alAbrir}
           />
         )}
-        {retiradas.map(({ id, nombre, alEnterarse }) => (
-          <Aviso key={id} texto={t('biblia.descarga.retirada', { nombre })}>
-            <Boton
-              variante="texto"
-              etiqueta={t('biblia.descarga.entendido')}
-              onPress={alEnterarse}
-            />
-          </Aviso>
-        ))}
-        {loDejado}
-        {guardado.length === 0 && descarga === null ? null : (
-          <GrupoFilas>
-            {guardado.map(({ id, icono, titulo, alAbrir }) => (
-              <Fila key={id} icono={icono} titulo={titulo} alPulsar={alAbrir} />
-            ))}
-            {descarga === null ? null : (
-              // Otra traducción, o esta ya entera, es otra pregunta: la que estuviera
-              // abierta no vale.
-              <DescargaDeTraduccion
-                key={`${traduccionActiva?.id}:${descarga.situacion.nombre === 'entera'}`}
-                {...descarga}
-              />
-            )}
-          </GrupoFilas>
+        {guardados === 0 ? null : (
+          <Tarjeta
+            rotulo={t('biblia.guardado.titulo')}
+            valor={t('biblia.guardado.pasajes', { count: guardados })}
+            alPulsar={alVerLoGuardado}
+          />
         )}
-        {falloAlDescargar === null ? null : <Aviso clase="error" texto={t(falloAlDescargar)} />}
       </View>
     );
-  /** Lo suyo va primero, y lo demás debajo. */
-  const debajoDeLoMio = (resto: ReactNode): ReactNode =>
-    loMio === null ? (
-      resto
-    ) : (
-      <Desplazable separacion="lg">
-        {loMio}
-        {resto}
-      </Desplazable>
-    );
+  // Lo suyo está en el teléfono: ni espera a la red ni desaparece sin ella.
+  const loMio = (
+    <>
+      {avisos}
+      <AvisoDeCarga carga={sinLoMio} />
+      {tarjetas}
+    </>
+  );
 
-  if (cargando) {
-    const mensaje = t('biblia.cargandoLibros');
-    if (loMio === null) {
-      return <PantallaBase titulo={t('biblia.titulo')} mensajeCargando={mensaje} {...salida} />;
-    }
+  if (cargando) return <PantallaBase {...base} mensajeCargando={t('biblia.cargandoLibros')} />;
+  if (error || libros.length === 0) {
     return (
-      <PantallaBase titulo={t('biblia.titulo')} {...salida}>
-        {debajoDeLoMio(<Cargando mensaje={mensaje} />)}
-      </PantallaBase>
-    );
-  }
-
-  if (error) {
-    return (
-      <PantallaBase titulo={t('biblia.titulo')} {...salida}>
-        {debajoDeLoMio(
-          <ErrorDePantalla
-            mensaje={t('biblia.librosSinConexion')}
-            {...(alReintentar === undefined ? {} : { alReintentar })}
-          />,
-        )}
-      </PantallaBase>
-    );
-  }
-
-  if (traduccionActiva === null) {
-    return (
-      <PantallaBase titulo={t('biblia.titulo')}>
-        {debajoDeLoMio(
-          traducciones.length === 0 ? (
-            <EstadoVacio icono="biblia" mensaje={t('biblia.sinTraducciones')} />
+      <PantallaBase {...base}>
+        <Desplazable>
+          {loMio}
+          {error ? (
+            <ErrorDePantalla
+              mensaje={t('biblia.librosSinConexion')}
+              {...(alReintentar === undefined ? {} : { alReintentar })}
+            />
           ) : (
-            <Seccion titulo={t('biblia.elegirTraduccion')}>
-              <GrupoFilas>
-                {traducciones.map((traduccion) => (
-                  <Fila
-                    key={traduccion.id}
-                    icono="biblia"
-                    titulo={traduccion.nombre}
-                    {...(enElTelefono.has(traduccion.id)
-                      ? { detalle: t('biblia.descarga.entera') }
-                      : {})}
-                    alPulsar={() => alElegirTraduccion(traduccion)}
-                  />
-                ))}
-              </GrupoFilas>
-              <AvisoDeCarga carga={faltanTraducciones} />
-            </Seccion>
-          ),
-        )}
+            <EstadoVacio icono="biblia" mensaje={t('biblia.sinTraducciones')} />
+          )}
+        </Desplazable>
       </PantallaBase>
     );
   }
 
+  const deLosDos = new Set(libros.map((libro) => libro.testamento)).size === 2;
   return (
-    <PantallaBase titulo={traduccionActiva.nombre} {...salida}>
+    <PantallaBase {...base}>
       <Lista
-        data={libros}
+        data={porPartes(
+          deLosDos ? libros.filter((libro) => libro.testamento === testamento) : libros,
+        )}
         sitio={sitio}
+        separacion="ml"
+        keyExtractor={({ parte }) => parte}
         alPrincipio={
-          loMio === null ? null : <View style={{ marginBottom: tema.espaciado.lg }}>{loMio}</View>
+          <View style={{ gap: espaciado.sm + espaciado.xs }}>
+            {loMio}
+            {deLosDos ? (
+              <Segmentos
+                nombre={t('biblia.testamentos')}
+                opciones={[
+                  { valor: 'antiguo', etiqueta: t('biblia.antiguoTestamento') },
+                  { valor: 'nuevo', etiqueta: t('biblia.nuevoTestamento') },
+                ]}
+                valor={testamento}
+                color="marino"
+                alElegir={alElegirTestamento}
+              />
+            ) : null}
+          </View>
         }
-        // Dos columnas: son sesenta y seis, y su nombre cabe de sobra en media.
-        numColumns={2}
-        columnWrapperStyle={{ gap: tema.espaciado.sm }}
-        separacion="sm"
-        keyExtractor={(libro) => libro.codigo}
-        renderItem={({ item, index }) => (
-          <>
-            <Pulsable
-              accessibilityLabel={item.nombre}
-              onPress={() => alAbrirLibro(item)}
-              estilo={{ flex: 1 }}
-              estiloInterior={{ flexGrow: 1 }}
-            >
-              {/* Con la letra grande un nombre largo ocupa dos líneas, y su pareja crece
-                  con él. */}
-              <Superficie relleno="md" separacion="xs" estilo={{ flexGrow: 1 }}>
-                <Texto nivel="subtitulo">{item.nombre}</Texto>
-                <Texto nivel="pie" tono="secundario">
-                  {item.testamento === 'nuevo'
-                    ? t('biblia.nuevoTestamento')
-                    : t('biblia.antiguoTestamento')}
-                </Texto>
-              </Superficie>
-            </Pulsable>
-            {/* El último sin pareja no se estira a todo lo ancho. */}
-            {index === libros.length - 1 && index % 2 === 0 ? <View style={{ flex: 1 }} /> : null}
-          </>
+        renderItem={({ item: { parte, libros: suyos } }) => (
+          <Seccion titulo={t(`biblia.partes.${parte}`)}>
+            <Rejilla libros={suyos} alAbrir={alAbrirLibro} />
+          </Seccion>
         )}
       />
     </PantallaBase>
+  );
+}
+
+function Tarjeta({
+  rotulo,
+  valor,
+  destacada = false,
+  alPulsar,
+}: {
+  readonly rotulo: string;
+  readonly valor: string;
+  readonly destacada?: boolean;
+  readonly alPulsar: () => void;
+}) {
+  const { colores, espaciado, radios } = useTema();
+  const { fondo, color } = destacada
+    ? { fondo: undefined, color: colores.botones.azul.texto }
+    : colores.tintes.dorado;
+  return (
+    <Pulsable
+      onPress={alPulsar}
+      accessibilityLabel={`${rotulo}: ${valor}`}
+      estilo={{ flexGrow: 1, flexBasis: 140 }}
+      estiloInterior={{
+        flexGrow: 1,
+        minHeight: 68,
+        justifyContent: 'center',
+        gap: 1,
+        paddingHorizontal: espaciado.md - 1,
+        paddingVertical: espaciado.sm + 1,
+        borderRadius: radios.lg - 4,
+        backgroundColor: fondo,
+        boxShadow: colores.fichaSombra,
+      }}
+    >
+      {destacada ? <Relleno color="azul" radio={radios.lg - 4} /> : null}
+      <Texto nivel="pie" style={{ color }}>
+        {rotulo}
+      </Texto>
+      <Texto nivel="subtitulo" serif style={{ color, fontSize: 20, lineHeight: 26 }}>
+        {valor}
+      </Texto>
+    </Pulsable>
+  );
+}
+
+function Rejilla({
+  libros,
+  alAbrir,
+}: {
+  readonly libros: readonly Libro[];
+  readonly alAbrir: (libro: Libro) => void;
+}) {
+  const { colores, espaciado, radios } = useTema();
+  const { width, fontScale } = useWindowDimensions();
+  // Con la letra grande caben menos por fila. En una tableta, más.
+  const columnas = Math.min(
+    MAXIMO_DE_COLUMNAS,
+    Math.max(1, Math.floor((width - 2 * espaciado.ml) / (ANCHO_DE_LIBRO * fontScale))),
+  );
+  const filas = Array.from({ length: Math.ceil(libros.length / columnas) }, (_, fila) =>
+    libros.slice(fila * columnas, (fila + 1) * columnas),
+  );
+  return (
+    <View style={{ gap: espaciado.sm }}>
+      {filas.map((fila) => (
+        <View key={fila[0]?.codigo} style={{ flexDirection: 'row', gap: espaciado.sm }}>
+          {fila.map((libro) => (
+            <Pulsable
+              key={libro.codigo}
+              onPress={() => alAbrir(libro)}
+              accessibilityLabel={libro.nombre}
+              estilo={{ flex: 1 }}
+              estiloInterior={{
+                minHeight: AREA_TACTIL_MINIMA,
+                justifyContent: 'center',
+                paddingHorizontal: espaciado.xs + 2,
+                borderRadius: radios.completo,
+                backgroundColor: colores.fondoElevado,
+                boxShadow: colores.fichaSombra,
+              }}
+            >
+              <Texto
+                nivel={libro.nombre.length > NOMBRE_LARGO ? 'pie' : 'etiqueta'}
+                numberOfLines={2}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={{ textAlign: 'center', fontWeight: '600' }}
+              >
+                {libro.nombre}
+              </Texto>
+            </Pulsable>
+          ))}
+          {/* Los últimos no se estiran a todo lo ancho. */}
+          {Array.from({ length: columnas - fila.length }, (_, hueco) => (
+            <View key={hueco} style={{ flex: 1 }} />
+          ))}
+        </View>
+      ))}
+    </View>
   );
 }

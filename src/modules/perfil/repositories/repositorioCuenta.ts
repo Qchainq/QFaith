@@ -43,6 +43,7 @@ export const PERFIL_DE_PARTIDA: Omit<FilaPerfil, 'id'> = {
 /** Los ajustes de quien no ha elegido nada. Los mismos valores que pone la base. */
 export const AJUSTES_DE_PARTIDA: Omit<FilaAjustes, 'user_id'> = {
   theme: 'system',
+  font_scale: 1,
   notifications_enabled: true,
   // Privacidad por defecto (Documento 5).
   analytics_enabled: false,

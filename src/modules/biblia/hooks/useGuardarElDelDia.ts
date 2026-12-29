@@ -33,14 +33,15 @@ export function useGuardarElDelDia(versiculo: VersiculoDelDia | null): GuardarEl
   const suyos = (marcadores ?? []).filter(
     (marcador) =>
       versiculo !== null &&
-      marcador.traduccionId === versiculo.lugar.traduccionId &&
       marcador.libro === versiculo.lugar.libro &&
       marcador.capitulo === versiculo.lugar.capitulo &&
       marcador.versiculo !== null &&
       numeros.includes(marcador.versiculo),
   );
+  // En cualquier traducción: es el versículo lo que se guarda.
+  const yaEstan = new Set(suyos.map((marcador) => marcador.versiculo));
   const guardado =
-    marcadores === undefined || versiculo === null ? null : suyos.length === numeros.length;
+    marcadores === undefined || versiculo === null ? null : yaEstan.size === numeros.length;
 
   const cambio = useMutation({
     mutationFn: async (poner: boolean) => {
@@ -50,6 +51,7 @@ export function useGuardarElDelDia(versiculo: VersiculoDelDia | null): GuardarEl
         return;
       }
       for (const numero of numeros) {
+        if (yaEstan.has(numero)) continue;
         await repositorio.marcar({ ...versiculo.lugar, versiculo: numero });
       }
     },

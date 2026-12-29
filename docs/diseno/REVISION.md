@@ -47,8 +47,15 @@ sigue tal cual.
 | 4.4 | Una petición con mucho texto no cabe en la cabecera | Si es larga, va en su tarjeta |
 | 4.5 | No sale hasta cuándo se comparte, ni dónde está ya compartida, ni el aviso si el texto nombra a alguien | Se conservan |
 | 5.1 | Tres columnas no dan para «Lamentaciones» ni «1 Tesalonicenses», y en inglés menos | La letra se ajusta y, si no, dos columnas |
-| 5.3 | Lo ya leído solo se distingue por el color | También lleva una marca, y se dice en voz alta |
+| 5.2 | Dice que al cambiar de traducción se conservan favoritos y subrayados, y no era verdad: cada uno solo se veía donde se hizo | Ahora sí: se ven en todas |
+| 5.2 | No dice cómo quitar una descargada, cómo va la descarga ni qué pasa con las que su licencia no deja descargar | Papelera con pregunta, barra con lo que falta y grupo «Solo con conexión» |
+| 5.3 | Lo ya leído solo se distingue por el color, y de noche no es «azul claro» | También lleva una marca, el texto habla de ella y se dice en voz alta |
+| 5.4 | «Aa» no explica qué abre | Cinco tamaños de letra, que se guardan con la cuenta, y la traducción |
 | 5.4 y 5.5 | La misma pantalla con dos cabeceras distintas | Una sola |
+| 5.5 | Comparar un versículo en otras traducciones, que ya existía, no aparece | Quinta acción, solo si hay con cuál comparar |
+| 5.5 | «Guardar» y «Nota» no se ven después en el texto | Un marcador y un lápiz en el margen, sin mover la lectura |
+| 5.7 | Un pasaje sin conexión se quedaría sin texto | Se dice, y la referencia y la nota siguen ahí |
+| 5.8 | «6 versículos» no se podía saber sin volver a pedir el capítulo | Se apunta al leerlo |
 | 6.1 | La estrella dorada sobre blanco no se distingue lo suficiente | Lleva contorno |
 | 7.1 | El camino tiene siete pasos fijos, y hay planes de más y de menos días | Enseña los de alrededor del día en que se va |
 | 7.3 | «Te avisaremos» de planes nuevos, y ese aviso no existe | No se promete |

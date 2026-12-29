@@ -20,9 +20,12 @@ import { BotonesDeCabecera, type BotonDeCabecera } from '@shared/components/Boto
 import { Boton } from '@shared/components/Boton';
 import { AIRE_ARRIBA, Cabecera, type AlPulsarTitulo } from '@shared/components/Cabecera';
 import { CapaEncima, type Encima } from '@shared/components/CapaEncima';
+import { Ficha } from '@shared/components/Ficha';
 import { Cargando } from '@shared/components/Cargando';
+import { Icono } from '@shared/components/Icono';
 import { ContextoHuecos, type Huecos } from '@shared/components/huecos';
 import { MenuDeCabecera, type AccionDeMenu } from '@shared/components/MenuDeCabecera';
+import { Pulsable } from '@shared/components/Pulsable';
 import { PreguntaDeSalida } from '@shared/components/PreguntaDeSalida';
 import { Texto } from '@shared/components/Texto';
 import { useAtras } from '@shared/navigation/atras';
@@ -51,7 +54,7 @@ export interface Guardar {
 
 export interface PropsPantallaBase {
   readonly titulo: string;
-  /** El título se puede tocar para ver otra cosa: el mes de un calendario. */
+  /** El título se puede tocar para ver otra cosa: el mes, o el capítulo que se lee. */
   readonly alPulsarTitulo?: AlPulsarTitulo;
   readonly forma?: FormaDePantalla;
   readonly descripcion?: string;
@@ -91,6 +94,13 @@ export interface PropsPantallaBase {
   readonly alDescartar?: () => void;
   /** Lo que se hace desde esta pantalla, arriba a la derecha. */
   readonly botones?: readonly BotonDeCabecera[];
+  /** En cuál de varias cosas se está, y cómo cambiar a otra: la traducción de la Biblia. */
+  readonly selector?: {
+    /** Ya traducidas por quien llama. */
+    readonly etiqueta: string;
+    readonly nombre: string;
+    readonly alPulsar: () => void;
+  };
   /** Lo que se hace de vez en cuando, detrás de un «…». */
   readonly menu?: readonly AccionDeMenu[];
   /** En un formulario, en vez de los botones. */
@@ -136,6 +146,7 @@ export function PantallaBase({
   sinGuardar = false,
   alDescartar,
   botones: aLaVista = [],
+  selector,
   menu = [],
   guardar,
   enMedio,
@@ -231,6 +242,8 @@ export function PantallaBase({
   const tapada = pendiente !== null || encima !== null || conMenu;
   const fondo = enHoja ? colores.hoja : colores.fondo;
 
+  // En las del título en medio, lo que piden los de la derecha se deja también a la izquierda.
+  const anchoDeLado = AREA_TACTIL_MINIMA * Math.max(1, botones.length);
   const alCerrar: BotonDeCabecera[] =
     volver === null
       ? []
@@ -243,13 +256,23 @@ export function PantallaBase({
           },
         ];
   const fila =
-    alCerrar.length + botones.length === 0 && enMedio === undefined ? undefined : (
+    alCerrar.length + botones.length === 0 &&
+    enMedio === undefined &&
+    selector === undefined ? undefined : (
       <View style={[styles.fila, { gap: espaciado.sm }]}>
         <BotonesDeCabecera botones={alCerrar} />
         {deColor && enMedio !== undefined ? <View style={styles.ancho}>{enMedio}</View> : null}
-        {botones.length === 0 ? null : (
-          <View style={styles.alFinal}>
+        {botones.length === 0 && selector === undefined ? null : (
+          <View style={[styles.alFinal, { gap: espaciado.sm }]}>
             <BotonesDeCabecera botones={botones} />
+            {selector === undefined ? null : (
+              <Ficha
+                despliega
+                etiqueta={selector.etiqueta}
+                nombre={selector.nombre}
+                alPulsar={selector.alPulsar}
+              />
+            )}
           </View>
         )}
       </View>
@@ -293,12 +316,30 @@ export function PantallaBase({
           </>
         ) : (
           <View style={[styles.fila, { gap: espaciado.sm }]}>
-            <View style={styles.lado}>
+            <View style={[styles.lado, { minWidth: anchoDeLado }]}>
               <BotonesDeCabecera botones={alCerrar} />
             </View>
             <View style={styles.medio}>
               {enMedio !== undefined ? (
                 enMedio
+              ) : alPulsarTitulo !== undefined ? (
+                <Pulsable
+                  onPress={alPulsarTitulo.alPulsar}
+                  accessibilityLabel={titulo}
+                  accessibilityHint={alPulsarTitulo.pista}
+                  accessibilityState={{ expanded: alPulsarTitulo.abierto }}
+                  estiloInterior={{
+                    minHeight: AREA_TACTIL_MINIMA,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: espaciado.xs + 2,
+                  }}
+                >
+                  <Texto nivel="subtitulo" serif numberOfLines={2} style={styles.encoge}>
+                    {titulo}
+                  </Texto>
+                  <Icono nombre="desplegar" color={colores.textoPrincipal} tamano={16} />
+                </Pulsable>
               ) : (
                 <Texto
                   nivel="boton"
@@ -310,7 +351,7 @@ export function PantallaBase({
                 </Texto>
               )}
             </View>
-            <View style={[styles.lado, styles.derecha]}>
+            <View style={[styles.lado, styles.derecha, { minWidth: anchoDeLado }]}>
               {guardar === undefined ? (
                 <BotonesDeCabecera botones={botones} />
               ) : (
@@ -411,6 +452,20 @@ export function PantallaBase({
               }}
             />
           )}
+          {pie === undefined ? null : (
+            // Lo mismo por abajo: lo que se lee no se corta a media línea.
+            <LinearGradient
+              colors={[`${fondo}00`, fondo]}
+              style={{
+                position: 'absolute',
+                bottom: 0,
+                height: espaciado.ml,
+                left: 0,
+                right: 0,
+                pointerEvents: 'none',
+              }}
+            />
+          )}
         </View>
 
         {pie === undefined ? null : (
@@ -504,11 +559,12 @@ const styles = StyleSheet.create({
   contenedor: { flex: 1 },
   fila: { flexDirection: 'row', alignItems: 'center', pointerEvents: 'box-none' },
   // Aunque no haya flecha, los de la derecha se quedan en su esquina.
-  alFinal: { marginLeft: 'auto' },
+  alFinal: { marginLeft: 'auto', flexShrink: 1, flexDirection: 'row' },
   ancho: { flex: 1 },
   // Los dos lados miden lo mismo: así el título queda en medio de verdad.
-  lado: { flexGrow: 1, flexBasis: 0, alignItems: 'flex-start', minWidth: AREA_TACTIL_MINIMA },
+  lado: { flexGrow: 1, flexBasis: 0, alignItems: 'flex-start' },
   derecha: { alignItems: 'flex-end' },
+  encoge: { flexShrink: 1 },
   medio: { flexShrink: 1, alignItems: 'center' },
   centrado: { textAlign: 'center' },
   cuerpo: { flex: 1 },
