@@ -2,7 +2,7 @@
 // enlazado.
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { ScrollView } from 'react-native';
 
@@ -14,14 +14,16 @@ import { bloquear, inicializarCuenta } from '@shared/services/keys/servicioClave
 import { guardarAjustesBloqueo } from '@shared/services/seguridad/ajustesBloqueo';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { simularBotonAtras } from '@shared/testing/botonAtras';
+import { colocar } from '@shared/testing/desplazamiento';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { fingirHoy } from '@shared/testing/fingirHoy';
 import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { Arranque } from '../Arranque';
+import { abrir, crear, enInicio, escribir, estaEn, irA, pulsar } from './laAppEntera';
 
-const { biblia, busqueda, diario, inicio, memorial, oracion, salida, sermones } = es;
+const { biblia, busqueda, comun, diario, inicio, memorial, oracion, planes, salida, sermones } = es;
 const mockUsuario = { id: 'usuario-1', correo: 'ana@ejemplo.invalid' };
 
 jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
@@ -106,15 +108,6 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-const enInicio = () => screen.findByRole('button', { name: inicio.buscar });
-const pulsar = async (nombre: string | RegExp): Promise<void> => {
-  const uno = (await screen.findAllByRole('button', { name: nombre })).at(-1)!;
-  await act(async () => void fireEvent.press(uno));
-};
-const escribir = async (etiqueta: string, texto: string): Promise<void> => {
-  const campo = await screen.findByLabelText(etiqueta);
-  await act(async () => void fireEvent.changeText(campo, texto));
-};
 const buscar = async (texto: string): Promise<void> => {
   await pulsar(inicio.buscar);
   await escribir(busqueda.campo, texto);
@@ -126,14 +119,12 @@ const deVuelta = async (texto: string): Promise<void> => {
 };
 
 async function crearEntrada(titulo: string): Promise<void> {
-  await pulsar('Diario espiritual');
-  await pulsar(diario.nueva);
+  await crear('diario');
   await escribir(diario.campoTitulo, titulo);
   await escribir(diario.campoCuerpo, 'Junto al río');
-  await pulsar('Guardar');
-  await screen.findByText(titulo);
-  await pulsar('Volver');
+  await pulsar(comun.guardar);
   await enInicio();
+  await esperarQueSeVaya(() => screen.queryByLabelText(diario.campoTitulo));
 }
 
 it('se edita lo encontrado y se vuelve a la búsqueda, que ya lo sabe', async () => {
@@ -141,7 +132,7 @@ it('se edita lo encontrado y se vuelve a la búsqueda, que ya lo sabe', async ()
   await buscar('rio');
   await pulsar('Paseo');
   await escribir(diario.campoTitulo, 'Paseo largo');
-  await pulsar('Guardar');
+  await pulsar(comun.guardar);
 
   await deVuelta('rio');
   expect(await screen.findByRole('button', { name: 'Paseo largo' })).toBeTruthy();
@@ -149,26 +140,26 @@ it('se edita lo encontrado y se vuelve a la búsqueda, que ya lo sabe', async ()
 
   // Y lo que se borra deja de salir.
   await pulsar('Paseo largo');
-  await pulsar('Eliminar');
+  await pulsar(diario.eliminar);
   await deVuelta('rio');
   expect(await screen.findByText(busqueda.nada)).toBeTruthy();
-  await pulsar('Volver');
+  await pulsar(comun.volver);
   await enInicio();
 });
 
 it('desde el diario se busca, se abre lo encontrado y se deshace el camino', async () => {
   await crearEntrada('Paseo');
-  await pulsar('Diario espiritual');
+  await abrir('diario');
   await pulsar(diario.buscar);
   await escribir(busqueda.campo, 'rio');
   await pulsar('Paseo');
   expect((await screen.findByLabelText(diario.campoTitulo)).props.value).toBe('Paseo');
 
-  await pulsar('Volver');
+  await pulsar(comun.cerrar);
   await deVuelta('rio');
-  await pulsar('Volver');
+  await pulsar(comun.volver);
   expect(await screen.findByRole('button', { name: diario.calendario.titulo })).toBeTruthy();
-  await pulsar('Volver');
+  await pulsar(comun.volver);
   await enInicio();
 });
 
@@ -177,79 +168,73 @@ it('con algo escrito se pregunta antes de volver, y se vuelve una sola vez', asy
   await buscar('rio');
   await pulsar('Paseo');
   await escribir(diario.campoTitulo, 'Paseo largo');
-  await pulsar('Volver');
+  await pulsar(comun.cerrar);
   await pulsar(salida.seguir);
   expect(screen.getByLabelText(diario.campoTitulo).props.value).toBe('Paseo largo');
-  await pulsar('Volver');
+  await pulsar(comun.cerrar);
   await pulsar(salida.salir);
 
   await deVuelta('rio');
   expect(await screen.findByRole('button', { name: 'Paseo' })).toBeTruthy();
   // Lo que se abra luego por su sitio ya no viene de aquí.
-  await pulsar('Volver');
+  await pulsar(comun.volver);
   await enInicio();
-  await pulsar('Diario espiritual');
+  await abrir('diario');
   await pulsar('Paseo');
-  await pulsar('Volver');
-  expect(await screen.findByRole('button', { name: diario.nueva })).toBeTruthy();
+  await screen.findByLabelText(diario.campoTitulo);
+  await pulsar(comun.cerrar);
+  expect(await screen.findByRole('button', { name: diario.calendario.titulo })).toBeTruthy();
 });
 
 it('una petición se abre en su pestaña, y con el botón del teléfono se vuelve a buscar', async () => {
-  await pulsar(/^Oración/);
-  await pulsar(oracion.nueva);
+  await crear('peticion');
   await escribir(oracion.campoTitulo, 'Por el río');
-  await pulsar('Guardar');
-  await screen.findByText('Por el río');
-  await pulsar(/^Inicio/);
+  await pulsar(comun.guardar);
+  await estaEn('inicio');
 
   await buscar('rio');
   await pulsar('Por el río');
-  await screen.findByLabelText(oracion.campoTitulo);
+  await screen.findByRole('button', { name: oracion.marcarRespondida });
   await atras.pulsar();
   await deVuelta('rio');
   expect(atras.salirDeLaAplicacion).not.toHaveBeenCalled();
 
   // La pestaña sigue en su lista, y desde ella no se vuelve a la búsqueda.
-  await pulsar(/^Oración/);
-  await pulsar(/^Por el río/);
-  await pulsar('Volver');
-  expect(await screen.findByRole('button', { name: oracion.nueva })).toBeTruthy();
+  await irA('oracion');
+  await pulsar('Por el río');
+  await screen.findByRole('button', { name: oracion.marcarRespondida });
+  await pulsar(comun.volver);
+  await estaEn('oracion');
 });
 
 it.each([
   {
     que: 'un recuerdo',
-    crear: async () => {
-      await pulsar(/^Memorial/);
-      await pulsar(memorial.nuevo);
+    alta: async () => {
+      await crear('recuerdo');
       await escribir(memorial.campoTitulo, 'Aquel río');
       await escribir(memorial.campoRelato, 'En verano');
-      await pulsar('Guardar');
-      await screen.findByText('Aquel río');
     },
-    abrir: 'Aquel río',
+    abre: 'Aquel río',
     campo: memorial.campoTitulo,
   },
   {
     que: 'una nota de sermón',
-    crear: async () => {
-      await pulsar(/^Sermones/);
-      await pulsar(sermones.nuevaNota);
+    alta: async () => {
+      await crear('sermon');
       await escribir(sermones.campoTexto, 'Como un río');
-      await pulsar('Guardar');
-      await screen.findByText('Como un río');
     },
-    abrir: es.contenido.tipos.sermon_notes,
+    abre: es.contenido.tipos.sermon_notes,
     campo: sermones.campoTexto,
   },
-])('$que se abre, y al cerrarlo se vuelve', async ({ crear, abrir, campo }) => {
-  await crear();
-  await pulsar('Volver');
+])('$que se abre, y al cerrarlo se vuelve', async ({ alta, abre, campo }) => {
+  await alta();
+  await pulsar(comun.guardar);
   await enInicio();
   await buscar('rio');
-  await pulsar(abrir);
+  await pulsar(abre);
   expect(await screen.findByLabelText(campo)).toBeTruthy();
-  await pulsar('Volver');
+  await pulsar(comun.cerrar);
   await deVuelta('rio');
 });
 
@@ -259,10 +244,7 @@ function seAbrePorElVersiculo(): void {
   screen
     .UNSAFE_getAllByType(ScrollView)
     .forEach(({ instance }) => jest.spyOn(instance, 'scrollTo').mockImplementation(bajar));
-  const colocar = (texto: RegExp, y: number) =>
-    fireEvent(screen.getByText(texto), 'layout', { nativeEvent: { layout: { y } } });
-  colocar(/^16.*Versículo de prueba/, 900);
-  colocar(/El de antes/, 40);
+  colocar('Versículo de prueba.', 900, 40);
   expect(bajar).toHaveBeenCalledTimes(1);
 }
 
@@ -276,12 +258,15 @@ describe('un pasaje', () => {
   it('se lee en su pestaña, y al volver se está otra vez buscando', async () => {
     seAbrePorElVersiculo();
 
-    await pulsar('Volver');
+    await pulsar(comun.volver);
     await deVuelta('juan 3:16');
   });
 
-  it('si se pide ir a los libros, se va a los libros', async () => {
-    await pulsar(biblia.volverALibros);
+  it('si se sigue por otro capítulo, ya no se vuelve a buscar', async () => {
+    await pulsar('Juan 3');
+    await pulsar(biblia.capitulos.uno.replace('{{numero}}', '2'));
+    await pulsar(comun.volver);
+    await pulsar(comun.volver);
     expect(await screen.findByRole('button', { name: 'Juan' })).toBeTruthy();
     await act(async () => new Promise((seguir) => setTimeout(seguir, 50)));
     expect(screen.queryByLabelText(busqueda.campo)).toBeNull();
@@ -301,14 +286,15 @@ it('el versículo del día se lee en la Biblia, y al volver se está en Inicio',
   fingirHoy(`${elDia}T15:00:00.000Z`);
   renderizar(<Arranque />);
   await enInicio();
-  // De paso, lo escrito se cuenta al volver a Inicio.
-  await crearEntrada('Paseo');
-  expect(await screen.findByText('1 entrada en tu diario')).toBeTruthy();
 
-  await pulsar(/^Versículo del día\. Versículo de prueba\. Juan 3:16/);
+  await pulsar(
+    biblia.delDia.leido
+      .replace('{{texto}}', 'Versículo de prueba.')
+      .replace('{{cita}}', 'Juan 3:16'),
+  );
   await screen.findByText(/El de antes/);
   seAbrePorElVersiculo();
-  await pulsar('Volver');
+  await pulsar(comun.volver);
   await esperarQueSeVaya(() => screen.queryByText(/El de antes/));
   await pulsar(inicio.buscar);
   await screen.findByLabelText(busqueda.campo);
@@ -317,20 +303,16 @@ it('el versículo del día se lee en la Biblia, y al volver se está en Inicio',
 describe('lo enlazado', () => {
   /** Una petición sin guardar, con un pasaje. */
   const orarCon = async (pasaje: string) => {
-    await pulsar(/^Oración/);
-    await pulsar(oracion.nueva);
+    await irA('oracion');
+    await crear('peticion');
     await escribir(oracion.campoTitulo, 'Por el viaje');
+    await pulsar(biblia.enlazar.campo);
     await escribir(biblia.enlazar.campo, pasaje);
-    await pulsar(`Añadir ${pasaje}`);
+    await pulsar(biblia.enlazar.anadir.replace('{{pasaje}}', pasaje));
     await pulsar(pasaje);
   };
   const enLaOracion = async () => {
-    // La pestaña de la Biblia sigue montada: se mira cuál está delante.
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: /^Oración/ }).props.accessibilityState).toEqual(
-        expect.objectContaining({ selected: true }),
-      ),
-    );
+    await esperarQueSeVaya(() => screen.queryByText(/El de antes/));
     expect(screen.getByLabelText(oracion.campoTitulo).props.value).toBe('Por el viaje');
   };
 
@@ -338,7 +320,7 @@ describe('lo enlazado', () => {
     await orarCon('Juan 3:16');
     await screen.findByText(/El de antes/);
     seAbrePorElVersiculo();
-    await pulsar('Volver');
+    await pulsar(comun.volver);
     await enLaOracion();
 
     // Y otra vez, con el botón del teléfono.
@@ -347,22 +329,23 @@ describe('lo enlazado', () => {
     await act(async () => void atras.pulsar());
     await enLaOracion();
     expect(atras.salirDeLaAplicacion).not.toHaveBeenCalled();
-    await pulsar('Guardar');
-    await pulsar(/^Por el viaje/);
+    await pulsar(comun.guardar);
+    await pulsar('Por el viaje');
     expect(await screen.findByRole('button', { name: 'Juan 3:16' })).toBeTruthy();
   });
 
   it('leído uno desde una oración, lo que se abra desde Inicio vuelve a Inicio', async () => {
     await orarCon('Juan 3:16');
     await screen.findByText(/El de antes/);
-    await pulsar('Volver');
+    await pulsar(comun.volver);
     await enLaOracion();
 
-    await pulsar(/^Inicio/);
+    await pulsar(comun.guardar);
+    await irA('inicio');
     await buscar('juan 3:16');
     await pulsar('Juan 3:16');
     await screen.findByText(/El de antes/);
-    await pulsar('Volver');
+    await pulsar(comun.volver);
     await deVuelta('juan 3:16');
   });
 
@@ -398,40 +381,33 @@ describe('lo enlazado', () => {
     });
 
     it('la lectura del día se abre en la Biblia, y se vuelve al día', async () => {
-      await pulsar(/^Planes/);
-      await pulsar('Empezar este plan');
-      await pulsar('Continuar');
+      await abrir('planes');
+      await pulsar(planes.empezar);
+      await pulsar(planes.leerElDia.replace('{{dia}}', '1'));
       await screen.findByText('Texto del día.');
       await pulsar('Juan 3:16');
       await screen.findByText(/El de antes/);
 
-      await pulsar('Volver');
-      await waitFor(() =>
-        expect(screen.getByRole('button', { name: /^Inicio/ }).props.accessibilityState).toEqual(
-          expect.objectContaining({ selected: true }),
-        ),
-      );
+      await pulsar(comun.volver);
+      await esperarQueSeVaya(() => screen.queryByText(/El de antes/));
       expect(screen.getByText('Texto del día.')).toBeTruthy();
     });
   });
 
   it('una nota de sermón se abre desde el diario, y se vuelve a la entrada sin guardar', async () => {
-    await pulsar(/^Sermones/);
-    await pulsar(sermones.nuevaNota);
+    await crear('sermon');
     await escribir(sermones.campoTexto, 'Como un río');
-    await pulsar('Guardar');
-    await screen.findByText('Como un río');
-    await pulsar('Volver');
+    await pulsar(comun.guardar);
+    await enInicio();
 
-    await pulsar('Diario espiritual');
-    await pulsar(diario.nueva);
+    await crear('diario');
     await escribir(diario.campoTitulo, 'Domingo');
     await pulsar(sermones.enlace.enlazar);
     await pulsar(/^Como un río/);
     await pulsar('Como un río');
     expect((await screen.findByLabelText(sermones.campoTexto)).props.value).toBe('Como un río');
 
-    await pulsar('Volver');
+    await pulsar(comun.cerrar);
     await esperarQueSeVaya(() => screen.queryByLabelText(sermones.campoTexto));
     expect(screen.getByLabelText(diario.campoTitulo).props.value).toBe('Domingo');
     expect(screen.getByRole('button', { name: sermones.enlace.quitar })).toBeTruthy();
@@ -440,24 +416,25 @@ describe('lo enlazado', () => {
 
 describe('desde la Biblia', () => {
   it('se busca, se abre un pasaje y se deshace el camino', async () => {
-    await pulsar(/^Biblia/);
+    await irA('biblia');
     await pulsar(biblia.buscar);
     await escribir(busqueda.campo, 'juan 3:16');
     await pulsar('Juan 3:16');
     await screen.findByText(/Versículo de prueba/);
 
-    await pulsar('Volver');
+    await pulsar(comun.volver);
     await deVuelta('juan 3:16');
-    // Y de buscar, a la Biblia, donde queda al cerrar un capítulo. Inicio, como estaba.
-    await pulsar('Volver');
-    expect(await screen.findByText(biblia.elegirCapitulo)).toBeTruthy();
+    // Y de buscar, a la Biblia, donde queda al cerrar un capítulo: en los de ese libro.
+    await pulsar(comun.volver);
+    const otro = biblia.capitulos.uno.replace('{{numero}}', '2');
+    expect(await screen.findByRole('button', { name: otro })).toBeTruthy();
     await esperarQueSeVaya(() => screen.queryByLabelText(busqueda.campo));
-    await pulsar(/^Inicio/);
+    await irA('inicio');
     await enInicio();
   });
 
   it('también con el botón del teléfono', async () => {
-    await pulsar(/^Biblia/);
+    await irA('biblia');
     await pulsar(biblia.buscar);
     await screen.findByLabelText(busqueda.campo);
     await act(async () => void atras.pulsar());
@@ -466,31 +443,33 @@ describe('desde la Biblia', () => {
   });
 
   it('buscando luego desde Inicio, se vuelve a Inicio', async () => {
-    await pulsar(/^Biblia/);
+    await irA('biblia');
     await pulsar(biblia.buscar);
     await screen.findByLabelText(busqueda.campo);
-    await pulsar('Volver');
-    await pulsar(/^Inicio/);
+    await pulsar(comun.volver);
+    await irA('inicio');
     await enInicio();
     await buscar('juan');
-    await pulsar('Volver');
+    await pulsar(comun.volver);
     await enInicio();
   });
 
   it('una nota encontrada se abre entera, y al cambiarla se vuelve a buscar', async () => {
     await buscar('juan 3:16');
     await pulsar('Juan 3:16');
-    await escribir(biblia.campoNota, 'Junto al río');
-    await pulsar(biblia.guardarNota);
-    await screen.findByRole('button', { name: 'Junto al río' });
-    await pulsar('Volver');
+    await pulsar(/^16\. Versículo de prueba/);
+    await pulsar(biblia.nota.escribir);
+    await escribir(biblia.nota.campo, 'Junto al río');
+    await pulsar(comun.guardar);
+    await esperarQueSeVaya(() => screen.queryByLabelText(biblia.nota.campo));
+    await pulsar(comun.volver);
     await deVuelta('juan 3:16');
 
     await escribir(busqueda.campo, 'rio');
-    await pulsar('Juan 3');
-    await screen.findByRole('button', { name: biblia.eliminarNota });
-    await escribir(biblia.campoNota, 'Junto al río grande');
-    await pulsar(biblia.guardarNota);
+    await pulsar('Juan 3:16');
+    await screen.findByRole('button', { name: biblia.nota.eliminar });
+    await escribir(biblia.nota.campo, 'Junto al río grande');
+    await pulsar(comun.guardar);
     await deVuelta('rio');
     expect(await screen.findByText(/grande/)).toBeTruthy();
   });

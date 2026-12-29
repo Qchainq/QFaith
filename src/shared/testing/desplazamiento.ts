@@ -61,3 +61,17 @@ export function seAbrePor(): number {
   crece(5000);
   return bajadas.at(-1) ?? 0;
 }
+
+/**
+ * Dice dónde ha quedado un texto: a qué altura de su trozo, y a cuál el trozo. En ese
+ * orden, que es en el que lo dice el sistema: primero lo de dentro.
+ */
+export function colocar(texto: string, altura: number, alturaDelTrozo?: number): void {
+  const alturas = [altura, ...(alturaDelTrozo === undefined ? [] : [alturaDelTrozo])];
+  for (let uno = screen.getByText(texto).parent; uno !== null; uno = uno.parent) {
+    if (typeof uno.type !== 'string' || uno.props.onLayout === undefined) continue;
+    const y = alturas.shift();
+    if (y === undefined) return;
+    fireEvent(uno, 'layout', { nativeEvent: { layout: { y, height: 20 } } });
+  }
+}

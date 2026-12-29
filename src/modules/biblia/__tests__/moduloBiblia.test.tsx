@@ -1,6 +1,6 @@
 // Encontrar un capítulo, leerlo y pasar al siguiente. Con el almacén, el cifrado y las
 // pantallas de verdad; el texto es inventado.
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, screen, waitFor } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
 
 import es from '@shared/i18n/locales/es.json';
@@ -12,7 +12,7 @@ import {
   sinRol,
 } from '@shared/testing/accesibilidad';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
-import { bajarHasta, seAbrePor } from '@shared/testing/desplazamiento';
+import { bajarHasta, colocar, seAbrePor } from '@shared/testing/desplazamiento';
 import { espaciado } from '@shared/theme/tokens';
 
 import { claveSinTraduccion } from '../models/biblia';
@@ -278,11 +278,7 @@ describe('pasar de capítulo', () => {
 });
 
 describe('se abre por el versículo que se pide', () => {
-  /** Dice dónde ha quedado un versículo, contando desde donde empieza el texto. */
-  const colocar = (cual: number, y: number): void =>
-    void fireEvent(screen.getByText(`Texto t1 RUT 3 v${cual}.`), 'layout', {
-      nativeEvent: { layout: { y } },
-    });
+  const verso = (cual: number): string => `Texto t1 RUT 3 v${cual}.`;
   const abrirPor = async (versiculo: number) => {
     montar({ clave: 't1:RUT:3', versiculo });
     await elTexto('t1 RUT 3');
@@ -293,26 +289,21 @@ describe('se abre por el versículo que se pide', () => {
 
   it('baja hasta él, y una sola vez', async () => {
     const bajar = await abrirPor(8);
-    // El de otro versículo es el del bloque entero.
-    colocar(8, 900);
+    // De otro versículo no dice nada, aunque se sepa dónde está.
+    colocar(verso(2), 40, 100);
     expect(bajar).not.toHaveBeenCalled();
-    fireEvent(screen.getByText('Texto t1 RUT 3 v2.').parent!, 'layout', {
-      nativeEvent: { layout: { y: 0 } },
-    });
-    colocar(2, 40);
-    const veces = bajar.mock.calls.length;
-    colocar(8, 1200);
-    expect(bajar.mock.calls).toHaveLength(veces);
+    colocar(verso(8), 900);
+    // Un poco antes, para que se vea que hay más arriba.
+    expect(bajar.mock.calls).toEqual([[{ y: 1000 - espaciado.xl, animated: false }]]);
+    // Al pasar a otra letra se recoloca, y ya se está leyendo.
+    colocar(verso(8), 1200);
+    expect(bajar).toHaveBeenCalledTimes(1);
   });
 
   it('por el primero no pide subir por encima del principio', async () => {
     const bajar = await abrirPor(1);
-    colocar(2, 0);
-    colocar(1, 0);
-    for (const [{ y }] of bajar.mock.calls as unknown as [{ y: number }][]) {
-      expect(y).toBeGreaterThanOrEqual(0);
-      expect(y).toBeLessThan(espaciado.xl);
-    }
+    colocar(verso(1), 0, 0);
+    expect(bajar.mock.calls).toEqual([[{ y: 0, animated: false }]]);
   });
 });
 

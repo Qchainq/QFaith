@@ -5,20 +5,26 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 
-import { PantallaCapitulo } from '@modules/biblia/screens/PantallaCapitulo';
+import type { NotaAbierta } from '@modules/biblia/models/biblia';
+import { PantallaNota } from '@modules/biblia/screens/PantallaNota';
 import { PantallaEntradaDiario } from '@modules/diario/screens/PantallaEntradaDiario';
 import { PantallaHabito } from '@modules/habitos/screens/PantallaHabito';
 import { PantallaEditarMemorial } from '@modules/memorial/screens/PantallaEditarMemorial';
 import type { AvisosDelFormulario } from '@modules/notificaciones/components/SeccionRecordatorio';
 import type { Peticion } from '@modules/oracion/models/peticion';
+import { PantallaAvance } from '@modules/oracion/screens/PantallaAvance';
 import { PantallaPeticion } from '@modules/oracion/screens/PantallaPeticion';
 import { PantallaEditarPerfil } from '@modules/perfil/screens/PantallaEditarPerfil';
 import { PantallaEditarNota } from '@modules/sermones/screens/PantallaEditarNota';
 import { PantallaAccion } from '@modules/sermones/screens/PantallaAccion';
 import { diaDe } from '@shared/i18n/fechas';
 import es from '@shared/i18n/locales/es.json';
-import { elegirDia } from '@shared/testing/calendario';
+import { elegirDia, tocarDia } from '@shared/testing/calendario';
+import { campoAbierto, ponerEtiquetas, ponerPersonas } from '@shared/testing/fichas';
 import { renderizar } from '@shared/testing/renderizar';
+
+// Las etiquetas que ya se usan salen de la base, que aquí no hay.
+jest.mock('@modules/diario/hooks/useDiario', () => ({ useEtiquetas: () => ({}) }));
 
 const salir = jest.fn();
 const nada = async (): Promise<void> => undefined;
@@ -30,6 +36,15 @@ const AVISOS: AvisosDelFormulario = {
   error: null,
   alEncender: () => undefined,
   alAbrirAjustes: () => undefined,
+};
+
+const NOTA: NotaAbierta = {
+  texto: 'Me acompaña.',
+  traduccionId: 't1',
+  libro: 'PSA',
+  capitulo: 23,
+  versiculoInicio: null,
+  versiculoFin: null,
 };
 
 const PETICION: Peticion = {
@@ -47,6 +62,8 @@ const PETICION: Peticion = {
   actualizadaEn: '2026-08-03T10:00:00.000Z',
 };
 
+const pulsar = (nombre: string): unknown =>
+  fireEvent.press(screen.getByRole('button', { name: nombre }));
 const escribir = (etiqueta: string, texto = 'algo nuevo') => ({
   que: etiqueta,
   hacer: (): void => void fireEvent.changeText(screen.getByLabelText(etiqueta), texto),
@@ -57,17 +74,7 @@ const elegir = (titulo: string, opcion: string) => ({
     void fireEvent.press(screen.getByRole('button', { name: `${titulo}: ${opcion}` })),
 });
 
-const { diario, memorial, habitos, sermones, perfil, oracion, biblia } = es;
-const peticion = (
-  <PantallaPeticion
-    peticion={PETICION}
-    avisos={AVISOS}
-    alGuardar={nada}
-    alCancelar={salir}
-    alCambiarEstado={async () => salir()}
-    alAnotarAvance={nada}
-  />
-);
+const { diario, memorial, habitos, sermones, perfil, oracion, biblia, comun } = es;
 
 const FORMULARIOS: readonly {
   readonly nombre: string;
@@ -80,8 +87,37 @@ const FORMULARIOS: readonly {
     cambios: [
       escribir(diario.campoTitulo),
       escribir(diario.campoCuerpo),
-      escribir(diario.campoEtiquetas),
-      elegir(diario.campoTipo, diario.tipos.gratitude),
+      { que: diario.etiqueta, hacer: () => ponerEtiquetas('campo') },
+      {
+        que: 'una etiqueta sin terminar de poner',
+        hacer: () => {
+          pulsar(diario.nuevaEtiqueta);
+          fireEvent.changeText(campoAbierto(diario.nuevaEtiqueta), 'cam');
+        },
+      },
+      {
+        que: diario.campoTipo,
+        hacer: () => {
+          pulsar(`${diario.campoTipo}: ${diario.tipos.general}`);
+          pulsar(`${diario.campoTipo}: ${diario.tipos.gratitude}`);
+        },
+      },
+      {
+        que: diario.campoFecha,
+        hacer: () => {
+          fireEvent.press(
+            screen.getByRole('button', { name: new RegExp(`^${diario.campoFecha}: `) }),
+          );
+          tocarDia('2026-03-14');
+        },
+      },
+      {
+        que: es.arca.guardar,
+        hacer: () => {
+          pulsar(diario.soloTu);
+          fireEvent(screen.getByRole('switch'), 'valueChange', true);
+        },
+      },
     ],
   },
   {
@@ -90,7 +126,7 @@ const FORMULARIOS: readonly {
     cambios: [
       escribir(memorial.campoTitulo),
       escribir(memorial.campoRelato),
-      escribir(memorial.campoPersonas),
+      { que: memorial.campoPersonas, hacer: () => ponerPersonas('Luis') },
       { que: memorial.campoFecha, hacer: () => elegirDia(memorial.campoFecha, '2026-03-14') },
     ],
   },
@@ -110,15 +146,16 @@ const FORMULARIOS: readonly {
   },
   {
     nombre: 'nota de sermón',
-    pantalla: <PantallaEditarNota alGuardar={nada} alCancelar={salir} />,
+    pantalla: <PantallaEditarNota alGuardar={nada} alProponer={nada} alCancelar={salir} />,
     cambios: [
+      escribir(sermones.campoTema),
       escribir(sermones.campoTexto),
       escribir(sermones.campoDestacado),
       {
-        que: 'frase añadida',
+        que: sermones.anadirPasaje,
         hacer: () => {
-          fireEvent.changeText(screen.getByLabelText(sermones.campoDestacado), 'Una frase');
-          fireEvent.press(screen.getByRole('button', { name: sermones.anadirDestacado }));
+          pulsar(sermones.anadirPasaje);
+          fireEvent.changeText(screen.getByLabelText(biblia.enlazar.campo), 'Juan 3:16');
         },
       },
     ],
@@ -142,7 +179,6 @@ const FORMULARIOS: readonly {
           id: 'usuario-1',
           nombre: 'Ana',
           idioma: 'es',
-          zonaHoraria: 'America/Bogota',
           pais: null,
           anoNacimiento: null,
           onboardingCompletado: true,
@@ -153,106 +189,99 @@ const FORMULARIOS: readonly {
     ),
     cambios: [
       escribir(perfil.campoNombre),
-      escribir(perfil.campoZonaHoraria),
-      escribir(perfil.campoPais),
+      {
+        que: perfil.campoPais,
+        hacer: () => {
+          fireEvent.press(
+            screen.getByRole('button', { name: new RegExp(`^${perfil.campoPais}: `) }),
+          );
+          pulsar(perfil.paises.AF);
+        },
+      },
       escribir(perfil.campoAnoNacimiento),
       elegir(perfil.idioma.titulo, perfil.idioma.en),
     ],
   },
   {
-    nombre: 'oración',
-    pantalla: peticion,
+    nombre: 'petición',
+    pantalla: (
+      <PantallaPeticion peticion={PETICION} avisos={AVISOS} alGuardar={nada} alCancelar={salir} />
+    ),
     cambios: [
       escribir(oracion.campoTitulo),
       escribir(oracion.campoDetalle),
-      escribir(oracion.campoPersonas),
-      escribir(oracion.campoAvance),
+      { que: oracion.campoPersonas, hacer: () => ponerPersonas('Luis') },
       elegir(oracion.campoCategoria, oracion.categorias.salud),
+      {
+        que: biblia.enlazar.titulo,
+        hacer: () => {
+          pulsar(biblia.enlazar.campo);
+          fireEvent.changeText(campoAbierto(biblia.enlazar.campo), 'Juan 3:16');
+          pulsar(biblia.enlazar.anadir.replace('{{pasaje}}', 'Juan 3:16'));
+        },
+      },
+      {
+        que: 'recordatorio',
+        hacer: () => void fireEvent(screen.getByRole('switch'), 'valueChange', true),
+      },
     ],
+  },
+  {
+    nombre: 'avance de una petición',
+    pantalla: <PantallaAvance titulo="Por el viaje" alGuardar={nada} alCancelar={salir} />,
+    cambios: [escribir(oracion.campoAvance)],
+  },
+  {
+    nombre: 'nota de la Biblia',
+    pantalla: (
+      <PantallaNota
+        nota={NOTA}
+        alGuardar={nada}
+        alEliminar={nada}
+        alLeer={salir}
+        alVolver={salir}
+      />
+    ),
+    cambios: [escribir(biblia.nota.campo)],
   },
 ];
 
-const pulsar = (nombre: string): unknown =>
-  fireEvent.press(screen.getByRole('button', { name: nombre }));
 const pregunta = () => screen.queryByText(es.salida.titulo);
 
 beforeEach(() => salir.mockClear());
 
 describe.each(FORMULARIOS)('$nombre', ({ pantalla, cambios }) => {
-  it('sin tocar nada se cancela sin más', () => {
+  it('sin tocar nada se cierra sin más', () => {
     renderizar(pantalla);
 
-    pulsar('Cancelar');
+    pulsar(comun.cerrar);
 
     expect(salir).toHaveBeenCalledTimes(1);
     expect(pregunta()).toBeNull();
   });
 
-  it.each(cambios)('tras cambiar «$que», pregunta antes de cancelar', ({ hacer }) => {
+  it.each(cambios)('tras cambiar «$que», pregunta antes de cerrar', ({ hacer }) => {
     renderizar(pantalla);
     hacer();
 
-    pulsar('Cancelar');
+    pulsar(comun.cerrar);
 
     expect(pregunta()).toBeTruthy();
     expect(salir).not.toHaveBeenCalled();
   });
 });
 
-describe('una petición de oración', () => {
-  it.each([oracion.marcarRespondida, oracion.archivar])(
-    '«%s» también cierra el formulario: pregunta si hay cambios',
-    (boton) => {
-      renderizar(peticion);
-      fireEvent.changeText(screen.getByLabelText(oracion.campoDetalle), 'Salen el martes');
-
-      pulsar(boton);
-      expect(pregunta()).toBeTruthy();
-      expect(salir).not.toHaveBeenCalled();
-      pulsar(es.salida.salir);
-
-      expect(salir).toHaveBeenCalledTimes(1);
-    },
+it('ir a leer el pasaje también es salir de la nota: pregunta si hay cambios', () => {
+  renderizar(
+    <PantallaNota nota={NOTA} alGuardar={nada} alEliminar={nada} alLeer={salir} alVolver={nada} />,
   );
-});
-
-describe('la nota de un capítulo', () => {
-  const capitulo = (
-    <PantallaCapitulo
-      titulo="Libro de prueba 2"
-      versiculos={[]}
-      notas={[]}
-      alGuardarNota={nada}
-      alAbrirNota={salir}
-      alSubrayar={nada}
-      alQuitarSubrayado={nada}
-      alAlternarFavorito={nada}
-      anterior={{ nombre: 'Libro de prueba 1', alIr: salir }}
-      siguiente={{ nombre: 'Libro de prueba 3', alIr: salir }}
-      alVolver={salir}
-      alVerLibros={salir}
-    />
-  );
-
-  it.each(['Volver', biblia.volverALibros, 'Libro de prueba 1', 'Libro de prueba 3'])(
-    '«%s» pregunta si está a medias',
-    (boton) => {
-      renderizar(capitulo);
-      fireEvent.changeText(screen.getByLabelText(biblia.campoNota), 'Para pensarlo');
-
-      pulsar(boton);
-
-      expect(pregunta()).toBeTruthy();
-      expect(salir).not.toHaveBeenCalled();
-    },
-  );
-
-  it('en blanco no pregunta nada', () => {
-    renderizar(capitulo);
-    fireEvent.changeText(screen.getByLabelText(biblia.campoNota), '  ');
-
-    pulsar('Volver');
-
-    expect(salir).toHaveBeenCalledTimes(1);
-  });
+  const leer = () => fireEvent.press(screen.getByRole('button', { name: /^Salmo 23/ }));
+  leer();
+  expect(salir).toHaveBeenCalledTimes(1);
+  fireEvent.changeText(screen.getByLabelText(biblia.nota.campo), 'Otra cosa');
+  leer();
+  expect(pregunta()).toBeTruthy();
+  expect(salir).toHaveBeenCalledTimes(1);
+  pulsar(es.salida.salir);
+  expect(salir).toHaveBeenCalledTimes(2);
 });
