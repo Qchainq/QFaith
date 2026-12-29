@@ -23,6 +23,8 @@ export interface PropsFicha {
   readonly conAspa?: boolean;
   /** Abre algo debajo. */
   readonly despliega?: boolean;
+  /** Hace algo, en vez de elegir lo que se ve. */
+  readonly accion?: boolean;
   /** Va siempre de este color, elegida o no. */
   readonly tinte?: NombreTinte;
   /** Al final de las puestas, para poner otra: solo lo escrito, sin su píldora. */
@@ -39,6 +41,7 @@ export function Ficha({
   conAspa = false,
   despliega = false,
   tinte = conAspa ? 'acento' : undefined,
+  accion = false,
   suelta = false,
   deshabilitada = false,
   alPulsar,
@@ -50,7 +53,7 @@ export function Ficha({
       ? pareja.color
       : elegida
         ? colores.sobreRelleno
-        : suelta
+        : suelta || accion
           ? colores.acento
           : colores.textoPrincipal;
   return (
@@ -58,7 +61,10 @@ export function Ficha({
       onPress={alPulsar}
       disabled={deshabilitada}
       accessibilityLabel={nombre}
-      accessibilityState={{ selected: elegida, disabled: deshabilitada }}
+      accessibilityState={{
+        ...(accion ? {} : { selected: elegida }),
+        disabled: deshabilitada,
+      }}
       estiloInterior={{
         minHeight: AREA_TACTIL_MINIMA,
         flexDirection: 'row',

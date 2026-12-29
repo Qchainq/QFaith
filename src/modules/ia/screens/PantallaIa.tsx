@@ -2,33 +2,42 @@
 //
 // Tres cosas de esta pantalla no son decoración:
 //
-//   1. **La advertencia de que no es una autoridad va siempre visible**, no
-//      escondida en un aviso que se acepta una vez. Quien abre esto en un mal
-//      momento tiene que verlo.
-//   2. **El permiso de envío se pide antes de poder escribir**, con el texto
-//      que explica exactamente qué sale del dispositivo y qué no.
-//   3. **Borrar la memoria está aquí**, no enterrado en ajustes (Documento 6:
-//      la opción debe ser visible y funcionar de verdad).
+//   1. **Que no es una autoridad se lee siempre**, y no en un aviso que se acepta una
+//      vez. Quien abre esto en un mal momento tiene que verlo.
+//   2. **Sin el permiso de envío se puede escribir igual.** A quien pide ayuda se le
+//      contesta desde el propio teléfono, y eso no puede esperar a un «Permitir».
+//   3. **Borrar la memoria está aquí**, no enterrado en ajustes (Documento 6: la opción
+//      debe ser visible y funcionar de verdad).
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
-import { CampoTexto } from '@shared/components/CampoTexto';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { Ficha, Fichas } from '@shared/components/Ficha';
+import { HojaInferior } from '@shared/components/HojaInferior';
 import { Lista } from '@shared/components/Lista';
-import { Opciones } from '@shared/components/Opciones';
+import { NotaPrivada } from '@shared/components/NotaPrivada';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { Superficie } from '@shared/components/Superficie';
+import { TarjetaPulsable } from '@shared/components/TarjetaPulsable';
 import { Texto } from '@shared/components/Texto';
+import { diaDe, fechaBreve } from '@shared/i18n/fechas';
+import type { Referencia } from '@shared/services/contenido/referencia';
 import type { RespuestaAsistente } from '@shared/services/ia/tipos';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { AntesDeEmpezar } from '../components/AntesDeEmpezar';
+import { Burbuja, Pensando } from '../components/Burbuja';
+import { CampoDeMensaje } from '../components/CampoDeMensaje';
 import type { Conversacion, Mensaje } from '../models/conversacion';
 
 const SIN_GUARDAR = 'sin-guardar';
+
+/** Por dónde empezar, y por dónde seguir. */
+const PARA_EMPEZAR = ['pasaje', 'devocional', 'contexto'] as const;
+const PARA_SEGUIR = ['sencillo', 'otrosPasajes', 'pregunta'] as const;
 
 type Dicho = Pick<Mensaje, 'id' | 'rol' | 'texto' | 'categoriaSeguridad'>;
 
@@ -40,6 +49,8 @@ export interface PropsPantallaIa {
   /** Que había algo escrito y no se puede abrir. */
   readonly avisoDeBorrador?: ReactNode;
   readonly autorizado: boolean;
+  /** Se ha dicho que ahora no: se escribe sin el permiso. */
+  readonly sinPermiso?: boolean;
   readonly cargando?: boolean;
   readonly pensando?: boolean;
   readonly borrando?: boolean;
@@ -55,10 +66,12 @@ export interface PropsPantallaIa {
   readonly alEnviar: () => void;
   readonly alReintentarCarga?: () => void;
   readonly alAutorizar: () => void;
+  readonly alSeguirSinPermiso: () => void;
   readonly alAbrirConversacion: (id: string | null) => void;
   readonly alPedirBorrado: () => void;
   readonly alConfirmarBorrado: () => void;
   readonly alCancelarBorrado: () => void;
+  readonly alLeer?: ((pasaje: Referencia) => void) | undefined;
 }
 
 export function PantallaIa({
@@ -68,6 +81,7 @@ export function PantallaIa({
   borrador,
   avisoDeBorrador = null,
   autorizado,
+  sinPermiso = false,
   cargando = false,
   pensando = false,
   borrando = false,
@@ -81,205 +95,216 @@ export function PantallaIa({
   alEnviar,
   alReintentarCarga,
   alAutorizar,
+  alSeguirSinPermiso,
   alAbrirConversacion,
   alPedirBorrado,
   alConfirmarBorrado,
   alCancelarBorrado,
+  alLeer,
 }: PropsPantallaIa) {
-  const { t } = useTranslation();
-  const tema = useTema();
+  const { t, i18n } = useTranslation();
+  const { espaciado } = useTema();
+
+  if (cargando) {
+    return (
+      <PantallaBase forma="clara" titulo={t('ia.titulo')} mensajeCargando={t('ia.cargando')} />
+    );
+  }
 
   // Lo que no se pudo guardar se ve en su sitio, como una más.
   const dichos: readonly Dicho[] =
     sinGuardar === null
       ? mensajes
       : [...mensajes, { ...sinGuardar, id: SIN_GUARDAR, rol: 'asistente' }];
-  const pideAyuda = dichos.at(-1)?.categoriaSeguridad === 'crisis';
+  const ultimo = dichos.at(-1);
+  const pideAyuda = ultimo?.categoriaSeguridad === 'crisis';
+  const abierta = conversacionId !== null || dichos.length > 0;
 
-  if (cargando) {
-    return <PantallaBase titulo={t('ia.titulo')} mensajeCargando={t('ia.cargando')} />;
+  // Solo la primera vez. Con algo ya hablado o a medio escribir, el permiso se pide sin
+  // tapar nada.
+  if (
+    !autorizado &&
+    !sinPermiso &&
+    !abierta &&
+    !pensando &&
+    !falloAlCargar &&
+    conversaciones.length === 0 &&
+    borrador === '' &&
+    avisoDeBorrador === null
+  ) {
+    return <AntesDeEmpezar alPermitir={alAutorizar} alSeguirSinPermiso={alSeguirSinPermiso} />;
   }
+
+  const permiso =
+    autorizado || pideAyuda ? null : (
+      // Qué sale del dispositivo, dicho antes de que salga. Debajo de «llama a
+      // emergencias» no se pide permiso para nada.
+      <Aviso
+        icono="privacidad"
+        titulo={t('ia.primeraVez.envio.titulo')}
+        texto={t('ia.primeraVez.envio.texto')}
+      >
+        <Boton
+          compacto
+          etiqueta={t('ia.permitir')}
+          onPress={alAutorizar}
+          estilo={{ marginTop: espaciado.sm, alignSelf: 'flex-start' }}
+        />
+      </Aviso>
+    );
+
+  const sinCargar = (
+    // Sin poder abrirlas se puede seguir escribiendo: por eso el aviso va aquí y no en
+    // lugar de la pantalla.
+    <ErrorDePantalla
+      mensaje={t('ia.errores.carga')}
+      {...(alReintentarCarga === undefined ? {} : { alReintentar: alReintentarCarga })}
+    />
+  );
+
+  // Con algo escrito, tocar una sugerencia lo borraría.
+  const sugerencias =
+    !autorizado || pensando || pideAyuda || borrador !== '' || ultimo?.rol === 'usuario'
+      ? []
+      : (abierta ? PARA_SEGUIR : PARA_EMPEZAR).map(
+          (cual) => `ia.sugerencias.${abierta ? 'seguir' : 'empezar'}.${cual}` as const,
+        );
 
   return (
     <PantallaBase
+      forma="clara"
       titulo={t('ia.titulo')}
       // Nunca deja de verse: no es una autoridad espiritual.
       descripcion={t('ia.descripcion')}
-      bajoElTitulo={
-        conversacionId !== null ? (
-          <Boton
-            variante="secundario"
-            icono="anadir"
-            etiqueta={t('ia.nuevaConversacion')}
-            onPress={() => alAbrirConversacion(null)}
-            // La respuesta que se espera es de esta conversación.
-            deshabilitado={pensando}
-          />
-        ) : conversaciones.length > 0 ? (
-          // Solo cuando hay algo que retomar; con una abierta estorbaría.
-          <Opciones<string | null>
-            enLinea
-            opciones={conversaciones.map(({ id, titulo }) => ({ valor: id, etiqueta: titulo }))}
-            valor={null}
-            alElegir={alAbrirConversacion}
-            deshabilitado={pensando}
-          />
-        ) : null
+      sinPestanas={confirmandoBorrado}
+      menu={[
+        ...(abierta
+          ? [
+              {
+                icono: 'anadir' as const,
+                etiqueta: t('ia.nuevaConversacion'),
+                // La respuesta que se espera es de esta conversación.
+                alPulsar: () => (pensando ? undefined : alAbrirConversacion(null)),
+              },
+            ]
+          : []),
+        {
+          icono: 'papelera',
+          etiqueta: t('ia.borrarMemoria'),
+          destructivo: true,
+          alPulsar: alPedirBorrado,
+        },
+      ]}
+      pie={
+        confirmandoBorrado ? (
+          <HojaInferior titulo={t('ia.borrarMemoria')} alCerrar={alCancelarBorrado}>
+            <Texto>{t('ia.confirmarBorrado')}</Texto>
+            {falloAlBorrar ? <Aviso clase="error" texto={t('ia.errores.borrado')} /> : null}
+            <Boton
+              destructivo
+              etiqueta={t('ia.borrarTodo')}
+              onPress={alConfirmarBorrado}
+              cargando={borrando}
+              deshabilitado={pensando}
+            />
+          </HojaInferior>
+        ) : (
+          <>
+            {avisoDeBorrador}
+            {falloAlEnviar ? <Aviso clase="error" texto={t('ia.errores.envio')} /> : null}
+            {sugerencias.length === 0 ? null : (
+              <Fichas enLinea>
+                {sugerencias.map((clave) => (
+                  // Se queda escrita y no se envía: lo que sale de aquí se ha visto antes.
+                  <Ficha
+                    key={clave}
+                    accion
+                    etiqueta={t(`${clave}.etiqueta`)}
+                    alPulsar={() => alEscribir(t(`${clave}.texto`))}
+                  />
+                ))}
+              </Fichas>
+            )}
+            <CampoDeMensaje
+              texto={borrador}
+              pensando={pensando}
+              demasiadoLargo={demasiadoLargo}
+              alEscribir={alEscribir}
+              alEnviar={alEnviar}
+            />
+            <NotaPrivada texto={t(autorizado ? 'ia.soloEsta' : 'ia.nadaSale')} />
+          </>
+        )
       }
     >
-      <Lista
-        // Otra conversación empieza por su propio final.
-        key={conversacionId}
-        data={dichos}
-        hastaAbajo={false}
-        sigue={confirmandoBorrado ? 'final' : 'ultimo'}
-        separacion="sm"
-        keyExtractor={(mensaje) => mensaje.id}
-        ListEmptyComponent={
-          // Sin poder abrirlas se puede seguir escribiendo: por eso el aviso va
-          // aquí y no en lugar de la pantalla.
-          falloAlCargar ? (
-            <ErrorDePantalla
-              mensaje={t('ia.errores.carga')}
-              {...(alReintentarCarga === undefined ? {} : { alReintentar: alReintentarCarga })}
+      {abierta ? (
+        <Lista
+          // Otra conversación empieza por su propio final.
+          key={conversacionId}
+          data={dichos}
+          hastaAbajo={false}
+          sigue="ultimo"
+          separacion="md"
+          keyExtractor={(mensaje) => mensaje.id}
+          ListEmptyComponent={falloAlCargar ? sinCargar : null}
+          ListFooterComponent={
+            pensando || permiso !== null ? (
+              <View style={{ marginTop: espaciado.md }}>{pensando ? <Pensando /> : permiso}</View>
+            ) : null
+          }
+          renderItem={({ item }) => (
+            <Burbuja
+              propia={item.rol === 'usuario'}
+              texto={item.texto}
+              esCrisis={item.categoriaSeguridad === 'crisis'}
+              alLeer={alLeer}
+              {...(item.id === SIN_GUARDAR ? { nota: t('ia.errores.respuestaSinGuardar') } : {})}
             />
-          ) : autorizado ? (
-            <EstadoVacio icono="ia" mensaje={t('ia.sinMensajes')} />
-          ) : (
-            // Con la ilustración, en un teléfono normal el botón del permiso
-            // queda cortado: hasta que se dé, el sitio es suyo.
-            <Texto nivel="texto" tono="secundario">
-              {t('ia.sinMensajes')}
-            </Texto>
-          )
-        }
-        ListFooterComponent={
-          <View style={{ gap: tema.espaciado.md, marginTop: tema.espaciado.md }}>
-            {autorizado || pideAyuda ? null : (
-              // Qué sale del dispositivo, dicho antes de que salga. Debajo de
-              // «llama a emergencias» no se pide permiso para nada.
-              <Aviso icono="privacidad" texto={t('ia.avisoEnvio')}>
-                <Boton
-                  variante="secundario"
-                  etiqueta={t('ia.autorizarEnvio')}
-                  onPress={alAutorizar}
-                  estilo={{ marginTop: tema.espaciado.xs }}
-                />
-              </Aviso>
-            )}
-
-            {confirmandoBorrado ? (
-              <Superficie separacion="sm">
-                <Texto nivel="texto">{t('ia.confirmarBorrado')}</Texto>
-                {falloAlBorrar ? <Aviso clase="error" texto={t('ia.errores.borrado')} /> : null}
-                <Boton
-                  variante="secundario"
-                  destructivo
-                  etiqueta={borrando ? t('ia.borrando') : t('ia.borrarMemoria')}
-                  onPress={alConfirmarBorrado}
-                  cargando={borrando}
-                  deshabilitado={pensando}
-                />
-                <Boton
-                  variante="texto"
-                  etiqueta={t('ia.cancelar')}
-                  onPress={alCancelarBorrado}
-                  deshabilitado={borrando}
-                />
-              </Superficie>
-            ) : (
-              <Boton variante="texto" etiqueta={t('ia.borrarMemoria')} onPress={alPedirBorrado} />
-            )}
-          </View>
-        }
-        renderItem={({ item }) => (
-          <Burbuja
-            propia={item.rol === 'usuario'}
-            texto={item.texto}
-            esCrisis={item.categoriaSeguridad === 'crisis'}
-            {...(item.id === SIN_GUARDAR ? { nota: t('ia.errores.respuestaSinGuardar') } : {})}
-          />
-        )}
-      />
-
-      <View style={{ gap: tema.espaciado.sm, paddingTop: tema.espaciado.sm }}>
-        {avisoDeBorrador}
-        {falloAlEnviar ? <Aviso clase="error" texto={t('ia.errores.envio')} /> : null}
-        <CampoTexto
-          etiqueta={t('ia.campoMensaje')}
-          value={borrador}
-          onChangeText={alEscribir}
-          multiline
-          numberOfLines={1}
-          deshabilitado={pensando}
-          {...(demasiadoLargo ? { error: t('ia.errores.largo') } : {})}
+          )}
         />
-        <Boton
-          icono="enviar"
-          etiqueta={pensando ? t('ia.pensando') : t('ia.enviar')}
-          onPress={() => {
-            // Con el teclado puesto casi no queda sitio para leer la respuesta.
-            Keyboard.dismiss();
-            alEnviar();
-          }}
-          cargando={pensando}
-          deshabilitado={borrador.trim().length === 0 || demasiadoLargo}
+      ) : (
+        <Lista
+          key="inicio"
+          data={conversaciones}
+          hastaAbajo={false}
+          separacion="sm"
+          keyExtractor={({ id }) => id}
+          alPrincipio={
+            permiso === null && conversaciones.length === 0 ? undefined : (
+              <View style={{ gap: espaciado.lg }}>
+                {permiso}
+                {conversaciones.length === 0 ? null : (
+                  <Texto nivel="subtitulo" accessibilityRole="header">
+                    {t('ia.anteriores')}
+                  </Texto>
+                )}
+              </View>
+            )
+          }
+          ListEmptyComponent={
+            falloAlCargar ? (
+              sinCargar
+            ) : permiso === null ? (
+              <EstadoVacio
+                icono="ia"
+                tinte="azul"
+                titulo={t('ia.sinMensajes.titulo')}
+                mensaje={t('ia.sinMensajes.texto')}
+              />
+            ) : null
+          }
+          renderItem={({ item: { id, titulo, actualizadaEn } }) => (
+            <TarjetaPulsable etiqueta={titulo} alPulsar={() => alAbrirConversacion(id)}>
+              <Texto nivel="boton" numberOfLines={2}>
+                {titulo}
+              </Texto>
+              <Texto nivel="nota" tono="secundario">
+                {fechaBreve(diaDe(actualizadaEn), i18n.language, diaDe(new Date().toISOString()))}
+              </Texto>
+            </TarjetaPulsable>
+          )}
         />
-      </View>
-    </PantallaBase>
-  );
-}
-
-interface PropsBurbuja {
-  readonly propia: boolean;
-  readonly texto: string;
-  readonly esCrisis: boolean;
-  /** Algo que decir de ella, ya traducido. */
-  readonly nota?: string;
-}
-
-function Burbuja({ propia, texto, esCrisis, nota }: PropsBurbuja) {
-  const { t } = useTranslation();
-  const tema = useTema();
-  const sobreAzul = { color: tema.colores.sobreRelleno };
-  const contenido = (
-    <>
-      <Texto nivel="pie" {...(propia ? { style: sobreAzul } : { tono: 'tenue' as const })}>
-        {propia ? t('ia.tu') : t('ia.asistente')}
-      </Texto>
-      <Texto nivel="texto" {...(propia ? { style: sobreAzul } : {})}>
-        {texto}
-      </Texto>
-      {esCrisis ? (
-        <Texto nivel="nota" tono="secundario">
-          {t('ia.avisoCrisis')}
-        </Texto>
-      ) : null}
-      {nota === undefined ? null : (
-        <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
-          {nota}
-        </Texto>
       )}
-    </>
-  );
-  // Lo propio a la derecha y sobre azul; quién habla lo dice además el rótulo,
-  // que es lo que oye quien no ve los lados.
-  return propia ? (
-    <View
-      style={{
-        alignSelf: 'flex-end',
-        maxWidth: '86%',
-        padding: tema.espaciado.md,
-        borderRadius: tema.radios.lg,
-        borderBottomRightRadius: tema.radios.sm,
-        backgroundColor: tema.colores.acento,
-      }}
-    >
-      {contenido}
-    </View>
-  ) : (
-    <Superficie relleno="md" estilo={{ maxWidth: '92%' }}>
-      {contenido}
-    </Superficie>
+    </PantallaBase>
   );
 }

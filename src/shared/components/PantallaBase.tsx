@@ -34,8 +34,8 @@ import { ProveedorSalida, type Salir } from '@shared/navigation/salida';
 import { useVolver } from '@shared/navigation/volver';
 import { useMarco } from '@shared/state/estadoMarco';
 import { medidaDe, separacionDeLaBarra } from '@shared/theme/dimensiones';
-import { SobreLaCabecera, useTema } from '@shared/theme/ProveedorTema';
-import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
+import { ProveedorTono, SobreLaCabecera, useTema } from '@shared/theme/ProveedorTema';
+import { AREA_TACTIL_MINIMA, type NombreTono } from '@shared/theme/tokens';
 
 /**
  * `color`: la cabecera del módulo. `formulario`: se cierra con un aspa y se guarda arriba a
@@ -118,6 +118,9 @@ export interface PropsPantallaBase {
     readonly pintado: ReactNode;
     /** Lo que deja a su izquierda para lo escrito, en puntos. */
     readonly libre?: number;
+    /** De qué tono es, si no es el del módulo: sus botones, y su borde de arriba. */
+    readonly tono?: NombreTono;
+    readonly color?: string;
   };
   /**
    * Una cabecera suya, en vez de la del módulo. También se va con lo demás. `color` es el
@@ -126,6 +129,8 @@ export interface PropsPantallaBase {
   readonly propia?: { readonly pintada: ReactNode; readonly color: string };
   /** Se cierra con un aspa, y no con una flecha: no es un sitio, es algo que se responde. */
   readonly seCierra?: boolean;
+  /** Sin el arco: lo que va bajo el título llega hasta el borde. */
+  readonly sinArco?: boolean;
   /** Cuánto se mete lo primero en esa cabecera. */
   readonly montado?: number;
   readonly junto?: ReactNode;
@@ -161,6 +166,7 @@ export function PantallaBase({
   dibujo,
   propia,
   seCierra = forma === 'formulario',
+  sinArco = false,
   montado = 0,
   junto,
   encima = null,
@@ -243,7 +249,7 @@ export function PantallaBase({
 
   // Mientras se carga no hay nada que desplazar, y la cabecera se queda en su sitio.
   const conLoDemas = (dibujo !== undefined || propia !== undefined) && children !== undefined;
-  const colorDeArriba = propia?.color ?? colores.tonos[tema.tono].cabecera;
+  const colorDeArriba = propia?.color ?? dibujo?.color ?? colores.tonos[tema.tono].cabecera;
   const tapada = pendiente !== null || encima !== null || conMenu;
   const fondo = enHoja ? colores.hoja : colores.fondo;
 
@@ -283,27 +289,32 @@ export function PantallaBase({
       </View>
     );
 
+  const enSuTono = (algo: ReactNode): ReactNode =>
+    dibujo?.tono === undefined ? algo : <ProveedorTono tono={dibujo.tono}>{algo}</ProveedorTono>;
   const cabecera =
     propia !== undefined ? (
       propia.pintada
     ) : deColor ? (
-      <Cabecera
-        titulo={enMedio === undefined ? titulo : null}
-        alPulsarTitulo={alPulsarTitulo}
-        descripcion={descripcion}
-        conCandado={conCandado}
-        // Si se va con lo demás, los botones se quedan: aquí solo dejan su hueco.
-        fila={conLoDemas && fila !== undefined && !compacta ? <View /> : fila}
-        bajo={bajoElTitulo}
-        dibujo={dibujo?.pintado}
-        {...(dibujo === undefined ? {} : { altoMinimo: dibujo.alto })}
-        {...(dibujo?.libre === undefined ? {} : { anchoLibre: dibujo.libre })}
-        junto={junto}
-        conOla={tema.conOla && dibujo === undefined}
-        compacta={compacta}
-        arriba={margenes.top}
-        lateral={lateral}
-      />
+      enSuTono(
+        <Cabecera
+          titulo={enMedio === undefined ? titulo : null}
+          alPulsarTitulo={alPulsarTitulo}
+          descripcion={descripcion}
+          conCandado={conCandado}
+          // Si se va con lo demás, los botones se quedan: aquí solo dejan su hueco.
+          fila={conLoDemas && fila !== undefined && !compacta ? <View /> : fila}
+          bajo={bajoElTitulo}
+          dibujo={dibujo?.pintado}
+          {...(dibujo === undefined ? {} : { altoMinimo: dibujo.alto })}
+          {...(dibujo?.libre === undefined ? {} : { anchoLibre: dibujo.libre })}
+          junto={junto}
+          conOla={tema.conOla && dibujo === undefined}
+          compacta={compacta}
+          sinArco={sinArco}
+          arriba={margenes.top}
+          lateral={lateral}
+        />,
+      )
     ) : (
       <View
         style={{
@@ -523,7 +534,7 @@ export function PantallaBase({
                   { top: margenes.top + AIRE_ARRIBA, left: lateral, right: lateral },
                 ]}
               >
-                <SobreLaCabecera>{fila}</SobreLaCabecera>
+                {enSuTono(<SobreLaCabecera>{fila}</SobreLaCabecera>)}
               </View>
             )}
           </>

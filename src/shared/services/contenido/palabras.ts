@@ -13,7 +13,9 @@ const SEPARADOR = '\\s!-/:-@\\[-`{-~¡¿«»“”‘’…–—·';
 const ENTRE_PALABRAS = new RegExp(`[${SEPARADOR}]+`);
 const UNA_PALABRA = new RegExp(`[^${SEPARADOR}]+`, 'g');
 
-const igualar = (texto: string): string => texto.toLowerCase().normalize('NFD').replace(TILDES, '');
+/** Sin tildes ni mayúsculas. */
+export const igualar = (texto: string): string =>
+  texto.toLowerCase().normalize('NFD').replace(TILDES, '');
 
 /** Las palabras de un texto, listas para comparar. */
 export const palabrasDe = (texto: string): readonly string[] =>

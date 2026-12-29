@@ -6,7 +6,8 @@ import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { NombreTinte } from '@shared/theme/tokens';
 
-const LADOS = { pequena: 112, normal: 160 } as const;
+/** `suelta`: sin su círculo de color, para un dibujo que ya va lleno. */
+const LADOS = { suelta: 88, pequena: 112, normal: 160 } as const;
 
 export interface PropsIlustracion {
   readonly icono: NombreIcono;
@@ -18,7 +19,8 @@ export function Ilustracion({ icono, tinte = 'acento', tamano = 'normal' }: Prop
   const { colores, radios } = useTema();
   const { fondo, color } = colores.tintes[tinte];
   const lado = LADOS[tamano];
-  const punto = lado * 0.115;
+  const suelta = tamano === 'suelta';
+  const punto = lado * (suelta ? 0.18 : 0.115);
 
   return (
     <View
@@ -38,16 +40,18 @@ export function Ilustracion({ icono, tinte = 'acento', tamano = 'normal' }: Prop
           opacity: 0.55,
         }}
       />
-      <View
-        style={{
-          position: 'absolute',
-          width: lado * 0.72,
-          height: lado * 0.72,
-          borderRadius: radios.completo,
-          backgroundColor: fondo,
-        }}
-      />
-      <Icono nombre={icono} color={color} tamano={lado * 0.32} />
+      {suelta ? null : (
+        <View
+          style={{
+            position: 'absolute',
+            width: lado * 0.72,
+            height: lado * 0.72,
+            borderRadius: radios.completo,
+            backgroundColor: fondo,
+          }}
+        />
+      )}
+      <Icono nombre={icono} color={color} tamano={lado * (suelta ? 0.68 : 0.32)} />
       <View
         style={{
           position: 'absolute',

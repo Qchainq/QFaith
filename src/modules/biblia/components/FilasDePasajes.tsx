@@ -11,11 +11,13 @@ import {
 
 export interface PropsFilasDePasajes {
   readonly pasajes: readonly Referencia[];
+  /** Qué son. Ya traducido por quien llama. */
+  readonly detalle?: string;
   readonly alLeer?: ((pasaje: Referencia) => void) | undefined;
   readonly alQuitar?: (pasaje: Referencia) => void;
 }
 
-export function FilasDePasajes({ pasajes, alLeer, alQuitar }: PropsFilasDePasajes) {
+export function FilasDePasajes({ pasajes, detalle, alLeer, alQuitar }: PropsFilasDePasajes) {
   const { t } = useTranslation();
   return (
     <GrupoFilas>
@@ -27,6 +29,7 @@ export function FilasDePasajes({ pasajes, alLeer, alQuitar }: PropsFilasDePasaje
             icono="biblia"
             tinte="azul"
             titulo={legible}
+            {...(detalle === undefined ? {} : { detalle })}
             {...(alLeer === undefined ? {} : { alPulsar: () => alLeer(pasaje) })}
             {...(alQuitar === undefined
               ? {}

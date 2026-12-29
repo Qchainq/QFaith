@@ -443,7 +443,16 @@ export const escena = {
   arboles: { dia: ['#2F4020', '#38491F'], noche: ['#16241A', '#1B2A1C'], tronco: '#2F2415' },
   /** Las lomas de «Momento de orar». */
   lomasDeNoche: ['#23488B', '#132B58'],
-  praderas: ['#ABBB8D', '#86A161', '#6A7E48'],
+  /** El camino de un plan: el cielo, las lomas y las señales de cada día. */
+  sendero: {
+    cielo: { colores: ['#1C417D', '#3F6BBB', '#F9CB9B'], alturas: [0, 0.72, 0.97] },
+    praderas: ['#ABBB8D', '#86A161', '#6A7E48'],
+    arboles: ['#33441A', '#46602E'],
+    ahora: '#F2B544',
+    hecho: '#33451C',
+    borde: '#4F6428',
+    numero: '#33451C',
+  },
   piedras: {
     clara: '#4169B2',
     claraLuz: '#5B86CC',

@@ -104,6 +104,16 @@ export function crearRepositorioCatalogoPlanes(rest: ClienteRest) {
     return (await exigir(respuesta, 'leer:reading_plans')).map(aPlan);
   }
 
+  const aDia = (fila: FilaDia): DiaPlan => ({
+    id: fila.id,
+    planId: fila.plan_id,
+    numero: fila.day_number,
+    titulo: fila.title ?? '',
+    contenido: fila.content ?? '',
+    referencias: comoReferencias(fila.bible_references),
+    preguntas: comoPreguntas(fila.reflection_questions),
+  });
+
   /** Días de un plan, en orden. */
   async function dias(planId: string): Promise<readonly DiaPlan[]> {
     const respuesta = await rest.peticion<FilaDia>({
@@ -112,15 +122,26 @@ export function crearRepositorioCatalogoPlanes(rest: ClienteRest) {
         `/reading_plan_days?plan_id=eq.${encodeURIComponent(planId)}` +
         `&select=${COL_DIA}&order=day_number.asc`,
     });
-    return (await exigir(respuesta, 'leer:reading_plan_days')).map((fila) => ({
-      id: fila.id,
-      planId: fila.plan_id,
-      numero: fila.day_number,
-      titulo: fila.title ?? '',
-      contenido: fila.content ?? '',
-      referencias: comoReferencias(fila.bible_references),
-      preguntas: comoPreguntas(fila.reflection_questions),
-    }));
+    return (await exigir(respuesta, 'leer:reading_plan_days')).map(aDia);
+  }
+
+  /** Cómo empiezan unos cuantos planes, sin traerlos enteros. */
+  async function primerosDias(
+    planIds: readonly string[],
+    cuantos: number,
+  ): Promise<ReadonlyMap<string, readonly DiaPlan[]>> {
+    if (planIds.length === 0) return new Map();
+    const respuesta = await rest.peticion<FilaDia>({
+      metodo: 'GET',
+      ruta:
+        `/reading_plan_days?plan_id=in.(${planIds.join(',')})&day_number=lte.${cuantos}` +
+        `&select=${COL_DIA}&order=day_number.asc`,
+    });
+    const porPlan = new Map<string, DiaPlan[]>();
+    for (const dia of (await exigir(respuesta, 'leer:reading_plan_days')).map(aDia)) {
+      porPlan.set(dia.planId, [...(porPlan.get(dia.planId) ?? []), dia]);
+    }
+    return porPlan;
   }
 
   /** Varios planes de una vez, para acompañar una lista de inscripciones. */
@@ -134,7 +155,7 @@ export function crearRepositorioCatalogoPlanes(rest: ClienteRest) {
     return (await exigir(respuesta, 'leer:reading_plans')).map(aPlan);
   }
 
-  return { planes, dias, planesPorId };
+  return { planes, dias, primerosDias, planesPorId };
 }
 
 export type RepositorioCatalogoPlanes = ReturnType<typeof crearRepositorioCatalogoPlanes>;

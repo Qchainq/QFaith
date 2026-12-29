@@ -15,6 +15,8 @@
 // en una deuda, y eso es exactamente lo que el invariante 12 prohíbe.
 import { z } from 'zod';
 
+import type { Referencia } from '@shared/services/contenido/referencia';
+
 /** Quién escribió el plan. */
 export const AUTORES_PLAN = ['qfaith', 'church', 'user'] as const;
 export type AutorPlan = (typeof AUTORES_PLAN)[number];
@@ -28,7 +30,7 @@ export type AutorPlan = (typeof AUTORES_PLAN)[number];
 export const ESTADOS_INSCRIPCION = ['active', 'paused', 'completed', 'abandoned'] as const;
 export type EstadoInscripcion = (typeof ESTADOS_INSCRIPCION)[number];
 
-/** Una referencia bíblica de un día del plan. */
+/** Una referencia bíblica de un día del plan, como viene en el catálogo. */
 export interface ReferenciaPlan {
   /** Su código internacional, `PSA`. El nombre lo pone el idioma. */
   readonly libro: string;
@@ -36,6 +38,19 @@ export interface ReferenciaPlan {
   readonly versiculoInicial?: number;
   readonly versiculoFinal?: number;
 }
+
+/** La misma, como la entiende el resto de la aplicación. */
+export const comoReferencia = ({
+  libro,
+  capitulo,
+  versiculoInicial,
+  versiculoFinal,
+}: ReferenciaPlan): Referencia => ({
+  libro,
+  capitulo,
+  versiculoInicio: versiculoInicial ?? null,
+  versiculoFin: versiculoFinal ?? null,
+});
 
 /** Ficha de catálogo. Contenido público. */
 export interface Plan {
@@ -46,6 +61,33 @@ export interface Plan {
   readonly idioma: string;
   readonly dias: number;
   readonly esDePago: boolean;
+}
+
+/** Los días que caben a la vez en el dibujo del camino. */
+export const SITIOS_DEL_CAMINO = 7;
+
+/**
+ * Qué días se ven en el camino, y en cuál de sus siete sitios.
+ *
+ * Un plan corto los reparte: el último es siempre el final. De uno largo se ven los de
+ * alrededor de por donde se va, con el de antes delante.
+ */
+export function diasDelCamino(
+  total: number,
+  vaPor: number,
+): readonly { readonly numero: number; readonly sitio: number }[] {
+  const ultimo = SITIOS_DEL_CAMINO - 1;
+  if (total <= SITIOS_DEL_CAMINO) {
+    return Array.from({ length: Math.max(0, total) }, (_, i) => ({
+      numero: i + 1,
+      sitio: total === 1 ? ultimo : Math.round((i * ultimo) / (total - 1)),
+    }));
+  }
+  const desde = Math.min(Math.max(1, vaPor - 1), total - ultimo);
+  return Array.from({ length: SITIOS_DEL_CAMINO }, (_, sitio) => ({
+    numero: desde + sitio,
+    sitio,
+  }));
 }
 
 /** Un día del plan. Contenido público. */
@@ -111,6 +153,10 @@ export const esEstadoInscripcion = (valor: unknown): valor is EstadoInscripcion 
 const VIVOS: readonly EstadoInscripcion[] = ['active', 'paused'];
 
 export const estaViva = ({ estado }: Inscripcion): boolean => VIVOS.includes(estado);
+
+/** Cuántos días quedan ya atrás. */
+export const diasAtras = ({ estado, diaActual }: Inscripcion, totalDias: number): number =>
+  estado === 'completed' ? totalDias : diaActual - 1;
 
 /**
  * A qué día pasa la inscripción tras completar uno.

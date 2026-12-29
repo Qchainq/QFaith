@@ -1,0 +1,127 @@
+// Lo que se ha dicho en una conversación: lo propio a la derecha y sobre azul.
+//
+// Quién habla lo dice el lado, y para quien no ve los lados, el propio texto al leerse.
+import { useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, View } from 'react-native';
+
+import { pasajesCitados } from '@modules/biblia/use-cases/pasajesCitados';
+import { Icono } from '@shared/components/Icono';
+import { Pulsable } from '@shared/components/Pulsable';
+import { Texto } from '@shared/components/Texto';
+import {
+  claveDeReferencia,
+  referenciaLegible,
+  type Referencia,
+} from '@shared/services/contenido/referencia';
+import { useTema } from '@shared/theme/ProveedorTema';
+import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
+
+export interface PropsBurbuja {
+  readonly propia: boolean;
+  readonly texto: string;
+  /** Es una respuesta a alguien que puede estar en peligro. */
+  readonly esCrisis: boolean;
+  /** Algo que decir de ella, ya traducido. */
+  readonly nota?: string;
+  /** Abre en la Biblia un pasaje de los que nombra. */
+  readonly alLeer?: ((pasaje: Referencia) => void) | undefined;
+}
+
+export function Burbuja({ propia, texto, esCrisis, nota, alLeer }: PropsBurbuja) {
+  const { t } = useTranslation();
+  const { colores, espaciado } = useTema();
+  // Debajo de «llama a emergencias» no se ofrece nada más.
+  const conPasajes = !propia && !esCrisis && alLeer !== undefined;
+  const pasajes = useMemo(
+    () => (conPasajes ? pasajesCitados(t, texto) : []),
+    [conPasajes, t, texto],
+  );
+
+  return (
+    <Globo propia={propia}>
+      <Texto
+        accessibilityLabel={`${t(propia ? 'ia.tu' : 'ia.asistente')}. ${texto}`}
+        {...(propia ? { style: { color: colores.sobreRelleno } } : {})}
+      >
+        {texto}
+      </Texto>
+      {esCrisis ? (
+        <Texto nivel="nota" tono="secundario">
+          {t('ia.avisoCrisis')}
+        </Texto>
+      ) : null}
+      {nota === undefined ? null : (
+        <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
+          {nota}
+        </Texto>
+      )}
+      {pasajes.map((pasaje) => {
+        const etiqueta = t('ia.leerPasaje', { pasaje: referenciaLegible(t, pasaje) });
+        const { fondo, color } = colores.tintes.azul;
+        return (
+          <Pulsable
+            key={claveDeReferencia(pasaje)}
+            onPress={() => alLeer?.(pasaje)}
+            accessibilityLabel={etiqueta}
+            estiloInterior={{
+              minHeight: AREA_TACTIL_MINIMA,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: espaciado.sm + 2,
+              paddingHorizontal: espaciado.md,
+              borderRadius: AREA_TACTIL_MINIMA / 2,
+              backgroundColor: fondo,
+            }}
+          >
+            <Icono nombre="lectura" color={color} tamano={18} />
+            <Texto nivel="etiqueta" style={{ color, flexShrink: 1 }}>
+              {etiqueta}
+            </Texto>
+          </Pulsable>
+        );
+      })}
+    </Globo>
+  );
+}
+
+/** Mientras llega la respuesta, en el sitio en que va a salir. */
+export function Pensando() {
+  const { t } = useTranslation();
+  const { colores, espaciado } = useTema();
+  return (
+    <Globo propia={false}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaciado.sm }}>
+        <ActivityIndicator size="small" color={colores.acento} />
+        <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
+          {t('ia.pensando')}
+        </Texto>
+      </View>
+    </Globo>
+  );
+}
+
+function Globo({ propia, children }: { readonly propia: boolean; readonly children: ReactNode }) {
+  const { colores, espaciado, radios } = useTema();
+  return (
+    <View
+      style={{
+        alignSelf: propia ? 'flex-end' : 'flex-start',
+        maxWidth: propia ? '88%' : '92%',
+        gap: espaciado.sm + espaciado.xs,
+        paddingHorizontal: espaciado.md + 2,
+        paddingVertical: espaciado.md - 2,
+        borderRadius: radios.lg,
+        ...(propia
+          ? { borderBottomRightRadius: 6, backgroundColor: colores.relleno }
+          : {
+              borderBottomLeftRadius: 6,
+              backgroundColor: colores.fondoElevado,
+              boxShadow: colores.sombraTarjeta,
+            }),
+      }}
+    >
+      {children}
+    </View>
+  );
+}

@@ -39,6 +39,7 @@ export interface PropsCabecera {
   readonly altoMinimo?: number;
   /** Lo que deja a su izquierda para lo escrito, en puntos. */
   readonly anchoLibre?: number;
+  readonly sinArco?: boolean;
   /** Al lado del título: el retrato del Perfil. */
   readonly junto?: ReactNode;
   readonly conOla: boolean;
@@ -77,6 +78,7 @@ function Dentro({
   dibujo,
   altoMinimo = 0,
   anchoLibre,
+  sinArco = false,
   junto,
   conOla,
   compacta,
@@ -90,7 +92,7 @@ function Dentro({
   // El arco solo sale si no lo pisa el título. Se sabe al medirlo.
   const [ancho, setAncho] = useState<number | null>(null);
   const deVerdad = useRef(false);
-  const cabeElArco = ancho !== null && lateral + ancho < width - LADO_DEL_ARCO;
+  const cabeElArco = !sinArco && ancho !== null && lateral + ancho < width - LADO_DEL_ARCO;
 
   const escrito =
     titulo === null ? null : (

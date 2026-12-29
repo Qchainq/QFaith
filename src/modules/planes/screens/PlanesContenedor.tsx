@@ -22,21 +22,29 @@ import {
   useMisPlanes,
   usePlanesDisponibles,
   usePlanesGuardados,
+  usePrimerosDias,
   useProgreso,
   useReescribirReflexion,
   useRepetirPlan,
   useTraerMisPlanes,
 } from '../hooks/usePlanes';
-import { claveDeDia, diaDeClave, esquemaFormularioDia, type FormularioDia } from '../models/plan';
+import {
+  claveDeDia,
+  diaDeClave,
+  diasAtras,
+  esquemaFormularioDia,
+  type FormularioDia,
+} from '../models/plan';
+import type { InscripcionConPlan } from '../components/TarjetaDePlan';
 import { PantallaDiaPlan } from './PantallaDiaPlan';
-import { PantallaPlanes, type InscripcionConPlan } from './PantallaPlanes';
+import { PantallaPlanes } from './PantallaPlanes';
 
 type Vista =
   | { readonly nombre: 'lista' }
   | {
       readonly nombre: 'dia';
       readonly id: string;
-      /** `null` es el día por el que va: al marcarlo, se pasa solo al siguiente. */
+      /** `null` es el día por el que va. */
       readonly numero: number | null;
     };
 
@@ -64,6 +72,15 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
   const cambiarEstado = useCambiarEstadoPlan();
   const guardados = usePlanesGuardados();
   const descarga = useTraerMisPlanes();
+
+  // Sin saber cuáles se siguen se pedirían de más.
+  const sinEmpezar =
+    mios.data === undefined
+      ? []
+      : (catalogo.data ?? [])
+          .map(({ id }) => id)
+          .filter((id) => !mios.data.some(({ planId }) => planId === id));
+  const primerosDias = usePrimerosDias(sinEmpezar);
 
   const deLaLista = (id: string) => (mios.data ?? []).find((i) => i.id === id) ?? null;
   const abierta = vista.nombre === 'dia' ? deLaLista(vista.id) : null;
@@ -130,6 +147,7 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
             totalDias={copia?.plan.dias ?? null}
             dia={delDia}
             leido={leido}
+            leidos={abierta === null ? 0 : diasAtras(abierta, copia?.plan.dias ?? 0)}
             guardando={completar.isPending || reescribir.isPending}
             aMedias={aMedias}
             alVolver={volver}
@@ -146,6 +164,8 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
                 totalDias: copia.plan.dias,
                 reflexion,
               });
+              // De vuelta en el camino, con el día ya andado. El siguiente está ahí, sin prisa.
+              volver();
             }}
             alReescribir={async (reflexion) => {
               await reescribir.mutateAsync({ inscripcionId: vista.id, numero, reflexion });
@@ -175,6 +195,10 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
       // recién empezado, en cambio, aún puede no haber terminado de bajar.
       plan:
         guardados.data?.get(inscripcion.planId)?.plan ?? planPorId.get(inscripcion.planId) ?? null,
+      dia:
+        guardados.data
+          ?.get(inscripcion.planId)
+          ?.dias.find(({ numero: cual }) => cual === inscripcion.diaActual) ?? null,
       diasLeidos: leidos.data?.get(inscripcion.id) ?? 0,
     }),
   );
@@ -183,6 +207,7 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
     <PantallaPlanes
       mios={entradas}
       catalogo={catalogo.data ?? null}
+      {...(primerosDias.data === undefined ? {} : { primerosDias: primerosDias.data })}
       cargando={mios.isPending || guardados.isPending}
       bajando={descarga.isPending}
       sinCatalogo={cargaFallida(catalogo)}
@@ -199,15 +224,17 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
           onSuccess: (nueva) => setVista({ nombre: 'dia', id: nueva.id, numero: null }),
         })
       }
-      alAbrir={(id) => {
+      alAbrir={(id, dia) => {
         empezar.reset();
         repetir.reset();
         cambiarEstado.reset();
+        const cual = deLaLista(id);
         // Uno terminado se relee desde el principio.
+        const elegido = dia ?? (cual?.estado === 'completed' ? 1 : null);
         setVista({
           nombre: 'dia',
           id,
-          numero: deLaLista(id)?.estado === 'completed' ? 1 : null,
+          numero: elegido === cual?.diaActual ? null : elegido,
         });
       }}
       alCambiarEstado={(inscripcionId, accion) => cambiarEstado.mutate({ inscripcionId, accion })}

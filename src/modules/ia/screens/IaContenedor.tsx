@@ -16,6 +16,7 @@ import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador'
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { useFormulario } from '@modules/borradores/hooks/useFormulario';
 import { CLAVE_NUEVO, type AMedias } from '@modules/borradores/models/borrador';
+import type { Referencia } from '@shared/services/contenido/referencia';
 import type { ProveedorIa } from '@shared/services/ia/tipos';
 
 import {
@@ -30,6 +31,8 @@ import { esDemasiadoLargo } from '../use-cases/conversar';
 import { PantallaIa } from './PantallaIa';
 
 export interface PropsIaContenedor {
+  /** Abre un pasaje en la Biblia. Al cerrarlo se vuelve aquí, que sigue igual. */
+  readonly alLeer?: (pasaje: Referencia) => void;
   /** Inyectable para las pruebas: evita depender del proveedor real. */
   readonly proveedor?: ProveedorIa;
 }
@@ -52,6 +55,7 @@ export function IaContenedor(props: PropsIaContenedor = {}) {
 
 function Conversar({
   proveedor,
+  alLeer,
   aMedias,
 }: PropsIaContenedor & { readonly aMedias?: AMedias<MensajeSinEnviar> }) {
   const [conversacionId, setConversacionId] = useState<string | null>(null);
@@ -62,6 +66,7 @@ function Conversar({
   });
   const { texto } = formulario.valores;
   const [autorizado, setAutorizado] = useState(false);
+  const [sinPermiso, setSinPermiso] = useState(false);
   const [confirmandoBorrado, setConfirmandoBorrado] = useState(false);
 
   const conversaciones = useConversaciones();
@@ -80,7 +85,9 @@ function Conversar({
         formulario.aviso === 'ilegible' ? <AvisoDeBorrador formulario={formulario} /> : null
       }
       autorizado={autorizado}
-      cargando={mensajes.isPending}
+      sinPermiso={sinPermiso}
+      // Sin saber si ya se ha hablado antes, no se sabe por dónde empezar.
+      cargando={mensajes.isPending || conversaciones.isPending}
       pensando={enviar.isPending}
       demasiadoLargo={esDemasiadoLargo(texto)}
       falloAlCargar={mensajes.isError || conversaciones.isError}
@@ -104,6 +111,8 @@ function Conversar({
           },
         );
       }}
+      alSeguirSinPermiso={() => setSinPermiso(true)}
+      alLeer={alLeer}
       alReintentarCarga={() => {
         void mensajes.refetch();
         void conversaciones.refetch();

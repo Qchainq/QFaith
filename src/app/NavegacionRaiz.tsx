@@ -605,9 +605,9 @@ export function NavegacionRaiz({
           )}
         </Pestanas.Screen>
         <Pestanas.Screen name="IA" options={{ title: t('navegacion.ia') }}>
-          {() => (
+          {({ navigation }) => (
             <ProveedorTono tono="marino">
-              <IaContenedor />
+              <IaContenedor alLeer={(pasaje) => leerPasaje(navigation, pasaje, 'IA')} />
             </ProveedorTono>
           )}
         </Pestanas.Screen>

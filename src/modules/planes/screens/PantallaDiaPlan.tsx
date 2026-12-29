@@ -1,9 +1,8 @@
 // Un día de un plan. Pantalla pura.
 //
-// El día se lee, se piensa y, si a la persona le apetece, se escribe. Las tres
-// cosas en ese orden y ninguna obligatoria: **la reflexión es opcional y se
-// dice**, porque una caja de texto sin más invita a pensar que hay que
-// rellenarla.
+// El día se lee, se piensa y, si a la persona le apetece, se escribe. Las tres cosas en
+// ese orden y ninguna obligatoria: lo que se escribe es opcional y se dice, porque una
+// caja de texto sin más parece un deber.
 //
 // El botón dice «marcar como leído», no «completar»: leer no es cumplir.
 import { useTranslation } from 'react-i18next';
@@ -19,16 +18,18 @@ import { BotonDeSalida } from '@shared/components/BotonDeSalida';
 import { Desplazable } from '@shared/components/Desplazable';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
-import { Insignia } from '@shared/components/Insignia';
+import { NotaPrivada } from '@shared/components/NotaPrivada';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { PunteoDorado } from '@shared/components/PunteoDorado';
 import { Seccion } from '@shared/components/Seccion';
 import { Texto } from '@shared/components/Texto';
+import { Tramos } from '@shared/components/Tramos';
 import { useIntento } from '@shared/errores/fallos';
 import type { Referencia } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import {
+  comoReferencia,
   posicionDelDia,
   type DiaCompletado,
   type DiaPlan,
@@ -42,6 +43,8 @@ export interface PropsPantallaDiaPlan {
   /** `null` si ese día ya no está en el plan. */
   readonly dia: DiaPlan | null;
   readonly leido: DiaCompletado | null;
+  /** Cuántos días del plan quedan ya atrás. */
+  readonly leidos: number;
   readonly guardando?: boolean;
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioDia>;
@@ -65,6 +68,7 @@ export function PantallaDiaPlan({
   totalDias,
   dia,
   leido,
+  leidos,
   guardando = false,
   aMedias,
   alMarcarLeido,
@@ -100,29 +104,46 @@ export function PantallaDiaPlan({
       if (!sinCampo) await asentar({ reflexion });
     }, 'errores.guardar');
 
+  const boton = !yaLeido
+    ? dia === null
+      ? null
+      : 'planes.marcarLeido'
+    : // Releer no pide nada. El botón sale cuando hay algo que guardar.
+      sinGuardar && !sinCampo
+      ? 'planes.guardarReflexion'
+      : null;
+
   return (
     <PantallaBase
       titulo={dia !== null && dia.titulo.length > 0 ? dia.titulo : t('planes.titulo')}
+      descripcion={[
+        t(posicion.clave, posicion.valores),
+        ...(yaLeido ? [t('planes.leido')] : []),
+      ].join(' · ')}
+      bajoElTitulo={
+        totalDias === null ? undefined : (
+          <Tramos
+            etiqueta={t(posicion.clave, posicion.valores)}
+            total={totalDias}
+            hechos={leidos}
+            actual={numero}
+          />
+        )
+      }
       alVolver={alVolver}
       sinGuardar={sinGuardar && !sinCampo}
       alDescartar={() => void descartar()}
       fallo={error}
+      sinPestanas
+      sinArco
+      pie={
+        boton === null ? undefined : (
+          <Boton etiqueta={t(boton)} onPress={() => void guardar()} cargando={guardando} />
+        )
+      }
     >
       <Desplazable separacion="lg">
         <AvisoDeBorrador formulario={formulario} sinCampo={sinCampo ? reflexion : undefined} />
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: tema.espaciado.sm,
-          }}
-        >
-          <Texto nivel="nota" tono="secundario">
-            {t(posicion.clave, posicion.valores)}
-          </Texto>
-          {yaLeido && <Insignia tinte="oliva" texto={t('planes.leido')} />}
-        </View>
 
         {dia === null ? (
           // El plan cambió y ese día ya no está. Lo que se escribió, sí.
@@ -137,22 +158,18 @@ export function PantallaDiaPlan({
         ) : (
           <>
             {dia.referencias.length > 0 && (
-              <Seccion titulo={t(yaLeido ? 'planes.lecturaDelDia' : 'planes.pasajes')}>
-                <FilasDePasajes
-                  pasajes={dia.referencias.map(
-                    ({ libro, capitulo, versiculoInicial, versiculoFinal }) => ({
-                      libro,
-                      capitulo,
-                      versiculoInicio: versiculoInicial ?? null,
-                      versiculoFin: versiculoFinal ?? null,
-                    }),
-                  )}
-                  alLeer={alLeer}
-                />
-              </Seccion>
+              <FilasDePasajes
+                pasajes={dia.referencias.map(comoReferencia)}
+                detalle={t(yaLeido ? 'planes.lecturaDelDia' : 'planes.pasajes')}
+                alLeer={alLeer}
+              />
             )}
 
-            {dia.contenido.length > 0 && <Texto>{dia.contenido}</Texto>}
+            {dia.contenido.length > 0 && (
+              <Texto nivel="lectura" serif>
+                {dia.contenido}
+              </Texto>
+            )}
 
             {dia.preguntas.length > 0 && (
               <Seccion titulo={t('planes.preguntas')}>
@@ -168,53 +185,48 @@ export function PantallaDiaPlan({
               // Sin campo: guardar aquí borraría lo que hay.
               <Aviso texto={t('planes.ilegible')} />
             ) : (
-              // La etiqueta dice «opcional». Sin eso, la caja sola se lee como
-              // deber.
-              <CampoTexto
-                etiqueta={t(yaLeido ? 'planes.loQueEscribiste' : 'planes.reflexion')}
-                value={reflexion}
-                onChangeText={(escrito) => cambiar({ reflexion: escrito })}
-                multiline
-                numberOfLines={5}
-              />
-            )}
-
-            {yaLeido ? (
-              // Releer no pide nada. El botón sale cuando hay algo que guardar.
-              sinGuardar &&
-              !sinCampo && (
-                <Boton
-                  etiqueta={t(guardando ? 'planes.marcando' : 'planes.guardarReflexion')}
-                  onPress={() => void guardar()}
-                  deshabilitado={guardando}
+              <View style={{ gap: tema.espaciado.md }}>
+                <CampoTexto
+                  etiqueta={t(yaLeido ? 'planes.loQueEscribiste' : 'planes.reflexion')}
+                  opcional={!yaLeido}
+                  value={reflexion}
+                  onChangeText={(escrito) => cambiar({ reflexion: escrito })}
+                  multiline
+                  numberOfLines={5}
                 />
-              )
-            ) : (
-              <Boton
-                etiqueta={t(guardando ? 'planes.marcando' : 'planes.marcarLeido')}
-                onPress={() => void guardar()}
-                deshabilitado={guardando}
-              />
+                <NotaPrivada alineada="inicio" texto={t('planes.soloTu')} />
+              </View>
             )}
           </>
         )}
 
-        {(alAnterior !== null || alSiguiente !== null) && (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.espaciado.sm }}>
-            {alAnterior !== null && (
+        {alAnterior === null && alSiguiente === null ? null : (
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              gap: tema.espaciado.sm,
+            }}
+          >
+            {alAnterior === null ? (
+              <View />
+            ) : (
               <BotonDeSalida
                 variante="secundario"
+                compacto
+                icono="volver"
                 etiqueta={t('planes.diaAnterior')}
                 onPress={alAnterior}
-                estilo={{ flexGrow: 1 }}
               />
             )}
-            {alSiguiente !== null && (
+            {alSiguiente === null ? null : (
               <BotonDeSalida
                 variante="secundario"
+                compacto
+                iconoFinal="seguir"
                 etiqueta={t('planes.diaSiguiente')}
                 onPress={alSiguiente}
-                estilo={{ flexGrow: 1 }}
               />
             )}
           </View>

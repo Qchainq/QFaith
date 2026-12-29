@@ -25,7 +25,7 @@ export interface PropsCampoTexto extends Omit<TextInputProps, 'style' | 'editabl
   /** Como en una hoja: con letra de lectura, sin caja y sin rótulo a la vista. */
   readonly enLaHoja?: 'titulo' | 'texto';
   /** Una píldora sola, que dice dentro lo que se escribe en ella: buscar, o contar algo. */
-  readonly enPildora?: NombreIcono;
+  readonly enPildora?: NombreIcono | 'sinIcono';
   readonly deshabilitado?: boolean;
   /** Un botón pequeño dentro del campo, a la derecha. Solo en los de una línea. */
   readonly accesorio?: ReactNode;
@@ -103,7 +103,7 @@ export function CampoTexto({
               ? null
               : {
                   borderRadius: tema.radios.xl,
-                  paddingLeft: tema.espaciado.xxl,
+                  paddingLeft: enPildora === 'sinIcono' ? tema.espaciado.ml : tema.espaciado.xxl,
                   ...(enLaCabecera
                     ? { minHeight: altoDePildora, paddingVertical: 8 }
                     : { paddingVertical: 15 }),
@@ -127,7 +127,7 @@ export function CampoTexto({
             },
           ]}
         />
-        {enPildora === undefined ? null : (
+        {enPildora === undefined || enPildora === 'sinIcono' ? null : (
           <View style={[styles.icono, { height: altoDePildora }]}>
             <Icono nombre={enPildora} color={delCampo.acento} tamano={18} />
           </View>

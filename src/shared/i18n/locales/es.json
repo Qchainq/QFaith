@@ -860,15 +860,13 @@
   },
   "ia": {
     "titulo": "Acompañante",
-    "descripcion": "Un acompañante, no una autoridad. Nunca habla en nombre de Dios ni sustituye a tu iglesia.",
-    "campoMensaje": "¿De qué quieres hablar?",
+    "descripcion": "Una IA que te ayuda a estudiar. No habla en nombre de Dios ni reemplaza a tu pastor.",
+    "campoMensaje": "Pregunta sobre un pasaje",
     "enviar": "Enviar",
     "pensando": "Pensando…",
     "nuevaConversacion": "Nueva conversación",
     "cargando": "Abriendo tus conversaciones…",
     "borrarMemoria": "Borrar toda la memoria",
-    "autorizarEnvio": "Permitir enviar esta conversación",
-    "avisoEnvio": "Para responderte hay que enviar esta conversación al proveedor. No se envía nada más: ni tu diario, ni tus oraciones, ni tus notas.",
     "crisis": "Lo que cuentas importa y no deberías pasarlo solo. Habla ahora mismo con alguien: llama a un servicio de emergencias de tu país, o escribe o llama a una persona de confianza que pueda acompañarte hoy. Si hay peligro inmediato, busca ayuda médica ya. Puedo quedarme aquí contigo, pero no puedo sustituir a una persona a tu lado, y aquí no hay nadie leyendo esta conversación.",
     "respaldo": "Prefiero no responder a eso. Puedo acompañarte a mirar lo que dice la Biblia y a pensarlo, pero esa decisión es tuya y de las personas que te conocen.",
     "sinConexion": "Necesito conexión para responder. El resto de la aplicación sigue funcionando.",
@@ -883,11 +881,64 @@
     },
     "avisoCrisis": "Esto necesita a una persona, no a una aplicación.",
     "confirmarBorrado": "¿Borrar todas las conversaciones? Pasarán 30 días en la papelera, por si cambias de idea, y después desaparecerán.",
-    "borrando": "Borrando…",
-    "cancelar": "Cancelar",
     "tu": "Tú",
     "asistente": "Acompañante",
-    "sinMensajes": "Escribe lo que quieras. Tu conversación se guarda cifrada."
+    "primeraVez": {
+      "titulo": "Un acompañante, no una autoridad",
+      "estudiar": {
+        "titulo": "Te ayuda a estudiar",
+        "texto": "Es una IA para entender pasajes y preparar devocionales. Puede equivocarse."
+      },
+      "autoridad": {
+        "titulo": "No habla en nombre de Dios",
+        "texto": "Tampoco reemplaza a tu pastor ni a tu iglesia."
+      },
+      "envio": {
+        "titulo": "Solo envía esta conversación",
+        "texto": "Va al proveedor de la IA. Nunca tu diario, tus oraciones ni tus notas."
+      }
+    },
+    "permitir": "Permitir y empezar",
+    "ahoraNo": "Ahora no",
+    "soloEsta": "Solo se envía esta conversación",
+    "nadaSale": "Sin tu permiso no se envía nada a la IA",
+    "leerPasaje": "Leer {{pasaje}}",
+    "anteriores": "Conversaciones anteriores",
+    "borrarTodo": "Borrar todo",
+    "sinMensajes": {
+      "titulo": "¿Qué te gustaría entender mejor?",
+      "texto": "Pregunta por un pasaje o pide un devocional. La conversación se guarda cifrada."
+    },
+    "sugerencias": {
+      "empezar": {
+        "pasaje": {
+          "etiqueta": "Entender un pasaje",
+          "texto": "Ayúdame a entender este pasaje: "
+        },
+        "devocional": {
+          "etiqueta": "Un devocional",
+          "texto": "Prepárame un devocional de 10 minutos sobre "
+        },
+        "contexto": {
+          "etiqueta": "Conocer un libro",
+          "texto": "Cuéntame quién escribió, y para quién, el libro de "
+        }
+      },
+      "seguir": {
+        "sencillo": {
+          "etiqueta": "Más sencillo",
+          "texto": "Explícamelo con palabras más sencillas."
+        },
+        "otrosPasajes": {
+          "etiqueta": "Otros pasajes",
+          "texto": "¿Qué otros pasajes hablan de esto?"
+        },
+        "pregunta": {
+          "etiqueta": "Una pregunta para pensar",
+          "texto": "Hazme una pregunta para seguir pensando en esto."
+        }
+      }
+    }
   },
   "memorial": {
     "titulo": "Memorial",
@@ -1548,16 +1599,12 @@
     }
   },
   "planes": {
-    "titulo": "Planes de lectura",
-    "descubrir": "Descubrir planes",
-    "mios": "Mis planes",
-    "sinPlanes": "Cuando empieces un plan, aparecerá aquí.",
+    "titulo": "Planes",
+    "descubrir": "Por descubrir",
     "sinCatalogo": "Todavía no hay planes disponibles en tu idioma.",
-    "todosSeguidos": "Ya tienes aquí arriba todos los planes que hay por ahora.",
-    "duracion": "{{dias}} días",
+    "todosSeguidos": "Por ahora no hay más planes. Cuando los haya, los verás aquí.",
     "empezar": "Empezar este plan",
     "empezando": "Empezando…",
-    "continuar": "Continuar",
     "dePago": "Incluido en la suscripción",
     "posicion": {
       "enCurso": "Día {{dia}} de {{total}}",
@@ -1571,17 +1618,15 @@
       "abandoned": "Lo dejaste"
     },
     "marcarLeido": "Marcar como leído",
-    "marcando": "Guardando…",
-    "reflexion": "¿Qué te ha dicho hoy? (opcional)",
+    "reflexion": "¿Qué quieres recordar de hoy?",
     "guardarReflexion": "Guardar lo que escribí",
     "preguntas": "Para pensar",
-    "pasajes": "Lectura de hoy",
+    "pasajes": "La lectura de hoy",
     "pausar": "Pausar",
     "retomar": "Retomar",
-    "abandonar": "Dejarlo por ahora",
+    "abandonar": "Dejar el plan",
     "volverAEmpezar": "Volver a empezarlo",
     "verDiasLeidos": "Ver los días leídos",
-    "teEspera": "Tu plan te espera donde lo dejaste.",
     "leidos_one": "1 día leído",
     "leidos_other": "{{count}} días leídos",
     "sinDia": "Este día ya no está en el plan. Lo que escribiste sigue guardado.",
@@ -1589,9 +1634,22 @@
     "leido": "Leído",
     "diaAnterior": "Día anterior",
     "diaSiguiente": "Día siguiente",
-    "lecturaDelDia": "Lectura del día",
+    "lecturaDelDia": "La lectura de ese día",
     "loQueEscribiste": "Lo que escribiste",
-    "ilegible": "Lo que escribiste este día no se puede abrir en este dispositivo. Sigue guardado."
+    "ilegible": "Lo que escribiste este día no se puede abrir en este dispositivo. Sigue guardado.",
+    "terminados": "Los que ya leíste",
+    "duracion_one": "{{count}} día",
+    "duracion_other": "{{count}} días",
+    "leerElDia": "Leer el día {{dia}}",
+    "soloTu": "Solo lo lees tú",
+    "parado": {
+      "paused": "En pausa. Te espera donde lo dejaste.",
+      "abandoned": "Lo dejaste por ahora. Sigue donde lo dejaste, por si vuelves."
+    },
+    "camino": {
+      "ahora": "Día {{dia}}, por el que vas",
+      "leido": "Día {{dia}}, leído"
+    }
   },
   "arca": {
     "titulo": "Esto está en el Arca",

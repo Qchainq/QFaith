@@ -29,7 +29,8 @@ import { traerPlanes } from '../use-cases/traerPlanes';
 
 export const clavesConsulta = {
   catalogo: (idioma: string) => ['planes', 'catalogo', idioma] as const,
-  plan: (planId: string) => ['planes', 'catalogo', 'plan', planId] as const,
+  primerosDias: (planIds: readonly string[]) =>
+    ['planes', 'catalogo', 'primerosDias', planIds] as const,
   inscripciones: (usuarioId: string) => ['planes', 'mios', usuarioId] as const,
   progreso: (usuarioId: string, inscripcionId: string) =>
     ['planes', 'mios', usuarioId, inscripcionId] as const,
@@ -70,6 +71,21 @@ export function usePlanesDisponibles(idioma: string) {
     queryFn: () => catalogo.planes(idioma),
     // El catálogo cambia cuando QFaith publica algo, no mientras alguien lo
     // mira. Volver a pedirlo en cada vuelta gastaría datos para nada.
+    staleTime: 15 * 60 * 1000,
+  });
+}
+
+/** Los que se enseñan de un plan antes de empezarlo. */
+const DE_MUESTRA = 2;
+
+/** Cómo empiezan los planes que todavía no se siguen. Si no llega, se enseñan sin ello. */
+export function usePrimerosDias(planIds: readonly string[]) {
+  const catalogo = useCatalogoPlanes();
+
+  return useQuery({
+    queryKey: clavesConsulta.primerosDias(planIds),
+    queryFn: () => catalogo.primerosDias(planIds, DE_MUESTRA),
+    enabled: planIds.length > 0,
     staleTime: 15 * 60 * 1000,
   });
 }

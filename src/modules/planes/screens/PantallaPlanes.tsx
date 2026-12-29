@@ -1,48 +1,41 @@
 // Planes de lectura. Pantalla pura.
 //
-// Tres cosas de esta pantalla son decisiones, no estética:
+// Primero lo que se sigue, luego lo que se puede empezar y al final lo que ya se leyó. El
+// camino de arriba es el del primero de ellos.
 //
-//   · **Un plan en pausa o abandonado se enseña igual de bien que uno en
-//     curso.** Sin gris apagado, sin aviso, sin «retomarlo». Dejar algo a
-//     medias es una decisión legítima y la pantalla no opina sobre ella.
-//
-//   · **Se cuenta lo leído, nunca lo que falta.** «4 días leídos» y no «26
-//     días pendientes»: lo primero dice cuánto has recorrido, lo segundo te
-//     compara con un ideal (invariante 12).
-//
-//   · **«Tu plan te espera donde lo dejaste»** aparece en los que llevan
-//     tiempo parados. Es lo contrario de una racha rota, y es literalmente
-//     cierto: el esquema no puede hacer avanzar un plan sin que alguien lo lea.
+// Se cuenta lo leído, nunca lo que falta: «4 días leídos» dice cuánto se ha recorrido;
+// «26 días pendientes» compara con un ideal (invariante 12).
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
-import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
+import { ALTO_DE_SENDERO } from '@shared/components/dibujos/Sendero';
+import { Emblema } from '@shared/components/Emblema';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
-import { Insignia } from '@shared/components/Insignia';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
+import type { Sitio } from '@shared/components/sitio';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
-import type { Sitio } from '@shared/components/sitio';
 import type { CargaFallida } from '@shared/errores/fallos';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import { posicionEnPlan, type Inscripcion, type Plan } from '../models/plan';
-
-export interface InscripcionConPlan {
-  readonly inscripcion: Inscripcion;
-  readonly plan: Plan | null;
-  readonly diasLeidos: number;
-  /** Terminado, y sin otra vuelta empezada después. */
-  readonly sePuedeRepetir: boolean;
-}
+import { CaminoDelPlan, type PropsCaminoDelPlan } from '../components/CaminoDelPlan';
+import {
+  TarjetaDePlan,
+  type AccionDePlan,
+  type InscripcionConPlan,
+} from '../components/TarjetaDePlan';
+import { TarjetaDePlanNuevo } from '../components/TarjetaDePlanNuevo';
+import { estaViva, type DiaPlan, type Plan } from '../models/plan';
 
 export interface PropsPantallaPlanes {
   readonly mios: readonly InscripcionConPlan[];
   /** `null` mientras se está pidiendo, que no es lo mismo que vacío. */
   readonly catalogo: readonly Plan[] | null;
+  /** Los primeros días de los que se pueden empezar, por plan. */
+  readonly primerosDias?: ReadonlyMap<string, readonly DiaPlan[]>;
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
   /** El catálogo se pide por la red; los planes propios están en el teléfono. */
@@ -55,16 +48,17 @@ export interface PropsPantallaPlanes {
   readonly sitio?: Sitio;
   readonly alEmpezar: (planId: string) => void;
   readonly alRepetir: (inscripcionId: string) => void;
-  readonly alAbrir: (inscripcionId: string) => void;
-  readonly alCambiarEstado?: (
-    inscripcionId: string,
-    accion: 'pausar' | 'retomar' | 'abandonar',
-  ) => void;
+  /** Sin día, el que toca. */
+  readonly alAbrir: (inscripcionId: string, dia?: number) => void;
+  readonly alCambiarEstado: (inscripcionId: string, accion: AccionDePlan) => void;
 }
+
+const NINGUNO: ReadonlyMap<string, readonly DiaPlan[]> = new Map();
 
 export function PantallaPlanes({
   mios,
   catalogo,
+  primerosDias = NINGUNO,
   fallo = null,
   sinCatalogo = null,
   bajando = false,
@@ -77,148 +71,115 @@ export function PantallaPlanes({
   alCambiarEstado,
 }: PropsPantallaPlanes) {
   const { t } = useTranslation();
-  const tema = useTema();
-
-  if (cargando) {
-    return <PantallaBase titulo={t('planes.titulo')} mensajeCargando={t('comun.cargando')} />;
-  }
+  const { espaciado, escena } = useTema();
 
   // Los que ya se siguen no vuelven a ofrecerse como novedad.
   const seguidos = new Set(mios.map((entrada) => entrada.inscripcion.planId));
   const porDescubrir = (catalogo ?? []).filter((plan) => !seguidos.has(plan.id));
+  // Uno en pausa no se va con los terminados: se puede retomar.
+  const terminados = mios.filter(({ inscripcion }) => inscripcion.estado === 'completed');
+  const enMarcha = mios.filter(({ inscripcion }) => estaViva(inscripcion));
+  const dejados = mios.filter(({ inscripcion }) => inscripcion.estado === 'abandoned');
+  const sinTerminar = [...enMarcha, ...dejados];
+
+  const camino = ((): PropsCaminoDelPlan['plan'] => {
+    const [seguido] = enMarcha;
+    if (seguido !== undefined && seguido.plan !== null) {
+      const { id, diaActual } = seguido.inscripcion;
+      return {
+        total: seguido.plan.dias,
+        vaPor: diaActual,
+        alAbrir: (numero) => alAbrir(id, numero),
+      };
+    }
+    if (seguido !== undefined) return null;
+    const [nuevo] = porDescubrir;
+    if (nuevo !== undefined) return { total: nuevo.dias, vaPor: 1 };
+    // Todo leído: el camino, andado entero.
+    const [ultimo] = terminados;
+    if (ultimo === undefined || ultimo.plan === null || dejados.length > 0) return null;
+    return {
+      total: ultimo.plan.dias,
+      vaPor: ultimo.plan.dias + 1,
+      alAbrir: (numero) => alAbrir(ultimo.inscripcion.id, numero),
+    };
+  })();
+  const dibujo = {
+    alto: ALTO_DE_SENDERO,
+    pintado: <CaminoDelPlan plan={cargando ? null : camino} />,
+    tono: 'marino' as const,
+    color: escena.sendero.cielo.colores[0],
+  };
+
+  if (cargando) {
+    return (
+      <PantallaBase
+        titulo={t('planes.titulo')}
+        mensajeCargando={t('comun.cargando')}
+        dibujo={dibujo}
+      />
+    );
+  }
+
+  const tarjeta = (entrada: InscripcionConPlan) => {
+    const { id } = entrada.inscripcion;
+    return (
+      <TarjetaDePlan
+        key={id}
+        {...entrada}
+        bajando={bajando}
+        empezando={empezando}
+        alAbrir={() => alAbrir(id)}
+        alRepetir={() => alRepetir(id)}
+        alCambiarEstado={(accion) => alCambiarEstado(id, accion)}
+      />
+    );
+  };
+
+  const nuevos =
+    sinCatalogo !== null ? (
+      <AvisoDeCarga carga={sinCatalogo} />
+    ) : catalogo === null ? (
+      <Texto nivel="nota" tono="secundario">
+        {t('comun.cargando')}
+      </Texto>
+    ) : porDescubrir.length > 0 ? (
+      porDescubrir.map((plan) => (
+        <TarjetaDePlanNuevo
+          key={plan.id}
+          plan={plan}
+          dias={primerosDias.get(plan.id) ?? []}
+          empezando={empezando}
+          alEmpezar={() => alEmpezar(plan.id)}
+        />
+      ))
+    ) : mios.length === 0 ? (
+      <EstadoVacio icono="planes" tinte="oliva" mensaje={t('planes.sinCatalogo')} />
+    ) : null;
 
   return (
-    <PantallaBase titulo={t('planes.titulo')} fallo={fallo}>
-      <Desplazable separacion="lg" sitio={sitio}>
-        <Seccion titulo={t('planes.mios')}>
-          {mios.length === 0 ? (
-            <Texto nivel="nota" tono="secundario">
-              {t('planes.sinPlanes')}
-            </Texto>
-          ) : (
-            mios.map(({ inscripcion, plan, diasLeidos, sePuedeRepetir }) => {
-              const posicion = posicionEnPlan(inscripcion, plan?.dias ?? null);
-              return (
-                <Superficie key={inscripcion.id} separacion="sm">
-                  <Insignia
-                    tinte={inscripcion.estado === 'active' ? 'acento' : 'neutro'}
-                    texto={t(`planes.estado.${inscripcion.estado}`)}
-                  />
-                  {plan === null ? (
-                    // Mientras llega no se dice nada: es un momento.
-                    bajando ? null : (
-                      <Texto nivel="nota" tono="secundario">
-                        {t('planes.sinBajar')}
-                      </Texto>
-                    )
-                  ) : (
-                    <Texto nivel="subtitulo" serif>
-                      {plan.titulo}
-                    </Texto>
-                  )}
-                  {/* Lo leído, nunca lo que falta. */}
-                  <Texto nivel="nota" tono="secundario">
-                    {`${t(posicion.clave, posicion.valores)} · ${t('planes.leidos', {
-                      count: diasLeidos,
-                    })}`}
-                  </Texto>
-                  {(inscripcion.estado === 'paused' || inscripcion.estado === 'abandoned') && (
-                    <Texto nivel="nota" tono="secundario">
-                      {t('planes.teEspera')}
-                    </Texto>
-                  )}
-                  {sePuedeRepetir && (
-                    <Boton
-                      variante="secundario"
-                      etiqueta={empezando ? t('planes.empezando') : t('planes.volverAEmpezar')}
-                      onPress={() => alRepetir(inscripcion.id)}
-                      deshabilitado={empezando}
-                    />
-                  )}
-                  {inscripcion.estado === 'completed' ? (
-                    <Boton
-                      variante="texto"
-                      etiqueta={t('planes.verDiasLeidos')}
-                      onPress={() => alAbrir(inscripcion.id)}
-                    />
-                  ) : (
-                    <Boton
-                      variante="secundario"
-                      etiqueta={t('planes.continuar')}
-                      onPress={() => alAbrir(inscripcion.id)}
-                    />
-                  )}
-
-                  {/* Pausar y dejarlo a un lado están a la vista, no escondidos
-                      tras un menú. Que cueste encontrarlos empuja a seguir por
-                      inercia, y eso es justo lo contrario de acompañar. */}
-                  {alCambiarEstado !== undefined && inscripcion.estado === 'active' && (
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-                      <Boton
-                        variante="texto"
-                        etiqueta={t('planes.pausar')}
-                        onPress={() => alCambiarEstado(inscripcion.id, 'pausar')}
-                      />
-                      <Boton
-                        variante="texto"
-                        etiqueta={t('planes.abandonar')}
-                        onPress={() => alCambiarEstado(inscripcion.id, 'abandonar')}
-                      />
-                    </View>
-                  )}
-
-                  {alCambiarEstado !== undefined &&
-                    (inscripcion.estado === 'paused' || inscripcion.estado === 'abandoned') && (
-                      <Boton
-                        variante="texto"
-                        etiqueta={t('planes.retomar')}
-                        onPress={() => alCambiarEstado(inscripcion.id, 'retomar')}
-                      />
-                    )}
-                </Superficie>
-              );
-            })
-          )}
-        </Seccion>
-
-        <Seccion titulo={t('planes.descubrir')}>
-          {sinCatalogo !== null ? (
-            <AvisoDeCarga carga={sinCatalogo} />
-          ) : catalogo === null ? (
-            <Texto nivel="nota" tono="secundario">
-              {t('comun.cargando')}
-            </Texto>
-          ) : porDescubrir.length === 0 ? (
-            <EstadoVacio
-              icono="planes"
-              tinte="oliva"
-              mensaje={t(catalogo.length === 0 ? 'planes.sinCatalogo' : 'planes.todosSeguidos')}
-            />
-          ) : (
-            porDescubrir.map((plan) => (
-              <Superficie key={plan.id} separacion="sm">
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.espaciado.sm }}>
-                  <Insignia texto={t('planes.duracion', { dias: plan.dias })} />
-                  {plan.esDePago && <Insignia tinte="dorado" texto={t('planes.dePago')} />}
-                </View>
-                <Texto nivel="subtitulo" serif>
-                  {plan.titulo}
-                </Texto>
-                {plan.descripcion.length > 0 && (
-                  <Texto nivel="nota" tono="secundario">
-                    {plan.descripcion}
-                  </Texto>
-                )}
-                <Boton
-                  variante="secundario"
-                  etiqueta={empezando ? t('planes.empezando') : t('planes.empezar')}
-                  onPress={() => alEmpezar(plan.id)}
-                  deshabilitado={empezando}
-                />
-              </Superficie>
-            ))
-          )}
-        </Seccion>
+    <PantallaBase titulo={t('planes.titulo')} fallo={fallo} dibujo={dibujo}>
+      <Desplazable separacion="md" sitio={sitio}>
+        {sinTerminar.map(tarjeta)}
+        {/* Sin nada empezado ya se ve qué es; con algo, hay que decirlo. */}
+        {sinTerminar.length > 0 && porDescubrir.length > 0 ? (
+          <Seccion titulo={t('planes.descubrir')}>{nuevos}</Seccion>
+        ) : (
+          nuevos
+        )}
+        {terminados.length === 0 ? null : (
+          <Seccion titulo={t('planes.terminados')}>{terminados.map(tarjeta)}</Seccion>
+        )}
+        {nuevos === null ? (
+          <Superficie relleno="md">
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaciado.md }}>
+              <Emblema icono="planes" tinte="oliva" />
+              <Texto nivel="nota" tono="secundario" style={{ flex: 1 }}>
+                {t('planes.todosSeguidos')}
+              </Texto>
+            </View>
+          </Superficie>
+        ) : null}
       </Desplazable>
     </PantallaBase>
   );

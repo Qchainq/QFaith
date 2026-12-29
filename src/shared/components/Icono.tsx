@@ -90,6 +90,8 @@ interface Trazo {
   readonly d: string;
   /** Relleno, y no solo el contorno. */
   readonly lleno?: true;
+  /** Relleno sin contorno, y lo que encierra dentro se queda sin pintar. */
+  readonly hueco?: true;
 }
 
 /**
@@ -166,6 +168,13 @@ const PROPIOS = {
       lleno: true,
     },
   ],
+  // El globo con lo que se dice dentro, para verlo en grande.
+  conversacion: [
+    {
+      d: 'M12 3.2c5.6 0 10 3.5 10 8.1s-4.4 8.1-10 8.1c-1.3 0-2.6-.2-3.7-.5L4 21.4l.7-4.4C3 15.5 2 13.5 2 11.3c0-4.6 4.4-8.1 10-8.1zM8.3 8.6a.9.9 0 0 0 0 1.8h7.4a.9.9 0 0 0 0-1.8zM8.3 12.3a.9.9 0 0 0 0 1.8h5a.9.9 0 0 0 0-1.8z',
+      hueco: true,
+    },
+  ],
   guardadoLleno: [{ d: 'M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z', lleno: true }],
   favoritoLleno: [
     {
@@ -197,15 +206,16 @@ export function Icono({ nombre, color, tamano, contorno = color }: PropsIcono) {
   const trazos: readonly Trazo[] = PROPIOS[nombre];
   return (
     <Svg width={tamano} height={tamano} viewBox="0 0 24 24" {...CALLADO}>
-      {trazos.map(({ d, lleno }) => (
+      {trazos.map(({ d, lleno, hueco }) => (
         <Path
           key={d}
           d={d}
-          stroke={contorno}
+          stroke={hueco === true ? 'none' : contorno}
           strokeWidth={lleno === true && contorno === color ? 1 : 2}
           strokeLinecap="round"
           strokeLinejoin="round"
-          fill={lleno === true ? color : 'none'}
+          fill={lleno === true || hueco === true ? color : 'none'}
+          fillRule="evenodd"
         />
       ))}
     </Svg>

@@ -70,7 +70,17 @@ sigue tal cual.
 | 6.5 | Una nota no podía llevar tema, pasajes ni propósitos | Ahora sí. Todo va cifrado con ella |
 | 6.6 | «El sábado» no vale si hoy es viernes o sábado | Entonces ofrece el primer día que no sea hoy ni mañana |
 | 7.1 | El camino tiene siete pasos fijos, y hay planes de más y de menos días | Enseña los de alrededor del día en que se va |
-| 7.3 | «Te avisaremos» de planes nuevos, y ese aviso no existe | No se promete |
+| 7.1 | No dice cuántos días tiene el plan antes de empezarlo | Encima del título: «7 días» |
+| 7.2 | No hay forma de volver a un día ya leído | Tocando ese día en el camino, o con «Día anterior» al final del día |
+| 7.2 | Al marcar un día como leído se pasaba solo al siguiente, que ya pedía otra lectura | Se vuelve al camino, con el día ya andado |
+| 7.3 | «Te avisaremos» de planes nuevos, y ese aviso no existe | «Cuando los haya, los verás aquí» |
+| 7.3 | El botón abre el pasaje en la Biblia: quien lo leyera así no vería la reflexión del día ni dónde marcarlo | El botón abre el día, que empieza por el pasaje. Cuál es se lee encima |
+| 7.4 | Sin aceptar el envío a la IA no hay dónde escribir, y a quien pide ayuda se le contesta desde el propio teléfono, sin enviar nada | «Ahora no» deja escribir igual, y se dice que no se envía nada |
+| 7.4 | No dice que la IA puede equivocarse | Añadido a «Te ayuda a estudiar» |
+| 7.4 | Con conversaciones de antes, volver a pasar por la presentación entera cada vez estorba | Solo sale la primera vez. Después, el permiso se pide en una tarjeta encima de lo ya hablado |
+| 7.5 | Las sugerencias («Sí, compáralos») solo valdrían para esa pregunta | Unas para empezar y otras para seguir, que valen siempre. Se quedan escritas para revisarlas antes de enviarlas |
+| 7.5 | No se ve cómo volver a una conversación de antes ni cómo borrar la memoria | Las anteriores salen al empezar una nueva. Borrar está en «…», y pregunta antes |
+| 7.3 | Falta cómo se ve un plan en pausa, uno que se dejó y uno terminado | Con la misma tarjeta, sin gris ni reproche. Los terminados, al final, para releerlos |
 | 8.4 | El acompañamiento de una persona está dentro de «Eventos» | Va en «Grupos», con la gente |
 | 10.2 | «Sin avisos hasta las 7:00» encima de las horas de **empezar** | Se dice desde y hasta |
 | 11.1 | La lista de lo que se lleva no nombra todo lo que va en el archivo | Se nombra todo |
