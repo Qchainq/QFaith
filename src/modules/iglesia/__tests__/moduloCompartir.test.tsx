@@ -10,6 +10,8 @@ import {
   type Sincronizacion,
 } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { configuracion } from '@shared/constants/configuracion';
+import es from '@shared/i18n/locales/es.json';
+import type { PorSeguir } from '@shared/navigation/tipos';
 import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import { derivarParDeCompartir } from '@shared/services/crypto/comparticion';
@@ -28,6 +30,7 @@ import {
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
+import { ponerPersonas } from '@shared/testing/fichas';
 import {
   crearIglesiaEnMemoria,
   errorDeRed,
@@ -51,10 +54,16 @@ jest.mock('@shared/services/supabase/repositorioComparticion', () => ({
   crearRepositorioComparticion: () => mockRepos.comparticion,
 }));
 const mockCopia = { encendida: true };
+const mockPerfil: { nombre: string | null } = { nombre: 'Marta' };
 jest.mock('@modules/perfil/hooks/usePerfil', () => ({
   ...jest.requireActual('@modules/perfil/hooks/usePerfil'),
+  usePerfil: () => ({ data: mockPerfil }),
   useCopiaEnLaNube: () => ({ seSabe: true, soloConWifi: false, ...mockCopia }),
 }));
+
+const { compartir, oracion } = es;
+const JOVENES = `Jóvenes, ${compartir.con.group}`;
+const TODA = `${compartir.con.church}, Iglesia de prueba`;
 
 const deAna = generarClaveMaestra();
 const parDeAna = () => derivarParDeCompartir(deAna);
@@ -71,6 +80,7 @@ beforeEach(async () => {
     .getState()
     .abrirSesion({ id: MARTA, correo: 'marta@ejemplo.invalid' }, 'dispositivo-1');
   mockCopia.encendida = true;
+  mockPerfil.nombre = 'Marta';
   servidor = crearServidorEnMemoria();
   sincronizacion = crearSincronizacionDePrueba({ usuarioId: MARTA, remoto: servidor });
 
@@ -92,66 +102,86 @@ const pulsar = async (nombre: string | RegExp): Promise<void> => {
   await act(async () => void fireEvent.press(boton));
 };
 const elegir = async (nombre: string): Promise<void> =>
-  void fireEvent.press(await screen.findByRole('button', { name: nombre }));
+  void fireEvent.press(await screen.findByRole('radio', { name: nombre }));
 const escribir = async (etiqueta: string | RegExp, texto: string): Promise<void> =>
   void fireEvent.changeText(await screen.findByLabelText(etiqueta), texto);
+const enviar = () => pulsar(compartir.enviar);
 const inactivo = (nombre: string): boolean =>
   screen.getByRole('button', { name: nombre }).props.accessibilityState?.disabled === true;
 const loQueLeeAna = async () =>
   (await recibidasDe(iglesia.para('ana'), 'ana', parDeAna)).peticiones;
 
-const montar = () =>
-  renderizar(
-    <ProveedorSincronizacion
-      usuarioId={MARTA}
-      dispositivoId="dispositivo-1"
-      construir={async () => sincronizacion}
-      sincronizarEnSegundoPlano={false}
-    >
-      <ProveedorNotificaciones servicio={crearServicioNotificaciones(puertoDePrueba().puerto)}>
-        <OracionContenedor />
-      </ProveedorNotificaciones>
-    </ProveedorSincronizacion>,
-  );
+const construir = async () => sincronizacion;
+const modulo = (porSeguir?: PorSeguir) => (
+  <ProveedorSincronizacion
+    usuarioId={MARTA}
+    dispositivoId="dispositivo-1"
+    construir={construir}
+    sincronizarEnSegundoPlano={false}
+  >
+    <ProveedorNotificaciones servicio={crearServicioNotificaciones(puertoDePrueba().puerto)}>
+      <OracionContenedor porSeguir={porSeguir} />
+    </ProveedorNotificaciones>
+  </ProveedorSincronizacion>
+);
 
-/** Escribe una petición, la guarda, la vuelve a abrir y entra en «Compartir». */
+const TITULO = 'Por el viaje';
+
+/** Escribe una petición, la guarda, la abre y entra en «Compartir con mi iglesia». */
 async function llegarACompartir(): Promise<void> {
-  montar();
-  await pulsar('Nueva petición');
-  await escribir(/Por qué quieres orar/, 'Por el viaje');
-  await escribir('Detalles', 'Ana y yo salimos el martes.');
-  await escribir('Personas', 'Ana Ruiz, Pablo');
-  expect(screen.queryByRole('button', { name: 'Compartir esta oración' })).toBeNull();
-  await pulsar('Guardar');
-  await pulsar(/^Por el viaje/);
-  await pulsar('Compartir esta oración');
-  await screen.findByText('Lo que verán');
+  const { rerender } = renderizar(modulo());
+  await screen.findByRole('header', { name: oracion.titulo });
+  await act(async () => rerender(modulo({ clave: 'nuevo' })));
+  await escribir(oracion.campoTitulo, TITULO);
+  await escribir(oracion.campoDetalle, 'Ana y yo salimos el martes.');
+  ponerPersonas('Ana Ruiz, Pablo');
+  // Sin guardar todavía no hay nada que compartir.
+  expect(screen.queryByRole('button', { name: oracion.compartir })).toBeNull();
+  await pulsar(oracion.guardar);
+  await pulsar(TITULO);
+  await pulsar(oracion.compartir);
+  await screen.findByRole('header', { name: compartir.titulo });
 }
+/** Con lo que se envía a la vista, y pudiendo cambiarlo. */
+const cambiarLoQueVeran = async (): Promise<void> => {
+  await llegarACompartir();
+  await pulsar(compartir.cambiarTexto);
+};
+const conJovenes = async (): Promise<void> => {
+  await elegir(JOVENES);
+  await screen.findByText(/^La recibirá 1 persona\./);
+};
 
 describe('compartir desde Oración', () => {
   it('se ve qué se envía y a cuántas personas, y le llega a quien se eligió', async () => {
     await llegarACompartir();
+    await screen.findByRole('radio', { name: JOVENES });
 
     // Nada viene elegido, y sin elegir no se puede enviar.
     const elegida = (nombre: string) =>
-      screen.getByRole('button', { name: nombre }).props.accessibilityState.selected;
-    expect(elegida('Grupo: Jóvenes')).toBe(false);
-    expect(elegida('Toda la iglesia: Iglesia de prueba')).toBe(false);
-    expect(inactivo('Compartir')).toBe(true);
+      screen.getByRole('radio', { name: nombre }).props.accessibilityState.checked;
+    expect(elegida(JOVENES)).toBe(false);
+    expect(elegida(TODA)).toBe(false);
+    expect(inactivo(compartir.enviar)).toBe(true);
+    // Tal como la verán: quién la manda y qué dice.
+    expect(screen.getByText('Marta')).toBeTruthy();
+    expect(screen.getByText('Ana y yo salimos el martes.')).toBeTruthy();
+    expect(screen.getByText(compartir.soloEsto)).toBeTruthy();
     // De «Personas», solo quien sale en el texto.
     expect(screen.getByText(/En el texto nombras a Ana Ruiz\./)).toBeTruthy();
 
-    await elegir('Grupo: Jóvenes');
-    expect(await screen.findByText(/^La recibirá 1 persona\./)).toBeTruthy();
-    await escribir('Detalles', 'Salimos el martes.');
+    await conJovenes();
+    expect(elegida(JOVENES)).toBe(true);
+    await pulsar(compartir.cambiarTexto);
+    await escribir(oracion.campoDetalle, 'Salimos el martes.');
     expect(screen.queryByText(/En el texto nombras a/)).toBeNull();
-    await pulsar('Compartir');
+    await enviar();
 
     expect(await screen.findByText('Compartida con 1 persona.')).toBeTruthy();
     expect(screen.getByText('1 persona · Hasta que la retires')).toBeTruthy();
     expect(await loQueLeeAna()).toEqual([
       expect.objectContaining({
-        titulo: 'Por el viaje',
+        titulo: TITULO,
         detalle: 'Salimos el martes.',
         de: 'Marta',
         via: 'group',
@@ -159,60 +189,73 @@ describe('compartir desde Oración', () => {
     ]);
 
     // Donde ya está no se ofrece otra vez; en lo demás, sí.
-    expect(screen.queryByRole('button', { name: 'Grupo: Jóvenes' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Toda la iglesia: Iglesia de prueba' })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: JOVENES })).toBeNull();
+    expect(screen.getByRole('radio', { name: TODA })).toBeTruthy();
 
     // Y la oración de Marta sigue como la escribió.
-    await pulsar('Volver');
-    expect(await screen.findByDisplayValue('Ana y yo salimos el martes.')).toBeTruthy();
+    await pulsar(es.comun.cerrar);
+    expect(await screen.findByText('Ana y yo salimos el martes.')).toBeTruthy();
   });
 
   it('se retira cuando se quiere, y deja de leerse', async () => {
     await llegarACompartir();
-    await elegir('Grupo: Jóvenes');
-    await elegir('Una semana');
-    await screen.findByText(/^La recibirá 1 persona\./);
-    await pulsar('Compartir');
+    await conJovenes();
+    await pulsar(`${compartir.hastaCuando}: ${compartir.duraciones.semana}`);
+    await enviar();
     expect(await screen.findByText(/^1 persona · Hasta el /)).toBeTruthy();
     expect(await loQueLeeAna()).toHaveLength(1);
 
-    await pulsar('Retirar');
-    await esperarQueSeVaya(() => screen.queryByText('Dónde está compartida'));
+    const retirar = screen.getByRole('button', { name: compartir.retirar });
+    expect(retirar.props.accessibilityHint).toBe(JOVENES);
+    await pulsar(compartir.retirar);
+    await esperarQueSeVaya(() => screen.queryByText(compartir.donde));
     expect(await loQueLeeAna()).toEqual([]);
-    expect(screen.getByRole('button', { name: 'Grupo: Jóvenes' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: JOVENES })).toBeTruthy();
   });
 
   it('con la copia en la nube apagada no se sube nada, y se explica', async () => {
     mockCopia.encendida = false;
     await llegarACompartir();
-    await elegir('Grupo: Jóvenes');
-    await screen.findByText(/^La recibirá 1 persona\./);
-    await pulsar('Compartir');
+    await conJovenes();
+    await enviar();
 
-    expect(await screen.findByText(/todavía no está en tu copia en la nube/)).toBeTruthy();
+    expect(await screen.findByText(compartir.errores.sinSubir)).toBeTruthy();
     expect(servidor.filas()).toEqual([]);
     expect(iglesia.datos.copias).toEqual([]);
   });
 
   it('salir con el texto de la copia cambiado y sin enviar pregunta antes', async () => {
-    await llegarACompartir();
-    await escribir(/Por qué quieres orar/, 'Por un viaje largo');
-    await pulsar('Volver');
-    expect(await screen.findByRole('button', { name: 'Seguir editando' })).toBeTruthy();
-    await pulsar('Seguir editando');
+    await cambiarLoQueVeran();
+    await escribir(oracion.campoTitulo, 'Por un viaje largo');
+    await pulsar(es.comun.cerrar);
+    await pulsar(es.salida.seguir);
     expect(screen.getByDisplayValue('Por un viaje largo')).toBeTruthy();
   });
 
   it('un texto que no cabe se dice, y no se envía cortado', async () => {
-    await llegarACompartir();
-    await elegir('Grupo: Jóvenes');
-    await screen.findByText(/^La recibirá 1 persona\./);
-    await escribir('Detalles', 'a'.repeat(2001));
+    await cambiarLoQueVeran();
+    await conJovenes();
+    await escribir(oracion.campoDetalle, 'a'.repeat(2001));
 
-    expect(await screen.findByText(/Caben 2\.000 letras/)).toBeTruthy();
-    expect(inactivo('Compartir')).toBe(true);
-    await escribir('Detalles', 'a'.repeat(2000));
-    expect(inactivo('Compartir')).toBe(false);
+    expect(await screen.findByText(compartir.errores.textoLargo)).toBeTruthy();
+    expect(inactivo(compartir.enviar)).toBe(true);
+    await escribir(oracion.campoDetalle, 'a'.repeat(2000));
+    expect(inactivo(compartir.enviar)).toBe(false);
+  });
+
+  it('sin título no se puede enviar, y el campo sigue delante para ponerlo', async () => {
+    await cambiarLoQueVeran();
+    await conJovenes();
+    await escribir(oracion.campoTitulo, ' ');
+    expect(inactivo(compartir.enviar)).toBe(true);
+    await escribir(oracion.campoTitulo, 'Por un viaje');
+    expect(inactivo(compartir.enviar)).toBe(false);
+  });
+
+  it('quien no ha puesto su nombre lo ve antes de enviarla', async () => {
+    mockPerfil.nombre = null;
+    await llegarACompartir();
+    expect(await screen.findByText(compartir.sinNombre)).toBeTruthy();
   });
 });
 
@@ -220,28 +263,22 @@ it('compartida ya en todos los sitios, se dice que ha salido bien y que no queda
   iglesia.datos.membresias.length = 0;
   iglesia.datos.mentorias.length = 0;
   await llegarACompartir();
-  await elegir('Grupo: Jóvenes');
-  await screen.findByText(/^La recibirá 1 persona\./);
-  await pulsar('Compartir');
+  await conJovenes();
+  await enviar();
 
-  expect(await screen.findByText(/^Ya la tienes compartida en todos los sitios/)).toBeTruthy();
+  expect(await screen.findByText(compartir.enTodas)).toBeTruthy();
   expect(screen.getByText('Compartida con 1 persona.')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Compartir' })).toBeNull();
+  expect(screen.queryByRole('button', { name: compartir.enviar })).toBeNull();
 });
 
 describe('cuando no se puede', () => {
   it('sin iglesia se dice qué hace falta', async () => {
     iglesia.datos.membresias.length = 0;
     iglesia.datos.deGrupo.length = 0;
-    montar();
-    await pulsar('Nueva petición');
-    await escribir(/Por qué quieres orar/, 'Por el viaje');
-    await pulsar('Guardar');
-    await pulsar(/^Por el viaje/);
-    await pulsar('Compartir esta oración');
+    await llegarACompartir();
 
-    expect(await screen.findByText(/hace falta pertenecer a una iglesia/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Compartir' })).toBeNull();
+    expect(await screen.findByText(compartir.sinSitios)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: compartir.enviar })).toBeNull();
   });
 
   it('si no se sabe dónde se está, no se dice que no se esté en ninguna', async () => {
@@ -254,36 +291,32 @@ describe('cuando no se puede', () => {
         return repo.misMembresias(id);
       },
     };
-    montar();
-    await pulsar('Nueva petición');
-    await escribir(/Por qué quieres orar/, 'Por el viaje');
-    await pulsar('Guardar');
-    await pulsar(/^Por el viaje/);
-    await pulsar('Compartir esta oración');
+    await llegarACompartir();
 
-    expect(await screen.findByText(/^Parece que no hay conexión/)).toBeTruthy();
-    expect(screen.queryByText(/hace falta pertenecer/)).toBeNull();
+    expect(await screen.findByText(es.errores.cuenta.sinConexion)).toBeTruthy();
+    expect(screen.queryByText(compartir.sinSitios)).toBeNull();
     sinRed = false;
-    await pulsar('Reintentar');
-    expect(await screen.findByRole('button', { name: 'Grupo: Jóvenes' })).toBeTruthy();
+    await pulsar(es.comun.reintentar);
+    expect(await screen.findByRole('radio', { name: JOVENES })).toBeTruthy();
   });
 
   it('si nadie tiene clave todavía, no se ofrece enviar', async () => {
     iglesia.datos.claves.clear();
     await llegarACompartir();
-    await elegir('Grupo: Jóvenes');
+    await elegir(JOVENES);
 
-    expect(await screen.findByText(/no hay nadie a quien le pueda llegar/)).toBeTruthy();
-    expect(screen.getByText(/Hay 1 persona que no la recibirá/)).toBeTruthy();
-    expect(inactivo('Compartir')).toBe(true);
+    expect(
+      await screen.findByText(/no hay nadie a quien le pueda llegar.*Hay 1 persona que no/),
+    ).toBeTruthy();
+    expect(inactivo(compartir.enviar)).toBe(true);
   });
 
   it('a quien le falta la clave se cuenta también después de enviar', async () => {
     iglesia.entra('pablo', 'Pablo');
     await llegarACompartir();
-    await elegir('Toda la iglesia: Iglesia de prueba');
+    await elegir(TODA);
     await screen.findByText(/^La recibirá 1 persona\..*Hay 1 persona que no la recibirá/);
-    await pulsar('Compartir');
+    await enviar();
 
     expect(
       await screen.findByText(/^Compartida con 1 persona\. Hay 1 persona que no la recibirá/),
@@ -292,19 +325,18 @@ describe('cuando no se puede', () => {
 
   it('si alguien se va mientras se mira, no se envía y se vuelve a contar', async () => {
     await llegarACompartir();
-    await elegir('Grupo: Jóvenes');
-    await screen.findByText(/^La recibirá 1 persona\./);
+    await conJovenes();
     iglesia.datos.deGrupo.find((una) => una.user_id === 'ana')!.status = 'left';
-    await pulsar('Compartir');
+    await enviar();
 
-    expect(await screen.findByText(/Ha cambiado quién la recibiría/)).toBeTruthy();
+    expect(await screen.findByText(compartir.errores.haCambiado)).toBeTruthy();
     expect(await screen.findByText(/no hay nadie a quien le pueda llegar/)).toBeTruthy();
     expect(iglesia.datos.copias).toEqual([]);
   });
 
   it.each([
-    ['compartir', 'Parece que no hay conexión'],
-    ['retirar', 'No se ha podido retirar, y sigue compartida'],
+    ['compartir', es.errores.cuenta.sinConexion],
+    ['retirar', compartir.errores.noRetirada],
   ] as const)('sin red, %s se avisa y no parece hecho', async (metodo, aviso) => {
     let sinRed = false;
     const { comparticion } = iglesia.para(MARTA);
@@ -316,23 +348,22 @@ describe('cuando no se puede', () => {
       },
     };
     await llegarACompartir();
-    await elegir('Grupo: Jóvenes');
-    await screen.findByText(/^La recibirá 1 persona\./);
+    await conJovenes();
     if (metodo === 'retirar') {
-      await pulsar('Compartir');
-      await screen.findByText('Dónde está compartida');
+      await enviar();
+      await screen.findByText(compartir.donde);
     }
 
     sinRed = true;
-    const boton = metodo === 'retirar' ? 'Retirar' : 'Compartir';
+    const boton = metodo === 'retirar' ? compartir.retirar : compartir.enviar;
     await pulsar(boton);
-    expect(await screen.findByText(new RegExp(`^${aviso}`))).toBeTruthy();
-    expect(screen.queryByText('Dónde está compartida') !== null).toBe(metodo === 'retirar');
+    expect(await screen.findByText(aviso)).toBeTruthy();
+    expect(screen.queryByText(compartir.donde) !== null).toBe(metodo === 'retirar');
     expect(await loQueLeeAna()).toHaveLength(metodo === 'retirar' ? 1 : 0);
 
     sinRed = false;
     await pulsar(boton);
-    await esperarQueSeVaya(() => screen.queryByText(new RegExp(`^${aviso}`)));
+    await esperarQueSeVaya(() => screen.queryByText(aviso));
     expect(await loQueLeeAna()).toHaveLength(metodo === 'retirar' ? 0 : 1);
   });
 });

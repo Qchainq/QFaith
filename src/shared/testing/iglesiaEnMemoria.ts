@@ -255,7 +255,7 @@ export function crearIglesiaEnMemoria() {
         if (fila === undefined || !lideraGrupo(yo, fila.group_id)) throw denegado();
         fila.status = aceptar ? 'active' : 'left';
       },
-      eventos: async () => datos.eventos,
+      eventos: async (iglesiaId) => datos.eventos.filter((uno) => uno.church_id === iglesiaId),
       misInscripciones: async (usuarioId) =>
         datos.inscripciones.filter((una) => una.user_id === usuarioId),
       inscribirse: async ({ eventoId, usuarioId }) => {

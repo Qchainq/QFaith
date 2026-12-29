@@ -9,6 +9,7 @@ import {
   hacerEnLaIglesia,
   misIglesias,
   misMentorias,
+  proximos,
   quienesPuedenAcompanar,
   solicitudesPara,
 } from '../use-cases/gestionIglesia';
@@ -129,6 +130,36 @@ describe('grupos y eventos', () => {
     expect(await voy()).toBe(true);
     await hacerEnLaIglesia(repo(), MARTA, { hacer: 'desapuntarse', eventoId: 'e1' });
     expect(await voy()).toBe(false);
+  });
+
+  it('los próximos son los que no han terminado; sin hora de fin, los de hoy en adelante', () => {
+    const evento = (id: string, comienzaEn: string, terminaEn: string | null = null) => ({
+      id,
+      iglesiaId: IGLESIA,
+      titulo: id,
+      descripcion: null,
+      lugar: null,
+      comienzaEn,
+      terminaEn,
+      aforo: null,
+      requiereInscripcion: false,
+      estado: 'scheduled' as const,
+      inscrito: false,
+    });
+    // En Bogotá son las ocho de la tarde del día 1.
+    const ahora = new Date('2026-09-02T01:00:00.000Z');
+    expect(
+      proximos(
+        [
+          evento('ayer', '2026-08-31T19:00:00.000Z'),
+          evento('esta mañana', '2026-09-01T14:00:00.000Z'),
+          evento('terminado', '2026-09-01T14:00:00.000Z', '2026-09-01T16:00:00.000Z'),
+          evento('retiro en marcha', '2026-08-30T14:00:00.000Z', '2026-09-03T16:00:00.000Z'),
+          evento('mañana', '2026-09-02T14:00:00.000Z'),
+        ],
+        ahora,
+      ).map(({ id }) => id),
+    ).toEqual(['esta mañana', 'retiro en marcha', 'mañana']);
   });
 });
 

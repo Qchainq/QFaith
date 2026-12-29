@@ -1,7 +1,15 @@
 // Recorrido del módulo Iglesia por pantalla.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Text } from 'react-native';
 
+import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
+import {
+  ProveedorSincronizacion,
+  type Sincronizacion,
+} from '@modules/sincronizacion/services/contextoSincronizacion';
+import es from '@shared/i18n/locales/es.json';
 import { derivarParDeCompartir } from '@shared/services/crypto/comparticion';
+import { generarUuidDesde } from '@shared/services/crypto/aleatoriedad';
 import { generarClaveMaestra } from '@shared/services/crypto/servicioCriptografia';
 import {
   bloquear,
@@ -10,9 +18,14 @@ import {
   parDeCompartir,
 } from '@shared/services/keys/servicioClaves';
 import type { RepositorioComparticion } from '@shared/services/supabase/repositorioComparticion';
-import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
+import type { FilaEvento, RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
+import {
+  crearServidorEnMemoria,
+  type ServidorEnMemoria,
+} from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
+import { fingirHoy } from '@shared/testing/fingirHoy';
 import {
   crearIglesiaEnMemoria,
   errorDeRed,
@@ -21,20 +34,27 @@ import {
 import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar } from '@shared/testing/renderizar';
 
+import { useEventosDeMisIglesias } from '../hooks/useIglesia';
 import { IglesiaContenedor } from '../screens/IglesiaContenedor';
 import { compartirPeticion } from '../use-cases/compartirPeticion';
 
 const MARTA = 'usuario-marta';
 const CODIGO = 'iglesia-de-prueba';
+const { iglesia: textos, compartir, comun } = es;
+const { recibidas, sinRecibir } = compartir;
 
 const mockPerfil: { nombre: string | null } = { nombre: null };
 jest.mock('@modules/perfil/hooks/usePerfil', () => ({
   usePerfil: () => ({ data: mockPerfil }),
+  useCopiaEnLaNube: () => ({ encendida: true, soloConWifi: false }),
 }));
 
 let iglesia: IglesiaEnMemoria;
+let servidor: ServidorEnMemoria;
+let sincronizacion: Sincronizacion;
 
 beforeEach(async () => {
+  fingirHoy('2026-08-30T17:00:00.000Z');
   iglesia = crearIglesiaEnMemoria();
   mockPerfil.nombre = 'Marta';
   bloquear();
@@ -43,43 +63,71 @@ beforeEach(async () => {
   useEstadoSesion
     .getState()
     .abrirSesion({ id: MARTA, correo: 'marta@ejemplo.invalid' }, 'dispositivo-1');
+  servidor = crearServidorEnMemoria();
+  sincronizacion = crearSincronizacionDePrueba({ usuarioId: MARTA, remoto: servidor });
 });
 
+afterEach(() => jest.useRealTimers());
 afterAll(() => {
   useEstadoSesion.getState().cerrarSesion();
 });
 
+const construir = async () => sincronizacion;
 const repositorio = (): RepositorioIglesia => iglesia.para(MARTA).iglesia;
 const montar = (
   cambios: Partial<RepositorioIglesia> = {},
   alCompartir: Partial<RepositorioComparticion> = {},
 ) => {
   const { iglesia: repo, comparticion } = iglesia.para(MARTA);
+  const repositorioDeIglesia = { ...repo, ...cambios };
+  const repositorioDeComparticion = { ...comparticion, ...alCompartir };
   return renderizar(
-    <IglesiaContenedor
-      repositorio={{ ...repo, ...cambios }}
-      comparticion={{ ...comparticion, ...alCompartir }}
-    />,
+    <ProveedorSincronizacion
+      usuarioId={MARTA}
+      dispositivoId="dispositivo-1"
+      construir={construir}
+      sincronizarEnSegundoPlano={false}
+    >
+      <IglesiaContenedor
+        repositorio={repositorioDeIglesia}
+        comparticion={repositorioDeComparticion}
+      />
+    </ProveedorSincronizacion>,
   );
 };
-const pulsar = async (nombre: string): Promise<void> =>
-  void fireEvent.press(await screen.findByRole('button', { name: nombre }));
+const boton = (name: string) => screen.queryByRole('button', { name });
+const pulsar = async (nombre: string): Promise<void> => {
+  const uno = await screen.findByRole('button', { name: nombre });
+  // Entre una cosa y otra pasa un momento: de lo que se avisa es de lo último.
+  jest.setSystemTime(Date.now() + 1000);
+  await act(async () => void fireEvent.press(uno));
+};
+const delMenu = async (cual: string): Promise<void> => {
+  await pulsar(comun.masOpciones);
+  await pulsar(cual);
+};
+/** Peticiones, Grupos o Eventos. */
+const ver = async (parte: 'peticiones' | 'grupos' | 'eventos'): Promise<void> => {
+  const una = await screen.findByRole('tab', { name: textos.partes[parte] });
+  await act(async () => void fireEvent.press(una));
+};
 const escribir = async (etiqueta: string, texto: string): Promise<void> =>
   void fireEvent.changeText(await screen.findByLabelText(etiqueta), texto);
 const miMembresia = () => iglesia.datos.membresias.find((una) => una.user_id === MARTA);
 const estaDentro = (role = 'member'): void => iglesia.entra(MARTA, 'Marta', role);
-const conEvento = (location: string | null = null): void =>
+const conEvento = (extra: Partial<FilaEvento> = {}): void =>
   void iglesia.datos.eventos.push({
     id: 'evento-1',
     church_id: 'iglesia-1',
     title: 'Vigilia de oración',
     description: null,
-    location,
+    location: null,
     starts_at: '2026-09-01T19:00:00.000Z',
     ends_at: null,
     capacity: null,
     registration_required: true,
     status: 'scheduled',
+    ...extra,
   });
 const conMentora = (status = 'active'): void => {
   iglesia.entra('elisa', 'Elisa', 'mentor');
@@ -90,52 +138,73 @@ const conMentora = (status = 'active'): void => {
     status,
   });
 };
+/** Una segunda iglesia, y Marta en ella. */
+const conOtra = (membership_status = 'active'): void => {
+  iglesia.datos.iglesias.push({
+    id: 'iglesia-2',
+    name: 'La otra iglesia',
+    slug: 'la-otra',
+    description: null,
+    city: null,
+    country_code: 'ES',
+  });
+  iglesia.datos.membresias.push({
+    id: 'en-la-otra',
+    church_id: 'iglesia-2',
+    user_id: MARTA,
+    role: 'member',
+    membership_status,
+    joined_at: null,
+    display_name: 'Marta R.',
+  });
+};
+const laIglesia = () => screen.findByRole('header', { name: 'Iglesia de prueba' });
+const buscar = async (codigo: string): Promise<void> => {
+  await escribir(textos.campoCodigo, codigo);
+  await pulsar(textos.buscar);
+};
 
-describe('la garantía', () => {
-  it('se lee antes de decidir nada, no en un aviso legal', async () => {
+describe('sin iglesia', () => {
+  it('lo que ve y lo que nunca verá se lee antes de decidir nada', async () => {
     montar();
 
-    expect(
-      await screen.findByText(/nunca puede ver tu diario, tus oraciones privadas/),
-    ).toBeTruthy();
+    expect(await screen.findByText(textos.queSeVe.no.texto)).toBeTruthy();
+    expect(screen.getByText(textos.queSeVe.si.texto)).toBeTruthy();
   });
 
-  it('el estado vacío no presiona para unirse a nada', async () => {
+  it('no presiona para unirse a nada', async () => {
     montar();
 
     // «nada de lo tuyo depende de esto» es la frase que importa: sin iglesia
     // la aplicación sigue siendo entera.
     expect(await screen.findByText(/nada de lo tuyo depende de esto/)).toBeTruthy();
+    // Y no hay nada que cerrar: es la pantalla de la iglesia.
+    expect(boton(comun.volver)).toBeNull();
   });
 });
 
 describe('unirse', () => {
-  const buscar = async (codigo: string): Promise<void> => {
-    await escribir('Código de la iglesia', codigo);
-    await pulsar('Buscar por código');
-  };
-
   it('un código que no existe lo dice, y no deja nada a medias', async () => {
     montar();
     await buscar('no-existe');
 
-    expect(await screen.findByText('No hay ninguna iglesia con ese código.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Solicitar unirme' })).toBeNull();
+    expect(await screen.findByText(textos.noEncontrada)).toBeTruthy();
+    expect(boton(textos.unirse)).toBeNull();
   });
 
   it('se pide con el nombre del perfil, y queda pendiente: no es un acto unilateral', async () => {
     montar();
     await buscar(CODIGO);
     expect(await screen.findByDisplayValue('Marta')).toBeTruthy();
-    // Lo encontrado queda a la vista, sin el saludo de quien no tiene iglesia encima.
-    expect(screen.queryByText(/Todavía no perteneces/)).toBeNull();
-    await pulsar('Solicitar unirme');
+    expect(screen.getByText('Madrid')).toBeTruthy();
+    await pulsar(textos.unirse);
 
-    expect(await screen.findByText(/Tu solicitud está pendiente/)).toBeTruthy();
+    expect(await screen.findByText(textos.solicitudEnviada)).toBeTruthy();
+    expect(await laIglesia()).toBeTruthy();
     expect(miMembresia()).toMatchObject({ display_name: 'Marta', membership_status: 'pending' });
     // Sin estar dentro no hay grupos, eventos ni nada que compartan.
-    expect(screen.queryByText('Eventos')).toBeNull();
-    expect(screen.queryByText('Compartidas contigo')).toBeNull();
+    expect(screen.queryAllByRole('tab')).toEqual([]);
+    expect(screen.queryByText(recibidas.ninguna)).toBeNull();
   });
 
   it('se puede pedir con otro nombre, pero no sin ninguno', async () => {
@@ -143,10 +212,10 @@ describe('unirse', () => {
     montar();
     await buscar(CODIGO);
 
-    const unirme = await screen.findByRole('button', { name: 'Solicitar unirme' });
+    const unirme = await screen.findByRole('button', { name: textos.unirse });
     expect(unirme.props.accessibilityState).toMatchObject({ disabled: true });
-    await escribir('Con qué nombre te verán', 'Marta R.');
-    await pulsar('Solicitar unirme');
+    await escribir(textos.campoNombre, 'Marta R.');
+    await pulsar(textos.unirse);
 
     await waitFor(() => expect(miMembresia()?.display_name).toBe('Marta R.'));
   });
@@ -156,11 +225,11 @@ describe('unirse', () => {
     // la que se acaba de teclear.
     montar();
     await buscar(CODIGO);
-    await screen.findByRole('button', { name: 'Solicitar unirme' });
+    await screen.findByRole('button', { name: textos.unirse });
 
-    await escribir('Código de la iglesia', 'otra-cosa');
+    await escribir(textos.campoCodigo, 'otra-cosa');
 
-    expect(screen.queryByRole('button', { name: 'Solicitar unirme' })).toBeNull();
+    expect(boton(textos.unirse)).toBeNull();
   });
 
   it('una solicitud se retira sin preguntas', async () => {
@@ -168,50 +237,136 @@ describe('unirse', () => {
     miMembresia()!.membership_status = 'pending';
     montar();
 
-    await pulsar('Retirar la solicitud');
-    await waitFor(() => expect(miMembresia()?.membership_status).toBe('left'));
+    await pulsar(textos.retirarSolicitud);
+    expect(await screen.findByText(textos.sinIglesia.texto)).toBeTruthy();
+    expect(miMembresia()?.membership_status).toBe('left');
   });
 
   it('salir no necesita el permiso de nadie, y antes se cuenta qué pasa', async () => {
     estaDentro();
     montar();
 
-    await pulsar('Salir de esta iglesia');
-    expect(await screen.findByText(/se retirará lo que hayas compartido allí/)).toBeTruthy();
+    await delMenu(textos.abandonar);
+    expect(await screen.findByText(textos.abandonarQuePasa)).toBeTruthy();
     expect(miMembresia()?.membership_status).toBe('active');
-    await pulsar('Cancelar');
-    expect(screen.queryByText(/se retirará lo que hayas compartido allí/)).toBeNull();
+    await pulsar(comun.cerrar);
+    expect(screen.queryByText(textos.abandonarQuePasa)).toBeNull();
 
-    await pulsar('Salir de esta iglesia');
-    await pulsar('Sí, salir de esta iglesia');
-    await waitFor(() => expect(miMembresia()?.membership_status).toBe('left'));
+    await delMenu(textos.abandonar);
+    await pulsar(textos.abandonarSi);
+    expect(await screen.findByText(textos.sinIglesia.texto)).toBeTruthy();
+    expect(miMembresia()?.membership_status).toBe('left');
   });
 
-  it('quien no fue aceptado lo ve, y no parece dentro', async () => {
+  it('quien no fue aceptado lo ve, no parece dentro y puede quitarla de ahí', async () => {
     estaDentro();
     miMembresia()!.membership_status = 'inactive';
     montar();
 
-    expect(await screen.findByText(/no formas parte de esta iglesia/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Cambiar cómo me ven' })).toBeNull();
+    expect(await screen.findByText(textos.fuera)).toBeTruthy();
+    expect(screen.queryAllByRole('tab')).toEqual([]);
+    // Ni cómo te ven, ni salir: no hay nada en el menú.
+    expect(boton(comun.masOpciones)).toBeNull();
+
+    await pulsar(textos.quitarDeAqui);
+    expect(await screen.findByText(textos.sinIglesia.texto)).toBeTruthy();
   });
 
   it('el nombre con el que le ven se cambia desde aquí', async () => {
     iglesia.entra(MARTA, null);
     montar();
-    expect(await screen.findByText(/No has puesto con qué nombre te ven/)).toBeTruthy();
+    await delMenu(textos.comoTeVen);
+    expect(await screen.findByText(textos.sinNombrePropio)).toBeTruthy();
+    const guardar = () => screen.getByRole('button', { name: comun.guardar });
+    expect(guardar().props.accessibilityState).toMatchObject({ disabled: true });
 
-    await pulsar('Cambiar cómo me ven');
-    await escribir('Con qué nombre te verán', 'Otra cosa');
-    await pulsar('Cancelar');
+    // Salir con algo escrito pregunta antes, y descartar no lo guarda.
+    await escribir(textos.campoNombre, 'Otra cosa');
+    await pulsar(comun.cerrar);
+    await pulsar(es.salida.salir);
+    expect(await laIglesia()).toBeTruthy();
     expect(miMembresia()?.display_name).toBeNull();
 
-    await pulsar('Cambiar cómo me ven');
-    await escribir('Con qué nombre te verán', 'Marta R.');
-    await pulsar('Guardar');
+    await delMenu(textos.comoTeVen);
+    await escribir(textos.campoNombre, 'Marta R.');
+    await pulsar(comun.guardar);
 
-    expect(await screen.findByText('Tu nombre aquí: Marta R.')).toBeTruthy();
-    expect(screen.queryByLabelText('Con qué nombre te verán')).toBeNull();
+    expect(await laIglesia()).toBeTruthy();
+    expect(miMembresia()?.display_name).toBe('Marta R.');
+    await delMenu(textos.comoTeVen);
+    expect(await screen.findByDisplayValue('Marta R.')).toBeTruthy();
+    expect(screen.getByText(textos.ayudaNombre)).toBeTruthy();
+  });
+});
+
+describe('más de una iglesia', () => {
+  it('se pasa de una a otra, y cada una enseña lo suyo', async () => {
+    estaDentro();
+    conOtra();
+    iglesia.grupo('g1', 'Jóvenes');
+    conEvento();
+    conEvento({ id: 'evento-2', church_id: 'iglesia-2', title: 'Comida de vecinos' });
+    montar();
+
+    expect(await laIglesia()).toBeTruthy();
+    expect(await screen.findByText('Vigilia de oración')).toBeTruthy();
+    expect(screen.queryByText('Comida de vecinos')).toBeNull();
+    await ver('grupos');
+    await pulsar('La otra iglesia');
+
+    expect(await screen.findByRole('header', { name: 'La otra iglesia' })).toBeTruthy();
+    expect(await screen.findByText('Comida de vecinos')).toBeTruthy();
+    expect(screen.queryByText('Vigilia de oración')).toBeNull();
+    expect(await screen.findByText(textos.grupos.ninguno)).toBeTruthy();
+    expect(boton('Iglesia de prueba')).toBeTruthy();
+  });
+
+  it('se ve primero en la que se está de verdad, y la otra dice cómo va', async () => {
+    conOtra('pending');
+    estaDentro();
+    montar();
+
+    expect(await laIglesia()).toBeTruthy();
+    await ver('grupos');
+    const otra = await screen.findByRole('button', { name: 'La otra iglesia' });
+    expect(otra.props.accessibilityHint).toBe(textos.esperando);
+  });
+
+  it('unirse a otra no saca de la que se está, y se puede dejar para luego', async () => {
+    estaDentro();
+    conOtra();
+    iglesia.datos.membresias.pop();
+    montar();
+    await ver('grupos');
+    await pulsar(textos.otra.titulo);
+    expect(await screen.findByText(textos.otra.texto)).toBeTruthy();
+    await escribir(textos.campoCodigo, 'la-otra');
+    await pulsar(comun.volver);
+    expect(await laIglesia()).toBeTruthy();
+
+    await pulsar(textos.otra.titulo);
+    // Lo que se dejó a medias no vuelve solo.
+    expect((await screen.findByLabelText(textos.campoCodigo)).props.value).toBe('');
+    await buscar('la-otra');
+    await pulsar(textos.unirse);
+
+    // Se queda viendo la que acaba de pedir.
+    expect(await screen.findByRole('header', { name: 'La otra iglesia' })).toBeTruthy();
+    expect(screen.getByText(textos.solicitudEnviada)).toBeTruthy();
+    await pulsar('Iglesia de prueba');
+    expect(await laIglesia()).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: textos.partes.grupos })).toBeTruthy();
+  });
+
+  it('con el código de una en la que ya se está se dice, y no se pide otra vez', async () => {
+    estaDentro();
+    montar();
+    await ver('grupos');
+    await pulsar(textos.otra.titulo);
+    await buscar(CODIGO);
+
+    expect(await screen.findByText(textos.yaEstas)).toBeTruthy();
+    expect(boton(textos.unirse)).toBeNull();
   });
 });
 
@@ -235,41 +390,47 @@ describe('contestar a quien lo pide', () => {
       status: 'pending',
     });
   });
+  const QUIERE_ENTRAR = 'Quiere entrar en Iglesia de prueba';
+  const { solicitudes, mentorias } = textos;
 
   it('se ve quién y qué, y cada respuesta es de una sola', async () => {
     montar();
-    expect(await screen.findByText('Quiere entrar en Iglesia de prueba')).toBeTruthy();
-    expect(screen.getByText('Te pide que le acompañes')).toBeTruthy();
+    expect(await screen.findByText(QUIERE_ENTRAR)).toBeTruthy();
+    expect(screen.getByText(solicitudes.pide.acompanamiento)).toBeTruthy();
 
     // Con el lector de pantalla, de quién es cada botón.
     const deQuien = (nombre: string) =>
-      screen.getAllByRole('button', { name: nombre }).map((boton) => boton.props.accessibilityHint);
-    expect(deQuien('Aceptar')).toEqual(['Pablo', 'Ana']);
+      screen.getAllByRole('button', { name: nombre }).map((uno) => uno.props.accessibilityHint);
+    expect(deQuien(solicitudes.aceptar)).toEqual(['Pablo', 'Ana']);
 
-    fireEvent.press(screen.getAllByRole('button', { name: 'Aceptar' })[0]!);
-    await esperarQueSeVaya(() => screen.queryByText('Quiere entrar en Iglesia de prueba'));
-    fireEvent.press(await screen.findByRole('button', { name: 'No aceptar' }));
-    await esperarQueSeVaya(() => screen.queryByText('Esperan tu respuesta'));
+    fireEvent.press(screen.getAllByRole('button', { name: solicitudes.aceptar })[0]!);
+    await esperarQueSeVaya(() => screen.queryByText(QUIERE_ENTRAR));
+    await pulsar(solicitudes.noAceptar);
+    await esperarQueSeVaya(() => screen.queryByText(solicitudes.titulo));
 
-    const { membresias, mentorias } = iglesia.datos;
-    expect(membresias.find((una) => una.user_id === 'pablo')?.membership_status).toBe('active');
-    expect(mentorias[0]?.status).toBe('rejected');
+    expect(iglesia.datos.membresias.find((una) => una.user_id === 'pablo')?.membership_status).toBe(
+      'active',
+    );
+    expect(iglesia.datos.mentorias[0]?.status).toBe('rejected');
   });
 
-  it('un acompañamiento aceptado pasa a verse abajo, con su nombre', async () => {
+  it('un acompañamiento aceptado pasa a verse en «Grupos», y se puede terminar', async () => {
     montar();
-    await screen.findByText('Te pide que le acompañes');
-    fireEvent.press(screen.getAllByRole('button', { name: 'Aceptar' })[1]!);
+    await screen.findByText(solicitudes.pide.acompanamiento);
+    fireEvent.press(screen.getAllByRole('button', { name: solicitudes.aceptar })[1]!);
+    await esperarQueSeVaya(() => screen.queryByText(solicitudes.pide.acompanamiento));
 
-    expect(await screen.findByText('Le acompañas')).toBeTruthy();
-    await pulsar('Terminar');
-    expect(await screen.findByText('Dejarás de ver lo que te ha compartido.')).toBeTruthy();
-    await pulsar('Sí, terminar');
+    await ver('grupos');
+    expect(await screen.findByText(mentorias.comoMentor)).toBeTruthy();
+    await pulsar(mentorias.terminar);
+    expect(await screen.findByText(mentorias.terminarComoMentor)).toBeTruthy();
+    await pulsar(mentorias.terminarSi);
     await waitFor(() => expect(iglesia.datos.mentorias[0]?.status).toBe('ended'));
   });
 });
 
 describe('grupos', () => {
+  const { grupos } = textos;
   beforeEach(() => {
     estaDentro();
     iglesia.grupo('g1', 'Jóvenes');
@@ -277,74 +438,142 @@ describe('grupos', () => {
 
   it('se pide entrar, se espera y se sale', async () => {
     montar();
-    await pulsar('Pedir entrar');
-    expect(await screen.findByText(/Has pedido entrar/)).toBeTruthy();
+    await ver('grupos');
+    await pulsar(grupos.pedir);
+    expect(await screen.findByText(textos.esperando)).toBeTruthy();
 
     iglesia.datos.deGrupo[0]!.status = 'active';
     screen.unmount();
     montar();
-    await pulsar('Salir del grupo');
-    expect(await screen.findByText(/Se retirará lo que hayas compartido/)).toBeTruthy();
-    await pulsar('Sí, salir del grupo');
+    await ver('grupos');
+    expect(await screen.findByText(grupos.dentro)).toBeTruthy();
+    await pulsar(grupos.salir);
+    expect(await screen.findByText(grupos.salirQuePasa)).toBeTruthy();
+    await pulsar(grupos.salirSi);
 
-    expect(await screen.findByRole('button', { name: 'Pedir entrar' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: grupos.pedir })).toBeTruthy();
     expect(iglesia.datos.deGrupo[0]?.status).toBe('left');
+  });
+
+  it('lo que se ha pedido se puede retirar mientras no contesten', async () => {
+    montar();
+    await ver('grupos');
+    await pulsar(grupos.pedir);
+    await pulsar(textos.retirarSolicitud);
+    expect(await screen.findByRole('button', { name: grupos.pedir })).toBeTruthy();
   });
 });
 
 describe('eventos', () => {
-  it('apuntarse y desapuntarse funciona en los dos sentidos', async () => {
+  const { eventos } = textos;
+  const IR = `${eventos.ir}: Vigilia de oración`;
+  const VAS = `${eventos.vas}: Vigilia de oración`;
+
+  it('el próximo va arriba, se esté donde se esté, y apuntarse va en los dos sentidos', async () => {
     estaDentro();
-    conEvento('Salón principal');
+    conEvento({ location: 'Salón principal' });
     montar();
 
-    await pulsar('Apuntarme');
+    expect(await screen.findByText('Salón principal')).toBeTruthy();
+    expect(screen.getByText('Martes, 14:00')).toBeTruthy();
+    await pulsar(IR);
     await waitFor(() => expect(iglesia.datos.inscripciones).toHaveLength(1));
-    await pulsar('Ya no puedo ir');
+    const vas = await screen.findByRole('button', { name: VAS });
+    expect(vas.props.accessibilityHint).toBe(eventos.anular);
+    await ver('grupos');
+    await pulsar(VAS);
     await waitFor(() => expect(iglesia.datos.inscripciones).toHaveLength(0));
+  });
+
+  it('los demás están en «Eventos», contando de qué van; los que ya pasaron, en ningún sitio', async () => {
+    estaDentro();
+    conEvento({ id: 'ayer', title: 'Retiro', starts_at: '2026-08-28T19:00:00.000Z' });
+    conEvento();
+    conEvento({
+      id: 'evento-2',
+      title: 'Comida de vecinos',
+      description: 'Trae algo para compartir.',
+      starts_at: '2026-09-12T17:00:00.000Z',
+    });
+    montar();
+    await screen.findByText('Vigilia de oración');
+    expect(screen.queryByText('Comida de vecinos')).toBeNull();
+    await ver('eventos');
+
+    expect(await screen.findByText('Trae algo para compartir.')).toBeTruthy();
+    expect(screen.getByText(eventos.masAdelante)).toBeTruthy();
+    expect(screen.getByText(eventos.enTuAgenda)).toBeTruthy();
+    expect(screen.getAllByText('Vigilia de oración')).toHaveLength(1);
+    expect(screen.queryByText('Retiro')).toBeNull();
+  });
+
+  it('sin ninguno se dice dónde saldrán', async () => {
+    estaDentro();
+    montar();
+    await ver('eventos');
+    expect(await screen.findByText(eventos.sinEventos)).toBeTruthy();
   });
 });
 
 describe('acompañamiento', () => {
+  const { mentorias } = textos;
+
   it('se le pide a alguien con un encargo, y espera a que conteste', async () => {
     estaDentro();
     iglesia.entra('elisa', 'Elisa', 'mentor');
     iglesia.entra('ana', 'Ana');
     montar();
+    await ver('grupos');
 
-    await pulsar('Pedir a alguien que me acompañe');
-    expect(await screen.findByRole('button', { name: 'Elisa' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Ana' })).toBeNull();
+    await pulsar(mentorias.pedir);
+    const elisa = await screen.findByRole('button', { name: 'Elisa' });
+    expect(elisa.props.accessibilityHint).toBe(textos.roles.mentor);
+    expect(boton('Ana')).toBeNull();
     await pulsar('Elisa');
 
-    expect(await screen.findByText(/Todavía no ha contestado/)).toBeTruthy();
+    expect(await screen.findByText(mentorias.pedida)).toBeTruthy();
     expect(iglesia.datos.mentorias[0]).toMatchObject({ status: 'pending', mentee_user_id: MARTA });
 
     // Ya se le ha pedido: no se ofrece otra vez.
-    await pulsar('Pedir a alguien que me acompañe');
-    expect(await screen.findByText(/no hay nadie más a quien pedírselo/)).toBeTruthy();
+    await pulsar(mentorias.pedir);
+    expect(await screen.findByText(mentorias.nadie)).toBeTruthy();
   });
 
   it('terminarlo es cosa de una sola persona, y se cuenta qué deja de verse', async () => {
     estaDentro();
     conMentora();
     montar();
+    await ver('grupos');
 
-    expect(await screen.findByText('Te acompaña')).toBeTruthy();
-    await pulsar('Terminar');
-    expect(await screen.findByText('Dejará de ver lo que le has compartido.')).toBeTruthy();
-    await pulsar('Sí, terminar');
+    expect(await screen.findByText(mentorias.comoAcompanado)).toBeTruthy();
+    await pulsar(mentorias.terminar);
+    expect(await screen.findByText(mentorias.terminarComoAcompanado)).toBeTruthy();
+    await pulsar(mentorias.terminarSi);
 
+    await waitFor(() => expect(iglesia.datos.mentorias[0]?.status).toBe('ended'));
+  });
+
+  it('fuera ya de la iglesia, el que quedara se ve y se puede terminar', async () => {
+    estaDentro();
+    miMembresia()!.membership_status = 'inactive';
+    conMentora();
+    montar();
+
+    expect(await screen.findByText(mentorias.comoAcompanado)).toBeTruthy();
+    expect(boton(mentorias.pedir)).toBeNull();
+    await pulsar(mentorias.terminar);
+    await pulsar(mentorias.terminarSi);
     await waitFor(() => expect(iglesia.datos.mentorias[0]?.status).toBe('ended'));
   });
 });
 
 /** Alguien comparte con Marta, con toda la iglesia. */
 const comparte = async (quien: string, titulo: string): Promise<void> => {
-  iglesia.datos.nube.add(titulo);
+  const peticionId = generarUuidDesde(titulo);
+  iglesia.datos.nube.add(peticionId);
   await compartirPeticion(iglesia.para(quien).comparticion, {
     usuarioId: quien,
-    peticionId: titulo,
+    peticionId,
     contenido: { titulo, detalle: 'Que lleguen bien.' },
     camino: { via: 'church', id: 'iglesia-1' },
     personas: [{ usuarioId: MARTA, publicaBase64: parDeCompartir().publicaBase64 }],
@@ -352,6 +581,8 @@ const comparte = async (quien: string, titulo: string): Promise<void> => {
     subir: async () => undefined,
   });
 };
+/** Abre las opciones de una de las que se reciben, por su título. */
+const abrir = (titulo: string): Promise<void> => pulsar(`${comun.masOpciones}: ${titulo}`);
 
 describe('las peticiones que comparten otras personas', () => {
   const deAna = (titulo: string): Promise<void> => comparte('ana', titulo);
@@ -367,15 +598,14 @@ describe('las peticiones que comparten otras personas', () => {
 
     expect(await screen.findByText('Por el viaje')).toBeTruthy();
     expect(screen.getByText('Que lleguen bien.')).toBeTruthy();
-    expect(screen.getByText('Ana')).toBeTruthy();
-    expect(screen.getByText(/^Con toda la iglesia · /)).toBeTruthy();
+    expect(screen.getByText(/^Ana · /)).toBeTruthy();
+    await abrir('Por el viaje');
+    expect(await screen.findByText(recibidas.por.church)).toBeTruthy();
   });
 
   it('sin ninguna, se dice dónde aparecerán', async () => {
     montar();
-    expect(
-      await screen.findByText('Cuando alguien comparta una oración contigo, la leerás aquí.'),
-    ).toBeTruthy();
+    expect(await screen.findByText(recibidas.ninguna)).toBeTruthy();
   });
 
   it('las que no se abren se cuentan, y no parece que no haya ninguna', async () => {
@@ -386,7 +616,26 @@ describe('las peticiones que comparten otras personas', () => {
     montar();
 
     expect(await screen.findByText('Hay 1 que este dispositivo no puede abrir.')).toBeTruthy();
-    expect(screen.queryByText(/Cuando alguien comparta/)).toBeNull();
+    expect(screen.queryByText(recibidas.ninguna)).toBeNull();
+  });
+
+  it('se apunta que se está orando por una, y no sale de este teléfono', async () => {
+    await deAna('Por el viaje');
+    const antes = JSON.stringify(iglesia.datos);
+    montar();
+    expect(await screen.findByText(recibidas.soloTuLoSabes)).toBeTruthy();
+    await pulsar('Orar por Ana');
+
+    const puesto = await screen.findByRole('button', { name: recibidas.orando });
+    expect(puesto.props.accessibilityHint).toBe(recibidas.dejarDeOrar);
+    expect(servidor.filas()).toEqual([]);
+    expect(JSON.stringify(iglesia.datos)).toBe(antes);
+
+    // Sigue puesto al volver, y se quita igual.
+    screen.unmount();
+    montar();
+    await pulsar(recibidas.orando);
+    expect(await screen.findByRole('button', { name: 'Orar por Ana' })).toBeTruthy();
   });
 });
 
@@ -400,42 +649,58 @@ describe('no querer recibir', () => {
     await comparte('pablo', 'Por la mudanza');
     await comparte('ana', 'Por el examen');
   });
-
-  /** Abre las opciones de una de las tres, por su título. */
-  const abrir = async (titulo: string): Promise<void> => {
-    await screen.findByText(titulo);
-    const boton = screen
-      .getAllByRole('button', { name: 'Más opciones' })
-      .find((uno) => uno.props.accessibilityHint === titulo);
-    fireEvent.press(boton!);
-  };
   const titulos = (): readonly string[] =>
     ['Por el examen', 'Por la mudanza', 'Por el viaje'].filter(
       (titulo) => screen.queryByText(titulo) !== null,
     );
+  const quitar = async (titulo: string): Promise<void> => {
+    await abrir(titulo);
+    await pulsar(recibidas.quitar);
+    await pulsar(recibidas.quitarSi);
+  };
+  const dejar = async (titulo: string): Promise<void> => {
+    await abrir(titulo);
+    await pulsar(recibidas.dejar);
+    await pulsar(recibidas.dejarSi);
+  };
+  const MOTIVO = `${recibidas.motivo}: ${recibidas.motivos.other}`;
 
   it('las opciones están, pero no son lo primero que se ve', async () => {
     montar();
+    expect(await screen.findByText('Por la mudanza')).toBeTruthy();
+    expect(boton(recibidas.quitar)).toBeNull();
     await abrir('Por la mudanza');
-    expect(screen.getAllByRole('button', { name: 'Quitar de mi lista' })).toHaveLength(1);
-    await pulsar('Cerrar');
-    expect(screen.queryByRole('button', { name: 'Quitar de mi lista' })).toBeNull();
+    expect(await screen.findByRole('button', { name: recibidas.quitar })).toBeTruthy();
+    await pulsar(comun.cerrar);
+    expect(boton(recibidas.quitar)).toBeNull();
+  });
+
+  it('cerrar una pregunta vuelve a las opciones, sin hacer nada', async () => {
+    montar();
+    await abrir('Por la mudanza');
+    await pulsar(recibidas.dejar);
+    expect(await screen.findByText(recibidas.dejarPregunta)).toBeTruthy();
+    await pulsar(comun.cerrar);
+    expect(await screen.findByRole('button', { name: recibidas.quitar })).toBeTruthy();
+    expect(iglesia.datos.bloqueos).toEqual([]);
   });
 
   it('quitar una se avisa antes, y no quita las demás de esa persona', async () => {
     montar();
     await abrir('Por el viaje');
-    await pulsar('Quitar de mi lista');
-    expect(await screen.findByText(/no se puede volver atrás/)).toBeTruthy();
+    await pulsar(recibidas.quitar);
+    expect(await screen.findByText(recibidas.quitarPregunta)).toBeTruthy();
     expect(iglesia.datos.quitadas.size).toBe(0);
-    await pulsar('Quitarla');
+    await pulsar(recibidas.quitarSi);
 
-    expect(await screen.findByText('Quitada de tu lista.')).toBeTruthy();
+    expect(await screen.findByText(recibidas.hecho.quitar)).toBeTruthy();
     expect(titulos()).toEqual(['Por el examen', 'Por la mudanza']);
-    expect(screen.queryByText('De quién no recibes')).toBeNull();
+    await pulsar(comun.masOpciones);
+    expect(boton(sinRecibir.titulo)).toBeNull();
   });
 
   it('dejar de recibir quita todo lo de esa persona, y se puede deshacer', async () => {
+    const { mentorias } = textos;
     iglesia.datos.mentorias.push({
       id: 'mentoria-1',
       mentor_user_id: 'ana',
@@ -443,43 +708,47 @@ describe('no querer recibir', () => {
       status: 'active',
     });
     montar();
-    expect(await screen.findByText('Te acompaña')).toBeTruthy();
     await abrir('Por el viaje');
-    await pulsar('Dejar de recibir de esta persona');
+    await pulsar(recibidas.dejar);
     // Todo lo que va a pasar, antes de que pase.
-    expect(await screen.findByText(/ni le llegará lo que compartas tú/)).toBeTruthy();
-    await pulsar('Dejar de recibir');
+    expect(await screen.findByText(recibidas.dejarPregunta)).toBeTruthy();
+    await pulsar(recibidas.dejarSi);
 
-    expect(await screen.findByText(/Ya no recibirás lo que comparta esa persona/)).toBeTruthy();
+    expect(await screen.findByText(recibidas.hecho.dejarDeRecibir)).toBeTruthy();
     expect(titulos()).toEqual(['Por la mudanza']);
-    expect(screen.queryByText('Te acompaña')).toBeNull();
-    expect(screen.getByText('De quién no recibes')).toBeTruthy();
 
-    // Tampoco se propone pedirle que acompañe.
-    await pulsar('Pedir a alguien que me acompañe');
-    expect(await screen.findByText(/no hay nadie más a quien pedírselo/)).toBeTruthy();
+    // El acompañamiento ha terminado, y no se propone pedírselo otra vez.
+    await ver('grupos');
+    expect(screen.queryByText(mentorias.comoAcompanado)).toBeNull();
+    await pulsar(mentorias.pedir);
+    expect(await screen.findByText(mentorias.nadie)).toBeTruthy();
+    await ver('peticiones');
 
-    await pulsar('Volver a recibir');
-    expect(await screen.findByText(/^Vuelves a recibir/)).toBeTruthy();
+    await delMenu(sinRecibir.titulo);
+    expect(await screen.findByText('Ana')).toBeTruthy();
+    await pulsar(sinRecibir.volver);
+    expect(await screen.findByText(sinRecibir.nadie)).toBeTruthy();
+    await pulsar(comun.volver);
+    expect(await screen.findByText(recibidas.hecho.volverARecibir)).toBeTruthy();
     expect(titulos()).toHaveLength(3);
-    expect(screen.queryByText('De quién no recibes')).toBeNull();
     expect(iglesia.datos.bloqueos).toEqual([]);
   });
 
   it('quien envía no nota nada, y quien recibe no la ve', async () => {
     montar();
-    await abrir('Por el viaje');
-    await pulsar('Dejar de recibir de esta persona');
-    await pulsar('Dejar de recibir');
-    await screen.findByText('De quién no recibes');
+    await dejar('Por el viaje');
+    await screen.findByText(recibidas.hecho.dejarDeRecibir);
 
     const { comparticion } = iglesia.para('ana');
     const aQuien = await comparticion.destinatarios({ via: 'church', id: 'iglesia-1' });
     expect(aQuien.map((una) => una.user_id)).toContain(MARTA);
     await comparte('ana', 'Por mi hermano');
-    expect(iglesia.datos.copias.some((una) => una.prayer_id === 'Por mi hermano')).toBe(true);
+    const suya = generarUuidDesde('Por mi hermano');
+    expect(iglesia.datos.copias.some((una) => una.prayer_id === suya)).toBe(true);
     const mia = iglesia.para(MARTA).comparticion;
-    expect((await mia.recibidas(MARTA)).map((una) => una.prayer_id)).toEqual(['Por la mudanza']);
+    expect((await mia.recibidas(MARTA)).map((una) => una.prayer_id)).toEqual([
+      generarUuidDesde('Por la mudanza'),
+    ]);
     // Y al revés: a Ana no se le envía.
     expect(
       (await mia.destinatarios({ via: 'church', id: 'iglesia-1' })).map((una) => una.user_id),
@@ -489,31 +758,32 @@ describe('no querer recibir', () => {
   it('avisar dice qué llega y qué no, y pide un motivo', async () => {
     montar();
     await abrir('Por el viaje');
-    await pulsar('Avisar de un abuso');
+    await pulsar(recibidas.avisar);
 
-    expect(await screen.findByText(/no podemos leerlo/)).toBeTruthy();
-    expect(screen.getByText(/Esto no es un servicio de urgencias/)).toBeTruthy();
-    const enviar = () => screen.getByRole('button', { name: 'Enviar aviso' });
+    expect(await screen.findByText(recibidas.avisarNota)).toBeTruthy();
+    expect(screen.getByText(recibidas.avisarUrgencia)).toBeTruthy();
+    const enviar = () => screen.getByRole('button', { name: recibidas.avisarSi });
     expect(enviar().props.accessibilityState).toMatchObject({ disabled: true });
-    await pulsar('Qué pasa: Engaña o pide dinero');
-    await pulsar('Enviar aviso');
+    await pulsar(`${recibidas.motivo}: ${recibidas.motivos.fraud}`);
+    await pulsar(recibidas.avisarSi);
 
-    expect(await screen.findByText(/^Aviso enviado\./)).toBeTruthy();
+    expect(await screen.findByText(recibidas.hecho.avisar)).toBeTruthy();
     expect(iglesia.datos.avisos).toEqual([{ de: MARTA, sobre: 'ana', motivo: 'fraud' }]);
     // De entrada se deja también de recibir.
     expect(titulos()).toEqual(['Por la mudanza']);
-    expect(screen.getByText('De quién no recibes')).toBeTruthy();
+    await delMenu(sinRecibir.titulo);
+    expect(await screen.findByText('Ana')).toBeTruthy();
   });
 
   it('se puede avisar de una y seguir recibiendo de esa persona', async () => {
     montar();
     await abrir('Por el viaje');
-    await pulsar('Avisar de un abuso');
-    await pulsar('Qué pasa: Otra cosa');
-    fireEvent(screen.getByLabelText('Dejar de recibir de esta persona'), 'valueChange', false);
-    await pulsar('Enviar aviso');
+    await pulsar(recibidas.avisar);
+    await pulsar(MOTIVO);
+    fireEvent(screen.getByRole('switch', { name: recibidas.avisarDejar }), 'valueChange', false);
+    await pulsar(recibidas.avisarSi);
 
-    await screen.findByText(/^Aviso enviado\./);
+    await screen.findByText(recibidas.hecho.avisar);
     expect(titulos()).toEqual(['Por el examen', 'Por la mudanza']);
     expect(iglesia.datos.bloqueos).toEqual([]);
   });
@@ -521,17 +791,24 @@ describe('no querer recibir', () => {
   it('la confirmación se va al hacer otra cosa: ya no habla de lo último', async () => {
     iglesia.grupo('g1', 'Jóvenes');
     montar();
-    await abrir('Por la mudanza');
-    await pulsar('Quitar de mi lista');
-    await pulsar('Quitarla');
-    await screen.findByText('Quitada de tu lista.');
-    await pulsar('Pedir entrar');
+    await quitar('Por la mudanza');
+    await screen.findByText(recibidas.hecho.quitar);
+    await ver('grupos');
+    await esperarQueSeVaya(() => screen.queryByText(recibidas.hecho.quitar));
 
-    await esperarQueSeVaya(() => screen.queryByText('Quitada de tu lista.'));
+    await ver('peticiones');
+    await quitar('Por el viaje');
+    await screen.findByText(recibidas.hecho.quitar);
+    // Lo que se hace, no solo cambiar de sitio.
+    await delMenu(textos.comoTeVen);
+    await escribir(textos.campoNombre, 'Marta R.');
+    await pulsar(comun.guardar);
+    expect(await laIglesia()).toBeTruthy();
+    expect(screen.queryByText(recibidas.hecho.quitar)).toBeNull();
   });
 
   it('no se dice que está hecho con la oración todavía delante', async () => {
-    const { recibidas } = iglesia.para(MARTA).comparticion;
+    const { recibidas: traer } = iglesia.para(MARTA).comparticion;
     let soltar: () => void = () => undefined;
     let veces = 0;
     montar(
@@ -540,73 +817,73 @@ describe('no querer recibir', () => {
         recibidas: async (id) => {
           veces += 1;
           if (veces > 1) await new Promise<void>((seguir) => (soltar = seguir));
-          return recibidas(id);
+          return traer(id);
         },
       },
     );
-    await abrir('Por el viaje');
-    await pulsar('Quitar de mi lista');
-    await pulsar('Quitarla');
+    await quitar('Por el viaje');
     await waitFor(() => expect(veces).toBe(2));
-    expect(screen.queryByText('Quitada de tu lista.')).toBeNull();
+    expect(screen.queryByText(recibidas.hecho.quitar)).toBeNull();
 
     await act(async () => soltar());
-    expect(await screen.findByText('Quitada de tu lista.')).toBeTruthy();
+    expect(await screen.findByText(recibidas.hecho.quitar)).toBeTruthy();
     expect(titulos()).toEqual(['Por el examen', 'Por la mudanza']);
   });
 
   it('un fallo se dice ya, sin esperar a traerlo todo otra vez', async () => {
-    const { recibidas } = iglesia.para(MARTA).comparticion;
+    const { recibidas: traer } = iglesia.para(MARTA).comparticion;
     let veces = 0;
     montar(
       {},
       {
         // Sin red, volver a preguntar tarda en rendirse.
-        recibidas: (id) => ((veces += 1) === 1 ? recibidas(id) : new Promise(() => undefined)),
+        recibidas: (id) => ((veces += 1) === 1 ? traer(id) : new Promise(() => undefined)),
         dejarDeRecibir: () => Promise.reject(errorDeRed()),
       },
     );
-    await abrir('Por el viaje');
-    await pulsar('Dejar de recibir de esta persona');
-    await pulsar('Dejar de recibir');
+    await dejar('Por el viaje');
 
-    expect(await screen.findByText(/conexión/)).toBeTruthy();
+    expect(await screen.findByText(es.errores.cuenta.sinConexion)).toBeTruthy();
     expect(veces).toBe(2);
   });
 
   it('si no sale, sigue ahí con lo elegido y no se dice que se ha hecho', async () => {
     montar({}, { avisarDeAbuso: () => Promise.reject(errorDeRed()) });
     await abrir('Por el viaje');
-    await pulsar('Avisar de un abuso');
-    await pulsar('Qué pasa: Otra cosa');
-    await pulsar('Enviar aviso');
+    await pulsar(recibidas.avisar);
+    await pulsar(MOTIVO);
+    await pulsar(recibidas.avisarSi);
 
-    expect(await screen.findByText(/Necesitas conexión|Sin conexión|conexión/)).toBeTruthy();
-    expect(screen.queryByText(/^Aviso enviado/)).toBeNull();
+    expect(await screen.findByText(es.errores.cuenta.sinConexion)).toBeTruthy();
+    expect(screen.getByRole('button', { name: MOTIVO }).props.accessibilityState).toMatchObject({
+      selected: true,
+    });
+    await pulsar(comun.cerrar);
+    expect(await screen.findByText('Por el viaje')).toBeTruthy();
+    expect(screen.queryByText(recibidas.hecho.avisar)).toBeNull();
     expect(titulos()).toHaveLength(3);
-    expect(
-      screen.getByRole('button', { name: 'Qué pasa: Otra cosa' }).props.accessibilityState,
-    ).toMatchObject({ selected: true });
   });
 
   it('de quien ya no está en la iglesia no se sabe el nombre, y se puede volver a recibir', async () => {
     iglesia.datos.bloqueos.push({ de: MARTA, a: 'alguien-que-se-fue' });
     montar();
-    expect(await screen.findByText('Alguien que ya no está en tu iglesia')).toBeTruthy();
+    await screen.findByText('Por el viaje');
+    await delMenu(sinRecibir.titulo);
+    expect(await screen.findByText(sinRecibir.sinNombre)).toBeTruthy();
     expect(screen.queryByText(/alguien-que-se-fue/)).toBeNull();
-    await pulsar('Volver a recibir');
+    await pulsar(sinRecibir.volver);
     await waitFor(() => expect(iglesia.datos.bloqueos).toEqual([]));
   });
 
   it('si no se sabe de quién no se recibe, se dice', async () => {
     montar({}, { sinRecibirDe: () => Promise.reject(errorDeRed()) });
     expect(await screen.findByText('Por el viaje')).toBeTruthy();
-    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: comun.reintentar })).toBeTruthy();
   });
 });
 
 describe('cuando no hay conexión', () => {
-  const SIN_CONEXION = /^Parece que no hay conexión/;
+  const SIN_CONEXION = es.errores.cuenta.sinConexion;
   /** Falla mientras no se diga lo contrario. */
   const red = { caida: true };
   const conRed =
@@ -623,140 +900,185 @@ describe('cuando no hay conexión', () => {
 
   it('no poder buscar no es que no exista', async () => {
     montar({ buscarPorCodigo: conRed(repositorio().buscarPorCodigo) });
-    const campo = await screen.findByLabelText('Código de la iglesia');
-    fireEvent.changeText(campo, CODIGO);
-    await pulsar('Buscar por código');
+    await buscar(CODIGO);
 
     expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
-    expect(screen.queryByText('No hay ninguna iglesia con ese código.')).toBeNull();
+    expect(screen.queryByText(textos.noEncontrada)).toBeNull();
 
     red.caida = false;
-    await pulsar('Buscar por código');
-    expect(await screen.findByRole('button', { name: 'Solicitar unirme' })).toBeTruthy();
+    await pulsar(textos.buscar);
+    expect(await screen.findByRole('button', { name: textos.unirse })).toBeTruthy();
     expect(screen.queryByText(SIN_CONEXION)).toBeNull();
   });
 
   it('una búsqueda que falla no deja en pantalla lo que dio la anterior', async () => {
     red.caida = false;
     montar({ buscarPorCodigo: conRed(repositorio().buscarPorCodigo) });
-    fireEvent.changeText(await screen.findByLabelText('Código de la iglesia'), 'no-existe');
-    await pulsar('Buscar por código');
-    await screen.findByText('No hay ninguna iglesia con ese código.');
+    await buscar('no-existe');
+    await screen.findByText(textos.noEncontrada);
 
     red.caida = true;
-    await pulsar('Buscar por código');
+    await pulsar(textos.buscar);
 
     expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
-    expect(screen.queryByText('No hay ninguna iglesia con ese código.')).toBeNull();
+    expect(screen.queryByText(textos.noEncontrada)).toBeNull();
   });
 
   it('escribir otro código quita el aviso', async () => {
     montar({ buscarPorCodigo: conRed(repositorio().buscarPorCodigo) });
-    const campo = await screen.findByLabelText('Código de la iglesia');
-    fireEvent.changeText(campo, CODIGO);
-    await pulsar('Buscar por código');
+    await buscar(CODIGO);
     await screen.findByText(SIN_CONEXION);
 
-    fireEvent.changeText(campo, 'otra');
+    await escribir(textos.campoCodigo, 'otra');
 
     expect(screen.queryByText(SIN_CONEXION)).toBeNull();
   });
 
   it('un código mal escrito dice qué le pasa', async () => {
     montar();
-    fireEvent.changeText(await screen.findByLabelText('Código de la iglesia'), 'con espacios !');
-    await pulsar('Buscar por código');
+    await buscar('con espacios !');
 
-    expect(await screen.findByText('Ese código no tiene la forma correcta.')).toBeTruthy();
-    expect(screen.queryByText('No hay ninguna iglesia con ese código.')).toBeNull();
+    expect(await screen.findByText(textos.errores.codigoInvalido)).toBeTruthy();
+    expect(screen.queryByText(textos.noEncontrada)).toBeNull();
   });
 
   it('pedir unirse conserva la iglesia encontrada para repetirlo', async () => {
     montar({ solicitarIngreso: conRed(repositorio().solicitarIngreso) });
-    fireEvent.changeText(await screen.findByLabelText('Código de la iglesia'), CODIGO);
-    await pulsar('Buscar por código');
-    await pulsar('Solicitar unirme');
+    await buscar(CODIGO);
+    await pulsar(textos.unirse);
 
     expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
     red.caida = false;
-    await pulsar('Solicitar unirme');
-    expect(await screen.findByText(/Tu solicitud está pendiente/)).toBeTruthy();
+    await pulsar(textos.unirse);
+    expect(await screen.findByText(textos.solicitudEnviada)).toBeTruthy();
   });
 
   it.each([
-    { boton: 'Salir de esta iglesia', si: 'Sí, salir de esta iglesia', metodo: 'abandonar' },
-    { boton: 'Apuntarme', si: null, metodo: 'inscribirse' },
-    { boton: 'Pedir entrar', si: null, metodo: 'pedirGrupo' },
-    { boton: 'Terminar', si: 'Sí, terminar', metodo: 'terminarMentoria' },
-  ] as const)('«$boton» se avisa y no parece hecho', async ({ boton, si, metodo }) => {
+    { que: textos.eventos.ir, si: null, en: 'peticiones', metodo: 'inscribirse' },
+    { que: textos.grupos.pedir, si: null, en: 'grupos', metodo: 'pedirGrupo' },
+    {
+      que: textos.mentorias.terminar,
+      si: textos.mentorias.terminarSi,
+      en: 'grupos',
+      metodo: 'terminarMentoria',
+    },
+  ] as const)('«$que» se avisa y no parece hecho', async ({ que, si, en, metodo }) => {
     estaDentro();
     conMentora();
     iglesia.grupo('g1', 'Jóvenes');
     montar({ [metodo]: conRed(repositorio()[metodo] as () => Promise<never>) });
+    await ver(en);
+    const nombre = metodo === 'inscribirse' ? `${que}: Vigilia de oración` : que;
     const hacerlo = async (): Promise<void> => {
-      await pulsar(boton);
+      await pulsar(nombre);
       if (si !== null) await pulsar(si);
     };
     await hacerlo();
 
     expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
-    expect(screen.getByRole('button', { name: boton })).toBeTruthy();
+    expect(boton(nombre)).toBeTruthy();
 
     red.caida = false;
     await hacerlo();
-    await esperarQueSeVaya(() => screen.queryByRole('button', { name: boton }));
+    await esperarQueSeVaya(() => boton(nombre));
     expect(screen.queryByText(SIN_CONEXION)).toBeNull();
+  });
+
+  it('salir que no sale deja la pregunta delante, con lo que ha pasado', async () => {
+    estaDentro();
+    montar({ abandonar: conRed(repositorio().abandonar) });
+    await delMenu(textos.abandonar);
+    await pulsar(textos.abandonarSi);
+
+    expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
+    expect(screen.getByText(textos.abandonarQuePasa)).toBeTruthy();
+    expect(miMembresia()?.membership_status).toBe('active');
+
+    red.caida = false;
+    await pulsar(textos.abandonarSi);
+    expect(await screen.findByText(textos.sinIglesia.texto)).toBeTruthy();
   });
 
   it('un nombre que no se guarda sigue escrito', async () => {
     estaDentro();
     montar({ cambiarNombre: conRed(repositorio().cambiarNombre) });
-    await pulsar('Cambiar cómo me ven');
-    await escribir('Con qué nombre te verán', 'Marta R.');
-    await pulsar('Guardar');
+    await delMenu(textos.comoTeVen);
+    await escribir(textos.campoNombre, 'Marta R.');
+    await pulsar(comun.guardar);
 
     expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
     expect(screen.getByDisplayValue('Marta R.')).toBeTruthy();
   });
 
-  it('no se le dice «no perteneces a ninguna» a quien no se ha podido preguntar', async () => {
+  it('no se le ofrece unirse, como si no tuviera iglesia, a quien no se ha podido preguntar', async () => {
     estaDentro();
     montar({ misMembresias: conRed(repositorio().misMembresias) });
 
     expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
-    expect(screen.queryByText(/Todavía no perteneces/)).toBeNull();
+    expect(screen.queryByText(textos.sinIglesia.texto)).toBeNull();
 
     red.caida = false;
-    await pulsar('Reintentar');
-    expect(await screen.findByText('Iglesia de prueba')).toBeTruthy();
+    await pulsar(comun.reintentar);
+    expect(await laIglesia()).toBeTruthy();
   });
 
   it.each([
-    { que: 'los eventos', metodo: 'eventos', vacio: 'No hay eventos anunciados.' },
+    { que: 'los eventos', en: 'eventos', metodo: 'eventos', vacio: textos.eventos.sinEventos },
+    { que: 'los grupos', en: 'grupos', metodo: 'grupos', vacio: textos.grupos.ninguno },
     {
       que: 'los acompañamientos',
+      en: 'grupos',
       metodo: 'mentorias',
-      vacio: 'No tienes ningún acompañamiento en marcha.',
+      vacio: textos.mentorias.aviso,
     },
-  ] as const)('$que sin traer no son que no haya', async ({ metodo, vacio }) => {
+  ] as const)('$que sin traer no son que no haya', async ({ en, metodo, vacio }) => {
     estaDentro();
     montar({ [metodo]: conRed(repositorio()[metodo] as () => Promise<never>) });
+    await ver(en);
 
     expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
     expect(screen.queryByText(vacio)).toBeNull();
     // Lo demás sigue sirviendo.
-    expect(screen.getByText('Iglesia de prueba')).toBeTruthy();
+    expect(await laIglesia()).toBeTruthy();
 
     red.caida = false;
-    await pulsar('Reintentar');
+    await pulsar(comun.reintentar);
     await esperarQueSeVaya(() => screen.queryByText(SIN_CONEXION));
   });
+});
 
-  it('los grupos sin traer también se dicen', async () => {
+describe('los eventos para la agenda', () => {
+  function Eventos({ repositorio: repo }: { readonly repositorio: RepositorioIglesia }) {
+    const { eventos, sinCargar } = useEventosDeMisIglesias(repo);
+    const titulos = eventos.map(({ titulo }) => titulo).join(', ');
+    return <Text>{`${sinCargar === null ? '' : 'faltan · '}${titulos}`}</Text>;
+  }
+  beforeEach(() => {
+    conEvento();
+    conEvento({ id: 'evento-2', church_id: 'iglesia-2', title: 'Comida de vecinos' });
+  });
+
+  it('son los de todas las iglesias en las que se está, y de las demás no', async () => {
     estaDentro();
-    montar({ grupos: conRed(repositorio().grupos) });
+    conOtra();
+    const { unmount } = renderizar(<Eventos repositorio={repositorio()} />);
+    expect(await screen.findByText('Vigilia de oración, Comida de vecinos')).toBeTruthy();
+    unmount();
 
-    expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
+    iglesia.datos.membresias.at(-1)!.membership_status = 'pending';
+    renderizar(<Eventos repositorio={repositorio()} />);
     expect(await screen.findByText('Vigilia de oración')).toBeTruthy();
+  });
+
+  it('si una no contesta, los de la otra salen igual y se sabe que faltan', async () => {
+    estaDentro();
+    conOtra();
+    const { eventos } = repositorio();
+    const repo: RepositorioIglesia = {
+      ...repositorio(),
+      eventos: (id) => (id === 'iglesia-2' ? Promise.reject(errorDeRed()) : eventos(id)),
+    };
+    renderizar(<Eventos repositorio={repo} />);
+    expect(await screen.findByText('faltan · Vigilia de oración')).toBeTruthy();
   });
 });
