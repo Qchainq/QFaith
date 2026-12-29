@@ -3,23 +3,34 @@
 // Nada viene elegido y nada se envía hasta el final, con lo que se va a ver y a
 // cuántas personas llega delante. Compartir es fácil de hacer y no se puede
 // deshacer del todo: retirar una copia no hace que se olvide.
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { Boton } from '@shared/components/Boton';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { Desplazable } from '@shared/components/Desplazable';
+import { Elecciones } from '@shared/components/Elecciones';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { Icono } from '@shared/components/Icono';
+import { Monograma } from '@shared/components/Monograma';
+import { NotaPrivada } from '@shared/components/NotaPrivada';
 import { Opciones } from '@shared/components/Opciones';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Pulsable } from '@shared/components/Pulsable';
 import { Renglon } from '@shared/components/Renglon';
+import { Rotulo } from '@shared/components/Rotulo';
 import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import type { CargaFallida } from '@shared/errores/fallos';
+import { enumerar } from '@shared/i18n/enumerar';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import type { Camino } from '@shared/services/supabase/repositorioComparticion';
+import { useTema } from '@shared/theme/ProveedorTema';
+import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
 import {
   claveDeCamino,
@@ -42,6 +53,8 @@ export interface PropsPantallaCompartir {
   /** `undefined` mientras se cuenta. */
   readonly alcance: Alcance | undefined;
   readonly sinAlcance?: CargaFallida | null;
+  /** Con qué nombre la verán. `null` si no se ha puesto ninguno. */
+  readonly nombre?: string | null;
   readonly titulo: string;
   readonly detalle: string;
   readonly duracion: Duracion;
@@ -73,6 +86,7 @@ export function PantallaCompartir({
   elegido,
   alcance,
   sinAlcance = null,
+  nombre = null,
   titulo,
   detalle,
   duracion,
@@ -91,24 +105,28 @@ export function PantallaCompartir({
   alRetirar,
   alVolver,
 }: PropsPantallaCompartir) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const legible = useFechaLegible();
 
   if (cargando) {
     return (
       <PantallaBase
         titulo={t('compartir.titulo')}
+        forma="formulario"
         mensajeCargando={t('comun.cargando')}
         alVolver={alVolver}
       />
     );
   }
 
-  const nombreDe = ({ via, id }: Camino): string => {
-    const nombre = destinos.find((uno) => uno.via === via && uno.id === id)?.nombre ?? null;
-    return nombre === null
-      ? t(`compartir.conSinNombre.${via}`)
-      : t(`compartir.con.${via}`, { nombre });
+  /** «Equipo pastoral» y de qué iglesia, o el grupo y que lo es. */
+  const comoSeLlama = ({ via, id }: Camino): { titulo: string; detalle?: string } => {
+    const suNombre = destinos.find((uno) => uno.via === via && uno.id === id)?.nombre ?? null;
+    const que = t(`compartir.con.${via}`);
+    if (suNombre === null) return { titulo: que };
+    return via === 'group' || via === 'mentor'
+      ? { titulo: suNombre, detalle: que }
+      : { titulo: que, detalle: suNombre };
   };
 
   const yaEsta = new Set(compartida.map(claveDeCamino));
@@ -126,121 +144,135 @@ export function PantallaCompartir({
       />
     );
   const llega = (alcance?.personas.length ?? 0) > 0;
+  const sinClave =
+    alcance === undefined || alcance.sinClave === 0
+      ? []
+      : [t('compartir.sinClave', { count: alcance.sinClave })];
+  const conQueEnviar = sinCargar === null && quedan.length > 0;
 
   return (
     <PantallaBase
       titulo={t('compartir.titulo')}
+      forma="formulario"
       alVolver={alVolver}
       sinGuardar={sinEnviar}
-      fallo={falloAlRetirar}
+      fallo={falloAlEnviar ?? falloAlRetirar}
       bajoElTitulo={confirmacion}
       volverInactivo={enviando}
+      {...(conQueEnviar
+        ? {
+            guardar: {
+              etiqueta: t('compartir.enviar'),
+              alPulsar: alEnviar,
+              cargando: enviando,
+              deshabilitado:
+                !llega ||
+                titulo.trim().length === 0 ||
+                detalle.length > MAXIMO_DETALLE_COMPARTIDO ||
+                retirando,
+            },
+          }
+        : {})}
     >
-      <Desplazable separacion="lg">
-        <Aviso icono="privacidad" texto={t('compartir.explicacion')} />
-
+      <Desplazable separacion="ml">
         {sinCargar === null ? null : <AvisoDeCarga carga={sinCargar} />}
 
         {compartida.length === 0 ? null : (
           <Seccion titulo={t('compartir.donde')}>
-            {compartida.map((una) => (
-              <Superficie key={claveDeCamino(una)} relleno="md" separacion="xs">
-                <Renglon
-                  icono={una.via === 'mentor' ? 'perfil' : 'iglesia'}
-                  titulo={nombreDe(una)}
-                  detalle={[
-                    t('compartir.personas', { count: una.personas }),
-                    una.caducaEn === null
-                      ? t('compartir.hastaRetirarla')
-                      : t('compartir.hastaElDia', { fecha: legible(una.caducaEn) }),
-                  ].join(' · ')}
-                />
-                <Boton
-                  variante="texto"
-                  destructivo
-                  etiqueta={t('compartir.retirar')}
-                  accessibilityHint={nombreDe(una)}
-                  onPress={() => alRetirar({ via: una.via, id: una.id })}
-                  deshabilitado={retirando || enviando}
-                />
-              </Superficie>
-            ))}
+            {compartida.map((una) => {
+              const { titulo: con, detalle: de } = comoSeLlama(una);
+              return (
+                <Superficie key={claveDeCamino(una)} relleno="md" separacion="xs">
+                  <Renglon
+                    icono={una.via === 'mentor' ? 'perfil' : 'iglesia'}
+                    titulo={de === undefined ? con : `${con} · ${de}`}
+                    detalle={[
+                      t('compartir.personas', { count: una.personas }),
+                      una.caducaEn === null
+                        ? t('compartir.hastaRetirarla')
+                        : t('compartir.hastaElDia', { fecha: legible(una.caducaEn) }),
+                    ].join(' · ')}
+                  />
+                  <Boton
+                    variante="texto"
+                    destructivo
+                    etiqueta={t('compartir.retirar')}
+                    accessibilityHint={de === undefined ? con : `${con}, ${de}`}
+                    onPress={() => alRetirar({ via: una.via, id: una.id })}
+                    deshabilitado={retirando || enviando}
+                  />
+                </Superficie>
+              );
+            })}
           </Seccion>
         )}
 
         {sinCargar !== null ? null : destinos.length === 0 ? (
-          <EstadoVacio icono="iglesia" tinte="dorado" mensaje={t('compartir.sinSitios')} />
+          <EstadoVacio icono="iglesia" mensaje={t('compartir.sinSitios')} />
         ) : quedan.length === 0 ? (
           <Texto nivel="nota" tono="secundario">
             {t('compartir.enTodas')}
           </Texto>
         ) : (
           <>
-            <Opciones<string | null>
+            <Elecciones
               titulo={t('compartir.conQuien')}
               opciones={quedan.map((destino) => ({
                 valor: claveDeCamino(destino),
-                etiqueta: nombreDe(destino),
+                ...comoSeLlama(destino),
               }))}
               valor={elegido}
-              alElegir={(clave) => (clave === null ? undefined : alElegir(clave))}
+              alElegir={alElegir}
               deshabilitado={enviando}
             />
 
             {elegido === null ? null : sinAlcance !== null ? (
               <AvisoDeCarga carga={sinAlcance} />
-            ) : (
+            ) : alcance !== undefined && !llega ? (
               <Aviso
                 icono="iglesia"
+                texto={[
+                  alcance.demasiadas ? t('compartir.demasiadas') : t('compartir.sinNadie'),
+                  ...sinClave,
+                ].join(' ')}
+              />
+            ) : (
+              <NotaPrivada
+                icono="iglesia"
+                alineada="inicio"
                 texto={
                   alcance === undefined
                     ? t('compartir.contando')
-                    : alcance.demasiadas
-                      ? t('compartir.demasiadas')
-                      : [
-                          llega
-                            ? t('compartir.laRecibiran', { count: alcance.personas.length })
-                            : t('compartir.sinNadie'),
-                          ...(alcance.sinClave === 0
-                            ? []
-                            : [t('compartir.sinClave', { count: alcance.sinClave })]),
-                        ].join(' ')
+                    : [
+                        t('compartir.laRecibiran', { count: alcance.personas.length }),
+                        ...sinClave,
+                      ].join(' ')
                 }
               />
             )}
 
-            <Seccion titulo={t('compartir.loQueVeran')} descripcion={t('compartir.loQueNoVeran')}>
-              <Superficie separacion="ml">
-                <CampoTexto
-                  etiqueta={t('oracion.campoTitulo')}
-                  value={titulo}
-                  onChangeText={alEscribirTitulo}
-                  autoCapitalize="sentences"
-                  maxLength={MAXIMO_TITULO_COMPARTIDO}
-                  deshabilitado={enviando}
-                />
-                <CampoTexto
-                  etiqueta={t('oracion.campoDetalle')}
-                  value={detalle}
-                  onChangeText={alEscribirDetalle}
-                  multiline
-                  numberOfLines={5}
-                  autoCapitalize="sentences"
-                  deshabilitado={enviando}
-                  {...(detalle.length > MAXIMO_DETALLE_COMPARTIDO
-                    ? { error: t('compartir.errores.textoLargo') }
-                    : {})}
-                />
-                {nombrados.length === 0 ? null : (
-                  <Aviso
-                    texto={t('compartir.nombrados', {
-                      count: nombrados.length,
-                      nombres: nombrados.join(', '),
-                    })}
-                  />
-                )}
-              </Superficie>
-            </Seccion>
+            <AsiLaVeran
+              nombre={nombre}
+              titulo={titulo}
+              detalle={detalle}
+              inactivo={enviando}
+              alEscribirTitulo={alEscribirTitulo}
+              alEscribirDetalle={alEscribirDetalle}
+            />
+            {nombrados.length === 0 ? null : (
+              <Aviso
+                tinte="dorado"
+                texto={t('compartir.nombrados', {
+                  count: nombrados.length,
+                  nombres: enumerar(nombrados, i18n.language),
+                })}
+              />
+            )}
+            <Aviso
+              icono="privacidad"
+              titulo={t('compartir.soloEsto')}
+              texto={t('compartir.loQueNoVeran')}
+            />
 
             <Opciones<Duracion>
               titulo={t('compartir.hastaCuando')}
@@ -252,23 +284,95 @@ export function PantallaCompartir({
               alElegir={alElegirDuracion}
               deshabilitado={enviando}
             />
-
-            {falloAlEnviar === null ? null : <Aviso clase="error" texto={t(falloAlEnviar)} />}
-            <Boton
-              icono="enviar"
-              etiqueta={t('compartir.compartir')}
-              onPress={alEnviar}
-              cargando={enviando}
-              deshabilitado={
-                !llega ||
-                titulo.trim().length === 0 ||
-                detalle.length > MAXIMO_DETALLE_COMPARTIDO ||
-                retirando
-              }
-            />
+            <Texto nivel="nota" tono="secundario" style={{ textAlign: 'center' }}>
+              {t('compartir.sePuedeRetirar')}
+            </Texto>
           </>
         )}
       </Desplazable>
     </PantallaBase>
+  );
+}
+
+/** Lo que va a leer quien la reciba. El lápiz lo cambia para esta copia. */
+function AsiLaVeran({
+  nombre,
+  titulo,
+  detalle,
+  inactivo,
+  alEscribirTitulo,
+  alEscribirDetalle,
+}: {
+  readonly nombre: string | null;
+  readonly titulo: string;
+  readonly detalle: string;
+  readonly inactivo: boolean;
+  readonly alEscribirTitulo: (titulo: string) => void;
+  readonly alEscribirDetalle: (detalle: string) => void;
+}) {
+  const { t } = useTranslation();
+  const { colores, espaciado } = useTema();
+  const largo = detalle.length > MAXIMO_DETALLE_COMPARTIDO;
+  const [cambiando, setCambiando] = useState(false);
+  // Con algo que no se puede enviar, a la vista: el lápiz solo no diría por qué no sale.
+  const conCampos = cambiando || largo || titulo.trim().length === 0;
+  return (
+    <View style={{ gap: espaciado.sm }}>
+      <Rotulo texto={t('compartir.asiLaVeran')} />
+      {conCampos ? (
+        <Superficie separacion="ml">
+          <CampoTexto
+            etiqueta={t('oracion.campoTitulo')}
+            value={titulo}
+            onChangeText={alEscribirTitulo}
+            autoCapitalize="sentences"
+            maxLength={MAXIMO_TITULO_COMPARTIDO}
+            deshabilitado={inactivo}
+          />
+          <CampoTexto
+            etiqueta={t('oracion.campoDetalle')}
+            opcional
+            value={detalle}
+            onChangeText={alEscribirDetalle}
+            multiline
+            numberOfLines={5}
+            autoCapitalize="sentences"
+            deshabilitado={inactivo}
+            {...(largo ? { error: t('compartir.errores.textoLargo') } : {})}
+          />
+        </Superficie>
+      ) : (
+        <Superficie relleno="md">
+          <View style={{ flexDirection: 'row', gap: espaciado.sm + espaciado.xs }}>
+            <Monograma nombre={nombre} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Texto nivel="pie" tono="secundario">
+                {nombre ?? t('compartir.sinNombre')}
+              </Texto>
+              <Texto nivel="boton">{titulo}</Texto>
+              {detalle.trim() === '' ? null : (
+                <Texto nivel="nota" tono="secundario">
+                  {detalle}
+                </Texto>
+              )}
+            </View>
+            <Pulsable
+              onPress={() => setCambiando(true)}
+              disabled={inactivo}
+              accessibilityLabel={t('compartir.cambiarTexto')}
+              estiloInterior={{
+                width: AREA_TACTIL_MINIMA,
+                height: AREA_TACTIL_MINIMA,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              estilo={{ marginTop: -espaciado.xs, marginRight: -espaciado.sm }}
+            >
+              <Icono nombre="editar" color={colores.acento} tamano={18} />
+            </Pulsable>
+          </View>
+        </Superficie>
+      )}
+    </View>
   );
 }

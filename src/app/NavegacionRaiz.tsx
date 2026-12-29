@@ -33,6 +33,7 @@ import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
 import type { Acceso } from '@modules/inicio/components/Accesos';
 import type { AvisoPorAbrir } from '@modules/notificaciones/hooks/useAvisoTocado';
 import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
+import { claveDeAvance } from '@modules/oracion/models/peticion';
 import { PantallaOracion } from '@modules/oracion/screens/PantallaOracion';
 import {
   PerfilContenedor,
@@ -114,6 +115,9 @@ function abrirEnSuModulo(
       return;
     case 'prayers':
       pestanas?.navigate('Oracion', parametros);
+      return;
+    case 'prayer_updates':
+      pestanas?.navigate('Oracion', { porSeguir: { clave: claveDeAvance(clave), ...como } });
       return;
     case 'bible_notes':
       pestanas?.navigate('Biblia', parametros);
@@ -218,7 +222,7 @@ function abrirDelDia(
     case 'habito':
       navegar('Inicio', {
         screen: 'Habitos',
-        params: { ...porSeguir(id), ver: true, ...volverA },
+        params: { ...porSeguir(id), ...volverA },
       });
       return;
     case 'sermon':
@@ -342,7 +346,7 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
             }
             alBuscar={() => navigation.navigate('Busqueda')}
             alAbrir={(acceso) => navigation.navigate(RUTAS[acceso])}
-            alSeguir={(pendiente) => abrirEnSuModulo(navigation, pendiente)}
+            alSeguir={(pendiente) => abrirEnSuModulo(navigation, pendiente, { escribir: true })}
             alLeer={({ lugar, versiculo }) =>
               abrirDesdeAqui(navigation, { a: 'pasaje', ...lugar, versiculo })
             }
@@ -361,7 +365,7 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
         {({ route, navigation }) => (
           <DiarioContenedor
             porSeguir={route.params?.porSeguir}
-            alRegresar={() => navigation.goBack()}
+            alRegresar={() => cerrar(navigation, route.params)}
             alBuscar={() => navigation.navigate('Busqueda')}
             alAbrirSermon={(clave) =>
               navigation.navigate(
@@ -397,7 +401,7 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
         {({ route, navigation }) => (
           <MemorialContenedor
             porSeguir={route.params?.porSeguir}
-            alRegresar={() => navigation.goBack()}
+            alRegresar={() => cerrar(navigation, route.params)}
           />
         )}
       </PilaInicio.Screen>
@@ -430,7 +434,7 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
         {({ route, navigation }) => (
           <PlanesContenedor
             porSeguir={route.params?.porSeguir}
-            alRegresar={() => navigation.goBack()}
+            alRegresar={() => cerrar(navigation, route.params)}
             alLeer={(pasaje) => leerPasaje(pestanasDe(navigation), pasaje)}
           />
         )}
@@ -577,6 +581,18 @@ export function NavegacionRaiz({
                 porSeguir={route.params?.porSeguir}
                 alRegresar={() => navigation.navigate(route.params?.volverA ?? 'Inicio')}
                 alLeer={(pasaje) => leerPasaje(navigation, pasaje, 'Oracion')}
+                alBuscar={() =>
+                  navigation.navigate('Inicio', {
+                    screen: 'Busqueda',
+                    params: { volverA: 'Oracion' },
+                  })
+                }
+                alVerMemorial={() =>
+                  navigation.navigate('Inicio', {
+                    screen: 'Memorial',
+                    params: { volverA: 'Oracion' },
+                  })
+                }
               />
             </ProveedorTono>
           )}

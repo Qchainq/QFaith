@@ -25,6 +25,7 @@ export function FilasDePasajes({ pasajes, alLeer, alQuitar }: PropsFilasDePasaje
           <Fila
             key={claveDeReferencia(pasaje)}
             icono="biblia"
+            tinte="azul"
             titulo={legible}
             {...(alLeer === undefined ? {} : { alPulsar: () => alLeer(pasaje) })}
             {...(alQuitar === undefined

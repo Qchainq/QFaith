@@ -10,7 +10,8 @@
     "marca": "Agenda de Líder",
     "guardando": "Saving…",
     "cerrar": "Close",
-    "opcional": "(optional)"
+    "opcional": "(optional)",
+    "masOpciones": "More options"
   },
   "salida": {
     "titulo": "Leave without saving?",
@@ -45,7 +46,8 @@
       "spiritual_pulses": "Continue the spiritual pulse",
       "habits": "Continue the habit",
       "sermon_actions": "Continue what you were setting out to do",
-      "agenda_items": "Continue your calendar item"
+      "agenda_items": "Continue your calendar item",
+      "prayer_updates": "Continue with your prayer update"
     },
     "recuperado": "This is what you were writing. It isn’t saved yet.",
     "cambiado": "This is what you were writing, but what you already had saved has changed since. If you save, what you see here stays. If you leave without saving, the other one stays.",
@@ -376,7 +378,6 @@
   },
   "oracion": {
     "titulo": "Prayer",
-    "descripcion": "Your requests are encrypted on your device. So are the names.",
     "nueva": "New request",
     "editar": "Edit request",
     "guardar": "Save",
@@ -384,9 +385,7 @@
     "campoTitulo": "What do you want to pray about?",
     "campoDetalle": "Details",
     "campoPersonas": "People",
-    "ayudaPersonas": "Separate them with commas. They never leave your device unencrypted.",
     "campoCategoria": "Category",
-    "sinCategoria": "No category",
     "marcarRespondida": "Mark as answered",
     "archivar": "Archive",
     "reactivar": "Make active again",
@@ -396,11 +395,6 @@
     "cargando": "Opening your requests…",
     "ilegibles_one": "There is 1 request this device can't open.",
     "ilegibles_other": "There are {{count}} requests this device can't open.",
-    "estados": {
-      "active": "Active",
-      "answered": "Answered",
-      "archived": "Archived"
-    },
     "categorias": {
       "personal": "Personal",
       "familia": "Family",
@@ -419,7 +413,45 @@
     },
     "campoAvance": "What happened?",
     "sinAvances": "You haven't written anything about this prayer yet.",
-    "guardarAvance": "Save update"
+    "buscar": "Search",
+    "cuales": {
+      "titulo": "Which requests to see",
+      "active": "Active",
+      "answered": "Answered",
+      "archived": "Archived"
+    },
+    "orarAhora": "Pray now",
+    "unaAUna_one": "Your request, and nothing else",
+    "unaAUna_other": "Your {{count}} requests, one by one",
+    "vacias": {
+      "active": "You have no active requests right now.",
+      "answered": "When you mark a request as answered, you will find it here.",
+      "archived": "The ones you archive stay here. You can make them active again whenever you like."
+    },
+    "enMemorial_one": "{{count}} answer in your Memorial",
+    "enMemorial_other": "{{count}} answers in your Memorial",
+    "respondida": "Answered",
+    "anotar": "Add",
+    "anotarAvance": "Add an update",
+    "pasajeDe": "Passage for this request",
+    "recordatorio": "Reminder",
+    "compartir": "Share with my church",
+    "persona": "Person",
+    "nombreDePersona": "Name of the person",
+    "quitarPersona": "Remove {{nombre}}",
+    "nombresCifrados": "Names are encrypted too.",
+    "momento": {
+      "cual": "{{numero}} of {{total}}",
+      "amen": "Amen",
+      "respondida": "You marked it as answered.",
+      "deshacer": "Undo",
+      "seguir": "Continue"
+    },
+    "estados": {
+      "active": "Active",
+      "answered": "Answered",
+      "archived": "Archived"
+    }
   },
   "habitos": {
     "abrirBiblia": "Open the Bible",
@@ -529,7 +561,8 @@
       "ayuda": "Write it like “John 3:16”.",
       "anadir": "Add {{pasaje}}",
       "quitar": "Remove {{pasaje}}",
-      "sinReconocer": "We can’t tell which passage you’ve written. Choose one of those shown, write it like “John 3:16”, or clear it."
+      "sinReconocer": "We can’t tell which passage you’ve written. Choose one of those shown, write it like “John 3:16”, or clear it.",
+      "pasaje": "Passage"
     },
     "buscar": "Search the Bible",
     "buscarQue": "John 3:16, a word, a note…",
@@ -1044,22 +1077,14 @@
     }
   },
   "compartir": {
-    "titulo": "Share this prayer",
-    "compartir": "Share",
-    "explicacion": "An encrypted copy is sent to each person. No one else can read it, not even us. You can withdraw it whenever you want, but you can't make them forget it.",
+    "titulo": "Share request",
     "sinSitios": "To share a prayer you need to belong to a church. You can join yours from Home, under “Church”.",
     "enTodas": "You're already sharing it everywhere you belong.",
     "conQuien": "With whom",
     "con": {
-      "mentor": "Your mentor: {{nombre}}",
-      "pastor": "Pastoral team: {{nombre}}",
-      "group": "Group: {{nombre}}",
-      "church": "The whole church: {{nombre}}"
-    },
-    "conSinNombre": {
-      "mentor": "Your mentor",
+      "mentor": "Walks alongside you",
       "pastor": "Pastoral team",
-      "group": "A group",
+      "group": "Group",
       "church": "The whole church"
     },
     "contando": "Checking who it would reach…",
@@ -1069,8 +1094,7 @@
     "sinClave_other": "{{count}} people won't receive it: they haven't opened the new version of Agenda de Líder yet.",
     "sinNadie": "There's no one it can reach right now.",
     "demasiadas": "That's more than 500 people, and it can't be sent to that many at once. Choose a group or a specific person.",
-    "loQueVeran": "What they will see",
-    "loQueNoVeran": "You can change it for this copy: your prayer stays the same. Your name goes with it. The people you listed, the updates and the photos aren't sent.",
+    "loQueNoVeran": "It is encrypted for each person. The people you listed, the updates and the photos are not sent. Your original request does not change.",
     "nombrados_one": "The text names {{nombres}}. Would they be fine with people knowing?",
     "nombrados_other": "The text names: {{nombres}}. Would they be fine with people knowing?",
     "hastaCuando": "Until when",
@@ -1143,7 +1167,13 @@
       "nota": "You don't see what they share, and they don't receive what you share.",
       "sinNombre": "Someone who is no longer in your church",
       "volver": "Start receiving again"
-    }
+    },
+    "enviar": "Send",
+    "asiLaVeran": "What they will see",
+    "cambiarTexto": "Change what they will see",
+    "sinNombre": "No name",
+    "soloEsto": "Only what you see here is sent",
+    "sePuedeRetirar": "You can withdraw it whenever you like, although anyone who has read it may remember it."
   },
   "sermones": {
     "titulo": "Sermons",

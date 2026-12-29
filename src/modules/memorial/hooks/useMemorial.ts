@@ -60,6 +60,19 @@ export function useMemorialDePeticion(peticionId: string) {
   });
 }
 
+/** Cuántos nacieron de una oración respondida. */
+export function useCuantosDePeticiones() {
+  const repositorio = useRepositorioMemorial();
+  const { usuarioId } = useSincronizacion();
+
+  return useQuery({
+    queryKey: clavesConsulta.memoriales(usuarioId),
+    queryFn: () => listarMemoriales(repositorio),
+    select: ({ memoriales }) =>
+      memoriales.filter((memorial) => memorial.peticionId !== null).length,
+  });
+}
+
 /** Uno solo, para quien llega a él sin pasar por la lista. */
 export function useBuscarMemorial(): (id: string) => Promise<Memorial | null> {
   return useRepositorioMemorial().obtener;

@@ -22,6 +22,7 @@ import { AIRE_ARRIBA, Cabecera, type AlPulsarTitulo } from '@shared/components/C
 import { CapaEncima, type Encima } from '@shared/components/CapaEncima';
 import { Cargando } from '@shared/components/Cargando';
 import { ContextoHuecos, type Huecos } from '@shared/components/huecos';
+import { MenuDeCabecera, type AccionDeMenu } from '@shared/components/MenuDeCabecera';
 import { PreguntaDeSalida } from '@shared/components/PreguntaDeSalida';
 import { Texto } from '@shared/components/Texto';
 import { useAtras } from '@shared/navigation/atras';
@@ -90,6 +91,8 @@ export interface PropsPantallaBase {
   readonly alDescartar?: () => void;
   /** Lo que se hace desde esta pantalla, arriba a la derecha. */
   readonly botones?: readonly BotonDeCabecera[];
+  /** Lo que se hace de vez en cuando, detrás de un «…». */
+  readonly menu?: readonly AccionDeMenu[];
   /** En un formulario, en vez de los botones. */
   readonly guardar?: Guardar | undefined;
   /** En vez del título, entre los botones: el día de una entrada, o el campo de buscar. */
@@ -132,7 +135,8 @@ export function PantallaBase({
   volverInactivo = false,
   sinGuardar = false,
   alDescartar,
-  botones = [],
+  botones: aLaVista = [],
+  menu = [],
   guardar,
   enMedio,
   pie,
@@ -153,6 +157,15 @@ export function PantallaBase({
   const volverDePila = useVolver();
   const volver = alVolver ?? volverDePila;
   const enRuta = useContext(NavigationRouteContext) !== undefined;
+
+  const [conMenu, setConMenu] = useState(false);
+  const botones: readonly BotonDeCabecera[] =
+    menu.length === 0
+      ? aLaVista
+      : [
+          ...aLaVista,
+          { icono: 'mas', etiqueta: t('comun.masOpciones'), alPulsar: () => setConMenu(true) },
+        ];
 
   // Lo que se iba a hacer al salir, mientras se pregunta.
   const [pendiente, setPendiente] = useState<(() => void) | null>(null);
@@ -182,6 +195,7 @@ export function PantallaBase({
 
   useAtras(() => {
     if (pendiente !== null) setPendiente(null);
+    else if (conMenu) setConMenu(false);
     else if (encima !== null) encima.alCerrar();
     else if (volver === null) return false;
     else if (!volverInactivo) salir(volver);
@@ -214,7 +228,7 @@ export function PantallaBase({
   // Mientras se carga no hay nada que desplazar, y la cabecera se queda en su sitio.
   const conLoDemas = (dibujo !== undefined || propia !== undefined) && children !== undefined;
   const colorDeArriba = propia?.color ?? colores.tonos[tema.tono].cabecera;
-  const tapada = pendiente !== null || encima !== null;
+  const tapada = pendiente !== null || encima !== null || conMenu;
   const fondo = enHoja ? colores.hoja : colores.fondo;
 
   const alCerrar: BotonDeCabecera[] =
@@ -332,9 +346,12 @@ export function PantallaBase({
         <GuardiaDeRuta
           // Un formulario va dentro de la pantalla de la pila: sin esto, el
           // gesto de volver se saltaría su lista.
-          cerrada={sinGuardar || volverInactivo || alVolver !== undefined || encima !== null}
+          cerrada={
+            sinGuardar || volverInactivo || alVolver !== undefined || encima !== null || conMenu
+          }
           alSalir={(seguir, esPasoAtras) => {
             if (saliendo.current) seguir();
+            else if (conMenu && esPasoAtras) setConMenu(false);
             else if (encima !== null && esPasoAtras) encima.alCerrar();
             else if (!volverInactivo) salir(esPasoAtras ? (alVolver ?? seguir) : seguir);
           }}
@@ -459,6 +476,14 @@ export function PantallaBase({
           lateral={lateral}
         />
       )}
+      {conMenu ? (
+        <MenuDeCabecera
+          acciones={menu}
+          alCerrar={() => setConMenu(false)}
+          arriba={margenes.top + AIRE_ARRIBA + AREA_TACTIL_MINIMA + espaciado.sm}
+          lateral={lateral}
+        />
+      ) : null}
       {pendiente === null ? null : (
         <PreguntaDeSalida
           alSeguir={() => setPendiente(null)}

@@ -10,6 +10,7 @@ import type { TipoContenido } from '@shared/services/contenido/catalogo';
 export const TIPOS_CON_BORRADOR = [
   'journal_entries',
   'prayers',
+  'prayer_updates',
   'memorials',
   'sermon_notes',
   'bible_notes',

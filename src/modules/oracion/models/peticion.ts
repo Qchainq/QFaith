@@ -71,14 +71,22 @@ export interface AvancePeticion {
 
 export const esquemaContenidoAvance = z.object({ texto: z.string() });
 
+/** Lo que hay en la hoja de un avance. Su borrador se guarda con la petición de la que es. */
+export const esquemaFormularioAvance = z.object({ texto: z.string() });
+export type FormularioAvance = z.infer<typeof esquemaFormularioAvance>;
+
+/** Con qué se pide abrir esa hoja, que no es la petición. */
+const DE_UN_AVANCE = 'avance:';
+export const claveDeAvance = (peticionId: string): string => DE_UN_AVANCE + peticionId;
+export const esClaveDeAvance = (clave: string): boolean => clave.startsWith(DE_UN_AVANCE);
+export const peticionDelAvance = (clave: string): string => clave.slice(DE_UN_AVANCE.length);
+
 /** Lo que hay en el formulario, tal como se escribe: las personas, en una línea. */
 export const esquemaFormularioPeticion = z.object({
   titulo: z.string(),
   detalle: z.string(),
   personas: z.string(),
   categoria: z.enum(CATEGORIAS_PETICION).nullable(),
-  /** Un avance escrito que todavía no se ha anotado. */
-  avance: z.string(),
   aviso: esquemaAvisoEscrito,
   // Los borradores de antes de que se pudieran enlazar no los llevan.
   pasajes: pasajesGuardados,

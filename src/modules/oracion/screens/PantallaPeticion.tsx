@@ -1,9 +1,4 @@
-// Escribir, editar y acompañar una petición.
-//
-// Las tres acciones de estado —responder, archivar, reactivar— están aquí y
-// no en la lista a propósito: son decisiones sobre algo concreto que la
-// persona está mirando, no gestos rápidos que se puedan hacer sin querer.
-import type { ReactNode } from 'react';
+// Escribir una petición, o cambiar lo escrito.
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -19,29 +14,19 @@ import { SeccionAviso } from '@modules/notificaciones/components/SeccionAviso';
 import type { AvisosDelFormulario } from '@modules/notificaciones/components/SeccionRecordatorio';
 import { avisoParaGuardar, comoSeEscribe } from '@modules/notificaciones/models/aviso';
 import { pedidoDeOracion } from '@modules/notificaciones/use-cases/recordatoriosConAviso';
-import { AccionesFormulario } from '@shared/components/AccionesFormulario';
-import { Aviso } from '@shared/components/Aviso';
-import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
-import { Desplazable } from '@shared/components/Desplazable';
-import { Opciones } from '@shared/components/Opciones';
-import { PunteoDorado } from '@shared/components/PunteoDorado';
-import { Seccion } from '@shared/components/Seccion';
-import { Superficie } from '@shared/components/Superficie';
-import { Boton } from '@shared/components/Boton';
-import { BotonDeSalida } from '@shared/components/BotonDeSalida';
+import { CampoDeNombres, nombresDe } from '@shared/components/CampoDeNombres';
 import { CampoTexto } from '@shared/components/CampoTexto';
+import { Desplazable } from '@shared/components/Desplazable';
+import { NotaPrivada } from '@shared/components/NotaPrivada';
+import { Opciones } from '@shared/components/Opciones';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { Texto } from '@shared/components/Texto';
-import { useIntento, type CargaFallida } from '@shared/errores/fallos';
-import { useFechaLegible } from '@shared/i18n/useFechaLegible';
+import { useIntento } from '@shared/errores/fallos';
 import type { Referencia } from '@shared/services/contenido/referencia';
 
 import {
   CATEGORIAS_PETICION,
   type BorradorPeticion,
-  type AvancePeticion,
   type CategoriaPeticion,
-  type EstadoPeticion,
   type FormularioPeticion,
   type Peticion,
 } from '../models/peticion';
@@ -57,31 +42,9 @@ export interface PropsPantallaPeticion {
   readonly guardando?: boolean;
   readonly alGuardar: (borrador: BorradorPeticion) => Promise<void>;
   readonly alCancelar: () => void;
-  readonly alCambiarEstado?: (estado: EstadoPeticion) => Promise<void>;
-  readonly alEliminar?: (id: string) => Promise<void>;
-  /** Abre lo de mandarle una copia a alguien. Desde ahí se elige a quién. */
-  readonly alCompartir?: () => void;
-  /** Lo que lleva al Memorial. Solo se enseña si está respondida. */
-  readonly recuerdo?: ReactNode;
-  /**
-   * Recorrido anotado de la petición.
-   *
-   * Es lo que después da sentido a un memorial: sin los avances, una oración
-   * respondida es un interruptor; con ellos, es una historia.
-   */
-  readonly avances?: readonly AvancePeticion[];
-  readonly sinAvances?: CargaFallida | null;
-  readonly alAnotarAvance?: (texto: string) => Promise<void>;
-  readonly anotando?: boolean;
   /** Abre un pasaje en la Biblia. */
   readonly alLeer?: ((pasaje: Referencia) => void) | undefined;
 }
-
-const separarPersonas = (texto: string): string[] =>
-  texto
-    .split(',')
-    .map((persona) => persona.trim())
-    .filter((persona) => persona.length > 0);
 
 export function PantallaPeticion({
   peticion,
@@ -91,18 +54,9 @@ export function PantallaPeticion({
   guardando = false,
   alGuardar,
   alCancelar,
-  alCambiarEstado,
-  alEliminar,
-  alCompartir,
-  recuerdo,
-  avances,
-  sinAvances = null,
-  alAnotarAvance,
-  anotando = false,
   alLeer,
 }: PropsPantallaPeticion) {
   const { t } = useTranslation();
-  const legible = useFechaLegible();
 
   const esNueva = peticion === undefined;
   const id = peticion?.id ?? adjuntos?.origenId ?? '';
@@ -115,42 +69,33 @@ export function PantallaPeticion({
       detalle: peticion?.detalle ?? '',
       personas: (peticion?.personas ?? []).join(', '),
       categoria: peticion?.categoria ?? null,
-      avance: '',
       aviso: comoSeEscribe(peticion?.aviso ?? null),
       pasajes: peticion?.pasajes ?? [],
       pasaje: '',
     },
     esNuevo: esNueva,
     aMedias,
+    // Abrir el campo para otra persona, sin escribirla, no es haber cambiado nada.
+    loQueCuenta: ({ personas, ...resto }) => ({ ...resto, personas: nombresDe(personas) }),
   });
-  const { valores, cambiar, sinGuardar, descartar, dejarComoEstaba } = formulario;
-  const { titulo, detalle, personas, categoria, avance, aviso } = valores;
+  const { valores, cambiar, sinGuardar, descartar } = formulario;
+  const { titulo, detalle, personas, categoria, aviso } = valores;
   const { error, intentar } = useIntento();
   useAnotarQueHayAdjuntos(esNueva, adjuntos, cambiar);
-  // Cada fallo, junto a su botón: el formulario es más largo que la pantalla.
-  const enElEstado = useIntento();
-  const enElAvance = useIntento();
 
-  const activa = peticion === undefined || peticion.estado === 'active';
   // De la que ya no está activa no se avisa.
-  const conAviso = activa && avisos !== undefined;
+  const conAviso = (peticion === undefined || peticion.estado === 'active') && avisos !== undefined;
 
   const guardar = () =>
     intentar(async () => {
       // Antes que nada: si falta algo, no se guarda ni una parte.
       const cambioDeAviso = conAviso ? { aviso: avisoParaGuardar(aviso) } : {};
       const pasajes = pasajesAlGuardar(t, valores);
-      // Un avance escrito sin pulsar su botón también es de aquí: guardar cierra
-      // la pantalla, y se perdería.
-      if (avance.trim().length > 0 && alAnotarAvance !== undefined) {
-        await alAnotarAvance(avance);
-        cambiar({ avance: '' });
-      }
       await alGuardar({
         ...(id === '' ? {} : { id }),
         titulo,
         detalle,
-        personas: separarPersonas(personas),
+        personas: nombresDe(personas),
         categoria,
         pasajes,
         ...cambioDeAviso,
@@ -158,21 +103,21 @@ export function PantallaPeticion({
       await descartar();
     }, 'errores.guardar');
 
-  const cambiarA = (estado: EstadoPeticion): void =>
-    void enElEstado.intentar(async () => {
-      await alCambiarEstado?.(estado);
-      // Si se sigue aquí, lo que se dijo de no guardar no puede seguir en los campos.
-      dejarComoEstaba();
-    }, 'errores.cambio');
-
   return (
     <PantallaBase
       titulo={esNueva ? t('oracion.nueva') : t('oracion.editar')}
+      forma="formulario"
       alVolver={alCancelar}
       sinGuardar={sinGuardar}
       alDescartar={() => {
         void descartar();
         if (esNueva) void adjuntos?.retirarTodos();
+      }}
+      fallo={error}
+      guardar={{
+        etiqueta: t('oracion.guardar'),
+        alPulsar: () => void guardar(),
+        cargando: guardando,
       }}
       encima={adjuntos?.encima ?? null}
     >
@@ -186,34 +131,34 @@ export function PantallaPeticion({
         />
         <CampoTexto
           etiqueta={t('oracion.campoDetalle')}
+          opcional
           value={detalle}
           onChangeText={(escrito) => cambiar({ detalle: escrito })}
           multiline
-          numberOfLines={5}
+          numberOfLines={3}
           autoCapitalize="sentences"
         />
-        <CampoTexto
+        <CampoDeNombres
           etiqueta={t('oracion.campoPersonas')}
-          value={personas}
-          onChangeText={(escrito) => cambiar({ personas: escrito })}
-          ayuda={t('oracion.ayudaPersonas')}
-          autoCapitalize="words"
+          opcional
+          anadir={t('oracion.persona')}
+          campo={t('oracion.nombreDePersona')}
+          quitar={(nombre) => t('oracion.quitarPersona', { nombre })}
+          valor={personas}
+          alCambiar={(linea) => cambiar({ personas: linea })}
         />
         <Opciones<CategoriaPeticion | null>
           titulo={t('oracion.campoCategoria')}
-          opciones={[
-            { valor: null, etiqueta: t('oracion.sinCategoria') },
-            ...CATEGORIAS_PETICION.map((valor) => ({
-              valor,
-              etiqueta: t(`oracion.categorias.${valor}`),
-            })),
-          ]}
+          opcional
+          opciones={CATEGORIAS_PETICION.map((valor) => ({
+            valor,
+            etiqueta: t(`oracion.categorias.${valor}`),
+          }))}
           valor={categoria}
-          alElegir={(elegida) => cambiar({ categoria: elegida })}
+          // Tocar la que está puesta la quita.
+          alElegir={(elegida) => cambiar({ categoria: elegida === categoria ? null : elegida })}
         />
-
         <SeccionPasajes escritos={valores} alCambiar={cambiar} alLeer={alLeer} />
-
         {conAviso ? (
           <SeccionAviso
             escrito={aviso}
@@ -222,127 +167,8 @@ export function PantallaPeticion({
             alCambiar={(escrito) => cambiar({ aviso: escrito })}
           />
         ) : null}
-
-        {alCompartir === undefined ? null : (
-          <BotonDeSalida
-            variante="secundario"
-            icono="enviar"
-            etiqueta={t('compartir.titulo')}
-            onPress={alCompartir}
-          />
-        )}
-
-        {peticion !== undefined && alCambiarEstado !== undefined ? (
-          <Superficie relleno="md" separacion="sm">
-            {activa ? (
-              <>
-                <BotonDeSalida
-                  variante="secundario"
-                  icono="hecho"
-                  etiqueta={t('oracion.marcarRespondida')}
-                  onPress={() => cambiarA('answered')}
-                />
-                <BotonDeSalida
-                  variante="texto"
-                  etiqueta={t('oracion.archivar')}
-                  onPress={() => cambiarA('archived')}
-                />
-              </>
-            ) : (
-              <>
-                {peticion.estado !== 'answered' ? null : (
-                  <>
-                    {peticion.respondidaEn === null ? null : (
-                      <Texto nivel="nota" tono="secundario">
-                        {t('oracion.respondidaEl', { fecha: legible(peticion.respondidaEn) })}
-                      </Texto>
-                    )}
-                    {recuerdo}
-                  </>
-                )}
-                <BotonDeSalida
-                  variante={peticion.estado === 'answered' ? 'texto' : 'secundario'}
-                  etiqueta={t('oracion.reactivar')}
-                  onPress={() => cambiarA('active')}
-                />
-              </>
-            )}
-            {enElEstado.error === null ? null : <Aviso clase="error" texto={t(enElEstado.error)} />}
-          </Superficie>
-        ) : null}
-
-        {/* Los avances solo existen sobre una petición ya guardada: no hay
-            dónde colgarlos mientras se está creando. */}
-        {peticion !== undefined && alAnotarAvance !== undefined ? (
-          <Seccion titulo={t('oracion.avances')}>
-            {sinAvances !== null ? (
-              <AvisoDeCarga carga={sinAvances} />
-            ) : (avances ?? []).length === 0 ? (
-              <Texto nivel="nota" tono="secundario">
-                {t('oracion.sinAvances')}
-              </Texto>
-            ) : (
-              <Superficie separacion="md">
-                {(avances ?? []).map((anotado) => (
-                  // La línea une los avances: es un recorrido.
-                  <PunteoDorado key={anotado.id}>
-                    <Texto nivel="texto">{anotado.texto}</Texto>
-                    <Texto nivel="nota" tono="tenue">
-                      {legible(anotado.creadoEn)}
-                    </Texto>
-                  </PunteoDorado>
-                ))}
-              </Superficie>
-            )}
-
-            <CampoTexto
-              etiqueta={t('oracion.campoAvance')}
-              value={avance}
-              onChangeText={(escrito) => cambiar({ avance: escrito })}
-              multiline
-              numberOfLines={2}
-            />
-            {enElAvance.error === null ? null : <Aviso clase="error" texto={t(enElAvance.error)} />}
-            <Boton
-              variante="secundario"
-              etiqueta={anotando ? t('comun.guardando') : t('oracion.guardarAvance')}
-              onPress={() => {
-                if (avance.trim().length === 0) return;
-                // El campo se limpia solo cuando el avance quedó guardado.
-                void enElAvance.intentar(async () => {
-                  await alAnotarAvance(avance);
-                  cambiar({ avance: '' });
-                }, 'errores.guardar');
-              }}
-              cargando={anotando}
-              deshabilitado={avance.trim().length === 0}
-            />
-          </Seccion>
-        ) : null}
-
         {adjuntos?.seccion}
-
-        <AccionesFormulario
-          error={error}
-          guardar={{
-            etiqueta: t('oracion.guardar'),
-            alPulsar: () => void guardar(),
-            cargando: guardando,
-          }}
-          cancelar={{ etiqueta: t('comun.cancelar'), alPulsar: alCancelar }}
-          eliminar={
-            peticion === undefined || alEliminar === undefined
-              ? undefined
-              : {
-                  etiqueta: t('oracion.eliminar'),
-                  alPulsar: () =>
-                    void intentar(async () => {
-                      await alEliminar(peticion.id);
-                      await descartar();
-                    }, 'errores.eliminar'),
-                }
-          }
-        />
+        <NotaPrivada texto={t('oracion.nombresCifrados')} />
       </Desplazable>
     </PantallaBase>
   );

@@ -61,3 +61,12 @@ export function fechaYHoraLegible(instante: string, idioma: string): string {
   if (Number.isNaN(cuando.getTime())) return instante;
   return new Intl.DateTimeFormat(idioma, { dateStyle: 'long', timeStyle: 'short' }).format(cuando);
 }
+
+/** «dic», debajo del número del día. Si es de otro año, «dic 2025». */
+export function mesCorto(dia: string, idioma: string, hoy: string): string {
+  return new Intl.DateTimeFormat(idioma, {
+    month: 'short',
+    ...(dia.slice(0, 4) === hoy.slice(0, 4) ? {} : { year: 'numeric' }),
+    timeZone: 'UTC',
+  }).format(new Date(`${dia}T00:00:00.000Z`));
+}

@@ -10,7 +10,8 @@
     "marca": "Agenda de Líder",
     "guardando": "Guardando…",
     "cerrar": "Cerrar",
-    "opcional": "(opcional)"
+    "opcional": "(opcional)",
+    "masOpciones": "Más opciones"
   },
   "salida": {
     "titulo": "¿Salir sin guardar?",
@@ -45,7 +46,8 @@
       "spiritual_pulses": "Seguir con el pulso espiritual",
       "habits": "Seguir con el hábito",
       "sermon_actions": "Seguir con lo que te proponías",
-      "agenda_items": "Seguir con lo de la agenda"
+      "agenda_items": "Seguir con lo de la agenda",
+      "prayer_updates": "Seguir con lo que anotabas de una petición"
     },
     "recuperado": "Esto es lo que estabas escribiendo. Todavía no está guardado.",
     "cambiado": "Esto es lo que estabas escribiendo, pero lo que ya tenías guardado ha cambiado después. Si guardas, se queda lo que ves aquí. Si sales sin guardar, se queda lo otro.",
@@ -376,7 +378,6 @@
   },
   "oracion": {
     "titulo": "Oración",
-    "descripcion": "Tus peticiones se cifran en el dispositivo. Los nombres también.",
     "nueva": "Nueva petición",
     "editar": "Editar petición",
     "guardar": "Guardar",
@@ -384,9 +385,7 @@
     "campoTitulo": "¿Por qué quieres orar?",
     "campoDetalle": "Detalles",
     "campoPersonas": "Personas",
-    "ayudaPersonas": "Sepáralas con comas. No salen del dispositivo sin cifrar.",
     "campoCategoria": "Categoría",
-    "sinCategoria": "Sin categoría",
     "marcarRespondida": "Marcar como respondida",
     "archivar": "Archivar",
     "reactivar": "Volver a activar",
@@ -396,11 +395,6 @@
     "cargando": "Abriendo tus peticiones…",
     "ilegibles_one": "Hay 1 petición que este dispositivo no puede abrir.",
     "ilegibles_other": "Hay {{count}} peticiones que este dispositivo no puede abrir.",
-    "estados": {
-      "active": "Activa",
-      "answered": "Respondida",
-      "archived": "Archivada"
-    },
     "categorias": {
       "personal": "Personal",
       "familia": "Familia",
@@ -419,7 +413,45 @@
     },
     "campoAvance": "¿Qué ha pasado?",
     "sinAvances": "Todavía no has anotado nada sobre esta oración.",
-    "guardarAvance": "Guardar el avance"
+    "buscar": "Buscar",
+    "cuales": {
+      "titulo": "Qué peticiones ver",
+      "active": "Activas",
+      "answered": "Respondidas",
+      "archived": "Archivadas"
+    },
+    "orarAhora": "Orar ahora",
+    "unaAUna_one": "Tu petición, sin nada más",
+    "unaAUna_other": "Tus {{count}} peticiones, una a una",
+    "vacias": {
+      "active": "Ahora mismo no tienes ninguna petición activa.",
+      "answered": "Cuando marques una petición como respondida, la encontrarás aquí.",
+      "archived": "Aquí quedan las que archives. Puedes volver a activarlas cuando quieras."
+    },
+    "enMemorial_one": "{{count}} respuesta en tu Memorial",
+    "enMemorial_other": "{{count}} respuestas en tu Memorial",
+    "respondida": "Respondida",
+    "anotar": "Anotar",
+    "anotarAvance": "Anotar avance",
+    "pasajeDe": "Pasaje para esta petición",
+    "recordatorio": "Recordatorio",
+    "compartir": "Compartir con mi iglesia",
+    "persona": "Persona",
+    "nombreDePersona": "Nombre de la persona",
+    "quitarPersona": "Quitar a {{nombre}}",
+    "nombresCifrados": "También se cifran los nombres.",
+    "momento": {
+      "cual": "{{numero}} de {{total}}",
+      "amen": "Amén",
+      "respondida": "La has marcado como respondida.",
+      "deshacer": "Deshacer",
+      "seguir": "Seguir"
+    },
+    "estados": {
+      "active": "Activa",
+      "answered": "Respondida",
+      "archived": "Archivada"
+    }
   },
   "habitos": {
     "abrirBiblia": "Abrir la Biblia",
@@ -529,7 +561,8 @@
       "ayuda": "Escríbelo como «Juan 3:16».",
       "anadir": "Añadir {{pasaje}}",
       "quitar": "Quitar {{pasaje}}",
-      "sinReconocer": "No sabemos qué pasaje es el que has escrito. Elígelo entre los que aparecen, escríbelo como «Juan 3:16» o bórralo."
+      "sinReconocer": "No sabemos qué pasaje es el que has escrito. Elígelo entre los que aparecen, escríbelo como «Juan 3:16» o bórralo.",
+      "pasaje": "Pasaje"
     },
     "buscar": "Buscar en la Biblia",
     "buscarQue": "Juan 3:16, una palabra, una nota…",
@@ -1044,22 +1077,14 @@
     }
   },
   "compartir": {
-    "titulo": "Compartir esta oración",
-    "compartir": "Compartir",
-    "explicacion": "Se envía una copia cifrada a cada persona. Nadie más puede leerla, ni siquiera nosotros. Puedes retirarla cuando quieras, pero no hacer que la olviden.",
+    "titulo": "Compartir petición",
     "sinSitios": "Para compartir una oración hace falta pertenecer a una iglesia. Puedes unirte a la tuya desde Inicio, en «Iglesia».",
     "enTodas": "Ya la tienes compartida en todos los sitios en los que estás.",
     "conQuien": "Con quién",
     "con": {
-      "mentor": "Quien te acompaña: {{nombre}}",
-      "pastor": "Equipo pastoral: {{nombre}}",
-      "group": "Grupo: {{nombre}}",
-      "church": "Toda la iglesia: {{nombre}}"
-    },
-    "conSinNombre": {
-      "mentor": "Quien te acompaña",
+      "mentor": "Te acompaña",
       "pastor": "Equipo pastoral",
-      "group": "Un grupo",
+      "group": "Grupo",
       "church": "Toda la iglesia"
     },
     "contando": "Mirando a quién le llegaría…",
@@ -1069,8 +1094,7 @@
     "sinClave_other": "Hay {{count}} personas que no la recibirán: todavía no han abierto la versión nueva de Agenda de Líder.",
     "sinNadie": "Ahora mismo no hay nadie a quien le pueda llegar.",
     "demasiadas": "Son más de 500 personas, y no se puede enviar a tantas a la vez. Elige un grupo o a alguien en concreto.",
-    "loQueVeran": "Lo que verán",
-    "loQueNoVeran": "Puedes cambiarlo para esta copia: tu oración sigue igual. Tu nombre va con ella. Las personas que apuntaste, los avances y las fotos no se envían.",
+    "loQueNoVeran": "Va cifrado a cada persona. No se envían las personas que apuntaste, los avances ni las fotos. Tu petición original no cambia.",
     "nombrados_one": "En el texto nombras a {{nombres}}. ¿Le parecerá bien que se sepa?",
     "nombrados_other": "En el texto nombras a: {{nombres}}. ¿Les parecerá bien que se sepa?",
     "hastaCuando": "Hasta cuándo",
@@ -1143,7 +1167,13 @@
       "nota": "No ves lo que comparten ni les llega lo que compartes tú.",
       "sinNombre": "Alguien que ya no está en tu iglesia",
       "volver": "Volver a recibir"
-    }
+    },
+    "enviar": "Enviar",
+    "asiLaVeran": "Así la verán",
+    "cambiarTexto": "Cambiar lo que verán",
+    "sinNombre": "Sin nombre",
+    "soloEsto": "Solo va lo que ves aquí",
+    "sePuedeRetirar": "Puedes retirarla cuando quieras, aunque quien ya la leyó puede recordarla."
   },
   "sermones": {
     "titulo": "Sermones",

@@ -38,8 +38,6 @@ type Vista =
 export interface PropsHabitosContenedor {
   /** Lo que se dejó a medias y se quiere seguir. */
   readonly porSeguir?: PorSeguir | undefined;
-  /** Es para verlo, y no para seguir escribiéndolo. */
-  readonly ver?: true;
   /** Vuelve a donde se estaba antes de abrirlo. */
   readonly alRegresar?: () => void;
   /** El hábito del aviso que se ha tocado, si se ha llegado así. */
@@ -50,7 +48,6 @@ export interface PropsHabitosContenedor {
 
 export function HabitosContenedor({
   porSeguir,
-  ver,
   alRegresar,
   delAviso = null,
   alAbrirBiblia,
@@ -84,11 +81,13 @@ export function HabitosContenedor({
     setVista({ nombre: 'lista' });
   };
 
-  usePorSeguir(porSeguir, (clave) => {
+  usePorSeguir(porSeguir, (clave, { escribir }) => {
     // Con algo abierto no se cierra: se perdería.
     setVista((antes) => {
       if (antes.nombre === 'formulario') return antes;
-      return ver ? { nombre: 'detalle', habitoId: clave } : { nombre: 'formulario', clave };
+      return clave === CLAVE_NUEVO || escribir === true
+        ? { nombre: 'formulario', clave }
+        : { nombre: 'detalle', habitoId: clave };
     });
   });
   useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);

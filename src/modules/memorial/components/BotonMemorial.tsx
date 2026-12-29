@@ -3,7 +3,7 @@
 import { useTranslation } from 'react-i18next';
 
 import type { Peticion } from '@modules/oracion/models/peticion';
-import { BotonDeSalida } from '@shared/components/BotonDeSalida';
+import { Boton } from '@shared/components/Boton';
 
 import { useMemorialDePeticion } from '../hooks/useMemorial';
 import type { BorradorMemorial, Memorial } from '../models/memorial';
@@ -20,8 +20,8 @@ export function BotonMemorial({ peticion, alAbrir }: PropsBotonMemorial) {
   // Hasta saber si hay uno no se ofrece: saldría otro igual.
   if (memorial === undefined) return null;
   return (
-    <BotonDeSalida
-      variante="secundario"
+    <Boton
+      color="dorado"
       icono="memorial"
       etiqueta={t(memorial === null ? 'memorial.guardarOracion' : 'memorial.verOracion')}
       onPress={() => alAbrir(memorial ?? borradorDesdePeticion(peticion))}

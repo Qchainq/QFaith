@@ -3,16 +3,20 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConAdjuntos } from '@modules/archivos/components/ConAdjuntos';
+import { useAdjuntosDelFormulario } from '@modules/archivos/hooks/useAdjuntosDelFormulario';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
 import { CompartirContenedor } from '@modules/iglesia/screens/CompartirContenedor';
 import { BotonMemorial } from '@modules/memorial/components/BotonMemorial';
+import { useCuantosDePeticiones } from '@modules/memorial/hooks/useMemorial';
 import type { BorradorMemorial, Memorial } from '@modules/memorial/models/memorial';
 import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
 import { useAvisosDelFormulario } from '@modules/notificaciones/hooks/useAvisosDelFormulario';
 import { recordatorioDePeticion } from '@modules/notificaciones/use-cases/recordatoriosConAviso';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { PantallaBase } from '@shared/components/PantallaBase';
+import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
 import type { Referencia } from '@shared/services/contenido/referencia';
@@ -24,25 +28,46 @@ import {
   useCambiarEstadoPeticion,
   useEliminarPeticion,
   useGuardarPeticion,
+  usePeticiones,
 } from '../hooks/useOracion';
 import {
+  esClaveDeAvance,
+  esquemaFormularioAvance,
   esquemaFormularioPeticion,
+  peticionDelAvance,
   type BorradorPeticion,
   type EstadoPeticion,
   type Peticion,
 } from '../models/peticion';
+import { MomentoDeOrar } from './MomentoDeOrar';
+import { PantallaAvance } from './PantallaAvance';
 import { PantallaListaOracion } from './PantallaListaOracion';
 import { PantallaPeticion } from './PantallaPeticion';
+import { PantallaVerPeticion, type PropsPantallaVerPeticion } from './PantallaVerPeticion';
 
+/** Lo que se abre sobre la lista. Al cerrar una cosa se ve la de debajo. */
 type Vista =
-  | { readonly nombre: 'lista' }
+  | { readonly nombre: 'ver'; readonly id: string }
+  /** Por las que se ora esta vez: siguen siendo esas aunque una se dé por respondida. */
+  | { readonly nombre: 'orar'; readonly ids: readonly string[]; readonly va: number }
   | { readonly nombre: 'escribir'; readonly clave: string; readonly peticion?: Peticion }
+  | { readonly nombre: 'avance'; readonly id: string }
   | { readonly nombre: 'compartir'; readonly peticion: Peticion }
-  | {
-      readonly nombre: 'recordar';
-      readonly peticion: Peticion;
-      readonly memorial: Memorial | BorradorMemorial;
-    };
+  | { readonly nombre: 'recordar'; readonly memorial: Memorial | BorradorMemorial };
+
+/** Lo que se pide al llegar desde fuera: seguir escribiendo, o mirar. */
+function vistasDe({ clave, escribir }: PorSeguir): readonly Vista[] {
+  if (esClaveDeAvance(clave)) {
+    const id = peticionDelAvance(clave);
+    return [
+      { nombre: 'ver', id },
+      { nombre: 'avance', id },
+    ];
+  }
+  return clave === CLAVE_NUEVO || escribir === true
+    ? [{ nombre: 'escribir', clave }]
+    : [{ nombre: 'ver', id: clave }];
+}
 
 export interface PropsOracionContenedor {
   /** Lo que se quiere abrir al llegar: algo a medias, o encontrado al buscar. */
@@ -51,13 +76,25 @@ export interface PropsOracionContenedor {
   readonly alRegresar?: () => void;
   /** Abre un pasaje en la Biblia. Al cerrarlo se vuelve aquí, que sigue igual. */
   readonly alLeer?: (pasaje: Referencia) => void;
+  readonly alBuscar?: () => void;
+  readonly alVerMemorial?: () => void;
 }
 
-export function OracionContenedor({ porSeguir, alRegresar, alLeer }: PropsOracionContenedor = {}) {
+export function OracionContenedor({
+  porSeguir,
+  alRegresar,
+  alLeer,
+  alBuscar,
+  alVerMemorial,
+}: PropsOracionContenedor = {}) {
   const { t } = useTranslation();
-  const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
+  const [abiertas, setAbiertas] = useState<readonly Vista[]>([]);
+  const vista = abiertas.at(-1);
+  const [estado, setEstado] = useState<EstadoPeticion>('active');
   const sitio = useRef(0);
   const [sinGuardar, setSinGuardar] = useState(false);
+  const consulta = usePeticiones();
+  const enMemorial = useCuantosDePeticiones();
   const buscar = useBuscarPeticion();
   const guardar = useGuardarPeticion();
   const cambiarEstado = useCambiarEstadoPeticion();
@@ -65,136 +102,220 @@ export function OracionContenedor({ porSeguir, alRegresar, alLeer }: PropsOracio
   const anotar = useAnotarAvance();
   const { avisos, trasGuardar, olvidarFallo } = useAvisosDelFormulario();
 
-  // Los avances cuelgan de una petición ya guardada. Con la lista abierta o
-  // creando una nueva no hay a qué colgarlos, y la consulta queda vacía.
-  const avances = useAvances(vista.nombre === 'escribir' ? vista.clave : '');
-
-  usePorSeguir(porSeguir, (clave) => {
+  usePorSeguir(porSeguir, (_clave, pedido) => {
     // La pestaña sigue montada, y puede haber otra petición abierta. Si solo se
     // estaba leyendo, se cambia por la que se pide; si tiene algo escrito, no.
-    if (vista.nombre === 'lista' || !sinGuardar) setVista({ nombre: 'escribir', clave });
+    if (vista === undefined || !sinGuardar) setAbiertas(vistasDe(pedido));
   });
-  useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
+  useRegresar(porSeguir, vista === undefined, alRegresar);
 
+  const abrir = (otra: Vista): void => setAbiertas((antes) => [...antes, otra]);
   const volver = (): void => {
     olvidarFallo();
-    setVista({ nombre: 'lista' });
+    setSinGuardar(false);
+    setAbiertas((antes) => antes.slice(0, -1));
   };
-  const abrir = (peticion: Peticion): void =>
-    setVista({ nombre: 'escribir', clave: peticion.id, peticion });
 
-  if (vista.nombre === 'lista') {
+  if (vista === undefined) {
     return (
       <PantallaListaOracion
+        estado={estado}
+        alVerEstado={(otro) => {
+          sitio.current = 0;
+          setEstado(otro);
+        }}
         sitio={sitio}
-        alCrear={() => setVista({ nombre: 'escribir', clave: CLAVE_NUEVO })}
-        alAbrir={abrir}
+        enMemorial={enMemorial.data ?? 0}
+        alVerMemorial={alVerMemorial}
+        alCrear={() => abrir({ nombre: 'escribir', clave: CLAVE_NUEVO })}
+        alAbrir={({ id }) => abrir({ nombre: 'ver', id })}
+        alOrar={(peticiones) =>
+          abrir({ nombre: 'orar', ids: peticiones.map(({ id }) => id), va: 0 })
+        }
+        alBuscar={alBuscar}
       />
     );
   }
 
   if (vista.nombre === 'compartir') {
-    const { peticion } = vista;
     return (
-      <CompartirContenedor
-        peticion={peticion}
-        alTocar={setSinGuardar}
-        alVolver={() => abrir(peticion)}
-      />
+      <CompartirContenedor peticion={vista.peticion} alTocar={setSinGuardar} alVolver={volver} />
     );
   }
 
   if (vista.nombre === 'recordar') {
-    const { peticion, memorial } = vista;
     return (
       <MemorialContenedor
-        borradorInicial={memorial}
+        borradorInicial={vista.memorial}
         alTocar={setSinGuardar}
-        alRegresar={() => abrir(peticion)}
+        alRegresar={volver}
       />
     );
   }
 
-  return (
-    <FormularioAbierto
-      tipo="prayers"
-      clave={vista.clave}
-      esquema={esquemaFormularioPeticion}
-      registro={vista.peticion}
-      buscar={buscar}
-      titulo={t('oracion.titulo')}
-      alVolver={volver}
-      alTocar={setSinGuardar}
-      siNoEsta={
-        vista.clave === CLAVE_NUEVO ? undefined : (
-          <EstadoVacio icono="oracion" mensaje={t('notificaciones.apertura.noExiste')} />
-        )
-      }
-    >
-      {({ registro, aMedias }) => {
-        // Al marcarla como respondida se sigue en ella: lo que se abrió ya no es
-        // lo que hay.
-        const peticion = vista.peticion ?? registro;
-        return (
-          <ConAdjuntos
-            origen="prayer"
-            registroId={peticion?.id}
-            clave={vista.clave}
-            aMedias={aMedias}
-          >
+  if (vista.nombre === 'escribir') {
+    const { clave } = vista;
+    return (
+      <FormularioAbierto
+        tipo="prayers"
+        clave={clave}
+        esquema={esquemaFormularioPeticion}
+        registro={vista.peticion}
+        buscar={buscar}
+        titulo={t(clave === CLAVE_NUEVO ? 'oracion.nueva' : 'oracion.editar')}
+        alVolver={volver}
+        alTocar={setSinGuardar}
+        siNoEsta={clave === CLAVE_NUEVO ? undefined : <NoEsta />}
+      >
+        {({ registro: peticion, aMedias }) => (
+          <ConAdjuntos origen="prayer" registroId={peticion?.id} clave={clave} aMedias={aMedias}>
             {(conEllos) => (
               <PantallaPeticion
                 {...conEllos}
+                {...(peticion === undefined ? {} : { peticion })}
                 avisos={avisos}
                 alLeer={alLeer}
                 guardando={guardar.isPending}
                 alGuardar={async (borrador: BorradorPeticion) => {
                   await trasGuardar(recordatorioDePeticion(await guardar.mutateAsync(borrador)));
                   // Lo nuevo queda arriba, y se vuelve a verlo.
-                  if (peticion === undefined) sitio.current = 0;
+                  if (peticion === undefined) {
+                    sitio.current = 0;
+                    setEstado('active');
+                  }
                   volver();
                 }}
                 alCancelar={volver}
-                {...(peticion === undefined
-                  ? {}
-                  : {
-                      peticion,
-                      alCompartir: () => setVista({ nombre: 'compartir', peticion }),
-                      alCambiarEstado: async (estado: EstadoPeticion) => {
-                        const cambiada = await cambiarEstado.mutateAsync({
-                          id: peticion.id,
-                          estado,
-                        });
-                        // Es el momento de guardarla en el Memorial, si se quiere.
-                        if (cambiada?.estado === 'answered') abrir(cambiada);
-                        else volver();
-                      },
-                      recuerdo: (
-                        <BotonMemorial
-                          peticion={peticion}
-                          alAbrir={(memorial) =>
-                            setVista({ nombre: 'recordar', peticion, memorial })
-                          }
-                        />
-                      ),
-                      alEliminar: async (id: string) => {
-                        await eliminar.mutateAsync(id);
-                        volver();
-                      },
-                      avances: avances.data ?? [],
-                      sinAvances: cargaFallida(avances),
-                      anotando: anotar.isPending,
-                      alAnotarAvance: async (texto: string) => {
-                        // No se vuelve a la lista: anotar un avance es seguir en la
-                        // misma petición, no terminar con ella.
-                        await anotar.mutateAsync({ peticionId: peticion.id, texto });
-                      },
-                    })}
               />
             )}
           </ConAdjuntos>
-        );
+        )}
+      </FormularioAbierto>
+    );
+  }
+
+  // Lo que queda va de peticiones que ya están guardadas, y se enseñan como estén
+  // ahora: pueden cambiar mientras se miran.
+  const sinCargar = consulta.isLoadingError ? cargaFallida(consulta) : null;
+  if (sinCargar !== null) {
+    return <PantallaConError titulo={t('oracion.titulo')} carga={sinCargar} alVolver={volver} />;
+  }
+  if (consulta.data === undefined) {
+    return (
+      <PantallaBase
+        titulo={t('oracion.titulo')}
+        mensajeCargando={t('oracion.cargando')}
+        alVolver={volver}
+      />
+    );
+  }
+  const laDe = (id: string): Peticion | undefined =>
+    consulta.data.peticiones.find((peticion) => peticion.id === id);
+
+  if (vista.nombre === 'avance') {
+    const { id } = vista;
+    return (
+      <FormularioAbierto<{ texto: string }, never>
+        tipo="prayer_updates"
+        clave={id}
+        esquema={esquemaFormularioAvance}
+        titulo={t('oracion.anotarAvance')}
+        alVolver={volver}
+        alTocar={setSinGuardar}
+      >
+        {({ aMedias }) => (
+          <PantallaAvance
+            titulo={laDe(id)?.titulo ?? ''}
+            aMedias={aMedias}
+            guardando={anotar.isPending}
+            alGuardar={async (texto) => {
+              await anotar.mutateAsync({ peticionId: id, texto });
+              volver();
+            }}
+            alCancelar={volver}
+          />
+        )}
+      </FormularioAbierto>
+    );
+  }
+
+  const conPeticion = (peticion: Peticion) => ({
+    recuerdo: (
+      <BotonMemorial
+        peticion={peticion}
+        alAbrir={(memorial) => abrir({ nombre: 'recordar', memorial })}
+      />
+    ),
+    alAnotar: () => abrir({ nombre: 'avance', id: peticion.id }),
+    alEditar: () => abrir({ nombre: 'escribir', clave: peticion.id, peticion }),
+    alCambiarEstado: async (otro: EstadoPeticion) => {
+      await cambiarEstado.mutateAsync({ id: peticion.id, estado: otro });
+    },
+  });
+
+  if (vista.nombre === 'orar') {
+    const { ids, va } = vista;
+    // Se puede haber borrado una en otro teléfono mientras se ora.
+    const cola = ids.map(laDe).filter((peticion) => peticion !== undefined);
+    const peticion = cola[Math.min(va, cola.length - 1)];
+    if (peticion !== undefined) {
+      return (
+        <MomentoDeOrar
+          {...conPeticion(peticion)}
+          peticion={peticion}
+          numero={Math.min(va, cola.length - 1) + 1}
+          total={cola.length}
+          alAmen={() => {
+            if (va + 1 >= cola.length) volver();
+            else setAbiertas((antes) => [...antes.slice(0, -1), { ...vista, va: va + 1 }]);
+          }}
+          alCerrar={volver}
+        />
+      );
+    }
+  }
+
+  const peticion = vista.nombre === 'ver' ? laDe(vista.id) : undefined;
+  if (peticion === undefined) {
+    return (
+      <PantallaBase titulo={t('oracion.titulo')} alVolver={volver}>
+        <NoEsta />
+      </PantallaBase>
+    );
+  }
+  return (
+    <VerPeticion
+      key={peticion.id}
+      {...conPeticion(peticion)}
+      peticion={peticion}
+      alOrar={() => abrir({ nombre: 'orar', ids: [peticion.id], va: 0 })}
+      alCompartir={() => abrir({ nombre: 'compartir', peticion })}
+      alEliminar={async () => {
+        await eliminar.mutateAsync(peticion.id);
+        volver();
       }}
-    </FormularioAbierto>
+      alLeer={alLeer}
+      alVolver={volver}
+    />
+  );
+}
+
+function NoEsta() {
+  const { t } = useTranslation();
+  return <EstadoVacio icono="oracion" mensaje={t('notificaciones.apertura.noExiste')} />;
+}
+
+/** Aparte porque sus fotos y sus avances solo se leen con ella delante. */
+function VerPeticion(props: Omit<PropsPantallaVerPeticion, 'avances' | 'sinAvances' | 'adjuntos'>) {
+  const { id } = props.peticion;
+  const avances = useAvances(id);
+  const adjuntos = useAdjuntosDelFormulario('prayer', id);
+  return (
+    <PantallaVerPeticion
+      {...props}
+      avances={avances.data ?? []}
+      sinAvances={cargaFallida(avances)}
+      adjuntos={adjuntos}
+    />
   );
 }

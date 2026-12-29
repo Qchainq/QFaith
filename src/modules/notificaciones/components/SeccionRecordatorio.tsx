@@ -10,12 +10,10 @@ import { Tramo } from '@shared/components/Desplazable';
 import { Interruptor } from '@shared/components/Interruptor';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
-import { useFechaLegible } from '@shared/i18n/useFechaLegible';
-import { useHoraLegible } from '@shared/i18n/useHoraLegible';
-import type { Repeticion } from '@shared/services/notificaciones/programacion';
 import type { RecordatorioPedido } from '@shared/services/notificaciones/servicioNotificaciones';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { useCuandoSuena, type Cuando } from '../hooks/useCuandoSuena';
 import type { SituacionDeAviso } from '../hooks/useRecordatorios';
 import { SituacionDelAviso } from './SituacionDelAviso';
 
@@ -37,7 +35,7 @@ export interface PropsSeccionRecordatorio {
   /** Lo que se ve en el campo, tal como se va escribiendo. */
   readonly hora: string;
   /** Lo que se entiende de lo escrito, o `null` si todavía no se sabe cuándo es. */
-  readonly cuando: { readonly hora: string; readonly repeticion: Repeticion } | null;
+  readonly cuando: Cuando | null;
   readonly situacion: SituacionDeAviso | null;
   readonly avisos: AvisosDelFormulario;
   readonly alCambiarActivo: (activo: boolean) => void;
@@ -58,25 +56,7 @@ export function SeccionRecordatorio({
 }: PropsSeccionRecordatorio) {
   const { t } = useTranslation();
   const tema = useTema();
-  const legible = useFechaLegible();
-
-  const escribirHora = useHoraLegible();
-
-  const cuandoSuena = ({ hora: enElDia, repeticion }: NonNullable<typeof cuando>): string => {
-    const aLas = escribirHora(enElDia);
-    switch (repeticion.tipo) {
-      case 'diaria':
-        return t('recordatorio.diaria', { hora: aLas });
-      case 'mensual':
-        return t('recordatorio.mensual', { dia: repeticion.dia, hora: aLas });
-      case 'unica':
-        return t('recordatorio.unica', { fecha: legible(repeticion.fecha), hora: aLas });
-      case 'semanal':
-        return repeticion.dias.length === 1
-          ? t(`recordatorio.semanal.${repeticion.dias[0]}`, { hora: aLas })
-          : t('recordatorio.variosDias', { hora: aLas });
-    }
-  };
+  const cuandoSuena = useCuandoSuena();
 
   const suena = situacion === null || situacion === 'porPedir';
 

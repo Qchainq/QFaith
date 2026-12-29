@@ -17,16 +17,35 @@ sigue tal cual.
 | El interruptor encendido es oliva en todas menos en Oración, donde es terracota: parece un aviso | Oliva siempre: encendido significa lo mismo en todas partes |
 | Lo mismo se llama «Llevarte tu contenido», «Llévate tu contenido» y «Llévate lo tuyo» | «Llévate lo tuyo» |
 | La contraseña se llama también «clave» en Perfil | «Contraseña» |
+| Se crea desde el «+» de la barra, y en algunas cabeceras hay además otro «+» | Siempre desde el de la barra. Con la lista vacía, un botón para empezar |
+| Las horas salen «6:30 a. m.» en unas y «18:30» en otras | Como las tenga puestas el teléfono |
 | Comillas “ ” en el acompañante y « » en lo demás | « » |
 
 ## Por lámina
 
 | Lámina | Lo que pasa | Qué se hace |
 | --- | --- | --- |
+| 1.1 | La bienvenida cabe en tres pasos, y la aplicación tenía seis | Tres |
+| 1.4 | La contraseña se ve mientras se escribe | Oculta, con el ojo para verla. El medidor dice la verdad: no da por buenas las letras seguidas |
+| 1.6 | «Te la pediremos después», y solo hace falta en un teléfono nuevo | Se dice cuándo de verdad, y hay que marcar «Ya la guardé» para seguir |
 | 1.7 | «Puedes empezar con un diario vacío»: se empieza de cero en todo, no solo en el diario | Se dice entero |
+| 1.8 | «Abrir con Face ID» en todos los teléfonos | Lo que tenga cada uno: Face ID, huella o su código |
+| 2.1 | No dice qué se ve sin versículo, sin hábitos o con más de tres | Cada hueco tiene lo suyo, y lo que no hay no ocupa sitio |
 | 2.1 | No están los avisos que ya da la aplicación: algo a medio escribir, cambios por decidir, lo siguiente de la agenda | Se conservan, con el aspecto nuevo |
-| 3.1 | Para escribir hay que abrir el «+» y elegir | Un lápiz en la cabecera: un toque |
+| 2.3 | «×» y «Ahora no» hacen lo mismo | Solo la «×», y «Puedes saltarlo. No pasa nada.» |
+| 2.5 | Cuatro filtros, y se quedan fuera Agenda, Memorial, Sermones y Planes | Están todos, en una línea que se desliza |
+| 3.1 | A las etiquetas no se llega desde ningún sitio | Una ficha al final de las que hay |
+| 3.1 y 3.3 | El pie de las entradas cambia: «Martes · Familia» y «Familia · Reflexión» | Siempre día, tipo y etiquetas, sin repetir el día donde ya se dice |
+| 3.2 | Hay un micrófono, y la aplicación no graba voz | Los botones de lo que sí hace: foto, cámara, archivo y sermón |
+| 3.3 y 3.7 | No se puede ir a otro año ni, en el hábito, a otro mes | Se toca el mes de la cabecera, y hay flechas |
+| 3.5 | El botón de calendario no dice a dónde lleva | A la Agenda |
 | 3.5 | «Cuatro salmos en los últimos siete días»: el teléfono no puede saber que un hábito va de salmos | «4 veces en los últimos siete días» |
+| 3.7 | El miércoles es «X» en unas y «M» en otras | La primera letra del día |
+| 4.2 | No dice qué pasa al tocar «Respondida» ni después del último «Amén» | Se puede guardar en el Memorial o deshacer. Al acabar se vuelve a donde se estaba, y no se apunta que se haya orado |
+| 4.3 | Faltan los pasajes y las fotos, que ya se podían poner | Van debajo, recogidos |
+| 4.4 | No se ve cómo archivar, volver a activar ni eliminar | En el «…» |
+| 4.4 | Una petición con mucho texto no cabe en la cabecera | Si es larga, va en su tarjeta |
+| 4.5 | No sale hasta cuándo se comparte, ni dónde está ya compartida, ni el aviso si el texto nombra a alguien | Se conservan |
 | 5.1 | Tres columnas no dan para «Lamentaciones» ni «1 Tesalonicenses», y en inglés menos | La letra se ajusta y, si no, dos columnas |
 | 5.3 | Lo ya leído solo se distingue por el color | También lleva una marca, y se dice en voz alta |
 | 5.4 y 5.5 | La misma pantalla con dos cabeceras distintas | Una sola |

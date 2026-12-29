@@ -7,6 +7,8 @@ export interface PorSeguir {
   readonly clave: string;
   /** Por dónde se abre un capítulo de la Biblia. */
   readonly versiculo?: number;
+  /** Se dejó a medio escribir: se abre para seguir, y no para mirarlo. */
+  readonly escribir?: true;
   /** Al cerrarlo se vuelve a donde se estaba, y no a la lista del módulo. */
   readonly regresar?: true;
 }
@@ -33,11 +35,9 @@ export type InicioParamList = {
   Busqueda: VolverA | undefined;
   Diario: ParametrosDeEscritura | undefined;
   /** O algo a medias, o el hábito del que hablaba el aviso que se ha tocado. */
-  /** `ver`: para mirarlo, y no para seguir escribiéndolo. */
-  Habitos:
-    (ParametrosDeEscritura & { readonly ver?: true }) | { readonly delAviso: string } | undefined;
+  Habitos: ParametrosDeEscritura | { readonly delAviso: string } | undefined;
   Biblioteca: undefined;
-  Memorial: ParametrosDeEscritura | undefined;
+  Memorial: Partial<ParametrosDeEscritura> | undefined;
   Iglesia: VolverA | undefined;
   Sermones: ParametrosDeEscritura | undefined;
   /** `elegido`: la respuesta que ya se ha tocado, sin guardar todavía. */

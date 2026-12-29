@@ -65,6 +65,7 @@ const DIBUJOS = {
   editar: 'edit-2',
   mas: 'more-horizontal',
   guardado: 'bookmark',
+  archivar: 'archive',
   tableta: 'tablet',
   subrayado: 'underline',
   copiar: 'copy',
