@@ -6,6 +6,7 @@
 // dice, que nada parece hecho sin estarlo y que lo escrito sigue ahí.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
+import { StyleSheet } from 'react-native';
 
 import { BibliaContenedor } from '@modules/biblia/screens/BibliaContenedor';
 import { BibliotecaContenedor } from '@modules/biblioteca-vida/screens/BibliotecaContenedor';
@@ -24,6 +25,7 @@ import {
   type Sincronizacion,
 } from '@modules/sincronizacion/services/contextoSincronizacion';
 import es from '@shared/i18n/locales/es.json';
+import type { PorSeguir } from '@shared/navigation/tipos';
 import {
   bloquear,
   inicializarCuenta,
@@ -188,78 +190,127 @@ function noSeLee(soloDe?: string): () => void {
   return () => espias.forEach((espia) => espia.mockRestore());
 }
 
-const pulsar = async (nombre: string | RegExp): Promise<void> => {
-  const boton = await screen.findByRole('button', { name: nombre });
-  await act(async () => void fireEvent.press(boton));
+type Papel = 'button' | 'checkbox' | 'radio' | 'switch' | 'tab';
+const pulsar = async (name: string | RegExp, papel: Papel = 'button'): Promise<void> => {
+  const uno = await screen.findByRole(papel, { name });
+  await act(async () => void fireEvent.press(uno));
 };
 const escribir = async (etiqueta: string, texto: string): Promise<void> => {
   fireEvent.changeText(await screen.findByLabelText(etiqueta), texto);
 };
-const casilla = async (nombre: string): Promise<void> => {
-  const control = await screen.findByRole('checkbox', { name: nombre });
-  await act(async () => void fireEvent.press(control));
-};
 const marcada = (nombre: string): boolean | undefined =>
   screen.getByRole('checkbox', { name: nombre }).props.accessibilityState?.checked;
 
+/** Lo que se pide al abrir una pantalla para escribir algo nuevo: lo hace el «+». */
+const NUEVO: PorSeguir = { clave: 'nuevo' };
+
+const HECHO_HOY = habitos.hechoHoyDe.replace('{{titulo}}', 'Leer un salmo');
 async function conUnHabito(): Promise<void> {
-  const { unmount } = montar(<HabitosContenedor />);
-  await pulsar(habitos.nuevo);
+  const { unmount } = montar(<HabitosContenedor porSeguir={NUEVO} />);
   await escribir(habitos.campoTitulo, 'Leer un salmo');
   await pulsar(habitos.guardar);
   await screen.findByText('Leer un salmo');
   unmount();
 }
+const inicio = (
+  <InicioContenedor
+    alAbrirPerfil={() => undefined}
+    alAbrir={() => undefined}
+    alAbrirPulso={() => undefined}
+    alBuscar={() => undefined}
+    alAbrirPorDecidir={() => undefined}
+    alAbrirDelDia={() => undefined}
+    alVerAgenda={() => undefined}
+    alSeguir={() => undefined}
+    alLeer={() => undefined}
+  />
+);
+const elPulso = <PulsoContenedor alLeer={() => undefined} />;
 
-async function abrirPeticion(): Promise<void> {
-  montar(<OracionContenedor />);
-  await pulsar(oracion.nueva);
+async function conUnaPeticion(): Promise<void> {
+  montar(<OracionContenedor porSeguir={NUEVO} />);
   await escribir(oracion.campoTitulo, 'Por el viaje');
   await pulsar(oracion.guardar);
-  await pulsar(/^Por el viaje/);
-  await screen.findByLabelText(oracion.campoAvance);
+  await screen.findByRole('button', { name: 'Por el viaje' });
+}
+async function abrirPeticion(): Promise<void> {
+  await conUnaPeticion();
+  await pulsar('Por el viaje');
+  await screen.findByText(oracion.sinAvances);
+}
+async function anotarAvance(texto: string): Promise<void> {
+  await pulsar(oracion.anotarAvance);
+  await escribir(oracion.campoAvance, texto);
 }
 
+async function conUnMemorial(): Promise<void> {
+  montar(<MemorialContenedor porSeguir={NUEVO} />);
+  await escribir(memorial.campoTitulo, 'Encontró trabajo');
+  await escribir(memorial.campoRelato, 'Después de meses');
+  await pulsar(memorial.guardar);
+}
+const FAVORITO = memorial.favorito.replace('{{titulo}}', 'Encontró trabajo');
+const esFavorito = (): boolean | undefined =>
+  screen.getByRole('switch', { name: FAVORITO }).props.accessibilityState?.checked;
+
+async function abrirTraducciones(): Promise<void> {
+  seDescarga = true;
+  montar(<BibliaContenedor />);
+  await pulsar(biblia.traducciones.cambiar.replace('{{nombre}}', 'Traducción de prueba'));
+}
+const DESCARGAR = `${biblia.descarga.descargar}: Traducción de prueba`;
+const CAPITULO_1 = biblia.capitulos.uno.replace('{{numero}}', '1');
 async function abrirCapitulo(): Promise<void> {
   montar(<BibliaContenedor />);
-  await pulsar('Traducción de prueba');
   await pulsar('Libro de prueba');
-  await pulsar('Capítulo 1');
-  await screen.findByText(/Un versículo/);
+  await pulsar(CAPITULO_1);
+  await screen.findByText('Un versículo.');
 }
+const tocarVersiculo = (): Promise<void> => pulsar('1. Un versículo.');
+const subrayado = (): boolean =>
+  StyleSheet.flatten(screen.getByText('Un versículo.').props.style).backgroundColor !== undefined;
+const QUITAR_VERDE = biblia.marcas.quitarSubrayado.replace(
+  '{{estilo}}',
+  biblia.marcas.estilos.verde,
+);
 async function abrirUnaNotaDeLaBiblia(): Promise<void> {
   await abrirCapitulo();
-  await escribir(biblia.campoNota, 'Volver a leerlo');
-  await pulsar(biblia.guardarNota);
-  await pulsar('Volver a leerlo');
-  await screen.findByRole('button', { name: biblia.eliminarNota });
+  await tocarVersiculo();
+  await pulsar(biblia.nota.escribir);
+  await escribir(biblia.nota.campo, 'Volver a leerlo');
+  await pulsar(comun.guardar);
+  await tocarVersiculo();
+  await pulsar(biblia.nota.abrir);
+  await screen.findByRole('button', { name: biblia.nota.eliminar });
 }
-const abrirPaleta = async (): Promise<void> =>
-  void (await act(async () => void fireEvent.press(screen.getByText(/Un versículo/))));
 
 async function conUnaNotaDeSermon(): Promise<void> {
-  montar(<SermonesContenedor />);
-  await pulsar(sermones.nuevaNota);
+  montar(<SermonesContenedor porSeguir={NUEVO} />);
   await escribir(sermones.campoTexto, 'Perdonar cuesta');
   await pulsar(sermones.guardar);
   await screen.findByText('Perdonar cuesta');
 }
+async function conUnProposito(): Promise<void> {
+  montar(<SermonesContenedor />);
+  await pulsar(sermones.acciones.nueva);
+  await escribir(sermones.acciones.campoTexto, 'Llamar a mi hermana');
+  await pulsar(sermones.guardar);
+  await screen.findByRole('checkbox', { name: 'Llamar a mi hermana' });
+}
 
+const leerElDia = (dia: number): string => planes.leerElDia.replace('{{dia}}', String(dia));
 async function empezarPlan(): Promise<void> {
   montar(<PlanesContenedor />);
   await pulsar(planes.empezar);
-  await screen.findByText(planes.estado.active);
+  await screen.findByRole('button', { name: leerElDia(1) });
 }
-
 async function terminarPlan(): Promise<void> {
   await empezarPlan();
-  await pulsar(planes.continuar);
+  await pulsar(leerElDia(1));
   await pulsar(planes.marcarLeido);
-  await screen.findByText('Texto del día 2.');
+  await pulsar(leerElDia(2));
   await pulsar(planes.marcarLeido);
-  await screen.findByText(planes.leido);
-  await pulsar(comun.volver);
-  await screen.findByText(planes.estado.completed);
+  await screen.findByText(planes.terminados);
 }
 
 /**
@@ -277,34 +328,22 @@ const ACCIONES: readonly {
   {
     que: 'guardar el pulso',
     llegar: async () => {
-      montar(<PulsoContenedor />);
-      await pulsar(pulso.estados.enPaz);
+      montar(elPulso);
+      await pulsar(pulso.estados.enPaz, 'radio');
       await escribir(pulso.campoNota, 'Un día tranquilo');
     },
     hacer: () => pulsar(pulso.guardar),
     aviso: errores.guardar,
     intacto: () => expect(screen.getByDisplayValue('Un día tranquilo')).toBeTruthy(),
-    hecho: () => screen.getByText(pulso.hoyRespondiste),
+    hecho: () => screen.getByText(pulso.hoy.enPaz),
   },
   {
     que: 'marcar un hábito desde el inicio',
     llegar: async () => {
       await conUnHabito();
-      montar(
-        <InicioContenedor
-          alAbrir={() => undefined}
-          alAbrirPulso={() => undefined}
-          alBuscar={() => undefined}
-          alAbrirPorDecidir={() => undefined}
-          alAbrirDelDia={() => undefined}
-          alVerAgenda={() => undefined}
-          alApuntar={() => undefined}
-          alSeguir={() => undefined}
-          alLeer={() => undefined}
-        />,
-      );
+      montar(inicio);
     },
-    hacer: () => casilla('Leer un salmo'),
+    hacer: () => pulsar('Leer un salmo', 'checkbox'),
     aviso: errores.cambio,
     intacto: () => expect(marcada('Leer un salmo')).toBe(false),
     hecho: () => expect(marcada('Leer un salmo')).toBe(true),
@@ -315,17 +354,17 @@ const ACCIONES: readonly {
       await conUnHabito();
       montar(<HabitosContenedor />);
     },
-    hacer: () => pulsar(habitos.marcarHoy),
+    hacer: () => pulsar(HECHO_HOY, 'checkbox'),
     aviso: errores.cambio,
-    intacto: () => expect(screen.getByRole('button', { name: habitos.marcarHoy })).toBeTruthy(),
-    hecho: () => screen.getByRole('button', { name: habitos.hechoHoy }),
+    intacto: () => expect(marcada(HECHO_HOY)).toBe(false),
+    hecho: () => expect(marcada(HECHO_HOY)).toBe(true),
   },
   {
     que: 'eliminar un hábito',
     llegar: async () => {
       await conUnHabito();
       montar(<HabitosContenedor />);
-      await pulsar(/^Leer un salmo/);
+      await pulsar('Leer un salmo');
       await pulsar(habitos.editar);
     },
     hacer: () => pulsar(habitos.eliminar),
@@ -338,28 +377,28 @@ const ACCIONES: readonly {
     llegar: async () => void montar(<PlanesContenedor />),
     hacer: () => pulsar(planes.empezar),
     aviso: errores.cambio,
-    intacto: () => expect(screen.getByText(planes.sinPlanes)).toBeTruthy(),
-    hecho: () => screen.getByText(planes.estado.active),
+    intacto: () => expect(screen.getByRole('button', { name: planes.empezar })).toBeTruthy(),
+    hecho: () => screen.getByRole('button', { name: leerElDia(1) }),
   },
   {
     que: 'pausar un plan',
     llegar: empezarPlan,
     hacer: () => pulsar(planes.pausar),
     aviso: errores.cambio,
-    intacto: () => expect(screen.getByText(planes.estado.active)).toBeTruthy(),
-    hecho: () => screen.getByText(planes.estado.paused),
+    intacto: () => expect(screen.getByRole('button', { name: planes.pausar })).toBeTruthy(),
+    hecho: () => screen.getByText(planes.parado.paused),
   },
   {
     que: 'marcar un día de un plan',
     llegar: async () => {
       await empezarPlan();
-      await pulsar(planes.continuar);
+      await pulsar(leerElDia(1));
       await escribir(planes.reflexion, 'Me quedo con la calma');
     },
     hacer: () => pulsar(planes.marcarLeido),
     aviso: errores.guardar,
     intacto: () => expect(screen.getByDisplayValue('Me quedo con la calma')).toBeTruthy(),
-    hecho: () => screen.getByText('Texto del día 2.'),
+    hecho: () => screen.getByRole('button', { name: leerElDia(2) }),
   },
   {
     que: 'corregir lo escrito en un día ya leído',
@@ -378,7 +417,7 @@ const ACCIONES: readonly {
     llegar: terminarPlan,
     hacer: () => pulsar(planes.volverAEmpezar),
     aviso: errores.cambio,
-    intacto: () => expect(screen.getByText(planes.estado.completed)).toBeTruthy(),
+    intacto: () => expect(screen.getByText(planes.terminados)).toBeTruthy(),
     hecho: () => screen.getByText('Texto del día 1.'),
   },
   {
@@ -386,41 +425,51 @@ const ACCIONES: readonly {
     llegar: abrirPeticion,
     hacer: () => pulsar(oracion.marcarRespondida),
     aviso: errores.cambio,
-    intacto: () => expect(screen.getByDisplayValue('Por el viaje')).toBeTruthy(),
-    hecho: () => screen.getByRole('button', { name: oracion.reactivar }),
+    intacto: () =>
+      expect(screen.getByRole('button', { name: oracion.marcarRespondida })).toBeTruthy(),
+    hecho: () => screen.getByText(/^Respondida el /),
   },
   {
     que: 'archivar una petición',
     llegar: abrirPeticion,
-    hacer: () => pulsar(oracion.archivar),
+    hacer: async () => {
+      await pulsar(comun.masOpciones);
+      await pulsar(oracion.archivar);
+    },
     aviso: errores.cambio,
-    intacto: () => expect(screen.getByDisplayValue('Por el viaje')).toBeTruthy(),
-    hecho: () => screen.getByRole('button', { name: oracion.nueva }),
+    intacto: () => expect(screen.getByRole('header', { name: 'Por el viaje' })).toBeTruthy(),
+    hecho: () => screen.getByRole('button', { name: oracion.reactivar }),
   },
   {
     que: 'eliminar una petición',
     llegar: abrirPeticion,
-    hacer: () => pulsar(oracion.eliminar),
+    hacer: async () => {
+      await pulsar(comun.masOpciones);
+      await pulsar(oracion.eliminar);
+    },
     aviso: errores.eliminar,
-    intacto: () => expect(screen.getByDisplayValue('Por el viaje')).toBeTruthy(),
+    intacto: () => expect(screen.getByRole('header', { name: 'Por el viaje' })).toBeTruthy(),
     hecho: () => screen.getByText(oracion.sinPeticiones),
   },
   {
     que: 'anotar un avance',
     llegar: async () => {
       await abrirPeticion();
-      await escribir(oracion.campoAvance, 'Salieron ayer');
+      await anotarAvance('Salieron ayer');
     },
-    hacer: () => pulsar(oracion.guardarAvance),
+    hacer: () => pulsar(comun.guardar),
     aviso: errores.guardar,
     intacto: () => expect(screen.getByDisplayValue('Salieron ayer')).toBeTruthy(),
-    hecho: () => screen.getByText('Salieron ayer'),
+    // Ya se ha cerrado, y está entre los avances.
+    hecho: () => {
+      expect(screen.queryByDisplayValue('Salieron ayer')).toBeNull();
+      return screen.getByText('Salieron ayer');
+    },
   },
   {
     que: 'añadir una foto',
     llegar: async () => {
-      montar(<DiarioContenedor />);
-      await pulsar(diario.nueva);
+      montar(<DiarioContenedor porSeguir={NUEVO} />);
       await escribir(diario.campoTitulo, 'Un martes');
     },
     hacer: () => pulsar(archivos.origen.fotos),
@@ -431,8 +480,7 @@ const ACCIONES: readonly {
   {
     que: 'quitar una foto',
     llegar: async () => {
-      montar(<DiarioContenedor />);
-      await pulsar(diario.nueva);
+      montar(<DiarioContenedor porSeguir={NUEVO} />);
       await pulsar(archivos.origen.fotos);
       await pulsar('Foto 1 de 1');
       await screen.findByRole('header', { name: 'Foto 1 de 1' });
@@ -445,8 +493,7 @@ const ACCIONES: readonly {
   {
     que: 'eliminar una entrada del diario',
     llegar: async () => {
-      montar(<DiarioContenedor />);
-      await pulsar(diario.nueva);
+      montar(<DiarioContenedor porSeguir={NUEVO} />);
       await escribir(diario.campoTitulo, 'Un martes');
       await escribir(diario.campoCuerpo, 'Hoy ha ido bien');
       await pulsar(diario.guardar);
@@ -464,39 +511,25 @@ const ACCIONES: readonly {
   ].map(({ que, eliminar }) => ({
     que,
     llegar: async () => {
-      montar(<MemorialContenedor />);
-      await pulsar(memorial.nuevo);
-      await escribir(memorial.campoTitulo, 'Encontró trabajo');
-      await escribir(memorial.campoRelato, 'Después de meses');
-      await pulsar(memorial.guardar);
+      await conUnMemorial();
       if (eliminar) await pulsar('Encontró trabajo');
     },
-    hacer: () => pulsar(eliminar ? memorial.eliminar : memorial.marcarFavorito),
+    hacer: () => (eliminar ? pulsar(memorial.eliminar) : pulsar(FAVORITO, 'switch')),
     aviso: eliminar ? errores.eliminar : errores.cambio,
     intacto: () =>
-      void expect(
-        eliminar
-          ? screen.getByDisplayValue('Encontró trabajo')
-          : screen.getByRole('button', { name: memorial.marcarFavorito }),
-      ).toBeTruthy(),
-    hecho: () =>
       eliminar
-        ? screen.getByText(memorial.sinMemoriales)
-        : screen.getByRole('button', { name: memorial.quitarFavorito }),
+        ? expect(screen.getByDisplayValue('Encontró trabajo')).toBeTruthy()
+        : expect(esFavorito()).toBe(false),
+    hecho: () =>
+      eliminar ? screen.getByText(memorial.sinMemoriales) : expect(esFavorito()).toBe(true),
   })),
   {
     que: 'marcar algo que se propuso',
-    llegar: async () => {
-      montar(<SermonesContenedor />);
-      await pulsar(sermones.acciones.nueva);
-      await escribir(sermones.acciones.campoTexto, 'Llamar a mi hermana');
-      await pulsar(sermones.guardar);
-    },
-    hacer: () => casilla('Llamar a mi hermana'),
+    llegar: conUnProposito,
+    hacer: () => pulsar('Llamar a mi hermana', 'checkbox'),
     aviso: errores.cambio,
     intacto: () => expect(marcada('Llamar a mi hermana')).toBe(false),
-    // Lo hecho sale de la lista: no acumula deudas.
-    hecho: () => screen.getByText(sermones.acciones.sinAcciones),
+    hecho: () => expect(marcada('Llamar a mi hermana')).toBe(true),
   },
   {
     que: 'eliminar una nota de sermón',
@@ -511,121 +544,106 @@ const ACCIONES: readonly {
   },
   {
     que: 'descargar la Biblia',
-    llegar: async () => {
-      seDescarga = true;
-      montar(<BibliaContenedor />);
-      await pulsar('Traducción de prueba');
-      await screen.findByRole('button', { name: biblia.descarga.descargar });
-    },
-    hacer: () => pulsar(biblia.descarga.descargar),
+    llegar: abrirTraducciones,
+    hacer: () => pulsar(DESCARGAR),
     aviso: errores.cambio,
-    intacto: () =>
-      expect(screen.getByRole('button', { name: biblia.descarga.descargar })).toBeTruthy(),
-    hecho: () => screen.getByText('0 de 1 libro'),
+    intacto: () => expect(screen.getByRole('button', { name: DESCARGAR })).toBeTruthy(),
+    hecho: () => screen.getByText(/ 0 de 1 libro$/),
   },
   {
     que: 'dejar de descargarla',
     llegar: async () => {
-      seDescarga = true;
-      montar(<BibliaContenedor />);
-      await pulsar('Traducción de prueba');
-      await pulsar(biblia.descarga.descargar);
-      await screen.findByText('0 de 1 libro');
+      await abrirTraducciones();
+      await pulsar(DESCARGAR);
+      await screen.findByText(/ 0 de 1 libro$/);
     },
     hacer: async () => {
       await pulsar(biblia.descarga.cancelar);
       await pulsar(biblia.descarga.cancelarSi);
     },
     aviso: errores.cambio,
-    intacto: () => expect(screen.getByText('0 de 1 libro')).toBeTruthy(),
-    hecho: () => screen.getByRole('button', { name: biblia.descarga.descargar }),
+    intacto: () => expect(screen.getByText(/ 0 de 1 libro$/)).toBeTruthy(),
+    hecho: () => screen.getByRole('button', { name: DESCARGAR }),
   },
   {
-    que: 'guardar dónde va en la Biblia',
+    que: 'marcar un capítulo como leído',
     llegar: abrirCapitulo,
-    hacer: () => pulsar(biblia.marcas.marcar),
+    hacer: () => pulsar(biblia.lectura.marcar),
     aviso: errores.cambio,
-    intacto: () => expect(screen.getByRole('button', { name: biblia.marcas.marcar })).toBeTruthy(),
-    hecho: () => screen.getByRole('button', { name: biblia.marcas.quitarMarcador }),
+    intacto: () => expect(screen.getByRole('button', { name: biblia.lectura.marcar })).toBeTruthy(),
+    hecho: () => screen.getByRole('button', { name: biblia.lectura.quitarLeido }),
   },
   {
-    que: 'quitar el marcador',
+    que: 'quitar esa marca',
     llegar: async () => {
       await abrirCapitulo();
-      await pulsar(biblia.marcas.marcar);
+      await pulsar(biblia.lectura.marcar);
     },
-    hacer: () => pulsar(biblia.marcas.quitarMarcador),
+    hacer: () => pulsar(biblia.lectura.quitarLeido),
     aviso: errores.cambio,
     intacto: () =>
-      expect(screen.getByRole('button', { name: biblia.marcas.quitarMarcador })).toBeTruthy(),
-    hecho: () => screen.getByRole('button', { name: biblia.marcas.marcar }),
+      expect(screen.getByRole('button', { name: biblia.lectura.quitarLeido })).toBeTruthy(),
+    hecho: () => screen.getByRole('button', { name: biblia.lectura.marcar }),
   },
   {
     que: 'subrayar',
-    llegar: abrirCapitulo,
-    hacer: async () => {
-      await abrirPaleta();
-      await pulsar(biblia.marcas.estilos.verde);
+    llegar: async () => {
+      await abrirCapitulo();
+      await tocarVersiculo();
     },
+    hacer: () => pulsar(biblia.marcas.estilos.verde),
     aviso: errores.cambio,
-    intacto: () => expect(screen.getByText(/Un versículo/)).toBeTruthy(),
-    hecho: () =>
-      expect(screen.getByText(/Un versículo/)).toHaveStyle({ backgroundColor: expect.anything() }),
+    intacto: () => expect(subrayado()).toBe(false),
+    hecho: () => expect(subrayado()).toBe(true),
   },
   {
     que: 'quitar un subrayado',
     llegar: async () => {
       await abrirCapitulo();
-      await abrirPaleta();
+      await tocarVersiculo();
       await pulsar(biblia.marcas.estilos.verde);
-      await waitFor(() =>
-        expect(screen.getByText(/Un versículo/)).toHaveStyle({
-          backgroundColor: expect.anything(),
-        }),
-      );
+      await waitFor(() => expect(subrayado()).toBe(true));
     },
-    hacer: async () => {
-      await abrirPaleta();
-      await pulsar('Quitar el subrayado: Verde');
-    },
+    hacer: () => pulsar(QUITAR_VERDE),
     aviso: errores.cambio,
-    intacto: () =>
-      expect(screen.getByText(/Un versículo/)).toHaveStyle({ backgroundColor: expect.anything() }),
-    hecho: () =>
-      expect(screen.getByText(/Un versículo/)).not.toHaveStyle({
-        backgroundColor: expect.anything(),
-      }),
+    intacto: () => expect(subrayado()).toBe(true),
+    hecho: () => expect(subrayado()).toBe(false),
   },
   {
-    que: 'añadir un versículo a los favoritos',
+    que: 'guardar un versículo en los favoritos',
     llegar: async () => {
       await abrirCapitulo();
-      await abrirPaleta();
+      await tocarVersiculo();
     },
-    hacer: () => pulsar(biblia.favoritos.anadir),
+    hacer: () => pulsar(biblia.guardar.poner),
     aviso: errores.cambio,
-    intacto: () =>
-      expect(screen.getByRole('button', { name: biblia.favoritos.anadir })).toBeTruthy(),
-    hecho: () => screen.getByRole('button', { name: biblia.favoritos.quitar }),
+    intacto: () => expect(screen.getByRole('button', { name: biblia.guardar.poner })).toBeTruthy(),
+    hecho: () => screen.getByRole('button', { name: biblia.guardar.quitar }),
   },
   {
     que: 'cambiar una nota de la Biblia',
     llegar: async () => {
       await abrirUnaNotaDeLaBiblia();
-      await escribir(biblia.campoNota, 'Volver a leerlo despacio');
+      await escribir(biblia.nota.campo, 'Volver a leerlo despacio');
     },
-    hacer: () => pulsar(biblia.guardarNota),
+    hacer: () => pulsar(comun.guardar),
     aviso: errores.guardar,
     intacto: () => expect(screen.getByDisplayValue('Volver a leerlo despacio')).toBeTruthy(),
-    hecho: () => screen.getByRole('button', { name: 'Volver a leerlo despacio' }),
+    hecho: () => {
+      expect(screen.queryByLabelText(biblia.nota.campo)).toBeNull();
+      return screen.getByText('Un versículo.');
+    },
   },
   {
     que: 'eliminar una nota de la Biblia',
-    llegar: async () => abrirUnaNotaDeLaBiblia(),
-    hacer: () => pulsar(biblia.eliminarNota),
+    llegar: abrirUnaNotaDeLaBiblia,
+    hacer: () => pulsar(biblia.nota.eliminar),
     aviso: errores.eliminar,
     intacto: () => expect(screen.getByDisplayValue('Volver a leerlo')).toBeTruthy(),
-    hecho: () => screen.getByText(biblia.sinNotas),
+    hecho: () => {
+      expect(screen.queryByLabelText(biblia.nota.campo)).toBeNull();
+      return screen.getByText('Un versículo.');
+    },
   },
 ];
 
@@ -649,8 +667,10 @@ describe('lo que se pulsa y no sale', () => {
   );
 
   it('organizar la biblioteca', async () => {
+    await conUnaPeticion();
+    screen.unmount();
     montar(<BibliotecaContenedor />);
-    await screen.findByText(biblioteca.sinElementos);
+    await screen.findByRole('button', { name: biblioteca.organizar });
 
     const espia = jest.spyOn(sincronizacion.almacen, 'listar').mockImplementation(lleno);
     await pulsar(biblioteca.organizar);
@@ -663,7 +683,7 @@ describe('lo que se pulsa y no sale', () => {
 
   it('el detalle técnico no se enseña nunca', async () => {
     montar(<PlanesContenedor />);
-    await screen.findByText(planes.sinPlanes);
+    await screen.findByRole('button', { name: planes.empezar });
     sinSitio();
     await pulsar(planes.empezar);
     await screen.findByText(errores.cambio);
@@ -680,59 +700,38 @@ describe('lo que se dejó atrás', () => {
         await conUnHabito();
         montar(<HabitosContenedor />);
       },
-      fallar: () => pulsar(habitos.marcarHoy),
+      fallar: () => pulsar(HECHO_HOY, 'checkbox'),
       ir: () => pulsar(/^Leer un salmo/),
     },
     {
       donde: 'inicio',
       llegar: async () => {
         await conUnHabito();
-        montar(
-          <InicioContenedor
-            alAbrir={() => undefined}
-            alAbrirPulso={() => undefined}
-            alBuscar={() => undefined}
-            alAbrirPorDecidir={() => undefined}
-            alAbrirDelDia={() => undefined}
-            alVerAgenda={() => undefined}
-            alApuntar={() => undefined}
-            alSeguir={() => undefined}
-            alLeer={() => undefined}
-          />,
-        );
+        montar(inicio);
       },
-      fallar: () => casilla('Leer un salmo'),
+      fallar: () => pulsar('Leer un salmo', 'checkbox'),
       ir: () => pulsar(diario.titulo),
       volver: async () => undefined,
     },
     {
       donde: 'memorial',
-      llegar: async () => {
-        montar(<MemorialContenedor />);
-        await pulsar(memorial.nuevo);
-        await escribir(memorial.campoTitulo, 'Encontró trabajo');
-        await escribir(memorial.campoRelato, 'Después de meses');
-        await pulsar(memorial.guardar);
-      },
-      fallar: () => pulsar(memorial.marcarFavorito),
+      llegar: conUnMemorial,
+      fallar: () => pulsar(FAVORITO, 'switch'),
       ir: () => pulsar('Encontró trabajo'),
+      volver: () => pulsar(comun.cerrar),
     },
     {
       donde: 'sermones',
-      llegar: async () => {
-        montar(<SermonesContenedor />);
-        await pulsar(sermones.acciones.nueva);
-        await escribir(sermones.acciones.campoTexto, 'Llamar a mi hermana');
-        await pulsar(sermones.guardar);
-      },
-      fallar: () => casilla('Llamar a mi hermana'),
+      llegar: conUnProposito,
+      fallar: () => pulsar('Llamar a mi hermana', 'checkbox'),
       ir: () => pulsar(sermones.acciones.nueva),
+      volver: () => pulsar(comun.cerrar),
     },
     {
       donde: 'planes, al abrir un día',
       llegar: empezarPlan,
       fallar: () => pulsar(planes.pausar),
-      ir: () => pulsar(planes.continuar),
+      ir: () => pulsar(leerElDia(1)),
     },
     {
       donde: 'planes, al mirar uno terminado',
@@ -743,12 +742,12 @@ describe('lo que se dejó atrás', () => {
     {
       donde: 'la Biblia',
       llegar: abrirCapitulo,
-      fallar: () => pulsar(biblia.marcas.marcar),
+      fallar: () => pulsar(biblia.lectura.marcar),
       ir: () => pulsar(comun.volver),
       volver: async () => {
-        await pulsar('Capítulo 1');
+        await pulsar(CAPITULO_1);
         // Mientras carga no hay sitio para el aviso, y parecería que se fue.
-        await screen.findByText(/Un versículo/);
+        await screen.findByText('Un versículo.');
       },
     },
   ])('$donde: al volver, el aviso ya no está', async ({ llegar, fallar, ir, volver }) => {
@@ -765,7 +764,7 @@ describe('lo que se dejó atrás', () => {
 
   it('un día de un plan que no se pudo marcar', async () => {
     await empezarPlan();
-    await pulsar(planes.continuar);
+    await pulsar(leerElDia(1));
     await screen.findByText('Texto del día 1.');
     const arreglar = sinSitio();
     await pulsar(planes.marcarLeido);
@@ -773,24 +772,24 @@ describe('lo que se dejó atrás', () => {
     arreglar();
 
     await pulsar(comun.volver);
-    await pulsar(planes.continuar);
+    await pulsar(leerElDia(1));
 
     expect(await screen.findByText('Texto del día 1.')).toBeTruthy();
     expect(screen.queryByText(errores.guardar)).toBeNull();
   });
 
   it('un cambio del pulso que se dejó como estaba', async () => {
-    montar(<PulsoContenedor />);
-    await pulsar(pulso.estados.enPaz);
+    montar(elPulso);
+    await pulsar(pulso.estados.enPaz, 'radio');
     await pulsar(pulso.guardar);
     await pulsar(pulso.cambiar);
     sinSitio();
     await pulsar(pulso.guardar);
     await screen.findByText(errores.guardar);
 
-    await pulsar(comun.volver);
+    await pulsar(comun.cerrar);
 
-    expect(await screen.findByText(pulso.hoyRespondiste)).toBeTruthy();
+    expect(await screen.findByText(pulso.hoy.enPaz)).toBeTruthy();
     // Al volver a cambiarlo tampoco: es otro intento.
     await pulsar(pulso.cambiar);
     expect(await screen.findByRole('button', { name: pulso.guardar })).toBeTruthy();
@@ -813,11 +812,11 @@ describe('lo que se dejó atrás', () => {
     await pulsar(planes.empezar);
     await screen.findByText(errores.cambio);
 
-    await pulsar(planes.continuar);
+    await pulsar(leerElDia(1));
     await screen.findByText('Texto del día 1.');
     await pulsar(comun.volver);
 
-    expect(await screen.findByText(planes.mios)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: leerElDia(1) })).toBeTruthy();
     expect(screen.queryByText(errores.cambio)).toBeNull();
   });
 });
@@ -827,8 +826,8 @@ describe('lo que no se puede abrir no parece vacío', () => {
     { donde: 'diario', pantalla: <DiarioContenedor />, vacio: diario.sinEntradas },
     { donde: 'oración', pantalla: <OracionContenedor />, vacio: oracion.sinPeticiones },
     { donde: 'hábitos', pantalla: <HabitosContenedor />, vacio: habitos.sinHabitos },
-    { donde: 'pulso', pantalla: <PulsoContenedor />, vacio: pulso.pregunta },
-    { donde: 'planes', pantalla: <PlanesContenedor />, vacio: planes.sinPlanes },
+    { donde: 'pulso', pantalla: elPulso, vacio: pulso.pregunta },
+    { donde: 'planes', pantalla: <PlanesContenedor />, vacio: planes.empezar },
     { donde: 'memorial', pantalla: <MemorialContenedor />, vacio: memorial.sinMemoriales },
     { donde: 'biblioteca', pantalla: <BibliotecaContenedor />, vacio: biblioteca.sinElementos },
     { donde: 'sermones', pantalla: <SermonesContenedor />, vacio: sermones.sinNotas },
@@ -854,11 +853,11 @@ describe('lo que falla a medias no se da por sabido', () => {
     montar(<HabitosContenedor />);
 
     expect(await screen.findByText(errores.cargar)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: habitos.marcarHoy })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: HECHO_HOY })).toBeNull();
 
     leer();
     await pulsar(comun.reintentar);
-    expect(await screen.findByRole('button', { name: habitos.marcarHoy })).toBeTruthy();
+    expect(await screen.findByRole('checkbox', { name: HECHO_HOY })).toBeTruthy();
   });
 
   it('un plan sin sus días leídos no dice que no se ha leído nada', async () => {
@@ -878,28 +877,25 @@ describe('lo que falla a medias no se da por sabido', () => {
     montar(<PlanesContenedor />);
 
     expect(await screen.findByText(errores.cargar)).toBeTruthy();
-    expect(screen.queryByText(planes.sinPlanes)).toBeNull();
+    expect(screen.queryByRole('button', { name: planes.empezar })).toBeNull();
   });
 
   it('un día cuya reflexión no se puede leer no se abre en blanco', async () => {
     await empezarPlan();
     noSeLee('reading_progress');
-    await pulsar(planes.continuar);
+    await pulsar(leerElDia(1));
 
     expect(await screen.findByText(errores.cargar)).toBeTruthy();
     expect(screen.queryByLabelText(planes.reflexion)).toBeNull();
 
     await pulsar(comun.volver);
-    expect(await screen.findByText(planes.mios)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: leerElDia(1) })).toBeTruthy();
   });
 
   it('los avances de una petición', async () => {
-    montar(<OracionContenedor />);
-    await pulsar(oracion.nueva);
-    await escribir(oracion.campoTitulo, 'Por el viaje');
-    await pulsar(oracion.guardar);
+    await conUnaPeticion();
     const leer = noSeLee('prayer_updates');
-    await pulsar(/^Por el viaje/);
+    await pulsar('Por el viaje');
 
     expect(await screen.findByText(errores.cargar)).toBeTruthy();
     expect(screen.queryByText(oracion.sinAvances)).toBeNull();
@@ -909,45 +905,46 @@ describe('lo que falla a medias no se da por sabido', () => {
     expect(await screen.findByText(oracion.sinAvances)).toBeTruthy();
   });
 
-  it('las notas de un capítulo: el texto se sigue leyendo', async () => {
-    const leer = noSeLee('bible_notes');
+  it.each([
+    ['las notas', 'bible_notes'],
+    ['los subrayados', 'bible_highlights'],
+    ['los favoritos y lo leído', 'bible_bookmarks'],
+  ])('%s de un capítulo: el texto se sigue leyendo', async (_que, tabla) => {
+    const leer = noSeLee(tabla);
     await abrirCapitulo();
 
     expect(await screen.findByText(errores.cargar)).toBeTruthy();
-    expect(screen.queryByText(biblia.sinNotas)).toBeNull();
-    expect(screen.getByText(/Un versículo/)).toBeTruthy();
+    expect(screen.getByText('Un versículo.')).toBeTruthy();
 
     leer();
     await pulsar(comun.reintentar);
-    expect(await screen.findByText(biblia.sinNotas)).toBeTruthy();
+    await esperarQueSeVaya(() => screen.queryByText(errores.cargar));
   });
 
   it.each([
-    ['los subrayados', 'bible_highlights'],
-    ['los marcadores', 'bible_bookmarks'],
-  ])('%s de un capítulo: el texto se sigue leyendo', async (_que, tabla) => {
-    noSeLee(tabla);
+    ['lo subrayado', 'bible_highlights', 'subrayados'],
+    ['los favoritos', 'bible_bookmarks', 'favoritos'],
+    ['las notas', 'bible_notes', 'notas'],
+  ] as const)('repasar %s', async (_que, tabla, filtro) => {
     await abrirCapitulo();
+    await tocarVersiculo();
+    // Algo tiene que haber para que se pueda ir a verlo.
+    if (filtro === 'favoritos') await pulsar(biblia.marcas.estilos.verde);
+    else await pulsar(biblia.guardar.poner);
+    screen.unmount();
 
-    expect(await screen.findByText(errores.cargar)).toBeTruthy();
-    expect(screen.getByText(/Un versículo/)).toBeTruthy();
-  });
-
-  it.each([
-    ['lo subrayado', 'bible_highlights', biblia.subrayados.titulo, biblia.subrayados.ninguno],
-    ['los favoritos', 'bible_bookmarks', biblia.favoritos.titulo, biblia.favoritos.ninguno],
-    ['las notas', 'bible_notes', biblia.misNotas, biblia.notas.ninguna],
-  ])('repasar %s', async (_que, tabla, titulo, ninguno) => {
     const leer = noSeLee(tabla);
     montar(<BibliaContenedor />);
-    // No se sabe si hay, y callarlo sería decir que no.
-    await pulsar(titulo);
+    // No se sabe si hay más, y callarlo sería decir que no.
     expect(await screen.findByText(errores.cargar)).toBeTruthy();
-    expect(screen.queryByText(ninguno)).toBeNull();
+    await pulsar(new RegExp(`^${biblia.guardado.titulo}: `));
+    await pulsar(biblia.guardado.filtros[filtro], 'tab');
+    expect(await screen.findByText(errores.cargar)).toBeTruthy();
+    expect(screen.queryByText(biblia.guardado.vacio[filtro])).toBeNull();
 
     leer();
     await pulsar(comun.reintentar);
-    expect(await screen.findByText(ninguno)).toBeTruthy();
+    expect(await screen.findByText(biblia.guardado.vacio[filtro])).toBeTruthy();
   });
 
   it('lo que se propuso en un sermón: las notas se siguen viendo', async () => {
@@ -961,44 +958,14 @@ describe('lo que falla a medias no se da por sabido', () => {
 });
 
 describe('lo escrito y sin añadir también se guarda', () => {
-  it('un avance de oración', async () => {
-    await abrirPeticion();
-    await escribir(oracion.campoAvance, 'Salieron ayer');
-    await pulsar(oracion.guardar);
-
-    await pulsar(/^Por el viaje/);
-
-    expect(await screen.findByText('Salieron ayer')).toBeTruthy();
-  });
-
-  it('un avance que ya se guardó no se guarda otra vez al reintentar', async () => {
-    await abrirPeticion();
-    await escribir(oracion.campoAvance, 'Salieron ayer');
-    const registrar = sincronizacion.motor.registrarCambioLocal.bind(sincronizacion.motor);
-    const espia = jest
-      .spyOn(sincronizacion.motor, 'registrarCambioLocal')
-      .mockImplementation((cambio) =>
-        cambio.tipoEntidad === 'prayers' ? lleno() : registrar(cambio),
-      );
-    await pulsar(oracion.guardar);
-    await screen.findByText(errores.guardar);
-    espia.mockRestore();
-    await pulsar(oracion.guardar);
-
-    await pulsar(/^Por el viaje/);
-
-    expect(await screen.findAllByText('Salieron ayer')).toHaveLength(1);
-  });
-
   it('una frase destacada de un sermón', async () => {
-    montar(<SermonesContenedor />);
-    await pulsar(sermones.nuevaNota);
+    montar(<SermonesContenedor porSeguir={NUEVO} />);
     await escribir(sermones.campoTexto, 'Perdonar cuesta');
     await escribir(sermones.campoDestacado, ' Setenta veces siete ');
     await pulsar(sermones.guardar);
 
     await pulsar('Perdonar cuesta');
 
-    expect(await screen.findByText('Setenta veces siete')).toBeTruthy();
+    expect(await screen.findByDisplayValue('Setenta veces siete')).toBeTruthy();
   });
 });
