@@ -10,6 +10,8 @@ import { AccessibilityInfo, Keyboard } from 'react-native';
 import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
 import { useFormulario } from '@modules/borradores/hooks/useFormulario';
 import type { AMedias } from '@modules/borradores/models/borrador';
+import type { AvisosDelFormulario } from '@modules/notificaciones/components/SeccionRecordatorio';
+import { SituacionDelAviso } from '@modules/notificaciones/components/SituacionDelAviso';
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { Calendario } from '@shared/components/Calendario';
@@ -22,6 +24,7 @@ import { GrupoFilas } from '@shared/components/GrupoFilas';
 import type { NombreIcono } from '@shared/components/Icono';
 import { Opciones } from '@shared/components/Opciones';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useIntento } from '@shared/errores/fallos';
 import { EL_PRIMER_DIA, mesDe } from '@shared/i18n/calendario';
@@ -43,6 +46,7 @@ import {
 } from '../models/apunte';
 import { minutosDe } from '../use-cases/entenderFrase';
 import {
+  avisoDe,
   borradorDe,
   cambiarAMano,
   conFrase,
@@ -68,6 +72,8 @@ export interface PropsPantallaEscribir {
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioApunte>;
   readonly guardando?: boolean;
+  /** Para decir antes de guardar si el aviso va a sonar. */
+  readonly avisos: AvisosDelFormulario;
   readonly alGuardar: (borrador: BorradorApunte, alcance: Alcance) => Promise<void>;
   readonly alCancelar: () => void;
 }
@@ -80,6 +86,7 @@ export function PantallaEscribir({
   esDeUnaSerie = false,
   aMedias,
   guardando = false,
+  avisos,
   alGuardar,
   alCancelar,
 }: PropsPantallaEscribir) {
@@ -97,6 +104,8 @@ export function PantallaEscribir({
   const { clase, titulo, fecha, fechaFin, hora, horaFin, lugar, notas } = valores;
   const { personas, aviso, repeticion } = valores;
   const { error, intentar } = useIntento();
+  const pedido = avisoDe(valores, new Date());
+  const situacion = pedido === undefined ? null : avisos.situacionDe(pedido);
   const [abierta, setAbierta] = useState<Fila | null>(null);
   const [preguntando, setPreguntando] = useState(false);
   // Lo recuperado de algo que ya no está vuelve sin su frase: solo queda el título.
@@ -206,6 +215,12 @@ export function PantallaEscribir({
             {t('agenda.escribir.entendido')}
           </Texto>
         ) : null}
+        {/* Aquí y no dentro de su fila: cerrada, nadie sabría que no va a sonar. */}
+        {situacion === null && avisos.error === null ? null : (
+          <Superficie relleno="md">
+            <SituacionDelAviso situacion={situacion} avisos={avisos} />
+          </Superficie>
+        )}
 
         <Tramo>
           <GrupoFilas>

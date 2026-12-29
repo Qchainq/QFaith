@@ -9,6 +9,8 @@ import { act, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { AppState } from 'react-native';
 
+import { crearRepositorioAgenda } from '@modules/agenda/repositories/repositorioAgenda';
+import { guardarApunte } from '@modules/agenda/use-cases/gestionAgenda';
 import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
 import { crearRepositorioOracion } from '@modules/oracion/repositories/repositorioOracion';
 import type { Ajustes } from '@modules/perfil/models/perfil';
@@ -36,6 +38,7 @@ import type {
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { fingirHoy } from '@shared/testing/fingirHoy';
 import { renderizar } from '@shared/testing/renderizar';
 import { Texto } from '@shared/components/Texto';
 import { llaveDePrueba } from '@shared/testing/llave';
@@ -281,6 +284,74 @@ describe('un hábito con recordatorio acaba programado', () => {
   });
 });
 
+/** Se regresa a la aplicación después de haberla dejado. */
+const volver = () =>
+  act(() =>
+    jest.mocked(AppState.addEventListener).mock.calls.forEach(([, avisar]) => avisar('active')),
+  );
+
+describe('lo de la agenda también', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+  const citaSemanal = {
+    clase: 'cita',
+    titulo: 'Reunión con Marta',
+    fecha: '2026-12-29',
+    fechaFin: null,
+    hora: '17:00',
+    horaFin: null,
+    lugar: 'Calle Mayor',
+    personas: ['Marta'],
+    notas: '',
+    aviso: 30,
+    repeticion: { cada: 'semana', intervalo: 1, dias: [2], orden: null, hasta: '2027-01-12' },
+  } as const;
+
+  it('cada vez de una cita, sin nada de lo escrito; y al volver otro día, las que quedan', async () => {
+    fingirHoy('2026-12-29T15:00:00.000Z');
+    jest.mocked(AppState.addEventListener).mockClear();
+    const almacen = crearAlmacenEnMemoria();
+    const { puerto, programados } = puertoDePrueba();
+    const repositorio = crearRepositorioAgenda({
+      motor: crearMotorSincronizacion({
+        almacen,
+        remoto: crearServidorEnMemoria(),
+        usuarioId: USUARIO,
+        dispositivoId: 'dispositivo-1',
+      }),
+      almacen,
+      usuarioId: USUARIO,
+      claveAgenda: () => claveDeDominio('agenda'),
+      claveHash: () => clavesDerivadas().claveHash,
+    });
+    const { id } = await guardarApunte(repositorio, {
+      ...citaSemanal,
+      personas: [...citaSemanal.personas],
+      repeticion: { ...citaSemanal.repeticion, dias: [2] },
+    });
+
+    await montar({ notificacionesActivas: true, puerto, almacen });
+    await waitFor(() => expect(programados.size).toBe(3));
+
+    const fechas = () =>
+      [...programados.values()].map(({ cadencia }) =>
+        cadencia.tipo === 'unica' ? cadencia.fecha : cadencia.tipo,
+      );
+    expect(fechas()).toEqual(['2026-12-29', '2027-01-05', '2027-01-12']);
+    expect([...programados.values()][0]).toMatchObject({
+      entidadId: id,
+      ruta: 'Agenda',
+      minutoDelDia: 16 * 60 + 30,
+    });
+    expect(JSON.stringify([...programados.values()])).not.toMatch(/Marta|Mayor|Reuni/);
+
+    fingirHoy('2027-01-06T15:00:00.000Z');
+    volver();
+    await waitFor(() => expect(fechas()).toEqual(['2027-01-12']));
+  });
+});
+
 describe('una oración y un propósito también', () => {
   const AVISO = { hora: '09:00', dias: [1, 4], fecha: null };
   const dependencias = (almacen: AlmacenLocal) => ({
@@ -440,11 +511,6 @@ describe('no saber no es lo mismo que «ninguno»', () => {
 });
 
 describe('al volver a la aplicación', () => {
-  const volver = () =>
-    act(() =>
-      jest.mocked(AppState.addEventListener).mock.calls.forEach(([, avisar]) => avisar('active')),
-    );
-
   async function conHabito(permiso: 'concedido' | 'denegado') {
     jest.mocked(AppState.addEventListener).mockClear();
     const almacen = crearAlmacenEnMemoria();

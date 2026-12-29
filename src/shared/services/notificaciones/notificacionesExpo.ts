@@ -21,6 +21,7 @@ import * as Notificaciones from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { leerAvisoTocado } from './aperturaDeNotificacion';
+import type { Categoria } from './politica';
 import { instanteDe } from './programacion';
 import type { AvisoProgramable, Permiso, PuertoNotificaciones } from './puertoNotificaciones';
 
@@ -39,31 +40,36 @@ const comoPermiso = ({
   return canAskAgain ? 'sinDecidir' : 'denegado';
 };
 
-const CANAL = 'recordatorios';
-
 /**
- * El canal de Android, con nombre propio.
+ * Los canales de Android, con nombre propio.
  *
  * Sin él los avisos irían a uno llamado «Miscellaneous», que es lo que vería
  * quien entra en los ajustes del teléfono a decidir qué le molesta. iOS no
  * tiene canales.
+ *
+ * Las citas van en el suyo: asoman en lo alto de la pantalla, porque un aviso de «10
+ * minutos antes» que se descubre una hora después no ha avisado. Y quien quiera callar
+ * lo demás puede hacerlo sin quedarse sin ellas.
  */
-async function prepararCanal(nombre: string): Promise<void> {
-  if (Platform.OS !== 'android') return;
-  await Notificaciones.setNotificationChannelAsync(CANAL, {
-    name: nombre,
-    importance: Notificaciones.AndroidImportance.DEFAULT,
-  });
-}
+const CANALES = {
+  recordatorios: { clave: 'notificaciones.canal', importancia: 'DEFAULT' },
+  agenda: { clave: 'notificaciones.canalDeAgenda', importancia: 'HIGH' },
+} as const;
+type Canal = keyof typeof CANALES;
+
+const canalDe = (categoria: Categoria): Canal =>
+  categoria === 'agenda' ? 'agenda' : 'recordatorios';
 
 /** La repetición, en los términos del sistema. */
 function disparadorDe({
   minutoDelDia,
   cadencia,
+  categoria,
 }: AvisoProgramable): Notificaciones.SchedulableNotificationTriggerInput {
   const { SchedulableTriggerInputTypes: tipos } = Notificaciones;
+  const channelId = canalDe(categoria);
   const comun = {
-    channelId: CANAL,
+    channelId,
     hour: Math.floor(minutoDelDia / 60),
     minute: minutoDelDia % 60,
   };
@@ -79,7 +85,7 @@ function disparadorDe({
       return {
         type: tipos.DATE,
         date: instanteDe(cadencia.fecha, minutoDelDia),
-        channelId: CANAL,
+        channelId,
       };
   }
 }
@@ -104,6 +110,15 @@ export function crearNotificacionesExpo(traducir: (clave: string) => string): Pu
     }),
   });
 
+  async function prepararCanal(canal: Canal): Promise<void> {
+    if (Platform.OS !== 'android') return;
+    const { clave, importancia } = CANALES[canal];
+    await Notificaciones.setNotificationChannelAsync(canal, {
+      name: traducir(clave),
+      importance: Notificaciones.AndroidImportance[importancia],
+    });
+  }
+
   return {
     async permisoActual() {
       return comoPermiso(await Notificaciones.getPermissionsAsync());
@@ -111,12 +126,12 @@ export function crearNotificacionesExpo(traducir: (clave: string) => string): Pu
 
     async pedirPermiso() {
       // Android puede no enseñar el diálogo si no existe ningún canal.
-      await prepararCanal(traducir('notificaciones.canal'));
+      await prepararCanal('recordatorios');
       return comoPermiso(await Notificaciones.requestPermissionsAsync());
     },
 
     async programar(aviso: AvisoProgramable) {
-      await prepararCanal(traducir('notificaciones.canal'));
+      await prepararCanal(canalDe(aviso.categoria));
       await Notificaciones.scheduleNotificationAsync({
         // El identificador estable es lo que hace que reprogramar sustituya
         // en lugar de sumar (Documento 13: las tareas de fondo son idempotentes).

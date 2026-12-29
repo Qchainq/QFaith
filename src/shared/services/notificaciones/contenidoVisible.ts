@@ -94,6 +94,10 @@ const POR_AREA: Readonly<Partial<Record<Categoria, ContenidoVisible>>> = {
     claveTitulo: 'notificaciones.visible.sermon.titulo',
     claveCuerpo: 'notificaciones.visible.sermon.cuerpo',
   },
+  agenda: {
+    claveTitulo: 'notificaciones.visible.agenda.titulo',
+    claveCuerpo: 'notificaciones.visible.agenda.cuerpo',
+  },
   evento: {
     claveTitulo: 'notificaciones.visible.evento.titulo',
     claveCuerpo: 'notificaciones.visible.evento.cuerpo',

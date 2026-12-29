@@ -85,11 +85,21 @@ export const diasDeMas = ({ fecha, fechaFin }: Pick<Apunte, 'fecha' | 'fechaFin'
 export const acabaEl = ({ apunte, dia }: Ocasion): string => moverDia(dia, diasDeMas(apunte));
 
 /** ¿Está hecha? De una cita no se dice nunca. */
-export const estaHecha = ({ apunte, dia }: Ocasion): boolean =>
+export const estaHecha = ({
+  apunte,
+  dia,
+}: {
+  readonly apunte: Pick<Apunte, 'clase' | 'repeticion' | 'hechas' | 'completadaEn'>;
+  readonly dia: string;
+}): boolean =>
   apunte.clase === 'tarea' &&
   (seRepite(apunte) ? apunte.hechas.includes(dia) : apunte.completadaEn !== null);
 
-export const serieDe = ({ fecha, repeticion, saltadas }: Apunte): Serie => ({
+export const serieDe = ({
+  fecha,
+  repeticion,
+  saltadas,
+}: Pick<Apunte, 'fecha' | 'repeticion' | 'saltadas'>): Serie => ({
   fecha,
   repeticion,
   saltadas,

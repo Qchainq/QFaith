@@ -159,7 +159,7 @@ describe('recordármela', () => {
     await encender();
     pulsar('¿Cuándo?: Un día concreto');
     elegirDia('¿Qué día?', '2026-09-05');
-    expect(await screen.findByText(/Ese momento ya ha pasado/)).toBeTruthy();
+    expect(await screen.findByText(/El momento de ese aviso ya ha pasado/)).toBeTruthy();
     expect(screen.queryByText(/Te avisaremos/)).toBeNull();
     // Y no se pide un permiso que no serviría de nada.
     pulsar('Guardar');

@@ -5,7 +5,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Boton } from '@shared/components/Boton';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { Tramo } from '@shared/components/Desplazable';
 import { Interruptor } from '@shared/components/Interruptor';
@@ -17,6 +16,7 @@ import type { RecordatorioPedido } from '@shared/services/notificaciones/servici
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { SituacionDeAviso } from '../hooks/useRecordatorios';
+import { SituacionDelAviso } from './SituacionDelAviso';
 
 /** Lo que el formulario necesita saber de los avisos, que no es suyo. */
 export interface AvisosDelFormulario {
@@ -104,33 +104,7 @@ export function SeccionRecordatorio({
               </Texto>
             ) : null}
 
-            {situacion === null ? null : (
-              <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
-                {situacion === 'limite'
-                  ? t('recordatorio.situacion.limite', { count: avisos.maximo })
-                  : t(`recordatorio.situacion.${situacion}`, { ...avisos.silencio })}
-              </Texto>
-            )}
-
-            {situacion === 'apagados' ? (
-              <Boton
-                variante="secundario"
-                etiqueta={t('recordatorio.encender')}
-                onPress={avisos.alEncender}
-              />
-            ) : null}
-            {avisos.error === null ? null : (
-              <Texto nivel="nota" tono="error" accessibilityLiveRegion="polite">
-                {t(avisos.error)}
-              </Texto>
-            )}
-            {situacion === 'denegado' ? (
-              <Boton
-                variante="secundario"
-                etiqueta={t('recordatorio.abrirAjustes')}
-                onPress={avisos.alAbrirAjustes}
-              />
-            ) : null}
+            <SituacionDelAviso situacion={situacion} avisos={avisos} />
 
             <Texto nivel="nota" tono="tenue">
               {t('recordatorio.privacidad')}

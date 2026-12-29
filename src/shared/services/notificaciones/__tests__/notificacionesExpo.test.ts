@@ -8,7 +8,7 @@ import { crearNotificacionesExpo } from '../notificacionesExpo';
 import type { AvisoProgramable, Cadencia } from '../puertoNotificaciones';
 
 jest.mock('expo-notifications', () => ({
-  AndroidImportance: { DEFAULT: 5 },
+  AndroidImportance: { DEFAULT: 5, HIGH: 6 },
   SchedulableTriggerInputTypes: {
     DAILY: 'daily',
     WEEKLY: 'weekly',
@@ -100,6 +100,25 @@ describe('cuándo suena', () => {
       trigger,
     });
   });
+});
+
+it('las citas van en su propio canal, que asoma en lo alto de la pantalla', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  await puerto.programar({
+    ...AVISO,
+    categoria: 'agenda',
+    ruta: 'Agenda',
+    cadencia: { tipo: 'unica', fecha: '2026-09-05' },
+  });
+
+  expect(sistema.setNotificationChannelAsync).toHaveBeenCalledWith('agenda', {
+    name: '[notificaciones.canalDeAgenda]',
+    importance: 6,
+  });
+  expect(sistema.scheduleNotificationAsync).toHaveBeenCalledWith(
+    expect.objectContaining({ trigger: expect.objectContaining({ channelId: 'agenda' }) }),
+  );
+  jest.restoreAllMocks();
 });
 
 describe('al tocar un aviso', () => {

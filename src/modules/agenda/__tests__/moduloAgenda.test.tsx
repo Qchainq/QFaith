@@ -38,11 +38,13 @@ import { guardarApunte } from '../use-cases/gestionAgenda';
 
 import { CADA_SEMANA, CITA, TAREA } from './enMemoria';
 
-const mockAjustes = AJUSTES_POR_DEFECTO;
+let mockAjustes = AJUSTES_POR_DEFECTO;
+const mockEncender = jest.fn();
+let telefono: ReturnType<typeof puertoDePrueba>;
 jest.mock('@modules/perfil/hooks/usePerfil', () => ({
   useAjustes: () => ({ data: mockAjustes }),
   useCopiaEnLaNube: () => ({ encendida: true, soloConWifi: false }),
-  useGuardarAjustes: () => ({ error: null, reset: () => undefined, mutate: () => undefined }),
+  useGuardarAjustes: () => ({ error: null, reset: () => undefined, mutate: mockEncender }),
 }));
 
 const { agenda, salida } = es;
@@ -57,6 +59,8 @@ beforeEach(async () => {
   // Martes, a las diez de la mañana en Bogotá.
   fingirHoy('2026-12-29T15:00:00.000Z');
   jest.clearAllMocks();
+  mockAjustes = AJUSTES_POR_DEFECTO;
+  telefono = puertoDePrueba('concedido');
   bloquear();
   await olvidarDispositivo();
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
@@ -85,9 +89,7 @@ function montar(porSeguir?: PorSeguir) {
       dispositivoId="dispositivo-1"
       construir={async () => sincronizacion}
     >
-      <ProveedorNotificaciones
-        servicio={crearServicioNotificaciones(puertoDePrueba('sinDecidir').puerto)}
-      >
+      <ProveedorNotificaciones servicio={crearServicioNotificaciones(telefono.puerto)}>
         <AgendaContenedor
           repositorioIglesia={sinIglesia}
           porSeguir={porSeguir}
@@ -403,4 +405,50 @@ it('la hora es la primera cosa que se lee de cada renglón', async () => {
   montar();
   const renglon = await screen.findByRole('button', { name: '17:00, Café' });
   expect(within(renglon).getByText('17:00')).toBeTruthy();
+});
+
+describe('si el aviso va a sonar, se sabe antes de guardar', () => {
+  const { situacion } = es.recordatorio;
+  const escribirUna = async (frase: string): Promise<void> => {
+    montar();
+    await pulsar(agenda.apuntar);
+    await poner(escribir.frase, frase);
+  };
+
+  it('si todo está bien no se dice nada', async () => {
+    await escribirUna('Café con Marta mañana a las 5');
+    expect(screen.getByRole('button', { name: /^Aviso: 30 minutos antes/ })).toBeTruthy();
+    for (const una of Object.values(situacion)) expect(screen.queryByText(una)).toBeNull();
+  });
+
+  it('con los avisos apagados se encienden ahí mismo', async () => {
+    mockAjustes = { ...AJUSTES_POR_DEFECTO, notificaciones: false };
+    await escribirUna('Café con Marta mañana a las 5');
+    expect(screen.getByText(situacion.apagados)).toBeTruthy();
+    await pulsar(es.recordatorio.encender);
+    expect(mockEncender).toHaveBeenCalledWith({ notificaciones: true });
+  });
+
+  it('sin hora no hay aviso, y no se molesta con ello', async () => {
+    mockAjustes = { ...AJUSTES_POR_DEFECTO, notificaciones: false };
+    await escribirUna('Retiro mañana');
+    expect(screen.queryByText(situacion.apagados)).toBeNull();
+  });
+
+  it('se dice si ya es tarde para ese aviso o si cae en las horas de silencio', async () => {
+    await escribirUna('Café con Rosa hoy a las 10:15');
+    expect(screen.getByText(situacion.pasado)).toBeTruthy();
+    await poner(escribir.frase, 'Café con Rosa hoy a las 23:00');
+    expect(screen.getByText(/horario de silencio va de 22:00 a 07:00/)).toBeTruthy();
+  });
+
+  it('el permiso se pide al guardar la primera, después de explicarlo', async () => {
+    telefono = puertoDePrueba('sinDecidir');
+    await escribirUna('Café con Marta mañana a las 5');
+    expect(await screen.findByText(situacion.porPedir)).toBeTruthy();
+    expect(telefono.telefono.preguntas).toBe(0);
+    await pulsar('Guardar');
+    await esperarQueSeVaya(() => screen.queryByLabelText(escribir.frase));
+    expect(telefono.telefono.preguntas).toBe(1);
+  });
 });

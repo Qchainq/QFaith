@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
+import { useAvisosDelFormulario } from '@modules/notificaciones/hooks/useAvisosDelFormulario';
+import { proximoAvisoDe } from '@modules/notificaciones/use-cases/recordatoriosDeAgenda';
 import { Cargando } from '@shared/components/Cargando';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { PantallaBase } from '@shared/components/PantallaBase';
@@ -106,6 +108,7 @@ export function AgendaContenedor({
   const { marcar, fallo, olvidarFallo } = useMarcar();
   const pasar = usePasarA();
   const quitar = useQuitarApunte();
+  const { avisos, trasGuardar, olvidarFallo: olvidarFalloDeAvisos } = useAvisosDelFormulario();
 
   const irAlDia = (cual: string): void => {
     sitio.current = 0;
@@ -159,8 +162,11 @@ export function AgendaContenedor({
   if (abierto.nombre === 'formulario') {
     const { clave, partida, desde } = abierto;
     const cual = leerClaveDeFormulario(clave);
-    const volver = (): void =>
-      desde === undefined ? cerrar() : setAbierto({ nombre: 'apunte', ...desde });
+    const volver = (): void => {
+      olvidarFalloDeAvisos();
+      if (desde === undefined) cerrar();
+      else setAbierto({ nombre: 'apunte', ...desde });
+    };
     return (
       <FormularioAbierto
         tipo="agenda_items"
@@ -190,6 +196,7 @@ export function AgendaContenedor({
             esDeUnaSerie={registro !== undefined && seRepite(registro)}
             aMedias={aMedias}
             guardando={guardar.isPending}
+            avisos={avisos}
             alGuardar={async (borrador, alcance) => {
               const nuevo = await guardar.mutateAsync({
                 borrador,
@@ -197,6 +204,8 @@ export function AgendaContenedor({
                   ? {}
                   : { desde: { id: registro.id, dia: cual.dia, alcance } }),
               });
+              await trasGuardar(proximoAvisoDe(nuevo, new Date()));
+              olvidarFalloDeAvisos();
               const { id, fecha } = nuevo;
               // Se vuelve a donde se vea lo que se acaba de guardar.
               if (desde !== undefined) {

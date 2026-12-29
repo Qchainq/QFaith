@@ -123,11 +123,14 @@ const yaPaso = ({ repeticion, minutoDelDia }: Recordatorio, ahora: Date): boolea
  * No lleva la hora a propósito: programarlo dos veces sustituye en lugar de
  * sumar, también cuando lo que cambia es la hora. Las tareas de fondo tienen
  * que ser idempotentes (Documento 13).
+ *
+ * El día sí, también el de lo que suena una sola vez: una cita que se repite pide uno
+ * suelto para cada vez, y sin el día solo quedaría el último.
  */
-const identificadorDe = (entidadId: string, cadencia: Cadencia): string =>
-  ['qfaith/aviso', entidadId, cadencia.tipo, ...('dia' in cadencia ? [cadencia.dia] : [])].join(
-    '/',
-  );
+const identificadorDe = (entidadId: string, cadencia: Cadencia): string => {
+  const cuando = 'dia' in cadencia ? [cadencia.dia] : 'fecha' in cadencia ? [cadencia.fecha] : [];
+  return ['qfaith/aviso', entidadId, cadencia.tipo, ...cuando].join('/');
+};
 
 /**
  * Decide qué recordatorios suenan y por qué no los demás.

@@ -473,8 +473,8 @@
       "porPedir": "Al guardar, el teléfono te pedirá permiso para avisarte. Solo lo usamos para los recordatorios que pongas tú.",
       "apagados": "Ahora tienes los avisos apagados en Agenda de Líder. Enciéndelos para que este suene.",
       "denegado": "Este teléfono no permite avisos de Agenda de Líder. Puedes permitirlos en sus ajustes.",
-      "pasado": "Ese momento ya ha pasado, así que no sonará. Puedes elegir otro.",
-      "silencio": "A esa hora no sonará: tu horario de silencio va de {{desde}} a {{hasta}}. Puedes elegir otra hora o cambiarlo en Perfil.",
+      "pasado": "El momento de ese aviso ya ha pasado, así que no sonará. Puedes elegir otro.",
+      "silencio": "Ese aviso no sonará: tu horario de silencio va de {{desde}} a {{hasta}}. Puedes elegir otra hora o cambiarlo en Perfil.",
       "limite_zero": "Has elegido no recibir recordatorios de este tipo. Puedes cambiarlo en Perfil.",
       "limite_one": "Tu máximo es {{count}} recordatorio al día y con este habría más, así que alguno no sonará.",
       "limite_other": "Tu máximo es {{count}} recordatorios al día y con este habría más, así que alguno no sonará."
@@ -1190,6 +1190,10 @@
         "titulo": "Tus notas de sermón",
         "cuerpo": "Tienes algo pendiente de repasar."
       },
+      "agenda": {
+        "titulo": "Tu agenda",
+        "cuerpo": "Se acerca algo que tienes apuntado."
+      },
       "evento": {
         "titulo": "Evento",
         "cuerpo": "Tienes un evento próximo."
@@ -1222,7 +1226,8 @@
       "noExiste": "Eso ya no está disponible.",
       "requiereDesbloqueo": "Desbloquea Agenda de Líder para continuar."
     },
-    "canal": "Recordatorios"
+    "canal": "Recordatorios",
+    "canalDeAgenda": "Citas y tareas"
   },
   "pulso": {
     "titulo": "Pulso espiritual",

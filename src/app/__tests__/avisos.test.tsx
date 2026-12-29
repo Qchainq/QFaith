@@ -16,7 +16,7 @@ import { renderizar } from '@shared/testing/renderizar';
 
 import { Arranque } from '../Arranque';
 
-const { inicio, notificaciones, oracion, sermones } = es;
+const { agenda, inicio, notificaciones, oracion, sermones } = es;
 const mockUsuario = { id: 'usuario-1', correo: 'ana@ejemplo.invalid' };
 
 jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
@@ -119,6 +119,20 @@ it('el de lo que alguien se propuso abre justo eso, y al volver se está en Serm
   expect(await screen.findByDisplayValue('Llamar a mi hermano')).toBeTruthy();
   await pulsar('Volver');
   expect(await screen.findByRole('button', { name: sermones.acciones.nueva })).toBeTruthy();
+});
+
+it('el de una cita la abre en su próxima vez, y al volver se está en la agenda', async () => {
+  await pulsar(agenda.apuntar);
+  await escribir(agenda.escribir.frase, 'Café con Marta mañana a las 5');
+  await pulsar('Guardar');
+  await enInicio();
+
+  await tocar({ ruta: 'Agenda', categoria: 'agenda', entidadId: guardado('agenda_items') });
+
+  expect(await screen.findByRole('button', { name: agenda.detalle.editar })).toBeTruthy();
+  expect(screen.getAllByText('Café con Marta').length).toBeGreaterThan(0);
+  await pulsar('Volver');
+  expect(await screen.findByRole('tab', { name: agenda.vistas.semana })).toBeTruthy();
 });
 
 it('si ya no existe, lo dice sin contar qué era', async () => {

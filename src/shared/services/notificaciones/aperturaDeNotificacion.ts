@@ -62,6 +62,7 @@ const PRIVADAS: readonly Categoria[] = [
   'devocional',
   'lectura',
   'sermon',
+  'agenda',
   'resumen',
 ];
 

@@ -6,10 +6,12 @@
 import { z } from 'zod';
 
 import { diaDeLaSemanaDe, moverDia } from '@shared/i18n/calendario';
+import { proximoAvisoDe } from '@modules/notificaciones/use-cases/recordatoriosDeAgenda';
 import { ErrorApp } from '@shared/errores/erroresApp';
 import { EL_ULTIMO, esquemaAntelacion, esquemaRepeticion } from '@shared/services/contenido/agenda';
 import type { Repeticion } from '@shared/services/contenido/agenda';
 import { aHora, aMinutoDelDia, leerHora } from '@shared/services/notificaciones/programacion';
+import type { RecordatorioPedido } from '@shared/services/notificaciones/servicioNotificaciones';
 
 import { CLASES, diasDeMas, type Apunte, type BorradorApunte, type Clase } from '../models/apunte';
 import { diasEntre, ordenDe } from '../models/repeticion';
@@ -229,6 +231,27 @@ export function conFrase(
     ...puesto,
     dura: esSuyo('horaFin') ? valores.dura : (loQueDura(hora, puesto.horaFin) ?? LO_QUE_DURA),
   });
+}
+
+/** El próximo aviso de lo escrito, o nada si no lo hay o todavía no se entiende cuándo es. */
+export function avisoDe(valores: FormularioApunte, ahora: Date): RecordatorioPedido | undefined {
+  const { clase, fecha, hora, aviso, repeticion } = valores;
+  const leida = hora === '' ? null : leerHora(hora);
+  if (fecha === '' || (hora !== '' && leida === null)) return undefined;
+  return proximoAvisoDe(
+    {
+      id: 'este',
+      clase,
+      fecha,
+      hora: leida,
+      aviso,
+      repeticion,
+      saltadas: [],
+      hechas: [],
+      completadaEn: null,
+    },
+    ahora,
+  );
 }
 
 /** Lo que se guarda. Lanza si una hora no se entiende: callarlo sería perderla. */

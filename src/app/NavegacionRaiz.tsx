@@ -295,6 +295,7 @@ function abrirAviso(
       navegar(ruta);
       return;
     case 'Oracion':
+    case 'Agenda':
       navegar(ruta, { porSeguir: { clave: entidadId } });
       return;
     case 'Sermones':

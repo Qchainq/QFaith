@@ -100,6 +100,10 @@ const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
     // Viene en la plantilla para las herramientas de desarrollo. Es el permiso de
     // «mostrarse sobre otras aplicaciones», y aquí no hace falta.
     blockedPermissions: ['android.permission.SYSTEM_ALERT_WINDOW'],
+    // Para que «10 minutos antes» no llegue con la cita empezada. Desde Android 14 no se da
+    // solo: sin él los avisos salen igual, pero el teléfono puede retrasarlos un poco. El
+    // que sí se da solo, USE_EXACT_ALARM, hay que justificarlo ante Google al publicar.
+    permissions: ['android.permission.SCHEDULE_EXACT_ALARM'],
   },
   plugins: [
     [

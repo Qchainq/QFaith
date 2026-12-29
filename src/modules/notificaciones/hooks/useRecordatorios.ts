@@ -11,9 +11,11 @@ import { useCallback, useEffect, useMemo, useReducer } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState } from 'react-native';
 
+import { useApuntes } from '@modules/agenda/hooks/useAgenda';
 import { useHabitos } from '@modules/habitos/hooks/useHabitos';
 import { usePeticionesConAviso } from '@modules/oracion/hooks/useOracion';
 import { useAccionesConAviso } from '@modules/sermones/hooks/useSermones';
+import { esEspiritual } from '@shared/services/notificaciones/politica';
 import {
   decidirAvisos,
   type RecordatorioPedido,
@@ -22,6 +24,7 @@ import { useEstadoSesion } from '@shared/state/estadoSesion';
 
 import { useNotificaciones, usePreferenciasDeAviso } from '../services/contextoNotificaciones';
 import { recordatorioDeAccion, recordatorioDePeticion } from '../use-cases/recordatoriosConAviso';
+import { recordatoriosDeAgenda } from '../use-cases/recordatoriosDeAgenda';
 import { recordatoriosDeHabitos } from '../use-cases/recordatoriosDeHabitos';
 
 const CLAVE_PERMISO = ['notificaciones', 'permiso'] as const;
@@ -50,21 +53,31 @@ export function usePedirPermisoNotificaciones() {
 /**
  * Todo lo que alguien ha pedido que se le recuerde, o `undefined` mientras falte
  * algo por leer. Si entre todos pasan del máximo, suenan antes los primeros.
+ *
+ * Se da cómo saberlo y no la lista: de lo que se repite en la agenda se piden las próximas
+ * veces, y cuáles son depende de cuándo se pregunte.
  */
-function usePedidos(): readonly RecordatorioPedido[] | undefined {
+type LoPedido = (ahora: Date) => readonly RecordatorioPedido[];
+function usePedidos(): LoPedido | undefined {
   const habitos = useHabitos().data?.habitos;
   const peticiones = usePeticionesConAviso().data;
   const acciones = useAccionesConAviso().data;
+  const apuntes = useApuntes().data?.apuntes;
   return useMemo(
     () =>
-      habitos === undefined || peticiones === undefined || acciones === undefined
+      habitos === undefined ||
+      peticiones === undefined ||
+      acciones === undefined ||
+      apuntes === undefined
         ? undefined
-        : [
-            ...recordatoriosDeHabitos(habitos),
-            ...peticiones.map(recordatorioDePeticion),
-            ...acciones.map(recordatorioDeAccion),
-          ].filter((pedido) => pedido !== undefined),
-    [habitos, peticiones, acciones],
+        : (ahora) =>
+            [
+              ...recordatoriosDeHabitos(habitos),
+              ...peticiones.map(recordatorioDePeticion),
+              ...acciones.map(recordatorioDeAccion),
+              ...recordatoriosDeAgenda(apuntes, ahora),
+            ].filter((pedido) => pedido !== undefined),
+    [habitos, peticiones, acciones, apuntes],
   );
 }
 
@@ -97,7 +110,8 @@ export function useRecordatorios(): void {
     if (!abierta || pedidos === undefined || preferencias === undefined) return;
     if (permiso === undefined) return;
 
-    servicio.reprogramar(permiso === 'concedido' ? pedidos : [], preferencias).catch(() => {
+    const loPedido = permiso === 'concedido' ? pedidos(new Date()) : [];
+    servicio.reprogramar(loPedido, preferencias).catch(() => {
       // Un fallo del sistema de avisos no puede tumbar ninguna pantalla. Se
       // vuelve a intentar en el siguiente cambio o al regresar.
     });
@@ -130,7 +144,8 @@ export function useSituacionDeAviso(): (
 
       if (preferencias !== undefined && este !== undefined) {
         const esEste = ({ entidadId }: RecordatorioPedido) => entidadId === este.entidadId;
-        const otros = pedidos ?? [];
+        // Lo que no es espiritual no cuenta para el máximo, así que lo demás le da igual.
+        const otros = esEspiritual(este.categoria) ? (pedidos?.(new Date()) ?? []) : [];
         const quedarian = otros.some(esEste)
           ? otros.map((otro) => (esEste(otro) ? este : otro))
           : [...otros, este];

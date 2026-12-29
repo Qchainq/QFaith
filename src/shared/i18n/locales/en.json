@@ -473,8 +473,8 @@
       "porPedir": "When you save, your phone will ask for permission to remind you. We only use it for reminders you set yourself.",
       "apagados": "Reminders are turned off in Agenda de Líder right now. Turn them on so this one can sound.",
       "denegado": "This phone doesn't allow reminders from Agenda de Líder. You can allow them in its settings.",
-      "pasado": "That moment has already gone by, so it won't sound. You can pick another one.",
-      "silencio": "It won't sound at that time: your quiet hours run from {{desde}} to {{hasta}}. You can pick another time or change them in Profile.",
+      "pasado": "The time for that reminder has already gone by, so it won't sound. You can pick another one.",
+      "silencio": "That reminder won't sound: your quiet hours run from {{desde}} to {{hasta}}. You can pick another time or change them in Profile.",
       "limite_zero": "You've chosen not to get reminders of this kind. You can change that in Profile.",
       "limite_one": "Your maximum is {{count}} reminder a day and this would go over it, so one of them won't sound.",
       "limite_other": "Your maximum is {{count}} reminders a day and this would go over it, so one of them won't sound."
@@ -1190,6 +1190,10 @@
         "titulo": "Your sermon notes",
         "cuerpo": "You have something to review."
       },
+      "agenda": {
+        "titulo": "Your calendar",
+        "cuerpo": "Something you wrote down is coming up."
+      },
       "evento": {
         "titulo": "Event",
         "cuerpo": "You have an upcoming event."
@@ -1222,7 +1226,8 @@
       "noExiste": "That's no longer available.",
       "requiereDesbloqueo": "Unlock Agenda de Líder to continue."
     },
-    "canal": "Reminders"
+    "canal": "Reminders",
+    "canalDeAgenda": "Appointments and tasks"
   },
   "pulso": {
     "titulo": "Spiritual pulse",

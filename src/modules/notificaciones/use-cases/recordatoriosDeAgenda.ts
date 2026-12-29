@@ -1,0 +1,115 @@
+// De lo apuntado en la agenda, a sus avisos.
+//
+// Una cita que se repite no se programa como algo que se repite: puede saltarse un día,
+// acabarse en una fecha o ser «el último domingo», y el teléfono no sabe nada de eso. Se
+// programan sueltas las próximas veces, y se vuelve a hacer cada vez que se abre la
+// aplicación.
+//
+// Como con los hábitos, lo que se manda es el identificador y nunca de qué trata.
+import { estaHecha, serieDe, type Apunte } from '@modules/agenda/models/apunte';
+import { diasEnQueCae, proximasVeces } from '@modules/agenda/models/repeticion';
+import { moverDia } from '@shared/i18n/calendario';
+import { diaDe } from '@shared/i18n/fechas';
+import { AVISO_MAXIMO } from '@shared/services/contenido/agenda';
+import {
+  aMinutoDelDia,
+  instanteDe,
+  MINUTOS_POR_DIA,
+} from '@shared/services/notificaciones/programacion';
+import type { RecordatorioPedido } from '@shared/services/notificaciones/servicioNotificaciones';
+
+/** Lo que no tiene hora se cuenta desde las nueve de la mañana. */
+const SIN_HORA = 9 * 60;
+
+/** Hasta dónde se programa. Quien no abra la aplicación en este tiempo deja de recibirlos. */
+export const DIAS_POR_DELANTE = 60;
+
+/** Un iPhone solo guarda 64 de cada aplicación, y han de caber los hábitos y lo demás. */
+export const MAXIMO_PROGRAMADOS = 40;
+
+const ANTELACION_MAXIMA_EN_DIAS = AVISO_MAXIMO / MINUTOS_POR_DIA;
+
+/** Lo único de un apunte que hace falta para avisar. Ni título, ni lugar, ni con quién. */
+export type ApunteConAviso = Pick<
+  Apunte,
+  | 'id'
+  | 'clase'
+  | 'fecha'
+  | 'hora'
+  | 'aviso'
+  | 'repeticion'
+  | 'saltadas'
+  | 'hechas'
+  | 'completadaEn'
+>;
+
+const empiezaA = ({ hora }: ApunteConAviso, dia: string): Date =>
+  instanteDe(dia, (hora === null ? null : aMinutoDelDia(hora)) ?? SIN_HORA);
+
+/**
+ * Cuándo suena el de esa vez.
+ *
+ * Los días se cuentan en el calendario y el resto en el reloj. «Un día antes» de las
+ * cinco es a las cinco, también la noche en que cambia la hora.
+ */
+function suenaA(apunte: ApunteConAviso, aviso: number, dia: string): Date {
+  const deEseDia = empiezaA(apunte, moverDia(dia, -Math.floor(aviso / MINUTOS_POR_DIA)));
+  return new Date(deEseDia.getTime() - (aviso % MINUTOS_POR_DIA) * 60_000);
+}
+
+const pedidoDe = (entidadId: string, cuando: Date): RecordatorioPedido => ({
+  entidadId,
+  categoria: 'agenda',
+  ruta: 'Agenda',
+  recordatorio: {
+    minutoDelDia: cuando.getHours() * 60 + cuando.getMinutes(),
+    repeticion: { tipo: 'unica', fecha: diaDe(cuando.toISOString()) },
+  },
+});
+
+/** Los próximos, por orden. De una tarea hecha ya no se avisa. */
+export function recordatoriosDeAgenda(
+  apuntes: readonly ApunteConAviso[],
+  ahora: Date,
+): readonly RecordatorioPedido[] {
+  const hoy = diaDe(ahora.toISOString());
+  const ultimo = moverDia(hoy, DIAS_POR_DELANTE);
+  return apuntes
+    .flatMap((apunte) => {
+      const { id, aviso } = apunte;
+      if (aviso === null) return [];
+      // El de algo que cae más tarde puede sonar antes del último día.
+      return diasEnQueCae(serieDe(apunte), hoy, moverDia(ultimo, ANTELACION_MAXIMA_EN_DIAS))
+        .filter((dia) => !estaHecha({ apunte, dia }))
+        .map((dia) => ({ id, cuando: suenaA(apunte, aviso, dia) }));
+    })
+    .filter(({ cuando }) => cuando > ahora && diaDe(cuando.toISOString()) <= ultimo)
+    .sort((uno, otro) => uno.cuando.getTime() - otro.cuando.getTime())
+    .slice(0, MAXIMO_PROGRAMADOS)
+    .map(({ id, cuando }) => pedidoDe(id, cuando));
+}
+
+/**
+ * El próximo de uno solo, para decir antes de guardar si va a sonar.
+ *
+ * Si ya es tarde para el aviso pero no para la cita se devuelve igual, y quien lo mira
+ * sabrá que ha pasado. De lo que ya ocurrió no hay nada que decir.
+ */
+export function proximoAvisoDe(
+  apunte: ApunteConAviso,
+  ahora: Date,
+): RecordatorioPedido | undefined {
+  const { id, aviso, hora } = apunte;
+  if (aviso === null) return undefined;
+  const hoy = diaDe(ahora.toISOString());
+  // De lo que cae cada día y avisa cuatro semanas antes, el que falta es el de dentro de
+  // cuatro semanas.
+  const veces = proximasVeces(serieDe(apunte), hoy, ANTELACION_MAXIMA_EN_DIAS + 2).filter(
+    (dia) => !estaHecha({ apunte, dia }),
+  );
+  const porSonar = veces.map((dia) => suenaA(apunte, aviso, dia)).find((cuando) => cuando > ahora);
+  if (porSonar !== undefined) return pedidoDe(id, porSonar);
+
+  const porVenir = veces.find((dia) => hora === null || empiezaA(apunte, dia) > ahora);
+  return porVenir === undefined ? undefined : pedidoDe(id, suenaA(apunte, aviso, porVenir));
+}
