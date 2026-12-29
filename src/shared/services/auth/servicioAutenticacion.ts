@@ -186,7 +186,7 @@ export async function cerrarSesion(): Promise<void> {
  * Pide que se envíe un código para elegir contraseña nueva.
  *
  * Es un código y no un enlace a propósito. Un enlace tendría que abrir la
- * aplicación con `qfaith://`, y en Android cualquier otra puede registrar ese
+ * aplicación con `agendadelider://`, y en Android cualquier otra puede registrar ese
  * mismo nombre y quedarse con la sesión que lleva dentro.
  *
  * No dice si la cuenta existe: el servidor contesta lo mismo en los dos casos.

@@ -76,11 +76,11 @@ describe('biometría', () => {
   });
 
   it('pide confirmación cuando está configurada', async () => {
-    const abierto = await pedirDesbloqueoBiometrico('Desbloquea QFaith');
+    const abierto = await pedirDesbloqueoBiometrico('Desbloquea Agenda de Líder');
 
     expect(abierto).toBe(true);
     expect(AutenticacionLocal.authenticateAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ promptMessage: 'Desbloquea QFaith' }),
+      expect.objectContaining({ promptMessage: 'Desbloquea Agenda de Líder' }),
     );
   });
 

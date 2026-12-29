@@ -33,6 +33,6 @@ export function nombreDeCopia(
     .slice(0, 100)
     .trim();
   const clase = esFoto(archivo) ? 'foto' : 'archivo';
-  const base = limpio.length > 0 ? limpio : `qfaith-${clase}-${diaDe(archivo.creadoEn)}`;
+  const base = limpio.length > 0 ? limpio : `agenda-de-lider-${clase}-${diaDe(archivo.creadoEn)}`;
   return `${base}${intento === 1 ? '' : `-${intento}`}.${extension}`;
 }

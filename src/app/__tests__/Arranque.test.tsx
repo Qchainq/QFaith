@@ -100,7 +100,7 @@ describe('primer arranque', () => {
     renderizar(<Arranque />);
 
     await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('onboarding'));
-    expect(screen.getByText('Bienvenido a QFaith')).toBeTruthy();
+    expect(screen.getByText('Bienvenido a Agenda de Líder')).toBeTruthy();
   });
 
   it('con sesión y claves en el dispositivo entra directo', async () => {

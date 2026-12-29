@@ -328,7 +328,7 @@ describe('el recordatorio', () => {
     fireEvent.press(await screen.findByRole('button', { name: 'Leer' }));
     fireEvent.press(await screen.findByRole('button', { name: 'Editar hábito' }));
 
-    expect(await screen.findByText(/no permite avisos de QFaith/)).toBeTruthy();
+    expect(await screen.findByText(/no permite avisos de Agenda de Líder/)).toBeTruthy();
     expect(screen.queryByText(/Te avisaremos/)).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Abrir los ajustes del teléfono' }));
     expect(abrirAjustes).toHaveBeenCalled();

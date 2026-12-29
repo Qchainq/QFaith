@@ -841,7 +841,7 @@ it('se puede llevar su contenido sin red, del perfil al archivo, y volver', asyn
 
   expect(await screen.findByText(/está guardada/)).toBeTruthy();
   const [[ruta = '', texto = ''] = []] = [...mockCarpeta];
-  expect(ruta).toMatch(/^file:\/\/\/elegida\/qfaith-.+\.json$/);
+  expect(ruta).toMatch(/^file:\/\/\/elegida\/agenda-de-lider-.+\.json$/);
   expect(texto).toContain('Lo que me llevo');
 
   fireEvent.press(screen.getByRole('button', { name: 'Volver' }));

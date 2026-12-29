@@ -45,7 +45,7 @@ export function FlujoAutenticacion({ acciones }: { readonly acciones: AccionesAu
 
   switch (fase) {
     case 'comprobando':
-      return <PantallaBase titulo="QFaith" mensajeCargando={t('comun.cargando')} />;
+      return <PantallaBase titulo={t('comun.marca')} mensajeCargando={t('comun.cargando')} />;
 
     case 'onboarding':
       return <PantallaOnboarding alTerminar={irASinSesion} />;
@@ -75,7 +75,9 @@ export function FlujoAutenticacion({ acciones }: { readonly acciones: AccionesAu
       );
 
     case 'preparandoCuenta':
-      return <PantallaBase titulo="QFaith" mensajeCargando={t('seguridad.generandoClaves')} />;
+      return (
+        <PantallaBase titulo={t('comun.marca')} mensajeCargando={t('seguridad.generandoClaves')} />
+      );
 
     case 'restaurando':
       return (

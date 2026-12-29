@@ -7,7 +7,7 @@
     "cargando": "Cargando…",
     "verContrasena": "Ver la contraseña",
     "ocultarContrasena": "Ocultar la contraseña",
-    "marca": "QFaith",
+    "marca": "Agenda de Líder",
     "guardando": "Guardando…",
     "cerrar": "Cerrar"
   },
@@ -134,7 +134,7 @@
   },
   "seguridad": {
     "desbloquear": "Desbloquear",
-    "desbloquearMotivo": "Desbloquea QFaith para ver tu contenido privado.",
+    "desbloquearMotivo": "Desbloquea Agenda de Líder para ver tu contenido privado.",
     "generandoClaves": "Preparando tu espacio privado…",
     "abriendo": "Abriendo tu contenido. Puede tardar un poco.",
     "restaurarTitulo": "Abre lo que ya tenías",
@@ -142,11 +142,11 @@
     "restaurarCampo": "Contraseña anterior",
     "restaurar": "Abrir mi contenido",
     "noLaRecuerdas": "¿No la recuerdas?",
-    "enElOtroTelefono": "Si usas QFaith en otro teléfono, entra ahí con tu contraseña nueva y después vuelve a entrar aquí. Se abrirá todo sin la anterior.",
+    "enElOtroTelefono": "Si usas Agenda de Líder en otro teléfono, entra ahí con tu contraseña nueva y después vuelve a entrar aquí. Se abrirá todo sin la anterior.",
     "empezarDeNuevo": "Empezar de nuevo",
     "empezarDeNuevoQuePasa": "Tu cuenta seguirá, pero en blanco. Lo que escribiste antes no se borra: queda cerrado, y nosotros tampoco podemos abrirlo. Si más adelante entras desde un teléfono que todavía lo tenga, volverá a aparecer.",
     "empezarDeNuevoConfirmar": "Sí, empezar de nuevo",
-    "bloqueado": "QFaith está bloqueado",
+    "bloqueado": "Agenda de Líder está bloqueada",
     "bloqueadoDescripcion": "Desbloquea para ver tu contenido privado.",
     "noIdentificado": "No hemos podido confirmar que eres tú. Inténtalo cuando quieras."
   },
@@ -179,7 +179,7 @@
       "contrasenaAnteriorNoAbre": "Con esa contraseña no se abre. Revísala e inténtalo otra vez.",
       "vuelveAEntrar": "Antes de este cambio, cierra la sesión y vuelve a entrar con tu contraseña actual.",
       "dispositivoRetirado": "Se ha retirado el acceso a este dispositivo desde otro. Si es tuyo, entra con tu contraseña y todo seguirá aquí.",
-      "bloqueadaAMitad": "QFaith se bloqueó antes de terminar. No ha cambiado nada: puedes intentarlo de nuevo."
+      "bloqueadaAMitad": "Agenda de Líder se bloqueó antes de terminar. No ha cambiado nada: puedes intentarlo de nuevo."
     },
     "archivos": {
       "tipoNoAdmitido": "Ese tipo de archivo todavía no se puede adjuntar.",
@@ -191,11 +191,11 @@
       "sinSubir": "Este archivo sigue solo en el teléfono donde se añadió. Llegará aquí cuando ese teléfono tenga conexión.",
       "sinGuardar": "No hemos podido guardarlo en el teléfono. Mira si queda espacio y prueba de nuevo.",
       "fotoIlegible": "Hay una foto que no hemos podido abrir. Prueba con otra.",
-      "sinCamara": "QFaith no tiene permiso para usar la cámara. Puedes dárselo en los ajustes del teléfono."
+      "sinCamara": "Agenda de Líder no tiene permiso para usar la cámara. Puedes dárselo en los ajustes del teléfono."
     }
   },
   "onboarding": {
-    "bienvenidaTitulo": "Bienvenido a QFaith",
+    "bienvenidaTitulo": "Bienvenido a Agenda de Líder",
     "bienvenidaTexto": "Un espacio para caminar con Dios cada día, a tu ritmo.",
     "privacidadTitulo": "Lo tuyo es tuyo",
     "privacidadTexto": "Tu diario, tus oraciones y tus notas se cifran en este dispositivo antes de salir. Ni siquiera nosotros podemos leerlos.",
@@ -232,7 +232,7 @@
       "pideCodigo": "Si hay una cuenta con {{correo}}, te llegará un código en unos minutos. Mira también en el correo no deseado.",
       "codigo": "Código del correo",
       "contrasenaNueva": "Contraseña nueva",
-      "quePasa": "Se cerrará la sesión en tus otros dispositivos. En un teléfono donde ya usabas QFaith no pierdes nada. En uno nuevo te pediremos también la contraseña anterior para abrir lo que ya escribiste.",
+      "quePasa": "Se cerrará la sesión en tus otros dispositivos. En un teléfono donde ya usabas Agenda de Líder no pierdes nada. En uno nuevo te pediremos también la contraseña anterior para abrir lo que ya escribiste.",
       "cambiar": "Cambiar contraseña",
       "otroCodigo": "Enviar otro código",
       "reenviado": "Listo. Usa siempre el código más reciente que tengas.",
@@ -459,8 +459,8 @@
     "abrirAjustes": "Abrir los ajustes del teléfono",
     "situacion": {
       "porPedir": "Al guardar, el teléfono te pedirá permiso para avisarte. Solo lo usamos para los recordatorios que pongas tú.",
-      "apagados": "Ahora tienes los avisos apagados en QFaith. Enciéndelos para que este suene.",
-      "denegado": "Este teléfono no permite avisos de QFaith. Puedes permitirlos en sus ajustes.",
+      "apagados": "Ahora tienes los avisos apagados en Agenda de Líder. Enciéndelos para que este suene.",
+      "denegado": "Este teléfono no permite avisos de Agenda de Líder. Puedes permitirlos en sus ajustes.",
       "pasado": "Ese momento ya ha pasado, así que no sonará. Puedes elegir otro.",
       "silencio": "A esa hora no sonará: tu horario de silencio va de {{desde}} a {{hasta}}. Puedes elegir otra hora o cambiarlo en Perfil.",
       "limite_zero": "Has elegido no recibir recordatorios de este tipo. Puedes cambiarlo en Perfil.",
@@ -797,7 +797,7 @@
       "analiticaNota": "Nunca incluye nada de lo que escribes.",
       "respaldoEnNube": "Copia de seguridad cifrada",
       "respaldoEnNubeNota": "Lleva lo que escribes a tus otros dispositivos y permite recuperarlo si pierdes este. Solo tú puedes abrirlo.",
-      "respaldoApagado": "Lo que escribas desde ahora se queda solo en el teléfono donde lo escribas, y tus dispositivos dejan de ponerse al día entre sí. Si lo pierdes o desinstalas QFaith, no se podrá recuperar. Lo que ya estaba en la nube sigue ahí, cifrado; para verlo en otro teléfono, vuelve a encenderla.",
+      "respaldoApagado": "Lo que escribas desde ahora se queda solo en el teléfono donde lo escribas, y tus dispositivos dejan de ponerse al día entre sí. Si lo pierdes o desinstalas Agenda de Líder, no se podrá recuperar. Lo que ya estaba en la nube sigue ahí, cifrado; para verlo en otro teléfono, vuelve a encenderla.",
       "soloConWifi": "Usar solo wifi",
       "soloConWifiNota": "Con datos móviles, lo que escribas espera en este teléfono y las descargas se paran hasta que haya wifi. Con una VPN puede que no la reconozca.",
       "vistaPrevia": "Decir de qué es el aviso",
@@ -807,7 +807,7 @@
       "maxDiarios": "Avisos al día, como mucho",
       "maxDiariosNinguno": "Ninguno",
       "maxDiariosNota": "Vale para hábitos, oración, lectura y devocional. Puedes pedir menos cuando quieras.",
-      "promocionales": "Novedades de QFaith",
+      "promocionales": "Novedades de Agenda de Líder",
       "silencioDesde": "Sin avisos desde"
     },
     "bloqueo": {
@@ -820,7 +820,7 @@
       "minutos_one": "{{count}} minuto",
       "minutos_other": "{{count}} minutos",
       "explicacion": "Bloquear descarta las claves de la memoria. Tus datos siguen cifrados; solo hace falta volver a identificarte.",
-      "esperaNota": "También cuenta el tiempo con la aplicación en segundo plano, y si la cierras te pedirá identificarte al volver. Se usa la huella, el rostro o el PIN del teléfono: si no tiene ninguno, QFaith no puede bloquearse."
+      "esperaNota": "También cuenta el tiempo con la aplicación en segundo plano, y si la cierras te pedirá identificarte al volver. Se usa la huella, el rostro o el PIN del teléfono: si no tiene ninguno, Agenda de Líder no puede bloquearse."
     },
     "dispositivosPantalla": {
       "titulo": "Dispositivos",
@@ -909,7 +909,7 @@
   "iglesia": {
     "titulo": "Iglesia",
     "cargando": "Abriendo tu iglesia…",
-    "sinIglesia": "Todavía no perteneces a ninguna iglesia. Puedes unirte con el código que te den, o seguir usando QFaith sin ninguna: nada de lo tuyo depende de esto.",
+    "sinIglesia": "Todavía no perteneces a ninguna iglesia. Puedes unirte con el código que te den, o seguir usando Agenda de Líder sin ninguna: nada de lo tuyo depende de esto.",
     "buscar": "Buscar por código",
     "campoCodigo": "Código de la iglesia",
     "unirse": "Solicitar unirme",
@@ -1017,8 +1017,8 @@
     "contando": "Mirando a quién le llegaría…",
     "laRecibiran_one": "La recibirá {{count}} persona. Quien llegue después no la verá.",
     "laRecibiran_other": "La recibirán {{count}} personas. Quien llegue después no la verá.",
-    "sinClave_one": "Hay {{count}} persona que no la recibirá: todavía no ha abierto la versión nueva de QFaith.",
-    "sinClave_other": "Hay {{count}} personas que no la recibirán: todavía no han abierto la versión nueva de QFaith.",
+    "sinClave_one": "Hay {{count}} persona que no la recibirá: todavía no ha abierto la versión nueva de Agenda de Líder.",
+    "sinClave_other": "Hay {{count}} personas que no la recibirán: todavía no han abierto la versión nueva de Agenda de Líder.",
     "sinNadie": "Ahora mismo no hay nadie a quien le pueda llegar.",
     "demasiadas": "Son más de 500 personas, y no se puede enviar a tantas a la vez. Elige un grupo o a alguien en concreto.",
     "loQueVeran": "Lo que verán",
@@ -1045,7 +1045,7 @@
       "haCambiado": "Ha cambiado quién la recibiría, y no se ha enviado a nadie. Míralo y vuelve a intentarlo.",
       "noEnviada": "No se ha podido enviar. No le ha llegado a nadie.",
       "noRetirada": "No se ha podido retirar, y sigue compartida. Inténtalo de nuevo cuando haya conexión.",
-      "suspendido": "Ahora mismo no puedes compartir con otras personas. Lo demás de QFaith sigue igual."
+      "suspendido": "Ahora mismo no puedes compartir con otras personas. Lo demás de Agenda de Líder sigue igual."
     },
     "recibidas": {
       "titulo": "Compartidas contigo",
@@ -1145,7 +1145,7 @@
   "notificaciones": {
     "errores": {
       "vacio": "Un aviso sin texto no se envía.",
-      "lenguajeProhibido": "Ese texto usa lenguaje que QFaith no emplea.",
+      "lenguajeProhibido": "Ese texto usa lenguaje que Agenda de Líder no emplea.",
       "enSilencio": "Está en horario de silencio.",
       "limiteAlcanzado": "Ya se alcanzó el límite de hoy.",
       "sinConsentimiento": "Hace falta tu permiso para estos avisos.",
@@ -1155,8 +1155,8 @@
     },
     "visible": {
       "generico": {
-        "titulo": "QFaith",
-        "cuerpo": "Tienes un recordatorio en QFaith."
+        "titulo": "Agenda de Líder",
+        "cuerpo": "Tienes un recordatorio en Agenda de Líder."
       },
       "habito": {
         "titulo": "Tu hábito",
@@ -1195,7 +1195,7 @@
         "cuerpo": "Tu resumen está disponible."
       },
       "promocional": {
-        "titulo": "QFaith",
+        "titulo": "Agenda de Líder",
         "cuerpo": "Hay novedades que quizá te interesen."
       },
       "seguridad": {
@@ -1208,7 +1208,7 @@
       "dispositivoNoAutorizado": "Este dispositivo no está autorizado para abrir tu contenido.",
       "sinPermiso": "No puedes abrir esto.",
       "noExiste": "Eso ya no está disponible.",
-      "requiereDesbloqueo": "Desbloquea QFaith para continuar."
+      "requiereDesbloqueo": "Desbloquea Agenda de Líder para continuar."
     },
     "canal": "Recordatorios"
   },
@@ -1326,7 +1326,7 @@
       "application/pdf": "Documento"
     },
     "guardarCopia": "Guardar una copia",
-    "guardarCopiaAviso": "La copia sale de QFaith sin cifrar.",
+    "guardarCopiaAviso": "La copia sale de Agenda de Líder sin cifrar.",
     "copiaGuardada": "La copia está en la carpeta que elegiste.",
     "retirar": "Quitar",
     "retirarAyuda": "Va a la papelera. Puedes recuperarlo durante 30 días."
@@ -1432,7 +1432,7 @@
   },
   "suscripcion": {
     "titulo": "Suscripción",
-    "invitacion": "QFaith funciona sin pagar nada. La suscripción añade funciones; no desbloquea tu vida.",
+    "invitacion": "Agenda de Líder funciona sin pagar nada. La suscripción añade funciones; no desbloquea tu vida.",
     "noDisponible": "Todavía no se puede suscribir desde aquí.",
     "comprar": "Suscribirme",
     "comprando": "Un momento…",
@@ -1598,7 +1598,7 @@
     "preguntas": {
       "ahora": {
         "pregunta": "Necesito hablar con alguien ahora",
-        "respuesta": "Llama a un servicio de emergencias de tu país, o escribe o llama a una persona de confianza que pueda acompañarte hoy. Si hay peligro inmediato, busca ayuda médica ya. QFaith no puede sustituir a una persona a tu lado, y aquí nadie está leyendo lo que escribes."
+        "respuesta": "Llama a un servicio de emergencias de tu país, o escribe o llama a una persona de confianza que pueda acompañarte hoy. Si hay peligro inmediato, busca ayuda médica ya. Agenda de Líder no puede sustituir a una persona a tu lado, y aquí nadie está leyendo lo que escribes."
       },
       "quienLee": {
         "pregunta": "¿Quién puede leer lo que escribo?",
@@ -1622,11 +1622,11 @@
       },
       "estreno": {
         "pregunta": "Estreno teléfono",
-        "respuesta": "Instala QFaith y entra con tu correo y tu contraseña: lo que haya en tu copia en la nube aparecerá allí. Antes, mira en el Perfil del teléfono de siempre que no quede nada por sincronizar."
+        "respuesta": "Instala Agenda de Líder y entra con tu correo y tu contraseña: lo que haya en tu copia en la nube aparecerá allí. Antes, mira en el Perfil del teléfono de siempre que no quede nada por sincronizar."
       },
       "perdido": {
         "pregunta": "He perdido el teléfono",
-        "respuesta": "Entra en QFaith desde otro y, en Perfil, abre «Dispositivos» y retira el acceso al que perdiste. Si crees que alguien puede conocer tu contraseña, cámbiala también."
+        "respuesta": "Entra en Agenda de Líder desde otro y, en Perfil, abre «Dispositivos» y retira el acceso al que perdiste. Si crees que alguien puede conocer tu contraseña, cámbiala también."
       },
       "sinConexion": {
         "pregunta": "¿Funciona sin Internet?",
@@ -1646,7 +1646,7 @@
       },
       "noLlegan": {
         "pregunta": "No me llegan los recordatorios",
-        "respuesta": "Comprueba que estén encendidos en Perfil, en «Configuración», y que los ajustes de tu teléfono permitan los avisos de QFaith. En las horas sin avisos no suenan, y tampoco cuando ya han llegado los que pediste como mucho al día."
+        "respuesta": "Comprueba que estén encendidos en Perfil, en «Configuración», y que los ajustes de tu teléfono permitan los avisos de Agenda de Líder. En las horas sin avisos no suenan, y tampoco cuando ya han llegado los que pediste como mucho al día."
       },
       "eliminar": {
         "pregunta": "¿Cómo elimino mi cuenta?",
@@ -1662,16 +1662,16 @@
         "idea": "Proponer una mejora"
       },
       "asuntos": {
-        "pregunta": "Una pregunta sobre QFaith",
-        "error": "Un error en QFaith",
-        "idea": "Una idea para QFaith"
+        "pregunta": "Una pregunta sobre Agenda de Líder",
+        "error": "Un error en Agenda de Líder",
+        "idea": "Una idea para Agenda de Líder"
       },
-      "cuerpoDelError": "¿Qué estabas haciendo?\n\n\n¿Qué ha pasado?\n\n\nQFaith {{version}} · {{sistema}}",
+      "cuerpoDelError": "¿Qué estabas haciendo?\n\n\n¿Qué ha pasado?\n\n\nAgenda de Líder {{version}} · {{sistema}}",
       "sinCorreo": "No hemos podido abrir una aplicación de correo en este teléfono. Puedes escribirnos a {{correo}}.",
       "copiar": "Copiar la dirección",
       "copiada": "Copiada",
       "sinCopiar": "No hemos podido copiarla."
     },
-    "version": "QFaith {{version}} · {{sistema}}"
+    "version": "Agenda de Líder {{version}} · {{sistema}}"
   }
 }

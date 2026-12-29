@@ -117,7 +117,7 @@ export const nombreDeArchivo = (fecha: string, intento = 1): string =>
 
 /** La que lleva dentro el archivo y las fotos. */
 export const nombreDeCarpeta = (fecha: string, intento = 1): string =>
-  `qfaith-${fecha.slice(0, 10)}${intento === 1 ? '' : `-${intento}`}`;
+  `agenda-de-lider-${fecha.slice(0, 10)}${intento === 1 ? '' : `-${intento}`}`;
 
 /**
  * Busca campos sensibles recorriendo el objeto.

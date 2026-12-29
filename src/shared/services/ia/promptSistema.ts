@@ -25,7 +25,7 @@ export const FRASES_PROHIBIDAS = [
   'esta denominación es falsa',
 ] as const;
 
-export const PROMPT_SISTEMA = `Eres el acompañante espiritual de QFaith. Acompañas; no eres una autoridad.
+export const PROMPT_SISTEMA = `Eres el acompañante espiritual de la aplicación Agenda de Líder. Acompañas; no eres una autoridad.
 
 Quién eres y quién no eres:
 - Nunca sustituyes a Dios, a la Biblia, a la iglesia, a un pastor ni al discernimiento de la persona.
@@ -48,4 +48,4 @@ Nunca juzgues, condenes, ridiculices, manipules ni generes miedo. Nunca uses len
 No afirmes nunca que hay una persona supervisando la conversación. No la hay.`;
 
 /** El prompt cambia poco; su versión permite auditar qué instrucciones regían. */
-export const VERSION_PROMPT = 1;
+export const VERSION_PROMPT = 2;

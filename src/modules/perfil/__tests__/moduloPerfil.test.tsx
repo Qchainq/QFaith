@@ -338,7 +338,7 @@ describe('configuración', () => {
     montar();
     fireEvent.press(await screen.findByRole('button', { name: 'Configuración' }));
 
-    expect((await screen.findByLabelText('Novedades de QFaith')).props.value).toBe(false);
+    expect((await screen.findByLabelText('Novedades de Agenda de Líder')).props.value).toBe(false);
   });
 
   it('sin biometría en el dispositivo, el interruptor no se queda encendido en falso', async () => {

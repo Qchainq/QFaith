@@ -60,7 +60,7 @@ describe('lenguaje prohibido', () => {
     'Tu momento de lectura está disponible.',
     'Puedes continuar hoy donde quedaste.',
     '¿Deseas dedicar unos minutos a tu oración?',
-    'Tienes un recordatorio en QFaith.',
+    'Tienes un recordatorio en Agenda de Líder.',
     'Tienes un evento próximo.',
   ])('acepta «%s»', (texto) => {
     expect(textoPermitido(texto).aceptado).toBe(true);

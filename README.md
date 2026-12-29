@@ -1,4 +1,4 @@
-# QFaith
+# Agenda de Líder
 
 Fortalece tu relación con Dios.
 

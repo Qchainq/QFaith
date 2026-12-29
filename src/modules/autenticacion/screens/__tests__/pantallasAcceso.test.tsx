@@ -19,7 +19,7 @@ describe('PantallaOnboarding', () => {
     renderizar(<PantallaOnboarding alTerminar={alTerminar} />);
 
     const titulos = [
-      'Bienvenido a QFaith',
+      'Bienvenido a Agenda de Líder',
       'Lo tuyo es tuyo',
       'Constancia sin presión',
       'Un acompañante, no una autoridad',
@@ -58,7 +58,7 @@ describe('PantallaOnboarding', () => {
     await atras.pulsar();
     expect(screen.getByText('Lo tuyo es tuyo')).toBeTruthy();
     await atras.pulsar();
-    expect(screen.getByText('Bienvenido a QFaith')).toBeTruthy();
+    expect(screen.getByText('Bienvenido a Agenda de Líder')).toBeTruthy();
     expect(atras.salirDeLaAplicacion).not.toHaveBeenCalled();
     await atras.pulsar();
 

@@ -50,6 +50,8 @@ const DEMASIADO_COMUNES = new Set([
   'cristovive',
   'amen',
   'qfaith',
+  'agendalider',
+  'agendadelider',
 ]);
 
 export const esquemaCorreo = z

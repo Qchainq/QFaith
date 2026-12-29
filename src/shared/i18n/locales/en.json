@@ -7,7 +7,7 @@
     "cargando": "Loading…",
     "verContrasena": "Show password",
     "ocultarContrasena": "Hide password",
-    "marca": "QFaith",
+    "marca": "Agenda de Líder",
     "guardando": "Saving…",
     "cerrar": "Close"
   },
@@ -134,7 +134,7 @@
   },
   "seguridad": {
     "desbloquear": "Unlock",
-    "desbloquearMotivo": "Unlock QFaith to see your private content.",
+    "desbloquearMotivo": "Unlock Agenda de Líder to see your private content.",
     "generandoClaves": "Preparing your private space…",
     "abriendo": "Opening your content. This may take a moment.",
     "restaurarTitulo": "Open what you already had",
@@ -142,11 +142,11 @@
     "restaurarCampo": "Previous password",
     "restaurar": "Open my content",
     "noLaRecuerdas": "Don't remember it?",
-    "enElOtroTelefono": "If you use QFaith on another phone, sign in there with your new password and then sign in here again. Everything will open without the previous one.",
+    "enElOtroTelefono": "If you use Agenda de Líder on another phone, sign in there with your new password and then sign in here again. Everything will open without the previous one.",
     "empezarDeNuevo": "Start over",
     "empezarDeNuevoQuePasa": "Your account will stay, but empty. What you wrote before isn't deleted: it stays locked, and we can't open it either. If you later sign in from a phone that still has it, it will come back.",
     "empezarDeNuevoConfirmar": "Yes, start over",
-    "bloqueado": "QFaith is locked",
+    "bloqueado": "Agenda de Líder is locked",
     "bloqueadoDescripcion": "Unlock to see your private content.",
     "noIdentificado": "We couldn't confirm it's you. Try again whenever you're ready."
   },
@@ -179,7 +179,7 @@
       "contrasenaAnteriorNoAbre": "That password doesn't open it. Check it and try again.",
       "vuelveAEntrar": "Before this change, sign out and sign in again with your current password.",
       "dispositivoRetirado": "Access for this device was removed from another one. If it's yours, sign in with your password and everything will still be here.",
-      "bloqueadaAMitad": "QFaith locked before it finished. Nothing has changed: you can try again."
+      "bloqueadaAMitad": "Agenda de Líder locked before it finished. Nothing has changed: you can try again."
     },
     "archivos": {
       "tipoNoAdmitido": "That kind of file can't be attached yet.",
@@ -191,11 +191,11 @@
       "sinSubir": "This file is still only on the phone it was added from. It will get here once that phone is online.",
       "sinGuardar": "We couldn't save it on this phone. Check if there's space left and try again.",
       "fotoIlegible": "There's a photo we couldn't open. Try another one.",
-      "sinCamara": "QFaith doesn't have permission to use the camera. You can allow it in your phone's settings."
+      "sinCamara": "Agenda de Líder doesn't have permission to use the camera. You can allow it in your phone's settings."
     }
   },
   "onboarding": {
-    "bienvenidaTitulo": "Welcome to QFaith",
+    "bienvenidaTitulo": "Welcome to Agenda de Líder",
     "bienvenidaTexto": "A space to walk with God each day, at your own pace.",
     "privacidadTitulo": "What's yours stays yours",
     "privacidadTexto": "Your journal, prayers and notes are encrypted on this device before they leave it. Not even we can read them.",
@@ -232,7 +232,7 @@
       "pideCodigo": "If there's an account for {{correo}}, a code will arrive in a few minutes. Check your spam folder too.",
       "codigo": "Code from the email",
       "contrasenaNueva": "New password",
-      "quePasa": "You'll be signed out on your other devices. On a phone where you already used QFaith, you lose nothing. On a new one, we'll also ask for your previous password to open what you already wrote.",
+      "quePasa": "You'll be signed out on your other devices. On a phone where you already used Agenda de Líder, you lose nothing. On a new one, we'll also ask for your previous password to open what you already wrote.",
       "cambiar": "Change password",
       "otroCodigo": "Send another code",
       "reenviado": "Done. Always use the most recent code you have.",
@@ -459,8 +459,8 @@
     "abrirAjustes": "Open phone settings",
     "situacion": {
       "porPedir": "When you save, your phone will ask for permission to remind you. We only use it for reminders you set yourself.",
-      "apagados": "Reminders are turned off in QFaith right now. Turn them on so this one can sound.",
-      "denegado": "This phone doesn't allow reminders from QFaith. You can allow them in its settings.",
+      "apagados": "Reminders are turned off in Agenda de Líder right now. Turn them on so this one can sound.",
+      "denegado": "This phone doesn't allow reminders from Agenda de Líder. You can allow them in its settings.",
       "pasado": "That moment has already gone by, so it won't sound. You can pick another one.",
       "silencio": "It won't sound at that time: your quiet hours run from {{desde}} to {{hasta}}. You can pick another time or change them in Profile.",
       "limite_zero": "You've chosen not to get reminders of this kind. You can change that in Profile.",
@@ -797,7 +797,7 @@
       "analiticaNota": "It never includes anything you write.",
       "respaldoEnNube": "Encrypted backup",
       "respaldoEnNubeNota": "Brings what you write to your other devices and lets you get it back if you lose this one. Only you can open it.",
-      "respaldoApagado": "What you write from now on stays only on the phone where you write it, and your devices stop keeping up with each other. If you lose it or uninstall QFaith, it can’t be recovered. What was already in the cloud is still there, encrypted; to see it on another phone, turn this back on.",
+      "respaldoApagado": "What you write from now on stays only on the phone where you write it, and your devices stop keeping up with each other. If you lose it or uninstall Agenda de Líder, it can’t be recovered. What was already in the cloud is still there, encrypted; to see it on another phone, turn this back on.",
       "soloConWifi": "Use wifi only",
       "soloConWifiNota": "On mobile data, what you write waits on this phone and downloads stop until there’s wifi. With a VPN on, it may not be recognized.",
       "vistaPrevia": "Say what the reminder is about",
@@ -807,7 +807,7 @@
       "maxDiarios": "Reminders a day, at most",
       "maxDiariosNinguno": "None",
       "maxDiariosNota": "Applies to habits, prayer, reading and devotionals. You can ask for fewer whenever you like.",
-      "promocionales": "News from QFaith",
+      "promocionales": "News from Agenda de Líder",
       "silencioDesde": "No reminders from"
     },
     "bloqueo": {
@@ -820,7 +820,7 @@
       "minutos_one": "{{count}} minute",
       "minutos_other": "{{count}} minutes",
       "explicacion": "Locking discards the keys from memory. Your data stays encrypted; you just need to identify yourself again.",
-      "esperaNota": "Time in the background counts too, and if you close the app you'll need to identify yourself when you return. It uses your phone's fingerprint, face or PIN: if it has none, QFaith can't be locked."
+      "esperaNota": "Time in the background counts too, and if you close the app you'll need to identify yourself when you return. It uses your phone's fingerprint, face or PIN: if it has none, Agenda de Líder can't be locked."
     },
     "dispositivosPantalla": {
       "titulo": "Devices",
@@ -909,7 +909,7 @@
   "iglesia": {
     "titulo": "Church",
     "cargando": "Opening your church…",
-    "sinIglesia": "You don't belong to a church yet. You can join with a code, or keep using QFaith without one: nothing of yours depends on this.",
+    "sinIglesia": "You don't belong to a church yet. You can join with a code, or keep using Agenda de Líder without one: nothing of yours depends on this.",
     "buscar": "Search by code",
     "campoCodigo": "Church code",
     "unirse": "Ask to join",
@@ -1017,8 +1017,8 @@
     "contando": "Checking who it would reach…",
     "laRecibiran_one": "{{count}} person will receive it. Anyone who joins later won't see it.",
     "laRecibiran_other": "{{count}} people will receive it. Anyone who joins later won't see it.",
-    "sinClave_one": "{{count}} person won't receive it: they haven't opened the new version of QFaith yet.",
-    "sinClave_other": "{{count}} people won't receive it: they haven't opened the new version of QFaith yet.",
+    "sinClave_one": "{{count}} person won't receive it: they haven't opened the new version of Agenda de Líder yet.",
+    "sinClave_other": "{{count}} people won't receive it: they haven't opened the new version of Agenda de Líder yet.",
     "sinNadie": "There's no one it can reach right now.",
     "demasiadas": "That's more than 500 people, and it can't be sent to that many at once. Choose a group or a specific person.",
     "loQueVeran": "What they will see",
@@ -1045,7 +1045,7 @@
       "haCambiado": "Who would receive it has changed, and it wasn't sent to anyone. Take a look and try again.",
       "noEnviada": "It couldn't be sent. It hasn't reached anyone.",
       "noRetirada": "It couldn't be withdrawn, and it's still shared. Try again when you're online.",
-      "suspendido": "Right now you can't share with other people. Everything else in QFaith stays the same."
+      "suspendido": "Right now you can't share with other people. Everything else in Agenda de Líder stays the same."
     },
     "recibidas": {
       "titulo": "Shared with you",
@@ -1145,7 +1145,7 @@
   "notificaciones": {
     "errores": {
       "vacio": "An alert with no text isn't sent.",
-      "lenguajeProhibido": "That text uses language QFaith doesn't use.",
+      "lenguajeProhibido": "That text uses language Agenda de Líder doesn't use.",
       "enSilencio": "It's quiet hours.",
       "limiteAlcanzado": "Today's limit has been reached.",
       "sinConsentimiento": "We need your permission for these alerts.",
@@ -1155,8 +1155,8 @@
     },
     "visible": {
       "generico": {
-        "titulo": "QFaith",
-        "cuerpo": "You have a reminder in QFaith."
+        "titulo": "Agenda de Líder",
+        "cuerpo": "You have a reminder in Agenda de Líder."
       },
       "habito": {
         "titulo": "Your habit",
@@ -1195,7 +1195,7 @@
         "cuerpo": "Your summary is available."
       },
       "promocional": {
-        "titulo": "QFaith",
+        "titulo": "Agenda de Líder",
         "cuerpo": "There are updates you might like."
       },
       "seguridad": {
@@ -1208,7 +1208,7 @@
       "dispositivoNoAutorizado": "This device is not authorised to open your content.",
       "sinPermiso": "You can't open this.",
       "noExiste": "That's no longer available.",
-      "requiereDesbloqueo": "Unlock QFaith to continue."
+      "requiereDesbloqueo": "Unlock Agenda de Líder to continue."
     },
     "canal": "Reminders"
   },
@@ -1326,7 +1326,7 @@
       "application/pdf": "Document"
     },
     "guardarCopia": "Save a copy",
-    "guardarCopiaAviso": "The copy leaves QFaith unencrypted.",
+    "guardarCopiaAviso": "The copy leaves Agenda de Líder unencrypted.",
     "copiaGuardada": "The copy is in the folder you chose.",
     "retirar": "Remove",
     "retirarAyuda": "It goes to the trash. You can get it back for 30 days."
@@ -1432,7 +1432,7 @@
   },
   "suscripcion": {
     "titulo": "Subscription",
-    "invitacion": "QFaith works without paying anything. A subscription adds features; it doesn't unlock your life.",
+    "invitacion": "Agenda de Líder works without paying anything. A subscription adds features; it doesn't unlock your life.",
     "noDisponible": "You can't subscribe from here yet.",
     "comprar": "Subscribe",
     "comprando": "One moment…",
@@ -1598,7 +1598,7 @@
     "preguntas": {
       "ahora": {
         "pregunta": "I need to talk to someone now",
-        "respuesta": "Call an emergency service in your country, or message or call someone you trust who can be with you today. If there's immediate danger, get medical help now. QFaith can't replace a person by your side, and nobody here is reading what you write."
+        "respuesta": "Call an emergency service in your country, or message or call someone you trust who can be with you today. If there's immediate danger, get medical help now. Agenda de Líder can't replace a person by your side, and nobody here is reading what you write."
       },
       "quienLee": {
         "pregunta": "Who can read what I write?",
@@ -1622,11 +1622,11 @@
       },
       "estreno": {
         "pregunta": "I have a new phone",
-        "respuesta": "Install QFaith and sign in with your email and password: whatever is in your cloud copy will appear there. Before that, check in the Profile of your old phone that nothing is left to sync."
+        "respuesta": "Install Agenda de Líder and sign in with your email and password: whatever is in your cloud copy will appear there. Before that, check in the Profile of your old phone that nothing is left to sync."
       },
       "perdido": {
         "pregunta": "I lost my phone",
-        "respuesta": "Sign in to QFaith from another one and, in Profile, open “Devices” and remove access from the one you lost. If you think someone may know your password, change it too."
+        "respuesta": "Sign in to Agenda de Líder from another one and, in Profile, open “Devices” and remove access from the one you lost. If you think someone may know your password, change it too."
       },
       "sinConexion": {
         "pregunta": "Does it work without Internet?",
@@ -1646,7 +1646,7 @@
       },
       "noLlegan": {
         "pregunta": "I'm not getting my reminders",
-        "respuesta": "Check that they're turned on in Profile, under “Settings”, and that your phone settings allow QFaith notifications. They stay silent during your quiet hours, and also once you've received the most you asked for in a day."
+        "respuesta": "Check that they're turned on in Profile, under “Settings”, and that your phone settings allow Agenda de Líder notifications. They stay silent during your quiet hours, and also once you've received the most you asked for in a day."
       },
       "eliminar": {
         "pregunta": "How do I delete my account?",
@@ -1662,16 +1662,16 @@
         "idea": "Suggest an improvement"
       },
       "asuntos": {
-        "pregunta": "A question about QFaith",
-        "error": "A problem in QFaith",
-        "idea": "An idea for QFaith"
+        "pregunta": "A question about Agenda de Líder",
+        "error": "A problem in Agenda de Líder",
+        "idea": "An idea for Agenda de Líder"
       },
-      "cuerpoDelError": "What were you doing?\n\n\nWhat happened?\n\n\nQFaith {{version}} · {{sistema}}",
+      "cuerpoDelError": "What were you doing?\n\n\nWhat happened?\n\n\nAgenda de Líder {{version}} · {{sistema}}",
       "sinCorreo": "We couldn't open an email app on this phone. You can write to us at {{correo}}.",
       "copiar": "Copy the address",
       "copiada": "Copied",
       "sinCopiar": "We couldn't copy it."
     },
-    "version": "QFaith {{version}} · {{sistema}}"
+    "version": "Agenda de Líder {{version}} · {{sistema}}"
   }
 }

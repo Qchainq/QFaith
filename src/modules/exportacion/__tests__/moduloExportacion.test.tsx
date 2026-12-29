@@ -346,7 +346,7 @@ describe('guardarla', () => {
 
     expect(await screen.findByText(/está guardada en la carpeta que elegiste/)).toBeTruthy();
     expect([...archivos.keys()]).toEqual([
-      expect.stringMatching(/^qfaith-\d{4}-\d{2}-\d{2}\.json$/),
+      expect.stringMatching(/^agenda-de-lider-\d{4}-\d{2}-\d{2}\.json$/),
     ]);
     expect(JSON.parse([...archivos.values()][0]!)).toMatchObject({ ilegiblesEnTotal: 0 });
   });

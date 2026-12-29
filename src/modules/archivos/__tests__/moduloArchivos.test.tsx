@@ -454,7 +454,7 @@ describe('verla en grande', () => {
 
   it('la copia que se guarda fuera es la de verdad, y avisa de que sale sin cifrar', async () => {
     await abrirla();
-    expect(screen.getByText('La copia sale de QFaith sin cifrar.')).toBeTruthy();
+    expect(screen.getByText('La copia sale de Agenda de Líder sin cifrar.')).toBeTruthy();
 
     await pulsar('Guardar una copia');
 
@@ -462,7 +462,7 @@ describe('verla en grande', () => {
     const [[nombre, { contenido, tipo }] = ['', { contenido: null, tipo: '' }]] = [
       ...mockCarpeta.escrito,
     ];
-    expect(nombre).toMatch(/^qfaith-foto-\d{4}-\d\d-\d\d\.jpg$/);
+    expect(nombre).toMatch(/^agenda-de-lider-foto-\d{4}-\d\d-\d\d\.jpg$/);
     expect(tipo).toBe('image/jpeg');
     expect(contenido).toEqual(FOTO.contenido);
   });

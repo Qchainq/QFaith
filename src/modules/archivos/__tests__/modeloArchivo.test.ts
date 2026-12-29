@@ -47,8 +47,8 @@ describe('cómo se llama la copia que se guarda fuera', () => {
     ['Carta.PDF', 'application/pdf' as const, 'Carta.pdf'],
     ['nota de voz', 'audio/m4a' as const, 'nota de voz.m4a'],
     ['../../a/b:c.pdf', 'application/pdf' as const, '-..-a-b-c.pdf'],
-    ['', 'image/jpeg' as const, 'qfaith-foto-2026-08-03.jpg'],
-    ['...', 'audio/mpeg' as const, 'qfaith-archivo-2026-08-03.mp3'],
+    ['', 'image/jpeg' as const, 'agenda-de-lider-foto-2026-08-03.jpg'],
+    ['...', 'audio/mpeg' as const, 'agenda-de-lider-archivo-2026-08-03.mp3'],
   ])('«%s» de tipo %s se guarda como %s', (nombre, tipo, esperado) => {
     expect(nombreDeCopia({ nombre, tipo, creadoEn })).toBe(esperado);
   });

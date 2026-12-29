@@ -20,7 +20,7 @@ const copiaCon = (archivos: readonly RegistroExportado[]): Exportacion => ({
   version: 1,
   generadaEn: '2026-08-05T09:00:00.000Z',
   usuarioId: 'usuario-1',
-  aplicacion: 'QFaith',
+  aplicacion: 'Agenda de Líder',
   cuenta: { perfil: null, ajustes: null } as unknown as Exportacion['cuenta'],
   modulos: [
     { tipo: 'journal_entries', registros: [], ilegibles: 0 },
@@ -81,7 +81,7 @@ it('sin archivos es un solo documento, sin carpeta que lo envuelva', async () =>
     sinIncluir: 0,
   });
 
-  expect([...escrito.keys()]).toEqual(['qfaith-2026-08-05.json']);
+  expect([...escrito.keys()]).toEqual(['agenda-de-lider-2026-08-05.json']);
 });
 
 it('con archivos, cada uno va al lado y su ficha dice cuál es', async () => {
@@ -93,15 +93,19 @@ it('con archivos, cada uno va al lado y su ficha dice cuál es', async () => {
   expect(sinIncluir).toBe(0);
   // Dos se llamaban igual: el número de delante los distingue.
   expect([...escrito.keys()]).toEqual([
-    'qfaith-2026-08-05/1-carta.pdf',
-    'qfaith-2026-08-05/2-qfaith-foto-2026-08-01.jpg',
-    'qfaith-2026-08-05/3-carta.pdf',
-    'qfaith-2026-08-05/qfaith-2026-08-05.json',
+    'agenda-de-lider-2026-08-05/1-carta.pdf',
+    'agenda-de-lider-2026-08-05/2-agenda-de-lider-foto-2026-08-01.jpg',
+    'agenda-de-lider-2026-08-05/3-carta.pdf',
+    'agenda-de-lider-2026-08-05/agenda-de-lider-2026-08-05.json',
   ]);
-  expect(escrito.get('qfaith-2026-08-05/2-qfaith-foto-2026-08-01.jpg')).toBe('bytes:2');
+  expect(escrito.get('agenda-de-lider-2026-08-05/2-agenda-de-lider-foto-2026-08-01.jpg')).toBe(
+    'bytes:2',
+  );
   expect(
-    fichasEn(escrito.get('qfaith-2026-08-05/qfaith-2026-08-05.json'))?.map((x) => x.archivo),
-  ).toEqual(['1-carta.pdf', '2-qfaith-foto-2026-08-01.jpg', '3-carta.pdf']);
+    fichasEn(escrito.get('agenda-de-lider-2026-08-05/agenda-de-lider-2026-08-05.json'))?.map(
+      (x) => x.archivo,
+    ),
+  ).toEqual(['1-carta.pdf', '2-agenda-de-lider-foto-2026-08-01.jpg', '3-carta.pdf']);
 });
 
 it('se abren de uno en uno: todos a la vez no caben en un teléfono', async () => {
@@ -134,7 +138,9 @@ it('uno que no llega no deja a la persona sin los demás, y se dice', async () =
   ).resolves.toEqual({ resultado: 'guardado', sinIncluir: 1 });
 
   expect(
-    fichasEn(escrito.get('qfaith-2026-08-05/qfaith-2026-08-05.json'))?.map((x) => x.archivo),
+    fichasEn(escrito.get('agenda-de-lider-2026-08-05/agenda-de-lider-2026-08-05.json'))?.map(
+      (x) => x.archivo,
+    ),
   ).toEqual([null, '2-b.pdf']);
 });
 
@@ -147,15 +153,17 @@ it('uno que no cabe tampoco se queda a medias', async () => {
   );
 
   expect(sinIncluir).toBe(1);
-  expect(escrito.has('qfaith-2026-08-05/1-a.pdf')).toBe(false);
+  expect(escrito.has('agenda-de-lider-2026-08-05/1-a.pdf')).toBe(false);
 });
 
 it('la carpeta de ayer no se toca: la de hoy se numera', async () => {
-  const { escrito, selector } = disco({ cogidos: ['qfaith-2026-08-05'] });
+  const { escrito, selector } = disco({ cogidos: ['agenda-de-lider-2026-08-05'] });
 
   await guardarCopia({ selector, abrirArchivo }, copiaCon([ficha('1', 'a.pdf')]));
 
-  expect([...escrito.keys()].every((ruta) => ruta.startsWith('qfaith-2026-08-05-2/'))).toBe(true);
+  expect(
+    [...escrito.keys()].every((ruta) => ruta.startsWith('agenda-de-lider-2026-08-05-2/')),
+  ).toBe(true);
 });
 
 it('sin poder escribir el documento no queda una carpeta que parezca una copia', async () => {

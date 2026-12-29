@@ -79,7 +79,7 @@ que no le sirve. Se hacen una vez por proyecto, en **Authentication**:
 
 1. **Emails → Templates → Reset password.** Pega
    [`correos/restablecer-contrasena.html`](correos/restablecer-contrasena.html)
-   como cuerpo y pon de asunto «Tu código para QFaith · Your QFaith code». Lo
+   como cuerpo y pon de asunto «Tu código para Agenda de Líder · Your Agenda de Líder code». Lo
    que importa es `{{ .Token }}`: es el código.
 2. **Emails → SMTP Settings.** Configura un servicio de correo propio. El que
    trae Supabase es para pruebas: solo entrega a los miembros del equipo del
@@ -88,7 +88,7 @@ que no le sirve. Se hacen una vez por proyecto, en **Authentication**:
    segundos, que es lo que dice el correo. El código puede tener de 6 a 10
    cifras.
 
-En un teléfono que ya usaba QFaith, cambiarla no pierde nada. En uno nuevo se
+En un teléfono que ya usaba Agenda de Líder, cambiarla no pierde nada. En uno nuevo se
 pide también la anterior, que es la que cierra lo que ya estaba escrito.
 
 ## Cambiar la contraseña desde el Perfil
@@ -111,7 +111,7 @@ También va con código. En **Authentication**:
 
 1. **Emails → Templates → Change email address.** Pega
    [`correos/cambiar-correo.html`](correos/cambiar-correo.html) como cuerpo y pon
-   de asunto «Confirma tu correo en QFaith · Confirm your QFaith email».
+   de asunto «Confirma tu correo en Agenda de Líder · Confirm your Agenda de Líder email».
    **Sin este paso no se puede cambiar**: el correo que trae Supabase lleva un
    enlace en vez del código.
 2. **Sign In / Providers → Email → Secure email change.** Viene encendida, y

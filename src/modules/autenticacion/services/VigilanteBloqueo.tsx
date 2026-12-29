@@ -20,6 +20,7 @@
 // guarda. Desmontar al bloquear borraría media entrada del diario por haber
 // atendido una llamada de un minuto. Las claves sí se borran de memoria.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AppState, BackHandler, StyleSheet, View } from 'react-native';
 
 import { useAjustes } from '@modules/perfil/hooks/usePerfil';
@@ -85,6 +86,7 @@ export function VigilanteBloqueo({
   alBloquear,
   children,
 }: PropsVigilanteBloqueo) {
+  const { t } = useTranslation();
   const segundosDeEspera = usePlazoDeBloqueo(usuarioId);
   const [tapado, setTapado] = useState(false);
 
@@ -158,7 +160,7 @@ export function VigilanteBloqueo({
       <ProveedorALaVista value={!bloqueada}>{children}</ProveedorALaVista>
       {tapado ? (
         <View style={StyleSheet.absoluteFill} testID="cortina-privacidad">
-          <PantallaBase titulo="QFaith" />
+          <PantallaBase titulo={t('comun.marca')} />
         </View>
       ) : null}
     </View>

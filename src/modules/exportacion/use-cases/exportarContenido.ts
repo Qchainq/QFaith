@@ -113,7 +113,7 @@ export async function exportarContenido(
     version: VERSION_EXPORTACION,
     generadaEn: ahora(),
     usuarioId: dependencias.usuarioId,
-    aplicacion: `QFaith ${dependencias.version ?? ''}`.trim(),
+    aplicacion: `Agenda de Líder ${dependencias.version ?? ''}`.trim(),
     cuenta: dependencias.cuenta,
     modulos,
     resumen,

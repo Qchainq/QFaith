@@ -1,4 +1,4 @@
-# Compilar QFaith y probarla en un teléfono
+# Compilar Agenda de Líder y probarla en un teléfono
 
 La aplicación compila para Android y se ha usado en un teléfono simulado, pero nunca
 ha corrido en uno de verdad ni contra el Supabase real. La versión de iPhone no se ha
@@ -109,11 +109,11 @@ El primer comando da un enlace para registrar tu iPhone; ábrelo en él. El segu
 entrar con tu cuenta de Apple.
 
 Si pregunta *«iOS app only uses standard/exempt encryption?»*, responde que **no**, y
-confírmalo. Es una declaración para Apple y QFaith cifra por su cuenta, así que esa
+confírmalo. Es una declaración para Apple y la aplicación cifra por su cuenta, así que esa
 respuesta la tiene que revisar un profesional antes de publicar. Para probar no cambia
 nada.
 
-En el teléfono aparecerá como **QFaith (staging)**. Puede convivir con la de la tienda.
+En el teléfono aparecerá como **Agenda de Líder (staging)**. Puede convivir con la de la tienda.
 
 ## 5. Qué probar primero
 

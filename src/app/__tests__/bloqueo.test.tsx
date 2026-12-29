@@ -117,14 +117,14 @@ describe('al abrir la aplicación', () => {
   it('pide identificarse antes de abrir ninguna clave', async () => {
     renderizar(<Arranque />);
 
-    expect(await screen.findByText('QFaith está bloqueado')).toBeTruthy();
+    expect(await screen.findByText('Agenda de Líder está bloqueada')).toBeTruthy();
     expect(estaDesbloqueada()).toBe(false);
     expect(screen.queryByTestId('contenido-privado', { includeHiddenElements: true })).toBeNull();
   });
 
   it('entra al identificarse', async () => {
     renderizar(<Arranque />);
-    await screen.findByText('QFaith está bloqueado');
+    await screen.findByText('Agenda de Líder está bloqueada');
 
     desbloquear();
 
@@ -137,7 +137,7 @@ describe('al abrir la aplicación', () => {
       'qfaith.clave_maestra',
     );
     renderizar(<Arranque />);
-    await screen.findByText('QFaith está bloqueado');
+    await screen.findByText('Agenda de Líder está bloqueada');
 
     desbloquear();
 
@@ -158,14 +158,14 @@ describe('al abrir la aplicación', () => {
 describe('tras un rato fuera', () => {
   it('oculta lo que se escribía, y al volver sin red sigue ahí y se puede guardar', async () => {
     renderizar(<Arranque />);
-    await screen.findByText('QFaith está bloqueado');
+    await screen.findByText('Agenda de Líder está bloqueada');
     desbloquear();
     await abrirElDiarioYEscribir('Hoy he dado gracias');
 
     mockServidor.conectado = false;
     await salirYVolver(61);
 
-    expect(screen.getByText('QFaith está bloqueado')).toBeTruthy();
+    expect(screen.getByText('Agenda de Líder está bloqueada')).toBeTruthy();
     expect(screen.queryByDisplayValue('Hoy he dado gracias')).toBeNull();
     expect(estaDesbloqueada()).toBe(false);
 
@@ -191,7 +191,7 @@ describe('tras un rato fuera', () => {
         <Arranque />
       </>,
     );
-    await screen.findByText('QFaith está bloqueado');
+    await screen.findByText('Agenda de Líder está bloqueada');
     desbloquear();
     await abrirElDiarioYEscribir('Hoy he dado gracias');
     fireEvent.changeText(screen.getByLabelText('Título'), 'Un buen día');
@@ -207,7 +207,7 @@ describe('tras un rato fuera', () => {
 
   it('quien no se identifica no ve nada', async () => {
     renderizar(<Arranque />);
-    await screen.findByText('QFaith está bloqueado');
+    await screen.findByText('Agenda de Líder está bloqueada');
     desbloquear();
     await screen.findByRole('button', { name: 'Diario espiritual' });
     await salirYVolver(61);
@@ -222,7 +222,7 @@ describe('tras un rato fuera', () => {
 
   it('cerrar sesión desde el bloqueo desmonta el contenido', async () => {
     renderizar(<Arranque />);
-    await screen.findByText('QFaith está bloqueado');
+    await screen.findByText('Agenda de Líder está bloqueada');
     desbloquear();
     await screen.findByRole('button', { name: 'Diario espiritual' });
     await salirYVolver(61);

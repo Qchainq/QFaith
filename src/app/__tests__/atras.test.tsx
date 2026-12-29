@@ -189,7 +189,7 @@ describe('lo que no se ve no responde', () => {
     const reloj = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000);
     await act(async () => oyentes.forEach((oyente) => oyente('active')));
     reloj.mockRestore();
-    expect(screen.getByText('QFaith está bloqueado')).toBeTruthy();
+    expect(screen.getByText('Agenda de Líder está bloqueada')).toBeTruthy();
 
     await atras.pulsar();
     expect(atras.salirDeLaAplicacion).toHaveBeenCalledTimes(1);

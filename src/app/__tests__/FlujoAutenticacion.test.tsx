@@ -44,7 +44,7 @@ describe('cada fase muestra su pantalla', () => {
   it('en onboarding empieza por la bienvenida', () => {
     useEstadoSesion.setState({ fase: 'onboarding' });
     montar();
-    expect(screen.getByText('Bienvenido a QFaith')).toBeTruthy();
+    expect(screen.getByText('Bienvenido a Agenda de Líder')).toBeTruthy();
   });
 
   it('sin sesión muestra el formulario de acceso', () => {
@@ -62,15 +62,15 @@ describe('cada fase muestra su pantalla', () => {
   it('bloqueada pide desbloquear y no muestra contenido', () => {
     useEstadoSesion.setState({ fase: 'bloqueada' });
     montar();
-    expect(screen.getByText('QFaith está bloqueado')).toBeTruthy();
+    expect(screen.getByText('Agenda de Líder está bloqueada')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Desbloquear' })).toBeTruthy();
   });
 
   it('lista no pinta nada del flujo de autenticación', () => {
     useEstadoSesion.setState({ fase: 'lista' });
     montar();
-    expect(screen.queryByText('QFaith está bloqueado')).toBeNull();
-    expect(screen.queryByText('Bienvenido a QFaith')).toBeNull();
+    expect(screen.queryByText('Agenda de Líder está bloqueada')).toBeNull();
+    expect(screen.queryByText('Bienvenido a Agenda de Líder')).toBeNull();
   });
 });
 

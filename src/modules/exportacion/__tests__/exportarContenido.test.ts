@@ -290,7 +290,7 @@ describe('lo que nunca puede salir', () => {
     // cualquier copia de seguridad automática (invariante 2).
     const nombre = nombreDeArchivo('2026-08-04T10:00:00.000Z');
 
-    expect(nombre).toBe('qfaith-2026-08-04.json');
+    expect(nombre).toBe('agenda-de-lider-2026-08-04.json');
     expect(nombre).not.toContain(USUARIO);
   });
 });
@@ -423,7 +423,7 @@ describe('forma del archivo', () => {
     expect(await exportar()).toMatchObject({
       version: 1,
       generadaEn: '2026-08-04T10:00:00.000Z',
-      aplicacion: 'QFaith 1.0.0',
+      aplicacion: 'Agenda de Líder 1.0.0',
     });
   });
 });

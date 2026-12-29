@@ -16,24 +16,24 @@ const sufijoPorEntorno: Record<Entorno, string> = {
 };
 
 const identificadorPorEntorno: Record<Entorno, string> = {
-  development: 'com.qchainq.qfaith.dev',
-  test: 'com.qchainq.qfaith.test',
-  staging: 'com.qchainq.qfaith.staging',
-  production: 'com.qchainq.qfaith',
+  development: 'com.qchainq.agendadelider.dev',
+  test: 'com.qchainq.agendadelider.test',
+  staging: 'com.qchainq.agendadelider.staging',
+  production: 'com.qchainq.agendadelider',
 };
 
 // Lo que dice iOS al pedir cada permiso. Lo enseña el sistema, así que no puede
 // salir de los textos de la aplicación.
 const PERMISOS = {
   es: {
-    NSFaceIDUsageDescription: 'QFaith usa Face ID para desbloquear tu contenido privado.',
-    NSPhotoLibraryUsageDescription: 'QFaith guarda, cifradas, las fotos que elijas.',
-    NSCameraUsageDescription: 'QFaith guarda, cifradas, las fotos que hagas desde aquí.',
+    NSFaceIDUsageDescription: 'Agenda de Líder usa Face ID para desbloquear tu contenido privado.',
+    NSPhotoLibraryUsageDescription: 'Agenda de Líder guarda, cifradas, las fotos que elijas.',
+    NSCameraUsageDescription: 'Agenda de Líder guarda, cifradas, las fotos que hagas desde aquí.',
   },
   en: {
-    NSFaceIDUsageDescription: 'QFaith uses Face ID to unlock your private content.',
-    NSPhotoLibraryUsageDescription: 'QFaith encrypts and keeps the photos you choose.',
-    NSCameraUsageDescription: 'QFaith encrypts and keeps the photos you take here.',
+    NSFaceIDUsageDescription: 'Agenda de Líder uses Face ID to unlock your private content.',
+    NSPhotoLibraryUsageDescription: 'Agenda de Líder encrypts and keeps the photos you choose.',
+    NSCameraUsageDescription: 'Agenda de Líder encrypts and keeps the photos you take here.',
   },
 };
 
@@ -48,8 +48,8 @@ const MERRIWEATHER_NEGRITA = `${FUENTES}/merriweather/700Bold/Merriweather_700Bo
 // archivo no sabe escribir. Todo lo demás se decide aquí.
 const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: `QFaith${sufijoPorEntorno[entorno]}`,
-  slug: 'qfaith',
+  name: `Agenda de Líder${sufijoPorEntorno[entorno]}`,
+  slug: 'agenda-de-lider',
   version: '0.1.0',
   // iOS y Android, y nada más. Declararlo no es un formalismo: sin esto,
   // `expo export --platform all` intenta empaquetar también para web y falla
@@ -66,7 +66,7 @@ const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
   // recorta el margen de arriba, que es lo escaso al girar, y mantiene el de
   // los lados—, así que esto no abre un caso sin cubrir: lo activa.
   orientation: 'default',
-  scheme: 'qfaith',
+  scheme: 'agendadelider',
   userInterfaceStyle: 'automatic',
   ios: {
     supportsTablet: true,

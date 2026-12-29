@@ -119,7 +119,7 @@ describe('escribirnos', () => {
     await pulsar(contacto.motivos.error);
     const { asunto, cuerpo = '' } = elCorreo();
     expect(asunto).toBe(contacto.asuntos.error);
-    expect(cuerpo).toMatch(/¿Qué ha pasado\?\n\n\nQFaith 1\.2\.3 · iOS \S+$/);
+    expect(cuerpo).toMatch(/¿Qué ha pasado\?\n\n\nAgenda de Líder 1\.2\.3 · iOS \S+$/);
     expect(cuerpo).not.toMatch(/@|usuario/);
   });
 

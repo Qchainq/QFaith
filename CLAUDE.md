@@ -3,6 +3,11 @@
 Compañero espiritual cristiano para iOS y Android. Privado por diseño: la
 empresa no puede leer el contenido espiritual del usuario.
 
+**El nombre público es «Agenda de Líder».** Es el que va en todo lo que ve una
+persona. «QFaith» queda como nombre interno del proyecto (repositorio, skills,
+especificación). Los identificadores `qfaith…` del cifrado, la base local y el
+almacén seguro **no se cambian**: dejarían sin abrir lo ya guardado.
+
 **Idioma del proyecto:** español. Código, commits, docs y comentarios en
 español; identificadores en inglés cuando sea la convención del ecosistema.
 
