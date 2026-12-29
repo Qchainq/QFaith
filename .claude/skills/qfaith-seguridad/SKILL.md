@@ -73,6 +73,10 @@ almacena `encrypted_payload` y nunca lo interpreta.
 
 Face ID · Touch ID · huella · PIN.
 
+**Sin nada de eso en el teléfono, no hay bloqueo por inactividad ni al abrir:** no habría
+qué pedir, y la aplicación se cerraría y se abriría sola. Se comprueba cada vez que se
+vuelve a ella (`sePuedePedirIdentificarse`), y si el teléfono no contesta, se bloquea.
+
 **La biometría solo desbloquea la clave local.** No es un mecanismo de
 autenticación contra el servidor y nunca sustituye al cifrado.
 

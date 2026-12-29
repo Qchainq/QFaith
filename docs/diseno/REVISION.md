@@ -149,7 +149,7 @@ las láminas: ya estaban, o los trajo el propio cambio. Todos están corregidos.
 | Qué pasaba | Cómo queda |
 | --- | --- |
 | Con el teléfono en 12 horas se leía «5:00 p. m.», pero al cambiarla había que escribir «17:00». Quien pusiera «5:30» pensando en la tarde la guardaba de madrugada | Se escribe «5:30» y al lado se elige «a. m.» o «p. m.» |
-| «Lo siguiente», Inicio y el plazo para borrar la cuenta ponían la hora en 24 aunque el teléfono la tuviera en 12 | Como la tenga el teléfono, en todas partes |
+| «Lo siguiente», Inicio, el horario de silencio y la pregunta de qué ajuste se queda ponían la hora en 24 aunque el teléfono la tuviera en 12 | Como la tenga el teléfono, en todas partes |
 | Al borrar una petición o un apunte a medio editar, su borrador se quedaba guardado | Se va con ellos |
 | La traducción de la Biblia cambiaba sola al descargar otra | Solo cambia si se elige |
 | Un pasaje escrito en el otro idioma («John 3:16» con la app en español) daba error | Se entienden los dos |
@@ -176,6 +176,17 @@ las láminas: ya estaban, o los trajo el propio cambio. Todos están corregidos.
 | La ficha «Más» del corazón salía en oscuro, como si estuviera elegida | En azul, como lo que hace algo |
 | En «Hablar con alguien», el icono del botón quedaba lejos de su texto | Juntos |
 | Las notas de la Biblia eran demasiado bajas para el dedo | 44 puntos, como todo |
+
+### Solo en Android
+
+Salieron al abrirla en un Android simulado: en el navegador no se ven.
+
+| Qué pasaba | Cómo queda |
+| --- | --- |
+| Un fogonazo casi blanco entre «Cargando…» e Inicio | Detrás de las pantallas está el fondo del tema |
+| A los montes de Inicio, de Planes y de la bienvenida les faltaba un píxel por la derecha, y asomaba el cielo | Llegan hasta el borde |
+| En Android 11, la hora y los iconos de arriba se quedaban siempre del mismo color: blancos sobre claro o negros sobre oscuro, según el arranque | Cambian con cada pantalla (`modules/barra-de-arriba`) |
+| En un teléfono sin PIN ni huella, la app se cerraba al minuto y se abría sola, en mitad de lo que se estuviera leyendo | No se cierra: no hay nada que pedir, y no protegía. Con PIN se bloquea igual que antes |
 
 ### Con la letra del teléfono grande
 

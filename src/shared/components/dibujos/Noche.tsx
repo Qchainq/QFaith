@@ -101,7 +101,8 @@ export function Noche({ lunaCubierta = false }: { readonly lunaCubierta?: boolea
         />
       </Svg>
       <Svg
-        width={width}
+        // De lado a lado lo mide el sistema: con una cifra, a algunos Android les falta un píxel.
+        width="100%"
         height={ALTO_DE_LOMAS}
         viewBox={`0 0 ${ANCHO} ${ALTO_DE_LOMAS}`}
         preserveAspectRatio="none"
@@ -115,4 +116,4 @@ export function Noche({ lunaCubierta = false }: { readonly lunaCubierta?: boolea
   );
 }
 
-const styles = StyleSheet.create({ abajo: { position: 'absolute', left: 0, bottom: 0 } });
+const styles = StyleSheet.create({ abajo: { position: 'absolute', left: 0, right: 0, bottom: 0 } });

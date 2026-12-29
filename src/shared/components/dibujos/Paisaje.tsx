@@ -222,11 +222,12 @@ export function Paisaje({ sol, cubierto = false }: PropsPaisaje) {
 
       {/* Los montes se estiran a lo ancho. El camino y los árboles, no: se deformarían. */}
       <Svg
-        width={width}
+        // De lado a lado lo mide el sistema: con una cifra, a algunos Android les falta un píxel.
+        width="100%"
         height={altoDeMontes + en(10)}
         viewBox={`0 -10 ${ANCHO} ${ALTO + 10}`}
         preserveAspectRatio="none"
-        style={styles.abajo}
+        style={[styles.abajo, styles.deLadoALado]}
       >
         {MONTES.map((d, i) => (
           <Path key={d.slice(0, 8)} d={d} fill={montes[i] ?? montes[3]} />
@@ -255,4 +256,5 @@ export function Paisaje({ sol, cubierto = false }: PropsPaisaje) {
 const styles = StyleSheet.create({
   arriba: { position: 'absolute', top: 0, left: 0, right: 0 },
   abajo: { position: 'absolute', left: 0, bottom: 0 },
+  deLadoALado: { right: 0 },
 });

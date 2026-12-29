@@ -26,6 +26,7 @@ import { AppState, BackHandler, StyleSheet, View } from 'react-native';
 import { useAjustes } from '@modules/perfil/hooks/usePerfil';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { ProveedorALaVista } from '@shared/navigation/atras';
+import { sePuedePedirIdentificarse } from '@shared/services/keys/almacenSeguro';
 import { registrarActividad, ultimaActividadMs } from '@shared/services/seguridad/actividad';
 import {
   AJUSTES_BLOQUEO_POR_DEFECTO,
@@ -80,6 +81,32 @@ function usePlazoDeBloqueo(usuarioId: string): number {
   return segundosElegidos ?? segundosLocales;
 }
 
+/**
+ * Si el teléfono tiene con qué identificarse. Se vuelve a mirar cada vez que se regresa a la
+ * aplicación: en medio ha podido ponerse un PIN, y entonces el plazo que ya hubiera pasado
+ * cuenta y se bloquea en el acto.
+ */
+function useSePuedePedir(): boolean {
+  const [sePuede, setSePuede] = useState(true);
+  useEffect(() => {
+    let vigente = true;
+    const mirar = (): void => {
+      void sePuedePedirIdentificarse().then((respuesta) => {
+        if (vigente) setSePuede(respuesta);
+      });
+    };
+    mirar();
+    const suscripcion = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') mirar();
+    });
+    return () => {
+      vigente = false;
+      suscripcion.remove();
+    };
+  }, []);
+  return sePuede;
+}
+
 export function VigilanteBloqueo({
   usuarioId,
   bloqueada,
@@ -87,7 +114,9 @@ export function VigilanteBloqueo({
   children,
 }: PropsVigilanteBloqueo) {
   const { t } = useTranslation();
-  const segundosDeEspera = usePlazoDeBloqueo(usuarioId);
+  const plazo = usePlazoDeBloqueo(usuarioId);
+  // Sin nada que pedir, `0`: no se bloquea por inactividad.
+  const segundosDeEspera = useSePuedePedir() ? plazo : 0;
   const [tapado, setTapado] = useState(false);
 
   // Abrir la sesión es usarla. Va antes que el temporizador: si no, tras

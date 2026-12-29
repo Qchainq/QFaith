@@ -16,6 +16,12 @@ import type { AvisosDelFormulario } from '../components/SeccionRecordatorio';
 import { comoSeEscribe } from '../models/aviso';
 import { pedidoDeOracion } from '../use-cases/recordatoriosConAviso';
 
+let mockDeDoce = false;
+jest.mock('expo-localization', () => ({
+  getLocales: () => [{ languageCode: 'es', languageTag: 'es-CO' }],
+  getCalendars: () => [{ uses24hourClock: !mockDeDoce }],
+}));
+
 const situacionDe = jest.fn();
 const AVISOS: AvisosDelFormulario = {
   situacionDe,
@@ -45,6 +51,7 @@ const pulsar = (name: string): void => void fireEvent.press(screen.getByRole('bu
 afterEach(() => act(() => usarIdioma('es')));
 
 beforeEach(() => {
+  mockDeDoce = false;
   situacionDe.mockReset();
   situacionDe.mockReturnValue(null);
 });
@@ -94,4 +101,17 @@ it('en inglés los días también', async () => {
   pulsar(`${en.recordatorio.cuando.titulo}: ${en.recordatorio.cuando.algunosDias}`);
   pulsar(`${en.recordatorio.queDias}: Sunday`);
   expect(screen.getByText(/Every Sunday, 08:00/)).toBeTruthy();
+});
+
+it('las horas de silencio van como las tenga puestas el teléfono', () => {
+  situacionDe.mockReturnValue('silencio');
+  const { unmount } = renderizar(<Seccion />);
+  encender('Recordármelo');
+  expect(screen.getByText(/de 22:00 a 07:00\./)).toBeTruthy();
+  unmount();
+
+  mockDeDoce = true;
+  renderizar(<Seccion />);
+  encender('Recordármelo');
+  expect(screen.getByText(/de 10:00\sp\.\sm\. a 7:00\sa\.\sm\./)).toBeTruthy();
 });

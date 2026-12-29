@@ -1,19 +1,17 @@
 // Componente raíz. Solo monta proveedores: no contiene lógica de negocio ni
 // consulta datos.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { NavigationBar } from 'expo-navigation-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { inicializarI18n } from '@shared/i18n';
-import { elMarco, useEstadoMarco } from '@shared/state/estadoMarco';
 import { ProveedorTema, useTema } from '@shared/theme/ProveedorTema';
 
 import { Arranque } from './Arranque';
+import { BarrasDelSistema } from './BarrasDelSistema';
 
 const i18n = inicializarI18n();
 
@@ -40,21 +38,15 @@ function crearClienteConsultas(): QueryClient {
 }
 
 /**
- * La hora de arriba y los botones de Android de abajo, legibles sobre lo que tengan debajo.
- *
- * Lo decide la pantalla que se ve: sobre una cabecera azul van en blanco, y sobre una
- * dorada, en negro. Mientras no hay ninguna, el tema elegido.
+ * Lo que hay detrás de todas las pantallas. Entre una que se quita y otra que todavía no
+ * está dibujada se ve esto, y sin color sería la ventana de Android: un fogonazo blanco.
  */
-function BarrasDelSistema() {
-  const marco = useEstadoMarco(elMarco);
-  // En las dos es el color de lo que se dibuja, no el del fondo. Los tipos de
-  // `expo-navigation-bar` dicen lo contrario; su código, esto.
-  const delTema = useTema().esOscuro ? 'light' : 'dark';
+function Fondo({ children }: { readonly children: ReactNode }) {
+  const { colores } = useTema();
   return (
-    <>
-      <StatusBar style={marco?.arriba ?? delTema} />
-      <NavigationBar style={marco?.abajo ?? delTema} />
-    </>
+    <View style={{ flex: 1, backgroundColor: colores.fondo }} onLayout={() => SplashScreen.hide()}>
+      {children}
+    </View>
   );
 }
 
@@ -67,9 +59,9 @@ export default function App() {
         <QueryClientProvider client={clienteConsultas}>
           <ProveedorTema>
             <BarrasDelSistema />
-            <View style={{ flex: 1 }} onLayout={() => SplashScreen.hide()}>
+            <Fondo>
               <Arranque />
-            </View>
+            </Fondo>
           </ProveedorTema>
         </QueryClientProvider>
       </I18nextProvider>

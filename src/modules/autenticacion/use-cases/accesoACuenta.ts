@@ -73,6 +73,7 @@ import { dispositivoRetirado } from '@shared/services/supabase/preguntasSinSesio
 import { crearRepositorioPerfil } from '@shared/services/supabase/repositorioPerfil';
 import { crearClienteRest, type ClienteRest } from '@shared/services/supabase/rest';
 import { leerAjustesBloqueo } from '@shared/services/seguridad/ajustesBloqueo';
+import { sePuedePedirIdentificarse } from '@shared/services/keys/almacenSeguro';
 import { pideIdentificarseAlAbrir } from '@shared/services/seguridad/bloqueoAutomatico';
 import type { UsuarioSesion } from '@shared/state/estadoSesion';
 
@@ -477,7 +478,11 @@ export async function reanudarSesion({
   const local = await leerCuentaLocal();
   if (local !== null) {
     const { usuario, dispositivoId, sobres } = local;
-    if (!identificado && pideIdentificarseAlAbrir(await leerAjustesBloqueo(usuario.id))) {
+    if (
+      !identificado &&
+      pideIdentificarseAlAbrir(await leerAjustesBloqueo(usuario.id)) &&
+      (await sePuedePedirIdentificarse())
+    ) {
       return { tipo: 'bloqueada', usuario };
     }
     if (await desbloquear(usuario.id, sobres)) {

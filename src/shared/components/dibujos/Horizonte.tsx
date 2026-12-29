@@ -112,7 +112,8 @@ export function Horizonte({ hora, desde, montes = ALTO_DE_MONTES }: PropsHorizon
         )}
       </Svg>
       <Svg
-        width={width}
+        // De lado a lado lo mide el sistema: con una cifra, a algunos Android les falta un píxel.
+        width="100%"
         height={montes}
         viewBox={`0 0 ${ANCHO} ${ALTO_DE_MONTES}`}
         preserveAspectRatio="none"
@@ -127,5 +128,5 @@ export function Horizonte({ hora, desde, montes = ALTO_DE_MONTES }: PropsHorizon
 }
 
 const styles = StyleSheet.create({
-  abajo: { position: 'absolute', left: 0, bottom: 0 },
+  abajo: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });

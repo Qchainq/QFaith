@@ -2,14 +2,20 @@
 // saldría en negro sobre negro, y los botones de Android, en blanco sobre blanco.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as SplashScreen from 'expo-splash-screen';
-import { View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { useEstadoApariencia } from '@shared/state/estadoApariencia';
+import { coloresClaro, coloresOscuro } from '@shared/theme/tokens';
 
 import App from '../App';
 
 const mockBarra = jest.fn();
 const mockBotones = jest.fn();
+const mockAndroid11 = jest.fn(async (_oscura: boolean) => undefined);
+jest.mock('expo', () => ({
+  requireOptionalNativeModule: (nombre: string) =>
+    nombre === 'BarraDeArriba' ? { ponerOscura: mockAndroid11 } : null,
+}));
 jest.mock('../Arranque', () => ({ Arranque: () => null }));
 // Se pide al cargar el archivo, antes de cualquier prueba: hay que apuntarlo aparte.
 jest.mock('expo-splash-screen', () => {
@@ -47,6 +53,25 @@ it('se leen sobre claro y sobre oscuro', () => {
   expect(mockBotones).toHaveBeenLastCalledWith('light');
 });
 
+// Android 11 deja de atender a `StatusBar` en cuanto se toca la barra de abajo.
+it('en Android 11, y solo ahí, la de arriba se pide también por la otra vía', () => {
+  const enVersion = (version: number) => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    jest.spyOn(Platform, 'Version', 'get').mockReturnValue(version as never);
+  };
+  enVersion(31);
+  render(<App />).unmount();
+  expect(mockAndroid11).not.toHaveBeenCalled();
+
+  enVersion(30);
+  render(<App />);
+  act(() => useEstadoApariencia.getState().elegirTema('light'));
+  expect(mockAndroid11).toHaveBeenLastCalledWith(true);
+  act(() => useEstadoApariencia.getState().elegirTema('dark'));
+  expect(mockAndroid11).toHaveBeenLastCalledWith(false);
+  jest.restoreAllMocks();
+});
+
 // Si se retira antes, se ve la ventana vacía; si no se retira, no se ve nada más.
 it('la imagen de arranque espera a la primera pantalla, y entonces se retira', () => {
   expect(jest.requireMock('expo-splash-screen').imagen.espera).toBe(true);
@@ -54,4 +79,15 @@ it('la imagen de arranque espera a la primera pantalla, y entonces se retira', (
   expect(SplashScreen.hide).not.toHaveBeenCalled();
   fireEvent(screen.UNSAFE_getByType(View), 'layout');
   expect(SplashScreen.hide).toHaveBeenCalledTimes(1);
+});
+
+// Entre una pantalla y la siguiente se ve lo de detrás: sin color, un fogonazo blanco.
+it('detrás de las pantallas está el fondo del tema, claro u oscuro', () => {
+  render(<App />);
+  const fondo = (): unknown =>
+    StyleSheet.flatten(screen.UNSAFE_getByType(View).props.style).backgroundColor;
+  act(() => useEstadoApariencia.getState().elegirTema('light'));
+  expect(fondo()).toBe(coloresClaro.fondo);
+  act(() => useEstadoApariencia.getState().elegirTema('dark'));
+  expect(fondo()).toBe(coloresOscuro.fondo);
 });

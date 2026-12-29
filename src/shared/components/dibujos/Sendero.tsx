@@ -88,7 +88,8 @@ export function Sendero({ ancho }: { readonly ancho: number }) {
         <Circle cx={en(352)} cy={18.5} r={18.2} fill={escena.sol} />
       </Svg>
       <Svg
-        width={ancho}
+        // De lado a lado lo mide el sistema: con una cifra, a algunos Android les falta un píxel.
+        width="100%"
         height={ALTO - LOMAS}
         viewBox={`0 0 ${ANCHO} ${ALTO - LOMAS}`}
         preserveAspectRatio="none"

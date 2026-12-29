@@ -66,7 +66,11 @@ src/
     i18n/         # español e inglés
     constants/    # configuración
     testing/      # utilidades de prueba y medición; nunca código de producto
+modules/          # código nativo propio (Expo lo enlaza solo). No son los de negocio
 ```
+
+Escribir código nativo es el último recurso: solo cuando ni Expo ni una biblioteca mantenida
+lo resuelven, y con el porqué escrito en el propio archivo.
 
 Un módulo se divide en `models/`, `repositories/`, `use-cases/`, `hooks/`
 (React Query), `screens/` y `__tests__/`. Crea solo las que necesite.

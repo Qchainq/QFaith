@@ -123,6 +123,16 @@ describe('al abrir la aplicación', () => {
     expect(screen.queryByTestId('contenido-privado', { includeHiddenElements: true })).toBeNull();
   });
 
+  it('en un teléfono sin PIN ni huella no hay nada que pedir: entra directo', async () => {
+    jest
+      .mocked(AutenticacionLocal.getEnrolledLevelAsync)
+      .mockResolvedValueOnce(AutenticacionLocal.SecurityLevel.NONE);
+    renderizar(<Arranque />);
+
+    expect(await enInicio()).toBeTruthy();
+    expect(autenticar).not.toHaveBeenCalled();
+  });
+
   it('entra al identificarse', async () => {
     renderizar(<Arranque />);
     await screen.findByText(seguridad.bloqueado);

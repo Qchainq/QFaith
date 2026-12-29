@@ -3,6 +3,7 @@
 // El reloj y el estado de la aplicación se mueven a mano: son justo las dos
 // cosas que en un teléfono fallan sin que nadie se entere.
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import * as AutenticacionLocal from 'expo-local-authentication';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { AppState, StyleSheet, Text, type AppStateStatus } from 'react-native';
 
@@ -242,5 +243,40 @@ describe('el botón «atrás» de Android', () => {
     await atras.pulsar();
     expect(alVolver).toHaveBeenCalledTimes(1);
     expect(atras.salirDeLaAplicacion).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Sin PIN, rostro ni huella no hay nada que pedir: se cerraría y se abriría sola en mitad de
+// una lectura.
+describe('en un teléfono sin ningún bloqueo', () => {
+  const nivel = jest.mocked(AutenticacionLocal.getEnrolledLevelAsync);
+  const { NONE, SECRET } = AutenticacionLocal.SecurityLevel;
+  afterEach(() => nivel.mockResolvedValue(3 as never));
+
+  it('no se bloquea', async () => {
+    nivel.mockResolvedValue(NONE);
+    const { alBloquear } = montar();
+    await pasan(0);
+    await pasan(600);
+    expect(alBloquear).not.toHaveBeenCalled();
+  });
+
+  it('si al volver ya tiene PIN, cuenta el rato que haya pasado', async () => {
+    nivel.mockResolvedValue(NONE);
+    const { alBloquear } = montar();
+    await pasan(0);
+    await pasan(600);
+    cambiarA('background');
+    nivel.mockResolvedValue(SECRET);
+    cambiarA('active');
+    await pasan(0);
+    expect(alBloquear).toHaveBeenCalledTimes(1);
+  });
+
+  it('si el teléfono no contesta, se bloquea igual', async () => {
+    nivel.mockRejectedValue(new Error('no contesta'));
+    const { alBloquear } = montar();
+    await pasan(60);
+    expect(alBloquear).toHaveBeenCalledTimes(1);
   });
 });

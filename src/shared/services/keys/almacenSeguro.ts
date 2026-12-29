@@ -53,6 +53,23 @@ export async function conQueSeIdentifica(): Promise<{
   return { rostro: tipos.includes(FACIAL_RECOGNITION), huella: tipos.includes(FINGERPRINT) };
 }
 
+const tieneBloqueo = async (): Promise<boolean> =>
+  (await AutenticacionLocal.getEnrolledLevelAsync()) !== AutenticacionLocal.SecurityLevel.NONE;
+
+/**
+ * Si este teléfono tiene algo con lo que identificarse: rostro, huella, PIN o patrón.
+ *
+ * Bloquear sin nada de eso no protege: la aplicación se cerraría y se volvería a abrir sola,
+ * en mitad de lo que se estuviera leyendo. Ante la duda se responde que sí, y se pide.
+ */
+export async function sePuedePedirIdentificarse(): Promise<boolean> {
+  try {
+    return await tieneBloqueo();
+  } catch {
+    return true;
+  }
+}
+
 /**
  * Pide confirmar quién está delante: huella, rostro o, si no hay, el PIN.
  *
@@ -65,8 +82,7 @@ export async function conQueSeIdentifica(): Promise<{
  * ella, los dos se abrían sin pedir nada.
  */
 export async function pedirDesbloqueoBiometrico(motivo: string): Promise<boolean> {
-  const nivel = await AutenticacionLocal.getEnrolledLevelAsync();
-  if (nivel === AutenticacionLocal.SecurityLevel.NONE) {
+  if (!(await tieneBloqueo())) {
     // El teléfono no tiene ningún bloqueo, ni siquiera PIN: no hay nada que
     // pedir, y negar el paso dejaría a la persona fuera de lo suyo para
     // siempre. La pantalla de ajustes avisa de este caso.

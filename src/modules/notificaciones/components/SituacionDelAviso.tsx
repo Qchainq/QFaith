@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Boton } from '@shared/components/Boton';
 import { Texto } from '@shared/components/Texto';
+import { useHoraLegible } from '@shared/i18n/useHoraLegible';
 
 import type { SituacionDeAviso } from '../hooks/useRecordatorios';
 import type { AvisosDelFormulario } from './SeccionRecordatorio';
@@ -14,13 +15,17 @@ export interface PropsSituacionDelAviso {
 
 export function SituacionDelAviso({ situacion, avisos }: PropsSituacionDelAviso) {
   const { t } = useTranslation();
+  const hora = useHoraLegible();
   return (
     <>
       {situacion === null ? null : (
         <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
           {situacion === 'limite'
             ? t('recordatorio.situacion.limite', { count: avisos.maximo })
-            : t(`recordatorio.situacion.${situacion}`, { ...avisos.silencio })}
+            : t(`recordatorio.situacion.${situacion}`, {
+                desde: hora(avisos.silencio.desde),
+                hasta: hora(avisos.silencio.hasta),
+              })}
         </Texto>
       )}
 
