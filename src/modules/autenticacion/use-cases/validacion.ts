@@ -111,7 +111,8 @@ export interface Fuerza {
 
 /**
  * Lo que costaría adivinarla. La que no vale se queda en un tramo; de las que valen, lo que
- * cuenta es el largo, que es lo que de verdad encarece probarlas todas.
+ * cuenta es el largo, que es lo que de verdad encarece probarlas todas. Repetir lo mismo la
+ * alarga sin encarecerla, así que además tiene que llevar letras distintas.
  */
 export function fuerzaDeContrasena(contrasena: string, correo: string): Fuerza {
   const falta = revisarContrasenaNueva(contrasena, correo);
@@ -120,8 +121,8 @@ export function fuerzaDeContrasena(contrasena: string, correo: string): Fuerza {
   const enMinusculas = contrasena.toLowerCase();
   const cuentan = sinSeguidas(enMinusculas);
   const distintas = new Set(enMinusculas).size;
-  if (cuentan >= 18 && distintas >= 8) return { tramos: 4, nombre: 'muySegura' };
-  if (cuentan >= 14 && distintas >= 7) return { tramos: 3, nombre: 'segura' };
+  if (cuentan >= 18 && distintas >= 10) return { tramos: 4, nombre: 'muySegura' };
+  if (cuentan >= 14 && distintas >= 8) return { tramos: 3, nombre: 'segura' };
   return { tramos: 2, nombre: 'vale' };
 }
 

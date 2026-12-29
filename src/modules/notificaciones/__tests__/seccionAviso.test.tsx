@@ -93,5 +93,5 @@ it('en inglés los días también', async () => {
   encender('Remind me');
   pulsar(`${en.recordatorio.cuando.titulo}: ${en.recordatorio.cuando.algunosDias}`);
   pulsar(`${en.recordatorio.queDias}: Sunday`);
-  expect(screen.getByText(/every Sunday at 08:00/)).toBeTruthy();
+  expect(screen.getByText(/Every Sunday, 08:00/)).toBeTruthy();
 });
