@@ -11,6 +11,7 @@ import { Interruptor } from '@shared/components/Interruptor';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
+import { useHoraLegible } from '@shared/i18n/useHoraLegible';
 import type { Repeticion } from '@shared/services/notificaciones/programacion';
 import type { RecordatorioPedido } from '@shared/services/notificaciones/servicioNotificaciones';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -59,7 +60,10 @@ export function SeccionRecordatorio({
   const tema = useTema();
   const legible = useFechaLegible();
 
-  const cuandoSuena = ({ hora: aLas, repeticion }: NonNullable<typeof cuando>): string => {
+  const escribirHora = useHoraLegible();
+
+  const cuandoSuena = ({ hora: enElDia, repeticion }: NonNullable<typeof cuando>): string => {
+    const aLas = escribirHora(enElDia);
     switch (repeticion.tipo) {
       case 'diaria':
         return t('recordatorio.diaria', { hora: aLas });
@@ -82,6 +86,7 @@ export function SeccionRecordatorio({
         <Interruptor
           icono="notificaciones"
           etiqueta={t('recordatorio.titulo')}
+          {...(activo && suena && cuando !== null ? { detalle: cuandoSuena(cuando) } : {})}
           valor={activo}
           alCambiar={alCambiarActivo}
         />
@@ -97,12 +102,6 @@ export function SeccionRecordatorio({
               keyboardType="numbers-and-punctuation"
               maxLength={5}
             />
-
-            {suena && cuando !== null ? (
-              <Texto nivel="nota" tono="secundario">
-                {cuandoSuena(cuando)}
-              </Texto>
-            ) : null}
 
             <SituacionDelAviso situacion={situacion} avisos={avisos} />
 

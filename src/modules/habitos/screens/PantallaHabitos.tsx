@@ -8,19 +8,17 @@ import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
-import { Emblema } from '@shared/components/Emblema';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { Pulsable } from '@shared/components/Pulsable';
-import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import type { Sitio } from '@shared/components/sitio';
 import { claveDeMotivo } from '@shared/services/notificaciones/aperturaDeNotificacion';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import type { Habito } from '../models/habito';
+import { TarjetaDeHabito } from '../components/TarjetaDeHabito';
+import { fechaDeHoy, type Habito } from '../models/habito';
 import type { ResumenHabito } from '../use-cases/gestionHabitos';
 
 export interface PropsPantallaHabitos {
@@ -36,6 +34,8 @@ export interface PropsPantallaHabitos {
   /** Por dónde se iba en la lista. */
   readonly sitio?: Sitio;
   readonly alCrear: () => void;
+  /** Día a día, con lo demás que toca: el calendario de todos a la vez. */
+  readonly alVerAgenda?: (() => void) | undefined;
   readonly alAbrir: (habito: Habito) => void;
   readonly alAlternarHoy: (habitoId: string) => void;
   readonly alReintentar?: () => void;
@@ -51,6 +51,7 @@ export function PantallaHabitos({
   fallo = null,
   sitio,
   alCrear,
+  alVerAgenda,
   alAbrir,
   alAlternarHoy,
   alReintentar,
@@ -70,12 +71,19 @@ export function PantallaHabitos({
     );
   }
 
+  const hoy = fechaDeHoy();
+  const veces = habitos.reduce((suma, { id }) => suma + (resumenes[id]?.ultimos.length ?? 0), 0);
+
   return (
     <PantallaBase
       titulo={t('habitos.titulo')}
       descripcion={t('habitos.descripcion')}
       fallo={fallo}
-      botones={[{ etiqueta: t('habitos.nuevo'), icono: 'anadir', alPulsar: alCrear }]}
+      botones={
+        alVerAgenda === undefined
+          ? []
+          : [{ etiqueta: t('habitos.verAgenda'), icono: 'calendario', alPulsar: alVerAgenda }]
+      }
     >
       <Lista
         data={habitos}
@@ -92,52 +100,31 @@ export function PantallaHabitos({
           ) : null
         }
         ListEmptyComponent={
-          <EstadoVacio icono="habitos" tinte="oliva" mensaje={t('habitos.sinHabitos')} />
+          <EstadoVacio icono="habitos" tinte="oliva" mensaje={t('habitos.sinHabitos')}>
+            <Boton icono="anadir" etiqueta={t('habitos.nuevo')} onPress={alCrear} />
+          </EstadoVacio>
         }
-        renderItem={({ item }) => {
-          const resumen = resumenes[item.id];
-          const hecho = resumen?.cumplidoHoy === true;
-          return (
-            <Superficie separacion="md">
-              <Pulsable
-                accessibilityLabel={item.titulo}
-                onPress={() => alAbrir(item)}
-                estiloInterior={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: tema.espaciado.md,
-                }}
-              >
-                <Emblema icono="habitos" tinte={hecho ? 'oliva' : 'neutro'} />
-                <View style={{ flex: 1 }}>
-                  <Texto nivel="subtitulo">{item.titulo}</Texto>
-                  <Texto nivel="nota" tono="secundario">
-                    {item.activo
-                      ? t(`habitos.frecuencias.${item.frecuencia}`)
-                      : `${t(`habitos.frecuencias.${item.frecuencia}`)} · ${t('habitos.pausado')}`}
-                  </Texto>
-                  {/* Sin ninguno todavía no se cuenta: «0 días» es un reproche
-                      con forma de dato. */}
-                  {resumen === undefined || resumen.cumplidos === 0 ? null : (
-                    <Texto nivel="nota" tono="tenue">
-                      {t('habitos.resumen', {
-                        count: resumen.cumplidos,
-                        ventana: resumen.ventana,
-                      })}
-                    </Texto>
-                  )}
-                </View>
-              </Pulsable>
-
-              <Boton
-                variante="secundario"
-                {...(hecho ? { icono: 'hecho' as const } : {})}
-                etiqueta={hecho ? t('habitos.hechoHoy') : t('habitos.marcarHoy')}
-                onPress={() => alAlternarHoy(item.id)}
-              />
-            </Superficie>
-          );
-        }}
+        renderItem={({ item }) => (
+          <TarjetaDeHabito
+            habito={item}
+            resumen={resumenes[item.id]}
+            hoy={hoy}
+            alAbrir={() => alAbrir(item)}
+            alAlternarHoy={() => alAlternarHoy(item.id)}
+          />
+        )}
+        ListFooterComponent={
+          // Entre todos, y solo si hay algo que contar.
+          veces === 0 ? null : (
+            <Texto
+              nivel="etiqueta"
+              tono="acento"
+              style={{ textAlign: 'center', marginTop: tema.espaciado.ml }}
+            >
+              {t('habitos.enSieteDias', { count: veces })}
+            </Texto>
+          )
+        }
       />
     </PantallaBase>
   );

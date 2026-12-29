@@ -5,6 +5,7 @@ import { useWindowDimensions, View } from 'react-native';
 
 import { ALTO_OLA, Ola, Orbita } from '@shared/components/dibujos/adornos';
 import { Icono } from '@shared/components/Icono';
+import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
 import { SobreLaCabecera, useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
@@ -12,9 +13,20 @@ import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 /** Lo que se separa del borde de arriba, por debajo de la hora del teléfono. */
 export const AIRE_ARRIBA = 7;
 
+/** Lo que escribe una persona puede no caber en dos líneas de las grandes. */
+const TITULO_LARGO = 44;
+
+export interface AlPulsarTitulo {
+  /** Qué hace. Ya traducido por quien llama. */
+  readonly pista: string;
+  readonly abierto: boolean;
+  readonly alPulsar: () => void;
+}
+
 export interface PropsCabecera {
   /** `null` si en su lugar va algo en la fila de los botones. */
   readonly titulo: string | null;
+  readonly alPulsarTitulo?: AlPulsarTitulo | undefined;
   readonly descripcion?: string | undefined;
   /** La descripción dice quién puede leer lo que hay aquí. */
   readonly conCandado?: boolean;
@@ -55,6 +67,7 @@ export function Cabecera(props: PropsCabecera) {
 
 function Dentro({
   titulo,
+  alPulsarTitulo,
   descripcion,
   conCandado = false,
   fila,
@@ -76,10 +89,10 @@ function Dentro({
   const deVerdad = useRef(false);
   const cabeElArco = ancho !== null && lateral + ancho < width - 116;
 
-  const elTitulo =
+  const escrito =
     titulo === null ? null : (
       <Texto
-        nivel={compacta ? 'tituloSecundario' : 'tituloPrincipal'}
+        nivel={compacta || titulo.length > TITULO_LARGO ? 'tituloSecundario' : 'tituloPrincipal'}
         serif
         accessibilityRole="header"
         onTextLayout={({ nativeEvent: { lines } }) => {
@@ -94,6 +107,26 @@ function Dentro({
       >
         {titulo}
       </Texto>
+    );
+  const elTitulo =
+    alPulsarTitulo === undefined ? (
+      escrito
+    ) : (
+      <Pulsable
+        onPress={alPulsarTitulo.alPulsar}
+        accessibilityLabel={titulo ?? ''}
+        accessibilityHint={alPulsarTitulo.pista}
+        accessibilityLiveRegion="polite"
+        estilo={{ alignSelf: 'flex-start' }}
+        estiloInterior={{ flexDirection: 'row', alignItems: 'center', gap: espaciado.sm }}
+      >
+        {escrito}
+        <Icono
+          nombre={alPulsarTitulo.abierto ? 'plegar' : 'desplegar'}
+          color={colores.textoSecundario}
+          tamano={20}
+        />
+      </Pulsable>
     );
 
   const laDescripcion =

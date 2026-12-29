@@ -45,6 +45,7 @@ export interface PropsHabitosContenedor {
   /** El hábito del aviso que se ha tocado, si se ha llegado así. */
   readonly delAviso?: string | null;
   readonly alAbrirBiblia?: () => void;
+  readonly alVerAgenda?: () => void;
 }
 
 export function HabitosContenedor({
@@ -53,6 +54,7 @@ export function HabitosContenedor({
   alRegresar,
   delAviso = null,
   alAbrirBiblia,
+  alVerAgenda,
 }: PropsHabitosContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
@@ -138,6 +140,7 @@ export function HabitosContenedor({
         fallo={falloDeLoUltimo([alternar, 'errores.cambio'])}
         alReintentar={() => sinCargar?.alReintentar()}
         sitio={sitio}
+        alVerAgenda={alVerAgenda}
         alCrear={() => abrir({ nombre: 'formulario', clave: CLAVE_NUEVO })}
         alAbrir={({ id }) => abrir({ nombre: 'detalle', habitoId: id })}
         alAlternarHoy={(habitoId) => alternar.mutate({ habitoId })}

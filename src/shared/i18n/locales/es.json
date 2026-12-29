@@ -319,10 +319,8 @@
     }
   },
   "diario": {
-    "titulo": "Diario espiritual",
-    "descripcion": "Lo que escribas aquí se cifra en tu dispositivo antes de salir.",
+    "titulo": "Diario",
     "buscar": "Buscar",
-    "verTodo": "Dejar de ver solo: {{filtro}}",
     "nueva": "Nueva entrada",
     "editar": "Editar entrada",
     "guardar": "Guardar",
@@ -330,8 +328,6 @@
     "campoTitulo": "Título",
     "campoCuerpo": "¿Qué quieres recordar?",
     "campoFecha": "Día",
-    "campoEtiquetas": "Etiquetas",
-    "ayudaEtiquetas": "Sepáralas con comas. También viajan cifradas.",
     "campoTipo": "Tipo de entrada",
     "sinEntradas": "Todavía no has escrito nada. Cuando quieras, aquí te espera.",
     "cargando": "Abriendo tu diario…",
@@ -348,17 +344,16 @@
     },
     "calendario": {
       "titulo": "Calendario",
-      "ayuda": "Los días con un punto tienen algo escrito. Toca uno para verlo.",
       "conAlgo": "{{cual}}, con algo escrito",
       "sinNada": "De este día no hay nada escrito. Si quieres, puedes escribirlo ahora."
     },
     "etiquetas": {
       "titulo": "Etiquetas",
-      "ayuda": "Toca una para ver lo que hay de ella. Las de lo que guardas en el Arca no salen aquí.",
+      "ayuda": "Toca una para ver sus entradas",
       "ninguna": "Cuando pongas etiquetas a lo que escribes, aquí podrás ver lo que hay de cada una.",
-      "cuantas_one": "{{nombre}}: {{count}} entrada",
-      "cuantas_other": "{{nombre}}: {{count}} entradas",
-      "sinNada": "No hay ninguna entrada con esta etiqueta."
+      "sinNada": "No hay ninguna entrada con esta etiqueta.",
+      "lasDelArca": "Las que guardas en el Arca no aparecen aquí.",
+      "ver": "Ver lo que hay de {{nombre}}"
     },
     "errores": {
       "tituloVacio": "Ponle un título, aunque sea corto.",
@@ -366,7 +361,18 @@
       "cuerpoVacio": "Escribe algo antes de guardar.",
       "demasiadasEtiquetas": "Son demasiadas etiquetas.",
       "fechaInvalida": "Esa fecha no es válida."
-    }
+    },
+    "cifrado": "Cifrado en tu teléfono",
+    "todo": "Todo",
+    "escribir": "Escribir",
+    "soloTu": "Solo lo lees tú",
+    "enElArca": "En el Arca",
+    "etiqueta": "Etiqueta",
+    "nuevaEtiqueta": "Nueva etiqueta",
+    "ponerEtiqueta": "Poner la etiqueta {{nombre}}",
+    "quitarEtiqueta": "Quitar la etiqueta {{nombre}}",
+    "entradas_one": "{{count}} entrada",
+    "entradas_other": "{{count}} entradas"
   },
   "oracion": {
     "titulo": "Oración",
@@ -418,20 +424,17 @@
   "habitos": {
     "abrirBiblia": "Abrir la Biblia",
     "titulo": "Hábitos",
-    "descripcion": "Constancia, a tu ritmo. Aquí solo se anota lo que sí haces.",
+    "descripcion": "Solo se anota lo que sí haces.",
     "nuevo": "Nuevo hábito",
     "editar": "Editar hábito",
     "guardar": "Guardar",
     "eliminar": "Eliminar",
     "campoTitulo": "¿Qué quieres cultivar?",
-    "campoDescripcion": "Descripción",
+    "campoDescripcion": "Nota",
     "campoCategoria": "Categoría",
-    "sinCategoria": "Sin categoría",
-    "campoFrecuencia": "Frecuencia",
+    "campoFrecuencia": "Cada cuánto",
     "campoDias": "¿Qué días?",
     "sinDias": "Si no eliges ninguno, vale cualquier día.",
-    "hechoHoy": "Hecho hoy",
-    "marcarHoy": "Marcar hoy",
     "resumen_one": "{{count}} día en los últimos {{ventana}}",
     "resumen_other": "{{count}} días en los últimos {{ventana}}",
     "pausado": "En pausa",
@@ -453,7 +456,7 @@
       "ayuno": "Ayuno",
       "comunidad": "Comunidad",
       "descanso": "Descanso",
-      "otro": "Otro"
+      "otro": "Otra"
     },
     "errores": {
       "tituloVacio": "Escribe qué quieres cultivar.",
@@ -461,15 +464,18 @@
       "fechaInvalida": "Esa fecha no es válida.",
       "horaInvalida": "Escribe una hora del día, como 8:30."
     },
-    "detalle": "Tu hábito",
     "dias": {
-      "titulo": "Los días que lo hiciste",
       "ayuda": "Toca un día para anotarlo. Si lo tocas otra vez, se quita.",
-      "anotados_one": "{{count}} día anotado",
-      "anotados_other": "{{count}} días anotados",
+      "anotados_one": "{{count}} día",
+      "anotados_other": "{{count}} días",
       "enTotal_one": "{{count}} día en total, el {{fecha}}",
       "enTotal_other": "{{count}} días en total, desde el {{fecha}}"
-    }
+    },
+    "hechoHoyDe": "{{titulo}}: hecho hoy",
+    "hoy": "Hoy",
+    "verAgenda": "Ver en la agenda",
+    "enSieteDias_one": "Una vez en los últimos siete días",
+    "enSieteDias_other": "{{count}} veces en los últimos siete días"
   },
   "recordatorio": {
     "titulo": "Recordármelo",
@@ -483,19 +489,19 @@
     },
     "queDias": "¿Qué días?",
     "queDia": "¿Qué día?",
-    "unica": "Te avisaremos una sola vez: el {{fecha}} a las {{hora}}.",
-    "diaria": "Te avisaremos cada día a las {{hora}}.",
+    "unica": "El {{fecha}}, {{hora}}",
+    "diaria": "Cada día, {{hora}}",
     "semanal": {
-      "1": "Te avisaremos cada lunes a las {{hora}}.",
-      "2": "Te avisaremos cada martes a las {{hora}}.",
-      "3": "Te avisaremos cada miércoles a las {{hora}}.",
-      "4": "Te avisaremos cada jueves a las {{hora}}.",
-      "5": "Te avisaremos cada viernes a las {{hora}}.",
-      "6": "Te avisaremos cada sábado a las {{hora}}.",
-      "7": "Te avisaremos cada domingo a las {{hora}}."
+      "1": "Cada lunes, {{hora}}",
+      "2": "Cada martes, {{hora}}",
+      "3": "Cada miércoles, {{hora}}",
+      "4": "Cada jueves, {{hora}}",
+      "5": "Cada viernes, {{hora}}",
+      "6": "Cada sábado, {{hora}}",
+      "7": "Cada domingo, {{hora}}"
     },
-    "variosDias": "Te avisaremos los días que elegiste, a las {{hora}}.",
-    "mensual": "Te avisaremos el día {{dia}} de cada mes, a las {{hora}}.",
+    "variosDias": "Los días que elegiste, {{hora}}",
+    "mensual": "El día {{dia}} de cada mes, {{hora}}",
     "privacidad": "El aviso nunca dice de qué se trata ni nada de lo que escribes.",
     "encender": "Encender los avisos",
     "abrirAjustes": "Abrir los ajustes del teléfono",
@@ -1175,7 +1181,6 @@
     },
     "deTuIglesia": "Sermones de tu iglesia",
     "enlace": {
-      "titulo": "Sermón",
       "enlazar": "Enlazar un sermón",
       "quitar": "Quitar el sermón",
       "sinTitulo": "Un sermón",
@@ -1446,7 +1451,8 @@
     "guardar": "Guardar en el Arca",
     "guardarDetalle": "Te pediremos identificarte cada vez que la abras, y en la lista solo se verá el día. Si tu teléfono no tiene bloqueo, no podremos pedirlo.",
     "enLista": "Guardada en el Arca",
-    "entrada": "Entrada del {{fecha}}, guardada en el Arca"
+    "entrada": "Entrada del {{fecha}}, guardada en el Arca",
+    "ver": "Abre el ajuste para guardarla en el Arca."
   },
   "exportacion": {
     "titulo": "Llevarte tu contenido",

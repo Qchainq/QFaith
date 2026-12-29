@@ -30,6 +30,7 @@ export function Fila({ alPulsar, quitar, deshabilitada = false, ...renglon }: Pr
         accessibilityState={{ disabled: deshabilitada }}
         // Un nombre que se tapa al leerlo entero no ayuda: el detalle va aparte.
         {...(renglon.detalle === undefined ? {} : { accessibilityHint: renglon.detalle })}
+        {...(renglon.valor === undefined ? {} : { accessibilityValue: { text: renglon.valor } })}
         estiloInterior={{ opacity: deshabilitada ? 0.5 : 1 }}
         {...(quitar === undefined ? {} : { estilo: { flex: 1 } })}
       >

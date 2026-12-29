@@ -28,6 +28,16 @@ export function fechaLegible(valor: string, idioma: string): string {
   }).format(dia);
 }
 
+/** «27 de diciembre», y si es de otro año, «27 dic 2025»: para donde no cabe más. */
+export function fechaBreve(dia: string, idioma: string, hoy: string): string {
+  const deEsteAno = dia.slice(0, 4) === hoy.slice(0, 4);
+  return new Intl.DateTimeFormat(idioma, {
+    day: 'numeric',
+    ...(deEsteAno ? { month: 'long' } : { month: 'short', year: 'numeric' }),
+    timeZone: 'UTC',
+  }).format(new Date(`${dia}T00:00:00.000Z`));
+}
+
 /** «domingo, 27 de diciembre», para seguir una frase. En inglés va siempre en mayúscula. */
 export function diaDeLaSemanaEnFrase(dia: string, idioma: string): string {
   return new Intl.DateTimeFormat(idioma, {

@@ -15,7 +15,7 @@ import { selectorDeArchivosExpo } from '@shared/services/storage/selectorDeArchi
 import { selectorDeCarpetaExpo } from '@shared/services/storage/selectorDeCarpetaExpo';
 import { hastaDesbloquear } from '@shared/state/hastaDesbloquear';
 
-import { Adjuntos } from '../components/Adjuntos';
+import { Adjuntos, type PropsAdjuntos } from '../components/Adjuntos';
 import { VisorDeArchivo } from '../components/VisorDeArchivo';
 import {
   esFoto,
@@ -33,6 +33,10 @@ const ADMITE = { tipos: TIPOS_QUE_SE_PIDEN, maximoBytes: TAMANO_MAXIMO_BYTES };
 export interface AdjuntosDelFormulario {
   readonly origenId: string;
   readonly seccion: ReactNode;
+  /** Lo puesto, sin botones, para una hoja que los lleva en otro sitio. */
+  readonly enLaHoja: ReactNode;
+  readonly alAnadir: (deDonde: DeDonde) => void;
+  readonly anadiendo: boolean;
   readonly encima: Encima | null;
   /** `undefined` mientras no se sabe. */
   readonly hay: boolean | undefined;
@@ -111,20 +115,23 @@ export function useAdjuntosDelFormulario(
     if (esFoto(archivo)) abrirFoto.mutate(archivo);
   };
 
+  const comunes: PropsAdjuntos = {
+    adjuntos: lista,
+    sinAdjuntos: cargaFallida(consulta),
+    alAnadir: (deDonde) => anadir.mutate(deDonde),
+    anadiendo: anadir.isPending,
+    error: falloDeLoUltimo([anadir, 'errores.guardar']),
+    alAbrir: abrir,
+  };
+
   return {
     origenId,
     hay: anadir.isPending ? true : consulta.data === undefined ? undefined : lista.length > 0,
     retirarTodos,
-    seccion: (
-      <Adjuntos
-        adjuntos={lista}
-        sinAdjuntos={cargaFallida(consulta)}
-        alAnadir={(deDonde) => anadir.mutate(deDonde)}
-        anadiendo={anadir.isPending}
-        error={falloDeLoUltimo([anadir, 'errores.guardar'])}
-        alAbrir={abrir}
-      />
-    ),
+    alAnadir: comunes.alAnadir,
+    anadiendo: anadir.isPending,
+    seccion: <Adjuntos {...comunes} />,
+    enLaHoja: <Adjuntos {...comunes} enLaHoja />,
     encima:
       abierto === undefined
         ? null

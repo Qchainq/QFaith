@@ -8,11 +8,8 @@ import { View } from 'react-native';
 import { Boton } from '@shared/components/Boton';
 import { Calendario } from '@shared/components/Calendario';
 import { Desplazable } from '@shared/components/Desplazable';
-import { Emblema } from '@shared/components/Emblema';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { Seccion } from '@shared/components/Seccion';
-import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -47,75 +44,66 @@ export function PantallaDetalleHabito({
   alAbrirBiblia,
 }: PropsPantallaDetalleHabito) {
   const { t } = useTranslation();
-  const tema = useTema();
+  const { espaciado } = useTema();
   const legible = useFechaLegible();
+
+  const { titulo, descripcion, frecuencia, categoria } = habito;
+  const comoEs = [
+    t(`habitos.frecuencias.${frecuencia}`),
+    ...(categoria === null ? [] : [t(`habitos.categorias.${categoria}`)]),
+    ...(habito.activo ? [] : [t('habitos.pausado')]),
+  ].join(' · ');
+  const comun = { titulo, descripcion: comoEs, alVolver };
 
   if (alReintentar !== undefined) {
     return (
-      <PantallaBase titulo={t('habitos.detalle')} alVolver={alVolver}>
+      <PantallaBase {...comun}>
         <ErrorDePantalla alReintentar={alReintentar} />
       </PantallaBase>
     );
   }
   // Sin saber qué días están, tocar uno podría quitarlo creyendo que se pone.
   if (dias === undefined) {
-    return (
-      <PantallaBase
-        titulo={t('habitos.detalle')}
-        alVolver={alVolver}
-        mensajeCargando={t('habitos.cargando')}
-      />
-    );
+    return <PantallaBase {...comun} mensajeCargando={t('habitos.cargando')} />;
   }
 
   const primero = dias.at(-1);
-  const comoEs = [
-    t(`habitos.frecuencias.${habito.frecuencia}`),
-    ...(habito.categoria === null ? [] : [t(`habitos.categorias.${habito.categoria}`)]),
-    ...(habito.activo ? [] : [t('habitos.pausado')]),
-  ];
-
   return (
-    <PantallaBase titulo={t('habitos.detalle')} alVolver={alVolver} fallo={fallo}>
-      <Desplazable separacion="lg">
-        <Superficie separacion="md">
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.espaciado.md }}>
-            <Emblema icono="habitos" tinte="oliva" />
-            <View style={{ flex: 1 }}>
-              <Texto nivel="subtitulo">{habito.titulo}</Texto>
-              <Texto nivel="nota" tono="secundario">
-                {comoEs.join(' · ')}
-              </Texto>
-            </View>
-          </View>
-          {habito.descripcion.length === 0 ? null : <Texto>{habito.descripcion}</Texto>}
-          {alAbrirBiblia === undefined || habito.categoria !== 'lectura' ? null : (
-            <Boton
-              variante="secundario"
-              icono="biblia"
-              etiqueta={t('habitos.abrirBiblia')}
-              onPress={alAbrirBiblia}
-            />
-          )}
-          <Boton variante="secundario" etiqueta={t('habitos.editar')} onPress={alEditar} />
-        </Superficie>
-
-        <Seccion titulo={t('habitos.dias.titulo')} descripcion={t('habitos.dias.ayuda')}>
-          <Calendario
-            elegidos={dias}
-            empezarEn={hoy}
-            hoy={hoy}
-            desde={desdeCuandoSeAnota([habito.fechaInicio, hoy, ...dias])}
-            hasta={hoy}
-            contar={(count) => t('habitos.dias.anotados', { count })}
-            alElegir={alAlternarDia}
-          />
+    <PantallaBase
+      {...comun}
+      fallo={fallo}
+      botones={[{ icono: 'editar', etiqueta: t('habitos.editar'), alPulsar: alEditar }]}
+    >
+      <Desplazable separacion="ml">
+        {descripcion === '' ? null : <Texto>{descripcion}</Texto>}
+        <Calendario
+          tarjeta="fuera"
+          elegidos={dias}
+          empezarEn={hoy}
+          hoy={hoy}
+          desde={desdeCuandoSeAnota([habito.fechaInicio, hoy, ...dias])}
+          hasta={hoy}
+          contar={(count) => t('habitos.dias.anotados', { count })}
+          alElegir={alAlternarDia}
+        />
+        <View style={{ gap: espaciado.xs, alignItems: 'center' }}>
+          <Texto nivel="nota" tono="secundario" style={{ textAlign: 'center', maxWidth: 230 }}>
+            {t('habitos.dias.ayuda')}
+          </Texto>
           {primero === undefined ? null : (
-            <Texto nivel="nota" tono="secundario">
+            <Texto nivel="nota" tono="secundario" style={{ textAlign: 'center' }}>
               {t('habitos.dias.enTotal', { count: dias.length, fecha: legible(primero) })}
             </Texto>
           )}
-        </Seccion>
+        </View>
+        {alAbrirBiblia === undefined || categoria !== 'lectura' ? null : (
+          <Boton
+            variante="secundario"
+            icono="biblia"
+            etiqueta={t('habitos.abrirBiblia')}
+            onPress={alAbrirBiblia}
+          />
+        )}
       </Desplazable>
     </PantallaBase>
   );

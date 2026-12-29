@@ -26,10 +26,13 @@ import { AREA_TACTIL_MINIMA, type NombreTinte } from '@shared/theme/tokens';
 
 const ANOS_POR_PAGINA = 20;
 const LARGO_DE_UN_DIA = 'AAAA-MM-DD'.length;
+/** El círculo de un día. La casilla que se toca es más grande. */
+const LADO_DEL_DIA = 38;
+const ALTO_DE_LAS_INICIALES = 30;
 /** Siete columnas no dan para la letra más grande del sistema: se pisarían los números. */
 const LETRA_MAXIMA = 1.5;
 
-export interface PropsCalendario {
+export interface PropsUsoDeCalendario {
   /** `AAAA-MM-DD`. Los que ya están elegidos, si hay alguno. */
   readonly elegidos: readonly string[];
   /** El mes por el que se abre es el de este día. */
@@ -39,7 +42,7 @@ export interface PropsCalendario {
   readonly desde: string;
   readonly hasta: string;
   readonly alElegir: (dia: string) => void;
-  /** Los que tienen algo, y cómo se dice en voz alta que lo tienen. Llevan un punto. */
+  /** Los que tienen algo, y cómo se dice en voz alta que lo tienen. */
   readonly marcados?: {
     readonly dias: readonly string[];
     readonly decir: (escrito: string, cual: string) => string;
@@ -49,23 +52,44 @@ export interface PropsCalendario {
    * ellos se marcan los días y no los meses ni los años.
    */
   readonly tintes?: (dia: string) => readonly NombreTinte[];
-  /** Sin su tarjeta, para lo que ya va dentro de una. */
-  readonly sinTarjeta?: boolean;
   /** El mes que se está viendo, cada vez que cambia. */
   readonly alVerMes?: (mes: Mes) => void;
+}
+
+export interface PropsCalendario extends PropsUsoDeCalendario {
+  /**
+   * `fuera`: el mes encabeza la tarjeta en vez de ir dentro, cuando el calendario es lo que
+   * se ha venido a ver. `sin`: ya va dentro de una.
+   */
+  readonly tarjeta?: 'dentro' | 'fuera' | 'sin';
   /** Cuántos de los elegidos caen en el mes, o en el año, que se está viendo. */
   readonly contar?: (cuantos: number) => string;
 }
 
 type Vista = 'dias' | 'meses' | 'anos';
 
-interface Paso {
+export interface Paso {
   readonly etiqueta: string;
   /** Sin nada, no hay más por ahí. */
   readonly alPulsar?: (() => void) | undefined;
 }
 
-export function Calendario({
+export interface UsoDeCalendario {
+  /** El mes, el año o los años que se están viendo. */
+  readonly titulo: string;
+  /** Qué hace tocar el título: sin él no se llega a hace veinte años. */
+  readonly pista: string;
+  readonly alPulsarTitulo: () => void;
+  readonly eligiendoAno: boolean;
+  readonly atras: Paso;
+  readonly adelante: Paso;
+  readonly cuerpo: ReactNode;
+  /** De los elegidos, los que se están viendo. */
+  readonly aLaVista: number;
+}
+
+/** El calendario por piezas, para la pantalla que lleva el mes en su cabecera. */
+export function useCalendario({
   elegidos,
   empezarEn,
   hoy,
@@ -73,13 +97,10 @@ export function Calendario({
   hasta,
   alElegir,
   marcados,
-  contar,
   tintes,
-  sinTarjeta = false,
   alVerMes,
-}: PropsCalendario) {
+}: PropsUsoDeCalendario): UsoDeCalendario {
   const { t, i18n } = useTranslation();
-  const tema = useTema();
   const idioma = i18n.language;
   const escribir = useMemo(() => escrituraDelCalendario(idioma), [idioma]);
   const empieza = useMemo(() => inicioDeLaSemana(idioma), [idioma]);
@@ -102,7 +123,8 @@ export function Calendario({
       (tintes === undefined || tramo.length === LARGO_DE_UN_DIA);
     return {
       elegida: cuantosEn(tramo) > 0,
-      puntos: marcada ? (tintes?.(tramo) ?? ['acento' as const]) : [],
+      marcada: marcada && tintes === undefined,
+      puntos: marcada ? (tintes?.(tramo) ?? []) : [],
       etiqueta: marcada ? marcados.decir(etiqueta, tramo) : etiqueta,
     };
   };
@@ -244,52 +266,94 @@ export function Calendario({
       )),
     },
   };
-  const { titulo, pista, alPulsarTitulo, atras, adelante, cuerpo } = vistas[vista];
-  const aLaVista =
-    vista === 'anos' ? 0 : cuantosEn(primerDiaDe(mes).slice(0, vista === 'dias' ? 7 : 4));
+  const { cuerpo, ...arriba } = vistas[vista];
+  return {
+    ...arriba,
+    eligiendoAno: vista === 'anos',
+    aLaVista: vista === 'anos' ? 0 : cuantosEn(primerDiaDe(mes).slice(0, vista === 'dias' ? 7 : 4)),
+    // Lo mismo de alto siempre, haya dentro días, meses o años: así no da saltos.
+    cuerpo: (
+      <View style={{ minHeight: ALTO_DE_LAS_INICIALES + AREA_TACTIL_MINIMA * 6 }}>{cuerpo}</View>
+    ),
+  };
+}
 
+export function Calendario({ tarjeta = 'dentro', contar, ...uso }: PropsCalendario) {
+  const { espaciado, tipografia } = useTema();
+  const { titulo, pista, alPulsarTitulo, eligiendoAno, atras, adelante, cuerpo, aLaVista } =
+    useCalendario(uso);
+
+  const elMes = (
+    <Pulsable
+      onPress={alPulsarTitulo}
+      accessibilityLabel={titulo}
+      accessibilityHint={pista}
+      accessibilityLiveRegion="polite"
+      estilo={tarjeta === 'fuera' ? { flexShrink: 1 } : styles.titulo}
+      estiloInterior={[
+        styles.dentro,
+        styles.fila,
+        { gap: espaciado.xs },
+        tarjeta === 'fuera' ? { justifyContent: 'flex-start' } : null,
+      ]}
+    >
+      <Texto nivel="subtitulo">{titulo}</Texto>
+      <Desplegar abierto={eligiendoAno} />
+    </Pulsable>
+  );
+  // Sin ninguno no se dice: «0 días» es un reproche con forma de dato.
+  const cuenta =
+    contar === undefined || aLaVista === 0 ? null : (
+      <Texto
+        nivel={tarjeta === 'fuera' ? 'etiqueta' : 'nota'}
+        tono={tarjeta === 'fuera' ? 'acento' : 'secundario'}
+        style={styles.cuenta}
+      >
+        {contar(aLaVista)}
+      </Texto>
+    );
+
+  if (tarjeta === 'fuera') {
+    return (
+      <View style={{ gap: espaciado.xs }}>
+        <View style={[styles.fila, { flexGrow: 0, gap: espaciado.sm }]}>
+          {elMes}
+          <View style={styles.aLaDerecha}>{cuenta}</View>
+          <View style={[styles.fila, { flexGrow: 0, marginRight: -espaciado.sm }]}>
+            <Flecha {...atras} icono="volver" />
+            <Flecha {...adelante} icono="seguir" />
+          </View>
+        </View>
+        <Superficie relleno="sm">{cuerpo}</Superficie>
+      </View>
+    );
+  }
   const dentroDeLaTarjeta = (
     <>
       <View style={[styles.fila, { flexGrow: 0 }]}>
         <Flecha {...atras} icono="volver" />
-        <Pulsable
-          onPress={alPulsarTitulo}
-          accessibilityLabel={titulo}
-          accessibilityHint={pista}
-          accessibilityLiveRegion="polite"
-          estilo={styles.titulo}
-          estiloInterior={[styles.dentro, styles.fila, { gap: tema.espaciado.xs }]}
-        >
-          <Texto nivel="boton">{titulo}</Texto>
-          <Icono
-            nombre={vista === 'anos' ? 'plegar' : 'desplegar'}
-            color={tema.colores.textoSecundario}
-            tamano={18}
-          />
-        </Pulsable>
+        {elMes}
         <Flecha {...adelante} icono="seguir" />
       </View>
-      {/* Siete filas siempre, haya dentro días, meses o años: así no da saltos. */}
-      <View style={{ minHeight: AREA_TACTIL_MINIMA * 7 }}>{cuerpo}</View>
+      {cuerpo}
       {contar === undefined ? null : (
-        <View style={{ minHeight: tema.tipografia.escala.nota.alturaLinea }}>
-          {/* Sin ninguno no se dice: «0 días» es un reproche con forma de dato. */}
-          {aLaVista === 0 ? null : (
-            <Texto nivel="nota" tono="secundario" style={styles.cuenta}>
-              {contar(aLaVista)}
-            </Texto>
-          )}
-        </View>
+        <View style={{ minHeight: tipografia.escala.nota.alturaLinea }}>{cuenta}</View>
       )}
     </>
   );
-  return sinTarjeta ? (
-    <View style={{ gap: tema.espaciado.xs }}>{dentroDeLaTarjeta}</View>
+  return tarjeta === 'sin' ? (
+    <View style={{ gap: espaciado.xs }}>{dentroDeLaTarjeta}</View>
   ) : (
     <Superficie relleno="sm" separacion="xs">
       {dentroDeLaTarjeta}
     </Superficie>
   );
+}
+
+/** Al lado del mes: dice que se puede tocar. */
+function Desplegar({ abierto }: { readonly abierto: boolean }) {
+  const { textoSecundario } = useTema().colores;
+  return <Icono nombre={abierto ? 'plegar' : 'desplegar'} color={textoSecundario} tamano={18} />;
 }
 
 /** Cada día es también su mes y su año: «2026-12-28», «2026-12» y «2026». */
@@ -336,6 +400,8 @@ interface PropsCasilla {
   readonly texto: string;
   readonly etiqueta: string;
   readonly elegida: boolean;
+  /** Tiene algo. */
+  readonly marcada: boolean;
   readonly puntos: readonly NombreTinte[];
   /** Donde está hoy. */
   readonly senalada: boolean;
@@ -347,13 +413,21 @@ function Casilla({
   texto,
   etiqueta,
   elegida,
+  marcada,
   puntos,
   senalada,
   disponible,
   alPulsar,
 }: PropsCasilla) {
-  const tema = useTema();
-  const { relleno, sobreRelleno } = tema.colores;
+  const { colores, radios } = useTema();
+  const { relleno, sobreRelleno, tintes } = colores;
+  // Un día es un círculo. Un mes o un año no cabe en él, y es una píldora.
+  const esUnDia = texto.length <= 2;
+  const { fondo, color } = elegida
+    ? { fondo: relleno, color: sobreRelleno }
+    : marcada
+      ? tintes.acento
+      : { fondo: 'transparent', color: colores.textoPrincipal };
   return (
     <Pulsable
       onPress={alPulsar}
@@ -361,39 +435,30 @@ function Casilla({
       accessibilityLabel={etiqueta}
       accessibilityState={{ selected: elegida, disabled: !disponible }}
       estilo={styles.casilla}
-      estiloInterior={[
-        styles.dentro,
-        {
-          borderRadius: tema.radios.completo,
-          // Hoy, por fuera: así se ve también cuando está elegido.
-          borderWidth: 1,
-          borderColor: senalada ? relleno : 'transparent',
-          padding: 2,
-          opacity: disponible ? 1 : 0.35,
-        },
-      ]}
+      estiloInterior={[styles.dentro, { opacity: disponible ? 1 : 0.45 }]}
     >
       <View
         style={[
-          styles.relleno,
+          esUnDia ? styles.dia : styles.mesOAno,
           {
-            borderRadius: tema.radios.completo,
-            backgroundColor: elegida ? relleno : 'transparent',
+            borderRadius: radios.completo,
+            // Hoy, por fuera: así se ve también cuando está elegido.
+            borderWidth: 1.5,
+            borderColor: senalada ? relleno : 'transparent',
+            padding: 1.5,
           },
         ]}
       >
-        <Texto
-          nivel="etiqueta"
-          maxFontSizeMultiplier={LETRA_MAXIMA}
-          style={elegida ? { color: sobreRelleno } : undefined}
-        >
-          {texto}
-        </Texto>
-        {puntos.length === 0 ? null : (
-          <View style={styles.puntos}>
-            <PuntosDeColor tintes={puntos} sobreAcento={elegida} />
-          </View>
-        )}
+        <View style={[styles.relleno, { borderRadius: radios.completo, backgroundColor: fondo }]}>
+          <Texto nivel="etiqueta" maxFontSizeMultiplier={LETRA_MAXIMA} style={{ color }}>
+            {texto}
+          </Texto>
+          {puntos.length === 0 ? null : (
+            <View style={styles.puntos}>
+              <PuntosDeColor tintes={puntos} sobreAcento={elegida} />
+            </View>
+          )}
+        </View>
       </View>
     </Pulsable>
   );
@@ -403,10 +468,13 @@ const styles = StyleSheet.create({
   fila: { flexDirection: 'row', alignItems: 'center', flexGrow: 1 },
   titulo: { flex: 1 },
   casilla: { flex: 1, minHeight: AREA_TACTIL_MINIMA, justifyContent: 'center' },
-  inicial: { alignItems: 'center' },
+  inicial: { alignItems: 'center', minHeight: ALTO_DE_LAS_INICIALES },
   cuenta: { textAlign: 'center' },
+  aLaDerecha: { flex: 1, alignItems: 'flex-end' },
+  dia: { width: LADO_DEL_DIA, height: LADO_DEL_DIA },
+  mesOAno: { alignSelf: 'stretch', height: LADO_DEL_DIA, marginHorizontal: 2 },
   relleno: { flexGrow: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   // Fuera del reparto: el número se queda en su sitio, lo tenga o no.
-  puntos: { position: 'absolute', bottom: 4 },
+  puntos: { position: 'absolute', bottom: 3 },
   dentro: { minHeight: AREA_TACTIL_MINIMA, alignItems: 'center', justifyContent: 'center' },
 });

@@ -29,9 +29,11 @@ export interface PropsAdjuntos {
   /** Clave de i18n de lo último que no se pudo hacer aquí. */
   readonly error?: string | null;
   readonly alAbrir: (id: string) => void;
+  /** En una hoja: se añaden desde la barra de abajo, y aquí solo está lo puesto. */
+  readonly enLaHoja?: boolean;
 }
 
-const ORIGENES: readonly { readonly deDonde: DeDonde; readonly icono: NombreIcono }[] = [
+export const ORIGENES: readonly { readonly deDonde: DeDonde; readonly icono: NombreIcono }[] = [
   { deDonde: 'fotos', icono: 'foto' },
   { deDonde: 'camara', icono: 'camara' },
   { deDonde: 'documento', icono: 'adjuntar' },
@@ -44,14 +46,15 @@ export function Adjuntos({
   anadiendo = false,
   error = null,
   alAbrir,
+  enLaHoja = false,
 }: PropsAdjuntos) {
   const { t, i18n } = useTranslation();
   const tema = useTema();
   const fotos = adjuntos.filter(esFoto);
   const otros = adjuntos.filter((archivo) => !esFoto(archivo));
 
-  return (
-    <Seccion titulo={t('archivos.titulo')} descripcion={t('archivos.cifradoAviso')}>
+  const puesto = (
+    <>
       {sinAdjuntos === null ? null : <AvisoDeCarga carga={sinAdjuntos} />}
 
       {fotos.length === 0 ? null : (
@@ -106,6 +109,31 @@ export function Adjuntos({
           ))}
         </GrupoFilas>
       )}
+    </>
+  );
+  const alAnadirlos = (
+    <>
+      {anadiendo ? (
+        <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
+          {t('archivos.anadiendo')}
+        </Texto>
+      ) : null}
+      {error === null ? null : <Aviso clase="error" texto={t(error)} />}
+    </>
+  );
+  if (enLaHoja) {
+    const hayAlgo = adjuntos.length > 0 || sinAdjuntos !== null || anadiendo || error !== null;
+    return hayAlgo ? (
+      <View style={{ gap: tema.espaciado.md }}>
+        {puesto}
+        {alAnadirlos}
+      </View>
+    ) : null;
+  }
+
+  return (
+    <Seccion titulo={t('archivos.titulo')} descripcion={t('archivos.cifradoAviso')}>
+      {puesto}
 
       <Superficie relleno="sm">
         <View style={{ flexDirection: 'row', gap: tema.espaciado.xs }}>
@@ -133,12 +161,7 @@ export function Adjuntos({
         </View>
       </Superficie>
 
-      {anadiendo ? (
-        <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
-          {t('archivos.anadiendo')}
-        </Texto>
-      ) : null}
-      {error === null ? null : <Aviso clase="error" texto={t(error)} />}
+      {alAnadirlos}
     </Seccion>
   );
 }

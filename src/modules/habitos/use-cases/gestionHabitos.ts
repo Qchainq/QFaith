@@ -5,7 +5,7 @@
 // perdidos ni rachas rotas, y no debe añadirse ninguna: el dato no existe en
 // el esquema justamente para que no se pueda calcular por descuido.
 import { ErrorApp } from '@shared/errores/erroresApp';
-import { esDia } from '@shared/i18n/calendario';
+import { esDia, moverDia } from '@shared/i18n/calendario';
 
 import {
   cumplidosRecientes,
@@ -77,6 +77,8 @@ export interface ResumenHabito {
   /** Días cumplidos en la ventana. Nunca días perdidos. */
   readonly cumplidos: number;
   readonly ventana: number;
+  /** Los días de esta última semana en que se hizo. */
+  readonly ultimos: readonly string[];
 }
 
 /**
@@ -98,6 +100,7 @@ export async function resumirHabito(
     cumplidoHoy: dias.includes(hoy),
     cumplidos: cumplidosRecientes(dias, hoy, ventana),
     ventana,
+    ultimos: dias.filter((dia) => dia > moverDia(hoy, -7) && dia <= hoy),
   };
 }
 

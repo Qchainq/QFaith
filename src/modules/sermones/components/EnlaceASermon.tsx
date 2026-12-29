@@ -9,9 +9,9 @@ import { useMisIglesias } from '@modules/iglesia/hooks/useIglesia';
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { Boton } from '@shared/components/Boton';
 import { Cargando } from '@shared/components/Cargando';
+import { Desplazable } from '@shared/components/Desplazable';
 import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
-import { Seccion } from '@shared/components/Seccion';
 import { Texto } from '@shared/components/Texto';
 import { cargaFallida } from '@shared/errores/fallos';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
@@ -20,49 +20,15 @@ import type { SermonEnlazado } from '@shared/services/contenido/sermonEnlazado';
 import { useNotas, useSermonesPublicados } from '../hooks/useSermones';
 import { notaDe, sermonesQueEnlazar } from '../use-cases/enlazarSermon';
 
-export interface PropsEnlaceASermon {
-  readonly valor: SermonEnlazado | null;
-  readonly alCambiar: (valor: SermonEnlazado | null) => void;
+export interface PropsSermonEnlazado {
+  readonly valor: SermonEnlazado;
+  readonly alQuitar: () => void;
   /** Abre la nota que se le diga. `null` es que no hay, y se va a los sermones. */
   readonly alAbrir?: ((notaId: string | null) => void) | undefined;
 }
 
-export function EnlaceASermon({ valor, alCambiar, alAbrir }: PropsEnlaceASermon) {
-  const { t } = useTranslation();
-  const [eligiendo, setEligiendo] = useState(false);
-
-  return (
-    <Seccion titulo={t('sermones.enlace.titulo')}>
-      {valor !== null ? (
-        <Enlazado valor={valor} alAbrir={alAbrir} alQuitar={() => alCambiar(null)} />
-      ) : eligiendo ? (
-        <Elegir
-          alElegir={(elegido) => {
-            setEligiendo(false);
-            alCambiar(elegido);
-          }}
-          alCerrar={() => setEligiendo(false)}
-        />
-      ) : (
-        <Boton
-          variante="secundario"
-          icono="sermones"
-          etiqueta={t('sermones.enlace.enlazar')}
-          onPress={() => setEligiendo(true)}
-        />
-      )}
-    </Seccion>
-  );
-}
-
-function Enlazado({
-  valor,
-  alAbrir,
-  alQuitar,
-}: Pick<PropsEnlaceASermon, 'alAbrir'> & {
-  readonly valor: SermonEnlazado;
-  readonly alQuitar: () => void;
-}) {
+/** El que ya está puesto. */
+export function SermonPuesto({ valor, alAbrir, alQuitar }: PropsSermonEnlazado) {
   const { t } = useTranslation();
   const notas = useNotas();
   const nota = notaDe(valor, notas.data?.notas ?? []);
@@ -89,12 +55,11 @@ function Enlazado({
 /** Los últimos, que son de los que se suele escribir. */
 const DE_UNA_VEZ = 6;
 
-function Elegir({
+/** Los que hay para elegir, de lo publicado por la iglesia y de lo que se ha apuntado. */
+export function ElegirSermon({
   alElegir,
-  alCerrar,
 }: {
   readonly alElegir: (elegido: SermonEnlazado) => void;
-  readonly alCerrar: () => void;
 }) {
   const { t } = useTranslation();
   const legible = useFechaLegible();
@@ -109,7 +74,7 @@ function Elegir({
   const todos = sermonesQueEnlazar(publicados.data ?? [], notas.data?.notas ?? []);
 
   return (
-    <>
+    <Desplazable>
       {cargando ? (
         <Cargando mensaje={t('comun.cargando')} />
       ) : todos.length === 0 && faltan === null ? (
@@ -137,7 +102,6 @@ function Elegir({
           onPress={() => setCuantos(cuantos + DE_UNA_VEZ)}
         />
       )}
-      <Boton variante="texto" etiqueta={t('comun.cerrar')} onPress={alCerrar} />
-    </>
+    </Desplazable>
   );
 }

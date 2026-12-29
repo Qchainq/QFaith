@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Aviso } from '@shared/components/Aviso';
 import { BotonesDeCabecera, type BotonDeCabecera } from '@shared/components/BotonesDeCabecera';
 import { Boton } from '@shared/components/Boton';
-import { AIRE_ARRIBA, Cabecera } from '@shared/components/Cabecera';
+import { AIRE_ARRIBA, Cabecera, type AlPulsarTitulo } from '@shared/components/Cabecera';
 import { CapaEncima, type Encima } from '@shared/components/CapaEncima';
 import { Cargando } from '@shared/components/Cargando';
 import { ContextoHuecos, type Huecos } from '@shared/components/huecos';
@@ -50,6 +50,8 @@ export interface Guardar {
 
 export interface PropsPantallaBase {
   readonly titulo: string;
+  /** El título se puede tocar para ver otra cosa: el mes de un calendario. */
+  readonly alPulsarTitulo?: AlPulsarTitulo;
   readonly forma?: FormaDePantalla;
   readonly descripcion?: string;
   /** La descripción dice quién puede leer lo que hay aquí. */
@@ -118,6 +120,7 @@ export interface PropsPantallaBase {
 
 export function PantallaBase({
   titulo,
+  alPulsarTitulo,
   forma = 'color',
   descripcion,
   conCandado = false,
@@ -244,6 +247,7 @@ export function PantallaBase({
     ) : deColor ? (
       <Cabecera
         titulo={enMedio === undefined ? titulo : null}
+        alPulsarTitulo={alPulsarTitulo}
         descripcion={descripcion}
         conCandado={conCandado}
         // Si se va con lo demás, los botones se quedan: aquí solo dejan su hueco.

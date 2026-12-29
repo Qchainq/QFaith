@@ -13,7 +13,7 @@ import {
   recordatorioDeHabito,
   repeticionDeHabito,
 } from '@modules/notificaciones/use-cases/recordatoriosDeHabitos';
-import { AccionesFormulario } from '@shared/components/AccionesFormulario';
+import { Boton } from '@shared/components/Boton';
 import { DiasDeLaSemana } from '@shared/components/DiasDeLaSemana';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Opciones } from '@shared/components/Opciones';
@@ -105,8 +105,15 @@ export function PantallaHabito({
     <PantallaBase
       titulo={habito === undefined ? t('habitos.nuevo') : t('habitos.editar')}
       alVolver={alCancelar}
+      forma="formulario"
       sinGuardar={sinGuardar}
       alDescartar={() => void descartar()}
+      fallo={error}
+      guardar={{
+        etiqueta: t('habitos.guardar'),
+        alPulsar: () => void guardar(),
+        cargando: guardando,
+      }}
     >
       <Desplazable separacion="ml">
         <AvisoDeBorrador formulario={formulario} />
@@ -118,10 +125,11 @@ export function PantallaHabito({
         />
         <CampoTexto
           etiqueta={t('habitos.campoDescripcion')}
+          opcional
           value={descripcion}
           onChangeText={(escrito) => cambiar({ descripcion: escrito })}
           multiline
-          numberOfLines={3}
+          numberOfLines={1}
           autoCapitalize="sentences"
         />
         <Opciones
@@ -144,15 +152,14 @@ export function PantallaHabito({
         ) : null}
         <Opciones<CategoriaHabito | null>
           titulo={t('habitos.campoCategoria')}
-          opciones={[
-            { valor: null, etiqueta: t('habitos.sinCategoria') },
-            ...CATEGORIAS_HABITO.map((valor) => ({
-              valor,
-              etiqueta: t(`habitos.categorias.${valor}`),
-            })),
-          ]}
+          opcional
+          opciones={CATEGORIAS_HABITO.map((valor) => ({
+            valor,
+            etiqueta: t(`habitos.categorias.${valor}`),
+          }))}
           valor={categoria}
-          alElegir={(elegida) => cambiar({ categoria: elegida })}
+          // Tocar la que está puesta la quita.
+          alElegir={(elegida) => cambiar({ categoria: elegida === categoria ? null : elegida })}
         />
 
         <SeccionRecordatorio
@@ -169,27 +176,19 @@ export function PantallaHabito({
           alCambiarHora={(escrita) => cambiar({ hora: escrita })}
         />
 
-        <AccionesFormulario
-          error={error}
-          guardar={{
-            etiqueta: t('habitos.guardar'),
-            alPulsar: () => void guardar(),
-            cargando: guardando,
-          }}
-          cancelar={{ etiqueta: t('comun.cancelar'), alPulsar: alCancelar }}
-          eliminar={
-            habito === undefined || alEliminar === undefined
-              ? undefined
-              : {
-                  etiqueta: t('habitos.eliminar'),
-                  alPulsar: () =>
-                    void intentar(async () => {
-                      await alEliminar(habito.id);
-                      await descartar();
-                    }, 'errores.eliminar'),
-                }
-          }
-        />
+        {habito === undefined || alEliminar === undefined ? null : (
+          <Boton
+            variante="texto"
+            destructivo
+            etiqueta={t('habitos.eliminar')}
+            onPress={() =>
+              void intentar(async () => {
+                await alEliminar(habito.id);
+                await descartar();
+              }, 'errores.eliminar')
+            }
+          />
+        )}
       </Desplazable>
     </PantallaBase>
   );

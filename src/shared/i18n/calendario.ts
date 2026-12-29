@@ -86,7 +86,7 @@ export interface EscrituraDelCalendario {
   readonly diaDeLaSemana: (dia: number) => string;
   /** Lo mismo en mitad de una frase: «cada lunes». */
   readonly diaEnFrase: (dia: number) => string;
-  /** «L», «M», «X»…, empezando por el que toque. */
+  /** «L», «M», «M»…, empezando por el que toque. */
   readonly inicialesDeLaSemana: (empieza: number) => readonly string[];
 }
 
@@ -106,7 +106,6 @@ export function escrituraDelCalendario(idioma: string): EscrituraDelCalendario {
   const nombreDelMes = escritor({ month: 'long' });
   const mesCorto = escritor({ month: 'short' });
   const diaDeLaSemana = escritor({ weekday: 'long' });
-  const inicial = escritor({ weekday: 'narrow' });
   const enFrase = new Intl.DateTimeFormat(idioma, { weekday: 'long', timeZone: 'UTC' });
 
   return {
@@ -118,6 +117,10 @@ export function escrituraDelCalendario(idioma: string): EscrituraDelCalendario {
     diaDeLaSemana: (cual) => diaDeLaSemana(enUtc(2026, 2, 1 + cual)),
     diaEnFrase: (cual) => enFrase.format(enUtc(2026, 2, 1 + cual)),
     inicialesDeLaSemana: (empieza) =>
-      Array.from({ length: 7 }, (_, i) => inicial(enUtc(2026, 2, 1 + ((empieza + i) % 7)))),
+      // La primera letra, y no la abreviatura del idioma: en español el miércoles sale «X», y
+      // en casi toda América nadie lo escribe así.
+      Array.from({ length: 7 }, (_, i) =>
+        diaDeLaSemana(enUtc(2026, 2, 1 + ((empieza + i) % 7))).charAt(0),
+      ),
   };
 }

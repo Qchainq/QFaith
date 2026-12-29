@@ -16,6 +16,8 @@ export interface PropsRenglon {
   readonly icono?: NombreIcono;
   readonly tinte?: NombreTinte;
   readonly tono?: 'principal' | 'error';
+  /** Lo que tiene, o lo que vale, al final de la línea. */
+  readonly valor?: string;
   readonly fin?: ReactNode;
 }
 
@@ -25,6 +27,7 @@ export function Renglon({
   icono,
   tinte = 'acento',
   tono = 'principal',
+  valor,
   fin,
 }: PropsRenglon) {
   const { espaciado } = useTema();
@@ -49,6 +52,12 @@ export function Renglon({
           </Texto>
         )}
       </View>
+      {valor === undefined ? null : (
+        // Encoge antes que el título: es lo que se puede leer dentro.
+        <Texto nivel="nota" tono="secundario" style={{ flexShrink: 1, textAlign: 'right' }}>
+          {valor}
+        </Texto>
+      )}
       {fin}
     </View>
   );

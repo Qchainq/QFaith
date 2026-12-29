@@ -254,7 +254,7 @@ export function PantallaEscribir({
               t('agenda.escribir.sinDia'),
               <>
                 <Calendario
-                  sinTarjeta
+                  tarjeta="sin"
                   elegidos={fecha === '' ? [] : [fecha]}
                   empezarEn={fecha === '' ? hoy : fecha}
                   hoy={hoy}

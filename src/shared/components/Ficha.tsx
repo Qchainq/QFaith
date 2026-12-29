@@ -25,6 +25,8 @@ export interface PropsFicha {
   readonly despliega?: boolean;
   /** Va siempre de este color, elegida o no. */
   readonly tinte?: NombreTinte;
+  /** Al final de las puestas, para poner otra: solo lo escrito, sin su píldora. */
+  readonly suelta?: boolean;
   readonly deshabilitada?: boolean;
   readonly alPulsar: () => void;
 }
@@ -37,13 +39,20 @@ export function Ficha({
   conAspa = false,
   despliega = false,
   tinte = conAspa ? 'acento' : undefined,
+  suelta = false,
   deshabilitada = false,
   alPulsar,
 }: PropsFicha) {
   const { colores, boton, enLaCabecera, espaciado, radios } = useTema();
   const pareja = tinte === undefined ? undefined : colores.tintes[tinte];
   const color =
-    pareja !== undefined ? pareja.color : elegida ? colores.sobreRelleno : colores.textoPrincipal;
+    pareja !== undefined
+      ? pareja.color
+      : elegida
+        ? colores.sobreRelleno
+        : suelta
+          ? colores.acento
+          : colores.textoPrincipal;
   return (
     <Pulsable
       onPress={alPulsar}
@@ -55,12 +64,16 @@ export function Ficha({
         flexDirection: 'row',
         alignItems: 'center',
         gap: espaciado.xs + 2,
-        paddingHorizontal: espaciado.md - 1,
+        paddingHorizontal: suelta ? espaciado.sm : espaciado.md - 1,
         borderRadius: radios.completo,
-        borderWidth: 1,
-        borderColor: pareja?.fondo ?? (elegida ? colores.relleno : colores.fichaBorde),
-        backgroundColor: pareja?.fondo ?? (elegida ? colores.relleno : colores.ficha),
-        boxShadow: colores.fichaSombra,
+        ...(suelta
+          ? {}
+          : {
+              borderWidth: 1,
+              borderColor: pareja?.fondo ?? (elegida ? colores.relleno : colores.fichaBorde),
+              backgroundColor: pareja?.fondo ?? (elegida ? colores.relleno : colores.ficha),
+              boxShadow: colores.fichaSombra,
+            }),
         opacity: deshabilitada ? 0.5 : 1,
       }}
       // Sin esto, una larga se sale por la derecha en vez de partirse.

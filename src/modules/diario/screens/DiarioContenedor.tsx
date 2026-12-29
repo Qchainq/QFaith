@@ -10,23 +10,37 @@ import { ConAdjuntos } from '@modules/archivos/components/ConAdjuntos';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
-import { EnlaceASermon } from '@modules/sermones/components/EnlaceASermon';
+import { ElegirSermon, SermonPuesto } from '@modules/sermones/components/EnlaceASermon';
 import { PuertaDelArca } from '@shared/components/PuertaDelArca';
 import type { PorSeguir } from '@shared/navigation/tipos';
 
 import { useBuscarEntrada, useEliminarEntrada, useGuardarEntrada } from '../hooks/useDiario';
 import {
   esquemaFormularioEntrada,
+  fechaDeHoy,
   type BorradorEntrada,
   type EntradaDiario,
+  type EntradaEnLista,
 } from '../models/entradaDiario';
-import { entraEn, type Filtro } from '../models/filtro';
+import { entraEn, type FiltroPorEtiqueta } from '../models/filtro';
+import { PantallaCalendario } from './PantallaCalendario';
 import { PantallaDiario } from './PantallaDiario';
 import { PantallaEntradaDiario } from './PantallaEntradaDiario';
+import { PantallaEtiquetas } from './PantallaEtiquetas';
+
+/** Desde donde se abre una entrada, y a donde se vuelve al cerrarla. */
+type DondeSeMira =
+  | { readonly nombre: 'lista' | 'etiquetas' }
+  | { readonly nombre: 'calendario'; readonly dia: string };
 
 type Vista =
-  | { readonly nombre: 'lista' }
-  | { readonly nombre: 'escribir'; readonly clave: string; readonly entrada?: EntradaDiario };
+  | DondeSeMira
+  | {
+      readonly nombre: 'escribir';
+      readonly clave: string;
+      readonly entrada?: EntradaDiario;
+      readonly desde: DondeSeMira;
+    };
 
 export interface PropsDiarioContenedor {
   /** Lo que se quiere abrir al llegar: algo a medias, o encontrado al buscar. */
@@ -46,7 +60,7 @@ export function DiarioContenedor({
 }: PropsDiarioContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
-  const [filtro, setFiltro] = useState<Filtro | null>(null);
+  const [filtro, setFiltro] = useState<FiltroPorEtiqueta | null>(null);
   // Al dejar de filtrar, la lista entera sigue por donde iba.
   const sitioEntero = useRef(0);
   const sitioFiltrado = useRef(0);
@@ -57,34 +71,66 @@ export function DiarioContenedor({
 
   usePorSeguir(porSeguir, (clave) => {
     // Con algo abierto no se cierra: se perdería.
-    setVista((antes) => (antes.nombre === 'lista' ? { nombre: 'escribir', clave } : antes));
+    setVista((antes) =>
+      antes.nombre === 'escribir' ? antes : { nombre: 'escribir', clave, desde: antes },
+    );
   });
-  useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
+  useRegresar(porSeguir, vista.nombre !== 'escribir', alRegresar);
 
-  const volver = (): void => setVista({ nombre: 'lista' });
-  const filtrar = (nuevo: Filtro | null): void => {
+  const aLaLista = (): void => setVista({ nombre: 'lista' });
+  const filtrar = (nuevo: FiltroPorEtiqueta | null): void => {
     sitioFiltrado.current = 0;
     setFiltro(nuevo);
   };
 
-  if (vista.nombre === 'lista') {
+  if (vista.nombre !== 'escribir') {
+    const comun = {
+      alCrear: () => setVista({ nombre: 'escribir', clave: CLAVE_NUEVO, desde: vista }),
+      alAbrir: (entrada: EntradaEnLista) =>
+        setVista({
+          nombre: 'escribir',
+          clave: entrada.id,
+          desde: vista,
+          ...(entrada.cerrada === true ? {} : { entrada }),
+        }),
+    };
+    if (vista.nombre === 'calendario') {
+      return (
+        <PantallaCalendario
+          {...comun}
+          dia={vista.dia}
+          alElegir={(dia) => setVista({ nombre: 'calendario', dia })}
+          alVolver={aLaLista}
+        />
+      );
+    }
+    if (vista.nombre === 'etiquetas') {
+      return (
+        <PantallaEtiquetas
+          alElegir={({ clave, nombre }) => {
+            filtrar({ por: 'etiqueta', clave, nombre });
+            aLaLista();
+          }}
+          alBuscar={alBuscar}
+          alVolver={aLaLista}
+        />
+      );
+    }
     return (
       <PantallaDiario
+        {...comun}
         filtro={filtro}
         alFiltrar={filtrar}
         sitio={sitio}
         alBuscar={alBuscar}
-        alCrear={() => setVista({ nombre: 'escribir', clave: CLAVE_NUEVO })}
-        alAbrir={(entrada) =>
-          setVista({
-            nombre: 'escribir',
-            clave: entrada.id,
-            ...(entrada.cerrada === true ? {} : { entrada }),
-          })
-        }
+        alVerCalendario={() => setVista({ nombre: 'calendario', dia: fechaDeHoy() })}
+        alVerEtiquetas={() => setVista({ nombre: 'etiquetas' })}
       />
     );
   }
+
+  const { desde } = vista;
+  const volver = (): void => setVista(desde);
 
   return (
     <FormularioAbierto
@@ -112,9 +158,14 @@ export function DiarioContenedor({
               <PantallaEntradaDiario
                 {...conEllos}
                 // Mirando un día, lo nuevo es de ese día.
-                dia={filtro?.por === 'dia' ? filtro.dia : undefined}
+                dia={desde.nombre === 'calendario' ? desde.dia : undefined}
                 guardando={guardar.isPending}
-                sermon={(enlace) => <EnlaceASermon {...enlace} alAbrir={alAbrirSermon} />}
+                sermon={{
+                  elegir: (alElegir) => <ElegirSermon alElegir={alElegir} />,
+                  puesto: (valor, alQuitar) => (
+                    <SermonPuesto valor={valor} alQuitar={alQuitar} alAbrir={alAbrirSermon} />
+                  ),
+                }}
                 alGuardar={async (borrador: BorradorEntrada) => {
                   await guardar.mutateAsync(borrador);
                   // A lo nuevo se vuelve para verlo: queda arriba, y no puede taparlo el filtro.
@@ -123,7 +174,10 @@ export function DiarioContenedor({
                     sitioEntero.current = 0;
                     sitioFiltrado.current = 0;
                   }
-                  volver();
+                  // Y en el calendario, en el día en que ha quedado.
+                  if (desde.nombre === 'calendario') {
+                    setVista({ nombre: 'calendario', dia: borrador.fecha });
+                  } else volver();
                 }}
                 alCancelar={volver}
                 {...(entrada === undefined

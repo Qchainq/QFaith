@@ -319,10 +319,8 @@
     }
   },
   "diario": {
-    "titulo": "Spiritual journal",
-    "descripcion": "Whatever you write here is encrypted on your device before it leaves.",
+    "titulo": "Journal",
     "buscar": "Search",
-    "verTodo": "Stop showing only: {{filtro}}",
     "nueva": "New entry",
     "editar": "Edit entry",
     "guardar": "Save",
@@ -330,8 +328,6 @@
     "campoTitulo": "Title",
     "campoCuerpo": "What do you want to remember?",
     "campoFecha": "Day",
-    "campoEtiquetas": "Tags",
-    "ayudaEtiquetas": "Separate them with commas. They're encrypted too.",
     "campoTipo": "Entry type",
     "sinEntradas": "You haven't written anything yet. It'll be here whenever you want.",
     "cargando": "Opening your journal…",
@@ -348,17 +344,16 @@
     },
     "calendario": {
       "titulo": "Calendar",
-      "ayuda": "Days with a dot have something written. Tap one to see it.",
       "conAlgo": "{{cual}}, with something written",
       "sinNada": "There is nothing written for this day. You can write it now if you like."
     },
     "etiquetas": {
       "titulo": "Tags",
-      "ayuda": "Tap one to see what it holds. Tags on entries kept in the Ark do not appear here.",
+      "ayuda": "Tap one to see its entries",
       "ninguna": "Once you tag what you write, you will be able to see it by tag here.",
-      "cuantas_one": "{{nombre}}: {{count}} entry",
-      "cuantas_other": "{{nombre}}: {{count}} entries",
-      "sinNada": "There are no entries with this tag."
+      "sinNada": "There are no entries with this tag.",
+      "lasDelArca": "Tags on what you keep in the Ark do not appear here.",
+      "ver": "See what is tagged {{nombre}}"
     },
     "errores": {
       "tituloVacio": "Give it a title, even a short one.",
@@ -366,7 +361,18 @@
       "cuerpoVacio": "Write something before saving.",
       "demasiadasEtiquetas": "That's too many tags.",
       "fechaInvalida": "That date isn't valid."
-    }
+    },
+    "cifrado": "Encrypted on your phone",
+    "todo": "All",
+    "escribir": "Write",
+    "soloTu": "Only you can read it",
+    "enElArca": "In the Ark",
+    "etiqueta": "Tag",
+    "nuevaEtiqueta": "New tag",
+    "ponerEtiqueta": "Add the tag {{nombre}}",
+    "quitarEtiqueta": "Remove the tag {{nombre}}",
+    "entradas_one": "{{count}} entry",
+    "entradas_other": "{{count}} entries"
   },
   "oracion": {
     "titulo": "Prayer",
@@ -418,20 +424,17 @@
   "habitos": {
     "abrirBiblia": "Open the Bible",
     "titulo": "Habits",
-    "descripcion": "Steadiness, at your own pace. Only what you do gets recorded here.",
+    "descripcion": "Only what you do gets noted.",
     "nuevo": "New habit",
     "editar": "Edit habit",
     "guardar": "Save",
     "eliminar": "Delete",
     "campoTitulo": "What do you want to cultivate?",
-    "campoDescripcion": "Description",
+    "campoDescripcion": "Note",
     "campoCategoria": "Category",
-    "sinCategoria": "No category",
-    "campoFrecuencia": "Frequency",
+    "campoFrecuencia": "How often",
     "campoDias": "Which days?",
     "sinDias": "If you choose none, any day counts.",
-    "hechoHoy": "Done today",
-    "marcarHoy": "Mark today",
     "resumen_one": "{{count}} day in the last {{ventana}}",
     "resumen_other": "{{count}} days in the last {{ventana}}",
     "pausado": "Paused",
@@ -461,15 +464,18 @@
       "fechaInvalida": "That date isn't valid.",
       "horaInvalida": "Write a time of day, like 8:30."
     },
-    "detalle": "Your habit",
     "dias": {
-      "titulo": "The days you did it",
       "ayuda": "Tap a day to note it. Tap it again to remove it.",
-      "anotados_one": "{{count}} day noted",
-      "anotados_other": "{{count}} days noted",
+      "anotados_one": "{{count}} day",
+      "anotados_other": "{{count}} days",
       "enTotal_one": "{{count}} day in total, on {{fecha}}",
       "enTotal_other": "{{count}} days in total, since {{fecha}}"
-    }
+    },
+    "hechoHoyDe": "{{titulo}}: done today",
+    "hoy": "Today",
+    "verAgenda": "See in the agenda",
+    "enSieteDias_one": "Once in the last seven days",
+    "enSieteDias_other": "{{count}} times in the last seven days"
   },
   "recordatorio": {
     "titulo": "Remind me",
@@ -483,19 +489,19 @@
     },
     "queDias": "Which days?",
     "queDia": "Which day?",
-    "unica": "We'll remind you just once: on {{fecha}} at {{hora}}.",
-    "diaria": "We'll remind you every day at {{hora}}.",
+    "unica": "On {{fecha}}, {{hora}}",
+    "diaria": "Every day, {{hora}}",
     "semanal": {
-      "1": "We'll remind you every Monday at {{hora}}.",
-      "2": "We'll remind you every Tuesday at {{hora}}.",
-      "3": "We'll remind you every Wednesday at {{hora}}.",
-      "4": "We'll remind you every Thursday at {{hora}}.",
-      "5": "We'll remind you every Friday at {{hora}}.",
-      "6": "We'll remind you every Saturday at {{hora}}.",
-      "7": "We'll remind you every Sunday at {{hora}}."
+      "1": "Every Monday, {{hora}}",
+      "2": "Every Tuesday, {{hora}}",
+      "3": "Every Wednesday, {{hora}}",
+      "4": "Every Thursday, {{hora}}",
+      "5": "Every Friday, {{hora}}",
+      "6": "Every Saturday, {{hora}}",
+      "7": "Every Sunday, {{hora}}"
     },
-    "variosDias": "We'll remind you on the days you chose, at {{hora}}.",
-    "mensual": "We'll remind you on day {{dia}} of each month, at {{hora}}.",
+    "variosDias": "On the days you chose, {{hora}}",
+    "mensual": "On day {{dia}} of each month, {{hora}}",
     "privacidad": "The reminder never says what it is about or anything you write.",
     "encender": "Turn on reminders",
     "abrirAjustes": "Open phone settings",
@@ -1175,7 +1181,6 @@
     },
     "deTuIglesia": "Your church's sermons",
     "enlace": {
-      "titulo": "Sermon",
       "enlazar": "Link a sermon",
       "quitar": "Remove the sermon",
       "sinTitulo": "A sermon",
@@ -1446,7 +1451,8 @@
     "guardar": "Keep in the Ark",
     "guardarDetalle": "We'll ask you to confirm it's you each time you open it, and the list will only show the day. If your phone has no lock, we can't ask.",
     "enLista": "Kept in the Ark",
-    "entrada": "Entry from {{fecha}}, kept in the Ark"
+    "entrada": "Entry from {{fecha}}, kept in the Ark",
+    "ver": "Opens the setting to keep it in the Ark."
   },
   "exportacion": {
     "motivo": "Confirm it's you to prepare a copy of everything you've written.",

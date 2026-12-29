@@ -381,6 +381,7 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
             {...route.params}
             alRegresar={() => cerrar(navigation, route.params)}
             alAbrirBiblia={() => pestanasDe(navigation)?.navigate('Biblia')}
+            alVerAgenda={() => pestanasDe(navigation)?.navigate('Agenda')}
           />
         )}
       </PilaInicio.Screen>

@@ -2,9 +2,13 @@
 import type { BorradorEntrada } from './entradaDiario';
 import { claveDeEtiqueta } from './etiquetas';
 
-export type Filtro =
-  | { readonly por: 'dia'; readonly dia: string }
-  | { readonly por: 'etiqueta'; readonly clave: string; readonly nombre: string };
+export interface FiltroPorEtiqueta {
+  readonly por: 'etiqueta';
+  readonly clave: string;
+  readonly nombre: string;
+}
+
+export type Filtro = { readonly por: 'dia'; readonly dia: string } | FiltroPorEtiqueta;
 
 /** Si algo que se acaba de escribir se vería con él puesto. */
 export const entraEn = (
