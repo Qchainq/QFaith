@@ -598,6 +598,35 @@ describe('cuando la cita cambia', () => {
     expect(await screen.findByText('Falta el salón')).toBeTruthy();
     expect((await guardados()).map(({ dia }) => dia).sort()).toEqual(['2026-12-31', '2027-01-07']);
   });
+
+  it('de cada martes a cada mes: lo que ya se habló se queda en su día, y se encuentra', async () => {
+    const { id } = await yaApuntado({ ...CADA_MARTES, fecha: '2026-12-15' });
+    await escribirNotas(donde(), await deLaCita(id, '2026-12-22'), {
+      antes: '',
+      ahora: 'Falta el salón',
+    });
+    const [suyo] = await guardados();
+    // Desde la primera son todas: no se pregunta a cuántas.
+    const vista = montar({ clave: claveDeFormulario({ id, dia: '2026-12-15' }) });
+    await pulsar(/^Se repite:/);
+    await pulsar('Cada mes, el tercer martes');
+    await pulsar('Guardar');
+    await waitFor(async () =>
+      expect((await laAgenda().obtener(id))?.repeticion).toMatchObject({ cada: 'mes' }),
+    );
+    expect(await guardados()).toEqual([suyo]);
+    vista.unmount();
+
+    // Desde el buscador o la ficha de alguien, y desde la reunión que viene.
+    const otra = montar({ clave: claveDeEncuentro(suyo!.id) });
+    expect(await screen.findByText('Falta el salón')).toBeTruthy();
+    otra.unmount();
+    montar({ clave: id });
+    expect(await screen.findByText('Martes, 19 de enero')).toBeTruthy();
+    expect(screen.queryByText('Falta el salón')).toBeNull();
+    await pulsar(encuentro.verAnterior);
+    expect(await screen.findByText('Falta el salón')).toBeTruthy();
+  });
 });
 
 describe('pasarla a mañana con lo suyo a medio escribir', () => {
