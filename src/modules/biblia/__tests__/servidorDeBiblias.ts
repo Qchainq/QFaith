@@ -69,7 +69,7 @@ function sinConexion(): ErrorApp {
   });
 }
 
-/** La función `biblia`, que es quien pregunta a API.Bible. */
+/** La función `Biblia`, que es quien pregunta a API.Bible. */
 async function funcion(
   _nombre: string,
   cuerpo: {

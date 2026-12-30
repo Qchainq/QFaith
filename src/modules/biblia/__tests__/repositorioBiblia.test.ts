@@ -329,7 +329,7 @@ describe('las que sirve API.Bible', () => {
     expect(await repositorio.capitulo({ traduccionId: 'a2', ...RUT_2 })).toEqual([
       { ...RUT_2, numero: 1, texto: 'Uno.' },
     ]);
-    expect(funcion).toHaveBeenCalledWith('biblia', {
+    expect(funcion).toHaveBeenCalledWith('Biblia', {
       pide: 'capitulo',
       traduccion: 'a2',
       ...RUT_2,
@@ -360,7 +360,7 @@ describe('las que sirve API.Bible', () => {
     expect(
       await repositorio.buscar({ traduccionId: 'a5', palabras: ['tres'], limite: 100 }),
     ).toEqual([{ ...RUT_2, numero: 3, texto: 'Tres.' }]);
-    expect(funcion).toHaveBeenCalledWith('biblia', {
+    expect(funcion).toHaveBeenCalledWith('Biblia', {
       pide: 'buscar',
       traduccion: 'a5',
       palabras: ['tres'],

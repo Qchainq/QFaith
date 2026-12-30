@@ -60,7 +60,7 @@ descarga entera para todo el mundo.
 
 ## Traducciones de API.Bible
 
-La función Edge `biblia` las pone en el catálogo y sirve su texto, que no se guarda aquí. La
+La función Edge `Biblia`, con mayúscula, las pone en el catálogo y sirve su texto, que no se guarda aquí. La
 guía está en [`docs/poner-la-biblia.md`](../docs/poner-la-biblia.md#apibible).
 
 Una traducción es de API.Bible si su `code` tiene la forma del identificador que se le da allí

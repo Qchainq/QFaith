@@ -32,7 +32,7 @@ export const atribucionDe = ({ nombre, editor }: Traduccion): string =>
 
 /**
  * Las que sirve API.Bible tienen por código el identificador que se les da allí. Su texto no
- * está en la base de datos: lo pide la función `biblia` cada vez que hace falta.
+ * está en la base de datos: lo pide la función `Biblia` cada vez que hace falta.
  */
 export const vieneDeFuera = ({ codigo }: Pick<Traduccion, 'codigo'>): boolean =>
   /^[0-9a-f]{16}-\d{2}$/.test(codigo);

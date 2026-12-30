@@ -1,4 +1,4 @@
--- Lo que hace la función Edge `biblia` con el catálogo: poner traducciones de fuera, volver a
+-- Lo que hace la función Edge `Biblia` con el catálogo: poner traducciones de fuera, volver a
 -- ponerlas sin duplicarlas y retirarlas sin borrarlas. Y que nadie más puede hacerlo.
 -- Editorial y nombres inventados (invariante 15).
 

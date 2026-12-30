@@ -10,7 +10,7 @@
 // expresamente para contenido público, y solo para él.
 //
 // Las que sirve API.Bible están en el catálogo como las demás, pero su texto no: es de su
-// editorial, y se pide a la función `biblia` (`supabase/functions/biblia`), que es quien
+// editorial, y se pide a la función `Biblia` (`supabase/functions/biblia`), que es quien
 // tiene la clave. De eso solo se entera este archivo.
 // Lo que se baja para tenerlo sin conexión lo guarda `repositorioBibliaGuardada`.
 import { ErrorApp } from '@shared/errores/erroresApp';
@@ -60,6 +60,9 @@ const aVersiculo = (fila: FilaVersiculo): Versiculo => ({
 
 /** Lo que Supabase da como mucho de una vez, si no se cambia. */
 const POR_PAGINA = 1000;
+
+/** Como está publicada en Supabase, con su mayúscula: allí `biblia` sería otra. */
+const FUNCION = 'Biblia';
 
 /**
  * Qué traducciones vienen de fuera, por su identificador. Es del módulo y no de cada
@@ -146,7 +149,7 @@ export function crearRepositorioBiblia({ rest }: DependenciasRepositorioBiblia) 
   }
 
   async function preguntarFuera(cuerpo: Readonly<Record<string, unknown>>): Promise<TextoDeFuera> {
-    const { estado, datos } = await rest.funcion('biblia', cuerpo);
+    const { estado, datos } = await rest.funcion(FUNCION, cuerpo);
     const contestado = (datos ?? {}) as TextoDeFuera;
     if (estado < 400) return contestado;
     // Hay traducciones que solo traen el Nuevo Testamento. No es un fallo.

@@ -48,7 +48,7 @@ en las tiendas, que lo confirme quien revise lo legal.
 
 Sirve muchas traducciones modernas sin guardarlas: cada capítulo se le pide en el momento,
 así que **solo funcionan con conexión**. La clave no va en la aplicación, porque cualquiera
-podría sacarla de ahí. La tiene Supabase, y una función llamada `biblia` pregunta por todos.
+podría sacarla de ahí. La tiene Supabase, y una función llamada `Biblia` pregunta por todos.
 
 1. **Guarda la clave.** En Supabase, *Edge Functions → Secrets*, con el nombre
    `API_BIBLE_KEY`. No la mandes por un chat ni la pongas en el código.
@@ -62,10 +62,10 @@ podría sacarla de ahí. La tiene Supabase, y una función llamada `biblia` preg
    ```
 
 4. **Publícala.** En Supabase, *Edge Functions → Deploy a new function → Via Editor*. De
-   nombre, `biblia`, tal cual. Borra lo que trae de ejemplo, pega y pulsa **Deploy function**.
-5. En los ajustes de esa función, **apaga «Verify JWT»**, que en algunos paneles se llama
-   «Enforce JWT verification». La función ya comprueba ella que quien pregunta tiene cuenta, y
-   esa comprobación previa puede rechazar las sesiones de los proyectos con claves nuevas.
+   nombre, `Biblia`, con la primera en mayúscula: si no es igual, la aplicación no la encuentra. Borra lo que trae de ejemplo, pega y pulsa **Deploy function**.
+5. En esa función, pestaña *Settings*, **apaga «Verify JWT with legacy secret»** y guarda. La
+   función ya comprueba ella que quien pregunta tiene cuenta, y ese interruptor solo deja pasar
+   las sesiones firmadas a la antigua: con las de ahora no entraría nadie.
 6. Instala la última versión de la aplicación, ábrela con conexión y entra en **Biblia**. Si ya
    tenías otra traducción, toca su nombre: las nuevas salen en «Solo con conexión».
 
@@ -88,7 +88,7 @@ Solo se traen las que están en español. Para añadir otros idiomas, crea otro 
 
 ### Si no sale
 
-En Supabase, *Edge Functions → biblia → Logs*. La función escribe por qué ha fallado:
+En Supabase, *Edge Functions → Biblia → Logs*. La función escribe por qué ha fallado:
 
 | Dice | Qué hacer |
 | --- | --- |

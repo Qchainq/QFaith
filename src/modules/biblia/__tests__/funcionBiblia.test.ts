@@ -139,7 +139,7 @@ async function alOtroLado(entrada: unknown, opciones: RequestInit = {}): Promise
 
 const pedir = async (cuerpo: unknown, token = 'token-ana') => {
   const contestado = await atender(
-    new Request(`${SUPABASE}/functions/v1/biblia`, {
+    new Request(`${SUPABASE}/functions/v1/Biblia`, {
       method: 'POST',
       headers: { apikey: 'publica', Authorization: `Bearer ${token}` },
       body: JSON.stringify(cuerpo),
