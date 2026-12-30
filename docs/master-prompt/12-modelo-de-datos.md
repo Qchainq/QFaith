@@ -1283,6 +1283,34 @@ cuenta, borran las marcas de esa persona, retiran sus pensamientos y los que hab
 pasan la organización a quien más tiempo lleva. En una de toda la iglesia, antes a quien la
 lidere. Si no queda nadie, se cierra. Se escribe siempre con funciones del servidor.
 
+## 57. `goals`
+
+Lo que alguien se propone y cuánto quiere hacerlo: «Leer la Biblia cuatro días por semana»,
+«Terminar el plan de Juan». Los mismos campos que `encounters`, y ninguno suelto.
+
+**Reglas:**
+
+- **Todo va cifrado**: de qué clase es, de qué hábito, plan o predicación, cuánto, por qué la
+  quiere, lo que apunta a mano y si la ha cumplido. Una columna con la clase diría qué le cuesta
+  a cada cual; otra con el día en que se cumplió, si lo consigue.
+- **Cuánto lleva no se guarda.** Se cuenta en el teléfono con lo que hay en los demás módulos. Ni
+  rachas ni porcentajes: no hay de dónde sacarlos.
+- Lo apuntado a mano va dentro de la meta, y no en una tabla de marcas: una fila por cada vez,
+  con su `created_at`, sería un registro de cuándo hace cada cosa.
+- Se cifra con la clave de los hábitos y solo la lee su dueño.
+
+## 58. `completed_account_deletions`
+
+`request_id` y `completed_at`: prueba de que una eliminación se ejecutó, y nunca de quién era la
+cuenta. No la lee nadie. El teléfono de quien la pidió, ya sin sesión, pregunta por la suya con una
+función.
+
+## 59. `purged_records`
+
+Lo que ha desaparecido de la papelera, para que los demás dispositivos de la misma persona quiten
+su copia: `user_id`, `entity_type`, `entity_id`, `revision` y `purged_at`. Nunca qué decía. Solo la
+lee su dueño, y se va con su cuenta.
+
 ---
 
 ## Relaciones principales
