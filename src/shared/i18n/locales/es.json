@@ -587,7 +587,10 @@
     },
     "variosDias": "Los días que elegiste, {{hora}}",
     "mensual": "El día {{dia}} de cada mes, {{hora}}",
-    "privacidad": "El aviso nunca dice de qué se trata ni nada de lo que escribes.",
+    "privacidad": {
+      "generico": "El aviso nunca dice de qué se trata ni nada de lo que escribes.",
+      "area": "El aviso dirá de qué es, como elegiste, pero nunca nada de lo que escribes."
+    },
     "encender": "Encender los avisos",
     "abrirAjustes": "Abrir los ajustes del teléfono",
     "situacion": {

@@ -587,7 +587,10 @@
     },
     "variosDias": "On the days you chose, {{hora}}",
     "mensual": "On day {{dia}} of each month, {{hora}}",
-    "privacidad": "The reminder never says what it is about or anything you write.",
+    "privacidad": {
+      "generico": "The reminder never says what it is about or anything you write.",
+      "area": "The reminder will say what it is about, as you chose, but never anything you write."
+    },
     "encender": "Turn on reminders",
     "abrirAjustes": "Open phone settings",
     "situacion": {

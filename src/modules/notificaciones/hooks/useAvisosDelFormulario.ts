@@ -3,6 +3,7 @@ import { Linking } from 'react-native';
 
 import { useGuardarAjustes } from '@modules/perfil/hooks/usePerfil';
 import { falloDeLoUltimo } from '@shared/errores/fallos';
+import { DETALLE_POR_DEFECTO } from '@shared/services/notificaciones/contenidoVisible';
 import { LIMITES_MAXIMOS, SILENCIO_POR_DEFECTO } from '@shared/services/notificaciones/politica';
 import { aHora } from '@shared/services/notificaciones/programacion';
 import type { RecordatorioPedido } from '@shared/services/notificaciones/servicioNotificaciones';
@@ -36,6 +37,7 @@ export function useAvisosDelFormulario(): AvisosParaFormulario {
       situacionDe,
       silencio: { desde: aHora(silencio.desdeMinuto), hasta: aHora(silencio.hastaMinuto) },
       maximo: (preferencias?.limites ?? LIMITES_MAXIMOS).espiritualesAlDia,
+      detalle: preferencias?.detalle ?? DETALLE_POR_DEFECTO,
       error: falloDeLoUltimo([ajustes, 'errores.cambio']),
       alEncender: () => ajustes.mutate({ notificaciones: true }),
       alAbrirAjustes: () => void Linking.openSettings(),

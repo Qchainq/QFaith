@@ -444,6 +444,13 @@ describe('el recordatorio', () => {
     expect(await guardados()).toHaveLength(1);
   });
 
+  it('a quien ha elegido que el aviso diga de qué es, se le dice eso', async () => {
+    mockPerfil.ajustes = { ...AJUSTES_POR_DEFECTO, detalleNotificacion: 'area' };
+    montar();
+    await encender();
+    expect(await screen.findByText(recordatorio.privacidad.area)).toBeTruthy();
+  });
+
   it('sin recordatorio no se pide nada', async () => {
     montar();
     await crearHabito('Leer');

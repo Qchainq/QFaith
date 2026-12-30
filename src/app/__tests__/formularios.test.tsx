@@ -34,6 +34,7 @@ const AVISOS: AvisosDelFormulario = {
   situacionDe: () => null,
   silencio: { desde: '22:00', hasta: '07:00' },
   maximo: 3,
+  detalle: 'generico',
   error: null,
   alEncender: () => undefined,
   alAbrirAjustes: () => undefined,

@@ -3,6 +3,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 
 import en from '@shared/i18n/locales/en.json';
+import es from '@shared/i18n/locales/es.json';
 import {
   demasiadoPequenos,
   interactivosDe,
@@ -27,18 +28,19 @@ const AVISOS: AvisosDelFormulario = {
   situacionDe,
   silencio: { desde: '22:00', hasta: '07:00' },
   maximo: 3,
+  detalle: 'generico',
   error: null,
   alEncender: () => undefined,
   alAbrirAjustes: () => undefined,
 };
 
-function Seccion() {
+function Seccion({ detalle = AVISOS.detalle }: Partial<Pick<AvisosDelFormulario, 'detalle'>>) {
   const [escrito, setEscrito] = useState(comoSeEscribe(null));
   return (
     <SeccionAviso
       escrito={escrito}
       pedidoDe={(aviso) => pedidoDeOracion('p1', aviso)}
-      avisos={AVISOS}
+      avisos={{ ...AVISOS, detalle }}
       alCambiar={setEscrito}
     />
   );
@@ -60,6 +62,17 @@ it('apagado no pregunta nada ni dice nada', () => {
   renderizar(<Seccion />);
   expect(screen.queryByText('¿Cuándo?')).toBeNull();
   expect(situacionDe).not.toHaveBeenCalled();
+});
+
+it('lo que dirá el aviso es lo que se eligió, y nunca lo que se escribe', () => {
+  const { privacidad } = es.recordatorio;
+  const { rerender } = renderizar(<Seccion />);
+  encender('Recordármelo');
+  expect(screen.getByText(privacidad.generico)).toBeTruthy();
+
+  rerender(<Seccion detalle="area" />);
+  expect(screen.getByText(privacidad.area)).toBeTruthy();
+  expect(screen.queryByText(privacidad.generico)).toBeNull();
 });
 
 it('mientras no se sepa cuándo, pregunta solo si se podría avisar', () => {

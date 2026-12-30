@@ -10,6 +10,7 @@ import { Tramo } from '@shared/components/Desplazable';
 import { Interruptor } from '@shared/components/Interruptor';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import type { Detalle } from '@shared/services/notificaciones/contenidoVisible';
 import type { RecordatorioPedido } from '@shared/services/notificaciones/servicioNotificaciones';
 import { useTema } from '@shared/theme/ProveedorTema';
 
@@ -24,6 +25,8 @@ export interface AvisosDelFormulario {
   /** El silencio y el máximo que ha elegido la persona, para poder decírselos. */
   readonly silencio: { readonly desde: string; readonly hasta: string };
   readonly maximo: number;
+  /** Cuánto ha elegido la persona que diga el aviso con el teléfono bloqueado. */
+  readonly detalle: Detalle;
   /** Clave de i18n, si encender los avisos ha fallado. */
   readonly error: string | null;
   readonly alEncender: () => void;
@@ -84,7 +87,7 @@ export function SeccionRecordatorio({
             <SituacionDelAviso situacion={situacion} avisos={avisos} />
 
             <Texto nivel="nota" tono="tenue">
-              {t('recordatorio.privacidad')}
+              {t(`recordatorio.privacidad.${avisos.detalle}`)}
             </Texto>
           </Tramo>
         ) : null}
