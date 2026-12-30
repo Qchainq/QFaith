@@ -2305,6 +2305,7 @@
     "prueba": "{{dias}}-day trial",
     "renuevaEn": "Renews on {{fecha}}",
     "terminaEn": "Ends on {{fecha}}",
+    "terminoEn": "Ended on {{fecha}}",
     "nadaQueRestaurar": "We didn’t find a subscription in your store account.",
     "errores": {
       "comprar": "We couldn’t finish the subscription. Before trying again, check in the store whether it went through.",

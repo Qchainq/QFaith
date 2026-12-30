@@ -86,6 +86,17 @@ export function PantallaSuscripcion({
   const situacion = situacionDeAcceso(suscripcion);
   const detalle = (): string | null => {
     if (situacion === 'gracia') return t('suscripcion.graciaDetalle');
+    if (suscripcion !== null && situacion === 'caducada') {
+      // Con el pago pendiente se siguió teniendo acceso hasta que acabó la espera. Una fecha
+      // que aún no ha llegado, de una que se devolvió, no es cuándo terminó.
+      const fin = [suscripcion.renuevaEn, suscripcion.enGraciaHasta]
+        .filter((una) => una !== null)
+        .sort()
+        .at(-1);
+      return fin !== undefined && new Date(fin) <= new Date()
+        ? t('suscripcion.terminoEn', { fecha: legible(fin) })
+        : null;
+    }
     if (suscripcion !== null && suscripcion.renuevaEn !== null) {
       const termina = suscripcion.terminaAlAcabarElPeriodo || suscripcion.estado === 'canceled';
       return t(termina ? 'suscripcion.terminaEn' : 'suscripcion.renuevaEn', {

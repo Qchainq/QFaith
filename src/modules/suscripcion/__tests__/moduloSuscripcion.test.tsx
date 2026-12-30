@@ -179,6 +179,47 @@ describe('el estado de la suscripción', () => {
     expect(screen.queryByText(/Se renueva/)).toBeNull();
   });
 
+  it.each([
+    ['caducada', 'expired', '2026-02-04T10:00:00.000Z', null, /^Terminó el 4 de febrero de 2026/],
+    ['cancelada hace tiempo', 'canceled', '2026-02-04T10:00:00.000Z', null, /^Terminó el 4 de feb/],
+    [
+      'con un pago que no llegó a resolverse',
+      'grace',
+      '2026-02-04T10:00:00.000Z',
+      '2026-02-20T10:00:00.000Z',
+      /^Terminó el 20 de febrero de 2026/,
+    ],
+  ] as const)('una %s lo dice en pasado', async (_cual, estado, renuevaEn, enGraciaHasta, dice) => {
+    montar({
+      suscripcion: {
+        plan: 'anual',
+        estado,
+        renuevaEn,
+        terminaAlAcabarElPeriodo: false,
+        enGraciaHasta,
+      },
+    });
+
+    expect(await screen.findByText(suscripcion.estado.caducada)).toBeTruthy();
+    expect(screen.getByText(dice)).toBeTruthy();
+    expect(screen.queryByText(/Se renueva|Termina el/)).toBeNull();
+  });
+
+  it('de una devuelta antes de tiempo no se da una fecha que no ha llegado', async () => {
+    montar({
+      suscripcion: {
+        plan: 'anual',
+        estado: 'expired',
+        renuevaEn: EN_UN_MES,
+        terminaAlAcabarElPeriodo: false,
+        enGraciaHasta: null,
+      },
+    });
+
+    expect(await screen.findByText(suscripcion.estado.caducada)).toBeTruthy();
+    expect(screen.queryByText(/2099/)).toBeNull();
+  });
+
   it('sin suscripción no inventa fechas', async () => {
     montar();
 

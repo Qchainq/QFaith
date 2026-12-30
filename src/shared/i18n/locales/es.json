@@ -2305,6 +2305,7 @@
     "prueba": "{{dias}} días de prueba",
     "renuevaEn": "Se renueva el {{fecha}}",
     "terminaEn": "Termina el {{fecha}}",
+    "terminoEn": "Terminó el {{fecha}}",
     "nadaQueRestaurar": "No encontramos ninguna suscripción en tu cuenta de la tienda.",
     "errores": {
       "comprar": "No pudimos terminar la suscripción. Antes de repetirlo, mira en la tienda si llegó a hacerse.",
