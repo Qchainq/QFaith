@@ -1,15 +1,22 @@
 // Modelo del módulo de IA.
 //
-// Todo lo que dice el usuario y todo lo que responde el asistente va cifrado.
-// Fuera del sobre queda lo mínimo para ordenar la conversación y para aplicar
-// la política de retención especial del Modo Crisis.
+// Todo lo que dice el usuario y todo lo que responde el asistente va cifrado,
+// también que una respuesta lo fuera a una crisis. Fuera del sobre queda lo mínimo
+// para ordenar la conversación.
 import { z } from 'zod';
 
 export const TIPOS_CONVERSACION = ['general', 'biblia', 'devocional', 'plan', 'pulso'] as const;
 export type TipoConversacion = (typeof TIPOS_CONVERSACION)[number];
 
 export const esquemaContenidoConversacion = z.object({ titulo: z.string().max(200) });
-export const esquemaContenidoMensaje = z.object({ texto: z.string() });
+export const esquemaContenidoMensaje = z.object({
+  texto: z.string(),
+  // Una marca que no se entienda no puede dejar sin abrir el mensaje.
+  categoriaSeguridad: z.enum(['crisis']).nullish().catch(null),
+  cortada: z.boolean().nullish().catch(null),
+});
+
+export type ContenidoMensaje = z.input<typeof esquemaContenidoMensaje>;
 
 /** Lo que hay en el campo, sin enviar. */
 export const esquemaMensajeSinEnviar = z.object({ texto: z.string() });
@@ -31,6 +38,8 @@ export interface Mensaje {
   readonly texto: string;
   /** Solo el hecho de que hubo crisis. Nunca cuál fue la señal. */
   readonly categoriaSeguridad: 'crisis' | null;
+  /** Es una respuesta que se quedó a medias por larga. */
+  readonly cortada: boolean;
   readonly creadoEn: string;
 }
 

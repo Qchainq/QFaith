@@ -13,6 +13,7 @@ import {
   esquemaContenidoConversacion,
   esquemaContenidoMensaje,
   TIPOS_CONVERSACION,
+  type ContenidoMensaje,
   type Conversacion,
   type Mensaje,
   type TipoConversacion,
@@ -88,7 +89,11 @@ export function crearRepositorioIa(dependencias: DependenciasRepositorioIa) {
       conversacionId,
       rol: rol === 'asistente' ? 'asistente' : 'usuario',
       texto: contenido.data.texto,
-      categoriaSeguridad: registro.metadatos.safety_category === 'crisis' ? 'crisis' : null,
+      // Lo de fuera del sobre solo lo tienen los mensajes de antes: ya no se escribe.
+      categoriaSeguridad:
+        contenido.data.categoriaSeguridad ??
+        (registro.metadatos.safety_category === 'crisis' ? 'crisis' : null),
+      cortada: contenido.data.cortada === true,
       creadoEn: registro.creadoEn,
     };
   }
@@ -150,16 +155,27 @@ export function crearRepositorioIa(dependencias: DependenciasRepositorioIa) {
     readonly rol: 'usuario' | 'asistente';
     readonly texto: string;
     readonly categoriaSeguridad?: 'crisis' | null;
+    readonly cortada?: boolean;
   }): Promise<Mensaje> {
     const id = generarUuid();
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: TIPO_MENSAJE,
-      sobre: sobreDe({ texto: parametros.texto }, TIPO_MENSAJE, id),
+      sobre: sobreDe(
+        {
+          texto: parametros.texto,
+          categoriaSeguridad: parametros.categoriaSeguridad ?? null,
+          cortada: parametros.cortada === true,
+        } satisfies ContenidoMensaje,
+        TIPO_MENSAJE,
+        id,
+      ),
       metadatos: {
         conversation_id: parametros.conversacionId,
         role: parametros.rol,
-        safety_category: parametros.categoriaSeguridad ?? null,
+        // Siempre vacío. Que alguien haya pasado por una crisis es de lo más privado que
+        // hay aquí, y fuera del sobre lo leería cualquiera con acceso a la base. Va dentro.
+        safety_category: null,
       } satisfies Metadatos,
     });
 

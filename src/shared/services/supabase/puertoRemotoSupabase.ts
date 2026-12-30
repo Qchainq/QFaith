@@ -114,8 +114,8 @@ export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
   },
   ai_messages: {
     tabla: 'ai_messages',
-    // `safety_category` marca que hubo Modo Crisis, nada más. No describe el
-    // contenido ni clasifica a la persona.
+    // `safety_category` sube siempre vacía: que hubo una crisis va dentro del sobre. Se
+    // sigue leyendo por los mensajes de antes.
     columnasMetadatos: ['conversation_id', 'role', 'safety_category'],
     referencias: [{ columna: 'conversation_id', tipo: 'ai_conversations' }],
   },

@@ -747,6 +747,10 @@ deleted_at         TIMESTAMPTZ NULL
 proveedor será necesaria autorización y procesamiento temporal. Aplicar
 política especial al modo crisis.
 
+`safety_category` se manda siempre `NULL`: que un mensaje fue de una crisis va
+dentro de `encrypted_payload`, porque en claro el servidor sabría quién ha pasado
+por una y cuándo (invariante 1). La columna se conserva por los mensajes de antes.
+
 ## 31. `life_library_items`
 
 Referencias organizadas de la Biblioteca de Vida.

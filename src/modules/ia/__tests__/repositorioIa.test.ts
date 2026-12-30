@@ -129,7 +129,7 @@ describe('mensajes', () => {
     expect(textos).toEqual(['Primero', 'Segundo']);
   });
 
-  it('la marca de crisis se conserva, y nada más de la crisis se guarda', async () => {
+  it('la marca de crisis se conserva, y va dentro de lo cifrado', async () => {
     const { almacen, repositorio } = montar();
     const conversacion = await repositorio.crearConversacion({ titulo: 'Difícil' });
 
@@ -142,11 +142,29 @@ describe('mensajes', () => {
 
     expect(mensaje.categoriaSeguridad).toBe('crisis');
 
-    // Fuera del sobre solo está el hecho. Ni el indicador que lo activó ni una
-    // sola palabra de lo que se dijo.
+    // Los metadatos suben en claro. Quién ha pasado por una crisis, y cuándo, no puede
+    // leerlo nadie más: ni el hecho, ni una sola palabra de lo que se dijo.
     const registro = await almacen.obtener(TIPO_MENSAJE, mensaje.id);
-    expect(registro?.metadatos.safety_category).toBe('crisis');
-    expect(JSON.stringify(registro?.metadatos)).not.toContain('ayuda');
+    expect(registro?.metadatos.safety_category).toBeNull();
+    expect(JSON.stringify(registro)).not.toMatch(/crisis|ayuda/);
+    expect((await repositorio.mensajesDe(conversacion.id))[0]?.categoriaSeguridad).toBe('crisis');
+  });
+
+  it('los de antes, con la marca fuera, se siguen reconociendo', async () => {
+    const { almacen, repositorio } = montar();
+    const conversacion = await repositorio.crearConversacion({ titulo: 'De antes' });
+    const { id } = await repositorio.anotarMensaje({
+      conversacionId: conversacion.id,
+      rol: 'asistente',
+      texto: 'Busca a alguien.',
+    });
+    const registro = (await almacen.obtener(TIPO_MENSAJE, id))!;
+    await almacen.guardar({
+      ...registro,
+      metadatos: { ...registro.metadatos, safety_category: 'crisis' },
+    });
+
+    expect((await repositorio.mensajesDe(conversacion.id))[0]?.categoriaSeguridad).toBe('crisis');
   });
 
   it('sin marca de crisis el campo queda vacío, no ausente', async () => {
