@@ -66,7 +66,8 @@ export interface PropsPantallaCapitulo {
   /** Las notas o las marcas propias que no se han podido abrir. */
   readonly sinLoMio?: CargaFallida | null;
   readonly cargando?: boolean;
-  readonly error?: boolean;
+  /** Clave de i18n de por qué no se tiene el texto. */
+  readonly error?: string | null;
   readonly letra?: number;
   readonly alCambiarLetra: (letra: number) => void;
   /** Lo pone, o lo quita si ya estaba. */
@@ -111,7 +112,7 @@ export function PantallaCapitulo({
   favoritos = SIN_FAVORITOS,
   sinLoMio = null,
   cargando = false,
-  error = false,
+  error = null,
   letra = 1,
   alCambiarLetra,
   alSubrayar,
@@ -140,16 +141,16 @@ export function PantallaCapitulo({
     abierto === null || abierto.que === 'letra'
       ? undefined
       : versiculos.find(({ numero }) => numero === abierto.numero);
-  const hayTexto = !cargando && !error && versiculos.length > 0;
+  const hayTexto = !cargando && error === null && versiculos.length > 0;
 
   // Es lo único que viene de fuera. Las notas están en el teléfono, y ni esperan a
   // que llegue ni desaparecen si no llega.
   const elTexto = () => {
     if (cargando) return <Cargando mensaje={t('biblia.cargandoCapitulo')} />;
-    if (error) {
+    if (error !== null) {
       return (
         <ErrorDePantalla
-          mensaje={t('biblia.sinConexion')}
+          mensaje={t(error)}
           {...(alReintentar === undefined ? {} : { alReintentar })}
         />
       );

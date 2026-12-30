@@ -265,6 +265,20 @@ describe('pasar de capítulo', () => {
     expect(await elTexto('t1 RUT 2')).toBeTruthy();
   });
 
+  it('si es el servidor el que no contesta, no se echa la culpa a la conexión', async () => {
+    fuera.averiado = true;
+    montar({ clave: 't1:RUT:2' });
+    expect(await screen.findByText(errores.servidor)).toBeTruthy();
+    expect(screen.queryByText(biblia.sinConexion)).toBeNull();
+    await pulsar(comun.volver);
+    expect(await screen.findByText(errores.servidor)).toBeTruthy();
+    expect(screen.queryByText(biblia.librosSinConexion)).toBeNull();
+
+    fuera.averiado = false;
+    await pulsar(comun.reintentar);
+    expect(await screen.findByRole('button', { name: 'Rut' })).toBeTruthy();
+  });
+
   it('mientras no se sabe qué libros hay, no inventa a dónde ir', async () => {
     fuera.hayRed = false;
     montar({ clave: 't1:RUT:2' });

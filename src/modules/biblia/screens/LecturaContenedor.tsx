@@ -3,7 +3,7 @@
 import { useTranslation } from 'react-i18next';
 
 import type { Sitio } from '@shared/components/sitio';
-import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
+import { cargaFallida, falloDeLoUltimo, mensajeDeFallo } from '@shared/errores/fallos';
 import { compartirTexto, copiarTexto } from '@shared/services/compartir/texto';
 import { useMientrasSeLee } from '@shared/services/seguridad/lectura';
 
@@ -164,7 +164,11 @@ export function LecturaContenedor({
         [quitarMarcador, 'errores.cambio'],
       )}
       cargando={versiculos.isPending}
-      error={versiculos.isLoadingError}
+      error={
+        versiculos.isLoadingError
+          ? mensajeDeFallo(versiculos.error, 'errores.cargar', 'biblia.sinConexion')
+          : null
+      }
       letra={letra}
       alCambiarLetra={cambiarLetra}
       alSubrayar={alSubrayar}

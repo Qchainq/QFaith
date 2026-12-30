@@ -54,7 +54,8 @@ export interface PropsPantallaLibros {
   /** Por dónde se iba en la lista. */
   readonly sitio?: Sitio;
   readonly cargando?: boolean;
-  readonly error?: boolean;
+  /** Clave de i18n de por qué no se tienen. */
+  readonly error?: string | null;
   readonly alReintentar?: () => void;
 }
 
@@ -80,7 +81,7 @@ export function PantallaLibros({
   alAbrirLibro,
   sitio,
   cargando = false,
-  error = false,
+  error = null,
   alReintentar,
 }: PropsPantallaLibros) {
   const { t } = useTranslation();
@@ -151,14 +152,14 @@ export function PantallaLibros({
   );
 
   if (cargando) return <PantallaBase {...base} mensajeCargando={t('biblia.cargandoLibros')} />;
-  if (error || libros.length === 0) {
+  if (error !== null || libros.length === 0) {
     return (
       <PantallaBase {...base}>
         <Desplazable>
           {loMio}
-          {error ? (
+          {error !== null ? (
             <ErrorDePantalla
-              mensaje={t('biblia.librosSinConexion')}
+              mensaje={t(error)}
               {...(alReintentar === undefined ? {} : { alReintentar })}
             />
           ) : (

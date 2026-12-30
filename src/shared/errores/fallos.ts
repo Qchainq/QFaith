@@ -8,12 +8,19 @@ import { useCallback, useRef, useState } from 'react';
 
 import { esErrorApp } from './erroresApp';
 
-/** Clave de i18n de un fallo. `respaldo` es para los que no traen la suya. */
-export function mensajeDeFallo(causa: unknown, respaldo = 'errores.generico'): string {
+/**
+ * Clave de i18n de un fallo. `respaldo` es para los que no traen la suya, y `sinRed` para
+ * cuando hay algo mejor que decir de lo que falta sin conexión.
+ */
+export function mensajeDeFallo(
+  causa: unknown,
+  respaldo = 'errores.generico',
+  sinRed = 'errores.cuenta.sinConexion',
+): string {
   if (!esErrorApp(causa)) return respaldo;
   // Lo que se guarda en el teléfono no falla por la red. Si una acción ha fallado
   // por ella es que la necesita, y no se puede decir «lo sincronizaremos después».
-  return causa.categoria === 'conectividad' ? 'errores.cuenta.sinConexion' : causa.claveMensaje;
+  return causa.categoria === 'conectividad' ? sinRed : causa.claveMensaje;
 }
 
 /** Lo que hace falta de una mutación de React Query. */

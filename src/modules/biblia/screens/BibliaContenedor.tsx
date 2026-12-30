@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
-import { cargaFallida } from '@shared/errores/fallos';
+import { cargaFallida, mensajeDeFallo } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
 import { tituloDeCapitulo } from '@shared/services/contenido/referencia';
 
@@ -292,6 +292,10 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
             marcadores: marcadores.data ?? [],
           });
     const hayTraducciones = traducciones.length > 0;
+    // Solo si no hay nada que enseñar: refrescar sin red no se lleva la lista.
+    const sinLibros = [...(hayTraducciones ? [] : [deFuera]), libros].find(
+      ({ isLoadingError }) => isLoadingError,
+    );
     return (
       <PantallaLibros
         traduccion={activa?.nombre ?? null}
@@ -332,8 +336,11 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
         }}
         sitio={enLosLibros}
         cargando={hayTraducciones ? libros.isPending && !libros.isLoadingError : deFuera.isPending}
-        // Solo si no hay nada que enseñar: refrescar sin red no se lleva la lista.
-        error={(!hayTraducciones && deFuera.isLoadingError) || libros.isLoadingError}
+        error={
+          sinLibros === undefined
+            ? null
+            : mensajeDeFallo(sinLibros.error, 'errores.cargar', 'biblia.librosSinConexion')
+        }
         alReintentar={() => {
           void deFuera.refetch();
           if (traduccionId !== null) void libros.refetch();

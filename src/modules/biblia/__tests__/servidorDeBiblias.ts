@@ -2,6 +2,8 @@
 // versículo solo dice cuál es. Se usa en lugar del cliente REST:
 //
 //   jest.mock('@shared/services/supabase/rest', () => jest.requireActual('./servidorDeBiblias'));
+import { ErrorApp } from '@shared/errores/erroresApp';
+
 export interface TraduccionPublicada {
   readonly id: string;
   readonly [campo: string]: unknown;
@@ -39,6 +41,8 @@ const deSiempre = () => ({
   /** Los versículos que trae cada una. Doce, si no se dice. */
   versiculos: {} as Readonly<Record<string, readonly number[]>>,
   hayRed: true,
+  /** Se llega a él, pero no contesta lo que se le pide. */
+  averiado: false,
   /** Las traducciones de las que no llega el texto. */
   sinTexto: [] as readonly string[],
   /** Lo que tarda en contestar. */
@@ -60,7 +64,15 @@ async function peticion({ ruta }: { readonly ruta: string }) {
   const noContesta = { estado: 503, codigo: null, filas: [] };
 
   await fuera.antes(ruta);
-  if (!fuera.hayRed) return noContesta;
+  if (!fuera.hayRed) {
+    throw new ErrorApp({
+      codigo: 'SIN_CONEXION',
+      categoria: 'conectividad',
+      claveMensaje: 'errores.sinConexion',
+      puedeReintentarse: true,
+    });
+  }
+  if (fuera.averiado) return noContesta;
   if (ruta.includes('bible_translations')) return responder(fuera.traducciones);
   if (ruta.includes('bible_books')) {
     return responder(
@@ -96,5 +108,11 @@ async function peticion({ ruta }: { readonly ruta: string }) {
 
 export const crearClienteRest = () => ({
   peticion,
-  comoError: () => new Error('fallo del servidor'),
+  comoError: () =>
+    new ErrorApp({
+      codigo: 'REST_503',
+      categoria: 'servidor',
+      claveMensaje: 'errores.servidor',
+      puedeReintentarse: true,
+    }),
 });
