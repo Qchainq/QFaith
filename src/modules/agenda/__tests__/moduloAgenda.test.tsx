@@ -334,7 +334,7 @@ describe('lo que se repite', () => {
   it('se cambia solo un día, y los demás siguen igual', async () => {
     montar();
     await pulsar(reunion);
-    expect(await screen.findByText('Cada martes')).toBeTruthy();
+    expect(await screen.findByText(/· Cada martes$/)).toBeTruthy();
     await pulsar(detalle.editar);
     await pulsar(/^Hora:/);
     await poner(escribir.empieza, '18:00');
@@ -358,7 +358,7 @@ describe('lo que se repite', () => {
     await pulsar('Cada 2 semanas, martes');
     expect(await screen.findByText(alcance.ayuda)).toBeTruthy();
     await pulsar('Guardar');
-    expect(await screen.findByText('Cada 2 semanas, martes')).toBeTruthy();
+    expect(await screen.findByText(/· Cada 2 semanas, martes$/)).toBeTruthy();
     expect(screen.queryByText(alcance.titulo)).toBeNull();
   });
 
@@ -379,7 +379,7 @@ describe('lo que se repite', () => {
     await pulsar('Guardar');
     await pulsar(alcance.siguientes);
 
-    expect(await screen.findByText('11:00')).toBeTruthy();
+    expect(await screen.findByText(/^11:00 · /)).toBeTruthy();
     expect(screen.getByText('Domingo, 28 de febrero')).toBeTruthy();
   });
 

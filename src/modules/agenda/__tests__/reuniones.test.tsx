@@ -504,7 +504,7 @@ describe('desde fuera', () => {
     const [suyo] = await guardados();
     montar({ clave: claveDeEncuentro(suyo!.id), regresar: true });
     expect(await screen.findByText('Falta el salón')).toBeTruthy();
-    expect(screen.getByText('Cada martes')).toBeTruthy();
+    expect(screen.getByText(/· Cada martes$/)).toBeTruthy();
     expect(screen.getByText('Martes, 22 de diciembre')).toBeTruthy();
     await volver();
     await waitFor(() => expect(alRegresar).toHaveBeenCalledTimes(1));
@@ -593,7 +593,7 @@ describe('cuando la cita cambia', () => {
     await pulsar(/, 31 de diciembre de 2026$/);
     await pulsar('Guardar');
     await pulsar(agenda.alcance.siguientes);
-    expect(await screen.findByText('Cada jueves')).toBeTruthy();
+    expect(await screen.findByText(/· Cada jueves$/)).toBeTruthy();
     expect(await screen.findByText('Falta el salón')).toBeTruthy();
     expect((await guardados()).map(({ dia }) => dia).sort()).toEqual(['2026-12-31', '2027-01-07']);
   });

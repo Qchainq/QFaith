@@ -115,22 +115,24 @@ export function PantallaApunte({
                   ? legible(dia)
                   : t('agenda.escribir.delAl', { desde: legible(dia), hasta: legible(ultimo) })
             }
+            // En una sola línea: debajo están los puntos por tratar, que es a lo que se viene.
+            {...(apunte.fecha === null
+              ? {}
+              : {
+                  detalle: [
+                    aQueHora ?? t(apunte.clase === 'cita' ? 'agenda.todoElDia' : 'agenda.sinHora'),
+                    repeticion === null
+                      ? null
+                      : repeticionLegible(t, idioma, repeticion, apunte.fecha),
+                  ]
+                    .filter((parte) => parte !== null)
+                    .join(' · '),
+                })}
           />
-          {apunte.fecha === null ? null : (
-            <Fila
-              icono="historial"
-              titulo={
-                aQueHora ?? t(apunte.clase === 'cita' ? 'agenda.todoElDia' : 'agenda.sinHora')
-              }
-            />
-          )}
           {lugar === '' ? null : <Fila icono="lugar" titulo={lugar} />}
           {personas.length === 0 ? null : <Fila icono="perfil" titulo={personas.join(', ')} />}
           {encargadaA === '' ? null : (
             <Fila icono="persona" titulo={t('agenda.detalle.encargadaA', { quien: encargadaA })} />
-          )}
-          {repeticion === null ? null : (
-            <Fila icono="repetir" titulo={repeticionLegible(t, idioma, repeticion, apunte.fecha)} />
           )}
           {aviso === null ? null : (
             <Fila
