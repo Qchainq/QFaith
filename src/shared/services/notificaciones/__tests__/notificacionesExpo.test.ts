@@ -125,6 +125,37 @@ it('las citas van en su propio canal, que asoma en lo alto de la pantalla', asyn
   jest.restoreAllMocks();
 });
 
+describe('con la aplicación abierta', () => {
+  const alLlegar = (data: unknown) => {
+    crearNotificacionesExpo((clave) => clave);
+    const quien = sistema.setNotificationHandler.mock.lastCall?.[0];
+    return quien?.handleNotification({
+      request: { content: { data } },
+    } as Notificaciones.Notification);
+  };
+  const DE_LA_AGENDA = {
+    ruta: 'Agenda',
+    entidadId: '3f2504e0-4f89-41d3-9a0c-0305e82c3301',
+    categoria: 'agenda',
+    dia: '2026-09-05',
+  };
+
+  it('el de una cita suena: en Android, el que no suena tampoco asoma', async () => {
+    expect(await alLlegar(DE_LA_AGENDA)).toMatchObject({
+      shouldShowBanner: true,
+      shouldPlaySound: true,
+    });
+  });
+
+  it.each([
+    ['el de un hábito', { ...DE_LA_AGENDA, ruta: 'Habitos', categoria: 'habito' }],
+    ['uno que no se entiende', { categoria: 'agenda' }],
+    ['uno sin nada', undefined],
+  ])('%s se enseña sin interrumpir', async (_caso, data) => {
+    expect(await alLlegar(data)).toMatchObject({ shouldShowBanner: true, shouldPlaySound: false });
+  });
+});
+
 describe('al salir', () => {
   it('retira lo que iba a sonar y también lo que ya está en la pantalla bloqueada', async () => {
     await puerto.cancelarTodos();

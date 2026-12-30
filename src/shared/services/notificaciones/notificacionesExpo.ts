@@ -99,13 +99,18 @@ function disparadorDe({
  */
 export function crearNotificacionesExpo(traducir: (clave: string) => string): PuertoNotificaciones {
   // Con la aplicación abierta el sistema se calla los avisos si nadie dice lo
-  // contrario. Se enseña, sin sonido: quien pidió que le avisaran a las ocho
-  // no tiene por qué estar mirando justo esa pantalla.
+  // contrario. Se enseñan: quien pidió que le avisaran a las ocho no tiene por qué estar
+  // mirando justo esa pantalla.
+  //
+  // Suenan solo los de la agenda. Quien está escribiendo en el diario media hora antes de
+  // una reunión es precisamente quien no mira el reloj, y en Android lo que se pide sin
+  // sonido tampoco asoma: se queda en un icono arriba del todo. Lo demás no es de una hora
+  // de la que se dependa, y no interrumpe a quien ya está dentro.
   Notificaciones.setNotificationHandler({
-    handleNotification: async () => ({
+    handleNotification: async ({ request }) => ({
       shouldShowBanner: true,
       shouldShowList: true,
-      shouldPlaySound: false,
+      shouldPlaySound: leerAvisoTocado(request.content.data)?.categoria === 'agenda',
       shouldSetBadge: false,
     }),
   });
