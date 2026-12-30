@@ -23,10 +23,17 @@ interface RespuestaPreparada {
   readonly cuerpo: unknown;
 }
 
-function crearTransporte(respuestas: RespuestaPreparada[]) {
+/** Antes de bajar nada se pregunta hasta dónde: lo último que consta en estas dos. */
+const preguntaElTope = (url: string): boolean => /[?&]order=revision\.desc&limit=1$/.test(url);
+const TOPE = 1000;
+const conTope = (tope: number): Response =>
+  ({ status: 200, text: async () => JSON.stringify([{ revision: tope }]) }) as Response;
+
+function crearTransporte(respuestas: RespuestaPreparada[], tope = TOPE) {
   const peticiones: PeticionRegistrada[] = [];
 
   const transporte = (async (url: string | URL | Request, init?: RequestInit) => {
+    if (preguntaElTope(String(url))) return conTope(tope);
     const cabeceras = (init?.headers ?? {}) as Record<string, string>;
     peticiones.push({
       url: String(url),
@@ -54,8 +61,12 @@ function crearTransporte(respuestas: RespuestaPreparada[]) {
   return { transporte, peticiones };
 }
 
-function crearPuerto(respuestas: RespuestaPreparada[], token: string | null = 'token-de-prueba') {
-  const { transporte, peticiones } = crearTransporte(respuestas);
+function crearPuerto(
+  respuestas: RespuestaPreparada[],
+  token: string | null = 'token-de-prueba',
+  tope = TOPE,
+) {
+  const { transporte, peticiones } = crearTransporte(respuestas, tope);
   const puerto = crearPuertoRemotoSupabase({
     transporte,
     proveerToken: async () => token,
@@ -613,18 +624,22 @@ describe('la marca de borrado', () => {
 describe('lo que cumplió su plazo en la papelera', () => {
   const conPurgas = (estado: number, cuerpo: unknown) =>
     crearPuertoRemotoSupabase({
-      transporte: (async (url: string) =>
-        ({
-          status: String(url).includes('/purged_records?') ? estado : 200,
+      transporte: (async (url: string) => {
+        if (url.includes('/sync_change_log?')) return conTope(8);
+        const preguntaPorPurgas = url.includes('/purged_records?');
+        if (preguntaPorPurgas && estado === 200 && preguntaElTope(url)) return conTope(5);
+        return {
+          status: preguntaPorPurgas ? estado : 200,
           text: async () =>
             JSON.stringify(
-              String(url).includes('/purged_records?')
+              preguntaPorPurgas
                 ? cuerpo
-                : String(url).includes('/journal_entries?')
+                : url.includes('/journal_entries?')
                   ? [filaRemota({ sync_revision: 8 })]
                   : [],
             ),
-        }) as Response) as unknown as typeof fetch,
+        } as Response;
+      }) as unknown as typeof fetch,
       proveerToken: async () => 'token',
       url: 'https://proyecto.supabase.co',
       claveAnonima: 'clave',
@@ -663,6 +678,7 @@ describe('una tabla posterior a la aplicación', () => {
   const sinTabla = (tabla: string) =>
     crearPuertoRemotoSupabase({
       transporte: (async (url: string) => {
+        if (preguntaElTope(url)) return conTope(8);
         const pide = (cual: string) => String(url).includes(`/${cual}?`);
         const cuerpo = pide(tabla)
           ? { code: 'PGRST205' }
@@ -721,16 +737,20 @@ describe('envío de varios cambios', () => {
 
 describe('descarga', () => {
   it('pide solo lo posterior al cursor, ordenado y acotado', async () => {
-    const { puerto, peticiones } = crearPuerto([
-      {
-        estado: 200,
-        cuerpo: [filaRemota({ sync_revision: 11 }), filaRemota({ sync_revision: 12 })],
-      },
-    ]);
+    const { puerto, peticiones } = crearPuerto(
+      [
+        {
+          estado: 200,
+          cuerpo: [filaRemota({ sync_revision: 11 }), filaRemota({ sync_revision: 12 })],
+        },
+      ],
+      undefined,
+      12,
+    );
 
     const resultado = await puerto.descargar({ desdeRevision: 10, limite: 50 });
 
-    expect(peticiones[0]?.url).toContain('sync_revision=gt.10');
+    expect(peticiones[0]?.url).toContain('sync_revision=gt.10&sync_revision=lte.12');
     expect(peticiones[0]?.url).toContain('order=sync_revision.asc');
     expect(peticiones[0]?.url).toContain('limit=50');
     expect(resultado.revisionFinal).toBe(12);
@@ -751,13 +771,28 @@ describe('descarga', () => {
     expect(cambios[0]?.eliminadoEn).toBe('2026-08-02T09:00:00.000Z');
   });
 
-  it('sin cambios, el cursor no retrocede', async () => {
-    const { puerto } = crearPuerto([{ estado: 200, cuerpo: [] }]);
+  it('sin cambios no se pregunta tabla por tabla, y el cursor no retrocede', async () => {
+    const { puerto, peticiones } = crearPuerto([], undefined, 40);
 
     const resultado = await puerto.descargar({ desdeRevision: 42, limite: 10 });
 
-    expect(resultado.cambios).toHaveLength(0);
-    expect(resultado.revisionFinal).toBe(42);
+    expect(resultado).toEqual({ cambios: [], revisionFinal: 42 });
+    expect(peticiones).toHaveLength(0);
+  });
+
+  it('con el lote entero llega hasta el tope; si no cabe todo, hasta lo último que trae', async () => {
+    const bajar = (limite: number) =>
+      crearPuerto([
+        {
+          estado: 200,
+          cuerpo: [filaRemota({ sync_revision: 11 }), filaRemota({ sync_revision: 12 })],
+        },
+      ]).puerto.descargar({ desdeRevision: 10, limite });
+
+    // De lo que hay hasta el tope no queda nada por ver, aunque sea de algo que esta versión
+    // no conoce.
+    expect((await bajar(50)).revisionFinal).toBe(TOPE);
+    expect((await bajar(2)).revisionFinal).toBe(12);
   });
 
   it('devuelve los metadatos en claro y el sobre sin tocar', async () => {

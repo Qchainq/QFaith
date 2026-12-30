@@ -8,6 +8,29 @@ import { TIPOS_SINCRONIZADOS } from '../puertoRemotoSupabase';
 import { crearAparato, crearPostgrestEnMemoria, filaDe, idDe } from './postgrestEnMemoria';
 
 describe('lo que escribe otro teléfono', () => {
+  it('mientras este baja lo demás, acaba llegando', async () => {
+    let yaEscribio = false;
+    let diarioLeido = false;
+    const servidor = crearPostgrestEnMemoria((tabla) => {
+      if (tabla === 'journal_entries') diarioLeido = true;
+      // Sube una entrada y una oración cuando aquí ya se ha leído el diario y todavía no
+      // se han leído las oraciones.
+      if (tabla !== 'prayers' || !diarioLeido || yaEscribio) return;
+      yaEscribio = true;
+      servidor.escribir('journal_entries', filaDe(1, 'entrada de la tableta'));
+      servidor.escribir('prayers', filaDe(2, 'oración de la tableta', { status: 'active' }));
+    });
+    servidor.escribir('habits', filaDe(3, 'hay algo que bajar'));
+    const { almacen, motor } = await crearAparato({ transporte: servidor.transporte });
+
+    await motor.sincronizar();
+    expect(yaEscribio).toBe(true);
+    await motor.sincronizar();
+
+    expect(await almacen.obtener('prayers', idDe(2))).not.toBeNull();
+    expect(await almacen.obtener('journal_entries', idDe(1))).not.toBeNull();
+  });
+
   it('de un tipo que la versión anterior no conocía baja al actualizar', async () => {
     const servidor = crearPostgrestEnMemoria();
     servidor.escribir('agenda_items', filaDe(1, 'cita de la tableta'));

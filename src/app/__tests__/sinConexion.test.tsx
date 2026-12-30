@@ -424,6 +424,10 @@ const servidor: typeof fetch = async (entrada, opciones) => {
     }
     return responder(tablaDelDiario(ruta, opciones?.method ?? 'GET', cuerpo));
   }
+  if (ruta.startsWith('sync_change_log')) {
+    const filas = [...mockServidor.diario, ...(mockServidor.siguePlan ? [INSCRIPCION] : [])];
+    return responder([{ revision: Math.max(0, ...filas.map((fila) => fila.sync_revision)) }]);
+  }
   if (mockServidor.siguePlan && ruta.startsWith('user_reading_plans')) {
     return responder(ruta.includes('sync_revision=gt.0') ? [INSCRIPCION] : []);
   }

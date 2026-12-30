@@ -242,6 +242,9 @@ const COLUMNAS_DE_SOBRE = [
  */
 const TABLA_DE_PURGAS = 'purged_records';
 
+/** La bitácora: una línea por cada cambio, con su revisión. */
+const TABLA_DE_CAMBIOS = 'sync_change_log';
+
 interface FilaPurga {
   readonly entity_type: string;
   readonly entity_id: string;
@@ -604,15 +607,43 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
     };
   }
 
+  /**
+   * Hasta dónde se puede leer: lo último que el servidor ya tenía **antes** de empezar.
+   *
+   * Cada tabla se lee en su propia petición. Si mientras tanto otro teléfono escribe en
+   * una que ya se leyó y en otra que aún no, esta traería una revisión mayor y el cursor
+   * pasaría por delante de la primera, que ya no bajaría nunca. Lo que llegue después de
+   * este tope se deja para la ronda siguiente.
+   *
+   * Que no pueda aparecer más tarde una revisión menor lo asegura el servidor, que las da
+   * en orden a cada persona (migración 0033).
+   */
+  async function ultimaRevision(tabla: string): Promise<number> {
+    const respuesta = await rest.peticion<Pick<FilaPurga, 'revision'>>({
+      metodo: 'GET',
+      ruta: `/${tabla}?select=revision&order=revision.desc&limit=1`,
+    });
+    if (respuesta.estado === 404 && tabla === TABLA_DE_PURGAS) return 0;
+    if (respuesta.estado >= 400) throw rest.comoError(respuesta, `tope:${tabla}`);
+    return respuesta.filas[0]?.revision ?? 0;
+  }
+
+  interface Tramo {
+    readonly desdeRevision: number;
+    readonly hasta: number;
+    readonly limite: number;
+  }
+
   /** Lo purgado desde la última vez. */
-  async function descargarPurgas(
-    desdeRevision: number,
-    limite: number,
-  ): Promise<readonly CambioEntrante[]> {
+  async function descargarPurgas({
+    desdeRevision,
+    hasta,
+    limite,
+  }: Tramo): Promise<readonly CambioEntrante[]> {
     const respuesta = await rest.peticion<FilaPurga>({
       metodo: 'GET',
       ruta:
-        `/${TABLA_DE_PURGAS}?revision=gt.${desdeRevision}` +
+        `/${TABLA_DE_PURGAS}?revision=gt.${desdeRevision}&revision=lte.${hasta}` +
         `&select=entity_type,entity_id,revision&order=revision.asc&limit=${limite}`,
     });
     // La tabla es posterior a la aplicación (migración 0022). Mientras no esté
@@ -648,6 +679,12 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
     },
 
     async descargar({ desdeRevision, limite }) {
+      const hasta = Math.max(
+        ...(await Promise.all([ultimaRevision(TABLA_DE_CAMBIOS), ultimaRevision(TABLA_DE_PURGAS)])),
+      );
+      // Lo más habitual: no hay nada nuevo, y no hace falta preguntar tabla por tabla.
+      if (hasta <= desdeRevision) return { cambios: [], revisionFinal: desdeRevision };
+
       // Se pide `limite` de cada tabla y luego se recorta la unión. Como cada
       // consulta trae las revisiones más bajas de su tabla, el prefijo global
       // más bajo está necesariamente dentro de lo descargado.
@@ -656,7 +693,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
           const respuesta = await rest.peticion<FilaRemota>({
             metodo: 'GET',
             ruta:
-              `/${mapeo.tabla}?sync_revision=gt.${desdeRevision}` +
+              `/${mapeo.tabla}?sync_revision=gt.${desdeRevision}&sync_revision=lte.${hasta}` +
               `&select=${seleccion(mapeo)}&order=sync_revision.asc&limit=${limite}`,
           });
           if (respuesta.estado === 404 && mapeo.puedeFaltar === true) return [];
@@ -665,7 +702,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
           }
           return respuesta.filas.map((fila) => cambioEntranteDe(fila, tipoEntidad));
         }),
-        descargarPurgas(desdeRevision, limite),
+        descargarPurgas({ desdeRevision, hasta, limite }),
       ]);
 
       const cambios = porTabla
@@ -673,11 +710,10 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
         .sort((a, b) => a.revision - b.revision)
         .slice(0, limite);
 
-      const ultimo = cambios[cambios.length - 1];
-      return {
-        cambios,
-        revisionFinal: ultimo === undefined ? desdeRevision : ultimo.revision,
-      };
+      // Un lote sin llenar trae todo lo que había hasta el tope. Lo que falte para llegar a
+      // él es de algo que esta versión no conoce, o que se cambió otra vez después.
+      const ultimo = cambios.length < limite ? undefined : cambios[cambios.length - 1];
+      return { cambios, revisionFinal: ultimo?.revision ?? hasta };
     },
   };
 }
