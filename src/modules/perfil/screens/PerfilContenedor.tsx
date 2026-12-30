@@ -30,6 +30,7 @@ import { cargaFallida } from '@shared/errores/fallos';
 import type { RepositorioPerfil } from '@shared/services/supabase/repositorioPerfil';
 import { situacionDeAcceso } from '@shared/services/suscripcion/estadoDeAcceso';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 
 import type { PropsDeAjustes } from '../components/PantallaDeAjustes';
 import {
@@ -86,6 +87,7 @@ export function PerfilContenedor({
 
   const porDecidir = useCuantoPorDecidir(repositorio);
   const situacion = useSituacionDeSincronizacion(usuarioId);
+  const porSubir = useEstadoSincronizacion((estado) => estado.porSubir);
   const semana = useLoHecho('semana', fechaDeHoy(ahora ?? new Date()));
   const suscripcion = useSuscripcionActual();
   const enPapelera = useCuantoEnPapelera();
@@ -178,6 +180,7 @@ export function PerfilContenedor({
         <PantallaTuCuenta
           correo={correo}
           dispositivos={dispositivos.data?.filter(({ estado }) => estado === 'active').length}
+          quedaPorSubir={porSubir || perfil.sinEnviar}
           alAbrir={abrir}
           alCerrarSesion={() => alCerrarSesion?.()}
           alVolver={volver}

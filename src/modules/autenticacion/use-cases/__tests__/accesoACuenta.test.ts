@@ -1741,6 +1741,20 @@ describe('salida', () => {
     expect(olvidarTodo).toHaveBeenCalled();
   });
 
+  it('la sesión del servidor aguanta hasta que sube lo que falta; aquí se cierra ya', async () => {
+    let acabar: () => void = () => undefined;
+    const saliendo = salir({ ultimaRonda: new Promise((resolver) => (acabar = resolver)) });
+    await new Promise((resolver) => setTimeout(resolver, 0));
+
+    expect(estaDesbloqueada()).toBe(false);
+    expect(await leerCuentaLocal()).toBeNull();
+    expect(servidor.sesion).not.toBeNull();
+
+    acabar();
+    await saliendo;
+    expect(servidor.sesion).toBeNull();
+  });
+
   it('si no se pueden retirar, se sale igual', async () => {
     // Quedarse dentro por no haber podido cancelar un recordatorio sería el
     // peor de los dos males.

@@ -1463,6 +1463,7 @@
       "cerrarDetalle": "Lo que escribiste seguirá aquí",
       "cerrarPregunta": "¿Cerrar la sesión?",
       "cerrarQuePasa": "Lo que escribiste sigue guardado y cifrado en este teléfono. Para volver a entrar harán falta tu correo y tu contraseña.",
+      "cerrarSinSubir": "Una parte todavía no ha subido a la nube: solo está en este teléfono, y aquí seguirá cuando vuelvas a entrar.",
       "eliminarDetalle": "Se borra todo lo tuyo"
     },
     "resumen": {

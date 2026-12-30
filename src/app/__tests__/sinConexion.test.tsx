@@ -1333,6 +1333,22 @@ it('al cerrar sesión no queda en memoria nada de lo que se había leído', asyn
   await waitFor(() => expect(enMemoria()).not.toContain('Lo mío'));
 });
 
+it('al cerrar sesión se dice lo que falta por subir, y sube antes de salir', async () => {
+  abrirDesdeCero();
+  await enInicio();
+  await escribirEnElDiario('Lo mío');
+  expect(mockServidor.diario).toHaveLength(0);
+
+  await abrirPerfil();
+  await pulsar(perfil.cuenta.titulo);
+  await pulsar(perfil.cerrarSesion);
+  expect(await screen.findByText(perfil.cuenta.cerrarSinSubir)).toBeTruthy();
+  await pulsar(perfil.cerrarSesion);
+
+  await waitFor(() => expect(mockServidor.guardada).toBe(false));
+  expect(mockServidor.diario).toHaveLength(1);
+});
+
 describe('entrar con la contraseña', () => {
   const NUEVA = 'puente cometa naranja';
 

@@ -8,7 +8,17 @@
 // que atribuir los registros ni claves con las que descifrarlos, y una base
 // local a medio abrir sería peor que ninguna.
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import { AppState } from 'react-native';
 
 import { crearAlmacenSqlite } from '@shared/database/almacenSqlite';
 import type { AlmacenLocal } from '@shared/database/tipos';
@@ -44,6 +54,8 @@ import {
 import { usePuedeSincronizar } from '../hooks/usePuedeSincronizar';
 import { PantallaSinBase } from '../screens/PantallaSinBase';
 import { contarLoQueQueda, sincronizarConEstado } from '../use-cases/sincronizarConEstado';
+import { hacerUltimaRonda } from '../use-cases/ultimaRonda';
+import { empezarRitmo } from './ritmoDeRondas';
 
 export interface Sincronizacion {
   readonly motor: MotorSincronizacion;
@@ -62,7 +74,19 @@ export interface Sincronizacion {
 
 const Contexto = createContext<Sincronizacion | null>(null);
 
+/** Lo que le puede pedir quien la monta. */
+export interface ControlDeSincronizacion {
+  /**
+   * La sesión se va a cerrar: intenta subir lo que falte, con un límite de tiempo.
+   *
+   * Se pide antes de desmontar y se espera antes de cerrar la sesión en el servidor, que
+   * hasta entonces la necesita. Nunca falla.
+   */
+  readonly ultimaRonda: () => Promise<void>;
+}
+
 export interface PropsProveedorSincronizacion {
+  readonly ref?: Ref<ControlDeSincronizacion>;
   readonly usuarioId: string;
   readonly dispositivoId: string;
   readonly children: ReactNode;
@@ -118,7 +142,31 @@ async function construirPorDefecto(parametros: {
   };
 }
 
+/**
+ * Los archivos no viajan con el motor. El repositorio se construye cada vez porque necesita
+ * las claves de la sesión, y estas solo existen con la cuenta desbloqueada.
+ */
+async function subirArchivos(
+  { motor, almacen, usuarioId, almacenamientoRemoto, almacenamientoLocal }: Sincronizacion,
+  seguir: () => boolean,
+): Promise<boolean> {
+  const archivos = crearRepositorioArchivos({
+    motor,
+    almacen,
+    usuarioId,
+    remoto: almacenamientoRemoto,
+    local: almacenamientoLocal,
+    claveMedios: () => claveDeDominio('medios'),
+    claveEnvoltorio: () => clavesDerivadas().claveEnvoltorio,
+    envoltoriosAnteriores,
+    claveHash: () => clavesDerivadas().claveHash,
+  });
+  const { porSubir } = await archivos.subirPendientes(seguir);
+  return porSubir > 0;
+}
+
 export function ProveedorSincronizacion({
+  ref,
   usuarioId,
   dispositivoId,
   children,
@@ -132,6 +180,8 @@ export function ProveedorSincronizacion({
   const [sincronizacion, setSincronizacion] = useState<Sincronizacion | null>(null);
   const [noSeAbre, setNoSeAbre] = useState(false);
   const [intento, setIntento] = useState(0);
+  /** El que hace su última ronda. Se para él solo al acabarla. */
+  const seDespide = useRef<MotorSincronizacion | undefined>(undefined);
 
   useEffect(() => {
     let vigente = true;
@@ -159,7 +209,7 @@ export function ProveedorSincronizacion({
       vigente = false;
       // Una ronda dura lo que tarde la red. Sin esto seguiría pidiendo con la sesión de
       // quien haya entrado después, y guardándolo como si fuera de quien salió.
-      motor?.parar();
+      if (motor !== seDespide.current) motor?.parar();
     };
   }, [usuarioId, dispositivoId, construir, intento]);
 
@@ -188,7 +238,7 @@ export function ProveedorSincronizacion({
   // dispositivo para siempre. Offline-first significa primero local, no solo
   // local.
   //
-  // Se lanza al montar y después cada intervalo. Nunca bloquea la interfaz:
+  // Cuándo toca lo decide `empezarRitmo`. Nunca bloquea la interfaz:
   // `sincronizarConEstado` no lanza y el resultado se cuenta en el estado
   // global, que es de donde lee el indicador.
   //
@@ -198,45 +248,50 @@ export function ProveedorSincronizacion({
   // mismo mientras se espera a una wifi.
   useEffect(() => {
     if (sincronizacion === null || !sincronizarEnSegundoPlano) return;
+    const { motor } = sincronizacion;
     if (!puedeSincronizar) {
-      void contarLoQueQueda(sincronizacion.motor).catch(() => undefined);
+      void contarLoQueQueda(motor).catch(() => undefined);
       return;
     }
 
     let vigente = true;
-    // Los archivos pendientes se suben en la misma vuelta. El repositorio se
-    // construye aquí, dentro del efecto, porque necesita las claves de la
-    // sesión y estas solo existen con la cuenta desbloqueada.
-    const subirArchivosPendientes = async (): Promise<boolean> => {
-      const archivos = crearRepositorioArchivos({
-        motor: sincronizacion.motor,
-        almacen: sincronizacion.almacen,
-        usuarioId: sincronizacion.usuarioId,
-        remoto: sincronizacion.almacenamientoRemoto,
-        local: sincronizacion.almacenamientoLocal,
-        claveMedios: () => claveDeDominio('medios'),
-        claveEnvoltorio: () => clavesDerivadas().claveEnvoltorio,
-        envoltoriosAnteriores,
-        claveHash: () => clavesDerivadas().claveHash,
-      });
-      // La copia se ha podido apagar, o irse la wifi, mientras viajaba lo demás.
-      const { porSubir } = await archivos.subirPendientes(() => vigente);
-      return porSubir > 0;
-    };
-
-    const intentar = (): void => {
-      if (!vigente) return;
-      void sincronizarConEstado(sincronizacion.motor, undefined, [subirArchivosPendientes]);
-    };
-
-    intentar();
-    const temporizador = setInterval(intentar, configuracion.sincronizacion.intervaloMs);
+    const ritmo = empezarRitmo({
+      ronda: async () => {
+        await sincronizarConEstado(motor, undefined, [
+          // La copia se ha podido apagar, o irse la wifi, mientras viajaba lo demás.
+          () => subirArchivos(sincronizacion, () => vigente),
+        ]);
+        return useEstadoSincronizacion.getState().porSubir;
+      },
+      estaDelante: () => AppState.currentState !== 'background',
+    });
+    const dejarDeOir = motor.alEscribir(ritmo.alEscribir);
+    const suscripcion = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') ritmo.alVolver();
+    });
 
     return () => {
       vigente = false;
-      clearInterval(temporizador);
+      ritmo.parar();
+      dejarDeOir();
+      suscripcion.remove();
     };
   }, [sincronizacion, sincronizarEnSegundoPlano, puedeSincronizar]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      ultimaRonda: async () => {
+        if (sincronizacion === null || !puedeSincronizar) return;
+        const { motor } = sincronizacion;
+        seDespide.current = motor;
+        await hacerUltimaRonda(motor, () =>
+          subirArchivos(sincronizacion, () => !motor.estaParado()),
+        );
+      },
+    }),
+    [sincronizacion, puedeSincronizar],
+  );
 
   if (noSeAbre) {
     return (

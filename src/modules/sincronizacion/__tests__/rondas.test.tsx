@@ -1,8 +1,10 @@
 // Lo que pasa alrededor de cada ronda: qué se ve de lo que llega, y qué si algo no va.
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { useQuery } from '@tanstack/react-query';
+import { createRef } from 'react';
 import { Text } from 'react-native';
 
+import { configuracion } from '@shared/constants/configuracion';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import { crearAlmacenSqlite } from '@shared/database/almacenSqlite';
 import type { EjecutorSql } from '@shared/database/ejecutorSql';
@@ -13,6 +15,7 @@ import {
   USUARIO,
 } from '@shared/services/supabase/__tests__/postgrestEnMemoria';
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
+import type { PuertoRemoto } from '@shared/services/sync/puertoRemoto';
 import {
   crearServidorEnMemoria,
   type ServidorEnMemoria,
@@ -25,13 +28,13 @@ import { renderizar } from '@shared/testing/renderizar';
 import {
   ProveedorSincronizacion,
   useSincronizacion,
+  type ControlDeSincronizacion,
   type Sincronizacion,
 } from '../services/contextoSincronizacion';
 import { crearSincronizacionDePrueba } from './sincronizacionDePrueba';
 
-jest.mock('@modules/perfil/hooks/usePerfil', () => ({
-  useCopiaEnLaNube: () => ({ seSabe: true, encendida: true, soloConWifi: false }),
-}));
+const mockCopia = { seSabe: true, encendida: true, soloConWifi: false };
+jest.mock('@modules/perfil/hooks/usePerfil', () => ({ useCopiaEnLaNube: () => mockCopia }));
 
 jest.mock('@shared/services/auth/servicioAutenticacion', () => ({ tokenAcceso: async () => 't' }));
 let mockEjecutor: EjecutorSql;
@@ -199,5 +202,95 @@ describe('lo guardado en el teléfono', () => {
     );
 
     expect(await screen.findByText('se ven 1')).toBeTruthy();
+  });
+});
+
+describe('lo que se acaba de escribir', () => {
+  const { trasEscribirMs, ultimaRondaMs } = configuracion.sincronizacion;
+  const pasan = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
+  const enElServidor = () => servidor.filas().map((fila) => fila.sobre.encryptedPayload);
+
+  /** La aplicación abierta y al día, con algo recién guardado. */
+  async function trasEscribir(remoto: PuertoRemoto = servidor) {
+    const deAqui = crearSincronizacionDePrueba({ usuarioId: 'ana', remoto });
+    const control = createRef<ControlDeSincronizacion>();
+    const construir = async () => deAqui;
+    const { unmount } = renderizar(
+      <ProveedorSincronizacion
+        ref={control}
+        usuarioId="ana"
+        dispositivoId="movil"
+        construir={construir}
+      >
+        <CuantasSeVen />
+      </ProveedorSincronizacion>,
+    );
+    await pasan(0);
+    await deAqui.motor.registrarCambioLocal({ tipoEntidad: 'prayers', sobre: sobre('nueva') });
+    return { ...deAqui, control: control.current!, unmount };
+  }
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    mockCopia.encendida = true;
+    jest.useRealTimers();
+  });
+
+  it('sube en unos segundos, sin esperar a la ronda siguiente', async () => {
+    await trasEscribir();
+    expect(enElServidor()).toEqual([]);
+    await pasan(trasEscribirMs);
+    expect(enElServidor()).toEqual(['nueva']);
+    expect(useEstadoSincronizacion.getState().porSubir).toBe(false);
+  });
+
+  it('sube al cerrar la sesión, aunque la pantalla ya no esté', async () => {
+    const { control, motor, unmount } = await trasEscribir();
+    const ultima = control.ultimaRonda();
+    unmount();
+    await pasan(0);
+    await ultima;
+
+    expect(enElServidor()).toEqual(['nueva']);
+    expect(motor.estaParado()).toBe(true);
+  });
+
+  it('si el servidor no contesta, no se espera más de la cuenta', async () => {
+    let contesta = true;
+    const { control, motor, unmount } = await trasEscribir({
+      ...servidor,
+      enviar: (cambios) => (contesta ? servidor.enviar(cambios) : new Promise(() => undefined)),
+    });
+    contesta = false;
+    const terminada = jest.fn();
+    void control.ultimaRonda().then(terminada);
+    unmount();
+
+    await pasan(ultimaRondaMs - 1);
+    expect(terminada).not.toHaveBeenCalled();
+    await pasan(1);
+    expect(terminada).toHaveBeenCalled();
+    expect(motor.estaParado()).toBe(true);
+  });
+
+  it('con la copia apagada no sale nada, tampoco al cerrar la sesión', async () => {
+    mockCopia.encendida = false;
+    const { control, unmount } = await trasEscribir();
+    const ultima = control.ultimaRonda();
+    unmount();
+    await pasan(ultimaRondaMs);
+    await ultima;
+    expect(enElServidor()).toEqual([]);
+  });
+
+  it('si todo está arriba, cerrar la sesión no espera a nadie', async () => {
+    const { control, motor, unmount } = await trasEscribir();
+    await pasan(trasEscribirMs);
+    servidor.desconectar();
+    const sincronizar = jest.spyOn(motor, 'sincronizar');
+    const ultima = control.ultimaRonda();
+    unmount();
+    await ultima;
+    expect(sincronizar).not.toHaveBeenCalled();
   });
 });

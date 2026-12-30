@@ -35,6 +35,14 @@ const esquemaConfiguracion = z.object({
   }),
   sincronizacion: z.object({
     intervaloMs: z.number().int().positive(),
+    // Cuánto se espera después de escribir, para subir junto lo que se escribe seguido.
+    trasEscribirMs: z.number().int().positive(),
+    // Si queda algo por subir se prueba otra vez pasado esto, y el doble la siguiente. Como
+    // mucho, `intervaloMs`.
+    reintentoMs: z.number().int().positive(),
+    // Al cerrar la sesión se intenta subir lo que falte. No más de esto: hay quien cierra
+    // porque presta el teléfono, y está esperando.
+    ultimaRondaMs: z.number().int().positive(),
     tamanoLote: z.number().int().positive(),
     reintentosMaximos: z.number().int().positive(),
   }),
@@ -91,6 +99,9 @@ function leerConfiguracion(): Configuracion {
     },
     sincronizacion: {
       intervaloMs: 5 * 60 * 1000,
+      trasEscribirMs: 5 * 1000,
+      reintentoMs: 15 * 1000,
+      ultimaRondaMs: 10 * 1000,
       tamanoLote: 100,
       reintentosMaximos: 5,
     },

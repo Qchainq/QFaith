@@ -1463,6 +1463,7 @@
       "cerrarDetalle": "What you wrote will stay here",
       "cerrarPregunta": "Sign out?",
       "cerrarQuePasa": "What you wrote stays on this phone, saved and encrypted. To come back in you’ll need your email and your password.",
+      "cerrarSinSubir": "Some of it hasn’t reached the cloud yet: it’s only on this phone, and it will still be here when you come back in.",
       "eliminarDetalle": "Everything of yours is erased"
     },
     "resumen": {

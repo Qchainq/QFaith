@@ -719,6 +719,11 @@ export async function reabrirSesion(
  */
 export interface DependenciasSalida {
   readonly notificaciones?: { olvidarTodo: () => Promise<void> };
+  /**
+   * Lo que se está intentando subir antes de irse. Ya en marcha, con su propio límite de
+   * tiempo, y sin que pueda fallar.
+   */
+  readonly ultimaRonda?: Promise<void>;
 }
 
 /**
@@ -759,6 +764,9 @@ export async function salir(dependencias?: DependenciasSalida): Promise<void> {
   // vuelva a abrir sola.
   await borrarCuentaLocal();
   await retirarAvisos(dependencias);
+  // Con la sesión cerrada en el servidor ya no subiría nada. Para eso no hacen falta las
+  // claves, que lo que sube va cifrado: aquí ya no se puede abrir nada.
+  await dependencias?.ultimaRonda;
   await cerrarSesionRemota();
 }
 

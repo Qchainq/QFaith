@@ -19,6 +19,8 @@ export interface PropsPantallaTuCuenta {
   readonly correo: string;
   /** Los que pueden sincronizar. `undefined` si no se ha podido preguntar. */
   readonly dispositivos: number | undefined;
+  /** Hay algo escrito aquí que no ha llegado a la nube. */
+  readonly quedaPorSubir: boolean;
   readonly alAbrir: (destino: DestinoDeLaCuenta) => void;
   readonly alCerrarSesion: () => void;
   readonly alVolver: () => void;
@@ -27,6 +29,7 @@ export interface PropsPantallaTuCuenta {
 export function PantallaTuCuenta({
   correo,
   dispositivos,
+  quedaPorSubir,
   alAbrir,
   alCerrarSesion,
   alVolver,
@@ -46,6 +49,7 @@ export function PantallaTuCuenta({
             alCerrar={() => setCerrando(false)}
           >
             <Texto>{t('perfil.cuenta.cerrarQuePasa')}</Texto>
+            {quedaPorSubir ? <Texto>{t('perfil.cuenta.cerrarSinSubir')}</Texto> : null}
             <Boton etiqueta={t('perfil.cerrarSesion')} onPress={alCerrarSesion} />
           </HojaInferior>
         ) : undefined

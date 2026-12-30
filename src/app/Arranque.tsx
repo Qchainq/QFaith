@@ -81,7 +81,10 @@ import { BibliaAlDia } from '@modules/biblia/services/BibliaAlDia';
 import { ClaveDeCompartirAlDia } from '@modules/iglesia/services/ClaveDeCompartirAlDia';
 import { PlanesAlDia } from '@modules/planes/services/PlanesAlDia';
 import { borrarContenidoLocal } from '@modules/sincronizacion/services/borrarContenidoLocal';
-import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import {
+  ProveedorSincronizacion,
+  type ControlDeSincronizacion,
+} from '@modules/sincronizacion/services/contextoSincronizacion';
 
 import { FlujoAutenticacion, type AccionesAutenticacion } from './FlujoAutenticacion';
 import { NavegacionRaiz } from './NavegacionRaiz';
@@ -152,7 +155,7 @@ export function Arranque() {
   }, [consultas]);
 
   const cerrarSesion = useCallback(
-    async (como = salir): Promise<void> => {
+    async (como = salir, ultimaRonda?: Promise<void>): Promise<void> => {
       // El contenido desaparece ya, sin esperar a nadie. Hasta que termine no se deja
       // entrar otra vez: la salida borra lo que hay guardado en el teléfono, y no puede
       // coincidir con alguien que esté entrando.
@@ -164,7 +167,10 @@ export function Arranque() {
         // Cierra la sesión en el servidor y descarta las claves de memoria. Sin
         // esto, «cerrar sesión» solo cambiaba de pantalla: el token seguía
         // siendo válido y el contenido privado, descifrable.
-        await como({ notificaciones: avisos });
+        await como({
+          notificaciones: avisos,
+          ...(ultimaRonda === undefined ? {} : { ultimaRonda }),
+        });
       } catch {
         // Si el servidor no responde, la salida local ya está hecha: dejar a
         // alguien dentro porque no hay red sería peor.
@@ -184,6 +190,15 @@ export function Arranque() {
     // Si vuelve a entrar se programan otra vez. Y si falla, que no impida nada.
     void avisos.olvidarTodo().catch(() => undefined);
   }, [olvidarSesion, olvidarLoLeido]);
+
+  // Cuando lo pide la persona. Se empieza a subir lo que falte antes de quitar nada: al
+  // quitarlo, la sincronización se para. Si la sesión se cerró en otro sitio no hay con
+  // qué subir.
+  const sincronizacion = useRef<ControlDeSincronizacion>(null);
+  const cerrarLaSuya = useCallback(
+    () => cerrarSesion(salir, sincronizacion.current?.ultimaRonda()),
+    [cerrarSesion],
+  );
 
   // Una cuenta que se abrió con lo que había en el teléfono se comprueba con
   // el servidor en cuanto se puede: al entrar y cada vez que se desbloquea. Si
@@ -508,7 +523,7 @@ export function Arranque() {
       alEmpezarDeNuevo: () => seguirDesde((paso) => paso.empezarDeNuevo()),
       alDejarDeRestaurar: () => aplicarPaso({ tipo: 'sinSesion' }),
       alDesbloquear: desbloquear,
-      alCerrarSesion: cerrarSesion,
+      alCerrarSesion: cerrarLaSuya,
     }),
     [
       modo,
@@ -525,7 +540,7 @@ export function Arranque() {
       seguirDesde,
       aplicarPaso,
       desbloquear,
-      cerrarSesion,
+      cerrarLaSuya,
     ],
   );
 
@@ -541,10 +556,11 @@ export function Arranque() {
     <View style={styles.lleno}>
       <VigilanteBloqueo usuarioId={usuario.id} bloqueada={bloqueada} alBloquear={bloquear}>
         <ProveedorSincronizacion
+          ref={sincronizacion}
           usuarioId={usuario.id}
           dispositivoId={dispositivoId}
           mientrasCarga={<PantallaDeEspera mensaje={t('comun.cargando')} />}
-          alCerrarSesion={() => void cerrarSesion()}
+          alCerrarSesion={() => void cerrarLaSuya()}
         >
           {/*
             Los avisos van dentro de la sincronización porque salen de los
@@ -564,7 +580,7 @@ export function Arranque() {
             */}
             <ProveedorAnalitica>
               <NavegacionRaiz
-                alCerrarSesion={() => void cerrarSesion()}
+                alCerrarSesion={() => void cerrarLaSuya()}
                 alCambiarContrasena={alCambiarContrasena}
                 cambioDeCorreo={cambioDeCorreo}
                 avisoPorAbrir={avisoPorAbrir}
