@@ -6,6 +6,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { AJUSTES_POR_DEFECTO } from '@modules/perfil/use-cases/gestionPerfil';
 import { crearRepositorioPersonas } from '@modules/personas/repositories/repositorioPersonas';
+import { crearRepositorioPredicaciones } from '@modules/predicaciones/repositories/repositorioPredicaciones';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 import {
   ProveedorSincronizacion,
@@ -70,6 +71,7 @@ const USUARIO = 'usuario-1';
 let servidor: ServidorEnMemoria;
 let sincronizacion: Sincronizacion;
 const alRegresar = jest.fn();
+const alAbrirFuera = jest.fn();
 const oyentes = new Set<(estado: AppStateStatus) => void>();
 
 beforeEach(async () => {
@@ -116,7 +118,7 @@ const montar = (porSeguir?: PorSeguir) =>
           repositorioIglesia={sinIglesia}
           porSeguir={porSeguir}
           alRegresar={alRegresar}
-          alAbrirFuera={jest.fn()}
+          alAbrirFuera={alAbrirFuera}
         />
       </ProveedorNotificaciones>
     </ProveedorSincronizacion>,
@@ -604,19 +606,18 @@ it('de dos teléfonos sin conexión se ve todo junto, y al escribir queda uno', 
   expect(queda?.notas).toMatch(/Vino Rosa/);
 });
 
+const lasPersonas = () =>
+  crearRepositorioPersonas({ ...enElAlmacen(), clave: () => claveDeDominio('agenda') });
+const MARTA = {
+  nombre: 'Marta Ruiz',
+  nombresDeAntes: [],
+  cumple: '12-29',
+  avisoDeCumple: false,
+  notas: '',
+};
+
 it('al escribir con quién se proponen los nombres que ya se conocen', async () => {
-  await crearRepositorioPersonas({
-    ...enElAlmacen(),
-    clave: () => claveDeDominio('agenda'),
-  }).guardar({
-    contenido: {
-      nombre: 'Marta Ruiz',
-      nombresDeAntes: [],
-      cumple: null,
-      avisoDeCumple: false,
-      notas: '',
-    },
-  });
+  await lasPersonas().guardar({ contenido: MARTA });
   montar({ clave: 'nuevo' });
   await poner(escribir.frase, 'Café a las 5');
   await pulsar(new RegExp(`^${escribir.personas}:`));
@@ -626,6 +627,36 @@ it('al escribir con quién se proponen los nombres que ya se conocen', async () 
   await pulsar('Guardar');
   await screen.findByRole('button', { name: '17:00, Café' });
   expect((await laAgenda().leer()).apuntes).toMatchObject([{ personas: ['Marta Ruiz'] }]);
+});
+
+it('un cumpleaños lleva a la persona, y una predicación, a ella', async () => {
+  const { id: marta } = await lasPersonas().guardar({ contenido: MARTA });
+  const { id: sembrador } = await crearRepositorioPredicaciones({
+    ...enElAlmacen(),
+    clave: () => claveDeDominio('agenda'),
+  }).guardar({
+    contenido: {
+      titulo: 'El sembrador',
+      clase: 'predicacion',
+      fecha: HOY,
+      hora: '11:00',
+      lugar: '',
+      pasajes: [],
+      idea: '',
+      bosquejo: '',
+      pasos: [],
+      aviso: null,
+    },
+  });
+  montar();
+  await pulsar(/Marta Ruiz/);
+  expect(alAbrirFuera).toHaveBeenLastCalledWith(
+    expect.objectContaining({ de: 'cumple', id: marta }),
+  );
+  await pulsar(/El sembrador/);
+  expect(alAbrirFuera).toHaveBeenLastCalledWith(
+    expect.objectContaining({ de: 'predicacion', id: sembrador }),
+  );
 });
 
 it('todo lo que se toca tiene nombre, papel y sitio para el dedo', async () => {
