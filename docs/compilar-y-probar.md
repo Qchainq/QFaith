@@ -160,10 +160,10 @@ También se puede sin abrir Xcode, con el iPhone conectado y desbloqueado:
 cd ~/QFaith && npm run iphone:instalar
 ```
 
-Si dice *«No code signing certificates are available to use»*, falta crear el certificado:
-*Xcode → Settings → Accounts → Manage Certificates → + → Apple Development*. No uses
-`expo run:ios` a secas: compila sin las variables, y la aplicación no sabría a qué servidor
-conectarse.
+Elige tu iPhone en la lista y pulsa Intro. Si el Mac pide la contraseña para usar el
+llavero, es la de entrar en el Mac: escríbela y pulsa *Permitir siempre*. Si falta algo, lo
+dice. No uses `expo run:ios` a secas: compila sin las variables, y la aplicación no sabría a
+qué servidor conectarse.
 
 Cuando caduque, repite ese comando o pulsa ▶. Para instalar una versión nueva, haz
 `git pull` en `~/QFaith` y repite desde `npm ci`.

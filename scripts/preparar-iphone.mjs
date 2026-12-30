@@ -74,7 +74,8 @@ function loQueDice(orden, ...argumentos) {
   }
 }
 
-function nombreDelProyecto() {
+/** Cómo se llama el proyecto de Xcode, si ya está creado. */
+export function nombreDelProyecto() {
   if (!existsSync(IOS)) return undefined;
   const proyecto = readdirSync(IOS).find((nombre) => nombre.endsWith('.xcodeproj'));
   return proyecto?.replace('.xcodeproj', '');

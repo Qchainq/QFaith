@@ -3,12 +3,12 @@
 // Aquí no hay Xcode, así que se mira lo que se le entrega: un permiso de más y se niega
 // a firmar; una variable de menos y la aplicación se cierra al abrirse.
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const RAIZ = join(__dirname, '../../../..');
-const GUION = join(RAIZ, 'scripts/preparar-iphone.mjs');
+const PREPARAR = 'preparar-iphone.mjs';
+const INSTALAR = 'instalar-iphone.mjs';
 
 interface Configuracion {
   readonly ios: {
@@ -33,10 +33,10 @@ function configuracionCon(variables: Record<string, string>): Configuracion['ios
   return (JSON.parse(stdout) as Configuracion).ios;
 }
 
-/** Lo que devuelve una función del guion. Es un módulo de Node: Jest no lo puede importar. */
-function delGuion(funcion: string, ...argumentos: readonly unknown[]): unknown {
+/** Lo que devuelve una función de un guion. Son módulos de Node: Jest no los puede importar. */
+function del(guion: string, funcion: string, ...argumentos: readonly unknown[]): unknown {
   const codigo = `
-    import * as guion from ${JSON.stringify(pathToFileURL(GUION).href)};
+    import * as guion from ${JSON.stringify(pathToFileURL(join(RAIZ, 'scripts', guion)).href)};
     let sale;
     try { sale = { da: guion[${JSON.stringify(funcion)}](...${JSON.stringify(argumentos)}) }; }
     catch { sale = { da: 'FALLA' }; }
@@ -86,7 +86,7 @@ describe('lo que se le deja a Xcode', () => {
       EXPO_PUBLIC_CORREO_AYUDA: '',
       OTRA_COSA: 'no',
     };
-    expect(delGuion('entornoParaXcode', variables, '/usr/local/bin/node')).toBe(
+    expect(del(PREPARAR, 'entornoParaXcode', variables, '/usr/local/bin/node')).toBe(
       "export NODE_BINARY='/usr/local/bin/node'\n" +
         "export EXPO_PUBLIC_ENTORNO='staging'\n" +
         "export EXPO_PUBLIC_SUPABASE_URL='https://ejemplo.supabase.co'\n" +
@@ -98,22 +98,16 @@ describe('lo que se le deja a Xcode', () => {
     const esquema = (cual: string) =>
       `<TestAction\n   buildConfiguration = "Debug">\n<LaunchAction\n   buildConfiguration = "${cual}"\n`;
 
-    expect(delGuion('queSeInstaleEntera', esquema('Debug'))).toBe(esquema('Release'));
-    expect(delGuion('queSeInstaleEntera', esquema('Release'))).toBe(esquema('Release'));
-    expect(delGuion('queSeInstaleEntera', '<Otra/>')).toBe('FALLA');
-  });
-
-  it('instalarla desde la terminal lee antes esas variables: Expo solo no las lee', () => {
-    const { scripts } = JSON.parse(readFileSync(join(RAIZ, 'package.json'), 'utf8')) as {
-      scripts: Record<string, string>;
-    };
-    expect(scripts['iphone:instalar']).toMatch(/^\. ios\/\.xcode\.env\.local && expo run:ios /);
-    expect(scripts['iphone:instalar']).toContain('--configuration Release');
+    expect(del(PREPARAR, 'queSeInstaleEntera', esquema('Debug'))).toBe(esquema('Release'));
+    expect(del(PREPARAR, 'queSeInstaleEntera', esquema('Release'))).toBe(esquema('Release'));
+    expect(del(PREPARAR, 'queSeInstaleEntera', '<Otra/>')).toBe('FALLA');
   });
 
   it('encuentra la cuenta de la vez anterior', () => {
-    expect(delGuion('cuentaElegida', '\t\tDEVELOPMENT_TEAM = ABCDE12345;\n')).toBe('ABCDE12345');
-    expect(delGuion('cuentaElegida', '\t\tDEVELOPMENT_TEAM = "";\n')).toBeUndefined();
+    expect(del(PREPARAR, 'cuentaElegida', '\t\tDEVELOPMENT_TEAM = ABCDE12345;\n')).toBe(
+      'ABCDE12345',
+    );
+    expect(del(PREPARAR, 'cuentaElegida', '\t\tDEVELOPMENT_TEAM = "";\n')).toBeUndefined();
   });
 
   it.each([
@@ -124,6 +118,38 @@ describe('lo que se le deja a Xcode', () => {
     ['Xcode 16.4\nBuild version 16F6', false],
     ['otra cosa', false],
   ])('«%s»: ¿sirve? %s', (dice, sirve) => {
-    expect(delGuion('sirveEsteXcode', dice)).toBe(sirve);
+    expect(del(PREPARAR, 'sirveEsteXcode', dice)).toBe(sirve);
+  });
+});
+
+describe('instalarla sin abrir Xcode', () => {
+  it('le quita la cuenta al proyecto: con ella puesta, Expo no renueva el permiso', () => {
+    const proyecto =
+      'a = 1;\n\t\tDEVELOPMENT_TEAM = ABCDE12345;\n\t\tDEVELOPMENT_TEAM = "ABCDE12345";\nb = 2;\n';
+    expect(del(INSTALAR, 'sinCuenta', proyecto)).toBe('a = 1;\nb = 2;\n');
+  });
+
+  it.each([
+    ['  1) 0A1B "Apple Development: prueba@ejemplo.com (ZZ00AABB0A)"\n  1 valid identities', true],
+    ['  1) 0A1B "Developer ID Application: Prueba (ZZ00AABB0A)"\n  1 valid identities', false],
+    ['     0 valid identities found', false],
+  ])('sabe si el Mac puede firmar: %s', (dice, puede) => {
+    expect(del(INSTALAR, 'hayCertificado', dice)).toBe(puede);
+  });
+
+  it.each([PREPARAR, INSTALAR])('%s se para fuera de un Mac, y lo dice', (guion) => {
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [
+        ...[
+          '--import',
+          `data:text/javascript,Object.defineProperty(process,'platform',{value:'linux'})`,
+        ],
+        join(RAIZ, 'scripts', guion),
+      ],
+      { encoding: 'utf8' },
+    );
+    expect(status).toBe(1);
+    expect(stderr).toContain('Esto solo funciona en un Mac');
   });
 });
