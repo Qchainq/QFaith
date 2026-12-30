@@ -856,10 +856,26 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     }
   }
 
-  /** Ejecuta un ciclo completo en el orden estricto del Documento 7. */
+  const alCambiarAlgo = new Set<() => void>();
+
+  /**
+   * Una ronda. Si cambia algo de lo que hay aquí, avisa al acabar.
+   *
+   * También si se corta a medias: lo que entró antes del corte ya está guardado, y sin
+   * avisar no se vería hasta volver a abrir la aplicación.
+   */
   async function ejecutarRonda(): Promise<ResumenSincronizacion> {
     const recuento: Recuento = { enviados: 0, recibidos: 0, conflictos: 0, rechazados: 0 };
+    try {
+      return await ejecutarCiclo(recuento);
+    } finally {
+      const { recibidos, conflictos, rechazados } = recuento;
+      if (recibidos + conflictos + rechazados > 0) alCambiarAlgo.forEach((avisar) => avisar());
+    }
+  }
 
+  /** Un ciclo completo, en el orden estricto del Documento 7. */
+  async function ejecutarCiclo(recuento: Recuento): Promise<ResumenSincronizacion> {
     await subir(recuento);
 
     // Solo después de subir se descarga, para no sobrescribir lo propio con
@@ -1037,6 +1053,14 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     alEscribir(avisar: (escritura: EscrituraAqui) => void): () => void {
       alGuardarse.add(avisar);
       return () => alGuardarse.delete(avisar);
+    },
+    /**
+     * Avisa cada vez que una ronda cambia lo que hay aquí, o lo que hay por decidir.
+     * Devuelve cómo dejar de avisar.
+     */
+    alLlegar(avisar: () => void): () => void {
+      alCambiarAlgo.add(avisar);
+      return () => alCambiarAlgo.delete(avisar);
     },
     registrarCambioLocal: (parametros: Parameters<typeof guardarCambio>[0]) =>
       escribirAqui(() => guardarCambio(parametros)),

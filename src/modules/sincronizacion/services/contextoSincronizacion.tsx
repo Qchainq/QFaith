@@ -157,6 +157,14 @@ export function ProveedorSincronizacion({
     [sincronizacion, consultas, usuarioId],
   );
 
+  // Lo que llega de otro dispositivo cambia la base por debajo de las consultas: sin esto
+  // no se vería, ni se programarían sus avisos, hasta volver a abrir la aplicación. Tampoco
+  // la lista de lo que hay por decidir, que cambia aunque no llegue nada.
+  useEffect(
+    () => sincronizacion?.motor.alLlegar(() => void consultas.invalidateQueries()),
+    [sincronizacion, consultas],
+  );
+
   // Nada dispara la sincronización si no se hace aquí: el motor sabía
   // sincronizar y nadie se lo pedía, así que los cambios se quedaban en el
   // dispositivo para siempre. Offline-first significa primero local, no solo
@@ -200,18 +208,7 @@ export function ProveedorSincronizacion({
 
     const intentar = (): void => {
       if (!vigente) return;
-      void sincronizarConEstado(sincronizacion.motor, undefined, [subirArchivosPendientes]).then(
-        ({ resumen }) => {
-          // Lo que llega de otro dispositivo cambia la base por debajo de las
-          // consultas: sin esto no se vería, ni se programarían sus avisos,
-          // hasta volver a abrir la aplicación. Tampoco la lista de lo que hay
-          // por decidir, que cambia aunque no llegue nada.
-          if (!vigente || resumen === undefined) return;
-          if (resumen.recibidos + resumen.conflictos + resumen.rechazados > 0) {
-            void consultas.invalidateQueries();
-          }
-        },
-      );
+      void sincronizarConEstado(sincronizacion.motor, undefined, [subirArchivosPendientes]);
     };
 
     intentar();
@@ -221,7 +218,7 @@ export function ProveedorSincronizacion({
       vigente = false;
       clearInterval(temporizador);
     };
-  }, [sincronizacion, sincronizarEnSegundoPlano, consultas, puedeSincronizar]);
+  }, [sincronizacion, sincronizarEnSegundoPlano, puedeSincronizar]);
 
   if (sincronizacion === null) {
     return <>{mientrasCarga}</>;

@@ -34,6 +34,7 @@ const sincronizacion = {
     rechazadosPendientes: async () => ['dos'],
     quedaPorSubir: async () => false,
     alEscribir: () => () => undefined,
+    alLlegar: () => () => undefined,
   } as unknown as MotorSincronizacion,
 } as Sincronizacion;
 const construir = async () => sincronizacion;
