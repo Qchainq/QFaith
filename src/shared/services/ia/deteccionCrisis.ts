@@ -287,12 +287,20 @@ const suena = (lista: readonly string[]): readonly string[] => lista.map(comoSue
 const preguntasEs = unaVez(() => enTodo(suena(PREGUNTAS_ES)));
 const preguntasEn = unaVez(() => enTodo(PREGUNTAS_EN));
 
+// Cada lista aparte, para poder prepararlas de una en una (ver `PREPARATIVOS`).
+const senalesEs = unaVez(() => compilarCada(suena(SENALES_ES)));
+const excepcionesEs = unaVez(() => compilarCada(suena(EXCEPCIONES_ES), 'g'));
+const juntasEs = unaVez(() => compilarJuntas(JUNTAS_ES, comoSuenaLaPieza));
+const senalesEn = unaVez(() => compilarCada(SENALES_EN));
+const excepcionesEn = unaVez(() => compilarCada(EXCEPCIONES_EN, 'g'));
+const juntasEn = unaVez(() => compilarJuntas(JUNTAS_EN));
+
 const listasEs = unaVez((): Listas => {
   return {
-    senales: compilarCada(suena(SENALES_ES)),
-    excepciones: compilarCada(suena(EXCEPCIONES_ES), 'g'),
+    senales: senalesEs(),
+    excepciones: excepcionesEs(),
     historias: compilar(suena([HISTORIAS_ES]), 'g'),
-    juntas: compilarJuntas(JUNTAS_ES, comoSuenaLaPieza),
+    juntas: juntasEs(),
     noEsHistoria: noEsHistoria(
       suena([
         'como|igual que|mismo que|soy|(?:me )?llamo|amig[oa]|hij[oa]|herman[oa]|prim[oa]|espos[oa]|novi[oa]',
@@ -304,10 +312,10 @@ const listasEs = unaVez((): Listas => {
 });
 
 const listasEn = unaVez((): Listas => ({
-  senales: compilarCada(SENALES_EN),
-  excepciones: compilarCada(EXCEPCIONES_EN, 'g'),
+  senales: senalesEn(),
+  excepciones: excepcionesEn(),
   historias: compilar([HISTORIAS_EN], 'g'),
-  juntas: compilarJuntas(JUNTAS_EN),
+  juntas: juntasEn(),
   noEsHistoria: noEsHistoria(
     ['like|same as|im|my name is|friend|son|brother|cousin|husband|boyfriend'],
     ['i|im|ive|me|my'],
@@ -331,9 +339,19 @@ const delicadoEn = unaVez(() => compilar([TEMA_DELICADO_EN]));
  * Deja las listas preparadas antes de que nadie escriba.
  *
  * Son muchas, y hacerlo al enviar el primer mensaje se notaría en un teléfono modesto.
- * Quien lo llama lo hace en dos ratos, para no parar la pantalla de una vez.
+ * Quien lo llama lo hace en varios ratos, para no parar la pantalla de una vez. Si alguien
+ * escribe antes de que acaben, lo que falte se prepara al enviar.
  */
-export const PREPARATIVOS: readonly (() => void)[] = [() => void listasEs(), () => void listasEn()];
+export const PREPARATIVOS: readonly (() => unknown)[] = [
+  senalesEs,
+  excepcionesEs,
+  juntasEs,
+  listasEs,
+  senalesEn,
+  excepcionesEn,
+  juntasEn,
+  listasEn,
+];
 
 /** Las dos lecturas del texto, cada una con sus listas. */
 function lecturas<T>(texto: string, es: () => T, en: () => T): readonly (readonly [string, T])[] {

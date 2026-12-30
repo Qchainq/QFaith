@@ -168,7 +168,7 @@ export function useBorrarMemoria() {
 /** Las listas del Modo Crisis, a punto mientras se lee la pantalla y no al enviar. */
 export function usePrepararDeteccion(): void {
   useEffect(() => {
-    const ratos = PREPARATIVOS.map((preparar, i) => setTimeout(preparar, 300 * (i + 1)));
+    const ratos = PREPARATIVOS.map((preparar, i) => setTimeout(preparar, 150 * (i + 1)));
     return () => ratos.forEach((rato) => clearTimeout(rato));
   }, []);
 }
