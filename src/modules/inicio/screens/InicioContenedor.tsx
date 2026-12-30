@@ -20,6 +20,7 @@ import { usePulsoDeHoy } from '@modules/pulso/hooks/usePulso';
 import { fechaDeHoy, type EstadoPulso } from '@modules/pulso/models/pulso';
 import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
 import { useIntento } from '@shared/errores/fallos';
+import { moverDia } from '@shared/i18n/calendario';
 import { diaDeLaSemanaLegible } from '@shared/i18n/fechas';
 import { compartirTexto } from '@shared/services/compartir/texto';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
@@ -68,10 +69,11 @@ export function InicioContenedor({
   const compartir = useIntento();
 
   const { hay } = agenda;
-  const deHoy = useMemo(
-    () => reunirDias(hay, { desde: hoy, hasta: hoy, hoy }).get(hoy) ?? [],
-    [hay, hoy],
-  );
+  const { deHoy, deAyer } = useMemo(() => {
+    const ayer = moverDia(hoy, -1);
+    const dias = reunirDias(hay, { desde: ayer, hasta: hoy, hoy });
+    return { deHoy: dias.get(hoy) ?? [], deAyer: dias.get(ayer) ?? [] };
+  }, [hay, hoy]);
   /** Se va a otra parte, donde quizá lo arregle: a la vuelta ya no viene a cuento. */
   const yendose =
     <A extends readonly unknown[]>(ir: (...args: A) => void) =>
@@ -88,6 +90,7 @@ export function InicioContenedor({
       pulso={pulso.data?.estado ?? null}
       // Lo de la agenda puede fallar sin llevarse por delante lo demás de Inicio.
       deHoy={agenda.cargando || agenda.sinCargar !== null ? null : deHoy}
+      deAyer={deAyer}
       versiculo={versiculo}
       versiculoGuardado={favorito.guardado}
       porDecidir={porDecidir}

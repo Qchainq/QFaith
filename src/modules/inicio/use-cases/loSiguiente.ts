@@ -32,31 +32,46 @@ export interface LoDeHoy {
 const EN_INICIO = 3;
 const ACABA_EL_DIA = '24:00';
 
+const pasaDeMedianoche = ({ hora, horaFin }: Renglon): boolean =>
+  hora !== null && horaFin !== null && horaFin < hora;
+
 /** Hasta qué hora de hoy dura. La vigilia de diez a dos y el retiro de varios días, hasta el final. */
-function hastaCuando({ hora, horaFin, tramo }: Renglon): string {
+function hastaCuando(renglon: Renglon): string {
+  const { hora, horaFin, tramo } = renglon;
   const sigueManana = tramo !== null && tramo.cual < tramo.de;
-  const pasaDeMedianoche = hora !== null && horaFin !== null && horaFin < hora;
-  return sigueManana || pasaDeMedianoche ? ACABA_EL_DIA : (horaFin ?? hora ?? ACABA_EL_DIA);
+  return sigueManana || pasaDeMedianoche(renglon)
+    ? ACABA_EL_DIA
+    : (horaFin ?? hora ?? ACABA_EL_DIA);
 }
 
 /** Lo de hoy, repartido como se ve en Inicio. */
-export function loDeHoy(deHoy: readonly Renglon[], ahora: Date): LoDeHoy {
+export function loDeHoy(
+  deHoy: readonly Renglon[],
+  ahora: Date,
+  /** La vigilia de diez a dos está solo en el día en que empieza, y a las doce y media sigue. */
+  deAyer: readonly Renglon[] = [],
+): LoDeHoy {
   const habitos = deHoy.filter(({ de }) => de === 'habito');
   const resto = deHoy.filter(({ de }) => de !== 'habito');
   const siguiente = siguienteDe(resto, ahora);
   const minuto = aHora(ahora.getHours() * 60 + ahora.getMinutes());
+  const deAnoche = deAyer.filter(
+    (renglon) =>
+      renglon.de !== 'habito' && pasaDeMedianoche(renglon) && (renglon.horaFin ?? '') >= minuto,
+  );
   return {
     siguiente,
     habitos,
     // Una cita que ya pasó no hace falta aquí. Una tarea sí, hecha o sin hacer: si al
     // marcarla desapareciera, no se podría corregir.
-    lista: resto
-      .filter(
+    lista: [
+      ...deAnoche,
+      ...resto.filter(
         (renglon) =>
           renglon !== siguiente?.renglon &&
           (renglon.hecho !== null || hastaCuando(renglon) >= minuto),
-      )
-      .slice(0, EN_INICIO),
+      ),
+    ].slice(0, EN_INICIO),
   };
 }
 

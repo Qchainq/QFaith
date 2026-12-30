@@ -78,6 +78,22 @@ describe('loDeHoy', () => {
     expect(loDeHoy([boda, vigilia], a('23:15')).lista).toEqual([boda, vigilia]);
   });
 
+  it('y después de medianoche, hasta que acaba', () => {
+    const ayer = '2026-12-28';
+    const vigilia = renglon('22:00', { id: 'vigilia', dia: ayer, horaFin: '02:00' });
+    const pasada = renglon('19:00', { id: 'pasada', dia: ayer, horaFin: '20:00' });
+    const pendiente = renglon('19:00', { id: 't1', dia: ayer, de: 'tarea', hecho: false });
+    const suHabito = renglon('23:00', { id: 'h1', dia: ayer, de: 'habito', horaFin: '01:00' });
+    const deAyer = [pasada, pendiente, vigilia, suHabito];
+    const cafe = renglon('17:00', { id: 'cafe' });
+
+    const deMadrugada = loDeHoy([cafe], a('00:30'), deAyer);
+    expect(deMadrugada.lista).toEqual([vigilia]);
+    expect(deMadrugada.siguiente?.renglon).toBe(cafe);
+    expect(deMadrugada.habitos).toEqual([]);
+    expect(loDeHoy([cafe], a('02:01'), deAyer).lista).toEqual([]);
+  });
+
   it('un retiro de varios días no se quita el primero en cuanto empieza', () => {
     const primero = renglon('18:00', { id: 'retiro', tramo: { cual: 1, de: 3 } });
     const ultimo = renglon(null, { id: 'fin', horaFin: '12:00', tramo: { cual: 3, de: 3 } });

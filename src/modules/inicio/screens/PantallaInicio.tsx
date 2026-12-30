@@ -42,6 +42,8 @@ export interface PropsPantallaInicio {
    * sabe: «no hay nada» dicho antes de tiempo sería mentira.
    */
   readonly deHoy?: readonly Renglon[] | null;
+  /** Lo de ayer, por si algo de anoche sigue en marcha. */
+  readonly deAyer?: readonly Renglon[];
   /** `null` si no hay texto que enseñar. */
   readonly versiculo?: VersiculoDelDia | null;
   /** Si está entre los favoritos. `null` si todavía no se sabe. */
@@ -79,6 +81,7 @@ export function PantallaInicio({
   fecha,
   pulso = null,
   deHoy = null,
+  deAyer = [],
   versiculo = null,
   versiculoGuardado = null,
   porDecidir = 0,
@@ -110,7 +113,7 @@ export function PantallaInicio({
   const hora = horaDelCielo(ahora);
   const montado = height < ALTO_JUSTO ? MONTADO_JUSTO : MONTADO;
 
-  const hoy = deHoy === null ? null : loDeHoy(deHoy, ahora);
+  const hoy = deHoy === null ? null : loDeHoy(deHoy, ahora, deAyer);
   const siguiente = hoy?.siguiente ?? null;
   const legible = useHoraLegible();
   // Lo primero va sobre el paisaje, y ha de ser una tarjeta.
