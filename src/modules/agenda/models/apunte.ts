@@ -38,6 +38,7 @@ export const MUDANZAS_QUE_SE_RECUERDAN = 20;
 
 /** En qué cita y en qué día estaba una de sus veces, y en qué día está ahora. */
 const esquemaMudanza = z.object({ de: z.string().max(64), dia: esquemaDia, a: esquemaDia });
+export type Mudanza = z.infer<typeof esquemaMudanza>;
 
 /**
  * Lo que viaja cifrado.
@@ -100,6 +101,27 @@ export interface Ocasion {
 
 export const seRepite = ({ repeticion }: Pick<Apunte, 'repeticion'>): boolean =>
   repeticion !== null;
+
+/**
+ * Las mudanzas de una cita, como están ahora.
+ *
+ * La que no se repite está en su día, aunque la moviera un teléfono que no anota esto. Y el día
+ * en que la encontró ese teléfono también quedó libre.
+ */
+export function mudanzasDe({
+  id,
+  fecha,
+  repeticion,
+  vieneDe,
+}: Pick<Apunte, 'id' | 'fecha' | 'repeticion' | 'vieneDe'>): readonly Mudanza[] {
+  const suyas = vieneDe ?? [];
+  if (repeticion !== null || fecha === null) return suyas;
+  const sinAnotar = [...new Set(suyas.map(({ a }) => a))].filter((dia) => dia !== fecha);
+  return [...suyas, ...sinAnotar.map((dia) => ({ de: id, dia }))].map((una) => ({
+    ...una,
+    a: fecha,
+  }));
+}
 
 /** Cuántos días más dura, después del primero. */
 export const diasDeMas = ({ fecha, fechaFin }: Pick<Apunte, 'fecha' | 'fechaFin'>): number =>

@@ -17,6 +17,7 @@ import {
   LARGO_DEL_TITULO,
   MAXIMO_DE_PERSONAS,
   MUDANZAS_QUE_SE_RECUERDAN,
+  mudanzasDe,
   seRepite,
   serieDe,
   type Apunte,
@@ -194,7 +195,7 @@ function deDondeViene(
   nueva: Pick<ContenidoApunte, 'fecha' | 'repeticion' | 'saltadas'>,
   vez: VezCambiada | null,
 ): Pick<ContenidoApunte, 'vieneDe'> {
-  const deAntes = (antes.vieneDe ?? []).flatMap((una) => {
+  const deAntes = mudanzasDe(antes).flatMap((una) => {
     if (una.a === vez?.dia) return [{ ...una, a: vez.elegido }];
     const sigue = id !== undefined && una.a !== vez?.elegido && caeEn(serieDe(nueva), una.a);
     return sigue ? [una] : [];

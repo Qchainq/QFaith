@@ -5,7 +5,7 @@
 // guardar, `gestionEncuentros.ts` las deja en una.
 import type { Paso } from '@shared/services/contenido/lider';
 
-import { seRepite, serieDe, type Apunte, type Ocasion } from '../models/apunte';
+import { mudanzasDe, seRepite, serieDe, type Apunte, type Ocasion } from '../models/apunte';
 import { claveDeFormulario, leerClaveDeFormulario } from '../models/clave';
 import {
   puntosPorTratar,
@@ -162,18 +162,16 @@ export function crearDondeEsta(apuntes: readonly Apunte[]): DondeEsta {
   const salieronDe = new Map<string, readonly Apunte[]>();
   const otras = apuntes.filter(({ sigueA, vieneDe }) => sigueA !== undefined || vieneDe?.length);
   for (const apunte of otras.sort(porAntiguedad)) {
-    const { sigueA, vieneDe, fecha } = apunte;
+    const { sigueA } = apunte;
     if (sigueA !== undefined && seRepite(apunte)) {
       salieronDe.set(sigueA, [...(salieronDe.get(sigueA) ?? []), apunte]);
     }
-    for (const { de, dia, a } of vieneDe ?? []) {
-      // La que no se repite está en su día, aunque la moviera un teléfono que no anota esto.
-      const ahora = seRepite(apunte) ? a : fecha;
+    for (const { de, dia, a } of mudanzasDe(apunte)) {
       const clave = claveDeFormulario({ id: de, dia });
       const era = porId.get(de);
       const sigueAlli = era !== undefined && tieneEsaVez(era, dia);
-      if (ahora === null || fueA.has(clave) || sigueAlli || !tieneEsaVez(apunte, ahora)) continue;
-      fueA.set(clave, { apunteId: apunte.id, dia: ahora });
+      if (fueA.has(clave) || sigueAlli || !tieneEsaVez(apunte, a)) continue;
+      fueA.set(clave, { apunteId: apunte.id, dia: a });
     }
   }
   const dondeFue = ({ apunteId, dia }: CualVez): CualVez | null => {
