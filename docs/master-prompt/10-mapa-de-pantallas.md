@@ -24,7 +24,7 @@ Arranque → Bienvenida → Crear cuenta / Iniciar sesión → Inicio
 
 Quien entra en un teléfono nuevo con la contraseña cambiada pasa antes por «Abre lo que
 ya tenías». Con el bloqueo puesto, que es como viene, cada vez que se abre sale «Tu agenda
-está cerrada» y hay que pulsar **Abrir** e identificarse: no se abre sola.
+está cerrada» y hay que pulsar **Abrir** e identificarse: no se abre sola. Ahí mismo se puede cerrar la sesión, que se pregunta antes.
 
 ## Navegación principal
 

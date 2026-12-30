@@ -203,6 +203,8 @@
     "empezarDeNuevoConfirmar": "Sí, empezar de nuevo",
     "bloqueado": "Tu agenda\nestá cerrada",
     "bloqueadoDescripcion": "Ábrela para seguir donde ibas.",
+    "salirQuePasa": "Lo que escribiste sigue guardado y cifrado en este teléfono. Para volver tendrás que iniciar sesión.",
+    "salirSi": "Sí, cerrar sesión",
     "noIdentificado": "No hemos podido confirmar que eres tú. Inténtalo cuando quieras.",
     "abrir": "Abrir",
     "abrirConFaceId": "Abrir con Face ID",

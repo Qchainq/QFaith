@@ -77,6 +77,9 @@ Face ID · Touch ID · huella · PIN.
 qué pedir, y la aplicación se cerraría y se abriría sola. Se comprueba cada vez que se
 vuelve a ella (`sePuedePedirIdentificarse`), y si el teléfono no contesta, se bloquea.
 
+**La entrada no se abre sola:** espera a que se pulse «Abrir». El Arca sí lo pide al
+aparecer, porque ya se ha pulsado algo que lo anuncia (`useIdentificarse`, `alAparecer`).
+
 **Mientras se lee** un bosquejo o un capítulo se puede elegir que la pantalla no se apague
 ni se bloquee (`shared/services/seguridad/lectura.ts`): apagado de entrada, una hora como
 mucho desde el último toque y solo con la lectura delante. Ninguna otra pantalla lo usa.

@@ -421,20 +421,27 @@ describe('PantallaDesbloqueo', () => {
 
     await act(async () => terminar(false));
     fireEvent.press(screen.getByRole('button', { name: perfil.cerrarSesion }));
+    fireEvent.press(screen.getByRole('button', { name: seguridad.salirSi }));
     expect(alCerrarSesion).toHaveBeenCalledTimes(1);
   });
 
-  it('ofrece salir en lugar de dejar al usuario encerrado', () => {
+  it('ofrece salir, pero lo pregunta: un toque sin querer no cierra la sesión', () => {
     const alCerrarSesion = jest.fn();
-    renderizar(
-      <PantallaDesbloqueo
-        alDesbloquear={jest.fn(async () => true)}
-        alCerrarSesion={alCerrarSesion}
-      />,
-    );
+    renderizar(<PantallaDesbloqueo alDesbloquear={jest.fn()} alCerrarSesion={alCerrarSesion} />);
+    const botones = () =>
+      screen.getAllByRole('button').map(({ props }) => props.accessibilityLabel);
 
     fireEvent.press(screen.getByRole('button', { name: perfil.cerrarSesion }));
+    expect(alCerrarSesion).not.toHaveBeenCalled();
+    expect(screen.getByText(seguridad.salirQuePasa)).toBeTruthy();
+    // El último, donde estaba «Cerrar sesión»: tocar dos veces seguidas vuelve atrás.
+    expect(botones().at(-1)).toBe(comun.cancelar);
 
+    fireEvent.press(screen.getByRole('button', { name: comun.cancelar }));
+    expect(botones()).toEqual([seguridad.abrir, perfil.cerrarSesion]);
+
+    fireEvent.press(screen.getByRole('button', { name: perfil.cerrarSesion }));
+    fireEvent.press(screen.getByRole('button', { name: seguridad.salirSi }));
     expect(alCerrarSesion).toHaveBeenCalledTimes(1);
   });
 });

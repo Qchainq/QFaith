@@ -291,6 +291,7 @@ describe('tras un rato fuera', () => {
     await salirYVolver(61);
 
     fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Sí, cerrar sesión' }));
 
     await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('sinSesion'));
     expect(screen.queryByTestId('contenido-privado', { includeHiddenElements: true })).toBeNull();

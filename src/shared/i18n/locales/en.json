@@ -203,6 +203,8 @@
     "empezarDeNuevoConfirmar": "Yes, start over",
     "bloqueado": "Your agenda\nis closed",
     "bloqueadoDescripcion": "Open it to pick up where you left off.",
+    "salirQuePasa": "What you wrote stays on this phone, saved and encrypted. To come back you’ll need to sign in.",
+    "salirSi": "Yes, sign out",
     "noIdentificado": "We couldn’t confirm it’s you. Try again whenever you’re ready.",
     "abrir": "Open",
     "abrirConFaceId": "Open with Face ID",

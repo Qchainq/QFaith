@@ -8,6 +8,7 @@
 // Se abre al pulsar el botón, y no sola al aparecer. El rostro se reconoce tan deprisa que la
 // pantalla no llegaba a verse, y parecía que cualquiera podía entrar (decisión del propietario
 // del producto).
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -38,6 +39,22 @@ export function PantallaDesbloqueo({ alDesbloquear, alCerrarSesion }: PropsPanta
   const { escena, radios } = useTema();
   const { intentando, claveError, intentar } = useIdentificarse(alDesbloquear);
   const como = useComoSeAbre();
+  const [saliendo, setSaliendo] = useState(false);
+
+  // Se pregunta, porque «Cerrar sesión» queda debajo de lo que se pulsa cada vez que se abre.
+  // Y «Cancelar» ocupa su sitio: tocar dos veces seguidas no la cierra.
+  if (saliendo) {
+    return (
+      <SobreElPaisaje
+        sol="noche"
+        titulo={t('perfil.cuenta.cerrarPregunta')}
+        texto={t('seguridad.salirQuePasa')}
+      >
+        <Boton etiqueta={t('seguridad.salirSi')} variante="cristal" onPress={alCerrarSesion} />
+        <Boton color="dorado" etiqueta={t('comun.cancelar')} onPress={() => setSaliendo(false)} />
+      </SobreElPaisaje>
+    );
+  }
 
   return (
     <SobreElPaisaje
@@ -85,7 +102,7 @@ export function PantallaDesbloqueo({ alDesbloquear, alCerrarSesion }: PropsPanta
       <Boton
         etiqueta={t('perfil.cerrarSesion')}
         variante="cristal"
-        onPress={alCerrarSesion}
+        onPress={() => setSaliendo(true)}
         deshabilitado={intentando}
       />
     </SobreElPaisaje>

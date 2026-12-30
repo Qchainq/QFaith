@@ -185,6 +185,7 @@ describe('salidas sin callejones', () => {
     montar(acciones);
 
     fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Sí, cerrar sesión' }));
 
     // El cierre no lo hace esta pantalla: delega en quien sí puede cerrar la
     // sesión del servidor y descartar las claves. Limitarse a cambiar de fase

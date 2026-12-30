@@ -270,6 +270,7 @@ describe('cerrar sesión', () => {
     renderizar(<Arranque />);
 
     fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Sí, cerrar sesión' }));
 
     expect(useEstadoSesion.getState().fase).toBe('sinSesion');
     // Quien sale ya tiene cuenta: no se le ofrece crear otra.
@@ -673,6 +674,7 @@ describe('con Google o con Apple', () => {
     fireEvent.press(boton(puertas.conGoogle));
     await waitFor(() => expect(fase()).toBe('bloqueada'));
     await act(async () => void fireEvent.press(boton(es.perfil.cerrarSesion)));
+    await act(async () => void fireEvent.press(boton(es.seguridad.salirSi)));
     await waitFor(() => expect(fase()).toBe('sinSesion'));
 
     await act(async () => useEstadoSesion.setState({ fase: 'bloqueada', usuario: USUARIO }));
