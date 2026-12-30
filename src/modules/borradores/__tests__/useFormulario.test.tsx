@@ -259,6 +259,31 @@ describe('al volver a abrirlo', () => {
     });
   });
 
+  it('lo que cambia por debajo al ir a guardar se junta, y no choca dos veces', async () => {
+    const partida = { titulo: 'Título', cuerpo: 'Texto' };
+    const { formulario, escribir } = montar({ partida, esNuevo: false });
+    escribir({ cuerpo: 'Lo de aquí' });
+    let alDia: ReturnType<ReturnType<typeof formulario>['ponerAlDia']> | null = null;
+    const ponerAlDia = (actual: Valores) =>
+      act(() => {
+        alDia = formulario().ponerAlDia(actual);
+      });
+
+    // Otra cosa: queda todo, y sigue sin guardar solo lo escrito aquí.
+    const conTitulo = { titulo: 'Lo de allí', cuerpo: 'Texto' };
+    await ponerAlDia(conTitulo);
+    const juntos = { titulo: 'Lo de allí', cuerpo: 'Lo de aquí' };
+    expect(alDia).toEqual({ partida: conTitulo, valores: juntos, choca: false });
+    expect(formulario()).toMatchObject({ partida: conTitulo, valores: juntos, sinGuardar: true });
+
+    // Lo mismo: se dice una vez, y se ve lo escrito.
+    const conCuerpo = { titulo: 'Lo de allí', cuerpo: 'Y esto también' };
+    await ponerAlDia(conCuerpo);
+    expect(alDia).toEqual({ partida: conCuerpo, valores: juntos, choca: true });
+    await ponerAlDia(conCuerpo);
+    expect(alDia).toEqual({ partida: conCuerpo, valores: juntos, choca: false });
+  });
+
   it('si ya es lo que hay guardado, la copia se quita sola', () => {
     const { quitar, formulario } = montar({
       contenido: aMedias({ cuerpo: 'Hoy' }),

@@ -11,12 +11,14 @@ import { AppState } from 'react-native';
 import { configuracion } from '@shared/constants/configuracion';
 
 import type { AMedias } from '../models/borrador';
-import { recuperar } from '../use-cases/recuperar';
+import { recuperar, type Recuperacion } from '../use-cases/recuperar';
 
 /** Qué decirle a quien abre un formulario donde había algo a medias. */
 export type AvisoDeFormulario = 'recuperado' | 'cambiado' | 'ilegible';
 
 export interface Formulario<V> {
+  /** Lo que hay guardado, hasta donde se sabe. */
+  readonly partida: V;
   readonly valores: V;
   readonly cambiar: (cambio: Partial<V>) => void;
   readonly sinGuardar: boolean;
@@ -25,6 +27,11 @@ export interface Formulario<V> {
   readonly descartar: () => Promise<void>;
   /** Se ha guardado esto y se sigue en el mismo formulario. Nunca lanza. */
   readonly asentar: (guardado: V) => Promise<void>;
+  /**
+   * Lo guardado ha podido cambiar con esto abierto: pone lo de ahora en lo que aquí no se ha
+   * tocado, y da lo que queda. Si choca se ve lo escrito, y ya se parte de lo de ahora.
+   */
+  readonly ponerAlDia: (actual: V) => Recuperacion<V>;
   /** Vuelve a lo que hay guardado y suelta la copia. */
   readonly dejarComoEstaba: () => void;
 }
@@ -145,6 +152,16 @@ export function useFormulario<V extends Readonly<Record<string, unknown>>>(
     [anotar],
   );
 
+  const ponerAlDia = useCallback(
+    (actual: V): Recuperacion<V> => {
+      const alDia = recuperar({ partida, valores: delante.current.valores }, actual);
+      setPartida(alDia.partida);
+      setValores(alDia.valores);
+      return alDia;
+    },
+    [partida],
+  );
+
   const dejarComoEstaba = useCallback((): void => {
     setValores(partida);
     void descartar();
@@ -154,5 +171,15 @@ export function useFormulario<V extends Readonly<Record<string, unknown>>>(
     setValores((antes) => ({ ...antes, ...cambio }));
   }, []);
 
-  return { valores, cambiar, sinGuardar, aviso, descartar, asentar, dejarComoEstaba };
+  return {
+    partida,
+    valores,
+    cambiar,
+    sinGuardar,
+    aviso,
+    descartar,
+    asentar,
+    ponerAlDia,
+    dejarComoEstaba,
+  };
 }

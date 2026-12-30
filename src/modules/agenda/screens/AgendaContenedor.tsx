@@ -59,7 +59,7 @@ import {
   formularioDe,
   formularioNuevo,
 } from '../use-cases/formularioApunte';
-import type { CualApunte } from '../use-cases/gestionAgenda';
+import { sonTodas, type CualApunte } from '../use-cases/gestionAgenda';
 import { reunirDias, reunirTareas } from '../use-cases/reunirDias';
 import { EscribirDeEncuentro } from './EscribirDeEncuentro';
 import { DIAS_DE_LA_SEMANA, PantallaAgenda, type VistaDeAgenda } from './PantallaAgenda';
@@ -269,6 +269,14 @@ export function AgendaContenedor({
             aMedias={aMedias}
             avisos={avisos}
             conocidos={conocidos}
+            leerLoDeAhora={async (alcance) => {
+              if (cual === null) return null;
+              const serie = await buscar(cual.id);
+              // Cambiarla desde una de sus veces guarda otra, y el motor no compara con esta.
+              return serie !== null && seRepite(serie) && !sonTodas(serie, cual.dia, alcance)
+                ? formularioDe(serie, partida.fecha)
+                : null;
+            }}
             alGuardar={async (borrador, alcance) => {
               const nuevo = await guardar.mutateAsync({
                 borrador: { ...borrador, marca },

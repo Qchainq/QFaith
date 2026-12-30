@@ -30,6 +30,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Segmentos } from '@shared/components/Segmentos';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import { ErrorApp } from '@shared/errores/erroresApp';
 import { useIntento } from '@shared/errores/fallos';
 import { EL_PRIMER_DIA, mesDe } from '@shared/i18n/calendario';
 import { diaDe, diaDeLaSemanaLegible } from '@shared/i18n/fechas';
@@ -80,6 +81,11 @@ export interface PropsPantallaEscribir {
   readonly avisos: AvisosDelFormulario;
   /** Los nombres que se proponen al escribir con quién. */
   readonly conocidos?: readonly string[];
+  /**
+   * Lo que hay guardado ahora, si al guardar nadie más va a mirar que haya cambiado con esto
+   * abierto. Si no, `null`.
+   */
+  readonly leerLoDeAhora?: (alcance: Alcance) => Promise<FormularioApunte | null>;
   readonly alGuardar: (borrador: BorradorApunte, alcance: Alcance) => Promise<void>;
   readonly alCancelar: () => void;
 }
@@ -94,6 +100,7 @@ export function PantallaEscribir({
   aMedias,
   avisos,
   conocidos = [],
+  leerLoDeAhora,
   alGuardar,
   alCancelar,
 }: PropsPantallaEscribir) {
@@ -108,7 +115,7 @@ export function PantallaEscribir({
     // De dónde salió cada cosa no es algo escrito.
     loQueCuenta: ({ partida: _, aMano: __, dura: ___, ...escrito }) => escrito,
   });
-  const { valores, cambiar, sinGuardar, descartar } = formulario;
+  const { valores, cambiar, sinGuardar, descartar, ponerAlDia } = formulario;
   const { clase, titulo, fecha, fechaFin, hora, horaFin, lugar, notas } = valores;
   const { personas, aviso, repeticion, encargadaA } = valores;
   const { error, enMarcha, intentar } = useIntento();
@@ -130,9 +137,22 @@ export function PantallaEscribir({
   const escribirFrase = (frase: string): void =>
     cambiar(conFrase(valores, frase, { idioma, ...cuando }));
 
+  const alDia = async (alcance: Alcance): Promise<FormularioApunte> => {
+    const actual = (await leerLoDeAhora?.(alcance)) ?? null;
+    if (actual === null) return valores;
+    const { valores: juntos, choca } = ponerAlDia(actual);
+    if (!choca) return juntos;
+    // Junto al botón: el aviso de arriba puede no verse. Si se vuelve a guardar, ya se sabe.
+    throw new ErrorApp({
+      codigo: 'APUNTE_CAMBIADO',
+      categoria: 'sincronizacion',
+      claveMensaje: 'borradores.cambiado',
+      puedeReintentarse: true,
+    });
+  };
   const guardar = (alcance: Alcance) =>
     intentar(async () => {
-      await alGuardar(borradorDe(valores), alcance);
+      await alGuardar(borradorDe(await alDia(alcance)), alcance);
       await descartar();
     }, 'errores.guardar').then((bien) => {
       // La pregunta taparía el aviso.
@@ -142,7 +162,7 @@ export function PantallaEscribir({
   // miércoles sí, aunque con el día cambie lo que dice.
   const cambiaLaSerie =
     JSON.stringify(repeticion) !==
-    JSON.stringify(cambiarAMano(partida, { fecha }, cuando).repeticion);
+    JSON.stringify(cambiarAMano(formulario.partida, { fecha }, cuando).repeticion);
 
   const fila = (
     cual: Fila,

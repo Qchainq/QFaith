@@ -352,6 +352,7 @@ describe('lo que se repite', () => {
     });
   });
   const reunion = '19:00, Reunión';
+  const DOS_DIAS = { ...CADA_SEMANA, dias: [2, 4] };
 
   it('se cambia solo un día, y los demás siguen igual', async () => {
     montar();
@@ -384,6 +385,70 @@ describe('lo que se repite', () => {
     expect(screen.queryByText(alcance.titulo)).toBeNull();
     // Nadie más lo ha tocado: no hay nada que decidir.
     expect(await sincronizacion.motor.conflictosPendientes()).toEqual([]);
+  });
+
+  describe('si llega un cambio de otro teléfono con el formulario abierto', () => {
+    /** Se abre la de la semana que viene y se cambia la hora. */
+    async function conLaHoraCambiada(): Promise<string> {
+      const [{ id } = { id: '' }] = (await repositorio().leer()).apuntes;
+      montar();
+      await pulsar(agenda.semanaSiguiente);
+      await pulsar(reunion);
+      await pulsar(detalle.editar);
+      await pulsar(/^Hora:/);
+      await poner(escribir.empieza, '18:00');
+      return id;
+    }
+    const llega = async (id: string, cambio: Partial<BorradorApunte>): Promise<void> => {
+      const antes = (await repositorio().obtener(id))!;
+      await guardarApunte(repositorio(), { ...antes, ...cambio });
+    };
+    const guardarPara = async (cuantas: string): Promise<void> => {
+      await pulsar('Guardar');
+      await pulsar(cuantas);
+    };
+    const lasDemas = async (id: string) =>
+      (await repositorio().leer()).apuntes.filter((uno) => uno.id !== id);
+
+    it.each([
+      ['solo a esa', alcance.soloEste],
+      ['a las que vienen', alcance.siguientes],
+    ])('en otra cosa, se queda también al cambiar %s', async (_, cuantas) => {
+      const id = await conLaHoraCambiada();
+      await llega(id, { lugar: 'Salón B' });
+      await guardarPara(cuantas);
+      expect(await screen.findByText(/^18:00 – 19:00/)).toBeTruthy();
+      expect(await lasDemas(id)).toMatchObject([
+        { fecha: '2027-01-05', hora: '18:00', lugar: 'Salón B' },
+      ]);
+    });
+
+    it('en lo mismo, no se guarda: se dice, y se decide', async () => {
+      const id = await conLaHoraCambiada();
+      await llega(id, { hora: '20:00', horaFin: '21:00', repeticion: DOS_DIAS });
+      await guardarPara(alcance.siguientes);
+      expect(await screen.findByText(es.borradores.cambiado)).toBeTruthy();
+      expect(screen.queryByText(alcance.titulo)).toBeNull();
+      expect(await lasDemas(id)).toEqual([]);
+
+      // Lo que cambió allí, además de lo que choca, no es algo que se haya cambiado aquí.
+      await guardarPara(alcance.siguientes);
+      expect(await screen.findByText(/^18:00 – 19:00/)).toBeTruthy();
+      expect(await lasDemas(id)).toMatchObject([{ hora: '18:00', repeticion: DOS_DIAS }]);
+    });
+
+    it('desde la primera vez son todas, y se pregunta como siempre', async () => {
+      const [{ id } = { id: '' }] = (await repositorio().leer()).apuntes;
+      montar();
+      await pulsar(reunion);
+      await pulsar(detalle.editar);
+      await pulsar(/^Hora:/);
+      await poner(escribir.empieza, '18:00');
+      await llega(id, { lugar: 'Salón B' });
+      await guardarPara(alcance.siguientes);
+      expect(await screen.findByText(/^18:00 – 19:00/)).toBeTruthy();
+      expect(await sincronizacion.motor.conflictosPendientes()).toHaveLength(1);
+    });
   });
 
   it('lo del día 31 cambiado en febrero se vuelve a ver en febrero', async () => {

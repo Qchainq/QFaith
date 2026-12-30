@@ -306,6 +306,12 @@ function conSuNumero(
   };
 }
 
+/** Desde la primera, «esta y las que vienen» son todas: es la misma. */
+export const sonTodas = (serie: Apunte, dia: string, alcance: Alcance): boolean =>
+  alcance === 'siguientes' &&
+  serie.fecha !== null &&
+  proximaVez(serieDe(serie), serie.fecha) === dia;
+
 /**
  * Cambia algo que se repite, desde una de sus veces.
  *
@@ -330,8 +336,7 @@ export async function cambiarDesde(
   const vez = elegido === null ? null : { dia, elegido };
   const { saltadas: sinContar = [], ...suyo } = conSuNumero(antes, dia, contenido) ?? {};
   const queda = { ...contenido, ...suyo };
-  // Desde la primera, «esta y las que vienen» son todas: es la misma.
-  if (alcance === 'siguientes' && proximaVez(serieDe(antes), antes.fecha) === dia) {
+  if (sonTodas(antes, dia, alcance)) {
     return guardarEntero(repositorio, antes, { id, marca: borrador.marca }, queda, vez, ahora);
   }
 
