@@ -30,6 +30,14 @@ export interface LoDeHoy {
 }
 
 const EN_INICIO = 3;
+const ACABA_EL_DIA = '24:00';
+
+/** Hasta qué hora de hoy dura. La vigilia de diez a dos y el retiro de varios días, hasta el final. */
+function hastaCuando({ hora, horaFin, tramo }: Renglon): string {
+  const sigueManana = tramo !== null && tramo.cual < tramo.de;
+  const pasaDeMedianoche = hora !== null && horaFin !== null && horaFin < hora;
+  return sigueManana || pasaDeMedianoche ? ACABA_EL_DIA : (horaFin ?? hora ?? ACABA_EL_DIA);
+}
 
 /** Lo de hoy, repartido como se ve en Inicio. */
 export function loDeHoy(deHoy: readonly Renglon[], ahora: Date): LoDeHoy {
@@ -46,7 +54,7 @@ export function loDeHoy(deHoy: readonly Renglon[], ahora: Date): LoDeHoy {
       .filter(
         (renglon) =>
           renglon !== siguiente?.renglon &&
-          (renglon.hecho !== null || (renglon.horaFin ?? renglon.hora ?? '24:00') >= minuto),
+          (renglon.hecho !== null || hastaCuando(renglon) >= minuto),
       )
       .slice(0, EN_INICIO),
   };

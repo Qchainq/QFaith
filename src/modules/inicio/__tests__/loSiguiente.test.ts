@@ -72,6 +72,19 @@ describe('loDeHoy', () => {
     expect(loDeHoy([pasada, enMarcha, todoElDia], a('09:00')).lista).toEqual([enMarcha, todoElDia]);
   });
 
+  it('lo que acaba pasada la medianoche sigue en marcha toda la noche', () => {
+    const vigilia = renglon('22:00', { id: 'vigilia', horaFin: '02:00' });
+    const boda = renglon('19:00', { id: 'boda', horaFin: '00:00' });
+    expect(loDeHoy([boda, vigilia], a('23:15')).lista).toEqual([boda, vigilia]);
+  });
+
+  it('un retiro de varios días no se quita el primero en cuanto empieza', () => {
+    const primero = renglon('18:00', { id: 'retiro', tramo: { cual: 1, de: 3 } });
+    const ultimo = renglon(null, { id: 'fin', horaFin: '12:00', tramo: { cual: 3, de: 3 } });
+    expect(loDeHoy([ultimo, primero], a('11:00')).lista).toEqual([ultimo]);
+    expect(loDeHoy([ultimo, primero], a('19:15')).lista).toEqual([primero]);
+  });
+
   it('una tarea se queda aunque esté hecha: si no, no se podría desmarcar', () => {
     const hecha = tarea('hecha', true, '07:00');
     expect(loDeHoy([hecha], a('09:00')).lista).toEqual([hecha]);
