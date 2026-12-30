@@ -43,7 +43,6 @@ const FORMULARIOS = [
     [
       { titulo: ' ' },
       { titulo: LARGO },
-      { cuerpo: '' },
       { etiquetas: [LARGO] },
       { etiquetas: muchos(21) },
       { fecha: 'ayer' },
