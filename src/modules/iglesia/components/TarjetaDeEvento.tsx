@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useWindowDimensions, View } from 'react-native';
 
 import { Boton } from '@shared/components/Boton';
+import { Insignia } from '@shared/components/Insignia';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { moverDia } from '@shared/i18n/calendario';
@@ -20,13 +21,16 @@ export interface PropsTarjetaDeEvento {
   readonly trabajando: boolean;
   /** Entera, con lo que haya escrito la iglesia. */
   readonly conDescripcion?: boolean;
+  /** Dice quién se entera de que se va. En la primera: repetirlo en todas cansa. */
+  readonly conQuienLoVe?: boolean;
   readonly alHacer: (accion: AccionDeIglesia) => void;
 }
 
 export function TarjetaDeEvento({
-  evento: { id, titulo, descripcion, lugar, comienzaEn, inscrito },
+  evento: { id, titulo, descripcion, lugar, comienzaEn, estado, aforo, plazasLibres, inscrito },
   trabajando,
   conDescripcion = false,
+  conQuienLoVe = false,
   alHacer,
 }: PropsTarjetaDeEvento) {
   const { t, i18n } = useTranslation();
@@ -38,17 +42,32 @@ export function TarjetaDeEvento({
   // Al lado, el botón le quitaría el sitio al nombre del evento.
   const debajo = esLetraGrande(useWindowDimensions().fontScale);
 
+  const cancelado = estado === 'cancelled';
+  const lleno = plazasLibres === 0 && !inscrito;
+  const cual = cancelado ? 'quitar' : inscrito ? 'vas' : lleno ? 'lleno' : 'ir';
+  const plazas =
+    aforo === null || cancelado
+      ? null
+      : plazasLibres === null
+        ? t('iglesia.eventos.aforo', { count: aforo })
+        : plazasLibres === 0
+          ? t('iglesia.eventos.sinPlazas')
+          : t('iglesia.eventos.plazas', { count: plazasLibres });
   const ir = (
     <Boton
       compacto
-      variante={inscrito ? 'secundario' : 'primario'}
-      color={inscrito ? 'oliva' : 'azul'}
-      {...(inscrito ? { icono: 'hecho' as const } : {})}
-      etiqueta={t(inscrito ? 'iglesia.eventos.vas' : 'iglesia.eventos.ir')}
-      accessibilityLabel={`${t(inscrito ? 'iglesia.eventos.vas' : 'iglesia.eventos.ir')}: ${titulo}`}
-      {...(inscrito ? { accessibilityHint: t('iglesia.eventos.anular') } : {})}
+      variante={cual === 'ir' ? 'primario' : 'secundario'}
+      color={cual === 'vas' ? 'oliva' : 'azul'}
+      {...(cual === 'vas' ? { icono: 'hecho' as const } : {})}
+      etiqueta={t(`iglesia.eventos.${cual}`)}
+      accessibilityLabel={`${t(`iglesia.eventos.${cual}`)}: ${titulo}`}
+      {...(cual === 'vas'
+        ? { accessibilityHint: t('iglesia.eventos.anular') }
+        : cual === 'ir'
+          ? { accessibilityHint: t('iglesia.eventos.quienLoVe') }
+          : {})}
       onPress={() => alHacer({ hacer: inscrito ? 'desapuntarse' : 'apuntarse', eventoId: id })}
-      deshabilitado={trabajando}
+      deshabilitado={trabajando || lleno}
     />
   );
 
@@ -75,7 +94,8 @@ export function TarjetaDeEvento({
             {Number(dia.slice(8))}
           </Texto>
         </View>
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          {cancelado ? <Insignia tinte="error" texto={t('iglesia.eventos.cancelado')} /> : null}
           <Texto nivel="boton">{titulo}</Texto>
           <Texto nivel="nota" tono="secundario">
             {`${nombreDelDia(dia, i18n.language)}, ${hora(horaDe(comienzaEn))}`}
@@ -85,12 +105,22 @@ export function TarjetaDeEvento({
               {lugar}
             </Texto>
           )}
+          {plazas === null ? null : (
+            <Texto nivel="nota" tono="secundario">
+              {plazas}
+            </Texto>
+          )}
         </View>
         {debajo ? null : ir}
       </View>
       {debajo ? ir : null}
       {conDescripcion && descripcion !== null && descripcion !== '' ? (
         <Texto nivel="texto">{descripcion}</Texto>
+      ) : null}
+      {conQuienLoVe ? (
+        <Texto nivel="pie" tono="secundario">
+          {t('iglesia.eventos.quienLoVe')}
+        </Texto>
       ) : null}
     </Superficie>
   );

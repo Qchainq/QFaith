@@ -1,5 +1,10 @@
 // Casos de uso de Iglesia: pertenecer, grupos y acompañamiento.
-import { crearIglesiaEnMemoria, type IglesiaEnMemoria } from '@shared/testing/iglesiaEnMemoria';
+import type { FilaEvento, RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
+import {
+  crearIglesiaEnMemoria,
+  errorDeRed,
+  type IglesiaEnMemoria,
+} from '@shared/testing/iglesiaEnMemoria';
 
 import {
   aMembresia,
@@ -132,6 +137,82 @@ describe('grupos y eventos', () => {
     expect(await voy()).toBe(false);
   });
 
+  describe('con aforo', () => {
+    const vigilia = (extra: Partial<FilaEvento> = {}): FilaEvento => ({
+      id: 'e1',
+      church_id: IGLESIA,
+      title: 'Vigilia',
+      description: null,
+      location: null,
+      starts_at: '2026-09-01T19:00:00.000Z',
+      ends_at: null,
+      capacity: 2,
+      registration_required: true,
+      status: 'scheduled',
+      ...extra,
+    });
+    beforeEach(() => iglesia.entra(MARTA, 'Marta'));
+    const eventos = (de: RepositorioIglesia = repo()) =>
+      eventosDe(de, { iglesiaId: IGLESIA, usuarioId: MARTA });
+
+    it('se sabe cuántas quedan, y en la última que se ocupa se dice', async () => {
+      iglesia.datos.eventos.push(vigilia());
+      expect((await eventos())[0]?.plazasLibres).toBe(2);
+      for (const quien of ['ana', 'elisa']) {
+        await hacerEnLaIglesia(repo(), quien, { hacer: 'apuntarse', eventoId: 'e1' });
+      }
+      expect((await eventos())[0]).toMatchObject({ aforo: 2, plazasLibres: 0, inscrito: false });
+      await expect(
+        hacerEnLaIglesia(repo(), MARTA, { hacer: 'apuntarse', eventoId: 'e1' }),
+      ).rejects.toMatchObject({ claveMensaje: 'iglesia.errores.eventoLleno' });
+    });
+
+    it('otro fallo no se cuenta como que esté lleno', async () => {
+      const sinRed = { ...repo(), inscribirse: () => Promise.reject(errorDeRed()) };
+      await expect(
+        hacerEnLaIglesia(sinRed, MARTA, { hacer: 'apuntarse', eventoId: 'e1' }),
+      ).rejects.toMatchObject({ codigo: 'RED_NO_DISPONIBLE' });
+    });
+
+    it('si no se puede saber cuántas quedan, los eventos se ven igual', async () => {
+      iglesia.datos.eventos.push(vigilia());
+      const sinPlazas = { ...repo(), plazasLibres: () => Promise.reject(errorDeRed()) };
+      expect((await eventos(sinPlazas))[0]).toMatchObject({ aforo: 2, plazasLibres: null });
+    });
+
+    it('sin ninguno con aforo no se pregunta', async () => {
+      iglesia.datos.eventos.push(vigilia({ capacity: null }));
+      const plazasLibres = jest.fn(async () => []);
+      await eventos({ ...repo(), plazasLibres });
+      expect(plazasLibres).not.toHaveBeenCalled();
+    });
+  });
+
+  it('de lo cancelado solo se entera quien iba a ir', async () => {
+    for (const id of ['e1', 'e2']) {
+      iglesia.datos.eventos.push({
+        id,
+        church_id: IGLESIA,
+        title: id,
+        description: null,
+        location: null,
+        starts_at: '2026-09-01T19:00:00.000Z',
+        ends_at: null,
+        capacity: null,
+        registration_required: true,
+        status: 'cancelled',
+      });
+    }
+    iglesia.datos.inscripciones.push({
+      id: 'i1',
+      event_id: 'e1',
+      user_id: MARTA,
+      status: 'registered',
+    });
+    const vistos = await eventosDe(repo(), { iglesiaId: IGLESIA, usuarioId: MARTA });
+    expect(vistos.map(({ id, estado }) => [id, estado])).toEqual([['e1', 'cancelled']]);
+  });
+
   it('los próximos son los que no han terminado; sin hora de fin, los de hoy en adelante', () => {
     const evento = (id: string, comienzaEn: string, terminaEn: string | null = null) => ({
       id,
@@ -142,6 +223,7 @@ describe('grupos y eventos', () => {
       comienzaEn,
       terminaEn,
       aforo: null,
+      plazasLibres: null,
       requiereInscripcion: false,
       estado: 'scheduled' as const,
       inscrito: false,

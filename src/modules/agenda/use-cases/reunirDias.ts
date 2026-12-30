@@ -145,9 +145,11 @@ export function reunirTareas({ apuntes, acciones = [] }: LoQueHay, hoy: string):
   };
 }
 
-/** Lo próximo que tiene hora de aquí a que acabe el día. */
+/** Lo próximo que tiene hora de aquí a que acabe el día. A lo cancelado ya no se va. */
 export function loSiguiente(deHoy: readonly Renglon[], ahora: string): Renglon | null {
-  const conHora = deHoy.filter(({ hora, hecho }) => hora !== null && hecho !== true);
+  const conHora = deHoy.filter(
+    ({ hora, hecho, cancelado }) => hora !== null && hecho !== true && cancelado !== true,
+  );
   return conHora.find(({ hora }) => (hora ?? '') >= ahora) ?? null;
 }
 
@@ -320,6 +322,7 @@ function ponerEvento(evento: Evento, poner: Poner): void {
       hora,
       horaFin: horaFin === hora && mas === 0 ? null : horaFin,
       lugar: evento.lugar ?? '',
+      ...(evento.estado === 'cancelled' ? { cancelado: true as const } : {}),
     },
     esUnaNoche(cruza, hora, horaFin) ? 0 : mas,
     poner,

@@ -226,7 +226,9 @@ export function PantallaIglesia({
       pie={pie}
     >
       <Desplazable>
-        {siguiente === undefined ? null : <TarjetaDeEvento evento={siguiente} {...acciones} />}
+        {siguiente === undefined ? null : (
+          <TarjetaDeEvento evento={siguiente} conQuienLoVe {...acciones} />
+        )}
         {dentro ? null : (
           <SuSituacion membresia={membresia} trabajando={trabajando} alRetirar={salir} />
         )}

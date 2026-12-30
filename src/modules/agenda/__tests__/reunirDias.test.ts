@@ -79,6 +79,7 @@ const evento = (mas: Partial<Evento> = {}): Evento => ({
   comienzaEn: '2026-12-30T00:00:00.000Z',
   terminaEn: null,
   aforo: null,
+  plazasLibres: null,
   requiereInscripcion: false,
   estado: 'scheduled',
   inscrito: false,
@@ -321,6 +322,14 @@ describe('los eventos de la iglesia', () => {
     expect(enUnDia({ eventos: [evento({ terminaEn: '2026-12-30T02:00:00.000Z' })] })).toMatchObject(
       [{ hora: '19:00', horaFin: '21:00', lugar: 'Salón 2', tramo: null }],
     );
+  });
+
+  it('el cancelado sigue en su día, dicho, y no es lo siguiente que toca', () => {
+    const [cancelado, ...resto] = enUnDia({ eventos: [evento({ estado: 'cancelled' })] });
+    expect(resto).toEqual([]);
+    expect(cancelado?.cancelado).toBe(true);
+    expect(loSiguiente([cancelado!], '08:00')).toBeNull();
+    expect(enUnDia({ eventos: [evento()] })[0]).not.toHaveProperty('cancelado');
   });
 
   it('una vigilia es de la noche en que empieza, y un campamento, de todos sus días', () => {

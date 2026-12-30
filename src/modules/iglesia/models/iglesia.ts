@@ -73,6 +73,8 @@ export interface Evento {
   readonly comienzaEn: string;
   readonly terminaEn: string | null;
   readonly aforo: number | null;
+  /** Cuántas quedan. `null` si no hay aforo, o si no se ha podido saber. */
+  readonly plazasLibres: number | null;
   readonly requiereInscripcion: boolean;
   readonly estado: 'scheduled' | 'cancelled' | 'finished';
   /** Si el usuario actual está inscrito. Nunca dice quién más lo está. */

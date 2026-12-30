@@ -46,9 +46,9 @@ const denegado = (): ErrorApp =>
     puedeReintentarse: false,
   });
 
-const noEsta = (): ErrorApp =>
+const respuesta = (estado: 404 | 409): ErrorApp =>
   new ErrorApp({
-    codigo: 'REST_404',
+    codigo: `REST_${estado}`,
     categoria: 'servidor',
     claveMensaje: 'errores.servidor',
     puedeReintentarse: false,
@@ -88,6 +88,9 @@ export function crearIglesiaEnMemoria() {
     avisos: [] as { readonly de: string; readonly sobre: string; readonly motivo: Motivo }[],
     suspendidas: new Set<string>(),
   };
+
+  const ocupadas = (eventoId: string): number =>
+    datos.inscripciones.filter((una) => una.event_id === eventoId).length;
 
   const bloqueada = (de: string, a: string): boolean =>
     datos.bloqueos.some((uno) => uno.de === de && uno.a === a);
@@ -181,6 +184,10 @@ export function crearIglesiaEnMemoria() {
             !['church', 'pastor'].includes(una.shared_via) ||
             una.shared_via_id !== mia.church_id,
         );
+        const suyos = datos.eventos.filter((uno) => uno.church_id === mia.church_id);
+        datos.inscripciones = datos.inscripciones.filter(
+          (una) => una.user_id !== yo || !suyos.some((uno) => uno.id === una.event_id),
+        );
         return mia;
       },
       cambiarNombre: async ({ membresiaId, usuarioId, nombre }) => {
@@ -256,9 +263,21 @@ export function crearIglesiaEnMemoria() {
         fila.status = aceptar ? 'active' : 'left';
       },
       eventos: async (iglesiaId) => datos.eventos.filter((uno) => uno.church_id === iglesiaId),
+      plazasLibres: async (iglesiaId) =>
+        estaDentro(yo, iglesiaId)
+          ? datos.eventos.flatMap(({ id, church_id, capacity }) =>
+              church_id === iglesiaId && capacity !== null
+                ? [{ event_id: id, libres: Math.max(0, capacity - ocupadas(id)) }]
+                : [],
+            )
+          : [],
       misInscripciones: async (usuarioId) =>
         datos.inscripciones.filter((una) => una.user_id === usuarioId),
       inscribirse: async ({ eventoId, usuarioId }) => {
+        const evento = datos.eventos.find((uno) => uno.id === eventoId);
+        if (evento !== undefined && ocupadas(eventoId) >= (evento.capacity ?? Infinity)) {
+          throw respuesta(409);
+        }
         const nueva: FilaInscripcion = {
           id: nuevoId('inscripcion'),
           event_id: eventoId,
@@ -311,7 +330,7 @@ export function crearIglesiaEnMemoria() {
     /** La copia recibida de la que parte todo, o el 404 del servidor. */
     const recibida = (copiaId: string): FilaCopia => {
       const fila = datos.copias.find((una) => una.id === copiaId && una.recipient_user_id === yo);
-      if (fila === undefined) throw noEsta();
+      if (fila === undefined) throw respuesta(404);
       return fila;
     };
     const dejarDeRecibir = (otra: string): void => {

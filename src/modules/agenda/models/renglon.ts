@@ -34,6 +34,8 @@ export interface Renglon {
   readonly deCadaDia: boolean;
   /** De una cita, los puntos que quedan por tratar. Sin ninguno, no está. */
   readonly porTratar?: number;
+  /** Algo a lo que se iba a ir y la iglesia ha cancelado. */
+  readonly cancelado?: true;
 }
 
 /** Con esto no se confunden dos en una misma lista. */

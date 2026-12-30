@@ -61,6 +61,12 @@ export interface FilaEvento {
   readonly status: string;
 }
 
+/** Cuántas plazas quedan en un evento con aforo. Nunca quién las ocupa. */
+export interface FilaPlazas {
+  readonly event_id: string;
+  readonly libres: number;
+}
+
 export interface FilaInscripcion {
   readonly id: string;
   readonly event_id: string;
@@ -342,14 +348,24 @@ export function crearRepositorioIglesia(rest: ClienteRest) {
   const responderGrupo = (membresiaId: string, aceptar: boolean): Promise<void> =>
     responder('group_memberships', membresiaId, aceptar ? 'active' : 'left');
 
+  /** También los cancelados: quien iba a ir tiene que saberlo. */
   async function eventos(iglesiaId: string): Promise<readonly FilaEvento[]> {
     const respuesta = await rest.peticion<FilaEvento>({
       metodo: 'GET',
       ruta:
-        `/church_events?church_id=eq.${iglesiaId}&status=eq.scheduled` +
+        `/church_events?church_id=eq.${iglesiaId}&status=in.(scheduled,cancelled)` +
         `&select=${COL_EVENTO}&order=starts_at.asc`,
     });
     return exigir(respuesta, 'leer:church_events');
+  }
+
+  async function plazasLibres(iglesiaId: string): Promise<readonly FilaPlazas[]> {
+    const respuesta = await rest.peticion<FilaPlazas>({
+      metodo: 'POST',
+      ruta: '/rpc/plazas_libres',
+      cuerpo: { p_church_id: iglesiaId },
+    });
+    return exigir(respuesta, 'contar:plazas_libres');
   }
 
   async function misInscripciones(usuarioId: string): Promise<readonly FilaInscripcion[]> {
@@ -487,6 +503,7 @@ export function crearRepositorioIglesia(rest: ClienteRest) {
     salirDelGrupo,
     responderGrupo,
     eventos,
+    plazasLibres,
     misInscripciones,
     inscribirse,
     anularInscripcion,

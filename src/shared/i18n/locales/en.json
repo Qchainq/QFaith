@@ -1599,6 +1599,15 @@
       "anular": "I can’t make it",
       "ir": "I’m going",
       "vas": "Going",
+      "quienLoVe": "Whoever leads your church sees which events you sign up for.",
+      "cancelado": "Cancelled",
+      "quitar": "Remove it",
+      "lleno": "Full",
+      "sinPlazas": "No places left",
+      "plazas_one": "{{count}} place left",
+      "plazas_other": "{{count}} places left",
+      "aforo_one": "For {{count}} person",
+      "aforo_other": "For {{count}} people",
       "masAdelante": "When there are more events, they will appear here.",
       "enTuAgenda": "You also have them in your calendar"
     },
@@ -1619,16 +1628,17 @@
     "errores": {
       "codigoInvalido": "That code isn’t in the right form.",
       "nombreVacio": "Write the name they will see.",
-      "nombreLargo": "That name is too long."
+      "nombreLargo": "That name is too long.",
+      "eventoLleno": "There are no places left. If someone gives theirs up, you’ll be able to sign up."
     },
     "sinTraer": "Part of your church is missing",
     "fuera": "You’re not part of this church right now. You can ask to join again with its code.",
     "campoNombre": "The name they will see",
-    "ayudaNombre": "People in your church see it. They see nothing else of yours, except what you share.",
+    "ayudaNombre": "People in your church see it. Beyond that, they only see which groups you’re in, which events you sign up for and what you share.",
     "sinNombrePropio": "You haven’t set the name they see. Without it, no one knows who shared something.",
     "sinNombre": "Someone who hasn’t set a name",
     "retirarSolicitud": "Withdraw the request",
-    "abandonarQuePasa": "You’ll also leave its groups and mentoring, and what you shared there will be withdrawn. You can ask to join again whenever you want.",
+    "abandonarQuePasa": "You’ll also leave its groups, mentoring and events, and what you shared there will be withdrawn. You can ask to join again whenever you want.",
     "abandonarSi": "Yes, leave this church",
     "solicitudes": {
       "titulo": "Waiting for your answer",
@@ -1651,14 +1661,14 @@
     },
     "ejemploCodigo": "For example, olive-24",
     "yaEstas": "You are already in this church, or waiting for an answer.",
-    "soloLoQueCompartes": "It only sees what you share",
+    "soloLoQueCompartes": "It only sees what you choose",
     "comoTeVen": "How they see you",
     "esperando": "Waiting for an answer",
     "quitarDeAqui": "Remove it from here",
     "queSeVe": {
       "si": {
         "titulo": "It sees",
-        "texto": "Your name and whatever you decide to share."
+        "texto": "Your name, the groups and events you sign up for, and whatever you decide to share."
       },
       "no": {
         "titulo": "It never sees",
@@ -2653,6 +2663,7 @@
     "semanaAnterior": "Previous week",
     "semanaSiguiente": "Next week",
     "todoElDia": "All day",
+    "cancelado": "Cancelled",
     "hasta": "Until {{hora}}",
     "deHasta": "{{hora}} – {{horaFin}}",
     "tramo": "Day {{cual}} of {{de}}",

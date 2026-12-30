@@ -509,6 +509,69 @@ describe('eventos', () => {
     expect(screen.queryByText('Retiro')).toBeNull();
   });
 
+  it('antes de apuntarse se dice quién se entera', async () => {
+    estaDentro();
+    conEvento();
+    montar();
+    expect(await screen.findByText(eventos.quienLoVe)).toBeTruthy();
+    expect(boton(IR)?.props.accessibilityHint).toBe(eventos.quienLoVe);
+  });
+
+  it('con aforo se dice cuántas plazas quedan, y si se llena mientras tanto, también', async () => {
+    estaDentro();
+    conEvento({ capacity: 1 });
+    montar();
+    expect(await screen.findByText('Queda 1 plaza')).toBeTruthy();
+    // Alguien se adelanta con la pantalla ya abierta.
+    iglesia.datos.inscripciones.push({
+      id: 'de-ana',
+      event_id: 'evento-1',
+      user_id: 'ana',
+      status: 'registered',
+    });
+    await pulsar(IR);
+
+    expect(await screen.findByText(textos.errores.eventoLleno)).toBeTruthy();
+    expect(await screen.findByText(eventos.sinPlazas)).toBeTruthy();
+    const lleno = screen.getByRole('button', { name: `${eventos.lleno}: Vigilia de oración` });
+    expect(lleno.props.accessibilityState?.disabled).toBe(true);
+    expect(iglesia.datos.inscripciones).toHaveLength(1);
+  });
+
+  it('con la plaza ya ocupada, que esté lleno no impide dejarla', async () => {
+    estaDentro();
+    conEvento({ capacity: 1 });
+    montar();
+    await pulsar(IR);
+    expect(await screen.findByText(eventos.sinPlazas)).toBeTruthy();
+    await pulsar(VAS);
+    expect(await screen.findByText('Queda 1 plaza')).toBeTruthy();
+  });
+
+  it('si no se sabe cuántas quedan, se dice para cuántas personas es', async () => {
+    estaDentro();
+    conEvento({ capacity: 40 });
+    montar({ plazasLibres: async () => Promise.reject(errorDeRed()) });
+    expect(await screen.findByText('Para 40 personas')).toBeTruthy();
+    expect(boton(IR)).toBeTruthy();
+  });
+
+  it('si se cancela algo a lo que se iba, se dice, y se puede quitar', async () => {
+    estaDentro();
+    conEvento({ status: 'cancelled', capacity: 5 });
+    iglesia.datos.inscripciones.push({
+      id: 'mia',
+      event_id: 'evento-1',
+      user_id: MARTA,
+      status: 'registered',
+    });
+    montar();
+    expect(await screen.findByText(eventos.cancelado)).toBeTruthy();
+    expect(screen.queryByText(/plaza/)).toBeNull();
+    await pulsar(`${eventos.quitar}: Vigilia de oración`);
+    await esperarQueSeVaya(() => screen.queryByText('Vigilia de oración'));
+  });
+
   it('sin ninguno se dice dónde saldrán', async () => {
     estaDentro();
     montar();

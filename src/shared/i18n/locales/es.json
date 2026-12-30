@@ -1599,6 +1599,15 @@
       "anular": "Ya no puedo ir",
       "ir": "Voy a ir",
       "vas": "Vas a ir",
+      "quienLoVe": "Quien dirige tu iglesia ve a qué eventos te apuntas.",
+      "cancelado": "Se ha cancelado",
+      "quitar": "Quitarlo",
+      "lleno": "Completo",
+      "sinPlazas": "No quedan plazas",
+      "plazas_one": "Queda {{count}} plaza",
+      "plazas_other": "Quedan {{count}} plazas",
+      "aforo_one": "Para {{count}} persona",
+      "aforo_other": "Para {{count}} personas",
       "masAdelante": "Cuando haya más eventos, aparecerán aquí.",
       "enTuAgenda": "También los tienes en tu agenda"
     },
@@ -1619,16 +1628,17 @@
     "errores": {
       "codigoInvalido": "Ese código no tiene la forma correcta.",
       "nombreVacio": "Escribe con qué nombre te verán.",
-      "nombreLargo": "Ese nombre es demasiado largo."
+      "nombreLargo": "Ese nombre es demasiado largo.",
+      "eventoLleno": "Ya no quedan plazas. Si alguien deja la suya, podrás apuntarte."
     },
     "sinTraer": "Falta parte de tu iglesia",
     "fuera": "Ahora mismo no formas parte de esta iglesia. Puedes volver a pedir entrar con su código.",
     "campoNombre": "Con qué nombre te verán",
-    "ayudaNombre": "Lo ven las personas de tu iglesia. De ti no ven nada más, salvo lo que compartas.",
+    "ayudaNombre": "Lo ven las personas de tu iglesia. De ti solo se ve además en qué grupos estás, a qué eventos te apuntas y lo que compartas.",
     "sinNombrePropio": "No has puesto con qué nombre te ven. Sin él, nadie sabe de quién es lo que compartes.",
     "sinNombre": "Alguien que no ha puesto su nombre",
     "retirarSolicitud": "Retirar la solicitud",
-    "abandonarQuePasa": "Saldrás también de sus grupos y acompañamientos, y se retirará lo que hayas compartido allí. Puedes volver a pedir entrar cuando quieras.",
+    "abandonarQuePasa": "Saldrás también de sus grupos, acompañamientos y eventos, y se retirará lo que hayas compartido allí. Puedes volver a pedir entrar cuando quieras.",
     "abandonarSi": "Sí, salir de esta iglesia",
     "solicitudes": {
       "titulo": "Esperan tu respuesta",
@@ -1651,14 +1661,14 @@
     },
     "ejemploCodigo": "Por ejemplo, olivo-24",
     "yaEstas": "Ya estás en esta iglesia, o esperando a que te respondan.",
-    "soloLoQueCompartes": "Solo ve lo que compartes",
+    "soloLoQueCompartes": "Solo ve lo que tú decides",
     "comoTeVen": "Cómo te ven",
     "esperando": "Esperando respuesta",
     "quitarDeAqui": "Quitarla de aquí",
     "queSeVe": {
       "si": {
         "titulo": "Sí ve",
-        "texto": "Tu nombre y lo que decidas compartir."
+        "texto": "Tu nombre, los grupos y eventos a los que te apuntes y lo que decidas compartir."
       },
       "no": {
         "titulo": "Nunca ve",
@@ -2653,6 +2663,7 @@
     "semanaAnterior": "Semana anterior",
     "semanaSiguiente": "Semana siguiente",
     "todoElDia": "Todo el día",
+    "cancelado": "Se ha cancelado",
     "hasta": "Hasta las {{hora}}",
     "deHasta": "{{hora}} – {{horaFin}}",
     "tramo": "Día {{cual}} de {{de}}",

@@ -3,7 +3,7 @@
 //
 // Entrar en cualquier sitio son siempre dos actos de dos personas: una lo pide y
 // otra contesta. Lo impone el servidor (migración 0026); aquí solo se pide.
-import { ErrorApp } from '@shared/errores/erroresApp';
+import { ErrorApp, esErrorApp } from '@shared/errores/erroresApp';
 import { diaDe } from '@shared/i18n/fechas';
 import type {
   FilaEvento,
@@ -72,7 +72,11 @@ export const aGrupo = (fila: FilaGrupo, mio: Grupo['mio']): Grupo => ({
   mio,
 });
 
-export const aEvento = (fila: FilaEvento, inscrito: boolean): Evento => ({
+export const aEvento = (
+  fila: FilaEvento,
+  inscrito: boolean,
+  plazasLibres: number | null = null,
+): Evento => ({
   id: fila.id,
   iglesiaId: fila.church_id,
   titulo: fila.title,
@@ -81,6 +85,7 @@ export const aEvento = (fila: FilaEvento, inscrito: boolean): Evento => ({
   comienzaEn: fila.starts_at,
   terminaEn: fila.ends_at,
   aforo: fila.capacity,
+  plazasLibres,
   requiereInscripcion: fila.registration_required,
   estado: fila.status === 'cancelled' || fila.status === 'finished' ? fila.status : 'scheduled',
   inscrito,
@@ -184,8 +189,29 @@ export async function eventosDe(
     repositorio.eventos(parametros.iglesiaId),
     repositorio.misInscripciones(parametros.usuarioId),
   ]);
+  const libres = await plazasPorEvento(repositorio, parametros.iglesiaId, eventos);
   const inscrito = new Set(inscripciones.map((fila) => fila.event_id));
-  return eventos.map((fila) => aEvento(fila, inscrito.has(fila.id)));
+  return (
+    eventos
+      .map((fila) => aEvento(fila, inscrito.has(fila.id), libres.get(fila.id)))
+      // Que se cancele algo a lo que no se iba no es noticia para nadie.
+      .filter((evento) => evento.estado !== 'cancelled' || evento.inscrito)
+  );
+}
+
+/** Solo se pregunta si alguno tiene aforo, y no saberlo no puede esconder los eventos. */
+async function plazasPorEvento(
+  repositorio: RepositorioIglesia,
+  iglesiaId: string,
+  eventos: readonly FilaEvento[],
+): Promise<ReadonlyMap<string, number>> {
+  if (eventos.every(({ capacity }) => capacity === null)) return new Map();
+  try {
+    const filas = await repositorio.plazasLibres(iglesiaId);
+    return new Map(filas.map(({ event_id, libres }) => [event_id, libres]));
+  } catch {
+    return new Map();
+  }
 }
 
 /**
@@ -347,7 +373,15 @@ export async function hacerEnLaIglesia(
       await repositorio.salirDelGrupo({ membresiaId: accion.membresiaId, usuarioId });
       return;
     case 'apuntarse':
-      await repositorio.inscribirse({ eventoId: accion.eventoId, usuarioId });
+      try {
+        await repositorio.inscribirse({ eventoId: accion.eventoId, usuarioId });
+      } catch (causa) {
+        // Lo cuenta el servidor: lo que se veía aquí ya no era así.
+        if (esErrorApp(causa) && causa.codigo === 'REST_409') {
+          throw errorApp('EVENTO_LLENO', 'iglesia.errores.eventoLleno');
+        }
+        throw causa;
+      }
       return;
     case 'desapuntarse':
       await repositorio.anularInscripcion({ eventoId: accion.eventoId, usuarioId });

@@ -205,13 +205,23 @@ describe('iglesia', () => {
     ).rejects.toMatchObject({ name: 'ErrorApp' });
   });
 
-  it('los eventos son los programados y en orden de calendario', async () => {
+  it('los eventos son los programados y los cancelados, en orden de calendario', async () => {
     const { iglesia, peticiones } = montar();
 
     await iglesia.eventos('iglesia-1');
 
-    expect(peticiones[0]?.urlLegible).toContain('status=eq.scheduled');
+    expect(peticiones[0]?.urlLegible).toContain('status=in.(scheduled,cancelled)');
     expect(peticiones[0]?.urlLegible).toContain('order=starts_at.asc');
+  });
+
+  it('de las plazas se pregunta cuántas quedan, y nada más', async () => {
+    const { iglesia, peticiones } = montar([
+      { estado: 200, cuerpo: [{ event_id: 'e1', libres: 3 }] },
+    ]);
+
+    expect(await iglesia.plazasLibres('iglesia-1')).toEqual([{ event_id: 'e1', libres: 3 }]);
+    expect(peticiones[0]?.urlLegible).toContain('/rpc/plazas_libres');
+    expect(peticiones[0]?.cuerpo).toEqual({ p_church_id: 'iglesia-1' });
   });
 
   it('los sermones son los publicados: un borrador no se enseña como si lo estuviera', async () => {
