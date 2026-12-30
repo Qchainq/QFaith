@@ -362,6 +362,27 @@ describe('lo que se repite', () => {
     expect(screen.queryByText(alcance.titulo)).toBeNull();
   });
 
+  it('lo del día 31 cambiado en febrero se vuelve a ver en febrero', async () => {
+    fingirHoy('2027-02-28T15:00:00.000Z');
+    await yaApuntado({
+      titulo: 'Cierre',
+      fecha: '2027-01-31',
+      hora: '10:00',
+      horaFin: null,
+      repeticion: { ...CADA_SEMANA, cada: 'mes', dias: [] },
+    });
+    montar();
+    await pulsar('10:00, Cierre');
+    await pulsar(detalle.editar);
+    await pulsar(/^Hora:/);
+    await poner(escribir.empieza, '11:00');
+    await pulsar('Guardar');
+    await pulsar(alcance.siguientes);
+
+    expect(await screen.findByText('11:00')).toBeTruthy();
+    expect(screen.getByText('Domingo, 28 de febrero')).toBeTruthy();
+  });
+
   it('al borrar se pregunta cuántas, y se puede uno arrepentir', async () => {
     montar();
     await pulsar(reunion);

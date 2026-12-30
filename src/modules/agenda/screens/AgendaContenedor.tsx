@@ -218,13 +218,15 @@ export function AgendaContenedor({
               });
               await trasGuardar(proximoAvisoDe(nuevo, new Date()));
               olvidarFalloDeAvisos();
-              const { id, fecha } = nuevo;
-              // Se vuelve a donde se vea lo que se acaba de guardar.
+              const { id, fecha: primera } = nuevo;
+              // Se vuelve a donde se vea lo que se acaba de guardar: una serie puede empezar en
+              // una vez que ya se saltó.
+              const fecha = primera === null ? '' : suVez(nuevo, primera, undefined);
               if (desde !== undefined) {
-                setAbierto({ nombre: 'apunte', id, dia: fecha ?? '' });
+                setAbierto({ nombre: 'apunte', id, dia: fecha });
                 return;
               }
-              if (fecha === null) setVista('tareas');
+              if (fecha === '') setVista('tareas');
               else if (vista !== 'tareas' || nuevo.clase === 'cita') {
                 if (vista === 'tareas') setVista('dia');
                 irAlDia(fecha);
