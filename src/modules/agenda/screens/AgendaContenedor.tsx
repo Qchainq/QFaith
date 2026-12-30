@@ -413,7 +413,9 @@ export function AgendaContenedor({
       <PantallaApunte
         key={claveDeFormulario(cual)}
         ocasion={ocasion}
-        trabajando={pasar.isPending || quitar.isPending || reuniones.trabajando}
+        trabajando={
+          alternarTarea.isPending || pasar.isPending || quitar.isPending || reuniones.trabajando
+        }
         fallo={falloDeLoUltimo(
           [alternarTarea, 'errores.cambio'],
           [pasar, 'errores.guardar'],

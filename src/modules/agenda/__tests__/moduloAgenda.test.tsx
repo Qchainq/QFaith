@@ -317,6 +317,28 @@ describe('una tarea', () => {
     await pulsar(detalle.marcar);
     expect(await screen.findByRole('button', { name: detalle.desmarcar })).toBeTruthy();
   });
+
+  it('dos toques al abrirla la marcan, y no la dejan como estaba', async () => {
+    await yaApuntado({ ...TAREA, fecha: '2026-12-29' });
+    montar();
+    await pulsar('Reservar el salón');
+    const { motor } = sincronizacion;
+    const guardar = motor.registrarCambioLocal;
+    let escribir = (): void => undefined;
+    const lento = new Promise<void>((resolver) => (escribir = resolver));
+    motor.registrarCambioLocal = async (cambio) => {
+      await lento;
+      return guardar(cambio);
+    };
+
+    await pulsar(detalle.marcar);
+    const marcar = screen.getByRole('button', { name: detalle.marcar });
+    expect(marcar.props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(marcar);
+    await act(async () => escribir());
+
+    expect(await screen.findByRole('button', { name: detalle.desmarcar })).toBeTruthy();
+  });
 });
 
 describe('lo que se repite', () => {
