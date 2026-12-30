@@ -464,6 +464,7 @@
     },
     "campoAvance": "What happened?",
     "sinAvances": "You haven’t written anything about this prayer yet.",
+    "avanceSinPeticion": "The request you were adding this to is no longer available. What you wrote is still here, in case you want to copy it.",
     "buscar": "Search",
     "cuales": {
       "titulo": "Which requests to see",

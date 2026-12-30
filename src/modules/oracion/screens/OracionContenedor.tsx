@@ -234,7 +234,7 @@ export function OracionContenedor({
       >
         {({ aMedias }) => (
           <PantallaAvance
-            titulo={laDe(id)?.titulo ?? ''}
+            titulo={laDe(id)?.titulo ?? null}
             aMedias={aMedias}
             alGuardar={async (texto) => {
               await anotar.mutateAsync({ peticionId: id, texto });

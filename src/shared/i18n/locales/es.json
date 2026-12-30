@@ -464,6 +464,7 @@
     },
     "campoAvance": "¿Qué ha pasado?",
     "sinAvances": "Todavía no has anotado nada sobre esta oración.",
+    "avanceSinPeticion": "La petición en la que ibas a anotar esto ya no está disponible. Lo que escribiste sigue aquí, por si quieres copiarlo.",
     "buscar": "Buscar",
     "cuales": {
       "titulo": "Qué peticiones ver",

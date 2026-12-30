@@ -602,6 +602,24 @@ describe('avances de una petición', () => {
     expect(await screen.findByText(oracion.errores.avanceVacio)).toBeTruthy();
   });
 
+  it('si la petición se borra en otro teléfono mientras se escribe, no se guarda a ciegas', async () => {
+    await conUna('Por el viaje');
+    await pulsar(oracion.anotarAvance);
+    fireEvent.changeText(await screen.findByLabelText(oracion.campoAvance), 'Ya hay billetes');
+    const [{ id } = { id: '' }] = await guardadas();
+    await sincronizacion.motor.registrarEliminacionLocal('prayers', id);
+    await act(async () => void (await consultas.invalidateQueries()));
+
+    // Se dice, y lo escrito sigue ahí para poder copiarlo.
+    expect(await screen.findByText(oracion.avanceSinPeticion)).toBeTruthy();
+    expect(screen.getByText('Ya hay billetes').props.selectable).toBe(true);
+    expect(boton('Guardar')).toBeNull();
+
+    await pulsar(es.borradores.descartar);
+    expect(await screen.findByText(es.notificaciones.apertura.noExiste)).toBeTruthy();
+    expect(await sincronizacion.almacen.listar('prayer_updates')).toEqual([]);
+  });
+
   it('el servidor no ve el texto del avance', async () => {
     await conUna('Privada');
     await anotar('Los resultados salieron limpios.');

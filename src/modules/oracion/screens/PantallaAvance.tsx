@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
 import { useFormulario } from '@modules/borradores/hooks/useFormulario';
 import type { AMedias } from '@modules/borradores/models/borrador';
+import { Aviso } from '@shared/components/Aviso';
+import { Boton } from '@shared/components/Boton';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
@@ -13,8 +15,8 @@ import { useIntento } from '@shared/errores/fallos';
 import type { FormularioAvance } from '../models/peticion';
 
 export interface PropsPantallaAvance {
-  /** De qué petición es. */
-  readonly titulo: string;
+  /** De qué petición es, o `null` si ya no está: se borró en otro teléfono, por ejemplo. */
+  readonly titulo: string | null;
   readonly aMedias?: AMedias<FormularioAvance>;
   readonly alGuardar: (texto: string) => Promise<void>;
   readonly alCancelar: () => void;
@@ -29,6 +31,39 @@ export function PantallaAvance({ titulo, aMedias, alGuardar, alCancelar }: Props
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { error, enMarcha, intentar } = useIntento();
+
+  if (titulo === null) {
+    // Guardado quedaría donde nadie lo iba a ver. Lo escrito se enseña, y decide su dueño.
+    const { texto } = valores;
+    return (
+      <PantallaBase
+        titulo={t('oracion.anotarAvance')}
+        forma="formulario"
+        enHoja
+        alVolver={alCancelar}
+      >
+        <Desplazable>
+          {texto.trim() === '' ? (
+            <Aviso texto={t('notificaciones.apertura.noExiste')} />
+          ) : (
+            <Aviso texto={t('oracion.avanceSinPeticion')}>
+              <Texto selectable>{texto}</Texto>
+              <Boton
+                variante="texto"
+                destructivo
+                etiqueta={t('borradores.descartar')}
+                onPress={() => {
+                  void descartar();
+                  alCancelar();
+                }}
+              />
+            </Aviso>
+          )}
+        </Desplazable>
+      </PantallaBase>
+    );
+  }
+
   return (
     <PantallaBase
       titulo={t('oracion.anotarAvance')}
