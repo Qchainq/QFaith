@@ -18,6 +18,10 @@ acaba en el teléfono de cada persona. Ahí solo puede ir lo que ya es público:
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Clave publicable. La protege RLS, no el secreto |
 | `EXPO_PUBLIC_ENTORNO` | `development`, `staging` o `production` |
 | `EXPO_PUBLIC_CORREO_AYUDA` | A dónde escribe quien necesita ayuda. Sin ella, la pantalla de Ayuda no ofrece escribir |
+| `EXPO_PUBLIC_URL_PRIVACIDAD` | Dónde se lee la política de privacidad. Obligatoria para publicar |
+| `EXPO_PUBLIC_URL_CONDICIONES` | Dónde se leen las condiciones de uso. Obligatoria para publicar |
+| `EXPO_PUBLIC_ACOMPANANTE` | `1` para enseñar el Acompañante. Solo con la función `asistente` publicada y su proveedor configurado |
+| `EXPO_PUBLIC_ENTRAR_CON_APPLE` | `1` para ofrecer entrar con Apple. Hace falta una cuenta de desarrollador de pago |
 
 Van en `.env.local`, que `.gitignore` ya excluye. `.env.example` documenta los
 nombres y nunca lleva valores.

@@ -9,6 +9,11 @@
 import { pathToFileURL } from 'node:url';
 
 const ENTORNOS = ['development', 'test', 'staging', 'production'];
+/** Lo que se lee desde dentro de la aplicación, y qué es cada cosa. */
+const PAGINAS_LEGALES = {
+  EXPO_PUBLIC_URL_PRIVACIDAD: 'la política de privacidad',
+  EXPO_PUBLIC_URL_CONDICIONES: 'las condiciones de uso',
+};
 const SOLO_PARA_VERIFICAR = ['QFAITH_SUPABASE_SECRET', 'SUPABASE_SERVICE_ROLE_KEY'];
 
 /** Las claves antiguas de Supabase son un JWT que dice dentro qué papel tienen. */
@@ -57,12 +62,48 @@ export function problemasDelEntorno(variables) {
       problemas.push('Falta EXPO_PUBLIC_SUPABASE_ANON_KEY.');
     }
   }
+
+  for (const [nombre, que] of Object.entries(PAGINAS_LEGALES)) {
+    const valor = variables[nombre]?.trim();
+    // Una dirección mal escrita cerraría la aplicación al abrirse, sea la compilación que sea.
+    if (valor ? !/^https:\/\/[^\s/]+/.test(valor) : entorno === 'production') {
+      problemas.push(`Falta ${nombre}, o no empieza por https://. Las tiendas piden ${que}.`);
+    }
+  }
+  const correo = variables.EXPO_PUBLIC_CORREO_AYUDA?.trim();
+  if (correo ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) : entorno === 'production') {
+    problemas.push('Falta EXPO_PUBLIC_CORREO_AYUDA, o no es un correo. Es a donde se pide ayuda.');
+  }
   return problemas;
+}
+
+/**
+ * Lo que se apaga solo si falta su variable, sin que nadie lo note hasta tenerlo instalado.
+ * No para la compilación: puede ser a propósito.
+ *
+ * @returns {string[]}
+ */
+export function avisosDelEntorno(variables) {
+  const entorno = variables.EXPO_PUBLIC_ENTORNO ?? 'development';
+  if (entorno !== 'staging' && entorno !== 'production') return [];
+
+  const avisos = [];
+  if (variables.EXPO_PUBLIC_ENTRAR_CON_APPLE !== '1') {
+    avisos.push(
+      'Sin EXPO_PUBLIC_ENTRAR_CON_APPLE=1 no se podrá entrar con Apple. Si en el iPhone se ' +
+        'entra con Google, la App Store también pide Apple.',
+    );
+  }
+  if (variables.EXPO_PUBLIC_ACOMPANANTE !== '1') {
+    avisos.push('Sin EXPO_PUBLIC_ACOMPANANTE=1 el Acompañante no aparece en la aplicación.');
+  }
+  return avisos;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const problemas = problemasDelEntorno(process.env);
   for (const problema of problemas) console.error(`✗ ${problema}`);
   if (problemas.length > 0) process.exit(1);
+  for (const aviso of avisosDelEntorno(process.env)) console.warn(`! ${aviso}`);
   console.log('✓ Las variables de entorno están bien para compilar.');
 }

@@ -15,6 +15,9 @@ const esquemaConfiguracion = z.object({
   // Apple solo deja firmar el permiso con una cuenta de pago, así que se decide al compilar.
   // La misma variable lo pide en `app.config.ts`.
   entrarConApple: z.boolean(),
+  // El Acompañante necesita un proveedor contratado y la función `asistente` publicada. Hasta
+  // entonces no se enseña ninguna puerta a él: llevaría a algo que no contesta.
+  acompanante: z.boolean(),
   idiomas: z.object({
     soportados: z.array(z.string()).nonempty(),
     porDefecto: z.string(),
@@ -65,6 +68,12 @@ const esquemaConfiguracion = z.object({
     // A dónde escribe quien necesita ayuda. Sin él, no se ofrece escribir.
     correo: z.email().nullable(),
   }),
+  legal: z.object({
+    // Dónde se leen. Las tiendas los piden dentro de la aplicación, y para publicar son
+    // obligatorios; sin dirección no se enseña un enlace que no lleva a nada.
+    privacidad: z.url({ protocol: /^https$/ }).nullable(),
+    condiciones: z.url({ protocol: /^https$/ }).nullable(),
+  }),
   borradores: z.object({
     // Lo que se escribe tarda como mucho esto en quedar a salvo.
     esperaMs: z.number().int().positive(),
@@ -92,6 +101,7 @@ function leerConfiguracion(): Configuracion {
         process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? (esEntornoLocal ? CLAVE_MARCADOR : ''),
     },
     entrarConApple: process.env.EXPO_PUBLIC_ENTRAR_CON_APPLE === '1',
+    acompanante: process.env.EXPO_PUBLIC_ACOMPANANTE === '1',
     idiomas: {
       soportados: ['es', 'en'],
       porDefecto: 'es',
@@ -122,6 +132,10 @@ function leerConfiguracion(): Configuracion {
     ayuda: {
       // Una variable sin rellenar llega vacía.
       correo: process.env.EXPO_PUBLIC_CORREO_AYUDA || null,
+    },
+    legal: {
+      privacidad: process.env.EXPO_PUBLIC_URL_PRIVACIDAD || null,
+      condiciones: process.env.EXPO_PUBLIC_URL_CONDICIONES || null,
     },
     borradores: {
       esperaMs: 1000,

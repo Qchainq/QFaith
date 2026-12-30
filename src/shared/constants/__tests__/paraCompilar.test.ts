@@ -19,6 +19,15 @@ const COMPLETO = {
   EXPO_PUBLIC_SUPABASE_ANON_KEY: 'sb_publishable_ejemplo',
 };
 
+/** Lo que además hace falta para publicarla. */
+const PARA_LA_TIENDA = {
+  ...COMPLETO,
+  EXPO_PUBLIC_ENTORNO: 'production',
+  EXPO_PUBLIC_CORREO_AYUDA: 'ayuda@ejemplo.test',
+  EXPO_PUBLIC_URL_PRIVACIDAD: 'https://ejemplo.test/privacidad',
+  EXPO_PUBLIC_URL_CONDICIONES: 'https://ejemplo.test/condiciones',
+};
+
 function comprobar(variables: Record<string, string>) {
   const { status, stdout, stderr } = spawnSync(
     process.execPath,
@@ -87,6 +96,41 @@ describe('comprobar el entorno antes de compilar', () => {
   it('en desarrollo no pide nada', () => {
     expect(comprobar({})).toMatchObject({ pasa: true });
   });
+
+  it.each([
+    'EXPO_PUBLIC_CORREO_AYUDA',
+    'EXPO_PUBLIC_URL_PRIVACIDAD',
+    'EXPO_PUBLIC_URL_CONDICIONES',
+  ] as const)('sin %s no hay versión para las tiendas, pero sí para probar', (nombre) => {
+    expect(comprobar(PARA_LA_TIENDA)).toMatchObject({ pasa: true });
+
+    const { pasa, dice } = comprobar({ ...PARA_LA_TIENDA, [nombre]: '' });
+    expect(pasa).toBe(false);
+    expect(dice).toContain(nombre);
+    expect(comprobar({ ...COMPLETO, [nombre]: '' })).toMatchObject({ pasa: true });
+  });
+
+  it.each([
+    ['EXPO_PUBLIC_CORREO_AYUDA', 'ayuda en ejemplo'],
+    ['EXPO_PUBLIC_URL_PRIVACIDAD', 'http://ejemplo.test/privacidad'],
+    ['EXPO_PUBLIC_URL_CONDICIONES', 'ejemplo.test/condiciones'],
+  ])('con %s mal escrita no compila ni para probar', (nombre, valor) => {
+    const { pasa, dice } = comprobar({ ...COMPLETO, [nombre]: valor });
+    expect(pasa).toBe(false);
+    expect(dice).toContain(nombre);
+  });
+
+  it.each(['EXPO_PUBLIC_ENTRAR_CON_APPLE', 'EXPO_PUBLIC_ACOMPANANTE'])(
+    'sin %s compila y lo avisa: se quedaría apagado sin que nadie lo note',
+    (nombre) => {
+      expect(comprobar(PARA_LA_TIENDA)).toMatchObject({
+        pasa: true,
+        dice: expect.stringContaining(nombre) as string,
+      });
+      expect(comprobar({ ...PARA_LA_TIENDA, [nombre]: '1' }).dice).not.toContain(nombre);
+      expect(comprobar({}).dice).not.toContain(nombre);
+    },
+  );
 });
 
 describe('los perfiles de compilación', () => {
