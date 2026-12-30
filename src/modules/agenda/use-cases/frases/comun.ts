@@ -73,11 +73,14 @@ export interface Regla {
   readonly leer: (lectura: Lectura) => Hallazgo | null;
 }
 
-/** Las mismas reglas, que no valen detrás de algo que cambia lo que dicen: «hasta el viernes». */
-export const salvoTras = (delante: RegExp, reglas: readonly Regla[]): readonly Regla[] =>
+/** Las mismas reglas, salvo donde lo de al lado cambia lo que dicen: «hasta el viernes». */
+export const salvoSi = (
+  cambia: (lectura: Lectura) => boolean,
+  reglas: readonly Regla[],
+): readonly Regla[] =>
   reglas.map(({ patron, leer }) => ({
     patron,
-    leer: (lectura) => (delante.test(lectura.antes) ? null : leer(lectura)),
+    leer: (lectura) => (cambia(lectura) ? null : leer(lectura)),
   }));
 
 export interface Lengua {

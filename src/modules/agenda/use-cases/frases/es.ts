@@ -21,7 +21,7 @@ import {
   proximoDia,
   proximoNumero,
   proximoNumeroEn,
-  salvoTras,
+  salvoSi,
   trasHueco,
   unaDe,
   vanSeguidos,
@@ -147,8 +147,8 @@ const DESPUES_DE_LA_HORA =
   '(?:\\s?(?:h|hs|hrs|horas)\\b\\.?)?' +
   '(?:\\s?[ap]\\.?\\s?m\\b\\.?|\\s+(?:de|por|en) la (?:manana|tarde|noche|madrugada)\\b|\\s+del mediodia\\b)?';
 const HORA = `${LAS_HORAS}(?!\\d)(?:[:.h]\\s?[0-5]\\d(?!\\d)|\\s+${MINUTO}\\b)?${DESPUES_DE_LA_HORA}`;
-/** «17h», «09 hs». «Estudiar 3 h» y «ayuno de 24 h» es lo que dura. */
-const CON_H = '(?:0\\d|[7-9]|1\\d|2[0-3])\\s?(?:h|hs|hrs)\\b';
+/** «17h», «09 hs». «Ayuno de 24 h» es lo que dura. */
+const CON_H = '(?:[01]?\\d|2[0-3])\\s?(?:h|hs|hrs)\\b';
 /** Las que se saben horas sin que nadie diga «a las»: «17:00», «5 pm», «17h». */
 const HORA_CLARA =
   `(?:\\d{1,2}(?::|h)[0-5]\\d(?!\\d)${DESPUES_DE_LA_HORA}|` +
@@ -195,6 +195,9 @@ const DETRAS_DE_HORAS = new RegExp(
 /** «A las 2 familias» no es una hora, ni «a las 10 madres». */
 const DE_MUJERES =
   /^ (?:(?!(?:todas|las|estas|horas)\b)[a-z]+as|mujeres|madres|jovenes|lideres|tribus)\b/;
+/** «Estudiar 3 h» y «vigilia de 3 h» también es lo que dura; «ensayo 6 h», la hora. */
+const DURA_UNAS_HORAS = /^[1-6]\s?(?:h|hs|hrs)$/;
+const TRAS_LO_QUE_DURA = /\b(?:[a-z]{2,}[aei]r|de) $/;
 /** Lleva el día delante: «domingo 10 a 12» son horas. */
 const TRAS_EL_DIA = new RegExp(`\\b(?:${DIA}|hoy|manana),? $`);
 
@@ -247,10 +250,10 @@ const HORAS: readonly Regla[] = [
   },
   {
     patron: new RegExp(`\\b(${HORA_CLARA})(?:\\s?(?:-|–|a|hasta)\\s?(?:las? )?(${HORA}))?`, 'g'),
-    leer: ({ grupos: [empieza = '', acaba = ''] }) => ({
-      empieza: horaDicha(empieza),
-      ...(acaba === '' ? {} : { acaba: horaDicha(acaba) }),
-    }),
+    leer: ({ grupos: [empieza = '', acaba = ''], antes }) =>
+      acaba === '' && DURA_UNAS_HORAS.test(empieza) && TRAS_LO_QUE_DURA.test(antes)
+        ? null
+        : { empieza: horaDicha(empieza), ...(acaba === '' ? {} : { acaba: horaDicha(acaba) }) },
   },
   {
     patron: /\b(?:al?|sobre el|hacia el) (mediodia|medianoche)\b/g,
@@ -740,12 +743,12 @@ export const ES: Lengua = {
     AVISOS,
     ENCARGOS,
     TODO_EL_DIA,
-    salvoTras(NO_ES_ESA_HORA, HORAS),
+    salvoSi(({ antes }) => NO_ES_ESA_HORA.test(antes), HORAS),
     DURACIONES,
-    salvoTras(DE_OTRA_HORA, FRANJAS_DICHAS),
+    salvoSi(({ antes }) => DE_OTRA_HORA.test(antes), FRANJAS_DICHAS),
     REPETICIONES,
     FINALES,
-    salvoTras(NO_ES_ESE_DIA, FECHAS),
+    salvoSi(({ antes }) => NO_ES_ESE_DIA.test(antes), FECHAS),
   ],
   // Solo si se trata de eso: la fiesta de cumpleaños del sábado no es cada año.
   anual: /^[^a-z]*(?:el |mi |su |tu )?(?:cumpleanos|cumple|aniversario)\b/,

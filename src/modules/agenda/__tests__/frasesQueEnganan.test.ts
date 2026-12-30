@@ -740,3 +740,20 @@ describe('comprar pan para el desayuno no es de madrugada', () => {
     ['Prayer breakfast at 6:30', 'Prayer breakfast', cita(MANANA, '06:30')],
   ]);
 });
+
+describe('«after» y «before» no siempre van con lo que sigue', () => {
+  comprobar('en', [
+    ['Church Sunday, lunch after at 1', 'Church lunch after', cita(DOMINGO, '13:00')],
+    ['Rehearsal the day before at 6pm', 'Rehearsal the day before', cita(null, '18:00')],
+  ]);
+});
+
+describe('«6 hs» es la hora, y «de 3 h», lo que dura', () => {
+  comprobar('es', [
+    ['Ensayo viernes 6 hs', 'Ensayo', cita('2027-03-12', '18:00')],
+    ['Reunión 5h mañana', 'Reunión', cita(MANANA, '17:00')],
+    ['Vigilia de 3 h el viernes', 'Vigilia de 3 h', { fecha: '2027-03-12' }],
+    // De siete a quince es por la mañana: por la tarde acabaría antes de empezar.
+    ['Turno 7 a 15 h', 'Turno', cita(MANANA, '07:00', { horaFin: '15:00' })],
+  ]);
+});

@@ -316,6 +316,11 @@ function lasHoras(
     }
     if (empieza.hora === 12) return enMinutos(empieza, 12);
     const temprano = enMinutos(empieza, empieza.hora);
+    // «De 7 a 15 h» es por la mañana: por la tarde acabaría antes de empezar.
+    if (acaba?.exacta === true) {
+      const sale = enMinutos(acaba, acaba.hora % 24);
+      if (temprano < sale && sale <= temprano + MEDIO_DIA) return temprano;
+    }
     const esDeTarde = deTarde.test(pistas);
     // Un desayuno a las ocho, escrito a las diez, es el de mañana y no a las ocho de la tarde.
     if (!esDeTarde && esAlEmpezarElDia(pistas, empieza.hora)) return temprano;

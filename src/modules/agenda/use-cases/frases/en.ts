@@ -21,11 +21,12 @@ import {
   proximoDia,
   proximoNumero,
   proximoNumeroEn,
-  salvoTras,
+  salvoSi,
   unaDe,
   vanSeguidos,
   type Franja,
   type HoraDicha,
+  type Lectura,
   type Lengua,
   type Regla,
 } from './comun';
@@ -202,7 +203,11 @@ const dosHoras = ({ grupos: [empieza = '', acaba = ''] }: { grupos: readonly str
 
 /** «Until 5pm» es cuándo acaba, y «before 5pm», ninguna de las dos cosas. */
 const OTRO_SENTIDO = '(?:until|till|til|before|after|no later than)(?: (?:about|around|at|on))?';
-const NO_ES_ESA_HORA = new RegExp(`\\b${OTRO_SENTIDO} $`);
+const TRAS_OTRO_SENTIDO = new RegExp(`\\b${OTRO_SENTIDO} $`);
+/** En «lunch after at 1», «after» va por su cuenta y la hora sí es esa. */
+const TRAS_ANTES_O_DESPUES = /\b(?:before|after)(?: the)? $/;
+const noEsEsaHora = ({ antes, entero }: Lectura): boolean =>
+  TRAS_OTRO_SENTIDO.test(antes) && !(TRAS_ANTES_O_DESPUES.test(antes) && entero.startsWith('at '));
 /** Y entonces «in the afternoon» es de esa hora: no dice cuándo empieza. */
 const DE_OTRA_HORA = new RegExp(`\\b${OTRO_SENTIDO} ${HORA} $`);
 
@@ -767,12 +772,12 @@ export const EN: Lengua = {
     AVISOS,
     ENCARGOS,
     TODO_EL_DIA,
-    salvoTras(NO_ES_ESA_HORA, HORAS),
+    salvoSi(noEsEsaHora, HORAS),
     DURACIONES,
-    salvoTras(DE_OTRA_HORA, FRANJAS_DICHAS),
+    salvoSi(({ antes }) => DE_OTRA_HORA.test(antes), FRANJAS_DICHAS),
     REPETICIONES,
     FINALES,
-    salvoTras(NO_ES_ESE_DIA, FECHAS),
+    salvoSi(({ antes }) => NO_ES_ESE_DIA.test(antes), FECHAS),
   ],
   // Solo si se trata de eso: ni la fiesta, ni el regalo, ni ir a él son cada año.
   anual:
