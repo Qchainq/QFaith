@@ -176,16 +176,15 @@ function sinSitio(): () => void {
 
 /** Lo mismo, pero al leer. */
 function noSeLee(soloDe?: string): () => void {
-  const { listar } = sincronizacion.almacen;
+  const { listar, obtener } = sincronizacion.almacen;
+  const seRompe = (tipo: string): boolean => soloDe === undefined || tipo === soloDe;
   const espias = [
     jest
       .spyOn(sincronizacion.almacen, 'listar')
-      .mockImplementation((tipo, opciones) =>
-        soloDe === undefined || tipo === soloDe ? lleno() : listar(tipo, opciones),
-      ),
-    ...(soloDe === undefined
-      ? [jest.spyOn(sincronizacion.almacen, 'obtener').mockImplementation(lleno)]
-      : []),
+      .mockImplementation((tipo, opciones) => (seRompe(tipo) ? lleno() : listar(tipo, opciones))),
+    jest
+      .spyOn(sincronizacion.almacen, 'obtener')
+      .mockImplementation((tipo, id) => (seRompe(tipo) ? lleno() : obtener(tipo, id))),
   ];
   return () => espias.forEach((espia) => espia.mockRestore());
 }
