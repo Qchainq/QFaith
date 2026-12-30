@@ -47,8 +47,8 @@ jest.mock('@modules/autenticacion/use-cases/entrarPorPuerta', () => ({
 }));
 
 const mockBorrarTemporales = jest.fn();
-jest.mock('@shared/services/storage/sistemaDeArchivosExpo', () => ({
-  ...jest.requireActual('@shared/services/storage/sistemaDeArchivosExpo'),
+jest.mock('@shared/services/storage/temporales', () => ({
+  ...jest.requireActual('@shared/services/storage/temporales'),
   borrarTemporales: () => mockBorrarTemporales(),
 }));
 

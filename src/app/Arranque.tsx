@@ -64,7 +64,7 @@ import { pedirDesbloqueoBiometrico } from '@shared/services/keys/almacenSeguro';
 import { crearNotificacionesExpo } from '@shared/services/notificaciones/notificacionesExpo';
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import { modeloDelAparato } from '@shared/services/supabase/modeloDelAparato';
-import { borrarTemporales } from '@shared/services/storage/sistemaDeArchivosExpo';
+import { borrarTemporales } from '@shared/services/storage/temporales';
 import { eliminacionesCompletadas } from '@shared/services/supabase/preguntasSinSesion';
 import { useEstadoSesion, type UsuarioSesion } from '@shared/state/estadoSesion';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
@@ -296,8 +296,8 @@ export function Arranque() {
     setMensaje({ errorGeneral: mensajeDeFallo(causa) });
   }, []);
 
-  // Si el teléfono cerró la aplicación mientras se elegía una foto, su copia sin cifrar
-  // sigue ahí.
+  // Si el teléfono cerró la aplicación mientras se elegía una foto o se grababa, su copia
+  // sin cifrar sigue ahí.
   useEffect(borrarTemporales, []);
 
   useEffect(() => {

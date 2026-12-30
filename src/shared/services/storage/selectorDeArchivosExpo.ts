@@ -11,7 +11,7 @@ import {
 import { ErrorApp } from '@shared/errores/erroresApp';
 
 import type { ArchivoElegido, QueSePuedeElegir, SelectorDeArchivos } from './selectorDeArchivos';
-import { borrarTemporales } from './sistemaDeArchivosExpo';
+import { borrarCopia, borrarTemporales } from './temporales';
 
 /** Lado mayor. Se lee una carta fotografiada, y ocupa una décima parte del original. */
 const LADO_FOTO = 2048;
@@ -25,21 +25,6 @@ const rechazo = (codigo: string, clave: string): ErrorApp =>
     claveMensaje: `errores.archivos.${clave}`,
     puedeReintentarse: false,
   });
-
-/**
- * Borra lo que ha dejado un selector.
- *
- * Solo lo que es `file:`, que es siempre una copia dentro de la aplicación. Lo que
- * en Android llega como `content:` es **el original de la persona**.
- */
-function borrarCopia(uri: string): void {
-  if (!uri.startsWith('file:')) return;
-  try {
-    new File(uri).delete();
-  } catch {
-    // Ya no está, que es lo que se quería.
-  }
-}
 
 async function aTamano(foto: ImageRef, lado: number): Promise<ImageRef> {
   if (Math.max(foto.width, foto.height) <= lado) return foto;

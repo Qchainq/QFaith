@@ -1,10 +1,8 @@
-// Borrar los archivos de una cuenta sin tocar los de otra, y las copias en claro que
-// dejan los selectores del teléfono.
-import { borrarArchivosDe, borrarTemporales } from '../sistemaDeArchivosExpo';
+// Borrar los archivos de una cuenta sin tocar los de otra.
+import { borrarArchivosDe } from '../sistemaDeArchivosExpo';
 
 /** De la carpeta a lo que hay dentro. La que no está, no existe. */
 let mockDisco: Record<string, string[]>;
-const mockAtascada = new Set<string>();
 jest.mock('expo-file-system', () => ({
   Paths: { document: 'documentos', cache: 'cache' },
   File: class {},
@@ -23,7 +21,6 @@ jest.mock('expo-file-system', () => ({
       return dentro.map((name) => ({
         name,
         delete: () => {
-          if (mockAtascada.has(name)) throw new Error('en uso');
           mockDisco[this.ruta] = (mockDisco[this.ruta] ?? []).filter((otro) => otro !== name);
         },
       }));
@@ -33,7 +30,6 @@ jest.mock('expo-file-system', () => ({
 
 beforeEach(() => {
   mockDisco = {};
-  mockAtascada.clear();
 });
 
 describe('los de una cuenta', () => {
@@ -47,38 +43,5 @@ describe('los de una cuenta', () => {
 
   it('sin ningún archivo guardado no falla', () => {
     expect(() => borrarArchivosDe('ana')).not.toThrow();
-  });
-});
-
-describe('las copias en claro', () => {
-  it('se vacían las dos carpetas, y ninguna otra', () => {
-    mockDisco = {
-      'cache/ImagePicker': ['a.jpg'],
-      'cache/ImageManipulator': ['b.jpg', 'c.jpg'],
-      'cache/otra-cosa': ['x'],
-      'documentos/archivos-privados': ['ana_1'],
-    };
-
-    borrarTemporales();
-
-    expect(mockDisco).toEqual({
-      'cache/ImagePicker': [],
-      'cache/ImageManipulator': [],
-      'cache/otra-cosa': ['x'],
-      'documentos/archivos-privados': ['ana_1'],
-    });
-  });
-
-  it('una que no se deja borrar no salva a las de la otra carpeta', () => {
-    mockAtascada.add('a.jpg');
-    mockDisco = { 'cache/ImagePicker': ['a.jpg'], 'cache/ImageManipulator': ['b.jpg'] };
-
-    expect(borrarTemporales).not.toThrow();
-
-    expect(mockDisco['cache/ImageManipulator']).toEqual([]);
-  });
-
-  it('sin nada que borrar no falla', () => {
-    expect(borrarTemporales).not.toThrow();
   });
 });
