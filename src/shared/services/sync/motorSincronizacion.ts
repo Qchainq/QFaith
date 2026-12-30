@@ -555,10 +555,15 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     await almacen.guardar({ ...existente, estado: estadoPorSubir(existente) });
   }
 
-  /** Borrado lógico. El registro sigue existiendo hasta que se purgue. */
+  /**
+   * Borrado lógico. El registro sigue existiendo hasta que se purgue.
+   *
+   * `seFueCon` es lo que lo llevaba, si se borra por haber borrado aquello.
+   */
   async function guardarEliminacion(
     tipoEntidad: string,
     id: string,
+    seFueCon: string | null,
   ): Promise<RegistroLocal | null> {
     const existente = await almacen.obtener(tipoEntidad, id);
     if (existente === null) {
@@ -569,6 +574,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       ...existente,
       estado: await estadoTrasTocar(existente, instante),
       eliminadoEn: instante,
+      seFueCon,
       actualizadoEn: instante,
       version: versionAlEditar(existente),
       dispositivoId,
@@ -716,6 +722,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
         ...local,
         estado: 'sincronizado',
         eliminadoEn,
+        seFueCon: undefined,
         version: cambio.version,
         revisionRemota: cambio.revision,
         actualizadoEn: instante,
@@ -1093,8 +1100,11 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       escribirAqui(() => guardarCambio(parametros)),
     registrarDatosLocales: (tipoEntidad: string, id: string, datos: Metadatos) =>
       escribirAqui(() => guardarDatos(tipoEntidad, id, datos)),
-    registrarEliminacionLocal: (tipoEntidad: string, id: string) =>
-      escribirAqui(() => guardarEliminacion(tipoEntidad, id)),
+    registrarEliminacionLocal: (
+      tipoEntidad: string,
+      id: string,
+      { seFueCon = null }: { readonly seFueCon?: string | null } = {},
+    ) => escribirAqui(() => guardarEliminacion(tipoEntidad, id, seFueCon)),
     registrarRestauracionLocal: (tipoEntidad: string, id: string) =>
       escribirAqui(() => guardarRestauracion(tipoEntidad, id)),
     registrarReintento: (tipoEntidad: string, id: string) =>

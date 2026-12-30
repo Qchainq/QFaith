@@ -86,6 +86,11 @@ export interface RegistroLocal {
   readonly creadoEn: string;
   readonly actualizadoEn: string;
   readonly eliminadoEn: string | null;
+  /**
+   * Con qué se fue a la papelera: el identificador de lo que lo llevaba, o `null` si se
+   * quitó suelto. Falta si se borró en otro teléfono, que no lo cuenta.
+   */
+  readonly seFueCon?: string | null | undefined;
   readonly dispositivoId: string | null;
   /**
    * La última versión que confirmó el servidor, mientras haya cambios sin

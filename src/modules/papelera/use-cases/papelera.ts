@@ -194,8 +194,16 @@ async function yaHayOtroIgual(
  */
 const MARGEN_MS = 60_000;
 
-const seFueronJuntos = (elQueLoLleva: string, loDeDentro: string): boolean =>
-  Date.parse(loDeDentro) >= Date.parse(elQueLoLleva) - MARGEN_MS;
+/**
+ * Si se borró aquí, está apuntado. Si fue en otro teléfono solo se tienen las fechas, y no
+ * bastan para distinguir lo que allí se quitó otro día y subió a la vez.
+ */
+const seFueronJuntos = (elQueLoLleva: RegistroLocal, loDeDentro: RegistroLocal): boolean =>
+  loDeDentro.seFueCon === undefined
+    ? cuandoSeFue(loDeDentro) >= cuandoSeFue(elQueLoLleva) - MARGEN_MS
+    : loDeDentro.seFueCon === elQueLoLleva.id;
+
+const cuandoSeFue = ({ eliminadoEn }: RegistroLocal): number => Date.parse(eliminadoEn ?? '');
 
 export type ResultadoRestaurar = 'restaurado' | 'yaExiste' | 'yaNoEsta';
 
@@ -213,7 +221,7 @@ export async function restaurar(
   if (trato.clase === 'conHijos') {
     for (const hijo of await almacen.listar(trato.hijos, { incluirEliminados: true })) {
       if (hijo.eliminadoEn === null || hijo.metadatos[trato.campo] !== id) continue;
-      if (trato.soloSuyos !== true || seFueronJuntos(registro.eliminadoEn, hijo.eliminadoEn)) {
+      if (trato.soloSuyos !== true || seFueronJuntos(registro, hijo)) {
         await motor.registrarRestauracionLocal(trato.hijos, hijo.id);
       }
     }

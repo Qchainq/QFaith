@@ -48,6 +48,7 @@ create table if not exists registros (
   eliminado_en     text,
   dispositivo_id   text,
   base             text,
+  se_fue_con       text,
   primary key (tipo_entidad, id)
 );
 
@@ -106,7 +107,11 @@ const COLUMNAS_NUEVAS = [
   ['conflictos', 'actualizado_remoto_en'],
   ['conflictos', 'otra_de_aqui'],
   ['registros', 'base'],
+  ['registros', 'se_fue_con'],
 ] as const;
+
+/** En esa columna, que se quitó suelto. Vacía es que no se sabe. */
+const SUELTO = '';
 
 /** Antes de distinguir cuentas había un solo cursor para todo el teléfono. */
 const CLAVE_CURSOR_ANTIGUA = 'cursor_sincronizacion';
@@ -141,6 +146,7 @@ interface FilaRegistro {
   readonly eliminado_en: string | null;
   readonly dispositivo_id: string | null;
   readonly base: string | null;
+  readonly se_fue_con: string | null;
 }
 
 interface FilaConflicto {
@@ -197,6 +203,9 @@ function aRegistro(fila: FilaRegistro): RegistroLocal {
     eliminadoEn: fila.eliminado_en,
     dispositivoId: fila.dispositivo_id,
     ...(fila.base === null ? {} : { base: JSON.parse(fila.base) as VersionRegistro }),
+    ...(fila.se_fue_con === null
+      ? {}
+      : { seFueCon: fila.se_fue_con === SUELTO ? null : fila.se_fue_con }),
   };
 }
 
@@ -281,6 +290,7 @@ export async function crearAlmacenSqlite(
         registro.eliminadoEn,
         registro.dispositivoId,
         registro.base === undefined ? null : JSON.stringify(registro.base),
+        registro.seFueCon === undefined ? null : (registro.seFueCon ?? SUELTO),
       ];
 
       // Un mismo registro se guarda muchas veces según avanza su estado, así
@@ -289,8 +299,8 @@ export async function crearAlmacenSqlite(
         `insert into registros (
            tipo_entidad, id, usuario_id, sobre, metadatos, version,
            revision_remota, estado, creado_en, actualizado_en, eliminado_en, dispositivo_id,
-           base
-         ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           base, se_fue_con
+         ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          on conflict (tipo_entidad, id) do update set
            usuario_id      = excluded.usuario_id,
            sobre           = excluded.sobre,
@@ -302,7 +312,8 @@ export async function crearAlmacenSqlite(
            actualizado_en  = excluded.actualizado_en,
            eliminado_en    = excluded.eliminado_en,
            dispositivo_id  = excluded.dispositivo_id,
-           base            = excluded.base`,
+           base            = excluded.base,
+           se_fue_con      = excluded.se_fue_con`,
         parametros,
       );
     },

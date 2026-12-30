@@ -165,6 +165,20 @@ describe.each(IMPLEMENTACIONES)('almacén $nombre', ({ crear }) => {
     });
   });
 
+  it.each([
+    ['con algo', 'entrada-1'],
+    ['suelto', null],
+    ['no se sabe', undefined],
+  ])('guarda con qué se fue a la papelera: %s', async (_caso, seFueCon) => {
+    const eliminadoEn = '2026-08-01T10:00:00.000Z';
+    await almacen.guardar(registro({ id: 'a', eliminadoEn, seFueCon }));
+    expect((await almacen.obtener(TIPO, 'a'))?.seFueCon).toBe(seFueCon);
+
+    // Y si vuelve, deja de estar apuntado.
+    await almacen.guardar(registro({ id: 'a' }));
+    expect((await almacen.obtener(TIPO, 'a'))?.seFueCon).toBeUndefined();
+  });
+
   describe('la base de lo que está sin subir', () => {
     const base = {
       sobre: sobreFalso('confirmado'),
@@ -535,6 +549,7 @@ describe('una base creada por una versión anterior', () => {
     await ejecutor.ejecutar('alter table conflictos drop column eliminado_remoto_en');
     await ejecutor.ejecutar('alter table conflictos drop column otra_de_aqui');
     await ejecutor.ejecutar('alter table registros drop column base');
+    await ejecutor.ejecutar('alter table registros drop column se_fue_con');
 
     const almacen = await crearAlmacenSqlite(ejecutor, USUARIO);
 

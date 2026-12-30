@@ -381,6 +381,35 @@ describe('las fotos y los archivos', () => {
     expect(await enLaPapelera()).toEqual(['private_media']);
   });
 
+  it('la que se quitó un momento antes también sigue quitada, suba cuando suba', async () => {
+    const { id } = await entrada('Una tarde');
+    const quitada = await adjuntar(id, 'quitada.pdf');
+    await adjuntar(id, 'buena.pdf');
+    await movil.motor.sincronizar();
+    // Sin red: el servidor recibe las tres bajas a la vez y les pone la misma fecha.
+    await movil.archivos.retirar(quitada.id);
+    await movil.diario.eliminar(id);
+    await movil.motor.sincronizar();
+
+    await restaurar(movil.papelera, { tipo: 'journal_entries', id });
+
+    expect(await nombresDe(id)).toEqual(['buena.pdf']);
+  });
+
+  it('lo que se borró en otro teléfono también vuelve con su entrada', async () => {
+    const { id } = await entrada('Una tarde');
+    await adjuntar(id, 'a.pdf');
+    await movil.motor.sincronizar();
+    await tableta.motor.sincronizar();
+    await tableta.diario.eliminar(id);
+    await tableta.motor.sincronizar();
+    await movil.motor.sincronizar();
+
+    await restaurar(movil.papelera, { tipo: 'journal_entries', id });
+
+    expect(await nombresDe(id)).toEqual(['a.pdf']);
+  });
+
   it('la de una entrada del Arca no dice cómo se llama', async () => {
     const { id } = await entrada('Muy mío', { protegidaConArca: true });
     await movil.archivos.retirar((await adjuntar(id, 'secreto.pdf')).id);

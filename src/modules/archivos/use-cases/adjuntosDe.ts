@@ -29,7 +29,7 @@ export async function retirarAdjuntosDe(
 ): Promise<void> {
   for (const registro of await almacen.listar(TIPO_ARCHIVO)) {
     if (esDe(registro, origen, origenId)) {
-      await motor.registrarEliminacionLocal(TIPO_ARCHIVO, registro.id);
+      await motor.registrarEliminacionLocal(TIPO_ARCHIVO, registro.id, { seFueCon: origenId });
     }
   }
 }
