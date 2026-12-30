@@ -78,3 +78,23 @@ export function deDondeViene(
   const dejaDeRepetirse = seRepite(antes) && nueva.repeticion === null;
   return antes.vieneDe !== undefined || dejaDeRepetirse ? { vieneDe: null } : {};
 }
+
+type DondeEstuvo = Parameters<typeof mudanzasDe>[0];
+
+/**
+ * Los días de una cita suelta y además los de otra versión de ella: lo que se habló ha podido
+ * guardarse con cualquiera. `null` si no hay ninguno que añadir.
+ */
+export function conLosDiasDeOtra(queda: DondeEstuvo, otra: DondeEstuvo): Mudanza[] | null {
+  const a = queda.fecha;
+  if (seRepite(queda) || seRepite(otra) || a === null || otra.fecha === null) return null;
+  const suyas = mudanzasDe(queda);
+  const nuevas = [...mudanzasDe(otra), { de: otra.id, dia: otra.fecha }].filter(
+    ({ de, dia }) =>
+      !(de === queda.id && dia === a) && !suyas.some((una) => una.de === de && una.dia === dia),
+  );
+  if (nuevas.length === 0) return null;
+  return [...nuevas.map(({ de, dia }) => ({ de, dia, a })), ...suyas].slice(
+    -MUDANZAS_QUE_SE_RECUERDAN,
+  );
+}

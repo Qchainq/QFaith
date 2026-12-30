@@ -19,6 +19,8 @@ import {
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
+import { leerCitaPorDecidir } from './citaPorDecidir';
+
 export interface DependenciasPorDecidir extends LlaveDeContenido {
   readonly motor: MotorSincronizacion;
   readonly almacen: AlmacenLocal;
@@ -208,18 +210,24 @@ export async function decidir(
   }
 
   const cual = { conflictoId: decision.id, versionRemota: decision.versionRemota };
+  const recordarSusDias = await leerCitaPorDecidir(dependencias, decision.id);
   if (decision.quedarseCon !== 'ambas') {
-    return motor.resolverConflicto({
+    const decidido = await motor.resolverConflicto({
       ...cual,
       eleccion: decision.quedarseCon === 'local' ? 'conservar_local' : 'conservar_remoto',
     });
+    if (decidido) await recordarSusDias(decision.quedarseCon);
+    return decidido;
   }
 
-  return motor.resolverConflicto({
+  const conCopia = await prepararCopia(dependencias, decision.id);
+  const decidido = await motor.resolverConflicto({
     ...cual,
     eleccion: 'conservar_ambas',
-    ...(await prepararCopia(dependencias, decision.id)),
+    ...conCopia,
   });
+  if (decidido) await recordarSusDias('ambas', conCopia.copia?.id);
+  return decidido;
 }
 
 /** La versión de aquí, cerrada otra vez para vivir con un identificador nuevo. */
