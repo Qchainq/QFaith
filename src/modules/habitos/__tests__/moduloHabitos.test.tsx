@@ -349,7 +349,7 @@ describe('los días que se hizo', () => {
     fireEvent.changeText(await screen.findByDisplayValue('Leer'), 'Leer un salmo');
     tocar('Guardar');
     expect(await screen.findByText('Leer un salmo')).toBeTruthy();
-    expect(screen.getByRole('button', { name: HOY })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: HOY })).toBeTruthy();
   });
 
   it('si se borra en otro teléfono mientras se mira, queda la lista', async () => {
