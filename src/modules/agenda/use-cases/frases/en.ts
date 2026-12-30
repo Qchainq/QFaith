@@ -208,8 +208,44 @@ const OTRO_SENTIDO = '(?:until|till|til|before|after|no later than)(?: (?:about|
 const TRAS_OTRO_SENTIDO = new RegExp(`\\b${OTRO_SENTIDO} $`);
 /** En «lunch after at 1», «after» va por su cuenta y la hora sí es esa. */
 const TRAS_ANTES_O_DESPUES = /\b(?:before|after)(?: the)? $/;
-const noEsEsaHora = ({ antes, entero }: Lectura): boolean =>
-  TRAS_OTRO_SENTIDO.test(antes) && !(TRAS_ANTES_O_DESPUES.test(antes) && entero.startsWith('at '));
+/** «Postponed», «moved». Ni «moving day» ni «night shift». */
+const TRAS_APLAZAR =
+  /\b(?:postpone[ds]?|delay(?:ed|s)?|move[ds]?|pushed|bumped|shifted|reschedule[ds]?)\b/;
+/**
+ * «Postponed until Monday», «no practice until Thursday» y «I have until Friday to finish it» sí
+ * dicen cuándo es. «Fast until Friday», no.
+ */
+const HASTA_ES_CUANDO = new RegExp(
+  `${TRAS_APLAZAR.source}|` +
+    "\\b(?:no|not|won['’]?t|(?:is|are|do|does|ca)n['’]?t|cannot|suspended|cancell?ed|closed|wait(?:ing)?|" +
+    '(?:have|has|had|got)(?: only| just)? (?:until|till?)|registration|enrollment|sign-?ups?)\\b',
+);
+const TRAS_HASTA = new RegExp(
+  `\\b(?:until|till?)(?: (?:about|around|at|on))? (?:the )?(?:${DIA_O_CORTO},? )?$`,
+);
+const diceCuando = (antes: string): boolean =>
+  TRAS_HASTA.test(antes) && HASTA_ES_CUANDO.test(antes);
+
+/** Si el día no se lee, su hora tampoco: «fast until Friday at 6pm» no es hoy a las 6. */
+const UN_DIA = `(?:${DIA_O_CORTO}|tomorrow)(?:,? (?:the )?\\d{1,2}(?:st|nd|rd|th)?)?|the \\d{1,2}(?:st|nd|rd|th)?`;
+const Y_SU_HORA = ',? (?:(?:at|around|by) )?$';
+const HASTA_UN_DIA = new RegExp(`\\b(?:until|till?) (?:${UN_DIA})${Y_SU_HORA}`);
+const ANTES_DE_UN_DIA = new RegExp(
+  `\\b(?:before|after(?! tomorrow)|no later than) (?:${UN_DIA}|${MES} \\d{1,2}(?:st|nd|rd|th)?|\\d{1,2}\\/\\d{1,2})${Y_SU_HORA}`,
+);
+const EN_CADA_UNO = /\b(?:every|each|daily)\b/;
+const esDeUnDiaSinLeer = ({ antes }: Lectura): boolean =>
+  ANTES_DE_UN_DIA.test(antes) ||
+  (HASTA_UN_DIA.test(antes) && !HASTA_ES_CUANDO.test(antes) && !EN_CADA_UNO.test(antes));
+const noEsEsaHora = (lectura: Lectura): boolean => {
+  const { antes, entero } = lectura;
+  return (
+    (TRAS_OTRO_SENTIDO.test(antes) &&
+      !(TRAS_ANTES_O_DESPUES.test(antes) && entero.startsWith('at ')) &&
+      !diceCuando(antes)) ||
+    esDeUnDiaSinLeer(lectura)
+  );
+};
 /** Y entonces «in the afternoon» es de esa hora: no dice cuándo empieza. */
 const DE_OTRA_HORA = new RegExp(`\\b${OTRO_SENTIDO} ${HORA} $`);
 
@@ -529,6 +565,7 @@ const DESDE_UN_DIA = new RegExp(
   `^from (?!${MES}|\\d)(?!.*(?: (?:to|through|thru|until|till) |[-–]))`,
 );
 const noEsEseDia = ({ antes, entero, despues }: Lectura): boolean => {
+  if (diceCuando(antes)) return false;
   if (TRAS_OTRO_LIMITE.test(antes)) {
     // «Lunch after on Sunday» y «lunch after Sunday service» sí son el domingo.
     const siDiceCuando =
@@ -567,7 +604,13 @@ const CON_NUMERO = '(\\d{1,2})(?:st|nd|rd|th)?\\b(?![-/.:,]\\d|%)';
 const DIA_CON_NUMERO = `(${unaDe(DIAS)})\\b\\.?,? (?:the )?${CON_NUMERO}`;
 
 /** «Move rehearsal from Friday the 12th to Sunday the 14th» no dura tres días. */
-const CAMBIA_DE_DIA = /\b(?:move|change|reschedule|switch|postpone)\b/;
+const CAMBIA_DE_DIA = new RegExp(`${TRAS_APLAZAR.source}|\\b(?:changed?|switch(?:ed)?)\\b`);
+/** En «Rescheduled: small group Friday the 12th to Saturday the 13th» ya se dice cuándo queda. */
+const cambiaDeDia = (antes: string): boolean => CAMBIA_DE_DIA.test(antes) && !antes.includes(':');
+/** Y el primero de los dos es de cuando era. */
+const ERA_ANTES = new RegExp(
+  `^(?:from )?${DIA_CON_NUMERO}\\s*(?:to|until|till) (?:${DIA_O_CORTO}|the \\d)`,
+);
 
 /** «May 5 to 7 at the lake» son días; «May 5 to 7pm», no. */
 const NO_ES_LA_HORA = '(?!:| ?[ap]\\.? ?m\\b)';
@@ -651,7 +694,7 @@ const FECHAS: readonly Regla[] = [
       antes,
       hoy,
     }) =>
-      CAMBIA_DE_DIA.test(antes)
+      cambiaDeDia(antes)
         ? null
         : deDiaADia(
             { numero: Number(uno || sinDia), dia: DIAS[dia as keyof typeof DIAS] ?? null },
@@ -779,7 +822,8 @@ const FECHAS: readonly Regla[] = [
     leer: ({ grupos, entero, antes, despues, hoy }) => {
       const [dia = '', antesDelNumero = '', el1 = '', uno = '', el2 = '', dos = '', tres = ''] =
         grupos;
-      if (TRAS_OTRO_DIA.test(antes) && !CAMBIA_DE_DIA.test(antes)) return null;
+      if (TRAS_OTRO_DIA.test(antes) && !cambiaDeDia(antes)) return null;
+      if (cambiaDeDia(antes) && ERA_ANTES.test(entero + despues)) return null;
       if (entero.startsWith(dia) && TRAS_UN_ORDEN.test(antes)) return null;
       if (dia in DIAS_CORTOS && NO_ES_UN_DIA.test(antes)) return null;
       const cual = Number(uno || dos || tres);
@@ -887,9 +931,13 @@ export const EN: Lengua = {
     TODO_EL_DIA,
     salvoSi(noEsEsaHora, HORAS),
     DURACIONES,
-    salvoSi(({ antes }) => DE_OTRA_HORA.test(antes), FRANJAS_DICHAS),
+    salvoSi(
+      (lectura) => DE_OTRA_HORA.test(lectura.antes) || esDeUnDiaSinLeer(lectura),
+      FRANJAS_DICHAS,
+    ),
     REPETICIONES,
-    FINALES,
+    // «Postponed until March 15» es el 15, y no de aquí al 15.
+    salvoSi(({ antes }) => TRAS_APLAZAR.test(antes), FINALES),
     [...salvoSi(noEsEseDia, FECHAS), ESCUELA_DOMINICAL],
   ],
   // Solo si se trata de eso: ni la fiesta, ni el regalo, ni ir a él son cada año.

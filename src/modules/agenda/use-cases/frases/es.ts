@@ -228,8 +228,51 @@ const elDiaDeDelante = ({ grupos: [uno = ''], antes, hoy }: Lectura): string | n
 /** Un día que cae más lejos no es de lo que se habla: «domingo 10 - 13 h» son horas. */
 const DOS_MESES = 62;
 
+const TERMINA = '(?:[aeo]|ar|amos|aron|ad[ao]s?|an)';
+/** «Aplazado», «se pospone», «movida». Ni «movimiento» ni «atrás». */
+const APLAZA =
+  `(?:(?:aplaz|atras|retras)${TERMINA}|pospon(?:er|en?|emos)|pospus(?:o|imos|ieron)|pospuest[ao]s?|` +
+  'mov(?:er|id[ao]s?|io|imos|emos|ieron)|muev[aeo]n?)';
+const TRAS_APLAZAR = new RegExp(`\\b${APLAZA}\\b`);
+/**
+ * «Cambiar el ensayo del viernes 12 al domingo 14» no dura tres días: es el domingo. «Pasar el
+ * fin de semana del viernes 12 al domingo 14», sí.
+ */
+const CAMBIA_DE_DIA = new RegExp(
+  `\\b(?:${APLAZA}|(?:cambi|traslad|reprogram|adelant(?!e))${TERMINA}|` +
+    'pas(?:ar?|o|amos|aron|ad[ao]s?)(?! (?:el fin|el finde|el dia|la noche|las vacaciones|unos dias)))\\b',
+);
+/** En «reprogramado: retiro viernes 12 al domingo 14» ya se dice cuándo queda. */
+const cambiaDeDia = ({ antes, entero }: Lectura): boolean =>
+  CAMBIA_DE_DIA.test(antes) && (!antes.includes(':') || /^(?:del|desde) /.test(entero));
+/**
+ * «Aplazado hasta el lunes», «no hay ensayo hasta el jueves» y «tengo hasta el viernes para
+ * entregarlo» sí dicen cuándo es. «Ayuno hasta el viernes», no.
+ */
+const HASTA_ES_CUANDO = new RegExp(
+  `${CAMBIA_DE_DIA.source}|` +
+    '\\b(?:no|suspendid[ao]s?|suspenden?|cancelad[ao]s?|cerrad[ao]s?|esper(?:ar|an?|o|amos)|' +
+    '(?:tengo|tienes?|tenemos|tienen|hay)(?: de)?(?: tiempo)? hasta|plazo|inscripci(?:on|ones))\\b|' +
+    '^[^a-z]*(?:entregar|enviar|mandar|pagar|devolver|terminar|acabar|completar|confirmar|presentar|' +
+    'responder|contestar|renovar|solicitar|reservar|(?:inscribir|registrar|apuntar)(?:me|nos|se)?)\\b',
+);
+const TRAS_HASTA = new RegExp(`\\bhasta (?:el |las? )?(?:${DIA},? )?$`);
+const diceCuando = (antes: string): boolean =>
+  TRAS_HASTA.test(antes) && HASTA_ES_CUANDO.test(antes);
+
 /** «Hasta las 6 de la tarde» es cuándo acaba, y «antes de las 6», ninguna de las dos cosas. */
 const NO_ES_ESA_HORA = /\b(?:hasta|antes de|despues de) (?:las? )?$/;
+/** Si el día no se lee, su hora tampoco: «ayuno hasta el viernes a las 6» no es hoy a las 6. */
+const UN_DIA = `(?:${DIA}|(?:pasado )?manana)(?:,? \\d{1,2})?|\\d{1,2}`;
+const Y_SU_HORA = ',? (?:(?:a|sobre|hacia) las? )?$';
+const HASTA_UN_DIA = new RegExp(`\\bhasta (?:el )?(?:${UN_DIA})${Y_SU_HORA}`);
+const ANTES_DE_UN_DIA = new RegExp(
+  `\\b(?:antes|despues) del? (?:${UN_DIA}|\\d{1,2}(?: de ${MES}|\\/\\d{1,2}))${Y_SU_HORA}`,
+);
+const EN_CADA_UNO = /\b(?:cada|todos|todas)\b/;
+const esDeUnDiaSinLeer = ({ antes }: Lectura): boolean =>
+  ANTES_DE_UN_DIA.test(antes) ||
+  (HASTA_UN_DIA.test(antes) && !HASTA_ES_CUANDO.test(antes) && !EN_CADA_UNO.test(antes));
 /** Y entonces «en la tarde» es de esa hora: no dice cuándo empieza. */
 const DE_OTRA_HORA = new RegExp(`\\b(?:hasta|antes de|despues de) las? ${HORA} $`);
 
@@ -564,7 +607,7 @@ const noEsCuando = (entero: string, antes: string): boolean =>
   /^(?:lu|ma|mi|ju|vi|sa|do)/.test(entero) &&
   (TRAS_UN_ORDEN.test(antes) || TRAS_UN_NOMBRE.test(antes));
 
-/** «Hasta el viernes» y «antes de mañana» no son ese día. */
+/** «Hasta el viernes» y «antes de mañana» no son ese día, salvo lo que mira `diceCuando`. */
 const NO_ES_ESE_DIA = new RegExp(`\\b(?:hasta|(?:antes|despues) del?) (?:el )?(?:${DIA},? )?$`);
 /** «El viernes 20 sillas» son veinte sillas, salvo que el próximo 20 caiga en viernes. */
 const DE_VARIOS = /^ (?!(?:antes|despues|tras|los|las)\b)[a-z]{2,}s\b/;
@@ -578,9 +621,6 @@ const TRAS_OTRO_DIA = new RegExp(
   `(?:(?:\\d|\\bdel (?:${DIA} )?${CUAL})(?: de ${MES})?\\s?(?:al?|hasta el)|` +
     `(?:\\b(?:el|del|${DIA},?) \\d{1,2}|\\d de ${MES})\\s?[-–—]|\\d[-–])\\s?(?:${DIA},? )?$`,
 );
-/** «Cambiar el ensayo del viernes 12 al domingo 14» no dura tres días: es el domingo. */
-const CAMBIA_DE_DIA =
-  /\b(?:cambi(?:o|ar?)|mover|mueve|pasar?|trasladar|aplazar|posponer|adelantar|atrasar|reprogramar)\b/;
 /** Una fecha que no existe, o un tramo que no se ha entendido: «el 31 - 4 - 2027». */
 const SIGUE_OTRA_COSA = `\\s?(?:%|[-/:.,]\\d|-\\s?\\d{1,2}\\s?-\\s?\\d)| (?:al?|hasta el) (?:${DIA} )?\\d{1,2}(?: de)? ${MES}`;
 /** «Lección 4 - 15 de marzo»: el cuatro es de la lección. */
@@ -674,8 +714,9 @@ const FECHAS: readonly Regla[] = [
       `\\b(?:(?:del |desde el |el )?(${DIA}),? (?:el )?|(?:del|desde el|el) )(\\d{1,2})\\s*(?:(?:al?|hasta el)\\s*(${DIA})\\b(?!,? \\d)|(?:al?|hasta el|-|–|—)\\s*(${DIA}),? (\\d{1,2})\\b(?! de ${MES}|${SIGUE_OTRA_COSA}))`,
       'g',
     ),
-    leer: ({ grupos: [dia = '', uno, soloDia = '', otroDia = '', otro], antes, hoy }) =>
-      CAMBIA_DE_DIA.test(antes)
+    leer: (lectura) => {
+      const [dia = '', uno, soloDia = '', otroDia = '', otro] = lectura.grupos;
+      return cambiaDeDia(lectura)
         ? null
         : deDiaADia(
             { numero: Number(uno), dia: DIAS[dia] ?? null },
@@ -683,8 +724,9 @@ const FECHAS: readonly Regla[] = [
               numero: soloDia === '' ? Number(otro) : null,
               dia: DIAS[soloDia === '' ? otroDia : soloDia]!,
             },
-            hoy,
-          ),
+            lectura.hoy,
+          );
+    },
   },
   {
     // Con el número y el día de la semana, el próximo en que coincidan.
@@ -821,12 +863,21 @@ export const ES: Lengua = {
     AVISOS,
     ENCARGOS,
     TODO_EL_DIA,
-    salvoSi(({ antes }) => NO_ES_ESA_HORA.test(antes), HORAS),
+    salvoSi(
+      (lectura) =>
+        (NO_ES_ESA_HORA.test(lectura.antes) && !diceCuando(lectura.antes)) ||
+        esDeUnDiaSinLeer(lectura),
+      HORAS,
+    ),
     DURACIONES,
-    salvoSi(({ antes }) => DE_OTRA_HORA.test(antes), FRANJAS_DICHAS),
+    salvoSi(
+      (lectura) => DE_OTRA_HORA.test(lectura.antes) || esDeUnDiaSinLeer(lectura),
+      FRANJAS_DICHAS,
+    ),
     REPETICIONES,
-    FINALES,
-    salvoSi(({ antes }) => NO_ES_ESE_DIA.test(antes), FECHAS),
+    // «Aplazada hasta el 15 de marzo» es el 15, y no de aquí al 15.
+    salvoSi(({ antes }) => TRAS_APLAZAR.test(antes), FINALES),
+    salvoSi(({ antes }) => NO_ES_ESE_DIA.test(antes) && !diceCuando(antes), FECHAS),
   ],
   // Solo si se trata de eso: la fiesta de cumpleaños del sábado no es cada año.
   anual: /^[^a-z]*(?:el |mi |su |tu )?(?:cumpleanos|cumple|aniversario)\b/,

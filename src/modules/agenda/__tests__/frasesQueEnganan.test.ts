@@ -988,3 +988,115 @@ describe('«5 h» solo es lo que dura detrás de lo que dura', () => {
     ['Reunión de 2 h mañana', 'Reunión de 2 h', { fecha: MANANA }],
   ]);
 });
+
+describe('lo que se cambia de día es el día al que se cambia', () => {
+  const EL_LUNES = '2027-03-15';
+  const EL_21 = '2027-03-21';
+  comprobar('es', [
+    [
+      'Cambiamos el ensayo del jueves 11 al lunes 15 a las 7',
+      'Cambiamos el ensayo del jueves 11',
+      cita(EL_LUNES, '19:00'),
+    ],
+    [
+      'Ensayo movido del viernes 19 al domingo 21',
+      'Ensayo movido del viernes 19',
+      { fecha: EL_21 },
+    ],
+    [
+      'Junta aplazada del jueves 11 al lunes 15 a las 7',
+      'Junta aplazada del jueves 11',
+      cita(EL_LUNES, '19:00'),
+    ],
+    [
+      'La boda se movió del viernes 19 al sábado 20',
+      'La boda se movió del viernes 19',
+      { fecha: '2027-03-20' },
+    ],
+    [
+      'Pasamos la junta del jueves 11 al lunes 15',
+      'Pasamos la junta del jueves 11',
+      { fecha: EL_LUNES },
+    ],
+    // Pero esto sí dura del viernes al domingo.
+    [
+      'Pasamos el fin de semana del viernes 19 al domingo 21 en la sierra',
+      'Pasamos el fin de semana en la sierra',
+      { fecha: '2027-03-19', fechaFin: EL_21 },
+    ],
+    [
+      'Movimiento juvenil del viernes 19 al domingo 21',
+      'Movimiento juvenil',
+      { fecha: '2027-03-19', fechaFin: EL_21 },
+    ],
+  ]);
+  comprobar('en', [
+    [
+      'Rehearsal moved from Friday 19 to Sunday 21',
+      'Rehearsal moved from Friday 19',
+      { fecha: EL_21 },
+    ],
+    [
+      'Rehearsal rescheduled from Friday the 19th at 7 to Sunday the 21st',
+      'Rehearsal rescheduled from Friday the 19th',
+      cita(EL_21, '19:00'),
+    ],
+    [
+      'Move rehearsal from Friday the 12th to the 14th',
+      'Move rehearsal from Friday the 12th',
+      { fecha: DOMINGO },
+    ],
+    [
+      'Moving day Friday the 12th to Sunday the 14th',
+      'Moving day',
+      { fecha: '2027-03-12', fechaFin: DOMINGO },
+    ],
+  ]);
+});
+
+describe('«aplazado hasta el lunes» sí es el lunes', () => {
+  const EL_LUNES = '2027-03-15';
+  const EL_JUEVES = '2027-03-11';
+  const EL_VIERNES = '2027-03-12';
+  comprobar('es', [
+    ['Junta aplazada hasta el lunes a las 7', 'Junta aplazada', cita(EL_LUNES, '19:00')],
+    ['Junta aplazada hasta el 15 a las 7', 'Junta aplazada', cita(EL_LUNES, '19:00')],
+    ['Junta aplazada hasta el 15 de marzo a las 7', 'Junta aplazada', cita(EL_LUNES, '19:00')],
+    ['Junta aplazada hasta junio', 'Junta aplazada hasta junio', {}],
+    ['Reunión aplazada hasta mañana a las 7', 'Reunión aplazada', cita(MANANA, '19:00')],
+    ['Se aplaza el culto hasta el domingo a las 11', 'Se aplaza el culto', cita(DOMINGO, '11:00')],
+    ['No hay ensayo hasta el jueves a las 7', 'No hay ensayo', cita(EL_JUEVES, '19:00')],
+    // O para cuándo hay que hacerlo.
+    ['Entregar el informe hasta el viernes', 'Entregar el informe', tarea({ fecha: EL_VIERNES })],
+    [
+      'Tengo hasta el viernes para entregar el informe',
+      'Tengo para entregar el informe',
+      { fecha: EL_VIERNES },
+    ],
+    // Lo que dura sin decir desde cuándo se queda escrito, y no es hoy a esa hora.
+    [
+      'Ayuno hasta el viernes a las 6 de la tarde',
+      'Ayuno hasta el viernes a las 6 de la tarde',
+      {},
+    ],
+    ['Ayuno hasta mañana por la noche', 'Ayuno hasta mañana por la noche', {}],
+    [
+      'Entregar el informe antes del viernes a las 5',
+      'Entregar el informe antes del viernes a las 5',
+      tarea(),
+    ],
+  ]);
+  comprobar('en', [
+    [
+      'Board meeting postponed until Monday at 7',
+      'Board meeting postponed',
+      cita(EL_LUNES, '19:00'),
+    ],
+    ['Meeting postponed until March 15 at 7', 'Meeting postponed', cita(EL_LUNES, '19:00')],
+    ['Rehearsal postponed until 7pm', 'Rehearsal postponed', cita(null, '19:00')],
+    ['No practice until Thursday at 7', 'No practice', cita(EL_JUEVES, '19:00')],
+    ['I have until Friday to finish it', 'I have to finish it', { fecha: EL_VIERNES }],
+    ['Church fast until Friday at 6pm', 'Church fast until Friday at 6pm', {}],
+    ['Send it no later than Wednesday at 5', 'Send it no later than Wednesday at 5', tarea()],
+  ]);
+});
