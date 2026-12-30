@@ -1144,12 +1144,17 @@
         "nunca": "Never"
       },
       "esperaNota": "Time in the background counts too. If you close the app, you’ll need to identify yourself when you return.",
-      "sinEsperaNota": "It won’t lock on its own: anyone who picks up your phone with the app open can read what’s yours.",
+      "sinEsperaNota": "It won’t lock on its own, or when you come back to it: anyone who picks up your phone with the app open can read what’s yours.",
       "cifrados": {
         "titulo": "Your data stays encrypted",
         "texto": "When it locks, the app forgets the keys. You only need to identify yourself again."
       },
-      "comoSeAbre": "It uses your phone’s face, fingerprint or PIN. If it has none, it can’t be locked."
+      "comoSeAbre": "It uses your phone’s face, fingerprint or passcode.",
+      "apagarMotivo": "Confirm it’s you to remove the lock",
+      "sinCodigo": {
+        "titulo": "This phone has no passcode",
+        "texto": "Without a passcode, face or fingerprint there’s nothing to lock the app with. Once you set one in your phone’s settings, you’ll be asked for it when you open the app."
+      }
     },
     "dispositivosPantalla": {
       "titulo": "Devices",

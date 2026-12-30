@@ -29,6 +29,13 @@ jest.mock('expo-notifications', () => ({
   clearLastNotificationResponse: jest.fn(),
   addNotificationResponseReceivedListener: jest.fn(),
 }));
+const mockGuardado = new Map<string, string>();
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(async (clave: string) => mockGuardado.get(clave) ?? null),
+  setItemAsync: jest.fn(async (clave: string, valor: string) => {
+    mockGuardado.set(clave, valor);
+  }),
+}));
 const sistema = jest.mocked(Notificaciones);
 
 const AVISO: AvisoProgramable = {
@@ -46,7 +53,10 @@ const puerto = crearNotificacionesExpo((clave) => `[${clave}]`);
 const contesta = (status: string, canAskAgain: boolean) =>
   ({ status, canAskAgain }) as Notificaciones.NotificationPermissionsStatus;
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockGuardado.clear();
+});
 
 describe('el permiso', () => {
   it.each([
@@ -59,6 +69,21 @@ describe('el permiso', () => {
     sistema.getPermissionsAsync.mockResolvedValue(contesta(status, puedePreguntarse));
 
     expect(await puerto.permisoActual()).toBe(esperado);
+  });
+
+  it.each([
+    ['android', 'aplazado'],
+    // iOS ya lo distingue, y lo apuntado seguiría ahí después de reinstalarla.
+    ['ios', 'sinDecidir'],
+  ] as const)('en %s, un no que deja volver a preguntar es «%s»', async (OS, esperado) => {
+    jest.replaceProperty(Platform, 'OS', OS);
+    sistema.getPermissionsAsync.mockResolvedValue(contesta('denied', true));
+    sistema.requestPermissionsAsync.mockResolvedValue(contesta('denied', true));
+    expect(await puerto.permisoActual()).toBe('sinDecidir');
+
+    expect(await puerto.pedirPermiso()).toBe(esperado);
+    expect(await puerto.permisoActual()).toBe(esperado);
+    jest.restoreAllMocks();
   });
 
   it('en Android hay canal antes de preguntar, o no sale el diálogo', async () => {
@@ -152,14 +177,12 @@ it('los canales que sonaban como cualquier otro se quitan, y una sola vez', asyn
 describe('el paisaje, en un iPhone', () => {
   const adjuntos = () => sistema.scheduleNotificationAsync.mock.lastCall?.[0].content.attachments;
   const desde = (donde: string) =>
-    jest
-      .spyOn(Image, 'resolveAssetSource')
-      .mockImplementation((cual) => ({
-        uri: `${donde}/${JSON.stringify(cual)}`,
-        width: 1,
-        height: 1,
-        scale: 1,
-      }));
+    jest.spyOn(Image, 'resolveAssetSource').mockImplementation((cual) => ({
+      uri: `${donde}/${JSON.stringify(cual)}`,
+      width: 1,
+      height: 1,
+      scale: 1,
+    }));
   afterEach(() => jest.restoreAllMocks());
 
   it('es el de la hora a la que suena', async () => {

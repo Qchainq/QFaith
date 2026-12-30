@@ -166,6 +166,8 @@ describe('en un teléfono estrenado, con las citas ya bajadas de la nube', () =>
     ['nada que avisar', null, 'sinDecidir'],
     ['el permiso dado', 30, 'concedido'],
     ['un no ya dicho', 30, 'denegado'],
+    // Android, la primera vez, deja volver a preguntar. Pero ya se contestó.
+    ['un no que se puede cambiar', 30, 'aplazado'],
   ] as const)('con %s no dice nada', async (_caso, aviso, permiso) => {
     await cita(aviso);
     montarCon(permiso);

@@ -13,12 +13,15 @@ import { plazoEnPalabras } from './plazoEnPalabras';
 export type DestinoDeConfiguracion = 'avisos' | 'bloqueo' | 'copia';
 
 export interface PropsPantallaConfiguracion extends PropsDeAjustes {
+  /** Si el teléfono no tiene ni código, no se bloquea aunque los ajustes digan que sí. */
+  readonly puedeIdentificarse: boolean;
   readonly alAbrir: (destino: DestinoDeConfiguracion) => void;
 }
 
 export function PantallaConfiguracion({
   alCambiar,
   alAbrir,
+  puedeIdentificarse,
   ...resto
 }: PropsPantallaConfiguracion) {
   const { t } = useTranslation();
@@ -28,6 +31,7 @@ export function PantallaConfiguracion({
       ? t('perfil.resumen.avisos.hasta', { count: maxEspiritualesAlDia })
       : t('perfil.resumen.avisos.apagados');
   const elBloqueo = ({ bloqueoBiometrico, segundosBloqueo }: Ajustes): string => {
+    if (!puedeIdentificarse) return t('perfil.resumen.bloqueo.nada');
     if (segundosBloqueo === 0) {
       return t(bloqueoBiometrico ? 'perfil.resumen.bloqueo.abrir' : 'perfil.resumen.bloqueo.nada');
     }

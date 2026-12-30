@@ -194,7 +194,7 @@ export function useSituacionDeAviso(): (
         }
       }
 
-      return permiso === 'sinDecidir' ? 'porPedir' : null;
+      return permiso === 'sinDecidir' || permiso === 'aplazado' ? 'porPedir' : null;
     },
     [preferencias, pedidos, permiso],
   );

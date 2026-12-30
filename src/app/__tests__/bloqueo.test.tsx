@@ -19,6 +19,7 @@ import {
 } from '@shared/services/keys/servicioClaves';
 import { guardarAjustesBloqueo } from '@shared/services/seguridad/ajustesBloqueo';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { simularBotonAtras } from '@shared/testing/botonAtras';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 
@@ -281,6 +282,22 @@ describe('tras un rato fuera', () => {
     expect(await screen.findByText(/No hemos podido confirmar/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: es.inicio.abrirPerfil })).toBeNull();
     expect(estaDesbloqueada()).toBe(false);
+  });
+
+  it('«atrás» con la pregunta de cerrar sesión delante la quita, y otra vez sale', async () => {
+    const atras = simularBotonAtras();
+    renderizar(<Arranque />);
+    await screen.findByText(seguridad.bloqueado);
+    await desbloquear();
+    await enInicio();
+    await salirYVolver(61);
+    fireEvent.press(screen.getByRole('button', { name: es.perfil.cerrarSesion }));
+
+    await atras.pulsar();
+    expect(await screen.findByText(seguridad.bloqueado)).toBeTruthy();
+    expect(atras.salirDeLaAplicacion).not.toHaveBeenCalled();
+    await atras.pulsar();
+    expect(atras.salirDeLaAplicacion).toHaveBeenCalledTimes(1);
   });
 
   it('cerrar sesión desde el bloqueo desmonta el contenido', async () => {

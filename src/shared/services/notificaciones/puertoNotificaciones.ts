@@ -15,8 +15,13 @@ import type { Ruta } from './cargaRemota';
 import type { Categoria } from './politica';
 import type { DiaSemana, MinutoDelDia } from './programacion';
 
-/** Permiso del sistema para mostrar notificaciones. */
-export const PERMISOS = ['concedido', 'denegado', 'sinDecidir'] as const;
+/**
+ * Permiso del sistema para mostrar notificaciones.
+ *
+ * `aplazado` es haber dicho que no en un teléfono que deja volver a preguntar, como Android la
+ * primera vez. No es `sinDecidir`: insistir a quien ya contestó es lo que no se quiere.
+ */
+export const PERMISOS = ['concedido', 'denegado', 'aplazado', 'sinDecidir'] as const;
 export type Permiso = (typeof PERMISOS)[number];
 
 /** Cada cuánto lo repite el sistema. Uno semanal es siempre de un solo día. */

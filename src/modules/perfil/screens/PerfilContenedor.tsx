@@ -27,6 +27,7 @@ import { useSuscripcionActual } from '@modules/suscripcion/hooks/useSuscripcion'
 import { SuscripcionContenedor } from '@modules/suscripcion/screens/SuscripcionContenedor';
 import { esErrorApp } from '@shared/errores/erroresApp';
 import { cargaFallida } from '@shared/errores/fallos';
+import { usePuedeIdentificarse } from '@shared/services/seguridad/usePuedeIdentificarse';
 import type { RepositorioPerfil } from '@shared/services/supabase/repositorioPerfil';
 import { situacionDeAcceso } from '@shared/services/suscripcion/estadoDeAcceso';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
@@ -45,7 +46,7 @@ import {
   useSolicitarEliminacion,
 } from '../hooks/usePerfil';
 import { AvisosContenedor } from './AvisosContenedor';
-import { PantallaBloqueo } from './PantallaBloqueo';
+import { BloqueoContenedor } from './BloqueoContenedor';
 import { PantallaConfiguracion, type DestinoDeConfiguracion } from './PantallaConfiguracion';
 import { PantallaCopiaYDatos } from './PantallaCopiaYDatos';
 import { PantallaDispositivos } from './PantallaDispositivos';
@@ -103,6 +104,7 @@ export function PerfilContenedor({
 
   const guardarPerfil = useGuardarPerfil(repositorio);
   const guardarAjustes = useGuardarAjustes(repositorio);
+  const puedeIdentificarse = usePuedeIdentificarse();
   const revocar = useRevocarDispositivo(repositorio);
   const solicitar = useSolicitarEliminacion(repositorio);
   const cancelar = useCancelarEliminacion(repositorio);
@@ -166,11 +168,17 @@ export function PerfilContenedor({
         />
       );
     case 'configuracion':
-      return <PantallaConfiguracion {...deAjustes} alAbrir={abrir} />;
+      return (
+        <PantallaConfiguracion
+          {...deAjustes}
+          puedeIdentificarse={puedeIdentificarse}
+          alAbrir={abrir}
+        />
+      );
     case 'avisos':
       return <AvisosContenedor {...deAjustes} />;
     case 'bloqueo':
-      return <PantallaBloqueo {...deAjustes} />;
+      return <BloqueoContenedor {...deAjustes} />;
     case 'copia':
       return (
         <PantallaCopiaYDatos

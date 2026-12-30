@@ -50,6 +50,7 @@ let red: boolean;
 // El prefijo `mock` es lo que permite a Jest referenciarla desde la fábrica
 // del módulo simulado.
 let mockSePuedePedir: boolean;
+let mockSeIdentifica: boolean;
 
 const sinRed = () => Promise.reject(new Error('sin red'));
 
@@ -99,7 +100,12 @@ function repositorio(): RepositorioPerfil {
 
 jest.mock('@shared/services/keys/almacenSeguro', () => ({
   sePuedePedirIdentificarse: async () => mockSePuedePedir,
+  pedirDesbloqueoBiometrico: async () => mockSeIdentifica,
 }));
+
+/** Lo que un lector de pantalla dice de una fila, además de su nombre. */
+const pista = async (name: string) =>
+  (await screen.findByRole('button', { name })).props.accessibilityHint as string;
 
 beforeEach(() => {
   (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen.clear();
@@ -151,6 +157,7 @@ beforeEach(() => {
   ];
   pendiente = null;
   mockSePuedePedir = true;
+  mockSeIdentifica = true;
   telefono = puertoDePrueba();
   sincronizacion = crearSincronizacionDePrueba({
     usuarioId: 'usuario-1',
@@ -229,8 +236,6 @@ describe('portada', () => {
 
   it('de un vistazo dice cómo está lo suyo', async () => {
     montar();
-    const pista = async (name: string) =>
-      (await screen.findByRole('button', { name })).props.accessibilityHint as string;
     expect(await pista('Papelera')).toBe('Vacía');
     expect(await pista('Suscripción')).toBe('Todo lo tuyo funciona sin pagar');
     expect(await pista(es.progreso.titulo)).toBeTruthy();
@@ -387,8 +392,6 @@ describe('configuración', () => {
     ajustes = { ...ajustes, max_spiritual_per_day: 1, auto_lock_seconds: 0 };
     montar();
     await pulsar('Configuración');
-    const pista = async (name: string) =>
-      (await screen.findByRole('button', { name })).props.accessibilityHint as string;
     expect(await pista('Avisos')).toBe('Uno al día y silencio de noche');
     expect(await pista('Bloqueo')).toBe('Apagado');
     expect(await pista('Copia y datos')).toBe('Copia cifrada encendida');
@@ -529,10 +532,15 @@ describe('configuración', () => {
   });
 
   it('en un teléfono sin nada con que identificarse, el interruptor no se queda encendido en falso', async () => {
-    ajustes = { ...ajustes, auto_lock_seconds: 0 };
+    // Con un plazo puesto, que es lo de partida: los ajustes dicen que se bloquea y no puede.
     mockSePuedePedir = false;
     montar();
-    await ir('Configuración', 'Bloqueo');
+    await pulsar('Configuración');
+    await waitFor(async () => expect(await pista('Bloqueo')).toBe('Apagado'));
+    await pulsar('Bloqueo');
+    expect(await screen.findByText(es.perfil.bloqueo.sinCodigo.titulo)).toBeTruthy();
+    // Un plazo que no va a cumplirse no se ofrece.
+    expect(screen.queryByRole('radio')).toBeNull();
     await cambiar('Rostro o huella', true);
 
     const fallo = es.perfil.errores.sinConQueIdentificarse;
@@ -566,7 +574,7 @@ describe('configuración', () => {
     expect((await interruptor('Rostro o huella')).props.value).toBe(true);
   });
 
-  it('apagarlo lo quita del todo, y se ve en las dos cosas', async () => {
+  it('apagarlo lo quita del todo, y encenderlo lo deja como estaba', async () => {
     montar();
     await ir('Configuración', 'Bloqueo');
     await cambiar('Rostro o huella', false);
@@ -575,6 +583,21 @@ describe('configuración', () => {
     expect(ajustes.biometric_lock_enabled).toBe(false);
     await elegida('No bloquear por inactividad');
     expect((await interruptor('Rostro o huella')).props.value).toBe(false);
+
+    await cambiar('Rostro o huella', true);
+    await elegida('1 minuto');
+    expect(ajustes.biometric_lock_enabled).toBe(true);
+  });
+
+  it('apagarlo pide identificarse, y sin eso se queda como está', async () => {
+    mockSeIdentifica = false;
+    montar();
+    await ir('Configuración', 'Bloqueo');
+    await cambiar('Rostro o huella', false);
+
+    expect(await screen.findByText(es.seguridad.noIdentificado)).toBeTruthy();
+    expect((await interruptor('Rostro o huella')).props.value).toBe(true);
+    expect(ajustes.auto_lock_seconds).toBe(60);
   });
 
   it('un plazo que ya no se ofrece se sigue viendo', async () => {

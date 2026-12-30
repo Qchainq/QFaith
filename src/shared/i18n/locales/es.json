@@ -1144,12 +1144,17 @@
         "nunca": "Nunca"
       },
       "esperaNota": "También cuenta el tiempo en segundo plano. Si cierras la app, te pedirá identificarte al volver.",
-      "sinEsperaNota": "No se bloqueará sola: quien tome tu teléfono con la app abierta podrá leer lo tuyo.",
+      "sinEsperaNota": "No se bloqueará sola, tampoco al volver a ella: quien tome tu teléfono con la app abierta podrá leer lo tuyo.",
       "cifrados": {
         "titulo": "Tus datos siguen cifrados",
         "texto": "Al bloquearse, la app olvida las claves. Solo hace falta volver a identificarte."
       },
-      "comoSeAbre": "Usa el rostro, la huella o el PIN de tu teléfono. Si no tiene ninguno, no se puede bloquear."
+      "comoSeAbre": "Usa el rostro, la huella o el código de tu teléfono.",
+      "apagarMotivo": "Confirma que eres tú para quitar el bloqueo",
+      "sinCodigo": {
+        "titulo": "Este teléfono no tiene código",
+        "texto": "Sin código, rostro ni huella no hay con qué bloquear la app. Cuando pongas uno en los ajustes del teléfono, se te pedirá al abrirla."
+      }
     },
     "dispositivosPantalla": {
       "titulo": "Dispositivos",

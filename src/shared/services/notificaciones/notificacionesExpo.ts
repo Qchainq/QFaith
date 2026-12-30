@@ -18,6 +18,7 @@
 // operativo junto con la notificación programada, así que vale la misma regla
 // que para un push: lo que se meta ahí queda fuera del alcance de QFaith.
 import * as Notificaciones from 'expo-notifications';
+import * as AlmacenSeguro from 'expo-secure-store';
 import { Image, Platform } from 'react-native';
 
 import { escena } from '@shared/theme/tokens';
@@ -57,13 +58,27 @@ const esLaMuestra = (datos: unknown): boolean =>
  * estrenado, antes de haber preguntado nada. Lo que de verdad importa es si
  * todavía se puede preguntar.
  */
-const comoPermiso = ({
-  status,
-  canAskAgain,
-}: Notificaciones.NotificationPermissionsStatus): Permiso => {
+const comoPermiso = (
+  { status, canAskAgain }: Notificaciones.NotificationPermissionsStatus,
+  yaSePregunto: boolean,
+): Permiso => {
   if (status === 'granted') return 'concedido';
-  return canAskAgain ? 'sinDecidir' : 'denegado';
+  if (!canAskAgain) return 'denegado';
+  return yaSePregunto ? 'aplazado' : 'sinDecidir';
 };
+
+/**
+ * Si ya se preguntó alguna vez, que Android no lo cuenta: tras el primer no contesta lo mismo
+ * que recién estrenado. iOS sí lo distingue, y ahí no se apunta: lo guardado sobrevive a
+ * desinstalar, y al volver a instalarla hay que preguntar otra vez.
+ */
+const PREGUNTADO = 'qfaith.avisos.preguntado';
+const seRecuerda = (): boolean => Platform.OS === 'android';
+
+async function yaSePregunto(): Promise<boolean> {
+  if (!seRecuerda()) return false;
+  return (await AlmacenSeguro.getItemAsync(PREGUNTADO).catch(() => null)) !== null;
+}
 
 /**
  * Los canales de Android, con nombre propio.
@@ -198,13 +213,16 @@ export function crearNotificacionesExpo(traducir: (clave: string) => string): Pu
 
   return {
     async permisoActual() {
-      return comoPermiso(await Notificaciones.getPermissionsAsync());
+      return comoPermiso(await Notificaciones.getPermissionsAsync(), await yaSePregunto());
     },
 
     async pedirPermiso() {
       // Android puede no enseñar el diálogo si no existe ningún canal.
       await prepararCanal('recordatorios');
-      return comoPermiso(await Notificaciones.requestPermissionsAsync());
+      const contestado = await Notificaciones.requestPermissionsAsync();
+      // Si no se puede apuntar, se volverá a ofrecer en Inicio. No es para dejar de avisar.
+      if (seRecuerda()) await AlmacenSeguro.setItemAsync(PREGUNTADO, '1').catch(() => undefined);
+      return comoPermiso(contestado, seRecuerda());
     },
 
     async programar(aviso: AvisoProgramable) {

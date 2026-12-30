@@ -8,13 +8,14 @@
 // Se abre al pulsar el botón, y no sola al aparecer. El rostro se reconoce tan deprisa que la
 // pantalla no llegaba a verse, y parecía que cualquiera podía entrar (decisión del propietario
 // del producto).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { AccessibilityInfo, AppState, View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
-import { Boton } from '@shared/components/Boton';
+import { ALTO_BOTON, Boton } from '@shared/components/Boton';
 import { Icono } from '@shared/components/Icono';
+import { useAtras } from '@shared/navigation/atras';
 import { useComoSeAbre } from '@shared/services/seguridad/useComoSeAbre';
 import { useIdentificarse } from '@shared/services/seguridad/useIdentificarse';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -41,8 +42,21 @@ export function PantallaDesbloqueo({ alDesbloquear, alCerrarSesion }: PropsPanta
   const como = useComoSeAbre();
   const [saliendo, setSaliendo] = useState(false);
 
+  useAtras(() => {
+    if (saliendo) setSaliendo(false);
+    return saliendo;
+  });
+  // Quien deja la aplicación con la pregunta puesta vuelve a la puerta, no a la pregunta.
+  useEffect(() => {
+    const suscripcion = AppState.addEventListener('change', (estado) => {
+      if (estado === 'background') setSaliendo(false);
+    });
+    return () => suscripcion.remove();
+  }, []);
+
   // Se pregunta, porque «Cerrar sesión» queda debajo de lo que se pulsa cada vez que se abre.
-  // Y «Cancelar» ocupa su sitio: tocar dos veces seguidas no la cierra.
+  // «Cancelar» sale en el sitio de «Abrir», y en el de «Cerrar sesión» no queda nada: ni tocar
+  // dos veces seguidas ni volver con el dedo adonde siempre la cierra.
   if (saliendo) {
     return (
       <SobreElPaisaje
@@ -52,6 +66,7 @@ export function PantallaDesbloqueo({ alDesbloquear, alCerrarSesion }: PropsPanta
       >
         <Boton etiqueta={t('seguridad.salirSi')} variante="cristal" onPress={alCerrarSesion} />
         <Boton color="dorado" etiqueta={t('comun.cancelar')} onPress={() => setSaliendo(false)} />
+        <View style={{ height: ALTO_BOTON }} />
       </SobreElPaisaje>
     );
   }
@@ -102,7 +117,11 @@ export function PantallaDesbloqueo({ alDesbloquear, alCerrarSesion }: PropsPanta
       <Boton
         etiqueta={t('perfil.cerrarSesion')}
         variante="cristal"
-        onPress={() => setSaliendo(true)}
+        onPress={() => {
+          setSaliendo(true);
+          // Cambia todo lo que hay delante, y quien no lo ve no se enteraría.
+          AccessibilityInfo.announceForAccessibility(t('perfil.cuenta.cerrarPregunta'));
+        }}
         deshabilitado={intentando}
       />
     </SobreElPaisaje>

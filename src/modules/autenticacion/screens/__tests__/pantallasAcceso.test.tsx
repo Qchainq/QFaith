@@ -402,6 +402,22 @@ describe('PantallaDesbloqueo', () => {
     jest.restoreAllMocks();
   });
 
+  it('irse con la pregunta de cerrar sesión puesta la quita', async () => {
+    let avisar: (estado: AppStateStatus) => void = () => undefined;
+    jest.mocked(AppState.addEventListener).mockImplementation((_tipo, oyente) => {
+      avisar = oyente;
+      return { remove: () => undefined };
+    });
+    renderizar(<PantallaDesbloqueo alDesbloquear={jest.fn()} alCerrarSesion={jest.fn()} />);
+    fireEvent.press(screen.getByRole('button', { name: perfil.cerrarSesion }));
+    expect(screen.getByText(perfil.cuenta.cerrarPregunta)).toBeTruthy();
+
+    act(() => avisar('background'));
+    expect(screen.queryByText(perfil.cuenta.cerrarPregunta)).toBeNull();
+    expect(screen.getByRole('button', { name: /^Abrir/ })).toBeTruthy();
+    jest.restoreAllMocks();
+  });
+
   it('mientras se abre no se puede cerrar sesión', async () => {
     // La apertura terminaría después y volvería a dejar dentro a quien acaba
     // de salir.

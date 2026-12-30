@@ -129,6 +129,9 @@ añadas una puerta trasera para "ayudarle".
   última vez que la contraseña se escribió en él (`guardarContrasenaEscrita`: la marca del
   servidor y el nonce del sobre). Si alguna ha cambiado, se pide. Se apuntan **solo** con la
   contraseña comprobada por el servidor y el sobre cerrado con ella ya subido.
+- **La puerta se abre al pulsar, no sola** (`PantallaDesbloqueo`), y quitar el bloqueo pide
+  identificarse (`BloqueoContenedor`). En un teléfono sin código no hay con qué pedir nada:
+  se dice, y ni el interruptor ni el resumen dan por puesto lo que no protege.
 - **Nada que abra la clave guardada se salta el bloqueo** (`porElBloqueo`): ni Google, ni
   volver después de «Olvidé mi contraseña». Se identifica antes de volver a cerrar el sobre;
   al revés, bastaría para abrirlo todo desde otro teléfono.

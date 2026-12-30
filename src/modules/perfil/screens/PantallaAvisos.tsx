@@ -85,7 +85,7 @@ export function PantallaAvisos({
             ) : null}
           </GrupoFilas>
 
-          {ajustes.notificaciones && permiso === 'sinDecidir' ? (
+          {ajustes.notificaciones && (permiso === 'sinDecidir' || permiso === 'aplazado') ? (
             <PermitirAvisos alPermitir={alPermitir} />
           ) : null}
           {ajustes.notificaciones && permiso === 'denegado' ? (
