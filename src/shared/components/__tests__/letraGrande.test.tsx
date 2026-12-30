@@ -1,11 +1,13 @@
 // Con la letra del teléfono grande nada se corta, se parte ni se tapa.
-import { screen } from '@testing-library/react-native';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import type { ReactTestInstance } from 'react-test-renderer';
 
 import { renderizar } from '@shared/testing/renderizar';
 import { tipografia } from '@shared/theme/tokens';
 
 import { Boton } from '../Boton';
+import { HojaInferior } from '../HojaInferior';
 import { PantallaBase } from '../PantallaBase';
 import { Pareja } from '../Pareja';
 import { letraMaximaDe, Texto, type NivelTexto } from '../Texto';
@@ -67,6 +69,70 @@ describe('dos botones que valen lo mismo', () => {
   it('y con la letra grande, uno debajo del otro', () => {
     conLetra(1.6);
     expect(direccion()).toBe('column');
+  });
+});
+
+describe('lo que flota y no cabe se desplaza por dentro', () => {
+  const nada = jest.fn();
+  const pantalla = (
+    <PantallaBase
+      titulo="Ayuda"
+      alVolver={nada}
+      sinGuardar
+      menu={[{ icono: 'papelera', etiqueta: 'Eliminar', alPulsar: nada }]}
+      pie={
+        <HojaInferior titulo="Hablar con alguien" alCerrar={nada}>
+          <Boton etiqueta="Escribir a alguien" onPress={nada} />
+        </HojaInferior>
+      }
+    />
+  );
+  /** De dentro afuera, cada caja en la que está. */
+  const cajas = (nodo: ReactTestInstance | null): ViewStyle[] =>
+    nodo === null
+      ? []
+      : [StyleSheet.flatten(nodo.props.style as ViewStyle) ?? {}, ...cajas(nodo.parent)];
+  const seDesplaza = (nodo: ReactTestInstance): boolean =>
+    screen
+      .UNSAFE_queryAllByType(ScrollView)
+      .some((una) => una.findAll((n) => n === nodo).length > 0);
+
+  beforeEach(() => {
+    conLetra(2, 320);
+    renderizar(pantalla);
+  });
+
+  it('en una hoja, todo menos el título y «Cerrar»', () => {
+    expect(seDesplaza(screen.getByText('Escribir a alguien'))).toBe(true);
+    expect(seDesplaza(screen.getByText('Hablar con alguien'))).toBe(false);
+    expect(seDesplaza(screen.getByRole('button', { name: 'Cerrar' }))).toBe(false);
+  });
+
+  it('y antes de encogerse ella, cede la cabecera de la pantalla', () => {
+    const cabecera = cajas(screen.getByText('Ayuda'));
+    expect(cabecera).toContainEqual(expect.objectContaining({ flexShrink: 1, overflow: 'hidden' }));
+    // Hasta dejar solo lo que hay detrás de la hora (47) y un respiro.
+    expect(cabecera).toContainEqual(expect.objectContaining({ flex: 1, minHeight: 47 + 7 }));
+    // Y luego la hoja, que nunca pasa de ahí: también lo que la contiene se encoge.
+    const hoja = cajas(screen.getByText('Hablar con alguien'));
+    expect(hoja.filter(({ flexShrink }) => flexShrink === 1).length).toBeGreaterThan(1);
+  });
+
+  it('el menú de la cabecera, entero, y sin pasar por detrás de la barra', () => {
+    fireEvent.press(screen.getByRole('button', { name: 'Más opciones' }));
+    const opcion = screen.getByText('Eliminar');
+    expect(seDesplaza(opcion)).toBe(true);
+    const caja = cajas(opcion).find(({ maxHeight }) => maxHeight !== undefined);
+    // Lo de abajo: la franja del sistema (34) y un respiro.
+    expect(Number(caja?.top) + Number(caja?.maxHeight)).toBe(844 - 34 - 8);
+  });
+
+  it('en la pregunta de antes de salir, todo menos la pregunta', () => {
+    fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    expect(seDesplaza(screen.getByText('¿Salir sin guardar?'))).toBe(false);
+    for (const name of ['Seguir editando', 'Salir sin guardar']) {
+      expect(seDesplaza(screen.getByRole('button', { name }))).toBe(true);
+    }
   });
 });
 

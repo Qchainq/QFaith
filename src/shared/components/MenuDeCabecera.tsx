@@ -4,10 +4,11 @@
 // Va dentro de la pantalla y no en una ventana del sistema: una ventana se quedaría por
 // encima del bloqueo.
 import { Fragment } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
+import { SiNoCabe } from '@shared/components/SiNoCabe';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
@@ -26,11 +27,20 @@ export interface PropsMenuDeCabecera {
   readonly alCerrar: () => void;
   /** Donde acaban los botones de la cabecera. */
   readonly arriba: number;
+  /** Lo que tapan la barra de pestañas y la franja del sistema. */
+  readonly abajo: number;
   readonly lateral: number;
 }
 
-export function MenuDeCabecera({ acciones, alCerrar, arriba, lateral }: PropsMenuDeCabecera) {
+export function MenuDeCabecera({
+  acciones,
+  alCerrar,
+  arriba,
+  abajo,
+  lateral,
+}: PropsMenuDeCabecera) {
   const { colores, espaciado, radios } = useTema();
+  const { height } = useWindowDimensions();
   return (
     <View
       accessibilityViewIsModal
@@ -48,6 +58,7 @@ export function MenuDeCabecera({ acciones, alCerrar, arriba, lateral }: PropsMen
           position: 'absolute',
           top: arriba,
           right: lateral,
+          maxHeight: height - arriba - abajo,
           minWidth: 220,
           maxWidth: 320,
           paddingHorizontal: espaciado.md,
@@ -57,41 +68,43 @@ export function MenuDeCabecera({ acciones, alCerrar, arriba, lateral }: PropsMen
           boxShadow: colores.sombraFlotante,
         }}
       >
-        {acciones.map(({ icono, etiqueta, alPulsar, destructivo = false }, i) => (
-          <Fragment key={etiqueta}>
-            {i === 0 ? null : (
-              <View
-                style={{ height: StyleSheet.hairlineWidth, backgroundColor: colores.separador }}
-              />
-            )}
-            <Pulsable
-              onPress={() => {
-                alCerrar();
-                alPulsar();
-              }}
-              accessibilityLabel={etiqueta}
-              estiloInterior={{
-                minHeight: AREA_TACTIL_MINIMA + espaciado.xs,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: espaciado.sm + espaciado.xs,
-              }}
-            >
-              <Icono
-                nombre={icono}
-                color={destructivo ? colores.error : colores.textoPrincipal}
-                tamano={19}
-              />
-              <Texto
-                nivel="boton"
-                tono={destructivo ? 'error' : 'principal'}
-                style={{ flexShrink: 1 }}
+        <SiNoCabe arriba={espaciado.xs} lados={espaciado.md} abajo={espaciado.xs} radio={radios.lg}>
+          {acciones.map(({ icono, etiqueta, alPulsar, destructivo = false }, i) => (
+            <Fragment key={etiqueta}>
+              {i === 0 ? null : (
+                <View
+                  style={{ height: StyleSheet.hairlineWidth, backgroundColor: colores.separador }}
+                />
+              )}
+              <Pulsable
+                onPress={() => {
+                  alCerrar();
+                  alPulsar();
+                }}
+                accessibilityLabel={etiqueta}
+                estiloInterior={{
+                  minHeight: AREA_TACTIL_MINIMA + espaciado.xs,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: espaciado.sm + espaciado.xs,
+                }}
               >
-                {etiqueta}
-              </Texto>
-            </Pulsable>
-          </Fragment>
-        ))}
+                <Icono
+                  nombre={icono}
+                  color={destructivo ? colores.error : colores.textoPrincipal}
+                  tamano={19}
+                />
+                <Texto
+                  nivel="boton"
+                  tono={destructivo ? 'error' : 'principal'}
+                  style={{ flexShrink: 1 }}
+                >
+                  {etiqueta}
+                </Texto>
+              </Pulsable>
+            </Fragment>
+          ))}
+        </SiNoCabe>
       </View>
     </View>
   );

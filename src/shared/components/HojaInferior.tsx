@@ -1,13 +1,15 @@
 // Una hoja que sube desde abajo para hacer algo con lo que se está mirando, sin taparlo.
 //
 // Va en el `pie` de la pantalla y no por encima: lo que se lee se queda con el sitio que
-// sobra, y se puede seguir desplazando.
+// sobra, y se puede seguir desplazando. Si no cabe entera, se desplaza ella por dentro, y
+// el título y «Cerrar» se quedan a la vista.
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PanResponder, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BotonesDeCabecera } from '@shared/components/BotonesDeCabecera';
+import { SiNoCabe } from '@shared/components/SiNoCabe';
 import { Texto } from '@shared/components/Texto';
 import { useAtras } from '@shared/navigation/atras';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -44,16 +46,20 @@ export function HojaInferior({ titulo, alCerrar, children }: PropsHojaInferior) 
     }),
   );
 
+  // Llega casi hasta el borde: la franja del sistema queda dentro de ella.
+  const debajo = Math.max(espaciado.md, bottom);
+  const separacion = espaciado.md - 2;
+
   return (
     <View
       onAccessibilityEscape={alCerrar}
       style={{
+        flexShrink: 1,
         marginHorizontal: -SOBRESALE,
-        // Llega casi hasta el borde: la franja del sistema queda dentro de ella.
         marginBottom: -bottom,
         paddingHorizontal: espaciado.md,
-        paddingBottom: Math.max(espaciado.md, bottom),
-        gap: espaciado.md - 2,
+        paddingBottom: debajo,
+        gap: separacion,
         borderRadius: radios.xl,
         backgroundColor: colores.fondoElevado,
         boxShadow: colores.sombraFlotante,
@@ -92,7 +98,15 @@ export function HojaInferior({ titulo, alCerrar, children }: PropsHojaInferior) 
           </View>
         </View>
       </View>
-      {children}
+      <SiNoCabe
+        separacion={separacion}
+        arriba={separacion}
+        lados={espaciado.md}
+        abajo={debajo}
+        radio={radios.xl}
+      >
+        {children}
+      </SiNoCabe>
     </View>
   );
 }

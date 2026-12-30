@@ -195,7 +195,14 @@ export function PantallaBase({
       ? aLaVista
       : [
           ...aLaVista,
-          { icono: 'mas', etiqueta: t('comun.masOpciones'), alPulsar: () => setConMenu(true) },
+          {
+            icono: 'mas',
+            etiqueta: t('comun.masOpciones'),
+            alPulsar: () => {
+              Keyboard.dismiss();
+              setConMenu(true);
+            },
+          },
         ];
 
   // Lo que se iba a hacer al salir, mientras se pregunta.
@@ -255,6 +262,7 @@ export function PantallaBase({
       ? margenes.bottom
       : barra + separacionDeLaBarra(margenes.bottom);
   const libreAbajo = ocupadoAbajo + espaciado.sm;
+  const bajoLosBotones = margenes.top + AIRE_ARRIBA + AREA_TACTIL_MINIMA + espaciado.sm;
 
   // Mientras se carga no hay nada que desplazar, y la cabecera se queda en su sitio.
   const conLoDemas = (dibujo !== undefined || propia !== undefined) && children !== undefined;
@@ -450,68 +458,101 @@ export function PantallaBase({
         accessibilityElementsHidden={tapada}
         importantForAccessibility={tapada ? 'no-hide-descendants' : 'auto'}
       >
-        <ContextoHuecos.Provider value={huecos}>
-          {conLoDemas ? null : cabecera}
+        <View
+          style={[
+            styles.contenedor,
+            // Con la letra grande la cabecera puede llevarse media pantalla. Si por eso no cabe
+            // lo de abajo, que es lo que se está usando, cede ella y se queda a medias. Donde se
+            // va con lo demás, sus botones se quedan: tampoco se tapan.
+            pie === undefined
+              ? null
+              : {
+                  minHeight: conLoDemas
+                    ? bajoLosBotones
+                    : Math.max(margenes.top + AIRE_ARRIBA, espaciado.ml),
+                },
+          ]}
+        >
+          {conLoDemas ? null : (
+            <View
+              style={[
+                styles.fija,
+                pie === undefined
+                  ? null
+                  : {
+                      flexShrink: 1,
+                      overflow: 'hidden',
+                      // Hasta lo que se desplaza: cortada en su borde, perdería las sombras.
+                      paddingBottom: espaciado.ml,
+                      marginBottom: -espaciado.ml,
+                    },
+              ]}
+            >
+              <ContextoHuecos.Provider value={huecos}>{cabecera}</ContextoHuecos.Provider>
+            </View>
+          )}
           {fallo === null || conLoDemas ? null : (
             <View style={{ paddingTop: espaciado.md, paddingHorizontal: lateral, zIndex: 1 }}>
               <Aviso clase="error" texto={t(fallo)} />
             </View>
           )}
-        </ContextoHuecos.Provider>
 
-        <View
-          style={[
-            styles.cuerpo,
-            {
-              marginTop: conLoDemas ? 0 : espaciado.ml,
-              paddingHorizontal: lateral,
-              paddingBottom: reservado,
-            },
-          ]}
-        >
-          <ContextoHuecos.Provider value={conCabecera}>
-            <ProveedorSalida value={salir}>
-              {children ??
-                (mensajeCargando === undefined ? null : (
-                  <View style={styles.cargando}>
-                    <Cargando mensaje={mensajeCargando} />
-                  </View>
-                ))}
-            </ProveedorSalida>
-          </ContextoHuecos.Provider>
-          {deColor ? null : (
-            // Sin color que lo tape, lo que sube se desvanece en vez de cortarse en seco.
-            <LinearGradient
-              colors={[fondo, `${fondo}00`]}
-              style={{
-                position: 'absolute',
-                top: -espaciado.ml,
-                height: espaciado.ml - 4,
-                left: 0,
-                right: 0,
-                pointerEvents: 'none',
-              }}
-            />
-          )}
-          {pie === undefined ? null : (
-            // Lo mismo por abajo: lo que se lee no se corta a media línea.
-            <LinearGradient
-              colors={[`${fondo}00`, fondo]}
-              style={{
-                position: 'absolute',
-                bottom: 0,
-                height: espaciado.ml,
-                left: 0,
-                right: 0,
-                pointerEvents: 'none',
-              }}
-            />
-          )}
+          <View
+            style={[
+              styles.cuerpo,
+              {
+                marginTop: conLoDemas ? 0 : espaciado.ml,
+                paddingHorizontal: lateral,
+                paddingBottom: reservado,
+              },
+            ]}
+          >
+            <ContextoHuecos.Provider value={conCabecera}>
+              <ProveedorSalida value={salir}>
+                {children ??
+                  (mensajeCargando === undefined ? null : (
+                    <View style={styles.cargando}>
+                      <Cargando mensaje={mensajeCargando} />
+                    </View>
+                  ))}
+              </ProveedorSalida>
+            </ContextoHuecos.Provider>
+            {deColor ? null : (
+              // Sin color que lo tape, lo que sube se desvanece en vez de cortarse en seco.
+              <LinearGradient
+                colors={[fondo, `${fondo}00`]}
+                style={{
+                  position: 'absolute',
+                  top: -espaciado.ml,
+                  height: espaciado.ml - 4,
+                  left: 0,
+                  right: 0,
+                  pointerEvents: 'none',
+                }}
+              />
+            )}
+            {pie === undefined ? null : (
+              // Lo mismo por abajo: lo que se lee no se corta a media línea.
+              <LinearGradient
+                colors={[`${fondo}00`, fondo]}
+                style={{
+                  position: 'absolute',
+                  bottom: 0,
+                  height: espaciado.ml,
+                  left: 0,
+                  right: 0,
+                  pointerEvents: 'none',
+                }}
+              />
+            )}
+          </View>
         </View>
 
         {pie === undefined ? null : (
           <View
             style={{
+              // Una hoja que aun así no quepa se encoge, y se desplaza por dentro.
+              flexShrink: 1,
               gap: espaciado.sm + espaciado.xs,
               paddingTop: espaciado.sm,
               paddingHorizontal: lateral,
@@ -576,7 +617,8 @@ export function PantallaBase({
         <MenuDeCabecera
           acciones={menu}
           alCerrar={() => setConMenu(false)}
-          arriba={margenes.top + AIRE_ARRIBA + AREA_TACTIL_MINIMA + espaciado.sm}
+          arriba={bajoLosBotones}
+          abajo={libreAbajo}
           lateral={lateral}
         />
       ) : null}
@@ -588,6 +630,7 @@ export function PantallaBase({
             alDescartar?.();
             dejar(pendiente);
           }}
+          arriba={margenes.top + AIRE_ARRIBA}
           abajo={ocupadoAbajo}
           lateral={lateral}
         />
@@ -598,6 +641,8 @@ export function PantallaBase({
 
 const styles = StyleSheet.create({
   contenedor: { flex: 1 },
+  // Por encima de lo que se desplaza.
+  fija: { zIndex: 1, pointerEvents: 'box-none' },
   fila: { flexDirection: 'row', alignItems: 'center', pointerEvents: 'box-none' },
   // Aunque no haya flecha, los de la derecha se quedan en su esquina.
   alFinal: { marginLeft: 'auto', flexShrink: 1, flexDirection: 'row', alignItems: 'center' },
