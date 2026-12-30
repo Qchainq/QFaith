@@ -1,8 +1,8 @@
 # Compilar Agenda de Líder y probarla en un teléfono
 
-La aplicación compila para Android y se ha usado en un teléfono simulado, pero nunca
-ha corrido en uno de verdad ni contra el Supabase real. La versión de iPhone no se ha
-compilado todavía. Esta guía explica cómo compilarla y qué mirar primero.
+La aplicación compila para Android y se ha usado en un teléfono simulado, y en un iPhone de
+verdad se ha instalado y se abre. En un Android de verdad no ha corrido todavía. Esta guía
+explica cómo compilarla y qué mirar primero.
 
 > **Usa solo datos inventados** mientras pruebas: un correo de pruebas y textos de
 > mentira. Nada de oraciones ni de diarios reales, ni tuyos.

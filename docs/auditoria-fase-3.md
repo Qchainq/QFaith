@@ -305,14 +305,19 @@ probarlo en un teléfono.**
 
 ## 22. Supera las pruebas internas — **Parcial**
 
-Hecho: más de 5900 pruebas automatizadas y mutación aplicada a cada decisión de
+Hecho: más de 6200 pruebas automatizadas y mutación aplicada a cada decisión de
 seguridad y privacidad, con cada superviviente investigado.
 
 La aplicación compila para Android y se ha usado en un teléfono simulado (Android
 11), con todo de verdad menos el servidor: crear la cuenta, escribir en el diario,
 una petición y un hábito, cerrarla a la fuerza, apagar el teléfono y volver. Todo
 seguía ahí, y nada de lo escrito quedó legible en el almacenamiento ni en el
-registro del sistema. El recordatorio llegó a su hora sin decir de qué era.
+registro del sistema. El recordatorio llegó a su hora sin decir de qué era. En
+diciembre se repitió con lo nuevo: una reunión escrita como una frase, con su punto
+por tratar, y una nota de voz grabada, guardada y escuchada. Cerrarla a la fuerza e
+instalar encima una versión nueva no perdió nada.
+
+En un iPhone de verdad se ha instalado y se abre; falta contar cómo va lo demás.
 
 **Falta** prueba interna con personas usando la aplicación en teléfonos. Cómo
 compilarla y qué mirar primero está en [`compilar-y-probar.md`](compilar-y-probar.md).
@@ -379,6 +384,9 @@ arreglarlo y tiene su prueba. Lo que más importaba:
   suya. Y muchas frases corrientes se apuntaban en otro día o a otra hora sin avisar.
 - **Asistente.** Lo escrito en una crisis salía hacia el proveedor con el mensaje siguiente, y
   la marca de crisis se guardaba sin cifrar. Ninguna de las dos cosas pasa ya.
+- **Escribir largo.** En el teléfono, un campo de varias líneas no crecía: una entrada larga
+  del diario se leía por una ventana de seis líneas y de un título de dos solo se veía la
+  última. En el navegador, donde se hacían las capturas, no se notaba.
 - **Iglesia.** Con las plazas contadas podían entrar más personas de las que caben.
 
 ## Lo que además falta y no está en los 25
