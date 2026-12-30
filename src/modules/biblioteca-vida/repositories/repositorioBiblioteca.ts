@@ -5,7 +5,8 @@
 // lugar de crear otra: el esquema tiene una restricción única por
 // (usuario, tipo de origen, origen) y dos dispositivos chocarían con ella.
 import type { AlmacenLocal, Metadatos, RegistroLocal } from '@shared/database/tipos';
-import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
+import { cifrarConservando, sobreQueSeCorrige } from '@shared/services/contenido/conservar';
+import { descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
@@ -125,13 +126,13 @@ export function crearRepositorioBiblioteca(dependencias: DependenciasRepositorio
     readonly ocurridoEn: string | null;
     readonly esFavorito?: boolean;
   }): Promise<ElementoBiblioteca> {
-    const contenido = esquemaContenidoElemento.parse(parametros.contenido);
-
     const registro = await motor.registrarCambioLocal({
       id: parametros.id,
       tipoEntidad: TIPO_ELEMENTO,
-      sobre: cifrar({
-        contenido: JSON.stringify(contenido),
+      sobre: cifrarConservando({
+        esquema: esquemaContenidoElemento,
+        contenido: parametros.contenido,
+        habia: await sobreQueSeCorrige(almacen, TIPO_ELEMENTO, parametros.id),
         clave: dependencias.claveBiblioteca(),
         claveHash: dependencias.claveHash(),
         vinculo: vinculo(parametros.id),

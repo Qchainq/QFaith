@@ -494,6 +494,14 @@ describe('lo que llega de otra versión de la aplicación', () => {
     // Feo pero honesto: la marca sigue estando.
     expect(delCapitulo[0]?.estilo).toBe('subrayado');
     expect(await almacen.listar(TIPO_SUBRAYADO)).toHaveLength(1);
+
+    // Escribir algo en él no le cambia el color en el otro teléfono.
+    await repositorio.subrayar(salmo({ estilo: 'subrayado', nota: NOTA }));
+
+    expect(await almacen.listar(TIPO_SUBRAYADO)).toMatchObject([
+      { id, metadatos: { highlight_style: 'morado' } },
+    ]);
+    expect((await repositorio.subrayado(id))?.nota).toBe(NOTA);
   });
 });
 

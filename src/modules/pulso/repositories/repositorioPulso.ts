@@ -11,13 +11,13 @@
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { cifrarConservando, sobreQueSeCorrige } from '@shared/services/contenido/conservar';
 import {
   abrirTextoOpcional,
   sobreQueConserva,
   type TextoOpcional,
 } from '@shared/services/contenido/textoOpcional';
 import { generarUuidDesde } from '@shared/services/crypto/aleatoriedad';
-import { cifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
@@ -88,6 +88,15 @@ export function crearRepositorioPulso(dependencias: DependenciasRepositorioPulso
     };
   }
 
+  /**
+   * Si hay una nota que no se ha podido enseñar: no se abre, o va con un estado que esta
+   * versión no conoce y el día parecía sin contestar.
+   */
+  function noSeEnseno(registro: RegistroLocal): boolean {
+    const { texto, ilegible } = notaDe(registro);
+    return ilegible || (texto !== '' && aPulso(registro) === null);
+  }
+
   async function listar(): Promise<readonly Pulso[]> {
     const registros = await almacen.listar(TIPO_PULSO);
     return registros
@@ -114,18 +123,21 @@ export function crearRepositorioPulso(dependencias: DependenciasRepositorioPulso
       });
     }
     const previo = await obtenerVigente(almacen, TIPO_PULSO, id);
+    const habia = await sobreQueSeCorrige(almacen, TIPO_PULSO, id, borrador.marca);
 
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: TIPO_PULSO,
       sobre: sobreQueConserva({
-        previo: previo === null ? null : { sobre: previo.sobre, ...notaDe(previo) },
+        previo: previo === null ? null : { sobre: previo.sobre, ilegible: noSeEnseno(previo) },
         texto: nota,
         cifrar: () =>
-          cifrar({
+          cifrarConservando({
+            esquema: esquemaContenidoPulso,
             // Sin nota se cifra una nota vacía en lugar de omitir el sobre: así
             // el motor trata todas las filas igual y no hay dos formas de leerlas.
-            contenido: JSON.stringify(contenido.data),
+            contenido: contenido.data,
+            habia,
             clave: dependencias.clavePulso(),
             claveHash: dependencias.claveHash(),
             vinculo: vinculo(id),

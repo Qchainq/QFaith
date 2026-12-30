@@ -10,6 +10,11 @@
 import { retirarAdjuntosDe } from '@modules/archivos/use-cases/adjuntosDe';
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
+import {
+  cifrarConservando,
+  conservando,
+  sobreQueSeCorrige,
+} from '@shared/services/contenido/conservar';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
@@ -141,6 +146,17 @@ export function crearRepositorioOracion(dependencias: DependenciasRepositorioOra
     };
   }
 
+  /** Un estado o una categoría que esta versión no conoce no se cambian por otros. */
+  const conservandoLoDemas = (
+    previo: RegistroLocal | null,
+    leida: Peticion | null,
+    nuevos: ReturnType<typeof metadatosDe>,
+  ): ReturnType<typeof metadatosDe> => ({
+    ...conservando(previo?.metadatos, leida && metadatosDe(leida), nuevos),
+    // Una versión anterior sí se lo decía al servidor. Este no se conserva.
+    next_reminder_at: null,
+  });
+
   async function listar(): Promise<LecturaPeticiones> {
     const registros = await almacen.listar(TIPO_PETICION);
     const peticiones: Peticion[] = [];
@@ -181,38 +197,41 @@ export function crearRepositorioOracion(dependencias: DependenciasRepositorioOra
 
   async function guardar(borrador: BorradorPeticion): Promise<Peticion> {
     const id = borrador.id ?? generarUuid();
-    const existente = borrador.id === undefined ? null : await obtener(borrador.id);
+    const previo = await obtenerVigente(almacen, TIPO_PETICION, id);
+    const existente = previo === null ? null : aPeticion(previo);
 
     // `null` es que se ha quitado. Lo que no se dice se queda como estaba.
     const aviso = borrador.aviso === undefined ? (existente?.aviso ?? null) : borrador.aviso;
-    const contenido = esquemaContenidoPeticion.parse({
-      titulo: borrador.titulo,
-      detalle: borrador.detalle,
-      personas: borrador.personas,
+    const nuevos = metadatosDe({
+      // Editar el texto no cambia el estado: para eso están `responder` y
+      // `archivar`, que son decisiones distintas.
+      estado: existente?.estado ?? 'active',
+      // Aquí `null` es «sin categoría».
+      categoria:
+        borrador.categoria === undefined ? (existente?.categoria ?? null) : borrador.categoria,
       aviso,
-      pasajes: borrador.pasajes ?? existente?.pasajes,
+      respondidaEn: existente?.respondidaEn ?? null,
+      archivadaEn: existente?.archivadaEn ?? null,
     });
 
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: TIPO_PETICION,
-      sobre: cifrar({
-        contenido: JSON.stringify(contenido),
+      sobre: cifrarConservando({
+        esquema: esquemaContenidoPeticion,
+        contenido: {
+          titulo: borrador.titulo,
+          detalle: borrador.detalle,
+          personas: [...borrador.personas],
+          aviso,
+          pasajes: [...(borrador.pasajes ?? existente?.pasajes ?? [])],
+        },
+        habia: await sobreQueSeCorrige(almacen, TIPO_PETICION, id, borrador.marca),
         clave: dependencias.claveOracion(),
         claveHash: dependencias.claveHash(),
         vinculo: vinculo(TIPO_PETICION, id),
       }),
-      metadatos: metadatosDe({
-        // Editar el texto no cambia el estado: para eso están `responder` y
-        // `archivar`, que son decisiones distintas.
-        estado: existente?.estado ?? 'active',
-        // Aquí `null` es «sin categoría».
-        categoria:
-          borrador.categoria === undefined ? (existente?.categoria ?? null) : borrador.categoria,
-        aviso,
-        respondidaEn: existente?.respondidaEn ?? null,
-        archivadaEn: existente?.archivadaEn ?? null,
-      }),
+      metadatos: conservandoLoDemas(previo, existente, nuevos),
       marca: borrador.marca,
     });
 
@@ -238,13 +257,17 @@ export function crearRepositorioOracion(dependencias: DependenciasRepositorioOra
       // El sobre no se vuelve a cifrar: el texto no ha cambiado y volver a
       // hacerlo generaría un criptograma nuevo sin motivo.
       sobre: registro.sobre,
-      metadatos: metadatosDe({
-        estado,
-        categoria: actual.categoria,
-        aviso: actual.aviso,
-        respondidaEn: estado === 'answered' ? (actual.respondidaEn ?? instante) : null,
-        archivadaEn: estado === 'archived' ? (actual.archivadaEn ?? instante) : null,
-      }),
+      metadatos: conservandoLoDemas(
+        registro,
+        actual,
+        metadatosDe({
+          estado,
+          categoria: actual.categoria,
+          aviso: actual.aviso,
+          respondidaEn: estado === 'answered' ? (actual.respondidaEn ?? instante) : null,
+          archivadaEn: estado === 'archived' ? (actual.archivadaEn ?? instante) : null,
+        }),
+      ),
     });
 
     return aPeticion(actualizado);

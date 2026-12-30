@@ -5,10 +5,15 @@
 // repositorio de Iglesia. Que estén separados no es casualidad — es lo que
 // hace imposible que una nota acabe compartiendo política con un sermón.
 import { retirarAdjuntosDe } from '@modules/archivos/use-cases/adjuntosDe';
-import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
+import type { AlmacenLocal, Metadatos, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
+import {
+  cifrarConservando,
+  conservando,
+  sobreQueSeCorrige,
+} from '@shared/services/contenido/conservar';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
-import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
+import { descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
@@ -64,13 +69,11 @@ export function crearRepositorioSermones(dependencias: DependenciasRepositorioSe
     }
   }
 
-  const sobreDe = (contenido: unknown, tipoEntidad: string, id: string) =>
-    cifrar({
-      contenido: JSON.stringify(contenido),
-      clave: dependencias.claveSermon(),
-      claveHash: dependencias.claveHash(),
-      vinculo: vinculo(tipoEntidad, id),
-    });
+  const cifradoCon = (tipoEntidad: string, id: string) => ({
+    clave: dependencias.claveSermon(),
+    claveHash: dependencias.claveHash(),
+    vinculo: vinculo(tipoEntidad, id),
+  });
 
   function aNota(registro: RegistroLocal): NotaSermon | null {
     const contenido = esquemaContenidoNota.safeParse(abrir(registro));
@@ -124,17 +127,20 @@ export function crearRepositorioSermones(dependencias: DependenciasRepositorioSe
     const id = borrador.id ?? generarUuid();
     const existente = borrador.id === undefined ? null : await obtenerNota(borrador.id);
 
-    const contenido = esquemaContenidoNota.parse({
-      titulo: borrador.titulo,
-      texto: borrador.texto,
-      destacados: borrador.destacados,
-      pasajes: borrador.pasajes,
-    });
-
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: TIPO_NOTA,
-      sobre: sobreDe(contenido, TIPO_NOTA, id),
+      sobre: cifrarConservando({
+        esquema: esquemaContenidoNota,
+        contenido: {
+          titulo: borrador.titulo,
+          texto: borrador.texto,
+          destacados: [...borrador.destacados],
+          pasajes: [...borrador.pasajes],
+        },
+        habia: await sobreQueSeCorrige(almacen, TIPO_NOTA, id, borrador.marca),
+        ...cifradoCon(TIPO_NOTA, id),
+      }),
       metadatos: {
         // El sermón de origen no se pierde al editar el texto.
         sermon_id: borrador.sermonId ?? existente?.sermonId ?? null,
@@ -173,30 +179,42 @@ export function crearRepositorioSermones(dependencias: DependenciasRepositorioSe
       .filter((accion) => accion !== null);
   }
 
+  const metadatosDeAccion = (accion: Omit<AccionSermon, 'id' | 'texto'>): Metadatos => ({
+    sermon_note_id: accion.notaId,
+    due_date: accion.fechaLimite,
+    completed_at: accion.completadaEn,
+    reminder_enabled: accion.aviso !== null,
+  });
+
   async function guardarAccion(borrador: BorradorAccion): Promise<AccionSermon> {
     const id = borrador.id ?? generarUuid();
-    const existente = borrador.id === undefined ? null : await obtenerAccion(borrador.id);
+    const previo = await obtenerVigente(almacen, TIPO_ACCION, id);
+    const existente = previo === null ? null : aAccion(previo);
     // `null` es que se ha quitado. Lo que no se dice se queda como estaba.
     const aviso = borrador.aviso === undefined ? (existente?.aviso ?? null) : borrador.aviso;
+
+    const nuevos = metadatosDeAccion({
+      notaId: borrador.notaId ?? existente?.notaId ?? null,
+      fechaLimite:
+        borrador.fechaLimite === undefined
+          ? (existente?.fechaLimite ?? null)
+          : borrador.fechaLimite,
+      // Editar el texto no marca ni desmarca: para eso está `alternarHecha`.
+      completadaEn: existente?.completadaEn ?? null,
+      aviso,
+    });
 
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: TIPO_ACCION,
-      sobre: sobreDe(
-        esquemaContenidoAccion.parse({ texto: borrador.texto, aviso }),
-        TIPO_ACCION,
-        id,
-      ),
-      metadatos: {
-        sermon_note_id: borrador.notaId ?? existente?.notaId ?? null,
-        due_date:
-          borrador.fechaLimite === undefined
-            ? (existente?.fechaLimite ?? null)
-            : borrador.fechaLimite,
-        // Editar el texto no marca ni desmarca: para eso está `alternarHecha`.
-        completed_at: existente?.completadaEn ?? null,
-        reminder_enabled: aviso !== null,
-      },
+      sobre: cifrarConservando({
+        esquema: esquemaContenidoAccion,
+        contenido: { texto: borrador.texto, aviso },
+        habia: await sobreQueSeCorrige(almacen, TIPO_ACCION, id, borrador.marca),
+        ...cifradoCon(TIPO_ACCION, id),
+      }),
+      // Un recordatorio que esta versión no entiende sigue encendido.
+      metadatos: conservando(previo?.metadatos, existente && metadatosDeAccion(existente), nuevos),
       marca: borrador.marca,
     });
 
@@ -216,10 +234,8 @@ export function crearRepositorioSermones(dependencias: DependenciasRepositorioSe
       tipoEntidad: TIPO_ACCION,
       sobre: registro.sobre,
       metadatos: {
-        sermon_note_id: actual.notaId,
-        due_date: actual.fechaLimite,
+        ...registro.metadatos,
         completed_at: actual.completadaEn === null ? ahora : null,
-        reminder_enabled: actual.aviso !== null,
       },
     });
 

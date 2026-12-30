@@ -16,6 +16,7 @@
 // versículo, y quien cambia de traducción no espera encontrarse la Biblia en blanco.
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
+import { cifrarConservando } from '@shared/services/contenido/conservar';
 import {
   abrirTextoOpcional,
   sobreQueConserva,
@@ -252,14 +253,17 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
         previo: previo === null ? null : { sobre: previo.sobre, ...notaDe(previo) },
         texto: nota,
         cifrar: () =>
-          cifrar({
-            contenido: JSON.stringify(esquemaContenidoSubrayado.parse({ nota })),
+          cifrarConservando({
+            esquema: esquemaContenidoSubrayado,
+            contenido: { nota },
+            habia: previo?.sobre ?? null,
             clave: dependencias.claveNotas(),
             claveHash: dependencias.claveHash(),
             vinculo: vinculo(TIPO_SUBRAYADO, id),
           }),
       }),
-      metadatos: {
+      // Si ya estaba es el mismo, y su color puede ser uno que esta versión no conoce.
+      metadatos: previo?.metadatos ?? {
         translation_id: borrador.traduccionId,
         book_code: borrador.libro,
         chapter_number: borrador.capitulo,

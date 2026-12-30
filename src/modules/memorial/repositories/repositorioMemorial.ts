@@ -7,8 +7,9 @@
 import { retirarAdjuntosDe } from '@modules/archivos/use-cases/adjuntosDe';
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
+import { cifrarConservando, sobreQueSeCorrige } from '@shared/services/contenido/conservar';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
-import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
+import { descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
@@ -104,17 +105,17 @@ export function crearRepositorioMemorial(dependencias: DependenciasRepositorioMe
     const id = borrador.id ?? generarUuid();
     const existente = borrador.id === undefined ? null : await obtener(borrador.id);
 
-    const contenido = esquemaContenidoMemorial.parse({
-      titulo: borrador.titulo,
-      relato: borrador.relato,
-      personas: borrador.personas,
-    });
-
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: TIPO_MEMORIAL,
-      sobre: cifrar({
-        contenido: JSON.stringify(contenido),
+      sobre: cifrarConservando({
+        esquema: esquemaContenidoMemorial,
+        contenido: {
+          titulo: borrador.titulo,
+          relato: borrador.relato,
+          personas: [...borrador.personas],
+        },
+        habia: await sobreQueSeCorrige(almacen, TIPO_MEMORIAL, id, borrador.marca),
         clave: dependencias.claveMemorial(),
         claveHash: dependencias.claveHash(),
         vinculo: vinculo(id),
@@ -151,11 +152,7 @@ export function crearRepositorioMemorial(dependencias: DependenciasRepositorioMe
       // El sobre se reutiliza: el texto no ha cambiado y volver a cifrarlo
       // generaría un criptograma nuevo sin motivo.
       sobre: registro.sobre,
-      metadatos: {
-        prayer_id: actual.peticionId,
-        occurred_on: actual.ocurrioEl,
-        is_favorite: !actual.favorito,
-      },
+      metadatos: { ...registro.metadatos, is_favorite: !actual.favorito },
     });
 
     return aMemorial(actualizado);

@@ -166,6 +166,31 @@ describe('eliminar', () => {
 });
 
 describe('registros extraños', () => {
+  it('contestar un día que parecía vacío no borra la nota que aquí no se enseñó', async () => {
+    const { almacen, repositorio } = montar();
+    const deOtraVersion = async (fecha: string, nota: string) => {
+      const { id } = await repositorio.guardar({ fecha, estado: 'enPaz', nota });
+      const registro = (await almacen.obtener(TIPO_PULSO, id))!;
+      const metadatos = { ...registro.metadatos, mood_code: 'inspirado' };
+      await almacen.guardar({ ...registro, metadatos });
+      return registro.sobre;
+    };
+    const sobre = await deOtraVersion('2026-08-03', 'Lo que conté en el otro teléfono');
+    await deOtraVersion('2026-08-04', '');
+
+    await expect(
+      repositorio.guardar({ fecha: '2026-08-03', estado: 'triste', nota: 'Otra' }),
+    ).rejects.toThrow();
+    const guardado = await repositorio.guardar({ fecha: '2026-08-03', estado: 'triste' });
+    expect(guardado).toMatchObject({ nota: 'Lo que conté en el otro teléfono' });
+    expect((await almacen.obtener(TIPO_PULSO, guardado.id))?.sobre).toEqual(sobre);
+
+    // Si no había nota no hay nada que perder.
+    expect(
+      await repositorio.guardar({ fecha: '2026-08-04', estado: 'triste', nota: 'Esta sí' }),
+    ).toMatchObject({ nota: 'Esta sí' });
+  });
+
   it('un estado que este cliente no conoce se salta sin romper la lista', async () => {
     const { almacen, repositorio } = montar();
     const bueno = await repositorio.guardar({ fecha: '2026-08-02', estado: 'enPaz' });

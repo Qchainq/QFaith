@@ -10,9 +10,14 @@ import { retirarAdjuntosDe } from '@modules/archivos/use-cases/adjuntosDe';
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
 import { paginarDescifrando, type OpcionesPagina } from '@shared/database/paginacion';
+import {
+  cifrarConservando,
+  conservando,
+  sobreQueSeCorrige,
+} from '@shared/services/contenido/conservar';
 import { crearRespiro } from '@shared/services/contenido/respiro';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
-import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
+import { descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
@@ -215,28 +220,32 @@ export function crearRepositorioDiario(dependencias: DependenciasRepositorio) {
    */
   async function guardar(borrador: BorradorEntrada): Promise<EntradaDiario> {
     const id = borrador.id ?? generarUuid();
+    const previo = await obtenerVigente(almacen, TIPO_ENTIDAD, id);
+    const existente = previo === null ? null : aEntrada(previo);
     // `null` es que se ha quitado. Lo que no se dice se queda como estaba.
-    const sermon =
-      borrador.sermon !== undefined || borrador.id === undefined
-        ? borrador.sermon
-        : (await obtener(borrador.id))?.sermon;
-    const contenido = esquemaContenidoPrivado.parse({
-      titulo: borrador.titulo,
-      cuerpo: borrador.cuerpo,
-      etiquetas: borrador.etiquetas,
-      sermon: sermon ?? null,
-    });
+    const sermon = borrador.sermon === undefined ? existente?.sermon : borrador.sermon;
 
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: TIPO_ENTIDAD,
-      sobre: cifrar({
-        contenido: JSON.stringify(contenido),
+      sobre: cifrarConservando({
+        esquema: esquemaContenidoPrivado,
+        contenido: {
+          titulo: borrador.titulo,
+          cuerpo: borrador.cuerpo,
+          etiquetas: [...borrador.etiquetas],
+          sermon: sermon ?? null,
+        },
+        habia: await sobreQueSeCorrige(almacen, TIPO_ENTIDAD, id, borrador.marca),
         clave: dependencias.claveDiario(),
         claveHash: dependencias.claveHash(),
         vinculo: vinculo(id),
       }),
-      metadatos: metadatosDe(borrador),
+      metadatos: conservando(
+        previo?.metadatos,
+        existente && metadatosDe(existente),
+        metadatosDe(borrador),
+      ),
       marca: borrador.marca,
     });
 

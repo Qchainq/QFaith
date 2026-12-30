@@ -9,8 +9,9 @@
 // le interesan. Lo que piensa de ellos sigue siendo ilegible.
 import { obtenerVigente } from '@shared/database/lecturaVigente';
 import type { AlmacenLocal, Metadatos, RegistroLocal } from '@shared/database/tipos';
+import { cifrarConservando, sobreQueSeCorrige } from '@shared/services/contenido/conservar';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
-import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
+import { descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
@@ -110,13 +111,14 @@ export function crearRepositorioNotasBiblicas(dependencias: DependenciasReposito
 
   async function guardar(borrador: BorradorNota): Promise<NotaBiblica> {
     const id = borrador.id ?? generarUuid();
-    const contenido = esquemaContenidoNota.parse({ texto: borrador.texto });
 
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: TIPO_NOTA,
-      sobre: cifrar({
-        contenido: JSON.stringify(contenido),
+      sobre: cifrarConservando({
+        esquema: esquemaContenidoNota,
+        contenido: { texto: borrador.texto },
+        habia: await sobreQueSeCorrige(almacen, TIPO_NOTA, id, borrador.marca),
         clave: dependencias.claveNotas(),
         claveHash: dependencias.claveHash(),
         vinculo: vinculo(id),

@@ -8,9 +8,10 @@
 // `Date` para decidir nada; solo para poner la marca de cuándo se completó un
 // día, que es un dato, no una condición. Si en algún momento aparece una resta
 // de fechas en este archivo, algo se ha torcido (invariante 12).
-import type { AlmacenLocal, ConMarca, RegistroLocal } from '@shared/database/tipos';
+import type { AlmacenLocal, ConMarca, MarcaDeVersion, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
 import { diaDe } from '@shared/i18n/fechas';
+import { cifrarConservando, sobreQueSeCorrige } from '@shared/services/contenido/conservar';
 import {
   abrirTextoOpcional,
   sobreQueConserva,
@@ -105,24 +106,29 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     });
 
   /** Lo escrito en un día, cifrado. Lo que hubiera y no se pueda abrir se queda. */
-  const sobreDelDia = (
+  const sobreDelDia = async (
     idDia: string,
     previo: RegistroLocal | null,
     reflexion: string,
-  ): SobreCifrado =>
-    sobreQueConserva({
+    marca: MarcaDeVersion | undefined,
+  ): Promise<SobreCifrado> => {
+    const habia = await sobreQueSeCorrige(almacen, TIPO_PROGRESO, idDia, marca);
+    return sobreQueConserva({
       previo: previo === null ? null : { sobre: previo.sobre, ...reflexionDe(previo) },
       texto: reflexion,
       cifrar: () =>
-        cifrar({
+        cifrarConservando({
+          esquema: esquemaContenidoProgreso,
           // Sin reflexión se cifra una vacía en lugar de omitir el sobre: así el
           // motor trata todas las filas igual y no hay dos formas de leerlas.
-          contenido: JSON.stringify(esquemaContenidoProgreso.parse({ reflexion })),
+          contenido: { reflexion },
+          habia,
           clave: dependencias.clavePlanes(),
           claveHash: dependencias.claveHash(),
           vinculo: vinculo(TIPO_PROGRESO, idDia),
         }),
     });
+  };
 
   function aDia(registro: RegistroLocal): DiaCompletado | null {
     const { metadatos } = registro;
@@ -319,10 +325,11 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     const registroDia = await motor.registrarCambioLocal({
       id: idDia,
       tipoEntidad: TIPO_PROGRESO,
-      sobre: sobreDelDia(
+      sobre: await sobreDelDia(
         idDia,
         await obtenerVigente(almacen, TIPO_PROGRESO, idDia),
         parametros.reflexion ?? '',
+        parametros.marca,
       ),
       metadatos: {
         user_plan_id: parametros.inscripcionId,
@@ -370,7 +377,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     const registro = await motor.registrarCambioLocal({
       id: idDia,
       tipoEntidad: TIPO_PROGRESO,
-      sobre: sobreDelDia(idDia, previo, parametros.reflexion),
+      sobre: await sobreDelDia(idDia, previo, parametros.reflexion, parametros.marca),
       metadatos: {
         user_plan_id: parametros.inscripcionId,
         day_number: parametros.numero,

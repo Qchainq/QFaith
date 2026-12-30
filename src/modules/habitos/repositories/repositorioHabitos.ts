@@ -8,12 +8,17 @@
 import type { AlmacenLocal, Metadatos, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
 import {
+  cifrarConservando,
+  conservando,
+  sobreQueSeCorrige,
+} from '@shared/services/contenido/conservar';
+import {
   abrirTextoOpcional,
   sobreQueConserva,
   type TextoOpcional,
 } from '@shared/services/contenido/textoOpcional';
 import { generarUuid, generarUuidDesde } from '@shared/services/crypto/aleatoriedad';
-import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
+import { descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
@@ -80,14 +85,11 @@ export function crearRepositorioHabitos(dependencias: DependenciasRepositorioHab
     }
   }
 
-  function sobreDe(contenido: unknown, tipoEntidad: string, id: string) {
-    return cifrar({
-      contenido: JSON.stringify(contenido),
-      clave: dependencias.claveHabito(),
-      claveHash: dependencias.claveHash(),
-      vinculo: vinculo(tipoEntidad, id),
-    });
-  }
+  const cifradoCon = (tipoEntidad: string, id: string) => ({
+    clave: dependencias.claveHabito(),
+    claveHash: dependencias.claveHash(),
+    vinculo: vinculo(tipoEntidad, id),
+  });
 
   function aHabito(registro: RegistroLocal): Habito | null {
     const bruto = abrir(registro);
@@ -183,31 +185,35 @@ export function crearRepositorioHabitos(dependencias: DependenciasRepositorioHab
 
   async function guardar(borrador: BorradorHabito): Promise<Habito> {
     const id = borrador.id ?? generarUuid();
-    const existente = borrador.id === undefined ? null : await obtener(borrador.id);
+    const previo = await obtenerVigente(almacen, TIPO_HABITO, id);
+    const existente = previo === null ? null : aHabito(previo);
 
-    const contenido = esquemaContenidoHabito.parse({
-      titulo: borrador.titulo,
-      descripcion: borrador.descripcion,
+    const nuevos = metadatosDe({
+      categoria:
+        borrador.categoria === undefined ? (existente?.categoria ?? null) : borrador.categoria,
+      frecuencia: borrador.frecuencia ?? existente?.frecuencia ?? 'daily',
+      configuracion: borrador.configuracion ?? existente?.configuracion ?? { dias: [] },
+      fechaInicio: borrador.fechaInicio ?? existente?.fechaInicio ?? ahora().slice(0, 10),
+      fechaFin: existente?.fechaFin ?? null,
+      recordatorioActivo: borrador.recordatorioActivo ?? existente?.recordatorioActivo ?? false,
+      horaRecordatorio:
+        borrador.horaRecordatorio === undefined
+          ? (existente?.horaRecordatorio ?? null)
+          : borrador.horaRecordatorio,
+      activo: borrador.activo ?? existente?.activo ?? true,
     });
 
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: TIPO_HABITO,
-      sobre: sobreDe(contenido, TIPO_HABITO, id),
-      metadatos: metadatosDe({
-        categoria:
-          borrador.categoria === undefined ? (existente?.categoria ?? null) : borrador.categoria,
-        frecuencia: borrador.frecuencia ?? existente?.frecuencia ?? 'daily',
-        configuracion: borrador.configuracion ?? existente?.configuracion ?? { dias: [] },
-        fechaInicio: borrador.fechaInicio ?? existente?.fechaInicio ?? ahora().slice(0, 10),
-        fechaFin: existente?.fechaFin ?? null,
-        recordatorioActivo: borrador.recordatorioActivo ?? existente?.recordatorioActivo ?? false,
-        horaRecordatorio:
-          borrador.horaRecordatorio === undefined
-            ? (existente?.horaRecordatorio ?? null)
-            : borrador.horaRecordatorio,
-        activo: borrador.activo ?? existente?.activo ?? true,
+      sobre: cifrarConservando({
+        esquema: esquemaContenidoHabito,
+        contenido: { titulo: borrador.titulo, descripcion: borrador.descripcion },
+        habia: await sobreQueSeCorrige(almacen, TIPO_HABITO, id, borrador.marca),
+        ...cifradoCon(TIPO_HABITO, id),
       }),
+      // «Cada mes» puede no estar en la lista de esta versión: no pasa a ser «cada día».
+      metadatos: conservando(previo?.metadatos, existente && metadatosDe(existente), nuevos),
       marca: borrador.marca,
     });
 
@@ -267,7 +273,13 @@ export function crearRepositorioHabitos(dependencias: DependenciasRepositorioHab
       sobre: sobreQueConserva({
         previo: escrita,
         texto: nota,
-        cifrar: () => sobreDe(esquemaContenidoRegistro.parse({ nota }), TIPO_REGISTRO, id),
+        cifrar: () =>
+          cifrarConservando({
+            esquema: esquemaContenidoRegistro,
+            contenido: { nota },
+            habia: previo?.sobre ?? null,
+            ...cifradoCon(TIPO_REGISTRO, id),
+          }),
       }),
       metadatos: {
         habit_id: parametros.habitoId,

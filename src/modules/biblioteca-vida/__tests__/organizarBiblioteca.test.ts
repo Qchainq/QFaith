@@ -2,8 +2,10 @@
 // en lugar de acumular.
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import {
+  cifrar,
   crearClaveContenido,
   derivarClaves,
+  descifrar,
   generarClaveMaestra,
 } from '@shared/services/crypto/servicioCriptografia';
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
@@ -27,10 +29,27 @@ function montar() {
   const derivadas = derivarClaves(generarClaveMaestra());
   const clave = crearClaveContenido('bibliotecaVida');
 
+  const vinculo = (entidadId: string) => ({
+    usuarioId: USUARIO,
+    tipoEntidad: TIPO_ELEMENTO,
+    entidadId,
+  });
+
   return {
     almacen,
     servidor,
     motor,
+    abrirFicha: async (id: string): Promise<object> => {
+      const { sobre } = (await almacen.obtener(TIPO_ELEMENTO, id))!;
+      return JSON.parse(descifrar({ sobre, clave, vinculo: vinculo(id) })) as object;
+    },
+    cifrarFicha: (id: string, contenido: object) =>
+      cifrar({
+        contenido: JSON.stringify(contenido),
+        clave,
+        claveHash: derivadas.claveHash,
+        vinculo: vinculo(id),
+      }),
     repositorio: crearRepositorioBiblioteca({
       motor,
       almacen,
@@ -117,6 +136,23 @@ describe('reclasificar', () => {
     const { elementos } = await repositorio.listar();
     expect(elementos).toHaveLength(1);
     expect(elementos[0]?.titulo).toBe('Título corregido');
+  });
+});
+
+describe('lo que llega de otra versión de la aplicación', () => {
+  it('volver a clasificar no quita lo que aquí no se conoce', async () => {
+    const { repositorio, motor, abrirFicha, cifrarFicha } = montar();
+    await organizar(repositorio, [fuente([ENTRADA])]);
+    const id = identificadorDeFicha(ENTRADA.origen, ENTRADA.origenId);
+    await motor.registrarCambioLocal({
+      id,
+      tipoEntidad: TIPO_ELEMENTO,
+      sobre: cifrarFicha(id, { ...(await abrirFicha(id)), lugar: 'En casa' }),
+    });
+
+    await organizar(repositorio, [fuente([{ ...ENTRADA, titulo: 'Otro título' }])]);
+
+    expect(await abrirFicha(id)).toMatchObject({ titulo: 'Otro título', lugar: 'En casa' });
   });
 });
 

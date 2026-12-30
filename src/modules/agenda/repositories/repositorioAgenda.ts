@@ -5,9 +5,10 @@
 // y solo se abre lo que haya cambiado.
 import type { AlmacenLocal, ConMarca, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
+import { cifrarConservando, sobreQueSeCorrige } from '@shared/services/contenido/conservar';
 import { crearRespiro } from '@shared/services/contenido/respiro';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
-import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
+import { descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
@@ -114,8 +115,10 @@ export function crearRepositorioAgenda(dependencias: DependenciasRepositorioAgen
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: TIPO_AGENDA,
-      sobre: cifrar({
-        contenido: JSON.stringify(esquemaContenidoApunte.parse(contenido)),
+      sobre: cifrarConservando({
+        esquema: esquemaContenidoApunte,
+        contenido,
+        habia: await sobreQueSeCorrige(almacen, TIPO_AGENDA, id, marca),
         clave: dependencias.claveAgenda(),
         claveHash: dependencias.claveHash(),
         vinculo: vinculo(id),
@@ -140,7 +143,7 @@ export function crearRepositorioAgenda(dependencias: DependenciasRepositorioAgen
         id,
         tipoEntidad: TIPO_AGENDA,
         sobre: registro.sobre,
-        metadatos: { completed_at: completadaEn },
+        metadatos: { ...registro.metadatos, completed_at: completadaEn },
       }),
     );
   }
