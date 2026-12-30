@@ -148,7 +148,6 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
             dia={delDia}
             leido={leido}
             leidos={abierta === null ? 0 : diasAtras(abierta, copia?.plan.dias ?? 0)}
-            guardando={completar.isPending || reescribir.isPending}
             aMedias={aMedias}
             alVolver={volver}
             alLeer={alLeer}

@@ -12,6 +12,8 @@ export function puertoDePrueba(permiso: Permiso = 'concedido') {
     permiso,
     /** Lo que contesta la persona cuando el teléfono le pregunta. */
     respuesta: 'concedido' as Permiso,
+    /** Lo que tarda en contestar. */
+    pensando: Promise.resolve(),
     preguntas: 0,
   };
 
@@ -19,6 +21,7 @@ export function puertoDePrueba(permiso: Permiso = 'concedido') {
     permisoActual: async () => telefono.permiso,
     pedirPermiso: async () => {
       telefono.preguntas += 1;
+      await telefono.pensando;
       telefono.permiso = telefono.respuesta;
       return telefono.permiso;
     },

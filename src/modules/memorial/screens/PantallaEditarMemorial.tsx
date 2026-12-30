@@ -43,7 +43,6 @@ export interface PropsPantallaEditarMemorial {
     ) => ReactNode;
     readonly elegir: (alElegir: (id: string) => void) => ReactNode;
   };
-  readonly guardando?: boolean;
   readonly alGuardar: (borrador: BorradorMemorial) => Promise<void>;
   readonly alCancelar: () => void;
   readonly alEliminar?: (id: string) => Promise<void>;
@@ -58,7 +57,6 @@ export function PantallaEditarMemorial({
   aMedias,
   adjuntos,
   peticion,
-  guardando = false,
   alGuardar,
   alCancelar,
   alEliminar,
@@ -86,7 +84,7 @@ export function PantallaEditarMemorial({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { titulo, relato, personas, ocurrioEl, peticionId } = valores;
-  const { error, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento();
   useAnotarQueHayAdjuntos(esNuevo, adjuntos, cambiar);
   const [eligiendoPeticion, setEligiendoPeticion] = useState(false);
 
@@ -117,7 +115,7 @@ export function PantallaEditarMemorial({
       guardar={{
         etiqueta: t('memorial.guardar'),
         alPulsar: () => void guardar(),
-        cargando: guardando,
+        cargando: enMarcha,
       }}
       encima={
         eligiendoPeticion && peticion !== undefined

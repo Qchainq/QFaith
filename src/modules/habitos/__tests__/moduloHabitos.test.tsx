@@ -429,6 +429,21 @@ describe('el recordatorio', () => {
     expect(await guardados()).toEqual([[true, '08:00']]);
   });
 
+  it('mientras se contesta al permiso no se puede guardar otra vez', async () => {
+    let contestar = (): void => undefined;
+    avisos.telefono.pensando = new Promise((resolver) => (contestar = resolver));
+    montar();
+    await encender();
+    await guardar();
+    await waitFor(() => expect(avisos.telefono.preguntas).toBe(1));
+    expect(boton('Guardar')?.props.accessibilityState.disabled).toBe(true);
+    await guardar();
+
+    await act(async () => contestar());
+    await screen.findByText('Leer');
+    expect(await guardados()).toHaveLength(1);
+  });
+
   it('sin recordatorio no se pide nada', async () => {
     montar();
     await crearHabito('Leer');

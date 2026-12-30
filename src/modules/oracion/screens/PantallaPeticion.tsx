@@ -45,7 +45,6 @@ export interface PropsPantallaPeticion {
   readonly adjuntos?: AdjuntosDelFormulario;
   /** Lo que hace falta para poder recordársela. */
   readonly avisos?: AvisosDelFormulario;
-  readonly guardando?: boolean;
   readonly alGuardar: (borrador: BorradorPeticion) => Promise<void>;
   readonly alCancelar: () => void;
   /** Abre un pasaje en la Biblia. */
@@ -59,7 +58,6 @@ export function PantallaPeticion({
   aMedias,
   adjuntos,
   avisos,
-  guardando = false,
   alGuardar,
   alCancelar,
   alLeer,
@@ -88,7 +86,7 @@ export function PantallaPeticion({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { titulo, detalle, personas, categoria, aviso } = valores;
-  const { error, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento();
   useAnotarQueHayAdjuntos(esNueva, adjuntos, cambiar);
   // Una vez, al abrir: si después se la quita, quitada queda.
   const [conElla] = useState(() => personasCon(aMedias?.contenido?.valores.personas, con));
@@ -130,7 +128,7 @@ export function PantallaPeticion({
       guardar={{
         etiqueta: t('oracion.guardar'),
         alPulsar: () => void guardar(),
-        cargando: guardando,
+        cargando: enMarcha,
       }}
       encima={adjuntos?.encima ?? null}
     >

@@ -37,7 +37,6 @@ export interface PropsPantallaAccion {
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioAccion>;
   readonly avisos: AvisosDelFormulario;
-  readonly guardando?: boolean;
   readonly alGuardar: (borrador: BorradorAccion) => Promise<void>;
   readonly alCancelar: () => void;
   readonly alEliminar?: (id: string) => Promise<void>;
@@ -48,7 +47,6 @@ export function PantallaAccion({
   aMedias,
   nota = null,
   avisos,
-  guardando = false,
   alGuardar,
   alCancelar,
   alEliminar,
@@ -62,7 +60,7 @@ export function PantallaAccion({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { texto, fecha, aviso } = valores;
-  const { error, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento();
   // De lo que ya está hecho no se avisa.
   const conAviso = accion === undefined || accion.completadaEn === null;
 
@@ -88,7 +86,7 @@ export function PantallaAccion({
       guardar={{
         etiqueta: t('sermones.guardar'),
         alPulsar: () => void guardar(),
-        cargando: guardando,
+        cargando: enMarcha,
       }}
     >
       <Desplazable separacion="ml">

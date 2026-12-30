@@ -144,7 +144,6 @@ export function PerfilContenedor({
       return (
         <PantallaEditarPerfil
           perfil={perfil.data}
-          guardando={guardarPerfil.isPending}
           alGuardar={async (borrador, visto) => {
             await guardarPerfil.mutateAsync({ borrador, visto });
             volver();

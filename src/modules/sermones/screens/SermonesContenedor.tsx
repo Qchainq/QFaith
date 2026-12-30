@@ -161,7 +161,6 @@ export function SermonesContenedor({
                 : (acciones.data ?? []).filter(({ notaId }) => notaId === nota.id)
             }
             aMedias={aMedias}
-            guardando={guardarNota.isPending}
             alGuardar={async (borrador: BorradorNota) => {
               await guardarNota.mutateAsync(borrador);
               volver();
@@ -231,7 +230,6 @@ export function SermonesContenedor({
             aMedias={aMedias}
             nota={notaDe(accion?.notaId ?? notaDeClave(vista.clave))}
             avisos={avisos}
-            guardando={guardarAccion.isPending}
             alGuardar={async (borrador: BorradorAccion) => {
               const guardado = await guardarAccion.mutateAsync({
                 ...borrador,

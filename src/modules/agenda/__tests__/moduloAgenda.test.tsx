@@ -499,4 +499,20 @@ describe('si el aviso va a sonar, se sabe antes de guardar', () => {
     await esperarQueSeVaya(() => screen.queryByLabelText(escribir.frase));
     expect(telefono.telefono.preguntas).toBe(1);
   });
+
+  it('mientras se contesta al permiso no se puede guardar otra vez', async () => {
+    telefono = puertoDePrueba('sinDecidir');
+    let contestar = (): void => undefined;
+    telefono.telefono.pensando = new Promise((resolver) => (contestar = resolver));
+    await escribirUna('Café con Marta mañana a las 5');
+    await pulsar('Guardar');
+    await waitFor(() => expect(telefono.telefono.preguntas).toBe(1));
+    const guardando = screen.getByRole('button', { name: es.comun.guardando });
+    expect(guardando.props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(guardando);
+
+    await act(async () => contestar());
+    await esperarQueSeVaya(() => screen.queryByLabelText(escribir.frase));
+    expect(await sincronizacion.almacen.listar('agenda_items')).toHaveLength(1);
+  });
 });

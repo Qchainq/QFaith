@@ -37,7 +37,6 @@ export interface PropsPantallaHabito {
   readonly habito?: Habito;
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioHabito>;
-  readonly guardando?: boolean;
   readonly avisos: AvisosDelFormulario;
   readonly alGuardar: (borrador: BorradorHabito) => Promise<void>;
   readonly alCancelar: () => void;
@@ -47,7 +46,6 @@ export interface PropsPantallaHabito {
 export function PantallaHabito({
   habito,
   aMedias,
-  guardando = false,
   avisos,
   alGuardar,
   alCancelar,
@@ -70,7 +68,7 @@ export function PantallaHabito({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { titulo, descripcion, categoria, frecuencia, dias, recordar, hora } = valores;
-  const { error, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento();
 
   // Lo mismo que se guardará, para decir antes de guardar cuándo va a sonar.
   const programado = {
@@ -112,7 +110,7 @@ export function PantallaHabito({
       guardar={{
         etiqueta: t('habitos.guardar'),
         alPulsar: () => void guardar(),
-        cargando: guardando,
+        cargando: enMarcha,
       }}
     >
       <Desplazable separacion="ml">

@@ -266,7 +266,6 @@ export function AgendaContenedor({
             esNuevo={registro === undefined}
             esDeUnaSerie={registro !== undefined && seRepite(registro)}
             aMedias={aMedias}
-            guardando={guardar.isPending}
             avisos={avisos}
             conocidos={conocidos}
             alGuardar={async (borrador, alcance) => {

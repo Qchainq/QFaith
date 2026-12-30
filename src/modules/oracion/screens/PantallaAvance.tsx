@@ -16,18 +16,11 @@ export interface PropsPantallaAvance {
   /** De qué petición es. */
   readonly titulo: string;
   readonly aMedias?: AMedias<FormularioAvance>;
-  readonly guardando?: boolean;
   readonly alGuardar: (texto: string) => Promise<void>;
   readonly alCancelar: () => void;
 }
 
-export function PantallaAvance({
-  titulo,
-  aMedias,
-  guardando = false,
-  alGuardar,
-  alCancelar,
-}: PropsPantallaAvance) {
+export function PantallaAvance({ titulo, aMedias, alGuardar, alCancelar }: PropsPantallaAvance) {
   const { t } = useTranslation();
   const formulario = useFormulario<FormularioAvance>({
     partida: { texto: '' },
@@ -35,7 +28,7 @@ export function PantallaAvance({
     aMedias,
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
-  const { error, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento();
   return (
     <PantallaBase
       titulo={t('oracion.anotarAvance')}
@@ -47,7 +40,7 @@ export function PantallaAvance({
       fallo={error}
       guardar={{
         etiqueta: t('comun.guardar'),
-        cargando: guardando,
+        cargando: enMarcha,
         alPulsar: () =>
           void intentar(async () => {
             await alGuardar(valores.texto);

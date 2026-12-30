@@ -159,7 +159,6 @@ export function DiarioContenedor({
                 {...conEllos}
                 // Mirando un día, lo nuevo es de ese día.
                 dia={desde.nombre === 'calendario' ? desde.dia : undefined}
-                guardando={guardar.isPending}
                 sermon={{
                   elegir: (alElegir) => <ElegirSermon alElegir={alElegir} />,
                   puesto: (valor, alQuitar) => (

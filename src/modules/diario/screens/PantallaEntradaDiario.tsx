@@ -54,7 +54,6 @@ export interface PropsPantallaEntradaDiario {
   readonly aMedias?: AMedias<FormularioEntrada>;
   /** Sus fotos y archivos, que se guardan aparte. */
   readonly adjuntos?: AdjuntosDelFormulario;
-  readonly guardando?: boolean;
   readonly alGuardar: (borrador: BorradorEntrada) => Promise<void>;
   readonly alCancelar: () => void;
   readonly alEliminar?: (id: string) => Promise<void>;
@@ -80,7 +79,6 @@ export function PantallaEntradaDiario({
   dia,
   aMedias,
   adjuntos,
-  guardando = false,
   alGuardar,
   alCancelar,
   alEliminar,
@@ -111,7 +109,7 @@ export function PantallaEntradaDiario({
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { titulo, cuerpo, tipo, fecha, enArca, sermon } = valores;
   const etiquetas = separarEtiquetas(valores.etiquetas);
-  const { error, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento();
   useAnotarQueHayAdjuntos(esNueva, adjuntos, cambiar);
 
   const hoja = useRef<ScrollView>(null);
@@ -216,7 +214,7 @@ export function PantallaEntradaDiario({
       guardar={{
         etiqueta: t('diario.guardar'),
         alPulsar: () => void guardar(),
-        cargando: guardando,
+        cargando: enMarcha,
       }}
       enMedio={
         <Pulsable

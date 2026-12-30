@@ -76,7 +76,6 @@ export interface PropsPantallaEscribir {
   readonly esDeUnaSerie?: boolean;
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioApunte>;
-  readonly guardando?: boolean;
   /** Para decir antes de guardar si el aviso va a sonar. */
   readonly avisos: AvisosDelFormulario;
   /** Los nombres que se proponen al escribir con quién. */
@@ -93,7 +92,6 @@ export function PantallaEscribir({
   esNuevo,
   esDeUnaSerie = false,
   aMedias,
-  guardando = false,
   avisos,
   conocidos = [],
   alGuardar,
@@ -113,7 +111,7 @@ export function PantallaEscribir({
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { clase, titulo, fecha, fechaFin, hora, horaFin, lugar, notas } = valores;
   const { personas, aviso, repeticion, encargadaA } = valores;
-  const { error, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento();
   const ahora = new Date();
   // Lo que hace otra persona no suena aquí.
   const deOtro = clase === 'tarea' && encargadaA.trim() !== '';
@@ -177,8 +175,8 @@ export function PantallaEscribir({
       // Siempre a la vista, también con el teclado abierto: casi siempre basta con la frase.
       forma="formulario"
       guardar={{
-        etiqueta: t(guardando ? 'comun.guardando' : 'comun.guardar'),
-        cargando: guardando,
+        etiqueta: t(enMarcha ? 'comun.guardando' : 'comun.guardar'),
+        cargando: enMarcha,
         alPulsar: () => {
           Keyboard.dismiss();
           if (esDeUnaSerie && !cambiaLaSerie) setPreguntando(true);
@@ -189,7 +187,7 @@ export function PantallaEscribir({
         preguntando ? (
           <PreguntaDeAlcance
             titulo={t('agenda.alcance.titulo')}
-            trabajando={guardando}
+            trabajando={enMarcha}
             alCerrar={() => setPreguntando(false)}
             alElegir={(alcance) => void guardar(alcance)}
           />

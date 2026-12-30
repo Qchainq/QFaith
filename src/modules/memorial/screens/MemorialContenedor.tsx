@@ -149,7 +149,6 @@ export function MemorialContenedor({
                 campo: (valor, acciones) => <PeticionDeOrigen valor={valor} {...acciones} />,
                 elegir: (alElegir) => <ElegirPeticion alElegir={alElegir} />,
               }}
-              guardando={guardar.isPending}
               alGuardar={async (borrador: BorradorMemorial) => {
                 await guardar.mutateAsync(borrador);
                 volver();

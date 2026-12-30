@@ -112,4 +112,36 @@ describe('intentar algo', () => {
     expect(result.current.error).toBeNull();
     await act(async () => terminar());
   });
+
+  it('de una en una: lo que se pulsa antes de terminar no se hace, y luego sí', async () => {
+    const { result } = renderHook(() => useIntento());
+    let terminar = (): void => undefined;
+    const guardar = jest.fn(() => new Promise<void>((resolver) => (terminar = resolver)));
+
+    // Los dos toques llegan antes de que la pantalla se vuelva a pintar.
+    const { intentar } = result.current;
+    await act(async () => {
+      void intentar(guardar, 'x');
+      expect(await intentar(guardar, 'x')).toBe(false);
+    });
+    expect(guardar).toHaveBeenCalledTimes(1);
+    expect(result.current.enMarcha).toBe(true);
+
+    await act(async () => terminar());
+    expect(result.current.enMarcha).toBe(false);
+    await act(async () => void intentar(guardar, 'x'));
+    expect(guardar).toHaveBeenCalledTimes(2);
+    await act(async () => terminar());
+  });
+
+  it('si falla se puede volver a intentar', async () => {
+    const { result } = renderHook(() => useIntento());
+    await act(async () => {
+      await result.current.intentar(async () => Promise.reject(new Error('no')), 'x');
+    });
+    expect(result.current.enMarcha).toBe(false);
+    await act(async () => {
+      expect(await result.current.intentar(async () => undefined, 'x')).toBe(true);
+    });
+  });
 });

@@ -24,18 +24,12 @@ import { IDIOMAS, type BorradorPerfil, type Idioma, type Perfil } from '../model
 
 export interface PropsPantallaEditarPerfil {
   readonly perfil: Perfil;
-  readonly guardando?: boolean;
   /** Con el perfil que se veía al empezar: es contra lo que se compara. */
   readonly alGuardar: (borrador: BorradorPerfil, visto: Perfil) => Promise<void>;
   readonly alCancelar: () => void;
 }
 
-export function PantallaEditarPerfil({
-  perfil,
-  guardando = false,
-  alGuardar,
-  alCancelar,
-}: PropsPantallaEditarPerfil) {
+export function PantallaEditarPerfil({ perfil, alGuardar, alCancelar }: PropsPantallaEditarPerfil) {
   const { t } = useTranslation();
   const tema = useTema();
 
@@ -47,7 +41,7 @@ export function PantallaEditarPerfil({
   const [pais, setPais] = useState(visto.pais);
   const [ano, setAno] = useState(visto.anoNacimiento?.toString() ?? '');
   const [eligiendoPais, setEligiendoPais] = useState(false);
-  const { error, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento();
   const sinGuardar = useHayCambios({ nombre, idioma, pais, ano });
 
   const guardar = () =>
@@ -85,7 +79,7 @@ export function PantallaEditarPerfil({
       guardar={{
         etiqueta: t('perfil.guardar'),
         alPulsar: () => void guardar(),
-        cargando: guardando,
+        cargando: enMarcha,
       }}
       encima={
         eligiendoPais

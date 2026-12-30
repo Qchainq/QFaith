@@ -4,7 +4,7 @@
 // se pulsa pasa por `useIntento` (formularios) o por `falloDeLoUltimo` (lo que
 // lleva React Query), y lo que se lee, por `cargaFallida`. Devuelven claves de
 // i18n; el detalle técnico no se enseña nunca.
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { esErrorApp } from './erroresApp';
 
@@ -88,13 +88,26 @@ export function masSinTraer(consulta: ConsultaPorPaginas): CargaFallida | null {
 export interface Intento {
   /** Clave de i18n de lo que falló la última vez. */
   readonly error: string | null;
-  /** Hace algo que puede fallar. Devuelve si salió bien; nunca lanza. */
+  /** Desde que se pulsa hasta que está hecho del todo, permisos incluidos. */
+  readonly enMarcha: boolean;
+  /**
+   * Hace algo que puede fallar. Devuelve si salió bien; nunca lanza.
+   *
+   * De una en una: lo que se pulse antes de terminar no se hace. Dos toques seguidos en
+   * «Guardar» guardarían dos veces lo mismo.
+   */
   readonly intentar: (accion: () => Promise<unknown>, respaldo: string) => Promise<boolean>;
 }
 
 export function useIntento(): Intento {
   const [error, setError] = useState<string | null>(null);
+  const [enMarcha, setEnMarcha] = useState(false);
+  // El segundo toque puede llegar antes de que el botón se pinte apagado.
+  const ocupado = useRef(false);
   const intentar = useCallback<Intento['intentar']>(async (accion, respaldo) => {
+    if (ocupado.current) return false;
+    ocupado.current = true;
+    setEnMarcha(true);
     setError(null);
     try {
       await accion();
@@ -102,7 +115,10 @@ export function useIntento(): Intento {
     } catch (causa) {
       setError(mensajeDeFallo(causa, respaldo));
       return false;
+    } finally {
+      ocupado.current = false;
+      setEnMarcha(false);
     }
   }, []);
-  return { error, intentar };
+  return { error, enMarcha, intentar };
 }

@@ -45,7 +45,6 @@ export interface PropsPantallaDiaPlan {
   readonly leido: DiaCompletado | null;
   /** Cuántos días del plan quedan ya atrás. */
   readonly leidos: number;
-  readonly guardando?: boolean;
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioDia>;
   readonly alMarcarLeido: (reflexion: string) => Promise<void>;
@@ -69,7 +68,6 @@ export function PantallaDiaPlan({
   dia,
   leido,
   leidos,
-  guardando = false,
   aMedias,
   alMarcarLeido,
   alReescribir,
@@ -90,7 +88,7 @@ export function PantallaDiaPlan({
   });
   const { valores, cambiar, sinGuardar, descartar, asentar } = formulario;
   const { reflexion } = valores;
-  const { error, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento();
 
   const yaLeido = leido !== null && leido.completadoEn !== null;
   // El plan cambió y ese día ya no está, o lo que hay escrito no se abre.
@@ -138,7 +136,7 @@ export function PantallaDiaPlan({
       sinArco
       pie={
         boton === null ? undefined : (
-          <Boton etiqueta={t(boton)} onPress={() => void guardar()} cargando={guardando} />
+          <Boton etiqueta={t(boton)} onPress={() => void guardar()} cargando={enMarcha} />
         )
       }
     >

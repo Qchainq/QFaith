@@ -70,7 +70,6 @@ export function PulsoContenedor({
       pulso={respondido}
       otroDia={dia === hoy ? null : dia}
       cargando={pulso.isPending}
-      guardando={guardar.isPending}
       editando={editando}
       elegido={ESTADOS_PULSO.find((estado) => estado === elegido) ?? null}
       {...(aMedias === undefined ? {} : { aMedias })}

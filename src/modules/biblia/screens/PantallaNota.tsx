@@ -23,7 +23,6 @@ export interface PropsPantallaNota {
   readonly nota: NotaAbierta;
   /** Todavía no está guardada, o se borró mientras se cambiaba. */
   readonly esNueva?: boolean;
-  readonly guardando?: boolean;
   readonly aMedias?: AMedias<NotaAbierta>;
   /** Lo que dice el pasaje, si se tiene. */
   readonly pasaje?: Pick<PropsPasajeCitado, 'versiculos' | 'subrayados'>;
@@ -37,7 +36,6 @@ export interface PropsPantallaNota {
 export function PantallaNota({
   nota,
   esNueva = false,
-  guardando = false,
   aMedias,
   pasaje = { versiculos: [], subrayados: [] },
   alGuardar,
@@ -55,7 +53,7 @@ export function PantallaNota({
     aMedias,
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
-  const { error, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento();
 
   return (
     <PantallaBase
@@ -68,7 +66,7 @@ export function PantallaNota({
       fallo={error}
       guardar={{
         etiqueta: t('comun.guardar'),
-        cargando: guardando,
+        cargando: enMarcha,
         alPulsar: () =>
           void intentar(async () => {
             await alGuardar(valores);

@@ -48,7 +48,6 @@ export interface PropsPantallaPulso {
   /** El día, si no es hoy: lo que se dejó a medias anoche es de anoche. */
   readonly otroDia?: string | null;
   readonly cargando?: boolean;
-  readonly guardando?: boolean;
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioPulso>;
   /** Lo que ya venía tocado de Inicio. Aún no está guardado. */
@@ -78,7 +77,6 @@ export function PantallaPulso({
   pulso,
   otroDia = null,
   cargando = false,
-  guardando = false,
   aMedias,
   elegido = null,
   alResponder,
@@ -118,7 +116,6 @@ export function PantallaPulso({
       pulso={pulso}
       elegido={elegido}
       otroDia={otroDia}
-      guardando={guardando}
       aMedias={aMedias}
       alResponder={alResponder}
       {...(pulso === null || alDejarDeEditar === undefined ? {} : { alDejarDeEditar })}
@@ -200,7 +197,6 @@ interface PropsEditorPulso {
   readonly pulso: Pulso | null;
   readonly elegido: EstadoPulso | null;
   readonly otroDia: string | null;
-  readonly guardando: boolean;
   readonly aMedias: AMedias<FormularioPulso> | undefined;
   readonly alResponder: (estado: EstadoPulso, nota: string) => Promise<void>;
   readonly alDejarDeEditar?: () => void;
@@ -214,7 +210,6 @@ function EditorPulso({
   pulso,
   elegido: tocado,
   otroDia,
-  guardando,
   aMedias,
   alResponder,
   alDejarDeEditar,
@@ -235,7 +230,7 @@ function EditorPulso({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { estado, nota } = valores;
-  const { error, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento();
   // Sin campo: en blanco parecería que no se escribió nada.
   const sinCampo = pulso?.ilegible === true;
 
@@ -260,11 +255,11 @@ function EditorPulso({
         <>
           <NotaPrivada texto={t('pulso.soloTu')} />
           <Boton
-            etiqueta={guardando ? t('pulso.guardando') : t('pulso.guardar')}
+            etiqueta={enMarcha ? t('pulso.guardando') : t('pulso.guardar')}
             onPress={() => {
               if (estado !== null) void guardar(estado);
             }}
-            cargando={guardando}
+            cargando={enMarcha}
             deshabilitado={estado === null}
           />
         </>

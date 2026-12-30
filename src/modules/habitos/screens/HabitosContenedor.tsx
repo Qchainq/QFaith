@@ -175,7 +175,6 @@ export function HabitosContenedor({
       {({ registro: habito, aMedias }) => (
         <PantallaHabito
           aMedias={aMedias}
-          guardando={guardar.isPending}
           alGuardar={async (borrador: BorradorHabito) => {
             const guardado = await guardar.mutateAsync(borrador);
             await trasGuardar(recordatorioDeHabito(guardado));

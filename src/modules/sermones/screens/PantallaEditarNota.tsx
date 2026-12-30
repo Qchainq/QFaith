@@ -35,7 +35,6 @@ export interface PropsPantallaEditarNota {
   readonly propositos?: readonly AccionSermon[];
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioNota>;
-  readonly guardando?: boolean;
   readonly alGuardar: (borrador: BorradorNota) => Promise<void>;
   /**
    * Abre un propósito de esta nota, o uno nuevo. Antes hay que guardarla: con `null`, no
@@ -56,7 +55,6 @@ export function PantallaEditarNota({
   sermon = null,
   propositos = [],
   aMedias,
-  guardando = false,
   alGuardar,
   alProponer,
   alCancelar,
@@ -85,7 +83,7 @@ export function PantallaEditarNota({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { titulo, texto, destacados, pasajes, pasaje } = valores;
-  const { error, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento();
   const [conPasaje, setConPasaje] = useState(false);
 
   // Siempre hay sitio para una.
@@ -125,7 +123,7 @@ export function PantallaEditarNota({
       guardar={{
         etiqueta: t('sermones.guardar'),
         alPulsar: () => void guardar(),
-        cargando: guardando,
+        cargando: enMarcha,
       }}
     >
       <Desplazable separacion="ml">
@@ -192,6 +190,7 @@ export function PantallaEditarNota({
                 titulo={accion.texto}
                 {...(detalle === null ? {} : { detalle })}
                 alPulsar={() => void proponer(accion)}
+                deshabilitada={enMarcha}
               />
             );
           })}
@@ -200,6 +199,7 @@ export function PantallaEditarNota({
             tinte="oliva"
             titulo={t('sermones.anadirProposito')}
             alPulsar={() => void proponer()}
+            deshabilitada={enMarcha}
           />
         </GrupoFilas>
         <NotaPrivada texto={t('sermones.soloTu')} />

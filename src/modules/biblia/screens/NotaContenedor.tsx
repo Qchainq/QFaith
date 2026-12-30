@@ -152,7 +152,6 @@ function ConSuPasaje({
     <PantallaNota
       nota={nota}
       esNueva={id === undefined}
-      guardando={guardar.isPending}
       aMedias={aMedias}
       pasaje={{
         versiculos:

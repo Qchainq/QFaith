@@ -1,6 +1,6 @@
 // Recorrido del módulo de Sermones con el almacén, el motor y el cifrado
 // reales, y un repositorio de Iglesia inyectado para los sermones publicados.
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 
@@ -441,6 +441,34 @@ describe('lo que te propusiste', () => {
     await screen.findByLabelText(sermones.campoTexto);
     await pulsar(es.comun.cerrar);
     await enLaLista();
+  });
+
+  it('dos toques seguidos no guardan dos veces la nota de la que sale', async () => {
+    montar();
+    await pulsar(sermones.nuevaNota);
+    await poner(sermones.campoTexto, 'Tengo que hablar con él.');
+    const proponer = await screen.findByRole('button', { name: sermones.anadirProposito });
+    fireEvent.press(proponer);
+    fireEvent.press(proponer);
+
+    expect(await screen.findByText(acciones.deTuNota)).toBeTruthy();
+    expect(await sincronizacion.almacen.listar('sermon_notes')).toHaveLength(1);
+  });
+
+  it('mientras se contesta al permiso de avisos no se puede guardar otra vez', async () => {
+    let contestar = (): void => undefined;
+    telefono.telefono.pensando = new Promise((resolver) => (contestar = resolver));
+    montar();
+    await proponerse('Mañana');
+    fireEvent(screen.getByLabelText(recordatorio.titulo), 'valueChange', true);
+    await guardar();
+    await waitFor(() => expect(telefono.telefono.preguntas).toBe(1));
+    expect(boton('Guardar')?.props.accessibilityState.disabled).toBe(true);
+    await guardar();
+
+    await act(async () => contestar());
+    expect(await casilla(false)).toBeTruthy();
+    expect(await sincronizacion.almacen.listar('sermon_actions')).toHaveLength(1);
   });
 
   it('una nota sin nada escrito no deja proponerse nada desde ella', async () => {

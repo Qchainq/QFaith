@@ -185,7 +185,6 @@ export function OracionContenedor({
                 conocidos={conocidos}
                 avisos={avisos}
                 alLeer={alLeer}
-                guardando={guardar.isPending}
                 alGuardar={async (borrador: BorradorPeticion) => {
                   await trasGuardar(recordatorioDePeticion(await guardar.mutateAsync(borrador)));
                   // Lo nuevo queda arriba, y se vuelve a verlo.
@@ -237,7 +236,6 @@ export function OracionContenedor({
           <PantallaAvance
             titulo={laDe(id)?.titulo ?? ''}
             aMedias={aMedias}
-            guardando={anotar.isPending}
             alGuardar={async (texto) => {
               await anotar.mutateAsync({ peticionId: id, texto });
               volver();
