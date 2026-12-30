@@ -72,9 +72,10 @@ export function entenderFrase(escrita: string, cuando: CuandoSeEscribe): Entendi
   // «En dos horas» ya es un día y una hora.
   const pronto =
     hallado.dentroDe === undefined ? null : cuando.ahora + Math.round(hallado.dentroDe);
-  // «Sunday school every Wednesday» es los miércoles.
-  const suDia =
-    hallado.supuesta === true && hallado.repite !== undefined ? undefined : hallado.fecha;
+  // «Sunday school every Wednesday» es los miércoles, y «every week», los domingos.
+  const { cada, dias, orden } = hallado.repite ?? {};
+  const diceOtroDia = dias !== undefined || orden !== undefined || cada === 'dia';
+  const suDia = hallado.supuesta === true && diceOtroDia ? undefined : hallado.fecha;
   const dicha = pronto === null ? suDia : moverDia(cuando.hoy, Math.floor(pronto / UN_DIA));
 
   const repite =

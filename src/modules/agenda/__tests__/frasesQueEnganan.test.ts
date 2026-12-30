@@ -876,6 +876,22 @@ describe('«Sunday school» sí es en domingo si no se dice otro día', () => {
       'Sunday school',
       cita('2027-03-10', '18:00', { repeticion: cadaSemana(3) }),
     ],
+    // «Cada semana» no es otro día.
+    [
+      'Teach Sunday school every week at 9:30',
+      'Teach Sunday school',
+      cita(DOMINGO, '09:30', { repeticion: cada('semana') }),
+    ],
+    [
+      'Sunday school every other week at 9:30',
+      'Sunday school',
+      cita(DOMINGO, '09:30', { repeticion: cada('semana', { intervalo: 2 }) }),
+    ],
+    [
+      'Sunday school on the 5th of every month',
+      'Sunday school',
+      { fecha: '2027-04-05', repeticion: cada('mes') },
+    ],
     // De los demás días no es un nombre.
     ['Friday school play at 7', 'School play', cita('2027-03-12', '19:00')],
     ['Monday school starts at 8', 'School starts', cita('2027-03-15', '08:00')],
