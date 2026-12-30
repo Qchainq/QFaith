@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { esErrorApp } from '@shared/errores/erroresApp';
+import { mensajeDeFallo } from '@shared/errores/fallos';
 
 export interface Identificacion {
   readonly intentando: boolean;
@@ -30,7 +30,7 @@ export function useIdentificarse(identificar: () => Promise<boolean>): Identific
       const esQuienDice = await identificar();
       if (!esQuienDice) setClaveError('seguridad.noIdentificado');
     } catch (causa) {
-      setClaveError(esErrorApp(causa) ? causa.claveMensaje : 'errores.generico');
+      setClaveError(mensajeDeFallo(causa));
     } finally {
       enMarcha.current = false;
       setIntentando(false);

@@ -12,7 +12,7 @@ import { CampoContrasena } from '@shared/components/CampoContrasena';
 import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
-import { esErrorApp } from '@shared/errores/erroresApp';
+import { mensajeDeFallo } from '@shared/errores/fallos';
 
 import { CampoContrasenaNueva } from '../components/CampoContrasenaNueva';
 import { Espera } from '../components/Espera';
@@ -62,7 +62,7 @@ export function PantallaCambiarContrasena({
       setActual('');
       setNueva('');
     } catch (causa) {
-      setError(esErrorApp(causa) ? causa.claveMensaje : 'errores.generico');
+      setError(mensajeDeFallo(causa));
     } finally {
       setOcupado(false);
     }

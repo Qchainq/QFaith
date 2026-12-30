@@ -14,7 +14,7 @@ import { CampoContrasena } from '@shared/components/CampoContrasena';
 import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
-import { esErrorApp } from '@shared/errores/erroresApp';
+import { mensajeDeFallo } from '@shared/errores/fallos';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import { Espera } from '../components/Espera';
@@ -46,7 +46,7 @@ export function PantallaRestaurar({
     try {
       await accion();
     } catch (causa) {
-      setError(esErrorApp(causa) ? causa.claveMensaje : 'errores.generico');
+      setError(mensajeDeFallo(causa));
     } finally {
       setOcupado(null);
     }

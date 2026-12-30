@@ -426,21 +426,24 @@ describe('alta de cuenta', () => {
     expect(screen.getByRole('header', { name: autenticacion.entrarTitulo })).toBeTruthy();
   });
 
-  it('muestra el mensaje del error, nunca el del proveedor', async () => {
+  it.each([
+    [
+      'autenticacion' as const,
+      'errores.cuenta.correoYaRegistrado',
+      es.errores.cuenta.correoYaRegistrado,
+    ],
+    // Sin red la cuenta no se ha creado, y no se creará sola más tarde.
+    ['conectividad' as const, 'errores.sinConexion', es.errores.cuenta.sinConexion],
+  ])('de %s muestra su mensaje, nunca el del proveedor', async (categoria, clave, texto) => {
     mockAcceso.crearCuenta.mockRejectedValue(
-      new ErrorApp({
-        codigo: 'CORREO_YA_REGISTRADO',
-        categoria: 'autenticacion',
-        claveMensaje: 'errores.cuenta.correoYaRegistrado',
-        puedeReintentarse: false,
-      }),
+      new ErrorApp({ codigo: 'X', categoria, claveMensaje: clave, puedeReintentarse: false }),
     );
     useEstadoSesion.setState({ fase: 'sinSesion' });
     renderizar(<Arranque />);
 
     rellenarYEnviar();
 
-    await waitFor(() => expect(screen.getByText(/Ya existe una cuenta/)).toBeTruthy());
+    expect(await screen.findByText(texto)).toBeTruthy();
   });
 
   it('un fallo desconocido no filtra su mensaje técnico', async () => {

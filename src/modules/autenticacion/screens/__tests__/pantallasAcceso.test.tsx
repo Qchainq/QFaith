@@ -376,7 +376,7 @@ describe('PantallaDesbloqueo', () => {
 
     fireEvent.press(screen.getByRole('button', { name: seguridad.abrir }));
 
-    expect(await screen.findByText(errores.sinConexion)).toBeTruthy();
+    expect(await screen.findByText(errores.cuenta.sinConexion)).toBeTruthy();
   });
 
   it('pide identificarse sola al volver a primer plano, y solo una vez', async () => {
@@ -482,6 +482,16 @@ describe('PantallaRestaurar', () => {
         puedeReintentarse: false,
       }),
       /Con esa contraseña no se abre/,
+    ],
+    [
+      'sin conexión, no dice que se guardó nada',
+      new ErrorApp({
+        codigo: 'SIN_CONEXION',
+        categoria: 'conectividad',
+        claveMensaje: 'errores.sinConexion',
+        puedeReintentarse: true,
+      }),
+      errores.cuenta.sinConexion,
     ],
     [
       'un fallo inesperado no enseña el detalle técnico',

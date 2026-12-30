@@ -2,7 +2,7 @@
 // tiene que decir qué pasa sin borrar lo que ya había escrito.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
-import { ErrorApp } from '@shared/errores/erroresApp';
+import { ErrorApp, type CategoriaError } from '@shared/errores/erroresApp';
 import es from '@shared/i18n/locales/es.json';
 import { renderizar } from '@shared/testing/renderizar';
 
@@ -35,8 +35,8 @@ const rellenar = (actual = ACTUAL, nueva = NUEVA) => {
   escribir(textos.actual, actual);
   escribir(textos.nueva, nueva);
 };
-const fallo = (claveMensaje: string) =>
-  new ErrorApp({ codigo: 'X', categoria: 'autenticacion', claveMensaje, puedeReintentarse: false });
+const fallo = (claveMensaje: string, categoria: CategoriaError = 'autenticacion') =>
+  new ErrorApp({ codigo: 'X', categoria, claveMensaje, puedeReintentarse: false });
 
 it('dice antes lo que va a pasar, y qué hacer si no recuerda la actual', () => {
   expect(screen.getByText(textos.quePasa)).toBeTruthy();
@@ -112,6 +112,8 @@ it('si la actual no es, lo dice en su campo hasta que se corrige', async () => {
 
 it.each([
   [fallo('errores.cuenta.sinConexion'), es.errores.cuenta.sinConexion],
+  // Se cortó a mitad: no se ha cambiado nada, ni se cambiará sola más tarde.
+  [fallo('errores.sinConexion', 'conectividad'), es.errores.cuenta.sinConexion],
   [new Error('connect ECONNREFUSED'), es.errores.generico],
 ])('si falla lo explica y deja volver a intentarlo', async (causa, texto) => {
   alCambiar.mockRejectedValueOnce(causa);

@@ -3,7 +3,7 @@
 // tiene cuenta.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
-import { ErrorApp } from '@shared/errores/erroresApp';
+import { ErrorApp, type CategoriaError } from '@shared/errores/erroresApp';
 import es from '@shared/i18n/locales/es.json';
 import { renderizar } from '@shared/testing/renderizar';
 
@@ -48,13 +48,8 @@ function rellenar(codigo = '123456', contrasena = 'una-nueva-larga'): void {
   fireEvent.changeText(campo('Contraseña nueva'), contrasena);
 }
 
-const fallo = (claveMensaje: string) =>
-  new ErrorApp({
-    codigo: 'X',
-    categoria: 'autenticacion',
-    claveMensaje,
-    puedeReintentarse: false,
-  });
+const fallo = (claveMensaje: string, categoria: CategoriaError = 'autenticacion') =>
+  new ErrorApp({ codigo: 'X', categoria, claveMensaje, puedeReintentarse: false });
 
 it('pide el código, cambia la contraseña y entrega el paso siguiente', async () => {
   const { pedirCodigo, terminar, alTerminar, crearRecuperacion } = montar(CORREO);
@@ -142,9 +137,13 @@ it('quien ya tiene un código no necesita pedir otro', () => {
   expect(pedirCodigo).not.toHaveBeenCalled();
 });
 
-it('si no se puede pedir, lo dice y se queda donde estaba', async () => {
+it.each([
+  fallo('errores.cuenta.sinConexion'),
+  // No se ha pedido nada: no se puede decir que se hará más tarde.
+  fallo('errores.sinConexion', 'conectividad'),
+])('si no se puede pedir, lo dice y se queda donde estaba', async (causa) => {
   const { pedirCodigo } = montar(CORREO);
-  pedirCodigo.mockRejectedValueOnce(fallo('errores.cuenta.sinConexion'));
+  pedirCodigo.mockRejectedValueOnce(causa);
 
   fireEvent.press(boton('Enviar código'));
 

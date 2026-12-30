@@ -59,7 +59,7 @@ import {
   type DependenciasLimpieza,
 } from '@modules/autenticacion/use-cases/limpiarCuentasEliminadas';
 import { configuracion } from '@shared/constants/configuracion';
-import { esErrorApp } from '@shared/errores/erroresApp';
+import { mensajeDeFallo } from '@shared/errores/fallos';
 import { pedirDesbloqueoBiometrico } from '@shared/services/keys/almacenSeguro';
 import { crearNotificacionesExpo } from '@shared/services/notificaciones/notificacionesExpo';
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
@@ -293,7 +293,7 @@ export function Arranque() {
   const mostrarError = useCallback((causa: unknown): void => {
     // Nunca se muestra el error del proveedor tal cual: puede llevar dentro
     // el correo de la persona (invariante 2).
-    setMensaje({ errorGeneral: esErrorApp(causa) ? causa.claveMensaje : 'errores.generico' });
+    setMensaje({ errorGeneral: mensajeDeFallo(causa) });
   }, []);
 
   // Si el teléfono cerró la aplicación mientras se elegía una foto, su copia sin cifrar

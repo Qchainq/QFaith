@@ -2,7 +2,7 @@
 // ha ido cada código.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
-import { ErrorApp } from '@shared/errores/erroresApp';
+import { ErrorApp, type CategoriaError } from '@shared/errores/erroresApp';
 import es from '@shared/i18n/locales/es.json';
 import { renderizar } from '@shared/testing/renderizar';
 
@@ -42,8 +42,8 @@ const rellenar = (nuevo = NUEVO, contrasena = CONTRASENA) => {
   escribir(textos.nuevo, nuevo);
   escribir(cambiar.actual, contrasena);
 };
-const fallo = (claveMensaje: string) =>
-  new ErrorApp({ codigo: 'X', categoria: 'autenticacion', claveMensaje, puedeReintentarse: false });
+const fallo = (claveMensaje: string, categoria: CategoriaError = 'autenticacion') =>
+  new ErrorApp({ codigo: 'X', categoria, claveMensaje, puedeReintentarse: false });
 
 describe('pedirlo', () => {
   it('dice con cuál se entra ahora y qué va a pasar', () => {
@@ -90,6 +90,7 @@ describe('pedirlo', () => {
 
   it.each([
     [fallo('autenticacion.cambiarCorreo.yaEnUso'), textos.yaEnUso],
+    [fallo('errores.sinConexion', 'conectividad'), es.errores.cuenta.sinConexion],
     [new Error(`connect ${NUEVO}`), es.errores.generico],
   ])('si falla lo explica y deja volver a intentarlo', async (causa, texto) => {
     acciones.pedir.mockRejectedValueOnce(causa);
