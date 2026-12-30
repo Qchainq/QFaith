@@ -423,7 +423,6 @@
     "errores": {
       "tituloVacio": "Give it a title, even a short one.",
       "tituloLargo": "That title is too long.",
-      "cuerpoVacio": "Write something before saving.",
       "demasiadasEtiquetas": "That’s too many tags.",
       "fechaInvalida": "That date isn’t valid.",
       "etiquetaLarga": "One of the tags is too long."

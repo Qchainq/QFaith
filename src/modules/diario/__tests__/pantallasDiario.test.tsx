@@ -308,7 +308,7 @@ describe('escribir una entrada', () => {
       throw new ErrorApp({
         codigo: 'ENTRADA_INVALIDA',
         categoria: 'validacion',
-        claveMensaje: 'diario.errores.cuerpoVacio',
+        claveMensaje: 'diario.errores.tituloVacio',
         puedeReintentarse: false,
       });
     });
@@ -316,7 +316,7 @@ describe('escribir una entrada', () => {
 
     fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
 
-    expect(await screen.findByText('Escribe algo antes de guardar.')).toBeTruthy();
+    expect(await screen.findByText('Ponle un título, aunque sea corto.')).toBeTruthy();
     expect(screen.queryByText(/ENTRADA_INVALIDA/)).toBeNull();
   });
 

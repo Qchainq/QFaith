@@ -101,9 +101,11 @@ function FilaDeEntrada({
         ) : (
           <>
             <Texto nivel="boton">{entrada.titulo}</Texto>
-            <Texto nivel="nota" tono="secundario" numberOfLines={2}>
-              {entrada.cuerpo}
-            </Texto>
+            {entrada.cuerpo === '' ? null : (
+              <Texto nivel="nota" tono="secundario" numberOfLines={2}>
+                {entrada.cuerpo}
+              </Texto>
+            )}
           </>
         )}
         {pie.length === 0 ? null : (

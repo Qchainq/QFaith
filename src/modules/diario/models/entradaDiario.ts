@@ -111,7 +111,8 @@ export const esquemaBorrador = z.object({
     .trim()
     .min(1, 'diario.errores.tituloVacio')
     .max(200, 'diario.errores.tituloLargo'),
-  cuerpo: z.string().trim().min(1, 'diario.errores.cuerpoVacio'),
+  // Puede ir vacío: hay entradas que son una foto o una nota de voz con su título.
+  cuerpo: z.string().trim(),
   etiquetas: z
     .array(z.string().trim().min(1).max(60, 'diario.errores.etiquetaLarga'))
     .max(20, 'diario.errores.demasiadasEtiquetas'),

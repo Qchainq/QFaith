@@ -28,25 +28,27 @@ const VALIDO = {
 };
 
 describe('guardar una entrada', () => {
-  it('rechaza una entrada sin cuerpo con un mensaje que se puede mostrar', async () => {
+  it('guarda una entrada con solo su título: puede ser una nota de voz o una foto', async () => {
     const { repositorio, guardar } = repositorioFalso();
 
-    await guardarEntrada(repositorio, { ...VALIDO, cuerpo: '   ' }).catch((error: unknown) => {
+    await guardarEntrada(repositorio, { ...VALIDO, cuerpo: '   ' });
+
+    expect(guardar).toHaveBeenCalledWith(
+      expect.objectContaining({ titulo: 'Un título', cuerpo: '' }),
+    );
+  });
+
+  it('rechaza una entrada sin título con un mensaje que se puede mostrar', async () => {
+    const { repositorio, guardar } = repositorioFalso();
+
+    await guardarEntrada(repositorio, { ...VALIDO, titulo: '  ' }).catch((error: unknown) => {
       expect(esErrorApp(error)).toBe(true);
       if (!esErrorApp(error)) return;
       expect(error.categoria).toBe('validacion');
-      expect(error.claveMensaje).toBe('diario.errores.cuerpoVacio');
+      expect(error.claveMensaje).toBe('diario.errores.tituloVacio');
     });
     expect.hasAssertions();
     expect(guardar).not.toHaveBeenCalled();
-  });
-
-  it('rechaza una entrada sin título', async () => {
-    const { repositorio } = repositorioFalso();
-
-    await expect(guardarEntrada(repositorio, { ...VALIDO, titulo: '' })).rejects.toMatchObject({
-      claveMensaje: 'diario.errores.tituloVacio',
-    });
   });
 
   it('rechaza una fecha que la columna del esquema no aceptaría', async () => {

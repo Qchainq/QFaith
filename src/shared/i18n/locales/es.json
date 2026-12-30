@@ -423,7 +423,6 @@
     "errores": {
       "tituloVacio": "Ponle un título, aunque sea corto.",
       "tituloLargo": "El título es demasiado largo.",
-      "cuerpoVacio": "Escribe algo antes de guardar.",
       "demasiadasEtiquetas": "Son demasiadas etiquetas.",
       "fechaInvalida": "Esa fecha no es válida.",
       "etiquetaLarga": "Una de las etiquetas es demasiado larga."
