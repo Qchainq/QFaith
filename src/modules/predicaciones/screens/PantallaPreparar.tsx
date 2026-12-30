@@ -235,6 +235,7 @@ export function PantallaPreparar({
               campo={t('predicaciones.pasos.uno')}
               anadir={t('predicaciones.pasos.anadir')}
               quitar={(texto) => t('predicaciones.pasos.quitar', { texto })}
+              noCabe={t('predicaciones.pasos.noCabe')}
             />
             {sinGuardar ? (
               <Boton

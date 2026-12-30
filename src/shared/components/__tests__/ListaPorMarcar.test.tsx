@@ -28,6 +28,7 @@ function Lista({ de = [] }: { readonly de?: readonly Paso[] }) {
       campo="Punto por tratar"
       anadir="Añadir"
       quitar={(texto) => `Quitar «${texto}»`}
+      noCabe="No ha cabido todo"
     />
   );
 }
@@ -116,6 +117,21 @@ it('no se pasa del máximo al pegar', () => {
   renderizar(<Lista de={Array.from({ length: 99 }, (_, i) => paso(`P${i}`))} />);
   fireEvent.changeText(linea(98), 'Uno\nDos\nTres');
   expect(textos().slice(97)).toEqual(['P97', 'Uno', 'Dos']);
+});
+
+it('si lo que se pega no cabe entero se dice, hasta que se escriba algo que quepa', () => {
+  const avisos = () => screen.queryAllByText('No ha cabido todo').length;
+  renderizar(<Lista de={[paso('Uno'), paso('Dos')]} />);
+  const largas = Array.from({ length: 120 }, (_, i) => `Línea ${i}`).join('\n');
+  for (const pegado of ['a'.repeat(301), `Uno\n${'a'.repeat(301)}`, largas]) {
+    fireEvent.changeText(linea(0), pegado);
+    expect(avisos()).toBe(1);
+    // Dejar la línea no lo arregla: sigue a la vista.
+    fireEvent(linea(0), 'blur');
+    expect(avisos()).toBe(1);
+    fireEvent.changeText(linea(0), 'a'.repeat(300));
+    expect(avisos()).toBe(0);
+  }
 });
 
 it('con un teclado que pone un salto en vez de avisar también se pasa a la siguiente', () => {

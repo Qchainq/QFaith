@@ -2819,6 +2819,7 @@
       "punto": "Point to discuss",
       "anadirPunto": "Add a point",
       "quitarPunto": "Remove “{{texto}}”",
+      "noCabe": "It didn’t all fit. You can put anything longer in the notes.",
       "anterior": "From last time",
       "quedaron_one": "{{count}} point was left to discuss",
       "quedaron_other": "{{count}} points were left to discuss",
@@ -3022,6 +3023,7 @@
       "uno": "Step",
       "anadir": "Add a step",
       "quitar": "Remove {{texto}}",
+      "noCabe": "It didn’t all fit. You can put anything longer in the outline.",
       "porDefecto": {
         "pasaje": "Choose the passage",
         "estudio": "Study it",

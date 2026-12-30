@@ -3,9 +3,10 @@
 //
 // Se escribe en la propia línea, como en un papel: tocarla basta para corregirla, y dejarla
 // vacía la quita. Al terminar una se pasa a la siguiente, para apuntar varias seguidas.
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
+import { Aviso } from '@shared/components/Aviso';
 import { CIRCULO, CirculoDeCasilla } from '@shared/components/Casilla';
 import { Icono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
@@ -26,6 +27,8 @@ export interface PropsListaPorMarcar {
   readonly campo: string;
   readonly anadir: string;
   readonly quitar: (texto: string) => string;
+  /** Lo que se dice si no ha cabido todo lo que se ha pegado, y dónde ponerlo. */
+  readonly noCabe: string;
 }
 
 /** Lo que ocupa una línea respecto a su letra, si no se le dice otra cosa. */
@@ -54,10 +57,13 @@ export function ListaPorMarcar({
   campo,
   anadir,
   quitar,
+  noCabe,
 }: PropsListaPorMarcar) {
   const { espaciado } = useTema();
   /** La que se acaba de poner: es la única que se abre sola. */
   const [nueva, setNueva] = useState<string | null>(null);
+  /** En la que se ha escrito algo que no cabía entero. */
+  const [recortada, setRecortada] = useState<string | null>(null);
 
   const dejar = (cuales: readonly Paso[]): void => {
     alCambiar(cuales);
@@ -73,10 +79,12 @@ export function ListaPorMarcar({
 
   /** Pegar una lista entera deja cada línea en la suya. */
   const escribir = (id: string, escrito: string): void => {
-    const [primera = '', ...demas] = lineasDe(escrito).map((texto) =>
-      texto.slice(0, LARGO_DE_UN_PASO),
-    );
+    const lineas = lineasDe(escrito);
+    const [primera = '', ...demas] = lineas.map((texto) => texto.slice(0, LARGO_DE_UN_PASO));
     const caben = demas.slice(0, MAXIMO_DE_PASOS - pasos.length);
+    const cabeTodo =
+      caben.length === demas.length && lineas.every(({ length }) => length <= LARGO_DE_UN_PASO);
+    setRecortada(cabeTodo ? null : id);
     alCambiar(
       pasos.flatMap((paso) =>
         paso.id === id ? [{ ...paso, texto: primera }, ...caben.map(nuevoPaso)] : [paso],
@@ -87,27 +95,30 @@ export function ListaPorMarcar({
   return (
     <View style={{ gap: espaciado.xs }}>
       {pasos.map((paso) => (
-        <Linea
-          key={paso.id}
-          paso={paso}
-          campo={campo}
-          quitar={quitar(paso.texto)}
-          recienPuesta={paso.id === nueva}
-          alEscribir={(escrito) => escribir(paso.id, escrito)}
-          alMarcar={() =>
-            dejar(
-              pasos.map((otro) => (otro.id === paso.id ? { ...otro, hecho: !otro.hecho } : otro)),
-            )
-          }
-          alQuitar={() => dejar(pasos.filter(({ id }) => id !== paso.id))}
-          alAcabar={() => {
-            if (paso.texto.trim() !== '') ponerTras(paso.id);
-          }}
-          alSalir={() =>
-            // Solo se quita la que se deja: la de al lado puede acabar de ponerse.
-            dejar(paso.texto.trim() === '' ? pasos.filter(({ id }) => id !== paso.id) : pasos)
-          }
-        />
+        <Fragment key={paso.id}>
+          <Linea
+            paso={paso}
+            campo={campo}
+            quitar={quitar(paso.texto)}
+            recienPuesta={paso.id === nueva}
+            alEscribir={(escrito) => escribir(paso.id, escrito)}
+            alMarcar={() =>
+              dejar(
+                pasos.map((otro) => (otro.id === paso.id ? { ...otro, hecho: !otro.hecho } : otro)),
+              )
+            }
+            alQuitar={() => dejar(pasos.filter(({ id }) => id !== paso.id))}
+            alAcabar={() => {
+              if (paso.texto.trim() !== '') ponerTras(paso.id);
+            }}
+            alSalir={() =>
+              // Solo se quita la que se deja: la de al lado puede acabar de ponerse.
+              dejar(paso.texto.trim() === '' ? pasos.filter(({ id }) => id !== paso.id) : pasos)
+            }
+          />
+          {/* Debajo de la suya: al final de una lista larga no se vería. */}
+          {paso.id === recortada ? <Aviso clase="error" texto={noCabe} /> : null}
+        </Fragment>
       ))}
       {pasos.length >= MAXIMO_DE_PASOS ? null : (
         <Pulsable

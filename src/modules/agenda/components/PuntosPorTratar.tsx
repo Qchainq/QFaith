@@ -133,6 +133,7 @@ export function PuntosPorTratar({ ref, puntos, alGuardar }: PropsPuntosPorTratar
       campo={t('agenda.encuentro.punto')}
       anadir={t('agenda.encuentro.anadirPunto')}
       quitar={(texto) => t('agenda.encuentro.quitarPunto', { texto })}
+      noCabe={t('agenda.encuentro.noCabe')}
     />
   );
 }

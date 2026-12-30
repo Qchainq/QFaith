@@ -2819,6 +2819,7 @@
       "punto": "Punto por tratar",
       "anadirPunto": "Añadir un punto",
       "quitarPunto": "Quitar «{{texto}}»",
+      "noCabe": "No ha cabido todo. Lo más largo puedes ponerlo en las notas.",
       "anterior": "De la vez anterior",
       "quedaron_one": "Quedó {{count}} punto por tratar",
       "quedaron_other": "Quedaron {{count}} puntos por tratar",
@@ -3022,6 +3023,7 @@
       "uno": "Paso",
       "anadir": "Añadir un paso",
       "quitar": "Quitar {{texto}}",
+      "noCabe": "No ha cabido todo. Lo más largo puedes ponerlo en el bosquejo.",
       "porDefecto": {
         "pasaje": "Elegir el pasaje",
         "estudio": "Estudiarlo",

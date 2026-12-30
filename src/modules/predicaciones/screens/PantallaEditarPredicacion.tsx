@@ -308,6 +308,7 @@ export function PantallaEditarPredicacion({
               campo={t('predicaciones.pasos.uno')}
               anadir={t('predicaciones.pasos.anadir')}
               quitar={(texto) => t('predicaciones.pasos.quitar', { texto })}
+              noCabe={t('predicaciones.pasos.noCabe')}
             />
           </Superficie>
         </View>
