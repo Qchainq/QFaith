@@ -6,6 +6,7 @@ import * as AlmacenSeguro from 'expo-secure-store';
 
 import {
   borrarClaveMaestra,
+  conQueSeIdentifica,
   consultarBiometria,
   guardarClaveMaestra,
   leerClaveMaestra,
@@ -73,6 +74,17 @@ describe('almacenamiento de la clave maestra', () => {
 describe('biometría', () => {
   it('informa de si el dispositivo la tiene y está configurada', async () => {
     expect(await consultarBiometria()).toEqual({ disponible: true, configurada: true });
+  });
+
+  it('dice con qué se identifica: lo que el teléfono sabe leer y está dado de alta', async () => {
+    expect(await conQueSeIdentifica()).toEqual({ rostro: true, huella: true });
+  });
+
+  it('sabe leer el rostro y la huella, pero no hay nada dado de alta: ninguna de las dos', async () => {
+    // El botón diría «Abrir con Face ID» en un teléfono que va a pedir el PIN.
+    jest.mocked(AutenticacionLocal.isEnrolledAsync).mockResolvedValueOnce(false);
+
+    expect(await conQueSeIdentifica()).toEqual({ rostro: false, huella: false });
   });
 
   it('pide confirmación cuando está configurada', async () => {
