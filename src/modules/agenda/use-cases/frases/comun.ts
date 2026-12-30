@@ -199,14 +199,17 @@ const COMO_MUCHO_UN_MES = 31;
 
 /** «Del viernes 19 al domingo 21»: el próximo tramo en que coincidan, aunque haya empezado. */
 export function deDiaADia(
-  uno: { readonly numero: number; readonly dia: number },
+  uno: { readonly numero: number; readonly dia: number | null },
   /** Sin número, el primero que venga después. */
   otro: { readonly numero: number | null; readonly dia: number },
   hoy: string,
 ): Hallazgo | null {
   let desde = otro.numero === null ? hoy : moverDia(hoy, -COMO_MUCHO_UN_MES);
   for (let i = 0; i < 24; i += 1) {
-    const fecha = proximoNumeroEn(uno.numero, uno.dia, desde);
+    const fecha =
+      uno.dia === null
+        ? proximoNumero(uno.numero, desde)
+        : proximoNumeroEn(uno.numero, uno.dia, desde);
     if (fecha === null) return null;
     const siguiente = moverDia(fecha, 1);
     const fechaFin =

@@ -560,8 +560,12 @@ const NO_ES_SU_NUMERO =
 const CON_SU_FECHA =
   `,? (?:(?:morning|afternoon|evening|night),? )?(?:the (?:[12]?\\d|3[01])(?:st|nd|rd|th)?\\b${NO_ES_SU_NUMERO}|` +
   `(?:the )?(?:${MES} \\d|\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MES}\\b|\\d{1,2}(?:\\/\\d|-\\d{1,2}-\\d)))`;
-/** «Friday the 12th», «Fri 12th», «Friday 12». Lo que lleva detrás dice que es otra cosa. */
-const DIA_CON_NUMERO = `(${unaDe(DIAS)})\\b\\.?,? (?:the )?(\\d{1,2})(?:st|nd|rd|th)?\\b(?![-/.:,]\\d|%)`;
+/** «The 12th» y «12». Lo que lleva detrás dice que es otra cosa. */
+const CON_NUMERO = '(\\d{1,2})(?:st|nd|rd|th)?\\b(?![-/.:,]\\d|%)';
+const DIA_CON_NUMERO = `(${unaDe(DIAS)})\\b\\.?,? (?:the )?${CON_NUMERO}`;
+
+/** «Move rehearsal from Friday the 12th to Sunday the 14th» no dura tres días. */
+const CAMBIA_DE_DIA = /\b(?:move|change|reschedule|switch|postpone)\b/;
 
 /** «May 5 to 7 at the lake» son días; «May 5 to 7pm», no. */
 const NO_ES_LA_HORA = '(?!:| ?[ap]\\.? ?m\\b)';
@@ -634,20 +638,27 @@ const FECHAS: readonly Regla[] = [
           ),
   },
   {
-    // «Friday the 12th to Sunday the 14th», y con la hora entre los dos.
+    // «Friday the 12th to Sunday the 14th», «the 12th to Sunday the 14th», y con la hora entre
+    // los dos.
     patron: new RegExp(
-      `\\b(?:from )?${DIA_CON_NUMERO}\\s*(?:${A}\\s*(${unaDe(DIAS)})\\b(?!,? (?:the )?\\d|['’])|(?:${A}|-|–|—)\\s*${DIA_CON_NUMERO}(?! (?:of )?${MES}))`,
+      `\\b(?:from )?(?:${DIA_CON_NUMERO}|the ${CON_NUMERO})\\s*(?:${A}\\s*(${unaDe(DIAS)})\\b(?!,? (?:the )?\\d|['’])|(?:${A}|-|–|—)\\s*${DIA_CON_NUMERO}(?! (?:of )?${MES}))`,
       'g',
     ),
-    leer: ({ grupos: [dia = '', uno, soloDia = '', otroDia = '', otro], hoy }) =>
-      deDiaADia(
-        { numero: Number(uno), dia: DIAS[dia as keyof typeof DIAS]! },
-        {
-          numero: soloDia === '' ? Number(otro) : null,
-          dia: DIAS[(soloDia === '' ? otroDia : soloDia) as keyof typeof DIAS]!,
-        },
-        hoy,
-      ),
+    leer: ({
+      grupos: [dia = '', uno = '', sinDia, soloDia = '', otroDia = '', otro],
+      antes,
+      hoy,
+    }) =>
+      CAMBIA_DE_DIA.test(antes)
+        ? null
+        : deDiaADia(
+            { numero: Number(uno || sinDia), dia: DIAS[dia as keyof typeof DIAS] ?? null },
+            {
+              numero: soloDia === '' ? Number(otro) : null,
+              dia: DIAS[(soloDia === '' ? otroDia : soloDia) as keyof typeof DIAS]!,
+            },
+            hoy,
+          ),
   },
   {
     patron: new RegExp(
@@ -683,7 +694,7 @@ const FECHAS: readonly Regla[] = [
   },
   {
     patron: new RegExp(
-      `\\b${PARA}(?:${DIA_O_CORTO},? )?(?:the )?(?:(${MES}) (?:the )?${CUAL}|${CUAL} (?:of )?(${MES}))${ANO}\\b(?!:| (?:and|&) \\d)`,
+      `\\b${PARA}(?:${DIA_O_CORTO},? )?(?:the )?(?:(${MES}) (?:the )?${CUAL}|${CUAL} (?:of )?(${MES}))${ANO}\\b(?!:\\d| (?:and|&) \\d)`,
       'g',
     ),
     leer: ({ grupos: [mesUno = '', uno = '', otro = '', mesDos = '', ano], antes, hoy }) =>
@@ -766,8 +777,8 @@ const FECHAS: readonly Regla[] = [
     leer: ({ grupos, entero, antes, despues, hoy }) => {
       const [dia = '', antesDelNumero = '', el1 = '', uno = '', el2 = '', dos = '', tres = ''] =
         grupos;
-      if (TRAS_OTRO_DIA.test(antes) || (entero.startsWith(dia) && TRAS_UN_ORDEN.test(antes)))
-        return null;
+      if (TRAS_OTRO_DIA.test(antes) && !CAMBIA_DE_DIA.test(antes)) return null;
+      if (entero.startsWith(dia) && TRAS_UN_ORDEN.test(antes)) return null;
       if (dia in DIAS_CORTOS && NO_ES_UN_DIA.test(antes)) return null;
       const cual = Number(uno || dos || tres);
       const fecha = proximoNumeroEn(cual, DIAS[dia as keyof typeof DIAS]!, hoy);

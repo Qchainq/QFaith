@@ -786,14 +786,23 @@ describe('de un día con su número a otro', () => {
     ['Retreat Fri 19th-Sun 21st', 'Retreat', DEL_19_AL_21],
     ['Retreat Friday 19 to Sunday 21', 'Retreat', DEL_19_AL_21],
     ['Retreat Friday the 19th to Sunday', 'Retreat', DEL_19_AL_21],
+    ['Retreat the 19th to Sunday the 21st', 'Retreat', DEL_19_AL_21],
     [
       'Youth camp Thursday the 11th - Saturday the 13th at 5pm',
       'Youth camp',
       cita('2027-03-11', '17:00', { fechaFin: '2027-03-13' }),
     ],
+    // Cambiarlo de día no es que dure varios.
+    ['Move the 19th to Sunday the 21st at 5', 'Move the 19th', cita('2027-03-21', '17:00')],
   ]);
   comprobar('es', [
     ['Retiro del viernes 19 al domingo 21', 'Retiro', DEL_19_AL_21],
+    ['Retiro del 19 al domingo 21', 'Retiro', DEL_19_AL_21],
+    [
+      'Cambiar el ensayo del viernes 19 al domingo 21',
+      'Cambiar el ensayo del viernes 19',
+      tarea({ fecha: '2027-03-21' }),
+    ],
     [
       'Retiro del viernes 19 al domingo 21 a las 3',
       'Retiro',
@@ -810,6 +819,7 @@ describe('detrás del día con su número puede venir cualquier cosa', () => {
     ["Dinner Friday the 12th - Ana's house", "Dinner Ana's house", { fecha: EL_12 }],
     ['Dinner Friday the 12th (Ana)', 'Dinner (Ana)', { fecha: EL_12 }],
     ['Wedding Saturday the 20th — 4pm', 'Wedding', cita('2027-03-20', '16:00')],
+    ['Friday, March 12: dinner at 7', 'Dinner', cita(EL_12, '19:00')],
     ['Dentist Friday the 12th of this month', 'Dentist', { fecha: EL_12 }],
     // Salvo si el número es de otra cosa.
     ['Saturday the 13th annual picnic', 'The 13th annual picnic', { fecha: '2027-03-13' }],

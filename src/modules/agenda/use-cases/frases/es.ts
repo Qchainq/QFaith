@@ -538,6 +538,9 @@ const TRAS_OTRO_DIA = new RegExp(
   `(?:(?:\\d|\\bdel (?:${DIA} )?${CUAL})(?: de ${MES})?\\s?(?:al?|hasta el)|` +
     `(?:\\b(?:el|del|${DIA},?) \\d{1,2}|\\d de ${MES})\\s?[-–—]|\\d[-–])\\s?(?:${DIA},? )?$`,
 );
+/** «Cambiar el ensayo del viernes 12 al domingo 14» no dura tres días: es el domingo. */
+const CAMBIA_DE_DIA =
+  /\b(?:cambi(?:o|ar?)|mover|mueve|pasar?|trasladar|aplazar|posponer|adelantar|atrasar|reprogramar)\b/;
 /** Una fecha que no existe, o un tramo que no se ha entendido: «el 31 - 4 - 2027». */
 const SIGUE_OTRA_COSA = `\\s?(?:%|[-/:.,]\\d|-\\s?\\d{1,2}\\s?-\\s?\\d)| (?:al?|hasta el) (?:${DIA} )?\\d{1,2}(?: de)? ${MES}`;
 /** «Lección 4 - 15 de marzo»: el cuatro es de la lección. */
@@ -626,20 +629,22 @@ const FECHAS: readonly Regla[] = [
       esFraccion(entero, delante, despues) ? null : enFechaConMes(enCifras(cifras, hoy)),
   },
   {
-    // «Del viernes 19 al domingo 21», y con la hora entre los dos.
+    // «Del viernes 19 al domingo 21», «del 19 al domingo 21», y con la hora entre los dos.
     patron: new RegExp(
-      `\\b(?:del |desde el |el )?(${DIA}),? (?:el )?(\\d{1,2})\\s*(?:(?:al?|hasta el)\\s*(${DIA})\\b(?!,? \\d)|(?:al?|hasta el|-|–|—)\\s*(${DIA}),? (\\d{1,2})\\b(?! de ${MES}|${SIGUE_OTRA_COSA}))`,
+      `\\b(?:(?:del |desde el |el )?(${DIA}),? (?:el )?|(?:del|desde el|el) )(\\d{1,2})\\s*(?:(?:al?|hasta el)\\s*(${DIA})\\b(?!,? \\d)|(?:al?|hasta el|-|–|—)\\s*(${DIA}),? (\\d{1,2})\\b(?! de ${MES}|${SIGUE_OTRA_COSA}))`,
       'g',
     ),
-    leer: ({ grupos: [dia = '', uno, soloDia = '', otroDia = '', otro], hoy }) =>
-      deDiaADia(
-        { numero: Number(uno), dia: DIAS[dia]! },
-        {
-          numero: soloDia === '' ? Number(otro) : null,
-          dia: DIAS[soloDia === '' ? otroDia : soloDia]!,
-        },
-        hoy,
-      ),
+    leer: ({ grupos: [dia = '', uno, soloDia = '', otroDia = '', otro], antes, hoy }) =>
+      CAMBIA_DE_DIA.test(antes)
+        ? null
+        : deDiaADia(
+            { numero: Number(uno), dia: DIAS[dia] ?? null },
+            {
+              numero: soloDia === '' ? Number(otro) : null,
+              dia: DIAS[soloDia === '' ? otroDia : soloDia]!,
+            },
+            hoy,
+          ),
   },
   {
     // Con el número y el día de la semana, el próximo en que coincidan.
@@ -649,7 +654,7 @@ const FECHAS: readonly Regla[] = [
     ),
     leer: ({ grupos: [del, dia = '', cual], entero, antes, despues, hoy }) => {
       if ((del !== '' && !trasHueco(antes)) || noEsCuando(entero, antes)) return null;
-      if (TRAS_OTRO_DIA.test(antes)) return null;
+      if (TRAS_OTRO_DIA.test(antes) && !CAMBIA_DE_DIA.test(antes)) return null;
       const fecha = proximoNumeroEn(Number(cual), DIAS[dia]!, hoy);
       if (DE_VARIOS.test(despues) && fecha !== proximoNumero(Number(cual), hoy)) return null;
       return enFecha(fecha);
