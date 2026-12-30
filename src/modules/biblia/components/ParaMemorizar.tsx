@@ -68,10 +68,7 @@ export function ParaMemorizar({ texto, atribucion, letra }: PropsParaMemorizar) 
               serif
               onPress={() => setMiradas(new Set([...miradas, palabra]))}
               suppressHighlighting
-              style={[
-                medida,
-                { color: 'transparent', backgroundColor: colores.tintes.acento.fondo },
-              ]}
+              style={[medida, { color: 'transparent', backgroundColor: colores.subrayados.azul }]}
             >
               {pedazo}
             </Texto>

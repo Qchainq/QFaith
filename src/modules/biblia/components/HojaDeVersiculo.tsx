@@ -64,6 +64,51 @@ export function HojaDeVersiculo({
   const [copiado, setCopiado] = useState(false);
   const { error, intentar } = useIntento();
 
+  const acciones: readonly UnaAccion[] = [
+    {
+      icono: guardado ? 'guardadoLleno' : 'guardado',
+      etiqueta: t(guardado ? 'biblia.guardar.guardado' : 'biblia.guardar.guardar'),
+      nombre: t(guardado ? 'biblia.guardar.quitar' : 'biblia.guardar.poner'),
+      alPulsar: alGuardar,
+    },
+    {
+      icono: 'editar',
+      etiqueta: t('biblia.nota.titulo'),
+      nombre: t(conNota ? 'biblia.nota.abrir' : 'biblia.nota.escribir'),
+      alPulsar: alAnotar,
+    },
+    { icono: 'ocultar', etiqueta: t('biblia.memorizar.memorizar'), alPulsar: alMemorizar },
+    ...(alCopiar === null
+      ? []
+      : [
+          {
+            icono: copiado ? ('hecho' as const) : ('copiar' as const),
+            etiqueta: t(copiado ? 'biblia.compartir.copiado' : 'biblia.compartir.copiar'),
+            alPulsar: () =>
+              void intentar(alCopiar, 'biblia.compartir.fallo').then((bien) => setCopiado(bien)),
+          },
+        ]),
+    ...(alCompartir === null
+      ? []
+      : [
+          {
+            icono: 'compartir' as const,
+            etiqueta: t('biblia.compartir.compartir'),
+            alPulsar: () => void intentar(alCompartir, 'biblia.compartir.fallo'),
+          },
+        ]),
+    ...(alComparar === null
+      ? []
+      : [
+          {
+            icono: 'comparar' as const,
+            etiqueta: t('biblia.comparar.comparar'),
+            nombre: t('biblia.comparar.enOtras'),
+            alPulsar: alComparar,
+          },
+        ]),
+  ];
+
   return (
     <HojaInferior titulo={referencia} alCerrar={alCerrar}>
       <View
@@ -84,66 +129,39 @@ export function HojaDeVersiculo({
         ))}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-        <Accion
-          icono={guardado ? 'guardadoLleno' : 'guardado'}
-          etiqueta={t(guardado ? 'biblia.guardar.guardado' : 'biblia.guardar.guardar')}
-          nombre={t(guardado ? 'biblia.guardar.quitar' : 'biblia.guardar.poner')}
-          alPulsar={alGuardar}
-        />
-        <Accion
-          icono="editar"
-          etiqueta={t('biblia.nota.titulo')}
-          nombre={t(conNota ? 'biblia.nota.abrir' : 'biblia.nota.escribir')}
-          alPulsar={alAnotar}
-        />
-        <Accion icono="ocultar" etiqueta={t('biblia.memorizar.memorizar')} alPulsar={alMemorizar} />
-        {alCopiar === null ? null : (
-          <Accion
-            icono={copiado ? 'hecho' : 'copiar'}
-            etiqueta={t(copiado ? 'biblia.compartir.copiado' : 'biblia.compartir.copiar')}
-            alPulsar={() =>
-              void intentar(alCopiar, 'biblia.compartir.fallo').then((bien) => setCopiado(bien))
-            }
-          />
-        )}
-        {alCompartir === null ? null : (
-          <Accion
-            icono="compartir"
-            etiqueta={t('biblia.compartir.compartir')}
-            alPulsar={() => void intentar(alCompartir, 'biblia.compartir.fallo')}
-          />
-        )}
-        {alComparar === null ? null : (
-          <Accion
-            icono="comparar"
-            etiqueta={t('biblia.comparar.comparar')}
-            nombre={t('biblia.comparar.enOtras')}
-            alPulsar={alComparar}
-          />
-        )}
+        {acciones.map((accion) => (
+          <Accion key={accion.icono} deTresEnTres={acciones.length > EN_UNA_LINEA} {...accion} />
+        ))}
       </View>
       {error === null ? null : <Aviso clase="error" texto={t(error)} />}
     </HojaInferior>
   );
 }
 
+interface UnaAccion {
+  readonly icono: NombreIcono;
+  readonly etiqueta: string;
+  /** Entero, para quien no ve el icono. */
+  readonly nombre?: string;
+  readonly alPulsar: () => void;
+}
+
+/** Las que caben con la letra de siempre. Con más, de tres en tres, y no una suelta debajo. */
+const EN_UNA_LINEA = 5;
+
 function Accion({
   icono,
   etiqueta,
   nombre = etiqueta,
+  deTresEnTres,
   alPulsar,
-}: {
-  readonly icono: NombreIcono;
-  readonly etiqueta: string;
-  readonly nombre?: string;
-  readonly alPulsar: () => void;
-}) {
+}: UnaAccion & { readonly deTresEnTres: boolean }) {
   const { colores, espaciado, radios } = useTema();
   return (
     <Pulsable
       onPress={alPulsar}
       accessibilityLabel={nombre}
-      estilo={{ flexGrow: 1 }}
+      estilo={{ flexGrow: 1, minWidth: deTresEnTres ? '30%' : undefined }}
       estiloInterior={{
         minHeight: AREA_TACTIL_MINIMA + espaciado.sm,
         alignItems: 'center',
