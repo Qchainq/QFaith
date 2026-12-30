@@ -9,8 +9,9 @@
 // ni contar los días, ni una encuesta de salida. El periodo de gracia ya
 // protege de la decisión impulsiva, y todo lo demás sería retener a alguien
 // por cansancio.
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View, type ScrollView } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
@@ -66,6 +67,13 @@ export function PantallaEliminarCuenta({
   const { espaciado } = useTema();
   const { height, fontScale } = useWindowDimensions();
   const cabeAbajo = height / fontScale >= ALTO_CON_TODO_ABAJO;
+
+  // Con letra grande se pide desde abajo del todo, y lo que ha pasado se dice arriba.
+  const cuerpo = useRef<ScrollView>(null);
+  const solicitudId = pendiente?.id;
+  useEffect(() => {
+    if (solicitudId !== undefined || cancelada) cuerpo.current?.scrollTo({ y: 0, animated: false });
+  }, [solicitudId, cancelada]);
 
   const elFallo =
     fallo === null ? null : <Aviso clase="error" texto={t(`perfil.eliminar.${fallo}`)} />;
@@ -124,7 +132,7 @@ export function PantallaEliminarCuenta({
       sinPestanas
       pie={pie}
     >
-      <Desplazable separacion="lg">
+      <Desplazable ref={cuerpo} separacion="lg">
         {cancelada && pendiente === null ? (
           <Aviso clase="hecho" texto={t('perfil.eliminar.cancelada')} />
         ) : null}
