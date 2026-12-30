@@ -176,18 +176,37 @@ it('una entrada que se borró en otro teléfono no se abre con lo que tenía', a
   expect(await screen.findByText(es.notificaciones.apertura.noExiste)).toBeTruthy();
 });
 
-it('responder hoy lo que ya se respondió en otro teléfono no borra su nota', async () => {
+describe('lo que ya se respondió hoy en otro teléfono', () => {
   const hoy = fechaDeHoy();
-  renderizar(enElTelefono(<PulsoContenedor hoy={hoy} alLeer={jest.fn()} />));
-  await screen.findByText('¿Cómo está tu corazón hoy?');
-  await pulsoDe(tableta).guardar({ fecha: hoy, estado: 'triste', nota: 'Una semana larga.' });
-  await lasDosSubidas();
+  const abrirElPulso = async (): Promise<void> => {
+    renderizar(enElTelefono(<PulsoContenedor hoy={hoy} alLeer={jest.fn()} />));
+    await screen.findByText('¿Cómo está tu corazón hoy?');
+  };
+  const responderEnLaTableta = async (): Promise<void> => {
+    await pulsoDe(tableta).guardar({ fecha: hoy, estado: 'triste', nota: 'Una semana larga.' });
+    await lasDosSubidas();
+    await waitFor(async () => expect(await pulsoDe(telefono).deLaFecha(hoy)).not.toBeNull());
+  };
 
-  const paz = await screen.findByRole('radio', { name: es.pulso.estados.enPaz });
-  await act(async () => void fireEvent.press(paz));
-  await pulsar('Guardar');
+  it('no borra su nota, ni quita la pantalla a quien está respondiendo', async () => {
+    await abrirElPulso();
+    const paz = await screen.findByRole('radio', { name: es.pulso.estados.enPaz });
+    await act(async () => void fireEvent.press(paz));
+    await responderEnLaTableta();
+    await act(async () => {});
 
-  expect(await screen.findByText(es.pulso.hoy.enPaz)).toBeTruthy();
-  const [conflicto] = await telefono.motor.conflictosPendientes();
-  expect(conflicto?.metadatosRemotos).toMatchObject({ mood_code: 'triste' });
+    await pulsar('Guardar');
+
+    expect(await screen.findByText(es.pulso.hoy.enPaz)).toBeTruthy();
+    const [conflicto] = await telefono.motor.conflictosPendientes();
+    expect(conflicto?.metadatosRemotos).toMatchObject({ mood_code: 'triste' });
+  });
+
+  it('se ve si aquí aún no se había empezado', async () => {
+    await abrirElPulso();
+
+    await responderEnLaTableta();
+
+    expect(await screen.findByText(es.pulso.hoy.triste)).toBeTruthy();
+  });
 });

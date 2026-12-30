@@ -53,6 +53,7 @@ export interface PropsPantallaPulso {
   /** Lo que ya venía tocado de Inicio. Aún no está guardado. */
   readonly elegido?: EstadoPulso | null;
   readonly alResponder: (estado: EstadoPulso, nota: string) => Promise<void>;
+  /** Al pedir cambiar lo que respondió, y al empezar a responder. */
   readonly alCambiar: () => void;
   readonly alLeer: (pasaje: Referencia) => void;
   /** Fuerza el editor aunque ya haya respuesta, al pulsar «cambiar». */
@@ -117,6 +118,7 @@ export function PantallaPulso({
       elegido={elegido}
       otroDia={otroDia}
       aMedias={aMedias}
+      alEmpezar={alCambiar}
       alResponder={alResponder}
       {...(pulso === null || alDejarDeEditar === undefined ? {} : { alDejarDeEditar })}
     />
@@ -198,6 +200,7 @@ interface PropsEditorPulso {
   readonly elegido: EstadoPulso | null;
   readonly otroDia: string | null;
   readonly aMedias: AMedias<FormularioPulso> | undefined;
+  readonly alEmpezar: () => void;
   readonly alResponder: (estado: EstadoPulso, nota: string) => Promise<void>;
   readonly alDejarDeEditar?: () => void;
 }
@@ -211,6 +214,7 @@ function EditorPulso({
   elegido: tocado,
   otroDia,
   aMedias,
+  alEmpezar,
   alResponder,
   alDejarDeEditar,
 }: PropsEditorPulso) {
@@ -228,8 +232,12 @@ function EditorPulso({
     loQueCuenta: ({ nota }) => nota,
     aMedias,
   });
-  const { valores, cambiar, sinGuardar, descartar } = formulario;
+  const { valores, sinGuardar, descartar } = formulario;
   const { estado, nota } = valores;
+  const cambiar = (cambio: Partial<FormularioPulso>): void => {
+    alEmpezar();
+    formulario.cambiar(cambio);
+  };
   const { error, enMarcha, intentar } = useIntento();
   // Sin campo: en blanco parecería que no se escribió nada.
   const sinCampo = pulso?.ilegible === true;

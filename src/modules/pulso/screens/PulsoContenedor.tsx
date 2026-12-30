@@ -37,6 +37,8 @@ export function PulsoContenedor({
   alLeer,
 }: PropsPulsoContenedor) {
   const { t } = useTranslation();
+  // También al empezar a responder: si entonces llega lo que se respondió en otro
+  // teléfono, no se cambia la pantalla por debajo de quien está escribiendo.
   const [editando, setEditando] = useState(false);
   // El día de lo que se está escribiendo. Sin fijarlo, a medianoche se abriría el
   // siguiente en blanco y la nota desaparecería de la pantalla.

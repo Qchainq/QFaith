@@ -340,7 +340,14 @@ describe.each(MODULOS)('$nombre', ({ tipo, pantalla, lista, editar, borrar, camp
     const guardado = await sincronizacion.almacen.obtenerBorrador(tipo, 'nuevo');
     expect(guardado).not.toBeNull();
     for (const [, texto] of campos) expect(JSON.stringify(guardado)).not.toContain(texto);
-    await sincronizacion.motor.sincronizar();
+    // Al volver a abrirla, con la base que quedó.
+    const { almacen } = sincronizacion;
+    const { motor } = crearSincronizacionDePrueba({
+      usuarioId: USUARIO,
+      remoto: servidor,
+      almacen,
+    });
+    await motor.sincronizar();
     expect(servidor.filas()).toEqual([]);
     expect(await sincronizacion.almacen.listar(tipo)).toEqual([]);
   });
