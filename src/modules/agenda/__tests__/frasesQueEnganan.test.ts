@@ -1257,3 +1257,23 @@ describe('solo es de madrugada lo que se hace de madrugada', () => {
     ['Men’s breakfast: buy the eggs at 6', 'Men’s breakfast: buy the eggs', cita(null, '18:00')],
   ]);
 });
+describe('en inglés, el día que es del acto y el mediodía pegado al día', () => {
+  comprobar('en', [
+    ['Prepare Sunday sermon', 'Prepare Sunday sermon', tarea()],
+    ['Write Sunday message tomorrow', 'Write Sunday message', tarea({ fecha: MANANA })],
+    ['Send invitations for the May 2 event', 'Send invitations for the May 2 event', tarea()],
+    [
+      'Lunch with Sarah Friday noon',
+      'Lunch with Sarah',
+      cita('2027-03-12', '12:00', { personas: ['Sarah'] }),
+    ],
+    ['Prayer tomorrow noon', 'Prayer', cita(MANANA, '12:00')],
+    ['Sunday sermon at 10', 'Sermon', cita(DOMINGO, '10:00')],
+    ['The noon service', 'The noon service', {}],
+    [
+      'Snacks for the team Friday game night',
+      'Snacks for the team game night',
+      { fecha: '2027-03-12' },
+    ],
+  ]);
+});

@@ -261,6 +261,7 @@ const TRAS_UN_MES = new RegExp(`\\b${MES} $`);
 const esDeUnaFecha = ({ grupos: [uno = ''], entero, antes }: Lectura): boolean =>
   antes.endsWith('/') || Number(uno) > 12 || (/ [-–] /.test(entero) && TRAS_UN_MES.test(antes));
 
+const TRAS_DECIR_EL_DIA = new RegExp(`\\b(?:${DIA_O_CORTO}|today|tomorrow),? $`);
 const HORAS: readonly Regla[] = [
   {
     patron: new RegExp(
@@ -303,10 +304,14 @@ const HORAS: readonly Regla[] = [
     leer: dosHoras,
   },
   {
-    patron: /\b(?:at |around )(noon|midday|midnight)\b/g,
-    leer: ({ grupos: [cual] }) => ({
-      empieza: { hora: cual === 'midnight' ? 24 : 12, minuto: 0, franja: null, exacta: true },
-    }),
+    // «Lunch Friday noon», pegado al día, también es la hora. «The noon service», no.
+    patron: /\b(at |around )?(noon|midday|midnight)\b/g,
+    leer: ({ grupos: [delante, cual], antes }) =>
+      delante === '' && !TRAS_DECIR_EL_DIA.test(antes)
+        ? null
+        : {
+            empieza: { hora: cual === 'midnight' ? 24 : 12, minuto: 0, franja: null, exacta: true },
+          },
   },
 ];
 
@@ -564,6 +569,11 @@ const DICE_QUE_ES_UN_DIA = /\b(?:on|by|this|next|from|starting) $/;
 const DETRAS_DE_UN_DIA = /^\s*(?:$|[,;\n]|\d|(?:at|from|morning|afternoon|evening|night)\b)/;
 const NO_ES_UN_DIA = /\b(?:the|in|a|my|we|he|she|they|i|you|it) $/;
 
+/** «Invitations for the May 2 event» y «prepare Sunday sermon»: el día es del acto, no de la tarea. */
+const PARA_EL = /\bfor the $/;
+const LO_QUE_SE_PREPARA = /^ (?:sermon|message|homily|teaching|lesson)\b/;
+const PRIMERA_PALABRA = /[a-z]+/;
+
 /** «Before Friday» y «until Friday the 19th» no son ese día. */
 const TRAS_OTRO_LIMITE = new RegExp(`\\b${OTRO_SENTIDO} (?:the )?(?:${DIA_O_CORTO},? )?$`);
 /** «A week from Friday», tampoco. «2 weeks from June 1» y «from Friday to Sunday» son desde cuándo. */
@@ -573,6 +583,13 @@ const DESDE_UN_DIA = new RegExp(
 );
 const noEsEseDia = ({ antes, entero, despues }: Lectura): boolean => {
   if (diceCuando(antes)) return false;
+  if (PARA_EL.test(antes + /^(?:the )?/.exec(entero)![0]) && SIGUE_UN_NOMBRE.test(despues))
+    return true;
+  if (
+    /^(?:mon|tues|wednes|thurs|fri|satur|sun)day$/.test(entero) &&
+    LO_QUE_SE_PREPARA.test(despues)
+  )
+    return SE_HACE.test(PRIMERA_PALABRA.exec(antes)?.[0] ?? '');
   if (TRAS_OTRO_LIMITE.test(antes)) {
     // «Lunch after on Sunday» y «lunch after Sunday service» sí son el domingo.
     const siDiceCuando =
