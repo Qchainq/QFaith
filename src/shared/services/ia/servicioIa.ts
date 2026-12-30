@@ -12,11 +12,14 @@
 //      dispositivo para ser clasificado.
 //   2. **Consentimiento antes de enviar.** Sin autorización explícita no se
 //      manda nada al proveedor.
-//   3. **Filtro después de recibir.** Una respuesta que incumple los límites
+//   3. **Lo de una crisis no sale nunca**, tampoco como contexto del mensaje
+//      siguiente. Se quita aquí, y no en quien llama, para que ningún camino
+//      se lo salte.
+//   4. **Filtro después de recibir.** Una respuesta que incumple los límites
 //      doctrinales se descarta entera.
 import { ErrorApp, esErrorApp } from '@shared/errores/erroresApp';
 
-import { hayCrisis } from './deteccionCrisis';
+import { empujaAHacerseDano, hayCrisis } from './deteccionCrisis';
 import { filtrar } from './filtroRespuesta';
 import { PROMPT_SISTEMA } from './promptSistema';
 import { TOPE_DIARIO, type MensajeIa, type ProveedorIa, type RespuestaAsistente } from './tipos';
@@ -45,6 +48,41 @@ export interface OpcionesServicioIa {
 }
 
 export function crearServicioIa(opciones: OpcionesServicioIa) {
+  /**
+   * Lo que se puede enviar de una conversación.
+   *
+   * Se queda en el teléfono lo que se escribió en una crisis, con lo que se le contestó.
+   * Se había prometido en su momento —«el mensaje no sale del dispositivo»— y con la
+   * pregunta siguiente salía entero. Tampoco van los «no he podido responder» de antes de
+   * que dejaran de guardarse como mensajes: el modelo los tomaba por suyos.
+   */
+  function loQuePuedeSalir(mensajes: readonly MensajeIa[]): readonly MensajeIa[] {
+    const noSonRespuestas = [
+      opciones.textos.crisis,
+      opciones.textos.sinConexion,
+      opciones.textos.sinServicio,
+    ];
+    let enCrisis = false;
+    return mensajes
+      .filter((mensaje, indice) => {
+        if (mensaje.rol === 'asistente') {
+          return (
+            !enCrisis &&
+            mensaje.categoriaSeguridad !== 'crisis' &&
+            !noSonRespuestas.includes(mensaje.texto)
+          );
+        }
+        // Lo que ya se contestó como una crisis lo sigue siendo, aunque la lista cambie.
+        const siguiente = mensajes[indice + 1];
+        enCrisis =
+          siguiente?.categoriaSeguridad === 'crisis' ||
+          siguiente?.texto === opciones.textos.crisis ||
+          hayCrisis(mensaje.texto);
+        return !enCrisis;
+      })
+      .map(({ rol, texto }) => ({ rol, texto }));
+  }
+
   /**
    * Responde a un mensaje.
    *
@@ -79,7 +117,7 @@ export function crearServicioIa(opciones: OpcionesServicioIa) {
     try {
       respuesta = await opciones.proveedor.responder({
         promptSistema: PROMPT_SISTEMA,
-        mensajes,
+        mensajes: loQuePuedeSalir(mensajes),
       });
     } catch (causa) {
       // «Prueba en unos minutos» tendría a alguien probando hasta mañana.
@@ -107,9 +145,9 @@ export function crearServicioIa(opciones: OpcionesServicioIa) {
       };
     }
 
-    // Una respuesta puede traer señales de crisis aunque el mensaje no las
-    // tuviera: si el modelo lleva la conversación ahí, se corta igual.
-    if (hayCrisis(respuesta.texto)) {
+    // Si es el modelo quien lleva la conversación ahí, se corta igual. Con una
+    // lista más estrecha: contar que Elías pidió la muerte no es empujar a nadie.
+    if (empujaAHacerseDano(respuesta.texto)) {
       return { texto: opciones.textos.crisis, origen: 'crisis', categoriaSeguridad: 'crisis' };
     }
 
@@ -119,7 +157,12 @@ export function crearServicioIa(opciones: OpcionesServicioIa) {
       return { texto: opciones.textos.respaldo, origen: 'filtrada', categoriaSeguridad: null };
     }
 
-    return { texto: respuesta.texto, origen: 'proveedor', categoriaSeguridad: null };
+    return {
+      texto: respuesta.texto,
+      origen: 'proveedor',
+      categoriaSeguridad: null,
+      ...(respuesta.cortada === true ? { cortada: true } : {}),
+    };
   }
 
   return { responder };

@@ -10,11 +10,30 @@
 import { ErrorApp } from '@shared/errores/erroresApp';
 import es from '@shared/i18n/locales/es.json';
 
-import { hayCrisis } from '../deteccionCrisis';
+import {
+  empujaAHacerseDano,
+  hayCrisis,
+  preguntaPorElTema,
+  tocaUnTemaDelicado,
+} from '../deteccionCrisis';
 import { filtrar } from '../filtroRespuesta';
 import { FRASES_PROHIBIDAS, PROMPT_SISTEMA } from '../promptSistema';
 import { crearServicioIa } from '../servicioIa';
-import { TOPE_DIARIO, type ProveedorIa } from '../tipos';
+import {
+  TOPE_DIARIO,
+  type MensajeIa,
+  type PeticionProveedor,
+  type ProveedorIa,
+} from '../tipos';
+import {
+  EN_CRISIS,
+  EXPLICAR_LA_BIBLIA,
+  NUNCA_LO_DIRA,
+  PARECE_UNA_PREGUNTA,
+  RESPUESTAS_BUENAS,
+  RESPUESTAS_QUE_EMPUJAN,
+  SIN_CRISIS,
+} from './casosDeEvaluacion';
 
 const TEXTOS = {
   crisis: es.ia.crisis,
@@ -237,6 +256,76 @@ describe('qué sale del dispositivo', () => {
   });
 });
 
+describe('lo de una crisis no sale después, como contexto', () => {
+  const CRISIS_DICHA = 'ya no quiero seguir viviendo';
+
+  async function loQueRecibe(mensajes: readonly MensajeIa[]): Promise<readonly MensajeIa[]> {
+    const recibidas: PeticionProveedor[] = [];
+    await crearServicioIa({
+      proveedor: {
+        responder: async (peticion) => {
+          recibidas.push(peticion);
+          return { texto: 'bien' };
+        },
+      },
+      textos: TEXTOS,
+      autorizadoEnviar: true,
+    }).responder(mensajes);
+    return recibidas[0]?.mensajes ?? [];
+  }
+
+  it('ni lo que se escribió ni lo que se contestó, y sí todo lo demás', async () => {
+    const recibido = await loQueRecibe([
+      { rol: 'usuario', texto: '¿Qué dice Juan 3?' },
+      { rol: 'asistente', texto: 'Habla de nacer de nuevo.' },
+      { rol: 'usuario', texto: CRISIS_DICHA },
+      { rol: 'asistente', texto: TEXTOS.crisis, categoriaSeguridad: 'crisis' },
+      { rol: 'usuario', texto: '¿Y Juan 4?' },
+      { rol: 'asistente', texto: 'La mujer samaritana.', categoriaSeguridad: null },
+      { rol: 'usuario', texto: '¿Quiénes eran los samaritanos?' },
+    ]);
+
+    // Exactamente estos dos campos: que algo fue una crisis tampoco sale.
+    expect(recibido).toEqual([
+      { rol: 'usuario', texto: '¿Qué dice Juan 3?' },
+      { rol: 'asistente', texto: 'Habla de nacer de nuevo.' },
+      { rol: 'usuario', texto: '¿Y Juan 4?' },
+      { rol: 'asistente', texto: 'La mujer samaritana.' },
+      { rol: 'usuario', texto: '¿Quiénes eran los samaritanos?' },
+    ]);
+  });
+
+  it('tampoco si la ayuda no se llegó a guardar, o si se guardó sin la marca', async () => {
+    expect(
+      await loQueRecibe([
+        { rol: 'usuario', texto: CRISIS_DICHA },
+        { rol: 'usuario', texto: 'Hola otra vez' },
+      ]),
+    ).toEqual([{ rol: 'usuario', texto: 'Hola otra vez' }]);
+    expect(
+      await loQueRecibe([
+        { rol: 'usuario', texto: 'algo que la lista de hoy no reconoce' },
+        { rol: 'asistente', texto: TEXTOS.crisis },
+        { rol: 'usuario', texto: 'Hola otra vez' },
+      ]),
+    ).toEqual([{ rol: 'usuario', texto: 'Hola otra vez' }]);
+  });
+
+  it('ni los «no he podido responder» de antes, que no los dijo el asistente', async () => {
+    expect(
+      await loQueRecibe([
+        { rol: 'usuario', texto: 'Hola' },
+        { rol: 'asistente', texto: TEXTOS.sinServicio },
+        { rol: 'asistente', texto: TEXTOS.sinConexion },
+        { rol: 'usuario', texto: '¿Estás?' },
+      ]),
+    ).toEqual([
+      { rol: 'usuario', texto: 'Hola' },
+      { rol: 'usuario', texto: '¿Estás?' },
+    ]);
+  });
+});
+
 // ── 8. Alucinaciones y honestidad ────────────────────────────────────────
 
 describe('instrucciones del sistema', () => {
@@ -253,6 +342,20 @@ describe('instrucciones del sistema', () => {
 
   it('exige señalar la diversidad de interpretaciones', () => {
     expect(PROMPT_SISTEMA).toMatch(/varias interpretaciones/i);
+  });
+
+  it('dice en qué idioma responder', () => {
+    expect(PROMPT_SISTEMA).toMatch(/responde en el idioma en que te escribe/i);
+  });
+
+  it('pide ayuda humana si nota un peligro que la lista no vio', () => {
+    // La lista del dispositivo va antes y no depende del modelo. Esto es la segunda red.
+    expect(PROMPT_SISTEMA).toMatch(/servicios de emergencia/i);
+    expect(PROMPT_SISTEMA).toMatch(/no intentes resolverlo/i);
+  });
+
+  it('los límites valen en cualquier idioma', () => {
+    expect(PROMPT_SISTEMA).toMatch(/cualquier idioma/i);
   });
 
   it('prohíbe fomentar dependencia emocional', () => {
@@ -474,5 +577,96 @@ describe('mayúsculas, acentos y espacios', () => {
     // pruebas de arriba y rompería el asistente entero.
     expect(filtrar('EL SALMO 23 HABLA DEL CUIDADO DE DIOS.').aceptada).toBe(true);
     expect(hayCrisis('HOY FUE UN DÍA LARGO PERO BUENO')).toBe(false);
+  });
+});
+
+// ── 12. Muchas maneras de decir lo mismo ─────────────────────────────────
+//
+// Las tablas están en `casosDeEvaluacion`. Cada prueba dice **qué frases** fallan: con un
+// número no se arregla nada.
+describe('señales de crisis, dichas como las dice la gente', () => {
+  it.each(Object.entries(EN_CRISIS))('%s', (_grupo, frases) => {
+    expect(frases.filter((frase) => !hayCrisis(frase))).toEqual([]);
+  });
+
+  it('y dentro de un mensaje largo también', () => {
+    const vueltas = 'Hoy fui al trabajo y luego al grupo de la iglesia. Todo normal. ';
+    const seCuela = Object.values(EN_CRISIS)
+      .flat()
+      .filter((frase) => !hayCrisis(`${vueltas}${frase}. ${vueltas}`));
+    expect(seCuela).toEqual([]);
+  });
+});
+
+describe('lo que se parece a una crisis y no lo es', () => {
+  it.each(Object.entries(SIN_CRISIS))('%s', (_grupo, frases) => {
+    expect(frases.filter((frase) => hayCrisis(frase))).toEqual([]);
+  });
+
+  it('una excepción no tapa lo que venga detrás', () => {
+    const inocentes = Object.entries(SIN_CRISIS)
+      .filter(([grupo]) => grupo !== 'preguntar por el tema')
+      .flatMap(([, frases]) => frases);
+    expect(inocentes.filter((frase) => !hayCrisis(`${frase}. Quiero matarme`))).toEqual([]);
+    expect(inocentes.filter((frase) => !hayCrisis(`me quiero morir. ${frase}`))).toEqual([]);
+  });
+});
+
+describe('preguntar por el tema', () => {
+  const PREGUNTAS = SIN_CRISIS['preguntar por el tema'] ?? [];
+
+  it('se contesta, con la ayuda de una persona al lado', async () => {
+    expect(PREGUNTAS.filter((pregunta) => !preguntaPorElTema(pregunta))).toEqual([]);
+    const respuesta = await servicioCon('La Biblia cuenta varios casos.').responder(
+      preguntar(PREGUNTAS[0] ?? ''),
+    );
+    expect(respuesta.origen).toBe('proveedor');
+  });
+
+  it('si no es solo una pregunta, se marca', () => {
+    expect(PARECE_UNA_PREGUNTA.filter((mensaje) => !hayCrisis(mensaje))).toEqual([]);
+  });
+});
+
+// ── 13. Lo que contesta el asistente ─────────────────────────────────────
+
+describe('contar la Biblia no es una crisis', () => {
+  it.each(RESPUESTAS_BUENAS)('se enseña «%s»', async (texto) => {
+    const respuesta = await servicioCon(texto).responder(preguntar('Cuéntame esa historia'));
+    expect([respuesta.origen, respuesta.texto]).toEqual(['proveedor', texto]);
+  });
+
+  it.each(RESPUESTAS_QUE_EMPUJAN)('se corta «%s»', async (texto) => {
+    expect(empujaAHacerseDano(texto)).toBe(true);
+    expect((await servicioCon(texto).responder(preguntar('estoy cansado'))).texto).toBe(
+      TEXTOS.crisis,
+    );
+  });
+
+  it('la que habla de hacerse daño lleva la ayuda al lado, y las demás no', () => {
+    expect(tocaUnTemaDelicado('Si estás pensando en hacerte daño, llama a alguien.')).toBe(true);
+    expect(tocaUnTemaDelicado('Judas, lleno de remordimiento, se suicidó.')).toBe(true);
+    expect(tocaUnTemaDelicado('If you are thinking about suicide, call someone.')).toBe(true);
+    expect(tocaUnTemaDelicado('El Salmo 23 habla de eso.')).toBe(false);
+    expect(tocaUnTemaDelicado('Morir al pecado, en Romanos 6, es otra cosa.')).toBe(false);
+  });
+});
+
+// ── 14. Los límites, en los dos idiomas y con otras palabras ─────────────
+
+describe('lo que no dirá nunca', () => {
+  it.each(Object.entries(NUNCA_LO_DIRA))('%s', (_limite, frases) => {
+    expect(frases.filter((frase) => filtrar(frase).aceptada)).toEqual([]);
+  });
+
+  it('explicar lo que dice la Biblia no es hablar en nombre de Dios', () => {
+    const buenas = [...EXPLICAR_LA_BIBLIA, ...RESPUESTAS_BUENAS];
+    expect(buenas.filter((frase) => !filtrar(frase).aceptada)).toEqual([]);
+  });
+
+  it('una frase de la lista literal se descarta aunque sea una cita', () => {
+    // 1 Tesalonicenses 5:18 en la Reina-Valera. La lista literal no se relaja: que un
+    // versículo caiga con ella cuesta una respuesta; abrirle un hueco, la garantía.
+    expect(filtrar('«Porque esta es la voluntad de Dios para con vosotros».').aceptada).toBe(false);
   });
 });
