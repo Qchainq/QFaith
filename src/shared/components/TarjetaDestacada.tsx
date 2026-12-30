@@ -54,7 +54,8 @@ function Dentro({ titulo, detalle, alPulsar }: PropsTarjetaDestacada) {
       <View {...CALLADO} style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 132 }}>
         <Svg width={132} height={120}>
           <Circle cx={74} cy={86} r={73} stroke={linea} strokeWidth={1} fill="none" />
-          <Circle cx={7.2} cy={56} r={6} fill={punto} />
+          {/* En lo alto del arco y no en su lado: ahí el texto largo le pasaba por encima. */}
+          <Circle cx={60} cy={14.4} r={6} fill={punto} />
         </Svg>
       </View>
       <Ola />
