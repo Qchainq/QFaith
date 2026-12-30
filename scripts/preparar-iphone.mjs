@@ -23,11 +23,22 @@ const VARIABLES = [
   'QFAITH_APPLE_GRATUITA',
 ];
 
+/**
+ * Dónde encontrará Xcode a Node. Homebrew lo guarda en una carpeta con el número de
+ * versión, que borra al actualizarlo; `opt` siempre lleva a la que haya.
+ */
+export function rutaDeNode(ejecutable) {
+  return ejecutable.replace(/\/Cellar\/([^/]+)\/[^/]+\//, '/opt/$1/');
+}
+
 const entreComillas = (valor) => `'${valor.replaceAll("'", "'\\''")}'`;
 
 /** Lo que Xcode lee antes de compilar (`ios/.xcode.env.local`). */
 export function entornoParaXcode(variables, node) {
-  return [['NODE_BINARY', node], ...VARIABLES.map((nombre) => [nombre, variables[nombre]?.trim()])]
+  return [
+    ['NODE_BINARY', rutaDeNode(node)],
+    ...VARIABLES.map((nombre) => [nombre, variables[nombre]?.trim()]),
+  ]
     .filter(([, valor]) => valor)
     .map(([nombre, valor]) => `export ${nombre}=${entreComillas(valor)}\n`)
     .join('');

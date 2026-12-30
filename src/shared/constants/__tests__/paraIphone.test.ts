@@ -94,6 +94,17 @@ describe('lo que se le deja a Xcode', () => {
     );
   });
 
+  it('un Node que siga ahí después de actualizarlo con Homebrew', () => {
+    const ruta = (de: string) => del(PREPARAR, 'rutaDeNode', de);
+    expect(ruta('/opt/homebrew/Cellar/node/25.1.0_1/bin/node')).toBe(
+      '/opt/homebrew/opt/node/bin/node',
+    );
+    expect(ruta('/usr/local/Cellar/node@24/24.9.0/bin/node')).toBe(
+      '/usr/local/opt/node@24/bin/node',
+    );
+    expect(ruta('/usr/local/bin/node')).toBe('/usr/local/bin/node');
+  });
+
   it('el botón ▶ instala la aplicación entera, no la que depende del Mac', () => {
     const esquema = (cual: string) =>
       `<TestAction\n   buildConfiguration = "Debug">\n<LaunchAction\n   buildConfiguration = "${cual}"\n`;
@@ -135,6 +146,32 @@ describe('instalarla sin abrir Xcode', () => {
     ['     0 valid identities found', false],
   ])('sabe si el Mac puede firmar: %s', (dice, puede) => {
     expect(del(INSTALAR, 'hayCertificado', dice)).toBe(puede);
+  });
+
+  it('cambia el Node apuntado por el de ahora, y deja el resto', () => {
+    const resto = "export EXPO_PUBLIC_ENTORNO='staging'\n";
+    expect(
+      del(INSTALAR, 'conEsteNode', `export NODE_BINARY='/ya/no/existe'\n${resto}`, '/bin/node'),
+    ).toBe(`export NODE_BINARY='/bin/node'\n${resto}`);
+  });
+
+  it('cuenta por qué ha fallado, aunque no ponga «error»', () => {
+    const registro = [
+      'CompileC a.o',
+      ...Array.from({ length: 20 }, (_, i) => `relleno ${i}`),
+      'PhaseScriptExecution [Hermes] Script-1.sh',
+      '    export CLAVE\\=valor',
+      'Script-1.sh: line 9: /ya/no/existe: No such file or directory',
+      'Command PhaseScriptExecution failed with a nonzero exit code',
+      '',
+      '/x/A.swift:1:2: error: no existe',
+    ].join('\n');
+    const motivo = del(INSTALAR, 'motivoDelFallo', registro);
+    expect(motivo).toContain('/ya/no/existe: No such file or directory');
+    expect(motivo).toContain('A.swift:1:2: error: no existe');
+    expect(motivo).not.toContain('CLAVE');
+    expect(motivo).not.toContain('CompileC');
+    expect(del(INSTALAR, 'motivoDelFallo', 'todo bien\n')).toBe('');
   });
 
   it.each([PREPARAR, INSTALAR])('%s se para fuera de un Mac, y lo dice', (guion) => {
