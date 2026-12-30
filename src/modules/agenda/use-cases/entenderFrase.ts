@@ -9,7 +9,7 @@ import type { Repeticion } from '@shared/services/contenido/agenda';
 import { aHora } from '@shared/services/notificaciones/programacion';
 
 import type { Clase } from '../models/apunte';
-import { porOrden, proximaVez } from '../models/repeticion';
+import { diasEntre, porOrden, proximaVez } from '../models/repeticion';
 import { taparCitas } from './frases/citas';
 import {
   HUECO,
@@ -48,6 +48,7 @@ export interface Entendido {
 
 const UN_DIA = 1440;
 const MEDIO_DIA = 720;
+const DIAS_DE_LA_SEMANA = 7;
 
 /** Sin tildes ni mayúsculas, y del mismo largo. */
 const aplanar = (frase: string): string =>
@@ -78,7 +79,9 @@ export function entenderFrase(escrita: string, cuando: CuandoSeEscribe): Entendi
     (hallado.conMes === true && lengua.anual.test(pistas.trimStart())
       ? { cada: 'ano' as const }
       : null);
-  let repeticion = repite === null ? null : aRepeticion(repite, hallado.hasta ?? null);
+  const seguido = seRepiteDentro(repite, hallado) ? undefined : hallado.fechaFin;
+  const hasta = hallado.hasta ?? (seguido === undefined ? hallado.fechaFin : undefined) ?? null;
+  let repeticion = repite === null ? null : aRepeticion(repite, hasta);
 
   const desde = primeraVez(dicha ?? cuando.dia, repite, repeticion);
   // Lo que se repite no es solo hoy: que ya hayan pasado las nueve no lo hace nocturno.
@@ -89,7 +92,7 @@ export function entenderFrase(escrita: string, cuando: CuandoSeEscribe): Entendi
       : { empieza: pronto % UN_DIA, acaba: null };
 
   // Sin nada que repetir, «hasta el 30» es cuándo acaba.
-  let fechaFin = hallado.fechaFin ?? (repite === null ? hallado.hasta : undefined) ?? null;
+  let fechaFin = seguido ?? (repite === null ? hallado.hasta : undefined) ?? null;
   // «Durante 21 días», contando el primero.
   const seguidos = Math.round((hallado.dura ?? 0) / UN_DIA);
   const sinDia = dicha === undefined && repite === null && fechaFin === null && seguidos < 2;
@@ -121,6 +124,14 @@ export function entenderFrase(escrita: string, cuando: CuandoSeEscribe): Entendi
     repeticion,
     aviso: hallado.aviso ?? null,
   };
+}
+
+/** «Los martes del 5 al 30 de abril» son varios martes, y no uno que dura todo el mes. */
+function seRepiteDentro(repite: Repite | null, { fecha, fechaFin }: Hallazgo): boolean {
+  if (repite === null || fecha === undefined || fechaFin === undefined) return false;
+  if (repite.cada === 'semana')
+    return repite.dias !== undefined || diasEntre(fecha, fechaFin) >= DIAS_DE_LA_SEMANA;
+  return repite.cada === 'dia';
 }
 
 /** «Los viernes a las 12 de la noche» es a las 00:00 de los sábados, y no solo la primera. */

@@ -585,7 +585,10 @@ const FECHAS: readonly Regla[] = [
   },
   {
     // «May 5 and 6». «May 5 and 12» son dos días sueltos, y se quedan escritos.
-    patron: new RegExp(`\\b${PARA}(${MES}) ${CUAL} (?:and|&) ${CUAL}${ANO}\\b(?! ?[ap:])`, 'g'),
+    patron: new RegExp(
+      `\\b${PARA}(${MES}) ${CUAL} (?:and|&) ${CUAL}${ANO}\\b${NO_ES_LA_HORA}`,
+      'g',
+    ),
     leer: ({ grupos: [mes = '', uno, otro, ano], hoy }) =>
       deSeguidas([uno, otro].map((cual) => diaYMes(Number(cual), MESES[mes]!, ano, hoy))),
   },
@@ -636,7 +639,9 @@ const FECHAS: readonly Regla[] = [
   },
   {
     patron: new RegExp(`\\bin ${CUANTO}(?!['’])\\b`, 'g'),
-    leer: ({ grupos: [cuantos, unidad = '', pico], hoy }) => {
+    leer: ({ grupos: [cuantos, unidad = '', pico], antes, hoy }) => {
+      // «Friday in two weeks» es un viernes, y no el día que hace catorce.
+      if (TRAS_EL_DIA.test(antes)) return null;
       const minutos = minutosDe(cuantos, unidad, pico);
       return /^(?:day|week)/.test(unidad)
         ? { fecha: moverDia(hoy, Math.round(minutos / MINUTOS_POR.dia)) }
@@ -645,7 +650,8 @@ const FECHAS: readonly Regla[] = [
   },
   {
     patron: new RegExp(`\\bin (${N}) (month|year)s?\\b`, 'g'),
-    leer: ({ grupos: [cuantos, unidad], hoy }) => {
+    leer: ({ grupos: [cuantos, unidad], antes, hoy }) => {
+      if (TRAS_EL_DIA.test(antes)) return null;
       const mes = moverMes(mesDe(hoy), numero(cuantos) * (unidad === 'year' ? 12 : 1));
       const ultimo = ultimoDiaDe(mes);
       const mismo = `${ultimo.slice(0, 8)}${hoy.slice(8)}`;
@@ -710,8 +716,16 @@ const FECHAS: readonly Regla[] = [
   },
   { patron: /\bnext week(?!['’])\b/g, leer: ({ hoy }) => ({ fecha: lunesQueViene(hoy) }) },
   {
-    patron: /\bnext month(?!['’])\b/g,
-    leer: ({ hoy }) => ({ fecha: primerDiaDe(moverMes(mesDe(hoy), 1)) }),
+    patron: /\b(?:on |by |from )?the (\d{1,2})(?:st|nd|rd|th) of next month(?!['’])\b/g,
+    leer: ({ grupos: [cual], hoy }) => {
+      const { ano, mes } = moverMes(mesDe(hoy), 1);
+      return enFecha(diaYMes(Number(cual), mes, String(ano), hoy));
+    },
+  },
+  {
+    patron: /\b(of )?next month(?!['’])\b/g,
+    leer: ({ grupos: [de], hoy }) =>
+      de === '' ? { fecha: primerDiaDe(moverMes(mesDe(hoy), 1)) } : null,
   },
   {
     patron: /\b(?:this |next |on the |at the )weekend\b/g,

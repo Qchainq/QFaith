@@ -147,10 +147,12 @@ const DESPUES_DE_LA_HORA =
   '(?:\\s?(?:h|hs|hrs|horas)\\b\\.?)?' +
   '(?:\\s?[ap]\\.?\\s?m\\b\\.?|\\s+(?:de|por|en) la (?:manana|tarde|noche|madrugada)\\b|\\s+del mediodia\\b)?';
 const HORA = `${LAS_HORAS}(?!\\d)(?:[:.h]\\s?[0-5]\\d(?!\\d)|\\s+${MINUTO}\\b)?${DESPUES_DE_LA_HORA}`;
+/** «17h», «09 hs». «Estudiar 3 h» y «ayuno de 24 h» es lo que dura. */
+const CON_H = '(?:0\\d|[7-9]|1\\d|2[0-3])\\s?(?:h|hs|hrs)\\b';
 /** Las que se saben horas sin que nadie diga «a las»: «17:00», «5 pm», «17h». */
 const HORA_CLARA =
   `(?:\\d{1,2}(?::|h)[0-5]\\d(?!\\d)${DESPUES_DE_LA_HORA}|` +
-  `\\d{1,2}\\s?(?:h|hs|hrs)\\b|\\d{1,2}\\s?[ap]\\.?\\s?m\\b\\.?|` +
+  `${CON_H}|\\d{1,2}\\s?[ap]\\.?\\s?m\\b\\.?|` +
   `${LAS_HORAS}(?: ${MINUTO})? (?:de|por) la (?:manana|tarde|noche|madrugada)\\b)`;
 
 const PARTES_DE_LA_HORA = new RegExp(
@@ -234,7 +236,10 @@ const HORAS: readonly Regla[] = [
         : { empieza: horaDicha(empieza), ...(acaba === '' ? {} : { acaba: horaDicha(acaba) }) },
   },
   {
-    patron: new RegExp(`\\b(\\d{1,2})\\s?(?:-|–|a)\\s?(\\d{1,2}\\s?[ap]\\.?\\s?m\\b\\.?)`, 'g'),
+    patron: new RegExp(
+      `\\b(\\d{1,2})\\s?(?:-|–|a)\\s?(\\d{1,2}\\s?[ap]\\.?\\s?m\\b\\.?|${CON_H})`,
+      'g',
+    ),
     leer: ({ grupos: [empieza = '', acaba = ''] }) => ({
       empieza: horaDicha(empieza),
       acaba: horaDicha(acaba),
@@ -456,6 +461,7 @@ const REPETICIONES: readonly Regla[] = [
   },
 ];
 
+const LA_QUE_VIENE = '(?:la semana (?:que viene|proxima|siguiente)|la proxima semana)';
 const lunesQueViene = (hoy: string): string => moverDia(hoy, 8 - diaDeLaSemanaDe(hoy));
 
 /** «14/5», «14/05/28» y, con guiones, solo con el año entero: «5-6» puede ser de cinco a seis. */
@@ -548,7 +554,8 @@ const FECHAS: readonly Regla[] = [
       ),
   },
   {
-    patron: new RegExp(`\\b(?:del? |desde el )?(${DIA}) (?:al?|hasta el) (${DIA})\\b`, 'g'),
+    // Con la hora entre los dos: «del viernes a las 9 al sábado».
+    patron: new RegExp(`\\b(?:del? |desde el )?(${DIA})\\s+(?:al?|hasta el) (${DIA})\\b`, 'g'),
     leer: ({ grupos: [uno = '', otro = ''], hoy }) => {
       const fecha = proximoDia(DIAS[uno]!, hoy);
       return { fecha, fechaFin: proximoDia(DIAS[otro]!, fecha) };
@@ -626,7 +633,9 @@ const FECHAS: readonly Regla[] = [
   },
   {
     patron: new RegExp(`\\b(?:dentro de|en) ${CUANTO}\\b`, 'g'),
-    leer: ({ grupos: [cuantos, unidad = '', pico], hoy }) => {
+    leer: ({ grupos: [cuantos, unidad = '', pico], antes, hoy }) => {
+      // «El domingo en ocho días» es otro domingo, y no el día que hace ocho.
+      if (TRAS_EL_DIA.test(antes)) return null;
       const minutos = minutosDe(cuantos, unidad, pico);
       return /^(?:dia|semana)/.test(unidad)
         ? { fecha: moverDia(hoy, Math.round(minutos / MINUTOS_POR.dia)) }
@@ -635,7 +644,8 @@ const FECHAS: readonly Regla[] = [
   },
   {
     patron: new RegExp(`\\b(?:dentro de|en) (${N}) (mes|ano)(?:e?s)?\\b`, 'g'),
-    leer: ({ grupos: [cuantos, unidad], hoy }) => {
+    leer: ({ grupos: [cuantos, unidad], antes, hoy }) => {
+      if (TRAS_EL_DIA.test(antes)) return null;
       const mes = moverMes(mesDe(hoy), numero(cuantos) * (unidad === 'ano' ? 12 : 1));
       const ultimo = ultimoDiaDe(mes);
       const mismo = `${ultimo.slice(0, 8)}${hoy.slice(8)}`;
@@ -644,11 +654,11 @@ const FECHAS: readonly Regla[] = [
   },
   {
     patron: new RegExp(
-      `\\b(?:el )?(${DIA}) de la (?:semana que viene|proxima semana|semana proxima|semana siguiente)\\b`,
+      `\\b(?:(?:el )?(${DIA}) de ${LA_QUE_VIENE}|(?:para )?${LA_QUE_VIENE},? (?:el )?(${DIA}))\\b`,
       'g',
     ),
-    leer: ({ grupos: [dia = ''], hoy }) => ({
-      fecha: moverDia(lunesQueViene(hoy), DIAS[dia]! - 1),
+    leer: ({ grupos, hoy }) => ({
+      fecha: moverDia(lunesQueViene(hoy), DIAS[grupos.find((uno) => uno !== '')!]! - 1),
     }),
   },
   {
@@ -663,15 +673,27 @@ const FECHAS: readonly Regla[] = [
         : { fecha: proximoDia(DIAS[dia]!, hoy) },
   },
   {
-    patron: /\b(?:para )?(?:la semana (?:que viene|proxima|siguiente)|la proxima semana)\b/g,
+    patron: new RegExp(`\\b(?:para )?${LA_QUE_VIENE}\\b`, 'g'),
     leer: ({ hoy }) => ({ fecha: lunesQueViene(hoy) }),
+  },
+  {
+    patron:
+      /\b(?:para )?(?:el |dia )*(\d{1,2}) del (?:mes (?:que viene|proximo|siguiente)|proximo mes)\b/g,
+    leer: ({ grupos: [cual], hoy }) => {
+      const { ano, mes } = moverMes(mesDe(hoy), 1);
+      return enFecha(diaYMes(Number(cual), mes, String(ano), hoy));
+    },
   },
   {
     patron: /\b(?:para )?(?:el mes (?:que viene|proximo|siguiente)|el proximo mes)\b/g,
     leer: ({ hoy }) => ({ fecha: primerDiaDe(moverMes(mesDe(hoy), 1)) }),
   },
   {
-    patron: /\b(?:para )?(?:el |este )?(?:proximo )?(?:fin de semana|finde)(?: que viene)?\b/g,
+    // «El fin de semana del 17 de abril» no es el que viene.
+    patron: new RegExp(
+      `\\b(?:para )?(?:el |este )?(?:proximo )?(?:fin de semana|finde)(?: que viene)?\\b(?! del? (?:${DIA} )?\\d)`,
+      'g',
+    ),
     leer: ({ hoy }) => ({
       fecha: diaDeLaSemanaDe(hoy) >= 6 ? hoy : moverDia(hoy, 6 - diaDeLaSemanaDe(hoy)),
     }),

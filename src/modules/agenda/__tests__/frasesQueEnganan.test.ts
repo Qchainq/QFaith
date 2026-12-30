@@ -572,6 +572,33 @@ describe('de un mes a otro, con un solo mes dicho', () => {
   ]);
 });
 
+describe('lo de cada martes entre dos fechas son varios martes', () => {
+  const CADA_MARTES = cita('2027-04-06', '19:00', {
+    repeticion: cada('semana', { dias: [2], hasta: '2027-04-30' }),
+  });
+  comprobar('es', [
+    ['Ensayo los martes del 5 al 30 de abril a las 7', 'Ensayo', CADA_MARTES],
+    ['Ensayo los martes desde el 5 hasta el 30 de abril a las 7', 'Ensayo', CADA_MARTES],
+    [
+      'Oración cada día del 5 al 20 de abril',
+      'Oración',
+      { fecha: '2027-04-05', repeticion: cada('dia', { hasta: '2027-04-20' }) },
+    ],
+    [
+      'Campaña cada semana del 5 al 30 de abril',
+      'Campaña',
+      { fecha: '2027-04-05', repeticion: cada('semana', { hasta: '2027-04-30' }) },
+    ],
+    // El campamento de cada año sí dura varios días.
+    [
+      'Campamento cada año del 28 al 2 de julio',
+      'Campamento',
+      { fecha: '2027-06-28', fechaFin: '2027-07-02', repeticion: cada('ano') },
+    ],
+  ]);
+  comprobar('en', [['Class Tuesdays from April 5 to 30 at 7', 'Class', CADA_MARTES]]);
+});
+
 describe('en inglés, el día de la semana con su número', () => {
   const EL_21 = '2027-03-21';
   comprobar('en', [
@@ -629,5 +656,62 @@ describe('fechas con guiones', () => {
     ['Meeting Friday 6-5-2027', 'Meeting Friday 6-5-2027', {}],
     // Con barra tampoco es «a las cuatro».
     ['Pay rent by 4/15', 'Pay rent', tarea({ fecha: '2027-04-15' })],
+  ]);
+});
+
+describe('de qué semana y de qué mes', () => {
+  comprobar('es', [
+    ['Dentista el 15 del mes que viene', 'Dentista', { fecha: '2027-04-15' }],
+    ['Dentista el 31 del mes que viene', 'Dentista el 31 del mes que viene', {}],
+    ['Dentista la semana que viene el jueves a las 5', 'Dentista', cita('2027-03-18', '17:00')],
+    ['Culto el domingo en 8 días', 'Culto el domingo en 8 días', {}],
+    ['Culto el domingo en una casa', 'Culto en una casa', { fecha: DOMINGO }],
+    ['Notas del culto el domingo pasado', 'Notas del culto el domingo pasado', {}],
+    [
+      'Retiro de parejas el fin de semana del 17 de abril',
+      'Retiro de parejas el fin de semana del 17 de abril',
+      {},
+    ],
+    [
+      'Vigilia de oración del viernes a las 9 de la noche al sábado a las 6 de la mañana',
+      'Vigilia de oración a las 6 de la mañana',
+      cita('2027-03-12', '21:00', { fechaFin: '2027-03-13' }),
+    ],
+  ]);
+  comprobar('en', [
+    ['Dentist the 21st of next month', 'Dentist', { fecha: '2027-04-21' }],
+    ['Dentist on the 31st of next month', 'Dentist on the 31st of next month', {}],
+    ['Exam a week from Thursday', 'Exam a week from Thursday', {}],
+    ['Dentist Friday in two weeks', 'Dentist Friday in two weeks', {}],
+    ['Dinner the Friday after next', 'Dinner the Friday after next', {}],
+    [
+      'Couples retreat the weekend of April 17',
+      'Couples retreat the weekend',
+      { fecha: '2027-04-17' },
+    ],
+  ]);
+});
+
+describe('«Sunday school» no es un domingo', () => {
+  comprobar('en', [
+    ['Sunday school picnic Saturday at 10', 'Sunday school picnic', cita('2027-03-13', '10:00')],
+    [
+      'Sunday school every Sunday at 9:45',
+      'Sunday school',
+      cita(DOMINGO, '09:45', { repeticion: cadaSemana(7) }),
+    ],
+    ['Maundy Thursday service', 'Maundy Thursday service', {}],
+  ]);
+});
+
+describe('una «h» detrás del número es la hora, o lo que dura', () => {
+  comprobar('es', [
+    [
+      'Turno en el comedor 13 a 15 h el jueves',
+      'Turno en el comedor',
+      cita('2027-03-11', '13:00', { horaFin: '15:00' }),
+    ],
+    ['Cadena de oración 24 h el viernes', 'Cadena de oración 24 h', { fecha: '2027-03-12' }],
+    ['Estudiar 3 h mañana', 'Estudiar 3 h', tarea({ fecha: MANANA })],
   ]);
 });
