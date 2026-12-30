@@ -13,6 +13,7 @@ import {
   type Sincronizacion,
 } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
+import { configuracion } from '@shared/constants/configuracion';
 import es from '@shared/i18n/locales/es.json';
 import type { PorSeguir } from '@shared/navigation/tipos';
 import {
@@ -765,6 +766,64 @@ it('todo lo que se toca tiene nombre, papel y sitio para el dedo', async () => {
   comprobar();
   await pulsar('Cerrar');
   await screen.findByText('Vino Rosa');
+});
+
+describe('un punto a medio escribir', () => {
+  /** Lo que tarda en saltar el reloj, y lo que tarda en guardarse. */
+  const ENSEGUIDA = { timeout: configuracion.borradores.esperaMs * 3 };
+  const pasaElReloj = () =>
+    act(() => new Promise((listo) => setTimeout(listo, configuracion.borradores.esperaMs * 1.5)));
+  const textos = async () =>
+    (await guardados()).flatMap(({ puntos }) => puntos.map(({ texto }) => texto));
+  const enLaLinea = () => cajas(encuentro.punto).at(-1)!.props.value;
+
+  it('se guarda al poco, sin dejar la línea ni cambiar lo que se ve', async () => {
+    await yaApuntado(REUNION);
+    montar();
+    await pulsar('19:00, Reunión');
+    await pulsar(encuentro.anadirPunto);
+    await poner(encuentro.punto, 'Llamar al ');
+    await waitFor(async () => expect(await textos()).toEqual(['Llamar al']), ENSEGUIDA);
+    // El espacio que se acaba de poner sigue ahí: detrás va la palabra que falta.
+    expect(enLaLinea()).toBe('Llamar al ');
+    await poner(encuentro.punto, 'Llamar al salón');
+    await waitFor(async () => expect(await textos()).toEqual(['Llamar al salón']), ENSEGUIDA);
+  });
+
+  it('vaciarlo para escribirlo de otra manera no lo quita: eso es al dejarlo', async () => {
+    const { id } = await yaApuntado(REUNION);
+    await yaPuntos(await deLaCita(id, HOY), 'El presupuesto');
+    montar();
+    await pulsar('19:00, Reunión');
+    await poner(encuentro.punto, '');
+    await pasaElReloj();
+    expect(await textos()).toEqual(['El presupuesto']);
+    expect(enLaLinea()).toBe('');
+
+    await poner(encuentro.punto, 'Las cuentas');
+    await waitFor(async () => expect(await textos()).toEqual(['Las cuentas']), ENSEGUIDA);
+    await poner(encuentro.punto, '');
+    await act(async () => void fireEvent(cajas(encuentro.punto).at(-1)!, 'blur'));
+    await waitFor(async () => expect(await guardados()).toEqual([]));
+  });
+
+  it('bloqueada no se intenta: no hay nada que decir, y sigue escrito', async () => {
+    await yaApuntado(REUNION);
+    montar();
+    await pulsar('19:00, Reunión');
+    await pulsar(encuentro.anadirPunto);
+    await poner(encuentro.punto, 'Llamar al salón');
+    const guardar = jest.spyOn(sincronizacion.motor, 'registrarCambioLocal');
+    // Al bloquear se borran las claves, y después se quita el teclado.
+    bloquear();
+    await act(async () => void fireEvent(cajas(encuentro.punto).at(-1)!, 'blur'));
+    await pasaElReloj();
+    expect(guardar).not.toHaveBeenCalled();
+    for (const fallo of [es.errores.guardar, es.errores.cifrado.claveNoCorresponde]) {
+      expect(screen.queryByText(fallo)).toBeNull();
+    }
+    expect(enLaLinea()).toBe('Llamar al salón');
+  });
 });
 
 describe('cuando algo falla', () => {

@@ -1,4 +1,5 @@
-// Los puntos de una reunión. No hay que guardarlos: al dejar una línea ya está.
+// Los puntos de una reunión. No hay que guardarlos: al dejar una línea ya está, y mientras se
+// escribe, cada poco.
 //
 // Lo que se lleva escrito se ve aquí hasta que se guarda, y sigue a la vista si no sale. Irse
 // de la pantalla, o de la aplicación, con el cursor puesto también cuenta como dejarla.
@@ -7,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { AppState } from 'react-native';
 
 import { ListaPorMarcar, sinVacios } from '@shared/components/ListaPorMarcar';
+import { configuracion } from '@shared/constants/configuracion';
 import type { Paso } from '@shared/services/contenido/lider';
 
 /** Qué había cuando se empezó a tocar, y cómo ha quedado. */
@@ -32,6 +34,15 @@ export interface PropsPuntosPorTratar {
 const iguales = (unos: readonly Paso[], otros: readonly Paso[]): boolean =>
   JSON.stringify(unos) === JSON.stringify(otros);
 
+/**
+ * La que se ha vaciado con el cursor puesto se está volviendo a escribir: hasta que se deje, dice
+ * lo que decía. Quitarla ya podría llevarse la reunión entera a la papelera.
+ */
+const sinQuitarNinguna = ({ antes, ahora }: CambioDeLista): readonly Paso[] =>
+  ahora.map((paso) =>
+    paso.texto.trim() === '' ? (antes.find(({ id }) => id === paso.id) ?? paso) : paso,
+  );
+
 export function PuntosPorTratar({ ref, puntos, alGuardar }: PropsPuntosPorTratar) {
   const { t } = useTranslation();
   /** Lo que se está tocando. Sin nada, se ve lo guardado. */
@@ -40,6 +51,7 @@ export function PuntosPorTratar({ ref, puntos, alGuardar }: PropsPuntosPorTratar
   const guardando = useRef(false);
   const otraVez = useRef(false);
   const salida = useRef<Promise<boolean>>(Promise.resolve(true));
+  const reloj = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const poner = (cambio: CambioDeLista | null): void => {
     enCurso.current = cambio;
@@ -49,16 +61,27 @@ export function PuntosPorTratar({ ref, puntos, alGuardar }: PropsPuntosPorTratar
   // De uno en uno. Marcar y desmarcar deprisa son dos cambios: el segundo no puede partir de
   // lo de antes del primero, o parecería que no ha cambiado nada.
   const guardar = (): Promise<boolean> => {
+    if (reloj.current !== null) clearTimeout(reloj.current);
+    reloj.current = null;
     if (guardando.current) otraVez.current = true;
-    else salida.current = guardarYa();
+    else salida.current = guardarYa(false);
     return salida.current;
   };
-  const guardarYa = async (): Promise<boolean> => {
+  /** Quien se para a pensar a mitad de una línea puede tardar en dejarla. */
+  const alPoco = (): void => {
+    reloj.current ??= setTimeout(() => {
+      reloj.current = null;
+      if (guardando.current) alPoco();
+      else salida.current = guardarYa(true);
+    }, configuracion.borradores.esperaMs);
+  };
+  const guardarYa = async (escribiendo: boolean): Promise<boolean> => {
     if (enCurso.current === null) return true;
     const { antes, ahora } = enCurso.current;
-    const limpios = sinVacios(ahora);
-    // La línea recién abierta todavía no dice nada, y no se puede cerrar bajo el cursor.
-    const conHueco = limpios.length !== ahora.length;
+    const limpios = sinVacios(escribiendo ? sinQuitarNinguna({ antes, ahora }) : ahora);
+    // La línea recién abierta todavía no dice nada, y no se puede cerrar bajo el cursor. Ni
+    // quitarle el espacio que se acaba de poner.
+    const conHueco = escribiendo || limpios.length !== ahora.length;
     if (iguales(antes, limpios)) {
       if (!conHueco) poner(null);
       return true;
@@ -80,7 +103,7 @@ export function PuntosPorTratar({ ref, puntos, alGuardar }: PropsPuntosPorTratar
     }
     if (!otraVez.current) return bien;
     otraVez.current = false;
-    return guardarYa();
+    return guardarYa(false);
   };
 
   const alIrse = useRef(guardar);
@@ -102,7 +125,10 @@ export function PuntosPorTratar({ ref, puntos, alGuardar }: PropsPuntosPorTratar
   return (
     <ListaPorMarcar
       pasos={visto?.ahora ?? puntos}
-      alCambiar={(ahora) => poner({ antes: enCurso.current?.antes ?? puntos, ahora })}
+      alCambiar={(ahora) => {
+        poner({ antes: enCurso.current?.antes ?? puntos, ahora });
+        alPoco();
+      }}
       alTerminar={() => void guardar()}
       campo={t('agenda.encuentro.punto')}
       anadir={t('agenda.encuentro.anadirPunto')}

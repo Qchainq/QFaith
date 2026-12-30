@@ -5,6 +5,7 @@ import { useMemo, useRef } from 'react';
 import type { PropsLoDeLaReunion } from '../components/LoDeLaReunion';
 import type { ListaQueSeAsienta } from '../components/PuntosPorTratar';
 import { cargaFallida, type AccionIntentada, type CargaFallida } from '@shared/errores/fallos';
+import { estaDesbloqueada } from '@shared/services/keys/servicioClaves';
 
 import { seRepite, type Apunte, type Ocasion } from '../models/apunte';
 import { claveDeAcuerdo } from '../models/clave';
@@ -90,7 +91,12 @@ export function useReunion(apuntes: readonly Apunte[], hoy: string): Reuniones {
         ilegibles: lectura.data?.ilegibles ?? 0,
         sinCargar: cargaFallida(lectura),
         refDePuntos,
-        alGuardarPuntos: (cambio) => cambiarPuntos.mutateAsync({ de, ...cambio }),
+        // Ya bloqueada no hay con qué cifrar. No es un fallo que enseñar al volver: sigue escrito,
+        // y se guarda con lo siguiente que se toque o al salir.
+        alGuardarPuntos: (cambio) =>
+          estaDesbloqueada()
+            ? cambiarPuntos.mutateAsync({ de, ...cambio })
+            : Promise.reject(new Error('La aplicación está bloqueada')),
         alTraer: () => traer.mutate({ de, puntos: quedaron }),
         ...(anterior === null ? {} : { alVerAnterior: () => alVerVez(anterior) }),
         alEscribirNotas: () => alEscribir(cual),
