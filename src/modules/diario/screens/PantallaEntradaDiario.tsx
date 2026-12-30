@@ -243,7 +243,9 @@ export function PantallaEntradaDiario({
         </Pulsable>
       }
       encima={
-        eligiendoSermon && elSermon !== undefined
+        // Lo de los adjuntos primero: puede ser una grabación, que no se tapa con nada.
+        adjuntos?.encima ??
+        (eligiendoSermon && elSermon !== undefined
           ? {
               titulo: t('sermones.enlace.enlazar'),
               alCerrar: () => setEligiendoSermon(false),
@@ -252,7 +254,7 @@ export function PantallaEntradaDiario({
                 setEligiendoSermon(false);
               }),
             }
-          : (adjuntos?.encima ?? null)
+          : null)
       }
       pie={
         <>

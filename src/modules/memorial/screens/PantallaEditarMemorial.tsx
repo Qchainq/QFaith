@@ -118,7 +118,9 @@ export function PantallaEditarMemorial({
         cargando: enMarcha,
       }}
       encima={
-        eligiendoPeticion && peticion !== undefined
+        // Lo de los adjuntos primero: puede ser una grabación, que no se tapa con nada.
+        adjuntos?.encima ??
+        (eligiendoPeticion && peticion !== undefined
           ? {
               titulo: t('memorial.peticion.elegir'),
               alCerrar: () => setEligiendoPeticion(false),
@@ -127,7 +129,7 @@ export function PantallaEditarMemorial({
                 setEligiendoPeticion(false);
               }),
             }
-          : (adjuntos?.encima ?? null)
+          : null)
       }
     >
       <Desplazable separacion="ml">

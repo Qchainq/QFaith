@@ -155,8 +155,10 @@ export function useAdjuntosDelFormulario(
     anadiendo: anadir.isPending || comunes.ocupado === true,
     seccion: <Adjuntos {...comunes} />,
     enLaHoja: <Adjuntos {...comunes} enLaHoja />,
+    // Primero la de grabar: si tarda en empezar da tiempo a abrir otra cosa, y nunca se graba
+    // sin que se vea.
     encima:
-      abierto === undefined
+      grabar.hoja !== null || abierto === undefined
         ? grabar.hoja
         : {
             titulo: rotuloDe(t, abierto, lista),

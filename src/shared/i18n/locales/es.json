@@ -680,6 +680,7 @@
       "memorizar": "Memorizar",
       "leer": "Léelo despacio un par de veces. Después tapa algunas palabras e intenta decirlo.",
       "decir": "Intenta decirlo entero. Si alguna palabra no sale, tócala y la verás.",
+      "decirSinTocar": "Intenta decirlo entero. Si alguna palabra no sale, vuelve a ver el versículo entero.",
       "tapar": "Tapar algunas palabras",
       "taparMas": "Tapar más palabras",
       "otraVez": "Taparlas otra vez",

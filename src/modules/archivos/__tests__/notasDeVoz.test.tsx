@@ -251,6 +251,48 @@ describe('grabar', () => {
   });
 });
 
+describe('si tarda en empezar y mientras tanto se abre otra cosa, se ve que se está grabando', () => {
+  /** Lo que tarda, por ejemplo, con unos auriculares sin cable. */
+  const pulsarGrabarDespacio = async (): Promise<() => Promise<void>> => {
+    const { setAudioModeAsync } = jest.requireMock<{ setAudioModeAsync: jest.Mock }>('expo-audio');
+    let seguir = (): void => undefined;
+    setAudioModeAsync.mockImplementationOnce(() => new Promise<void>((ya) => (seguir = ya)));
+    await pulsar(GRABAR);
+    return () => act(async () => seguir());
+  };
+
+  it('otra nota', async () => {
+    await entradaConNota();
+    const empieza = await pulsarGrabarDespacio();
+    await pulsar(voz.nota);
+    await empieza();
+
+    expect(await hoja(voz.grabando)).toBeTruthy();
+    expect(telefono.grabadora?.isRecording).toBe(true);
+  });
+
+  it('«Enlazar sermón»', async () => {
+    montar();
+    await pulsar(diario.escribir);
+    const empieza = await pulsarGrabarDespacio();
+    await pulsar(es.sermones.enlace.enlazar);
+    await empieza();
+
+    expect(await hoja(voz.grabando)).toBeTruthy();
+  });
+
+  it('elegir una petición, en el Memorial', async () => {
+    const { rerender } = montar(<MemorialContenedor />);
+    await hoja(es.memorial.titulo);
+    await act(async () => rerender(conTodo(<MemorialContenedor porSeguir={{ clave: 'nuevo' }} />)));
+    const empieza = await pulsarGrabarDespacio();
+    await pulsar(es.memorial.peticion.elegir);
+    await empieza();
+
+    expect(await hoja(voz.grabando)).toBeTruthy();
+  });
+});
+
 describe('arrepentirse', () => {
   it('si ya hay algo se pregunta, y mientras tanto se sigue grabando', async () => {
     montar();
@@ -417,6 +459,20 @@ describe('cuando se para sin que nadie toque nada, lo grabado se guarda y se dic
 
     await seDiceYEsta(voz.cortada);
     expect(disco.size).toBe(0);
+  });
+
+  it('sin esperar a que se vuelva: el sistema puede cerrarla antes', async () => {
+    await grabar(600);
+    // Android para los temporizadores de lo que queda detrás. Aquí no hay quien los siga.
+    const parados = jest.spyOn(global, 'setTimeout').mockReturnValue(0 as never);
+    await pasarA('background');
+    await act(async () => {
+      for (let turno = 0; turno < 300; turno += 1) await new Promise(setImmediate);
+    });
+    parados.mockRestore();
+
+    expect(disco.size).toBe(0);
+    expect(await fichas()).toHaveLength(1);
   });
 
   it('con una llamada, que en el iPhone no avisa', async () => {

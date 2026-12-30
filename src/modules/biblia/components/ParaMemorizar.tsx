@@ -46,7 +46,12 @@ export function ParaMemorizar({ texto, atribucion, letra }: PropsParaMemorizar) 
 
   return (
     <View style={{ gap: espaciado.lg }}>
-      <Texto nivel="nota" tono="secundario">
+      <Texto
+        nivel="nota"
+        tono="secundario"
+        // Con el lector no se tocan de una en una: ver más abajo.
+        {...(vez === 0 ? {} : { accessibilityLabel: t('biblia.memorizar.decirSinTocar') })}
+      >
         {t(vez === 0 ? 'biblia.memorizar.leer' : 'biblia.memorizar.decir')}
       </Texto>
       <Texto
@@ -67,6 +72,9 @@ export function ParaMemorizar({ texto, atribucion, letra }: PropsParaMemorizar) 
               nivel="lectura"
               serif
               onPress={() => setMiradas(new Set([...miradas, palabra]))}
+              // Si no se dice otra cosa, lo que se toca dentro de un texto es un enlace, y el
+              // lector los lee uno a uno aunque el párrafo lleve su propio rótulo.
+              accessibilityRole="none"
               suppressHighlighting
               style={[medida, { color: 'transparent', backgroundColor: colores.subrayados.azul }]}
             >
