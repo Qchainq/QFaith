@@ -53,6 +53,13 @@ const esquemaConfiguracion = z.object({
     esperaMs: z.number().int().positive(),
     // Y si aun así no vuelve la red, cada cuánto se prueba.
     insistirMs: z.number().int().positive(),
+    // Cada cuánto, como mucho, se pregunta si fuera hay traducciones nuevas.
+    preguntarPorNuevasMs: z.number().int().positive(),
+  }),
+  biblia: z.object({
+    // Quien sirve las traducciones que no están en la base de datos. Su plan pide que se
+    // diga dentro de la aplicación, y con el enlace.
+    enlaceDeApiBible: z.url(),
   }),
   ayuda: z.object({
     // A dónde escribe quien necesita ayuda. Sin él, no se ofrece escribir.
@@ -109,7 +116,9 @@ function leerConfiguracion(): Configuracion {
       vigenciaMs: 24 * 60 * 60 * 1000,
       esperaMs: 1000,
       insistirMs: 60 * 1000,
+      preguntarPorNuevasMs: 5 * 60 * 1000,
     },
+    biblia: { enlaceDeApiBible: 'https://api.bible' },
     ayuda: {
       // Una variable sin rellenar llega vacía.
       correo: process.env.EXPO_PUBLIC_CORREO_AYUDA || null,

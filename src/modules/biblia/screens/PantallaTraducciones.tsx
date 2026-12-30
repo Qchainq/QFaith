@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { Desplazable } from '@shared/components/Desplazable';
+import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
@@ -20,6 +21,14 @@ export interface PropsPantallaTraducciones {
   readonly faltan?: CargaFallida | null;
   /** Pedir una, o quitarla, no ha salido. Clave de i18n. */
   readonly fallo?: string | null;
+  /** De quién es la que se está leyendo, como pide contarlo quien la publica. */
+  readonly sobre?: {
+    readonly nombre: string;
+    readonly editor: string | null;
+    readonly informacion: string | null;
+  } | null;
+  /** Abre la página de API.Bible. `null` si ninguna viene de allí. */
+  readonly alAbrirApiBible?: (() => void) | null;
   readonly alVolver: () => void;
 }
 
@@ -35,6 +44,8 @@ export function PantallaTraducciones({
   traducciones,
   faltan = null,
   fallo = null,
+  sobre = null,
+  alAbrirApiBible = null,
   alVolver,
 }: PropsPantallaTraducciones) {
   const { t } = useTranslation();
@@ -61,6 +72,27 @@ export function PantallaTraducciones({
             {t('biblia.traducciones.seConserva')}
           </Texto>
         </View>
+        {sobre === null || (sobre.editor ?? sobre.informacion) === null ? null : (
+          <Seccion titulo={t('biblia.traducciones.sobre', { nombre: sobre.nombre })}>
+            {[sobre.editor, sobre.informacion].map((texto) =>
+              texto === null ? null : (
+                <Texto key={texto} nivel="nota" tono="secundario">
+                  {texto}
+                </Texto>
+              ),
+            )}
+          </Seccion>
+        )}
+        {alAbrirApiBible === null ? null : (
+          <GrupoFilas>
+            <Fila
+              icono="nube"
+              titulo={t('biblia.traducciones.apiBible')}
+              detalle={t('biblia.traducciones.apiBibleNota')}
+              alPulsar={alAbrirApiBible}
+            />
+          </GrupoFilas>
+        )}
       </Desplazable>
     </PantallaBase>
   );

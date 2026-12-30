@@ -3,6 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useBuscarEnLaBiblia } from '@modules/biblia/hooks/useBuscarEnLaBiblia';
+import { vieneDeFuera } from '@modules/biblia/models/biblia';
 import { MAXIMO_DE_VERSICULOS } from '@modules/biblia/use-cases/buscarVersiculos';
 import type { Tema } from '@modules/biblioteca-vida/models/biblioteca';
 import { diaDe } from '@shared/i18n/fechas';
@@ -120,6 +121,7 @@ export function BusquedaContenedor({ alAbrir }: PropsBusquedaContenedor) {
           : {
               traduccion: biblia.traduccion.nombre,
               enElTelefono: biblia.enElTelefono,
+              deFuera: vieneDeFuera(biblia.traduccion),
               pasajes: biblia.pasajes.map(({ libro, capitulo, versiculo }) => ({
                 id: libro.codigo,
                 titulo: titularPasaje(libro.codigo, capitulo, versiculo),

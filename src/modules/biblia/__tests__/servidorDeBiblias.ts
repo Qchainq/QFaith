@@ -45,17 +45,58 @@ const deSiempre = () => ({
   averiado: false,
   /** Las traducciones de las que no llega el texto. */
   sinTexto: [] as readonly string[],
+  /** Las que hay en API.Bible y todavía no están en la lista. */
+  porPoner: [] as readonly TraduccionPublicada[],
   /** Lo que tarda en contestar. */
   antes: async (_ruta: string): Promise<void> => undefined,
 });
 /** Lo que hay publicado, y si contesta. */
 export const fuera = deSiempre();
-/** El texto que se ha pedido: «t1 RUT 3». */
+/** El texto que se ha pedido: «t1 RUT 3». Si es a API.Bible, «fuera: t1 RUT 3». */
 export const pedidos: string[] = [];
 
 export function empezarDeNuevo(): void {
   Object.assign(fuera, deSiempre());
   pedidos.length = 0;
+}
+
+function sinConexion(): ErrorApp {
+  return new ErrorApp({
+    codigo: 'SIN_CONEXION',
+    categoria: 'conectividad',
+    claveMensaje: 'errores.sinConexion',
+    puedeReintentarse: true,
+  });
+}
+
+/** La función `biblia`, que es quien pregunta a API.Bible. */
+async function funcion(
+  _nombre: string,
+  cuerpo: {
+    readonly pide: string;
+    readonly traduccion?: string;
+    readonly libro?: string;
+    readonly capitulo?: number;
+  },
+) {
+  const { pide, traduccion: suya = '', libro = '', capitulo = 0 } = cuerpo;
+  pedidos.push(
+    ['fuera:', pide === 'capitulo' ? suya : pide, libro, capitulo || ''].join(' ').trim(),
+  );
+  if (!fuera.hayRed) throw sinConexion();
+  if (fuera.averiado || fuera.sinTexto.includes(suya)) {
+    return { estado: 429, datos: { error: 'sin_cupo' } };
+  }
+  if (pide === 'catalogo') {
+    const cambios = fuera.porPoner.length > 0;
+    fuera.traducciones = [...fuera.traducciones, ...fuera.porPoner];
+    fuera.porPoner = [];
+    return { estado: 200, datos: { cambios } };
+  }
+  return {
+    estado: 200,
+    datos: { versiculos: [{ numero: 1, texto: `Texto de fuera ${suya} ${libro} ${capitulo}.` }] },
+  };
 }
 
 async function peticion({ ruta }: { readonly ruta: string }) {
@@ -64,14 +105,7 @@ async function peticion({ ruta }: { readonly ruta: string }) {
   const noContesta = { estado: 503, codigo: null, filas: [] };
 
   await fuera.antes(ruta);
-  if (!fuera.hayRed) {
-    throw new ErrorApp({
-      codigo: 'SIN_CONEXION',
-      categoria: 'conectividad',
-      claveMensaje: 'errores.sinConexion',
-      puedeReintentarse: true,
-    });
-  }
+  if (!fuera.hayRed) throw sinConexion();
   if (fuera.averiado) return noContesta;
   if (ruta.includes('bible_translations')) return responder(fuera.traducciones);
   if (ruta.includes('bible_books')) {
@@ -108,6 +142,7 @@ async function peticion({ ruta }: { readonly ruta: string }) {
 
 export const crearClienteRest = () => ({
   peticion,
+  funcion,
   comoError: () =>
     new ErrorApp({
       codigo: 'REST_503',

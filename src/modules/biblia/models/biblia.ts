@@ -20,6 +20,8 @@ export interface Traduccion {
   /** Quien la publica. Va al pie de cada capítulo. */
   readonly editor: string | null;
   readonly disponibleSinConexion: boolean;
+  /** Lo demás que pide contar quien la publica: la licencia, de dónde sale. */
+  readonly informacion?: string | null;
   /** Cambia cuando se corrige algo de ella. Solo sirve para comparar. */
   readonly revision: string;
 }
@@ -27,6 +29,13 @@ export interface Traduccion {
 /** De quién es el texto. Tiene que verse allí donde se enseñe. */
 export const atribucionDe = ({ nombre, editor }: Traduccion): string =>
   editor === null ? nombre : `${nombre} · ${editor}`;
+
+/**
+ * Las que sirve API.Bible tienen por código el identificador que se les da allí. Su texto no
+ * está en la base de datos: lo pide la función `biblia` cada vez que hace falta.
+ */
+export const vieneDeFuera = ({ codigo }: Pick<Traduccion, 'codigo'>): boolean =>
+  /^[0-9a-f]{16}-\d{2}$/.test(codigo);
 
 /** Con cuáles se puede comparar la que se lee: primero, las de su mismo idioma. */
 export function lasDemas(

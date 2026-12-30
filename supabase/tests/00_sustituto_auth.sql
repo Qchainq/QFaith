@@ -139,3 +139,5 @@ grant select, insert, update, delete on storage.objects to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant all on sequences to anon, authenticated;
 alter default privileges in schema public grant all on functions to anon, authenticated;
+-- Y a `service_role`, con el que escriben las funciones Edge.
+alter default privileges in schema public grant all on tables to service_role;

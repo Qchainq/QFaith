@@ -1,4 +1,4 @@
-// Acceso a PostgREST.
+// Acceso a PostgREST y a las funciones del servidor.
 //
 // Se habla por HTTP en lugar de usar el constructor de consultas del SDK
 // porque la sincronización necesita dos cosas que ahí quedan escondidas: la
@@ -31,6 +31,12 @@ export interface RespuestaRest<T> {
   readonly codigo: string | null;
 }
 
+export interface RespuestaDeFuncion {
+  readonly estado: number;
+  /** Lo que ha contestado, sin comprobar. `null` si no se entiende. */
+  readonly datos: unknown;
+}
+
 interface CuerpoError {
   readonly code?: string;
 }
@@ -42,6 +48,15 @@ interface CuerpoError {
  */
 function esReintentable(estado: number): boolean {
   return estado === 0 || estado === 408 || estado === 429 || estado >= 500;
+}
+
+/** `null` si viene vacío o no es JSON: una página de error de algo de por medio, por ejemplo. */
+function comoJson(texto: string): unknown {
+  try {
+    return JSON.parse(texto);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -73,11 +88,12 @@ export function crearClienteRest(opciones: OpcionesRest) {
     readonly limiteMs?: number;
   }
 
-  /** Lo que ha contestado, ya leído. */
+  /** Lo que ha contestado, ya leído. `donde` es la parte de Supabase a la que se pregunta. */
   async function preguntar(
+    donde: '/rest/v1' | '/functions/v1',
     parametros: ParametrosDePeticion,
     corte: AbortSignal,
-  ): Promise<{ readonly estado: number; readonly texto: string }> {
+  ): Promise<{ readonly estado: number; readonly cuerpo: unknown }> {
     const token = await opciones.proveerToken();
     if (token === null) {
       throw new ErrorApp({
@@ -89,7 +105,7 @@ export function crearClienteRest(opciones: OpcionesRest) {
     }
 
     try {
-      const respuesta = await transporte(`${url}/rest/v1${parametros.ruta}`, {
+      const respuesta = await transporte(`${url}${donde}${parametros.ruta}`, {
         method: parametros.metodo,
         headers: {
           apikey: claveAnonima,
@@ -100,26 +116,18 @@ export function crearClienteRest(opciones: OpcionesRest) {
         ...(parametros.cuerpo === undefined ? {} : { body: JSON.stringify(parametros.cuerpo) }),
         signal: corte,
       });
-      return { estado: respuesta.status, texto: await respuesta.text() };
+      return { estado: respuesta.status, cuerpo: comoJson(await respuesta.text()) };
     } catch (causa) {
       throw sinRed(causa);
     }
   }
 
   async function peticion<T>(parametros: ParametrosDePeticion): Promise<RespuestaRest<T>> {
-    const { estado, texto } = await conLimite(
+    const { estado, cuerpo } = await conLimite(
       parametros.limiteMs ?? configuracion.red.limiteMs,
-      (corte) => preguntar(parametros, corte),
+      (corte) => preguntar('/rest/v1', parametros, corte),
       sinRed,
     );
-    let cuerpo: unknown = null;
-    if (texto.length > 0) {
-      try {
-        cuerpo = JSON.parse(texto);
-      } catch {
-        cuerpo = null;
-      }
-    }
 
     if (estado >= 400) {
       const codigo = (cuerpo as CuerpoError | null)?.code ?? null;
@@ -131,6 +139,16 @@ export function crearClienteRest(opciones: OpcionesRest) {
       filas: Array.isArray(cuerpo) ? (cuerpo as T[]) : [],
       codigo: null,
     };
+  }
+
+  /** Una de las funciones de `supabase/functions`. Qué significa cada estado lo dice ella. */
+  async function funcion(nombre: string, cuerpo: unknown): Promise<RespuestaDeFuncion> {
+    const contestado = await conLimite(
+      configuracion.red.limiteMs,
+      (corte) => preguntar('/functions/v1', { metodo: 'POST', ruta: `/${nombre}`, cuerpo }, corte),
+      sinRed,
+    );
+    return { estado: contestado.estado, datos: contestado.cuerpo };
   }
 
   /**
@@ -156,7 +174,7 @@ export function crearClienteRest(opciones: OpcionesRest) {
     });
   }
 
-  return { peticion, comoError };
+  return { peticion, funcion, comoError };
 }
 
 export type ClienteRest = ReturnType<typeof crearClienteRest>;

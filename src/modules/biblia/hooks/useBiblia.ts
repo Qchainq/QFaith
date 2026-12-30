@@ -13,6 +13,7 @@ import {
 import { useMemo } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import { configuracion } from '@shared/constants/configuracion';
 import type { DesdeFormulario } from '@shared/database/tipos';
 import { cargaFallida, type CargaFallida } from '@shared/errores/fallos';
 import { tokenAcceso } from '@shared/services/auth/servicioAutenticacion';
@@ -66,6 +67,7 @@ const TEXTO_PUBLICO = {
 
 export const clavesConsulta = {
   traducciones: () => ['biblia', 'traducciones'] as const,
+  alDia: () => ['biblia', 'alDia'] as const,
   libros: (traduccionId: string) => ['biblia', 'libros', traduccionId] as const,
   capitulo: (traduccionId: string, libro: string, capitulo: number) =>
     ['biblia', 'capitulo', traduccionId, libro, capitulo] as const,
@@ -141,6 +143,26 @@ export function useTraducciones() {
     queryKey: clavesConsulta.traducciones(),
     queryFn: () => listarTraducciones(repositorio),
     ...TEXTO_PUBLICO,
+  });
+}
+
+/**
+ * Mientras se mira la lista, se pregunta si fuera hay traducciones nuevas. No espera nadie, y
+ * si no contesta se queda la lista que había.
+ */
+export function useTraduccionesAlDia(mirando: boolean): void {
+  const repositorio = useRepositorioBiblia();
+  const cliente = useQueryClient();
+  useQuery({
+    queryKey: clavesConsulta.alDia(),
+    queryFn: async () => {
+      const cambios = await repositorio.ponerAlDia();
+      if (cambios) await cliente.invalidateQueries({ queryKey: clavesConsulta.traducciones() });
+      return cambios;
+    },
+    enabled: mirando,
+    staleTime: configuracion.descargas.preguntarPorNuevasMs,
+    retry: false,
   });
 }
 

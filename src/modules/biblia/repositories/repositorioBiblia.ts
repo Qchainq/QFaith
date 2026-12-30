@@ -8,11 +8,15 @@
 //
 // Se lee directamente de PostgREST y se cachea. El Documento 9 lo permite
 // expresamente para contenido público, y solo para él.
+//
+// Las que sirve API.Bible están en el catálogo como las demás, pero su texto no: es de su
+// editorial, y se pide a la función `biblia` (`supabase/functions/biblia`), que es quien
+// tiene la clave. De eso solo se entera este archivo.
 // Lo que se baja para tenerlo sin conexión lo guarda `repositorioBibliaGuardada`.
 import { ErrorApp } from '@shared/errores/erroresApp';
 import type { ClienteRest } from '@shared/services/supabase/rest';
 
-import type { Libro, Traduccion, Versiculo } from '../models/biblia';
+import { vieneDeFuera, type Libro, type Traduccion, type Versiculo } from '../models/biblia';
 
 interface FilaTraduccion {
   readonly id: string;
@@ -20,6 +24,7 @@ interface FilaTraduccion {
   readonly name: string;
   readonly language_code: string;
   readonly publisher: string | null;
+  readonly license_reference?: string | null;
   readonly offline_available: boolean;
   readonly updated_at: string;
 }
@@ -39,6 +44,13 @@ interface FilaVersiculo {
   readonly verse_text: string;
 }
 
+/** Lo que contesta la función. Al pedir un capítulo no repite cuál es. */
+interface TextoDeFuera {
+  readonly error?: string;
+  readonly versiculos?: readonly (Pick<Versiculo, 'numero' | 'texto'> & Partial<Versiculo>)[];
+  readonly cambios?: boolean;
+}
+
 const aVersiculo = (fila: FilaVersiculo): Versiculo => ({
   libro: fila.book_code,
   capitulo: fila.chapter_number,
@@ -48,6 +60,12 @@ const aVersiculo = (fila: FilaVersiculo): Versiculo => ({
 
 /** Lo que Supabase da como mucho de una vez, si no se cambia. */
 const POR_PAGINA = 1000;
+
+/**
+ * Qué traducciones vienen de fuera, por su identificador. Es del módulo y no de cada
+ * repositorio porque cada pantalla tiene el suyo, y lo que se sabe de una no cambia.
+ */
+const deFuera = new Map<string, boolean>();
 
 export interface DependenciasRepositorioBiblia {
   readonly rest: ClienteRest;
@@ -59,20 +77,23 @@ export function crearRepositorioBiblia({ rest }: DependenciasRepositorioBiblia) 
       metodo: 'GET',
       ruta:
         '/bible_translations?is_active=eq.true' +
-        `${filtro}&select=id,code,name,language_code,publisher,offline_available,updated_at&order=name.asc`,
+        `${filtro}&select=id,code,name,language_code,publisher,license_reference,offline_available,updated_at&order=name.asc`,
     });
     if (respuesta.estado >= 400) {
       throw rest.comoError(respuesta, 'leer:bible_translations');
     }
-    return respuesta.filas.map((fila) => ({
+    const publicadas = respuesta.filas.map((fila) => ({
       id: fila.id,
       codigo: fila.code,
       nombre: fila.name,
       idioma: fila.language_code,
       editor: fila.publisher ?? null,
+      informacion: fila.license_reference ?? null,
       disponibleSinConexion: fila.offline_available,
       revision: fila.updated_at,
     }));
+    for (const una of publicadas) deFuera.set(una.id, vieneDeFuera(una));
+    return publicadas;
   }
 
   const traducciones = (idioma?: string): Promise<readonly Traduccion[]> =>
@@ -118,12 +139,52 @@ export function crearRepositorioBiblia({ rest }: DependenciasRepositorioBiblia) 
     return respuesta.filas.map(aVersiculo);
   }
 
-  const capitulo = (parametros: {
+  /** Casi siempre se sabe ya: antes de leer se ha traído la lista. */
+  async function esDeFuera(traduccionId: string): Promise<boolean> {
+    if (!deFuera.has(traduccionId)) await traduccion(traduccionId);
+    return deFuera.get(traduccionId) === true;
+  }
+
+  async function preguntarFuera(cuerpo: Readonly<Record<string, unknown>>): Promise<TextoDeFuera> {
+    const { estado, datos } = await rest.funcion('biblia', cuerpo);
+    const contestado = (datos ?? {}) as TextoDeFuera;
+    if (estado < 400) return contestado;
+    // Hay traducciones que solo traen el Nuevo Testamento. No es un fallo.
+    if (estado === 404 && contestado.error === 'no_esta') return { versiculos: [] };
+    throw new ErrorApp({
+      codigo: `BIBLIA_${estado}`,
+      categoria: estado === 401 ? 'autenticacion' : 'servidor',
+      claveMensaje: estado === 401 ? 'errores.autenticacion' : 'biblia.noContesta',
+      puedeReintentarse: estado >= 500,
+    });
+  }
+
+  /**
+   * Pone en el catálogo las traducciones que ofrece API.Bible y retira las que ya no. Dice si
+   * ha cambiado algo. Quien no lo tenga puesto se queda con las suyas.
+   */
+  const ponerAlDia = async (): Promise<boolean> =>
+    (await preguntarFuera({ pide: 'catalogo' })).cambios === true;
+
+  async function capitulo(parametros: {
     readonly traduccionId: string;
     readonly libro: string;
     readonly capitulo: number;
-  }): Promise<readonly Versiculo[]> =>
-    pedirVersiculos(parametros, `chapter_number=eq.${parametros.capitulo}&order=verse_number.asc`);
+  }): Promise<readonly Versiculo[]> {
+    if (!(await esDeFuera(parametros.traduccionId))) {
+      return pedirVersiculos(
+        parametros,
+        `chapter_number=eq.${parametros.capitulo}&order=verse_number.asc`,
+      );
+    }
+    const { traduccionId, ...donde } = parametros;
+    const { versiculos = [] } = await preguntarFuera({
+      pide: 'capitulo',
+      traduccion: traduccionId,
+      ...donde,
+    });
+    return versiculos.map(({ numero, texto }) => ({ ...donde, numero, texto }));
+  }
 
   /**
    * Un libro entero, para guardarlo.
@@ -168,6 +229,16 @@ export function crearRepositorioBiblia({ rest }: DependenciasRepositorioBiblia) 
     readonly palabras: readonly string[];
     readonly limite: number;
   }): Promise<readonly Versiculo[]> {
+    if (await esDeFuera(parametros.traduccionId)) {
+      const { versiculos = [] } = await preguntarFuera({
+        pide: 'buscar',
+        traduccion: parametros.traduccionId,
+        palabras: parametros.palabras,
+      });
+      return versiculos.flatMap(({ libro, capitulo: cual, numero, texto }) =>
+        libro === undefined || cual === undefined ? [] : [{ libro, capitulo: cual, numero, texto }],
+      );
+    }
     const respuesta = await rest.peticion<FilaVersiculo>({
       metodo: 'POST',
       ruta: '/rpc/buscar_versiculos',
@@ -181,7 +252,7 @@ export function crearRepositorioBiblia({ rest }: DependenciasRepositorioBiblia) 
     return respuesta.filas.map(aVersiculo);
   }
 
-  return { traducciones, traduccion, libros, capitulo, libro, buscar };
+  return { traducciones, traduccion, ponerAlDia, libros, capitulo, libro, buscar };
 }
 
 export type RepositorioBiblia = ReturnType<typeof crearRepositorioBiblia>;

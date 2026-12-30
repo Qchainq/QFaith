@@ -3,7 +3,9 @@
 // diferencia y la forma de las consultas.
 import type { ClienteRest } from '@shared/services/supabase/rest';
 
+import { vieneDeFuera } from '../models/biblia';
 import { crearRepositorioBiblia } from '../repositories/repositorioBiblia';
+import { listarTraducciones } from '../use-cases/lecturaBiblia';
 
 function crearRest(respuestas: { estado: number; filas: unknown[] }[]) {
   const rutas: string[] = [];
@@ -56,6 +58,7 @@ describe('traducciones', () => {
         nombre: 'Reina-Valera 1909',
         idioma: 'es',
         editor: 'Quien la publica',
+        informacion: null,
         disponibleSinConexion: true,
         revision: '2026-07-01T10:00:00+00:00',
       },
@@ -278,5 +281,136 @@ describe('buscar palabras', () => {
     await expect(
       crearRepositorioBiblia({ rest }).buscar({ traduccionId: 't1', palabras: ['a'], limite: 1 }),
     ).rejects.toThrow('fallo del servidor');
+  });
+});
+
+describe('las que sirve API.Bible', () => {
+  const FUERA = '1111111111111111-01';
+  const fila = (id: string, code: string) => ({
+    id,
+    code,
+    name: id,
+    language_code: 'es',
+    publisher: '© Editorial',
+    license_reference: 'Con permiso.',
+    offline_available: false,
+    updated_at: '2026-01-01T00:00:00Z',
+  });
+  const con = (contesta: { estado: number; datos: unknown }, filas: unknown[]) => {
+    const { rest, rutas } = crearRest([{ estado: 200, filas }]);
+    const funcion = jest.fn(async () => contesta);
+    Object.assign(rest, { funcion });
+    return { repositorio: crearRepositorioBiblia({ rest }), funcion, rutas };
+  };
+  const RUT_2 = { libro: 'RUT', capitulo: 2 };
+
+  it.each([
+    [FUERA, true],
+    ['rv1909', false],
+    ['1111111111111111', false],
+    [`x${FUERA}`, false],
+  ])('se conocen por su código: %s', (codigo, esperado) => {
+    expect(vieneDeFuera({ codigo })).toBe(esperado);
+  });
+
+  it('traen con ellas de quién son y con qué permiso', async () => {
+    const { repositorio } = con({ estado: 200, datos: {} }, [fila('a1', FUERA)]);
+    expect(await repositorio.traducciones()).toEqual([
+      expect.objectContaining({ editor: '© Editorial', informacion: 'Con permiso.' }),
+    ]);
+  });
+
+  it('su texto se pide a la función, y no a la base de datos', async () => {
+    const { repositorio, funcion, rutas } = con(
+      { estado: 200, datos: { versiculos: [{ numero: 1, texto: 'Uno.' }] } },
+      [fila('a2', FUERA)],
+    );
+    await repositorio.traducciones();
+    expect(await repositorio.capitulo({ traduccionId: 'a2', ...RUT_2 })).toEqual([
+      { ...RUT_2, numero: 1, texto: 'Uno.' },
+    ]);
+    expect(funcion).toHaveBeenCalledWith('biblia', {
+      pide: 'capitulo',
+      traduccion: 'a2',
+      ...RUT_2,
+    });
+    expect(rutas).toHaveLength(1);
+  });
+
+  it('sin haber visto la lista, lo mira antes', async () => {
+    // Al abrir un versículo guardado se va derecho a su capítulo.
+    const { repositorio, funcion } = con({ estado: 200, datos: { versiculos: [] } }, [
+      fila('a3', FUERA),
+    ]);
+    await repositorio.capitulo({ traduccionId: 'a3', ...RUT_2 });
+    await repositorio.capitulo({ traduccionId: 'a3', ...RUT_2 });
+    expect(funcion).toHaveBeenCalledTimes(2);
+
+    const nuestra = con({ estado: 200, datos: {} }, [fila('a4', 'rv1909')]);
+    await nuestra.repositorio.capitulo({ traduccionId: 'a4', ...RUT_2 });
+    expect(nuestra.funcion).not.toHaveBeenCalled();
+    expect(nuestra.rutas[1]).toContain('/bible_verses');
+  });
+
+  it('las palabras que se buscan van a la función, y vuelve de dónde es cada versículo', async () => {
+    const { repositorio, funcion } = con(
+      { estado: 200, datos: { versiculos: [{ ...RUT_2, numero: 3, texto: 'Tres.' }] } },
+      [fila('a5', FUERA)],
+    );
+    expect(
+      await repositorio.buscar({ traduccionId: 'a5', palabras: ['tres'], limite: 100 }),
+    ).toEqual([{ ...RUT_2, numero: 3, texto: 'Tres.' }]);
+    expect(funcion).toHaveBeenCalledWith('biblia', {
+      pide: 'buscar',
+      traduccion: 'a5',
+      palabras: ['tres'],
+    });
+  });
+
+  it.each([
+    // Volver a pedirlo gastaría otra consulta para nada.
+    [429, 'sin_cupo', 'biblia.noContesta', false],
+    [404, 'sin_licencia', 'biblia.noContesta', false],
+    [404, undefined, 'biblia.noContesta', false],
+    [401, 'sin_sesion', 'errores.autenticacion', false],
+    [502, 'api_bible_no_contesta', 'biblia.noContesta', true],
+  ])('si contesta %d (%s)', async (estado, error, claveMensaje, puedeReintentarse) => {
+    const { repositorio } = con({ estado, datos: { error } }, [fila('a6', FUERA)]);
+    await expect(repositorio.capitulo({ traduccionId: 'a6', ...RUT_2 })).rejects.toMatchObject({
+      claveMensaje,
+      puedeReintentarse,
+    });
+  });
+
+  it('un capítulo que esa traducción no trae está vacío, y no es un fallo', async () => {
+    const { repositorio } = con({ estado: 404, datos: { error: 'no_esta' } }, [fila('a7', FUERA)]);
+    expect(await repositorio.capitulo({ traduccionId: 'a7', ...RUT_2 })).toEqual([]);
+  });
+
+  describe('al listar', () => {
+    const lista = (hay: number[], ponerAlDia: () => Promise<boolean>) => {
+      const quedan = [...hay];
+      return {
+        traducciones: jest.fn(async () =>
+          Array.from({ length: quedan.shift() ?? 0 }, () => ({}) as never),
+        ),
+        ponerAlDia: jest.fn(ponerAlDia),
+      };
+    };
+
+    it('con alguna, no se espera por nadie', async () => {
+      const repositorio = lista([1], async () => true);
+      expect(await listarTraducciones(repositorio)).toHaveLength(1);
+      expect(repositorio.ponerAlDia).not.toHaveBeenCalled();
+    });
+
+    it('sin ninguna, se traen las de fuera', async () => {
+      expect(await listarTraducciones(lista([0, 2], async () => true))).toHaveLength(2);
+    });
+
+    it('sin ninguna y sin nadie que las sirva, no hay ninguna, y no es un fallo', async () => {
+      const rota = lista([0, 2], () => Promise.reject(new Error('no está puesta')));
+      expect(await listarTraducciones(rota)).toEqual([]);
+    });
   });
 });

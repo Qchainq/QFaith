@@ -50,6 +50,8 @@ export interface BibliaALaVista {
   readonly traduccion: string;
   /** Si no, para buscar en el texto hay que enviar lo escrito. */
   readonly enElTelefono: boolean;
+  /** Y no solo a nuestro servidor: también a quien sirve esa traducción. */
+  readonly deFuera?: boolean;
   /** Los que se han escrito por su nombre: «Juan 3:16». */
   readonly pasajes: readonly ResultadoALaVista[];
   /** `null` mientras no se haya pedido buscar en el texto. */
@@ -254,7 +256,13 @@ function EnLaBiblia({
           />
         </GrupoFilas>
         <Texto nivel="nota" tono="tenue">
-          {t(biblia.enElTelefono ? 'busqueda.biblia.aqui' : 'busqueda.biblia.seEnvia')}
+          {t(
+            biblia.enElTelefono
+              ? 'busqueda.biblia.aqui'
+              : biblia.deFuera === true
+                ? 'busqueda.biblia.seEnviaFuera'
+                : 'busqueda.biblia.seEnvia',
+          )}
         </Texto>
       </View>
     );

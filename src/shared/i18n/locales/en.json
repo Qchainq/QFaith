@@ -139,6 +139,7 @@
       "buscar": "Search the Bible for “{{texto}}”",
       "aqui": "You have it downloaded: the search stays on this phone.",
       "seEnvia": "This needs a connection, and these words are sent to look them up. If you download the translation, the search stays on this phone.",
+      "seEnviaFuera": "This needs a connection, and these words are sent to API.Bible, which holds this translation. It doesn’t know who is searching.",
       "buscando": "Searching the Bible…",
       "fallida": "We could not search the Bible. It needs a connection: you can try again.",
       "fallidaAqui": "We could not open the downloaded translation. You can try again.",
@@ -651,6 +652,7 @@
     "cargandoCapitulo": "Loading the chapter…",
     "sinConexion": "This chapter isn’t downloaded and you’re offline right now.",
     "sinCapitulo": "This translation doesn’t have this chapter. You can choose another one under “Aa”.",
+    "noContesta": "This translation isn’t available right now. Try again later or choose another one.",
     "librosSinConexion": "Seeing the books needs a connection, and there isn’t one right now.",
     "capituloAnterior": "Previous chapter",
     "capituloSiguiente": "Next chapter",
@@ -895,7 +897,11 @@
       "enUso": "In use, works offline",
       "enUsoConConexion": "In use, needs a connection",
       "sinConexion": "Works offline",
-      "seConserva": "When you change translation, your favorites, highlights and notes stay."
+      "seConserva": "When you change translation, your favorites, highlights and notes stay.",
+      "sobre": "About {{nombre}}",
+      "apiBible": "With texts from API.Bible",
+      "apiBibleNota": "It provides the ones that only work online. It knows which chapters are requested, but not who requests them.",
+      "sinAbrir": "We couldn’t open the page. Please try again."
     }
   },
   "biblioteca": {

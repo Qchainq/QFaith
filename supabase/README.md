@@ -58,6 +58,15 @@ fecha de su traducción, y los teléfonos que la tienen descargada la bajan de n
 un día como mucho. Haz todas las correcciones en una sola vez: cada tanda es otra
 descarga entera para todo el mundo.
 
+## Traducciones de API.Bible
+
+La función Edge `biblia` las pone en el catálogo y sirve su texto, que no se guarda aquí. La
+guía está en [`docs/poner-la-biblia.md`](../docs/poner-la-biblia.md#apibible).
+
+Una traducción es de API.Bible si su `code` tiene la forma del identificador que se le da allí
+(`592420522e16049f-01`). La función es quien las crea, las retira con `is_active` y las vuelve a
+poner: no las toques a mano, porque al ponerse al día desharía el cambio.
+
 ## Escribir un plan de lectura
 
 Las lecturas de cada día van en `reading_plan_days.bible_references`:

@@ -25,8 +25,17 @@ export interface FuentesDelTexto {
   readonly guardada: Pick<RepositorioBibliaGuardada, 'libros' | 'capitulo'>;
 }
 
-export async function listarTraducciones(repositorio: RepositorioBiblia) {
-  return repositorio.traducciones();
+/**
+ * Si no hay ninguna, puede que las de fuera no se hayan puesto nunca en la lista. Con alguna,
+ * eso se mira al ir a elegir (`useTraduccionesAlDia`): entrar en la Biblia no puede esperar.
+ */
+export async function listarTraducciones(
+  repositorio: Pick<RepositorioBiblia, 'traducciones' | 'ponerAlDia'>,
+) {
+  const hay = await repositorio.traducciones();
+  if (hay.length > 0) return hay;
+  const hayNuevas = await repositorio.ponerAlDia().catch(() => false);
+  return hayNuevas ? repositorio.traducciones() : hay;
 }
 
 /**

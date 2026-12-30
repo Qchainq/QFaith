@@ -139,6 +139,7 @@
       "buscar": "Buscar «{{texto}}» en la Biblia",
       "aqui": "La tienes descargada: se busca en este teléfono.",
       "seEnvia": "Hace falta conexión, y estas palabras se envían para buscarlas. Si descargas la traducción, se busca en este teléfono.",
+      "seEnviaFuera": "Hace falta conexión, y estas palabras se envían a API.Bible, que es quien tiene esta traducción. No sabe quién las busca.",
       "buscando": "Buscando en la Biblia…",
       "fallida": "No hemos podido buscar en la Biblia. Hace falta conexión: puedes intentarlo de nuevo.",
       "fallidaAqui": "No hemos podido abrir la traducción descargada. Puedes intentarlo de nuevo.",
@@ -651,6 +652,7 @@
     "cargandoCapitulo": "Cargando el capítulo…",
     "sinConexion": "Este capítulo no está descargado y ahora no hay conexión.",
     "sinCapitulo": "Esta traducción no tiene este capítulo. Puedes elegir otra en «Aa».",
+    "noContesta": "Esta traducción no está disponible ahora mismo. Inténtalo más tarde o elige otra.",
     "librosSinConexion": "Para ver los libros hace falta conexión, y ahora no hay.",
     "capituloAnterior": "Capítulo anterior",
     "capituloSiguiente": "Capítulo siguiente",
@@ -895,7 +897,11 @@
       "enUso": "En uso, funciona sin conexión",
       "enUsoConConexion": "En uso, necesita conexión",
       "sinConexion": "Funciona sin conexión",
-      "seConserva": "Al cambiar de traducción se conservan tus favoritos, subrayados y notas."
+      "seConserva": "Al cambiar de traducción se conservan tus favoritos, subrayados y notas.",
+      "sobre": "Sobre {{nombre}}",
+      "apiBible": "Con textos de API.Bible",
+      "apiBibleNota": "Es quien nos da las que solo funcionan con conexión. Sabe qué capítulos se piden, pero no quién los pide.",
+      "sinAbrir": "No se ha podido abrir la página. Inténtalo de nuevo."
     }
   },
   "biblioteca": {

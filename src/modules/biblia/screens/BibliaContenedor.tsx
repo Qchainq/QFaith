@@ -1,13 +1,21 @@
 // Contenedor del módulo: conecta las pantallas puras con los hooks.
+import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Linking } from 'react-native';
 
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
-import { cargaFallida, mensajeDeFallo } from '@shared/errores/fallos';
+import { configuracion } from '@shared/constants/configuracion';
+import { cargaFallida, falloDeLoUltimo, mensajeDeFallo } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
 import { tituloDeCapitulo } from '@shared/services/contenido/referencia';
 
-import { useLibros, useMarcadores, useTraducciones } from '../hooks/useBiblia';
+import {
+  useLibros,
+  useMarcadores,
+  useTraducciones,
+  useTraduccionesAlDia,
+} from '../hooks/useBiblia';
 import { useBibliasEnElTelefono } from '../hooks/useBibliaGuardada';
 import { useLecturas } from '../hooks/useLecturas';
 import { useTraduccionPreferida } from '../hooks/useTraduccionPreferida';
@@ -19,6 +27,7 @@ import {
   porDondeSeguir,
   vecinosDe,
   versiculoDeClave,
+  vieneDeFuera,
   type Libro,
   type Lugar,
 } from '../models/biblia';
@@ -84,6 +93,7 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
   const enElTelefono = useBibliasEnElTelefono();
   // Sin conexión, y mientras no contesta nadie, están las que ya se han bajado.
   const traducciones = juntarTraducciones(deFuera.data ?? [], enElTelefono.guardadas);
+  useTraduccionesAlDia(vista.nombre === 'traducciones');
   const lecturas = useLecturas();
   const marcadores = useMarcadores();
   const guardado = useLoGuardado('todo');
@@ -103,6 +113,7 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
   if (elegida === null && traduccionId !== null && !deFuera.isPending) setElegida(traduccionId);
   const activa = traducciones.find(({ id }) => id === traduccionId) ?? null;
   const libros = useLibros(traduccionId);
+  const abrirFuera = useMutation({ mutationFn: (enlace: string) => Linking.openURL(enlace) });
 
   const enLosLibros = useRef(0);
   const enLosCapitulos = useRef(0);
@@ -113,6 +124,7 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
 
   const irA = (otra: Vista): void => {
     enElTelefono.olvidarFallo();
+    abrirFuera.reset();
     // El sitio en los capítulos es el de un libro. En otro no dice nada.
     if (otra.nombre === 'capitulos' && otra.libro !== libroElegido.current) {
       libroElegido.current = otra.libro;
@@ -171,7 +183,9 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
         traducciones={traducciones.map((una) => ({
           id: una.id,
           nombre: una.nombre,
-          editor: una.editor,
+          // El de las de fuera es su aviso de derechos entero. Se lee abajo, y al pie de cada
+          // capítulo; aquí estorbaría para elegir.
+          editor: vieneDeFuera(una) ? null : una.editor,
           enUso: una.id === traduccionId,
           situacion: enElTelefono.situacionDe(una),
           pidiendo: enElTelefono.pidiendo === una.id,
@@ -190,7 +204,13 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
           alSeguir: enElTelefono.seguir,
         }))}
         faltan={faltan === null ? null : { ...faltan, error: SOLO_LAS_DESCARGADAS }}
-        fallo={enElTelefono.fallo}
+        fallo={enElTelefono.fallo ?? falloDeLoUltimo([abrirFuera, 'biblia.traducciones.sinAbrir'])}
+        sobre={activa === null ? null : { ...activa, informacion: activa.informacion ?? null }}
+        alAbrirApiBible={
+          traducciones.some(vieneDeFuera)
+            ? () => abrirFuera.mutate(configuracion.biblia.enlaceDeApiBible)
+            : null
+        }
         alVolver={() => irA(desde)}
       />
     );

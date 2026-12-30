@@ -125,6 +125,10 @@ indexar y sincronizar: fechas, estados, `category_code`, `visibility`,
 pertenece al usuario y su almacenamiento depende de la licencia registrada en
 `bible_translations`.
 
+Las de API.Bible están en `bible_translations` y `bible_books`, pero **nunca en
+`bible_verses`**: su texto es de la editorial y lo pide la función `biblia` cada vez. Se
+conocen por su `code`, que es el identificador que tienen allí.
+
 `book_code` es el código USFM del libro (`PSA`, `JHN`), también dentro de
 `bible_references`. Los nombres que ve la persona salen de `biblia.libros`, en
 los textos de la aplicación.

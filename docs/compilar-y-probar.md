@@ -31,7 +31,7 @@ En el panel de Supabase, y en este orden:
    select version from public.schema_migrations order by version;
    ```
 
-   Si es la 0019, pega entero
+   Si es la 0030, pega entero
    [`migraciones-pendientes.sql`](../supabase/migraciones-pendientes.sql) en el editor
    de SQL y ejecútalo una vez. Si es otra, mira
    [cómo generar las que faltan](../supabase/README.md#aplicar-el-esquema).

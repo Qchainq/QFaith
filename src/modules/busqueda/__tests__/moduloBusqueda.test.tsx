@@ -314,6 +314,20 @@ describe('la Biblia', () => {
     expect(enviadas()).toEqual([]);
   });
 
+  it('si la traducción es de API.Bible, se dice que lo escrito llega hasta allí', async () => {
+    tablas = {
+      ...tablas,
+      bible_translations: [
+        { ...TRADUCCION, code: '1111111111111111-01', offline_available: false },
+      ],
+    };
+    montar();
+    await escribir('rio');
+    expect(await screen.findByText(busqueda.biblia.seEnviaFuera)).toBeTruthy();
+    expect(screen.queryByText(busqueda.biblia.seEnvia)).toBeNull();
+    expect(enviadas()).toEqual([]);
+  });
+
   it('nada sale del teléfono hasta que se pide, y se avisa de que va a salir', async () => {
     montar();
     await escribir('rio');
