@@ -62,6 +62,14 @@ export const esquemaCorreo = z
   .min(1, { message: 'autenticacion.correoInvalido' })
   .email({ message: 'autenticacion.correoInvalido' });
 
+/**
+ * ¿Es uno de los que hace Apple para quien no quiere dar el suyo?
+ *
+ * Nadie se lo sabe de memoria, y en un Android hace falta para entrar.
+ */
+export const esCorreoDeApple = (correo: string): boolean =>
+  correo.toLowerCase().endsWith('@privaterelay.appleid.com');
+
 /** Lo que tiene que quedar al quitar el nombre del correo. */
 const RESTO_MINIMO = 8;
 

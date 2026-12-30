@@ -5,7 +5,7 @@
 
 /** Las preguntas, por temas. Sus textos están en i18n, con estos mismos nombres. */
 export const TEMAS = [
-  { id: 'privacidad', preguntas: ['quienLee', 'iglesia', 'ia', 'arca'] },
+  { id: 'privacidad', preguntas: ['quienLee', 'iglesia', 'ia', 'puertas', 'arca'] },
   { id: 'telefono', preguntas: ['olvide', 'estreno', 'perdido', 'sinConexion'] },
   { id: 'guardado', preguntas: ['aSalvo', 'borrado', 'llevar'] },
   { id: 'avisos', preguntas: ['noLlegan'] },

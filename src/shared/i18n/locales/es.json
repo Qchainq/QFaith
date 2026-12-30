@@ -235,7 +235,9 @@
       "contrasenaAnteriorNoAbre": "Con esa contraseña no se abre. Revísala e inténtalo otra vez.",
       "vuelveAEntrar": "Antes de este cambio, cierra la sesión y vuelve a entrar con tu contraseña actual.",
       "dispositivoRetirado": "Se ha retirado el acceso a este dispositivo desde otro. Si es tuyo, entra con tu contraseña y todo seguirá aquí.",
-      "bloqueadaAMitad": "Agenda de Líder se bloqueó antes de terminar. No ha cambiado nada: puedes intentarlo de nuevo."
+      "bloqueadaAMitad": "Agenda de Líder se bloqueó antes de terminar. No ha cambiado nada: puedes intentarlo de nuevo.",
+      "puertaNoAbre": "No hemos podido entrar por ahí. Prueba otra vez o entra con tu correo.",
+      "contrasenaNoAbre": "Con esa contraseña no se abre. Revísala y, si la cambiaste hace poco, prueba también con la anterior."
     },
     "archivos": {
       "tipoNoAdmitido": "Ese tipo de archivo todavía no se puede adjuntar.",
@@ -273,6 +275,7 @@
     "contrasenaFacil": "Esa es fácil de adivinar. Prueba con tres o cuatro palabras que solo tú juntarías.",
     "codigoInvalido": "El código son solo números. Cópialo tal como llega en el correo.",
     "volverAEntrar": "Escribe tu contraseña para abrir tu contenido en este teléfono.",
+    "volverAEntrarPorPuerta": "Escribe tu contraseña para abrir tu contenido en este teléfono. Si entraste con Google o con Apple, sigue por ahí.",
     "recuperar": {
       "titulo": "Elige una contraseña nueva",
       "pideCorreo": "Escribe el correo de tu cuenta y te enviaremos un código.",
@@ -345,6 +348,27 @@
       "vale": "Aceptable",
       "segura": "Segura",
       "muySegura": "Muy segura"
+    },
+    "puertas": {
+      "o": "o",
+      "conGoogle": "Continuar con Google",
+      "conApple": "Continuar con Apple",
+      "queSaben": "Sabrán que usas Agenda de Líder, pero no lo que escribes: eso se abre con una contraseña que no tienen.",
+      "nombre": {
+        "google": "Google",
+        "apple": "Apple"
+      },
+      "elegir": {
+        "titulo": "Elige tu contraseña",
+        "paraQue": "Con {{puerta}} entras. Con esta contraseña se abre lo que escribes, y no la sabe nadie más.",
+        "cuenta": "Tu cuenta es la de {{correo}}.",
+        "correoDeApple": "Este correo lo ha creado Apple para ti. Apúntalo: en un teléfono Android se entra con él y con tu contraseña.",
+        "otraCuenta": "Ya tengo una cuenta con otro correo"
+      },
+      "escribir": {
+        "paraQue": "{{puerta}} nos ha dicho que eres {{correo}}. Para abrir aquí lo que ya escribiste, falta tu contraseña de Agenda de Líder.",
+        "otraCuenta": "Entrar con otra cuenta"
+      }
     }
   },
   "diario": {
@@ -2403,6 +2427,10 @@
       "ia": {
         "pregunta": "¿Qué pasa con lo que hablo con la IA?",
         "respuesta": "Para responderte hay que enviar esa conversación al proveedor de la IA, y solo se hace si lo permites. No se envía nada más de lo que tienes aquí. Puede equivocarse, y nunca habla en nombre de Dios."
+      },
+      "puertas": {
+        "pregunta": "¿Qué saben Google o Apple si entro con ellos?",
+        "respuesta": "Que usas Agenda de Líder y con qué correo. No pueden leer lo que escribes: se abre con tu contraseña, y ellos no la tienen. Google nos manda también tu nombre y tu foto, y no los usamos."
       },
       "arca": {
         "pregunta": "¿Qué es el Arca?",

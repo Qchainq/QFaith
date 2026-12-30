@@ -9,6 +9,7 @@ import { llaveDePrueba } from '@shared/testing/llave';
 
 import type { DominioCifrado, VinculoRegistro } from '../../crypto/tipos';
 import {
+  abreLoVigente,
   abrirConContrasena,
   bloquear,
   bloquearTemporalmente,
@@ -27,6 +28,7 @@ import {
   parDeCompartir,
   reabrir,
   rotarClaveDeDominio,
+  seCerroCon,
   type SobreClavePersistido,
 } from '../servicioClaves';
 
@@ -434,6 +436,35 @@ describe('sobres de generaciones anteriores', () => {
       desbloquear('usuario-b', [...ajena.sobresClaves, ...propia.sobresClaves]),
     ).resolves.toBe(true);
     expect(claveDeDominio('oracion')).toBeTruthy();
+  });
+});
+
+// Cuando se entra con Google o con Apple nadie ha escrito la contraseña todavía.
+describe('lo que se mira antes de decidir si hace falta la contraseña', () => {
+  it('abre lo vigente si tiene la última clave de cada módulo, y no solo alguna', async () => {
+    const deUnAltaCortada = await nuevaCuenta('usuario-b');
+    bloquear();
+    const propia = await nuevaCuenta('usuario-b');
+    const { sobresClaves } = propia;
+    // Los de un alta que se cortó no los abre nadie, y no cuentan.
+    expect(abreLoVigente([...deUnAltaCortada.sobresClaves, ...sobresClaves])).toBe(true);
+    // Los de quien empezó de nuevo en otro sitio son los últimos, y aquí no se abren.
+    expect(abreLoVigente([...sobresClaves, ...deUnAltaCortada.sobresClaves])).toBe(false);
+    expect(abreLoVigente([...sobresClaves, deUnAltaCortada.sobresClaves[0]!])).toBe(false);
+    // Sin ninguno no hay nada que demuestre que la clave de aquí sea la de la cuenta.
+    expect(abreLoVigente([])).toBe(false);
+  });
+
+  it('comprueba una contraseña contra el sobre sin abrir ni guardar nada', async () => {
+    const { sobreRecuperacion: sobre } = await nuevaCuenta();
+    simularDispositivoNuevo();
+    jest.mocked(AlmacenSeguro.setItemAsync).mockClear();
+
+    expect(seCerroCon({ usuarioId: USUARIO, llave: LLAVE, sobre })).toBe(true);
+    expect(seCerroCon({ usuarioId: USUARIO, llave: llaveDePrueba(8), sobre })).toBe(false);
+    expect(seCerroCon({ usuarioId: 'otra', llave: LLAVE, sobre })).toBe(false);
+    expect(estaDesbloqueada()).toBe(false);
+    expect(AlmacenSeguro.setItemAsync).not.toHaveBeenCalled();
   });
 });
 

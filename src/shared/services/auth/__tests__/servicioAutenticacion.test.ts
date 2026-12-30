@@ -192,6 +192,19 @@ describe('sesión guardada', () => {
     await expect(sesionActual()).resolves.toEqual({ id: USUARIO.id, correo: USUARIO.email });
     await expect(tokenAcceso()).resolves.toBe('token-vigente');
   });
+
+  it.each([
+    [['email'], undefined],
+    [['email', 'google'], true],
+    [['apple'], true],
+    ['google', undefined],
+  ])('de %j sabe si ha entrado con Google o con Apple', async (providers, porPuerta) => {
+    mockAuth.getSession.mockResolvedValue({
+      data: { session: { user: { ...USUARIO, app_metadata: { providers } } } },
+    });
+
+    expect((await sesionActual())?.porPuerta).toBe(porPuerta);
+  });
 });
 
 // Lo demás de salir está en `cerrarSesion.test.ts`, con el SDK de verdad.

@@ -235,7 +235,9 @@
       "contrasenaAnteriorNoAbre": "That password doesn’t open it. Check it and try again.",
       "vuelveAEntrar": "Before this change, sign out and sign in again with your current password.",
       "dispositivoRetirado": "Access for this device was removed from another one. If it’s yours, sign in with your password and everything will still be here.",
-      "bloqueadaAMitad": "Agenda de Líder locked before it finished. Nothing has changed: you can try again."
+      "bloqueadaAMitad": "Agenda de Líder locked before it finished. Nothing has changed: you can try again.",
+      "puertaNoAbre": "We couldn’t sign you in that way. Try again or use your email.",
+      "contrasenaNoAbre": "That password doesn’t open it. Check it and, if you changed it recently, try the previous one too."
     },
     "archivos": {
       "tipoNoAdmitido": "That kind of file can’t be attached yet.",
@@ -273,6 +275,7 @@
     "contrasenaFacil": "That one is easy to guess. Try three or four words only you would put together.",
     "codigoInvalido": "The code is numbers only. Copy it just as it appears in the email.",
     "volverAEntrar": "Enter your password to open your content on this phone.",
+    "volverAEntrarPorPuerta": "Enter your password to open your content on this phone. If you signed in with Google or Apple, continue that way.",
     "recuperar": {
       "titulo": "Choose a new password",
       "pideCorreo": "Enter your account’s email and we’ll send you a code.",
@@ -345,6 +348,27 @@
       "vale": "Fair",
       "segura": "Strong",
       "muySegura": "Very strong"
+    },
+    "puertas": {
+      "o": "or",
+      "conGoogle": "Continue with Google",
+      "conApple": "Continue with Apple",
+      "queSaben": "They will know you use Agenda de Líder, but not what you write: that opens with a password they don’t have.",
+      "nombre": {
+        "google": "Google",
+        "apple": "Apple"
+      },
+      "elegir": {
+        "titulo": "Choose your password",
+        "paraQue": "{{puerta}} signs you in. This password opens what you write, and nobody else knows it.",
+        "cuenta": "Your account is {{correo}}.",
+        "correoDeApple": "Apple created this email for you. Write it down: on an Android phone you sign in with it and your password.",
+        "otraCuenta": "I already have an account with another email"
+      },
+      "escribir": {
+        "paraQue": "{{puerta}} tells us you are {{correo}}. To open what you already wrote here, we need your Agenda de Líder password.",
+        "otraCuenta": "Use another account"
+      }
     }
   },
   "diario": {
@@ -2403,6 +2427,10 @@
       "ia": {
         "pregunta": "What happens to what I tell the AI?",
         "respuesta": "To answer you, that conversation has to be sent to the AI provider, and only if you allow it. Nothing else you keep here is sent. It can be wrong, and it never speaks for God."
+      },
+      "puertas": {
+        "pregunta": "What do Google or Apple know if I sign in with them?",
+        "respuesta": "That you use Agenda de Líder, and with which email. They can’t read what you write: your password opens it, and they don’t have it. Google also sends us your name and photo, and we don’t use them."
       },
       "arca": {
         "pregunta": "What is the Ark?",

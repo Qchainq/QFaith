@@ -62,7 +62,7 @@ interface ErrorProveedor {
   readonly status?: number | undefined;
 }
 
-function traducir(error: ErrorProveedor, porDefecto = 'errores.autenticacion'): ErrorApp {
+export function traducir(error: ErrorProveedor, porDefecto = 'errores.autenticacion'): ErrorApp {
   // Sin red, el SDK devuelve un error sin código y con estado 0. Decirle a
   // quien está en un túnel que su sesión ha caducado es mentira.
   if (error.status === 0) {
@@ -260,9 +260,12 @@ const MARCA = 'sobre';
  *
  * `noSeSabe` es que tampoco se pudo preguntar. Se resuelve más tarde con
  * `marcaDeLaContrasena`.
+ *
+ * Sin `actual` es la primera: quien ha entrado con Google o con Apple todavía no tiene
+ * ninguna, o nunca llegó a usarla.
  */
 export async function cambiarContrasena(parametros: {
-  readonly actual: SecretoDeAcceso;
+  readonly actual: SecretoDeAcceso | null;
   readonly nueva: SecretoDeAcceso;
   readonly marca: string;
 }): Promise<'cambiada' | 'noSeSabe'> {
@@ -270,10 +273,12 @@ export async function cambiarContrasena(parametros: {
     password: parametros.nueva,
     // Solo la mira si el proyecto lo exige. Mandarla siempre evita que activar
     // esa opción en el panel deje a todo el mundo sin poder cambiarla.
-    current_password: parametros.actual,
+    ...(parametros.actual === null ? {} : { current_password: parametros.actual }),
     data: { [MARCA]: parametros.marca },
   });
   if (error === null) return 'cambiada';
+  // Un intento anterior la puso y se cortó después. Lo que se quería ya está hecho.
+  if (parametros.actual === null && error.code === 'same_password') return 'cambiada';
 
   if (!laRechazo(error)) {
     const enVigor = await marcaDeLaContrasena().catch(() => undefined);
@@ -414,14 +419,22 @@ export async function comprobarSesion(): Promise<EstadoSesionRemota> {
   return { tipo: sinRespuesta(error) ? 'sinRespuesta' : 'cerrada' };
 }
 
+export interface UsuarioGuardado extends UsuarioSesion {
+  /** En esta cuenta se ha entrado alguna vez con Google o con Apple. */
+  readonly porPuerta?: true;
+}
+
 /** Usuario de la sesión guardada, o null si no hay ninguna. */
-export async function sesionActual(): Promise<UsuarioSesion | null> {
+export async function sesionActual(): Promise<UsuarioGuardado | null> {
   const { data } = await clienteSupabase().auth.getSession();
   const usuario = data.session?.user;
   if (usuario === undefined || usuario === null) {
     return null;
   }
-  return { id: usuario.id, correo: usuario.email ?? '' };
+  const proveedores: unknown = usuario.app_metadata?.providers;
+  const porPuerta =
+    Array.isArray(proveedores) && proveedores.some((cual) => cual === 'google' || cual === 'apple');
+  return { id: usuario.id, correo: usuario.email ?? '', ...(porPuerta ? { porPuerta } : {}) };
 }
 
 /**

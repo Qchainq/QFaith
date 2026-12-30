@@ -39,6 +39,13 @@ jest.mock('@modules/autenticacion/use-cases/accesoACuenta', () => ({
   olvidarEsteDispositivo: (...args: never[]) => mockAcceso.olvidarEsteDispositivo(...args),
 }));
 
+const mockPuerta = { abiertas: jest.fn(), entrar: jest.fn(), retomar: jest.fn() };
+jest.mock('@modules/autenticacion/use-cases/entrarPorPuerta', () => ({
+  puertasAbiertas: () => mockPuerta.abiertas(),
+  entrarPorPuerta: (_: unknown, puerta: string) => mockPuerta.entrar(puerta),
+  retomarGoogle: () => mockPuerta.retomar(),
+}));
+
 const mockBorrarTemporales = jest.fn();
 jest.mock('@shared/services/storage/sistemaDeArchivosExpo', () => ({
   ...jest.requireActual('@shared/services/storage/sistemaDeArchivosExpo'),
@@ -83,6 +90,8 @@ beforeEach(() => {
   });
   mockAcceso.reanudarSesion.mockResolvedValue({ tipo: 'sinSesion' });
   mockAcceso.reabrirSesion.mockResolvedValue({ tipo: 'reabierta' });
+  mockPuerta.abiertas.mockResolvedValue([]);
+  mockPuerta.retomar.mockResolvedValue(null);
 });
 
 const { onboarding, autenticacion, perfil } = es;
@@ -560,6 +569,197 @@ describe('contenido cerrado con la contraseña anterior', () => {
 
     expect(screen.getByRole('header', { name: autenticacion.entrarTitulo })).toBeTruthy();
     expect(screen.getByLabelText('Correo electrónico').props.value).toBe(CREDENCIALES.correo);
+  });
+});
+
+describe('con Google o con Apple', () => {
+  const { puertas } = autenticacion;
+  const LISTO = { tipo: 'listo', usuario: USUARIO, dispositivoId: 'dispositivo-1' };
+  const boton = (name: string) => screen.getByRole('button', { name });
+  const fase = () => useEstadoSesion.getState().fase;
+  const queLaPide = (tipo: string, conContrasena = jest.fn(async () => LISTO)) => ({
+    tipo,
+    puerta: 'google',
+    correo: 'otra@ejemplo.invalid',
+    conContrasena,
+  });
+  const noAbre = () =>
+    new ErrorApp({
+      codigo: 'CONTRASENA_NO_ABRE',
+      categoria: 'autenticacion',
+      claveMensaje: 'errores.cuenta.contrasenaNoAbre',
+      puedeReintentarse: false,
+    });
+
+  async function abrirElAcceso(): Promise<void> {
+    mockPuerta.abiertas.mockResolvedValue(['google']);
+    useEstadoSesion.setState({ fase: 'sinSesion' });
+    renderizar(<Arranque />);
+    await screen.findByRole('button', { name: puertas.conGoogle });
+  }
+
+  it('si el servidor no dice que las hay, se entra con el correo y ya está', async () => {
+    mockPuerta.abiertas.mockRejectedValue(new Error('sin red'));
+    useEstadoSesion.setState({ fase: 'sinSesion' });
+    renderizar(<Arranque />);
+    await waitFor(() => expect(mockPuerta.abiertas).toHaveBeenCalled());
+    await act(async () => undefined);
+
+    expect(screen.queryByText(puertas.o)).toBeNull();
+    expect(screen.queryByRole('button', { name: puertas.conGoogle })).toBeNull();
+    expect(boton(autenticacion.crearCuenta)).toBeTruthy();
+  });
+
+  it('si se abrió sin conexión, los botones salen cuando vuelve', async () => {
+    mockPuerta.abiertas.mockRejectedValueOnce(new Error('sin red')).mockResolvedValue(['google']);
+    useEstadoSesion.setState({ fase: 'sinSesion' });
+    jest.useFakeTimers();
+    try {
+      renderizar(<Arranque />);
+      await act(async () => jest.advanceTimersByTimeAsync(1_000));
+      expect(screen.queryByRole('button', { name: puertas.conGoogle })).toBeNull();
+
+      await act(async () => jest.advanceTimersByTimeAsync(15_000));
+      expect(boton(puertas.conGoogle)).toBeTruthy();
+      // Ya se sabe: no se vuelve a preguntar.
+      await act(async () => jest.advanceTimersByTimeAsync(60_000));
+      expect(mockPuerta.abiertas).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('en un teléfono que ya la tenía se entra sin escribir nada', async () => {
+    mockPuerta.entrar.mockResolvedValue(LISTO);
+    await abrirElAcceso();
+    fireEvent.press(boton(puertas.conGoogle));
+
+    await waitFor(() => expect(fase()).toBe('lista'));
+    expect(mockPuerta.entrar.mock.calls).toEqual([['google']]);
+    expect(useEstadoSesion.getState().usuario).toEqual(USUARIO);
+  });
+
+  it('mientras se está en el navegador no se puede hacer otra cosa', async () => {
+    let volver: (paso: null) => void = () => undefined;
+    mockPuerta.entrar.mockReturnValue(new Promise((resolver) => (volver = resolver)));
+    await abrirElAcceso();
+    fireEvent.press(boton(puertas.conGoogle));
+    expect(boton(autenticacion.crearCuenta).props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(boton(puertas.conGoogle));
+    expect(mockPuerta.entrar).toHaveBeenCalledTimes(1);
+
+    // Lo deja: todo sigue como estaba, sin ningún mensaje.
+    await act(async () => volver(null));
+    expect(fase()).toBe('sinSesion');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(boton(puertas.conGoogle).props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('si no sale se dice, y se puede repetir', async () => {
+    mockPuerta.entrar.mockRejectedValue(
+      new ErrorApp({
+        codigo: 'GOOGLE_NO_ENTRA',
+        categoria: 'autenticacion',
+        claveMensaje: 'errores.cuenta.puertaNoAbre',
+        puedeReintentarse: true,
+      }),
+    );
+    await abrirElAcceso();
+    fireEvent.press(boton(puertas.conGoogle));
+
+    expect(await screen.findByText(es.errores.cuenta.puertaNoAbre)).toBeTruthy();
+    expect(boton(puertas.conGoogle).props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('la primera vez se elige la contraseña, viendo con qué correo', async () => {
+    const paso = queLaPide('elegirContrasena');
+    mockPuerta.entrar.mockResolvedValue(paso);
+    await abrirElAcceso();
+    fireEvent.press(boton(puertas.conGoogle));
+
+    expect(await screen.findByText(/otra@ejemplo\.invalid/)).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), CREDENCIALES.contrasena);
+    fireEvent.press(screen.getByRole('checkbox', { name: autenticacion.yaLaGuarde }));
+    fireEvent.press(boton(autenticacion.crearCuenta));
+
+    await waitFor(() => expect(fase()).toBe('lista'));
+    expect(paso.conContrasena).toHaveBeenCalledWith(CREDENCIALES.contrasena);
+  });
+
+  it('quien ya tenía otra cuenta sale de esta y entra con su correo', async () => {
+    mockPuerta.entrar.mockResolvedValue(queLaPide('elegirContrasena'));
+    await abrirElAcceso();
+    fireEvent.press(boton(puertas.conGoogle));
+    fireEvent.press(await screen.findByRole('button', { name: puertas.elegir.otraCuenta }));
+
+    expect(await screen.findByRole('header', { name: autenticacion.entrarTitulo })).toBeTruthy();
+    expect(mockAcceso.salir).toHaveBeenCalledTimes(1);
+  });
+
+  it('en un teléfono nuevo se escribe, y si está mal se dice ahí mismo', async () => {
+    const conContrasena = jest.fn(async () => LISTO).mockRejectedValueOnce(noAbre());
+    mockPuerta.entrar.mockResolvedValue(queLaPide('escribirContrasena', conContrasena));
+    await abrirElAcceso();
+    fireEvent.press(boton(puertas.conGoogle));
+
+    await waitFor(() => expect(fase()).toBe('escribiendoContrasena'));
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'la que no es');
+    fireEvent.press(boton(es.seguridad.restaurar));
+    expect(await screen.findByText(es.errores.cuenta.contrasenaNoAbre)).toBeTruthy();
+    expect(fase()).toBe('escribiendoContrasena');
+
+    fireEvent.press(boton(es.seguridad.restaurar));
+    await waitFor(() => expect(fase()).toBe('lista'));
+  });
+
+  it('quien no la recuerda va a recuperarla, con el correo ya puesto', async () => {
+    mockPuerta.entrar.mockResolvedValue(queLaPide('escribirContrasena'));
+    await abrirElAcceso();
+    fireEvent.press(boton(puertas.conGoogle));
+    fireEvent.press(await screen.findByRole('button', { name: autenticacion.olvideContrasena }));
+
+    expect(fase()).toBe('contrasenaOlvidada');
+    expect(screen.getByLabelText('Correo electrónico').props.value).toBe('otra@ejemplo.invalid');
+  });
+
+  describe('al abrir la aplicación', () => {
+    it.each([
+      ['no había sesión', { tipo: 'sinSesion' }],
+      ['había una sin su clave', { tipo: 'volverAEntrar', correo: USUARIO.correo }],
+    ])('si %s y Google estaba a medias, se sigue por ahí', async (_, paso) => {
+      mockAcceso.reanudarSesion.mockResolvedValue(paso);
+      mockPuerta.retomar.mockResolvedValue(queLaPide('elegirContrasena'));
+      renderizar(<Arranque />);
+
+      expect(await screen.findByText(puertas.elegir.titulo)).toBeTruthy();
+    });
+
+    it('con la cuenta abierta no se mira: una dirección no la cambia por otra', async () => {
+      mockAcceso.reanudarSesion.mockResolvedValue(LISTO);
+      renderizar(<Arranque />);
+
+      await waitFor(() => expect(fase()).toBe('lista'));
+      expect(mockPuerta.retomar).not.toHaveBeenCalled();
+    });
+
+    it('si no se pudo terminar, se dice en la pantalla de entrar', async () => {
+      mockPuerta.retomar.mockRejectedValue(noAbre());
+      renderizar(<Arranque />);
+
+      expect(await screen.findByText(es.errores.cuenta.contrasenaNoAbre)).toBeTruthy();
+      expect(screen.getByRole('header', { name: autenticacion.entrarTitulo })).toBeTruthy();
+    });
+
+    it('a quien entró por ahí no se le pide solo una contraseña', async () => {
+      mockAcceso.reanudarSesion.mockResolvedValue({
+        tipo: 'volverAEntrar',
+        correo: USUARIO.correo,
+        porPuerta: true,
+      });
+      renderizar(<Arranque />);
+
+      expect(await screen.findByText(autenticacion.volverAEntrarPorPuerta)).toBeTruthy();
+    });
   });
 });
 

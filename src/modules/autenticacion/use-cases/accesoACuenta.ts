@@ -42,6 +42,7 @@ import {
   type LlavesDeContrasena,
 } from '@shared/services/crypto/contrasena';
 import type { SobreRecuperacion } from '@shared/services/crypto/tipos';
+import type { Puerta } from '@shared/services/auth/puertas';
 import {
   abrirConContrasena,
   bloquear,
@@ -92,11 +93,18 @@ export type SiguientePaso =
       readonly porConfirmar?: true;
     }
   | ContrasenaAnterior
+  | ElegirContrasena
+  | EscribirContrasena
   /** Hay cuenta, pero antes de abrir nada tiene que identificarse. */
   | { readonly tipo: 'bloqueada'; readonly usuario: UsuarioSesion }
   | { readonly tipo: 'confirmarCorreo' }
   /** Hay sesión, pero aquí no hay con qué abrir: hace falta la contraseña. */
-  | { readonly tipo: 'volverAEntrar'; readonly correo: string }
+  | {
+      readonly tipo: 'volverAEntrar';
+      readonly correo: string;
+      /** También se entra en ella con Google o con Apple. Quizá todavía no tenga contraseña. */
+      readonly porPuerta?: true;
+    }
   | { readonly tipo: 'sinSesion' };
 
 /**
@@ -111,6 +119,28 @@ export interface ContrasenaAnterior {
   readonly conAnterior: (contrasena: string) => Promise<SiguientePaso>;
   /** Deja cerrado lo que hubiera. Solo con confirmación expresa. */
   readonly empezarDeNuevo: () => Promise<SiguientePaso>;
+}
+
+/**
+ * Google o Apple ya han dicho quién es, y falta con qué abrir lo escrito.
+ *
+ * Los dos pasos piden la contraseña, que se queda aquí dentro igual que en
+ * `ContrasenaAnterior`. Si se rechaza o se corta, se puede repetir.
+ */
+interface FaltaLaContrasena {
+  readonly puerta: Puerta;
+  readonly correo: string;
+  readonly conContrasena: (contrasena: string) => Promise<SiguientePaso>;
+}
+
+/** No hay nada escrito todavía: es una cuenta nueva, o un alta que se cortó. */
+export interface ElegirContrasena extends FaltaLaContrasena {
+  readonly tipo: 'elegirContrasena';
+}
+
+/** Lo hay, y este teléfono no tiene la clave. */
+export interface EscribirContrasena extends FaltaLaContrasena {
+  readonly tipo: 'escribirContrasena';
 }
 
 export interface DependenciasAcceso {
@@ -135,6 +165,12 @@ export function errorAcceso(codigo: string, claveMensaje: string): ErrorApp {
     claveMensaje,
     puedeReintentarse: false,
   });
+}
+
+/** Lo del servidor, cuando ya hay algo escrito. */
+interface MaterialDeCuenta {
+  readonly sobresClaves: readonly SobreClavePersistido[];
+  readonly sobreRecuperacion: SobreRecuperacion;
 }
 
 const NADA_POR_HACER = { sobrePorSubir: null, correoPorCambiar: null } as const;
@@ -218,7 +254,7 @@ export async function crearCuenta(
  * ese orden, un corte en cualquier punto deja una cuenta que se vuelve a
  * estrenar sin que se pierda nada.
  */
-async function estrenarCuenta(
+export async function estrenarCuenta(
   dependencias: DependenciasAcceso,
   usuario: UsuarioSesion,
   llave: LlaveDeSobre,
@@ -357,13 +393,29 @@ async function abrirConLlave(
   usuario: UsuarioSesion,
   llave: LlaveDeSobre,
 ): Promise<SiguientePaso | null> {
+  const { sobresClaves, sobreRecuperacion } = await descargarMaterialCuenta({
+    rest: clienteDe(dependencias, usuario.id),
+  });
+  return sobreRecuperacion === null
+    ? estrenarCuenta(dependencias, usuario, llave, { sustituye: false })
+    : abrirLoDescargado(dependencias, usuario, llave, { sobresClaves, sobreRecuperacion });
+}
+
+/**
+ * Lo mismo, cuando ya se sabe qué hay en el servidor.
+ *
+ * **La contraseña tiene que estar comprobada**, por el servidor o porque abre este mismo
+ * sobre. Si la clave está en el teléfono y el sobre no se abre con ella, se da por hecho que
+ * se acaba de cambiar y se vuelve a cerrar con la nueva.
+ */
+export async function abrirLoDescargado(
+  dependencias: DependenciasAcceso,
+  usuario: UsuarioSesion,
+  llave: LlaveDeSobre,
+  { sobresClaves, sobreRecuperacion }: MaterialDeCuenta,
+): Promise<SiguientePaso | null> {
   const rest = clienteDe(dependencias, usuario.id);
   const usuarioId = usuario.id;
-  const { sobresClaves, sobreRecuperacion } = await descargarMaterialCuenta({ rest });
-  if (sobreRecuperacion === null) {
-    return estrenarCuenta(dependencias, usuario, llave, { sustituye: false });
-  }
-
   let sobres = sobresClaves;
   let sobrePorSubir: SobrePorSubir | null = null;
 
@@ -411,8 +463,18 @@ async function abrirConLlave(
     }
   }
 
-  const nuevos = await completarDominios(rest, usuarioId);
-  const dispositivoId = await registrarDispositivo(dependencias, usuarioId);
+  return terminarDeEntrar(dependencias, usuario, sobres, sobrePorSubir);
+}
+
+/** Lo que falta con las claves ya abiertas, se hayan abierto como se hayan abierto. */
+export async function terminarDeEntrar(
+  dependencias: DependenciasAcceso,
+  usuario: UsuarioSesion,
+  sobres: readonly SobreClavePersistido[],
+  sobrePorSubir: SobrePorSubir | null = null,
+): Promise<SiguientePaso> {
+  const nuevos = await completarDominios(clienteDe(dependencias, usuario.id), usuario.id);
+  const dispositivoId = await registrarDispositivo(dependencias, usuario.id);
   if (sobrePorSubir === null) {
     await recordarCuenta(usuario, dispositivoId, [...sobres, ...nuevos]);
     return { tipo: 'listo', usuario, dispositivoId };
@@ -496,9 +558,9 @@ export async function reanudarSesion({
   }
 
   const usuario = await sesionActual();
-  return usuario === null
-    ? { tipo: 'sinSesion' }
-    : { tipo: 'volverAEntrar', correo: usuario.correo };
+  if (usuario === null) return { tipo: 'sinSesion' };
+  const { correo, porPuerta } = usuario;
+  return { tipo: 'volverAEntrar', correo, ...(porPuerta === true ? { porPuerta } : {}) };
 }
 
 /**

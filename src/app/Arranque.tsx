@@ -26,6 +26,8 @@ import {
   salir,
   type ContrasenaAnterior,
   type DependenciasAcceso,
+  type ElegirContrasena,
+  type EscribirContrasena,
   type SiguientePaso,
 } from '@modules/autenticacion/use-cases/accesoACuenta';
 import {
@@ -44,6 +46,12 @@ import {
   crearRecuperacionDeContrasena,
   type PasoTrasContrasena,
 } from '@modules/autenticacion/use-cases/recuperarContrasena';
+import { usePuertas } from '@modules/autenticacion/hooks/usePuertas';
+import {
+  entrarPorPuerta,
+  retomarGoogle,
+  type Puerta,
+} from '@modules/autenticacion/use-cases/entrarPorPuerta';
 import type { AccionesDelCambioDeCorreo } from '@modules/autenticacion/screens/PantallaCambiarCorreo';
 import type { Credenciales } from '@modules/autenticacion/use-cases/validacion';
 import {
@@ -101,6 +109,8 @@ export function Arranque() {
   const olvidarContrasena = useEstadoSesion((estado) => estado.olvidarContrasena);
   const comenzarAltaDeCuenta = useEstadoSesion((estado) => estado.comenzarAltaDeCuenta);
   const comenzarRestauracion = useEstadoSesion((estado) => estado.comenzarRestauracion);
+  const elegirContrasena = useEstadoSesion((estado) => estado.elegirContrasena);
+  const escribirContrasena = useEstadoSesion((estado) => estado.escribirContrasena);
   const olvidarSesion = useEstadoSesion((estado) => estado.cerrarSesion);
   const abrirSesion = useEstadoSesion((estado) => estado.abrirSesion);
   const taparContenido = useEstadoSesion((estado) => estado.bloquear);
@@ -109,6 +119,8 @@ export function Arranque() {
   const consultas = useQueryClient();
   usePreferenciasPuestas(usuario?.id ?? null);
   const avisoPorAbrir = useAvisoTocado(avisos);
+  // Desde la bienvenida, para que ya estén cuando se llegue a la pantalla de la cuenta.
+  const puertas = usePuertas(fase === 'onboarding' || fase === 'sinSesion');
 
   const [modo, setModo] = useState<ModoAcceso>('registro');
   const [cargando, setCargando] = useState(false);
@@ -119,6 +131,11 @@ export function Arranque() {
   // Lleva dentro la llave de la contraseña nueva: no va al estado global, y se
   // suelta en cuanto se sale de la pantalla que la usa.
   const contrasenaAnterior = useRef<ContrasenaAnterior | null>(null);
+  const [entrandoPor, setEntrandoPor] = useState<Puerta | null>(null);
+  /** Google o Apple han dicho quién es, y falta la contraseña. */
+  const [identificado, setIdentificado] = useState<ElegirContrasena | EscribirContrasena | null>(
+    null,
+  );
 
   // El arranque se comprueba una sola vez. Sin esto, cualquier redibujado
   // durante la comprobación la lanzaría otra vez.
@@ -223,6 +240,7 @@ export function Arranque() {
   const aplicarPaso = useCallback(
     (paso: SiguientePaso): void => {
       contrasenaAnterior.current = paso.tipo === 'contrasenaAnterior' ? paso : null;
+      setIdentificado('conContrasena' in paso ? paso : null);
       switch (paso.tipo) {
         case 'listo':
           abrirSesion(paso.usuario, paso.dispositivoId);
@@ -230,6 +248,12 @@ export function Arranque() {
           return;
         case 'contrasenaAnterior':
           comenzarRestauracion();
+          return;
+        case 'elegirContrasena':
+          elegirContrasena();
+          return;
+        case 'escribirContrasena':
+          escribirContrasena();
           return;
         case 'bloqueada':
           arrancarBloqueada(paso.usuario);
@@ -243,14 +267,27 @@ export function Arranque() {
         case 'volverAEntrar':
           setModo('inicioSesion');
           setCorreoEscrito(paso.correo);
-          setMensaje({ aviso: 'autenticacion.volverAEntrar' });
+          setMensaje({
+            aviso:
+              paso.porPuerta === true
+                ? 'autenticacion.volverAEntrarPorPuerta'
+                : 'autenticacion.volverAEntrar',
+          });
           quedarseSinNadie();
           return;
         case 'sinSesion':
           quedarseSinNadie();
       }
     },
-    [abrirSesion, arrancarBloqueada, comenzarRestauracion, irASinSesion, quedarseSinNadie],
+    [
+      abrirSesion,
+      arrancarBloqueada,
+      comenzarRestauracion,
+      elegirContrasena,
+      escribirContrasena,
+      irASinSesion,
+      quedarseSinNadie,
+    ],
   );
 
   const mostrarError = useCallback((causa: unknown): void => {
@@ -272,6 +309,22 @@ export function Arranque() {
     void (async () => {
       try {
         const paso = await reanudarSesion();
+        if (paso.tipo === 'sinSesion' || paso.tipo === 'volverAEntrar') {
+          // Puede que la haya abierto Google al volver: Android la cierra a veces mientras
+          // se está en el navegador.
+          try {
+            const seguido = await retomarGoogle(DEPENDENCIAS);
+            if (seguido !== null) {
+              aplicarPaso(seguido);
+              return;
+            }
+          } catch (causa) {
+            setModo('inicioSesion');
+            mostrarError(causa);
+            irASinSesion();
+            return;
+          }
+        }
         if ('usuario' in paso) await aplicarPreferenciasGuardadas(paso.usuario.id);
         // Sin sesión guardada, primero se explica qué es la aplicación. Que
         // alguien vea el onboarding no revela nada de nadie.
@@ -291,7 +344,7 @@ export function Arranque() {
         irAOnboarding();
       }
     })();
-  }, [fase, aplicarPaso, irAOnboarding, quedarseSinNadie]);
+  }, [fase, aplicarPaso, irAOnboarding, irASinSesion, mostrarError, quedarseSinNadie]);
 
   const enviarCredenciales = useCallback(
     (credenciales: Credenciales): void => {
@@ -318,6 +371,25 @@ export function Arranque() {
       })();
     },
     [modo, aplicarPaso, comenzarAltaDeCuenta, irASinSesion, mostrarError],
+  );
+
+  const entrarPor = useCallback(
+    (puerta: Puerta): void => {
+      setMensaje({});
+      setEntrandoPor(puerta);
+      void (async () => {
+        try {
+          const paso = await entrarPorPuerta(DEPENDENCIAS, puerta);
+          // Quien lo deja a medias sigue donde estaba. No es un fallo ni hay que decir nada.
+          if (paso !== null) aplicarPaso(paso);
+        } catch (causa) {
+          mostrarError(causa);
+        } finally {
+          setEntrandoPor(null);
+        }
+      })();
+    },
+    [aplicarPaso, mostrarError],
   );
 
   // Si falla, lo dice la propia pantalla: recogerlo aquí lo guardaría para la de
@@ -422,6 +494,13 @@ export function Arranque() {
       },
       crearRecuperacion: () => crearRecuperacionDeContrasena(DEPENDENCIAS),
       alRecuperarContrasena,
+      puertas,
+      entrandoPor,
+      alEntrarPorPuerta: entrarPor,
+      identificado,
+      alDarContrasena: async (contrasena) => {
+        if (identificado !== null) aplicarPaso(await identificado.conContrasena(contrasena));
+      },
       alAbrirConAnterior: (contrasena) => seguirDesde((paso) => paso.conAnterior(contrasena)),
       alEmpezarDeNuevo: () => seguirDesde((paso) => paso.empezarDeNuevo()),
       alDejarDeRestaurar: () => aplicarPaso({ tipo: 'sinSesion' }),
@@ -436,6 +515,10 @@ export function Arranque() {
       enviarCredenciales,
       olvidarContrasena,
       alRecuperarContrasena,
+      puertas,
+      entrandoPor,
+      entrarPor,
+      identificado,
       seguirDesde,
       aplicarPaso,
       desbloquear,

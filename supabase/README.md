@@ -124,6 +124,11 @@ También va con código. En **Authentication**:
    changed**. Al cambiar el correo le llegan las dos: por dentro se cambia también
    el secreto con el que se entra. La aplicación lo avisa.
 
+## Entrar con Google y con Apple
+
+Los pasos están en [su guía](../docs/entrar-con-apple-y-google.md). Los botones no salen
+mientras «Confirm email» esté apagado, y es a propósito.
+
 ## Lo que Supabase llama «contraseña» no lo es
 
 La aplicación nunca envía la contraseña de la persona. Envía un secreto que saca

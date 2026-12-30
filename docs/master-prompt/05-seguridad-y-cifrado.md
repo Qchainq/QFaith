@@ -99,6 +99,19 @@ al correo nuevo. La contraseña sigue siendo la misma, pero las llaves salen tam
 del correo, así que se vuelven a hacer en el dispositivo. Un corte a mitad se
 termina solo la próxima vez que se abre la aplicación.
 
+## Entrar con Google o con Apple
+
+Google y Apple dicen quién es la persona. No abren nada: una cuenta es siempre un correo y
+una contraseña, y ellos son otra puerta a la misma.
+
+La primera vez se elige la contraseña con la que se cierra lo que se escriba. En un
+dispositivo que ya tiene la clave se entra sin escribirla. En uno nuevo, o si se le retiró el
+acceso, se escribe y se comprueba en el propio dispositivo: al servidor no le llega nada de
+ella.
+
+Solo se ofrecen si el proyecto comprueba los correos. Si no, alguien podría crear antes una
+cuenta con el correo de otra persona y quedarse dentro de la suya.
+
 ## Sesiones
 
 Cada dispositivo tendrá su propia sesión. El usuario podrá cerrar sesión,

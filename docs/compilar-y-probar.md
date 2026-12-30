@@ -48,6 +48,9 @@ Para probar, apaga *Authentication → Sign In / Providers → Email → Confirm
 **vuelve a encenderlo antes de que entre nadie más**: apagado, cualquiera puede crear una
 cuenta con un correo que no es suyo.
 
+Para que se pueda entrar con Google o con Apple hay que
+[configurarlo aparte](entrar-con-apple-y-google.md). No hace falta para empezar.
+
 ## 2. Preparar el ordenador
 
 Una sola vez. En una terminal:

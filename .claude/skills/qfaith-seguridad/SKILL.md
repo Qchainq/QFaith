@@ -119,6 +119,17 @@ añadas una puerta trasera para "ayudarle".
 
 - Contraseñas: Supabase Auth guarda el secreto derivado, nunca la contraseña.
 - Proveedores: correo, Apple, Google.
+- **Google y Apple solo dicen quién es** (`entrarPorPuerta.ts`). Lo escrito lo abre la
+  contraseña, que se elige la primera vez y se pide en un teléfono nuevo o retirado. Nada
+  de lo que den ellos puede servir para abrir: podrían abrirlo ellos.
+- Google va por el navegador del sistema con **PKCE propio** (`puertas.ts`), y no con el del
+  SDK: sin WebCrypto manda el verificador a la vista. El código que vuelve solo sirve con el
+  verificador guardado, una vez y durante diez minutos. Lo que no se pidió se ignora, y una
+  dirección con una sesión puesta también.
+- Los botones no salen si el proyecto no comprueba los correos. **No quites esa condición**:
+  sin ella se puede ocupar antes la cuenta de otra persona.
+- El permiso de Apple lo pone Expo solo por estar instalada la biblioteca, y con una cuenta
+  gratuita impide firmar. `app.config.ts` lo quita salvo que se pida.
 - Una sesión por dispositivo. El usuario puede cerrar sesión, eliminar
   dispositivos y revocar accesos remotamente.
 - Un dispositivo revocado no puede sincronizar.

@@ -6,6 +6,8 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { VUELTA } from '@shared/services/auth/puertas';
+
 const RAIZ = join(__dirname, '../../../..');
 const PREPARAR = 'preparar-iphone.mjs';
 const INSTALAR = 'instalar-iphone.mjs';
@@ -49,9 +51,14 @@ function del(guion: string, funcion: string, ...argumentos: readonly unknown[]):
 }
 
 describe('la configuración de iPhone', () => {
-  const normal = configuracionCon({ EXPO_PUBLIC_ENTORNO: 'staging', QFAITH_APPLE_GRATUITA: '' });
+  const normal = configuracionCon({
+    EXPO_PUBLIC_ENTORNO: 'staging',
+    EXPO_PUBLIC_ENTRAR_CON_APPLE: '',
+    QFAITH_APPLE_GRATUITA: '',
+  });
   const gratuita = configuracionCon({
     EXPO_PUBLIC_ENTORNO: 'staging',
+    EXPO_PUBLIC_ENTRAR_CON_APPLE: '',
     QFAITH_APPLE_GRATUITA: '1',
     QFAITH_APPLE_EQUIPO: 'ABCDE12345',
   });
@@ -59,6 +66,34 @@ describe('la configuración de iPhone', () => {
   it('con una cuenta gratuita no pide avisos del servidor, y con la de pago sí', () => {
     expect(gratuita.entitlements).not.toHaveProperty('aps-environment');
     expect(normal.entitlements).toHaveProperty('aps-environment');
+  });
+
+  // Expo pone el permiso por su cuenta en cuanto la biblioteca está instalada.
+  it('entrar con Apple va apagado, y con una cuenta gratuita aunque se pida', () => {
+    const PERMISO = 'com.apple.developer.applesignin';
+    const pedido = { EXPO_PUBLIC_ENTORNO: 'staging', EXPO_PUBLIC_ENTRAR_CON_APPLE: '1' };
+
+    expect(normal.entitlements).not.toHaveProperty([PERMISO]);
+    expect(gratuita.entitlements).not.toHaveProperty([PERMISO]);
+    expect(
+      configuracionCon({ ...pedido, QFAITH_APPLE_GRATUITA: '1' }).entitlements,
+    ).not.toHaveProperty([PERMISO]);
+    expect(configuracionCon({ ...pedido, QFAITH_APPLE_GRATUITA: '' }).entitlements).toHaveProperty(
+      [PERMISO],
+      ['Default'],
+    );
+  });
+
+  // Es a donde vuelve Google. No depende del identificador, que con la gratuita es otro.
+  it('se abre con la misma dirección, sea con la cuenta que sea', () => {
+    for (const { infoPlist } of [normal, gratuita]) {
+      const direcciones = infoPlist.CFBundleURLTypes as readonly {
+        readonly CFBundleURLSchemes: readonly string[];
+      }[];
+      expect(direcciones.flatMap((tipo) => tipo.CFBundleURLSchemes)).toContain(
+        new URL(VUELTA).protocol.replace(':', ''),
+      );
+    }
   });
 
   it('no gasta el identificador de verdad', () => {
@@ -84,13 +119,15 @@ describe('lo que se le deja a Xcode', () => {
       EXPO_PUBLIC_SUPABASE_URL: ' https://ejemplo.supabase.co ',
       EXPO_PUBLIC_SUPABASE_ANON_KEY: "con'comilla",
       EXPO_PUBLIC_CORREO_AYUDA: '',
+      EXPO_PUBLIC_ENTRAR_CON_APPLE: '0',
       OTRA_COSA: 'no',
     };
     expect(del(PREPARAR, 'entornoParaXcode', variables, '/usr/local/bin/node')).toBe(
       "export NODE_BINARY='/usr/local/bin/node'\n" +
         "export EXPO_PUBLIC_ENTORNO='staging'\n" +
         "export EXPO_PUBLIC_SUPABASE_URL='https://ejemplo.supabase.co'\n" +
-        "export EXPO_PUBLIC_SUPABASE_ANON_KEY='con'\\''comilla'\n",
+        "export EXPO_PUBLIC_SUPABASE_ANON_KEY='con'\\''comilla'\n" +
+        "export EXPO_PUBLIC_ENTRAR_CON_APPLE='0'\n",
     );
   });
 

@@ -35,11 +35,24 @@ const identificadorDeIos = conCuentaGratuita
 // La cuenta que se eligió en Xcode, para no tener que elegirla otra vez.
 const equipoDeApple = process.env.QFAITH_APPLE_EQUIPO;
 
-// Apple no deja recibir avisos del servidor con una cuenta gratuita, y con el permiso
-// puesto se niega a firmar. Los recordatorios los programa el teléfono: no lo usan.
-const sinAvisosDelServidor: ConfigPlugin = (config) =>
+// «Continuar con Apple» también necesita un permiso, y tampoco se puede firmar con una cuenta
+// gratuita. Va apagado hasta que haya una de pago (`docs/entrar-con-apple-y-google.md`). La
+// misma variable llega a la aplicación, que sin ella no enseña el botón.
+const entrarConApple = !conCuentaGratuita && process.env.EXPO_PUBLIC_ENTRAR_CON_APPLE === '1';
+
+// Lo que Apple no deja firmar, y con uno de más se niega a firmar nada:
+// - Los avisos del servidor, con una cuenta gratuita. Los recordatorios los programa el
+//   teléfono: no lo usan.
+// - Entrar con Apple, si no se ha pedido. Expo lo pone solo por estar instalada la
+//   biblioteca, aunque no esté en `plugins`.
+const PERMISOS_DE_MAS = [
+  ...(conCuentaGratuita ? ['aps-environment'] : []),
+  ...(entrarConApple ? [] : ['com.apple.developer.applesignin']),
+];
+
+const sinPermisosDeMas: ConfigPlugin = (config) =>
   withEntitlementsPlist(config, (conPermisos) => {
-    delete conPermisos.modResults['aps-environment'];
+    for (const cual of PERMISOS_DE_MAS) delete conPermisos.modResults[cual];
     return conPermisos;
   });
 
@@ -102,6 +115,7 @@ const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
     },
     supportsTablet: true,
     bundleIdentifier: identificadorDeIos,
+    usesAppleSignIn: entrarConApple,
     ...(equipoDeApple ? { appleTeamId: equipoDeApple } : {}),
   },
   // En el idioma del teléfono. iOS exige además un texto sin traducir: es el que
@@ -196,9 +210,7 @@ const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
   },
 });
 
-// El último en quitar es el primero que se añade: así corre después de `expo-notifications`,
-// que es quien pone el permiso.
-export default (contexto: ConfigContext): ExpoConfig => {
-  const config = crearConfiguracion(contexto);
-  return conCuentaGratuita ? sinAvisosDelServidor(config) : config;
-};
+// El último en quitar es el primero que se añade: así corre después de `expo-notifications` y
+// de `expo-apple-authentication`, que son quienes ponen los permisos.
+export default (contexto: ConfigContext): ExpoConfig =>
+  sinPermisosDeMas(crearConfiguracion(contexto));

@@ -17,6 +17,8 @@ import { useTema } from '@shared/theme/ProveedorTema';
 
 import { CampoContrasenaNueva } from '../components/CampoContrasenaNueva';
 import { Espera } from '../components/Espera';
+import { OtrasPuertas } from '../components/OtrasPuertas';
+import type { Puerta } from '../use-cases/entrarPorPuerta';
 import {
   esquemaCorreo,
   primerError,
@@ -41,7 +43,14 @@ export interface PropsPantallaAcceso {
   readonly alVolver?: () => void;
   /** Recibe lo que haya escrito, para no pedírselo otra vez. */
   readonly alOlvidarContrasena?: (correo: string) => void;
+  /** Con qué más se puede entrar. */
+  readonly puertas?: readonly Puerta[];
+  /** Por la que se está entrando ahora. */
+  readonly entrandoPor?: Puerta | null;
+  readonly alEntrarPorPuerta?: (puerta: Puerta) => void;
 }
+
+const NINGUNA: readonly Puerta[] = [];
 
 export function PantallaAcceso({
   modo,
@@ -53,9 +62,13 @@ export function PantallaAcceso({
   alCambiarModo,
   alVolver,
   alOlvidarContrasena,
+  puertas = NINGUNA,
+  entrandoPor = null,
+  alEntrarPorPuerta,
 }: PropsPantallaAcceso) {
   const { t } = useTranslation();
   const tema = useTema();
+  const ocupado = cargando || entrandoPor !== null;
 
   const [correo, setCorreo] = useState(correoInicial);
   const [contrasena, setContrasena] = useState('');
@@ -89,7 +102,7 @@ export function PantallaAcceso({
       titulo={t(registrando ? 'autenticacion.crearTitulo' : 'autenticacion.entrarTitulo')}
       enHoja
       sinPestanas
-      volverInactivo={cargando}
+      volverInactivo={ocupado}
       {...(alVolver === undefined ? {} : { alVolver })}
     >
       <Desplazable separacion="md">
@@ -137,7 +150,7 @@ export function PantallaAcceso({
                 setGuardada(si);
                 setFaltaGuardarla(false);
               }}
-              deshabilitado={cargando}
+              deshabilitado={ocupado}
               {...(faltaGuardarla ? { error: t('autenticacion.faltaGuardarla') } : {})}
             />
           </>
@@ -146,7 +159,7 @@ export function PantallaAcceso({
             compacto
             variante="texto"
             etiqueta={t('autenticacion.olvideContrasena')}
-            deshabilitado={cargando}
+            deshabilitado={ocupado}
             onPress={() => alOlvidarContrasena(correo.trim())}
             // Es del campo de arriba, y no una cosa más que hacer.
             estilo={{ alignSelf: 'flex-start', marginTop: -tema.espaciado.sm }}
@@ -159,7 +172,7 @@ export function PantallaAcceso({
 
         <Boton
           etiqueta={t(registrando ? 'autenticacion.crearCuenta' : 'autenticacion.iniciarSesion')}
-          deshabilitado={correo.trim().length === 0 || contrasena.length === 0}
+          deshabilitado={correo.trim().length === 0 || contrasena.length === 0 || ocupado}
           cargando={cargando}
           onPress={enviar}
         />
@@ -168,9 +181,22 @@ export function PantallaAcceso({
         <Boton
           etiqueta={t(registrando ? 'autenticacion.yaTengoCuenta' : 'autenticacion.crearCuenta')}
           variante="texto"
-          deshabilitado={cargando}
+          deshabilitado={ocupado}
           onPress={alCambiarModo}
         />
+
+        {/*
+          Se sabe si las hay cuando contesta el servidor, con la pantalla ya puesta. Aquí
+          abajo, al aparecer, no se mueve nada de lo que se puede tocar.
+        */}
+        {alEntrarPorPuerta === undefined ? null : (
+          <OtrasPuertas
+            puertas={puertas}
+            entrandoPor={entrandoPor}
+            deshabilitado={cargando}
+            alEntrar={alEntrarPorPuerta}
+          />
+        )}
 
         {registrando ? null : (
           <Aviso

@@ -83,6 +83,27 @@ jest.mock('expo-crypto', () => {
   };
 });
 
+// Quien lo abre lo cierra sin hacer nada. Las pruebas que entran por ahí lo cambian.
+jest.mock('expo-web-browser', () => ({
+  openAuthSessionAsync: jest.fn(async () => ({ type: 'cancel' })),
+}));
+
+// El botón lo pinta el sistema. Aquí es uno cualquiera, con lo que se le pide que ponga.
+jest.mock('expo-apple-authentication', () => {
+  const { createElement } = require('react');
+  const { Pressable } = require('react-native');
+  return {
+    signInAsync: jest.fn(async () => {
+      throw Object.assign(new Error('La persona lo ha dejado'), { code: 'ERR_REQUEST_CANCELED' });
+    }),
+    AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
+    AppleAuthenticationButtonType: { SIGN_IN: 0, CONTINUE: 1, SIGN_UP: 2 },
+    AppleAuthenticationButtonStyle: { WHITE: 0, WHITE_OUTLINE: 1, BLACK: 2 },
+    AppleAuthenticationButton: (props) =>
+      createElement(Pressable, { accessibilityRole: 'button', ...props }),
+  };
+});
+
 beforeEach(() => {
   jest.clearAllMocks();
 });

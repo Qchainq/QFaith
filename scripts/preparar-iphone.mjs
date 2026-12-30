@@ -20,6 +20,7 @@ const VARIABLES = [
   'EXPO_PUBLIC_SUPABASE_URL',
   'EXPO_PUBLIC_SUPABASE_ANON_KEY',
   'EXPO_PUBLIC_CORREO_AYUDA',
+  'EXPO_PUBLIC_ENTRAR_CON_APPLE',
   'QFAITH_APPLE_GRATUITA',
 ];
 
@@ -140,7 +141,13 @@ function comprobarElMac() {
 function preparar() {
   if (process.platform !== 'darwin') parar('Esto solo funciona en un Mac: Xcode no existe fuera.');
 
-  const variables = { ...process.env, EXPO_PUBLIC_ENTORNO: 'staging', QFAITH_APPLE_GRATUITA: '1' };
+  const variables = {
+    ...process.env,
+    EXPO_PUBLIC_ENTORNO: 'staging',
+    QFAITH_APPLE_GRATUITA: '1',
+    // Apagado, y no sin poner: así manda sobre lo que diga un `.env`.
+    EXPO_PUBLIC_ENTRAR_CON_APPLE: '0',
+  };
   const problemas = problemasDelEntorno(variables);
   if (problemas.length > 0) parar(...problemas);
   comprobarElMac();

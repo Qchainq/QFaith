@@ -5,6 +5,7 @@
 //
 // El color lo pone el módulo: azul, oliva en hábitos y planes, arcilla en oración e
 // iglesia. Solo se pide otro para lo que tiene el suyo, como «Respondida» en dorado.
+import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
   StyleSheet,
@@ -37,6 +38,8 @@ export interface PropsBoton extends Pick<
   /** Solo si no es el del módulo. */
   readonly color?: NombreBoton;
   readonly icono?: NombreIcono;
+  /** En lugar del icono, la marca de otra empresa, que va con sus propios colores. */
+  readonly marca?: ReactNode;
   /** Detrás del texto: hacia dónde lleva. */
   readonly iconoFinal?: NombreIcono;
   /** Quita o termina algo. Cambia el color, no la forma: sigue siendo el mismo. */
@@ -64,6 +67,7 @@ export function Boton({
   variante = 'primario',
   color,
   icono,
+  marca,
   iconoFinal,
   destructivo = false,
   compacto = false,
@@ -125,6 +129,7 @@ export function Boton({
           <ActivityIndicator color={colorTexto} accessibilityElementsHidden />
         ) : (
           <>
+            {marca}
             {icono === undefined ? null : (
               <Icono nombre={icono} color={colorTexto} tamano={compacto ? 17 : 19} />
             )}

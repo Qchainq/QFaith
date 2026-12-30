@@ -22,6 +22,11 @@ function accionesDePrueba(): AccionesAutenticacion {
     alOlvidarContrasena: jest.fn(),
     crearRecuperacion: () => ({ pedirCodigo: jest.fn(), terminar: jest.fn() }),
     alRecuperarContrasena: jest.fn(),
+    puertas: [],
+    entrandoPor: null,
+    alEntrarPorPuerta: jest.fn(),
+    identificado: null,
+    alDarContrasena: jest.fn(async () => undefined),
     alAbrirConAnterior: jest.fn(async () => undefined),
     alEmpezarDeNuevo: jest.fn(async () => undefined),
     alDejarDeRestaurar: jest.fn(),
@@ -139,6 +144,39 @@ describe('salidas sin callejones', () => {
     // Volver no cambia solo de pantalla: hay que soltar la llave que se guardaba.
     fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
     expect(acciones.alDejarDeRestaurar).toHaveBeenCalledTimes(1);
+  });
+
+  const IDENTIFICADO = { puerta: 'google', correo: 'ana@ejemplo.invalid' } as const;
+
+  it('quien viene de Google por primera vez elige su contraseña, o lo deja', async () => {
+    useEstadoSesion.setState({ fase: 'eligiendoContrasena' });
+    const acciones = montar({ ...accionesDePrueba(), identificado: IDENTIFICADO });
+
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'lámpara violín montaña');
+    fireEvent.press(screen.getByRole('checkbox', { name: autenticacion.yaLaGuarde }));
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' })));
+    expect(acciones.alDarContrasena).toHaveBeenCalledWith('lámpara violín montaña');
+
+    // Su sesión ya está abierta en el servidor: dejarlo la cierra.
+    fireEvent.press(screen.getByRole('button', { name: autenticacion.puertas.elegir.otraCuenta }));
+    expect(acciones.alCerrarSesion).toHaveBeenCalledTimes(1);
+  });
+
+  it('y quien ya tenía cuenta la escribe, la recupera o lo deja', async () => {
+    useEstadoSesion.setState({ fase: 'escribiendoContrasena' });
+    const acciones = montar({ ...accionesDePrueba(), identificado: IDENTIFICADO });
+
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'lámpara violín montaña');
+    await act(async () =>
+      fireEvent.press(screen.getByRole('button', { name: seguridad.restaurar })),
+    );
+    expect(acciones.alDarContrasena).toHaveBeenCalledWith('lámpara violín montaña');
+
+    fireEvent.press(screen.getByRole('button', { name: autenticacion.olvideContrasena }));
+    expect(acciones.alOlvidarContrasena).toHaveBeenCalledWith(IDENTIFICADO.correo);
+
+    fireEvent.press(screen.getByRole('button', { name: comun.volver }));
+    expect(acciones.alCerrarSesion).toHaveBeenCalledTimes(1);
   });
 
   it('desde la pantalla de bloqueo se puede cerrar sesión', () => {

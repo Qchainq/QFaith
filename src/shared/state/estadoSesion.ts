@@ -20,6 +20,8 @@ export type FaseSesion =
   | 'sinSesion'
   | 'contrasenaOlvidada'
   | 'preparandoCuenta'
+  | 'eligiendoContrasena'
+  | 'escribiendoContrasena'
   | 'restaurando'
   | 'bloqueada'
   | 'lista';
@@ -45,6 +47,10 @@ interface EstadoSesion {
   irASinSesion(): void;
   olvidarContrasena(): void;
   comenzarAltaDeCuenta(): void;
+  /** Google o Apple han dicho quién es, y a la cuenta le falta la contraseña. */
+  elegirContrasena(): void;
+  /** Lo mismo, pero ya la tiene: hace falta para abrir lo escrito en este teléfono. */
+  escribirContrasena(): void;
   /** Entró, pero el contenido sigue cerrado con la contraseña de antes. */
   comenzarRestauracion(): void;
   abrirSesion(usuario: UsuarioSesion, dispositivoId?: string | null): void;
@@ -71,7 +77,8 @@ export const useEstadoSesion = create<EstadoSesion>((set) => ({
   irASinSesion: () => set({ fase: 'sinSesion' }),
   olvidarContrasena: () => set({ fase: 'contrasenaOlvidada' }),
   comenzarAltaDeCuenta: () => set({ fase: 'preparandoCuenta' }),
-
+  elegirContrasena: () => set({ fase: 'eligiendoContrasena' }),
+  escribirContrasena: () => set({ fase: 'escribiendoContrasena' }),
   comenzarRestauracion: () => set({ fase: 'restaurando' }),
   abrirSesion: (usuario, dispositivoId) =>
     set((estado) => ({

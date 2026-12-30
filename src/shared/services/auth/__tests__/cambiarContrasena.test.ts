@@ -133,6 +133,23 @@ it.each([
   expect(JSON.stringify(error) + String(error)).not.toMatch(/persona@|Q1\./);
 });
 
+describe('la primera, de quien ha entrado con Google o con Apple', () => {
+  const PRIMERA = { ...DATOS, actual: null };
+
+  it('no manda ninguna de antes', async () => {
+    await expect(cambiarContrasena(PRIMERA)).resolves.toBe('cambiada');
+    expect(peticiones[0]?.cuerpo).toMatchObject({ password: DATOS.nueva });
+    expect(peticiones[0]?.cuerpo).not.toHaveProperty('current_password');
+  });
+
+  it('si ya la puso un intento que se cortó, está hecho', async () => {
+    fallos['PUT /user'] = { estado: 422, codigo: 'same_password' };
+    await expect(cambiarContrasena(PRIMERA)).resolves.toBe('cambiada');
+    // Quien la cambia estando dentro sí quiere saberlo.
+    await expect(cambiarContrasena(DATOS)).rejects.toBeTruthy();
+  });
+});
+
 it('una cuenta que nunca la ha cambiado aquí no tiene marca', async () => {
   marca = undefined;
   await expect(marcaDeLaContrasena()).resolves.toBeNull();

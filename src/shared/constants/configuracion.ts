@@ -12,6 +12,9 @@ const esquemaConfiguracion = z.object({
     url: z.string().url(),
     claveAnonima: z.string().min(1),
   }),
+  // Apple solo deja firmar el permiso con una cuenta de pago, así que se decide al compilar.
+  // La misma variable lo pide en `app.config.ts`.
+  entrarConApple: z.boolean(),
   idiomas: z.object({
     soportados: z.array(z.string()).nonempty(),
     porDefecto: z.string(),
@@ -64,6 +67,7 @@ function leerConfiguracion(): Configuracion {
       claveAnonima:
         process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? (esEntornoLocal ? CLAVE_MARCADOR : ''),
     },
+    entrarConApple: process.env.EXPO_PUBLIC_ENTRAR_CON_APPLE === '1',
     idiomas: {
       soportados: ['es', 'en'],
       porDefecto: 'es',

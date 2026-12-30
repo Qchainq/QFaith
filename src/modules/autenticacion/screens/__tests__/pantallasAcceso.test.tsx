@@ -12,6 +12,8 @@ import { renderizar } from '@shared/testing/renderizar';
 
 import { PantallaAcceso, type ModoAcceso } from '../PantallaAcceso';
 import { PantallaDesbloqueo } from '../PantallaDesbloqueo';
+import { PantallaElegirContrasena } from '../PantallaElegirContrasena';
+import { PantallaEscribirContrasena } from '../PantallaEscribirContrasena';
 import { PantallaOnboarding, type PasoDeBienvenida } from '../PantallaOnboarding';
 import { PantallaRestaurar } from '../PantallaRestaurar';
 
@@ -554,5 +556,172 @@ describe('PantallaRestaurar', () => {
     await pulsar('Volver');
 
     expect(alCancelar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('entrar con Google o con Apple', () => {
+  const { puertas } = autenticacion;
+  const CORREO = 'ana@ejemplo.invalid';
+  const ESCRITA = 'lámpara violín montaña';
+  const pulsarYEsperar = (name: string) => act(async () => pulsar(name));
+
+  describe('los botones', () => {
+    const acceso = (props: Partial<Parameters<typeof PantallaAcceso>[0]> = {}) => {
+      const alEntrarPorPuerta = jest.fn();
+      renderizar(
+        <PantallaAcceso
+          modo="registro"
+          alEnviar={jest.fn()}
+          alCambiarModo={jest.fn()}
+          puertas={['apple', 'google']}
+          alEntrarPorPuerta={alEntrarPorPuerta}
+          {...props}
+        />,
+      );
+      return alEntrarPorPuerta;
+    };
+
+    it.each(['registro', 'inicioSesion'] as const)('en «%s» son los mismos', (modo) => {
+      const alEntrar = acceso({ modo });
+      pulsar(puertas.conApple);
+      pulsar(puertas.conGoogle);
+      expect(alEntrar.mock.calls).toEqual([['apple'], ['google']]);
+      expect(screen.getByText(puertas.queSaben)).toBeTruthy();
+    });
+
+    it('sin ninguna no queda ni la raya', () => {
+      acceso({ puertas: [] });
+      expect(screen.queryByText(puertas.o)).toBeNull();
+      expect(screen.queryByText(puertas.queSaben)).toBeNull();
+    });
+
+    it('mientras se entra, por donde sea, no se puede empezar otra vez', () => {
+      const alEntrar = acceso({ cargando: true });
+      pulsar(puertas.conApple);
+      pulsar(puertas.conGoogle);
+      expect(alEntrar).not.toHaveBeenCalled();
+    });
+
+    it('y mientras contesta Apple, lo demás tampoco se toca', () => {
+      acceso({ entrandoPor: 'apple' });
+      for (const cual of [puertas.conApple, puertas.conGoogle, autenticacion.crearCuenta]) {
+        expect(apagado(cual)).toBe(true);
+      }
+    });
+  });
+
+  describe('elegir la contraseña', () => {
+    const montar = (props: Partial<Parameters<typeof PantallaElegirContrasena>[0]> = {}) => {
+      const alElegir = jest.fn(async () => undefined);
+      const alDejarlo = jest.fn();
+      renderizar(
+        <PantallaElegirContrasena
+          puerta="google"
+          correo={CORREO}
+          alElegir={alElegir}
+          alDejarlo={alDejarlo}
+          {...props}
+        />,
+      );
+      return { alElegir, alDejarlo };
+    };
+    const rellenar = () => {
+      fireEvent.changeText(campo('Contraseña'), ESCRITA);
+      fireEvent.press(screen.getByRole('checkbox', { name: autenticacion.yaLaGuarde }));
+    };
+
+    it('dice para qué es, con qué correo y que no se puede recuperar', () => {
+      montar();
+      expect(screen.getByText(/^Con Google entras\. Con esta contraseña se abre/)).toBeTruthy();
+      expect(screen.getByText(new RegExp(CORREO))).toBeTruthy();
+      expect(screen.getByText(autenticacion.nadieTexto)).toBeTruthy();
+      expect(screen.queryByText(puertas.elegir.correoDeApple)).toBeNull();
+    });
+
+    it('si el correo lo ha hecho Apple, avisa de que hay que apuntarlo', () => {
+      montar({ puerta: 'apple', correo: 'abc123@privaterelay.appleid.com' });
+      expect(screen.getByText(/^Con Apple entras/)).toBeTruthy();
+      expect(screen.getByText(puertas.elegir.correoDeApple)).toBeTruthy();
+    });
+
+    it('tiene las mismas reglas que al crear la cuenta con el correo', async () => {
+      const { alElegir } = montar();
+      fireEvent.changeText(campo('Contraseña'), 'corta');
+      await pulsarYEsperar(autenticacion.crearCuenta);
+      expect(
+        screen.getByText(
+          'Usa al menos 12 caracteres. Tres o cuatro palabras que recuerdes van bien.',
+        ),
+      ).toBeTruthy();
+      expect(screen.getByText(autenticacion.faltaGuardarla)).toBeTruthy();
+
+      fireEvent.changeText(campo('Contraseña'), ESCRITA);
+      await pulsarYEsperar(autenticacion.crearCuenta);
+      expect(alElegir).not.toHaveBeenCalled();
+
+      fireEvent.press(screen.getByRole('checkbox', { name: autenticacion.yaLaGuarde }));
+      await pulsarYEsperar(autenticacion.crearCuenta);
+      expect(alElegir.mock.calls).toEqual([[ESCRITA]]);
+    });
+
+    it('mientras la crea no se puede dejar a medias', async () => {
+      const { alDejarlo } = montar({ alElegir: () => new Promise(() => undefined) });
+      rellenar();
+      await pulsarYEsperar(autenticacion.crearCuenta);
+
+      expect(screen.getByText(seguridad.generandoClaves)).toBeTruthy();
+      pulsar(puertas.elegir.otraCuenta);
+      pulsar(comun.volver);
+      expect(alDejarlo).not.toHaveBeenCalled();
+    });
+
+    it('si falla lo dice, y lo escrito sigue ahí', async () => {
+      montar({ alElegir: jest.fn().mockRejectedValue(new Error('falla con detalle')) });
+      rellenar();
+      await pulsarYEsperar(autenticacion.crearCuenta);
+
+      expect(screen.getByText(errores.generico)).toBeTruthy();
+      expect(campo('Contraseña').props.value).toBe(ESCRITA);
+      expect(apagado(autenticacion.crearCuenta)).toBe(false);
+    });
+  });
+
+  describe('escribir la que ya tenía', () => {
+    const montar = (alAbrir: (contrasena: string) => Promise<void>) =>
+      renderizar(
+        <PantallaEscribirContrasena
+          puerta="google"
+          correo={CORREO}
+          alAbrir={alAbrir}
+          alNoRecordarla={jest.fn()}
+          alDejarlo={jest.fn()}
+        />,
+      );
+
+    it('la entrega tal como se escribió', async () => {
+      const alAbrir = jest.fn(async () => undefined);
+      montar(alAbrir);
+      expect(apagado(seguridad.restaurar)).toBe(true);
+      fireEvent.changeText(campo('Contraseña'), ` ${ESCRITA} `);
+      await pulsarYEsperar(seguridad.restaurar);
+      expect(alAbrir.mock.calls).toEqual([[` ${ESCRITA} `]]);
+    });
+
+    it('si falla lo dice ahí mismo, y deja corregirla', async () => {
+      montar(jest.fn().mockRejectedValue(new Error('falla con detalle')));
+      fireEvent.changeText(campo('Contraseña'), ESCRITA);
+      await pulsarYEsperar(seguridad.restaurar);
+      expect(screen.getByText(errores.generico)).toBeTruthy();
+      expect(campo('Contraseña').props.value).toBe(ESCRITA);
+    });
+
+    it('mientras abre avisa de la espera y no deja hacer nada más', async () => {
+      montar(() => new Promise(() => undefined));
+      fireEvent.changeText(campo('Contraseña'), ESCRITA);
+      await pulsarYEsperar(seguridad.restaurar);
+      expect(screen.getByText(/Puede tardar un poco/)).toBeTruthy();
+      expect(apagado(autenticacion.olvideContrasena)).toBe(true);
+      expect(apagado(puertas.escribir.otraCuenta)).toBe(true);
+    });
   });
 });

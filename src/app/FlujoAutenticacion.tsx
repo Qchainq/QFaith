@@ -8,12 +8,15 @@ import { useTranslation } from 'react-i18next';
 
 import { PantallaAcceso, type ModoAcceso } from '@modules/autenticacion/screens/PantallaAcceso';
 import { PantallaContrasenaOlvidada } from '@modules/autenticacion/screens/PantallaContrasenaOlvidada';
+import { PantallaElegirContrasena } from '@modules/autenticacion/screens/PantallaElegirContrasena';
+import { PantallaEscribirContrasena } from '@modules/autenticacion/screens/PantallaEscribirContrasena';
 import { PantallaDesbloqueo } from '@modules/autenticacion/screens/PantallaDesbloqueo';
 import {
   PantallaOnboarding,
   type PasoDeBienvenida,
 } from '@modules/autenticacion/screens/PantallaOnboarding';
 import { PantallaRestaurar } from '@modules/autenticacion/screens/PantallaRestaurar';
+import type { Puerta } from '@modules/autenticacion/use-cases/entrarPorPuerta';
 import type {
   PasoTrasContrasena,
   RecuperacionDeContrasena,
@@ -37,6 +40,13 @@ export interface AccionesAutenticacion {
   readonly alOlvidarContrasena: (correo: string) => void;
   readonly crearRecuperacion: () => RecuperacionDeContrasena;
   readonly alRecuperarContrasena: (paso: PasoTrasContrasena) => void;
+  /** Con qué más se puede entrar, además del correo. */
+  readonly puertas: readonly Puerta[];
+  readonly entrandoPor: Puerta | null;
+  readonly alEntrarPorPuerta: (puerta: Puerta) => void;
+  /** Quién es, según Google o Apple, mientras falta la contraseña. */
+  readonly identificado: { readonly puerta: Puerta; readonly correo: string } | null;
+  readonly alDarContrasena: (contrasena: string) => Promise<void>;
   readonly alAbrirConAnterior: (contrasena: string) => Promise<void>;
   readonly alEmpezarDeNuevo: () => Promise<void>;
   readonly alDejarDeRestaurar: () => void;
@@ -83,6 +93,9 @@ export function FlujoAutenticacion({ acciones }: { readonly acciones: AccionesAu
           alCambiarModo={acciones.alCambiarModo}
           alVolver={irAOnboarding}
           alOlvidarContrasena={acciones.alOlvidarContrasena}
+          puertas={acciones.puertas}
+          entrandoPor={acciones.entrandoPor}
+          alEntrarPorPuerta={acciones.alEntrarPorPuerta}
         />
       );
 
@@ -98,6 +111,27 @@ export function FlujoAutenticacion({ acciones }: { readonly acciones: AccionesAu
 
     case 'preparandoCuenta':
       return <PantallaDeEspera mensaje={t('seguridad.generandoClaves')} />;
+
+    case 'eligiendoContrasena':
+      return acciones.identificado === null ? null : (
+        <PantallaElegirContrasena
+          {...acciones.identificado}
+          alElegir={acciones.alDarContrasena}
+          alDejarlo={() => void acciones.alCerrarSesion()}
+        />
+      );
+
+    case 'escribiendoContrasena': {
+      const { identificado } = acciones;
+      return identificado === null ? null : (
+        <PantallaEscribirContrasena
+          {...identificado}
+          alAbrir={acciones.alDarContrasena}
+          alNoRecordarla={() => acciones.alOlvidarContrasena(identificado.correo)}
+          alDejarlo={() => void acciones.alCerrarSesion()}
+        />
+      );
+    }
 
     case 'restaurando':
       return (

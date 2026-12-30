@@ -241,6 +241,29 @@ export async function desbloquear(
 }
 
 /**
+ * ¿Abre este teléfono todo lo que está en uso?
+ *
+ * `desbloquear` se conforma con que algo se abra. Cuando no se va a pedir la contraseña no
+ * basta: si alguien empezó de nuevo en otro sitio, lo que se escriba allí va con una clave
+ * que aquí no está, y solo la contraseña la trae.
+ *
+ * De cada dominio se mira el último, que es con el que se escribe. Los de antes pueden ser
+ * de un alta que se cortó, y esos no los abre nadie.
+ */
+export function abreLoVigente(sobres: readonly SobreClavePersistido[]): boolean {
+  const { clavesPorDominio } = exigirSesion();
+  const enUso = new Map<DominioCifrado, string>();
+  for (const { dominio, keyId } of sobres) {
+    if (dominio !== MAESTRA_ANTERIOR) enUso.set(dominio, keyId);
+  }
+  // Sin ninguno no hay nada que demuestre que la clave de aquí sea la de la cuenta.
+  return (
+    enUso.size > 0 &&
+    [...enUso].every(([dominio, keyId]) => clavesPorDominio.get(dominio)?.keyId === keyId)
+  );
+}
+
+/**
  * Claves de dominio que esta cuenta todavía no tiene.
  *
  * QFaith añade módulos con el tiempo, y cada módulo nuevo trae su dominio de
@@ -326,6 +349,18 @@ export async function abrirConContrasena(parametros: {
   await guardarClaveMaestra({ usuarioId, claveMaestraBase64: aBase64(claveMaestra) });
   bloquear();
   sesion = { usuarioId, claveMaestra, sobres: sobresClaves, ...llavero };
+  return true;
+}
+
+/** ¿Se cerró con esta contraseña? Solo mira: no abre ni guarda nada. */
+export function seCerroCon(parametros: {
+  readonly usuarioId: string;
+  readonly llave: LlaveDeSobre;
+  readonly sobre: SobreRecuperacion;
+}): boolean {
+  const dentro = abrirSobreRecuperacion(parametros);
+  if (dentro === null) return false;
+  limpiar(dentro);
   return true;
 }
 
