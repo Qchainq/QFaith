@@ -437,6 +437,52 @@ describe('lo que se repite', () => {
       expect(await lasDemas(id)).toMatchObject([{ hora: '18:00', repeticion: DOS_DIAS }]);
     });
 
+    describe('y aquí se pasa de día solo esa', () => {
+      const HASTA_JUNIO = { ...CADA_SEMANA, dias: [2], hasta: '2027-06-29' };
+      async function pasadaAlMiercoles(): Promise<string> {
+        const [{ id } = { id: '' }] = (await repositorio().leer()).apuntes;
+        montar();
+        await pulsar(agenda.semanaSiguiente);
+        await pulsar(reunion);
+        await pulsar(detalle.editar);
+        await pulsar(/^Día:/);
+        await pulsar(/, 6 de enero de 2027$/);
+        return id;
+      }
+
+      it.each([
+        ['cuándo acaba', HASTA_JUNIO],
+        ['qué días cae', DOS_DIAS],
+      ])('si allí cambió %s, no choca y se queda', async (_, repeticion) => {
+        const id = await pasadaAlMiercoles();
+        await llega(id, { repeticion });
+        await guardarPara(alcance.soloEste);
+        expect(await screen.findByText('Miércoles, 6 de enero')).toBeTruthy();
+        expect(screen.queryByText(es.borradores.cambiado)).toBeNull();
+        expect(await lasDemas(id)).toMatchObject([{ fecha: '2027-01-06', repeticion: null }]);
+        expect(await repositorio().obtener(id)).toMatchObject({
+          repeticion,
+          saltadas: ['2027-01-05'],
+        });
+      });
+
+      it('si choca otra cosa, se avisa y se vuelve a preguntar a cuántas', async () => {
+        const id = await pasadaAlMiercoles();
+        await pulsar(/^Hora:/);
+        await poner(escribir.empieza, '18:00');
+        await llega(id, { hora: '20:00', horaFin: '21:00', repeticion: HASTA_JUNIO });
+        await guardarPara(alcance.soloEste);
+        expect(await screen.findByText(es.borradores.cambiado)).toBeTruthy();
+        expect(await lasDemas(id)).toEqual([]);
+        await pulsar('Guardar');
+        expect(await screen.findByText(alcance.titulo)).toBeTruthy();
+        // Para las que vienen sí cuenta lo que cambió allí, y se dice antes de quitarlo.
+        await pulsar(alcance.siguientes);
+        expect(await screen.findByText(es.borradores.cambiado)).toBeTruthy();
+        expect(await lasDemas(id)).toEqual([]);
+      });
+    });
+
     it('desde la primera vez son todas, y se pregunta como siempre', async () => {
       const [{ id } = { id: '' }] = (await repositorio().leer()).apuntes;
       montar();

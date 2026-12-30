@@ -140,7 +140,11 @@ export function PantallaEscribir({
   const alDia = async (alcance: Alcance): Promise<FormularioApunte> => {
     const actual = (await leerLoDeAhora?.(alcance)) ?? null;
     if (actual === null) return valores;
-    const { valores: juntos, choca } = ponerAlDia(actual);
+    // Cada cuánto se repite no es cosa de un solo día: que cambiara allí no choca con moverlo.
+    const { repeticion: laDeAntes } = formulario.partida;
+    const { valores: juntos, choca } = ponerAlDia(
+      alcance === 'soloEste' ? { ...actual, repeticion: laDeAntes } : actual,
+    );
     if (!choca) return juntos;
     // Junto al botón: el aviso de arriba puede no verse. Si se vuelve a guardar, ya se sabe.
     throw new ErrorApp({
