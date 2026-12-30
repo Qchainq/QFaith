@@ -5,6 +5,8 @@
 import { screen, waitFor } from '@testing-library/react-native';
 
 import { AgendaContenedor } from '@modules/agenda/screens/AgendaContenedor';
+import { PantallaCharla } from '@modules/agenda/screens/PantallaCharla';
+import { PantallaEncuentro } from '@modules/agenda/screens/PantallaEncuentro';
 import { CambiarCorreoContenedor } from '@modules/autenticacion/screens/CambiarCorreoContenedor';
 import { PantallaCambiarContrasena } from '@modules/autenticacion/screens/PantallaCambiarContrasena';
 import { AyudaContenedor } from '@modules/ayuda/screens/AyudaContenedor';
@@ -23,8 +25,11 @@ import { ProveedorNotificaciones } from '@modules/notificaciones/services/contex
 import { OracionContenedor } from '@modules/oracion/screens/OracionContenedor';
 import { PapeleraContenedor } from '@modules/papelera/screens/PapeleraContenedor';
 import { PerfilContenedor } from '@modules/perfil/screens/PerfilContenedor';
+import { charla, cita, persona, peticion } from '@modules/personas/__tests__/deEjemplo';
+import { PantallaFicha } from '@modules/personas/screens/PantallaFicha';
 import { PersonasContenedor } from '@modules/personas/screens/PersonasContenedor';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
+import { PantallaPreparar } from '@modules/predicaciones/screens/PantallaPreparar';
 import { PredicacionesContenedor } from '@modules/predicaciones/screens/PredicacionesContenedor';
 import { ProgresoContenedor } from '@modules/progreso/screens/ProgresoContenedor';
 import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
@@ -60,6 +65,18 @@ const enUnaIglesia = () => {
   return { repositorio: iglesia, comparticion };
 };
 
+/** Lo que se habló con alguien, con sus puntos y lo que se acordó. */
+const reunion = {
+  ...charla('2026-12-29', ['Marta']),
+  ids: ['e1'] as const,
+  puntos: [
+    { id: 'p1', texto: 'El retiro de febrero', hecho: false },
+    { id: 'p2', texto: 'Quién prepara la música', hecho: true },
+  ],
+  notas: 'Falta reservar el salón.',
+};
+const acuerdo = cita('Llamar al salón', [], { clase: 'tarea', encargadaA: 'Marta' });
+
 /** Todas las que una persona puede abrir. */
 export const PANTALLAS = [
   [
@@ -94,7 +111,98 @@ export const PANTALLAS = [
       />
     ),
   ],
+  [
+    'La ficha de una persona',
+    () => (
+      <PantallaFicha
+        persona={persona('Marta', { cumple: '03-14', notas: 'Canta en el coro.' })}
+        suyo={{
+          citas: [cita('Café con Marta', ['Marta'])],
+          encargos: [acuerdo],
+          encuentros: [reunion],
+          peticiones: [peticion('Por su viaje', ['Marta'])],
+          dudosos: ['Marta Ruiz'],
+          compartidos: [],
+        }}
+        momento={{ hoy: '2026-12-29', hora: '09:41' }}
+        alProponerCita={nada}
+        alAnotarCharla={nada}
+        alPedirOracion={nada}
+        alAbrirDeLaAgenda={nada}
+        alAbrirOracion={nada}
+        alEditar={nada}
+        alEliminar={async () => undefined}
+        alVolver={nada}
+      />
+    ),
+  ],
+  [
+    'Lo que se habló',
+    () => (
+      <PantallaEncuentro
+        lo={reunion}
+        reunion={{
+          cual: 'e1',
+          lo: reunion,
+          hoy: '2026-12-29',
+          acuerdos: [{ apunte: acuerdo, dia: '2026-12-30' }],
+          anterior: { dia: '2026-12-22', quedan: 2 },
+          alGuardarPuntos: async () => undefined,
+          alTraer: nada,
+          alVerAnterior: nada,
+          alEscribirNotas: nada,
+          alAcordar: nada,
+          alAbrirAcuerdo: nada,
+          alMarcarAcuerdo: nada,
+        }}
+        alVolver={nada}
+        alEditar={nada}
+        alBorrar={nada}
+      />
+    ),
+  ],
+  [
+    'Una charla',
+    () => (
+      <PantallaCharla
+        partida={{ dia: '2026-12-29', personas: 'Marta', notas: '' }}
+        esNueva
+        conocidos={['Marta', 'Julián']}
+        alGuardar={async () => undefined}
+        alCancelar={nada}
+      />
+    ),
+  ],
   ['Predicaciones', PredicacionesContenedor],
+  [
+    'Preparar una predicación',
+    () => (
+      <PantallaPreparar
+        predicacion={{
+          id: 'r1',
+          titulo: 'La esperanza',
+          clase: 'predicacion',
+          fecha: '2027-01-03',
+          hora: '11:00',
+          lugar: 'En el templo',
+          pasajes: [],
+          idea: 'Esperar no es quedarse quieto.',
+          bosquejo: 'Primero, lo que ya pasó.',
+          pasos: reunion.puntos,
+          aviso: null,
+          creadoEn: reunion.creadoEn,
+          actualizadoEn: reunion.creadoEn,
+        }}
+        ahora={new Date('2026-12-29T09:41:00.000Z')}
+        alGuardarPasos={async ({ ahora }) => ahora}
+        alEditar={nada}
+        alLeerBosquejo={nada}
+        alUsarOtraVez={async () => undefined}
+        alEliminar={async () => undefined}
+        alVolver={nada}
+      />
+    ),
+  ],
   ['Búsqueda', () => <BusquedaContenedor alAbrir={nada} />],
   ['Diario', DiarioContenedor],
   ['Oración', OracionContenedor],
