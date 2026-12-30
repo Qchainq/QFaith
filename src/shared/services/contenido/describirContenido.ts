@@ -30,7 +30,7 @@ import { sermonGuardado } from './sermonEnlazado';
 type Contenido = Readonly<Record<string, unknown>>;
 
 /** Cómo se enseña un dato. Con `opciones`, la clave donde están traducidas. */
-type Formato = 'fecha' | 'hora' | 'siNo' | 'numero' | { readonly opciones: string };
+type Formato = 'fecha' | 'hora' | 'siNo' | 'numero' | 'dias' | { readonly opciones: string };
 
 export interface Ficha {
   readonly titulo?: string;
@@ -67,8 +67,9 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
       entry_type: { opciones: 'diario.tipos' },
       entry_date: 'fecha',
       is_favorite: 'siNo',
+      is_ark_protected: 'siNo',
     },
-    internos: ['is_ark_protected'],
+    internos: [],
   },
   prayers: {
     titulo: 'titulo',
@@ -99,13 +100,14 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
     datos: {
       category_code: { opciones: 'habitos.categorias' },
       frequency: { opciones: 'habitos.frecuencias' },
+      schedule_config: 'dias',
       start_date: 'fecha',
       end_date: 'fecha',
       reminder_enabled: 'siNo',
       reminder_time: 'hora',
       is_active: 'siNo',
     },
-    internos: ['schedule_config', 'sort_order'],
+    internos: ['sort_order'],
   },
   habit_logs: {
     texto: 'nota',
@@ -292,6 +294,9 @@ export interface Descripcion {
 
 const VACIO: ValorVisible = { clase: 'vacio' };
 
+/** Los de un hábito. Van juntos en un dato que podría llevar algo más. */
+const diasElegidos = z.object({ dias: z.array(z.number().int().min(1).max(7)) });
+
 function valorVisible(valor: ValorMetadato | undefined, formato: Formato): ValorVisible {
   if (valor === null || valor === undefined || valor === '') {
     // Lo que no se ha tocado nunca llega sin valor, y eso es «no».
@@ -300,6 +305,10 @@ function valorVisible(valor: ValorMetadato | undefined, formato: Formato): Valor
   if (formato === 'siNo') {
     const clave = valor === true ? 'contenido.si' : 'contenido.no';
     return { clase: 'clave', clave, siFalta: '' };
+  }
+  if (formato === 'dias') {
+    const { data } = diasElegidos.safeParse(valor);
+    return data === undefined || data.dias.length === 0 ? VACIO : { clase: 'dias', ...data };
   }
   const texto = String(valor);
   if (typeof formato === 'object') {

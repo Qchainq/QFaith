@@ -304,6 +304,25 @@ describe('solo cambian los datos', () => {
   });
 });
 
+it('de un hábito al que se le han puesto días distintos se ven los días', async () => {
+  const conDias = (dias: readonly number[]) => ({
+    frequency: 'weekly',
+    schedule_config: { dias },
+  });
+  const habito = { titulo: 'Leer un rato', descripcion: '' };
+  await movil.escribir('habits', habito, conDias([1]));
+  await movil.motor.sincronizar();
+  await chocar(
+    () => tableta.escribir('habits', habito, conDias([1, 3])),
+    () => movil.escribir('habits', habito, conDias([])),
+  );
+  montar();
+  await pulsar('Ver las dos versiones');
+
+  expect(await screen.findByText('Qué días: Lunes, Miércoles')).toBeTruthy();
+  expect(screen.getByText('Qué días: Sin poner')).toBeTruthy();
+});
+
 it('de una cita que se ha pasado a dos horas distintas se ven las dos horas', async () => {
   const cita = (hora: string) => ({
     clase: 'cita',
