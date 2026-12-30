@@ -77,10 +77,20 @@ teléfono**. Nada de esto ha corrido en un iPhone ni en un Android reales.
 `npm audit --audit-level=high` en cada Pull Request, escaneo de secretos sobre
 el historial, y las baterías de `supabase/tests/` sobre un PostgreSQL de verdad.
 
-A 28 de diciembre de 2026 no hay ningún aviso crítico ni alto, y ese paso pasa.
-Quedan cuatro moderados, que piden cambiar de versión mayor. En `package.json`,
-`overrides` obliga a `jsdom` —solo se usa en las pruebas— a tomar la versión corregida de
-`parse5`: se quita cuando `jest-expo` traiga un `jsdom` que ya la pida.
+A 30 de diciembre de 2026 `npm audit` no da ningún aviso, de ninguna gravedad, y ese
+paso pasa. Parte se sostiene con `overrides` en `package.json`, que obliga a tomar una
+versión corregida mayor que la que pide cada paquete. Cada uno se quita cuando deje de
+hacer falta:
+
+- `jsdom` y `@types/jsdom` → `parse5`. Solo se usa en las pruebas. Hasta que `jest-expo`
+  traiga un `jsdom` que ya la pida.
+- `react-native-svg` → `css-select` 7, que trae `domutils` y `css-what` corregidos. Solo
+  lo carga `react-native-svg/css`, que la aplicación no importa. Hasta que
+  `react-native-svg` pida `css-select` 7; la 15.16.2 aún pide la 5. Si algún día se
+  importa esa entrada, `css-select` 7 y lo que trae son solo ESM: hay que añadirlos a
+  `transformIgnorePatterns` en `jest.config.js`.
+- `@expo/fingerprint` → `minimatch` 11. Es una herramienta de compilación. Hasta que Expo
+  pida la 11: ninguna 10 está corregida.
 
 Cualquiera con cuenta podía darse de alta como pastor, líder o mentor. No abría
 nada privado. **Lo cierra la 0026, que falta aplicar**: hasta entonces, no des
