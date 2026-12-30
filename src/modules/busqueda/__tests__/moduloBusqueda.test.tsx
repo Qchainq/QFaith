@@ -79,7 +79,7 @@ function LasConsultas() {
 beforeEach(async () => {
   jest.clearAllMocks();
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   useEstadoSesion
     .getState()

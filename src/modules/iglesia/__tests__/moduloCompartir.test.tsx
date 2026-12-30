@@ -75,7 +75,7 @@ let sincronizacion: Sincronizacion;
 
 beforeEach(async () => {
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(MARTA);
   await inicializarCuenta({ usuarioId: MARTA, llave: llaveDePrueba() });
   useEstadoSesion
     .getState()

@@ -43,7 +43,7 @@ let sincronizacion: Sincronizacion;
 beforeEach(async () => {
   fingirHoy('2026-04-20T15:00:00.000Z');
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
 
   const almacen = crearAlmacenEnMemoria();

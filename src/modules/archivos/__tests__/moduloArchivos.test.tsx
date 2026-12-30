@@ -102,7 +102,7 @@ let sincronizacion: Sincronizacion;
 
 beforeEach(async () => {
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   ({ sobresClaves } = await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() }));
   useEstadoSesion
     .getState()

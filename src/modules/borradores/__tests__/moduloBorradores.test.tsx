@@ -220,7 +220,7 @@ const oyentes = new Set<(estado: AppStateStatus) => void>();
 
 beforeEach(async () => {
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   servidor = crearServidorEnMemoria();
   sincronizacion = crearSincronizacionDePrueba({ usuarioId: USUARIO, remoto: servidor });

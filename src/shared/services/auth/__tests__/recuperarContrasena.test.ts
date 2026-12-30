@@ -132,6 +132,17 @@ describe('cambiar la contraseña con el código', () => {
     expect(peticiones[1]?.autorizacion).toBe(`Bearer ${TOKEN}`);
   });
 
+  it('deja otra marca: así saben los demás teléfonos que la contraseña ya no es la misma', async () => {
+    await (await canjear()).cambiarContrasena(secreto('una-nueva-larga'));
+    await (await canjear()).cambiarContrasena(secreto('otra-nueva-larga'));
+
+    const marcas = peticiones
+      .filter(({ ruta }) => ruta === '/user')
+      .map(({ cuerpo }) => (cuerpo.data as { sobre: string }).sobre);
+    expect(marcas).toEqual([expect.stringMatching(/^.{32}$/), expect.stringMatching(/^.{32}$/)]);
+    expect(marcas[0]).not.toBe(marcas[1]);
+  });
+
   it('dejarlo a medias no deja a nadie dentro', async () => {
     await canjear();
 

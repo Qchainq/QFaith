@@ -75,7 +75,7 @@ beforeEach(async () => {
     .getState()
     .abrirSesion({ id: USUARIO, correo: 'ana@ejemplo.invalid' }, 'telefono');
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   const servidor = crearServidorEnMemoria();
   const aparato = (dispositivoId: string) =>

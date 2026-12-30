@@ -77,7 +77,7 @@ function montar() {
 
 beforeEach(async () => {
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(usuarioId);
   await inicializarCuenta({ usuarioId, llave: llaveDePrueba() });
 });
 

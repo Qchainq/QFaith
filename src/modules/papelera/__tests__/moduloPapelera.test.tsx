@@ -80,7 +80,7 @@ const alVolver = jest.fn();
 beforeEach(async () => {
   alVolver.mockClear();
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({
     usuarioId: USUARIO,
     llave: llaveDePrueba(),

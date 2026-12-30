@@ -84,7 +84,7 @@ beforeEach(async () => {
   fingirHoy('2026-12-29T15:00:00.000Z');
   jest.clearAllMocks();
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   useEstadoSesion
     .getState()

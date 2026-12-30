@@ -257,7 +257,7 @@ describe('entrar con Google', () => {
   it.each([
     ['cierra el navegador', { type: 'cancel' }],
     ['vuelve atrás en Android', { type: 'dismiss' }],
-    ['dice que no', { type: 'success', url: `${VUELTA}?error=access_denied&error_code=x#e=1` }],
+    ['dice que no', { type: 'success', url: `${VUELTA}?error=access_denied#e=1` }],
     ['vuelve sin código', { type: 'success', url: VUELTA }],
     ['vuelve a otro sitio', { type: 'success', url: `agendadelider://otra?code=${CODIGO}` }],
     // Lo que trae una sesión hecha no lo ha pedido nadie desde aquí.
@@ -275,6 +275,9 @@ describe('entrar con Google', () => {
   it('lo que no sale se dice, sin contar por qué', async () => {
     const TEXTO = 'errores.cuenta.puertaNoAbre';
     eligeSuCuenta(`${VUELTA}?error=server_error&error_description=falla+${CORREO}`);
+    await expect(falloDe(entrarConGoogle())).resolves.toBe(TEXTO);
+    // Empieza igual que cuando es la persona quien dice que no, y aquí no lo ha dicho.
+    eligeSuCuenta(`${VUELTA}?error=access_denied&error_code=signup_disabled`);
     await expect(falloDe(entrarConGoogle())).resolves.toBe(TEXTO);
 
     abrirNavegador.mockRejectedValue(new Error(`no hay navegador para ${VUELTA}`));

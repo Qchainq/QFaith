@@ -40,7 +40,7 @@ export const cuenta = {} as { sincronizacion: Sincronizacion; servidor: Servidor
 
 beforeEach(async () => {
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   empezarDeNuevo();
   cuenta.servidor = crearServidorEnMemoria();

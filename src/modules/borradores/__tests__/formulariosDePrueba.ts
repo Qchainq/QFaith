@@ -257,7 +257,7 @@ export const LOS_QUE_PREGUNTAN = CADA_FORMULARIO.filter(([tipo]) => tipo !== 'en
 /** Una cuenta recién hecha, y con qué abrir en ella los teléfonos que hagan falta. */
 export async function prepararCuenta(): Promise<(dispositivoId: string) => Promise<Aparato>> {
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   const servidor = crearServidorEnMemoria();
   let elPrimero = true;

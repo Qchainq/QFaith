@@ -12,8 +12,7 @@ import {
   leerEliminacionesPedidas,
   recordarEliminacion,
 } from '@shared/services/auth/eliminacionesPedidas';
-import { leerClaveMaestra } from '@shared/services/keys/almacenSeguro';
-import { olvidarDispositivo } from '@shared/services/keys/servicioClaves';
+import { borrarClaveMaestra } from '@shared/services/keys/almacenSeguro';
 
 export interface DependenciasLimpieza {
   /** De estas solicitudes, cuáles se han ejecutado ya. */
@@ -40,10 +39,9 @@ export async function limpiarCuentasEliminadas(
   for (const [usuarioId, solicitudId] of pedidas) {
     if (!completadas.has(solicitudId)) continue;
     try {
-      // Las claves primero: sin ellas, lo que quede ya no lo abre nadie. Y
-      // solo si son suyas, porque el teléfono guarda las de una sola cuenta y
-      // pueden ser ya de otra persona.
-      if ((await leerClaveMaestra(usuarioId)) !== null) await olvidarDispositivo();
+      // Las claves primero: sin ellas, lo que quede ya no lo abre nadie. Solo las suyas, y
+      // sin cerrar las que haya abiertas: puede estar dentro otra persona.
+      await borrarClaveMaestra(usuarioId);
       if ((await leerCuentaLocal())?.usuario.id === usuarioId) await borrarCuentaLocal();
       await dependencias.borrarContenido(usuarioId);
       // Lo último: si algo falla antes, se vuelve a intentar.

@@ -52,7 +52,7 @@ beforeEach(async () => {
   // Las diez y media de la noche del 28 en Bogotá.
   fingirHoy('2026-12-29T03:30:00.000Z');
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   cliente = new QueryClient({
     defaultOptions: { queries: { staleTime: 60_000 }, mutations: { gcTime: 0 } },

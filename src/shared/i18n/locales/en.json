@@ -241,7 +241,9 @@
       "dispositivoRetirado": "Access for this device was removed from another one. If it’s yours, sign in with your password and everything will still be here.",
       "bloqueadaAMitad": "Agenda de Líder locked before it finished. Nothing has changed: you can try again.",
       "puertaNoAbre": "We couldn’t sign you in that way. Try again or use your email.",
-      "contrasenaNoAbre": "That password doesn’t open it. Check it and, if you changed it recently, try the previous one too."
+      "contrasenaNoAbre": "That password doesn’t open it. Check it and, if you changed it recently, try the previous one too.",
+      "contrasenaDeAntes": "That’s your old password. Enter the one you set when you changed it.",
+      "claveNecesaria": "The last step of your password or email change is still missing, and it needs this phone’s key. Connect to the internet and try again in a moment. We haven’t signed you out."
     },
     "archivos": {
       "tipoNoAdmitido": "That kind of file can’t be attached yet.",
@@ -1471,7 +1473,9 @@
       "dispositivos_other": "{{count}} can sync your account",
       "cerrarDetalle": "What you wrote will stay here",
       "cerrarPregunta": "Sign out?",
-      "cerrarQuePasa": "What you wrote stays on this phone, saved and encrypted. To come back in you’ll need your email and your password.",
+      "cerrarQuePasa": "What you wrote stays on this phone, saved and encrypted. To come back, sign in with your email and password, or with Google or Apple if that’s what you use.",
+      "quitarLaClave": "Remove my key from here",
+      "quitarLaClaveAyuda": "Do this if the phone is borrowed. Opening what you wrote here will always need your password: if you forget it, this phone won’t be able to help you.",
       "cerrarSinSubir": "Some of it hasn’t reached the cloud yet: it’s only on this phone, and it will still be here when you come back in.",
       "eliminarDetalle": "Everything of yours is erased"
     },

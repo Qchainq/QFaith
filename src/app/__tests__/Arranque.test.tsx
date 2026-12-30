@@ -642,6 +642,46 @@ describe('con Google o con Apple', () => {
     expect(useEstadoSesion.getState().usuario).toEqual(USUARIO);
   });
 
+  it('con el bloqueo puesto hay que identificarse, y se sigue por donde se iba', async () => {
+    const seguir = jest.fn().mockRejectedValueOnce(new Error('sin red')).mockResolvedValue(LISTO);
+    mockPuerta.entrar.mockResolvedValue({ tipo: 'bloqueada', usuario: USUARIO, seguir });
+    await abrirElAcceso();
+    fireEvent.press(boton(puertas.conGoogle));
+    await waitFor(() => expect(fase()).toBe('bloqueada'));
+    jest
+      .mocked(AutenticacionLocal.authenticateAsync)
+      .mockResolvedValueOnce({ success: false, error: 'user_cancel' });
+
+    const abrirla = async () =>
+      act(async () => void fireEvent.press(screen.getByRole('button', { name: /^Abrir/ })));
+    await abrirla();
+    expect(seguir).not.toHaveBeenCalled();
+    // Si luego no hay red, sigue ahí y se puede repetir.
+    await abrirla();
+    expect(fase()).toBe('bloqueada');
+    await abrirla();
+
+    await waitFor(() => expect(fase()).toBe('lista'));
+    expect(seguir).toHaveBeenCalledTimes(2);
+    expect(mockAcceso.reabrirSesion).not.toHaveBeenCalled();
+  });
+
+  it('si en vez de identificarse sale, no se queda a medias para el siguiente', async () => {
+    const seguir = jest.fn();
+    mockPuerta.entrar.mockResolvedValue({ tipo: 'bloqueada', usuario: USUARIO, seguir });
+    await abrirElAcceso();
+    fireEvent.press(boton(puertas.conGoogle));
+    await waitFor(() => expect(fase()).toBe('bloqueada'));
+    await act(async () => void fireEvent.press(boton(es.perfil.cerrarSesion)));
+    await waitFor(() => expect(fase()).toBe('sinSesion'));
+
+    await act(async () => useEstadoSesion.setState({ fase: 'bloqueada', usuario: USUARIO }));
+    await act(async () => void fireEvent.press(screen.getByRole('button', { name: /^Abrir/ })));
+
+    expect(seguir).not.toHaveBeenCalled();
+    expect(mockAcceso.reabrirSesion).toHaveBeenCalled();
+  });
+
   it('mientras se está en el navegador no se puede hacer otra cosa', async () => {
     let volver: (paso: null) => void = () => undefined;
     mockPuerta.entrar.mockReturnValue(new Promise((resolver) => (volver = resolver)));

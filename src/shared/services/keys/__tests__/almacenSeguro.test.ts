@@ -9,7 +9,9 @@ import {
   conQueSeIdentifica,
   consultarBiometria,
   guardarClaveMaestra,
+  guardarContrasenaEscrita,
   leerClaveMaestra,
+  leerContrasenaEscrita,
   pedirDesbloqueoBiometrico,
 } from '../almacenSeguro';
 
@@ -31,7 +33,7 @@ describe('almacenamiento de la clave maestra', () => {
     await guardarClaveMaestra({ usuarioId: USUARIO, claveMaestraBase64: CLAVE_FICTICIA });
 
     expect(AlmacenSeguro.setItemAsync).toHaveBeenCalledWith(
-      'qfaith.clave_maestra',
+      `qfaith.clave_maestra.${USUARIO}`,
       CLAVE_FICTICIA,
       { keychainAccessible: 'WHEN_UNLOCKED_THIS_DEVICE_ONLY' },
     );
@@ -43,7 +45,7 @@ describe('almacenamiento de la clave maestra', () => {
 
   it('borrarla deja el dispositivo sin clave', async () => {
     await guardarClaveMaestra({ usuarioId: USUARIO, claveMaestraBase64: CLAVE_FICTICIA });
-    await borrarClaveMaestra();
+    await borrarClaveMaestra(USUARIO);
 
     expect(await leerClaveMaestra(USUARIO)).toBeNull();
   });
@@ -68,6 +70,82 @@ describe('almacenamiento de la clave maestra', () => {
       const registro = JSON.stringify((error as { aRegistroSeguro(): unknown }).aRegistroSeguro());
       expect(registro).not.toContain(CLAVE_FICTICIA);
     }
+  });
+});
+
+const guardado = (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen;
+
+describe('cuando en el teléfono entran varias personas', () => {
+  const OTRA = 'otra-persona';
+
+  it('cada una tiene la suya, y borrar una no toca la de la otra', async () => {
+    await guardarClaveMaestra({ usuarioId: USUARIO, claveMaestraBase64: CLAVE_FICTICIA });
+    await guardarClaveMaestra({ usuarioId: OTRA, claveMaestraBase64: 'b3RyYQ==' });
+
+    expect(await leerClaveMaestra(USUARIO)).toBe(CLAVE_FICTICIA);
+    await borrarClaveMaestra(OTRA);
+
+    expect(await leerClaveMaestra(OTRA)).toBeNull();
+    expect(await leerClaveMaestra(USUARIO)).toBe(CLAVE_FICTICIA);
+  });
+
+  describe('y ya usaban la aplicación cuando había una sola para todos', () => {
+    beforeEach(() => {
+      guardado.set('qfaith.clave_maestra', CLAVE_FICTICIA);
+      guardado.set('qfaith.duenio_clave', USUARIO);
+    });
+
+    it('la de antes se sigue leyendo, y solo la lee su dueño', async () => {
+      expect(await leerClaveMaestra(USUARIO)).toBe(CLAVE_FICTICIA);
+      expect(await leerClaveMaestra(OTRA)).toBeNull();
+    });
+
+    it('que entre otra no la borra', async () => {
+      await guardarClaveMaestra({ usuarioId: OTRA, claveMaestraBase64: 'b3RyYQ==' });
+      await borrarClaveMaestra(OTRA);
+
+      expect(await leerClaveMaestra(USUARIO)).toBe(CLAVE_FICTICIA);
+    });
+
+    it('al volver a guardarla pasa a su sitio, sin quedarse nunca sin ninguna', async () => {
+      jest.mocked(AlmacenSeguro.setItemAsync).mockRejectedValueOnce(new Error('sin sitio'));
+      const guardar = () =>
+        guardarClaveMaestra({ usuarioId: USUARIO, claveMaestraBase64: CLAVE_FICTICIA });
+      await expect(guardar()).rejects.toThrow();
+      expect(await leerClaveMaestra(USUARIO)).toBe(CLAVE_FICTICIA);
+
+      await guardar();
+
+      expect(await leerClaveMaestra(USUARIO)).toBe(CLAVE_FICTICIA);
+      expect([...guardado.keys()]).toEqual([`qfaith.clave_maestra.${USUARIO}`]);
+    });
+
+    it('borrarla también borra la de antes: si no, volvería a leerse', async () => {
+      await guardarClaveMaestra({ usuarioId: OTRA, claveMaestraBase64: 'b3RyYQ==' });
+      await borrarClaveMaestra(USUARIO);
+
+      expect(await leerClaveMaestra(USUARIO)).toBeNull();
+      expect([...guardado.keys()]).toEqual([`qfaith.clave_maestra.${OTRA}`]);
+    });
+  });
+});
+
+describe('lo que se apunta de la última vez que se escribió la contraseña', () => {
+  const ESCRITA = { marca: 'marca', sobre: 'nonce' };
+
+  it('es de cada persona, y se va con su clave', async () => {
+    await guardarContrasenaEscrita(USUARIO, ESCRITA);
+
+    expect(await leerContrasenaEscrita(USUARIO)).toEqual(ESCRITA);
+    expect(await leerContrasenaEscrita('otra-persona')).toBeNull();
+    await borrarClaveMaestra(USUARIO);
+    expect(await leerContrasenaEscrita(USUARIO)).toBeNull();
+  });
+
+  it.each(['', 'no es json', '{"marca":3}'])('con «%s» es como si no constara', async (valor) => {
+    guardado.set(`qfaith.contrasena_escrita.${USUARIO}`, valor);
+
+    expect(await leerContrasenaEscrita(USUARIO)).toBeNull();
   });
 });
 

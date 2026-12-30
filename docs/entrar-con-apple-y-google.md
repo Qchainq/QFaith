@@ -13,7 +13,8 @@ No tienes que cambiar nada en el código, y lo de Google no obliga a volver a co
 
 Google o Apple dicen **quién es**. Lo que escribe sigue cerrado con una contraseña que ellos
 no conocen, así que la primera vez se le pide que elija una. Después, en ese teléfono, entra
-sin escribirla. En un teléfono nuevo hay que escribirla una vez.
+sin escribirla. En un teléfono nuevo hay que escribirla una vez, y también en los demás si la
+cambia en uno. Si tiene puesto el bloqueo, al volver a entrar se le pide la huella o el PIN.
 
 Es la misma cuenta: puede entrar unas veces con Google y otras con su correo y su contraseña.
 
@@ -84,6 +85,8 @@ un dominio propio en Supabase, que es de pago.
 | 3 | Escribir algo, cerrar sesión y volver con Google | Entra sin pedir la contraseña, y lo escrito está |
 | 4 | Cerrar sesión y entrar con ese correo y esa contraseña | Es la misma cuenta |
 | 5 | Entrar con Google en otro teléfono | Pide la contraseña. Mal escrita, lo dice; bien, aparece todo |
+| 6 | Cambiar la contraseña en uno y entrar con Google en el otro | El otro pide la nueva |
+| 7 | Con el bloqueo puesto, cerrar sesión y volver con Google | Pide la huella o el PIN antes de abrir nada |
 
 ## 3. Apple
 

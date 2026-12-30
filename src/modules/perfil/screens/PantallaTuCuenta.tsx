@@ -1,17 +1,23 @@
 // Con qué se entra, desde dónde, y cómo se sale. Pantalla pura.
 //
-// Cerrar la sesión pregunta antes: para volver hacen falta el correo y la contraseña, y un
-// toque sin querer dejaría fuera a quien no la tenga a mano.
+// Cerrar la sesión pregunta antes: para volver puede hacer falta la contraseña, y un toque sin
+// querer dejaría fuera a quien no la tenga a mano.
+//
+// La clave se queda en el teléfono, que es lo que salva a quien olvide la contraseña. En uno
+// prestado no debe quedarse, y eso solo lo sabe quien lo tiene en la mano: por eso se pregunta.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { HojaInferior } from '@shared/components/HojaInferior';
+import { Interruptor } from '@shared/components/Interruptor';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
+import { useIntento } from '@shared/errores/fallos';
 
 export type DestinoDeLaCuenta = 'correo' | 'contrasena' | 'dispositivos' | 'eliminar';
 
@@ -22,7 +28,8 @@ export interface PropsPantallaTuCuenta {
   /** Hay algo escrito aquí que no ha llegado a la nube. */
   readonly quedaPorSubir: boolean;
   readonly alAbrir: (destino: DestinoDeLaCuenta) => void;
-  readonly alCerrarSesion: () => void;
+  /** Falla si todavía no se puede quitar la clave. Entonces no se ha cerrado nada. */
+  readonly alCerrarSesion: (quitarLaClave: boolean) => Promise<void>;
   readonly alVolver: () => void;
 }
 
@@ -36,6 +43,8 @@ export function PantallaTuCuenta({
 }: PropsPantallaTuCuenta) {
   const { t } = useTranslation();
   const [cerrando, setCerrando] = useState(false);
+  const [quitarLaClave, setQuitarLaClave] = useState(false);
+  const { error, enMarcha, intentar } = useIntento();
 
   return (
     <PantallaBase
@@ -50,7 +59,18 @@ export function PantallaTuCuenta({
           >
             <Texto>{t('perfil.cuenta.cerrarQuePasa')}</Texto>
             {quedaPorSubir ? <Texto>{t('perfil.cuenta.cerrarSinSubir')}</Texto> : null}
-            <Boton etiqueta={t('perfil.cerrarSesion')} onPress={alCerrarSesion} />
+            <Interruptor
+              etiqueta={t('perfil.cuenta.quitarLaClave')}
+              explicacion={t('perfil.cuenta.quitarLaClaveAyuda')}
+              valor={quitarLaClave}
+              alCambiar={setQuitarLaClave}
+            />
+            {error === null ? null : <Aviso clase="error" texto={t(error)} />}
+            <Boton
+              etiqueta={t('perfil.cerrarSesion')}
+              cargando={enMarcha}
+              onPress={() => void intentar(() => alCerrarSesion(quitarLaClave), 'errores.generico')}
+            />
           </HojaInferior>
         ) : undefined
       }

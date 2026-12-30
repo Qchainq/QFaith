@@ -82,7 +82,7 @@ describe('alta de cuenta', () => {
     await nuevaCuenta();
 
     expect(AlmacenSeguro.setItemAsync).toHaveBeenCalledWith(
-      'qfaith.clave_maestra',
+      `qfaith.clave_maestra.${USUARIO}`,
       expect.any(String),
       expect.objectContaining({ keychainAccessible: expect.any(String) }),
     );
@@ -139,7 +139,7 @@ describe('bloqueo y desbloqueo', () => {
 
   it('cerrar sesión borra la clave del dispositivo', async () => {
     const material = await nuevaCuenta();
-    await olvidarDispositivo();
+    await olvidarDispositivo(USUARIO);
 
     expect(AlmacenSeguro.deleteItemAsync).toHaveBeenCalled();
     expect(await desbloquear(USUARIO, material.sobresClaves)).toBe(false);
@@ -169,7 +169,7 @@ describe('abrir con la contraseña en un dispositivo nuevo', () => {
     await expect(abrir(material, { llave: llaveDePrueba(8) })).resolves.toBe(false);
 
     expect(estaDesbloqueada()).toBe(false);
-    expect(AlmacenSeguro.setItemAsync).toHaveBeenCalledTimes(2); // Las del alta.
+    expect(AlmacenSeguro.setItemAsync).toHaveBeenCalledTimes(1); // La del alta.
   });
 
   it('los sobres de otra cuenta no abren, aunque la contraseña sea la misma', async () => {
@@ -410,8 +410,7 @@ describe('sobres de generaciones anteriores', () => {
     const ajena = await nuevaCuenta('usuario-a');
     bloquear();
     const propia = await nuevaCuenta('usuario-b');
-    bloquear();
-    await olvidarDispositivo();
+    await olvidarDispositivo('usuario-b');
 
     await abrirConContrasena({
       usuarioId: 'usuario-b',

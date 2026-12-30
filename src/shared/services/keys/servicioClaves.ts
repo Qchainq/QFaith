@@ -471,10 +471,10 @@ export function bloquear(): void {
   sesion = null;
 }
 
-/** Borra la clave de este dispositivo. Se usa al cerrar sesión. */
-export async function olvidarDispositivo(): Promise<void> {
+/** Borra de este dispositivo la clave de esta persona. */
+export async function olvidarDispositivo(usuarioId: string): Promise<void> {
   bloquear();
-  await borrarClaveMaestra();
+  await borrarClaveMaestra(usuarioId);
 }
 
 export function estaDesbloqueada(): boolean {

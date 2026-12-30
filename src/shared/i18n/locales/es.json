@@ -241,7 +241,9 @@
       "dispositivoRetirado": "Se ha retirado el acceso a este dispositivo desde otro. Si es tuyo, entra con tu contraseña y todo seguirá aquí.",
       "bloqueadaAMitad": "Agenda de Líder se bloqueó antes de terminar. No ha cambiado nada: puedes intentarlo de nuevo.",
       "puertaNoAbre": "No hemos podido entrar por ahí. Prueba otra vez o entra con tu correo.",
-      "contrasenaNoAbre": "Con esa contraseña no se abre. Revísala y, si la cambiaste hace poco, prueba también con la anterior."
+      "contrasenaNoAbre": "Con esa contraseña no se abre. Revísala y, si la cambiaste hace poco, prueba también con la anterior.",
+      "contrasenaDeAntes": "Esa es la contraseña de antes. Escribe la que pusiste al cambiarla.",
+      "claveNecesaria": "Falta el último paso de tu cambio de contraseña o de correo, y para darlo hace falta la clave de este teléfono. Conéctate a Internet y prueba otra vez dentro de un momento. No hemos cerrado la sesión."
     },
     "archivos": {
       "tipoNoAdmitido": "Ese tipo de archivo todavía no se puede adjuntar.",
@@ -1471,7 +1473,9 @@
       "dispositivos_other": "{{count}} pueden sincronizar tu cuenta",
       "cerrarDetalle": "Lo que escribiste seguirá aquí",
       "cerrarPregunta": "¿Cerrar la sesión?",
-      "cerrarQuePasa": "Lo que escribiste sigue guardado y cifrado en este teléfono. Para volver a entrar harán falta tu correo y tu contraseña.",
+      "cerrarQuePasa": "Lo que escribiste sigue guardado y cifrado en este teléfono. Para volver, entra con tu correo y tu contraseña, o con Google o Apple si es lo que usas.",
+      "quitarLaClave": "Quitar mi clave de aquí",
+      "quitarLaClaveAyuda": "Hazlo si el teléfono es prestado. Para abrir aquí lo que escribiste hará falta siempre tu contraseña: si la olvidas, este teléfono no podrá ayudarte.",
       "cerrarSinSubir": "Una parte todavía no ha subido a la nube: solo está en este teléfono, y aquí seguirá cuando vuelvas a entrar.",
       "eliminarDetalle": "Se borra todo lo tuyo"
     },

@@ -58,7 +58,7 @@ beforeEach(async () => {
   iglesia = crearIglesiaEnMemoria();
   mockPerfil.nombre = 'Marta';
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(MARTA);
   await inicializarCuenta({ usuarioId: MARTA, llave: llaveDePrueba() });
   useEstadoSesion
     .getState()

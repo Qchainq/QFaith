@@ -51,7 +51,7 @@ const proveedorFalso = (respuesta = 'El Salmo 23 habla de eso.'): ProveedorIa =>
 beforeEach(async () => {
   recibido = [];
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
 
   const almacen = crearAlmacenEnMemoria();

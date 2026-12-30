@@ -76,7 +76,7 @@ const abrirSesion = (): void =>
 
 beforeEach(async () => {
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   ({ sobresClaves } = await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() }));
   abrirSesion();
   oyentes.clear();

@@ -30,7 +30,7 @@ const escrito = (titulo: string): ContenidoBorrador<{ titulo: string }> => ({
 let almacen: AlmacenLocal;
 beforeEach(async () => {
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   almacen = crearAlmacenEnMemoria();
 });

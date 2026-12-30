@@ -33,7 +33,7 @@ let pintados: string[];
 
 beforeEach(async () => {
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   sincronizacion = crearSincronizacionDePrueba({
     usuarioId: USUARIO,

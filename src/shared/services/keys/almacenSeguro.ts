@@ -6,15 +6,24 @@
 // no está cifrado y es legible en un dispositivo comprometido.
 import * as AutenticacionLocal from 'expo-local-authentication';
 import * as AlmacenSeguro from 'expo-secure-store';
+import { z } from 'zod';
 
 import { ErrorApp } from '@shared/errores/erroresApp';
 
-const CLAVE_MAESTRA = 'qfaith.clave_maestra';
-// Junto a la clave se guarda de quién es. Un dispositivo solo aloja la clave
-// de una cuenta a la vez, y sin este dato no habría forma de saber si la que
-// hay dentro corresponde a quien acaba de entrar: se abriría la sesión con el
-// material de la persona anterior.
-const DUENIO_CLAVE = 'qfaith.duenio_clave';
+/**
+ * Una entrada por persona: en una tableta de casa entran varias.
+ *
+ * Antes había una sola para todo el teléfono, y al entrar la segunda desaparecía la clave de
+ * la primera. Quien contaba con «Olvidé mi contraseña» en ese teléfono lo perdía todo sin que
+ * nadie se lo dijera.
+ */
+const claveDe = (usuarioId: string): string => `qfaith.clave_maestra.${usuarioId}`;
+const escritaDe = (usuarioId: string): string => `qfaith.contrasena_escrita.${usuarioId}`;
+
+// La de antes, con de quién es al lado. Se sigue leyendo: en los teléfonos que ya usaban la
+// aplicación, la clave está ahí.
+const UNA_PARA_TODOS = 'qfaith.clave_maestra';
+const DE_QUIEN_ES = 'qfaith.duenio_clave';
 
 /**
  * Opciones de almacenamiento.
@@ -99,9 +108,11 @@ export async function guardarClaveMaestra(parametros: {
   readonly usuarioId: string;
   readonly claveMaestraBase64: string;
 }): Promise<void> {
+  const { usuarioId, claveMaestraBase64 } = parametros;
   try {
-    await AlmacenSeguro.setItemAsync(CLAVE_MAESTRA, parametros.claveMaestraBase64, OPCIONES);
-    await AlmacenSeguro.setItemAsync(DUENIO_CLAVE, parametros.usuarioId, OPCIONES);
+    await AlmacenSeguro.setItemAsync(claveDe(usuarioId), claveMaestraBase64, OPCIONES);
+    // Después, y no antes: si se corta aquí hay dos copias, y nunca ninguna.
+    await borrarLaDeAntes(usuarioId);
   } catch (causa) {
     throw new ErrorApp(
       {
@@ -116,22 +127,75 @@ export async function guardarClaveMaestra(parametros: {
 }
 
 /**
- * Devuelve la clave maestra **solo si es de este usuario**.
+ * Devuelve la clave maestra **de este usuario**, o null.
  *
- * Si el dispositivo guarda la clave de otra cuenta, devuelve null: quien
- * acaba de entrar abrirá la suya con su contraseña. Devolverla igualmente
- * cifraría su contenido con el material de otra persona, y ese contenido
- * sería ilegible en cualquier otro dispositivo.
+ * Con la de otra cuenta en el teléfono es como si no hubiera ninguna: quien acaba de entrar
+ * abrirá la suya con su contraseña. Devolverla igualmente cifraría su contenido con el
+ * material de otra persona, y sería ilegible en cualquier otro dispositivo.
  */
 export async function leerClaveMaestra(usuarioId: string): Promise<string | null> {
-  const duenio = await AlmacenSeguro.getItemAsync(DUENIO_CLAVE, OPCIONES);
-  if (duenio !== usuarioId) {
-    return null;
-  }
-  return AlmacenSeguro.getItemAsync(CLAVE_MAESTRA, OPCIONES);
+  const suya = await AlmacenSeguro.getItemAsync(claveDe(usuarioId), OPCIONES);
+  if (suya !== null) return suya;
+  return (await laDeAntesEsDe(usuarioId))
+    ? AlmacenSeguro.getItemAsync(UNA_PARA_TODOS, OPCIONES)
+    : null;
 }
 
-export async function borrarClaveMaestra(): Promise<void> {
-  await AlmacenSeguro.deleteItemAsync(CLAVE_MAESTRA, OPCIONES);
-  await AlmacenSeguro.deleteItemAsync(DUENIO_CLAVE, OPCIONES);
+const laDeAntesEsDe = async (usuarioId: string): Promise<boolean> =>
+  (await AlmacenSeguro.getItemAsync(DE_QUIEN_ES, OPCIONES)) === usuarioId;
+
+async function borrarLaDeAntes(usuarioId: string): Promise<void> {
+  if (!(await laDeAntesEsDe(usuarioId))) return;
+  await AlmacenSeguro.deleteItemAsync(UNA_PARA_TODOS, OPCIONES);
+  await AlmacenSeguro.deleteItemAsync(DE_QUIEN_ES, OPCIONES);
+}
+
+/** Borra la de esta persona. La de las demás no se toca. */
+export async function borrarClaveMaestra(usuarioId: string): Promise<void> {
+  await AlmacenSeguro.deleteItemAsync(claveDe(usuarioId), OPCIONES);
+  await borrarLaDeAntes(usuarioId);
+  await olvidarContrasenaEscrita(usuarioId);
+}
+
+/**
+ * Cómo estaba la cuenta la última vez que su contraseña se escribió en este teléfono.
+ *
+ * No es la contraseña ni nada que salga de ella: son dos señas que ya tiene el servidor. Si
+ * alguna es otra, la contraseña se ha cambiado desde entonces, y tener la clave no basta para
+ * entrar sin escribirla (ver `entrarPorPuerta.ts`).
+ *
+ * Va con la clave y no con la cuenta porque tiene que sobrevivir a cerrar la sesión.
+ */
+export interface ContrasenaEscrita {
+  /** La que Supabase guarda junto a la contraseña. `null` si nunca se ha cambiado. */
+  readonly marca: string | null;
+  /** El nonce del sobre que esa contraseña abre. */
+  readonly sobre: string;
+}
+
+const esquemaEscrita = z.object({ marca: z.string().nullable(), sobre: z.string() });
+
+export async function guardarContrasenaEscrita(
+  usuarioId: string,
+  { marca, sobre }: ContrasenaEscrita,
+): Promise<void> {
+  await AlmacenSeguro.setItemAsync(
+    escritaDe(usuarioId),
+    JSON.stringify({ marca, sobre }),
+    OPCIONES,
+  );
+}
+
+/** `null` si no consta. Ante la duda también: entonces se pide la contraseña. */
+export async function leerContrasenaEscrita(usuarioId: string): Promise<ContrasenaEscrita | null> {
+  try {
+    const guardada = await AlmacenSeguro.getItemAsync(escritaDe(usuarioId), OPCIONES);
+    return guardada === null ? null : esquemaEscrita.parse(JSON.parse(guardada));
+  } catch {
+    return null;
+  }
+}
+
+export async function olvidarContrasenaEscrita(usuarioId: string): Promise<void> {
+  await AlmacenSeguro.deleteItemAsync(escritaDe(usuarioId), OPCIONES);
 }

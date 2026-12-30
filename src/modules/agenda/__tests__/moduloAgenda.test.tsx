@@ -64,7 +64,7 @@ beforeEach(async () => {
   mockAjustes = AJUSTES_POR_DEFECTO;
   telefono = puertoDePrueba('concedido');
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   useEstadoSesion
     .getState()

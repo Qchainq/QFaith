@@ -32,7 +32,12 @@ import { cambiarContrasena as cambiarEnElServidor } from '@shared/services/auth/
 import { subirSobreRecuperacion } from '@shared/services/supabase/repositorioClaves';
 import type { UsuarioSesion } from '@shared/state/estadoSesion';
 
-import { clienteDe, errorAcceso, type DependenciasAcceso } from './accesoACuenta';
+import {
+  apuntarQueSeEscribio,
+  clienteDe,
+  errorAcceso,
+  type DependenciasAcceso,
+} from './accesoACuenta';
 import { prepararRelevo } from './relevoDeLlaves';
 import { enTurnoDeCuenta } from './turnoDeCuenta';
 
@@ -102,5 +107,6 @@ async function cambiar(
   }
   // Si no se pudiera quitar no pasa nada: `confirmarCuenta` verá que ya está.
   await guardarSobrePorSubir(usuario.id, null).catch(() => undefined);
+  await apuntarQueSeEscribio(usuario.id, sobreRecuperacion, sobreRecuperacion.nonceBase64);
   return 'hecho';
 }

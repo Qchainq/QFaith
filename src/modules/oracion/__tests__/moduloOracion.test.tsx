@@ -62,7 +62,7 @@ beforeEach(async () => {
   // Sábado, la una de la tarde en Bogotá.
   fingirHoy('2026-09-05T18:00:00.000Z');
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
 
   mockPerfil.ajustes = AJUSTES;

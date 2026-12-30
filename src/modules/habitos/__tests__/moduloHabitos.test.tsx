@@ -52,7 +52,7 @@ let avisos: ReturnType<typeof puertoDePrueba>;
 
 beforeEach(async () => {
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   mockPerfil.ajustes = AJUSTES_POR_DEFECTO;
   avisos = puertoDePrueba('sinDecidir');

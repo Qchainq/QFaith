@@ -125,7 +125,7 @@ async function montar(parametros: {
 beforeEach(async () => {
   (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen.clear();
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   useEstadoSesion
     .getState()

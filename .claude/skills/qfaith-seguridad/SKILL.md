@@ -122,6 +122,18 @@ añadas una puerta trasera para "ayudarle".
 - **Google y Apple solo dicen quién es** (`entrarPorPuerta.ts`). Lo escrito lo abre la
   contraseña, que se elige la primera vez y se pide en un teléfono nuevo o retirado. Nada
   de lo que den ellos puede servir para abrir: podrían abrirlo ellos.
+- **Tener la clave en el teléfono no basta para entrar.** El almacén guarda dos señas de la
+  última vez que la contraseña se escribió en él (`guardarContrasenaEscrita`: la marca del
+  servidor y el nonce del sobre). Si alguna ha cambiado, se pide. Se apuntan **solo** con la
+  contraseña comprobada por el servidor y el sobre cerrado con ella ya subido.
+- **Nada que abra la clave guardada se salta el bloqueo** (`porElBloqueo`): ni Google, ni
+  volver después de «Olvidé mi contraseña». Se identifica antes de volver a cerrar el sobre;
+  al revés, bastaría para abrirlo todo desde otro teléfono.
+- La clave del almacén es **una por persona** (`qfaith.clave_maestra.<id>`). La de antes, una
+  para todo el teléfono, se sigue leyendo si es suya: no quites esa lectura.
+- Quien puede escribir en la base de datos puede cambiar el sobre de recuperación. No abre
+  nada con eso, pero deja a un teléfono nuevo sin poder abrir hasta que entre uno que tenga
+  la clave. Es un límite conocido.
 - Google va por el navegador del sistema con **PKCE propio** (`puertas.ts`), y no con el del
   SDK: sin WebCrypto manda el verificador a la vista. El código que vuelve solo sirve con el
   verificador guardado, una vez y durante diez minutos. Lo que no se pidió se ignora, y una

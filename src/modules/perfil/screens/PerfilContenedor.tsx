@@ -52,14 +52,18 @@ import { PantallaDispositivos } from './PantallaDispositivos';
 import { PantallaEditarPerfil } from './PantallaEditarPerfil';
 import { PantallaEliminarCuenta } from './PantallaEliminarCuenta';
 import { PantallaPerfil, type DestinoDelPerfil } from './PantallaPerfil';
-import { PantallaTuCuenta, type DestinoDeLaCuenta } from './PantallaTuCuenta';
+import {
+  PantallaTuCuenta,
+  type DestinoDeLaCuenta,
+  type PropsPantallaTuCuenta,
+} from './PantallaTuCuenta';
 
 type Vista = DestinoDelPerfil | DestinoDeLaCuenta | DestinoDeConfiguracion;
 
 export interface PropsPerfilContenedor {
   /** Inyectable para las pruebas: evita depender de la red. */
   readonly repositorio?: RepositorioPerfil;
-  readonly alCerrarSesion?: () => void;
+  readonly alCerrarSesion?: PropsPantallaTuCuenta['alCerrarSesion'];
   /** Cambiarla toca la sesión y las claves, que son del arranque. */
   readonly alCambiarContrasena: PropsPantallaCambiarContrasena['alCambiar'];
   readonly cambioDeCorreo: AccionesDelCambioDeCorreo;
@@ -182,7 +186,7 @@ export function PerfilContenedor({
           dispositivos={dispositivos.data?.filter(({ estado }) => estado === 'active').length}
           quedaPorSubir={porSubir || perfil.sinEnviar}
           alAbrir={abrir}
-          alCerrarSesion={() => alCerrarSesion?.()}
+          alCerrarSesion={async (quitarLaClave) => alCerrarSesion?.(quitarLaClave)}
           alVolver={volver}
         />
       );

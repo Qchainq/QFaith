@@ -105,9 +105,11 @@ Google y Apple dicen quién es la persona. No abren nada: una cuenta es siempre 
 una contraseña, y ellos son otra puerta a la misma.
 
 La primera vez se elige la contraseña con la que se cierra lo que se escriba. En un
-dispositivo que ya tiene la clave se entra sin escribirla. En uno nuevo, o si se le retiró el
-acceso, se escribe y se comprueba en el propio dispositivo: al servidor no le llega nada de
-ella.
+dispositivo que ya tiene la clave se entra sin escribirla, pasando por el bloqueo si está
+puesto. Hay que escribirla en uno nuevo, si se le retiró el acceso, o si la contraseña o el
+correo han cambiado desde la última vez que se escribió en él: quien los cambia espera que
+los demás dispositivos se queden fuera. Entonces se entra igual que con el correo, y al
+servidor le llega el mismo secreto de siempre, nunca la contraseña.
 
 Solo se ofrecen si el proyecto comprueba los correos. Si no, alguien podría crear antes una
 cuenta con el correo de otra persona y quedarse dentro de la suya.
@@ -116,6 +118,14 @@ cuenta con el correo de otra persona y quedarse dentro de la suya.
 
 Cada dispositivo tendrá su propia sesión. El usuario podrá cerrar sesión,
 eliminar dispositivos y revocar accesos.
+
+En un mismo dispositivo pueden entrar varias personas, y cada una tiene en él su clave. Al
+cerrar sesión la clave se queda, que es lo que permite recuperar lo escrito a quien olvide la
+contraseña; en un dispositivo prestado se puede pedir que se quite.
+
+**El bloqueo no se puede rodear cerrando la sesión.** Si lo que abre el contenido al volver a
+entrar es la clave del dispositivo y no la contraseña, hay que identificarse antes, y hasta
+entonces no se cambia nada en el servidor.
 
 ## Comunicaciones
 

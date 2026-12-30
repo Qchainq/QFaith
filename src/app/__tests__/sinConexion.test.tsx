@@ -24,6 +24,7 @@ import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia'
 import { DOMINIOS_CIFRADO } from '@shared/services/crypto/tipos';
 import {
   bloquear,
+  cerrarConContrasena,
   claveDeDominio,
   clavesDerivadas,
   inicializarCuenta,
@@ -38,6 +39,7 @@ import { crearClienteRest } from '@shared/services/supabase/rest';
 import { useEstadoApariencia } from '@shared/state/estadoApariencia';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
+import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar, usarIdioma } from '@shared/testing/renderizar';
 
 import { Arranque } from '../Arranque';
@@ -1215,7 +1217,7 @@ describe('una cuenta con la eliminación pedida', () => {
     await pedirla();
     primera.cerrar();
     expect(registrosEnElTelefono()).toBe(1);
-    expect(claves.has('qfaith.clave_maestra')).toBe(true);
+    expect(claves.has(`qfaith.clave_maestra.${mockUsuario.id}`)).toBe(true);
     expect([...claves.keys()].join()).toMatch(/\.perfil\..*\.ajustes\.|\.ajustes\..*\.perfil\./);
 
     Object.assign(mockServidor, { eliminacion: 'ejecutada', sesion: 'cerrada' });
@@ -1225,7 +1227,7 @@ describe('una cuenta con la eliminación pedida', () => {
     // Entrar con esa cuenta ya no lleva a ningún sitio: se ofrece crear otra.
     expect(screen.getByRole('button', { name: es.autenticacion.crearCuenta })).toBeTruthy();
     expect(registrosEnElTelefono()).toBe(0);
-    expect(claves.has('qfaith.clave_maestra')).toBe(false);
+    expect(claves.has(`qfaith.clave_maestra.${mockUsuario.id}`)).toBe(false);
     expect(
       [...claves.keys()].filter((clave) =>
         /cuenta_local|eliminaciones|\.perfil\.|\.ajustes\./.test(clave),
@@ -1264,7 +1266,7 @@ describe('una cuenta con la eliminación pedida', () => {
     // La pregunta al servidor va detrás; hay que dejarla terminar.
     await unRato();
     expect(registrosEnElTelefono()).toBe(1);
-    expect(claves.has('qfaith.clave_maestra')).toBe(true);
+    expect(claves.has(`qfaith.clave_maestra.${mockUsuario.id}`)).toBe(true);
   });
 
   it('se entera también si se pidió desde otro dispositivo', async () => {
@@ -1303,7 +1305,7 @@ describe('una cuenta con la eliminación pedida', () => {
     abrirDesdeCero();
 
     await waitFor(() => expect(registrosEnElTelefono()).toBe(0));
-    await waitFor(() => expect(claves.has('qfaith.clave_maestra')).toBe(false));
+    await waitFor(() => expect(claves.has(`qfaith.clave_maestra.${mockUsuario.id}`)).toBe(false));
   });
 });
 
@@ -1347,6 +1349,54 @@ it('al cerrar sesión se dice lo que falta por subir, y sube antes de salir', as
 
   await waitFor(() => expect(mockServidor.guardada).toBe(false));
   expect(mockServidor.diario).toHaveLength(1);
+});
+
+describe('no dejar la clave en un teléfono prestado', () => {
+  const laClave = () =>
+    (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen.has(
+      `qfaith.clave_maestra.${mockUsuario.id}`,
+    );
+  async function cerrarSinDejarla(): Promise<void> {
+    await abrirPerfil();
+    await pulsar(perfil.cuenta.titulo);
+    await pulsar(perfil.cerrarSesion);
+    const quitar = await screen.findByRole('switch', { name: perfil.cuenta.quitarLaClave });
+    fireEvent(quitar, 'valueChange', true);
+    await pulsar(perfil.cerrarSesion);
+  }
+
+  it('sube lo que falta, y después ya no hay con qué abrir lo que hay en él', async () => {
+    abrirDesdeCero();
+    await enInicio();
+    await escribirEnElDiario('Lo mío');
+    expect(laClave()).toBe(true);
+
+    await cerrarSinDejarla();
+
+    await waitFor(() => expect(mockServidor.guardada).toBe(false));
+    expect(mockServidor.diario).toHaveLength(1);
+    expect(laClave()).toBe(false);
+  });
+
+  it('si aún hace falta para terminar un cambio de contraseña, se dice y no se cierra', async () => {
+    // Se cambió, y se fue la cobertura antes de subir el sobre.
+    mockServidor.red = false;
+    abrirDesdeCero();
+    await enInicio();
+    const cuenta = await leerCuentaLocal();
+    if (cuenta === null) throw new Error('no hay cuenta');
+    const conLaNueva = cerrarConContrasena(llaveDePrueba());
+    await guardarCuentaLocal({
+      ...cuenta,
+      sobrePorSubir: { ...conLaNueva, enLugarDe: 'otro', siSeCambio: false },
+    });
+
+    await cerrarSinDejarla();
+
+    expect(await screen.findByText(es.errores.cuenta.claveNecesaria)).toBeTruthy();
+    expect(laClave()).toBe(true);
+    expect(useEstadoSesion.getState().fase).toBe('lista');
+  });
 });
 
 describe('entrar con la contraseña', () => {

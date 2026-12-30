@@ -154,7 +154,7 @@ describe('al abrir la aplicación', () => {
 
   it('si la clave ya no está en el teléfono, pide la contraseña y no encierra a nadie', async () => {
     (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen.delete(
-      'qfaith.clave_maestra',
+      `qfaith.clave_maestra.${mockUsuario.id}`,
     );
     renderizar(<Arranque />);
     await screen.findByText(seguridad.bloqueado);
@@ -257,7 +257,7 @@ describe('tras un rato fuera', () => {
 
     await salirYVolver(61);
     (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen.delete(
-      'qfaith.clave_maestra',
+      `qfaith.clave_maestra.${mockUsuario.id}`,
     );
     await desbloquear();
 

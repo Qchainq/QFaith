@@ -15,6 +15,7 @@ import {
 } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { Texto } from '@shared/components/Texto';
 import { configuracion } from '@shared/constants/configuracion';
+import { ErrorApp } from '@shared/errores/erroresApp';
 import es from '@shared/i18n/locales/es.json';
 import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
@@ -186,7 +187,10 @@ const conLoDemas = (nodo: ReactNode) => (
   </ProveedorSincronizacion>
 );
 
-const montar = (alCerrarSesion?: () => void, repo: RepositorioPerfil = repositorio()) =>
+const montar = (
+  alCerrarSesion?: (quitarLaClave: boolean) => Promise<void>,
+  repo: RepositorioPerfil = repositorio(),
+) =>
   renderizar(
     conLoDemas(
       <PerfilContenedor
@@ -273,7 +277,7 @@ describe('portada', () => {
   });
 
   it('antes de cerrar la sesión dice qué pasa con lo escrito, y se puede uno arrepentir', async () => {
-    const cerrar = jest.fn();
+    const cerrar = jest.fn(async () => undefined);
     montar(cerrar);
     await ir('Tu cuenta', 'Cerrar sesión');
     expect(await screen.findByText(/sigue guardado y cifrado en este teléfono/)).toBeTruthy();
@@ -285,7 +289,31 @@ describe('portada', () => {
     const [, siCerrar] = [...(await screen.findAllByRole('button', { name: 'Cerrar sesión' }))];
     await act(async () => void fireEvent.press(siCerrar!));
     // La pantalla no descarta claves por su cuenta: eso vive en el arranque.
-    expect(cerrar).toHaveBeenCalledTimes(1);
+    expect(cerrar.mock.calls).toEqual([[false]]);
+  });
+
+  it('en un teléfono prestado se puede no dejar la clave; si aún hace falta, se dice', async () => {
+    const cerrar = jest.fn<Promise<void>, [boolean]>().mockRejectedValueOnce(
+      new ErrorApp({
+        codigo: 'CLAVE_NECESARIA',
+        categoria: 'autenticacion',
+        claveMensaje: 'errores.cuenta.claveNecesaria',
+        puedeReintentarse: false,
+      }),
+    );
+    montar(cerrar);
+    await ir('Tu cuenta', 'Cerrar sesión');
+    await cambiar('Quitar mi clave de aquí', true);
+    const cerrarla = async () => {
+      const botones = await screen.findAllByRole('button', { name: 'Cerrar sesión' });
+      await act(async () => void fireEvent.press(botones.at(-1)!));
+    };
+
+    await cerrarla();
+    expect(await screen.findByText(/No hemos cerrado la sesión/)).toBeTruthy();
+    await cerrarla();
+    expect(screen.queryByText(/No hemos cerrado la sesión/)).toBeNull();
+    expect(cerrar.mock.calls).toEqual([[true], [true]]);
   });
 });
 

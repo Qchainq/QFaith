@@ -185,7 +185,13 @@ function direccionDeGoogle(verificador: string): string {
   return `${configuracion.supabase.url}/auth/v1/authorize?${parametros.toString()}`;
 }
 
-/** Se ha vuelto sin llegar a entrar: no es un error, y no se dice nada. */
+/**
+ * Se ha vuelto sin llegar a entrar: no es un error, y no se dice nada.
+ *
+ * Supabase usa el mismo cuando es él quien no deja entrar —una cuenta suspendida, un correo
+ * que Google no ha comprobado—, y entonces pone además su propio código. Eso sí se dice: si
+ * no, la pantalla se quedaría igual una vez tras otra.
+ */
 const CANCELADO = 'access_denied';
 
 /**
@@ -198,8 +204,9 @@ function codigoDe(direccion: string): string | null {
   if (donde?.replace(/\/$/, '') !== VUELTA) return null;
   const parametros = new URLSearchParams(resto.join('&'));
   const error = parametros.get('error');
+  const loHaDejado = error === CANCELADO && !parametros.has('error_code');
   // El motivo no se propaga: lo escribe quien está al otro lado, y puede llevar el correo.
-  if (error !== null && error !== CANCELADO) throw noSePudo('GOOGLE_NO_ENTRA');
+  if (error !== null && !loHaDejado) throw noSePudo('GOOGLE_NO_ENTRA');
   return error === null ? parametros.get('code') : null;
 }
 

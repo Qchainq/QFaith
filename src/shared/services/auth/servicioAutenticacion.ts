@@ -9,6 +9,8 @@
 import { z } from 'zod';
 
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { generarBytesAleatorios } from '@shared/services/crypto/aleatoriedad';
+import { aBase64 } from '@shared/services/crypto/codificacion';
 import type { SecretoDeAcceso } from '@shared/services/crypto/contrasena';
 import type { UsuarioSesion } from '@shared/state/estadoSesion';
 
@@ -373,7 +375,12 @@ export async function canjearCodigoDeRecuperacion(parametros: {
 
   return {
     async cambiarContrasena(nueva) {
-      const { error: alCambiar } = await auth.updateUser({ password: nueva });
+      const { error: alCambiar } = await auth.updateUser({
+        password: nueva,
+        // Todavía no hay sobre que vaya con ella. Es para que los teléfonos en los que se
+        // escribió la de antes sepan que ya no es esa.
+        data: { [MARCA]: aBase64(generarBytesAleatorios(24)) },
+      });
       // Si ya es esa, no hay nada que cambiar. Puede ser la de siempre, o que
       // el intento anterior llegara y su respuesta se perdiera por el camino.
       if (alCambiar !== null && alCambiar.code !== 'same_password') {

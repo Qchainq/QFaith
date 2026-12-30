@@ -72,7 +72,7 @@ beforeEach(async () => {
     .getState()
     .abrirSesion({ id: 'usuario-1', correo: 'ana@ejemplo.invalid' }, 'dispositivo-1');
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo('usuario-1');
   await inicializarCuenta({ usuarioId: 'usuario-1', llave: llaveDePrueba() });
   sincronizacion = crearSincronizacionDePrueba({
     usuarioId: 'usuario-1',

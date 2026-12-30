@@ -5,6 +5,7 @@
 // funciones. Lo que importa es otra cosa: que lo escrito se siga leyendo, en
 // este teléfono y en los demás, después de cambiar la contraseña, de perder la
 // conexión a mitad o de empezar de nuevo.
+import * as AutenticacionLocal from 'expo-local-authentication';
 import * as AlmacenSeguro from 'expo-secure-store';
 
 import {
@@ -36,7 +37,9 @@ import {
   reabrirSesion,
   reanudarSesion,
   salir,
+  type Bloqueada,
   type ContrasenaAnterior,
+  type DependenciasSalida,
   type SiguientePaso,
 } from '../accesoACuenta';
 import { cambiarContrasena as cambiarDesdeDentro } from '../cambiarContrasena';
@@ -232,7 +235,11 @@ jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
 const mockIdentificarse = async (que: string) => {
   mockServidor.recibido.push({ que, datos: null });
   const quien = mockServidor.quienDicen;
-  if (quien !== null) mockServidor.sesion = quien;
+  if (quien !== null) {
+    mockServidor.sesion = quien;
+    // Una cuenta que nace por ahí tiene el correo que ellos dicen.
+    if (mockServidor.correo === '') mockServidor.correo = quien.correo;
+  }
   return quien;
 };
 jest.mock('@shared/services/auth/puertas', () => ({
@@ -358,6 +365,7 @@ async function cambiarContrasena(contrasena: string): Promise<void> {
   servidor.secreto = (
     await derivarDeContrasena({ correo: USUARIO.correo, contrasena })
   ).secretoDeAcceso;
+  servidor.marca = `la de ${contrasena}`;
   servidor.sesion = null;
   for (const telefono of Object.values(telefonos)) telefono.sesion = null;
 }
@@ -413,7 +421,7 @@ describe('crear cuenta', () => {
 
     expect(seLee(escribir('hola'))).toBe(true);
     // El sobre de recuperación, el último: es lo que dice que la cuenta está.
-    expect(loQueRecibio()).toEqual(['registrar', 'dispositivo', 'sobres', 'recuperacion']);
+    expect(loQueRecibio()).toEqual(['registrar', 'dispositivo', 'sobres', 'recuperacion', 'marca']);
   });
 
   it('al servidor nunca le llega la contraseña', async () => {
@@ -750,8 +758,8 @@ describe('cambiar la contraseña estando dentro', () => {
     await reanudarSesion();
     servidor.recibido = [];
     await expect(confirmar()).resolves.toBe('alDia');
-    // Ya se sabía que la contraseña estaba cambiada.
-    expect(loQueRecibio()).not.toContain('marca');
+    // No se pregunta antes de subirlo: ya se sabía que la contraseña estaba cambiada.
+    expect(loQueRecibio()).toEqual(['descargar', 'recuperacion', 'marca', 'dispositivo']);
     expect(await porSubir()).toBeNull();
     await expect(enUnoNuevo(NUEVA)).resolves.toBe('listo');
   });
@@ -981,7 +989,7 @@ describe('cambiar el correo estando dentro', () => {
     servidor.recibido = [];
     await ponerseAlDia();
 
-    expect(loQueRecibio()).toEqual(['descargar', 'recuperacion', 'dispositivo']);
+    expect(loQueRecibio()).toEqual(['descargar', 'recuperacion', 'marca', 'dispositivo']);
     expect(servidor.marca).toBe(servidor.recuperacion?.nonceBase64);
   });
 
@@ -1290,7 +1298,7 @@ describe('teléfono al que se le retira el acceso', () => {
   /** Lo que hace la aplicación cuando se le dice que está retirado. */
   async function echar(): Promise<void> {
     await expect(confirmar()).resolves.toBe('retirada');
-    await olvidarEsteDispositivo();
+    await olvidarEsteDispositivo(USUARIO.id);
   }
 
   it('se entera al anunciarse', async () => {
@@ -1516,7 +1524,7 @@ describe('al abrir la aplicación', () => {
   it('una copia que no abre no deja a nadie atascado', async () => {
     await crear();
     await cerrarYAbrir();
-    almacen.delete('qfaith.clave_maestra');
+    almacen.delete(`qfaith.clave_maestra.${USUARIO.id}`);
 
     await expect(reanudarSesion()).resolves.toMatchObject({ tipo: 'volverAEntrar' });
     await expect(entrar()).resolves.toEqual(LISTO);
@@ -1710,15 +1718,15 @@ describe('salida', () => {
   });
 
   it('olvidar el dispositivo sí la borra', async () => {
-    await olvidarEsteDispositivo();
+    await olvidarEsteDispositivo(USUARIO.id);
 
-    expect(almacen.has('qfaith.clave_maestra')).toBe(false);
+    expect(almacen.has(`qfaith.clave_maestra.${USUARIO.id}`)).toBe(false);
     expect(servidor.sesion).toBeNull();
   });
 
   it.each([
     ['salir', () => salir()],
-    ['olvidar el dispositivo', () => olvidarEsteDispositivo()],
+    ['olvidar el dispositivo', () => olvidarEsteDispositivo(USUARIO.id)],
   ])('%s borra la copia aunque el servidor falle', async (_caso, accion) => {
     servidor.fallos = { cerrarSesion: 'falla' };
 
@@ -1730,7 +1738,10 @@ describe('salida', () => {
 
   it.each([
     ['salir', salir],
-    ['olvidar el dispositivo', olvidarEsteDispositivo],
+    [
+      'olvidar el dispositivo',
+      (salida: DependenciasSalida) => olvidarEsteDispositivo(USUARIO.id, salida),
+    ],
   ])('%s retira los avisos programados', async (_caso, accion) => {
     // No es limpieza, es privacidad: «tu momento de oración» a las diez
     // seguiría apareciendo en la pantalla bloqueada de un teléfono compartido.
@@ -1765,6 +1776,109 @@ describe('salida', () => {
     await expect(salir({ notificaciones: { olvidarTodo } })).resolves.toBeUndefined();
     expect(servidor.sesion).toBeNull();
     expect(estaDesbloqueada()).toBe(false);
+  });
+});
+
+describe('el bloqueo, al entrar sin que la contraseña abra nada', () => {
+  // En la pantalla de bloqueo se puede cerrar la sesión. Con el teléfono de otra persona en la
+  // mano, eso no puede ser más fácil que identificarse.
+  let nota: Escrito;
+  const ponerBloqueo = () =>
+    guardarAjustesBloqueo(USUARIO.id, { pedirAlAbrir: true, segundosDeEspera: 60 });
+  const conGoogle = () => entrarPorPuerta(DEPENDENCIAS, 'google');
+  function bloqueadaAMedias(paso: SiguientePaso | null): Required<Bloqueada> {
+    if (paso?.tipo !== 'bloqueada' || paso.seguir === undefined) {
+      throw new Error(`no se detiene: ${paso?.tipo}`);
+    }
+    expect(paso.usuario).toEqual(USUARIO);
+    expect(estaDesbloqueada()).toBe(false);
+    return { ...paso, seguir: paso.seguir };
+  }
+  beforeEach(async () => {
+    await crear();
+    nota = escribir('lo más privado');
+    await ponerBloqueo();
+    await salir();
+  });
+
+  it('con Google se detiene, y al identificarse se entra', async () => {
+    const { seguir } = bloqueadaAMedias(await conGoogle());
+    // Cerrar la aplicación tampoco lo salta: no se ha apuntado que haya nadie dentro.
+    await cerrarYAbrir();
+    await ponerBloqueo();
+    await expect(reanudarSesion()).resolves.toMatchObject({ tipo: 'volverAEntrar' });
+
+    await expect(seguir()).resolves.toEqual(LISTO);
+    expect(seLee(nota)).toBe(true);
+  });
+
+  it('con «Olvidé mi contraseña» también, y sin haber cambiado nada en el servidor', async () => {
+    // El código llega a un correo que está abierto en ese mismo teléfono.
+    await cambiarContrasena(NUEVA);
+    const { recuperacion } = servidor;
+
+    const { seguir } = bloqueadaAMedias(await entrar(NUEVA));
+
+    // Si ya lo hubiera vuelto a cerrar, bastaría con irse a otro teléfono.
+    expect(servidor.recuperacion).toBe(recuperacion);
+    await coger('segundo');
+    pideLaAnterior(await entrar(NUEVA));
+    await coger('primero');
+    await ponerBloqueo();
+    servidor.sesion = USUARIO;
+    await expect(seguir()).resolves.toEqual(LISTO);
+    expect(seLee(nota)).toBe(true);
+    await coger('segundo');
+    await expect(entrar(NUEVA)).resolves.toEqual(LISTO);
+  });
+
+  it('si falla después de identificarse, se puede repetir', async () => {
+    const { seguir } = bloqueadaAMedias(await conGoogle());
+    servidor.fallos = { descargar: 'falla' };
+
+    await expect(seguir()).rejects.toThrow('falla descargar');
+    expect(estaDesbloqueada()).toBe(false);
+    await expect(seguir()).resolves.toEqual(LISTO);
+  });
+
+  it('a quien escribe la que lo abre no se le pide nada más', async () => {
+    await expect(entrar()).resolves.toEqual(LISTO);
+  });
+
+  it('en un teléfono sin nada con qué identificarse no se detiene', async () => {
+    jest
+      .mocked(AutenticacionLocal.getEnrolledLevelAsync)
+      .mockResolvedValueOnce(AutenticacionLocal.SecurityLevel.NONE);
+
+    await expect(conGoogle()).resolves.toEqual(LISTO);
+  });
+});
+
+describe('dos personas en el mismo teléfono', () => {
+  const OTRA = { id: 'usuario-2', correo: 'otra@ejemplo.test' };
+
+  it('que entre la segunda no le quita a la primera con qué abrir lo suyo', async () => {
+    await crear();
+    const nota = escribir('lo de la primera');
+    await salir();
+    const deLaPrimera = {
+      sobres: [...servidor.sobres],
+      recuperacion: servidor.recuperacion,
+      quienDicen: USUARIO,
+      correo: USUARIO.correo,
+    };
+
+    Object.assign(servidor, { quienDicen: OTRA, correo: '', sobres: [], recuperacion: null });
+    const paso = await entrarPorPuerta(DEPENDENCIAS, 'google');
+    if (paso?.tipo !== 'elegirContrasena') throw new Error(`no la pide: ${paso?.tipo}`);
+    await paso.conContrasena('tres palabras distintas');
+    await salir();
+
+    // La primera cuenta con esto para «Olvidé mi contraseña»: lo escrito se abre aquí.
+    Object.assign(servidor, deLaPrimera);
+    await cambiarContrasena(NUEVA);
+    await expect(entrar(NUEVA)).resolves.toEqual(LISTO);
+    expect(seLee(nota)).toBe(true);
   });
 });
 
@@ -1816,6 +1930,7 @@ describe('con Google o con Apple', () => {
         'dispositivo',
         'sobres',
         'recuperacion',
+        'marca',
       ]);
 
       const nota = escribir('hola');
@@ -1903,23 +2018,144 @@ describe('con Google o con Apple', () => {
       await expect(conGoogle()).resolves.toEqual(LISTO);
 
       expect(seLee(nota)).toBe(true);
-      expect(loNuevo()).toEqual(['google', 'descargar', 'dispositivo', 'dispositivo']);
+      expect(loNuevo()).toEqual(['google', 'descargar', 'dispositivo', 'marca', 'dispositivo']);
       // La próxima vez se abre sola, como si hubiera entrado con el correo.
       await cerrarYAbrir();
       await expect(reanudarSesion()).resolves.toMatchObject({ tipo: 'listo' });
     });
 
-    it('aunque se cambiara la contraseña en otro sitio', async () => {
-      await crear();
-      const nota = escribir('hola');
-      await salir();
-      await coger('segundo');
-      await entrar();
-      await cambiarDesdeDentro(DEPENDENCIAS, USUARIO, { actual: CONTRASENA, nueva: NUEVA });
-      await coger('primero');
+    describe('pero la contraseña ya no es la que se escribió en él', () => {
+      let nota: Escrito;
+      beforeEach(async () => {
+        await crear();
+        nota = escribir('hola');
+      });
+      const alCambiarlaDesdeOtro = async () => {
+        await coger('segundo');
+        await entrar();
+        await cambiarDesdeDentro(DEPENDENCIAS, USUARIO, { actual: CONTRASENA, nueva: NUEVA });
+        await coger('primero');
+      };
+      /** Se cambia el secreto, pero el sobre se queda sin subir. */
+      const seCortaAlSubirElSobre = () => {
+        servidor.alHacer = (que) => {
+          if (que === 'cambiar') servidor.fallos = { recuperacion: 'falla' };
+        };
+      };
 
-      await expect(conGoogle()).resolves.toEqual(LISTO);
-      expect(seLee(nota)).toBe(true);
+      it('la pide: quien la cambia espera que los demás se queden fuera', async () => {
+        await alCambiarlaDesdeOtro();
+
+        const conContrasena = queLaPida(await conGoogle(), 'escribirContrasena');
+        expect(estaDesbloqueada()).toBe(false);
+        await expect(conContrasena(CONTRASENA)).rejects.toMatchObject({
+          claveMensaje: 'errores.cuenta.contrasenaNoAbre',
+        });
+        await expect(conContrasena(NUEVA)).resolves.toEqual(LISTO);
+
+        expect(seLee(nota)).toBe(true);
+        // Y desde entonces, otra vez sin escribirla.
+        await salir();
+        await expect(conGoogle()).resolves.toEqual(LISTO);
+      });
+
+      it('también si lo que ha cambiado es el correo', async () => {
+        await coger('segundo');
+        await entrar();
+        const nuevo = 'nuevo@ejemplo.test';
+        await pedirCambioDeCorreo(DEPENDENCIAS, USUARIO, { correo: nuevo, contrasena: CONTRASENA });
+        await confirmarCambioDeCorreo(USUARIO, { en: 'nuevo', codigo: '111111' });
+        await confirmarCuenta(DEPENDENCIAS, { ...USUARIO, correo: nuevo });
+        await coger('primero');
+        servidor.quienDicen = { ...USUARIO, correo: nuevo };
+
+        await expect(conGoogle()).resolves.toMatchObject({ tipo: 'escribirContrasena' });
+      });
+
+      it('con «Olvidé mi contraseña», aquí se arregla para todos los demás', async () => {
+        await coger('nuevo');
+        await cambiarContrasena(NUEVA);
+        const enElNuevo = pideLaAnterior(await entrar(NUEVA));
+        await coger('primero');
+
+        await expect(escribirla(NUEVA)).resolves.toEqual(LISTO);
+
+        // Lo que se le dice en el nuevo: «Entra allí con tu contraseña nueva y vuelve aquí».
+        await coger('nuevo');
+        servidor.sesion = USUARIO;
+        await expect(enElNuevo.conAnterior('ni idea')).resolves.toEqual(LISTO);
+        expect(seLee(nota)).toBe(true);
+        await coger('tercero');
+        await expect(escribirla(NUEVA)).resolves.toEqual(LISTO);
+      });
+
+      it('la que se puso con «Olvidé mi contraseña» vale aunque no abra el sobre', async () => {
+        await salir();
+        await cambiarContrasena(NUEVA);
+        // Con la de antes sí se abriría. Entrar con ella dejaría el sobre como está, y en el
+        // siguiente teléfono la buena no valdría.
+        await expect(escribirla(CONTRASENA)).rejects.toMatchObject({
+          claveMensaje: 'errores.cuenta.contrasenaDeAntes',
+        });
+        expect(estaDesbloqueada()).toBe(false);
+
+        await coger('segundo');
+        const paso = pideLaAnterior(await escribirla(NUEVA));
+        await expect(paso.conAnterior(CONTRASENA)).resolves.toEqual(LISTO);
+        expect(seLee(nota)).toBe(true);
+        await coger('tercero');
+        await expect(escribirla(NUEVA)).resolves.toEqual(LISTO);
+      });
+
+      it('si se cambió aquí y no llegó a subir el sobre, lo termina quien la escribe', async () => {
+        seCortaAlSubirElSobre();
+        await cambiarDesdeDentro(DEPENDENCIAS, USUARIO, { actual: CONTRASENA, nueva: NUEVA });
+        servidor.alHacer = null;
+        // Al salir se pierde lo que quedaba por subir.
+        await salir();
+
+        await expect(escribirla(NUEVA)).resolves.toEqual(LISTO);
+
+        await coger('segundo');
+        await expect(escribirla(NUEVA)).resolves.toEqual(LISTO);
+        expect(seLee(nota)).toBe(true);
+      });
+
+      it('si lo sube después, ya consta y no se vuelve a pedir', async () => {
+        seCortaAlSubirElSobre();
+        await cambiarDesdeDentro(DEPENDENCIAS, USUARIO, { actual: CONTRASENA, nueva: NUEVA });
+        servidor.alHacer = null;
+        await expect(confirmar()).resolves.toBe('alDia');
+        await salir();
+
+        await expect(conGoogle()).resolves.toEqual(LISTO);
+      });
+
+      it('cambiada aquí sin cortes, tampoco', async () => {
+        await cambiarDesdeDentro(DEPENDENCIAS, USUARIO, { actual: CONTRASENA, nueva: NUEVA });
+        await salir();
+
+        await expect(conGoogle()).resolves.toEqual(LISTO);
+      });
+    });
+
+    it('si no se pudo apuntar que se escribió, se entra igual y la próxima vez se pide', async () => {
+      await crear();
+      await salir();
+      servidor.fallos = { marca: 'falla' };
+      await expect(entrar()).resolves.toEqual(LISTO);
+      await salir();
+
+      await expect(escribirla()).resolves.toEqual(LISTO);
+    });
+
+    it('si no se puede saber si ha cambiado, no se entra a ciegas', async () => {
+      await crear();
+      await salir();
+      servidor.fallos = { marca: 'falla' };
+
+      await expect(conGoogle()).rejects.toThrow('falla marca');
+      expect(estaDesbloqueada()).toBe(false);
     });
 
     it('un alta que se cortó antes no hace que se pida siempre', async () => {
@@ -1948,7 +2184,7 @@ describe('con Google o con Apple', () => {
   });
 
   describe('en un teléfono nuevo', () => {
-    it('hace falta la contraseña, y al servidor no le llega nada de ella', async () => {
+    it('hace falta la contraseña, y al servidor le llega lo mismo que con el correo', async () => {
       await crear();
       const nota = escribir('hola');
       await coger('segundo');
@@ -1958,9 +2194,10 @@ describe('con Google o con Apple', () => {
 
       expect(seLee(nota)).toBe(true);
       aSalvoDelServidor(CONTRASENA);
-      const todo = JSON.stringify(servidor.recibido);
-      expect(todo).not.toContain(servidor.secreto);
-      expect(loNuevo()).toEqual(['google', 'descargar', 'dispositivo', 'descargar', 'dispositivo']);
+      expect(servidor.recibido.find(({ que }) => que === 'entrar')?.datos).toEqual({
+        correo: USUARIO.correo,
+        secreto: servidor.secreto,
+      });
     });
 
     it('mal escrita se dice, no toca nada y se puede repetir', async () => {
@@ -1977,11 +2214,13 @@ describe('con Google o con Apple', () => {
       await expect(conContrasena(CONTRASENA)).resolves.toEqual(LISTO);
     });
 
-    it('se abre también si la cuenta tenía otro correo cuando se cerró', async () => {
+    it('se abre también si falta que el otro termine de cambiar el correo', async () => {
       await crear();
       const nota = escribir('hola');
       await coger('segundo');
+      // El correo ya es el nuevo, y el secreto y el sobre todavía salen del de antes.
       servidor.quienDicen = { ...USUARIO, correo: 'nuevo@ejemplo.test' };
+      servidor.correo = 'nuevo@ejemplo.test';
 
       const paso = await conGoogle();
       if (paso?.tipo !== 'escribirContrasena') throw new Error('no la pide');
@@ -2005,8 +2244,7 @@ describe('con Google o con Apple', () => {
           tipo: 'volverAEntrar',
           correo: USUARIO.correo,
         });
-        // Si la contraseña ya había abierto, no hace falta otra vez.
-        await expect(que === 'descargar' ? escribirla() : conGoogle()).resolves.toEqual(LISTO);
+        await expect(escribirla()).resolves.toEqual(LISTO);
       },
     );
   });

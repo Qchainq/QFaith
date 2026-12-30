@@ -562,7 +562,7 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
 
 export interface PropsNavegacionRaiz {
   /** Cerrar sesión vive en el arranque: es quien descarta las claves. */
-  readonly alCerrarSesion?: () => void;
+  readonly alCerrarSesion?: PropsPerfilContenedor['alCerrarSesion'];
   readonly alCambiarContrasena: PropsPerfilContenedor['alCambiarContrasena'];
   readonly cambioDeCorreo: PropsPerfilContenedor['cambioDeCorreo'];
   /** El aviso que se ha tocado, cuando ya se puede abrir. */

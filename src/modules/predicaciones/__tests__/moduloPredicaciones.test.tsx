@@ -83,7 +83,7 @@ beforeEach(async () => {
   });
   telefono = puertoDePrueba('sinDecidir');
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   servidor = crearServidorEnMemoria();
   sincronizacion = crearSincronizacionDePrueba({

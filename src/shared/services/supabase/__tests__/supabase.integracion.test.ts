@@ -129,7 +129,7 @@ describeIntegracion('dos dispositivos contra el proyecto real', () => {
   });
 
   afterAll(async () => {
-    await olvidarDispositivo();
+    await olvidarDispositivo(usuarioId);
   });
 
   it('crea, cifra, sincroniza y restaura un registro entre dos dispositivos', async () => {
@@ -181,7 +181,7 @@ describeIntegracion('dos dispositivos contra el proyecto real', () => {
 
     // ── Dispositivo 2: instalación limpia, abierta con la contraseña ─────
     bloquear();
-    await olvidarDispositivo();
+    await olvidarDispositivo(usuarioId);
     await abrirConContrasena({
       usuarioId,
       llave: llaveDePrueba(),
@@ -322,7 +322,7 @@ describeIntegracion('material de la cuenta contra el proyecto real', () => {
   });
 
   afterAll(async () => {
-    await olvidarDispositivo();
+    await olvidarDispositivo(usuarioId);
   });
 
   it('sube y recupera el material, y la contraseña abre las claves en otro dispositivo', async () => {
@@ -351,7 +351,7 @@ describeIntegracion('material de la cuenta contra el proyecto real', () => {
 
     // Dispositivo nuevo: nada en el almacén seguro, solo la contraseña.
     bloquear();
-    await olvidarDispositivo();
+    await olvidarDispositivo(usuarioId);
     if (descargado.sobreRecuperacion === null) return;
     await abrirConContrasena({
       usuarioId,

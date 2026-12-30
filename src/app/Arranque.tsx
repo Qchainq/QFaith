@@ -18,6 +18,7 @@ import type { ModoAcceso } from '@modules/autenticacion/screens/PantallaAcceso';
 import { VigilanteBloqueo } from '@modules/autenticacion/services/VigilanteBloqueo';
 import {
   bloquearSesion,
+  comprobarQueNoHaceFaltaLaClave,
   confirmarCuenta,
   crearCuenta,
   entrarConCuenta,
@@ -25,6 +26,7 @@ import {
   reanudarSesion,
   olvidarEsteDispositivo,
   salir,
+  type Bloqueada,
   type ContrasenaAnterior,
   type DependenciasAcceso,
   type ElegirContrasena,
@@ -137,6 +139,8 @@ export function Arranque() {
   // Lleva dentro la llave de la contraseña nueva: no va al estado global, y se
   // suelta en cuanto se sale de la pantalla que la usa.
   const contrasenaAnterior = useRef<ContrasenaAnterior | null>(null);
+  // Estaba entrando, y antes de abrir nada tiene que identificarse.
+  const entrandoBloqueada = useRef<Bloqueada | null>(null);
   const [entrandoPor, setEntrandoPor] = useState<Puerta | null>(null);
   /** Google o Apple han dicho quién es, y falta la contraseña. */
   const [identificado, setIdentificado] = useState<ElegirContrasena | EscribirContrasena | null>(
@@ -160,6 +164,7 @@ export function Arranque() {
       // entrar otra vez: la salida borra lo que hay guardado en el teléfono, y no puede
       // coincidir con alguien que esté entrando.
       olvidarSesion();
+      entrandoBloqueada.current = null;
       // Quien sale ya tiene cuenta. Ofrecerle crear otra parecería que la ha perdido.
       setModo('inicioSesion');
       setCargando(true);
@@ -199,6 +204,16 @@ export function Arranque() {
     () => cerrarSesion(salir, sincronizacion.current?.ultimaRonda()),
     [cerrarSesion],
   );
+  // En un teléfono prestado. Antes de cerrar nada se mira que se pueda: si no, se dice y sigue
+  // dentro, que es la única forma de que lo termine.
+  const cerrarSinDejarLaClave = useCallback(async (): Promise<void> => {
+    if (usuario === null) return;
+    await comprobarQueNoHaceFaltaLaClave(usuario.id);
+    await cerrarSesion(
+      (salida) => olvidarEsteDispositivo(usuario.id, salida),
+      sincronizacion.current?.ultimaRonda(),
+    );
+  }, [cerrarSesion, usuario]);
 
   // Una cuenta que se abrió con lo que había en el teléfono se comprueba con
   // el servidor en cuanto se puede: al entrar y cada vez que se desbloquea. Si
@@ -227,7 +242,9 @@ export function Arranque() {
       setPorConfirmar(false);
       if (resultado !== 'alDia') {
         const retirada = resultado === 'retirada';
-        await cerrarSesion(retirada ? olvidarEsteDispositivo : salir);
+        await cerrarSesion(
+          retirada ? (salida) => olvidarEsteDispositivo(usuario.id, salida) : salir,
+        );
         setMensaje({
           errorGeneral: retirada ? 'errores.cuenta.dispositivoRetirado' : 'errores.autenticacion',
         });
@@ -258,6 +275,7 @@ export function Arranque() {
   const aplicarPaso = useCallback(
     (paso: SiguientePaso): void => {
       contrasenaAnterior.current = paso.tipo === 'contrasenaAnterior' ? paso : null;
+      entrandoBloqueada.current = paso.tipo === 'bloqueada' ? paso : null;
       setIdentificado('conContrasena' in paso ? paso : null);
       switch (paso.tipo) {
         case 'listo':
@@ -475,7 +493,9 @@ export function Arranque() {
     // Sin saber de quién es la sesión no se abre nada, aunque la huella valga.
     if (!identificado || actual === null) return false;
 
-    const paso = await reabrirSesion(actual.id);
+    // Quien estaba entrando sigue por donde iba. Si falla se queda aquí, y se puede repetir.
+    const seguir = entrandoBloqueada.current?.seguir;
+    const paso = seguir === undefined ? await reabrirSesion(actual.id) : await seguir();
     if (paso.tipo !== 'reabierta') {
       aplicarPaso(paso);
       return true;
@@ -580,7 +600,9 @@ export function Arranque() {
             */}
             <ProveedorAnalitica>
               <NavegacionRaiz
-                alCerrarSesion={() => void cerrarLaSuya()}
+                alCerrarSesion={(quitarLaClave) =>
+                  quitarLaClave ? cerrarSinDejarLaClave() : cerrarLaSuya()
+                }
                 alCambiarContrasena={alCambiarContrasena}
                 cambioDeCorreo={cambioDeCorreo}
                 avisoPorAbrir={avisoPorAbrir}

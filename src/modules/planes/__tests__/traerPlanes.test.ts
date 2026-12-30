@@ -61,7 +61,7 @@ const inscripcion = (planId: string, estado: EstadoInscripcion = 'active'): Insc
 let almacen: AlmacenLocal;
 beforeEach(async () => {
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   almacen = crearAlmacenEnMemoria();
 });

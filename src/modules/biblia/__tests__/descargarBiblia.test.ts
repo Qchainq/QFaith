@@ -83,7 +83,7 @@ const repositorio = {
 
 beforeEach(async () => {
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   almacen = crearAlmacenEnMemoria();
   guardada = crearRepositorioBibliaGuardada({

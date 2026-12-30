@@ -10,23 +10,39 @@
 //    dónde se vino. Por eso quien cierra la aplicación a medias vuelve a entrar por la misma
 //    puerta y sigue donde estaba.
 //    - Sin nada escrito: se elige la contraseña, y la cuenta queda como las demás.
-//    - Con la clave en el teléfono: se entra sin escribirla.
-//    - Con la clave en otro sitio: se escribe, y se comprueba **aquí**, contra el sobre. Al
-//      servidor no le llega nada de ella.
+//    - Con la clave en el teléfono: se entra sin escribirla, pero **por el bloqueo**, si está
+//      puesto (ver `porElBloqueo`).
+//    - Con la clave en otro sitio: se escribe, y desde ahí es lo mismo que con el correo.
 //
-// 3. **Un teléfono al que se le retiró el acceso siempre la pide**, aunque conserve la
+// 3. **Tener la clave no basta si la contraseña ha cambiado** desde que se escribió en este
+//    teléfono. Quien la cambia, o cambia el correo, espera que los demás se queden fuera; y
+//    si fue con «Olvidé mi contraseña», aquí es donde se arregla que la nueva abra lo escrito.
+//    Entrar sin pedirla dejaría las dos cosas sin hacer y sin decirlo.
+//
+// 4. **Un teléfono al que se le retiró el acceso siempre la pide**, aunque conserve la
 //    clave. Con el correo hay que escribirla para volver, y esta puerta no puede ser un
 //    atajo.
+import { esErrorApp, type ErrorApp } from '@shared/errores/erroresApp';
 import {
   entrarConApple,
   entrarConGoogle,
   recogerVueltaDeGoogle,
   type Puerta,
 } from '@shared/services/auth/puertas';
-import { cambiarContrasena as ponerContrasena } from '@shared/services/auth/servicioAutenticacion';
+import {
+  marcaDeLaContrasena,
+  cambiarContrasena as ponerContrasena,
+} from '@shared/services/auth/servicioAutenticacion';
 import { generarBytesAleatorios } from '@shared/services/crypto/aleatoriedad';
 import { aBase64 } from '@shared/services/crypto/codificacion';
-import { derivarDeContrasena, derivarParaSobre } from '@shared/services/crypto/contrasena';
+import {
+  derivarDeContrasena,
+  derivarParaSobre,
+  mismoCorreo,
+  type LlavesDeContrasena,
+} from '@shared/services/crypto/contrasena';
+import type { SobreRecuperacion } from '@shared/services/crypto/tipos';
+import { leerContrasenaEscrita } from '@shared/services/keys/almacenSeguro';
 import {
   abreLoVigente,
   bloquear,
@@ -43,8 +59,10 @@ import {
   abrirLoDescargado,
   anunciarDispositivo,
   clienteDe,
+  entrarConLlaves,
   errorAcceso,
   estrenarCuenta,
+  porElBloqueo,
   terminarDeEntrar,
   type DependenciasAcceso,
   type ElegirContrasena,
@@ -89,17 +107,39 @@ async function seguirCon(
 const descargar = (dependencias: DependenciasAcceso, usuarioId: string): Promise<MaterialRemoto> =>
   descargarMaterialCuenta({ rest: clienteDe(dependencias, usuarioId) });
 
+/** ¿Es la misma contraseña que se escribió aquí, y sigue abriendo lo que hay en el servidor? */
+async function nadaHaCambiado(usuarioId: string, sobre: SobreRecuperacion): Promise<boolean> {
+  const escrita = await leerContrasenaEscrita(usuarioId);
+  return (
+    escrita !== null &&
+    escrita.sobre === sobre.nonceBase64 &&
+    escrita.marca === (await marcaDeLaContrasena())
+  );
+}
+
 async function abrirLoSuyo(
   dependencias: DependenciasAcceso,
   quien: Identificado,
+  { identificado = false }: { readonly identificado?: boolean } = {},
 ): Promise<SiguientePaso> {
   const { usuario } = quien;
   const { sobresClaves, sobreRecuperacion } = await descargar(dependencias, usuario.id);
   if (sobreRecuperacion === null) return pedirQueLaElija(dependencias, quien);
 
   const { retirado } = await anunciarDispositivo(dependencias, usuario.id);
-  if (!retirado && (await desbloquear(usuario.id, sobresClaves))) {
-    if (abreLoVigente(sobresClaves)) return terminarDeEntrar(dependencias, usuario, sobresClaves);
+  if (
+    !retirado &&
+    (await nadaHaCambiado(usuario.id, sobreRecuperacion)) &&
+    (await desbloquear(usuario.id, sobresClaves))
+  ) {
+    if (abreLoVigente(sobresClaves)) {
+      const antes = identificado
+        ? null
+        : await porElBloqueo(usuario, () =>
+            abrirLoSuyo(dependencias, quien, { identificado: true }),
+          );
+      return antes ?? terminarDeEntrar(dependencias, usuario, sobresClaves);
+    }
     // Mientras se pregunta no se queda nada abierto.
     bloquear();
   }
@@ -150,26 +190,57 @@ function pedirQueLaEscriba(
     puerta,
     correo: usuario.correo,
 
-    conContrasena: (contrasena) =>
-      enTurnoDeCuenta(async () => {
-        const { sobresClaves, sobreRecuperacion } = await descargar(dependencias, usuario.id);
+    async conContrasena(contrasena) {
+      const llaves = await derivarDeContrasena({ correo: usuario.correo, contrasena });
+      return enTurnoDeCuenta(async () => {
+        const { sobreRecuperacion } = await descargar(dependencias, usuario.id);
         if (sobreRecuperacion === null) return pedirQueLaElija(dependencias, quien);
-
-        // Con la sal del sobre: puede ser de cuando la cuenta tenía otro correo.
-        const llave = await derivarParaSobre({ sobre: sobreRecuperacion, contrasena });
-        // Antes de tocar nada. Aquí no la ha comprobado el servidor, y seguir con una mal
-        // escrita volvería a cerrar la cuenta con ella.
-        const vale = seCerroCon({ usuarioId: usuario.id, llave, sobre: sobreRecuperacion });
-        const paso = vale
-          ? await abrirLoDescargado(dependencias, usuario, llave, {
-              sobresClaves,
-              sobreRecuperacion,
-            })
-          : null;
-        if (paso === null) {
-          throw errorAcceso('CONTRASENA_NO_ABRE', 'errores.cuenta.contrasenaNoAbre');
+        try {
+          return await entrarConLlaves(dependencias, usuario.correo, llaves, contrasena);
+        } catch (causa) {
+          if (!esErrorApp(causa) || causa.codigo !== 'CREDENCIALES_INVALIDAS') throw causa;
+          return abrirConUnaQueNoEsLaDeAhora(dependencias, usuario, llaves, contrasena);
         }
-        return paso;
-      }),
+      });
+    },
   };
+}
+
+/**
+ * Lo que se hace con una que el servidor no reconoce.
+ *
+ * Hay un caso en que es la buena: el correo ya ha cambiado y falta que el teléfono que lo pidió
+ * ponga el secreto nuevo. Se sabe porque el sobre se cerró con otro correo, y se entra: él
+ * terminará lo suyo. Si se cerró con el de ahora, es la de antes de «Olvidé mi contraseña». No
+ * se entra con ella, porque el sobre se quedaría así y la siguiente vez pasaría lo mismo.
+ */
+async function abrirConUnaQueNoEsLaDeAhora(
+  dependencias: DependenciasAcceso,
+  usuario: UsuarioSesion,
+  { llaveDeSobre }: LlavesDeContrasena,
+  contrasena: string,
+): Promise<SiguientePaso> {
+  const noAbre = (): ErrorApp =>
+    errorAcceso('CONTRASENA_NO_ABRE', 'errores.cuenta.contrasenaNoAbre');
+  const { sobresClaves, sobreRecuperacion } = await descargar(dependencias, usuario.id);
+  if (sobreRecuperacion === null) throw noAbre();
+
+  const conElCorreoDeAhora = mismoCorreo(llaveDeSobre, sobreRecuperacion);
+  const llave = conElCorreoDeAhora
+    ? llaveDeSobre
+    : await derivarParaSobre({ sobre: sobreRecuperacion, contrasena });
+  if (!seCerroCon({ usuarioId: usuario.id, llave, sobre: sobreRecuperacion })) throw noAbre();
+  if (conElCorreoDeAhora) {
+    throw errorAcceso('CONTRASENA_DE_ANTES', 'errores.cuenta.contrasenaDeAntes');
+  }
+
+  const paso = await abrirLoDescargado(
+    dependencias,
+    usuario,
+    llave,
+    { sobresClaves, sobreRecuperacion },
+    { sinComprobar: true },
+  );
+  if (paso === null) throw noAbre();
+  return paso;
 }

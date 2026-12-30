@@ -134,7 +134,7 @@ const ajustes = (cambio: Record<string, unknown> = {}) =>
 
 beforeEach(async () => {
   bloquear();
-  await olvidarDispositivo();
+  await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   sincronizacion = crearSincronizacionDePrueba({
     usuarioId: USUARIO,
@@ -518,7 +518,7 @@ describe('cuándo no se usa la red', () => {
   });
 
   it('mientras no se sepa qué red quiere usar, no empieza', async () => {
-    await olvidarDispositivo();
+    await olvidarDispositivo('otra');
     await inicializarCuenta({ usuarioId: 'otra', llave: llaveDePrueba() });
     renderizar(
       <ProveedorSincronizacion
