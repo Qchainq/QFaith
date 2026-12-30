@@ -2,7 +2,8 @@
 //
 // Se escribe «Marta» y en la lista pone «Marta Ruiz»: es ella. Si hay dos Martas no se sabe
 // cuál, y entonces no se pone en la ficha de ninguna: ver en la de alguien lo que se habló
-// con otra persona es peor que no verlo.
+// con otra persona es peor que no verlo. Tampoco si una se llamó «Marta» a secas hasta que
+// llegó la otra: por eso mismo se le puso el apellido.
 import { palabrasDe } from '@shared/services/contenido/palabras';
 
 import type { Persona } from '../models/persona';
@@ -22,8 +23,11 @@ export interface Reconocido<P> {
 export function crearReconocer<P extends ConNombre>(
   personas: readonly P[],
 ): (escrito: string) => Reconocido<P> {
+  /** Por el nombre entero, el de ahora o uno de antes. */
   const iguales = new Map<string, P[]>();
-  /** Por el principio de cada nombre, en palabras enteras: «Mar» no es Marta. */
+  /** Los de ahora: quien se llama «Marta» sin más es Marta, haya las que haya. */
+  const deAhora = new Set<string>();
+  /** Por el principio de cada nombre, o entero, en palabras enteras: «Mar» no es Marta. */
   const empiezan = new Map<string, P[]>();
   const poner = (donde: Map<string, P[]>, como: string, persona: P): void => {
     const ya = donde.get(como);
@@ -32,19 +36,19 @@ export function crearReconocer<P extends ConNombre>(
     else if (ya.at(-1) !== persona) ya.push(persona);
   };
   for (const persona of personas) {
-    for (const nombre of [persona.nombre, ...persona.nombresDeAntes]) {
+    for (const [cual, nombre] of [persona.nombre, ...persona.nombresDeAntes].entries()) {
       const palabras = palabrasDe(nombre);
       if (palabras.length === 0) continue;
       poner(iguales, palabras.join(' '), persona);
-      for (let cuantas = 1; cuantas < palabras.length; cuantas += 1) {
+      if (cual === 0) deAhora.add(palabras.join(' '));
+      for (let cuantas = 1; cuantas <= palabras.length; cuantas += 1) {
         poner(empiezan, palabras.slice(0, cuantas).join(' '), persona);
       }
     }
   }
   return (escrito) => {
     const buscado = seguido(escrito);
-    const suyas = iguales.get(buscado);
-    if (suyas !== undefined) return { suyas, dudosas: [] };
+    if (deAhora.has(buscado)) return { suyas: iguales.get(buscado) ?? [], dudosas: [] };
     const varias = empiezan.get(buscado) ?? [];
     return varias.length > 1 ? { suyas: [], dudosas: varias } : { suyas: varias, dudosas: [] };
   };

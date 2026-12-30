@@ -1,6 +1,7 @@
 // De quién es cada cosa de la agenda y de la oración.
-import type { Persona } from '../models/persona';
+import { formularioDe, type Persona } from '../models/persona';
 import { enOrden } from '../use-cases/loQueViene';
+import { borradorDe, prepararPersona } from '../use-cases/prepararPersona';
 import { repartir, type LoQueHay, type LoSuyo } from '../use-cases/repartir';
 import { charla, cita, persona, peticion } from './deEjemplo';
 
@@ -74,6 +75,21 @@ it('corregido el nombre, lo de antes sigue siendo suyo', () => {
   });
   expect(suyo.citas).toHaveLength(2);
   expect(suyo.peticiones).toHaveLength(1);
+});
+
+it('corregido porque llegó otra Marta, lo de «Marta» no se le da a la primera, y se dice', () => {
+  const antes = persona('Marta', { id: 'ruiz' });
+  const escrito = { ...formularioDe(antes), nombre: 'Marta Ruiz' };
+  const ruiz: Persona = { ...antes, ...prepararPersona(borradorDe(escrito), antes) };
+  const hay = { apuntes: [cita('Café', ['Marta'])], peticiones: [peticion('Viaje', ['Marta'])] };
+  for (const quien of [ruiz, GIL]) {
+    expect(loDe(quien, [ruiz, GIL], hay)).toMatchObject({
+      citas: [],
+      peticiones: [],
+      dudosos: ['Marta'],
+      compartidos: [],
+    });
+  }
 });
 
 it('a quien se nombra y no tiene ficha se la propone, y a los más nombrados antes', () => {
