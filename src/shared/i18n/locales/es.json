@@ -795,7 +795,9 @@
     "letra": {
       "titulo": "Cómo lees",
       "tamano": "Letra al {{porciento}} %",
-      "muestra": "Aa"
+      "muestra": "Aa",
+      "sinApagarse": "Que no se apague mientras lees",
+      "sinApagarseAyuda": "La pantalla sigue encendida y sin bloquear, hasta una hora sin tocarla. No la dejes sola: tu cuenta queda abierta."
     },
     "guardar": {
       "guardar": "Guardar",

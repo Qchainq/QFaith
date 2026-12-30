@@ -795,7 +795,9 @@
     "letra": {
       "titulo": "How you read",
       "tamano": "Text at {{porciento}}%",
-      "muestra": "Aa"
+      "muestra": "Aa",
+      "sinApagarse": "Keep it on while you read",
+      "sinApagarseAyuda": "The screen stays on and unlocked for up to an hour without a touch. Don’t leave it unattended: your account stays open."
     },
     "guardar": {
       "guardar": "Save",

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { Sitio } from '@shared/components/sitio';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import { compartirTexto, copiarTexto } from '@shared/services/compartir/texto';
+import { useMientrasSeLee } from '@shared/services/seguridad/lectura';
 
 import { EnOtrasTraducciones } from '../components/EnOtrasTraducciones';
 import {
@@ -75,6 +76,7 @@ export function LecturaContenedor({
   const subrayados = useSubrayadosDelCapitulo(libro, capitulo);
   const marcadores = useMarcadores();
   const [letra, cambiarLetra] = useLetraAlLeer();
+  useMientrasSeLee(true);
 
   const subrayar = useSubrayar();
   const cambiarEstilo = useCambiarEstilo();

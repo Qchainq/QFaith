@@ -4,15 +4,18 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { HojaDeLetra } from '@modules/biblia/components/HojaDeLetra';
+import { SinApagarse } from '@modules/biblia/components/SinApagarse';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Ficha, Fichas } from '@shared/components/Ficha';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import {
   claveDeReferencia,
   referenciaLegible,
   type Referencia,
 } from '@shared/services/contenido/referencia';
+import { useMientrasSeLee, useSinApagarse } from '@shared/services/seguridad/lectura';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import { TextoDelBosquejo } from '../components/TextoDelBosquejo';
@@ -38,6 +41,11 @@ export function PantallaLeerBosquejo({
   const { t } = useTranslation();
   const { tipografia } = useTema();
   const [conLetra, setConLetra] = useState(false);
+  useMientrasSeLee(true);
+  // Se ofrece aquí hasta que se elige; después está con la letra. No se quita al elegirlo,
+  // que el texto se movería bajo el dedo.
+  const [sinApagarse] = useSinApagarse();
+  const [seOfrece] = useState(!sinApagarse);
   const { tamano, alturaLinea } = tipografia.escala.lectura;
   return (
     <PantallaBase
@@ -67,6 +75,11 @@ export function PantallaLeerBosquejo({
       }
     >
       <Desplazable separacion="lg">
+        {seOfrece ? (
+          <Superficie relleno="md">
+            <SinApagarse />
+          </Superficie>
+        ) : null}
         {pasajes.length === 0 ? null : (
           <Fichas>
             {pasajes.map((pasaje) => (

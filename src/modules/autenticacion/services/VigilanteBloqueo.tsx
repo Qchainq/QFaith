@@ -34,6 +34,11 @@ import {
   leerAjustesBloqueo,
 } from '@shared/services/seguridad/ajustesBloqueo';
 import { debeBloquear, tiempoRestanteMs } from '@shared/services/seguridad/bloqueoAutomatico';
+import {
+  alCambiarLaLectura,
+  cargarLectura,
+  plazoVigente,
+} from '@shared/services/seguridad/lectura';
 
 export interface PropsVigilanteBloqueo {
   readonly usuarioId: string;
@@ -136,7 +141,10 @@ export function VigilanteBloqueo({
     let temporizador: ReturnType<typeof setTimeout> | undefined;
     comprobar.current = () => {
       clearTimeout(temporizador);
-      const estado = { ultimaActividadMs: ultimaActividadMs(), segundosDeEspera };
+      const estado = {
+        ultimaActividadMs: ultimaActividadMs(),
+        segundosDeEspera: plazoVigente(segundosDeEspera),
+      };
       const ahora = Date.now();
       if (debeBloquear(estado, ahora)) {
         alBloquear();
@@ -151,6 +159,10 @@ export function VigilanteBloqueo({
 
     return () => clearTimeout(temporizador);
   }, [bloqueada, segundosDeEspera, alBloquear]);
+
+  // Mientras se lee sin tocar la pantalla el plazo es otro: ver `lectura`.
+  useEffect(() => void cargarLectura(usuarioId), [usuarioId]);
+  useEffect(() => alCambiarLaLectura(() => comprobar.current()), []);
 
   // Bloqueada, «atrás» deja la aplicación. Sin esto llegaría a la navegación de
   // debajo, que cerraría lo que se estaba escribiendo sin que nadie lo viera.

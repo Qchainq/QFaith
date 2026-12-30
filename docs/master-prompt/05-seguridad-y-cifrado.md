@@ -63,6 +63,14 @@ Compatible con Face ID, Touch ID, huella y PIN.
 
 **La biometría únicamente desbloqueará la clave local.**
 
+### Mientras se lee
+
+Quien predica con el bosquejo delante, o lee en voz alta, pasa minutos sin tocar la
+pantalla. Puede elegir que no se apague ni se bloquee mientras lee: de entrada está
+apagado, se elige en cada teléfono y no quita el bloqueo. Se espera una hora desde el
+último toque, solo con la lectura delante. Al salir de ella o de la aplicación vuelve a
+contar el plazo que hubiera.
+
 ## Recuperación
 
 El usuario podrá recuperar su información con su correo y su contraseña. No hay

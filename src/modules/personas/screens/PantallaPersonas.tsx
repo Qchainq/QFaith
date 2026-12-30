@@ -95,9 +95,20 @@ export function PantallaPersonas({
       fallo={fallo}
       // Sin nadie no hay nada que buscar.
       botones={
-        personas.length === 0 || alBuscar === undefined
+        personas.length === 0
           ? []
-          : [{ icono: 'buscar', etiqueta: t('personas.buscar'), alPulsar: alBuscar }]
+          : [
+              ...(alBuscar === undefined
+                ? []
+                : [
+                    {
+                      icono: 'buscar' as const,
+                      etiqueta: t('personas.buscar'),
+                      alPulsar: alBuscar,
+                    },
+                  ]),
+              { icono: 'anadir', etiqueta: t('personas.nueva'), alPulsar: alCrear },
+            ]
       }
       bajoElTitulo={
         sonMuchas ? (

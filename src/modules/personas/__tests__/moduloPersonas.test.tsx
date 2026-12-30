@@ -276,7 +276,7 @@ describe('a quien ya se nombra', () => {
     await ponerApunte({ personas: ['Luis', 'Ana', 'Eva', 'Juan', 'Noé'] });
     montar();
     await screen.findByText(seNombran.titulo);
-    expect(screen.getAllByRole('button', { name: /^Añadir a / })).toHaveLength(4);
+    expect(screen.getAllByRole('button', { name: /^Añadir a (?!alguien)/ })).toHaveLength(4);
     await pulsar(seNombran.ocultarNombre);
     expect(screen.queryByText(seNombran.titulo)).toBeNull();
     montada.unmount();

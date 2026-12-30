@@ -3,6 +3,7 @@
 // El reloj y el estado de la aplicación se mueven a mano: son justo las dos
 // cosas que en un teléfono fallan sin que nadie se entere.
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import * as SinApagarse from 'expo-keep-awake';
 import * as AutenticacionLocal from 'expo-local-authentication';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { AppState, StyleSheet, Text, type AppStateStatus } from 'react-native';
@@ -12,6 +13,7 @@ import {
   leerAjustesBloqueo,
 } from '@shared/services/seguridad/ajustesBloqueo';
 import { registrarActividad } from '@shared/services/seguridad/actividad';
+import { useMientrasSeLee, useSinApagarse } from '@shared/services/seguridad/lectura';
 import { useAtras } from '@shared/navigation/atras';
 import { simularBotonAtras } from '@shared/testing/botonAtras';
 import { renderizar } from '@shared/testing/renderizar';
@@ -278,5 +280,141 @@ describe('en un teléfono sin ningún bloqueo', () => {
     const { alBloquear } = montar();
     await pasan(60);
     expect(alBloquear).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('mientras se lee', () => {
+  const CLAVE = 'qfaith.lectura';
+  const guardado = (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen;
+  let elegir: (sinApagarse: boolean) => void = () => undefined;
+
+  function Lectura({ seLee }: { readonly seLee: boolean }) {
+    useMientrasSeLee(seLee);
+    const [puesto, cambiar] = useSinApagarse();
+    elegir = cambiar;
+    return <Text>{puesto ? 'sin apagarse' : 'como siempre'}</Text>;
+  }
+
+  async function leer(usuarioId = 'ana') {
+    const alBloquear = jest.fn();
+    const elemento = (seLee: boolean, bloqueada = false) => (
+      <VigilanteBloqueo usuarioId={usuarioId} bloqueada={bloqueada} alBloquear={alBloquear}>
+        {/* Se abre después que lo de fuera, como en la aplicación. */}
+        {seLee ? <Lectura seLee /> : <Text>La lista</Text>}
+      </VigilanteBloqueo>
+    );
+    const vista = renderizar(elemento(false));
+    await pasan(0);
+    vista.rerender(elemento(true));
+    await pasan(0);
+    return {
+      alBloquear,
+      salir: () => vista.rerender(elemento(false)),
+      bloquear: () => vista.rerender(elemento(true, true)),
+    };
+  }
+  const elegido = (usuarioId = 'ana') =>
+    guardado.set(CLAVE, JSON.stringify({ usuarioId, sinApagarse: true }));
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('de entrada se bloquea como siempre', async () => {
+    const { alBloquear } = await leer();
+
+    await pasan(60);
+    expect(alBloquear).toHaveBeenCalledTimes(1);
+    expect(SinApagarse.activateKeepAwakeAsync).not.toHaveBeenCalled();
+  });
+
+  it('si se elige, espera una hora desde el último toque y entonces bloquea', async () => {
+    elegido();
+    const { alBloquear, bloquear } = await leer();
+    expect(SinApagarse.activateKeepAwakeAsync).toHaveBeenCalledTimes(1);
+
+    await pasan(30 * 60);
+    tocar();
+    await pasan(59 * 60);
+    expect(alBloquear).not.toHaveBeenCalled();
+    await pasan(60);
+    expect(alBloquear).toHaveBeenCalled();
+    bloquear();
+    expect(SinApagarse.deactivateKeepAwake).toHaveBeenCalled();
+  });
+
+  it('elegirlo leyendo vale desde ese momento, y se recuerda', async () => {
+    const { alBloquear } = await leer();
+    await pasan(40);
+
+    act(() => elegir(true));
+    await pasan(10 * 60);
+
+    expect(alBloquear).not.toHaveBeenCalled();
+    expect(JSON.parse(guardado.get(CLAVE) ?? '{}')).toEqual({
+      usuarioId: 'ana',
+      sinApagarse: true,
+    });
+  });
+
+  it('lo que eligió una cuenta no vale en otra', async () => {
+    elegido('luis');
+    const { alBloquear } = await leer('ana');
+
+    await pasan(60);
+    expect(alBloquear).toHaveBeenCalledTimes(1);
+  });
+
+  it('con lo guardado estropeado se bloquea como siempre', async () => {
+    guardado.set(CLAVE, '{roto');
+    const { alBloquear } = await leer();
+
+    await pasan(60);
+    expect(alBloquear).toHaveBeenCalledTimes(1);
+  });
+
+  it('al dejar de leer vuelve a contar el plazo de siempre, desde ahí', async () => {
+    elegido();
+    const { alBloquear, salir } = await leer();
+    await pasan(20 * 60);
+
+    salir();
+    expect(alBloquear).not.toHaveBeenCalled();
+    expect(SinApagarse.deactivateKeepAwake).toHaveBeenCalledTimes(1);
+    await pasan(59);
+    expect(alBloquear).not.toHaveBeenCalled();
+    await pasan(1);
+    expect(alBloquear).toHaveBeenCalledTimes(1);
+  });
+
+  it('el rato fuera de la aplicación cuenta con el plazo de siempre', async () => {
+    elegido();
+    const { alBloquear } = await leer();
+    await pasan(20 * 60);
+
+    // Mirar un mensaje no obliga a identificarse a mitad de una predicación.
+    cambiarA('background');
+    jest.setSystemTime(Date.now() + 30_000);
+    cambiarA('active');
+    expect(alBloquear).not.toHaveBeenCalled();
+    await pasan(20 * 60);
+    expect(alBloquear).not.toHaveBeenCalled();
+
+    // Fuera, los relojes de la aplicación no corren.
+    cambiarA('background');
+    jest.setSystemTime(Date.now() + 60_000);
+    cambiarA('active');
+    expect(alBloquear).toHaveBeenCalled();
+  });
+
+  it('sin bloqueo elegido, tras una hora sin tocarla la pantalla se puede apagar', async () => {
+    mockAjustes.data = { bloqueoBiometrico: false, segundosBloqueo: 0 };
+    elegido();
+    const { alBloquear } = await leer();
+
+    await pasan(61 * 60);
+    expect(SinApagarse.deactivateKeepAwake).toHaveBeenCalledTimes(1);
+    tocar();
+    await pasan(60);
+    expect(SinApagarse.activateKeepAwakeAsync).toHaveBeenCalledTimes(2);
+    expect(alBloquear).not.toHaveBeenCalled();
   });
 });

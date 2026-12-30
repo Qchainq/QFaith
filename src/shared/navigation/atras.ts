@@ -15,13 +15,15 @@ const ContextoALaVista = createContext(true);
 
 export const ProveedorALaVista = ContextoALaVista.Provider;
 
+export const useALaVista = (): boolean => useContext(ContextoALaVista);
+
 /**
  * `alPulsar` devuelve si se ha encargado de la pulsación. Si no, pasa al
  * siguiente: la navegación y, al final, el sistema.
  */
 export function useAtras(alPulsar: () => boolean): void {
   const navegacion = useContext(NavigationContext);
-  const aLaVista = useContext(ContextoALaVista);
+  const aLaVista = useALaVista();
   const actual = useRef<() => boolean>(() => false);
 
   useEffect(() => {

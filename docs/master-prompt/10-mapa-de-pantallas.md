@@ -48,14 +48,14 @@ Apuntar · Detalle · Cambiar · Reunión (puntos por tratar, lo hablado y acuer
 
 **Personas** — A quién acompañas · Ficha (citas, tareas, oraciones, notas de sus charlas
 y cumpleaños) · Añadir y editar. **Predicaciones y enseñanzas** — Lo que viene y lo que
-ya se dio · Preparar (pasaje, idea central, bosquejo y pasos) · Editar. Se abren desde la
-Agenda, desde Inicio y desde el «+».
+ya se dio · Preparar (pasaje, idea central, bosquejo y pasos) · Leer el bosquejo ·
+Editar. Se abren desde la Agenda, desde Inicio y desde el «+».
 
 ### 3. Biblia
 
 Libros · Capítulos · Lectura · Acciones de un versículo (color, guardar, nota, copiar,
-compartir, comparar) · Nota · Letra y traducción · Traducciones · Lo que guardas ·
-Últimas lecturas · Buscar
+compartir, comparar, memorizar) · Nota · Letra, traducción y que no se apague ·
+Traducciones · Lo que guardas · Últimas lecturas · Buscar
 
 ### 4. Oración
 

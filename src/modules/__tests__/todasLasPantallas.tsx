@@ -25,6 +25,7 @@ import { PapeleraContenedor } from '@modules/papelera/screens/PapeleraContenedor
 import { PerfilContenedor } from '@modules/perfil/screens/PerfilContenedor';
 import { PersonasContenedor } from '@modules/personas/screens/PersonasContenedor';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
+import { PredicacionesContenedor } from '@modules/predicaciones/screens/PredicacionesContenedor';
 import { ProgresoContenedor } from '@modules/progreso/screens/ProgresoContenedor';
 import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
 import { SermonesContenedor } from '@modules/sermones/screens/SermonesContenedor';
@@ -92,6 +93,7 @@ export const PANTALLAS = [
       />
     ),
   ],
+  ['Predicaciones', PredicacionesContenedor],
   ['Búsqueda', () => <BusquedaContenedor alAbrir={nada} />],
   ['Diario', DiarioContenedor],
   ['Oración', OracionContenedor],

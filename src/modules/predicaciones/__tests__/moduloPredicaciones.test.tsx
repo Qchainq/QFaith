@@ -2,6 +2,7 @@
 // repositorio → base local → motor.
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect } from 'react';
 import { AppState, useColorScheme, useWindowDimensions, type AppStateStatus } from 'react-native';
 
@@ -692,6 +693,35 @@ describe('leer el bosquejo', () => {
     await pulsar('Guardar');
     expect(await screen.findByText(predicaciones.errores.bosquejoLargo)).toBeTruthy();
     expect(screen.getByLabelText(bosquejo.titulo).props.value).toHaveLength(50_001);
+  });
+
+  it('se ofrece que no se apague, y elegido ya no se vuelve a ofrecer', async () => {
+    const deLaLetra = es.biblia.letra;
+    await ya();
+    montar();
+    await abrirla();
+    await pulsar(bosquejo.leerSolo);
+    const interruptor = await screen.findByLabelText(deLaLetra.sinApagarse);
+    expect(interruptor.props.value).toBe(false);
+    expect(activateKeepAwakeAsync).not.toHaveBeenCalled();
+
+    await act(async () => void fireEvent(interruptor, 'valueChange', true));
+    expect(activateKeepAwakeAsync).toHaveBeenCalledTimes(1);
+    // Sigue en su sitio mientras se lee: quitarlo movería el texto bajo el dedo.
+    expect(screen.getByLabelText(deLaLetra.sinApagarse).props.value).toBe(true);
+
+    await pulsar(comun.volver);
+    expect(deactivateKeepAwake).toHaveBeenCalledTimes(1);
+    await pulsar(bosquejo.leerSolo);
+    await esperarQueSeVaya(() => screen.queryByText(pasos.titulo));
+    expect(screen.queryByLabelText(deLaLetra.sinApagarse)).toBeNull();
+    // Se cambia donde la letra.
+    await pulsar(deLaLetra.titulo);
+    await act(
+      async () =>
+        void fireEvent(screen.getByLabelText(deLaLetra.sinApagarse), 'valueChange', false),
+    );
+    expect(deactivateKeepAwake).toHaveBeenCalledTimes(2);
   });
 
   it('los pasajes se abren desde ahí', async () => {

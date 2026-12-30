@@ -77,6 +77,10 @@ Face ID · Touch ID · huella · PIN.
 qué pedir, y la aplicación se cerraría y se abriría sola. Se comprueba cada vez que se
 vuelve a ella (`sePuedePedirIdentificarse`), y si el teléfono no contesta, se bloquea.
 
+**Mientras se lee** un bosquejo o un capítulo se puede elegir que la pantalla no se apague
+ni se bloquee (`shared/services/seguridad/lectura.ts`): apagado de entrada, una hora como
+mucho desde el último toque y solo con la lectura delante. Ninguna otra pantalla lo usa.
+
 **La biometría solo desbloquea la clave local.** No es un mecanismo de
 autenticación contra el servidor y nunca sustituye al cifrado.
 

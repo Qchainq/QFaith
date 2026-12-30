@@ -66,6 +66,12 @@ jest.mock('expo-network', () => ({
   addNetworkStateListener: jest.fn(() => ({ remove: () => undefined })),
 }));
 
+// La pantalla de aquí no se apaga nunca.
+jest.mock('expo-keep-awake', () => ({
+  activateKeepAwakeAsync: jest.fn(async () => undefined),
+  deactivateKeepAwake: jest.fn(async () => undefined),
+}));
+
 // `expo-crypto` delega en la fuente de aleatoriedad de Node durante las
 // pruebas. En el dispositivo usa la del sistema operativo.
 jest.mock('expo-crypto', () => {

@@ -1,5 +1,5 @@
-// Cómo se lee: el tamaño de la letra, y en qué traducción. Se ve al momento: el texto sigue
-// detrás.
+// Cómo se lee: el tamaño de la letra, en qué traducción y si la pantalla se apaga. Se ve al
+// momento: el texto sigue detrás.
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -10,6 +10,8 @@ import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
+
+import { SinApagarse } from './SinApagarse';
 
 export interface PropsHojaDeLetra {
   /** Una de `LETRAS_AL_LEER`. */
@@ -79,6 +81,7 @@ export function HojaDeLetra({
           alPulsar={alVerTraducciones}
         />
       )}
+      <SinApagarse />
     </HojaInferior>
   );
 }
