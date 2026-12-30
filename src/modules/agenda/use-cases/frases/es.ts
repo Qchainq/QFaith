@@ -29,6 +29,7 @@ import {
   vanSeguidos,
   type Franja,
   type HoraDicha,
+  type Lectura,
   type Lengua,
   type Regla,
 } from './comun';
@@ -197,11 +198,35 @@ const DETRAS_DE_HORAS = new RegExp(
 /** «A las 2 familias» no es una hora, ni «a las 10 madres». */
 const DE_MUJERES =
   /^ (?:(?!(?:todas|las|estas|horas)\b)[a-z]+as|mujeres|madres|jovenes|lideres|tribus)\b/;
-/** «Estudiar 3 h» y «vigilia de 3 h» también es lo que dura; «ensayo 6 h», la hora. */
+/**
+ * «Estudiar 3 h» y «vigilia de 3 h» también es lo que dura; «ensayo 6 h», la hora. Van uno a
+ * uno: «Javier», «taller» y «salir» acaban igual, y «misa de 6 h» es a las seis.
+ */
 const DURA_UNAS_HORAS = /^[1-6]\s?(?:h|hs|hrs)$/;
-const TRAS_LO_QUE_DURA = /\b(?:[a-z]{2,}[aei]r|de) $/;
+const PUEDE_DURAR = /^[1-3]/;
+const TRAS_LO_QUE_PUEDE_DURAR =
+  /\b(?:reunion|clase|curso|taller|charla|sesion|estudio|examen|ensayo)(?: de [a-z]+)? de $/;
+const TRAS_LO_QUE_DURA =
+  /\b(?:estudiar|orar|ayunar|leer|ensayar|practicar|trabajar|meditar|interceder|velar|caminar|conducir|manejar|dormir|descansar|escribir|repasar|(?:vigilia|ayuno|viaje|turno|cadena|jornada|maraton|caminata)(?: de [a-z]+)? de) $/;
 /** Lleva el día delante: «domingo 10 a 12» son horas. */
 const TRAS_EL_DIA = new RegExp(`\\b(?:${DIA}|hoy|manana),? $`);
+
+/**
+ * En un cartel, lo de delante del guion es el día, o cuál es la lección, y no otra hora:
+ * «13/3 - 20h», «el 14 - 11 h», «Romanos 8 - 19 h».
+ */
+const COMO_EN_UN_CARTEL = /^\d+ [-–] .*[h:]/;
+const TRAS_UNA_FECHA = /\/$|\b(?:el|dia) $/;
+const TRAS_UN_DIA = new RegExp(`\\b(${DIA}),? $`);
+const noPuedeSerHora = ({ grupos: [uno = ''], entero, antes }: Lectura): boolean =>
+  TRAS_UNA_FECHA.test(antes) || parseInt(uno, 10) > (/m\.?$/.test(entero) ? 12 : 23);
+/** «Sábado 13 - 19 h»: el próximo sábado 13, si hay un día de la semana delante. */
+const elDiaDeDelante = ({ grupos: [uno = ''], antes, hoy }: Lectura): string | null => {
+  const dia = TRAS_UN_DIA.exec(antes)?.[1];
+  return dia === undefined ? null : proximoNumeroEn(Number(uno), DIAS[dia]!, hoy);
+};
+/** Un día que cae más lejos no es de lo que se habla: «domingo 10 - 13 h» son horas. */
+const DOS_MESES = 62;
 
 /** «Hasta las 6 de la tarde» es cuándo acaba, y «antes de las 6», ninguna de las dos cosas. */
 const NO_ES_ESA_HORA = /\b(?:hasta|antes de|despues de) (?:las? )?$/;
@@ -214,10 +239,17 @@ const HORAS: readonly Regla[] = [
       `\\b(\\d{1,2}(?::[0-5]\\d)?)\\s?(?:a|-|–)\\s?(${HORA})(?!\\s?(?:de )?${MES}|[/%º°])`,
       'g',
     ),
-    leer: ({ grupos: [empieza = '', acaba = ''], antes, despues }) =>
-      TRAS_EL_DIA.test(antes) && DETRAS_DE_HORAS.test(despues) && Number(empieza.split(':')[0]) < 24
-        ? { empieza: horaDicha(empieza), acaba: horaDicha(acaba) }
-        : null,
+    leer: (lectura) => {
+      const { grupos, entero, antes, despues, hoy } = lectura;
+      const [empieza = '', acaba = ''] = grupos;
+      if (!TRAS_EL_DIA.test(antes) || !DETRAS_DE_HORAS.test(despues)) return null;
+      const esElDia =
+        COMO_EN_UN_CARTEL.test(entero) &&
+        elDiaDeDelante(lectura) === proximoNumero(Number(empieza), hoy);
+      return esElDia || noPuedeSerHora(lectura)
+        ? null
+        : { empieza: horaDicha(empieza), acaba: horaDicha(acaba) };
+    },
   },
   {
     patron: new RegExp(
@@ -245,15 +277,23 @@ const HORAS: readonly Regla[] = [
       `\\b(\\d{1,2})\\s?(?:-|–|a)\\s?(\\d{1,2}\\s?[ap]\\.?\\s?m\\b\\.?|${CON_H})`,
       'g',
     ),
-    leer: ({ grupos: [empieza = '', acaba = ''] }) => ({
-      empieza: horaDicha(empieza),
-      acaba: horaDicha(acaba),
-    }),
+    leer: (lectura) => {
+      const { grupos, entero, antes, hoy } = lectura;
+      const [empieza = '', acaba = ''] = grupos;
+      if (noPuedeSerHora(lectura)) return null;
+      const dia = TRAS_UN_DIA.test(antes) ? elDiaDeDelante(lectura) : hoy;
+      return COMO_EN_UN_CARTEL.test(entero) && dia !== null && dia <= moverDia(hoy, DOS_MESES)
+        ? null
+        : { empieza: horaDicha(empieza), acaba: horaDicha(acaba) };
+    },
   },
   {
     patron: new RegExp(`\\b(${HORA_CLARA})(?:\\s?(?:-|–|a|hasta)\\s?(?:las? )?(${HORA}))?`, 'g'),
     leer: ({ grupos: [empieza = '', acaba = ''], antes }) =>
-      acaba === '' && DURA_UNAS_HORAS.test(empieza) && TRAS_LO_QUE_DURA.test(antes)
+      acaba === '' &&
+      DURA_UNAS_HORAS.test(empieza) &&
+      (TRAS_LO_QUE_DURA.test(antes) ||
+        (PUEDE_DURAR.test(empieza) && TRAS_LO_QUE_PUEDE_DURAR.test(antes)))
         ? null
         : { empieza: horaDicha(empieza), ...(acaba === '' ? {} : { acaba: horaDicha(acaba) }) },
   },

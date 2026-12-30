@@ -214,6 +214,9 @@ const noEsEsaHora = ({ antes, entero }: Lectura): boolean =>
 const DE_OTRA_HORA = new RegExp(`\\b${OTRO_SENTIDO} ${HORA} $`);
 
 const TRAS_UN_MES = new RegExp(`\\b${MES} $`);
+/** «Concert 3/13 - 7pm», «Saturday 13 - 7pm»: el trece no puede ser la hora de unas 7pm. */
+const esDeUnaFecha = ({ grupos: [uno = ''], entero, antes }: Lectura): boolean =>
+  antes.endsWith('/') || Number(uno) > 12 || (/ [-–] /.test(entero) && TRAS_UN_MES.test(antes));
 
 const HORAS: readonly Regla[] = [
   {
@@ -233,8 +236,7 @@ const HORAS: readonly Regla[] = [
       'g',
     ),
     // «Concert March 20 - 7pm»: el veinte es de la fecha.
-    leer: (lectura) =>
-      / [-–] /.test(lectura.entero) && TRAS_UN_MES.test(lectura.antes) ? null : dosHoras(lectura),
+    leer: (lectura) => (esDeUnaFecha(lectura) ? null : dosHoras(lectura)),
   },
   {
     patron: new RegExp(

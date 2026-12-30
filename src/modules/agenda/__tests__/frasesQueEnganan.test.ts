@@ -946,3 +946,45 @@ describe('«6 hs» es la hora, y «de 3 h», lo que dura', () => {
     ['Turno 7 a 15 h', 'Turno', cita(MANANA, '07:00', { horaFin: '15:00' })],
   ]);
 });
+
+describe('en un cartel, lo de delante del guion es el día y no otra hora', () => {
+  const EL_SABADO = '2027-03-13';
+  comprobar('es', [
+    ['Concierto 13/3 - 20h', 'Concierto', cita(EL_SABADO, '20:00')],
+    ['Concierto 13/3 - 8pm', 'Concierto', cita(EL_SABADO, '20:00')],
+    ['Ensayo 13/3-20h', 'Ensayo', cita(EL_SABADO, '20:00')],
+    ['Culto unido el 14 - 11 h', 'Culto unido', cita(DOMINGO, '11:00')],
+    ['Concierto el 28 - 20h', 'Concierto', cita('2027-03-28', '20:00')],
+    ['Sábado 13 - 19 h concierto', 'Concierto', cita(EL_SABADO, '19:00')],
+    ['Concierto sábado 13 - 19 h', 'Concierto', cita(EL_SABADO, '19:00')],
+    ['Domingo 14 - 11h culto unido', 'Culto unido', cita(DOMINGO, '11:00')],
+    // O cuál es el capítulo, o el grupo.
+    ['Estudio Romanos 8 - 19 h', 'Estudio Romanos 8', cita(null, '19:00')],
+    ['Grupo 2 - 20 h', 'Grupo 2', cita(null, '20:00')],
+    // Con el guion pegado, o si a ese día le falta mucho, sí son dos horas.
+    ['Limpieza 10-13h', 'Limpieza', cita(MANANA, '10:00', { horaFin: '13:00' })],
+    ['Domingo 10 - 13 h limpieza', 'Limpieza', cita(DOMINGO, '10:00', { horaFin: '13:00' })],
+    ['Limpieza sábado 10 - 13 h', 'Limpieza', cita(EL_SABADO, '10:00', { horaFin: '13:00' })],
+    ['Reunión 5 - 7 pm', 'Reunión', cita(null, '17:00', { horaFin: '19:00' })],
+  ]);
+  comprobar('en', [
+    ['Concert 3/13 - 7pm', 'Concert', cita(EL_SABADO, '19:00')],
+    ['Saturday 13 - 7pm concert', 'Concert', cita(EL_SABADO, '19:00')],
+    ['Meeting 5 - 7pm', 'Meeting', cita(null, '17:00', { horaFin: '19:00' })],
+  ]);
+});
+
+describe('«5 h» solo es lo que dura detrás de lo que dura', () => {
+  comprobar('es', [
+    ['Cita con Javier 5 h', 'Cita con Javier', cita(null, '17:00', { personas: ['Javier'] })],
+    ['Culto familiar 6 h', 'Culto familiar', cita(null, '18:00')],
+    ['Taller 5 h', 'Taller', cita(null, '17:00')],
+    ['Salir 6 h para el retiro', 'Salir para el retiro', cita(null, '18:00')],
+    ['Recoger a Ester 5 h', 'Recoger a Ester', tarea({ hora: '17:00' })],
+    ['Bus de 5h a Toledo', 'Bus a Toledo', cita(null, '17:00')],
+    ['Misa de 6 h el domingo', 'Misa', cita(DOMINGO, '18:00')],
+    ['Orar 2 h', 'Orar 2 h', tarea()],
+    ['Vigilia de oración de 3 h el viernes', 'Vigilia de oración de 3 h', { fecha: '2027-03-12' }],
+    ['Reunión de 2 h mañana', 'Reunión de 2 h', { fecha: MANANA }],
+  ]);
+});
