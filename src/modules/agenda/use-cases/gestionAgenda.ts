@@ -20,7 +20,7 @@ import {
   type BorradorApunte,
   type ContenidoApunte,
 } from '../models/apunte';
-import { proximaVez } from '../models/repeticion';
+import { caeEn, diasEnQueCae, proximaVez } from '../models/repeticion';
 import type { RepositorioAgenda } from '../repositories/repositorioAgenda';
 
 export const ALCANCES = ['soloEste', 'siguientes'] as const;
@@ -188,6 +188,40 @@ async function recortar(
 }
 
 /**
+ * Desde dónde sigue lo de cada mes o cada año al cambiarlo en una vez en que su número no lo
+ * había: «el 31» en febrero, o el 29 de febrero en un año corriente.
+ *
+ * Una serie es la primera vez y la regla. Empezada el 28 sería del 28 para siempre, y nadie lo
+ * ha pedido: empieza en la última que cayó con su número, y esa y las que haya hasta la que se
+ * cambia quedan saltadas. `null` si no hace falta, o si se ha elegido otro día u otra regla.
+ */
+function conSuNumero(
+  antes: Apunte,
+  dia: string,
+  { fecha, fechaFin, repeticion }: Pick<ContenidoApunte, 'fecha' | 'fechaFin' | 'repeticion'>,
+): Pick<ContenidoApunte, 'fecha' | 'fechaFin' | 'saltadas'> | null {
+  const primera = antes.fecha;
+  const regla = antes.repeticion;
+  if (primera === null || regla === null || fecha !== dia || repeticion === null) return null;
+  const conNumero = (regla.cada === 'mes' || regla.cada === 'ano') && regla.orden === null;
+  const esLaMisma =
+    repeticion.cada === regla.cada &&
+    repeticion.intervalo === regla.intervalo &&
+    repeticion.orden === null;
+  const tieneSuNumero = (uno: string): boolean => uno.slice(8) === primera.slice(8);
+  if (!conNumero || !esLaMisma || tieneSuNumero(dia) || !caeEn(serieDe(antes), dia)) return null;
+
+  const deAntes = diasEnQueCae({ ...antes, saltadas: [] }, primera, moverDia(dia, -1));
+  const desde = deAntes.filter(tieneSuNumero).pop() ?? primera;
+  const mas = diasDeMas({ fecha, fechaFin });
+  return {
+    fecha: desde,
+    fechaFin: mas === 0 ? null : moverDia(desde, mas),
+    saltadas: deAntes.filter((uno) => uno >= desde),
+  };
+}
+
+/**
  * Cambia algo que se repite, desde una de sus veces.
  *
  * La que se guarda es otra: suelta si es solo esta, o una serie nueva si son también las
@@ -204,20 +238,24 @@ export async function cambiarDesde(
   if (antes === null || !seRepite(antes) || antes.fecha === null) {
     return guardarApunte(repositorio, { ...borrador, id }, ahora);
   }
-  // Desde la primera, «esta y las que vienen» son todas: es la misma.
-  if (alcance === 'siguientes' && proximaVez(serieDe(antes), antes.fecha) === dia) {
-    return guardarApunte(repositorio, { ...borrador, id }, ahora);
-  }
-
   const contenido = prepararApunte(
     alcance === 'soloEste' ? { ...borrador, repeticion: null } : borrador,
   );
+  const suyo = conSuNumero(antes, dia, contenido);
+  // Desde la primera, «esta y las que vienen» son todas: es la misma.
+  if (alcance === 'siguientes' && proximaVez(serieDe(antes), antes.fecha) === dia) {
+    return guardarApunte(repositorio, { ...borrador, ...suyo, id }, ahora);
+  }
+
   const hecha = contenido.clase === 'tarea' && antes.hechas.includes(dia);
   const sigue = contenido.repeticion !== null;
   const nuevo = await repositorio.guardar({
     contenido: {
       ...contenido,
-      saltadas: sigue ? antes.saltadas.filter((uno) => uno >= dia) : [],
+      ...suyo,
+      saltadas: sigue
+        ? [...(suyo?.saltadas ?? []), ...antes.saltadas.filter((uno) => uno >= dia)]
+        : [],
       hechas: sigue ? antes.hechas.filter((uno) => uno >= dia) : [],
     },
     completadaEn: hecha && !sigue ? ahora : null,

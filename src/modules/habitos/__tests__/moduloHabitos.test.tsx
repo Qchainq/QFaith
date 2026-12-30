@@ -24,7 +24,7 @@ import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { fingirHoy } from '@shared/testing/fingirHoy';
 import { renderizar } from '@shared/testing/renderizar';
 
-import { Linking } from 'react-native';
+import { AppState, Linking } from 'react-native';
 
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import type { Ajustes } from '@modules/perfil/models/perfil';
@@ -267,6 +267,26 @@ describe('los días que se hizo', () => {
     expect(marcados()).toEqual([]);
     expect(cuantos()).toBeUndefined();
     expect(screen.queryByText(/en total/)).toBeNull();
+  });
+
+  it('abierta de un día para otro, lo de anoche no sale hecho hoy', async () => {
+    jest.mocked(AppState.addEventListener).mockClear();
+    montar();
+    await crearHabito('Leer');
+    await marcarHoy('Leer');
+    await queEste('Leer', true);
+
+    // Las siete de la mañana del 29. El teléfono se había quedado con la aplicación abierta.
+    fingirHoy('2026-12-29T12:00:00.000Z');
+    act(() =>
+      jest.mocked(AppState.addEventListener).mock.calls.forEach(([, avisar]) => avisar('active')),
+    );
+    await queEste('Leer', false);
+
+    // Marcarlo es marcar hoy, y no quitar lo de ayer.
+    await marcarHoy('Leer');
+    await queEste('Leer', true);
+    await waitFor(() => expect(loQueDice('Leer')).toBe('2 días en los últimos 30'));
   });
 
   it('se anota uno que se olvidó, y se quita si no era', async () => {

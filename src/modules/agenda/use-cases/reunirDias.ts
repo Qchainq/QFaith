@@ -281,7 +281,10 @@ function ponerEvento(evento: Evento, poner: Poner): void {
   const dia = diaDe(evento.comienzaEn);
   const hora = horaDe(evento.comienzaEn);
   const horaFin = evento.terminaEn === null ? null : horaDe(evento.terminaEn);
-  const mas = evento.terminaEn === null ? 0 : Math.max(0, diasEntre(dia, diaDe(evento.terminaEn)));
+  const cruza =
+    evento.terminaEn === null ? 0 : Math.max(0, diasEntre(dia, diaDe(evento.terminaEn)));
+  // Lo que acaba a las doce de la noche no llega a estar en el día que empieza entonces.
+  const mas = cruza > 0 && horaFin === '00:00' ? cruza - 1 : cruza;
   ponerSeguidos(
     {
       ...SIN_MAS,
@@ -293,7 +296,7 @@ function ponerEvento(evento: Evento, poner: Poner): void {
       horaFin: horaFin === hora && mas === 0 ? null : horaFin,
       lugar: evento.lugar ?? '',
     },
-    esUnaNoche(mas, hora, horaFin) ? 0 : mas,
+    esUnaNoche(cruza, hora, horaFin) ? 0 : mas,
     poner,
   );
 }

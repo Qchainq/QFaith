@@ -3,8 +3,18 @@
 // Una regla reconoce un trozo de la frase y dice qué significa. Se escriben sobre el texto
 // sin tildes ni mayúsculas, que mide lo mismo que el original: así lo reconocido se puede
 // quitar del título sin estropear lo que queda.
-import { mesDe, moverMes, ultimoDiaDe } from '@shared/i18n/calendario';
-import type { Cada } from '@shared/services/contenido/agenda';
+import {
+  diaDeLaSemanaDe,
+  mesDe,
+  moverDia,
+  moverMes,
+  primerDiaDe,
+  ultimoDiaDe,
+  type Mes,
+} from '@shared/i18n/calendario';
+import { EL_ULTIMO, type Cada } from '@shared/services/contenido/agenda';
+
+import { diasEntre, porOrden } from '../../models/repeticion';
 
 export type Franja = 'am' | 'pm' | 'madrugada' | 'manana' | 'mediodia' | 'tarde' | 'noche';
 
@@ -27,10 +37,12 @@ export interface Repite {
 
 export interface Hallazgo {
   readonly fecha?: string;
+  /** La fecha se dijo con su número y su mes: «el 14 de mayo», y no «el sábado». */
+  readonly conMes?: true;
   readonly fechaFin?: string;
   readonly empieza?: HoraDicha;
   readonly acaba?: HoraDicha;
-  /** Cuántos minutos dura. */
+  /** Cuántos minutos dura. De un día en adelante, cuántos días seguidos son. */
   readonly dura?: number;
   /** Dentro de cuántos minutos es, desde ahora. */
   readonly dentroDe?: number;
@@ -42,11 +54,15 @@ export interface Hallazgo {
   readonly esTarea?: true;
 }
 
+/** Donde había algo que ya se ha entendido. */
+export const HUECO = '\n';
+
 export interface Lectura {
   /** Los trozos del patrón, vacíos si no estaban. */
   readonly grupos: readonly string[];
-  /** Todo lo reconocido, y lo que viene detrás. */
+  /** Todo lo reconocido, y lo que va delante y detrás. */
   readonly entero: string;
+  readonly antes: string;
   readonly despues: string;
   readonly hoy: string;
 }
@@ -60,7 +76,7 @@ export interface Regla {
 export interface Lengua {
   /** Por temas. De cada tema vale la primera regla que acierte, y las demás no se miran. */
   readonly temas: readonly (readonly Regla[])[];
-  /** Lo que se repite cada año sin que nadie lo diga. */
+  /** Lo que se repite cada año sin que nadie lo diga. Mira lo que queda de la frase. */
   readonly anual: RegExp;
   /** «Llamar a Juan» se hace; a «Cenar con Juan» se va. Mira la primera palabra. */
   readonly seHace: (palabra: string) => boolean;
@@ -69,6 +85,8 @@ export interface Lengua {
   readonly deTarde: RegExp;
   /** Lo que se queda colgando al quitar lo de alrededor. */
   readonly colgante: RegExp;
+  /** Y lo que se queda delante de un encargo: «Recuérdame mañana que…». */
+  readonly alEmpezar: RegExp;
   /** Con quién. Sobre el texto original, que las mayúsculas son lo que dice que es un nombre. */
   readonly conQuien: RegExp;
   readonly entreNombres: RegExp;
@@ -76,7 +94,10 @@ export interface Lengua {
 
 const LETRAS = 'A-Za-zÀ-ÖØ-öø-ÿ';
 const MAYUSCULAS = 'A-ZÀ-ÖØ-Þ';
-const NOMBRE = `[${MAYUSCULAS}][${LETRAS}'’-]*(?: [${MAYUSCULAS}][${LETRAS}'’-]*)*`;
+/** Con su punto: sin contarlo, «con la Dra. Ruiz» era quedar con alguien llamado «Dra». */
+const TRATAMIENTO =
+  '(?:(?:Dra?|Sra?|Srta|Prof|Lic|Ing|Arq|Hno|Hna|Pbro|Pr|Rev|Mrs?|Ms|St|Sto|Sta)\\. )?';
+const NOMBRE = `${TRATAMIENTO}[${MAYUSCULAS}][${LETRAS}'’-]*(?: [${MAYUSCULAS}][${LETRAS}'’-]*)*`;
 
 /** «con Marta, Luis y Ana Ruiz». */
 export const nombresTras = (palabra: string, y: string): RegExp =>
@@ -123,6 +144,61 @@ export function diaYMes(
 /** Una fecha, o nada si no existe: el 31 de abril se queda en el título. */
 export const enFecha = (fecha: string | null): Hallazgo | null =>
   fecha === null ? null : { fecha };
+
+/** Lo mismo cuando se ha dicho con su número y su mes. */
+export const enFechaConMes = (fecha: string | null): Hallazgo | null =>
+  fecha === null ? null : { fecha, conMes: true };
+
+/** ¿Va justo detrás de algo ya entendido? «A las 5 de la tarde del viernes» sí es cuándo. */
+export const trasHueco = (antes: string): boolean => /\n\s*$/.test(antes);
+
+/**
+ * «El último domingo de marzo», «el primer día del mes»: el próximo que venga.
+ *
+ * Sin `dia` se cuentan los días del mes; con él, las veces que cae ese día de la semana.
+ * Sin decir de qué mes, es el de este o, si ya pasó, el del siguiente.
+ */
+export function ordinalDelMes(
+  orden: number,
+  dia: number | null,
+  cuando: { readonly mes?: number | undefined; readonly ano?: string | undefined },
+  hoy: string,
+): string {
+  const este = mesDe(hoy);
+  const enEl = (mes: Mes): string => {
+    if (dia !== null) return porOrden(mes, dia, orden);
+    return orden === EL_ULTIMO ? ultimoDiaDe(mes) : moverDia(primerDiaDe(mes), orden - 1);
+  };
+  const { mes, ano = '' } = cuando;
+  if (mes !== undefined && ano !== '') return enEl({ ano: Number(ano), mes });
+  const primero = enEl(mes === undefined ? este : { ano: este.ano, mes });
+  if (primero >= hoy) return primero;
+  return enEl(mes === undefined ? moverMes(este, 1) : { ano: este.ano + 1, mes });
+}
+
+/** Hasta aquí, varios días seguidos son algo que dura. Más ya es un horario. */
+const SEGUIDOS_COMO_MUCHO = 4;
+
+/** ¿«Sábado y domingo», o «lunes y miércoles»? Los primeros son una cosa que dura dos días. */
+export const vanSeguidos = (dias: readonly number[]): boolean =>
+  dias.length > 1 &&
+  dias.length <= SEGUIDOS_COMO_MUCHO &&
+  dias.every((dia, i) => i === 0 || dia === ((dias[i - 1] ?? 0) % 7) + 1);
+
+/** El próximo de ese día de la semana. Hoy no: para hoy se dice «hoy». */
+export const proximoDia = (dia: number, hoy: string): string =>
+  moverDia(hoy, ((dia - diaDeLaSemanaDe(hoy) + 6) % 7) + 1);
+
+/** De una fecha a otra si van seguidas, y nada si no: dos días sueltos no son un tramo. */
+export function deSeguidas(fechas: readonly (string | null)[]): Hallazgo | null {
+  const [fecha = null] = fechas;
+  const fechaFin = fechas[fechas.length - 1] ?? null;
+  if (fecha === null || fechaFin === null) return null;
+  const seguidas = fechas.every(
+    (una, i) => una !== null && (i === 0 || diasEntre(fechas[i - 1] ?? una, una) === 1),
+  );
+  return seguidas ? { fecha, fechaFin } : null;
+}
 
 /** Una de las palabras de una tabla, de la más larga a la más corta. */
 export const unaDe = (tabla: Readonly<Record<string, unknown>>): string =>

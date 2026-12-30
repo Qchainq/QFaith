@@ -205,6 +205,135 @@ describe('cambiar lo que se repite', () => {
   });
 });
 
+describe('lo de cada 31, cambiado en un mes que no llega', () => {
+  const EL_31 = { ...CADA_SEMANA, cada: 'mes' } as const;
+
+  async function conCierre(cambios: Partial<BorradorApunte> = {}) {
+    const { repositorio } = montarAgenda();
+    const serie = await guardarApunte(repositorio, {
+      ...CITA,
+      titulo: 'Cierre',
+      fecha: '2027-01-31',
+      repeticion: EL_31,
+      ...cambios,
+    });
+    const cambiar = (
+      id: string,
+      dia: string,
+      cambio: Partial<BorradorApunte> = {},
+    ): ReturnType<typeof cambiarDesde> =>
+      cambiarDesde(
+        repositorio,
+        { id, dia },
+        { ...serie, fecha: dia, titulo: 'Cierre nuevo', ...cambio },
+        'siguientes',
+      );
+    /** «Día título», de todo lo que hay. */
+    const queda = async (hasta = '2027-06-30') =>
+      (await repositorio.leer()).apuntes
+        .flatMap((uno) =>
+          diasEnQueCae(serieDe(uno), '2027-01-01', hasta).map((dia) => `${dia} ${uno.titulo}`),
+        )
+        .sort();
+    return { repositorio, serie, cambiar, queda };
+  }
+
+  it('sigue siendo del 31, y no del 28 para siempre', async () => {
+    const { serie, cambiar, queda } = await conCierre();
+    await cambiar(serie.id, '2027-02-28');
+
+    expect(await queda()).toEqual([
+      '2027-01-31 Cierre',
+      '2027-02-28 Cierre nuevo',
+      '2027-03-31 Cierre nuevo',
+      '2027-04-30 Cierre nuevo',
+      '2027-05-31 Cierre nuevo',
+      '2027-06-30 Cierre nuevo',
+    ]);
+  });
+
+  it('y otra vez, en la misma o en una de después', async () => {
+    const { serie, cambiar, queda } = await conCierre();
+    const nueva = await cambiar(serie.id, '2027-02-28');
+    await cambiar(nueva.id, '2027-02-28', { titulo: 'Otra vez' });
+    await cambiar(nueva.id, '2027-04-30', { titulo: 'La tercera' });
+
+    expect(await queda()).toEqual([
+      '2027-01-31 Cierre',
+      '2027-02-28 Otra vez',
+      '2027-03-31 Otra vez',
+      '2027-04-30 La tercera',
+      '2027-05-31 La tercera',
+      '2027-06-30 La tercera',
+    ]);
+  });
+
+  it('lo que se había quitado sigue quitado, y lo que dura dos días los dura', async () => {
+    const { repositorio, serie, cambiar, queda } = await conCierre({ fechaFin: '2027-02-01' });
+    await quitarApunte(repositorio, { id: serie.id, dia: '2027-04-30' }, 'soloEste');
+    const nueva = await cambiar(serie.id, '2027-02-28', { fechaFin: '2027-03-01' });
+
+    expect(acabaEl({ apunte: nueva, dia: '2027-02-28' })).toBe('2027-03-01');
+    expect(await queda('2027-05-31')).toEqual([
+      '2027-01-31 Cierre',
+      '2027-02-28 Cierre nuevo',
+      '2027-03-31 Cierre nuevo',
+      '2027-05-31 Cierre nuevo',
+    ]);
+  });
+
+  it('de una tarea, lo hecho sigue hecho', async () => {
+    const { repositorio, serie, cambiar } = await conCierre({ clase: 'tarea' });
+    await alternarHecha(repositorio, { id: serie.id, dia: '2027-01-31' });
+    await alternarHecha(repositorio, { id: serie.id, dia: '2027-02-28' });
+    const nueva = await cambiar(serie.id, '2027-02-28');
+
+    expect(nueva.hechas).toEqual(['2027-02-28']);
+    expect((await repositorio.obtener(serie.id))?.hechas).toContain('2027-01-31');
+  });
+
+  it('si se elige otro día, o deja de ser de cada mes, es de ese', async () => {
+    const otroDia = await conCierre();
+    await otroDia.cambiar(otroDia.serie.id, '2027-02-28', { fecha: '2027-02-27' });
+    expect(await otroDia.queda('2027-03-31')).toEqual([
+      '2027-01-31 Cierre',
+      '2027-02-27 Cierre nuevo',
+      '2027-03-27 Cierre nuevo',
+    ]);
+
+    const cadaAno = await conCierre();
+    const nueva = await cadaAno.cambiar(cadaAno.serie.id, '2027-02-28', {
+      repeticion: { ...EL_31, cada: 'ano' },
+    });
+    expect(nueva).toMatchObject({ fecha: '2027-02-28', saltadas: [] });
+  });
+
+  it('no puede acabar antes de la que se cambia, aunque empiece a contar desde antes', async () => {
+    const { serie, cambiar, queda } = await conCierre();
+    const repeticion = { ...EL_31, hasta: '2027-02-15' };
+    await expect(cambiar(serie.id, '2027-02-28', { repeticion })).rejects.toMatchObject({
+      claveMensaje: 'agenda.errores.repiteAntes',
+    });
+    expect(await queda('2027-02-28')).toEqual(['2027-01-31 Cierre', '2027-02-28 Cierre']);
+  });
+
+  it('el 29 de febrero vuelve a serlo cuando lo hay', async () => {
+    const { serie, cambiar, queda } = await conCierre({
+      titulo: 'Aniversario',
+      fecha: '2028-02-29',
+      repeticion: { ...EL_31, cada: 'ano' },
+    });
+    await cambiar(serie.id, '2030-02-28');
+    expect(await queda('2032-12-31')).toEqual([
+      '2028-02-29 Aniversario',
+      '2029-02-28 Aniversario',
+      '2030-02-28 Cierre nuevo',
+      '2031-02-28 Cierre nuevo',
+      '2032-02-29 Cierre nuevo',
+    ]);
+  });
+});
+
 describe('quitar', () => {
   it('una vez, o desde una en adelante', async () => {
     const { repositorio, reunion, queda } = await conReunion();

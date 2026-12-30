@@ -20,8 +20,9 @@ import {
 
 export const clavesConsulta = {
   habitos: (usuarioId: string) => ['habitos', usuarioId, 'lista'] as const,
-  resumen: (usuarioId: string, habitoId: string) =>
-    ['habitos', usuarioId, 'resumen', habitoId] as const,
+  /** Con su día: lo que era de hoy, pasada la medianoche es de ayer. */
+  resumen: (usuarioId: string, habitoId: string, hoy: string) =>
+    ['habitos', usuarioId, 'resumen', habitoId, hoy] as const,
   dias: (usuarioId: string, habitoId: string) => ['habitos', usuarioId, 'dias', habitoId] as const,
 };
 
@@ -55,15 +56,15 @@ export function useHabitos() {
   });
 }
 
-/** Resumen de cada hábito. Siempre en positivo: días cumplidos, nunca fallados. */
-export function useResumenes(habitoIds: readonly string[]) {
+/** Cómo va cada hábito a día de hoy. Siempre en positivo: días cumplidos, nunca fallados. */
+export function useResumenes(habitoIds: readonly string[], hoy: string) {
   const repositorio = useRepositorioHabitos();
   const { usuarioId } = useSincronizacion();
 
   return useQueries({
     queries: habitoIds.map((habitoId) => ({
-      queryKey: clavesConsulta.resumen(usuarioId, habitoId),
-      queryFn: () => resumirHabito(repositorio, { habitoId }),
+      queryKey: clavesConsulta.resumen(usuarioId, habitoId, hoy),
+      queryFn: () => resumirHabito(repositorio, { habitoId, hoy }),
     })),
   });
 }

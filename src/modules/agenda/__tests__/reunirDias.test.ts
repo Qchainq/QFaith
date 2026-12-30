@@ -237,6 +237,38 @@ describe('las oraciones', () => {
   });
 });
 
+describe('lo de la iglesia que acaba a las doce de la noche', () => {
+  // Las doce de la noche en Bogotá son las cinco en Londres.
+  it.each([
+    ['de siete a doce, solo está en su día', '2026-12-30T00:00', '2026-12-30T05:00', [HOY]],
+    ['un día entero es uno', '2026-12-29T05:00', '2026-12-30T05:00', [HOY]],
+    [
+      'y dos enteros, dos: el tercero ni ha empezado',
+      '2026-12-29T05:00',
+      '2026-12-31T05:00',
+      [HOY, '2026-12-30'],
+    ],
+    [
+      'de una mañana a la medianoche del día siguiente tampoco es una noche',
+      '2026-12-29T14:00',
+      '2026-12-31T05:00',
+      [HOY, '2026-12-30'],
+    ],
+  ])('%s', (_cual, comienza, termina, dias) => {
+    const uno = evento({ comienzaEn: `${comienza}:00.000Z`, terminaEn: `${termina}:00.000Z` });
+    const hay = entre({ eventos: [uno] }, HOY, '2027-01-05');
+    expect([...hay.keys()]).toEqual(dias);
+    expect(hay.get(HOY)).toMatchObject([
+      { tramo: dias.length === 1 ? null : { cual: 1, de: dias.length } },
+    ]);
+  });
+
+  it('y se dice a qué hora acaba', () => {
+    const vispera = evento({ terminaEn: '2026-12-30T05:00:00.000Z' });
+    expect(enUnDia({ eventos: [vispera] })).toMatchObject([{ hora: '19:00', horaFin: '00:00' }]);
+  });
+});
+
 describe('los eventos de la iglesia', () => {
   it('están en el día y la hora de aquí', () => {
     expect(enUnDia({ eventos: [evento({ terminaEn: '2026-12-30T02:00:00.000Z' })] })).toMatchObject(

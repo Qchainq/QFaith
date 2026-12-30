@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { elDiaDe, useAhora } from '@modules/agenda/hooks/useAhora';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
@@ -19,12 +20,7 @@ import {
   useHabitos,
   useResumenes,
 } from '../hooks/useHabitos';
-import {
-  esquemaFormularioHabito,
-  fechaDeHoy,
-  type BorradorHabito,
-  type Habito,
-} from '../models/habito';
+import { esquemaFormularioHabito, type BorradorHabito, type Habito } from '../models/habito';
 import type { ResumenHabito } from '../use-cases/gestionHabitos';
 import { PantallaDetalleHabito } from './PantallaDetalleHabito';
 import { PantallaHabito } from './PantallaHabito';
@@ -54,13 +50,18 @@ export function HabitosContenedor({
   alVerAgenda,
 }: PropsHabitosContenedor = {}) {
   const { t } = useTranslation();
+  // El que es, también si se dejó abierta anoche: lo de ayer no está hecho hoy.
+  const hoy = elDiaDe(useAhora());
   const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
   const sitio = useRef(0);
   // El aviso ya está visto: lo que se borre después no es que «ya no esté».
   const [visto, setVisto] = useState<string | null>(null);
   const consulta = useHabitos();
   const habitos = consulta.data?.habitos ?? [];
-  const resumenesConsulta = useResumenes(habitos.map((habito) => habito.id));
+  const resumenesConsulta = useResumenes(
+    habitos.map((habito) => habito.id),
+    hoy,
+  );
 
   const buscar = useBuscarHabito();
   const guardar = useGuardarHabito();
@@ -100,7 +101,7 @@ export function HabitosContenedor({
         <PantallaDetalleHabito
           habito={habito}
           dias={dias.data}
-          hoy={fechaDeHoy()}
+          hoy={hoy}
           alReintentar={sinDias?.alReintentar}
           fallo={falloDeLoUltimo([alternar, 'errores.cambio'])}
           alAlternarDia={(fecha) => alternar.mutate({ habitoId: habito.id, fecha })}
@@ -133,6 +134,7 @@ export function HabitosContenedor({
           delAviso !== null && delAviso !== visto && !habitos.some(({ id }) => id === delAviso)
         }
         resumenes={resumenes}
+        hoy={hoy}
         ilegibles={consulta.data?.ilegibles ?? 0}
         cargando={consulta.isPending}
         error={sinCargar !== null}
@@ -142,7 +144,7 @@ export function HabitosContenedor({
         alVerAgenda={alVerAgenda}
         alCrear={() => abrir({ nombre: 'formulario', clave: CLAVE_NUEVO })}
         alAbrir={({ id }) => abrir({ nombre: 'detalle', habitoId: id })}
-        alAlternarHoy={(habitoId) => alternar.mutate({ habitoId })}
+        alAlternarHoy={(habitoId) => alternar.mutate({ habitoId, fecha: hoy })}
       />
     );
   }

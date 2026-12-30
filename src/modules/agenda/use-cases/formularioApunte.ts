@@ -212,11 +212,17 @@ function conRepeticionDe(valores: FormularioApunte): FormularioApunte {
   return { ...valores, repeticion: { ...repeticion, orden } };
 }
 
-/** Lo de cada martes que se pasa al miércoles es de cada miércoles. */
+/**
+ * Lo de cada martes que se pasa al miércoles es de cada miércoles, y lo de martes y jueves, de
+ * miércoles y jueves. Si el nuevo ya era uno de los suyos solo cambia desde cuándo: a lo de
+ * lunes a viernes que empieza otro día no se le quita ninguno.
+ */
 function conSuDia(repeticion: Repeticion | null, antes: string, ahora: string): Repeticion | null {
   if (repeticion === null || antes === '' || ahora === '') return repeticion;
-  return repeticion.dias.join() === String(diaDeLaSemanaDe(antes))
-    ? { ...repeticion, dias: [diaDeLaSemanaDe(ahora)] }
+  const [deja, toma] = [diaDeLaSemanaDe(antes), diaDeLaSemanaDe(ahora)];
+  const { dias } = repeticion;
+  return dias.includes(deja) && !dias.includes(toma)
+    ? { ...repeticion, dias: dias.map((dia) => (dia === deja ? toma : dia)).sort() }
     : repeticion;
 }
 

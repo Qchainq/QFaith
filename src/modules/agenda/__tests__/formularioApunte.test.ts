@@ -13,7 +13,7 @@ import {
   repeticionDe,
   type FormularioApunte,
 } from '../use-cases/formularioApunte';
-import { guardarApunte } from '../use-cases/gestionAgenda';
+import { guardarApunte, prepararApunte } from '../use-cases/gestionAgenda';
 
 import { CADA_SEMANA, CITA, montarAgenda, TAREA } from './enMemoria';
 
@@ -145,6 +145,22 @@ describe('a mano', () => {
     expect(aMano(dos, { fecha: '2026-12-31' }).repeticion?.dias).toEqual([2, 4]);
   });
 
+  it('de varios días, el que se deja es el que cambia', () => {
+    const dos = escrito('Ensayo cada martes y jueves a las 7 de la tarde');
+    expect(aMano(dos, { fecha: '2026-12-30' }).repeticion?.dias).toEqual([3, 4]);
+    // En orden, aunque pase del primero al último.
+    const alSabado = aMano(dos, { fecha: '2027-01-02' });
+    expect(alSabado.repeticion?.dias).toEqual([4, 6]);
+    // Y al guardarlo empieza el día que se eligió, y no el siguiente de los de antes.
+    expect(prepararApunte(borradorDe(alSabado)).fecha).toBe('2027-01-02');
+  });
+
+  it('de lunes a viernes sigue siéndolo, se empiece el que se empiece', () => {
+    const laborables = escrito('Oración de lunes a viernes a las 6');
+    expect(laborables.fecha).toBe(HOY);
+    expect(aMano(laborables, { fecha: '2027-01-04' }).repeticion?.dias).toEqual([1, 2, 3, 4, 5]);
+  });
+
   it('«el primer domingo» lo dice el día, y «el último» lo sigue siendo', () => {
     const primero = escrito('Cena el primer domingo de cada mes');
     expect(aMano(primero, { fecha: '2027-01-10' }).repeticion?.orden).toBe(2);
@@ -202,6 +218,17 @@ describe('al guardar', () => {
     expect(() => borradorDe(mala)).toThrow(
       expect.objectContaining({ claveMensaje: 'agenda.errores.hora' }),
     );
+  });
+
+  it.each([
+    'Vigilia los viernes a las 12 de la noche',
+    'Vigilia cada sábado a medianoche',
+    'Ensayo cada martes y jueves a las 7',
+    'Cierre el último día de cada mes',
+    'Cena el último viernes de cada mes',
+  ])('«%s» queda en el día que se enseñó', (frase) => {
+    const valores = escrito(frase);
+    expect(prepararApunte(borradorDe(valores)).fecha).toBe(valores.fecha);
   });
 
   it('lo vacío se guarda como que no lo hay', () => {

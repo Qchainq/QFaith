@@ -10,12 +10,18 @@ import {
 import { EL_ULTIMO } from '@shared/services/contenido/agenda';
 
 import {
+  deSeguidas,
   diaYMes,
   enFecha,
+  enFechaConMes,
   MINUTOS_POR,
   nombresTras,
+  ordinalDelMes,
+  proximoDia,
   proximoNumero,
+  trasHueco,
   unaDe,
+  vanSeguidos,
   type Franja,
   type HoraDicha,
   type Lengua,
@@ -67,9 +73,24 @@ const NUMEROS: Readonly<Record<string, number>> = {
   veinte: 20,
   veinticinco: 25,
   treinta: 30,
+  'treinta y cinco': 35,
   'cuarenta y cinco': 45,
   cuarenta: 40,
   'un par de': 2,
+};
+/** Los del mes en letra: «el dos de abril», «el primero de cada mes». */
+const DEL_MES: Readonly<Record<string, number>> = {
+  primero: 1,
+  ...Object.fromEntries(
+    (
+      'uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince ' +
+      'dieciseis diecisiete dieciocho diecinueve veinte veintiuno veintidos veintitres ' +
+      'veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve treinta'
+    )
+      .split(' ')
+      .map((dicho, i) => [dicho, i + 1]),
+  ),
+  'treinta y uno': 31,
 };
 const ORDENES: Readonly<Record<string, number>> = {
   primer: 1,
@@ -101,24 +122,36 @@ const N = `(?:\\d{1,3}|${unaDe(NUMEROS).slice(3)}`;
 const ORDEN = unaDe(ORDENES);
 const DE_LA = '(?:de|por|en|a) la';
 const ANO = '(?:,? (?:de |del )?(\\d{4}))?';
+/** «14», «1º», «1ro», «dos». */
+const CUAL = `(?:\\d{1,2}(?:ro|[º°])?|${unaDe(DEL_MES)})`;
+/** Desde cuándo, que es también cuándo. */
+const PARA = '(?:para |desde |a partir del? |empezando )?';
 
 const numero = (dicho = ''): number => NUMEROS[dicho] ?? Number(dicho);
+const delMes = (dicho = ''): number => DEL_MES[dicho] ?? parseInt(dicho, 10);
 
 const LAS_HORAS =
   '(?:[01]?\\d|2[0-4]|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)';
-const MINUTO = '(?:media|cuarto|cinco|diez|veinte|veinticinco|pico)';
+/**
+ * «Y media», «y treinta», «y 20», «menos cuarto». En cifras, «a las 9 y 11» y «a las 8 y 10»
+ * son dos horas: solo las que no pueden ser la hora de otra cosa.
+ */
+const MINUTO =
+  '(?:y (?:media|cuarto|pico|cinco|diez|quince|veinte|veinticinco|treinta y cinco|treinta|' +
+  'cuarenta y cinco|cuarenta|cincuenta y cinco|cincuenta|05|[1-5]5|[2-5]0)|' +
+  'menos (?:cuarto|cinco|diez|quince|veinte|veinticinco|5|10|15|20|25))';
 const DESPUES_DE_LA_HORA =
   '(?:\\s?(?:h|hs|hrs|horas)\\b\\.?)?' +
   '(?:\\s?[ap]\\.?\\s?m\\b\\.?|\\s+(?:de|por|en) la (?:manana|tarde|noche|madrugada)\\b|\\s+del mediodia\\b)?';
-const HORA = `${LAS_HORAS}(?!\\d)(?:[:.h]\\s?[0-5]\\d(?!\\d)|\\s+(?:y|menos) ${MINUTO}\\b)?${DESPUES_DE_LA_HORA}`;
+const HORA = `${LAS_HORAS}(?!\\d)(?:[:.h]\\s?[0-5]\\d(?!\\d)|\\s+${MINUTO}\\b)?${DESPUES_DE_LA_HORA}`;
 /** Las que se saben horas sin que nadie diga «a las»: «17:00», «5 pm», «17h». */
 const HORA_CLARA =
   `(?:\\d{1,2}(?::|h)[0-5]\\d(?!\\d)${DESPUES_DE_LA_HORA}|` +
   `\\d{1,2}\\s?(?:h|hs|hrs)\\b|\\d{1,2}\\s?[ap]\\.?\\s?m\\b\\.?|` +
-  `${LAS_HORAS}(?: y media| y cuarto| menos cuarto)? (?:de|por) la (?:manana|tarde|noche|madrugada)\\b)`;
+  `${LAS_HORAS}(?: ${MINUTO})? (?:de|por) la (?:manana|tarde|noche|madrugada)\\b)`;
 
 const PARTES_DE_LA_HORA = new RegExp(
-  `^(${LAS_HORAS})(?!\\d)(?:[:.h]\\s?([0-5]\\d)|\\s+(y|menos) (${MINUTO}))?.*?` +
+  `^(${LAS_HORAS})(?!\\d)(?:[:.h]\\s?([0-5]\\d)|\\s+(${MINUTO})\\b)?.*?` +
     '(?:([ap])\\.?\\s?m\\b\\.?|la (manana|tarde|noche|madrugada)|(mediodia))?$',
 );
 const MINUTOS: Readonly<Record<string, number>> = {
@@ -126,14 +159,17 @@ const MINUTOS: Readonly<Record<string, number>> = {
   media: 30,
   cuarto: 15,
   pico: 0,
+  cincuenta: 50,
+  'cincuenta y cinco': 55,
 };
 
 function horaDicha(dicha: string): HoraDicha {
-  const [, cual = '', minutos, signo, suelto = '', letra, franja = '', mediodia] =
+  const [, cual = '', minutos, pico, letra, franja = '', mediodia] =
     PARTES_DE_LA_HORA.exec(dicha) ?? [];
   const hora = numero(cual);
-  const mas = signo === undefined ? Number(minutos ?? 0) : (MINUTOS[suelto] ?? 0);
-  const antes = signo === 'menos' && mas > 0;
+  const suelto = pico?.replace(/^(?:y|menos) /, '') ?? minutos ?? '0';
+  const mas = MINUTOS[suelto] ?? Number(suelto);
+  const antes = pico !== undefined && pico.startsWith('menos');
   return {
     hora: antes ? (hora === 1 ? 12 : hora - 1) : hora,
     minuto: antes ? 60 - mas : mas,
@@ -149,12 +185,25 @@ function horaDicha(dicha: string): HoraDicha {
 
 /** Lo que puede venir detrás de «de 5 a 7» para que sean horas y no capítulos. */
 const DETRAS_DE_HORAS = new RegExp(
-  `^\\s*(?:$|[,.;\\n]|(?:el|en|con|hoy|manana|este|esta|pasado|los|cada|todos|todas|para|${DIA})\\b)`,
+  `^\\s*(?:$|[,.;\\n]|(?:el|en|con|hoy|manana|este|esta|pasado|los|cada|todos|todas|para|hasta|desde|durante|a partir|${DIA})\\b)`,
 );
-/** «A las 2 familias» no es una hora. */
-const DE_MUJERES = /^ (?!(?:todas|las|estas|horas)\b)[a-z]+as\b/;
+/** «A las 2 familias» no es una hora, ni «a las 10 madres». */
+const DE_MUJERES =
+  /^ (?:(?!(?:todas|las|estas|horas)\b)[a-z]+as|mujeres|madres|jovenes|lideres|tribus)\b/;
+/** «Domingo 10 a 12»: con el día delante son horas. */
+const TRAS_EL_DIA = new RegExp(`\\b(?:${DIA}|hoy|manana),? $`);
 
 const HORAS: readonly Regla[] = [
+  {
+    patron: new RegExp(
+      `\\b(\\d{1,2}(?::[0-5]\\d)?)\\s?(?:a|-|–)\\s?(${HORA})(?!\\s?(?:de )?${MES}|[/%º°])`,
+      'g',
+    ),
+    leer: ({ grupos: [empieza = '', acaba = ''], antes, despues }) =>
+      TRAS_EL_DIA.test(antes) && DETRAS_DE_HORAS.test(despues) && Number(empieza.split(':')[0]) < 24
+        ? { empieza: horaDicha(empieza), acaba: horaDicha(acaba) }
+        : null,
+  },
   {
     patron: new RegExp(
       `\\b(?:de|desde|entre) (?:las? )?(${HORA}) (?:a|hasta|y) (?:las? )?(${HORA})(?! de ${MES})`,
@@ -177,7 +226,7 @@ const HORAS: readonly Regla[] = [
         : { empieza: horaDicha(empieza), ...(acaba === '' ? {} : { acaba: horaDicha(acaba) }) },
   },
   {
-    patron: new RegExp(`\\b(\\d{1,2})\\s?(?:-|–)\\s?(\\d{1,2}\\s?[ap]\\.?\\s?m\\b\\.?)`, 'g'),
+    patron: new RegExp(`\\b(\\d{1,2})\\s?(?:-|–|a)\\s?(\\d{1,2}\\s?[ap]\\.?\\s?m\\b\\.?)`, 'g'),
     leer: ({ grupos: [empieza = '', acaba = ''] }) => ({
       empieza: horaDicha(empieza),
       acaba: horaDicha(acaba),
@@ -222,7 +271,8 @@ const AVISOS: readonly Regla[] = [
 const ENCARGOS: readonly Regla[] = [
   {
     patron:
-      /^\s*(?:recuerda(?:me)?|recordar(?:me)?|acuerdate|acordarme|no olvidar|no olvides)\b(?: que| de)?/g,
+      // La palabra entera: de «Recuérdame devolver el libro» se comía «de».
+      /^\s*(?:recuerda(?:me)?|recordar(?:me)?|acuerdate|acordarme|no olvidar|no olvides)\b(?: (?:que|de)\b)?/g,
     leer: () => ({ esTarea: true, aviso: 0 }),
   },
   { patron: /^\s*(?:tarea|pendiente)\s?:/g, leer: () => ({ esTarea: true }) },
@@ -253,6 +303,15 @@ const diasEn = (texto: string): readonly number[] => [
   ...new Set((texto.match(new RegExp(DIA, 'g')) ?? []).map((dia) => DIAS[dia]!)),
 ];
 const LABORABLES = [1, 2, 3, 4, 5];
+const TODOS = [...LABORABLES, 6, 7];
+/** «El lunes y el miércoles» son esos dos, y no todos: aquí no lleva nada delante. */
+const CON_ARTICULO = /\b(?:el|del?|al?|este|proximo|santo|san|don|con) $/;
+/** «El segundo día hábil de cada mes»: cuál es no se ha entendido, así que tampoco cada cuánto. */
+const DE_UNO_DE_CADA =
+  /\b(?:\d+|primer[ao]?s?|segund[ao]s?|tercer[ao]?s?|cuart[ao]s?|ultim[ao]s?|principios?|inicios?|mediados|fin|fines|finales) (?:[a-z]+ ){0,3}de $/;
+/** Va detrás de otro: «el segundo y cuarto martes» son dos, y no solo el segundo de ellos. */
+const TRAS_OTRO_ORDEN = new RegExp(`\\b${ORDEN}(?:,| y)(?: el)? $`);
+const TRAS_UN_NUMERO = /\d(?:,| y)(?: el)? $/;
 const DE_LA_REPETICION = {
   dia: 'dia',
   semana: 'semana',
@@ -264,13 +323,33 @@ const DE_LA_REPETICION = {
 const REPETICIONES: readonly Regla[] = [
   {
     patron: new RegExp(
-      `\\b((?:el |los |cada |todos los )*)(${ORDEN}) (${DIA})( (?:de|del) (?:cada |todos los )?mes(?:es)?)?\\b`,
+      `\\b(?:cada dia|todos los dias) (?:menos|excepto|salvo) (?:(?:el |los )?(${LISTA_DE_DIAS})|(?:el |los )?fin(?:es)? de semana)\\b`,
       'g',
     ),
-    leer: ({ grupos: [antes = '', orden = '', dia = ''], entero }) =>
-      /cada|todos|los /.test(entero) && antes !== ''
+    leer: ({ grupos: [menos = ''] }) => {
+      const quitados = menos === '' ? [6, 7] : diasEn(menos);
+      return { repite: { cada: 'semana', dias: TODOS.filter((dia) => !quitados.includes(dia)) } };
+    },
+  },
+  {
+    patron: new RegExp(
+      `\\b(?:el |los |cada |todos los )*(${ORDEN}) (${DIA})(?: (?:de|del) (?:cada |todos los )?mes(?:es)?)?\\b`,
+      'g',
+    ),
+    leer: ({ grupos: [orden = '', dia = ''], entero, antes }) =>
+      /cada|\blos /.test(entero) && !TRAS_OTRO_ORDEN.test(antes)
         ? { repite: { cada: 'mes', orden: { cual: ORDENES[orden]!, dia: DIAS[dia]! } } }
         : null,
+  },
+  {
+    // El último es el 31, que donde no lo hay cae el último. Empieza en el primer mes que lo
+    // tenga: desde uno de 30 se quedaría en el 30 para siempre.
+    patron:
+      /\b(?:(?:el |los |cada )?(?:primer|ultimo) dia de (?:cada mes|todos los meses)|cada primero de mes|(?:cada|los|todos los) fin(?:es|ales)? de mes|(?:a )?fin(?:es|ales)? de (?:cada mes|todos los meses))\b/g,
+    leer: ({ entero, hoy }) => {
+      const fecha = proximoNumero(/primer/.test(entero) ? 1 : 31, hoy);
+      return fecha === null ? null : { fecha, repite: { cada: 'mes' } };
+    },
   },
   {
     patron: new RegExp(`\\b(?:cada|todos los) (\\d{1,2}) de (${MES})\\b`, 'g'),
@@ -280,10 +359,16 @@ const REPETICIONES: readonly Regla[] = [
     },
   },
   {
-    patron:
-      /\b(?:(?:el |los |cada )?(?:dias? )?(\d{1,2}) de (?:cada mes|todos los meses)|(?:cada mes|todos los meses),? el (?:dia )?(\d{1,2})|(?:cada|los|todos los) dias? (\d{1,2}))\b(?! de)/g,
-    leer: ({ grupos, hoy }) => {
-      const fecha = proximoNumero(Number(grupos.find((uno) => uno !== '')), hoy);
+    // «Orar cada día 15 minutos» no es el día 15.
+    patron: new RegExp(
+      `\\b(?:(?:el |los |cada )?(?:dias? )?(${CUAL}) de (?:cada mes|todos los meses)|` +
+        `(?:cada mes|todos los meses),? el (?:dia )?(${CUAL})|` +
+        '(?:cada|los|todos los) dias? (\\d{1,2})(?! (?:veces|[a-z]{4,}s)\\b))(?![\\da-z])(?! de| y \\d|, \\d)',
+      'g',
+    ),
+    leer: ({ grupos, antes, hoy }) => {
+      if (TRAS_UN_NUMERO.test(antes)) return null;
+      const fecha = proximoNumero(delMes(grupos.find((uno) => uno !== '')), hoy);
       return fecha === null ? null : { fecha, repite: { cada: 'mes' } };
     },
   },
@@ -307,8 +392,15 @@ const REPETICIONES: readonly Regla[] = [
   },
   {
     patron:
-      /\b(?:(?:cada dia |todos los dias )?de lunes a viernes|entre semana|(?:cada|los|todos los) dias? laborables?)\b/g,
+      /\b(?:(?:cada dia |todos los dias )?(?:de )?lunes a viernes|entre semana|(?:cada|los|todos los) dias? laborables?)\b/g,
     leer: () => ({ repite: { cada: 'semana', dias: LABORABLES } }),
+  },
+  {
+    // «De viernes a domingo» es un retiro. De lunes a sábado, un horario.
+    patron: /\b(?:(?:cada dia |todos los dias )?(?:de )?lunes a (jueves|sabado|domingo))\b/g,
+    leer: ({ grupos: [hasta = ''] }) => ({
+      repite: { cada: 'semana', dias: TODOS.slice(0, DIAS[hasta]) },
+    }),
   },
   {
     patron: /\b(?:cada|los|todos los) fin(?:es)? de semana\b/g,
@@ -317,6 +409,17 @@ const REPETICIONES: readonly Regla[] = [
   {
     patron: new RegExp(`\\b(?:cada|todos los|los) (?:dias? )?(${LISTA_DE_DIAS})\\b`, 'g'),
     leer: ({ grupos: [dias = ''] }) => ({ repite: { cada: 'semana', dias: diasEn(dias) } }),
+  },
+  {
+    // «Lunes y miércoles a las 7», sin más, es cada semana. «Sábado y domingo», no.
+    patron: new RegExp(`\\b${DIA}(?:(?:, | y |, y )${DIA})*\\b`, 'g'),
+    leer: ({ entero, antes }) => {
+      const dias = diasEn(entero);
+      const enPlural = /sabados|domingos/.test(entero);
+      return CON_ARTICULO.test(antes) || (!enPlural && (dias.length < 2 || vanSeguidos(dias)))
+        ? null
+        : { repite: { cada: 'semana', dias } };
+    },
   },
   {
     patron: /\b(?:todas las|cada) (mananas?|tardes?|noches?)\b/g,
@@ -329,26 +432,32 @@ const REPETICIONES: readonly Regla[] = [
   {
     patron:
       /\b(?:(?:todos los|todas las|cada) (dia|semana|mes|ano)(?:e?s)?|a diario|(diaria|semanal|mensual|anual)mente)\b/g,
-    leer: ({ grupos: [unidad = '', adverbio = ''] }) => ({
-      repite: {
-        cada:
-          unidad !== ''
-            ? DE_LA_REPETICION[unidad as 'dia']
-            : (({ semanal: 'semana', mensual: 'mes', anual: 'ano' } as const)[
-                adverbio as 'semanal'
-              ] ?? 'dia'),
-      },
-    }),
+    leer: ({ grupos: [unidad = '', adverbio = ''], antes }) =>
+      DE_UNO_DE_CADA.test(antes)
+        ? null
+        : {
+            repite: {
+              cada:
+                unidad !== ''
+                  ? DE_LA_REPETICION[unidad as 'dia']
+                  : (({ semanal: 'semana', mensual: 'mes', anual: 'ano' } as const)[
+                      adverbio as 'semanal'
+                    ] ?? 'dia'),
+            },
+          },
   },
 ];
 
-/** El próximo de ese día de la semana. Hoy no: para hoy se dice «hoy». */
-const proximoDia = (dia: number, hoy: string): string =>
-  moverDia(hoy, ((dia - diaDeLaSemanaDe(hoy) + 6) % 7) + 1);
 const lunesQueViene = (hoy: string): string => moverDia(hoy, 8 - diaDeLaSemanaDe(hoy));
 
 const enCifras = ([dia = '', mes = '', ano = '']: readonly string[], hoy: string) =>
   diaYMes(Number(dia), Number(mes), ano, hoy);
+
+/** «Medio kilo» y «a todas horas», escritos con una barra, no son un día. */
+const FRACCION = /^(?:1\/[234]|2\/3|3\/4|24\/7)$/;
+const SIGUE_LA_FRASE = /^ (?!(?:con|en|para|a|por|sobre|y|hasta|desde)\b)[a-z]/;
+const esFraccion = (cifras: string, delante: string, despues: string): boolean =>
+  delante === '' && FRACCION.test(cifras) && (cifras === '24/7' || SIGUE_LA_FRASE.test(despues));
 
 const FINALES: readonly Regla[] = [
   {
@@ -379,52 +488,99 @@ const FINALES: readonly Regla[] = [
   },
 ];
 
+/** «El último domingo», sin decir de qué mes, no es el próximo domingo. */
+const TRAS_UN_ORDEN = new RegExp(`\\b${ORDEN} $`);
+/** Un sitio o una persona: «Santo Domingo», «con Domingo». */
+const TRAS_UN_NOMBRE = /\b(?:santo|san|don|con|a) $/;
+const noEsCuando = (entero: string, antes: string): boolean =>
+  /^(?:lu|ma|mi|ju|vi|sa|do)/.test(entero) &&
+  (TRAS_UN_ORDEN.test(antes) || TRAS_UN_NOMBRE.test(antes));
+
 const FECHAS: readonly Regla[] = [
   {
+    // «Del 5 al 7 de marzo», «10 al 14 de julio», «10-14 julio».
     patron: new RegExp(
-      `\\b(?:del|desde el) (?:${DIA} )?(\\d{1,2})(?: de (${MES}))? (?:al|hasta el) (?:${DIA} )?(\\d{1,2}) de (${MES})${ANO}\\b`,
+      `\\b(?:del |desde el |el )?(?:${DIA} )?(${CUAL})(?: de (${MES}))?\\s?(?:al|hasta el|a|-|–)\\s?(?:${DIA} )?(${CUAL})(?: de)? (${MES})${ANO}\\b`,
       'g',
     ),
     leer: ({ grupos: [uno, mesDeUno = '', otro, mes = '', ano], hoy }) => {
-      const fecha = diaYMes(Number(uno), MESES[mesDeUno === '' ? mes : mesDeUno]!, ano, hoy);
-      const fechaFin = fecha === null ? null : diaYMes(Number(otro), MESES[mes]!, undefined, fecha);
+      const fecha = diaYMes(delMes(uno), MESES[mesDeUno === '' ? mes : mesDeUno]!, ano, hoy);
+      const fechaFin = fecha === null ? null : diaYMes(delMes(otro), MESES[mes]!, undefined, fecha);
       return fecha === null || fechaFin === null ? null : { fecha, fechaFin };
     },
   },
   {
-    patron: new RegExp(`\\b(?:del?|desde el) (${DIA}) (?:al?|hasta el) (${DIA})\\b`, 'g'),
+    // «El 5 y 6 de mayo». «El 5 y 12 de mayo» son dos días sueltos, y se quedan escritos.
+    patron: new RegExp(
+      `\\b(?:el |los dias )?((?:${DIA} )?\\d{1,2}(?:, (?:${DIA} )?\\d{1,2})* y (?:el )?(?:${DIA} )?\\d{1,2}) de (${MES})${ANO}\\b`,
+      'g',
+    ),
+    leer: ({ grupos: [unos = '', mes = '', ano], hoy }) =>
+      deSeguidas(
+        (unos.match(/\d+/g) ?? []).map((uno) => diaYMes(Number(uno), MESES[mes]!, ano, hoy)),
+      ),
+  },
+  {
+    patron: new RegExp(`\\b(?:del? |desde el )?(${DIA}) (?:al?|hasta el) (${DIA})\\b`, 'g'),
     leer: ({ grupos: [uno = '', otro = ''], hoy }) => {
       const fecha = proximoDia(DIAS[uno]!, hoy);
       return { fecha, fechaFin: proximoDia(DIAS[otro]!, fecha) };
     },
   },
   {
+    patron: new RegExp(`\\b(?:el |este )?${DIA}(?:, (?:el )?${DIA})* y (?:el )?${DIA}\\b`, 'g'),
+    leer: ({ entero, antes, hoy }) => {
+      const dias = diasEn(entero);
+      if (!vanSeguidos(dias) || CON_ARTICULO.test(antes)) return null;
+      const fecha = proximoDia(dias[0]!, hoy);
+      return { fecha, fechaFin: moverDia(fecha, dias.length - 1) };
+    },
+  },
+  {
+    // «El último domingo de marzo», «el primer domingo del mes que viene», «el último día del mes».
     patron: new RegExp(
-      `\\b(del )?(?:para |desde )?(?:el |este )?(?:${DIA},? )?(?:el )?(?:dia )?(\\d{1,2}|primero)(?: de)? (${MES})${ANO}\\b`,
+      `\\b(?:(del )|${PARA})(?:el |este )?(${ORDEN}) (${DIA}|dia) (?:de (${MES})${ANO}|(?:del|de este) mes( que viene| proximo| siguiente)?|del (proximo) mes)\\b`,
       'g',
     ),
-    leer: ({ grupos: [del, cual = '', mes = '', ano], hoy }) =>
-      del === ''
-        ? enFecha(diaYMes(cual === 'primero' ? 1 : Number(cual), MESES[mes]!, ano, hoy))
+    leer: ({ grupos, antes, hoy }) => {
+      const [del = '', orden = '', dia = '', mes = '', ano, queViene = '', proximo = ''] = grupos;
+      if ((del !== '' && !trasHueco(antes)) || TRAS_OTRO_ORDEN.test(antes)) return null;
+      const desde = queViene === '' && proximo === '' ? hoy : primerDiaDe(moverMes(mesDe(hoy), 1));
+      const cuando = { mes: MESES[mes], ano };
+      return enFecha(ordinalDelMes(ORDENES[orden]!, DIAS[dia] ?? null, cuando, desde));
+    },
+  },
+  {
+    patron: new RegExp(
+      `\\b(?:(del )|${PARA})(?:el |este )?(?:${DIA},? )?(?:el )?(?:dia )?(${CUAL})(?: de)? (${MES})${ANO}\\b`,
+      'g',
+    ),
+    leer: ({ grupos: [del, cual, mes = '', ano], antes, hoy }) =>
+      (del === '' || trasHueco(antes)) && !TRAS_UN_NUMERO.test(antes)
+        ? enFechaConMes(diaYMes(delMes(cual), MESES[mes]!, ano, hoy))
         : null,
   },
   {
     patron: /\b(?:para |desde )?(?:el )?(\d{4})-(\d{2})-(\d{2})\b/g,
     leer: ({ grupos: [ano, mes, cual], hoy }) =>
-      enFecha(diaYMes(Number(cual), Number(mes), ano, hoy)),
+      enFechaConMes(diaYMes(Number(cual), Number(mes), ano, hoy)),
   },
   {
-    patron: /\b(?:para |desde )?(?:el )?(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b/g,
-    leer: ({ grupos, hoy }) => enFecha(enCifras(grupos, hoy)),
+    patron: new RegExp(
+      `\\b(${PARA}(?:el )?(?:${DIA},? )?(?:dia )?)(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{4}|\\d{2}))?\\b`,
+      'g',
+    ),
+    leer: ({ grupos: [delante = '', ...cifras], entero, despues, hoy }) =>
+      esFraccion(entero, delante, despues) ? null : enFechaConMes(enCifras(cifras, hoy)),
   },
   {
     // Con el número y el día de la semana, el próximo en que coincidan.
     patron: new RegExp(
-      `\\b(del )?(?:para |desde )?(?:el |este )?(${DIA}),? (?:el |dia )?(\\d{1,2})\\b(?! de)`,
+      `\\b(?:(del )|${PARA})(?:el |este )?(${DIA}),? (?:el |dia )?(\\d{1,2})\\b(?! de)`,
       'g',
     ),
-    leer: ({ grupos: [del, dia = '', cual], hoy }) => {
-      if (del !== '') return null;
+    leer: ({ grupos: [del, dia = '', cual], entero, antes, hoy }) => {
+      if ((del !== '' && !trasHueco(antes)) || noEsCuando(entero, antes)) return null;
       const primero = proximoNumero(Number(cual), hoy);
       for (let fecha = primero, i = 0; fecha !== null && i < 12; i += 1) {
         if (diaDeLaSemanaDe(fecha) === DIAS[dia]) return { fecha };
@@ -435,7 +591,7 @@ const FECHAS: readonly Regla[] = [
   },
   {
     patron: new RegExp(
-      `\\b(la |cada )?(?:para |desde )?(hoy|pasado manana|manana)(?: mismo)?(?:,? ${DIA})?\\b`,
+      `\\b(la |cada )?${PARA}(hoy|pasado manana|manana)(?: mismo)?(?:,? ${DIA})?\\b`,
       'g',
     ),
     leer: ({ grupos: [antes, cual], hoy }) =>
@@ -476,12 +632,14 @@ const FECHAS: readonly Regla[] = [
   },
   {
     patron: new RegExp(
-      `\\b(del )?(?:para |desde )?(?:el |este )?(?:proximo |dia )?(${DIA})(?: que viene| proximo| siguiente)?\\b`,
+      `\\b(?:(del )|${PARA})(?:el |este )?(?:proximo |dia )?(${DIA})(?: que viene| proximo| siguiente)?\\b(?! (?:santo|de (?:ramos|resurreccion|pascua|gloria|ceniza))\\b)`,
       'g',
     ),
-    // «La reunión del domingo» es cuál, no cuándo.
-    leer: ({ grupos: [del, dia = ''], hoy }) =>
-      del === '' ? { fecha: proximoDia(DIAS[dia]!, hoy) } : null,
+    // «La reunión del domingo» es cuál, no cuándo, y el Viernes Santo no es este. «A las 5 de la tarde del domingo», sí.
+    leer: ({ grupos: [del, dia = ''], entero, antes, hoy }) =>
+      (del !== '' && !trasHueco(antes)) || noEsCuando(entero, antes)
+        ? null
+        : { fecha: proximoDia(DIAS[dia]!, hoy) },
   },
   {
     patron: /\b(?:para )?(?:la semana (?:que viene|proxima|siguiente)|la proxima semana)\b/g,
@@ -502,7 +660,8 @@ const FECHAS: readonly Regla[] = [
     leer: ({ hoy }) => ({ fecha: ultimoDiaDe(mesDe(hoy)) }),
   },
   {
-    patron: /\b(?:para |desde )?(?:el (?:dia )?|dia )(\d{1,2})\b(?!\s?(?:%|[/:.]\d)| de [a-z])/g,
+    patron:
+      /\b(?:para |desde )?(?:el (?:dia )?|dia )(\d{1,2})\b(?!\s?(?:%|[/:.]\d)| de [a-z]| y (?:el )?\d|, \d)/g,
     leer: ({ grupos: [cual], hoy }) => enFecha(proximoNumero(Number(cual), hoy)),
   },
 ];
@@ -512,7 +671,17 @@ const SE_VA =
   /^(?:desayunar|almorzar|comer|merendar|cenar|quedar|reunir|asistir|ir|salir|viajar|volar|celebrar|cantar|predicar)(?:me|nos|se)?$/;
 /** Acaban como un verbo y no lo son. */
 const NO_ES_VERBO =
-  /^(?:taller|mujer|altar|hogar|lugar|bar|mar|lider|ayer|alquiler|familiar|celular|militar|popular|pilar|collar|bazar|poder|deber|placer|cancer|par|azar|particular|singular|escolar|regular|dolar|souvenir|elixir|sur)(?:es)?$/;
+  /^(?:taller|mujer|altar|hogar|lugar|bar|mar|lider|ayer|alquiler|familiar|celular|militar|popular|pilar|collar|bazar|poder|deber|placer|cancer|par|azar|particular|singular|escolar|regular|dolar|souvenir|elixir|sur|ester|esther|oscar|cesar|edgar|javier|walter|roger|elmer|wilmer|oliver|alexander|jennifer|gaspar|baltasar)(?:es)?$/;
+/**
+ * Lo que queda antes del pronombre tiene que poder ser un verbo: «charla» no es «char» más
+ * «la», ni «Carlos» «car» más «los». Con cuatro letras o menos, solo los que lo son.
+ */
+const INFINITIVO = /^([a-z]*(?:ar|er|ir))(?:me|te|se|nos|lo|la|le|los|las|les|selo|sela)?$/;
+const VERBO_CORTO = /^(?:dar|ver|leer|orar|usar|unir|amar|atar|izar|arar|asar)$/;
+const esInfinitivo = (palabra: string): boolean => {
+  const verbo = INFINITIVO.exec(palabra)?.[1] ?? '';
+  return verbo.length > 4 || VERBO_CORTO.test(verbo);
+};
 
 export const ES: Lengua = {
   temas: [
@@ -526,16 +695,22 @@ export const ES: Lengua = {
     FINALES,
     FECHAS,
   ],
-  anual: /\b(?:cumpleanos|cumple|aniversario)\b/,
+  // Solo si se trata de eso: la fiesta de cumpleaños del sábado no es cada año.
+  anual: /^[^a-z]*(?:el |mi |su |tu )?(?:cumpleanos|cumple|aniversario)\b/,
   seHace: (palabra) =>
-    /(?:ar|er|ir)(?:me|te|se|nos|lo|la|le|los|las|les|selo|sela)?$/.test(palabra) &&
+    esInfinitivo(palabra) &&
     palabra.length > 3 &&
     !SE_VA.test(palabra) &&
     !NO_ES_VERBO.test(palabra),
-  deManana: /\b(?:desayun\w*|madrug\w*|levant\w*|despert\w*|amanecer)\b/,
+  // Levantarse, y no «levantar la ofrenda».
+  deManana:
+    /\b(?:desayun\w*|madrug\w*|levantar(?:me|te|se|nos)|despertar(?:me|te|se|nos|l[aeo]s?| a)|despertador|amanecer)\b/,
   // La santa cena es un culto, y suele ser por la mañana.
-  deTarde: /^(?!.*\bsanta cena\b).*\b(?:cen\w+|merend\w*|vigilia|noche)\b/,
+  // Las formas de «cenar» una a una: «el centro» no es una de ellas.
+  deTarde:
+    /^(?!.*\bsanta cena\b).*\b(?:cen(?:as?|o|amos|emos|ar\w*)|merend\w*|meriendas?|vigilia|noche)\b/,
   colgante: /(?:^|\s)(?:el|la|los|las|a|al|de|del|en|para|por|desde|hasta|sobre|y|que)$/i,
+  alEmpezar: /^(?:que|de) /i,
   conQuien: nombresTras('con', '[ye]'),
   entreNombres: /, [ye] |, | [ye] /,
 };

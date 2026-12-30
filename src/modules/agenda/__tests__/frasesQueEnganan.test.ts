@@ -1,0 +1,457 @@
+// Frases que parecen decir un día o una hora y no la dicen, o la dicen de otra manera. La
+// regla es la misma en todas: antes dejarlo escrito que apuntarlo en un día que no era.
+//
+// Hoy es martes, 9 de marzo de 2027, y son las diez.
+import { entenderFrase, type Entendido } from '../use-cases/entenderFrase';
+
+const HOY = '2027-03-09';
+
+const NADA: Entendido = {
+  titulo: '',
+  clase: null,
+  fecha: null,
+  fechaFin: null,
+  hora: null,
+  horaFin: null,
+  personas: [],
+  repeticion: null,
+  aviso: null,
+};
+const cada = (
+  cual: 'dia' | 'semana' | 'mes' | 'ano',
+  mas: Partial<NonNullable<Entendido['repeticion']>> = {},
+) => ({ cada: cual, intervalo: 1, dias: [], orden: null, hasta: null, ...mas });
+const cadaSemana = (...dias: number[]) => cada('semana', { dias });
+
+const entender = (idioma: string, frase: string, hoy = HOY) =>
+  entenderFrase(frase, { idioma, hoy, ahora: 10 * 60, dia: hoy });
+
+type Caso = readonly [frase: string, titulo: string, resto: Partial<Entendido>];
+const cita = (fecha: string | null, hora: string, mas: Partial<Entendido> = {}) =>
+  ({ clase: 'cita', fecha, hora, ...mas }) as const;
+const tarea = (mas: Partial<Entendido> = {}) => ({ clase: 'tarea', ...mas }) as const;
+
+const comprobar = (idioma: string, casos: readonly Caso[]): void => {
+  it.each(casos)('«%s»', (frase, titulo, resto) => {
+    expect(entender(idioma, frase)).toEqual({ ...NADA, titulo, ...resto });
+  });
+};
+
+const MANANA = '2027-03-10';
+const DOMINGO = '2027-03-14';
+
+describe('«centro» no es cenar, ni «levantar la ofrenda» levantarse', () => {
+  comprobar('es', [
+    ['Reunión en el centro mañana a las 10', 'Reunión en el centro', cita(MANANA, '10:00')],
+    ['Ensayo central mañana a las 9', 'Ensayo central', cita(MANANA, '09:00')],
+    [
+      'Levantar ofrenda el domingo a las 7',
+      'Levantar ofrenda',
+      tarea({ fecha: DOMINGO, hora: '19:00' }),
+    ],
+    ['Culto de despertar mañana a las 7', 'Culto de despertar', cita(MANANA, '19:00')],
+    // Lo que sí lo es sigue siéndolo.
+    ['Levantarme mañana a las 6', 'Levantarme', tarea({ fecha: MANANA, hora: '06:00' })],
+    ['Cena en el centro mañana a las 9', 'Cena en el centro', cita(MANANA, '21:00')],
+    ['Merienda mañana a las 8', 'Merienda', cita(MANANA, '20:00')],
+  ]);
+});
+
+describe('al quitar «recuérdame» no se quita el principio de otra palabra', () => {
+  comprobar('es', [
+    ['Recuérdame devolver el libro', 'Devolver el libro', tarea({ aviso: 0 })],
+    [
+      'No olvides decorar el templo el domingo',
+      'Decorar el templo',
+      tarea({ fecha: DOMINGO, aviso: 0 }),
+    ],
+    ['Recuérdame quemar las hojas', 'Quemar las hojas', tarea({ aviso: 0 })],
+    ['Recuérdame mañana que hay ensayo', 'Hay ensayo', tarea({ fecha: MANANA, aviso: 0 })],
+  ]);
+  comprobar('en', [
+    ['Remember tomatoes tomorrow', 'Tomatoes', tarea({ fecha: MANANA, aviso: 0 })],
+    ['Remind me tomorrow to call mom', 'Call mom', tarea({ fecha: MANANA, aviso: 0 })],
+  ]);
+});
+
+describe('una cita de la Biblia no es una hora', () => {
+  comprobar('es', [
+    ['Leer Juan 3:16 mañana', 'Leer Juan 3:16', tarea({ fecha: MANANA })],
+    ['Predicar Salmo 23:10 el domingo', 'Predicar Salmo 23:10', { fecha: DOMINGO }],
+    [
+      'Leer 1 Corintios 13:12 mañana a las 8',
+      'Leer 1 Corintios 13:12',
+      tarea({ fecha: MANANA, hora: '08:00' }),
+    ],
+    // Como se abrevian, con el número delante, varias, y de varios versículos.
+    ['Leer 1 Co 13:12 y 14:10', 'Leer 1 Co 13:12 y 14:10', tarea()],
+    ['Leer Jn 3:16-18', 'Leer Jn 3:16-18', tarea()],
+    ['Leer Sal. 23:10', 'Leer Sal. 23:10', tarea()],
+    ['Leer II Timoteo 3:16', 'Leer II Timoteo 3:16', tarea()],
+    ['Primera carta a los Corintios 13:15', 'Primera carta a los Corintios 13:15', {}],
+    // En el otro idioma también se lee.
+    ['Leer John 3:16', 'Leer John 3:16', tarea()],
+    ['Leer Hechos de 2 a 4', 'Leer Hechos de 2 a 4', tarea()],
+  ]);
+  comprobar('en', [
+    ['Read John 3:16 tomorrow', 'Read John 3:16', tarea({ fecha: MANANA })],
+    ['Read 1 Cor 13:12', 'Read 1 Cor 13:12', tarea()],
+    ['Read Acts from 2 to 4', 'Read Acts from 2 to 4', tarea()],
+  ]);
+
+  describe('pero con Juan se puede quedar a las cinco y media', () => {
+    comprobar('es', [
+      ['Café con Juan 5:30', 'Café con Juan', cita(null, '17:30', { personas: ['Juan'] })],
+      [
+        'Café con Ana y Juan 5:30 mañana',
+        'Café con Ana y Juan',
+        cita(MANANA, '17:30', { personas: ['Ana', 'Juan'] }),
+      ],
+      ['Reunión Lucas 5:30 pm', 'Reunión Lucas', cita(null, '17:30')],
+      // No hay Rut 10, ni un libro que sea solo Pedro.
+      ['Cita Rut 10:30', 'Cita Rut', cita(null, '10:30')],
+      ['Cita Pedro 5:30', 'Cita Pedro', cita(null, '17:30')],
+      ['Cita Dr. 10:30', 'Cita Dr.', cita(null, '10:30')],
+      ['Reunión mar 7:30', 'Reunión mar', cita(null, '19:30')],
+      ['Clase de Hebreos de 7 a 9', 'Clase de Hebreos', cita(null, '19:00', { horaFin: '21:00' })],
+      [
+        'Leer con Juan de 5 a 7',
+        'Leer con Juan',
+        cita(null, '17:00', { horaFin: '19:00', personas: ['Juan'] }),
+      ],
+    ]);
+    comprobar('en', [
+      ['Call Mark 10:30', 'Call Mark', tarea({ hora: '10:30' })],
+      ['Pick up son 3:30', 'Pick up son', tarea({ hora: '15:30' })],
+    ]);
+  });
+});
+
+describe('a las doce de la noche ya es el día siguiente, también lo que se repite', () => {
+  comprobar('es', [
+    [
+      'Vigilia los viernes a las 12 de la noche',
+      'Vigilia',
+      cita('2027-03-13', '00:00', { repeticion: cadaSemana(6) }),
+    ],
+    [
+      'Vigilia cada domingo a medianoche hasta junio',
+      'Vigilia',
+      cita('2027-03-15', '00:00', {
+        repeticion: cada('semana', { dias: [1], hasta: '2027-07-01' }),
+      }),
+    ],
+    // El día después del primer viernes no siempre es el primer sábado.
+    [
+      'Vigilia el primer viernes de cada mes a las 12 de la noche',
+      'Vigilia a las 12 de la noche',
+      { fecha: '2027-04-02', repeticion: cada('mes', { orden: 1 }) },
+    ],
+  ]);
+  comprobar('en', [
+    [
+      'Vigil every Friday at midnight',
+      'Vigil',
+      cita('2027-03-13', '00:00', { repeticion: cadaSemana(6) }),
+    ],
+  ]);
+});
+
+describe('«el último domingo de marzo» es uno', () => {
+  comprobar('es', [
+    ['Bautismo el último domingo de marzo', 'Bautismo', { fecha: '2027-03-28' }],
+    // El de este mes fue el 7.
+    ['Santa cena el primer domingo del mes', 'Santa cena', { fecha: '2027-04-04' }],
+    ['Junta el primer lunes del mes que viene', 'Junta', { fecha: '2027-04-05' }],
+    ['Junta el primer lunes de mayo de 2028', 'Junta', { fecha: '2028-05-01' }],
+    ['Cierre el último día del mes', 'Cierre', { fecha: '2027-03-31' }],
+    // Sin decir de qué mes no es el próximo domingo.
+    ['Bautismo el último domingo', 'Bautismo el último domingo', {}],
+    // El cuarto también es donde se duerme.
+    ['Pintar el cuarto el domingo', 'Pintar el cuarto', tarea({ fecha: DOMINGO })],
+  ]);
+  comprobar('en', [
+    ['Baptism the last Sunday of March', 'Baptism', { fecha: '2027-03-28' }],
+    ['Baptism on the first Saturday in May', 'Baptism', { fecha: '2027-05-01' }],
+    ['Meeting last Friday', 'Meeting last Friday', {}],
+  ]);
+});
+
+describe('un día de cada mes', () => {
+  comprobar('es', [
+    [
+      'Junta segundo martes de cada mes a las 7',
+      'Junta',
+      cita(HOY, '19:00', { repeticion: cada('mes', { orden: 2 }) }),
+    ],
+    [
+      'Pagar el alquiler el primero de cada mes',
+      'Pagar el alquiler',
+      tarea({ fecha: '2027-04-01', repeticion: cada('mes') }),
+    ],
+    [
+      'Entregar informe el último día de cada mes',
+      'Entregar informe',
+      tarea({ fecha: '2027-03-31', repeticion: cada('mes') }),
+    ],
+    // Dos días no caben en una repetición, ni se sabe cuál es el segundo hábil.
+    [
+      'Junta el segundo y cuarto martes de cada mes',
+      'Junta el segundo y cuarto martes de cada mes',
+      {},
+    ],
+    ['Junta el segundo día hábil de cada mes', 'Junta el segundo día hábil de cada mes', {}],
+    ['Pagar los días 5 y 20 de cada mes', 'Pagar los días 5 y 20 de cada mes', tarea()],
+    ['Orar cada día 15 minutos', 'Orar 15 minutos', tarea({ fecha: HOY, repeticion: cada('dia') })],
+  ]);
+  comprobar('en', [
+    ['Rent on the first of every month', 'Rent', { fecha: '2027-04-01', repeticion: cada('mes') }],
+    [
+      'Report the last day of every month',
+      'Report',
+      { fecha: '2027-03-31', repeticion: cada('mes') },
+    ],
+    [
+      'Communion first and third Sunday of every month',
+      'Communion first and third Sunday of every month',
+      {},
+    ],
+  ]);
+
+  it('el último, en un mes de treinta, empieza en el siguiente: desde el 30 sería el 30', () => {
+    expect(entender('es', 'Cierre el último día de cada mes', '2027-04-09')).toMatchObject({
+      fecha: '2027-05-31',
+      repeticion: cada('mes'),
+    });
+  });
+});
+
+describe('los minutos, en letra y en cifras', () => {
+  comprobar('es', [
+    ['Culto a las 7 y 30', 'Culto', cita(null, '19:30')],
+    ['Culto a las 7 y treinta de la noche', 'Culto', cita(null, '19:30')],
+    ['Culto a las siete y cuarenta y cinco', 'Culto', cita(null, '19:45')],
+    ['Culto a las 8 menos 20', 'Culto', cita(null, '19:40')],
+    // Dos cultos, y no las nueve y once.
+    ['Cultos a las 9 y 11', 'Cultos y 11', cita(null, '21:00')],
+  ]);
+  comprobar('en', [
+    ['Meeting at seven thirty', 'Meeting', cita(null, '19:30')],
+    ['Meeting at five oh five pm', 'Meeting', cita(null, '17:05')],
+  ]);
+});
+
+describe('«del viernes», detrás de la hora, es cuándo', () => {
+  comprobar('es', [
+    ['Reunión a las 5 de la tarde del viernes', 'Reunión', cita('2027-03-12', '17:00')],
+    ['Culto a las 8 y 20 de la mañana del lunes', 'Culto', cita('2027-03-15', '08:20')],
+    ['Reunión a las 5 del 14 de mayo', 'Reunión', cita('2027-05-14', '17:00')],
+    [
+      'Preparar a las 5 la reunión del viernes',
+      'Preparar la reunión del viernes',
+      tarea({ hora: '17:00' }),
+    ],
+  ]);
+});
+
+describe('lo que dura días', () => {
+  comprobar('es', [
+    [
+      'Ayuno durante 21 días desde mañana',
+      'Ayuno',
+      { clase: 'cita', fecha: MANANA, fechaFin: '2027-03-30' },
+    ],
+    ['Ayuno durante una semana', 'Ayuno', { clase: 'cita', fecha: HOY, fechaFin: '2027-03-15' }],
+    // Lo que se repite dura eso, y no cada una de sus veces.
+    [
+      'Orar cada día a las 6 de la tarde durante 21 días',
+      'Orar',
+      cita(HOY, '18:00', { repeticion: cada('dia', { hasta: '2027-03-29' }) }),
+    ],
+  ]);
+  comprobar('en', [
+    ['Fast for 3 days', 'Fast', { clase: 'cita', fecha: HOY, fechaFin: '2027-03-11' }],
+    ['Buy food for 3 days', 'Buy food for 3 days', tarea()],
+  ]);
+});
+
+describe('qué días de la semana', () => {
+  comprobar('es', [
+    [
+      'Oración todos los días menos el domingo a las 6',
+      'Oración',
+      cita(HOY, '18:00', { repeticion: cadaSemana(1, 2, 3, 4, 5, 6) }),
+    ],
+    [
+      'Ayuno todos los días excepto los fines de semana',
+      'Ayuno',
+      { fecha: HOY, repeticion: cadaSemana(1, 2, 3, 4, 5) },
+    ],
+    [
+      'Clase lunes y miércoles a las 7',
+      'Clase',
+      cita(MANANA, '19:00', { repeticion: cadaSemana(1, 3) }),
+    ],
+    ['Culto domingos 10am', 'Culto', cita(DOMINGO, '10:00', { repeticion: cadaSemana(7) })],
+    [
+      'Clase de lunes a sábado a las 7',
+      'Clase',
+      cita(HOY, '19:00', { repeticion: cadaSemana(1, 2, 3, 4, 5, 6) }),
+    ],
+    [
+      'Clase lunes a viernes 9 am',
+      'Clase',
+      cita(MANANA, '09:00', { repeticion: cadaSemana(1, 2, 3, 4, 5) }),
+    ],
+    // Seguidos son una cosa que dura, y no un horario.
+    ['Retiro sábado y domingo', 'Retiro', { fecha: '2027-03-13', fechaFin: DOMINGO }],
+    ['Campaña de miércoles a domingo', 'Campaña', { fecha: MANANA, fechaFin: DOMINGO }],
+    // Con «el» son esos dos, y no todos.
+    ['Clase el lunes y el miércoles', 'Clase y el miércoles', { fecha: '2027-03-15' }],
+    [
+      'Ensayo los martes a partir del 6 de abril',
+      'Ensayo',
+      { fecha: '2027-04-06', repeticion: cadaSemana(2) },
+    ],
+    [
+      'Ensayo los lunes de 5 a 7 hasta mayo',
+      'Ensayo',
+      cita('2027-03-15', '17:00', {
+        horaFin: '19:00',
+        repeticion: cada('semana', { dias: [1], hasta: '2027-05-31' }),
+      }),
+    ],
+  ]);
+  comprobar('en', [
+    [
+      'Class Mondays and Wednesdays at 7',
+      'Class',
+      cita(MANANA, '19:00', { repeticion: cadaSemana(1, 3) }),
+    ],
+    [
+      'Prayer every day except Sunday',
+      'Prayer',
+      { fecha: HOY, repeticion: cadaSemana(1, 2, 3, 4, 5, 6) },
+    ],
+    [
+      'Class on Tuesdays starting April 6',
+      'Class',
+      { fecha: '2027-04-06', repeticion: cadaSemana(2) },
+    ],
+  ]);
+});
+
+describe('los días abreviados en inglés', () => {
+  comprobar('en', [
+    ['Meeting Fri 7pm', 'Meeting', cita('2027-03-12', '19:00')],
+    ['Meeting on Sat', 'Meeting', { fecha: '2027-03-13' }],
+    ['Meeting Tue & Thu 7pm', 'Meeting', cita(HOY, '19:00', { repeticion: cadaSemana(2, 4) })],
+    [
+      'Mon-Fri 9am standup',
+      'Standup',
+      cita(MANANA, '09:00', { repeticion: cadaSemana(1, 2, 3, 4, 5) }),
+    ],
+    ['Class Mon to Thu', 'Class', { fecha: HOY, repeticion: cadaSemana(1, 2, 3, 4) }],
+    // Son también otras palabras.
+    ['The cat sat on the mat', 'The cat sat on the mat', {}],
+    ['Sit in the sun at 5', 'Sit in the sun', cita(null, '17:00')],
+    ['Buy sun cream', 'Buy sun cream', tarea()],
+  ]);
+});
+
+describe('qué se repite cada año', () => {
+  const EL_14 = '2027-05-14';
+  comprobar('es', [
+    ['Cumpleaños de Ana 14/5', 'Cumpleaños de Ana', { fecha: EL_14, repeticion: cada('ano') }],
+    [
+      'Recuérdame el cumpleaños de Ana el 14 de mayo',
+      'El cumpleaños de Ana',
+      tarea({ fecha: EL_14, repeticion: cada('ano'), aviso: 0 }),
+    ],
+    // La fiesta es este sábado, y el pastel se compra una vez.
+    [
+      'Fiesta de cumpleaños de Ana el sábado a las 4',
+      'Fiesta de cumpleaños de Ana',
+      cita('2027-03-13', '16:00'),
+    ],
+    [
+      'Comprar pastel para el cumpleaños de Ana el 14 de mayo',
+      'Comprar pastel para el cumpleaños de Ana',
+      tarea({ fecha: EL_14 }),
+    ],
+    [
+      'Aniversario de la iglesia el domingo a las 10',
+      'Aniversario de la iglesia',
+      cita(DOMINGO, '10:00'),
+    ],
+  ]);
+  comprobar('en', [
+    [
+      "Uncle Bob's birthday May 14",
+      "Uncle Bob's birthday",
+      { fecha: EL_14, repeticion: cada('ano') },
+    ],
+    ["Ana's birthday party on May 14", "Ana's birthday party", { fecha: EL_14 }],
+    [
+      "Buy cake for Ana's birthday on Friday",
+      "Buy cake for Ana's birthday",
+      tarea({ fecha: '2027-03-12' }),
+    ],
+  ]);
+});
+
+describe('fechas dichas de otra manera', () => {
+  const EL_1 = { fecha: '2027-04-01' };
+  comprobar('es', [
+    ['Reunión el 1º de abril', 'Reunión', EL_1],
+    ['Reunión el 1ro de abril', 'Reunión', EL_1],
+    ['Reunión el uno de abril', 'Reunión', EL_1],
+    ['Campamento 10 al 14 de julio', 'Campamento', { fecha: '2027-07-10', fechaFin: '2027-07-14' }],
+    ['Congreso el 5 y 6 de mayo', 'Congreso', { fecha: '2027-05-05', fechaFin: '2027-05-06' }],
+    [
+      'Congreso jueves 6 y viernes 7 de mayo',
+      'Congreso',
+      { fecha: '2027-05-06', fechaFin: '2027-05-07' },
+    ],
+    ['Congreso el 5 y 12 de mayo', 'Congreso el 5 y 12 de mayo', {}],
+    ['Culto domingo 10 a 12', 'Culto', cita(DOMINGO, '10:00', { horaFin: '12:00' })],
+  ]);
+  comprobar('en', [
+    ['Camp 10-14 July', 'Camp', { fecha: '2027-07-10', fechaFin: '2027-07-14' }],
+    ['Camp May 5 and 6', 'Camp', { fecha: '2027-05-05', fechaFin: '2027-05-06' }],
+    ['Service Sunday 10 to 12', 'Service', cita(DOMINGO, '10:00', { horaFin: '12:00' })],
+    ['Meeting the 15th', 'Meeting', { fecha: '2027-03-15' }],
+    ['Read the 15th chapter', 'Read the 15th chapter', tarea()],
+  ]);
+});
+
+describe('lo que no es ni un día ni una hora', () => {
+  comprobar('es', [
+    ['Viaje a Santo Domingo el viernes', 'Viaje a Santo Domingo', { fecha: '2027-03-12' }],
+    ['Llevar a Domingo al médico', 'Llevar a Domingo al médico', tarea()],
+    ['Culto de Viernes Santo', 'Culto de Viernes Santo', {}],
+    ['Comprar 1/2 kilo de queso mañana', 'Comprar 1/2 kilo de queso', tarea({ fecha: MANANA })],
+    ['Cadena de oración 24/7', 'Cadena de oración 24/7', {}],
+    ['Regalo a las 10 madres', 'Regalo a las 10 madres', {}],
+    ['Dentista 1/2 a las 5', 'Dentista', cita('2028-02-01', '17:00')],
+  ]);
+  comprobar('en', [
+    ['Buy 1/2 pound of cheese tomorrow', 'Buy 1/2 pound of cheese', tarea({ fecha: MANANA })],
+    ['Good Friday service', 'Good Friday service', {}],
+  ]);
+});
+
+describe('ni un verbo, ni un nombre', () => {
+  comprobar('es', [
+    ['Charla con los jóvenes', 'Charla con los jóvenes', {}],
+    ['Esther canta el domingo', 'Esther canta', { fecha: DOMINGO }],
+    ['Carlos lleva las sillas', 'Carlos lleva las sillas', {}],
+    ['Darle el libro a Ana', 'Darle el libro a Ana', tarea()],
+    ['Leerles un cuento', 'Leerles un cuento', tarea()],
+    [
+      'Cita con Dr. Pérez mañana a las 10',
+      'Cita con Dr. Pérez',
+      cita(MANANA, '10:00', { personas: ['Dr. Pérez'] }),
+    ],
+  ]);
+});

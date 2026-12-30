@@ -10,7 +10,15 @@ import { aHora } from '@shared/services/notificaciones/programacion';
 
 import type { Clase } from '../models/apunte';
 import { porOrden, proximaVez } from '../models/repeticion';
-import type { Franja, Hallazgo, HoraDicha, Lengua, Repite } from './frases/comun';
+import { taparCitas } from './frases/citas';
+import {
+  HUECO,
+  type Franja,
+  type Hallazgo,
+  type HoraDicha,
+  type Lengua,
+  type Repite,
+} from './frases/comun';
 import { EN } from './frases/en';
 import { ES } from './frases/es';
 
@@ -40,8 +48,6 @@ export interface Entendido {
 
 const UN_DIA = 1440;
 const MEDIO_DIA = 720;
-/** Donde había algo que ya se ha entendido. */
-const HUECO = '\n';
 
 /** Sin tildes ni mayúsculas, y del mismo largo. */
 const aplanar = (frase: string): string =>
@@ -56,9 +62,9 @@ export function entenderFrase(escrita: string, cuando: CuandoSeEscribe): Entendi
   const frase = escrita.normalize('NFC');
   const lengua = LENGUAS[cuando.idioma.slice(0, 2)] ?? ES;
   const plana = aplanar(frase);
-  const { hallado, resto } = reconocer(plana, lengua, cuando.hoy);
+  const { hallado, resto } = reconocer(taparCitas(plana), lengua, cuando.hoy);
 
-  const titulo = loQueQueda(frase, resto, lengua);
+  const titulo = loQueQueda(frase, resto, lengua, hallado.esTarea === true);
   const personas = personasEn(frase, resto, lengua);
   const pistas = resto.replace(/\n+/g, ' ');
 
@@ -69,8 +75,10 @@ export function entenderFrase(escrita: string, cuando: CuandoSeEscribe): Entendi
 
   const repite =
     hallado.repite ??
-    (hallado.fecha !== undefined && lengua.anual.test(plana) ? { cada: 'ano' as const } : null);
-  const repeticion = repite === null ? null : aRepeticion(repite, hallado.hasta ?? null);
+    (hallado.conMes === true && lengua.anual.test(pistas.trimStart())
+      ? { cada: 'ano' as const }
+      : null);
+  let repeticion = repite === null ? null : aRepeticion(repite, hallado.hasta ?? null);
 
   const desde = primeraVez(dicha ?? cuando.dia, repite, repeticion);
   // Lo que se repite no es solo hoy: que ya hayan pasado las nueve no lo hace nocturno.
@@ -81,15 +89,26 @@ export function entenderFrase(escrita: string, cuando: CuandoSeEscribe): Entendi
       : { empieza: pronto % UN_DIA, acaba: null };
 
   // Sin nada que repetir, «hasta el 30» es cuándo acaba.
-  const fechaFin = hallado.fechaFin ?? (repite === null ? hallado.hasta : undefined) ?? null;
-  let fecha = dicha === undefined && repite === null && fechaFin === null ? null : desde;
+  let fechaFin = hallado.fechaFin ?? (repite === null ? hallado.hasta : undefined) ?? null;
+  // «Durante 21 días», contando el primero.
+  const seguidos = Math.round((hallado.dura ?? 0) / UN_DIA);
+  const sinDia = dicha === undefined && repite === null && fechaFin === null && seguidos < 2;
+  let fecha = sinDia ? null : desde;
   if (horas !== null && dicha === undefined && desde === cuando.hoy) {
     // «A las cinco», dicho a las seis, es mañana.
     if (horas.empieza % UN_DIA <= cuando.ahora && horas.empieza < UN_DIA) {
       fecha = primeraVez(moverDia(desde, 1), repite, repeticion);
     }
   }
-  if (horas !== null && horas.empieza >= UN_DIA) fecha = moverDia(fecha ?? desde, 1);
+  if (horas !== null && horas.empieza >= UN_DIA) {
+    fecha = moverDia(fecha ?? desde, 1);
+    repeticion = repeticion === null ? null : unDiaDespues(repeticion);
+  }
+  if (fecha !== null && seguidos >= 2) {
+    const ultimo = moverDia(fecha, seguidos - 1);
+    if (repeticion === null) fechaFin ??= ultimo;
+    else repeticion = { ...repeticion, hasta: repeticion.hasta ?? ultimo };
+  }
 
   return {
     titulo: titulo === '' ? frase.trim() : titulo,
@@ -104,6 +123,18 @@ export function entenderFrase(escrita: string, cuando: CuandoSeEscribe): Entendi
   };
 }
 
+/** «Los viernes a las 12 de la noche» es a las 00:00 de los sábados, y no solo la primera. */
+const unDiaDespues = (repeticion: Repeticion): Repeticion => ({
+  ...repeticion,
+  dias: repeticion.dias.map((dia) => (dia % 7) + 1).sort(),
+  hasta: repeticion.hasta === null ? null : moverDia(repeticion.hasta, 1),
+});
+
+/** ¿Es la medianoche con que acaba el día del que se habla? */
+const esLaMedianoche = ({ empieza, franja }: Hallazgo): boolean =>
+  empieza !== undefined &&
+  (empieza.hora === 24 || (empieza.hora === 12 && (empieza.franja ?? franja) === 'noche'));
+
 /** Pasa los temas uno a uno. Lo que uno reconoce ya no lo ve el siguiente. */
 function reconocer(
   plana: string,
@@ -112,6 +143,7 @@ function reconocer(
 ): { readonly hallado: Hallazgo; readonly resto: string } {
   let resto = plana;
   let hallado: Hallazgo = {};
+  let laHora: readonly [desde: number, hasta: number] = [0, 0];
   for (const tema of lengua.temas) {
     buscar: for (const { patron, leer } of tema) {
       for (const encontrado of resto.matchAll(patron)) {
@@ -120,6 +152,7 @@ function reconocer(
         const leido = leer({
           grupos: grupos.map((grupo: string | undefined) => grupo ?? ''),
           entero,
+          antes: resto.slice(0, encontrado.index),
           despues: resto.slice(fin),
           hoy,
         });
@@ -127,17 +160,32 @@ function reconocer(
         // Lo que ya se sabía no se cambia, y lo que no aporta nada se queda en el título.
         const nuevo = Object.keys(leido).filter((clave) => !(clave in hallado));
         if (nuevo.length === 0 && Object.keys(leido).length > 0) continue;
+        if (nuevo.includes('empieza')) laHora = [encontrado.index, fin];
         hallado = { ...leido, ...hallado };
         resto = resto.slice(0, encontrado.index) + HUECO.repeat(entero.length) + resto.slice(fin);
         break buscar;
       }
     }
   }
-  return { hallado, resto };
+  if (hallado.repite?.orden === undefined || !esLaMedianoche(hallado)) return { hallado, resto };
+
+  // La noche del primer viernes acaba en un sábado que no siempre es el primero: eso no se
+  // puede guardar. La hora se queda escrita, que es mejor que ponerla en otro día.
+  const { empieza: _, acaba: __, franja: ___, ...sinHora } = hallado;
+  const [desde, hasta] = laHora;
+  return {
+    hallado: sinHora,
+    resto: resto.slice(0, desde) + plana.slice(desde, hasta) + resto.slice(hasta),
+  };
 }
 
 /** La frase sin lo entendido, y sin lo que se quedaría colgando a su lado. */
-function loQueQueda(frase: string, resto: string, { colgante }: Lengua): string {
+function loQueQueda(
+  frase: string,
+  resto: string,
+  { colgante, alEmpezar }: Lengua,
+  esEncargo: boolean,
+): string {
   const trozos: string[] = [];
   let trozo = '';
   for (let i = 0; i < frase.length; i += 1) {
@@ -156,7 +204,8 @@ function loQueQueda(frase: string, resto: string, { colgante }: Lengua): string 
   const titulo = [...limpios, sinBordes(trozo)]
     .filter((uno) => uno !== '')
     .join(' ')
-    .replace(/\s+/g, ' ');
+    .replace(/\s+/g, ' ')
+    .replace(esEncargo ? alEmpezar : /^ /, '');
   return titulo.charAt(0).toLocaleUpperCase() + titulo.slice(1);
 }
 

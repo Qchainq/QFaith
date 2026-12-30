@@ -18,12 +18,14 @@ import { claveDeMotivo } from '@shared/services/notificaciones/aperturaDeNotific
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import { TarjetaDeHabito } from '../components/TarjetaDeHabito';
-import { fechaDeHoy, type Habito } from '../models/habito';
+import type { Habito } from '../models/habito';
 import type { ResumenHabito } from '../use-cases/gestionHabitos';
 
 export interface PropsPantallaHabitos {
   readonly habitos: readonly Habito[];
   readonly resumenes: Readonly<Record<string, ResumenHabito | undefined>>;
+  /** El día del que son los resúmenes. */
+  readonly hoy: string;
   readonly ilegibles: number;
   /** Se ha llegado desde un aviso de un hábito que ya no existe. */
   readonly yaNoEsta?: boolean;
@@ -44,6 +46,7 @@ export interface PropsPantallaHabitos {
 export function PantallaHabitos({
   habitos,
   resumenes,
+  hoy,
   ilegibles,
   yaNoEsta = false,
   cargando = false,
@@ -71,7 +74,6 @@ export function PantallaHabitos({
     );
   }
 
-  const hoy = fechaDeHoy();
   const veces = habitos.reduce((suma, { id }) => suma + (resumenes[id]?.ultimos.length ?? 0), 0);
 
   return (
