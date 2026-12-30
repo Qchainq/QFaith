@@ -20,6 +20,7 @@ import {
   ordinalDelMes,
   proximoDia,
   proximoNumero,
+  proximoNumeroEn,
   salvoTras,
   trasHueco,
   unaDe,
@@ -192,7 +193,7 @@ const DETRAS_DE_HORAS = new RegExp(
 /** «A las 2 familias» no es una hora, ni «a las 10 madres». */
 const DE_MUJERES =
   /^ (?:(?!(?:todas|las|estas|horas)\b)[a-z]+as|mujeres|madres|jovenes|lideres|tribus)\b/;
-/** «Domingo 10 a 12»: con el día delante son horas. */
+/** Lleva el día delante: «domingo 10 a 12» son horas. */
 const TRAS_EL_DIA = new RegExp(`\\b(?:${DIA}|hoy|manana),? $`);
 
 /** «Hasta las 6 de la tarde» es cuándo acaba, y «antes de las 6», ninguna de las dos cosas. */
@@ -509,6 +510,10 @@ const noEsCuando = (entero: string, antes: string): boolean =>
 
 /** «Hasta el viernes» y «antes de mañana» no son ese día. */
 const NO_ES_ESE_DIA = new RegExp(`\\b(?:hasta|(?:antes|despues) del?) (?:el )?(?:${DIA},? )?$`);
+/** «El viernes 20 sillas» son veinte sillas, salvo que el próximo 20 caiga en viernes. */
+const DE_VARIOS = /^ (?!(?:antes|despues|tras|los|las)\b)[a-z]{2,}s\b/;
+/** Si detrás va una fecha que no se ha entendido, el día de la semana solo tampoco vale. */
+const CON_SU_FECHA = `,? (?:el |dia )?\\d{1,2}(?:\\/\\d|-\\d{1,2}-\\d| de ${MES})`;
 /** «Del 31 al 2 de mayo»: abril no los tiene, y el 2 de mayo solo no es lo que se dijo. */
 const TRAS_OTRO_DIA = new RegExp(`\\d\\s?(?:al?|hasta el|-|–)\\s?(?:${DIA} )?$`);
 
@@ -594,17 +599,14 @@ const FECHAS: readonly Regla[] = [
   {
     // Con el número y el día de la semana, el próximo en que coincidan.
     patron: new RegExp(
-      `\\b(?:(del )|${PARA})(?:el |este )?(${DIA}),? (?:el |dia )?(\\d{1,2})\\b(?! de)`,
+      `\\b(?:(del )|${PARA})(?:el |este )?(${DIA}),? (?:el |dia )?(\\d{1,2})\\b(?! de|[-/.]\\d)`,
       'g',
     ),
-    leer: ({ grupos: [del, dia = '', cual], entero, antes, hoy }) => {
+    leer: ({ grupos: [del, dia = '', cual], entero, antes, despues, hoy }) => {
       if ((del !== '' && !trasHueco(antes)) || noEsCuando(entero, antes)) return null;
-      const primero = proximoNumero(Number(cual), hoy);
-      for (let fecha = primero, i = 0; fecha !== null && i < 12; i += 1) {
-        if (diaDeLaSemanaDe(fecha) === DIAS[dia]) return { fecha };
-        fecha = proximoNumero(Number(cual), moverDia(fecha, 1));
-      }
-      return enFecha(primero);
+      const fecha = proximoNumeroEn(Number(cual), DIAS[dia]!, hoy);
+      if (DE_VARIOS.test(despues) && fecha !== proximoNumero(Number(cual), hoy)) return null;
+      return enFecha(fecha);
     },
   },
   {
@@ -650,7 +652,7 @@ const FECHAS: readonly Regla[] = [
   },
   {
     patron: new RegExp(
-      `\\b(?:(del )|${PARA})(?:el |este )?(?:proximo |dia )?(${DIA})(?: que viene| proximo| siguiente)?\\b(?! (?:santo|de (?:ramos|resurreccion|pascua|gloria|ceniza))\\b)`,
+      `\\b(?:(del )|${PARA})(?:el |este )?(?:proximo |dia )?(${DIA})(?: que viene| proximo| siguiente)?\\b(?! (?:santo|pasado|(?:en|dentro de) (?:ocho|8|quince|15|${CUANTO}|${N} mes(?:es)?)|de (?:la|ramos|resurreccion|pascua|gloria|ceniza))\\b|${CON_SU_FECHA})`,
       'g',
     ),
     // «La reunión del domingo» es cuál, no cuándo, y el Viernes Santo no es este. «A las 5 de la tarde del domingo», sí.

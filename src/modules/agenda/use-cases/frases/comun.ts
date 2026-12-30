@@ -148,6 +148,17 @@ export function diaYMes(
   return null;
 }
 
+/** «El domingo 21»: el próximo en que coincidan el número y el día de la semana. */
+export function proximoNumeroEn(numero: number, dia: number, hoy: string): string | null {
+  let fecha = proximoNumero(numero, hoy);
+  // De un viernes 13 al siguiente pueden pasar catorce meses.
+  for (let i = 0; fecha !== null && i < 24; i += 1) {
+    if (diaDeLaSemanaDe(fecha) === dia) return fecha;
+    fecha = proximoNumero(numero, moverDia(fecha, 1));
+  }
+  return null;
+}
+
 /**
  * De un día a otro, contando desde el último, que es de quien se dicen el mes y el año.
  * Contando desde el primero, «del 28 al 2 de abril» eran once meses.

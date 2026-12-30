@@ -571,3 +571,45 @@ describe('de un mes a otro, con un solo mes dicho', () => {
     ],
   ]);
 });
+
+describe('en inglés, el día de la semana con su número', () => {
+  const EL_21 = '2027-03-21';
+  comprobar('en', [
+    ['Preach in Dallas Sunday the 21st at 9', 'Preach in Dallas', cita(EL_21, '09:00')],
+    ['Dentist on Monday the 22nd', 'Dentist', { fecha: '2027-03-22' }],
+    ['Dentist Tuesday 23rd at 4', 'Dentist', cita('2027-03-23', '16:00')],
+    ['Dentist Sunday 21 at 9', 'Dentist', cita(EL_21, '09:00')],
+    ['Visit Tom Sun. 21st at 9', 'Visit Tom', cita(EL_21, '09:00')],
+    [
+      'Concert Friday the 26th 8:30pm at the theater',
+      'Concert at the theater',
+      cita('2027-03-26', '20:30'),
+    ],
+    ['Dinner Saturday night the 20th', 'Dinner', { fecha: '2027-03-20', hora: '20:00' }],
+    // Ni la hora, ni cuál de los cultos, ni el curso, ni cuántas son.
+    ['Dinner Friday 7', 'Dinner 7', { fecha: '2027-03-12' }],
+    ['Sunday 2nd service at 11', '2nd service', cita(DOMINGO, '11:00')],
+    ['Saturday 5th grade picnic', '5th grade picnic', { fecha: '2027-03-13' }],
+    ['Friday 20 chairs to the hall', '20 chairs to the hall', { fecha: '2027-03-12' }],
+    // Si no se sabe, tampoco vale solo el día de la semana.
+    ['Sunday the 2nd service', 'Sunday the 2nd service', {}],
+    ['Meeting Friday, April 31', 'Meeting Friday, April 31', {}],
+    ['Meeting last Friday the 5th', 'Meeting last Friday the 5th', {}],
+  ]);
+  comprobar('es', [
+    ['Pintar el aula 3 el sábado 20', 'Pintar el aula 3', tarea({ fecha: '2027-03-20' })],
+    [
+      'Llevar el viernes 20 sillas al salón',
+      'Llevar 20 sillas al salón',
+      tarea({ fecha: '2027-03-12' }),
+    ],
+    // Y si el próximo 20 cae en sábado, es el día.
+    ['Reunión el sábado 20 jóvenes', 'Reunión jóvenes', { fecha: '2027-03-20' }],
+    ['Reunión el viernes 31 de abril', 'Reunión el viernes 31 de abril', {}],
+  ]);
+
+  it('hasta el siguiente viernes 13 pueden pasar catorce meses', () => {
+    expect(entender('es', 'Reunión el viernes 13', '2027-08-14').fecha).toBe('2028-10-13');
+    expect(entender('en', 'Meeting Friday the 13th', '2027-08-14').fecha).toBe('2028-10-13');
+  });
+});

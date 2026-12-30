@@ -20,6 +20,7 @@ import {
   ordinalDelMes,
   proximoDia,
   proximoNumero,
+  proximoNumeroEn,
   salvoTras,
   unaDe,
   vanSeguidos,
@@ -191,7 +192,7 @@ const DETRAS_DE_HORAS = new RegExp(
 
 /** «At 2 churches» no es una hora. */
 const DE_VARIOS = new RegExp(`^ (?!(?:this|${DIA})\\b)[a-z]+s\\b`);
-/** «Sunday 10 to 12»: con el día delante son horas. */
+/** Lleva el día delante: «Sunday 10 to 12» son horas. */
 const TRAS_EL_DIA = new RegExp(`\\b(?:${DIA_O_CORTO}|today|tomorrow),? $`);
 
 const dosHoras = ({ grupos: [empieza = '', acaba = ''] }: { grupos: readonly string[] }) => ({
@@ -491,7 +492,7 @@ const FINALES: readonly Regla[] = [
 /** Desde cuándo, que es también cuándo. */
 const PARA = '(?:on |by |from |(?:starting|beginning) (?:on |from )?)?';
 /** «Last Sunday», sin decir de qué mes, no es el próximo domingo. Ni lo es el de Ramos. */
-const TRAS_UN_ORDEN = new RegExp(`\\b(?:${ORDEN}|good|palm|easter|ash|holy) $`);
+const TRAS_UN_ORDEN = new RegExp(`\\b(?:${ORDEN}|good|palm|easter|ash|holy|maundy|black) $`);
 /** Lo que va al lado de un día abreviado para que lo sea. */
 const DICE_QUE_ES_UN_DIA = /\b(?:on|by|this|next|from|starting) $/;
 const DETRAS_DE_UN_DIA = /^\s*(?:$|[,;\n]|\d|(?:at|from|morning|afternoon|evening|night)\b)/;
@@ -505,6 +506,16 @@ const NO_ES_ESE_DIA = new RegExp(
 const TRAS_OTRO_DIA = new RegExp(
   `\\d(?:st|nd|rd|th)?\\s?(?:to|through|until|-|–)\\s?(?:the )?(?:${DIA_O_CORTO},? )?$`,
 );
+/** Lo que puede venir detrás de «Sunday the 21st»: «Sunday 2nd service» no es el día 2. */
+const DETRAS_DEL_NUMERO = new RegExp(
+  '^\\s*(?:$|[,.;:)\\n]|(?:at|from|with|for|in|by|on|after|before|until|till)\\b|' +
+    `(?:to|and|or) (?:the )?(?:${DIA}|\\d{1,2}(?:st|nd|rd|th))\\b)`,
+);
+/** Si detrás va una fecha que no se ha entendido, el día de la semana solo tampoco vale. */
+const CON_SU_FECHA =
+  `,? (?:(?:morning|afternoon|evening|night),? )?(?:the \\d|(?:the )?(?:${MES} \\d|\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MES}\\b|` +
+  '\\d{1,2}(?:\\/\\d|-\\d{1,2}-\\d)))';
+
 /** «May 5 to 7 at the lake» son días; «May 5 to 7pm», no. */
 const NO_ES_LA_HORA = '(?!:| ?[ap]\\.? ?m\\b)';
 
@@ -651,8 +662,26 @@ const FECHAS: readonly Regla[] = [
     }),
   },
   {
+    // «Sunday the 21st»: el próximo en que coincidan. «Friday 7» suele ser la hora: sin «the»
+    // ni terminación, solo los números que no pueden serlo.
     patron: new RegExp(
-      `\\b${PARA}(?:this |next )?(${DIA})(?!['’])(?: (morning|afternoon|evening|night))?\\b`,
+      `\\b${PARA}(?:this |next )?(${unaDe(DIAS)})\\b\\.?(?: (morning|afternoon|evening|night))?,? (?:(?:the )?(\\d{1,2})(?:st|nd|rd|th)|the (\\d{1,2})|(1[3-9]|2\\d|3[01]))\\b(?! (?:of )?${MES}\\b| of\\b)(?: (morning|afternoon|evening|night)\\b)?`,
+      'g',
+    ),
+    leer: ({ grupos, antes, despues, hoy }) => {
+      const [dia = '', antesDelNumero = '', uno = '', dos = '', tres = '', detras = ''] = grupos;
+      if (!DETRAS_DEL_NUMERO.test(despues) || TRAS_UN_ORDEN.test(antes)) return null;
+      if (dia in DIAS_CORTOS && NO_ES_UN_DIA.test(antes)) return null;
+      const cual = Number(uno || dos || tres);
+      const fecha = proximoNumeroEn(cual, DIAS[dia as keyof typeof DIAS]!, hoy);
+      const franja = FRANJAS[antesDelNumero || detras];
+      return fecha === null ? null : { fecha, ...(franja === undefined ? {} : { franja }) };
+    },
+  },
+  {
+    // «Sunday school» no es un domingo, ni «the Friday after next», el que viene.
+    patron: new RegExp(
+      `\\b${PARA}(?:this |next )?(${DIA})(?!['’]| school\\b| after next\\b| of (?!this)| in ${N} (?:day|week|month)|${CON_SU_FECHA})(?: (morning|afternoon|evening|night))?\\b`,
       'g',
     ),
     leer: ({ grupos: [dia = '', franja = ''], entero, antes, hoy }) =>
@@ -666,7 +695,7 @@ const FECHAS: readonly Regla[] = [
   {
     // «Meeting Fri 7pm» sí; «sit in the sun at 5» y «buy sun cream», no.
     patron: new RegExp(
-      `\\b(${PARA}(?:this |next )?)(${unaDe(DIAS_CORTOS)})\\b(?!['’])\\.?(?: (morning|afternoon|evening|night)\\b)?`,
+      `\\b(${PARA}(?:this |next )?)(${unaDe(DIAS_CORTOS)})\\b(?!['’]|${CON_SU_FECHA})\\.?(?: (morning|afternoon|evening|night)\\b)?`,
       'g',
     ),
     leer: ({ grupos: [delante = '', dia = '', franja = ''], antes, despues, hoy }) =>
