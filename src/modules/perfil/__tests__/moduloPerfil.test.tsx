@@ -48,7 +48,7 @@ let pendiente: FilaEliminacion | null;
 let red: boolean;
 // El prefijo `mock` es lo que permite a Jest referenciarla desde la fábrica
 // del módulo simulado.
-let mockBiometriaDisponible: boolean;
+let mockSePuedePedir: boolean;
 
 const sinRed = () => Promise.reject(new Error('sin red'));
 
@@ -97,10 +97,7 @@ function repositorio(): RepositorioPerfil {
 }
 
 jest.mock('@shared/services/keys/almacenSeguro', () => ({
-  consultarBiometria: async () => ({
-    disponible: mockBiometriaDisponible,
-    configurada: mockBiometriaDisponible,
-  }),
+  sePuedePedirIdentificarse: async () => mockSePuedePedir,
 }));
 
 beforeEach(() => {
@@ -152,7 +149,7 @@ beforeEach(() => {
     },
   ];
   pendiente = null;
-  mockBiometriaDisponible = true;
+  mockSePuedePedir = true;
   permiso = 'concedido';
   sincronizacion = crearSincronizacionDePrueba({
     usuarioId: 'usuario-1',
@@ -503,13 +500,14 @@ describe('configuración', () => {
     expect(nombres).toEqual(['Recordatorios y avisos', 'Decir de qué es']);
   });
 
-  it('sin biometría en el dispositivo, el interruptor no se queda encendido en falso', async () => {
-    mockBiometriaDisponible = false;
+  it('en un teléfono sin nada con que identificarse, el interruptor no se queda encendido en falso', async () => {
+    ajustes = { ...ajustes, auto_lock_seconds: 0 };
+    mockSePuedePedir = false;
     montar();
     await ir('Configuración', 'Bloqueo');
     await cambiar('Rostro o huella', true);
 
-    const fallo = 'Este dispositivo no tiene huella ni reconocimiento facial.';
+    const fallo = es.perfil.errores.sinConQueIdentificarse;
     expect(await screen.findByText(fallo)).toBeTruthy();
     expect((await interruptor('Rostro o huella')).props.value).toBe(false);
     // Y al salir de ahí no se queda esperando.
@@ -517,7 +515,17 @@ describe('configuración', () => {
     expect(screen.queryByText(fallo)).toBeNull();
   });
 
-  it('«no bloquear por inactividad» es una opción ofrecida, y dice lo que supone', async () => {
+  it('de partida dice la verdad: con un plazo puesto se pide también al abrir', async () => {
+    montar();
+    await pulsar('Configuración');
+    expect((await screen.findByRole('button', { name: 'Bloqueo' })).props.accessibilityHint).toBe(
+      'Al abrir, y tras 1 minuto sin usarla',
+    );
+    await pulsar('Bloqueo');
+    expect((await interruptor('Rostro o huella')).props.value).toBe(true);
+  });
+
+  it('no cerrarse por inactividad no es abrirse sin preguntar', async () => {
     montar();
     await ir('Configuración', 'Bloqueo');
     await elegir('No bloquear por inactividad');
@@ -525,7 +533,20 @@ describe('configuración', () => {
     // Se espera al efecto: mirar el fotograma siguiente comprobaría el estado
     // anterior a la mutación y pasaría siempre.
     await waitFor(() => expect(ajustes.auto_lock_seconds).toBe(0));
+    expect(ajustes.biometric_lock_enabled).toBe(true);
     expect(await screen.findByText(es.perfil.bloqueo.sinEsperaNota)).toBeTruthy();
+    expect((await interruptor('Rostro o huella')).props.value).toBe(true);
+  });
+
+  it('apagarlo lo quita del todo, y se ve en las dos cosas', async () => {
+    montar();
+    await ir('Configuración', 'Bloqueo');
+    await cambiar('Rostro o huella', false);
+
+    await waitFor(() => expect(ajustes.auto_lock_seconds).toBe(0));
+    expect(ajustes.biometric_lock_enabled).toBe(false);
+    await elegida('No bloquear por inactividad');
+    expect((await interruptor('Rostro o huella')).props.value).toBe(false);
   });
 
   it('un plazo que ya no se ofrece se sigue viendo', async () => {

@@ -96,10 +96,8 @@ function repositorioFalso(espia: Espia = {}, sobrescribir: Partial<RepositorioPe
   return repositorio;
 }
 
-const conBiometria = (disponible: boolean, configurada: boolean) => async () => ({
-  disponible,
-  configurada,
-});
+const conAlgo = async () => true;
+const sinNada = async () => false;
 
 /** La cuenta ya recibida en el teléfono, y lo que queda pendiente de enviar. */
 async function enElTelefono(otra: Partial<RepositorioPerfil> = {}) {
@@ -180,34 +178,22 @@ describe('guardar el perfil', () => {
   });
 });
 
-describe('bloqueo biométrico', () => {
-  it('no se puede encender en un dispositivo sin hardware', async () => {
+describe('identificarse al abrir', () => {
+  it('no se puede encender en un teléfono sin código, huella ni rostro, y dice qué hacer', async () => {
     const { cuenta, cambios } = await enElTelefono();
 
     await expect(
-      guardarAjustes(cuenta, 'usuario-1', { bloqueoBiometrico: true }, conBiometria(false, false)),
-    ).rejects.toMatchObject({ claveMensaje: 'perfil.errores.biometriaNoDisponible' });
+      guardarAjustes(cuenta, 'usuario-1', { bloqueoBiometrico: true }, sinNada),
+    ).rejects.toMatchObject({ claveMensaje: 'perfil.errores.sinConQueIdentificarse' });
 
     // Y no se guarda nada: un interruptor encendido que no protege sería peor
     // que no tenerlo.
     await expect(cambios('ajustes')).resolves.toEqual({});
   });
 
-  it('con hardware pero sin huella registrada, dice qué hacer', async () => {
-    const { cuenta } = await enElTelefono();
-    await expect(
-      guardarAjustes(cuenta, 'usuario-1', { bloqueoBiometrico: true }, conBiometria(true, false)),
-    ).rejects.toMatchObject({ claveMensaje: 'perfil.errores.biometriaSinConfigurar' });
-  });
-
-  it('con biometría configurada se guarda', async () => {
+  it('con algo con lo que identificarse se guarda', async () => {
     const { cuenta, cambios } = await enElTelefono();
-    await guardarAjustes(
-      cuenta,
-      'usuario-1',
-      { bloqueoBiometrico: true },
-      conBiometria(true, true),
-    );
+    await guardarAjustes(cuenta, 'usuario-1', { bloqueoBiometrico: true }, conAlgo);
 
     await expect(cambios('ajustes')).resolves.toEqual({ biometric_lock_enabled: true });
   });
@@ -216,12 +202,7 @@ describe('bloqueo biométrico', () => {
     const { cuenta, cambios } = await enElTelefono({
       leerAjustes: async () => ({ ...AJUSTES, biometric_lock_enabled: true }),
     });
-    await guardarAjustes(
-      cuenta,
-      'usuario-1',
-      { bloqueoBiometrico: false },
-      conBiometria(false, false),
-    );
+    await guardarAjustes(cuenta, 'usuario-1', { bloqueoBiometrico: false }, sinNada);
 
     await expect(cambios('ajustes')).resolves.toEqual({ biometric_lock_enabled: false });
   });

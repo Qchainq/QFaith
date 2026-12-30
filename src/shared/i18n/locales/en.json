@@ -1132,7 +1132,7 @@
       "segundos_other": "{{count}} seconds",
       "minutos_one": "{{count}} minute",
       "minutos_other": "{{count}} minutes",
-      "biometricoDetalle": "When you open the app",
+      "biometricoDetalle": "Or your phone’s passcode, when you open the app",
       "corto": {
         "segundos": "{{count}} s",
         "minutos": "{{count}} min",
@@ -1200,8 +1200,7 @@
       "nombreLargo": "That name is too long.",
       "paisInvalido": "The country is two letters, like ES or MX.",
       "anoInvalido": "That year doesn’t look right.",
-      "biometriaNoDisponible": "This device has no fingerprint or face recognition.",
-      "biometriaSinConfigurar": "Set up fingerprint or face in your phone’s settings and come back.",
+      "sinConQueIdentificarse": "Your phone has no passcode, fingerprint or face set up. Add one in its settings and come back.",
       "noRevocarEsteDispositivo": "To leave this device, sign out."
     },
     "sinEnviar": "Saved on this phone. It will reach your other devices when you’re back online.",
@@ -1495,7 +1494,6 @@
       "bloqueo": {
         "abrirYEspera": "On open, and after {{plazo}} unused",
         "abrir": "When you open the app",
-        "espera": "After {{plazo}} unused",
         "nada": "Off"
       },
       "copia": {

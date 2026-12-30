@@ -31,10 +31,10 @@ export function PantallaConfiguracion({
     if (segundosBloqueo === 0) {
       return t(bloqueoBiometrico ? 'perfil.resumen.bloqueo.abrir' : 'perfil.resumen.bloqueo.nada');
     }
-    const plazo = plazoEnPalabras(segundosBloqueo, t);
-    return bloqueoBiometrico
-      ? t('perfil.resumen.bloqueo.abrirYEspera', { plazo })
-      : t('perfil.resumen.bloqueo.espera', { plazo });
+    // Con plazo se pide siempre al abrir: ver `pideIdentificarseAlAbrir`.
+    return t('perfil.resumen.bloqueo.abrirYEspera', {
+      plazo: plazoEnPalabras(segundosBloqueo, t),
+    });
   };
 
   return (

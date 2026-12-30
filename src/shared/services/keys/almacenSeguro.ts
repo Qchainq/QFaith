@@ -37,19 +37,6 @@ const OPCIONES = {
   keychainAccessible: AlmacenSeguro.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
 } as const;
 
-export interface EstadoBiometria {
-  readonly disponible: boolean;
-  readonly configurada: boolean;
-}
-
-export async function consultarBiometria(): Promise<EstadoBiometria> {
-  const [disponible, configurada] = await Promise.all([
-    AutenticacionLocal.hasHardwareAsync(),
-    AutenticacionLocal.isEnrolledAsync(),
-  ]);
-  return { disponible, configurada };
-}
-
 /** Qué ha puesto en el teléfono para identificarse. Las dos falsas: un PIN, o nada. */
 export async function conQueSeIdentifica(): Promise<{
   readonly rostro: boolean;

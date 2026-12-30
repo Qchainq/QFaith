@@ -7,7 +7,6 @@ import * as AlmacenSeguro from 'expo-secure-store';
 import {
   borrarClaveMaestra,
   conQueSeIdentifica,
-  consultarBiometria,
   guardarClaveMaestra,
   guardarContrasenaEscrita,
   leerClaveMaestra,
@@ -150,10 +149,6 @@ describe('lo que se apunta de la última vez que se escribió la contraseña', (
 });
 
 describe('biometría', () => {
-  it('informa de si el dispositivo la tiene y está configurada', async () => {
-    expect(await consultarBiometria()).toEqual({ disponible: true, configurada: true });
-  });
-
   it('dice con qué se identifica: lo que el teléfono sabe leer y está dado de alta', async () => {
     expect(await conQueSeIdentifica()).toEqual({ rostro: true, huella: true });
   });

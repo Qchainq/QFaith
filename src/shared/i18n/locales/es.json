@@ -1132,7 +1132,7 @@
       "segundos_other": "{{count}} segundos",
       "minutos_one": "{{count}} minuto",
       "minutos_other": "{{count}} minutos",
-      "biometricoDetalle": "Al abrir la app",
+      "biometricoDetalle": "O el código de tu teléfono, al abrir la app",
       "corto": {
         "segundos": "{{count}} s",
         "minutos": "{{count}} min",
@@ -1200,8 +1200,7 @@
       "nombreLargo": "El nombre es demasiado largo.",
       "paisInvalido": "El país son dos letras, como ES o MX.",
       "anoInvalido": "Ese año no parece correcto.",
-      "biometriaNoDisponible": "Este dispositivo no tiene huella ni reconocimiento facial.",
-      "biometriaSinConfigurar": "Configura la huella o el rostro en los ajustes del teléfono y vuelve.",
+      "sinConQueIdentificarse": "Tu teléfono no tiene código, huella ni rostro. Ponle uno en sus ajustes y vuelve.",
       "noRevocarEsteDispositivo": "Para salir de este dispositivo, cierra sesión."
     },
     "sinEnviar": "Guardado en este teléfono. Llegará a tus otros dispositivos cuando haya conexión.",
@@ -1495,7 +1494,6 @@
       "bloqueo": {
         "abrirYEspera": "Al abrir, y tras {{plazo}} sin usarla",
         "abrir": "Al abrir la app",
-        "espera": "Tras {{plazo}} sin usarla",
         "nada": "Apagado"
       },
       "copia": {

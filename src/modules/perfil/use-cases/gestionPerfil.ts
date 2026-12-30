@@ -3,12 +3,12 @@
 // Aquí viven tres reglas de seguridad que no pueden quedarse en la pantalla,
 // porque una pantalla se reescribe y una regla no:
 //
-//   1. **No se puede activar el bloqueo biométrico en un dispositivo sin
-//      biometría.** El servicio de biometría, ante un dispositivo sin
-//      hardware, da el desbloqueo por bueno para no dejar a nadie fuera de sus
-//      propios datos para siempre. Eso está bien como último recurso, pero
-//      convierte el ajuste en un adorno: quedaría encendido sin proteger nada.
-//      Se comprueba antes de guardarlo.
+//   1. **No se puede encender el bloqueo en un teléfono sin nada con lo que
+//      identificarse.** Ahí el desbloqueo se da por bueno para no dejar a nadie
+//      fuera de sus propios datos para siempre. Eso está bien como último
+//      recurso, pero convierte el ajuste en un adorno: quedaría encendido sin
+//      proteger nada. Se comprueba antes de guardarlo. Con el código del
+//      teléfono basta: es lo que se pide si no hay rostro ni huella.
 //
 //   2. **Revocar el dispositivo actual no es revocar: es cerrar sesión.** Si
 //      se permitiera desde la lista, la persona se quedaría mirando una
@@ -26,7 +26,7 @@ import { recordarEliminacion } from '@shared/services/auth/eliminacionesPedidas'
 // como números sueltos crearía dos verdades que se separarían.
 import { limitesValidos } from '@shared/services/notificaciones/politica';
 import { MINUTOS_POR_DIA } from '@shared/services/notificaciones/programacion';
-import { consultarBiometria } from '@shared/services/keys/almacenSeguro';
+import { sePuedePedirIdentificarse } from '@shared/services/keys/almacenSeguro';
 import type {
   FilaAjustes,
   FilaDispositivo,
@@ -224,28 +224,23 @@ export interface CambioAjustes {
 /**
  * Guarda un cambio de ajustes.
  *
- * `comprobarBiometria` se inyecta para poder probarlo sin un dispositivo real.
+ * `sePuedePedir` se inyecta para poder probarlo sin un dispositivo real.
  */
 export async function guardarAjustes(
   repositorio: RepositorioCuenta,
   usuarioId: string,
   cambio: CambioAjustes,
-  comprobarBiometria: typeof consultarBiometria = consultarBiometria,
+  sePuedePedir: typeof sePuedePedirIdentificarse = sePuedePedirIdentificarse,
 ): Promise<void> {
-  if (cambio.bloqueoBiometrico === true) {
-    const estado = await comprobarBiometria();
-    if (!estado.disponible || !estado.configurada) {
-      // Ver la regla 1 de la cabecera: encenderlo aquí dejaría un interruptor
-      // que dice que protege y no protege.
-      throw new ErrorApp({
-        codigo: 'BIOMETRIA_NO_DISPONIBLE',
-        categoria: 'permisos',
-        claveMensaje: estado.disponible
-          ? 'perfil.errores.biometriaSinConfigurar'
-          : 'perfil.errores.biometriaNoDisponible',
-        puedeReintentarse: false,
-      });
-    }
+  if (cambio.bloqueoBiometrico === true && !(await sePuedePedir())) {
+    // Ver la regla 1 de la cabecera: encenderlo aquí dejaría un interruptor
+    // que dice que protege y no protege.
+    throw new ErrorApp({
+      codigo: 'SIN_CON_QUE_IDENTIFICARSE',
+      categoria: 'permisos',
+      claveMensaje: 'perfil.errores.sinConQueIdentificarse',
+      puedeReintentarse: false,
+    });
   }
 
   const cuerpo: Record<string, string | number | boolean> = {};
