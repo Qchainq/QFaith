@@ -36,6 +36,7 @@ import { diaDe, diaDeLaSemanaLegible } from '@shared/i18n/fechas';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import {
   antelacionLegible,
+  ANTELACIONES,
   repeticionLegible,
   type Repeticion,
 } from '@shared/services/contenido/agenda';
@@ -67,8 +68,6 @@ import type { Alcance } from '../use-cases/gestionAgenda';
 
 const ANOS_POR_DELANTE = 19;
 const DURACIONES = [30, 60, 90, 120] as const;
-const UN_DIA = 24 * 60;
-const ANTELACIONES: readonly (number | null)[] = [null, 0, 10, 30, 60, UN_DIA];
 
 export interface PropsPantallaEscribir {
   readonly partida: FormularioApunte;
@@ -376,6 +375,7 @@ export function PantallaEscribir({
                     valor={encargadaA}
                     conocidos={[...nombresDe(personas), ...conocidos]}
                     alCambiar={(nombre) => cambiar({ encargadaA: nombre })}
+                    alQuitar={() => cambiar({ encargadaA: '' })}
                   />,
                 )}
             {fila(

@@ -31,7 +31,7 @@ import { EL_PRIMER_DIA, mesDe } from '@shared/i18n/calendario';
 import { diaDe } from '@shared/i18n/fechas';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useHoraLegible } from '@shared/i18n/useHoraLegible';
-import { antelacionLegible } from '@shared/services/contenido/agenda';
+import { antelacionLegible, ANTELACIONES } from '@shared/services/contenido/agenda';
 import { CLASES_DE_PREDICACION } from '@shared/services/contenido/lider';
 import type { Referencia } from '@shared/services/contenido/referencia';
 import { leerHora } from '@shared/services/notificaciones/programacion';
@@ -51,9 +51,6 @@ import {
 } from '../use-cases/formularioPredicacion';
 
 const ANOS_POR_DELANTE = 19;
-const UN_DIA = 24 * 60;
-/** Las mismas que ofrece la agenda. */
-const ANTELACIONES: readonly (number | null)[] = [null, 0, 10, 30, 60, UN_DIA];
 
 export interface PropsPantallaEditarPredicacion {
   readonly predicacion?: Predicacion | undefined;

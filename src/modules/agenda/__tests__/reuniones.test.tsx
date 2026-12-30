@@ -360,6 +360,22 @@ describe('los acuerdos', () => {
     expect(await screen.findByRole('button', { name: detalle.marcar })).toBeTruthy();
   });
 
+  it('se puede encargar a alguien que no estaba, y hay que decir a quién', async () => {
+    await yaApuntado(REUNION);
+    montar();
+    await pulsar('19:00, Reunión');
+    await pulsar(encuentro.anadirAcuerdo);
+    await poner(encuentro.que, 'Pedir las llaves');
+    expect(screen.queryByLabelText(agenda.escribir.aQuien)).toBeNull();
+    await elegir(encuentro.otraPersona);
+    await pulsar('Guardar');
+    expect(await screen.findByText(agenda.errores.sinQuien)).toBeTruthy();
+    await poner(agenda.escribir.aQuien, 'Samuel');
+    await pulsar('Guardar');
+    expect(await screen.findByText('Samuel')).toBeTruthy();
+    expect(await lasTareas()).toMatchObject([{ encargadaA: 'Samuel' }]);
+  });
+
   it('lo que hace otro se dice de quién es, y va aparte de lo propio', async () => {
     await yaApuntado(REUNION);
     montar();

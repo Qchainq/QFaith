@@ -15,9 +15,11 @@ export interface PropsAQuienSeEncarga {
   /** Los que se proponen: con quién es, y las personas que ya se conocen. */
   readonly conocidos: readonly string[];
   readonly alCambiar: (nombre: string) => void;
+  /** Vuelve a ser de uno mismo. Sin esto, se elige en otro sitio. */
+  readonly alQuitar?: () => void;
 }
 
-export function AQuienSeEncarga({ valor, conocidos, alCambiar }: PropsAQuienSeEncarga) {
+export function AQuienSeEncarga({ valor, conocidos, alCambiar, alQuitar }: PropsAQuienSeEncarga) {
   const { t } = useTranslation();
   const escrito = igualar(valor.trim());
   const propuestos = [...new Map(conocidos.map((nombre) => [igualar(nombre), nombre]))]
@@ -40,12 +42,8 @@ export function AQuienSeEncarga({ valor, conocidos, alCambiar }: PropsAQuienSeEn
           ))}
         </Fichas>
       )}
-      {valor === '' ? null : (
-        <Boton
-          variante="texto"
-          etiqueta={t('agenda.escribir.quitarEncargo')}
-          onPress={() => alCambiar('')}
-        />
+      {valor === '' || alQuitar === undefined ? null : (
+        <Boton variante="texto" etiqueta={t('agenda.escribir.quitarEncargo')} onPress={alQuitar} />
       )}
     </>
   );

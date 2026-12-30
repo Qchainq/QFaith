@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { BarraDeProgreso } from '@shared/components/BarraDeProgreso';
 import { Fila } from '@shared/components/Fila';
+import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { Predicacion } from '../models/predicacion';
@@ -27,9 +28,7 @@ export function FilaDePredicacion({
   const { t } = useTranslation();
   const { espaciado } = useTema();
   const loQueFalta = useLoQueFalta()(pasos);
-  const detalle = [cuando, yaDada ? lugar : loQueFalta?.texto]
-    .filter((parte) => parte !== null && parte !== undefined && parte !== '')
-    .join(' · ');
+  const detalle = [cuando ?? '', yaDada ? lugar : ''].filter((parte) => parte !== '').join(' · ');
   return (
     <View>
       <Fila
@@ -40,11 +39,23 @@ export function FilaDePredicacion({
         alPulsar={alAbrir}
       />
       {yaDada || loQueFalta === null ? null : (
-        <View style={{ paddingBottom: espaciado.md }}>
-          <BarraDeProgreso
-            etiqueta={t('predicaciones.pasos.deCual', { titulo })}
-            parte={loQueFalta.parte}
-          />
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: espaciado.md,
+            paddingBottom: espaciado.md,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <BarraDeProgreso
+              etiqueta={t('predicaciones.pasos.deCual', { titulo })}
+              parte={loQueFalta.parte}
+            />
+          </View>
+          <Texto nivel="nota" tono="secundario">
+            {loQueFalta.texto}
+          </Texto>
         </View>
       )}
     </View>

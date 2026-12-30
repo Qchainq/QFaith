@@ -2649,6 +2649,7 @@
       "repiteAntes": "Dejaría de repetirse antes de empezar. Revisa hasta cuándo se repite.",
       "muchosPuntos": "Son demasiados puntos. Caben 100: puedes quitar los que ya trataron.",
       "sinPersonas": "Escribe con quién fue.",
+      "sinQuien": "Escribe quién lo hace.",
       "nombreLargo": "El nombre es demasiado largo.",
       "charlaFutura": "Elige hoy o un día anterior."
     },
@@ -2700,6 +2701,7 @@
       "sinAcuerdos": "Lo que queda por hacer, y quién lo hace.",
       "tu": "Tú",
       "yo": "Yo",
+      "otraPersona": "Otra persona",
       "enTusTareas": "en tus tareas",
       "para": {
         "hoy": "para hoy",

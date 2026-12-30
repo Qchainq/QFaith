@@ -216,8 +216,10 @@ describe('la lista', () => {
     montar();
 
     const buena = await screen.findByRole('button', { name: 'El buen pastor' });
-    expect(buena.props.accessibilityHint).toBe('Domingo, 10 de enero, 11:00 · Queda 1 paso');
-    expect(boton('La viña')?.props.accessibilityHint).toBe('Mañana · Lista');
+    expect(buena.props.accessibilityHint).toBe('Domingo, 10 de enero, 11:00');
+    expect(screen.getByText('Queda 1 paso')).toBeTruthy();
+    expect(boton('La viña')?.props.accessibilityHint).toBe('Mañana');
+    expect(screen.getByText('Lista')).toBeTruthy();
     expect(boton('Una idea')?.props.accessibilityHint).toBeUndefined();
     // De la que ya se dio, dónde fue: lo que faltara ya da igual.
     expect(boton('La siembra')?.props.accessibilityHint).toBe(
@@ -269,14 +271,14 @@ describe('la lista', () => {
     await ya({ titulo: 'Todo el día', fecha: '2026-12-29', hora: null });
     montar();
     expect((await screen.findByRole('button', { name: 'El buen pastor' })).props).toMatchObject({
-      accessibilityHint: 'Hoy, 11:00 · Queda 1 paso',
+      accessibilityHint: 'Hoy, 11:00',
     });
     expect(screen.queryByText(grupos.yaDadas)).toBeNull();
 
     jest.setSystemTime(new Date('2026-12-29T16:01:00.000Z'));
     await pasarA('active');
     expect(screen.getByText(grupos.yaDadas)).toBeTruthy();
-    expect(boton('Todo el día')?.props.accessibilityHint).toBe('Hoy · Queda 1 paso');
+    expect(boton('Todo el día')?.props.accessibilityHint).toBe('Hoy');
 
     // Y a medianoche, la que no tenía hora.
     jest.setSystemTime(new Date('2026-12-30T05:00:00.000Z'));
@@ -318,9 +320,8 @@ describe('crear', () => {
     await escribir(formulario.titulo, 'La viña');
     await pulsar('Guardar');
 
-    expect((await screen.findByRole('button', { name: 'La viña' })).props.accessibilityHint).toBe(
-      'Quedan 5 pasos',
-    );
+    expect(await screen.findByRole('button', { name: 'La viña' })).toBeTruthy();
+    expect(screen.getByText('Quedan 5 pasos')).toBeTruthy();
     const [guardada] = await guardadas();
     expect(guardada).toMatchObject({ clase: 'predicacion', fecha: null, hora: null, aviso: null });
     expect(guardada?.pasos.map(({ texto, hecho }) => [texto, hecho])).toEqual(
@@ -377,8 +378,9 @@ describe('crear', () => {
     await pulsar('Guardar');
 
     expect((await screen.findByRole('button', { name: 'La viña' })).props.accessibilityHint).toBe(
-      'Domingo, 10 de enero, 19:30 · Quedan 5 pasos',
+      'Domingo, 10 de enero, 19:30',
     );
+    expect(screen.getByText('Quedan 5 pasos')).toBeTruthy();
     // El permiso, después de guardar.
     expect(telefono.telefono.preguntas).toBe(1);
     const [guardada] = await guardadas();

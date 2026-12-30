@@ -120,6 +120,7 @@ export function EscribirDeEncuentro({
         {({ registro, aMedias }) => (
           <PantallaAcuerdo
             partida={formularioDeAcuerdo(registro?.de ?? SIN_CITA)}
+            conocidos={conocidos}
             aMedias={aMedias}
             guardando={acordar.isPending}
             alGuardar={async (valores) => {

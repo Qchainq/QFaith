@@ -105,6 +105,9 @@ const TRAMOS = [
   ['minutos', 1],
 ] as const;
 
+/** Las que se ofrecen al apuntar algo, en minutos. `null` es que no avise. */
+export const ANTELACIONES: readonly (number | null)[] = [null, 0, 10, 30, 60, 24 * 60];
+
 /** «Al empezar», «10 minutos antes», «1 día antes». */
 export function antelacionLegible(t: TFunction, minutos: number): string {
   const tramo = TRAMOS.find(([, cuanto]) => minutos >= cuanto && minutos % cuanto === 0);

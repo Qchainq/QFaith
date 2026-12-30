@@ -1,4 +1,5 @@
 // Un acuerdo de una reunión: qué, quién y, si se dijo, para cuándo. Se guarda como tarea.
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
@@ -9,13 +10,31 @@ import { CampoTexto } from '@shared/components/CampoTexto';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Opciones } from '@shared/components/Opciones';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { ErrorApp } from '@shared/errores/erroresApp';
 import { useIntento } from '@shared/errores/fallos';
 
+import { AQuienSeEncarga } from '../components/AQuienSeEncarga';
 import { LARGO_DEL_TITULO } from '../models/apunte';
 import type { FormularioAcuerdo } from '../use-cases/formulariosDeEncuentro';
 
+/** En la lista de quién lo hace, los de la cita van por su sitio en ella. */
+const YO = -1;
+/** Quien no estaba en la reunión también puede quedar a cargo de algo. */
+const OTRA = -2;
+
+function sinDecirQuien(): never {
+  throw new ErrorApp({
+    codigo: 'ENCUENTRO_INVALIDO',
+    categoria: 'validacion',
+    claveMensaje: 'agenda.errores.sinQuien',
+    puedeReintentarse: false,
+  });
+}
+
 export interface PropsPantallaAcuerdo {
   readonly partida: FormularioAcuerdo;
+  /** Los nombres que se proponen al encargárselo a alguien que no estaba. */
+  readonly conocidos?: readonly string[];
   readonly aMedias?: AMedias<FormularioAcuerdo>;
   readonly guardando?: boolean;
   readonly alGuardar: (valores: FormularioAcuerdo) => Promise<void>;
@@ -24,6 +43,7 @@ export interface PropsPantallaAcuerdo {
 
 export function PantallaAcuerdo({
   partida,
+  conocidos = [],
   aMedias,
   guardando = false,
   alGuardar,
@@ -39,8 +59,10 @@ export function PantallaAcuerdo({
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { que, quien, paraCuando } = valores;
   const { error, intentar } = useIntento();
+  const [pedidaOtra, setPedidaOtra] = useState(false);
+  const deLaCita = [...new Set(partida.deLaCita)];
   // Con quién era ha podido cambiar desde que se dejó a medias. Quien ya estaba elegido sigue.
-  const quienes = [...new Set([...partida.deLaCita, quien])].filter((uno) => uno !== '');
+  const esOtra = pedidaOtra || (quien !== '' && !deLaCita.includes(quien));
   return (
     <PantallaBase
       titulo={t('agenda.encuentro.anadirAcuerdo')}
@@ -54,6 +76,7 @@ export function PantallaAcuerdo({
         cargando: guardando,
         alPulsar: () =>
           void intentar(async () => {
+            if (esOtra && quien.trim() === '') sinDecirQuien();
             await alGuardar(valores);
             await descartar();
           }, 'errores.guardar'),
@@ -69,18 +92,29 @@ export function PantallaAcuerdo({
           autoFocus={que === ''}
           autoCapitalize="sentences"
         />
-        {/* Si no era con nadie no hay a quién encargárselo. */}
-        {quienes.length === 0 ? null : (
-          <Opciones
-            titulo={t('agenda.encuentro.quien')}
-            opciones={[
-              { valor: '', etiqueta: t('agenda.encuentro.yo') },
-              ...quienes.map((nombre) => ({ valor: nombre, etiqueta: nombre })),
-            ]}
+        <Opciones
+          titulo={t('agenda.encuentro.quien')}
+          opciones={[
+            { valor: YO, etiqueta: t('agenda.encuentro.yo') },
+            ...deLaCita.map((nombre, cual) => ({ valor: cual, etiqueta: nombre })),
+            { valor: OTRA, etiqueta: t('agenda.encuentro.otraPersona') },
+          ]}
+          valor={esOtra ? OTRA : quien === '' ? YO : deLaCita.indexOf(quien)}
+          alElegir={(cual) => {
+            setPedidaOtra(cual === OTRA);
+            cambiar({ quien: deLaCita[cual] ?? '' });
+          }}
+        />
+        {esOtra ? (
+          <AQuienSeEncarga
             valor={quien}
-            alElegir={(elegido) => cambiar({ quien: elegido })}
+            conocidos={conocidos.filter((nombre) => !deLaCita.includes(nombre))}
+            alCambiar={(nombre) => {
+              setPedidaOtra(true);
+              cambiar({ quien: nombre });
+            }}
           />
-        )}
+        ) : null}
         <CampoFecha
           etiqueta={t('agenda.encuentro.paraCuando')}
           opcional

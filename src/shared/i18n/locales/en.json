@@ -2649,6 +2649,7 @@
       "repiteAntes": "It would stop repeating before it starts. Check until when it repeats.",
       "muchosPuntos": "That’s too many points. There’s room for 100: you can remove the ones you already discussed.",
       "sinPersonas": "Write who it was with.",
+      "sinQuien": "Write who does it.",
       "nombreLargo": "The name is too long.",
       "charlaFutura": "Choose today or an earlier day."
     },
@@ -2700,6 +2701,7 @@
       "sinAcuerdos": "What is left to do, and who does it.",
       "tu": "You",
       "yo": "Me",
+      "otraPersona": "Someone else",
       "enTusTareas": "in your tasks",
       "para": {
         "hoy": "for today",

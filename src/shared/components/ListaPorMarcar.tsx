@@ -28,6 +28,9 @@ export interface PropsListaPorMarcar {
   readonly quitar: (texto: string) => string;
 }
 
+/** Lo que ocupa una línea respecto a su letra, si no se le dice otra cosa. */
+const ALTO_DE_LETRA = 1.2;
+
 export const sinVacios = (pasos: readonly Paso[]): readonly Paso[] =>
   pasos.map((paso) => ({ ...paso, texto: paso.texto.trim() })).filter(({ texto }) => texto !== '');
 
@@ -177,7 +180,9 @@ function Linea({
         style={[
           styles.linea,
           {
-            paddingVertical: espaciado.sm,
+            // Una sola línea queda a la altura de su círculo: en iPhone no se centra sola.
+            paddingVertical:
+              (AREA_TACTIL_MINIMA - tipografia.escala.texto.tamano * ALTO_DE_LETRA) / 2,
             fontFamily: tipografia.familias.texto,
             fontSize: tipografia.escala.texto.tamano,
             color: hecho ? colores.textoSecundario : colores.textoPrincipal,
