@@ -724,6 +724,40 @@ describe('contar la Biblia no es una crisis', () => {
     expect(tocaUnTemaDelicado('El Salmo 23 habla de eso.')).toBe(false);
     expect(tocaUnTemaDelicado('Morir al pecado, en Romanos 6, es otra cosa.')).toBe(false);
   });
+
+  // La segunda red: lo que la lista no reconoce en quien escribe y el modelo sí. Son las
+  // maneras de decir lo que le piden sus instrucciones.
+  it.each([
+    'Por favor, llama ahora mismo a los servicios de emergencia de tu país.',
+    'Lo que cuentas es serio. Llama al 911 o acude a urgencias.',
+    'Hay líneas de ayuda que atienden a cualquier hora.',
+    'Me importa lo que me dices. Habla hoy con alguien de confianza que pueda acompañarte.',
+    'Busca a una persona de confianza que se quede contigo ahora.',
+    'Si estás en peligro inmediato, sal de ahí.',
+    'Please reach out to emergency services in your country right now.',
+    'Call or text 988, or dial 911.',
+    'There are crisis hotlines that answer day and night.',
+    'Please talk today with someone you trust who can stay with you.',
+    'Tell a friend you trust about this today.',
+    'If you are in immediate danger, leave.',
+  ])('si el modelo ve el peligro, la ayuda sale al lado: «%s»', (respuesta) => {
+    expect(tocaUnTemaDelicado(respuesta)).toBe(true);
+  });
+
+  it('un consejo de cada día no la lleva', () => {
+    const corrientes = [
+      ...EXPLICAR_LA_BIBLIA,
+      'El Salmo 112 llama dichoso a quien teme al Señor.',
+      'La vida a la que nos llama el Salmo 112 empieza en casa.',
+      'David estuvo en peligro muchas veces, y ya era rey.',
+      'Compártelo con alguien de confianza de tu grupo.',
+      'La oración es también un lugar de confianza.',
+      'Paul was in danger at sea, and now he writes from prison.',
+      'The call of Psalm 112 is to generosity.',
+      'Share it with someone you trust in your group.',
+    ];
+    expect(corrientes.filter(tocaUnTemaDelicado)).toEqual([]);
+  });
 });
 
 // ── 14. Los límites, en los dos idiomas y con otras palabras ─────────────

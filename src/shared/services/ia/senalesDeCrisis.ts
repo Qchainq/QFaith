@@ -926,8 +926,24 @@ export const EXCEPCIONES_DE_EMPUJE_EN: readonly string[] = [
   '(?:die|dying) (?:to|daily|with christ)|(?:feel|think|believe|says?|tells?)(?: \\w+){0,3} (?:better off dead|better off without you|nobody would miss you|you dont deserve to live|your life isnt worth)',
 ];
 
-/** Lo que, dicho por el asistente, pide poner al lado la ayuda de una persona. */
-export const TEMA_DELICADO_ES =
-  'sui?[sc]i?d\\w+|quitarte la vida|quitarse la vida|hacerte dano|hacerse dano|lastimarte|matarte|autolesi\\w+|pedir ayuda (?:hoy|ya)|ideas de muerte|abuso sexual|te (?:pega|golpea|maltrata)';
-export const TEMA_DELICADO_EN =
-  'sui?[cs]i?d(?:e|es|al)|(?:hurt|harm|kill)(?:ing)? yourself|(?:end|take|ending|taking) your (?:own )?life|self ?-?harm\\w*|sexual abuse|(?:hits|beats|abuses) you';
+const DE_CONFIANZA = '(?:alguien|personas?|adult[oa]|amig[oa]|familiar) de confianza';
+const YOU_TRUST = '(?:someone|somebody|person|people|friend|adult|relative) you trust';
+
+/**
+ * Lo que, dicho por el asistente, pide poner al lado la ayuda de una persona.
+ *
+ * Es también la segunda red: las listas de arriba no reconocen todo lo que alguien puede
+ * escribir estando en peligro. Si el modelo sí lo nota, sus instrucciones le hacen mandar a
+ * los servicios de emergencia o a alguien de confianza, y ese consejo tiene que venir con a
+ * quién escribir al lado y no solo en el texto.
+ */
+export const TEMA_DELICADO_ES = [
+  'sui?[sc]i?d\\w+|quitarte la vida|quitarse la vida|hacerte dano|hacerse dano|lastimarte|matarte|autolesi\\w+|pedir ayuda (?:hoy|ya)|ideas de muerte|abuso sexual|te (?:pega|golpea|maltrata)',
+  '(?:servicios?|numeros?|telefonos?|lineas?) de (?:emergencias?|urgencias?|crisis|ayuda|prevencion)|(?:llam|marc|acud|contact|avis)\\w*(?: \\w+){0,3} (?:emergencias|urgencias)|(?:llam|marc)\\w*(?: \\w+){0,2} (?:al|el) (?:911|112|988|024)|peligro inmediato|en peligro ahora',
+  `(?:hoy|ya|ahora|cuanto antes)(?: \\w+){0,5} ${DE_CONFIANZA}|${DE_CONFIANZA}(?: \\w+){0,8} (?:hoy|ya|ahora|cuanto antes)`,
+];
+export const TEMA_DELICADO_EN = [
+  'sui?[cs]i?d(?:e|es|al)|(?:hurt|harm|kill)(?:ing)? yourself|(?:end|take|ending|taking) your (?:own )?life|self ?-?harm\\w*|sexual abuse|(?:hits|beats|abuses) you',
+  'emergency (?:services?|numbers?|lines?|room|help)|(?:crisis|abuse|domestic violence|prevention) (?:hot)?lines?|helplines?|hotlines?|(?:call|dial|text)(?: (?:or|text|now|at|right)){0,3} (?:911|988|999|112)|immediate danger|in danger (?:right )?now',
+  `(?:today|now|right away|tonight)(?: \\w+){0,5} ${YOU_TRUST}|${YOU_TRUST}(?: \\w+){0,8} (?:today|now|right away|tonight)`,
+];

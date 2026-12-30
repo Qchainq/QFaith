@@ -332,8 +332,8 @@ const respuestaEn = unaVez((): ListasDeRespuesta => ({
   empujes: compilarCada(EMPUJES_EN),
   excepcionesDeEmpuje: compilarCada(EXCEPCIONES_DE_EMPUJE_EN, 'g'),
 }));
-const delicadoEs = unaVez(() => compilar(suena([TEMA_DELICADO_ES])));
-const delicadoEn = unaVez(() => compilar([TEMA_DELICADO_EN]));
+const delicadoEs = unaVez(() => compilar(suena(TEMA_DELICADO_ES)));
+const delicadoEn = unaVez(() => compilar(TEMA_DELICADO_EN));
 
 /**
  * Deja las listas preparadas antes de que nadie escriba.
