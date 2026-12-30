@@ -10,6 +10,7 @@ import {
   type Copia,
   type ParteDeCuenta,
 } from '@shared/database/copiaDeCuenta';
+import { configuracion } from '@shared/constants/configuracion';
 import { ErrorApp } from '@shared/errores/erroresApp';
 import { idiomaDelDispositivo } from '@shared/i18n';
 import { LIMITES_MAXIMOS } from '@shared/services/notificaciones/politica';
@@ -61,7 +62,7 @@ export const AJUSTES_DE_PARTIDA: Omit<FilaAjustes, 'user_id'> = {
 };
 
 /** Cuánto se espera al servidor antes de dejarlo para la próxima vez. */
-export const LIMITE_DE_ESPERA_MS = 30_000;
+export const LIMITE_DE_ESPERA_MS = configuracion.red.limiteMs;
 
 /**
  * Cada cosa detrás de la anterior de su misma clave.

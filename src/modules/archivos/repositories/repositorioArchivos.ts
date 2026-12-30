@@ -349,7 +349,7 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
     let criptograma = await local.leer(ruta);
     if (criptograma === null) {
       try {
-        criptograma = await remoto.descargar(ruta);
+        criptograma = await remoto.descargar(ruta, Number(metadatos.file_size_bytes ?? 0));
       } catch (causa) {
         // Sin conexión no se sabe nada de él. Con ella, si no consta como subido es que
         // sigue en el teléfono que lo añadió.

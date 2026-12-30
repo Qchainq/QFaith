@@ -9,6 +9,9 @@
 // identificador del usuario. Si la barra se escapara, el objeto acabaría
 // llamándose `usuario%2Farchivo` —un solo tramo, sin carpeta— y esa política
 // dejaría de proteger nada.
+import { configuracion } from '@shared/constants/configuracion';
+import { limiteParaUnArchivo } from '@shared/services/red/conLimite';
+
 import { crearAlmacenamientoSupabase } from '../almacenamientoSupabase';
 
 const USUARIO = '11111111-1111-4111-8111-111111111111';
@@ -110,7 +113,9 @@ describe('descargar', () => {
   it('devuelve los bytes tal cual', async () => {
     const { almacenamiento } = montar([{ estado: 200, cuerpo: CONTENIDO }]);
 
-    expect(Array.from(await almacenamiento.descargar(RUTA))).toEqual([1, 2, 3, 4]);
+    expect(Array.from(await almacenamiento.descargar(RUTA, CONTENIDO.length))).toEqual([
+      1, 2, 3, 4,
+    ]);
   });
 
   it('un archivo que no está da un error propio, no bytes vacíos', async () => {
@@ -118,7 +123,7 @@ describe('descargar', () => {
     // y el mensaje hablara de cifrado, que es donde no está el problema.
     const { almacenamiento } = montar([{ estado: 404 }]);
 
-    await expect(almacenamiento.descargar(RUTA)).rejects.toMatchObject({
+    await expect(almacenamiento.descargar(RUTA, CONTENIDO.length)).rejects.toMatchObject({
       codigo: 'ARCHIVO_NO_ENCONTRADO',
     });
   });
@@ -150,7 +155,7 @@ describe('errores', () => {
   ])('un %i se marca reintentable: %s', async (estado, reintentable) => {
     const { almacenamiento } = montar([{ estado }]);
 
-    await expect(almacenamiento.descargar(RUTA)).rejects.toMatchObject({
+    await expect(almacenamiento.descargar(RUTA, CONTENIDO.length)).rejects.toMatchObject({
       puedeReintentarse: reintentable,
     });
   });
@@ -161,7 +166,7 @@ describe('errores', () => {
     const { almacenamiento } = montar([{ estado: 500 }]);
 
     try {
-      await almacenamiento.descargar(RUTA);
+      await almacenamiento.descargar(RUTA, CONTENIDO.length);
       throw new Error('debería haber fallado');
     } catch (causa) {
       expect(JSON.stringify(causa)).not.toContain(USUARIO);
@@ -170,6 +175,42 @@ describe('errores', () => {
         operacion: 'descargar:archivo',
       });
     }
+  });
+});
+
+describe('si el servidor no contesta', () => {
+  beforeEach(() => void jest.useFakeTimers());
+  afterEach(() => void jest.useRealTimers());
+
+  const colgado = (transporte: unknown) =>
+    crearAlmacenamientoSupabase({
+      transporte: transporte as typeof fetch,
+      proveerToken: async () => 'token-de-prueba',
+      url: 'https://ejemplo.supabase.co',
+      claveAnonima: 'anonima',
+    });
+  const nunca = () => new Promise<never>(() => undefined);
+
+  it.each([
+    ['ni empieza', nunca],
+    ['se para a medias', async () => ({ status: 200, arrayBuffer: nunca })],
+  ])('la descarga se corta como si no hubiera red: %s', async (_caso, transporte) => {
+    const espera = expect(
+      colgado(transporte).descargar(RUTA, CONTENIDO.length),
+    ).rejects.toMatchObject({ codigo: 'RED_NO_DISPONIBLE', puedeReintentarse: true });
+    await jest.advanceTimersByTimeAsync(limiteParaUnArchivo(CONTENIDO.length));
+    await espera;
+  });
+
+  it('a una subida grande se le da más tiempo', async () => {
+    const alAcabar = jest.fn();
+    const grande = new Uint8Array(10 * configuracion.red.bytesPorSegundo);
+    void colgado(nunca).subir({ ruta: RUTA, contenido: grande }).catch(alAcabar);
+
+    await jest.advanceTimersByTimeAsync(configuracion.red.limiteMs + 9_000);
+    expect(alAcabar).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1_000);
+    expect(alAcabar).toHaveBeenCalled();
   });
 });
 
@@ -193,7 +234,7 @@ describe('sin sesión', () => {
       claveAnonima: 'anonima',
     });
 
-    await almacenamiento.descargar(RUTA);
+    await almacenamiento.descargar(RUTA, CONTENIDO.length);
 
     // Quien decide es la política, no el cliente: fabricar aquí un error
     // «no has iniciado sesión» duplicaría la regla en dos sitios.

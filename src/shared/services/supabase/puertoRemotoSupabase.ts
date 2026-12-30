@@ -17,6 +17,7 @@
 //     una escritura se comprueba si en realidad ya había llegado.
 import { z } from 'zod';
 
+import { configuracion } from '@shared/constants/configuracion';
 import type { Metadatos, OperacionSincronizacion, ValorMetadato } from '@shared/database/tipos';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
 import { mismaVersion } from '@shared/services/sync/fusion';
@@ -695,6 +696,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
             ruta:
               `/${mapeo.tabla}?sync_revision=gt.${desdeRevision}&sync_revision=lte.${hasta}` +
               `&select=${seleccion(mapeo)}&order=sync_revision.asc&limit=${limite}`,
+            limiteMs: configuracion.red.limiteDeLoteMs,
           });
           if (respuesta.estado === 404 && mapeo.puedeFaltar === true) return [];
           if (respuesta.estado >= 400) {

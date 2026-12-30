@@ -24,6 +24,15 @@ const esquemaConfiguracion = z.object({
     // nuevos. Las versiones anteriores se siguen pudiendo descifrar.
     versionActual: z.number().int().positive(),
   }),
+  red: z.object({
+    // Cuánto se espera una respuesta antes de cortar y dejarlo para otro rato.
+    limiteMs: z.number().int().positive(),
+    // Bajar un lote trae mucho más que cualquier otra petición, y con poca cobertura
+    // tarda. Cortarlo antes de tiempo sería empezar siempre de cero.
+    limiteDeLoteMs: z.number().int().positive(),
+    // Lo más despacio que puede ir un archivo sin que se dé por cortado.
+    bytesPorSegundo: z.number().int().positive(),
+  }),
   sincronizacion: z.object({
     intervaloMs: z.number().int().positive(),
     tamanoLote: z.number().int().positive(),
@@ -74,6 +83,11 @@ function leerConfiguracion(): Configuracion {
     },
     cifrado: {
       versionActual: 1,
+    },
+    red: {
+      limiteMs: 30 * 1000,
+      limiteDeLoteMs: 2 * 60 * 1000,
+      bytesPorSegundo: 40_000,
     },
     sincronizacion: {
       intervaloMs: 5 * 60 * 1000,

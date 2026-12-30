@@ -13,6 +13,7 @@
 // políticas del cubo, que la migración 0016 comprueba.
 import { configuracion } from '@shared/constants/configuracion';
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { conLimite, limiteParaUnArchivo } from '@shared/services/red/conLimite';
 
 import type { AlmacenamientoRemoto } from './puertoAlmacenamiento';
 
@@ -47,6 +48,18 @@ function errorAlmacenamiento(operacion: string, estado: number): ErrorApp {
   });
 }
 
+const sinRed = (operacion: string, causa?: unknown): ErrorApp =>
+  new ErrorApp(
+    {
+      codigo: 'RED_NO_DISPONIBLE',
+      categoria: 'conectividad',
+      claveMensaje: 'errores.sinConexion',
+      puedeReintentarse: true,
+      contexto: { operacion },
+    },
+    causa,
+  );
+
 export function crearAlmacenamientoSupabase(
   opciones: OpcionesAlmacenamiento,
 ): AlmacenamientoRemoto {
@@ -77,53 +90,64 @@ export function crearAlmacenamientoSupabase(
   const destino = (ruta: string): string =>
     `${url}/storage/v1/object/${cubo}/${rutaEscapada(ruta)}`;
 
-  async function intentar(operacion: string, peticion: () => Promise<Response>): Promise<Response> {
-    let respuesta: Response;
-    try {
-      respuesta = await peticion();
-    } catch (causa) {
-      throw new ErrorApp(
-        {
-          codigo: 'RED_NO_DISPONIBLE',
-          categoria: 'conectividad',
-          claveMensaje: 'errores.sinConexion',
-          puedeReintentarse: true,
-          contexto: { operacion },
-        },
-        causa,
-      );
-    }
-    if (respuesta.status >= 400) throw errorAlmacenamiento(operacion, respuesta.status);
-    return respuesta;
-  }
+  /** `leer` va dentro del límite: también se puede cortar a mitad de la descarga. */
+  const intentar = <T>(
+    operacion: string,
+    limiteMs: number,
+    peticion: (corte: AbortSignal) => Promise<Response>,
+    leer: (respuesta: Response) => Promise<T>,
+  ): Promise<T> =>
+    conLimite(
+      limiteMs,
+      async (corte) => {
+        const cortada = (causa: unknown): never => {
+          throw sinRed(operacion, causa);
+        };
+        const respuesta = await peticion(corte).catch(cortada);
+        if (respuesta.status >= 400) throw errorAlmacenamiento(operacion, respuesta.status);
+        return leer(respuesta).catch(cortada);
+      },
+      () => sinRed(operacion),
+    );
+
+  const nada = async (): Promise<void> => undefined;
 
   return {
-    subir: async ({ ruta, contenido }) => {
-      await intentar('subir:archivo', async () =>
-        transporte(destino(ruta), {
-          method: 'POST',
-          headers: {
-            ...(await cabeceras()),
-            'Content-Type': 'application/octet-stream',
-            // Reintentar una subida cortada debe terminarla, no chocar.
-            'x-upsert': 'true',
-          },
-          body: contenido as BodyInit,
-        }),
-      );
-    },
+    subir: ({ ruta, contenido }) =>
+      intentar(
+        'subir:archivo',
+        limiteParaUnArchivo(contenido.length),
+        async (signal) =>
+          transporte(destino(ruta), {
+            method: 'POST',
+            headers: {
+              ...(await cabeceras()),
+              'Content-Type': 'application/octet-stream',
+              // Reintentar una subida cortada debe terminarla, no chocar.
+              'x-upsert': 'true',
+            },
+            body: contenido as BodyInit,
+            signal,
+          }),
+        nada,
+      ),
 
-    descargar: async (ruta) => {
-      const respuesta = await intentar('descargar:archivo', async () =>
-        transporte(destino(ruta), { method: 'GET', headers: await cabeceras() }),
-      );
-      return new Uint8Array(await respuesta.arrayBuffer());
-    },
+    descargar: (ruta, bytes) =>
+      intentar(
+        'descargar:archivo',
+        limiteParaUnArchivo(bytes),
+        async (signal) =>
+          transporte(destino(ruta), { method: 'GET', headers: await cabeceras(), signal }),
+        async (respuesta) => new Uint8Array(await respuesta.arrayBuffer()),
+      ),
 
-    borrar: async (ruta) => {
-      await intentar('borrar:archivo', async () =>
-        transporte(destino(ruta), { method: 'DELETE', headers: await cabeceras() }),
-      );
-    },
+    borrar: (ruta) =>
+      intentar(
+        'borrar:archivo',
+        configuracion.red.limiteMs,
+        async (signal) =>
+          transporte(destino(ruta), { method: 'DELETE', headers: await cabeceras(), signal }),
+        nada,
+      ),
   };
 }

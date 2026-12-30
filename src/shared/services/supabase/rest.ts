@@ -8,6 +8,7 @@
 // justo lo que el invariante 5 prohíbe.
 import { configuracion } from '@shared/constants/configuracion';
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { conLimite } from '@shared/services/red/conLimite';
 
 /**
  * `fetch` inyectable. Las pruebas pasan el suyo; en el dispositivo se usa el
@@ -43,17 +44,40 @@ function esReintentable(estado: number): boolean {
   return estado === 0 || estado === 408 || estado === 429 || estado >= 500;
 }
 
+/**
+ * Sin red, o como si no la hubiera. No es un error del usuario ni algo que deba
+ * interrumpirle: el motor lo reintentará (invariante 4).
+ */
+const sinRed = (causa?: unknown): ErrorApp =>
+  new ErrorApp(
+    {
+      codigo: 'RED_NO_DISPONIBLE',
+      categoria: 'conectividad',
+      claveMensaje: 'errores.sinConexion',
+      puedeReintentarse: true,
+    },
+    causa,
+  );
+
 export function crearClienteRest(opciones: OpcionesRest) {
   const transporte = opciones.transporte ?? fetch;
   const url = opciones.url ?? configuracion.supabase.url;
   const claveAnonima = opciones.claveAnonima ?? configuracion.supabase.claveAnonima;
 
-  async function peticion<T>(parametros: {
+  interface ParametrosDePeticion {
     readonly metodo: 'GET' | 'POST' | 'PATCH';
     readonly ruta: string;
     readonly cuerpo?: unknown;
     readonly prefer?: string;
-  }): Promise<RespuestaRest<T>> {
+    /** Cuánto se espera la respuesta entera. */
+    readonly limiteMs?: number;
+  }
+
+  /** Lo que ha contestado, ya leído. */
+  async function preguntar(
+    parametros: ParametrosDePeticion,
+    corte: AbortSignal,
+  ): Promise<{ readonly estado: number; readonly texto: string }> {
     const token = await opciones.proveerToken();
     if (token === null) {
       throw new ErrorApp({
@@ -64,9 +88,8 @@ export function crearClienteRest(opciones: OpcionesRest) {
       });
     }
 
-    let respuesta: Response;
     try {
-      respuesta = await transporte(`${url}/rest/v1${parametros.ruta}`, {
+      const respuesta = await transporte(`${url}/rest/v1${parametros.ruta}`, {
         method: parametros.metodo,
         headers: {
           apikey: claveAnonima,
@@ -75,22 +98,20 @@ export function crearClienteRest(opciones: OpcionesRest) {
           ...(parametros.prefer === undefined ? {} : { Prefer: parametros.prefer }),
         },
         ...(parametros.cuerpo === undefined ? {} : { body: JSON.stringify(parametros.cuerpo) }),
+        signal: corte,
       });
+      return { estado: respuesta.status, texto: await respuesta.text() };
     } catch (causa) {
-      // Sin red. No es un error del usuario ni algo que deba interrumpirle:
-      // el motor lo reintentará (invariante 4).
-      throw new ErrorApp(
-        {
-          codigo: 'RED_NO_DISPONIBLE',
-          categoria: 'conectividad',
-          claveMensaje: 'errores.sinConexion',
-          puedeReintentarse: true,
-        },
-        causa,
-      );
+      throw sinRed(causa);
     }
+  }
 
-    const texto = await respuesta.text();
+  async function peticion<T>(parametros: ParametrosDePeticion): Promise<RespuestaRest<T>> {
+    const { estado, texto } = await conLimite(
+      parametros.limiteMs ?? configuracion.red.limiteMs,
+      (corte) => preguntar(parametros, corte),
+      sinRed,
+    );
     let cuerpo: unknown = null;
     if (texto.length > 0) {
       try {
@@ -100,13 +121,13 @@ export function crearClienteRest(opciones: OpcionesRest) {
       }
     }
 
-    if (respuesta.status >= 400) {
+    if (estado >= 400) {
       const codigo = (cuerpo as CuerpoError | null)?.code ?? null;
-      return { estado: respuesta.status, filas: [], codigo };
+      return { estado, filas: [], codigo };
     }
 
     return {
-      estado: respuesta.status,
+      estado,
       filas: Array.isArray(cuerpo) ? (cuerpo as T[]) : [],
       codigo: null,
     };

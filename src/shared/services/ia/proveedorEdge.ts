@@ -90,7 +90,7 @@ export function crearProveedorEdge(opciones: OpcionesProveedorEdge): ProveedorIa
   const transporte = opciones.transporte ?? fetch;
   const url = opciones.url ?? configuracion.supabase.url;
   const claveAnonima = opciones.claveAnonima ?? configuracion.supabase.claveAnonima;
-  const tiempoLimiteMs = opciones.tiempoLimiteMs ?? 30_000;
+  const tiempoLimiteMs = opciones.tiempoLimiteMs ?? configuracion.red.limiteMs;
 
   async function responder(peticion: PeticionProveedor): Promise<RespuestaProveedor> {
     const token = await opciones.proveerToken();

@@ -25,7 +25,8 @@ export interface AlmacenamientoRemoto {
    */
   subir(parametros: { readonly ruta: string; readonly contenido: Uint8Array }): Promise<void>;
 
-  descargar(ruta: string): Promise<Uint8Array>;
+  /** `bytes` es lo que ocupa: de ello depende cuánto se espera antes de darlo por cortado. */
+  descargar(ruta: string, bytes: number): Promise<Uint8Array>;
 
   /**
    * Borra el blob. Esto **no** contradice el borrado suave: la papelera vive
