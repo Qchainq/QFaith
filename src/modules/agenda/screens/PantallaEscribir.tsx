@@ -15,6 +15,7 @@ import { SituacionDelAviso } from '@modules/notificaciones/components/SituacionD
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { Calendario } from '@shared/components/Calendario';
+import { CampoDeNombres, nombresDe } from '@shared/components/CampoDeNombres';
 import { CampoFecha } from '@shared/components/CampoFecha';
 import { CampoHora } from '@shared/components/CampoHora';
 import { CampoTexto } from '@shared/components/CampoTexto';
@@ -39,6 +40,7 @@ import {
   type Repeticion,
 } from '@shared/services/contenido/agenda';
 
+import { AQuienSeEncarga } from '../components/AQuienSeEncarga';
 import { useDeQueHoraAQueHora } from '../components/aspecto';
 import { PreguntaDeAlcance } from '../components/PreguntaDeAlcance';
 import {
@@ -78,11 +80,14 @@ export interface PropsPantallaEscribir {
   readonly guardando?: boolean;
   /** Para decir antes de guardar si el aviso va a sonar. */
   readonly avisos: AvisosDelFormulario;
+  /** Los nombres que se proponen al escribir con quién. */
+  readonly conocidos?: readonly string[];
   readonly alGuardar: (borrador: BorradorApunte, alcance: Alcance) => Promise<void>;
   readonly alCancelar: () => void;
 }
 
-type Fila = 'titulo' | 'dia' | 'hora' | 'aviso' | 'repite' | 'personas' | 'lugar' | 'notas';
+type Fila =
+  'titulo' | 'dia' | 'hora' | 'aviso' | 'repite' | 'personas' | 'encargadaA' | 'lugar' | 'notas';
 
 export function PantallaEscribir({
   partida,
@@ -91,6 +96,7 @@ export function PantallaEscribir({
   aMedias,
   guardando = false,
   avisos,
+  conocidos = [],
   alGuardar,
   alCancelar,
 }: PropsPantallaEscribir) {
@@ -107,10 +113,12 @@ export function PantallaEscribir({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { clase, titulo, fecha, fechaFin, hora, horaFin, lugar, notas } = valores;
-  const { personas, aviso, repeticion } = valores;
+  const { personas, aviso, repeticion, encargadaA } = valores;
   const { error, intentar } = useIntento();
   const ahora = new Date();
-  const pedido = avisoDe(valores, ahora);
+  // Lo que hace otra persona no suena aquí.
+  const deOtro = clase === 'tarea' && encargadaA.trim() !== '';
+  const pedido = deOtro ? undefined : avisoDe(valores, ahora);
   const situacion = pedido === undefined ? null : avisos.situacionDe(pedido);
   const [abierta, setAbierta] = useState<Fila | null>(null);
   const [preguntando, setPreguntando] = useState(false);
@@ -301,7 +309,7 @@ export function PantallaEscribir({
                   t(esCita ? 'agenda.todoElDia' : 'agenda.sinHora'),
                   <LaHora valores={valores} alCambiar={aMano} />,
                 )}
-            {fecha === ''
+            {fecha === '' || deOtro
               ? null
               : fila(
                   'aviso',
@@ -347,14 +355,29 @@ export function PantallaEscribir({
               'perfil',
               oNada(personas),
               t('agenda.escribir.sinPersonas'),
-              <CampoTexto
+              <CampoDeNombres
                 etiqueta={t('agenda.escribir.personas')}
-                ayuda={t('agenda.escribir.personasAyuda')}
-                value={personas}
-                onChangeText={(escrito) => aMano({ personas: escrito })}
-                autoCapitalize="words"
+                anadir={t('agenda.escribir.persona')}
+                campo={t('agenda.escribir.nombreDePersona')}
+                quitar={(nombre) => t('agenda.escribir.quitarPersona', { nombre })}
+                conocidos={conocidos}
+                valor={personas}
+                alCambiar={(escrito) => aMano({ personas: escrito })}
               />,
             )}
+            {esCita
+              ? null
+              : fila(
+                  'encargadaA',
+                  'persona',
+                  oNada(encargadaA),
+                  t('agenda.escribir.sinEncargar'),
+                  <AQuienSeEncarga
+                    valor={encargadaA}
+                    conocidos={[...nombresDe(personas), ...conocidos]}
+                    alCambiar={(nombre) => cambiar({ encargadaA: nombre })}
+                  />,
+                )}
             {fila(
               'lugar',
               'lugar',

@@ -4,10 +4,17 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { moverDia } from '@shared/i18n/calendario';
-import { diaDeLaSemanaLegible, diaDesdeHoy, fechaBreve } from '@shared/i18n/fechas';
+import { enumerar } from '@shared/i18n/enumerar';
+import {
+  diaDeLaSemanaEnFrase,
+  diaDeLaSemanaLegible,
+  diaDesdeHoy,
+  fechaBreve,
+} from '@shared/i18n/fechas';
 import { useHoraLegible } from '@shared/i18n/useHoraLegible';
 import type { NombreTinte } from '@shared/theme/tokens';
 
+import type { ContenidoEncuentro } from '../models/encuentro';
 import type { Origen, Renglon } from '../models/renglon';
 
 export const TINTE_DE: Readonly<Record<Origen, NombreTinte>> = {
@@ -64,5 +71,29 @@ export function useParaCuando(hoy: string): (renglon: Renglon) => string | null 
     return hora === null
       ? t(`agenda.cuando.${visto.cual}`, partes)
       : t(`recordatorio.unica.${visto.cual}`, { ...partes, hora: legible(hora) });
+  };
+}
+
+/** Dentro de una frase: «para mañana», «para el viernes 8 de enero». */
+export function useParaElDia(hoy: string): (dia: string) => string {
+  const { t, i18n } = useTranslation();
+  return (dia) => {
+    if (dia === hoy) return t('agenda.encuentro.para.hoy');
+    if (dia === moverDia(hoy, 1)) return t('agenda.encuentro.para.manana');
+    const [semana = '', suDia = ''] = diaDeLaSemanaEnFrase(dia, i18n.language).split(', ');
+    return t('agenda.encuentro.para.otro', { semana, dia: suDia });
+  };
+}
+
+/** Cómo se llama lo de una vez. Una charla que no estaba apuntada, por con quién fue. */
+export function useTituloDeEncuentro(): (
+  de: Pick<ContenidoEncuentro, 'titulo' | 'personas'>,
+) => string {
+  const { t, i18n } = useTranslation();
+  return ({ titulo, personas }) => {
+    if (titulo !== '') return titulo;
+    return personas.length === 0
+      ? t('agenda.encuentro.charla')
+      : t('agenda.encuentro.charlaCon', { quien: enumerar(personas, i18n.language) });
   };
 }

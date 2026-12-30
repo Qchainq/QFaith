@@ -59,7 +59,7 @@ function RenglonDeAgenda({
   const deQueHoraAQueHora = useDeQueHoraAQueHora();
   // La columna crece con las cifras: si no, «20:00» se partiría.
   const letra = Math.min(LETRA_DE_LA_HORA, Math.max(1, useWindowDimensions().fontScale));
-  const { de, titulo, hora, horaFin, lugar, hecho, tramo } = renglon;
+  const { de, titulo, hora, horaFin, lugar, encargadaA, hecho, tramo, porTratar } = renglon;
 
   const aQueHora = esSinHora(renglon)
     ? t('agenda.sinHora')
@@ -71,10 +71,12 @@ function RenglonDeAgenda({
   const detalle = [
     // Entre tareas no hace falta decir que lo es.
     cuando !== undefined && de === 'tarea' ? null : t(`agenda.origen.${de}`),
+    encargadaA === '' ? null : encargadaA,
     cuando?.(renglon) ?? null,
     hora === null || horaFin === null ? null : deQueHoraAQueHora(renglon),
     tramo === null ? null : t('agenda.tramo', { ...tramo }),
     lugar === '' ? null : lugar,
+    porTratar === undefined ? null : t('agenda.porTratar', { count: porTratar }),
   ]
     .filter((uno) => uno !== null)
     .join(' · ');

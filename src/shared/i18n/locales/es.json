@@ -2569,7 +2569,8 @@
       "verHechas_one": "Ver {{count}} hecha",
       "verHechas_other": "Ver {{count}} hechas",
       "paraHoy": "Para hoy",
-      "masAdelante": "Más adelante"
+      "masAdelante": "Más adelante",
+      "encargadas": "Encargadas a otros"
     },
     "detalle": {
       "editar": "Editar",
@@ -2579,7 +2580,9 @@
       "aManana": "Pasar a mañana",
       "borrar": "Eliminar",
       "preguntaSerie": "Se repite. ¿Qué quieres eliminar?",
-      "noExiste": "Esto ya no está en tu agenda."
+      "noExiste": "Esto ya no está en tu agenda.",
+      "encargadaA": "Encargada a {{quien}}",
+      "salioDe": "De «{{titulo}}»"
     },
     "alcance": {
       "titulo": "Se repite. ¿Qué quieres cambiar?",
@@ -2614,7 +2617,6 @@
       },
       "personas": "Con quién",
       "sinPersonas": "Sin nadie más",
-      "personasAyuda": "Si son varias personas, sepáralas con comas.",
       "lugar": "Lugar",
       "sinLugar": "Sin lugar",
       "aviso": "Aviso",
@@ -2627,7 +2629,14 @@
       "hastaCuando": "Hasta cuándo",
       "notas": "Notas",
       "sinNotas": "Sin notas",
-      "privacidad": "Se cifra en tu teléfono. Solo lo lees tú."
+      "privacidad": "Se cifra en tu teléfono. Solo lo lees tú.",
+      "encargadaA": "Encargada a",
+      "sinEncargar": "A nadie: la haces tú",
+      "aQuien": "A quién",
+      "quitarEncargo": "La hago yo",
+      "persona": "Persona",
+      "nombreDePersona": "Nombre de la persona",
+      "quitarPersona": "Quitar a {{nombre}}"
     },
     "errores": {
       "sinTitulo": "Escribe qué quieres apuntar.",
@@ -2637,7 +2646,11 @@
       "sinDia": "Elige qué día es la cita.",
       "hora": "Escribe una hora del día, como 8:30.",
       "acabaAntes": "Acaba antes de empezar. Revisa los días.",
-      "repiteAntes": "Dejaría de repetirse antes de empezar. Revisa hasta cuándo se repite."
+      "repiteAntes": "Dejaría de repetirse antes de empezar. Revisa hasta cuándo se repite.",
+      "muchosPuntos": "Son demasiados puntos. Caben 100: puedes quitar los que ya trataron.",
+      "sinPersonas": "Escribe con quién fue.",
+      "nombreLargo": "El nombre es demasiado largo.",
+      "charlaFutura": "Elige hoy o un día anterior."
     },
     "cuando": {
       "hoy": "Hoy",
@@ -2664,6 +2677,47 @@
         "titulo": "Nada por hacer",
         "texto": "Aquí verás las tareas que apuntes."
       }
+    },
+    "porTratar_one": "{{count}} punto por tratar",
+    "porTratar_other": "{{count}} puntos por tratar",
+    "encuentro": {
+      "abrir": "Puntos por tratar y acuerdos",
+      "puntos": "Puntos por tratar",
+      "punto": "Punto por tratar",
+      "anadirPunto": "Añadir un punto",
+      "quitarPunto": "Quitar «{{texto}}»",
+      "anterior": "De la vez anterior",
+      "quedaron_one": "Quedó {{count}} punto por tratar",
+      "quedaron_other": "Quedaron {{count}} puntos por tratar",
+      "traer_one": "Traerlo",
+      "traer_other": "Traerlos",
+      "verAnterior": "Ver lo que hablaron",
+      "notas": "Lo que hablaron",
+      "escribirNotas": "Escribir lo que hablaron",
+      "acuerdos": "Acuerdos",
+      "anadir": "Añadir",
+      "anadirAcuerdo": "Añadir un acuerdo",
+      "sinAcuerdos": "Lo que queda por hacer, y quién lo hace.",
+      "tu": "Tú",
+      "yo": "Yo",
+      "enTusTareas": "en tus tareas",
+      "para": {
+        "hoy": "para hoy",
+        "manana": "para mañana",
+        "otro": "para el {{semana}} {{dia}}"
+      },
+      "que": "Qué",
+      "quien": "Quién",
+      "paraCuando": "Para cuándo",
+      "charla": "Charla",
+      "charlaCon": "Charla con {{quien}}",
+      "charlaNueva": "Anotar una charla",
+      "editarCharla": "Editar la charla",
+      "cuandoFue": "Cuándo fue",
+      "queHablaron": "Qué hablaron",
+      "sinCargar": "No hemos podido abrir lo que hay escrito de tus reuniones.",
+      "ilegibles_one": "Hay {{count}} reunión con algo escrito que no se puede abrir en este teléfono.",
+      "ilegibles_other": "Hay {{count}} reuniones con algo escrito que no se puede abrir en este teléfono."
     }
   },
   "crear": {

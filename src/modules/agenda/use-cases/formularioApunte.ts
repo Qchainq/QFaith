@@ -106,10 +106,15 @@ const SIN_NADA = {
   encargadaA: '',
 } as const;
 
-export const formularioNuevo = (partida: FormularioApunte['partida']): FormularioApunte => ({
+/** `con`: es con esa persona, lo diga la frase o no. */
+export const formularioNuevo = (
+  partida: FormularioApunte['partida'],
+  con = '',
+): FormularioApunte => ({
   ...SIN_NADA,
   ...partida,
-  aMano: [],
+  personas: con,
+  aMano: con === '' ? [] : ['personas'],
   partida,
 });
 

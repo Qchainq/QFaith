@@ -14,6 +14,7 @@ import { diaDeLaSemanaLegible } from '@shared/i18n/fechas';
 import { antelacionLegible, repeticionLegible } from '@shared/services/contenido/agenda';
 
 import { useDeQueHoraAQueHora } from '../components/aspecto';
+import { LoDeLaReunion, type PropsLoDeLaReunion } from '../components/LoDeLaReunion';
 import { PreguntaDeAlcance } from '../components/PreguntaDeAlcance';
 import { acabaEl, estaHecha, seRepite, type Ocasion } from '../models/apunte';
 import type { Alcance } from '../use-cases/gestionAgenda';
@@ -23,6 +24,11 @@ export interface PropsPantallaApunte {
   readonly trabajando?: boolean;
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
+  /** Lo que se quiere hablar y lo que se habló. */
+  readonly reunion?: PropsLoDeLaReunion | undefined;
+  /** De una tarea que se acordó, la reunión de la que salió. */
+  readonly salioDe?:
+    { readonly titulo: string; readonly dia: string; readonly alAbrir: () => void } | undefined;
   readonly alVolver: () => void;
   readonly alEditar: () => void;
   readonly alMarcar: () => void;
@@ -36,6 +42,8 @@ export function PantallaApunte({
   ocasion,
   trabajando = false,
   fallo = null,
+  reunion,
+  salioDe,
   alVolver,
   alEditar,
   alMarcar,
@@ -47,7 +55,7 @@ export function PantallaApunte({
   const idioma = i18n.language;
   const [borrando, setBorrando] = useState(false);
   const { apunte, dia } = ocasion;
-  const { lugar, personas, notas, aviso, repeticion } = apunte;
+  const { lugar, personas, notas, aviso, repeticion, encargadaA } = apunte;
   const ultimo = acabaEl(ocasion);
   const aQueHora = useDeQueHoraAQueHora()(apunte);
   const legible = (cual: string): string => diaDeLaSemanaLegible(cual, idioma);
@@ -118,6 +126,9 @@ export function PantallaApunte({
           )}
           {lugar === '' ? null : <Fila icono="lugar" titulo={lugar} />}
           {personas.length === 0 ? null : <Fila icono="perfil" titulo={personas.join(', ')} />}
+          {encargadaA === '' ? null : (
+            <Fila icono="persona" titulo={t('agenda.detalle.encargadaA', { quien: encargadaA })} />
+          )}
           {repeticion === null ? null : (
             <Fila icono="repetir" titulo={repeticionLegible(t, idioma, repeticion, apunte.fecha)} />
           )}
@@ -125,6 +136,14 @@ export function PantallaApunte({
             <Fila
               icono="notificaciones"
               titulo={t('agenda.escribir.avisoDe', { cuando: antelacionLegible(t, aviso) })}
+            />
+          )}
+          {salioDe === undefined ? null : (
+            <Fila
+              icono="reunion"
+              titulo={t('agenda.detalle.salioDe', { titulo: salioDe.titulo })}
+              detalle={legible(salioDe.dia)}
+              alPulsar={salioDe.alAbrir}
             />
           )}
         </GrupoFilas>
@@ -136,6 +155,7 @@ export function PantallaApunte({
             </Superficie>
           </Seccion>
         )}
+        {reunion === undefined ? null : <LoDeLaReunion {...reunion} />}
 
         {apunte.clase === 'cita' ? null : (
           <Boton

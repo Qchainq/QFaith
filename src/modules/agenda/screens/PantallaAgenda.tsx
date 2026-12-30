@@ -13,6 +13,8 @@ import { CajaPunteada } from '@shared/components/CajaPunteada';
 import { Calendario } from '@shared/components/Calendario';
 import { Desplazable } from '@shared/components/Desplazable';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { Fila } from '@shared/components/Fila';
+import { GrupoFilas } from '@shared/components/GrupoFilas';
 import type { NombreIcono } from '@shared/components/Icono';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
@@ -58,13 +60,15 @@ export interface PropsPantallaAgenda {
   readonly alMarcar: (renglon: Renglon) => void;
   readonly alApuntar: () => void;
   readonly alBuscar?: (() => void) | undefined;
+  readonly alAbrirPersonas?: (() => void) | undefined;
+  readonly alAbrirPredicaciones?: (() => void) | undefined;
 }
 
 const NADA: readonly Renglon[] = [];
 
 export function PantallaAgenda(props: PropsPantallaAgenda) {
   const { vista, ilegibles = 0, cargando = false, sinEventos = null, fallo = null } = props;
-  const { alCambiarVista, alBuscar, sitio } = props;
+  const { alCambiarVista, alBuscar, alAbrirPersonas, alAbrirPredicaciones, sitio } = props;
   const { t } = useTranslation();
 
   const cuerpos: Record<VistaDeAgenda, () => React.JSX.Element> = {
@@ -99,6 +103,17 @@ export function PantallaAgenda(props: PropsPantallaAgenda) {
             <AvisoDeCarga carga={sinEventos} texto={t('agenda.sinIglesia')} />
           )}
           {ilegibles === 0 ? null : <Aviso texto={t('agenda.ilegibles', { count: ilegibles })} />}
+          {/* Lo que rodea a la agenda, al final: se viene a mirar el día. */}
+          {alAbrirPersonas === undefined || alAbrirPredicaciones === undefined ? null : (
+            <GrupoFilas>
+              <Fila icono="persona" titulo={t('personas.titulo')} alPulsar={alAbrirPersonas} />
+              <Fila
+                icono="predicacion"
+                titulo={t('predicaciones.titulo')}
+                alPulsar={alAbrirPredicaciones}
+              />
+            </GrupoFilas>
+          )}
         </Desplazable>
       )}
     </PantallaBase>
@@ -254,7 +269,7 @@ function LasTareas({ tareas, hoy, alAbrir, alMarcar, alApuntar }: PropsPantallaA
   const cuando = useParaCuando(hoy);
   const legible = useHoraLegible();
   const [verHechas, setVerHechas] = useState(false);
-  const { hechas } = tareas;
+  const { encargadas, hechas } = tareas;
   // Debajo de «Para hoy» ya se sabe el día.
   const soloLaHora = ({ hora }: Renglon): string | null => (hora === null ? null : legible(hora));
   const grupos = (['deAntes', 'paraHoy', 'masAdelante', 'sinDia'] as const).filter(
@@ -275,6 +290,11 @@ function LasTareas({ tareas, hoy, alAbrir, alMarcar, alApuntar }: PropsPantallaA
             />
           </Seccion>
         ))
+      )}
+      {encargadas.length === 0 ? null : (
+        <Seccion titulo={t('agenda.tareas.encargadas')}>
+          <Renglones renglones={encargadas} cuando={cuando} alAbrir={alAbrir} alMarcar={alMarcar} />
+        </Seccion>
       )}
       {hechas.length === 0 ? null : verHechas ? (
         <Seccion titulo={t('agenda.tareas.hechas')}>

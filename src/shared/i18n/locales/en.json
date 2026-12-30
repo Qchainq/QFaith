@@ -2569,7 +2569,8 @@
       "verHechas_one": "See {{count}} done",
       "verHechas_other": "See {{count}} done",
       "paraHoy": "For today",
-      "masAdelante": "Later on"
+      "masAdelante": "Later on",
+      "encargadas": "Assigned to others"
     },
     "detalle": {
       "editar": "Edit",
@@ -2579,7 +2580,9 @@
       "aManana": "Move to tomorrow",
       "borrar": "Delete",
       "preguntaSerie": "It repeats. What do you want to delete?",
-      "noExiste": "This is no longer in your calendar."
+      "noExiste": "This is no longer in your calendar.",
+      "encargadaA": "Assigned to {{quien}}",
+      "salioDe": "From “{{titulo}}”"
     },
     "alcance": {
       "titulo": "It repeats. What do you want to change?",
@@ -2614,7 +2617,6 @@
       },
       "personas": "With whom",
       "sinPersonas": "No one else",
-      "personasAyuda": "If there are several people, separate them with commas.",
       "lugar": "Place",
       "sinLugar": "No place",
       "aviso": "Reminder",
@@ -2627,7 +2629,14 @@
       "hastaCuando": "Until when",
       "notas": "Notes",
       "sinNotas": "No notes",
-      "privacidad": "Encrypted on your phone. Only you can read it."
+      "privacidad": "Encrypted on your phone. Only you can read it.",
+      "encargadaA": "Assigned to",
+      "sinEncargar": "No one: it’s yours",
+      "aQuien": "To whom",
+      "quitarEncargo": "I’ll do it",
+      "persona": "Person",
+      "nombreDePersona": "Name of the person",
+      "quitarPersona": "Remove {{nombre}}"
     },
     "errores": {
       "sinTitulo": "Write what you want to add.",
@@ -2637,7 +2646,11 @@
       "sinDia": "Choose the day of the appointment.",
       "hora": "Write a time of day, like 8:30.",
       "acabaAntes": "It ends before it starts. Check the days.",
-      "repiteAntes": "It would stop repeating before it starts. Check until when it repeats."
+      "repiteAntes": "It would stop repeating before it starts. Check until when it repeats.",
+      "muchosPuntos": "That’s too many points. There’s room for 100: you can remove the ones you already discussed.",
+      "sinPersonas": "Write who it was with.",
+      "nombreLargo": "The name is too long.",
+      "charlaFutura": "Choose today or an earlier day."
     },
     "cuando": {
       "hoy": "Today",
@@ -2664,6 +2677,47 @@
         "titulo": "Nothing to do",
         "texto": "You’ll see the tasks you write down here."
       }
+    },
+    "porTratar_one": "{{count}} point to discuss",
+    "porTratar_other": "{{count}} points to discuss",
+    "encuentro": {
+      "abrir": "Points to discuss and agreements",
+      "puntos": "Points to discuss",
+      "punto": "Point to discuss",
+      "anadirPunto": "Add a point",
+      "quitarPunto": "Remove “{{texto}}”",
+      "anterior": "From last time",
+      "quedaron_one": "{{count}} point was left to discuss",
+      "quedaron_other": "{{count}} points were left to discuss",
+      "traer_one": "Bring it here",
+      "traer_other": "Bring them here",
+      "verAnterior": "See what you talked about",
+      "notas": "What you talked about",
+      "escribirNotas": "Write what you talked about",
+      "acuerdos": "Agreements",
+      "anadir": "Add",
+      "anadirAcuerdo": "Add an agreement",
+      "sinAcuerdos": "What is left to do, and who does it.",
+      "tu": "You",
+      "yo": "Me",
+      "enTusTareas": "in your tasks",
+      "para": {
+        "hoy": "for today",
+        "manana": "for tomorrow",
+        "otro": "for {{semana}}, {{dia}}"
+      },
+      "que": "What",
+      "quien": "Who",
+      "paraCuando": "By when",
+      "charla": "Conversation",
+      "charlaCon": "Conversation with {{quien}}",
+      "charlaNueva": "Note a conversation",
+      "editarCharla": "Edit conversation",
+      "cuandoFue": "When it was",
+      "queHablaron": "What you talked about",
+      "sinCargar": "We couldn’t open what you have written about your meetings.",
+      "ilegibles_one": "There is {{count}} meeting with something written that can’t be opened on this phone.",
+      "ilegibles_other": "There are {{count}} meetings with something written that can’t be opened on this phone."
     }
   },
   "crear": {

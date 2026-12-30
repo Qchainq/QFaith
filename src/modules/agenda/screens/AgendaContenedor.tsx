@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
+import { useNombresConocidos } from '@modules/personas/hooks/usePersonas';
 import { useAvisosDelFormulario } from '@modules/notificaciones/hooks/useAvisosDelFormulario';
 import { proximoAvisoDe } from '@modules/notificaciones/use-cases/recordatoriosDeAgenda';
 import { Cargando } from '@shared/components/Cargando';
@@ -23,6 +24,7 @@ import {
 import type { PorSeguir } from '@shared/navigation/tipos';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
+import { useTituloDeEncuentro } from '../components/aspecto';
 import { empiezaLaSemana } from '../components/TiraDeDias';
 import {
   useAgenda,
@@ -33,11 +35,25 @@ import {
   useQuitarApunte,
 } from '../hooks/useAgenda';
 import { elDiaDe, useAhora } from '../hooks/useAhora';
+import { useQuitarEncuentro } from '../hooks/useEncuentros';
 import { useMarcar } from '../hooks/useMarcar';
+import { useReunion, type DesdeLaReunion } from '../hooks/useReunion';
 import { estaHecha, seRepite, serieDe, type Apunte, type Clase } from '../models/apunte';
-import { claveDeFormulario, leerClaveDeFormulario } from '../models/clave';
+import {
+  claveDeFormulario,
+  leerClaveDeEncuentro,
+  leerClaveDeFormulario,
+  leerQueSeEscribe,
+} from '../models/clave';
 import type { Renglon } from '../models/renglon';
 import { diasEnQueCae, proximaVez } from '../models/repeticion';
+import {
+  conSuId,
+  loDeLaCita,
+  loDeSiMismo,
+  tieneEsaVez,
+  type LoDeLaVez,
+} from '../use-cases/encuentros';
 import {
   esquemaFormularioApunte,
   formularioDe,
@@ -45,9 +61,16 @@ import {
 } from '../use-cases/formularioApunte';
 import type { CualApunte } from '../use-cases/gestionAgenda';
 import { reunirDias, reunirTareas } from '../use-cases/reunirDias';
+import { EscribirDeEncuentro } from './EscribirDeEncuentro';
 import { DIAS_DE_LA_SEMANA, PantallaAgenda, type VistaDeAgenda } from './PantallaAgenda';
 import { PantallaApunte } from './PantallaApunte';
+import { PantallaEncuentro } from './PantallaEncuentro';
 import { PantallaEscribir } from './PantallaEscribir';
+
+/** Al cerrarlo se vuelve a lo que había debajo: de un acuerdo, a su reunión. */
+interface Encima {
+  readonly debajo?: Abierto | undefined;
+}
 
 type Abierto =
   | { readonly nombre: 'nada' }
@@ -55,20 +78,30 @@ type Abierto =
    * Sin día, en su próxima vez: quien lo busca no dice cuál. Quien toca un aviso sí, y se
    * abre en esa aunque ya haya pasado.
    */
-  | {
+  | ({
       readonly nombre: 'apunte';
       readonly id: string;
       readonly dia: string | null;
       readonly delAviso?: string | undefined;
-    }
-  | {
+    } & Encima)
+  | ({
       readonly nombre: 'formulario';
       readonly clave: string;
       readonly apunte?: Apunte;
       readonly partida: { readonly clase: Clase; readonly fecha: string };
+      /** Con quién es, si ya se sabe. */
+      readonly con?: string | undefined;
       /** Lo que se estaba viendo, para volver a ello. */
       readonly desde?: CualApunte;
-    };
+    } & Encima)
+  /** Lo que se habló, por su identificador. Si su cita sigue en ese día, se ve en ella. */
+  | ({ readonly nombre: 'encuentro'; readonly id: string } & Encima)
+  /** Un formulario de una reunión: ver `leerQueSeEscribe`. */
+  | ({
+      readonly nombre: 'deEncuentro';
+      readonly clave: string;
+      readonly con?: string | undefined;
+    } & Encima);
 
 const NADA: Abierto = { nombre: 'nada' };
 
@@ -82,6 +115,8 @@ export interface PropsAgendaContenedor {
   readonly alBuscar?: () => void;
   /** Lo que no es de la agenda se abre en su sitio: un hábito, una oración, un evento. */
   readonly alAbrirFuera: (renglon: Renglon) => void;
+  readonly alAbrirPersonas?: () => void;
+  readonly alAbrirPredicaciones?: () => void;
 }
 
 /** La del aviso, si sigue en su sitio; si no, la próxima, o la última que hubo. */
@@ -101,8 +136,11 @@ export function AgendaContenedor({
   alRegresar,
   alBuscar,
   alAbrirFuera,
+  alAbrirPersonas,
+  alAbrirPredicaciones,
 }: PropsAgendaContenedor) {
   const { t, i18n } = useTranslation();
+  const tituloDe = useTituloDeEncuentro();
   const hoy = elDiaDe(useAhora());
   const sitio = useRef(0);
 
@@ -120,6 +158,9 @@ export function AgendaContenedor({
   const { marcar, fallo, olvidarFallo } = useMarcar();
   const pasar = usePasarA();
   const quitar = useQuitarApunte();
+  const quitarEncuentro = useQuitarEncuentro();
+  const reuniones = useReunion(hay.apuntes, hoy);
+  const conocidos = useNombresConocidos();
   const { avisos, trasGuardar, olvidarFallo: olvidarFalloDeAvisos } = useAvisosDelFormulario();
 
   const irAlDia = (cual: string): void => {
@@ -127,25 +168,43 @@ export function AgendaContenedor({
     setElegido(cual === hoy ? null : cual);
     setMes(null);
   };
-  const cerrar = (): void => setAbierto(NADA);
-  const abrirApunte = ({ id, dia: suDia }: CualApunte): void => {
+  const debajo = 'debajo' in abierto ? abierto.debajo : undefined;
+  const cerrar = (): void => setAbierto(debajo ?? NADA);
+  const abrir = (otro: Abierto): void => {
     olvidarFallo();
     alternarTarea.reset();
     pasar.reset();
     quitar.reset();
-    setAbierto({ nombre: 'apunte', id, dia: suDia });
+    quitarEncuentro.reset();
+    reuniones.olvidarFallo();
+    setAbierto(otro);
   };
-  const abrirNuevo = (): Abierto => ({
+  const abrirApunte = ({ id, dia: suDia }: CualApunte): void =>
+    abrir({ nombre: 'apunte', id, dia: suDia });
+  const abrirNuevo = (con?: string): Abierto => ({
     nombre: 'formulario',
     clave: CLAVE_NUEVO,
-    partida: vista === 'tareas' ? { clase: 'tarea', fecha: '' } : { clase: 'cita', fecha: dia },
+    partida:
+      con !== undefined
+        ? { clase: 'cita', fecha: hoy }
+        : vista === 'tareas'
+          ? { clase: 'tarea', fecha: '' }
+          : { clase: 'cita', fecha: dia },
+    con,
   });
 
-  usePorSeguir(porSeguir, (clave, { dia: delAviso }) => {
+  usePorSeguir(porSeguir, (clave, { dia: delAviso, escribir, con }) => {
     // Con algo abierto no se cierra: se perdería.
     setAbierto((antes) => {
-      if (antes.nombre === 'formulario') return antes;
-      if (clave === CLAVE_NUEVO) return { ...abrirNuevo() };
+      if (antes.nombre === 'formulario' || antes.nombre === 'deEncuentro') return antes;
+      const deEncuentro = leerClaveDeEncuentro(clave);
+      if (deEncuentro !== null) {
+        const suelto = leerQueSeEscribe(deEncuentro).que === 'charla';
+        return suelto && deEncuentro !== CLAVE_NUEVO && escribir !== true
+          ? { nombre: 'encuentro', id: deEncuentro }
+          : { nombre: 'deEncuentro', clave: deEncuentro, con };
+      }
+      if (clave === CLAVE_NUEVO) return abrirNuevo(con);
       const deUnaVez = leerClaveDeFormulario(clave);
       return deUnaVez === null
         ? { nombre: 'apunte', id: clave, dia: null, delAviso }
@@ -177,7 +236,7 @@ export function AgendaContenedor({
     const volver = (): void => {
       olvidarFalloDeAvisos();
       if (desde === undefined) cerrar();
-      else setAbierto({ nombre: 'apunte', ...desde });
+      else setAbierto({ nombre: 'apunte', ...desde, debajo });
     };
     return (
       <FormularioAbierto
@@ -198,7 +257,7 @@ export function AgendaContenedor({
           <PantallaEscribir
             partida={
               registro === undefined
-                ? formularioNuevo(partida)
+                ? formularioNuevo(partida, abierto.con)
                 : formularioDe(
                     registro,
                     seRepite(registro) ? partida.fecha : (registro.fecha ?? ''),
@@ -209,6 +268,7 @@ export function AgendaContenedor({
             aMedias={aMedias}
             guardando={guardar.isPending}
             avisos={avisos}
+            conocidos={conocidos}
             alGuardar={async (borrador, alcance) => {
               const nuevo = await guardar.mutateAsync({
                 borrador,
@@ -223,7 +283,7 @@ export function AgendaContenedor({
               // una vez que ya se saltó.
               const fecha = primera === null ? '' : suVez(nuevo, primera, undefined);
               if (desde !== undefined) {
-                setAbierto({ nombre: 'apunte', id, dia: fecha });
+                setAbierto({ nombre: 'apunte', id, dia: fecha, debajo });
                 return;
               }
               if (fecha === '') setVista('tareas');
@@ -240,45 +300,142 @@ export function AgendaContenedor({
     );
   }
 
+  if (abierto.nombre === 'deEncuentro') {
+    return (
+      <EscribirDeEncuentro
+        key={abierto.clave}
+        clave={abierto.clave}
+        con={abierto.con}
+        hoy={hoy}
+        conocidos={conocidos}
+        alCancelar={cerrar}
+        alGuardar={(charla) => {
+          // Una charla no está en ningún día de la agenda: si no se vuelve a otro sitio, se
+          // enseña, para que se vea que está.
+          const seVuelve = debajo !== undefined || porSeguir?.regresar === true;
+          if (charla === null || seVuelve) cerrar();
+          else setAbierto({ nombre: 'encuentro', id: charla });
+        }}
+      />
+    );
+  }
+
   if (sinCargar !== null) {
     return <PantallaConError titulo={t('agenda.titulo')} carga={sinCargar} />;
   }
 
-  if (abierto.nombre === 'apunte') {
-    const { id } = abierto;
-    const apunte = hay.apuntes.find((uno) => uno.id === id);
-    if (apunte === undefined) {
+  const { encuentros } = reuniones;
+  /** La cita de esa vez, si no se ha borrado ni ha dejado de tenerla. */
+  const suCita = (lo: LoDeLaVez): Apunte | undefined =>
+    hay.apuntes.find((uno) => uno.id === lo.apunteId && tieneEsaVez(uno, lo.dia));
+  const alVerVez = (lo: LoDeLaVez): void =>
+    abrir(
+      suCita(lo) === undefined
+        ? { nombre: 'encuentro', id: lo.ids[0], debajo: abierto }
+        : { nombre: 'apunte', id: lo.apunteId, dia: lo.dia, debajo: abierto },
+    );
+  const desdeLaReunion: DesdeLaReunion = {
+    alEscribir: (clave) => abrir({ nombre: 'deEncuentro', clave, debajo: abierto }),
+    alVerVez,
+    alAbrirAcuerdo: ({ apunte: { id }, dia: suDia }) =>
+      abrir({ nombre: 'apunte', id, dia: suDia, debajo: abierto }),
+    alMarcarAcuerdo: ({ apunte: { id }, dia: suDia }) => alternarTarea.mutate({ id, dia: suDia }),
+  };
+  const noEsta = (
+    <PantallaBase titulo={t('agenda.titulo')} alVolver={cerrar}>
+      {cargando || reuniones.cargando ? (
+        <Cargando mensaje={t('agenda.cargando')} />
+      ) : (
+        <EstadoVacio icono="calendario" mensaje={t('agenda.detalle.noExiste')} />
+      )}
+    </PantallaBase>
+  );
+
+  let visto = abierto;
+  if (abierto.nombre === 'encuentro') {
+    if (reuniones.sinCargar !== null) {
       return (
-        <PantallaBase titulo={t('agenda.titulo')} alVolver={cerrar}>
-          {cargando ? (
-            <Cargando mensaje={t('agenda.cargando')} />
-          ) : (
-            <EstadoVacio icono="calendario" mensaje={t('agenda.detalle.noExiste')} />
-          )}
-        </PantallaBase>
+        <PantallaConError
+          titulo={t('agenda.titulo')}
+          carga={reuniones.sinCargar}
+          alVolver={cerrar}
+        />
       );
     }
-    const cual = { id, dia: abierto.dia ?? suVez(apunte, hoy, abierto.delAviso) };
+    const lo = conSuId(encuentros, abierto.id);
+    if (lo === null || cargando) return noEsta;
+    // De dos de la misma vez, al escribir se queda el primero: el otro dejaría de estar.
+    if (lo.ids[0] !== abierto.id) setAbierto({ ...abierto, id: lo.ids[0] });
+    const cita = suCita(lo);
+    if (cita === undefined) {
+      return (
+        <PantallaEncuentro
+          key={abierto.id}
+          lo={lo}
+          reunion={reuniones.lasDe(loDeSiMismo(lo), null, desdeLaReunion)}
+          trabajando={quitarEncuentro.isPending}
+          fallo={falloDeLoUltimo(
+            [alternarTarea, 'errores.cambio'],
+            [quitarEncuentro, 'errores.eliminar'],
+            ...reuniones.intentadas,
+          )}
+          alVolver={cerrar}
+          alEditar={lo.apunteId === '' ? () => desdeLaReunion.alEscribir(lo.ids[0]) : undefined}
+          alBorrar={() => quitarEncuentro.mutate(lo, { onSuccess: cerrar })}
+        />
+      );
+    }
+    visto = { nombre: 'apunte', id: cita.id, dia: lo.dia, debajo };
+  }
+
+  if (visto.nombre === 'apunte') {
+    const { id } = visto;
+    const apunte = hay.apuntes.find((uno) => uno.id === id);
+    if (apunte === undefined) {
+      return noEsta;
+    }
+    const cual = { id, dia: visto.dia ?? suVez(apunte, hoy, visto.delAviso) };
     const ocasion = { apunte, dia: cual.dia };
     const moverA = (destino: string) => (): void =>
       pasar.mutate(
         { ...cual, a: destino },
         {
           onSuccess: (movido) => {
-            if (movido !== null) setAbierto({ nombre: 'apunte', id: movido.id, dia: destino });
+            if (movido !== null) {
+              setAbierto({ nombre: 'apunte', id: movido.id, dia: destino, debajo });
+            }
           },
         },
       );
     const sePuedeMover = cual.dia !== '' && cual.dia <= hoy && !estaHecha(ocasion);
+    const una = loDeLaCita(apunte, cual.dia, encuentros);
+    const deDonde = apunte.acuerdoDe === '' ? null : conSuId(encuentros, apunte.acuerdoDe);
     return (
       <PantallaApunte
+        key={claveDeFormulario(cual)}
         ocasion={ocasion}
-        trabajando={pasar.isPending || quitar.isPending}
+        trabajando={pasar.isPending || quitar.isPending || reuniones.trabajando}
         fallo={falloDeLoUltimo(
           [alternarTarea, 'errores.cambio'],
           [pasar, 'errores.guardar'],
           [quitar, 'errores.eliminar'],
+          ...reuniones.intentadas,
         )}
+        // Una tarea no se reúne con nadie, salvo que antes fuera una cita y tenga algo.
+        reunion={
+          !reuniones.cargando && (apunte.clase === 'cita' || una.lo !== null)
+            ? reuniones.lasDe(una, apunte, desdeLaReunion)
+            : undefined
+        }
+        salioDe={
+          deDonde === null
+            ? undefined
+            : {
+                titulo: tituloDe(deDonde),
+                dia: deDonde.dia,
+                alAbrir: () => alVerVez(deDonde),
+              }
+        }
         alVolver={cerrar}
         alEditar={() =>
           setAbierto({
@@ -287,6 +444,7 @@ export function AgendaContenedor({
             apunte,
             partida: { clase: apunte.clase, fecha: cual.dia },
             desde: cual,
+            debajo,
           })
         }
         alMarcar={() => alternarTarea.mutate(cual)}
@@ -307,7 +465,8 @@ export function AgendaContenedor({
       ilegibles={ilegibles}
       cargando={cargando}
       sinEventos={sinEventos}
-      fallo={fallo}
+      // Lo último que se escribió en una reunión pudo no guardarse, ya con ella cerrada.
+      fallo={fallo ?? falloDeLoUltimo(...reuniones.intentadas)}
       sitio={sitio}
       alCambiarVista={(otra) => {
         sitio.current = 0;
@@ -320,9 +479,14 @@ export function AgendaContenedor({
         if (renglon.de === 'cita' || renglon.de === 'tarea') abrirApunte(renglon);
         else alAbrirFuera(renglon);
       }}
-      alMarcar={marcar}
+      alMarcar={(renglon) => {
+        reuniones.olvidarFallo();
+        marcar(renglon);
+      }}
       alApuntar={() => setAbierto(abrirNuevo())}
       alBuscar={alBuscar}
+      alAbrirPersonas={alAbrirPersonas}
+      alAbrirPredicaciones={alAbrirPredicaciones}
     />
   );
 }
