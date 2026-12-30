@@ -454,11 +454,15 @@ describe('configuración', () => {
     await elegida('Ninguno');
   });
 
-  it('las novedades nacen apagadas: exigen consentimiento explícito', async () => {
+  it('solo se ofrece lo que hace algo: novedades no manda nadie todavía', async () => {
     montar();
     await ir('Configuración', 'Avisos');
 
-    expect((await interruptor('Novedades de la app')).props.value).toBe(false);
+    await interruptor('Recordatorios y avisos');
+    const nombres = screen
+      .getAllByRole('switch')
+      .map(({ props }) => props.accessibilityLabel as string);
+    expect(nombres).toEqual(['Recordatorios y avisos', 'Decir de qué es']);
   });
 
   it('sin biometría en el dispositivo, el interruptor no se queda encendido en falso', async () => {

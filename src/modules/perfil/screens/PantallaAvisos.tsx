@@ -57,7 +57,7 @@ export function PantallaAvisos({
             />
             {/*
               El resto solo aparece con las notificaciones encendidas. Con el
-              interruptor general apagado no hay nada que ajustar, y enseñar seis
+              interruptor general apagado no hay nada que ajustar, y enseñar
               controles que no hacen nada es de las formas más rápidas de que
               alguien deje de fiarse de una pantalla de ajustes.
             */}
@@ -70,16 +70,6 @@ export function PantallaAvisos({
                 alCambiar={(valor) =>
                   alCambiar({ detalleNotificacion: valor ? 'area' : 'generico' })
                 }
-              />
-            ) : null}
-            {ajustes.notificaciones ? (
-              <Interruptor
-                icono="novedades"
-                tinte="dorado"
-                etiqueta={t('perfil.ajustes.promocionales')}
-                detalle={t('perfil.ajustes.promocionalesNota')}
-                valor={ajustes.aceptaPromocionales}
-                alCambiar={(valor) => alCambiar({ aceptaPromocionales: valor })}
               />
             ) : null}
           </GrupoFilas>
