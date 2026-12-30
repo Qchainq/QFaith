@@ -879,8 +879,14 @@ const esInfinitivo = (palabra: string): boolean => {
   return verbo.length > 4 || VERBO_CORTO.test(verbo);
 };
 
+const seHace = (palabra: string): boolean =>
+  esInfinitivo(palabra) && palabra.length > 3 && !SE_VA.test(palabra) && !NO_ES_VERBO.test(palabra);
+
 const LEVANTARSE =
-  /^[^a-z]*(?:madrugar|levantar(?:me|te|se|nos)|despertar(?:me|te|se|nos|l[aeo]s?| a))\b(?!.*\bsiesta\b)|\bde (?:madrugada|amanecer)\b/;
+  /^[^a-z]*(?:madrugar|levantar(?:me|te|se|nos)|despertar(?:me|te|se|nos|l[aeo]s?| a))\b(?!.*\bsiesta\b)/;
+/** «Oración de madrugada», y no la reunión para la oración de madrugada ni el ensayo de ese culto. */
+const DE_MADRUGADA =
+  /^[^a-z]*(?!(?:reunion (?:de|para) )?(?:ensay|prepar|organiz|planific|planear|coordin|compr|avis|invit|anunci|confirm)[a-z]* (?!de (?:madrugada|amanecer)\b))(?!(?!(?:ir|irse|irnos|salir|viajar|volar|llegar|quedar|vernos|reunirnos)\b).*\b(?:para|sobre) (?:el|la|los|las|una?) .*\bde (?:madrugada|amanecer)\b).*\bde (?:madrugada|amanecer)\b/;
 const PRIMER_DESAYUNO = 5;
 /** «Desayuno de varones» y «quedar a desayunar», y no «organizar el desayuno» ni «pan para el desayuno». */
 const DESAYUNO =
@@ -909,16 +915,16 @@ export const ES: Lengua = {
   ],
   // Solo si se trata de eso: la fiesta de cumpleaños del sábado no es cada año.
   anual: /^[^a-z]*(?:el |mi |su |tu )?(?:cumpleanos|cumple|aniversario)\b/,
-  seHace: (palabra) =>
-    esInfinitivo(palabra) &&
-    palabra.length > 3 &&
-    !SE_VA.test(palabra) &&
-    !NO_ES_VERBO.test(palabra),
+  seHace,
   // Levantarse, y no «levantar la ofrenda».
   deManana:
     /\b(?:desayun\w*|madrug\w*|levantar(?:me|te|se|nos)|despertar(?:me|te|se|nos|l[aeo]s?| a)|despertador|amanecer)\b/,
   esAlEmpezarElDia: (frase, hora) =>
-    LEVANTARSE.test(frase) || (hora >= PRIMER_DESAYUNO && DESAYUNO.test(frase)),
+    // «Desayuno de varones: comprar los huevos a las 6» es la hora de comprarlos.
+    !seHace(/:\s*([a-z]+)/.exec(frase)?.[1] ?? '') &&
+    (LEVANTARSE.test(frase) ||
+      DE_MADRUGADA.test(frase) ||
+      (hora >= PRIMER_DESAYUNO && DESAYUNO.test(frase))),
   // La santa cena es un culto, y suele ser por la mañana.
   // Las formas de «cenar» una a una: «el centro» no es una de ellas.
   deTarde:

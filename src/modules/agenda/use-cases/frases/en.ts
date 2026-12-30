@@ -924,7 +924,17 @@ const ESCUELA_DOMINICAL: Regla = {
 const SE_HACE =
   /^(?:add|answer|apply|arrange|ask|assign|book|bring|buy|call|cancel|check|choose|clean|collect|complete|confirm|contact|cook|copy|create|deliver|do|download|draft|edit|email|fill|find|finish|fix|follow|get|give|invite|learn|look|mail|make|memorize|message|order|organi[sz]e|pack|paint|pay|phone|pick|plan|post|practi[cs]e|prepare|print|publish|read|record|register|renew|repair|reply|reserve|return|review|ring|schedule|sell|send|share|sign|sort|start|study|submit|take|tell|text|thank|think|translate|update|upload|wash|write)$/;
 
-const LEVANTARSE = /^[^a-z]*wake\b(?!.*\bnap\b)|\bsunrise\b/;
+/** «Wake» es también un velatorio: «wake for Brother Tom», «wake at the funeral home». */
+const PARA_QUE_DESPIERTA =
+  'for (?:(?:early|morning) )?(?:school|work|church|prayers?|class|breakfast|devotions?|sunrise)\\b';
+const DESPERTAR = new RegExp(
+  `^[^a-z]*wake (?:${PARA_QUE_DESPIERTA}|up\\b|(?!(?:for|at|from|on|in|of|by|to|with|and|is|will|starts?|begins?|before|after|this|next|tonight|services?|viewing|visitation|reception|meeting|gathering|planning|hosted|funeral)\\b)[a-z])(?!.*\\bnap\\b)`,
+);
+const VELATORIO = `\\b(?:the|an?|[a-z]+['’]s) wake\\b|\\bwake (?:for (?!the\\b|my\\b)(?!${PARA_QUE_DESPIERTA.slice(4)})[a-z]|(?:services?|viewing|visitation|reception)\\b|.*\\bfuneral\\b)`;
+/** «Easter sunrise service», y no la reunión en que se prepara ni el ensayo. */
+const AL_AMANECER = new RegExp(
+  `^(?!.*\\b(?:plan|planning|prep|rehearsal|practice|committee|team|volunteers?|clean|service meeting)\\b)[^a-z]*(?!${SE_HACE.source.slice(1, -1)}\\b)(?:(?!(?:for|about|to|of|with|before|after)\\b)[a-z'’-]+ ){0,3}sunrise\\b`,
+);
 const PRIMER_DESAYUNO = 5;
 /** «Men's breakfast», y no «plan breakfast», «bread for breakfast» ni «breakfast planning meeting». */
 const DESAYUNO = new RegExp(
@@ -952,9 +962,13 @@ export const EN: Lengua = {
   anual:
     /^[^a-z]*(?!(?:attend|celebrate|visit|host|join|enjoy) )(?:(?:my|our|the) )?(?:(?:[a-z-]+ )?[a-z-]+['’]s? )?(?:wedding |church )?(?:birthday|anniversary)\b(?! (?:[a-z]+ )?(?:party|gift|present|cake|card|dinner|lunch|service)\b)/,
   seHace: (palabra) => SE_HACE.test(palabra),
-  deManana: /\b(?:breakfast|wake|sunrise)\b/,
+  deManana: new RegExp(`\\b(?:breakfast|sunrise)\\b|^(?!.*(?:${VELATORIO})).*\\bwake\\b`),
   esAlEmpezarElDia: (frase, hora) =>
-    LEVANTARSE.test(frase) || (hora >= PRIMER_DESAYUNO && DESAYUNO.test(frase)),
+    // «Men's breakfast: buy the eggs at 6» es la hora de comprarlos.
+    !SE_HACE.test(/:\s*([a-z]+)/.exec(frase)?.[1] ?? '') &&
+    (DESPERTAR.test(frase) ||
+      AL_AMANECER.test(frase) ||
+      (hora >= PRIMER_DESAYUNO && DESAYUNO.test(frase))),
   deTarde: /\b(?:dinner|supper|vigil|night|evening)\b/,
   colgante: /(?:^|\s)(?:the|a|an|at|on|in|by|for|from|to|of|and|until|till|every)$/i,
   alEmpezar: /^(?:to|that|about) /i,

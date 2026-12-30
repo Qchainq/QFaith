@@ -1150,3 +1150,52 @@ describe('«Juan 3 - 21 de marzo» es el 21, y no del 3 al 21', () => {
     ['Class the 10th - 14th of July', 'Class', { fecha: '2027-07-10', fechaFin: '2027-07-14' }],
   ]);
 });
+
+describe('solo es de madrugada lo que se hace de madrugada', () => {
+  comprobar('es', [
+    [
+      'Reunión para la oración de madrugada a las 4',
+      'Reunión para la oración de madrugada',
+      cita(null, '16:00'),
+    ],
+    [
+      'Ensayo para el culto de amanecer a las 5',
+      'Ensayo para el culto de amanecer',
+      cita(null, '17:00'),
+    ],
+    [
+      'Desayuno de varones: comprar los huevos a las 6',
+      'Desayuno de varones: comprar los huevos',
+      cita(null, '18:00'),
+    ],
+    [
+      'Oración de madrugada para los jóvenes a las 5',
+      'Oración de madrugada para los jóvenes',
+      cita(MANANA, '05:00'),
+    ],
+    ['Ensayo de madrugada a las 5', 'Ensayo de madrugada', cita(MANANA, '05:00')],
+    [
+      'Quedar para el culto de amanecer a las 5',
+      'Quedar para el culto de amanecer',
+      cita(MANANA, '05:00'),
+    ],
+  ]);
+  // «Wake» es despertar y también velatorio.
+  comprobar('en', [
+    ['Wake for Brother Tom at 5', 'Wake for Brother Tom', cita(null, '17:00')],
+    ['Wake for Deacon Hill today at 6', 'Wake for Deacon Hill', cita(HOY, '18:00')],
+    ['Wake for Brother Tom Friday at 5', 'Wake for Brother Tom', cita('2027-03-12', '17:00')],
+    ['Wake at Johnson Funeral Home at 6', 'Wake at Johnson Funeral Home', cita(null, '18:00')],
+    ['Wake from 5 to 7', 'Wake', cita(null, '17:00', { horaFin: '19:00' })],
+    ['Wake up at 6', 'Wake up', cita(MANANA, '06:00')],
+    ['Wake the kids at 6', 'Wake the kids', cita(MANANA, '06:00')],
+    ['Wake for school at 6', 'Wake for school', cita(MANANA, '06:00')],
+    [
+      'Sunrise service planning meeting at 4',
+      'Sunrise service planning meeting',
+      cita(null, '16:00'),
+    ],
+    ['Easter sunrise service at 6', 'Easter sunrise service', cita(MANANA, '06:00')],
+    ['Men’s breakfast: buy the eggs at 6', 'Men’s breakfast: buy the eggs', cita(null, '18:00')],
+  ]);
+});
