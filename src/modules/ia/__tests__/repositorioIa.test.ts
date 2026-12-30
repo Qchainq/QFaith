@@ -75,6 +75,24 @@ describe('conversaciones', () => {
     expect(titulos[0]).toBe('Segunda');
   });
 
+  it('escribir en una de antes la vuelve a poner la primera, con la fecha de hoy', async () => {
+    const { repositorio } = montar();
+    const esperar = () => new Promise((seguir) => setTimeout(seguir, 2));
+    const vieja = await repositorio.crearConversacion({ titulo: 'Vieja' });
+    await esperar();
+    await repositorio.crearConversacion({ titulo: 'Nueva' });
+    await esperar();
+    const { creadoEn } = await repositorio.anotarMensaje({
+      conversacionId: vieja.id,
+      rol: 'usuario',
+      texto: 'Sigo con lo de antes',
+    });
+
+    const [primera, segunda] = await repositorio.conversaciones();
+    expect(primera).toMatchObject({ titulo: 'Vieja', actualizadaEn: creadoEn });
+    expect(segunda?.titulo).toBe('Nueva');
+  });
+
   it('un registro ilegible se salta, y el resto sigue leyéndose', async () => {
     const { almacen, repositorio } = montar();
     const rota = await repositorio.crearConversacion({ titulo: 'Se va a corromper' });

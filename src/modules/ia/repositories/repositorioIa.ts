@@ -95,9 +95,20 @@ export function crearRepositorioIa(dependencias: DependenciasRepositorioIa) {
 
   async function conversaciones(): Promise<readonly Conversacion[]> {
     const registros = await almacen.listar(TIPO_CONVERSACION);
+    // La conversación no cambia al escribir en ella: su fecha es la del último mensaje.
+    // Sale de los metadatos, sin descifrar ninguno.
+    const ultimos = new Map<unknown, string>();
+    for (const { metadatos, creadoEn } of await almacen.listar(TIPO_MENSAJE)) {
+      const hasta = ultimos.get(metadatos.conversation_id);
+      if (hasta === undefined || hasta < creadoEn) ultimos.set(metadatos.conversation_id, creadoEn);
+    }
     return registros
       .map(aConversacion)
       .filter((conversacion): conversacion is Conversacion => conversacion !== null)
+      .map((conversacion) => ({
+        ...conversacion,
+        actualizadaEn: ultimos.get(conversacion.id) ?? conversacion.actualizadaEn,
+      }))
       .sort((a, b) => b.actualizadaEn.localeCompare(a.actualizadaEn));
   }
 
