@@ -58,6 +58,8 @@ export interface VersionParaElegir {
 export interface DosVersiones {
   readonly clase: 'dosVersiones';
   readonly id: string;
+  /** Cuál es la otra. Si llega una más nueva, ya no es la misma pregunta. */
+  readonly versionRemota: number;
   readonly tipo: TipoContenido;
   /** De qué hábito o de qué petición cuelga. */
   readonly de: string | null;
@@ -117,6 +119,7 @@ function compararVersiones(
   return {
     clase: 'dosVersiones',
     id: conflicto.id,
+    versionRemota: conflicto.versionRemota,
     tipo,
     local: {
       contenido: local,
@@ -176,6 +179,8 @@ export type Decision =
   | {
       readonly clase: 'dosVersiones';
       readonly id: string;
+      /** La que se tenía delante al elegir. */
+      readonly versionRemota: number;
       readonly quedarseCon: 'local' | 'remota' | 'ambas';
     }
   | {
@@ -185,29 +190,33 @@ export type Decision =
       readonly hacer: 'reintentar' | 'borrar';
     };
 
+/**
+ * Aplica lo elegido. Devuelve `false` si no se ha hecho nada porque la otra versión ha
+ * cambiado desde que se enseñó: hay que volver a mirarla.
+ */
 export async function decidir(
   dependencias: DependenciasPorDecidir,
   decision: Decision,
-): Promise<void> {
+): Promise<boolean> {
   const { motor } = dependencias;
 
   if (decision.clase === 'rechazado') {
     await (decision.hacer === 'reintentar'
       ? motor.registrarReintento(decision.tipo, decision.id)
       : motor.registrarEliminacionLocal(decision.tipo, decision.id));
-    return;
+    return true;
   }
 
+  const cual = { conflictoId: decision.id, versionRemota: decision.versionRemota };
   if (decision.quedarseCon !== 'ambas') {
-    await motor.resolverConflicto({
-      conflictoId: decision.id,
+    return motor.resolverConflicto({
+      ...cual,
       eleccion: decision.quedarseCon === 'local' ? 'conservar_local' : 'conservar_remoto',
     });
-    return;
   }
 
-  await motor.resolverConflicto({
-    conflictoId: decision.id,
+  return motor.resolverConflicto({
+    ...cual,
     eleccion: 'conservar_ambas',
     ...(await prepararCopia(dependencias, decision.id)),
   });

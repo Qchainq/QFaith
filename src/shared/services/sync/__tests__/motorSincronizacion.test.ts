@@ -266,6 +266,7 @@ describe('conflictos', () => {
     const [conflicto] = await tablet.motor.conflictosPendientes();
     await tablet.motor.resolverConflicto({
       conflictoId: conflicto!.id,
+      versionRemota: conflicto!.versionRemota,
       eleccion: 'conservar_local',
     });
 
@@ -311,6 +312,7 @@ describe('conflictos', () => {
     const [conflicto] = await tablet.motor.conflictosPendientes();
     await tablet.motor.resolverConflicto({
       conflictoId: conflicto!.id,
+      versionRemota: conflicto!.versionRemota,
       eleccion: 'conservar_remoto',
     });
 

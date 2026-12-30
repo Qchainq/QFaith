@@ -61,7 +61,11 @@ function dispositivo(
     sincronizar: () => motor.sincronizar(),
     decidir: async (eleccion: EleccionConflicto) => {
       const [conflicto] = await motor.conflictosPendientes();
-      await motor.resolverConflicto({ conflictoId: conflicto!.id, eleccion });
+      return motor.resolverConflicto({
+        conflictoId: conflicto!.id,
+        versionRemota: conflicto!.versionRemota,
+        eleccion,
+      });
     },
     /** Lo que se ve: el texto, los datos y si está en la papelera. */
     ve: async (id = ID) => {
@@ -505,6 +509,21 @@ describe('uno lo borra y el otro sigue escribiendo', () => {
     });
   });
 
+  it('borrado en los dos sitios, en la papelera queda lo último que se escribió', async () => {
+    const { movil, tableta } = await parejaAlDia({});
+    await tableta.borrar();
+    await tableta.sincronizar();
+    await movil.guardar('antes, y tres párrafos más');
+    await movil.borrar();
+    const resumen = await movil.sincronizar();
+    await tableta.sincronizar();
+
+    expect(resumen.conflictos).toBe(0);
+    for (const cual of [movil, tableta]) {
+      expect(await cual.ve()).toMatchObject({ texto: 'antes, y tres párrafos más', borrado: true });
+    }
+  });
+
   it('borrado en los dos sitios no se pregunta, aunque el texto no coincida', async () => {
     const { movil, tableta } = await parejaAlDia({});
     await tableta.guardar('otra cosa');
@@ -519,6 +538,112 @@ describe('uno lo borra y el otro sigue escribiendo', () => {
   });
 });
 
+describe('lo que se borró aquí antes de subirlo', () => {
+  // El mismo identificador en los dos: el de un día, o el de una reunión y su fecha.
+  async function mismoEnLosDos() {
+    const servidor = crearServidorEnMemoria();
+    const movil = dispositivo(servidor, 'movil');
+    const tableta = dispositivo(servidor, 'tableta');
+    await movil.guardar('del móvil');
+    await movil.borrar();
+    await movil.sincronizar();
+    await tableta.guardar('de la tableta');
+    await tableta.sincronizar();
+    return { servidor, movil, tableta };
+  }
+
+  it('no lo sustituye lo que llega del otro sin preguntar', async () => {
+    const { movil } = await mismoEnLosDos();
+    const resumen = await movil.sincronizar();
+
+    expect(resumen.conflictos).toBe(1);
+    expect(await movil.ve()).toMatchObject({ texto: 'del móvil', borrado: true });
+  });
+
+  it('ni después de sacarlo de la papelera', async () => {
+    const { servidor, movil } = await mismoEnLosDos();
+    await movil.restaurar();
+    await movil.sincronizar();
+
+    expect(await movil.motor.conflictosPendientes()).toHaveLength(1);
+    expect(await movil.ve()).toMatchObject({ texto: 'del móvil', borrado: false });
+    expect(arriba(servidor)).toMatchObject([{ texto: 'de la tableta' }]);
+  });
+});
+
+describe('si mientras se decide llega otra versión', () => {
+  async function conOtraMas() {
+    const pareja = await parejaAlDia({});
+    await pareja.tableta.guardar('de la tableta');
+    await pareja.tableta.sincronizar();
+    await pareja.movil.guardar('del móvil');
+    await pareja.movil.sincronizar();
+    const [ensenado] = await pareja.movil.motor.conflictosPendientes();
+    await pareja.tableta.guardar('de la tableta, corregido');
+    await pareja.tableta.sincronizar();
+    return { ...pareja, ensenado: ensenado! };
+  }
+
+  it('se avisa, aunque ya se supiera que había algo por decidir', async () => {
+    const { movil } = await conOtraMas();
+    const avisar = jest.fn();
+    movil.motor.alLlegar(avisar);
+
+    expect((await movil.sincronizar()).conflictos).toBe(1);
+    expect(avisar).toHaveBeenCalledTimes(1);
+    // La misma no se vuelve a contar.
+    expect((await movil.sincronizar()).conflictos).toBe(0);
+    expect(await movil.motor.conflictosPendientes()).toHaveLength(1);
+  });
+
+  it.each(['conservar_local', 'conservar_remoto', 'conservar_ambas'] as const)(
+    '%s sobre la que se había enseñado no decide nada',
+    async (eleccion) => {
+      const { servidor, movil, ensenado } = await conOtraMas();
+      await movil.sincronizar();
+
+      const decidido = await movil.motor.resolverConflicto({
+        conflictoId: ensenado.id,
+        versionRemota: ensenado.versionRemota,
+        eleccion,
+        copia: { id: 'copia', sobre: sobre('del móvil') },
+      });
+      await movil.sincronizar();
+
+      expect(decidido).toBe(false);
+      expect(await movil.ve()).toMatchObject({ texto: 'del móvil', estado: 'conflicto' });
+      expect(await movil.ve('copia')).toBeNull();
+      expect(arriba(servidor)).toMatchObject([{ texto: 'de la tableta, corregido' }]);
+    },
+  );
+
+  it('sobre la nueva, sí', async () => {
+    const { servidor, movil } = await conOtraMas();
+    await movil.sincronizar();
+
+    expect(await movil.decidir('conservar_local')).toBe(true);
+    await movil.sincronizar();
+
+    expect(arriba(servidor)).toMatchObject([{ texto: 'del móvil' }]);
+  });
+});
+
+it('lo que se purgó y volvió a nacer no lo pisa quien llevaba un mes sin red', async () => {
+  const { servidor, movil, tableta } = await parejaAlDia({});
+  await tableta.guardar('de la tableta, sin red');
+  await movil.borrar();
+  await movil.sincronizar();
+  servidor.purgar();
+  await movil.restaurar();
+  await movil.guardar('recuperado y corregido');
+  await movil.sincronizar();
+
+  await tableta.sincronizar();
+
+  expect(await tableta.motor.conflictosPendientes()).toHaveLength(1);
+  expect(arriba(servidor)).toMatchObject([{ texto: 'recuperado y corregido' }]);
+});
+
 describe('conservar las dos', () => {
   async function dosTextos() {
     const pareja = await parejaAlDia({ status: 'active' });
@@ -527,14 +652,15 @@ describe('conservar las dos', () => {
     await pareja.movil.guardar('en el móvil', { status: 'active' });
     await pareja.movil.sincronizar();
     const [conflicto] = await pareja.movil.motor.conflictosPendientes();
-    return { ...pareja, conflictoId: conflicto!.id };
+    return { ...pareja, conflictoId: conflicto!.id, versionRemota: conflicto!.versionRemota };
   }
 
   it('deja la otra en su sitio y la de aquí aparte, en los dos dispositivos', async () => {
-    const { movil, tableta, conflictoId } = await dosTextos();
+    const { movil, tableta, conflictoId, versionRemota } = await dosTextos();
 
     await movil.motor.resolverConflicto({
       conflictoId,
+      versionRemota,
       eleccion: 'conservar_ambas',
       copia: { id: 'copia', sobre: sobre('en el móvil') },
     });
@@ -557,10 +683,10 @@ describe('conservar las dos', () => {
   });
 
   it('sin la copia preparada no toca nada', async () => {
-    const { movil, conflictoId } = await dosTextos();
+    const { movil, conflictoId, versionRemota } = await dosTextos();
 
     await expect(
-      movil.motor.resolverConflicto({ conflictoId, eleccion: 'conservar_ambas' }),
+      movil.motor.resolverConflicto({ conflictoId, versionRemota, eleccion: 'conservar_ambas' }),
     ).rejects.toThrow();
 
     expect(await movil.motor.conflictosPendientes()).toHaveLength(1);

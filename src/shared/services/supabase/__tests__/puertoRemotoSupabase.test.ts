@@ -93,6 +93,7 @@ const cambio = (parciales: Partial<CambioSaliente> = {}): CambioSaliente => ({
   sobre,
   metadatos: { entry_type: 'gratitude', entry_date: '2026-08-02', is_favorite: false },
   versionBase: 3,
+  revisionBase: 12,
   dispositivoId: '44444444-4444-4444-8444-444444444444',
   creadoEn: '2026-08-01T21:30:00.000Z',
   ...parciales,
@@ -161,6 +162,8 @@ describe('envío de cambios', () => {
     // Sin este filtro no hay concurrencia optimista y el invariante 5 se
     // incumple en silencio.
     expect(peticiones[0]?.url).toContain('version=eq.3');
+    // La versión sola no distingue lo que se purgó y volvió a empezar por la primera.
+    expect(peticiones[0]?.url).toContain('sync_revision=lte.12');
     expect(peticiones[0]?.url).toContain(`id=eq.${ENTIDAD}`);
   });
 
@@ -491,6 +494,8 @@ describe('un intento anterior que llegó sin que nos enteráramos', () => {
     });
     expect(peticiones[2]?.metodo).toBe('PATCH');
     expect(peticiones[2]?.url).toContain('version=eq.1');
+    // Lo de antes subió sin que se supiera: aquí solo se conoce la revisión que dice ahora.
+    expect(peticiones[2]?.url).toContain('sync_revision=lte.17');
   });
 
   it('si lo escribió otro dispositivo, sí es un conflicto', async () => {

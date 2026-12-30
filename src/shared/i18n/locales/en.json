@@ -2434,6 +2434,7 @@
       "iguales": "They read the same: only an internal detail differs. Either one is fine.",
       "despues": "Once you choose, your devices will match again.",
       "resaltado": "Only the highlighted part is different.",
+      "haLlegadoOtra": "A newer version arrived from the other device while you were looking. It’s the one you see now.",
       "quedarse": "Keep this one",
       "confirmar": {
         "titulo": "Keep this one?",

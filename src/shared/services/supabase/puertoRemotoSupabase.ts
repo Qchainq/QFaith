@@ -19,9 +19,11 @@ import { z } from 'zod';
 
 import { configuracion } from '@shared/constants/configuracion';
 import type { Metadatos, OperacionSincronizacion, ValorMetadato } from '@shared/database/tipos';
+import { TIPO_DEL_DUENO } from '@shared/services/contenido/catalogo';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
 import { mismaVersion } from '@shared/services/sync/fusion';
 import type {
+  Adjuntos,
   CambioEntrante,
   CambioSaliente,
   PuertoRemoto,
@@ -230,6 +232,14 @@ export const TIPOS_SINCRONIZADOS: readonly string[] = Object.keys(MAPEO_ENTIDADE
 const REFERENCIAS = Object.fromEntries(
   Object.entries(MAPEO_ENTIDADES).map(([tipo, { referencias = [] }]) => [tipo, referencias]),
 );
+
+const ADJUNTOS: Adjuntos = {
+  tipo: 'private_media',
+  columnaClase: 'owner_type',
+  columnaId: 'owner_id',
+  claseDe: Object.fromEntries(Object.entries(TIPO_DEL_DUENO).map(([clase, tipo]) => [tipo, clase])),
+  alVolver: { upload_status: 'pending' },
+};
 
 const COLUMNAS_COMUNES = [
   'id',
@@ -510,6 +520,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
         ...cambio,
         operacion: cambio.operacion === 'delete' ? 'delete' : 'update',
         versionBase: remota.version,
+        revisionBase: remota.sync_revision,
       });
     }
 
@@ -588,7 +599,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
     }
 
     // Actualización y borrado comparten camino: los dos son un PATCH con el
-    // filtro de versión. Lo que cambia es la marca de borrado, y va siempre:
+    // filtro de versión y de revisión. Lo que cambia es la marca de borrado, y va siempre:
     // sin ella, sacar algo de la papelera lo dejaría borrado en el servidor.
     // La fecha que vale es la que pone él (migración 0022).
     const cuerpo = filaDe(cambio);
@@ -601,7 +612,8 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
       metodo: 'PATCH',
       ruta:
         `/${mapeo.tabla}?id=eq.${encodeURIComponent(cambio.id)}` +
-        `&version=eq.${cambio.versionBase}&select=${seleccion(mapeo)}`,
+        `&version=eq.${cambio.versionBase}&sync_revision=lte.${cambio.revisionBase}` +
+        `&select=${seleccion(mapeo)}`,
       cuerpo,
       prefer: 'return=representation',
     });
@@ -684,6 +696,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
 
   return {
     referencias: REFERENCIAS,
+    adjuntos: ADJUNTOS,
 
     async enviar(cambios) {
       // En serie y en el orden que da el motor: eliminar, actualizar, crear.

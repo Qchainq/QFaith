@@ -251,6 +251,117 @@ describe('lo que nombra a algo que el servidor no tiene', () => {
   });
 });
 
+describe('lo que se purgó en el servidor y aquí se seguía escribiendo', () => {
+  const conSuyos = [
+    ['prayers', 'prayer_updates', { prayer_id: idDe(1) }],
+    ['habits', 'habit_logs', { habit_id: idDe(1) }],
+    ['ai_conversations', 'ai_messages', { conversation_id: idDe(1) }],
+    ['user_reading_plans', 'reading_progress', { user_plan_id: idDe(1) }],
+    ['journal_entries', 'private_media', { owner_type: 'journal', owner_id: idDe(1) }],
+    ['sermon_notes', 'private_media', { owner_type: 'sermon_note', owner_id: idDe(1) }],
+  ] as const;
+
+  /** Otro teléfono lo borró hace un mes. Se va con lo que colgaba, y en ese orden. */
+  async function purgadoSinSaberlo(madre: string, hija: string, metadatos: Metadatos) {
+    const servidor = crearPostgrestEnMemoria();
+    servidor.escribir(madre, filaDe(1, 'lo principal'));
+    servidor.escribir(
+      hija,
+      filaDe(2, 'lo que cuelga', { ...metadatos, upload_status: 'uploaded' }),
+    );
+    const alQuitar = jest.fn(async () => undefined);
+    const aparato = await crearAparato({ transporte: servidor.transporte, alQuitar });
+    await aparato.motor.sincronizar();
+    servidor.purgar(madre, idDe(1));
+    servidor.purgar(hija, idDe(2));
+    return { servidor, alQuitar, ...aparato };
+  }
+
+  it.each(conSuyos)('%s vuelve con sus %s', async (madre, hija, metadatos) => {
+    const { servidor, motor, almacen, alQuitar } = await purgadoSinSaberlo(madre, hija, metadatos);
+    await motor.registrarCambioLocal({
+      id: idDe(1),
+      tipoEntidad: madre,
+      sobre: sobreDe('corregido'),
+    });
+
+    await motor.sincronizar();
+    await motor.sincronizar();
+
+    expect(servidor.de(madre).get(idDe(1))).toBeDefined();
+    expect(await almacen.obtener(madre, idDe(1))).toMatchObject({ estado: 'sincronizado' });
+    expect(servidor.de(hija).get(idDe(2))).toMatchObject(metadatos);
+    expect(await almacen.obtener(hija, idDe(2))).toMatchObject({ estado: 'sincronizado' });
+    // Con la ficha se irían también los bytes, y de un archivo no queda otra copia.
+    expect(alQuitar).not.toHaveBeenCalled();
+  });
+
+  it.each(conSuyos)(
+    'si aquí nadie lo tocó, %s se va con sus %s',
+    async (madre, hija, metadatos) => {
+      const { servidor, motor, almacen } = await purgadoSinSaberlo(madre, hija, metadatos);
+
+      await motor.sincronizar();
+
+      expect(await almacen.obtener(madre, idDe(1))).toBeNull();
+      expect(await almacen.obtener(hija, idDe(2))).toBeNull();
+      expect(servidor.de(hija).size).toBe(0);
+    },
+  );
+
+  it('lo que se había quitado de ello sigue quitado', async () => {
+    const [, , , , deDiario] = conSuyos;
+    const { servidor, motor } = await purgadoSinSaberlo(...deDiario);
+    await motor.registrarEliminacionLocal('private_media', idDe(2));
+    await motor.registrarCambioLocal({
+      id: idDe(1),
+      tipoEntidad: 'journal_entries',
+      sobre: sobreDe('corregido'),
+    });
+
+    await motor.sincronizar();
+
+    expect(servidor.de('journal_entries').size).toBe(1);
+    expect(servidor.de('private_media').size).toBe(0);
+  });
+
+  it('un archivo vuelve sin constar como subido: el de allí se fue con su ficha', async () => {
+    const [, , , , deDiario] = conSuyos;
+    const { servidor, motor, almacen } = await purgadoSinSaberlo(...deDiario);
+    await motor.registrarCambioLocal({
+      id: idDe(1),
+      tipoEntidad: 'journal_entries',
+      sobre: sobreDe('corregido'),
+    });
+
+    await motor.sincronizar();
+
+    expect((await almacen.obtener('private_media', idDe(2)))?.metadatos).toMatchObject({
+      upload_status: 'pending',
+    });
+    expect(servidor.de('private_media').get(idDe(2))).toMatchObject({ upload_status: 'pending' });
+  });
+
+  it('un archivo añadido sin red basta para que su entrada vuelva', async () => {
+    const servidor = crearPostgrestEnMemoria();
+    servidor.escribir('journal_entries', filaDe(1, 'entrada'));
+    const { motor } = await crearAparato({ transporte: servidor.transporte });
+    await motor.sincronizar();
+    servidor.purgar('journal_entries', idDe(1));
+    await motor.registrarCambioLocal({
+      id: idDe(3),
+      tipoEntidad: 'private_media',
+      sobre: sobreDe('foto'),
+      metadatos: { owner_type: 'journal', owner_id: idDe(1), upload_status: 'pending' },
+    });
+
+    await motor.sincronizar();
+
+    expect(servidor.de('journal_entries').get(idDe(1))).toBeDefined();
+    expect(servidor.de('private_media').get(idDe(3))).toBeDefined();
+  });
+});
+
 it('con una red que se corta a cada poco, lo que ya subió no se vuelve a mandar', async () => {
   const servidor = crearPostgrestEnMemoria();
   let quedan = 0;

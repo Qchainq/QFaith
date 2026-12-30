@@ -76,12 +76,17 @@ Si dos dispositivos modifican el mismo elemento:
 1. Intentar combinar cambios automáticamente.
 2. Si no es posible: mostrar ambas versiones y permitir al usuario decidir.
 
-**Nunca sobrescribir información silenciosamente.**
+**Nunca sobrescribir información silenciosamente.** Tampoco al decidir: si mientras se elige
+llega otra versión, se enseña y se vuelve a preguntar.
 
 ## Borrado
 
 Cuando un usuario elimine información: marcar como eliminada, sincronizar,
 eliminar definitivamente cuando todos los dispositivos estén sincronizados.
+
+Si un dispositivo que estuvo mucho tiempo sin conexión había seguido escribiendo en algo que
+ya se eliminó definitivamente, eso vuelve, con todo lo que llevaba dentro. Entre recuperar
+algo borrado y perder algo escrito, se recupera.
 
 ## Respaldos
 

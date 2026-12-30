@@ -163,12 +163,32 @@ Si dos dispositivos modifican el mismo elemento:
 Los conflictos se registran en `sync_conflicts` con
 `encrypted_local_snapshot` y `encrypted_remote_snapshot` — **cifrados**.
 
+**Solo se decide sobre lo que se ha visto.** Mientras alguien elige puede llegar otra
+versión del otro teléfono. `resolverConflicto` pide la `versionRemota` que se enseñó y
+devuelve `false`, sin tocar nada, si ya es otra: la pantalla se la enseña y vuelve a
+preguntar.
+
 ## Borrado
 
 1. Marcar como eliminado (`deleted_at`).
 2. Sincronizar la marca.
 3. Eliminar definitivamente cuando todos los dispositivos estén sincronizados
    y pase el periodo de papelera (30 días).
+
+### Lo que vuelve después de purgado
+
+Un teléfono puede pasar más de un mes sin conexión, escribiendo en algo que otro borró y
+que el servidor ya ha purgado. Lo escrito no se pierde: vuelve a subir como nuevo
+(`comoSiNuncaHubieraSubido`).
+
+- **Vuelve entero**, con lo que colgaba de él y sus archivos (`devolverLoSuyo`). Un tipo
+  nuevo del que cuelguen otros lo dice en `referencias`; uno que lleve archivos, en
+  `TIPO_DEL_DUENO`.
+- **Vuelve a la versión 1.** Por eso cada escritura lleva también la revisión de la que
+  parte (`revisionBase`): la versión sola casaría con la de un teléfono atrasado.
+- Con `revisionRemota` 0, **el servidor no lo ha tenido nunca**, aunque conste
+  «sincronizado»: es lo que se borró antes de subirlo. No es base de nada, y lo que
+  llegue con su mismo identificador no lo sustituye sin preguntar.
 
 ## Respaldos
 

@@ -351,6 +351,10 @@ programa otro trabajo diario, `qfaith-purgar-papelera`, que borra lo que ya los
 ha cumplido y lo anota en `purged_records` para que los demás dispositivos
 quiten su copia. La fecha la pone siempre el servidor.
 
+Si alguien guarda algo en el mismo instante en que se purga lo suyo, Postgres puede cortar una
+de las dos cosas (`deadlock detected` en el registro). No hay que hacer nada: el teléfono lo
+vuelve a mandar a los pocos segundos, y la purga sigue la noche siguiente.
+
 Al aplicarla, **lo que ya estuviera en la papelera empieza a contar desde ese
 día**: hasta entonces no había dónde recuperarlo. La primera purga llega un mes
 después.

@@ -114,9 +114,17 @@ const versionDe = ({ sobre, metadatos, eliminadoEn }: VersionRegistro): VersionR
   eliminadoEn,
 });
 
-/** La última versión confirmada, que es sobre la que se está escribiendo. */
-const baseAlEditar = (existente: RegistroLocal | null): VersionRegistro | undefined =>
-  existente?.estado === 'sincronizado' ? versionDe(existente) : existente?.base;
+/**
+ * La última versión confirmada, que es sobre la que se está escribiendo.
+ *
+ * De lo que el servidor no tiene no hay ninguna, aunque conste al día: es lo que se borró
+ * antes de subirlo. Tomarlo por confirmado haría creer que aquí no se ha escrito nada, y
+ * lo de otro teléfono lo sustituiría sin preguntar.
+ */
+const baseAlEditar = (existente: RegistroLocal | null): VersionRegistro | undefined => {
+  if (existente === null || existente.revisionRemota === 0) return undefined;
+  return existente.estado === 'sincronizado' ? versionDe(existente) : existente.base;
+};
 
 /** El estado de algo que espera a subir. De él depende el orden de envío. */
 const estadoPorSubir = ({
@@ -151,20 +159,6 @@ interface VersionRemota extends VersionRegistro {
   /** Cuándo se tocó allí. No decide nada: se enseña para poder elegir. */
   readonly actualizadoEn: string | null;
 }
-
-/**
- * El servidor no lo tiene.
- *
- * Si sigue existiendo aquí, hay que crearlo. Si está en la papelera no hay
- * nada que borrar arriba: se queda en esta hasta que cumpla su plazo.
- */
-const comoSiNuncaHubieraSubido = (registro: RegistroLocal): RegistroLocal => ({
-  ...registro,
-  estado: registro.eliminadoEn === null ? 'nuevo' : 'sincronizado',
-  version: 1,
-  revisionRemota: 0,
-  base: undefined,
-});
 
 export function crearMotorSincronizacion(opciones: OpcionesMotor) {
   const { almacen, remoto, usuarioId, dispositivoId } = opciones;
@@ -243,6 +237,55 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       }
     }
     return encontrados;
+  }
+
+  /** Lo que va adjunto a este registro. El servidor no lo ata a él, y aquí se sabe. */
+  async function adjuntosDe({ tipoEntidad, id }: RegistroLocal): Promise<readonly RegistroLocal[]> {
+    const { adjuntos } = remoto;
+    const clase = adjuntos?.claseDe[tipoEntidad];
+    if (adjuntos === undefined || clase === undefined) return [];
+    return (await almacen.listar(adjuntos.tipo, { incluirEliminados: true })).filter(
+      ({ metadatos }) =>
+        metadatos[adjuntos.columnaClase] === clase && metadatos[adjuntos.columnaId] === id,
+    );
+  }
+
+  /**
+   * El servidor no lo tiene.
+   *
+   * Si sigue existiendo aquí, hay que crearlo. Si está en la papelera no hay
+   * nada que borrar arriba: se queda en esta hasta que cumpla su plazo.
+   */
+  const comoSiNuncaHubieraSubido = (registro: RegistroLocal): RegistroLocal => ({
+    ...registro,
+    ...(registro.tipoEntidad === remoto.adjuntos?.tipo
+      ? { metadatos: { ...registro.metadatos, ...remoto.adjuntos.alVolver } }
+      : {}),
+    estado: registro.eliminadoEn === null ? 'nuevo' : 'sincronizado',
+    version: 1,
+    revisionRemota: 0,
+    base: undefined,
+  });
+
+  /**
+   * Con lo que vuelve a subir desde cero vuelve también lo suyo.
+   *
+   * Al purgarlo, el servidor quitó lo que colgaba de él: los avances de una petición, los
+   * días de un hábito, las fotos de una entrada. Aquí siguen, y su aviso está por llegar:
+   * si los encontrara como al día se los llevaría, y volvería solo la mitad.
+   *
+   * `purgadoEn` es la revisión en la que se fue, si se sabe. Lo que tenga una mayor se
+   * subió después, y allí está.
+   */
+  async function devolverLoSuyo(registro: RegistroLocal, purgadoEn = Infinity): Promise<void> {
+    const cuelgan = (await losQueNombranA(registro, false)).map((uno) => uno.registro);
+    for (const suyo of [...cuelgan, ...(await adjuntosDe(registro))]) {
+      // Lo que se quitó, quitado está. Y lo que espera una decisión la sigue esperando.
+      if (suyo.eliminadoEn !== null || suyo.estado === 'conflicto') continue;
+      if (suyo.revisionRemota > 0 && suyo.revisionRemota <= purgadoEn) {
+        await almacen.guardar(comoSiNuncaHubieraSubido(suyo));
+      }
+    }
   }
 
   /** Lo que cuelga de este, sigue aquí y el servidor no ha llegado a tener. */
@@ -366,15 +409,15 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     recibida: VersionRemota,
   ): Promise<'combinado' | 'conflicto'> {
     const remoto = await conSusVinculos(recibida, local);
-    let combinada: VersionRegistro | null;
+    let combinada = derivados.has(local.tipoEntidad) ? null : fusionar(local.base, local, remoto);
     if (
-      derivados.has(local.tipoEntidad) ||
-      // Se borró en los dos sitios: no hay nada que elegir.
-      (estaBorrada(local) && estaBorrada(remoto))
+      combinada === null &&
+      (derivados.has(local.tipoEntidad) ||
+        // Se borró en los dos sitios: no hay nada que elegir. Pero antes se ha mirado si
+        // solo uno había escrito: en la papelera se queda lo último, por si se arrepiente.
+        (estaBorrada(local) && estaBorrada(remoto)))
     ) {
       combinada = { ...versionDe(remoto), sobre: sobreConContenido(remoto.sobre, local.sobre) };
-    } else {
-      combinada = fusionar(local.base, local, remoto);
     }
 
     if (combinada === null) {
@@ -643,6 +686,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     if (resultado.estado === 'ausente') {
       const deNuevo = comoSiNuncaHubieraSubido(registro);
       await almacen.guardar({ ...deNuevo, estado: siNoEsperaDecision(deNuevo.estado) });
+      if (registro.eliminadoEn === null) await devolverLoSuyo(registro);
       quedaPorSubir = true;
       return 'sinRespuesta';
     }
@@ -675,8 +719,13 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     if (cambio.operacion === 'purge') {
       // Con revisión 0 el servidor no lo conocía: no es de esto de lo que avisa.
       if (local === null || local.revisionRemota === 0) return 'ignorado';
+      // Un adjunto no espera a su dueño para subir: puede haber llegado ya, y entonces su
+      // revisión es posterior a cuando aquel se fue.
       const quedaAlgoSuyo = async (): Promise<boolean> =>
-        (await loQueNoLlegoASubir(local)).some(({ eliminadoEn }) => eliminadoEn === null);
+        [...(await loQueNoLlegoASubir(local)), ...(await adjuntosDe(local))].some(
+          ({ eliminadoEn, revisionRemota }) =>
+            eliminadoEn === null && (revisionRemota === 0 || revisionRemota > cambio.revision),
+        );
       if (local.estado === 'sincronizado' && !(await quedaAlgoSuyo())) {
         await quitarDelTodo(local);
         return 'aplicado';
@@ -691,11 +740,16 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       const siguePorDecidir = abiertos.length > (conflicto === undefined ? 0 : 1);
       const deNuevo = comoSiNuncaHubieraSubido(local);
       await almacen.guardar(siguePorDecidir ? { ...deNuevo, estado: 'conflicto' } : deNuevo);
+      if (local.eliminadoEn === null) await devolverLoSuyo(local, cambio.revision);
       quedaPorSubir = true;
       return 'aplicado';
     }
 
-    if (local !== null && local.estado !== 'sincronizado' && cambio.sobre !== null) {
+    // Con revisión 0 el servidor no lo ha tenido: es lo que se borró aquí antes de subirlo.
+    // Consta al día porque no hay nada que decirle, pero lo que llega no viene de ello.
+    const hayAlgoQueElNoSabe =
+      local !== null && (local.estado !== 'sincronizado' || local.revisionRemota === 0);
+    if (hayAlgoQueElNoSabe && cambio.sobre !== null) {
       // Vale también para lo que ya estaba en conflicto: hasta que la persona
       // decida, en pantalla sigue lo que escribió aquí. Cambiárselo por la
       // otra versión sería decidir por ella.
@@ -707,9 +761,9 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
         eliminadoEn: cambio.eliminadoEn,
         actualizadoEn: cambio.actualizadoEn,
       });
-      if (desenlace === 'combinado') return 'aplicado';
-      // El mismo conflicto no se cuenta dos veces.
-      return local.estado === 'conflicto' ? 'ignorado' : 'conflicto';
+      // Si ya se estaba decidiendo también cuenta: la otra versión es otra, y quien la tenga
+      // delante tiene que verla. La que ya se conocía se ha ignorado arriba.
+      return desenlace === 'combinado' ? 'aplicado' : 'conflicto';
     }
 
     const instante = ahora();
@@ -766,6 +820,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     // El servidor compara contra la última versión que confirmamos, no
     // contra la local, que ya incluye los cambios sin enviar.
     versionBase: registro.version - 1,
+    revisionBase: registro.revisionRemota,
     dispositivoId: registro.dispositivoId,
     creadoEn: registro.creadoEn,
   });
@@ -966,6 +1021,9 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
   /**
    * Resuelve un conflicto con la decisión del usuario.
    *
+   * Devuelve si se ha decidido. No se decide si la otra versión ya no es `versionRemota`,
+   * que es la que se enseñó: llegó otra mientras elegía, y se perdería sin haberla visto.
+   *
    * `fusionado` recibe el sobre resultante de combinar ambas versiones, que
    * prepara el módulo correspondiente porque solo él sabe descifrarlas.
    *
@@ -975,21 +1033,22 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
    */
   async function aplicarDecision(parametros: {
     readonly conflictoId: string;
+    readonly versionRemota: number;
     readonly eleccion: EleccionConflicto;
     readonly sobreFusionado?: SobreCifrado;
     readonly copia?: { readonly id: string; readonly sobre: SobreCifrado };
-  }): Promise<void> {
+  }): Promise<boolean> {
     const conflictos = await almacen.listarConflictos();
     const conflicto = conflictos.find((candidato) => candidato.id === parametros.conflictoId);
-    if (conflicto === undefined) {
-      return;
-    }
+    // Ya no hay nada que decidir.
+    if (conflicto === undefined) return true;
 
     const registro = await almacen.obtener(conflicto.tipoEntidad, conflicto.entidadId);
     if (registro === null) {
       await almacen.eliminarConflicto(parametros.conflictoId);
-      return;
+      return true;
     }
+    if (conflicto.versionRemota !== parametros.versionRemota) return false;
 
     const instante = ahora();
     const remota: VersionRegistro = {
@@ -1065,19 +1124,20 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     }
 
     await almacen.eliminarConflicto(parametros.conflictoId);
+    return true;
   }
 
   const alGuardarse = new Set<(escritura: EscrituraAqui) => void>();
 
   /** Lo que hace la persona, que es lo que deja algo por subir. */
-  async function escribirAqui<T extends RegistroLocal | null | void>(
+  async function escribirAqui<T extends RegistroLocal | null | boolean | void>(
     tarea: () => Promise<T>,
   ): Promise<T> {
     const resultado = await enTurno(tarea);
     // Lo que se guarda justo al salir se guarda, pero ya no hay a quién decírselo.
     if (parado) return resultado;
     opciones.alQuedarPorSubir?.();
-    const porDecidir = resultado?.estado === 'conflicto';
+    const porDecidir = typeof resultado === 'object' && resultado?.estado === 'conflicto';
     alGuardarse.forEach((avisar) => avisar({ porDecidir }));
     return resultado;
   }

@@ -64,7 +64,11 @@ export function crearServidorEnMemoria(
       return { estado: 'ausente', id: cambio.id };
     }
 
-    if (existente !== undefined && existente.version !== cambio.versionBase) {
+    if (
+      existente !== undefined &&
+      // La revisión, porque lo que renace vuelve a empezar por la versión 1.
+      (existente.version !== cambio.versionBase || existente.revision > cambio.revisionBase)
+    ) {
       // Otro dispositivo escribió antes. El servidor nunca decide por el
       // usuario: devuelve su versión y deja que el cliente resuelva.
       return {

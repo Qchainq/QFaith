@@ -59,6 +59,7 @@ function dispositivo(remoto: PuertoRemoto, almacen: AlmacenLocal) {
       const conflicto = (await motor.conflictosPendientes())[indice];
       await motor.resolverConflicto({
         conflictoId: conflicto!.id,
+        versionRemota: conflicto!.versionRemota,
         eleccion,
         ...(eleccion === 'conservar_ambas'
           ? { copia: { id: 'copia', sobre: sobre('copia') } }

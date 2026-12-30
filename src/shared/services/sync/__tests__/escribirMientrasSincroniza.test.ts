@@ -406,6 +406,7 @@ describe('dos dispositivos que escribieron lo mismo', () => {
 
     await movil.motor.resolverConflicto({
       conflictoId: conflicto!.id,
+      versionRemota: conflicto!.versionRemota,
       eleccion: 'conservar_local',
     });
     await movil.motor.sincronizar();
@@ -420,6 +421,7 @@ describe('dos dispositivos que escribieron lo mismo', () => {
 
     await movil.motor.resolverConflicto({
       conflictoId: conflicto!.id,
+      versionRemota: conflicto!.versionRemota,
       eleccion: 'conservar_remoto',
     });
 
@@ -435,6 +437,7 @@ describe('dos dispositivos que escribieron lo mismo', () => {
 
     await movil.motor.resolverConflicto({
       conflictoId: conflicto!.id,
+      versionRemota: conflicto!.versionRemota,
       eleccion: 'conservar_remoto',
     });
 
@@ -462,6 +465,7 @@ describe('dos dispositivos que escribieron lo mismo', () => {
     const [conflicto] = await movil.motor.conflictosPendientes();
     await movil.motor.resolverConflicto({
       conflictoId: conflicto!.id,
+      versionRemota: conflicto!.versionRemota,
       eleccion: 'conservar_local',
     });
     await movil.motor.sincronizar();

@@ -5,6 +5,7 @@
 // las pruebas de `supabase/tests`, que corren contra PostgreSQL.
 import { crearAlmacenSqlite } from '@shared/database/almacenSqlite';
 import type { EjecutorSql } from '@shared/database/ejecutorSql';
+import type { RegistroLocal } from '@shared/database/tipos';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 import { crearEjecutorNodeSqlite } from '@shared/testing/ejecutorNodeSqlite';
@@ -151,6 +152,7 @@ export async function crearAparato({
   tipos = TIPOS_SINCRONIZADOS,
   ejecutor = crearEjecutorNodeSqlite(),
   ahora = () => new Date().toISOString(),
+  alQuitar,
 }: {
   readonly transporte: typeof fetch;
   /** Los que conoce la versión instalada. */
@@ -158,6 +160,7 @@ export async function crearAparato({
   /** El mismo, para seguir con la base de antes. */
   readonly ejecutor?: EjecutorSql;
   readonly ahora?: () => string;
+  readonly alQuitar?: (registro: RegistroLocal) => Promise<void>;
 }) {
   const almacen = await crearAlmacenSqlite(ejecutor, USUARIO, tipos);
   const motor = crearMotorSincronizacion({
@@ -172,6 +175,7 @@ export async function crearAparato({
     usuarioId: USUARIO,
     dispositivoId: 'movil',
     ahora,
+    ...(alQuitar === undefined ? {} : { alQuitar }),
   });
   return { almacen, motor };
 }

@@ -21,7 +21,7 @@ export function PorDecidirContenedor({
   alVolver,
   repositorioPerfil,
 }: PropsPorDecidirContenedor = {}) {
-  const [abierto, setAbierto] = useState<string | null>(null);
+  const [abierto, setAbierto] = useState<Pick<DosVersiones, 'id' | 'versionRemota'> | null>(null);
   const consulta = usePorDecidir();
   const decidir = useDecidir();
   const dudas = useDudasDeCuenta(repositorioPerfil);
@@ -30,11 +30,11 @@ export function PorDecidirContenedor({
   const pendientes = consulta.data ?? [];
   const versiones = pendientes.find(
     (pendiente): pendiente is DosVersiones =>
-      pendiente.clase === 'dosVersiones' && pendiente.id === abierto,
+      pendiente.clase === 'dosVersiones' && pendiente.id === abierto?.id,
   );
 
-  // Si lo que se miraba ya no está —se decidió en otro sitio, o llegó una
-  // versión más nueva—, se vuelve sola a la lista.
+  // Si lo que se miraba ya no está, porque se decidió en otro sitio, se vuelve sola a la
+  // lista.
   if (versiones !== undefined) {
     const volver = (): void => {
       decidir.reset();
@@ -47,13 +47,23 @@ export function PorDecidirContenedor({
         alVolver={volver}
       >
         <PantallaElegirVersion
+          // Con otra versión es otra pregunta: si estaba a punto de confirmar, que no confirme
+          // algo que no ha visto.
+          key={versiones.versionRemota}
           versiones={versiones}
+          haLlegadoOtra={versiones.versionRemota !== abierto?.versionRemota}
           guardando={decidir.isPending}
           falloAlGuardar={decidir.isError}
           alElegir={(quedarseCon) =>
             decidir.mutate(
-              { clase: 'dosVersiones', id: versiones.id, quedarseCon },
-              { onSuccess: () => setAbierto(null) },
+              {
+                clase: 'dosVersiones',
+                id: versiones.id,
+                versionRemota: versiones.versionRemota,
+                quedarseCon,
+              },
+              // Si no se ha decidido es que hay otra versión: se queda aquí, para verla.
+              { onSuccess: (decidido) => (decidido ? setAbierto(null) : undefined) },
             )
           }
           alVolver={volver}
@@ -72,9 +82,9 @@ export function PorDecidirContenedor({
       guardando={decidir.isPending || resolver.isPending}
       falloAlGuardar={decidir.isError || resolver.isError}
       alResolver={(duda, eleccion) => resolver.mutate({ duda, eleccion })}
-      alVer={(id) => {
+      alVer={(versiones) => {
         decidir.reset();
-        setAbierto(id);
+        setAbierto(versiones);
       }}
       alReintentar={({ id, tipo }) =>
         decidir.mutate({ clase: 'rechazado', id, tipo, hacer: 'reintentar' })

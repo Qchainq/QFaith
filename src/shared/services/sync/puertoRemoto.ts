@@ -18,6 +18,14 @@ export interface CambioSaliente {
    * que tiene: si no coinciden, otro dispositivo escribió primero.
    */
   readonly versionBase: number;
+  /**
+   * La revisión que tenía esa versión.
+   *
+   * El número de versión no basta: lo que se purga y vuelve a subir empieza otra vez por
+   * la primera, y un teléfono que llevara meses sin conexión creería que es la suya. Las
+   * revisiones no se repiten nunca.
+   */
+  readonly revisionBase: number;
   readonly dispositivoId: string | null;
   /** Cuándo se escribió aquí, que puede ser días antes de poder subirlo. */
   readonly creadoEn: string;
@@ -82,12 +90,32 @@ export interface Referencia {
   readonly opcional?: true;
 }
 
+/**
+ * Lo que va adjunto a otro registro, que el servidor guarda sin atarlo a él.
+ *
+ * Se borra con él, y por eso también se purga con él. Si aquel vuelve, esto también.
+ */
+export interface Adjuntos {
+  readonly tipo: string;
+  /** Las dos columnas que dicen de quién es: qué clase de cosa, y cuál. */
+  readonly columnaClase: string;
+  readonly columnaId: string;
+  /** Cómo se llama en esa columna cada tipo de los que pueden llevarlos. */
+  readonly claseDe: Readonly<Record<string, string>>;
+  /**
+   * Lo que hay que decir de ellos al subirlos otra vez desde cero. El archivo se fue con
+   * la ficha: si siguiera constando como subido, nadie lo volvería a subir.
+   */
+  readonly alVolver: Metadatos;
+}
+
 /** Por qué se rechaza algo que nombra a otro registro que el servidor no tiene. */
 export const FALTA_LO_QUE_NOMBRA = '23503';
 
 export interface PuertoRemoto {
   /** Qué tiene que estar antes en el servidor, por tipo de entidad. */
   readonly referencias?: Readonly<Record<string, readonly Referencia[]>>;
+  readonly adjuntos?: Adjuntos;
   /** Sube unos cambios, en orden, y devuelve el resultado de cada uno. */
   enviar(cambios: readonly CambioSaliente[]): Promise<readonly ResultadoCambio[]>;
   /** Descarga los cambios posteriores a una revisión. */

@@ -214,6 +214,38 @@ describe('las dos versiones dicen cosas distintas', () => {
     expect(alVolver).toHaveBeenCalledTimes(1);
   });
 
+  it('si mientras elige llega otra versión, la ve antes de decidir nada', async () => {
+    await pulsar('Quedarme con la de este dispositivo');
+    await tableta.escribir('prayers', { titulo: 'De la tableta, corregido' }, PETICION);
+    await tableta.motor.sincronizar();
+    await movil.motor.sincronizar();
+
+    expect(await screen.findByText('De la tableta, corregido')).toBeTruthy();
+    expect(screen.getByText(es.porDecidir.dosVersiones.haLlegadoOtra)).toBeTruthy();
+    // Iba a confirmar que perdía la otra, y la otra ya no es la que había leído.
+    expect(screen.queryByRole('button', { name: 'Sí, quedarme con esta' })).toBeNull();
+
+    await pulsar('Conservar las dos');
+    expect(await screen.findByText('Todo está decidido')).toBeTruthy();
+    expect(await movil.titulos('prayers')).toEqual(['De la tableta, corregido', 'Del móvil']);
+  });
+
+  it('y si elige antes de que la pantalla se entere, no se decide: se le enseña', async () => {
+    await tableta.escribir('prayers', { titulo: 'De la tableta, corregido' }, PETICION);
+    await tableta.motor.sincronizar();
+    // La pantalla no se refresca sola a tiempo: sigue con la de antes delante.
+    const alLlegar = jest.spyOn(movil.sincronizacion.almacen, 'listarConflictos');
+    const deAntes = await movil.motor.conflictosPendientes();
+    alLlegar.mockResolvedValue(deAntes);
+    await movil.motor.sincronizar();
+    alLlegar.mockRestore();
+    await pulsar('Conservar las dos');
+
+    expect(await screen.findByText(es.porDecidir.dosVersiones.haLlegadoOtra)).toBeTruthy();
+    expect(screen.getByText('De la tableta, corregido')).toBeTruthy();
+    expect(await movil.titulos('prayers')).toEqual(['Del móvil']);
+  });
+
   it('el aviso se apaga al decidir', async () => {
     useEstadoSincronizacion.getState().anotarPorDecidir(1);
     await pulsar('Conservar las dos');

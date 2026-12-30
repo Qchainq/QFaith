@@ -239,7 +239,12 @@ describe('dos teléfonos con la misma vez', () => {
         claveDeDominio: () => uno.claveAgenda(),
         claveHash: () => uno.claveHash,
       },
-      { clase: 'dosVersiones', id: conflicto!.id, quedarseCon: 'ambas' },
+      {
+        clase: 'dosVersiones',
+        id: conflicto!.id,
+        versionRemota: conflicto!.versionRemota,
+        quedarseCon: 'ambas',
+      },
     );
     return { uno, otro, cual };
   }

@@ -201,6 +201,7 @@ describe('resolución de conflictos', () => {
     const fusionado = sobreDe(mat, ID, 'del móvil y de la tablet');
     await tablet.motor.resolverConflicto({
       conflictoId: conflicto!.id,
+      versionRemota: conflicto!.versionRemota,
       eleccion: 'fusionado',
       sobreFusionado: fusionado,
     });
@@ -217,7 +218,11 @@ describe('resolución de conflictos', () => {
     const { mat, tablet } = await provocarConflicto();
     const [conflicto] = await tablet.motor.conflictosPendientes();
 
-    await tablet.motor.resolverConflicto({ conflictoId: conflicto!.id, eleccion: 'fusionado' });
+    await tablet.motor.resolverConflicto({
+      conflictoId: conflicto!.id,
+      versionRemota: conflicto!.versionRemota,
+      eleccion: 'fusionado',
+    });
 
     const registro = await tablet.almacen.obtener(TIPO, ID);
     expect(descifrar({ sobre: registro!.sobre, clave: mat.clave, vinculo: vinculoDe(ID) })).toBe(
@@ -228,8 +233,12 @@ describe('resolución de conflictos', () => {
   it('resolver un conflicto que ya no existe no rompe nada', async () => {
     const { tablet } = await provocarConflicto();
     await expect(
-      tablet.motor.resolverConflicto({ conflictoId: 'inexistente', eleccion: 'conservar_local' }),
-    ).resolves.toBeUndefined();
+      tablet.motor.resolverConflicto({
+        conflictoId: 'inexistente',
+        versionRemota: 1,
+        eleccion: 'conservar_local',
+      }),
+    ).resolves.toBe(true);
   });
 
   it('si el registro desapareció, el conflicto se descarta', async () => {
@@ -241,6 +250,7 @@ describe('resolución de conflictos', () => {
 
     await tablet.motor.resolverConflicto({
       conflictoId: conflicto!.id,
+      versionRemota: conflicto!.versionRemota,
       eleccion: 'conservar_local',
     });
 

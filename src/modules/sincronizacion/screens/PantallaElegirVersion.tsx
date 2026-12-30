@@ -26,6 +26,8 @@ type Cual = 'local' | 'remota';
 
 export interface PropsPantallaElegirVersion {
   readonly versiones: DosVersiones;
+  /** La otra versión ha cambiado desde que se abrió esto. */
+  readonly haLlegadoOtra?: boolean;
   readonly guardando: boolean;
   readonly falloAlGuardar: boolean;
   readonly alElegir: (quedarseCon: Cual | 'ambas') => void;
@@ -36,6 +38,7 @@ export interface PropsPantallaElegirVersion {
 
 export function PantallaElegirVersion({
   versiones,
+  haLlegadoOtra = false,
   guardando,
   falloAlGuardar,
   alElegir,
@@ -182,6 +185,9 @@ export function PantallaElegirVersion({
           <Texto nivel="nota" tono="secundario" style={{ textAlign: 'center' }}>
             {t(iguales ? 'porDecidir.dosVersiones.iguales' : 'porDecidir.dosVersiones.resaltado')}
           </Texto>
+        ) : null}
+        {haLlegadoOtra ? (
+          <Aviso clase="informacion" texto={t('porDecidir.dosVersiones.haLlegadoOtra')} />
         ) : null}
         {confirmando === null ? fallo : null}
         {tarjeta('local', local, remota)}

@@ -2434,6 +2434,7 @@
       "iguales": "Se leen igual: solo cambia un dato interno. Vale cualquiera de las dos.",
       "despues": "Cuando elijas, tus dispositivos volverán a estar iguales.",
       "resaltado": "Lo resaltado es lo único que cambia.",
+      "haLlegadoOtra": "Mientras lo mirabas llegó otra versión más nueva del otro dispositivo. Es la que ves ahora.",
       "quedarse": "Quedarme con esta",
       "confirmar": {
         "titulo": "¿Quedarte con esta?",

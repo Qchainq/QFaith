@@ -34,7 +34,7 @@ export interface PropsPantallaPorDecidir {
   readonly guardando: boolean;
   readonly falloAlGuardar: boolean;
   readonly alResolver: (duda: DudaDeCuenta, eleccion: 'aqui' | 'alli') => void;
-  readonly alVer: (id: string) => void;
+  readonly alVer: (versiones: DosVersiones) => void;
   readonly alReintentar: (rechazado: Rechazado) => void;
   readonly alBorrar: (rechazado: Rechazado) => void;
   /** Sin decirlo, a la pantalla de antes. */
@@ -118,7 +118,7 @@ export function PantallaPorDecidir({
                     variante={dosVersiones.length === 1 ? 'primario' : 'secundario'}
                     etiqueta={t('porDecidir.dosVersiones.ver')}
                     accessibilityHint={titulo}
-                    onPress={() => alVer(pendiente.id)}
+                    onPress={() => alVer(pendiente)}
                     deshabilitado={guardando}
                   />
                 )}
