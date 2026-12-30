@@ -18,6 +18,7 @@ import {
   useBuscarDia,
   useCambiarEstadoPlan,
   useCompletarDia,
+  useDejarAtras,
   useDiasLeidos,
   useEmpezarPlan,
   useMisPlanes,
@@ -33,6 +34,7 @@ import {
   diaDeClave,
   diasAtras,
   esquemaFormularioDia,
+  trasPararla,
   type DiaCompletado,
   type FormularioDia,
 } from '../models/plan';
@@ -69,6 +71,7 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
   const empezar = useEmpezarPlan();
   const repetir = useRepetirPlan();
   const completar = useCompletarDia();
+  const dejarAtras = useDejarAtras();
   const reescribir = useReescribirReflexion();
   const buscarDia = useBuscarDia();
   const cambiarEstado = useCambiarEstadoPlan();
@@ -128,6 +131,13 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
       );
     }
 
+    // El día por el que iba ya no está. Sin una salida, el plan no acabaría nunca.
+    const atascado =
+      delDia === null && abierta?.diaActual === numero && abierta.estado !== 'completed';
+    const siguiente = atascado
+      ? (copia?.dias.map((d) => d.numero).find((cual) => cual > numero) ?? null)
+      : null;
+
     return (
       <FormularioAbierto<FormularioDia, DiaCompletado>
         tipo="reading_progress"
@@ -166,6 +176,17 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
               // De vuelta en el camino, con el día ya andado. El siguiente está ahí, sin prisa.
               volver();
             }}
+            sinSuDia={
+              atascado
+                ? {
+                    siguiente,
+                    alSeguir: async () => {
+                      await dejarAtras.mutateAsync({ inscripcionId: vista.id, siguiente });
+                      if (siguiente === null) volver();
+                    },
+                  }
+                : null
+            }
             alReescribir={async (reflexion) => {
               await reescribir.mutateAsync({ inscripcionId: vista.id, numero, reflexion, marca });
               await yaGuardado();
@@ -183,14 +204,13 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
   }
 
   const entradas: readonly InscripcionConPlan[] = (mios.data ?? []).map(
-    (inscripcion, i, todas) => ({
+    (inscripcion, _i, todas) => ({
       inscripcion,
-      // Se repite desde la última vuelta: con otra más reciente, es esa la que
-      // cuenta. Y de un plan retirado ya no quedan días que leer.
-      sePuedeRepetir:
-        inscripcion.estado === 'completed' &&
-        todas.findIndex(({ planId }) => planId === inscripcion.planId) === i &&
-        guardados.data?.get(inscripcion.planId)?.dias.length !== 0,
+      ...trasPararla(inscripcion, todas, {
+        diasLeidos: leidos.data?.get(inscripcion.id) ?? 0,
+        // De un plan retirado ya no queda nada que leer.
+        quedanDias: guardados.data?.get(inscripcion.planId)?.dias.length !== 0,
+      }),
       // El catálogo es el del idioma de ahora, y hace falta red para verlo. Un plan
       // recién empezado, en cambio, aún puede no haber terminado de bajar.
       plan:
@@ -202,6 +222,8 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
       diasLeidos: leidos.data?.get(inscripcion.id) ?? 0,
     }),
   );
+
+  const entradaDe = (id: string) => entradas.find(({ inscripcion }) => inscripcion.id === id);
 
   return (
     <PantallaPlanes
@@ -229,8 +251,9 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
         repetir.reset();
         cambiarEstado.reset();
         const cual = deLaLista(id);
-        // Uno terminado se relee desde el principio.
-        const elegido = dia ?? (cual?.estado === 'completed' ? 1 : null);
+        // Uno que ya no se sigue se relee desde el principio.
+        const elegido =
+          dia ?? (entradaDe(id)?.reemplazada || cual?.estado === 'completed' ? 1 : null);
         setVista({
           nombre: 'dia',
           id,

@@ -78,8 +78,14 @@ export function PantallaPlanes({
   const porDescubrir = (catalogo ?? []).filter((plan) => !seguidos.has(plan.id));
   // Uno en pausa no se va con los terminados: se puede retomar.
   const terminados = mios.filter(({ inscripcion }) => inscripcion.estado === 'completed');
+  // De una vuelta que se dejó y se empezó otra vez solo queda lo leído.
+  const paraReleer = mios.filter(
+    ({ inscripcion, reemplazada }) => inscripcion.estado === 'completed' || reemplazada,
+  );
   const enMarcha = mios.filter(({ inscripcion }) => estaViva(inscripcion));
-  const dejados = mios.filter(({ inscripcion }) => inscripcion.estado === 'abandoned');
+  const dejados = mios.filter(
+    ({ inscripcion, reemplazada }) => inscripcion.estado === 'abandoned' && !reemplazada,
+  );
   const sinTerminar = [...enMarcha, ...dejados];
 
   const camino = ((): PropsCaminoDelPlan['plan'] => {
@@ -167,8 +173,8 @@ export function PantallaPlanes({
         ) : (
           nuevos
         )}
-        {terminados.length === 0 ? null : (
-          <Seccion titulo={t('planes.terminados')}>{terminados.map(tarjeta)}</Seccion>
+        {paraReleer.length === 0 ? null : (
+          <Seccion titulo={t('planes.terminados')}>{paraReleer.map(tarjeta)}</Seccion>
         )}
         {nuevos === null ? (
           <Superficie relleno="md">

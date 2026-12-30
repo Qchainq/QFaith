@@ -241,6 +241,23 @@ export function useCompletarDia() {
   });
 }
 
+/** Seguir, o terminar, cuando el día por el que se iba ya no está en el plan. */
+export function useDejarAtras() {
+  const repositorio = useRepositorioSeguimiento();
+  const { usuarioId } = useSincronizacion();
+  const cliente = useQueryClient();
+
+  return useMutation({
+    mutationFn: (parametros: {
+      readonly inscripcionId: string;
+      readonly siguiente: number | null;
+    }) => repositorio.dejarAtras(parametros),
+    // Se espera: la pantalla pasa enseguida al día que toca, o a la lista.
+    onSuccess: () =>
+      cliente.invalidateQueries({ queryKey: clavesConsulta.inscripciones(usuarioId) }),
+  });
+}
+
 /** Corrige lo escrito en un día ya leído. No mueve el plan ni cambia la fecha. */
 export function useReescribirReflexion() {
   const repositorio = useRepositorioSeguimiento();

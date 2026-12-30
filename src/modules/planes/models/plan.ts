@@ -111,6 +111,37 @@ export interface Inscripcion {
   readonly completadoEn: string | null;
 }
 
+/** Qué se puede hacer con una vuelta que ya no está en marcha. */
+export interface TrasPararla {
+  /** Hay otra vuelta del mismo plan más reciente: esta solo se relee. */
+  readonly reemplazada: boolean;
+  readonly sePuedeRepetir: boolean;
+}
+
+/**
+ * Lo que cabe hacer con cada vuelta a un plan.
+ *
+ * Se repite desde la última, se terminara o se dejara. De una que se dejó sin leer nada no
+ * hay nada que volver a empezar: basta con retomarla.
+ *
+ * @param vueltas Todas las del plan, de la más reciente a la más antigua.
+ */
+export function trasPararla(
+  inscripcion: Inscripcion,
+  vueltas: readonly Inscripcion[],
+  { diasLeidos: leidos, quedanDias }: { readonly diasLeidos: number; readonly quedanDias: boolean },
+): TrasPararla {
+  const ultima = vueltas.find(({ planId }) => planId === inscripcion.planId)?.id === inscripcion.id;
+  const { estado, diaActual } = inscripcion;
+  return {
+    reemplazada: estado === 'abandoned' && !ultima,
+    sePuedeRepetir:
+      ultima &&
+      quedanDias &&
+      (estado === 'completed' || (estado === 'abandoned' && (leidos > 0 || diaActual > 1))),
+  };
+}
+
 /** Un día concreto para una persona. */
 export interface DiaCompletado {
   readonly inscripcionId: string;
@@ -211,6 +242,7 @@ export function posicionEnPlan(inscripcion: Inscripcion, totalDias: number | nul
 
 /** Lo mismo de un día cualquiera, para el que se está mirando. */
 export const posicionDelDia = (dia: number, totalDias: number | null) =>
-  totalDias === null
+  // Más allá del total si el plan se acortó: «día 6 de 5» no dice nada.
+  totalDias === null || dia > totalDias
     ? { clave: 'planes.posicion.sinTotal' as const, valores: { dia } }
     : { clave: 'planes.posicion.enCurso' as const, valores: { dia, total: totalDias } };

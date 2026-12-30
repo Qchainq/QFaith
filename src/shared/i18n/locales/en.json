@@ -2147,6 +2147,9 @@
     "leidos_one": "1 day read",
     "leidos_other": "{{count}} days read",
     "sinDia": "This day is no longer part of the plan. What you wrote is still saved.",
+    "sinMasDias": "The plan has changed and has no more days. What you wrote is still saved.",
+    "seguirConElDia": "Go on to day {{dia}}",
+    "terminarElPlan": "Finish the plan",
     "sinBajar": "This plan isn’t on this device yet. It needs a connection to be downloaded.",
     "leido": "Read",
     "diaAnterior": "Previous day",
@@ -2161,7 +2164,8 @@
     "soloTu": "Only you can read it",
     "parado": {
       "paused": "Paused. It is waiting where you left it.",
-      "abandoned": "You left it for now. It is still where you left it, in case you come back."
+      "abandoned": "You left it for now. It is still where you left it, in case you come back.",
+      "deOtraVez": "From another time you started it. What you wrote is still here."
     },
     "camino": {
       "ahora": "Day {{dia}}, where you are",

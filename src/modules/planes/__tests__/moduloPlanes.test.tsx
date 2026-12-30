@@ -445,6 +445,38 @@ describe('dejar un plan a un lado', () => {
     expect(await parada(1, 'leido')).toBeTruthy();
   });
 
+  it('uno que se dejó se puede empezar de nuevo, y lo escrito antes sigue ahí', async () => {
+    montar();
+    await pulsar(planes.empezar);
+    await abrirElDia(1);
+    fireEvent.changeText(await screen.findByLabelText(CAMPO), REFLEXION);
+    await pulsar('Marcar como leído');
+    await pulsar(planes.abandonar);
+
+    // Las dos cosas: seguir donde se dejó, o desde el principio.
+    expect(await screen.findByText('Retomar')).toBeTruthy();
+    await pulsar('Volver a empezarlo');
+    expect(await screen.findByText('Texto del día 1.')).toBeTruthy();
+    expect((await screen.findByLabelText(CAMPO)).props.value).toBe('');
+    await volver();
+
+    expect(await screen.findByText(/^Día 1 de 7/)).toBeTruthy();
+    // La de antes ya no se retoma: hay otra en marcha. Se relee.
+    expect(screen.getByText(planes.parado.deOtraVez)).toBeTruthy();
+    expect(screen.queryByText('Retomar')).toBeNull();
+    await pulsar('Ver los días leídos');
+    expect(await screen.findByDisplayValue(REFLEXION)).toBeTruthy();
+  });
+
+  it('de uno que se dejó sin leer nada basta con retomarlo', async () => {
+    montar();
+    await pulsar(planes.empezar);
+    await pulsar(planes.abandonar);
+
+    expect(await screen.findByText('Retomar')).toBeTruthy();
+    expect(screen.queryByText('Volver a empezarlo')).toBeNull();
+  });
+
   it('un plan pausado no ofrece pausarlo otra vez', async () => {
     montar();
     await pulsar(planes.empezar);
@@ -594,6 +626,84 @@ describe('un plan terminado', () => {
 
     expect(await screen.findByText('Ver los días leídos')).toBeTruthy();
     expect(screen.queryByText('Volver a empezarlo')).toBeNull();
+  });
+});
+
+describe('un plan que cambia mientras se lee', () => {
+  const publicar = (dias: readonly unknown[], duracion: number) =>
+    mockPeticion.mockImplementation(({ ruta }: { ruta: string }) => ({
+      estado: 200,
+      filas: ruta.startsWith('/reading_plan_days') ? dias : [{ ...PLAN, duration_days: duracion }],
+      codigo: null,
+    }));
+  /** En otro teléfono se leyó el primero, y aquí llega lo que haya publicado ahora. */
+  const conElPrimeroLeido = async () => {
+    const seguimiento = crearRepositorioSeguimiento({
+      motor: sincronizacion.motor,
+      almacen: sincronizacion.almacen,
+      usuarioId: USUARIO,
+      clavePlanes: () => claveDeDominio('planes'),
+      claveHash: () => clavesDerivadas().claveHash,
+    });
+    const { id } = await seguimiento.empezar(PLAN.id);
+    await seguimiento.completarDia({
+      inscripcionId: id,
+      numero: 1,
+      totalDias: 7,
+      reflexion: REFLEXION,
+    });
+  };
+
+  it('acortado, se puede terminar', async () => {
+    publicar(DIAS.slice(0, 1), 1);
+    await conElPrimeroLeido();
+    montar();
+    await abrirElDia(2);
+
+    expect(await screen.findByText(planes.sinMasDias)).toBeTruthy();
+    await pulsar(planes.terminarElPlan);
+
+    // Con lo que se leyó de verdad.
+    expect(await screen.findByText('Lo terminaste · 1 día leído')).toBeTruthy();
+  });
+
+  it('retirado sin haber llegado a este teléfono, también', async () => {
+    mockPeticion.mockImplementation(async () => ({ estado: 200, filas: [], codigo: null }));
+    await conElPrimeroLeido();
+    montar();
+    await abrirElDia(2);
+    await pulsar(planes.terminarElPlan);
+
+    expect(await screen.findByText('Lo terminaste · 1 día leído')).toBeTruthy();
+  });
+
+  it('si solo falta ese día, se sigue por el siguiente que haya', async () => {
+    publicar([DIAS[0], ...DIAS.slice(3)], 7);
+    await conElPrimeroLeido();
+    montar();
+    await abrirElDia(2);
+    await pulsar(planes.seguirConElDia.replace('{{dia}}', '4'));
+
+    expect(await screen.findByText('Texto del día 4.')).toBeTruthy();
+    await volver();
+    expect(await screen.findByText(leerElDia(4))).toBeTruthy();
+  });
+
+  it('si no se pudo guardar, se dice y se puede volver a intentar', async () => {
+    publicar(DIAS.slice(0, 1), 1);
+    await conElPrimeroLeido();
+    montar();
+    await abrirElDia(2);
+    await screen.findByText(planes.terminarElPlan);
+    const guardar = jest
+      .spyOn(sincronizacion.almacen, 'guardar')
+      .mockRejectedValue(new Error('sin sitio'));
+    await pulsar(planes.terminarElPlan);
+
+    expect(await screen.findByText(es.errores.guardar)).toBeTruthy();
+    guardar.mockRestore();
+    await pulsar(planes.terminarElPlan);
+    expect(await screen.findByText(/^Lo terminaste/)).toBeTruthy();
   });
 });
 
@@ -1170,7 +1280,7 @@ describe('sin conexión', () => {
     await pulsar(planes.empezar);
     await abrirElDia(1);
 
-    expect(await screen.findByText(/^Este día ya no está en el plan/)).toBeTruthy();
+    expect(await screen.findByText(planes.sinMasDias)).toBeTruthy();
   });
 
   it('lo que ya está se lee aunque ponerlo al día tarde o no salga', async () => {

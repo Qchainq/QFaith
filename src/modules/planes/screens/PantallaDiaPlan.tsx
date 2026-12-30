@@ -48,6 +48,12 @@ export interface PropsPantallaDiaPlan {
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioDia>;
   readonly alMarcarLeido: (reflexion: string) => Promise<void>;
+  /** El día por el que se va ya no está en el plan. `null` si no es el caso. */
+  readonly sinSuDia: {
+    /** El siguiente que hay. `null`: no queda ninguno y el plan se termina. */
+    readonly siguiente: number | null;
+    readonly alSeguir: () => Promise<void>;
+  } | null;
   /** Corregir lo escrito en un día que ya se leyó. */
   readonly alReescribir: (reflexion: string) => Promise<void>;
   /** `null` cuando no hay a dónde ir. */
@@ -70,6 +76,7 @@ export function PantallaDiaPlan({
   leidos,
   aMedias,
   alMarcarLeido,
+  sinSuDia,
   alReescribir,
   alAnterior,
   alSiguiente,
@@ -100,6 +107,11 @@ export function PantallaDiaPlan({
       await (yaLeido ? alReescribir : alMarcarLeido)(sinCampo ? '' : reflexion);
       // Releyendo no se sale del día: lo que se acaba de guardar pasa a ser lo que hay.
       if (!sinCampo) await asentar({ reflexion });
+    }, 'errores.guardar');
+
+  const seguir = () =>
+    intentar(async () => {
+      await sinSuDia?.alSeguir();
     }, 'errores.guardar');
 
   const boton = !yaLeido
@@ -135,7 +147,17 @@ export function PantallaDiaPlan({
       sinPestanas
       sinArco
       pie={
-        boton === null ? undefined : (
+        sinSuDia !== null ? (
+          <Boton
+            etiqueta={
+              sinSuDia.siguiente === null
+                ? t('planes.terminarElPlan')
+                : t('planes.seguirConElDia', { dia: sinSuDia.siguiente })
+            }
+            onPress={() => void seguir()}
+            cargando={enMarcha}
+          />
+        ) : boton === null ? undefined : (
           <Boton etiqueta={t(boton)} onPress={() => void guardar()} cargando={enMarcha} />
         )
       }
@@ -146,7 +168,13 @@ export function PantallaDiaPlan({
         {dia === null ? (
           // El plan cambió y ese día ya no está. Lo que se escribió, sí.
           <>
-            <ErrorDePantalla mensaje={t('planes.sinDia')} />
+            <ErrorDePantalla
+              mensaje={t(
+                sinSuDia !== null && sinSuDia.siguiente === null
+                  ? 'planes.sinMasDias'
+                  : 'planes.sinDia',
+              )}
+            />
             {guardada.length > 0 && (
               <Seccion titulo={t('planes.loQueEscribiste')}>
                 <Texto>{guardada}</Texto>

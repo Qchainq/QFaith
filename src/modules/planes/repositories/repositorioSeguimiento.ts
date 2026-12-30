@@ -152,19 +152,24 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
   /**
    * Inscripciones vigentes, de la más reciente a la más antigua.
    *
-   * De las que empezaron el mismo día, las terminadas van después: quien acaba un
-   * plan y lo repite esa tarde está en la segunda vuelta.
+   * De las que empezaron el mismo día, primero la que está en marcha y luego la que se
+   * creó después: quien acaba o deja un plan y lo repite esa tarde está en la segunda
+   * vuelta.
    */
   async function inscripciones(): Promise<readonly Inscripcion[]> {
     const registros = await almacen.listar(TIPO_INSCRIPCION);
     return registros
-      .map(aInscripcion)
-      .filter((i): i is Inscripcion => i !== null)
+      .map((registro) => ({ inscripcion: aInscripcion(registro), creadoEn: registro.creadoEn }))
+      .filter(
+        (una): una is { inscripcion: Inscripcion; creadoEn: string } => una.inscripcion !== null,
+      )
       .sort(
-        (a, b) =>
+        ({ inscripcion: a, creadoEn: deA }, { inscripcion: b, creadoEn: deB }) =>
           b.empezadoEn.localeCompare(a.empezadoEn) ||
-          Number(a.estado === 'completed') - Number(b.estado === 'completed'),
-      );
+          Number(estaViva(b)) - Number(estaViva(a)) ||
+          deB.localeCompare(deA),
+      )
+      .map(({ inscripcion }) => inscripcion);
   }
 
   const vivaDelPlan = async (planId: string): Promise<Inscripcion | null> =>
@@ -182,7 +187,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     (await vivaDelPlan(planId)) ?? inscribir(generarUuid(), planId);
 
   /**
-   * Otra vuelta a un plan ya terminado, desde el día uno.
+   * Otra vuelta a un plan que se terminó o se dejó, desde el día uno.
    *
    * La anterior se queda como está, con lo que se escribió en ella.
    *
@@ -193,9 +198,9 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
    * una sola.
    */
   async function repetir(inscripcionId: string): Promise<Inscripcion> {
-    const terminada = aInscripcion(await exigirInscripcion(inscripcionId));
-    if (terminada === null) throw new Error('La inscripción no se puede leer');
-    const yaViva = await vivaDelPlan(terminada.planId);
+    const anterior = aInscripcion(await exigirInscripcion(inscripcionId));
+    if (anterior === null) throw new Error('La inscripción no se puede leer');
+    const yaViva = await vivaDelPlan(anterior.planId);
     if (yaViva !== null) return yaViva;
 
     let id = inscripcionId;
@@ -203,7 +208,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
       id = generarUuidDesde(`repeticion/${usuarioId}/${id}`);
       // Ya se repitió antes desde esta: la siguiente sale de aquella.
     } while ((await almacen.obtener(TIPO_INSCRIPCION, id)) !== null);
-    return inscribir(id, terminada.planId);
+    return inscribir(id, anterior.planId);
   }
 
   async function inscribir(id: string, planId: string): Promise<Inscripcion> {
@@ -365,6 +370,30 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
   }
 
   /**
+   * El día por el que se iba ya no está en el plan: se deja atrás.
+   *
+   * Un plan se puede acortar o retirar mientras alguien lo lee. Sin esto se quedaba para
+   * siempre en un día que no existe, sin poder seguir ni terminarlo. Ese día no se apunta
+   * como leído, porque no lo leyó nadie.
+   */
+  async function dejarAtras(parametros: {
+    readonly inscripcionId: string;
+    /** El siguiente que hay, o `null` si no queda ninguno: entonces el plan está terminado. */
+    readonly siguiente: number | null;
+  }): Promise<Inscripcion> {
+    const registro = await exigirInscripcion(parametros.inscripcionId);
+    const inscripcion = aInscripcion(registro);
+    if (inscripcion === null) throw new Error('La inscripción no se puede leer');
+    if (parametros.siguiente === null) {
+      return guardarInscripcion(registro, { status: 'completed', completed_at: hoy() });
+    }
+    return guardarInscripcion(registro, {
+      current_day: parametros.siguiente,
+      ...((await vuelveASeguirlo(inscripcion, inscripcion.diaActual)) ? { status: 'active' } : {}),
+    });
+  }
+
+  /**
    * Reescribe la reflexión de un día ya leído sin tocar el avance.
    *
    * Existe aparte de `completarDia` porque volver sobre lo que uno escribió no
@@ -398,8 +427,15 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
   const pausar = async (id: string): Promise<Inscripcion> =>
     guardarInscripcion(await exigirInscripcion(id), { status: 'paused' });
 
-  const retomar = async (id: string): Promise<Inscripcion> =>
-    guardarInscripcion(await exigirInscripcion(id), { status: 'active' });
+  /** Con otra vuelta en marcha se sigue esa: el servidor solo admite una. */
+  async function retomar(id: string): Promise<Inscripcion> {
+    const registro = await exigirInscripcion(id);
+    const planId = aInscripcion(registro)?.planId;
+    const viva = planId === undefined ? null : await vivaDelPlan(planId);
+    return viva !== null && viva.id !== id
+      ? viva
+      : guardarInscripcion(registro, { status: 'active' });
+  }
 
   /**
    * Abandonar un plan.
@@ -426,6 +462,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     empezar,
     repetir,
     completarDia,
+    dejarAtras,
     reescribirReflexion,
     diasDe,
     elDia,

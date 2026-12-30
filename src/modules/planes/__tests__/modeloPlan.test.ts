@@ -106,6 +106,13 @@ describe('cómo se dice dónde vas', () => {
     expect(texto).toEqual({ clave: 'planes.posicion.enCurso', valores: { dia: 4, total: 30 } });
   });
 
+  it('si el plan se acortó no dice «día 6 de 5»', () => {
+    expect(posicionEnPlan(inscripcion({ diaActual: 6 }), 5)).toEqual({
+      clave: 'planes.posicion.sinTotal',
+      valores: { dia: 6 },
+    });
+  });
+
   it('completado no habla de días', () => {
     // Al terminar, «día 30 de 30» sobra: lo que importa es que lo terminó.
     const texto = posicionEnPlan(inscripcion({ estado: 'completed' }), 30);

@@ -2147,6 +2147,9 @@
     "leidos_one": "1 día leído",
     "leidos_other": "{{count}} días leídos",
     "sinDia": "Este día ya no está en el plan. Lo que escribiste sigue guardado.",
+    "sinMasDias": "El plan ha cambiado y ya no tiene más días. Lo que escribiste sigue guardado.",
+    "seguirConElDia": "Seguir con el día {{dia}}",
+    "terminarElPlan": "Terminar el plan",
     "sinBajar": "Este plan todavía no está en este dispositivo. Hace falta conexión para traerlo.",
     "leido": "Leído",
     "diaAnterior": "Día anterior",
@@ -2161,7 +2164,8 @@
     "soloTu": "Solo lo lees tú",
     "parado": {
       "paused": "En pausa. Te espera donde lo dejaste.",
-      "abandoned": "Lo dejaste por ahora. Sigue donde lo dejaste, por si vuelves."
+      "abandoned": "Lo dejaste por ahora. Sigue donde lo dejaste, por si vuelves.",
+      "deOtraVez": "De otra vez que lo empezaste. Lo que escribiste sigue aquí."
     },
     "camino": {
       "ahora": "Día {{dia}}, por el que vas",

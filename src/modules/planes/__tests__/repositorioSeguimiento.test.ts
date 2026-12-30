@@ -211,6 +211,80 @@ describe('repetir un plan terminado', () => {
   });
 });
 
+describe('volver a empezar uno que se dejó', () => {
+  const dejado = async (repositorio: RepositorioSeguimiento) => {
+    const { id } = await repositorio.empezar(PLAN);
+    await repositorio.completarDia({
+      inscripcionId: id,
+      numero: 1,
+      totalDias: 7,
+      reflexion: REFLEXION,
+    });
+    return repositorio.abandonar(id);
+  };
+
+  it('es otra vuelta, y lo escrito en la anterior sigue entero', async () => {
+    const { repositorio } = montar();
+    const primera = await dejado(repositorio);
+
+    const segunda = await repositorio.repetir(primera.id);
+
+    expect(segunda).toMatchObject({ planId: PLAN, diaActual: 1, estado: 'active' });
+    expect(await repositorio.inscripciones()).toEqual([segunda, primera]);
+    expect((await repositorio.diasDe(primera.id))[0]?.reflexion).toBe(REFLEXION);
+  });
+
+  it('si la segunda también se deja, la última es la segunda', async () => {
+    const { repositorio } = montar();
+    const primera = await dejado(repositorio);
+    await new Promise((listo) => setTimeout(listo, 5));
+    const segunda = await repositorio.repetir(primera.id);
+    await repositorio.abandonar(segunda.id);
+
+    expect((await repositorio.inscripciones()).map(({ id }) => id)).toEqual([
+      segunda.id,
+      primera.id,
+    ]);
+  });
+
+  it('con otra en marcha, retomar la que se dejó lleva a la que está en marcha', async () => {
+    const { repositorio } = montar();
+    const primera = await dejado(repositorio);
+    const segunda = await repositorio.repetir(primera.id);
+
+    // El servidor solo admite una en curso: la otra subiría para ser rechazada.
+    expect((await repositorio.retomar(primera.id)).id).toBe(segunda.id);
+    const vivas = (await repositorio.inscripciones()).filter(({ estado }) => estado === 'active');
+    expect(vivas).toHaveLength(1);
+  });
+});
+
+describe('cuando el día por el que se iba ya no está', () => {
+  it('sin más días, el plan se termina y no se apunta uno que nadie leyó', async () => {
+    const { repositorio } = montar();
+    const { id } = await repositorio.empezar(PLAN);
+    await repositorio.completarDia({ inscripcionId: id, numero: 1, totalDias: 7 });
+
+    const terminado = await repositorio.dejarAtras({ inscripcionId: id, siguiente: null });
+
+    expect(terminado).toMatchObject({ estado: 'completed', completadoEn: '2026-08-01' });
+    expect((await repositorio.diasDe(id)).map(({ numero }) => numero)).toEqual([1]);
+  });
+
+  it('con días más adelante se sigue por el primero que haya, también si estaba en pausa', async () => {
+    const { repositorio } = montar();
+    const { id } = await repositorio.empezar(PLAN);
+    await repositorio.pausar(id);
+
+    expect(await repositorio.dejarAtras({ inscripcionId: id, siguiente: 3 })).toMatchObject({
+      diaActual: 3,
+      estado: 'active',
+      completadoEn: null,
+    });
+    expect(await repositorio.diasDe(id)).toEqual([]);
+  });
+});
+
 describe('el plan avanza al leer, no con el calendario', () => {
   it('un plan abandonado meses atrás espera donde lo dejaste', async () => {
     // Es la prueba central del módulo. Si algún día alguien calculara el día
