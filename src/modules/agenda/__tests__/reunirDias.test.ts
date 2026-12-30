@@ -5,6 +5,7 @@ import type { Predicacion } from '@modules/predicaciones/models/predicacion';
 import type { AccionSermon } from '@modules/sermones/models/sermon';
 
 import type { Apunte } from '../models/apunte';
+import type { Encuentro } from '../models/encuentro';
 import { claveDe, type Renglon } from '../models/renglon';
 import { loSiguiente, reunirDias, reunirTareas, type LoQueHay } from '../use-cases/reunirDias';
 import { CADA_SEMANA, CITA, TAREA } from './enMemoria';
@@ -145,6 +146,46 @@ describe('un día', () => {
   it('sin nada, no está', () => {
     expect(entre({ apuntes: [apunte({ fecha: '2027-01-01' })] }).size).toBe(0);
   });
+});
+
+describe('los puntos de una cita', () => {
+  const punto = (id: string, hecho = false) => ({ id, texto: `Punto ${id}`, hecho });
+  const encuentro = (dia: string, mas: Partial<Encuentro> = {}): Encuentro => ({
+    id: `e-${dia}`,
+    apunteId: 'a1',
+    dia,
+    titulo: 'Reunión',
+    personas: [],
+    puntos: [punto('1'), punto('2'), punto('3', true)],
+    notas: '',
+    creadoEn: '2026-12-01T00:00:00.000Z',
+    actualizadoEn: '2026-12-01T00:00:00.000Z',
+    ...mas,
+  });
+  const reunion = apunte({ fecha: '2026-12-22', repeticion: { ...CADA_SEMANA, dias: [2] } });
+  const enSuDia = (dia: string, encuentros: readonly Encuentro[]) =>
+    enUnDia({ apuntes: [reunion], encuentros }, dia).map(({ porTratar }) => porTratar);
+
+  it('dice cuántos quedan, cada vez los suyos', () => {
+    const encuentros = [encuentro(HOY), encuentro('2027-01-05', { puntos: [punto('4')] })];
+    expect(enSuDia(HOY, encuentros)).toEqual([2]);
+    expect(enSuDia('2027-01-05', encuentros)).toEqual([1]);
+    expect(enSuDia('2027-01-12', encuentros)).toEqual([undefined]);
+  });
+
+  it('con todo tratado, o cuando ya pasó, no dice nada', () => {
+    expect(enSuDia(HOY, [encuentro(HOY, { puntos: [punto('1', true)] })])).toEqual([undefined]);
+    expect(enSuDia('2026-12-22', [encuentro('2026-12-22')])).toEqual([undefined]);
+  });
+
+  it('de dos teléfonos, cada punto cuenta una vez', () => {
+    const otro = encuentro(HOY, { id: 'e2', puntos: [punto('1', true), punto('2')] });
+    expect(enSuDia(HOY, [encuentro(HOY), otro])).toEqual([1]);
+  });
+});
+
+it('lo que tiene otra persona no está en el día de quien se lo encargó', () => {
+  expect(enUnDia({ apuntes: [tarea({ fecha: HOY, encargadaA: 'Marta' })] })).toEqual([]);
 });
 
 describe('lo que se repite', () => {

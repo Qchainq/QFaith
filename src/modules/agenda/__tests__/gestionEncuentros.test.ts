@@ -1,0 +1,588 @@
+// Lo de cada reunión, por debajo: que exista solo si se escribe algo, que dos teléfonos no lo
+// partan en dos y que vaya siempre con la cita que se queda con su día.
+import { decidir } from '@modules/sincronizacion/use-cases/porDecidir';
+import { MAXIMO_DE_PASOS, type Paso } from '@shared/services/contenido/lider';
+
+import type { Apunte, BorradorApunte } from '../models/apunte';
+import {
+  acuerdosDe,
+  conLoCambiado,
+  conSuId,
+  deLaVez,
+  juntar,
+  porTraer,
+  porTratarDeCadaVez,
+  vezAnterior,
+  type DeQue,
+} from '../use-cases/encuentros';
+import {
+  cambiarDesde,
+  guardarApunte,
+  pasarA,
+  quitarApunte,
+  type Alcance,
+} from '../use-cases/gestionAgenda';
+import {
+  acordar,
+  cambiarPuntos,
+  escribirNotas,
+  guardarCharla,
+  quitarEncuentro,
+  seguirALaCita,
+  traerPuntos,
+} from '../use-cases/gestionEncuentros';
+
+import { CADA_SEMANA, CITA } from './enMemoria';
+import { montarReuniones } from './reunionesEnMemoria';
+
+type Montadas = ReturnType<typeof montarReuniones>;
+type Telefono = ReturnType<Montadas['telefono']>;
+
+const HOY = '2027-01-12';
+const punto = (id: string, hecho = false): Paso => ({ id, texto: `Punto ${id}`, hecho });
+
+/** Una reunión de cada martes, desde el 5 de enero, con Julián y Marta. */
+async function conReunion(cambios: Partial<BorradorApunte> = {}) {
+  const montadas = montarReuniones();
+  const reunion = await guardarApunte(montadas.agenda, {
+    ...CITA,
+    titulo: 'Reunión de líderes',
+    fecha: '2027-01-05',
+    hora: '19:00',
+    personas: ['Julián', 'Marta'],
+    repeticion: CADA_SEMANA,
+    ...cambios,
+  });
+  return { ...montadas, reunion };
+}
+
+const de = (apunte: Apunte, dia: string): DeQue => ({
+  apunteId: apunte.id,
+  dia,
+  titulo: apunte.titulo,
+  personas: apunte.personas,
+});
+/** Lo que se escribe donde no había nada. */
+const nota = (ahora: string) => ({ antes: '', ahora });
+const poner = (telefono: Telefono, deQue: DeQue, ...puntos: Paso[]): Promise<void> =>
+  cambiarPuntos(telefono.donde, deQue, { antes: [], ahora: puntos });
+
+/** «Día: puntos», de los que son de una cita. */
+const donde = async (telefono: Telefono, { id }: Pick<Apunte, 'id'>): Promise<string[]> =>
+  (await telefono.todos())
+    .filter(({ apunteId }) => apunteId === id)
+    .map(({ dia, puntos }) => `${dia}: ${puntos.map((uno) => uno.id).join(' ')}`)
+    .sort();
+
+describe('escribir lo de una vez', () => {
+  it('existe cuando se escribe algo, y deja de estar cuando no queda nada', async () => {
+    const todo = await conReunion();
+    const cual = de(todo.reunion, '2027-01-05');
+    await poner(todo, cual);
+    await escribirNotas(todo.donde, cual, nota('  '));
+    expect(await todo.todos()).toEqual([]);
+
+    await poner(todo, cual, punto('a'));
+    expect(await todo.todos()).toEqual([
+      expect.objectContaining({
+        id: todo.encuentros.idDeLaVez(cual),
+        apunteId: todo.reunion.id,
+        dia: '2027-01-05',
+        titulo: 'Reunión de líderes',
+        personas: ['Julián', 'Marta'],
+        puntos: [punto('a')],
+        notas: '',
+      }),
+    ]);
+
+    await cambiarPuntos(todo.donde, cual, { antes: [punto('a')], ahora: [] });
+    expect(await todo.todos()).toEqual([]);
+  });
+
+  it('cada parte se guarda sin tocar las demás', async () => {
+    const todo = await conReunion();
+    const cual = de(todo.reunion, '2027-01-05');
+    await poner(todo, cual, punto('a'));
+    await escribirNotas(todo.donde, cual, nota(' Marta pide el presupuesto. '));
+    await cambiarPuntos(todo.donde, cual, { antes: [punto('a')], ahora: [punto('a', true)] });
+    expect(await todo.todos()).toEqual([
+      expect.objectContaining({
+        puntos: [punto('a', true)],
+        notas: 'Marta pide el presupuesto.',
+      }),
+    ]);
+  });
+
+  it('si mientras se escribían las notas llegaron otras, quedan las dos', async () => {
+    const todo = await conReunion();
+    const cual = de(todo.reunion, '2027-01-05');
+    await escribirNotas(todo.donde, cual, nota('Vino Rosa.'));
+    await escribirNotas(todo.donde, cual, nota('Falta el salón.'));
+    const juntas = 'Vino Rosa.\n\nFalta el salón.';
+    expect((await todo.todos())[0]?.notas).toBe(juntas);
+    // Quien ya las había visto sí las cambia.
+    await escribirNotas(todo.donde, cual, { antes: juntas, ahora: 'Vino Rosa.' });
+    expect((await todo.todos())[0]?.notas).toBe('Vino Rosa.');
+  });
+
+  it('dejarlo como estaba no lo vuelve a escribir', async () => {
+    const todo = await conReunion();
+    const cual = de(todo.reunion, '2027-01-05');
+    await poner(todo, cual, punto('a'));
+    const [antes] = await todo.todos();
+    const sobre = await todo.almacen.obtener('encounters', antes!.id);
+    await cambiarPuntos(todo.donde, cual, { antes: [punto('a')], ahora: [punto('a')] });
+    expect(await todo.almacen.obtener('encounters', antes!.id)).toEqual(sobre);
+  });
+
+  it('lo que no cabe se dice, y no se corta', async () => {
+    const todo = await conReunion();
+    const cual = de(todo.reunion, '2027-01-05');
+    const muchos = Array.from({ length: MAXIMO_DE_PASOS + 1 }, (_, i) => punto(`${i}`));
+    await expect(poner(todo, cual, ...muchos)).rejects.toMatchObject({
+      claveMensaje: 'agenda.errores.muchosPuntos',
+    });
+    await expect(escribirNotas(todo.donde, cual, nota('a'.repeat(10_001)))).rejects.toMatchObject({
+      claveMensaje: 'agenda.errores.notasLargas',
+    });
+    expect(await todo.todos()).toEqual([]);
+  });
+
+  it('encima de lo que no se puede abrir no se escribe', async () => {
+    const todo = await conReunion();
+    const cual = de(todo.reunion, '2027-01-05');
+    await poner(todo, cual, punto('a'));
+    const roto = (await todo.almacen.obtener('encounters', todo.encuentros.idDeLaVez(cual)))!;
+    await todo.almacen.guardar({
+      ...roto,
+      sobre: { ...roto.sobre, encryptedPayload: 'nada-que-abrir' },
+    });
+    expect((await todo.encuentros.leer()).ilegibles).toBe(1);
+
+    await poner(todo, cual, punto('b'));
+    expect((await todo.todos()).map(({ puntos }) => puntos)).toEqual([[punto('b')]]);
+    expect((await todo.almacen.obtener('encounters', roto.id))?.sobre.encryptedPayload).toBe(
+      'nada-que-abrir',
+    );
+  });
+
+  it('en el almacén y en lo que sube no se lee nada', async () => {
+    const todo = await conReunion();
+    const cual = de(todo.reunion, '2027-01-05');
+    await poner(todo, cual, { id: 'a', texto: 'Presupuesto del salón', hecho: false });
+    await escribirNotas(todo.donde, cual, nota('Rosa trae las sillas.'));
+    await acordar(todo.donde, cual, { que: 'Pedir sillas', quien: 'Rosa', paraCuando: null });
+    await guardarCharla(todo.donde, { dia: HOY, personas: ['Julián'], notas: nota('Café') }, HOY);
+    await todo.motor.sincronizar();
+    expect(todo.servidor.filas()).toHaveLength(4);
+    for (const sitio of [
+      todo.servidor.filas(),
+      await todo.almacen.listar('encounters'),
+      await todo.almacen.listar('agenda_items'),
+    ]) {
+      expect(JSON.stringify(sitio)).not.toMatch(
+        /Presupuesto|Rosa|sillas|Julián|Marta|líderes|Café|2027-01-05|19:00/,
+      );
+    }
+  });
+});
+
+describe('lo que se escribe mientras llega algo de otro teléfono', () => {
+  const [a, b, c] = [punto('a'), punto('b'), punto('c')];
+  it.each<[string, Paso[], Paso[], Paso[], Paso[]]>([
+    ['lo que llegó se queda', [a], [a, b], [a, c], [a, b, c]],
+    ['lo que se quitó aquí se quita', [a, b], [a], [a, b, c], [a, c]],
+    ['lo que se quitó allí no vuelve', [a, b], [a, b], [a], [a]],
+    [
+      'salvo que aquí se acabe de tocar',
+      [a],
+      [{ ...a, texto: 'Otro' }],
+      [],
+      [{ ...a, texto: 'Otro' }],
+    ],
+    [
+      'corregir aquí y marcar allí valen los dos',
+      [a],
+      [{ ...a, texto: 'Otro' }],
+      [{ ...a, hecho: true }],
+      [{ ...a, texto: 'Otro', hecho: true }],
+    ],
+    ['un punto nuevo se pone', [], [a], [], [a]],
+  ])('%s', (_, antes, ahora, guardados, queda) => {
+    expect(conLoCambiado(guardados, { antes, ahora })).toEqual(queda);
+  });
+});
+
+describe('dos teléfonos con la misma vez', () => {
+  /** Escriben los dos sin conexión, chocan, y en el segundo se queda con las dos versiones. */
+  async function enDos(
+    enUno: (telefono: Telefono, cual: DeQue) => Promise<unknown>,
+    enOtro: (telefono: Telefono, cual: DeQue) => Promise<unknown>,
+  ) {
+    const uno = await conReunion();
+    const otro = uno.telefono('dispositivo-2');
+    await uno.motor.sincronizar();
+    await otro.motor.sincronizar();
+    const cual = de(uno.reunion, '2027-01-05');
+    await enUno(uno, cual);
+    await enOtro(otro, cual);
+    await uno.motor.sincronizar();
+    await otro.motor.sincronizar();
+    const [conflicto] = await otro.motor.conflictosPendientes();
+    await decidir(
+      {
+        almacen: otro.almacen,
+        motor: otro.motor,
+        usuarioId: 'usuario-1',
+        claveDeDominio: () => uno.claveAgenda(),
+        claveHash: () => uno.claveHash,
+      },
+      { clase: 'dosVersiones', id: conflicto!.id, quedarseCon: 'ambas' },
+    );
+    return { uno, otro, cual };
+  }
+
+  it('se ven juntos y, al guardar, quedan en uno con sus acuerdos', async () => {
+    const { uno, otro, cual } = await enDos(
+      async (telefono, suya) => {
+        await poner(telefono, suya, punto('a', true), punto('b'));
+        await escribirNotas(telefono.donde, suya, nota('Vino Rosa.'));
+      },
+      async (telefono, suya) => {
+        await poner(telefono, suya, punto('a'), punto('c'));
+        await escribirNotas(telefono.donde, suya, nota('Falta el salón.'));
+      },
+    );
+    const dos = await otro.todos();
+    expect(dos).toHaveLength(2);
+    const juntos = deLaVez(dos, cual)!;
+    expect(new Set(juntos.puntos)).toEqual(new Set([punto('a', true), punto('b'), punto('c')]));
+    expect(juntos.notas.split('\n\n').sort()).toEqual(['Falta el salón.', 'Vino Rosa.']);
+    // Se llega a lo mismo por cualquiera de los dos.
+    expect(conSuId(dos, dos[0]!.id)).toEqual(conSuId(dos, dos[1]!.id));
+
+    // Un acuerdo de cada uno.
+    for (const { id } of dos) {
+      await guardarApunte(otro.agenda, {
+        ...CITA,
+        clase: 'tarea',
+        titulo: 'Pedir sillas',
+        acuerdoDe: id,
+      });
+    }
+    expect(acuerdosDe(await otro.apuntes(), juntos, HOY)).toHaveLength(2);
+
+    await poner(otro, cual, punto('d'));
+    const [queda, ...mas] = await otro.todos();
+    expect(mas).toEqual([]);
+    expect(queda).toMatchObject({ id: juntos.ids[0], notas: juntos.notas });
+    expect(queda!.puntos.map(({ id }) => id).sort()).toEqual(['a', 'b', 'c', 'd']);
+    expect((await otro.apuntes()).filter(({ acuerdoDe }) => acuerdoDe === queda!.id)).toHaveLength(
+      2,
+    );
+    // El otro está en la papelera, y no perdido.
+    expect((await otro.almacen.obtener('encounters', juntos.ids[1]!))?.eliminadoEn).not.toBeNull();
+
+    await otro.motor.sincronizar();
+    await uno.motor.sincronizar();
+    expect(await uno.todos()).toEqual([
+      expect.objectContaining({ id: queda!.id, notas: queda!.notas, puntos: queda!.puntos }),
+    ]);
+  });
+
+  it('las mismas notas, una vez; y si fundirlos se cortó a medias, tampoco se repiten', () => {
+    const uno = (id: string, notas: string): Parameters<typeof juntar>[0][number] => ({
+      id,
+      creadoEn: `2027-01-05T10:00:0${id}.000Z`,
+      actualizadoEn: '2027-01-05T10:00:00.000Z',
+      apunteId: 'cita',
+      dia: '2027-01-05',
+      titulo: '',
+      personas: [],
+      puntos: [],
+      notas,
+    });
+    expect(juntar([uno('1', 'Hola'), uno('2', 'Hola')])?.notas).toBe('Hola');
+    expect(juntar([uno('2', 'Hola'), uno('1', 'Hola, Rosa')])?.notas).toBe('Hola, Rosa\n\nHola');
+    expect(juntar([uno('1', 'Uno\n\nDos'), uno('2', 'Dos')])?.notas).toBe('Uno\n\nDos');
+    expect(juntar([])).toBeNull();
+  });
+});
+
+describe('cuando cambia la cita', () => {
+  /** Con algo escrito para tres martes. */
+  async function conTres() {
+    const todo = await conReunion();
+    for (const [dia, id] of [
+      ['2027-01-05', 'a'],
+      ['2027-01-12', 'b'],
+      ['2027-01-19', 'c'],
+    ] as const) {
+      await poner(todo, de(todo.reunion, dia), punto(id));
+    }
+    const cambiar = async (
+      dia: string,
+      alcance: Alcance,
+      cambios: Partial<BorradorApunte>,
+    ): Promise<Apunte> => {
+      const antes = (await todo.agenda.obtener(todo.reunion.id))!;
+      const ahora = await cambiarDesde(
+        todo.agenda,
+        { id: antes.id, dia },
+        { ...antes, fecha: dia, ...cambios },
+        alcance,
+      );
+      await seguirALaCita(todo.donde, { antes, dia, alcance, ahora });
+      return ahora;
+    };
+    return { ...todo, cambiar };
+  }
+
+  it('«solo este día»: va con la suelta, y lo de los demás se queda', async () => {
+    const todo = await conTres();
+    const suelta = await todo.cambiar('2027-01-12', 'soloEste', {
+      fecha: '2027-01-14',
+      titulo: 'Reunión corta',
+    });
+    expect(suelta.id).not.toBe(todo.reunion.id);
+    expect(await donde(todo, suelta)).toEqual(['2027-01-14: b']);
+    expect(await donde(todo, todo.reunion)).toEqual(['2027-01-05: a', '2027-01-19: c']);
+    expect(deLaVez(await todo.todos(), { apunteId: suelta.id, dia: '2027-01-14' })?.titulo).toBe(
+      'Reunión corta',
+    );
+  });
+
+  it('pasarla a mañana también se lo lleva', async () => {
+    const todo = await conTres();
+    const antes = (await todo.agenda.obtener(todo.reunion.id))!;
+    const cual = { id: antes.id, dia: '2027-01-12' };
+    const ahora = (await pasarA(todo.agenda, cual, '2027-01-13'))!;
+    await seguirALaCita(todo.donde, { antes, dia: cual.dia, alcance: 'soloEste', ahora });
+    expect(await donde(todo, ahora)).toEqual(['2027-01-13: b']);
+  });
+
+  it('«este y los siguientes», a los miércoles: lo de antes se queda y lo demás va con ella', async () => {
+    const todo = await conTres();
+    const nueva = await todo.cambiar('2027-01-12', 'siguientes', {
+      fecha: '2027-01-13',
+      personas: ['Rosa'],
+    });
+    expect(await donde(todo, todo.reunion)).toEqual(['2027-01-05: a']);
+    expect(await donde(todo, nueva)).toEqual(['2027-01-13: b', '2027-01-20: c']);
+    expect((await todo.todos()).find(({ dia }) => dia === '2027-01-20')?.personas).toEqual([
+      'Rosa',
+    ]);
+  });
+
+  it('a los lunes: cada una se adelanta un día, y no se va a la semana siguiente', async () => {
+    const todo = await conTres();
+    const nueva = await todo.cambiar('2027-01-12', 'siguientes', { fecha: '2027-01-11' });
+    expect(await donde(todo, nueva)).toEqual(['2027-01-11: b', '2027-01-18: c']);
+  });
+
+  it('solo de hora: cae los mismos días y todo se queda donde estaba', async () => {
+    const todo = await conTres();
+    const nueva = await todo.cambiar('2027-01-12', 'siguientes', { hora: '20:00' });
+    expect(await donde(todo, nueva)).toEqual(['2027-01-12: b', '2027-01-19: c']);
+  });
+
+  it('una semana sí y otra no: lo del día que ya no es pasa al próximo', async () => {
+    const todo = await conTres();
+    const nueva = await todo.cambiar('2027-01-12', 'siguientes', {
+      repeticion: { ...CADA_SEMANA, intervalo: 2 },
+    });
+    expect(await donde(todo, nueva)).toEqual(['2027-01-12: b', '2027-01-26: c']);
+  });
+
+  it('desde la primera son todas, y sigue siendo la misma cita', async () => {
+    const todo = await conTres();
+    const misma = await todo.cambiar('2027-01-05', 'siguientes', { fecha: '2027-01-06' });
+    expect(misma.id).toBe(todo.reunion.id);
+    expect(await donde(todo, misma)).toEqual(['2027-01-06: a', '2027-01-13: b', '2027-01-20: c']);
+  });
+
+  it('si deja de repetirse, lo de las veces que ya no hay no se pierde ni se mezcla', async () => {
+    const todo = await conTres();
+    const suelta = await todo.cambiar('2027-01-12', 'siguientes', { repeticion: null });
+    expect(await donde(todo, suelta)).toEqual(['2027-01-12: b']);
+    expect(await donde(todo, todo.reunion)).toEqual(['2027-01-05: a', '2027-01-19: c']);
+  });
+
+  it('una cita suelta que cambia de día, también hacia atrás', async () => {
+    const todo = await conReunion({ repeticion: null, fecha: '2027-01-12' });
+    await poner(todo, de(todo.reunion, '2027-01-12'), punto('a'));
+    const ahora = await guardarApunte(todo.agenda, { ...todo.reunion, fecha: '2027-01-08' });
+    await seguirALaCita(todo.donde, {
+      antes: todo.reunion,
+      dia: '2027-01-12',
+      alcance: 'siguientes',
+      ahora,
+    });
+    expect(await donde(todo, ahora)).toEqual(['2027-01-08: a']);
+    // Al volver a escribir se encuentra, aunque su identificador saliera del otro día.
+    await cambiarPuntos(todo.donde, de(ahora, '2027-01-08'), {
+      antes: [punto('a')],
+      ahora: [punto('a'), punto('b')],
+    });
+    expect(await donde(todo, ahora)).toEqual(['2027-01-08: a b']);
+  });
+
+  it('lo que se apunta en el día que dejó libre no pisa lo que se llevó', async () => {
+    const todo = await conReunion({ repeticion: null, fecha: '2027-01-12' });
+    await poner(todo, de(todo.reunion, '2027-01-12'), punto('a'));
+    const ir = async (dia: string, fecha: string): Promise<Apunte> => {
+      const antes = (await todo.agenda.obtener(todo.reunion.id))!;
+      const ahora = await guardarApunte(todo.agenda, { ...antes, fecha });
+      await seguirALaCita(todo.donde, { antes, dia, alcance: 'siguientes', ahora });
+      return ahora;
+    };
+    await ir('2027-01-12', '2027-01-13');
+    // Otro teléfono, que aún no lo sabía, escribe en el día de antes.
+    await poner(todo, de(todo.reunion, '2027-01-12'), punto('b'));
+    expect(await donde(todo, todo.reunion)).toEqual(['2027-01-12: b', '2027-01-13: a']);
+  });
+
+  it('lo de un día que se quitó no vuelve por cambiar la serie', async () => {
+    const todo = await conTres();
+    await quitarApunte(todo.agenda, { id: todo.reunion.id, dia: '2027-01-19' }, 'soloEste');
+    const nueva = await todo.cambiar('2027-01-12', 'siguientes', { fecha: '2027-01-13' });
+    expect(await donde(todo, nueva)).toEqual(['2027-01-13: b']);
+    expect(await donde(todo, todo.reunion)).toEqual(['2027-01-05: a', '2027-01-19: c']);
+  });
+
+  it('borrar la cita no toca lo que se habló', async () => {
+    const todo = await conTres();
+    await quitarApunte(todo.agenda, { id: todo.reunion.id, dia: '2027-01-05' }, 'siguientes');
+    expect(await todo.apuntes()).toEqual([]);
+    expect(await donde(todo, todo.reunion)).toHaveLength(3);
+  });
+});
+
+describe('la vez anterior', () => {
+  it('es la última en que se escribió algo, y se trae lo que quedó', async () => {
+    const todo = await conReunion();
+    await poner(todo, de(todo.reunion, '2027-01-05'), punto('viejo'));
+    await poner(todo, de(todo.reunion, '2027-01-12'), punto('a', true), punto('b'), punto('c'));
+    const cual = de(todo.reunion, '2027-01-26');
+    const anterior = async () => vezAnterior(await todo.todos(), await todo.apuntes(), cual)!;
+    expect((await anterior()).dia).toBe('2027-01-12');
+
+    const quedo = porTraer(await anterior(), null);
+    expect(quedo.map(({ id }) => id)).toEqual(['b', 'c']);
+    await traerPuntos(todo.donde, cual, quedo);
+    await traerPuntos(todo.donde, cual, quedo);
+    const esta = deLaVez(await todo.todos(), cual);
+    expect(esta?.puntos).toEqual([punto('b'), punto('c')]);
+    expect(porTraer(await anterior(), esta)).toEqual([]);
+    // En la otra siguen, tal como quedaron.
+    expect((await anterior()).puntos).toEqual([punto('a', true), punto('b'), punto('c')]);
+  });
+
+  it('sigue siendo la misma reunión aunque se partiera la serie o se moviera una vez', async () => {
+    const todo = await conReunion();
+    await poner(todo, de(todo.reunion, '2027-01-05'), punto('a'));
+    const nueva = await cambiarDesde(
+      todo.agenda,
+      { id: todo.reunion.id, dia: '2027-01-12' },
+      { ...todo.reunion, fecha: '2027-01-13' },
+      'siguientes',
+    );
+    const suelta = await cambiarDesde(
+      todo.agenda,
+      { id: nueva.id, dia: '2027-01-20' },
+      { ...nueva, fecha: '2027-01-21' },
+      'soloEste',
+    );
+    const dia = async (apunte: Apunte, cual: string) =>
+      vezAnterior(await todo.todos(), await todo.apuntes(), de(apunte, cual))?.dia;
+    expect(await dia(nueva, '2027-01-13')).toBe('2027-01-05');
+    expect(await dia(suelta, '2027-01-21')).toBe('2027-01-05');
+    await poner(todo, de(suelta, '2027-01-21'), punto('b'));
+    expect(await dia(nueva, '2027-01-27')).toBe('2027-01-21');
+    // Al editarla no se olvida de dónde viene.
+    const editada = await guardarApunte(todo.agenda, { ...suelta, titulo: 'Otra' });
+    expect(editada.sigueA).toBe(nueva.id);
+    expect(await dia(todo.reunion, '2027-01-05')).toBeUndefined();
+  });
+});
+
+describe('los acuerdos', () => {
+  it('son tareas, y el encuentro está aunque no se haya escrito nada más', async () => {
+    const todo = await conReunion();
+    const cual = de(todo.reunion, '2027-01-05');
+    await expect(
+      acordar(todo.donde, cual, { que: ' ', quien: '', paraCuando: null }),
+    ).rejects.toMatchObject({ claveMensaje: 'agenda.errores.sinTitulo' });
+    expect(await todo.todos()).toEqual([]);
+
+    const suyo = await acordar(todo.donde, cual, {
+      que: 'Pedir presupuesto',
+      quien: 'Marta',
+      paraCuando: '2027-01-08',
+    });
+    await acordar(todo.donde, cual, { que: 'Hacer la lista', quien: '', paraCuando: null });
+    const lo = deLaVez(await todo.todos(), cual)!;
+    expect(suyo).toMatchObject({
+      clase: 'tarea',
+      fecha: '2027-01-08',
+      encargadaA: 'Marta',
+      acuerdoDe: lo.ids[0],
+    });
+    expect(
+      acuerdosDe(await todo.apuntes(), lo, HOY)
+        .map(({ apunte }) => apunte.titulo)
+        .sort(),
+    ).toEqual(['Hacer la lista', 'Pedir presupuesto']);
+
+    // Con acuerdos, quitar el último punto no lo quita a él.
+    await poner(todo, cual, punto('a'));
+    await cambiarPuntos(todo.donde, cual, { antes: [punto('a')], ahora: [] });
+    expect(await todo.todos()).toHaveLength(1);
+  });
+});
+
+describe('una charla que no estaba apuntada', () => {
+  it('se guarda, se corrige y se quita; dos del mismo día son dos', async () => {
+    const todo = await conReunion();
+    const id = await guardarCharla(
+      todo.donde,
+      { dia: HOY, personas: [' Marta ', 'Marta', ''], notas: nota(' Su viaje. ') },
+      HOY,
+    );
+    await guardarCharla(todo.donde, { dia: HOY, personas: ['Rosa'], notas: nota('') }, HOY);
+    expect(await todo.todos()).toHaveLength(2);
+    expect(conSuId(await todo.todos(), id)).toMatchObject({
+      ids: [id],
+      apunteId: '',
+      dia: HOY,
+      personas: ['Marta'],
+      notas: 'Su viaje.',
+    });
+    expect(porTratarDeCadaVez(await todo.todos()).size).toBe(0);
+
+    await guardarCharla(
+      todo.donde,
+      { id, dia: '2027-01-11', personas: ['Marta'], notas: { antes: 'Su viaje.', ahora: '' } },
+      HOY,
+    );
+    expect(conSuId(await todo.todos(), id)).toMatchObject({ dia: '2027-01-11', notas: '' });
+    await quitarEncuentro(todo.donde, id);
+    expect(conSuId(await todo.todos(), id)).toBeNull();
+    expect(await todo.todos()).toHaveLength(1);
+  });
+
+  it('necesita con quién, y no puede ser de mañana', async () => {
+    const { donde: sitio, todos } = montarReuniones();
+    const charla = { dia: HOY, personas: ['Marta'], notas: nota('') };
+    for (const [cambio, clave] of [
+      [{ personas: [' '] }, 'sinPersonas'],
+      [{ personas: ['a'.repeat(121)] }, 'nombreLargo'],
+      [{ dia: '2027-01-13' }, 'charlaFutura'],
+    ] as const) {
+      await expect(guardarCharla(sitio, { ...charla, ...cambio }, HOY)).rejects.toMatchObject({
+        claveMensaje: `agenda.errores.${clave}`,
+      });
+    }
+    expect(await todos()).toEqual([]);
+  });
+});

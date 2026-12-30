@@ -56,6 +56,8 @@ export const esquemaContenidoApunte = z.object({
   acuerdoDe: z.string().max(64).catch(''),
   /** De una tarea, a quién se le encargó. Vacío si es de quien la apunta. */
   encargadaA: z.string().max(LARGO_DE_UN_NOMBRE).catch(''),
+  /** De qué serie se separó, al cambiar una vez o las que venían. Es la misma reunión. */
+  sigueA: z.string().max(64).optional().catch(undefined),
 });
 export type ContenidoApunte = z.infer<typeof esquemaContenidoApunte>;
 

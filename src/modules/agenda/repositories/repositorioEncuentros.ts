@@ -1,5 +1,5 @@
 // Dónde se guardan los encuentros.
-import { generarUuidConClave } from '@shared/services/crypto/aleatoriedad';
+import { generarUuid, generarUuidConClave } from '@shared/services/crypto/aleatoriedad';
 import {
   crearRepositorioCifrado,
   type DependenciasDeSesion,
@@ -15,6 +15,9 @@ export function crearRepositorioEncuentros(dependencias: DependenciasDeSesion) {
     tipo: TIPO_ENCUENTRO,
     esquema: esquemaContenidoEncuentro,
   });
+  const idDeLaVez = ({ apunteId, dia }: CualVez): string =>
+    generarUuidConClave(dependencias.claveHash(), `encuentro/${apunteId}/${dia}`);
+
   return {
     ...repositorio,
     /**
@@ -27,8 +30,20 @@ export function crearRepositorioEncuentros(dependencias: DependenciasDeSesion) {
      * Después no cambia, aunque la cita pase a otro día: por eso para encontrarlo se mira
      * lo que lleva dentro, y nunca se calcula.
      */
-    idDeLaVez: ({ apunteId, dia }: CualVez): string =>
-      generarUuidConClave(dependencias.claveHash(), `encuentro/${apunteId}/${dia}`),
+    idDeLaVez,
+    /**
+     * El de una vez que todavía no tiene ninguno.
+     *
+     * Si el suyo ya está puesto es de otra cosa: de lo que pasó a otro día con su cita, de lo
+     * que está en la papelera o de lo que no se puede abrir. Escribir encima lo perdería.
+     */
+    idParaCrear: async (cual: CualVez): Promise<string> => {
+      if (cual.apunteId === '') return generarUuid();
+      const suyo = idDeLaVez(cual);
+      return (await dependencias.almacen.obtener(TIPO_ENCUENTRO, suyo)) === null
+        ? suyo
+        : generarUuid();
+    },
   };
 }
 

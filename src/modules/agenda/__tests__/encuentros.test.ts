@@ -11,7 +11,14 @@ import {
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
-import { CHARLA_NUEVA, claveDeEncuentro, leerClaveDeEncuentro } from '../models/clave';
+import {
+  CHARLA_NUEVA,
+  claveDeAcuerdo,
+  claveDeEncuentro,
+  claveDeFormulario,
+  leerClaveDeEncuentro,
+  leerQueSeEscribe,
+} from '../models/clave';
 import { puntosPorTratar, type ContenidoEncuentro } from '../models/encuentro';
 import { crearRepositorioEncuentros } from '../repositories/repositorioEncuentros';
 
@@ -77,4 +84,13 @@ it('desde fuera de la agenda se nombra aparte de los apuntes', () => {
   expect(leerClaveDeEncuentro(claveDeEncuentro('abc'))).toBe('abc');
   expect(leerClaveDeEncuentro(CHARLA_NUEVA)).toBe(CLAVE_NUEVO);
   expect(leerClaveDeEncuentro(CUAL.apunteId)).toBeNull();
+});
+
+it('cada formulario suyo dice qué se escribe, y de cuál', () => {
+  const vez = claveDeFormulario({ id: CUAL.apunteId, dia: CUAL.dia });
+  expect(leerQueSeEscribe(vez)).toEqual({ que: 'notas', cual: vez });
+  expect(leerQueSeEscribe(claveDeAcuerdo(vez))).toEqual({ que: 'acuerdo', cual: vez });
+  expect(leerQueSeEscribe(claveDeAcuerdo('abc'))).toEqual({ que: 'acuerdo', cual: 'abc' });
+  expect(leerQueSeEscribe('abc')).toEqual({ que: 'charla', cual: 'abc' });
+  expect(leerQueSeEscribe(CLAVE_NUEVO)).toEqual({ que: 'charla', cual: CLAVE_NUEVO });
 });

@@ -32,6 +32,8 @@ export interface Renglon {
   readonly tramo: { readonly cual: number; readonly de: number } | null;
   /** Es de todos los días. Donde se mira más de uno no se enseña: taparía lo demás. */
   readonly deCadaDia: boolean;
+  /** De una cita, los puntos que quedan por tratar. Sin ninguno, no está. */
+  readonly porTratar?: number;
 }
 
 /** Con esto no se confunden dos en una misma lista. */

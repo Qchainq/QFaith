@@ -33,3 +33,20 @@ export const CHARLA_NUEVA = claveDeEncuentro(CLAVE_NUEVO);
 /** Cuál es, o `null` si lo que se nombra es un apunte. */
 export const leerClaveDeEncuentro = (clave: string): string | null =>
   clave.startsWith(DE_ENCUENTRO) ? clave.slice(DE_ENCUENTRO.length) : null;
+
+const DE_ACUERDO = 'acuerdo:';
+
+/** El formulario de un acuerdo de esa reunión: aparte del de lo que se habló en ella. */
+export const claveDeAcuerdo = (cual: string): string => `${DE_ACUERDO}${cual}`;
+
+/** Qué se escribe, y de cuál: una vez de una cita, un encuentro o `CLAVE_NUEVO`. */
+export interface QueSeEscribe {
+  readonly que: 'charla' | 'notas' | 'acuerdo';
+  readonly cual: string;
+}
+
+/** Lo que dice la clave de un formulario de `encounters`. */
+export function leerQueSeEscribe(clave: string): QueSeEscribe {
+  if (clave.startsWith(DE_ACUERDO)) return { que: 'acuerdo', cual: clave.slice(DE_ACUERDO.length) };
+  return { que: leerClaveDeFormulario(clave) === null ? 'charla' : 'notas', cual: clave };
+}

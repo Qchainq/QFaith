@@ -19,9 +19,12 @@ import { diaDeLaSemanaDe, moverDia } from '@shared/i18n/calendario';
 import { diaDe } from '@shared/i18n/fechas';
 import { horaDe } from '@shared/i18n/horas';
 
-import { diasDeMas, estaHecha, seRepite, serieDe, type Apunte } from '../models/apunte';
+import { acabaEl, diasDeMas, estaHecha, seRepite, serieDe, type Apunte } from '../models/apunte';
+import { claveDeFormulario } from '../models/clave';
+import type { Encuentro } from '../models/encuentro';
 import { claveDe, type Origen, type Renglon } from '../models/renglon';
 import { diasEnQueCae, diasEntre, proximaVez, serieDelCumple } from '../models/repeticion';
+import { porTratarDeCadaVez } from './encuentros';
 
 export interface LoQueHay {
   readonly apuntes: readonly Apunte[];
@@ -33,6 +36,8 @@ export interface LoQueHay {
   readonly eventos?: readonly Evento[];
   readonly personas?: readonly Pick<Persona, 'id' | 'nombre' | 'cumple'>[];
   readonly predicaciones?: readonly Predicacion[];
+  /** Lo que se quiere hablar en las citas. */
+  readonly encuentros?: readonly Encuentro[];
 }
 
 export interface Entre {
@@ -51,7 +56,11 @@ export function reunirDias(hay: LoQueHay, entre: Entre): ReadonlyMap<string, rea
     else suyos.push(renglon);
   };
 
-  for (const apunte of hay.apuntes) ponerApunte(apunte, entre, poner);
+  const porTratar = porTratarDeCadaVez(hay.encuentros ?? []);
+  for (const apunte of hay.apuntes) {
+    // Lo que tiene otra persona no es del día de quien lo encargó: está aparte, en las tareas.
+    if (apunte.encargadaA === '') ponerApunte(apunte, entre, porTratar, poner);
+  }
   for (const evento of hay.eventos ?? []) ponerEvento(evento, poner);
   for (const accion of hay.acciones ?? []) {
     if (accion.fechaLimite !== null) poner(accion.fechaLimite, deAccion(accion));
@@ -184,12 +193,26 @@ function ponerSeguidos(renglon: Renglon, mas: number, poner: Poner): void {
 const esUnaNoche = (mas: number, hora: string | null, horaFin: string | null): boolean =>
   mas === 1 && hora !== null && horaFin !== null && horaFin < hora;
 
-function ponerApunte(apunte: Apunte, { desde, hasta }: Entre, poner: Poner): void {
+function ponerApunte(
+  apunte: Apunte,
+  { desde, hasta, hoy }: Entre,
+  porTratar: ReadonlyMap<string, number>,
+  poner: Poner,
+): void {
   const mas = diasDeMas(apunte);
   const seguidos = esUnaNoche(mas, apunte.hora, apunte.horaFin) ? 0 : mas;
   // Lo que empezó antes puede seguir hoy.
   for (const dia of diasEnQueCae(serieDe(apunte), moverDia(desde, -seguidos), hasta)) {
-    ponerSeguidos(deApunte(apunte, dia), seguidos, poner);
+    // De la que ya pasó no se dice lo que faltó.
+    const quedan =
+      acabaEl({ apunte, dia }) < hoy
+        ? 0
+        : (porTratar.get(claveDeFormulario({ id: apunte.id, dia })) ?? 0);
+    ponerSeguidos(
+      { ...deApunte(apunte, dia), ...(quedan === 0 ? {} : { porTratar: quedan }) },
+      seguidos,
+      poner,
+    );
   }
 }
 

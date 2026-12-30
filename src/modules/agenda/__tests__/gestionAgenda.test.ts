@@ -66,6 +66,13 @@ describe('lo que se sobrentiende', () => {
     expect(acabaEl({ apunte, dia: '' })).toBe('');
   });
 
+  it('lo que hace otra persona no avisa aquí, y a una cita se va: no se encarga', () => {
+    const deMarta = { ...TAREA, fecha: '2026-12-30', aviso: 10, encargadaA: ' Marta ' };
+    expect(prepararApunte(deMarta)).toMatchObject({ encargadaA: 'Marta', aviso: null });
+    expect(prepararApunte({ ...deMarta, encargadaA: ' ' })).toMatchObject({ aviso: 10 });
+    expect(prepararApunte({ ...CITA, encargadaA: 'Marta' })).toMatchObject({ encargadaA: '' });
+  });
+
   it('de diez de la noche a dos de la mañana acaba al día siguiente', () => {
     expect(prepararApunte({ ...CITA, hora: '22:00', horaFin: '02:00' })).toMatchObject({
       fecha: '2026-12-30',

@@ -53,14 +53,15 @@ export function prepararApunte(
   if (lugar.length > LARGO_DEL_LUGAR) noVale('lugarLargo');
   const notas = borrador.notas.trim();
   if (notas.length > LARGO_DE_LAS_NOTAS) noVale('notasLargas');
+  // A una cita se va: no se encarga.
+  const encargadaA = clase === 'tarea' ? borrador.encargadaA.trim() : '';
   const escrito = {
     clase,
     titulo,
     lugar,
     notas,
     acuerdoDe: borrador.acuerdoDe,
-    // A una cita se va: no se encarga.
-    encargadaA: clase === 'tarea' ? borrador.encargadaA.trim() : '',
+    encargadaA,
     personas: [
       ...new Set(borrador.personas.map((persona) => persona.trim()).filter((uno) => uno !== '')),
     ],
@@ -107,7 +108,8 @@ export function prepararApunte(
     hora,
     fechaFin: diasMas === 0 ? null : moverDia(fecha, diasMas),
     horaFin,
-    aviso: borrador.aviso,
+    // Lo que hace otra persona no tiene por qué sonar en este teléfono.
+    aviso: encargadaA === '' ? borrador.aviso : null,
     repeticion,
   };
 }
@@ -155,6 +157,7 @@ export async function guardarApunte(
     ...(borrador.id === undefined ? {} : { id: borrador.id }),
     contenido: {
       ...contenido,
+      ...(antes?.sigueA === undefined ? {} : { sigueA: antes.sigueA }),
       saltadas: contenido.repeticion === null ? [] : [...(antes?.saltadas ?? [])],
       hechas: [...hechas],
     },
@@ -252,6 +255,7 @@ export async function cambiarDesde(
   const nuevo = await repositorio.guardar({
     contenido: {
       ...contenido,
+      sigueA: antes.id,
       ...suyo,
       saltadas: sigue
         ? [...(suyo?.saltadas ?? []), ...antes.saltadas.filter((uno) => uno >= dia)]
@@ -262,6 +266,22 @@ export async function cambiarDesde(
   });
   await recortar(repositorio, antes, dia, alcance);
   return nuevo;
+}
+
+/** Los acuerdos de unos encuentros pasan a serlo de otro: los dos eran de la misma vez. */
+export async function pasarAcuerdos(
+  repositorio: Pick<RepositorioAgenda, 'leer' | 'guardar'>,
+  de: readonly string[],
+  a: string,
+): Promise<void> {
+  for (const apunte of (await repositorio.leer()).apuntes) {
+    if (!de.includes(apunte.acuerdoDe)) continue;
+    await repositorio.guardar({
+      id: apunte.id,
+      contenido: { ...contenidoDe(apunte), acuerdoDe: a },
+      completadaEn: apunte.completadaEn,
+    });
+  }
 }
 
 /** Marca o desmarca una vez de una tarea. */

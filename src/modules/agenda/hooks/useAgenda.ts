@@ -11,16 +11,11 @@ import { usePredicaciones } from '@modules/predicaciones/hooks/usePredicaciones'
 import { useAcciones } from '@modules/sermones/hooks/useSermones';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { cargaFallida, type CargaFallida } from '@shared/errores/fallos';
-import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
 import type { Apunte, BorradorApunte } from '../models/apunte';
 import { leerClaveDeFormulario } from '../models/clave';
-import {
-  crearRepositorioAgenda,
-  type LecturaAgenda,
-  type RepositorioAgenda,
-} from '../repositories/repositorioAgenda';
+import type { LecturaAgenda } from '../repositories/repositorioAgenda';
 import {
   alternarHecha,
   cambiarDesde,
@@ -30,27 +25,10 @@ import {
   type Alcance,
   type CualApunte,
 } from '../use-cases/gestionAgenda';
+import { seguirALaCita, type CambioDeCita } from '../use-cases/gestionEncuentros';
 import type { LoQueHay } from '../use-cases/reunirDias';
-
-const clavesConsulta = {
-  todo: (usuarioId: string) => ['agenda', usuarioId] as const,
-  apuntes: (usuarioId: string) => ['agenda', usuarioId, 'apuntes'] as const,
-};
-
-function useRepositorioAgenda(): RepositorioAgenda {
-  const { motor, almacen, usuarioId } = useSincronizacion();
-  return useMemo(
-    () =>
-      crearRepositorioAgenda({
-        motor,
-        almacen,
-        usuarioId,
-        claveAgenda: () => claveDeDominio('agenda'),
-        claveHash: () => clavesDerivadas().claveHash,
-      }),
-    [motor, almacen, usuarioId],
-  );
-}
+import { EN_FILA, useDondeSeGuardan, useEncuentros, useRefrescarEncuentros } from './useEncuentros';
+import { clavesDeAgenda, useRepositorioAgenda } from './useRepositorioAgenda';
 
 export function useBuscarApunte(): (id: string) => Promise<Apunte | null> {
   return useRepositorioAgenda().obtener;
@@ -61,7 +39,7 @@ export function useApuntes() {
   const repositorio = useRepositorioAgenda();
   const { usuarioId } = useSincronizacion();
   const cliente = useQueryClient();
-  const queryKey = clavesConsulta.apuntes(usuarioId);
+  const queryKey = clavesDeAgenda.apuntes(usuarioId);
   return useQuery({
     queryKey,
     queryFn: () => repositorio.leer(cliente.getQueryData<LecturaAgenda>(queryKey)),
@@ -91,6 +69,8 @@ export function useAgenda(repositorioIglesia?: RepositorioIglesia): AgendaEntera
   const acciones = useAcciones().data ?? NINGUNO;
   const personas = usePersonas().data?.todos ?? NINGUNO;
   const predicaciones = usePredicaciones().data?.todos ?? NINGUNO;
+  const lecturaDeEncuentros = useEncuentros().data;
+  const encuentros = lecturaDeEncuentros?.todos ?? NINGUNO;
   const { eventos: deLaIglesia, sinCargar: sinEventos } =
     useEventosDeMisIglesias(repositorioIglesia);
 
@@ -106,10 +86,21 @@ export function useAgenda(repositorioIglesia?: RepositorioIglesia): AgendaEntera
         eventos: deLaIglesia,
         personas,
         predicaciones,
+        encuentros,
       }),
-      [suyos, habitos, cumplidos, peticiones, acciones, deLaIglesia, personas, predicaciones],
+      [
+        suyos,
+        habitos,
+        cumplidos,
+        peticiones,
+        acciones,
+        deLaIglesia,
+        personas,
+        predicaciones,
+        encuentros,
+      ],
     ),
-    ilegibles: apuntes.data?.ilegibles ?? 0,
+    ilegibles: (apuntes.data?.ilegibles ?? 0) + (lecturaDeEncuentros?.ilegibles ?? 0),
     cargando: apuntes.isPending,
     sinCargar: cargaFallida(apuntes),
     sinEventos,
@@ -119,7 +110,24 @@ export function useAgenda(repositorioIglesia?: RepositorioIglesia): AgendaEntera
 function useRefresco(): () => Promise<void> {
   const { usuarioId } = useSincronizacion();
   const cliente = useQueryClient();
-  return () => cliente.invalidateQueries({ queryKey: clavesConsulta.todo(usuarioId) });
+  return () => cliente.invalidateQueries({ queryKey: clavesDeAgenda.todo(usuarioId) });
+}
+
+/** Cambia una cita y se lleva con ella lo que se habló, o se quiere hablar, ese día. */
+function useConSusEncuentros() {
+  const repositorio = useRepositorioAgenda();
+  const donde = useDondeSeGuardan();
+  return async <A extends Apunte | null>(
+    { id, dia, alcance }: CualApunte & Pick<CambioDeCita, 'alcance'>,
+    cambiar: () => Promise<A>,
+  ): Promise<A> => {
+    const antes = await repositorio.obtener(id);
+    const ahora = await cambiar();
+    if (antes !== null && ahora !== null) {
+      await seguirALaCita(donde, { antes, dia, alcance, ahora });
+    }
+    return ahora;
+  };
 }
 
 export interface CambioDeApunte {
@@ -130,14 +138,17 @@ export interface CambioDeApunte {
 
 export function useGuardarApunte() {
   const repositorio = useRepositorioAgenda();
-  const refrescar = useRefresco();
+  const conSusEncuentros = useConSusEncuentros();
+  const refrescar = useRefrescarEncuentros();
   return useMutation({
+    scope: EN_FILA,
     mutationFn: ({ borrador, desde }: CambioDeApunte) =>
       desde === undefined
         ? guardarApunte(repositorio, borrador)
-        : cambiarDesde(repositorio, desde, borrador, desde.alcance),
-    // Se espera: al volver, lo apuntado ya está en su sitio.
-    onSuccess: refrescar,
+        : conSusEncuentros(desde, () => cambiarDesde(repositorio, desde, borrador, desde.alcance)),
+    // Se espera: al volver, lo apuntado ya está en su sitio. También si falla a medias: se
+    // enseña lo que haya quedado.
+    onSettled: refrescar,
   });
 }
 
@@ -154,11 +165,13 @@ export function useAlternarTarea() {
 
 export function usePasarA() {
   const repositorio = useRepositorioAgenda();
-  const refrescar = useRefresco();
+  const conSusEncuentros = useConSusEncuentros();
+  const refrescar = useRefrescarEncuentros();
   return useMutation({
+    scope: EN_FILA,
     mutationFn: ({ a, ...cual }: CualApunte & { readonly a: string }) =>
-      pasarA(repositorio, cual, a),
-    onSuccess: refrescar,
+      conSusEncuentros({ ...cual, alcance: 'soloEste' }, () => pasarA(repositorio, cual, a)),
+    onSettled: refrescar,
   });
 }
 
