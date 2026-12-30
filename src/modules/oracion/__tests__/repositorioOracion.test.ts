@@ -252,7 +252,8 @@ describe('los pasajes enlazados', () => {
     const { repositorio, almacen } = montar();
     const { id } = await repositorio.guardar({ ...BORRADOR, pasajes: [PASAJE] });
 
-    expect(JSON.stringify(await almacen.obtener(TIPO_PETICION, id))).not.toContain('JHN');
+    // Suelta: en un texto cifrado, tres letras seguidas salen por casualidad.
+    expect(JSON.stringify(await almacen.obtener(TIPO_PETICION, id))).not.toMatch(/\bJHN\b/);
     expect((await repositorio.obtener(id))?.pasajes).toEqual([PASAJE]);
   });
 

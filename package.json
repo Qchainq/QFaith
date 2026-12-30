@@ -63,7 +63,7 @@
     "expo-splash-screen": "~57.0.12",
     "expo-sqlite": "~57.0.6",
     "expo-status-bar": "~57.0.1",
-    "i18next": "^25.10.10",
+    "i18next": "^26.7.2",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-hook-form": "^7.83.0",
@@ -92,6 +92,12 @@
   },
   "private": true,
   "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.8"
+    },
+    "react-native-svg": {
+      "css-select": "^7.0.0"
+    },
     "jsdom": {
       "parse5": "^8.1.1"
     },

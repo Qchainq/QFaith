@@ -77,7 +77,8 @@ describe('notas', () => {
     expect(crudo).not.toContain('hermano');
     expect(crudo).not.toContain('perdón');
     expect(crudo).not.toContain('mayor');
-    expect(crudo).not.toContain('LUK');
+    // Suelta: en un texto cifrado, tres letras seguidas salen por casualidad.
+    expect(crudo).not.toMatch(/\bLUK\b/);
     // Sí ve de qué sermón es: lo necesita para poder agruparlas sin descifrar.
     expect(crudo).toContain('sermon-1');
   });

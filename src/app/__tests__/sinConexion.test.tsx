@@ -634,7 +634,7 @@ it('Inicio enseña los hábitos de hoy, y lo que se marca ahí queda marcado', a
   const primera = abrirDesdeCero();
   await enInicio();
   // Sin ninguno no hay nada que reprochar: se ofrece empezar.
-  expect(screen.getByText(es.inicio.sinHabitos.titulo)).toBeTruthy();
+  expect(await screen.findByText(es.inicio.sinHabitos.titulo)).toBeTruthy();
 
   await unHabitoNuevo('Leer un capítulo');
   await pulsar(comun.guardar);
