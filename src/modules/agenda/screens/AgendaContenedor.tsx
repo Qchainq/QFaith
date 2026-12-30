@@ -143,6 +143,7 @@ export function AgendaContenedor({
   const tituloDe = useTituloDeEncuentro();
   const hoy = elDiaDe(useAhora());
   const sitio = useRef(0);
+  const moviendo = useRef(false);
 
   const [vista, setVista] = useState<VistaDeAgenda>('dia');
   // Sin elegir ninguno es hoy, también cuando pasa la medianoche.
@@ -388,14 +389,25 @@ export function AgendaContenedor({
   }
 
   if (visto.nombre === 'apunte') {
-    const { id } = visto;
+    // Otro teléfono ha podido moverla con ella abierta.
+    const { apunteId: id, dia: suDia } = reuniones.dondeEsta({
+      apunteId: visto.id,
+      dia: visto.dia ?? '',
+    });
     const apunte = hay.apuntes.find((uno) => uno.id === id);
     if (apunte === undefined) {
       return noEsta;
     }
-    const cual = { id, dia: visto.dia ?? suVez(apunte, hoy, visto.delAviso) };
+    const cual = { id, dia: suDia === '' ? suVez(apunte, hoy, visto.delAviso) : suDia };
     const ocasion = { apunte, dia: cual.dia };
-    const moverA = (destino: string) => (): void =>
+    const moverA = async (destino: string): Promise<void> => {
+      // Dos toques mientras se guarda la moverían dos veces.
+      if (moviendo.current) return;
+      moviendo.current = true;
+      // El botón no quita el cursor de donde esté: lo que se escribía en un punto aún no está.
+      const aSalvo = await reuniones.asentar();
+      moviendo.current = false;
+      if (!aSalvo) return;
       pasar.mutate(
         { ...cual, a: destino },
         {
@@ -406,6 +418,7 @@ export function AgendaContenedor({
           },
         },
       );
+    };
     const sePuedeMover = cual.dia !== '' && cual.dia <= hoy && !estaHecha(ocasion);
     const una = loDeLaCita(apunte, cual.dia, encuentros);
     const deDonde = apunte.acuerdoDe === '' ? null : conSuId(encuentros, apunte.acuerdoDe);
@@ -449,8 +462,8 @@ export function AgendaContenedor({
           })
         }
         alMarcar={() => alternarTarea.mutate(cual)}
-        alPasarAHoy={sePuedeMover && cual.dia < hoy ? moverA(hoy) : undefined}
-        alPasarAManana={sePuedeMover ? moverA(moverDia(hoy, 1)) : undefined}
+        alPasarAHoy={sePuedeMover && cual.dia < hoy ? () => void moverA(hoy) : undefined}
+        alPasarAManana={sePuedeMover ? () => void moverA(moverDia(hoy, 1)) : undefined}
         alBorrar={(alcance) => quitar.mutate({ ...cual, alcance }, { onSuccess: cerrar })}
       />
     );

@@ -14,6 +14,7 @@ import {
   LARGO_DE_LAS_NOTAS,
   LARGO_DEL_LUGAR,
   LARGO_DEL_TITULO,
+  MUDANZAS_QUE_SE_RECUERDAN,
   seRepite,
   serieDe,
   type Apunte,
@@ -172,6 +173,32 @@ function enLaNueva(
   return [...new Set(suyos)].sort();
 }
 
+/**
+ * De dónde vienen las veces de lo nuevo, con la que ahora se mueve. Sin `id`, lo nuevo es otra
+ * cita, y de las mudanzas de antes solo le tocan las de esa vez.
+ *
+ * Cuando no queda ninguna se dice con `null`, también en la que deja de repetirse: así se sabe
+ * que lo de sus otros días no es de esta.
+ */
+function deDondeViene(
+  antes: Apunte,
+  id: string | undefined,
+  nueva: Pick<ContenidoApunte, 'fecha' | 'repeticion' | 'saltadas'>,
+  vez: VezCambiada | null,
+): Pick<ContenidoApunte, 'vieneDe'> {
+  const deAntes = (antes.vieneDe ?? []).flatMap((una) => {
+    if (una.a === vez?.dia) return [{ ...una, a: vez.elegido }];
+    const sigue = id !== undefined && una.a !== vez?.elegido && caeEn(serieDe(nueva), una.a);
+    return sigue ? [una] : [];
+  });
+  const esta = vez === null ? [] : [{ de: antes.id, dia: vez.dia, a: vez.elegido }];
+  // La que ha vuelto a su sitio ya no viene de ninguno.
+  const todas = [...deAntes, ...esta].filter(({ de, dia, a }) => de !== id || dia !== a);
+  if (todas.length > 0) return { vieneDe: todas.slice(-MUDANZAS_QUE_SE_RECUERDAN) };
+  const dejaDeRepetirse = seRepite(antes) && nueva.repeticion === null;
+  return antes.vieneDe !== undefined || dejaDeRepetirse ? { vieneDe: null } : {};
+}
+
 /** Lo cambia entero. Los días que se habían quitado, y los hechos, van con la serie. */
 async function guardarEntero(
   repositorio: RepositorioAgenda,
@@ -188,15 +215,17 @@ async function guardarEntero(
     contenido,
     ahora,
   );
+  const saltadas =
+    contenido.repeticion === null
+      ? []
+      : susDias(antes?.saltadas).filter((uno) => uno !== vez?.elegido);
   return repositorio.guardar({
     ...(id === undefined ? {} : { id }),
     contenido: {
       ...contenido,
       ...(antes?.sigueA === undefined ? {} : { sigueA: antes.sigueA }),
-      saltadas:
-        contenido.repeticion === null
-          ? []
-          : susDias(antes?.saltadas).filter((uno) => uno !== vez?.elegido),
+      ...(antes === null ? {} : deDondeViene(antes, id, { ...contenido, saltadas }, vez)),
+      saltadas,
       hechas: [...hechas],
     },
     completadaEn,
@@ -317,12 +346,15 @@ export async function cambiarDesde(
           vez,
         )
       : [];
+  // El día que se acaba de elegir es que la hay, aunque antes se hubiera quitado.
+  const quitadas = desdeElla(antes.saltadas).filter((uno) => uno !== elegido);
+  const saltadas = [...sinContar, ...quitadas];
   const nuevo = await repositorio.guardar({
     contenido: {
       ...queda,
       sigueA: antes.id,
-      // El día que se acaba de elegir es que la hay, aunque antes se hubiera quitado.
-      saltadas: [...sinContar, ...desdeElla(antes.saltadas).filter((uno) => uno !== elegido)],
+      ...deDondeViene(antes, undefined, { ...queda, saltadas }, vez),
+      saltadas,
       hechas: desdeElla(antes.hechas),
     },
     completadaEn: hecha && !sigue ? ahora : null,

@@ -46,7 +46,7 @@ import { crearRepositorioAgenda } from '../repositories/repositorioAgenda';
 import { crearRepositorioEncuentros } from '../repositories/repositorioEncuentros';
 import { AgendaContenedor } from '../screens/AgendaContenedor';
 import type { DeQue } from '../use-cases/encuentros';
-import { quitarApunte, guardarApunte } from '../use-cases/gestionAgenda';
+import { guardarApunte, pasarA, quitarApunte } from '../use-cases/gestionAgenda';
 import {
   acordar,
   cambiarPuntos,
@@ -597,6 +597,67 @@ describe('cuando la cita cambia', () => {
     expect(await screen.findByText('Falta el salón')).toBeTruthy();
     expect((await guardados()).map(({ dia }) => dia).sort()).toEqual(['2026-12-31', '2027-01-07']);
   });
+});
+
+describe('pasarla a mañana con lo suyo a medio escribir', () => {
+  const lineas = () => cajas(encuentro.punto).map(({ props }) => props.value);
+
+  it.each([
+    ['una suelta', REUNION],
+    ['la de cada martes', CADA_MARTES],
+  ])('%s: el punto que tiene el cursor va con ella', async (_, cita) => {
+    const { id } = await yaApuntado(cita);
+    await yaPuntos(await deLaCita(id, HOY), 'El presupuesto');
+    montar();
+    await pulsar('19:00, Reunión');
+    await pulsar(encuentro.anadirPunto);
+    await poner(encuentro.punto, 'Llamar al salón');
+    // Sin dejar la línea: el botón no quita el cursor. Y dos toques la mueven una vez.
+    const boton = await screen.findByRole('button', { name: detalle.aManana });
+    await act(async () => {
+      fireEvent.press(boton);
+      fireEvent.press(boton);
+    });
+    expect(await screen.findByText('Miércoles, 30 de diciembre')).toBeTruthy();
+    await waitFor(() => expect(lineas()).toEqual(['El presupuesto', 'Llamar al salón']));
+    expect(await guardados()).toMatchObject([
+      { dia: '2026-12-30', puntos: [{ texto: 'El presupuesto' }, { texto: 'Llamar al salón' }] },
+    ]);
+    expect((await laAgenda().leer()).apuntes).toHaveLength(cita === REUNION ? 1 : 2);
+  });
+
+  it('si el punto no se puede guardar no se mueve, y se dice', async () => {
+    await yaApuntado(REUNION);
+    montar();
+    await pulsar('19:00, Reunión');
+    await pulsar(encuentro.anadirPunto);
+    await poner(encuentro.punto, 'Llamar al salón');
+    const guardar = jest
+      .spyOn(sincronizacion.motor, 'registrarCambioLocal')
+      .mockRejectedValue(new Error('sin sitio'));
+    await pulsar(detalle.aManana);
+    expect(await screen.findByText(es.errores.guardar)).toBeTruthy();
+    expect(screen.getByText('Martes, 29 de diciembre')).toBeTruthy();
+    expect(lineas()).toEqual(['Llamar al salón']);
+    guardar.mockRestore();
+    await pulsar(detalle.aManana);
+    expect(await screen.findByText('Miércoles, 30 de diciembre')).toBeTruthy();
+    await waitFor(() => expect(lineas()).toEqual(['Llamar al salón']));
+  });
+});
+
+it('si otro teléfono la mueve con ella abierta, se sigue en ella con todo lo suyo', async () => {
+  const { id } = await yaApuntado(REUNION);
+  await yaPuntos(await deLaCita(id, HOY), 'El presupuesto');
+  montar();
+  await pulsar('19:00, Reunión');
+  expect(await casilla('El presupuesto', false)).toBeTruthy();
+  await pasarA(laAgenda(), { id, dia: HOY }, '2026-12-30');
+  // Al marcarlo se guarda en su día de ahora, y se vuelve a leer lo que hay.
+  await marcar('El presupuesto');
+  expect(await screen.findByText('Miércoles, 30 de diciembre')).toBeTruthy();
+  expect(await casilla('El presupuesto', true)).toBeTruthy();
+  expect(await guardados()).toMatchObject([{ dia: '2026-12-30', puntos: [{ hecho: true }] }]);
 });
 
 it('de dos teléfonos sin conexión se ve todo junto, y al escribir queda uno', async () => {

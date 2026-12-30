@@ -23,7 +23,9 @@ import type { RepositorioEncuentros } from '../repositories/repositorioEncuentro
 import {
   conLoCambiado,
   conSuId,
+  crearDondeEsta,
   deLaVez,
+  enSuSitio,
   juntarNotas,
   porTraer,
   salioDe,
@@ -60,8 +62,23 @@ function comprobar({ puntos, notas }: Pick<ContenidoEncuentro, 'puntos' | 'notas
 const buscar = (todos: readonly Encuentro[], de: DeQue): LoDeLaVez | null =>
   de.id === undefined ? deLaVez(todos, de) : conSuId(todos, de.id);
 
-const queHay = async (donde: DondeSeGuardan, de: DeQue): Promise<LoDeLaVez | null> =>
-  buscar((await donde.encuentros.leer()).todos, de);
+/**
+ * Lo que hay escrito, y en qué vez está ahora. Desde que se abrió ha podido moverse la cita, y lo
+ * que se escriba va con ella.
+ */
+async function mirar(
+  donde: DondeSeGuardan,
+  de: DeQue,
+): Promise<{ readonly de: DeQue; readonly hay: LoDeLaVez | null }> {
+  const { apuntes } = await donde.agenda.leer();
+  const dondeEsta = crearDondeEsta(apuntes);
+  const vez = dondeEsta(de);
+  const cita = vez === de ? undefined : apuntes.find(({ id }) => id === vez.apunteId);
+  const deAhora =
+    cita === undefined ? de : { ...vez, titulo: cita.titulo, personas: cita.personas };
+  const { todos } = await donde.encuentros.leer();
+  return { de: deAhora, hay: buscar(enSuSitio(todos, dondeEsta), deAhora) };
+}
 
 const contenidoDe = ({
   apunteId,
@@ -105,10 +122,10 @@ const conAcuerdos = async ({ agenda }: DondeSeGuardan, hay: LoDeLaVez): Promise<
 
 async function cambiar(
   donde: DondeSeGuardan,
-  de: DeQue,
+  nombrada: DeQue,
   cambio: (hay: LoDeLaVez | null) => Partial<Pick<ContenidoEncuentro, 'puntos' | 'notas'>>,
 ): Promise<void> {
-  const hay = await queHay(donde, de);
+  const { de, hay } = await mirar(donde, nombrada);
   const contenido: ContenidoEncuentro = {
     apunteId: de.apunteId,
     dia: de.dia,
@@ -180,7 +197,7 @@ export interface Acuerdo {
  */
 export async function acordar(
   donde: DondeSeGuardan,
-  de: DeQue | null,
+  nombrada: DeQue | null,
   { que, quien, paraCuando }: Acuerdo,
 ): Promise<Apunte> {
   const tarea: BorradorApunte = {
@@ -200,8 +217,8 @@ export async function acordar(
   };
   // Antes de nada: si no vale, no queda un encuentro sin nada escrito.
   prepararApunte(tarea);
-  if (de === null) return guardarApunte(donde.agenda, tarea);
-  const hay = await queHay(donde, de);
+  if (nombrada === null) return guardarApunte(donde.agenda, tarea);
+  const { de, hay } = await mirar(donde, nombrada);
   const acuerdoDe =
     hay?.ids[0] ??
     (await guardarEnUno(
@@ -276,7 +293,8 @@ export async function guardarCharla(
 
 /** A la papelera, todo lo de esa vez. Los acuerdos siguen: ya son tareas. */
 export async function quitarEncuentro(donde: DondeSeGuardan, id: string): Promise<void> {
-  const hay = conSuId((await donde.encuentros.leer()).todos, id);
+  const dondeEsta = crearDondeEsta((await donde.agenda.leer()).apuntes);
+  const hay = conSuId(enSuSitio((await donde.encuentros.leer()).todos, dondeEsta), id);
   for (const suyo of hay?.ids ?? []) await donde.encuentros.eliminar(suyo);
 }
 

@@ -1,6 +1,9 @@
 // Lo de una reunión, listo para su pantalla: lo que hay escrito y lo que se puede hacer con
 // ello. Lo usan la cita y la charla que nunca tuvo una.
+import { useMemo, useRef } from 'react';
+
 import type { PropsLoDeLaReunion } from '../components/LoDeLaReunion';
+import type { ListaQueSeAsienta } from '../components/PuntosPorTratar';
 import { cargaFallida, type AccionIntentada, type CargaFallida } from '@shared/errores/fallos';
 
 import { seRepite, type Apunte, type Ocasion } from '../models/apunte';
@@ -9,8 +12,11 @@ import type { Encuentro } from '../models/encuentro';
 import {
   acuerdosDe,
   claveDeLoDe,
+  crearDondeEsta,
+  enSuSitio,
   porTraer,
   vezAnterior,
+  type DondeEsta,
   type LoDeLaVez,
   type LoDeUna,
 } from '../use-cases/encuentros';
@@ -28,24 +34,32 @@ export interface DesdeLaReunion {
 }
 
 export interface Reuniones {
+  /** Cada uno con la vez en que está ahora su cita. */
   readonly encuentros: readonly Encuentro[];
+  readonly dondeEsta: DondeEsta;
   readonly cargando: boolean;
   readonly sinCargar: CargaFallida | null;
   readonly trabajando: boolean;
   /** Para `falloDeLoUltimo`: se guarda solo, y si no sale hay que decirlo igual. */
   readonly intentadas: readonly (readonly [AccionIntentada, string])[];
   readonly olvidarFallo: () => void;
+  /** Guarda el punto que se esté escribiendo. Devuelve si está a salvo. */
+  readonly asentar: () => Promise<boolean>;
   readonly lasDe: (una: LoDeUna, cita: Apunte | null, desde: DesdeLaReunion) => PropsLoDeLaReunion;
 }
 
 export function useReunion(apuntes: readonly Apunte[], hoy: string): Reuniones {
   const lectura = useEncuentros();
-  const encuentros = lectura.data?.todos ?? NINGUNO;
+  const escritos = lectura.data?.todos ?? NINGUNO;
+  const dondeEsta = useMemo(() => crearDondeEsta(apuntes), [apuntes]);
+  const encuentros = useMemo(() => enSuSitio(escritos, dondeEsta), [escritos, dondeEsta]);
   const cambiarPuntos = useCambiarPuntos();
   const traer = useTraerPuntos();
+  const refDePuntos = useRef<ListaQueSeAsienta>(null);
 
   return {
     encuentros,
+    dondeEsta,
     cargando: lectura.isPending,
     sinCargar: cargaFallida(lectura),
     trabajando: traer.isPending,
@@ -57,6 +71,7 @@ export function useReunion(apuntes: readonly Apunte[], hoy: string): Reuniones {
       cambiarPuntos.reset();
       traer.reset();
     },
+    asentar: () => refDePuntos.current?.asentar() ?? Promise.resolve(true),
     lasDe: ({ de, lo }, cita, { alEscribir, alVerVez, alAbrirAcuerdo, alMarcarAcuerdo }) => {
       const cual = claveDeLoDe(de);
       const esDeVarias = cita !== null && (seRepite(cita) || cita.sigueA !== undefined);
@@ -74,6 +89,7 @@ export function useReunion(apuntes: readonly Apunte[], hoy: string): Reuniones {
         trabajando: traer.isPending,
         ilegibles: lectura.data?.ilegibles ?? 0,
         sinCargar: cargaFallida(lectura),
+        refDePuntos,
         alGuardarPuntos: (cambio) => cambiarPuntos.mutateAsync({ de, ...cambio }),
         alTraer: () => traer.mutate({ de, puntos: quedaron }),
         ...(anterior === null ? {} : { alVerAnterior: () => alVerVez(anterior) }),

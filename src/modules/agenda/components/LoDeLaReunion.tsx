@@ -2,7 +2,7 @@
 //
 // Va debajo de cuándo y dónde, en la misma pantalla. En una cita con el dentista no hace
 // falta nada de esto: ahí es una sola línea, que lo abre quien lo quiera.
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Aviso } from '@shared/components/Aviso';
@@ -22,7 +22,11 @@ import { estaHecha, type Ocasion } from '../models/apunte';
 import { claveDeFormulario } from '../models/clave';
 import type { LoDeLaVez } from '../use-cases/encuentros';
 import { useParaElDia } from './aspecto';
-import { PuntosPorTratar, type PropsPuntosPorTratar } from './PuntosPorTratar';
+import {
+  PuntosPorTratar,
+  type ListaQueSeAsienta,
+  type PropsPuntosPorTratar,
+} from './PuntosPorTratar';
 
 export interface PropsLoDeLaReunion {
   /** De cuál es. Otra es otra lista, con lo suyo a medio escribir. */
@@ -42,6 +46,8 @@ export interface PropsLoDeLaReunion {
   readonly ilegibles?: number;
   readonly sinCargar?: CargaFallida | null;
   readonly alGuardarPuntos: PropsPuntosPorTratar['alGuardar'];
+  /** Para guardar el que se esté escribiendo antes de mover la cita. */
+  readonly refDePuntos?: Ref<ListaQueSeAsienta>;
   readonly alTraer?: () => void;
   readonly alVerAnterior?: () => void;
   readonly alEscribirNotas: () => void;
@@ -80,7 +86,12 @@ export function LoDeLaReunion(props: PropsLoDeLaReunion) {
       {sinPuntos ? null : (
         <Seccion titulo={t('agenda.encuentro.puntos')}>
           <Superficie relleno="md">
-            <PuntosPorTratar key={cual} puntos={lo?.puntos ?? []} alGuardar={alGuardarPuntos} />
+            <PuntosPorTratar
+              key={cual}
+              ref={props.refDePuntos}
+              puntos={lo?.puntos ?? []}
+              alGuardar={alGuardarPuntos}
+            />
           </Superficie>
         </Seccion>
       )}

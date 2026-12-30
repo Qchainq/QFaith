@@ -2,7 +2,7 @@
 //
 // Lo que se lleva escrito se ve aquí hasta que se guarda, y sigue a la vista si no sale. Irse
 // de la pantalla, o de la aplicación, con el cursor puesto también cuenta como dejarla.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState } from 'react-native';
 
@@ -15,7 +15,14 @@ export interface CambioDeLista {
   readonly ahora: readonly Paso[];
 }
 
+/** Lo que puede pedir quien está a punto de hacer otra cosa con la cita. */
+export interface ListaQueSeAsienta {
+  /** Guarda lo que falte. Devuelve si está todo a salvo; nunca lanza. */
+  readonly asentar: () => Promise<boolean>;
+}
+
 export interface PropsPuntosPorTratar {
+  readonly ref?: Ref<ListaQueSeAsienta> | undefined;
   /** Los que hay guardados. */
   readonly puntos: readonly Paso[];
   /** Falla si no se ha guardado. De decirlo se ocupa quien lo pone. */
@@ -25,13 +32,14 @@ export interface PropsPuntosPorTratar {
 const iguales = (unos: readonly Paso[], otros: readonly Paso[]): boolean =>
   JSON.stringify(unos) === JSON.stringify(otros);
 
-export function PuntosPorTratar({ puntos, alGuardar }: PropsPuntosPorTratar) {
+export function PuntosPorTratar({ ref, puntos, alGuardar }: PropsPuntosPorTratar) {
   const { t } = useTranslation();
   /** Lo que se está tocando. Sin nada, se ve lo guardado. */
   const [visto, setVisto] = useState<CambioDeLista | null>(null);
   const enCurso = useRef<CambioDeLista | null>(null);
   const guardando = useRef(false);
   const otraVez = useRef(false);
+  const salida = useRef<Promise<boolean>>(Promise.resolve(true));
 
   const poner = (cambio: CambioDeLista | null): void => {
     enCurso.current = cambio;
@@ -40,19 +48,20 @@ export function PuntosPorTratar({ puntos, alGuardar }: PropsPuntosPorTratar) {
 
   // De uno en uno. Marcar y desmarcar deprisa son dos cambios: el segundo no puede partir de
   // lo de antes del primero, o parecería que no ha cambiado nada.
-  const guardar = async (): Promise<void> => {
-    if (guardando.current) {
-      otraVez.current = true;
-      return;
-    }
-    if (enCurso.current === null) return;
+  const guardar = (): Promise<boolean> => {
+    if (guardando.current) otraVez.current = true;
+    else salida.current = guardarYa();
+    return salida.current;
+  };
+  const guardarYa = async (): Promise<boolean> => {
+    if (enCurso.current === null) return true;
     const { antes, ahora } = enCurso.current;
     const limpios = sinVacios(ahora);
     // La línea recién abierta todavía no dice nada, y no se puede cerrar bajo el cursor.
     const conHueco = limpios.length !== ahora.length;
     if (iguales(antes, limpios)) {
       if (!conHueco) poner(null);
-      return;
+      return true;
     }
     guardando.current = true;
     const bien = await alGuardar({ antes, ahora: limpios }).then(
@@ -69,10 +78,9 @@ export function PuntosPorTratar({ puntos, alGuardar }: PropsPuntosPorTratar) {
           : { antes: limpios, ahora: sigue.ahora },
       );
     }
-    if (otraVez.current) {
-      otraVez.current = false;
-      await guardar();
-    }
+    if (!otraVez.current) return bien;
+    otraVez.current = false;
+    return guardarYa();
   };
 
   const alIrse = useRef(guardar);
@@ -88,6 +96,8 @@ export function PuntosPorTratar({ puntos, alGuardar }: PropsPuntosPorTratar) {
       void alIrse.current();
     };
   }, []);
+
+  useImperativeHandle(ref, () => ({ asentar: () => alIrse.current() }), []);
 
   return (
     <ListaPorMarcar

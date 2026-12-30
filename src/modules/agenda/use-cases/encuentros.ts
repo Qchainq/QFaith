@@ -23,8 +23,9 @@ export interface LoDeLaVez extends ContenidoEncuentro {
   readonly ids: readonly [string, ...string[]];
 }
 
+type ConEdad = Pick<Encuentro, 'id' | 'creadoEn'>;
 /** El que se escribió antes, primero: así todos los teléfonos se quedan con el mismo. */
-const porAntiguedad = (uno: Encuentro, otro: Encuentro): number =>
+const porAntiguedad = (uno: ConEdad, otro: ConEdad): number =>
   uno.creadoEn.localeCompare(otro.creadoEn) || uno.id.localeCompare(otro.id);
 
 /** Cada punto una vez. Si en alguno ya se trató, se trató. */
@@ -135,6 +136,44 @@ export const loDeSiMismo = (lo: LoDeLaVez): LoDeUna => ({
 export const claveDeLoDe = ({ id, apunteId, dia }: DeQue): string =>
   id ?? claveDeFormulario({ id: apunteId, dia });
 
+/** ¿Sigue la cita teniendo esa vez? Se pudo borrar, saltar o pasar a otro día. */
+export const tieneEsaVez = (apunte: Apunte, dia: string): boolean =>
+  seRepite(apunte) ? caeEn(serieDe(apunte), dia) : apunte.fecha === dia;
+
+/** Dónde está ahora la vez que se nombra. Si no se ha movido, es ella misma. */
+export type DondeEsta = <C extends CualVez>(cual: C) => C;
+
+/**
+ * Lee de las citas a dónde fue cada vez que se movió.
+ *
+ * Solo la que ya no está donde estaba: si aquel día vuelve a haberla, lo de ese día es suyo. Y
+ * si dos teléfonos la movieron a la vez, va con la que se apuntó antes, la misma en los dos.
+ */
+export function crearDondeEsta(apuntes: readonly Apunte[]): DondeEsta {
+  const porId = new Map(apuntes.map((apunte) => [apunte.id, apunte]));
+  const fueA = new Map<string, CualVez>();
+  const movidas = apuntes.filter(({ vieneDe }) => (vieneDe ?? []).length > 0).sort(porAntiguedad);
+  for (const apunte of movidas) {
+    for (const { de, dia, a } of apunte.vieneDe ?? []) {
+      const clave = claveDeFormulario({ id: de, dia });
+      const era = porId.get(de);
+      const sigueAlli = era !== undefined && tieneEsaVez(era, dia);
+      if (fueA.has(clave) || sigueAlli || !tieneEsaVez(apunte, a)) continue;
+      fueA.set(clave, { apunteId: apunte.id, dia: a });
+    }
+  }
+  return (cual) => {
+    const vez = fueA.get(claveDeFormulario({ id: cual.apunteId, dia: cual.dia }));
+    return vez === undefined ? cual : { ...cual, ...vez };
+  };
+}
+
+/** Lo escrito, cada cosa con la vez en que está ahora su cita. */
+export const enSuSitio = (
+  encuentros: readonly Encuentro[],
+  dondeEsta: DondeEsta,
+): readonly Encuentro[] => encuentros.map(dondeEsta);
+
 /** Al revés: de qué habla esa clave, si queda la cita o queda algo escrito. */
 export function buscarLoDe(
   clave: string,
@@ -146,18 +185,21 @@ export function buscarLoDe(
     readonly apuntes: readonly Apunte[];
   },
 ): LoDeUna | null {
+  const dondeEsta = crearDondeEsta(apuntes);
+  const todos = enSuSitio(encuentros, dondeEsta);
   const vez = leerClaveDeFormulario(clave);
   if (vez === null) {
-    const lo = conSuId(encuentros, clave);
+    const lo = conSuId(todos, clave);
     return lo === null ? null : loDeSiMismo(lo);
   }
-  const apunte = apuntes.find(({ id }) => id === vez.id);
+  const cual = dondeEsta({ apunteId: vez.id, dia: vez.dia });
+  const apunte = apuntes.find(({ id }) => id === cual.apunteId);
   if (apunte !== undefined) {
-    // La que no se repite es la misma aunque haya pasado a otro día.
-    const dia = seRepite(apunte) ? vez.dia : (apunte.fecha ?? vez.dia);
-    return loDeLaCita(apunte, dia, encuentros);
+    // Las que se movieron antes de que se anotara: la que no se repite es la misma.
+    const sinAnotar = !seRepite(apunte) && apunte.vieneDe === undefined;
+    return loDeLaCita(apunte, (sinAnotar ? apunte.fecha : null) ?? cual.dia, todos);
   }
-  const lo = deLaVez(encuentros, { apunteId: vez.id, dia: vez.dia });
+  const lo = deLaVez(todos, cual);
   return lo === null ? null : loDeSiMismo(lo);
 }
 
@@ -176,10 +218,6 @@ export function porTratarDeCadaVez(encuentros: readonly Encuentro[]): ReadonlyMa
     ]),
   );
 }
-
-/** ¿Sigue la cita teniendo esa vez? Se pudo borrar, saltar o pasar a otro día. */
-export const tieneEsaVez = (apunte: Apunte, dia: string): boolean =>
-  seRepite(apunte) ? caeEn(serieDe(apunte), dia) : apunte.fecha === dia;
 
 /**
  * De qué serie salió primero cada una.

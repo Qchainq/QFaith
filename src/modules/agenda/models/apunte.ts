@@ -29,6 +29,15 @@ export const LARGO_DE_LAS_NOTAS = 10_000;
 export const LARGO_DE_UN_NOMBRE = 120;
 
 /**
+ * Cuántas mudanzas se recuerdan. Lo que se escribió sin saber de ellas llega con la siguiente
+ * sincronización: las viejas ya no le sirven a nadie.
+ */
+export const MUDANZAS_QUE_SE_RECUERDAN = 20;
+
+/** En qué cita y en qué día estaba una de sus veces, y en qué día está ahora. */
+const esquemaMudanza = z.object({ de: z.string().max(64), dia: esquemaDia, a: esquemaDia });
+
+/**
  * Lo que viaja cifrado.
  *
  * `catch` en lo que no es imprescindible: si algo no se entiende, se pierde eso y no la
@@ -59,6 +68,11 @@ export const esquemaContenidoApunte = z.object({
   encargadaA: z.string().max(LARGO_DE_UN_NOMBRE).catch(''),
   /** De qué serie se separó, al cambiar una vez o las que venían. Es la misma reunión. */
   sigueA: z.string().max(64).optional().catch(undefined),
+  /**
+   * De dónde vienen las veces que se han movido. Otro teléfono que aún no lo sabe, o algo que
+   * se dejó a medias, las sigue nombrando por donde estaban.
+   */
+  vieneDe: z.array(esquemaMudanza).nullable().optional().catch(undefined),
 });
 export type ContenidoApunte = z.infer<typeof esquemaContenidoApunte>;
 

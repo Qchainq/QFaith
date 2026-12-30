@@ -24,7 +24,7 @@ import { claveDeFormulario } from '../models/clave';
 import type { Encuentro } from '../models/encuentro';
 import { claveDe, type Origen, type Renglon } from '../models/renglon';
 import { diasEnQueCae, diasEntre, proximaVez, serieDelCumple } from '../models/repeticion';
-import { porTratarDeCadaVez } from './encuentros';
+import { crearDondeEsta, enSuSitio, porTratarDeCadaVez } from './encuentros';
 
 export interface LoQueHay {
   readonly apuntes: readonly Apunte[];
@@ -56,7 +56,9 @@ export function reunirDias(hay: LoQueHay, entre: Entre): ReadonlyMap<string, rea
     else suyos.push(renglon);
   };
 
-  const porTratar = porTratarDeCadaVez(hay.encuentros ?? []);
+  const porTratar = porTratarDeCadaVez(
+    enSuSitio(hay.encuentros ?? [], crearDondeEsta(hay.apuntes)),
+  );
   for (const apunte of hay.apuntes) {
     // Lo que tiene otra persona no es del día de quien lo encargó: está aparte, en las tareas.
     if (apunte.encargadaA === '') ponerApunte(apunte, entre, porTratar, poner);
