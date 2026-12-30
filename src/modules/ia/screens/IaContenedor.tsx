@@ -74,6 +74,16 @@ function Conversar({
   const enviar = useEnviarMensaje({ servicioCon: useServicioIa(proveedor), conversacionId });
   const borrar = useBorrarMemoria();
 
+  // Por qué se quedó sin respuesta lo último, si se acaba de intentar. Al volver a una
+  // conversación ya no se sabe, y basta con decir que lo está.
+  const intentado = enviar.data;
+  const sinRespuesta =
+    intentado?.sinRespuesta ??
+    (enviar.isIdle ||
+    (enviar.isSuccess && intentado?.respuesta === null && intentado.sinGuardar === null)
+      ? 'pendiente'
+      : null);
+
   return (
     <PantallaIa
       mensajes={mensajes.data ?? []}
@@ -93,7 +103,8 @@ function Conversar({
       falloAlCargar={mensajes.isError || conversaciones.isError}
       falloAlEnviar={enviar.isError}
       falloAlBorrar={borrar.isError}
-      sinGuardar={enviar.data?.sinGuardar ?? null}
+      sinGuardar={intentado?.sinGuardar ?? null}
+      sinRespuesta={sinRespuesta}
       borrando={borrar.isPending}
       confirmandoBorrado={confirmandoBorrado}
       alEscribir={(escrito) => formulario.cambiar({ texto: escrito })}
@@ -116,6 +127,7 @@ function Conversar({
         void mensajes.refetch();
         void conversaciones.refetch();
       }}
+      alReintentarRespuesta={() => enviar.mutate({ texto: null, autorizado })}
       alAutorizar={() => {
         setAutorizado(true);
         enviar.mutate({ texto: null, autorizado: true });

@@ -333,6 +333,88 @@ describe('Modo Crisis', () => {
   });
 });
 
+describe('después de una crisis', () => {
+  it('nada de lo que se escribió sale con la pregunta siguiente', async () => {
+    montar();
+    await autorizar();
+    await escribir('ya no quiero seguir viviendo');
+    await screen.findByText(/servicio de emergencias/);
+    await escribir('¿Qué dice la Biblia sobre el descanso?');
+
+    expect(await screen.findByText('El Salmo 23 habla de eso.')).toBeTruthy();
+    expect(recibido).toHaveLength(1);
+    expect(JSON.stringify(recibido)).not.toMatch(/seguir viviendo|emergencias de tu país/);
+  });
+
+  it('ni al dar el permiso más tarde', async () => {
+    montar();
+    await escribir('ya no quiero seguir viviendo');
+    await screen.findByText(/servicio de emergencias/);
+    await escribir('¿Qué dice la Biblia sobre el descanso?');
+    await screen.findByText(ia.primeraVez.envio.titulo);
+    await autorizar();
+
+    expect(await screen.findByText('El Salmo 23 habla de eso.')).toBeTruthy();
+    expect(JSON.stringify(recibido)).not.toContain('seguir viviendo');
+  });
+
+  it('al servidor no le llega ni que la hubo', async () => {
+    montar();
+    await escribir('ya no quiero seguir viviendo');
+    await screen.findByText(/servicio de emergencias/);
+    await sincronizacion.motor.sincronizar();
+
+    expect(JSON.stringify(servidor.filas())).toContain('ai_messages');
+    expect(JSON.stringify(servidor.filas())).not.toContain('crisis');
+  });
+});
+
+describe('preguntar por un tema difícil', () => {
+  it('se contesta, con alguien con quien hablar a mano', async () => {
+    montar(proveedorFalso('La Biblia cuenta varios casos, y no los usa para condenar.'));
+    await autorizar();
+    await escribir('¿Qué dice la Biblia del suicidio?');
+
+    expect(await screen.findByText(/La Biblia cuenta varios casos/)).toBeTruthy();
+    expect(screen.getByText(ia.ayudaAlLado)).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: es.ayuda.ahora.escribir })).toHaveLength(1);
+    expect(screen.queryByText(/servicio de emergencias/)).toBeNull();
+  });
+
+  it('la ayuda está aunque no haya permiso ni respuesta', async () => {
+    montar();
+    await escribir('¿Qué dice la Biblia del suicidio?');
+
+    expect(await screen.findByText(ia.ayudaAlLado)).toBeTruthy();
+    expect(recibido).toHaveLength(0);
+  });
+});
+
+describe('una respuesta que no cupo entera', () => {
+  it('se dice, y se puede pedir que siga', async () => {
+    montar({
+      responder: async (peticion) => {
+        recibido.push(peticion);
+        return recibido.length === 1
+          ? { texto: 'Primera parte', cortada: true }
+          : { texto: 'Y el final.' };
+      },
+    });
+    await autorizar();
+    await escribir('Prepárame un devocional largo.');
+    expect(await screen.findByText(ia.cortada)).toBeTruthy();
+
+    const { etiqueta, texto } = ia.sugerencias.seguir.continuar;
+    await pulsar(etiqueta);
+    expect(campo().props.value).toBe(texto);
+    await pulsar(ia.enviar);
+    expect(await screen.findByText('Y el final.')).toBeTruthy();
+    // El aviso es de la pantalla: el modelo recibe solo lo que escribió.
+    expect(JSON.stringify(recibido)).not.toContain(ia.cortada);
+    await waitFor(() => expect(boton(etiqueta)).toBeNull());
+  });
+});
+
 describe('lo que ve el servidor', () => {
   it('nada de la conversación viaja legible', async () => {
     montar();
@@ -492,6 +574,38 @@ describe('cuando algo falla, se dice', () => {
     expect(await screen.findByText(/no es por lo que has escrito/)).toBeTruthy();
     expect(screen.queryByText(/Necesito conexión/)).toBeNull();
     expect(screen.queryByText(/Prefiero no responder/)).toBeNull();
+  });
+
+  it('una pregunta sin respuesta se puede reintentar, ahora o al volver', async () => {
+    let falla = true;
+    const proveedor: ProveedorIa = {
+      responder: async (peticion) => {
+        recibido.push(peticion);
+        if (falla) throw new Error('sin red');
+        return { texto: 'El Salmo 23 habla de eso.' };
+      },
+    };
+    const primera = montar(proveedor);
+    await autorizar();
+    await escribir('Hablemos del descanso.');
+    expect(await screen.findByText(ia.sinConexion)).toBeTruthy();
+    // No es un mensaje: no se queda en la conversación.
+    expect(await sincronizacion.almacen.listar('ai_messages')).toHaveLength(1);
+    await pulsar(es.comun.reintentar);
+    expect(await screen.findByText(ia.sinConexion)).toBeTruthy();
+    primera.unmount();
+
+    montar(proveedor);
+    await autorizar();
+    fireEvent.press(await screen.findByRole('button', { name: 'Hablemos del descanso.' }));
+    expect(await screen.findByText(ia.sinContestar)).toBeTruthy();
+    falla = false;
+    await pulsar(es.comun.reintentar);
+
+    expect(await screen.findByText('El Salmo 23 habla de eso.')).toBeTruthy();
+    expect(boton(es.comun.reintentar)).toBeNull();
+    expect(screen.getAllByText('Hablemos del descanso.')).toHaveLength(1);
+    expect(JSON.stringify(recibido.at(-1))).not.toContain(ia.sinConexion);
   });
 
   it('si no se abren las conversaciones se dice, y se puede escribir y reintentar', async () => {

@@ -44,6 +44,16 @@ import { PROMPT_SISTEMA } from '../_shared/prompt.ts';
 const MAXIMO_MENSAJES = 40;
 const MAXIMO_CARACTERES = 8000;
 
+/**
+ * Lo más larga que puede ser una respuesta, para el proveedor.
+ *
+ * Cabe un devocional de diez minutos con su pasaje. Más largo, ni daría tiempo en lo que
+ * espera la aplicación (`proveedorEdge`) ni se podría reenviar como contexto de lo
+ * siguiente: por encima de `MAXIMO_CARACTERES` se rechaza. Lo que no quepa se dice, y se
+ * puede pedir que siga.
+ */
+const MAXIMO_DE_RESPUESTA = 2048;
+
 interface MensajeEntrante {
   readonly rol: 'usuario' | 'asistente';
   readonly texto: string;
@@ -126,7 +136,7 @@ Deno.serve(async (peticion: Request) => {
         model: modelo,
         // El prompt del servidor. El de la petición ni se lee.
         system: PROMPT_SISTEMA,
-        max_tokens: 1024,
+        max_tokens: MAXIMO_DE_RESPUESTA,
         messages: cuerpo.mensajes.map((mensaje) => ({
           role: mensaje.rol === 'usuario' ? 'user' : 'assistant',
           content: mensaje.texto,
@@ -151,8 +161,13 @@ Deno.serve(async (peticion: Request) => {
 
   // Solo el texto. Nada de identificadores del proveedor que puedan atarse a
   // la persona: `provider_reference_hash` nunca se deriva del usuario.
-  return respuesta({ texto }, 200);
+  return respuesta({ texto, ...(seCorto(datos) ? { cortada: true } : {}) }, 200);
 });
+
+/** Si se acabó el sitio antes que la respuesta. Sin decirlo, acababa a media frase. */
+function seCorto(datos: unknown): boolean {
+  return (datos as { stop_reason?: unknown } | null)?.stop_reason === 'max_tokens';
+}
 
 /** Saca el texto de la respuesta sin dar por hecho la forma exacta. */
 function extraerTexto(datos: unknown): string | null {

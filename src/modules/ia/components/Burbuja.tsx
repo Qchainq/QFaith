@@ -90,6 +90,17 @@ export function Burbuja({ propia, texto, esCrisis, nota, alLeer }: PropsBurbuja)
   );
 }
 
+/** Debajo de algo que se contesta y que puede tocar de cerca a quien pregunta. */
+export function AyudaAlLado() {
+  const { t } = useTranslation();
+  return (
+    <Globo propia={false}>
+      <Texto>{t('ia.ayudaAlLado')}</Texto>
+      <EscribirAAlguien estrecho />
+    </Globo>
+  );
+}
+
 /** Mientras llega la respuesta, en el sitio en que va a salir. */
 export function Pensando() {
   const { t } = useTranslation();

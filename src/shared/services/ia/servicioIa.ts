@@ -61,6 +61,7 @@ export function crearServicioIa(opciones: OpcionesServicioIa) {
       opciones.textos.crisis,
       opciones.textos.sinConexion,
       opciones.textos.sinServicio,
+      opciones.textos.topeDiario,
     ];
     let enCrisis = false;
     return mensajes

@@ -953,7 +953,10 @@
       "borrado": "We couldn’t delete everything. Please try again.",
       "largo": "This is too long to send at once. You can send it in parts."
     },
+    "sinContestar": "This question didn’t get a reply.",
+    "cortada": "The reply was long and stopped here. You can ask it to go on.",
     "avisoCrisis": "This needs a person, not an app.",
+    "ayudaAlLado": "If this is close to home, for you or someone you love, talk to a person today.",
     "confirmarBorrado": "Delete all conversations? They will spend 30 days in the trash, in case you change your mind, and then disappear.",
     "tu": "You",
     "asistente": "Companion",
@@ -999,6 +1002,10 @@
         }
       },
       "seguir": {
+        "continuar": {
+          "etiqueta": "Go on",
+          "texto": "Go on from where you left off."
+        },
         "sencillo": {
           "etiqueta": "Simpler",
           "texto": "Explain it to me in simpler words."

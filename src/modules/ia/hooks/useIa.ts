@@ -22,6 +22,7 @@ import {
   enviarMensaje,
   listarConversaciones,
   listarMensajes,
+  SIN_CONTESTAR,
   type ResultadoEnvio,
 } from '../use-cases/conversar';
 
@@ -107,7 +108,7 @@ function useRefrescoDeIa() {
 }
 
 export interface Envio {
-  /** `null` para que se conteste a lo que ya se había preguntado. */
+  /** `null` para que se conteste a lo que se quedó sin respuesta. */
   readonly texto: string | null;
   readonly autorizado: boolean;
   /** La pregunta ya está a salvo; todavía se espera la respuesta. */
@@ -122,16 +123,11 @@ export function useEnviarMensaje(parametros: {
   const refrescar = useRefrescoDeIa();
   const cliente = useQueryClient();
   const { usuarioId } = useSincronizacion();
-  const { t } = useTranslation();
   const { servicioCon, conversacionId } = parametros;
 
   return useMutation({
     mutationFn: async ({ texto, autorizado, alGuardarla }: Envio): Promise<ResultadoEnvio> => {
-      const comun = {
-        repositorio,
-        servicio: servicioCon(autorizado),
-        textoRespaldo: t('ia.sinServicio'),
-      };
+      const comun = { repositorio, servicio: servicioCon(autorizado) };
       if (texto !== null) {
         return enviarMensaje({
           ...comun,
@@ -149,7 +145,7 @@ export function useEnviarMensaje(parametros: {
       }
       const contestado =
         conversacionId === null
-          ? { respuesta: null, sinGuardar: null }
+          ? SIN_CONTESTAR
           : await contestarLoPendiente({ ...comun, conversacionId });
       return { conversacionId, pregunta: null, ...contestado };
     },

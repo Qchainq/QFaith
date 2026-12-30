@@ -953,7 +953,10 @@
       "borrado": "No pudimos borrarlo todo. Inténtalo de nuevo.",
       "largo": "Es muy largo para enviarlo de una vez. Puedes mandarlo en partes."
     },
+    "sinContestar": "Esta pregunta se quedó sin respuesta.",
+    "cortada": "La respuesta era larga y se quedó aquí. Puedes pedir que siga.",
     "avisoCrisis": "Esto necesita a una persona, no a una aplicación.",
+    "ayudaAlLado": "Si esto te toca de cerca, a ti o a alguien que quieres, habla hoy con una persona.",
     "confirmarBorrado": "¿Borrar todas las conversaciones? Pasarán 30 días en la papelera, por si cambias de idea, y después desaparecerán.",
     "tu": "Tú",
     "asistente": "Acompañante",
@@ -999,6 +1002,10 @@
         }
       },
       "seguir": {
+        "continuar": {
+          "etiqueta": "Que siga",
+          "texto": "Sigue por donde lo dejaste."
+        },
         "sencillo": {
           "etiqueta": "Más sencillo",
           "texto": "Explícamelo con palabras más sencillas."

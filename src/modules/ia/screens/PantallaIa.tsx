@@ -8,7 +8,7 @@
 //      contesta desde el propio teléfono, y eso no puede esperar a un «Permitir».
 //   3. **Borrar la memoria está aquí**, no enterrado en ajustes (Documento 6: la opción
 //      debe ser visible y funcionar de verdad).
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -25,21 +25,24 @@ import { TarjetaPulsable } from '@shared/components/TarjetaPulsable';
 import { Texto } from '@shared/components/Texto';
 import { diaDe, fechaBreve } from '@shared/i18n/fechas';
 import type { Referencia } from '@shared/services/contenido/referencia';
-import type { RespuestaAsistente } from '@shared/services/ia/tipos';
+import type { RespuestaAsistente, SinRespuesta } from '@shared/services/ia/tipos';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import { AntesDeEmpezar } from '../components/AntesDeEmpezar';
-import { Burbuja, Pensando } from '../components/Burbuja';
+import { AyudaAlLado, Burbuja, Pensando } from '../components/Burbuja';
 import { CampoDeMensaje } from '../components/CampoDeMensaje';
 import type { Conversacion, Mensaje } from '../models/conversacion';
+import { conAyudaAlLado } from '../use-cases/ayudaAlLado';
 
 const SIN_GUARDAR = 'sin-guardar';
 
 /** Por dónde empezar, y por dónde seguir. */
 const PARA_EMPEZAR = ['pasaje', 'devocional', 'contexto'] as const;
 const PARA_SEGUIR = ['sencillo', 'otrosPasajes', 'pregunta'] as const;
+/** Lo primero que se quiere de una respuesta a medias es el resto. */
+const PARA_ACABAR = ['continuar', ...PARA_SEGUIR] as const;
 
-type Dicho = Pick<Mensaje, 'id' | 'rol' | 'texto' | 'categoriaSeguridad'>;
+type Dicho = Pick<Mensaje, 'id' | 'rol' | 'texto' | 'categoriaSeguridad' | 'cortada'>;
 
 export interface PropsPantallaIa {
   readonly mensajes: readonly Mensaje[];
@@ -62,9 +65,12 @@ export interface PropsPantallaIa {
   readonly falloAlBorrar?: boolean;
   /** Una respuesta que llegó y no se pudo guardar. */
   readonly sinGuardar?: RespuestaAsistente | null;
+  /** Lo último que se preguntó se quedó sin respuesta, y por qué si se sabe. */
+  readonly sinRespuesta?: SinRespuesta | 'pendiente' | null;
   readonly alEscribir: (texto: string) => void;
   readonly alEnviar: () => void;
   readonly alReintentarCarga?: () => void;
+  readonly alReintentarRespuesta: () => void;
   readonly alAutorizar: () => void;
   readonly alSeguirSinPermiso: () => void;
   readonly alAbrirConversacion: (id: string | null) => void;
@@ -91,9 +97,11 @@ export function PantallaIa({
   falloAlEnviar = false,
   falloAlBorrar = false,
   sinGuardar = null,
+  sinRespuesta = null,
   alEscribir,
   alEnviar,
   alReintentarCarga,
+  alReintentarRespuesta,
   alAutorizar,
   alSeguirSinPermiso,
   alAbrirConversacion,
@@ -104,6 +112,23 @@ export function PantallaIa({
 }: PropsPantallaIa) {
   const { t, i18n } = useTranslation();
   const { espaciado } = useTema();
+  // Lo que no se pudo guardar se ve en su sitio, como una más.
+  const dichos = useMemo<readonly Dicho[]>(
+    () =>
+      sinGuardar === null
+        ? mensajes
+        : [
+            ...mensajes,
+            {
+              ...sinGuardar,
+              id: SIN_GUARDAR,
+              rol: 'asistente',
+              cortada: sinGuardar.cortada === true,
+            },
+          ],
+    [mensajes, sinGuardar],
+  );
+  const conAyuda = useMemo(() => conAyudaAlLado(dichos), [dichos]);
 
   if (cargando) {
     return (
@@ -111,11 +136,6 @@ export function PantallaIa({
     );
   }
 
-  // Lo que no se pudo guardar se ve en su sitio, como una más.
-  const dichos: readonly Dicho[] =
-    sinGuardar === null
-      ? mensajes
-      : [...mensajes, { ...sinGuardar, id: SIN_GUARDAR, rol: 'asistente' }];
   const ultimo = dichos.at(-1);
   const pideAyuda = ultimo?.categoriaSeguridad === 'crisis';
   const abierta = conversacionId !== null || dichos.length > 0;
@@ -153,6 +173,23 @@ export function PantallaIa({
       </Aviso>
     );
 
+  // La pregunta está guardada: no hay que volver a escribirla.
+  const reintento =
+    !autorizado || pideAyuda || sinRespuesta === null || ultimo?.rol !== 'usuario' ? null : (
+      <Aviso texto={t(sinRespuesta === 'pendiente' ? 'ia.sinContestar' : `ia.${sinRespuesta}`)}>
+        {/* Hoy ya no va a contestar: no se ofrece probar. */}
+        {sinRespuesta === 'topeDiario' ? null : (
+          <Boton
+            compacto
+            etiqueta={t('comun.reintentar')}
+            onPress={alReintentarRespuesta}
+            estilo={{ marginTop: espaciado.sm, alignSelf: 'flex-start' }}
+          />
+        )}
+      </Aviso>
+    );
+  const alFinal = pensando ? <Pensando /> : (reintento ?? permiso);
+
   const sinCargar = (
     // Sin poder abrirlas se puede seguir escribiendo: por eso el aviso va aquí y no en
     // lugar de la pantalla.
@@ -166,9 +203,11 @@ export function PantallaIa({
   const sugerencias =
     !autorizado || pensando || pideAyuda || borrador !== '' || ultimo?.rol === 'usuario'
       ? []
-      : (abierta ? PARA_SEGUIR : PARA_EMPEZAR).map(
-          (cual) => `ia.sugerencias.${abierta ? 'seguir' : 'empezar'}.${cual}` as const,
-        );
+      : abierta
+        ? (ultimo?.cortada === true ? PARA_ACABAR : PARA_SEGUIR).map(
+            (cual) => `ia.sugerencias.seguir.${cual}` as const,
+          )
+        : PARA_EMPEZAR.map((cual) => `ia.sugerencias.empezar.${cual}` as const);
 
   return (
     <PantallaBase
@@ -250,18 +289,23 @@ export function PantallaIa({
           keyExtractor={(mensaje) => mensaje.id}
           ListEmptyComponent={falloAlCargar ? sinCargar : null}
           ListFooterComponent={
-            pensando || permiso !== null ? (
-              <View style={{ marginTop: espaciado.md }}>{pensando ? <Pensando /> : permiso}</View>
-            ) : null
+            alFinal === null ? null : <View style={{ marginTop: espaciado.md }}>{alFinal}</View>
           }
           renderItem={({ item }) => (
-            <Burbuja
-              propia={item.rol === 'usuario'}
-              texto={item.texto}
-              esCrisis={item.categoriaSeguridad === 'crisis'}
-              alLeer={alLeer}
-              {...(item.id === SIN_GUARDAR ? { nota: t('ia.errores.respuestaSinGuardar') } : {})}
-            />
+            <View style={{ gap: espaciado.md }}>
+              <Burbuja
+                propia={item.rol === 'usuario'}
+                texto={item.texto}
+                esCrisis={item.categoriaSeguridad === 'crisis'}
+                alLeer={alLeer}
+                {...(item.id === SIN_GUARDAR
+                  ? { nota: t('ia.errores.respuestaSinGuardar') }
+                  : item.cortada
+                    ? { nota: t('ia.cortada') }
+                    : {})}
+              />
+              {conAyuda.has(item.id) ? <AyudaAlLado /> : null}
+            </View>
           )}
         />
       ) : (

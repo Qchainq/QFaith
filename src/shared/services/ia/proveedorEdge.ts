@@ -52,8 +52,9 @@ export interface OpcionesProveedorEdge {
   /**
    * Corte de espera.
    *
-   * Un modelo que tarda un minuto deja a alguien mirando «Pensando…» sin
-   * saber si va a pasar algo. Es mejor decir que no hubo respuesta.
+   * Quien mira «Pensando…» sin saber si va a pasar algo merece que se le diga que no
+   * hubo respuesta. Pero tiene que caber una respuesta larga entera: cortar antes tira
+   * algo que ya estaba escrito, y con el límite de la función una llega a los 45 segundos.
    */
   readonly tiempoLimiteMs?: number;
 }
@@ -62,6 +63,7 @@ interface CuerpoRespuesta {
   readonly error?: unknown;
   readonly texto?: unknown;
   readonly referencia?: unknown;
+  readonly cortada?: unknown;
 }
 
 /**
@@ -90,7 +92,7 @@ export function crearProveedorEdge(opciones: OpcionesProveedorEdge): ProveedorIa
   const transporte = opciones.transporte ?? fetch;
   const url = opciones.url ?? configuracion.supabase.url;
   const claveAnonima = opciones.claveAnonima ?? configuracion.supabase.claveAnonima;
-  const tiempoLimiteMs = opciones.tiempoLimiteMs ?? configuracion.red.limiteMs;
+  const tiempoLimiteMs = opciones.tiempoLimiteMs ?? 60_000;
 
   async function responder(peticion: PeticionProveedor): Promise<RespuestaProveedor> {
     const token = await opciones.proveerToken();
@@ -142,6 +144,7 @@ export function crearProveedorEdge(opciones: OpcionesProveedorEdge): ProveedorIa
     return {
       texto: cuerpo.texto,
       ...(typeof cuerpo.referencia === 'string' ? { referencia: cuerpo.referencia } : {}),
+      ...(cuerpo.cortada === true ? { cortada: true } : {}),
     };
   }
 

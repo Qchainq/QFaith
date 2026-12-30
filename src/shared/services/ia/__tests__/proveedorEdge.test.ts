@@ -54,6 +54,30 @@ describe('proveedor por función Edge', () => {
     ]);
   });
 
+  it('una respuesta que no cupo entera llega diciéndolo', async () => {
+    const con = (cuerpo: unknown) =>
+      crearProveedorEdge({
+        proveerToken: async () => 'token',
+        transporte: async () => respuesta(cuerpo),
+      }).responder(PETICION);
+
+    expect(await con({ texto: 'Primera parte', cortada: true })).toEqual({
+      texto: 'Primera parte',
+      cortada: true,
+    });
+    expect(await con({ texto: 'Entera', cortada: 'sí' })).toEqual({ texto: 'Entera' });
+  });
+
+  it('la función lo dice cuando el proveedor se queda sin sitio', () => {
+    const funcion = readFileSync(
+      join(__dirname, '../../../../../supabase/functions/asistente/index.ts'),
+      'utf8',
+    );
+    expect(funcion).toContain('max_tokens: MAXIMO_DE_RESPUESTA');
+    expect(funcion).toContain("stop_reason === 'max_tokens'");
+    expect(funcion).toContain('seCorto(datos) ? { cortada: true }');
+  });
+
   it('sin sesión no llama a nada', async () => {
     let llamado = false;
     const proveedor = crearProveedorEdge({

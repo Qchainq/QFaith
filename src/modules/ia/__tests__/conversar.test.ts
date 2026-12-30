@@ -17,6 +17,7 @@ import {
   enviarMensaje,
   esDemasiadoLargo,
   listarConversaciones,
+  SIN_CONTESTAR,
 } from '../use-cases/conversar';
 
 const USUARIO = 'usuario-1';
@@ -40,8 +41,6 @@ function montar() {
   });
 }
 
-const TEXTOS = { textoRespaldo: 'respaldo' };
-
 const servicioQueResponde = (texto: string): ServicioIa => ({
   responder: async () => ({ texto, origen: 'proveedor', categoriaSeguridad: null }),
 });
@@ -56,7 +55,6 @@ describe('enviar un mensaje', () => {
         servicio: servicioQueResponde('hola'),
         conversacionId: null,
         texto: '   \n  ',
-        ...TEXTOS,
       }),
     ).rejects.toThrow();
 
@@ -78,14 +76,83 @@ describe('enviar un mensaje', () => {
       servicio,
       conversacionId: null,
       texto: 'Llevo semanas sin poder rezar.',
-      ...TEXTOS,
     });
 
     const mensajes = await repositorio.mensajesDe(resultado.conversacionId ?? '');
-    expect(mensajes.map((mensaje) => mensaje.texto)).toEqual([
-      'Llevo semanas sin poder rezar.',
-      'respaldo',
-    ]);
+    // Y sola: que no haya respuesta no es algo que haya dicho el asistente.
+    expect(mensajes.map((mensaje) => mensaje.texto)).toEqual(['Llevo semanas sin poder rezar.']);
+    expect(resultado.sinRespuesta).toBe('sinServicio');
+  });
+
+  it.each([
+    ['sinConexion', new Error('sin red')],
+    [
+      'sinServicio',
+      new ErrorApp({
+        codigo: 'IA_503',
+        categoria: 'servidor',
+        claveMensaje: 'ia.sinServicio',
+        puedeReintentarse: true,
+      }),
+    ],
+  ] as const)(
+    'un fallo «%s» no se guarda como respuesta, y se puede reintentar',
+    async (cual, fallo) => {
+      const repositorio = montar();
+      const recibido: unknown[] = [];
+      let falla = true;
+      const servicio = crearServicioIa({
+        proveedor: {
+          responder: async ({ mensajes }) => {
+            recibido.push(mensajes);
+            if (falla) throw fallo;
+            return { texto: 'Aquí estoy.' };
+          },
+        },
+        textos: { crisis: 'ayuda', respaldo: 'r', sinConexion: 'sc', sinServicio: 'ss' },
+        autorizadoEnviar: true,
+      });
+
+      const { conversacionId, ...primero } = await enviarMensaje({
+        repositorio,
+        servicio,
+        conversacionId: null,
+        texto: 'Hola',
+      });
+      expect(primero).toMatchObject({ respuesta: null, sinGuardar: null, sinRespuesta: cual });
+      expect(await repositorio.mensajesDe(conversacionId ?? '')).toHaveLength(1);
+
+      falla = false;
+      const segundo = await contestarLoPendiente({
+        repositorio,
+        servicio,
+        conversacionId: conversacionId ?? '',
+      });
+      expect(segundo).toMatchObject({ sinRespuesta: null, respuesta: { texto: 'Aquí estoy.' } });
+      // Sin repetir la pregunta, y sin que el modelo lea un «no he podido» que no dijo.
+      expect(recibido[1]).toEqual([{ rol: 'usuario', texto: 'Hola' }]);
+    },
+  );
+
+  it('una respuesta que se quedó a medias se guarda sabiéndolo', async () => {
+    const repositorio = montar();
+    const { respuesta, conversacionId } = await enviarMensaje({
+      repositorio,
+      servicio: {
+        responder: async () => ({
+          texto: 'Primera parte',
+          origen: 'proveedor',
+          categoriaSeguridad: null,
+          cortada: true,
+        }),
+      },
+      conversacionId: null,
+      texto: 'Un devocional largo',
+    });
+
+    expect(respuesta?.cortada).toBe(true);
+    const guardados = await repositorio.mensajesDe(conversacionId ?? '');
+    expect(guardados.map(({ cortada }) => cortada)).toEqual([false, true]);
   });
 
   it('el título de una conversación nueva sale del primer mensaje', async () => {
@@ -96,7 +163,6 @@ describe('enviar un mensaje', () => {
       servicio: servicioQueResponde('claro'),
       conversacionId: null,
       texto: '  ¿Cómo   se perdona de verdad?  ',
-      ...TEXTOS,
     });
 
     const [conversacion] = await listarConversaciones(repositorio);
@@ -112,14 +178,12 @@ describe('enviar un mensaje', () => {
       servicio,
       conversacionId: null,
       texto: 'Primera pregunta',
-      ...TEXTOS,
     });
     await enviarMensaje({
       repositorio,
       servicio,
       conversacionId: primero.conversacionId,
       texto: 'Segunda pregunta',
-      ...TEXTOS,
     });
 
     expect(await listarConversaciones(repositorio)).toHaveLength(1);
@@ -157,7 +221,6 @@ describe('cuando el teléfono no puede guardar', () => {
         servicio: { responder },
         conversacionId: null,
         texto: 'Hola',
-        ...TEXTOS,
       }),
     ).rejects.toBe(SIN_SITIO);
     expect(responder).not.toHaveBeenCalled();
@@ -176,7 +239,6 @@ describe('cuando el teléfono no puede guardar', () => {
       servicio: servicioQueResponde('El Salmo 23 habla de eso.'),
       conversacionId: null,
       texto: 'Hola',
-      ...TEXTOS,
     });
 
     expect(resultado.pregunta?.texto).toBe('Hola');
@@ -191,7 +253,6 @@ describe('cuando el teléfono no puede guardar', () => {
       servicio: servicioQueResponde('claro'),
       conversacionId: null,
       texto: 'Hola',
-      ...TEXTOS,
     });
 
     expect(resultado.respuesta?.texto).toBe('claro');
@@ -210,7 +271,6 @@ describe('cuando el teléfono no puede guardar', () => {
       servicio: servicioReal,
       conversacionId: null,
       texto: CRISIS,
-      ...TEXTOS,
     });
 
     const dicho = resultado.sinGuardar?.texto ?? resultado.respuesta?.texto;
@@ -228,7 +288,6 @@ describe('cuando el teléfono no puede guardar', () => {
       servicio: servicioReal,
       conversacionId: 'la-de-antes',
       texto: CRISIS,
-      ...TEXTOS,
     });
 
     expect(resultado.pregunta).toBeNull();
@@ -265,7 +324,6 @@ describe('sin el permiso de envío', () => {
       servicio: sinPermiso,
       conversacionId: null,
       texto: 'Primera pregunta',
-      ...TEXTOS,
     });
 
   it('la pregunta se guarda y se queda sin contestar', async () => {
@@ -273,7 +331,7 @@ describe('sin el permiso de envío', () => {
 
     const { conversacionId, ...resultado } = await preguntar(repositorio);
 
-    expect(resultado).toMatchObject({ respuesta: null, sinGuardar: null });
+    expect(resultado).toMatchObject(SIN_CONTESTAR);
     expect(await repositorio.mensajesDe(conversacionId ?? '')).toHaveLength(1);
   });
 
@@ -286,13 +344,14 @@ describe('sin el permiso de envío', () => {
         repositorio,
         servicio: { responder },
         conversacionId: conversacionId ?? '',
-        ...TEXTOS,
       });
 
     expect((await contestar()).respuesta?.texto).toBe('claro');
-    expect(responder).toHaveBeenCalledWith([{ rol: 'usuario', texto: 'Primera pregunta' }]);
+    expect(responder).toHaveBeenCalledWith([
+      { rol: 'usuario', texto: 'Primera pregunta', categoriaSeguridad: null },
+    ]);
 
-    expect(await contestar()).toEqual({ respuesta: null, sinGuardar: null });
+    expect(await contestar()).toEqual(SIN_CONTESTAR);
     expect(responder).toHaveBeenCalledTimes(1);
     expect(await repositorio.mensajesDe(conversacionId ?? '')).toHaveLength(2);
   });
@@ -305,9 +364,8 @@ describe('sin el permiso de envío', () => {
         repositorio: { ...montar(), mensajesDe: jest.fn().mockRejectedValue(new Error('roto')) },
         servicio: { responder },
         conversacionId: 'conversacion-1',
-        ...TEXTOS,
       }),
-    ).toEqual({ respuesta: null, sinGuardar: null });
+    ).toEqual(SIN_CONTESTAR);
     expect(responder).not.toHaveBeenCalled();
   });
 });

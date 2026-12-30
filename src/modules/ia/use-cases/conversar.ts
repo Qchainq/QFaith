@@ -10,8 +10,9 @@
 //   2. La respuesta se guarda después, con su categoría de seguridad si la
 //      tiene.
 //   3. **Nunca se lanza una excepción que borre el mensaje del usuario.** Si
-//      algo va mal, el asistente responde que no puede responder, y la
-//      conversación queda coherente.
+//      algo va mal, la pregunta se queda sin contestar y se puede reintentar.
+//      Que no haya respuesta no es una respuesta: guardado como si lo fuera,
+//      se leía para siempre en la conversación y el modelo lo tomaba por suyo.
 //
 // El servicio de IA se recibe ya construido: aquí no se sabe qué proveedor
 // hay detrás ni se puede llamar a ninguno directamente.
@@ -19,7 +20,7 @@ import { esErrorApp } from '@shared/errores/erroresApp';
 import { hayCrisis } from '@shared/services/ia/deteccionCrisis';
 import { MAXIMO_CARACTERES } from '@shared/services/ia/politicaDatos';
 import type { ServicioIa } from '@shared/services/ia/servicioIa';
-import type { MensajeIa, RespuestaAsistente } from '@shared/services/ia/tipos';
+import type { MensajeIa, RespuestaAsistente, SinRespuesta } from '@shared/services/ia/tipos';
 
 import { tituloDesde, type Conversacion, type Mensaje } from '../models/conversacion';
 import type { RepositorioIa } from '../repositories/repositorioIa';
@@ -49,20 +50,13 @@ export interface ResultadoEnvio {
    * ayuda no puede quedarse sin ella porque el teléfono esté lleno.
    */
   readonly sinGuardar: RespuestaAsistente | null;
+  /** Por qué no hubo respuesta. La pregunta sigue ahí, y se puede volver a pedir. */
+  readonly sinRespuesta: SinRespuesta | null;
 }
 
 export interface ParametrosRespuesta {
   readonly repositorio: RepositorioIa;
   readonly servicio: ServicioIa;
-  /**
-   * Respaldo cuando el servicio falla de forma inesperada.
-   *
-   * No es el mismo texto que «sin conexión»: eso ya lo resuelve el servicio.
-   * Este es el último recurso para que la conversación nunca quede con una
-   * pregunta sin respuesta. Tampoco es el del filtro: «prefiero no responder a
-   * eso» culparía a la pregunta de un fallo nuestro.
-   */
-  readonly textoRespaldo: string;
 }
 
 /**
@@ -74,24 +68,33 @@ export const esDemasiadoLargo = (texto: string): boolean =>
   texto.trim().length > MAXIMO_CARACTERES && !hayCrisis(texto);
 
 /**
- * Pregunta al servicio. Si algo va mal, la respuesta es que no la hay.
+ * Pregunta al servicio.
  *
- * `null` si falta el permiso de envío. No es una respuesta: la pregunta se queda sin
- * contestar hasta que se dé, y entonces se contesta sin tener que repetirla.
+ * Devuelve la respuesta, o por qué no la hay. `null` si falta el permiso de envío: la
+ * pregunta se queda sin contestar hasta que se dé, y entonces se contesta sin tener que
+ * repetirla.
  */
 async function contestar(
-  { servicio, textoRespaldo }: ParametrosRespuesta,
+  servicio: ServicioIa,
   mensajes: () => Promise<readonly MensajeIa[]>,
-): Promise<RespuestaAsistente | null> {
+): Promise<RespuestaAsistente | SinRespuesta | null> {
   try {
-    return await servicio.responder(await mensajes());
+    const respuesta = await servicio.responder(await mensajes());
+    return respuesta.origen === 'sinConexion' ||
+      respuesta.origen === 'sinServicio' ||
+      respuesta.origen === 'topeDiario'
+      ? respuesta.origen
+      : respuesta;
   } catch (causa) {
     if (esErrorApp(causa) && causa.codigo === 'IA_SIN_AUTORIZACION') return null;
-    return { texto: textoRespaldo, origen: 'sinServicio', categoriaSeguridad: null };
+    return 'sinServicio';
   }
 }
 
-type Contestado = Pick<ResultadoEnvio, 'respuesta' | 'sinGuardar'>;
+export type Contestado = Pick<ResultadoEnvio, 'respuesta' | 'sinGuardar' | 'sinRespuesta'>;
+
+/** Nada que contestar, o nada que se pueda. */
+export const SIN_CONTESTAR: Contestado = { respuesta: null, sinGuardar: null, sinRespuesta: null };
 
 /** Contesta a lo último de una conversación y lo guarda en ella. */
 async function contestarEn(
@@ -99,28 +102,31 @@ async function contestarEn(
   parametros: ParametrosRespuesta,
   mensajes: () => Promise<readonly MensajeIa[]>,
 ): Promise<Contestado> {
-  const contestacion = await contestar(parametros, mensajes);
-  if (contestacion === null) return { respuesta: null, sinGuardar: null };
+  const contestacion = await contestar(parametros.servicio, mensajes);
+  if (contestacion === null) return SIN_CONTESTAR;
+  if (typeof contestacion === 'string') return { ...SIN_CONTESTAR, sinRespuesta: contestacion };
   try {
     const respuesta = await parametros.repositorio.anotarMensaje({
       conversacionId,
       rol: 'asistente',
       texto: contestacion.texto,
       categoriaSeguridad: contestacion.categoriaSeguridad,
+      cortada: contestacion.cortada === true,
     });
-    return { respuesta, sinGuardar: null };
+    return { ...SIN_CONTESTAR, respuesta };
   } catch {
     // La aplicación pudo bloquearse mientras se esperaba, y sin claves no se
     // guarda nada. La pregunta sí está: no hay que volver a escribirla.
-    return { respuesta: null, sinGuardar: contestacion };
+    return { ...SIN_CONTESTAR, sinGuardar: contestacion };
   }
 }
 
 const deLaConversacion = (mensajes: readonly Mensaje[]): readonly MensajeIa[] =>
-  mensajes.map(({ rol, texto }) => ({ rol, texto }));
+  mensajes.map(({ rol, texto, categoriaSeguridad }) => ({ rol, texto, categoriaSeguridad }));
 
 /**
- * Contesta a lo que se preguntó antes de dar el permiso de envío.
+ * Contesta a lo que se quedó sin respuesta: se preguntó antes de dar el permiso de envío,
+ * o no se pudo contestar en su momento.
  *
  * Si lo último ya es una respuesta no hace nada. Nunca falla: sin poder leer la
  * conversación no se sabe si hay algo que contestar, y quien solo daba el permiso no
@@ -133,7 +139,7 @@ export async function contestarLoPendiente(
   const mensajes = await repositorio.mensajesDe(conversacionId).catch(() => []);
   return mensajes.at(-1)?.rol === 'usuario'
     ? contestarEn(conversacionId, parametros, async () => deLaConversacion(mensajes))
-    : { respuesta: null, sinGuardar: null };
+    : SIN_CONTESTAR;
 }
 
 export interface ParametrosEnvio extends ParametrosRespuesta {
@@ -180,11 +186,12 @@ export async function enviarMensaje(parametros: ParametrosEnvio): Promise<Result
   } catch (causa) {
     // Lo que no se ha podido guardar tampoco se envía a nadie.
     if (!urgente) throw causa;
+    const ayuda = await contestar(parametros.servicio, soloEste);
     return {
+      ...SIN_CONTESTAR,
       conversacionId: parametros.conversacionId,
       pregunta: null,
-      respuesta: null,
-      sinGuardar: await contestar(parametros, soloEste),
+      ...(typeof ayuda === 'string' ? { sinRespuesta: ayuda } : { sinGuardar: ayuda }),
     };
   }
 
