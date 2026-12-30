@@ -606,8 +606,10 @@
       "area": "The reminder will say what it is about, as you chose, but never anything you write."
     },
     "encender": "Turn on reminders",
+    "permitir": "Allow reminders",
     "abrirAjustes": "Open phone settings",
     "situacion": {
+      "sinPreguntar": "This phone doesn’t have permission to remind you yet, so your reminders won’t sound. We only use it for the ones you set yourself.",
       "porPedir": "When you save, your phone will ask for permission to remind you. We only use it for reminders you set yourself.",
       "apagados": "Reminders are turned off in Agenda de Líder right now. Turn them on so this one can sound.",
       "denegado": "This phone doesn’t allow reminders from Agenda de Líder. You can allow them in its settings.",

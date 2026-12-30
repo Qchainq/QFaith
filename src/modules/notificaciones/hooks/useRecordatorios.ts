@@ -87,6 +87,26 @@ function usePedidos(): LoPedido | undefined {
   );
 }
 
+/**
+ * Si hay recordatorios puestos que no van a sonar porque a este teléfono nunca se le ha
+ * preguntado.
+ *
+ * Pasa al estrenar teléfono o al reinstalar: lo escrito vuelve de la nube, pero el permiso
+ * no, y solo se pide al guardar algo nuevo. Quien ya dijo que no, no cuenta: decidió.
+ */
+export function useFaltaPermiso(): boolean {
+  const pedidos = usePedidos();
+  const permiso = usePermisoNotificaciones().data;
+  const preferencias = usePreferenciasDeAviso();
+  return useMemo(() => {
+    if (permiso !== 'sinDecidir' || preferencias === undefined) return false;
+    // Uno que ya pasó o que cae en silencio no sonaría tampoco con permiso.
+    return decidirAvisos(pedidos?.(new Date()) ?? [], preferencias).some(
+      ({ motivo }) => motivo === undefined,
+    );
+  }, [permiso, preferencias, pedidos]);
+}
+
 /** Mantiene programado lo que hay que recordar ahora. */
 export function useRecordatorios(): void {
   const servicio = useNotificaciones();

@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { PermitirAvisos } from '@modules/notificaciones/components/PermitirAvisos';
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
@@ -9,6 +10,7 @@ import { Interruptor } from '@shared/components/Interruptor';
 import { Rotulo } from '@shared/components/Rotulo';
 import { useHoraLegible } from '@shared/i18n/useHoraLegible';
 import { aHora } from '@shared/services/notificaciones/programacion';
+import type { Permiso } from '@shared/services/notificaciones/puertoNotificaciones';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import { EleccionDeAjuste } from '../components/EleccionDeAjuste';
@@ -16,8 +18,9 @@ import { PantallaDeAjustes, type PropsDeAjustes } from '../components/PantallaDe
 import { VistaDelAviso } from '../components/VistaDelAviso';
 
 export interface PropsPantallaAvisos extends PropsDeAjustes {
-  /** El teléfono no deja: encenderlos aquí no serviría de nada. */
-  readonly sinPermiso?: boolean;
+  /** Si el teléfono no deja, encenderlos aquí no serviría de nada. */
+  readonly permiso?: Permiso | undefined;
+  readonly alPermitir: () => void;
   readonly alAbrirAjustesDelTelefono: () => void;
 }
 
@@ -34,7 +37,8 @@ const INICIOS_DE_SILENCIO = [21 * 60, 22 * 60, 23 * 60, 0] as const;
 const TECHOS_DIARIOS = [3, 2, 1, 0] as const;
 
 export function PantallaAvisos({
-  sinPermiso = false,
+  permiso,
+  alPermitir,
   alAbrirAjustesDelTelefono,
   alCambiar,
   ...resto
@@ -74,7 +78,10 @@ export function PantallaAvisos({
             ) : null}
           </GrupoFilas>
 
-          {ajustes.notificaciones && sinPermiso ? (
+          {ajustes.notificaciones && permiso === 'sinDecidir' ? (
+            <PermitirAvisos alPermitir={alPermitir} />
+          ) : null}
+          {ajustes.notificaciones && permiso === 'denegado' ? (
             <Aviso
               tinte="dorado"
               icono="notificaciones"

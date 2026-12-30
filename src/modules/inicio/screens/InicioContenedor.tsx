@@ -15,6 +15,10 @@ import { useVersiculoDelDia, type VersiculoDelDia } from '@modules/biblia/hooks/
 import { usePendientes } from '@modules/borradores/hooks/useBorradores';
 import type { Pendiente } from '@modules/borradores/models/borrador';
 import { unoDeCadaTipo } from '@modules/borradores/use-cases/unoDeCadaTipo';
+import {
+  useFaltaPermiso,
+  usePedirPermisoNotificaciones,
+} from '@modules/notificaciones/hooks/useRecordatorios';
 import { usePerfil } from '@modules/perfil/hooks/usePerfil';
 import { usePulsoDeHoy } from '@modules/pulso/hooks/usePulso';
 import { fechaDeHoy, type EstadoPulso } from '@modules/pulso/models/pulso';
@@ -67,6 +71,8 @@ export function InicioContenedor({
   const { marcar, ...delMarcar } = useMarcar();
   const favorito = useGuardarElDelDia(versiculo);
   const compartir = useIntento();
+  const faltaPermiso = useFaltaPermiso();
+  const pedirPermiso = usePedirPermisoNotificaciones();
 
   const { hay } = agenda;
   const { deHoy, deAyer } = useMemo(() => {
@@ -95,6 +101,7 @@ export function InicioContenedor({
       versiculoGuardado={favorito.guardado}
       porDecidir={porDecidir}
       aMedias={unoDeCadaTipo(aMedias.data ?? [])}
+      faltaPermiso={faltaPermiso}
       fallo={delMarcar.fallo ?? favorito.fallo ?? compartir.error}
       ahora={ahora}
       alMarcar={marcar}
@@ -104,6 +111,7 @@ export function InicioContenedor({
       alBuscar={acciones.alBuscar}
       alAbrir={yendose(acciones.alAbrir)}
       alSeguir={yendose(acciones.alSeguir)}
+      alPermitirAvisos={() => pedirPermiso.mutate()}
       alLeer={yendose(acciones.alLeer)}
       alAbrirDelDia={yendose(acciones.alAbrirDelDia)}
       alVerAgenda={yendose(acciones.alVerAgenda)}

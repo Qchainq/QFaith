@@ -13,6 +13,7 @@ import { TarjetaDelDia } from '@modules/biblia/components/TarjetaDelDia';
 import type { VersiculoDelDia } from '@modules/biblia/hooks/useVersiculoDelDia';
 import { ComoEstaTuCorazon } from '@modules/pulso/components/ComoEstaTuCorazon';
 import type { EstadoPulso } from '@modules/pulso/models/pulso';
+import { PermitirAvisos } from '@modules/notificaciones/components/PermitirAvisos';
 import { Aviso } from '@shared/components/Aviso';
 import { AvisoPulsable } from '@shared/components/AvisoPulsable';
 import { Boton } from '@shared/components/Boton';
@@ -52,11 +53,14 @@ export interface PropsPantallaInicio {
   readonly porDecidir?: number;
   /** Lo que se dejó a medio escribir, uno por formulario. */
   readonly aMedias?: readonly Pendiente[];
+  /** Hay recordatorios puestos, y al teléfono no se le ha preguntado si puede avisar. */
+  readonly faltaPermiso?: boolean;
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
   readonly alAbrirPerfil: () => void;
   readonly alAbrirPorDecidir: () => void;
   readonly alSeguir: (pendiente: Pendiente) => void;
+  readonly alPermitirAvisos: () => void;
   /** Con la respuesta que se haya tocado, si se ha tocado una. */
   readonly alAbrirPulso: (elegido?: EstadoPulso) => void;
   readonly alBuscar: () => void;
@@ -86,10 +90,12 @@ export function PantallaInicio({
   versiculoGuardado = null,
   porDecidir = 0,
   aMedias = [],
+  faltaPermiso = false,
   fallo = null,
   alAbrirPerfil,
   alAbrirPorDecidir,
   alSeguir,
+  alPermitirAvisos,
   alAbrirPulso,
   alBuscar,
   alMarcar,
@@ -166,6 +172,8 @@ export function PantallaInicio({
             alPulsar={alAbrirPorDecidir}
           />
         ) : null}
+
+        {faltaPermiso ? <PermitirAvisos alPermitir={alPermitirAvisos} /> : null}
 
         {/* No dice nada de lo que hay escrito, solo dónde: Inicio es lo que se
             tiene abierto cuando hay alguien al lado. */}

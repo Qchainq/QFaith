@@ -606,8 +606,10 @@
       "area": "El aviso dirá de qué es, como elegiste, pero nunca nada de lo que escribes."
     },
     "encender": "Encender los avisos",
+    "permitir": "Permitir los avisos",
     "abrirAjustes": "Abrir los ajustes del teléfono",
     "situacion": {
+      "sinPreguntar": "Este teléfono todavía no tiene permiso para avisarte, así que tus recordatorios no sonarán. Solo lo usamos para los que pongas tú.",
       "porPedir": "Al guardar, el teléfono te pedirá permiso para avisarte. Solo lo usamos para los recordatorios que pongas tú.",
       "apagados": "Ahora tienes los avisos apagados en Agenda de Líder. Enciéndelos para que este suene.",
       "denegado": "Este teléfono no permite avisos de Agenda de Líder. Puedes permitirlos en sus ajustes.",

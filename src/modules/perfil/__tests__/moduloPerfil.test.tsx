@@ -460,6 +460,16 @@ describe('configuración', () => {
     abrir.mockRestore();
   });
 
+  it('si nunca se le ha preguntado, se pregunta desde aquí y la nota se va', async () => {
+    permiso = 'sinDecidir';
+    montar();
+    await ir('Configuración', 'Avisos');
+    expect(await screen.findByText(es.recordatorio.situacion.sinPreguntar)).toBeTruthy();
+    await pulsar(es.recordatorio.permitir);
+    await esperarQueSeVaya(() => screen.queryByText(es.recordatorio.situacion.sinPreguntar));
+    expect(screen.queryByText(es.recordatorio.situacion.denegado)).toBeNull();
+  });
+
   it('el horario de silencio se puede cambiar y se guarda', async () => {
     montar();
     await ir('Configuración', 'Avisos');

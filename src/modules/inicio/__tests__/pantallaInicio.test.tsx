@@ -21,6 +21,7 @@ const acciones = {
   alAbrirPerfil: jest.fn(),
   alAbrirPorDecidir: jest.fn(),
   alSeguir: jest.fn(),
+  alPermitirAvisos: jest.fn(),
   alAbrirPulso: jest.fn(),
   alBuscar: jest.fn(),
   alMarcar: jest.fn(),

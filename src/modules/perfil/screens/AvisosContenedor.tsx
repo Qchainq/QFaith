@@ -1,16 +1,21 @@
 import { Linking } from 'react-native';
 
-import { usePermisoNotificaciones } from '@modules/notificaciones/hooks/useRecordatorios';
+import {
+  usePedirPermisoNotificaciones,
+  usePermisoNotificaciones,
+} from '@modules/notificaciones/hooks/useRecordatorios';
 
 import type { PropsDeAjustes } from '../components/PantallaDeAjustes';
 import { PantallaAvisos } from './PantallaAvisos';
 
 export function AvisosContenedor(props: PropsDeAjustes) {
   const { data: permiso } = usePermisoNotificaciones();
+  const pedirPermiso = usePedirPermisoNotificaciones();
   return (
     <PantallaAvisos
       {...props}
-      sinPermiso={permiso === 'denegado'}
+      permiso={permiso}
+      alPermitir={() => pedirPermiso.mutate()}
       alAbrirAjustesDelTelefono={() => void Linking.openSettings()}
     />
   );
