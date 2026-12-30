@@ -214,14 +214,13 @@ describe('iglesia', () => {
     expect(peticiones[0]?.urlLegible).toContain('order=starts_at.asc');
   });
 
-  it('los sermones no se filtran por publicado: el liderazgo ve los suyos', async () => {
+  it('los sermones son los publicados: un borrador no se enseña como si lo estuviera', async () => {
     const { iglesia, peticiones } = montar();
 
     await iglesia.sermones('iglesia-1');
 
-    // Filtrar aquí escondería al pastor sus propios borradores, que la
-    // política sí le deja ver.
-    expect(peticiones[0]?.urlLegible).not.toContain('status=eq.published');
+    // Al liderazgo la política le daría también los suyos sin publicar.
+    expect(peticiones[0]?.urlLegible).toContain('publication_status=eq.published');
     expect(peticiones[0]?.urlLegible).toContain('order=sermon_date.desc.nullslast');
   });
 

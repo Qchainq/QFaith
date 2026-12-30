@@ -1,6 +1,8 @@
 // Contenedor del módulo de Sermones.
+import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Linking } from 'react-native';
 
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
@@ -100,9 +102,14 @@ export function SermonesContenedor({
 
   const notas = useNotas();
   const acciones = useAcciones();
-  // Sin saber cuál es su iglesia no se piden sermones, y eso no es que no haya.
+  // Sin saber cuáles son sus iglesias no se piden sermones, y eso no es que no haya.
   const iglesias = useMisIglesias(repositorioIglesia);
   const publicados = useSermonesPublicados(repositorioIglesia);
+  // Con una sola no hace falta decir de cuál es cada uno.
+  const activas = (iglesias.data ?? []).filter(({ membresia }) => membresia.estado === 'active');
+  const deQueIglesia = new Map(
+    activas.length < 2 ? [] : activas.map(({ iglesia: { id, nombre } }) => [id, nombre]),
+  );
 
   const buscarNota = useBuscarNota();
   const guardarNota = useGuardarNota();
@@ -111,10 +118,12 @@ export function SermonesContenedor({
   const guardarAccion = useGuardarAccion();
   const eliminarAccion = useEliminarAccion();
   const alternar = useAlternarHecha();
+  const abrirFuera = useMutation({ mutationFn: (enlace: string) => Linking.openURL(enlace) });
   const { avisos, trasGuardar, olvidarFallo } = useAvisosDelFormulario();
 
   const abrir = (destino: Vista): void => {
     alternar.reset();
+    abrirFuera.reset();
     setVista(destino);
   };
   const volver = (): void => {
@@ -125,7 +134,7 @@ export function SermonesContenedor({
   };
   const todas = notas.data?.notas ?? [];
   const tituloDelSermon = (id: string | null): string | null =>
-    publicados.data?.find((sermon) => sermon.id === id)?.titulo ?? null;
+    publicados.data.find((sermon) => sermon.id === id)?.titulo ?? null;
 
   usePorSeguir(porSeguir, (clave) => {
     // Con algo abierto no se cierra: se perdería.
@@ -267,7 +276,7 @@ export function SermonesContenedor({
 
   return (
     <PantallaSermones
-      sermones={componer(publicados.data ?? [], todas)}
+      sermones={componer(publicados.data, todas)}
       notas={todas}
       acciones={pendientesPrimero(acciones.data ?? [])}
       {...repartirHechas(acciones.data ?? [], diaDe(new Date().toISOString()))}
@@ -275,7 +284,11 @@ export function SermonesContenedor({
       cargando={notas.isPending}
       sinSermones={cargaFallida(iglesias, publicados)}
       sinAcciones={cargaFallida(acciones)}
-      fallo={falloDeLoUltimo([alternar, 'errores.cambio'])}
+      deQueIglesia={deQueIglesia}
+      fallo={falloDeLoUltimo(
+        [alternar, 'errores.cambio'],
+        [abrirFuera, 'sermones.errores.sinAbrir'],
+      )}
       sitio={sitio}
       alEscribirNota={(sermonId) =>
         abrir({ nombre: 'nota', clave: claveDeNueva(sermonId), sermonId })
@@ -288,6 +301,7 @@ export function SermonesContenedor({
         abrir({ nombre: 'accion', clave: claveDeAccion(accion.id), accion })
       }
       alAlternarHecha={(id) => alternar.mutate(id)}
+      alAbrirFuera={(enlace) => abrirFuera.mutate(enlace)}
       alLeer={alLeer}
       alBuscar={alBuscar}
     />

@@ -1,4 +1,5 @@
 // Un sermón que ha publicado la iglesia, y la nota que se tomó de él.
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -15,15 +16,24 @@ import { PasajesDelSermon } from './PasajesDelSermon';
 export interface PropsTarjetaDeSermon extends SermonConNotas {
   /** Ya escrita por quien llama. */
   readonly fecha: string | null;
+  /** De cuál es, si se está en más de una. */
+  readonly iglesia?: string | null;
+  readonly alAbrirFuera: (enlace: string) => void;
   readonly alLeer?: ((pasaje: Referencia) => void) | undefined;
   readonly alEscribirNota: () => void;
   readonly alAbrirNota: (nota: NotaSermon) => void;
 }
 
+/** De qué largo se recoge un resumen. Más corto se enseña entero, ocupe lo que ocupe. */
+const RESUMEN_LARGO = 240;
+const LINEAS_RECOGIDO = 4;
+
 export function TarjetaDeSermon({
-  sermon: { titulo, predicador, resumen, referencias },
+  sermon: { titulo, predicador, resumen, referencias, audio, video },
   notas,
   fecha,
+  iglesia = null,
+  alAbrirFuera,
   alLeer,
   alEscribirNota,
   alAbrirNota,
@@ -32,7 +42,15 @@ export function TarjetaDeSermon({
   const { espaciado } = useTema();
   // Varias son raras, y están todas arriba: aquí, la última.
   const [nota] = notas;
-  const pie = [predicador, fecha].filter(Boolean).join(' · ');
+  const pie = [predicador, fecha, iglesia].filter(Boolean).join(' · ');
+  const [entero, setEntero] = useState(false);
+  const largo =
+    resumen !== null &&
+    (resumen.length > RESUMEN_LARGO || resumen.split('\n').length > LINEAS_RECOGIDO);
+  const fuera = [
+    { enlace: video, etiqueta: t('sermones.verVideo') },
+    { enlace: audio, etiqueta: t('sermones.escucharAudio') },
+  ];
   return (
     <Superficie separacion="md">
       <View style={{ gap: 2 }}>
@@ -45,12 +63,36 @@ export function TarjetaDeSermon({
           </Texto>
         )}
         {resumen === null ? null : (
-          <Texto nivel="texto" numberOfLines={4} style={{ marginTop: espaciado.sm }}>
+          <Texto
+            nivel="texto"
+            {...(largo && !entero ? { numberOfLines: LINEAS_RECOGIDO } : {})}
+            style={{ marginTop: espaciado.sm }}
+          >
             {resumen}
           </Texto>
         )}
+        {largo ? (
+          <Boton
+            variante="texto"
+            compacto
+            etiqueta={t(entero ? 'sermones.leerMenos' : 'sermones.leerTodo')}
+            onPress={() => setEntero(!entero)}
+          />
+        ) : null}
       </View>
       <PasajesDelSermon referencias={referencias} alLeer={alLeer} />
+      {fuera.map(({ enlace, etiqueta }) =>
+        enlace === null ? null : (
+          <Boton
+            key={etiqueta}
+            variante="texto"
+            compacto
+            etiqueta={etiqueta}
+            accessibilityHint={t('sermones.seAbreFuera')}
+            onPress={() => alAbrirFuera(enlace)}
+          />
+        ),
+      )}
       <Boton
         variante="secundario"
         compacto

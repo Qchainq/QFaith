@@ -63,7 +63,7 @@ export function useLoQueSeEncuentra(): LoQueSeEncuentra {
         [...(catalogo ?? []), ...[...(guardados?.values() ?? [])].map(({ plan }) => plan)],
         mios ?? [],
       ),
-      ...sermonesQueSeEncuentran(sermones ?? []),
+      ...sermonesQueSeEncuentran(sermones),
     ],
     [catalogo, guardados, mios, sermones],
   );

@@ -3,13 +3,20 @@
 // Dos orígenes distintos, a propósito: el sermón viene de PostgREST a través
 // del repositorio de Iglesia, y las notas del motor de sincronización. Se
 // juntan solo al pintar.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useMisIglesias, useRepositorioIglesia } from '@modules/iglesia/hooks/useIglesia';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import type { DesdeFormulario } from '@shared/database/tipos';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
+import type { ConsultaIntentada } from '@shared/errores/fallos';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
 import {
@@ -18,6 +25,7 @@ import {
   type BorradorAccion,
   type BorradorNota,
   type NotaSermon,
+  type Sermon,
 } from '../models/sermon';
 import {
   crearRepositorioSermones,
@@ -29,6 +37,7 @@ import {
   eliminarNota,
   guardarAccion,
   guardarNota,
+  juntarSermones,
   listarAcciones,
   listarNotas,
   sermonesDe,
@@ -100,23 +109,46 @@ export function useBuscarAccion(): (clave: string) => Promise<AccionSermon | nul
   return (clave) => obtenerAccion(accionDeClave(clave));
 }
 
+export interface SermonesPublicados extends ConsultaIntentada {
+  readonly data: readonly Sermon[];
+  readonly isPending: boolean;
+}
+
 /**
- * Sermones publicados por la iglesia activa.
+ * Los que han publicado las iglesias en las que se está. Que falle una no se lleva los
+ * de otra: están los que hayan llegado, y se dice que faltan.
  *
  * Sin iglesia no hay sermones institucionales, y eso no es un error: el
  * módulo sigue sirviendo para tomar notas sueltas.
  */
-export function useSermonesPublicados(repositorioIglesia?: RepositorioIglesia) {
+export function useSermonesPublicados(repositorioIglesia?: RepositorioIglesia): SermonesPublicados {
   const repo = useRepositorioIglesia(repositorioIglesia);
   const { usuarioId } = useSincronizacion();
-  const mias = useMisIglesias(repositorioIglesia);
-  const iglesiaId =
-    (mias.data ?? []).find((entrada) => entrada.membresia.estado === 'active')?.iglesia.id ?? null;
+  const activas = (useMisIglesias(repositorioIglesia).data ?? []).filter(
+    ({ membresia }) => membresia.estado === 'active',
+  );
 
-  return useQuery({
-    queryKey: clavesConsulta.publicados(usuarioId, iglesiaId ?? 'ninguna'),
-    queryFn: () => (iglesiaId === null ? [] : sermonesDe(repo, iglesiaId)),
+  return useQueries({
+    queries: activas.map(({ iglesia: { id } }) => ({
+      queryKey: clavesConsulta.publicados(usuarioId, id),
+      queryFn: () => sermonesDe(repo, id),
+    })),
+    combine: juntarConsultas,
   });
+}
+
+/** Fuera del componente: así solo se vuelve a juntar cuando cambia algo. */
+function juntarConsultas(
+  consultas: readonly UseQueryResult<readonly Sermon[]>[],
+): SermonesPublicados {
+  const rotas = consultas.filter(({ isLoadingError }) => isLoadingError);
+  return {
+    data: juntarSermones(consultas.map(({ data }) => data ?? [])),
+    isPending: consultas.some(({ isPending }) => isPending),
+    isLoadingError: rotas.length > 0,
+    error: rotas[0]?.error ?? null,
+    refetch: () => Promise.all(rotas.map((consulta) => consulta.refetch())),
+  };
 }
 
 function useRefrescoDeSermones() {

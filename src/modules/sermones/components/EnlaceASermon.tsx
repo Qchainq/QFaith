@@ -71,7 +71,7 @@ export function ElegirSermon({
   // Lo de la iglesia puede no llegar: se elige entre lo que haya, y se dice.
   const faltan = cargaFallida(notas, iglesias, publicados);
   const cargando = notas.isPending || (faltan === null && publicados.isPending);
-  const todos = sermonesQueEnlazar(publicados.data ?? [], notas.data?.notas ?? []);
+  const todos = sermonesQueEnlazar(publicados.data, notas.data?.notas ?? []);
 
   return (
     <Desplazable>

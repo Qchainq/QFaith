@@ -42,6 +42,10 @@ function aReferencias(valor: unknown): readonly string[] {
   return valor.filter((entrada): entrada is string => typeof entrada === 'string');
 }
 
+/** Solo una dirección web se puede abrir: los sermones no tienen sitio para archivos. */
+const direccion = (valor: string | null): string | null =>
+  valor !== null && /^https:\/\/\S+$/i.test(valor.trim()) ? valor.trim() : null;
+
 export function aSermon(fila: FilaSermon): Sermon {
   return {
     id: fila.id,
@@ -51,8 +55,8 @@ export function aSermon(fila: FilaSermon): Sermon {
     fecha: fila.sermon_date,
     resumen: fila.public_summary,
     referencias: aReferencias(fila.bible_references),
-    audio: fila.audio_path,
-    video: fila.video_url,
+    audio: direccion(fila.audio_path),
+    video: direccion(fila.video_url),
     estado: esEstado(fila.publication_status) ? fila.publication_status : 'draft',
   };
 }
@@ -63,6 +67,10 @@ export async function sermonesDe(
 ): Promise<readonly Sermon[]> {
   return (await repositorio.sermones(iglesiaId)).map(aSermon);
 }
+
+/** Los de varias iglesias, juntos: lo más reciente primero, y al final lo que no dice cuándo. */
+export const juntarSermones = (deCadaUna: readonly (readonly Sermon[])[]): readonly Sermon[] =>
+  deCadaUna.flat().sort((a, b) => (b.fecha ?? '').localeCompare(a.fecha ?? ''));
 
 export async function listarNotas(repositorio: RepositorioSermones): Promise<LecturaNotas> {
   return repositorio.listarNotas();

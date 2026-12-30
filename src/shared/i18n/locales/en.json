@@ -1819,7 +1819,8 @@
       "accionLarga": "That’s too long for a single action.",
       "fechaInvalida": "That day does not exist. Choose it in the calendar.",
       "temaLargo": "The topic is too long.",
-      "fraseLarga": "That line is too long. You can put it above, in what you take away."
+      "fraseLarga": "That line is too long. You can put it above, in what you take away.",
+      "sinAbrir": "It couldn’t be opened. That link may no longer exist."
     },
     "deTuIglesia": "From your church",
     "enlace": {
@@ -1837,6 +1838,11 @@
     "deUnSermon": "{{titulo}} · {{fecha}}",
     "tomarNota": "Take a note",
     "abrirNota": "Open your note",
+    "leerTodo": "Read it all",
+    "leerMenos": "Read less",
+    "verVideo": "Watch the video",
+    "escucharAudio": "Listen to the audio",
+    "seAbreFuera": "Opens outside Agenda de Líder",
     "campoTema": "Topic",
     "ejemploDestacado": "Something said that you want to keep",
     "otraFrase": "Another line",

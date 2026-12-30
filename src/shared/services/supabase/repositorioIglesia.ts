@@ -452,16 +452,17 @@ export function crearRepositorioIglesia(rest: ClienteRest) {
   }
 
   /**
-   * Sermones de una iglesia.
+   * Los sermones que una iglesia ha publicado.
    *
-   * La política ya filtra los borradores; aquí no se pide `published` para no
-   * ocultar al liderazgo los suyos, que sí puede ver.
+   * La política deja que el liderazgo vea también sus borradores. Aquí no se piden:
+   * la aplicación no tiene dónde escribirlos ni publicarlos, y saldrían entre los
+   * demás como si ya los viera todo el mundo.
    */
   async function sermones(iglesiaId: string): Promise<readonly FilaSermon[]> {
     const respuesta = await rest.peticion<FilaSermon>({
       metodo: 'GET',
       ruta:
-        `/sermons?church_id=eq.${iglesiaId}&select=${COL_SERMON}` +
+        `/sermons?church_id=eq.${iglesiaId}&publication_status=eq.published&select=${COL_SERMON}` +
         '&order=sermon_date.desc.nullslast',
     });
     return exigir(respuesta, 'leer:sermons');

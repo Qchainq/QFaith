@@ -302,7 +302,10 @@ export function crearIglesiaEnMemoria() {
         datos.copias = datos.copias.filter((una) => una.shared_via_id !== mentoriaId);
         return fila;
       },
-      sermones: async () => datos.sermones,
+      sermones: async (iglesiaId) =>
+        datos.sermones.filter(
+          (uno) => uno.church_id === iglesiaId && uno.publication_status === 'published',
+        ),
     };
 
     /** La copia recibida de la que parte todo, o el 404 del servidor. */

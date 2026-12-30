@@ -29,6 +29,8 @@ import type { SermonConNotas } from '../use-cases/gestionSermones';
 
 export interface PropsPantallaSermones {
   readonly sermones: readonly SermonConNotas[];
+  /** El nombre de cada iglesia, si se está en más de una. */
+  readonly deQueIglesia?: ReadonlyMap<string, string>;
   readonly notas: readonly NotaSermon[];
   /** Por hacer. */
   readonly acciones: readonly AccionSermon[];
@@ -50,6 +52,8 @@ export interface PropsPantallaSermones {
   readonly alNuevaAccion: () => void;
   readonly alAbrirAccion: (accion: AccionSermon) => void;
   readonly alAlternarHecha: (id: string) => void;
+  /** Abre el vídeo o el audio de un sermón, fuera de la aplicación. */
+  readonly alAbrirFuera: (enlace: string) => void;
   /** Abre un pasaje en la Biblia. */
   readonly alLeer?: ((pasaje: Referencia) => void) | undefined;
   readonly alBuscar?: (() => void) | undefined;
@@ -59,6 +63,7 @@ const DE_UNA_VEZ = 5;
 
 export function PantallaSermones({
   sermones,
+  deQueIglesia,
   notas,
   acciones,
   recientes,
@@ -74,6 +79,7 @@ export function PantallaSermones({
   alNuevaAccion,
   alAbrirAccion,
   alAlternarHecha,
+  alAbrirFuera,
   alLeer,
   alBuscar,
 }: PropsPantallaSermones) {
@@ -211,6 +217,8 @@ export function PantallaSermones({
                 key={uno.sermon.id}
                 {...uno}
                 fecha={uno.sermon.fecha === null ? null : escribirDia(uno.sermon.fecha)}
+                iglesia={deQueIglesia?.get(uno.sermon.iglesiaId ?? '') ?? null}
+                alAbrirFuera={alAbrirFuera}
                 alLeer={alLeer}
                 alEscribirNota={() => alEscribirNota(uno.sermon.id)}
                 alAbrirNota={alAbrirNota}

@@ -1,6 +1,7 @@
 // Recorrido del módulo de Sermones con el almacén, el motor y el cifrado
 // reales, y un repositorio de Iglesia inyectado para los sermones publicados.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 
@@ -223,6 +224,80 @@ describe('sermones publicados', () => {
     await guardar();
     const suya = await screen.findByRole('button', { name: 'Setenta veces' });
     expect(suya.props.accessibilityHint).toBe('Sobre el perdón · Lunes, 31 de agosto');
+  });
+});
+
+describe('con más de una iglesia', () => {
+  const conDos = (): RepositorioIglesia => {
+    const iglesia = crearIglesiaEnMemoria();
+    iglesia.datos.iglesias.push({
+      ...iglesia.datos.iglesias[0]!,
+      id: 'iglesia-2',
+      name: 'La del barrio',
+    });
+    iglesia.datos.membresias.push(MEMBRESIA, {
+      ...MEMBRESIA,
+      id: 'membresia-2',
+      church_id: 'iglesia-2',
+    });
+    iglesia.datos.sermones.push(SERMON, {
+      ...SERMON,
+      id: 'sermon-2',
+      church_id: 'iglesia-2',
+      title: 'Sobre la espera',
+      sermon_date: '2026-08-31',
+    });
+    return iglesia.para(USUARIO).iglesia;
+  };
+
+  it('están los de todas, y cada uno dice de cuál es', async () => {
+    montar(conDos());
+    await screen.findByText('Sobre el perdón');
+    expect(screen.getByText('Sobre la espera')).toBeTruthy();
+    expect(screen.getByText(/^Pablo · .* · La del barrio$/)).toBeTruthy();
+    expect(screen.getByText(/^Pablo · .* · Iglesia de prueba$/)).toBeTruthy();
+  });
+
+  it('si no llegan los de una, se ven los de la otra y se puede reintentar', async () => {
+    const repositorio = conDos();
+    let sinRed = true;
+    montar({
+      ...repositorio,
+      sermones: async (id) => {
+        if (sinRed && id === 'iglesia-1') throw new Error('sin red');
+        return repositorio.sermones(id);
+      },
+    });
+    await screen.findByText(/^No pudimos abrir esta parte/);
+    sinRed = false;
+    await pulsar(es.comun.reintentar);
+    expect(await screen.findByText('Sobre el perdón')).toBeTruthy();
+    expect(screen.getByText('Sobre la espera')).toBeTruthy();
+  });
+});
+
+describe('lo que trae un sermón', () => {
+  it('un resumen largo se puede leer entero, y uno corto no se corta', async () => {
+    const largo = 'Perdonar no es olvidar. '.repeat(20).trim();
+    montar({ sermones: async () => [{ ...SERMON, public_summary: largo }] });
+    expect((await screen.findByText(largo)).props.numberOfLines).toBe(4);
+    await pulsar(sermones.leerTodo);
+    expect(screen.getByText(largo).props.numberOfLines).toBeUndefined();
+    await pulsar(sermones.leerMenos);
+    expect(screen.getByText(largo).props.numberOfLines).toBe(4);
+  });
+
+  it('el vídeo y el audio se abren fuera, y si no se puede se dice', async () => {
+    const video = 'https://ejemplo.invalid/perdon';
+    const abrir = jest.spyOn(Linking, 'openURL').mockRejectedValueOnce(new Error('no hay'));
+    // Lo que no es una dirección web no se puede abrir: no se ofrece.
+    montar({
+      sermones: async () => [{ ...SERMON, video_url: video, audio_path: 'iglesia-1/perdon.mp3' }],
+    });
+    await pulsar(sermones.verVideo);
+    expect(abrir).toHaveBeenCalledWith(video);
+    expect(await screen.findByText(sermones.errores.sinAbrir)).toBeTruthy();
+    expect(boton(sermones.escucharAudio)).toBeNull();
   });
 });
 

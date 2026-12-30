@@ -1819,7 +1819,8 @@
       "accionLarga": "Es demasiado largo para una sola acción.",
       "fechaInvalida": "Ese día no existe. Elígelo en el calendario.",
       "temaLargo": "El tema es demasiado largo.",
-      "fraseLarga": "Esa frase es demasiado larga. Puedes ponerla arriba, en lo que te llevas."
+      "fraseLarga": "Esa frase es demasiado larga. Puedes ponerla arriba, en lo que te llevas.",
+      "sinAbrir": "No se ha podido abrir. Puede que ese enlace ya no exista."
     },
     "deTuIglesia": "De tu iglesia",
     "enlace": {
@@ -1837,6 +1838,11 @@
     "deUnSermon": "{{titulo}} · {{fecha}}",
     "tomarNota": "Tomar nota",
     "abrirNota": "Abrir tu nota",
+    "leerTodo": "Leer todo",
+    "leerMenos": "Leer menos",
+    "verVideo": "Ver el vídeo",
+    "escucharAudio": "Escuchar el audio",
+    "seAbreFuera": "Se abre fuera de Agenda de Líder",
     "campoTema": "Tema",
     "ejemploDestacado": "Algo que dijeron y no quieres perder",
     "otraFrase": "Otra frase",
