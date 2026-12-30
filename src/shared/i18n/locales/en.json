@@ -2780,6 +2780,7 @@
       "repiteAntes": "It would stop repeating before it starts. Check until when it repeats.",
       "muchosPuntos": "That’s too many points. There’s room for 100: you can remove the ones you already discussed.",
       "sinPersonas": "Write who it was with.",
+      "muchasPersonas": "That’s too many people. There’s room for 50: you can put the others in the notes.",
       "sinQuien": "Write who does it.",
       "nombreLargo": "The name is too long.",
       "charlaFutura": "Choose today or an earlier day."

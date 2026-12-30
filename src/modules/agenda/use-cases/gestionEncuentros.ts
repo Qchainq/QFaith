@@ -11,6 +11,7 @@ import { MAXIMO_DE_PASOS, type Paso } from '@shared/services/contenido/lider';
 import {
   LARGO_DE_LAS_NOTAS,
   LARGO_DE_UN_NOMBRE,
+  MAXIMO_DE_PERSONAS,
   seRepite,
   serieDe,
   type Apunte,
@@ -54,7 +55,8 @@ function noVale(falta: string): never {
 }
 
 /** Al escribir no cabe más. Al juntar dos, sí: se dice, y no se corta nada. */
-function comprobar({ puntos, notas }: Pick<ContenidoEncuentro, 'puntos' | 'notas'>): void {
+function comprobar({ personas, puntos, notas }: ContenidoEncuentro): void {
+  if (personas.length > MAXIMO_DE_PERSONAS) noVale('muchasPersonas');
   if (puntos.length > MAXIMO_DE_PASOS) noVale('muchosPuntos');
   if (notas.length > LARGO_DE_LAS_NOTAS) noVale('notasLargas');
 }

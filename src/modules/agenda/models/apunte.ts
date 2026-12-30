@@ -27,6 +27,8 @@ export const LARGO_DEL_TITULO = 200;
 export const LARGO_DEL_LUGAR = 200;
 export const LARGO_DE_LAS_NOTAS = 10_000;
 export const LARGO_DE_UN_NOMBRE = 120;
+/** No se sube: un teléfono sin actualizar se quedaría sin ninguna. */
+export const MAXIMO_DE_PERSONAS = 50;
 
 /**
  * Cuántas mudanzas se recuerdan. Lo que se escribió sin saber de ellas llega con la siguiente
@@ -54,7 +56,7 @@ export const esquemaContenidoApunte = z.object({
   fechaFin: esquemaDia.nullable().catch(null),
   horaFin: esquemaHora.nullable().catch(null),
   lugar: z.string().max(LARGO_DEL_LUGAR).catch(''),
-  personas: z.array(z.string().max(LARGO_DE_UN_NOMBRE)).max(50).catch([]),
+  personas: z.array(z.string().max(LARGO_DE_UN_NOMBRE)).max(MAXIMO_DE_PERSONAS).catch([]),
   notas: z.string().max(LARGO_DE_LAS_NOTAS).catch(''),
   /** Cuántos minutos antes se avisa, o `null` si no. */
   aviso: esquemaAntelacion.nullable().catch(null),

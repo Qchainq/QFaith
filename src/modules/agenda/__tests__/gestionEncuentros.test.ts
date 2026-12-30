@@ -913,6 +913,22 @@ describe('una charla que no estaba apuntada', () => {
       expect(cruzada.queda?.personas).toEqual(['Luis', 'Rosa']);
     });
 
+    it('si entre los dos son más de las que caben, se dice y no se pierde ninguna', async () => {
+      const nombres = (de: string, cuantos: number): string[] =>
+        Array.from({ length: cuantos }, (_, i) => `${de} ${i}`);
+      const quedan = { personas: ['Marta', ...nombres('Allí', 30)] };
+      const todo = montarReuniones();
+      const charla = { dia: HOY, notas: nota('Su viaje.') };
+      const id = await guardarCharla(todo.donde, { ...charla, personas: ['Marta'] }, HOY);
+      const era = { id, dia: HOY, personas: ['Marta'] };
+      await guardarCharla(todo.donde, { ...charla, ...quedan, era }, HOY);
+      const personas = ['Marta', ...nombres('Aquí', 30)];
+      await expect(guardarCharla(todo.donde, { ...charla, personas, era }, HOY)).rejects.toThrow(
+        'ENCUENTRO_INVALIDO',
+      );
+      expect(await todo.todos()).toMatchObject([quedan]);
+    });
+
     it('con dos días distintos se pregunta cuál', async () => {
       const { preguntas } = await corregir({ dia: '2027-01-11' }, { dia: '2027-01-10' });
       expect(preguntas).toBe(1);
@@ -926,6 +942,7 @@ describe('una charla que no estaba apuntada', () => {
     for (const [cambio, clave] of [
       [{ personas: [' '] }, 'sinPersonas'],
       [{ personas: ['a'.repeat(121)] }, 'nombreLargo'],
+      [{ personas: Array.from({ length: 51 }, (_, i) => `Persona ${i}`) }, 'muchasPersonas'],
       [{ dia: '2027-01-13' }, 'charlaFutura'],
     ] as const) {
       await expect(guardarCharla(sitio, { ...charla, ...cambio }, HOY)).rejects.toMatchObject({

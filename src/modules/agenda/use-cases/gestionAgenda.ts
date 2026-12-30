@@ -13,7 +13,9 @@ import {
   diasDeMas,
   LARGO_DE_LAS_NOTAS,
   LARGO_DEL_LUGAR,
+  LARGO_DE_UN_NOMBRE,
   LARGO_DEL_TITULO,
+  MAXIMO_DE_PERSONAS,
   MUDANZAS_QUE_SE_RECUERDAN,
   seRepite,
   serieDe,
@@ -56,6 +58,14 @@ export function prepararApunte(
   if (notas.length > LARGO_DE_LAS_NOTAS) noVale('notasLargas');
   // A una cita se va: no se encarga.
   const encargadaA = clase === 'tarea' ? borrador.encargadaA.trim() : '';
+  const personas = [
+    ...new Set(borrador.personas.map((persona) => persona.trim()).filter((uno) => uno !== '')),
+  ];
+  // Al leerlo, un nombre de más o uno demasiado largo dejaría la lista vacía.
+  if (personas.length > MAXIMO_DE_PERSONAS) noVale('muchasPersonas');
+  if ([...personas, encargadaA].some((uno) => uno.length > LARGO_DE_UN_NOMBRE)) {
+    noVale('nombreLargo');
+  }
   const escrito = {
     clase,
     titulo,
@@ -63,9 +73,7 @@ export function prepararApunte(
     notas,
     acuerdoDe: borrador.acuerdoDe,
     encargadaA,
-    personas: [
-      ...new Set(borrador.personas.map((persona) => persona.trim()).filter((uno) => uno !== '')),
-    ],
+    personas,
   };
 
   if (borrador.fecha === null) {

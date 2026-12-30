@@ -12,7 +12,12 @@ import { esquemaDia } from '@shared/services/contenido/agenda';
 import { esquemaPasos } from '@shared/services/contenido/lider';
 import type { Guardado } from '@shared/services/contenido/repositorioCifrado';
 
-import { LARGO_DE_LAS_NOTAS, LARGO_DE_UN_NOMBRE, LARGO_DEL_TITULO } from './apunte';
+import {
+  LARGO_DE_LAS_NOTAS,
+  LARGO_DE_UN_NOMBRE,
+  LARGO_DEL_TITULO,
+  MAXIMO_DE_PERSONAS,
+} from './apunte';
 
 export const esquemaContenidoEncuentro = z.object({
   /** El de la cita, o vacío si no hubo ninguna: una charla que no estaba apuntada. */
@@ -20,7 +25,7 @@ export const esquemaContenidoEncuentro = z.object({
   /** El día de esa vez. */
   dia: esquemaDia,
   titulo: z.string().max(LARGO_DEL_TITULO).catch(''),
-  personas: z.array(z.string().max(LARGO_DE_UN_NOMBRE)).max(50).catch([]),
+  personas: z.array(z.string().max(LARGO_DE_UN_NOMBRE)).max(MAXIMO_DE_PERSONAS).catch([]),
   /** Lo que se quiere tratar. Marcado, ya se trató. */
   puntos: esquemaPasos,
   /** Lo que se habló. */

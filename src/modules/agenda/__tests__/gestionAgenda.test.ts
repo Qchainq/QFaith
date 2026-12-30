@@ -44,6 +44,15 @@ describe('lo que se sobrentiende', () => {
     expect(errorDe(cambios)).toBe(error);
   });
 
+  it('más nombres de los que caben, o uno demasiado largo, se dicen: no se pierden', () => {
+    const personas = Array.from({ length: 51 }, (_, i) => `Persona ${i}`);
+    expect(errorDe({ personas })).toBe('agenda.errores.muchasPersonas');
+    expect(errorDe({ personas: [...personas.slice(1), 'Persona 1 '] })).toBe('ninguno');
+    const largo = 'a'.repeat(121);
+    expect(errorDe({ personas: ['Ana', largo] })).toBe('agenda.errores.nombreLargo');
+    expect(errorDe({ clase: 'tarea', encargadaA: largo })).toBe('agenda.errores.nombreLargo');
+  });
+
   it('quita lo que sobra: espacios y nombres repetidos', () => {
     expect(
       prepararApunte({
