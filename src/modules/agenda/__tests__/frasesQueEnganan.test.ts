@@ -1146,6 +1146,7 @@ describe('«aplazado hasta el lunes» sí es el lunes', () => {
     ['Rehearsal postponed until 7pm', 'Rehearsal postponed', cita(null, '19:00')],
     ['No practice until Thursday at 7', 'No practice', cita(EL_JUEVES, '19:00')],
     ['I have until Friday to finish it', 'I have to finish it', { fecha: EL_VIERNES }],
+    ['Submit the report until Friday', 'Submit the report', tarea({ fecha: EL_VIERNES })],
     ['Church fast until Friday at 6pm', 'Church fast until Friday at 6pm', {}],
     [
       'Church fast Thursday until Saturday at 7',

@@ -220,7 +220,8 @@ const TRAS_APLAZAR =
 const HASTA_ES_CUANDO = new RegExp(
   `${TRAS_APLAZAR.source}|` +
     "\\b(?:no|not|won['’]?t|(?:is|are|do|does|ca)n['’]?t|cannot|suspended|cancell?ed|closed|wait(?:ing)?|" +
-    '(?:have|has|had|got)(?: only| just)? (?:until|till?)|registration|enrollment|sign-?ups?)\\b',
+    '(?:have|has|had|got)(?: only| just)? (?:until|till?)|registration|enrollment|sign-?ups?)\\b|' +
+    '^[^a-z]*(?:submit|send|turn in|hand in|pay|finish|complete|deliver|return|confirm|reply|respond|register|give)\\b',
 );
 const TRAS_HASTA = new RegExp(
   `\\b(?:until|till?)(?: (?:about|around|at|on))? (?:the )?(?:${DIA_O_CORTO},? )?$`,
