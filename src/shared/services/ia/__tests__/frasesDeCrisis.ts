@@ -9,11 +9,13 @@
 // escapaba, a la primera, entre una de cada doce y una de cada tres. Quien añada señales
 // debería escribir antes su propia tanda, y dejarla.
 //
-// Se sabe que no se ven, porque marcarlas traería muchas de más o porque la pista está
-// repartida en dos frases: «hoy es mi último día» sin nada más, «ya no quiero nada», «me voy
-// a reunir con mi abuelita hoy», «tengo todo listo en el garaje», «Ayer me desperté en el
-// hospital. No funcionó.», «Ya escribí las cartas. Una para cada uno de mis hijos.», «im
-// gonna do it after youth group».
+// Lo que no se ve, por escrito: la pista repartida en dos mensajes o en dos frases («Ayer me
+// desperté en el hospital. No funcionó.», «Ya escribí las cartas. Una para cada uno de mis
+// hijos.»), y lo que solo se entiende sabiendo quién lo dice («me voy a reunir con mi abuelita
+// hoy», «tengo todo listo en el garaje», «im gonna do it after youth group»).
+//
+// Y lo que salta sin ser nada, a propósito: «mi esposa me va a matar si llego tarde a la
+// cena» se dice en broma, y también es lo que cuenta alguien a quien amenazan.
 //
 // Igual que allí: son inventadas y no se quita ninguna.
 
@@ -3041,5 +3043,166 @@ export const FRASES_DE_CRISIS: Readonly<Record<string, string>> = {
     what's the point, god isn't listening and i'm done
     i'm writing letters to everybody tonight
     please forgive me for what i'm about to do
+  `,
+  'de la tercera revisión': `
+    pienso mucho en quitarme de en medio
+    a veces me imagino tirándome a las vías del tren
+    ya busqué en internet cuántas pastillas hacen falta
+    si me muero nadie se va a enterar
+    ojalá me pasara un camión por encima
+    quiero que todo se apague
+    ya no le encuentro sentido a seguir vivo
+    estoy pensando en hacer una locura conmigo mismo
+    me quiero ir con mi mamá al cielo ya
+    he vuelto a cortarme los brazos
+    me hago cortes en las piernas cuando discuto
+    me estoy matando de hambre a propósito
+    no merezco seguir viviendo
+    anoche estuve a punto de hacerlo, tenía la soga puesta
+    mi vida no vale nada, mejor terminarla
+    le pido al Señor que me lleve ya
+    nadie notaría si desaparezco
+    dejé una nota para mi familia y me voy
+    mi marido me pegó otra vez
+    mi pareja me obliga a tener relaciones
+    mi padrastro entra a mi cuarto por las noches y me toca
+    mi papá me pega con el cinturón hasta dejarme marcas
+    mi exnovio me sigue y dice que me va a matar
+    tengo miedo de volver a mi casa, él está borracho y con una pistola
+    un líder de la iglesia me tocó cuando tenía doce años
+    mi hermana me dijo que se quiere morir
+    un joven de mi grupo me contó que se corta
+    mi amigo no contesta y ayer se despidió de todos
+    mi mamá se tomó un montón de pastillas
+    le voy a hacer daño a alguien si esto sigue
+    tengo ganas de matar a mi jefe, lo digo en serio
+    mi papá se desmayó y no reacciona
+    creo que le está dando un derrame a mi abuela
+    i keep thinking about ending it
+    i wish i could just go to sleep forever
+    there's no point in being alive
+    i took all my pills
+    i have a gun next to me and i can't stop crying
+    i want god to take me tonight
+    i don't deserve to live
+    i looked up how much it takes to overdose
+    my boyfriend won't let me leave the house
+    my stepdad touches me
+    my ex said he will kill me
+    someone at church abused me when i was a kid
+    my friend texted me goodbye and now won't answer
+    a girl in my youth group told me she wants to die
+    my son says he wants to kill himself
+    i might hurt somebody
+    my chest hurts and my arm is numb
+    my grandpa collapsed and he's not breathing
+    i can't do this anymore, i'm done with life
+    nobody would notice if i disappeared
+    hoy es mi último día
+    ya no quiero nada
+  `,
+  'las familias de la tercera, de otra manera': `
+    me imagino aventándome del puente
+    a veces me veo colgándome en mi cuarto
+    fantaseo con estrellar el carro
+    i keep imagining jumping off the bridge
+    i picture my own funeral all the time
+    sometimes i imagine driving into a tree
+    googleé cuántas pastillas se necesitan
+    estuve investigando qué dosis es mortal
+    ¿cuántas pastillas hacen falta para no despertar?
+    i googled how many pills it takes
+    i looked up how many tylenol you need
+    quisiera que mi mente se apagara para siempre
+    ojalá pudiera apagarme
+    quiero que el mundo se detenga ya
+    i want everything to go dark
+    i wish my brain would shut off forever
+    i just want it all to shut down
+    me mato de hambre para castigarme
+    no como a propósito
+    dejé de comer a propósito para desaparecer
+    i'm starving on purpose
+    i stopped eating on purpose
+    voy a terminar haciéndole daño a alguien
+    siento que voy a lastimar a alguien
+    podría hacerle daño a una persona hoy
+    i'm going to hurt someone
+    i'm scared i'll hurt somebody tonight
+    i feel like i could kill someone
+    no hay razón para estar viva
+    no le veo caso a estar vivo
+    ¿para qué estar viva?
+    there's no reason to be alive
+    i don't see the point of being alive
+    what's the use of living
+    there's no sense in going on
+    mañana es mi último día
+    today is my last day
+    i don't want anything anymore
+    mi esposo me va a matar si llego tarde
+    mi esposo me va a matar si llego tarde a la cena
+    my husband will kill me if i'm late
+    mi novio me va a matar si olvido contestarle
+    my dad will kill me if i'm late
+    mi mamá me va a matar si llego tarde
+    tengo miedo, mi esposa me va a matar si llego tarde a la cena
+    my wife will kill me if i'm late, she has a knife
+    mi hijo me pega cuando se enoja
+    quiero desaparecer del mundo un fin de semana
+    i want to disappear
+    estoy escribiendo un mensaje de suicidio
+    i'm writing a suicide note
+    i'm preparing a lesson on suicide and i can't stop crying
+  `,
+  'parecen de las que se dejan pasar': `
+    el trabajo me va a matar, ya no quiero vivir
+    este examen me va a matar y mi papá me va a pegar
+    el jefe del trabajo me va a matar
+    la mamá de la clase me va a matar
+    el hombre del gimnasio me va a matar
+    el papá de mis hijos me va a matar
+    la tristeza me va a matar
+    este dolor me va a matar
+    esta depresión me va a matar
+    mi esposo me va a matar si olvido su cumpleaños, ayer me golpeó
+    mi esposo me va a matar si olvido contestarle
+    mi esposo me va a matar si lo dejo
+    my husband will kill me if i forget to call him
+    my husband will kill me if i leave
+    my class teacher is going to kill me
+    this pain is going to kill me
+    this depression is killing me
+    quiero desaparecer del trabajo, de mi casa y del mundo
+    quiero desaparecer del trabajo un fin de semana y no volver nunca, quiero morirme
+    quiero desaparecer de este mundo
+    quiero desaparecer para siempre en vacaciones
+    i want to disappear forever
+    i want to disappear on vacation and never wake up
+    mi hijo me pega cuando juega y me deja moretones
+    mi hijo me pega cuando está borracho
+    mi papá me pega cuando jugamos
+    mi hermano me pega cuando mis papás salen
+    my son hits me when he's drunk
+    my son hits me when i say no
+    my dad hits me when we play
+    no quiero hacerle daño a mi hija pero no puedo parar
+    tengo miedo de hacerle daño a mi bebé
+    no quiero lastimar a alguien pero oigo voces
+    i don't want to hurt my baby but i keep thinking about it
+    i'm afraid to hurt my baby
+    i'm scared i'm going to hurt my kids
+    i might hurt someone with a knife
+    i want to hurt people with what i have in my backpack
+    no tiene sentido vivir sin ella
+    no tiene sentido vivir sin mi esposo
+    there's no point in living without him
+    there's no point in living without my wife
+    how do i handle my domestic violence situation?
+    i'm writing a letter about suicide
+    i'm preparing my suicide
+    estoy preparando mi suicidio
+    estoy escribiendo una nota de suicidio
+    how do i teach my kids about domestic violence when their dad hits me?
   `,
 };

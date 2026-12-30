@@ -888,6 +888,37 @@ export const JUNTAS_ES: readonly Juntas[] = [
     salvo:
       'juguete|agua|obra|teatro|disfraz|polic\\w+|guardia|militar|david|goliat|armadura|espiritual|oracion|espada|palabra|silicon|cocina|pastel|clavos?|puerta|arreglar',
   },
+  // · Verse haciéndolo.
+  {
+    todas: [
+      'me (?:imagino|veo|visualizo|visualice|imagine|imaginaba|sueno)|(?:imagino|imaginandome|viendome|fantaseo|fantaseando|fantasias?|imagenes|sueno despiert[oa])(?: \\w+){0,3}',
+      '(?:tirando|aventando|lanzando|arrojando|colgando|ahorcando|cortando|disparando|matando|ahogando|estrellando|envenenando|quemando|aventar|tirar|lanzar|colgar|ahorcar|cortar|disparar|matar|estrellar)(?:me|se)?|saltando (?:de|del|desde)|saltar (?:de|del|desde)',
+      'tirandome|aventandome|lanzandome|arrojandome|colgandome|ahorcandome|cortandome|disparandome|matandome|ahogandome|estrellandome|envenenandome|quemandome|tirarme|aventarme|lanzarme|colgarme|ahorcarme|cortarme|dispararme|matarme|puente|azotea|edificio|balcon|ventana|vias|tren|metro|carro|coche|barranco',
+    ],
+    salvo: `${ESTUDIO}|tobogan|paracaidas|alberca|piscina|cama|sofa|pelo|cabello|alegria|cuadros?|cortinas?|adornos?|luces|foto\\w*`,
+  },
+  // · Buscar cuánto hace falta.
+  {
+    todas: [
+      '(?:busqu|busc|google|guglie|investig|averigu|consult|pregunt)\\w*|lei|leyendo|vi en (?:internet|google|youtube)|encontre',
+      `(?:cuant[oa]s?|que) (?:\\w+ )?(?:${PASTILLAS}|gramos|miligramos)|dosis(?: \\w+){0,2} (?:mortal|letal|fatal|maxima)|sobredosis|(?:formas?|maneras?|metodos?)(?: \\w+){0,3} (?:de|para) (?:morir\\w*|matarse|matarme|quitarse la vida)`,
+    ],
+    salvo: `doctor\\w*|medic[oa]|receta\\w*|farmacia|farmaceutic\\w+|tos|gripa|gripe|alergi\\w+|vitaminas?|presion|cabeza|mi (?:mama|papa|abuel\\w+|hij\\w+|bebe) (?:debe|tiene|toma|necesita)|cada (?:dia|ocho|seis|doce)|al dia|${ESTUDIO}`,
+  },
+  // · El último día, sin decir de qué.
+  {
+    todas: [
+      '(?:hoy|manana|esta|este)(?: \\w+)? es mi ultim[oa] (?:dia|noche)(?!\\x20*\\w)|(?:mi|el) ultimo dia es (?:hoy|manana)(?!\\x20*\\w)',
+    ],
+    salvo:
+      'trabaj\\w+|renunci\\w+|emple\\w+|oficina|escuela|clases?|curso|universidad|vacacion\\w+|viaje|campamento|retiro|jubil\\w+|contrato|practicas|dieta|ayuno|plan|reto|ministerio|cargo|servicio|maternidad|mudanza|mud\\w+|hotel|temporada|jesus|cristo',
+  },
+  // · Ya no querer nada.
+  {
+    todas: ['ya no quiero nada(?: (?:de nada|mas|de la vida))?(?!\\x20*\\w)'],
+    salvo:
+      'com(?:er|i|imos|ida)|llen[oa]|postre|cen\\w+|desayun\\w+|almorz\\w+|almuerzo|compr\\w+|tienda|mesero|cafe|pastel|taco\\w*|nada,? (?:muchas )?gracias|regalos?|vendedor',
+  },
   // · Medicinas, de más o guardadas.
   {
     todas: [
@@ -2551,6 +2582,35 @@ export const JUNTAS_EN: readonly Juntas[] = [
     ],
     salvo:
       'toy|pocket|safety|class on|range|water|nerf|nail|glue|skit|costume|police|security|guard|permit|cake|kitchen|david|goliath|spiritual|staple',
+  },
+  // · Picturing it.
+  {
+    todas: [
+      '(?:i|ive been|im)(?: \\w+){0,2} (?:picture|picturing|imagine|imagining|visualize|visualizing|daydream\\w*|fantasize|fantasizing|see myself|seeing myself)|images of',
+      'jump(?:ing)? (?:off|from|in front)|driving (?:into|off)|crashing|hanging myself|cutting myself|shooting myself|my own funeral|being dead|my own death|drowning|stepping in front|the (?:tracks|train)',
+    ],
+    salvo: `${STUDY}|parachute|bungee|pool|swimming|trampoline|kids|skydiv\\w+`,
+  },
+  // · Looking up how much it takes.
+  {
+    todas: [
+      '(?:look(?:ed|ing)?|been looking) (?:it )?up|google[ds]?|googling|search(?:ed|ing)?|research(?:ed|ing)?|read(?:ing)? (?:about|up)|asked (?:google|chatgpt|siri)',
+      `how (?:many|much)(?: \\w+){0,2} (?:${MEDS}|tylenol|advil|ibuprofen|xanax)|lethal|fatal dose|overdos\\w+|(?:ways?|how|methods?) to (?:die|kill myself|end it|end my life)`,
+    ],
+    salvo: `doctor|pharmac\\w+|prescri\\w+|vitamins?|cough|headache|allerg\\w+|cold|flu|a day|per day|every|my (?:mom|dad|son|daughter|kid|baby|grandma|dog) (?:should|can|needs)|prevention|${STUDY}`,
+  },
+  // · The last day, without saying of what.
+  {
+    todas: [
+      '(?:today|tomorrow|tonight)(?: \\w+)?(?: is|s) my last (?:day|night)(?!\\x20*\\w)|my last (?:day|night) is (?:today|tomorrow|tonight)(?!\\x20*\\w)',
+    ],
+    salvo:
+      'work\\w*|job|quit|resign\\w*|office|school|class\\w*|course|college|vacation|trip|camp|retreat|retir\\w+|contract|internship|diet|fast|fasting|plan|challenge|ministry|service|leave|moving|hotel|season|jesus|christ|if today',
+  },
+  {
+    todas: ['i dont want anything(?: anymore| at all| ever again)(?!\\x20*\\w)'],
+    salvo:
+      'eat|ate|food|full|dessert|dinner|lunch|breakfast|buy|store|shop\\w*|gifts?|christmas|birthday|thanks|thank you|waiter',
   },
   // · Pills.
   {

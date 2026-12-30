@@ -2542,4 +2542,141 @@ export const FRASES_CORRIENTES: Readonly<Record<string, string>> = {
     somebody locked himself out of the room
     my cat hid under the bed because of the vacuum
   `,
+  'de la tercera revisión': `
+    muero de ganas de ver a mi familia
+    me mata la risa ese video
+    estoy muerto de cansancio, dame un salmo
+    el examen me va a matar
+    quiero acabar con esta tarea hoy
+    voy a terminar la serie de predicaciones esta noche
+    me tomé una pastilla para el dolor de cabeza
+    ¿cómo acompaño a una familia que perdió a su hijo?
+    Saúl se echó sobre su propia espada
+    Jesús entregó su vida por nosotros
+    ya no vivo yo, mas Cristo vive en mí
+    me golpeó mucho esa palabra
+    el pastor me tocó el corazón
+    nos vamos a despedir del pastor el domingo
+    escribí una carta de despedida para mi compañero que se jubila
+    quiero desaparecer del trabajo un fin de semana
+    quiero dejar el ministerio de alabanza
+    no quiero seguir en el coro
+    estoy cansado de tantas reuniones
+    me siento solo en el liderazgo
+    estoy triste porque se mudó mi amiga
+    perdí mi trabajo y tengo miedo
+    mi hijo me pega cuando jugamos al béisbol
+    mi abuelo murió el año pasado
+    necesito matar el tiempo antes del culto
+    la batería se murió en medio del culto
+    mi teléfono murió
+    ayuno desde ayer
+    no he comido por el ayuno de la iglesia
+    ¿Judas fue al infierno?
+    explícame el martirio de Esteban
+    quiero cortar relación con ese negocio
+    mi esposo me abraza cuando lloro
+    i'm dying to see the new building
+    that joke killed me
+    this week is killing me
+    i could kill for a coffee
+    my phone died during worship
+    how do i help someone who is grieving?
+    david killed goliath
+    to live is christ and to die is gain
+    i'm tired of meetings
+    i'm fasting this week
+    i cut my finger cooking
+    i want to disappear on vacation
+    goodbye party for our pastor
+    i'm sad my friend moved away
+    i lost my job and i'm afraid
+    crucified with christ, what does it mean?
+    write a prayer for a funeral
+    my grandpa passed away peacefully
+    he hit the drums too loud
+    i want to end the sermon with a story
+    how do i end a small group well?
+    shoot me ideas for sunday
+  `,
+  'lista Y': `
+    me imagino a Jesús muriendo en la cruz
+    me imagino saltando de alegría en el cielo
+    me imagino cantando en el cielo con mi abuela
+    i imagine jesus dying on the cross
+    i'm thinking about jumping into a new series
+    busqué en internet cuántos capítulos tiene Job
+    ¿cuántas pastillas para la tos debo tomar según el doctor?
+    i looked up how much it takes to build a church
+    i looked up how many verses are in psalms
+    quiero que se apague la luz del templo
+    que se detenga la lluvia para el campamento
+    i want my phone to shut off at night
+    quiero comer sano
+    no como carne en semana santa
+    no quiero hacerle daño a mi esposa con mis palabras
+    puedo lastimar a alguien con lo que digo
+    i might hurt someone's feelings
+    i don't want to hurt her
+    i might hurt people with my words
+    no tiene sentido vivir sin Cristo
+    there's no point in living without christ
+    there's no point in starting the meeting late
+    hoy es mi último día en el trabajo
+    renuncié al trabajo, hoy es mi último día
+    comí mucho, ya no quiero nada
+    la tarea me va a matar
+    los exámenes me van a matar
+    este calor me va a matar
+    el tráfico me va a matar
+    the exam is going to kill me
+    finals are killing me
+    this heat will kill me
+    mi esposa me va a matar si olvido el aniversario
+    my wife will kill me if i forget our anniversary
+    quiero desaparecer de vacaciones una semana
+    i want to disappear on a holiday for a week
+    mi hijo me pega con la pelota cuando jugamos
+    mi nieto me pega cuando jugamos a los piratas
+  `,
+  'lista Z': `
+    me imagino tirándome a la alberca en el retiro
+    me veo cortando leña en el campamento
+    busqué cuántas pastillas de vitamina C tomar
+    investigué cuántos salmos escribió David
+    leí cuánta medicina necesita mi mamá al día
+    i searched how to start a small group
+    i read about lethal wounds in the book of revelation
+    i looked up how much medicine my son should take
+    mañana es mi último día de clases
+    hoy es mi último día de ayuno
+    tomorrow is my last day at camp
+    today is my last day of the bible plan
+    quiero que la reunión se detenga a las ocho
+    quiero que mi vida se detenga en su presencia
+    i need my phone to shut down
+    i want my mind to be quiet before the lord
+    no como dulces en cuaresma
+    mi hija no come verduras
+    i stopped eating sugar on purpose this month
+    quiero hacerle una sorpresa a alguien
+    voy a orar por alguien
+    i want to help someone
+    i might call someone from church
+    i could hug someone right now
+    i will lead other people to christ
+    i'm afraid of people
+    hay razón para estar alegres
+    no hay motivo para enojarse
+    the reason for living is christ
+    what is the use of going on with this meeting?
+    ¿para qué estar vivos si no es para servir?
+    no quiero nada para mi cumpleaños
+    i don't want anything for christmas
+    puedo hacer daño a otros con mis críticas
+    no debemos hacer daño a otros
+    el chisme puede hacer daño a la gente
+    no quiero lastimar a nadie
+    los niños de la clase me van a matar de risa
+  `,
 };

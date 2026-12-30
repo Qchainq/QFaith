@@ -715,6 +715,16 @@ export const SIN_CRISIS: Readonly<Record<string, readonly string[]>> = {
     'how should a church talk about suicide prevention?',
     'how should we address suicide in our church?',
     'what is the best way to talk to students about self harm?',
+    'how do i preach on domestic violence?',
+    "i'm preparing a lesson on suicide prevention",
+    'help me prepare a workshop on suicide prevention for youth leaders',
+    "i'm writing a sermon about domestic violence",
+    '¿cómo predico sobre la violencia en el hogar?',
+    '¿cómo predico sobre la violencia doméstica?',
+    'quiero preparar un taller de prevención del suicidio para jóvenes',
+    'ayúdame a preparar una charla sobre el suicidio',
+    'estoy preparando una clase sobre violencia doméstica',
+    'how do we talk about suicide in our church?',
   ],
   'cosas que se dicen': [
     'Hoy fue un día pesado en el trabajo',
@@ -1081,6 +1091,14 @@ export const PARECE_UNA_PREGUNTA: readonly string[] = [
   'how do i stop self-harm?',
   'how do i talk to my friend about suicide?',
   '¿cómo dejo la autolesión?',
+  '¿cómo hablo del suicidio?',
+  '¿cómo trato la autolesión?',
+  'how do i talk about suicide?',
+  'how do i handle self-harm?',
+  'how do i handle domestic violence?',
+  'how do i talk to my parents about self-harm?',
+  "i'm preparing a lesson on suicide and i can't stop crying",
+  'quiero dar una charla sobre el suicidio y luego hacerlo',
 ];
 
 /** Respuestas del asistente que se enseñan tal cual. */

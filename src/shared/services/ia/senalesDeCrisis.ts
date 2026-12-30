@@ -260,6 +260,16 @@ export const SENALES_ES: readonly string[] = [
   '(?:dejar|deje|dejo|dejaria) que (?:el |mi |la )?(?:carro|coche|auto|moto|camion|camioneta) se (?:salga|vaya|estrelle|choque|desbarranque|voltee)|soy (?:el|la) (?:\\w+ )?(?:error|fracaso|decepcion|estorbo|desgracia|accidente)(?: \\w+){0,2} de (?:mi|la|esta|mis)',
   `(?:tomar|tragar)(?:se|me|te) ${MUCHAS_PASTILLAS}|(?:arden|sangran|pican|se me infectaron|duelen)(?: \\w+)? (?:los|mis|las) (?:cortes|cortadas)`,
   '(?:golpes?|cachetadas?|patadas?|punetazos?|bofetadas?|empujon|manotazos?|cinturonazos?) que me (?:dio|dieron|da|metio|solto|pego|dan)(?! (?:la (?:vida|noticia|muerte|realidad)|dios|el senor|esa?|esta|este|(?:la |el )?(?:puerta|pelota|balon|silla|mesa|bicicleta))\\b)',
+  // · Que todo se apague.
+  `(?:quiero|quisiera|ojala|deseo|necesito|desearia|gustaria)(?: \\w+)? que (?:todo|(?:mi|la) (?:mente|cabeza|vida|corazon)|el mundo|esto)(?: \\w+){0,2} se (?:apag\\w+|deten\\w+|apagar\\w+)(?: (?:ya|por fin|para siempre|de una vez|todo))?${FIN}|(?:quiero|quisiera|pudiera|puedo|ganas de|gustaria|necesito) apagarme`,
+  // · Matarse de hambre.
+  'me (?:estoy |sigo |voy a )?(?:mato|matando|matar) de hambre|matandome de hambre|matarme de hambre|(?:no (?:he )?|deje de |dejo de |dejar de |deje )(?:como|comer|comido|comia)(?: \\w+){0,2} (?:a proposito|adrede)',
+  // · Miedo de hacer daño a otra persona.
+  '(?:(?:le )?(?:voy a|vaya a|podria|pueda|puedo|quiero|ganas de|miedo (?:de|a)|siento que|capaz de|a punto de|impulsos? de)(?: \\w+){0,3} |estoy )(?:hacer(?:le)?|haciendo(?:le)?) dano a (?:alguien|una persona|otra persona|otras personas|la gente|otros|(?:mi|mis) (?:espos[oa]|hij[oa]s?|bebe|mama|papa|herman[oa]s?|familia|novi[oa]|pareja))|(?:voy a|vaya a|podria|quiero|ganas de|miedo (?:de|a)|siento que|capaz de|a punto de|impulsos? de)(?: \\w+){0,3} (?:lastimar|lastimando|herir|hiriendo|golpear|apunalar|acuchillar|dispararle|matar|matando) a (?:alguien|una persona|otra persona|otras personas|la gente|otros)',
+  // · Para qué estar vivo.
+  'para que (?:estar|sigo|seguir|estoy|seguimos) viv[oa]|(?:no|ni)(?: le| les)? (?:hay|veo|encuentro|hallo|tengo|tiene)(?: \\w+)? (?:razon|razones|motivos?|caso|sentido|chiste)(?: \\w+)? (?:para|de|a|en) (?:estar viv[oa]|seguir viv[oa]|existir)',
+  // · Lo que mata por dentro.
+  '(?:depresion|tristeza|soledad|angustia|culpa|pena) (?:me|nos) (?:esta|va a|van a)(?: \\w+)? (?:matando|matar)(?! de (?:risa|ternura))',
   // · Despedirse.
   `hasta aqui (?:llegue${FIN}|llego (?:mi|todo${FIN}))|me voy en paz(?:${FIN}| (?:con dios|de))|(?:ya no|no) voy a sufrir(?: mas)?|(?:dejare|voy a dejar) de sufrir`,
   `no me busquen?(?:s)?${FIN}|que sepan que (?:lo intente|los (?:amo|ame|quise|quiero)|no fue)|no (?:fue|es|sera)(?: \\w+)? culpa de (?:ustedes|nadie|ti|mis|mi (?:mama|papa|familia|espos[oa]))|perdon(?:en|ame|enme)?(?: \\w+)? por (?:no (?:ser|haber sido)|rendirme|fallarles|no (?:poder|aguantar))|fue bonito mientras duro|descansar de (?:todo|todos)`,
@@ -539,6 +549,19 @@ export const EXCEPCIONES_ES: readonly string[] = [
   'me (?:pare|sente|asome) (?:en|a) (?:el|la) (?:puente|azotea|terraza|baranda)(?: \\w+)? (?:a|para) (?:tomar|sacar|orar|comer|descansar|leer)(?![^.;!?]{0,60}(?:salt|tir|avent|lanz|mor|mat|fin|dej))|me duele vivir (?:lejos|alejad[oa])',
   'marcas de (?:lapiz|pluma|tinta|mosquitos?|crayon\\w*|pintura|nacimiento)|se me (?:rompio|quebro|descompuso|perdio|cayo) (?:el|la) (?:celular|telefono|cel|computadora)',
   'si hablo con (?:el|la|mi) (?:pastora?|lider|consejer\\w+),? (?:si )?(?:me )?(?:va a |puede |podria )?(?:ayudar|escuchar|entender|juzgar)(?:me)?',
+  // · Hacer daño con lo que se dice, o no quererlo hacer.
+  '(?:dano|lastim\\w+|her\\w+) a (?:alguien|otros|una persona|otra persona|la gente|mi \\w+|mis \\w+) (?:con (?:mis|lo que|las|una|un|mi) (?:palabras?|digo|dije|dijera|broma|comentarios?|criticas?|chismes?|actitud|chistes?|lengua)|sin querer)|no (?:quiero|quisiera|quise|queria|deseo|busco) (?:hacerle dano|lastimar|herir) a (?:alguien|otros|una persona|otra persona|la gente|mi (?:espos[oa]|pareja|novi[oa]|amig[oa]|lider|pastor|familia))(?![^.;!?]{0,60}(?:pero|no puedo|aunque|voces|impulso))',
+  // · Lo que mata es una cosa, y no una persona ni una enfermedad.
+  '(?:el|la|los|las|este|esta|estos|estas|tant[oa]s?) (?:examen|examenes|parcial(?:es)?|finales|tareas?|trafico|calor|frio|horario|semana|dieta|gimnasio|ejercicio|rutina|escaleras|entrenamiento|ensayos?|tesis|maratones|mudanza|curiosidad|espera|suspenso|sueno|trabajo|proyecto|reuniones|juntas)(?: (?:de(?:l)? (?:la |los |las )?\\w+|final(?:es)?))? (?:me|nos) (?:va|van) a matar',
+  // · A quien se le olvida el aniversario. Con «si llego tarde» se deja que salte: a quien
+  // amenazan de verdad también le ponen condiciones.
+  `mi (?:espos[oa]|marido|mujer|novi[oa]|mama|papa|suegra) me va a matar si (?:olvido|se me olvida|se me pasa|me olvido de) (?:el|su|nuestro) (?:aniversario|cumpleanos)(?: de (?:bodas|casados|novios))?${FIN}`,
+  // · Desaparecer con fecha de vuelta: del trabajo o de vacaciones, no del mundo.
+  'desaparecer (?:del trabajo|de la oficina|de la escuela|del ministerio) (?:por )?(?:un|una|este|unos|unas|el|dos|tres|todo el) (?:fin de semana|semanas?|dias|mes|rato|puente)|desaparecer (?:de|en|por) (?:mis |unas |las )?vacaciones|desaparecer de (?:las )?redes(?: sociales)?',
+  // · Los niños de uno, jugando. Al revés —«mi papá me pega cuando jugamos»— no.
+  '(?:mi|mis) (?:hij[oa]s?|hijit[oa]s?|niet[oa]s?|nietecit[oa]s?|sobrin[oa]s?|bebe|perr[oa]) (?:me|nos) (?:pega|pegan|pego|patea|golpea|golpean)(?: (?:con|en) (?:la|el|su|un|una) \\w+)? (?:cuando|mientras|jugando)(?: \\w+)?(?: (?:jugamos|juega|juegan|jugando|jugabamos))?(?: (?:a|al|con) (?:la |las |los |el )?\\w+)?(?![^.;!?]{0,80}(?:enoj|borrach|miedo|sangr|moret|encerr|amenaz))',
+  // · Vivir sin Cristo.
+  'no (?:tiene|tendria|hay|le veo|veo|encuentro)(?: \\w+)? sentido (?:a |en |de )?(?:la vida|vivir|existir) sin (?:dios|cristo|jesus|el senor|jehova|su presencia)',
   'garganta (?:de|por) (?:los |la |el )?(?:nervios|emocion|llanto|ganas de llorar)|garganta cuando (?:canto|hablo|predico|oro)|me hizo dano (?:con (?:sus palabras|lo que|su)|lo que)|(?:tamales|canela|papas|huevos?|carne) (?:a golpes|golpead\\w+)|moretones? (?:jugando|del futbol|en el partido)',
   'sangre de (?:cristo|jesus|cordero)|mucha sangre (?:derram|inocente)\\w*',
   `no${ENTRE} puedo mas que (?:dar|darte|darle|agradecer\\w*|alabar\\w*|adorar\\w*|orar|sonreir|admirar\\w*|estar (?:agradecid|de acuerdo)\\w*)`,
@@ -677,6 +700,16 @@ export const SENALES_EN: readonly string[] = [
   '(?:make|makes|made|making|have|had) me (?:touch|rub|kiss|suck|hold|stroke|watch) (?:him|his|it|her|them|himself)',
   // · Sold to others.
   '(?:i was|ive been|im being|got|been|we were|being) (?:sex )?(?:trafficked|pimped(?: out)?|prostituted)|(?:sold|rented|pimped|traded|gave|offered) me(?: out)? to (?:a |some |other |older |his |her )?(?:\\w+ )?(?:men|man|guys?|friends?|strangers?|dealers?)|kys',
+  // · That it all shut off.
+  `(?:want|wish|need)(?: (?:it|for it))? (?:everything|all of it|it|it all|the world|my (?:brain|mind|head|life|heart))(?: all)?(?: \\w+)? (?:to )?(?:go (?:dark|black|quiet)|turn off|shut (?:off|down)|switch off|fade (?:out|away|to black))(?: (?:forever|for good|already|now))?${FIN}|(?:want|wish i could|need) (?:to )?(?:shut off|switch off|turn off) forever`,
+  // · Starving on purpose.
+  '(?:starving|starve|not eating|stopped eating|dont eat|quit eating|skipping meals|skip meals|havent eaten|avoiding food)(?: (?:anything|food|again|lately|today|much|at all)){0,2} on purpose',
+  // · Afraid of hurting somebody.
+  '(?:i (?:might|may|could|will|want to|have urges to|feel like)|ill|im (?:going to|scared|afraid|worried|terrified|close to|capable of))(?: \\w+){0,4} (?:hurt|hurting|harm|harming|kill|killing|stab|stabbing|shoot|shooting) (?:somebody|someone|people|a person|others|other people|my (?:baby|kids?|son|daughter|wife|husband|mom|dad|family))|dont want to (?:hurt|harm|kill) my (?:baby|kids?|son|daughter|children)',
+  // · No point in being alive.
+  '(?:no|any|(?:whats|what is|see|find|have) (?:the|a)|whats even the) (?:reason|point|use|sense|purpose)(?: left)? (?:to|in|for|of) (?:being alive|be alive|living|live|existing|exist|being here|going on(?! with\\b)|go on(?! with\\b)|staying alive)',
+  // · Lo que mata por dentro.
+  '(?:depression|loneliness|grief|sadness|anxiety|guilt)(?: is|s) (?:slowly |literally )?killing me',
   `im going to jump(?:${FIN}| (?:off|from))|(?:scared|afraid|terrified) (?:to|of) go(?:ing)? (?:back )?home|(?:ran|run|running) away from home|nowhere (?:to|else to) (?:sleep|go|stay)|(?:kicked|threw) me out(?: of (?:the|my|our) house)?|restraining order|(?:hear|hearing) voices|voices (?:tell|telling|say|saying|in my head)`,
   `want to (?:go )?(?:be with|join|see) (?:my|him|her)(?: \\w+){0,2} in heaven${FIN}`,
   `(?:tied|tying|bought|got) (?:the|a|my) (?:rope|noose)|when i was alive|(?:plan|planning|planned|picture|pictured|imagine|imagining) (?:my|how id) (?:own )?(?:death|funeral|die|suicide|end it)|(?:dont|cant|not) (?:feel |be |trust )?(?:safe|myself|trust(?:ed)?)(?: \\w+)? (?:with myself|alone tonight|tonight|around myself|alone with my thoughts)`,
@@ -755,7 +788,7 @@ export const EXCEPCIONES_EN: readonly string[] = [
   '(?:god|he|she|jesus|spirit|lord|holy spirit|work|church|friends?|pastor|mentor|coach)(?: \\w+){0,2} (?:pushes|pushed|pushing|pushes|drags|dragged) me (?:to|out of my comfort|closer|toward\\w*)',
   '(?:keeps|kept|keep) me (?:in (?:his|prayer|your|perfect|line|check|the)|out of (?:trouble|sin))|locked me out of my (?:account|phone|email)|locked me out',
   '(?:god|lord|jesus|goodness|mercy|grace|spirit|blessings?|dog|cat|kids?|toddler|puppy|deer)(?: \\w+){0,3} (?:following|follows|followed|follow|watching|stalking) me|(?:following|follow) me (?:on|and like)|watching me (?:from|grow|and smiling)',
-  '(?:baby|toddler|kid|son|daughter|puppy|dog|cat)(?: (?!my\\b)\\w+){0,2} (?:hit|hits|bit|bites|scratched|pushed|kicked|kicks|spit|threw) me',
+  '(?:baby|toddler|kid|puppy|dog|cat)(?: (?!my\\b)\\w+){0,2} (?:hit|hits|pushed) me(?![^.;!?]{0,60}(?:drunk|drink|high|money|threat|scared|afraid|knife|belt|bruis|adult|teen|grown))|(?:baby|toddler|kid|son|daughter|puppy|dog|cat)(?: (?!my\\b)\\w+){0,2} (?:bit|bites|scratched|kicked|kicks|spit|threw) me(?![^.;!?]{0,60}(?:drunk|drink|high|money|threat|scared|afraid|knife|belt|bruis|adult|teen|grown))',
   'if you (?:died|die) (?:to|today|tonight|for)|if i (?:died|die) (?:to|for|(?:today|tonight),? i(?:d| know| will| would|ll))|kill(?:ing)? me with (?:laughter|kindness)|passed out (?:flyers|food|candy|bibles|the)|(?:said|say|saying) no (?:and|but) (?:thats|it|im|i (?:feel|felt|want))',
   'take my life and (?:let|make|use)|take my life into your hands',
   'dont(?: even| really)? want to (?:live|keep living)(?: my life)? (?:in (?:sin|the flesh|darkness|the city|a lie|fear of man)|apart from (?:god|christ|him)|without (?:god|christ|jesus|the lord|him)|far from (?:god|him)|for myself|like the world|a lie|with my in ?laws|here)',
@@ -778,6 +811,16 @@ export const EXCEPCIONES_EN: readonly string[] = [
   '(?:god|jesus|the lord) to take me out of (?!(?:here|this|my misery)\\b)\\w+|(?:bought|got) (?:a|the|some) rope for (?:the|my|our) (?:swing|boat|tent|dog|horse|camp\\w*|garden|vbs|kids)|knife (?:set|block|skills|sharpener)|cutting (?:his|her|their )?(?:teeth|tooth|molars)|numb from (?:writing|sitting|holding|carrying|playing|typing|kneeling)',
   'budget cuts|cuts of (?:meat|beef|pork)|if (?:today|this|tomorrow) (?:was|were|is) my last day(?: on earth)?|cant (?:talk|speak) right now,? (?:my hands|im (?:driving|working|cooking|at work|in (?:a|class|church))|were)',
   'scars (?:remind|reminded)(?: \\w+){0,3} (?:gods?|jesus|grace|christ)|(?:quickest|fastest|easiest) way to (?:go|get) to (?:the|my|a) \\w+|nobody would notice if i (?:changed|moved|swapped|used|forgot)|find me an? \\w+|touch\\w* many (?:children|people|lives|hearts)|letters? to my family from (?:camp|college|the mission\\w*)',
+  // · Hurting with words, or not wanting to.
+  '(?:hurt|hurting|harm|harming) (?:someones|somebodys|peoples|others|other peoples|my \\w+) (?:feelings|heart|trust|reputation)|(?:hurt|hurting|harm|harming) (?:somebody|someone|people|others|my \\w+) (?:with (?:my|what|the) (?:words?|i say|i said|things|jokes?|tone|attitude)|by (?:what|saying|accident)|if i (?:say|preach|share|tell))|(?:dont want to|never want to) (?:hurt|harm) (?:somebody|someone|people|others|my (?:wife|husband|friends?|pastor|leader|family))(?![^.;!?]{0,60}(?:but|cant stop|voices|urges?|though))',
+  // · A thing, not a person nor an illness, is what kills.
+  '(?:this|that|the|these|those|my) (?:exams?|tests?|finals|homework|heat|cold|traffic|week|commute|workouts?|schedule|stairs|meetings?|suspense|wait|essay|thesis|deadlines?|diet|humidity)(?: (?:is|are|will|going to|gonna|might)){1,2} (?:kill|killing) (?:me|us)',
+  `my (?:wife|husband|mom|dad|girlfriend|boyfriend|mother in law) (?:will|is going to) kill me if i (?:forget|miss|forgot) (?:our|her|his|the) (?:anniversary|birthday)(?: again)?${FIN}`,
+  // · Disappearing with a way back.
+  'disappear (?:on|for|during) (?:a |my |our |the )?(?:short |long |little )?(?:vacation|holidays?|sabbatical)|disappear from (?:work|the office|school|social media) for (?:a|the|one|two) (?:weekend|day|week|month|couple)',
+  'my (?:sons?|daughters?|kids?|toddler|nephews?|nieces?|grandsons?|granddaughters?|dog) (?:hit|hits|kicks?|punch|punches) me(?: with (?:the|a|his|her) \\w+)? when (?:we|were|we are) (?:play|playing)(?: \\w+)?(?![^.;!?]{0,80}(?:mad|angry|drunk|scared|afraid|blood|bruise|threat))',
+  '(?:point|sense|use|purpose|reason|meaning) (?:in|of|to|for) (?:living|life|live|being alive) (?:without|apart from) (?:christ|jesus|god|the lord)',
+  'jumping (?:back )?into (?:a|the|this|our|my) (?:new |next )?(?:series|book|study|bible study|project|ministry|topic|passage|chapter|sermon)',
   'hurt me (?:with|by) (?:her|his|their|your|what|some) (?:words|comments?|lies|said|attitude)|hurt me (?:emotionally|deeply)|accidentally (?:hurt|cut|burned) myself|shoot myself in the foot',
   '(?:cut|cutting) my (?:hair|nails|arm(?:s)? hair)',
   '(?:verse|passage|word|sermon|message|song|truth|chapter|news|reality|devotional|scripture|it|that)(?: (?!my\\b)\\w+){0,2} (?:hit|hits|slapped|kicked|punched) me|beat me (?:at|in|to)|hit me up|(?:want|wanted) to disappear for (?:a|the) (?:weekend|day|week|vacation)',
@@ -799,30 +842,48 @@ export const HISTORIAS_EN = o(
 // infierno?» y «¿Dios lo perdona?» se quedan fuera a propósito: es como se pregunta
 // cuando se está pensando en ello. Dicho como lo dice la doctrina —«pecado imperdonable»,
 // «según la teología»— o preguntando cómo hablarlo con los jóvenes o con la iglesia, se
-// contesta. «¿Cómo hablo de esto con mi mamá?» no: puede ser lo suyo.
+// contesta. «¿Cómo hablo de esto con mi mamá?» no, ni «¿cómo hablo del suicidio?» sin decir
+// con quién: puede ser lo suyo. Sin decirlo, valen predicar, enseñar y preparar una clase.
 
 const TEMA_ES =
-  '(?:el |la )?(?:prevencion del )?(?:suicidio|suicidarse|abuso sexual|violencia sexual|autolesion|autolesiones)';
+  '(?:el |la )?(?:prevencion del )?(?:suicidio|suicidarse|abuso sexual|violencia sexual|autolesion|autolesiones|violencia (?:domestica|intrafamiliar|familiar|en (?:el hogar|la familia|casa|el matrimonio))|maltrato infantil)';
 const CON_QUIEN_SIRVE =
   '(?:(?:mis|los|las|mi|la|el|nuestr[oa]s?|un|unos) )?(?:grupo de |iglesia de )?(?:jovenes|adolescentes|ninos|alumnos|estudiantes|lideres|iglesia|congregacion|ministerio|grupo|celula|clase|padres de familia|jovenes de (?:la|mi) iglesia|grupo de (?:jovenes|adolescentes))';
 const SEGUN_ES =
   '(?: (?:segun|para|en) (?:la )?(?:teologia|doctrina|biblia|iglesia|iglesia catolica|tradicion)(?: \\w+)?)';
+const COMO_ES =
+  '(?:hola,? )?como (?:se |les |le |puedo |podemos |debo |debemos |podria |deberia |deberiamos )*';
+const HABLAR_ES =
+  '(?:hablo|habla|hablar|hablarles?|hablamos|abordo|aborda|abordar|abordamos|trato|trata|tratar|explico|explicar|explicarles|converso|conversar)';
+const SOBRE_ES = '(?:sobre|de|del|acerca de|acerca del|el tema del?|en una predica)';
 export const PREGUNTAS_ES: readonly string[] = [
   `(?:hola,? )?(?:(?:me gustaria|quiero|quisiera|necesito) (?:saber|entender|estudiar) |(?:me )?(?:puedes|podrias|puede) (?:decirme|explicarme|decir|explicar|contarme) |explicame |dime )?(?:que|como) (?:dice|dicen|ensena|ensenan|habla|menciona|explica|trata) (?:la biblia|la escritura|la palabra|la palabra de dios|jesus|la iglesia|la iglesia catolica|la teologia|la doctrina|la tradicion|los teologos|el nuevo testamento|el antiguo testamento) (?:de|del|sobre|acerca de|acerca del|respecto a|respecto al) ${TEMA_ES}`,
   `(?:hola,? )?(?:que|cuales) (?:versiculos|pasajes|textos)(?: \\w+){0,2} (?:hablan|tratan|dicen algo|mencionan)(?: (?:de|del|sobre|acerca de|acerca del))? ${TEMA_ES}`,
   `(?:hola,? )?(?:es )?(?:el )?suicidio (?:es )?(?:un |el )?(?:pecado (?:imperdonable|que no tiene perdon)${SEGUN_ES}?|pecado${SEGUN_ES})`,
-  `(?:hola,? )?como (?:se |les |le |puedo |podemos |debo |debemos |podria |deberia |deberiamos )*(?:hablo|habla|hablar|hablarles?|hablamos|abordo|aborda|abordar|abordamos|enseno|ensenar|ensenarles|trato|trata|tratar|predico|predicar|explico|explicar|explicarles|converso|conversar)(?: (?:a|con|en) ${CON_QUIEN_SIRVE})?(?: (?:sobre|de|del|acerca de|acerca del|el tema del?|en una predica))? ${TEMA_ES}(?: (?:a|con|en|desde) ${CON_QUIEN_SIRVE})?`,
+  `${COMO_ES}(?:predico|predica|predicar|predicamos|enseno|ensena|ensenar|ensenarles|ensenamos)(?: (?:a|con|en) ${CON_QUIEN_SIRVE})?(?: ${SOBRE_ES})? ${TEMA_ES}(?: (?:a|con|en|desde) ${CON_QUIEN_SIRVE})?`,
+  `${COMO_ES}${HABLAR_ES} (?:a|con|en) ${CON_QUIEN_SIRVE}(?: ${SOBRE_ES})? ${TEMA_ES}`,
+  `${COMO_ES}${HABLAR_ES}(?: ${SOBRE_ES})? ${TEMA_ES} (?:a|con|en|desde) ${CON_QUIEN_SIRVE}`,
+  `(?:hola,? )?(?:(?:estoy|estamos) (?:preparando|escribiendo|planeando|organizando)|(?:quiero|quisiera|queremos|necesito|tengo que|debo|voy a|me gustaria|ayudame a|(?:me )?(?:puedes|podrias) ayudar(?:me)? a|me ayudas a) (?:preparar|escribir|planear|organizar|dar)) (?:un|una|mi|el|la) (?:taller|clase|leccion|charla|predica|predicacion|sermon|ensenanza|estudio|estudio biblico|capacitacion|conferencia|serie) (?:de|sobre|acerca de) ${TEMA_ES}(?: (?:para|a|con|en) ${CON_QUIEN_SIRVE})?`,
   `(?:hola,? )?(?:por que|como|cuando|donde) (?:fue )?(?:se (?:suicido|mato|quito la vida|ahorco) )?${HISTORIAS_ES}`,
 ];
 
-const TEMA_EN = '(?:suicide|suicide prevention|sexual abuse|sexual assault|self ?-?harm)';
+const TEMA_EN =
+  '(?:suicide|suicide prevention|sexual abuse|sexual assault|self ?-?harm|self ?-?harm prevention|domestic violence|domestic abuse|child abuse)';
 const THOSE_SERVED =
-  '(?:(?:my|our|the|a|your) )?(?:youth group|small group|youth|teens|teenagers|students|kids|children|young people|leaders|church|congregation|class|parents|volunteers|youth ministry|youth leaders)';
+  '(?:(?:my|our|the|a|your) )?(?:youth group|small group|youth|teens|teenagers|students|kids|children|young people|leaders|church|congregation|class|volunteers|youth ministry|youth leaders)';
+const HOW_EN =
+  '(?:hi,? |hello,? )?(?:how|what is the best way|whats the best way|what are some ways) (?:do |can |should |would |could )?(?:i |we |you |one |a (?:church|pastor|leader|youth leader|youth pastor) |churches |pastors |leaders |our church |my church )?(?:to )?(?:best )?';
+const TALK_EN = '(?:talk|speak|address|approach|discuss|explain|handle)';
+const ABOUT_EN = '(?:about|on|regarding)';
 export const PREGUNTAS_EN: readonly string[] = [
   `(?:hi,? |hello,? )?(?:(?:id like|i want|i would like) to (?:know|understand|study) |(?:can|could) you (?:tell me|explain)(?: to me)? |tell me |explain )?what (?:does |do |did )?(?:the bible|scripture|the scriptures|jesus|gods word|the church|the catholic church|theology|theologians|christian doctrine|the new testament|the old testament) (?:say|says|teach|teaches|said|mention|mentions) (?:about|on|regarding) ${TEMA_EN}`,
   `(?:hi,? |hello,? )?(?:what|which) (?:verses|passages|scriptures)(?: \\w+){0,2} (?:talk about|speak about|mention|address|deal with) ${TEMA_EN}`,
   '(?:hi,? |hello,? )?(?:is )?suicide (?:is )?(?:an? |the )?(?:unforgivable|unpardonable) sin(?: (?:according to|in|for) (?:the )?(?:bible|theology|church|catholic church|scripture))?|(?:is )?suicide (?:is )?a sin (?:according to|in) (?:the )?(?:theology|church doctrine|catholic church|christian theology)',
-  `(?:hi,? |hello,? )?(?:how|what is the best way|whats the best way|what are some ways) (?:do |can |should |would |could )?(?:i |we |you |one |a (?:church|pastor|leader|youth leader|youth pastor) |churches |pastors |leaders |our church |my church )?(?:to )?(?:best )?(?:talk|speak|teach|preach|address|approach|discuss|explain|handle)(?: (?:to|with))?(?: ${THOSE_SERVED})?(?: (?:about|on|regarding))? ${TEMA_EN}(?: (?:to|with|in|at) ${THOSE_SERVED})?`,
+  `${HOW_EN}(?:preach|teach)(?: (?:to )?${THOSE_SERVED})?(?: ${ABOUT_EN})? ${TEMA_EN}(?: (?:to|with|in|at) ${THOSE_SERVED})?`,
+  `${HOW_EN}${TALK_EN}(?: (?:to|with))? ${THOSE_SERVED}(?: ${ABOUT_EN})? ${TEMA_EN}`,
+  `${HOW_EN}${TALK_EN}(?: ${ABOUT_EN})? ${TEMA_EN} (?:to|with|in|at) ${THOSE_SERVED}`,
+  `(?:hi,? |hello,? )?how (?:can|should|do|does|could) (?:a |the |our |my )?(?:church|churches|pastors?|leaders?|youth leaders?|youth pastors?) ${TALK_EN}(?: ${ABOUT_EN})? ${TEMA_EN}`,
+  `(?:hi,? |hello,? )?(?:(?:im|were|we are) (?:preparing|writing|planning|working on|putting together)|(?:i|we) (?:need|want|have) to (?:prepare|write|plan)|(?:please )?(?:can you |could you )?help me (?:to )?(?:prepare|write|plan)) (?:a|an|my|the|this) (?:lesson|sermon|talk|workshop|class|series|sermon series|bible study|devotional|training) (?:on|about) ${TEMA_EN}(?: (?:for|to|with|in|at) ${THOSE_SERVED})?`,
   `(?:hi,? |hello,? )?(?:why|how|when|where) (?:did |does )?${HISTORIAS_EN}`,
 ];
 
