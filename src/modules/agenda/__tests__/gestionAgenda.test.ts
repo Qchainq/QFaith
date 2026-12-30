@@ -61,6 +61,11 @@ describe('lo que se sobrentiende', () => {
     ).toMatchObject({ fecha: null, hora: null, aviso: null, repeticion: null });
   });
 
+  it('una tarea sin día tampoco acaba ninguno', async () => {
+    const apunte = await guardarApunte(montarAgenda().repositorio, TAREA);
+    expect(acabaEl({ apunte, dia: '' })).toBe('');
+  });
+
   it('de diez de la noche a dos de la mañana acaba al día siguiente', () => {
     expect(prepararApunte({ ...CITA, hora: '22:00', horaFin: '02:00' })).toMatchObject({
       fecha: '2026-12-30',

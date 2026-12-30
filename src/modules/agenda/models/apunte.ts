@@ -86,8 +86,9 @@ export const seRepite = ({ repeticion }: Pick<Apunte, 'repeticion'>): boolean =>
 export const diasDeMas = ({ fecha, fechaFin }: Pick<Apunte, 'fecha' | 'fechaFin'>): number =>
   fecha === null || fechaFin === null ? 0 : Math.max(0, diasEntre(fecha, fechaFin));
 
-/** El día en que acaba esta vez. */
-export const acabaEl = ({ apunte, dia }: Ocasion): string => moverDia(dia, diasDeMas(apunte));
+/** El día en que acaba esta vez. Sin día, tampoco acaba ninguno. */
+export const acabaEl = ({ apunte, dia }: Ocasion): string =>
+  dia === '' ? '' : moverDia(dia, diasDeMas(apunte));
 
 /** ¿Está hecha? De una cita no se dice nunca. */
 export const estaHecha = ({
