@@ -1,5 +1,5 @@
 // Lo que Inicio toma de la agenda, con el cifrado de verdad.
-import { act, screen, waitFor } from '@testing-library/react-native';
+import { act, screen } from '@testing-library/react-native';
 
 import type { BorradorApunte } from '@modules/agenda/models/apunte';
 import { crearRepositorioAgenda } from '@modules/agenda/repositories/repositorioAgenda';
@@ -71,11 +71,15 @@ const apuntar = (borrador: Partial<BorradorApunte>) =>
     },
   );
 
+// Siempre la misma: con una función nueva en cada render, la sincronización vuelve a empezar y
+// por un momento no hay nada en la lista, tampoco la vigilia.
+const construir = async (): Promise<Sincronizacion> => sincronizacion;
+
 const inicioA = (cuando: string) => (
   <ProveedorSincronizacion
     usuarioId={USUARIO}
     dispositivoId="dispositivo-1"
-    construir={async () => sincronizacion}
+    construir={construir}
     sincronizarEnSegundoPlano={false}
   >
     <ProveedorNotificaciones servicio={avisos}>
@@ -108,6 +112,6 @@ it('la vigilia que empezó anoche sigue a la vista hasta que acaba', async () =>
   expect(screen.queryByText('Ensayo')).toBeNull();
 
   await act(async () => rerender(inicioA('2026-12-30T02:01')));
-  await waitFor(() => expect(screen.queryByText('Vigilia')).toBeNull());
-  expect(screen.getByText('Café')).toBeTruthy();
+  expect(await screen.findByText('Café')).toBeTruthy();
+  expect(screen.queryByText('Vigilia')).toBeNull();
 });
