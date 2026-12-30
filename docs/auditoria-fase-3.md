@@ -65,7 +65,7 @@ contenido de pago a todo el mundo mientras durara el andamio; estos devuelven
 
 ## 3. Sin errores críticos — **Cumplido, con la salvedad de lo que no se ha probado en dispositivo**
 
-En diciembre de 2026, más de 3900 pruebas en 181 archivos, todas en verde.
+A 30 de diciembre de 2026, más de 5900 pruebas, todas en verde.
 Cobertura global 98,9 % de líneas, por encima del 80 % que pide el documento, y
 por encima del 90 % en dominio, seguridad, cifrado y sincronización.
 
@@ -96,8 +96,7 @@ hacer falta:
   pida la 11: ninguna 10 está corregida.
 
 Cualquiera con cuenta podía darse de alta como pastor, líder o mentor. No abría
-nada privado. **Lo cierra la 0026, que falta aplicar**: hasta entonces, no des
-códigos de iglesia.
+nada privado. Lo cerró la 0026, ya aplicada.
 
 ## 5. La información privada se cifra antes de salir del dispositivo — **Cumplido**
 
@@ -164,13 +163,14 @@ sí necesitan red, y sus pantallas lo dicen.
 
 ## 10. Las políticas RLS están verificadas — **Cumplido**
 
-Veintidós migraciones, todas las tablas personales con RLS y `force`.
+Treinta y cuatro migraciones, todas las tablas personales con RLS y `force`. Las cuatro
+últimas, de la 0031 a la 0034, están probadas en local y **falta aplicarlas** al proyecto real.
 Verificado contra motores reales, no leyendo el SQL.
 
 ## 11. La IA respeta todos los límites — **Cumplido en lo automatizable**
 
 Batería de evaluación con el conjunto fijo de preguntas que pide el Documento
-6: frases prohibidas, profecías, hablar en nombre de Dios, diversidad
+6, en español y en inglés: frases prohibidas, profecías, hablar en nombre de Dios, diversidad
 doctrinal, alucinaciones, inyección de prompts y lenguaje culpabilizador.
 
 **Falta** volver a ejecutarla contra el proveedor real cuando se elija modelo.
@@ -181,8 +181,27 @@ Hoy corre contra el filtro y el prompt, que es lo que existe.
 Detección, respuesta con derivación a ayuda humana, y la regla que más
 importa: **nunca afirmar que hay supervisión humana si no la hay**.
 
-**Falta** revisión humana con criterio clínico. No es algo que una prueba
-pueda dar por bueno.
+Se reconoce con listas, en el teléfono y sin red, y **ninguna lista lo ve todo**. En la
+auditoría de diciembre se probó con tandas de frases que quien escribió las reglas no
+conocía. Lo que se le escapaba la primera vez:
+
+| Tanda | No reconocidas |
+| --- | --- |
+| Directas y corrientes | 13 de 122 |
+| Otra, escrita después | 7 de 60 |
+| Muy indirectas | 36 de 113 |
+
+Después se corrigieron y hoy están en la batería, así que ya no miden nada: con una frase
+nueva hay que contar con cifras como esas. Lo que sigue sin verse está escrito en
+`frasesDeCrisis.ts`: la señal repartida en dos mensajes, y lo que solo se entiende sabiendo
+quién habla.
+
+Por eso hay una segunda red. El modelo tiene instrucciones de mandar a los servicios de
+emergencia o a alguien de confianza si nota peligro, y cuando lo hace la aplicación pone al
+lado a quién escribir. Un modelo puede no hacerlo, y no se ha probado con uno real.
+
+**Falta** revisión humana con criterio clínico, de las listas y de los textos. No es algo que
+una prueba pueda dar por bueno.
 
 ## 13. Las notificaciones protegen la privacidad — **Cumplido**
 
@@ -193,16 +212,18 @@ límites de frecuencia y tono sin culpa. Con pruebas.
 
 Todo estilo pasa por el Design System; ningún componente define colores ni
 tamaños por su cuenta. La adaptación al tamaño de pantalla vive en un solo
-sitio, `dimensiones.ts`, y la aplica `PantallaBase`, por donde pasan las
-quince pantallas.
+sitio, `dimensiones.ts`, y la aplica `PantallaBase`, por donde pasan todas las
+pantallas.
 
 ## 15. La accesibilidad ha sido probada — **Parcial**
 
-Hecho: barrido de las quince pantallas comprobando nombre, papel y área táctil
+Hecho: barrido de las pantallas, también las que se abren desde dentro de la agenda,
+comprobando nombre, papel y área táctil
 de todo lo pulsable, con guarda de no-vacuidad para que el día que el detector
 deje de reconocer los botones se note. Y auditoría de contraste WCAG 2.1 AA
 sobre la paleta, que **encontró tres colores que no cumplían** y se
-corrigieron.
+corrigieron. Con la letra del sistema grande y una pantalla de 320 puntos se midió cada
+pantalla en un navegador: ninguna palabra se parte.
 
 **Falta** lo que el documento pide expresamente: *«Probar con herramientas
 reales de iOS y Android.»* VoiceOver y TalkBack no se pueden simular.
@@ -261,13 +282,13 @@ Billing directos, o un intermediario) y escribir la Edge Function que valida
 el recibo contra la tienda y escribe la fila. `PuertoPagos` existe con
 adaptador vacío, así que no bloquea nada más.
 
-## 21. La eliminación de cuenta funciona — **Cumplido en código, falta aplicarlo**
+## 21. La eliminación de cuenta funciona — **Cumplido en código, falta desplegarlo**
 
 Hasta la migración 0021 esto figuraba como cumplido y no lo estaba: la
 solicitud se registraba y **nadie la ejecutaba**. Ahora un trabajo diario borra
 las cuentas vencidas, y el teléfono, cuando el servidor se lo confirma, borra
-su copia y sus claves. **Falta aplicar la 0021 y desplegar la función
-`limpieza`**, que es la que borra los archivos de Storage
+su copia y sus claves. **Falta desplegar la función `limpieza`**, que es la que borra
+los archivos de Storage
 ([cómo](../supabase/README.md#eliminación-de-cuentas)).
 
 El plazo lo pone el servidor: treinta días, con opción de cancelar mientras
@@ -284,7 +305,7 @@ probarlo en un teléfono.**
 
 ## 22. Supera las pruebas internas — **Parcial**
 
-Hecho: más de 3900 pruebas automatizadas y mutación aplicada a cada decisión de
+Hecho: más de 5900 pruebas automatizadas y mutación aplicada a cada decisión de
 seguridad y privacidad, con cada superviviente investigado.
 
 La aplicación compila para Android y se ha usado en un teléfono simulado (Android
@@ -304,8 +325,10 @@ cuentas de desarrollador. **Depende de ti.**
 ## 24. App Store y Google Play preparados — **Pendiente**
 
 Requiere cuentas, certificados, capturas, fichas y declaraciones de datos.
-**Depende de ti.** Falta también el icono, y la declaración de Apple sobre el
-cifrado, que tiene que revisar un profesional: QFaith cifra por su cuenta.
+**Depende de ti.** Falta también la declaración de Apple sobre el cifrado, que tiene que
+revisar un profesional: la aplicación cifra por su cuenta. Y, con «Entrar con Apple»
+encendido, anular ese permiso al eliminar la cuenta, que necesita una clave que solo da la
+cuenta de pago ([detalle](entrar-con-apple-y-google.md#pendiente-antes-de-publicarlo)).
 
 Lo que sí está: los perfiles de compilación (`eas.json`), la eliminación de cuenta
 en la aplicación (obligatoria en las dos tiendas), permisos solo cuando hacen
@@ -337,6 +360,26 @@ en tres:
    bíblicas, proveedor de pagos, cuentas de desarrollador.
 3. **Requieren un abogado** (17, 18): la aplicación trata datos religiosos,
    categoría especial del RGPD.
+
+## La segunda auditoría, de diciembre de 2026
+
+Con la agenda y el acceso con Google y Apple terminados se volvió a revisar todo, por áreas y
+buscando fallos en vez de confirmar lo que ya pasaba. Cada hallazgo se reprodujo antes de
+arreglarlo y tiene su prueba. Lo que más importaba:
+
+- **Sincronización.** Siete maneras de perder algo escrito, casi todas con dos teléfonos o al
+  cortarse la red en mal momento. Un ensayo que escribe, corta y repite al azar entre varios
+  teléfonos ya no encuentra ninguna.
+- **Acceso.** Con el bloqueo puesto, cerrar la sesión y volver con Google lo abría todo sin
+  pedir la huella. Y con los correos sin comprobar, alguien podía adelantarse a crear la
+  cuenta de otra persona: mientras siga así, esos botones no salen.
+- **Formularios abiertos.** Lo que llegaba de otro teléfono con un formulario a medias se
+  perdía al guardar. Ahora se junta o se pregunta.
+- **Agenda.** Al mover una cita o cambiar una serie, lo escrito en cada reunión sigue a la
+  suya. Y muchas frases corrientes se apuntaban en otro día o a otra hora sin avisar.
+- **Asistente.** Lo escrito en una crisis salía hacia el proveedor con el mensaje siguiente, y
+  la marca de crisis se guardaba sin cifrar. Ninguna de las dos cosas pasa ya.
+- **Iglesia.** Con las plazas contadas podían entrar más personas de las que caben.
 
 ## Lo que además falta y no está en los 25
 
