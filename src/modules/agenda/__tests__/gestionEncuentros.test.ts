@@ -1,6 +1,7 @@
 // Lo de cada reunión, por debajo: que exista solo si se escribe algo, que dos teléfonos no lo
 // partan en dos y que vaya siempre con la cita que se queda con su día.
 import { decidir } from '@modules/sincronizacion/use-cases/porDecidir';
+import { leerMarca } from '@shared/database/lecturaVigente';
 import { MAXIMO_DE_PASOS, type Paso } from '@shared/services/contenido/lider';
 
 import type { Apunte, BorradorApunte } from '../models/apunte';
@@ -30,6 +31,7 @@ import {
   quitarEncuentro,
   seguirALaCita,
   traerPuntos,
+  type Charla,
 } from '../use-cases/gestionEncuentros';
 
 import { CADA_SEMANA, CITA } from './enMemoria';
@@ -562,13 +564,71 @@ describe('una charla que no estaba apuntada', () => {
 
     await guardarCharla(
       todo.donde,
-      { id, dia: '2027-01-11', personas: ['Marta'], notas: { antes: 'Su viaje.', ahora: '' } },
+      {
+        era: { id, dia: HOY, personas: ['Marta'] },
+        dia: '2027-01-11',
+        personas: ['Marta'],
+        notas: { antes: 'Su viaje.', ahora: '' },
+      },
       HOY,
     );
     expect(conSuId(await todo.todos(), id)).toMatchObject({ dia: '2027-01-11', notas: '' });
     await quitarEncuentro(todo.donde, id);
     expect(conSuId(await todo.todos(), id)).toBeNull();
     expect(await todo.todos()).toHaveLength(1);
+  });
+
+  describe('si mientras se corregía cambió en otro teléfono', () => {
+    const abierta = { dia: HOY, personas: ['Marta'], notas: nota('Su viaje.') };
+
+    /** Se abre, llega el cambio de otro sitio, y se guarda lo que se había escrito. */
+    async function corregir(
+      loDeOtro: Partial<Omit<Charla, 'notas'>> & { readonly notas?: string },
+      loDeAqui: typeof loDeOtro,
+    ) {
+      const todo = montarReuniones();
+      const id = await guardarCharla(todo.donde, abierta, HOY);
+      const marca = await leerMarca(todo.almacen, 'encounters', id);
+      const con = ({ notas = 'Su viaje.', ...mas }: typeof loDeOtro) => ({
+        dia: HOY,
+        personas: ['Marta'],
+        ...mas,
+        era: { id, dia: HOY, personas: ['Marta'] },
+        notas: { antes: 'Su viaje.', ahora: notas },
+      });
+      await guardarCharla(todo.donde, con(loDeOtro), HOY);
+      await guardarCharla(todo.donde, { ...con(loDeAqui), marca }, HOY);
+      return {
+        queda: conSuId(await todo.todos(), id),
+        preguntas: (await todo.motor.conflictosPendientes()).length,
+      };
+    }
+
+    it('se queda lo de los dos, sin preguntar nada', async () => {
+      const { queda, preguntas } = await corregir(
+        { dia: '2027-01-11', personas: ['Marta', 'Rosa'], notas: 'Vuelve el lunes.' },
+        { personas: ['Marta', 'Luis'], notas: 'Va con su hija.' },
+      );
+      expect(queda).toMatchObject({
+        dia: '2027-01-11',
+        personas: ['Marta', 'Luis', 'Rosa'],
+        notas: 'Vuelve el lunes.\n\nVa con su hija.',
+      });
+      expect(preguntas).toBe(0);
+    });
+
+    it('a quien se quitó no se la devuelve, y sin nadie no se queda', async () => {
+      const quitada = await corregir({ personas: ['Rosa'] }, { notas: 'Otra cosa.' });
+      expect(quitada.queda).toMatchObject({ personas: ['Rosa'], notas: 'Otra cosa.' });
+      const cruzada = await corregir({ personas: ['Rosa'] }, { personas: ['Luis'] });
+      expect(cruzada.queda?.personas).toEqual(['Luis', 'Rosa']);
+    });
+
+    it('con dos días distintos se pregunta cuál', async () => {
+      const { preguntas } = await corregir({ dia: '2027-01-11' }, { dia: '2027-01-10' });
+      expect(preguntas).toBe(1);
+      expect((await corregir({ dia: '2027-01-11' }, { dia: '2027-01-11' })).preguntas).toBe(0);
+    });
   });
 
   it('necesita con quién, y no puede ser de mañana', async () => {

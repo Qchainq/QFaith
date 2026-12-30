@@ -2,9 +2,14 @@
 // (invariante 12). Estas pruebas la fijan para que no se erosione.
 import { esErrorApp } from '@shared/errores/erroresApp';
 
-import { cumplidosRecientes, fechaDeHoy } from '../models/habito';
+import { cumplidosRecientes, fechaDeHoy, type Habito } from '../models/habito';
 import type { RepositorioHabitos } from '../repositories/repositorioHabitos';
-import { alternarDia, guardarHabito, resumirHabito } from '../use-cases/gestionHabitos';
+import {
+  alternarDia,
+  guardarHabito,
+  pausarHabito,
+  resumirHabito,
+} from '../use-cases/gestionHabitos';
 
 function repositorioFalso(dias: string[] = []) {
   const marcados = new Set(dias);
@@ -34,6 +39,38 @@ const VALIDO = {
   configuracion: { dias: [1, 2, 3, 4, 5] },
   fechaInicio: '2026-08-01',
 };
+
+describe('pausar', () => {
+  const DE_LA_LISTA = { id: 'h', activo: true, titulo: 'Leer', descripcion: '' };
+
+  it('solo cambia eso: lo que se corrigió en otro teléfono se queda', async () => {
+    const { repositorio, guardar } = repositorioFalso();
+    jest.mocked(repositorio.obtener).mockResolvedValue({
+      ...DE_LA_LISTA,
+      titulo: 'Leer despacio',
+      descripcion: 'Sin prisa.',
+    } as Habito);
+
+    await pausarHabito(repositorio, DE_LA_LISTA);
+
+    expect(guardar).toHaveBeenCalledWith({
+      id: 'h',
+      titulo: 'Leer despacio',
+      descripcion: 'Sin prisa.',
+      activo: false,
+    });
+  });
+
+  it('si ya no está, se dice: escribirlo lo traería de vuelta', async () => {
+    const { repositorio, guardar } = repositorioFalso();
+    jest.mocked(repositorio.obtener).mockResolvedValue(null);
+
+    await expect(pausarHabito(repositorio, DE_LA_LISTA)).rejects.toMatchObject({
+      claveMensaje: 'notificaciones.apertura.noExiste',
+    });
+    expect(guardar).not.toHaveBeenCalled();
+  });
+});
 
 describe('guardar', () => {
   it('exige un título', async () => {

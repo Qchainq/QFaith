@@ -4,6 +4,7 @@
 // oye. Esto es de quien va a hablar.
 import { z } from 'zod';
 
+import type { ConMarca } from '@shared/database/tipos';
 import { esquemaAntelacion, esquemaDia, esquemaHora } from '@shared/services/contenido/agenda';
 import { CLASES_DE_PREDICACION, esquemaPasos } from '@shared/services/contenido/lider';
 import { esquemaReferencia, MAXIMO_DE_PASAJES } from '@shared/services/contenido/referencia';
@@ -34,7 +35,7 @@ export type ContenidoPredicacion = z.infer<typeof esquemaContenidoPredicacion>;
 
 export type Predicacion = Readonly<Guardado<ContenidoPredicacion>>;
 
-export interface BorradorPredicacion extends ContenidoPredicacion {
+export interface BorradorPredicacion extends ContenidoPredicacion, ConMarca {
   readonly id?: string;
 }
 

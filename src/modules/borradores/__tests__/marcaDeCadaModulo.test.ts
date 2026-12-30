@@ -7,7 +7,13 @@ import { leerMarca } from '@shared/database/lecturaVigente';
 import { abrirContenido } from '@shared/services/contenido/abrirContenido';
 import { claveDeDominio } from '@shared/services/keys/servicioClaves';
 
-import { CADA_FORMULARIO, prepararCuenta, USUARIO, type Aparato } from './formulariosDePrueba';
+import {
+  CADA_FORMULARIO,
+  LOS_QUE_PREGUNTAN,
+  prepararCuenta,
+  USUARIO,
+  type Aparato,
+} from './formulariosDePrueba';
 
 let telefono: Aparato;
 let tableta: Aparato;
@@ -24,7 +30,7 @@ const igualar = async (): Promise<void> => {
   await telefono.motor.sincronizar();
 };
 
-it.each(CADA_FORMULARIO)(
+it.each(LOS_QUE_PREGUNTAN)(
   '%s: lo que llegó con el formulario abierto no se pisa',
   async (tipo, guardar) => {
     const id = await guardar(telefono, 'como estaba', undefined);

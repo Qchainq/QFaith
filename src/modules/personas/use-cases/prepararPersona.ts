@@ -9,7 +9,9 @@ import {
   type BorradorPersona,
   type ContenidoPersona,
   type FormularioPersona,
+  type Persona,
 } from '../models/persona';
+import type { RepositorioPersonas } from '../repositories/repositorioPersonas';
 import { seguido } from './quienEs';
 
 const noVale = (claveMensaje: string): ErrorApp =>
@@ -20,12 +22,10 @@ const noVale = (claveMensaje: string): ErrorApp =>
     puedeReintentarse: false,
   });
 
+type LoEscrito = Omit<BorradorPersona, 'id' | 'marca'>;
+
 /** Un mes sin su día no se guarda a medias ni se quita sin decirlo. */
-export function borradorDe({
-  mes,
-  dia,
-  ...escrito
-}: FormularioPersona): Omit<BorradorPersona, 'id'> {
+export function borradorDe({ mes, dia, ...escrito }: FormularioPersona): LoEscrito {
   if (mes !== null && dia === null) throw noVale('personas.errores.sinDia');
   return { ...escrito, cumple: cumpleDe({ mes, dia }) };
 }
@@ -48,7 +48,7 @@ function nombresDeAntes(nombre: string, antes: ContenidoPersona | null): string[
 
 /** `antes` es lo que hay guardado de ella, o `null` si es nueva. */
 export function prepararPersona(
-  escrito: Omit<BorradorPersona, 'id'>,
+  escrito: LoEscrito,
   antes: ContenidoPersona | null,
 ): ContenidoPersona {
   // Una coma separa a dos personas donde se escribe con quién: en un nombre lo partiría.
@@ -65,4 +65,17 @@ export function prepararPersona(
     avisoDeCumple: escrito.cumple !== null && escrito.avisoDeCumple,
     notas,
   };
+}
+
+/**
+ * Guarda una ficha. Sus nombres de antes salen de la que se abrió, también si mientras
+ * tanto se ha quitado en otro teléfono: sin ellos, sus citas se quedarían sin dueña.
+ */
+export async function guardarPersona(
+  repositorio: Pick<RepositorioPersonas, 'loQueSeCorrige' | 'guardar'>,
+  { id, marca, ...escrito }: BorradorPersona,
+): Promise<Persona> {
+  const antes = id === undefined ? null : await repositorio.loQueSeCorrige(id, marca);
+  const contenido = prepararPersona(escrito, antes);
+  return repositorio.guardar({ ...(id === undefined ? {} : { id }), contenido, marca });
 }

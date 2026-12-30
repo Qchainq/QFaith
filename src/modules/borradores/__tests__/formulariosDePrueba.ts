@@ -6,7 +6,9 @@
 // formulario añade aquí su fila.
 import { esquemaContenidoApunte } from '@modules/agenda/models/apunte';
 import { crearRepositorioAgenda } from '@modules/agenda/repositories/repositorioAgenda';
+import { crearRepositorioEncuentros } from '@modules/agenda/repositories/repositorioEncuentros';
 import { guardarApunte } from '@modules/agenda/use-cases/gestionAgenda';
+import { guardarCharla } from '@modules/agenda/use-cases/gestionEncuentros';
 import { crearRepositorioNotasBiblicas } from '@modules/biblia/repositories/repositorioNotasBiblicas';
 import { guardarNota as guardarNotaBiblica } from '@modules/biblia/use-cases/lecturaBiblia';
 import { crearRepositorioDiario } from '@modules/diario/repositories/repositorioDiario';
@@ -17,7 +19,11 @@ import { crearRepositorioMemorial } from '@modules/memorial/repositories/reposit
 import { guardarMemorial } from '@modules/memorial/use-cases/gestionMemoriales';
 import { crearRepositorioOracion } from '@modules/oracion/repositories/repositorioOracion';
 import { guardarPeticion } from '@modules/oracion/use-cases/gestionPeticiones';
+import { crearRepositorioPersonas } from '@modules/personas/repositories/repositorioPersonas';
+import { guardarPersona } from '@modules/personas/use-cases/prepararPersona';
 import { crearRepositorioSeguimiento } from '@modules/planes/repositories/repositorioSeguimiento';
+import { crearRepositorioPredicaciones } from '@modules/predicaciones/repositories/repositorioPredicaciones';
+import { prepararContenido } from '@modules/predicaciones/use-cases/gestionPredicaciones';
 import { crearRepositorioPulso } from '@modules/pulso/repositories/repositorioPulso';
 import { crearRepositorioSermones } from '@modules/sermones/repositories/repositorioNotasSermon';
 import { guardarAccion, guardarNota } from '@modules/sermones/use-cases/gestionSermones';
@@ -167,6 +173,58 @@ const FORMULARIOS: Readonly<
     });
     return id;
   },
+  // Una charla: lo de una cita se escribe por partes, y no tiene un formulario de todo.
+  encounters: async (aparato, ahora, marca) => {
+    const encuentros = crearRepositorioEncuentros({
+      ...aparato,
+      clave: () => claveDeDominio('agenda'),
+    });
+    const agenda = crearRepositorioAgenda({
+      ...aparato,
+      claveAgenda: () => claveDeDominio('agenda'),
+    });
+    const [hay] = (await encuentros.leer()).todos;
+    return guardarCharla(
+      { encuentros, agenda },
+      {
+        ...(hay === undefined ? {} : { era: hay }),
+        dia: DIA,
+        personas: ['Julián'],
+        notas: { antes: hay?.notas ?? '', ahora },
+        marca,
+      },
+      DIA,
+    );
+  },
+  people: async (aparato, notas, marca) => {
+    const { id } = await guardarPersona(
+      crearRepositorioPersonas({ ...aparato, clave: () => claveDeDominio('agenda') }),
+      { id: ID, nombre: 'Rosa', cumple: null, avisoDeCumple: false, notas, marca },
+    );
+    return id;
+  },
+  teachings: async (aparato, bosquejo, marca) => {
+    const { id } = await crearRepositorioPredicaciones({
+      ...aparato,
+      clave: () => claveDeDominio('agenda'),
+    }).guardar({
+      id: ID,
+      contenido: prepararContenido({
+        titulo: 'La higuera',
+        clase: 'predicacion',
+        fecha: null,
+        hora: null,
+        lugar: '',
+        pasajes: [],
+        idea: '',
+        bosquejo,
+        pasos: [],
+        aviso: null,
+      }),
+      marca,
+    });
+    return id;
+  },
   spiritual_pulses: async (aparato, nota, marca) => {
     const repositorio = crearRepositorioPulso({
       ...aparato,
@@ -189,6 +247,12 @@ const FORMULARIOS: Readonly<
 };
 
 export const CADA_FORMULARIO = Object.entries(FORMULARIOS) as readonly [TipoContenido, Guardar][];
+
+/**
+ * Los que preguntan si mientras se escribía ha llegado otra cosa. Las notas de una charla no:
+ * se quedan las dos, y eso lo prueba `gestionEncuentros.test.ts`.
+ */
+export const LOS_QUE_PREGUNTAN = CADA_FORMULARIO.filter(([tipo]) => tipo !== 'encounters');
 
 /** Una cuenta recién hecha, y con qué abrir en ella los teléfonos que hagan falta. */
 export async function prepararCuenta(): Promise<(dispositivoId: string) => Promise<Aparato>> {

@@ -28,6 +28,7 @@ function noVale(falta: string): never {
 /** Lo escrito, comprobado y listo para guardar. Lanza si no vale. */
 export function prepararContenido({
   id: _,
+  marca: __,
   ...borrador
 }: BorradorPredicacion): ContenidoPredicacion {
   const titulo = borrador.titulo.trim();

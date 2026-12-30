@@ -144,7 +144,7 @@ export function EscribirDeEncuentro({
         cual === CLAVE_NUEVO ? 'agenda.encuentro.charlaNueva' : 'agenda.encuentro.editarCharla',
       )}
     >
-      {({ registro, aMedias }) => {
+      {({ registro, aMedias, marca }) => {
         const lo = registro?.lo ?? null;
         const partida = lo === null ? charlaNueva(hoy, con) : formularioDeCharla(lo);
         return (
@@ -155,10 +155,11 @@ export function EscribirDeEncuentro({
             aMedias={aMedias}
             alGuardar={async ({ dia, personas, notas }) => {
               const id = await guardarCharla.mutateAsync({
-                ...(lo === null ? {} : { id: lo.ids[0] }),
+                ...(lo === null ? {} : { era: { ...lo, id: lo.ids[0] } }),
                 dia,
                 personas: nombresDe(personas),
                 notas: { antes: partida.notas, ahora: notas },
+                marca,
               });
               alGuardar(id);
             }}

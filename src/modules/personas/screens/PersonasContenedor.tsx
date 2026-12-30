@@ -17,7 +17,7 @@ import type { PorSeguir } from '@shared/navigation/tipos';
 import { useLoSuyo } from '../hooks/useLoSuyo';
 import { useNombresPropuestos } from '../hooks/useNombresPropuestos';
 import { useBuscarPersona, useEliminarPersona, useGuardarPersona } from '../hooks/usePersonas';
-import { esquemaFormularioPersona, type Persona } from '../models/persona';
+import { esquemaFormularioPersona } from '../models/persona';
 import { TIPO_PERSONA } from '../repositories/repositorioPersonas';
 import { proximoAvisoDeCumple } from '../use-cases/avisoDeCumple';
 import { enOrden } from '../use-cases/loQueViene';
@@ -31,7 +31,7 @@ const SE_PROPONEN = 4;
 /** Lo que se abre sobre la lista. Al cerrar una cosa se ve la de debajo. */
 type Vista =
   | { readonly nombre: 'ver'; readonly id: string }
-  | { readonly nombre: 'escribir'; readonly clave: string; readonly persona?: Persona };
+  | { readonly nombre: 'escribir'; readonly clave: string };
 
 /** Lo que se tiene con alguien vive en otros sitios, y se abre en ellos. */
 export interface PropsPersonasContenedor {
@@ -113,13 +113,12 @@ export function PersonasContenedor({
         tipo={TIPO_PERSONA}
         clave={clave}
         esquema={esquemaFormularioPersona}
-        registro={vista.persona}
         {...(esNueva ? {} : { buscar, siNoEsta: <NoEsta /> })}
         titulo={t(esNueva ? 'personas.nueva' : 'personas.editar')}
         alVolver={volver}
         alTocar={setSinGuardar}
       >
-        {({ registro: persona, aMedias }) => (
+        {({ registro: persona, aMedias, marca }) => (
           <PantallaEditarPersona
             {...(persona === undefined ? {} : { persona })}
             nombresDeOtras={personas
@@ -128,7 +127,7 @@ export function PersonasContenedor({
             aMedias={aMedias}
             avisos={avisos}
             alGuardar={async (borrador) => {
-              const guardada = await guardar.mutateAsync(borrador);
+              const guardada = await guardar.mutateAsync({ ...borrador, marca });
               await trasGuardar(proximoAvisoDeCumple(guardada, new Date()));
               volver();
             }}
@@ -176,7 +175,7 @@ export function PersonasContenedor({
         alPedirOracion={() => alPedirOracion(nombre)}
         alAbrirDeLaAgenda={alAbrirDeLaAgenda}
         alAbrirOracion={alAbrirOracion}
-        alEditar={() => abrir({ nombre: 'escribir', clave: id, persona })}
+        alEditar={() => abrir({ nombre: 'escribir', clave: id })}
         alEliminar={async () => {
           await eliminar.mutateAsync(id);
           // Sus citas la siguen nombrando: proponerla enseguida sería llevar la contraria.
@@ -207,7 +206,7 @@ export function PersonasContenedor({
       alAbrir={(id) => abrir({ nombre: 'ver', id })}
       alCrear={() => abrir({ nombre: 'escribir', clave: CLAVE_NUEVO })}
       alAnadir={(nombre) =>
-        anadir.mutate({ nombre, cumple: null, avisoDeCumple: false, notas: '' })
+        anadir.mutate({ nombre, cumple: null, avisoDeCumple: false, notas: '', marca: null })
       }
       alOcultarNombres={dejarDeProponer}
       alBuscar={alBuscar}

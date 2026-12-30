@@ -8,6 +8,7 @@
 // en ningún aviso y no hay manera de compartirlo.
 import { z } from 'zod';
 
+import type { ConMarca } from '@shared/database/tipos';
 import { mesDe, ultimoDiaDe } from '@shared/i18n/calendario';
 import { diaDelCumple, esquemaCumple } from '@shared/services/contenido/lider';
 import type { Guardado } from '@shared/services/contenido/repositorioCifrado';
@@ -32,7 +33,7 @@ export type ContenidoPersona = z.infer<typeof esquemaContenidoPersona>;
 export type Persona = Readonly<Guardado<ContenidoPersona>>;
 
 /** Lo que se escribe. Los nombres de antes los lleva quien guarda. */
-export interface BorradorPersona extends Omit<ContenidoPersona, 'nombresDeAntes'> {
+export interface BorradorPersona extends Omit<ContenidoPersona, 'nombresDeAntes'>, ConMarca {
   readonly id?: string;
 }
 

@@ -3,8 +3,9 @@
 // Un encuentro existe solo cuando se escribe algo. Antes de guardar se vuelve a mirar qué
 // hay: lo que se ve en pantalla puede ser de hace un rato. Y se cambia solo lo que se ha
 // tocado, porque los puntos, las notas y los acuerdos se escriben cada uno por su lado.
-import { moverDia } from '@shared/i18n/calendario';
+import type { ConMarca, MarcaDeVersion } from '@shared/database/tipos';
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { moverDia } from '@shared/i18n/calendario';
 import { MAXIMO_DE_PASOS, type Paso } from '@shared/services/contenido/lider';
 
 import {
@@ -34,10 +35,9 @@ import { guardarApunte, pasarAcuerdos, prepararApunte, type Alcance } from './ge
 
 export interface DondeSeGuardan {
   readonly encuentros: Pick<RepositorioEncuentros, 'leer' | 'eliminar' | 'idParaCrear'> & {
-    readonly guardar: (encuentro: {
-      readonly id: string;
-      readonly contenido: ContenidoEncuentro;
-    }) => Promise<unknown>;
+    readonly guardar: (
+      encuentro: ConMarca & { readonly id: string; readonly contenido: ContenidoEncuentro },
+    ) => Promise<unknown>;
   };
   readonly agenda: RepositorioAgenda;
 }
@@ -87,11 +87,12 @@ async function guardarEnUno(
   donde: DondeSeGuardan,
   hay: LoDeLaVez | null,
   contenido: ContenidoEncuentro,
+  marca?: MarcaDeVersion,
 ): Promise<string> {
   comprobar(contenido);
   const [id, ...sobran] = hay?.ids ?? [await donde.encuentros.idParaCrear(contenido)];
   if (hay !== null && sobran.length === 0 && iguales(hay, contenido)) return id;
-  await donde.encuentros.guardar({ id, contenido });
+  await donde.encuentros.guardar({ id, contenido, marca });
   if (sobran.length > 0) {
     await pasarAcuerdos(donde.agenda, sobran, id);
     for (const sobra of sobran) await donde.encuentros.eliminar(sobra);
@@ -211,18 +212,40 @@ export async function acordar(
   return guardarApunte(donde.agenda, { ...tarea, acuerdoDe });
 }
 
-/** Lo que se escribe de una charla que no estaba apuntada. */
-export interface Charla {
-  /** Sin él, es nueva. */
-  readonly id?: string;
+interface CuandoYConQuien {
   readonly dia: string;
   readonly personas: readonly string[];
+}
+
+/** Lo que se escribe de una charla que no estaba apuntada. */
+export interface Charla extends CuandoYConQuien, ConMarca {
+  /** La que se corrige, como estaba al abrirla. Sin ella, es nueva. */
+  readonly era?: CuandoYConQuien & { readonly id: string };
   readonly notas: CambioDeNotas;
+}
+
+/**
+ * Lo que aquí no se ha tocado se queda como esté ahora: ha podido llegar de otro teléfono.
+ * Con quién fue se junta, como las notas.
+ */
+function sobreLoQueHay(
+  { dia, personas }: CuandoYConQuien,
+  era: CuandoYConQuien,
+  hay: CuandoYConQuien,
+): { readonly dia: string; readonly personas: string[] } {
+  const juntas = [
+    ...personas.filter((una) => !era.personas.includes(una) || hay.personas.includes(una)),
+    ...hay.personas.filter((una) => !era.personas.includes(una) && !personas.includes(una)),
+  ];
+  return {
+    dia: dia === era.dia ? hay.dia : dia,
+    personas: juntas.length === 0 ? [...personas] : juntas,
+  };
 }
 
 export async function guardarCharla(
   donde: DondeSeGuardan,
-  { id, dia, personas, notas }: Charla,
+  { era, dia, personas, notas, marca }: Charla,
   hoy: string,
 ): Promise<string> {
   const quienes = [
@@ -231,15 +254,24 @@ export async function guardarCharla(
   if (quienes.length === 0) noVale('sinPersonas');
   if (quienes.some((uno) => uno.length > LARGO_DE_UN_NOMBRE)) noVale('nombreLargo');
   if (dia > hoy) noVale('charlaFutura');
-  const hay = id === undefined ? null : conSuId((await donde.encuentros.leer()).todos, id);
-  return guardarEnUno(donde, hay, {
-    apunteId: '',
-    dia,
-    titulo: '',
-    personas: quienes,
-    puntos: hay?.puntos ?? [],
-    notas: sinPisar(hay?.notas ?? notas.antes, notas),
-  });
+  const hay = era === undefined ? null : conSuId((await donde.encuentros.leer()).todos, era.id);
+  const deAqui = { dia, personas: quienes };
+  const corregida = hay !== null && era !== undefined;
+  const queda = corregida ? sobreLoQueHay(deAqui, era, hay) : deAqui;
+  // Con dos días distintos no hay cómo juntarlos: el motor lo pregunta.
+  const chocan = corregida && ![era.dia, queda.dia].includes(hay.dia);
+  return guardarEnUno(
+    donde,
+    hay,
+    {
+      apunteId: '',
+      ...queda,
+      titulo: '',
+      puntos: hay?.puntos ?? [],
+      notas: sinPisar(hay?.notas ?? notas.antes, notas),
+    },
+    chocan ? marca : undefined,
+  );
 }
 
 /** A la papelera, todo lo de esa vez. Los acuerdos siguen: ya son tareas. */

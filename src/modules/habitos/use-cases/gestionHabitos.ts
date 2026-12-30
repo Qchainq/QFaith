@@ -112,8 +112,12 @@ export async function resumirHabito(
  */
 export async function pausarHabito(
   repositorio: RepositorioHabitos,
-  { id, titulo, descripcion, activo }: Habito,
+  { id, activo }: Pick<Habito, 'id' | 'activo'>,
 ): Promise<Habito> {
+  // Se vuelve a leer: el de la lista puede ser de antes de corregirlo en otro teléfono.
+  const vigente = await repositorio.obtener(id);
+  if (vigente === null) throw errorValidacion('notificaciones.apertura.noExiste');
+  const { titulo, descripcion } = vigente;
   return repositorio.guardar({ id, titulo, descripcion, activo: !activo });
 }
 

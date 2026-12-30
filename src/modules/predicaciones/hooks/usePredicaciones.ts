@@ -6,6 +6,7 @@ import { useCallback, useMemo } from 'react';
 
 import { useOlvidarLoAMedias } from '@modules/borradores/hooks/useBorradores';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import type { DesdeFormulario, MarcaDeVersion } from '@shared/database/tipos';
 import type { Lectura } from '@shared/services/contenido/repositorioCifrado';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
@@ -66,8 +67,12 @@ export function useBuscarPredicacion(): (id: string) => Promise<Predicacion | nu
 function useEscribir() {
   const repositorio = useRepositorioPredicaciones();
   return useCallback(
-    (id: string | undefined, contenido: ContenidoPredicacion): Promise<Predicacion> =>
-      repositorio.guardar({ ...(id === undefined ? {} : { id }), contenido }),
+    (
+      id: string | undefined,
+      contenido: ContenidoPredicacion,
+      marca?: MarcaDeVersion,
+    ): Promise<Predicacion> =>
+      repositorio.guardar({ ...(id === undefined ? {} : { id }), contenido, marca }),
     [repositorio],
   );
 }
@@ -82,8 +87,8 @@ export function useGuardarPredicacion() {
   const escribir = useEscribir();
   const refrescar = useRefresco();
   return useMutation({
-    mutationFn: async (borrador: BorradorPredicacion) =>
-      escribir(borrador.id, prepararContenido(borrador)),
+    mutationFn: async (borrador: DesdeFormulario<BorradorPredicacion>) =>
+      escribir(borrador.id, prepararContenido(borrador), borrador.marca),
     // Se espera: al volver, lo escrito ya está en su sitio.
     onSuccess: refrescar,
   });

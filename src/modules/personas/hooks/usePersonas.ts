@@ -7,6 +7,7 @@ import { useMemo } from 'react';
 
 import { useOlvidarLoAMedias } from '@modules/borradores/hooks/useBorradores';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import type { DesdeFormulario } from '@shared/database/tipos';
 import type { Lectura } from '@shared/services/contenido/repositorioCifrado';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
@@ -16,7 +17,7 @@ import {
   TIPO_PERSONA,
   type RepositorioPersonas,
 } from '../repositories/repositorioPersonas';
-import { prepararPersona } from '../use-cases/prepararPersona';
+import { guardarPersona } from '../use-cases/prepararPersona';
 
 export const clavesDePersonas = {
   todo: (usuarioId: string) => ['personas', usuarioId] as const,
@@ -76,11 +77,8 @@ export function useGuardarPersona() {
   const repositorio = useRepositorioPersonas();
   const refrescar = useRefresco();
   return useMutation({
-    mutationFn: async ({ id, ...escrito }: BorradorPersona): Promise<Persona> => {
-      const antes = id === undefined ? null : await repositorio.obtener(id);
-      const contenido = prepararPersona(escrito, antes);
-      return repositorio.guardar({ ...(id === undefined ? {} : { id }), contenido });
-    },
+    mutationFn: (borrador: DesdeFormulario<BorradorPersona>) =>
+      guardarPersona(repositorio, borrador),
     // Se espera: al volver, ya está en su sitio.
     onSuccess: refrescar,
   });

@@ -1,4 +1,13 @@
 // Lo que se guarda de una ficha.
+import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
+import { leerMarca } from '@shared/database/lecturaVigente';
+import {
+  crearClaveContenido,
+  derivarClaves,
+  generarClaveMaestra,
+} from '@shared/services/crypto/servicioCriptografia';
+import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
+
 import {
   cumpleDe,
   diasDelMes,
@@ -7,7 +16,8 @@ import {
   NOMBRES_DE_ANTES,
   type ContenidoPersona,
 } from '../models/persona';
-import { borradorDe, prepararPersona } from '../use-cases/prepararPersona';
+import { crearRepositorioPersonas } from '../repositories/repositorioPersonas';
+import { borradorDe, guardarPersona, prepararPersona } from '../use-cases/prepararPersona';
 
 const VACIA = { nombre: 'Marta', cumple: null, avisoDeCumple: false, notas: '' };
 const guardada = (mas: Partial<ContenidoPersona> = {}): ContenidoPersona => ({
@@ -100,4 +110,26 @@ describe('el cumpleaños', () => {
   it('sin fecha no hay de qué avisar', () => {
     expect(prepararPersona({ ...VACIA, avisoDeCumple: true }, null).avisoDeCumple).toBe(false);
   });
+});
+
+it('si se quitó en otro teléfono mientras se corregía, sigue respondiendo por su nombre de antes', async () => {
+  const cuenta = crearSincronizacionDePrueba({
+    usuarioId: 'usuario-1',
+    remoto: crearServidorEnMemoria(),
+  });
+  const { claveHash } = derivarClaves(generarClaveMaestra());
+  const clave = crearClaveContenido('agenda');
+  const personas = crearRepositorioPersonas({
+    ...cuenta,
+    clave: () => clave,
+    claveHash: () => claveHash,
+  });
+  const { id } = await guardarPersona(personas, VACIA);
+  const marca = await leerMarca(cuenta.almacen, 'people', id);
+  await personas.eliminar(id);
+
+  await guardarPersona(personas, { ...VACIA, id, nombre: 'Marta Ruiz', marca });
+
+  const [guardada] = (await personas.leer()).todos;
+  expect(guardada).toMatchObject({ nombre: 'Marta Ruiz', nombresDeAntes: ['Marta'] });
 });

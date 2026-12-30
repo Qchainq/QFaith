@@ -8,6 +8,7 @@ import { useMemo } from 'react';
 
 import { useOlvidarLoAMedias } from '@modules/borradores/hooks/useBorradores';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import type { DesdeFormulario } from '@shared/database/tipos';
 import { diaDe } from '@shared/i18n/fechas';
 import type { Paso } from '@shared/services/contenido/lider';
 import type { Lectura } from '@shared/services/contenido/repositorioCifrado';
@@ -90,7 +91,7 @@ export function useDondeSeGuardan(): DondeSeGuardan {
           repositorio.leer(
             cliente.getQueryData<Lectura<ContenidoEncuentro>>(clavesDeEncuentros.lista(usuarioId)),
           ),
-        guardar: ({ id, contenido }) => repositorio.guardar({ id, contenido }),
+        guardar: repositorio.guardar,
         eliminar: repositorio.eliminar,
         idParaCrear: repositorio.idParaCrear,
       },
@@ -148,7 +149,7 @@ export const useAcordar = () =>
   );
 
 export const useGuardarCharla = () =>
-  useEscribir((donde, charla: Charla) =>
+  useEscribir((donde, charla: DesdeFormulario<Charla>) =>
     guardarCharla(donde, charla, diaDe(new Date().toISOString())),
   );
 

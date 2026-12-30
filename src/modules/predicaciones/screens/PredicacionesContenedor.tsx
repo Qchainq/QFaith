@@ -106,14 +106,15 @@ export function PredicacionesContenedor({
         alTocar={setSinGuardar}
         siNoEsta={clave === CLAVE_NUEVO ? undefined : <NoEsta />}
       >
-        {({ registro: predicacion, aMedias }) => (
+        {({ registro: predicacion, aMedias, marca }) => (
           <PantallaEditarPredicacion
             predicacion={predicacion}
             dia={dia}
             aMedias={aMedias}
             avisos={avisos}
             alGuardar={async (borrador) => {
-              await trasGuardar(avisoPedido(await guardar.mutateAsync(borrador), new Date()));
+              const guardada = await guardar.mutateAsync({ ...borrador, marca });
+              await trasGuardar(avisoPedido(guardada, new Date()));
               volver();
             }}
             alCancelar={volver}

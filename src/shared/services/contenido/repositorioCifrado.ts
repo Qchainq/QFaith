@@ -3,17 +3,18 @@
 // La base local no puede buscar en ello: para saber qué hay, hay que abrirlo todo. Por eso
 // se guarda lo abierto de la vez anterior y solo se abre lo que haya cambiado, como en la
 // agenda.
-import { z } from 'zod';
+import type { z } from 'zod';
 
 import { obtenerVigente } from '@shared/database/lecturaVigente';
-import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
+import type { AlmacenLocal, ConMarca, MarcaDeVersion, RegistroLocal } from '@shared/database/tipos';
 import { ErrorApp } from '@shared/errores/erroresApp';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
-import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
-import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
+import { descifrar } from '@shared/services/crypto/servicioCriptografia';
+import type { ClaveContenido, SobreCifrado, VinculoRegistro } from '@shared/services/crypto/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
 import type { TipoContenido } from './catalogo';
+import { cifrarConservando, sobreQueSeCorrige } from './conservar';
 import { crearRespiro } from './respiro';
 
 /** Lo que todos los repositorios de este tipo necesitan de la sesión. */
@@ -49,8 +50,6 @@ export interface Lectura<C> {
   readonly abiertos: ReadonlyMap<string, Abierto<C>>;
 }
 
-const esquemaCrudo = z.record(z.string(), z.unknown());
-
 const huellaDe = ({ sobre, actualizadoEn }: RegistroLocal): string =>
   `${sobre.nonce} ${actualizadoEn}`;
 
@@ -65,28 +64,19 @@ export function crearRepositorioCifrado<C extends object>(
     entidadId,
   });
 
-  /** `crudo`, tal como estaba escrito: puede llevar algo que esta versión no conoce. */
-  function abrir(
-    registro: RegistroLocal,
-    clave: ClaveContenido,
-  ): { readonly guardado: Guardado<C>; readonly crudo: object } | null {
+  function abrirSobre(sobre: SobreCifrado, id: string, clave: ClaveContenido): C | null {
     try {
-      const crudo = esquemaCrudo.parse(
-        JSON.parse(descifrar({ sobre: registro.sobre, clave, vinculo: vinculo(registro.id) })),
-      );
-      return {
-        crudo,
-        guardado: {
-          ...esquema.parse(crudo),
-          id: registro.id,
-          creadoEn: registro.creadoEn,
-          actualizadoEn: registro.actualizadoEn,
-        },
-      };
+      return esquema.parse(JSON.parse(descifrar({ sobre, clave, vinculo: vinculo(id) })));
     } catch {
       // Ni cuál ni por qué: diría algo de lo que hay dentro (invariante 2).
       return null;
     }
+  }
+
+  function abrir(registro: RegistroLocal, clave: ClaveContenido): Guardado<C> | null {
+    const { id, sobre, creadoEn, actualizadoEn } = registro;
+    const contenido = abrirSobre(sobre, id, clave);
+    return contenido === null ? null : { ...contenido, id, creadoEn, actualizadoEn };
   }
 
   async function leer(anterior?: Pick<Lectura<C>, 'abiertos'>): Promise<Lectura<C>> {
@@ -103,9 +93,9 @@ export function crearRepositorioCifrado<C extends object>(
         abiertos.set(registro.id, deAntes);
         continue;
       }
-      const abierto = abrir(registro, clave);
-      if (abierto === null) ilegibles += 1;
-      else abiertos.set(registro.id, { huella, guardado: abierto.guardado });
+      const guardado = abrir(registro, clave);
+      if (guardado === null) ilegibles += 1;
+      else abiertos.set(registro.id, { huella, guardado });
       await respirar();
     }
     return { todos: [...abiertos.values()].map(({ guardado }) => guardado), ilegibles, abiertos };
@@ -113,21 +103,20 @@ export function crearRepositorioCifrado<C extends object>(
 
   async function obtener(id: string): Promise<Guardado<C> | null> {
     const registro = await obtenerVigente(almacen, tipo, id);
-    return registro === null ? null : (abrir(registro, dependencias.clave())?.guardado ?? null);
+    return registro === null ? null : abrir(registro, dependencias.clave());
   }
 
-  /** Sin `id`, es nuevo. Lo que está y no se puede abrir no se sustituye. */
-  async function guardar({
-    id = generarUuid(),
-    contenido,
-  }: {
-    readonly id?: string;
-    readonly contenido: C;
-  }): Promise<Guardado<C>> {
-    const clave = dependencias.clave();
-    const previo = await obtenerVigente(almacen, tipo, id);
-    const deAntes = previo === null ? null : abrir(previo, clave);
-    if (previo !== null && deAntes === null) {
+  /**
+   * Lo que se está cambiando: lo que se leyó al abrir el formulario si se dice con `marca`,
+   * y si no lo que hay ahora. `null` si no había nada.
+   *
+   * Lo que está y no se puede abrir no se cambia: se perdería sin saber qué era.
+   */
+  async function loQueSeCorrige(id: string, marca?: MarcaDeVersion): Promise<C | null> {
+    const sobre = await sobreQueSeCorrige(almacen, tipo, id, marca);
+    if (sobre === null) return null;
+    const contenido = abrirSobre(sobre, id, dependencias.clave());
+    if (contenido === null) {
       throw new ErrorApp({
         codigo: 'CONTENIDO_ILEGIBLE',
         categoria: 'cifrado',
@@ -135,28 +124,44 @@ export function crearRepositorioCifrado<C extends object>(
         puedeReintentarse: false,
       });
     }
+    return contenido;
+  }
+
+  /** Sin `id`, es nuevo. */
+  async function guardar({
+    id = generarUuid(),
+    contenido,
+    marca,
+  }: ConMarca & {
+    readonly id?: string;
+    readonly contenido: C;
+  }): Promise<Guardado<C>> {
+    const clave = dependencias.clave();
+    await loQueSeCorrige(id, marca);
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: tipo,
-      sobre: cifrar({
-        // Lo que haya puesto una versión más nueva sigue ahí: solo se cambia lo que se conoce.
-        contenido: JSON.stringify({ ...deAntes?.crudo, ...esquema.parse(contenido) }),
+      sobre: cifrarConservando({
+        esquema,
+        contenido,
+        habia: await sobreQueSeCorrige(almacen, tipo, id, marca),
         clave,
         claveHash: dependencias.claveHash(),
         vinculo: vinculo(id),
       }),
       metadatos: {},
+      marca,
     });
-    const abierto = abrir(registro, clave);
-    if (abierto === null) throw new Error('Lo recién guardado no se puede releer');
-    return abierto.guardado;
+    const guardado = abrir(registro, clave);
+    if (guardado === null) throw new Error('Lo recién guardado no se puede releer');
+    return guardado;
   }
 
   async function eliminar(id: string): Promise<void> {
     await motor.registrarEliminacionLocal(tipo, id);
   }
 
-  return { leer, obtener, guardar, eliminar };
+  return { leer, obtener, loQueSeCorrige, guardar, eliminar };
 }
 
 export type RepositorioCifrado<C extends object> = ReturnType<typeof crearRepositorioCifrado<C>>;
