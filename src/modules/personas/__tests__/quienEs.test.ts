@@ -43,6 +43,20 @@ it('a la primera Marta se le puso el apellido al llegar otra: «Marta» ya no es
   expect(ids([ruiz, JOSE], 'Marta')).toEqual(['ruiz']);
 });
 
+it('la que se llamó «Marta» y la que se llama así sin más: lo viejo es de una y lo nuevo, de otra', () => {
+  const ruiz = persona('ruiz', 'Marta Ruiz', ['Marta']);
+  const sola = persona('sola', 'Marta');
+  for (const personas of [
+    [ruiz, sola],
+    [sola, ruiz],
+  ]) {
+    expect(crearReconocer(personas)('Marta')).toEqual({ suyas: [], dudosas: personas });
+  }
+  expect(ids([ruiz, sola], 'Marta Ruiz')).toEqual(['ruiz']);
+  // Que ella misma volviera a su nombre de antes no la hace dos.
+  expect(ids([persona('sola', 'Marta', ['Marta Gil', 'Marta'])], 'Marta')).toEqual(['sola']);
+});
+
 it('dos que se llaman igual: es de las dos', () => {
   expect(ids([RUIZ, persona('otra', 'Marta Ruiz')], 'marta ruiz')).toEqual(['ruiz', 'otra']);
 });

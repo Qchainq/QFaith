@@ -55,7 +55,7 @@ it('dos que se llaman parecido: «Marta» a secas no es de ninguna, y se dice en
 
 it('dos que se llaman igual: sale en las dos, y se dice', () => {
   const una = persona('Marta', { id: 'una' });
-  const otra = persona('Marta Gil', { id: 'otra', nombresDeAntes: ['Marta'] });
+  const otra = persona('Marta', { id: 'otra' });
   const hay = { apuntes: [cita('Café', ['Marta'])] };
   for (const quien of [una, otra]) {
     expect(loDe(quien, [una, otra], hay)).toMatchObject({
@@ -86,6 +86,19 @@ it('corregido porque llegó otra Marta, lo de «Marta» no se le da a la primera
     expect(loDe(quien, [ruiz, GIL], hay)).toMatchObject({
       citas: [],
       peticiones: [],
+      dudosos: ['Marta'],
+      compartidos: [],
+    });
+  }
+});
+
+it('la que se llamó «Marta» y la que se llama así ahora: a ninguna de las dos, y se dice', () => {
+  const una = persona('Marta', { id: 'una' });
+  const otra = persona('Marta Gil', { id: 'otra', nombresDeAntes: ['Marta'] });
+  const hay = { apuntes: [cita('Café', ['Marta'])] };
+  for (const quien of [una, otra]) {
+    expect(loDe(quien, [una, otra], hay)).toMatchObject({
+      citas: [],
       dudosos: ['Marta'],
       compartidos: [],
     });
