@@ -62,13 +62,18 @@ export async function sobreQueSeCorrige(
 export function cifrarConservando<T extends object>(parametros: {
   readonly esquema: ZodType<T>;
   readonly contenido: T;
+  /**
+   * Lo que anota la aplicación por su cuenta. Dos versiones que solo se distinguen en eso
+   * dicen lo mismo, y no se le pregunta a nadie con cuál se queda.
+   */
+  readonly loQueNadieEscribe?: readonly (keyof T & string)[];
   /** De `sobreQueSeCorrige`. */
   readonly habia: SobreCifrado | null;
   readonly clave: ClaveContenido;
   readonly claveHash: Uint8Array;
   readonly vinculo: VinculoRegistro;
 }): SobreCifrado {
-  const { esquema, habia, clave, claveHash, vinculo } = parametros;
+  const { esquema, habia, loQueNadieEscribe, clave, claveHash, vinculo } = parametros;
   const abierto = habia === null ? null : abrir(habia, clave, vinculo);
   const leido = esquema.safeParse(abierto);
   const contenido = conservando(
@@ -76,8 +81,17 @@ export function cifrarConservando<T extends object>(parametros: {
     leido.success ? leido.data : null,
     esquema.parse(parametros.contenido),
   );
-  return cifrar({ contenido: JSON.stringify(contenido), clave, claveHash, vinculo });
+  return cifrar({
+    contenido: JSON.stringify(contenido),
+    paraComparar: loQueNadieEscribe && JSON.stringify(sin(contenido, loQueNadieEscribe)),
+    clave,
+    claveHash,
+    vinculo,
+  });
 }
+
+const sin = (contenido: object, campos: readonly string[]): object =>
+  Object.fromEntries(Object.entries(contenido).filter(([campo]) => !campos.includes(campo)));
 
 /** `null` si no se puede. Quien no deja corregir lo que no se abre lo hace antes. */
 function abrir(

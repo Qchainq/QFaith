@@ -193,6 +193,8 @@ export function desenvolverConAlguna<D extends DominioEnvuelto>(
 /** Cifra contenido privado antes de que salga del dispositivo. */
 export function cifrar(parametros: {
   readonly contenido: string;
+  /** De qué sale `contentHash`, si no es de todo. Es solo para comparar: no se guarda. */
+  readonly paraComparar?: string | undefined;
   readonly clave: ClaveContenido;
   readonly claveHash: Uint8Array;
   readonly vinculo: VinculoRegistro;
@@ -209,9 +211,11 @@ export function cifrar(parametros: {
 
   const cifrador = xchacha20poly1305(parametros.clave.material, nonce, datosAutenticados);
   const criptograma = cifrador.encrypt(bytesContenido);
-  const hash = hmac(sha256, parametros.claveHash, bytesContenido);
+  const bytesParaComparar = aBytes(parametros.paraComparar ?? parametros.contenido);
+  const hash = hmac(sha256, parametros.claveHash, bytesParaComparar);
 
   limpiar(bytesContenido);
+  limpiar(bytesParaComparar);
 
   return {
     encryptedPayload: aBase64(criptograma),

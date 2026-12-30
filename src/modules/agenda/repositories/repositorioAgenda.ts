@@ -118,6 +118,7 @@ export function crearRepositorioAgenda(dependencias: DependenciasRepositorioAgen
       sobre: cifrarConservando({
         esquema: esquemaContenidoApunte,
         contenido,
+        loQueNadieEscribe: ['vieneDe'],
         habia: await sobreQueSeCorrige(almacen, TIPO_AGENDA, id, marca),
         clave: dependencias.claveAgenda(),
         claveHash: dependencias.claveHash(),

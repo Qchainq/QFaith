@@ -88,6 +88,22 @@ describe('cifrarConservando', () => {
     expect(corregir(habia, 'Hoy').contentHash).toBe(habia.contentHash);
   });
 
+  it('lo que solo anota la aplicación se guarda, y no cuenta como un cambio', () => {
+    const conRastro = (titulo: string, pasajes: string[]) =>
+      cifrarConservando({
+        ...CIFRADO,
+        esquema,
+        contenido: { titulo, pasajes },
+        loQueNadieEscribe: ['pasajes'],
+        habia: null,
+      });
+    const uno = conRastro('Hoy', ['JHN']);
+    expect(loQueDice(uno)).toEqual({ titulo: 'Hoy', pasajes: ['JHN'] });
+    expect(conRastro('Hoy', ['PSA']).contentHash).toBe(uno.contentHash);
+    expect(conRastro('Hoy', []).contentHash).toBe(sobreCon({ titulo: 'Hoy' }).contentHash);
+    expect(conRastro('Ayer', ['JHN']).contentHash).not.toBe(uno.contentHash);
+  });
+
   it.each([
     ['nada', null],
     ['algo que no es un objeto', sobreCon('suelto')],

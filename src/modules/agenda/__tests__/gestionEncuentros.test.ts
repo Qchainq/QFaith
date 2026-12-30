@@ -834,6 +834,54 @@ describe('lo que se escribe sin saber que la cita se movió', () => {
     });
   });
 
+  describe('si los dos dicen lo mismo, no se pregunta por los días en que estuvo', () => {
+    it('llevada al mismo día, uno de una vez y el otro en dos', async () => {
+      for (const [enDos, enUna] of [
+        [0, 1],
+        [1, 0],
+      ] as const) {
+        const { uno, otro, id } = await enDosTelefonos(SUELTA);
+        const telefonos = [uno, otro];
+        await mover(telefonos[enDos]!, id, '2027-01-12', '2027-01-13');
+        await mover(telefonos[enDos]!, id, '2027-01-13', '2027-01-14');
+        await mover(telefonos[enUna]!, id, '2027-01-12', '2027-01-14');
+        for (const telefono of [uno, otro, uno, otro]) {
+          await telefono.motor.sincronizar();
+          expect(await telefono.motor.conflictosPendientes()).toEqual([]);
+        }
+        // Lo del día que tenían los dos se sigue encontrando.
+        await poner(uno, de(uno.reunion, '2027-01-12'), punto('a'));
+        for (const telefono of [uno, otro]) {
+          await telefono.motor.sincronizar();
+          expect(await loQueSeVe(telefono, uno.reunion, '2027-01-14')).toEqual(['a', '']);
+        }
+      }
+    });
+
+    it('movida y devuelta a su día: se queda lo que cambió el otro', async () => {
+      const { uno, otro, id } = await enDosTelefonos(SUELTA);
+      await mover(uno, id, '2027-01-12', '2027-01-13');
+      await mover(uno, id, '2027-01-13', '2027-01-12');
+      await guardarApunte(otro.agenda, { ...(await otro.agenda.obtener(id))!, lugar: 'Salón B' });
+      for (const telefono of [uno, otro, uno]) await telefono.motor.sincronizar();
+      for (const telefono of [uno, otro]) {
+        expect(await telefono.motor.conflictosPendientes()).toEqual([]);
+        expect(await telefono.agenda.obtener(id)).toMatchObject({
+          fecha: '2027-01-12',
+          lugar: 'Salón B',
+        });
+      }
+    });
+
+    it('a días distintos sí se pregunta', async () => {
+      const { uno, otro, id } = await enDosTelefonos(SUELTA);
+      await mover(uno, id, '2027-01-12', '2027-01-13');
+      await mover(otro, id, '2027-01-12', '2027-01-14');
+      for (const telefono of [uno, otro]) await telefono.motor.sincronizar();
+      expect(await otro.motor.conflictosPendientes()).toHaveLength(1);
+    });
+  });
+
   it('las notas que se quedaron a medias se guardan donde está ahora', async () => {
     const todo = await conReunion();
     const clave = claveDeFormulario({ id: todo.reunion.id, dia: '2027-01-12' });
