@@ -3,6 +3,8 @@
 // Aquí no hay Xcode, así que se mira lo que se le entrega: un permiso de más y se niega
 // a firmar; una variable de menos y la aplicación se cierra al abrirse.
 import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -221,6 +223,51 @@ describe('instalarla sin abrir Xcode', () => {
     expect(motivo).not.toContain('CLAVE');
     expect(motivo).not.toContain('CompileC');
     expect(del(INSTALAR, 'motivoDelFallo', 'todo bien\n')).toBe('');
+  });
+
+  it.each([
+    ['las mismas piezas', 'a', 'a', false],
+    ['otras', 'a', 'b', true],
+    // Se preparó antes de que se anotara: repetirlo todo por si acaso no ayuda a nadie.
+    ['sin nada anotado', null, 'b', false],
+  ])('con %s solo se repite lo que tarda si hace falta', (_caso, marca, huella, esperado) => {
+    expect(del(PREPARAR, 'hayPiezasNuevas', marca, huella)).toBe(esperado);
+  });
+
+  it('la huella cambia con una pieza, con la configuración o con un icono, y con nada más', () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'piezas-'));
+    const escribir = (ruta: string, dice: string) => writeFileSync(join(raiz, ruta), dice);
+    const huella = () => del(PREPARAR, 'huellaDe', raiz, ['piezas.json', 'app.config.ts', 'icono']);
+    mkdirSync(join(raiz, 'icono'));
+    escribir('piezas.json', '1');
+    escribir('app.config.ts', '1');
+    escribir('icono/icono.png', '1');
+
+    const vistas = [huella()];
+    escribir('codigo.ts', 'otro');
+    expect(huella()).toBe(vistas[0]);
+    for (const ruta of ['piezas.json', 'app.config.ts', 'icono/icono.png', 'icono/otro.png']) {
+      escribir(ruta, '2');
+      vistas.push(huella());
+    }
+    expect(new Set(vistas).size).toBe(5);
+    rmSync(raiz, { recursive: true });
+  });
+
+  it.each([
+    ['el que se diga', ['iPhone de Ana'], '00008150-AAAA', 'iPhone de Ana'],
+    ['si no, el de la última vez', [], '00008150-AAAA\n', '00008150-AAAA'],
+    ['si no hay ninguno, el que se elija', [], null, null],
+  ])('en qué iPhone: %s', (_caso, argumentos, elDeSiempre, esperado) => {
+    expect(del(INSTALAR, 'enQueIphone', argumentos, elDeSiempre)).toBe(esperado);
+  });
+
+  it.each([
+    [1.2, 'noCabe'],
+    [4, 'justo'],
+    [12, 'bien'],
+  ])('con %d GB libres: %s', (libres, esperado) => {
+    expect(del(INSTALAR, 'comoVaDeSitio', libres)).toBe(esperado);
   });
 
   it.each([PREPARAR, INSTALAR])('%s se para fuera de un Mac, y lo dice', (guion) => {

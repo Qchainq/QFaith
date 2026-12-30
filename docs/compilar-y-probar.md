@@ -163,7 +163,8 @@ También se puede sin abrir Xcode, con el iPhone conectado y desbloqueado:
 cd ~/QFaith && npm run iphone:instalar
 ```
 
-Elige tu iPhone en la lista y pulsa Intro. Si el Mac pide la contraseña para usar el
+Elige tu iPhone en la lista y pulsa Intro. Para que no lo pregunte más, dile una vez cuál es
+con `npm run iphone:instalar -- "iPhone de Ana"` (vale su nombre o su número). Si el Mac pide la contraseña para usar el
 llavero, es la de entrar en el Mac: escríbela y pulsa *Permitir siempre*. Si falta algo, lo
 dice. No uses `expo run:ios` a secas: compila sin las variables, y la aplicación no sabría a
 qué servidor conectarse.
@@ -171,8 +172,16 @@ qué servidor conectarse.
 Si Xcode propone *«Update to recommended settings»*, di que no: bloquea la compilación de
 React Native. Los dos comandos lo deshacen si ya lo aceptaste.
 
-Cuando caduque, repite ese comando o pulsa ▶. Para instalar una versión nueva, haz
-`git pull` en `~/QFaith` y repite desde `npm ci`.
+Cuando caduque, repite ese comando o pulsa ▶. Para instalar una versión nueva es siempre esta
+línea:
+
+```sh
+cd ~/QFaith && git pull && npm run iphone:instalar
+```
+
+Aprovecha lo ya compilado. Si la versión trae piezas nuevas las instala antes, y esa vez tarda
+más; `npm ci` y `npm run iphone` no hay que repetirlos. Tampoco borres los archivos temporales
+de Xcode (`DerivedData`) si no te falta sitio: ahí está lo que ahorra tiempo.
 
 En el teléfono aparecerá como **Agenda de Líder (staging)**. Puede convivir con la de la tienda.
 

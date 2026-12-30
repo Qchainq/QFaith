@@ -5,7 +5,8 @@
 // sin ellas la aplicación se compila sin saber a qué servidor conectarse y se cierra al
 // abrirse. Aquí se dejan donde Xcode sí las lee, en `ios/`, que nunca se sube.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -14,6 +15,14 @@ import { problemasDelEntorno } from './comprobar-entorno.mjs';
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const IOS = join(RAIZ, 'ios');
 const XCODE_MINIMO = [26, 4];
+
+/**
+ * Con qué piezas se preparó la última vez. Fuera de `ios/`, que se crea de nuevo, y en una
+ * carpeta que tampoco se sube.
+ */
+const MARCA = join(RAIZ, '.expo/piezas-de-iphone');
+/** De lo que sale el proyecto de Xcode. Si no cambia, el que hay sirve. */
+const DE_DONDE_SALE = ['package-lock.json', 'app.config.ts', 'assets/icono'];
 
 const VARIABLES = [
   'EXPO_PUBLIC_ENTORNO',
@@ -97,6 +106,33 @@ export function sirveEsteXcode(dice) {
   return Number(mayor) > minimo || (Number(mayor) === minimo && Number(menor ?? 0) >= minimoMenor);
 }
 
+/** Distinta en cuanto cambia una pieza, la configuración o un icono. */
+export function huellaDe(raiz, rutas) {
+  const huella = createHash('sha256');
+  const anotar = (ruta) => huella.update(`${ruta}\0`).update(readFileSync(join(raiz, ruta)));
+  for (const ruta of rutas) {
+    if (/\.\w+$/.test(ruta)) anotar(ruta);
+    else for (const dentro of readdirSync(join(raiz, ruta)).sort()) anotar(`${ruta}/${dentro}`);
+  }
+  return huella.digest('hex');
+}
+
+/**
+ * Si hace falta volver a instalar las piezas y a crear el proyecto, que es lo que tarda.
+ * Sin marca se da por bueno el que hay: se preparó antes de que se anotara.
+ */
+export function hayPiezasNuevas(marca, huella) {
+  return marca !== null && marca !== huella;
+}
+
+export const marcaDePiezas = () => (existsSync(MARCA) ? readFileSync(MARCA, 'utf8') : null);
+export const huellaDePiezas = () => huellaDe(RAIZ, DE_DONDE_SALE);
+
+export function marcarPiezas() {
+  mkdirSync(join(RAIZ, '.expo'), { recursive: true });
+  writeFileSync(MARCA, huellaDePiezas());
+}
+
 function parar(...lineas) {
   console.error(`\n✗ ${lineas.join('\n  ')}\n`);
   process.exit(1);
@@ -138,7 +174,8 @@ function comprobarElMac() {
   }
 }
 
-function preparar() {
+/** `sinAbrir`: lo ha pedido `iphone:instalar`, que sigue por su cuenta. */
+function preparar({ sinAbrir }) {
   if (process.platform !== 'darwin') parar('Esto solo funciona en un Mac: Xcode no existe fuera.');
 
   const variables = {
@@ -190,8 +227,13 @@ function preparar() {
 
   const espacio = join(IOS, `${nombre}.xcworkspace`);
   if (!existsSync(espacio)) parar('CocoaPods no ha terminado de preparar el proyecto.');
+  // Lo último: si algo se corta antes, la próxima vez se vuelve a hacer.
+  marcarPiezas();
+  if (sinAbrir) return;
   console.log('\n✓ Listo. Se abre Xcode: sigue en «Con una cuenta gratuita» de la guía.\n');
   ejecutar('open', [espacio]);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) preparar();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  preparar({ sinAbrir: process.argv.includes('--sin-abrir') });
+}

@@ -1,19 +1,26 @@
 // `npm run iphone:instalar`: compila la aplicación, la pasa al iPhone conectado y la abre,
 // sin tocar Xcode. Antes hay que haber ejecutado `npm run iphone` una vez.
 //
+// Después basta con `git pull` y esto. Si han cambiado las piezas las vuelve a instalar, y si
+// no, aprovecha lo ya compilado: repetirlo todo cada vez tarda mucho y llena el disco.
+//
 // No basta con `expo run:ios`, por dos cosas:
 // - Empaqueta por su cuenta y no lee `ios/.xcode.env.local`: la aplicación saldría sin
 //   saber a qué servidor conectarse.
 // - Solo pide a Apple el permiso para instalar si el proyecto no tiene cuenta puesta. Él
 //   mismo la pone la primera vez, así que a los 7 días ya no lo renovaría.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statfsSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
   cuentaElegida,
   entornoParaXcode,
+  hayPiezasNuevas,
+  huellaDePiezas,
+  marcaDePiezas,
+  marcarPiezas,
   nombreDelProyecto,
   quitarElBloqueo,
 } from './preparar-iphone.mjs';
@@ -21,6 +28,8 @@ import {
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const VARIABLES = join(RAIZ, 'ios/.xcode.env.local');
 const AJUSTES = join(RAIZ, 'ios/instalar.xcconfig');
+/** El iPhone de la última vez. Se queda en este Mac: el número es de una persona. */
+const MI_IPHONE = join(RAIZ, '.expo/mi-iphone');
 const REGISTROS = ['xcodebuild.log', 'xcodebuild-error.log'].map((cual) =>
   join(RAIZ, '.expo', cual),
 );
@@ -60,6 +69,22 @@ export function motivoDelFallo(registro) {
   return [...new Set(texto)].slice(0, 80).join('\n');
 }
 
+/** En qué iPhone: el que se diga, el de la última vez o, si no hay, el que se elija. */
+export function enQueIphone(argumentos, elDeSiempre) {
+  const [cual] = argumentos;
+  if (cual !== undefined && !cual.startsWith('-')) return cual;
+  return elDeSiempre?.trim() || null;
+}
+
+/**
+ * Qué decir del sitio que queda, en GB. Sin sitio la compilación se corta a la mitad, y el
+ * error que sale habla de una pieza cualquiera.
+ */
+export function comoVaDeSitio(libres) {
+  if (libres < 2) return 'noCabe';
+  return libres < 6 ? 'justo' : 'bien';
+}
+
 /** Lo enseña y lo deja copiado, para poder pegarlo donde haga falta. */
 function contarElFallo(desde) {
   const recientes = REGISTROS.filter((cual) => existsSync(cual) && statSync(cual).mtimeMs > desde);
@@ -73,6 +98,19 @@ function contarElFallo(desde) {
 function parar(...lineas) {
   console.error(`\n✗ ${lineas.join('\n  ')}\n`);
   process.exit(1);
+}
+
+/** Con lo que se guardó al preparar el proyecto. Si no sale bien, no se sigue. */
+function conLasVariables(orden, argumentos) {
+  const { status } = spawnSync(
+    'sh',
+    ['-c', '. "$0" && exec "$@"', VARIABLES, orden, ...argumentos],
+    {
+      cwd: RAIZ,
+      stdio: 'inherit',
+    },
+  );
+  if (status !== 0) process.exit(status ?? 1);
 }
 
 function instalar() {
@@ -97,6 +135,34 @@ function instalar() {
     );
   }
 
+  const { bavail, bsize } = statfsSync(RAIZ);
+  const libres = (bavail * bsize) / 1e9;
+  const sitio = comoVaDeSitio(libres);
+  const quedan = `En el disco quedan ${libres.toFixed(1)} GB libres`;
+  if (sitio === 'noCabe') {
+    parar(`${quedan}, y así se cortaría a la mitad.`, 'Haz sitio, vacía la papelera y repítelo.');
+  }
+  if (sitio === 'justo') {
+    console.warn(`\n! ${quedan}. Si se corta con «No space left on device», es por eso.`);
+  }
+
+  if (hayPiezasNuevas(marcaDePiezas(), huellaDePiezas())) {
+    console.log('\n▸ Hay piezas nuevas. Se instalan antes, así que esta vez tarda más.');
+    conLasVariables('npm', ['ci']);
+    conLasVariables(process.execPath, ['scripts/preparar-iphone.mjs', '--sin-abrir']);
+    return instalar();
+  }
+
+  const argumentos = process.argv.slice(2);
+  const iphone = enQueIphone(
+    argumentos,
+    existsSync(MI_IPHONE) ? readFileSync(MI_IPHONE, 'utf8') : null,
+  );
+  if (iphone !== null && argumentos.length === 0) {
+    console.log(`\n▸ En el iPhone de la última vez (${iphone}). Para otro, añade su nombre:`);
+    console.log('  npm run iphone:instalar -- "iPhone de Ana"\n');
+  }
+
   writeFileSync(VARIABLES, conEsteNode(readFileSync(VARIABLES, 'utf8'), process.execPath));
 
   // En el proyecto, para cuando se use el botón ▶; y aquí también para cualquier pieza que
@@ -115,7 +181,7 @@ function instalar() {
     [
       ...['-c', '. "$0" && exec "$@"', VARIABLES],
       ...['npx', 'expo', 'run:ios', '--configuration', 'Release', '--no-install', '--no-bundler'],
-      ...['--device', ...process.argv.slice(2)],
+      ...['--device', ...(argumentos.length === 0 && iphone !== null ? [iphone] : argumentos)],
     ],
     {
       cwd: RAIZ,
@@ -132,7 +198,12 @@ function instalar() {
   if (cuentaElegida(readFileSync(proyecto, 'utf8')) === undefined) {
     writeFileSync(proyecto, comoEstaba);
   }
-  if (status === 0) return;
+  if (status === 0) {
+    // Solo ahora: un número mal escrito no se recuerda.
+    if (marcaDePiezas() === null) marcarPiezas();
+    if (iphone !== null) writeFileSync(MI_IPHONE, iphone);
+    return;
+  }
   contarElFallo(empieza);
   process.exit(status ?? 1);
 }
