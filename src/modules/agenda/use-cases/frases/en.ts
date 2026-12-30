@@ -237,7 +237,7 @@ const HORAS: readonly Regla[] = [
   },
   {
     patron: new RegExp(
-      `\\b(?:at|around|by) (${HORA})(?:\\s?(?:-|–|to|until|till)\\s?(${HORA}))?(?!(?:st|nd|rd|th)| (?:of )?${MES})`,
+      `\\b(?:at|around|by) (${HORA})(?:\\s?(?:-|–|to|until|till)\\s?(${HORA}))?(?!(?:st|nd|rd|th)| (?:of )?${MES}|[/-]\\d)`,
       'g',
     ),
     leer: (lectura) => (DE_VARIOS.test(lectura.despues) ? null : dosHoras(lectura)),

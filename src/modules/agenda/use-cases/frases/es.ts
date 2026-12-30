@@ -458,8 +458,12 @@ const REPETICIONES: readonly Regla[] = [
 
 const lunesQueViene = (hoy: string): string => moverDia(hoy, 8 - diaDeLaSemanaDe(hoy));
 
-const enCifras = ([dia = '', mes = '', ano = '']: readonly string[], hoy: string) =>
-  diaYMes(Number(dia), Number(mes), ano, hoy);
+/** «14/5», «14/05/28» y, con guiones, solo con el año entero: «5-6» puede ser de cinco a seis. */
+const CIFRAS = '(\\d{1,2})(?:\\/(\\d{1,2})(?:\\/(\\d{4}|\\d{2}))?|-(\\d{1,2})-(20\\d{2}))';
+const enCifras = (
+  [dia = '', mes = '', ano = '', conGuion = '', suAno = '']: readonly string[],
+  hoy: string,
+) => diaYMes(Number(dia), Number(mes || conGuion), ano || suAno, hoy);
 
 /** «Medio kilo» y «a todas horas», escritos con una barra, no son un día. */
 const FRACCION = /^(?:1\/[234]|2\/3|3\/4|24\/7)$/;
@@ -480,7 +484,7 @@ const FINALES: readonly Regla[] = [
     },
   },
   {
-    patron: /\bhasta (?:el )?(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b/g,
+    patron: new RegExp(`\\bhasta (?:el )?${CIFRAS}\\b`, 'g'),
     leer: ({ grupos, hoy }) => {
       const hasta = enCifras(grupos, hoy);
       return hasta === null ? null : { hasta };
@@ -589,10 +593,7 @@ const FECHAS: readonly Regla[] = [
       enFechaConMes(diaYMes(Number(cual), Number(mes), ano, hoy)),
   },
   {
-    patron: new RegExp(
-      `\\b(${PARA}(?:el )?(?:${DIA},? )?(?:dia )?)(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{4}|\\d{2}))?\\b`,
-      'g',
-    ),
+    patron: new RegExp(`\\b(${PARA}(?:el )?(?:${DIA},? )?(?:dia )?)${CIFRAS}\\b`, 'g'),
     leer: ({ grupos: [delante = '', ...cifras], entero, despues, hoy }) =>
       esFraccion(entero, delante, despues) ? null : enFechaConMes(enCifras(cifras, hoy)),
   },

@@ -613,3 +613,21 @@ describe('en inglés, el día de la semana con su número', () => {
     expect(entender('en', 'Meeting Friday the 13th', '2027-08-14').fecha).toBe('2028-10-13');
   });
 });
+
+describe('fechas con guiones', () => {
+  comprobar('es', [
+    ['Reunión el 5-6-2027', 'Reunión', { fecha: '2027-06-05' }],
+    ['Reunión el 12-4-2027 a las 5', 'Reunión', cita('2027-04-12', '17:00')],
+    ['Devolver los libros el 3-5-2027', 'Devolver los libros', tarea({ fecha: '2027-05-03' })],
+    ['Campaña hasta el 5-6-2027', 'Campaña', { fecha: HOY, fechaFin: '2027-06-05' }],
+    // Sin el año no se sabe si es una fecha.
+    ['Reunión el 5-6', 'Reunión el 5-6', {}],
+    ['Reunión el 31-4-2027', 'Reunión el 31-4-2027', {}],
+  ]);
+  comprobar('en', [
+    ['Return the books by 5-3-2027', 'Return the books by 5-3-2027', tarea()],
+    ['Meeting Friday 6-5-2027', 'Meeting Friday 6-5-2027', {}],
+    // Con barra tampoco es «a las cuatro».
+    ['Pay rent by 4/15', 'Pay rent', tarea({ fecha: '2027-04-15' })],
+  ]);
+});
