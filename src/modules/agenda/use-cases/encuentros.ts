@@ -140,11 +140,18 @@ export const claveDeLoDe = ({ id, apunteId, dia }: DeQue): string =>
 export const tieneEsaVez = (apunte: Apunte, dia: string): boolean =>
   seRepite(apunte) ? caeEn(serieDe(apunte), dia) : apunte.fecha === dia;
 
+/** ¿La tendría si la serie no se hubiera cortado antes? La que se quitó suelta, no. */
+const seCortoAntes = (apunte: Apunte, dia: string): boolean => {
+  const { repeticion } = apunte;
+  if (repeticion === null || repeticion.hasta === null || dia <= repeticion.hasta) return false;
+  return caeEn(serieDe({ ...apunte, repeticion: { ...repeticion, hasta: null } }), dia);
+};
+
 /** Dónde está ahora la vez que se nombra. Si no se ha movido, es ella misma. */
 export type DondeEsta = <C extends CualVez>(cual: C) => C;
 
 /**
- * Lee de las citas a dónde fue cada vez que se movió.
+ * Lee de las citas a dónde fue cada vez que se movió, y qué serie se quedó con las que venían.
  *
  * Solo la que ya no está donde estaba: si aquel día vuelve a haberla, lo de ese día es suyo. Y
  * si dos teléfonos la movieron a la vez, va con la que se apuntó antes, la misma en los dos.
@@ -152,19 +159,40 @@ export type DondeEsta = <C extends CualVez>(cual: C) => C;
 export function crearDondeEsta(apuntes: readonly Apunte[]): DondeEsta {
   const porId = new Map(apuntes.map((apunte) => [apunte.id, apunte]));
   const fueA = new Map<string, CualVez>();
-  const movidas = apuntes.filter(({ vieneDe }) => (vieneDe ?? []).length > 0).sort(porAntiguedad);
-  for (const apunte of movidas) {
-    for (const { de, dia, a } of apunte.vieneDe ?? []) {
+  const salieronDe = new Map<string, readonly Apunte[]>();
+  const otras = apuntes.filter(({ sigueA, vieneDe }) => sigueA !== undefined || vieneDe?.length);
+  for (const apunte of otras.sort(porAntiguedad)) {
+    const { sigueA, vieneDe, fecha } = apunte;
+    if (sigueA !== undefined && seRepite(apunte)) {
+      salieronDe.set(sigueA, [...(salieronDe.get(sigueA) ?? []), apunte]);
+    }
+    for (const { de, dia, a } of vieneDe ?? []) {
+      // La que no se repite está en su día, aunque la moviera un teléfono que no anota esto.
+      const ahora = seRepite(apunte) ? a : fecha;
       const clave = claveDeFormulario({ id: de, dia });
       const era = porId.get(de);
       const sigueAlli = era !== undefined && tieneEsaVez(era, dia);
-      if (fueA.has(clave) || sigueAlli || !tieneEsaVez(apunte, a)) continue;
-      fueA.set(clave, { apunteId: apunte.id, dia: a });
+      if (ahora === null || fueA.has(clave) || sigueAlli || !tieneEsaVez(apunte, ahora)) continue;
+      fueA.set(clave, { apunteId: apunte.id, dia: ahora });
     }
   }
+  const dondeFue = ({ apunteId, dia }: CualVez): CualVez | null => {
+    const porMirar = [apunteId];
+    for (const id of porMirar) {
+      const movida = fueA.get(claveDeFormulario({ id, dia }));
+      if (movida !== undefined) return movida;
+      const serie = porId.get(id);
+      if (serie === undefined) continue;
+      if (id !== apunteId && tieneEsaVez(serie, dia)) return { apunteId: id, dia };
+      // Cambiarla «desde esta» dejó las que venían en otra, que después ha podido cambiar igual.
+      const siguen = seCortoAntes(serie, dia) ? (salieronDe.get(id) ?? []) : [];
+      porMirar.push(...siguen.map((otra) => otra.id).filter((otra) => !porMirar.includes(otra)));
+    }
+    return null;
+  };
   return (cual) => {
-    const vez = fueA.get(claveDeFormulario({ id: cual.apunteId, dia: cual.dia }));
-    return vez === undefined ? cual : { ...cual, ...vez };
+    const vez = dondeFue(cual);
+    return vez === null ? cual : { ...cual, ...vez };
   };
 }
 

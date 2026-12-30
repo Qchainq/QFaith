@@ -346,7 +346,11 @@ export async function seguirALaCita(donde: DondeSeGuardan, cambio: CambioDeCita)
     if (!tieneEsaVez(antes, encuentro.dia)) return false;
     return ahora.id === antes.id || (alcance === 'siguientes' && encuentro.dia > dia);
   };
-  for (const encuentro of (await donde.encuentros.leer()).todos.filter(leSigue)) {
+  // Lo que otro teléfono dejó donde estaba antes también se mueve con ella.
+  const { apuntes } = await donde.agenda.leer();
+  const eran = [antes, ...apuntes.filter(({ id }) => id !== antes.id && id !== ahora.id)];
+  const escritos = enSuSitio((await donde.encuentros.leer()).todos, crearDondeEsta(eran));
+  for (const encuentro of escritos.filter(leSigue)) {
     const suDia = dondeCae(encuentro.dia, cambio);
     if (suDia === null) continue;
     const contenido: ContenidoEncuentro = {

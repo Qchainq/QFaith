@@ -26,6 +26,7 @@ import {
   pasarA,
   quitarApunte,
   type Alcance,
+  type CualApunte,
 } from '../use-cases/gestionAgenda';
 import {
   acordar,
@@ -79,6 +80,20 @@ async function mover(telefono: Telefono, id: string, dia: string, a: string): Pr
   const antes = (await telefono.agenda.obtener(id))!;
   const ahora = (await pasarA(telefono.agenda, { id, dia }, a))!;
   await seguirALaCita(telefono.donde, { antes, dia, alcance: 'soloEste', ahora, hoy: HOY });
+  return ahora;
+}
+
+/** Como al guardar el formulario de una de sus veces: la cita, y lo suyo detrás. */
+async function cambiarla(
+  telefono: Telefono,
+  cual: CualApunte,
+  alcance: Alcance,
+  cambios: Partial<BorradorApunte>,
+): Promise<Apunte> {
+  const antes = (await telefono.agenda.obtener(cual.id))!;
+  const borrador = { ...antes, fecha: cual.dia, ...cambios };
+  const ahora = await cambiarDesde(telefono.agenda, cual, borrador, alcance);
+  await seguirALaCita(telefono.donde, { antes, dia: cual.dia, alcance, ahora, hoy: HOY });
   return ahora;
 }
 
@@ -611,6 +626,31 @@ describe('lo que se escribe sin saber que la cita se movió', () => {
       await ponerseAlDia(uno, otro);
       expect(await loQueSeVe(otro, movida, '2027-01-15')).toEqual(['a', 'Vino Rosa.']);
     });
+
+    it('de una que se cambió «desde esta», también lo de los días que vienen', async () => {
+      const { uno, otro, id } = await enDosTelefonos();
+      const suya = (await otro.agenda.obtener(id))!;
+      // Dos veces, y de la segunda se pasa una suelta a otro día.
+      const cual = { id, dia: '2027-01-12' };
+      const una = await cambiarla(uno, cual, 'siguientes', { hora: '20:00' });
+      const desdeEl19 = { id: una.id, dia: '2027-01-19' };
+      const otra = await cambiarla(uno, desdeEl19, 'siguientes', { hora: '21:00' });
+      const suelta = await mover(uno, otra.id, '2027-01-26', '2027-01-27');
+      await poner(otro, de(suya, '2027-01-05'), punto('el 5'));
+      await poner(otro, de(suya, '2027-01-26'), punto('el 26'));
+      await escribirNotas(otro.donde, de(suya, '2027-02-02'), nota('Lo de febrero.'));
+      await ponerseAlDia(uno, otro);
+
+      for (const telefono of [uno, otro]) {
+        expect(await loQueSeVe(telefono, suya, '2027-01-05')).toEqual(['el 5', '']);
+        expect(await loQueSeVe(telefono, suelta, '2027-01-27')).toEqual(['el 26', '']);
+        expect(await loQueSeVe(telefono, otra, '2027-02-02')).toEqual(['', 'Lo de febrero.']);
+      }
+      // Si ahora se pasa a los miércoles, va con ella aunque siga escrito en la primera.
+      const suPrimera = { id: otra.id, dia: '2027-01-19' };
+      await cambiarla(uno, suPrimera, 'siguientes', { fecha: '2027-01-20' });
+      expect(await loQueSeVe(uno, otra, '2027-02-03')).toEqual(['', 'Lo de febrero.']);
+    });
   });
 
   it('cambiada con las que vienen, lo de esa vez también va con ella', async () => {
@@ -629,6 +669,35 @@ describe('lo que se escribe sin saber que la cita se movió', () => {
       expect(await loQueSeVe(uno, nueva, a)).toEqual(['', 'Vino Rosa.']);
       expect(await loQueSeVe(uno, nueva, moverDia(a, 7))).toEqual(['', '']);
     }
+  });
+
+  it('lo de una vez que se quitó no va con la serie que sigue', async () => {
+    const todo = await conReunion();
+    await poner(todo, de(todo.reunion, '2027-01-19'), punto('a'));
+    await quitarApunte(todo.agenda, { id: todo.reunion.id, dia: '2027-01-19' }, 'soloEste');
+    const cual = { id: todo.reunion.id, dia: '2027-01-12' };
+    const nueva = await cambiarla(todo, cual, 'siguientes', { fecha: '2027-01-19' });
+    expect(await loQueSeVe(todo, nueva, '2027-01-19')).toEqual(['', '']);
+    expect(await loQueSeVe(todo, todo.reunion, '2027-01-19')).toEqual(['a', '']);
+  });
+
+  it('si después la mueve un teléfono que no anota esto, también se encuentra', async () => {
+    const todo = await conReunion(SUELTA);
+    await mover(todo, todo.reunion.id, '2027-01-12', '2027-01-13');
+    const {
+      id,
+      completadaEn,
+      creadoEn: _,
+      actualizadoEn: __,
+      ...contenido
+    } = (await todo.agenda.obtener(todo.reunion.id))!;
+    await todo.agenda.guardar({
+      id,
+      completadaEn,
+      contenido: { ...contenido, fecha: '2027-01-15' },
+    });
+    await poner(todo, de(todo.reunion, '2027-01-12'), punto('a'));
+    expect(await donde(todo, todo.reunion)).toEqual(['2027-01-15: a']);
   });
 
   it('las notas que se quedaron a medias se guardan donde está ahora', async () => {
