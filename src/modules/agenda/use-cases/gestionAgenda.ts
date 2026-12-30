@@ -200,8 +200,10 @@ function deDondeViene(
     return sigue ? [una] : [];
   });
   const esta = vez === null ? [] : [{ de: antes.id, dia: vez.dia, a: vez.elegido }];
-  // La que ha vuelto a su sitio ya no viene de ninguno.
-  const todas = [...deAntes, ...esta].filter(({ de, dia, a }) => de !== id || dia !== a);
+  // El día que la cita sigue teniendo no lo ha dejado libre: es de otra de sus veces, o ha vuelto
+  // a él. Anotado, lo de ese día se iría con esta en cuanto dejara de tenerlo.
+  const serie = serieDe(nueva);
+  const todas = [...deAntes, ...esta].filter(({ de, dia }) => de !== id || !caeEn(serie, dia));
   if (todas.length > 0) return { vieneDe: todas.slice(-MUDANZAS_QUE_SE_RECUERDAN) };
   const dejaDeRepetirse = seRepite(antes) && nueva.repeticion === null;
   return antes.vieneDe !== undefined || dejaDeRepetirse ? { vieneDe: null } : {};

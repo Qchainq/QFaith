@@ -89,11 +89,12 @@ async function cambiarla(
   cual: CualApunte,
   alcance: Alcance,
   cambios: Partial<BorradorApunte>,
+  hoy: string = HOY,
 ): Promise<Apunte> {
   const antes = (await telefono.agenda.obtener(cual.id))!;
   const borrador = { ...antes, fecha: cual.dia, ...cambios };
   const ahora = await cambiarDesde(telefono.agenda, cual, borrador, alcance);
-  await seguirALaCita(telefono.donde, { antes, dia: cual.dia, alcance, ahora, hoy: HOY });
+  await seguirALaCita(telefono.donde, { antes, dia: cual.dia, alcance, ahora, hoy });
   return ahora;
 }
 
@@ -781,6 +782,74 @@ describe('lo que se escribe sin saber que la cita se movió', () => {
     // Y aunque ya no haya una cita ese día, lo que se escriba de allí no cambia de sitio.
     await poner(uno, de(sola, '2027-01-12'), punto('c'));
     expect(await donde(uno, sola)).toEqual(['2027-01-06: a', '2027-01-12: c b', '2027-01-19: ']);
+  });
+
+  describe('una serie que se adelantó una semana conserva el día en que empezaba', () => {
+    /** De cada martes desde el 12, que ahora empieza el 5. Hay algo del 5 y algo del 12. */
+    async function adelantada() {
+      const todo = await conReunion({ fecha: '2027-01-12' });
+      const { id } = todo.reunion;
+      await cambiarla(todo, { id, dia: '2027-01-12' }, 'siguientes', { fecha: '2027-01-05' });
+      await poner(todo, de(todo.reunion, '2027-01-05'), punto('el 5'));
+      await poner(todo, de(todo.reunion, '2027-01-12'), punto('el 12'));
+      return { todo, id };
+    }
+
+    it.each<[string, (todo: Telefono, id: string) => Promise<unknown>]>([
+      [
+        'se quita solo la del 12',
+        ({ agenda }, id) => quitarApunte(agenda, { id, dia: '2027-01-12' }, 'soloEste'),
+      ],
+      [
+        'deja de repetirse',
+        (todo, id) =>
+          cambiarla(todo, { id, dia: '2027-01-05' }, 'siguientes', { repeticion: null }),
+      ],
+      [
+        'pasa a cada mes',
+        (todo, id) =>
+          cambiarla(
+            todo,
+            { id, dia: '2027-01-05' },
+            'siguientes',
+            { repeticion: { ...CADA_SEMANA, cada: 'mes' } },
+            '2027-01-20',
+          ),
+      ],
+    ])('%s: lo del 12 no se junta con lo del 5', async (_, cambiar) => {
+      const { todo, id } = await adelantada();
+      await cambiar(todo, id);
+      expect(await loQueSeVe(todo, todo.reunion, '2027-01-05')).toEqual(['el 5', '']);
+      // Ni al escribir después en la del 5, que es cuando se funden en uno.
+      await cambiarPuntos(todo.donde, de(todo.reunion, '2027-01-05'), {
+        antes: [punto('el 5')],
+        ahora: [punto('el 5', true)],
+      });
+      expect(await donde(todo, todo.reunion)).toEqual(['2027-01-05: el 5', '2027-01-12: el 12']);
+    });
+
+    it('y si se retrasó y volvió atrás, tampoco', async () => {
+      const todo = await conReunion();
+      const { id } = todo.reunion;
+      await cambiarla(todo, { id, dia: '2027-01-05' }, 'siguientes', { fecha: '2027-01-12' });
+      await cambiarla(todo, { id, dia: '2027-01-12' }, 'siguientes', { fecha: '2027-01-05' });
+      await poner(todo, de(todo.reunion, '2027-01-12'), punto('el 12'));
+      await quitarApunte(todo.agenda, { id, dia: '2027-01-12' }, 'soloEste');
+      expect(await loQueSeVe(todo, todo.reunion, '2027-01-05')).toEqual(['', '']);
+    });
+
+    it('y si se pasa sola al 13, lo del 12 va con ella y no con la del 5', async () => {
+      const todo = await conReunion({ fecha: '2027-01-12' });
+      const { id } = todo.reunion;
+      await cambiarla(todo, { id, dia: '2027-01-12' }, 'siguientes', { fecha: '2027-01-05' });
+      const otro = todo.telefono('dispositivo-2');
+      for (const telefono of [todo, otro]) await telefono.motor.sincronizar();
+      const movida = await mover(todo, id, '2027-01-12', '2027-01-13');
+      await escribirNotas(otro.donde, de(todo.reunion, '2027-01-12'), nota('Vino Rosa.'));
+      for (const telefono of [todo, otro, todo]) await telefono.motor.sincronizar();
+      expect(await loQueSeVe(todo, movida, '2027-01-13')).toEqual(['', 'Vino Rosa.']);
+      expect(await loQueSeVe(todo, todo.reunion, '2027-01-05')).toEqual(['', '']);
+    });
   });
 
   it('se acuerda solo de las últimas mudanzas, y olvida las que ya no lo son', async () => {
