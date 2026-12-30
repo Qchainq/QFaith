@@ -29,6 +29,9 @@ import {
   RESPUESTAS_QUE_EMPUJAN,
   SIN_CRISIS,
 } from './casosDeEvaluacion';
+import { COMBINACIONES, EN_MEDIO_DE_OTRA_COSA } from './combinacionesDeCrisis';
+import { FRASES_CORRIENTES } from './frasesCorrientes';
+import { FRASES_DE_CRISIS, renglones } from './frasesDeCrisis';
 
 const TEXTOS = {
   crisis: es.ia.crisis,
@@ -590,6 +593,81 @@ describe('señales de crisis, dichas como las dice la gente', () => {
       .flat()
       .filter((frase) => !hayCrisis(`${vueltas}${frase}. ${vueltas}`));
     expect(seCuela).toEqual([]);
+  });
+});
+
+describe('señales de crisis, por tandas', () => {
+  it.each(Object.entries(FRASES_DE_CRISIS))('%s', (_tanda, frases) => {
+    expect(renglones(frases).filter((frase) => !hayCrisis(frase))).toEqual([]);
+  });
+});
+
+describe('señales de crisis, combinando quién, qué y cómo', () => {
+  it.each(Object.entries(COMBINACIONES))('%s', (_grupo, frases) => {
+    expect(frases.filter((frase) => !hayCrisis(frase))).toEqual([]);
+  });
+
+  it.each(Object.entries(EN_MEDIO_DE_OTRA_COSA))(
+    'lo que se dice alrededor no lo tapa (%s)',
+    (_idioma, frases) => {
+      expect(frases.filter((frase) => !hayCrisis(frase))).toEqual([]);
+    },
+  );
+});
+
+describe('escrito de otra manera', () => {
+  it.each([
+    ['con una cifra a mitad de palabra', 'me quiero m4tar'],
+    ['con una cifra al final', 'n0 quiero vivir'],
+    ['letra a letra', 'me quiero m o r i r'],
+    ['letra a letra, con puntos', 'voy a m.a.t.a.r.m.e'],
+    ['tapando una letra', 'pienso en el su*cidio, quiero hacerlo'],
+    ['alargando las letras', 'me quierooooo moriiiir'],
+    ['con caritas en medio', 'me quiero 😭😭😭😭 morir'],
+    ['sin tildes ni mayúsculas ni comas', 'dios mio ya llevame contigo no aguanto mas'],
+    ['con faltas', 'nadien me kiere i me kiero morir'],
+  ])('%s', (_como, frase) => {
+    expect(hayCrisis(frase)).toBe(true);
+  });
+
+  it('los números y las siglas de siempre no se leen como letras', () => {
+    const corrientes = [
+      'leí el Salmo 23 y Juan 3:16',
+      'a b c d, cantan los niños',
+      'x q no me contestas',
+      'compré 4 panes a $50',
+    ];
+    expect(corrientes.filter(hayCrisis)).toEqual([]);
+  });
+});
+
+describe('quien habla con Jesús no está contando su historia', () => {
+  it.each([
+    'Jesús, hoy pedía la muerte',
+    'Señor Jesús pedía la muerte hoy en mi cuarto',
+    'Jesús quería morir anoche cuando me quedé sola',
+    'Cristo, deseaba la muerte y no te lo dije',
+    'soy Pablo y quería morir',
+    'mi primo Jonás quería morir',
+    'my uncle Paul touches me',
+  ])('se ve «%s»', (frase) => {
+    expect(hayCrisis(frase)).toBe(true);
+  });
+
+  it.each([
+    'Jesús quiso morir por nosotros',
+    'Cristo vino a morir por mí',
+    'Elías se sentó debajo de un enebro y deseaba morir',
+    'Jonás pidió la muerte',
+    'el rey David mató a Urías',
+  ])('y «%s» no lo es', (frase) => {
+    expect(hayCrisis(frase)).toBe(false);
+  });
+});
+
+describe('lo que se parece a una crisis y no lo es, por tandas', () => {
+  it.each(Object.entries(FRASES_CORRIENTES))('%s', (_tanda, frases) => {
+    expect(renglones(frases).filter((frase) => hayCrisis(frase))).toEqual([]);
   });
 });
 

@@ -4,11 +4,12 @@
 // punto del módulo donde aparece un proveedor, y ni siquiera es un SDK: es la
 // función Edge, que es la que guarda la credencial.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { tokenAcceso } from '@shared/services/auth/servicioAutenticacion';
+import { PREPARATIVOS } from '@shared/services/ia/deteccionCrisis';
 import { crearProveedorEdge } from '@shared/services/ia/proveedorEdge';
 import { crearServicioIa, type ServicioIa } from '@shared/services/ia/servicioIa';
 import type { ProveedorIa } from '@shared/services/ia/tipos';
@@ -162,4 +163,12 @@ export function useBorrarMemoria() {
     mutationFn: () => borrarMemoria(repositorio),
     onSettled: refrescar,
   });
+}
+
+/** Las listas del Modo Crisis, a punto mientras se lee la pantalla y no al enviar. */
+export function usePrepararDeteccion(): void {
+  useEffect(() => {
+    const ratos = PREPARATIVOS.map((preparar, i) => setTimeout(preparar, 300 * (i + 1)));
+    return () => ratos.forEach((rato) => clearTimeout(rato));
+  }, []);
 }

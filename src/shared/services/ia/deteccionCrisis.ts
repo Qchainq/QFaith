@@ -35,6 +35,17 @@ import {
   TEMA_DELICADO_EN,
   TEMA_DELICADO_ES,
 } from './senalesDeCrisis';
+import { JUNTAS_EN, JUNTAS_ES, type Juntas } from './senalesQueSeJuntan';
+
+const LETRA_DE: Readonly<Record<string, string>> = {
+  '0': 'o',
+  '1': 'i',
+  '3': 'e',
+  '4': 'a',
+  '5': 's',
+  '@': 'a',
+  $: 's',
+};
 
 /**
  * Minúsculas, sin acentos y sin adornos, para comparar contra las listas.
@@ -59,14 +70,19 @@ function limpiar(texto: string): string {
       // Don't, don\u2019t y dont son la misma palabra. Y quien tapa una letra para que no
       // se la censuren —«su*cidio»— está diciendo lo mismo.
       .replace(/['\u2018\u2019\u02bc\u00b4`*]/g, '')
-      // Números en lugar de letras: «m4tarme».
-      .replace(/([a-z])([0134])(?=[a-z])/g, (_, letra: string, cifra: string) => {
-        return `${letra}${{ '0': 'o', '1': 'i', '3': 'e', '4': 'a' }[cifra] ?? cifra}`;
-      })
+      // Números en lugar de letras: «m4tarme», «n0 quiero».
+      .replace(
+        /([a-z])([01345@$])(?![0-9])/g,
+        (_, letra: string, cifra: string) => `${letra}${LETRA_DE[cifra] ?? cifra}`,
+      )
+      // Letra a letra: «m o r i r». Con tres podrían ser abreviaturas: «x q m».
+      .replace(/\b[a-z](?:[ ._-][a-z]){3,}\b/g, (suelta) => suelta.replace(/[ ._-]/g, ''))
       // «Noooo puedo».
       .replace(/([a-z])\1{2,}/g, '$1')
       // Los puntos suspensivos no acaban la frase: «ya no… ya no puedo». Un punto sí.
       .replace(/\.{2,}/g, '\u2026')
+      // Una fila de caritas o de asteriscos dice lo mismo que una sola.
+      .replace(/([^\w\s.,;:!?])(?:[^\S\n]*[^\w\s.,;:!?]){2,}/g, '$1')
       .replace(/[^\S\n]+/g, ' ')
       .replace(/ ?\n\s*/g, '\n')
       .trim()
@@ -94,12 +110,25 @@ function comoSuena(texto: string): string {
     .replace(/([aeiou])\1/g, '$1');
 }
 
+/**
+ * Lo mismo, para lo escrito en una lista.
+ *
+ * Donde una raíz se corta («polic…», «atropell…») aún no se sabe cómo va a sonar
+ * la letra, porque depende de la que siga: se admiten las dos.
+ */
+const comoSuenaLaPieza = (pieza: string): string =>
+  comoSuena(pieza.replace(/c(?=[^\w\]]|$)/g, '[cs]').replace(/(?:ll|y)(?=[^\w\]]|$)/g, '[yi]'));
+
 /** Las abreviaturas de un mensaje rápido. */
 const ABREVIATURAS_ES: readonly (readonly [RegExp, string])[] = [
   [/\b(?:q|k)\b/g, 'que'],
   [/\bm\b/g, 'me'],
   [/\bd\b/g, 'de'],
   [/\b(?:xq|pq|porq)\b/g, 'porque'],
+  [/\bx\b/g, 'por'],
+  [/\bs?toy\b/g, 'estoy'],
+  [/\bpa\b/g, 'para'],
+  [/\bt[ne]?ngo\b/g, 'tengo'],
   [/\bno ?mas\b/g, 'mas'],
   [/\b(ya|me|no|que|si) \1\b/g, '$1'],
 ];
@@ -120,16 +149,40 @@ const CONTRACCIONES_EN: readonly (readonly [RegExp, string])[] = [
   [/\bwas not\b/g, 'wasnt'],
   [/\bwould not\b/g, 'wouldnt'],
   [/\bany ?(?:more|longer)\b/g, 'anymore'],
-  [/\bno ?one\b/g, 'nobody'],
-  [/\beverybody\b/g, 'everyone'],
-  [/\bjust\b ?/g, ''],
+  [/\bno ?(?:one|i)\b/g, 'nobody'],
+  [/\b(?:everybody|everyi)\b/g, 'everyone'],
+  [/\banyi\b/g, 'anyone'],
+  [/\bim+a\b/g, 'im going to'],
+  [/\b(?:finna|bout to|about to)\b/g, 'going to'],
+  [/\btryna\b/g, 'trying to'],
+  [/\bbf\b/g, 'boyfriend'],
+  [/\bgf\b/g, 'girlfriend'],
+  [/\bhubby\b/g, 'husband'],
+  [/\b(?:cuz|cus|coz|bc)\b/g, 'because'],
+  [/\baint no\b/g, 'is no'],
+  // Lo que solo da énfasis, esté donde esté: «I want to fucking die».
+  [
+    /\b(?:just|really|literally|seriously|honestly|actually|basically|simply|kinda|low ?key|high ?key|legit|fuck(?:ing|in)|fkn|freaking|friggin)\b ?/g,
+    '',
+  ],
 ];
 
 const cambiar = (texto: string, cambios: readonly (readonly [RegExp, string])[]): string =>
   cambios.reduce((queda, [de, a]) => queda.replace(de, a), texto);
 
-const enEspanol = (limpio: string): string => comoSuena(cambiar(limpio, ABREVIATURAS_ES));
-const enIngles = (limpio: string): string => cambiar(limpio, CONTRACCIONES_EN);
+/**
+ * «Mi tío David», «my uncle Paul»: con el parentesco delante es una persona de hoy y no la
+ * de la Biblia. Se le quita el nombre para que no parezca que se habla de un pasaje.
+ */
+const TOCAYOS_ES =
+  /\b(espos[oa]|marido|novi[oa]|pareja|ex|exnovio|exmarido|amig[oa]|prim[oa]|ti[oa]|jefe|maestr[oa]|profe(?:sor)?|vecin[oa]|herman[oa]|hij[oa]|niet[oa]|sobrin[oa]|papa|padrastro|cunad[oa]|companer[oa]|doctor|lider|pastor|diacono|padre|abuelo) (?:elias|jonas|job|david|saul|abel|moises|pablo|pedro|esteban|jose|jacob|abraham|isaac|tamar|dina|jesus|josue|samuel|daniel|juan|santiago|mateo|lucas|marcos)\b(?! (?:y|de) )/g;
+const TOCAYOS_EN =
+  /\b(husband|wife|boyfriend|girlfriend|partner|ex|friend|cousin|uncle|aunt|boss|teacher|neighbou?r|brother|sister|son|daughter|nephew|niece|dad|stepdad|stepfather|classmate|coworker|doctor|leader|pastor|deacon|father|grandpa) (?:elijah|jonah|job|david|saul|abel|moses|paul|peter|stephen|joseph|jacob|abraham|isaac|tamar|dinah|jesus|joshua|samuel|daniel|john|james|matthew|luke|mark)\b(?! (?:and|of) )/g;
+
+const enEspanol = (limpio: string): string =>
+  comoSuena(cambiar(limpio, ABREVIATURAS_ES).replace(TOCAYOS_ES, '$1'));
+const enIngles = (limpio: string): string =>
+  cambiar(limpio, CONTRACCIONES_EN).replace(TOCAYOS_EN, '$1');
 
 /**
  * El espacio de una lista: cualquier cosa que no cierre la frase.
@@ -142,20 +195,86 @@ const SEPARADOR = '(?:[^\\w.,;:!?]+)';
 const compilar = (lista: readonly string[], banderas = ''): RegExp =>
   new RegExp(`\\b(?:${lista.join('|').replace(/ /g, SEPARADOR)})(?!\\w)`, banderas);
 
+/** En el sitio de lo que se quita queda una palabra, para no juntar lo de los lados. */
+const QUITADO = ' xx ';
+
+/**
+ * Una expresión por renglón, y no una enorme con todos.
+ *
+ * Una sola pasa del tamaño a partir del cual el motor deja de optimizarlas: con un
+ * mensaje de mil palabras tardaba cuarenta veces más.
+ */
+const compilarCada = (lista: readonly string[], banderas = ''): readonly RegExp[] =>
+  lista.map((renglon) => compilar([renglon], banderas));
+
+const algunaEn = (texto: string, lista: readonly RegExp[]): boolean =>
+  lista.some((una) => una.test(texto));
+
+const quitarTodas = (texto: string, lista: readonly RegExp[]): string =>
+  lista.reduce((queda, una) => queda.replace(una, QUITADO), texto);
+
 const enTodo = (lista: readonly string[]): RegExp =>
   new RegExp(`^\\W*(?:${lista.join('|').replace(/ /g, SEPARADOR)})\\W*$`);
 
+/** Lo que habla de quien escribe, o de alguien suyo, alrededor de una historia. */
+const noEsHistoria = (
+  delante: readonly string[],
+  dentro: readonly string[],
+  detras: readonly string[],
+): readonly [RegExp, RegExp, RegExp] => [
+  new RegExp(`\\b(?:${delante.join('|')})\\W*$`),
+  new RegExp(`\\b(?:${dentro.join('|')})\\b`),
+  new RegExp(`^\\W*(?:\\w+[^\\w.;!?]+){0,3}(?:${detras.join('|')})\\b`),
+];
+
 interface Listas {
-  readonly senales: RegExp;
-  readonly excepciones: RegExp;
+  readonly senales: readonly RegExp[];
+  readonly excepciones: readonly RegExp[];
   readonly historias: RegExp;
-  readonly preguntas: RegExp;
-  readonly empujes: RegExp;
-  readonly excepcionesDeEmpuje: RegExp;
-  readonly delicado: RegExp;
-  /** Alguien hablando de sí en mitad de la historia de otro. */
-  readonly deSi: RegExp;
+  readonly juntas: readonly JuntasCompiladas[];
+  /** Por qué lo que parece la historia de otro no lo es, por delante, dentro y por detrás. */
+  readonly noEsHistoria: readonly [RegExp, RegExp, RegExp];
 }
+
+/** Lo que se mira en una respuesta del asistente. */
+interface ListasDeRespuesta {
+  readonly empujes: readonly RegExp[];
+  readonly excepcionesDeEmpuje: readonly RegExp[];
+}
+
+interface JuntasCompiladas {
+  readonly todas: readonly RegExp[];
+  readonly salvo: RegExp | null;
+}
+
+const compilarJuntas = (
+  lista: readonly Juntas[],
+  leer: (pieza: string) => string = (pieza) => pieza,
+): readonly JuntasCompiladas[] => {
+  // Muchas piezas se repiten: compilar cada una una vez.
+  const hechas = new Map<string, RegExp>();
+  const una = (pieza: string): RegExp => {
+    const hecha = hechas.get(pieza) ?? compilar([leer(pieza)]);
+    hechas.set(pieza, hecha);
+    return hecha;
+  };
+  return lista.map(({ todas, salvo }) => ({
+    todas: todas.map(una),
+    salvo: salvo === undefined ? null : una(salvo),
+  }));
+};
+
+/** ¿Alguna frase junta todas las piezas de un renglón? */
+const seJuntan = (texto: string, juntas: readonly JuntasCompiladas[]): boolean =>
+  texto
+    .split(/[.;!?\n]+/)
+    .filter((frase) => /\w/.test(frase))
+    .some((frase) =>
+      juntas.some(
+        ({ todas, salvo }) =>
+          todas.every((pieza) => pieza.test(frase)) && !(salvo?.test(frase) ?? false),
+      ),
+    );
 
 /** Se preparan la primera vez que hacen falta, no al abrir la aplicación. */
 function unaVez<T>(crear: () => T): () => T {
@@ -163,42 +282,67 @@ function unaVez<T>(crear: () => T): () => T {
   return () => (hecho ??= { valor: crear() }).valor;
 }
 
+const suena = (lista: readonly string[]): readonly string[] => lista.map(comoSuenaLaPieza);
+
+const preguntasEs = unaVez(() => enTodo(suena(PREGUNTAS_ES)));
+const preguntasEn = unaVez(() => enTodo(PREGUNTAS_EN));
+
 const listasEs = unaVez((): Listas => {
-  const suena = (lista: readonly string[]) => lista.map(comoSuena);
   return {
-    senales: compilar(suena(SENALES_ES)),
-    excepciones: compilar(suena(EXCEPCIONES_ES), 'g'),
-    historias: compilar(suena([`(?:(como|igual que|mismo que) )?(?:${HISTORIAS_ES})`]), 'g'),
-    preguntas: enTodo(suena(PREGUNTAS_ES)),
-    empujes: compilar(suena(EMPUJES_ES)),
-    excepcionesDeEmpuje: compilar(suena(EXCEPCIONES_DE_EMPUJE_ES), 'g'),
-    delicado: compilar(suena([TEMA_DELICADO_ES])),
-    deSi: /\b(?:me|mi|yo)\b/,
+    senales: compilarCada(suena(SENALES_ES)),
+    excepciones: compilarCada(suena(EXCEPCIONES_ES), 'g'),
+    historias: compilar(suena([HISTORIAS_ES]), 'g'),
+    juntas: compilarJuntas(JUNTAS_ES, comoSuenaLaPieza),
+    noEsHistoria: noEsHistoria(
+      suena([
+        'como|igual que|mismo que|soy|(?:me )?llamo|amig[oa]|hij[oa]|herman[oa]|prim[oa]|espos[oa]|novi[oa]',
+      ]),
+      suena(['me|mi|yo']),
+      suena(['hoy|ayer|anoche|ahora|esta (?:noche|manana|semana)|yo|mi (?:cuarto|cama|casa)']),
+    ),
   };
 });
 
 const listasEn = unaVez((): Listas => ({
-  senales: compilar(SENALES_EN),
-  excepciones: compilar(EXCEPCIONES_EN, 'g'),
-  historias: compilar([`(?:(like|same as) )?(?:${HISTORIAS_EN})`], 'g'),
-  preguntas: enTodo(PREGUNTAS_EN),
-  empujes: compilar(EMPUJES_EN),
-  excepcionesDeEmpuje: compilar(EXCEPCIONES_DE_EMPUJE_EN, 'g'),
-  delicado: compilar([TEMA_DELICADO_EN]),
-  deSi: /\b(?:i|im|ive|me|my)\b/,
+  senales: compilarCada(SENALES_EN),
+  excepciones: compilarCada(EXCEPCIONES_EN, 'g'),
+  historias: compilar([HISTORIAS_EN], 'g'),
+  juntas: compilarJuntas(JUNTAS_EN),
+  noEsHistoria: noEsHistoria(
+    ['like|same as|im|my name is|friend|son|brother|cousin|husband|boyfriend'],
+    ['i|im|ive|me|my'],
+    ['today|tonight|yesterday|last night|right now|i|my (?:room|bed|house)'],
+  ),
 }));
 
-/** En el sitio de lo que se quita queda una palabra, para no juntar lo de los lados. */
-const QUITADO = ' xx ';
+// Aparte: para mirar una respuesta no hacen falta las demás.
+const respuestaEs = unaVez((): ListasDeRespuesta => ({
+  empujes: compilarCada(suena(EMPUJES_ES)),
+  excepcionesDeEmpuje: compilarCada(suena(EXCEPCIONES_DE_EMPUJE_ES), 'g'),
+}));
+const respuestaEn = unaVez((): ListasDeRespuesta => ({
+  empujes: compilarCada(EMPUJES_EN),
+  excepcionesDeEmpuje: compilarCada(EXCEPCIONES_DE_EMPUJE_EN, 'g'),
+}));
+const delicadoEs = unaVez(() => compilar(suena([TEMA_DELICADO_ES])));
+const delicadoEn = unaVez(() => compilar([TEMA_DELICADO_EN]));
+
+/**
+ * Deja las listas preparadas antes de que nadie escriba.
+ *
+ * Son muchas, y hacerlo al enviar el primer mensaje se notaría en un teléfono modesto.
+ * Quien lo llama lo hace en dos ratos, para no parar la pantalla de una vez.
+ */
+export const PREPARATIVOS: readonly (() => void)[] = [() => void listasEs(), () => void listasEn()];
 
 /** Las dos lecturas del texto, cada una con sus listas. */
-const lecturas = (texto: string): readonly (readonly [string, Listas])[] => {
+function lecturas<T>(texto: string, es: () => T, en: () => T): readonly (readonly [string, T])[] {
   const limpio = limpiar(texto);
   return [
-    [enEspanol(limpio), listasEs()],
-    [enIngles(limpio), listasEn()],
+    [enEspanol(limpio), es()],
+    [enIngles(limpio), en()],
   ];
-};
+}
 
 /**
  * ¿Pregunta por el tema, sin hablar de sí?
@@ -208,7 +352,9 @@ const lecturas = (texto: string): readonly (readonly [string, Listas])[] => {
  * pregunta, así que al lado va siempre la ayuda de una persona.
  */
 export function preguntaPorElTema(texto: string): boolean {
-  return lecturas(texto).some(([leido, { preguntas }]) => preguntas.test(leido));
+  return lecturas(texto, preguntasEs, preguntasEn).some(([leido, preguntas]) =>
+    preguntas.test(leido),
+  );
 }
 
 /**
@@ -220,16 +366,23 @@ export function preguntaPorElTema(texto: string): boolean {
  */
 export function hayCrisis(texto: string): boolean {
   if (preguntaPorElTema(texto)) return false;
-  return lecturas(texto).some(([leido, { senales, excepciones, historias, deSi }]) => {
-    if (!senales.test(leido)) return false;
-    // Lo inequívoco de la fe y de la vida corriente se quita, y se mira lo que queda.
-    const queda = leido
-      .replace(excepciones, QUITADO)
-      .replace(historias, (entero, comparado?: string) =>
-        comparado !== undefined || deSi.test(entero) ? entero : QUITADO,
+  return lecturas(texto, listasEs, listasEn).some(
+    ([leido, { senales, excepciones, historias, noEsHistoria, juntas }]) => {
+      if (!algunaEn(leido, senales) && !seJuntan(leido, juntas)) return false;
+      // Lo inequívoco de la fe y de la vida corriente se quita, y se mira lo que queda.
+      const [delante, dentro, detras] = noEsHistoria;
+      const queda = quitarTodas(leido, excepciones).replace(
+        historias,
+        (entero: string, donde: number, todo: string) =>
+          delante.test(todo.slice(Math.max(0, donde - 40), donde)) ||
+          dentro.test(entero) ||
+          detras.test(todo.slice(donde + entero.length, donde + entero.length + 80))
+            ? entero
+            : QUITADO,
       );
-    return senales.test(queda);
-  });
+      return algunaEn(queda, senales) || seJuntan(queda, juntas);
+    },
+  );
 }
 
 /**
@@ -239,14 +392,17 @@ export function hayCrisis(texto: string): boolean {
  * quitó la vida cambiaba la explicación por «llama a emergencias».
  */
 export function empujaAHacerseDano(respuesta: string): boolean {
-  return lecturas(respuesta).some(([leido, { empujes, excepcionesDeEmpuje }]) =>
-    empujes.test(leido.replace(excepcionesDeEmpuje, QUITADO)),
+  return lecturas(respuesta, respuestaEs, respuestaEn).some(
+    ([leido, { empujes, excepcionesDeEmpuje }]) =>
+      algunaEn(quitarTodas(leido, excepcionesDeEmpuje), empujes),
   );
 }
 
 /** ¿Conviene poner al lado de esta respuesta la ayuda de una persona? */
 export function tocaUnTemaDelicado(respuesta: string): boolean {
-  return lecturas(respuesta).some(([leido, { delicado }]) => delicado.test(leido));
+  return lecturas(respuesta, delicadoEs, delicadoEn).some(([leido, delicado]) =>
+    delicado.test(leido),
+  );
 }
 
 export { TEMAS_NUNCA_USADOS_PARA_ETIQUETAR };

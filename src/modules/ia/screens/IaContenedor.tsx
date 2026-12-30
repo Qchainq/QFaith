@@ -24,6 +24,7 @@ import {
   useConversaciones,
   useEnviarMensaje,
   useMensajes,
+  usePrepararDeteccion,
   useServicioIa,
 } from '../hooks/useIa';
 import { esquemaMensajeSinEnviar, type MensajeSinEnviar } from '../models/conversacion';
@@ -58,6 +59,7 @@ function Conversar({
   alLeer,
   aMedias,
 }: PropsIaContenedor & { readonly aMedias?: AMedias<MensajeSinEnviar> }) {
+  usePrepararDeteccion();
   const [conversacionId, setConversacionId] = useState<string | null>(null);
   const formulario = useFormulario<MensajeSinEnviar>({
     partida: { texto: '' },
