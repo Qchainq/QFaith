@@ -21,7 +21,7 @@ import { guardarPeticion } from '../use-cases/gestionPeticiones';
 
 const USUARIO = 'usuario-1';
 
-function montar() {
+function montar({ ahora = (): string => '2026-08-02T10:00:00.000Z' } = {}) {
   const almacen = crearAlmacenEnMemoria();
   const servidor = crearServidorEnMemoria();
   const motor = crearMotorSincronizacion({
@@ -43,7 +43,7 @@ function montar() {
       usuarioId: USUARIO,
       claveOracion: () => clave,
       claveHash: () => derivadas.claveHash,
-      ahora: () => '2026-08-02T10:00:00.000Z',
+      ahora,
     }),
   };
 }
@@ -119,6 +119,33 @@ describe('ciclo de vida', () => {
 
     expect(archivada?.estado).toBe('archived');
     expect(archivada?.archivadaEn).not.toBeNull();
+  });
+
+  it('archivar una respondida conserva cuándo lo fue, y al sacarla vuelve como estaba', async () => {
+    let hoy = '2026-08-02T10:00:00.000Z';
+    const { repositorio } = montar({ ahora: () => hoy });
+    const { id } = await repositorio.guardar(BORRADOR);
+    await repositorio.cambiarEstado(id, 'answered');
+    hoy = '2026-09-10T10:00:00.000Z';
+
+    const archivada = await repositorio.cambiarEstado(id, 'archived');
+    expect(archivada).toMatchObject({
+      estado: 'archived',
+      archivadaEn: hoy,
+      respondidaEn: '2026-08-02T10:00:00.000Z',
+    });
+    const fuera = await repositorio.cambiarEstado(id, 'answered');
+    expect(fuera).toMatchObject({
+      estado: 'answered',
+      archivadaEn: null,
+      respondidaEn: '2026-08-02T10:00:00.000Z',
+    });
+  });
+
+  it('archivar una por la que se oraba no la da por respondida', async () => {
+    const { repositorio } = montar();
+    const { id } = await repositorio.guardar(BORRADOR);
+    expect((await repositorio.cambiarEstado(id, 'archived'))?.respondidaEn).toBeNull();
   });
 
   it('reactivar limpia las fechas de respuesta y archivo', async () => {

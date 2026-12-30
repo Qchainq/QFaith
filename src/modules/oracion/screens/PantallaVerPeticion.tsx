@@ -80,6 +80,12 @@ export function PantallaVerPeticion({
 
   const cambiarA = (otro: EstadoPeticion): void =>
     void intentar(() => alCambiarEstado(otro), 'errores.cambio');
+  const cuandoFue =
+    respondidaEn === null ? null : (
+      <Texto nivel="nota" tono="secundario" style={{ textAlign: 'center' }}>
+        {t('oracion.respondidaEl', { fecha: legible(respondidaEn) })}
+      </Texto>
+    );
   const enLaCabecera = detalle !== '' && detalle.length <= DETALLE_CORTO;
 
   return (
@@ -133,19 +139,25 @@ export function PantallaVerPeticion({
         ) : estado === 'answered' ? (
           <View style={{ gap: espaciado.sm }}>
             {recuerdo}
-            {respondidaEn === null ? null : (
-              <Texto nivel="nota" tono="secundario" style={{ textAlign: 'center' }}>
-                {t('oracion.respondidaEl', { fecha: legible(respondidaEn) })}
-              </Texto>
-            )}
+            {cuandoFue}
           </View>
-        ) : (
+        ) : cuandoFue === null ? (
           <Boton
             variante="secundario"
             icono="repetir"
             etiqueta={t('oracion.reactivar')}
             onPress={() => cambiarA('active')}
           />
+        ) : (
+          <View style={{ gap: espaciado.sm }}>
+            <Boton
+              variante="secundario"
+              icono="archivar"
+              etiqueta={t('oracion.desarchivar')}
+              onPress={() => cambiarA('answered')}
+            />
+            {cuandoFue}
+          </View>
         )}
 
         {detalle === '' || enLaCabecera ? null : (

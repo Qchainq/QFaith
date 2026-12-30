@@ -449,6 +449,7 @@
     "campoCategoria": "Category",
     "marcarRespondida": "Mark as answered",
     "archivar": "Archive",
+    "desarchivar": "Take out of the archive",
     "reactivar": "Make active again",
     "respondidaEl": "Answered on {{fecha}}",
     "avances": "Updates",

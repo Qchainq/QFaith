@@ -364,6 +364,18 @@ describe('vida de una petición', () => {
     expect(await screen.findByRole('button', { name: oracion.orarAhora })).toBeTruthy();
   });
 
+  it('una respondida que se archiva sigue estándolo, y vuelve como estaba', async () => {
+    await conUna('Por la casa');
+    await pulsar(oracion.marcarRespondida);
+    await delMenu(oracion.archivar);
+    expect(await screen.findByText('Respondida el 5 de septiembre de 2026')).toBeTruthy();
+    await pulsar(oracion.desarchivar);
+
+    await waitFor(() => expect(boton(oracion.desarchivar)).toBeNull());
+    expect(screen.getByText('Respondida el 5 de septiembre de 2026')).toBeTruthy();
+    expect(boton(oracion.orarAhora)).toBeNull();
+  });
+
   it('un detalle corto va bajo el título; uno largo, en su sitio', async () => {
     const LARGO = 'Que todo salga bien. '.repeat(12).trim();
     await conUna('Por el viaje');

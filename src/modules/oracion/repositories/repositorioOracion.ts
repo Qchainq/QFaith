@@ -242,7 +242,12 @@ export function crearRepositorioOracion(dependencias: DependenciasRepositorioOra
     return guardada;
   }
 
-  /** Cambia el estado conservando el contenido cifrado tal cual. */
+  /**
+   * Cambia el estado conservando el contenido cifrado tal cual.
+   *
+   * Archivar no borra cuándo fue respondida: es un sitio donde guardarla, no una marcha
+   * atrás. Solo volver a orar por ella dice que no lo está.
+   */
   async function cambiarEstado(id: string, estado: EstadoPeticion): Promise<Peticion | null> {
     const registro = await obtenerVigente(almacen, TIPO_PETICION, id);
     const actual = registro === null ? null : aPeticion(registro);
@@ -264,7 +269,10 @@ export function crearRepositorioOracion(dependencias: DependenciasRepositorioOra
           estado,
           categoria: actual.categoria,
           aviso: actual.aviso,
-          respondidaEn: estado === 'answered' ? (actual.respondidaEn ?? instante) : null,
+          respondidaEn:
+            estado === 'active'
+              ? null
+              : (actual.respondidaEn ?? (estado === 'answered' ? instante : null)),
           archivadaEn: estado === 'archived' ? (actual.archivadaEn ?? instante) : null,
         }),
       ),

@@ -449,6 +449,7 @@
     "campoCategoria": "Categoría",
     "marcarRespondida": "Marcar como respondida",
     "archivar": "Archivar",
+    "desarchivar": "Sacar del archivo",
     "reactivar": "Volver a activar",
     "respondidaEl": "Respondida el {{fecha}}",
     "avances": "Avances",
