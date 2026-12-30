@@ -3,6 +3,7 @@
 // Aquí no hay Xcode, así que se mira lo que se le entrega: un permiso de más y se niega
 // a firmar; una variable de menos y la aplicación se cierra al abrirse.
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -100,6 +101,14 @@ describe('lo que se le deja a Xcode', () => {
     expect(delGuion('queSeInstaleEntera', esquema('Debug'))).toBe(esquema('Release'));
     expect(delGuion('queSeInstaleEntera', esquema('Release'))).toBe(esquema('Release'));
     expect(delGuion('queSeInstaleEntera', '<Otra/>')).toBe('FALLA');
+  });
+
+  it('instalarla desde la terminal lee antes esas variables: Expo solo no las lee', () => {
+    const { scripts } = JSON.parse(readFileSync(join(RAIZ, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>;
+    };
+    expect(scripts['iphone:instalar']).toMatch(/^\. ios\/\.xcode\.env\.local && expo run:ios /);
+    expect(scripts['iphone:instalar']).toContain('--configuration Release');
   });
 
   it('encuentra la cuenta de la vez anterior', () => {

@@ -154,8 +154,19 @@ Y para instalarla:
 2. Si el iPhone dice que el desarrollador no es de confianza: *Ajustes → General → VPN y
    gestión de dispositivos*, toca tu cuenta, confía en ella y vuelve a pulsar ▶.
 
-Cuando caduque, conecta el iPhone, abre Xcode y pulsa ▶. Para instalar una versión nueva,
-haz `git pull` en `~/QFaith` y repite desde `npm ci`.
+También se puede sin abrir Xcode, con el iPhone conectado y desbloqueado:
+
+```sh
+cd ~/QFaith && npm run iphone:instalar
+```
+
+Si dice *«No code signing certificates are available to use»*, falta crear el certificado:
+*Xcode → Settings → Accounts → Manage Certificates → + → Apple Development*. No uses
+`expo run:ios` a secas: compila sin las variables, y la aplicación no sabría a qué servidor
+conectarse.
+
+Cuando caduque, repite ese comando o pulsa ▶. Para instalar una versión nueva, haz
+`git pull` en `~/QFaith` y repite desde `npm ci`.
 
 En el teléfono aparecerá como **Agenda de Líder (staging)**. Puede convivir con la de la tienda.
 

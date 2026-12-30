@@ -20,6 +20,7 @@
     "medir": "jest --config jest.rendimiento.config.js",
     "empaquetar": "expo export --platform all --output-dir dist-ci",
     "iphone": "node scripts/preparar-iphone.mjs",
+    "iphone:instalar": ". ios/.xcode.env.local && expo run:ios --device --configuration Release --no-install --no-bundler",
     "eas-build-pre-install": "node scripts/comprobar-entorno.mjs",
     "verify": "npm run lint && npm run format:check && npm run typecheck && npm run test",
     "sql:combinar": "bash scripts/combinar-migraciones.sh",
