@@ -1,6 +1,7 @@
 // El recorrido entero: apuntarse a algo de la iglesia, pedir que avise, y que el teléfono lo
 // tenga puesto. Y que deje de tenerlo cuando se cancela o se deja la plaza.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 
 import { IglesiaContenedor } from '@modules/iglesia/screens/IglesiaContenedor';
 import type { Ajustes } from '@modules/perfil/models/perfil';
@@ -140,6 +141,9 @@ it('solo se ofrece a quien va, y se cambia o se quita tocándolo', async () => {
   await pulsar(UN_DIA);
   await waitFor(() => expect(puestos()).toEqual([['2026-08-31', 14]]));
   await screen.findByRole('button', { name: UN_DIA, selected: true });
+  // Se dice cuándo es «un día antes», y que el aviso se calla de qué.
+  expect(await screen.findByText('Mañana, 14:00')).toBeTruthy();
+  expect(screen.getByText(aviso.privacidad)).toBeTruthy();
 
   await pulsar(UNA_HORA);
   await waitFor(() => expect(puestos()).toEqual([['2026-09-01', 13]]));
@@ -180,6 +184,17 @@ it('si la iglesia lo cancela o lo mueve, al volver a abrir ya está al día', as
   montar();
   await waitFor(() => expect(puestos()).toEqual([]));
   expect(screen.queryByRole('button', { name: UN_DIA })).toBeNull();
+});
+
+it('y también al regresar a la aplicación, sin haberla cerrado', async () => {
+  conEvento();
+  await conAviso(UNA_HORA);
+
+  cambiarElEvento({ status: 'cancelled' });
+  await act(async () =>
+    jest.mocked(AppState.addEventListener).mock.calls.forEach(([, avisar]) => avisar('active')),
+  );
+  await waitFor(() => expect(puestos()).toEqual([]));
 });
 
 it('sin conexión sigue puesto: no saber no es que se haya cancelado', async () => {
@@ -229,7 +244,7 @@ it('si va a caer en horario de silencio, se dice', async () => {
   await pulsar(IR);
   await pulsar(UNA_HORA);
 
-  expect(await screen.findByText(/tu horario de silencio va de/)).toBeTruthy();
+  expect(await screen.findByText(/tus horas sin avisos van de/)).toBeTruthy();
   expect(puestos()).toEqual([]);
 });
 

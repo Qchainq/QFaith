@@ -70,12 +70,13 @@ export function DiarioContenedor({
   const guardar = useGuardarEntrada();
   const eliminar = useEliminarEntrada();
 
-  usePorSeguir(porSeguir, (clave) => {
-    // Con algo abierto no se cierra: se perdería.
-    setVista((antes) =>
-      antes.nombre === 'escribir' ? antes : { nombre: 'escribir', clave, desde: antes },
-    );
-  });
+  usePorSeguir(
+    porSeguir,
+    (clave) => {
+      if (vista.nombre !== 'escribir') setVista({ nombre: 'escribir', clave, desde: vista });
+    },
+    { abierto: vista.nombre === 'escribir' },
+  );
   useRegresar(porSeguir, vista.nombre !== 'escribir', alRegresar);
 
   const aLaLista = (): void => setVista({ nombre: 'lista' });

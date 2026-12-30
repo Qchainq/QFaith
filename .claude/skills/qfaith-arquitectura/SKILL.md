@@ -81,7 +81,7 @@ proveedores de contexto, respectivamente.
 Módulos:
 
 - **Contenido de la persona:** `agenda` · `personas` · `predicaciones` · `diario` ·
-  `oracion` · `habitos` · `memorial` · `pulso` · `biblia` · `planes` · `sermones` · `biblioteca-vida` · `archivos`
+  `oracion` · `habitos` · `metas` · `memorial` · `pulso` · `biblia` · `planes` · `sermones` · `biblioteca-vida` · `archivos`
 - **Resto de pantallas:** `inicio` · `busqueda` · `ia` · `iglesia` · `perfil` (incluye la
   configuración) · `progreso` · `suscripcion` · `exportacion` · `papelera` · `ayuda` ·
   `sincronizacion` (cambios por decidir) · `autenticacion`

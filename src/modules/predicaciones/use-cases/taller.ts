@@ -5,6 +5,7 @@
 // y guardar la predicación entera lo borraría (invariante 5).
 import { MAXIMO_DE_PASOS } from '@shared/services/contenido/lider';
 import {
+  LARGO_DE_COMO_FUE,
   LARGO_DE_LA_SERIE,
   LARGO_DE_LOS_APUNTES,
   LARGO_DE_UNA_RESPUESTA,
@@ -217,8 +218,49 @@ export function juntarPartes<P extends Partial<Taller>>(
 
 // ── Lo que no cabe ──
 
+const letrasDelBloque = ({ titulo, texto }: Bloque): number => titulo.length + texto.length;
 const letrasDe = (bloques: readonly Bloque[]): number =>
-  bloques.reduce((suma, { titulo, texto }) => suma + titulo.length + texto.length, 0);
+  bloques.reduce((suma, bloque) => suma + letrasDelBloque(bloque), 0);
+
+/** Queda poco sitio, o ya no queda: es el momento de pasar una parte a otra. */
+export const estaCasiLleno = (bloques: readonly Bloque[]): boolean =>
+  letrasDe(bloques) > LARGO_DEL_BOSQUEJO * 0.9;
+
+/** El que ya se pasaba, por juntar lo de dos teléfonos, puede quedarse como está. */
+const noEntra = (bloques: readonly Bloque[], habia: readonly Bloque[]): boolean =>
+  letrasDe(bloques) > Math.max(LARGO_DEL_BOSQUEJO, letrasDe(habia));
+
+/**
+ * Lo que se puede guardar de un bosquejo que se pasa: lo que ha crecido, menos lo que más, que
+ * se queda como estaba. `null` si así tampoco entra.
+ *
+ * Quien pega un libro en una parte y sigue escribiendo en las demás no puede quedarse con
+ * ninguna guardada. Lo que se quita no se guarda todavía: puede haberse pasado a la que no cabe.
+ */
+export function loQueCabe(
+  bloques: readonly Bloque[],
+  habia: readonly Bloque[],
+): readonly Bloque[] | null {
+  const antes = new Map(habia.map((bloque) => [bloque.id, bloque]));
+  const estan = new Set(bloques.map(({ id }) => id));
+  if (habia.some(({ id }) => !estan.has(id))) return null;
+  const crecio = (bloque: Bloque): number => {
+    const previo = antes.get(bloque.id);
+    return letrasDelBloque(bloque) - (previo === undefined ? 0 : letrasDelBloque(previo));
+  };
+  const comoEstaban = new Set(bloques.filter((bloque) => crecio(bloque) < 0));
+  const quedarian = (): readonly Bloque[] =>
+    bloques.flatMap((bloque) => {
+      if (!comoEstaban.has(bloque)) return [bloque];
+      const previo = antes.get(bloque.id);
+      return previo === undefined ? [] : [previo];
+    });
+  for (const cual of [...bloques].sort((uno, otro) => crecio(otro) - crecio(uno))) {
+    if (!noEntra(quedarian(), habia)) break;
+    comoEstaban.add(cual);
+  }
+  return noEntra(quedarian(), habia) ? null : quedarian();
+}
 
 /**
  * Lanza si algo no vale, con el texto que lo explica.
@@ -244,14 +286,20 @@ export function comprobarTaller(taller: Taller, habia: Taller): void {
     noVale('tituloDeBloqueLargo');
   }
   // Juntando lo de dos teléfonos se puede pasar: entonces, que se pueda seguir quitando.
-  const letras = letrasDe(taller.bloques);
-  if (letras > LARGO_DEL_BOSQUEJO && letras > letrasDe(habia.bloques)) noVale('bosquejoLargo');
+  if (noEntra(taller.bloques, habia.bloques)) noVale('bosquejoLargo');
   if (taller.pasos.length > MAXIMO_DE_PASOS) noVale('muchosPasos');
   if (
     taller.pasajes.length > MAXIMO_DE_PASAJES ||
     taller.bloques.some(({ pasajes }) => pasajes.length > MAXIMO_DE_PASAJES)
   ) {
     noVale('muchosPasajes');
+  }
+  if (
+    taller.veces.some(
+      ({ comoFue, cambiaria }) => Math.max(comoFue.length, cambiaria.length) > LARGO_DE_COMO_FUE,
+    )
+  ) {
+    noVale('comoFueLargo');
   }
 }
 

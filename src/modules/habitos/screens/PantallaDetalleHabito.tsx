@@ -18,6 +18,7 @@ import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import { ComoFue, type PropsComoFue } from '../components/ComoFue';
+import { useCadaCuanto } from '../hooks/useCadaCuanto';
 import { desdeCuandoSeAnota, type Habito } from '../models/habito';
 import { estaTerminado } from '../use-cases/habitosDeHoy';
 
@@ -63,15 +64,16 @@ export function PantallaDetalleHabito({
   const { t } = useTranslation();
   const { espaciado } = useTema();
   const legible = useFechaLegible();
+  const cadaCuanto = useCadaCuanto();
 
   // De qué día se ofrece contar algo: el último que se ha tocado, y si no, hoy.
   const [tocado, setTocado] = useState(hoy);
 
-  const { titulo, descripcion, frecuencia, categoria, fechaFin } = habito;
+  const { titulo, descripcion, categoria, fechaFin } = habito;
   const terminado = estaTerminado(habito, hoy);
   const enMarcha = habito.activo && !terminado;
   const comoEs = [
-    t(`habitos.frecuencias.${frecuencia}`),
+    cadaCuanto(habito, enMarcha),
     ...(categoria === null ? [] : [t(`habitos.categorias.${categoria}`)]),
     ...(terminado
       ? [t('habitos.terminado')]

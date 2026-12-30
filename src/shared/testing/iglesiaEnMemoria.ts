@@ -23,6 +23,8 @@ import type {
   RepositorioIglesia,
 } from '@shared/services/supabase/repositorioIglesia';
 
+import { crearLoDeOrganizar } from './organizarEnMemoria';
+
 type Editable<T> = { -readonly [K in keyof T]: T[K] };
 
 interface FilaCopia extends FilaRecibida {
@@ -88,6 +90,7 @@ export function crearIglesiaEnMemoria() {
     avisos: [] as { readonly de: string; readonly sobre: string; readonly motivo: Motivo }[],
     suspendidas: new Set<string>(),
   };
+  const organizar = crearLoDeOrganizar(datos);
 
   const ocupadas = (eventoId: string): number =>
     datos.inscripciones.filter((una) => una.event_id === eventoId).length;
@@ -116,7 +119,10 @@ export function crearIglesiaEnMemoria() {
     );
   const lideraGrupo = (usuarioId: string, grupoId: string): boolean => {
     const grupo = datos.grupos.find((uno) => uno.id === grupoId);
-    return grupo !== undefined && lidera(usuarioId, grupo.church_id);
+    return (
+      grupo !== undefined &&
+      (lidera(usuarioId, grupo.church_id) || grupo.leader_user_id === usuarioId)
+    );
   };
 
   /** `fn_llega_por`. */
@@ -433,11 +439,13 @@ export function crearIglesiaEnMemoria() {
       },
     };
 
-    return { iglesia, comparticion };
+    return { iglesia, comparticion, organizar: organizar.para(yo) };
   };
 
   return {
     datos,
+    /** Lo que solo sabe quien organiza: los datos enteros, quién vino, los avisos. */
+    aparte: organizar.aparte,
     para,
     /** Mete a alguien en la iglesia, ya aceptado. */
     entra: (

@@ -18,10 +18,12 @@ import { coloresClaro } from '@shared/theme/tokens';
 import { PARTE_DEL_COLOR } from '../hooks/useIntensidadDeSubrayado';
 
 import {
+  abrirLibro,
   alBuscar,
   boton,
   cuenta,
   elTexto,
+  enLaPortada,
   escribir,
   escrito,
   esperarBoton,
@@ -44,17 +46,26 @@ jest.mock('@shared/services/supabase/rest', () => jest.requireActual('./servidor
 
 const { biblia, borradores, comun, errores, salida } = es;
 const { guardado, guardar, nota, marcas } = biblia;
-const cuantos = (numero: number) =>
-  `${guardado.titulo}: ${(numero === 1 ? guardado.pasajes_one : guardado.pasajes_other).replace(
-    '{{count}}',
-    String(numero),
-  )}`;
+/** «Lo que guardas», en la portada, dice cuántos pasajes hay. */
+const esperarCuantos = (numero: number) =>
+  waitFor(() =>
+    expect(boton(guardado.titulo)?.props.accessibilityValue).toEqual({
+      text: (numero === 1 ? guardado.pasajes_one : guardado.pasajes_other).replace(
+        '{{count}}',
+        String(numero),
+      ),
+    }),
+  );
+const abrirLoGuardado = async (numero: number): Promise<void> => {
+  await esperarCuantos(numero);
+  await pulsar(guardado.titulo);
+};
 const favorito = (cita: string) => `${cita}. ${guardar.guardado}`;
 const quitarElVerde = marcas.quitarSubrayado.replace('{{estilo}}', marcas.estilos.verde);
 
 const abrirla = async (numero: number): Promise<void> => {
   montar();
-  await pulsar(cuantos(numero));
+  await abrirLoGuardado(numero);
   await titulo(guardado.titulo);
 };
 /** Las citas de lo que hay a la vista, por orden. */
@@ -72,7 +83,7 @@ it('sin nada guardado no se ofrece, y dar un capítulo por leído no es guardarl
   await leido();
   montar();
   await esperarBoton(new RegExp(biblia.seguirLeyendo));
-  expect(boton(new RegExp(guardado.titulo))).toBeNull();
+  expect(boton(guardado.titulo)).toBeNull();
 });
 
 it('todo junto, lo último primero, cada cosa con lo que tiene', async () => {
@@ -109,7 +120,7 @@ it('cada filtro enseña lo suyo; sin nada, invita', async () => {
   expect(await screen.findByText(guardado.vacio.notas)).toBeTruthy();
   // Al volver a entrar está como se dejó.
   await pulsar(comun.volver);
-  await pulsar(cuantos(2));
+  await abrirLoGuardado(2);
   expect(await screen.findByText(guardado.vacio.notas)).toBeTruthy();
 });
 
@@ -139,7 +150,7 @@ it('se abre por su versículo, y volver lleva aquí aunque se siga leyendo', asy
   expect(seAbrePor()).toBe(400);
   await pulsar(comun.volver);
   // Y leyendo por otro camino, se vuelve por ese camino.
-  await pulsar('Rut');
+  await abrirLibro('Rut');
   await pulsar(biblia.capitulos.uno.replace('{{numero}}', '2'));
   await elTexto('t1 RUT 2');
   await pulsar(comun.volver);
@@ -156,8 +167,8 @@ it('al quitar lo último, lo dice y deja de ofrecerse', async () => {
   await pulsar(comun.volver);
   expect(await screen.findByText(guardado.vacio.todo)).toBeTruthy();
   await pulsar(comun.volver);
-  await esperarBoton('Rut');
-  await esperarQueSeVaya(() => boton(new RegExp(guardado.titulo)));
+  await enLaPortada();
+  await esperarQueSeVaya(() => boton(guardado.titulo));
 });
 
 it('sin red sigue ahí, y al volver la red llega el texto', async () => {
@@ -178,7 +189,7 @@ it('si no se puede leer, no se dice que no hay nada', async () => {
   await unSubrayado(5);
   const { almacen } = cuenta.sincronizacion;
   montar();
-  await esperarBoton(cuantos(1));
+  await esperarCuantos(1);
   const listar = almacen.listar.bind(almacen);
   const roto = jest.spyOn(almacen, 'listar').mockImplementation(async (tipo, opciones) => {
     if (tipo === 'bible_highlights') throw new Error('disco roto');
@@ -189,7 +200,7 @@ it('si no se puede leer, no se dice que no hay nada', async () => {
   expect(await screen.findByText(errores.cargar)).toBeTruthy();
   roto.mockRestore();
   await pulsar(comun.reintentar);
-  expect(await esperarBoton(cuantos(1))).toBeTruthy();
+  await esperarCuantos(1);
 });
 
 it('con varias traducciones dice de cuál es cada uno, y abre la suya', async () => {
@@ -262,7 +273,7 @@ describe('las notas', () => {
     await pulsar(comun.cerrar);
     expect(await titulo(guardado.titulo)).toBeTruthy();
     await pulsar(comun.volver);
-    expect(await esperarBoton('Rut')).toBeTruthy();
+    expect(await enLaPortada()).toBeTruthy();
   });
 
   it('con un cambio a medias se pregunta antes de ir a leerlo', async () => {
@@ -402,7 +413,7 @@ describe('sin esperar a que caduque lo que ya se había leído', () => {
   });
   const conCache = async (): Promise<void> => {
     renderizar(<QueryClientProvider client={cliente}>{laPestana()}</QueryClientProvider>);
-    await pulsar(cuantos(1));
+    await abrirLoGuardado(1);
   };
 
   it('lo que se guarda al leer está al volver', async () => {

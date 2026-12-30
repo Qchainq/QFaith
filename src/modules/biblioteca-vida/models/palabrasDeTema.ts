@@ -66,7 +66,7 @@ export const PALABRAS_DE_TEMA: Readonly<Record<Tema, readonly string[]>> = {
     'leader*, leading, i lead, to lead, lead a, lead the, led a, led the, my team, our team, delegat*, mentor*, disciple*, discipling, shepherding, in charge of',
   ),
   evangelismo: lista(
-    'evangeli*, testimoni*, dar testimonio, testifi*, compartir la fe, compartir mi fe, compartir nuestra fe, comparti mi fe, comparto mi fe, mision, misiones, misioner*, ganar almas',
+    'evangelio*, evangelic*, evangeliz*, evangelis*, testimoni*, dar testimonio, testifi*, compartir la fe, compartir mi fe, compartir nuestra fe, comparti mi fe, comparto mi fe, mision, misiones, misioner*, ganar almas',
     'hablar de jesus, hablar de dios, hablar de cristo, hablarle de jesus, hablarle de dios, hablarles de jesus, hablarles de dios, hable de jesus, hable de dios, hable de cristo, hablamos de jesus',
     'invitar a la iglesia, invite a la iglesia, invitarla a la iglesia, invitarlo a la iglesia, acepto a cristo, acepto a jesus, recibio a cristo, recibio a jesus, conocer a cristo, conocer a jesus',
     'gospel, testimon*, witness, witnessing, witnesses, share my faith, shared my faith, sharing my faith, share our faith, sharing our faith, missionar*, missions, mission trip, mission field',
@@ -77,7 +77,7 @@ export const PALABRAS_DE_TEMA: Readonly<Record<Tema, readonly string[]>> = {
 /** Lo que se parece y no es. Tapa a las palabras de arriba que quedan dentro. */
 export const NO_ES: readonly string[] = lista(
   // Fe.
-  'santa fe, buena fe, mala fe, fe de erratas, fe de vida, fe de bautismo, de confianza, confiarse, trust fund',
+  'el fiel de la balanza, santa fe, buena fe, mala fe, fe de erratas, fe de vida, fe de bautismo, de confianza, confiarse, trust fund',
   // Esperanza.
   'i hope, we hope, they hope, hope you, hope to, hope it, hope he, hope she, hope they, hope we, hope i, hope so, hope not, high hopes',
   // Familia.
@@ -93,13 +93,13 @@ export const NO_ES: readonly string[] = lista(
   // Ansiedad.
   'temor de dios, temor del senor, temor de jehova, temor a dios, temor al senor, sistema nervioso, fear of the lord, fear of god, fear the lord, fear god, no worries, never fear',
   // Gozo.
-  'feliz cumpleanos, feliz navidad, feliz ano, felices fiestas, feliz aniversario, happy birthday, happy new year, happy anniversary, happy hour, merry christmas and happy',
+  'no estoy feliz, no soy feliz, no estoy contento, no estoy contenta, no me alegr*, not happy, not glad, feliz cumpleanos, feliz navidad, feliz ano, felices fiestas, feliz aniversario, happy birthday, happy new year, happy anniversary, happy hour, merry christmas and happy',
   // Amor.
-  'amor al arte, por el amor de dios, querido diario, mercy hospital, at the mercy of, love this, love that, love these, love those, love it, love the, loved this, loved that, loved it, loved the, d love to, would love to, love to',
+  'amor al arte, por el amor de dios, querido diario, mercy hospital, at the mercy of, love this, love that, love these, love those, love it, love the, loved this, loved that, loved it, loved the, d love to, would love to, love to, d love a, would love a, d love some, would love some',
   // Liderazgo.
-  'me dirijo, me dirigi, nos dirigimos, dirigimos a, los discipulos, sus discipulos, discipulos de jesus, the disciples, his disciples, disciples of jesus, leading to, lead a hand',
+  'me dirijo, me dirigi, nos dirigimos, dirigimos a, lider en ventas, los discipulos, sus discipulos, discipulos de jesus, the disciples, his disciples, disciples of jesus, leading to, leading up to, lead a hand',
   // Evangelismo.
-  'evangelio de, evangelio segun, iglesia evangelica, iglesias evangelicas, evangelical church, gospel of, gospel according, gospel music, gospel choir, witnessed a, witness an, eye witness',
+  'mision imposible, mision de la empresa, mission impossible, evangelio de, evangelio segun, iglesia evangelica, iglesias evangelicas, evangelical church, gospel of, gospel according, gospel music, gospel choir, witnessed a, witness an, eye witness',
 );
 
 /**
@@ -109,12 +109,19 @@ export const NO_ES: readonly string[] = lista(
  */
 export const DELICADAS: readonly string[] = lista(
   'muert*, muri*, morir*, murio, fallec*, funeral*, entierro*, enterr*, velorio*, velatorio*, luto, duelo, tumba*, cementerio*, difunt*, viud*, huerfan*',
+  'ya no esta con, se fue con el senor, se fue al cielo, esta en el cielo, esta con el senor, partio con el senor, partio al cielo, partio a la presencia, su partida, su ausencia, descansa en paz, descanse en paz',
+  'que se fue, desde que no esta, sin ti, sin el ya, sin ella ya, nos dejo, me despedi de, el bebe no, no llego a nacer, sin latido, no habia latido, nos rompio, me rompio, corazon roto',
+  'uci, cuidados intensivos, ingresad*, ingresaron, ingreso en, biopsia*, metastasis, infarto*, ictus, derrame cerebral, en coma, alzheimer, demencia, paralisis, leucemia, pesadilla*, terapia*, psicolog*, psiquiatr*, medicacion',
   'cancer*, tumor*, enferm*, hospital*, operacion, operaron, operan, operar, quirofano, quimio*, diagnostic*, accidente*, ambulancia*, urgencias, emergencia*, aborto*',
   'perdida, perdimos, perdi a, perdi al, perdi el bebe, divorci*, separacion, separamos, separaron, ruptura*, rompimos, infidel*, engan*, traicion*, abandon*, abus*, violen*, violacion, maltrat*, golpe*, amenaz*',
   'llor*, lagrima*, triste*, dolor*, duele*, sufr*, depre*, deprimid*, soledad, me siento solo, me siento sola, estoy solo, estoy sola, me siento vaci*, desesper*, angusti*, panico, culpa*, verguenza, avergonz*, fracas*, hundid*, herid*, rabia, odio*, pelea*, discuti*, discusion*',
+  'me grito, me grita*, le grite, nos gritamos, a gritos, humill*, burlaron, acoso, bullying, robaron, robo, incendio*, se quemo, inundacion*, terremoto*, guerra*, secuestr*, no quiero vivir, quiero desaparecer, lo dejamos, terminamos la relacion, terminamos nuestra relacion, perdi mi, perdi la casa',
   'despid*, desemple*, sin trabajo, sin empleo, me echaron, me dejo, me ha dejado, perdio, deuda*, desahuci*, embargo, carcel, preso, adicci*, recaida*, recai, alcohol*, droga*, suicid*, autolesi*, no puedo mas, ya no puedo, no aguanto, extrano a, echo de menos, te extrano',
   'death*, died, dead, dying, dies, die, funeral*, burial, buried, grief, griev*, mourn*, widow*, orphan*, loss, losing, lost',
+  'passed away, pass away, her passing, his passing, with the lord now, in heaven now, went to be with, rest in peace, resting in peace, is gone, was gone, are gone, without you, without him, without her, since he left, since she left, goodbye, put the dog down, no heartbeat',
+  'icu, intensive care, biopsy, stroke, heart attack, in a coma, dementia, leukemia, leukaemia, nightmare*, therapy, therapist*, psychiatr*, panic attack*, medication',
   'cancer*, tumour*, sick*, ill, illness*, hospital*, surgery, chemo*, diagnos*, accident*, ambulance, emergency, miscarr*, stillb*',
-  'divorc*, separat*, breakup, broke up, betray*, abandon*, abus*, violen*, cheated, cry, crying, cried, tears, sad, sadness, sorrow*, pain*, hurt*, suffer*, depress*, lonel*, alone, empty, hopeless*, despair*, guilt*, ashamed, shame*, failure*, broken, anger, angry, hate*, fight, fighting, fought',
+  'divorc*, separat*, breakup, betray*, abandon*, abus*, violen*, cheated, cry, crying, cried, tears, sad, sadness, sorrow*, pain*, hurt*, suffer*, depress*, lonel*, alone, feel empty, feeling empty, felt empty, so empty, emptiness, hopeless*, despair*, guilt*, ashamed, shame*, failure*, broken, anger, angry, hate*, fight, fighting, fought',
+  'yelled, screamed, humiliat*, bullied, bullying, bully, robbed, stolen, house fire, caught fire, burned down, burnt down, flood*, earthquake*, war, want to disappear, broke my heart, broke her heart, broke his heart, heartbr*, broke up',
   'fired, laid off, unemploy*, left me, debt*, evict*, jail, prison, addict*, relaps*, alcoholi*, drug*, suicid*, self harm, can t go on, miss him, miss her, miss you, miss them',
 );

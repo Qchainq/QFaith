@@ -14,10 +14,9 @@ import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import type { Sitio } from '@shared/components/sitio';
-import { moverDia } from '@shared/i18n/calendario';
-import { diaDe } from '@shared/i18n/fechas';
-import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
+
+import { useNombreDelDia } from '../hooks/useNombreDelDia';
 
 export interface CapituloLeido {
   readonly id: string;
@@ -54,11 +53,12 @@ export function PantallaHistorial({
 }: PropsPantallaHistorial) {
   const { t } = useTranslation();
   const tema = useTema();
-  const legible = useFechaLegible();
+  const nombreDelDia = useNombreDelDia();
   const base = {
     titulo: t('biblia.historial.titulo'),
     descripcion: t('biblia.historial.nota'),
     conCandado: true,
+    sinArco: true,
     alVolver,
   };
 
@@ -70,12 +70,6 @@ export function PantallaHistorial({
       </PantallaBase>
     );
   }
-
-  const hoy = diaDe(new Date().toISOString());
-  const nombreDelDia = (dia: string): string => {
-    if (dia === hoy) return t('biblia.historial.hoy');
-    return dia === moverDia(hoy, -1) ? t('biblia.historial.ayer') : legible(dia);
-  };
 
   return (
     <PantallaBase {...base}>

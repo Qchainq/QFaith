@@ -13,6 +13,7 @@ import {
 } from '@shared/services/crypto/servicioCriptografia';
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import { fingirHoy } from '@shared/testing/fingirHoy';
 
 import { subrayadosDe } from '../models/biblia';
 import {
@@ -309,6 +310,10 @@ describe('quitar un subrayado', () => {
 });
 
 describe('marcadores', () => {
+  // El mismo día que dice el reloj de `montar`.
+  beforeEach(() => fingirHoy('2026-08-01T00:00:00.000Z'));
+  afterEach(() => jest.useRealTimers());
+
   it('se marca un capítulo sin versículo', async () => {
     const { repositorio } = montar();
 
@@ -346,6 +351,41 @@ describe('marcadores', () => {
 
     expect(segundo.id).toBe(primero.id);
     expect(await repositorio.marcadores()).toHaveLength(1);
+  });
+
+  it('un capítulo leído otro día es otra lectura, y quitar la de hoy no se lleva la de antes', async () => {
+    const { repositorio, almacen } = montar();
+    const donde = { traduccionId: TRADUCCION, libro: 'SAL', capitulo: 88 };
+    const { id: enMarzo } = await repositorio.marcar(donde);
+    const registro = (await almacen.obtener(TIPO_MARCADOR, enMarzo))!;
+    await almacen.guardar({ ...registro, creadoEn: '2026-03-10T10:00:00.000Z' });
+
+    const deHoy = await repositorio.marcar(donde);
+    expect(deHoy.id).not.toBe(enMarzo);
+    expect(await repositorio.marcadores()).toHaveLength(2);
+    // El mismo día, dos toques son uno.
+    expect((await repositorio.marcar(donde)).id).toBe(deHoy.id);
+
+    await repositorio.quitarMarcador(deHoy.id);
+    expect((await repositorio.marcadores()).map(({ creadoEn }) => creadoEn.slice(0, 10))).toEqual([
+      '2026-03-10',
+    ]);
+  });
+
+  it('dos teléfonos que lo marcan el mismo día sin conexión dicen lo mismo', async () => {
+    const donde = { traduccionId: TRADUCCION, libro: 'SAL', capitulo: 88 };
+    const uno = await montar().repositorio.marcar(donde);
+    const otro = await montar().repositorio.marcar(donde);
+    expect(otro.id).toBe(uno.id);
+  });
+
+  it('un versículo guardado es uno, sea el día que sea', async () => {
+    const { repositorio, almacen } = montar();
+    const donde = { traduccionId: TRADUCCION, libro: 'SAL', capitulo: 88, versiculo: 14 };
+    const { id } = await repositorio.marcar(donde);
+    const registro = (await almacen.obtener(TIPO_MARCADOR, id))!;
+    await almacen.guardar({ ...registro, creadoEn: '2026-03-10T10:00:00.000Z' });
+    expect((await repositorio.marcar(donde)).id).toBe(id);
   });
 
   it('el capítulo entero y un versículo suyo son sitios distintos', async () => {

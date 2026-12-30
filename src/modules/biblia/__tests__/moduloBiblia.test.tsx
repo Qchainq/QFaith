@@ -13,16 +13,19 @@ import {
 } from '@shared/testing/accesibilidad';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { bajarHasta, colocar, seAbrePor } from '@shared/testing/desplazamiento';
+import { fingirHoy } from '@shared/testing/fingirHoy';
 import { espaciado } from '@shared/theme/tokens';
 
 import { claveSinTraduccion } from '../models/biblia';
 import {
+  abrirLibro,
   anterior,
   boton,
   capitulo,
   capituloLeido,
   cuenta,
   elTexto,
+  enLaPortada,
   escribir,
   esperarBoton,
   laPestana,
@@ -36,6 +39,9 @@ import {
   titulo,
   tocar,
   unaNota,
+  unFavorito,
+  vasPor,
+  verLibros,
 } from './pestanaBiblia';
 import { fuera, pedidos, traduccion } from './servidorDeBiblias';
 
@@ -58,9 +64,20 @@ const seRompe = () =>
     .mockRejectedValueOnce(new Error('disco lleno'));
 
 describe('encontrar un libro', () => {
-  it('se entra a los libros, por partes, y de ahí al capítulo y al texto', async () => {
+  it('de la portada a los libros, por partes, y de ahí al capítulo y al texto', async () => {
     montar();
+    await enLaPortada();
+    // Los libros son el segundo paso: aquí solo cuántos trae de cada testamento.
+    expect(boton('Rut')).toBeNull();
+    const cuantos = async (cual: string) => (await esperarBoton(cual)).props.accessibilityValue;
+    expect(await cuantos(biblia.antiguoTestamento)).toEqual({ text: '2 libros' });
+    expect(await cuantos(biblia.nuevoTestamento)).toEqual({ text: '2 libros' });
+    todoAccesible();
+
+    await verLibros();
+    expect(await titulo(biblia.elegirLibro)).toBeTruthy();
     await esperarBoton('Rut');
+    expect(screen.getAllByText('1 libro')).toHaveLength(2);
     expect(screen.getByText(biblia.partes.historia)).toBeTruthy();
     expect(screen.getByText(biblia.partes.profetasMenores)).toBeTruthy();
     expect(boton('Juan')).toBeNull();
@@ -69,6 +86,7 @@ describe('encontrar un libro', () => {
     await pulsar('Rut');
     expect(await titulo('Rut')).toBeTruthy();
     expect(screen.getByText('4 capítulos.')).toBeTruthy();
+    expect(await titulo(biblia.capitulos.elige)).toBeTruthy();
     expect(boton(capitulo(5))).toBeNull();
     todoAccesible();
 
@@ -78,8 +96,25 @@ describe('encontrar un libro', () => {
     todoAccesible();
   });
 
-  it('el Nuevo Testamento está a un toque, y ahí se vuelve', async () => {
+  it('se vuelve de uno en uno, y cada vez a donde se estaba', async () => {
     montar();
+    await abrirLibro('Rut');
+    await pulsar(capitulo(2));
+    await elTexto('t1 RUT 2');
+    await pulsar(comun.volver);
+    expect(await titulo('Rut')).toBeTruthy();
+    await pulsar(comun.volver);
+    expect(await esperarBoton('Rut')).toBeTruthy();
+    expect(boton(biblia.buscar)).toBeNull();
+    await pulsar(comun.volver);
+    expect(await enLaPortada()).toBeTruthy();
+    // En la portada no hay más atrás.
+    expect(boton(comun.volver)).toBeNull();
+  });
+
+  it('se pasa de un testamento a otro sin volver, y al volver sigue puesto', async () => {
+    montar();
+    await verLibros();
     await pulsar(biblia.nuevoTestamento, 'tab');
     expect(boton('Rut')).toBeNull();
     await pulsar('Juan');
@@ -87,25 +122,39 @@ describe('encontrar un libro', () => {
     expect(await esperarBoton('Juan')).toBeTruthy();
   });
 
+  it('desde la portada se abre el que se toca', async () => {
+    montar();
+    await verLibros('nuevo');
+    expect(await esperarBoton('Juan')).toBeTruthy();
+    expect(pestana(biblia.nuevoTestamento)?.props.accessibilityState).toEqual({ selected: true });
+  });
+
   it('una que solo trae uno no pregunta cuál', async () => {
     fuera.libros = fuera.libros.filter(({ testamento }) => testamento === 'nuevo');
     montar();
+    await enLaPortada();
+    expect(boton(biblia.antiguoTestamento)).toBeNull();
+    await verLibros('nuevo');
     expect(await esperarBoton('Juan')).toBeTruthy();
     expect(pestana(biblia.nuevoTestamento)).toBeNull();
   });
 
   it('un libro de un solo capítulo se abre sin preguntar, y al volver tampoco', async () => {
     montar();
-    await pulsar('Abdías');
+    await abrirLibro('Abdías');
     expect(await elTexto('t1 OBA 1')).toBeTruthy();
     expect(boton('Abdías 1')).toBeNull();
     await pulsar(comun.volver);
     expect(await esperarBoton('Rut')).toBeTruthy();
   });
 
-  it('los libros y los capítulos están donde se dejaron', async () => {
+  it('la portada, los libros y los capítulos están donde se dejaron', async () => {
     montar();
+    await enLaPortada();
+    bajarHasta(120);
+    await verLibros();
     await esperarBoton('Rut');
+    expect(seAbrePor()).toBe(0);
     bajarHasta(700);
     await pulsar('Rut');
     await esperarBoton(capitulo(1));
@@ -125,11 +174,29 @@ describe('encontrar un libro', () => {
     await pulsar('Juan');
     await esperarBoton(capitulo(1));
     expect(seAbrePor()).toBe(0);
+    await pulsar(comun.volver);
+    await pulsar(comun.volver);
+    await enLaPortada();
+    expect(seAbrePor()).toBe(120);
+  });
+
+  it('quien leyendo ha pasado a otro libro vuelve a ese, y no al que tocó', async () => {
+    montar();
+    await abrirLibro('Rut');
+    await pulsar(capitulo(4));
+    await pulsar(siguiente('Abdías 1'));
+    await pulsar(siguiente('Juan 1'));
+    await elTexto('t1 JHN 1');
+    await pulsar(comun.volver);
+    expect(await titulo('Juan')).toBeTruthy();
+    await pulsar(comun.volver);
+    expect(await esperarBoton('Juan')).toBeTruthy();
+    expect(pestana(biblia.nuevoTestamento)?.props.accessibilityState).toEqual({ selected: true });
   });
 
   it('un refresco sin red no se lleva ni los capítulos ni los libros', async () => {
     const releer = montarConRefresco();
-    await pulsar('Rut');
+    await abrirLibro('Rut');
     await esperarBoton(capitulo(1));
     fuera.hayRed = false;
     await releer();
@@ -143,9 +210,11 @@ describe('encontrar un libro', () => {
     fuera.hayRed = false;
     montar();
     expect(await screen.findByText(biblia.librosSinConexion)).toBeTruthy();
+    // Sin saber qué libros hay, no propone ninguno.
+    expect(boton(new RegExp(biblia.empezar.titulo))).toBeNull();
     fuera.hayRed = true;
     await pulsar(comun.reintentar);
-    expect(await esperarBoton('Rut')).toBeTruthy();
+    expect(await esperarBoton(biblia.antiguoTestamento)).toBeTruthy();
   });
 
   it('si no hay ninguna traducción, se dice', async () => {
@@ -200,16 +269,19 @@ describe('pasar de capítulo', () => {
     await pulsar(comun.volver);
     expect(await titulo('Juan')).toBeTruthy();
     await pulsar(comun.volver);
-    expect(await esperarBoton('Rut')).toBeTruthy();
+    expect(await esperarBoton('Juan')).toBeTruthy();
   });
 
   it('su nombre abre los capítulos, y si no se elige otro se sigue leyendo', async () => {
     await abrir('RUT', 3);
-    await pulsar('Rut 3');
+    // Sigue siendo el título, y a quien no ve la pantalla le dice además que se toca.
+    const suNombre = await titulo('Rut 3');
+    expect(suNombre.props.accessibilityHint).toBe(lectura.verCapitulos);
+    await pulsar('Rut 3', 'header');
     expect(await titulo('Rut')).toBeTruthy();
     await pulsar(comun.volver);
     expect(await elTexto('t1 RUT 3')).toBeTruthy();
-    await pulsar('Rut 3');
+    await pulsar('Rut 3', 'header');
     await pulsar(capitulo(1));
     expect(await elTexto('t1 RUT 1')).toBeTruthy();
   });
@@ -276,7 +348,7 @@ describe('pasar de capítulo', () => {
 
     fuera.averiado = false;
     await pulsar(comun.reintentar);
-    expect(await screen.findByRole('button', { name: 'Rut' })).toBeTruthy();
+    expect(await esperarBoton(biblia.antiguoTestamento)).toBeTruthy();
   });
 
   it('mientras no se sabe qué libros hay, no inventa a dónde ir', async () => {
@@ -285,9 +357,78 @@ describe('pasar de capítulo', () => {
     expect(await screen.findByText(biblia.sinConexion)).toBeTruthy();
     expect(boton(new RegExp(biblia.capituloSiguiente))).toBeNull();
     expect(boton('Rut 2')).toBeNull();
-    // Tampoco una lista de capítulos: volver lleva a los libros, y lo dice.
+    // Tampoco una lista de capítulos: volver lleva a la portada, y lo dice.
     await pulsar(comun.volver);
     expect(await screen.findByText(biblia.librosSinConexion)).toBeTruthy();
+  });
+});
+
+describe('la segunda vez no se espera a la red', () => {
+  const nuncaLlega = () => new Promise<void>(() => undefined);
+  /** Se ha abierto alguna vez, con red, y se vuelve a abrir la aplicación. */
+  const yaVista = async (): Promise<void> => {
+    montar();
+    await enLaPortada();
+    await esperarBoton(biblia.antiguoTestamento);
+    await waitFor(async () =>
+      expect(await cuenta.sincronizacion.almacen.listarDescargas('bible_catalog')).toHaveLength(2),
+    );
+    screen.unmount();
+  };
+
+  it('la portada se abre con lo de la última vez, y se llega hasta los capítulos', async () => {
+    await yaVista();
+    fuera.antes = nuncaLlega;
+    montar();
+    expect(await esperarBoton(biblia.antiguoTestamento)).toBeTruthy();
+    expect(boton(cambiarDe('Traducción t1'))).toBeTruthy();
+    expect(screen.queryByText(biblia.cargandoLibros)).toBeNull();
+    await abrirLibro('Rut');
+    expect(await esperarBoton(capitulo(4))).toBeTruthy();
+  });
+
+  it('manda lo de hoy en cuanto llega', async () => {
+    await yaVista();
+    fuera.libros = fuera.libros.filter(({ testamento }) => testamento === 'nuevo');
+    let llega: () => void = () => undefined;
+    const llegada = new Promise<void>((yaEsta) => (llega = yaEsta));
+    fuera.antes = () => llegada;
+    montar();
+    await esperarBoton(biblia.antiguoTestamento);
+    await act(async () => llega());
+    await esperarQueSeVaya(() => boton(biblia.antiguoTestamento));
+    expect(boton(biblia.nuevoTestamento)).toBeTruthy();
+  });
+
+  it('si hoy no contesta se dice, y no se quita lo que ya se sabía', async () => {
+    await yaVista();
+    fuera.hayRed = false;
+    montar();
+    expect(await screen.findByText(biblia.soloLoDeAqui)).toBeTruthy();
+    expect(screen.queryByText(biblia.librosSinConexion)).toBeNull();
+    fuera.hayRed = true;
+    await pulsar(comun.reintentar);
+    await esperarQueSeVaya(() => screen.queryByText(biblia.soloLoDeAqui));
+    expect(boton(biblia.antiguoTestamento)).toBeTruthy();
+  });
+
+  it('se apunta cifrado, y sin ello se espera como la primera vez', async () => {
+    await yaVista();
+    const apuntado = await cuenta.sincronizacion.almacen.listarDescargas('bible_catalog');
+    expect(JSON.stringify(apuntado)).not.toMatch(/Rut|Traducción t1/);
+    await cuenta.sincronizacion.almacen.quitarDescargas([{ tipo: 'bible_catalog' }]);
+    fuera.antes = nuncaLlega;
+    montar();
+    expect(await screen.findByText(biblia.cargandoLibros)).toBeTruthy();
+  });
+
+  it('y la primera, lo suyo no espera', async () => {
+    await leido({ capitulo: 2 });
+    await unFavorito(4);
+    fuera.antes = nuncaLlega;
+    montar();
+    expect(await screen.findByText(biblia.cargandoLibros)).toBeTruthy();
+    expect(await esperarBoton(biblia.guardado.titulo)).toBeTruthy();
   });
 });
 
@@ -332,7 +473,7 @@ describe('un pasaje enlazado desde otro sitio, sin decir en qué traducción', (
     const { rerender } = montar();
     await pulsar(cambiarDe('Traducción t1'));
     await pulsar('Traducción t2', 'radio');
-    await esperarBoton('Rut');
+    await enLaPortada();
     rerender(laPestana(enlazado(1)));
     expect(await elTexto('t2 RUT 1')).toBeTruthy();
   });
@@ -367,20 +508,66 @@ describe('un pasaje enlazado desde otro sitio, sin decir en qué traducción', (
   it('al volver se vuelve a donde estaba el enlace', async () => {
     const alRegresar = jest.fn();
     const { rerender } = montar();
-    await esperarBoton('Rut');
+    await enLaPortada();
     rerender(laPestana(enlazado(2), { alRegresar }));
     await elTexto('t1 RUT 2');
     await pulsar(comun.volver);
     expect(alRegresar).toHaveBeenCalledTimes(1);
   });
 
+  it('y la pestaña se queda como estaba, no con los capítulos de un libro que no se eligió', async () => {
+    const { rerender } = montar();
+    await enLaPortada();
+    rerender(laPestana(enlazado(2)));
+    await elTexto('t1 RUT 2');
+    // Aunque se haya seguido leyendo: volver es un paso.
+    await pulsar(siguiente('Rut 3'));
+    await elTexto('t1 RUT 3');
+    await pulsar(comun.volver);
+    expect(await enLaPortada()).toBeTruthy();
+  });
+
+  it('si se estaba leyendo otra cosa, se sigue por donde se iba', async () => {
+    const { rerender } = montar();
+    await abrirLibro('Rut');
+    await pulsar(capitulo(3));
+    await elTexto('t1 RUT 3');
+    bajarHasta(500);
+    rerender(
+      laPestana({ clave: claveSinTraduccion({ libro: 'JHN', capitulo: 1 }), regresar: true }),
+    );
+    await elTexto('t1 JHN 1');
+    expect(seAbrePor()).toBe(0);
+    // Otra petición encima no hace olvidar lo que se leía.
+    rerender(laPestana(enlazado(3)));
+    await elTexto('t1 RUT 3');
+    expect(seAbrePor()).toBe(0);
+    await pulsar(comun.volver);
+    await elTexto('t1 RUT 3');
+    expect(seAbrePor()).toBe(500);
+    await pulsar(comun.volver);
+    expect(await titulo('Rut')).toBeTruthy();
+  });
+
+  it('una nota también deja la pestaña como estaba', async () => {
+    const nota = await unaNota('Inventada para esta prueba.');
+    const alRegresar = jest.fn();
+    const { rerender } = montar();
+    await enLaPortada();
+    rerender(laPestana({ clave: nota.id, regresar: true }, { alRegresar }));
+    await screen.findByLabelText(biblia.nota.campo);
+    await pulsar(comun.cerrar);
+    expect(await enLaPortada()).toBeTruthy();
+    expect(alRegresar).toHaveBeenCalledTimes(1);
+  });
+
   it('si desde él se elige otro capítulo, ya se está leyendo: no se vuelve', async () => {
     const alRegresar = jest.fn();
     const { rerender } = montar();
-    await esperarBoton('Rut');
+    await enLaPortada();
     rerender(laPestana(enlazado(2), { alRegresar }));
     await elTexto('t1 RUT 2');
-    await pulsar('Rut 2');
+    await pulsar('Rut 2', 'header');
     await pulsar(capitulo(4));
     await elTexto('t1 RUT 4');
     await pulsar(comun.volver);
@@ -401,7 +588,7 @@ describe('lo que ya se ha leído', () => {
         { traduccionId: 't1', libro: 'RUT', capitulo: 2, versiculos: 12 },
       ]),
     );
-    await pulsar('Rut 2');
+    await pulsar('Rut 2', 'header');
     expect(await esperarBoton(capituloLeido(2))).toBeTruthy();
     expect(boton(capitulo(3))).toBeTruthy();
     expect(screen.getByText(`4 capítulos. ${biblia.capitulos.leyenda}`)).toBeTruthy();
@@ -410,6 +597,37 @@ describe('lo que ya se ha leído', () => {
     await pulsar(lectura.quitarLeido);
     expect(await esperarBoton(lectura.marcar)).toBeTruthy();
     expect(await cuenta.sincronizacion.almacen.listar('bible_bookmarks')).toEqual([]);
+  });
+
+  it('releerlo otro día se apunta con un toque, y no borra cuándo se leyó antes', async () => {
+    const dias = async () =>
+      (await cuenta.sincronizacion.almacen.listar('bible_bookmarks'))
+        .map(({ creadoEn }) => creadoEn.slice(0, 10))
+        .sort();
+    fingirHoy('2026-03-10T15:00:00.000Z');
+    await leido();
+    fingirHoy('2026-08-15T15:00:00.000Z');
+    montar({ clave: 't1:RUT:3' });
+    await elTexto('t1 RUT 3');
+
+    // Ni «Leído», como si fuera de hoy, ni por leer.
+    expect(await esperarBoton(lectura.marcarOtraVez)).toBeTruthy();
+    expect(boton(lectura.marcar)).toBeNull();
+    await pulsar(lectura.marcarOtraVez);
+    await esperarBoton(lectura.quitarLeido);
+    expect(await dias()).toEqual(['2026-03-10', '2026-08-15']);
+
+    // Un toque sin querer se deshace, y lo de marzo sigue.
+    await pulsar(lectura.quitarLeido);
+    await pulsar(lectura.quitarHoy);
+    await esperarBoton(lectura.marcarOtraVez);
+    expect(await dias()).toEqual(['2026-03-10']);
+
+    await pulsar(lectura.marcarOtraVez);
+    await pulsar(lectura.quitarLeido);
+    await pulsar(lectura.quitarTodo);
+    expect(await esperarBoton(lectura.marcar)).toBeTruthy();
+    expect(await dias()).toEqual([]);
   });
 
   it('en los libros se ve cuánto se lleva de cada uno, y del que no, nada', async () => {
@@ -424,8 +642,11 @@ describe('lo que ya se ha leído', () => {
       const { props } = await esperarBoton(libro);
       return props.accessibilityValue?.text;
     };
-    // Lo que sigue a Abdías es de Juan, y se abre por ahí.
-    expect(await loQueLleva('Juan')).toBeUndefined();
+    await verLibros('nuevo');
+    // Lo que sigue a Abdías es de Juan: por ahí se va, y no lleva nada leído.
+    expect(await loQueLleva(vasPor('Juan', 1))).toBeUndefined();
+    expect(screen.getByText('Cap. 1')).toBeTruthy();
+    expect(await loQueLleva('Judas')).toBeUndefined();
     await pulsar(biblia.antiguoTestamento, 'tab');
     expect(await loQueLleva('Rut')).toBe('2 de 4 capítulos leídos');
     expect(screen.getByText('2 de 4')).toBeTruthy();
@@ -448,23 +669,59 @@ describe('seguir leyendo', () => {
   const seLeyo = (libro: string, numero: number, traduccionId = 't1') =>
     lasLecturas().anotar({ traduccionId, libro, capitulo: numero });
 
-  it('sin haber leído nada no se ofrece', async () => {
+  const empezar = (cual: string) => `${biblia.empezar.titulo}: ${cual}`;
+
+  it('la primera vez propone por dónde empezar, y dice por qué', async () => {
     montar();
-    await esperarBoton('Rut');
+    await enLaPortada();
     expect(boton(new RegExp(biblia.seguirLeyendo))).toBeNull();
+    expect(screen.getByText(biblia.empezar.porque.laVidaDeJesus)).toBeTruthy();
+    await pulsar(empezar('Juan 1'));
+    expect(await elTexto('t1 JHN 1')).toBeTruthy();
+    await pulsar(comun.volver);
+    expect(await enLaPortada()).toBeTruthy();
   });
 
-  it('lleva a lo último que se abrió, y el testamento es el suyo', async () => {
+  it('por Marcos, si lo trae; y si no trae Evangelios, por el primero', async () => {
+    const [rut] = fuera.libros;
+    const marcos = { ...rut!, codigo: 'MRK', nombre: 'Marcos', testamento: 'nuevo' };
+    fuera.libros = [...fuera.libros, marcos] as typeof fuera.libros;
+    montar();
+    expect(await esperarBoton(empezar('Marcos 1'))).toBeTruthy();
+    expect(screen.getByText(biblia.empezar.porque.elMasCorto)).toBeTruthy();
+    screen.unmount();
+    fuera.libros = [rut!];
+    montar();
+    expect(await esperarBoton(empezar('Rut 1'))).toBeTruthy();
+    expect(screen.getByText(biblia.empezar.porque.elPrimero)).toBeTruthy();
+  });
+
+  it('lleva a lo último que se abrió, y se vuelve a la portada', async () => {
     await seLeyo('JHN', 2);
     montar();
+    expect(await screen.findByText('Capítulo 2 de 5')).toBeTruthy();
     await pulsar(seguir('Juan 2'));
     expect(await elTexto('t1 JHN 2')).toBeTruthy();
-    // Se vuelve a donde se estaba.
     await pulsar(comun.volver);
-    expect(await esperarBoton('Juan')).toBeTruthy();
-    expect(pestana(biblia.nuevoTestamento)?.props.accessibilityState).toMatchObject({
-      selected: true,
-    });
+    expect(await enLaPortada()).toBeTruthy();
+  });
+
+  it('en los libros y en los capítulos se ve por dónde se va', async () => {
+    await seLeyo('JHN', 2);
+    montar();
+    await verLibros('nuevo');
+    expect(await screen.findByText('Cap. 2')).toBeTruthy();
+    await pulsar(vasPor('Juan', 2));
+    const actual = biblia.capitulos.actual.replace('{{numero}}', '2');
+    expect((await esperarBoton(actual)).props.accessibilityState).toEqual({ selected: true });
+    expect(boton(capitulo(1))?.props.accessibilityState).toEqual({ selected: false });
+  });
+
+  it('si lo último es de un libro que esta no trae, por lo último que sí', async () => {
+    await seLeyo('JHN', 2);
+    await seLeyo('GEN', 1);
+    montar();
+    expect(await esperarBoton(seguir('Juan 2'))).toBeTruthy();
   });
 
   it('si ya se dio por leído, al siguiente', async () => {
@@ -501,7 +758,9 @@ describe('seguir leyendo', () => {
     });
     montar();
     expect(await screen.findByText(errores.cargar)).toBeTruthy();
-    expect(await esperarBoton('Rut')).toBeTruthy();
+    expect(await esperarBoton(biblia.antiguoTestamento)).toBeTruthy();
+    // Sin poder mirar lo leído, no dice que sea la primera vez.
+    expect(boton(new RegExp(biblia.empezar.titulo))).toBeNull();
     roto.mockRestore();
     await pulsar(comun.reintentar);
     expect(await esperarBoton(seguir('Rut 2'))).toBeTruthy();
@@ -519,7 +778,22 @@ describe('elegir traducción', () => {
     fuera.traducciones = [traduccion('t1'), traduccion('t2')];
   });
 
-  it('desde los libros se vuelve a ellos', async () => {
+  it('la que se lee va arriba, y las que se entienden antes que las demás', async () => {
+    fuera.traducciones = [
+      traduccion('t1', { language_code: 'en' }),
+      traduccion('t2'),
+      traduccion('t3'),
+    ];
+    montar();
+    // Hay dos en su idioma: se lee la primera.
+    await pulsar(cambiarDe('Traducción t2'));
+    expect(await screen.findByText(traducciones.laQueLees)).toBeTruthy();
+    expect(
+      (await screen.findAllByRole('radio')).map(({ props }) => props.accessibilityLabel),
+    ).toEqual(['Traducción t2', 'Traducción t3', 'Traducción t1']);
+  });
+
+  it('desde la portada se vuelve a ella, y ahí se ve cuál es', async () => {
     montar();
     await pulsar(cambiarDe('Traducción t1'));
     expect(await titulo(traducciones.titulo)).toBeTruthy();
@@ -527,17 +801,17 @@ describe('elegir traducción', () => {
       (await screen.findAllByRole('radio')).map(({ props }) => props.accessibilityLabel),
     ).toEqual(NOMBRES);
     expect(await enUso()).toEqual(['Traducción t1']);
-    expect(screen.getByText(traducciones.enUsoConConexion)).toBeTruthy();
+    expect(screen.getByText(traducciones.necesitaConexion)).toBeTruthy();
     todoAccesible();
     await pulsar('Traducción t2', 'radio');
     expect(await esperarBoton(cambiarDe('Traducción t2'))).toBeTruthy();
-    await pulsar('Abdías');
+    await abrirLibro('Abdías');
     expect(await elTexto('t2 OBA 1')).toBeTruthy();
   });
 
   it('leyendo, se sigue en el mismo capítulo, y se vuelve a donde se iba a volver', async () => {
     montar();
-    await pulsar('Rut');
+    await abrirLibro('Rut');
     await pulsar(capitulo(3));
     await elTexto('t1 RUT 3');
     await pulsar(letra.titulo);

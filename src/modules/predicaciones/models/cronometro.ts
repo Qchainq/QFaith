@@ -87,15 +87,20 @@ export function relojLegible(ms: number): string {
   return horas === 0 ? `${minutos}:${resto}` : `${horas}:${con2(minutos)}:${resto}`;
 }
 
-/** Lo que se guarda al acabar. */
-export const comoEnsayo = (cronometro: Cronometro, ahora: number): Ensayo => ({
-  fecha: new Date(cronometro.empezo).toISOString(),
-  segundos: enSegundos(msEnTotal(cronometro, ahora)),
-  porBloque: Object.keys({ ...cronometro.llevaba, [cronometro.bloqueId]: 0 }).map((id) => ({
-    id,
-    segundos: enSegundos(msDelBloque(cronometro, id, ahora)),
-  })),
-});
+/** Lo que se guarda al acabar. Los segundos de las partes suman los del total, ni uno menos. */
+export function comoEnsayo(cronometro: Cronometro, ahora: number): Ensayo {
+  let ms = 0;
+  const porBloque = Object.keys({ ...cronometro.llevaba, [cronometro.bloqueId]: 0 }).map((id) => {
+    const antes = enSegundos(ms);
+    ms += msDelBloque(cronometro, id, ahora);
+    return { id, segundos: enSegundos(ms) - antes };
+  });
+  return {
+    fecha: new Date(cronometro.empezo).toISOString(),
+    segundos: enSegundos(msEnTotal(cronometro, ahora)),
+    porBloque,
+  };
+}
 
 /** Nadie predica tanto. Lo que lleve más se dejó abierto. */
 const HORAS_COMO_MUCHO = 5;
@@ -103,6 +108,15 @@ const HORAS_COMO_MUCHO = 5;
 /** ¿Tiene sentido volver a él? Lo que se quedó corriendo ayer no se retoma. */
 export const sigueEnMarcha = ({ tocadoEn, desde, empezo }: Cronometro, ahora: number): boolean =>
   ahora - (desde === null ? tocadoEn : empezo) < HORAS_COMO_MUCHO * 3_600_000;
+
+/** Lo que se puede tardar en pasar de parte, y seguir hablando. */
+const SIN_TOCARLO_MS = 3_600_000;
+
+/** Se estaba delante de la gente hace un momento: al abrir la aplicación se vuelve ahí. */
+export const seEstabaDando = (cronometro: Cronometro, ahora: number): boolean =>
+  cronometro.para === 'pulpito' &&
+  ahora - cronometro.tocadoEn < SIN_TOCARLO_MS &&
+  sigueEnMarcha(cronometro, ahora);
 
 /** Salir sin preguntar, si casi no se había empezado. */
 export const alSalirPregunta = (cronometro: Cronometro, ahora: number): boolean =>

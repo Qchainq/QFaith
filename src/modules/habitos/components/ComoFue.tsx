@@ -10,6 +10,7 @@ import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { Seccion } from '@shared/components/Seccion';
 import type { CargaFallida } from '@shared/errores/fallos';
+import { fechaBreve } from '@shared/i18n/fechas';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 
 import type { RegistroHabito } from '../models/habito';
@@ -34,7 +35,7 @@ export function ComoFue({
   alEscribir,
   alVerAntes,
 }: PropsComoFue) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const legible = useFechaLegible();
   const porContar = dia !== null && !notas.some(({ fecha }) => fecha === dia) ? dia : null;
   if (notas.length === 0 && porContar === null && alVerAntes === undefined && sinNotas === null) {
@@ -50,7 +51,7 @@ export function ComoFue({
           etiqueta={
             porContar === hoy
               ? t('habitos.comoFue.hoy')
-              : t('habitos.comoFue.elDia', { fecha: legible(porContar) })
+              : t('habitos.comoFue.elDia', { fecha: fechaBreve(porContar, i18n.language, hoy) })
           }
           onPress={() => alEscribir(porContar)}
         />

@@ -1,13 +1,12 @@
 // La rejilla con la que se elige un capítulo: que quepa en cualquier pantalla y
 // con cualquier tamaño de letra, y que diga qué es cada número.
-import { fireEvent, screen, within } from '@testing-library/react-native';
-import { FlatList, useWindowDimensions } from 'react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
+import { FlatList, useWindowDimensions, type ViewStyle } from 'react-native';
 
 import { estiloPlano } from '@shared/testing/accesibilidad';
 import { renderizar } from '@shared/testing/renderizar';
-import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
+import { AREA_TACTIL_MINIMA, coloresClaro } from '@shared/theme/tokens';
 
-import { Icono } from '../Icono';
 import { RejillaNumeros } from '../RejillaNumeros';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions');
@@ -20,6 +19,13 @@ const rejilla = (hasta: number) => (
 );
 const columnas = (): number => screen.UNSAFE_getByType(FlatList).props.numColumns;
 const casillas = (): number => screen.UNSAFE_getByType(FlatList).props.data.length;
+
+const casilla = (cual: string): ViewStyle =>
+  screen
+    .getByRole('button', { name: cual })
+    .findAll(({ props }) => props.style !== undefined)
+    .map(({ props }) => estiloPlano(props.style) as ViewStyle)
+    .find(({ backgroundColor }) => backgroundColor !== undefined) ?? {};
 
 beforeEach(() => {
   alElegir.mockClear();
@@ -41,9 +47,12 @@ it('se elige el que se toca, y cada uno dice qué es', () => {
 });
 
 it.each([
-  ['un teléfono pequeño', 320, 568, 1, 4],
+  ['un teléfono pequeño', 320, 568, 1, 5],
   ['un teléfono', 390, 844, 1, 5],
-  ['un teléfono con la letra al doble', 390, 844, 2, 3],
+  ['otro algo más ancho', 393, 852, 1, 5],
+  ['el más ancho', 440, 956, 1, 5],
+  ['un teléfono con la letra al doble', 390, 844, 2, 4],
+  ['el pequeño con la letra al doble', 320, 568, 2, 3],
   ['la letra reducida, sin encoger las casillas', 390, 844, 0.8, 5],
   ['una tableta', 1024, 1366, 1, 10],
 ])('en %s, las que caben', (_, ancho, alto, letra, esperadas) => {
@@ -51,6 +60,15 @@ it.each([
   renderizar(rejilla(150));
 
   expect(columnas()).toBe(esperadas);
+});
+
+it('con la letra grande solo hay menos columnas si los números no caben', () => {
+  enPantallaDe(320, 568, 1.6);
+  const { rerender } = renderizar(rejilla(66));
+  expect(columnas()).toBe(5);
+
+  rerender(rejilla(150));
+  expect(columnas()).toBe(4);
 });
 
 it('la última fila se completa, para que sus números no se estiren', () => {
@@ -62,18 +80,69 @@ it('la última fila se completa, para que sus números no se estiren', () => {
   expect(casillas()).toBe(10);
 });
 
-it('solo los hechos llevan su señal', () => {
-  const marcas = () => screen.UNSAFE_queryAllByType(Icono).map(({ props }) => props.nombre);
-  const { rerender } = renderizar(rejilla(4));
-  expect(marcas()).toEqual([]);
-
-  rerender(
-    <RejillaNumeros hasta={4} etiqueta={String} hechos={new Set([2, 4])} alElegir={alElegir} />,
+it('los hechos van de un color, en el que se está de otro, y eso lo dice', () => {
+  renderizar(
+    <RejillaNumeros
+      hasta={4}
+      etiqueta={String}
+      hechos={new Set([2, 3])}
+      actual={3}
+      alElegir={alElegir}
+    />,
   );
+  const { tintes, fondoElevado } = coloresClaro;
+  expect(['1', '2', '3', '4'].map((cual) => casilla(cual).backgroundColor)).toEqual([
+    fondoElevado,
+    tintes.acento.fondo,
+    // Aunque ya esté hecho: es por donde se va.
+    tintes.dorado.fondo,
+    fondoElevado,
+  ]);
+  expect(
+    screen.getAllByRole('button').map(({ props }) => props.accessibilityState.selected),
+  ).toEqual([false, false, true, false]);
+});
 
-  expect(marcas()).toEqual(['hecho', 'hecho']);
-  const segundo = within(screen.getByRole('button', { name: '2' }));
-  expect(segundo.UNSAFE_queryAllByType(Icono)).toHaveLength(1);
+describe('en el que se está', () => {
+  const abrirPor = (actual: number, sitio?: { current: number }) => {
+    const bajar = jest
+      .spyOn(FlatList.prototype, 'scrollToOffset')
+      .mockImplementation(() => undefined);
+    renderizar(
+      <RejillaNumeros
+        hasta={150}
+        etiqueta={String}
+        actual={actual}
+        sitio={sitio}
+        alElegir={alElegir}
+      />,
+    );
+    const lista = screen.UNSAFE_getByType(FlatList);
+    // Lo de encima de la primera fila: lo que lo envuelve, y lo que se mide.
+    const [, encima] = lista.findAll(
+      ({ type, props }) => type === ('View' as never) && props.onLayout !== undefined,
+    );
+    fireEvent(encima!, 'layout', { nativeEvent: { layout: { y: 0, height: 0 } } });
+    fireEvent(lista, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 600 } },
+    });
+    lista.props.onContentSizeChange(390, 1_680);
+    return bajar.mock.calls.map(([{ offset }]) => offset);
+  };
+  afterEach(() => jest.restoreAllMocks());
+
+  it('se abre con él a la vista, y por el medio', () => {
+    const [y] = abrirPor(119);
+    // Va en la fila veinticuatro, y cada una ocupa algo más de cincuenta.
+    expect(y).toBeGreaterThan(23 * 50 - 600);
+    expect(y).toBeLessThan(23 * 60);
+  });
+
+  it('si ya se ve desde arriba no se mueve, y si se vuelve, manda por donde se iba', () => {
+    expect(abrirPor(3)).toEqual([]);
+    screen.unmount();
+    expect(abrirPor(119, { current: 200 })).toEqual([200]);
+  });
 });
 
 it('girar el teléfono la rehace', () => {
@@ -89,7 +158,5 @@ it('girar el teléfono la rehace', () => {
 it('cada número se puede tocar sin apuntar', () => {
   renderizar(rejilla(1));
 
-  expect(estiloPlano(screen.getByRole('button').props.style)['minHeight']).toBeGreaterThanOrEqual(
-    AREA_TACTIL_MINIMA,
-  );
+  expect(casilla('Capítulo 1').height).toBeGreaterThanOrEqual(AREA_TACTIL_MINIMA);
 });

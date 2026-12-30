@@ -86,7 +86,7 @@ const montar = (
   cambios: Partial<RepositorioIglesia> = {},
   alCompartir: Partial<RepositorioComparticion> = {},
 ) => {
-  const { iglesia: repo, comparticion } = iglesia.para(MARTA);
+  const { iglesia: repo, comparticion, organizar } = iglesia.para(MARTA);
   const repositorioDeIglesia = { ...repo, ...cambios };
   const repositorioDeComparticion = { ...comparticion, ...alCompartir };
   return renderizar(
@@ -100,6 +100,7 @@ const montar = (
         <IglesiaContenedor
           repositorio={repositorioDeIglesia}
           comparticion={repositorioDeComparticion}
+          organizar={organizar}
         />
       </ProveedorNotificaciones>
     </ProveedorSincronizacion>,
@@ -170,6 +171,8 @@ const conOtra = (membership_status = 'active'): void => {
   });
 };
 const laIglesia = () => screen.findByRole('header', { name: 'Iglesia de prueba' });
+/** Desde las dos puertas: la de quien ya tiene un código. */
+const conCodigo = (): Promise<void> => pulsar(textos.puertas.codigo.titulo);
 const buscar = async (codigo: string): Promise<void> => {
   await escribir(textos.campoCodigo, codigo);
   await pulsar(textos.buscar);
@@ -206,14 +209,40 @@ describe('sin iglesia', () => {
 describe('unirse', () => {
   it('un código que no existe lo dice, y no deja nada a medias', async () => {
     montar();
+    await conCodigo();
     await buscar('no-existe');
 
     expect(await screen.findByText(textos.noEncontrada)).toBeTruthy();
     expect(boton(textos.unirse)).toBeNull();
   });
 
+  it('se puede pegar la invitación entera, y se ve qué código se ha buscado', async () => {
+    montar();
+    await conCodigo();
+    await buscar(textos.invitar.mensaje.replace('{{codigo}}', CODIGO));
+
+    expect(await screen.findByRole('button', { name: textos.unirse })).toBeTruthy();
+    expect(screen.getByLabelText(textos.campoCodigo).props.value).toBe(CODIGO);
+  });
+
+  it('mientras se espera se mira solo si han contestado, y se dice que ya se está dentro', async () => {
+    const seguido = jest.replaceProperty(configuracion.iglesia, 'esperandoMs', 50);
+    iglesia.entra(MARTA, 'Marta');
+    miMembresia()!.membership_status = 'pending';
+    montar();
+    expect(await screen.findByText(textos.solicitudEnviada)).toBeTruthy();
+
+    miMembresia()!.membership_status = 'active';
+
+    expect(await screen.findByText(textos.yaDentro)).toBeTruthy();
+    expect(screen.queryByText(textos.solicitudEnviada)).toBeNull();
+    expect(screen.getByRole('tab', { name: textos.partes.grupos })).toBeTruthy();
+    seguido.restore();
+  });
+
   it('se pide con el nombre del perfil, y queda pendiente: no es un acto unilateral', async () => {
     montar();
+    await conCodigo();
     await buscar(CODIGO);
     expect(await screen.findByDisplayValue('Marta')).toBeTruthy();
     expect(screen.getByText('Madrid')).toBeTruthy();
@@ -230,6 +259,7 @@ describe('unirse', () => {
   it('se puede pedir con otro nombre, pero no sin ninguno', async () => {
     mockPerfil.nombre = null;
     montar();
+    await conCodigo();
     await buscar(CODIGO);
 
     const unirme = await screen.findByRole('button', { name: textos.unirse });
@@ -244,6 +274,7 @@ describe('unirse', () => {
     // Sin esto se podría acabar solicitando entrar en una iglesia distinta de
     // la que se acaba de teclear.
     montar();
+    await conCodigo();
     await buscar(CODIGO);
     await screen.findByRole('button', { name: textos.unirse });
 
@@ -360,11 +391,14 @@ describe('más de una iglesia', () => {
     await ver('grupos');
     await pulsar(textos.otra.titulo);
     expect(await screen.findByText(textos.otra.texto)).toBeTruthy();
+    await conCodigo();
     await escribir(textos.campoCodigo, 'la-otra');
+    await pulsar(comun.volver);
     await pulsar(comun.volver);
     expect(await laIglesia()).toBeTruthy();
 
     await pulsar(textos.otra.titulo);
+    await conCodigo();
     // Lo que se dejó a medias no vuelve solo.
     expect((await screen.findByLabelText(textos.campoCodigo)).props.value).toBe('');
     await buscar('la-otra');
@@ -383,6 +417,7 @@ describe('más de una iglesia', () => {
     montar();
     await ver('grupos');
     await pulsar(textos.otra.titulo);
+    await conCodigo();
     await buscar(CODIGO);
 
     expect(await screen.findByText(textos.yaEstas)).toBeTruthy();
@@ -427,12 +462,29 @@ describe('contestar a quien lo pide', () => {
     fireEvent.press(screen.getAllByRole('button', { name: solicitudes.aceptar })[0]!);
     await esperarQueSeVaya(() => screen.queryByText(QUIERE_ENTRAR));
     await pulsar(solicitudes.noAceptar);
+    await pulsar(solicitudes.noAceptarSi);
     await esperarQueSeVaya(() => screen.queryByText(solicitudes.titulo));
 
     expect(iglesia.datos.membresias.find((una) => una.user_id === 'pablo')?.membership_status).toBe(
       'active',
     );
     expect(iglesia.datos.mentorias[0]?.status).toBe('rejected');
+  });
+
+  it('decir que no se pregunta antes: un dedo que se va no deja a nadie fuera', async () => {
+    montar();
+    await screen.findByText(QUIERE_ENTRAR);
+    fireEvent.press(screen.getAllByRole('button', { name: solicitudes.noAceptar })[0]!);
+    expect(await screen.findByText(solicitudes.noAceptarQuePasa)).toBeTruthy();
+    // Solo en la suya: a la otra persona todavía se le puede contestar.
+    expect(boton(solicitudes.aceptar)?.props.accessibilityHint).toBe('Ana');
+
+    await pulsar(comun.cancelar);
+    expect(screen.queryByText(solicitudes.noAceptarQuePasa)).toBeNull();
+    expect(screen.getAllByRole('button', { name: solicitudes.aceptar })).toHaveLength(2);
+    expect(iglesia.datos.membresias.find((una) => una.user_id === 'pablo')?.membership_status).toBe(
+      'pending',
+    );
   });
 
   it('un acompañamiento aceptado pasa a verse en «Grupos», y se puede terminar', async () => {
@@ -985,6 +1037,7 @@ describe('cuando no hay conexión', () => {
 
   it('no poder buscar no es que no exista', async () => {
     montar({ buscarPorCodigo: conRed(repositorio().buscarPorCodigo) });
+    await conCodigo();
     await buscar(CODIGO);
 
     expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
@@ -999,6 +1052,7 @@ describe('cuando no hay conexión', () => {
   it('una búsqueda que falla no deja en pantalla lo que dio la anterior', async () => {
     red.caida = false;
     montar({ buscarPorCodigo: conRed(repositorio().buscarPorCodigo) });
+    await conCodigo();
     await buscar('no-existe');
     await screen.findByText(textos.noEncontrada);
 
@@ -1011,6 +1065,7 @@ describe('cuando no hay conexión', () => {
 
   it('escribir otro código quita el aviso', async () => {
     montar({ buscarPorCodigo: conRed(repositorio().buscarPorCodigo) });
+    await conCodigo();
     await buscar(CODIGO);
     await screen.findByText(SIN_CONEXION);
 
@@ -1021,7 +1076,8 @@ describe('cuando no hay conexión', () => {
 
   it('un código mal escrito dice qué le pasa', async () => {
     montar();
-    await buscar('con espacios !');
+    await conCodigo();
+    await buscar('¿¡!?');
 
     expect(await screen.findByText(textos.errores.codigoInvalido)).toBeTruthy();
     expect(screen.queryByText(textos.noEncontrada)).toBeNull();
@@ -1029,6 +1085,7 @@ describe('cuando no hay conexión', () => {
 
   it('pedir unirse conserva la iglesia encontrada para repetirlo', async () => {
     montar({ solicitarIngreso: conRed(repositorio().solicitarIngreso) });
+    await conCodigo();
     await buscar(CODIGO);
     await pulsar(textos.unirse);
 
@@ -1107,6 +1164,20 @@ describe('cuando no hay conexión', () => {
     expect(await laIglesia()).toBeTruthy();
   });
 
+  it('al volver la conexión, reintentar una vez lo trae todo', async () => {
+    estaDentro();
+    montar({
+      misMembresias: conRed(repositorio().misMembresias),
+      mentorias: conRed(repositorio().mentorias),
+    });
+    expect(await screen.findByText(SIN_CONEXION)).toBeTruthy();
+
+    red.caida = false;
+    await pulsar(comun.reintentar);
+    expect(await laIglesia()).toBeTruthy();
+    expect(screen.queryByText(SIN_CONEXION)).toBeNull();
+  });
+
   it.each([
     { que: 'los eventos', en: 'eventos', metodo: 'eventos', vacio: textos.eventos.sinEventos },
     { que: 'los grupos', en: 'grupos', metodo: 'grupos', vacio: textos.grupos.ninguno },
@@ -1134,10 +1205,26 @@ describe('cuando no hay conexión', () => {
 
 describe('los eventos para la agenda', () => {
   function Eventos({ repositorio: repo }: { readonly repositorio: RepositorioIglesia }) {
-    const { eventos, sinCargar } = useEventosDeMisIglesias(repo);
+    const { eventos, sinCargar, buscando } = useEventosDeMisIglesias(repo);
     const titulos = eventos.map(({ titulo }) => titulo).join(', ');
-    return <Text>{`${sinCargar === null ? '' : 'faltan · '}${titulos}`}</Text>;
+    return (
+      <>
+        <Text>{`${sinCargar === null ? '' : 'faltan · '}${titulos}`}</Text>
+        {buscando ? null : <Text>al día</Text>}
+      </>
+    );
   }
+  const renderizarEventos = (repo: RepositorioIglesia = repositorio()) =>
+    renderizar(
+      <ProveedorSincronizacion
+        usuarioId={MARTA}
+        dispositivoId="dispositivo-1"
+        construir={construir}
+        sincronizarEnSegundoPlano={false}
+      >
+        <Eventos repositorio={repo} />
+      </ProveedorSincronizacion>,
+    );
   beforeEach(() => {
     conEvento();
     conEvento({ id: 'evento-2', church_id: 'iglesia-2', title: 'Comida de vecinos' });
@@ -1146,12 +1233,12 @@ describe('los eventos para la agenda', () => {
   it('son los de todas las iglesias en las que se está, y de las demás no', async () => {
     estaDentro();
     conOtra();
-    const { unmount } = renderizar(<Eventos repositorio={repositorio()} />);
+    const { unmount } = renderizarEventos();
     expect(await screen.findByText('Vigilia de oración, Comida de vecinos')).toBeTruthy();
     unmount();
 
     iglesia.datos.membresias.at(-1)!.membership_status = 'pending';
-    renderizar(<Eventos repositorio={repositorio()} />);
+    renderizarEventos();
     expect(await screen.findByText('Vigilia de oración')).toBeTruthy();
   });
 
@@ -1163,7 +1250,50 @@ describe('los eventos para la agenda', () => {
       ...repositorio(),
       eventos: (id) => (id === 'iglesia-2' ? Promise.reject(errorDeRed()) : eventos(id)),
     };
-    renderizar(<Eventos repositorio={repo} />);
+    renderizarEventos(repo);
     expect(await screen.findByText('faltan · Vigilia de oración')).toBeTruthy();
+  });
+
+  it('sin conexión siguen estando los de la última vez, y se dice que no están al día', async () => {
+    estaDentro();
+    renderizarEventos().unmount();
+    renderizarEventos();
+    expect(await screen.findByText('Vigilia de oración')).toBeTruthy();
+    screen.unmount();
+
+    // El teléfono se vuelve a abrir en el metro: no contesta nadie.
+    const sinRed = () => Promise.reject(errorDeRed());
+    renderizarEventos({ ...repositorio(), misMembresias: sinRed, eventos: sinRed });
+    expect(await screen.findByText('faltan · Vigilia de oración')).toBeTruthy();
+  });
+
+  it('quien no está en ninguna iglesia no tiene de qué ser avisado sin conexión', async () => {
+    const primera = renderizarEventos();
+    await act(async () => undefined);
+    primera.unmount();
+
+    const sinRed = () => Promise.reject(errorDeRed());
+    renderizarEventos({ ...repositorio(), misMembresias: sinRed, eventos: sinRed });
+    await act(async () => undefined);
+    expect(screen.queryByText(/faltan/)).toBeNull();
+  });
+
+  it('al salir de una iglesia, los suyos se olvidan también de este teléfono', async () => {
+    estaDentro();
+    renderizarEventos();
+    expect(await screen.findByText('Vigilia de oración')).toBeTruthy();
+    screen.unmount();
+
+    miMembresia()!.membership_status = 'left';
+    renderizarEventos();
+    // Al principio tampoco están, porque aún no se han leído: no basta con no verlos.
+    expect(await screen.findByText('al día')).toBeTruthy();
+    expect(screen.queryByText('Vigilia de oración')).toBeNull();
+    screen.unmount();
+
+    const sinRed = () => Promise.reject(errorDeRed());
+    renderizarEventos({ ...repositorio(), misMembresias: sinRed, eventos: sinRed });
+    await act(async () => undefined);
+    expect(screen.queryByText(/Vigilia de oración/)).toBeNull();
   });
 });

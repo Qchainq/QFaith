@@ -26,6 +26,7 @@ import { generarUuid, generarUuidDesde } from '@shared/services/crypto/aleatorie
 import { cifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
+import { diaDe } from '@shared/i18n/fechas';
 
 import {
   esEstiloSubrayado,
@@ -311,8 +312,12 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
    *
    * Marcar dos veces el mismo sitio es marcarlo una: se devuelve el que ya
    * había. El capítulo entero y un versículo suyo son sitios distintos, y eso
-   * es deliberado: «dejé de leer en Salmo 88» y «el 88:14 es de mis favoritos»
+   * es deliberado: «he leído el Salmo 88» y «el 88:14 es de mis favoritos»
    * son dos cosas.
+   *
+   * Un capítulo se lee más de una vez, y cada día que se leyó es el suyo: solo
+   * se repite lo del mismo día. Volver a Juan en enero no borra que se leyó en
+   * marzo.
    */
   async function marcar(parametros: {
     readonly traduccionId: string;
@@ -321,13 +326,15 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
     readonly versiculo?: number | null;
   }): Promise<Marcador> {
     const versiculo = parametros.versiculo ?? null;
+    const hoy = diaDe(new Date().toISOString());
 
     const existente = (await marcadores()).find(
       (marcador) =>
         marcador.traduccionId === parametros.traduccionId &&
         marcador.libro === parametros.libro &&
         marcador.capitulo === parametros.capitulo &&
-        marcador.versiculo === versiculo,
+        marcador.versiculo === versiculo &&
+        (versiculo !== null || diaDe(marcador.creadoEn) === hoy),
     );
     if (existente !== undefined) return existente;
 
@@ -335,7 +342,7 @@ export function crearRepositorioMarcasBiblicas(dependencias: DependenciasReposit
       parametros.traduccionId,
       parametros.libro,
       parametros.capitulo,
-      versiculo ?? 'capitulo',
+      versiculo ?? `capitulo/${hoy}`,
     ]);
     const registro = await motor.registrarCambioLocal({
       id,

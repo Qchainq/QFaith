@@ -3487,6 +3487,97 @@ end
 $$;
 
 -- ───────────────────────────────────────────────────────────
+-- 0040_biblioteca_al_dia.sql
+-- ───────────────────────────────────────────────────────────
+
+-- Migración 0040 — La Biblioteca de Vida, al día (Documento 11, módulo 6).
+--
+-- La Biblioteca se ordena sola en el teléfono y ya no guarda una ficha por cada cosa. En
+-- `life_library_items` solo queda lo que la persona corrige: los temas que pone a mano, en
+-- su sobre cifrado.
+--
+-- ── Decisiones de diseño (Opus) ──────────────────────────────────────────
+--
+-- 1. **Un origen más: lo que se escribe al leer un plan.** Hasta ahora no salía en la
+--    Biblioteca, y la tabla no lo admitía.
+--
+-- 2. **Cuando algo se borra del todo, sus temas también.** `source_id` no puede ser una clave
+--    ajena, porque apunta a seis tablas distintas, y nadie recogía la ficha. Quedaría para
+--    siempre un «esto trataba de…» de algo que su dueño quiso quitar. Se hace al purgar y no
+--    al mandarlo a la papelera: quien lo recupera lo encuentra como lo tenía.
+--
+-- 3. **La ficha se borra como cualquier otra cosa purgada**, y por eso su propio disparador
+--    (0022) avisa a los demás dispositivos.
+--
+-- Compatible con las versiones anteriores de la aplicación: solo admite un valor más. Para
+-- volver atrás: `drop function public.fn_retirar_ficha_de_biblioteca() cascade`, y poner otra
+-- vez la restricción de la 0009, que obliga a borrar antes las fichas de `lecturaDePlan`.
+
+alter table public.life_library_items
+  drop constraint life_library_origen_valido,
+  add constraint life_library_origen_valido check (
+    source_type in (
+      'diario', 'oracion', 'habito', 'notaBiblica', 'memorial', 'notaSermon', 'lecturaDePlan'
+    )
+  );
+
+create function public.fn_retirar_ficha_de_biblioteca()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  delete from public.life_library_items
+   where user_id = old.user_id
+     and source_type = tg_argv[0]
+     and source_id = old.id;
+  return null;
+end
+$$;
+
+comment on function public.fn_retirar_ficha_de_biblioteca() is
+  'Al purgar algo, se va también lo que la Biblioteca de Vida sabía de ello.';
+
+revoke all on function public.fn_retirar_ficha_de_biblioteca() from public, anon, authenticated;
+
+do $$
+declare
+  v_uno record;
+begin
+  for v_uno in
+    select * from (values
+      ('journal_entries', 'diario'),
+      ('prayers', 'oracion'),
+      ('memorials', 'memorial'),
+      ('sermon_notes', 'notaSermon'),
+      ('bible_notes', 'notaBiblica'),
+      ('reading_progress', 'lecturaDePlan')
+    ) as origenes (tabla, origen)
+  loop
+    execute format(
+      'create trigger %I after delete on public.%I
+         for each row execute function public.fn_retirar_ficha_de_biblioteca(%L)',
+      v_uno.tabla || '_ficha', v_uno.tabla, v_uno.origen);
+
+    -- Las que ya se quedaron sin su original. Solo si consta que se purgó: si no está puede
+    -- ser también que todavía no ha subido.
+    execute format(
+      'delete from public.life_library_items ficha
+        using public.purged_records purgado
+        where ficha.source_type = %L
+          and purgado.user_id = ficha.user_id
+          and purgado.entity_type = %L
+          and purgado.entity_id = ficha.source_id
+          and not exists (select 1 from public.%I original
+                           where original.id = ficha.source_id
+                             and original.user_id = ficha.user_id)',
+      v_uno.origen, v_uno.tabla, v_uno.tabla);
+  end loop;
+end
+$$;
+
+-- ───────────────────────────────────────────────────────────
 -- 0041_metas.sql
 -- ───────────────────────────────────────────────────────────
 
@@ -3581,6 +3672,206 @@ revoke all on public.goals from anon, authenticated;
 grant select, insert, update on public.goals to authenticated;
 
 -- ───────────────────────────────────────────────────────────
+-- 0042_iglesia_a_prueba.sql
+-- ───────────────────────────────────────────────────────────
+
+-- Migración 0042 — Lo que faltaba por cerrar al organizar la iglesia (Documentos 8 y 12).
+--
+-- Con la 0039 puesta se intentó, con una cuenta cualquiera, hacer lo que su tabla no permite.
+-- Aguantó en los encargos, y se encontró esto otro.
+--
+-- ── Decisiones de diseño (Opus) ──────────────────────────────────────────
+--
+-- 1. **La dirección, el correo y la web son para quien está dentro.** Quien pedía entrar, y
+--    también a quien se le había dicho que no, los leía en la tabla: bastaba con tener el
+--    código. En una iglesia que se reúne en una casa, eso es dónde vive alguien. Sin estar
+--    dentro se ve lo mismo que da el código: nombre, ciudad y descripción. El resto lo da
+--    `ficha_de_iglesia`. Los códigos que se dejaron no los lee nadie.
+--
+-- 2. **Lo que se pone tiene un tope.** Un líder, o quien le quitara el teléfono, podía llenar
+--    la agenda de toda la iglesia con miles de eventos sin nada que lo parara. Los topes son
+--    mucho más de lo que pone una iglesia grande en un día. Se cuentan por iglesia y no por
+--    persona: así no se saltan nombrando a otra.
+--
+-- 3. **Lo que ya pasó no se mueve de día.** Llevando a hoy un evento de hace un mes volvía a
+--    verse quién se apuntó y no fue, que es lo que la 0039 deja de enseñar a la semana
+--    (su decisión 7). Hay un día de margen, para corregir la hora del que acaba de terminar.
+--
+-- 4. **Un sermón es de un día posible.** Cabía `infinity`, y esa fecha no la sabe leer nadie.
+--
+-- Código nuevo que devuelven las funciones de la 0039: `PT413`, ya no cabe más.
+--
+-- Compatible con las versiones anteriores de la aplicación: ninguna publicada lee esas columnas.
+-- La nueva, sin esta migración, sigue leyendo la ficha en la tabla.
+--
+-- Va detrás de la 0039. Reversión: `grant select on public.churches to authenticated` y borrar
+-- `ficha_de_iglesia`, `fn_que_quepa`, `fn_lo_pasado_no_se_mueve` con sus disparadores y la
+-- restricción `sermons_dia_posible`.
+
+-- ── Lo que se ve de una iglesia (decisión 1) ─────────────────────────────
+
+revoke select on public.churches from authenticated;
+grant select (id, name, slug, description, city, country_code, timezone, status, created_at, updated_at)
+  on public.churches to authenticated;
+
+/** Todo lo de una iglesia, para quien está en ella. A quien no, ni que existe. */
+create function public.ficha_de_iglesia(p_iglesia uuid)
+returns table (
+  id uuid,
+  name text,
+  slug text,
+  description text,
+  city text,
+  country_code text,
+  timezone text,
+  address text,
+  contact_email text,
+  website_url text
+)
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+#variable_conflict use_column
+begin
+  perform public.fn_quien_llama();
+  perform public.fn_exigir(p_iglesia, true);
+  return query
+    select i.id, i.name, i.slug, i.description, i.city, i.country_code::text, i.timezone,
+           i.address, i.contact_email, i.website_url
+      from public.churches i
+     where i.id = p_iglesia and i.status = 'active';
+end
+$$;
+
+comment on function public.ficha_de_iglesia(uuid) is
+  'La dirección, el correo y la web solo los lee quien está dentro.';
+
+revoke all on function public.ficha_de_iglesia(uuid) from public, anon;
+grant execute on function public.ficha_de_iglesia(uuid) to authenticated;
+
+-- ── Lo que cabe (decisión 2) ─────────────────────────────────────────────
+
+/** Se mira al acabar de poner: «cada semana» pone medio año de una vez. */
+create function public.fn_que_quepa()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_iglesia uuid;
+  v_no_cabe boolean;
+begin
+  -- Desde el panel no hay tope.
+  if (select auth.uid()) is null then
+    return null;
+  end if;
+  for v_iglesia in select distinct church_id from nuevas where church_id is not null loop
+    -- De uno en uno por iglesia: contando a la vez, dos no se verían.
+    perform pg_advisory_xact_lock(hashtextextended(tg_table_name || ':' || v_iglesia::text, 0));
+    v_no_cabe := case tg_table_name
+      when 'church_groups' then (
+        select count(*) filter (where created_at > now() - interval '1 day') > 50
+               or count(*) filter (where status = 'active') > 200
+          from public.church_groups where church_id = v_iglesia)
+      when 'church_events' then (
+        select count(*) filter (where created_at > now() - interval '1 day') > 400
+               or count(*) filter (where status = 'scheduled' and starts_at > now()) > 600
+          from public.church_events where church_id = v_iglesia)
+      else (
+        select count(*) filter (where created_at > now() - interval '1 day') > 100
+          from public.sermons where church_id = v_iglesia)
+    end;
+    if v_no_cabe then
+      raise exception using errcode = 'PT413', message = 'ya hay demasiado puesto';
+    end if;
+  end loop;
+  return null;
+end
+$$;
+
+revoke all on function public.fn_que_quepa() from public, anon, authenticated;
+
+create trigger church_groups_caben
+  after insert on public.church_groups referencing new table as nuevas
+  for each statement execute function public.fn_que_quepa();
+create trigger church_events_caben
+  after insert on public.church_events referencing new table as nuevas
+  for each statement execute function public.fn_que_quepa();
+create trigger sermons_caben
+  after insert on public.sermons referencing new table as nuevas
+  for each statement execute function public.fn_que_quepa();
+
+-- ── Lo que ya pasó (decisión 3) ──────────────────────────────────────────
+
+create function public.fn_lo_pasado_no_se_mueve()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  if (select auth.uid()) is not null
+     and coalesce(old.ends_at, old.starts_at) < now() - interval '1 day' then
+    raise exception using errcode = 'PT410', message = 'ese evento ya pasó';
+  end if;
+  return new;
+end
+$$;
+
+revoke all on function public.fn_lo_pasado_no_se_mueve() from public, anon, authenticated;
+
+create trigger church_events_lo_pasado
+  before update of starts_at, ends_at on public.church_events
+  for each row when (new.starts_at is distinct from old.starts_at
+                     or new.ends_at is distinct from old.ends_at)
+  execute function public.fn_lo_pasado_no_se_mueve();
+
+-- ── Los sermones (decisión 4) ────────────────────────────────────────────
+
+-- `not valid`, como los de la 0039: lo escrito a mano hasta aquí no para la migración.
+alter table public.sermons
+  add constraint sermons_dia_posible check (
+    church_id is null or sermon_date between '1900-01-01' and '2100-12-31') not valid;
+
+-- ───────────────────────────────────────────────────────────
+-- 0043_releer_un_capitulo.sql
+-- ───────────────────────────────────────────────────────────
+
+-- Migración 0043 — Un capítulo se puede leer más de una vez (Documento 12, §21).
+--
+-- ── Decisiones de diseño (Opus) ──────────────────────────────────────────
+--
+-- 1. **Una fila por cada día que se leyó.** Había una por capítulo, y releerlo no se podía
+--    apuntar: quien vuelve a Juan en enero ya lo tenía marcado desde marzo. Quitar la marca y
+--    ponerla otra vez era la única manera, y borraba el día de antes. El día sale de
+--    `created_at`, como hasta ahora: no hay columna nueva.
+--
+-- 2. **De un versículo guardado sigue habiendo uno.** Guardarlo dos veces no es nada distinto
+--    de guardarlo una. El índice se queda solo para esos.
+--
+-- 3. **Que no haya dos del mismo día lo cuida la aplicación**, y no un índice: el servidor no
+--    sabe en qué huso está cada quien, y no puede decir de qué día es una hora. El identificador
+--    sale del capítulo y del día, así que dos teléfonos que lo marquen sin conexión suben la
+--    misma fila.
+--
+-- Compatible con las versiones anteriores de la aplicación: nunca suben dos del mismo capítulo.
+-- La nueva, sin esta migración, vería rechazada la segunda lectura.
+--
+-- Reversión: borrar las repetidas dejando la más reciente y volver a crear el índice de la 0018.
+
+drop index public.bible_bookmarks_sin_duplicados_idx;
+
+create unique index bible_bookmarks_sin_duplicados_idx
+  on public.bible_bookmarks (user_id, translation_id, book_code, chapter_number, verse_number)
+  where deleted_at is null and verse_number is not null;
+
+comment on table public.bible_bookmarks is
+  'Versículos guardados, y capítulos leídos si `verse_number` es nulo: uno por cada día que se '
+  'leyó. Solo ubicación: no hay nada que cifrar porque la persona no escribe nada aquí.';
+
+-- ───────────────────────────────────────────────────────────
 -- Registro de migraciones aplicadas
 -- ───────────────────────────────────────────────────────────
 
@@ -3600,5 +3891,8 @@ insert into public.schema_migrations (version) values
   ('0037_planes_a_medida'),
   ('0038_lectura_en_grupo'),
   ('0039_organizar_la_iglesia'),
-  ('0041_metas')
+  ('0040_biblioteca_al_dia'),
+  ('0041_metas'),
+  ('0042_iglesia_a_prueba'),
+  ('0043_releer_un_capitulo')
 on conflict (version) do nothing;

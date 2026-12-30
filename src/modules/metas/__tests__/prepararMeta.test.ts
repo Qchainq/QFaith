@@ -8,6 +8,7 @@ import {
   formularioDe,
   LARGO_DEL_PORQUE,
   LARGO_DEL_TITULO,
+  sinNadaPuesto,
   SUGERENCIAS,
   type ContenidoMeta,
   type FormularioMeta,
@@ -27,6 +28,14 @@ const queDice = (hacer: () => unknown): string | null => {
 };
 
 describe('lo que se elige', () => {
+  it('tocar solo una clase no es haber escrito nada; lo demás sí', () => {
+    expect(sinNadaPuesto(formularioDe())).toBe(true);
+    for (const una of SUGERENCIAS) expect(sinNadaPuesto(una)).toBe(true);
+    const leer = alElegir(formularioDe(), { clase: 'leer' });
+    expect(sinNadaPuesto({ ...leer, cuanto: 5 })).toBe(false);
+    expect(sinNadaPuesto({ ...leer, porque: 'Por empezar el día' })).toBe(false);
+  });
+
   it('cada sugerencia vale tal cual, sin tocar nada', () => {
     for (const una of SUGERENCIAS) {
       const contenido = prepararMeta(una, null, HOY);
@@ -48,7 +57,7 @@ describe('lo que se elige', () => {
       clase: 'leer',
       titulo: '',
       de: null,
-      cuanto: 7,
+      cuanto: 4,
       ventana: 'semana',
       hasta: null,
       porque: 'Por salud',

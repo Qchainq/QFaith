@@ -73,7 +73,15 @@ export const LARGO_DEL_PORQUE = 500;
 export const MARCAS_QUE_SE_GUARDAN = 1000;
 
 /** Algo apuntado con la mano. Su identificador permite juntar las de dos teléfonos. */
-const esquemaMarca = z.object({ id: z.string().min(1).max(64), dia: esquemaDia });
+const esquemaMarca = z.object({
+  id: z.string().min(1).max(64),
+  dia: esquemaDia,
+  /**
+   * Un encuentro que se apuntó con una cita de ese día ya contada: es otro. Sin esto puede ser
+   * el mismo, y no se cuenta dos veces.
+   */
+  ademas: z.literal(true).optional().catch(undefined),
+});
 export type Marca = Readonly<z.infer<typeof esquemaMarca>>;
 
 /**
@@ -105,6 +113,13 @@ export const esquemaContenidoMeta = z.object({
   /** Desde qué día la ha dejado por ahora. */
   pausada: esquemaDia.nullable().catch(null),
   cumplida: esquemaDia.nullable().catch(null),
+  /**
+   * La dio por cumplida la persona. Si no, se anotó sola al terminar lo suyo, y si aquello
+   * deja de estar terminado vuelve a estar en marcha.
+   */
+  cumplidaAMano: z.boolean().catch(false),
+  /** El recuerdo del Memorial que nació de haberla cumplido: dos de lo mismo sobran. */
+  recuerdo: z.string().nullable().catch(null),
 });
 export type ContenidoMeta = z.infer<typeof esquemaContenidoMeta>;
 
@@ -148,6 +163,13 @@ export function formularioDe(meta: Partial<FormularioMeta> = {}): FormularioMeta
   return { clase, titulo, de, cuanto, ventana, hasta, porque };
 }
 
+/** Con cuánto empieza cada una, si no son tres. */
+const CUANTO_PROPUESTO: Readonly<Partial<Record<ClaseDeMeta, number>>> = {
+  leer: 4,
+  personas: 1,
+  diario: 2,
+};
+
 export const cuantoQueCabe = (cuanto: number, ventana: Ventana): number =>
   Math.min(CUANTO_COMO_MUCHO[ventana], Math.max(1, Math.trunc(cuanto)));
 
@@ -161,16 +183,24 @@ export function alElegir(
   const pedida = 'ventana' in elegido ? elegido.ventana : formulario.ventana;
   const [propuesta, ...otras] = clase === null ? VENTANAS : VENTANAS_DE[clase];
   const ventana = otras.includes(pedida) ? pedida : propuesta;
+  const propuesto = CUANTO_PROPUESTO[clase ?? 'propia'] ?? VACIO.cuanto;
   return {
     ...formulario,
     clase,
     // Lo elegido era de la otra clase.
     ...(cambia ? { titulo: '', de: null } : {}),
     ventana,
-    cuanto: cuantoQueCabe(formulario.cuanto, ventana),
+    // Cuatro días leyendo y cuatro personas a la semana no son lo mismo: cada una, el suyo.
+    cuanto: cambia ? propuesto : cuantoQueCabe(formulario.cuanto, ventana),
     hasta: clase === 'propia' && ventana === 'total' ? formulario.hasta : null,
   };
 }
+
+/** Recién elegida la clase, con lo que trae puesto: ahí no hay nada escrito que perder. */
+export const sinNadaPuesto = (formulario: FormularioMeta): boolean =>
+  formulario.clase === null ||
+  JSON.stringify(formulario) ===
+    JSON.stringify(alElegir(formularioDe(), { clase: formulario.clase }));
 
 /** De qué hábito, plan o predicación es. De los dos últimos se dice cuánto tienen. */
 export function alElegirDeCual(
@@ -193,7 +223,7 @@ export function alElegirDeCual(
 
 /** Con las que se empieza de un toque: no hay que elegir nada más. */
 export const SUGERENCIAS: readonly FormularioMeta[] = [
-  formularioDe({ clase: 'leer', cuanto: 4 }),
-  formularioDe({ clase: 'personas', cuanto: 1 }),
-  formularioDe({ clase: 'diario', cuanto: 2 }),
+  alElegir(formularioDe(), { clase: 'leer' }),
+  alElegir(formularioDe(), { clase: 'personas' }),
+  alElegir(formularioDe(), { clase: 'diario' }),
 ];

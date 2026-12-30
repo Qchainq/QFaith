@@ -7,6 +7,8 @@
 // representar, y esa imposibilidad es deliberada.
 import { z } from 'zod';
 
+import type { HorarioDeReunion } from '@shared/services/supabase/repositorioOrganizarIglesia';
+
 /** Coincide con el enum `church_role` del esquema. */
 export const ROLES_IGLESIA = [
   'visitor',
@@ -60,6 +62,9 @@ export interface Grupo {
   readonly nombre: string;
   readonly descripcion: string | null;
   readonly tipo: TipoGrupo;
+  /** Cuándo y dónde se reúne, si se ha dicho. */
+  readonly horario: HorarioDeReunion | null;
+  readonly quienLoLleva: { readonly usuarioId: string; readonly nombre: string | null } | null;
   /** Si se está dentro o se ha pedido entrar. `null`, ninguna de las dos. */
   readonly mio: { readonly membresiaId: string; readonly dentro: boolean } | null;
 }
@@ -67,6 +72,8 @@ export interface Grupo {
 export interface Evento {
   readonly id: string;
   readonly iglesiaId: string;
+  /** El grupo que lo pone. `null` si es de toda la iglesia. */
+  readonly grupo: { readonly id: string; readonly nombre: string } | null;
   readonly titulo: string;
   readonly descripcion: string | null;
   readonly lugar: string | null;
@@ -95,6 +102,8 @@ export interface Mentoria {
 export interface Solicitud {
   readonly id: string;
   readonly clase: 'iglesia' | 'grupo' | 'acompanamiento';
+  /** De cuál es. `null` en un acompañamiento, que es entre dos personas. */
+  readonly iglesiaId: string | null;
   readonly nombre: string | null;
   /** La iglesia o el grupo. En un acompañamiento no hay nada que nombrar. */
   readonly donde: string;

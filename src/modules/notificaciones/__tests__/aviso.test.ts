@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import type { EstadoPeticion } from '@modules/oracion/models/peticion';
 import { CATEGORIAS_QUE_AVISAN } from '@shared/services/notificaciones/politica';
 
 import {
@@ -97,15 +98,19 @@ describe('de qué se avisa', () => {
   const recordatorio = { minutoDelDia: 510, repeticion: { tipo: 'diaria' } };
 
   it('de la oración que sigue activa', () => {
-    expect(recordatorioDePeticion({ id: 'a', estado: 'active', aviso })).toEqual({
+    const creadaEn = '2026-08-01T10:00:00.000Z';
+    const pedir = (estado: EstadoPeticion, suyo: typeof aviso | null = aviso) =>
+      recordatorioDePeticion({ id: 'a', estado, aviso: suyo, creadaEn });
+    expect(pedir('active')).toEqual({
       entidadId: 'a',
       categoria: 'oracion',
       ruta: 'Oracion',
       recordatorio,
+      creadoEn: creadaEn,
     });
-    expect(recordatorioDePeticion({ id: 'a', estado: 'answered', aviso })).toBeUndefined();
-    expect(recordatorioDePeticion({ id: 'a', estado: 'archived', aviso })).toBeUndefined();
-    expect(recordatorioDePeticion({ id: 'a', estado: 'active', aviso: null })).toBeUndefined();
+    expect(pedir('answered')).toBeUndefined();
+    expect(pedir('archived')).toBeUndefined();
+    expect(pedir('active', null)).toBeUndefined();
   });
 
   it('de lo que está por hacer', () => {

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Boton } from '@shared/components/Boton';
+import { BotonDeIcono } from '@shared/components/BotonDeIcono';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import type { Referencia } from '@shared/services/contenido/referencia';
@@ -22,6 +23,8 @@ export interface PropsTarjetaDeSermon extends SermonConNotas {
   readonly alLeer?: ((pasaje: Referencia) => void) | undefined;
   readonly alEscribirNota: () => void;
   readonly alAbrirNota: (nota: NotaSermon) => void;
+  /** Lo que se hace de vez en cuando, detrás de su «…». */
+  readonly alAbrirOpciones: () => void;
 }
 
 /** De qué largo se recoge un resumen. Más corto se enseña entero, ocupe lo que ocupe. */
@@ -37,12 +40,14 @@ export function TarjetaDeSermon({
   alLeer,
   alEscribirNota,
   alAbrirNota,
+  alAbrirOpciones,
 }: PropsTarjetaDeSermon) {
   const { t } = useTranslation();
   const { espaciado } = useTema();
   // Varias son raras, y están todas arriba: aquí, la última.
   const [nota] = notas;
   const pie = [predicador, fecha, iglesia].filter(Boolean).join(' · ');
+  const comoSeLlama = titulo ?? t('sermones.enlace.sinTitulo');
   const [entero, setEntero] = useState(false);
   const largo =
     resumen !== null &&
@@ -54,9 +59,19 @@ export function TarjetaDeSermon({
   return (
     <Superficie separacion="md">
       <View style={{ gap: 2 }}>
-        <Texto nivel="subtitulo" serif>
-          {titulo ?? t('sermones.enlace.sinTitulo')}
-        </Texto>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: espaciado.sm }}>
+          <Texto nivel="subtitulo" serif style={{ flex: 1 }}>
+            {comoSeLlama}
+          </Texto>
+          {/* A la altura del título, y no más alto que él. */}
+          <View style={{ margin: -espaciado.sm }}>
+            <BotonDeIcono
+              icono="mas"
+              etiqueta={t('sermones.opciones', { titulo: comoSeLlama })}
+              alPulsar={alAbrirOpciones}
+            />
+          </View>
+        </View>
         {pie === '' ? null : (
           <Texto nivel="nota" tono="secundario">
             {pie}

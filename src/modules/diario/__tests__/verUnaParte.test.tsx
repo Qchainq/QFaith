@@ -111,6 +111,19 @@ it('sin nada escrito no hay nada que filtrar', async () => {
   }
 });
 
+it('lo que se pide con algo a medio escribir se abre al guardarlo', async () => {
+  const { id } = await escrita({ titulo: 'La de ayer' });
+  const montada = montar();
+  await seVe('La de ayer');
+  desdeElMas(montada);
+  fireEvent.changeText(await screen.findByLabelText(diario.campoTitulo), 'La de hoy');
+  fireEvent.changeText(screen.getByLabelText(diario.campoCuerpo), 'Algo.');
+  montada.rerender(enElDiario({ clave: id }));
+  expect(screen.getByLabelText(diario.campoTitulo).props.value).toBe('La de hoy');
+  await pulsar('Guardar');
+  expect(await screen.findByDisplayValue('La de ayer')).toBeTruthy();
+});
+
 it('desde el diario y desde sus etiquetas se llega a la búsqueda', async () => {
   await escrita({ titulo: 'Hoy', etiquetas: ['campo'] });
   montar();

@@ -25,6 +25,8 @@ export interface LoDeHoy {
   readonly siguiente: Siguiente | null;
   /** Lo demás que queda, o que se puede marcar. Unos pocos: entero está en la agenda. */
   readonly lista: readonly Renglon[];
+  /** Lo que queda sin enseñar: se dice cuánto, para que nada se quede fuera sin que se note. */
+  readonly mas: number;
   /** Tienen su sitio aparte, con hora o sin ella. */
   readonly habitos: readonly Renglon[];
 }
@@ -59,19 +61,21 @@ export function loDeHoy(
     (renglon) =>
       renglon.de !== 'habito' && pasaDeMedianoche(renglon) && (renglon.horaFin ?? '') >= minuto,
   );
+  const enTotal = [
+    ...deAnoche,
+    // Una cita que ya pasó no hace falta aquí. Una tarea sí, hecha o sin hacer: si al
+    // marcarla desapareciera, no se podría corregir.
+    ...resto.filter(
+      (renglon) =>
+        renglon !== siguiente?.renglon &&
+        (renglon.hecho !== null || hastaCuando(renglon) >= minuto),
+    ),
+  ];
   return {
     siguiente,
     habitos,
-    // Una cita que ya pasó no hace falta aquí. Una tarea sí, hecha o sin hacer: si al
-    // marcarla desapareciera, no se podría corregir.
-    lista: [
-      ...deAnoche,
-      ...resto.filter(
-        (renglon) =>
-          renglon !== siguiente?.renglon &&
-          (renglon.hecho !== null || hastaCuando(renglon) >= minuto),
-      ),
-    ].slice(0, EN_INICIO),
+    lista: enTotal.slice(0, EN_INICIO),
+    mas: Math.max(0, enTotal.length - EN_INICIO),
   };
 }
 

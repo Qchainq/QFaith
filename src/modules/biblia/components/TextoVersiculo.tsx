@@ -26,6 +26,8 @@ export interface PropsTextoVersiculo {
   /** Es el que se acaba de tocar. */
   readonly elegido?: boolean;
   readonly alPulsar?: (() => void) | undefined;
+  /** Qué pasa al tocarlo, si no es lo de siempre. Ya traducido por quien llama. */
+  readonly pista?: string | undefined;
 }
 
 export function TextoVersiculo({
@@ -35,6 +37,7 @@ export function TextoVersiculo({
   sinNumero = false,
   elegido = false,
   alPulsar,
+  pista,
 }: PropsTextoVersiculo) {
   const { t } = useTranslation();
   const { colores, tipografia } = useTema();
@@ -68,7 +71,7 @@ export function TextoVersiculo({
             // Cada uno se colorea por dentro: el resaltado del sistema lo taparía.
             suppressHighlighting: true,
             accessibilityRole: 'button' as const,
-            accessibilityHint: t('biblia.lectura.tocar'),
+            accessibilityHint: pista ?? t('biblia.lectura.tocar'),
             accessibilityState: { selected: elegido },
           })}
     >

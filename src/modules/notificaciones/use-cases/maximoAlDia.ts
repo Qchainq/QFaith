@@ -29,6 +29,18 @@ const turnoDe = ({ categoria }: RecordatorioPedido): number => {
   return cual === -1 ? POR_ORDEN.length : cual;
 };
 
+/**
+ * Si uno que no tenía aviso se cuela delante. Al de hace un año que se le pone hoy le toca
+ * antes que a los de después: el que se queda sin sitio es otro, y hay que decirlo.
+ */
+const vaDelante = (este: RecordatorioPedido, otro: RecordatorioPedido): boolean => {
+  const turnos = turnoDe(otro) - turnoDe(este);
+  if (turnos !== 0) return turnos > 0;
+  return (
+    este.creadoEn !== undefined && otro.creadoEn !== undefined && este.creadoEn < otro.creadoEn
+  );
+};
+
 /** Los que ya hay con este en su sitio, que es donde quedará al guardarlo. */
 export function conEste(
   pedidos: readonly RecordatorioPedido[],
@@ -36,7 +48,7 @@ export function conEste(
 ): readonly RecordatorioPedido[] {
   const esEste = ({ entidadId }: RecordatorioPedido): boolean => entidadId === este.entidadId;
   if (pedidos.some(esEste)) return pedidos.map((otro) => (esEste(otro) ? este : otro));
-  const detras = pedidos.findIndex((otro) => turnoDe(otro) > turnoDe(este));
+  const detras = pedidos.findIndex((otro) => vaDelante(este, otro));
   return detras === -1
     ? [...pedidos, este]
     : [...pedidos.slice(0, detras), este, ...pedidos.slice(detras)];

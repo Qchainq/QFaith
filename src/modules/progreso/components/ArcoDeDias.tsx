@@ -113,7 +113,7 @@ export function ArcoDeDias({ dias, conAlgo }: PropsArcoDeDias) {
                   cy={y}
                   r={esHoy ? medidas.anillo * 1.5 : medidas.anillo}
                   fill={colores.fondoElevado}
-                  stroke={colores.tintes.oliva.color}
+                  stroke={colores.tintes.acento.color}
                   strokeWidth={pocos ? 2 : 1.25}
                 />
               );

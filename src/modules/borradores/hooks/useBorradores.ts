@@ -70,18 +70,38 @@ export function useOlvidarLoAMedias(): (
   );
 }
 
+export interface LoQueSeEscribe {
+  /** Hay un formulario delante. */
+  readonly abierto: boolean;
+  /** Y tiene algo escrito. Sin decirlo, se cuenta como que sí. */
+  readonly sinGuardar?: boolean;
+}
+
 /**
  * Atiende la petición una sola vez.
  *
  * La pestaña de Oración ya está montada cuando llega, y la petición se queda en
  * su ruta: mirando solo si la hay, al cerrar el formulario se volvería a abrir.
+ *
+ * Con algo a medio escribir no se cierra, que se perdería: se abre en cuanto se cierre.
+ * Antes se olvidaba, y quien había tocado un aviso no llegaba a lo suyo. Espera al cierre y
+ * no a que quede sin cambios: borrar lo escrito para empezar otra vez no es haber acabado.
  */
 export function usePorSeguir(
   porSeguir: PorSeguir | undefined,
   abrir: (clave: string, porSeguir: PorSeguir) => void,
+  { abierto, sinGuardar = true }: LoQueSeEscribe = { abierto: false },
 ): void {
   const [atendida, setAtendida] = useState<PorSeguir | undefined>(undefined);
+  const [enEspera, setEnEspera] = useState<PorSeguir | undefined>(undefined);
   if (porSeguir === atendida) return;
+  if (porSeguir !== undefined && abierto) {
+    if (porSeguir === enEspera) return;
+    if (sinGuardar) {
+      setEnEspera(porSeguir);
+      return;
+    }
+  }
   setAtendida(porSeguir);
   if (porSeguir !== undefined) abrir(porSeguir.clave, porSeguir);
 }

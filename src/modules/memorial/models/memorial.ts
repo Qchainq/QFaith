@@ -44,6 +44,13 @@ export interface BorradorMemorial extends ContenidoMemorial, ConMarca {
   readonly peticionId?: string | null;
   readonly ocurrioEl?: string | null;
   readonly favorito?: boolean;
+  /**
+   * La meta cumplida de la que nace, si nace de una. No se guarda en él: da nombre a lo que se
+   * quede a medio escribir.
+   */
+  readonly metaId?: string;
+  /** Lo mismo, si nace de una vez que se predicó. */
+  readonly vezId?: string;
 }
 
 export const esquemaBorradorMemorial = z.object({

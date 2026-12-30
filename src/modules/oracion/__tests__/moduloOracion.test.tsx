@@ -785,4 +785,19 @@ describe('de una oración respondida al Memorial', () => {
     await llegar({ clave: id });
     expect(await screen.findByRole('header', { name: 'Por el viaje' })).toBeTruthy();
   });
+
+  it('y la que se pidió se abre en cuanto se cierra lo que se escribía', async () => {
+    montar();
+    await escribirPeticion('Por el viaje');
+    const [{ id } = { id: '' }] = await guardadas();
+    await pulsar('Por el viaje');
+    await screen.findByRole('header', { name: 'Por el viaje' });
+    await llegar({ clave: 'nuevo' });
+    fireEvent.changeText(await screen.findByLabelText(oracion.campoTitulo), 'Por Luis');
+
+    await llegar({ clave: id });
+    expect(screen.getByLabelText(oracion.campoTitulo).props.value).toBe('Por Luis');
+    await pulsar(oracion.guardar);
+    expect(await screen.findByRole('header', { name: 'Por el viaje' })).toBeTruthy();
+  });
 });

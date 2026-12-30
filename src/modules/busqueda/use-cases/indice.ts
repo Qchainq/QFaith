@@ -4,7 +4,9 @@
 // vez que se regresa a ella. Por eso se guarda lo abierto de la vez anterior: lo que no ha
 // cambiado no se abre otra vez.
 import { clasificar } from '@modules/biblioteca-vida/use-cases/clasificador';
-import type { Tema } from '@modules/biblioteca-vida/models/biblioteca';
+import { temasElegidos } from '@modules/biblioteca-vida/use-cases/organizarBiblioteca';
+import { TIPO_DEL_ORIGINAL, type Tema } from '@modules/biblioteca-vida/models/biblioteca';
+import { leerFichas } from '@modules/biblioteca-vida/repositories/repositorioBiblioteca';
 import { claveDeDia } from '@modules/planes/models/plan';
 import { claveDeIlustracion } from '@modules/predicaciones/models/clave';
 import { esPasoPorDefecto } from '@modules/predicaciones/use-cases/empezar';
@@ -49,8 +51,11 @@ const TIPOS = (Object.keys(GRUPO_POR_TIPO) as TipoContenido[]).filter(
   (tipo) => GRUPO_POR_TIPO[tipo] !== null,
 );
 
-/** Los que clasifica la Biblioteca de Vida. */
-const CON_TEMAS: ReadonlySet<TipoContenido> = new Set(['journal_entries', 'prayers']);
+/** Los que clasifica la Biblioteca de Vida, y los avances de una petición, que son parte de ella. */
+const CON_TEMAS: ReadonlySet<TipoContenido> = new Set([
+  ...Object.values(TIPO_DEL_ORIGINAL),
+  'prayer_updates',
+]);
 
 const huellaDe = ({ sobre, actualizadoEn }: RegistroLocal): string =>
   `${sobre.nonce} ${actualizadoEn}`;
@@ -199,6 +204,7 @@ function aDocumento(
   tipo: TipoContenido,
   abierto: Abierto,
   avances: readonly Abierto[],
+  aMano: readonly Tema[] | undefined,
 ): Documento | null {
   const destino = destinoDe(tipo, abierto);
   // Un subrayado sin nota, o un día sin reflexión.
@@ -218,7 +224,13 @@ function aDocumento(
         : null,
     // Un avance es parte de su petición: se escribe y se lee en ella.
     textos: [...abierto.textos, ...avances.flatMap(({ textos }) => textos)],
-    temas: abierto.temas,
+    // Los mismos que en la Biblioteca: los que se pusieron a mano mandan.
+    temas: aMano ?? [
+      ...new Set([
+        ...(CON_TEMAS.has(tipo) ? temasElegidos(abierto.registro) : []),
+        ...[abierto, ...avances].flatMap(({ temas }) => temas),
+      ]),
+    ],
     fecha: fechaDe(tipo, abierto),
     palabras: [abierto, ...avances].map(({ palabras }) => palabras).join(''),
     destino,
@@ -260,6 +272,13 @@ export async function prepararIndice(
     avancesDe.set(peticion, [...(avancesDe.get(peticion) ?? []), avance]);
   }
 
+  const { correcciones } = await leerFichas({
+    almacen: dependencias.almacen,
+    usuarioId: dependencias.usuarioId,
+    claveBiblioteca: () => dependencias.claveDeDominio('bibliotecaVida'),
+  });
+  const aMano = new Map(correcciones.map(({ origenId, temas }) => [origenId, temas]));
+
   const documentos = TIPOS.flatMap((tipo) => {
     const grupo = GRUPO_POR_TIPO[tipo];
     if (grupo === null) return [];
@@ -270,6 +289,7 @@ export async function prepararIndice(
           tipo,
           abierto,
           tipo === 'prayers' ? (avancesDe.get(abierto.registro.id) ?? []) : [],
+          aMano.get(abierto.registro.id),
         ) ?? [],
     );
   });

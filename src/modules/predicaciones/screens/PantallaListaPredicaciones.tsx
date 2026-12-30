@@ -1,29 +1,38 @@
-// Lo que viene, las ideas sin fecha y lo que ya se dio. Pantalla pura.
+// Lo que se prepara: arriba, con lo que se está; debajo, lo que viene, las ideas, las series
+// y lo que ya se dio. Pantalla pura.
 //
-// De lo que viene se dice cuándo es y qué falta, y nada más: ni cuenta atrás ni colores de
-// alarma (invariante 12).
+// Se dice cuándo es y por dónde se va, y nada más: ni lo que queda ni colores de alarma
+// (invariante 12).
 import { useTranslation } from 'react-i18next';
 
+import { diasEntre } from '@modules/agenda/models/repeticion';
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import type { Sitio } from '@shared/components/sitio';
+import { TarjetaConPaisaje } from '@shared/components/TarjetaConPaisaje';
 import { diaDe } from '@shared/i18n/fechas';
 
+import { ASPECTO_DEL_BLOQUE } from '../components/aspectoDelBloque';
 import { useCuando } from '../components/cuando';
 import { FilaDePredicacion } from '../components/FilaDePredicacion';
 import type { Predicacion } from '../models/predicacion';
-import { repartir } from '../use-cases/gestionPredicaciones';
+import { cuandoSeDio, repartir } from '../use-cases/gestionPredicaciones';
+import { conLaQueSeEsta, paradaEnLaQueVa } from '../use-cases/paradas';
+import { seriesDe } from '../use-cases/series';
 
 /** De los que pueden tener muchas se enseñan unas cuantas, y más si se piden. */
 export type GrupoLargo = 'sinFecha' | 'yaDadas';
 export type CuantasSeVen = Readonly<Record<GrupoLargo, number>>;
 export const AL_EMPEZAR: CuantasSeVen = { sinFecha: 5, yaDadas: 5 };
 export const DE_UNA_VEZ = 20;
+/** Más lejos, contar los días no ayuda: ya se ve la fecha. */
+const SE_CUENTAN = 30;
 
 export interface PropsPantallaListaPredicaciones {
   readonly predicaciones: readonly Predicacion[];
@@ -36,6 +45,8 @@ export interface PropsPantallaListaPredicaciones {
   readonly sitio?: Sitio;
   readonly alCrear: () => void;
   readonly alAbrir: (id: string) => void;
+  readonly alAbrirSerie: (nombre: string) => void;
+  readonly alVerIlustraciones: () => void;
   /** Lleva a la búsqueda. */
   readonly alBuscar?: (() => void) | undefined;
 }
@@ -49,15 +60,26 @@ export function PantallaListaPredicaciones({
   sitio,
   alCrear,
   alAbrir,
+  alAbrirSerie,
+  alVerIlustraciones,
   alBuscar,
 }: PropsPantallaListaPredicaciones) {
   const { t } = useTranslation();
-  const cuando = useCuando(diaDe(ahora.toISOString()));
+  const hoy = diaDe(ahora.toISOString());
+  const cuando = useCuando(hoy);
   const grupos = repartir(predicaciones, ahora);
+  const series = seriesDe(predicaciones);
   const vacia = predicaciones.length === 0;
+  const laDeAhora = conLaQueSeEsta(grupos);
+
+  const enCuantos = ({ fecha }: Predicacion): string => {
+    const faltan = fecha === null ? 0 : diasEntre(hoy, fecha);
+    return faltan > 1 && faltan <= SE_CUENTAN ? t('predicaciones.dentroDe', { count: faltan }) : '';
+  };
 
   const seccion = (cual: 'vienen' | GrupoLargo) => {
-    const suyas = grupos[cual];
+    // La de arriba ya se ve: dos veces la misma parecen dos.
+    const suyas = grupos[cual].filter((una) => una !== laDeAhora);
     if (suyas.length === 0) return null;
     const cuantas = cual === 'vienen' ? suyas.length : seVen[cual];
     const titulo = t(`predicaciones.grupos.${cual}`);
@@ -68,8 +90,7 @@ export function PantallaListaPredicaciones({
             <FilaDePredicacion
               key={una.id}
               predicacion={una}
-              cuando={cuando(una)}
-              yaDada={cual === 'yaDadas'}
+              cuando={cuando(cuandoSeDio(una, ahora) ?? una)}
               alAbrir={() => alAbrir(una.id)}
             />
           ))}
@@ -90,22 +111,11 @@ export function PantallaListaPredicaciones({
   return (
     <PantallaBase
       titulo={t('predicaciones.titulo')}
-      // Sin ninguna no hay nada que buscar, y preparar la primera está en medio.
+      // Preparar otra está en el «+» de la barra. Sin ninguna no hay nada que buscar.
       botones={
-        vacia
+        vacia || alBuscar === undefined
           ? []
-          : [
-              ...(alBuscar === undefined
-                ? []
-                : [
-                    {
-                      icono: 'buscar' as const,
-                      etiqueta: t('predicaciones.buscar'),
-                      alPulsar: alBuscar,
-                    },
-                  ]),
-              { icono: 'anadir', etiqueta: t('predicaciones.nueva'), alPulsar: alCrear },
-            ]
+          : [{ icono: 'buscar', etiqueta: t('predicaciones.buscar'), alPulsar: alBuscar }]
       }
     >
       <Desplazable separacion="lg" sitio={sitio}>
@@ -122,9 +132,49 @@ export function PantallaListaPredicaciones({
             <Boton icono="anadir" etiqueta={t('predicaciones.nueva')} onPress={alCrear} />
           </EstadoVacio>
         ) : null}
+        {laDeAhora === null ? null : (
+          <TarjetaConPaisaje
+            accion={t('predicaciones.lista.seguir')}
+            titulo={laDeAhora.titulo}
+            detalle={[
+              cuando(laDeAhora) ?? t('predicaciones.lista.sinFecha'),
+              enCuantos(laDeAhora),
+              t('predicaciones.lista.vasPor', {
+                parada: t(`predicaciones.paradas.${paradaEnLaQueVa(laDeAhora)}.nombre`),
+              }),
+            ]
+              .filter((parte) => parte !== '')
+              .join('\n')}
+            alPulsar={() => alAbrir(laDeAhora.id)}
+          />
+        )}
         {seccion('vienen')}
         {seccion('sinFecha')}
+        {series.length === 0 ? null : (
+          <Seccion titulo={t('predicaciones.serie.todas')}>
+            <GrupoFilas>
+              {series.map(({ nombre, suyas }) => (
+                <Fila
+                  key={nombre}
+                  icono="organizar"
+                  tinte="azul"
+                  titulo={nombre}
+                  detalle={t('predicaciones.serie.cuantas', { count: suyas.length })}
+                  alPulsar={() => alAbrirSerie(nombre)}
+                />
+              ))}
+            </GrupoFilas>
+          </Seccion>
+        )}
         {seccion('yaDadas')}
+        <GrupoFilas>
+          <Fila
+            {...ASPECTO_DEL_BLOQUE.ilustracion}
+            titulo={t('predicaciones.ilustraciones.titulo')}
+            detalle={t('predicaciones.ilustraciones.descripcion')}
+            alPulsar={alVerIlustraciones}
+          />
+        </GrupoFilas>
       </Desplazable>
     </PantallaBase>
   );

@@ -11,7 +11,11 @@
     "guardando": "Guardando…",
     "cerrar": "Cerrar",
     "opcional": "(opcional)",
-    "masOpciones": "Más opciones"
+    "masOpciones": "Más opciones",
+    "contador": {
+      "menos": "Uno menos: {{titulo}}",
+      "mas": "Uno más: {{titulo}}"
+    }
   },
   "salida": {
     "titulo": "¿Salir sin guardar?",
@@ -95,6 +99,27 @@
     "enMinutos_other": "En {{count}} minutos",
     "aLas": "A las {{hora}}",
     "tuAgenda": "Tu agenda de hoy",
+    "yMas_one": "Y {{count}} cosa más",
+    "yMas_other": "Y {{count}} cosas más",
+    "esperanRespuesta_one": "{{count}} persona espera tu respuesta en la iglesia",
+    "esperanRespuesta_other": "{{count}} personas esperan tu respuesta en la iglesia",
+    "semana": {
+      "verProgreso": "Abre tu progreso",
+      "que": {
+        "habitos_one": "hábito marcado",
+        "habitos_other": "hábitos marcados",
+        "lectura_one": "día de lectura",
+        "lectura_other": "días de lectura",
+        "personas_one": "encuentro",
+        "personas_other": "encuentros",
+        "tareas_one": "tarea",
+        "tareas_other": "tareas",
+        "respondidas_one": "respondida",
+        "respondidas_other": "respondidas",
+        "diario_one": "en tu diario",
+        "diario_other": "en tu diario"
+      }
+    },
     "habitosDeHoy": "Tus hábitos de hoy",
     "verTodos": "Ver todos",
     "sinHabitos": {
@@ -120,8 +145,10 @@
     "ejemplo": "Una palabra o Juan 3:16",
     "borrar": "Borrar lo escrito",
     "queSeBusca": "Busca en tu agenda, tus personas, tus predicaciones, tu diario, tus oraciones, tus hábitos, tus metas, tu memorial, tus notas, tus sermones y tus planes. También puedes ir a un pasaje de la Biblia.",
+    "queSeBuscaEnLaBiblia": "Escribe un pasaje, como «Juan 3:16», el nombre de un libro o una palabra. También salen tus notas de la Biblia.",
     "privacidad": "Se busca dentro de este teléfono. Lo que guardas en el Arca no sale aquí.",
     "pasajes": "Ir al pasaje",
+    "libros": "Ir al libro",
     "preparando": "Abriendo lo que has escrito…",
     "encontrado_one": "{{count}} resultado en lo tuyo",
     "encontrado_other": "{{count}} resultados en lo tuyo",
@@ -419,7 +446,7 @@
     "campoCuerpo": "¿Qué quieres recordar?",
     "campoFecha": "Día",
     "campoTipo": "Tipo de entrada",
-    "sinEntradas": "Todavía no has escrito nada. Cuando quieras, aquí te espera.",
+    "sinEntradas": "Aquí irá quedando lo que escribas. Empieza cuando quieras.",
     "cargando": "Abriendo tu diario…",
     "ilegibles_one": "Hay 1 entrada que este dispositivo no puede abrir.",
     "ilegibles_other": "Hay {{count}} entradas que este dispositivo no puede abrir.",
@@ -503,7 +530,7 @@
       "personaLarga": "Uno de los nombres es demasiado largo. Puedes ponerlo en los detalles."
     },
     "campoAvance": "¿Qué ha pasado?",
-    "sinAvances": "Todavía no has anotado nada sobre esta oración.",
+    "sinAvances": "Aquí puedes ir anotando cómo va.",
     "avanceSinPeticion": "La petición en la que ibas a anotar esto ya no está disponible. Lo que escribiste sigue aquí, por si quieres copiarlo.",
     "buscar": "Buscar",
     "cuales": {
@@ -570,7 +597,7 @@
       "titulo": "Cómo fue",
       "hoy": "¿Cómo fue hoy?",
       "elDia": "¿Cómo fue el {{fecha}}?",
-      "campo": "Lo que quieras recordar de ese día",
+      "campo": "Lo que quieras recordar",
       "antes": "Ver lo de antes",
       "privacidad": "Se cifra en este teléfono. Solo tú puedes leerlo."
     },
@@ -627,6 +654,9 @@
       "enTotal_one": "{{count}} día en total, el {{fecha}}",
       "enTotal_other": "{{count}} días en total, desde el {{fecha}}"
     },
+    "cada": "Cada {{dias}}",
+    "cadaMes": "El día {{dia}} de cada mes",
+    "cadaConHora": "{{cuando}}, {{hora}}",
     "hechoHoyDe": "{{titulo}}: hecho hoy",
     "hoy": "Hoy",
     "verAgenda": "Ver en la agenda",
@@ -634,6 +664,38 @@
     "enSieteDias_other": "{{count}} veces en los últimos siete días"
   },
   "metas": {
+    "titulo": "Tus metas",
+    "verTodas": "Ver todas",
+    "verLas": "Ver las {{cuantas}}",
+    "otra": "Otra meta",
+    "hoySi": "Hoy sí: {{nombre}}",
+    "breve": {
+      "lleva": "{{hecho}} de {{cuanto}}",
+      "yaEsta": "Ya está",
+      "sinPasos": "Por preparar",
+      "sinEmpezar": {
+        "semana_one": "{{count}} por semana",
+        "semana_other": "{{count}} por semana",
+        "mes_one": "{{count}} al mes",
+        "mes_other": "{{count}} al mes",
+        "total_one": "{{count}} vez",
+        "total_other": "{{count}} veces",
+        "lecturas_one": "{{count}} lectura",
+        "lecturas_other": "{{count}} lecturas",
+        "pasos_one": "{{count}} paso",
+        "pasos_other": "{{count}} pasos"
+      }
+    },
+    "invita": {
+      "titulo": "¿Qué te gustaría cuidar?",
+      "detalle": "Elige algo pequeño. Aquí verás cómo va, y solo lo ves tú.",
+      "elegir": "Meta: {{nombre}}",
+      "otra": "Otra cosa"
+    },
+    "ponerUna": {
+      "titulo": "Ponerte una meta",
+      "detalle": "Algo que quieras cuidar, a tu paso"
+    },
     "clases": {
       "leer": "Leer la Biblia",
       "habito": "Un hábito tuyo",
@@ -693,20 +755,6 @@
     },
     "yaEsta": "Ya está: {{lleva}}",
     "sinEmpezar": {
-      "dias": {
-        "semana_one": "Un día por semana, cuando quieras empezar",
-        "semana_other": "{{cuantos}} días por semana, cuando quieras empezar",
-        "mes_one": "Un día al mes, cuando quieras empezar",
-        "mes_other": "{{cuantos}} días al mes, cuando quieras empezar"
-      },
-      "veces": {
-        "semana_one": "Una vez por semana, cuando quieras empezar",
-        "semana_other": "{{cuantos}} veces por semana, cuando quieras empezar",
-        "mes_one": "Una vez al mes, cuando quieras empezar",
-        "mes_other": "{{cuantos}} veces al mes, cuando quieras empezar",
-        "total_one": "Una vez, cuando quieras",
-        "total_other": "{{cuantos}} veces, cuando quieras empezar"
-      },
       "lecturas_one": "Una lectura, cuando quieras",
       "lecturas_other": "{{cuantos}} lecturas, cuando quieras empezar",
       "pasos_one": "Un paso, cuando quieras",
@@ -740,7 +788,129 @@
       "diaPasado": "Ese día ya pasó. Elige otro, o déjala sin día.",
       "porqueLargo": "Es demasiado largo. Con unas palabras basta.",
       "yaHayCinco": "Ya tienes cinco metas en marcha. Si dejas una por ahora, podrás poner otra."
-    }
+    },
+    "lista": {
+      "descripcion": "Solo las ves tú",
+      "cargando": "Abriendo tus metas…",
+      "queEs": "Elige algo pequeño y cuánto quieres hacerlo. Se cuenta con lo que ya haces en la aplicación, mirando siempre los últimos días, y puedes seguir cuando quieras.",
+      "ningunaEnMarcha": "Ahora no tienes ninguna en marcha. Cuando quieras, elige una.",
+      "hoySi": "Hoy sí",
+      "unaMas": "Apuntar una vez: {{nombre}}",
+      "yaHayCinco": "Con cinco en marcha hay de sobra. Si dejas una por ahora, podrás poner otra.",
+      "enPausa": "En pausa",
+      "cumplidas": "Cumplidas",
+      "verCumplidas": "Ver todas las cumplidas",
+      "yaNoEsta": "Esa meta ya no está entre las tuyas. Si la eliminaste, puede seguir en la papelera.",
+      "ilegibles_one": "Hay {{count}} meta que no se puede abrir en este teléfono.",
+      "ilegibles_other": "Hay {{count}} metas que no se pueden abrir en este teléfono."
+    },
+    "comoSeCuenta": {
+      "leer": "Se cuenta sola: los días en que marcas una lectura.",
+      "habito": "Se cuenta sola: los días en que lo marcas.",
+      "personas": "Cuentan tus citas con alguien y los encuentros que apuntes.",
+      "diario": "Se cuenta sola: los días en que escribes.",
+      "plan": "Se cuenta sola: cada lectura que marcas del plan.",
+      "predicacion": "Se cuenta sola: cada paso que marcas al prepararla.",
+      "propia": "Lo que tú quieras, con su nombre. La marcas tú."
+    },
+    "ideas": {
+      "titulo": "Por si te sirve",
+      "orar": "Orar un rato",
+      "caminar": "Salir a caminar",
+      "familia": "Llamar a mi familia",
+      "descansar": "Descansar de verdad",
+      "servir": "Ayudar a alguien",
+      "libros": "Leer un libro"
+    },
+    "escribir": {
+      "nueva": "Nueva meta",
+      "cambiar": "Cambiar la meta",
+      "guardar": "Guardar",
+      "privada": "Solo la ves tú. Va cifrada, y no sale en ningún aviso.",
+      "otraClase": "Elegir otra cosa",
+      "algoTuyo": "Algo tuyo",
+      "queEs": "¿Qué es?",
+      "cuantosDias": "¿Cuántos días?",
+      "cuantasVeces": "¿Cuántas veces?",
+      "cadaCuanto": "¿Cada cuánto?",
+      "ventanas": {
+        "semana": "Por semana",
+        "mes": "Al mes",
+        "total": "En total"
+      },
+      "comoVa": {
+        "semana": "Se miran los últimos siete días, contando hoy. No empieza de nuevo cada lunes.",
+        "mes": "Se miran los últimos treinta días, contando hoy. No empieza de nuevo cada mes.",
+        "total": "Se suma cada vez que lo apuntas, sin contar el tiempo que tardes."
+      },
+      "paraQueDia": "¿Para qué día?",
+      "porque": "¿Por qué la quieres?",
+      "porqueAyuda": "Lo leerás al abrirla. En Inicio no sale.",
+      "lecturas_one": "{{count}} lectura",
+      "lecturas_other": "{{count}} lecturas",
+      "cual": {
+        "habito": "¿Qué hábito?",
+        "plan": "¿Qué plan?",
+        "predicacion": "¿Qué predicación?"
+      },
+      "ninguno": {
+        "habito": "Aquí saldrán tus hábitos. Empieza uno, y al volver podrás elegirlo.",
+        "plan": "Aquí saldrán los planes que estés siguiendo. Empieza uno, y al volver podrás elegirlo.",
+        "predicacion": "Aquí saldrán las que estés preparando. Apunta una, y al volver podrás elegirla."
+      },
+      "empezar": {
+        "habito": "Empezar un hábito",
+        "plan": "Ver los planes",
+        "predicacion": "Preparar una"
+      },
+      "cuantosPorSemana": "¿Cuántos días por semana?"
+    },
+    "una": {
+      "hoy": "Hoy",
+      "hoyYaEsta": "Hoy ya está",
+      "tocarLoQuita": "Tócalo para quitarlo",
+      "otroEncuentro": "Apuntar un encuentro",
+      "unaMas": "Apuntar una vez",
+      "sieteDias": "Estos siete días",
+      "treintaDias": "Estos treinta días",
+      "tocaUnDia": "Toca un día para ponerlo o quitarlo.",
+      "sinDias": "Aquí se verán los días en que lo hagas",
+      "diasLeidos_one": "{{count}} día: {{lista}}",
+      "diasLeidos_other": "{{count}} días: {{lista}}",
+      "apuntado": "Lo que has apuntado",
+      "verApuntado": "Ver todo",
+      "otroDia": "Apuntar otro día",
+      "quitar": "Quitar: {{dia}}",
+      "porque": "Por qué la quieres",
+      "cambiar": "Cambiarla",
+      "dejar": "Dejarla por ahora",
+      "retomar": "Retomarla",
+      "cumplir": "Darla por cumplida",
+      "eliminar": "Eliminarla",
+      "eliminarPregunta": "¿Eliminar esta meta?",
+      "eliminarDetalle": "Estará treinta días en la papelera, con lo que lleva, por si la quieres de vuelta.",
+      "enPausa": "La has dejado por ahora. Sigue aquí, con lo que llevas, para cuando quieras.",
+      "alMemorial": "Si ha significado algo para ti, puedes guardarla con tus recuerdos.",
+      "yaEnElMemorial": "Ya está guardada con tus recuerdos.",
+      "guardarRecuerdo": "Guardarla en tu Memorial",
+      "verRecuerdo": "Ver el recuerdo",
+      "elegirOtro": {
+        "habito": "Elegir otro hábito",
+        "plan": "Elegir otro plan",
+        "predicacion": "Elegir otra predicación"
+      },
+      "hacerlo": {
+        "leer": "Abrir la Biblia",
+        "habito": "Ver el hábito",
+        "personas": "Poner una cita",
+        "diario": "Escribir en el diario",
+        "plan": "Ir a tus planes",
+        "predicacion": "Seguir preparándola"
+      }
+    },
+    "enElProgreso": "Lo que quieres cuidar, y cómo va",
+    "cuandoQuieras": "Cuando quieras empezar",
+    "cuandoQuierasSeguir": "Cuando quieras seguir"
   },
   "variosAvisos": {
     "titulo": "Tus recordatorios",
@@ -800,7 +970,7 @@
       "apagados_sermon": "Tienes apagados los avisos de sermones. Enciéndelos para que este suene.",
       "denegado": "Este teléfono no permite avisos de Agenda de Líder. Puedes permitirlos en sus ajustes.",
       "pasado": "El momento de ese aviso ya ha pasado, así que no sonará. Puedes elegir otro.",
-      "silencio": "Ese aviso no sonará: tu horario de silencio va de {{desde}} a {{hasta}}. Puedes elegir otra hora o cambiar ese horario."
+      "silencio": "Ese aviso no sonará: tus horas sin avisos van de {{desde}} a {{hasta}}. Puedes elegir otra hora o cambiarlas."
     },
     "maximo": {
       "ninguno": "Has elegido que no te llegue ninguno de estos avisos.",
@@ -842,6 +1012,14 @@
   },
   "biblia": {
     "titulo": "Biblia",
+    "pasaje": {
+      "abriendo": "Abriendo el pasaje…",
+      "sinConexion": "Este pasaje no está en el teléfono y ahora no hay conexión.",
+      "noLoTrae": "La traducción en la que lees no trae este pasaje.",
+      "sinBiblia": "Todavía no hay una Biblia que abrir aquí. Puedes elegirla en «Biblia».",
+      "entero_one": "Leer el versículo",
+      "entero_other": "Leer los {{count}} versículos"
+    },
     "enlazar": {
       "titulo": "Pasajes",
       "campo": "Añadir un pasaje",
@@ -860,6 +1038,7 @@
     "sinCapitulo": "Esta traducción no tiene este capítulo. Puedes elegir otra en «Aa».",
     "noContesta": "Esta traducción no está disponible ahora mismo. Inténtalo más tarde o elige otra.",
     "librosSinConexion": "Para ver los libros hace falta conexión, y ahora no hay.",
+    "soloLoDeAqui": "Ahora no hay conexión. Se abre lo que ya está en este teléfono.",
     "enVezDe": {
       "enLaPortada": "Ahora no se puede leer en «{{pedida}}». Sigue siendo la tuya.",
       "yaNoSePublica": "«{{pedida}}» ya no está disponible. Ahora lees en «{{nombre}}», y puedes elegir otra.",
@@ -874,6 +1053,18 @@
     "nuevoTestamento": "Nuevo Testamento",
     "antiguo": "Antiguo",
     "nuevo": "Nuevo",
+    "elegirLibro": "Elige un libro",
+    "cuantosLibros_one": "{{count}} libro",
+    "cuantosLibros_other": "{{count}} libros",
+    "vasPor": "{{libro}}, vas por el capítulo {{numero}}",
+    "empezar": {
+      "titulo": "Empieza por aquí",
+      "porque": {
+        "elMasCorto": "Es el Evangelio más corto",
+        "laVidaDeJesus": "Cuenta la vida de Jesús",
+        "elPrimero": "El primer libro de esta traducción"
+      }
+    },
     "misNotas": "Tus notas",
     "compartir": {
       "copiar": "Copiar",
@@ -888,6 +1079,8 @@
       "ninguna": "Cuando leas un capítulo, aparecerá aquí.",
       "hoy": "Hoy",
       "ayer": "Ayer",
+      "verTodas": "Ver todas",
+      "verTodasLeido": "Ver todas las últimas lecturas",
       "borrar": "Borrar las últimas lecturas",
       "preguntaBorrar": "¿Borrar las últimas lecturas? Tus notas, tus favoritos y lo que has subrayado se quedan.",
       "borrarSi": "Sí, borrarlas",
@@ -939,7 +1132,7 @@
       "noPermitida": "Esta traducción solo se puede leer con conexión.",
       "retirada": "Quien publica «{{nombre}}» ya no permite tenerla descargada, y la hemos quitado de este teléfono. Tus notas y lo que has subrayado siguen aquí.",
       "entendido": "Entendido",
-      "soloLasDescargadas": "Sin conexión solo aparecen las que tienes en este teléfono.",
+      "soloLasDescargadas": "Ahora no hay conexión: se abren las que tienes en este teléfono, y puede haber más.",
       "quitarSi": "Sí, quitarla"
     },
     "marcas": {
@@ -961,7 +1154,6 @@
       "letraDeLaRaya": "S"
     },
     "delDia": {
-      "titulo": "Versículo del día",
       "cita": "{{cita}} · {{traduccion}}",
       "leido": "Versículo del día. {{texto}} {{cita}}."
     },
@@ -1053,9 +1245,14 @@
     "capitulos": {
       "cuantos_one": "{{count}} capítulo.",
       "cuantos_other": "{{count}} capítulos.",
-      "leyenda": "Con una marca, los que ya leíste.",
+      "leyenda": "En azul, los que ya leíste.",
+      "elige": "Elige un capítulo",
+      "corto": "Cap. {{numero}}",
+      "deCuantos_one": "Un solo capítulo",
+      "deCuantos_other": "Capítulo {{numero}} de {{count}}",
       "uno": "Capítulo {{numero}}",
       "leido": "Capítulo {{numero}}, leído",
+      "actual": "Capítulo {{numero}}, vas por aquí",
       "van": "{{leidos}} de {{total}}",
       "llevas": "{{leidos}} de {{total}} capítulos leídos"
     },
@@ -1064,6 +1261,11 @@
       "marcar": "Marcar como leído",
       "leido": "Leído",
       "quitarLeido": "Leído. Tócalo para quitar la marca",
+      "otraVez": "Leído otra vez hoy",
+      "marcarOtraVez": "Marcar que lo has leído otra vez hoy",
+      "quitarCual": "¿Qué quieres quitar?",
+      "quitarHoy": "Solo lo de hoy",
+      "quitarTodo": "Todas las veces que lo leíste",
       "verCapitulos": "Elegir otro capítulo"
     },
     "letra": {
@@ -1115,11 +1317,11 @@
       "titulo": "Traducciones",
       "una": "Traducción",
       "cambiar": "{{nombre}}. Cambiar de traducción",
+      "laQueLees": "La que lees",
       "enElTelefono": "En tu teléfono",
       "paraDescargar": "Para descargar",
       "conConexion": "Solo con conexión",
-      "enUso": "En uso, funciona sin conexión",
-      "enUsoConConexion": "En uso, necesita conexión",
+      "necesitaConexion": "Necesita conexión",
       "sinConexion": "Funciona sin conexión",
       "seConserva": "Al cambiar de traducción se conservan tus favoritos, subrayados y notas.",
       "sobre": "Sobre {{nombre}}",
@@ -1137,9 +1339,11 @@
     "ilegibles_one": "Hay 1 texto que este dispositivo no puede abrir.",
     "ilegibles_other": "Hay {{count}} textos que este dispositivo no puede abrir.",
     "buscar": "Buscar en lo que has escrito",
+    "escribir": "Escribir en el diario",
     "origenes": {
       "diario": "Diario",
       "oracion": "Oración",
+      "oracionRespondida": "Oración respondida",
       "memorial": "Memorial",
       "notaSermon": "Nota de un sermón",
       "notaBiblica": "Nota de la Biblia",
@@ -1164,14 +1368,25 @@
       "respuestas": "Respuestas",
       "pasajes": "Pasajes"
     },
-    "deHoy": {
-      "titulo": "Un día como hoy",
-      "hace_one": "Hace {{count}} año",
-      "hace_other": "Hace {{count}} años"
+    "reencuentro": {
+      "deHoy": "Un día como hoy",
+      "paraVolver": "Para volver a leer",
+      "semanas_one": "Hace {{count}} semana",
+      "semanas_other": "Hace {{count}} semanas",
+      "meses_one": "Hace {{count}} mes",
+      "meses_other": "Hace {{count}} meses",
+      "anos_one": "Hace {{count}} año",
+      "anos_other": "Hace {{count}} años"
+    },
+    "tema": {
+      "desde": "{{cuantos}}, desde el {{dia}}",
+      "pasajes": "Los pasajes que lo acompañan",
+      "loUltimo": "Lo último",
+      "elPrincipio": "Desde el principio"
     },
     "textos_one": "{{count}} texto",
     "textos_other": "{{count}} textos",
-    "todo": "Todo",
+    "loUltimo": "Lo último",
     "verTodo": "Ver todo",
     "verMasTemas": "Ver más temas",
     "verMenosTemas": "Ver menos temas",
@@ -1183,7 +1398,7 @@
       "poner": "Poner un tema",
       "ayuda": "Lo que elijas se queda, aunque después cambies el texto.",
       "guardar": "Guardar los temas",
-      "volver": "Que se ponga solo otra vez",
+      "volver": "Que los ponga la app",
       "sinGuardar": "No se han podido cambiar los temas. Inténtalo de nuevo."
     },
     "fechas": {
@@ -1417,7 +1632,7 @@
         "titulo": "Qué avisos quieres",
         "agenda": {
           "nombre": "Agenda",
-          "deQue": "Citas, tareas, cumpleaños y predicaciones"
+          "deQue": "Citas, tareas, cumpleaños, predicaciones y eventos de tu iglesia"
         },
         "habito": {
           "nombre": "Hábitos",
@@ -1850,12 +2065,18 @@
     "vacio": "Aquí irás viendo lo que hagas.",
     "vacioEnEstosDias": "De estos días no hay nada apuntado, y no pasa nada.",
     "hecho": {
-      "habitos_one": "{{count}} hábito cumplido",
-      "habitos_other": "{{count}} hábitos cumplidos",
+      "habitos_one": "{{count}} hábito marcado",
+      "habitos_other": "{{count}} hábitos marcados",
       "lecturas_one": "{{count}} lectura de tus planes",
       "lecturas_other": "{{count}} lecturas de tus planes",
+      "capitulos_one": "{{count}} capítulo de la Biblia",
+      "capitulos_other": "{{count}} capítulos de la Biblia",
       "planes_one": "{{count}} plan terminado",
       "planes_other": "{{count}} planes terminados",
+      "encuentros_one": "{{count}} encuentro con alguien",
+      "encuentros_other": "{{count}} encuentros con alguien",
+      "tareas_one": "{{count}} tarea hecha",
+      "tareas_other": "{{count}} tareas hechas",
       "oraciones_one": "{{count}} oración respondida",
       "oraciones_other": "{{count}} oraciones respondidas",
       "memoriales_one": "{{count}} recuerdo en tu Memorial",
@@ -1865,7 +2086,9 @@
       "sermones_one": "{{count}} nota de un sermón",
       "sermones_other": "{{count}} notas de sermones",
       "propositos_one": "{{count}} propósito cumplido",
-      "propositos_other": "{{count}} propósitos cumplidos"
+      "propositos_other": "{{count}} propósitos cumplidos",
+      "metas_one": "{{count}} vez en tus metas",
+      "metas_other": "{{count}} veces en tus metas"
     },
     "dias_one": "{{count}} día",
     "dias_other": "{{count}} días",
@@ -1883,12 +2106,18 @@
     "sinNada": "Lo que vayas haciendo",
     "breve": {
       "mas": "más",
-      "habitos_one": "{{count}} hábito",
-      "habitos_other": "{{count}} hábitos",
+      "habitos_one": "{{count}} hábito marcado",
+      "habitos_other": "{{count}} hábitos marcados",
       "lecturas_one": "{{count}} lectura",
       "lecturas_other": "{{count}} lecturas",
+      "capitulos_one": "{{count}} capítulo",
+      "capitulos_other": "{{count}} capítulos",
       "planes_one": "{{count}} plan terminado",
       "planes_other": "{{count}} planes terminados",
+      "encuentros_one": "{{count}} encuentro",
+      "encuentros_other": "{{count}} encuentros",
+      "tareas_one": "{{count}} tarea",
+      "tareas_other": "{{count}} tareas",
       "oraciones_one": "{{count}} oración respondida",
       "oraciones_other": "{{count}} oraciones respondidas",
       "memoriales_one": "{{count}} recuerdo",
@@ -1898,11 +2127,13 @@
       "sermones_one": "{{count}} nota",
       "sermones_other": "{{count}} notas",
       "propositos_one": "{{count}} propósito",
-      "propositos_other": "{{count}} propósitos"
+      "propositos_other": "{{count}} propósitos",
+      "metas_one": "{{count}} vez en tus metas",
+      "metas_other": "{{count}} veces en tus metas"
     },
     "semana": {
-      "habitos_one": "{{count}} hábito",
-      "habitos_other": "{{count}} hábitos",
+      "habitos_one": "{{count}} hábito marcado",
+      "habitos_other": "{{count}} hábitos marcados",
       "lectura_one": "{{count}} día de lectura",
       "lectura_other": "{{count}} días de lectura",
       "personas_one": "{{count}} encuentro",
@@ -1913,9 +2144,11 @@
       "respondidas_other": "{{count}} respondidas",
       "diario_one": "{{count}} en tu diario",
       "diario_other": "{{count}} en tu diario",
-      "entera": "Tu semana: {{cosas}}",
-      "conAlgo_one": "{{count}} día con algo tuyo",
-      "conAlgo_other": "{{count}} días con algo tuyo"
+      "cifra": "{{cuanto}} en los últimos siete días",
+      "resumen_one": "Tu semana: {{count}} día con algo tuyo",
+      "resumen_other": "Tu semana: {{count}} días con algo tuyo",
+      "leida_one": "Tu semana: {{count}} día con algo tuyo, {{lista}}",
+      "leida_other": "Tu semana: {{count}} días con algo tuyo, {{lista}}"
     }
   },
   "iglesia": {
@@ -1952,20 +2185,23 @@
       "salirQuePasa": "Se retirará lo que hayas compartido con el grupo. Puedes volver a pedir entrar cuando quieras.",
       "salirSi": "Sí, salir del grupo",
       "ninguno": "Cuando tu iglesia abra grupos, aparecerán aquí.",
-      "dentro": "Estás dentro"
+      "dentro": "Estás dentro",
+      "opciones": "Opciones de {{nombre}}",
+      "loLleva": "Lo lleva {{nombre}}"
     },
     "eventos": {
       "aviso": {
         "titulo": "Avísame",
         "dia": "Un día antes",
         "hora": "Una hora antes",
+        "privacidad": "En el aviso no saldrá de qué evento es.",
         "porPedir": "Al elegir uno, el teléfono te pedirá permiso para avisarte. Solo lo usamos para los recordatorios que pongas tú."
       },
       "sinEventos": "Cuando tu iglesia anuncie algo, aparecerá aquí.",
       "anular": "Ya no puedo ir",
       "ir": "Voy a ir",
       "vas": "Vas a ir",
-      "quienLoVe": "Quien dirige tu iglesia ve a qué eventos te apuntas.",
+      "quienLoVe": "Quien dirige tu iglesia ve a qué eventos te apuntas, y puede marcar si viniste.",
       "cancelado": "Se ha cancelado",
       "quitar": "Quitarlo",
       "lleno": "Completo",
@@ -1975,7 +2211,8 @@
       "aforo_one": "Para {{count}} persona",
       "aforo_other": "Para {{count}} personas",
       "masAdelante": "Cuando haya más eventos, aparecerán aquí.",
-      "enTuAgenda": "También los tienes en tu agenda"
+      "enTuAgenda": "También los tienes en tu agenda",
+      "abrir": "Abre el evento"
     },
     "mentorias": {
       "titulo": "Acompañamiento",
@@ -1992,7 +2229,7 @@
       "aviso": "Pide a alguien de tu iglesia que camine contigo. Solo verá lo que le compartas, una cosa a la vez."
     },
     "errores": {
-      "codigoInvalido": "Ese código no tiene la forma correcta.",
+      "codigoInvalido": "Ese código no se entiende. Escríbelo como te lo dieron: suele ser el nombre de la iglesia, con guiones.",
       "nombreVacio": "Escribe con qué nombre te verán.",
       "nombreLargo": "Ese nombre es demasiado largo.",
       "eventoLleno": "Ya no quedan plazas. Si alguien deja la suya, podrás apuntarte."
@@ -2005,8 +2242,115 @@
         "yaNo": "Esto ya terminó o se canceló, y se queda como está.",
         "yaAdministras": "Ya administras tres iglesias, que son las que caben. Si dejas una, podrás crear otra.",
         "demasiadasHoy": "Hoy ya has creado tres iglesias. Mañana podrás crear otra.",
+        "noCabeMas": "Ya hay mucho puesto, y no cabe más por hoy. Mañana podrás seguir, o quita algo que ya no haga falta.",
         "noVale": "Hay algo que no cabe o que no se entiende. Revísalo y prueba de nuevo.",
-        "noDisponible": "Esta parte todavía no está disponible. Prueba de nuevo más adelante."
+        "noDisponible": "Esta parte todavía no está disponible. Prueba de nuevo más adelante.",
+        "faltaNombre": "Escribe el nombre.",
+        "faltaTitulo": "Escribe un título.",
+        "faltaDia": "Elige qué día es.",
+        "faltaHora": "Escribe a qué hora empieza.",
+        "horaMal": "Esa hora no se entiende. Escríbela como «19:30».",
+        "correoMal": "Ese correo no parece completo.",
+        "webMal": "Ese enlace no parece completo. Tiene que empezar por https://",
+        "codigoMal": "El código lleva letras y números. Por ejemplo, olivo-24.",
+        "codigoCogido": "No hemos encontrado un código libre para ese nombre. Prueba a añadirle la ciudad."
+      },
+      "titulo": "Organizar",
+      "detalle": "Personas, grupos, eventos y lo que publica tu iglesia",
+      "detalleDeGrupo": "De tu grupo: quién entra, cuándo se reúne y sus eventos",
+      "nuncaSeVe": "Aquí solo está lo de la iglesia. Lo que cada persona escribe para sí no lo ve nadie, tampoco quien organiza.",
+      "loVenTodos": "Esto lo ve toda la iglesia.",
+      "esperan_one": "{{count}} persona espera respuesta",
+      "esperan_other": "{{count}} personas esperan respuesta",
+      "sinSolicitudes": {
+        "titulo": "Nadie espera respuesta",
+        "texto": "Cuando alguien escriba el código de la iglesia, su solicitud aparecerá aquí."
+      },
+      "yaNo": {
+        "titulo": "Ya no organizas esta iglesia",
+        "texto": "Sigues dentro, con todo lo tuyo. Si te hace falta algo, habla con quien la administra."
+      },
+      "partes": {
+        "solicitudes": {
+          "titulo": "Solicitudes",
+          "detalle": "Quien ha pedido entrar"
+        },
+        "personas": {
+          "titulo": "Personas",
+          "detalle": "Quién está y qué encargo tiene"
+        },
+        "grupos": {
+          "titulo": "Grupos",
+          "detalle": "Cuándo se reúnen y quién los lleva"
+        },
+        "eventos": {
+          "titulo": "Eventos",
+          "detalle": "Anunciarlos, y ver quién viene"
+        },
+        "sermones": {
+          "titulo": "Sermones",
+          "detalle": "Lo que se predica, para volver a ello"
+        },
+        "datos": {
+          "titulo": "Datos y código",
+          "detalle": "Nombre, dirección y cómo se entra"
+        }
+      },
+      "evento": {
+        "nuevo": "Nuevo evento",
+        "editar": "Cambiar el evento",
+        "titulo": "Qué es",
+        "tituloEjemplo": "Noche de alabanza",
+        "dia": "Qué día",
+        "lugar": "Lugar",
+        "descripcion": "Algo más que contar",
+        "paraQuien": "Para quién es",
+        "deTodos": "Toda la iglesia",
+        "cadaSemana": "Repetir cada semana",
+        "cuantasSemanas": "Cuántas semanas",
+        "semanas_one": "{{count}} semana",
+        "semanas_other": "{{count}} semanas",
+        "hastaEl": "Hasta el {{fecha}}",
+        "hayQueApuntarse": "Hay que apuntarse",
+        "hayQueApuntarseNota": "Sin esto, quien quiera puede decir que viene, pero no hace falta.",
+        "sinApuntarse": "No hace falta apuntarse",
+        "conPlazas": "Plazas limitadas",
+        "cuantasPlazas": "Cuántas plazas",
+        "personas_one": "{{count}} persona",
+        "personas_other": "{{count}} personas",
+        "plazas_one": "{{count}} plaza",
+        "plazas_other": "{{count}} plazas",
+        "cuando": "Cuándo",
+        "inscripcion": "Inscripción",
+        "apuntadas_one": "{{count}} persona apuntada",
+        "apuntadas_other": "{{count}} personas apuntadas",
+        "vinieron_one": "Vino {{count}} persona",
+        "vinieron_other": "Vinieron {{count}} personas",
+        "cancelar": "Cancelar el evento",
+        "cancelarQuePasa": "Quien se había apuntado lo verá cancelado en su agenda. No se puede volver atrás.",
+        "cancelarSi": "Sí, cancelarlo",
+        "canceladoTexto": "Quien se había apuntado lo ve cancelado en su agenda.",
+        "cuales": {
+          "nombre": "Qué eventos ver",
+          "porVenir": "Por venir",
+          "pasados": "Pasados"
+        },
+        "vacio": {
+          "titulo": "Pon el primer evento",
+          "texto": "Saldrá en la agenda de toda tu iglesia, y aquí verás quién viene."
+        },
+        "lista": {
+          "viene": "Quién viene",
+          "vino": "Quién ha venido",
+          "vinieron_one": "Ha venido {{count}} de {{apuntadas}}",
+          "vinieron_other": "Han venido {{count}} de {{apuntadas}}",
+          "nadie": "Quien diga que viene aparecerá aquí.",
+          "nadieSeApunto": "No se apuntó nadie.",
+          "si": "Vino",
+          "antes": "El día del evento podrás marcar aquí quién ha venido.",
+          "abierta": "Toca a quien haya venido. Puedes hacerlo hasta una semana después.",
+          "cerrada": "La lista ya está cerrada y se queda como está."
+        }
       }
     },
     "sinTraer": "Falta parte de tu iglesia",
@@ -2026,18 +2370,21 @@
         "acompanamiento": "Te pide que le acompañes"
       },
       "aceptar": "Aceptar",
-      "noAceptar": "No aceptar"
+      "noAceptar": "No aceptar",
+      "noAceptarQuePasa": "Su petición se cierra. Si más adelante quiere, podrá pedirlo otra vez.",
+      "noAceptarSi": "Cerrar su petición"
     },
     "sinIglesia": {
       "titulo": "Tu iglesia, si tú quieres",
-      "texto": "Únete con el código que te den, o sigue sin iglesia: nada de lo tuyo depende de esto."
+      "texto": "Entra con el código que te den o abre el espacio de la tuya. Y si prefieres seguir sin iglesia, nada de lo tuyo depende de esto."
     },
     "otra": {
-      "titulo": "Código de otra iglesia",
+      "titulo": "Otra iglesia",
       "puedes": "Puedes estar en más de una",
-      "texto": "Únete a otra con el código que te den. Sigues en la que ya estás."
+      "texto": "Sigues en la que ya estás. Puedes entrar en otra con su código, o abrir una nueva."
     },
     "ejemploCodigo": "Por ejemplo, olivo-24",
+    "yaDentro": "Ya estás dentro. Aquí tienes sus grupos, sus eventos y lo que compartan contigo.",
     "yaEstas": "Ya estás en esta iglesia, o esperando a que te respondan.",
     "soloLoQueCompartes": "Solo ve lo que tú decides",
     "comoTeVen": "Cómo te ven",
@@ -2059,6 +2406,155 @@
       "peticiones": "Peticiones",
       "grupos": "Grupos",
       "eventos": "Eventos"
+    },
+    "puertas": {
+      "codigo": {
+        "titulo": "Tengo un código",
+        "detalle": "Para entrar en una iglesia que ya está aquí",
+        "texto": "Te lo da alguien de tu iglesia. Al pedir entrar, quien la lleva te contesta."
+      },
+      "crear": {
+        "titulo": "Crear el espacio de mi iglesia",
+        "detalle": "Para invitar a tu gente y tener a la vista grupos, eventos y sermones"
+      }
+    },
+    "crear": {
+      "titulo": "Nueva iglesia",
+      "texto": "Con esto basta para empezar. Lo demás se puede poner después, o nunca.",
+      "nombre": "Nombre de la iglesia",
+      "nombreEjemplo": "Iglesia El Olivo",
+      "ciudad": "Ciudad",
+      "miNombreAyuda": "Así te verán las personas que entren.",
+      "nota": "Lo que pongas aquí lo verá quien entre en tu iglesia. Tu diario, tus oraciones y tu agenda siguen siendo solo tuyos.",
+      "creando": "Creando…",
+      "boton": "Crear"
+    },
+    "invitar": {
+      "codigo": "Código para entrar",
+      "copiar": "Copiar el código",
+      "copiado": "Copiado",
+      "compartir": "Compartir la invitación",
+      "mensaje": "Te invito al espacio de {{nombre}} en Agenda de Líder, una aplicación para el móvil. Instálala, entra en Iglesia, toca «Tengo un código» y escribe: {{codigo}}",
+      "yaEsta": "Ya está abierta",
+      "titulo": "Invita a tu iglesia",
+      "texto": "Comparte este código. Quien lo escriba pedirá entrar, y tú decides a quién aceptas.",
+      "despues": "Y cuando quieras",
+      "grupo": "Crear un grupo",
+      "grupoTexto": "Con sus días, su hora y quien lo lleva",
+      "evento": "Poner el primer evento",
+      "eventoTexto": "Saldrá en la agenda de quien esté dentro",
+      "ir": "Ir a mi iglesia"
+    },
+    "todaviaNo": {
+      "titulo": "Todavía no está disponible",
+      "texto": "Esta parte llegará pronto a tu iglesia. Lo demás funciona como siempre."
+    },
+    "evento": {
+      "titulo": "Evento",
+      "enTuAgenda": "También lo tienes en tu agenda.",
+      "deAntes": "No hemos podido ponerlo al día. Lo ves como estaba la última vez que hubo conexión.",
+      "organizar": "Organizar este evento",
+      "noEsta": "Este evento ya no está",
+      "noEstaTexto": "Puede que lo hayan quitado, o que ya no estés en esa iglesia.",
+      "hasta": "{{cuando}}, hasta el {{fecha}}"
+    },
+    "avisar": {
+      "titulo": "Avisar de un abuso",
+      "detalle": "Si lo que se publica aquí hace daño a alguien",
+      "hecho": "Gracias por avisar",
+      "hechoTexto": "Nos ha llegado, y lo miraremos. A nadie de la iglesia se le dice que has sido tú.",
+      "nota": {
+        "church": "Nos llega de qué iglesia se trata, el motivo y quién avisa. A la iglesia no se le dice nada.",
+        "church_group": "Nos llega de qué grupo se trata, el motivo y quién avisa. A la iglesia no se le dice nada.",
+        "church_event": "Nos llega de qué evento se trata, el motivo y quién avisa. A la iglesia no se le dice nada.",
+        "sermon": "Nos llega de qué sermón se trata, el motivo y quién avisa. A la iglesia no se le dice nada."
+      }
+    },
+    "sobre": {
+      "titulo": "Sobre la iglesia",
+      "detalle": "Quién la lleva, dónde está y cómo invitar",
+      "quien_one": "La lleva {{nombres}}",
+      "quien_other": "La llevan {{nombres}}",
+      "sinNadie": "Ahora mismo no la administra nadie",
+      "sinNadieTexto": "Lo que ya hay sigue a la vista, pero nadie puede cambiar sus datos ni dar encargos. Habla con quien lidera tu iglesia.",
+      "laLlevan": "Quién la lleva",
+      "encontrarla": "Cómo encontrarla",
+      "donde": "Dónde está",
+      "correo": "Correo",
+      "web": "Página web",
+      "invita": "Quien lo escriba pedirá entrar, y quien lleva la iglesia le contesta.",
+      "sinAbrir": "No se ha podido abrir en este teléfono.",
+      "dejar": "Dejar este encargo",
+      "dejarQuePasa": "Seguirás en la iglesia como miembro, y ya no podrás organizar lo que organizabas.",
+      "dejarSi": "Sí, dejar el encargo"
+    },
+    "persona": {
+      "desde": "Desde el {{fecha}}",
+      "soloTu": "De momento solo estás tú. Comparte el código y aquí irán apareciendo.",
+      "hecho": "Hecho. Ya tiene efecto.",
+      "darEncargo": "Poner como {{encargo}}",
+      "quitar": "Quitar el encargo",
+      "tuEncargo": "Tu encargo",
+      "encargo": "Su encargo",
+      "ninguno": "Sin encargo",
+      "puede": {
+        "administrator": "Todo lo de aquí: los datos de la iglesia, cerrarla y los encargos de cada persona, también el tuyo.",
+        "pastor": "Lo mismo que quien lidera, y además cambia los datos de la iglesia y nombra mentores y líderes.",
+        "leader": "Acepta a quien pide entrar, y lleva los grupos, los eventos y los sermones.",
+        "mentor": "Acompaña a quien se lo pide. Solo ve lo que esa persona le comparta.",
+        "member": "Está en grupos y eventos, y comparte lo que quiera."
+      },
+      "nuncaVe": "Con ningún encargo se ve el diario, las oraciones privadas, la agenda ni el memorial de nadie.",
+      "sacar": "Sacar de la iglesia",
+      "sacarQuePasa": "Saldrá también de sus grupos y eventos, y se retirará lo que haya compartido aquí. Lo suyo sigue en su teléfono, y puede volver a pedir entrar.",
+      "sacarSi": "Sí, sacar de la iglesia",
+      "nadieAsi": "No hay nadie con ese nombre. Puede que esté con otro."
+    },
+    "grupo": {
+      "nuevo": "Nuevo grupo",
+      "editar": "Cambiar el grupo",
+      "vacio": {
+        "titulo": "Abre el primer grupo",
+        "texto": "De casa, de jóvenes, de alabanza… Con el nombre basta para empezar."
+      },
+      "nombre": "Nombre del grupo",
+      "nombreEjemplo": "Jóvenes del viernes",
+      "tipo": "De qué tipo",
+      "quienLoLleva": "Quién lo lleva",
+      "nadieTodavia": "Nadie todavía",
+      "dias": "Qué días se reúne",
+      "hora": "A qué hora",
+      "lugar": "Dónde",
+      "descripcion": "De qué va",
+      "descripcionEjemplo": "Leemos juntos y oramos unos por otros",
+      "cuando": "Cuándo se reúne",
+      "sinDecir": "Todavía sin decir",
+      "ponerEvento": "Poner un evento del grupo",
+      "quienEsta": "Quién está",
+      "sinNadie": "Cuando alguien pida entrar en el grupo y le aceptes, aparecerá aquí.",
+      "loLleva": "Lo lleva",
+      "sacar": "Sacar a {{nombre}} del grupo",
+      "sacarQuePasa": "Sigue en la iglesia. Se retira lo que haya compartido con este grupo, y puede volver a pedir entrar.",
+      "sacarSi": "Sí, sacar del grupo",
+      "cerrar": "Cerrar el grupo",
+      "cerrarQuePasa": "Dejará de verse en la iglesia. Sus eventos se cancelan y se retira lo que se haya compartido con él. No se puede volver atrás.",
+      "cerrarSi": "Sí, cerrarlo"
+    },
+    "datos": {
+      "titulo": "Cambiar los datos",
+      "descripcion": "Unas palabras sobre ella",
+      "descripcionEjemplo": "Una familia que se reúne los domingos",
+      "direccion": "Dirección",
+      "sinDecir": "Sin poner",
+      "zona": "Hora de los eventos",
+      "zonaDeAqui": "Usar la de este teléfono: {{zona}}",
+      "cambiarCodigo": "Cambiar el código",
+      "codigoAyuda": "Con letras y números. Los espacios pasan a ser guiones.",
+      "codigoCogido": "«{{codigo}}» ya lo usa otra iglesia. ¿Te sirve este?",
+      "codigoQuePasa": "Con el de antes ya no se podrá entrar. Quien ya está dentro sigue igual.",
+      "cerrar": "Cerrar la iglesia",
+      "cerrarQuePasa": "Todas las personas saldrán de {{nombre}}, tú también. Se cierran sus grupos, se cancelan sus eventos y se retira lo que se haya compartido. No se puede volver atrás. Lo que cada persona tiene en su teléfono no se toca.",
+      "cerrarSi": "Sí, cerrarla para todos"
     }
   },
   "compartir": {
@@ -2239,13 +2735,43 @@
     "otraFrase": "Otra frase",
     "anadirPasaje": "Añadir un pasaje",
     "anadirProposito": "Añadir un propósito",
-    "soloTu": "Solo la lees tú"
+    "soloTu": "Solo la lees tú",
+    "opciones": "Opciones de {{titulo}}",
+    "publicar": {
+      "nuevo": "Nuevo sermón",
+      "editar": "Cambiar el sermón",
+      "titulo": "Título",
+      "quien": "Quién predicó",
+      "fecha": "Qué día fue",
+      "resumen": "Resumen",
+      "video": "Enlace del vídeo",
+      "audio": "Enlace del audio",
+      "enlaceEjemplo": "https://…",
+      "sueltos": "También lleva: {{pasajes}}",
+      "publicado": "Que lo vea la iglesia",
+      "publicadoSi": "Al guardar, aparece en Sermones para todos.",
+      "publicadoNo": "Se guarda como borrador. Solo lo ve quien lidera la iglesia.",
+      "publicar": "Publicar",
+      "retirar": "Retirar el sermón",
+      "retirarQuePasa": "La iglesia dejará de verlo. Las notas que cada persona haya tomado siguen siendo suyas, y aquí podrás volver a publicarlo.",
+      "retirarSi": "Sí, retirarlo",
+      "traer": "Traerlo de mis predicaciones",
+      "traerNota": "Se copian el título, la fecha y los pasajes, y se pone tu nombre. Tu bosquejo y tus notas no salen de aquí.",
+      "estados": {
+        "draft": "Borrador",
+        "archived": "Retirado"
+      },
+      "vacio": {
+        "titulo": "Publica el primer sermón",
+        "texto": "Con el título basta. Si se grabó, pon el enlace y cada quien podrá volver a oírlo."
+      }
+    }
   },
   "notificaciones": {
     "errores": {
       "vacio": "Un aviso sin texto no se envía.",
       "lenguajeProhibido": "Ese texto usa lenguaje que Agenda de Líder no emplea.",
-      "enSilencio": "Está en horario de silencio.",
+      "enSilencio": "Está en tus horas sin avisos.",
       "limiteAlcanzado": "Ya se alcanzó el límite de hoy.",
       "sinConsentimiento": "Hace falta tu permiso para estos avisos.",
       "desactivadas": "Tienes las notificaciones desactivadas.",
@@ -2860,7 +3386,8 @@
     "yMas": "{{escritos}} y {{count}} más",
     "pasoHecho": "{{texto}} (hecho)",
     "conDetalle": "{{que}} ({{detalle}})",
-    "minutos": "{{count}} min"
+    "minutos": "{{count}} min",
+    "minutosYSegundos": "{{tiempo}} min"
   },
   "porDecidir": {
     "titulo": "Cambios por decidir",
@@ -2952,7 +3479,8 @@
       "telefono": "Tu contraseña y tu teléfono",
       "guardado": "Lo que guardas",
       "avisos": "Recordatorios",
-      "cuenta": "Tu cuenta"
+      "cuenta": "Tu cuenta",
+      "iglesia": "Tu iglesia"
     },
     "preguntas": {
       "quienLee": {
@@ -2989,8 +3517,8 @@
       },
       "sinConexion": {
         "pregunta": "¿Funciona sin internet?",
-        "respuesta": "Sí. Lo que escribes se guarda primero en tu teléfono y se sincroniza cuando hay conexión. Hay traducciones de la Biblia que se pueden descargar para leerlas sin conexión, y los planes que has empezado también se quedan en tu teléfono. La iglesia y algunos cambios de tu cuenta sí la necesitan.",
-        "respuesta_conAcompanante": "Sí. Lo que escribes se guarda primero en tu teléfono y se sincroniza cuando hay conexión. Hay traducciones de la Biblia que se pueden descargar para leerlas sin conexión, y los planes que has empezado también se quedan en tu teléfono. El Acompañante, la iglesia y algunos cambios de tu cuenta sí la necesitan."
+        "respuesta": "Sí. Lo que escribes se guarda primero en tu teléfono y se sincroniza cuando hay conexión. Hay traducciones de la Biblia que se pueden descargar para leerlas sin conexión, y los planes que has empezado también se quedan en tu teléfono. De tu iglesia verás los eventos que ya habías visto; lo demás y algunos cambios de tu cuenta sí la necesitan.",
+        "respuesta_conAcompanante": "Sí. Lo que escribes se guarda primero en tu teléfono y se sincroniza cuando hay conexión. Hay traducciones de la Biblia que se pueden descargar para leerlas sin conexión, y los planes que has empezado también se quedan en tu teléfono. De tu iglesia verás los eventos que ya habías visto; lo demás, el Acompañante y algunos cambios de tu cuenta sí la necesitan."
       },
       "aSalvo": {
         "pregunta": "¿Cómo sé que está a salvo?",
@@ -3004,6 +3532,10 @@
         "pregunta": "¿Puedo llevarme lo que he escrito?",
         "respuesta": "Sí, cuando quieras. En tu perfil, «Llévate lo tuyo» prepara una copia que puedes abrir con otros programas."
       },
+      "biblioteca": {
+        "pregunta": "¿Cómo sabe la Biblioteca de qué trata lo que escribo?",
+        "respuesta": "Se fija en las palabras que usas, aquí en tu teléfono, y nadie más las lee. A veces se equivoca: pulsa los temas de cualquier texto y elige los tuyos, que se quedan aunque después lo cambies."
+      },
       "noLlegan": {
         "pregunta": "No me llegan los recordatorios",
         "respuesta": "En tu perfil, abre «Configuración» y después «Avisos», y comprueba que estén encendidos, también los de ese tipo en «Qué avisos quieres». Los ajustes de tu teléfono también tienen que permitirlos. En las horas sin avisos no suenan, y tampoco cuando ya han llegado los que pediste como mucho al día."
@@ -3011,6 +3543,18 @@
       "eliminar": {
         "pregunta": "¿Cómo elimino mi cuenta?",
         "respuesta": "En tu perfil, abre «Tu cuenta» y después «Eliminar la cuenta». Tendrás 30 días para cambiar de idea. Después se borra todo y no se puede recuperar, así que llévate antes lo que quieras conservar."
+      },
+      "predicar": {
+        "pregunta": "¿Puedo predicar con el teléfono en la mano?",
+        "respuesta": "Sí. Abre la que preparaste y pulsa «Predicar»: verás una parte cada vez, en letra grande, con el tiempo que llevas. Tocas a la derecha para seguir y a la izquierda para volver. No necesita internet; para tener también los pasajes, descarga antes tu Biblia. Si entra una llamada, al volver sigues en la misma parte."
+      },
+      "crearIglesia": {
+        "pregunta": "¿Cómo creo mi iglesia?",
+        "respuesta": "Entra en Iglesia desde Inicio y pulsa «Crear el espacio de mi iglesia». Con su nombre basta. Te dará un código: compártelo con tu gente, y quien lo escriba pedirá entrar. En «Organizar» respondes a quien llega, abres grupos, anuncias eventos, publicas sermones y das encargos a quien te ayude."
+      },
+      "quienLidera": {
+        "pregunta": "¿Qué ve quien lidera?",
+        "respuesta": "El nombre con el que entró cada persona, su encargo, desde cuándo está, en qué grupos participa, a qué eventos se apunta y si vino. Nada más: ni su correo, ni su diario, ni su agenda. Tampoco sus oraciones, salvo las que esa persona le envíe."
       }
     },
     "contacto": {
@@ -3353,6 +3897,10 @@
     "sermon": {
       "titulo": "Anotar un sermón",
       "detalle": "Lo que te llevas de hoy"
+    },
+    "meta": {
+      "titulo": "Ponerte una meta",
+      "detalle": "Algo que quieras cuidar"
     }
   },
   "hora": {
@@ -3462,11 +4010,9 @@
     "ilegibles_other": "Hay {{count}} que no se pueden abrir en este teléfono.",
     "buscar": "Buscar",
     "nueva": "Preparar una nueva",
-    "editar": "Editar",
-    "escribir": "Escribir",
     "vacio": {
-      "titulo": "Aquí irá lo que prepares",
-      "texto": "Una predicación o una enseñanza, con sus pasajes, su bosquejo y los pasos para tenerla lista."
+      "titulo": "¿De qué vas a hablar?",
+      "texto": "Con un pasaje o un tema basta para empezar. Lo demás se hace por partes, hasta el púlpito."
     },
     "grupos": {
       "vienen": "Lo que viene",
@@ -3475,16 +4021,9 @@
     },
     "verMas": "Ver más",
     "verMasDe": "Ver más: {{grupo}}",
-    "yaLaDiste": "Ya la diste",
     "dentroDe_one": "Dentro de {{count}} día",
     "dentroDe_other": "Dentro de {{count}} días",
-    "pasajes": "Pasajes",
     "pasos": {
-      "titulo": "Pasos para tenerla lista",
-      "lista": "Lista",
-      "quedan_one": "Queda {{count}} paso",
-      "quedan_other": "Quedan {{count}} pasos",
-      "deCual": "Preparación de {{titulo}}",
       "uno": "Paso",
       "anadir": "Añadir un paso",
       "quitar": "Quitar {{texto}}",
@@ -3495,23 +4034,27 @@
         "idea": "Escribir la idea central",
         "bosquejo": "Hacer el bosquejo",
         "repaso": "Repasarla"
-      }
-    },
-    "idea": {
-      "titulo": "Idea central",
-      "ayuda": "Lo que quieres que quede, en una frase.",
-      "escribir": "Escribir la idea central"
+      },
+      "tuyos": "Tus pasos",
+      "ayuda": "Lo que quieras tener hecho antes. Con un día, sale en tu Agenda.",
+      "siguiente": "Lo siguiente: {{paso}}",
+      "siguienteCon": "Lo siguiente: {{paso}} · {{dia}}",
+      "ponerDia": "Ponerle un día",
+      "ponerDiaA": "Ponerle un día: {{paso}}",
+      "cambiarDia": "{{dia}}. Cambiar el día: {{paso}}",
+      "quitarDia": "Dejarlo sin día",
+      "repartir": "Repartirlos hasta el día",
+      "repartidos": "Cada uno tiene su día, y sale en tu Agenda. Toca el que quieras cambiar.",
+      "comoAntes": "Dejarlos como estaban",
+      "sinFecha": "Cuando tenga fecha, podrás repartirlos hasta ese día."
     },
     "bosquejo": {
-      "titulo": "Bosquejo",
-      "ayuda": "Lo que vas a tener delante al hablar.",
-      "escribir": "Escribir el bosquejo",
-      "leer": "Leer",
-      "leerSolo": "Leer solo el bosquejo"
+      "leerSeguido": "Leer todo seguido"
     },
     "otraVez": {
       "accion": "Usarla otra vez",
-      "hecha": "Esta es nueva: no tiene fecha y sus pasos están sin marcar. La otra se queda como estaba."
+      "hecha": "Esta es nueva: no tiene fecha y sus pasos están sin marcar. La otra se queda como estaba.",
+      "ayuda": "Una nueva con lo mismo, y con lo que apuntaste de la otra vez."
     },
     "eliminar": {
       "accion": "Eliminar",
@@ -3594,6 +4137,148 @@
       "oracionBreve": "Una oración corta, con lo que se ha leído.",
       "enBlanco": "Escribe como te salga. Luego puedes partirlo en bloques."
     },
+    "porBloques": {
+      "numerado": "{{clase}} {{numero}}",
+      "conTitulo": "{{parte}}, {{titulo}}",
+      "vacio": {
+        "titulo": "¿Cómo lo quieres armar?",
+        "texto": "Elige una forma para arrancar. Pone los bloques con una ayuda en cada uno, y luego los cambias, los mueves o los quitas."
+      },
+      "formas": {
+        "versiculo": {
+          "nombre": "Versículo a versículo",
+          "detalle": "El pasaje por partes, una detrás de otra."
+        },
+        "tresPuntos": {
+          "nombre": "Tres puntos",
+          "detalle": "Una idea, dicha en tres pasos."
+        },
+        "historia": {
+          "nombre": "Una historia",
+          "detalle": "Contar el pasaje como pasó, de principio a fin."
+        },
+        "grupo": {
+          "nombre": "Clase o estudio en grupo",
+          "detalle": "Preguntas para mirarlo y hablarlo juntos."
+        },
+        "devocional": {
+          "nombre": "Devocional corto",
+          "detalle": "Leer, una sola cosa, y algo para hoy."
+        },
+        "enBlanco": {
+          "nombre": "En blanco",
+          "detalle": "Una hoja, para escribir como te salga."
+        }
+      },
+      "tiempo": {
+        "deCuanto": "{{count}} de {{previstos}} min",
+        "deCuantoMasOMenos_one": "Más o menos {{count}} de {{previstos}} min",
+        "deCuantoMasOMenos_other": "Unos {{count}} de {{previstos}} min",
+        "suma": "{{count}} min",
+        "sumaMasOMenos_one": "Más o menos {{count}} min",
+        "sumaMasOMenos_other": "Unos {{count}} min",
+        "previstos": "Para {{previstos}} min",
+        "pregunta": "¿Cuánto quieres que dure?",
+        "cambiar": "Cambia cuánto quieres que dure.",
+        "sinDecidir": "Sin decidir",
+        "otros": "Otros minutos",
+        "repartir": "Repartirlos entre los bloques",
+        "repartirAyuda": "A cada bloque le toca según lo que ya dura. Después puedes cambiar el que quieras.",
+        "repartidos": "Los minutos están repartidos."
+      },
+      "anadir": "Añadir un bloque",
+      "anadirAlPrincipio": "Añadir un bloque al principio",
+      "anadirTras": "Añadir un bloque después de: {{bloque}}",
+      "queAnadir": "¿Qué quieres añadir?",
+      "unaMia": {
+        "nombre": "Una ilustración tuya",
+        "detalle": "De las que ya tienes apuntadas."
+      },
+      "abrir": "Abrir: {{bloque}}",
+      "plegar": "Plegar: {{bloque}}",
+      "titulo": "Título",
+      "tituloDe": "Título: {{parte}}",
+      "texto": "Escribe aquí",
+      "textoDe": "Texto: {{parte}}",
+      "queEs": "¿Qué es este bloque?",
+      "cambiarQueEs": "Cambiar qué es: {{bloque}}",
+      "minutos": "Minutos",
+      "minutosDe": "Minutos: {{bloque}}",
+      "minutosCalculados_one": "más o menos {{count}} min",
+      "minutosCalculados_other": "unos {{count}} min",
+      "cuantoDura": "¿Cuánto dura este bloque?",
+      "porLoEscrito": "Según lo escrito",
+      "porLoEscritoAyuda_one": "Leído en voz alta y con calma, lo que has escrito dura más o menos {{count}} min.",
+      "porLoEscritoAyuda_other": "Leído en voz alta y con calma, lo que has escrito dura unos {{count}} min.",
+      "conLaLectura_one": "Contando la lectura del pasaje, con calma, dura más o menos {{count}} min.",
+      "conLaLectura_other": "Contando la lectura del pasaje, con calma, dura unos {{count}} min.",
+      "sinSusPasajes": "Leer aquí sus pasajes no está contado: si los vas a leer, dale algo más.",
+      "pasajesDe": "Pasajes: {{bloque}}",
+      "subir": "Subir: {{bloque}}",
+      "bajar": "Bajar: {{bloque}}",
+      "duplicar": "Duplicar: {{bloque}}",
+      "quitar": "Quitar: {{bloque}}",
+      "partir": {
+        "accion": "Partir: {{bloque}}",
+        "titulo": "¿Cómo lo partimos?",
+        "porParrafos": "Por sus párrafos",
+        "quedan_one": "Queda {{count}} bloque.",
+        "quedan_other": "Quedan {{count}} bloques.",
+        "porElCursor": "Por donde estabas escribiendo",
+        "empieza": "El de abajo empieza así: {{texto}}",
+        "aOtra": "Llevar lo que sigue a otra",
+        "aOtraAyuda": "Este bloque y los de debajo pasan a una nueva, sin fecha todavía.",
+        "nada": "Deja una línea en blanco entre dos partes, o pon el cursor donde quieras cortar, y vuelve aquí.",
+        "hecho_one": "Ahora es {{count}} bloque.",
+        "hecho_other": "Ahora son {{count}} bloques.",
+        "juntar": "Volver a dejarlo en un bloque",
+        "dejarlo": "Dejarlo partido",
+        "juntado": "Vuelve a ser un bloque.",
+        "ofrecer": "Está todo en un bloque. En varios podrás moverlos y ver cuánto dura cada uno.",
+        "partirlo_one": "Partirlo en {{count}} bloque",
+        "partirlo_other": "Partirlo en {{count}} bloques",
+        "casiLleno": "Este bosquejo está casi lleno. Con las tijeras de un bloque puedes llevar lo que sigue a otra predicación.",
+        "aparte": "Lo que seguía está ahora en «{{titulo}}».",
+        "abrirla": "Abrirla"
+      },
+      "movido": "{{bloque}}. Ahora es el {{puesto}} de {{total}}.",
+      "duplicado": "Debajo hay otro igual.",
+      "quitado": "Has quitado: {{bloque}}",
+      "deshacer": "Deshacer",
+      "deshacerCual": "Deshacer: {{bloque}}",
+      "dejarQuitado": "Dejarlo quitado: {{bloque}}",
+      "devuelto": "Vuelve a estar en su sitio: {{bloque}}",
+      "ordenar": "Cambiar el orden",
+      "ordenado": "Listo",
+      "abrirTodos": "Abrir todos los bloques",
+      "plegarTodos": "Plegar todos los bloques",
+      "otraForma": "Elegir otra forma",
+      "traerUnaMia": "Traer una mía",
+      "guardarConLasMias": "Guardarla con las tuyas",
+      "yaEstaConLasMias": "Está entre tus ilustraciones"
+    },
+    "ilustraciones": {
+      "titulo": "Tus ilustraciones",
+      "descripcion": "Historias e imágenes, para cuando te hagan falta.",
+      "apuntar": "Apuntar una ilustración",
+      "una": "Ilustración",
+      "buscar": "Buscar en tus ilustraciones",
+      "sinResultados": "No hay ninguna con esas palabras.",
+      "vacio": {
+        "titulo": "Una historia vale por muchas palabras",
+        "texto": "Apunta aquí lo que te pase, lo que leas o lo que te cuenten. Cuando prepares algo, la traes a tu bosquejo con un toque."
+      },
+      "usadaEn": "Está en «{{titulo}}»",
+      "usadaEnVarias_one": "Está en {{count}} de las que has preparado",
+      "usadaEnVarias_other": "Está en {{count}} de las que has preparado",
+      "dondeEsta": "Dónde la has usado",
+      "dondeEstaAyuda": "Cada una lleva su copia: si cambias algo aquí, allí se queda como está.",
+      "tituloDe": "Título",
+      "texto": "Cuéntala aquí",
+      "traer": "Trae una de tus ilustraciones",
+      "traerVacio": "Las que apuntes estarán aquí, listas para traerlas.",
+      "irAEllas": "Ir a tus ilustraciones"
+    },
     "estudio": {
       "preguntas": {
         "quienHabla": "¿Quién habla, y a quién?",
@@ -3607,12 +4292,58 @@
         "queMeDice": "¿Qué te dice a ti, antes que a nadie?",
         "deQueHabla": "¿De qué habla?",
         "queDiceDeEso": "¿Qué dice de eso?"
-      }
+      },
+      "escribe": "Escribe aquí",
+      "etapas": {
+        "observa": {
+          "titulo": "Observa",
+          "ayuda": "Qué dice, mirado despacio."
+        },
+        "entiende": {
+          "titulo": "Entiende",
+          "ayuda": "Qué quiso decir entonces."
+        },
+        "aplica": {
+          "titulo": "Aplica",
+          "ayuda": "Qué tiene que ver con hoy."
+        }
+      },
+      "apuntes": {
+        "titulo": "Apuntes",
+        "ayuda": "Lo que se te ocurra, sin orden."
+      },
+      "tocar": "Toca un versículo y se va a tus apuntes.",
+      "tocarPista": "Lo lleva a tus apuntes, o lo saca de ellos"
     },
     "empezar": {
-      "sobre": "Sobre {{pasaje}}"
+      "sobre": "Sobre {{pasaje}}",
+      "accion": "Empezar",
+      "deQue": "¿De qué vas a hablar?",
+      "campo": "Un pasaje o un tema",
+      "ayuda": "Por ejemplo, «Juan 10» o «El perdón».",
+      "seLlamara": "Se llamará «{{titulo}}».",
+      "otroTitulo": "Ponerle otro título",
+      "soloLaIdea": "Apuntar solo la idea",
+      "unaIdea": "Una idea",
+      "queSeTeOcurre": "¿Qué se te ha ocurrido?",
+      "ideaEjemplo": "Escríbelo como te venga",
+      "ideaAyuda": "Se queda con las que no tienen fecha, para cuando quieras prepararla.",
+      "prepararla": "Prepararla con más calma",
+      "tambienSeGuarda": "Esto también lo habías escrito, y se guarda con ella:"
     },
     "compartir": {
+      "titulo": "Compartir el bosquejo",
+      "que": "Qué quieres compartir",
+      "entero": "Entero",
+      "grupo": "Para el grupo",
+      "verTodo": "Verlo entero",
+      "verMenos": "Ver menos",
+      "aviso": {
+        "entero": "Sale de la app sin cifrar, y lo podrá leer quien lo reciba. Tu estudio y tus apuntes se quedan aquí.",
+        "grupo": "Sale de la app sin cifrar, y lo podrá leer quien lo reciba. Lleva el título, los pasajes, la idea y unas preguntas."
+      },
+      "accion": "Compartir",
+      "fallo": "No hemos podido abrir el menú de compartir. Puedes intentarlo de nuevo.",
       "serie": "Serie: {{serie}}",
       "idea": "La idea: {{idea}}",
       "paraHablarlo": "Para hablarlo",
@@ -3622,12 +4353,129 @@
         "queTeDice": "¿Qué te dice a ti?"
       }
     },
+    "pulpito": {
+      "nombre": "El púlpito",
+      "antes": {
+        "partes_one": "{{count}} parte",
+        "partes_other": "{{count}} partes",
+        "como": "Toca a la derecha para seguir y a la izquierda para volver. También puedes deslizar.",
+        "muestra": "Así se va a ver. Toca para cambiar la letra.",
+        "letra": "Cambiar la letra",
+        "empezar": "Empezar",
+        "empezarPista": "El tiempo cuenta desde ahora.",
+        "seguido": "Leer todo seguido",
+        "sinGuardar": "Escribiste algo que no se pudo guardar, y aquí todavía no sale. Vuelve y ábrelo para guardarlo."
+      },
+      "encendida": {
+        "pregunta": "¿Que siga encendida mientras hablas?",
+        "si": "Sí, que no se apague",
+        "no": "No, como siempre"
+      },
+      "pasajes": {
+        "descarga": "Descarga tu Biblia para tener los pasajes sin conexión.",
+        "noEstan": "Ahora no se pueden abrir tus pasajes. Con tu Biblia descargada los tendrás también sin conexión.",
+        "descargar": "Descargar {{nombre}}",
+        "enElTelefono": "Tus pasajes ya están en el teléfono."
+      },
+      "vacio": {
+        "titulo": "Aquí tendrás lo que vas a decir",
+        "texto": "Escribe algo en el bosquejo, aunque sea una idea, y lo verás aquí en grande.",
+        "volver": "Volver"
+      },
+      "fondoClaro": "Fondo claro",
+      "fondoClaroAyuda": "Para cuando hay mucha luz. Solo cambia aquí, al hablar.",
+      "conVacias": "También lo que está sin escribir",
+      "conVaciasAyuda_one": "Hay {{count}} parte sin escribir. Sale con su nombre, para que sepas qué toca.",
+      "conVaciasAyuda_other": "Hay {{count}} partes sin escribir. Salen con su nombre, para que sepas qué toca.",
+      "minutos_one": "{{count}} min",
+      "minutos_other": "{{count}} min",
+      "cual": "{{numero}} de {{total}}",
+      "indice": "Todas las partes",
+      "aqui": "Vas por aquí",
+      "deEstaParte": "El tiempo de esta parte",
+      "abrirPasaje": "Lo abre encima, sin perder el sitio.",
+      "cerrarPasaje": "Volver a donde ibas",
+      "loQueViene": "Después",
+      "despues": "Después: {{parte}}",
+      "siguiente": "Pasar a: {{parte}}",
+      "anterior": "Volver atrás",
+      "sigueDebajo": "Sigue más abajo",
+      "esLaUltima": "Es la última parte",
+      "pausar": "Llevas {{tiempo}}. Pausar.",
+      "seguirContando": "En pausa, llevas {{tiempo}}. Seguir contando.",
+      "enPausa": "En pausa",
+      "quedan_one": "Queda {{count}} min",
+      "quedan_other": "Quedan {{count}} min",
+      "deMas_one": "+{{count}} min",
+      "deMas_other": "+{{count}} min",
+      "deMasDicho_one": "{{count}} minuto más de lo previsto",
+      "deMasDicho_other": "{{count}} minutos más de lo previsto",
+      "aCero": {
+        "accion": "Poner el tiempo a cero",
+        "pregunta": "Empieza a contar otra vez desde ahora. Te quedas en la misma parte.",
+        "confirmar": "Sí, a cero"
+      },
+      "terminar": {
+        "accion": "Terminar",
+        "titulo": "¿Has terminado?",
+        "llevas": "Llevas {{tiempo}}.",
+        "si": {
+          "pulpito": "Sí, ya está",
+          "ensayo": "Sí, ver cuánto duró"
+        },
+        "no": "Seguir",
+        "sinApuntar": "Salir sin apuntarlo"
+      },
+      "darla": {
+        "predicacion": "Predicar",
+        "ensenanza": "Dar la clase"
+      }
+    },
+    "ensayo": {
+      "invita": "Dala en voz alta, como si ya estuvieran delante. Al acabar verás cuánto duró cada parte.",
+      "empezar": "Empezar el ensayo",
+      "otraVez": "Ensayarla otra vez",
+      "irAlBosquejo": "Ir al bosquejo",
+      "previsto": "Previsto: {{tiempo}}",
+      "sinPasar": "Sin pasar por ella",
+      "ponerlos": "Poner estos tiempos como los previstos",
+      "yaPuestos": "Estos son ahora los tiempos de cada parte.",
+      "anteriores": "Tus ensayos"
+    },
+    "despues": {
+      "titulo": "¿Cómo fue?",
+      "cuando": "Cuándo la diste",
+      "donde": "Dónde",
+      "sinLugar": "Dónde fue",
+      "cuanto": "Cuánto duró",
+      "duro_one": "Duró {{count}} min",
+      "duro_other": "Duró {{count}} min",
+      "sinDuracion": "Sin apuntar cuánto duró",
+      "sinMinutos": "Sin decirlo",
+      "comoFue": "Cómo fue",
+      "comoFueAyuda": "Lo que pasó, lo que te dijeron, lo que agradeces.",
+      "cambiaria": "Qué cambiarías",
+      "cambiariaAyuda": "Para tenerlo a mano si la vuelves a dar.",
+      "hablar": "¿Quieres hablar con alguien después de esto?",
+      "hablarDetalle": "Pon una cita en tu agenda",
+      "memorial": "Guardarlo en el Memorial",
+      "memorialDetalle": "Si pasó algo que quieras recordar",
+      "veces": "Las veces que la has dado",
+      "sinContar": "Toca para contar cómo fue",
+      "otra": "Apuntar otra vez que la diste",
+      "listo": "Listo",
+      "quitar": {
+        "accion": "Quitar esta vez",
+        "pregunta": "¿Quitarla? Se borra lo que hayas contado de ella. La predicación se queda.",
+        "confirmar": "Sí, quitarla"
+      }
+    },
     "errores": {
       "sinTitulo": "Escribe un título. Puedes cambiarlo después.",
       "tituloLargo": "El título es demasiado largo. Puedes poner el resto en la idea central.",
       "lugarLargo": "El lugar es demasiado largo. Con el nombre basta.",
       "ideaLarga": "La idea central es demasiado larga. Puedes poner el resto en el bosquejo.",
-      "bosquejoLargo": "El bosquejo es demasiado largo para guardarlo entero. Puedes repartirlo en dos.",
+      "bosquejoLargo": "El bosquejo entero no cabe. Con las tijeras de un bloque puedes llevar lo que sigue a otra predicación.",
       "serieLarga": "El nombre de la serie es muy largo. Con unas palabras basta.",
       "propositoLargo": "Una de las respuestas de «para qué» es muy larga. Puedes poner el resto en los apuntes.",
       "respuestaLarga": "Una respuesta es muy larga. Puedes poner el resto en los apuntes.",
@@ -3641,6 +4489,120 @@
       "sinIdea": "Escribe la idea, aunque sea a medias.",
       "ilustracionVacia": "Escribe la historia, aunque sea en una línea.",
       "ilustracionLarga": "La historia es muy larga para guardarla de una pieza. Puedes partirla en dos."
+    },
+    "paradas": {
+      "pasaje": {
+        "nombre": "El pasaje",
+        "ayuda": "Elígelo, léelo aquí y mira lo que ya tienes de él."
+      },
+      "estudio": {
+        "nombre": "El estudio",
+        "seguir": "Seguir con el estudio",
+        "ayuda": "Preguntas para mirarlo despacio, y tus apuntes."
+      },
+      "idea": {
+        "nombre": "La idea",
+        "seguir": "Seguir con la idea",
+        "ayuda": "Lo que quieres que quede, en una frase."
+      },
+      "bosquejo": {
+        "nombre": "El bosquejo",
+        "seguir": "Seguir con el bosquejo",
+        "ayuda": "Por partes, y con una forma para arrancar."
+      },
+      "ensayo": {
+        "nombre": "El ensayo",
+        "seguir": "Seguir con el ensayo",
+        "ayuda": "En voz alta y con el reloj, para ver cuánto dura."
+      }
+    },
+    "taller": {
+      "guardado": "Guardado",
+      "recuperado": "Aquí sigue lo que habías escrito la última vez."
+    },
+    "pasaje": {
+      "cual": "¿De qué pasaje vas a hablar?",
+      "cualAyuda": "Elígelo y lo lees aquí mismo, en tu Biblia. Si todavía no lo sabes, puedes empezar por la idea y volver luego.",
+      "elegir": "Elegir el pasaje",
+      "leerlo": "Leer el pasaje",
+      "leerAqui": "Leerlo sin salir de aquí",
+      "enLaBiblia": "Abrir en la Biblia",
+      "abrirEnLaBiblia": "Abrir {{pasaje}} en la Biblia",
+      "quitar": "Quitarlo",
+      "loTuyo": {
+        "titulo": "Lo que ya tienes de este pasaje",
+        "ayuda": "Toca lo que te sirva y se va a tus apuntes.",
+        "vacio": "Tus notas, lo que subrayes y lo que prediques de este pasaje aparecerá aquí, para cuando vuelvas a él.",
+        "buscando": "Mirando lo que ya tienes…",
+        "verTodo_one": "Ver todo",
+        "verTodo_other": "Ver las {{count}} cosas",
+        "dondeEsta": "Lo que llevas está en tus apuntes, en «El estudio».",
+        "llevar": "Llevarlo a tus apuntes",
+        "sacar": "Sacarlo de tus apuntes",
+        "llevado": "Está en tus apuntes.",
+        "sacado": "Ya no está en tus apuntes.",
+        "deDonde": {
+          "nota": "Tu nota · {{titulo}}",
+          "marcado": "Lo marcaste · {{titulo}}",
+          "sermon": "De un sermón · {{titulo}}",
+          "predicacion": "Lo preparaste tú · {{titulo}}",
+          "ilustracion": "Ilustración tuya · {{titulo}}"
+        }
+      }
+    },
+    "laIdea": {
+      "encontrarla": "Para encontrarla",
+      "encontrarlaAyuda": "Contesta con tus palabras. Junta las dos respuestas y casi la tienes.",
+      "titulo": "La idea, en una frase",
+      "ayuda": "Si solo se acordaran de una cosa, ¿cuál sería?",
+      "escribe": "Escríbela como la dirías",
+      "paraQue": "¿Para qué?",
+      "queQuienEscuche": "Que quien escuche…",
+      "sepa": "sepa…",
+      "sienta": "sienta…",
+      "haga": "haga…"
+    },
+    "datos": {
+      "titulo": "Título, día y lugar",
+      "duracion": "Cuánto dura",
+      "sinDuracion": "Sin decidir cuánto dura"
+    },
+    "serie": {
+      "titulo": "Serie",
+      "ayuda": "Para las que van seguidas. Con el mismo nombre, se ven juntas.",
+      "ponerla": "Ponerla en la serie {{serie}}",
+      "quitarla": "Sacarla de la serie {{serie}}",
+      "deCual": "Serie: {{serie}}",
+      "todas": "Tus series",
+      "cuantas_one": "{{count}} en esta serie",
+      "cuantas_other": "{{count}} en esta serie",
+      "otra": "Otra de esta serie"
+    },
+    "camino": {
+      "comoFue": "¿Cómo fue?",
+      "comoFueAyuda": "Apúntalo mientras te acuerdas.",
+      "esHoy": "Es hoy. Lo tienes todo aquí, parte por parte.",
+      "ademas": "Y además",
+      "veces_one": "La has dado {{count}} vez",
+      "veces_other": "La has dado {{count}} veces",
+      "vecesAyuda": "Dónde, cuánto duró y cómo fue",
+      "pulpito": "Una parte por pantalla, con letra grande y el reloj a la vista.",
+      "pulpitoVacio": "Aquí la darás, parte por parte, con letra grande y el reloj a la vista.",
+      "ultimoEnsayo": "{{dia}} duró {{count}} min",
+      "sinGuardar": "Escribiste algo aquí que no se pudo guardar. Sigue en el teléfono: ábrelo para guardarlo.",
+      "verSinGuardar": "Abrirlo",
+      "ultimaVez": {
+        "titulo": "La última vez",
+        "ahora_one": "Ahora la preparas para {{count}} min",
+        "ahora_other": "Ahora la preparas para {{count}} min",
+        "cambiarias": "Lo que cambiarías",
+        "plegada": "La última vez: lo que cambiarías"
+      }
+    },
+    "lista": {
+      "seguir": "Seguir preparando",
+      "sinFecha": "Todavía sin fecha",
+      "vasPor": "Por aquí vas: {{parada}}"
     }
   }
 }

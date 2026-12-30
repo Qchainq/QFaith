@@ -20,7 +20,9 @@ import {
   bloquesDe,
   comprobarTaller,
   contenidoDe,
+  estaCasiLleno,
   juntarTaller,
+  loQueCabe,
   sinLoVacio,
   tallerDe,
 } from '../use-cases/taller';
@@ -245,6 +247,36 @@ describe('lo que no cabe', () => {
     const yaSePasaba = { ...taller, ...largo(LARGO_DEL_BOSQUEJO + 100) };
     expect(con(largo(LARGO_DEL_BOSQUEJO + 50), yaSePasaba)).toBeNull();
     expect(con(largo(LARGO_DEL_BOSQUEJO + 150), yaSePasaba)).not.toBeNull();
+  });
+});
+
+describe('lo que se puede guardar de un bosquejo que se pasa', () => {
+  const largo = (id: string, letras: number) => bloque(id, { texto: 'a'.repeat(letras) });
+  const habia = [bloque('a'), bloque('b')];
+  const ids = (bloques: readonly { readonly id: string; readonly texto: string }[] | null) =>
+    bloques?.map(({ id, texto }) => `${id}:${texto.slice(0, 5)}`);
+
+  it('todo menos lo que más ha crecido, que se queda como estaba', () => {
+    const ahora = [largo('a', LARGO_DEL_BOSQUEJO), bloque('b', { texto: 'sigo escribiendo' })];
+    expect(ids(loQueCabe(ahora, habia))).toEqual(['a:a', 'b:sigo ']);
+  });
+
+  it('uno nuevo que no cabe se queda fuera, y los demás se guardan', () => {
+    const ahora = [...habia, bloque('c', { texto: 'corto' }), largo('d', LARGO_DEL_BOSQUEJO)];
+    expect(ids(loQueCabe(ahora, habia))).toEqual(['a:a', 'b:b', 'c:corto']);
+  });
+
+  it('lo que se quita no se guarda todavía: puede haberse pasado a la que no cabe', () => {
+    const conMas = [bloque('a', { texto: 'esto lo he cortado' }), bloque('b')];
+    const pegado = [bloque('a', { texto: '' }), largo('b', LARGO_DEL_BOSQUEJO + 1)];
+    expect(ids(loQueCabe(pegado, conMas))).toEqual(['a:esto ', 'b:b']);
+    // Ni una parte que se ha quitado entera.
+    expect(loQueCabe([largo('b', LARGO_DEL_BOSQUEJO + 1)], conMas)).toBeNull();
+  });
+
+  it('avisa antes de llenarse', () => {
+    expect(estaCasiLleno([largo('a', LARGO_DEL_BOSQUEJO / 2)])).toBe(false);
+    expect(estaCasiLleno([largo('a', LARGO_DEL_BOSQUEJO * 0.95)])).toBe(true);
   });
 });
 

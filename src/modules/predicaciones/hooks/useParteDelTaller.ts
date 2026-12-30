@@ -39,8 +39,18 @@ export function useParteDelTaller<P extends ParteDelTaller>(
   const guardadas = useMemo(() => loDe(predicacion, parte), [predicacion, parte]);
 
   const alGuardar = useCallback(
-    async (cambio: { readonly antes: LoDeLaParte<P>; readonly ahora: LoDeLaParte<P> }) =>
-      loDe(await mutateAsync({ id, ...cambio }), parte),
+    async (
+      cambio: { readonly antes: LoDeLaParte<P>; readonly ahora: LoDeLaParte<P> },
+      soloEsto: (hay: LoDeLaParte<P>) => void,
+    ) =>
+      loDe(
+        await mutateAsync({
+          id,
+          ...cambio,
+          alGuardarParte: (queda) => soloEsto(loDe(queda, parte)),
+        }),
+        parte,
+      ),
     [id, mutateAsync, parte],
   );
 

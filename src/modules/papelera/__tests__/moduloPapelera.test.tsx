@@ -452,6 +452,22 @@ describe('cuando ya hay otro igual', () => {
     expect(await movil.marcas.marcadores()).toHaveLength(1);
   });
 
+  it('un capítulo que se leyó otro día sí vuelve: son dos lecturas', async () => {
+    const { versiculo: _, ...capitulo } = LEJOS;
+    const viejo = await movil.marcas.marcar(capitulo);
+    const registro = (await movil.almacen.obtener('bible_bookmarks', viejo.id))!;
+    await movil.almacen.guardar({ ...registro, creadoEn: '2026-03-10T10:00:00.000Z' });
+    await movil.marcas.quitarMarcador(viejo.id);
+    const { id: deHoy } = await movil.marcas.marcar(capitulo);
+    const cual = { tipo: 'bible_bookmarks', id: viejo.id } as const;
+    expect(await restaurar(movil.papelera, cual)).toBe('restaurado');
+
+    // La del mismo día no: ya está.
+    await movil.marcas.quitarMarcador(deHoy);
+    await movil.marcas.marcar(capitulo);
+    expect(await restaurar(movil.papelera, { ...cual, id: deHoy })).toBe('yaExiste');
+  });
+
   it('se reconoce por el pasaje, con el nombre del libro', async () => {
     const { id } = await movil.marcas.marcar(LEJOS);
     await movil.marcas.quitarMarcador(id);

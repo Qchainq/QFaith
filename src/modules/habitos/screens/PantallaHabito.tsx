@@ -93,6 +93,7 @@ export function PantallaHabito({
     configuracion: { dias: seEligenDias(frecuencia) ? dias : [] },
     fechaInicio: habito?.fechaInicio ?? fechaDeHoy(),
     fechaFin: hasta === '' ? null : hasta,
+    ...(habito === undefined ? {} : { creadoEn: habito.creadoEn }),
   };
 
   const repeticion = repeticionDeHabito(programado);

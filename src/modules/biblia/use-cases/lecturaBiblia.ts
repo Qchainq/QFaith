@@ -22,8 +22,14 @@ import type { RepositorioNotasBiblicas } from '../repositories/repositorioNotasB
 /** De dónde sale el texto: de fuera, o de lo que ya se ha bajado. */
 export interface FuentesDelTexto {
   readonly repositorio: Pick<RepositorioBiblia, 'libros' | 'capitulo'>;
-  readonly guardada: Pick<RepositorioBibliaGuardada, 'libros' | 'capitulo'>;
+  readonly guardada: Pick<RepositorioBibliaGuardada, 'libros' | 'anotarLibros' | 'capitulo'>;
 }
+
+/**
+ * Lo que acaba de llegar se queda apuntado para la próxima vez. No lo espera nadie, y si no se
+ * puede guardar, o la aplicación se bloquea justo entonces, solo se vuelve a esperar a la red.
+ */
+export const apuntar = (guardar: Promise<void>): void => void guardar.catch(() => undefined);
 
 /**
  * Si no hay ninguna, puede que las de fuera no se hayan puesto nunca en la lista. Con alguna,
@@ -53,7 +59,11 @@ export async function listarLibros(
   { repositorio, guardada }: FuentesDelTexto,
   traduccionId: string,
 ): Promise<readonly Libro[]> {
-  return primeroLoDeAqui(guardada.libros(traduccionId), () => repositorio.libros(traduccionId));
+  return primeroLoDeAqui(guardada.libros(traduccionId), async () => {
+    const libros = await repositorio.libros(traduccionId);
+    apuntar(guardada.anotarLibros(traduccionId, libros));
+    return libros;
+  });
 }
 
 export async function leerCapitulo(

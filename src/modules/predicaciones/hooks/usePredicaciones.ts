@@ -13,9 +13,7 @@ import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioC
 import { leerClaveDeParte } from '../models/clave';
 import type {
   BorradorIlustracion,
-  BorradorPredicacion,
   Ilustracion,
-  Predicacion,
   PredicacionPorGuardar,
 } from '../models/predicacion';
 import {
@@ -27,17 +25,11 @@ import {
 import {
   cambiarPredicacion,
   cambiarSegunHaya,
-  guardarFormulario,
+  type AlGuardarParte,
 } from '../use-cases/cambiarPredicacion';
-import {
-  guardarPasos,
-  loQueHay,
-  paraOtraVez,
-  prepararContenido,
-} from '../use-cases/gestionPredicaciones';
+import { loQueHay, paraOtraVez } from '../use-cases/gestionPredicaciones';
 import { prepararIlustracion } from '../use-cases/ilustraciones';
 import { conEnsayo, conVez } from '../use-cases/despues';
-import type { CambioDePasos } from '../use-cases/pasos';
 import type { CambioDelTaller } from '../use-cases/taller';
 
 export const clavesDePredicaciones = {
@@ -60,8 +52,11 @@ export function useRepositorioPredicaciones(): RepositorioPredicaciones {
   );
 }
 
-/** Todas de una vez: las predicaciones, las enseñanzas y las ilustraciones sueltas. */
-function useLectura<T>(elegir: (lectura: LecturaDePredicaciones) => T) {
+/**
+ * Las predicaciones y las enseñanzas, en `data.todos`. Las ilustraciones sueltas, que se leen a
+ * la vez, van aparte.
+ */
+export function usePredicaciones() {
   const repositorio = useRepositorioPredicaciones();
   const { usuarioId } = useSincronizacion();
   const cliente = useQueryClient();
@@ -70,25 +65,9 @@ function useLectura<T>(elegir: (lectura: LecturaDePredicaciones) => T) {
     queryKey,
     // Al releer solo se abre lo que haya cambiado.
     queryFn: () => repositorio.leer(cliente.getQueryData<LecturaDePredicaciones>(queryKey)),
-    select: elegir,
     // Lleva dentro un mapa: compararlo dato a dato costaría más que volver a pintar.
     structuralSharing: false,
   });
-}
-
-const todoLoLeido = (lectura: LecturaDePredicaciones): LecturaDePredicaciones => lectura;
-const lasIlustraciones = ({ ilustraciones }: LecturaDePredicaciones): readonly Ilustracion[] =>
-  ilustraciones;
-
-/** Las predicaciones y las enseñanzas, en `data.todos`. Las ilustraciones van aparte. */
-export const usePredicaciones = () => useLectura(todoLoLeido);
-
-/** «Tus ilustraciones»: las que se apuntan sueltas. */
-export const useIlustraciones = () => useLectura(lasIlustraciones);
-
-/** Una sola, para quien llega a ella sin pasar por la lista. */
-export function useBuscarPredicacion(): (id: string) => Promise<Predicacion | null> {
-  return useRepositorioPredicaciones().obtener;
 }
 
 export function useBuscarIlustracion(): (id: string) => Promise<Ilustracion | null> {
@@ -102,18 +81,6 @@ function useRefresco(): () => Promise<void> {
     () => cliente.invalidateQueries({ queryKey: clavesDePredicaciones.todo(usuarioId) }),
     [cliente, usuarioId],
   );
-}
-
-/** El formulario. No toca nada de lo que se hace en el taller. */
-export function useGuardarPredicacion() {
-  const repositorio = useRepositorioPredicaciones();
-  const refrescar = useRefresco();
-  return useMutation({
-    mutationFn: async (borrador: DesdeFormulario<BorradorPredicacion>) =>
-      guardarFormulario(repositorio, borrador.id, prepararContenido(borrador), borrador.marca),
-    // Se espera: al volver, lo escrito ya está en su sitio.
-    onSuccess: refrescar,
-  });
 }
 
 /** Una nueva, con lo que den `paraEmpezar` o `soloLaIdea`. */
@@ -136,37 +103,27 @@ export function useCambiarPredicacion() {
   const repositorio = useRepositorioPredicaciones();
   const refrescar = useRefresco();
   return useMutation({
-    mutationFn: async ({ id, ...cambio }: CambioDelTaller & { readonly id: string }) => {
-      const guardada = await cambiarPredicacion(repositorio, id, cambio);
-      // Sin esperarla, y antes de contestar: lo que se estuviera releyendo ya es viejo.
-      void refrescar();
-      return guardada;
+    mutationFn: async ({
+      id,
+      alGuardarParte,
+      ...cambio
+    }: CambioDelTaller & { readonly id: string; readonly alGuardarParte?: AlGuardarParte }) => {
+      try {
+        return await cambiarPredicacion(repositorio, id, cambio, alGuardarParte);
+      } finally {
+        // Sin esperarla, y antes de contestar: lo que se estuviera releyendo ya es viejo. Aunque
+        // no saliera: puede haberse guardado lo que cabía.
+        void refrescar();
+      }
     },
   });
 }
 
-/** De una en una: marcar dos pasos seguidos no puede perder el primero. */
-export function useGuardarPasos() {
-  const repositorio = useRepositorioPredicaciones();
-  const refrescar = useRefresco();
-  return useMutation({
-    scope: { id: 'predicaciones.pasos' },
-    mutationFn: ({ id, ...cambio }: CambioDePasos & { readonly id: string }) =>
-      repositorio.porTurno(() =>
-        guardarPasos(
-          {
-            obtener: repositorio.obtener,
-            escribir: (cual, contenido) => repositorio.guardar({ id: cual, contenido }),
-          },
-          id,
-          cambio,
-        ),
-      ),
-    onSuccess: () => void refrescar(),
-  });
-}
-
-/** Marca un paso, o lo desmarca, desde fuera de su pantalla: la agenda. */
+/**
+ * Marca un paso, o lo desmarca, desde fuera de su pantalla: la agenda.
+ *
+ * De uno en uno: marcar dos seguidos no puede perder el primero.
+ */
 export function useMarcarPaso() {
   const repositorio = useRepositorioPredicaciones();
   const refrescar = useRefresco();

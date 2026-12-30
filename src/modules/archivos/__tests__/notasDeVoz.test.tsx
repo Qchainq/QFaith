@@ -744,6 +744,7 @@ describe('en otra pestaña', () => {
   const avisar = new Set<() => void>();
   const navegacion = {
     isFocused: () => delante,
+    getState: () => ({ type: 'tab' }),
     addListener: (_evento: string, oyente: () => void) => {
       avisar.add(oyente);
       return () => avisar.delete(oyente);

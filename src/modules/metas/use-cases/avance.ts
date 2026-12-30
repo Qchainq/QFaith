@@ -15,6 +15,7 @@ import {
   type Meta,
   type Ventana,
 } from '../models/meta';
+import { diasDeCita, juntarEncuentros } from './loApuntado';
 
 /** Con qué palabra se cuenta. */
 export type Unidad = 'dias' | 'encuentros' | 'veces' | 'lecturas' | 'pasos';
@@ -39,12 +40,8 @@ export interface PredicacionQueSePrepara {
 /** Todo lo que hace falta para contar cualquiera. */
 export interface LoQueHayHecho {
   readonly hoy: string;
-  /** De `repositorioProgreso`: al menos los de los últimos treinta días. */
+  /** De `useHechosRecientes`: al menos los de los últimos treinta días. */
   readonly hechos: readonly Hecho[];
-  /** Los días en que se dio por leído algún capítulo de la Biblia, sin plan. */
-  readonly capitulos: readonly string[];
-  /** El día de cada cita con alguien que ya pasó. Uno por cada vez. */
-  readonly encuentros: readonly string[];
   readonly habitos: readonly { readonly id: string; readonly titulo: string }[];
   readonly planes: readonly PlanQueSeSigue[];
   readonly predicaciones: readonly PredicacionQueSePrepara[];
@@ -60,6 +57,8 @@ export interface Avance {
   readonly dias: readonly string[];
   /** Hoy ya hay algo. */
   readonly hoy: boolean;
+  /** Ahora no hay nada que contar, y desde que se puso la meta lo hubo: se sigue, no se empieza. */
+  readonly tuvoAlgo: boolean;
 }
 
 export type EstadoDeMeta = 'enMarcha' | 'enPausa' | 'cumplida';
@@ -76,6 +75,11 @@ export interface MetaContada {
   readonly hasta: string | null;
   /** Ese día ya pasó y no llegó. No es un fallo: solo deja de salir en Inicio. */
   readonly pasoSuDia: boolean;
+  /**
+   * En una de acompañar, los días con una cita que ya cuenta. Ahí no hace falta apuntar nada, y
+   * lo que se apunte es otro encuentro.
+   */
+  readonly conCita: readonly string[];
   /** El hábito, el plan o la predicación de la que era ya no está, o no se puede abrir. */
   readonly sinOrigen: boolean;
   /** Se puede poner en marcha otra vez. Una que ya llegó, no: para eso se le pide más. */
@@ -134,13 +138,13 @@ function contarDias(meta: ContenidoMeta, hay: LoQueHayHecho): Cuenta {
 
   switch (meta.clase) {
     case 'leer':
-      return porDias([...deLosHechos(({ que }) => que === 'lecturas'), ...cuentan(hay.capitulos)]);
+      return porDias(deLosHechos(({ que }) => que === 'lecturas' || que === 'capitulos'));
     case 'diario':
       return porDias(deLosHechos(({ que }) => que === 'diario'));
     case 'habito':
       return porDias(deLosHechos(({ que, de }) => que === 'habitos' && de?.id === meta.de?.id));
     case 'personas':
-      return porVeces([...cuentan(hay.encuentros), ...apuntados], 'encuentros');
+      return porVeces(cuentan(juntarEncuentros(diasDeCita(hay.hechos), meta.marcas)), 'encuentros');
     default:
       return unaPorDia(meta) ? porDias(apuntados) : porVeces(apuntados, 'veces');
   }
@@ -206,14 +210,30 @@ export function contarAvance(meta: ContenidoMeta, hay: LoQueHayHecho): Avance {
   const deFuera = deDondeSale(meta, hay);
   if (deFuera !== null) {
     const { hecho, cuanto, unidad, dias, llegoEl } = deFuera;
-    return { hecho, cuanto, unidad, dias, llego: llegoEl !== null, hoy: dias.includes(hay.hoy) };
+    return {
+      hecho,
+      cuanto,
+      unidad,
+      dias,
+      llego: llegoEl !== null,
+      hoy: dias.includes(hay.hoy),
+      tuvoAlgo: false,
+    };
   }
   if (meta.clase === 'plan' || meta.clase === 'predicacion') {
     // Ya no está de dónde contarlo. Lo que se cumplió se cumplió.
     const llego = meta.cumplida !== null;
     const unidad = meta.clase === 'plan' ? 'lecturas' : 'pasos';
     const { cuanto } = meta;
-    return { hecho: llego ? cuanto : 0, cuanto, unidad, dias: [], llego, hoy: false };
+    return {
+      hecho: llego ? cuanto : 0,
+      cuanto,
+      unidad,
+      dias: [],
+      llego,
+      hoy: false,
+      tuvoAlgo: false,
+    };
   }
   const { hecho, unidad, dias } = contarDias(meta, hay);
   return {
@@ -223,6 +243,9 @@ export function contarAvance(meta: ContenidoMeta, hay: LoQueHayHecho): Avance {
     dias,
     llego: hecho >= meta.cuanto,
     hoy: dias.includes(hay.hoy),
+    tuvoAlgo:
+      hecho === 0 &&
+      contarDias({ ...meta, ventana: 'total' }, hay).dias.some((dia) => dia >= meta.empezada),
   };
 }
 
@@ -237,12 +260,21 @@ function faltaSuOrigen(meta: ContenidoMeta, hay: LoQueHayHecho): boolean {
   return (meta.clase === 'plan' || meta.clase === 'predicacion') && deDondeSale(meta, hay) === null;
 }
 
+/**
+ * Se anotó sola al terminar lo suyo, y lo suyo ya no está terminado: a la predicación se le ha
+ * quitado la marca de un paso. La que la persona dio por cumplida se queda como la dejó, y la
+ * de algo que se borró, también.
+ */
+const yaNoLoEsta = (meta: ContenidoMeta, deFuera: DeOtroSitio | null): boolean =>
+  meta.cumplida !== null && !meta.cumplidaAMano && deFuera !== null && deFuera.llegoEl === null;
+
 /** Una meta con su avance, su nombre de ahora y cómo está. */
 export function contarMeta(meta: Meta, hay: LoQueHayHecho): MetaContada {
   const deFuera = deDondeSale(meta, hay);
   const avance = contarAvance(meta, hay);
   // Las de una semana o un mes no acaban nunca: la semana que viene se sigue contando.
-  const cumplidaEl = meta.cumplida ?? deFuera?.llegoEl ?? diaEnQueLlego(meta);
+  const cumplidaEl =
+    (yaNoLoEsta(meta, deFuera) ? null : meta.cumplida) ?? deFuera?.llegoEl ?? diaEnQueLlego(meta);
   const hasta = deFuera === null ? meta.hasta : deFuera.hasta;
   const estado = cumplidaEl !== null ? 'cumplida' : meta.pausada !== null ? 'enPausa' : 'enMarcha';
   return {
@@ -253,6 +285,7 @@ export function contarMeta(meta: Meta, hay: LoQueHayHecho): MetaContada {
     cumplidaEl,
     hasta,
     pasoSuDia: estado !== 'cumplida' && hasta !== null && hasta < hay.hoy,
+    conCita: meta.clase === 'personas' ? sinRepetir(diasDeCita(hay.hechos)) : [],
     sinOrigen: faltaSuOrigen(meta, hay),
     sePuedeRetomar:
       estado === 'enPausa' ||
@@ -266,12 +299,25 @@ export interface MetasRepartidas {
   /** Con lo último primero, igual que las cumplidas. */
   readonly enPausa: readonly MetaContada[];
   readonly cumplidas: readonly MetaContada[];
-  /** Las que se ven en Inicio. */
+  /** Las tres que se ven en Inicio. La que ha llegado hoy sigue ahí hasta mañana, con su sol. */
   readonly enInicio: readonly MetaContada[];
 }
 
 const loUltimoPrimero = (uno: string | null, otro: string | null): number =>
   (otro ?? '').localeCompare(uno ?? '');
+
+/**
+ * Si no caben todas, antes las que se apuntan con la mano: es en Inicio donde se apuntan, y las
+ * demás se cuentan solas. Ni cuáles son ni su orden dependen de lo que se toque.
+ */
+function lasQueCaben(todas: readonly MetaContada[]): readonly MetaContada[] {
+  const aMano = ({ meta }: MetaContada): boolean => seApuntaAMano(meta.clase);
+  const caben = [...todas.filter(aMano), ...todas.filter((una) => !aMano(una))].slice(
+    0,
+    EN_INICIO_COMO_MUCHO,
+  );
+  return todas.filter((una) => caben.includes(una));
+}
 
 /** Cada una en su sitio, y siempre en el mismo orden: que no bailen al tocarlas. */
 export function repartirMetas(metas: readonly Meta[], hay: LoQueHayHecho): MetasRepartidas {
@@ -280,22 +326,56 @@ export function repartirMetas(metas: readonly Meta[], hay: LoQueHayHecho): Metas
     .map((meta) => contarMeta(meta, hay));
   const de = (estado: EstadoDeMeta) => contadas.filter((una) => una.estado === estado);
   const deAhora = de('enMarcha').filter(({ pasoSuDia }) => !pasoSuDia);
+  // Al llegar no desaparece: se ve que ya está, y si fue un toque sin querer, se quita ahí mismo.
+  const deInicio = contadas.filter(
+    ({ estado, pasoSuDia, cumplidaEl, sinOrigen }) =>
+      !sinOrigen &&
+      ((estado === 'enMarcha' && !pasoSuDia) || (estado === 'cumplida' && cumplidaEl === hay.hoy)),
+  );
   return {
     enMarcha: [...deAhora, ...de('enMarcha').filter(({ pasoSuDia }) => pasoSuDia)],
     enPausa: de('enPausa').sort((a, b) => loUltimoPrimero(a.meta.pausada, b.meta.pausada)),
     cumplidas: de('cumplida').sort((a, b) => loUltimoPrimero(a.cumplidaEl, b.cumplidaEl)),
-    enInicio: deAhora.filter(({ sinOrigen }) => !sinOrigen).slice(0, EN_INICIO_COMO_MUCHO),
+    enInicio: lasQueCaben(deInicio),
   };
 }
 
-/** Las que han llegado y todavía no lo llevan escrito, con el día en que llegaron. */
+/**
+ * Lo que ha cambiado solo y todavía no está escrito: las que han llegado, con su día, y con
+ * `null` las que se anotaron y ya no lo están.
+ */
 export const porAnotar = ({
+  enMarcha,
+  enPausa,
   cumplidas,
-}: MetasRepartidas): readonly { readonly id: string; readonly dia: string }[] =>
-  cumplidas.flatMap(({ meta, cumplidaEl }) =>
-    meta.cumplida === null && cumplidaEl !== null ? [{ id: meta.id, dia: cumplidaEl }] : [],
+}: MetasRepartidas): readonly { readonly id: string; readonly dia: string | null }[] =>
+  [...enMarcha, ...enPausa, ...cumplidas].flatMap(({ meta, cumplidaEl }) =>
+    (meta.cumplida === null) === (cumplidaEl === null) ? [] : [{ id: meta.id, dia: cumplidaEl }],
   );
 
 /** Se puede apuntar algo ahora mismo: es de las de a mano, y hoy no está ya apuntado. */
 export const sePuedeApuntar = ({ meta, avance, estado }: MetaContada): boolean =>
   estado === 'enMarcha' && seApuntaAMano(meta.clase) && !(unaPorDia(meta) && avance.hoy);
+
+/** Lo que se apunta al tocar «+» ese día. Donde ya cuenta una cita, es otro encuentro. */
+export const loQueSeApunta = ({ meta, conCita }: MetaContada, dia: string) => ({
+  id: meta.id,
+  dia,
+  ademas: conCita.includes(dia),
+});
+
+/** Lo último que se apuntó con la mano ese día, para poder quitarlo. */
+export const marcaDelDia = ({ meta }: MetaContada, dia: string): Marca | null =>
+  meta.marcas.filter((marca) => marca.dia === dia).at(-1) ?? null;
+
+/**
+ * Cómo va lo de hoy en una de las que se apuntan a mano: `null` si no toca, `sola` si ya cuenta
+ * por una cita y no hay nada que poner ni que quitar.
+ */
+export type LoDeHoy = 'porPoner' | 'puesto' | 'sola';
+export function loDeHoyEn(contada: MetaContada, hoy: string): LoDeHoy | null {
+  if (!seApuntaAMano(contada.meta.clase)) return null;
+  if (contada.conCita.includes(hoy)) return contada.estado === 'enMarcha' ? 'sola' : null;
+  if (marcaDelDia(contada, hoy) !== null) return 'puesto';
+  return sePuedeApuntar(contada) ? 'porPoner' : null;
+}

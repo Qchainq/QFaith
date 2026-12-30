@@ -187,6 +187,14 @@ describe('vida de un hábito', () => {
     await marcarHoy('Ayunar');
     expect(await screen.findByText('1 día en los últimos 30')).toBeTruthy();
     expect(screen.UNSAFE_queryByType(SieteDias)).toBeNull();
+    // El día solo se dice si es el de su aviso: sin él, vale cualquiera.
+    expect(screen.getByText(habitos.frecuencias.monthly)).toBeTruthy();
+    await pulsar('Ayunar');
+    await pulsar(habitos.editar);
+    fireEvent(await screen.findByLabelText(es.recordatorio.titulo), 'valueChange', true);
+    fireEvent.changeText(await screen.findByLabelText(es.recordatorio.hora), '13:00');
+    await guardar();
+    expect(await screen.findByText(/^El día \d+ de cada mes, 13:00$/)).toBeTruthy();
   });
 
   it('al sincronizar, el servidor no ve el título', async () => {
@@ -486,6 +494,12 @@ describe('el recordatorio', () => {
     await guardar();
     await screen.findByText('Leer');
     expect(await guardados()).toEqual([[true, '09:15']]);
+
+    // En la lista se ve a cuál le toca cada cosa; en pausa no avisa, y no se dice.
+    expect(await screen.findByText('Cada día, 09:15')).toBeTruthy();
+    await pulsar('Leer');
+    await pulsar(habitos.pausar);
+    expect(await screen.findByText('Cada día · En pausa')).toBeTruthy();
   });
 
   it('una hora a medio escribir no impide guardar si está apagado', async () => {
@@ -504,7 +518,7 @@ describe('el recordatorio', () => {
     await encender();
     fireEvent.changeText(screen.getByLabelText('¿A qué hora?'), '22:30');
 
-    expect(await screen.findByText(/tu horario de silencio va de 22:00 a 07:00/)).toBeTruthy();
+    expect(await screen.findByText(/tus horas sin avisos van de 22:00 a 07:00/)).toBeTruthy();
     expect(screen.queryByText(CUANDO_SUENA)).toBeNull();
     await guardar();
     await screen.findByText('Leer');
@@ -592,6 +606,8 @@ describe('qué días', () => {
 
     await screen.findByText('Leer');
     expect(await configuracion()).toEqual([['weekly', { dias: [5, 7] }]]);
+    // Y en la lista se lee cuáles son.
+    expect(await screen.findByText('Cada viernes y domingo')).toBeTruthy();
     fireEvent.press(await screen.findByRole('button', { name: 'Leer' }));
     fireEvent.press(await screen.findByRole('button', { name: 'Editar hábito' }));
     await screen.findByText('¿Qué días?');
@@ -655,15 +671,25 @@ describe('al llegar desde un aviso', () => {
     await abierto('Leer');
   });
 
-  it('si se está escribiendo en otro no se cierra: se perdería', async () => {
+  it('si se está escribiendo en otro no se cierra, y se abre al acabar con él', async () => {
     montar();
     await crearHabito('Leer');
     const leer = await idDe('Leer');
     await nuevo('Orar');
 
     await llegar({ clave: leer });
+    const campo = screen.getByLabelText(habitos.campoTitulo);
+    expect(campo.props.value).toBe('Orar');
+    // Borrarlo para escribirlo mejor no es haber acabado.
+    fireEvent.changeText(campo, '');
+    fireEvent.changeText(screen.getByLabelText(habitos.campoTitulo), 'Orar al levantarme');
+    await guardar();
+    await abierto('Leer');
 
-    expect(screen.getByLabelText(habitos.campoTitulo).props.value).toBe('Orar');
+    // Una sola vez: al cerrarlo se queda la lista, con los dos.
+    await pulsar('Volver');
+    expect(await screen.findByRole('button', { name: 'Orar al levantarme' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Leer' })).toBeTruthy();
   });
 
   it('si solo estaba abierto el formulario, sí', async () => {
@@ -745,7 +771,9 @@ describe('contar cómo fue', () => {
       await screen.findByRole('button', { name: 'Domingo, 27 de diciembre de 2026' }),
     );
 
-    await pulsar('¿Cómo fue el 27 de diciembre de 2026?');
+    await pulsar('¿Cómo fue el 27 de diciembre?');
+    // La fecha entera, donde cabe.
+    expect(await screen.findByText('27 de diciembre de 2026')).toBeTruthy();
     await escribir('Con toda la familia');
 
     expect(await screen.findByText('Con toda la familia')).toBeTruthy();

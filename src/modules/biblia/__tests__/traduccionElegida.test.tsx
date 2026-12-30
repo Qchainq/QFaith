@@ -7,6 +7,7 @@ import { Text } from 'react-native';
 
 import es from '@shared/i18n/locales/es.json';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
+import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { useBuscarEnLaBiblia } from '../hooks/useBuscarEnLaBiblia';
@@ -15,6 +16,7 @@ import { claveSinTraduccion } from '../models/biblia';
 import { pasajeDelDia } from '../models/versiculoDelDia';
 import { crearRepositorioBibliaGuardada } from '../repositories/repositorioBibliaGuardada';
 import {
+  abrirLibro,
   anterior,
   boton,
   capitulo,
@@ -30,6 +32,8 @@ import {
   titulo,
   unFavorito,
   USUARIO,
+  vasPor,
+  verLibros,
 } from './pestanaBiblia';
 import { fuera, pedidos, traduccion } from './servidorDeBiblias';
 
@@ -45,6 +49,15 @@ const dice = (clave: string, datos: Record<string, string>) =>
     (texto, [cual, valor]) => texto.replace(`{{${cual}}}`, valor),
     clave,
   );
+/** Dos, la de Juan la última: con una sola no hay historial al que entrar. */
+const seLeyo = async (traduccionId: string) => {
+  for (const [libro, numero] of [
+    ['OBA', 1],
+    ['JHN', 2],
+  ] as const) {
+    await lasLecturas().anotar({ traduccionId, libro, capitulo: numero, versiculos: 12 });
+  }
+};
 const elegir = async (de: string, a: string) => {
   await pulsar(cambiarDe(de));
   await pulsar(nombre(a), 'radio');
@@ -142,15 +155,16 @@ describe('la elegida se recuerda', () => {
     await esperarBoton(cambiarDe('t2'));
     const { almacen } = cuenta.sincronizacion;
     const [guardada] = await almacen.listarDescargas('bible_choice');
-    expect(JSON.stringify(guardada)).not.toContain('t2');
+    // Suelto: por azar, dentro de lo cifrado puede salir cualquier par de letras.
+    expect(JSON.stringify(guardada)).not.toMatch(/[^\w+/]t2[^\w+/=]/);
     expect(await almacen.pendientesDeEnvio()).toEqual([]);
   });
 
   it('abrir algo leído en otra no la cambia, ni ahora ni después', async () => {
-    await lasLecturas().anotar({ traduccionId: 't1', libro: 'JHN', capitulo: 2, versiculos: 12 });
+    await seLeyo('t1');
     montar();
     await elegir('t1', 't2');
-    await pulsar(historial.titulo);
+    await pulsar(historial.verTodasLeido);
     await pulsar('Juan 2');
     await elTexto('t1 JHN 2');
     // Ni pasando de capítulo, ni dándolo por leído.
@@ -167,10 +181,10 @@ describe('la elegida se recuerda', () => {
   });
 
   it('borrar las últimas lecturas tampoco', async () => {
-    await lasLecturas().anotar({ traduccionId: 't1', libro: 'JHN', capitulo: 2, versiculos: 12 });
+    await seLeyo('t1');
     montar();
     await elegir('t1', 't2');
-    await pulsar(historial.titulo);
+    await pulsar(historial.verTodasLeido);
     await pulsar(historial.borrar);
     await pulsar(historial.borrarSi);
     await screen.findByText(historial.ninguna);
@@ -186,7 +200,7 @@ describe('la elegida se recuerda', () => {
     pedidos.length = 0;
     reabrir();
     expect(await esperarBoton(cambiarDe('t2'))).toBeTruthy();
-    await pulsar('Abdías');
+    await abrirLibro('Abdías');
     expect(await elTexto('t2 OBA 1')).toBeTruthy();
     expect(pedidos).toEqual(['t2 OBA 1']);
   });
@@ -207,7 +221,7 @@ describe('la elegida se recuerda', () => {
     await lasLecturas().anotar({ traduccionId: 't1', libro: 'RUT', capitulo: 1, versiculos: 12 });
     montar();
     await esperarBoton(cambiarDe('t1'));
-    await pulsar(new RegExp(`^${guardado.titulo}`));
+    await pulsar(guardado.titulo);
     await pulsar(/^Juan 2/);
     await elTexto('t2 JHN 2');
     await pulsar(biblia.lectura.marcar);
@@ -230,7 +244,11 @@ describe('fuera de la Biblia', () => {
   const { libro, capitulo: cual, versiculoInicio, versiculoFin } = pasajeDelDia(DIA);
   function DelDia() {
     const versiculo = useVersiculoDelDia(DIA);
-    return <Text>{versiculo === null ? 'nada' : `del día en ${versiculo.atribucion}`}</Text>;
+    return (
+      <Text>
+        {versiculo?.atribucion === undefined ? 'nada' : `del día en ${versiculo.atribucion}`}
+      </Text>
+    );
   }
   const PALABRAS = ['paz'];
   function Buscador() {
@@ -311,10 +329,11 @@ describe('si la elegida no se puede leer ahora', () => {
     await pulsar(cambiarDe('t1'));
     expect(await enUso()).toEqual([nombre('t2')]);
     await pulsar(comun.volver);
-    await pulsar('Rut');
+    await abrirLibro('Rut');
     await pulsar(capitulo(2));
     expect(await elTexto('t1 RUT 2')).toBeTruthy();
     expect(screen.getByText(leidoEnOtra)).toBeTruthy();
+    await pulsar(comun.volver);
     await pulsar(comun.volver);
     await pulsar(comun.volver);
 
@@ -326,7 +345,7 @@ describe('si la elegida no se puede leer ahora', () => {
   it('si se corta mientras se lee, el siguiente llega en la descargada, y luego en la suya', async () => {
     await elegidaLaOtra();
     montar();
-    await pulsar('Rut');
+    await abrirLibro('Rut');
     await pulsar(capitulo(1));
     await elTexto('t2 RUT 1');
     fuera.hayRed = false;
@@ -348,7 +367,7 @@ describe('si la elegida no se puede leer ahora', () => {
     fuera.sinTexto = ['t2'];
     pedidos.length = 0;
     montar();
-    await pulsar('Rut');
+    await abrirLibro('Rut');
     await pulsar(capitulo(2));
     expect(await elTexto('t1 RUT 2')).toBeTruthy();
     expect(screen.getByText(leidoEnOtra)).toBeTruthy();
@@ -372,10 +391,13 @@ describe('si la elegida no se puede leer ahora', () => {
     screen.unmount();
     sinRed();
     montar();
-    expect(await screen.findByText(biblia.librosSinConexion)).toBeTruthy();
+    expect(await screen.findByText(biblia.soloLoDeAqui)).toBeTruthy();
     expect(boton(cambiarDe('t2'))).toBeTruthy();
+    // Sus libros son los de la última vez.
+    expect(boton(biblia.antiguoTestamento)).toBeTruthy();
     vuelveLaRed();
-    expect(await esperarBoton('Rut')).toBeTruthy();
+    await esperarQueSeVaya(() => screen.queryByText(biblia.soloLoDeAqui));
+    expect(boton(biblia.antiguoTestamento)).toBeTruthy();
   });
 
   it('si ya no se publica, se dice con su nombre y se puede elegir otra', async () => {
@@ -396,21 +418,23 @@ describe('si la elegida no se puede leer ahora', () => {
 describe('abrir algo leído en una que ahora no se puede leer', () => {
   it('sin conexión se abre en la descargada, y la Biblia sigue teniendo libros', async () => {
     await yaDescargada('t1');
-    await lasLecturas().anotar({ traduccionId: 't2', libro: 'JHN', capitulo: 2, versiculos: 12 });
+    await seLeyo('t2');
     sinRed();
     montar();
-    await pulsar(historial.titulo);
+    await pulsar(historial.verTodasLeido);
     await pulsar('Juan 2');
     expect(await elTexto('t1 JHN 2')).toBeTruthy();
     // No ha llegado la lista de fuera: de esa no se sabe ni el nombre.
     expect(screen.getByText(dice(enVezDe.ahoraNoEsa, { nombre: nombre('t1') }))).toBeTruthy();
     await pulsar(comun.volver);
     await pulsar(comun.volver);
-    expect(await esperarBoton('Juan')).toBeTruthy();
-    expect(boton(cambiarDe('t1'))).toBeTruthy();
+    expect(await esperarBoton(cambiarDe('t1'))).toBeTruthy();
+    await verLibros('nuevo');
+    expect(await esperarBoton(vasPor('Juan', 2))).toBeTruthy();
   });
 
   it('si ya no se publica, se abre en la que se usa, y en «Aa» se puede elegir', async () => {
+    await seLeyo('t1');
     await lasLecturas().anotar({
       traduccionId: 'retirada',
       libro: 'RUT',
@@ -418,7 +442,7 @@ describe('abrir algo leído en una que ahora no se puede leer', () => {
       versiculos: 12,
     });
     montar();
-    await pulsar(historial.titulo);
+    await pulsar(historial.verTodasLeido);
     await pulsar('Rut 3');
     expect(await elTexto('t1 RUT 3')).toBeTruthy();
     const yaNoEsta = dice(enVezDe.yaNoEsta, { nombre: nombre('t1') });
@@ -458,5 +482,6 @@ it('mientras no contesta nadie, los libros son los de la descargada', async () =
   screen.unmount();
   fuera.antes = () => new Promise(() => undefined);
   renderizar(laPestana());
+  await verLibros();
   expect(await esperarBoton('Rut')).toBeTruthy();
 });

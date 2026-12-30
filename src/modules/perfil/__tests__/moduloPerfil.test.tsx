@@ -37,7 +37,9 @@ import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { useAjustes, useCopiaEnLaNube } from '../hooks/usePerfil';
+import { usePropsDeAjustes } from '../hooks/usePropsDeAjustes';
 import type { Perfil } from '../models/perfil';
+import { AvisosContenedor } from '../screens/AvisosContenedor';
 import { PantallaEditarPerfil } from '../screens/PantallaEditarPerfil';
 import { PerfilContenedor, type PropsPerfilContenedor } from '../screens/PerfilContenedor';
 import { aPerfil } from '../use-cases/gestionPerfil';
@@ -561,10 +563,38 @@ describe('configuración', () => {
     await waitFor(() => expect(ajustes.quiet_to_minute).toBe(300));
   });
 
+  it('viniendo de un aviso que no sonará, lo primero son las horas, y no de qué se avisa', async () => {
+    const { silencio, tipos } = es.perfil.ajustes;
+    const enQueOrden = async (): Promise<string[]> => {
+      await screen.findByText(silencio);
+      const todo = JSON.stringify(screen.toJSON());
+      return [silencio, tipos.titulo].sort((uno, otro) => todo.indexOf(uno) - todo.indexOf(otro));
+    };
+    const DesdeUnFormulario = () => (
+      <AvisosContenedor
+        {...usePropsDeAjustes(repositorio()).props}
+        primeroLasHoras
+        alVolver={jest.fn()}
+      />
+    );
+    const { unmount } = renderizar(conLoDemas(<DesdeUnFormulario />));
+    expect(await enQueOrden()).toEqual([silencio, tipos.titulo]);
+    unmount();
+
+    montar();
+    await ir('Configuración', 'Avisos');
+    expect(await enQueOrden()).toEqual([tipos.titulo, silencio]);
+  });
+
   it('se puede quedar sin horas de silencio, y volver a tenerlas', async () => {
     montar();
     await ir('Configuración', 'Avisos');
     const { silencio, silencioNinguno } = es.perfil.ajustes;
+    await elegida('Sin avisos desde 22:00');
+    await elegir('Sin avisos desde 23:00');
+    await elegida('Sin avisos desde 23:00');
+    await elegir('Vuelven a sonar a las 05:00');
+    await elegida('Vuelven a sonar a las 05:00');
     await cambiar(silencio, false);
 
     expect(await screen.findByText(silencioNinguno)).toBeTruthy();
@@ -572,8 +602,18 @@ describe('configuración', () => {
     expect(screen.queryByText(es.perfil.ajustes.silencioDesde)).toBeNull();
     await waitFor(() => expect(ajustes.quiet_from_minute).toBe(ajustes.quiet_to_minute));
 
+    // Y vuelven las que tenía, no las de fábrica.
     await cambiar(silencio, true);
-    await elegida('Sin avisos desde 22:00');
+    await elegida('Sin avisos desde 23:00');
+    await elegida('Vuelven a sonar a las 05:00');
+  });
+
+  it('con las quitadas otro día, se vuelve a la hora de empezar que tenía', async () => {
+    Object.assign(ajustes, { quiet_from_minute: 1260, quiet_to_minute: 1260 });
+    montar();
+    await ir('Configuración', 'Avisos');
+    await cambiar(es.perfil.ajustes.silencio, true);
+    await elegida('Sin avisos desde 21:00');
     await elegida('Vuelven a sonar a las 07:00');
   });
 

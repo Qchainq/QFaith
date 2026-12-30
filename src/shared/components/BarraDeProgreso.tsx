@@ -9,9 +9,11 @@ export interface PropsBarraDeProgreso {
   readonly etiqueta: string;
   /** De 0 a 1. */
   readonly parte: number;
+  /** Casi una raya, para lo que acompaña y no es lo que se mira. */
+  readonly fina?: boolean;
 }
 
-export function BarraDeProgreso({ etiqueta, parte }: PropsBarraDeProgreso) {
+export function BarraDeProgreso({ etiqueta, parte, fina = false }: PropsBarraDeProgreso) {
   const { colores, radios, enLaCabecera, tono } = useTema();
   const porCiento = Math.round(parte * 100);
   return (
@@ -21,7 +23,7 @@ export function BarraDeProgreso({ etiqueta, parte }: PropsBarraDeProgreso) {
       accessibilityLabel={etiqueta}
       accessibilityValue={{ min: 0, max: 100, now: porCiento }}
       style={{
-        height: 6,
+        height: fina ? 3 : 6,
         borderRadius: radios.completo,
         backgroundColor: colores.separador,
         overflow: 'hidden',

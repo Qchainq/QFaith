@@ -79,6 +79,8 @@ export type Destino =
       readonly capitulo: number;
       readonly versiculo: number | null;
     }
+  /** Un libro de la Biblia, para elegir en él el capítulo. */
+  | { readonly a: 'libro'; readonly traduccionId: string; readonly libro: string }
   /** Lo que no se abre suelto: su lista. */
   | { readonly a: 'modulo'; readonly modulo: 'sermones' | 'planes' };
 

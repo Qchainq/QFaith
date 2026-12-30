@@ -132,6 +132,10 @@ resto del sistema.
 El usuario podrá descargar versiones completas, planes y comentarios
 autorizados. Todo funcionará sin conexión.
 
+Aunque no se haya descargado ninguna, se guardan los nombres de las traducciones y de sus libros
+la última vez que llegaron (`bible_catalog`, en `descargas`): así la Biblia se abre al momento
+con la red lenta, y sin red se puede ir a lo suyo. No lleva texto bíblico, y no se sube.
+
 ## Sermones
 
 Las notas siempre estarán disponibles localmente.

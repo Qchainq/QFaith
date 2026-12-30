@@ -13,23 +13,31 @@ import { reunirDias } from '@modules/agenda/use-cases/reunirDias';
 import { useGuardarElDelDia } from '@modules/biblia/hooks/useGuardarElDelDia';
 import { useVersiculoDelDia, type VersiculoDelDia } from '@modules/biblia/hooks/useVersiculoDelDia';
 import { usePendientes } from '@modules/borradores/hooks/useBorradores';
-import type { Pendiente } from '@modules/borradores/models/borrador';
+import { CLAVE_NUEVO, type Pendiente } from '@modules/borradores/models/borrador';
 import { unoDeCadaTipo } from '@modules/borradores/use-cases/unoDeCadaTipo';
 import {
   useFaltaPermiso,
   usePedirPermisoNotificaciones,
 } from '@modules/notificaciones/hooks/useRecordatorios';
+import { useCuantasEsperan } from '@modules/iglesia/hooks/useIglesia';
+import { useHoySi } from '@modules/metas/hooks/useHoySi';
+import { useMetas } from '@modules/metas/hooks/useMetas';
+import { claveDeSugerida } from '@modules/metas/models/clave';
 import { usePerfil } from '@modules/perfil/hooks/usePerfil';
+import { useHechosRecientes, useTuSemana } from '@modules/progreso/hooks/useHechosRecientes';
+import type { CosaDeLaSemana } from '@modules/progreso/models/semana';
 import { usePulsoDeHoy } from '@modules/pulso/hooks/usePulso';
 import { fechaDeHoy, type EstadoPulso } from '@modules/pulso/models/pulso';
 import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
 import { useIntento } from '@shared/errores/fallos';
 import { moverDia } from '@shared/i18n/calendario';
 import { diaDeLaSemanaLegible } from '@shared/i18n/fechas';
+import type { OtraPestana } from '@shared/navigation/tipos';
 import { compartirTexto } from '@shared/services/compartir/texto';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
 import type { Acceso } from '../components/Accesos';
+import { dondeSeLee } from '../use-cases/dondeSeLee';
 import { PantallaInicio } from './PantallaInicio';
 
 export interface PropsInicioContenedor {
@@ -46,6 +54,11 @@ export interface PropsInicioContenedor {
   /** Abre algo de hoy en el sitio donde vive. */
   readonly alAbrirDelDia: (renglon: Renglon) => void;
   readonly alVerAgenda: () => void;
+  readonly alIrA: (pestana: Exclude<OtraPestana, 'Agenda'>) => void;
+  /** Todo lo que se ha ido haciendo. */
+  readonly alAbrirProgreso: () => void;
+  /** Todas, o la que diga la clave: una que ya está, o una por poner. */
+  readonly alAbrirMetas: (clave?: string) => void;
   /** Inyectable para las pruebas: evita depender de la red. */
   readonly repositorioIglesia?: RepositorioIglesia;
   /** Inyectable para que la prueba no dependa del día en que se ejecute. */
@@ -67,9 +80,15 @@ export function InicioContenedor({
   const porDecidir = useCuantoPorDecidir();
   const aMedias = usePendientes();
   const agenda = useAgenda(repositorioIglesia);
+  const esperanRespuesta = useCuantasEsperan(repositorioIglesia);
   const versiculo = useVersiculoDelDia(hoy);
   const { marcar, ...delMarcar } = useMarcar();
-  const favorito = useGuardarElDelDia(versiculo);
+  const favorito = useGuardarElDelDia(versiculo ?? null);
+  // Lo hecho se lee una vez, para la semana y para las metas.
+  const recientes = useHechosRecientes(ahora);
+  const semana = useTuSemana(recientes, ahora);
+  const deMetas = useMetas(recientes, ahora);
+  const { alternar: alMarcarMeta, ...delHoySi } = useHoySi();
   const compartir = useIntento();
   const faltaPermiso = useFaltaPermiso();
   const pedirPermiso = usePedirPermisoNotificaciones();
@@ -80,14 +99,25 @@ export function InicioContenedor({
     const dias = reunirDias(hay, { desde: ayer, hasta: hoy, hoy });
     return { deHoy: dias.get(hoy) ?? [], deAyer: dias.get(ayer) ?? [] };
   }, [hay, hoy]);
+  const conAlgo = semana?.dias.some((dia) => dia.conAlgo) ?? false;
   /** Se va a otra parte, donde quizá lo arregle: a la vuelta ya no viene a cuento. */
   const yendose =
     <A extends readonly unknown[]>(ir: (...args: A) => void) =>
     (...args: A): void => {
       delMarcar.olvidarFallo();
+      delHoySi.olvidarFallo();
       favorito.olvidarFallo();
       ir(...args);
     };
+
+  const alAbrirMetas = yendose(acciones.alAbrirMetas);
+  const abrirLoDe = (que: CosaDeLaSemana): void => {
+    if (que === 'tareas') acciones.alVerAgenda();
+    else if (que === 'respondidas') acciones.alIrA('Oracion');
+    else if (que !== 'lectura') acciones.alAbrir(que);
+    else if (dondeSeLee(recientes.hechos ?? [], hoy) === 'planes') acciones.alAbrir('planes');
+    else acciones.alIrA('Biblia');
+  };
 
   return (
     <PantallaInicio
@@ -96,13 +126,19 @@ export function InicioContenedor({
       pulso={pulso.data?.estado ?? null}
       // Lo de la agenda puede fallar sin llevarse por delante lo demás de Inicio.
       deHoy={agenda.cargando || agenda.sinCargar !== null ? null : deHoy}
+      conHabitos={agenda.conHabitos}
       deAyer={deAyer}
+      hoy={hoy}
+      // Sin nada en siete días no hay semana que enseñar: queda el paisaje.
+      semana={semana === null && recientes.sinCargar === null ? undefined : conAlgo ? semana : null}
+      metas={deMetas.metas ?? (deMetas.sinCargar === null ? undefined : null)}
       versiculo={versiculo}
       versiculoGuardado={favorito.guardado}
       porDecidir={porDecidir}
+      esperanRespuesta={esperanRespuesta}
       aMedias={unoDeCadaTipo(aMedias.data ?? [])}
       faltaPermiso={faltaPermiso}
-      fallo={delMarcar.fallo ?? favorito.fallo ?? compartir.error}
+      fallo={delMarcar.fallo ?? delHoySi.fallo ?? favorito.fallo ?? compartir.error}
       ahora={ahora}
       alMarcar={marcar}
       alAbrirPerfil={yendose(acciones.alAbrirPerfil)}
@@ -115,9 +151,17 @@ export function InicioContenedor({
       alLeer={yendose(acciones.alLeer)}
       alAbrirDelDia={yendose(acciones.alAbrirDelDia)}
       alVerAgenda={yendose(acciones.alVerAgenda)}
+      alAbrirProgreso={yendose(acciones.alAbrirProgreso)}
+      alAbrirCifra={yendose(abrirLoDe)}
+      alAbrirMeta={({ meta }) => alAbrirMetas(meta.id)}
+      alMarcarMeta={(contada) => alMarcarMeta(contada, hoy)}
+      alVerMetas={() => alAbrirMetas()}
+      alPonerMeta={(clase) =>
+        alAbrirMetas(clase === undefined ? CLAVE_NUEVO : claveDeSugerida(clase))
+      }
       alGuardarVersiculo={favorito.alternar}
       alCompartirVersiculo={() => {
-        if (versiculo === null) return;
+        if (versiculo === null || versiculo === undefined) return;
         const { texto, cita, atribucion } = versiculo;
         void compartir.intentar(
           () =>

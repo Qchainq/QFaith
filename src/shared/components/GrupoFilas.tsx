@@ -6,7 +6,13 @@ import { StyleSheet, View } from 'react-native';
 import { Superficie } from '@shared/components/Superficie';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-export function GrupoFilas({ children }: { readonly children: ReactNode }) {
+export interface PropsGrupoFilas {
+  readonly children: ReactNode;
+  /** Sin más aire que el de cada línea: pocas, y con poco dentro. */
+  readonly ajustado?: boolean;
+}
+
+export function GrupoFilas({ children, ajustado = false }: PropsGrupoFilas) {
   const tema = useTema();
   // `toArray` quita los `null`: una fila que no toca no deja su raya puesta.
   const filas = Children.toArray(children);
@@ -14,7 +20,7 @@ export function GrupoFilas({ children }: { readonly children: ReactNode }) {
   return (
     <Superficie relleno="md">
       {/* Cada línea ya trae su aire: el de la tarjeta se sumaría arriba y abajo. */}
-      <View style={{ marginVertical: -tema.espaciado.sm }}>
+      <View style={{ marginVertical: -tema.espaciado[ajustado ? 'md' : 'sm'] }}>
         {filas.map((fila, posicion) => (
           <Fragment key={posicion}>
             {posicion === 0 ? null : (

@@ -65,6 +65,15 @@ describe('loDeHoy', () => {
     expect(lista).toEqual([]);
   });
 
+  it('de las que no caben se dice cuántas son', () => {
+    const horas = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00'];
+    const citas = horas.map((hora) => renglon(hora, { id: hora }));
+    const { lista, mas } = loDeHoy(citas, a('09:00'));
+    expect(lista.map(({ id }) => id)).toEqual(['11:00', '12:00', '13:00']);
+    expect(mas).toBe(2);
+    expect(loDeHoy(citas.slice(0, 4), a('09:00')).mas).toBe(0);
+  });
+
   it('una cita que ya acabó se quita; la que sigue en marcha, no', () => {
     const pasada = renglon('07:00', { id: 'pasada', horaFin: '08:00' });
     const enMarcha = renglon('08:30', { id: 'enMarcha', horaFin: '09:30' });

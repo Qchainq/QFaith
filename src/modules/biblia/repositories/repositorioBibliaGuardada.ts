@@ -20,8 +20,23 @@ import type { BibliaGuardada } from '../models/bibliaGuardada';
 export const TIPO_BIBLIA_GUARDADA = 'bible_translations';
 /** En cuál quiere leer la persona. Aparte: puede no estar descargada. */
 const LA_ELEGIDA = { tipo: 'bible_choice', id: 'elegida' } as const;
+/**
+ * Lo que se vio la última vez que contestó la red: qué traducciones se publican, y qué libros
+ * trae cada una. Con esto la Biblia se abre sin esperarla. El texto no va aquí.
+ */
+const LO_VISTO = { tipo: 'bible_catalog', publicadas: 'publicadas' } as const;
 /** Uno por traducción, para poder quitar todo su texto de una vez. */
 export const tipoDeTexto = (traduccionId: string): string => `bible_verses:${traduccionId}`;
+
+const esquemaLibros = z.array(
+  z.object({
+    codigo: z.string(),
+    nombre: z.string(),
+    testamento: z.enum(['antiguo', 'nuevo']),
+    orden: z.number(),
+    capitulos: z.number(),
+  }),
+);
 
 const esquemaBiblia = z.object({
   traduccion: z.object({
@@ -34,19 +49,15 @@ const esquemaBiblia = z.object({
     // Lo bajado antes de que existiera se baja una vez más.
     revision: z.string().default(''),
   }),
-  libros: z.array(
-    z.object({
-      codigo: z.string(),
-      nombre: z.string(),
-      testamento: z.enum(['antiguo', 'nuevo']),
-      orden: z.number(),
-      capitulos: z.number(),
-    }),
-  ),
+  libros: esquemaLibros,
   traidos: z.array(z.string()),
   retirada: z.boolean(),
   comprobadaEn: z.string(),
 });
+
+const esquemaPublicadas = z.array(
+  esquemaBiblia.shape.traduccion.extend({ informacion: z.string().nullable().default(null) }),
+);
 
 /** Número y texto. Son treinta y un mil: sin nombres de campo ocupan bastante menos. */
 const esquemaCapitulo = z.array(z.tuple([z.number(), z.string()]));
@@ -120,6 +131,25 @@ export function crearRepositorioBibliaGuardada(dependencias: DependenciasBibliaG
     await almacen.guardarDescargas([cerrar(LA_ELEGIDA.tipo, LA_ELEGIDA.id, traduccion, '')]);
   }
 
+  async function loVisto<T>(id: string, esquema: z.ZodType<T>): Promise<T | null> {
+    const descarga = await almacen.obtenerDescarga(LO_VISTO.tipo, id);
+    return descarga === null ? null : abrir(descarga, dependencias.claveNotas(), esquema);
+  }
+  const anotarLoVisto = async (id: string, contenido: unknown): Promise<void> =>
+    almacen.guardarDescargas([cerrar(LO_VISTO.tipo, id, contenido, '')]);
+  const idDeSusLibros = (traduccionId: string): string => `libros:${traduccionId}`;
+
+  /** `null` si nunca han llegado a este teléfono. */
+  const publicadasVistas = (): Promise<readonly Traduccion[] | null> =>
+    loVisto(LO_VISTO.publicadas, esquemaPublicadas);
+  const anotarPublicadas = (traducciones: readonly Traduccion[]): Promise<void> =>
+    anotarLoVisto(LO_VISTO.publicadas, traducciones);
+  const librosVistos = (traduccionId: string): Promise<readonly Libro[] | null> =>
+    loVisto(idDeSusLibros(traduccionId), esquemaLibros);
+  const anotarLibros = (traduccionId: string, losLibros: readonly Libro[]): Promise<void> =>
+    anotarLoVisto(idDeSusLibros(traduccionId), losLibros);
+
+  /** Los de una descargada. */
   async function libros(traduccionId: string): Promise<readonly Libro[] | null> {
     const descarga = await almacen.obtenerDescarga(TIPO_BIBLIA_GUARDADA, traduccionId);
     if (descarga === null) return null;
@@ -226,6 +256,10 @@ export function crearRepositorioBibliaGuardada(dependencias: DependenciasBibliaG
     listar,
     elegida,
     elegir,
+    publicadasVistas,
+    anotarPublicadas,
+    librosVistos,
+    anotarLibros,
     libros,
     capitulo,
     recorrer,

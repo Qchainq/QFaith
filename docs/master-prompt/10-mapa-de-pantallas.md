@@ -33,18 +33,26 @@ Una barra flotante: **Inicio · Agenda · (+) · Biblia · Oración**
 
 - El **«+»** crea algo desde cualquier sitio: apuntar en la agenda, preparar una
   predicación, añadir una persona, escribir en el diario, añadir una petición, empezar un
-  hábito, guardar un recuerdo o anotar un sermón. Ninguna cabecera lleva otro «+»; las listas vacías, un botón para empezar.
+  hábito, ponerse una meta, guardar un recuerdo o anotar un sermón. Ninguna cabecera lleva otro «+»,
+  salvo las listas de «Organizar», donde se crea lo que es de toda la iglesia; las listas vacías,
+  un botón para empezar.
 - El **Perfil** se abre desde el retrato de Inicio, arriba a la derecha.
 - La barra se quita al escribir, al leer un capítulo y en el momento de orar.
 
 ### 1. Inicio
 
-Saludo, buscar y retrato · versículo del día · tu semana · tus metas · la agenda de hoy ·
-la lectura de hoy · hábitos de hoy · cómo está tu corazón · accesos a Personas, Predicaciones, Acompañante, Diario, Planes,
+Saludo, buscar y retrato · tu semana · versículo del día · tus metas (la primera vez, «¿Qué
+te gustaría cuidar?») · la agenda de hoy · la lectura de hoy · hábitos de hoy · cómo está tu
+corazón · accesos a Personas, Predicaciones, Acompañante, Diario, Planes,
 Memorial, Sermones, Iglesia y Biblioteca de Vida. También lo que está a medias: algo sin terminar de escribir, cambios por decidir.
 
-**Tus metas** — Las que tienes en marcha y las cumplidas · Nueva meta · Una meta (cómo va y
-por qué la quieres). Se abren desde Inicio y desde Tu progreso.
+**Tus metas** — Las que tienes en marcha, las que has dejado por ahora y las cumplidas · Nueva
+meta (qué, y cuánto) · Una meta (cómo va, sus días y por qué la quieres). Se abren desde Inicio,
+el «+», el buscador y Tu progreso.
+
+**Tu progreso** — 7 días, 30 días o todo. Se abre desde «Tu semana» y desde el Perfil. Cada
+cifra de la semana abre lo suyo: Hábitos, la Biblia o el plan que se lee, Personas, la Agenda,
+Oración o el Diario.
 
 ### 2. Agenda
 
@@ -53,15 +61,33 @@ Apuntar · Detalle · Cambiar · Reunión (puntos por tratar, lo hablado y acuer
 hablado una vez · Un acuerdo · Notas · Una charla sin cita
 
 **Personas** — A quién acompañas · Ficha (citas, tareas, oraciones, notas de sus charlas
-y cumpleaños) · Añadir y editar. **Predicaciones y enseñanzas** — Lo que viene y lo que
-ya se dio · Preparar (pasaje, idea central, bosquejo y pasos) · Leer el bosquejo ·
-Editar. Se abren desde la Agenda, desde Inicio y desde el «+».
+y cumpleaños) · Añadir y editar. **Predicaciones y enseñanzas** — La
+que toca, lo que viene, ideas sin fecha y lo que ya se dio · Empezar una, o apuntar solo la
+idea · El camino, con sus cinco paradas: El pasaje · El estudio · La idea · El bosquejo ·
+El ensayo · Los pasos · Título, día y lugar · El púlpito · Cómo fue · Leer todo seguido ·
+Compartir · Una serie · Tus ilustraciones. Se abren desde la Agenda, desde Inicio y desde
+el «+».
 
 ### 3. Biblia
 
-Libros · Capítulos · Lectura · Acciones de un versículo (color, guardar, nota, copiar,
-compartir, comparar, memorizar) · Nota · Letra, traducción y que no se apague ·
-Traducciones · Lo que guardas · Últimas lecturas · Buscar
+Portada · Elige un libro · Elige un capítulo · Lectura · Acciones de un versículo (color,
+guardar, nota, copiar, compartir, comparar, memorizar) · Nota · Letra, traducción y que no se
+apague · Traducciones · Lo que guardas · Últimas lecturas · Buscar
+
+- **Portada**: la traducción en la que se lee y el buscador, en la cabecera; seguir leyendo (la
+  primera vez, por dónde empezar); los dos testamentos; las dos últimas lecturas y lo que se
+  guarda. Lo que no hay no ocupa sitio.
+- **Elige un libro**: un testamento, por partes, y arriba el cambio al otro. Se abre por el que
+  se lleva entre manos. Un libro de un solo capítulo se abre ya en él.
+- **Elige un capítulo**: los leídos y por el que se va, de otro color.
+- **Lectura**: el capítulo se marca al terminar. Si se leyó otro día, lo que se ofrece es «Leído
+  otra vez hoy», y quitar la marca pregunta si solo la de hoy o todas.
+- Se vuelve de uno en uno y cada pantalla está donde se dejó. Tocar otra vez la pestaña lleva a
+  la portada. Lo que se abre desde fuera (un pasaje, el versículo del día, el buscador) va
+  derecho a la lectura, y al volver se está donde estaba el enlace, y la pestaña como se dejó.
+- **Sin conexión**, los libros y las traducciones son los de la última vez, y se dice.
+- **Traducciones**: la que se lee, arriba; después, las del teléfono, las que se pueden descargar
+  y las que piden conexión, cada una empezando por las del idioma de la persona.
 
 ### 4. Oración
 
@@ -79,12 +105,14 @@ Presentación y permiso, la primera vez · Conversación · Conversaciones anter
 | **Buscar** | Todo, o solo un módulo |
 | **Pulso** | Cómo está tu corazón · Lo que se propone después |
 | **Diario** | Entradas · Nueva y editar · Calendario · Etiquetas · Arca |
-| **Hábitos** | Los de hoy · Nuevo y editar · El mes de un hábito |
+| **Hábitos** | Los de hoy · Nuevo y editar, con ideas para empezar · El mes de un hábito · Cómo fue un día |
 | **Memorial** | Recuerdos por fecha · Recuerdo · Nuevo y editar |
-| **Biblioteca de Vida** | Temas y textos. Cada texto abre lo que se escribió, en su sitio |
-| **Sermones** | Tus notas, lo que te propusiste y los de tu iglesia · Nota (tema, frases, pasajes, propósitos) · Propósito |
+| **Biblioteca de Vida** | Un día como hoy, los temas y lo último · Un tema, de lo último o desde el principio · De qué trata algo · Fechas: años y meses · Respuestas: lo pedido, cuánto pasó y qué vino · Pasajes · Un pasaje: su texto y dónde se citó. Cada texto abre lo que se escribió, en su sitio |
+| **Sermones** | Tus notas, lo que te propusiste y los de tu iglesia · Un sermón de tu iglesia · Nota (tema, frases, pasajes, propósitos) · Propósito · Avisar de un abuso |
 | **Planes** | El camino del plan · El día |
-| **Iglesia** | Unirse · Peticiones, grupos y eventos · Cómo te ven · De quién no recibes · Avisar de un abuso |
+| **Iglesia, sin estar en ninguna** | Dos puertas: Tengo un código · Crear el espacio de mi iglesia (nombre, ciudad y cómo te verán) · Invitar: el código, compartirlo y qué hacer después |
+| **Iglesia, dentro** | Peticiones, grupos y eventos · Un evento · Un grupo: cuándo se reúne y quién lo lleva · Sobre la iglesia: quién la administra, dónde está y salir · Cómo te ven · De quién no recibes · Avisar de un abuso |
+| **Iglesia, organizar** | Solicitudes · Personas: buscar, encargo y sacar · Grupos: crear, cambiar, quién está y cerrar · Eventos: crear, cambiar, quién viene, quién ha venido y cancelar · Sermones: borradores, publicados y retirados, y traer uno de mis predicaciones · Datos y código · Cerrar la iglesia |
 | **Cambios por decidir** | Lista · Las dos versiones |
 
 ## Desde el Perfil
@@ -119,21 +147,28 @@ que abre el contenido, o escribirla si ya se tenía) · Recupera tu acceso · Ab
 ## Lo que se abre encima
 
 El menú «+» · las acciones de un versículo · letra y traducción · la fecha y la hora · las
-preguntas antes de perder algo · grabar una nota de voz · «Hablar con alguien ahora»
+preguntas antes de perder algo · grabar una nota de voz · «Hablar con alguien ahora» · los
+Avisos, desde un formulario cuyo aviso no va a sonar · «Tus recordatorios», al tocar un aviso
+que llevaba varias cosas a la misma hora
 
 ## Para después del lanzamiento
 
 Estaban en la primera versión de este documento y no entran en la primera de la
 aplicación: audio de la Biblia, oír y ver los sermones sin salir de la aplicación
-(hoy su enlace se abre fuera), cursos y
-noticias de la iglesia, planes hechos por la IA, y la lista de avisos recibidos. **No se
-desarrollan sin volver a ponerlas arriba.**
+(hoy su enlace se abre fuera), planes hechos por la IA, y la lista de avisos recibidos. De la
+iglesia: cursos, donaciones, voluntarios, noticias, biblioteca de materiales, entrar con un
+código QR y el panel web. De los
+avisos quedan también posponer, el resumen a una hora elegida, los que mandaría el servidor,
+el calendario del teléfono y los widgets: están explicados, cada uno en su sección, en el
+[Documento 13](13-notificaciones-y-tareas-fondo.md). **No se desarrollan sin volver a
+ponerlas arriba.**
 
 ## Búsqueda global
 
-Permitirá buscar: agenda, personas, predicaciones, diario, oraciones, hábitos, memorial,
+Permitirá buscar: agenda, personas, predicaciones, diario, oraciones, hábitos, metas, memorial,
 notas de la Biblia, sermones y planes, y desde ahí ir a la Biblia con lo mismo. **Se busca en el teléfono.** Lo único que
-sale es una búsqueda en una traducción sin descargar, y se dice antes.
+sale es una búsqueda en una traducción sin descargar, y se dice antes. Desde la Biblia se abre ya
+puesta en ella. Con el nombre de un libro («salmos», «corintios») se va a elegir su capítulo.
 
 ## Flujo de navegación
 

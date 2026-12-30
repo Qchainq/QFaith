@@ -1,5 +1,5 @@
-// De qué se ha escrito: los temas, y lo que hay de cada uno.
-import { useState } from 'react';
+// La portada: de qué se ha escrito, y lo último. Un tema se abre en su propia pantalla.
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -8,68 +8,50 @@ import { Seccion } from '@shared/components/Seccion';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { Pieza, Tema } from '../models/biblioteca';
-import { delTema, temasConTextos } from '../use-cases/vistas';
+import { loUltimo, temasConTextos } from '../use-cases/vistas';
 import { ListaDePiezas, type ConPiezas } from './ListaDePiezas';
-import { SOBRESALE, TarjetaDeTema } from './TarjetaDeTema';
+import { TarjetaDeTema } from './TarjetaDeTema';
 
 const TEMAS_A_LA_VISTA = 4;
 
 export interface PropsVistaDeTemas extends ConPiezas {
   readonly piezas: readonly Pieza[];
+  readonly alVerTema: (tema: Tema) => void;
+  readonly alVerTodo: () => void;
 }
 
-export function VistaDeTemas({ piezas, ...conPiezas }: PropsVistaDeTemas) {
+export function VistaDeTemas({ piezas, alVerTema, alVerTodo, ...conPiezas }: PropsVistaDeTemas) {
   const { t } = useTranslation();
   const { espaciado } = useTema();
-  const [elegido, setElegido] = useState<Tema | null>(null);
-  const [todosLosTemas, setTodosLosTemas] = useState(false);
-
-  const temas = temasConTextos(piezas);
-  const donde = temas.findIndex(({ tema }) => tema === elegido);
-  // Al corregir lo último que tenía se queda sin nada, y ya no habría dónde quitarlo.
-  const activo = donde === -1 ? null : elegido;
-  // El elegido no puede quedarse detrás de «Ver más temas»: no se sabría cuál es.
-  const plegados = !todosLosTemas && donde < TEMAS_A_LA_VISTA;
-
+  const [desplegados, setDesplegados] = useState(false);
+  const temas = useMemo(() => temasConTextos(piezas), [piezas]);
+  const ultimas = loUltimo(piezas);
   return (
     <>
       {temas.length === 0 ? null : (
         <View style={{ gap: espaciado.sm }}>
-          <View
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              marginHorizontal: -SOBRESALE,
-              marginTop: -SOBRESALE,
-            }}
-          >
-            {(plegados ? temas.slice(0, TEMAS_A_LA_VISTA) : temas).map((uno) => (
-              <TarjetaDeTema
-                key={uno.tema}
-                {...uno}
-                elegido={uno.tema === activo}
-                alPulsar={() => setElegido(uno.tema === activo ? null : uno.tema)}
-              />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaciado.sm }}>
+            {(desplegados ? temas : temas.slice(0, TEMAS_A_LA_VISTA)).map((uno) => (
+              <TarjetaDeTema key={uno.tema} {...uno} alPulsar={() => alVerTema(uno.tema)} />
             ))}
           </View>
-          {temas.length <= TEMAS_A_LA_VISTA || donde >= TEMAS_A_LA_VISTA ? null : (
+          {temas.length <= TEMAS_A_LA_VISTA ? null : (
             <Boton
               variante="texto"
               compacto
-              etiqueta={t(plegados ? 'biblioteca.verMasTemas' : 'biblioteca.verMenosTemas')}
-              onPress={() => setTodosLosTemas(plegados)}
+              etiqueta={t(desplegados ? 'biblioteca.verMenosTemas' : 'biblioteca.verMasTemas')}
+              onPress={() => setDesplegados(!desplegados)}
             />
           )}
         </View>
       )}
       <Seccion
-        titulo={t(activo === null ? 'biblioteca.todo' : `biblioteca.temas.${activo}`)}
-        {...(activo === null
+        titulo={t('biblioteca.loUltimo')}
+        {...(piezas.length <= ultimas.length
           ? {}
-          : { accion: { etiqueta: t('biblioteca.verTodo'), alPulsar: () => setElegido(null) } })}
+          : { accion: { etiqueta: t('biblioteca.verTodo'), alPulsar: alVerTodo } })}
       >
-        {/* La de cada tema empieza por el principio. */}
-        <ListaDePiezas key={activo ?? 'todo'} piezas={delTema(piezas, activo)} {...conPiezas} />
+        <ListaDePiezas piezas={ultimas} {...conPiezas} />
       </Seccion>
     </>
   );

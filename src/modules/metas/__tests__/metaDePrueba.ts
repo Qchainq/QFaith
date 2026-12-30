@@ -16,6 +16,8 @@ export const contenidoDeMeta = (cambio: Partial<ContenidoMeta> = {}): ContenidoM
   porque: '',
   pausada: null,
   cumplida: null,
+  cumplidaAMano: false,
+  recuerdo: null,
   ...cambio,
 });
 
@@ -34,8 +36,6 @@ export const marcasDe = (...dias: string[]): ContenidoMeta['marcas'] =>
 export const loQueHay = (cambio: Partial<LoQueHayHecho> = {}): LoQueHayHecho => ({
   hoy: HOY,
   hechos: [],
-  capitulos: [],
-  encuentros: [],
   habitos: [],
   planes: [],
   predicaciones: [],

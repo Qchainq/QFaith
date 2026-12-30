@@ -102,6 +102,8 @@ export interface TemaColores {
   readonly botones: Readonly<Record<NombreBoton, ColoresDeBoton>>;
   readonly tintes: Readonly<Record<NombreTinte, Tinte>>;
   readonly sombraTarjeta: string;
+  /** La de muchas pequeñas, una al lado de otra: con la de una tarjeta se sumarían. */
+  readonly sombraCasilla: string;
   readonly sombraFlotante: string;
   readonly subrayados: Readonly<Record<EstiloSubrayadoTema, string>>;
 }
@@ -253,6 +255,7 @@ export const coloresClaro: TemaColores = {
   // Contorno finísimo, sombra de contacto y sombra de ambiente. Con una sola,
   // la tarjeta parece recortada y pegada.
   sombraTarjeta: '0px 1px 2px rgba(30, 55, 100, 0.05), 0px 8px 20px rgba(30, 55, 100, 0.07)',
+  sombraCasilla: '0px 1px 3px rgba(30, 55, 100, 0.1)',
   sombraFlotante: '0px 1px 2px rgba(30, 55, 100, 0.08), 0px 10px 28px rgba(30, 55, 100, 0.20)',
   // Con el texto oscuro encima, como un rotulador de verdad.
   subrayados: {
@@ -399,6 +402,7 @@ export const coloresOscuro: TemaColores = {
   },
   // De noche una sombra azulada no se ve: lo que separa es la profundidad.
   sombraTarjeta: '0px 6px 18px rgba(0, 0, 0, 0.22)',
+  sombraCasilla: '0px 1px 3px rgba(0, 0, 0, 0.24)',
   sombraFlotante: '0px 12px 32px rgba(0, 0, 0, 0.50)',
   // Más hondos que de día: un amarillo entero deslumbra sobre el azul noche.
   subrayados: {
@@ -412,12 +416,45 @@ export const coloresOscuro: TemaColores = {
 };
 
 /**
+ * Para leer de pie, a un metro y delante de la gente: lo más claro sobre lo más oscuro, o al
+ * revés donde da el sol. No siguen al tema de la aplicación.
+ */
+export const coloresDeAtril: Readonly<Record<'oscuro' | 'claro', TemaColores>> = {
+  oscuro: {
+    ...coloresOscuro,
+    fondo: '#04070E',
+    fondoElevado: '#121B2E',
+    hoja: '#04070E',
+    textoPrincipal: BLANCO,
+    textoSecundario: '#D5DEEE',
+    textoTenue: '#BAC6DC',
+    acento: '#B9D0F7',
+    ficha: '#18233A',
+    fichaBorde: 'rgba(255, 255, 255, 0.24)',
+    separador: 'rgba(255, 255, 255, 0.26)',
+  },
+  claro: {
+    ...coloresClaro,
+    fondo: BLANCO,
+    textoPrincipal: '#070D1A',
+    textoSecundario: '#2C3750',
+    textoTenue: '#3E4A64',
+    acento: '#1B3F75',
+    ficha: '#EEF3FB',
+    fichaBorde: '#B9C5DA',
+    separador: '#AEBBD1',
+  },
+};
+
+/**
  * Los colores de los paisajes. No cambian con el tema: un amanecer es un amanecer.
  * La hora la dice la escena, no el modo del teléfono.
  */
 export const escena = {
   sol: SOL,
   luna: '#FFE6B3',
+  /** La de Inicio, que es «Hoy» de noche: pálida, y con sus mares, para que no parezca un sol. */
+  lunaLlena: { luz: '#F4EEDF', mares: '#E3D9C1' },
   /** De lo más alto al horizonte, y a qué altura está cada color. */
   cielo: {
     amanecer: {
@@ -442,6 +479,19 @@ export const escena = {
     noche: ['#4F6CA6', '#4C6150', '#35492F', '#243420'],
   },
   camino: { dia: '#F6E3BF', noche: '#B9A98C' },
+  /** Una tarjeta con paisaje: el cielo en diagonal, y hasta la mitad se escribe encima. */
+  tarjeta: {
+    dia: {
+      colores: ['#1B3F7C', '#2F60AD', '#86A9E2'],
+      alturas: [0, 0.48, 1],
+      lomas: ['#7B9062', '#4F6132'],
+    },
+    noche: {
+      colores: ['#122650', '#1B3667', '#315697'],
+      alturas: [0, 0.48, 1],
+      lomas: ['#3D5345', '#28392A'],
+    },
+  },
   arboles: { dia: ['#2F4020', '#38491F'], noche: ['#16241A', '#1B2A1C'], tronco: '#2F2415' },
   /** Las lomas de «Momento de orar». */
   lomasDeNoche: ['#23488B', '#132B58'],
@@ -479,8 +529,12 @@ export const escena = {
   sobreBlanco: AZUL,
   /** Botones y campos sobre un paisaje: se ve lo que hay detrás, y se lee lo de encima. */
   cristal: 'rgba(24, 41, 72, 0.80)',
+  /** Un día de la semana sin nada: se ve el paisaje, y su letra se lee. */
+  cristalTenue: 'rgba(24, 41, 72, 0.60)',
   cristalClaro: 'rgba(255, 255, 255, 0.18)',
   cristalBorde: 'rgba(255, 255, 255, 0.42)',
+  /** El borde de lo dorado, donde el cielo o los montes son casi igual de claros. */
+  contornoDelSol: '#7A5410',
 } as const;
 
 /** Cuadrícula de espaciado. La aplicación debe respirar. */

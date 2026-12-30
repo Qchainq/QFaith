@@ -64,6 +64,10 @@ siguen— va en la tabla local `descargas`, no en `registros`: no es de la perso
 no tiene versiones y no se sube. También se cifra, porque haberlo bajado dice qué
 está leyendo alguien. Una copia que no se abre cuenta como que no está.
 
+De la Biblia se guarda además, sin descargarla, **qué traducciones y qué libros había la última
+vez** (`bible_catalog`): con la red lenta la portada sale al momento, y sin red no se queda en
+blanco. Es solo la lista, nunca texto.
+
 La pantalla lee siempre la copia. La red solo la trae o la pone al día
 (`traerPlanes`), y de fondo respeta «solo con wifi» y la copia en la nube
 (`usePuedeSincronizar`).

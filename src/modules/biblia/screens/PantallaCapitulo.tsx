@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
-import { Boton } from '@shared/components/Boton';
 import { BotonesDeCabecera } from '@shared/components/BotonesDeCabecera';
 import { Cargando } from '@shared/components/Cargando';
 import {
@@ -28,6 +27,7 @@ import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
 import { HojaDeLetra } from '../components/HojaDeLetra';
 import { HojaDeVersiculo } from '../components/HojaDeVersiculo';
+import { HojaQuitarLeido, MarcaDeLeido } from '../components/MarcaDeLeido';
 import { NotaEscrita } from '../components/NotaEscrita';
 import { ParaMemorizar } from '../components/ParaMemorizar';
 import { TextoVersiculo } from '../components/TextoVersiculo';
@@ -83,8 +83,11 @@ export interface PropsPantallaCapitulo {
   readonly alCompartir?: ((versiculo: Versiculo) => Promise<void>) | null;
   /** Un versículo en otras traducciones. `null` si no hay con cuál comparar. */
   readonly enOtras?: ((versiculo: number) => ReactNode) | null;
-  readonly leido: boolean;
-  readonly alAlternarLeido: () => void;
+  /** Los días en que se leyó entero, `AAAA-MM-DD`. */
+  readonly leidoEn: readonly string[];
+  readonly alMarcarLeido: () => void;
+  /** Quita la marca de hoy, o la de todos los días. */
+  readonly alQuitarLeido: (cual: 'hoy' | 'todo') => void;
   /** `null` cuando no hay a dónde ir. */
   readonly anterior: OtroCapitulo | null;
   readonly siguiente: OtroCapitulo | null;
@@ -100,7 +103,8 @@ const SIN_FAVORITOS: ReadonlySet<number> = new Set();
 type Abierto =
   | { readonly que: 'versiculo'; readonly numero: number }
   | { readonly que: 'comparar' | 'memorizar'; readonly numero: number }
-  | { readonly que: 'letra' };
+  | { readonly que: 'letra' }
+  | { readonly que: 'quitarLeido' };
 
 export function PantallaCapitulo({
   titulo,
@@ -125,8 +129,9 @@ export function PantallaCapitulo({
   alCopiar = null,
   alCompartir = null,
   enOtras = null,
-  leido,
-  alAlternarLeido,
+  leidoEn,
+  alMarcarLeido,
+  alQuitarLeido,
   anterior,
   siguiente,
   alVerCapitulos,
@@ -141,7 +146,7 @@ export function PantallaCapitulo({
   const cerrar = (): void => setAbierto(null);
 
   const elegido =
-    abierto === null || abierto.que === 'letra'
+    abierto === null || abierto.que === 'letra' || abierto.que === 'quitarLeido'
       ? undefined
       : versiculos.find(({ numero }) => numero === abierto.numero);
   const hayTexto = !cargando && error === null && versiculos.length > 0;
@@ -205,6 +210,8 @@ export function PantallaCapitulo({
         alVerTraducciones={alVerTraducciones}
         alCerrar={cerrar}
       />
+    ) : abierto?.que === 'quitarLeido' ? (
+      <HojaQuitarLeido alQuitar={alQuitarLeido} alCerrar={cerrar} />
     ) : abierto?.que === 'versiculo' && elegido !== undefined ? (
       <HojaDeVersiculo
         // Lo copiado, y lo que no salió, es de un versículo.
@@ -228,13 +235,14 @@ export function PantallaCapitulo({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.espaciado.sm + 2 }}>
         <AOtro cual={anterior} icono="volver" pista={t('biblia.capituloAnterior')} />
         {hayTexto ? (
-          <Boton
-            variante={leido ? 'secundario' : 'primario'}
-            etiqueta={t(leido ? 'biblia.lectura.leido' : 'biblia.lectura.marcar')}
-            accessibilityLabel={t(leido ? 'biblia.lectura.quitarLeido' : 'biblia.lectura.marcar')}
-            {...(leido ? { icono: 'hecho' as const } : {})}
-            onPress={alAlternarLeido}
-            estilo={{ flex: 1 }}
+          <MarcaDeLeido
+            leidoEn={leidoEn}
+            alMarcar={alMarcarLeido}
+            alQuitar={() => {
+              // Si solo se leyó hoy, no hay nada que elegir.
+              if (new Set(leidoEn).size > 1) setAbierto({ que: 'quitarLeido' });
+              else alQuitarLeido('todo');
+            }}
           />
         ) : (
           <View style={{ flex: 1 }} />
@@ -249,15 +257,15 @@ export function PantallaCapitulo({
       forma="centrada"
       enHoja
       sinPestanas
-      {...(alVerCapitulos === null
-        ? {}
-        : {
-            alPulsarTitulo: {
+      alPulsarTitulo={
+        alVerCapitulos === null
+          ? null
+          : {
               pista: t('biblia.lectura.verCapitulos'),
               abierto: false,
               alPulsar: alVerCapitulos,
-            },
-          })}
+            }
+      }
       alVolver={alVolver}
       fallo={fallo}
       botones={[

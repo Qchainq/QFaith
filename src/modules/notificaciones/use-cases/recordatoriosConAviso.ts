@@ -9,8 +9,15 @@ import type { RecordatorioPedido } from '@shared/services/notificaciones/servici
 
 import { pedidoDeAviso } from '../models/aviso';
 
-export const pedidoDeOracion = (entidadId: string, aviso: Aviso): RecordatorioPedido =>
-  pedidoDeAviso({ entidadId, categoria: 'oracion', ruta: 'Oracion' }, aviso);
+/** `creadoEn` no lo tiene la que se está escribiendo. */
+export const pedidoDeOracion = (
+  entidadId: string,
+  aviso: Aviso,
+  creadoEn?: string,
+): RecordatorioPedido => ({
+  ...pedidoDeAviso({ entidadId, categoria: 'oracion', ruta: 'Oracion' }, aviso),
+  ...(creadoEn === undefined ? {} : { creadoEn }),
+});
 
 export const pedidoDeAccion = (entidadId: string, aviso: Aviso): RecordatorioPedido =>
   pedidoDeAviso({ entidadId, categoria: 'sermon', ruta: 'Sermones' }, aviso);
@@ -20,8 +27,9 @@ export const recordatorioDePeticion = ({
   id,
   estado,
   aviso,
-}: Pick<Peticion, 'id' | 'estado' | 'aviso'>): RecordatorioPedido | undefined =>
-  estado !== 'active' || aviso === null ? undefined : pedidoDeOracion(id, aviso);
+  creadaEn,
+}: Pick<Peticion, 'id' | 'estado' | 'aviso' | 'creadaEn'>): RecordatorioPedido | undefined =>
+  estado !== 'active' || aviso === null ? undefined : pedidoDeOracion(id, aviso, creadaEn);
 
 /** De lo que ya está hecho tampoco. */
 export const recordatorioDeAccion = ({

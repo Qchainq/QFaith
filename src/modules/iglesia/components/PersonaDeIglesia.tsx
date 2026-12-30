@@ -24,6 +24,16 @@ function tinteDe(nombre: string | null): NombreTinte {
   return TINTES[suma % TINTES.length] ?? 'arcilla';
 }
 
+/** La misma, como línea de una tarjeta de varias. */
+export function PersonaEnFila(persona: PropsPersonaDeIglesia) {
+  const { espaciado } = useTema();
+  return (
+    <View style={{ paddingVertical: espaciado.sm + espaciado.xs }}>
+      <PersonaDeIglesia {...persona} />
+    </View>
+  );
+}
+
 export function PersonaDeIglesia({ nombre, titulo, detalle, fin }: PropsPersonaDeIglesia) {
   const { t } = useTranslation();
   const { espaciado } = useTema();

@@ -1,70 +1,11 @@
-// Preparar algo para predicar o enseñar, marcar lo que falta y volver a darlo otro día.
+// Qué viene, qué ya se dio, y volver a darlo otro día.
 import { ErrorApp } from '@shared/errores/erroresApp';
 import { diaDe } from '@shared/i18n/fechas';
-import type { Paso } from '@shared/services/contenido/lider';
 import { MAXIMO_DE_VECES, type Vez } from '@shared/services/contenido/predicacion';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 import { aHora } from '@shared/services/notificaciones/programacion';
 
-import {
-  LARGO_DE_LA_IDEA,
-  LARGO_DEL_BOSQUEJO,
-  LARGO_DEL_LUGAR,
-  LARGO_DEL_TITULO,
-  type BorradorPredicacion,
-  type ContenidoPredicacion,
-  type LoDeSiempre,
-  type Predicacion,
-} from '../models/predicacion';
-import { noVale } from './noVale';
-import { juntarPasos, type CambioDePasos } from './pasos';
-
-/** Lo del formulario, comprobado y listo para guardar. Lanza si no vale. */
-export function prepararContenido({
-  id: _,
-  marca: __,
-  ...borrador
-}: BorradorPredicacion): LoDeSiempre {
-  const titulo = borrador.titulo.trim();
-  const lugar = borrador.lugar.trim();
-  const idea = borrador.idea.trim();
-  const bosquejo = borrador.bosquejo.trim();
-  if (titulo === '') noVale('sinTitulo');
-  if (titulo.length > LARGO_DEL_TITULO) noVale('tituloLargo');
-  if (lugar.length > LARGO_DEL_LUGAR) noVale('lugarLargo');
-  if (idea.length > LARGO_DE_LA_IDEA) noVale('ideaLarga');
-  if (bosquejo.length > LARGO_DEL_BOSQUEJO) noVale('bosquejoLargo');
-  return {
-    ...borrador,
-    titulo,
-    lugar,
-    idea,
-    bosquejo,
-    // Sin día no hay a qué hora, ni de qué avisar.
-    ...(borrador.fecha === null ? { hora: null, aviso: null } : {}),
-  };
-}
-
-/**
- * Cambia solo los pasos, sobre lo que haya guardado en este momento.
- *
- * Mientras se tenían delante ha podido llegar de otro teléfono un bosquejo nuevo, u otro
- * paso marcado: guardar lo que tenía la pantalla lo borraría (invariante 5).
- */
-export async function guardarPasos(
-  {
-    obtener,
-    escribir,
-  }: {
-    readonly obtener: (id: string) => Promise<Predicacion | null>;
-    readonly escribir: (id: string, contenido: ContenidoPredicacion) => Promise<Predicacion>;
-  },
-  id: string,
-  cambio: CambioDePasos,
-): Promise<Predicacion> {
-  const vigente = await loQueHay(obtener, id);
-  return escribir(id, { ...vigente, pasos: [...juntarPasos(cambio, vigente.pasos)] });
-}
+import type { ContenidoPredicacion, Predicacion } from '../models/predicacion';
 
 /** Lo guardado. Si se quitó en otro teléfono, se dice: escribirlo lo traería de vuelta. */
 export async function loQueHay(
@@ -81,6 +22,48 @@ export async function loQueHay(
   });
 }
 
+type Cuando = Pick<Predicacion, 'fecha' | 'hora'>;
+type ConVeces = Cuando & Pick<Predicacion, 'veces'>;
+
+/** ¿Pasó su hora? Sin hora, es de todo el día: lo sigue siendo hasta la medianoche. */
+export function yaPaso({ fecha, hora }: Cuando, ahora: Date): boolean {
+  if (fecha === null) return false;
+  const hoy = diaDe(ahora.toISOString());
+  if (fecha !== hoy) return fecha < hoy;
+  return hora !== null && hora <= aHora(ahora.getHours() * 60 + ahora.getMinutes());
+}
+
+/** El último día que se dio de los apuntados, sin los que trajo de la que se copió. */
+export const ultimoDiaDado = (veces: readonly Vez[]): string | null =>
+  veces.reduce<string | null>(
+    (ultimo, { fecha, deAntes }) =>
+      deAntes === true || (ultimo !== null && ultimo >= fecha) ? ultimo : fecha,
+    null,
+  );
+
+/** Pasó su día, y ni de él ni de después se ha apuntado que se diera. */
+export function pasoSinApuntar({ fecha, hora, veces }: ConVeces, ahora: Date): boolean {
+  if (fecha === null || !yaPaso({ fecha, hora }, ahora)) return false;
+  // Una de después también vale: se aplazó, y nadie volvió a ponerle el día.
+  const ultimo = ultimoDiaDado(veces);
+  return ultimo === null || ultimo < fecha;
+}
+
+/**
+ * Cuándo se dio por última vez, o `null` si todavía no, o si va a darse de nuevo.
+ *
+ * Manda lo apuntado: haberla dado sin ponerle día, o antes de su hora, es haberla dado.
+ */
+export function cuandoSeDio({ fecha, hora, veces }: ConVeces, ahora: Date): Cuando | null {
+  const ultimo = ultimoDiaDado(veces);
+  if (ultimo !== null && (fecha === null || fecha < ultimo)) return { fecha: ultimo, hora: null };
+  if (fecha === null) return null;
+  return ultimo === fecha || yaPaso({ fecha, hora }, ahora) ? { fecha, hora } : null;
+}
+
+export const yaSeDio = (predicacion: ConVeces, ahora: Date): boolean =>
+  cuandoSeDio(predicacion, ahora) !== null;
+
 /**
  * Las veces que se ha dado, de la primera a la última.
  *
@@ -91,12 +74,11 @@ export function vecesDe(
   ahora: Date,
 ): readonly Vez[] {
   const { id, fecha, lugar, veces } = predicacion;
-  const sinApuntar =
-    fecha !== null && yaSeDio(predicacion, ahora) && !veces.some((una) => una.fecha === fecha);
-  const todas = sinApuntar
-    ? // Siempre la misma mientras no se apunte: dos teléfonos no pueden contarla dos veces.
-      [...veces, { id: `${id}:${fecha}`.slice(0, 64), ...SIN_CONTAR, fecha, lugar }]
-    : veces;
+  const todas =
+    fecha !== null && pasoSinApuntar(predicacion, ahora)
+      ? // Siempre la misma mientras no se apunte: dos teléfonos no pueden contarla dos veces.
+        [...veces, { id: `${id}:${fecha}`.slice(0, 64), ...SIN_CONTAR, fecha, lugar }]
+      : veces;
   return [...todas].sort((una, otra) => porTexto(una.fecha, otra.fecha));
 }
 
@@ -117,21 +99,10 @@ export const paraOtraVez = (predicacion: Predicacion, ahora: Date): ContenidoPre
   pasos: predicacion.pasos.map(({ texto }) => ({ id: generarUuid(), texto, hecho: false })),
   diasDePasos: [],
   ensayos: [],
-  veces: vecesDe(predicacion, ahora).slice(-MAXIMO_DE_VECES),
+  veces: vecesDe(predicacion, ahora)
+    .slice(-MAXIMO_DE_VECES)
+    .map((una) => ({ ...una, deAntes: true as const })),
 });
-
-export const cuantosQuedan = (pasos: readonly Paso[]): number =>
-  pasos.filter(({ hecho }) => !hecho).length;
-
-type Cuando = Pick<Predicacion, 'fecha' | 'hora'>;
-
-/** ¿Ya se dio? Sin hora, es de todo el día: lo sigue siendo hasta la medianoche. */
-export function yaSeDio({ fecha, hora }: Cuando, ahora: Date): boolean {
-  if (fecha === null) return false;
-  const hoy = diaDe(ahora.toISOString());
-  if (fecha !== hoy) return fecha < hoy;
-  return hora !== null && hora <= aHora(ahora.getHours() * 60 + ahora.getMinutes());
-}
 
 export interface Reparto {
   /** La más próxima, primero. */
@@ -153,10 +124,18 @@ export function repartir(todas: readonly Predicacion[], ahora: Date): Reparto {
       porTexto(una.creadoEn, otra.creadoEn) ||
       porTexto(una.id, otra.id),
   );
-  const conFecha = enOrden.filter(({ fecha }) => fecha !== null);
+  const porDar = enOrden.filter((una) => !yaSeDio(una, ahora));
   return {
-    vienen: conFecha.filter((una) => !yaSeDio(una, ahora)),
-    sinFecha: enOrden.filter(({ fecha }) => fecha === null).reverse(),
-    yaDadas: conFecha.filter((una) => yaSeDio(una, ahora)).reverse(),
+    vienen: porDar.filter(({ fecha }) => fecha !== null),
+    sinFecha: porDar.filter(({ fecha }) => fecha === null).reverse(),
+    // Por el día que se dio, que puede no ser el que tuviera puesto.
+    yaDadas: enOrden
+      .flatMap((una) => {
+        const dada = cuandoSeDio(una, ahora);
+        return dada === null ? [] : [{ una, dada: cuandoEs(dada) }];
+      })
+      .sort((una, otra) => porTexto(una.dada, otra.dada))
+      .map(({ una }) => una)
+      .reverse(),
   };
 }

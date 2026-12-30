@@ -18,12 +18,14 @@ import { Arranque } from '../Arranque';
 import { abrir, crear, enInicio, escribir, estaEn, pulsar } from './laAppEntera';
 
 const { agenda, comun, notificaciones, oracion, perfil, sermones } = es;
+/** Casi todo pasa sin red. La iglesia no se puede empezar sin ella. */
+let mockLlaveDeLaRed: string | null = null;
 const mockUsuario = { id: 'usuario-1', correo: 'ana@ejemplo.invalid' };
 
 jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
   sesionActual: async () => mockUsuario,
   comprobarSesion: async () => ({ tipo: 'sinRespuesta' }),
-  tokenAcceso: async () => null,
+  tokenAcceso: async () => mockLlaveDeLaRed,
   cerrarSesion: async () => undefined,
 }));
 
@@ -73,7 +75,10 @@ beforeEach(async () => {
   renderizar(<Arranque />);
   await enInicio();
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  mockLlaveDeLaRed = null;
+  jest.restoreAllMocks();
+});
 
 const tocar = (tocado: AvisoTocado): Promise<void> => act(async () => telefono.tocar(tocado));
 const guardado = (tipo: string): string =>
@@ -125,6 +130,23 @@ it('el de una cita la abre en su próxima vez, y al volver se está en la agenda
   expect(screen.getAllByText('Café con Marta').length).toBeGreaterThan(0);
   await pulsar(comun.volver);
   expect(await screen.findByRole('tab', { name: agenda.vistas.semana })).toBeTruthy();
+});
+
+it('el de un evento lo abre encima de lo que se escribía, que sigue ahí al volver', async () => {
+  const { puertas, crear: nueva, evento } = es.iglesia;
+  mockLlaveDeLaRed = 'de-prueba';
+  jest.mocked(fetch).mockImplementation(async () => Response.json([]));
+  await abrir('iglesia');
+  await pulsar(new RegExp(`^${puertas.crear.titulo}`));
+  await escribir(nueva.nombre, 'Iglesia del Olivo');
+
+  // En ninguna iglesia lo tienen; lo que importa es que se busca ese.
+  await tocar({ ruta: 'Iglesia', categoria: 'iglesia', entidadId: 'evento-1' });
+  expect(await screen.findByText(evento.noEsta)).toBeTruthy();
+
+  await pulsar(comun.volver);
+  await pulsar(comun.volver);
+  expect(await screen.findByDisplayValue('Iglesia del Olivo')).toBeTruthy();
 });
 
 it('el de seguridad lleva a la cuenta, y al volver se está en Inicio', async () => {

@@ -4,7 +4,7 @@
 // título lleva a los años, y de ahí al mes y al día.
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { PuntosDeColor } from '@shared/components/PuntosDeColor';
@@ -21,6 +21,7 @@ import {
   ultimoDiaDe,
   type Mes,
 } from '@shared/i18n/calendario';
+import { esLetraGrande } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA, type NombreTinte } from '@shared/theme/tokens';
 
@@ -280,6 +281,7 @@ export function useCalendario({
 
 export function Calendario({ tarjeta = 'dentro', contar, ...uso }: PropsCalendario) {
   const { espaciado, tipografia } = useTema();
+  const letraGrande = esLetraGrande(useWindowDimensions().fontScale);
   const { titulo, pista, alPulsarTitulo, eligiendoAno, atras, adelante, cuerpo, aLaVista } =
     useCalendario(uso);
 
@@ -309,7 +311,7 @@ export function Calendario({ tarjeta = 'dentro', contar, ...uso }: PropsCalendar
       <Texto
         nivel={tarjeta === 'fuera' ? 'etiqueta' : 'nota'}
         tono={tarjeta === 'fuera' ? 'acento' : 'secundario'}
-        style={styles.cuenta}
+        style={tarjeta === 'fuera' ? null : styles.cuenta}
       >
         {contar(aLaVista)}
       </Texto>
@@ -320,12 +322,14 @@ export function Calendario({ tarjeta = 'dentro', contar, ...uso }: PropsCalendar
       <View style={{ gap: espaciado.xs }}>
         <View style={[styles.fila, { flexGrow: 0, gap: espaciado.sm }]}>
           {elMes}
-          <View style={styles.aLaDerecha}>{cuenta}</View>
+          <View style={styles.aLaDerecha}>{letraGrande ? null : cuenta}</View>
           <View style={[styles.fila, { flexGrow: 0, marginRight: -espaciado.sm }]}>
             <Flecha {...atras} icono="volver" />
             <Flecha {...adelante} icono="seguir" />
           </View>
         </View>
+        {/* En un teléfono pequeño no caben las dos cosas, y se montaba en el mes. */}
+        {letraGrande ? cuenta : null}
         <Superficie relleno="sm">{cuerpo}</Superficie>
       </View>
     );

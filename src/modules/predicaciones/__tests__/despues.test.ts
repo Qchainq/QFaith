@@ -4,7 +4,13 @@ import { MAXIMO_DE_ENSAYOS, type Vez } from '@shared/services/contenido/predicac
 
 import { esquemaContenidoPredicacion } from '../models/predicacion';
 import { textoParaCompartir } from '../use-cases/compartir';
-import { conEnsayo, conVez, seQuedoSinContar, vezPorContar } from '../use-cases/despues';
+import {
+  conEnsayo,
+  conVez,
+  laUltimaVez,
+  seQuedoSinContar,
+  vezPorContar,
+} from '../use-cases/despues';
 import { paraOtraVez, vecesDe } from '../use-cases/gestionPredicaciones';
 import {
   bloqueDeIlustracion,
@@ -130,6 +136,11 @@ describe('las veces que se dio', () => {
     expect(seQuedoSinContar({ ...una, veces: [vez({ fecha: '2027-01-10' })] }, AHORA)).toBe(false);
     expect(seQuedoSinContar({ ...una, fecha: '2027-02-01' }, AHORA)).toBe(false);
     expect(seQuedoSinContar({ ...una, fecha: null }, AHORA)).toBe(false);
+    // Se aplazó y ya se contó: no se pregunta por el día que no fue.
+    expect(seQuedoSinContar({ ...una, veces: [vez({ fecha: '2027-01-11' })] }, AHORA)).toBe(false);
+    // Las que trajo de la que se copió no son de esta.
+    const deAntes = vez({ fecha: '2027-01-10', deAntes: true });
+    expect(seQuedoSinContar({ ...una, veces: [deAntes] }, AHORA)).toBe(true);
   });
 
   it('ya viene puesto lo que se sabe: el día, el sitio y lo que duró', () => {
@@ -153,6 +164,17 @@ describe('las veces que se dio', () => {
     expect(corregida).toHaveLength(2);
     expect(corregida[0]?.comoFue).toBe('Mejor');
     expect(() => conVez([], vez({ comoFue: 'a'.repeat(5_001) }))).toThrow();
+  });
+
+  it('al volver a prepararla está a mano lo que se apuntó, y al darla deja de estarlo', () => {
+    const otraVez = { fecha: '2027-01-17', veces: [vez({ cambiaria: 'Menos introducción.' })] };
+    expect(laUltimaVez(predicacion(otraVez), AHORA)?.cambiaria).toBe('Menos introducción.');
+    expect(laUltimaVez(predicacion({ ...otraVez, fecha: '2027-01-10' }), AHORA)).toBeNull();
+    // Sin nada que sirva para hacerla mejor, no se enseña.
+    expect(
+      laUltimaVez(predicacion({ ...otraVez, veces: [vez({ minutos: null })] }), AHORA),
+    ).toBeNull();
+    expect(laUltimaVez(predicacion({ fecha: '2027-01-17', veces: [] }), AHORA)).toBeNull();
   });
 
   it('de los ensayos se guardan los últimos', () => {

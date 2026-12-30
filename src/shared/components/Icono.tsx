@@ -43,9 +43,11 @@ const DIBUJOS = {
   nube: 'cloud',
   wifi: 'wifi',
   medir: 'bar-chart-2',
+  duracion: 'watch',
   progreso: 'bar-chart-2',
   // Acciones y señales.
   anadir: 'plus',
+  restar: 'minus',
   enviar: 'arrow-up',
   buscar: 'search',
   volver: 'chevron-left',
@@ -71,6 +73,7 @@ const DIBUJOS = {
   subrayar: 'edit-3',
   editar: 'edit-2',
   mas: 'more-horizontal',
+  indice: 'list',
   guardado: 'bookmark',
   archivar: 'archive',
   tableta: 'tablet',
@@ -96,6 +99,15 @@ const DIBUJOS = {
   documento: 'file-text',
   ayuda: 'help-circle',
   idea: 'edit',
+  subir: 'arrow-up',
+  bajar: 'arrow-down',
+  ordenar: 'move',
+  partir: 'scissors',
+  // Las partes de lo que se predica.
+  amanecer: 'sunrise',
+  ocaso: 'sunset',
+  bandera: 'flag',
+  pasoA: 'corner-down-right',
 } as const;
 
 interface Trazo {
@@ -124,12 +136,31 @@ const PROPIOS = {
     { d: 'M12 11.8v8.4' },
     { d: 'M7.6 20.4h8.8' },
   ],
+  // Una bombilla: por donde entra la idea.
+  luz: [
+    {
+      d: 'M12 2.8a6.4 6.4 0 0 0-3.9 11.5c.8.7 1.3 1.5 1.3 2.4h5.2c0-.9.5-1.7 1.3-2.4A6.4 6.4 0 0 0 12 2.8z',
+    },
+    { d: 'M9.6 19.2h4.8' },
+    { d: 'M10.8 21.4h2.4' },
+  ],
   biblioteca: [
     { d: 'M4 4h3.4v16H4z' },
     { d: 'M7.4 4h3.8v16H7.4z' },
     { d: 'M13.2 5.1l3.6-1 4.1 15-3.6 1z' },
     { d: 'M7.4 8.2h3.8' },
   ],
+  // Las tablas de la Ley, por el Antiguo Testamento, y la cruz, por el Nuevo. Distinguen uno
+  // de otro, a su tamaño: no están para adornar.
+  tablas: [
+    { d: 'M3 20.4V8.1a4.5 4.5 0 0 1 9 0v12.3z' },
+    { d: 'M12 20.4V8.1a4.5 4.5 0 0 1 9 0v12.3z' },
+    { d: 'M6.2 11.6h2.6' },
+    { d: 'M6.2 15.4h2.6' },
+    { d: 'M15.2 11.6h2.6' },
+    { d: 'M15.2 15.4h2.6' },
+  ],
+  cruz: [{ d: 'M12 2.4v19.2' }, { d: 'M5.4 8.6h13.2' }],
   hoja: [
     { d: 'M20 4c.6 8.4-2.7 14-9.2 14A5.8 5.8 0 0 1 5 12.2C5 6.6 11.2 4.3 20 4z' },
     { d: 'M4 20.5c1.8-4 4.7-7 8.7-9' },

@@ -17,6 +17,7 @@ import {
   desdeCuando,
   diasConAlgo,
   diasDelPeriodo,
+  entreDias,
   type CosaHecha,
   type Hecho,
 } from '../models/progreso';
@@ -55,7 +56,7 @@ describe('contar', () => {
 
   it('entra el primer día y no el de antes', () => {
     const veces = (desde: string | null) =>
-      contar(hechos, desde).map((cuenta) => [cuenta.que, cuenta.veces]);
+      contar(entreDias(hechos, desde, HOY)).map((cuenta) => [cuenta.que, cuenta.veces]);
     expect(veces('2026-08-09')).toEqual([
       ['habitos', 2],
       ['diario', 1],
@@ -65,16 +66,20 @@ describe('contar', () => {
   });
 
   it('de cada cosa se enseña la última, también entre las de un mismo día', () => {
-    expect(contar(hechos, null)[0]?.ultimo).toBe(ultimo);
+    expect(contar(hechos)[0]?.ultimo).toBe(ultimo);
   });
 
   it('un día con algo cuenta una vez, sean cuantas sean', () => {
-    expect([...diasConAlgo(hechos, '2026-08-09')]).toEqual(['2026-08-15']);
-    expect(diasConAlgo(hechos, null).size).toBe(2);
+    expect([...diasConAlgo(entreDias(hechos, '2026-08-09', HOY))]).toEqual(['2026-08-15']);
+    expect(diasConAlgo(hechos).size).toBe(2);
+  });
+
+  it('un día que aquí no ha llegado, apuntado en otro huso, espera a que llegue', () => {
+    expect(entreDias([hecho('diario', '2026-08-16')], null, HOY)).toEqual([]);
   });
 
   it('lo que no se ha hecho no se nombra', () => {
-    expect(contar([], null)).toEqual([]);
+    expect(contar([])).toEqual([]);
   });
 });
 
@@ -105,10 +110,13 @@ describe('de dónde sale', () => {
       sermones: crearRepositorioSermones({ ...comun, claveSermon: de('notaSermon') }),
       contado: async (desde: string | null = null) =>
         Object.fromEntries(
-          contar(await progreso.hechos(desde), desde).map(({ que, veces }) => [que, veces]),
+          contar(entreDias(await progreso.hechos(desde), desde, '9999')).map(({ que, veces }) => [
+            que,
+            veces,
+          ]),
         ),
       ultimoDe: async (cual: CosaHecha) => {
-        const cuenta = contar(await progreso.hechos(null), null).find(({ que }) => que === cual);
+        const cuenta = contar(await progreso.hechos(null)).find(({ que }) => que === cual);
         if (cuenta === undefined) throw new Error(`no hay ${cual}`);
         return progreso.nombreDe(cuenta.ultimo, {
           usuarioId,

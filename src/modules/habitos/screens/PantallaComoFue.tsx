@@ -1,5 +1,6 @@
 // Contar cómo fue un día. Solo eso, en una hoja en blanco.
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
 import { useFormulario } from '@modules/borradores/hooks/useFormulario';
@@ -11,6 +12,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { useIntento } from '@shared/errores/fallos';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
+import { useTema } from '@shared/theme/ProveedorTema';
 
 import { LARGO_DE_LA_NOTA, type FormularioComoFue } from '../models/habito';
 
@@ -36,6 +38,7 @@ export function PantallaComoFue({
   alCancelar,
 }: PropsPantallaComoFue) {
   const { t } = useTranslation();
+  const { espaciado } = useTema();
   const legible = useFechaLegible();
   const formulario = useFormulario<FormularioComoFue>({
     partida: { nota },
@@ -47,11 +50,7 @@ export function PantallaComoFue({
 
   return (
     <PantallaBase
-      titulo={
-        fecha === hoy
-          ? t('habitos.comoFue.hoy')
-          : t('habitos.comoFue.elDia', { fecha: legible(fecha) })
-      }
+      titulo={t(fecha === hoy ? 'habitos.comoFue.hoy' : 'habitos.comoFue.titulo')}
       forma="formulario"
       enHoja
       alVolver={alCancelar}
@@ -70,9 +69,17 @@ export function PantallaComoFue({
     >
       <Desplazable>
         <AvisoDeBorrador formulario={formulario} />
-        <Texto nivel="etiqueta" tono="acento">
-          {titulo}
-        </Texto>
+        <View style={{ gap: espaciado.xs }}>
+          <Texto nivel="etiqueta" tono="acento">
+            {titulo}
+          </Texto>
+          {fecha === hoy ? null : (
+            // En el título no cabe: se metería debajo de «Guardar».
+            <Texto nivel="nota" tono="secundario">
+              {legible(fecha)}
+            </Texto>
+          )}
+        </View>
         <CampoTexto
           etiqueta={t('habitos.comoFue.campo')}
           placeholder={t('habitos.comoFue.campo')}

@@ -40,6 +40,8 @@ export interface RecordatorioPedido extends LoSenalado {
   readonly hechoEl?: string;
   /** El último día en que toca, si lo que se repite tiene fin. */
   readonly hastaEl?: string;
+  /** De cuándo es lo que se recuerda. Entre los de su tipo, los de antes tienen sitio antes. */
+  readonly creadoEn?: string;
 }
 
 export interface Preferencias {

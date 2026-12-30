@@ -1,17 +1,26 @@
 // Con la letra del teléfono grande nada se corta, se parte ni se tapa.
 import { fireEvent, screen } from '@testing-library/react-native';
-import { ScrollView, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ViewProps,
+  type ViewStyle,
+} from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 
 import { renderizar } from '@shared/testing/renderizar';
 import { tipografia } from '@shared/theme/tokens';
 
 import { Boton } from '../Boton';
+import { Calendario } from '../Calendario';
 import { Emblema } from '../Emblema';
 import { Fila } from '../Fila';
 import { HojaInferior } from '../HojaInferior';
 import { PantallaBase } from '../PantallaBase';
 import { Pareja } from '../Pareja';
+import { Segmentos } from '../Segmentos';
 import { letraMaximaDe, letraSinPartir, Texto, type NivelTexto } from '../Texto';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions');
@@ -205,6 +214,32 @@ describe('el título de una cabecera, que no se va al bajar', () => {
   });
 });
 
+it.each([
+  ['los días anotados van en la línea del mes', 1, true],
+  ['y con la letra grande debajo, que se montaban en él', 1.6, false],
+])('%s', (_, letra, juntos) => {
+  conLetra(letra, 320);
+  const dia = '2026-12-28';
+  renderizar(
+    <Calendario
+      tarjeta="fuera"
+      elegidos={[dia]}
+      empezarEn={dia}
+      hoy={dia}
+      desde="2026-01-01"
+      hasta={dia}
+      contar={(cuantos) => `${cuantos} día`}
+      alElegir={jest.fn()}
+    />,
+  );
+  const filas = screen
+    .UNSAFE_getAllByType(View)
+    .filter(({ props }) => StyleSheet.flatten(props.style as ViewStyle)?.flexDirection === 'row')
+    .filter((fila) => fila.findAllByProps({ accessibilityLabel: 'Mes siguiente' }).length > 0);
+  const cuenta = screen.getByText('1 día');
+  expect(filas.some((fila) => fila.findAll((nodo) => nodo === cuenta).length > 0)).toBe(juntos);
+});
+
 describe('una línea de una lista', () => {
   const fila = <Fila icono="etiqueta" titulo="Familia" valor="2 entradas" alPulsar={jest.fn()} />;
   const caja = (texto: string): ReactTestInstance | null => {
@@ -224,4 +259,68 @@ describe('una línea de una lista', () => {
     expect(caja('2 entradas') === caja('Familia')).toBe(debajo);
     expect(screen.UNSAFE_queryAllByType(Emblema)).toHaveLength(conDibujo ? 1 : 0);
   });
+
+  it.each([
+    // «Lo que / guardas» se leía peor que con su cuenta debajo.
+    ['un título que cabe solo no se parte por lo que lleva al lado', 'Lo que guardas aquí', true],
+    ['al que no cabe de ninguna manera no se le mueve', 'Lo que guardas '.repeat(4).trim(), false],
+  ])('%s', (_, titulo, debajo) => {
+    conLetra(1, 320);
+    renderizar(<Fila icono="etiqueta" titulo={titulo} valor="12 pasajes" alPulsar={jest.fn()} />);
+    expect(caja('12 pasajes') === caja(titulo)).toBe(debajo);
+  });
+});
+
+it.each([
+  ['en un sitio fijo, un botón encoge antes que partirse', 1.15, 1],
+  ['con la letra grande no: quien la pidió la necesita', 1.6, undefined],
+])('%s', (_, letra, renglones) => {
+  conLetra(letra, 320);
+  renderizar(<Boton etiqueta="Marcar como leído" enUnaLinea onPress={jest.fn()} />);
+  expect(screen.getByText('Marcar como leído').props.numberOfLines).toBe(renglones);
+});
+
+it('las formas de ver algo crecen hasta donde caben enteras, y no más', () => {
+  const crecenEn = (ancho: number): number => {
+    conLetra(1.6, ancho);
+    renderizar(
+      <Segmentos
+        nombre="Testamento"
+        opciones={[
+          { valor: 'antiguo', etiqueta: 'Antiguo Testamento' },
+          { valor: 'nuevo', etiqueta: 'Nuevo Testamento' },
+        ]}
+        valor="nuevo"
+        alElegir={jest.fn()}
+      />,
+    );
+    const { maxFontSizeMultiplier } = screen.getByText('Antiguo Testamento').props;
+    screen.unmount();
+    return maxFontSizeMultiplier;
+  };
+  // Lo que miden los dos con esa letra, en puntos, y el aire de sus píldoras.
+  for (const ancho of [360, 390]) {
+    expect(270 * crecenEn(ancho) + 5 * 8).toBeLessThanOrEqual(ancho - 2 * 20);
+  }
+  expect(crecenEn(390)).toBeGreaterThan(1.1);
+  expect(crecenEn(820)).toBe(1.3);
+});
+
+it('lo que encoge es lo justo, y si haría falta demasiado, se parte', () => {
+  conLetra(1.15, 320);
+  renderizar(<Boton etiqueta="Marcar como leído" enUnaLinea onPress={jest.fn()} />);
+  const enUnSitioDe = (width: number) => {
+    const caja = screen
+      .UNSAFE_getAllByType(View)
+      .find(({ props }) => (props as ViewProps).onLayout !== undefined)!;
+    fireEvent(caja, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width, height: 22 } } });
+    const { style, numberOfLines } = screen.getByText('Marcar como leído').props;
+    return { letra: StyleSheet.flatten(style).fontSize, numberOfLines };
+  };
+  expect(enUnSitioDe(300)).toEqual({ letra: 16, numberOfLines: 1 });
+  const justo = enUnSitioDe(150);
+  expect(justo.numberOfLines).toBe(1);
+  expect(justo.letra).toBeGreaterThan(13);
+  expect(justo.letra).toBeLessThan(16);
+  expect(enUnSitioDe(100)).toEqual({ letra: 16, numberOfLines: undefined });
 });

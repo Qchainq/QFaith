@@ -4,6 +4,9 @@
 // Solo para lo que es público, como un versículo, o lo que ha escrito la aplicación y es igual
 // para todo el mundo. Lo que alguien ha escrito aquí es privado, y al salir por este camino lo
 // podría leer cualquier otra aplicación.
+//
+// Hay una excepción: el bosquejo de una predicación, que se escribe para decirlo delante de la
+// gente. Se dice antes que sale sin cifrar, y se ve entero lo que va a salir.
 import { setStringAsync } from 'expo-clipboard';
 import { Share } from 'react-native';
 

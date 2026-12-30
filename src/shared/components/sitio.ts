@@ -9,6 +9,18 @@ import { useRef, useState, type RefObject } from 'react';
  */
 export type Sitio = RefObject<number>;
 
+/**
+ * Todavía no se ha abierto. Es distinto de estar arriba del todo: quien dejó la lista ahí la
+ * encuentra ahí, y quien la abre de nuevas la encuentra por lo que tenga que ver.
+ */
+export const SIN_ABRIR = -1;
+
+/** Dónde está algo dentro de lo que se desplaza, y cuánto ocupa. */
+export interface Marco {
+  readonly y: number;
+  readonly height: number;
+}
+
 export interface VolverAlSitio {
   /** El hueco en el que se desplaza ha tomado su tamaño. */
   readonly alMedir: (alto: number) => void;
@@ -17,6 +29,11 @@ export interface VolverAlSitio {
   readonly alMover: (y: number) => void;
   /** La persona ha cogido la lista: a partir de ahí, manda ella. */
   readonly alArrastrar: () => void;
+  /**
+   * Al abrirla de nuevas, lo que tiene que verse. Si ya se ve desde arriba, no se mueve; si
+   * no, queda en medio. Una sola vez.
+   */
+  readonly abrirPor: (marco: Marco) => void;
 }
 
 /**
@@ -26,18 +43,37 @@ export interface VolverAlSitio {
 export function useVolverAlSitio(
   sitio: Sitio | undefined,
   bajarA: (y: number) => void,
+  /** Lo que tapa la barra de abajo. */
+  reservado = 0,
 ): VolverAlSitio {
-  const [desde] = useState(() => sitio?.current ?? 0);
+  const [alAbrir] = useState(() => sitio?.current ?? SIN_ABRIR);
+  const desde = useRef(Math.max(0, alAbrir));
   const medidas = useRef({ alto: 0, total: 0 });
-  const colocada = useRef(desde === 0);
+  const colocada = useRef(alAbrir <= 0);
+  const porVer = useRef<Marco | 'visto' | null>(alAbrir < 0 ? null : 'visto');
 
-  const colocar = (medida: { readonly alto: number } | { readonly total: number }): void => {
+  const colocar = (medida: Partial<{ readonly alto: number; readonly total: number }>): void => {
     Object.assign(medidas.current, medida);
     const { alto, total } = medidas.current;
     if (colocada.current || alto === 0 || total === 0) return;
     const fondo = Math.max(0, total - alto);
-    bajarA(Math.min(desde, fondo));
-    colocada.current = fondo >= desde;
+    if (porVer.current !== null && porVer.current !== 'visto') {
+      const { y, height } = porVer.current;
+      // Aún no ha salido.
+      if (total < y + height) return;
+      const seVe = alto - reservado;
+      const enMedio = y + (height - seVe) / 2;
+      // Lo último no llega a quedar en medio: no hay más debajo.
+      desde.current = y + height <= seVe ? 0 : Math.max(0, Math.min(enMedio, fondo));
+      porVer.current = 'visto';
+      if (sitio !== undefined) sitio.current = desde.current;
+      if (desde.current === 0) {
+        colocada.current = true;
+        return;
+      }
+    }
+    bajarA(Math.min(desde.current, fondo));
+    colocada.current = fondo >= desde.current;
   };
 
   return {
@@ -48,6 +84,13 @@ export function useVolverAlSitio(
     },
     alArrastrar: () => {
       colocada.current = true;
+      porVer.current = 'visto';
+    },
+    abrirPor: (marco) => {
+      if (porVer.current !== null) return;
+      porVer.current = marco;
+      colocada.current = false;
+      colocar({});
     },
   };
 }

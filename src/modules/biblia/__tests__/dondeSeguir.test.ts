@@ -4,6 +4,7 @@ import {
   claveDeNotaNueva,
   lugarDeClave,
   notasDeVersiculo,
+  porDondeEmpezar,
   porDondeSeguir,
   versiculoDeClave,
   type Capitulo,
@@ -32,6 +33,23 @@ it('lo leído de un libro vale en cualquier traducción, y un favorito no es hab
   ];
   expect([...capitulosLeidos(marcadores, 'RUT')]).toEqual([4, 1]);
   expect(capitulosLeidos(marcadores, 'GEN').size).toBe(0);
+});
+
+describe('por dónde se propone empezar', () => {
+  const propone = (...codigos: readonly string[]) => {
+    const lugar = porDondeEmpezar(codigos.map((codigo) => ({ codigo })));
+    return lugar === null ? null : `${lugar.libro} ${lugar.capitulo}, ${lugar.porque}`;
+  };
+
+  it('por Marcos, por Juan si no lo trae, y si no por el primero que haya', () => {
+    expect(propone('GEN', 'JHN', 'MRK')).toBe('MRK 1, elMasCorto');
+    expect(propone('GEN', 'JHN')).toBe('JHN 1, laVidaDeJesus');
+    expect(propone('RUT', 'OBA')).toBe('RUT 1, elPrimero');
+  });
+
+  it('sin libros no propone nada', () => {
+    expect(propone()).toBeNull();
+  });
 });
 
 describe('por dónde se sigue', () => {

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { Sitio } from '@shared/components/sitio';
 import { cargaFallida, falloDeLoUltimo, mensajeDeFallo } from '@shared/errores/fallos';
+import { diaDe } from '@shared/i18n/fechas';
 import { compartirTexto, copiarTexto } from '@shared/services/compartir/texto';
 import { useMientrasSeLee } from '@shared/services/seguridad/lectura';
 
@@ -98,8 +99,9 @@ export function LecturaContenedor({
   const deAqui = (marcadores.data ?? []).filter(
     (marcador) => marcador.libro === libro && marcador.capitulo === capitulo,
   );
-  const leido = deAqui.some(({ versiculo }) => versiculo === null);
-  const alternar = (versiculo: number | null): void => {
+  // De un capítulo hay uno por cada día que se leyó.
+  const lecturas = deAqui.filter(({ versiculo }) => versiculo === null);
+  const alternar = (versiculo: number): void => {
     const puestos = deAqui.filter((marcador) => marcador.versiculo === versiculo);
     if (puestos.length === 0) marcar.mutate({ ...lugar, versiculo });
     else quitarMarcador.mutate(puestos.map(({ id }) => id));
@@ -197,10 +199,17 @@ export function LecturaContenedor({
           ? null
           : (versiculo) => <EnOtrasTraducciones lugar={lugar} versiculo={versiculo} otras={otras} />
       }
-      leido={leido}
-      alAlternarLeido={() => {
-        if (!leido) anotarLectura();
-        alternar(null);
+      leidoEn={lecturas.map(({ creadoEn }) => diaDe(creadoEn))}
+      alMarcarLeido={() => {
+        anotarLectura();
+        marcar.mutate({ ...lugar, versiculo: null });
+      }}
+      alQuitarLeido={(cual) => {
+        const hoy = diaDe(new Date().toISOString());
+        const lasQue = lecturas.filter(
+          ({ creadoEn }) => cual === 'todo' || diaDe(creadoEn) === hoy,
+        );
+        quitarMarcador.mutate(lasQue.map(({ id }) => id));
       }}
       anterior={anterior}
       siguiente={siguiente}

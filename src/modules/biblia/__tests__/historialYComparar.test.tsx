@@ -16,6 +16,7 @@ import {
   boton,
   cuenta,
   elTexto,
+  enLaPortada,
   esperarBoton,
   lasLecturas,
   montar,
@@ -49,6 +50,7 @@ async function seLeyo(...cuales: readonly (readonly [string, string, number, str
 }
 const HOY = '2026-12-28T15:00:00.000Z';
 const AYER = '2026-12-27T15:00:00.000Z';
+const EL_UNO = '2026-12-01T15:00:00.000Z';
 const EN_NAVIDAD = '2026-12-25T15:00:00.000Z';
 const DOCE = historial.versiculos_other.replace('{{count}}', '12');
 
@@ -84,27 +86,64 @@ describe('las últimas lecturas', () => {
     expect(await leidas()).toEqual([]);
   });
 
-  it('sin ninguna, dice cómo aparecerán', async () => {
+  it('sin ninguna, en la portada no se habla de ellas', async () => {
     montar();
-    await pulsar(historial.titulo);
-    expect(await screen.findByText(historial.ninguna)).toBeTruthy();
-    expect(boton(historial.borrar)).toBeNull();
+    await enLaPortada();
+    await esperarBoton(biblia.antiguoTestamento);
+    expect(screen.queryByText(historial.titulo)).toBeNull();
+    expect(boton(historial.verTodasLeido)).toBeNull();
+  });
+
+  it('en la portada, las dos últimas que no son por la que se sigue, y cuándo', async () => {
+    await seLeyo([EN_NAVIDAD, 'JHN', 1], [AYER, 'JHN', 2], [HOY, 'RUT', 1], [HOY, 'RUT', 3]);
+    montar();
+    await titulo(historial.titulo);
+    expect(boton(`${biblia.seguirLeyendo}: Rut 3`)).toBeTruthy();
+    const cuando = (cual: string) => boton(cual)?.props.accessibilityValue;
+    expect([cuando('Rut 1'), cuando('Juan 2')]).toEqual([{ text: 'Hoy' }, { text: 'Ayer' }]);
+    expect(boton('Juan 1')).toBeNull();
+    await pulsar('Juan 2');
+    expect(await elTexto('t1 JHN 2')).toBeTruthy();
     await pulsar(comun.volver);
-    expect(await esperarBoton('Rut')).toBeTruthy();
+    expect(await enLaPortada()).toBeTruthy();
+  });
+
+  it('desde la portada se abren en la que se ha elegido, no en la que se leyeron', async () => {
+    fuera.traducciones = [traduccion('t1'), traduccion('t2')];
+    await seLeyo([AYER, 'JHN', 2, 't1'], [HOY, 'RUT', 3, 't2']);
+    montar();
+    await pulsar('Juan 2');
+    expect(await elTexto('t2 JHN 2')).toBeTruthy();
   });
 
   it('van por días; se abre una y se vuelve a donde se estaba', async () => {
-    await seLeyo([EN_NAVIDAD, 'JHN', 1], [AYER, 'JHN', 2], [HOY, 'RUT', 3], [HOY, 'JHN', 4]);
+    await seLeyo(
+      [EL_UNO, 'RUT', 1],
+      [EN_NAVIDAD, 'JHN', 1],
+      [AYER, 'JHN', 2],
+      [HOY, 'RUT', 3],
+      [HOY, 'JHN', 4],
+    );
     montar();
-    await pulsar(historial.titulo);
+    await pulsar(historial.verTodasLeido);
     await titulo(historial.titulo);
     expect(screen.getByText(historial.nota)).toBeTruthy();
     expect(
       screen
-        .getAllByText(/^(Hoy|Ayer|25 de diciembre de 2026|(Rut|Juan) \d)$/)
+        .getAllByText(/^(Hoy|Ayer|Viernes|1 de diciembre|(Rut|Juan) \d)$/)
         .map(({ props }) => props.children),
-    ).toEqual(['Hoy', 'Juan 4', 'Rut 3', 'Ayer', 'Juan 2', '25 de diciembre de 2026', 'Juan 1']);
-    expect(screen.getAllByText(DOCE)).toHaveLength(4);
+    ).toEqual([
+      'Hoy',
+      'Juan 4',
+      'Rut 3',
+      'Ayer',
+      'Juan 2',
+      'Viernes',
+      'Juan 1',
+      '1 de diciembre',
+      'Rut 1',
+    ]);
+    expect(screen.getAllByText(DOCE)).toHaveLength(5);
     // Con una sola traducción, decir cuál no aporta nada.
     expect(screen.queryByText('Traducción t1')).toBeNull();
     for (const malos of [sinNombre, sinRol, demasiadoPequenos]) {
@@ -118,26 +157,26 @@ describe('las últimas lecturas', () => {
     await titulo(historial.titulo);
     expect(seAbrePor()).toBe(120);
     await pulsar(comun.volver);
-    expect(await screen.findByRole('button', { name: historial.titulo })).toBeTruthy();
+    expect(await enLaPortada()).toBeTruthy();
   });
 
   it('con varias traducciones se dice en cuál, y se abre en esa', async () => {
     fuera.traducciones = [traduccion('t1'), traduccion('t2')];
-    await seLeyo([HOY, 'RUT', 3, 't2']);
+    await seLeyo([AYER, 'JHN', 2, 't1'], [HOY, 'RUT', 3, 't2']);
     montar();
-    await pulsar(historial.titulo);
+    await pulsar(historial.verTodasLeido);
     expect(await screen.findByText(`${DOCE} · Traducción t2`)).toBeTruthy();
-    await pulsar('Rut 3');
-    expect(await elTexto('t2 RUT 3')).toBeTruthy();
+    await pulsar('Juan 2');
+    expect(await elTexto('t1 JHN 2')).toBeTruthy();
   });
 
   it('se pueden borrar, después de decir qué se queda', async () => {
-    await seLeyo([HOY, 'RUT', 3]);
+    await seLeyo([AYER, 'JHN', 2], [HOY, 'RUT', 3]);
     montar();
-    await pulsar(historial.titulo);
+    await pulsar(historial.verTodasLeido);
     await pulsar(historial.borrar);
     expect(screen.getByText(historial.preguntaBorrar)).toBeTruthy();
-    expect(await leidas()).toEqual(['t1 RUT 3']);
+    expect(await leidas()).toEqual(['t1 RUT 3', 't1 JHN 2']);
     await pulsar(historial.borrarSi);
 
     expect(await screen.findByText(historial.ninguna)).toBeTruthy();
@@ -146,12 +185,12 @@ describe('las últimas lecturas', () => {
   });
 
   it('si no se borran, se dice y siguen a la vista', async () => {
-    await seLeyo([HOY, 'RUT', 3]);
+    await seLeyo([AYER, 'JHN', 2], [HOY, 'RUT', 3]);
     jest
       .spyOn(cuenta.sincronizacion.almacen, 'quitarDescargas')
       .mockRejectedValue(new Error('disco lleno'));
     montar();
-    await pulsar(historial.titulo);
+    await pulsar(historial.verTodasLeido);
     await pulsar(historial.borrar);
     await pulsar(historial.borrarSi);
     expect(await screen.findByText(errores.cambio)).toBeTruthy();
@@ -159,18 +198,19 @@ describe('las últimas lecturas', () => {
   });
 
   it('si no se pueden leer, se dice y se puede volver a intentar', async () => {
-    await seLeyo([HOY, 'RUT', 3]);
+    await seLeyo([AYER, 'JHN', 2], [HOY, 'RUT', 3]);
     const { obtenerDescarga } = cuenta.sincronizacion.almacen;
     const roto = jest
       .spyOn(cuenta.sincronizacion.almacen, 'obtenerDescarga')
       .mockRejectedValue(new Error('disco roto'));
     montar();
-    await pulsar(historial.titulo);
-    await screen.findByRole('button', { name: comun.reintentar });
-    expect(screen.queryByText(historial.ninguna)).toBeNull();
+    expect(await screen.findByText(errores.cargar)).toBeTruthy();
+    // Ni se calla ni se dice que sea la primera vez.
+    expect(boton(new RegExp(biblia.empezar.titulo))).toBeNull();
     roto.mockImplementation(obtenerDescarga);
     await pulsar(comun.reintentar);
-    expect(await screen.findByRole('button', { name: 'Rut 3' })).toBeTruthy();
+    expect(await esperarBoton(`${biblia.seguirLeyendo}: Rut 3`)).toBeTruthy();
+    expect(await esperarBoton('Juan 2')).toBeTruthy();
   });
 });
 

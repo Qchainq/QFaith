@@ -33,14 +33,17 @@ export function HabitosDeHoy({ habitos, alMarcar, alVerTodos }: PropsHabitosDeHo
   const hueco = espaciado.sm;
   const aLoJusto = (width - lateral * 2 - hueco * (CABEN - 1)) / CABEN;
   const ancho = Math.max(aLoJusto, ANCHO_MINIMO * fontScale);
+  // Uno solo va en una línea: en una tarjeta, su nombre se quedaría perdido en medio del hueco.
+  const enLinea = habitos.length === 1;
   // Pocos se reparten la línea. Si no caben, se deslizan.
-  const seReparten = habitos.length <= CABEN && ancho === aLoJusto;
+  const seReparten = enLinea || (habitos.length <= CABEN && ancho === aLoJusto);
   const tarjetas = habitos.map((habito) => (
     <TarjetaDeHabito
       key={habito.id}
       titulo={habito.titulo}
       hecho={habito.hecho === true}
       ancho={seReparten ? null : ancho}
+      enLinea={enLinea}
       alMarcar={() => alMarcar(habito)}
     />
   ));
@@ -86,15 +89,18 @@ function TarjetaDeHabito({
   titulo,
   hecho,
   ancho,
+  enLinea,
   alMarcar,
 }: {
   readonly titulo: string;
   readonly hecho: boolean;
   /** `null` si se reparte la línea con las demás. */
   readonly ancho: number | null;
+  /** El círculo y el nombre uno al lado del otro, y no uno encima del otro. */
+  readonly enLinea: boolean;
   readonly alMarcar: () => void;
 }) {
-  const { colores, radios } = useTema();
+  const { colores, espaciado, radios } = useTema();
   const sobre = colores.botones.oliva.texto;
   return (
     <Pulsable
@@ -105,10 +111,10 @@ function TarjetaDeHabito({
       estilo={ancho === null ? { flex: 1 } : { width: ancho }}
       estiloInterior={{
         flexGrow: 1,
-        minHeight: 88,
-        justifyContent: 'space-between',
-        gap: 10,
-        padding: 13,
+        ...(enLinea
+          ? { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm + espaciado.xs }
+          : { minHeight: 88, justifyContent: 'space-between', gap: 10 }),
+        padding: enLinea ? espaciado.md : 13,
         borderRadius: radios.md + 2,
         backgroundColor: hecho ? colores.tonos.oliva.cabecera : colores.fondoElevado,
         boxShadow: hecho ? colores.botones.oliva.sombra : colores.sombraTarjeta,
@@ -128,7 +134,11 @@ function TarjetaDeHabito({
           }}
         />
       )}
-      <Texto nivel="etiqueta" numberOfLines={3} style={hecho ? { color: sobre } : undefined}>
+      <Texto
+        nivel="etiqueta"
+        numberOfLines={3}
+        style={{ ...(enLinea ? { flex: 1 } : {}), ...(hecho ? { color: sobre } : {}) }}
+      >
         {titulo}
       </Texto>
     </Pulsable>

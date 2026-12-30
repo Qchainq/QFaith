@@ -17,6 +17,9 @@ export interface PasajeEscrito<L = Libro> {
 /** «Ju 3» puede ser de varios libros: se ofrecen, pero no una lista entera. */
 const MAXIMO = 3;
 
+/** Con menos letras, cualquier palabra a medio escribir parecería un libro. */
+const LETRAS_DE_UN_LIBRO = 3;
+
 const esNumero = (palabra: string): boolean => /^\d{1,3}$/.test(palabra);
 
 /** Si las letras están, en orden y empezando por la primera: «jn» en «juan». */
@@ -25,6 +28,43 @@ function esAbreviatura(corta: string, nombre: string): boolean {
   let por = 0;
   for (const letra of nombre) if (letra === corta[por]) por += 1;
   return por === corta.length;
+}
+
+/** El número pegado al nombre, «1juan», es el del libro. */
+const enPalabras = (escrito: string): readonly string[] =>
+  palabrasDe(escrito).flatMap((palabra) => {
+    const [, numero, resto] = /^([123])([a-z].*)$/.exec(palabra) ?? [];
+    return numero === undefined || resto === undefined ? [palabra] : [numero, resto];
+  });
+
+/** Los libros con alguno de sus nombres así: el de la traducción, o el de la persona. */
+const conNombreAsi = <L extends LibroBuscable>(
+  libros: readonly L[],
+  nombreDe: (codigo: string) => string,
+  vale: (nombre: string) => boolean,
+): readonly L[] =>
+  libros.filter(({ codigo, nombre }) =>
+    [nombre, nombreDe(codigo)].some((uno) => vale(palabrasDe(uno).join(' '))),
+  );
+
+/**
+ * Los libros que pueden ser cuando todavía no se ha escrito el capítulo: «salmos», «corin».
+ * Quien sabe el libro y no el capítulo lo elige después.
+ */
+export function librosEscritos<L extends LibroBuscable>(
+  escrito: string,
+  libros: readonly L[],
+  nombreDe: (codigo: string) => string,
+): readonly L[] {
+  const nombre = enPalabras(escrito).join(' ');
+  if (nombre.replace(/[\d ]/g, '').length < LETRAS_DE_UN_LIBRO) return [];
+  const empiezan = conNombreAsi(libros, nombreDe, (de) => de.startsWith(nombre));
+  // «Corintios» no es el principio de ninguno: los dos llevan su número delante.
+  return (
+    empiezan.length > 0
+      ? empiezan
+      : conNombreAsi(libros, nombreDe, (de) => /^\d /.test(de) && de.slice(2).startsWith(nombre))
+  ).slice(0, MAXIMO);
 }
 
 /**
@@ -39,11 +79,7 @@ export function pasajesEscritos<L extends LibroBuscable>(
   libros: readonly L[],
   nombreDe: (codigo: string) => string,
 ): readonly PasajeEscrito<L>[] {
-  // El número pegado al nombre, «1juan», es el del libro.
-  const palabras = palabrasDe(escrito).flatMap((palabra) => {
-    const [, numero, resto] = /^([123])([a-z].*)$/.exec(palabra) ?? [];
-    return numero === undefined || resto === undefined ? [palabra] : [numero, resto];
-  });
+  const palabras = enPalabras(escrito);
 
   // El primer número que no abre el nombre es el capítulo.
   const donde = palabras.findIndex((palabra, indice) => indice > 0 && esNumero(palabra));
@@ -59,12 +95,7 @@ export function pasajesEscritos<L extends LibroBuscable>(
     .map(Number);
   const hasta = ultimo !== null && segundo !== null && ultimo > segundo ? ultimo : null;
 
-  const conNombres = libros.map((libro) => ({
-    libro,
-    nombres: [libro.nombre, nombreDe(libro.codigo)].map((uno) => palabrasDe(uno).join(' ')),
-  }));
-  const los = (vale: (de: string) => boolean): readonly L[] =>
-    conNombres.filter(({ nombres }) => nombres.some(vale)).map(({ libro }) => libro);
+  const los = (vale: (de: string) => boolean): readonly L[] => conNombreAsi(libros, nombreDe, vale);
 
   // Si alguno empieza así, los que solo se le parecen no se ofrecen.
   const empiezan = los((de) => nombre.length > 1 && de.startsWith(nombre));

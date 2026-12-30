@@ -9,9 +9,11 @@ import { useVolver } from '@shared/navigation/volver';
 
 import type { PropsDeAjustes } from '../components/PantallaDeAjustes';
 import { usePropsDeAjustes } from '../hooks/usePropsDeAjustes';
-import { PantallaAvisos } from './PantallaAvisos';
+import { PantallaAvisos, type PropsPantallaAvisos } from './PantallaAvisos';
 
-export function AvisosContenedor(props: PropsDeAjustes) {
+export function AvisosContenedor(
+  props: PropsDeAjustes & Pick<PropsPantallaAvisos, 'primeroLasHoras'>,
+) {
   const { data: permiso } = usePermisoNotificaciones();
   const pedirPermiso = usePedirPermisoNotificaciones();
   const probar = useProbarAviso();
@@ -31,5 +33,5 @@ export function AvisosContenedor(props: PropsDeAjustes) {
 export function AvisosDesdeFuera() {
   const { props } = usePropsDeAjustes();
   const alVolver = useVolver();
-  return <AvisosContenedor {...props} alVolver={() => alVolver?.()} />;
+  return <AvisosContenedor {...props} primeroLasHoras alVolver={() => alVolver?.()} />;
 }

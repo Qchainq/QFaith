@@ -2,7 +2,14 @@
 //
 // Se elige solo y solo sale lo que hay: un «0» no se enseña nunca, y nadie ve qué es lo que
 // no ha hecho (invariante 12).
-import { desdeCuando, diasDelPeriodo, type Hecho } from './progreso';
+import {
+  desdeCuando,
+  diasConAlgo,
+  diasDelPeriodo,
+  entreDias,
+  type CosaHecha,
+  type Hecho,
+} from './progreso';
 
 /** En el orden en que se eligen. */
 export const COSAS_DE_LA_SEMANA = [
@@ -35,40 +42,25 @@ export interface Semana {
   readonly dias: readonly DiaDeLaSemana[];
 }
 
-/** De dónde sale. De cada cosa, los días en que la hubo: uno por cada vez. */
-export interface LoDeEstosDias {
-  /** De `repositorioProgreso`. */
-  readonly hechos: readonly Hecho[];
-  /** Los días en que se dio por leído algún capítulo de la Biblia, sin plan. */
-  readonly capitulos: readonly string[];
-  /** Citas con alguien que ya pasaron. */
-  readonly encuentros: readonly string[];
-  /** Tareas de la agenda hechas, sin las que tiene otra persona. */
-  readonly tareas: readonly string[];
-}
-
-export function contarLaSemana(hay: LoDeEstosDias, hoy: string): Semana {
-  const desde = desdeCuando('semana', hoy) ?? '';
-  const deEstos = (dias: readonly string[]) => dias.filter((dia) => dia >= desde && dia <= hoy);
-  const de = (que: Hecho['que']) =>
-    deEstos(hay.hechos.filter((hecho) => hecho.que === que).map(({ dia }) => dia));
+/**
+ * Lo de los últimos siete días, contado sobre lo mismo que enseña Progreso: las dos pantallas
+ * no pueden decir días distintos.
+ */
+export function contarLaSemana(hechos: readonly Hecho[], hoy: string): Semana {
+  const deEstos = entreDias(hechos, desdeCuando('semana', hoy), hoy);
+  const de = (...cuales: readonly CosaHecha[]) => deEstos.filter(({ que }) => cuales.includes(que));
 
   const veces: Readonly<Record<CosaDeLaSemana, number>> = {
     habitos: de('habitos').length,
-    lectura: new Set([...de('lecturas'), ...deEstos(hay.capitulos)]).size,
-    personas: deEstos(hay.encuentros).length,
+    lectura: diasConAlgo(de('lecturas', 'capitulos')).size,
+    personas: de('encuentros').length,
     // Lo que alguien se propuso en un sermón también está en sus tareas.
-    tareas: deEstos(hay.tareas).length + de('propositos').length,
+    tareas: de('tareas', 'propositos').length,
     respondidas: de('oraciones').length,
     diario: de('diario').length,
   };
 
-  const conAlgo = new Set([
-    ...hay.hechos.map(({ dia }) => dia),
-    ...hay.capitulos,
-    ...hay.encuentros,
-    ...hay.tareas,
-  ]);
+  const conAlgo = diasConAlgo(deEstos);
   return {
     indicadores: COSAS_DE_LA_SEMANA.filter((que) => veces[que] > 0)
       .slice(0, INDICADORES_COMO_MUCHO)

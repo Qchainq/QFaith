@@ -42,24 +42,24 @@ export function CapaEncima({
   const huecos = useMemo<Huecos>(() => ({ lateral, reservado: abajo }), [lateral, abajo]);
   if (comoHoja) {
     return (
-      <View
+      <KeyboardAvoidingView
+        // Una hoja también puede tener dónde escribir.
+        behavior="padding"
+        keyboardVerticalOffset={-abajo}
         accessibilityViewIsModal
-        style={[
-          StyleSheet.absoluteFill,
-          styles.abajo,
-          {
-            paddingTop: arriba,
-            paddingBottom: abajo,
-            paddingHorizontal: lateral,
-            backgroundColor: colores.velo,
-            zIndex: 2,
-          },
-        ]}
+        style={[StyleSheet.absoluteFill, { backgroundColor: colores.velo, zIndex: 2 }]}
       >
-        <HojaInferior titulo={titulo} alCerrar={alCerrar}>
-          {contenido}
-        </HojaInferior>
-      </View>
+        <View
+          style={[
+            styles.abajo,
+            { paddingTop: arriba, paddingBottom: abajo, paddingHorizontal: lateral },
+          ]}
+        >
+          <HojaInferior titulo={titulo} alCerrar={alCerrar}>
+            {contenido}
+          </HojaInferior>
+        </View>
+      </KeyboardAvoidingView>
     );
   }
   return (
@@ -106,5 +106,5 @@ const styles = StyleSheet.create({
   cabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   titulo: { flexShrink: 1 },
   cuerpo: { flex: 1 },
-  abajo: { justifyContent: 'flex-end' },
+  abajo: { flex: 1, justifyContent: 'flex-end' },
 });

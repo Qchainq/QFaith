@@ -11,7 +11,11 @@
     "guardando": "Saving…",
     "cerrar": "Close",
     "opcional": "(optional)",
-    "masOpciones": "More options"
+    "masOpciones": "More options",
+    "contador": {
+      "menos": "One less: {{titulo}}",
+      "mas": "One more: {{titulo}}"
+    }
   },
   "salida": {
     "titulo": "Leave without saving?",
@@ -95,6 +99,27 @@
     "enMinutos_other": "In {{count}} minutes",
     "aLas": "At {{hora}}",
     "tuAgenda": "Today’s calendar",
+    "yMas_one": "And {{count}} more",
+    "yMas_other": "And {{count}} more",
+    "esperanRespuesta_one": "{{count}} person is waiting for your answer at church",
+    "esperanRespuesta_other": "{{count}} people are waiting for your answer at church",
+    "semana": {
+      "verProgreso": "Opens your progress",
+      "que": {
+        "habitos_one": "habit check-in",
+        "habitos_other": "habit check-ins",
+        "lectura_one": "day of reading",
+        "lectura_other": "days of reading",
+        "personas_one": "get-together",
+        "personas_other": "get-togethers",
+        "tareas_one": "task",
+        "tareas_other": "tasks",
+        "respondidas_one": "answered",
+        "respondidas_other": "answered",
+        "diario_one": "in your journal",
+        "diario_other": "in your journal"
+      }
+    },
     "habitosDeHoy": "Today’s habits",
     "verTodos": "See all",
     "sinHabitos": {
@@ -120,8 +145,10 @@
     "ejemplo": "A word or John 3:16",
     "borrar": "Clear the text",
     "queSeBusca": "Search your calendar, your people, the sermons you prepare, your journal, your prayers, your habits, your goals, your memorial, your notes, your sermons and your plans. You can also go to a Bible passage.",
+    "queSeBuscaEnLaBiblia": "Write a passage, like “John 3:16”, the name of a book, or a word. Your Bible notes show up too.",
     "privacidad": "The search stays on this phone. What you keep in the Ark does not show up here.",
     "pasajes": "Go to the passage",
+    "libros": "Go to the book",
     "preparando": "Opening what you have written…",
     "encontrado_one": "{{count}} result in what is yours",
     "encontrado_other": "{{count}} results in what is yours",
@@ -419,7 +446,7 @@
     "campoCuerpo": "What do you want to remember?",
     "campoFecha": "Day",
     "campoTipo": "Entry type",
-    "sinEntradas": "You haven’t written anything yet. It’ll be here whenever you want.",
+    "sinEntradas": "What you write will be kept here. Start whenever you like.",
     "cargando": "Opening your journal…",
     "ilegibles_one": "There is 1 entry this device can’t open.",
     "ilegibles_other": "There are {{count}} entries this device can’t open.",
@@ -503,7 +530,7 @@
       "personaLarga": "One of the names is too long. You can put it in the details."
     },
     "campoAvance": "What happened?",
-    "sinAvances": "You haven’t written anything about this prayer yet.",
+    "sinAvances": "You can note here how it’s going.",
     "avanceSinPeticion": "The request you were adding this to is no longer available. What you wrote is still here, in case you want to copy it.",
     "buscar": "Search",
     "cuales": {
@@ -570,7 +597,7 @@
       "titulo": "How it went",
       "hoy": "How did it go today?",
       "elDia": "How did it go on {{fecha}}?",
-      "campo": "Anything you want to remember from that day",
+      "campo": "Anything you want to remember",
       "antes": "See earlier ones",
       "privacidad": "Encrypted on this phone. Only you can read it."
     },
@@ -627,6 +654,9 @@
       "enTotal_one": "{{count}} day in total, on {{fecha}}",
       "enTotal_other": "{{count}} days in total, since {{fecha}}"
     },
+    "cada": "Every {{dias}}",
+    "cadaMes": "On day {{dia}} of each month",
+    "cadaConHora": "{{cuando}}, {{hora}}",
     "hechoHoyDe": "{{titulo}}: done today",
     "hoy": "Today",
     "verAgenda": "See in your calendar",
@@ -634,6 +664,38 @@
     "enSieteDias_other": "{{count}} times in the last seven days"
   },
   "metas": {
+    "titulo": "Your goals",
+    "verTodas": "See all",
+    "verLas": "See all {{cuantas}}",
+    "otra": "Another goal",
+    "hoySi": "Done today: {{nombre}}",
+    "breve": {
+      "lleva": "{{hecho}} of {{cuanto}}",
+      "yaEsta": "You’re there",
+      "sinPasos": "To prepare",
+      "sinEmpezar": {
+        "semana_one": "{{count}} a week",
+        "semana_other": "{{count}} a week",
+        "mes_one": "{{count}} a month",
+        "mes_other": "{{count}} a month",
+        "total_one": "{{count}} time",
+        "total_other": "{{count}} times",
+        "lecturas_one": "{{count}} reading",
+        "lecturas_other": "{{count}} readings",
+        "pasos_one": "{{count}} step",
+        "pasos_other": "{{count}} steps"
+      }
+    },
+    "invita": {
+      "titulo": "What would you like to care for?",
+      "detalle": "Pick something small. You’ll see how it’s going here, and only you see it.",
+      "elegir": "Goal: {{nombre}}",
+      "otra": "Something else"
+    },
+    "ponerUna": {
+      "titulo": "Set yourself a goal",
+      "detalle": "Something you want to care for, at your own pace"
+    },
     "clases": {
       "leer": "Read the Bible",
       "habito": "One of your habits",
@@ -693,20 +755,6 @@
     },
     "yaEsta": "There it is: {{lleva}}",
     "sinEmpezar": {
-      "dias": {
-        "semana_one": "One day a week, whenever you want to start",
-        "semana_other": "{{cuantos}} days a week, whenever you want to start",
-        "mes_one": "One day a month, whenever you want to start",
-        "mes_other": "{{cuantos}} days a month, whenever you want to start"
-      },
-      "veces": {
-        "semana_one": "Once a week, whenever you want to start",
-        "semana_other": "{{cuantos}} times a week, whenever you want to start",
-        "mes_one": "Once a month, whenever you want to start",
-        "mes_other": "{{cuantos}} times a month, whenever you want to start",
-        "total_one": "Once, whenever you like",
-        "total_other": "{{cuantos}} times, whenever you want to start"
-      },
       "lecturas_one": "One reading, whenever you like",
       "lecturas_other": "{{cuantos}} readings, whenever you want to start",
       "pasos_one": "One step, whenever you like",
@@ -740,7 +788,129 @@
       "diaPasado": "That day has already gone by. Choose another, or leave it without one.",
       "porqueLargo": "That’s too long. A few words are enough.",
       "yaHayCinco": "You already have five goals under way. If you leave one for now, you can add another."
-    }
+    },
+    "lista": {
+      "descripcion": "Only you see them",
+      "cargando": "Opening your goals…",
+      "queEs": "Pick something small and how often you’d like to do it. It’s counted from what you already do in the app, always looking at the last few days, and you can pick it up again whenever you like.",
+      "ningunaEnMarcha": "You have none under way right now. Whenever you like, pick one.",
+      "hoySi": "Done today",
+      "unaMas": "Add one: {{nombre}}",
+      "yaHayCinco": "Five under way is plenty. If you leave one for now, you can add another.",
+      "enPausa": "On pause",
+      "cumplidas": "Reached",
+      "verCumplidas": "See all the ones you’ve reached",
+      "yaNoEsta": "That goal is no longer among yours. If you deleted it, it may still be in the trash.",
+      "ilegibles_one": "There is {{count}} goal that can’t be opened on this phone.",
+      "ilegibles_other": "There are {{count}} goals that can’t be opened on this phone."
+    },
+    "comoSeCuenta": {
+      "leer": "It counts itself: the days you mark a reading.",
+      "habito": "It counts itself: the days you mark it.",
+      "personas": "Your appointments with someone count, and so do the get-togethers you add.",
+      "diario": "It counts itself: the days you write.",
+      "plan": "It counts itself: each reading you mark in the plan.",
+      "predicacion": "It counts itself: each step you mark while preparing it.",
+      "propia": "Anything you like, with its own name. You mark it yourself."
+    },
+    "ideas": {
+      "titulo": "In case it helps",
+      "orar": "Pray for a while",
+      "caminar": "Go for a walk",
+      "familia": "Call my family",
+      "descansar": "Truly rest",
+      "servir": "Help someone",
+      "libros": "Read a book"
+    },
+    "escribir": {
+      "nueva": "New goal",
+      "cambiar": "Edit goal",
+      "guardar": "Save",
+      "privada": "Only you see it. It’s encrypted, and never appears in a notification.",
+      "otraClase": "Choose something else",
+      "algoTuyo": "Something of yours",
+      "queEs": "What is it?",
+      "cuantosDias": "How many days?",
+      "cuantasVeces": "How many times?",
+      "cadaCuanto": "How often?",
+      "ventanas": {
+        "semana": "A week",
+        "mes": "A month",
+        "total": "In total"
+      },
+      "comoVa": {
+        "semana": "It looks at the last seven days, counting today. It doesn’t start over every Monday.",
+        "mes": "It looks at the last thirty days, counting today. It doesn’t start over every month.",
+        "total": "It adds up each time you mark it, however long you take."
+      },
+      "paraQueDia": "By what day?",
+      "porque": "Why do you want it?",
+      "porqueAyuda": "You’ll read it when you open it. It doesn’t show on Home.",
+      "lecturas_one": "{{count}} reading",
+      "lecturas_other": "{{count}} readings",
+      "cual": {
+        "habito": "Which habit?",
+        "plan": "Which plan?",
+        "predicacion": "Which sermon?"
+      },
+      "ninguno": {
+        "habito": "Your habits will show up here. Start one, and you can choose it when you come back.",
+        "plan": "The plans you’re following will show up here. Start one, and you can choose it when you come back.",
+        "predicacion": "The ones you’re preparing will show up here. Add one, and you can choose it when you come back."
+      },
+      "empezar": {
+        "habito": "Start a habit",
+        "plan": "See the plans",
+        "predicacion": "Prepare one"
+      },
+      "cuantosPorSemana": "How many days a week?"
+    },
+    "una": {
+      "hoy": "Today",
+      "hoyYaEsta": "Done for today",
+      "tocarLoQuita": "Tap to undo it",
+      "otroEncuentro": "Add a get-together",
+      "unaMas": "Add one",
+      "sieteDias": "These seven days",
+      "treintaDias": "These thirty days",
+      "tocaUnDia": "Tap a day to add it or take it off.",
+      "sinDias": "The days you do it will show up here",
+      "diasLeidos_one": "{{count}} day: {{lista}}",
+      "diasLeidos_other": "{{count}} days: {{lista}}",
+      "apuntado": "What you’ve added",
+      "verApuntado": "See all",
+      "otroDia": "Add another day",
+      "quitar": "Remove: {{dia}}",
+      "porque": "Why you want it",
+      "cambiar": "Edit it",
+      "dejar": "Leave it for now",
+      "retomar": "Pick it up again",
+      "cumplir": "Mark it as reached",
+      "eliminar": "Delete it",
+      "eliminarPregunta": "Delete this goal?",
+      "eliminarDetalle": "It will stay in the trash for thirty days, with what it has so far, in case you want it back.",
+      "enPausa": "You’ve left it for now. It’s still here, with what you’ve done, whenever you like.",
+      "alMemorial": "If it has meant something to you, you can keep it with your memories.",
+      "yaEnElMemorial": "It’s already kept with your memories.",
+      "guardarRecuerdo": "Keep it in your Memorial",
+      "verRecuerdo": "See the memory",
+      "elegirOtro": {
+        "habito": "Choose another habit",
+        "plan": "Choose another plan",
+        "predicacion": "Choose another sermon"
+      },
+      "hacerlo": {
+        "leer": "Open the Bible",
+        "habito": "See the habit",
+        "personas": "Set up an appointment",
+        "diario": "Write in your journal",
+        "plan": "Go to your plans",
+        "predicacion": "Keep preparing it"
+      }
+    },
+    "enElProgreso": "What you want to care for, and how it’s going",
+    "cuandoQuieras": "Whenever you want to start",
+    "cuandoQuierasSeguir": "Whenever you want to pick it up again"
   },
   "variosAvisos": {
     "titulo": "Your reminders",
@@ -842,6 +1012,14 @@
   },
   "biblia": {
     "titulo": "Bible",
+    "pasaje": {
+      "abriendo": "Opening the passage…",
+      "sinConexion": "This passage isn’t on your phone and there’s no connection right now.",
+      "noLoTrae": "The translation you read doesn’t have this passage.",
+      "sinBiblia": "There’s no Bible to open here yet. You can choose one in “Bible”.",
+      "entero_one": "Read the verse",
+      "entero_other": "Read all {{count}} verses"
+    },
     "enlazar": {
       "titulo": "Passages",
       "campo": "Add a passage",
@@ -860,6 +1038,7 @@
     "sinCapitulo": "This translation doesn’t have this chapter. You can choose another one under “Aa”.",
     "noContesta": "This translation isn’t available right now. Try again later or choose another one.",
     "librosSinConexion": "Seeing the books needs a connection, and there isn’t one right now.",
+    "soloLoDeAqui": "You’re offline right now. You can open what’s already on this phone.",
     "enVezDe": {
       "enLaPortada": "“{{pedida}}” can’t be read right now. It’s still your choice.",
       "yaNoSePublica": "“{{pedida}}” is no longer available. You’re now reading “{{nombre}}”, and you can choose another one.",
@@ -874,6 +1053,18 @@
     "nuevoTestamento": "New Testament",
     "antiguo": "Old",
     "nuevo": "New",
+    "elegirLibro": "Choose a book",
+    "cuantosLibros_one": "{{count}} book",
+    "cuantosLibros_other": "{{count}} books",
+    "vasPor": "{{libro}}, you’re on chapter {{numero}}",
+    "empezar": {
+      "titulo": "Start here",
+      "porque": {
+        "elMasCorto": "It’s the shortest Gospel",
+        "laVidaDeJesus": "It tells the life of Jesus",
+        "elPrimero": "The first book in this translation"
+      }
+    },
     "misNotas": "Your notes",
     "compartir": {
       "copiar": "Copy",
@@ -888,6 +1079,8 @@
       "ninguna": "When you read a chapter, it’ll show up here.",
       "hoy": "Today",
       "ayer": "Yesterday",
+      "verTodas": "See all",
+      "verTodasLeido": "See all your recent reading",
       "borrar": "Clear recent reading",
       "preguntaBorrar": "Clear your recent reading? Your notes, favourites and highlights will stay.",
       "borrarSi": "Yes, clear it",
@@ -939,7 +1132,7 @@
       "noPermitida": "This translation can only be read online.",
       "retirada": "The publisher of “{{nombre}}” no longer allows keeping it downloaded, so we’ve removed it from this phone. Your notes and highlights are still here.",
       "entendido": "Got it",
-      "soloLasDescargadas": "While you’re offline, only the ones on this phone show up.",
+      "soloLasDescargadas": "You’re offline right now: the ones on this phone will open, and there may be more.",
       "quitarSi": "Yes, remove it"
     },
     "marcas": {
@@ -961,7 +1154,6 @@
       "letraDeLaRaya": "U"
     },
     "delDia": {
-      "titulo": "Verse of the day",
       "cita": "{{cita}} · {{traduccion}}",
       "leido": "Verse of the day. {{texto}} {{cita}}."
     },
@@ -1053,9 +1245,14 @@
     "capitulos": {
       "cuantos_one": "{{count}} chapter.",
       "cuantos_other": "{{count}} chapters.",
-      "leyenda": "The ones with a check mark, you’ve read.",
+      "leyenda": "In blue, the ones you’ve read.",
+      "elige": "Choose a chapter",
+      "corto": "Ch. {{numero}}",
+      "deCuantos_one": "Just one chapter",
+      "deCuantos_other": "Chapter {{numero}} of {{count}}",
       "uno": "Chapter {{numero}}",
       "leido": "Chapter {{numero}}, read",
+      "actual": "Chapter {{numero}}, you’re here",
       "van": "{{leidos}} of {{total}}",
       "llevas": "{{leidos}} of {{total}} chapters read"
     },
@@ -1064,6 +1261,11 @@
       "marcar": "Mark as read",
       "leido": "Read",
       "quitarLeido": "Read. Tap to remove the mark",
+      "otraVez": "Read again today",
+      "marcarOtraVez": "Mark that you read it again today",
+      "quitarCual": "What would you like to remove?",
+      "quitarHoy": "Just today",
+      "quitarTodo": "Every time you read it",
       "verCapitulos": "Choose another chapter"
     },
     "letra": {
@@ -1115,11 +1317,11 @@
       "titulo": "Translations",
       "una": "Translation",
       "cambiar": "{{nombre}}. Change translation",
+      "laQueLees": "The one you’re reading",
       "enElTelefono": "On your phone",
       "paraDescargar": "To download",
       "conConexion": "Online only",
-      "enUso": "In use, works offline",
-      "enUsoConConexion": "In use, needs a connection",
+      "necesitaConexion": "Needs a connection",
       "sinConexion": "Works offline",
       "seConserva": "When you change translation, your favorites, highlights and notes stay.",
       "sobre": "About {{nombre}}",
@@ -1137,9 +1339,11 @@
     "ilegibles_one": "There is 1 text this device can’t open.",
     "ilegibles_other": "There are {{count}} texts this device can’t open.",
     "buscar": "Search what you have written",
+    "escribir": "Write in your journal",
     "origenes": {
       "diario": "Journal",
       "oracion": "Prayer",
+      "oracionRespondida": "Answered prayer",
       "memorial": "Memorial",
       "notaSermon": "Sermon note",
       "notaBiblica": "Bible note",
@@ -1164,14 +1368,25 @@
       "respuestas": "Answers",
       "pasajes": "Passages"
     },
-    "deHoy": {
-      "titulo": "On a day like today",
-      "hace_one": "{{count}} year ago",
-      "hace_other": "{{count}} years ago"
+    "reencuentro": {
+      "deHoy": "On a day like today",
+      "paraVolver": "Worth reading again",
+      "semanas_one": "{{count}} week ago",
+      "semanas_other": "{{count}} weeks ago",
+      "meses_one": "{{count}} month ago",
+      "meses_other": "{{count}} months ago",
+      "anos_one": "{{count}} year ago",
+      "anos_other": "{{count}} years ago"
+    },
+    "tema": {
+      "desde": "{{cuantos}}, since {{dia}}",
+      "pasajes": "The passages that go with it",
+      "loUltimo": "Latest first",
+      "elPrincipio": "From the beginning"
     },
     "textos_one": "{{count}} text",
     "textos_other": "{{count}} texts",
-    "todo": "Everything",
+    "loUltimo": "Latest",
     "verTodo": "See everything",
     "verMasTemas": "See more topics",
     "verMenosTemas": "See fewer topics",
@@ -1183,7 +1398,7 @@
       "poner": "Add a topic",
       "ayuda": "What you choose stays, even if you change the text later.",
       "guardar": "Save topics",
-      "volver": "Let it sort itself again",
+      "volver": "Let the app choose them",
       "sinGuardar": "We couldn’t change the topics. Please try again."
     },
     "fechas": {
@@ -1417,7 +1632,7 @@
         "titulo": "Which reminders you want",
         "agenda": {
           "nombre": "Calendar",
-          "deQue": "Appointments, tasks, birthdays and preaching"
+          "deQue": "Appointments, tasks, birthdays, preaching and events at your church"
         },
         "habito": {
           "nombre": "Habits",
@@ -1850,12 +2065,18 @@
     "vacio": "What you do will show up here.",
     "vacioEnEstosDias": "Nothing is noted down for these days, and that’s all right.",
     "hecho": {
-      "habitos_one": "{{count}} habit completed",
-      "habitos_other": "{{count}} habits completed",
+      "habitos_one": "{{count}} habit check-in",
+      "habitos_other": "{{count}} habit check-ins",
       "lecturas_one": "{{count}} reading from your plans",
       "lecturas_other": "{{count}} readings from your plans",
+      "capitulos_one": "{{count}} chapter of the Bible",
+      "capitulos_other": "{{count}} chapters of the Bible",
       "planes_one": "{{count}} plan finished",
       "planes_other": "{{count}} plans finished",
+      "encuentros_one": "{{count}} get-together",
+      "encuentros_other": "{{count}} get-togethers",
+      "tareas_one": "{{count}} task done",
+      "tareas_other": "{{count}} tasks done",
       "oraciones_one": "{{count}} answered prayer",
       "oraciones_other": "{{count}} answered prayers",
       "memoriales_one": "{{count}} memory in your Memorial",
@@ -1865,7 +2086,9 @@
       "sermones_one": "{{count}} sermon note",
       "sermones_other": "{{count}} sermon notes",
       "propositos_one": "{{count}} intention carried out",
-      "propositos_other": "{{count}} intentions carried out"
+      "propositos_other": "{{count}} intentions carried out",
+      "metas_one": "{{count}} time on your goals",
+      "metas_other": "{{count}} times on your goals"
     },
     "dias_one": "{{count}} day",
     "dias_other": "{{count}} days",
@@ -1883,12 +2106,18 @@
     "sinNada": "What you do along the way",
     "breve": {
       "mas": "more",
-      "habitos_one": "{{count}} habit",
-      "habitos_other": "{{count}} habits",
+      "habitos_one": "{{count}} habit check-in",
+      "habitos_other": "{{count}} habit check-ins",
       "lecturas_one": "{{count}} reading",
       "lecturas_other": "{{count}} readings",
+      "capitulos_one": "{{count}} chapter",
+      "capitulos_other": "{{count}} chapters",
       "planes_one": "{{count}} plan finished",
       "planes_other": "{{count}} plans finished",
+      "encuentros_one": "{{count}} get-together",
+      "encuentros_other": "{{count}} get-togethers",
+      "tareas_one": "{{count}} task",
+      "tareas_other": "{{count}} tasks",
       "oraciones_one": "{{count}} answered prayer",
       "oraciones_other": "{{count}} answered prayers",
       "memoriales_one": "{{count}} memory",
@@ -1898,11 +2127,13 @@
       "sermones_one": "{{count}} note",
       "sermones_other": "{{count}} notes",
       "propositos_one": "{{count}} intention",
-      "propositos_other": "{{count}} intentions"
+      "propositos_other": "{{count}} intentions",
+      "metas_one": "{{count}} time on your goals",
+      "metas_other": "{{count}} times on your goals"
     },
     "semana": {
-      "habitos_one": "{{count}} habit",
-      "habitos_other": "{{count}} habits",
+      "habitos_one": "{{count}} habit check-in",
+      "habitos_other": "{{count}} habit check-ins",
       "lectura_one": "{{count}} day of reading",
       "lectura_other": "{{count}} days of reading",
       "personas_one": "{{count}} get-together",
@@ -1913,9 +2144,11 @@
       "respondidas_other": "{{count}} answered",
       "diario_one": "{{count}} in your journal",
       "diario_other": "{{count}} in your journal",
-      "entera": "Your week: {{cosas}}",
-      "conAlgo_one": "{{count}} day with something of yours",
-      "conAlgo_other": "{{count}} days with something of yours"
+      "cifra": "{{cuanto}} in the last seven days",
+      "resumen_one": "Your week: {{count}} day with something of yours",
+      "resumen_other": "Your week: {{count}} days with something of yours",
+      "leida_one": "Your week: {{count}} day with something of yours, {{lista}}",
+      "leida_other": "Your week: {{count}} days with something of yours, {{lista}}"
     }
   },
   "iglesia": {
@@ -1952,20 +2185,23 @@
       "salirQuePasa": "What you shared with the group will be withdrawn. You can ask to join again whenever you want.",
       "salirSi": "Yes, leave the group",
       "ninguno": "When your church opens groups, they will appear here.",
-      "dentro": "You are in"
+      "dentro": "You are in",
+      "opciones": "Options for {{nombre}}",
+      "loLleva": "Led by {{nombre}}"
     },
     "eventos": {
       "aviso": {
         "titulo": "Remind me",
         "dia": "A day before",
         "hora": "An hour before",
+        "privacidad": "The reminder won’t say which event it is.",
         "porPedir": "When you choose one, your phone will ask for permission to notify you. We only use it for the reminders you set."
       },
       "sinEventos": "When your church announces something, it will appear here.",
       "anular": "I can’t make it",
       "ir": "I’m going",
       "vas": "Going",
-      "quienLoVe": "Whoever leads your church sees which events you sign up for.",
+      "quienLoVe": "Whoever leads your church sees which events you sign up for, and can mark whether you came.",
       "cancelado": "Cancelled",
       "quitar": "Remove it",
       "lleno": "Full",
@@ -1975,7 +2211,8 @@
       "aforo_one": "For {{count}} person",
       "aforo_other": "For {{count}} people",
       "masAdelante": "When there are more events, they will appear here.",
-      "enTuAgenda": "You also have them in your calendar"
+      "enTuAgenda": "You also have them in your calendar",
+      "abrir": "Opens the event"
     },
     "mentorias": {
       "titulo": "Mentoring",
@@ -1992,7 +2229,7 @@
       "aviso": "Ask someone from your church to walk with you. They will only see what you share with them, one thing at a time."
     },
     "errores": {
-      "codigoInvalido": "That code isn’t in the right form.",
+      "codigoInvalido": "That code isn’t clear. Type it the way you were given it: it’s usually the church’s name, with hyphens.",
       "nombreVacio": "Write the name they will see.",
       "nombreLargo": "That name is too long.",
       "eventoLleno": "There are no places left. If someone gives theirs up, you’ll be able to sign up."
@@ -2002,11 +2239,118 @@
         "noTeToca": "Someone else in your church looks after this. If you need it, talk to whoever runs the church.",
         "noEsta": "This is no longer here. Someone may have changed it a moment ago.",
         "faltaQuienAdministre": "Right now you’re the only one running the church. Before you step down, choose someone else.",
-        "yaNo": "This has already ended or been canceled, so it stays as it is.",
+        "yaNo": "This has already ended or been cancelled, so it stays as it is.",
         "yaAdministras": "You already run three churches, which is as many as fit. If you step down from one, you can create another.",
         "demasiadasHoy": "You’ve already created three churches today. You can create another tomorrow.",
+        "noCabeMas": "There’s a lot here already, and no more fits today. You can carry on tomorrow, or remove something you no longer need.",
         "noVale": "Something is too long or isn’t clear. Check it and try again.",
-        "noDisponible": "This part isn’t available yet. Try again later."
+        "noDisponible": "This part isn’t available yet. Try again later.",
+        "faltaNombre": "Write the name.",
+        "faltaTitulo": "Write a title.",
+        "faltaDia": "Choose what day it is.",
+        "faltaHora": "Write what time it starts.",
+        "horaMal": "That time isn’t clear. Write it like “19:30”.",
+        "correoMal": "That email doesn’t look complete.",
+        "webMal": "That link doesn’t look complete. It has to start with https://",
+        "codigoMal": "The code uses letters and numbers. For example, olive-24.",
+        "codigoCogido": "We couldn’t find a free code for that name. Try adding the city to it."
+      },
+      "titulo": "Organize",
+      "detalle": "People, groups, events and what your church posts",
+      "detalleDeGrupo": "For your group: who joins, when you meet and its events",
+      "nuncaSeVe": "Only church matters are here. What each person writes for themselves is seen by no one, not even those who organize.",
+      "loVenTodos": "The whole church sees this.",
+      "esperan_one": "{{count}} person is waiting for an answer",
+      "esperan_other": "{{count}} people are waiting for an answer",
+      "sinSolicitudes": {
+        "titulo": "No one is waiting",
+        "texto": "When someone types the church code, their request will appear here."
+      },
+      "yaNo": {
+        "titulo": "You no longer organize this church",
+        "texto": "You’re still in, with everything of yours. If you need something, talk to whoever runs it."
+      },
+      "partes": {
+        "solicitudes": {
+          "titulo": "Requests to join",
+          "detalle": "Who has asked to join"
+        },
+        "personas": {
+          "titulo": "People",
+          "detalle": "Who’s in and what role they have"
+        },
+        "grupos": {
+          "titulo": "Groups",
+          "detalle": "When they meet and who leads them"
+        },
+        "eventos": {
+          "titulo": "Events",
+          "detalle": "Announce them, and see who’s coming"
+        },
+        "sermones": {
+          "titulo": "Sermons",
+          "detalle": "What’s preached, to come back to"
+        },
+        "datos": {
+          "titulo": "Details and code",
+          "detalle": "Name, address and how to join"
+        }
+      },
+      "evento": {
+        "nuevo": "New event",
+        "editar": "Edit the event",
+        "titulo": "What it is",
+        "tituloEjemplo": "Worship night",
+        "dia": "What day",
+        "lugar": "Place",
+        "descripcion": "Anything else to say",
+        "paraQuien": "Who it’s for",
+        "deTodos": "The whole church",
+        "cadaSemana": "Repeat every week",
+        "cuantasSemanas": "How many weeks",
+        "semanas_one": "{{count}} week",
+        "semanas_other": "{{count}} weeks",
+        "hastaEl": "Until {{fecha}}",
+        "hayQueApuntarse": "People need to sign up",
+        "hayQueApuntarseNota": "Without this, anyone can say they’re coming, but they don’t have to.",
+        "sinApuntarse": "No need to sign up",
+        "conPlazas": "Limited places",
+        "cuantasPlazas": "How many places",
+        "personas_one": "{{count}} person",
+        "personas_other": "{{count}} people",
+        "plazas_one": "{{count}} place",
+        "plazas_other": "{{count}} places",
+        "cuando": "When",
+        "inscripcion": "Sign-up",
+        "apuntadas_one": "{{count}} person signed up",
+        "apuntadas_other": "{{count}} people signed up",
+        "vinieron_one": "{{count}} person came",
+        "vinieron_other": "{{count}} people came",
+        "cancelar": "Cancel the event",
+        "cancelarQuePasa": "Whoever signed up will see it as cancelled in their calendar. This can’t be undone.",
+        "cancelarSi": "Yes, cancel it",
+        "canceladoTexto": "Whoever signed up sees it as cancelled in their calendar.",
+        "cuales": {
+          "nombre": "Which events to see",
+          "porVenir": "Coming up",
+          "pasados": "Past"
+        },
+        "vacio": {
+          "titulo": "Add the first event",
+          "texto": "It’ll show up in your whole church’s calendar, and here you’ll see who’s coming."
+        },
+        "lista": {
+          "viene": "Who’s coming",
+          "vino": "Who came",
+          "vinieron_one": "{{count}} of {{apuntadas}} came",
+          "vinieron_other": "{{count}} of {{apuntadas}} came",
+          "nadie": "Whoever says they’re coming will appear here.",
+          "nadieSeApunto": "No one signed up.",
+          "si": "Came",
+          "antes": "On the day of the event you’ll be able to mark here who came.",
+          "abierta": "Tap whoever came. You can do it up to a week later.",
+          "cerrada": "The list is closed now and stays as it is."
+        }
       }
     },
     "sinTraer": "Part of your church is missing",
@@ -2026,18 +2370,21 @@
         "acompanamiento": "Asks you to be their mentor"
       },
       "aceptar": "Accept",
-      "noAceptar": "Don’t accept"
+      "noAceptar": "Don’t accept",
+      "noAceptarQuePasa": "Their request will be closed. They can ask again later if they want to.",
+      "noAceptarSi": "Close their request"
     },
     "sinIglesia": {
       "titulo": "Your church, if you wish",
-      "texto": "Join with the code they give you, or carry on without a church: nothing of yours depends on this."
+      "texto": "Join with the code they give you, or open a space for yours. And if you’d rather carry on without a church, nothing of yours depends on this."
     },
     "otra": {
-      "titulo": "Another church’s code",
+      "titulo": "Another church",
       "puedes": "You can be in more than one",
-      "texto": "Join another one with the code they give you. You stay in the one you are already in."
+      "texto": "You stay in the one you’re in. You can join another with its code, or open a new one."
     },
     "ejemploCodigo": "For example, olive-24",
+    "yaDentro": "You’re in. Here are its groups, its events and whatever people share with you.",
     "yaEstas": "You are already in this church, or waiting for an answer.",
     "soloLoQueCompartes": "It only sees what you choose",
     "comoTeVen": "How they see you",
@@ -2059,6 +2406,155 @@
       "peticiones": "Requests",
       "grupos": "Groups",
       "eventos": "Events"
+    },
+    "puertas": {
+      "codigo": {
+        "titulo": "I have a code",
+        "detalle": "To join a church that’s already here",
+        "texto": "Someone from your church gives it to you. When you ask to join, whoever runs it answers you."
+      },
+      "crear": {
+        "titulo": "Create my church’s space",
+        "detalle": "To invite your people and keep groups, events and sermons in view"
+      }
+    },
+    "crear": {
+      "titulo": "New church",
+      "texto": "This is enough to start. You can add the rest later, or never.",
+      "nombre": "Name of the church",
+      "nombreEjemplo": "Olive Tree Church",
+      "ciudad": "City",
+      "miNombreAyuda": "This is how the people who join will see you.",
+      "nota": "What you put here will be seen by whoever joins your church. Your journal, your prayers and your calendar are still only yours.",
+      "creando": "Creating…",
+      "boton": "Create"
+    },
+    "invitar": {
+      "codigo": "Code to join",
+      "copiar": "Copy the code",
+      "copiado": "Copied",
+      "compartir": "Share the invitation",
+      "mensaje": "I’m inviting you to {{nombre}} on Agenda de Líder, an app for your phone. Install it, go to Church, tap “I have a code” and type: {{codigo}}",
+      "yaEsta": "It’s open",
+      "titulo": "Invite your church",
+      "texto": "Share this code. Whoever types it will ask to join, and you decide who to accept.",
+      "despues": "And whenever you like",
+      "grupo": "Create a group",
+      "grupoTexto": "With its days, its time and who leads it",
+      "evento": "Add the first event",
+      "eventoTexto": "It’ll show up in the calendar of everyone who’s in",
+      "ir": "Go to my church"
+    },
+    "todaviaNo": {
+      "titulo": "Not available yet",
+      "texto": "This part will reach your church soon. Everything else works as usual."
+    },
+    "evento": {
+      "titulo": "Event",
+      "enTuAgenda": "You also have it in your calendar.",
+      "deAntes": "We couldn’t update it. You’re seeing it as it was the last time you were connected.",
+      "organizar": "Organize this event",
+      "noEsta": "This event is no longer here",
+      "noEstaTexto": "It may have been removed, or you may no longer be in that church.",
+      "hasta": "{{cuando}}, until {{fecha}}"
+    },
+    "avisar": {
+      "titulo": "Report abuse",
+      "detalle": "If what’s posted here is hurting someone",
+      "hecho": "Thank you for telling us",
+      "hechoTexto": "We’ve received it, and we’ll look into it. No one in the church is told it was you.",
+      "nota": {
+        "church": "We receive which church it is, the reason and who is reporting. The church isn’t told.",
+        "church_group": "We receive which group it is, the reason and who is reporting. The church isn’t told.",
+        "church_event": "We receive which event it is, the reason and who is reporting. The church isn’t told.",
+        "sermon": "We receive which sermon it is, the reason and who is reporting. The church isn’t told."
+      }
+    },
+    "sobre": {
+      "titulo": "About the church",
+      "detalle": "Who runs it, where it is and how to invite",
+      "quien_one": "Run by {{nombres}}",
+      "quien_other": "Run by {{nombres}}",
+      "sinNadie": "No one runs it right now",
+      "sinNadieTexto": "What’s already here stays in view, but no one can change its details or give roles. Talk to whoever leads your church.",
+      "laLlevan": "Who runs it",
+      "encontrarla": "How to find it",
+      "donde": "Where it is",
+      "correo": "Email",
+      "web": "Website",
+      "invita": "Whoever types it will ask to join, and whoever runs the church answers.",
+      "sinAbrir": "It couldn’t be opened on this phone.",
+      "dejar": "Step down from this role",
+      "dejarQuePasa": "You’ll stay in the church as a member, and you’ll no longer organize what you used to.",
+      "dejarSi": "Yes, step down"
+    },
+    "persona": {
+      "desde": "Since {{fecha}}",
+      "soloTu": "It’s just you for now. Share the code and people will start to appear here.",
+      "hecho": "Done. It’s already in effect.",
+      "darEncargo": "Make {{encargo}}",
+      "quitar": "Remove the role",
+      "tuEncargo": "Your role",
+      "encargo": "Their role",
+      "ninguno": "No role",
+      "puede": {
+        "administrator": "Everything here: the church’s details, closing it and each person’s role, including yours.",
+        "pastor": "The same as a leader, and also changes the church’s details and names mentors and leaders.",
+        "leader": "Accepts whoever asks to join, and looks after groups, events and sermons.",
+        "mentor": "Walks with whoever asks. Only sees what that person shares.",
+        "member": "Takes part in groups and events, and shares what they want."
+      },
+      "nuncaVe": "No role lets anyone see another person’s journal, private prayers, calendar or memorial.",
+      "sacar": "Remove from the church",
+      "sacarQuePasa": "They’ll also leave their groups and events, and what they shared here will be withdrawn. What’s theirs stays on their phone, and they can ask to join again.",
+      "sacarSi": "Yes, remove from the church",
+      "nadieAsi": "There’s no one with that name. They may be using another one."
+    },
+    "grupo": {
+      "nuevo": "New group",
+      "editar": "Edit the group",
+      "vacio": {
+        "titulo": "Open the first group",
+        "texto": "A home group, youth, worship… The name is enough to start."
+      },
+      "nombre": "Name of the group",
+      "nombreEjemplo": "Friday youth",
+      "tipo": "What kind",
+      "quienLoLleva": "Who leads it",
+      "nadieTodavia": "No one yet",
+      "dias": "What days it meets",
+      "hora": "What time",
+      "lugar": "Where",
+      "descripcion": "What it’s about",
+      "descripcionEjemplo": "We read together and pray for one another",
+      "cuando": "When it meets",
+      "sinDecir": "Not said yet",
+      "ponerEvento": "Add a group event",
+      "quienEsta": "Who’s in",
+      "sinNadie": "When someone asks to join the group and you accept, they’ll appear here.",
+      "loLleva": "Leads it",
+      "sacar": "Remove {{nombre}} from the group",
+      "sacarQuePasa": "They stay in the church. What they shared with this group is withdrawn, and they can ask to join again.",
+      "sacarSi": "Yes, remove from the group",
+      "cerrar": "Close the group",
+      "cerrarQuePasa": "It will no longer be seen in the church. Its events are cancelled and what was shared with it is withdrawn. This can’t be undone.",
+      "cerrarSi": "Yes, close it"
+    },
+    "datos": {
+      "titulo": "Edit the details",
+      "descripcion": "A few words about it",
+      "descripcionEjemplo": "A family that meets on Sundays",
+      "direccion": "Address",
+      "sinDecir": "Not added",
+      "zona": "Time zone for events",
+      "zonaDeAqui": "Use this phone’s: {{zona}}",
+      "cambiarCodigo": "Change the code",
+      "codigoAyuda": "With letters and numbers. Spaces become hyphens.",
+      "codigoCogido": "“{{codigo}}” is already used by another church. Does this one work?",
+      "codigoQuePasa": "The old one will no longer work. Whoever is already in stays as they are.",
+      "cerrar": "Close the church",
+      "cerrarQuePasa": "Everyone will leave {{nombre}}. Its groups close, its events are cancelled and what was shared is withdrawn. This can’t be undone. What each person has on their phone isn’t touched.",
+      "cerrarSi": "Yes, close it for everyone"
     }
   },
   "compartir": {
@@ -2239,7 +2735,37 @@
     "otraFrase": "Another line",
     "anadirPasaje": "Add a passage",
     "anadirProposito": "Add an intention",
-    "soloTu": "Only you can read it"
+    "soloTu": "Only you can read it",
+    "opciones": "Options for {{titulo}}",
+    "publicar": {
+      "nuevo": "New sermon",
+      "editar": "Edit the sermon",
+      "titulo": "Title",
+      "quien": "Who preached",
+      "fecha": "What day it was",
+      "resumen": "Summary",
+      "video": "Video link",
+      "audio": "Audio link",
+      "enlaceEjemplo": "https://…",
+      "sueltos": "It also has: {{pasajes}}",
+      "publicado": "Let the church see it",
+      "publicadoSi": "When you save, it appears in Sermons for everyone.",
+      "publicadoNo": "It’s saved as a draft. Only those who lead the church see it.",
+      "publicar": "Publish",
+      "retirar": "Take the sermon down",
+      "retirarQuePasa": "The church will no longer see it. The notes each person took are still theirs, and you can publish it again from here.",
+      "retirarSi": "Yes, take it down",
+      "traer": "Bring it from my sermons",
+      "traerNota": "The title, date and passages are copied, and your name is added. Your outline and your notes stay here.",
+      "estados": {
+        "draft": "Draft",
+        "archived": "Taken down"
+      },
+      "vacio": {
+        "titulo": "Publish the first sermon",
+        "texto": "A title is enough. If it was recorded, add the link and everyone can listen again."
+      }
+    }
   },
   "notificaciones": {
     "errores": {
@@ -2860,7 +3386,8 @@
     "yMas": "{{escritos}} and {{count}} more",
     "pasoHecho": "{{texto}} (done)",
     "conDetalle": "{{que}} ({{detalle}})",
-    "minutos": "{{count}} min"
+    "minutos": "{{count}} min",
+    "minutosYSegundos": "{{tiempo}} min"
   },
   "porDecidir": {
     "titulo": "Changes to review",
@@ -2952,7 +3479,8 @@
       "telefono": "Your password and your phone",
       "guardado": "What you keep here",
       "avisos": "Reminders",
-      "cuenta": "Your account"
+      "cuenta": "Your account",
+      "iglesia": "Your church"
     },
     "preguntas": {
       "quienLee": {
@@ -2989,8 +3517,8 @@
       },
       "sinConexion": {
         "pregunta": "Does it work without internet?",
-        "respuesta": "Yes. What you write is saved on your phone first and syncs when there’s a connection. Some Bible translations can be downloaded to read offline, and the plans you’ve started also stay on your phone. The church and some account changes do need a connection.",
-        "respuesta_conAcompanante": "Yes. What you write is saved on your phone first and syncs when there’s a connection. Some Bible translations can be downloaded to read offline, and the plans you’ve started also stay on your phone. The Companion, the church and some account changes do need a connection."
+        "respuesta": "Yes. What you write is saved on your phone first and syncs when there’s a connection. Some Bible translations can be downloaded to read offline, and the plans you’ve started also stay on your phone. From your church you’ll see the events you had already seen; the rest and some account changes do need a connection.",
+        "respuesta_conAcompanante": "Yes. What you write is saved on your phone first and syncs when there’s a connection. Some Bible translations can be downloaded to read offline, and the plans you’ve started also stay on your phone. From your church you’ll see the events you had already seen; the rest, the Companion and some account changes do need a connection."
       },
       "aSalvo": {
         "pregunta": "How do I know it’s safe?",
@@ -3004,6 +3532,10 @@
         "pregunta": "Can I take what I have written with me?",
         "respuesta": "Yes, whenever you want. In your profile, “Take what’s yours” prepares a copy you can open with other programs."
       },
+      "biblioteca": {
+        "pregunta": "How does the Life library know what my writing is about?",
+        "respuesta": "It looks at the words you use, right here on your phone, and nobody else reads them. It gets it wrong sometimes: tap the topics on any text and choose your own. They stay even if you change the text later."
+      },
       "noLlegan": {
         "pregunta": "I’m not getting my reminders",
         "respuesta": "In your profile, open “Settings” and then “Reminders”, and check that they’re on, including that type under “Which reminders you want”. Your phone’s settings have to allow them too. They don’t sound during quiet hours, or once you’ve had the most you asked for in a day."
@@ -3011,6 +3543,18 @@
       "eliminar": {
         "pregunta": "How do I delete my account?",
         "respuesta": "In your profile, open “Your account” and then “Delete account”. You’ll have 30 days to change your mind. After that everything is deleted and can’t be recovered, so first take what you want to keep."
+      },
+      "predicar": {
+        "pregunta": "Can I preach with my phone in hand?",
+        "respuesta": "Yes. Open the one you prepared and tap “Preach”: you’ll see one part at a time, in large print, with the time you’ve been speaking. Tap on the right to go on and on the left to go back. It doesn’t need the internet; to have the passages too, download your Bible beforehand. If a call comes in, you’ll be in the same part when you come back."
+      },
+      "crearIglesia": {
+        "pregunta": "How do I create my church?",
+        "respuesta": "Open Church from Home and tap “Create my church’s space”. Its name is enough. You’ll get a code: share it with your people, and whoever types it will ask to join. In “Organize” you answer whoever arrives, open groups, announce events, post sermons and give roles to those who help you."
+      },
+      "quienLidera": {
+        "pregunta": "What does a leader see?",
+        "respuesta": "The name each person joined with, their role, since when they’ve been in, which groups they take part in, which events they sign up for and whether they came. Nothing else: not their email, their journal or their calendar. Nor their prayers, except the ones that person sends them."
       }
     },
     "contacto": {
@@ -3353,6 +3897,10 @@
     "sermon": {
       "titulo": "Take sermon notes",
       "detalle": "What you take with you today"
+    },
+    "meta": {
+      "titulo": "Set yourself a goal",
+      "detalle": "Something you want to care for"
     }
   },
   "hora": {
@@ -3462,11 +4010,9 @@
     "ilegibles_other": "{{count}} of them can’t be opened on this phone.",
     "buscar": "Search",
     "nueva": "Prepare a new one",
-    "editar": "Edit",
-    "escribir": "Write",
     "vacio": {
-      "titulo": "What you prepare will be here",
-      "texto": "A sermon or a teaching, with its passages, its outline and the steps to get it ready."
+      "titulo": "What will you speak about?",
+      "texto": "A passage or a topic is enough to start. The rest comes in parts, all the way to the pulpit."
     },
     "grupos": {
       "vienen": "Coming up",
@@ -3475,16 +4021,9 @@
     },
     "verMas": "See more",
     "verMasDe": "See more: {{grupo}}",
-    "yaLaDiste": "Already given",
     "dentroDe_one": "In {{count}} day",
     "dentroDe_other": "In {{count}} days",
-    "pasajes": "Passages",
     "pasos": {
-      "titulo": "Steps to get it ready",
-      "lista": "Ready",
-      "quedan_one": "{{count}} step left",
-      "quedan_other": "{{count}} steps left",
-      "deCual": "Preparation of {{titulo}}",
       "uno": "Step",
       "anadir": "Add a step",
       "quitar": "Remove {{texto}}",
@@ -3495,23 +4034,27 @@
         "idea": "Write the main idea",
         "bosquejo": "Write the outline",
         "repaso": "Go over it"
-      }
-    },
-    "idea": {
-      "titulo": "Main idea",
-      "ayuda": "What you want people to take with them, in one sentence.",
-      "escribir": "Write the main idea"
+      },
+      "tuyos": "Your steps",
+      "ayuda": "Whatever you’d like done beforehand. Give it a day and it shows up in your Calendar.",
+      "siguiente": "Next: {{paso}}",
+      "siguienteCon": "Next: {{paso}} · {{dia}}",
+      "ponerDia": "Give it a day",
+      "ponerDiaA": "Give it a day: {{paso}}",
+      "cambiarDia": "{{dia}}. Change the day: {{paso}}",
+      "quitarDia": "Leave it without a day",
+      "repartir": "Spread them out until the day",
+      "repartidos": "Each one has its day, and shows up in your Calendar. Tap any you’d like to change.",
+      "comoAntes": "Leave them as they were",
+      "sinFecha": "Once it has a date, you can spread them out until that day."
     },
     "bosquejo": {
-      "titulo": "Outline",
-      "ayuda": "What you’ll have in front of you as you speak.",
-      "escribir": "Write the outline",
-      "leer": "Read",
-      "leerSolo": "Read only the outline"
+      "leerSeguido": "Read it straight through"
     },
     "otraVez": {
       "accion": "Use it again",
-      "hecha": "This is a new one: it has no date and its steps are unchecked. The other one stays as it was."
+      "hecha": "This is a new one: it has no date and its steps are unchecked. The other one stays as it was.",
+      "ayuda": "A new one with the same content, and with what you wrote down last time."
     },
     "eliminar": {
       "accion": "Delete",
@@ -3594,6 +4137,148 @@
       "oracionBreve": "A short prayer, out of what you’ve read.",
       "enBlanco": "Write it as it comes. You can split it into blocks later."
     },
+    "porBloques": {
+      "numerado": "{{clase}} {{numero}}",
+      "conTitulo": "{{parte}}, {{titulo}}",
+      "vacio": {
+        "titulo": "How will you build it?",
+        "texto": "Pick a shape to get started. It lays out the blocks with a tip in each one, and then you can change, move or remove them."
+      },
+      "formas": {
+        "versiculo": {
+          "nombre": "Verse by verse",
+          "detalle": "The passage in parts, one after another."
+        },
+        "tresPuntos": {
+          "nombre": "Three points",
+          "detalle": "One idea, told in three steps."
+        },
+        "historia": {
+          "nombre": "A story",
+          "detalle": "Tell the passage as it happened, start to finish."
+        },
+        "grupo": {
+          "nombre": "Class or group study",
+          "detalle": "Questions to look at it and talk it over together."
+        },
+        "devocional": {
+          "nombre": "Short devotional",
+          "detalle": "Read, one single thing, and something for today."
+        },
+        "enBlanco": {
+          "nombre": "Blank",
+          "detalle": "One page, to write however it comes."
+        }
+      },
+      "tiempo": {
+        "deCuanto": "{{count}} of {{previstos}} min",
+        "deCuantoMasOMenos_one": "About {{count}} of {{previstos}} min",
+        "deCuantoMasOMenos_other": "About {{count}} of {{previstos}} min",
+        "suma": "{{count}} min",
+        "sumaMasOMenos_one": "About {{count}} min",
+        "sumaMasOMenos_other": "About {{count}} min",
+        "previstos": "For {{previstos}} min",
+        "pregunta": "How long should it be?",
+        "cambiar": "Changes how long you’d like it to be.",
+        "sinDecidir": "Not decided",
+        "otros": "Other minutes",
+        "repartir": "Share them out among the blocks",
+        "repartirAyuda": "Each block gets its share based on how long it already is. You can change any of them afterwards.",
+        "repartidos": "The minutes are shared out."
+      },
+      "anadir": "Add a block",
+      "anadirAlPrincipio": "Add a block at the start",
+      "anadirTras": "Add a block after: {{bloque}}",
+      "queAnadir": "What would you like to add?",
+      "unaMia": {
+        "nombre": "One of your illustrations",
+        "detalle": "From the ones you’ve already jotted down."
+      },
+      "abrir": "Open: {{bloque}}",
+      "plegar": "Fold: {{bloque}}",
+      "titulo": "Title",
+      "tituloDe": "Title: {{parte}}",
+      "texto": "Write here",
+      "textoDe": "Text: {{parte}}",
+      "queEs": "What is this block?",
+      "cambiarQueEs": "Change what it is: {{bloque}}",
+      "minutos": "Minutes",
+      "minutosDe": "Minutes: {{bloque}}",
+      "minutosCalculados_one": "about {{count}} min",
+      "minutosCalculados_other": "about {{count}} min",
+      "cuantoDura": "How long is this block?",
+      "porLoEscrito": "Based on what’s written",
+      "porLoEscritoAyuda_one": "Read aloud and unhurried, what you’ve written takes about {{count}} min.",
+      "porLoEscritoAyuda_other": "Read aloud and unhurried, what you’ve written takes about {{count}} min.",
+      "conLaLectura_one": "With the passage read unhurried, it takes about {{count}} min.",
+      "conLaLectura_other": "With the passage read unhurried, it takes about {{count}} min.",
+      "sinSusPasajes": "Reading its passages here isn’t counted: if you’re going to read them, give it a bit more.",
+      "pasajesDe": "Passages: {{bloque}}",
+      "subir": "Move up: {{bloque}}",
+      "bajar": "Move down: {{bloque}}",
+      "duplicar": "Duplicate: {{bloque}}",
+      "quitar": "Remove: {{bloque}}",
+      "partir": {
+        "accion": "Split: {{bloque}}",
+        "titulo": "How do we split it?",
+        "porParrafos": "By its paragraphs",
+        "quedan_one": "It becomes {{count}} block.",
+        "quedan_other": "It becomes {{count}} blocks.",
+        "porElCursor": "Where you were writing",
+        "empieza": "The one below starts like this: {{texto}}",
+        "aOtra": "Move the rest to another one",
+        "aOtraAyuda": "This block and the ones below go to a new one, with no date yet.",
+        "nada": "Leave a blank line between two parts, or put the cursor where you want to cut, and come back here.",
+        "hecho_one": "Now it’s {{count}} block.",
+        "hecho_other": "Now it’s {{count}} blocks.",
+        "juntar": "Put it back into one block",
+        "dejarlo": "Leave it split",
+        "juntado": "It’s one block again.",
+        "ofrecer": "It’s all in one block. In several, you can move them around and see how long each one takes.",
+        "partirlo_one": "Split it into {{count}} block",
+        "partirlo_other": "Split it into {{count}} blocks",
+        "casiLleno": "This outline is almost full. With the scissors on a block you can move the rest to another sermon.",
+        "aparte": "The rest is now in “{{titulo}}”.",
+        "abrirla": "Open it"
+      },
+      "movido": "{{bloque}}. It’s now number {{puesto}} of {{total}}.",
+      "duplicado": "There’s another one like it just below.",
+      "quitado": "You removed: {{bloque}}",
+      "deshacer": "Undo",
+      "deshacerCual": "Undo: {{bloque}}",
+      "dejarQuitado": "Leave it removed: {{bloque}}",
+      "devuelto": "Back in its place: {{bloque}}",
+      "ordenar": "Change the order",
+      "ordenado": "Done",
+      "abrirTodos": "Open all blocks",
+      "plegarTodos": "Fold all blocks",
+      "otraForma": "Pick another shape",
+      "traerUnaMia": "Bring one of mine",
+      "guardarConLasMias": "Save it with yours",
+      "yaEstaConLasMias": "It’s in your illustrations"
+    },
+    "ilustraciones": {
+      "titulo": "Your illustrations",
+      "descripcion": "Stories and images, for when you need them.",
+      "apuntar": "Jot down an illustration",
+      "una": "Illustration",
+      "buscar": "Search your illustrations",
+      "sinResultados": "There are none with those words.",
+      "vacio": {
+        "titulo": "A story is worth many words",
+        "texto": "Jot down what happens to you, what you read or what people tell you. When you prepare something, bring it into your outline with one tap."
+      },
+      "usadaEn": "It’s in “{{titulo}}”",
+      "usadaEnVarias_one": "It’s in {{count}} of the ones you’ve prepared",
+      "usadaEnVarias_other": "It’s in {{count}} of the ones you’ve prepared",
+      "dondeEsta": "Where you’ve used it",
+      "dondeEstaAyuda": "Each one has its own copy: if you change something here, it stays as it is there.",
+      "tituloDe": "Title",
+      "texto": "Tell it here",
+      "traer": "Bring one of your illustrations",
+      "traerVacio": "The ones you jot down will be here, ready to bring in.",
+      "irAEllas": "Go to your illustrations"
+    },
     "estudio": {
       "preguntas": {
         "quienHabla": "Who is speaking, and to whom?",
@@ -3607,12 +4292,58 @@
         "queMeDice": "What does it say to you, before anyone else?",
         "deQueHabla": "What is it about?",
         "queDiceDeEso": "What does it say about it?"
-      }
+      },
+      "escribe": "Write here",
+      "etapas": {
+        "observa": {
+          "titulo": "Observe",
+          "ayuda": "What it says, taking your time."
+        },
+        "entiende": {
+          "titulo": "Understand",
+          "ayuda": "What it meant back then."
+        },
+        "aplica": {
+          "titulo": "Apply",
+          "ayuda": "What it has to do with today."
+        }
+      },
+      "apuntes": {
+        "titulo": "Notes",
+        "ayuda": "Whatever comes to mind, in any order."
+      },
+      "tocar": "Tap a verse and it goes to your notes.",
+      "tocarPista": "Adds it to your notes, or takes it out"
     },
     "empezar": {
-      "sobre": "On {{pasaje}}"
+      "sobre": "On {{pasaje}}",
+      "accion": "Start",
+      "deQue": "What will you speak about?",
+      "campo": "A passage or a topic",
+      "ayuda": "For example, “John 10” or “Forgiveness”.",
+      "seLlamara": "It will be called “{{titulo}}”.",
+      "otroTitulo": "Give it another title",
+      "soloLaIdea": "Just jot down the idea",
+      "unaIdea": "An idea",
+      "queSeTeOcurre": "What came to mind?",
+      "ideaEjemplo": "Write it as it comes",
+      "ideaAyuda": "It stays with the ones that have no date, for whenever you want to prepare it.",
+      "prepararla": "Prepare it properly",
+      "tambienSeGuarda": "You had also written this, and it’s saved with it:"
     },
     "compartir": {
+      "titulo": "Share the outline",
+      "que": "What you want to share",
+      "entero": "All of it",
+      "grupo": "For the group",
+      "verTodo": "See all of it",
+      "verMenos": "See less",
+      "aviso": {
+        "entero": "It leaves the app unencrypted, and whoever gets it can read it. Your study and your notes stay here.",
+        "grupo": "It leaves the app unencrypted, and whoever gets it can read it. It has the title, the passages, the idea and a few questions."
+      },
+      "accion": "Share",
+      "fallo": "We couldn’t open the share menu. You can try again.",
       "serie": "Series: {{serie}}",
       "idea": "Main idea: {{idea}}",
       "paraHablarlo": "To talk about",
@@ -3622,12 +4353,129 @@
         "queTeDice": "What does it say to you?"
       }
     },
+    "pulpito": {
+      "nombre": "The pulpit",
+      "antes": {
+        "partes_one": "{{count}} part",
+        "partes_other": "{{count}} parts",
+        "como": "Tap on the right to go on and on the left to go back. You can also swipe.",
+        "muestra": "This is how it will look. Tap to change the text size.",
+        "letra": "Change the text size",
+        "empezar": "Start",
+        "empezarPista": "The time counts from now.",
+        "seguido": "Read it all in one go",
+        "sinGuardar": "You wrote something that couldn’t be saved, so it isn’t here yet. Go back and open it to save it."
+      },
+      "encendida": {
+        "pregunta": "Keep the screen on while you speak?",
+        "si": "Yes, keep it on",
+        "no": "No, as usual"
+      },
+      "pasajes": {
+        "descarga": "Download your Bible to have the passages without a connection.",
+        "noEstan": "Your passages can’t be opened right now. With your Bible downloaded you’ll have them without a connection too.",
+        "descargar": "Download {{nombre}}",
+        "enElTelefono": "Your passages are on your phone now."
+      },
+      "vacio": {
+        "titulo": "What you’re going to say will be here",
+        "texto": "Write something in the outline, even just an idea, and you’ll see it here in large text.",
+        "volver": "Go back"
+      },
+      "fondoClaro": "Light background",
+      "fondoClaroAyuda": "For when there’s a lot of light. It only changes here, while you speak.",
+      "conVacias": "Include the parts with nothing written",
+      "conVaciasAyuda_one": "There’s {{count}} part with nothing written. It shows its name, so you know what comes next.",
+      "conVaciasAyuda_other": "There are {{count}} parts with nothing written. They show their names, so you know what comes next.",
+      "minutos_one": "{{count}} min",
+      "minutos_other": "{{count}} min",
+      "cual": "{{numero}} of {{total}}",
+      "indice": "All the parts",
+      "aqui": "You’re here",
+      "deEstaParte": "The time for this part",
+      "abrirPasaje": "Opens on top, without losing your place.",
+      "cerrarPasaje": "Back to where you were",
+      "loQueViene": "Next",
+      "despues": "Next: {{parte}}",
+      "siguiente": "Go to: {{parte}}",
+      "anterior": "Go back one",
+      "sigueDebajo": "There’s more below",
+      "esLaUltima": "This is the last part",
+      "pausar": "{{tiempo}} so far. Pause.",
+      "seguirContando": "Paused at {{tiempo}}. Keep counting.",
+      "enPausa": "Paused",
+      "quedan_one": "{{count}} min left",
+      "quedan_other": "{{count}} min left",
+      "deMas_one": "+{{count}} min",
+      "deMas_other": "+{{count}} min",
+      "deMasDicho_one": "{{count}} minute over the plan",
+      "deMasDicho_other": "{{count}} minutes over the plan",
+      "aCero": {
+        "accion": "Set the time back to zero",
+        "pregunta": "It starts counting again from now. You stay on the same part.",
+        "confirmar": "Yes, back to zero"
+      },
+      "terminar": {
+        "accion": "Finish",
+        "titulo": "Have you finished?",
+        "llevas": "{{tiempo}} so far.",
+        "si": {
+          "pulpito": "Yes, that’s it",
+          "ensayo": "Yes, see how long it took"
+        },
+        "no": "Keep going",
+        "sinApuntar": "Leave without saving it"
+      },
+      "darla": {
+        "predicacion": "Preach",
+        "ensenanza": "Teach the class"
+      }
+    },
+    "ensayo": {
+      "invita": "Give it out loud, as if they were already there. When you finish you’ll see how long each part took.",
+      "empezar": "Start rehearsing",
+      "otraVez": "Rehearse it again",
+      "irAlBosquejo": "Go to the outline",
+      "previsto": "Planned: {{tiempo}}",
+      "sinPasar": "Not visited",
+      "ponerlos": "Use these times as the plan",
+      "yaPuestos": "These are now the times for each part.",
+      "anteriores": "Your rehearsals"
+    },
+    "despues": {
+      "titulo": "How did it go?",
+      "cuando": "When you gave it",
+      "donde": "Where",
+      "sinLugar": "Where it was",
+      "cuanto": "How long it took",
+      "duro_one": "It took {{count}} min",
+      "duro_other": "It took {{count}} min",
+      "sinDuracion": "How long it took isn’t noted",
+      "sinMinutos": "Leave it out",
+      "comoFue": "How it went",
+      "comoFueAyuda": "What happened, what people told you, what you’re thankful for.",
+      "cambiaria": "What you’d change",
+      "cambiariaAyuda": "To have it at hand if you give it again.",
+      "hablar": "Would you like to talk to someone after this?",
+      "hablarDetalle": "Put an appointment in your calendar",
+      "memorial": "Keep it in the Memorial",
+      "memorialDetalle": "If something happened that you want to remember",
+      "veces": "The times you’ve given it",
+      "sinContar": "Tap to say how it went",
+      "otra": "Add another time you gave it",
+      "listo": "Done",
+      "quitar": {
+        "accion": "Remove this time",
+        "pregunta": "Remove it? What you wrote about it will be deleted. The sermon stays.",
+        "confirmar": "Yes, remove it"
+      }
+    },
     "errores": {
       "sinTitulo": "Write a title. You can change it later.",
       "tituloLargo": "The title is too long. You can put the rest in the main idea.",
       "lugarLargo": "The place is too long. Its name is enough.",
       "ideaLarga": "The main idea is too long. You can put the rest in the outline.",
-      "bosquejoLargo": "The outline is too long to save in one piece. You can split it in two.",
+      "bosquejoLargo": "The whole outline doesn’t fit. With the scissors on a block you can move the rest to another sermon.",
       "serieLarga": "The name of the series is too long. A few words are enough.",
       "propositoLargo": "One of your answers about its purpose is too long. You can put the rest in your notes.",
       "respuestaLarga": "One answer is too long. You can put the rest in your notes.",
@@ -3641,6 +4489,120 @@
       "sinIdea": "Write the idea, even if it’s half-formed.",
       "ilustracionVacia": "Write the story, even in one line.",
       "ilustracionLarga": "The story is too long to save in one piece. You can split it in two."
+    },
+    "paradas": {
+      "pasaje": {
+        "nombre": "The passage",
+        "ayuda": "Choose it, read it here and see what you already have on it."
+      },
+      "estudio": {
+        "nombre": "The study",
+        "seguir": "On to the study",
+        "ayuda": "Questions to take a slow look at it, and your notes."
+      },
+      "idea": {
+        "nombre": "The idea",
+        "seguir": "On to the idea",
+        "ayuda": "What you want to stay with them, in one sentence."
+      },
+      "bosquejo": {
+        "nombre": "The outline",
+        "seguir": "On to the outline",
+        "ayuda": "In parts, with a shape to get you started."
+      },
+      "ensayo": {
+        "nombre": "The rehearsal",
+        "seguir": "On to the rehearsal",
+        "ayuda": "Out loud and with the clock, to see how long it takes."
+      }
+    },
+    "taller": {
+      "guardado": "Saved",
+      "recuperado": "What you wrote last time is still here."
+    },
+    "pasaje": {
+      "cual": "Which passage will you speak on?",
+      "cualAyuda": "Choose it and read it right here, in your Bible. If you don’t know yet, you can start with the idea and come back later.",
+      "elegir": "Choose the passage",
+      "leerlo": "Read the passage",
+      "leerAqui": "Read it without leaving this page",
+      "enLaBiblia": "Open in the Bible",
+      "abrirEnLaBiblia": "Open {{pasaje}} in the Bible",
+      "quitar": "Remove it",
+      "loTuyo": {
+        "titulo": "What you already have on this passage",
+        "ayuda": "Tap whatever helps and it goes to your notes.",
+        "vacio": "Your notes, your highlights and anything you preach on this passage will show up here, for when you come back to it.",
+        "buscando": "Looking through what you have…",
+        "verTodo_one": "See all",
+        "verTodo_other": "See all {{count}}",
+        "dondeEsta": "What you’ve taken is in your notes, under “The study”.",
+        "llevar": "Take it to your notes",
+        "sacar": "Take it out of your notes",
+        "llevado": "It’s in your notes.",
+        "sacado": "It’s no longer in your notes.",
+        "deDonde": {
+          "nota": "Your note · {{titulo}}",
+          "marcado": "You marked it · {{titulo}}",
+          "sermon": "From a sermon · {{titulo}}",
+          "predicacion": "You prepared it · {{titulo}}",
+          "ilustracion": "Your illustration · {{titulo}}"
+        }
+      }
+    },
+    "laIdea": {
+      "encontrarla": "To find it",
+      "encontrarlaAyuda": "Answer in your own words. Put both answers together and you’re almost there.",
+      "titulo": "The idea, in one sentence",
+      "ayuda": "If they only remembered one thing, what would it be?",
+      "escribe": "Write it the way you’d say it",
+      "paraQue": "What for?",
+      "queQuienEscuche": "So that whoever listens…",
+      "sepa": "will know…",
+      "sienta": "will feel…",
+      "haga": "will do…"
+    },
+    "datos": {
+      "titulo": "Title, day and place",
+      "duracion": "How long",
+      "sinDuracion": "Length not decided"
+    },
+    "serie": {
+      "titulo": "Series",
+      "ayuda": "For the ones that go together. With the same name, you see them side by side.",
+      "ponerla": "Add it to the series {{serie}}",
+      "quitarla": "Take it out of the series {{serie}}",
+      "deCual": "Series: {{serie}}",
+      "todas": "Your series",
+      "cuantas_one": "{{count}} in this series",
+      "cuantas_other": "{{count}} in this series",
+      "otra": "Another in this series"
+    },
+    "camino": {
+      "comoFue": "How did it go?",
+      "comoFueAyuda": "Write it down while you remember.",
+      "esHoy": "It’s today. You have it all here, part by part.",
+      "ademas": "Also here",
+      "veces_one": "You’ve given it {{count}} time",
+      "veces_other": "You’ve given it {{count}} times",
+      "vecesAyuda": "Where, how long it was and how it went",
+      "pulpito": "One part per screen, in large type and with the clock in view.",
+      "pulpitoVacio": "This is where you’ll give it, part by part, in large type and with the clock in view.",
+      "ultimoEnsayo": "{{dia}} it took {{count}} min",
+      "sinGuardar": "You wrote something here that couldn’t be saved. It’s still on your phone: open it to save it.",
+      "verSinGuardar": "Open it",
+      "ultimaVez": {
+        "titulo": "Last time",
+        "ahora_one": "Now you’re preparing it for {{count}} min",
+        "ahora_other": "Now you’re preparing it for {{count}} min",
+        "cambiarias": "What you’d change",
+        "plegada": "Last time: what you’d change"
+      }
+    },
+    "lista": {
+      "seguir": "Keep preparing",
+      "sinFecha": "No date yet",
+      "vasPor": "Where you are: {{parada}}"
     }
   }
 }

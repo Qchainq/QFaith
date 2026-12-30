@@ -14,20 +14,9 @@ import { useSincronizacion } from '@modules/sincronizacion/services/contextoSinc
 import type { DesdeFormulario } from '@shared/database/tipos';
 import { cargaFallida, type CargaFallida } from '@shared/errores/fallos';
 import { diaDe } from '@shared/i18n/fechas';
-import type { Lectura } from '@shared/services/contenido/repositorioCifrado';
-import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
-import {
-  EN_MARCHA_COMO_MUCHO,
-  type BorradorMeta,
-  type ContenidoMeta,
-  type Meta,
-} from '../models/meta';
-import {
-  crearRepositorioMetas,
-  TIPO_META,
-  type RepositorioMetas,
-} from '../repositories/repositorioMetas';
+import { EN_MARCHA_COMO_MUCHO, type BorradorMeta, type Meta } from '../models/meta';
+import { TIPO_META, type RepositorioMetas } from '../repositories/repositorioMetas';
 import {
   porAnotar,
   repartirMetas,
@@ -35,47 +24,17 @@ import {
   type MetasRepartidas,
 } from '../use-cases/avance';
 import {
+  anotar,
+  anotarRecuerdo,
   apuntar,
   cumplir,
   guardarMeta,
   pausar,
   quitarMarca,
   retomar,
+  type LoQueSeApunta,
 } from '../use-cases/gestionMetas';
-
-export const clavesDeMetas = {
-  todo: (usuarioId: string) => ['metas', usuarioId] as const,
-  lista: (usuarioId: string) => ['metas', usuarioId, 'lista'] as const,
-};
-
-export function useRepositorioMetas(): RepositorioMetas {
-  const { motor, almacen, usuarioId } = useSincronizacion();
-  return useMemo(
-    () =>
-      crearRepositorioMetas({
-        motor,
-        almacen,
-        usuarioId,
-        clave: () => claveDeDominio('habito'),
-        claveHash: () => clavesDerivadas().claveHash,
-      }),
-    [motor, almacen, usuarioId],
-  );
-}
-
-/** Lo guardado, sin contar. Al releer solo se abre lo que haya cambiado. */
-function useMetasGuardadas() {
-  const repositorio = useRepositorioMetas();
-  const { usuarioId } = useSincronizacion();
-  const cliente = useQueryClient();
-  const queryKey = clavesDeMetas.lista(usuarioId);
-  return useQuery({
-    queryKey,
-    queryFn: () => repositorio.leer(cliente.getQueryData<Lectura<ContenidoMeta>>(queryKey)),
-    // Lleva dentro un mapa: compararlo dato a dato costaría más que volver a pintar.
-    structuralSharing: false,
-  });
-}
+import { clavesDeMetas, useMetasGuardadas, useRepositorioMetas } from './useMetasGuardadas';
 
 /** Los planes que se siguen y cuánto se ha leído de cada uno. Las mismas consultas que Planes. */
 function usePlanesDeLasMetas(activo: boolean) {
@@ -141,7 +100,7 @@ export function useMetas(recientes: HechosRecientes, ahora: Date): LecturaDeMeta
 
   const deHabitos = habitos.data?.habitos;
   const dePredicaciones = predicaciones.data?.todos;
-  const { hay } = recientes;
+  const { hechos } = recientes;
   const ilegibles = guardadas.data?.ilegibles ?? 0;
   const metas = useMemo<MisMetas | null>(() => {
     if (todas === undefined) return null;
@@ -149,7 +108,7 @@ export function useMetas(recientes: HechosRecientes, ahora: Date): LecturaDeMeta
     if (todas.length === 0)
       return { ...NINGUNA, ilegibles, cabeOtra: true, vacia: ilegibles === 0 };
     if (
-      hay === null ||
+      hechos === null ||
       planes === null ||
       deHabitos === undefined ||
       dePredicaciones === undefined
@@ -157,7 +116,7 @@ export function useMetas(recientes: HechosRecientes, ahora: Date): LecturaDeMeta
       return null;
     }
     const repartidas = repartirMetas(todas, {
-      ...hay,
+      hechos,
       hoy: diaDe(ahora.toISOString()),
       habitos: deHabitos,
       planes,
@@ -169,24 +128,19 @@ export function useMetas(recientes: HechosRecientes, ahora: Date): LecturaDeMeta
       cabeOtra: repartidas.enMarcha.length < EN_MARCHA_COMO_MUCHO,
       vacia: false,
     };
-  }, [todas, ilegibles, hay, planes, deHabitos, dePredicaciones, ahora]);
+  }, [todas, ilegibles, hechos, planes, deHabitos, dePredicaciones, ahora]);
 
   // La que ha llegado por lo que se hizo en otro módulo se anota con su día: si después se
-  // borra el plan, cumplida se queda. Hacerlo dos veces es hacerlo una, y si falla no se
-  // cuenta: se ve igual, y se vuelve a intentar.
-  const { mutate: anotar } = useCumplirMeta();
+  // borra el plan, cumplida se queda. Y si allí se deshace, se le quita. Hacerlo dos veces es
+  // hacerlo una, y si falla no se cuenta: se ve igual, y se vuelve a intentar.
+  const { mutate: apuntarSolo } = useAccion(anotar);
   useEffect(() => {
-    if (metas !== null) porAnotar(metas).forEach((una) => anotar(una));
-  }, [metas, anotar]);
+    if (metas !== null) porAnotar(metas).forEach((una) => apuntarSolo(una));
+  }, [metas, apuntarSolo]);
 
-  const fallida = cargaFallida(guardadas, habitos, predicaciones, ...consultas);
   return {
     metas,
-    sinCargar:
-      fallida ??
-      (recientes.fallida
-        ? { error: 'errores.cargar', alReintentar: recientes.volverAContar }
-        : null),
+    sinCargar: cargaFallida(guardadas, habitos, predicaciones, ...consultas) ?? recientes.sinCargar,
   };
 }
 
@@ -222,8 +176,9 @@ export const useGuardarMeta = () =>
 
 /** «Hoy sí», o «+». Sin `dia`, es hoy. */
 export const useApuntarEnMeta = () =>
-  useAccion((repositorio, { id, dia }: { readonly id: string; readonly dia?: string }) =>
-    apuntar(repositorio, { id, dia: dia ?? elDiaDeHoy() }),
+  useAccion(
+    (repositorio, { dia, ...que }: Omit<LoQueSeApunta, 'dia'> & { readonly dia?: string }) =>
+      apuntar(repositorio, { ...que, dia: dia ?? elDiaDeHoy() }),
   );
 
 export const useQuitarMarca = () =>
@@ -242,6 +197,12 @@ export const useRetomarMeta = () =>
 export const useCumplirMeta = () =>
   useAccion((repositorio, { id, dia }: { readonly id: string; readonly dia?: string }) =>
     cumplir(repositorio, { id, dia: dia ?? elDiaDeHoy() }),
+  );
+
+/** Qué recuerdo del Memorial nació de haberla cumplido. */
+export const useAnotarRecuerdo = () =>
+  useAccion((repositorio, cual: { readonly id: string; readonly recuerdo: string }) =>
+    anotarRecuerdo(repositorio, cual),
   );
 
 /** A la papelera, y con ella lo que hubiera a medio escribir. */

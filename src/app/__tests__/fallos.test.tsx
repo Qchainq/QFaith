@@ -14,9 +14,13 @@ import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
 import { HabitosContenedor } from '@modules/habitos/screens/HabitosContenedor';
 import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
 import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
+import { claveDeSugerida } from '@modules/metas/models/clave';
+import { MetasContenedor } from '@modules/metas/screens/MetasContenedor';
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { OracionContenedor } from '@modules/oracion/screens/OracionContenedor';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
+import { claveDeIlustracion } from '@modules/predicaciones/models/clave';
+import { PredicacionesContenedor } from '@modules/predicaciones/screens/PredicacionesContenedor';
 import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
 import { SermonesContenedor } from '@modules/sermones/screens/SermonesContenedor';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
@@ -49,8 +53,10 @@ const {
   diario,
   habitos,
   memorial,
+  metas,
   oracion,
   planes,
+  predicaciones,
   pulso,
   sermones,
 } = es;
@@ -194,7 +200,7 @@ const pulsar = async (name: string | RegExp, papel: Papel = 'button'): Promise<v
   const uno = await screen.findByRole(papel, { name });
   await act(async () => void fireEvent.press(uno));
 };
-const escribir = async (etiqueta: string, texto: string): Promise<void> => {
+const escribir = async (etiqueta: string | RegExp, texto: string): Promise<void> => {
   fireEvent.changeText(await screen.findByLabelText(etiqueta), texto);
 };
 const marcada = (nombre: string): boolean | undefined =>
@@ -222,6 +228,9 @@ const inicio = (
     alVerAgenda={() => undefined}
     alSeguir={() => undefined}
     alLeer={() => undefined}
+    alIrA={() => undefined}
+    alAbrirProgreso={() => undefined}
+    alAbrirMetas={() => undefined}
   />
 );
 const elPulso = <PulsoContenedor alLeer={() => undefined} />;
@@ -240,6 +249,37 @@ async function abrirPeticion(): Promise<void> {
 async function anotarAvance(texto: string): Promise<void> {
   await pulsar(oracion.anotarAvance);
   await escribir(oracion.campoAvance, texto);
+}
+
+const lasMetas = (porSeguir?: PorSeguir) => (
+  <MetasContenedor porSeguir={porSeguir} alIrA={() => undefined} />
+);
+/** Una que se marca, abierta. */
+async function abrirUnaMeta(): Promise<void> {
+  montar(lasMetas({ clave: claveDeSugerida('propia') }));
+  await pulsar(metas.ideas.caminar);
+  await pulsar(metas.escribir.guardar);
+  await pulsar(/^Salir a caminar/);
+  await screen.findByRole('button', { name: metas.lista.hoySi });
+}
+
+/** Recién empezada, con su camino delante. */
+async function empezarUnaPredicacion(): Promise<void> {
+  montar(<PredicacionesContenedor porSeguir={NUEVO} />);
+  await escribir(predicaciones.empezar.campo, 'La paciencia');
+  await pulsar(predicaciones.empezar.accion);
+  await screen.findByText(predicaciones.camino.ademas);
+}
+/** Con algo que decir, y ya empezada a dar. */
+async function enElPulpito(): Promise<void> {
+  await empezarUnaPredicacion();
+  await pulsar(new RegExp(`^${predicaciones.paradas.idea.nombre}\\.`));
+  await escribir(predicaciones.laIdea.titulo, 'Esperar también es hacer');
+  await pulsar(comun.volver);
+  await pulsar(predicaciones.pulpito.darla.predicacion);
+  await pulsar(predicaciones.pulpito.antes.empezar);
+  await pulsar(predicaciones.pulpito.encendida.no);
+  await pulsar(predicaciones.pulpito.terminar.accion);
 }
 
 async function conUnMemorial(): Promise<void> {
@@ -261,6 +301,7 @@ const DESCARGAR = `${biblia.descarga.descargar}: Traducción de prueba`;
 const CAPITULO_1 = biblia.capitulos.uno.replace('{{numero}}', '1');
 async function abrirCapitulo(): Promise<void> {
   montar(<BibliaContenedor />);
+  await pulsar(biblia.nuevoTestamento);
   await pulsar('Libro de prueba');
   await pulsar(CAPITULO_1);
   await screen.findByText('Un versículo.');
@@ -359,6 +400,25 @@ const ACCIONES: readonly {
     hecho: () => expect(marcada(HECHO_HOY)).toBe(true),
   },
   {
+    que: 'ponerse una meta',
+    llegar: async () => {
+      montar(lasMetas({ clave: claveDeSugerida('leer') }));
+      await escribir(metas.escribir.porque, 'Por empezar bien el día');
+    },
+    hacer: () => pulsar(metas.escribir.guardar),
+    aviso: errores.guardar,
+    intacto: () => expect(screen.getByDisplayValue('Por empezar bien el día')).toBeTruthy(),
+    hecho: () => screen.getByRole('button', { name: /^Leer la Biblia 4 días por semana/ }),
+  },
+  {
+    que: 'apuntar que hoy sí',
+    llegar: abrirUnaMeta,
+    hacer: () => pulsar(metas.lista.hoySi),
+    aviso: errores.cambio,
+    intacto: () => expect(screen.getByRole('button', { name: metas.lista.hoySi })).toBeTruthy(),
+    hecho: () => screen.getByRole('button', { name: metas.una.hoyYaEsta }),
+  },
+  {
     que: 'eliminar un hábito',
     llegar: async () => {
       await conUnHabito();
@@ -370,6 +430,72 @@ const ACCIONES: readonly {
     aviso: errores.eliminar,
     intacto: () => expect(screen.getByDisplayValue('Leer un salmo')).toBeTruthy(),
     hecho: () => screen.getByText(habitos.sinHabitos),
+  },
+  {
+    que: 'empezar una predicación',
+    llegar: async () => {
+      montar(<PredicacionesContenedor porSeguir={NUEVO} />);
+      await escribir(predicaciones.empezar.campo, 'La paciencia');
+    },
+    hacer: () => pulsar(predicaciones.empezar.accion),
+    aviso: errores.guardar,
+    intacto: () => expect(screen.getByDisplayValue('La paciencia')).toBeTruthy(),
+    hecho: () => screen.getByText(predicaciones.camino.ademas),
+  },
+  {
+    que: 'dejar lo escrito en una predicación, que se guarda solo',
+    llegar: async () => {
+      await empezarUnaPredicacion();
+      await pulsar(new RegExp(`^${predicaciones.paradas.idea.nombre}\\.`));
+      await escribir(predicaciones.laIdea.titulo, 'Esperar también es hacer');
+    },
+    hacer: async () => {
+      // La segunda vez se pide ahí mismo: volver preguntaría si se quiere salir sin guardar.
+      if (screen.queryByRole('button', { name: comun.reintentar }) !== null) {
+        await pulsar(comun.reintentar);
+        await screen.findByText(predicaciones.taller.guardado);
+      }
+      await pulsar(comun.volver);
+    },
+    aviso: errores.guardar,
+    intacto: () => expect(screen.getByDisplayValue('Esperar también es hacer')).toBeTruthy(),
+    hecho: () =>
+      screen.getByRole('button', {
+        name: `${predicaciones.paradas.idea.nombre}. Esperar también es hacer`,
+      }),
+  },
+  {
+    que: 'terminar en el púlpito',
+    llegar: enElPulpito,
+    hacer: () => pulsar(predicaciones.pulpito.terminar.si.pulpito),
+    aviso: errores.guardar,
+    // Sigue ahí, con el tiempo que lleva.
+    intacto: () => expect(screen.getByText(/^Llevas /)).toBeTruthy(),
+    hecho: () => screen.getByLabelText(new RegExp(`^${predicaciones.despues.comoFue}`)),
+  },
+  {
+    que: 'contar cómo fue una predicación',
+    llegar: async () => {
+      await enElPulpito();
+      await pulsar(predicaciones.pulpito.terminar.si.pulpito);
+      await escribir(new RegExp(`^${predicaciones.despues.comoFue}`), 'Se quedaron a hablar');
+    },
+    hacer: () => pulsar(predicaciones.despues.listo),
+    aviso: errores.guardar,
+    intacto: () => expect(screen.getByDisplayValue('Se quedaron a hablar')).toBeTruthy(),
+    hecho: () => screen.getByText(predicaciones.camino.ademas),
+  },
+  {
+    que: 'apuntar una ilustración',
+    llegar: async () => {
+      montar(<PredicacionesContenedor porSeguir={{ clave: claveDeIlustracion(NUEVO.clave) }} />);
+      await escribir(predicaciones.ilustraciones.texto, 'El farero la encendía igual');
+    },
+    hacer: () => pulsar(comun.guardar),
+    aviso: errores.guardar,
+    intacto: () => expect(screen.getByDisplayValue('El farero la encendía igual')).toBeTruthy(),
+    // Se vuelve a donde se estaba: a la lista de lo que se prepara.
+    hecho: () => screen.getByRole('header', { name: predicaciones.titulo }),
   },
   {
     que: 'empezar un plan',
@@ -810,6 +936,7 @@ describe('lo que no se puede abrir no parece vacío', () => {
     { donde: 'diario', pantalla: <DiarioContenedor />, vacio: diario.sinEntradas },
     { donde: 'oración', pantalla: <OracionContenedor />, vacio: oracion.sinPeticiones },
     { donde: 'hábitos', pantalla: <HabitosContenedor />, vacio: habitos.sinHabitos },
+    { donde: 'metas', pantalla: lasMetas(), vacio: metas.lista.queEs },
     { donde: 'pulso', pantalla: elPulso, vacio: pulso.pregunta },
     { donde: 'planes', pantalla: <PlanesContenedor />, vacio: planes.empezar },
     { donde: 'memorial', pantalla: <MemorialContenedor />, vacio: memorial.sinMemoriales },
@@ -921,7 +1048,7 @@ describe('lo que falla a medias no se da por sabido', () => {
     montar(<BibliaContenedor />);
     // No se sabe si hay más, y callarlo sería decir que no.
     expect(await screen.findByText(errores.cargar)).toBeTruthy();
-    await pulsar(new RegExp(`^${biblia.guardado.titulo}: `));
+    await pulsar(biblia.guardado.titulo);
     await pulsar(biblia.guardado.filtros[filtro], 'tab');
     expect(await screen.findByText(errores.cargar)).toBeTruthy();
     expect(screen.queryByText(biblia.guardado.vacio[filtro])).toBeNull();

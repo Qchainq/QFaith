@@ -14,6 +14,7 @@ import { Casilla } from '@shared/components/Casilla';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
+import { HojaInferior } from '@shared/components/HojaInferior';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import type { Sitio } from '@shared/components/sitio';
@@ -24,7 +25,7 @@ import { useTema } from '@shared/theme/ProveedorTema';
 
 import { TarjetaDeSermon } from '../components/TarjetaDeSermon';
 import { useCuandoEs } from '../hooks/useCuandoEs';
-import { rotuloDeNota, type AccionSermon, type NotaSermon } from '../models/sermon';
+import { rotuloDeNota, type AccionSermon, type NotaSermon, type Sermon } from '../models/sermon';
 import type { SermonConNotas } from '../use-cases/gestionSermones';
 
 export interface PropsPantallaSermones {
@@ -57,6 +58,8 @@ export interface PropsPantallaSermones {
   /** Abre un pasaje en la Biblia. */
   readonly alLeer?: ((pasaje: Referencia) => void) | undefined;
   readonly alBuscar?: (() => void) | undefined;
+  /** De un abuso, en algo que ha publicado una iglesia. */
+  readonly alAvisar: (sermonId: string) => void;
 }
 
 const DE_UNA_VEZ = 5;
@@ -82,12 +85,15 @@ export function PantallaSermones({
   alAbrirFuera,
   alLeer,
   alBuscar,
+  alAvisar,
 }: PropsPantallaSermones) {
   const { t, i18n } = useTranslation();
   const { espaciado } = useTema();
   const cuandoEs = useCuandoEs();
   const [conAnteriores, setConAnteriores] = useState(false);
   const [cuantas, setCuantas] = useState(DE_UNA_VEZ);
+  /** Del que se han abierto las opciones. */
+  const [conOpciones, setConOpciones] = useState<Sermon | null>(null);
 
   const comunes = {
     titulo: t('sermones.titulo'),
@@ -140,6 +146,24 @@ export function PantallaSermones({
     <PantallaBase
       {...comunes}
       fallo={fallo}
+      sinPestanas={conOpciones !== null}
+      pie={
+        conOpciones === null ? undefined : (
+          <HojaInferior
+            titulo={conOpciones.titulo ?? t('sermones.enlace.sinTitulo')}
+            alCerrar={() => setConOpciones(null)}
+          >
+            <Fila
+              icono="bandera"
+              tinte="error"
+              tono="error"
+              titulo={t('iglesia.avisar.titulo')}
+              detalle={t('iglesia.avisar.detalle')}
+              alPulsar={() => alAvisar(conOpciones.id)}
+            />
+          </HojaInferior>
+        )
+      }
       botones={
         alBuscar === undefined
           ? []
@@ -222,6 +246,7 @@ export function PantallaSermones({
                 alLeer={alLeer}
                 alEscribirNota={() => alEscribirNota(uno.sermon.id)}
                 alAbrirNota={alAbrirNota}
+                alAbrirOpciones={() => setConOpciones(uno.sermon)}
               />
             ))
           )}

@@ -14,10 +14,13 @@ deberá seguir exactamente este documento.
 Será la pantalla más utilizada. Debe cargar en **menos de dos segundos**. Debe
 mostrar únicamente información importante. Nunca saturar al usuario.
 
-**Componentes:** saludo personalizado, lo siguiente que se tiene, el día completo
-(citas, tareas, hábitos, oraciones y lo de los sermones), versículo del día, Pulso
-Espiritual, la lectura de hoy, accesos rápidos, resumen semanal («Tu semana»), tus metas,
-Biblioteca de Vida.
+**Componentes,** en este orden: saludo personalizado, «Tu semana», versículo del día, tus
+metas, lo siguiente que se tiene y el resto del día (citas, tareas, oraciones y lo de los
+sermones; de lo que no cabe se dice cuánto es), la lectura de hoy, los hábitos, Pulso
+Espiritual y accesos rápidos, con la Biblioteca de Vida entre ellos.
+
+**Mientras carga** se guarda el sitio de la semana, del versículo y de las metas, y nada salta
+al llegar. Si una parte no se puede leer, esa no sale y las demás siguen.
 
 **Acciones:** apuntar en la agenda, marcar lo hecho, leer devocional, registrar hábito, iniciar oración, abrir Biblia,
 abrir IA, crear nota, agregar oración.
@@ -70,10 +73,31 @@ privada
 
 ## Módulo 6 — Biblioteca de Vida
 
-**Objetivo:** organizar automáticamente toda la información espiritual.
+**Objetivo:** organizar automáticamente toda la información espiritual, para que cada uno
+vuelva a ver su propio camino.
 
 **Funciones:** clasificación, búsqueda, filtros, cronología, temas, versículos,
 respuestas.
+
+**De dónde sale:** diario, peticiones con sus avances y su respuesta, Memorial, notas de sermón,
+notas de la Biblia y lo que se escribe al leer un plan. Lo del Arca no entra, y en cuanto algo se
+guarda en ella deja de verse. Las predicaciones que se preparan tienen su propio sitio.
+
+**Siempre al día.** No se guarda una copia de nada: se mira lo que hay cada vez que se entra. Lo
+que se borra, se cambia o se guarda en el Arca se corrige en el momento. La fecha es la de lo que
+se cuenta, y no la de cuándo se escribió.
+
+**De qué trata cada cosa** se reconoce en el teléfono, por palabras enteras y frases, en español y
+en inglés. Se equivoca a veces, y se cambia a mano desde cualquier texto: lo elegido manda para
+siempre, aunque el texto cambie. Con dos teléfonos se juntan los temas de los dos, sin preguntar.
+
+**Un día como hoy:** lo escrito en esta fecha otros años, un año cada vez. Si no hay nada, algo de
+hace tiempo para volver a leer. **Nunca lo que duele:** ni lo que habla de pérdidas, enfermedad,
+rupturas o ansiedad, ni una confesión, ni una petición sin responder. Está en su fecha y en su
+tema para quien lo busque. Ante la duda, se calla.
+
+**Lo que no hace:** no cuenta rachas, no compara unas épocas con otras y no saca conclusiones sobre
+la persona.
 
 **Temas:** perdón, fe, esperanza, familia, servicio, ansiedad, gozo, amor,
 liderazgo, evangelismo.
@@ -90,8 +114,51 @@ consejería pastoral.
 
 ## Módulo 8 — Iglesia
 
-**Funciones:** eventos, grupos, sermones, cursos, noticias, ministerios,
-solicitudes de oración.
+**Objetivo:** que quien lidera tenga a su gente reunida en cinco minutos, y que quien participa
+sepa qué hay y decida qué comparte. Pertenecer a una iglesia es opcional.
+
+**Funciones:** crear la iglesia e invitar, solicitudes, encargos, grupos, eventos, sermones y
+peticiones de oración compartidas. Los cursos y las noticias, después del lanzamiento.
+
+**Crearla** pide su nombre, y si se quiere la ciudad: con eso ya tiene código. El código sale del
+nombre, se comparte de un toque y se puede cambiar; el anterior deja entonces de servir. Nadie
+entra sin que alguien lo acepte. Una persona puede crear hasta tres.
+
+**Entrar** vale con el código como se dicta («Del Olivo») o pegando la invitación entera. Mientras
+se espera, la pantalla se entera sola de que han contestado. «No aceptar» se pregunta antes.
+
+**Organizar** lo ve solo quien tiene algún encargo, y a cada uno le sale lo que puede hacer (la
+tabla está en el Documento 8). La aplicación esconde lo que no se puede; quien lo impide es el
+servidor. Quien lleva un grupo ve lo de su grupo y nada más.
+
+**Personas.** Su nombre, su encargo y desde cuándo está. Cada encargo dice en una
+frase qué permite, y que ninguno deja ver lo privado de nadie. Antes de sacar a alguien se
+pregunta, contando qué pasa con lo suyo.
+
+**Grupos.** Con el nombre basta; los días, la hora, el lugar y quién lo lleva se ponen cuando se
+quiera. Cerrar uno cancela los eventos que tuviera por delante.
+
+**Eventos.** De toda la iglesia o de un grupo, sueltos o cada semana. El día y la hora son los del
+lugar, aunque se miren desde otro país. Se cancelan sin borrarlos: quien se apuntó lo ve cancelado
+en vez de que desaparezca. Cuando el evento es hoy, y hasta una semana después, se marca de un
+toque quién ha venido.
+
+**Sermones.** Se guardan como borrador o se publican. «Traerlo de mis predicaciones» copia el
+título, la fecha y los pasajes, y pone el nombre de quien predica: **el bosquejo y las notas no
+salen nunca.**
+
+**Los eventos sin conexión.** Los que ya se han visto se quedan en el teléfono, cifrados, y salen
+en la Agenda y en la iglesia con un aviso de que son de la última vez. Tocar uno en la Agenda lo
+abre en su iglesia. Al salir de la iglesia o cerrar la sesión se quitan.
+
+**Dos personas cambiando lo mismo.** Se junta lo que cambió cada una. Si las dos cambiaron el
+mismo dato, se dice antes de guardar, y quien está escribiendo decide.
+
+**Avisar de un abuso** se puede desde la iglesia, un grupo, un evento, un sermón y una petición
+compartida. Llega de qué es, por qué y quién avisa; a nadie de la iglesia se le dice quién fue.
+
+**Mientras el servidor no tenga la migración 0039,** lo nuevo dice que todavía no está disponible,
+y unirse, compartir y apuntarse siguen como estaban.
 
 ## Módulo 9 — Perfil
 
@@ -138,12 +205,28 @@ y que le den ganas de seguir.
 
 **Tu semana**, en Inicio: los siete últimos días y hasta tres cosas de las que sí ha hecho
 (hábitos, lectura, personas, tareas, oraciones respondidas, diario). Lo que no se ha hecho no
-sale, ni siquiera con un cero.
+sale, ni siquiera con un cero. La semana entera abre Tu progreso, y cada cosa, su módulo. Los días
+son los mismos en los dos sitios, y lo que se apunta en una meta también cuenta.
+
+**La primera vez,** sin nada hecho ni ninguna meta, no hay semana: solo el paisaje, y «¿Qué te
+gustaría cuidar?» con tres ideas que abren la meta ya rellena.
 
 **Tus metas:** hasta cinco en marcha, y tres en Inicio. Puede ser leer unos días por semana,
 cuidar un hábito, ver a las personas que se acompaña, escribir, terminar un plan, preparar una
 predicación, o algo propio que se apunta a mano. Las demás se cuentan solas, en el teléfono, con
-lo que ya hay en cada módulo.
+lo que ya hay en cada módulo. La que se apunta a mano lleva su «Hoy sí» en Inicio: un toque lo
+pone y otro lo quita. La que se cumple se queda ese día en Inicio, con su sol.
+
+Con más de tres, en Inicio van antes las que se apuntan a mano, que son las que hay que tocar, y se
+dice cuántas hay. En «Acompañar a alguien» cuentan las citas con alguien y lo que se apunte; el
+mismo encuentro, en la agenda y a mano, es uno.
+
+**Ponerla** cuesta dos toques desde una sugerencia, y se lee siempre como una frase: «Leer la
+Biblia 4 días por semana». La que es de un hábito, un plan o una predicación se elige entre los
+que hay; si después se borran, la meta lo dice y se elige otro.
+
+**Dejarla por ahora** la guarda aparte con lo que lleva, y se retoma cuando se quiera. **La
+cumplida** se puede guardar en el Memorial, y desde ella se vuelve a su recuerdo.
 
 **Lo que no hace.** No hay rachas que se pierdan, ni porcentajes, ni rojo, ni «te falta». Una
 semana floja no borra nada: se cuenta la de ahora. Orar no se mide, y cómo está el corazón
@@ -151,6 +234,53 @@ tampoco. No avisa de una meta sin cumplir.
 
 **Privacidad.** Van cifradas enteras, también de qué clase son y si se cumplieron. Ni la iglesia
 ni la empresa las ven, y no se comparan con las de nadie.
+
+## Módulo 13 — Predicaciones y enseñanzas
+
+**Objetivo:** acompañar a quien va a hablar desde la hoja en blanco hasta el púlpito. Quien la
+usa lidera, muchas veces sin seminario, prepara cuando puede y predica con el teléfono en la mano.
+
+**Empezar** cuesta una frase: «¿De qué vas a hablar?», un pasaje o un tema. El día, los minutos y
+el título se pueden dejar para otro momento. «Apuntar solo la idea» guarda lo que se ocurre en un
+autobús.
+
+**El camino** tiene cinco paradas, y se entra por la que se quiera:
+
+1. **El pasaje.** Se elige y se lee ahí mismo. Debajo, lo que la persona ya tiene de él: sus notas,
+   sus subrayados, sus favoritos, las notas de sermón que lo citan y lo que ya predicó. Tocar algo
+   lo lleva a los apuntes, y tocarlo otra vez lo saca.
+2. **El estudio.** Observa, Entiende y Aplica: unas preguntas en cada uno, y sitio para los apuntes.
+   El pasaje se abre abajo mientras se contesta arriba, y tocar un versículo lo lleva a los apuntes.
+3. **La idea.** Dos preguntas que ayudan a encontrarla, la idea en una frase, y para qué: que
+   quien escuche sepa, sienta y haga.
+4. **El bosquejo.** Por partes, que se añaden, se mueven, se duplican, se parten y se quitan. Vacío,
+   ofrece formas para arrancar. Arriba, lo que durará, con lo que se tarda en leer cada pasaje. Lo
+   que sigue a una parte se puede llevar a otra predicación.
+5. **El ensayo.** En voz alta y con el cronómetro. Al acabar se ve lo que duró cada parte.
+
+**Los pasos** son la lista de lo que hay que hacer antes. Se reparten de un toque entre hoy y el
+día, salen en la Agenda y se marcan desde ella. De los días que ya pasaron no se dice nada.
+
+**El púlpito.** Una parte por pantalla, en letra muy grande: se toca a un lado para seguir y al
+otro para volver, sin mirar. Los pasajes se abren encima, con su texto. El tiempo se ve pequeño, y
+pasarse no enciende nada. Si se cierra la aplicación, al volver se está en la misma parte. Las
+partes que no se llegaron a escribir salen con su nombre, y antes de empezar se pueden quitar.
+
+**Después** se puede contar cómo fue, poner una cita con alguien o guardarlo en el Memorial. La
+que se usa otra vez se lleva la historia de las veces que se dio, y mientras se prepara enseña lo
+que duró y lo que se cambiaría de la última.
+
+**Series e ilustraciones.** Las de una serie se ven en orden, y otra nace con lo que comparten. Las
+historias sueltas se apuntan cuando se oyen, y se traen al bosquejo cuando hacen falta.
+
+**Se guarda solo,** cada parada por su lado: dos teléfonos que cambian paradas distintas no chocan.
+
+**Lo que no hace.** No dice qué predicar ni valora lo escrito. Las preguntas se pueden dejar en
+blanco, y no hay notas, porcentajes ni «te falta». No usa la IA, y no pone ningún versículo que no
+salga de la Biblia que se lee.
+
+**Privacidad.** Va cifrada entera, y ni la iglesia ni la empresa pueden leerla. Compartir el
+bosquejo es decisión de quien lo escribió, y antes se le dice que sale sin cifrar.
 
 ## Integraciones
 

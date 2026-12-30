@@ -6,17 +6,18 @@ import { useTranslation } from 'react-i18next';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { nombreDeLibro } from '@shared/services/contenido/referencia';
 
-import type { Traduccion, Versiculo } from '../models/biblia';
+import type { Libro, Traduccion, Versiculo } from '../models/biblia';
 import {
   MAXIMO_DE_VERSICULOS,
   prepararVersiculos,
   versiculosCon,
   type VersiculoPreparado,
 } from '../use-cases/buscarVersiculos';
-import { pasajesEscritos, type PasajeEscrito } from '../use-cases/pasajeEscrito';
+import { librosEscritos, pasajesEscritos, type PasajeEscrito } from '../use-cases/pasajeEscrito';
 import {
   clavesConsulta,
   useLibros,
+  useLibrosVistos,
   useRepositorioBiblia,
   useRepositorioGuardada,
 } from './useBiblia';
@@ -29,6 +30,8 @@ export interface BusquedaEnLaBiblia {
   /** Si no, para buscar palabras hay que enviarlas. */
   readonly enElTelefono: boolean;
   readonly pasajes: readonly PasajeEscrito[];
+  /** Los que empiezan como lo escrito, si todavía no se ha dicho el capítulo. */
+  readonly libros: readonly Libro[];
   /** `null` mientras no se haya pedido. */
   readonly versiculos: readonly Versiculo[] | null;
   readonly buscando: boolean;
@@ -96,16 +99,22 @@ export function useBuscarEnLaBiblia(
     [preparada.data, palabras],
   );
 
-  const pasajes = useMemo(
-    () => pasajesEscritos(escrito, libros.data ?? [], (codigo) => nombreDeLibro(t, codigo)),
-    [escrito, libros.data, t],
-  );
+  // Con los de la última vez basta para reconocer lo que se escribe, si los de hoy tardan.
+  const vistos = useLibrosVistos(libros.data === undefined ? traduccionId : null);
+  const losLibros = libros.data ?? vistos;
+  const reconocido = useMemo(() => {
+    const nombreDe = (codigo: string): string => nombreDeLibro(t, codigo);
+    return {
+      pasajes: pasajesEscritos(escrito, losLibros ?? [], nombreDe),
+      libros: librosEscritos(escrito, losLibros ?? [], nombreDe),
+    };
+  }, [escrito, losLibros, t]);
 
   if (elegida === null) return null;
   const consulta = enElTelefono ? preparada : enviada;
   return {
     ...elegida,
-    pasajes,
+    ...reconocido,
     versiculos: seBusca ? (enElTelefono ? hallados : (enviada.data ?? null)) : null,
     buscando: consulta.isFetching && consulta.data === undefined,
     fallida: consulta.isLoadingError && !consulta.isFetching,

@@ -104,6 +104,8 @@ export interface Intento {
    * «Guardar» guardarían dos veces lo mismo.
    */
   readonly intentar: (accion: () => Promise<unknown>, respaldo: string) => Promise<boolean>;
+  /** Lo que faltaba ya está puesto: seguir pidiéndolo confunde. */
+  readonly olvidar: () => void;
 }
 
 export function useIntento(): Intento {
@@ -127,5 +129,6 @@ export function useIntento(): Intento {
       setEnMarcha(false);
     }
   }, []);
-  return { error, enMarcha, intentar };
+  const olvidar = useCallback((): void => setError(null), []);
+  return { error, enMarcha, intentar, olvidar };
 }

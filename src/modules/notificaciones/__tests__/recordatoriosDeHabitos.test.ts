@@ -138,6 +138,8 @@ describe('lo que no viaja', () => {
 
     expect(Object.keys(pedidos[0] ?? {}).sort()).toEqual([
       'categoria',
+      // Solo para saber a quién le toca antes: se queda aquí y no llega al teléfono.
+      'creadoEn',
       'entidadId',
       'recordatorio',
       'ruta',

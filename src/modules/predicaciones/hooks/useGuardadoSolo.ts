@@ -83,8 +83,14 @@ interface Situacion<V> {
 
 export function useGuardadoSolo<V extends Partial<Taller>>(
   guardadas: V,
-  /** Devuelve cómo queda lo guardado. Lanza si no se puede. */
-  alGuardar: (cambio: { readonly antes: V; readonly ahora: V }) => Promise<V>,
+  /**
+   * Devuelve cómo queda lo guardado. Lanza si no se puede; si aun así ha podido guardar una
+   * parte, antes llama a `soloEsto` con lo que ha quedado.
+   */
+  alGuardar: (
+    cambio: { readonly antes: V; readonly ahora: V },
+    soloEsto: (hay: V) => void,
+  ) => Promise<V>,
   porSiAcaso: PorSiAcaso<V>,
 ): GuardadoSolo<V> {
   const [situacion, setSituacion] = useState<Situacion<V>>({
@@ -141,7 +147,8 @@ export function useGuardadoSolo<V extends Partial<Taller>>(
       return true;
     }
     poner({ estado: 'guardando' });
-    const salida = acciones.current.alGuardar({ antes, ahora }).then(
+    const soloEsto = (hay: V): void => poner({ guardadas: hay, partida: hay });
+    const salida = acciones.current.alGuardar({ antes, ahora }, soloEsto).then(
       (hay) => {
         // Mientras se guardaba se ha podido seguir escribiendo.
         const quedan = juntarPartes({ antes: ahora, ahora: ultima.current.escritas }, hay);
@@ -160,7 +167,7 @@ export function useGuardadoSolo<V extends Partial<Taller>>(
         poner({ estado: 'fallo', error: mensajeDeFallo(causa, 'errores.guardar') });
         hayBorrador.current = true;
         void acciones.current.porSiAcaso.anotar({
-          partida: antes,
+          partida: ultima.current.partida,
           valores: sinLoVacio(ultima.current.escritas),
         });
         return false;

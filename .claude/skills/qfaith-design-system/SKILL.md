@@ -17,7 +17,8 @@ Fuente:
 [Documento 3](docs/master-prompt/03-design-system-liquid-glass.md) y las once láminas
 de `docs/diseno/`, que son la referencia visual. Lo que se cambió de ellas y por qué está
 en [REVISION.md](docs/diseno/REVISION.md): **léelo antes de «corregir» algo para que se
-parezca más a la lámina.**
+parezca más a la lámina.** La portada de la Biblia, sus libros y sus capítulos siguen la 12, que
+es posterior.
 
 > Todo estilo sale del Design System. **Ningún componente lleva estilos
 > propios.** Si necesitas algo que no existe, se añade al sistema, no al
@@ -85,6 +86,10 @@ pie de página.
 doble lo que se lee, y menos los titulares (`letraMaximaDe`). Donde el sitio es fijo lleva
 su `maxFontSizeMultiplier`; donde van dos cosas en una línea, con `esLetraGrande` va una
 debajo de la otra. **Ninguna palabra se parte.** Se mira con la letra a 1,6.
+
+Si algo cabe en un renglón **se mide**, con `anchoEscrito` o `letraQueCabe`
+(`theme/anchoDeLetra`): contar letras falla justo con las palabras largas. Y el resultado se
+calcula, no se deja a `adjustsFontSizeToFit`, que en una web o en una foto no hace nada.
 
 ## Formas de pantalla
 
@@ -175,18 +180,25 @@ Lo que hay, en `src/shared/components/`:
 | Para… | Componente |
 | --- | --- |
 | La pantalla entera | `PantallaBase` |
-| Lo que se desplaza | `Lista` · `Desplazable`. Nunca `FlatList` ni `ScrollView` sueltos: tapan la barra y cortan las sombras |
-| Una tarjeta | `Superficie` · `TarjetaPulsable` si se pulsa entera · `TarjetaDestacada`, una por pantalla |
+| Lo que se desplaza | `Lista` · `Desplazable`. Nunca `FlatList` ni `ScrollView` sueltos: tapan la barra y cortan las sombras. Con `sitio` se vuelve a donde se estaba, y con `abrirPor` o `useAbrirPor` se abre por lo que se busca |
+| Un buscador en una cabecera, que lleva a otra pantalla | `EntradaDeBusqueda` |
+| Una tarjeta | `Superficie` · `TarjetaPulsable` si se pulsa entera · `TarjetaDestacada` o `TarjetaConPaisaje`, una por pantalla |
 | Filas de ajustes, de menú o de una lista | `GrupoFilas` con `Fila`, `Interruptor` o `FilaDesplegable` |
 | Elegir una entre pocas | `Opciones` · `Elecciones` si de cada una hay que decir algo más. Nunca un botón que va rotando |
-| Cambiar de vista | `Segmentos` |
+| Elegir un número entre muchos | `RejillaNumeros`: los hechos y el actual, de otro color |
+| Cuántas veces, con «−» y «+» | `Contador`: el número también se escribe |
+| Cambiar de vista | `Segmentos` · fijo bajo una cabecera baja, `bajoLaCabecera` de `PantallaBase` |
 | Filtrar, sugerir, poner etiquetas | `Fichas` con `Ficha` |
 | Un día · una hora · varios nombres · una contraseña | `CampoFecha`, `CampoDeDia` · `CampoHora` · `CampoDeNombres` · `CampoContrasena` |
 | Dos botones que valen lo mismo | `Pareja`: con la letra grande, uno debajo del otro |
 | Marcar algo como hecho | `Casilla` |
 | Título de una parte de la pantalla · nombre de un campo | `Seccion` · `Rotulo` |
 | Nada que enseñar · un hueco pequeño · un aviso · un fallo al leer | `EstadoVacio` · `CajaPunteada` · `Aviso` · `ErrorDePantalla` |
-| Algo que se abre encima | `HojaInferior` · `MenuDeCabecera` para el «…» |
+| Algo que se abre encima | `HojaInferior`: en el `pie` de `PantallaBase` lo de encima se sigue usando, y con `alto` y `sitio` deja sitio y recuerda por dónde se iba · `MenuDeCabecera` para el «…» |
+| Cuánto se lleva de algo que tiene partes | `BarraDeProgreso`; `fina`, en un renglón |
+| Leer un pasaje entero | `TextoDelPasaje`, de la Biblia: con `tocar`, cada versículo se pulsa |
+| Leer de lejos y con poca luz | `ProveedorAtril`: fondo propio, oscuro o claro, y contraste 7:1 en todo lo que se lee |
+| Saber cuánto queda a la vista con el teclado | `useSobreElTeclado` (`theme/`) |
 | Preguntar antes de algo sin vuelta atrás | `BotonConPregunta` |
 | Quién puede leer esto | `NotaPrivada` |
 | Icono con su mancha de color · etiqueta pequeña | `Emblema` · `Insignia` |

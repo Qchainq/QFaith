@@ -260,6 +260,15 @@ describe('lo que se le pide al teléfono', () => {
   });
 });
 
+it('al teléfono solo le llega de qué avisa y cuándo, no de cuándo es lo que se recuerda', () => {
+  const creadoEn = '2025-03-01T08:00:00.000Z';
+  const [suelto] = programar([pedir('a', 1200, CADA_DIA, { creadoEn })]);
+  const [juntos] = programar(
+    ['a', 'b'].map((cual) => pedir(cual, 1200, CADA_DIA, { creadoEn, hastaEl: moverDia(HOY, 9) })),
+  );
+  expect(JSON.stringify([suelto, juntos])).not.toMatch(/creadoEn|2025|hastaEl/);
+});
+
 describe('lo que ya está hecho hoy', () => {
   it('no vuelve a avisar hoy, y mañana sí', () => {
     const suena = loQueSuena(programar([pedir('a', 1200, CADA_DIA, { hechoEl: HOY })]));

@@ -3,7 +3,7 @@
 // Las frases son inventadas y son lo que manda: si una palabra nueva del diccionario
 // arregla una y estropea otra, se ve aquí.
 import { TEMAS, type Tema } from '../models/biblioteca';
-import { clasificar } from '../use-cases/clasificador';
+import { clasificar, esDelicado } from '../use-cases/clasificador';
 
 const FRASES: readonly (readonly [frase: string, ...temas: Tema[]])[] = [
   // Perdón.
@@ -154,6 +154,12 @@ const FRASES: readonly (readonly [frase: string, ...temas: Tema[]])[] = [
   ['A pair of gloves'],
   ['That name sounds familiar'],
   ['He witnessed an accident'],
+  ['Hoy no estoy feliz'],
+  ['I am not happy with the plumber'],
+  ['I would love a coffee'],
+  ['Leading up to Christmas'],
+  ['El fiel de la balanza'],
+  ['Evangelina trajo el postre'],
 ];
 
 it('son bastantes, y de todos los temas', () => {
@@ -184,4 +190,49 @@ it('miles de textos largos, sin que se note', () => {
   const empezo = Date.now();
   for (let i = 0; i < 1000; i += 1) clasificar(`${largo} ${i}`);
   expect(Date.now() - empezo).toBeLessThan(3000);
+});
+
+// De aquí sale lo que «Un día como hoy» no le pone delante a nadie. El peor día para
+// acordarse de una pérdida sin buscarlo es, justamente, su aniversario.
+it.each([
+  'Mamá se fue con el Señor anoche',
+  'Ya no está con nosotros',
+  'Descansa en paz, tío Luis',
+  'Hoy hace un año que se fue',
+  'Nos dejó mi abuela',
+  'El bebé no llegó',
+  'Papá sigue en la UCI',
+  'Le dio un infarto en la cocina',
+  'Salió mal la biopsia',
+  'Me rompió el corazón',
+  'Me gritó delante de todos',
+  'Se quemó la casa de los vecinos',
+  'Quiero desaparecer',
+  'Le diagnosticaron algo',
+  'Mom passed away this morning',
+  'He is with the Lord now',
+  'A year without you',
+  'She had a stroke',
+  'We lost the baby',
+  'They broke my heart',
+  'I feel empty tonight',
+])('«%s» habla de algo que duele', (frase) => {
+  expect(esDelicado(frase)).toBe(true);
+});
+
+it.each([
+  'Un domingo despacio, con mis hijos junto al río',
+  'Nació Lucía a las seis de la mañana',
+  'Nos dieron la llave un domingo',
+  'La boda fue preciosa y bailamos',
+  'Aprobé el examen de conducir',
+  'Subimos al mirador y terminamos cantando',
+  'Los niños gritaban de alegría en la playa',
+  'We told stories by the fire',
+  'Everything in boxes and the kitchen empty, ready to move',
+  'We celebrated passing the exam',
+  'First day of school, and she waved',
+  'We got engaged by the lake',
+])('«%s» se puede recordar', (frase) => {
+  expect(esDelicado(frase)).toBe(false);
 });

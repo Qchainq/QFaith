@@ -146,10 +146,25 @@ export function montarConRefresco(): () => Promise<void> {
 type Nombre = string | RegExp;
 export const boton = (name: Nombre) => screen.queryByRole('button', { name });
 export const esperarBoton = (name: Nombre) => screen.findByRole('button', { name });
-export const pulsar = async (name: Nombre, papel: 'button' | 'tab' | 'radio' = 'button') => {
+export const pulsar = async (
+  name: Nombre,
+  papel: 'button' | 'tab' | 'radio' | 'header' = 'button',
+) => {
   const uno = await screen.findByRole(papel, { name });
   await act(async () => void fireEvent.press(uno));
 };
+type Testamento = 'antiguo' | 'nuevo';
+/** De la portada a los libros. */
+export const verLibros = (cual: Testamento = 'antiguo') => pulsar(es.biblia[`${cual}Testamento`]);
+/** Desde la portada. Por el que se va dice además el capítulo. */
+export const abrirLibro = async (nombre: string, cual?: Testamento): Promise<void> => {
+  await verLibros(cual);
+  await pulsar(new RegExp(`^${nombre}(,|$)`));
+};
+/** Es la única que lleva el buscador. */
+export const enLaPortada = () => esperarBoton(es.biblia.buscar);
+export const vasPor = (libro: string, numero: number) =>
+  es.biblia.vasPor.replace('{{libro}}', libro).replace('{{numero}}', String(numero));
 /** Lo que se lee: «t1 RUT 3», y su versículo. */
 export const elTexto = (deCual: string, versiculo = 1) =>
   screen.findByText(`Texto ${deCual} v${versiculo}.`);

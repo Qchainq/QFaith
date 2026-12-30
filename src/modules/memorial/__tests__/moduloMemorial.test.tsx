@@ -180,6 +180,20 @@ describe('guardar un recuerdo', () => {
     expect(personasPuestas(memorial.campoPersonas)).toBe('Luis');
   });
 
+  it('lo que se pide con otro a medias se abre al guardarlo', async () => {
+    const montada = montar();
+    await anotar(montada, { titulo: 'El primero' });
+    await screen.findByText('El primero');
+    const id = (await sincronizacion.almacen.listar('memorials'))[0]!.id;
+
+    await abrirUnoNuevo(montada);
+    fireEvent.changeText(screen.getByLabelText(memorial.campoTitulo), 'El segundo');
+    await act(async () => montada.rerender(enElMemorial({ porSeguir: { clave: id } })));
+    expect(screen.getByLabelText(memorial.campoTitulo).props.value).toBe('El segundo');
+    await pulsar('Guardar');
+    expect(await screen.findByDisplayValue('El primero')).toBeTruthy();
+  });
+
   it('un título vacío no guarda nada y lo dice sin culpar a nadie', async () => {
     const montada = montar();
     await anotar(montada, { titulo: '   ', relato: 'Algo' });

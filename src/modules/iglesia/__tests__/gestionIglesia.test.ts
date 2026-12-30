@@ -1,4 +1,6 @@
 // Casos de uso de Iglesia: pertenecer, grupos y acompañamiento.
+import en from '@shared/i18n/locales/en.json';
+import es from '@shared/i18n/locales/es.json';
 import type { FilaEvento, RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 import {
   crearIglesiaEnMemoria,
@@ -32,15 +34,32 @@ beforeEach(() => {
 describe('buscar una iglesia', () => {
   it('un código con forma incorrecta se rechaza antes de llegar al servidor', async () => {
     const buscarPorCodigo = jest.fn(async () => null);
-    await expect(
-      buscarIglesia({ ...repo(), buscarPorCodigo }, 'Mi Iglesia!'),
-    ).rejects.toMatchObject({ claveMensaje: 'iglesia.errores.codigoInvalido' });
+    await expect(buscarIglesia({ ...repo(), buscarPorCodigo }, '¿¡!?')).rejects.toMatchObject({
+      claveMensaje: 'iglesia.errores.codigoInvalido',
+    });
     expect(buscarPorCodigo).not.toHaveBeenCalled();
   });
 
   it('se normaliza a minúsculas antes de consultar', async () => {
     expect(await buscarIglesia(repo(), '  IGLESIA-DE-PRUEBA  ')).toMatchObject({ id: IGLESIA });
     expect(await buscarIglesia(repo(), 'otra')).toBeNull();
+  });
+
+  it.each([
+    ['dictado', 'Iglesia de Prueba'],
+    ['con tildes y sin guiones', 'iglésia  de prueba.'],
+    [
+      'dentro de la invitación, pegada entera',
+      es.iglesia.invitar.mensaje
+        .replace('{{nombre}}', 'La Paz: centro')
+        .replace('{{codigo}}', 'iglesia-de-prueba'),
+    ],
+    [
+      'dentro de la invitación en inglés',
+      en.iglesia.invitar.mensaje.replace('{{codigo}}', 'iglesia-de-prueba'),
+    ],
+  ])('se encuentra también con el código %s', async (_como, escrito) => {
+    expect(await buscarIglesia(repo(), escrito)).toMatchObject({ id: IGLESIA });
   });
 });
 
@@ -219,6 +238,7 @@ describe('grupos y eventos', () => {
       iglesiaId: IGLESIA,
       titulo: id,
       descripcion: null,
+      grupo: null,
       lugar: null,
       comienzaEn,
       terminaEn,

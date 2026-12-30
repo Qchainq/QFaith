@@ -12,6 +12,10 @@ import { Texto } from '@shared/components/Texto';
 import { MOTIVOS, type Motivo } from '@shared/services/supabase/repositorioComparticion';
 
 export interface PropsPantallaAvisarDeAbuso {
+  /** Qué nos llega con el aviso, y a quién no se le dice. Ya traducido por quien llama. */
+  readonly nota: string;
+  /** Lo ha enviado una persona, y de ella se puede dejar de recibir. */
+  readonly deAlguien?: boolean;
   readonly trabajando: boolean;
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
@@ -20,6 +24,8 @@ export interface PropsPantallaAvisarDeAbuso {
 }
 
 export function PantallaAvisarDeAbuso({
+  nota,
+  deAlguien = false,
   trabajando,
   fallo = null,
   alEnviar,
@@ -27,7 +33,7 @@ export function PantallaAvisarDeAbuso({
 }: PropsPantallaAvisarDeAbuso) {
   const { t } = useTranslation();
   const [motivo, setMotivo] = useState<Motivo | null>(null);
-  const [dejarDeRecibir, setDejarDeRecibir] = useState(true);
+  const [dejarDeRecibir, setDejarDeRecibir] = useState(deAlguien);
 
   return (
     <PantallaBase
@@ -59,16 +65,18 @@ export function PantallaAvisarDeAbuso({
           alElegir={setMotivo}
           deshabilitado={trabajando}
         />
-        <GrupoFilas>
-          <Interruptor
-            etiqueta={t('compartir.recibidas.avisarDejar')}
-            detalle={t('compartir.recibidas.avisarDejarNota')}
-            valor={dejarDeRecibir}
-            alCambiar={setDejarDeRecibir}
-          />
-        </GrupoFilas>
+        {deAlguien ? (
+          <GrupoFilas>
+            <Interruptor
+              etiqueta={t('compartir.recibidas.avisarDejar')}
+              detalle={t('compartir.recibidas.avisarDejarNota')}
+              valor={dejarDeRecibir}
+              alCambiar={setDejarDeRecibir}
+            />
+          </GrupoFilas>
+        ) : null}
         <Texto nivel="nota" tono="secundario">
-          {t('compartir.recibidas.avisarNota')}
+          {nota}
         </Texto>
       </Desplazable>
     </PantallaBase>

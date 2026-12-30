@@ -27,15 +27,22 @@ import { ContextoHuecos, type Huecos } from '@shared/components/huecos';
 import { MenuDeCabecera, type AccionDeMenu } from '@shared/components/MenuDeCabecera';
 import { Pulsable } from '@shared/components/Pulsable';
 import { PreguntaDeSalida } from '@shared/components/PreguntaDeSalida';
-import { letraSinPartir, Texto } from '@shared/components/Texto';
+import { letraMaximaDe, letraSinPartir, Texto } from '@shared/components/Texto';
 import { useAtras } from '@shared/navigation/atras';
+import { useGestoDeVolver } from '@shared/navigation/gestoDeVolver';
 import { GuardiaDeRuta } from '@shared/navigation/GuardiaDeRuta';
 import { ProveedorSalida, type Salir } from '@shared/navigation/salida';
 import { useVolver } from '@shared/navigation/volver';
 import { useMarco } from '@shared/state/estadoMarco';
-import { medidaDe, separacionDeLaBarra } from '@shared/theme/dimensiones';
+import { letraQueCabe } from '@shared/theme/anchoDeLetra';
+import {
+  esCompacta,
+  esLetraGrande,
+  medidaDe,
+  separacionDeLaBarra,
+} from '@shared/theme/dimensiones';
 import { ProveedorTono, SobreLaCabecera, useTema } from '@shared/theme/ProveedorTema';
-import { AREA_TACTIL_MINIMA, type NombreTono } from '@shared/theme/tokens';
+import { AREA_TACTIL_MINIMA, tipografia, type NombreTono } from '@shared/theme/tokens';
 
 /**
  * `color`: la cabecera del módulo. `formulario`: se cierra con un aspa y se guarda arriba a
@@ -50,6 +57,10 @@ export type FormaDePantalla = 'color' | 'formulario' | 'clara' | 'centrada';
  */
 const ANCHO_CON_GUARDAR = 355;
 
+/** El título que se toca: su flecha, y la letra con la que aún va en medio de verdad. */
+const FLECHA = 16;
+const LETRA_EN_MEDIO = 15;
+
 export interface Guardar {
   /** Ya traducida por quien llama. Corta: comparte la línea con el título. */
   readonly etiqueta: string;
@@ -60,17 +71,27 @@ export interface Guardar {
 
 export interface PropsPantallaBase {
   readonly titulo: string;
-  /** El título se puede tocar para ver otra cosa: el mes, o el capítulo que se lee. */
-  readonly alPulsarTitulo?: AlPulsarTitulo;
+  /**
+   * El título se puede tocar para ver otra cosa: el mes, o el capítulo que se lee. `null` si
+   * esta vez no la hay: se ve igual, sin la flecha.
+   */
+  readonly alPulsarTitulo?: AlPulsarTitulo | null;
   readonly forma?: FormaDePantalla;
   readonly descripcion?: string;
   /** La descripción dice quién puede leer lo que hay aquí. */
   readonly conCandado?: boolean;
   /**
+   * En `color`, el título en la fila de los botones, y la cabecera baja. `grande`: a la
+   * izquierda, con el selector a su derecha. `pequeno`: en medio, el de un paso entre dos.
+   */
+  readonly tituloEnLaFila?: 'grande' | 'pequeno';
+  /**
    * Lo que no se mueve al desplazarse. Puesto encima de la lista, lo que sube
    * pasaría por detrás y se leerían las dos cosas a la vez.
    */
   readonly bajoElTitulo?: ReactNode;
+  /** Lo mismo, pero ya fuera del color de la cabecera: en qué parte de la lista se está. */
+  readonly bajoLaCabecera?: ReactNode;
   /**
    * Clave de i18n de lo último que se pulsó y no salió. No se desplaza con lo
    * demás: el botón puede estar al final de una lista larga, y un aviso que
@@ -155,7 +176,9 @@ export function PantallaBase({
   forma = 'color',
   descripcion,
   conCandado = false,
+  tituloEnLaFila,
   bajoElTitulo,
+  bajoLaCabecera,
   fallo = null,
   children,
   mensajeCargando,
@@ -231,14 +254,16 @@ export function PantallaBase({
   // Se guardó mientras se preguntaba: ya no hay nada que perder.
   if (pendiente !== null && !sinGuardar) setPendiente(null);
 
-  useAtras(() => {
+  const unPasoAtras = (): boolean => {
     if (pendiente !== null) setPendiente(null);
     else if (conMenu) setConMenu(false);
     else if (encima !== null) encima.alCerrar();
     else if (volver === null) return false;
     else if (!volverInactivo) salir(volver);
     return true;
-  });
+  };
+  useAtras(unPasoAtras);
+  const gestoDeVolver = useGestoDeVolver(unPasoAtras);
 
   const deColor = forma === 'color';
   const delTema = tema.esOscuro ? 'light' : 'dark';
@@ -253,15 +278,15 @@ export function PantallaBase({
   // y otras no, que es peor que no adaptar ninguna: la incoherencia se nota.
   const medida = medidaDe(width, height);
   const { lateral } = medida;
-  const compacta = medida.orientacion === 'horizontal' && medida.tamano !== 'amplio';
+  const compacta = esCompacta(medida);
   // La barra de pestañas flota sobre la pantalla. Lo que quedara detrás no se
   // podría pulsar. Fuera de las pestañas no hay barra, pero sí la franja del sistema.
   const barra = useContext(BottomTabBarHeightContext);
-  const ocupadoAbajo =
-    barra === undefined || sinPestanas
-      ? margenes.bottom
-      : barra + separacionDeLaBarra(margenes.bottom);
+  const conBarra = barra !== undefined && !sinPestanas;
+  const ocupadoAbajo = conBarra ? barra + separacionDeLaBarra(margenes.bottom) : margenes.bottom;
   const libreAbajo = ocupadoAbajo + espaciado.sm;
+  // Lo que `Lista` y `Desplazable` dejan entre lo último y la barra.
+  const aireSobreLaBarra = espaciado.sm + espaciado.md;
   const bajoLosBotones = margenes.top + AIRE_ARRIBA + AREA_TACTIL_MINIMA + espaciado.sm;
 
   // Mientras se carga no hay nada que desplazar, y la cabecera se queda en su sitio.
@@ -286,24 +311,109 @@ export function PantallaBase({
             inactivo: volverInactivo,
           },
         ];
+  const elSelector =
+    selector === undefined ? null : (
+      <Ficha
+        despliega
+        enUnaLinea
+        etiqueta={selector.etiqueta}
+        nombre={selector.nombre}
+        alPulsar={selector.alPulsar}
+      />
+    );
+  // Con la letra grande no caben juntos, y cada uno va en su renglón.
+  const selectorDebajo = elSelector !== null && esLetraGrande(fontScale);
+  // El que se toca va en un renglón: «1 Tesalonicenses 5» partido no dice qué se lee. Primero
+  // se encoge un poco; si no basta, se corre a la izquierda, donde solo está la flecha; y
+  // después, lo que haga falta.
+  const flecha = espaciado.xs + 2 + FLECHA;
+  const letraConALaIzquierda = (izquierda: number): number =>
+    letraQueCabe(
+      titulo,
+      width -
+        2 * (lateral + espaciado.sm) -
+        izquierda -
+        anchoDeLado -
+        (alPulsarTitulo ? flecha : 0),
+      'titular',
+    ) / Math.min(letraMaximaDe('subtitulo'), Math.max(1, fontScale));
+  const seCorre =
+    alPulsarTitulo !== undefined && letraConALaIzquierda(anchoDeLado) < LETRA_EN_MEDIO;
+  const ladoDeVolver = seCorre ? AREA_TACTIL_MINIMA * alCerrar.length : anchoDeLado;
+  const letraDelTitulo = Math.min(
+    tipografia.escala.subtitulo.tamano,
+    letraConALaIzquierda(ladoDeVolver),
+  );
+  const elQueSeToca = (rol?: 'header') => (
+    <Texto
+      nivel="subtitulo"
+      serif
+      accessibilityRole={rol}
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.8}
+      style={[styles.encoge, { fontSize: letraDelTitulo }]}
+    >
+      {titulo}
+    </Texto>
+  );
+  // Tumbado, lo de debajo del título va a su lado: dos renglones se llevarían medio teléfono.
+  const enElMismo = compacta && tituloEnLaFila === 'grande' && bajoElTitulo !== undefined;
+  const alLado = enElMismo ? <View style={styles.ancho}>{bajoElTitulo}</View> : null;
+  const conElTitulo = {
+    grande: () => (
+      <View style={{ gap: espaciado.sm }}>
+        <View style={[styles.fila, { minHeight: AREA_TACTIL_MINIMA, gap: espaciado.md }]}>
+          <BotonesDeCabecera botones={alCerrar} />
+          <Texto nivel="tituloPrincipal" serif accessibilityRole="header">
+            {titulo}
+          </Texto>
+          {selectorDebajo ? null : alLado}
+          <View style={[styles.alFinal, { gap: espaciado.sm }]}>
+            <BotonesDeCabecera botones={botones} />
+            {selectorDebajo ? null : elSelector}
+          </View>
+        </View>
+        {selectorDebajo ? (
+          <View style={enElMismo ? [styles.fila, { gap: espaciado.md }] : styles.alPrincipio}>
+            {alLado}
+            {elSelector}
+          </View>
+        ) : null}
+      </View>
+    ),
+    pequeno: () => (
+      <View style={[styles.fila, { minHeight: AREA_TACTIL_MINIMA, gap: espaciado.sm }]}>
+        <View style={[styles.lado, { minWidth: anchoDeLado }]}>
+          <BotonesDeCabecera botones={alCerrar} />
+        </View>
+        <Texto
+          nivel="subtitulo"
+          accessibilityRole="header"
+          numberOfLines={2}
+          style={[styles.encoge, styles.centrado]}
+        >
+          {titulo}
+        </Texto>
+        <View style={[styles.lado, styles.derecha, { minWidth: anchoDeLado }]}>
+          <BotonesDeCabecera botones={botones} />
+        </View>
+      </View>
+    ),
+  };
   const fila =
-    alCerrar.length + botones.length === 0 &&
-    enMedio === undefined &&
-    selector === undefined ? undefined : (
+    tituloEnLaFila !== undefined ? (
+      conElTitulo[tituloEnLaFila]()
+    ) : alCerrar.length + botones.length === 0 &&
+      enMedio === undefined &&
+      selector === undefined ? undefined : (
       <View style={[styles.fila, { gap: espaciado.sm }]}>
         <BotonesDeCabecera botones={alCerrar} />
         {deColor && enMedio !== undefined ? <View style={styles.ancho}>{enMedio}</View> : null}
         {botones.length === 0 && selector === undefined ? null : (
           <View style={[styles.alFinal, { gap: espaciado.sm }]}>
             <BotonesDeCabecera botones={botones} />
-            {selector === undefined ? null : (
-              <Ficha
-                despliega
-                etiqueta={selector.etiqueta}
-                nombre={selector.nombre}
-                alPulsar={selector.alPulsar}
-              />
-            )}
+            {elSelector}
           </View>
         )}
       </View>
@@ -313,9 +423,14 @@ export function PantallaBase({
     <View style={styles.medio}>
       {enMedio !== undefined ? (
         enMedio
+      ) : alPulsarTitulo === null ? (
+        elQueSeToca('header')
       ) : alPulsarTitulo !== undefined ? (
         <Pulsable
           onPress={alPulsarTitulo.alPulsar}
+          // Sigue siendo el título: así se llega a él saltando de encabezado en encabezado. Que
+          // se toca lo dicen la pista y si está abierto.
+          accessibilityRole="header"
           accessibilityLabel={titulo}
           accessibilityHint={alPulsarTitulo.pista}
           accessibilityState={{ expanded: alPulsarTitulo.abierto }}
@@ -326,10 +441,8 @@ export function PantallaBase({
             gap: espaciado.xs + 2,
           }}
         >
-          <Texto nivel="subtitulo" serif numberOfLines={2} style={styles.encoge}>
-            {titulo}
-          </Texto>
-          <Icono nombre="desplegar" color={colores.textoPrincipal} tamano={16} />
+          {elQueSeToca()}
+          <Icono nombre="desplegar" color={colores.textoPrincipal} tamano={FLECHA} />
         </Pulsable>
       ) : (
         <Texto nivel="boton" accessibilityRole="header" numberOfLines={2} style={styles.centrado}>
@@ -347,13 +460,14 @@ export function PantallaBase({
     ) : deColor ? (
       enSuTono(
         <Cabecera
-          titulo={enMedio === undefined ? titulo : null}
-          alPulsarTitulo={alPulsarTitulo}
+          titulo={enMedio === undefined && tituloEnLaFila === undefined ? titulo : null}
+          baja={tituloEnLaFila !== undefined}
+          alPulsarTitulo={alPulsarTitulo ?? undefined}
           descripcion={descripcion}
           conCandado={conCandado}
           // Si se va con lo demás, los botones se quedan: aquí solo dejan su hueco.
           fila={conLoDemas && fila !== undefined && !compacta ? <View /> : fila}
-          bajo={bajoElTitulo}
+          bajo={enElMismo ? undefined : bajoElTitulo}
           dibujo={dibujo?.pintado}
           {...(dibujo === undefined ? {} : { altoMinimo: dibujo.alto })}
           {...(dibujo?.libre === undefined ? {} : { anchoLibre: dibujo.libre })}
@@ -398,7 +512,7 @@ export function PantallaBase({
           </>
         ) : (
           <View style={[styles.fila, { gap: espaciado.sm }]}>
-            <View style={[styles.lado, { minWidth: anchoDeLado }]}>
+            <View style={[styles.lado, { minWidth: ladoDeVolver }]}>
               <BotonesDeCabecera botones={alCerrar} />
             </View>
             {tituloDebajo ? null : tituloEnMedio}
@@ -436,7 +550,7 @@ export function PantallaBase({
     : huecos;
 
   return (
-    <View style={[styles.contenedor, { backgroundColor: fondo }]}>
+    <View style={[styles.contenedor, { backgroundColor: fondo }]} {...gestoDeVolver}>
       {enRuta ? (
         <GuardiaDeRuta
           // Un formulario va dentro de la pantalla de la pila: sin esto, el
@@ -496,6 +610,18 @@ export function PantallaBase({
               <ContextoHuecos.Provider value={huecos}>{cabecera}</ContextoHuecos.Provider>
             </View>
           )}
+          {bajoLaCabecera === undefined ? null : (
+            <View
+              style={{
+                paddingTop: espaciado.sm + 2,
+                paddingHorizontal: lateral,
+                backgroundColor: fondo,
+                zIndex: 1,
+              }}
+            >
+              <ContextoHuecos.Provider value={huecos}>{bajoLaCabecera}</ContextoHuecos.Provider>
+            </View>
+          )}
           {fallo === null || conLoDemas ? null : (
             <View style={{ paddingTop: espaciado.md, paddingHorizontal: lateral, zIndex: 1 }}>
               <Aviso clase="error" texto={t(fallo)} />
@@ -522,7 +648,7 @@ export function PantallaBase({
                   ))}
               </ProveedorSalida>
             </ContextoHuecos.Provider>
-            {deColor ? null : (
+            {deColor && bajoLaCabecera === undefined ? null : (
               // Sin color que lo tape, lo que sube se desvanece en vez de cortarse en seco.
               <LinearGradient
                 colors={[fondo, `${fondo}00`]}
@@ -536,6 +662,23 @@ export function PantallaBase({
                 }}
               />
             )}
+            {conBarra && pie === undefined ? (
+              // Se desvanece antes de llegar a la barra, y detrás de ella no asoma nada: medio
+              // renglón por encima y otro medio por debajo parecen un fallo. Lo último de una
+              // lista se queda por encima, en el aire que ya deja.
+              <LinearGradient
+                colors={[`${fondo}00`, fondo, fondo]}
+                locations={[0, aireSobreLaBarra / (ocupadoAbajo + aireSobreLaBarra), 1]}
+                style={{
+                  position: 'absolute',
+                  bottom: 0,
+                  height: ocupadoAbajo + aireSobreLaBarra,
+                  left: 0,
+                  right: 0,
+                  pointerEvents: 'none',
+                }}
+              />
+            ) : null}
             {pie === undefined ? null : (
               // Lo mismo por abajo: lo que se lee no se corta a media línea.
               <LinearGradient
@@ -650,6 +793,7 @@ const styles = StyleSheet.create({
   fija: { zIndex: 1, pointerEvents: 'box-none' },
   fila: { flexDirection: 'row', alignItems: 'center', pointerEvents: 'box-none' },
   // Aunque no haya flecha, los de la derecha se quedan en su esquina.
+  alPrincipio: { flexDirection: 'row' },
   alFinal: { marginLeft: 'auto', flexShrink: 1, flexDirection: 'row', alignItems: 'center' },
   ancho: { flex: 1 },
   // Los dos lados miden lo mismo: así el título queda en medio de verdad.

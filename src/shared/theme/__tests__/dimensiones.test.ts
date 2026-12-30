@@ -5,6 +5,7 @@
 import {
   ANCHO_MAXIMO_LECTURA,
   CORTES,
+  cabenEnColumna,
   esLetraGrande,
   MARGEN_LATERAL_MINIMO,
   medidaDe,
@@ -204,4 +205,12 @@ describe('lo que se levanta la barra de pestañas', () => {
 it('la letra es grande cuando ya no caben dos cosas en una línea', () => {
   // 1,3 es lo más que daba Android hasta hace poco, y ahí todavía caben.
   expect([1, 1.15, 1.3, 1.5, 2].map(esLetraGrande)).toEqual([false, false, false, true, true]);
+});
+
+it('en columna solo si ninguna palabra se parte', () => {
+  expect(cabenEnColumna(['Leer la Biblia', 'Acompañar a alguien'], 108, 14)).toBe(true);
+  // Con la letra grande la palabra más larga ya no cabe.
+  expect(cabenEnColumna(['Leer la Biblia', 'Acompañar a alguien'], 108, 14 * 1.6)).toBe(false);
+  expect(cabenEnColumna(['Desacostumbradamente'], 108, 14)).toBe(false);
+  expect(cabenEnColumna([], 108, 14)).toBe(true);
 });

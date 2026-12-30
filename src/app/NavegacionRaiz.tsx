@@ -24,7 +24,7 @@ import { CLAVE_NUEVO, type Pendiente } from '@modules/borradores/models/borrador
 import { PantallaBiblia } from '@modules/biblia/screens/PantallaBiblia';
 import type { Destino } from '@modules/busqueda/models/busqueda';
 import { BusquedaContenedor } from '@modules/busqueda/screens/BusquedaContenedor';
-import { claveDeLugar, claveSinTraduccion } from '@modules/biblia/models/biblia';
+import { claveDeLibro, claveDeLugar, claveSinTraduccion } from '@modules/biblia/models/biblia';
 import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
 import { BibliotecaContenedor } from '@modules/biblioteca-vida/screens/BibliotecaContenedor';
 import { HabitosContenedor } from '@modules/habitos/screens/HabitosContenedor';
@@ -35,6 +35,7 @@ import type { Acceso } from '@modules/inicio/components/Accesos';
 import type { AvisoPorAbrir } from '@modules/notificaciones/hooks/useAvisoTocado';
 import { VariosAvisosContenedor } from '@modules/notificaciones/screens/VariosAvisosContenedor';
 import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
+import { MetasContenedor, type ClaseDeOtroSitio } from '@modules/metas/screens/MetasContenedor';
 import { claveDeAvance } from '@modules/oracion/models/peticion';
 import { PantallaOracion } from '@modules/oracion/screens/PantallaOracion';
 import { AvisosDesdeFuera } from '@modules/perfil/screens/AvisosContenedor';
@@ -44,9 +45,11 @@ import {
 } from '@modules/perfil/screens/PerfilContenedor';
 import { PersonasContenedor } from '@modules/personas/screens/PersonasContenedor';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
-import { leerClaveDePaso } from '@modules/predicaciones/models/clave';
+import { useSeguirEnElPulpito } from '@modules/predicaciones/hooks/useSeguirEnElPulpito';
+import { claveDelPulpito, leerClaveDePaso } from '@modules/predicaciones/models/clave';
 import { PredicacionesContenedor } from '@modules/predicaciones/screens/PredicacionesContenedor';
 import type { CosaHecha } from '@modules/progreso/models/progreso';
+import { ProgresoContenedor } from '@modules/progreso/screens/ProgresoContenedor';
 import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
 import { claveDeAccion } from '@modules/sermones/models/sermon';
 import { SermonesContenedor } from '@modules/sermones/screens/SermonesContenedor';
@@ -90,17 +93,21 @@ const RUTAS = {
   ia: 'Acompanante',
 } as const satisfies Record<Acceso, keyof InicioParamList>;
 
-/** A dónde lleva cada cosa del progreso. La oración es una pestaña. */
+/** A dónde lleva cada cosa del progreso: a una pantalla de esta pila, o a otra pestaña. */
 const DONDE_SE_HACE = {
-  habitos: 'habitos',
-  lecturas: 'planes',
-  planes: 'planes',
-  oraciones: 'oracion',
-  memoriales: 'memorial',
-  diario: 'diario',
-  sermones: 'sermones',
-  propositos: 'sermones',
-} as const satisfies Record<CosaHecha, Acceso | 'oracion'>;
+  habitos: 'Habitos',
+  lecturas: 'Planes',
+  capitulos: 'Biblia',
+  planes: 'Planes',
+  encuentros: 'Personas',
+  tareas: 'Agenda',
+  oraciones: 'Oracion',
+  memoriales: 'Memorial',
+  diario: 'Diario',
+  sermones: 'Sermones',
+  propositos: 'Sermones',
+  metas: 'Metas',
+} as const satisfies Record<CosaHecha, keyof InicioParamList | OtraPestana>;
 
 /** Azul, lo que se escribe; oliva, lo que crece; arcilla, orar y los demás; dorado, lo guardado. */
 const TONOS: Readonly<Record<keyof InicioParamList, NombreTono>> = {
@@ -110,6 +117,7 @@ const TONOS: Readonly<Record<keyof InicioParamList, NombreTono>> = {
   Predicaciones: 'azul',
   Diario: 'azul',
   Habitos: 'oliva',
+  Metas: 'oliva',
   Biblioteca: 'dorado',
   Memorial: 'dorado',
   Iglesia: 'arcilla',
@@ -119,6 +127,7 @@ const TONOS: Readonly<Record<keyof InicioParamList, NombreTono>> = {
   Acompanante: 'marino',
   PorDecidir: 'marino',
   Perfil: 'marino',
+  Progreso: 'oliva',
   VariosAvisos: 'marino',
   Avisos: 'marino',
 };
@@ -184,6 +193,9 @@ function abrirEnSuModulo(
     case 'habits':
       navegacion.navigate('Habitos', parametros);
       return;
+    case 'goals':
+      navegacion.navigate('Metas', parametros);
+      return;
     case 'sermon_actions':
       navegacion.navigate('Sermones', parametros);
   }
@@ -211,8 +223,26 @@ function abrirDesdeAqui(
         },
         { regresar: true, ...(versiculo === null ? {} : { versiculo }) },
       );
+      return;
     }
+    case 'libro':
+      abrirEnSuModulo(
+        navegacion,
+        { tipo: 'bible_notes', clave: claveDeLibro(destino) },
+        { regresar: true },
+      );
   }
+}
+
+/** Lleva a donde se hizo algo de lo que se cuenta en el progreso. */
+function abrirLoHecho(
+  navegacion: NativeStackNavigationProp<InicioParamList>,
+  que: CosaHecha,
+): void {
+  const donde = DONDE_SE_HACE[que];
+  if (donde === 'Agenda' || donde === 'Biblia' || donde === 'Oracion') {
+    pestanasDe(navegacion)?.navigate(donde);
+  } else navegacion.navigate(donde);
 }
 
 /** Lee un pasaje que se cita fuera de la Biblia, en la traducción que se esté usando. */
@@ -245,6 +275,37 @@ function cerrar(
   // Primero se cierra: Inicio queda como estaba.
   navegacion.goBack();
   if (pestana !== undefined) pestanasDe(navegacion)?.navigate(pestana, undefined);
+}
+
+/**
+ * Lleva a donde se hace lo de una meta, que casi nunca es en ella. Al cerrarlo se vuelve a
+ * la meta, que sigue abierta. Sin `id` se empieza algo nuevo.
+ */
+function irAHacerlo(
+  navegacion: NativeStackNavigationProp<InicioParamList>,
+  clase: ClaseDeOtroSitio,
+  id: string | null,
+): void {
+  const parametros = { porSeguir: { clave: id ?? CLAVE_NUEVO, regresar: true as const } };
+  switch (clase) {
+    case 'leer':
+      pestanasDe(navegacion)?.navigate('Biblia');
+      return;
+    case 'personas':
+      pestanasDe(navegacion)?.navigate('Agenda', parametros);
+      return;
+    case 'diario':
+      navegacion.navigate('Diario', parametros);
+      return;
+    case 'habito':
+      navegacion.navigate('Habitos', parametros);
+      return;
+    case 'predicacion':
+      navegacion.navigate('Predicaciones', parametros);
+      return;
+    case 'plan':
+      navegacion.navigate('Planes');
+  }
 }
 
 /** Abre algo del día en el sitio donde vive. Al cerrarlo se vuelve a la pestaña de antes. */
@@ -289,7 +350,7 @@ function abrirDelDia(
       });
       return;
     case 'iglesia':
-      navegar('Inicio', { screen: 'Iglesia', params: volverA });
+      navegar('Inicio', { screen: 'Iglesia', params: { ...porSeguir(id), ...volverA } });
   }
 }
 
@@ -325,6 +386,9 @@ function crear(
       return;
     case 'habito':
       navegar('Inicio', { screen: 'Habitos', params: parametros('Habitos') });
+      return;
+    case 'meta':
+      navegar('Inicio', { screen: 'Metas', params: parametros('Metas') });
       return;
     case 'recuerdo':
       navegar('Inicio', { screen: 'Memorial', params: parametros('Memorial') });
@@ -368,6 +432,7 @@ function abrirLoSenalado(
       });
       return;
     case 'Habitos':
+    case 'Iglesia':
     case 'Personas':
     case 'Predicaciones':
       navegar('Inicio', { screen: ruta, params: { porSeguir: { clave: entidadId, ...como } } });
@@ -423,6 +488,14 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
               if (pestanas !== undefined) abrirDelDia(pestanas.navigate, renglon, false);
             }}
             alVerAgenda={() => pestanasDe(navigation)?.navigate('Agenda')}
+            alIrA={(pestana) => pestanasDe(navigation)?.navigate(pestana)}
+            alAbrirProgreso={() => navigation.navigate('Progreso')}
+            alAbrirMetas={(clave) =>
+              navigation.navigate(
+                'Metas',
+                clave === undefined ? undefined : { porSeguir: { clave, regresar: true } },
+              )
+            }
             alAbrirPerfil={() => navigation.navigate('Perfil')}
             alAbrirPorDecidir={() => navigation.navigate('PorDecidir')}
             alAbrirPulso={(elegido) =>
@@ -441,8 +514,11 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
         name="Busqueda"
         options={{ title: t('busqueda.titulo'), headerShown: false }}
       >
-        {({ navigation }) => (
-          <BusquedaContenedor alAbrir={(destino) => abrirDesdeAqui(navigation, destino)} />
+        {({ navigation, route }) => (
+          <BusquedaContenedor
+            {...(deDondeVino(route.params) === 'Biblia' ? { donde: 'notas' } : {})}
+            alAbrir={(destino) => abrirDesdeAqui(navigation, destino)}
+          />
         )}
       </PilaInicio.Screen>
       <PilaInicio.Screen
@@ -478,6 +554,12 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
             alRegresar={() => cerrar(navigation, route.params)}
             alBuscar={() => navigation.navigate('Busqueda')}
             alLeer={(pasaje) => leerPasaje(pestanasDe(navigation), pasaje)}
+            // Lo que nace de haberla dado. Al cerrarlo se vuelve a ella.
+            alCitar={() =>
+              pestanasDe(navigation)?.navigate('Agenda', {
+                porSeguir: { clave: CLAVE_NUEVO, regresar: true },
+              })
+            }
           />
         )}
       </PilaInicio.Screen>
@@ -509,6 +591,15 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
           />
         )}
       </PilaInicio.Screen>
+      <PilaInicio.Screen name="Metas" options={{ title: t('metas.titulo'), headerShown: false }}>
+        {({ route, navigation }) => (
+          <MetasContenedor
+            porSeguir={route.params?.porSeguir}
+            alRegresar={() => cerrar(navigation, route.params)}
+            alIrA={(clase, id) => irAHacerlo(navigation, clase, id)}
+          />
+        )}
+      </PilaInicio.Screen>
       <PilaInicio.Screen
         name="Biblioteca"
         options={{ title: t('biblioteca.titulo'), headerShown: false }}
@@ -517,6 +608,12 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
           <BibliotecaContenedor
             alAbrir={(original) => abrirEnSuModulo(navigation, original, { regresar: true })}
             alBuscar={() => navigation.navigate('Busqueda')}
+            alLeer={(pasaje) => leerPasaje(pestanasDe(navigation), pasaje)}
+            alEscribir={() =>
+              navigation.navigate('Diario', {
+                porSeguir: { clave: CLAVE_NUEVO, regresar: true },
+              })
+            }
           />
         )}
       </PilaInicio.Screen>
@@ -533,9 +630,17 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
       </PilaInicio.Screen>
       <PilaInicio.Screen
         name="Iglesia"
-        component={IglesiaContenedor}
+        // Un evento se abre encima de lo que hubiera: podría haber un grupo a medio escribir.
+        getId={({ params }) => params?.porSeguir?.clave}
         options={{ title: t('iglesia.titulo'), headerShown: false }}
-      />
+      >
+        {({ route, navigation }) => (
+          <IglesiaContenedor
+            porSeguir={route.params?.porSeguir}
+            alRegresar={() => cerrar(navigation, route.params)}
+          />
+        )}
+      </PilaInicio.Screen>
       <PilaInicio.Screen
         name="Sermones"
         options={{ title: t('sermones.titulo'), headerShown: false }}
@@ -580,11 +685,20 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
         {({ navigation }) => (
           <PerfilContenedor
             {...perfil}
-            alAbrirModulo={(que) => {
-              const modulo = DONDE_SE_HACE[que];
-              if (modulo === 'oracion') pestanasDe(navigation)?.navigate('Oracion', undefined);
-              else navigation.navigate(RUTAS[modulo]);
-            }}
+            alAbrirModulo={(que) => abrirLoHecho(navigation, que)}
+            alVerMetas={() => navigation.navigate('Metas')}
+          />
+        )}
+      </PilaInicio.Screen>
+      <PilaInicio.Screen
+        name="Progreso"
+        options={{ title: t('progreso.titulo'), headerShown: false }}
+      >
+        {({ navigation }) => (
+          <ProgresoContenedor
+            alAbrir={(que) => abrirLoHecho(navigation, que)}
+            alVerMetas={() => navigation.navigate('Metas')}
+            alVolver={() => navigation.goBack()}
           />
         )}
       </PilaInicio.Screen>
@@ -639,6 +753,14 @@ export function NavegacionRaiz({
     alAbrirlo();
     abrirAviso(navegacion.navigate, tocado);
   }, [tocado, montada, alAbrirlo, navegacion]);
+
+  // Lo que se estaba dando cuando se cerró la aplicación.
+  useSeguirEnElPulpito(montada, (id) =>
+    navegacion.navigate('Inicio', {
+      screen: 'Predicaciones',
+      params: { porSeguir: { clave: claveDelPulpito(id) } },
+    }),
+  );
 
   /**
    * Cuenta la pantalla abierta.

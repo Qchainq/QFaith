@@ -43,12 +43,23 @@ type Vista =
       readonly memorial?: Memorial | BorradorMemorial;
     };
 
-/** Dos oraciones respondidas son dos memoriales: cada uno, con su borrador. */
+/** Dos oraciones respondidas son dos memoriales: cada uno, con su borrador. Dos metas, igual. */
 const DE_UNA_PETICION = 'peticion:';
-const claveDe = ({ id, peticionId = null }: BorradorMemorial): string =>
-  id ?? (peticionId === null ? CLAVE_NUEVO : DE_UNA_PETICION + peticionId);
+const DE_UNA_META = 'meta:';
+/** Lo que pasó una de las veces que se predicó. */
+const DE_UNA_VEZ = 'vez:';
+const claveDe = ({ id, peticionId = null, metaId, vezId }: BorradorMemorial): string =>
+  id ??
+  (peticionId !== null
+    ? DE_UNA_PETICION + peticionId
+    : metaId !== undefined
+      ? DE_UNA_META + metaId
+      : vezId !== undefined
+        ? DE_UNA_VEZ + vezId
+        : CLAVE_NUEVO);
 const esClaveDeNuevo = (clave: string): boolean =>
-  clave === CLAVE_NUEVO || clave.startsWith(DE_UNA_PETICION);
+  clave === CLAVE_NUEVO ||
+  [DE_UNA_PETICION, DE_UNA_META, DE_UNA_VEZ].some((de) => clave.startsWith(de));
 
 export interface PropsMemorialContenedor {
   /** Con qué abrir directamente el editor. Al cerrarlo se regresa. */
@@ -59,6 +70,8 @@ export interface PropsMemorialContenedor {
   readonly alRegresar?: () => void;
   /** Al abrirse el editor y cada vez que cambia si hay algo sin guardar. */
   readonly alTocar?: (sinGuardar: boolean) => void;
+  /** Ya está guardado, antes de regresar. Para quien quiere acordarse de cuál fue. */
+  readonly alGuardado?: (id: string) => Promise<void>;
 }
 
 export function MemorialContenedor({
@@ -66,6 +79,7 @@ export function MemorialContenedor({
   porSeguir,
   alRegresar,
   alTocar,
+  alGuardado,
 }: PropsMemorialContenedor = {}) {
   const { t } = useTranslation();
   const [vista, setVista] = useState<Vista>(
@@ -97,9 +111,8 @@ export function MemorialContenedor({
     else setVista({ nombre: 'lista' });
   };
 
-  usePorSeguir(porSeguir, (clave) => {
-    // Con algo abierto no se cierra: se perdería.
-    setVista((antes) => (antes.nombre === 'lista' ? { nombre: 'editar', clave } : antes));
+  usePorSeguir(porSeguir, (clave) => setVista({ nombre: 'editar', clave }), {
+    abierto: vista.nombre !== 'lista',
   });
   useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
 
@@ -159,7 +172,8 @@ export function MemorialContenedor({
                 elegir: (alElegir) => <ElegirPeticion alElegir={alElegir} />,
               }}
               alGuardar={async (borrador: BorradorMemorial) => {
-                await guardar.mutateAsync({ ...borrador, marca });
+                const { id } = await guardar.mutateAsync({ ...borrador, marca });
+                await alGuardado?.(id);
                 volver();
               }}
               alCancelar={volver}

@@ -28,6 +28,7 @@ import {
   type Libro,
   type Lugar,
   type NotaBiblica,
+  type Traduccion,
   type Versiculo,
 } from '../models/biblia';
 import { crearRepositorioBiblia, type RepositorioBiblia } from '../repositories/repositorioBiblia';
@@ -44,6 +45,7 @@ import {
   type RepositorioNotasBiblicas,
 } from '../repositories/repositorioNotasBiblicas';
 import {
+  apuntar,
   eliminarNota,
   guardarNota,
   leerCapitulo,
@@ -75,6 +77,9 @@ export const clavesConsulta = {
     ['biblia', 'capitulo', traduccionId, libro, capitulo] as const,
   guardadas: (usuarioId: string) => ['biblia', usuarioId, 'guardadas'] as const,
   elegida: (usuarioId: string) => ['biblia', usuarioId, 'elegida'] as const,
+  /** Sin `traduccionId`, la lista de las que se publican. */
+  loVisto: (usuarioId: string, traduccionId: string | null) =>
+    ['biblia', usuarioId, 'loVisto', traduccionId] as const,
   /** Sin `ids`, la de cualquiera. */
   traer: (usuarioId: string, ids?: readonly string[]) =>
     ['biblia', usuarioId, 'traer', ...(ids === undefined ? [] : [ids])] as const,
@@ -142,11 +147,43 @@ export function useRepositorioNotas(): RepositorioNotasBiblicas {
 
 export function useTraducciones() {
   const repositorio = useRepositorioBiblia();
+  const guardada = useRepositorioGuardada();
   return useQuery({
     queryKey: clavesConsulta.traducciones(),
-    queryFn: () => listarTraducciones(repositorio),
+    queryFn: async () => {
+      const publicadas = await listarTraducciones(repositorio);
+      apuntar(guardada.anotarPublicadas(publicadas));
+      return publicadas;
+    },
     ...TEXTO_PUBLICO,
   });
+}
+
+/**
+ * Lo que se vio la última vez, mientras no llega lo de hoy: con la red lenta, la portada no
+ * puede ser un indicador que da vueltas. `null` si no hace falta o no lo hay.
+ */
+export function useTraduccionesVistas(haceFalta: boolean): readonly Traduccion[] | null {
+  const guardada = useRepositorioGuardada();
+  const { usuarioId } = useSincronizacion();
+  const { data } = useQuery({
+    queryKey: clavesConsulta.loVisto(usuarioId, null),
+    queryFn: () => guardada.publicadasVistas(),
+    enabled: haceFalta,
+  });
+  return haceFalta ? (data ?? null) : null;
+}
+
+/** Lo mismo con los libros de una. */
+export function useLibrosVistos(traduccionId: string | null): readonly Libro[] | null {
+  const guardada = useRepositorioGuardada();
+  const { usuarioId } = useSincronizacion();
+  const { data } = useQuery({
+    queryKey: clavesConsulta.loVisto(usuarioId, traduccionId ?? ''),
+    queryFn: () => guardada.librosVistos(traduccionId ?? ''),
+    enabled: traduccionId !== null,
+  });
+  return traduccionId === null ? null : (data ?? null);
 }
 
 /**

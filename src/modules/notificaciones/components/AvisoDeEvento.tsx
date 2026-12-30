@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Evento } from '@modules/iglesia/models/iglesia';
 import { Texto } from '@shared/components/Texto';
 import { falloDeLoUltimo } from '@shared/errores/fallos';
+import { aHora } from '@shared/services/notificaciones/programacion';
 
 import { useAvisarDeEvento, useAvisosDeEventos } from '../hooks/useAvisosDeEventos';
 import { useAvisosDelFormulario } from '../hooks/useAvisosDelFormulario';
@@ -26,6 +27,7 @@ export function AvisoDeEvento({ evento }: { readonly evento: Evento }) {
   const puesta = puestos.find(({ eventoId }) => eventoId === evento.id)?.antelacion ?? null;
   // La que ya sonó no se puede cambiar por la misma: queda elegir la que falta.
   const elegida = puesta !== null && antelaciones.includes(puesta) ? puesta : null;
+  const suyo = elegida === null ? undefined : pedido(elegida);
   const fallo = falloDeLoUltimo([avisar, 'errores.cambio']);
 
   return (
@@ -33,7 +35,15 @@ export function AvisoDeEvento({ evento }: { readonly evento: Evento }) {
       <OpcionesDeAviso
         antelaciones={antelaciones}
         elegida={elegida}
-        situacion={avisos.situacionDe(elegida === null ? undefined : pedido(elegida))}
+        cuando={
+          suyo === undefined
+            ? null
+            : {
+                hora: aHora(suyo.recordatorio.minutoDelDia),
+                repeticion: suyo.recordatorio.repeticion,
+              }
+        }
+        situacion={avisos.situacionDe(suyo)}
         avisos={avisos}
         alElegir={(antelacion) =>
           avisar.mutate(

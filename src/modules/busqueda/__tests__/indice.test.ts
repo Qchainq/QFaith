@@ -350,3 +350,42 @@ describe('lo que se prepara para predicar', () => {
     ]);
   });
 });
+
+describe('los temas son los de la Biblioteca de Vida', () => {
+  const temasDe = async (id: string) =>
+    (await preparar()).documentos.find((uno) => uno.id.endsWith(`:${id}`))?.temas;
+
+  it('de todo lo que ella ordena, y también por la categoría que se eligió', async () => {
+    poner('memorials', 'm1', { titulo: 'La casa', relato: 'Toda mi familia allí.', personas: [] });
+    poner(
+      'prayers',
+      'p1',
+      { titulo: 'Por el curso', detalle: '', personas: [] },
+      { category_code: 'ministerio' },
+    );
+    poner('prayer_updates', 'a1', { texto: 'Ya no tengo miedo.' }, { prayer_id: 'p1' });
+    poner('habits', 'h1', { titulo: 'Cenar en familia', descripcion: '' });
+
+    expect(await temasDe('m1')).toEqual(['familia']);
+    expect(await temasDe('p1')).toEqual(expect.arrayContaining(['servicio', 'ansiedad']));
+    // Un hábito no está en ella.
+    expect(await temasDe('h1')).toEqual([]);
+  });
+
+  it('los que se pusieron a mano mandan, y ninguno también es una elección', async () => {
+    const ficha = (id: string, origen: string, temasAMano: readonly string[]) =>
+      poner(
+        'life_library_items',
+        `ficha-${id}`,
+        { titulo: '', resumen: '', temas: [], temasAMano },
+        { source_type: origen, source_id: id },
+      );
+    poner('journal_entries', 'd1', { titulo: 'Un día', cuerpo: 'Con mi familia', etiquetas: [] });
+    poner('bible_notes', 'n1', { texto: 'Me da miedo' }, { book_code: 'PSA', chapter_number: 23 });
+    ficha('d1', 'diario', ['gozo']);
+    ficha('n1', 'notaBiblica', []);
+
+    expect(await temasDe('d1')).toEqual(['gozo']);
+    expect(await temasDe('n1')).toEqual([]);
+  });
+});

@@ -8,6 +8,7 @@ import { useEstadoApariencia } from '@shared/state/estadoApariencia';
 
 import {
   coloresClaro,
+  coloresDeAtril,
   coloresOscuro,
   cristal,
   escena,
@@ -101,6 +102,22 @@ export function ProveedorTono({ tono, conOla = false, children }: PropsProveedor
       delCampo: colores,
     };
   }, [tema, tono, conOla]);
+  return <ContextoTema.Provider value={propio}>{children}</ContextoTema.Provider>;
+}
+
+export interface PropsProveedorAtril {
+  /** Da el sol, o hay mucha luz: letra oscura sobre blanco. */
+  readonly claro: boolean;
+  readonly children: ReactNode;
+}
+
+/** Lo que se lee al hablar en público. Tiene su claro y su oscuro, vaya como vaya lo demás. */
+export function ProveedorAtril({ claro, children }: PropsProveedorAtril) {
+  const tema = useTema();
+  const propio = useMemo<Tema>(() => {
+    const colores = coloresDeAtril[claro ? 'claro' : 'oscuro'];
+    return { ...tema, esOscuro: !claro, enLaCabecera: false, colores, delCampo: colores };
+  }, [tema, claro]);
   return <ContextoTema.Provider value={propio}>{children}</ContextoTema.Provider>;
 }
 

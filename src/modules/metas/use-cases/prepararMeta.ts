@@ -93,8 +93,10 @@ export function prepararMeta(
     marcas: antes?.marcas ?? [],
     pausada: antes?.pausada ?? null,
     cumplida: antes?.cumplida ?? null,
+    cumplidaAMano: antes?.cumplidaAMano ?? false,
+    recuerdo: antes?.recuerdo ?? null,
   };
   // Pedirle más a una que ya estaba la pone otra vez en marcha. Pedirle menos puede cumplirla.
   const cambiaCuanto = antes !== null && (antes.cuanto !== cuanto || antes.ventana !== ventana);
-  return cambiaCuanto ? { ...nueva, cumplida: diaEnQueLlego(nueva) } : nueva;
+  return cambiaCuanto ? { ...nueva, cumplida: diaEnQueLlego(nueva), cumplidaAMano: false } : nueva;
 }

@@ -42,6 +42,11 @@ comportamiento. Nunca deberán convertirse en una herramienta adictiva.
 12. Actualizaciones importantes de la aplicación
 13. Citas y tareas de la agenda
 
+En la primera versión avisan la agenda, los hábitos, la oración, lo que uno se propone al
+escuchar un sermón y los eventos de iglesia a los que se va: **todo se programa en el
+teléfono** y nada necesita servidor. Cada sección dice, al final, qué hay hoy y qué queda
+para después del lanzamiento.
+
 ## Clasificación por prioridad
 
 ### Prioridad crítica
@@ -77,6 +82,12 @@ silencio, días activos, frecuencia máxima, canal de entrega.
 
 La configuración deberá sincronizarse entre dispositivos cuando corresponda.
 
+Hoy, en Configuración › Avisos: el interruptor general, uno por tipo (agenda, hábitos,
+oración y sermones), si el aviso dice de qué es, las horas sin avisos y el máximo al día.
+Viaja con la cuenta. Los que no avisan todavía no tienen interruptor: uno que no hace nada
+engaña. **Para después:** días activos, y elegir sonido, vibración o canal en la aplicación
+(en Android ya se hace en los ajustes del teléfono, porque cada canal es suyo).
+
 ## Horario de silencio
 
 El usuario podrá definir hora de inicio, hora de finalización, días de
@@ -89,8 +100,10 @@ Las alertas críticas de seguridad podrán ser una excepción, según preferenci
 del usuario y capacidades del sistema operativo.
 
 En la aplicación se eligen las dos horas y también no tener ninguna: hay quien ora a las
-cinco y necesita que a esa hora ya suene. Los días de aplicación quedan para después del
-lanzamiento.
+cinco y necesita que a esa hora ya suene. Al quitarlas y volver a ponerlas, vuelven las que
+tenía. Lo que cae dentro no se guarda para luego: el formulario dice, antes de guardar, que
+no va a sonar, y lleva a cambiar las horas sin perder lo escrito. Los días de aplicación
+quedan para después del lanzamiento.
 
 ## Privacidad en pantalla bloqueada
 
@@ -147,6 +160,19 @@ No permitir más de un número razonable de recordatorios por hábito al día.
 Valor recomendado por defecto: **un recordatorio diario**. El usuario podrá
 ampliar la frecuencia dentro de límites seguros.
 
+Hoy cada hábito tiene los días y una hora, y un solo recordatorio en cada uno de esos días.
+
+- **El que ya está hecho hoy no avisa hoy.** Recordar lo que se acaba de hacer es decirle a
+  alguien que nadie se ha enterado. Los demás días siguen puestos, así que no se queda mudo
+  aunque no se abra la aplicación. Si se marca en otro teléfono, este se entera al
+  sincronizar; si no ha sincronizado, avisa: callar sin saber sería peor.
+- **Tocarlo abre ese hábito**, con «Hecho hoy» lo primero.
+- En pausa, terminado o borrado no avisa.
+
+**Para después:** ventana horaria, varios al día, posponer, omitir hoy y marcarlo desde el
+propio aviso. Esto último escribe contenido cifrado con el teléfono bloqueado, y ahí la clave
+no está.
+
 ## Recordatorios de oración
 
 Cada petición podrá tener: hora específica, días seleccionados, frecuencia
@@ -157,6 +183,10 @@ expresamente la vista previa.
 
 Por defecto utilizar: «Tienes una oración programada.»
 
+Hoy se elige cada día, algunos días o un día concreto, y la hora. Tocarlo abre esa petición.
+De la respondida o archivada deja de avisar, y si se reactiva vuelve. El texto por defecto es
+el de todos, «Tienes un recordatorio», que dice menos. **Para después:** el periodo temporal.
+
 ## Devocional diario
 
 El usuario podrá seleccionar: mañana, tarde, noche, hora personalizada, sin
@@ -165,6 +195,8 @@ recordatorio.
 La aplicación no deberá enviar múltiples avisos por el mismo devocional. Si el
 usuario no abre la notificación, no insistir automáticamente más de una vez
 salvo que él lo configure.
+
+**Para después del lanzamiento.** Quien quiere un momento fijo se pone un hábito con su hora.
 
 ## Planes de lectura
 
@@ -176,6 +208,9 @@ estimado.
 La lógica deberá permitir: pausar el plan, reprogramar, recuperar días,
 continuar sin reiniciar, adaptar el calendario.
 
+El aviso de un plan queda **para después del lanzamiento**; los planes en sí ya no
+reprochan el atraso.
+
 ## Revisión de sermón
 
 Después de guardar un sermón, el usuario podrá activar recordatorios: al día
@@ -184,6 +219,10 @@ siguiente, a mitad de semana, antes del siguiente culto, fecha personalizada.
 Ejemplo: «Revisa la aplicación práctica que guardaste esta semana.»
 
 No incluir el contenido privado de la nota en la pantalla bloqueada.
+
+Hoy lo lleva cada cosa que uno se propone al escuchar un sermón, con la fecha y la hora que
+elija, y calla al darla por hecha. **Para después:** las fechas ya hechas («a mitad de
+semana», «antes del siguiente culto»).
 
 ## Citas y tareas de la agenda
 
@@ -212,6 +251,21 @@ enviar anuncios masivos sin límites.
 Las iglesias deberán respetar: consentimiento, frecuencia, horario de silencio,
 preferencias del usuario.
 
+Hoy avisa el teléfono, no la iglesia: a quien va a un evento se le ofrece «un día antes» o
+«una hora antes».
+
+- **Se guarda cifrado en ese teléfono y no se sube.** La iglesia sabe quién va, no quién
+  necesita que se lo recuerden. Por eso en otro teléfono hay que volver a pedirlo.
+- El aviso no dice de qué evento es, ni que es de la iglesia, salvo que se encienda «Decir de
+  qué es», y entonces solo el área.
+- **Se quita solo** si se deja la plaza, si se cancela, o si se sale de la iglesia; y se mueve
+  si cambia la hora. Se sabe al abrir la aplicación o regresar a ella con conexión: si se
+  cancela y no se abre, el aviso suena igual. Callarlo pide un aviso del servidor.
+- Cuenta como una cita de la agenda: fuera del máximo diario y con su mismo interruptor.
+
+**Para después:** todo lo que sale de la iglesia (inscripción confirmada, cambios,
+cancelación, material nuevo), que es remoto, y con ello apagarlo por iglesia, grupo o evento.
+
 ## Notificaciones de seguridad
 
 Enviar cuando ocurra: inicio de sesión desde un dispositivo nuevo, revocación
@@ -221,6 +275,9 @@ de pérdida de datos, acceso sospechoso.
 
 Deberán ser claras y accionables. Ejemplo: «Se inició sesión en un nuevo
 dispositivo. Revisa la actividad.»
+
+Son remotas y quedan **para después del lanzamiento**. Mientras tanto, los dispositivos con
+la sesión abierta se ven y se retiran en Tu cuenta › Dispositivos.
 
 ## Respaldo y sincronización
 
@@ -232,6 +289,8 @@ persistente, restauración completada.
 **No notificar cada sincronización exitosa.** Mostrar éxito dentro de la
 aplicación de forma discreta.
 
+Hoy todo esto se dice dentro de la aplicación, y nada llega como aviso del teléfono.
+
 ## Notificaciones de suscripción
 
 Permitidas para: compra confirmada, renovación próxima cuando la normativa lo
@@ -242,6 +301,8 @@ No utilizar notificaciones de pago para presionar espiritualmente. Nunca
 comunicar: «Paga para crecer en tu fe.» · «Tu relación con Dios merece
 Premium.»
 
+La primera versión no manda ninguna: del cobro avisan la App Store y Google Play.
+
 ## Notificaciones promocionales
 
 Por defecto estarán desactivadas. Solo se enviarán con consentimiento
@@ -251,6 +312,8 @@ operativas.
 **Nunca utilizar datos espirituales para segmentación.** No segmentar según:
 ansiedad, oraciones, confesiones, crisis, diario, estado espiritual, situación
 familiar, dificultades económicas.
+
+La primera versión no manda ninguna.
 
 ## Notificaciones locales
 
@@ -271,6 +334,9 @@ facturación, mensajes operativos, contenido nuevo autorizado.
 **El servidor nunca incluirá contenido privado en el payload.** El payload
 deberá contener únicamente: tipo, identificador opaco, ruta de navegación,
 marca temporal, prioridad, firma o validación cuando corresponda.
+
+**Para después del lanzamiento.** Las tablas, sus permisos y la comprobación de lo que llega
+ya están; la aplicación todavía no pide el token ni recibe ninguna.
 
 ## Tokens push
 
@@ -294,6 +360,10 @@ Cada notificación podrá abrir una ruta específica. Antes de navegar:
 
 Si el recurso ya no existe: mostrar un mensaje genérico.
 
+Cada aviso abre lo suyo: ese hábito, esa petición, esa cita de ese día, ese evento. Si llevaba
+varias cosas a la misma hora, se abre «Tus recordatorios», donde están las que eran para elegir.
+Con algo a medio escribir no se cierra: lo del aviso se abre en cuanto se cierre aquello.
+
 ## Acciones rápidas
 
 Completar. Posponer. Abrir. Marcar como leído. Confirmar asistencia. Revisar
@@ -302,12 +372,17 @@ seguridad.
 No permitir acciones que expongan contenido privado sin desbloquear la
 aplicación.
 
+Hoy solo se abre. Las demás quedan **para después del lanzamiento**.
+
 ## Posponer
 
 Opciones recomendadas: 10 minutos · 30 minutos · 1 hora · esta tarde · mañana ·
 fecha personalizada.
 
 El usuario podrá definir sus opciones favoritas.
+
+**Para después del lanzamiento.** Sin límites claros, posponer es la forma más fácil de que un
+aviso amable acabe insistiendo.
 
 ## Resumen diario
 
@@ -319,6 +394,11 @@ Ejemplo: «Tienes 3 actividades personales para hoy.»
 
 El resumen nunca mostrará detalles sensibles.
 
+De la idea de juntar, hoy está la mitad: **lo que cae a la misma hora llega en un solo
+aviso** («Tienes varios recordatorios»), que cuenta como uno. No dice cuántos: un número en
+la pantalla bloqueada suena a lo que falta. El resumen a una hora elegida queda **para
+después del lanzamiento**.
+
 ## Resumen semanal
 
 Función opcional. Podrá mostrar: ritmo semanal, hábitos completados, planes
@@ -326,6 +406,9 @@ activos, memoriales agregados, próximos eventos.
 
 No utilizar comparaciones con otros usuarios. No utilizar calificaciones
 espirituales. No afirmar que una persona es mejor o peor cristiana.
+
+Se ve en la aplicación, en «Tu semana» y en Progreso, cuando la persona quiere mirarlo. Que
+además avise queda **para después del lanzamiento**.
 
 ## Límites de frecuencia
 
@@ -340,12 +423,29 @@ Recomendación por defecto:
 El usuario podrá reducir estos límites. No podrá aumentarlos hasta un nivel
 abusivo.
 
+Cómo se cuentan los tres:
+
+- **Por días de verdad.** Uno de los lunes no le quita sitio a uno de los jueves. Se miran
+  los próximos 60 días, uno a uno.
+- **Si no caben, van antes** los hábitos, la oración y los sermones, por ese orden, y dentro
+  de cada tipo lo que lleva más tiempo. Lo que está a la misma hora cuenta como uno.
+- **Se dice al poner la hora**, y solo si es por culpa de este: qué días no sonará, o qué días
+  hará callar a otro. Desde ahí se va a cambiar el máximo.
+- Lo que suena todos sus días se programa repetido, y sigue sonando aunque no se abra la
+  aplicación en meses. Lo que calla algún día se programa suelto, para esos 60 días, y se
+  rehace cada vez que se abre.
+- **Nunca más de 60 puestos en el teléfono**: un iPhone guarda 64 y tira los demás sin avisar.
+  Si no cupieran todos, se quedan fuera los sueltos que más lejos caen, y se ponen después.
+
 ## Detección de fatiga
 
 Si el usuario ignora repetidamente una categoría, la aplicación podrá sugerir
 dentro de la app: «¿Deseas reducir estos recordatorios?»
 
 Nunca aumentar automáticamente la presión. Nunca utilizar lenguaje de reproche.
+
+**Para después del lanzamiento.** Saber qué avisos no se abren es observar a la persona, y
+antes hay que decidir cómo hacerlo sin que salga del teléfono.
 
 ## Zonas horarias
 
@@ -356,6 +456,11 @@ conservar la hora local original o adaptar a la nueva zona, evitar
 notificaciones durante la madrugada.
 
 Los eventos de iglesia se mostrarán en la zona horaria correspondiente.
+
+Hoy lo que se repite suena a su hora en el sitio donde se está: orar a las siete es a las
+siete también de viaje. Un evento es un momento exacto, y suena cuando toca aunque se cambie
+de zona. Se rehace al volver a la aplicación. **Para después:** preguntar, al viajar, si se
+quiere conservar la hora de casa.
 
 ### Cambio de hora y horario de verano
 
@@ -436,6 +541,10 @@ QFaith seguirá funcionando. Mostrará recordatorios dentro de la aplicación.
 Permitirá exportar ciertos eventos al calendario, con consentimiento. No
 bloquear funciones.
 
+Hoy, sin permiso, lo del día se ve en Inicio y en la Agenda; y si hay recordatorios puestos que
+no van a sonar porque a este teléfono nunca se le preguntó, Inicio lo dice y ofrece
+permitirlos. A quien ya dijo que no, no se le vuelve a pedir.
+
 ## Calendario del sistema
 
 La integración con Apple Calendar o Google Calendar será opcional. Se utilizará
@@ -446,6 +555,9 @@ seleccionados.
 confesiones, crisis.
 
 El usuario deberá elegir qué elemento se exporta.
+
+**Para después del lanzamiento.** La Agenda va cifrada, y lo que pasa al calendario del
+teléfono deja de estarlo: hay que decirlo donde se elija.
 
 ## Modo Crisis
 
@@ -505,6 +617,8 @@ para abrir QFaith.
 con IA, contenido del Modo Arca.
 
 Por defecto ocultar contenido sensible cuando el dispositivo esté bloqueado.
+
+**Para después del lanzamiento.**
 
 ## Pruebas obligatorias
 

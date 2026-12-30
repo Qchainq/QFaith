@@ -3,16 +3,16 @@
 // Es el único camino por el que escribe el taller, y también el de un ensayo que se apunta o
 // un paso que se marca desde la agenda. Cada uno espera su turno, lee lo que hay, pone
 // encima solo lo suyo y lo guarda.
-import type { MarcaDeVersion } from '@shared/database/tipos';
 import { ErrorApp } from '@shared/errores/erroresApp';
 
-import type { LoDeSiempre, Predicacion, Taller } from '../models/predicacion';
+import type { Predicacion, Taller } from '../models/predicacion';
 import type { RepositorioPredicaciones } from '../repositories/repositorioPredicaciones';
 import { esLoMismo } from './juntar';
 import {
   comprobarTaller,
   contenidoDe,
   juntarTaller,
+  loQueCabe,
   sinLoVacio,
   tallerDe,
   type CambioDelTaller,
@@ -30,8 +30,14 @@ export function yaNoEsta(): ErrorApp {
 
 type Repositorio = Pick<
   RepositorioPredicaciones,
-  'porTurno' | 'loVigente' | 'loQueSeLeyo' | 'obtener' | 'guardar' | 'guardarLasDos'
+  'porTurno' | 'loVigente' | 'obtener' | 'guardar' | 'guardarLasDos'
 >;
+
+/**
+ * No ha cabido entero, y se va a decir. Pero lo que cabía ya está guardado, y queda así: quien
+ * escribe tiene que saberlo, o lo próximo parecería cambiado en dos sitios.
+ */
+export type AlGuardarParte = (queda: Predicacion) => void;
 
 /**
  * Pone `cambio` sobre lo guardado y devuelve cómo queda. Lanza si no vale o si ya no está.
@@ -43,7 +49,9 @@ export const cambiarPredicacion = (
   repositorio: Repositorio,
   id: string,
   cambio: CambioDelTaller,
-): Promise<Predicacion> => repositorio.porTurno(() => ponerSobreLoQueHay(repositorio, id, cambio));
+  alGuardarParte?: AlGuardarParte,
+): Promise<Predicacion> =>
+  repositorio.porTurno(() => ponerSobreLoQueHay(repositorio, id, cambio, alGuardarParte));
 
 /** No ha cambiado nada. Guardarla otra vez la mandaría a los demás teléfonos sin motivo. */
 async function comoEsta(repositorio: Repositorio, id: string): Promise<Predicacion> {
@@ -56,6 +64,7 @@ async function ponerSobreLoQueHay(
   repositorio: Repositorio,
   id: string,
   cambio: CambioDelTaller,
+  alGuardarParte?: AlGuardarParte,
 ): Promise<Predicacion> {
   const vigente = await repositorio.loVigente(id);
   if (vigente === null) throw yaNoEsta();
@@ -63,7 +72,15 @@ async function ponerSobreLoQueHay(
   const ahora = sinLoVacio(cambio.ahora);
   const { valor, choca } = juntarTaller({ antes: cambio.antes, ahora }, hay);
   if (!choca && esLoMismo(valor, hay)) return comoEsta(repositorio, id);
-  comprobarTaller(valor, hay);
+  try {
+    comprobarTaller(valor, hay);
+  } catch (causa) {
+    const queda = choca
+      ? null
+      : await guardarLoQueCabe(repositorio, id, { ...vigente, hay, valor });
+    if (queda !== null) alGuardarParte?.(queda);
+    throw causa;
+  }
   const contenido = contenidoDe(valor, vigente.contenido);
   if (!choca) return repositorio.guardar({ id, contenido, marca: vigente.marca });
   return repositorio.guardarLasDos({
@@ -71,6 +88,31 @@ async function ponerSobreLoQueHay(
     contenido,
     sobre: contenidoDe({ ...hay, ...cambio.antes }, vigente.contenido),
   });
+}
+
+/**
+ * El bosquejo entero no cabe. Se sigue diciendo que no se ha guardado, porque es verdad, pero
+ * lo que se escriba en las partes que sí caben ya está a salvo.
+ */
+async function guardarLoQueCabe(
+  repositorio: Repositorio,
+  id: string,
+  {
+    contenido,
+    marca,
+    hay,
+    valor,
+  }: NonNullable<Awaited<ReturnType<Repositorio['loVigente']>>> & {
+    readonly hay: Taller;
+    readonly valor: Taller;
+  },
+): Promise<Predicacion | null> {
+  const bloques = loQueCabe(valor.bloques, hay.bloques);
+  if (bloques === null) return null;
+  const queda = { ...valor, bloques };
+  if (esLoMismo(queda, hay)) return null;
+  comprobarTaller(queda, hay);
+  return repositorio.guardar({ id, contenido: contenidoDe(queda, contenido), marca });
 }
 
 /**
@@ -95,42 +137,3 @@ export const cambiarSegunHaya = (
       marca: vigente.marca,
     });
   });
-
-/**
- * Guarda el formulario: lo de siempre, sin tocar lo del taller.
- *
- * `marca` es cómo estaba al abrirlo. Lo que haya cambiado desde entonces en otra parte se
- * junta, y si es lo mismo que se cambió en el formulario, decide la persona.
- */
-export const guardarFormulario = (
-  repositorio: Repositorio,
-  id: string | undefined,
-  contenido: LoDeSiempre,
-  marca?: MarcaDeVersion,
-): Promise<Predicacion> => {
-  if (id === undefined) return repositorio.guardar({ contenido });
-  return repositorio.porTurno(async () => {
-    const [vigente, leida] =
-      marca === undefined || marca === null
-        ? [null, null]
-        : await Promise.all([repositorio.loVigente(id), repositorio.loQueSeLeyo(id, marca)]);
-    // Era nueva, o se quitó mientras se escribía: de eso se encarga el motor.
-    if (vigente === null || leida === null) return repositorio.guardar({ id, contenido, marca });
-    const { valor, choca } = juntarTaller(
-      { antes: tallerDe(leida), ahora: tallerDe({ ...leida, ...contenido }) },
-      tallerDe(vigente.contenido),
-    );
-    if (choca) return repositorio.guardar({ id, contenido, marca });
-    const { bloques } = vigente.contenido;
-    return repositorio.guardar({
-      id,
-      contenido: contenidoDe(
-        valor,
-        // En el formulario el bosquejo se escribe de una pieza, y así se queda.
-        { bosquejo: contenido.bosquejo, bloques },
-        vigente.contenido,
-      ),
-      marca: vigente.marca,
-    });
-  });
-};

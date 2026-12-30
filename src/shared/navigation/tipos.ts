@@ -43,9 +43,10 @@ export type InicioParamList = {
   Predicaciones: Partial<ParametrosDeEscritura> | undefined;
   Diario: ParametrosDeEscritura | undefined;
   Habitos: ParametrosDeEscritura | undefined;
+  Metas: Partial<ParametrosDeEscritura> | undefined;
   Biblioteca: undefined;
   Memorial: Partial<ParametrosDeEscritura> | undefined;
-  Iglesia: VolverA | undefined;
+  Iglesia: Partial<ParametrosDeEscritura> | undefined;
   Sermones: ParametrosDeEscritura | undefined;
   /** `elegido`: la respuesta que ya se ha tocado, sin guardar todavía. */
   Pulso: ParametrosDeEscritura | { readonly elegido: string } | undefined;
@@ -54,6 +55,8 @@ export type InicioParamList = {
   Acompanante: undefined;
   PorDecidir: undefined;
   Perfil: undefined;
+  /** El mismo que se abre en el Perfil, desde «Tu semana». */
+  Progreso: undefined;
   /** Lo que había en un aviso de varias cosas a la misma hora. */
   VariosAvisos: { readonly junto: readonly LoSenalado[] };
   /** Desde un formulario cuyo aviso no va a sonar, que se queda abierto debajo. */

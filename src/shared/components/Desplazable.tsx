@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useImperativeHandle,
   useRef,
   type ReactNode,
@@ -19,22 +20,52 @@ import {
 
 import { CabeceraQueSeVa } from '@shared/components/CabeceraQueSeVa';
 import { useHuecos } from '@shared/components/huecos';
-import { useVolverAlSitio, type Sitio } from '@shared/components/sitio';
+import { useVolverAlSitio, type Marco, type Sitio } from '@shared/components/sitio';
 import { useMovimientoReducido } from '@shared/theme/useMovimientoReducido';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { espaciado } from '@shared/theme/tokens';
 
-/** Dónde está algo que es hijo directo del cuerpo, o de un `Tramo`, y cuánto ocupa. */
-export interface Marco {
-  readonly y: number;
-  readonly height: number;
-}
+export type { Marco };
 
 /**
  * Baja lo justo para que se vea entero lo que se acaba de abrir. Si ya se ve, no se
  * mueve. `null` fuera de un `Desplazable`.
  */
 export const ContextoTraerALaVista = createContext<((marco: Marco) => void) | null>(null);
+
+/**
+ * Por dónde se abre, la primera vez, si desde arriba no se ve. El marco es de algo que es
+ * hijo directo del cuerpo, o ya sumado.
+ */
+const ContextoAbrirPor = createContext<((marco: Marco) => void) | null>(null);
+
+/**
+ * Para una lista por partes en la que una de sus líneas es la que se busca. Se da la altura
+ * de la parte y, dentro de ella, la de la línea; el sistema puede decirlas en cualquier orden.
+ */
+export function useAbrirPor(): {
+  readonly alColocarParte: (evento: LayoutChangeEvent) => void;
+  readonly alColocarLinea: (evento: LayoutChangeEvent) => void;
+} {
+  const abrir = useContext(ContextoAbrirPor);
+  const parte = useRef<number | null>(null);
+  const linea = useRef<Marco | null>(null);
+  const siSeSabe = (): void => {
+    if (parte.current === null || linea.current === null) return;
+    const { y, height } = linea.current;
+    abrir?.({ y: parte.current + y, height });
+  };
+  return {
+    alColocarParte: ({ nativeEvent }) => {
+      parte.current = nativeEvent.layout.y;
+      siSeSabe();
+    },
+    alColocarLinea: ({ nativeEvent }) => {
+      linea.current = nativeEvent.layout;
+      siSeSabe();
+    },
+  };
+}
 
 /**
  * Un trozo del cuerpo que tiene dentro algo que se abre. Lo de dentro solo sabe a qué
@@ -108,51 +139,63 @@ export function Desplazable({ children, separacion = 'md', ref, sitio }: PropsDe
     [reservado, margen, quieto],
   );
 
-  const volver = useVolverAlSitio(sitio, (y) => cuerpo.current?.scrollTo({ y, animated: false }));
+  const volver = useVolverAlSitio(
+    sitio,
+    (y) => cuerpo.current?.scrollTo({ y, animated: false }),
+    reservado,
+  );
+  // El de ahora: quien lo llama lo hace al medirse, y no al pintarse.
+  const abrirPor = useRef(volver.abrirPor);
+  useEffect(() => {
+    abrirPor.current = volver.abrirPor;
+  });
+  const alAbrirPor = useCallback((marco: Marco) => abrirPor.current(marco), []);
 
   return (
     <ContextoTraerALaVista value={traerALaVista}>
-      <ScrollView
-        ref={cuerpo}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        onLayout={({ nativeEvent }) => {
-          alto.current = nativeEvent.layout.height;
-          // Lo que se acaba de tocar abre algo abajo, y puede quedar justo detrás.
-          if (pedido.current !== null && Date.now() - pedido.current.en < MIENTRAS_SE_COLOCA_MS) {
-            traerALaVista(pedido.current.marco);
-          }
-          volver.alMedir(nativeEvent.layout.height);
-        }}
-        onContentSizeChange={(_ancho, total) => volver.alCrecer(total)}
-        onScrollBeginDrag={volver.alArrastrar}
-        onScroll={({ nativeEvent }) => {
-          bajado.current = nativeEvent.contentOffset.y;
-          volver.alMover(nativeEvent.contentOffset.y);
-        }}
-        scrollEventThrottle={64}
-        // Sube hasta la cabecera: lo que se desplaza pasa por debajo de ella.
-        style={{
-          marginTop: -arriba,
-          marginHorizontal: -lateral,
-          marginBottom: -reservado,
-        }}
-        contentContainerStyle={{
-          flexGrow: 1,
-          gap: tema.espaciado[separacion],
-          paddingHorizontal: lateral,
-          paddingTop: arriba,
-          paddingBottom: reservado + tema.espaciado.md,
-        }}
-      >
-        {conCabecera ? (
-          // Su hueco ya lo trae ella: el de entre lo demás se sumaría.
-          <View style={{ marginBottom: -tema.espaciado[separacion] }}>
-            <CabeceraQueSeVa />
-          </View>
-        ) : null}
-        {children}
-      </ScrollView>
+      <ContextoAbrirPor value={alAbrirPor}>
+        <ScrollView
+          ref={cuerpo}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          onLayout={({ nativeEvent }) => {
+            alto.current = nativeEvent.layout.height;
+            // Lo que se acaba de tocar abre algo abajo, y puede quedar justo detrás.
+            if (pedido.current !== null && Date.now() - pedido.current.en < MIENTRAS_SE_COLOCA_MS) {
+              traerALaVista(pedido.current.marco);
+            }
+            volver.alMedir(nativeEvent.layout.height);
+          }}
+          onContentSizeChange={(_ancho, total) => volver.alCrecer(total)}
+          onScrollBeginDrag={volver.alArrastrar}
+          onScroll={({ nativeEvent }) => {
+            bajado.current = nativeEvent.contentOffset.y;
+            volver.alMover(nativeEvent.contentOffset.y);
+          }}
+          scrollEventThrottle={64}
+          // Sube hasta la cabecera: lo que se desplaza pasa por debajo de ella.
+          style={{
+            marginTop: -arriba,
+            marginHorizontal: -lateral,
+            marginBottom: -reservado,
+          }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            gap: tema.espaciado[separacion],
+            paddingHorizontal: lateral,
+            paddingTop: arriba,
+            paddingBottom: reservado + tema.espaciado.md,
+          }}
+        >
+          {conCabecera ? (
+            // Su hueco ya lo trae ella: el de entre lo demás se sumaría.
+            <View style={{ marginBottom: -tema.espaciado[separacion] }}>
+              <CabeceraQueSeVa />
+            </View>
+          ) : null}
+          {children}
+        </ScrollView>
+      </ContextoAbrirPor>
     </ContextoTraerALaVista>
   );
 }

@@ -138,9 +138,43 @@ quita al escribir y en los momentos de leer u orar sin distracciones.
 
 ## Pantalla de inicio
 
-Un amanecer con el saludo, y debajo: el versículo del día, la agenda de hoy, cómo
-está el corazón, los hábitos y los accesos a los demás módulos. Lo que no hay no
-ocupa sitio. Todo sin saturar la pantalla.
+El cielo de la hora que es, con el saludo, y en él **la semana**: los últimos siete días
+suben por el arco hasta el sol, que es «Hoy» y de noche es la luna llena. Un día con algo es
+un sol pequeño; uno sin nada, un cristal con su letra, nunca un hueco ni una cruz. En la
+ladera, hasta tres cifras de lo hecho. Montado en ella, el versículo del día.
+
+Debajo, las metas, la agenda de hoy, la lectura de hoy, los hábitos, cómo está el corazón y
+los accesos a los demás módulos. Lo que no hay no ocupa sitio. Todo sin saturar la pantalla:
+en un teléfono corriente, sin deslizar, se ven enteros la semana, el versículo y las metas.
+
+## Biblia
+
+Tres pasos, y en cada uno una sola pregunta: seguir o elegir, qué libro, qué capítulo. Siguen
+[su propia lámina](../diseno/lamina-12-biblia-nueva.webp), posterior a las once.
+
+La portada lleva en la misma línea el título y la traducción, en una cápsula de cristal, y
+debajo un buscador también de cristal: ahí no se escribe, y en blanco sería lo que más se
+viera. No lleva arco. Lo único destacado es **seguir leyendo**, una tarjeta con el amanecer de
+la aplicación, que de noche es noche. No se escribe encima del resplandor.
+
+Los libros y los capítulos son casillas blancas. **Dorado es por donde se va** y azul pálido lo
+ya leído, y lo dice también el lector de pantalla. De un libro sin empezar no se dice nada: no
+es una lista de lo que falta. Los números van de cinco en cinco, y
+menos solo si con la letra grande no caben.
+
+Todas las tarjetas de libros llevan la misma letra, la mayor con la que cabe el nombre más largo,
+y el mismo alto. Lo que se lleva leído va al lado del nombre; si en alguna no cabe, debajo en
+todas: mezcladas parecen un fallo. **Lo que cabe se mide, no se supone** (`anchoEscrito`).
+
+## Indicadores
+
+Lo que lleva una meta es un **anillo** con el dibujo y el color de su módulo, partido en
+tantos trozos como veces se quiere, y seguido cuando son más de siete. Al llegar se vuelve el
+sol de la aplicación. Siempre va escrito al lado o debajo («3 de 4», «Ya está»): el color no
+dice nada él solo. Nunca un cero, un porcentaje ni el rojo de un error.
+
+Una sola vez al entrar los días se encienden de izquierda a derecha y el anillo se llena. Con
+«reducir movimiento» salen ya puestos.
 
 ## Modo oscuro
 
@@ -148,8 +182,8 @@ No invertir simplemente colores. Diseñar específicamente para modo oscuro.
 
 ## Ilustraciones e imágenes
 
-Ilustraciones minimalistas, modernas, colores suaves. Nunca infantiles. Hay siete, y
-se reutilizan: el paisaje con su camino, las piedras del Memorial, el sendero de los
+Ilustraciones minimalistas, modernas, colores suaves. Nunca infantiles. Hay ocho, y
+se reutilizan: el paisaje con su camino, el amanecer de una tarjeta, las piedras del Memorial, el sendero de los
 Planes, la noche para orar, el templo de la Iglesia, las dos hojas de un conflicto y
 el arco con el sol.
 

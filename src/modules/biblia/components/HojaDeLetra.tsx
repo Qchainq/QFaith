@@ -1,5 +1,6 @@
 // Cómo se lee: el tamaño de la letra, en qué traducción y si la pantalla se apaga. Se ve al
 // momento: el texto sigue detrás.
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -20,6 +21,8 @@ export interface PropsHojaDeLetra {
   readonly traduccion: string | null;
   readonly alVerTraducciones: () => void;
   readonly alCerrar: () => void;
+  /** Lo demás que se puede elegir donde se lee. */
+  readonly children?: ReactNode;
 }
 
 /** Aquí son una muestra: con la letra del sistema al máximo no cabrían las cinco. */
@@ -31,6 +34,7 @@ export function HojaDeLetra({
   traduccion,
   alVerTraducciones,
   alCerrar,
+  children,
 }: PropsHojaDeLetra) {
   const { t } = useTranslation();
   const { colores, espaciado, radios } = useTema();
@@ -81,6 +85,7 @@ export function HojaDeLetra({
           alPulsar={alVerTraducciones}
         />
       )}
+      {children}
       <SinApagarse />
     </HojaInferior>
   );

@@ -92,20 +92,11 @@ export function crearRepositorioPredicaciones(dependencias: DependenciasDeSesion
     return contenido === null || esIlustracion(contenido) ? null : { contenido, marca };
   }
 
-  /** Lo que se leyó al abrir un formulario. */
-  async function loQueSeLeyo(
-    id: string,
-    marca: MarcaDeVersion,
-  ): Promise<ContenidoPredicacion | null> {
-    const contenido = await cifrado.loQueSeCorrige(id, marca);
-    return contenido === null || esIlustracion(contenido) ? null : contenido;
-  }
-
   /**
    * Sin `id`, es nueva.
    *
-   * Lo que no se nombra se queda como estuviera: el formulario no sabe nada del taller, y no
-   * decir nada de los bloques no es quitarlos.
+   * Lo que no se nombra se queda como estuviera: no decir nada de los bloques no es
+   * quitarlos.
    */
   async function guardar({
     id,
@@ -182,7 +173,6 @@ export function crearRepositorioPredicaciones(dependencias: DependenciasDeSesion
     obtener,
     obtenerIlustracion,
     loVigente,
-    loQueSeLeyo,
     guardar,
     guardarLasDos,
     guardarIlustracion,

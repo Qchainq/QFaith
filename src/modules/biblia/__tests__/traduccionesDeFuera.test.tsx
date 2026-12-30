@@ -5,7 +5,7 @@ import { Linking } from 'react-native';
 
 import es from '@shared/i18n/locales/es.json';
 
-import { boton, elTexto, esperarBoton, montar, pulsar } from './pestanaBiblia';
+import { abrirLibro, boton, elTexto, esperarBoton, montar, pulsar } from './pestanaBiblia';
 import { fuera, pedidos, traduccion } from './servidorDeBiblias';
 
 jest.mock('@shared/services/supabase/rest', () => jest.requireActual('./servidorDeBiblias'));
@@ -25,7 +25,7 @@ it('quien no tenía ninguna las encuentra al entrar', async () => {
   fuera.traducciones = [];
   fuera.porPoner = [deFuera('f1')];
   montar();
-  await pulsar('Abdías');
+  await abrirLibro('Abdías');
   expect(await screen.findByText(/Texto de fuera f1 OBA 1/)).toBeTruthy();
   // El aviso de derechos, al pie de lo que se lee.
   expect(screen.getByText(/© Editorial f1, todos los derechos/)).toBeTruthy();
@@ -41,13 +41,13 @@ it('las nuevas salen al ir a elegir, y no antes', async () => {
   expect(screen.queryByText(/© Editorial f2/)).toBeNull();
 
   await pulsar('Traducción f2', 'radio');
-  await pulsar('Abdías');
+  await abrirLibro('Abdías');
   expect(await screen.findByText(/Texto de fuera f2 OBA 1/)).toBeTruthy();
 });
 
 it('entrar a leer lo de siempre no pregunta fuera', async () => {
   montar();
-  await pulsar('Abdías');
+  await abrirLibro('Abdías');
   await elTexto('t1 OBA 1');
   expect(pedidos.filter((uno) => uno.startsWith('fuera'))).toEqual([]);
 });
@@ -66,7 +66,7 @@ it('cuando no se puede leer, dice qué hacer y no gasta más consultas', async (
   fuera.traducciones = [deFuera('f3')];
   fuera.sinTexto = ['f3'];
   montar();
-  await pulsar('Abdías');
+  await abrirLibro('Abdías');
   expect(await screen.findByText(biblia.noContesta)).toBeTruthy();
   expect(pedidos.filter((uno) => uno === 'fuera: f3 OBA 1')).toHaveLength(1);
 });

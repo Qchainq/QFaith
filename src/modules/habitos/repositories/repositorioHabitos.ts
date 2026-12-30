@@ -228,9 +228,23 @@ export function crearRepositorioHabitos(dependencias: DependenciasRepositorioHab
     await motor.registrarEliminacionLocal(TIPO_HABITO, id);
   }
 
+  // Inicio y la agenda piden los días de todos los hábitos a la vez, y salen de la misma
+  // lista: se lee una sola vez para los que se piden en el mismo instante. Solo para esos,
+  // porque lo que se pida después puede venir de haber marcado algo.
+  let aLaVez: ReturnType<typeof almacen.listar> | null = null;
+  function todosLosRegistros(): ReturnType<typeof almacen.listar> {
+    if (aLaVez === null) {
+      aLaVez = almacen.listar(TIPO_REGISTRO);
+      void Promise.resolve().then(() => {
+        aLaVez = null;
+      });
+    }
+    return aLaVez;
+  }
+
   /** Sin abrir la nota: para saber el día no hace falta, y con los años son miles. */
   async function registrosDe(habitoId: string) {
-    return (await almacen.listar(TIPO_REGISTRO)).flatMap(({ id, metadatos }) =>
+    return (await todosLosRegistros()).flatMap(({ id, metadatos }) =>
       metadatos.habit_id === habitoId && typeof metadatos.completion_date === 'string'
         ? [{ id, fecha: metadatos.completion_date }]
         : [],

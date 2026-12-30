@@ -46,11 +46,16 @@ export interface FilaGrupo {
   readonly name: string;
   readonly description: string | null;
   readonly group_type: string;
+  /** Lo entiende `leerHorario`. */
+  readonly meeting_schedule?: unknown;
+  readonly leader_user_id?: string | null;
 }
 
 export interface FilaEvento {
   readonly id: string;
   readonly church_id: string;
+  /** El del grupo que lo pone. Vacío si es de toda la iglesia. */
+  readonly group_id?: string | null;
   readonly title: string;
   readonly description: string | null;
   readonly location: string | null;
@@ -100,9 +105,9 @@ const COL_IGLESIA = 'id,name,slug,description,city,country_code';
 const COL_MEMBRESIA = 'id,church_id,user_id,role,membership_status,joined_at,display_name';
 const COL_PERSONA = 'church_id,user_id,role,display_name';
 const COL_MEMBRESIA_GRUPO = 'id,group_id,user_id,status';
-const COL_GRUPO = 'id,church_id,name,description,group_type';
+const COL_GRUPO = 'id,church_id,name,description,group_type,meeting_schedule,leader_user_id';
 const COL_EVENTO =
-  'id,church_id,title,description,location,starts_at,ends_at,capacity,' +
+  'id,church_id,group_id,title,description,location,starts_at,ends_at,capacity,' +
   'registration_required,status';
 const COL_INSCRIPCION = 'id,event_id,user_id,status';
 const COL_MENTORIA = 'id,church_id,mentor_user_id,mentee_user_id,status';

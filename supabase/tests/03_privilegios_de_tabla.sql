@@ -86,6 +86,8 @@ declare
     -- La iglesia, sus grupos y sus eventos se escriben con las funciones de la 0039,
     -- que miran quién lo pide. Con la tabla, quien lidera cambiaría también el código,
     -- el estado o a qué iglesia pertenece un grupo.
+    -- Se lee por columnas (0042): dónde está y cómo se le escribe, solo desde dentro.
+    ['authenticated', 'churches', 'SELECT'],
     ['authenticated', 'churches', 'INSERT'],
     ['authenticated', 'churches', 'UPDATE'],
     ['authenticated', 'church_groups', 'INSERT'],
@@ -209,7 +211,6 @@ declare
     ['ai_conversations', 'UPDATE'],
     ['ai_messages', 'SELECT'], ['ai_messages', 'INSERT'], ['ai_messages', 'UPDATE'],
     ['memorials', 'SELECT'], ['memorials', 'INSERT'], ['memorials', 'UPDATE'],
-    ['churches', 'SELECT'],
     ['church_memberships', 'SELECT'], ['church_memberships', 'INSERT'],
     ['church_memberships', 'UPDATE'],
     ['church_groups', 'SELECT'],
@@ -244,6 +245,24 @@ begin
       raise exception
         'authenticated ha perdido el privilegio % sobre %, que sí necesita.',
         v_operacion, v_tabla;
+    end if;
+  end loop;
+end
+$$;
+
+-- De una iglesia, lo que ya da su código. Lo demás, con `ficha_de_iglesia` (0042).
+do $$
+declare
+  v_columna text;
+begin
+  for v_columna in
+    select column_name from information_schema.columns
+     where table_schema = 'public' and table_name = 'churches'
+  loop
+    if has_column_privilege('authenticated', 'public.churches', v_columna, 'SELECT')
+       <> (v_columna in ('id', 'name', 'slug', 'description', 'city', 'country_code',
+                         'timezone', 'status', 'created_at', 'updated_at')) then
+      raise exception 'FALLO: quien no está en una iglesia lee de ella % (o ya no puede y le hace falta).', v_columna;
     end if;
   end loop;
 end

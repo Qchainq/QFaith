@@ -74,7 +74,7 @@ const TEMA_DE_LO_ELEGIDO: Readonly<Record<string, Tema>> = {
   ministerio: 'servicio',
   gratitude: 'gozo',
 };
-const temasElegidos = ({ metadatos }: RegistroLocal): readonly Tema[] =>
+export const temasElegidos = ({ metadatos }: RegistroLocal): readonly Tema[] =>
   [metadatos.category_code, metadatos.entry_type].flatMap(
     (codigo) => TEMA_DE_LO_ELEGIDO[String(codigo)] ?? [],
   );

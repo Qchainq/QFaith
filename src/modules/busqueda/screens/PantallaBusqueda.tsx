@@ -54,6 +54,8 @@ export interface BibliaALaVista {
   readonly deFuera?: boolean;
   /** Los que se han escrito por su nombre: «Juan 3:16». */
   readonly pasajes: readonly ResultadoALaVista[];
+  /** Los que empiezan como lo escrito, cuando falta el capítulo: «salm». */
+  readonly libros?: readonly ResultadoALaVista[];
   /** `null` mientras no se haya pedido buscar en el texto. */
   readonly versiculos: readonly ResultadoALaVista[] | null;
   readonly alVerMas: (() => void) | null;
@@ -100,7 +102,19 @@ export function PantallaBusqueda({
 }: PropsPantallaBusqueda) {
   const { t } = useTranslation();
   const tema = useTema();
-  const pasajes = biblia?.pasajes ?? [];
+  const { pasajes = [], libros = [] } = biblia ?? {};
+  const irA = pasajes.length > 0 ? pasajes : libros;
+  const enLaBiblia = filtro === 'notas';
+  // Quien ha escrito un pasaje ya lo tiene: que no haya nada suyo no le dice nada.
+  const elNada =
+    irA.length > 0 && !hayFuera ? null : (
+      <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
+        {t(hayFuera ? 'busqueda.nadaAqui' : 'busqueda.nada')}
+      </Texto>
+    );
+  const noHay = !cargando && sinCargar === null && total === 0;
+  // Buscando en la Biblia, lo primero es ella, y no que falten notas.
+  const nadaDebajo = enLaBiblia && biblia !== null;
 
   return (
     <PantallaBase
@@ -156,26 +170,39 @@ export function PantallaBusqueda({
     >
       <Desplazable key={filtro ?? 'todo'} separacion="lg">
         {!seBusca ? (
-          <EstadoVacio icono="buscar" mensaje={t('busqueda.queSeBusca')}>
+          <EstadoVacio
+            icono="buscar"
+            mensaje={t(enLaBiblia ? 'busqueda.queSeBuscaEnLaBiblia' : 'busqueda.queSeBusca')}
+          >
             <Texto nivel="nota" tono="tenue" style={{ textAlign: 'center', maxWidth: 300 }}>
               {t('busqueda.privacidad')}
             </Texto>
           </EstadoVacio>
         ) : (
           <>
-            {pasajes.length === 0 ? null : (
-              <Seccion titulo={t('busqueda.pasajes')}>
-                <Filas resultados={pasajes} />
+            {irA.length === 0 ? null : (
+              <Seccion titulo={t(irA === pasajes ? 'busqueda.pasajes' : 'busqueda.libros')}>
+                <GrupoFilas>
+                  {irA.map(({ id, titulo, alAbrir }) => (
+                    <Fila
+                      key={id}
+                      icono="lectura"
+                      tinte="azul"
+                      titulo={titulo}
+                      alPulsar={alAbrir}
+                    />
+                  ))}
+                </GrupoFilas>
               </Seccion>
             )}
 
             <AvisoDeCarga carga={sinCargar} />
             {cargando ? (
               <Cargando mensaje={t('busqueda.preparando')} />
-            ) : sinCargar !== null ? null : total === 0 ? (
-              <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
-                {t(hayFuera ? 'busqueda.nadaAqui' : 'busqueda.nada')}
-              </Texto>
+            ) : sinCargar !== null ? null : noHay ? (
+              nadaDebajo ? null : (
+                elNada
+              )
             ) : (
               <Seccion titulo={t('busqueda.encontrado', { count: total })}>
                 {grupos.map(({ grupo, resultados, alVerMas }) => (
@@ -195,6 +222,7 @@ export function PantallaBusqueda({
             )}
 
             {biblia === null ? null : <EnLaBiblia biblia={biblia} escrito={escrito.trim()} />}
+            {noHay && nadaDebajo ? elNada : null}
 
             {ilegibles > 0 ? <Aviso texto={t('busqueda.ilegibles', { count: ilegibles })} /> : null}
           </>

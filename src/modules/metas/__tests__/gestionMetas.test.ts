@@ -20,6 +20,8 @@ import {
   type RepositorioMetas,
 } from '../repositories/repositorioMetas';
 import {
+  anotar,
+  anotarRecuerdo,
   apuntar,
   cumplir,
   guardarMeta,
@@ -131,6 +133,17 @@ describe('apuntar', () => {
     expect((await la(enTotal)).marcas).toHaveLength(2);
   });
 
+  it('el que se apunta aparte de una cita se guarda diciéndolo', async () => {
+    const id = await poner({ clase: 'personas', titulo: '' });
+    await apuntar(metas, { id, dia: AYER });
+    await apuntar(metas, { id, dia: HOY, ademas: true });
+    const { marcas } = await la(id);
+    expect(marcas.map(({ dia, ademas }) => [dia, ademas])).toEqual([
+      [AYER, undefined],
+      [HOY, true],
+    ]);
+  });
+
   it('la última que faltaba la cumple, y quitarla la deja como estaba', async () => {
     const id = await poner({ ventana: 'total', cuanto: 2 });
     await apuntar(metas, { id, dia: AYER });
@@ -143,6 +156,20 @@ describe('apuntar', () => {
     const antes = await aparato.almacen.obtener(TIPO_META, id);
     await quitarMarca(metas, { id, marcaId: marcas[1]!.id });
     expect(await aparato.almacen.obtener(TIPO_META, id)).toEqual(antes);
+  });
+
+  it('si dos teléfonos apuntaron el mismo día, al quitarlo se va entero', async () => {
+    const dosVeces = { marcas: marcasDe(HOY, AYER, HOY) };
+    const { id: porDias } = await metas.guardar({ contenido: contenidoDeMeta(dosVeces) });
+    await quitarMarca(metas, { id: porDias, marcaId: `${HOY}-0` });
+    expect((await la(porDias)).marcas.map(({ dia }) => dia)).toEqual([AYER]);
+
+    // Hasta un total, cada una es una vez.
+    const { id: enTotal } = await metas.guardar({
+      contenido: contenidoDeMeta({ ...dosVeces, ventana: 'total', cuanto: 9 }),
+    });
+    await quitarMarca(metas, { id: enTotal, marcaId: `${HOY}-0` });
+    expect((await la(enTotal)).marcas).toHaveLength(2);
   });
 
   it('quitar una marca no abre la que se dio por cumplida a mano', async () => {
@@ -179,6 +206,20 @@ describe('dejarla, cumplirla y volver a ella', () => {
     expect(await la(id)).toMatchObject({ pausada: null, marcas: [{ dia: AYER }] });
   });
 
+  it('el recuerdo que se guardó de ella se queda anotado, hasta que se retoma', async () => {
+    const id = await poner();
+    await cumplir(metas, { id, dia: HOY });
+    await anotarRecuerdo(metas, { id, recuerdo: 'recuerdo-1' });
+    expect(await la(id)).toMatchObject({ cumplida: HOY, recuerdo: 'recuerdo-1' });
+    // Cambiarle el nombre no lo suelta.
+    await guardarMeta(metas, { ...(await la(id)), titulo: 'Andar' }, HOY);
+    expect((await la(id)).recuerdo).toBe('recuerdo-1');
+
+    // Cuando se vuelva a cumplir será otra vez, y se podrá guardar otro.
+    await retomar(metas, id);
+    expect(await la(id)).toMatchObject({ cumplida: null, recuerdo: null });
+  });
+
   it('cumplida se queda con su primer día', async () => {
     const id = await poner();
     await pausar(metas, id, AYER);
@@ -187,6 +228,22 @@ describe('dejarla, cumplirla y volver a ella', () => {
     expect(await la(id)).toMatchObject({ cumplida: AYER, pausada: null });
     await retomar(metas, id);
     expect((await la(id)).cumplida).toBeNull();
+  });
+
+  it('lo que se anotó solo se quita solo; lo que decidió la persona, no', async () => {
+    const id = await poner();
+    await anotar(metas, { id, dia: AYER });
+    await anotar(metas, { id, dia: HOY });
+    expect(await la(id)).toMatchObject({ cumplida: AYER, cumplidaAMano: false });
+    await anotar(metas, { id, dia: null });
+    expect((await la(id)).cumplida).toBeNull();
+
+    await cumplir(metas, { id, dia: HOY });
+    await anotar(metas, { id, dia: null });
+    expect(await la(id)).toMatchObject({ cumplida: HOY, cumplidaAMano: true });
+    // Al volver a ponerla en marcha se empieza de limpio.
+    await retomar(metas, id);
+    expect(await la(id)).toMatchObject({ cumplida: null, cumplidaAMano: false });
   });
 
   it('va a la papelera, y desde ahí nada la trae de vuelta sin querer', async () => {

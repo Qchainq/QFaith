@@ -110,10 +110,12 @@ export function OracionContenedor({
   const anotar = useAnotarAvance();
   const { avisos, trasGuardar, olvidarFallo } = useAvisosDelFormulario();
 
-  usePorSeguir(porSeguir, (_clave, pedido) => {
-    // La pestaña sigue montada, y puede haber otra petición abierta. Si solo se
-    // estaba leyendo, se cambia por la que se pide; si tiene algo escrito, no.
-    if (vista === undefined || !sinGuardar) setAbiertas(vistasDe(pedido));
+  // La pestaña sigue montada, y puede haber otra petición abierta. Si solo se estaba
+  // leyendo, se cambia por la que se pide.
+  const abierto = vista !== undefined && vista.nombre !== 'ver' && vista.nombre !== 'orar';
+  usePorSeguir(porSeguir, (_clave, pedido) => setAbiertas(vistasDe(pedido)), {
+    abierto,
+    sinGuardar,
   });
   useRegresar(porSeguir, vista === undefined, alRegresar);
 

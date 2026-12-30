@@ -276,7 +276,7 @@ describe('un pasaje', () => {
   });
 
   it('si se sigue por otro capítulo, ya no se vuelve a buscar', async () => {
-    await pulsar('Juan 3');
+    await pulsar('Juan 3', 'header');
     await pulsar(biblia.capitulos.uno.replace('{{numero}}', '2'));
     await pulsar(comun.volver);
     await pulsar(comun.volver);
@@ -437,13 +437,30 @@ describe('desde la Biblia', () => {
 
     await pulsar(comun.volver);
     await deVuelta('juan 3:16');
-    // Y de buscar, a la Biblia, donde queda al cerrar un capítulo: en los de ese libro.
+    // Y de buscar, a la Biblia, que sigue como se dejó: en la portada.
     await pulsar(comun.volver);
-    const otro = biblia.capitulos.uno.replace('{{numero}}', '2');
-    expect(await screen.findByRole('button', { name: otro })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: biblia.buscar })).toBeTruthy();
     await esperarQueSeVaya(() => screen.queryByLabelText(busqueda.campo));
     await irA('inicio');
     await enInicio();
+  });
+
+  it('un libro lleva a sus capítulos, se lee uno y se deshace el camino', async () => {
+    await irA('biblia');
+    await pulsar(biblia.buscar);
+    await escribir(busqueda.campo, 'juan');
+    await pulsar('Juan');
+    await pulsar(biblia.capitulos.uno.replace('{{numero}}', '3'));
+    await screen.findByText(/Versículo de prueba/);
+
+    // De leer, a los capítulos; de ellos, a buscar; y de buscar, a la portada.
+    await pulsar(comun.volver);
+    await screen.findByText(biblia.capitulos.elige);
+    await pulsar(comun.volver);
+    await deVuelta('juan');
+    await pulsar(comun.volver);
+    expect(await screen.findByRole('button', { name: biblia.buscar })).toBeTruthy();
+    await esperarQueSeVaya(() => screen.queryByLabelText(busqueda.campo));
   });
 
   it('también con el botón del teléfono', async () => {
@@ -453,6 +470,38 @@ describe('desde la Biblia', () => {
     await act(async () => void atras.pulsar());
     expect(await screen.findByRole('button', { name: biblia.buscar })).toBeTruthy();
     await esperarQueSeVaya(() => screen.queryByLabelText(busqueda.campo));
+  });
+
+  it('se encuentra como se dejó al ir a otra pestaña, y tocarla otra vez lleva a la portada', async () => {
+    await irA('biblia');
+    await pulsar(biblia.nuevoTestamento);
+    await pulsar('Juan');
+    const capitulo = biblia.capitulos.uno.replace('{{numero}}', '3');
+    await screen.findByRole('button', { name: capitulo });
+    await irA('inicio');
+    await enInicio();
+    await irA('biblia');
+    expect(await screen.findByRole('button', { name: capitulo })).toBeTruthy();
+    await irA('biblia');
+    expect(await screen.findByRole('button', { name: biblia.buscar })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: capitulo })).toBeNull();
+  });
+
+  it('con el botón del teléfono se vuelve de uno en uno hasta la portada', async () => {
+    await irA('biblia');
+    await pulsar(biblia.nuevoTestamento);
+    await pulsar('Juan');
+    await pulsar(biblia.capitulos.uno.replace('{{numero}}', '3'));
+    await screen.findByText(/Versículo de prueba/);
+    const atrasEsta = () => act(async () => void atras.pulsar());
+    await atrasEsta();
+    expect(await screen.findByRole('header', { name: 'Juan' })).toBeTruthy();
+    await atrasEsta();
+    expect(await screen.findByRole('header', { name: biblia.elegirLibro })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Juan' })).toBeTruthy();
+    await atrasEsta();
+    expect(await screen.findByRole('button', { name: biblia.buscar })).toBeTruthy();
+    expect(atras.salirDeLaAplicacion).not.toHaveBeenCalled();
   });
 
   it('buscando luego desde Inicio, se vuelve a Inicio', async () => {

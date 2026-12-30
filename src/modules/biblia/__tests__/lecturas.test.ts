@@ -5,7 +5,13 @@ import { crearClaveContenido } from '@shared/services/crypto/servicioCriptografi
 import type { ClaveContenido } from '@shared/services/crypto/tipos';
 
 import { lasDemas, type Lugar, type Traduccion } from '../models/biblia';
-import { conLectura, lecturasPorDia, MAXIMO_DE_LECTURAS, type Lectura } from '../models/lecturas';
+import {
+  conLectura,
+  lecturasPorDia,
+  MAXIMO_DE_LECTURAS,
+  ultimasSinRepetir,
+  type Lectura,
+} from '../models/lecturas';
 import { crearRepositorioLecturas, TIPO_LECTURAS } from '../repositories/repositorioLecturas';
 
 const en = (libro: string, capitulo: number, traduccionId = 't1'): Lugar => ({
@@ -45,6 +51,21 @@ describe('lo último que se ha leído', () => {
     const lecturas = [leida(en('RUT', 1), EL_28)];
     expect(conLectura(lecturas, en('RUT', 1, 't2'), EL_28)).toHaveLength(2);
     expect(conLectura(lecturas, en('RUT', 2), EL_28)).toHaveLength(2);
+  });
+
+  it('en la portada cada capítulo sale una vez, por la última, y sin el que ya se propone', () => {
+    const lecturas = [
+      leida(en('RUT', 2), EL_28),
+      leida(en('JHN', 3, 't2'), EL_28),
+      leida(en('JHN', 3), EL_27_DE_NOCHE),
+      leida(en('RUT', 2), EL_27_TEMPRANO),
+      leida(en('RUT', 1), EL_27_TEMPRANO),
+    ];
+    expect(cuales(ultimasSinRepetir(lecturas, { libro: 'RUT', capitulo: 2 }))).toEqual([
+      't2 JHN 3',
+      't1 RUT 1',
+    ]);
+    expect(cuales(ultimasSinRepetir(lecturas, null))).toEqual(['t1 RUT 2', 't2 JHN 3', 't1 RUT 1']);
   });
 
   it('no guarda más de la cuenta: se va lo más antiguo', () => {

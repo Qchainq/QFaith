@@ -9,7 +9,7 @@ import type { Tema } from '@modules/biblioteca-vida/models/biblioteca';
 import { diaDe } from '@shared/i18n/fechas';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { fragmento } from '@shared/services/contenido/palabras';
-import { referenciaLegible } from '@shared/services/contenido/referencia';
+import { nombreDeLibro, referenciaLegible } from '@shared/services/contenido/referencia';
 
 import { useLoQueSeEncuentra } from '../hooks/useBusqueda';
 import type { Destino, Documento, Filtro, Grupo } from '../models/busqueda';
@@ -21,9 +21,11 @@ const CADA_VEZ = 20;
 
 export interface PropsBusquedaContenedor {
   readonly alAbrir: (destino: Destino) => void;
+  /** Dónde se empieza mirando: quien viene de la Biblia busca en ella. Se cambia arriba. */
+  readonly donde?: Filtro;
 }
 
-export function BusquedaContenedor({ alAbrir }: PropsBusquedaContenedor) {
+export function BusquedaContenedor({ alAbrir, donde = null }: PropsBusquedaContenedor) {
   const { t } = useTranslation();
   const fechaLegible = useFechaLegible();
   const [escrito, setEscrito] = useState('');
@@ -41,7 +43,7 @@ export function BusquedaContenedor({ alAbrir }: PropsBusquedaContenedor) {
     [documentos, palabras, t],
   );
 
-  const [filtro, setFiltro] = useState<Filtro>(null);
+  const [filtro, setFiltro] = useState<Filtro>(donde);
   const total = grupos.reduce((suma, { documentos: suyos }) => suma + suyos.length, 0);
   const aLaVista = filtro === null ? grupos : grupos.filter(({ grupo }) => grupo === filtro);
   const deLaVista = aLaVista.reduce((suma, { documentos: suyos }) => suma + suyos.length, 0);
@@ -133,6 +135,19 @@ export function BusquedaContenedor({ alAbrir }: PropsBusquedaContenedor) {
                     capitulo,
                     versiculo,
                   }),
+              })),
+              libros: biblia.libros.map((libro) => ({
+                id: libro.codigo,
+                titulo: nombreDeLibro(t, libro.codigo),
+                alAbrir: () => {
+                  const cual = { traduccionId: biblia.traduccion.id, libro: libro.codigo };
+                  alAbrir(
+                    // Elegir entre un solo capítulo no es elegir.
+                    libro.capitulos > 1
+                      ? { a: 'libro', ...cual }
+                      : { a: 'pasaje', ...cual, capitulo: 1, versiculo: null },
+                  );
+                },
               })),
               versiculos:
                 biblia.versiculos

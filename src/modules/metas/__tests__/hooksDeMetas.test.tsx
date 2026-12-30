@@ -19,8 +19,10 @@ import { CITA } from '@modules/agenda/__tests__/enMemoria';
 import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
 import { planPropioDePrueba } from '@modules/planes/__tests__/planesDePrueba';
 import { crearRepositorioSeguimiento } from '@modules/planes/repositories/repositorioSeguimiento';
+import { paso, predicacion } from '@modules/predicaciones/__tests__/predicacionDePrueba';
+import { crearRepositorioPredicaciones } from '@modules/predicaciones/repositories/repositorioPredicaciones';
 import { useHechosRecientes, useTuSemana } from '@modules/progreso/hooks/useHechosRecientes';
-import { fraseDeLaSemana } from '@modules/progreso/use-cases/frasesDeLaSemana';
+import { fraseDelIndicador } from '@modules/progreso/use-cases/frasesDeLaSemana';
 import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { claveDeDominio } from '@shared/services/keys/servicioClaves';
 import { fingirHoy } from '@shared/testing/fingirHoy';
@@ -73,7 +75,9 @@ function Prueba() {
     metas[grupo].map((una) => frasesDeMeta(t, i18n.language, una).paraOir).join(' / ');
   return (
     <>
-      <Text testID="semana">{fraseDeLaSemana(t, i18n.language, semana)}</Text>
+      <Text testID="semana">
+        {semana.indicadores.map((uno) => fraseDelIndicador(t, uno)).join(', ')}
+      </Text>
       <Text testID="enMarcha">{decir('enMarcha')}</Text>
       <Text testID="enPausa">{decir('enPausa')}</Text>
       <Text testID="cumplidas">{decir('cumplidas')}</Text>
@@ -171,9 +175,7 @@ it('una de cada cosa, contadas con lo que hay en cada módulo', async () => {
   montar();
   await esperarA('enMarcha', /Rut y Judas/);
 
-  expect(dice('semana')).toBe(
-    'Tu semana: 2 hábitos, 1 día de lectura y 1 encuentro. 2 días con algo tuyo',
-  );
+  expect(dice('semana')).toBe('2 hábitos marcados, 1 día de lectura, 1 encuentro');
   // Aquí se pusieron todas en el mismo instante: el orden lo prueba `avance.test.ts`.
   expect(new Set(dice('enMarcha').split(' / '))).toEqual(
     new Set([
@@ -206,7 +208,7 @@ it('marcar un hábito con la pantalla delante mueve su meta; desde otra, al volv
   });
   await poner({ clase: 'habito', cuanto: 5, de: { tipo: 'habits', id: habitoId } });
   montar();
-  await esperarA('enMarcha', /Cinco días por semana/);
+  await esperarA('enMarcha', /5 días por semana\. Cuando quieras empezar/);
 
   await act(async () => void (await habitos.marcarCumplido({ habitoId, fecha: HOY })));
   await esperarA('enMarcha', /1 de 5 días/);
@@ -230,7 +232,7 @@ it('todo lo que se le puede hacer a una, y se ve sin recargar', async () => {
     ventana: 'total',
   });
   await act(() => acciones.guardar.mutateAsync({ ...formulario, marca: null }));
-  await esperarA('enMarcha', 'Visitar, 2 veces. Dos veces, cuando quieras empezar');
+  await esperarA('enMarcha', 'Visitar, 2 veces. Cuando quieras empezar');
   const id = (await metas().leer()).todos[0]!.id;
 
   await act(() => acciones.apuntar.mutateAsync({ id }));
@@ -270,6 +272,41 @@ it('al terminar el plan se anota sola, y sigue cumplida aunque el plan se borre'
 
   await aparato.motor.registrarEliminacionLocal('user_reading_plans', inscripcionId);
   expect((await metas().obtener(id))?.cumplida).toBe(HOY);
+});
+
+it('el último paso de una predicación la cumple, y si se quita su marca vuelve a estar en marcha', async () => {
+  const predicaciones = crearRepositorioPredicaciones({
+    ...aparato,
+    clave: conClave('agenda'),
+  });
+  const con = (...hechos: readonly boolean[]) =>
+    predicacion({ pasos: hechos.map((hecho, i) => paso(`p${i}`, `Paso ${i}`, hecho)) });
+  const { id: predicacionId } = await predicaciones.guardar({ contenido: con(true, false) });
+  const marcar = (hecho: boolean) =>
+    act(
+      async () =>
+        void (await predicaciones.guardar({ id: predicacionId, contenido: con(true, hecho) })),
+    );
+  const { id } = await poner({
+    clase: 'predicacion',
+    ventana: 'total',
+    titulo: 'El buen pastor',
+    de: { tipo: 'teachings', id: predicacionId },
+  });
+  const { unmount } = montar();
+  await esperarA('enMarcha', /1 de 2 pasos/);
+  unmount();
+
+  await marcar(true);
+  const otraVez = montar();
+  await esperarA('cumplidas', 'Preparar «El buen pastor»');
+  await waitFor(async () => expect((await metas().obtener(id))?.cumplida).toBe(HOY));
+  otraVez.unmount();
+
+  await marcar(false);
+  montar();
+  await esperarA('enMarcha', /1 de 2 pasos/);
+  await waitFor(async () => expect((await metas().obtener(id))?.cumplida).toBeNull());
 });
 
 it('una que no se puede abrir se cuenta aparte, y las demás se ven', async () => {

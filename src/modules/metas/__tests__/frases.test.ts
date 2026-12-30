@@ -13,7 +13,7 @@ import {
   type Meta,
 } from '../models/meta';
 import { contarMeta, type LoQueHayHecho } from '../use-cases/avance';
-import { fraseEntera, frasesDeMeta, nombreDeMeta } from '../use-cases/frases';
+import { fraseEnBreve, fraseEntera, frasesDeMeta, nombreDeMeta } from '../use-cases/frases';
 import { HOY, loQueHay, marcasDe, metaDePrueba } from './metaDePrueba';
 
 const traductor = i18next.createInstance();
@@ -85,11 +85,16 @@ describe('cuánto lleva', () => {
       .avance;
   const DIAS = [HOY, '2026-08-14', '2026-08-13', '2026-08-12', '2026-08-11'];
 
-  it('sin empezar, invita: nunca un «0 de 4»', () => {
-    expect(con(0)).toBe('Cuatro días por semana, cuando quieras empezar');
-    expect(con(0, { cuanto: 1 })).toBe('Un día por semana, cuando quieras empezar');
-    expect(con(0, { ventana: 'mes', cuanto: 12 })).toBe('12 días al mes, cuando quieras empezar');
-    expect(con(0, {}, 'en')).toBe('Four days a week, whenever you want to start');
+  it('sin empezar, invita: nunca un «0 de 4», ni repite cuánto quiere', () => {
+    expect(con(0)).toBe('Cuando quieras empezar');
+    expect(con(0, { ventana: 'mes', cuanto: 12 })).toBe('Cuando quieras empezar');
+    expect(con(0, {}, 'en')).toBe('Whenever you want to start');
+  });
+
+  it('la que ya tuvo algo se sigue, y no se empieza', () => {
+    const hace = { marcas: marcasDe('2026-08-03') };
+    expect(con(0, hace)).toBe('Cuando quieras seguir');
+    expect(con(0, hace, 'en')).toBe('Whenever you want to pick it up again');
   });
 
   it('a medias, ya está y de más', () => {
@@ -146,7 +151,7 @@ it('ninguna combinación se queda sin su texto, en ninguno de los dos idiomas', 
             idioma,
           );
           for (const frase of Object.values(dichas)) expect(frase ?? '').not.toMatch(sinTexto);
-          expect(dichas.avance).not.toMatch(/^0/);
+          expect(dichas.avance ?? '').not.toMatch(/^0/);
         }
       }
     }
@@ -185,9 +190,63 @@ it('para el lector de pantalla, todo seguido y una sola vez', () => {
   });
   expect(aviso).toBe(es.metas.sinOrigen.habito);
   expect(paraOir).toBe(
-    'Orar, 2 días por semana. Dos días por semana, cuando quieras empezar. En los últimos 7 días. Ese hábito ya no está entre los tuyos, o no se puede abrir en este teléfono',
+    'Orar, 2 días por semana. Ese hábito ya no está entre los tuyos, o no se puede abrir en este teléfono',
   );
   expect(frases({ ventana: 'total', marcas: marcasDe(HOY) }).paraOir).toBe(
     'Caminar, 3 veces. 1 de 3 veces',
   );
+});
+
+describe('en breve, debajo del anillo', () => {
+  it.each<[string, Partial<Meta>, string, string]>([
+    ['lo que lleva', { marcas: marcasDe(HOY) }, '1 de 3', '1 of 3'],
+    ['al llegar', { cuanto: 1, marcas: marcasDe(HOY) }, 'Ya está', 'You’re there'],
+    ['cumplida', { cumplida: HOY }, 'Ya está', 'You’re there'],
+    // Sin empezar no hay ningún cero: se dice cuánto se quiere.
+    ['sin empezar, en días', {}, '3 por semana', '3 a week'],
+    ['sin empezar, al mes', { ventana: 'mes', cuanto: 8 }, '8 al mes', '8 a month'],
+    ['sin empezar, en total', { ventana: 'total', cuanto: 12 }, '12 veces', '12 times'],
+  ])('%s', (_caso, cambio, enEspanol, enIngles) => {
+    const contada = contarMeta(metaDePrueba(cambio), loQueHay());
+    expect(fraseEnBreve(t('es'), contada)).toBe(enEspanol);
+    expect(fraseEnBreve(t('en'), contada)).toBe(enIngles);
+  });
+
+  it('una predicación sin pasos está por preparar, y no a cero de cero', () => {
+    const contada = contarMeta(
+      metaDePrueba({
+        clase: 'predicacion',
+        ventana: 'total',
+        de: { tipo: 'teachings', id: 'p1' },
+      }),
+      loQueHay(),
+    );
+    expect(fraseEnBreve(t('es'), { ...contada, avance: { ...contada.avance, cuanto: 0 } })).toBe(
+      'Por preparar',
+    );
+  });
+});
+
+describe('cuánto lleva, si no se cuenta como las demás', () => {
+  it('en un plan sí se dice cuántas son: su frase no lo lleva', () => {
+    const planes = [{ id: 'p1', nombre: 'Los salmos', leidas: 0, lecturas: 7, terminadoEn: null }];
+    expect(
+      frases({ clase: 'plan', de: { tipo: 'user_reading_plans', id: 'p1' } }, { planes }).avance,
+    ).toBe('Siete lecturas, cuando quieras empezar');
+  });
+
+  it('la que se dio por cumplida sin contar nada está hecha, y no por empezar', () => {
+    expect(frases({ cumplida: HOY }).avance).toBe('Ya está');
+    expect(frases({ cumplida: HOY }).paraOir).not.toMatch(/empezar/);
+  });
+
+  it('la que se quedó sin su hábito no invita a empezar: se dice qué ha pasado', () => {
+    const suyo = { clase: 'habito', de: { tipo: 'habits', id: 'h-borrado' } } as const;
+    expect(frases(suyo).avance).toBeNull();
+    expect(frases(suyo).paraOir).toMatch(/Ese hábito ya no está/);
+    expect(frases(suyo).paraOir).not.toMatch(/empezar/);
+    // Cumplida ya lo estaba, con hábito o sin él.
+    expect(frases({ ...suyo, cumplida: HOY }).avance).toBe('Ya está');
+    expect(frases({ ...suyo, cumplida: HOY }).aviso).toBeNull();
+  });
 });

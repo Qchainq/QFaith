@@ -7,6 +7,8 @@ import {
   crearRepositorioMarcasBiblicas,
   TIPO_MARCADOR,
 } from '@modules/biblia/repositories/repositorioMarcasBiblicas';
+import { CITA } from '@modules/agenda/__tests__/enMemoria';
+import { crearRepositorioAgenda } from '@modules/agenda/repositories/repositorioAgenda';
 import { pasajeDelDia } from '@modules/biblia/models/versiculoDelDia';
 import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
 import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
@@ -31,10 +33,11 @@ import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidor
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { ACCIONES_DEL_PERFIL } from '@shared/testing/accionesDelPerfil';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
+import { fingirHoy } from '@shared/testing/fingirHoy';
 import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar, usarIdioma } from '@shared/testing/renderizar';
 
-const { biblia, errores, progreso } = es;
+const { errores, progreso } = es;
 const HOY = '2026-12-28';
 const AHORA = new Date(`${HOY}T15:00:00.000Z`);
 
@@ -116,6 +119,9 @@ const montarInicio = () =>
       alVerAgenda={() => undefined}
       alSeguir={() => undefined}
       alLeer={alLeer}
+      alIrA={() => undefined}
+      alAbrirProgreso={() => undefined}
+      alAbrirMetas={() => undefined}
     />,
   );
 
@@ -138,6 +144,7 @@ async function unHabitoHecho(...fechas: readonly string[]): Promise<string> {
 }
 
 describe('el versículo del día', () => {
+  const EL_DEL_DIA = { name: /^Versículo del día\. / };
   /** Todos los versículos del capítulo que se pida, cada uno con su número. */
   const conTexto = (): void => {
     mockCapitulo.mockImplementation((ruta: string) => {
@@ -155,7 +162,7 @@ describe('el versículo del día', () => {
   it('se enseña en el idioma de la persona, con su cita y el nombre de la traducción', async () => {
     conTexto();
     montarInicio();
-    expect(await screen.findByText(biblia.delDia.titulo)).toBeTruthy();
+    expect(await screen.findByRole('button', EL_DEL_DIA)).toBeTruthy();
     expect(screen.getByText(/· Traducción es$/)).toBeTruthy();
     // El aviso de quien la publica ocupa media pantalla: está al pie de su capítulo.
     expect(screen.queryByText(/Editorial de prueba/)).toBeNull();
@@ -192,7 +199,7 @@ describe('el versículo del día', () => {
     await waitFor(() => expect(mockLibros).toHaveBeenCalledTimes(5));
     await screen.findByText(es.pulso.pregunta);
     await act(async () => new Promise((ya) => setTimeout(ya, 20)));
-    expect(screen.queryByText(biblia.delDia.titulo)).toBeNull();
+    expect(screen.queryByRole('button', EL_DEL_DIA)).toBeNull();
     expect(mockCapitulo).not.toHaveBeenCalled();
   });
 
@@ -250,13 +257,44 @@ describe('el versículo del día', () => {
     await screen.findByText(es.pulso.pregunta);
     await waitFor(() => expect(mockTraducciones).toHaveBeenCalled());
     await act(async () => undefined);
-    expect(screen.queryByText(biblia.delDia.titulo)).toBeNull();
+    expect(screen.queryByRole('button', EL_DEL_DIA)).toBeNull();
     expect(screen.queryByText(errores.cargar)).toBeNull();
   });
 });
 
 describe('el progreso, en el Perfil', () => {
   const alAbrirModulo = jest.fn();
+  const comun = { claveHash: () => clavesDerivadas().claveHash };
+  const EN_LA_AGENDA = { ...CITA, saltadas: [], hechas: [] };
+  /** Un encuentro el 24, una tarea hecha hoy y un capítulo de hoy: ni hábitos, ni diario, ni nada más. */
+  async function soloAgendaYBiblia(): Promise<void> {
+    const agenda = crearRepositorioAgenda({
+      ...sincronizacion,
+      ...comun,
+      claveAgenda: () => claveDeDominio('agenda'),
+    });
+    await agenda.guardar({
+      contenido: {
+        ...EN_LA_AGENDA,
+        titulo: 'Café',
+        fecha: '2026-12-24',
+        hora: '10:00',
+        personas: ['Rosa'],
+      },
+      completadaEn: null,
+    });
+    await agenda.guardar({
+      contenido: { ...EN_LA_AGENDA, clase: 'tarea', titulo: 'Llevar pan', fecha: null, hora: null },
+      completadaEn: AHORA.toISOString(),
+    });
+    fingirHoy(AHORA.toISOString());
+    await crearRepositorioMarcasBiblicas({
+      ...sincronizacion,
+      ...comun,
+      claveNotas: () => claveDeDominio('notaBiblica'),
+    }).marcar({ traduccionId: 'es', libro: 'JHN', capitulo: 3 });
+    jest.useRealTimers();
+  }
   const abrir = async (): Promise<void> => {
     montar(
       <PerfilContenedor {...ACCIONES_DEL_PERFIL} ahora={AHORA} alAbrirModulo={alAbrirModulo} />,
@@ -272,11 +310,11 @@ describe('el progreso, en el Perfil', () => {
   it('se ve lo de estos días, lo del mes y lo de siempre', async () => {
     await unHabitoHecho(HOY, '2026-12-10', '2026-01-02');
     await abrir();
-    expect(await screen.findByText('1 hábito cumplido')).toBeTruthy();
+    expect(await screen.findByText('1 hábito marcado')).toBeTruthy();
     await elegir(progreso.periodos.mes);
-    expect(await screen.findByText('2 hábitos cumplidos')).toBeTruthy();
+    expect(await screen.findByText('2 hábitos marcados')).toBeTruthy();
     await elegir(progreso.periodos.todo);
-    expect(await screen.findByText('3 hábitos cumplidos')).toBeTruthy();
+    expect(await screen.findByText('3 hábitos marcados')).toBeTruthy();
     // Los estados del corazón no son un progreso.
     expect(screen.queryByText(es.pulso.titulo)).toBeNull();
 
@@ -293,10 +331,37 @@ describe('el progreso, en el Perfil', () => {
     expect(await screen.findByLabelText('2 días con algo tuyo')).toBeTruthy();
   });
 
+  it('cuenta los mismos días que Inicio, también con solo la agenda y la Biblia', async () => {
+    await soloAgendaYBiblia();
+    montarInicio();
+    expect(
+      await screen.findByRole('button', { name: 'Tu semana: 2 días con algo tuyo, jueves y hoy' }),
+    ).toBeTruthy();
+    await act(async () => cleanup());
+
+    await abrir();
+    expect(await screen.findByLabelText('2 días con algo tuyo: jueves y hoy')).toBeTruthy();
+    for (const periodo of [
+      progreso.periodos.semana,
+      progreso.periodos.mes,
+      progreso.periodos.todo,
+    ]) {
+      await elegir(periodo);
+      expect(await screen.findByText('1 capítulo de la Biblia')).toBeTruthy();
+      expect(screen.getByText('1 encuentro con alguien')).toBeTruthy();
+      expect(screen.getByText('1 tarea hecha')).toBeTruthy();
+      expect(screen.queryByText(progreso.vacioEnEstosDias)).toBeNull();
+    }
+    const deLaBiblia = screen.getByRole('button', { name: '1 capítulo de la Biblia' });
+    expect(deLaBiblia.props.accessibilityHint).toBe('Juan 3');
+    fireEvent.press(deLaBiblia);
+    expect(alAbrirModulo).toHaveBeenLastCalledWith('capitulos');
+  });
+
   it('cada cosa dice cuál fue la última, y lleva a lo suyo', async () => {
     await unHabitoHecho(HOY, '2026-12-27');
     await abrir();
-    const fila = await screen.findByRole('button', { name: '2 hábitos cumplidos' });
+    const fila = await screen.findByRole('button', { name: '2 hábitos marcados' });
     expect(fila.props.accessibilityHint).toBe('Lo último: Leer un salmo');
     fireEvent.press(fila);
     expect(alAbrirModulo).toHaveBeenCalledWith('habitos');
@@ -310,7 +375,7 @@ describe('el progreso, en el Perfil', () => {
     cleanup();
     await unHabitoHecho(HOY);
     montar(<PerfilContenedor {...ACCIONES_DEL_PERFIL} ahora={AHORA} />);
-    await waitFor(async () => expect(await pista()).toBe('En 7 días: 1 hábito'));
+    await waitFor(async () => expect(await pista()).toBe('En 7 días: 1 hábito marcado'));
   });
 
   it('al volver a entrar se cuenta otra vez, aunque acabe de contarse', async () => {
@@ -327,11 +392,11 @@ describe('el progreso, en el Perfil', () => {
       fireEvent.press(await screen.findByRole('button', { name }));
 
     await pulsar(progreso.titulo);
-    expect(await screen.findByText('1 hábito cumplido')).toBeTruthy();
+    expect(await screen.findByText('1 hábito marcado')).toBeTruthy();
     await pulsar('Volver');
     await habitos().marcarCumplido({ habitoId: id, fecha: '2026-12-27' });
     await pulsar(progreso.titulo);
-    expect(await screen.findByText('2 hábitos cumplidos')).toBeTruthy();
+    expect(await screen.findByText('2 hábitos marcados')).toBeTruthy();
     cleanup();
     cliente.clear();
   });
@@ -354,7 +419,7 @@ describe('el progreso, en el Perfil', () => {
     const reintentar = await screen.findByRole('button', { name: 'Reintentar' });
     listar.mockRestore();
     await act(async () => void fireEvent.press(reintentar));
-    expect(await screen.findByText('1 hábito cumplido')).toBeTruthy();
+    expect(await screen.findByText('1 hábito marcado')).toBeTruthy();
     await esperarQueSeVaya(() => screen.queryByRole('button', { name: 'Reintentar' }));
   });
 });

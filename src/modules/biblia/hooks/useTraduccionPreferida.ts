@@ -18,6 +18,7 @@ import {
   useMarcadores,
   useRepositorioGuardada,
   useTraducciones,
+  useTraduccionesVistas,
 } from './useBiblia';
 import { useGuardadas } from './useBibliaGuardada';
 import { useLecturas } from './useLecturas';
@@ -77,8 +78,12 @@ export function useEnQueSeLee(): EnQueSeLee {
   const [elegida, alElegir] = useTraduccionElegida();
 
   const enElTelefono = guardadas.data ?? NINGUNA;
-  // Mientras no conteste nadie, la elegida se da por publicada: sus libros dirán.
-  const traducciones = juntarTraducciones(deFuera.data ?? (elegida ? [elegida] : []), enElTelefono);
+  const vistas = useTraduccionesVistas(deFuera.data === undefined) ?? [];
+  // Mientras no conteste nadie valen las de la última vez, y la elegida se da por publicada:
+  // sus libros dirán.
+  const deMomento =
+    elegida && !vistas.some(({ id }) => id === elegida.id) ? [...vistas, elegida] : vistas;
+  const traducciones = juntarTraducciones(deFuera.data ?? deMomento, enElTelefono);
   const estaAqui = enElTelefono.some(
     (una) => una.traduccion.id === elegida?.id && !una.retirada && estaEntera(una),
   );

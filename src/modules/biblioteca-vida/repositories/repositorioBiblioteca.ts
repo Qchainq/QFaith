@@ -43,39 +43,48 @@ const esOrigen = (valor: unknown): valor is Origen =>
 export const identificadorDeFicha = (origen: Origen, origenId: string): string =>
   generarUuidDesde(`biblioteca/${origen}/${origenId}`);
 
+const vinculoDe = (usuarioId: string, entidadId: string): VinculoRegistro => ({
+  usuarioId,
+  tipoEntidad: TIPO_ELEMENTO,
+  entidadId,
+});
+
+/** Lo que hay guardado. También lo pide la búsqueda, que encuentra por temas. */
+export async function leerFichas({
+  almacen,
+  usuarioId,
+  claveBiblioteca,
+}: Pick<DependenciasRepositorioBiblioteca, 'usuarioId' | 'claveBiblioteca'> & {
+  readonly almacen: Pick<AlmacenLocal, 'listar'>;
+}): Promise<FichasGuardadas> {
+  const correcciones: Correccion[] = [];
+  const deAntes: string[] = [];
+  for (const { id, sobre, metadatos } of await almacen.listar(TIPO_ELEMENTO)) {
+    const { source_type: origen, source_id: origenId } = metadatos;
+    let temas: readonly Tema[] | undefined;
+    try {
+      temas = esquemaContenidoElemento.parse(
+        JSON.parse(
+          descifrar({ sobre, clave: claveBiblioteca(), vinculo: vinculoDe(usuarioId, id) }),
+        ),
+      ).temasAMano;
+    } catch {
+      // La que no se abre, o la que ha escrito una versión más nueva con un tema que aquí
+      // no existe, se deja como está: los temas de eso salen solos.
+      continue;
+    }
+    if (temas === undefined) deAntes.push(id);
+    else if (esOrigen(origen) && typeof origenId === 'string') {
+      correcciones.push({ id, origen, origenId, temas });
+    }
+  }
+  return { correcciones, deAntes };
+}
+
 export function crearRepositorioBiblioteca(dependencias: DependenciasRepositorioBiblioteca) {
   const { motor, almacen, usuarioId } = dependencias;
 
-  const vinculo = (entidadId: string): VinculoRegistro => ({
-    usuarioId,
-    tipoEntidad: TIPO_ELEMENTO,
-    entidadId,
-  });
-
-  async function listar(): Promise<FichasGuardadas> {
-    const correcciones: Correccion[] = [];
-    const deAntes: string[] = [];
-    for (const { id, sobre, metadatos } of await almacen.listar(TIPO_ELEMENTO)) {
-      const { source_type: origen, source_id: origenId } = metadatos;
-      let temas: readonly Tema[] | undefined;
-      try {
-        temas = esquemaContenidoElemento.parse(
-          JSON.parse(
-            descifrar({ sobre, clave: dependencias.claveBiblioteca(), vinculo: vinculo(id) }),
-          ),
-        ).temasAMano;
-      } catch {
-        // La que no se abre, o la que ha escrito una versión más nueva con un tema que aquí
-        // no existe, se deja como está: los temas de eso salen solos.
-        continue;
-      }
-      if (temas === undefined) deAntes.push(id);
-      else if (esOrigen(origen) && typeof origenId === 'string') {
-        correcciones.push({ id, origen, origenId, temas });
-      }
-    }
-    return { correcciones, deAntes };
-  }
+  const listar = (): Promise<FichasGuardadas> => leerFichas(dependencias);
 
   /** Lo que ha elegido la persona, y manda sobre lo que se reconozca en el texto. */
   async function corregir(
@@ -92,7 +101,7 @@ export function crearRepositorioBiblioteca(dependencias: DependenciasRepositorio
         habia: await sobreQueSeCorrige(almacen, TIPO_ELEMENTO, id),
         clave: dependencias.claveBiblioteca(),
         claveHash: dependencias.claveHash(),
-        vinculo: vinculo(id),
+        vinculo: vinculoDe(usuarioId, id),
       }),
       metadatos: {
         source_type: origen,

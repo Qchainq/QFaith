@@ -21,6 +21,7 @@ export interface PropsCampoHora {
   readonly etiqueta: string;
   /** `HH:MM`, o lo que se lleve escrito si todavía no es una hora. */
   readonly valor: string;
+  readonly opcional?: boolean;
   /** Debajo, cómo se escribe. En el segundo de una pareja sobra. */
   readonly conAyuda?: boolean;
   readonly alCambiar: (hora: string) => void;
@@ -51,7 +52,13 @@ function enVeinticuatro(escrito: string, tarde: boolean): string {
   return aHora((minutos % MEDIO_DIA) + (tarde ? MEDIO_DIA : 0));
 }
 
-export function CampoHora({ etiqueta, valor, conAyuda = false, alCambiar }: PropsCampoHora) {
+export function CampoHora({
+  etiqueta,
+  valor,
+  opcional = false,
+  conAyuda = false,
+  alCambiar,
+}: PropsCampoHora) {
   const { t } = useTranslation();
   const { espaciado } = useTema();
   const deDoce = conDocena();
@@ -68,7 +75,12 @@ export function CampoHora({ etiqueta, valor, conAyuda = false, alCambiar }: Prop
     if (nuevo !== valor) alCambiar(nuevo);
   };
 
-  const comun = { etiqueta, keyboardType: 'numbers-and-punctuation', maxLength: 5 } as const;
+  const comun = {
+    etiqueta,
+    opcional,
+    keyboardType: 'numbers-and-punctuation',
+    maxLength: 5,
+  } as const;
   if (!deDoce) {
     return (
       <CampoTexto

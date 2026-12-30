@@ -15,7 +15,7 @@ import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
 import { TIPO_DEL_ORIGINAL, type Origen, type Pieza } from '../models/biblioteca';
-import { TINTE_DE_TEMA } from './TarjetaDeTema';
+import { ASPECTO_DE_TEMA } from './TarjetaDeTema';
 
 /** Lo que se enseña de una pieza, ya abierta y en palabras. */
 export interface Linea {
@@ -46,16 +46,18 @@ export function TarjetaDePieza({ pieza, linea, alAbrir, alCorregir }: PropsTarje
         accessibilityValue={{ text: temas.join(', ') }}
         estiloInterior={{
           minHeight: AREA_TACTIL_MINIMA,
+          // El dedo necesita más sitio que lo escrito: se toma del margen de la tarjeta.
           marginBottom: -espaciado.sm,
           flexDirection: 'row',
           flexWrap: 'wrap',
           alignItems: 'center',
+          alignContent: 'center',
           gap: espaciado.xs + 2,
         }}
       >
         <Icono nombre="etiqueta" color={colores.textoTenue} tamano={15} />
         {pieza.temas.map((tema, i) => (
-          <Insignia key={tema} texto={temas[i] ?? ''} tinte={TINTE_DE_TEMA[tema]} />
+          <Insignia key={tema} texto={temas[i] ?? ''} tinte={ASPECTO_DE_TEMA[tema].tinte} />
         ))}
         {temas.length > 0 ? null : (
           <Texto nivel="pie" tono="secundario">
@@ -67,13 +69,24 @@ export function TarjetaDePieza({ pieza, linea, alAbrir, alCorregir }: PropsTarje
   );
 }
 
+const RENGLONES = 3;
+
 export interface PropsLoQueDice extends Linea {
   readonly origen: Origen;
+  /** Cuánto se lee sin abrirlo. */
+  readonly renglones?: number;
   readonly alAbrir?: (() => void) | undefined;
 }
 
 /** De dónde es, el título y cómo sigue. Entero se lee en su sitio. */
-export function LoQueDice({ origen, titulo, fragmento, donde, alAbrir }: PropsLoQueDice) {
+export function LoQueDice({
+  origen,
+  titulo,
+  fragmento,
+  donde,
+  renglones = RENGLONES,
+  alAbrir,
+}: PropsLoQueDice) {
   const { colores, espaciado } = useTema();
   const { icono, tinte } = ASPECTO_DE_CONTENIDO[TIPO_DEL_ORIGINAL[origen]];
   const dentro = (
@@ -83,7 +96,7 @@ export function LoQueDice({ origen, titulo, fragmento, donde, alAbrir }: PropsLo
         {titulo}
       </Texto>
       {fragmento === '' ? null : (
-        <Texto nivel="nota" tono="secundario" numberOfLines={3}>
+        <Texto nivel="nota" tono="secundario" numberOfLines={renglones}>
           {fragmento}
         </Texto>
       )}

@@ -8,7 +8,7 @@ import type { Evento } from '../models/iglesia';
 import type { AccionDeIglesia } from '../use-cases/gestionIglesia';
 import { TarjetaDeEvento, type PropsTarjetaDeEvento } from './TarjetaDeEvento';
 
-export interface PropsEventosDeIglesia extends Pick<PropsTarjetaDeEvento, 'avisoDe'> {
+export interface PropsEventosDeIglesia extends Pick<PropsTarjetaDeEvento, 'alAbrir' | 'avisoDe'> {
   /** Los de después del próximo, que está arriba. */
   readonly eventos: readonly Evento[];
   /** Hay alguno, aunque aquí debajo no quede ninguno. */
@@ -22,6 +22,7 @@ export function EventosDeIglesia({
   hayMas,
   trabajando,
   alHacer,
+  alAbrir,
   avisoDe,
 }: PropsEventosDeIglesia) {
   const { t } = useTranslation();
@@ -34,6 +35,7 @@ export function EventosDeIglesia({
           conDescripcion
           trabajando={trabajando}
           alHacer={alHacer}
+          alAbrir={alAbrir}
           avisoDe={avisoDe}
         />
       ))}

@@ -2,7 +2,7 @@
 import { diasEntre } from '@modules/agenda/models/repeticion';
 import { moverDia } from '@shared/i18n/calendario';
 
-import type { PasoConDia, Predicacion } from '../models/predicacion';
+import type { PasoConDia } from '../models/predicacion';
 
 /**
  * Los que quedan por hacer, repartidos en orden: el primero, hoy, y el último, la víspera.
@@ -27,10 +27,4 @@ export function repartirPasos(
     ]),
   );
   return pasos.map((paso) => ({ ...paso, dia: dias.get(paso.id) ?? paso.dia }));
-}
-
-/** Un paso en su día. */
-export interface PasoEnSuDia {
-  readonly predicacion: Predicacion;
-  readonly paso: PasoConDia & { readonly dia: string };
 }

@@ -1,6 +1,6 @@
 // Las formas de recorrer lo escrito: por tema, por fecha, por lo que se respondió y por los
 // pasajes. Todas miran las mismas piezas, que ya vienen de lo último a lo primero, y ninguna
-// abre nada, salvo la de hoy.
+// abre nada, salvo las que sacan algo sin que nadie lo busque.
 //
 // Se cuenta cuánto hay de algo para saber si merece la pena entrar. Nunca se compara una
 // época con otra ni se dice qué falta.
@@ -23,9 +23,14 @@ export function temasConTextos(piezas: readonly Pieza[]): readonly TemaConTextos
     .sort((a, b) => b.cuantos - a.cuantos);
 }
 
-/** Sin tema, todo. */
-export const delTema = (piezas: readonly Pieza[], tema: Tema | null): readonly Pieza[] =>
-  tema === null ? piezas : piezas.filter(({ temas }) => temas.includes(tema));
+export const delTema = (piezas: readonly Pieza[], tema: Tema): readonly Pieza[] =>
+  piezas.filter(({ temas }) => temas.includes(tema));
+
+/** De lo primero a lo último. Lo que no tiene fecha sigue al final: no se sabe dónde va. */
+export const desdeElPrincipio = (piezas: readonly Pieza[]): readonly Pieza[] => [
+  ...piezas.filter(({ dia }) => dia !== null).reverse(),
+  ...piezas.filter(({ dia }) => dia === null),
+];
 
 /** Los meses en los que se escribió algo, `AAAA-MM`, del último al primero. */
 export const mesesConTextos = (piezas: readonly Pieza[]): readonly string[] => [
@@ -51,7 +56,8 @@ export function transcurrido(desde: string, hasta: string): Transcurrido {
   const [ano = 0, mes = 0, dia = 0] = desde.split('-').map(Number);
   const [otroAno = 0, otroMes = 0, otroDia = 0] = hasta.split('-').map(Number);
   const meses = (otroAno - ano) * 12 + otroMes - mes - (otroDia < dia ? 1 : 0);
-  return meses < 24
+  // Doce justos es un año; quince siguen siendo quince meses.
+  return meses < 24 && meses !== 12
     ? { unidad: 'meses', cuantos: Math.max(1, meses) }
     : { unidad: 'anos', cuantos: Math.floor(meses / 12) };
 }
@@ -132,25 +138,79 @@ export function pasajesQueVuelven(piezas: readonly Pieza[]): readonly PasajeQueV
 }
 
 /**
- * Lo que se escribió este mismo día en otros años, de lo más cercano a lo más lejano.
+ * Si algo se le puede poner delante a quien no ha ido a buscarlo.
  *
- * Lo que duele se queda en su sitio: nadie abre la aplicación para tropezarse con ello. Ni
- * una confesión, ni lo que pesaba, ni una petición de salud, ni lo que hable de una pérdida.
+ * Lo que duele se queda en su sitio: nadie abre la aplicación para tropezarse con ello. Ni una
+ * confesión, ni lo que pesaba, ni una petición de salud, ni lo que hable de una pérdida. Tampoco
+ * una petición que sigue esperando: verla de sopetón, con los años que lleva, puede doler más
+ * que ninguna.
+ *
  * `loQueDice` abre el texto, y solo se le pide el de las que podrían enseñarse.
  */
-export function comoHoy(
+function sePuedeSacar(pieza: Pieza, loQueDice: (pieza: Pieza) => string): boolean {
+  const { origen, temas, registro } = pieza;
+  const {
+    entry_type: clase,
+    category_code: categoria,
+    answered_at: respondida,
+  } = registro.metadatos;
+  if (temas.includes('ansiedad') || clase === 'private_confession' || categoria === 'salud') {
+    return false;
+  }
+  if (origen === 'oracion' && typeof respondida !== 'string') return false;
+  const dice = loQueDice(pieza);
+  return !esDelicado(dice) && !hayCrisis(dice);
+}
+
+/** Lo que se escribió este mismo día en otros años, de lo más cercano a lo más lejano. */
+export const comoHoy = (
   piezas: readonly Pieza[],
   hoy: string,
   loQueDice: (pieza: Pieza) => string,
-): readonly Pieza[] {
-  return piezas.filter((pieza) => {
-    const { dia, temas, registro } = pieza;
-    if (dia === null || dia >= hoy || dia.slice(5) !== hoy.slice(5)) return false;
-    const { entry_type: clase, category_code: categoria } = registro.metadatos;
-    if (temas.includes('ansiedad') || clase === 'private_confession' || categoria === 'salud') {
-      return false;
+): readonly Pieza[] =>
+  piezas.filter(
+    (pieza) =>
+      pieza.dia !== null &&
+      pieza.dia < hoy &&
+      pieza.dia.slice(5) === hoy.slice(5) &&
+      sePuedeSacar(pieza, loQueDice),
+  );
+
+/** Lo que se ve al entrar, para seguir por donde se iba. */
+export const loUltimo = (piezas: readonly Pieza[]): readonly Pieza[] => piezas.slice(0, 5);
+
+/** Antes de esto no se vuelve a algo: se acaba de escribir. */
+const YA_ES_VOLVER = 28;
+/** Menos que esto no es algo a lo que volver, sino un apunte. */
+const HAY_QUE_LEER = 40;
+/** Cada una hay que abrirla. Si ninguna de tantas vale, hoy no se enseña nada. */
+const SE_MIRAN = 25;
+
+/**
+ * Algo de hace tiempo para volver a leer, cuando un día como hoy no hay nada: el primer año no
+ * lo hay casi nunca. Es la misma todo el día y otra al siguiente, sin seguir ningún orden.
+ */
+export function paraVolver(
+  piezas: readonly Pieza[],
+  hoy: string,
+  loQueDice: (pieza: Pieza) => string,
+): Pieza | null {
+  const elDia = Math.round(Date.parse(hoy) / DIA_MS);
+  const yaSeVen = loUltimo(piezas).length;
+  const deHaceTiempo = piezas
+    .slice(yaSeVen)
+    .filter(({ dia }) => dia !== null && elDia - Date.parse(dia) / DIA_MS >= YA_ES_VOLVER)
+    // Los identificadores son al azar: ordenadas por él quedan barajadas, y siempre igual.
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+  for (let n = 0; n < Math.min(SE_MIRAN, deHaceTiempo.length); n += 1) {
+    const pieza = deHaceTiempo[(elDia + n) % deHaceTiempo.length];
+    if (
+      pieza !== undefined &&
+      sePuedeSacar(pieza, loQueDice) &&
+      loQueDice(pieza).trim().length >= HAY_QUE_LEER
+    ) {
+      return pieza;
     }
-    const dice = loQueDice(pieza);
-    return !esDelicado(dice) && !hayCrisis(dice);
-  });
+  }
+  return null;
 }

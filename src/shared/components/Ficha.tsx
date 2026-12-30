@@ -1,7 +1,7 @@
 // Una ficha: un toque para elegir, filtrar o ir a algo. Van varias juntas, en una
 // línea que se desliza o partiéndose en las que hagan falta.
-import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { createContext, useCallback, useContext, useRef, type ReactNode } from 'react';
+import { ScrollView, View, type LayoutRectangle } from 'react-native';
 
 import { useHuecos } from '@shared/components/huecos';
 import { Icono, type NombreIcono } from '@shared/components/Icono';
@@ -10,6 +10,9 @@ import { Relleno } from '@shared/components/Relleno';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA, type NombreTinte } from '@shared/theme/tokens';
+
+/** En una línea que se desliza, dónde está la elegida. */
+const ContextoElegida = createContext<((caja: LayoutRectangle) => void) | null>(null);
 
 export interface PropsFicha {
   /** Ya traducida por quien llama. */
@@ -29,6 +32,8 @@ export interface PropsFicha {
   readonly tinte?: NombreTinte;
   /** Al final de las puestas, para poner otra: solo lo escrito, sin su píldora. */
   readonly suelta?: boolean;
+  /** Lo que no quepa se corta con «…». Entonces `nombre` lo dice entero. */
+  readonly enUnaLinea?: boolean;
   readonly deshabilitada?: boolean;
   readonly alPulsar: () => void;
 }
@@ -43,10 +48,12 @@ export function Ficha({
   tinte = conAspa ? 'acento' : undefined,
   accion = false,
   suelta = false,
+  enUnaLinea = false,
   deshabilitada = false,
   alPulsar,
 }: PropsFicha) {
   const { colores, boton, enLaCabecera, espaciado, radios } = useTema();
+  const alColocarElegida = useContext(ContextoElegida);
   const pareja = tinte === undefined ? undefined : colores.tintes[tinte];
   const color =
     pareja !== undefined
@@ -56,7 +63,7 @@ export function Ficha({
         : suelta || accion
           ? colores.acento
           : colores.textoPrincipal;
-  return (
+  const ficha = (
     <Pulsable
       onPress={alPulsar}
       disabled={deshabilitada}
@@ -95,13 +102,26 @@ export function Ficha({
           tamano={16}
         />
       )}
-      <Texto nivel="etiqueta" style={{ color, flexShrink: 1 }}>
+      <Texto
+        nivel="etiqueta"
+        style={{ color, flexShrink: 1 }}
+        {...(enUnaLinea ? { numberOfLines: 1 } : {})}
+      >
         {etiqueta}
       </Texto>
       {conAspa || despliega ? (
         <Icono nombre={conAspa ? 'cerrar' : 'desplegar'} color={color} tamano={16} />
       ) : null}
     </Pulsable>
+  );
+  return alColocarElegida === null ? (
+    ficha
+  ) : (
+    <View
+      {...(elegida ? { onLayout: ({ nativeEvent }) => alColocarElegida(nativeEvent.layout) } : {})}
+    >
+      {ficha}
+    </View>
   );
 }
 
@@ -114,9 +134,35 @@ export interface PropsFichas {
 export function Fichas({ children, enLinea = false }: PropsFichas) {
   const { espaciado } = useTema();
   const { lateral } = useHuecos();
+  // Al abrirse, la elegida se ve. Después manda el dedo: quien toca una ya la está viendo. Lo
+  // que mide la línea y dónde está la elegida pueden llegar en cualquier orden.
+  const linea = useRef<ScrollView>(null);
+  const ancho = useRef<number | null>(null);
+  const elegida = useRef<LayoutRectangle | null>(null);
+  const colocada = useRef(false);
+  const siSeSabe = useCallback((): void => {
+    if (colocada.current || ancho.current === null || elegida.current === null) return;
+    colocada.current = true;
+    const { x, width } = elegida.current;
+    if (x + width + lateral > ancho.current) {
+      linea.current?.scrollTo({ x: Math.max(0, x - lateral), animated: false });
+    }
+  }, [lateral]);
+  const alColocarElegida = useCallback(
+    (caja: LayoutRectangle): void => {
+      elegida.current = caja;
+      siSeSabe();
+    },
+    [siSeSabe],
+  );
   return enLinea ? (
     // Hasta el borde de la pantalla: cortada por el margen, no parece que siga.
     <ScrollView
+      ref={linea}
+      onLayout={({ nativeEvent }) => {
+        ancho.current = nativeEvent.layout.width;
+        siSeSabe();
+      }}
       horizontal
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
@@ -128,7 +174,7 @@ export function Fichas({ children, enLinea = false }: PropsFichas) {
         paddingVertical: espaciado.sm,
       }}
     >
-      {children}
+      <ContextoElegida value={alColocarElegida}>{children}</ContextoElegida>
     </ScrollView>
   ) : (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaciado.sm }}>{children}</View>

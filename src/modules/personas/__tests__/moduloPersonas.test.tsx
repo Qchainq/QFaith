@@ -689,6 +689,9 @@ describe('desde fuera', () => {
     await poner(escribir.nombre, 'Luis Gil');
     await llegar({ clave: rosa.id });
     expect(valorDe(escribir.nombre)).toBe('Luis Gil');
+    // Y la que se pidió se abre en cuanto se cierra lo que se escribía.
+    await pulsar(comun.guardar);
+    await cabecera('Rosa');
   });
 
   it('lo que ya no existe se dice, y no se abre una vacía', async () => {

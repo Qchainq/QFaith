@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useAhora } from '@modules/agenda/hooks/useAhora';
 import { CambiarCorreoContenedor } from '@modules/autenticacion/screens/CambiarCorreoContenedor';
 import {
   PantallaCambiarContrasena,
@@ -13,7 +14,6 @@ import {
 import type { AccionesDelCambioDeCorreo } from '@modules/autenticacion/screens/PantallaCambiarCorreo';
 import { AyudaContenedor } from '@modules/ayuda/screens/AyudaContenedor';
 import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContenedor';
-import { fechaDeHoy } from '@modules/habitos/models/habito';
 import { useCuantoEnPapelera } from '@modules/papelera/hooks/usePapelera';
 import { PapeleraContenedor } from '@modules/papelera/screens/PapeleraContenedor';
 import { progresoEnBreve } from '@modules/progreso/components/enBreve';
@@ -74,6 +74,8 @@ export interface PropsPerfilContenedor {
   readonly cambioDeCorreo: AccionesDelCambioDeCorreo;
   /** Al módulo donde vive lo que cuenta el progreso. */
   readonly alAbrirModulo?: (que: CosaHecha) => void;
+  /** Desde el progreso, a lo que se propone. */
+  readonly alVerMetas?: () => void;
   readonly ahora?: Date;
 }
 
@@ -85,6 +87,7 @@ export function PerfilContenedor({
   alCambiarContrasena,
   cambioDeCorreo,
   alAbrirModulo,
+  alVerMetas,
   ahora,
 }: PropsPerfilContenedor) {
   const { t, i18n } = useTranslation();
@@ -98,7 +101,8 @@ export function PerfilContenedor({
   const porDecidir = useCuantoPorDecidir(repositorio);
   const situacion = useSituacionDeSincronizacion(usuarioId);
   const porSubir = useEstadoSincronizacion((estado) => estado.porSubir);
-  const semana = useLoHecho('semana', fechaDeHoy(ahora ?? new Date()));
+  const reloj = useAhora();
+  const semana = useLoHecho('semana', ahora ?? reloj);
   const suscripcion = useSuscripcionActual(pagos);
   const enPapelera = useCuantoEnPapelera();
 
@@ -150,6 +154,7 @@ export function PerfilContenedor({
       return (
         <ProgresoContenedor
           alAbrir={(que) => alAbrirModulo?.(que)}
+          alVerMetas={alVerMetas}
           alVolver={volver}
           {...conAhora}
         />

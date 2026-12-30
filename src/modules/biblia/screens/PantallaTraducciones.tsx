@@ -32,10 +32,12 @@ export interface PropsPantallaTraducciones {
   readonly alVolver: () => void;
 }
 
-type Grupo = 'enElTelefono' | 'paraDescargar' | 'conConexion';
-const GRUPOS: readonly Grupo[] = ['enElTelefono', 'paraDescargar', 'conConexion'];
+type Grupo = 'laQueLees' | 'enElTelefono' | 'paraDescargar' | 'conConexion';
+const GRUPOS: readonly Grupo[] = ['laQueLees', 'enElTelefono', 'paraDescargar', 'conConexion'];
 
-const grupoDe = ({ situacion }: UnaTraduccion): Grupo => {
+/** La que se lee, arriba: entre muchas habría que buscarla, y es de la que se parte. */
+const grupoDe = ({ enUso, situacion }: UnaTraduccion): Grupo => {
+  if (enUso) return 'laQueLees';
   if (situacion === null) return 'conConexion';
   return situacion.nombre === 'entera' ? 'enElTelefono' : 'paraDescargar';
 };
@@ -50,7 +52,12 @@ export function PantallaTraducciones({
 }: PropsPantallaTraducciones) {
   const { t } = useTranslation();
   return (
-    <PantallaBase titulo={t('biblia.traducciones.titulo')} alVolver={alVolver} fallo={fallo}>
+    <PantallaBase
+      titulo={t('biblia.traducciones.titulo')}
+      sinArco
+      alVolver={alVolver}
+      fallo={fallo}
+    >
       <Desplazable separacion="lg">
         {GRUPOS.map((grupo) => {
           const suyas = traducciones.filter((una) => grupoDe(una) === grupo);
@@ -60,7 +67,10 @@ export function PantallaTraducciones({
               <GrupoFilas>
                 {suyas.map(({ id, ...una }) => (
                   // Ya entera es otra pregunta: la que estuviera abierta no vale.
-                  <FilaDeTraduccion key={`${id}:${grupo}`} {...una} />
+                  <FilaDeTraduccion
+                    key={`${id}:${una.situacion?.nombre === 'entera' ? 'entera' : 'sin ella'}`}
+                    {...una}
+                  />
                 ))}
               </GrupoFilas>
             </Seccion>

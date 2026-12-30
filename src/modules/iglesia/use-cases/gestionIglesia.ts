@@ -13,11 +13,11 @@ import type {
   FilaMentoria,
   RepositorioIglesia,
 } from '@shared/services/supabase/repositorioIglesia';
+import { leerHorario } from '@shared/services/supabase/repositorioOrganizarIglesia';
 
 import {
   esLiderazgo,
   esquemaCodigoIglesia,
-  esquemaNombre,
   ROLES_IGLESIA,
   TIPOS_GRUPO,
   type Evento,
@@ -30,6 +30,7 @@ import {
   type Solicitud,
   type TipoGrupo,
 } from '../models/iglesia';
+import { codigoDeLoEscrito, nombreValido } from './loQueSeEscribe';
 
 function errorApp(codigo: string, claveMensaje: string): ErrorApp {
   return new ErrorApp({ codigo, categoria: 'validacion', claveMensaje, puedeReintentarse: false });
@@ -63,20 +64,29 @@ export const aMembresia = (fila: FilaMembresia): Membresia => ({
   nombre: fila.display_name,
 });
 
-export const aGrupo = (fila: FilaGrupo, mio: Grupo['mio']): Grupo => ({
-  id: fila.id,
-  iglesiaId: fila.church_id,
-  nombre: fila.name,
-  descripcion: fila.description,
-  tipo: aTipoGrupo(fila.group_type),
-  mio,
-});
+export function aGrupo(
+  fila: FilaGrupo,
+  mio: Grupo['mio'],
+  nombres: ReadonlyMap<string, string>,
+): Grupo {
+  const lleva = fila.leader_user_id ?? null;
+  return {
+    id: fila.id,
+    iglesiaId: fila.church_id,
+    nombre: fila.name,
+    descripcion: fila.description,
+    tipo: aTipoGrupo(fila.group_type),
+    horario: leerHorario(fila.meeting_schedule ?? null),
+    quienLoLleva: lleva === null ? null : { usuarioId: lleva, nombre: nombres.get(lleva) ?? null },
+    mio,
+  };
+}
 
-export const aEvento = (
+const aEvento = (
   fila: FilaEvento,
-  inscrito: boolean,
-  plazasLibres: number | null = null,
+  suyo: Pick<Evento, 'grupo' | 'inscrito' | 'plazasLibres'>,
 ): Evento => ({
+  ...suyo,
   id: fila.id,
   iglesiaId: fila.church_id,
   titulo: fila.title,
@@ -85,10 +95,8 @@ export const aEvento = (
   comienzaEn: fila.starts_at,
   terminaEn: fila.ends_at,
   aforo: fila.capacity,
-  plazasLibres,
   requiereInscripcion: fila.registration_required,
   estado: fila.status === 'cancelled' || fila.status === 'finished' ? fila.status : 'scheduled',
-  inscrito,
 });
 
 export const aMentoria = (fila: FilaMentoria, nombre: string | null): Mentoria => ({
@@ -146,23 +154,12 @@ export async function buscarIglesia(
   repositorio: RepositorioIglesia,
   codigo: string,
 ): Promise<Iglesia | null> {
-  const validado = esquemaCodigoIglesia.safeParse(codigo);
+  const validado = esquemaCodigoIglesia.safeParse(codigoDeLoEscrito(codigo));
   if (!validado.success) {
     throw errorApp('CODIGO_IGLESIA_INVALIDO', 'iglesia.errores.codigoInvalido');
   }
   const fila = await repositorio.buscarPorCodigo(validado.data);
   return fila === null ? null : aIglesia(fila);
-}
-
-function nombreValido(nombre: string): string {
-  const validado = esquemaNombre.safeParse(nombre);
-  if (!validado.success) {
-    throw errorApp(
-      'NOMBRE_INVALIDO',
-      validado.error.issues[0]?.message ?? 'iglesia.errores.nombreVacio',
-    );
-  }
-  return validado.data;
 }
 
 // ── Vida institucional ───────────────────────────────────────────────────
@@ -178,7 +175,11 @@ export async function gruposDe(
   const porGrupo = new Map(
     mios.map((fila) => [fila.group_id, { membresiaId: fila.id, dentro: fila.status === 'active' }]),
   );
-  return grupos.map((fila) => aGrupo(fila, porGrupo.get(fila.id) ?? null));
+  const nombres = await nombresPorPersona(
+    repositorio,
+    grupos.flatMap(({ leader_user_id: lleva }) => (lleva ? [lleva] : [])),
+  );
+  return grupos.map((fila) => aGrupo(fila, porGrupo.get(fila.id) ?? null, nombres));
 }
 
 export async function eventosDe(
@@ -190,10 +191,17 @@ export async function eventosDe(
     repositorio.misInscripciones(parametros.usuarioId),
   ]);
   const libres = await plazasPorEvento(repositorio, parametros.iglesiaId, eventos);
+  const grupos = await gruposQueLosPonen(repositorio, eventos);
   const inscrito = new Set(inscripciones.map((fila) => fila.event_id));
   return (
     eventos
-      .map((fila) => aEvento(fila, inscrito.has(fila.id), libres.get(fila.id)))
+      .map((fila) =>
+        aEvento(fila, {
+          grupo: grupos.find(({ id }) => id === fila.group_id) ?? null,
+          inscrito: inscrito.has(fila.id),
+          plazasLibres: libres.get(fila.id) ?? null,
+        }),
+      )
       // Que se cancele algo a lo que no se iba no es noticia para nadie.
       .filter((evento) => evento.estado !== 'cancelled' || evento.inscrito)
   );
@@ -211,6 +219,19 @@ async function plazasPorEvento(
     return new Map(filas.map(({ event_id, libres }) => [event_id, libres]));
   } catch {
     return new Map();
+  }
+}
+
+/** Como las plazas: es para saber de quién es, y sin ello el evento se ve igual. */
+async function gruposQueLosPonen(
+  repositorio: RepositorioIglesia,
+  eventos: readonly FilaEvento[],
+): Promise<readonly { readonly id: string; readonly nombre: string }[]> {
+  const ids = new Set(eventos.flatMap(({ group_id }) => (group_id ? [group_id] : [])));
+  try {
+    return (await repositorio.gruposPorId([...ids])).map(({ id, name }) => ({ id, nombre: name }));
+  } catch {
+    return [];
   }
 }
 
@@ -261,6 +282,21 @@ export async function quienesPuedenAcompanar(
     }));
 }
 
+/** Quién lleva la iglesia: de quien más puede a quien menos. */
+export async function quienesLaLlevan(
+  repositorio: RepositorioIglesia,
+  iglesiaId: string,
+): Promise<readonly Persona[]> {
+  return (await repositorio.quienesSirven(iglesiaId))
+    .map((fila) => ({
+      usuarioId: fila.user_id,
+      nombre: fila.display_name,
+      rol: aRol(fila.role),
+    }))
+    .filter(({ rol }) => esLiderazgo(rol))
+    .sort((una, otra) => ROLES_IGLESIA.indexOf(otra.rol) - ROLES_IGLESIA.indexOf(una.rol));
+}
+
 // ── Lo que toca contestar ────────────────────────────────────────────────
 
 /**
@@ -284,6 +320,7 @@ export async function solicitudesPara(
           .map((fila): Solicitud => ({
             id: fila.id,
             clase: 'iglesia',
+            iglesiaId: iglesia.id,
             nombre: fila.display_name,
             donde: iglesia.nombre,
           })),
@@ -300,19 +337,26 @@ export async function solicitudesPara(
       deGrupo.map((fila) => fila.user_id),
     ),
   ]);
-  const nombreDelGrupo = new Map(grupos.map((fila) => [fila.id, fila.name]));
+  const delGrupo = new Map(grupos.map((fila) => [fila.id, fila]));
 
   return [
     ...deIglesia.flat(),
     ...deGrupo.map((fila): Solicitud => ({
       id: fila.id,
       clase: 'grupo',
+      iglesiaId: delGrupo.get(fila.group_id)?.church_id ?? null,
       nombre: nombres.get(fila.user_id) ?? null,
-      donde: nombreDelGrupo.get(fila.group_id) ?? '',
+      donde: delGrupo.get(fila.group_id)?.name ?? '',
     })),
     ...mentorias
       .filter((una) => una.estado === 'pending' && una.mentorId === usuarioId)
-      .map(({ id, nombre }): Solicitud => ({ id, clase: 'acompanamiento', nombre, donde: '' })),
+      .map(({ id, nombre }): Solicitud => ({
+        id,
+        clase: 'acompanamiento',
+        iglesiaId: null,
+        nombre,
+        donde: '',
+      })),
   ];
 }
 

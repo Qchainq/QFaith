@@ -6,6 +6,7 @@ import { Opciones } from '@shared/components/Opciones';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { useCuandoSuena, type Cuando } from '../hooks/useCuandoSuena';
 import type { SituacionDeAviso } from '../hooks/useRecordatorios';
 import type { Antelacion } from '../models/avisoDeEvento';
 import type { AvisosDelFormulario } from './SeccionRecordatorio';
@@ -15,6 +16,8 @@ export interface PropsOpcionesDeAviso {
   /** Con las que todavía se llega a tiempo. */
   readonly antelaciones: readonly Antelacion[];
   readonly elegida: Antelacion | null;
+  /** Qué día y a qué hora es, con la elegida. */
+  readonly cuando: Cuando | null;
   readonly situacion: SituacionDeAviso | null;
   readonly avisos: AvisosDelFormulario;
   /** Tocar la que está puesta la quita. */
@@ -24,12 +27,14 @@ export interface PropsOpcionesDeAviso {
 export function OpcionesDeAviso({
   antelaciones,
   elegida,
+  cuando,
   situacion,
   avisos,
   alElegir,
 }: PropsOpcionesDeAviso) {
   const { t } = useTranslation();
   const { espaciado } = useTema();
+  const decirCuando = useCuandoSuena();
   return (
     <View style={{ gap: espaciado.sm }}>
       <Opciones<Antelacion | null>
@@ -50,10 +55,13 @@ export function OpcionesDeAviso({
       ) : elegida === null ? null : (
         <SituacionDelAviso situacion={situacion} avisos={avisos} />
       )}
-      {elegida === null || situacion !== null ? null : (
-        <Texto nivel="pie" tono="secundario">
-          {t(`recordatorio.privacidad.${avisos.detalle}`)}
-        </Texto>
+      {cuando === null || situacion !== null ? null : (
+        <View style={{ gap: espaciado.xs }}>
+          <Texto nivel="nota">{decirCuando(cuando)}</Texto>
+          <Texto nivel="pie" tono="secundario">
+            {t('iglesia.eventos.aviso.privacidad')}
+          </Texto>
+        </View>
       )}
     </View>
   );

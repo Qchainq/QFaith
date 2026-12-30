@@ -6,6 +6,7 @@ import {
   USUARIO,
   type Aparato,
 } from '@modules/borradores/__tests__/formulariosDePrueba';
+import { LARGO_DEL_BOSQUEJO } from '@shared/services/contenido/predicacion';
 import { esquemaReferencia } from '@shared/services/contenido/referencia';
 import { crearRepositorioCifrado } from '@shared/services/contenido/repositorioCifrado';
 import { claveDeDominio } from '@shared/services/keys/servicioClaves';
@@ -271,6 +272,23 @@ it('dos partes que se guardan a la vez en el mismo teléfono no se pisan', async
     cambiarSegunHaya(suyo, id, () => ({ minutos: 30 })),
   ]);
   expect(await enElTaller(telefono, id)).toMatchObject({ idea: 'A', serie: 'B', minutos: 30 });
+});
+
+it('si el bosquejo no cabe entero se dice, y lo de las otras partes se guarda igual', async () => {
+  const id = await enLosDos();
+  const libro = 'a'.repeat(LARGO_DEL_BOSQUEJO);
+  await expect(
+    escribir(telefono, id, {
+      bloques: [bloque('uno', { texto: libro }), bloque('dos', { texto: 'Lo que sigo haciendo' })],
+      minutos: 40,
+    }),
+  ).rejects.toMatchObject({ claveMensaje: 'predicaciones.errores.bosquejoLargo' });
+
+  const { bloques, minutos } = await enElTaller(telefono, id);
+  expect(bloques.map(({ texto }) => texto)).toEqual(['uno', 'Lo que sigo haciendo']);
+  expect(minutos).toBe(40);
+  // Se sigue escribiendo desde ahí: no se ha cambiado en ningún otro sitio.
+  expect(await telefono.motor.conflictosPendientes()).toEqual([]);
 });
 
 it('guardar sin haber cambiado nada no la manda a los demás teléfonos', async () => {

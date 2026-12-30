@@ -29,6 +29,14 @@ export const claveDeIlustracion = (id: string): string => `${ILUSTRACION}${id}`;
 export const leerClaveDeIlustracion = (clave: string): string | null =>
   clave.startsWith(ILUSTRACION) ? clave.slice(ILUSTRACION.length) : null;
 
+const EN_EL_PULPITO = 'pulpito:';
+
+/** Una que se estaba dando: se abre donde se iba, y no en su camino. */
+export const claveDelPulpito = (id: string): string => `${EN_EL_PULPITO}${id}`;
+
+export const leerClaveDelPulpito = (clave: string): string | null =>
+  clave.startsWith(EN_EL_PULPITO) ? clave.slice(EN_EL_PULPITO.length) : null;
+
 const DE_UN_PASO = '#paso:';
 
 /** Un paso de los que están en la agenda: lleva dentro de qué predicación es. */
@@ -49,3 +57,6 @@ export function leerClaveDePaso(
 
 /** Dónde se recuerda el cronómetro que está en marcha. Solo puede haber uno. */
 export const CLAVE_DEL_CRONOMETRO = `${CLAVE_INTERNA}cronometro`;
+
+/** Y si el atril se quiere claro u oscuro en este teléfono. */
+export const CLAVE_DEL_ATRIL = `${CLAVE_INTERNA}atril`;

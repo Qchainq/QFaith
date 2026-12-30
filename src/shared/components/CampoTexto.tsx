@@ -9,10 +9,17 @@ import { StyleSheet, TextInput, View, type TextInputProps, type TextStyle } from
 import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { cajaDeCampo } from '@shared/components/cajaDeCampo';
 import { Rotulo } from '@shared/components/Rotulo';
-import { letraMaximaDe, Texto } from '@shared/components/Texto';
+import { letraMaximaDe, Texto, type NivelTexto } from '@shared/components/Texto';
 import { registrarActividad } from '@shared/services/seguridad/actividad';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
+
+const NIVEL_EN_LA_HOJA = {
+  titulo: 'tituloPrincipal',
+  texto: 'lectura',
+  parte: 'subtitulo',
+  detalle: 'texto',
+} as const satisfies Readonly<Record<string, NivelTexto>>;
 
 export interface PropsCampoTexto extends Omit<
   TextInputProps,
@@ -25,8 +32,11 @@ export interface PropsCampoTexto extends Omit<
   readonly ayuda?: string;
   /** Lo dice al lado del nombre. */
   readonly opcional?: boolean;
-  /** Como en una hoja: con letra de lectura, sin caja y sin rótulo a la vista. */
-  readonly enLaHoja?: 'titulo' | 'texto';
+  /**
+   * Como en una hoja: con letra de lectura, sin caja y sin rótulo a la vista. `parte` y
+   * `detalle` son lo mismo dentro de una tarjeta: el título de un trozo, y lo que dice.
+   */
+  readonly enLaHoja?: keyof typeof NIVEL_EN_LA_HOJA;
   /** Una píldora sola, que dice dentro lo que se escribe en ella: buscar, o contar algo. */
   readonly enPildora?: NombreIcono | 'sinIcono';
   readonly deshabilitado?: boolean;
@@ -62,7 +72,7 @@ export function CampoTexto({
 
   const hayError = error !== undefined && error.length > 0;
   const suelto = enLaHoja !== undefined;
-  const nivel = enLaHoja === 'titulo' ? 'tituloPrincipal' : suelto ? 'lectura' : 'texto';
+  const nivel = enLaHoja === undefined ? 'texto' : NIVEL_EN_LA_HOJA[enLaHoja];
   const escala = tema.tipografia.escala[nivel];
   const letra: TextStyle = {
     color: delCampo.textoPrincipal,

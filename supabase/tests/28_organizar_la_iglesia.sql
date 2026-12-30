@@ -447,7 +447,7 @@ select public.cambiar_iglesia(pg_temp.iglesia(1), ' Iglesia de la Paz ', 'Madrid
 select pg_temp.debe('se guarda, y una zona que no se conoce no quita la que había',
   (select name = 'Iglesia de la Paz' and city = 'Madrid' and country_code = 'ES' and timezone = 'Europe/Madrid'
           and address = 'Calle Mayor, 1' and contact_email = 'hola@ejemplo.invalid'
-     from public.churches where id = pg_temp.iglesia(1)));
+     from public.ficha_de_iglesia(pg_temp.iglesia(1))));
 create function pg_temp.con(p_nombre text, p_pais text default null, p_desc text default null, p_correo text default null, p_web text default null)
 returns void language sql as $$
   select public.cambiar_iglesia(pg_temp.iglesia(1), p_nombre, null, p_pais, p_desc, null, null, p_correo, p_web);
@@ -475,9 +475,12 @@ select pg_temp.soy(1);
 select pg_temp.debe('quien lo dejó puede volver a él',
   (select slug = 'iglesia-veintiocho' from public.cambiar_codigo(pg_temp.iglesia(1), 'iglesia-veintiocho')));
 select count(c.slug) from generate_series(1, 14) n, public.cambiar_codigo(pg_temp.iglesia(1), 'vuelta-' || n) c;
+-- Los que dejó no los lee nadie desde la aplicación (0042).
+reset role;
 select pg_temp.debe('se guardan los diez últimos',
   (select cardinality(retired_slugs) = 10 and retired_slugs[10] = 'vuelta-13' and slug = 'vuelta-14'
      from public.churches where id = pg_temp.iglesia(1)));
+set role authenticated;
 
 -- ── Los encargos ─────────────────────────────────────────────────────────
 
@@ -751,13 +754,18 @@ select pg_temp.soy(3);
 select public.marcar_asistencia(pg_temp.evento(20), pg_temp.persona(5), false);
 select pg_temp.debe('y se desmarca', pg_temp.lista() = 'Persona 13, Persona 5');
 select public.marcar_asistencia(pg_temp.evento(20), pg_temp.persona(5), true);
+-- Como si hubiera pasado el tiempo. Desde la aplicación, lo que ya pasó no se mueve (0042).
 reset role;
+select set_config('request.jwt.claim.sub', '', false);
 update public.church_events set starts_at = now() - interval '6 days', ends_at = null where id = pg_temp.evento(20);
 set role authenticated;
+select pg_temp.soy(3);
 select pg_temp.debe('a los seis días sigue entera', pg_temp.lista() = 'Persona 13, Persona 5 vino');
 reset role;
+select set_config('request.jwt.claim.sub', '', false);
 update public.church_events set starts_at = now() - interval '8 days' where id = pg_temp.evento(20);
 set role authenticated;
+select pg_temp.soy(3);
 select pg_temp.debe('pasada una semana, nadie ve quién no vino', pg_temp.lista() = 'Persona 5 vino');
 select pg_temp.da('PT410', 'se cambió la lista pasada la semana',
   $$select public.marcar_asistencia(pg_temp.evento(20), pg_temp.persona(13), true)$$);

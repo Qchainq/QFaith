@@ -123,7 +123,7 @@ const escribirEntrada = (titulo: string, cuerpo: string, fecha = '2026-07-20', e
     protegidaConArca: enArca,
   });
 
-const montar = () =>
+const montar = (donde?: 'notas') =>
   renderizar(
     <ProveedorSincronizacion
       usuarioId={USUARIO}
@@ -132,7 +132,7 @@ const montar = () =>
       sincronizarEnSegundoPlano={false}
     >
       <LasConsultas />
-      <BusquedaContenedor alAbrir={alAbrir} />
+      <BusquedaContenedor alAbrir={alAbrir} {...(donde === undefined ? {} : { donde })} />
     </ProveedorSincronizacion>,
   );
 const escribir = async (texto: string): Promise<void> => {
@@ -312,6 +312,51 @@ describe('la Biblia', () => {
       versiculo: 16,
     });
     expect(enviadas()).toEqual([]);
+  });
+
+  it('con el pasaje a la vista no dice que no hay nada', async () => {
+    montar();
+    await escribir('jn 3:16');
+    await boton('Juan 3:16');
+    // Lo suyo ya se ha mirado: si fuera a decirlo, estaría dicho.
+    await boton(BUSCAR_EN_LA_BIBLIA);
+    expect(screen.queryByText(busqueda.nada)).toBeNull();
+  });
+
+  it('con el nombre de un libro se ofrece el libro, para elegir el capítulo', async () => {
+    montar();
+    await escribir('juan');
+    expect(await screen.findByText(busqueda.libros)).toBeTruthy();
+    await pulsar('Juan');
+    expect(alAbrir).toHaveBeenCalledWith({ a: 'libro', traduccionId: 't1', libro: 'JHN' });
+  });
+
+  it('si el libro solo tiene un capítulo, se abre', async () => {
+    tablas = {
+      ...tablas,
+      bible_books: [{ ...LIBRO, book_code: 'JUD', book_name: 'Judas', chapter_count: 1 }],
+    };
+    montar();
+    await escribir('judas');
+    await pulsar('Judas');
+    expect(alAbrir).toHaveBeenCalledWith({
+      a: 'pasaje',
+      traduccionId: 't1',
+      libro: 'JUD',
+      capitulo: 1,
+      versiculo: null,
+    });
+  });
+
+  it('viniendo de la Biblia se empieza buscando en ella, y se dice qué se puede escribir', async () => {
+    await escribirEntrada('Un río', 'Agua.');
+    montar('notas');
+    expect(await screen.findByText(busqueda.queSeBuscaEnLaBiblia)).toBeTruthy();
+    expect(screen.queryByText(busqueda.queSeBusca)).toBeNull();
+
+    // Lo de fuera no se esconde: se dice que lo hay, y se puede ir a verlo.
+    await escribir('rio');
+    expect(await screen.findByText(busqueda.nadaAqui)).toBeTruthy();
   });
 
   it('si la traducción es de API.Bible, se dice que lo escrito llega hasta allí', async () => {

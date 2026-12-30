@@ -24,7 +24,9 @@ export type HabitoConAviso = Pick<
   | 'configuracion'
   | 'fechaInicio'
   | 'fechaFin'
->;
+> &
+  // El que se está escribiendo todavía no lo tiene.
+  Partial<Pick<Habito, 'creadoEn'>>;
 
 /** Un hábito se repite: nunca avisa una sola vez. */
 export type RepeticionDeHabito = Exclude<Repeticion, { tipo: 'unica' }>;
@@ -57,8 +59,9 @@ export function repeticionDeHabito(
 /**
  * El recordatorio que corresponde a un hábito, si tiene.
  *
- * No lo tiene el que no lo ha encendido, el que no tiene hora ni el inactivo. Un hábito que alguien pausó y sigue avisando es de
- * las cosas que más rápido llevan a apagar las notificaciones enteras.
+ * No lo tiene el que no lo ha encendido, el que no tiene hora ni el inactivo. Un hábito que
+ * alguien pausó y sigue avisando es de las cosas que más rápido llevan a apagar las
+ * notificaciones enteras.
  */
 export function recordatorioDeHabito(habito: HabitoConAviso): RecordatorioPedido | undefined {
   if (!habito.activo || !habito.recordatorioActivo) return undefined;
@@ -76,6 +79,7 @@ export function recordatorioDeHabito(habito: HabitoConAviso): RecordatorioPedido
     recordatorio: { minutoDelDia, repeticion: repeticionDeHabito(habito) },
     ruta: 'Habitos',
     ...(habito.fechaFin === null ? {} : { hastaEl: habito.fechaFin }),
+    ...(habito.creadoEn === undefined ? {} : { creadoEn: habito.creadoEn }),
   };
 }
 

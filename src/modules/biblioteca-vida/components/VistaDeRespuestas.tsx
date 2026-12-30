@@ -1,5 +1,5 @@
 // Lo que se pidió, y lo que vino después: cuánto pasó y qué se escribió entonces.
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -33,7 +33,7 @@ export function VistaDeRespuestas({
   const { t } = useTranslation();
   const { espaciado } = useTema();
   const [cuantas, setCuantas] = useState(DE_UNA_VEZ);
-  const todas = respuestas(piezas);
+  const todas = useMemo(() => respuestas(piezas), [piezas]);
   if (todas.length === 0) {
     return (
       <EstadoVacio

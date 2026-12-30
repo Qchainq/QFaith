@@ -5,6 +5,7 @@
 // exactamente lo que había.
 import { DIAS_DE_PAPELERA, type AlmacenLocal, type RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
+import { diaDe } from '@shared/i18n/fechas';
 import type { LlaveDeContenido } from '@shared/services/contenido/abrirContenido';
 import {
   esTipoDeContenido,
@@ -181,9 +182,13 @@ async function yaHayOtroIgual(
   if (campos === undefined || !ocupaSuSitio(tipo, registro)) return false;
   // De los hechos a medida se puede tener cuantos se quiera: ninguno es el mismo que otro.
   if (tipo === 'user_reading_plans' && (registro.metadatos.plan_id ?? null) === null) return false;
+  // Un capítulo se lee más de una vez: solo sobra la marca del mismo día.
+  const esCapituloLeido =
+    tipo === 'bible_bookmarks' && (registro.metadatos.verse_number ?? null) === null;
   return (await almacen.listar(tipo)).some(
     (otro) =>
       ocupaSuSitio(tipo, otro) &&
+      (!esCapituloLeido || diaDe(otro.creadoEn) === diaDe(registro.creadoEn)) &&
       campos.every(
         (campo) => (otro.metadatos[campo] ?? null) === (registro.metadatos[campo] ?? null),
       ),

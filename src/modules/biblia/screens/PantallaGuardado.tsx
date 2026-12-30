@@ -83,6 +83,7 @@ export function PantallaGuardado({
   const { t } = useTranslation();
   const base = {
     titulo: t('biblia.guardado.titulo'),
+    sinArco: true,
     alVolver,
     ...(alBuscar === undefined
       ? {}

@@ -1,7 +1,12 @@
 // La cabecera de color de una pantalla: dice en qué parte de la aplicación se está antes de
 // leer el título.
 import { useRef, useState, type ReactNode } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import {
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+  type TextLayoutEvent,
+} from 'react-native';
 
 import { ALTO_OLA, LADO_DEL_ARCO, Ola, Orbita } from '@shared/components/dibujos/adornos';
 import { Icono } from '@shared/components/Icono';
@@ -37,6 +42,8 @@ export interface PropsCabecera {
   readonly conCandado?: boolean;
   /** Los botones de arriba. Sin ninguno, el título sube a su sitio. */
   readonly fila?: ReactNode;
+  /** Con el título en esa fila no hace falta más alto: lo de debajo se le acerca. */
+  readonly baja?: boolean;
   readonly bajo?: ReactNode;
   /** Un dibujo suyo, detrás de lo escrito, en vez del arco. */
   readonly dibujo?: ReactNode;
@@ -60,6 +67,7 @@ export interface PropsCabecera {
 }
 
 const LADO_DE_LA_FLECHA = 20;
+const LADO_DEL_CANDADO = 13;
 /** El retrato del Perfil, con su órbita y lo que lo separa del nombre. */
 const ANCHO_DEL_RETRATO = 106;
 const LETRA_JUNTO_AL_DIBUJO = 1.1;
@@ -84,12 +92,32 @@ export function Cabecera(props: PropsCabecera) {
   );
 }
 
+/** Lo que ocupa el renglón más largo de un texto, y con qué se mide. */
+function useAncho() {
+  const [ancho, setAncho] = useState<number | null>(null);
+  const deVerdad = useRef(false);
+  return [
+    ancho,
+    {
+      onTextLayout: ({ nativeEvent: { lines } }: TextLayoutEvent) => {
+        deVerdad.current = true;
+        setAncho(Math.max(0, ...lines.map((linea) => linea.width)));
+      },
+      // Lo que mide la caja, donde no se sabe lo que miden los renglones.
+      onLayout: ({ nativeEvent }: LayoutChangeEvent) => {
+        if (!deVerdad.current) setAncho(nativeEvent.layout.width);
+      },
+    },
+  ] as const;
+}
+
 function Dentro({
   titulo,
   alPulsarTitulo,
   descripcion,
   conCandado = false,
   fila,
+  baja = false,
   bajo,
   dibujo,
   altoMinimo = 0,
@@ -105,6 +133,7 @@ function Dentro({
 }: PropsCabecera) {
   const { colores, espaciado } = useTema();
   const { width, fontScale } = useWindowDimensions();
+  const conBajo = bajo !== undefined && bajo !== null;
   const letra = Math.max(1, Math.min(fontScale, letraMaximaDe('tituloPrincipal')));
   const esLargo =
     ((titulo?.length ?? 0) * letra * ANCHO_DE_REFERENCIA) / (width - 2 * lateral) > TITULO_LARGO;
@@ -115,12 +144,19 @@ function Dentro({
       ? undefined
       : anchoLibre + Math.max(0, width - 2 * lateral - ANCHO_DE_REFERENCIA);
 
-  // El arco solo sale si no lo pisa el título. Se sabe al medirlo.
-  const [ancho, setAncho] = useState<number | null>(null);
-  const deVerdad = useRef(false);
+  // El arco solo sale si no lo pisan el título ni lo de debajo. Se sabe al medirlos.
+  const [ancho, medirTitulo] = useAncho();
+  const [anchoDeAbajo, medirDescripcion] = useAncho();
   // El que se pulsa lleva detrás su flecha.
   const flecha = alPulsarTitulo === undefined ? 0 : espaciado.sm + LADO_DE_LA_FLECHA;
-  const cabeElArco = !sinArco && ancho !== null && lateral + ancho + flecha < width - LADO_DEL_ARCO;
+  const candado = conCandado ? LADO_DEL_CANDADO + espaciado.sm - 1 : 0;
+  const cabeJuntoA = (escrito: number | null) =>
+    escrito !== null && lateral + escrito < width - LADO_DEL_ARCO;
+  const cabeElArco =
+    !sinArco &&
+    cabeJuntoA(ancho === null ? null : ancho + flecha) &&
+    (descripcion === undefined ||
+      cabeJuntoA(anchoDeAbajo === null ? null : anchoDeAbajo + candado));
 
   const nivel = compacta || esLargo ? 'tituloSecundario' : 'tituloPrincipal';
   const sitio =
@@ -139,14 +175,7 @@ function Dentro({
         serif
         accessibilityRole="header"
         maxFontSizeMultiplier={Math.min(tope, letraSinPartir(titulo, nivel, sitio))}
-        onTextLayout={({ nativeEvent: { lines } }) => {
-          deVerdad.current = true;
-          setAncho(Math.max(0, ...lines.map((linea) => linea.width)));
-        }}
-        // Lo que mide la caja, donde no se sabe lo que miden los renglones.
-        onLayout={({ nativeEvent }) => {
-          if (!deVerdad.current) setAncho(nativeEvent.layout.width);
-        }}
+        {...medirTitulo}
         style={{
           alignSelf: compacta ? 'center' : 'flex-start',
           flexShrink: 1,
@@ -188,10 +217,10 @@ function Dentro({
       >
         {conCandado ? (
           <View style={{ paddingTop: 3 }}>
-            <Icono nombre="privacidad" color={colores.textoSecundario} tamano={13} />
+            <Icono nombre="privacidad" color={colores.textoSecundario} tamano={LADO_DEL_CANDADO} />
           </View>
         ) : null}
-        <Texto nivel="nota" tono="secundario" style={{ flexShrink: 1 }}>
+        <Texto nivel="nota" tono="secundario" {...medirDescripcion} style={{ flexShrink: 1 }}>
           {descripcion}
         </Texto>
       </View>
@@ -205,9 +234,13 @@ function Dentro({
         paddingHorizontal: lateral,
         paddingBottom: compacta
           ? espaciado.sm + espaciado.xs
-          : ola
-            ? ALTO_OLA + espaciado.sm
-            : espaciado.ml + montado,
+          : baja
+            ? conBajo
+              ? espaciado.md
+              : espaciado.sm + 2
+            : ola
+              ? ALTO_OLA + espaciado.sm
+              : espaciado.ml + montado,
       }}
     >
       {compacta ? null : (dibujo ?? (cabeElArco ? <Orbita arriba={arriba} alta={ola} /> : null))}
@@ -248,9 +281,15 @@ function Dentro({
           )}
         </>
       )}
-      {bajo === undefined || bajo === null ? null : (
-        <View style={{ marginTop: compacta ? espaciado.sm : espaciado.md }}>{bajo}</View>
-      )}
+      {conBajo ? (
+        <View
+          style={{
+            marginTop: compacta ? espaciado.sm : baja ? espaciado.sm + espaciado.xs : espaciado.md,
+          }}
+        >
+          {bajo}
+        </View>
+      ) : null}
     </View>
   );
 }

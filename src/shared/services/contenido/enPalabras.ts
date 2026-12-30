@@ -6,6 +6,7 @@ import type { TFunction } from 'i18next';
 
 import { escrituraDelCalendario } from '@shared/i18n/calendario';
 import { diaDe, fechaBreve, fechaLegible } from '@shared/i18n/fechas';
+import { minutosLegibles } from '@shared/i18n/minutos';
 
 import { antelacionLegible, repeticionLegible } from './agenda';
 import {
@@ -46,7 +47,7 @@ const conDetalle = (t: TFunction, que: string, detalles: readonly string[]): str
   return escritos === '' ? que : t('contenido.conDetalle', { que, detalle: escritos });
 };
 const enMinutos = (t: TFunction, minutos: number | null): string =>
-  minutos === null ? '' : t('contenido.minutos', { count: minutos });
+  minutos === null ? '' : minutosLegibles(t, minutos);
 
 /** «Categoría: Familia», en el idioma de la persona. */
 export function textoDelDato(t: TFunction, idioma: string, { campo, valor }: Dato): string {

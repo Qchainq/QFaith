@@ -1,114 +1,64 @@
-// Qué se guarda, en qué grupo va cada una y qué se junta cuando algo cambió por otro lado.
-import { esErrorApp } from '@shared/errores/erroresApp';
-import { esquemaPasos } from '@shared/services/contenido/lider';
-
-import {
-  LARGO_DE_LA_IDEA,
-  LARGO_DEL_BOSQUEJO,
-  LARGO_DEL_LUGAR,
-  LARGO_DEL_TITULO,
-  tallerVacio,
-  type BorradorPredicacion,
-  type ContenidoPredicacion,
-  type Predicacion,
-} from '../models/predicacion';
+// En qué grupo va cada una, qué se lleva la que se usa otra vez, y un bosquejo en trozos.
+import type { Predicacion } from '../models/predicacion';
 import { enTrozos, LO_QUE_CABE } from '../use-cases/bosquejo';
-import {
-  guardarPasos,
-  paraOtraVez,
-  prepararContenido,
-  repartir,
-  yaSeDio,
-} from '../use-cases/gestionPredicaciones';
-import { juntarPasos, trasNoGuardar, type Pasos } from '../use-cases/pasos';
-
-const paso = (id: string, texto = id, hecho = false) => ({ id, texto, hecho });
-
-const BORRADOR: BorradorPredicacion = {
-  titulo: 'El buen pastor',
-  clase: 'predicacion',
-  fecha: '2027-01-10',
-  hora: '11:00',
-  lugar: 'Salón de arriba',
-  pasajes: [{ libro: 'JHN', capitulo: 10, versiculoInicio: 11, versiculoFin: null }],
-  idea: 'Conoce a cada una',
-  bosquejo: 'I. Las llama\nII. Las guía',
-  pasos: [paso('a', 'Leerlo', true), paso('b', 'Repasarlo')],
-  aviso: 60,
-};
-const una = (cambio: Partial<Predicacion> = {}): Predicacion => ({
-  ...BORRADOR,
-  ...tallerVacio(),
-  id: 'p1',
-  creadoEn: '2026-12-01T10:00:00.000Z',
-  actualizadoEn: '2026-12-01T10:00:00.000Z',
-  ...cambio,
-});
-
-/** La clave del texto con el que se dice que algo no vale. */
-const queDice = (hacer: () => unknown): string | null => {
-  try {
-    hacer();
-    return null;
-  } catch (causa) {
-    return esErrorApp(causa) ? causa.claveMensaje : 'otro';
-  }
-};
-
-describe('lo que se guarda', () => {
-  it('sin día no hay hora ni aviso, aunque se hubieran puesto', () => {
-    expect(prepararContenido({ ...BORRADOR, fecha: null })).toMatchObject({
-      fecha: null,
-      hora: null,
-      aviso: null,
-      titulo: 'El buen pastor',
-    });
-    expect(prepararContenido(BORRADOR)).toMatchObject({ hora: '11:00', aviso: 60 });
-  });
-
-  it('el identificador no va dentro de lo escrito', () => {
-    expect(prepararContenido({ ...BORRADOR, id: 'p1' })).not.toHaveProperty('id');
-  });
-
-  it('dice qué falta o qué sobra, y cabe justo lo que cabe', () => {
-    const con = (cambio: Partial<BorradorPredicacion>) =>
-      queDice(() => prepararContenido({ ...BORRADOR, ...cambio }));
-    expect(con({ titulo: '  ' })).toBe('predicaciones.errores.sinTitulo');
-    expect(con({ titulo: 'a'.repeat(LARGO_DEL_TITULO + 1) })).toBe(
-      'predicaciones.errores.tituloLargo',
-    );
-    expect(con({ lugar: 'a'.repeat(LARGO_DEL_LUGAR + 1) })).toBe(
-      'predicaciones.errores.lugarLargo',
-    );
-    expect(con({ idea: 'a'.repeat(LARGO_DE_LA_IDEA + 1) })).toBe('predicaciones.errores.ideaLarga');
-    expect(con({ bosquejo: 'a'.repeat(LARGO_DEL_BOSQUEJO + 1) })).toBe(
-      'predicaciones.errores.bosquejoLargo',
-    );
-    expect(
-      con({
-        titulo: 'a'.repeat(LARGO_DEL_TITULO),
-        lugar: 'a'.repeat(LARGO_DEL_LUGAR),
-        idea: 'a'.repeat(LARGO_DE_LA_IDEA),
-        bosquejo: 'a'.repeat(LARGO_DEL_BOSQUEJO),
-      }),
-    ).toBeNull();
-  });
-});
+import { cuandoSeDio, paraOtraVez, repartir, yaSeDio } from '../use-cases/gestionPredicaciones';
+import { predicacion as una } from './predicacionDePrueba';
 
 describe('¿ya se dio?', () => {
   const a = (hora: string): Date => new Date(`2027-01-10T${hora}:00.000-05:00`);
+  const sinVeces = { veces: [] };
+  const vez = (fecha: string, deAntes?: true) => ({
+    id: fecha,
+    fecha,
+    lugar: '',
+    minutos: 30,
+    comoFue: '',
+    cambiaria: '',
+    ...(deAntes === undefined ? {} : { deAntes }),
+  });
 
   it('con hora, cuando llega; sin ella, al acabar el día', () => {
-    const conHora = { fecha: '2027-01-10', hora: '11:00' };
+    const conHora = { fecha: '2027-01-10', hora: '11:00', ...sinVeces };
     expect(yaSeDio(conHora, a('10:59'))).toBe(false);
     expect(yaSeDio(conHora, a('11:00'))).toBe(true);
-    const deTodoElDia = { fecha: '2027-01-10', hora: null };
+    const deTodoElDia = { fecha: '2027-01-10', hora: null, ...sinVeces };
     expect(yaSeDio(deTodoElDia, a('23:59'))).toBe(false);
     expect(yaSeDio(deTodoElDia, new Date('2027-01-11T00:00:00.000-05:00'))).toBe(true);
   });
 
-  it('sin fecha, nunca', () => {
-    expect(yaSeDio({ fecha: null, hora: null }, a('10:00'))).toBe(false);
+  it('sin fecha y sin haberla dado, no', () => {
+    expect(yaSeDio({ fecha: null, hora: null, ...sinVeces }, a('10:00'))).toBe(false);
+  });
+
+  it('apuntada, sí: sin fecha, de hoy sin hora o antes de su hora', () => {
+    const veces = [vez('2027-01-10')];
+    expect(cuandoSeDio({ fecha: null, hora: null, veces }, a('10:00'))).toEqual({
+      fecha: '2027-01-10',
+      hora: null,
+    });
+    expect(yaSeDio({ fecha: '2027-01-10', hora: null, veces }, a('10:00'))).toBe(true);
+    expect(yaSeDio({ fecha: '2027-01-10', hora: '11:00', veces }, a('10:55'))).toBe(true);
+  });
+
+  it('se aplazó y nadie le cambió el día: se dio cuando se dio', () => {
+    const veces = [vez('2027-01-09')];
+    expect(cuandoSeDio({ fecha: '2027-01-03', hora: '11:00', veces }, a('10:00'))).toEqual({
+      fecha: '2027-01-09',
+      hora: null,
+    });
+  });
+
+  it('con un día por venir se va a dar otra vez', () => {
+    const veces = [vez('2027-01-03')];
+    expect(yaSeDio({ fecha: '2027-01-17', hora: null, veces }, a('10:00'))).toBe(false);
+  });
+
+  it('las veces de la que se copió son historia: esta todavía no se ha dado', () => {
+    const veces = [vez('2027-01-03', true)];
+    expect(yaSeDio({ fecha: null, hora: null, veces }, a('10:00'))).toBe(false);
+    expect(yaSeDio({ fecha: '2027-01-10', hora: null, veces }, a('10:00'))).toBe(false);
+    const dada = [...veces, vez('2027-01-10')];
+    expect(yaSeDio({ fecha: null, hora: null, veces: dada }, a('10:00'))).toBe(true);
   });
 });
 
@@ -130,6 +80,22 @@ it('los tres grupos, cada uno en su orden', () => {
   expect(ids(yaDadas)).toEqual(['diciembre', 'noviembre']);
 });
 
+it('la que se dio sin ponerle día va con las dadas, en el día que se dio', () => {
+  const dadaEl = (fecha: string) => [
+    { id: fecha, fecha, lugar: '', minutos: null, comoFue: '', cambiaria: '' },
+  ];
+  const { vienen, sinFecha, yaDadas } = repartir(
+    [
+      una({ id: 'sin-dia', fecha: null, hora: null, veces: dadaEl('2026-12-20') }),
+      una({ id: 'hoy', fecha: '2026-12-29', hora: null, veces: dadaEl('2026-12-29') }),
+      una({ id: 'antes', fecha: '2026-12-13' }),
+    ],
+    new Date('2026-12-29T15:00:00.000Z'),
+  );
+  expect([vienen, sinFecha]).toEqual([[], []]);
+  expect(yaDadas.map(({ id }) => id)).toEqual(['hoy', 'sin-dia', 'antes']);
+});
+
 it('para otra vez: lo mismo, sin fecha y con los pasos por hacer', () => {
   const antes = una();
   const nueva = paraOtraVez(antes, new Date('2026-12-29T15:00:00.000Z'));
@@ -147,83 +113,12 @@ it('para otra vez: lo mismo, sin fecha y con los pasos por hacer', () => {
     ['Leerlo', false],
     ['Repasarlo', false],
   ]);
+  // Se lleva su historia, y sabe que no es suya: esta está por dar.
+  const dada = paraOtraVez(una(), new Date('2027-01-11T15:00:00.000Z'));
+  expect(dada.veces).toMatchObject([{ fecha: '2027-01-10', deAntes: true }]);
   // Son otros pasos: marcar los de una no puede confundirse con los de la otra.
   expect(nueva.pasos.map(({ id }) => id)).not.toEqual(['a', 'b']);
   expect(antes.pasos[0]?.hecho).toBe(true);
-});
-
-describe('juntar los pasos', () => {
-  const antes: Pasos = [paso('a'), paso('b'), paso('c')];
-
-  it('si aquí no se ha cambiado nada, como estén guardados', () => {
-    const guardados = [paso('a', 'a', true), paso('d')];
-    expect(juntarPasos({ antes, ahora: antes }, guardados)).toBe(guardados);
-  });
-
-  it('lo que se marca aquí y lo que se corrige allí se quedan los dos', () => {
-    const ahora = [paso('a', 'a', true), paso('b'), paso('c')];
-    const guardados = [paso('a', 'corregido'), paso('b', 'b', true), paso('c')];
-    expect(juntarPasos({ antes, ahora }, guardados)).toEqual([
-      paso('a', 'corregido', true),
-      paso('b', 'b', true),
-      paso('c'),
-    ]);
-  });
-
-  it('lo quitado aquí se va, lo quitado allí también, y lo añadido se queda', () => {
-    const ahora = [paso('b'), paso('nuevo'), paso('c')];
-    const guardados = [paso('a'), paso('b'), paso('de-alli')];
-    expect(juntarPasos({ antes, ahora }, guardados)).toEqual([
-      paso('b'),
-      paso('nuevo'),
-      paso('de-alli'),
-    ]);
-  });
-
-  it('lo que se estaba corrigiendo no se pierde aunque allí se quitara', () => {
-    const ahora = [paso('a'), paso('b', 'otra cosa'), paso('c')];
-    expect(juntarPasos({ antes, ahora }, [paso('a'), paso('c')])).toEqual(ahora);
-  });
-
-  it('si no se guardó, nada parece hecho ni quitado, y lo escrito sigue', () => {
-    const escritos = [paso('a', 'a', true), paso('b', 'corregido', true), paso('n', 'nuevo', true)];
-    expect(trasNoGuardar(antes, escritos)).toEqual([
-      paso('a'),
-      paso('b', 'corregido'),
-      paso('c'),
-      paso('n', 'nuevo'),
-    ]);
-  });
-});
-
-describe('guardar los pasos', () => {
-  const guardada = una();
-  const cambio = {
-    antes: guardada.pasos,
-    ahora: guardada.pasos.map((este) => ({ ...este, hecho: true })),
-  };
-
-  it('no toca nada más, aunque lo demás haya cambiado desde que se abrió', async () => {
-    const vigente = una({ bosquejo: 'Otro, escrito en la tableta', lugar: 'Patio' });
-    const escribir = jest.fn(async (id: string, contenido: ContenidoPredicacion) => ({
-      ...vigente,
-      ...contenido,
-      id,
-    }));
-    await guardarPasos({ obtener: async () => vigente, escribir }, 'p1', cambio);
-    expect(escribir).toHaveBeenCalledWith('p1', { ...vigente, pasos: cambio.ahora });
-  });
-
-  it('si ya no está, se dice y no se vuelve a crear', async () => {
-    const escribir = jest.fn();
-    const causa: unknown = await guardarPasos(
-      { obtener: async () => null, escribir },
-      'p1',
-      cambio,
-    ).catch((error: unknown) => error);
-    expect(esErrorApp(causa) && causa.claveMensaje).toBe('notificaciones.apertura.noExiste');
-    expect(escribir).not.toHaveBeenCalled();
-  });
 });
 
 describe('un bosquejo en trozos', () => {
@@ -245,10 +140,4 @@ describe('un bosquejo en trozos', () => {
       expect(trozos.flatMap((trozo) => trozo.split(/\s+/))).toEqual(palabras);
     }
   });
-});
-
-it('lo juntado sigue siendo una lista de pasos que se puede guardar', () => {
-  expect(
-    esquemaPasos.safeParse(juntarPasos({ antes: [], ahora: [paso('x')] }, [paso('y')])).success,
-  ).toBe(true);
 });

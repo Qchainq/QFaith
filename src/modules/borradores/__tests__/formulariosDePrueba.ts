@@ -26,7 +26,6 @@ import { crearRepositorioPersonas } from '@modules/personas/repositories/reposit
 import { guardarPersona } from '@modules/personas/use-cases/prepararPersona';
 import { crearRepositorioSeguimiento } from '@modules/planes/repositories/repositorioSeguimiento';
 import { crearRepositorioPredicaciones } from '@modules/predicaciones/repositories/repositorioPredicaciones';
-import { prepararContenido } from '@modules/predicaciones/use-cases/gestionPredicaciones';
 import { crearRepositorioPulso } from '@modules/pulso/repositories/repositorioPulso';
 import { crearRepositorioSermones } from '@modules/sermones/repositories/repositorioNotasSermon';
 import { guardarAccion, guardarNota } from '@modules/sermones/use-cases/gestionSermones';
@@ -225,7 +224,7 @@ const FORMULARIOS: Readonly<
       clave: () => claveDeDominio('agenda'),
     }).guardar({
       id: ID,
-      contenido: prepararContenido({
+      contenido: {
         titulo: 'La higuera',
         clase: 'predicacion',
         fecha: null,
@@ -236,7 +235,7 @@ const FORMULARIOS: Readonly<
         bosquejo,
         pasos: [],
         aviso: null,
-      }),
+      },
       marca,
     });
     return id;

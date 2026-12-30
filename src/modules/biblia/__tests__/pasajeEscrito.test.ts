@@ -1,6 +1,6 @@
 // Reconocer un pasaje en lo que se escribe, como lo escribe cada quien.
 import type { Libro } from '../models/biblia';
-import { pasajesEscritos } from '../use-cases/pasajeEscrito';
+import { librosEscritos, pasajesEscritos } from '../use-cases/pasajeEscrito';
 
 const libro = (codigo: string, nombre: string, capitulos: number): Libro => ({
   codigo,
@@ -89,4 +89,32 @@ it.each([
   '',
 ])('«%s» no lleva a ningún sitio', (escrito) => {
   expect(leer(escrito)).toEqual([]);
+});
+
+it.each([
+  ['salmos', ['PSA']],
+  ['Josu', ['JOS']],
+  // Uno puede ser el principio de otro: los dos se ofrecen.
+  ['jud', ['JUD']],
+  ['1 cor', ['1CO']],
+  ['1juan', ['1JN']],
+  // Sin su número, son los dos.
+  ['corintios', ['1CO', '2CO']],
+  // El de la persona, aunque la traducción esté en otro idioma.
+  ['john', ['JHN']],
+  // «Juan» es también cómo empieza el nombre del evangelio, y va él.
+  ['juan', ['JHN']],
+  // Con dos letras, casi cualquier palabra a medio escribir sería un libro.
+  ['ju', []],
+  ['1 j', []],
+  ['paz', []],
+  // Con el capítulo ya es un pasaje, y no un libro.
+  ['salmo 23', []],
+  ['', []],
+])('el libro de «%s» es %j', (escrito, esperado) => {
+  expect(
+    librosEscritos(escrito, LIBROS, (codigo) => EN_INGLES[codigo] ?? codigo).map(
+      ({ codigo }) => codigo,
+    ),
+  ).toEqual(esperado);
 });

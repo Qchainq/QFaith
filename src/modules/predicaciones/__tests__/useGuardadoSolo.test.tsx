@@ -39,8 +39,9 @@ async function conAlmacen(borrador: LecturaBorrador<Partial<Parte>> = NO_CABE) {
     anotar: jest.fn(async () => undefined),
     quitar: jest.fn(async () => undefined),
   };
+  const guardar = (cambio: { antes: Parte; ahora: Parte }) => alGuardar(cambio);
   const montado = renderHook(
-    ({ guardadas }: { guardadas: Parte }) => useGuardadoSolo(guardadas, alGuardar, porSiAcaso),
+    ({ guardadas }: { guardadas: Parte }) => useGuardadoSolo(guardadas, guardar, porSiAcaso),
     { initialProps: { guardadas: GUARDADAS } },
   );
   await act(async () => undefined);

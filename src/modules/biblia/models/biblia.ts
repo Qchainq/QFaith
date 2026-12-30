@@ -26,6 +26,15 @@ export interface Traduccion {
   readonly revision: string;
 }
 
+/** Para elegir: las que se entienden, antes. Entre ellas, en el orden en que vienen. */
+export const lasDeSuIdiomaPrimero = (
+  traducciones: readonly Traduccion[],
+  idioma: string,
+): readonly Traduccion[] => [
+  ...traducciones.filter((una) => una.idioma === idioma),
+  ...traducciones.filter((una) => una.idioma !== idioma),
+];
+
 /**
  * De quién es el texto, con el aviso entero de quien lo publica: puede ocupar media pantalla.
  *
@@ -92,6 +101,11 @@ export function versiculoDeClave(clave: string): number | null {
 /** Un capítulo sin decir en qué traducción: se lee en la que se esté usando. */
 export const claveSinTraduccion = (lugar: Omit<Lugar, 'traduccionId'>): string =>
   claveDeLugar({ traduccionId: '', ...lugar });
+
+/** Un libro, para elegir en él el capítulo. */
+export const claveDeLibro = ({ traduccionId, libro }: Omit<Lugar, 'capitulo'>): string =>
+  [traduccionId, libro].join(':');
+export const esClaveDeLibro = (clave: string): boolean => clave.split(':').length === 2;
 
 export function lugarDeClave(clave: string): Lugar {
   const [traduccionId = '', libro = '', capitulo = ''] = clave.split(':');
@@ -292,6 +306,28 @@ export function porDondeSeguir(parametros: {
   const aqui = { traduccionId, libro, capitulo };
   if (!capitulosLeidos(marcadores, libro).has(capitulo)) return aqui;
   return vecinosDe(libros, aqui).siguiente ?? aqui;
+}
+
+/** Por qué se propone ese libro a quien no ha leído ninguno. */
+export type PorqueEmpezarAqui = 'elMasCorto' | 'laVidaDeJesus' | 'elPrimero';
+
+const PARA_EMPEZAR: readonly (readonly [string, PorqueEmpezarAqui])[] = [
+  ['MRK', 'elMasCorto'],
+  ['JHN', 'laVidaDeJesus'],
+];
+
+/**
+ * Por dónde se propone empezar: por un Evangelio, si la traducción lo trae. `null` si no trae
+ * ningún libro.
+ */
+export function porDondeEmpezar(
+  libros: readonly Pick<Libro, 'codigo'>[],
+): (Capitulo & { readonly porque: PorqueEmpezarAqui }) | null {
+  for (const [libro, porque] of PARA_EMPEZAR) {
+    if (libros.some(({ codigo }) => codigo === libro)) return { libro, capitulo: 1, porque };
+  }
+  const [primero] = libros;
+  return primero === undefined ? null : { libro: primero.codigo, capitulo: 1, porque: 'elPrimero' };
 }
 
 export const esEstiloSubrayado = (valor: unknown): valor is EstiloSubrayado =>

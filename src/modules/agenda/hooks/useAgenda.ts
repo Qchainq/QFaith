@@ -59,6 +59,8 @@ export interface AgendaEntera {
   /** Solo lo de la agenda: lo de otros sitios llega cuando llega. */
   readonly cargando: boolean;
   readonly sinCargar: CargaFallida | null;
+  /** Ya se sabe qué hábitos hay y qué días se hicieron. Si no se han podido leer, es que no. */
+  readonly conHabitos: boolean;
   /** Hay una iglesia y no se han podido traer sus eventos. */
   readonly sinEventos: CargaFallida | null;
 }
@@ -68,7 +70,8 @@ const NINGUNO: readonly never[] = [];
 /** Lo que hay en la agenda y lo que tiene día en los demás sitios. */
 export function useAgenda(repositorioIglesia?: RepositorioIglesia): AgendaEntera {
   const apuntes = useApuntes();
-  const habitos = useHabitos().data?.habitos ?? NINGUNO;
+  const { data: deHabitos } = useHabitos();
+  const habitos = deHabitos?.habitos ?? NINGUNO;
   const cumplidos = useCumplidos(habitos);
   const peticiones = usePeticionesConAviso().data ?? NINGUNO;
   const acciones = useAcciones().data ?? NINGUNO;
@@ -108,6 +111,7 @@ export function useAgenda(repositorioIglesia?: RepositorioIglesia): AgendaEntera
     ilegibles: (apuntes.data?.ilegibles ?? 0) + (lecturaDeEncuentros?.ilegibles ?? 0),
     cargando: apuntes.isPending,
     sinCargar: cargaFallida(apuntes),
+    conHabitos: deHabitos !== undefined && habitos.every(({ id }) => cumplidos.has(id)),
     sinEventos,
   };
 }

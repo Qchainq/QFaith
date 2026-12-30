@@ -6,7 +6,6 @@ import { esErrorApp } from '@shared/errores/erroresApp';
 import { esquemaContenidoPredicacion, LARGO_DE_LA_IDEA, tallerVacio } from '../models/predicacion';
 import { esPasoPorDefecto, paraEmpezar, soloLaIdea } from '../use-cases/empezar';
 import {
-  alternarPasaje,
   ETAPAS_DEL_ESTUDIO,
   llevarALosApuntes,
   PREGUNTAS_DE_LA_IDEA,
@@ -41,6 +40,9 @@ describe('empezar una', () => {
     });
     expect(una.pasos.length).toBeGreaterThan(0);
     expect(una.pasos.every(({ texto }) => esPasoPorDefecto(texto))).toBe(true);
+    // Elegirlo ya está hecho. Con un tema, no.
+    expect(una.pasos.map(({ hecho }) => hecho)).toEqual([true, false, false, false, false]);
+    expect(paraEmpezar(t, { sobre: 'La viña' }).pasos.some(({ hecho }) => hecho)).toBe(false);
     // Se puede guardar tal cual.
     expect(esquemaContenidoPredicacion.safeParse({ ...tallerVacio(), ...una }).success).toBe(true);
   });
@@ -136,11 +138,6 @@ describe('el estudio', () => {
     expect(llevarALosApuntes(dos, 'Primera')).toBe(dos);
     expect(llevarALosApuntes(dos, ' ')).toBe(dos);
   });
-
-  it('un pasaje se pone y se quita', () => {
-    expect(alternarPasaje([], juan10)).toEqual([juan10]);
-    expect(alternarPasaje([juan10], { ...juan10 })).toEqual([]);
-  });
 });
 
 describe('por cuál de las paradas se va', () => {
@@ -156,6 +153,13 @@ describe('por cuál de las paradas se va', () => {
     expect(paradaEnLaQueVa({ ...nueva, estudio })).toBe('estudio');
     expect(paradaEnLaQueVa({ ...nueva, estudio, idea: 'Una' })).toBe('bosquejo');
     expect(paradaEnLaQueVa({ ...nueva, bosquejo: 'De antes' })).toBe('bosquejo');
+    // Las preguntas que la buscan son de la idea, aunque se guarden con las del estudio.
+    const buscandola = {
+      respuestas: [{ pregunta: 'deQueHabla', texto: 'Del Pastor' }],
+      apuntes: '',
+    };
+    expect(hayAlgoEn({ ...nueva, estudio: buscandola }, 'estudio')).toBe(false);
+    expect(paradaEnLaQueVa({ ...nueva, estudio: buscandola })).toBe('idea');
     const ensayos = [{ fecha: '2027-01-09T18:00:00.000Z', segundos: 60, porBloque: [] }];
     expect(paradaEnLaQueVa({ ...nueva, ensayos })).toBe('ensayo');
   });

@@ -2,10 +2,11 @@
 import { igualar } from '@shared/services/contenido/palabras';
 
 import type { Predicacion, PredicacionPorGuardar } from '../models/predicacion';
+import { ultimoDiaDado } from './gestionPredicaciones';
 
 export interface SerieDePredicaciones {
   readonly nombre: string;
-  /** Las que tienen día, en orden, y detrás las que todavía no. */
+  /** Las que tienen día, o ya se dieron, en orden, y detrás las que todavía no. */
   readonly suyas: readonly Predicacion[];
 }
 
@@ -14,8 +15,8 @@ const claveDeSerie = (serie: string): string => igualar(serie).trim().replace(/\
 
 const alFinal = '9999-99-99';
 const enOrden = (una: Predicacion, otra: Predicacion): number => {
-  const de = ({ fecha, hora, creadoEn, id }: Predicacion): string =>
-    [fecha ?? alFinal, hora ?? '', creadoEn, id].join(' ');
+  const de = ({ fecha, hora, veces, creadoEn, id }: Predicacion): string =>
+    [fecha ?? ultimoDiaDado(veces) ?? alFinal, hora ?? '', creadoEn, id].join(' ');
   return de(una) < de(otra) ? -1 : 1;
 };
 

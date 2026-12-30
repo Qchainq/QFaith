@@ -228,6 +228,21 @@ describe('marcar el día', () => {
 
     expect(await repositorio.diasCumplidos(otro.id)).toEqual([]);
   });
+
+  it('los de varios pedidos a la vez son una sola lectura, y lo que se marca después se ve', async () => {
+    const { repositorio, almacen } = montar();
+    const uno = await repositorio.guardar(BORRADOR);
+    const otro = await repositorio.guardar({ ...BORRADOR, titulo: 'Otro' });
+    await repositorio.marcarCumplido({ habitoId: uno.id, fecha: '2026-08-02' });
+    const listar = jest.spyOn(almacen, 'listar');
+    const deLosDos = () =>
+      Promise.all([repositorio.diasCumplidos(uno.id), repositorio.diasCumplidos(otro.id)]);
+
+    expect(await deLosDos()).toEqual([['2026-08-02'], []]);
+    expect(listar).toHaveBeenCalledTimes(1);
+    await repositorio.marcarCumplido({ habitoId: otro.id, fecha: '2026-08-02' });
+    expect(await deLosDos()).toEqual([['2026-08-02'], ['2026-08-02']]);
+  });
 });
 
 describe('un solo registro por día, también para el servidor', () => {

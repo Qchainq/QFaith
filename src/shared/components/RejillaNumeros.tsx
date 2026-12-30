@@ -1,38 +1,63 @@
 // Elegir un número entre muchos: los capítulos de un libro, que pueden ser uno
 // o ciento cincuenta. Se recicla al desplazarse, como cualquier lista.
+import type { ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
-import { Icono } from '@shared/components/Icono';
 import { Lista } from '@shared/components/Lista';
 import type { Sitio } from '@shared/components/sitio';
 import { Pulsable } from '@shared/components/Pulsable';
-import { Relleno } from '@shared/components/Relleno';
-import { Texto } from '@shared/components/Texto';
-import { medidaDe } from '@shared/theme/dimensiones';
+import { letraMaximaDe, Texto } from '@shared/components/Texto';
+import { anchoEscrito } from '@shared/theme/anchoDeLetra';
+import { medidaDe, type MedidaPantalla } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
-import { AREA_TACTIL_MINIMA, espaciado } from '@shared/theme/tokens';
+import { AREA_TACTIL_MINIMA, espaciado, tipografia } from '@shared/theme/tokens';
 
 const HUECO = 'sm';
-const LADO_MINIMO = AREA_TACTIL_MINIMA + espaciado.sm;
+/** El mismo con cualquier letra: el número más grande cabe, y se sabe dónde está cada uno. */
+const ALTO = AREA_TACTIL_MINIMA + espaciado.xs;
+const LADO_MINIMO = ALTO;
+/** Con más sitio, casillas algo más anchas: con las mínimas saldrían filas de once. */
+const LADO_CON_SITIO = LADO_MINIMO + espaciado.xs;
 
-/** Con la letra grande caben menos: tres cifras no pueden salirse de su casilla. */
-const columnasEn = (ancho: number, escalaDeLetra: number): number =>
-  Math.max(
-    1,
-    Math.floor(
-      (ancho + espaciado[HUECO]) / (LADO_MINIMO * Math.max(1, escalaDeLetra) + espaciado[HUECO]),
-    ),
+/** En un teléfono, de cinco en cinco: en uno algo más ancho cabrían seis, y se cuenta peor. */
+const COLUMNAS_EN_TELEFONO = 5;
+
+/** Lo que mide el número más ancho que puede salir, con aire a los lados. */
+const anchoDelMayor = (hasta: number, escalaDeLetra: number): number =>
+  anchoEscrito(String(hasta).replace(/\d/g, '8')) *
+    tipografia.escala.boton.tamano *
+    Math.min(letraMaximaDe('boton'), escalaDeLetra) +
+  espaciado.sm;
+
+/** Con la letra grande caben menos si los números lo piden: los de tres cifras, y no el 4. */
+const columnasEn = (
+  { anchoDeContenido, tamano }: Pick<MedidaPantalla, 'anchoDeContenido' | 'tamano'>,
+  escalaDeLetra: number,
+  hasta: number,
+): number => {
+  const enTelefono = tamano === 'compacto';
+  const lado = Math.max(
+    enTelefono ? LADO_MINIMO : LADO_CON_SITIO,
+    anchoDelMayor(hasta, escalaDeLetra),
   );
+  const caben = Math.floor((anchoDeContenido + espaciado[HUECO]) / (lado + espaciado[HUECO]));
+  return Math.max(1, enTelefono ? Math.min(COLUMNAS_EN_TELEFONO, caben) : caben);
+};
 
 export interface PropsRejillaNumeros {
   /** Del uno a este. */
   readonly hasta: number;
   /** Lo que lee el lector de pantalla: «7» a secas no dice de qué. */
   readonly etiqueta: (numero: number) => string;
-  /** Los que ya están hechos: otro color y una señal. Dilo también en su `etiqueta`. */
+  /**
+   * Los que ya están hechos, de otro color. Dilo también en su `etiqueta`, y escribe en la
+   * pantalla qué quiere decir ese color: aquí no hay sitio para una señal en cada uno.
+   */
   readonly hechos?: ReadonlySet<number>;
-  /** En el que se está. */
+  /** En el que se está. Si al abrirla no se ve, ya está colocada en él. */
   readonly actual?: number | undefined;
+  /** Lo que va encima de los primeros, y sube con ellos. */
+  readonly alPrincipio?: ReactNode;
   /** Para volver a donde se estaba al cerrar el que se elija. */
   readonly sitio?: Sitio | undefined;
   readonly alElegir: (numero: number) => void;
@@ -43,12 +68,13 @@ export function RejillaNumeros({
   etiqueta,
   hechos,
   actual,
+  alPrincipio,
   sitio,
   alElegir,
 }: PropsRejillaNumeros) {
-  const tema = useTema();
+  const { colores, espaciado: huecos, radios } = useTema();
   const { width, height, fontScale } = useWindowDimensions();
-  const columnas = columnasEn(medidaDe(width, height).anchoDeContenido, fontScale);
+  const columnas = columnasEn(medidaDe(width, height), fontScale, hasta);
   // Las casillas que faltan en la última fila, para que las demás no se estiren.
   const casillas = Array.from({ length: Math.ceil(hasta / columnas) * columnas }, (_, i) => i + 1);
 
@@ -58,19 +84,24 @@ export function RejillaNumeros({
       key={columnas}
       data={casillas}
       sitio={sitio}
+      abrirPor={
+        actual === undefined
+          ? undefined
+          : { linea: Math.floor((actual - 1) / columnas), alto: ALTO }
+      }
+      alPrincipio={alPrincipio}
       numColumns={columnas}
-      {...(columnas === 1 ? {} : { columnWrapperStyle: { gap: tema.espaciado[HUECO] } })}
+      {...(columnas === 1 ? {} : { columnWrapperStyle: { gap: huecos[HUECO] } })}
       separacion={HUECO}
       keyExtractor={String}
       renderItem={({ item: numero }) => {
         if (numero > hasta) return <View style={{ flex: 1 }} />;
         const esActual = numero === actual;
-        const hecho = hechos?.has(numero) === true;
-        const color = esActual
-          ? tema.colores.botones[tema.boton].texto
-          : hecho
-            ? tema.colores.tintes.acento.color
-            : tema.colores.textoPrincipal;
+        const { fondo, color } = esActual
+          ? colores.tintes.dorado
+          : hechos?.has(numero) === true
+            ? colores.tintes.acento
+            : { fondo: colores.fondoElevado, color: colores.textoPrincipal };
         return (
           <Pulsable
             onPress={() => alElegir(numero)}
@@ -78,21 +109,17 @@ export function RejillaNumeros({
             accessibilityState={{ selected: esActual }}
             estilo={{ flex: 1 }}
             estiloInterior={{
-              minHeight: AREA_TACTIL_MINIMA,
-              flexDirection: 'row',
+              height: ALTO,
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 2,
-              borderRadius: tema.radios.completo,
-              backgroundColor: hecho ? tema.colores.tintes.acento.fondo : tema.colores.fondoElevado,
-              boxShadow: tema.colores.fichaSombra,
+              borderRadius: radios.md,
+              backgroundColor: fondo,
+              boxShadow: colores.sombraCasilla,
             }}
           >
-            {esActual ? <Relleno color={tema.boton} /> : null}
-            <Texto nivel="etiqueta" style={{ color }}>
+            <Texto nivel="boton" style={{ color }}>
               {numero}
             </Texto>
-            {hecho ? <Icono nombre="hecho" color={color} tamano={11} /> : null}
           </Pulsable>
         );
       }}

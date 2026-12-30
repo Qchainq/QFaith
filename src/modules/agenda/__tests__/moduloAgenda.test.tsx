@@ -724,6 +724,19 @@ describe('al llegar desde otro sitio', () => {
     await waitFor(() => expect(alRegresar).toHaveBeenCalledTimes(1));
   });
 
+  it('lo que se toca con otra a medio escribir se abre al acabar con ella', async () => {
+    const { id } = await yaApuntado({ titulo: 'Café', fecha: '2026-12-29' });
+    const vista = montar();
+    await pulsar(APUNTAR);
+    await poner(escribir.frase, 'Llamar a Marta');
+
+    vista.rerender(laAgenda({ clave: id, dia: '2026-12-29' }));
+    expect(screen.getByLabelText(escribir.frase).props.value).toBe('Llamar a Marta');
+    await pulsar('Guardar');
+
+    expect(await screen.findByRole('header', { name: 'Café' })).toBeTruthy();
+  });
+
   describe('con otro día elegido en la agenda', () => {
     async function mirandoEl5(nuevo: PorSeguir): Promise<void> {
       const vista = montar();
@@ -798,7 +811,7 @@ describe('si el aviso va a sonar, se sabe antes de guardar', () => {
     await pulsar('30 minutos antes');
     expect(screen.getByText(situacion.pasado)).toBeTruthy();
     await poner(escribir.frase, 'Café con Rosa hoy a las 23:00');
-    expect(screen.getByText(/horario de silencio va de 22:00 a 07:00/)).toBeTruthy();
+    expect(screen.getByText(/horas sin avisos van de 22:00 a 07:00/)).toBeTruthy();
   });
 
   it('el permiso se pide al guardar la primera, después de explicarlo', async () => {

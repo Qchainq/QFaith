@@ -212,25 +212,31 @@ export function AgendaContenedor({
     con,
   });
 
-  usePorSeguir(porSeguir, (clave, { dia: delAviso, escribir, con, regresar }) => {
-    setRecienQuitado(null);
-    // Con algo abierto no se cierra: se perdería.
-    setAbierto((antes) => {
-      if (antes.nombre === 'formulario' || antes.nombre === 'deEncuentro') return antes;
-      const deEncuentro = leerClaveDeEncuentro(clave);
-      if (deEncuentro !== null) {
-        const suelto = leerQueSeEscribe(deEncuentro).que === 'charla';
-        return suelto && deEncuentro !== CLAVE_NUEVO && escribir !== true
-          ? { nombre: 'encuentro', id: deEncuentro }
-          : { nombre: 'deEncuentro', clave: deEncuentro, con };
-      }
-      if (clave === CLAVE_NUEVO) return abrirNuevo(regresar === true, con);
-      const deUnaVez = leerClaveDeFormulario(clave);
-      return deUnaVez === null
-        ? { nombre: 'apunte', id: clave, dia: null, delAviso }
-        : { nombre: 'formulario', clave, partida: { clase: 'cita', fecha: deUnaVez.dia } };
-    });
-  });
+  const loPedido = (
+    clave: string,
+    { dia: delAviso, escribir, con, regresar }: PorSeguir,
+  ): Abierto => {
+    const deEncuentro = leerClaveDeEncuentro(clave);
+    if (deEncuentro !== null) {
+      const suelto = leerQueSeEscribe(deEncuentro).que === 'charla';
+      return suelto && deEncuentro !== CLAVE_NUEVO && escribir !== true
+        ? { nombre: 'encuentro', id: deEncuentro }
+        : { nombre: 'deEncuentro', clave: deEncuentro, con };
+    }
+    if (clave === CLAVE_NUEVO) return abrirNuevo(regresar === true, con);
+    const deUnaVez = leerClaveDeFormulario(clave);
+    return deUnaVez === null
+      ? { nombre: 'apunte', id: clave, dia: null, delAviso }
+      : { nombre: 'formulario', clave, partida: { clase: 'cita', fecha: deUnaVez.dia } };
+  };
+  usePorSeguir(
+    porSeguir,
+    (clave, pedido) => {
+      setRecienQuitado(null);
+      setAbierto(loPedido(clave, pedido));
+    },
+    { abierto: abierto.nombre === 'formulario' || abierto.nombre === 'deEncuentro' },
+  );
   const quedarseAqui = useRegresar(porSeguir, abierto.nombre === 'nada', alRegresar);
 
   // Un mes y la semana que se ve de él. Lo que se mira puede estar en otro mes.

@@ -5,10 +5,11 @@
 //
 // El color lo pone el módulo: azul, oliva en hábitos y planes, arcilla en oración e
 // iglesia. Solo se pide otro para lo que tiene el suyo, como «Respondida» en dorado.
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   StyleSheet,
+  useWindowDimensions,
   View,
   type AccessibilityProps,
   type StyleProp,
@@ -19,8 +20,15 @@ import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Relleno } from '@shared/components/Relleno';
 import { Texto } from '@shared/components/Texto';
+import { letraQueCabe } from '@shared/theme/anchoDeLetra';
+import { esLetraGrande } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
-import { AREA_TACTIL_MINIMA, type NombreBoton, type NombreTinte } from '@shared/theme/tokens';
+import {
+  AREA_TACTIL_MINIMA,
+  tipografia,
+  type NombreBoton,
+  type NombreTinte,
+} from '@shared/theme/tokens';
 
 export type VarianteBoton = 'primario' | 'secundario' | 'texto' | 'cristal';
 
@@ -46,10 +54,18 @@ export interface PropsBoton extends Pick<
   readonly destructivo?: boolean;
   /** El de una cabecera o el de al lado de un título. */
   readonly compacto?: boolean;
+  /**
+   * Su sitio es fijo, como el de una barra: antes que partirse en dos renglones, encoge un
+   * poco. Con la letra grande no, que sería quitársela a quien la pidió.
+   */
+  readonly enUnaLinea?: boolean;
   readonly deshabilitado?: boolean;
   readonly cargando?: boolean;
   readonly estilo?: StyleProp<ViewStyle>;
 }
+
+/** Lo más que encoge la letra para no partirse. Con menos, se parte. */
+const LETRA_MINIMA = 12;
 
 /** El fondo claro que va con cada color. El dorado y el rojo tienen el suyo. */
 const TINTE_DEL_BOTON: Readonly<Record<NombreBoton, NombreTinte>> = {
@@ -71,6 +87,7 @@ export function Boton({
   iconoFinal,
   destructivo = false,
   compacto = false,
+  enUnaLinea = false,
   deshabilitado = false,
   cargando = false,
   estilo,
@@ -78,7 +95,22 @@ export function Boton({
   accessibilityLabel = etiqueta,
 }: PropsBoton) {
   const { colores, boton, escena, espaciado, radios } = useTema();
+  const { fontScale } = useWindowDimensions();
   const inactivo = deshabilitado || cargando;
+  const nivel = compacto ? 'etiqueta' : 'boton';
+  const ladoDelIcono = compacto ? 17 : 19;
+  // Lo que hay dentro, para lo escrito y sus iconos. Se sabe al medirlo.
+  const [dentro, setDentro] = useState<number | null>(null);
+  const conIconos = [icono, iconoFinal].filter((uno) => uno !== undefined).length;
+  const letra =
+    dentro === null
+      ? tipografia.escala[nivel].tamano
+      : Math.min(
+          tipografia.escala[nivel].tamano,
+          letraQueCabe(etiqueta, dentro - conIconos * (ladoDelIcono + espaciado.sm)) /
+            Math.max(1, fontScale),
+        );
+  const enUna = enUnaLinea && !esLetraGrande(fontScale) && letra >= LETRA_MINIMA;
   const elColor = destructivo ? 'error' : (color ?? boton);
   const tinte = colores.tintes[TINTE_DEL_BOTON[elColor]];
 
@@ -114,7 +146,11 @@ export function Boton({
           minHeight: compacto ? AREA_TACTIL_MINIMA : ALTO_BOTON,
           borderRadius: radios.completo,
           paddingHorizontal:
-            variante === 'texto' && compacto ? 0 : compacto ? espaciado.md : espaciado.lg,
+            variante === 'texto' && compacto
+              ? 0
+              : compacto || enUnaLinea
+                ? espaciado.md
+                : espaciado.lg,
           paddingVertical: espaciado.sm,
           // El estado deshabilitado no depende solo del color: además del
           // tono, el lector de pantalla lo anuncia.
@@ -124,25 +160,33 @@ export function Boton({
       ]}
     >
       {variante === 'primario' ? <Relleno color={elColor} /> : null}
-      <View style={[styles.contenido, { gap: espaciado.sm }]}>
+      <View
+        style={[styles.contenido, { gap: espaciado.sm }]}
+        {...(enUnaLinea
+          ? { onLayout: ({ nativeEvent }) => setDentro(nativeEvent.layout.width) }
+          : {})}
+      >
         {cargando ? (
           <ActivityIndicator color={colorTexto} accessibilityElementsHidden />
         ) : (
           <>
             {marca}
             {icono === undefined ? null : (
-              <Icono nombre={icono} color={colorTexto} tamano={compacto ? 17 : 19} />
+              <Icono nombre={icono} color={colorTexto} tamano={ladoDelIcono} />
             )}
             {/* Centrado también cuando ocupa dos líneas: en otro idioma, o con
                 la letra grande, le pasa a cualquiera. */}
             <Texto
-              nivel={compacto ? 'etiqueta' : 'boton'}
-              style={[styles.texto, { color: colorTexto }]}
+              nivel={nivel}
+              style={[styles.texto, { color: colorTexto }, enUna ? { fontSize: letra } : null]}
+              {...(enUna
+                ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.8 }
+                : {})}
             >
               {etiqueta}
             </Texto>
             {iconoFinal === undefined ? null : (
-              <Icono nombre={iconoFinal} color={colorTexto} tamano={compacto ? 17 : 19} />
+              <Icono nombre={iconoFinal} color={colorTexto} tamano={ladoDelIcono} />
             )}
           </>
         )}

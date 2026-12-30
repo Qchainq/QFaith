@@ -1,5 +1,12 @@
 // Lista del Design System: separación, márgenes y qué se ve cuando está vacía.
-import { useEffect, useRef, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { FlatList, View, type FlatListProps } from 'react-native';
 
 import { CabeceraQueSeVa } from '@shared/components/CabeceraQueSeVa';
@@ -38,7 +45,18 @@ export interface PropsLista<T> extends Omit<
   readonly sigue?: 'ultimo' | 'final';
   /** Para volver a donde se estaba al cerrar lo que se abra desde ella. */
   readonly sitio?: Sitio | undefined;
+  /** Para llevarla a un sitio. */
+  readonly ref?: Ref<FlatList<T>>;
+  /**
+   * La línea por la que se abre de nuevas, si desde arriba no se ve. Todas miden lo mismo, y
+   * así se sabe dónde está sin haberla pintado. Con varias por línea, se cuentan las líneas.
+   */
+  readonly abrirPor?: { readonly linea: number; readonly alto: number } | undefined;
 }
+
+/** Las que caben en la pantalla más alta, contadas desde la de en medio. */
+const LINEAS_ALREDEDOR = 12;
+const LINEAS_DE_SIEMPRE = 10;
 
 export function Lista<T>({
   separacion = 'md',
@@ -46,9 +64,12 @@ export function Lista<T>({
   sigue,
   sitio,
   alPrincipio,
+  ref,
+  abrirPor,
   ...resto
 }: PropsLista<T>) {
   const lista = useRef<FlatList<T>>(null);
+  useImperativeHandle(ref, () => lista.current as FlatList<T>);
   const tema = useTema();
   const { lateral, reservado, cabecera } = useHuecos();
   const conCabecera = cabecera !== undefined;
@@ -82,9 +103,23 @@ export function Lista<T>({
     }
   };
 
-  const volver = useVolverAlSitio(sitio, (y) =>
-    lista.current?.scrollToOffset({ offset: y, animated: false }),
+  const volver = useVolverAlSitio(
+    sitio,
+    (y) => lista.current?.scrollToOffset({ offset: y, animated: false }),
+    debajo,
   );
+
+  const hueco = tema.espaciado[separacion];
+  // Sin nada encima también se mide: es donde empieza la primera línea.
+  const trasElPrincipio = hayPrincipio ? hueco : 0;
+  const alSaberDondeEmpieza = (principio: number): void => {
+    if (abrirPor === undefined) return;
+    const { linea, alto } = abrirPor;
+    volver.abrirPor({ y: principio + linea * (alto + hueco), height: alto });
+  };
+  // Siempre el mismo: con uno nuevo cada vez que se pinta, se quitarían y se volverían a
+  // poner todos, y eso se nota al escribir dentro de una lista larga.
+  const Separador = useCallback(() => <View style={{ height: hueco }} />, [hueco]);
 
   return (
     <FlatList
@@ -109,13 +144,24 @@ export function Lista<T>({
       }}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
+      // Hasta la que se busca, de una vez: por tandas se vería bajar.
+      initialNumToRender={
+        abrirPor === undefined ? LINEAS_DE_SIEMPRE : abrirPor.linea + LINEAS_ALREDEDOR
+      }
       {...resto}
       ListHeaderComponent={
-        conCabecera || hayPrincipio ? (
+        conCabecera || hayPrincipio || abrirPor !== undefined ? (
           <>
             <CabeceraQueSeVa />
-            {hayPrincipio ? (
-              <View style={{ marginBottom: tema.espaciado[separacion] }}>{alPrincipio}</View>
+            {hayPrincipio || abrirPor !== undefined ? (
+              <View
+                style={{ marginBottom: trasElPrincipio }}
+                onLayout={({ nativeEvent: { layout } }) =>
+                  alSaberDondeEmpieza(arriba + layout.y + layout.height + trasElPrincipio)
+                }
+              >
+                {alPrincipio}
+              </View>
             ) : null}
           </>
         ) : null
@@ -129,7 +175,7 @@ export function Lista<T>({
         paddingTop: arriba,
         paddingBottom: debajo + tema.espaciado.md,
       }}
-      ItemSeparatorComponent={() => <View style={{ height: tema.espaciado[separacion] }} />}
+      ItemSeparatorComponent={Separador}
     />
   );
 }

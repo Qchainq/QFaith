@@ -3,7 +3,7 @@
 //
 // Se escribe en la propia línea, como en un papel: tocarla basta para corregirla, y dejarla
 // vacía la quita. Al terminar una se pasa a la siguiente, para apuntar varias seguidas.
-import { Fragment, useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
@@ -29,6 +29,8 @@ export interface PropsListaPorMarcar {
   readonly quitar: (texto: string) => string;
   /** Lo que se dice si no ha cabido todo lo que se ha pegado, y dónde ponerlo. */
   readonly noCabe: string;
+  /** Lo que lleva cada línea debajo, a la altura de lo escrito: para cuándo es. */
+  readonly bajoCada?: (paso: Paso) => ReactNode;
 }
 
 /** Lo que ocupa una línea respecto a su letra, si no se le dice otra cosa. */
@@ -58,6 +60,7 @@ export function ListaPorMarcar({
   anadir,
   quitar,
   noCabe,
+  bajoCada,
 }: PropsListaPorMarcar) {
   const { espaciado } = useTema();
   /** La que se acaba de poner: es la única que se abre sola. */
@@ -116,6 +119,9 @@ export function ListaPorMarcar({
               dejar(paso.texto.trim() === '' ? pasos.filter(({ id }) => id !== paso.id) : pasos)
             }
           />
+          {bajoCada === undefined ? null : (
+            <View style={{ marginLeft: CIRCULO + espaciado.md }}>{bajoCada(paso)}</View>
+          )}
           {/* Debajo de la suya: al final de una lista larga no se vería. */}
           {paso.id === recortada ? <Aviso clase="error" texto={noCabe} /> : null}
         </Fragment>

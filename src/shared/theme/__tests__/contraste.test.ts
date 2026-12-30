@@ -8,7 +8,7 @@
 // 3:1 para lo que hay que distinguir sin leerlo. La excepción de «texto
 // grande» existe en el estándar y aquí no se usa como excusa: se comprueban
 // todos contra 4,5 y solo se admite 3:1 donde de verdad no es texto.
-import { coloresClaro, coloresOscuro, type TemaColores } from '../tokens';
+import { coloresClaro, coloresDeAtril, coloresOscuro, escena, type TemaColores } from '../tokens';
 import {
   canales,
   componer,
@@ -23,6 +23,8 @@ import {
 const TEMAS: readonly (readonly [string, TemaColores])[] = [
   ['claro', coloresClaro],
   ['oscuro', coloresOscuro],
+  ['de atril, oscuro', coloresDeAtril.oscuro],
+  ['de atril, claro', coloresDeAtril.claro],
 ];
 
 /** Colores que llevan texto encima. Un texto se lee sobre uno de estos. */
@@ -87,6 +89,13 @@ describe('la fórmula', () => {
     // que saber de qué color quedan de verdad.
     expect(componer('rgba(255, 255, 255, 0.5)', '#000000')).toBe('#808080');
     expect(componer('rgba(0, 0, 0, 1)', '#FFFFFF')).toBe('#000000');
+  });
+});
+
+// Se lee de pie y a un metro: 7:1, que es el listón alto (AAA), y no el de siempre.
+describe.each(Object.entries(coloresDeAtril))('en el atril, el %s', (_nombre, colores) => {
+  it.each(TEXTOS)('%s se lee desde lejos', (texto) => {
+    expect(razonDeContraste(colores[texto], colores.fondo)).toBeGreaterThanOrEqual(7);
   });
 });
 
@@ -191,6 +200,15 @@ describe.each(TEMAS)('tema %s', (_nombre, tema) => {
       },
     );
 
+    it('lo que lleva una meta se distingue dentro de su anillo', () => {
+      for (const { vivo } of Object.values(tema.tintes)) {
+        expect(razonDeContraste(vivo, tema.fondoElevado)).toBeGreaterThanOrEqual(
+          // Al llegar es el sol, que además lleva la palabra debajo y el disco entero.
+          vivo === tema.tintes.dorado.vivo ? 1.7 : MINIMOS_AA.elementoNoTextual,
+        );
+      }
+    });
+
     it('el separador se ve sobre una tarjeta, que es donde va', () => {
       const sobreTarjeta = componer(tema.separador, tema.fondoElevado);
       const razon = razonDeContraste(sobreTarjeta ?? '', tema.fondoElevado);
@@ -228,6 +246,60 @@ describe.each(TEMAS)('tema %s', (_nombre, tema) => {
       expect(Object.keys(tema.subrayados)).toHaveLength(6);
     });
   });
+});
+
+// La semana de Inicio va sobre el paisaje, que es el mismo en los dos temas: lo dice la hora.
+describe('la semana, en el cielo', () => {
+  const { montes, cielo, sol, lunaLlena, contornoDelSol } = escena;
+  const ladera = [montes.dia[3], montes.noche[3]];
+  /** Lo que puede tener detrás un día: el horizonte y las cumbres, a cualquier hora. */
+  const detras = [
+    ...montes.dia.slice(0, 2),
+    ...montes.noche.slice(0, 2),
+    ...ladera,
+    ...Object.values(cielo).flatMap(({ colores }) => colores.slice(2)),
+  ];
+
+  it.each([sol, lunaLlena.luz, lunaLlena.mares])('la letra de un día se lee sobre %s', (color) => {
+    for (const { tonos } of [coloresClaro, coloresOscuro]) {
+      expect(razonDeContraste(tonos.dorado.sobre, color)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+    }
+  });
+
+  it('un día con algo se distingue de su contorno: sobre el alba no se pierde', () => {
+    expect(razonDeContraste(contornoDelSol, sol)).toBeGreaterThanOrEqual(
+      MINIMOS_AA.elementoNoTextual,
+    );
+  });
+
+  it.each(detras)('un día sin nada se lee con %s detrás', (fondo) => {
+    const cristal = componer(escena.cristalTenue, fondo) ?? '';
+    expect(razonDeContraste(escena.sobre, cristal)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+  });
+
+  it.each(ladera)('las cifras se leen en la ladera, %s', (fondo) => {
+    for (const color of [escena.sobre, escena.sobreSecundario]) {
+      expect(razonDeContraste(color, fondo)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+    }
+  });
+});
+
+// Lo que se escribe en ella no pasa de la mitad, que es donde empieza a clarear.
+it.each(Object.entries(escena.tarjeta))(
+  'en la tarjeta con paisaje se lee, de %s',
+  (_momento, { colores }) => {
+    for (const cielo of colores.slice(0, 2)) {
+      expect(razonDeContraste(escena.sobre, cielo)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+    }
+  },
+);
+
+it('en la cabecera de la Biblia, lo que se puede buscar se lee sobre su cristal', () => {
+  for (const { tonos } of [coloresClaro, coloresOscuro]) {
+    const { cabecera, sobreSecundario } = tonos.marino;
+    const cristal = componer(escena.cristalClaro, cabecera) ?? '';
+    expect(razonDeContraste(sobreSecundario, cristal)).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+  }
 });
 
 describe('el umbral', () => {

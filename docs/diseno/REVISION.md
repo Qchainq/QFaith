@@ -46,10 +46,10 @@ sigue tal cual.
 | 4.4 | No se ve cómo archivar, volver a activar ni eliminar | En el «…» |
 | 4.4 | Una petición con mucho texto no cabe en la cabecera | Si es larga, va en su tarjeta |
 | 4.5 | No sale hasta cuándo se comparte, ni dónde está ya compartida, ni el aviso si el texto nombra a alguien | Se conservan |
-| 5.1 | Tres columnas no dan para «Lamentaciones» ni «1 Tesalonicenses», y en inglés menos | La letra se ajusta y, si no, dos columnas |
+| 5.1 | (Ya no se sigue: hay lámina nueva) Tres columnas no dan para «Lamentaciones» ni «1 Tesalonicenses», y en inglés menos | La letra se ajusta y, si no, dos columnas |
 | 5.2 | Dice que al cambiar de traducción se conservan favoritos y subrayados, y no era verdad: cada uno solo se veía donde se hizo | Ahora sí: se ven en todas |
 | 5.2 | No dice cómo quitar una descargada, cómo va la descarga ni qué pasa con las que su licencia no deja descargar | Papelera con pregunta, barra con lo que falta y grupo «Solo con conexión» |
-| 5.3 | Lo ya leído solo se distingue por el color, y de noche no es «azul claro» | También lleva una marca, el texto habla de ella y se dice en voz alta |
+| 5.3 | Lo ya leído solo se distingue por el color, y de noche no es «azul claro» | (Ya no se sigue: hay lámina nueva) El texto dice qué es ese color, y se dice en voz alta |
 | 5.4 | «Aa» no explica qué abre | Cinco tamaños de letra, que se guardan con la cuenta, y la traducción |
 | 5.4 y 5.5 | La misma pantalla con dos cabeceras distintas | Una sola |
 | 5.5 | Comparar un versículo en otras traducciones, que ya existía, no aparece | Quinta acción, solo si hay con cuál comparar |
@@ -120,6 +120,28 @@ sigue tal cual.
 | 11.5 | «En la tableta»: la app no sabe en cuál de los otros se escribió | «En otro dispositivo», con el día y la hora |
 | 11.5 | «Quedarme con esta» borra la otra para siempre, y no se avisa | Se pregunta antes, solo si se pierde algo escrito |
 | 11.6 | No se dice que hay 30 días para arrepentirse | Se dice antes de pedirlo y al confirmar; y mientras corre el plazo, cuántos quedan |
+
+## La Biblia, que tiene lámina nueva
+
+Su portada, «Elige un libro» y «Elige un capítulo» siguen una lámina posterior,
+[la 12](lamina-12-biblia-nueva.webp), y ya no la 5.1 ni la 5.3. De ella se cambió:
+
+| Lo que pasa | Qué se hace |
+| --- | --- |
+| Cuenta 66 libros, 39 y 27, y no toda traducción los trae | Los que trae la que se lee. Si solo hay un testamento, una tarjeta a todo lo ancho |
+| No dice qué se ve la primera vez | La misma tarjeta: «Empieza por aquí», un Evangelio y por qué ese |
+| El nombre de la traducción cabe justo | Si no, se corta con «…», y el lector lo dice entero. Con la letra grande baja a su línea |
+| «Últimas lecturas» repite el capítulo de «Seguir leyendo» | Las dos últimas que no son esa, y en su día: «Ayer», «Sábado» |
+| De un libro, solo por cuál se va | También los empezados («12 de 50») y los enteros. De los demás no se dice nada |
+| Lo leído solo se distingue por el color | Lo dice el texto de arriba y lo dice el lector |
+| Con 150 salmos habría que buscar por dónde se iba | Se abre ya en él |
+| No se ve cómo se cambia de testamento sin volver | Arriba, siempre a la vista |
+| Sobre el resplandor, de día, el blanco no se lee | Lo escrito se queda antes. Si el nombre no cabe, se encoge; y si haría falta demasiado, el sol se quita |
+| «Cap. 20» va al lado de «Éxodo», y al lado de «Deuteronomio» no cabe | Al lado en todos, o debajo en todos los del testamento. Todas las tarjetas con la misma letra y el mismo alto |
+| No dice qué se ve sin conexión, ni mientras llega | Lo de la última vez. El aviso va al final: llega cuando ya se está eligiendo, y arriba lo movería todo |
+| No hay tumbado | Todo lo de la cabecera en una línea, y los testamentos al lado de la tarjeta |
+| Lo que sube se corta en seco al llegar a la barra | Se desvanece antes, en todas las pantallas con barra |
+| El buscador no dice a dónde lleva | A la búsqueda de siempre, ya puesta en la Biblia. Con un pasaje escrito se va a él; con el nombre de un libro, a sus capítulos |
 
 ## La agenda, que no está en las láminas
 

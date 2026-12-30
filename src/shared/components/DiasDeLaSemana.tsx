@@ -13,6 +13,7 @@ import { useTema } from '@shared/theme/ProveedorTema';
 export interface PropsDiasDeLaSemana {
   /** Ya traducido por quien llama. */
   readonly titulo: string;
+  readonly opcional?: boolean;
   readonly nota?: string | undefined;
   /** De 1, lunes, a 7, domingo (ISO 8601). */
   readonly elegidos: readonly number[];
@@ -20,7 +21,13 @@ export interface PropsDiasDeLaSemana {
   readonly alElegir: (dias: number[]) => void;
 }
 
-export function DiasDeLaSemana({ titulo, nota, elegidos, alElegir }: PropsDiasDeLaSemana) {
+export function DiasDeLaSemana({
+  titulo,
+  opcional = false,
+  nota,
+  elegidos,
+  alElegir,
+}: PropsDiasDeLaSemana) {
   const { language: idioma } = useTranslation().i18n;
   const tema = useTema();
   const dias = useMemo(() => {
@@ -34,7 +41,7 @@ export function DiasDeLaSemana({ titulo, nota, elegidos, alElegir }: PropsDiasDe
 
   return (
     <View style={{ gap: tema.espaciado.sm }}>
-      <Rotulo texto={titulo} />
+      <Rotulo texto={titulo} opcional={opcional} />
       {nota === undefined ? null : (
         <Texto nivel="nota" tono="secundario">
           {nota}

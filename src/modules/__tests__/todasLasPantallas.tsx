@@ -28,10 +28,16 @@ import { HabitosContenedor } from '@modules/habitos/screens/HabitosContenedor';
 import type { Mensaje } from '@modules/ia/models/conversacion';
 import { IaContenedor } from '@modules/ia/screens/IaContenedor';
 import { PantallaConversacionesDeAntes } from '@modules/ia/screens/PantallaConversacionesDeAntes';
+import { PANTALLAS_DE_LA_IGLESIA } from '@modules/iglesia/__tests__/pantallasDeLaIglesia';
 import { CompartirContenedor } from '@modules/iglesia/screens/CompartirContenedor';
 import { IglesiaContenedor } from '@modules/iglesia/screens/IglesiaContenedor';
 import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
 import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
+import { loQueHay, marcasDe, metaDePrueba } from '@modules/metas/__tests__/metaDePrueba';
+import { claveDeSugerida } from '@modules/metas/models/clave';
+import { MetasContenedor } from '@modules/metas/screens/MetasContenedor';
+import { PantallaUnaMeta } from '@modules/metas/screens/PantallaUnaMeta';
+import { contarMeta } from '@modules/metas/use-cases/avance';
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { OracionContenedor } from '@modules/oracion/screens/OracionContenedor';
 import { PapeleraContenedor } from '@modules/papelera/screens/PapeleraContenedor';
@@ -40,8 +46,9 @@ import { charla, cita, persona, peticion } from '@modules/personas/__tests__/deE
 import { PantallaFicha } from '@modules/personas/screens/PantallaFicha';
 import { PersonasContenedor } from '@modules/personas/screens/PersonasContenedor';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
+import { PANTALLAS_DEL_TALLER } from '@modules/predicaciones/__tests__/pantallasDelTaller';
 import { tallerVacio } from '@modules/predicaciones/models/predicacion';
-import { PantallaPreparar } from '@modules/predicaciones/screens/PantallaPreparar';
+import { PantallaTaller } from '@modules/predicaciones/screens/PantallaTaller';
 import { PredicacionesContenedor } from '@modules/predicaciones/screens/PredicacionesContenedor';
 import { ProgresoContenedor } from '@modules/progreso/screens/ProgresoContenedor';
 import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
@@ -81,8 +88,8 @@ unaIglesia.datos.mentorias.push({
   status: 'pending',
 });
 const enUnaIglesia = () => {
-  const { iglesia, comparticion } = unaIglesia.para('usuario-1');
-  return { repositorio: iglesia, comparticion };
+  const { iglesia, comparticion, organizar } = unaIglesia.para('usuario-1');
+  return { repositorio: iglesia, comparticion, organizar };
 };
 
 /** Lo que se habló con alguien, con sus puntos y lo que se acordó. */
@@ -147,6 +154,28 @@ const acceso = (modo: ModoAcceso) => (
 );
 
 /** Todas las que una persona puede abrir. */
+/** Con todo a la vista: lo que lleva, lo apuntado y por qué se quiere. */
+const unaMeta = (cambio: Parameters<typeof metaDePrueba>[0]) => (
+  <PantallaUnaMeta
+    contada={contarMeta(
+      metaDePrueba({ porque: 'Para pensar con calma', ...cambio }),
+      loQueHay({ hoy: '2026-08-15' }),
+    )}
+    hoy="2026-08-15"
+    cabeOtra
+    alApuntar={nada}
+    alQuitar={nada}
+    alCambiar={nada}
+    alPausar={nada}
+    alRetomar={nada}
+    alCumplir={nada}
+    alRecordar={nada}
+    alEliminar={nadaPronto}
+    alIr={nada}
+    alVolver={nada}
+  />
+);
+
 export const PANTALLAS = [
   [
     'Inicio',
@@ -161,6 +190,9 @@ export const PANTALLAS = [
         alSeguir={nada}
         alLeer={nada}
         alAbrirPerfil={nada}
+        alIrA={nada}
+        alAbrirProgreso={nada}
+        alAbrirMetas={nada}
       />
     ),
   ],
@@ -246,7 +278,7 @@ export const PANTALLAS = [
   [
     'Preparar una predicación',
     () => (
-      <PantallaPreparar
+      <PantallaTaller
         predicacion={{
           id: 'r1',
           titulo: 'La esperanza',
@@ -264,15 +296,20 @@ export const PANTALLAS = [
           actualizadoEn: reunion.creadoEn,
         }}
         ahora={new Date('2026-12-29T09:41:00.000Z')}
-        alGuardarPasos={async ({ ahora }) => ahora}
-        alEditar={nada}
-        alLeerBosquejo={nada}
+        alIr={nada}
+        alCambiarDatos={nada}
+        alVerPasos={nada}
+        alVerSerie={nada}
+        alPredicar={nada}
+        alLeerSeguido={nada}
+        alContar={nada}
         alUsarOtraVez={async () => undefined}
         alEliminar={async () => undefined}
         alVolver={nada}
       />
     ),
   ],
+  ...PANTALLAS_DEL_TALLER,
   ['Búsqueda', () => <BusquedaContenedor alAbrir={nada} />],
   ['Diario', DiarioContenedor],
   ['Oración', OracionContenedor],
@@ -280,6 +317,26 @@ export const PANTALLAS = [
   ['Biblia', BibliaContenedor],
   ['Biblioteca de vida', BibliotecaContenedor],
   ['Memorial', MemorialContenedor],
+  ['Tus metas, sin ninguna', () => <MetasContenedor alIrA={nada} />],
+  [
+    'Nueva meta',
+    () => <MetasContenedor alIrA={nada} porSeguir={{ clave: claveDeSugerida('propia') }} />,
+  ],
+  ['Una meta, por días', () => unaMeta({ marcas: marcasDe('2026-08-13', '2026-08-15') })],
+  [
+    'Una meta de estar con personas',
+    () => unaMeta({ clase: 'personas', ventana: 'mes', marcas: marcasDe('2026-08-13') }),
+  ],
+  [
+    'Una meta cumplida',
+    () =>
+      unaMeta({
+        ventana: 'total',
+        cuanto: 2,
+        marcas: marcasDe('2026-08-13', '2026-08-15'),
+        cumplida: '2026-08-15',
+      }),
+  ],
   ['Acompañante', IaContenedor],
   ['Lo que se habló con el Acompañante', () => deAntes(null)],
   ['Una conversación de antes', () => deAntes('c1')],
@@ -295,6 +352,7 @@ export const PANTALLAS = [
     ),
   ],
   ['Iglesia', IglesiaContenedor],
+  ...PANTALLAS_DE_LA_IGLESIA,
   ['Sermones', SermonesContenedor],
   ['Pulso', () => <PulsoContenedor alLeer={nada} />],
   ['Planes', PlanesContenedor],

@@ -174,7 +174,7 @@ export function PantallaPeticion({
         {conAviso ? (
           <SeccionAviso
             escrito={aviso}
-            pedidoDe={(leido) => pedidoDeOracion(id, leido)}
+            pedidoDe={(leido) => pedidoDeOracion(id, leido, peticion?.creadaEn)}
             avisos={avisos}
             alCambiar={(escrito) => cambiar({ aviso: escrito })}
           />

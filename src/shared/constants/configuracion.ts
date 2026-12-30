@@ -74,6 +74,10 @@ const esquemaConfiguracion = z.object({
     privacidad: z.url({ protocol: /^https$/ }).nullable(),
     condiciones: z.url({ protocol: /^https$/ }).nullable(),
   }),
+  iglesia: z.object({
+    // Quien ha pedido entrar y tiene la pantalla delante, cada cuánto ve si le han contestado.
+    esperandoMs: z.number().int().positive(),
+  }),
   borradores: z.object({
     // Lo que se escribe tarda como mucho esto en quedar a salvo.
     esperaMs: z.number().int().positive(),
@@ -137,6 +141,7 @@ function leerConfiguracion(): Configuracion {
       privacidad: process.env.EXPO_PUBLIC_URL_PRIVACIDAD || null,
       condiciones: process.env.EXPO_PUBLIC_URL_CONDICIONES || null,
     },
+    iglesia: { esperandoMs: 20 * 1000 },
     borradores: {
       esperaMs: 1000,
     },

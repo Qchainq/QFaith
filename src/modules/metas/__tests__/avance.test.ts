@@ -5,6 +5,9 @@ import type { ContenidoMeta } from '../models/meta';
 import {
   contarAvance,
   contarMeta,
+  loDeHoyEn,
+  loQueSeApunta,
+  marcaDelDia,
   porAnotar,
   repartirMetas,
   sePuedeApuntar,
@@ -41,8 +44,9 @@ describe('las que se cuentan solas', () => {
             hecho('lecturas', HACE_SEIS),
             hecho('lecturas', HACE_SIETE),
             hecho('diario', AYER),
+            hecho('capitulos', HOY),
+            hecho('capitulos', AYER),
           ],
-          capitulos: [HOY, AYER],
         },
       ),
     ).toEqual({
@@ -52,6 +56,7 @@ describe('las que se cuentan solas', () => {
       llego: false,
       dias: [HACE_SEIS, AYER, HOY],
       hoy: true,
+      tuvoAlgo: false,
     });
   });
 
@@ -71,15 +76,69 @@ describe('las que se cuentan solas', () => {
     expect(avance(meta, { hechos })).toMatchObject({ hecho: 1, dias: [HACE_VEINTINUEVE] });
   });
 
-  it('acompañar: cada cita que pasó y cada una apuntada a mano, aunque sean del mismo día', () => {
-    const meta = { clase: 'personas', cuanto: 2, marcas: marcasDe(HOY, HACE_SIETE) } as const;
-    expect(avance(meta, { encuentros: [HOY, AYER] })).toMatchObject({
-      hecho: 3,
-      unidad: 'encuentros',
-      llego: true,
-      dias: [AYER, HOY],
+  describe('acompañar', () => {
+    const citas = (...dias: string[]): readonly Hecho[] =>
+      dias.map((dia) => ({
+        ...hecho('encuentros', dia),
+        de: { tipo: 'agenda_items', id: `cita-${dia}` },
+      }));
+    const lleva = (marcas: ContenidoMeta['marcas'], hechos: readonly Hecho[]) =>
+      avance({ clase: 'personas', cuanto: 2, marcas }, { hechos });
+
+    it('cuenta cada cita que pasó y cada uno apuntado a mano', () => {
+      expect(lleva(marcasDe(HOY, HACE_SIETE), citas(AYER, AYER))).toMatchObject({
+        hecho: 3,
+        unidad: 'encuentros',
+        llego: true,
+        dias: [AYER, HOY],
+      });
+    });
+
+    it('apuntar a mano lo que ya era una cita no cuenta el mismo rato dos veces', () => {
+      expect(lleva(marcasDe(HOY), citas(HOY)).hecho).toBe(1);
+      // De ese día vale lo que más diga: dos a mano y una en la agenda son dos.
+      expect(lleva(marcasDe(HOY, HOY), citas(HOY)).hecho).toBe(2);
+      expect(lleva(marcasDe(HOY), citas(HOY, HOY)).hecho).toBe(2);
+    });
+
+    it('el que se apunta con la cita ya contada es otro, y suma', () => {
+      const conCita = contarMeta(
+        metaDePrueba({ clase: 'personas' }),
+        loQueHay({ hechos: citas(HOY) }),
+      );
+      expect(loQueSeApunta(conCita, HOY)).toEqual({ id: 'm1', dia: HOY, ademas: true });
+      expect(loQueSeApunta(conCita, AYER).ademas).toBe(false);
+      const [marca] = marcasDe(HOY);
+      expect(lleva([{ ...marca!, ademas: true }], citas(HOY)).hecho).toBe(2);
+      // Si la cita se quita porque no la hubo, el otro sigue contando.
+      expect(lleva([{ ...marca!, ademas: true }], []).hecho).toBe(1);
+    });
+
+    it('en Inicio, el de hoy que ya cuenta por una cita sale puesto y no se toca', () => {
+      const deHoy = (hechos: readonly Hecho[], marcas: ContenidoMeta['marcas'] = []) =>
+        loDeHoyEn(
+          contarMeta(metaDePrueba({ clase: 'personas', marcas }), loQueHay({ hechos })),
+          HOY,
+        );
+      expect(deHoy([])).toBe('porPoner');
+      expect(deHoy([], marcasDe(HOY))).toBe('puesto');
+      expect(deHoy(citas(AYER))).toBe('porPoner');
+      expect(deHoy(citas(HOY))).toBe('sola');
+      expect(deHoy(citas(HOY), marcasDe(HOY))).toBe('sola');
     });
   });
+});
+
+it('sin nada estos días, se sabe si ya había empezado', () => {
+  const tuvo = (meta: Partial<ContenidoMeta>, hay: Partial<LoQueHayHecho> = {}) =>
+    avance(meta, hay).tuvoAlgo;
+  expect(tuvo({})).toBe(false);
+  expect(tuvo({ marcas: marcasDe('2026-08-03') })).toBe(true);
+  // Con algo que contar no hace falta: se dice lo que lleva.
+  expect(tuvo({ marcas: marcasDe('2026-08-03', HOY) })).toBe(false);
+  expect(tuvo({ clase: 'leer' }, { hechos: [hecho('capitulos', '2026-08-03')] })).toBe(true);
+  // Lo de antes de ponerse la meta no es de ella.
+  expect(tuvo({ clase: 'leer' }, { hechos: [hecho('capitulos', '2026-07-20')] })).toBe(false);
 });
 
 describe('las que se apuntan a mano', () => {
@@ -202,6 +261,26 @@ describe('las de algo que está en otro módulo', () => {
     expect(contada(0, 0)).toMatchObject({ estado: 'enMarcha', avance: { cuanto: 0 } });
   });
 
+  it('si se quita la marca de un paso vuelve a estar en marcha, también al día siguiente', () => {
+    const hay = loQueHay({ predicaciones: [predicacion(6, 7)] });
+    const anotada = metaDePrueba({ ...dePredicacion, cumplida: AYER });
+    expect(contarMeta(anotada, hay)).toMatchObject({
+      estado: 'enMarcha',
+      cumplidaEl: null,
+      avance: { hecho: 6, llego: false },
+    });
+    const repartidas = repartirMetas([anotada], hay);
+    expect(repartidas.enInicio).toHaveLength(1);
+    expect(porAnotar(repartidas)).toEqual([{ id: 'm1', dia: null }]);
+  });
+
+  it('la que dio por cumplida la persona, no: así la dejó ella', () => {
+    const hay = loQueHay({ predicaciones: [predicacion(6, 7)] });
+    const suya = metaDePrueba({ ...dePredicacion, cumplida: AYER, cumplidaAMano: true });
+    expect(contarMeta(suya, hay)).toMatchObject({ estado: 'cumplida', cumplidaEl: AYER });
+    expect(porAnotar(repartirMetas([suya], hay))).toEqual([]);
+  });
+
   it('un hábito que cambió de nombre, con el de ahora; y el que ya no está, con el que tenía', () => {
     const meta = metaDePrueba({
       clase: 'habito',
@@ -269,6 +348,41 @@ describe('cómo está cada una', () => {
     expect(enMarcha).toHaveLength(5);
   });
 
+  it('si no caben, antes las que se apuntan con la mano, y en el orden de siempre', () => {
+    const deClase = (id: string, dia: number, clase: ContenidoMeta['clase'], hoy = false) =>
+      metaDePrueba({
+        id,
+        clase,
+        creadoEn: `2026-08-0${dia}T10:00:00.000Z`,
+        marcas: hoy ? marcasDe(HOY) : [],
+      });
+    const enInicio = (conHoy: boolean) =>
+      repartirMetas(
+        [
+          deClase('leer', 1, 'leer'),
+          deClase('propia', 2, 'propia', conHoy),
+          deClase('diario', 3, 'diario'),
+          deClase('personas', 4, 'personas'),
+        ],
+        loQueHay(),
+      ).enInicio.map(({ meta }) => meta.id);
+    expect(enInicio(false)).toEqual(['leer', 'propia', 'personas']);
+    // Apuntar lo de hoy no la cambia de sitio.
+    expect(enInicio(true)).toEqual(enInicio(false));
+  });
+
+  it('la cumplida hoy sigue en Inicio con su sol; la de ayer ya no', () => {
+    const metas = [
+      metaDePrueba({ id: 'hoy', cumplida: HOY }),
+      metaDePrueba({ id: 'ayer', cumplida: AYER }),
+      metaDePrueba({ id: 'otra', creadoEn: '2026-08-02T10:00:00.000Z' }),
+    ];
+    const { enInicio, cumplidas, enMarcha } = repartirMetas(metas, loQueHay());
+    expect(enInicio.map(({ meta }) => meta.id)).toEqual(['hoy', 'otra']);
+    expect(cumplidas).toHaveLength(2);
+    expect(enMarcha).toHaveLength(1);
+  });
+
   it('en pausa y cumplidas, con lo último primero', () => {
     const { enPausa, cumplidas } = repartirMetas(
       [
@@ -285,6 +399,33 @@ describe('cómo está cada una', () => {
     // Las que ya lo llevan escrito no se vuelven a anotar.
     expect(porAnotar({ enMarcha: [], enPausa, cumplidas, enInicio: [] })).toEqual([]);
     expect([...enPausa, ...cumplidas].every(({ sePuedeRetomar }) => sePuedeRetomar)).toBe(true);
+  });
+});
+
+describe('el «Hoy sí»', () => {
+  const lleva = (cambio: Parameters<typeof metaDePrueba>[0]) =>
+    loDeHoyEn(contarMeta(metaDePrueba(cambio), loQueHay()), HOY);
+
+  it('lo llevan las que se apuntan a mano, también ya puesto: se puede quitar', () => {
+    expect(lleva({})).toBe('porPoner');
+    expect(lleva({ marcas: marcasDe(HOY) })).toBe('puesto');
+    expect(lleva({ clase: 'leer' })).toBeNull();
+    expect(lleva({ pausada: AYER })).toBeNull();
+  });
+
+  it('la que ha llegado hoy con esa marca la puede quitar', () => {
+    expect(lleva({ ventana: 'total', cuanto: 1, marcas: marcasDe(HOY), cumplida: HOY })).toBe(
+      'puesto',
+    );
+    expect(
+      lleva({ ventana: 'total', cuanto: 1, marcas: marcasDe(AYER), cumplida: AYER }),
+    ).toBeNull();
+  });
+
+  it('quita lo último que se puso ese día', () => {
+    const contada = contarMeta(metaDePrueba({ marcas: marcasDe(AYER, HOY, HOY) }), loQueHay());
+    expect(marcaDelDia(contada, HOY)?.id).toBe(`${HOY}-2`);
+    expect(marcaDelDia(contada, HACE_SIETE)).toBeNull();
   });
 });
 

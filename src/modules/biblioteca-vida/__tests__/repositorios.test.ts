@@ -1,10 +1,14 @@
 // Lo que se guarda de la Biblioteca: los temas puestos a mano, que viajan, y lo ya leído, que
 // se queda en el teléfono.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 
+import { ORIGENES } from '../models/biblioteca';
 import {
   crearRepositorioBiblioteca,
   identificadorDeFicha,
@@ -119,6 +123,20 @@ describe('los temas puestos a mano', () => {
     await poner({ titulo: '', resumen: '', temas: [], temasAMano: ['descanso'] });
     expect(await fichas.listar()).toEqual({ correcciones: [], deAntes: [] });
   });
+});
+
+it('el servidor admite una corrección de todo lo que sale en la Biblioteca', () => {
+  // Una que no admitiera se quedaría para siempre sin subir, y nadie se enteraría.
+  const migraciones = join(process.cwd(), 'supabase/migrations');
+  const admitidos = readdirSync(migraciones)
+    .sort()
+    .flatMap((uno) => [
+      ...readFileSync(join(migraciones, uno), 'utf8').matchAll(
+        /constraint life_library_origen_valido check \(\s*source_type in \(([^)]*)\)/g,
+      ),
+    ])
+    .at(-1)?.[1];
+  for (const origen of ORIGENES) expect(admitidos).toContain(`'${origen}'`);
 });
 
 describe('lo ya leído', () => {

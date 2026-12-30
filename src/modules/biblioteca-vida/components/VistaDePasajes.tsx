@@ -1,5 +1,5 @@
 // Los pasajes a los que se vuelve al escribir. Tocar uno enseña dónde se citó, y lo abre.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Boton } from '@shared/components/Boton';
@@ -23,7 +23,7 @@ export interface PropsVistaDePasajes {
 export function VistaDePasajes({ piezas, alVer }: PropsVistaDePasajes) {
   const { t } = useTranslation();
   const [cuantos, setCuantos] = useState(DE_UNA_VEZ);
-  const pasajes = pasajesQueVuelven(piezas);
+  const pasajes = useMemo(() => pasajesQueVuelven(piezas), [piezas]);
   if (pasajes.length === 0) {
     return (
       <EstadoVacio

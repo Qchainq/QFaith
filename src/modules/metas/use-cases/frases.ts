@@ -6,7 +6,7 @@ import type { TFunction } from 'i18next';
 
 import { fechaLegible } from '@shared/i18n/fechas';
 
-import { DE_QUE_ES, type ContenidoMeta, type FormularioMeta, type Ventana } from '../models/meta';
+import { DE_QUE_ES, type ContenidoMeta, type FormularioMeta } from '../models/meta';
 import type { Avance, MetaContada } from './avance';
 
 /** Lo que hace falta para decirla. Vale lo del formulario, a medio elegir. */
@@ -43,38 +43,64 @@ export function fraseEntera(t: TFunction, idioma: string, meta: QueEs): string {
     : t('metas.frase.conDia', { meta: dicha(), dia: fechaLegible(hasta, idioma) });
 }
 
-/** Hasta siete, con letras: «Cuatro días por semana». Así empieza una frase. */
+/** Hasta siete, con letras: «Cuatro lecturas». Así empieza una frase. */
 const enLetras = (t: TFunction, cuanto: number): string =>
   cuanto >= 2 && cuanto <= 7 ? t(`metas.numeros.${cuanto}`) : String(cuanto);
 
-/** «2 de 4 días», «Ya está: 4 de 4 días», «5 días; querías 4». */
-export function fraseDeAvance(t: TFunction, avance: Avance, ventana: Ventana): string {
-  const { hecho, cuanto, unidad, llego } = avance;
+/** «2 de 4 días», «Ya está: 4 de 4 días», «5 días; querías 4», «Cuando quieras empezar». */
+export function fraseDeAvance(t: TFunction, avance: Avance): string {
+  const { hecho, cuanto, unidad, llego, tuvoAlgo } = avance;
   if (cuanto === 0) return t('metas.sinPasos');
   if (hecho === 0) {
-    const datos = { count: cuanto, cuantos: enLetras(t, cuanto) };
-    if (unidad === 'lecturas' || unidad === 'pasos') return t(`metas.sinEmpezar.${unidad}`, datos);
-    const deCuales = unidad === 'dias' ? 'dias' : 'veces';
-    return t(`metas.sinEmpezar.${deCuales}.${ventana}`, datos);
+    if (unidad === 'lecturas' || unidad === 'pasos') {
+      return t(`metas.sinEmpezar.${unidad}`, { count: cuanto, cuantos: enLetras(t, cuanto) });
+    }
+    // Cuánto quiere no se repite: lo dice la meta, que va siempre delante.
+    return t(tuvoAlgo ? 'metas.cuandoQuierasSeguir' : 'metas.cuandoQuieras');
   }
   if (hecho > cuanto) return t(`metas.deMas.${unidad}`, { count: hecho, cuanto });
   const lleva = t(`metas.lleva.${unidad}`, { count: cuanto, hecho });
   return llego ? t('metas.yaEsta', { lleva }) : lleva;
 }
 
+/**
+ * Debajo de un anillo, donde no cabe una frase: «3 de 4», «Ya está», y «4 por semana» en la
+ * que aún no ha empezado. Entero lo dice `paraOir`.
+ */
+export function fraseEnBreve(t: TFunction, { meta, avance, estado }: MetaContada): string {
+  const { hecho, cuanto, unidad, llego } = avance;
+  if (llego || estado === 'cumplida') return t('metas.breve.yaEsta');
+  if (cuanto === 0) return t('metas.breve.sinPasos');
+  if (hecho > 0) return t('metas.breve.lleva', { hecho, cuanto });
+  return t(
+    unidad === 'lecturas' || unidad === 'pasos'
+      ? `metas.breve.sinEmpezar.${unidad}`
+      : `metas.breve.sinEmpezar.${meta.ventana}`,
+    { count: cuanto },
+  );
+}
+
+/** Lo que lleva. La que alguien dio por cumplida sin contar nada ya no está por empezar. */
+const loQueLleva = (t: TFunction, { avance, estado }: MetaContada): string =>
+  avance.hecho === 0 && estado === 'cumplida' ? t('metas.breve.yaEsta') : fraseDeAvance(t, avance);
+
+/** De lo que ya no está no hay nada que contar, ni se le puede decir que empiece. */
+const nadaQueContar = ({ avance, estado, sinOrigen }: MetaContada): boolean =>
+  sinOrigen && avance.hecho === 0 && estado !== 'cumplida';
+
 export interface FrasesDeMeta {
   /** «Leer la Biblia 4 días por semana». */
   readonly entera: string;
   /** «Leer la Biblia». */
   readonly nombre: string;
-  /** «2 de 4 días». */
-  readonly avance: string;
+  /** «2 de 4 días». `null` si lo suyo ya no está y no hay nada que contar: lo dice `aviso`. */
+  readonly avance: string | null;
   /**
-   * «En los últimos 7 días», «Para el 3 de agosto de 2026», «Cumplida el…». `null` si es en
-   * total y no tiene día.
+   * «En los últimos 7 días», «Para el 3 de agosto de 2026», «Cumplida el…». `null` si no tiene
+   * día y es en total, o ya no hay de qué contar.
    */
   readonly cuando: string | null;
-  /** Si lo suyo ya no está: «Ese hábito ya no está entre los tuyos». */
+  /** Si lo suyo ya no está y no se ha cumplido: «Ese hábito ya no está entre los tuyos». */
   readonly aviso: string | null;
   /** Todo seguido, para el lector de pantalla. */
   readonly paraOir: string;
@@ -89,18 +115,21 @@ function cuandoEs(t: TFunction, idioma: string, contada: MetaContada): string | 
     return conDia('metas.enPausaDesde', meta.pausada);
   }
   if (hasta !== null) return conDia(pasoSuDia ? 'metas.eraPara' : 'metas.paraEl', hasta);
-  return meta.ventana === 'total' ? null : t(`metas.ventanas.${meta.ventana}`);
+  return meta.ventana === 'total' || nadaQueContar(contada)
+    ? null
+    : t(`metas.ventanas.${meta.ventana}`);
 }
 
 /** Todo lo que se dice de una meta en marcha, en pausa o cumplida. */
 export function frasesDeMeta(t: TFunction, idioma: string, contada: MetaContada): FrasesDeMeta {
-  const { meta, avance, sinOrigen } = contada;
+  const { meta, estado, sinOrigen } = contada;
   const conSuNombre = { ...meta, titulo: contada.nombre };
   // El día va aparte, en `cuando`: dicho dos veces, sobra.
   const entera = fraseEntera(t, idioma, { ...conSuNombre, hasta: null });
-  const lleva = fraseDeAvance(t, avance, meta.ventana);
+  const lleva = nadaQueContar(contada) ? null : loQueLleva(t, contada);
   const cuando = cuandoEs(t, idioma, contada);
-  const aviso = sinOrigen ? t(`metas.sinOrigen.${meta.clase}`) : null;
+  // En una cumplida ya da igual: se cumplió, y no hay que elegirle otro.
+  const aviso = sinOrigen && estado !== 'cumplida' ? t(`metas.sinOrigen.${meta.clase}`) : null;
   return {
     entera,
     nombre: nombreDeMeta(t, conSuNombre),

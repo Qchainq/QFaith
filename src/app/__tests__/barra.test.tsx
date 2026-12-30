@@ -126,7 +126,8 @@ describe('el «+»', () => {
     await entrar();
     expect(abierto()).toBe(false);
     await pulsar(es.crear.abrir);
-    for (const name of opciones) expect(screen.getByRole('button', { name })).toBeTruthy();
+    // Por lo que se oye: debajo, Inicio tiene ideas de metas con las mismas palabras a la vista.
+    for (const nombre of opciones) expect(screen.getByLabelText(nombre)).toBeTruthy();
     for (const malos of [sinNombre, sinRol, demasiadoPequenos]) {
       expect(malos(interactivosDe(screen.UNSAFE_root))).toEqual([]);
     }

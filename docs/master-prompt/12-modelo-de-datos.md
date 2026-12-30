@@ -606,7 +606,12 @@ created_at     TIMESTAMPTZ NOT NULL
 deleted_at     TIMESTAMPTZ NULL
 ```
 
-**Restricciones:** evitar marcadores duplicados para la misma ubicación.
+Con `verse_number`, un versículo guardado. Sin él, un capítulo leído: **uno por cada día que se
+leyó**, que es el de `created_at`. Releer también es leer, y apuntarlo no borra lo de antes.
+
+**Restricciones:** un versículo guardado es uno solo (migración 0043). Que no haya dos lecturas
+del mismo capítulo el mismo día lo cuida la aplicación: el servidor no sabe en qué huso está cada
+quien.
 
 ## 22. `reading_plans`
 
@@ -826,6 +831,19 @@ version           BIGINT NOT NULL DEFAULT 1
 **Reglas:** no duplicar el contenido original. Guardar una referencia y
 clasificación. Las etiquetas espirituales personales estarán cifradas.
 
+La Biblioteca se ordena en el teléfono, y aquí **solo hay lo que se corrige a mano**: los temas
+elegidos, en `encrypted_payload`, que hace las veces de `encrypted_title`, `encrypted_summary` y
+`encrypted_tags`. `occurred_at` va siempre `NULL`: la fecha es la del original. El `id` sale de
+`source_type` y `source_id`, para que dos teléfonos que corrigen lo mismo sin conexión escriban
+la misma fila.
+
+`source_type`: `diario`, `oracion`, `memorial`, `notaSermon`, `notaBiblica`, `lecturaDePlan`
+(migración 0040) y `habito`, que ya no se usa.
+
+`source_id` apunta a seis tablas y no puede ser clave ajena. Cuando lo que señala se borra del
+todo, un disparador de cada una (`fn_retirar_ficha_de_biblioteca`) borra también su fila. En la
+papelera no se toca: quien lo recupera lo encuentra con sus temas.
+
 ## 32. `churches`
 
 ```sql
@@ -856,6 +874,14 @@ updated_at    TIMESTAMPTZ NOT NULL
 - `suspended` se pone desde el panel: nadie la encuentra ni organiza nada en ella. `closed` es
   para siempre, y no deja a nadie dentro.
 - `timezone` es la hora de sus reuniones: con ella se repite un evento cada semana.
+
+**Y la 0042:**
+
+- La dirección, el correo y la web no se leen en la tabla: los da `ficha_de_iglesia`, y solo a quien
+  está dentro. Quien espera respuesta, o ya salió, ve el nombre, el código, la ciudad y la descripción.
+- Hay tope, muy por encima de lo que una iglesia necesita: 50 grupos al día y 200 abiertos, 400
+  eventos al día y 600 por venir, 100 sermones al día. Al pasarlo responde `PT413` y no se guarda nada.
+- A un evento que acabó hace más de un día no se le cambia cuándo fue: volvería a abrir su lista.
 
 ## 33. `church_memberships`
 
@@ -1171,9 +1197,20 @@ el teléfono por su nombre.
 
 ## 48. `teachings`
 
-Lo que prepara para predicar o enseñar: título, día, lugar, pasajes, idea central,
-bosquejo y pasos. Es distinto de `sermons`, que publica una iglesia, y de `sermon_notes`,
-que son las notas de quien escucha.
+Lo que prepara para predicar o enseñar, y las ilustraciones sueltas que guarda para cuando le
+hagan falta. Es distinto de `sermons`, que publica una iglesia, y de `sermon_notes`, que son las
+notas de quien escucha.
+
+Dentro del sobre: `clase` (`predicacion`, `ensenanza` o `ilustracion`), título, día, hora, aviso,
+lugar, serie, minutos, pasajes, estudio (respuestas y apuntes), idea, propósito, bosquejo por
+bloques, pasos con su día, ensayos y las veces que se dio. Al usarla otra vez se
+lleva las veces anteriores, señaladas con `deAntes`: son su historia, y esta aún no se ha dado.
+
+**Reglas:** en claro no va ni de qué clase es. Lo que se guardó antes de que hubiera bloques lleva
+su bosquejo de una pieza, y se lee igual. Un bloque que no se entiende no se abre y se dice: nunca
+se da por vacío. Un bosquejo lleva hasta 120.000 letras, más de dos horas hablando: lo que no cabe se
+queda en la pantalla y se dice, y lo que cabe se guarda. Cada parada se guarda sobre lo que haya en ese momento, y lo que una versión
+anterior de la aplicación no conoce se conserva.
 
 ## 49. `assistant_usage`
 
@@ -1291,8 +1328,8 @@ Lo que alguien se propone y cuánto quiere hacerlo: «Leer la Biblia cuatro día
 **Reglas:**
 
 - **Todo va cifrado**: de qué clase es, de qué hábito, plan o predicación, cuánto, por qué la
-  quiere, lo que apunta a mano y si la ha cumplido. Una columna con la clase diría qué le cuesta
-  a cada cual; otra con el día en que se cumplió, si lo consigue.
+  quiere, lo que apunta a mano, si la ha cumplido y en qué recuerdo la guardó. Una columna con la
+  clase diría qué le cuesta a cada cual; otra con el día en que se cumplió, si lo consigue.
 - **Cuánto lleva no se guarda.** Se cuenta en el teléfono con lo que hay en los demás módulos. Ni
   rachas ni porcentajes: no hay de dónde sacarlos.
 - Lo apuntado a mano va dentro de la meta, y no en una tabla de marcas: una fila por cada vez,
@@ -1378,6 +1415,10 @@ realizará **localmente** mediante un índice cifrado o protegido.
 Ese índice **solo existe en memoria**: se hace al abrir la búsqueda y se olvida al
 cerrarla. Guardarlo sería tener otra copia de todo lo escrito. Lo que está en el
 Arca queda fuera, sin abrirlo.
+
+El de la Biblioteca de Vida sí se guarda, para no abrir miles de textos cada vez que se entra:
+de cada uno, qué temas y qué pasajes se reconocieron, y ninguna palabra suya. Va cifrado con la
+clave de la Biblioteca, no sale del teléfono y se rehace si falta.
 
 La búsqueda bíblica y de contenidos públicos podrá realizarse en PostgreSQL.
 

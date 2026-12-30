@@ -3,7 +3,7 @@
 // Se ordena sola: al entrar, y cada vez que se escribe algo en cualquier parte de la
 // aplicación. No hay nada que pulsar ni una lista vieja que enseñar.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useReducer, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useMisPlanes, usePlanesGuardados } from '@modules/planes/hooks/usePlanes';
@@ -21,7 +21,7 @@ import { abrirPieza, loQueDice } from '../use-cases/abrirPieza';
 import { VERSION_DEL_CLASIFICADOR } from '../use-cases/clasificador';
 import { organizar, type Biblioteca } from '../use-cases/organizarBiblioteca';
 import { crearCitasDe } from '../use-cases/pasajes';
-import { comoHoy } from '../use-cases/vistas';
+import { comoHoy, paraVolver } from '../use-cases/vistas';
 
 export const clavesConsulta = {
   biblioteca: (usuarioId: string) => ['biblioteca', usuarioId] as const,
@@ -33,6 +33,8 @@ const MERECE_GUARDARSE = 25;
 export interface LaBiblioteca extends Biblioteca {
   /** Lo que se escribió este mismo día en otros años. */
   readonly deHoy: readonly Pieza[];
+  /** Y si no hay nada, algo de hace tiempo. */
+  readonly paraVolver: Pieza | null;
   /** Fichas de las versiones de antes, que se retiran solas. */
   readonly deAntes: readonly string[];
 }
@@ -70,6 +72,7 @@ export function useBiblioteca() {
   const cliente = useQueryClient();
   const queryKey = useMemo(() => clavesConsulta.biblioteca(usuarioId), [usuarioId]);
   const citasDe = useMemo(() => crearCitasDe(t), [t]);
+  const [, repintar] = useReducer((veces: number) => veces + 1, 0);
 
   const consulta = useQuery({
     queryKey,
@@ -94,10 +97,13 @@ export function useBiblioteca() {
       }
       const abrir = (pieza: Pieza): string =>
         loQueDice(abrirPieza({ usuarioId, claveDeDominio }, pieza));
+      const hoy = diaDe(new Date().toISOString());
+      const deHoy = comoHoy(biblioteca.piezas, hoy, abrir);
       return {
         ...biblioteca,
         deAntes,
-        deHoy: comoHoy(biblioteca.piezas, diaDe(new Date().toISOString()), abrir),
+        deHoy,
+        paraVolver: deHoy.length > 0 ? null : paraVolver(biblioteca.piezas, hoy, abrir),
       };
     },
     // Se mira cada vez que se entra, y al salir no queda en memoria.
@@ -111,20 +117,30 @@ export function useBiblioteca() {
   // a deslizar para volver— se ve antes de que nada se relea. Lo que se toca desaparece al
   // guardarlo, y vuelve cuando se ha mirado cómo ha quedado: así lo que se acaba de guardar
   // en el Arca o de borrar no se ve ni un instante.
+  //
+  // React Query avisa un turno después, y para entonces ya se ha cerrado lo de encima: se
+  // vería el texto uno o dos fotogramas. Por eso se repinta aquí, antes de que nadie cierre.
   useEffect(
     () =>
       motor.alEscribir(({ de }) => {
         if (de === null) {
           // Se ha decidido entre dos versiones, y no se sabe de cuál de ellas.
           void cliente.resetQueries({ queryKey });
+          repintar();
           return;
         }
         if (!SE_MIRA.has(de.tipoEntidad)) return;
         cliente.setQueryData<LaBiblioteca>(queryKey, (antes) =>
           antes === undefined
             ? undefined
-            : { ...antes, piezas: sin(antes.piezas, de.id), deHoy: sin(antes.deHoy, de.id) },
+            : {
+                ...antes,
+                piezas: sin(antes.piezas, de.id),
+                deHoy: sin(antes.deHoy, de.id),
+                paraVolver: antes.paraVolver?.id === de.id ? null : antes.paraVolver,
+              },
         );
+        repintar();
         void cliente.invalidateQueries({ queryKey });
       }),
     [motor, cliente, queryKey],

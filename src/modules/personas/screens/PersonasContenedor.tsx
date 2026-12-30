@@ -94,15 +94,13 @@ export function PersonasContenedor({
     setAbiertas((antes) => antes.slice(0, -1));
   };
 
-  usePorSeguir(porSeguir, (clave, { escribir }) => {
-    // Con algo escrito sin guardar no se cierra: se perdería.
-    if (vista !== undefined && sinGuardar) return;
+  const abrirLoPedido = (clave: string, { escribir }: PorSeguir): void =>
     setAbiertas([
       clave === CLAVE_NUEVO || escribir === true
         ? { nombre: 'escribir', clave }
         : { nombre: 'ver', id: clave },
     ]);
-  });
+  usePorSeguir(porSeguir, abrirLoPedido, { abierto: vista?.nombre === 'escribir', sinGuardar });
   useRegresar(porSeguir, vista === undefined, alRegresar);
 
   if (vista?.nombre === 'escribir') {

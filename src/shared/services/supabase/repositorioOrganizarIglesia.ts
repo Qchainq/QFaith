@@ -216,6 +216,7 @@ const POR_CODIGO = {
   PT404: 'noEsta',
   PT409: 'faltaQuienAdministre',
   PT410: 'yaNo',
+  PT413: 'noCabeMas',
   PT422: 'yaAdministras',
   PT429: 'demasiadasHoy',
   '22001': NO_VALE,
@@ -237,6 +238,7 @@ const POR_CODIGO = {
  *   · `noEsta`: se retiró, esa persona se fue, o no es de su iglesia.
  *   · `faltaQuienAdministre`: es la única persona que administra, y antes hay que nombrar a otra.
  *   · `yaNo`: el evento se canceló o pasó, el grupo se cerró, o la lista tiene más de una semana.
+ *   · `noCabeMas`: en esa iglesia ya se ha puesto lo que cabe en un día, o en total (0042).
  *   · `yaAdministras`: administra tres iglesias.
  *   · `demasiadasHoy`: ha creado tres hoy.
  *   · `noVale`: algo no cabe o no tiene la forma que toca.
@@ -250,6 +252,7 @@ const COMO_SE_DICE: Record<FalloDeOrganizar, readonly [CategoriaError, string]> 
   noEsta: ['validacion', 'iglesia.organizar.errores.noEsta'],
   faltaQuienAdministre: ['validacion', 'iglesia.organizar.errores.faltaQuienAdministre'],
   yaNo: ['validacion', 'iglesia.organizar.errores.yaNo'],
+  noCabeMas: ['validacion', 'iglesia.organizar.errores.noCabeMas'],
   yaAdministras: ['validacion', 'iglesia.organizar.errores.yaAdministras'],
   demasiadasHoy: ['validacion', 'iglesia.organizar.errores.demasiadasHoy'],
   noVale: ['validacion', 'iglesia.organizar.errores.noVale'],
@@ -321,6 +324,10 @@ const esquemaHorario = z.object({
   lugar: texto,
 });
 
+/** Antes de la 0039 se escribía a mano y sin forma fija: lo que no se entienda no se sabe. */
+export const leerHorario = (escrito: unknown): HorarioDeReunion | null =>
+  esquemaHorario.nullable().catch(null).parse(escrito);
+
 const COL_GRUPO = 'id,church_id,name,description,group_type,meeting_schedule,leader_user_id';
 const esquemaGrupo = z
   .object({
@@ -329,8 +336,7 @@ const esquemaGrupo = z
     name: z.string(),
     description: texto,
     group_type: z.enum(CLASES_DE_GRUPO).catch('grupo'),
-    // Antes de la 0039 se escribía a mano y sin forma fija.
-    meeting_schedule: esquemaHorario.nullable().catch(null),
+    meeting_schedule: z.unknown(),
     leader_user_id: texto,
   })
   .transform((fila): GrupoDeIglesia => ({
@@ -339,7 +345,7 @@ const esquemaGrupo = z
     nombre: fila.name,
     clase: fila.group_type,
     descripcion: fila.description,
-    horario: fila.meeting_schedule,
+    horario: leerHorario(fila.meeting_schedule),
     quienLoLleva: fila.leader_user_id,
   }));
 
@@ -555,10 +561,34 @@ export function crearRepositorioOrganizarIglesia(rest: ClienteRest) {
     }
   }
 
+  /**
+   * Si el servidor ya sabe organizar iglesias. Se pregunta antes de abrir un formulario: saberlo
+   * al guardar es haberlo escrito para nada.
+   */
+  async function disponible(): Promise<boolean> {
+    try {
+      // Sin código no encuentra ninguna, y no hace nada más.
+      await llamar('iglesia_por_codigo', { p_codigo: '' });
+      return true;
+    } catch (causa) {
+      if (falloDeOrganizar(causa) === 'noDisponible') return false;
+      throw causa;
+    }
+  }
+
   // ── La iglesia ──
 
   /** Todos sus datos. `null` si ya no se está en ella. */
   async function iglesia(iglesiaId: string): Promise<FichaDeIglesia | null> {
+    try {
+      const [ficha] = await preguntar('ficha_de_iglesia', { p_iglesia: iglesiaId }, esquemaIglesia);
+      return ficha ?? null;
+    } catch (causa) {
+      const fallo = falloDeOrganizar(causa);
+      if (fallo === 'noEsta') return null;
+      if (fallo !== 'noDisponible') throw causa;
+    }
+    // Con un servidor que aún no tiene la migración 0042, se lee en la tabla.
     const filas = await leer(
       'churches',
       `id=eq.${iglesiaId}&select=${COL_IGLESIA}`,
@@ -790,6 +820,7 @@ export function crearRepositorioOrganizarIglesia(rest: ClienteRest) {
     });
 
   return {
+    disponible,
     iglesia,
     crear,
     cambiar,

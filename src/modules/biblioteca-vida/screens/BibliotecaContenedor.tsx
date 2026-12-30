@@ -2,6 +2,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { TextoDelPasaje } from '@modules/biblia/components/TextoDelPasaje';
 import { claveDeDia } from '@modules/planes/models/plan';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { PantallaConError } from '@shared/components/PantallaConError';
@@ -15,11 +16,12 @@ import { claveDeDominio } from '@shared/services/keys/servicioClaves';
 import { HojaDeTemas } from '../components/HojaDeTemas';
 import type { Linea } from '../components/TarjetaDePieza';
 import { useBiblioteca, useCorregirTemas, useNombreDelPlan } from '../hooks/useBiblioteca';
-import { TIPO_DEL_ORIGINAL, type Pieza, type TipoOriginal } from '../models/biblioteca';
+import { TIPO_DEL_ORIGINAL, type Pieza, type Tema, type TipoOriginal } from '../models/biblioteca';
 import { abrirPieza, type PiezaAbierta } from '../use-cases/abrirPieza';
-import { pasajesQueVuelven } from '../use-cases/vistas';
+import { delTema, pasajesQueVuelven } from '../use-cases/vistas';
 import { PantallaBiblioteca, type Vista } from './PantallaBiblioteca';
 import { PantallaPasaje } from './PantallaPasaje';
+import { PantallaTema } from './PantallaTema';
 
 export interface Original {
   readonly tipo: TipoOriginal;
@@ -30,6 +32,8 @@ export interface PropsBibliotecaContenedor {
   /** Abre lo que se escribió, en su sitio. Al cerrarlo se sigue aquí. */
   readonly alAbrir?: (original: Original) => void;
   readonly alBuscar?: () => void;
+  /** Lleva a escribir lo primero, cuando aún no hay nada. */
+  readonly alEscribir?: () => void;
   /** Lleva a leer un pasaje a la Biblia. */
   readonly alLeer?: (pasaje: Referencia) => void;
 }
@@ -43,6 +47,11 @@ function originalDe({ id, origen, registro }: Pieza): Original {
   };
 }
 
+/** De un capítulo entero, lo justo para acordarse: debajo está lo que uno escribió. */
+const VERSICULOS = 2;
+const LETRA = 0.9;
+const NINGUNA: readonly Pieza[] = [];
+
 const enUnaLinea = (texto: string): string =>
   fragmento(texto, [])
     .map(({ texto: trozo }) => trozo)
@@ -51,15 +60,18 @@ const enUnaLinea = (texto: string): string =>
 export function BibliotecaContenedor({
   alAbrir,
   alBuscar,
+  alEscribir,
   alLeer,
 }: PropsBibliotecaContenedor = {}) {
   const { t, i18n } = useTranslation();
   const { usuarioId } = useSincronizacion();
   const planDe = useNombreDelPlan();
   const [vista, setVista] = useState<Vista>('temas');
+  const [tema, setTema] = useState<Tema | null>(null);
   const [pasaje, setPasaje] = useState<string | null>(null);
   const [corrigiendo, setCorrigiendo] = useState<string | null>(null);
   const sitio = useRef(0);
+  const sitioDelTema = useRef(0);
   const sitioDelPasaje = useRef(0);
   const consulta = useBiblioteca();
   const corregir = useCorregirTemas();
@@ -75,7 +87,11 @@ export function BibliotecaContenedor({
     const lineas = (pieza: Pieza): Linea => {
       const { origen, dia, registro } = pieza;
       const { titulo, texto, referencia } = abrir(pieza);
-      const deDonde = t(`biblioteca.origenes.${origen}`);
+      const deDonde = t(
+        origen === 'oracion' && typeof registro.metadatos.answered_at === 'string'
+          ? 'biblioteca.origenes.oracionRespondida'
+          : `biblioteca.origenes.${origen}`,
+      );
       const suyo =
         referencia !== null
           ? referenciaLegible(t, referencia)
@@ -102,12 +118,22 @@ export function BibliotecaContenedor({
     return { abierta: abrir, lineaDe: lineas };
   }, [usuarioId, t, i18n.language, planDe]);
 
+  const piezas = consulta.data?.piezas ?? NINGUNA;
+  const delElegido = useMemo(
+    () => (tema === null ? NINGUNA : delTema(piezas, tema)),
+    [piezas, tema],
+  );
+  const elPasaje = useMemo(
+    () =>
+      pasaje === null ? undefined : pasajesQueVuelven(piezas).find(({ clave }) => clave === pasaje),
+    [piezas, pasaje],
+  );
+
   const sinCargar = cargaFallida(consulta);
   if (sinCargar !== null) {
     return <PantallaConError titulo={t('biblioteca.titulo')} carga={sinCargar} />;
   }
 
-  const piezas = consulta.data?.piezas ?? [];
   const pieza = piezas.find(({ id }) => id === corrigiendo);
   const comunes = {
     lineaDe,
@@ -136,13 +162,25 @@ export function BibliotecaContenedor({
       ),
   };
 
-  const elPasaje = pasajesQueVuelven(piezas).find(({ clave }) => clave === pasaje);
-  // Si lo que lo citaba se ha borrado, se vuelve a la lista.
+  const verPasaje = (clave: string): void => {
+    sitioDelPasaje.current = 0;
+    setCorrigiendo(null);
+    setPasaje(clave);
+  };
+  // Si lo que lo citaba se ha borrado, se vuelve a la lista. Lo mismo con un tema.
   if (elPasaje !== undefined) {
     return (
       <PantallaPasaje
         {...comunes}
         cual={elPasaje}
+        texto={
+          <TextoDelPasaje
+            key={elPasaje.clave}
+            pasaje={elPasaje.pasaje}
+            letra={LETRA}
+            comoMucho={VERSICULOS}
+          />
+        }
         sitio={sitioDelPasaje}
         alLeer={alLeer}
         alVolver={() => {
@@ -153,11 +191,28 @@ export function BibliotecaContenedor({
     );
   }
 
+  if (tema !== null && delElegido.length > 0) {
+    return (
+      <PantallaTema
+        {...comunes}
+        tema={tema}
+        piezas={delElegido}
+        sitio={sitioDelTema}
+        alVerPasaje={verPasaje}
+        alVolver={() => {
+          setCorrigiendo(null);
+          setTema(null);
+        }}
+      />
+    );
+  }
+
   return (
     <PantallaBiblioteca
       {...comunes}
       piezas={piezas}
-      deHoy={consulta.data?.deHoy ?? []}
+      deHoy={consulta.data?.deHoy ?? NINGUNA}
+      paraVolver={consulta.data?.paraVolver ?? null}
       vista={vista}
       ilegibles={consulta.data?.ilegibles ?? 0}
       cargando={consulta.isPending}
@@ -169,10 +224,13 @@ export function BibliotecaContenedor({
         setCorrigiendo(null);
         setVista(otra);
       }}
-      alVerPasaje={(clave) => {
-        sitioDelPasaje.current = 0;
-        setPasaje(clave);
+      alVerTema={(cual) => {
+        sitioDelTema.current = 0;
+        setCorrigiendo(null);
+        setTema(cual);
       }}
+      alVerPasaje={verPasaje}
+      alEscribir={alEscribir}
       alBuscar={alBuscar}
     />
   );

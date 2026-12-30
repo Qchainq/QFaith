@@ -31,8 +31,8 @@ export type ClaseDeBloque = (typeof CLASES_DE_BLOQUE)[number];
 
 export const LARGO_DE_LA_SERIE = 80;
 export const MAXIMO_DE_BLOQUES = 60;
-/** Lo que cabe en el bosquejo, entre todos sus bloques. */
-export const LARGO_DEL_BOSQUEJO = 50_000;
+/** Lo que cabe en el bosquejo, entre todos sus bloques: más de dos horas hablando. */
+export const LARGO_DEL_BOSQUEJO = 120_000;
 export const LARGO_DEL_TITULO_DE_UN_BLOQUE = 200;
 export const LARGO_DE_UNA_RESPUESTA = 5_000;
 export const LARGO_DE_LOS_APUNTES = 50_000;
@@ -46,6 +46,8 @@ export const MAXIMO_DE_VECES = 200;
 
 const esquemaId = z.string().min(1).max(64);
 const esquemaMinutos = z.number().int().positive().max(MAXIMO_DE_MINUTOS).nullable();
+/** Los de una parte. Con su fracción: los del ensayo son los que fueron, y suman lo que duró. */
+const esquemaMinutosDeUnaParte = z.number().positive().max(MAXIMO_DE_MINUTOS).nullable();
 const esquemaSegundos = z.number().int().nonnegative();
 const esquemaElDia = z.string().refine(esDia);
 
@@ -56,7 +58,7 @@ export const esquemaBloque = z.object({
   texto: z.string().max(LARGO_DEL_BOSQUEJO),
   pasajes: z.array(esquemaReferencia).max(MAXIMO_DE_PASAJES),
   /** Cuánto se quiere que dure, o `null` para calcularlo por lo que haya escrito. */
-  minutos: esquemaMinutos,
+  minutos: esquemaMinutosDeUnaParte,
   /** De qué ilustración suelta se trajo, para saber dónde se ha usado cada una. */
   deIlustracion: esquemaId.nullable().default(null),
   /** Qué frase de ayuda le puso la forma con la que se empezó. Es un código, no un texto. */
@@ -111,6 +113,8 @@ export const esquemaVez = z.object({
   minutos: esquemaMinutos,
   comoFue: z.string().max(LARGO_DE_COMO_FUE),
   cambiaria: z.string().max(LARGO_DE_COMO_FUE),
+  /** Se dio con la predicación de la que se sacó esta. Es historia: esta aún no se ha dado. */
+  deAntes: z.literal(true).optional(),
 });
 export type Vez = Readonly<z.infer<typeof esquemaVez>>;
 
@@ -156,7 +160,7 @@ const bloquePorEnsenar = z.object({
   titulo: z.string().catch(''),
   texto: z.string().catch(''),
   pasajes: esquemaBloque.shape.pasajes.catch([]),
-  minutos: esquemaMinutos.catch(null),
+  minutos: esquemaMinutosDeUnaParte.catch(null),
 });
 
 /**

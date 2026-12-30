@@ -128,7 +128,7 @@ describe('lista del diario', () => {
     mockConsulta.mockReturnValue(conPaginas({ entradas: [], ilegibles: 0 }));
     montarLista();
 
-    expect(screen.getByText(/Todavía no has escrito nada/)).toBeTruthy();
+    expect(screen.getByText(/Aquí irá quedando lo que escribas/)).toBeTruthy();
   });
 
   it('permite reintentar cuando la lectura falla', () => {

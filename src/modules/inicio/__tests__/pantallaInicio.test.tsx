@@ -32,6 +32,12 @@ const acciones = {
   alGuardarVersiculo: jest.fn(),
   alCompartirVersiculo: jest.fn(),
   alAbrir: jest.fn(),
+  alAbrirProgreso: jest.fn(),
+  alAbrirCifra: jest.fn(),
+  alAbrirMeta: jest.fn(),
+  alMarcarMeta: jest.fn(),
+  alVerMetas: jest.fn(),
+  alPonerMeta: jest.fn(),
 };
 beforeEach(() => jest.clearAllMocks());
 
@@ -41,6 +47,10 @@ const pantalla = (cambio: Partial<PropsPantallaInicio> = {}): ReactElement => (
   <PantallaInicio
     fecha="miércoles, 15 de julio"
     deHoy={[]}
+    hoy="2026-07-15"
+    semana={null}
+    metas={null}
+    versiculo={null}
     ahora={AHORA}
     {...acciones}
     {...cambio}
@@ -118,7 +128,7 @@ describe('el versículo del día', () => {
 
   it('sin texto que enseñar no queda un hueco: lo primero es cómo está uno', () => {
     renderizar(pantalla());
-    expect(screen.queryByText(biblia.delDia.titulo)).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Versículo del día/ })).toBeNull();
     expect(screen.getByRole('header', { name: pulso.pregunta })).toBeTruthy();
   });
 });
@@ -153,6 +163,13 @@ describe('la agenda de hoy', () => {
     const cafe = renglon({ hora: '09:50', lugar: 'La Esquina', porTratar: 3 });
     renderizar(pantalla({ deHoy: [cafe] }));
     expect(screen.getByText('En 50 minutos · La Esquina · 3 puntos por tratar')).toBeTruthy();
+  });
+
+  it('lo que no cabe se dice, y lleva a la agenda', () => {
+    const horas = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00'];
+    renderizar(pantalla({ deHoy: horas.map((hora) => renglon({ hora, id: hora })) }));
+    pulsar('Y 2 cosas más');
+    expect(acciones.alVerAgenda).toHaveBeenCalledTimes(1);
   });
 
   it('lo próximo va delante, con lo que falta y dónde es', () => {
@@ -231,6 +248,14 @@ it('lo que se dejó a medias y lo que está por decidir se dice, y lleva a ello'
   expect(acciones.alAbrirPorDecidir).toHaveBeenCalledTimes(1);
   pulsar(borradores.seguir.journal_entries);
   expect(acciones.alSeguir).toHaveBeenCalledWith(pendiente);
+});
+
+it('a quien lleva una iglesia se le dice que alguien espera, y lleva a ella', () => {
+  const { rerender } = renderizar(pantalla({ esperanRespuesta: 2 }));
+  pulsar(inicio.esperanRespuesta_other.replace('{{count}}', '2'));
+  expect(acciones.alAbrir).toHaveBeenCalledWith('iglesia');
+  rerender(pantalla());
+  expect(screen.queryByText(/espera/)).toBeNull();
 });
 
 it('buscar y el retrato están arriba, y lo que falla se dice', () => {

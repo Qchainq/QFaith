@@ -8,6 +8,7 @@ import { FormularioAbierto } from '@modules/borradores/components/FormularioAbie
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
 import { useMisIglesias } from '@modules/iglesia/hooks/useIglesia';
+import { AvisarDeLaIglesia } from '@modules/iglesia/screens/AvisarDeLaIglesia';
 import { useAvisosDelFormulario } from '@modules/notificaciones/hooks/useAvisosDelFormulario';
 import { recordatorioDeAccion } from '@modules/notificaciones/use-cases/recordatoriosConAviso';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
@@ -17,6 +18,7 @@ import { diaDe } from '@shared/i18n/fechas';
 import type { PorSeguir } from '@shared/navigation/tipos';
 import type { Referencia } from '@shared/services/contenido/referencia';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
+import type { RepositorioOrganizarIglesia } from '@shared/services/supabase/repositorioOrganizarIglesia';
 
 import {
   useAcciones,
@@ -61,6 +63,7 @@ interface VistaDeNota {
 
 type Vista =
   | { readonly nombre: 'lista' }
+  | { readonly nombre: 'avisar'; readonly sermonId: string }
   | VistaDeNota
   | {
       readonly nombre: 'accion';
@@ -80,6 +83,7 @@ const sermonDeClave = (clave: string): string | null =>
 export interface PropsSermonesContenedor {
   /** Inyectable para las pruebas: evita depender de la red. */
   readonly repositorioIglesia?: RepositorioIglesia;
+  readonly organizar?: RepositorioOrganizarIglesia;
   /** Lo que se quiere abrir al llegar: algo a medias, o encontrado al buscar. */
   readonly porSeguir?: PorSeguir | undefined;
   /** Vuelve a donde se estaba antes de abrirlo. */
@@ -91,6 +95,7 @@ export interface PropsSermonesContenedor {
 
 export function SermonesContenedor({
   repositorioIglesia,
+  organizar,
   porSeguir,
   alRegresar,
   alLeer,
@@ -136,18 +141,29 @@ export function SermonesContenedor({
   const tituloDelSermon = (id: string | null): string | null =>
     publicados.data.find((sermon) => sermon.id === id)?.titulo ?? null;
 
-  usePorSeguir(porSeguir, (clave) => {
-    // Con algo abierto no se cierra: se perdería.
-    setVista((antes) => {
-      if (antes.nombre !== 'lista') return antes;
-      return esClaveDeAccion(clave)
-        ? { nombre: 'accion', clave }
-        : { nombre: 'nota', clave, sermonId: sermonDeClave(clave) };
-    });
-  });
+  usePorSeguir(
+    porSeguir,
+    (clave) =>
+      setVista(
+        esClaveDeAccion(clave)
+          ? { nombre: 'accion', clave }
+          : { nombre: 'nota', clave, sermonId: sermonDeClave(clave) },
+      ),
+    { abierto: vista.nombre !== 'lista' },
+  );
   useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
 
   const yaNoEsta = <EstadoVacio icono="sermones" mensaje={t('notificaciones.apertura.noExiste')} />;
+  if (vista.nombre === 'avisar') {
+    return (
+      <AvisarDeLaIglesia
+        sobre="sermon"
+        id={vista.sermonId}
+        repositorio={organizar}
+        alCerrar={volver}
+      />
+    );
+  }
   if (vista.nombre === 'nota') {
     return (
       <FormularioAbierto
@@ -304,6 +320,7 @@ export function SermonesContenedor({
       alAbrirFuera={(enlace) => abrirFuera.mutate(enlace)}
       alLeer={alLeer}
       alBuscar={alBuscar}
+      alAvisar={(sermonId) => abrir({ nombre: 'avisar', sermonId })}
     />
   );
 }

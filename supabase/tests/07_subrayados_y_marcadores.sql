@@ -121,25 +121,18 @@ values (
   'SAL', 88, 3, 5, 'azul'
 );
 
--- ── Un marcador duplicado es el mismo marcador ───────────────────────────
+-- ── Un capítulo se lee más de una vez; un versículo se guarda una ────────
 
-do $$
-begin
-  begin
-    insert into public.bible_bookmarks
-      (user_id, translation_id, book_code, chapter_number)
-    values (
-      '99999999-9999-4999-8999-999999999999',
-      'cccc0000-0000-4000-8000-000000000001',
-      'SAL', 88
-    );
-    raise exception 'FALLO: se aceptó un marcador duplicado del mismo capítulo';
-  exception
-    when unique_violation then null;
-  end;
-end $$;
+-- Leído otro día es otra fila, y la de antes sigue diciendo cuándo fue (migración 0043).
+insert into public.bible_bookmarks
+  (user_id, translation_id, book_code, chapter_number, created_at)
+values (
+  '99999999-9999-4999-8999-999999999999',
+  'cccc0000-0000-4000-8000-000000000001',
+  'SAL', 88, now() - interval '20 days'
+);
 
--- Marcar un versículo concreto del mismo capítulo sí es otro marcador.
+-- Y un versículo concreto del mismo capítulo es otro marcador.
 insert into public.bible_bookmarks
   (user_id, translation_id, book_code, chapter_number, verse_number)
 values (
@@ -147,6 +140,26 @@ values (
   'cccc0000-0000-4000-8000-000000000001',
   'SAL', 88, 14
 );
+
+do $$
+begin
+  if (select count(distinct created_at::date) from public.bible_bookmarks
+       where verse_number is null) <> 2 then
+    raise exception 'Releer un capítulo ha borrado el día en que se leyó antes';
+  end if;
+  begin
+    insert into public.bible_bookmarks
+      (user_id, translation_id, book_code, chapter_number, verse_number)
+    values (
+      '99999999-9999-4999-8999-999999999999',
+      'cccc0000-0000-4000-8000-000000000001',
+      'SAL', 88, 14
+    );
+    raise exception 'FALLO: se aceptó dos veces el mismo versículo guardado';
+  exception
+    when unique_violation then null;
+  end;
+end $$;
 
 -- ── Lo que el esquema no acepta ──────────────────────────────────────────
 

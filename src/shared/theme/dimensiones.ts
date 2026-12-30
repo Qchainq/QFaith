@@ -69,6 +69,33 @@ export const MARGEN_LATERAL_MINIMO = espaciado.md;
 const LETRA_GRANDE = 1.3;
 export const esLetraGrande = (fontScale: number): boolean => fontScale > LETRA_GRANDE;
 
+/** Lo que ocupa una letra corriente respecto a su tamaño, tirando a ancha. */
+const ANCHO_DE_LETRA = 0.56;
+
+/**
+ * Si todas las palabras caben enteras en una columna. Si alguna no, lo escrito va al lado de
+ * lo suyo y no debajo: ninguna se parte.
+ */
+export function cabenEnColumna(
+  textos: readonly string[],
+  ancho: number,
+  /** El de la letra, ya crecida. */
+  tamano: number,
+): boolean {
+  const larga = Math.max(
+    0,
+    ...textos.flatMap((texto) => texto.split(/\s+/).map(({ length }) => length)),
+  );
+  return larga * tamano * ANCHO_DE_LETRA <= ancho;
+}
+
+/** Tumbado, lo escaso es el alto: la cabecera se queda en un renglón, sin descripción. */
+export const esCompacta = ({
+  orientacion,
+  tamano,
+}: Pick<MedidaPantalla, 'orientacion' | 'tamano'>): boolean =>
+  orientacion === 'horizontal' && tamano !== 'amplio';
+
 export interface MedidaPantalla {
   readonly tamano: TamanoPantalla;
   readonly orientacion: Orientacion;

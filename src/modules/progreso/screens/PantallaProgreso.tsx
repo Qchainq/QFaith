@@ -9,6 +9,7 @@ import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Segmentos } from '@shared/components/Segmentos';
 import { diaDesdeHoy } from '@shared/i18n/fechas';
+import { tituloDeCapitulo } from '@shared/services/contenido/referencia';
 
 import { ArcoDeDias } from '../components/ArcoDeDias';
 import { ASPECTO } from '../components/aspecto';
@@ -26,6 +27,8 @@ export interface PropsPantallaProgreso {
   readonly alElegir: (periodo: Periodo) => void;
   /** Al módulo donde vive. */
   readonly alAbrir: (que: CosaHecha) => void;
+  /** Lo que se propone, al lado de lo que ha hecho. */
+  readonly alVerMetas?: (() => void) | undefined;
   readonly alVolver: () => void;
 }
 
@@ -37,12 +40,15 @@ export function PantallaProgreso({
   alReintentar,
   alElegir,
   alAbrir,
+  alVerMetas,
   alVolver,
 }: PropsPantallaProgreso) {
   const { t, i18n } = useTranslation();
 
   /** Cuál fue lo último, o cuándo si no se puede decir su nombre. */
-  const detalleDe = ({ veces, nombre, ultimo }: CuentaConNombre): string => {
+  const detalleDe = ({ veces, ultimo, ...suyo }: CuentaConNombre): string => {
+    const nombre =
+      ultimo.capitulo === undefined ? suyo.nombre : tituloDeCapitulo(t, ultimo.capitulo);
     if (nombre !== null) return veces === 1 ? nombre : t('progreso.loUltimo', { nombre });
     const dia = diaDesdeHoy(ultimo.dia, i18n.language, hoy);
     return dia.cual === 'otro'
@@ -97,6 +103,17 @@ export function PantallaProgreso({
                 ))}
               </GrupoFilas>
             </>
+          )}
+          {alVerMetas === undefined || cuentas === undefined ? null : (
+            <GrupoFilas>
+              <Fila
+                icono="metas"
+                tinte="oliva"
+                titulo={t('metas.titulo')}
+                detalle={t('metas.enElProgreso')}
+                alPulsar={alVerMetas}
+              />
+            </GrupoFilas>
           )}
         </Desplazable>
       ) : (

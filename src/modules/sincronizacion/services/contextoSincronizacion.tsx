@@ -44,6 +44,7 @@ import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 
 import { olvidarBytes } from '@modules/archivos/use-cases/adjuntosDe';
 import { crearRepositorioArchivos } from '@modules/archivos/repositories/repositorioArchivos';
+import { juntarTemasDeOtroTelefono } from '@modules/biblioteca-vida/use-cases/juntarCorrecciones';
 import { juntarMetasDeOtroTelefono } from '@modules/metas/use-cases/juntarMetas';
 import { juntarLoDeOtroTelefono } from '@modules/predicaciones/use-cases/juntarVersiones';
 import {
@@ -192,6 +193,16 @@ const juntarMetas = async ({ motor, almacen, usuarioId }: Sincronizacion): Promi
     claveHash: () => clavesDerivadas().claveHash,
   })) > 0;
 
+/** Y con los temas que cada uno le puso a algo de la Biblioteca de Vida. */
+const juntarTemas = async ({ motor, almacen, usuarioId }: Sincronizacion): Promise<boolean> =>
+  (await juntarTemasDeOtroTelefono({
+    motor,
+    almacen,
+    usuarioId,
+    clave: () => claveDeDominio('bibliotecaVida'),
+    claveHash: () => clavesDerivadas().claveHash,
+  })) > 0;
+
 export function ProveedorSincronizacion({
   ref,
   usuarioId,
@@ -292,6 +303,10 @@ export function ProveedorSincronizacion({
           },
           async () => {
             if (await juntarMetas(sincronizacion)) void consultas.invalidateQueries();
+            return false;
+          },
+          async () => {
+            if (await juntarTemas(sincronizacion)) void consultas.invalidateQueries();
             return false;
           },
           // La copia se ha podido apagar, o irse la wifi, mientras viajaba lo demás.

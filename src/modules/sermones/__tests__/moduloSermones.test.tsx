@@ -494,6 +494,21 @@ describe('lo que te propusiste', () => {
     expect(screen.queryByLabelText(acciones.campoTexto)).toBeNull();
   });
 
+  it('con una nota a medio escribir, lo del aviso espera a que se cierre', async () => {
+    montar();
+    await proponerse();
+    await guardar();
+    await screen.findByRole('button', { name: LLAMAR });
+    const [guardada] = await sincronizacion.almacen.listar('sermon_actions');
+    await pulsar(sermones.tomarNota);
+    await poner(sermones.campoTexto, 'Escuchar antes de hablar.');
+
+    await act(async () => montada.rerender(modulo({}, { clave: claveDeAccion(guardada!.id) })));
+    expect(screen.getByDisplayValue('Escuchar antes de hablar.')).toBeTruthy();
+    await guardar();
+    expect(await screen.findByDisplayValue(LLAMAR)).toBeTruthy();
+  });
+
   it('desde una nota se guarda la nota, y el propósito dice de cuál viene', async () => {
     montar();
     await pulsar(sermones.tomarNota);

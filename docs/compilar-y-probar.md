@@ -240,11 +240,15 @@ Por orden: si falla uno de los primeros, lo demás no se puede juzgar.
 | 12 | Cambiar la contraseña, «Olvidé mi contraseña» y cambiar el correo | Necesitan los correos del paso 1 |
 | 13 | Exportar todo desde el Perfil | Deja en la carpeta que elijas un archivo que se puede leer, con las fotos |
 | 14 | Subir al máximo la letra del teléfono y activar TalkBack o VoiceOver | Nada se corta, y cada botón dice lo que es |
-| 15 | Eliminar la cuenta | Dice cuándo se borrará y deja cancelarlo |
+| 15 | En Iglesia, «Crear el espacio de mi iglesia» y compartir la invitación. Con otra cuenta, pegarla entera y pedir entrar | Del texto pegado se queda con el código. La petición sale en «Organizar» y en el Inicio de quien organiza; al aceptarla, la otra persona se entera sin hacer nada y ya ve los grupos y los eventos. Si dice que todavía no está disponible, falta la migración 0039 (paso 1) |
+| 16 | Poner un evento desde «Organizar», verlo en la Agenda de la otra cuenta y dejarla en modo avión | El evento sigue ahí, y al tocarlo se abre en su iglesia |
+| 17 | Preparar una predicación: en el estudio, abrir el pasaje y escribir con el teclado fuera. Después, «Predicar» en modo avión y con el teléfono tumbado | El teclado no tapa lo que se escribe, la pantalla no se apaga y al terminar pregunta cómo fue |
+| 18 | Eliminar la cuenta | Dice cuándo se borrará y deja cancelarlo |
 
 **Lo que hoy estará vacío o no responderá**, y no es un fallo: la Biblia y los planes
 si aún no los has puesto (punto 4 del paso 1), la IA, la suscripción y los avisos enviados
-desde el servidor (faltan los proveedores), y la iglesia si no has creado ninguna en Supabase.
+desde el servidor (faltan los proveedores). La iglesia empieza sin nadie, pero ya no hay que
+crearla a mano: se crea desde la propia aplicación.
 
 ## 6. Cómo contar un fallo
 

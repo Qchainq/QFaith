@@ -168,6 +168,10 @@ const pulsar = async (nombre: string): Promise<void> => {
   const boton = await screen.findByRole('button', { name: nombre });
   await act(async () => void fireEvent.press(boton));
 };
+const abrirRut = async (): Promise<void> => {
+  await pulsar(biblia.antiguoTestamento);
+  await pulsar('Libro RUT');
+};
 const boton = (nombre: string) => screen.queryByRole('button', { name: nombre });
 const unRato = (ms = 60) => act(async () => new Promise((listo) => setTimeout(listo, ms)));
 const textosGuardados = async (id = 't1') =>
@@ -177,7 +181,7 @@ const progreso = () => screen.getByRole('progressbar').props.accessibilityValue.
 /** «En pausa 1 de 3 libros». */
 const vaPor = (libros: number, como: 'enMarcha' | 'enPausa' | 'fallida' | 'esperaWifi') =>
   `${descarga[como]} ${libros} de 3 libros`;
-/** Desde los libros, a la lista de traducciones. */
+/** Desde la portada, a la lista de traducciones. */
 const irALaLista = () => pulsar(biblia.traducciones.cambiar.replace('{{nombre}}', UNA));
 const entera = (nombre = UNA) =>
   screen.findByRole('button', { name: de(descarga.quitar, nombre) }, { timeout: 3_000 });
@@ -197,15 +201,14 @@ describe('ofrecerla', () => {
   it('está en la lista de traducciones, y con un toque queda en el teléfono', async () => {
     montar();
     await irALaLista();
-    expect(await screen.findByText(traducciones.paraDescargar)).toBeTruthy();
-    expect(screen.getByText(traducciones.enUsoConConexion)).toBeTruthy();
+    expect(await screen.findByText(traducciones.laQueLees)).toBeTruthy();
+    expect(screen.getByText(traducciones.necesitaConexion)).toBeTruthy();
     await pulsar(DESCARGAR);
 
     expect(await entera()).toBeTruthy();
     expect(await textosGuardados()).toBe(4);
     expect(boton(DESCARGAR)).toBeNull();
-    expect(screen.getByText(traducciones.enElTelefono)).toBeTruthy();
-    expect(screen.getByText(traducciones.enUso)).toBeTruthy();
+    expect(screen.getByText(traducciones.sinConexion)).toBeTruthy();
     for (const malos of [sinNombre, sinRol, demasiadoPequenos]) {
       expect(malos(interactivosDe(screen.UNSAFE_root))).toEqual([]);
     }
@@ -215,7 +218,7 @@ describe('ofrecerla', () => {
     fuera.traducciones = [traduccion('t1', { offline_available: false })];
     montar();
     await irALaLista();
-    expect(await screen.findByText(traducciones.conConexion)).toBeTruthy();
+    expect(await screen.findByText(traducciones.necesitaConexion)).toBeTruthy();
     expect(boton(DESCARGAR)).toBeNull();
   });
 
@@ -261,13 +264,14 @@ describe('mientras llega', () => {
     expect(progreso()).toBe(50);
 
     await pulsar(comun.volver);
-    await pulsar('Libro RUT');
+    await abrirRut();
     await pulsar('Capítulo 2');
     expect(await screen.findByText(/Ejemplo t1 RUT 2/)).toBeTruthy();
     // Ese libro ya está aquí: no se vuelve a pedir.
     expect(pedidos('chapter_number=eq.2')).toBe(0);
 
     await act(async () => soltar());
+    await pulsar(comun.volver);
     await pulsar(comun.volver);
     await pulsar(comun.volver);
     await irALaLista();
@@ -560,7 +564,7 @@ describe('sin conexión', () => {
     fuera.hayRed = false;
     montar();
 
-    await pulsar('Libro RUT');
+    await abrirRut();
     await pulsar('Capítulo 2');
     expect(await screen.findByText(/Ejemplo t1 RUT 2/)).toBeTruthy();
     await pulsar(`${biblia.capituloSiguiente}: Libro OBA 1`);
@@ -572,7 +576,7 @@ describe('sin conexión', () => {
     mockPeticion.mockImplementation(() => new Promise(() => undefined));
     montar();
 
-    expect(await screen.findByRole('button', { name: 'Libro RUT' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: biblia.antiguoTestamento })).toBeTruthy();
     expect(screen.queryByText(biblia.cargandoLibros)).toBeNull();
   });
 
@@ -593,11 +597,12 @@ describe('sin conexión', () => {
     await yaDescargada();
     fuera.hayRed = false;
     montar();
-    await pulsar('Libro RUT');
+    await abrirRut();
     await pulsar('Capítulo 1');
     const versiculo = await screen.findByText(/Ejemplo t1 RUT 1/);
     await act(async () => void fireEvent.press(versiculo));
     await pulsar(biblia.marcas.estilos.verde);
+    await pulsar(comun.volver);
     await pulsar(comun.volver);
     await pulsar(comun.volver);
     await act(async () =>
@@ -613,7 +618,7 @@ describe('sin conexión', () => {
   it('con conexión tampoco se pide lo que ya está', async () => {
     await yaDescargada();
     montar();
-    await pulsar('Libro RUT');
+    await abrirRut();
     await pulsar('Capítulo 2');
     await screen.findByText(/Ejemplo t1 RUT 2/);
 
@@ -677,9 +682,9 @@ describe('si dejan de permitirla', () => {
     await esperarQueSeVaya(() => screen.queryByText(aviso));
     expect(await sincronizacion.almacen.listarDescargas('bible_translations')).toEqual([]);
     // Con conexión se sigue leyendo.
-    expect(await screen.findByRole('button', { name: 'Libro RUT' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: biblia.antiguoTestamento })).toBeTruthy();
     await irALaLista();
-    expect(await screen.findByText(traducciones.conConexion)).toBeTruthy();
+    expect(await screen.findByText(traducciones.necesitaConexion)).toBeTruthy();
   });
 });
 

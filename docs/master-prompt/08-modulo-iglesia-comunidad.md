@@ -61,6 +61,9 @@ Lo decide el servidor, no la aplicación (migración 0039). Nada de esta tabla d
 privado de nadie: de una persona se ve el nombre que puso para esa iglesia, su encargo, desde
 cuándo está, en qué grupos y a qué eventos se apuntó. Nunca su correo.
 
+De la iglesia, quien solo ha pedido entrar ve su nombre, su ciudad y lo que cuenta de sí. La
+dirección, el correo y la web, cuando le aceptan (migración 0042).
+
 | | administra | pastor | líder | lleva un grupo | miembro |
 | --- | --- | --- | --- | --- | --- |
 | Datos de la iglesia y código | sí | sí | — | — | — |

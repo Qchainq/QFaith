@@ -5,8 +5,9 @@ import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { NombreTinte, NombreTono } from '@shared/theme/tokens';
 
-const MEDIDAS = {
+export const MEDIDAS = {
   pequeno: { lado: 36, icono: 17 },
+  mediano: { lado: 40, icono: 20 },
   normal: { lado: 44, icono: 20 },
   grande: { lado: 48, icono: 22 },
 } as const;

@@ -74,6 +74,7 @@ const accion = (mas: Partial<AccionSermon> = {}): AccionSermon => ({
 const evento = (mas: Partial<Evento> = {}): Evento => ({
   id: 'e1',
   iglesiaId: 'i1',
+  grupo: null,
   titulo: 'Culto de oración',
   descripcion: null,
   lugar: 'Salón 2',

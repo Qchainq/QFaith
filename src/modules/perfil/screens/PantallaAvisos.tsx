@@ -1,4 +1,5 @@
 // Qué avisos llegan, cuándo y qué dicen. Pantalla pura.
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -23,7 +24,7 @@ import type { NombreTinte } from '@shared/theme/tokens';
 import { EleccionDeAjuste } from '../components/EleccionDeAjuste';
 import { PantallaDeAjustes, type PropsDeAjustes } from '../components/PantallaDeAjustes';
 import { VistaDelAviso } from '../components/VistaDelAviso';
-import { hayHorasSinAvisos, type DetalleNotificacion } from '../models/perfil';
+import { hayHorasSinAvisos, type Ajustes, type DetalleNotificacion } from '../models/perfil';
 
 export interface PropsPantallaAvisos extends PropsDeAjustes {
   /** Si el teléfono no deja, encenderlos aquí no serviría de nada. */
@@ -34,6 +35,8 @@ export interface PropsPantallaAvisos extends PropsDeAjustes {
   readonly alProbar: (detalle: DetalleNotificacion) => void;
   /** Qué ha sido del último que se pidió. */
   readonly muestra?: 'enviada' | 'fallida' | undefined;
+  /** Con las horas y el máximo antes que los tipos, si es a lo que se viene. */
+  readonly primeroLasHoras?: boolean;
 }
 
 /**
@@ -48,12 +51,19 @@ const INICIOS_DE_SILENCIO = [21 * 60, 22 * 60, 23 * 60, 0] as const;
 /** Y cuándo acaba. Quien ora a las seis necesita que a esa hora ya suene. */
 const FINALES_DE_SILENCIO = [5 * 60, 6 * 60, 7 * 60, 8 * 60] as const;
 
-/** Ver `hayHorasSinAvisos`. */
-const SIN_SILENCIO = { silencioDesde: 0, silencioHasta: 0 } as const;
-const CON_SILENCIO = {
-  silencioDesde: SILENCIO_POR_DEFECTO.desdeMinuto,
-  silencioHasta: SILENCIO_POR_DEFECTO.hastaMinuto,
-} as const;
+type Horas = Pick<Ajustes, 'silencioDesde' | 'silencioHasta'>;
+
+/** Ver `hayHorasSinAvisos`. Se queda desde cuándo era, por si se vuelve a querer. */
+const sinHoras = ({ silencioDesde }: Horas): Horas => ({
+  silencioDesde,
+  silencioHasta: silencioDesde,
+});
+
+/** Las que había, con lo que se sepa de ellas. */
+const conHoras = ({ silencioDesde }: Horas, hasta: number): Horas =>
+  silencioDesde === hasta
+    ? { silencioDesde: SILENCIO_POR_DEFECTO.desdeMinuto, silencioHasta: hasta }
+    : { silencioDesde, silencioHasta: hasta };
 
 /** Techos diarios que se ofrecen. Cero es válido: «no quiero ninguno». */
 const TECHOS_DIARIOS = [3, 2, 1, 0] as const;
@@ -74,6 +84,7 @@ export function PantallaAvisos({
   alAbrirAjustesDelTelefono,
   alProbar,
   muestra,
+  primeroLasHoras = false,
   alCambiar,
   ...resto
 }: PropsPantallaAvisos) {
@@ -81,6 +92,62 @@ export function PantallaAvisos({
   const { espaciado } = useTema();
   const legible = useHoraLegible();
   const corta = useHoraLegible(true);
+  // Quien las quita y se arrepiente las encuentra como las tenía.
+  const [hastaDeAntes, recordarHasta] = useState<number>(SILENCIO_POR_DEFECTO.hastaMinuto);
+
+  const horas = (ajustes: Ajustes) => (
+    <>
+      <GrupoFilas>
+        <Interruptor
+          icono="silencio"
+          etiqueta={t('perfil.ajustes.silencio')}
+          detalle={
+            hayHorasSinAvisos(ajustes)
+              ? t('perfil.ajustes.silencioNota', {
+                  desde: legible(aHora(ajustes.silencioDesde)),
+                  hasta: legible(aHora(ajustes.silencioHasta)),
+                })
+              : t('perfil.ajustes.silencioNinguno')
+          }
+          valor={hayHorasSinAvisos(ajustes)}
+          alCambiar={(valor) => {
+            if (!valor) recordarHasta(ajustes.silencioHasta);
+            alCambiar(valor ? conHoras(ajustes, hastaDeAntes) : sinHoras(ajustes));
+          }}
+        />
+      </GrupoFilas>
+      {hayHorasSinAvisos(ajustes) ? (
+        <>
+          <EleccionDeAjuste
+            titulo={t('perfil.ajustes.silencioDesde')}
+            ofrecidos={INICIOS_DE_SILENCIO}
+            valor={ajustes.silencioDesde}
+            etiquetaDe={(minuto) => corta(aHora(minuto))}
+            nombreDe={(minuto) => `${t('perfil.ajustes.silencioDesde')} ${legible(aHora(minuto))}`}
+            alElegir={(valor) => alCambiar({ silencioDesde: valor })}
+          />
+          <EleccionDeAjuste
+            titulo={t('perfil.ajustes.silencioHasta')}
+            ofrecidos={FINALES_DE_SILENCIO}
+            valor={ajustes.silencioHasta}
+            etiquetaDe={(minuto) => corta(aHora(minuto))}
+            nombreDe={(minuto) => `${t('perfil.ajustes.silencioHasta')} ${legible(aHora(minuto))}`}
+            alElegir={(valor) => alCambiar({ silencioHasta: valor })}
+          />
+        </>
+      ) : null}
+      <EleccionDeAjuste
+        titulo={t('perfil.ajustes.maxDiarios')}
+        nota={t('perfil.ajustes.maxDiariosNota')}
+        ofrecidos={TECHOS_DIARIOS}
+        valor={ajustes.maxEspiritualesAlDia}
+        etiquetaDe={(cuantos) =>
+          cuantos === 0 ? t('perfil.ajustes.maxDiariosNinguno') : String(cuantos)
+        }
+        alElegir={(valor) => alCambiar({ maxEspiritualesAlDia: valor })}
+      />
+    </>
+  );
 
   return (
     <PantallaDeAjustes {...resto} titulo={t('perfil.ajustes.titulo')}>
@@ -133,6 +200,7 @@ export function PantallaAvisos({
 
           {ajustes.notificaciones ? (
             <>
+              {primeroLasHoras ? horas(ajustes) : null}
               <View style={{ gap: espaciado.sm + 2 }}>
                 <Rotulo texto={t('perfil.ajustes.tipos.titulo')} />
                 <GrupoFilas>
@@ -164,56 +232,7 @@ export function PantallaAvisos({
                   <Aviso clase="error" texto={t('perfil.ajustes.probarFallo')} />
                 ) : null}
               </View>
-              <GrupoFilas>
-                <Interruptor
-                  icono="silencio"
-                  etiqueta={t('perfil.ajustes.silencio')}
-                  detalle={
-                    hayHorasSinAvisos(ajustes)
-                      ? t('perfil.ajustes.silencioNota', {
-                          desde: legible(aHora(ajustes.silencioDesde)),
-                          hasta: legible(aHora(ajustes.silencioHasta)),
-                        })
-                      : t('perfil.ajustes.silencioNinguno')
-                  }
-                  valor={hayHorasSinAvisos(ajustes)}
-                  alCambiar={(valor) => alCambiar(valor ? CON_SILENCIO : SIN_SILENCIO)}
-                />
-              </GrupoFilas>
-              {hayHorasSinAvisos(ajustes) ? (
-                <>
-                  <EleccionDeAjuste
-                    titulo={t('perfil.ajustes.silencioDesde')}
-                    ofrecidos={INICIOS_DE_SILENCIO}
-                    valor={ajustes.silencioDesde}
-                    etiquetaDe={(minuto) => corta(aHora(minuto))}
-                    nombreDe={(minuto) =>
-                      `${t('perfil.ajustes.silencioDesde')} ${legible(aHora(minuto))}`
-                    }
-                    alElegir={(valor) => alCambiar({ silencioDesde: valor })}
-                  />
-                  <EleccionDeAjuste
-                    titulo={t('perfil.ajustes.silencioHasta')}
-                    ofrecidos={FINALES_DE_SILENCIO}
-                    valor={ajustes.silencioHasta}
-                    etiquetaDe={(minuto) => corta(aHora(minuto))}
-                    nombreDe={(minuto) =>
-                      `${t('perfil.ajustes.silencioHasta')} ${legible(aHora(minuto))}`
-                    }
-                    alElegir={(valor) => alCambiar({ silencioHasta: valor })}
-                  />
-                </>
-              ) : null}
-              <EleccionDeAjuste
-                titulo={t('perfil.ajustes.maxDiarios')}
-                nota={t('perfil.ajustes.maxDiariosNota')}
-                ofrecidos={TECHOS_DIARIOS}
-                valor={ajustes.maxEspiritualesAlDia}
-                etiquetaDe={(cuantos) =>
-                  cuantos === 0 ? t('perfil.ajustes.maxDiariosNinguno') : String(cuantos)
-                }
-                alElegir={(valor) => alCambiar({ maxEspiritualesAlDia: valor })}
-              />
+              {primeroLasHoras ? null : horas(ajustes)}
             </>
           ) : null}
         </>

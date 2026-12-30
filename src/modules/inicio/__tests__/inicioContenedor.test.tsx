@@ -1,9 +1,14 @@
 // Lo que Inicio toma de la agenda, con el cifrado de verdad.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { crearRepositorioMarcasBiblicas } from '@modules/biblia/repositories/repositorioMarcasBiblicas';
 import type { BorradorApunte } from '@modules/agenda/models/apunte';
 import { crearRepositorioAgenda } from '@modules/agenda/repositories/repositorioAgenda';
 import { guardarApunte } from '@modules/agenda/use-cases/gestionAgenda';
+import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
+import { formularioDe } from '@modules/metas/models/meta';
+import { crearRepositorioMetas, TIPO_META } from '@modules/metas/repositories/repositorioMetas';
+import { guardarMeta } from '@modules/metas/use-cases/gestionMetas';
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { AJUSTES_POR_DEFECTO } from '@modules/perfil/use-cases/gestionPerfil';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
@@ -29,10 +34,12 @@ import {
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { fingirHoy } from '@shared/testing/fingirHoy';
+import { crearIglesiaEnMemoria } from '@shared/testing/iglesiaEnMemoria';
 import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar } from '@shared/testing/renderizar';
 
-import { InicioContenedor } from '../screens/InicioContenedor';
+import { InicioContenedor, type PropsInicioContenedor } from '../screens/InicioContenedor';
 
 let mockAjustes = AJUSTES_POR_DEFECTO;
 jest.mock('@modules/perfil/hooks/usePerfil', () => ({
@@ -90,7 +97,11 @@ const apuntar = (borrador: Partial<BorradorApunte>) =>
 // por un momento no hay nada en la lista, tampoco la vigilia.
 const construir = async (): Promise<Sincronizacion> => sincronizacion;
 
-const inicioA = (cuando: string, servicio = avisos) => (
+const inicioA = (
+  cuando: string,
+  servicio = avisos,
+  acciones: Partial<PropsInicioContenedor> = {},
+) => (
   <ProveedorSincronizacion
     usuarioId={USUARIO}
     dispositivoId="dispositivo-1"
@@ -110,6 +121,10 @@ const inicioA = (cuando: string, servicio = avisos) => (
         alVerAgenda={nada}
         alSeguir={nada}
         alLeer={nada}
+        alIrA={nada}
+        alAbrirProgreso={nada}
+        alAbrirMetas={nada}
+        {...acciones}
       />
     </ProveedorNotificaciones>
   </ProveedorSincronizacion>
@@ -173,5 +188,216 @@ describe('en un teléfono estrenado, con las citas ya bajadas de la nube', () =>
     montarCon(permiso);
     expect(await screen.findByText('Café')).toBeTruthy();
     expect(screen.queryByText(nota)).toBeNull();
+  });
+});
+
+describe('quien espera respuesta en la iglesia', () => {
+  const conIglesia = (rol: 'administrator' | 'member') => {
+    const iglesia = crearIglesiaEnMemoria();
+    iglesia.entra(USUARIO, 'Ana', rol);
+    for (const nombre of ['Tomás', 'Inés']) {
+      iglesia.entra(nombre, nombre);
+      iglesia.datos.membresias.at(-1)!.membership_status = 'pending';
+    }
+    return iglesia.para(USUARIO).iglesia;
+  };
+
+  it('a quien la lleva se le dice cuántas personas son, sin decir quiénes', async () => {
+    renderizar(
+      inicioA('2026-12-29T10:00', avisos, {
+        repositorioIglesia: conIglesia('administrator'),
+      }),
+    );
+    const aviso = es.inicio.esperanRespuesta_other.replace('{{count}}', '2');
+    expect(await screen.findByRole('button', { name: aviso })).toBeTruthy();
+    expect(screen.queryByText(/Tomás|Inés/)).toBeNull();
+  });
+
+  it('a quien solo está en ella no se le dice nada', async () => {
+    const repositorioIglesia = conIglesia('member');
+    const mias = jest.spyOn(repositorioIglesia, 'misMembresias');
+    renderizar(inicioA('2026-12-29T10:00', avisos, { repositorioIglesia }));
+    await waitFor(() => expect(mias.mock.calls.length).toBeGreaterThan(1));
+    await act(async () => new Promise((ya) => setTimeout(ya, 20)));
+    expect(screen.queryByText(/espera/)).toBeNull();
+  });
+});
+
+describe('la semana y las metas, con lo que hay de verdad', () => {
+  // Un martes.
+  const HOY = '2026-12-29';
+  const AHORA = `${HOY}T08:00`;
+  beforeEach(() => void fingirHoy(new Date(`${AHORA}:00`).toISOString()));
+  afterEach(() => jest.useRealTimers());
+
+  const conClave = {
+    clave: () => claveDeDominio('habito'),
+    claveHabito: () => claveDeDominio('habito'),
+    claveHash: () => clavesDerivadas().claveHash,
+  };
+  async function unHabito(...dias: readonly string[]): Promise<string> {
+    const habitos = crearRepositorioHabitos({ ...sincronizacion, ...conClave });
+    const { id } = await habitos.guardar({
+      titulo: 'Orar temprano',
+      descripcion: '',
+      frecuencia: 'daily',
+      categoria: null,
+      fechaInicio: '2026-01-01',
+    });
+    for (const fecha of dias) await habitos.marcarCumplido({ habitoId: id, fecha });
+    return id;
+  }
+  const poner = (cambio: Parameters<typeof formularioDe>[0]) =>
+    guardarMeta(
+      crearRepositorioMetas({ ...sincronizacion, ...conClave }),
+      formularioDe(cambio),
+      HOY,
+    );
+  const abrir = () => {
+    const acciones = {
+      alAbrir: jest.fn(),
+      alVerAgenda: jest.fn(),
+      alIrA: jest.fn(),
+      alAbrirProgreso: jest.fn(),
+      alAbrirMetas: jest.fn(),
+    };
+    renderizar(inicioA(AHORA, avisos, acciones));
+    return acciones;
+  };
+  const pulsar = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
+
+  it('sin nada de nada, se invita, y se abre con lo que se ha elegido', async () => {
+    const { alAbrirMetas } = abrir();
+    expect(await screen.findByText(es.metas.invita.titulo)).toBeTruthy();
+    expect(screen.queryByText(/^Tu semana/)).toBeNull();
+    pulsar('Meta: Escribir en el diario');
+    expect(alAbrirMetas).toHaveBeenLastCalledWith('nueva:diario');
+    pulsar(es.metas.invita.otra);
+    expect(alAbrirMetas).toHaveBeenLastCalledWith('nuevo');
+  });
+
+  it('lo hecho sube al cielo y a la meta, y cada cosa lleva a lo suyo', async () => {
+    const id = await unHabito(HOY, '2026-12-27');
+    const { id: metaId } = await poner({
+      clase: 'habito',
+      titulo: 'Orar temprano',
+      de: { tipo: 'habits', id },
+      cuanto: 4,
+    });
+    const { alAbrir, alAbrirMetas, alAbrirProgreso } = abrir();
+    expect(await screen.findByText('2 de 4')).toBeTruthy();
+    pulsar('Tu semana: 2 días con algo tuyo, domingo y hoy');
+    expect(alAbrirProgreso).toHaveBeenCalledTimes(1);
+    pulsar('2 hábitos marcados en los últimos siete días');
+    expect(alAbrir).toHaveBeenCalledWith('habitos');
+    pulsar(/^Orar temprano, 4 días por semana/);
+    expect(alAbrirMetas).toHaveBeenLastCalledWith(metaId);
+    pulsar(es.metas.verTodas);
+    expect(alAbrirMetas).toHaveBeenLastCalledWith();
+  });
+
+  it('un día de lectura fuera de un plan lleva a la Biblia', async () => {
+    await crearRepositorioMarcasBiblicas({
+      ...sincronizacion,
+      claveNotas: () => claveDeDominio('notaBiblica'),
+      claveHash: () => clavesDerivadas().claveHash,
+    }).marcar({ traduccionId: 't1', libro: 'RUT', capitulo: 1 });
+    const { alIrA } = abrir();
+    await screen.findByText(/^Tu semana/);
+    pulsar('1 día de lectura en los últimos siete días');
+    expect(alIrA).toHaveBeenCalledWith('Biblia');
+  });
+
+  it('el «Hoy sí» se guarda, se ve en el anillo, y con otro toque se quita', async () => {
+    await poner({ clase: 'propia', titulo: 'Caminar', cuanto: 3 });
+    abrir();
+    const casilla = () => screen.getByRole('checkbox', { name: /Caminar/ });
+    const puesta = () => casilla().props.accessibilityState.checked;
+    expect(await screen.findByText('3 por semana')).toBeTruthy();
+    expect(puesta()).toBe(false);
+    expect(screen.queryByText(/^Tu semana/)).toBeNull();
+
+    fireEvent.press(casilla());
+    // El doble toque de quien duda no apunta dos.
+    fireEvent.press(casilla());
+    expect(await screen.findByText('1 de 3')).toBeTruthy();
+    expect(puesta()).toBe(true);
+    // También es algo suyo: hoy se enciende en el cielo.
+    expect(
+      screen.getByRole('button', { name: 'Tu semana: 1 día con algo tuyo, hoy' }),
+    ).toBeTruthy();
+    fireEvent.press(casilla());
+    await waitFor(() => expect(puesta()).toBe(false));
+    expect(screen.queryByText('1 de 3')).toBeNull();
+    expect(screen.queryByText(/^Tu semana/)).toBeNull();
+  });
+
+  it('acompañar a alguien: la cifra de la semana y la de la meta son la misma', async () => {
+    await apuntar({ titulo: 'Café', fecha: '2026-12-27', hora: '10:00', personas: ['Rosa'] });
+    await poner({ clase: 'personas', cuanto: 3 });
+    abrir();
+    expect(await screen.findByText('1 de 3')).toBeTruthy();
+    fireEvent.press(screen.getByRole('checkbox'));
+    expect(await screen.findByText('2 de 3')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: '2 encuentros en los últimos siete días' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Tu semana: 2 días con algo tuyo, domingo y hoy' }),
+    ).toBeTruthy();
+  });
+
+  it('si la cita de hoy ya cuenta, no se ofrece apuntarla otra vez', async () => {
+    await apuntar({ titulo: 'Desayuno', fecha: HOY, hora: '07:00', personas: ['Rosa'] });
+    const { id } = await poner({ clase: 'personas', cuanto: 3 });
+    const { alAbrirMetas } = abrir();
+    expect(await screen.findByText('1 de 3')).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    pulsar(/^Acompañar a alguien/);
+    expect(alAbrirMetas).toHaveBeenLastCalledWith(id);
+  });
+
+  it('si no se pueden leer las metas, no salen, y de la semana no se da una cuenta a medias', async () => {
+    await unHabito(HOY);
+    const deVerdad = sincronizacion.almacen.listar;
+    jest.spyOn(sincronizacion.almacen, 'listar').mockImplementation(async (tipo, opciones) => {
+      if (tipo === TIPO_META) throw new Error('no se puede leer');
+      return deVerdad(tipo, opciones);
+    });
+    abrir();
+    // Lo demás de Inicio se puede usar igual.
+    expect(await screen.findByText(es.inicio.habitosDeHoy)).toBeTruthy();
+    expect(await screen.findByText('Orar temprano')).toBeTruthy();
+    // En Progreso se dice que no se ha podido leer: aquí no puede salir una cifra.
+    expect(screen.queryByText(/^Tu semana/)).toBeNull();
+    expect(screen.queryByText(es.metas.titulo)).toBeNull();
+    expect(screen.queryByText(es.metas.ponerUna.titulo)).toBeNull();
+  });
+
+  it('si no se pueden leer los hábitos, no se dice que hoy no toca ninguno', async () => {
+    await unHabito(HOY);
+    const deVerdad = sincronizacion.almacen.listar;
+    jest.spyOn(sincronizacion.almacen, 'listar').mockImplementation(async (tipo, opciones) => {
+      if (tipo === 'habits') throw new Error('no se puede leer');
+      return deVerdad(tipo, opciones);
+    });
+    abrir();
+    expect(await screen.findByText(es.metas.invita.titulo)).toBeTruthy();
+    await act(async () => new Promise((ya) => setTimeout(ya, 20)));
+    expect(screen.queryByText(es.inicio.habitosDeHoy)).toBeNull();
+    expect(screen.queryByText(es.inicio.sinHabitos.titulo)).toBeNull();
+  });
+
+  it('lo hecho se lee una vez para la semana y las metas', async () => {
+    const id = await unHabito(HOY);
+    await poner({ clase: 'habito', titulo: 'Orar', de: { tipo: 'habits', id }, cuanto: 2 });
+    const listar = jest.spyOn(sincronizacion.almacen, 'listar');
+    abrir();
+    await screen.findByText('1 de 2');
+    const lecturas = listar.mock.calls.map(([tipo, opciones]) => JSON.stringify([tipo, opciones]));
+    const repetidas = lecturas.filter((una, i) => lecturas.indexOf(una) !== i);
+    // Los hábitos se leen para enseñarlos, y otra vez para saber de cuáles es cada marca. Los
+    // propósitos, para el día y para sus avisos.
+    expect(repetidas.sort()).toEqual(['["habits",null]', '["sermon_actions",null]']);
   });
 });

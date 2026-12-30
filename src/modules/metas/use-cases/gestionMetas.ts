@@ -14,6 +14,7 @@ import {
   unaPorDia,
   type BorradorMeta,
   type ContenidoMeta,
+  type Marca,
   type Meta,
 } from '../models/meta';
 import type { RepositorioMetas } from '../repositories/repositorioMetas';
@@ -96,19 +97,25 @@ export const guardarMeta = (
     return repositorio.guardar({ ...(id === undefined ? {} : { id }), contenido, marca });
   });
 
+export interface LoQueSeApunta {
+  readonly id: string;
+  readonly dia: string;
+  /** Ese día ya cuenta por una cita: lo que se apunta es otro encuentro, y suma. */
+  readonly ademas?: boolean;
+}
+
 /**
  * «Hoy sí», o «+». En las de días, apuntar dos veces el mismo es apuntarlo una; en las demás
  * cada toque suma.
  */
 export const apuntar = (
   repositorio: Repositorio,
-  { id, dia }: { readonly id: string; readonly dia: string },
+  { id, dia, ademas = false }: LoQueSeApunta,
 ): Promise<ContenidoMeta> =>
   cambiarSegunHaya(repositorio, id, (hay) => {
     if (unaPorDia(hay) && hay.marcas.some((marca) => marca.dia === dia)) return hay;
-    const marcas = enOrden([...hay.marcas, { id: generarUuid(), dia }]).slice(
-      -MARCAS_QUE_SE_GUARDAN,
-    );
+    const marca: Marca = { id: generarUuid(), dia, ...(ademas ? { ademas } : {}) };
+    const marcas = enOrden([...hay.marcas, marca]).slice(-MARCAS_QUE_SE_GUARDAN);
     return { ...hay, marcas, cumplida: hay.cumplida ?? diaEnQueLlego({ ...hay, marcas }) };
   });
 
@@ -121,11 +128,19 @@ export const quitarMarca = (
   { id, marcaId }: { readonly id: string; readonly marcaId: string },
 ): Promise<ContenidoMeta> =>
   cambiarSegunHaya(repositorio, id, (hay) => {
-    const marcas = hay.marcas.filter((marca) => marca.id !== marcaId);
-    if (marcas.length === hay.marcas.length) return hay;
+    const cual = hay.marcas.find((marca) => marca.id === marcaId);
+    if (cual === undefined) return hay;
+    // Dos teléfonos pueden haber apuntado el mismo día, y ahí cuenta una vez: quitando solo
+    // una, seguiría puesto.
+    const esLaQueSobra = unaPorDia(hay)
+      ? (marca: Marca) => marca.dia === cual.dia
+      : (marca: Marca) => marca.id === marcaId;
+    const marcas = hay.marcas.filter((marca) => !esLaQueSobra(marca));
     // La que se dio por cumplida a mano, sin haber llegado, sigue como la dejó.
     const yaNoLlega = diaEnQueLlego(hay) !== null && diaEnQueLlego({ ...hay, marcas }) === null;
-    return { ...hay, marcas, cumplida: yaNoLlega ? null : hay.cumplida };
+    return yaNoLlega
+      ? { ...hay, marcas, cumplida: null, cumplidaAMano: false }
+      : { ...hay, marcas };
   });
 
 /** «Dejarla por ahora». Se queda como está, con lo que lleve apuntado. */
@@ -137,14 +152,37 @@ export const retomar = (repositorio: Repositorio, id: string): Promise<Contenido
   cambiarSegunHaya(repositorio, id, async (hay) => {
     if (enMarcha(hay)) return hay;
     await exigirSitio(repositorio, id);
-    return { ...hay, pausada: null, cumplida: null };
+    // El recuerdo es de la otra vez: si vuelve a cumplirse, será otro.
+    return { ...hay, pausada: null, cumplida: null, cumplidaAMano: false, recuerdo: null };
   });
 
-/** La da por cumplida ese día. La que ya lo estaba se queda con el suyo. */
+/** La da por cumplida la persona, ese día. La que ya lo estaba se queda con el suyo. */
 export const cumplir = (
   repositorio: Repositorio,
   { id, dia }: { readonly id: string; readonly dia: string },
 ): Promise<ContenidoMeta> =>
   cambiarSegunHaya(repositorio, id, (hay) =>
-    hay.cumplida === null ? { ...hay, pausada: null, cumplida: dia } : hay,
+    hay.cumplida === null ? { ...hay, pausada: null, cumplida: dia, cumplidaAMano: true } : hay,
   );
+
+/**
+ * Escribe lo que ha cambiado solo, en otro módulo: el día en que llegó, o `null` si ya no lo
+ * está. Lo que la persona dio por cumplido no se toca. Vuelve a estar en marcha aunque sean
+ * seis: no lo ha elegido ahora nadie.
+ */
+export const anotar = (
+  repositorio: Repositorio,
+  { id, dia }: { readonly id: string; readonly dia: string | null },
+): Promise<ContenidoMeta> =>
+  cambiarSegunHaya(repositorio, id, (hay) => {
+    if (dia !== null) {
+      return hay.cumplida === null ? { ...hay, pausada: null, cumplida: dia } : hay;
+    }
+    return hay.cumplida === null || hay.cumplidaAMano ? hay : { ...hay, cumplida: null };
+  });
+
+/** Ya está en el Memorial: la próxima vez se abre ese recuerdo, y no se empieza otro. */
+export const anotarRecuerdo = (
+  repositorio: Repositorio,
+  { id, recuerdo }: { readonly id: string; readonly recuerdo: string },
+): Promise<ContenidoMeta> => cambiarSegunHaya(repositorio, id, (hay) => ({ ...hay, recuerdo }));

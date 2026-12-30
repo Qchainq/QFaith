@@ -9,6 +9,7 @@ import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
+import { useCadaCuanto } from '../hooks/useCadaCuanto';
 import type { Habito } from '../models/habito';
 import type { ResumenHabito } from '../use-cases/gestionHabitos';
 import { SieteDias } from './SieteDias';
@@ -33,10 +34,12 @@ export function TarjetaDeHabito({
 }: PropsTarjetaDeHabito) {
   const { t } = useTranslation();
   const { espaciado } = useTema();
+  const cadaCuanto = useCadaCuanto();
   const { titulo, descripcion, frecuencia, activo } = habito;
   const hecho = resumen?.cumplidoHoy === true;
   const comoEs = [
-    t(`habitos.frecuencias.${frecuencia}`),
+    // En pausa o terminado no avisa: decir la hora sería mentir.
+    cadaCuanto(habito, activo && !terminado),
     ...(descripcion === '' ? [] : [descripcion]),
     ...(terminado ? [t('habitos.terminado')] : activo ? [] : [t('habitos.pausado')]),
   ].join(' · ');

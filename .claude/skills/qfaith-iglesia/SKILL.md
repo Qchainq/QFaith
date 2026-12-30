@@ -117,6 +117,10 @@ usuario puede **abandonar la iglesia cuando quiera**.
 lidera: el servidor ignora el rol y el estado que mande el cliente. Lo mismo en los
 grupos.
 
+Quien solo ha pedido entrar no ve la dirección ni el correo de la iglesia: los da
+`ficha_de_iglesia` a quien está dentro (0042). Una columna nueva de `churches` no la lee nadie
+hasta que se dé permiso para ella, y ahí se decide si la ve quien espera.
+
 ## Panel de la iglesia
 
 Administra: eventos, cursos, escuela bíblica, grupos, ministerios, noticias,

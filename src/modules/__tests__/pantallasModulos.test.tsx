@@ -58,6 +58,9 @@ const PANTALLAS = [
         alAbrirPerfil={() => undefined}
         alSeguir={() => undefined}
         alLeer={() => undefined}
+        alIrA={() => undefined}
+        alAbrirProgreso={() => undefined}
+        alAbrirMetas={() => undefined}
       />
     ),
     titulo: /^Buen/,

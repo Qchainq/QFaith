@@ -25,6 +25,7 @@ import { crearClienteRest } from '../rest';
 
 const sql = (archivo: string): string => readFileSync(`supabase/migrations/${archivo}.sql`, 'utf8');
 const MIGRACION = sql('0039_organizar_la_iglesia');
+const A_PRUEBA = sql('0042_iglesia_a_prueba');
 
 function montar(...respuestas: { readonly estado?: number; readonly cuerpo: unknown }[]) {
   const pedidas: { readonly metodo: string; readonly ruta: string; readonly cuerpo: unknown }[] =
@@ -220,8 +221,40 @@ describe('la iglesia', () => {
     });
   });
 
+  it('se piden a la función que mira si se está dentro, con lo que ella contesta', async () => {
+    const { repositorio, pedidas } = montar({ cuerpo: [FILA] });
+    await repositorio.iglesia('i1');
+    expect(pedidas).toEqual([
+      { metodo: 'POST', ruta: '/rpc/ficha_de_iglesia', cuerpo: { p_iglesia: 'i1' } },
+    ]);
+    const devuelve = /ficha_de_iglesia\(p_iglesia uuid\)\nreturns table \(([^)]*)\)/.exec(
+      A_PRUEBA,
+    )?.[1];
+    expect([...(devuelve ?? '').matchAll(/(\w+) (?:uuid|text)/g)].map(([, una]) => una)).toEqual(
+      Object.keys(FILA),
+    );
+  });
+
   it('si ya no se está en ella, no hay ficha', async () => {
     expect(await montar({ cuerpo: [] }).repositorio.iglesia('i1')).toBeNull();
+    const { repositorio } = montar({ estado: 404, cuerpo: { code: 'PT404' } });
+    expect(await repositorio.iglesia('i1')).toBeNull();
+  });
+
+  it('con un servidor sin la migración 0042 se lee en la tabla', async () => {
+    const { repositorio, pedidas } = montar(
+      { estado: 404, cuerpo: { code: 'PGRST202' } },
+      { cuerpo: [FILA] },
+    );
+    expect(await repositorio.iglesia('i1')).toMatchObject({ codigo: 'la-paz' });
+    expect(pedidas[1]?.ruta).toMatch(/^\/churches\?id=eq\.i1&select=/);
+  });
+
+  it('si no se ha podido leer, no se da por salida de ella', async () => {
+    const { repositorio } = montar({ estado: 503, cuerpo: null });
+    await expect(repositorio.iglesia('i1')).rejects.toMatchObject({
+      claveMensaje: 'errores.servidor',
+    });
   });
 
   it('se crea', async () => {
@@ -432,6 +465,27 @@ describe('los sermones', () => {
   });
 });
 
+describe('si el servidor ya sabe organizar', () => {
+  it('se pregunta sin cambiar nada, y con un código que no es de nadie', async () => {
+    const { repositorio, pedidas } = montar({ cuerpo: [] });
+    expect(await repositorio.disponible()).toBe(true);
+    expect(pedidas).toEqual([
+      { metodo: 'POST', ruta: '/rpc/iglesia_por_codigo', cuerpo: { p_codigo: '' } },
+    ]);
+  });
+
+  it('sin la migración 0039 se dice que no, y sin red no se dice nada', async () => {
+    const { repositorio } = montar(
+      { estado: 404, cuerpo: { code: 'PGRST202' } },
+      { estado: 503, cuerpo: null },
+    );
+    expect(await repositorio.disponible()).toBe(false);
+    await expect(repositorio.disponible()).rejects.toMatchObject({
+      claveMensaje: 'errores.servidor',
+    });
+  });
+});
+
 describe('lo que no sale', () => {
   const enPalabras = (clave: string): unknown =>
     clave
@@ -444,6 +498,7 @@ describe('lo que no sale', () => {
     [404, 'PT404', 'noEsta'],
     [409, 'PT409', 'faltaQuienAdministre'],
     [410, 'PT410', 'yaNo'],
+    [413, 'PT413', 'noCabeMas'],
     [422, 'PT422', 'yaAdministras'],
     [429, 'PT429', 'demasiadasHoy'],
     [400, '22023', 'noVale'],

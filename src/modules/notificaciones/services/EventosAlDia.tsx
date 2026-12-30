@@ -1,9 +1,11 @@
 // Vigila que los avisos de eventos sigan valiendo. No pinta nada.
 //
 // Solo pregunta a la iglesia si hay alguno puesto: a quien no usa esto no le cuesta red. Se
-// entera al abrir la aplicación con conexión. Si se cancela con ella cerrada, el teléfono
-// todavía avisa: para callarlo haría falta que avisara el servidor (Documento 13).
+// entera al abrir la aplicación con conexión, y al regresar a ella: en muchos teléfonos pasa
+// días sin cerrarse. Si se cancela con ella cerrada, el teléfono todavía avisa: para callarlo
+// haría falta que avisara el servidor (Documento 13).
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 
 import { useEventos, useMisIglesias } from '@modules/iglesia/hooks/useIglesia';
 
@@ -19,12 +21,23 @@ export function EventosAlDia() {
 
 function LosDeUnaIglesia({ iglesiaId }: { readonly iglesiaId: string }) {
   const avisos = useAvisosDeEventos().data;
-  const iglesias = useMisIglesias().data;
+  const { data: iglesias, refetch: preguntarPorIglesias } = useMisIglesias();
   const sigue = iglesias?.some(
     ({ iglesia, membresia }) => iglesia.id === iglesiaId && membresia.estado === 'active',
   );
-  const eventos = useEventos(sigue === true ? iglesiaId : null).data;
+  const { data: eventos, refetch: preguntarPorEventos } = useEventos(
+    sigue === true ? iglesiaId : null,
+  );
   const { mutate } = usePonerAvisosAlDia();
+
+  useEffect(() => {
+    const suscripcion = AppState.addEventListener('change', (estado) => {
+      if (estado !== 'active') return;
+      void preguntarPorIglesias();
+      void preguntarPorEventos();
+    });
+    return () => suscripcion.remove();
+  }, [preguntarPorIglesias, preguntarPorEventos]);
 
   useEffect(() => {
     // Sin conexión no se sabe nada, y no saber no es que se haya cancelado.

@@ -1,6 +1,7 @@
 // Cómo se llama lo que señalaba un aviso. Con la aplicación ya abierta y desbloqueada.
 import { useApuntes } from '@modules/agenda/hooks/useAgenda';
 import { useHabitos } from '@modules/habitos/hooks/useHabitos';
+import { useEventosDeMisIglesias } from '@modules/iglesia/hooks/useIglesia';
 import { usePeticionesConAviso } from '@modules/oracion/hooks/useOracion';
 import { usePersonas } from '@modules/personas/hooks/usePersonas';
 import { usePredicaciones } from '@modules/predicaciones/hooks/usePredicaciones';
@@ -22,6 +23,8 @@ export function useNombreDe(): {
   const apuntes = useApuntes();
   const personas = usePersonas();
   const predicaciones = usePredicaciones();
+  // Del que no se encuentra no se dice que ya no está: puede ser que falte red.
+  const { eventos } = useEventosDeMisIglesias();
   const consultas = [habitos, peticiones, acciones, apuntes, personas, predicaciones];
 
   return {
@@ -48,6 +51,8 @@ export function useNombreDe(): {
           return suyo(personas.data?.todos, ({ nombre }) => nombre);
         case 'Predicaciones':
           return suyo(predicaciones.data?.todos, ({ titulo }) => titulo);
+        case 'Iglesia':
+          return suyo(eventos, ({ titulo }) => titulo) ?? undefined;
         default:
           return undefined;
       }

@@ -582,7 +582,9 @@ it('un plan empezado en otro teléfono se lee en este sin red, sin haberlo abier
   mockServidor.siguePlan = true;
   const primera = abrirDesdeCero();
   await enInicio();
-  const bajados = () => mockBase?.prepare('select sobre from descargas').all() ?? [];
+  // Inicio también apunta qué traducciones se publican, y eso no es un plan.
+  const bajados = () =>
+    mockBase?.prepare("select sobre from descargas where tipo <> 'bible_catalog'").all() ?? [];
   await waitFor(() => expect(bajados()).toHaveLength(1));
   expect(JSON.stringify(bajados())).not.toMatch(/Plan de prueba|Texto del día/);
   primera.cerrar();
@@ -599,7 +601,8 @@ it('un plan empezado en otro teléfono se lee en este sin red, sin haberlo abier
 });
 
 it('una Biblia a medio descargar se termina sola al abrir, y se lee sin red', async () => {
-  const guardados = () => mockBase?.prepare('select * from descargas').all() ?? [];
+  const guardados = (cuales = '') =>
+    mockBase?.prepare(`select * from descargas ${cuales}`).all() ?? [];
   const cambiarDe = biblia.traducciones.cambiar.replace('{{nombre}}', TRADUCCION.name);
   mockServidor.bibliaAMedias = true;
   const primera = abrirDesdeCero();
@@ -614,8 +617,8 @@ it('una Biblia a medio descargar se termina sola al abrir, y se lee sin red', as
   mockServidor.bibliaAMedias = false;
   const segunda = abrirDesdeCero();
   await enInicio();
-  // Ella, sus dos libros, y cuál se ha elegido.
-  await waitFor(() => expect(guardados()).toHaveLength(1 + 2 + 1));
+  // Ella, sus dos libros, y cuál se ha elegido. Lo que se vio de la lista va aparte.
+  await waitFor(() => expect(guardados("where tipo <> 'bible_catalog'")).toHaveLength(1 + 2 + 1));
   expect(JSON.stringify(guardados())).not.toMatch(/Ejemplo|Traducción|Libro/);
   segunda.cerrar();
 
@@ -623,8 +626,9 @@ it('una Biblia a medio descargar se termina sola al abrir, y se lee sin red', as
   abrirDesdeCero();
   await irA('biblia');
   await pulsar(cambiarDe);
-  expect(await screen.findByText(biblia.traducciones.enUso)).toBeTruthy();
+  expect(await screen.findByText(biblia.traducciones.sinConexion)).toBeTruthy();
   await pulsar(comun.volver);
+  await pulsar(biblia.nuevoTestamento);
   await pulsar('Libro JHN');
   expect(await screen.findByText(/Ejemplo JHN/)).toBeTruthy();
 });

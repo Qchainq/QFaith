@@ -5,17 +5,26 @@
 // entran: cómo ha estado alguien no es un progreso.
 import { moverDia } from '@shared/i18n/calendario';
 import type { TipoContenido } from '@shared/services/contenido/catalogo';
+import type { Referencia } from '@shared/services/contenido/referencia';
 
 /** En el orden en que se enseña. */
 export const COSAS_HECHAS = [
   'habitos',
+  /** Las de un plan. */
   'lecturas',
+  /** Capítulos de la Biblia dados por leídos, sean o no de un plan. */
+  'capitulos',
   'planes',
+  /** Ratos con alguien: las citas que ya pasaron, y los apuntados a mano en una meta. */
+  'encuentros',
+  'tareas',
   'oraciones',
   'memoriales',
   'diario',
   'sermones',
   'propositos',
+  /** Lo que se apunta en una meta propia. Lo de las demás sale de donde se hace. */
+  'metas',
 ] as const;
 export type CosaHecha = (typeof COSAS_HECHAS)[number];
 
@@ -29,6 +38,10 @@ export interface Hecho {
   readonly de: { readonly tipo: TipoContenido; readonly id: string } | null;
   /** De qué plan o de qué hábito es, si es de alguno. */
   readonly parteDe?: string;
+  /** Cómo se llama, si ya se sabe sin volver a abrir nada. */
+  readonly nombre?: string;
+  /** El que se leyó, si es uno de la Biblia. Cómo se llama depende del idioma. */
+  readonly capitulo?: Pick<Referencia, 'libro' | 'capitulo'>;
 }
 
 export interface Cuenta {
@@ -56,13 +69,17 @@ export const desdeCuando = (periodo: Periodo, hoy: string): string | null =>
 export const diasDelPeriodo = (periodo: Exclude<Periodo, 'todo'>, hoy: string): readonly string[] =>
   Array.from({ length: DIAS[periodo] }, (_nada, cual) => moverDia(hoy, cual + 1 - DIAS[periodo]));
 
-const entra = (dia: string, desde: string | null): boolean => desde === null || dia >= desde;
+/** Lo de esos días, los dos incluidos. Uno que aún no ha llegado puede venir de otro huso. */
+export const entreDias = (
+  hechos: readonly Hecho[],
+  desde: string | null,
+  hasta: string,
+): readonly Hecho[] => hechos.filter(({ dia }) => (desde === null || dia >= desde) && dia <= hasta);
 
 /** Cuántas veces cada cosa. Lo que no se ha hecho no sale. */
-export function contar(hechos: readonly Hecho[], desde: string | null): readonly Cuenta[] {
+export function contar(hechos: readonly Hecho[]): readonly Cuenta[] {
   const cuentas = new Map<CosaHecha, Cuenta>();
   for (const hecho of hechos) {
-    if (!entra(hecho.dia, desde)) continue;
     const { que } = hecho;
     const hasta = cuentas.get(que);
     cuentas.set(que, {
@@ -75,5 +92,5 @@ export function contar(hechos: readonly Hecho[], desde: string | null): readonly
 }
 
 /** Los días en que hubo algo, sea lo que sea y cuantas veces fuera. */
-export const diasConAlgo = (hechos: readonly Hecho[], desde: string | null): ReadonlySet<string> =>
-  new Set(hechos.flatMap(({ dia }) => (entra(dia, desde) ? [dia] : [])));
+export const diasConAlgo = (hechos: readonly Hecho[]): ReadonlySet<string> =>
+  new Set(hechos.map(({ dia }) => dia));

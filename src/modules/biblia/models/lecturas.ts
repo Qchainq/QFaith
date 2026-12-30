@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { diaDe } from '@shared/i18n/fechas';
 
-import { claveDeLugar, type Lugar } from './biblia';
+import { claveDeLugar, type Capitulo, type Lugar } from './biblia';
 
 export const esquemaLecturas = z.array(
   z.object({
@@ -51,6 +51,23 @@ export function conLectura(
   const esLaMisma = (una: Lectura): boolean =>
     claveDeLugar(una) === claveDeLugar(nueva) && diaDe(una.leidaEn) === diaDe(leidaEn);
   return [nueva, ...lecturas.filter((una) => !esLaMisma(una))].slice(0, MAXIMO_DE_LECTURAS);
+}
+
+/**
+ * Cada capítulo una vez, por la última que se abrió, y sin el que ya se propone seguir. Da
+ * igual en qué traducción: es el mismo capítulo.
+ */
+export function ultimasSinRepetir(
+  lecturas: readonly Lectura[],
+  sin: Capitulo | null,
+): readonly Lectura[] {
+  const clave = ({ libro, capitulo }: Capitulo): string => `${libro}:${capitulo}`;
+  const vistas = new Set(sin === null ? [] : [clave(sin)]);
+  return lecturas.filter((una) => {
+    if (vistas.has(clave(una))) return false;
+    vistas.add(clave(una));
+    return true;
+  });
 }
 
 export function lecturasPorDia(lecturas: readonly Lectura[]): readonly LecturasDeUnDia[] {

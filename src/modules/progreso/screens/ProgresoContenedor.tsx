@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { fechaDeHoy } from '@modules/habitos/models/habito';
+import { elDiaDe, useAhora } from '@modules/agenda/hooks/useAhora';
 import { ProveedorTono } from '@shared/theme/ProveedorTema';
 
 import { useLoHecho } from '../hooks/useLoHecho';
@@ -9,6 +9,7 @@ import { PantallaProgreso } from './PantallaProgreso';
 
 export interface PropsProgresoContenedor {
   readonly alAbrir: (que: CosaHecha) => void;
+  readonly alVerMetas?: (() => void) | undefined;
   readonly alVolver: () => void;
   /** Inyectable para que la prueba no dependa del día en que se ejecute. */
   readonly ahora?: Date;
@@ -16,12 +17,14 @@ export interface PropsProgresoContenedor {
 
 export function ProgresoContenedor({
   alAbrir,
+  alVerMetas,
   alVolver,
-  ahora = new Date(),
+  ahora: elegida,
 }: PropsProgresoContenedor) {
   const [periodo, setPeriodo] = useState<Periodo>('semana');
-  const hoy = fechaDeHoy(ahora);
-  const { cuentas, dias, fallida, volverAContar } = useLoHecho(periodo, hoy);
+  const reloj = useAhora();
+  const ahora = elegida ?? reloj;
+  const { cuentas, dias, sinCargar } = useLoHecho(periodo, ahora);
 
   return (
     // Es de lo que se cultiva, como los hábitos y los planes, aunque se entre por el Perfil.
@@ -30,10 +33,11 @@ export function ProgresoContenedor({
         periodo={periodo}
         cuentas={cuentas}
         dias={dias}
-        hoy={hoy}
-        {...(fallida ? { alReintentar: volverAContar } : {})}
+        hoy={elDiaDe(ahora)}
+        {...(sinCargar === null ? {} : { alReintentar: sinCargar.alReintentar })}
         alElegir={setPeriodo}
         alAbrir={alAbrir}
+        alVerMetas={alVerMetas}
         alVolver={alVolver}
       />
     </ProveedorTono>

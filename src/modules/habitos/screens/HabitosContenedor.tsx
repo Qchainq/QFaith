@@ -109,15 +109,15 @@ export function HabitosContenedor({
     setVista({ nombre: 'lista' });
   };
 
-  usePorSeguir(porSeguir, (clave, { escribir }) => {
-    // Con algo escrito no se cierra: se perdería. Si solo se estaba mirando otro, se cambia
-    // por el que se pide.
-    if (sinGuardar) return;
+  // Si solo se estaba mirando otro, se cambia por el que se pide.
+  const abierto = vista.nombre === 'formulario' || vista.nombre === 'comoFue';
+  const abrirLoPedido = (clave: string, { escribir }: PorSeguir): void => {
     const suDia = diaDeComoFue(clave);
     if (suDia !== null) setVista({ nombre: 'comoFue', ...suDia });
     else if (clave === CLAVE_NUEVO || escribir === true) setVista({ nombre: 'formulario', clave });
     else setVista({ nombre: 'detalle', habitoId: clave });
-  });
+  };
+  usePorSeguir(porSeguir, abrirLoPedido, { abierto, sinGuardar });
   useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
 
   if (vista.nombre === 'detalle') {

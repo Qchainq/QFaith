@@ -5,7 +5,9 @@ import {
   comoHoy,
   delTema,
   desdeElMes,
+  desdeElPrincipio,
   mesesConTextos,
+  paraVolver,
   pasajesQueVuelven,
   respuestas,
   temasConTextos,
@@ -27,9 +29,13 @@ describe('por temas', () => {
     ]);
   });
 
-  it('un tema enseña lo suyo, y sin elegir ninguno se ve todo', () => {
-    expect(delTema(piezas, 'gozo').map(({ id }) => id)).toEqual(['a']);
-    expect(delTema(piezas, null)).toHaveLength(3);
+  it('un tema enseña lo suyo', () => {
+    expect(delTema(piezas, 'familia').map(({ id }) => id)).toEqual(['a', 'b']);
+    expect(delTema(piezas, 'perdon')).toEqual([]);
+  });
+
+  it('desde el principio, lo que no tiene fecha sigue al final', () => {
+    expect(desdeElPrincipio(piezas).map(({ id }) => id)).toEqual(['b', 'a', 'c']);
   });
 });
 
@@ -61,6 +67,8 @@ describe('cuánto pasó', () => {
     ['2026-08-01', '2026-09-28', 'semanas', 8],
     ['2026-01-15', '2026-03-16', 'meses', 2],
     ['2026-01-31', '2026-04-30', 'meses', 2],
+    ['2025-08-02', '2026-08-02', 'anos', 1],
+    ['2025-08-02', '2026-09-02', 'meses', 13],
     ['2025-01-10', '2026-12-10', 'meses', 23],
     ['2024-01-10', '2026-01-09', 'meses', 23],
     ['2024-01-10', '2026-01-10', 'anos', 2],
@@ -165,6 +173,17 @@ describe('un día como hoy', () => {
     expect(ver([pieza('a', 'diario', '2025-08-02')], () => texto)).toEqual([]);
   });
 
+  it('de las peticiones, solo las que ya se respondieron', () => {
+    expect(
+      ver([
+        pieza('espera', 'oracion', '2025-08-02'),
+        pieza('respondida', 'oracion', '2024-08-02', {
+          metadatos: { answered_at: '2024-09-01T10:00:00.000Z' },
+        }),
+      ]),
+    ).toEqual(['respondida']);
+  });
+
   it('solo se abre lo que podría enseñarse', () => {
     const abrir = jest.fn(nada);
     comoHoy(
@@ -173,5 +192,47 @@ describe('un día como hoy', () => {
       abrir,
     );
     expect(abrir).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('algo a lo que volver, cuando hoy no hay nada', () => {
+  const HOY = '2026-08-02';
+  const algo = () => 'Una tarde tranquila junto al río, con mucho que contar.';
+  const nuevas = ['n1', 'n2', 'n3', 'n4', 'n5'].map((id) => pieza(id, 'diario', '2026-08-01'));
+  const viejas = Array.from({ length: 8 }, (_, n) =>
+    pieza(`v${n}`, 'diario', `2026-0${Math.floor(n / 2) + 2}-10`),
+  );
+  const ver = (piezas: Parameters<typeof paraVolver>[0], hoy = HOY, loQueDice = algo) =>
+    paraVolver([...nuevas, ...piezas], hoy, loQueDice)?.id ?? null;
+
+  it('la misma todo el día, y otra al día siguiente', () => {
+    expect(ver(viejas)).toBe(ver(viejas));
+    const deCadaDia = Array.from({ length: 8 }, (_, n) => ver(viejas, `2026-08-0${n + 2}`));
+    expect(new Set(deCadaDia).size).toBe(8);
+  });
+
+  it('nada de lo que se ve justo debajo, ni de lo que se acaba de escribir', () => {
+    expect(paraVolver(viejas.slice(0, 5), HOY, algo)).toBeNull();
+    expect(ver([pieza('a', 'diario', '2026-07-10'), pieza('b', 'memorial', null)])).toBeNull();
+    expect(ver([pieza('a', 'diario', '2026-07-05')])).toBe('a');
+  });
+
+  it('ni lo que duele, ni lo que sigue esperando, ni un apunte suelto', () => {
+    expect(
+      ver([
+        pieza('a', 'diario', '2026-02-02', { temas: ['ansiedad'] }),
+        pieza('b', 'oracion', '2026-02-02'),
+      ]),
+    ).toBeNull();
+    const triste = () => 'Hoy enterramos al abuelo. Vinieron todos sus hermanos desde el pueblo.';
+    expect(ver(viejas, HOY, triste)).toBeNull();
+    expect(ver(viejas, HOY, () => 'Lluvia.')).toBeNull();
+  });
+
+  it('con miles no se abren todas para encontrar una', () => {
+    const muchas = Array.from({ length: 3000 }, (_, n) => pieza(`m${n}`, 'diario', '2025-01-10'));
+    const abrir = jest.fn(() => 'Lluvia.');
+    expect(paraVolver(muchas, HOY, abrir)).toBeNull();
+    expect(abrir.mock.calls.length).toBeLessThan(100);
   });
 });

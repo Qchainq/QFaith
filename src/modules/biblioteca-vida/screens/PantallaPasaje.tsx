@@ -7,6 +7,7 @@ import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import type { Sitio } from '@shared/components/sitio';
+import { Superficie } from '@shared/components/Superficie';
 import { referenciaLegible, type Referencia } from '@shared/services/contenido/referencia';
 
 import { ListaDePiezas, type ConPiezas } from '../components/ListaDePiezas';
@@ -14,6 +15,8 @@ import type { PasajeQueVuelve } from '../use-cases/vistas';
 
 export interface PropsPantallaPasaje extends ConPiezas {
   readonly cual: PasajeQueVuelve;
+  /** Lo que dice, para leerlo aquí mismo. */
+  readonly texto?: ReactNode;
   readonly fallo?: string | null;
   readonly sitio?: Sitio;
   readonly pie?: ReactNode;
@@ -23,6 +26,7 @@ export interface PropsPantallaPasaje extends ConPiezas {
 
 export function PantallaPasaje({
   cual: { pasaje, piezas },
+  texto,
   fallo = null,
   sitio,
   pie,
@@ -40,13 +44,18 @@ export function PantallaPasaje({
       pie={pie}
     >
       <Desplazable separacion="lg" sitio={sitio}>
-        {alLeer === undefined ? null : (
-          <Boton
-            icono="biblia"
-            etiqueta={t('biblioteca.pasajes.leer')}
-            onPress={() => alLeer(pasaje)}
-          />
-        )}
+        <Superficie separacion="sm">
+          {texto}
+          {alLeer === undefined ? null : (
+            <Boton
+              variante="texto"
+              compacto
+              icono="biblia"
+              etiqueta={t('biblioteca.pasajes.leer')}
+              onPress={() => alLeer(pasaje)}
+            />
+          )}
+        </Superficie>
         <Seccion titulo={t('biblioteca.pasajes.donde')}>
           <ListaDePiezas piezas={piezas} {...conPiezas} />
         </Seccion>

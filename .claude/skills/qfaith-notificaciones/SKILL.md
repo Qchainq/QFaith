@@ -103,6 +103,12 @@ marca temporal, prioridad y firma. **Nunca contenido privado.**
 
 El usuario puede reducir estos límites, nunca subirlos a un nivel abusivo.
 
+Se cuentan **por días de verdad**, no por reglas («los lunes»), y lo de la misma hora llega en
+un solo aviso y cuenta como uno. Decide `planDeAvisos.ts`, que es puro: el formulario le
+pregunta antes de guardar, y `reprogramar` deja puesto en el teléfono exactamente eso, con 60
+como mucho (un iPhone tira en silencio los que pasan de 64). Lo que un tipo todavía no hace
+está dicho al final de su sección del Documento 13: **léela antes de darlo por olvidado.**
+
 **Detección de fatiga:** si ignora repetidamente una categoría, sugerir dentro
 de la app «¿Deseas reducir estos recordatorios?». Nunca aumentar la presión
 automáticamente ni usar reproche.

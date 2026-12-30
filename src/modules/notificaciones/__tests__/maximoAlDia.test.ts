@@ -88,6 +88,17 @@ it('uno nuevo se pone detrás de los de su tipo, que es donde quedará al guarda
   expect(orden).toEqual(['h', 'nuevo', 'o']);
 });
 
+it('uno de hace tiempo al que se le pone aviso hoy va en su sitio, y calla el de después', () => {
+  const deAntes = { ...pedir('viejo', 720), creadoEn: '2025-03-01T08:00:00.000Z' };
+  const deDespues = { ...pedir('nuevo', 540), creadoEn: '2026-08-01T08:00:00.000Z' };
+  const oracion = pedir('o', 600, CADA_DIA, 'oracion');
+  const orden = conEste([deDespues, oracion], deAntes).map(({ entidadId }) => entidadId);
+  expect(orden).toEqual(['viejo', 'nuevo', 'o']);
+  expect(preguntar(deAntes, [deDespues], 1)).toEqual({ quien: 'otro', dias: null });
+  // Al revés, el que no suena es el que se está poniendo.
+  expect(preguntar(deDespues, [deAntes], 1)).toEqual({ quien: 'este', dias: null });
+});
+
 it('un día suelto se nombra por su fecha, y todos los de la semana por su nombre', () => {
   const martes = Array.from({ length: 8 }, (_, i) =>
     new Date(Date.UTC(2026, 8, 1 + i * 7)).toISOString().slice(0, 10),

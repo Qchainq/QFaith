@@ -4,11 +4,13 @@
 import type { ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
-import { Emblema } from '@shared/components/Emblema';
-import type { NombreIcono } from '@shared/components/Icono';
-import { Texto } from '@shared/components/Texto';
+import { Emblema, MEDIDAS } from '@shared/components/Emblema';
+import { Icono, type NombreIcono } from '@shared/components/Icono';
+import { Texto, type NivelTexto } from '@shared/components/Texto';
+import { anchoEscrito } from '@shared/theme/anchoDeLetra';
+import { medidaDe } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
-import { AREA_TACTIL_MINIMA, type NombreTinte } from '@shared/theme/tokens';
+import { AREA_TACTIL_MINIMA, tipografia, type NombreTinte } from '@shared/theme/tokens';
 
 /**
  * Lo que tiene que medir la pantalla, con la letra de siempre, para que quepa todo en una línea.
@@ -16,15 +18,20 @@ import { AREA_TACTIL_MINIMA, type NombreTinte } from '@shared/theme/tokens';
  */
 const ANCHO_CON_VALOR = 300;
 const ANCHO_CON_EMBLEMA = 220;
+const ICONO = 20;
 
 export interface PropsRenglon {
   readonly titulo: string;
   readonly detalle?: string;
   readonly icono?: NombreIcono;
   readonly tinte?: NombreTinte;
+  /** El icono solo, sin su mancha: no es un módulo, es una señal. */
+  readonly iconoSuelto?: boolean;
   readonly tono?: 'principal' | 'error';
   /** Lo que tiene, o lo que vale, al final de la línea. */
   readonly valor?: string;
+  /** Más baja: solo lleva un renglón, y hay poco sitio. Se sigue acertando con el dedo. */
+  readonly ajustada?: boolean;
   readonly fin?: ReactNode;
 }
 
@@ -33,25 +40,49 @@ export function Renglon({
   detalle,
   icono,
   tinte = 'acento',
+  iconoSuelto = false,
   tono = 'principal',
   valor,
+  ajustada = false,
   fin,
 }: PropsRenglon) {
-  const { espaciado } = useTema();
-  const { width, fontScale } = useWindowDimensions();
+  const { colores, espaciado } = useTema();
+  const { width, height, fontScale } = useWindowDimensions();
   const sitio = width / fontScale;
-  const valorAlLado = sitio >= ANCHO_CON_VALOR;
+  const hueco = espaciado.sm + espaciado.xs;
+  const conIcono = icono !== undefined && sitio >= ANCHO_CON_EMBLEMA;
+  const mide = (texto: string, nivel: NivelTexto): number =>
+    anchoEscrito(texto) * tipografia.escala[nivel].tamano * fontScale;
+  // Lo que queda dentro de su tarjeta, quitado el icono y lo que vaya al final.
+  const libre =
+    medidaDe(width, height).anchoDeContenido -
+    espaciado.md * 2 -
+    (conIcono ? (iconoSuelto ? ICONO : MEDIDAS.normal.lado) + hueco : 0) -
+    (fin === undefined ? 0 : ICONO + hueco);
+  const delTitulo = mide(titulo, 'boton');
+  // Al título que cabe solo no se le parte por tener su valor al lado: baja el valor. Al que
+  // no cabe de ninguna manera no le arregla nada, y a la derecha se encuentra antes.
+  const valorAlLado =
+    sitio >= ANCHO_CON_VALOR &&
+    valor !== undefined &&
+    (delTitulo > libre || delTitulo + hueco + mide(valor, 'nota') <= libre);
   return (
     <View
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: espaciado.sm + espaciado.xs,
-        minHeight: AREA_TACTIL_MINIMA + espaciado.sm,
+        gap: hueco,
+        minHeight: AREA_TACTIL_MINIMA + espaciado[ajustada ? 'xs' : 'sm'],
         paddingVertical: espaciado.sm,
       }}
     >
-      {icono === undefined || sitio < ANCHO_CON_EMBLEMA ? null : (
+      {!conIcono ? null : iconoSuelto ? (
+        <Icono
+          nombre={icono}
+          color={tinte === 'dorado' ? colores.doradoContorno : colores.tintes[tinte].color}
+          tamano={ICONO}
+        />
+      ) : (
         <Emblema icono={icono} tinte={tinte} />
       )}
       <View style={{ flex: 1 }}>

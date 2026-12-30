@@ -1,8 +1,11 @@
 // Las formas de arrancar, mover los bloques de sitio y lo que va a durar.
 import i18n, { inicializarI18n } from '@shared/i18n';
 import { nombreDelBloque } from '@shared/services/contenido/enPalabras';
-import { MAXIMO_DE_BLOQUES } from '@shared/services/contenido/predicacion';
+import { minutosLegibles } from '@shared/i18n/minutos';
+import { esquemaBloque, MAXIMO_DE_BLOQUES } from '@shared/services/contenido/predicacion';
+import type { Referencia } from '@shared/services/contenido/referencia';
 
+import { comoEnsayo, empezar, irABloque } from '../models/cronometro';
 import {
   anadirBloque,
   bloqueNuevo,
@@ -114,6 +117,26 @@ describe('lo que dura', () => {
     expect(duracionDe(bloque('a', { texto }))).toEqual({ segundos: 120, calculada: true });
     expect(duracionDe(bloque('a', { texto, minutos: 7 }))).toEqual({
       segundos: 420,
+      calculada: false,
+    });
+  });
+
+  it('leer el pasaje también es tiempo: por sus versículos, o por lo que tiene el capítulo', () => {
+    const lectura = (pasajes: readonly Referencia[], texto = '') =>
+      duracionDe(bloque('a', { clase: 'lectura', texto, pasajes: [...pasajes] })).segundos;
+    // Seis versículos, un minuto largo. El Salmo 119 entero, más de un cuarto de hora.
+    expect(lectura([juan10])).toBe(64);
+    expect(lectura([{ ...juan10, versiculoFin: null }])).toBe(11);
+    const entero = { libro: 'PSA', capitulo: 119, versiculoInicio: null, versiculoFin: null };
+    expect(lectura([entero])).toBeGreaterThan(15 * 60);
+    // El de tres versículos no puede durar más que él entero, por mucho que se escriba.
+    expect(lectura([{ ...entero, capitulo: 117, versiculoInicio: 1, versiculoFin: 99 }])).toBe(9);
+    // Con el pasaje copiado debajo no se cuenta dos veces.
+    expect(lectura([juan10], 'palabra '.repeat(140))).toBe(65);
+    // En las demás partes un pasaje puede ser solo para tenerlo a mano.
+    expect(duracionDe(bloque('b', { texto: '', pasajes: [juan10] })).segundos).toBe(0);
+    expect(duracionDe(bloque('c', { clase: 'lectura', minutos: 3, pasajes: [juan10] }))).toEqual({
+      segundos: 180,
       calculada: false,
     });
   });
@@ -237,15 +260,40 @@ describe('lo que enseña un ensayo', () => {
     ],
   };
 
-  it('lo que duró cada parte, junto a lo previsto', () => {
+  it('lo que duró cada parte, y de la que no se dijo, nada', () => {
     expect(compararEnsayo(bloques, ensayo)).toEqual([
-      { bloque: bloques[0], segundos: 412, previsto: 300 },
-      { bloque: bloques[1], segundos: 0, previsto: 600 },
-      { bloque: bloques[2], segundos: null, previsto: 0 },
+      { bloque: bloques[0], segundos: 412 },
+      { bloque: bloques[1], segundos: 0 },
+      { bloque: bloques[2], segundos: null },
     ]);
   });
 
   it('se puede poner como lo previsto, sin tocar las partes que no se dijeron', () => {
-    expect(conLosTiemposDe(bloques, ensayo).map(({ minutos }) => minutos)).toEqual([7, 10, null]);
+    expect(conLosTiemposDe(bloques, ensayo).map((una) => duracionDe(una).segundos)).toEqual([
+      412, 600, 0,
+    ]);
+    expect(conLosTiemposDe(bloques, ensayo)[2]!.minutos).toBeNull();
+  });
+
+  it('puestos como lo previsto suman lo que duró, también con muchas partes cortas', () => {
+    // Trece partes de medio minuto largo: redondeadas, serían trece minutos.
+    const cortas = Array.from({ length: 13 }, (_, i) => bloque(`b${i}`));
+    let ahora = Date.parse('2027-01-09T18:00:00.000Z');
+    let uno = empezar({ predicacionId: 'p1', para: 'ensayo', bloqueId: 'b0' }, ahora);
+    for (const { id } of cortas.slice(1)) uno = irABloque(uno, id, (ahora += 34_730));
+    const hecho = comoEnsayo(uno, (ahora += 34_730));
+    const puestas = conLosTiemposDe(cortas, hecho);
+    const suman = puestas.reduce((suma, una) => suma + duracionDe(una).segundos, 0);
+    expect(suman).toBe(hecho.segundos);
+    expect(tiempoDelBosquejo(puestas, null).van).toBe(enMinutos(hecho.segundos));
+    // Y se dicen como son, sin redondear.
+    const t = i18n.getFixedT('es');
+    expect(minutosLegibles(t, puestas[0]!.minutos!)).toBe('0:34 min');
+    expect(minutosLegibles(t, 7)).toBe('7 min');
+    expect(minutosLegibles(t, 62.5)).toBe('62:30 min');
+    // Lo guardado se vuelve a abrir.
+    expect(puestas.map((una) => esquemaBloque.parse(una).minutos)).toEqual(
+      puestas.map(({ minutos }) => minutos),
+    );
   });
 });

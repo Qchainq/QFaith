@@ -54,10 +54,10 @@ export function FilaDeTraduccion({
     situacion === null || situacion.nombre === 'entera' || situacion.nombre === 'disponible'
       ? null
       : situacion;
-  const detalle = enUso
-    ? t(entera ? 'biblia.traducciones.enUso' : 'biblia.traducciones.enUsoConConexion')
-    : entera
-      ? t('biblia.traducciones.sinConexion')
+  const detalle = entera
+    ? t('biblia.traducciones.sinConexion')
+    : enUso
+      ? t('biblia.traducciones.necesitaConexion')
       : (editor ?? undefined);
   const deEsta = (clave: string): string => `${t(clave)}: ${nombre}`;
 
