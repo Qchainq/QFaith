@@ -27,6 +27,10 @@ export const DOMINIO_POR_TIPO = {
   reading_progress: 'planes',
   private_media: 'medios',
   agenda_items: 'agenda',
+  // Son de la agenda y se abren con su clave (migración 0031).
+  encounters: 'agenda',
+  people: 'agenda',
+  teachings: 'agenda',
 } as const satisfies Readonly<Record<string, DominioCifrado>>;
 
 export type TipoContenido = keyof typeof DOMINIO_POR_TIPO;

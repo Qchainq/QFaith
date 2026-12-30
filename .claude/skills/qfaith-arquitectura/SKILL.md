@@ -3,7 +3,7 @@ name: qfaith-arquitectura
 description: >-
   Reglas de arquitectura de QFaith: Clean Architecture, capas, estructura de
   carpetas, organización por módulos, estado global con Zustand, React Query,
-  repositorios, navegación de cinco pestañas, i18n, servicios únicos y política
+  repositorios, navegación de cuatro pestañas, i18n, servicios únicos y política
   de dependencias. Úsala ANTES de crear un archivo, carpeta, módulo, pantalla,
   hook, servicio o repositorio nuevo; antes de decidir dónde vive un trozo de
   código; antes de instalar cualquier dependencia; y al revisar si un cambio
@@ -79,8 +79,8 @@ proveedores de contexto, respectivamente.
 
 Módulos:
 
-- **Contenido de la persona:** `agenda` · `diario` · `oracion` · `habitos` ·
-  `memorial` · `pulso` · `biblia` · `planes` · `sermones` · `biblioteca-vida` · `archivos`
+- **Contenido de la persona:** `agenda` · `personas` · `predicaciones` · `diario` ·
+  `oracion` · `habitos` · `memorial` · `pulso` · `biblia` · `planes` · `sermones` · `biblioteca-vida` · `archivos`
 - **Resto de pantallas:** `inicio` · `busqueda` · `ia` · `iglesia` · `perfil` (incluye la
   configuración) · `progreso` · `suscripcion` · `exportacion` · `papelera` · `ayuda` ·
   `sincronizacion` (cambios por decidir) · `autenticacion`
@@ -139,9 +139,9 @@ antes de subirlo.
 
 ## Navegación
 
-Una barra flotante con cinco pestañas y el «+» de crear en medio: **Inicio · Agenda
-· Biblia · (+) · Oración · Acompañante**. El Perfil se abre desde el retrato de
-Inicio. Todo lo demás es navegación interna. Están en `src/app/BarraDePestanas.tsx`,
+Una barra flotante con cuatro pestañas y el «+» de crear en medio: **Inicio · Agenda
+· (+) · Biblia · Oración**. No se añade otra: con seis cosas se amontonaba. El Perfil se
+abre desde el retrato de Inicio, y los demás módulos, desde sus accesos. Todo lo demás es navegación interna. Están en `src/app/BarraDePestanas.tsx`,
 `MenuCrear.tsx` y `NavegacionRaiz.tsx`; las rutas, en `src/shared/navigation/tipos.ts`.
 
 **Lo que crea algo se añade al menú «+»**, no a la cabecera del módulo.

@@ -42,6 +42,8 @@ export interface AvisoProgramable {
   readonly ruta: Ruta;
   /** Identificador opaco de la entidad, para poder abrirla. Nunca contenido. */
   readonly entidadId: string;
+  /** De qué día es la vez de la que avisa, si es de algo que se repite. */
+  readonly dia?: string;
 }
 
 export interface PuertoNotificaciones {

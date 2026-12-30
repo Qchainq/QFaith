@@ -5,14 +5,22 @@
 import type { TFunction } from 'i18next';
 
 import { escrituraDelCalendario } from '@shared/i18n/calendario';
-import { fechaLegible } from '@shared/i18n/fechas';
+import { fechaBreve, fechaLegible } from '@shared/i18n/fechas';
 
 import { antelacionLegible, repeticionLegible } from './agenda';
 import { rotuloDe, type Dato, type Descripcion, type ValorVisible } from './describirContenido';
+import { diaDelCumple } from './lider';
 import { referenciaLegible } from './referencia';
 
 /** Más días seguidos no los lee nadie. */
 const DIAS_A_LA_VISTA = 5;
+
+/** «14 de enero». */
+export function cumpleLegible(cumple: string, idioma: string): string {
+  const dia = diaDelCumple(cumple);
+  // Del mismo año que él: así no se escribe ninguno.
+  return fechaBreve(dia, idioma, dia);
+}
 
 /** «Categoría: Familia», en el idioma de la persona. */
 export function textoDelDato(t: TFunction, idioma: string, { campo, valor }: Dato): string {
@@ -49,6 +57,12 @@ function valorLegible(t: TFunction, idioma: string, valor: ValorVisible): string
       return repeticionLegible(t, idioma, valor.repeticion, valor.fecha);
     case 'antelacion':
       return antelacionLegible(t, valor.minutos);
+    case 'pasos':
+      return valor.pasos
+        .map(({ texto, hecho }) => (hecho ? t('contenido.pasoHecho', { texto }) : texto))
+        .join(' · ');
+    case 'cumple':
+      return cumpleLegible(valor.cumple, idioma);
     case 'clave':
       return t(valor.clave, { defaultValue: valor.siFalta });
   }

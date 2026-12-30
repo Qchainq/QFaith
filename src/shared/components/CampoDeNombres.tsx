@@ -10,9 +10,11 @@ import { View } from 'react-native';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { Ficha, Fichas } from '@shared/components/Ficha';
 import { Rotulo } from '@shared/components/Rotulo';
+import { igualar } from '@shared/services/contenido/palabras';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 const LARGO = 120;
+const CUANTOS_SE_PROPONEN = 6;
 
 export const nombresDe = (linea: string): string[] =>
   linea
@@ -29,6 +31,8 @@ export interface PropsCampoDeNombres {
   /** Qué se escribe en el campo que sale al añadir. */
   readonly campo: string;
   readonly quitar: (nombre: string) => string;
+  /** Los que ya se conocen: se proponen los que empiecen como lo que se lleva escrito. */
+  readonly conocidos?: readonly string[];
   readonly valor: string;
   readonly alCambiar: (valor: string) => void;
 }
@@ -39,6 +43,7 @@ export function CampoDeNombres({
   anadir,
   campo,
   quitar,
+  conocidos = [],
   valor,
   alCambiar,
 }: PropsCampoDeNombres) {
@@ -47,6 +52,18 @@ export function CampoDeNombres({
   const partes = valor.split(',');
   const escrito = escribiendo ? (partes.at(-1) ?? '').trimStart() : '';
   const puestos = nombresDe((escribiendo ? partes.slice(0, -1) : partes).join(','));
+
+  const propuestos = escribiendo
+    ? conocidos
+        .filter((nombre) => {
+          const suyo = igualar(nombre);
+          return (
+            suyo.startsWith(igualar(escrito.trim())) &&
+            !puestos.some((uno) => igualar(uno) === suyo)
+          );
+        })
+        .slice(0, CUANTOS_SE_PROPONEN)
+    : [];
 
   const componer = (nombres: readonly string[], ultimo?: string): void => {
     // Uno repetido, con otras mayúsculas o no, es la misma persona.
@@ -89,6 +106,18 @@ export function CampoDeNombres({
           />
         )}
       </Fichas>
+      {propuestos.length === 0 ? null : (
+        <Fichas enLinea>
+          {propuestos.map((nombre) => (
+            <Ficha
+              key={nombre}
+              accion
+              etiqueta={nombre}
+              alPulsar={() => componer([...puestos, nombre], '')}
+            />
+          ))}
+        </Fichas>
+      )}
       {escribiendo ? (
         <CampoTexto
           etiqueta={campo}

@@ -40,6 +40,10 @@ const PUEDEN_SER_DOS: readonly TipoContenido[] = [
   'sermon_notes',
   'sermon_actions',
   'agenda_items',
+  // Los dos de una misma vez se leen juntos: quedarse con ambos es sumarlos.
+  'encounters',
+  'people',
+  'teachings',
 ];
 
 export interface VersionParaElegir {

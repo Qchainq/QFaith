@@ -51,6 +51,8 @@ export const CITA: BorradorApunte = {
   notas: '',
   aviso: null,
   repeticion: null,
+  acuerdoDe: '',
+  encargadaA: '',
 };
 
 export const TAREA: BorradorApunte = {

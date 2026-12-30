@@ -99,17 +99,16 @@ function Conversar({
       alEscribir={(escrito) => formulario.cambiar({ texto: escrito })}
       alEnviar={() => {
         if (texto.trim().length === 0) return;
-        // El borrador se limpia solo cuando el mensaje quedó guardado. Si algo
-        // falla, lo escrito sigue en el campo.
-        enviar.mutate(
-          { texto, autorizado },
-          {
-            onSuccess: (resultado) => {
-              setConversacionId(resultado.conversacionId);
-              if (resultado.pregunta !== null) formulario.cambiar({ texto: '' });
-            },
+        enviar.mutate({
+          texto,
+          autorizado,
+          // El campo se limpia solo cuando el mensaje quedó guardado, y sin esperar a que
+          // se conteste. Si algo falla, lo escrito sigue ahí.
+          alGuardarla: (pregunta) => {
+            setConversacionId(pregunta.conversacionId);
+            formulario.cambiar({ texto: '' });
           },
-        );
+        });
       }}
       alSeguirSinPermiso={() => setSinPermiso(true)}
       alLeer={alLeer}

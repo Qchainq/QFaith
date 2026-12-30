@@ -14,6 +14,8 @@ import { AppState } from 'react-native';
 import { useApuntes } from '@modules/agenda/hooks/useAgenda';
 import { useHabitos } from '@modules/habitos/hooks/useHabitos';
 import { usePeticionesConAviso } from '@modules/oracion/hooks/useOracion';
+import { usePersonas } from '@modules/personas/hooks/usePersonas';
+import { usePredicaciones } from '@modules/predicaciones/hooks/usePredicaciones';
 import { useAccionesConAviso } from '@modules/sermones/hooks/useSermones';
 import { esEspiritual } from '@shared/services/notificaciones/politica';
 import {
@@ -63,21 +65,25 @@ function usePedidos(): LoPedido | undefined {
   const peticiones = usePeticionesConAviso().data;
   const acciones = useAccionesConAviso().data;
   const apuntes = useApuntes().data?.apuntes;
+  const personas = usePersonas().data?.todos;
+  const predicaciones = usePredicaciones().data?.todos;
   return useMemo(
     () =>
       habitos === undefined ||
       peticiones === undefined ||
       acciones === undefined ||
-      apuntes === undefined
+      apuntes === undefined ||
+      personas === undefined ||
+      predicaciones === undefined
         ? undefined
         : (ahora) =>
             [
               ...recordatoriosDeHabitos(habitos),
               ...peticiones.map(recordatorioDePeticion),
               ...acciones.map(recordatorioDeAccion),
-              ...recordatoriosDeAgenda(apuntes, ahora),
+              ...recordatoriosDeAgenda({ apuntes, personas, predicaciones }, ahora),
             ].filter((pedido) => pedido !== undefined),
-    [habitos, peticiones, acciones, apuntes],
+    [habitos, peticiones, acciones, apuntes, personas, predicaciones],
   );
 }
 

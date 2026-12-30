@@ -5,9 +5,15 @@
 // programan sueltas las próximas veces, y se vuelve a hacer cada vez que se abre la
 // aplicación.
 //
-// Como con los hábitos, lo que se manda es el identificador y nunca de qué trata.
+// Con ellas van los cumpleaños y las predicaciones, que también son de la agenda y tienen
+// que caber entre todos.
+//
+// Como con los hábitos, lo que se manda es el identificador y nunca de qué trata. De un
+// cumpleaños, tampoco de quién es.
 import { estaHecha, serieDe, type Apunte } from '@modules/agenda/models/apunte';
-import { diasEnQueCae, proximasVeces } from '@modules/agenda/models/repeticion';
+import { diasEnQueCae, proximasVeces, serieDelCumple } from '@modules/agenda/models/repeticion';
+import type { Persona } from '@modules/personas/models/persona';
+import type { Predicacion } from '@modules/predicaciones/models/predicacion';
 import { moverDia } from '@shared/i18n/calendario';
 import { diaDe } from '@shared/i18n/fechas';
 import { AVISO_MAXIMO } from '@shared/services/contenido/agenda';
@@ -32,16 +38,11 @@ const ANTELACION_MAXIMA_EN_DIAS = AVISO_MAXIMO / MINUTOS_POR_DIA;
 /** Lo único de un apunte que hace falta para avisar. Ni título, ni lugar, ni con quién. */
 export type ApunteConAviso = Pick<
   Apunte,
-  | 'id'
-  | 'clase'
-  | 'fecha'
-  | 'hora'
-  | 'aviso'
-  | 'repeticion'
-  | 'saltadas'
-  | 'hechas'
-  | 'completadaEn'
->;
+  'id' | 'clase' | 'fecha' | 'hora' | 'aviso' | 'repeticion' | 'completadaEn'
+> & {
+  readonly saltadas: readonly string[];
+  readonly hechas: readonly string[];
+};
 
 const empiezaA = ({ hora }: ApunteConAviso, dia: string): Date =>
   instanteDe(dia, (hora === null ? null : aMinutoDelDia(hora)) ?? SIN_HORA);
@@ -57,36 +58,93 @@ function suenaA(apunte: ApunteConAviso, aviso: number, dia: string): Date {
   return new Date(deEseDia.getTime() - (aviso % MINUTOS_POR_DIA) * 60_000);
 }
 
-const pedidoDe = (entidadId: string, cuando: Date): RecordatorioPedido => ({
-  entidadId,
-  categoria: 'agenda',
-  ruta: 'Agenda',
-  recordatorio: {
-    minutoDelDia: cuando.getHours() * 60 + cuando.getMinutes(),
-    repeticion: { tipo: 'unica', fecha: diaDe(cuando.toISOString()) },
-  },
+/** Lo que avisa, y dónde se abre al tocar el aviso. */
+interface ConAviso {
+  readonly apunte: ApunteConAviso;
+  readonly ruta: RecordatorioPedido['ruta'];
+}
+
+const pedidoDe = ({ apunte, ruta }: ConAviso, dia: string): RecordatorioPedido => {
+  const cuando = suenaA(apunte, apunte.aviso ?? 0, dia);
+  return {
+    entidadId: apunte.id,
+    categoria: 'agenda',
+    ruta,
+    dia,
+    recordatorio: {
+      minutoDelDia: cuando.getHours() * 60 + cuando.getMinutes(),
+      repeticion: { tipo: 'unica', fecha: diaDe(cuando.toISOString()) },
+    },
+  };
+};
+
+const COMO_UNA_CITA = {
+  clase: 'cita',
+  repeticion: null,
+  saltadas: [],
+  hechas: [],
+  completadaEn: null,
+} as const;
+
+export type PersonaConAviso = Pick<Persona, 'id' | 'cumple' | 'avisoDeCumple'>;
+export type PredicacionConAviso = Pick<Predicacion, 'id' | 'fecha' | 'hora' | 'aviso'>;
+
+/** Un cumpleaños avisa el día antes: el mismo día, a las nueve, quizá ya sea tarde. */
+export const avisoDeCumple = ({
+  id,
+  cumple,
+  avisoDeCumple: avisar,
+}: PersonaConAviso): ConAviso | null =>
+  cumple === null || !avisar
+    ? null
+    : {
+        ruta: 'Personas',
+        apunte: {
+          ...COMO_UNA_CITA,
+          ...serieDelCumple(cumple),
+          id,
+          hora: null,
+          aviso: MINUTOS_POR_DIA,
+        },
+      };
+
+export const avisoDePredicacion = ({ id, fecha, hora, aviso }: PredicacionConAviso): ConAviso => ({
+  ruta: 'Predicaciones',
+  apunte: { ...COMO_UNA_CITA, id, fecha, hora, aviso },
 });
+
+export interface LoQueAvisa {
+  readonly apuntes: readonly ApunteConAviso[];
+  readonly personas?: readonly PersonaConAviso[];
+  readonly predicaciones?: readonly PredicacionConAviso[];
+}
 
 /** Los próximos, por orden. De una tarea hecha ya no se avisa. */
 export function recordatoriosDeAgenda(
-  apuntes: readonly ApunteConAviso[],
+  { apuntes, personas = [], predicaciones = [] }: LoQueAvisa,
   ahora: Date,
 ): readonly RecordatorioPedido[] {
   const hoy = diaDe(ahora.toISOString());
   const ultimo = moverDia(hoy, DIAS_POR_DELANTE);
-  return apuntes
-    .flatMap((apunte) => {
-      const { id, aviso } = apunte;
+  const todos: readonly ConAviso[] = [
+    ...apuntes.map((apunte) => ({ apunte, ruta: 'Agenda' as const })),
+    ...personas.map(avisoDeCumple).filter((uno) => uno !== null),
+    ...predicaciones.map(avisoDePredicacion),
+  ];
+  return todos
+    .flatMap((este) => {
+      const { apunte } = este;
+      const { aviso } = apunte;
       if (aviso === null) return [];
       // El de algo que cae más tarde puede sonar antes del último día.
       return diasEnQueCae(serieDe(apunte), hoy, moverDia(ultimo, ANTELACION_MAXIMA_EN_DIAS))
         .filter((dia) => !estaHecha({ apunte, dia }))
-        .map((dia) => ({ id, cuando: suenaA(apunte, aviso, dia) }));
+        .map((dia) => ({ este, dia, cuando: suenaA(apunte, aviso, dia) }));
     })
     .filter(({ cuando }) => cuando > ahora && diaDe(cuando.toISOString()) <= ultimo)
     .sort((uno, otro) => uno.cuando.getTime() - otro.cuando.getTime())
     .slice(0, MAXIMO_PROGRAMADOS)
-    .map(({ id, cuando }) => pedidoDe(id, cuando));
+    .map(({ este, dia }) => pedidoDe(este, dia));
 }
 
 /**
@@ -98,8 +156,9 @@ export function recordatoriosDeAgenda(
 export function proximoAvisoDe(
   apunte: ApunteConAviso,
   ahora: Date,
+  ruta: RecordatorioPedido['ruta'] = 'Agenda',
 ): RecordatorioPedido | undefined {
-  const { id, aviso, hora } = apunte;
+  const { aviso, hora } = apunte;
   if (aviso === null) return undefined;
   const hoy = diaDe(ahora.toISOString());
   // De lo que cae cada día y avisa cuatro semanas antes, el que falta es el de dentro de
@@ -107,9 +166,8 @@ export function proximoAvisoDe(
   const veces = proximasVeces(serieDe(apunte), hoy, ANTELACION_MAXIMA_EN_DIAS + 2).filter(
     (dia) => !estaHecha({ apunte, dia }),
   );
-  const porSonar = veces.map((dia) => suenaA(apunte, aviso, dia)).find((cuando) => cuando > ahora);
-  if (porSonar !== undefined) return pedidoDe(id, porSonar);
-
-  const porVenir = veces.find((dia) => hora === null || empiezaA(apunte, dia) > ahora);
-  return porVenir === undefined ? undefined : pedidoDe(id, suenaA(apunte, aviso, porVenir));
+  const cual =
+    veces.find((dia) => suenaA(apunte, aviso, dia) > ahora) ??
+    veces.find((dia) => hora === null || empiezaA(apunte, dia) > ahora);
+  return cual === undefined ? undefined : pedidoDe({ apunte, ruta }, cual);
 }

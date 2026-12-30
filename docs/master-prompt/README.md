@@ -18,7 +18,7 @@ aquí.
 | 9 | [Backend y API](09-backend-y-api.md) | Servicios por módulo, versionado, errores, rate limit, caché |
 | 10 | [Mapa de pantallas](10-mapa-de-pantallas.md) | Navegación completa, onboarding, modales, búsqueda global |
 | 11 | [Desarrollo funcional de módulos](11-desarrollo-funcional-modulos.md) | Comportamiento de cada módulo e integraciones cruzadas |
-| 12 | [Modelo de datos](12-modelo-de-datos.md) | **45 tablas**, campos, enums, índices, RLS, retención, migraciones |
+| 12 | [Modelo de datos](12-modelo-de-datos.md) | **48 tablas**, campos, enums, índices, RLS, retención, migraciones |
 | 13 | [Notificaciones y tareas de fondo](13-notificaciones-y-tareas-fondo.md) | Prioridades, privacidad en pantalla bloqueada, idempotencia, widgets |
 | 14 | [Ejecución, pruebas y publicación](14-ejecucion-pruebas-publicacion.md) | MVP, testing, cobertura, rendimiento, legal, CI/CD, DoD |
 

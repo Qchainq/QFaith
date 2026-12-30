@@ -132,9 +132,9 @@ Transiciones: fade, slide, scale. Nunca rebotes exagerados.
 
 ## Navegación
 
-Barra flotante con cinco pestañas y el «+» en medio: Inicio · Agenda · Biblia ·
-**+** · Oración · Acompañante. Es de cristal, y se quita al escribir y en los
-momentos de leer u orar sin distracciones.
+Barra flotante con cuatro pestañas y el «+» en medio: Inicio · Agenda · **+** ·
+Biblia · Oración. Cinco sitios y no más: con seis se amontonan. Es de cristal, y se
+quita al escribir y en los momentos de leer u orar sin distracciones.
 
 ## Pantalla de inicio
 

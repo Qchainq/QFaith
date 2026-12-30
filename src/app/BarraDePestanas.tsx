@@ -1,4 +1,7 @@
-// La barra de abajo: cinco pestañas y, en medio, el «+» para empezar algo.
+// La barra de abajo: dos pestañas, el «+» para empezar algo y otras dos.
+//
+// Cuatro y no cinco: con el «+» eran seis cosas en una línea, y se veían apretadas. El
+// acompañante se abre desde Inicio.
 //
 // Flota: separada del borde y redonda, con el contenido pasando por detrás. Mientras se
 // escribe no sale; ahí se guarda o se cierra.
@@ -28,13 +31,12 @@ const ICONOS: Readonly<Record<NombreDePestana, readonly [NombreIcono, NombreIcon
   Agenda: ['calendario', 'agendaLleno'],
   Biblia: ['biblia', 'bibliaLleno'],
   Oracion: ['oracion', 'oracionLleno'],
-  IA: ['ia', 'iaLleno'],
 };
 
-/** Las que van antes del «+». */
-const A_LA_IZQUIERDA = 3;
-/** Seis cosas en una línea: en grande quedarían cortadas, y el dibujo ya dice cuál es cada una. */
-const LETRA_MAXIMA = 1;
+/** Las que van antes del «+». Las mismas que detrás: el botón queda en el centro. */
+const A_LA_IZQUIERDA = 2;
+/** Cinco cosas en una línea: más grande quedarían cortadas, y el dibujo ya dice cuál es cada una. */
+const LETRA_MAXIMA = 1.15;
 
 export interface PropsBarraDePestanas extends BottomTabBarProps {
   /** Se ha elegido empezar algo, y desde qué pestaña. */
@@ -61,7 +63,6 @@ export function BarraDePestanas({ state, descriptors, navigation, alCrear }: Pro
         nombre={nombre}
         iconos={ICONOS[ruta.name as NombreDePestana]}
         abierta={abierta && !creando}
-        larga={i > A_LA_IZQUIERDA}
         alPulsar={() => {
           setCreando(false);
           const { defaultPrevented } = navigation.emit({
@@ -127,12 +128,10 @@ interface PropsPestana {
   readonly nombre: string;
   readonly iconos: readonly [NombreIcono, NombreIcono];
   readonly abierta: boolean;
-  /** «Acompañante» no cabe en lo que cabe «Oración». */
-  readonly larga: boolean;
   readonly alPulsar: () => void;
 }
 
-function Pestana({ nombre, iconos, abierta, larga, alPulsar }: PropsPestana) {
+function Pestana({ nombre, iconos, abierta, alPulsar }: PropsPestana) {
   const { colores, radios } = useTema();
   const color = abierta ? colores.acento : colores.textoPrincipal;
   return (
@@ -141,7 +140,7 @@ function Pestana({ nombre, iconos, abierta, larga, alPulsar }: PropsPestana) {
       accessibilityRole="tab"
       accessibilityLabel={nombre}
       accessibilityState={{ selected: abierta }}
-      estilo={{ flexGrow: larga ? 1.4 : 1, flexBasis: 0 }}
+      estilo={styles.sitio}
       estiloInterior={[
         styles.pestana,
         {
@@ -150,7 +149,7 @@ function Pestana({ nombre, iconos, abierta, larga, alPulsar }: PropsPestana) {
         },
       ]}
     >
-      <Icono nombre={iconos[abierta ? 1 : 0]} color={color} tamano={21} />
+      <Icono nombre={iconos[abierta ? 1 : 0]} color={color} tamano={23} />
       <Texto
         nivel="pie"
         maxFontSizeMultiplier={LETRA_MAXIMA}
@@ -206,22 +205,23 @@ const styles = StyleSheet.create({
     marginHorizontal: 'auto',
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: 5,
   },
   lado: { flex: 1, flexDirection: 'row' },
   cristal: { borderWidth: 1, overflow: 'hidden' },
   crear: {
-    width: 46,
-    height: 46,
-    marginHorizontal: 2,
+    width: 50,
+    height: 50,
+    marginHorizontal: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  sitio: { flex: 1 },
   pestana: {
-    height: BARRA_PESTANAS.alto - 8,
+    height: BARRA_PESTANAS.alto - 10,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
   },
-  rotulo: { fontSize: 11, lineHeight: 14, fontWeight: '600', textAlign: 'center' },
+  rotulo: { fontSize: 11.5, lineHeight: 15, fontWeight: '600', textAlign: 'center' },
 });

@@ -3,6 +3,7 @@
 // Se apoya en el generador del sistema operativo a través de `expo-crypto`.
 // Nunca usar `Math.random` para nada relacionado con seguridad: no es un
 // generador criptográficamente seguro.
+import { hmac } from '@noble/hashes/hmac.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import * as Crypto from 'expo-crypto';
 
@@ -30,10 +31,21 @@ export function generarUuid(): string {
  * Sigue la forma de un UUID de versión 5: hash del texto, con los bits de
  * versión y variante fijados.
  */
-export function generarUuidDesde(texto: string): string {
-  const hex = [...sha256(aBytes(texto)).slice(0, 16)]
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
+export const generarUuidDesde = (texto: string): string => conFormaDeUuid(sha256(aBytes(texto)));
+
+/**
+ * Lo mismo, pero solo puede calcularlo quien tiene la clave.
+ *
+ * El de arriba lo puede calcular cualquiera que sepa de qué texto sale. Cuando ese texto se
+ * puede adivinar —una cita que se conoce, y uno de los trescientos días del año—, bastaría
+ * con probarlos todos para saber cuál es. Es un HMAC, igual que `contentHash`, y lleva
+ * delante para qué es: nunca coincide con el de un contenido.
+ */
+export const generarUuidConClave = (clave: Uint8Array, texto: string): string =>
+  conFormaDeUuid(hmac(sha256, clave, aBytes(`qfaith/v1/identificador/${texto}`)));
+
+function conFormaDeUuid(resumen: Uint8Array): string {
+  const hex = [...resumen.slice(0, 16)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 
   // Se ajustan los dígitos de versión y variante sobre la cadena, no sobre el
   // array: indexar bytes obligaría a un valor por defecto que nunca se usa y

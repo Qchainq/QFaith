@@ -1045,6 +1045,49 @@ sync_revision           BIGINT NOT NULL DEFAULT 0
   mientras se corrige en otro sin tener que elegir entre las dos versiones.
 - Lo que la agenda enseña de otros módulos no se guarda aquí.
 - Solo la lee su dueño. No hay política para nadie más.
+- Un acuerdo de una reunión es una tarea: de cuál salió y a quién se le encargó van
+  dentro de lo cifrado.
+
+## 46. `encounters`
+
+Lo de una vez con alguien: los puntos por tratar y lo que se habló. De una reunión que se
+repite hay uno por cada día.
+
+```sql
+id                      UUID PRIMARY KEY
+user_id                 UUID NOT NULL
+encrypted_payload       TEXT NOT NULL
+encryption_version      SMALLINT NOT NULL
+key_id                  UUID NOT NULL
+nonce                   TEXT NOT NULL
+content_hash            TEXT NULL
+created_at              TIMESTAMPTZ NOT NULL
+updated_at              TIMESTAMPTZ NOT NULL
+deleted_at              TIMESTAMPTZ NULL
+version                 BIGINT NOT NULL DEFAULT 1
+last_modified_device_id UUID NULL
+sync_revision           BIGINT NOT NULL DEFAULT 0
+```
+
+**Reglas** (de esta y de las dos siguientes, que tienen los mismos campos):
+
+- **Nada suelto.** Ni el día, ni la cita de la que es, ni con quién. El servidor solo sabe
+  cuántas filas hay. Quien se nombra aquí es otra persona, que no ha aceptado nada.
+- Se cifran con la clave de la agenda y solo las lee su dueño.
+- El identificador de lo que es «de tal día» sale de un código con clave (HMAC), no de
+  una huella: con la huella bastaría probar todos los días de un año.
+
+## 47. `people`
+
+A quién acompaña una persona: nombre, notas y cumpleaños, con el día y el mes y sin el
+año. Sus citas, sus tareas y sus oraciones no se guardan aquí ni se enlazan: se buscan en
+el teléfono por su nombre.
+
+## 48. `teachings`
+
+Lo que prepara para predicar o enseñar: título, día, lugar, pasajes, idea central,
+bosquejo y pasos. Es distinto de `sermons`, que publica una iglesia, y de `sermon_notes`,
+que son las notas de quien escucha.
 
 ---
 

@@ -41,6 +41,11 @@ export interface RecordatorioPedido {
   readonly categoria: Categoria;
   readonly recordatorio: Recordatorio;
   readonly ruta: Ruta;
+  /**
+   * De qué día es la vez de la que avisa. Se puede tocar a la mañana siguiente, y para
+   * entonces la próxima ya es otra.
+   */
+  readonly dia?: string;
 }
 
 export interface Preferencias {
@@ -150,7 +155,7 @@ export function decidirAvisos(
   const cuenta = crearCuenta();
 
   return pedidos.map((pedido) => {
-    const { categoria, entidadId, recordatorio, ruta } = pedido;
+    const { categoria, dia, entidadId, recordatorio, ruta } = pedido;
     const { minutoDelDia } = recordatorio;
     if (!Number.isInteger(minutoDelDia) || minutoDelDia < 0 || minutoDelDia >= MINUTOS_POR_DIA) {
       return { pedido, avisos: [], motivo: 'notificaciones.errores.horaInvalida' };
@@ -201,6 +206,7 @@ export function decidirAvisos(
         cadencia,
         ruta,
         entidadId,
+        ...(dia === undefined ? {} : { dia }),
       })),
     };
   });

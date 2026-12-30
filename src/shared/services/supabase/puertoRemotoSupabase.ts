@@ -206,6 +206,10 @@ export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
     columnasMetadatos: ['completed_at'],
     puedeFaltar: true,
   },
+  // De estos, nada: hablan de otras personas (migración 0031).
+  encounters: { tabla: 'encounters', columnasMetadatos: [], puedeFaltar: true },
+  people: { tabla: 'people', columnasMetadatos: [], puedeFaltar: true },
+  teachings: { tabla: 'teachings', columnasMetadatos: [], puedeFaltar: true },
 };
 
 const COLUMNAS_COMUNES = [

@@ -57,6 +57,10 @@ export const esquemaFormularioApunte = z.object({
   notas: z.string(),
   aviso: esquemaAntelacion.nullable(),
   repeticion: esquemaRepeticion.nullable(),
+  /** No se escriben aquí: se llevan para no perderlos al guardar. */
+  acuerdoDe: z.string().default(''),
+  /** A quién se le encarga una tarea. */
+  encargadaA: z.string().default(''),
   /** Lo que se ha cambiado a mano. */
   aMano: z.array(z.enum(CAMPOS)),
 });
@@ -98,6 +102,8 @@ const SIN_NADA = {
   notas: '',
   aviso: null,
   repeticion: null,
+  acuerdoDe: '',
+  encargadaA: '',
 } as const;
 
 export const formularioNuevo = (partida: FormularioApunte['partida']): FormularioApunte => ({
@@ -129,6 +135,8 @@ export function formularioDe(apunte: Apunte, dia: string): FormularioApunte {
     notas: apunte.notas,
     aviso: apunte.aviso,
     repeticion: apunte.repeticion,
+    acuerdoDe: apunte.acuerdoDe,
+    encargadaA: apunte.encargadaA,
     // Todo es suyo: cambiar una cosa no puede mover las demás por su cuenta.
     aMano: [...CAMPOS],
   };
@@ -295,6 +303,8 @@ export function borradorDe(valores: FormularioApunte): BorradorApunte {
     notas: valores.notas,
     aviso: valores.aviso,
     repeticion: valores.repeticion,
+    acuerdoDe: valores.acuerdoDe,
+    encargadaA: valores.encargadaA,
   };
 }
 

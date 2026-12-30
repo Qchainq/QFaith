@@ -1,7 +1,12 @@
 // La aleatoriedad es la base de todo lo demás: nonces, claves y sales. Si
 // esta función devolviera algo previsible, el cifrado dejaría de proteger
 // aunque el resto estuviera bien.
-import { generarBytesAleatorios, generarUuid, generarUuidDesde } from '../aleatoriedad';
+import {
+  generarBytesAleatorios,
+  generarUuid,
+  generarUuidConClave,
+  generarUuidDesde,
+} from '../aleatoriedad';
 
 describe('generación de bytes', () => {
   it('devuelve la longitud pedida', () => {
@@ -62,5 +67,24 @@ describe('UUID derivado de un texto', () => {
 
     expect(uno).toBe(dos);
     expect(uno).not.toBe(generarUuid());
+  });
+});
+
+describe('UUID que solo calcula quien tiene la clave', () => {
+  const clave = new Uint8Array(32).fill(7);
+  const otra = new Uint8Array(32).fill(8);
+
+  it('es el mismo en todos sus teléfonos, y con la forma de siempre', () => {
+    const uuid = generarUuidConClave(clave, 'encuentro/a/2027-01-05');
+    expect(uuid).toBe(generarUuidConClave(clave, 'encuentro/a/2027-01-05'));
+    expect(uuid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  });
+
+  it('sin la clave no sale, ni adivinando de qué texto es', () => {
+    const texto = 'encuentro/a/2027-01-05';
+    const uuid = generarUuidConClave(clave, texto);
+    expect(uuid).not.toBe(generarUuidConClave(otra, texto));
+    expect(uuid).not.toBe(generarUuidDesde(texto));
+    expect(uuid).not.toBe(generarUuidDesde(`qfaith/v1/identificador/${texto}`));
   });
 });

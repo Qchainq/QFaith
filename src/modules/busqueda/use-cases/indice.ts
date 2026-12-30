@@ -57,8 +57,12 @@ const texto = (valor: unknown): string | null => (typeof valor === 'string' ? va
 function datoDe({ datos }: Descripcion, campo: string): string | null {
   const valor = datos.find((dato) => dato.campo === campo)?.valor;
   if (valor?.clase === 'fecha') return valor.dia;
+  if (valor?.clase === 'pasos') return valor.pasos.map(({ texto: uno }) => uno).join(' · ');
   return valor?.clase === 'literal' ? valor.texto : null;
 }
+
+/** Lo que se escribe aparte del texto, y también se busca. */
+const DENTRO = ['lugar', 'idea', 'puntos', 'encargadaA', 'nombresDeAntes'] as const;
 
 /** Lo que no se busca aunque esté: ni siquiera se abre. */
 const fuera = ({ metadatos }: RegistroLocal): boolean =>
@@ -70,7 +74,7 @@ function abrir(llave: LlaveDeContenido, tipo: TipoContenido, registro: RegistroL
   const textos = [
     contenido.texto,
     contenido.lista.join(' · '),
-    datoDe(contenido, 'lugar') ?? '',
+    ...DENTRO.map((campo) => datoDe(contenido, campo) ?? ''),
   ].filter((uno) => uno !== '');
   const todo = [contenido.titulo, ...textos].join('\n');
   return {
@@ -87,6 +91,9 @@ function destinoDe(tipo: TipoContenido, { registro, contenido }: Abierto): Desti
   const { id, metadatos } = registro;
   switch (tipo) {
     case 'agenda_items':
+    case 'encounters':
+    case 'people':
+    case 'teachings':
     case 'journal_entries':
     case 'prayers':
     case 'memorials':
@@ -125,7 +132,13 @@ function fechaDe(tipo: TipoContenido, { registro, contenido }: Abierto): string 
   const { metadatos, creadoEn } = registro;
   switch (tipo) {
     case 'agenda_items':
+    case 'teachings':
       return datoDe(contenido, 'fecha');
+    case 'encounters':
+      return datoDe(contenido, 'dia');
+    case 'people':
+      // No es de ningún día.
+      return null;
     case 'journal_entries':
       return texto(metadatos.entry_date) ?? creadoEn;
     case 'memorials':

@@ -100,6 +100,38 @@ describe('CampoDeNombres', () => {
     expect(nombresDe(linea)).toEqual(['Luis', 'Mar']);
   });
 
+  it('propone los que ya se conocen, sin los que ya están', () => {
+    function ConConocidos() {
+      const [valor, setValor] = useState('Marta Ruiz');
+      linea = valor;
+      return (
+        <CampoDeNombres
+          etiqueta="Con quién"
+          anadir="Persona"
+          campo="Nombre"
+          quitar={(nombre) => `Quitar a ${nombre}`}
+          conocidos={['Álvaro', 'Marta Ruiz', 'Mario', 'Rosa']}
+          valor={valor}
+          alCambiar={setValor}
+        />
+      );
+    }
+    const { UNSAFE_root } = renderizar(<ConConocidos />);
+    expect(screen.queryByRole('button', { name: 'Rosa' })).toBeNull();
+    pulsar('Nombre');
+    fireEvent.changeText(campo(), 'al');
+    sePuedeUsar(UNSAFE_root);
+    pulsar('Álvaro');
+    // Se puede seguir con otro, y el que se ha puesto ya no se propone.
+    fireEvent.changeText(campo(), 'Mar');
+    expect(screen.queryByText('Rosa')).toBeNull();
+    // Solo su ficha, la de quitarla.
+    expect(screen.getAllByText('Marta Ruiz')).toHaveLength(1);
+    pulsar('Mario');
+    fireEvent(campo(), 'blur');
+    expect(nombresDe(linea)).toEqual(['Marta Ruiz', 'Álvaro', 'Mario']);
+  });
+
   it('la misma persona no sale dos veces, ni un nombre vacío', () => {
     renderizar(<Personas de="Ana" />);
     pulsar('Nombre');

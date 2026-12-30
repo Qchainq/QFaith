@@ -306,6 +306,8 @@ describe('lo de la agenda también', () => {
     notas: '',
     aviso: 30,
     repeticion: { cada: 'semana', intervalo: 1, dias: [2], orden: null, hasta: '2027-01-12' },
+    acuerdoDe: '',
+    encargadaA: '',
   } as const;
 
   it('cada vez de una cita, sin nada de lo escrito; y al volver otro día, las que quedan', async () => {

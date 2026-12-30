@@ -15,6 +15,7 @@ const renglon = (hora: string | null, cambios: Partial<Renglon> = {}): Renglon =
   hora,
   horaFin: null,
   lugar: '',
+  encargadaA: '',
   hecho: null,
   tramo: null,
   deCadaDia: false,

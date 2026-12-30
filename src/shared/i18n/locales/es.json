@@ -53,7 +53,10 @@
       "habits": "Seguir con el hábito",
       "sermon_actions": "Seguir con lo que te proponías",
       "agenda_items": "Seguir con lo de la agenda",
-      "prayer_updates": "Seguir con lo que anotabas de una petición"
+      "prayer_updates": "Seguir con lo que anotabas de una petición",
+      "encounters": "Seguir con lo de una reunión",
+      "people": "Seguir con la ficha de una persona",
+      "teachings": "Seguir con lo que preparabas"
     },
     "recuperado": "Esto es lo que estabas escribiendo. Todavía no está guardado.",
     "cambiado": "Esto es lo que estabas escribiendo, pero lo que ya tenías guardado ha cambiado después. Si guardas, se queda lo que ves aquí. Si sales sin guardar, se queda lo otro.",
@@ -64,8 +67,7 @@
     "inicio": "Inicio",
     "agenda": "Agenda",
     "biblia": "Biblia",
-    "oracion": "Oración",
-    "ia": "Acompañante"
+    "oracion": "Oración"
   },
   "inicio": {
     "saludo": {
@@ -93,6 +95,9 @@
       "detalle": "Mira los que tienes, o empieza uno"
     },
     "accesos": {
+      "personas": "Personas",
+      "predicaciones": "Predicaciones",
+      "ia": "Acompañante",
       "diario": "Diario",
       "memorial": "Memorial",
       "planes": "Planes",
@@ -107,7 +112,7 @@
     "campo": "Qué quieres encontrar",
     "ejemplo": "Una palabra o Juan 3:16",
     "borrar": "Borrar lo escrito",
-    "queSeBusca": "Busca en tu agenda, tu diario, tus oraciones, tu memorial, tus notas, tus sermones y tus planes. También puedes ir a un pasaje de la Biblia.",
+    "queSeBusca": "Busca en tu agenda, tus personas, tus predicaciones, tu diario, tus oraciones, tu memorial, tus notas, tus sermones y tus planes. También puedes ir a un pasaje de la Biblia.",
     "privacidad": "Se busca dentro de este teléfono. Lo que guardas en el Arca no sale aquí.",
     "pasajes": "Ir al pasaje",
     "preparando": "Abriendo lo que has escrito…",
@@ -116,6 +121,8 @@
     "nada": "No hay nada tuyo con esas palabras. Prueba con menos, o solo con el principio.",
     "grupos": {
       "agenda": "Agenda",
+      "personas": "Personas",
+      "predicaciones": "Predicaciones y enseñanzas",
       "diario": "Diario",
       "oracion": "Oraciones",
       "memorial": "Memorial",
@@ -142,6 +149,8 @@
     "filtros": {
       "todo": "Todo",
       "agenda": "Agenda",
+      "personas": "Personas",
+      "predicaciones": "Predicaciones",
       "diario": "Diario",
       "oracion": "Oración",
       "notas": "Biblia",
@@ -2077,6 +2086,21 @@
         "cuantos_one": "{{count}} apunte",
         "cuantos_other": "{{count}} apuntes"
       },
+      "reuniones": {
+        "nombre": "Reuniones y charlas",
+        "cuantos_one": "{{count}} reunión o charla",
+        "cuantos_other": "{{count}} reuniones y charlas"
+      },
+      "personas": {
+        "nombre": "Personas",
+        "cuantos_one": "{{count}} persona",
+        "cuantos_other": "{{count}} personas"
+      },
+      "predicaciones": {
+        "nombre": "Predicaciones",
+        "cuantos_one": "{{count}} predicación o enseñanza",
+        "cuantos_other": "{{count}} predicaciones y enseñanzas"
+      },
       "diario": {
         "nombre": "Diario",
         "cuantos_one": "{{count}} entrada",
@@ -2202,7 +2226,10 @@
       "user_reading_plans": "Plan de lectura",
       "reading_progress": "Día de un plan",
       "private_media": "Archivo",
-      "agenda_items": "Apunte de la agenda"
+      "agenda_items": "Apunte de la agenda",
+      "encounters": "Reunión o charla",
+      "people": "Persona",
+      "teachings": "Predicación o enseñanza"
     },
     "campos": {
       "entry_type": "Tipo",
@@ -2245,7 +2272,15 @@
       "repeticion": "Se repite",
       "aviso": "Aviso",
       "saltadas": "Días quitados",
-      "hechas": "Hecha los días"
+      "hechas": "Hecha los días",
+      "dia": "Día",
+      "puntos": "Puntos por tratar",
+      "encargadaA": "Encargada a",
+      "cumple": "Cumpleaños",
+      "avisoDeCumple": "Aviso de su cumpleaños",
+      "nombresDeAntes": "Nombres de antes",
+      "idea": "Idea central",
+      "pasos": "Preparación"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "De «{{titulo}}»",
@@ -2256,7 +2291,8 @@
     "unaNota": "Una nota tuya",
     "protegida": "Protegida con el Arca",
     "ilegible": "Este dispositivo no puede abrirlo.",
-    "yMas": "{{escritos}} y {{count}} más"
+    "yMas": "{{escritos}} y {{count}} más",
+    "pasoHecho": "{{texto}} (hecho)"
   },
   "porDecidir": {
     "titulo": "Cambios por decidir",
@@ -2487,7 +2523,10 @@
       "habito": "Hábito",
       "oracion": "Oración",
       "sermon": "De un sermón",
-      "iglesia": "Tu iglesia"
+      "iglesia": "Tu iglesia",
+      "cumple": "Cumpleaños",
+      "predicacion": "Predicación",
+      "ensenanza": "Enseñanza"
     },
     "dias": {
       "hoy": "Hoy, {{dia}}",
@@ -2617,6 +2656,14 @@
       "titulo": "Apuntar en la agenda",
       "detalle": "Una cita o algo por hacer"
     },
+    "persona": {
+      "titulo": "Añadir una persona",
+      "detalle": "Alguien a quien acompañas"
+    },
+    "predicacion": {
+      "titulo": "Preparar una predicación",
+      "detalle": "O una enseñanza"
+    },
     "diario": {
       "titulo": "Escribir en el diario",
       "detalle": "Lo que quieres recordar"
@@ -2645,5 +2692,15 @@
     "pm": "p. m.",
     "de": "{{campo}}, {{parte}}",
     "cambiar": "Cambiar a {{parte}}"
+  },
+  "personas": {
+    "titulo": "Personas"
+  },
+  "predicaciones": {
+    "titulo": "Predicaciones y enseñanzas",
+    "clases": {
+      "predicacion": "Predicación",
+      "ensenanza": "Enseñanza"
+    }
   }
 }

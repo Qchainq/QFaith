@@ -1,0 +1,103 @@
+// Una lista que se escribe y se marca en la propia línea.
+import { fireEvent, screen } from '@testing-library/react-native';
+import { useState } from 'react';
+
+import type { Paso } from '@shared/services/contenido/lider';
+import {
+  demasiadoPequenos,
+  interactivosDe,
+  sinNombre,
+  sinRol,
+} from '@shared/testing/accesibilidad';
+import { renderizar } from '@shared/testing/renderizar';
+
+import { ListaPorMarcar } from '../ListaPorMarcar';
+
+const paso = (texto: string, hecho = false): Paso => ({ id: texto, texto, hecho });
+const alTerminar = jest.fn<void, [readonly Paso[]]>();
+let puestos: readonly Paso[] = [];
+
+function Lista({ de = [] }: { readonly de?: readonly Paso[] }) {
+  const [pasos, setPasos] = useState(de);
+  puestos = pasos;
+  return (
+    <ListaPorMarcar
+      pasos={pasos}
+      alCambiar={setPasos}
+      alTerminar={alTerminar}
+      campo="Punto por tratar"
+      anadir="Añadir"
+      quitar={(texto) => `Quitar «${texto}»`}
+    />
+  );
+}
+const campos = () => screen.getAllByLabelText('Punto por tratar', { exact: true });
+const linea = (cual: number) =>
+  campos().filter(({ props }) => props.accessibilityRole !== 'checkbox')[cual]!;
+const pulsar = (name: string, papel: 'button' | 'checkbox' = 'button') =>
+  fireEvent.press(screen.getByRole(papel, { name }));
+const textos = () => puestos.map(({ texto }) => texto);
+const guardados = () => alTerminar.mock.calls.at(-1)?.[0].map(({ texto }) => texto);
+
+beforeEach(() => alTerminar.mockClear());
+
+it('se ponen varios seguidos sin soltar el teclado', () => {
+  renderizar(<Lista />);
+  pulsar('Añadir');
+  fireEvent.changeText(linea(0), 'Presupuesto');
+  fireEvent(linea(0), 'submitEditing');
+  // La de antes pierde el foco cuando la nueva ya está: no se la puede llevar.
+  fireEvent(linea(0), 'blur');
+  expect(textos()).toEqual(['Presupuesto', '']);
+  expect(guardados()).toEqual(['Presupuesto']);
+  fireEvent.changeText(linea(1), 'Retiro de marzo');
+  fireEvent(linea(1), 'blur');
+  expect(guardados()).toEqual(['Presupuesto', 'Retiro de marzo']);
+});
+
+it('la siguiente sale debajo de la que se acaba, y no al final', () => {
+  renderizar(<Lista de={[paso('Uno'), paso('Tres')]} />);
+  fireEvent(linea(0), 'submitEditing');
+  fireEvent.changeText(linea(1), 'Dos');
+  expect(textos()).toEqual(['Uno', 'Dos', 'Tres']);
+});
+
+it('la que se deja vacía se quita, y la que se corrige se queda', () => {
+  renderizar(<Lista de={[paso('Uno'), paso('Dos')]} />);
+  fireEvent.changeText(linea(0), '  ');
+  fireEvent(linea(0), 'blur');
+  expect(textos()).toEqual(['Dos']);
+  fireEvent.changeText(linea(0), 'Dos y medio');
+  fireEvent(linea(0), 'blur');
+  expect(guardados()).toEqual(['Dos y medio']);
+});
+
+it('se marca y se desmarca, y se dice cómo está', () => {
+  const { UNSAFE_root } = renderizar(<Lista de={[paso('Uno'), paso('Dos', true)]} />);
+  pulsar('Uno', 'checkbox');
+  expect(puestos.map(({ hecho }) => hecho)).toEqual([true, true]);
+  pulsar('Dos', 'checkbox');
+  expect(
+    screen
+      .getAllByRole('checkbox')
+      .map(({ props }) => (props.accessibilityState as { checked: boolean }).checked),
+  ).toEqual([true, false]);
+  const interactivos = interactivosDe(UNSAFE_root);
+  for (const malos of [sinNombre, sinRol, demasiadoPequenos]) {
+    expect(malos(interactivos)).toEqual([]);
+  }
+});
+
+it('el aspa para quitarla sale solo en la que se escribe', () => {
+  renderizar(<Lista de={[paso('Uno'), paso('Dos')]} />);
+  expect(screen.queryByRole('button', { name: 'Quitar «Dos»' })).toBeNull();
+  fireEvent(linea(1), 'focus');
+  pulsar('Quitar «Dos»');
+  expect(guardados()).toEqual(['Uno']);
+});
+
+it('un salto de línea pegado no parte el punto', () => {
+  renderizar(<Lista de={[paso('Uno')]} />);
+  fireEvent.changeText(linea(0), 'Uno\n y  dos');
+  expect(textos()).toEqual(['Uno y  dos']);
+});

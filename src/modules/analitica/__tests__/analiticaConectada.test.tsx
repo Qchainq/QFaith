@@ -174,7 +174,7 @@ describe('fuera del proveedor', () => {
 describe('de rutas a pantallas', () => {
   it('las rutas conocidas se traducen', () => {
     expect(pantallaDeRuta('Diario')).toBe('diario');
-    expect(pantallaDeRuta('IA')).toBe('ia');
+    expect(pantallaDeRuta('Acompanante')).toBe('ia');
     // Dos rutas distintas pueden ser la misma pantalla medible.
     expect(pantallaDeRuta('Portada')).toBe('inicio');
     expect(pantallaDeRuta('Inicio')).toBe('inicio');

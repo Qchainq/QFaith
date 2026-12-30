@@ -125,5 +125,6 @@ export const esquemaDatosDeAgenda = z.object({
   repeticion: esquemaRepeticion.nullable().catch(null),
   saltadas: z.array(esquemaDia).catch([]),
   hechas: z.array(esquemaDia).catch([]),
+  encargadaA: z.string().catch(''),
 });
 export type DatosDeAgenda = z.infer<typeof esquemaDatosDeAgenda>;

@@ -6,6 +6,8 @@ import { useOlvidarLoAMedias } from '@modules/borradores/hooks/useBorradores';
 import { useCumplidos, useHabitos } from '@modules/habitos/hooks/useHabitos';
 import { useEventosDeMisIglesias } from '@modules/iglesia/hooks/useIglesia';
 import { usePeticionesConAviso } from '@modules/oracion/hooks/useOracion';
+import { usePersonas } from '@modules/personas/hooks/usePersonas';
+import { usePredicaciones } from '@modules/predicaciones/hooks/usePredicaciones';
 import { useAcciones } from '@modules/sermones/hooks/useSermones';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { cargaFallida, type CargaFallida } from '@shared/errores/fallos';
@@ -87,14 +89,25 @@ export function useAgenda(repositorioIglesia?: RepositorioIglesia): AgendaEntera
   const cumplidos = useCumplidos(habitos);
   const peticiones = usePeticionesConAviso().data ?? NINGUNO;
   const acciones = useAcciones().data ?? NINGUNO;
+  const personas = usePersonas().data?.todos ?? NINGUNO;
+  const predicaciones = usePredicaciones().data?.todos ?? NINGUNO;
   const { eventos: deLaIglesia, sinCargar: sinEventos } =
     useEventosDeMisIglesias(repositorioIglesia);
 
   const suyos = apuntes.data?.apuntes ?? NINGUNO;
   return {
     hay: useMemo(
-      () => ({ apuntes: suyos, habitos, cumplidos, peticiones, acciones, eventos: deLaIglesia }),
-      [suyos, habitos, cumplidos, peticiones, acciones, deLaIglesia],
+      () => ({
+        apuntes: suyos,
+        habitos,
+        cumplidos,
+        peticiones,
+        acciones,
+        eventos: deLaIglesia,
+        personas,
+        predicaciones,
+      }),
+      [suyos, habitos, cumplidos, peticiones, acciones, deLaIglesia, personas, predicaciones],
     ),
     ilegibles: apuntes.data?.ilegibles ?? 0,
     cargando: apuntes.isPending,

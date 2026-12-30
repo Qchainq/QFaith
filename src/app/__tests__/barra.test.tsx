@@ -94,7 +94,7 @@ it.each([
 const { agenda, comun, diario, navegacion, oracion } = es;
 const nombres = Object.values(navegacion);
 
-it('son cinco pestañas, y se dice en cuál se está', async () => {
+it('son cuatro pestañas, y se dice en cuál se está', async () => {
   await entrar();
   expect(screen.getAllByRole('tab').map(({ props }) => props.accessibilityLabel)).toEqual(nombres);
   await irA('oracion');

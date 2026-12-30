@@ -62,6 +62,9 @@ export const TRATO: Readonly<Record<TipoContenido, Trato>> = {
   bible_bookmarks: { clase: 'si' },
   ai_conversations: { clase: 'conHijos', hijos: 'ai_messages', campo: 'conversation_id' },
   agenda_items: { clase: 'si' },
+  encounters: { clase: 'si' },
+  people: { clase: 'si' },
+  teachings: { clase: 'si' },
   user_reading_plans: { clase: 'conHijos', hijos: 'reading_progress', campo: 'user_plan_id' },
 
   ai_messages: { clase: 'no', motivo: 'Vuelve con su conversación.' },

@@ -11,10 +11,14 @@ export interface PorSeguir {
   readonly escribir?: true;
   /** Al cerrarlo se vuelve a donde se estaba, y no a la lista del módulo. */
   readonly regresar?: true;
+  /** De algo que se repite, de qué día es la vez que se quiere ver. */
+  readonly dia?: string;
+  /** Lo nuevo es con esta persona: se propone su nombre. */
+  readonly con?: string;
 }
 
 /** Lo que no cuelga de Inicio. */
-export type OtraPestana = 'Agenda' | 'Biblia' | 'Oracion' | 'IA';
+export type OtraPestana = 'Agenda' | 'Biblia' | 'Oracion';
 
 /** La pestaña a la que se vuelve al cerrarlo, si no es de Inicio de donde se vino. */
 export interface VolverA {
@@ -27,12 +31,14 @@ export interface ParametrosDeEscritura extends VolverA {
 
 /**
  * Pila del inicio. El Diario es un módulo secundario y se alcanza desde aquí,
- * no desde una pestaña propia: las pestañas son cinco y están fijadas.
+ * no desde una pestaña propia: las pestañas son cuatro y están fijadas.
  */
 export type InicioParamList = {
   Portada: undefined;
   /** Se abre encima de lo que hubiera en Inicio. Si se pide desde otra pestaña, se vuelve a ella. */
   Busqueda: VolverA | undefined;
+  Personas: Partial<ParametrosDeEscritura> | undefined;
+  Predicaciones: Partial<ParametrosDeEscritura> | undefined;
   Diario: ParametrosDeEscritura | undefined;
   /** O algo a medias, o el hábito del que hablaba el aviso que se ha tocado. */
   Habitos: ParametrosDeEscritura | { readonly delAviso: string } | undefined;
@@ -43,6 +49,8 @@ export type InicioParamList = {
   /** `elegido`: la respuesta que ya se ha tocado, sin guardar todavía. */
   Pulso: ParametrosDeEscritura | { readonly elegido: string } | undefined;
   Planes: ParametrosDeEscritura | undefined;
+  /** Habla con un modelo de IA, y lo dice. */
+  Acompanante: undefined;
   PorDecidir: undefined;
   Perfil: undefined;
 };
@@ -52,8 +60,6 @@ export type PestanasParamList = {
   Agenda: ParametrosDeEscritura | undefined;
   Biblia: ParametrosDeEscritura | undefined;
   Oracion: ParametrosDeEscritura | undefined;
-  /** El acompañante. */
-  IA: undefined;
 };
 
 export type RaizParamList = {

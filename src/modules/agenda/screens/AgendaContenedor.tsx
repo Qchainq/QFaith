@@ -37,7 +37,7 @@ import { useMarcar } from '../hooks/useMarcar';
 import { estaHecha, seRepite, serieDe, type Apunte, type Clase } from '../models/apunte';
 import { claveDeFormulario, leerClaveDeFormulario } from '../models/clave';
 import type { Renglon } from '../models/renglon';
-import { proximaVez } from '../models/repeticion';
+import { diasEnQueCae, proximaVez } from '../models/repeticion';
 import {
   esquemaFormularioApunte,
   formularioDe,
@@ -51,8 +51,16 @@ import { PantallaEscribir } from './PantallaEscribir';
 
 type Abierto =
   | { readonly nombre: 'nada' }
-  /** Sin día, en su próxima vez: quien lo busca o toca su aviso no dice cuál. */
-  | { readonly nombre: 'apunte'; readonly id: string; readonly dia: string | null }
+  /**
+   * Sin día, en su próxima vez: quien lo busca no dice cuál. Quien toca un aviso sí, y se
+   * abre en esa aunque ya haya pasado.
+   */
+  | {
+      readonly nombre: 'apunte';
+      readonly id: string;
+      readonly dia: string | null;
+      readonly delAviso?: string | undefined;
+    }
   | {
       readonly nombre: 'formulario';
       readonly clave: string;
@@ -76,11 +84,15 @@ export interface PropsAgendaContenedor {
   readonly alAbrirFuera: (renglon: Renglon) => void;
 }
 
-/** El día en que cae la próxima vez, o la última si ya no queda ninguna. */
-function suProximaVez(apunte: Apunte, hoy: string): string {
+/** La del aviso, si sigue en su sitio; si no, la próxima, o la última que hubo. */
+function suVez(apunte: Apunte, hoy: string, delAviso: string | undefined): string {
   const { fecha } = apunte;
   if (fecha === null) return '';
-  return seRepite(apunte) ? (proximaVez(serieDe(apunte), hoy) ?? fecha) : fecha;
+  if (!seRepite(apunte)) return fecha;
+  const serie = serieDe(apunte);
+  return delAviso !== undefined && diasEnQueCae(serie, delAviso, delAviso).length > 0
+    ? delAviso
+    : (proximaVez(serie, hoy) ?? fecha);
 }
 
 export function AgendaContenedor({
@@ -129,14 +141,14 @@ export function AgendaContenedor({
     partida: vista === 'tareas' ? { clase: 'tarea', fecha: '' } : { clase: 'cita', fecha: dia },
   });
 
-  usePorSeguir(porSeguir, (clave) => {
+  usePorSeguir(porSeguir, (clave, { dia: delAviso }) => {
     // Con algo abierto no se cierra: se perdería.
     setAbierto((antes) => {
       if (antes.nombre === 'formulario') return antes;
       if (clave === CLAVE_NUEVO) return { ...abrirNuevo() };
       const deUnaVez = leerClaveDeFormulario(clave);
       return deUnaVez === null
-        ? { nombre: 'apunte', id: clave, dia: null }
+        ? { nombre: 'apunte', id: clave, dia: null, delAviso }
         : { nombre: 'formulario', clave, partida: { clase: 'cita', fecha: deUnaVez.dia } };
     });
   });
@@ -244,7 +256,7 @@ export function AgendaContenedor({
         </PantallaBase>
       );
     }
-    const cual = { id, dia: abierto.dia ?? suProximaVez(apunte, hoy) };
+    const cual = { id, dia: abierto.dia ?? suVez(apunte, hoy, abierto.delAviso) };
     const ocasion = { apunte, dia: cual.dia };
     const moverA = (destino: string) => (): void =>
       pasar.mutate(

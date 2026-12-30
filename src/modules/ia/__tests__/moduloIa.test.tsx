@@ -28,6 +28,7 @@ import {
   crearServidorEnMemoria,
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import { ProveedorVolver } from '@shared/navigation/volver';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 
@@ -77,14 +78,16 @@ const delMenu = async (opcion: string): Promise<void> => {
   await pulsar(opcion);
 };
 
-function montar(proveedor: ProveedorIa = proveedorFalso()) {
+function montar(proveedor: ProveedorIa = proveedorFalso(), salir = jest.fn()) {
   return renderizar(
     <ProveedorSincronizacion
       usuarioId={USUARIO}
       dispositivoId="dispositivo-1"
       construir={async () => sincronizacion}
     >
-      <IaContenedor proveedor={proveedor} alLeer={alLeer} />
+      <ProveedorVolver alVolver={salir}>
+        <IaContenedor proveedor={proveedor} alLeer={alLeer} />
+      </ProveedorVolver>
     </ProveedorSincronizacion>,
   );
 }
@@ -641,6 +644,46 @@ describe('cambiar de conversación', () => {
 
     expect(await screen.findByText(ia.anteriores)).toBeTruthy();
     expect(await screen.findByDisplayValue('Y otra cosa')).toBeTruthy();
+  });
+
+  it('de una conversación se vuelve a la lista, y de la lista se sale', async () => {
+    const salir = jest.fn();
+    montar(proveedorFalso(), salir);
+    await autorizar();
+    await escribir('Hablemos del bautismo.');
+    await screen.findByText('El Salmo 23 habla de eso.');
+
+    await pulsar(es.comun.volver);
+    expect(await screen.findByText(ia.anteriores)).toBeTruthy();
+    expect(salir).not.toHaveBeenCalled();
+    await pulsar(es.comun.volver);
+    expect(salir).toHaveBeenCalledTimes(1);
+  });
+
+  it('irse mientras contesta no deja lo enviado como si estuviera sin enviar', async () => {
+    let contestar: () => void = () => undefined;
+    const primera = montar({
+      responder: () =>
+        new Promise((resolver) => {
+          contestar = () => resolver({ texto: 'El Salmo 23 habla de eso.' });
+        }),
+    });
+    await autorizar();
+    await escribir('Hablemos del bautismo.');
+    // Se ve ya en la conversación, y el campo queda libre.
+    expect(await screen.findByText(ia.pensando)).toBeTruthy();
+    expect(await screen.findByText('Hablemos del bautismo.')).toBeTruthy();
+    expect(campo().props.value).toBe('');
+    primera.unmount();
+    await act(async () => contestar());
+    await waitFor(() =>
+      expect(sincronizacion.almacen.listar('ai_messages')).resolves.toHaveLength(2),
+    );
+
+    montar();
+    expect((await llegarAlCampo()).props.value).toBe('');
+    await pulsar('Hablemos del bautismo.');
+    expect(await screen.findByText('El Salmo 23 habla de eso.')).toBeTruthy();
   });
 
   it('espera a que llegue la respuesta que se ha pedido', async () => {

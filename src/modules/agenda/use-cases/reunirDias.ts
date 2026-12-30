@@ -12,14 +12,16 @@ import { habitosDeHoy } from '@modules/habitos/use-cases/habitosDeHoy';
 import type { Evento } from '@modules/iglesia/models/iglesia';
 import { repeticionDeHabito } from '@modules/notificaciones/use-cases/recordatoriosDeHabitos';
 import type { Peticion } from '@modules/oracion/models/peticion';
+import type { Persona } from '@modules/personas/models/persona';
+import type { Predicacion } from '@modules/predicaciones/models/predicacion';
 import type { AccionSermon } from '@modules/sermones/models/sermon';
 import { diaDeLaSemanaDe, moverDia } from '@shared/i18n/calendario';
 import { diaDe } from '@shared/i18n/fechas';
 import { horaDe } from '@shared/i18n/horas';
 
 import { diasDeMas, estaHecha, seRepite, serieDe, type Apunte } from '../models/apunte';
-import { claveDe, type Renglon } from '../models/renglon';
-import { diasEnQueCae, diasEntre, proximaVez } from '../models/repeticion';
+import { claveDe, type Origen, type Renglon } from '../models/renglon';
+import { diasEnQueCae, diasEntre, proximaVez, serieDelCumple } from '../models/repeticion';
 
 export interface LoQueHay {
   readonly apuntes: readonly Apunte[];
@@ -29,6 +31,8 @@ export interface LoQueHay {
   readonly peticiones?: readonly Peticion[];
   readonly acciones?: readonly AccionSermon[];
   readonly eventos?: readonly Evento[];
+  readonly personas?: readonly Pick<Persona, 'id' | 'nombre' | 'cumple'>[];
+  readonly predicaciones?: readonly Predicacion[];
 }
 
 export interface Entre {
@@ -51,6 +55,15 @@ export function reunirDias(hay: LoQueHay, entre: Entre): ReadonlyMap<string, rea
   for (const evento of hay.eventos ?? []) ponerEvento(evento, poner);
   for (const accion of hay.acciones ?? []) {
     if (accion.fechaLimite !== null) poner(accion.fechaLimite, deAccion(accion));
+  }
+  for (const predicacion of hay.predicaciones ?? []) {
+    if (predicacion.fecha !== null) poner(predicacion.fecha, dePredicacion(predicacion));
+  }
+  for (const persona of hay.personas ?? []) {
+    if (persona.cumple === null) continue;
+    for (const dia of diasEnQueCae(serieDelCumple(persona.cumple), entre.desde, entre.hasta)) {
+      poner(dia, deCumple(persona, dia));
+    }
   }
   const habitos = hay.habitos ?? [];
   const peticiones = hay.peticiones ?? [];
@@ -81,6 +94,8 @@ export interface Tareas {
   readonly paraHoy: readonly Renglon[];
   readonly masAdelante: readonly Renglon[];
   readonly sinDia: readonly Renglon[];
+  /** Las que tiene otra persona. Aparte: no son cosas que hacer, son cosas que esperar. */
+  readonly encargadas: readonly Renglon[];
   /** Con la última primero. */
   readonly hechas: readonly Renglon[];
 }
@@ -107,12 +122,14 @@ export function reunirTareas({ apuntes, acciones = [] }: LoQueHay, hoy: string):
     else hechas.push({ cuando: accion.completadaEn, renglon: deAccion(accion) });
   }
 
-  const enOrden = porHacer.sort((a, b) => a.dia.localeCompare(b.dia) || porHora(a, b));
+  const todas = porHacer.sort((a, b) => a.dia.localeCompare(b.dia) || porHora(a, b));
+  const enOrden = todas.filter(({ encargadaA }) => encargadaA === '');
   return {
     deAntes: enOrden.filter(({ dia }) => dia !== '' && dia < hoy),
     paraHoy: enOrden.filter(({ dia }) => dia === hoy),
     masAdelante: enOrden.filter(({ dia }) => dia > hoy),
     sinDia: enOrden.filter(({ dia }) => dia === ''),
+    encargadas: todas.filter(({ encargadaA }) => encargadaA !== ''),
     hechas: hechas.sort((a, b) => b.cuando.localeCompare(a.cuando)).map(({ renglon }) => renglon),
   };
 }
@@ -125,9 +142,18 @@ export function loSiguiente(deHoy: readonly Renglon[], ahora: string): Renglon |
 
 const HORAS_DEL_DIA = 24;
 
+/** Lo que sin hora es de todo el día. Lo demás, sin hora, es que da igual cuándo. */
+const TODO_EL_DIA: ReadonlySet<Origen> = new Set([
+  'cita',
+  'iglesia',
+  'cumple',
+  'predicacion',
+  'ensenanza',
+]);
+
 /** Lo que es todo el día, antes. Lo que está por hacer sin hora, después. */
 const turno = ({ hora, de }: Renglon): string =>
-  hora ?? (de === 'cita' || de === 'iglesia' ? '' : `${HORAS_DEL_DIA}`);
+  hora ?? (TODO_EL_DIA.has(de) ? '' : `${HORAS_DEL_DIA}`);
 
 const porHora = (uno: Renglon, otro: Renglon): number =>
   turno(uno).localeCompare(turno(otro)) ||
@@ -165,7 +191,19 @@ function ponerApunte(apunte: Apunte, { desde, hasta }: Entre, poner: Poner): voi
   }
 }
 
+/** Lo que casi nadie tiene: cada cosa dice solo lo suyo. */
+const SIN_MAS = {
+  hora: null,
+  horaFin: null,
+  lugar: '',
+  encargadaA: '',
+  hecho: null,
+  tramo: null,
+  deCadaDia: false,
+} as const satisfies Partial<Renglon>;
+
 const deApunte = (apunte: Apunte, dia: string): Renglon => ({
+  ...SIN_MAS,
   de: apunte.clase,
   id: apunte.id,
   dia,
@@ -173,21 +211,19 @@ const deApunte = (apunte: Apunte, dia: string): Renglon => ({
   hora: apunte.hora,
   horaFin: apunte.horaFin,
   lugar: apunte.lugar,
+  encargadaA: apunte.encargadaA,
   hecho: apunte.clase === 'tarea' ? estaHecha({ apunte, dia }) : null,
-  tramo: null,
   deCadaDia: apunte.repeticion?.cada === 'dia' && apunte.repeticion.intervalo === 1,
 });
 
 const deHabito = (habito: Habito, dia: string, hecho: boolean | null): Renglon => ({
+  ...SIN_MAS,
   de: 'habito',
   id: habito.id,
   dia,
   titulo: habito.titulo,
   hora: habito.recordatorioActivo ? habito.horaRecordatorio : null,
-  horaFin: null,
-  lugar: '',
   hecho,
-  tramo: null,
   deCadaDia: repeticionDeHabito(habito).tipo === 'diaria',
 });
 
@@ -205,29 +241,40 @@ const esDeCadaDia = (aviso: Peticion['aviso']): boolean =>
   (aviso.dias.length === 0 || aviso.dias.length === DIAS_DE_LA_SEMANA);
 
 const dePeticion = (peticion: Peticion, dia: string): Renglon => ({
+  ...SIN_MAS,
   de: 'oracion',
   id: peticion.id,
   dia,
   titulo: peticion.titulo,
   hora: peticion.aviso?.hora ?? null,
-  horaFin: null,
-  lugar: '',
-  hecho: null,
-  tramo: null,
   deCadaDia: esDeCadaDia(peticion.aviso),
 });
 
 const deAccion = (accion: AccionSermon): Renglon => ({
+  ...SIN_MAS,
   de: 'sermon',
   id: accion.id,
   dia: accion.fechaLimite ?? '',
   titulo: accion.texto,
-  hora: null,
-  horaFin: null,
-  lugar: '',
   hecho: accion.completadaEn !== null,
-  tramo: null,
-  deCadaDia: false,
+});
+
+const dePredicacion = (predicacion: Predicacion): Renglon => ({
+  ...SIN_MAS,
+  de: predicacion.clase,
+  id: predicacion.id,
+  dia: predicacion.fecha ?? '',
+  titulo: predicacion.titulo,
+  hora: predicacion.hora,
+  lugar: predicacion.lugar,
+});
+
+const deCumple = ({ id, nombre }: Pick<Persona, 'id' | 'nombre'>, dia: string): Renglon => ({
+  ...SIN_MAS,
+  de: 'cumple',
+  id,
+  dia,
+  titulo: nombre,
 });
 
 function ponerEvento(evento: Evento, poner: Poner): void {
@@ -237,6 +284,7 @@ function ponerEvento(evento: Evento, poner: Poner): void {
   const mas = evento.terminaEn === null ? 0 : Math.max(0, diasEntre(dia, diaDe(evento.terminaEn)));
   ponerSeguidos(
     {
+      ...SIN_MAS,
       de: 'iglesia',
       id: evento.id,
       dia,
@@ -244,9 +292,6 @@ function ponerEvento(evento: Evento, poner: Poner): void {
       hora,
       horaFin: horaFin === hora && mas === 0 ? null : horaFin,
       lugar: evento.lugar ?? '',
-      hecho: null,
-      tramo: null,
-      deCadaDia: false,
     },
     esUnaNoche(mas, hora, horaFin) ? 0 : mas,
     poner,

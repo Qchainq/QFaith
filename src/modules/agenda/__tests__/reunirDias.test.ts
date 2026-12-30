@@ -1,6 +1,7 @@
 import type { Habito } from '@modules/habitos/models/habito';
 import type { Evento } from '@modules/iglesia/models/iglesia';
 import type { Peticion } from '@modules/oracion/models/peticion';
+import type { Predicacion } from '@modules/predicaciones/models/predicacion';
 import type { AccionSermon } from '@modules/sermones/models/sermon';
 
 import type { Apunte } from '../models/apunte';
@@ -262,7 +263,90 @@ describe('los eventos de la iglesia', () => {
   });
 });
 
+describe('los cumpleaños', () => {
+  const rosa = { id: 'rosa', nombre: 'Rosa', cumple: '01-14' };
+  const cumples = (personas: LoQueHay['personas'], desde: string, hasta: string) =>
+    [...reunirDias({ apuntes: [], personas: personas ?? [] }, { desde, hasta, hoy: HOY })].map(
+      ([dia, renglones]) => [dia, ...renglones.map(({ titulo }) => titulo)],
+    );
+
+  it('están cada año en su día, sin hora ni nada que marcar', () => {
+    const dias = reunirDias(
+      { apuntes: [apunte({ fecha: '2027-01-14', hora: null })], personas: [rosa] },
+      { desde: '2027-01-14', hasta: '2027-01-14', hoy: HOY },
+    );
+    expect(dias.get('2027-01-14')?.find(({ de }) => de === 'cumple')).toMatchObject({
+      id: 'rosa',
+      titulo: 'Rosa',
+      hora: null,
+      hecho: null,
+    });
+    expect(cumples([rosa], '2030-01-01', '2030-01-31')).toEqual([['2030-01-14', 'Rosa']]);
+  });
+
+  it('el del 29 de febrero cae el 28 donde no lo hay', () => {
+    const ines = { ...rosa, cumple: '02-29' };
+    expect(cumples([ines], '2027-02-01', '2027-03-31')).toEqual([['2027-02-28', 'Rosa']]);
+    expect(cumples([ines], '2028-02-01', '2028-03-31')).toEqual([['2028-02-29', 'Rosa']]);
+  });
+
+  it('de quien no se sabe, no', () => {
+    expect(cumples([{ ...rosa, cumple: null }], '2027-01-01', '2027-12-31')).toEqual([]);
+  });
+});
+
+describe('lo que se va a predicar', () => {
+  const sembrador: Predicacion = {
+    id: 'sembrador',
+    titulo: 'El sembrador',
+    clase: 'predicacion',
+    fecha: '2027-01-10',
+    hora: '11:00',
+    lugar: 'Salón grande',
+    pasajes: [],
+    idea: '',
+    bosquejo: '',
+    pasos: [],
+    aviso: null,
+    creadoEn: '2026-12-01T00:00:00.000Z',
+    actualizadoEn: '2026-12-01T00:00:00.000Z',
+  };
+  const enEnero = (predicaciones: readonly Predicacion[]) =>
+    reunirDias(
+      { apuntes: [], predicaciones },
+      { desde: '2027-01-01', hasta: '2027-01-31', hoy: HOY },
+    );
+
+  it('está en su día, y dice si es una predicación o una enseñanza', () => {
+    expect(enEnero([sembrador]).get('2027-01-10')).toMatchObject([
+      { de: 'predicacion', titulo: 'El sembrador', hora: '11:00', lugar: 'Salón grande' },
+    ]);
+    expect(enEnero([{ ...sembrador, clase: 'ensenanza' }]).get('2027-01-10')?.[0]?.de).toBe(
+      'ensenanza',
+    );
+  });
+
+  it('sin día todavía, no sale', () => {
+    expect(enEnero([{ ...sembrador, fecha: null }]).size).toBe(0);
+  });
+});
+
 describe('las tareas', () => {
+  it('las que tiene otra persona van aparte, y no entre lo que hay que hacer', () => {
+    const { encargadas, ...suyas } = reunirTareas(
+      {
+        apuntes: [
+          tarea({ id: 'mia' }),
+          tarea({ id: 'de-marta', encargadaA: 'Marta' }),
+          tarea({ id: 'de-luis', encargadaA: 'Luis', fecha: '2026-12-01' }),
+        ],
+      },
+      HOY,
+    );
+    expect(Object.values(suyas).flatMap((unas) => unas.map(({ id }) => id))).toEqual(['mia']);
+    expect(encargadas.map(({ encargadaA }) => encargadaA).sort()).toEqual(['Luis', 'Marta']);
+  });
+
   it('por cuándo son, con las de sermón entre ellas', () => {
     const tareas = reunirTareas(
       {

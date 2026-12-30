@@ -176,6 +176,8 @@ export function PantallaIa({
       titulo={t('ia.titulo')}
       // Nunca deja de verse: no es una autoridad espiritual.
       descripcion={t('ia.descripcion')}
+      // De una conversación se vuelve a la lista. Mientras se espera no: es de esta.
+      {...(abierta && !pensando ? { alVolver: () => alAbrirConversacion(null) } : {})}
       sinPestanas={confirmandoBorrado}
       menu={[
         // Mientras se espera una respuesta no se cambia: es de esta conversación.

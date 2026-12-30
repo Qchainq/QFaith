@@ -58,6 +58,9 @@ export function prepararApunte(
     titulo,
     lugar,
     notas,
+    acuerdoDe: borrador.acuerdoDe,
+    // A una cita se va: no se encarga.
+    encargadaA: clase === 'tarea' ? borrador.encargadaA.trim() : '',
     personas: [
       ...new Set(borrador.personas.map((persona) => persona.trim()).filter((uno) => uno !== '')),
     ],

@@ -11,6 +11,8 @@ import type { Referencia } from '@shared/services/contenido/referencia';
 /** En este orden se enseñan. */
 export const GRUPOS = [
   'agenda',
+  'personas',
+  'predicaciones',
   'diario',
   'oracion',
   'memorial',
@@ -31,6 +33,9 @@ export type Filtro = Grupo | null;
  */
 export const GRUPO_POR_TIPO: Readonly<Record<TipoContenido, Grupo | null>> = {
   agenda_items: 'agenda',
+  encounters: 'agenda',
+  people: 'personas',
+  teachings: 'predicaciones',
   journal_entries: 'diario',
   prayers: 'oracion',
   prayer_updates: 'oracion',

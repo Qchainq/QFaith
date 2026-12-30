@@ -1,4 +1,4 @@
-// La navegación: cinco pestañas y, colgando de Inicio, todo lo demás.
+// La navegación: cuatro pestañas y, colgando de Inicio, todo lo demás.
 //
 // También es quien da a cada módulo su color. Las pantallas no lo saben: piden el
 // acento, y aquí se decide cuál es.
@@ -18,6 +18,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Renglon } from '@modules/agenda/models/renglon';
+import { CHARLA_NUEVA, claveDeEncuentro } from '@modules/agenda/models/clave';
 import { AgendaContenedor } from '@modules/agenda/screens/AgendaContenedor';
 import { CLAVE_NUEVO, type Pendiente } from '@modules/borradores/models/borrador';
 import { PantallaBiblia } from '@modules/biblia/screens/PantallaBiblia';
@@ -39,7 +40,9 @@ import {
   PerfilContenedor,
   type PropsPerfilContenedor,
 } from '@modules/perfil/screens/PerfilContenedor';
+import { PersonasContenedor } from '@modules/personas/screens/PersonasContenedor';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
+import { PredicacionesContenedor } from '@modules/predicaciones/screens/PredicacionesContenedor';
 import type { CosaHecha } from '@modules/progreso/models/progreso';
 import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
 import { claveDeAccion } from '@modules/sermones/models/sermon';
@@ -69,6 +72,8 @@ const PilaInicio = createNativeStackNavigator<InicioParamList>();
 
 /** Qué pantalla abre cada acceso de la portada. */
 const RUTAS = {
+  personas: 'Personas',
+  predicaciones: 'Predicaciones',
   diario: 'Diario',
   habitos: 'Habitos',
   memorial: 'Memorial',
@@ -76,6 +81,7 @@ const RUTAS = {
   planes: 'Planes',
   sermones: 'Sermones',
   iglesia: 'Iglesia',
+  ia: 'Acompanante',
 } as const satisfies Record<Acceso, keyof InicioParamList>;
 
 /** A dónde lleva cada cosa del progreso. La oración es una pestaña. */
@@ -94,6 +100,8 @@ const DONDE_SE_HACE = {
 const TONOS: Readonly<Record<keyof InicioParamList, NombreTono>> = {
   Portada: 'marino',
   Busqueda: 'marino',
+  Personas: 'arcilla',
+  Predicaciones: 'azul',
   Diario: 'azul',
   Habitos: 'oliva',
   Biblioteca: 'dorado',
@@ -102,6 +110,7 @@ const TONOS: Readonly<Record<keyof InicioParamList, NombreTono>> = {
   Sermones: 'azul',
   Pulso: 'marino',
   Planes: 'oliva',
+  Acompanante: 'marino',
   PorDecidir: 'marino',
   Perfil: 'marino',
 };
@@ -125,6 +134,15 @@ function abrirEnSuModulo(
   switch (tipo) {
     case 'agenda_items':
       pestanas?.navigate('Agenda', parametros);
+      return;
+    case 'encounters':
+      pestanas?.navigate('Agenda', { porSeguir: { clave: claveDeEncuentro(clave), ...como } });
+      return;
+    case 'people':
+      navegacion.navigate('Personas', parametros);
+      return;
+    case 'teachings':
+      navegacion.navigate('Predicaciones', parametros);
       return;
     case 'prayers':
       pestanas?.navigate('Oracion', parametros);
@@ -244,6 +262,13 @@ function abrirDelDia(
         params: { ...porSeguir(claveDeAccion(id)), ...volverA },
       });
       return;
+    case 'cumple':
+      navegar('Inicio', { screen: 'Personas', params: { ...porSeguir(id), ...volverA } });
+      return;
+    case 'predicacion':
+    case 'ensenanza':
+      navegar('Inicio', { screen: 'Predicaciones', params: { ...porSeguir(id), ...volverA } });
+      return;
     case 'iglesia':
       navegar('Inicio', { screen: 'Iglesia', params: volverA });
   }
@@ -270,6 +295,12 @@ function crear(
     case 'peticion':
       navegar('Oracion', parametros('Oracion'));
       return;
+    case 'persona':
+      navegar('Inicio', { screen: 'Personas', params: parametros('Personas') });
+      return;
+    case 'predicacion':
+      navegar('Inicio', { screen: 'Predicaciones', params: parametros('Predicaciones') });
+      return;
     case 'diario':
       navegar('Inicio', { screen: 'Diario', params: parametros('Diario') });
       return;
@@ -292,7 +323,7 @@ function crear(
  */
 function abrirAviso(
   navegar: NavigationProp<PestanasParamList>['navigate'],
-  { ruta, entidadId }: AvisoTocado,
+  { ruta, entidadId, dia }: AvisoTocado,
 ): void {
   switch (ruta) {
     case 'Inicio':
@@ -300,8 +331,16 @@ function abrirAviso(
       navegar(ruta);
       return;
     case 'Oracion':
-    case 'Agenda':
       navegar(ruta, { porSeguir: { clave: entidadId } });
+      return;
+    case 'Agenda':
+      navegar(ruta, {
+        porSeguir: { clave: entidadId, ...(dia === undefined ? {} : { dia }) },
+      });
+      return;
+    case 'Personas':
+    case 'Predicaciones':
+      navegar('Inicio', { screen: ruta, params: { porSeguir: { clave: entidadId } } });
       return;
     case 'Sermones':
       navegar('Inicio', {
@@ -372,6 +411,42 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
       >
         {({ navigation }) => (
           <BusquedaContenedor alAbrir={(destino) => abrirDesdeAqui(navigation, destino)} />
+        )}
+      </PilaInicio.Screen>
+      <PilaInicio.Screen
+        name="Personas"
+        options={{ title: t('personas.titulo'), headerShown: false }}
+      >
+        {({ route, navigation }) => {
+          const abrir = (pestana: 'Agenda' | 'Oracion', clave: string, con?: string) =>
+            pestanasDe(navigation)?.navigate(pestana, {
+              porSeguir: { clave, regresar: true, ...(con === undefined ? {} : { con }) },
+            });
+          return (
+            <PersonasContenedor
+              porSeguir={route.params?.porSeguir}
+              alRegresar={() => cerrar(navigation, route.params)}
+              alBuscar={() => navigation.navigate('Busqueda')}
+              alAbrirDeLaAgenda={(clave) => abrir('Agenda', clave)}
+              alAbrirOracion={(id) => abrir('Oracion', id)}
+              alProponerCita={(nombre) => abrir('Agenda', CLAVE_NUEVO, nombre)}
+              alAnotarCharla={(nombre) => abrir('Agenda', CHARLA_NUEVA, nombre)}
+              alPedirOracion={(nombre) => abrir('Oracion', CLAVE_NUEVO, nombre)}
+            />
+          );
+        }}
+      </PilaInicio.Screen>
+      <PilaInicio.Screen
+        name="Predicaciones"
+        options={{ title: t('predicaciones.titulo'), headerShown: false }}
+      >
+        {({ route, navigation }) => (
+          <PredicacionesContenedor
+            porSeguir={route.params?.porSeguir}
+            alRegresar={() => cerrar(navigation, route.params)}
+            alBuscar={() => navigation.navigate('Busqueda')}
+            alLeer={(pasaje) => leerPasaje(pestanasDe(navigation), pasaje)}
+          />
         )}
       </PilaInicio.Screen>
       <PilaInicio.Screen name="Diario" options={{ title: t('diario.titulo'), headerShown: false }}>
@@ -457,6 +532,11 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
             alRegresar={() => cerrar(navigation, route.params)}
             alLeer={(pasaje) => leerPasaje(pestanasDe(navigation), pasaje)}
           />
+        )}
+      </PilaInicio.Screen>
+      <PilaInicio.Screen name="Acompanante" options={{ title: t('ia.titulo'), headerShown: false }}>
+        {({ navigation }) => (
+          <IaContenedor alLeer={(pasaje) => leerPasaje(pestanasDe(navigation), pasaje)} />
         )}
       </PilaInicio.Screen>
       <PilaInicio.Screen
@@ -623,13 +703,6 @@ export function NavegacionRaiz({
                   })
                 }
               />
-            </ProveedorTono>
-          )}
-        </Pestanas.Screen>
-        <Pestanas.Screen name="IA" options={{ title: t('navegacion.ia') }}>
-          {({ navigation }) => (
-            <ProveedorTono tono="marino">
-              <IaContenedor alLeer={(pasaje) => leerPasaje(navigation, pasaje, 'IA')} />
             </ProveedorTono>
           )}
         </Pestanas.Screen>

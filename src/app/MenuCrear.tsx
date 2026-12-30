@@ -22,6 +22,8 @@ import { useMovimientoReducido } from '@shared/theme/useMovimientoReducido';
 /** La agenda, la primera: es lo que más se apunta, y lo que da nombre a la aplicación. */
 const QUE = [
   { que: 'agenda', icono: 'calendario', tono: 'marino' },
+  { que: 'persona', icono: 'persona', tono: 'arcilla' },
+  { que: 'predicacion', icono: 'predicacion', tono: 'azul' },
   { que: 'diario', icono: 'diario', tono: 'azul' },
   { que: 'peticion', icono: 'oracion', tono: 'arcilla' },
   { que: 'habito', icono: 'hecho', tono: 'oliva' },

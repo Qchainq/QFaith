@@ -18,6 +18,9 @@ export const TINTE_DE: Readonly<Record<Origen, NombreTinte>> = {
   // Es algo por hacer, venga de donde venga.
   sermon: 'dorado',
   iglesia: 'marino',
+  cumple: 'arcilla',
+  predicacion: 'azul',
+  ensenanza: 'azul',
 };
 
 type DeQueHora = Pick<Renglon, 'hora' | 'horaFin'>;

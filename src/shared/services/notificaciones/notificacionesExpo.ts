@@ -143,7 +143,12 @@ export function crearNotificacionesExpo(traducir: (clave: string) => string): Pu
           title: traducir(aviso.claveTitulo),
           body: traducir(aviso.claveCuerpo),
           // Solo lo necesario para abrir. Ver la cabecera.
-          data: { ruta: aviso.ruta, entidadId: aviso.entidadId, categoria: aviso.categoria },
+          data: {
+            ruta: aviso.ruta,
+            entidadId: aviso.entidadId,
+            categoria: aviso.categoria,
+            ...(aviso.dia === undefined ? {} : { dia: aviso.dia }),
+          },
         },
         trigger: disparadorDe(aviso),
       });

@@ -90,11 +90,12 @@ Cada módulo será independiente.
 
 ## Navegación
 
-Navegación inferior con cinco pestañas y, en medio, un botón «+» para crear:
+Navegación inferior con cuatro pestañas y, en medio, un botón «+» para crear:
 
-Inicio · Agenda · Biblia · **+** · Oración · Acompañante
+Inicio · Agenda · **+** · Biblia · Oración
 
-El Perfil se abre desde el retrato de Inicio.
+El Perfil se abre desde el retrato de Inicio, y el acompañante y los demás módulos,
+desde sus accesos. Con seis cosas en la barra, en un teléfono quedaban amontonadas.
 
 Las funciones secundarias se abrirán mediante navegación interna.
 

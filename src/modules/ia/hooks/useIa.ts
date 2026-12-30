@@ -14,6 +14,7 @@ import { crearServicioIa, type ServicioIa } from '@shared/services/ia/servicioIa
 import type { ProveedorIa } from '@shared/services/ia/tipos';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
+import type { Mensaje } from '../models/conversacion';
 import { crearRepositorioIa, type RepositorioIa } from '../repositories/repositorioIa';
 import {
   borrarMemoria,
@@ -106,6 +107,8 @@ export interface Envio {
   /** `null` para que se conteste a lo que ya se había preguntado. */
   readonly texto: string | null;
   readonly autorizado: boolean;
+  /** La pregunta ya está a salvo; todavía se espera la respuesta. */
+  readonly alGuardarla?: (pregunta: Mensaje) => void;
 }
 
 export function useEnviarMensaje(parametros: {
@@ -114,17 +117,33 @@ export function useEnviarMensaje(parametros: {
 }) {
   const repositorio = useRepositorioIa();
   const refrescar = useRefrescoDeIa();
+  const cliente = useQueryClient();
+  const { usuarioId } = useSincronizacion();
   const { t } = useTranslation();
   const { servicioCon, conversacionId } = parametros;
 
   return useMutation({
-    mutationFn: async ({ texto, autorizado }: Envio): Promise<ResultadoEnvio> => {
+    mutationFn: async ({ texto, autorizado, alGuardarla }: Envio): Promise<ResultadoEnvio> => {
       const comun = {
         repositorio,
         servicio: servicioCon(autorizado),
         textoRespaldo: t('ia.sinServicio'),
       };
-      if (texto !== null) return enviarMensaje({ ...comun, conversacionId, texto });
+      if (texto !== null) {
+        return enviarMensaje({
+          ...comun,
+          conversacionId,
+          texto,
+          alGuardarla: (pregunta) => {
+            // Puesta aquí y no releída: abrir la conversación nueva no pasa por «cargando».
+            cliente.setQueryData<readonly Mensaje[]>(
+              clavesConsulta.mensajes(usuarioId, pregunta.conversacionId),
+              (antes = []) => [...antes, pregunta],
+            );
+            alGuardarla?.(pregunta);
+          },
+        });
+      }
       const contestado =
         conversacionId === null
           ? { respuesta: null, sinGuardar: null }

@@ -14,6 +14,7 @@ import {
   type Mes,
 } from '@shared/i18n/calendario';
 import { EL_ULTIMO, type Repeticion } from '@shared/services/contenido/agenda';
+import { diaDelCumple } from '@shared/services/contenido/lider';
 
 /** Lo que hace falta de algo para saber qué días cae. */
 export interface Serie {
@@ -23,6 +24,13 @@ export interface Serie {
   /** Los días que tocaba y no hubo, o que se cambiaron. */
   readonly saltadas: readonly string[];
 }
+
+/** Un cumpleaños cae cada año. El 29 de febrero, donde no lo hay, el 28. */
+export const serieDelCumple = (cumple: string): Serie => ({
+  fecha: diaDelCumple(cumple),
+  repeticion: { cada: 'ano', intervalo: 1, dias: [], orden: null, hasta: null },
+  saltadas: [],
+});
 
 const MS_POR_DIA = 86_400_000;
 const enDias = (dia: string): number => new Date(`${dia}T00:00:00.000Z`).getTime() / MS_POR_DIA;

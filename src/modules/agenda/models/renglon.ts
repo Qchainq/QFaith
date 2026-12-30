@@ -1,7 +1,17 @@
 // Lo que se lee de una cosa en un día de la agenda, venga de donde venga.
 
 /** De dónde sale. Cada uno tiene su color y su nombre: el color solo no lo diría. */
-export const ORIGENES = ['cita', 'tarea', 'habito', 'oracion', 'sermon', 'iglesia'] as const;
+export const ORIGENES = [
+  'cita',
+  'tarea',
+  'habito',
+  'oracion',
+  'sermon',
+  'iglesia',
+  'cumple',
+  'predicacion',
+  'ensenanza',
+] as const;
 export type Origen = (typeof ORIGENES)[number];
 
 export interface Renglon {
@@ -14,6 +24,8 @@ export interface Renglon {
   readonly hora: string | null;
   readonly horaFin: string | null;
   readonly lugar: string;
+  /** De una tarea que se le encargó a otra persona, a quién. Vacío si no. */
+  readonly encargadaA: string;
   /** `null` en lo que no se marca: a una cita se va, y de una oración no se lleva cuenta. */
   readonly hecho: boolean | null;
   /** Lo que dura varios días lleva cuál es y de cuántos. */

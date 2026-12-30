@@ -22,6 +22,8 @@ const DIBUJOS = {
   servicio: 'gift',
   planes: 'map',
   pulso: 'sun',
+  persona: 'user',
+  reunion: 'message-square',
   // La cuenta.
   configuracion: 'settings',
   dispositivos: 'smartphone',
@@ -108,6 +110,13 @@ const PROPIOS = {
     { d: 'M7.6 9.8h8.6a2.3 2.3 0 0 1 0 4.6H7.8a2.3 2.3 0 0 1-.2-4.6z' },
     { d: 'M5.6 15.8h12.8a2.5 2.5 0 0 1 0 5H5.6a2.5 2.5 0 0 1 0-5z' },
   ],
+  // Un atril con la hoja encima: desde donde se habla.
+  predicacion: [
+    { d: 'M4.6 4.2h14.8l-1.9 7.6H6.5z' },
+    { d: 'M9.4 8h5.2' },
+    { d: 'M12 11.8v8.4' },
+    { d: 'M7.6 20.4h8.8' },
+  ],
   biblioteca: [
     { d: 'M4 4h3.4v16H4z' },
     { d: 'M7.4 4h3.8v16H7.4z' },
@@ -162,12 +171,6 @@ const PROPIOS = {
   oracionLleno: [
     {
       d: 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z',
-      lleno: true,
-    },
-  ],
-  iaLleno: [
-    {
-      d: 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z',
       lleno: true,
     },
   ],

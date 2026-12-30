@@ -56,6 +56,56 @@ describe('la tabla cubre todo lo que se sincroniza', () => {
   });
 });
 
+describe('lo de un líder, que va entero dentro', () => {
+  const valores = (tipo: TipoContenido, contenido: unknown) =>
+    Object.fromEntries(describir(tipo, contenido).datos.map(({ campo, valor }) => [campo, valor]));
+  const PASOS = [
+    { id: 'a', texto: 'Presupuesto', hecho: true },
+    { id: 'b', texto: 'Retiro', hecho: false },
+  ];
+
+  it('de una reunión, su día y sus puntos', () => {
+    const contenido = { dia: '2027-01-05', titulo: 'Líderes', puntos: PASOS, notas: 'Bien' };
+    expect(describir('encounters', contenido)).toMatchObject({ titulo: 'Líderes', texto: 'Bien' });
+    expect(valores('encounters', contenido)).toMatchObject({
+      dia: { clase: 'fecha', dia: '2027-01-05' },
+      puntos: {
+        clase: 'pasos',
+        pasos: [
+          { texto: 'Presupuesto', hecho: true },
+          { texto: 'Retiro', hecho: false },
+        ],
+      },
+    });
+  });
+
+  it('de una persona, su cumpleaños; y de un aviso solo se habla si lo hay', () => {
+    expect(valores('people', { nombre: 'Rosa', cumple: '01-14', avisoDeCumple: true })).toEqual({
+      cumple: { clase: 'cumple', cumple: '01-14' },
+      avisoDeCumple: expect.objectContaining({ clase: 'clave' }),
+    });
+    expect(valores('people', { nombre: 'Rosa', cumple: null })).toEqual({
+      cumple: { clase: 'vacio' },
+    });
+  });
+
+  it('de una predicación, todo lo que se elige', () => {
+    expect(
+      Object.keys(valores('teachings', { titulo: 'El sembrador', clase: 'predicacion' })).sort(),
+    ).toEqual(['aviso', 'clase', 'fecha', 'hora', 'idea', 'lugar', 'pasos']);
+  });
+
+  it.each(['encounters', 'people', 'teachings', 'agenda_items'] as const)(
+    '%s: todo lo de dentro tiene su texto',
+    (tipo) => {
+      const lleno = { cumple: '01-14', nombresDeAntes: ['Ro'], encargadaA: 'Marta' };
+      for (const { campo } of describir(tipo, lleno).datos) {
+        expect(es.contenido.campos).toHaveProperty(campo);
+      }
+    },
+  );
+});
+
 describe('cuándo suena el recordatorio', () => {
   const datosDe = (aviso: unknown, reminder_enabled = true) =>
     describir('prayers', { titulo: 'Por el viaje', aviso }, { reminder_enabled })

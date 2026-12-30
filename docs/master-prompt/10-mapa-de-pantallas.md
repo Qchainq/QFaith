@@ -27,23 +27,29 @@ ya tenías». Con el bloqueo puesto, cada vez que se abre hay que identificarse.
 
 ## Navegación principal
 
-Una barra flotante: **Inicio · Agenda · Biblia · (+) · Oración · Acompañante**
+Una barra flotante: **Inicio · Agenda · (+) · Biblia · Oración**
 
-- El **«+»** crea algo desde cualquier sitio: apuntar en la agenda, escribir en el
-  diario, añadir una petición, empezar un hábito, guardar un recuerdo o anotar un
-  sermón. Ninguna cabecera lleva otro «+»; las listas vacías, un botón para empezar.
+- El **«+»** crea algo desde cualquier sitio: apuntar en la agenda, preparar una
+  predicación, añadir una persona, escribir en el diario, añadir una petición, empezar un
+  hábito, guardar un recuerdo o anotar un sermón. Ninguna cabecera lleva otro «+»; las listas vacías, un botón para empezar.
 - El **Perfil** se abre desde el retrato de Inicio, arriba a la derecha.
 - La barra se quita al escribir, al leer un capítulo y en el momento de orar.
 
 ### 1. Inicio
 
 Saludo, buscar y retrato · versículo del día · la agenda de hoy · cómo está tu corazón
-· hábitos de hoy · accesos a Diario, Memorial, Planes, Iglesia, Sermones y Biblioteca de
-Vida. También lo que está a medias: algo sin terminar de escribir, cambios por decidir.
+· hábitos de hoy · accesos a Personas, Predicaciones, Acompañante, Diario, Planes,
+Memorial, Sermones, Iglesia y Biblioteca de Vida. También lo que está a medias: algo sin terminar de escribir, cambios por decidir.
 
 ### 2. Agenda
 
-Día · Semana · Mes · Tareas («Para hoy» y «Más adelante») · Apuntar · Detalle · Cambiar
+Día · Semana · Mes · Tareas («Para hoy», «Más adelante» y «Encargadas a otros») ·
+Apuntar · Detalle · Cambiar · Reunión (puntos por tratar, lo hablado y acuerdos)
+
+**Personas** — A quién acompañas · Ficha (citas, tareas, oraciones, notas de sus charlas
+y cumpleaños) · Añadir y editar. **Predicaciones y enseñanzas** — Lo que viene y lo que
+ya se dio · Preparar (pasaje, idea central, bosquejo y pasos) · Editar. Se abren desde la
+Agenda, desde Inicio y desde el «+».
 
 ### 3. Biblia
 
@@ -56,7 +62,7 @@ compartir, comparar) · Nota · Letra y traducción · Traducciones · Lo que gu
 Peticiones (activas, respondidas, archivadas) · Momento de orar · Petición · Nueva y
 editar · Anotar un avance · Compartir con mi iglesia
 
-### 5. Acompañante
+### 5. Acompañante, desde Inicio
 
 Presentación y permiso, la primera vez · Conversación · Conversaciones anteriores
 

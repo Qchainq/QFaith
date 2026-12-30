@@ -25,6 +25,8 @@
 // ella.
 import { z } from 'zod';
 
+import { esquemaDia } from '@shared/services/contenido/agenda';
+
 import { FORMA_ENTIDAD_ID, RUTAS } from './cargaRemota';
 import { CATEGORIAS, type Categoria } from './politica';
 
@@ -33,6 +35,8 @@ const esquemaAvisoTocado = z.object({
   /** Opaco. Lo que haya detrás se busca en el teléfono, ya desbloqueado. */
   entidadId: z.string().regex(FORMA_ENTIDAD_ID),
   categoria: z.enum(CATEGORIAS),
+  /** De qué vez avisaba. Sin él, o si no se entiende, se abre en la próxima. */
+  dia: esquemaDia.optional().catch(undefined),
 });
 
 /** Un aviso que alguien ha tocado: a dónde lleva y de qué habla. */

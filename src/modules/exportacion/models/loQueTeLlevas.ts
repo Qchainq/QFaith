@@ -4,6 +4,9 @@ import type { TipoContenido } from '@shared/services/contenido/catalogo';
 /** En el orden en que se enseñan. */
 export const GRUPOS = [
   'agenda',
+  'reuniones',
+  'personas',
+  'predicaciones',
   'diario',
   'oracion',
   'habitos',
@@ -26,6 +29,9 @@ export type Grupo = (typeof GRUPOS)[number];
  */
 const GRUPO_DE: Readonly<Record<TipoContenido, Grupo | null>> = {
   agenda_items: 'agenda',
+  encounters: 'reuniones',
+  people: 'personas',
+  teachings: 'predicaciones',
   journal_entries: 'diario',
   prayers: 'oracion',
   prayer_updates: null,

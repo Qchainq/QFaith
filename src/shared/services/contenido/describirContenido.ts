@@ -7,16 +7,27 @@
 // nueva no se queda sin decidir, porque la prueba falla.
 //
 // No traduce: devuelve claves y valores, y quien pinta pone el idioma.
+import { z } from 'zod';
+
 import type { AlmacenLocal, Metadatos, RegistroLocal, ValorMetadato } from '@shared/database/tipos';
 import { diaDe } from '@shared/i18n/fechas';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
 import { avisoGuardado } from '@shared/services/notificaciones/aviso';
 
 import { abrirContenido, type LlaveDeContenido } from './abrirContenido';
-import { esquemaDatosDeAgenda, type Repeticion } from './agenda';
+import {
+  esquemaAntelacion,
+  esquemaDatosDeAgenda,
+  esquemaDia,
+  esquemaHora,
+  type Repeticion,
+} from './agenda';
 import { esTipoDeContenido, type TipoContenido } from './catalogo';
+import { esquemaCumple, esquemaPasos, type Paso } from './lider';
 import { pasajesGuardados, type Referencia } from './referencia';
 import { sermonGuardado } from './sermonEnlazado';
+
+type Contenido = Readonly<Record<string, unknown>>;
 
 /** Cómo se enseña un dato. Con `opciones`, la clave donde están traducidas. */
 type Formato = 'fecha' | 'hora' | 'siNo' | 'numero' | { readonly opciones: string };
@@ -35,8 +46,8 @@ export interface Ficha {
   readonly conEnlace?: Enlace;
   /** Lo que se escribió lleva dentro cuándo se quiere un recordatorio. */
   readonly conAviso?: true;
-  /** El día, la hora y lo demás van dentro de lo cifrado: es de la agenda. */
-  readonly conAgenda?: true;
+  /** Lo que no va fuera de lo cifrado: el día y la hora de una cita, un cumpleaños. */
+  readonly dentro?: (contenido: Contenido) => readonly Dato[];
   readonly internos: readonly string[];
 }
 
@@ -188,8 +199,31 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
     titulo: 'titulo',
     texto: 'notas',
     lista: 'personas',
-    conAgenda: true,
+    dentro: datosDeLaAgenda,
     datos: { completed_at: 'fecha' },
+    internos: [],
+  },
+  encounters: {
+    titulo: 'titulo',
+    texto: 'notas',
+    lista: 'personas',
+    dentro: datosDeUnEncuentro,
+    datos: {},
+    internos: [],
+  },
+  people: {
+    titulo: 'nombre',
+    texto: 'notas',
+    dentro: datosDeUnaPersona,
+    datos: {},
+    internos: [],
+  },
+  teachings: {
+    titulo: 'titulo',
+    texto: 'bosquejo',
+    conEnlace: 'pasajes',
+    dentro: datosDeUnaPredicacion,
+    datos: {},
     internos: [],
   },
   private_media: {
@@ -227,6 +261,10 @@ export type ValorVisible =
     }
   /** Cuántos minutos antes. */
   | { readonly clase: 'antelacion'; readonly minutos: number }
+  /** Líneas que se marcan, con las que ya lo están. */
+  | { readonly clase: 'pasos'; readonly pasos: readonly Pick<Paso, 'texto' | 'hecho'>[] }
+  /** `MM-DD`. */
+  | { readonly clase: 'cumple'; readonly cumple: string }
   | { readonly clase: 'vacio' };
 
 export interface Dato {
@@ -288,7 +326,7 @@ function referenciaDe(ficha: Ficha, metadatos: Metadatos): Referencia | null {
 }
 
 /** Cuándo suena. Sin esto, dos versiones que solo cambian en eso parecerían iguales. */
-function datosDelAviso(contenido: Readonly<Record<string, unknown>>): readonly Dato[] {
+function datosDelAviso(contenido: Contenido): readonly Dato[] {
   const aviso = avisoGuardado.parse(contenido.aviso);
   if (aviso === null) return [];
   return [
@@ -303,18 +341,40 @@ function datosDelAviso(contenido: Readonly<Record<string, unknown>>): readonly D
   ];
 }
 
+const dia = (cual: string | null): ValorVisible =>
+  cual === null ? VACIO : { clase: 'fecha', dia: cual };
+const literal = (escrito: string | null): ValorVisible =>
+  escrito === null || escrito === '' ? VACIO : { clase: 'literal', texto: escrito };
+const antelacion = (minutos: number | null): ValorVisible =>
+  minutos === null ? VACIO : { clase: 'antelacion', minutos };
+const losPasos = esquemaPasos.catch([]);
+const porMarcar = (pasos: readonly Paso[]): ValorVisible =>
+  pasos.length === 0
+    ? VACIO
+    : { clase: 'pasos', pasos: pasos.map(({ texto, hecho }) => ({ texto, hecho })) };
+
+const enumerar = (valores: Readonly<Record<string, ValorVisible>>): readonly Dato[] =>
+  Object.entries(valores).map(([campo, valor]) => ({ campo, valor }));
+
 /** Todo, también lo que está vacío: que una de las dos no tenga hora es una diferencia. */
-function datosDeLaAgenda(contenido: Readonly<Record<string, unknown>>): readonly Dato[] {
-  const { clase, fecha, hora, fechaFin, horaFin, lugar, aviso, repeticion, saltadas, hechas } =
-    esquemaDatosDeAgenda.parse(contenido);
-  const dia = (cual: string | null): ValorVisible =>
-    cual === null ? VACIO : { clase: 'fecha', dia: cual };
-  const literal = (escrito: string | null): ValorVisible =>
-    escrito === null || escrito === '' ? VACIO : { clase: 'literal', texto: escrito };
+function datosDeLaAgenda(contenido: Contenido): readonly Dato[] {
+  const {
+    clase,
+    fecha,
+    hora,
+    fechaFin,
+    horaFin,
+    lugar,
+    aviso,
+    repeticion,
+    saltadas,
+    hechas,
+    encargadaA,
+  } = esquemaDatosDeAgenda.parse(contenido);
   const fechas = (dias: readonly string[]): ValorVisible =>
     dias.length === 0 ? VACIO : { clase: 'fechas', dias };
 
-  const valores: Readonly<Record<string, ValorVisible>> = {
+  return enumerar({
     clase: { clase: 'clave', clave: `agenda.clases.${clase}`, siFalta: clase },
     fecha: dia(fecha),
     hora: literal(hora),
@@ -322,17 +382,61 @@ function datosDeLaAgenda(contenido: Readonly<Record<string, unknown>>): readonly
     horaFin: literal(horaFin),
     lugar: literal(lugar),
     repeticion: repeticion === null ? VACIO : { clase: 'repeticion', repeticion, fecha },
-    aviso: aviso === null ? VACIO : { clase: 'antelacion', minutos: aviso },
+    aviso: antelacion(aviso),
     saltadas: fechas(saltadas),
     hechas: fechas(hechas),
-  };
-  return Object.entries(valores).map(([campo, valor]) => ({ campo, valor }));
+    // Casi todo es de quien lo apunta: solo se dice si no.
+    ...(encargadaA === '' ? {} : { encargadaA: literal(encargadaA) }),
+  });
 }
 
-function loEnlazado(
-  enlace: Enlace | undefined,
-  contenido: Readonly<Record<string, unknown>>,
-): Dato | null {
+function datosDeUnEncuentro(contenido: Contenido): readonly Dato[] {
+  const { dia: cual, puntos } = z
+    .object({ dia: esquemaDia.nullable().catch(null), puntos: losPasos })
+    .parse(contenido);
+  return enumerar({ dia: dia(cual), puntos: porMarcar(puntos) });
+}
+
+function datosDeUnaPersona(contenido: Contenido): readonly Dato[] {
+  const { cumple, avisoDeCumple, nombresDeAntes } = z
+    .object({
+      cumple: esquemaCumple.nullable().catch(null),
+      avisoDeCumple: z.boolean().catch(false),
+      nombresDeAntes: z.array(z.string()).catch([]),
+    })
+    .parse(contenido);
+  return enumerar({
+    cumple: cumple === null ? VACIO : { clase: 'cumple', cumple },
+    // Sin cumpleaños no hay de qué avisar.
+    ...(cumple === null ? {} : { avisoDeCumple: valorVisible(avisoDeCumple, 'siNo') }),
+    ...(nombresDeAntes.length === 0 ? {} : { nombresDeAntes: literal(nombresDeAntes.join(', ')) }),
+  });
+}
+
+function datosDeUnaPredicacion(contenido: Contenido): readonly Dato[] {
+  const { clase, fecha, hora, lugar, idea, pasos, aviso } = z
+    .object({
+      clase: z.string().catch(''),
+      fecha: esquemaDia.nullable().catch(null),
+      hora: esquemaHora.nullable().catch(null),
+      lugar: z.string().catch(''),
+      idea: z.string().catch(''),
+      pasos: losPasos,
+      aviso: esquemaAntelacion.nullable().catch(null),
+    })
+    .parse(contenido);
+  return enumerar({
+    clase: { clase: 'clave', clave: `predicaciones.clases.${clase}`, siFalta: clase },
+    fecha: dia(fecha),
+    hora: literal(hora),
+    lugar: literal(lugar),
+    idea: literal(idea),
+    pasos: porMarcar(pasos),
+    aviso: antelacion(aviso),
+  });
+}
+
+function loEnlazado(enlace: Enlace | undefined, contenido: Contenido): Dato | null {
   if (enlace === 'pasajes') {
     const pasajes = pasajesGuardados.parse(contenido.pasajes);
     return pasajes.length === 0 ? null : { campo: enlace, valor: { clase: 'pasajes', pasajes } };
@@ -366,7 +470,7 @@ export function describirContenido(
   const abierto = abrirContenido(llave, registro);
   const contenido =
     abierto.legible && typeof abierto.contenido === 'object' && abierto.contenido !== null
-      ? (abierto.contenido as Readonly<Record<string, unknown>>)
+      ? (abierto.contenido as Contenido)
       : {};
 
   const textoDe = (campo: string | undefined): string => {
@@ -376,7 +480,7 @@ export function describirContenido(
   const lista = ficha.lista === undefined ? undefined : contenido[ficha.lista];
 
   const enlazado = loEnlazado(ficha.conEnlace, contenido);
-  const escritos = ficha.conAgenda === true && abierto.legible ? datosDeLaAgenda(contenido) : [];
+  const escritos = abierto.legible ? (ficha.dentro?.(contenido) ?? []) : [];
   const datos: readonly Dato[] = [
     ...(enlazado === null ? [] : [enlazado]),
     ...escritos,

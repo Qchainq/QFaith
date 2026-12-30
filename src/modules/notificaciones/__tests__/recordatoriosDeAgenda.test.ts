@@ -44,7 +44,7 @@ const cada = (cambio: Partial<Repeticion>): Repeticion => ({
 const cuando = ({ recordatorio: { repeticion, minutoDelDia } }: RecordatorioPedido): string =>
   `${repeticion.tipo === 'unica' ? repeticion.fecha : repeticion.tipo} ${aHora(minutoDelDia)}`;
 const suenan = (...apuntes: readonly ApunteConAviso[]): readonly string[] =>
-  recordatoriosDeAgenda(apuntes, AHORA).map(cuando);
+  recordatoriosDeAgenda({ apuntes }, AHORA).map(cuando);
 
 describe('cuándo suena', () => {
   it.each<[string, Partial<ApunteConAviso>, string]>([
@@ -102,7 +102,7 @@ describe('lo que se repite', () => {
     const diaria = cita({ id: 'diaria', repeticion: cada({ cada: 'dia' }) });
     const otra = cita({ id: 'otra', hora: '12:00', repeticion: cada({ cada: 'dia' }) });
 
-    const pedidos = recordatoriosDeAgenda([diaria, otra], AHORA);
+    const pedidos = recordatoriosDeAgenda({ apuntes: [diaria, otra] }, AHORA);
 
     expect(pedidos).toHaveLength(MAXIMO_PROGRAMADOS);
     expect(pedidos.slice(0, 3).map(({ entidadId }) => entidadId)).toEqual([
@@ -119,7 +119,7 @@ describe('lo que se repite', () => {
   });
 
   it('cada vez es un aviso distinto para el teléfono', () => {
-    const pedidos = recordatoriosDeAgenda([cita({ repeticion: cada({}) })], AHORA);
+    const pedidos = recordatoriosDeAgenda({ apuntes: [cita({ repeticion: cada({}) })] }, AHORA);
     const avisos = decidirAvisos(pedidos, { ...PREFERENCIAS_POR_DEFECTO, activas: true }, AHORA);
     const ids = avisos.flatMap((decision) => decision.avisos.map(({ id }) => id));
 
@@ -127,10 +127,59 @@ describe('lo que se repite', () => {
   });
 });
 
+describe('lo que no son apuntes', () => {
+  const persona = { id: 'rosa', cumple: '01-14', avisoDeCumple: true } as const;
+  const predicacion = { id: 'sembrador', fecha: '2027-01-10', hora: '11:00', aviso: 1440 } as const;
+
+  it('de un cumpleaños se avisa el día antes, a las nueve, y se abre en Personas', () => {
+    const pedidos = recordatoriosDeAgenda({ apuntes: [], personas: [persona] }, AHORA);
+    expect(pedidos.map(cuando)).toEqual(['2027-01-13 09:00']);
+    expect(pedidos[0]).toMatchObject({ entidadId: 'rosa', ruta: 'Personas', dia: '2027-01-14' });
+  });
+
+  it('sin haberlo pedido, o sin saber cuándo es, no', () => {
+    expect(
+      recordatoriosDeAgenda(
+        {
+          apuntes: [],
+          personas: [
+            { ...persona, avisoDeCumple: false },
+            { ...persona, cumple: null },
+          ],
+        },
+        AHORA,
+      ),
+    ).toEqual([]);
+  });
+
+  it('el del 29 de febrero, donde no lo hay, es el 28', () => {
+    const enFebrero = new Date('2027-02-01T15:00:00.000Z');
+    const personas = [{ ...persona, cumple: '02-29' }];
+    expect(recordatoriosDeAgenda({ apuntes: [], personas }, enFebrero).map(cuando)).toEqual([
+      '2027-02-27 09:00',
+    ]);
+  });
+
+  it('una predicación avisa cuando se ha pedido, y se abre en Predicaciones', () => {
+    const pedidos = recordatoriosDeAgenda({ apuntes: [], predicaciones: [predicacion] }, AHORA);
+    expect(pedidos.map(cuando)).toEqual(['2027-01-09 11:00']);
+    expect(pedidos[0]?.ruta).toBe('Predicaciones');
+    const sinDia = { ...predicacion, fecha: null };
+    expect(recordatoriosDeAgenda({ apuntes: [], predicaciones: [sinDia] }, AHORA)).toEqual([]);
+  });
+
+  it('caben entre todos en un iPhone, y van los más próximos', () => {
+    const diaria = cita({ repeticion: cada({ cada: 'dia' }) });
+    const pedidos = recordatoriosDeAgenda({ apuntes: [diaria], personas: [persona] }, AHORA);
+    expect(pedidos).toHaveLength(MAXIMO_PROGRAMADOS);
+    expect(pedidos.some(({ entidadId }) => entidadId === 'rosa')).toBe(true);
+  });
+});
+
 describe('la política', () => {
   const con = (cambio: Partial<ApunteConAviso>, detalle: 'generico' | 'area' = 'area') =>
     decidirAvisos(
-      recordatoriosDeAgenda([cita(cambio)], AHORA),
+      recordatoriosDeAgenda({ apuntes: [cita(cambio)] }, AHORA),
       { ...PREFERENCIAS_POR_DEFECTO, activas: true, detalle },
       AHORA,
     );
@@ -140,7 +189,7 @@ describe('la política', () => {
       cita({ id: `cita-${id}`, hora }),
     );
     const decisiones = decidirAvisos(
-      recordatoriosDeAgenda(citas, AHORA),
+      recordatoriosDeAgenda({ apuntes: citas }, AHORA),
       { ...PREFERENCIAS_POR_DEFECTO, activas: true },
       AHORA,
     );
@@ -160,6 +209,7 @@ describe('la política', () => {
       'categoria',
       'claveCuerpo',
       'claveTitulo',
+      'dia',
       'entidadId',
       'id',
       'minutoDelDia',

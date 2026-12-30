@@ -11,6 +11,9 @@
 //      pensando que es «solo mi diario»; si llevara la clave dentro estaría
 //      entregando también todo lo que suba en el futuro.
 import { TIPO_AGENDA } from '@modules/agenda/repositories/repositorioAgenda';
+import { TIPO_ENCUENTRO } from '@modules/agenda/repositories/repositorioEncuentros';
+import { TIPO_PERSONA } from '@modules/personas/repositories/repositorioPersonas';
+import { TIPO_PREDICACION } from '@modules/predicaciones/repositories/repositorioPredicaciones';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import { DOMINIO_POR_TIPO, TIPOS_DE_CONTENIDO } from '@shared/services/contenido/catalogo';
 import {
@@ -140,6 +143,9 @@ describe('cobertura de módulos', () => {
       TIPO_PROGRESO,
       TIPO_ARCHIVO,
       TIPO_AGENDA,
+      TIPO_ENCUENTRO,
+      TIPO_PERSONA,
+      TIPO_PREDICACION,
     ];
     const exportables = new Set<string>(TIPOS_DE_CONTENIDO);
 
@@ -177,6 +183,9 @@ describe('cobertura de módulos', () => {
       TIPO_PROGRESO,
       TIPO_ARCHIVO,
       TIPO_AGENDA,
+      TIPO_ENCUENTRO,
+      TIPO_PERSONA,
+      TIPO_PREDICACION,
     ]);
 
     const sobrantes = TIPOS_DE_CONTENIDO.filter((tipo) => !tiposReales.has(tipo));

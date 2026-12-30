@@ -25,6 +25,7 @@ export type Clase = (typeof CLASES)[number];
 export const LARGO_DEL_TITULO = 200;
 export const LARGO_DEL_LUGAR = 200;
 export const LARGO_DE_LAS_NOTAS = 10_000;
+export const LARGO_DE_UN_NOMBRE = 120;
 
 /**
  * Lo que viaja cifrado.
@@ -43,7 +44,7 @@ export const esquemaContenidoApunte = z.object({
   fechaFin: esquemaDia.nullable().catch(null),
   horaFin: esquemaHora.nullable().catch(null),
   lugar: z.string().max(LARGO_DEL_LUGAR).catch(''),
-  personas: z.array(z.string().max(120)).max(50).catch([]),
+  personas: z.array(z.string().max(LARGO_DE_UN_NOMBRE)).max(50).catch([]),
   notas: z.string().max(LARGO_DE_LAS_NOTAS).catch(''),
   /** Cuántos minutos antes se avisa, o `null` si no. */
   aviso: esquemaAntelacion.nullable().catch(null),
@@ -51,6 +52,10 @@ export const esquemaContenidoApunte = z.object({
   saltadas: z.array(esquemaDia).catch([]),
   /** De una tarea que se repite, los días que se ha hecho. */
   hechas: z.array(esquemaDia).catch([]),
+  /** De qué encuentro salió, si es un acuerdo. Vacío si no salió de ninguno. */
+  acuerdoDe: z.string().max(64).catch(''),
+  /** De una tarea, a quién se le encargó. Vacío si es de quien la apunta. */
+  encargadaA: z.string().max(LARGO_DE_UN_NOMBRE).catch(''),
 });
 export type ContenidoApunte = z.infer<typeof esquemaContenidoApunte>;
 
@@ -89,7 +94,9 @@ export const estaHecha = ({
   apunte,
   dia,
 }: {
-  readonly apunte: Pick<Apunte, 'clase' | 'repeticion' | 'hechas' | 'completadaEn'>;
+  readonly apunte: Pick<Apunte, 'clase' | 'repeticion' | 'completadaEn'> & {
+    readonly hechas: readonly string[];
+  };
   readonly dia: string;
 }): boolean =>
   apunte.clase === 'tarea' &&
@@ -99,7 +106,7 @@ export const serieDe = ({
   fecha,
   repeticion,
   saltadas,
-}: Pick<Apunte, 'fecha' | 'repeticion' | 'saltadas'>): Serie => ({
+}: Pick<Apunte, 'fecha' | 'repeticion'> & Pick<Serie, 'saltadas'>): Serie => ({
   fecha,
   repeticion,
   saltadas,

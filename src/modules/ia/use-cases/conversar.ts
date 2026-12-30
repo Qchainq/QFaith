@@ -140,6 +140,11 @@ export interface ParametrosEnvio extends ParametrosRespuesta {
   /** `null` abre una conversación nueva con el título deducido del mensaje. */
   readonly conversacionId: string | null;
   readonly texto: string;
+  /**
+   * En cuanto la pregunta está guardada, sin esperar a la respuesta. Quien se marcha
+   * mientras se contesta no puede encontrársela otra vez en el campo, como sin enviar.
+   */
+  readonly alGuardarla?: (pregunta: Mensaje) => void;
 }
 
 /**
@@ -171,6 +176,7 @@ export async function enviarMensaje(parametros: ParametrosEnvio): Promise<Result
 
     // Primero el mensaje del usuario, siempre.
     pregunta = await repositorio.anotarMensaje({ conversacionId, rol: 'usuario', texto: limpio });
+    parametros.alGuardarla?.(pregunta);
   } catch (causa) {
     // Lo que no se ha podido guardar tampoco se envía a nadie.
     if (!urgente) throw causa;

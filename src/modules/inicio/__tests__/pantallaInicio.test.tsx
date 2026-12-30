@@ -55,6 +55,7 @@ const renglon = (cambio: Partial<Renglon>): Renglon => ({
   hora: null,
   horaFin: null,
   lugar: '',
+  encargadaA: '',
   hecho: null,
   tramo: null,
   deCadaDia: false,
