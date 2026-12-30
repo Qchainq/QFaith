@@ -18,7 +18,11 @@ import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidor
 import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar } from '@shared/testing/renderizar';
 
-import { FormularioAbierto } from '../components/FormularioAbierto';
+import {
+  FormularioAbierto,
+  type Abierto,
+  type PropsFormularioAbierto,
+} from '../components/FormularioAbierto';
 
 const USUARIO = 'usuario-1';
 const esquema = z.object({ texto: z.string() });
@@ -96,4 +100,74 @@ it('al pasar a otro sin cerrar, nada del primero llega al segundo', async () => 
 
   expect(await screen.findByText('guardado b, sin copia')).toBeTruthy();
   expect(new Set(pintados)).toEqual(new Set(['guardado b, sin copia']));
+});
+
+describe('la marca de lo que se abrió', () => {
+  const guardar = (texto: string, id = 'a') =>
+    sincronizacion.motor.registrarCambioLocal({
+      id,
+      tipoEntidad: 'journal_entries',
+      sobre: {
+        encryptedPayload: texto,
+        encryptionVersion: 1,
+        keyId: 'k1',
+        nonce: 'nonce',
+        contentHash: texto,
+      },
+      metadatos: {},
+    });
+  let abierto: Abierto<{ texto: string }, string>;
+  const abrir = (props: Partial<PropsFormularioAbierto<{ texto: string }, string>> = {}) =>
+    renderizar(
+      <ProveedorSincronizacion
+        usuarioId={USUARIO}
+        dispositivoId="dispositivo-1"
+        construir={construir}
+        sincronizarEnSegundoPlano={false}
+      >
+        <FormularioAbierto
+          tipo="journal_entries"
+          clave="a"
+          esquema={esquema}
+          titulo="Diario"
+          alVolver={() => undefined}
+          {...props}
+        >
+          {(dado) => {
+            abierto = dado;
+            return <Text>{dado.registro ?? 'nuevo'}</Text>;
+          }}
+        </FormularioAbierto>
+      </ProveedorSincronizacion>,
+    );
+
+  it('es la de cuando se abrió, hasta que se guarda y se sigue en él', async () => {
+    await guardar('primero');
+    abrir({ buscar });
+    await screen.findByText('guardado a');
+    expect(abierto.marca?.sobre.contentHash).toBe('primero');
+
+    await guardar('segundo');
+    expect(abierto.marca?.sobre.contentHash).toBe('primero');
+    await act(async () => abierto.yaGuardado());
+    expect(abierto.marca?.sobre.contentHash).toBe('segundo');
+  });
+
+  it('se pide por el identificador, si no es la clave', async () => {
+    await guardar('primero', 'el-id');
+    abrir({ clave: '2026-08-03', buscar, idDe: () => 'el-id' });
+    await screen.findByText('guardado 2026-08-03');
+    expect(abierto.marca?.sobre.contentHash).toBe('primero');
+  });
+
+  it('lo que se trae de una lista solo vale si todavía no hay nada guardado', async () => {
+    const montado = abrir({ registro: 'de la lista', buscar: async () => null });
+    expect(await screen.findByText('de la lista')).toBeTruthy();
+    expect(abierto.marca).toBeNull();
+    montado.unmount();
+
+    await guardar('primero');
+    abrir({ registro: 'de la lista', buscar });
+    expect(await screen.findByText('guardado a')).toBeTruthy();
+  });
 });

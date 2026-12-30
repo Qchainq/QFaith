@@ -15,6 +15,7 @@ import type { PorSeguir } from '@shared/navigation/tipos';
 import type { Referencia } from '@shared/services/contenido/referencia';
 
 import {
+  useBuscarDia,
   useCambiarEstadoPlan,
   useCompletarDia,
   useDiasLeidos,
@@ -23,7 +24,6 @@ import {
   usePlanesDisponibles,
   usePlanesGuardados,
   usePrimerosDias,
-  useProgreso,
   useReescribirReflexion,
   useRepetirPlan,
   useTraerMisPlanes,
@@ -33,6 +33,7 @@ import {
   diaDeClave,
   diasAtras,
   esquemaFormularioDia,
+  type DiaCompletado,
   type FormularioDia,
 } from '../models/plan';
 import type { InscripcionConPlan } from '../components/TarjetaDePlan';
@@ -69,6 +70,7 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
   const repetir = useRepetirPlan();
   const completar = useCompletarDia();
   const reescribir = useReescribirReflexion();
+  const buscarDia = useBuscarDia();
   const cambiarEstado = useCambiarEstadoPlan();
   const guardados = usePlanesGuardados();
   const descarga = useTraerMisPlanes();
@@ -93,8 +95,6 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
   });
   useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
 
-  const progreso = useProgreso(vista.nombre === 'dia' ? vista.id : '');
-
   const planPorId = useMemo(
     () => new Map((catalogo.data ?? []).map((plan) => [plan.id, plan])),
     [catalogo.data],
@@ -113,15 +113,12 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
     const irAlDia = (otro: number) => (): void =>
       setVista({ ...vista, numero: otro === abierta?.diaActual ? null : otro });
 
-    // Abrir el día sin saber qué se escribió en él enseñaría el campo vacío, y
-    // guardarlo borraría lo que había.
-    const sinCargar = cargaFallida(guardados, progreso, ...(faltaElPlan ? [descarga] : []));
+    const sinCargar = cargaFallida(guardados, ...(faltaElPlan ? [descarga] : []));
     if (sinCargar !== null) {
       return <PantallaConError titulo={t('planes.titulo')} carga={sinCargar} alVolver={volver} />;
     }
 
-    // Tampoco antes de saberlo: el campo nacería vacío.
-    if (guardados.isPending || progreso.isPending || (faltaElPlan && descarga.isPending)) {
+    if (guardados.isPending || (faltaElPlan && descarga.isPending)) {
       return (
         <PantallaBase
           titulo={t('planes.titulo')}
@@ -131,22 +128,24 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
       );
     }
 
-    const leido = (progreso.data ?? []).find((d) => d.numero === numero) ?? null;
-
     return (
-      <FormularioAbierto<FormularioDia, never>
+      <FormularioAbierto<FormularioDia, DiaCompletado>
         tipo="reading_progress"
         clave={claveDeDia(vista.id, numero)}
         esquema={esquemaFormularioDia}
+        // Lo que se escribió en él también se espera: el campo nacería vacío, y
+        // guardarlo borraría lo que había.
+        buscar={buscarDia.buscar}
+        idDe={buscarDia.idDe}
         titulo={t('planes.titulo')}
         alVolver={volver}
       >
-        {({ aMedias }) => (
+        {({ registro: leido, aMedias, marca, yaGuardado }) => (
           <PantallaDiaPlan
             numero={numero}
             totalDias={copia?.plan.dias ?? null}
             dia={delDia}
-            leido={leido}
+            leido={leido ?? null}
             leidos={abierta === null ? 0 : diasAtras(abierta, copia?.plan.dias ?? 0)}
             aMedias={aMedias}
             alVolver={volver}
@@ -162,12 +161,14 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
                 numero,
                 totalDias: copia.plan.dias,
                 reflexion,
+                marca,
               });
               // De vuelta en el camino, con el día ya andado. El siguiente está ahí, sin prisa.
               volver();
             }}
             alReescribir={async (reflexion) => {
-              await reescribir.mutateAsync({ inscripcionId: vista.id, numero, reflexion });
+              await reescribir.mutateAsync({ inscripcionId: vista.id, numero, reflexion, marca });
+              await yaGuardado();
             }}
           />
         )}

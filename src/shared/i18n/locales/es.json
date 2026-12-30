@@ -2405,6 +2405,16 @@
         "si": "Sí, quedarme con esta"
       }
     },
+    "dosDeAqui": {
+      "local": "Lo último que guardaste",
+      "remota": "Lo que ya estaba guardado",
+      "quedarseLocal": "Quedarme con lo último que guardé",
+      "quedarseRemota": "Quedarme con lo que ya estaba guardado",
+      "confirmar": {
+        "local": "Te quedas con lo último que guardaste. La otra versión no se guarda, y no podrás volver a verla.",
+        "remota": "Te quedas con lo que ya estaba guardado. Lo último no se guarda, y no podrás volver a verlo."
+      }
+    },
     "cuenta": {
       "titulo": "Tu perfil y tus ajustes",
       "explicacion": "Los cambiaste aquí y también en otro dispositivo. Lo que elijas quedará igual en todos.",

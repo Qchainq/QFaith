@@ -2405,6 +2405,16 @@
         "si": "Yes, keep this one"
       }
     },
+    "dosDeAqui": {
+      "local": "The last thing you saved",
+      "remota": "What was already saved",
+      "quedarseLocal": "Keep the last thing I saved",
+      "quedarseRemota": "Keep what was already saved",
+      "confirmar": {
+        "local": "You’ll keep the last thing you saved. The other version isn’t saved, and you won’t be able to see it again.",
+        "remota": "You’ll keep what was already saved. The last one isn’t saved, and you won’t be able to see it again."
+      }
+    },
     "cuenta": {
       "titulo": "Your profile and settings",
       "explicacion": "You changed these here and on another device too. What you choose will be the same on all of them.",

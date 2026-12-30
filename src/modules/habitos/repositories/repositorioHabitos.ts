@@ -208,6 +208,7 @@ export function crearRepositorioHabitos(dependencias: DependenciasRepositorioHab
             : borrador.horaRecordatorio,
         activo: borrador.activo ?? existente?.activo ?? true,
       }),
+      marca: borrador.marca,
     });
 
     const guardado = aHabito(registro);

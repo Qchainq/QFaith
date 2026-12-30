@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import type { DesdeFormulario } from '@shared/database/tipos';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
-import { fechaDeHoy, type BorradorPulso } from '../models/pulso';
+import { fechaDeHoy, type BorradorPulso, type Pulso } from '../models/pulso';
 import { crearRepositorioPulso, type RepositorioPulso } from '../repositories/repositorioPulso';
 
 export const clavesConsulta = {
@@ -33,6 +34,16 @@ export function useRepositorioPulso(): RepositorioPulso {
   );
 }
 
+/** Lo de un día, tal como esté ahora. */
+export function useBuscarPulso(): (fecha: string) => Promise<Pulso | null> {
+  return useRepositorioPulso().deLaFecha;
+}
+
+/** Con qué identificador se guarda lo de un día. */
+export function useIdDelPulso(): (fecha: string) => string {
+  return useRepositorioPulso().idDelDia;
+}
+
 export function usePulsoDeHoy(hoy: string = fechaDeHoy()) {
   const repositorio = useRepositorioPulso();
   const { usuarioId } = useSincronizacion();
@@ -49,7 +60,7 @@ export function useGuardarPulso() {
   const cliente = useQueryClient();
 
   return useMutation({
-    mutationFn: (borrador: BorradorPulso) => repositorio.guardar(borrador),
+    mutationFn: (borrador: DesdeFormulario<BorradorPulso>) => repositorio.guardar(borrador),
     onSuccess: () => {
       void cliente.invalidateQueries({ queryKey: ['pulso', usuarioId] });
     },

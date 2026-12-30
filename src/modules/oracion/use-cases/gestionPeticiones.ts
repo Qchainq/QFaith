@@ -58,6 +58,7 @@ export async function guardarPeticion(
     ...(borrador.categoria === undefined ? {} : { categoria }),
     ...(borrador.aviso === undefined ? {} : { aviso: borrador.aviso }),
     ...(borrador.pasajes === undefined ? {} : { pasajes }),
+    marca: borrador.marca,
   });
 }
 

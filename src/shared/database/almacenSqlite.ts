@@ -68,7 +68,8 @@ create table if not exists conflictos (
   creado_en       text    not null,
   metadatos_remotos text,
   eliminado_remoto_en text,
-  actualizado_remoto_en text
+  actualizado_remoto_en text,
+  otra_de_aqui    text
 );
 
 create index if not exists conflictos_entidad_idx
@@ -103,6 +104,7 @@ const COLUMNAS_NUEVAS = [
   ['conflictos', 'metadatos_remotos'],
   ['conflictos', 'eliminado_remoto_en'],
   ['conflictos', 'actualizado_remoto_en'],
+  ['conflictos', 'otra_de_aqui'],
   ['registros', 'base'],
 ] as const;
 
@@ -154,6 +156,7 @@ interface FilaConflicto {
   readonly metadatos_remotos: string | null;
   readonly eliminado_remoto_en: string | null;
   readonly actualizado_remoto_en: string | null;
+  readonly otra_de_aqui: string | null;
 }
 
 interface FilaBorrador {
@@ -214,6 +217,7 @@ function aConflicto(fila: FilaConflicto): ConflictoLocal {
     ...(fila.actualizado_remoto_en === null
       ? {}
       : { actualizadoRemotoEn: fila.actualizado_remoto_en }),
+    ...(fila.otra_de_aqui === null ? {} : { otraDeAqui: true as const }),
     creadoEn: fila.creado_en,
   };
 }
@@ -363,8 +367,8 @@ export async function crearAlmacenSqlite(
         `insert into conflictos (
            id, usuario_id, tipo_entidad, entidad_id, version_local,
            version_remota, sobre_local, sobre_remoto, creado_en, metadatos_remotos,
-           eliminado_remoto_en, actualizado_remoto_en
-         ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           eliminado_remoto_en, actualizado_remoto_en, otra_de_aqui
+         ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          on conflict (id) do update set
            version_local     = excluded.version_local,
            version_remota    = excluded.version_remota,
@@ -372,7 +376,8 @@ export async function crearAlmacenSqlite(
            sobre_remoto      = excluded.sobre_remoto,
            metadatos_remotos = excluded.metadatos_remotos,
            eliminado_remoto_en = excluded.eliminado_remoto_en,
-           actualizado_remoto_en = excluded.actualizado_remoto_en`,
+           actualizado_remoto_en = excluded.actualizado_remoto_en,
+           otra_de_aqui = excluded.otra_de_aqui`,
         [
           conflicto.id,
           conflicto.usuarioId,
@@ -388,6 +393,7 @@ export async function crearAlmacenSqlite(
             : JSON.stringify(conflicto.metadatosRemotos),
           conflicto.eliminadoRemotoEn ?? null,
           conflicto.actualizadoRemotoEn ?? null,
+          conflicto.otraDeAqui === true ? 'si' : null,
         ],
       );
     },

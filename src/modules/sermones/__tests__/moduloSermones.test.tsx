@@ -382,6 +382,8 @@ describe('lo que te propusiste', () => {
     // La misma, y no otra al lado.
     await pulsar('Visitarle');
     expect(screen.queryByText(LLAMAR)).toBeNull();
+    // Nadie más lo ha tocado: no hay nada que decidir.
+    expect(await sincronizacion.motor.conflictosPendientes()).toEqual([]);
     await pulsar(sermones.eliminar);
     expect(await screen.findByText(acciones.sinAcciones)).toBeTruthy();
     // Va a la papelera: no se borra.

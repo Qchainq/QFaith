@@ -44,6 +44,30 @@ export interface VersionRegistro {
   readonly eliminadoEn: string | null;
 }
 
+/**
+ * Cómo estaba un registro cuando se abrió el formulario que lo cambia.
+ *
+ * Entre abrirlo y guardar pueden pasar horas, y mientras tanto puede llegar otra
+ * versión de otro teléfono. Quien guarda entrega la marca y el motor mira si lo
+ * guardado sigue siendo eso. Si no lo es, junta las dos y, si no puede, las deja en
+ * «por decidir»: ni se pisa lo que llegó ni se pierde lo escrito.
+ *
+ * `null` es que al abrirlo no había nada. No darla (`undefined`) es otra cosa: quien
+ * acaba de leer lo que cambia, como al marcar una casilla, no la necesita.
+ *
+ * Se lee con `leerMarca`, **antes** que lo que se enseña. Los módulos la pasan del
+ * formulario al motor sin mirarla.
+ */
+export type MarcaDeVersion = VersionRegistro | null;
+
+/** Lo que se entrega para guardar algo que se leyó antes. */
+export interface ConMarca {
+  readonly marca?: MarcaDeVersion | undefined;
+}
+
+/** Lo que sale de un formulario: ahí la marca no se puede olvidar. */
+export type DesdeFormulario<T extends ConMarca> = T & { readonly marca: MarcaDeVersion };
+
 /** Cuánto espera algo en la papelera. El servidor impone el mismo plazo. */
 export const DIAS_DE_PAPELERA = 30;
 
@@ -88,6 +112,11 @@ export interface ConflictoLocal {
   readonly eliminadoRemotoEn?: string;
   /** Cuándo se tocó en el otro dispositivo. Falta en los guardados antes de existir. */
   readonly actualizadoRemotoEn?: string;
+  /**
+   * La otra versión también se escribió aquí y el servidor no la tiene: algo cambió lo
+   * guardado mientras se corregía en un formulario. Falta si es la del servidor.
+   */
+  readonly otraDeAqui?: true;
   readonly creadoEn: string;
 }
 

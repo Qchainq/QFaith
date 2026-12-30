@@ -11,6 +11,7 @@ import { FormularioAbierto } from '@modules/borradores/components/FormularioAbie
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
 import { ElegirSermon, SermonPuesto } from '@modules/sermones/components/EnlaceASermon';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { PuertaDelArca } from '@shared/components/PuertaDelArca';
 import type { PorSeguir } from '@shared/navigation/tipos';
 
@@ -141,8 +142,13 @@ export function DiarioContenedor({
       buscar={buscar}
       titulo={t('diario.titulo')}
       alVolver={volver}
+      siNoEsta={
+        vista.clave === CLAVE_NUEVO ? undefined : (
+          <EstadoVacio icono="diario" mensaje={t('notificaciones.apertura.noExiste')} />
+        )
+      }
     >
-      {({ registro: entrada, aMedias }) => (
+      {({ registro: entrada, aMedias, marca }) => (
         // También lo que se dejó a medias: el borrador lleva el mismo texto.
         <PuertaDelArca
           cerrada={entrada?.protegidaConArca === true || aMedias.contenido?.valores.enArca === true}
@@ -166,7 +172,7 @@ export function DiarioContenedor({
                   ),
                 }}
                 alGuardar={async (borrador: BorradorEntrada) => {
-                  await guardar.mutateAsync(borrador);
+                  await guardar.mutateAsync({ ...borrador, marca });
                   // A lo nuevo se vuelve para verlo: queda arriba, y no puede taparlo el filtro.
                   if (entrada === undefined) {
                     if (filtro !== null && !entraEn(filtro, borrador)) setFiltro(null);

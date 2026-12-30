@@ -237,6 +237,7 @@ export function crearRepositorioDiario(dependencias: DependenciasRepositorio) {
         vinculo: vinculo(id),
       }),
       metadatos: metadatosDe(borrador),
+      marca: borrador.marca,
     });
 
     const guardada = aEntrada(registro);

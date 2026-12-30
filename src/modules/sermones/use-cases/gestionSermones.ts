@@ -90,6 +90,7 @@ export async function guardarNota(
     ...(borrador.id === undefined ? {} : { id: borrador.id }),
     ...validado.data,
     ...(borrador.sermonId === undefined ? {} : { sermonId: borrador.sermonId }),
+    marca: borrador.marca,
   });
 }
 
@@ -122,6 +123,7 @@ export async function guardarAccion(
     texto: validado.data.texto,
     ...(borrador.fechaLimite === undefined ? {} : { fechaLimite: validado.data.fechaLimite }),
     ...(borrador.aviso === undefined ? {} : { aviso: borrador.aviso }),
+    marca: borrador.marca,
   });
 }
 

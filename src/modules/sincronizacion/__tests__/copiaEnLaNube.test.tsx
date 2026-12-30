@@ -33,6 +33,7 @@ const sincronizacion = {
     conflictosPendientes: async () => ['uno'],
     rechazadosPendientes: async () => ['dos'],
     quedaPorSubir: async () => false,
+    alEscribir: () => () => undefined,
   } as unknown as MotorSincronizacion,
 } as Sincronizacion;
 const construir = async () => sincronizacion;

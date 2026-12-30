@@ -122,6 +122,7 @@ export function crearRepositorioNotasBiblicas(dependencias: DependenciasReposito
         vinculo: vinculo(id),
       }),
       metadatos: metadatosDe(borrador),
+      marca: borrador.marca,
     });
 
     const guardada = aNota(registro);

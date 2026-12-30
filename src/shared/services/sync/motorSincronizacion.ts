@@ -14,11 +14,15 @@
 //    duplica registros ni pierde cambios.
 // 5. Mientras se sube se puede seguir escribiendo. Lo que se edite durante el
 //    envío no lo pisa la respuesta: se queda pendiente para la ronda siguiente.
+// 6. Mientras se escribe puede llegar otra versión. Quien abre un formulario se
+//    queda con una marca de lo que leyó y la entrega al guardar: si lo guardado ya
+//    no es eso, se combinan o decide la persona. Ver `MarcaDeVersion`.
 import { DIAS_DE_PAPELERA } from '@shared/database/tipos';
 import type {
   AlmacenLocal,
   ConflictoLocal,
   EstadoSincronizacion,
+  MarcaDeVersion,
   Metadatos,
   OperacionSincronizacion,
   RegistroLocal,
@@ -55,6 +59,12 @@ export interface OpcionesMotor {
   readonly alQuitar?: (registro: RegistroLocal) => Promise<void>;
   /** Inyectable para que las pruebas no dependan del reloj real. */
   readonly ahora?: () => string;
+}
+
+/** Lo que hay que saber de algo que la persona acaba de guardar aquí. */
+export interface EscrituraAqui {
+  /** No se ha podido juntar con lo que había: espera una decisión. */
+  readonly porDecidir: boolean;
 }
 
 export type EleccionConflicto =
@@ -175,22 +185,36 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     return resultado;
   }
 
-  /** El conflicto que espera una decisión sobre este registro, si lo hay. */
-  async function conflictoDe(registro: RegistroLocal): Promise<ConflictoLocal | undefined> {
-    return (await almacen.listarConflictos()).find(
+  /**
+   * Los conflictos que esperan una decisión sobre este registro.
+   *
+   * Como mucho uno es con el servidor. Los demás son con algo que se guardó aquí y él
+   * no tiene (`otraDeAqui`), y cada uno se decide por su lado.
+   */
+  async function conflictosDe(registro: RegistroLocal): Promise<readonly ConflictoLocal[]> {
+    return (await almacen.listarConflictos()).filter(
       (conflicto) =>
         conflicto.tipoEntidad === registro.tipoEntidad && conflicto.entidadId === registro.id,
     );
   }
 
+  const conElServidor = (conflictos: readonly ConflictoLocal[]): ConflictoLocal | undefined =>
+    conflictos.find(({ otraDeAqui }) => otraDeAqui !== true);
+
   /**
    * Guarda las dos versiones para que decida la persona.
    *
-   * Uno por registro: si ya había otro sin resolver, este lo pone al día.
+   * Con el servidor, uno por registro: si ya había otro sin resolver, este lo pone al
+   * día. Con algo de aquí, uno nuevo cada vez: esa versión no está en ningún otro sitio.
    */
-  async function anotarConflicto(local: RegistroLocal, remoto: VersionRemota): Promise<void> {
+  async function anotarConflicto(
+    local: RegistroLocal,
+    remoto: VersionRemota,
+    otraDeAqui = false,
+  ): Promise<void> {
+    const anterior = otraDeAqui ? undefined : conElServidor(await conflictosDe(local));
     await almacen.guardarConflicto({
-      id: (await conflictoDe(local))?.id ?? generarUuid(),
+      id: anterior?.id ?? generarUuid(),
       usuarioId,
       tipoEntidad: local.tipoEntidad,
       entidadId: local.id,
@@ -201,6 +225,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       metadatosRemotos: remoto.metadatos,
       ...(remoto.eliminadoEn === null ? {} : { eliminadoRemotoEn: remoto.eliminadoEn }),
       ...(remoto.actualizadoEn === null ? {} : { actualizadoRemotoEn: remoto.actualizadoEn }),
+      ...(otraDeAqui ? { otraDeAqui: true as const } : {}),
       creadoEn: ahora(),
     });
   }
@@ -234,19 +259,24 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       return 'conflicto';
     }
 
-    const anterior = await conflictoDe(local);
+    const abiertos = await conflictosDe(local);
+    const anterior = conElServidor(abiertos);
     if (anterior !== undefined) await almacen.eliminarConflicto(anterior.id);
+    // Lo que falte por decidir con algo de aquí sigue sin decidirse.
+    const siguePorDecidir = abiertos.length > (anterior === undefined ? 0 : 1);
 
-    const yaEstaArriba = mismaVersion(combinada, remoto);
-    if (!yaEstaArriba) quedaPorSubir = true;
+    const yaEstaArriba = !siguePorDecidir && mismaVersion(combinada, remoto);
+    if (!yaEstaArriba && !siguePorDecidir) quedaPorSubir = true;
     await almacen.guardar({
       ...local,
       ...combinada,
       version: yaEstaArriba ? remoto.version : remoto.version + 1,
       revisionRemota: remoto.revision,
-      estado: yaEstaArriba
-        ? 'sincronizado'
-        : estadoPorSubir({ ...combinada, revisionRemota: remoto.revision }),
+      estado: siguePorDecidir
+        ? 'conflicto'
+        : yaEstaArriba
+          ? 'sincronizado'
+          : estadoPorSubir({ ...combinada, revisionRemota: remoto.revision }),
       actualizadoEn: ahora(),
       base: yaEstaArriba ? undefined : versionDe(remoto),
     });
@@ -268,15 +298,21 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       revisionRemota: existente?.revisionRemota ?? 0,
     });
     if (existente?.estado !== 'conflicto') return estado;
-    return (await conflictoDe(existente)) === undefined ? estado : 'conflicto';
+    return (await conflictosDe(existente)).length === 0 ? estado : 'conflicto';
   }
 
-  /** Guarda un cambio local. No toca la red: eso es lo que permite el offline. */
+  /**
+   * Guarda un cambio local. No toca la red: eso es lo que permite el offline.
+   *
+   * `marca` es cómo estaba lo que se cambia cuando se leyó. Con ella, si lo guardado ya
+   * no es eso, no se pisa. Sin ella se guarda sin mirar: vale para quien lo acaba de leer.
+   */
   async function guardarCambio(parametros: {
     readonly id?: string;
     readonly tipoEntidad: string;
     readonly sobre: SobreCifrado;
     readonly metadatos?: Metadatos;
+    readonly marca?: MarcaDeVersion | undefined;
   }): Promise<RegistroLocal> {
     const id = parametros.id ?? generarUuid();
     const existente = await almacen.obtener(parametros.tipoEntidad, id);
@@ -300,6 +336,54 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       base: baseAlEditar(existente),
     };
 
+    const { marca } = parametros;
+    const loQueSeLeyo =
+      existente === null ||
+      marca === undefined ||
+      (marca !== null && mismaVersion(marca, versionDe(existente)));
+    if (!loQueSeLeyo) return guardarSobreOtraVersion(registro, marca ?? undefined, existente);
+
+    await almacen.guardar(registro);
+    return registro;
+  }
+
+  /**
+   * Guarda algo que se escribió sobre una versión que ya no es la guardada.
+   *
+   * Es lo mismo que pasa entre dos teléfonos, y se resuelve igual: `leida` es lo último
+   * que las dos tuvieron en común. Lo escrito se queda siempre; si no se puede juntar con
+   * lo que hay, lo que hay se guarda al lado hasta que la persona decida.
+   */
+  async function guardarSobreOtraVersion(
+    escrito: RegistroLocal,
+    leida: VersionRegistro | undefined,
+    existente: RegistroLocal,
+  ): Promise<RegistroLocal> {
+    const guardada: VersionRemota = {
+      ...versionDe(existente),
+      version: existente.version,
+      revision: existente.revisionRemota,
+      actualizadoEn: existente.actualizadoEn,
+    };
+
+    // Lo que hay es lo del servidor: es un choque con él, y se sigue desde su versión.
+    if (existente.estado === 'sincronizado' && existente.revisionRemota > 0) {
+      await resolverChoque({ ...escrito, base: leida }, guardada);
+      return (await almacen.obtener(escrito.tipoEntidad, escrito.id)) ?? escrito;
+    }
+
+    // Lo que hay también está sin subir. Para el servidor nada cambia: se sigue desde la
+    // versión que él confirmó.
+    const combinada = fusionar(leida, escrito, guardada);
+    if (combinada === null) await anotarConflicto(escrito, guardada, true);
+    const registro: RegistroLocal =
+      combinada === null
+        ? { ...escrito, estado: 'conflicto' }
+        : {
+            ...escrito,
+            ...combinada,
+            estado: await estadoTrasTocar(existente, combinada.eliminadoEn),
+          };
     await almacen.guardar(registro);
     return registro;
   }
@@ -322,7 +406,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
   async function guardarReintento(tipoEntidad: string, id: string): Promise<void> {
     const existente = await almacen.obtener(tipoEntidad, id);
     if (existente === null || existente.estado !== 'conflicto') return;
-    if ((await conflictoDe(existente)) !== undefined) return;
+    if ((await conflictosDe(existente)).length > 0) return;
     await almacen.guardar({ ...existente, estado: estadoPorSubir(existente) });
   }
 
@@ -356,20 +440,26 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     // Se vuelve a leer: entre que salió y que contestan pueden pasar segundos,
     // y la persona ha podido seguir escribiendo.
     const registro = (await almacen.obtener(enviado.tipoEntidad, enviado.id)) ?? enviado;
+    // Lo que está en conflicto no se envía: si ahora lo está, ha sido mientras viajaba.
+    // Diga lo que diga el servidor, hasta que se decida no puede volver a salir.
+    const siNoEsperaDecision = (estado: EstadoSincronizacion): EstadoSincronizacion =>
+      registro.estado === 'conflicto' ? 'conflicto' : estado;
 
     if (resultado === undefined) {
       // El servidor no se pronunció: se reintenta más adelante.
-      await almacen.guardar({ ...registro, estado: 'pendiente' });
+      await almacen.guardar({ ...registro, estado: siNoEsperaDecision('pendiente') });
       return 'sinRespuesta';
     }
 
     if (resultado.estado === 'aceptado') {
-      if (!esLaMismaEdicion(registro, enviado)) {
+      if (registro.estado === 'conflicto' || !esLaMismaEdicion(registro, enviado)) {
         // Llegó lo que se envió, pero ya hay algo más nuevo aquí. Se anota
         // sobre qué versión va y espera a la ronda siguiente.
         await almacen.guardar({
           ...registro,
-          estado: estadoPorSubir({ ...registro, revisionRemota: resultado.revision }),
+          estado: siNoEsperaDecision(
+            estadoPorSubir({ ...registro, revisionRemota: resultado.revision }),
+          ),
           version: resultado.version + 1,
           revisionRemota: resultado.revision,
           base: versionDe(enviado),
@@ -400,7 +490,8 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     }
 
     if (resultado.estado === 'ausente') {
-      await almacen.guardar(comoSiNuncaHubieraSubido(registro));
+      const deNuevo = comoSiNuncaHubieraSubido(registro);
+      await almacen.guardar({ ...deNuevo, estado: siNoEsperaDecision(deNuevo.estado) });
       quedaPorSubir = true;
       return 'sinRespuesta';
     }
@@ -409,7 +500,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     // intento; si no, queda en conflicto para que no se pierda en silencio.
     await almacen.guardar({
       ...registro,
-      estado: resultado.reintentable ? 'pendiente' : 'conflicto',
+      estado: resultado.reintentable ? siNoEsperaDecision('pendiente') : 'conflicto',
     });
     return 'rechazado';
   }
@@ -440,9 +531,12 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       // Se borró en otro sitio hace un mes, y aquí se ha seguido escribiendo.
       // Lo escrito no se pierde: vuelve a subir como algo nuevo. Y si aquí se
       // borró después, su plazo cuenta desde que se borró aquí.
-      const conflicto = await conflictoDe(local);
+      const abiertos = await conflictosDe(local);
+      const conflicto = conElServidor(abiertos);
       if (conflicto !== undefined) await almacen.eliminarConflicto(conflicto.id);
-      await almacen.guardar(comoSiNuncaHubieraSubido(local));
+      const siguePorDecidir = abiertos.length > (conflicto === undefined ? 0 : 1);
+      const deNuevo = comoSiNuncaHubieraSubido(local);
+      await almacen.guardar(siguePorDecidir ? { ...deNuevo, estado: 'conflicto' } : deNuevo);
       quedaPorSubir = true;
       return 'aplicado';
     }
@@ -655,15 +749,22 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       eliminadoEn: conflicto.eliminadoRemotoEn ?? null,
     };
 
-    /** Se envía partiendo de la versión remota: el próximo envío ya no choca. */
+    // La otra también es de aquí: el servidor no la tiene, y nada de lo suyo cambia.
+    const otraDeAqui = conflicto.otraDeAqui === true;
+    const siguePorDecidir = (await conflictosDe(registro)).length > 1;
+
+    /**
+     * Se envía partiendo de la última versión que confirmó el servidor, que en un choque
+     * con él es la suya: el próximo envío ya no choca.
+     */
     const subirPorEncima = (version: VersionRegistro): Promise<void> =>
       almacen.guardar({
         ...registro,
         ...version,
-        version: conflicto.versionRemota + 1,
-        estado: estadoPorSubir({ ...registro, ...version }),
+        version: otraDeAqui ? registro.version : conflicto.versionRemota + 1,
+        estado: siguePorDecidir ? 'conflicto' : estadoPorSubir({ ...registro, ...version }),
         actualizadoEn: instante,
-        base: remota,
+        base: otraDeAqui ? registro.base : remota,
       });
 
     if (parametros.eleccion === 'conservar_ambas') {
@@ -687,14 +788,18 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       parametros.eleccion === 'conservar_remoto' ||
       parametros.eleccion === 'conservar_ambas'
     ) {
-      await almacen.guardar({
-        ...registro,
-        ...remota,
-        version: conflicto.versionRemota,
-        estado: 'sincronizado',
-        actualizadoEn: instante,
-        base: undefined,
-      });
+      if (otraDeAqui || siguePorDecidir) {
+        await subirPorEncima(remota);
+      } else {
+        await almacen.guardar({
+          ...registro,
+          ...remota,
+          version: conflicto.versionRemota,
+          estado: 'sincronizado',
+          actualizadoEn: instante,
+          base: undefined,
+        });
+      }
     } else if (registro.eliminadoEn !== null) {
       // Mantenerlo borrado. A la papelera va la otra versión, por lo mismo.
       await subirPorEncima({ ...remota, eliminadoEn: registro.eliminadoEn });
@@ -713,14 +818,25 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     await almacen.eliminarConflicto(parametros.conflictoId);
   }
 
+  const alGuardarse = new Set<(escritura: EscrituraAqui) => void>();
+
   /** Lo que hace la persona, que es lo que deja algo por subir. */
-  async function escribirAqui<T>(tarea: () => Promise<T>): Promise<T> {
+  async function escribirAqui<T extends RegistroLocal | null | void>(
+    tarea: () => Promise<T>,
+  ): Promise<T> {
     const resultado = await enTurno(tarea);
     opciones.alQuedarPorSubir?.();
+    const porDecidir = resultado?.estado === 'conflicto';
+    alGuardarse.forEach((avisar) => avisar({ porDecidir }));
     return resultado;
   }
 
   return {
+    /** Avisa cada vez que la persona guarda algo aquí. Devuelve cómo dejar de avisar. */
+    alEscribir(avisar: (escritura: EscrituraAqui) => void): () => void {
+      alGuardarse.add(avisar);
+      return () => alGuardarse.delete(avisar);
+    },
     registrarCambioLocal: (parametros: Parameters<typeof guardarCambio>[0]) =>
       escribirAqui(() => guardarCambio(parametros)),
     registrarEliminacionLocal: (tipoEntidad: string, id: string) =>

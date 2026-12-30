@@ -136,6 +136,7 @@ export function crearRepositorioPulso(dependencias: DependenciasRepositorioPulso
         mood_code: borrador.estado,
         intensity: borrador.intensidad ?? null,
       },
+      marca: borrador.marca,
     });
 
     const guardado = aPulso(registro);

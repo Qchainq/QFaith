@@ -6,6 +6,7 @@
 // lo que la persona sí hizo.
 import { z } from 'zod';
 
+import type { ConMarca } from '@shared/database/tipos';
 import { moverDia } from '@shared/i18n/calendario';
 
 /** Coincide con el enum `habit_frequency` del esquema. */
@@ -71,7 +72,7 @@ export interface RegistroHabito {
 
 export const esquemaContenidoRegistro = z.object({ nota: z.string() });
 
-export interface BorradorHabito extends ContenidoHabito {
+export interface BorradorHabito extends ContenidoHabito, ConMarca {
   readonly id?: string;
   readonly categoria?: CategoriaHabito | null;
   readonly frecuencia?: Frecuencia;

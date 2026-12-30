@@ -10,6 +10,7 @@
 // una oración, no para medir a nadie (invariante 12).
 import { z } from 'zod';
 
+import type { ConMarca } from '@shared/database/tipos';
 import type { Referencia } from '@shared/services/contenido/referencia';
 
 export const ESTADOS_PULSO = [
@@ -70,7 +71,7 @@ export interface Pulso {
   readonly creadoEn: string;
 }
 
-export interface BorradorPulso {
+export interface BorradorPulso extends ConMarca {
   readonly fecha: string;
   readonly estado: EstadoPulso;
   readonly intensidad?: number | null;

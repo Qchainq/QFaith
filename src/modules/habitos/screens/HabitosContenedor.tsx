@@ -8,6 +8,7 @@ import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorrador
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
 import { useAvisosDelFormulario } from '@modules/notificaciones/hooks/useAvisosDelFormulario';
 import { recordatorioDeHabito } from '@modules/notificaciones/use-cases/recordatoriosDeHabitos';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
 
@@ -171,12 +172,17 @@ export function HabitosContenedor({
       buscar={buscar}
       titulo={t('habitos.titulo')}
       alVolver={volver}
+      siNoEsta={
+        vista.clave === CLAVE_NUEVO ? undefined : (
+          <EstadoVacio icono="habitos" mensaje={t('notificaciones.apertura.noExiste')} />
+        )
+      }
     >
-      {({ registro: habito, aMedias }) => (
+      {({ registro: habito, aMedias, marca }) => (
         <PantallaHabito
           aMedias={aMedias}
           alGuardar={async (borrador: BorradorHabito) => {
-            const guardado = await guardar.mutateAsync(borrador);
+            const guardado = await guardar.mutateAsync({ ...borrador, marca });
             await trasGuardar(recordatorioDeHabito(guardado));
             volver();
           }}

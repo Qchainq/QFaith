@@ -9,6 +9,7 @@ import { z } from 'zod';
 
 import { CAMPOS_DE_ADJUNTOS } from '@modules/archivos/models/formulario';
 import { esquemaAvisoEscrito } from '@modules/notificaciones/models/aviso';
+import type { ConMarca } from '@shared/database/tipos';
 import {
   esquemaReferencia,
   MAXIMO_DE_PASAJES,
@@ -97,7 +98,7 @@ export const esquemaFormularioPeticion = z.object({
 
 export type FormularioPeticion = z.infer<typeof esquemaFormularioPeticion>;
 
-export interface BorradorPeticion extends Omit<ContenidoPeticion, 'aviso' | 'pasajes'> {
+export interface BorradorPeticion extends Omit<ContenidoPeticion, 'aviso' | 'pasajes'>, ConMarca {
   readonly id?: string;
   readonly categoria?: CategoriaPeticion | null;
   /** `null` lo quita. Sin decirlo, se queda como estaba. */

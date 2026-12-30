@@ -13,6 +13,7 @@ import {
 import { useMemo } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import type { DesdeFormulario } from '@shared/database/tipos';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
 import type { BorradorEntrada, EntradaDiario, EntradaEnLista } from '../models/entradaDiario';
@@ -146,7 +147,8 @@ export function useGuardarEntrada() {
   const cliente = useQueryClient();
 
   return useMutation({
-    mutationFn: (borrador: BorradorEntrada) => guardarEntrada(repositorio, borrador),
+    mutationFn: (borrador: DesdeFormulario<BorradorEntrada>) =>
+      guardarEntrada(repositorio, borrador),
     // La escritura ya está en la base local cuando esto se resuelve, así que
     // basta con releer. La invalidación no se devuelve a propósito: si se
     // devolviera, la mutación quedaría pendiente hasta que terminara la

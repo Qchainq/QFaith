@@ -85,6 +85,7 @@ export async function guardarNota(
     ...(borrador.id === undefined ? {} : { id: borrador.id }),
     ...validado.data,
     traduccionId: borrador.traduccionId ?? null,
+    marca: borrador.marca,
   });
 }
 

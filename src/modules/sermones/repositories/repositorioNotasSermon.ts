@@ -139,6 +139,7 @@ export function crearRepositorioSermones(dependencias: DependenciasRepositorioSe
         // El sermón de origen no se pierde al editar el texto.
         sermon_id: borrador.sermonId ?? existente?.sermonId ?? null,
       },
+      marca: borrador.marca,
     });
 
     const guardada = aNota(registro);
@@ -196,6 +197,7 @@ export function crearRepositorioSermones(dependencias: DependenciasRepositorioSe
         completed_at: existente?.completadaEn ?? null,
         reminder_enabled: aviso !== null,
       },
+      marca: borrador.marca,
     });
 
     const guardada = aAccion(registro);

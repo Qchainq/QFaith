@@ -12,6 +12,7 @@ import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorrador
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
 import { usePeticiones } from '@modules/oracion/hooks/useOracion';
 import { useNombresConocidos } from '@modules/personas/hooks/usePersonas';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
@@ -43,8 +44,11 @@ type Vista =
     };
 
 /** Dos oraciones respondidas son dos memoriales: cada uno, con su borrador. */
+const DE_UNA_PETICION = 'peticion:';
 const claveDe = ({ id, peticionId = null }: BorradorMemorial): string =>
-  id ?? (peticionId === null ? CLAVE_NUEVO : `peticion:${peticionId}`);
+  id ?? (peticionId === null ? CLAVE_NUEVO : DE_UNA_PETICION + peticionId);
+const esClaveDeNuevo = (clave: string): boolean =>
+  clave === CLAVE_NUEVO || clave.startsWith(DE_UNA_PETICION);
 
 export interface PropsMemorialContenedor {
   /** Con qué abrir directamente el editor. Al cerrarlo se regresa. */
@@ -131,9 +135,14 @@ export function MemorialContenedor({
       buscar={buscar}
       titulo={t('memorial.titulo')}
       alVolver={volver}
+      siNoEsta={
+        esClaveDeNuevo(vista.clave) ? undefined : (
+          <EstadoVacio icono="memorial" mensaje={t('notificaciones.apertura.noExiste')} />
+        )
+      }
       {...(alTocar === undefined ? {} : { alTocar })}
     >
-      {({ registro: memorial, aMedias }) => (
+      {({ registro: memorial, aMedias, marca }) => (
         <ConAdjuntos
           origen="memorial"
           registroId={memorial?.id}
@@ -150,7 +159,7 @@ export function MemorialContenedor({
                 elegir: (alElegir) => <ElegirPeticion alElegir={alElegir} />,
               }}
               alGuardar={async (borrador: BorradorMemorial) => {
-                await guardar.mutateAsync(borrador);
+                await guardar.mutateAsync({ ...borrador, marca });
                 volver();
               }}
               alCancelar={volver}

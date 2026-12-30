@@ -2,9 +2,8 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
+import { FormularioAbierto, type Abierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir } from '@modules/borradores/hooks/useBorradores';
-import type { AMedias } from '@modules/borradores/models/borrador';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
@@ -16,8 +15,9 @@ import {
   fechaDeHoy,
   type EstadoPulso,
   type FormularioPulso,
+  type Pulso,
 } from '../models/pulso';
-import { useGuardarPulso, usePulsoDeHoy } from '../hooks/usePulso';
+import { useBuscarPulso, useGuardarPulso, useIdDelPulso, usePulsoDeHoy } from '../hooks/usePulso';
 import { PantallaPulso } from './PantallaPulso';
 
 export interface PropsPulsoContenedor {
@@ -56,6 +56,8 @@ export function PulsoContenedor({
 
   const pulso = usePulsoDeHoy(dia);
   const guardar = useGuardarPulso();
+  const buscar = useBuscarPulso();
+  const idDe = useIdDelPulso();
 
   // Enseñar el editor vacío sería peor que no abrirlo: lo que se guardara ahí
   // taparía lo que ya se respondió.
@@ -65,19 +67,22 @@ export function PulsoContenedor({
   }
 
   const respondido = pulso.data ?? null;
-  const pantalla = (aMedias?: AMedias<FormularioPulso>) => (
+  // Lo que se corrige es lo que había al abrirlo, y no lo que llegue mientras tanto.
+  const pantalla = (abierto?: Abierto<FormularioPulso, Pulso>) => (
     <PantallaPulso
-      pulso={respondido}
+      pulso={abierto === undefined ? respondido : (abierto.registro ?? null)}
       otroDia={dia === hoy ? null : dia}
       cargando={pulso.isPending}
       editando={editando}
       elegido={ESTADOS_PULSO.find((estado) => estado === elegido) ?? null}
-      {...(aMedias === undefined ? {} : { aMedias })}
+      {...(abierto === undefined ? {} : { aMedias: abierto.aMedias })}
       alLeer={alLeer}
       alCambiar={() => setEditando(true)}
       alDejarDeEditar={() => setEditando(false)}
       alResponder={async (estado: EstadoPulso, nota: string) => {
-        await guardar.mutateAsync({ fecha: dia, estado, nota });
+        // Sin formulario abierto solo se enseña lo que se respondió.
+        if (abierto === undefined) return;
+        await guardar.mutateAsync({ fecha: dia, estado, nota, marca: abierto.marca });
         // Se sale del editor solo cuando quedó guardado. Si algo falla, lo elegido
         // sigue en pantalla.
         setEditando(false);
@@ -88,15 +93,17 @@ export function PulsoContenedor({
   if (pulso.isPending || (respondido !== null && !editando)) return pantalla();
 
   return (
-    <FormularioAbierto<FormularioPulso, never>
+    <FormularioAbierto<FormularioPulso, Pulso>
       tipo="spiritual_pulses"
       clave={dia}
       esquema={esquemaFormularioPulso}
+      buscar={buscar}
+      idDe={idDe}
       titulo={t('pulso.titulo')}
       alTocar={alTocar}
       {...(respondido === null ? {} : { alVolver: () => setEditando(false) })}
     >
-      {({ aMedias }) => pantalla(aMedias)}
+      {pantalla}
     </FormularioAbierto>
   );
 }

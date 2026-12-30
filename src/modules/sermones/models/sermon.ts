@@ -10,6 +10,7 @@
 import { z } from 'zod';
 
 import { comoSeEscribe, esquemaAvisoEscrito } from '@modules/notificaciones/models/aviso';
+import type { ConMarca } from '@shared/database/tipos';
 import { esDia, moverDia } from '@shared/i18n/calendario';
 import { diaDe } from '@shared/i18n/fechas';
 import { rotuloDe } from '@shared/services/contenido/describirContenido';
@@ -70,7 +71,7 @@ export interface AccionSermon {
   readonly aviso: Aviso | null;
 }
 
-export interface BorradorNota extends ContenidoNota {
+export interface BorradorNota extends ContenidoNota, ConMarca {
   readonly id?: string;
   readonly sermonId?: string | null;
 }
@@ -178,7 +179,7 @@ export function conFechaLimite(
   };
 }
 
-export interface BorradorAccion {
+export interface BorradorAccion extends ConMarca {
   readonly id?: string;
   readonly notaId?: string | null;
   readonly texto: string;

@@ -382,6 +382,8 @@ describe('lo que se repite', () => {
     await pulsar('Guardar');
     expect(await screen.findByText(/· Cada 2 semanas, martes$/)).toBeTruthy();
     expect(screen.queryByText(alcance.titulo)).toBeNull();
+    // Nadie más lo ha tocado: no hay nada que decidir.
+    expect(await sincronizacion.motor.conflictosPendientes()).toEqual([]);
   });
 
   it('lo del día 31 cambiado en febrero se vuelve a ver en febrero', async () => {

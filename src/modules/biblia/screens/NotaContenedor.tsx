@@ -7,6 +7,7 @@ import { FormularioAbierto } from '@modules/borradores/components/FormularioAbie
 import type { AMedias } from '@modules/borradores/models/borrador';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import type { MarcaDeVersion } from '@shared/database/tipos';
 
 import {
   useCapitulo,
@@ -88,7 +89,7 @@ export function NotaContenedor({ cual, enCual, alLeer, alTocar, alVolver }: Prop
       alVolver={alVolver}
       alTocar={alTocar}
     >
-      {({ registro, aMedias }) => {
+      {({ registro, aMedias, marca }) => {
         const guardada =
           registro === undefined
             ? (nueva ?? aMedias.contenido?.valores)
@@ -113,6 +114,7 @@ export function NotaContenedor({ cual, enCual, alLeer, alTocar, alVolver }: Prop
             nota={guardada}
             id={registro?.id}
             aMedias={aMedias}
+            marca={marca}
             enCual={enCual}
             alLeer={alLeer}
             alVolver={alVolver}
@@ -127,6 +129,7 @@ function ConSuPasaje({
   nota,
   id,
   aMedias,
+  marca,
   enCual,
   alLeer,
   alVolver,
@@ -135,6 +138,7 @@ function ConSuPasaje({
   /** `undefined` si todavía no está guardada. */
   readonly id: string | undefined;
   readonly aMedias: AMedias<NotaAbierta>;
+  readonly marca: MarcaDeVersion;
 } & Pick<PropsNotaContenedor, 'enCual' | 'alLeer' | 'alVolver'>) {
   const { libro, capitulo, versiculoInicio, versiculoFin } = nota;
   const guardar = useGuardarNota();
@@ -166,7 +170,7 @@ function ConSuPasaje({
         subrayados: subrayados.data ?? [],
       }}
       alGuardar={async (escrita) => {
-        await guardar.mutateAsync({ ...escrita, ...(id === undefined ? {} : { id }) });
+        await guardar.mutateAsync({ ...escrita, ...(id === undefined ? {} : { id }), marca });
         alVolver();
       }}
       alEliminar={async () => {

@@ -8,6 +8,8 @@
 //   · Lo que ella escribe sobre un pasaje es suyo, privado y cifrado.
 import { z } from 'zod';
 
+import type { ConMarca } from '@shared/database/tipos';
+
 // ── Contenido público ────────────────────────────────────────────────────
 
 export interface Traduccion {
@@ -154,7 +156,7 @@ export const esquemaNotaAbierta = z.object({
 });
 export type NotaAbierta = z.infer<typeof esquemaNotaAbierta>;
 
-export interface BorradorNota extends Referencia {
+export interface BorradorNota extends Referencia, ConMarca {
   readonly id?: string;
   readonly texto: string;
   readonly traduccionId?: string | null;

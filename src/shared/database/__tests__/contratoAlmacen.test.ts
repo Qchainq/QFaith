@@ -290,6 +290,7 @@ describe.each(IMPLEMENTACIONES)('almacén $nombre', ({ crear }) => {
         metadatosRemotos: { is_favorite: true },
         eliminadoRemotoEn: '2026-08-01T00:00:00.000Z',
         actualizadoRemotoEn: '2026-08-01T10:00:00.000Z',
+        otraDeAqui: true as const,
       };
       await almacen.guardarConflicto(masReciente);
 
@@ -524,6 +525,7 @@ describe('una base creada por una versión anterior', () => {
     await anterior.guardar(registro({ id: 'a' }));
     await ejecutor.ejecutar('alter table conflictos drop column metadatos_remotos');
     await ejecutor.ejecutar('alter table conflictos drop column eliminado_remoto_en');
+    await ejecutor.ejecutar('alter table conflictos drop column otra_de_aqui');
     await ejecutor.ejecutar('alter table registros drop column base');
 
     const almacen = await crearAlmacenSqlite(ejecutor, USUARIO);
@@ -534,6 +536,7 @@ describe('una base creada por una versión anterior', () => {
       ...conflicto('c2', 'b'),
       metadatosRemotos: { status: 'active' },
       eliminadoRemotoEn: '2026-08-01T00:00:00.000Z',
+      otraDeAqui: true as const,
     };
     await almacen.guardarConflicto(nuevo);
     expect(await almacen.listarConflictos()).toContainEqual(nuevo);

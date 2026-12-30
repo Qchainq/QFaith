@@ -162,6 +162,7 @@ export async function guardarApunte(
       hechas: [...hechas],
     },
     completadaEn,
+    marca: borrador.marca,
   });
 }
 

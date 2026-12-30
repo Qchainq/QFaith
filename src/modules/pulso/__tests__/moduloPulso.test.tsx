@@ -148,6 +148,8 @@ describe('responder', () => {
       expect(await sincronizacion.almacen.listar('spiritual_pulses')).toHaveLength(1),
     );
     expect(await seRespondio('enPaz')).toBeTruthy();
+    // Nadie más lo ha tocado: no hay nada que decidir.
+    expect(await sincronizacion.motor.conflictosPendientes()).toEqual([]);
   });
 
   it('quien no quería cambiarla vuelve a lo que respondió, sin perderlo', async () => {

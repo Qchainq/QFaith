@@ -48,7 +48,10 @@ export function PantallaElegirVersion({
   const { suelto } = useMomentoLegible(ahora);
   const [confirmando, setConfirmando] = useState<Cual | null>(null);
 
-  const { local, remota, cambiaLoEscrito, puedenSerDos } = versiones;
+  const { local, remota, cambiaLoEscrito, puedenSerDos, otraDeAqui } = versiones;
+  // Si las dos son de este teléfono, «en otro dispositivo» no sería verdad.
+  const segunDeDonde = (texto: string): string =>
+    t(otraDeAqui ? `porDecidir.dosDeAqui.${texto}` : `porDecidir.dosVersiones.${texto}`);
   // Con una borrada no hay nada que perder: lo que se deje va a la papelera, y
   // lo que se conserva es la única que queda.
   const hayUnaBorrada = local.borradaEn !== null || remota.borradaEn !== null;
@@ -72,7 +75,7 @@ export function PantallaElegirVersion({
         <View style={{ gap: espaciado.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaciado.sm }}>
             <Icono
-              nombre={cual === 'local' ? 'dispositivos' : 'tableta'}
+              nombre={cual === 'local' || otraDeAqui ? 'dispositivos' : 'tableta'}
               color={colores.acento}
               tamano={18}
             />
@@ -82,7 +85,7 @@ export function PantallaElegirVersion({
               accessibilityRole="header"
               style={{ flex: 1, fontWeight: '600' }}
             >
-              {t(`porDecidir.dosVersiones.${cual}`)}
+              {segunDeDonde(cual)}
             </Texto>
             {cuando === null || borradaEn !== null ? null : (
               <Texto nivel="pie" tono="secundario">
@@ -99,7 +102,7 @@ export function PantallaElegirVersion({
           ) : (
             <Texto tono="secundario">
               {t(
-                cual === 'local'
+                cual === 'local' || otraDeAqui
                   ? 'porDecidir.dosVersiones.borradaAqui'
                   : 'porDecidir.dosVersiones.borradaAlli',
                 { fecha: legible(borradaEn) },
@@ -120,10 +123,8 @@ export function PantallaElegirVersion({
           {...(hayUnaBorrada
             ? {}
             : {
-                accessibilityLabel: t(
-                  cual === 'local'
-                    ? 'porDecidir.dosVersiones.quedarseLocal'
-                    : 'porDecidir.dosVersiones.quedarseRemota',
+                accessibilityLabel: segunDeDonde(
+                  cual === 'local' ? 'quedarseLocal' : 'quedarseRemota',
                 ),
               })}
           onPress={() => elegir(cual)}
@@ -145,7 +146,7 @@ export function PantallaElegirVersion({
             titulo={t('porDecidir.dosVersiones.confirmar.titulo')}
             alCerrar={() => setConfirmando(null)}
           >
-            <Texto>{t(`porDecidir.dosVersiones.confirmar.${confirmando}`)}</Texto>
+            <Texto>{segunDeDonde(`confirmar.${confirmando}`)}</Texto>
             {fallo}
             <Boton
               etiqueta={t('porDecidir.dosVersiones.confirmar.si')}

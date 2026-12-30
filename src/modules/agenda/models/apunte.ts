@@ -8,6 +8,7 @@
 // también después de un viaje, que es lo que se espera de lo que uno se apunta.
 import { z } from 'zod';
 
+import type { ConMarca } from '@shared/database/tipos';
 import { moverDia } from '@shared/i18n/calendario';
 
 import {
@@ -70,7 +71,7 @@ export interface Apunte extends ContenidoApunte {
 }
 
 /** Lo que se guarda. Las excepciones no se escriben: las ponen las acciones. */
-export interface BorradorApunte extends Omit<ContenidoApunte, 'saltadas' | 'hechas'> {
+export interface BorradorApunte extends Omit<ContenidoApunte, 'saltadas' | 'hechas'>, ConMarca {
   readonly id?: string;
 }
 

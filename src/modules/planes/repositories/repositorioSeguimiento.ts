@@ -8,7 +8,7 @@
 // `Date` para decidir nada; solo para poner la marca de cuándo se completó un
 // día, que es un dato, no una condición. Si en algún momento aparece una resta
 // de fechas en este archivo, algo se ha torcido (invariante 12).
-import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
+import type { AlmacenLocal, ConMarca, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
 import { diaDe } from '@shared/i18n/fechas';
 import {
@@ -42,6 +42,19 @@ export interface DependenciasRepositorioSeguimiento {
   readonly claveHash: () => Uint8Array;
   /** Inyectable para las pruebas. Solo marca instantes, nunca decide nada. */
   readonly ahora?: () => Date;
+}
+
+export interface DiaPorCompletar extends ConMarca {
+  readonly inscripcionId: string;
+  readonly numero: number;
+  readonly totalDias: number;
+  readonly reflexion?: string;
+}
+
+export interface ReflexionReescrita extends ConMarca {
+  readonly inscripcionId: string;
+  readonly numero: number;
+  readonly reflexion: string;
 }
 
 export function crearRepositorioSeguimiento(dependencias: DependenciasRepositorioSeguimiento) {
@@ -244,6 +257,12 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
       .sort((a, b) => a.numero - b.numero);
   }
 
+  /** Un día, o `null` si todavía no hay nada de él. */
+  async function elDia(inscripcionId: string, numero: number): Promise<DiaCompletado | null> {
+    const registro = await obtenerVigente(almacen, TIPO_PROGRESO, idDelDia(inscripcionId, numero));
+    return registro === null ? null : aDia(registro);
+  }
+
   /**
    * Cuántos días ha leído la persona en cada inscripción.
    *
@@ -287,12 +306,9 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
    * mira números: el día en el que se estaba, el que se acaba de completar y
    * cuántos tiene el plan. Nunca la fecha.
    */
-  async function completarDia(parametros: {
-    readonly inscripcionId: string;
-    readonly numero: number;
-    readonly totalDias: number;
-    readonly reflexion?: string;
-  }): Promise<{ inscripcion: Inscripcion; dia: DiaCompletado }> {
+  async function completarDia(
+    parametros: DiaPorCompletar,
+  ): Promise<{ inscripcion: Inscripcion; dia: DiaCompletado }> {
     const registroInscripcion = await exigirInscripcion(parametros.inscripcionId);
     const inscripcion = aInscripcion(registroInscripcion);
     if (inscripcion === null) throw new Error('La inscripción no se puede leer');
@@ -313,6 +329,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
         day_number: parametros.numero,
         completed_at: instante,
       },
+      marca: parametros.marca,
     });
 
     const termina = terminaElPlan({
@@ -346,11 +363,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
    * Existe aparte de `completarDia` porque volver sobre lo que uno escribió no
    * es volver a leer el día, y no debe mover el plan.
    */
-  async function reescribirReflexion(parametros: {
-    readonly inscripcionId: string;
-    readonly numero: number;
-    readonly reflexion: string;
-  }): Promise<DiaCompletado> {
+  async function reescribirReflexion(parametros: ReflexionReescrita): Promise<DiaCompletado> {
     const idDia = idDelDia(parametros.inscripcionId, parametros.numero);
     const previo = await obtenerVigente(almacen, TIPO_PROGRESO, idDia);
 
@@ -366,6 +379,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
         completed_at:
           typeof previo?.metadatos.completed_at === 'string' ? previo.metadatos.completed_at : null,
       },
+      marca: parametros.marca,
     });
 
     const dia = aDia(registro);
@@ -407,6 +421,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     completarDia,
     reescribirReflexion,
     diasDe,
+    elDia,
     pausar,
     retomar,
     abandonar,

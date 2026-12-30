@@ -129,6 +129,7 @@ export function crearRepositorioMemorial(dependencias: DependenciasRepositorioMe
           borrador.ocurrioEl === undefined ? (existente?.ocurrioEl ?? null) : borrador.ocurrioEl,
         is_favorite: borrador.favorito ?? existente?.favorito ?? false,
       },
+      marca: borrador.marca,
     });
 
     const guardado = aMemorial(registro);

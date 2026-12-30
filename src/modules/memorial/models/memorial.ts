@@ -6,6 +6,7 @@
 import { z } from 'zod';
 
 import { CAMPOS_DE_ADJUNTOS } from '@modules/archivos/models/formulario';
+import type { ConMarca } from '@shared/database/tipos';
 import { esDia } from '@shared/i18n/calendario';
 
 /**
@@ -38,7 +39,7 @@ export interface Memorial extends ContenidoMemorial {
   readonly actualizadoEn: string;
 }
 
-export interface BorradorMemorial extends ContenidoMemorial {
+export interface BorradorMemorial extends ContenidoMemorial, ConMarca {
   readonly id?: string;
   readonly peticionId?: string | null;
   readonly ocurrioEl?: string | null;

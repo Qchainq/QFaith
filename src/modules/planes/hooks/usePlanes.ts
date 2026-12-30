@@ -9,10 +9,12 @@ import { useMemo } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { configuracion } from '@shared/constants/configuracion';
+import type { DesdeFormulario } from '@shared/database/tipos';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 import { tokenAcceso } from '@shared/services/auth/servicioAutenticacion';
 import { crearClienteRest } from '@shared/services/supabase/rest';
 
+import { diaDeClave, type DiaCompletado } from '../models/plan';
 import {
   crearRepositorioCatalogoPlanes,
   type RepositorioCatalogoPlanes,
@@ -23,6 +25,8 @@ import {
 } from '../repositories/repositorioPlanesGuardados';
 import {
   crearRepositorioSeguimiento,
+  type DiaPorCompletar,
+  type ReflexionReescrita,
   type RepositorioSeguimiento,
 } from '../repositories/repositorioSeguimiento';
 import { traerPlanes } from '../use-cases/traerPlanes';
@@ -32,8 +36,6 @@ export const clavesConsulta = {
   primerosDias: (planIds: readonly string[]) =>
     ['planes', 'catalogo', 'primerosDias', planIds] as const,
   inscripciones: (usuarioId: string) => ['planes', 'mios', usuarioId] as const,
-  progreso: (usuarioId: string, inscripcionId: string) =>
-    ['planes', 'mios', usuarioId, inscripcionId] as const,
   leidos: (usuarioId: string) => ['planes', 'mios', usuarioId, 'leidos'] as const,
   guardados: (usuarioId: string) => ['planes', 'guardados', usuarioId] as const,
   descarga: (usuarioId: string, ids: readonly string[]) =>
@@ -176,15 +178,25 @@ export function useDiasLeidos() {
   });
 }
 
-export function useProgreso(inscripcionId: string) {
-  const repositorio = useRepositorioSeguimiento();
-  const { usuarioId } = useSincronizacion();
-
-  return useQuery({
-    queryKey: clavesConsulta.progreso(usuarioId, inscripcionId),
-    queryFn: () => repositorio.diasDe(inscripcionId),
-    enabled: inscripcionId.length > 0,
-  });
+/** Lo de un día de un plan, por la clave de su formulario, y con qué identificador se guarda. */
+export function useBuscarDia(): {
+  readonly buscar: (clave: string) => Promise<DiaCompletado | null>;
+  readonly idDe: (clave: string) => string;
+} {
+  const { elDia, idDelDia } = useRepositorioSeguimiento();
+  return useMemo(
+    () => ({
+      buscar: (clave) => {
+        const { inscripcionId, numero } = diaDeClave(clave);
+        return elDia(inscripcionId, numero);
+      },
+      idDe: (clave) => {
+        const { inscripcionId, numero } = diaDeClave(clave);
+        return idDelDia(inscripcionId, numero);
+      },
+    }),
+    [elDia, idDelDia],
+  );
 }
 
 export function useEmpezarPlan() {
@@ -219,12 +231,8 @@ export function useCompletarDia() {
   const cliente = useQueryClient();
 
   return useMutation({
-    mutationFn: (parametros: {
-      readonly inscripcionId: string;
-      readonly numero: number;
-      readonly totalDias: number;
-      readonly reflexion?: string;
-    }) => repositorio.completarDia(parametros),
+    mutationFn: (parametros: DesdeFormulario<DiaPorCompletar>) =>
+      repositorio.completarDia(parametros),
     onSuccess: () => {
       // Se invalida la rama entera de lo propio, no el catálogo: marcar un día
       // no cambia lo que QFaith publica.
@@ -236,20 +244,10 @@ export function useCompletarDia() {
 /** Corrige lo escrito en un día ya leído. No mueve el plan ni cambia la fecha. */
 export function useReescribirReflexion() {
   const repositorio = useRepositorioSeguimiento();
-  const { usuarioId } = useSincronizacion();
-  const cliente = useQueryClient();
 
   return useMutation({
-    mutationFn: (parametros: {
-      readonly inscripcionId: string;
-      readonly numero: number;
-      readonly reflexion: string;
-    }) => repositorio.reescribirReflexion(parametros),
-    onSuccess: ({ inscripcionId }) => {
-      void cliente.invalidateQueries({
-        queryKey: clavesConsulta.progreso(usuarioId, inscripcionId),
-      });
-    },
+    mutationFn: (parametros: DesdeFormulario<ReflexionReescrita>) =>
+      repositorio.reescribirReflexion(parametros),
   });
 }
 

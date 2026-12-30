@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 
 import { useOlvidarLoAMedias } from '@modules/borradores/hooks/useBorradores';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import type { DesdeFormulario } from '@shared/database/tipos';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
 import type { BorradorPeticion, EstadoPeticion, Peticion } from '../models/peticion';
@@ -97,7 +98,8 @@ export function useGuardarPeticion() {
   const refrescar = useRefrescoDeLista();
 
   return useMutation({
-    mutationFn: (borrador: BorradorPeticion) => guardarPeticion(repositorio, borrador),
+    mutationFn: (borrador: DesdeFormulario<BorradorPeticion>) =>
+      guardarPeticion(repositorio, borrador),
     onSuccess: refrescar,
   });
 }

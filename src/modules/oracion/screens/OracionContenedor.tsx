@@ -175,7 +175,7 @@ export function OracionContenedor({
         alTocar={setSinGuardar}
         siNoEsta={clave === CLAVE_NUEVO ? undefined : <NoEsta />}
       >
-        {({ registro: peticion, aMedias }) => (
+        {({ registro: peticion, aMedias, marca }) => (
           <ConAdjuntos origen="prayer" registroId={peticion?.id} clave={clave} aMedias={aMedias}>
             {(conEllos) => (
               <PantallaPeticion
@@ -186,7 +186,8 @@ export function OracionContenedor({
                 avisos={avisos}
                 alLeer={alLeer}
                 alGuardar={async (borrador: BorradorPeticion) => {
-                  await trasGuardar(recordatorioDePeticion(await guardar.mutateAsync(borrador)));
+                  const guardada = await guardar.mutateAsync({ ...borrador, marca });
+                  await trasGuardar(recordatorioDePeticion(guardada));
                   // Lo nuevo queda arriba, y se vuelve a verlo.
                   if (peticion === undefined) {
                     sitio.current = 0;

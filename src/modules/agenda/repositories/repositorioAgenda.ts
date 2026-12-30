@@ -3,7 +3,7 @@
 // La base local no puede decir qué hay un día concreto: el día va cifrado. Hay que abrirlo
 // todo, y la agenda se mira a cada momento. Por eso se guarda lo abierto de la vez anterior
 // y solo se abre lo que haya cambiado.
-import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
+import type { AlmacenLocal, ConMarca, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
 import { crearRespiro } from '@shared/services/contenido/respiro';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
@@ -37,7 +37,7 @@ export interface LecturaAgenda {
 }
 
 /** Lo que se guarda de un apunte. Sin `id`, es nuevo. */
-export interface ApunteAGuardar {
+export interface ApunteAGuardar extends ConMarca {
   readonly id?: string;
   readonly contenido: ContenidoApunte;
   readonly completadaEn: string | null;
@@ -109,6 +109,7 @@ export function crearRepositorioAgenda(dependencias: DependenciasRepositorioAgen
     id = generarUuid(),
     contenido,
     completadaEn,
+    marca,
   }: ApunteAGuardar): Promise<Apunte> {
     const registro = await motor.registrarCambioLocal({
       id,
@@ -120,6 +121,7 @@ export function crearRepositorioAgenda(dependencias: DependenciasRepositorioAgen
         vinculo: vinculo(id),
       }),
       metadatos: { completed_at: completadaEn },
+      marca,
     });
     const guardado = aApunte(registro);
     if (guardado === null) throw new Error('El apunte recién guardado no se puede releer');

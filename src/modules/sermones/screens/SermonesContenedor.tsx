@@ -29,6 +29,7 @@ import {
   useSermonesPublicados,
 } from '../hooks/useSermones';
 import {
+  accionDeClave,
   claveDeAccion,
   claveDeAccionNueva,
   esClaveDeAccion,
@@ -137,6 +138,7 @@ export function SermonesContenedor({
   });
   useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
 
+  const yaNoEsta = <EstadoVacio icono="sermones" mensaje={t('notificaciones.apertura.noExiste')} />;
   if (vista.nombre === 'nota') {
     return (
       <FormularioAbierto
@@ -147,8 +149,9 @@ export function SermonesContenedor({
         buscar={buscarNota}
         titulo={t('sermones.titulo')}
         alVolver={volver}
+        siNoEsta={vista.clave === claveDeNueva(vista.sermonId) ? undefined : yaNoEsta}
       >
-        {({ registro: nota, aMedias }) => (
+        {({ registro: nota, aMedias, marca }) => (
           <PantallaEditarNota
             sermon={
               vista.sermonId === null
@@ -162,11 +165,12 @@ export function SermonesContenedor({
             }
             aMedias={aMedias}
             alGuardar={async (borrador: BorradorNota) => {
-              await guardarNota.mutateAsync(borrador);
+              await guardarNota.mutateAsync({ ...borrador, marca });
               volver();
             }}
             alProponer={async (borrador, accion) => {
-              const guardada = borrador === null ? nota : await guardarNota.mutateAsync(borrador);
+              const guardada =
+                borrador === null ? nota : await guardarNota.mutateAsync({ ...borrador, marca });
               if (guardada === undefined) return;
               abrir({
                 nombre: 'accion',
@@ -220,12 +224,11 @@ export function SermonesContenedor({
           ? {}
           : {
               buscar: buscarAccion,
-              siNoEsta: (
-                <EstadoVacio icono="sermones" mensaje={t('notificaciones.apertura.noExiste')} />
-              ),
+              idDe: accionDeClave,
+              siNoEsta: yaNoEsta,
             })}
       >
-        {({ registro: accion, aMedias }) => (
+        {({ registro: accion, aMedias, marca }) => (
           <PantallaAccion
             aMedias={aMedias}
             nota={notaDe(accion?.notaId ?? notaDeClave(vista.clave))}
@@ -234,6 +237,7 @@ export function SermonesContenedor({
               const guardado = await guardarAccion.mutateAsync({
                 ...borrador,
                 ...(borrador.id === undefined ? { notaId: notaDeClave(vista.clave) } : {}),
+                marca,
               });
               await trasGuardar(recordatorioDeAccion(guardado));
               volver();

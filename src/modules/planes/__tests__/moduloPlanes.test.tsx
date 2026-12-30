@@ -675,6 +675,22 @@ describe('releer los días anteriores', () => {
     expect(await screen.findByText(leerElDia(3))).toBeTruthy();
   });
 
+  it('corregirlo dos veces seguidas no pregunta por lo que se acaba de guardar', async () => {
+    const id = await enElTercero();
+    await pulsar('Día anterior');
+    await pulsar('Día anterior');
+    await screen.findByDisplayValue('Lo del día 1');
+
+    for (const texto of ['Lo entiendo mejor ahora', 'Y ahora, mejor todavía']) {
+      corregir(texto);
+      await pulsar('Guardar lo que escribí');
+      await esperarQueSeVaya(() => screen.queryByText('Guardar lo que escribí'));
+    }
+
+    expect((await seguimiento().diasDe(id))[0]?.reflexion).toBe('Y ahora, mejor todavía');
+    expect(await sincronizacion.motor.conflictosPendientes()).toEqual([]);
+  });
+
   it('mientras se guarda la corrección, el botón lo dice y espera', async () => {
     await enElTercero();
     await pulsar('Día anterior');

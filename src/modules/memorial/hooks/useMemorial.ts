@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import type { DesdeFormulario } from '@shared/database/tipos';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
 import type { BorradorMemorial, Memorial } from '../models/memorial';
@@ -91,7 +92,8 @@ export function useGuardarMemorial() {
   const refrescar = useRefrescoDeMemorial();
 
   return useMutation({
-    mutationFn: (borrador: BorradorMemorial) => guardarMemorial(repositorio, borrador),
+    mutationFn: (borrador: DesdeFormulario<BorradorMemorial>) =>
+      guardarMemorial(repositorio, borrador),
     onSuccess: refrescar,
   });
 }

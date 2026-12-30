@@ -138,6 +138,18 @@ export function ProveedorSincronizacion({
     };
   }, [usuarioId, dispositivoId, construir]);
 
+  // Guardar encima de algo que había cambiado deja una decisión pendiente, y pasa también
+  // con la copia apagada. Sin contarla aquí no se sabría hasta la ronda siguiente.
+  useEffect(
+    () =>
+      sincronizacion?.motor.alEscribir(({ porDecidir }) => {
+        if (!porDecidir) return;
+        void contarLoQueQueda(sincronizacion.motor).catch(() => undefined);
+        void consultas.invalidateQueries({ queryKey: ['porDecidir', usuarioId] });
+      }),
+    [sincronizacion, consultas, usuarioId],
+  );
+
   // Nada dispara la sincronización si no se hace aquí: el motor sabía
   // sincronizar y nadie se lo pedía, así que los cambios se quedaban en el
   // dispositivo para siempre. Offline-first significa primero local, no solo

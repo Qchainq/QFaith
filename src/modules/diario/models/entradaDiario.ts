@@ -7,6 +7,7 @@
 import { z } from 'zod';
 
 import { CAMPOS_DE_ADJUNTOS } from '@modules/archivos/models/formulario';
+import type { ConMarca } from '@shared/database/tipos';
 import { sermonGuardado, type SermonEnlazado } from '@shared/services/contenido/sermonEnlazado';
 
 /** Tipos del Documento 11. Coinciden con el enum `journal_type` del esquema. */
@@ -71,7 +72,7 @@ export interface EntradaCerrada {
 export type EntradaEnLista = EntradaDiario | EntradaCerrada;
 
 /** Datos que la pantalla entrega para crear o modificar una entrada. */
-export interface BorradorEntrada extends Omit<ContenidoPrivado, 'sermon'> {
+export interface BorradorEntrada extends Omit<ContenidoPrivado, 'sermon'>, ConMarca {
   /** El que ya tiene, o con el que se quiere guardar. Sin él, se le da uno. */
   readonly id?: string;
   readonly tipo: TipoEntrada;

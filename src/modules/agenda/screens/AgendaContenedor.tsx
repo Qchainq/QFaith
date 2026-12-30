@@ -244,7 +244,7 @@ export function AgendaContenedor({
         clave={clave}
         esquema={esquemaFormularioApunte}
         registro={abierto.apunte}
-        {...(cual === null ? {} : { buscar: () => buscar(cual.id) })}
+        {...(cual === null ? {} : { buscar: () => buscar(cual.id), idDe: () => cual.id })}
         titulo={t('agenda.titulo')}
         alVolver={volver}
         {...(cual === null
@@ -253,7 +253,7 @@ export function AgendaContenedor({
               siNoEsta: <EstadoVacio icono="calendario" mensaje={t('agenda.detalle.noExiste')} />,
             })}
       >
-        {({ registro, aMedias }) => (
+        {({ registro, aMedias, marca }) => (
           <PantallaEscribir
             partida={
               registro === undefined
@@ -270,7 +270,7 @@ export function AgendaContenedor({
             conocidos={conocidos}
             alGuardar={async (borrador, alcance) => {
               const nuevo = await guardar.mutateAsync({
-                borrador,
+                borrador: { ...borrador, marca },
                 ...(registro === undefined || cual === null
                   ? {}
                   : { desde: { id: registro.id, dia: cual.dia, alcance } }),

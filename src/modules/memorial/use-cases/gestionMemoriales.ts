@@ -60,6 +60,7 @@ export async function guardarMemorial(
     ...(ocurrioEl === undefined ? {} : { ocurrioEl }),
     ...(borrador.peticionId === undefined ? {} : { peticionId: borrador.peticionId }),
     ...(borrador.favorito === undefined ? {} : { favorito: borrador.favorito }),
+    marca: borrador.marca,
   });
 }
 

@@ -10,6 +10,7 @@ import { usePersonas } from '@modules/personas/hooks/usePersonas';
 import { usePredicaciones } from '@modules/predicaciones/hooks/usePredicaciones';
 import { useAcciones } from '@modules/sermones/hooks/useSermones';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import type { DesdeFormulario } from '@shared/database/tipos';
 import { cargaFallida, type CargaFallida } from '@shared/errores/fallos';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
@@ -131,7 +132,7 @@ function useConSusEncuentros() {
 }
 
 export interface CambioDeApunte {
-  readonly borrador: BorradorApunte;
+  readonly borrador: DesdeFormulario<BorradorApunte>;
   /** Si se cambia desde una de sus veces, cuál y a cuántas afecta. */
   readonly desde?: CualApunte & { readonly alcance: Alcance };
 }

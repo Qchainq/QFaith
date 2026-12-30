@@ -13,6 +13,7 @@ import {
 import { useMemo } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import type { DesdeFormulario } from '@shared/database/tipos';
 import { cargaFallida, type CargaFallida } from '@shared/errores/fallos';
 import { tokenAcceso } from '@shared/services/auth/servicioAutenticacion';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
@@ -256,7 +257,7 @@ export function useGuardarNota() {
   const cliente = useQueryClient();
 
   return useMutation({
-    mutationFn: (borrador: BorradorNota) => guardarNota(repositorio, borrador),
+    mutationFn: (borrador: DesdeFormulario<BorradorNota>) => guardarNota(repositorio, borrador),
     onSuccess: () => {
       void cliente.invalidateQueries({ queryKey: ['biblia', usuarioId, 'notas'] });
     },

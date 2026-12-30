@@ -8,6 +8,7 @@ import { useMemo } from 'react';
 
 import { useMisIglesias, useRepositorioIglesia } from '@modules/iglesia/hooks/useIglesia';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import type { DesdeFormulario } from '@shared/database/tipos';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
@@ -131,7 +132,7 @@ export function useGuardarNota() {
   const refrescar = useRefrescoDeSermones();
 
   return useMutation({
-    mutationFn: (borrador: BorradorNota) => guardarNota(repositorio, borrador),
+    mutationFn: (borrador: DesdeFormulario<BorradorNota>) => guardarNota(repositorio, borrador),
     onSuccess: refrescar,
   });
 }
@@ -151,7 +152,7 @@ export function useGuardarAccion() {
   const refrescar = useRefrescoDeSermones();
 
   return useMutation({
-    mutationFn: (borrador: BorradorAccion) => guardarAccion(repositorio, borrador),
+    mutationFn: (borrador: DesdeFormulario<BorradorAccion>) => guardarAccion(repositorio, borrador),
     onSuccess: refrescar,
   });
 }

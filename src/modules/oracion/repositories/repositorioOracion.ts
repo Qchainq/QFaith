@@ -213,6 +213,7 @@ export function crearRepositorioOracion(dependencias: DependenciasRepositorioOra
         respondidaEn: existente?.respondidaEn ?? null,
         archivadaEn: existente?.archivadaEn ?? null,
       }),
+      marca: borrador.marca,
     });
 
     const guardada = aPeticion(registro);

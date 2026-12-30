@@ -8,7 +8,7 @@
 // repositorios de verdad**: el fallo apareció en el Pulso y era la misma
 // forma en seis módulos.
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
-import { obtenerVigente } from '@shared/database/lecturaVigente';
+import { leerMarca, obtenerVigente } from '@shared/database/lecturaVigente';
 import {
   crearClaveContenido,
   derivarClaves,
@@ -42,6 +42,22 @@ function montar() {
     pulso: crearRepositorioPulso({ ...comun, clavePulso: () => clavePulso }),
   };
 }
+
+it('la marca dice cómo está, también en la papelera, y nada si no existe', async () => {
+  const { almacen, memorial } = montar();
+  expect(await leerMarca(almacen, 'memorials', 'inexistente')).toBeNull();
+
+  const { id } = await memorial.guardar({ titulo: 'Algo', relato: '', personas: [] });
+  const guardado = await almacen.obtener('memorials', id);
+  expect(await leerMarca(almacen, 'memorials', id)).toEqual({
+    sobre: guardado?.sobre,
+    metadatos: guardado?.metadatos,
+    eliminadoEn: null,
+  });
+
+  await memorial.eliminar(id);
+  expect((await leerMarca(almacen, 'memorials', id))?.eliminadoEn).not.toBeNull();
+});
 
 describe('el ayudante', () => {
   it('devuelve el registro cuando está vigente', async () => {

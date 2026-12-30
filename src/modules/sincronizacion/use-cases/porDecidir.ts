@@ -66,6 +66,8 @@ export interface DosVersiones {
   /** Si elegir una significa perder algo que la persona escribió. */
   readonly cambiaLoEscrito: boolean;
   readonly puedenSerDos: boolean;
+  /** La otra no llegó de otro teléfono: es lo que había aquí al guardar encima. */
+  readonly otraDeAqui: boolean;
 }
 
 export interface Rechazado {
@@ -136,6 +138,7 @@ function compararVersiones(
       local.legible &&
       registro.eliminadoEn === null &&
       borradaAlli === null,
+    otraDeAqui: conflicto.otraDeAqui === true,
   };
 }
 

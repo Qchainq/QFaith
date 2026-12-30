@@ -3,6 +3,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { useCallback, useMemo } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import type { DesdeFormulario } from '@shared/database/tipos';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
 import type { BorradorHabito, Habito } from '../models/habito';
@@ -120,7 +121,7 @@ export function useGuardarHabito() {
   const refrescar = useRefresco();
 
   return useMutation({
-    mutationFn: (borrador: BorradorHabito) => guardarHabito(repositorio, borrador),
+    mutationFn: (borrador: DesdeFormulario<BorradorHabito>) => guardarHabito(repositorio, borrador),
     onSuccess: refrescar,
   });
 }
