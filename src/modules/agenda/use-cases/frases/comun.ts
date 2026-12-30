@@ -195,6 +195,35 @@ export function deUnoAOtro(
   return fecha === null || fecha > fechaFin ? null : { fecha, fechaFin };
 }
 
+/** Lo que en cada idioma va delante de un número que no es un día. */
+export interface Numerado {
+  /** «Lección 3», «Romanos 8». */
+  readonly esElNumeroDe: (antes: string, numero: number) => boolean;
+  /** Una reunión no dura del 2 al 14: es la reunión 2, el día 14. */
+  readonly duraPoco: RegExp;
+  readonly duraDias: RegExp;
+}
+const COMO_MUCHO_UNA_SEMANA = 7;
+
+/**
+ * «Juan 3 - 21 de marzo», con el guion entre espacios y sin «del»: el tres puede no ser un día.
+ * Si ya ha pasado tampoco lo es, salvo en una campaña o un ayuno que están en marcha.
+ */
+export function noEsElPrimero(
+  { entero, antes, hoy }: Lectura,
+  { fecha, fechaFin }: Hallazgo,
+  { esElNumeroDe, duraPoco, duraDias }: Numerado,
+): boolean {
+  const numero = /^\d+(?= [-–] )/.exec(entero)?.[0];
+  if (numero === undefined || !/[a-z.] $/.test(antes)) return false;
+  if (fecha === undefined || fechaFin === undefined) return false;
+  return (
+    esElNumeroDe(antes, Number(numero)) ||
+    (fecha < hoy && !duraDias.test(antes)) ||
+    (duraPoco.test(antes) && diasEntre(fecha, fechaFin) > COMO_MUCHO_UNA_SEMANA)
+  );
+}
+
 const COMO_MUCHO_UN_MES = 31;
 
 /** «Del viernes 19 al domingo 21»: el próximo tramo en que coincidan, aunque haya empezado. */

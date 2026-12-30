@@ -18,6 +18,7 @@ import {
   enFecha,
   enFechaConMes,
   MINUTOS_POR,
+  noEsElPrimero,
   nombresTras,
   ordinalDelMes,
   proximoDia,
@@ -30,6 +31,7 @@ import {
   type HoraDicha,
   type Lectura,
   type Lengua,
+  type Numerado,
   type Regla,
 } from './comun';
 
@@ -589,9 +591,15 @@ const TRAS_OTRO_DIA = new RegExp(
 );
 /** «Lesson 3 - 20 March»: el tres es de la lección. */
 const TRAS_LO_NUMERADO =
-  /\b(?:lesson|chapter|psalm|part|session|class|group|room|unit|module|level|step|topic|study|number|no\.?|#) ?$/;
+  /\b(?:lesson|chapter|psalm|part|session|class|group|room|unit|module|level|step|topic|study|message|sermon|series|episode|week|team|round|phase|table|page|book|number|no\.?|#) ?$/;
 const esElNumeroDe = (antes: string, numero: number): boolean =>
   TRAS_LO_NUMERADO.test(antes) || esCapitulo(antes, numero);
+const NUMERADO: Numerado = {
+  esElNumeroDe,
+  duraPoco: /\b(?:meeting|service|rehearsal|practice|appointment|visit|dinner) $/,
+  duraDias:
+    /\b(?:fast|prayer|campaign|crusade|camp|retreat|revival|vacation|holiday|trip|tour|conference|seminar|mission|outreach|vbs|fair|festival|course|exam)s?(?: [a-z]+){0,3} $/,
+};
 /** «Friday the 12th grade graduation» y «the 25th anniversary»: el número no es del día. */
 const NO_ES_SU_NUMERO =
   '(?! (?:annual|anniversary|birthday|grade|graders?|floor|street)\\b| of (?!(?:the|this|next) month\\b))';
@@ -640,8 +648,7 @@ const FECHAS: readonly Regla[] = [
       const delante = antes.slice(0, antes.length - numero.length);
       const esDeOtraCosa =
         numero !== '' &&
-        (/\d\s?(?:to|-|–)\s?$|\b(?:week|day) $/.test(delante) ||
-          esElNumeroDe(delante, Number(numero)));
+        (/\d\s?(?:to|-|–)\s?$|\bday $/.test(delante) || esElNumeroDe(delante, Number(numero)));
       return esDeOtraCosa && !SIGUE_UN_NOMBRE.test(despues)
         ? enFechaConMes(diaYMes(Number(cual), MESES[mes]!, ano, hoy))
         : null;
@@ -672,15 +679,16 @@ const FECHAS: readonly Regla[] = [
       `\\b(?:from )?(?:${DIA_O_CORTO},? )?(?:the )?${CUAL}\\s?(?:to|through|-|–)\\s?(?:${DIA_O_CORTO},? )?(?:the )?${CUAL} (?:of )?(${MES})${ANO}\\b`,
       'g',
     ),
-    leer: ({ grupos: [uno, otro, mes = '', ano], entero, antes, hoy }) =>
-      / [-–] /.test(entero) && esElNumeroDe(antes, Number(uno))
-        ? null
-        : deUnoAOtro(
-            { numero: Number(uno), mes: undefined },
-            { numero: Number(otro), mes: MESES[mes]! },
-            ano,
-            hoy,
-          ),
+    leer: (lectura) => {
+      const [uno, otro, mes = '', ano] = lectura.grupos;
+      const tramo = deUnoAOtro(
+        { numero: Number(uno), mes: undefined },
+        { numero: Number(otro), mes: MESES[mes]! },
+        ano,
+        lectura.hoy,
+      );
+      return tramo === null || noEsElPrimero(lectura, tramo, NUMERADO) ? null : tramo;
+    },
   },
   {
     // «Friday the 12th to Sunday the 14th», «the 12th to Sunday the 14th», y con la hora entre

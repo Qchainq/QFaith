@@ -18,6 +18,7 @@ import {
   enFecha,
   enFechaConMes,
   MINUTOS_POR,
+  noEsElPrimero,
   nombresTras,
   ordinalDelMes,
   proximoDia,
@@ -31,6 +32,7 @@ import {
   type HoraDicha,
   type Lectura,
   type Lengua,
+  type Numerado,
   type Regla,
 } from './comun';
 
@@ -412,7 +414,19 @@ const DE_UNO_DE_CADA =
   /\b(?:\d+|primer[ao]?s?|segund[ao]s?|tercer[ao]?s?|cuart[ao]s?|ultim[ao]s?|principios?|inicios?|mediados|fin|fines|finales) (?:[a-z]+ ){0,3}de $/;
 /** Va detrás de otro: «el segundo y cuarto martes» son dos, y no solo el segundo de ellos. */
 const TRAS_OTRO_ORDEN = new RegExp(`\\b${ORDEN}(?:,| y)(?: el)? $`);
-const TRAS_UN_NUMERO = /\d(?:,| y)(?: el)? $/;
+const TRAS_UN_NUMERO = /(\d{1,3})(,| y)(?: el)? $/;
+const TRAS_UN_DIA_DE_LA_LISTA = new RegExp(
+  `\\b(?:el|los dias|dias?|${DIA}),? (?:\\d{1,2}, )*\\d{1,2}(?:,| y)(?: el)? $`,
+);
+const CON_SU_DIA = new RegExp(`\\b${DIA}\\b`);
+/** «El 5, 12 de mayo» son dos días. «Efesios 2, domingo 14 de marzo» y «lección 3, 14 de marzo», no. */
+const esDeUnaLista = ({ antes, entero }: Lectura): boolean => {
+  const previo = TRAS_UN_NUMERO.exec(antes);
+  if (previo === null || TRAS_UN_DIA_DE_LA_LISTA.test(antes)) return previo !== null;
+  const esDeOtraCosa =
+    previo[2] === ',' && esElNumeroDe(antes.slice(0, previo.index), Number(previo[1]));
+  return !CON_SU_DIA.test(entero) && !esDeOtraCosa;
+};
 const DE_LA_REPETICION = {
   dia: 'dia',
   semana: 'semana',
@@ -625,7 +639,15 @@ const TRAS_OTRO_DIA = new RegExp(
 const SIGUE_OTRA_COSA = `\\s?(?:%|[-/:.,]\\d|-\\s?\\d{1,2}\\s?-\\s?\\d)| (?:al?|hasta el) (?:${DIA} )?\\d{1,2}(?: de)? ${MES}`;
 /** «Lección 4 - 15 de marzo»: el cuatro es de la lección. */
 const TRAS_LO_NUMERADO =
-  /\b(?:leccion|tema|clase|capitulo|parte|modulo|unidad|sesion|nivel|grupo|aula|sala|salon|estudio|numero|n[.º°]+|#) ?$/;
+  /\b(?:leccion|tema|clase|capitulo|parte|modulo|unidad|sesion|nivel|grupo|aula|sala|salon|estudio|numero|mensaje|sermon|predica|predicacion|serie|episodio|semana|equipo|celula|fase|etapa|paso|punto|ronda|mesa|pagina|libro|tomo|volumen|n[.º°]+|#) ?$/;
+const esElNumeroDe = (antes: string, numero: number): boolean =>
+  TRAS_LO_NUMERADO.test(antes) || esCapitulo(antes, numero);
+const NUMERADO: Numerado = {
+  esElNumeroDe,
+  duraPoco: /\b(?:reunion|junta|culto|servicio|charla|cita|ensayo|visita|cena) $/,
+  duraDias:
+    /\b(?:ayuno|oracion|campana|campamento|retiro|vacaciones|viaje|gira|congreso|conferencia|jornada|seminario|encuentro|mision|misione|evangelismo|feria|fiesta|festival|curso|obra|examene)s?(?: [a-z]+){0,3} $/,
+};
 
 const DE_UNA_FECHA = new RegExp(`^ (?:del (?:${DIA} )?\\d|de \\d{1,2}(?: de ${MES}|\\/\\d))`);
 
@@ -636,15 +658,16 @@ const FECHAS: readonly Regla[] = [
       `\\b(?:del |desde el |el )?(?:${DIA} )?(${CUAL})(?: de (${MES}))?\\s?(?:al|hasta el|a|-|–)\\s?(?:${DIA} )?(${CUAL})(?: de)? (${MES})${ANO}\\b`,
       'g',
     ),
-    leer: ({ grupos: [uno, mesDeUno = '', otro, mes = '', ano], entero, antes, hoy }) =>
-      / [-–] /.test(entero) && (TRAS_LO_NUMERADO.test(antes) || esCapitulo(antes, delMes(uno)))
-        ? null
-        : deUnoAOtro(
-            { numero: delMes(uno), mes: MESES[mesDeUno] },
-            { numero: delMes(otro), mes: MESES[mes]! },
-            ano,
-            hoy,
-          ),
+    leer: (lectura) => {
+      const [uno, mesDeUno = '', otro, mes = '', ano] = lectura.grupos;
+      const tramo = deUnoAOtro(
+        { numero: delMes(uno), mes: MESES[mesDeUno] },
+        { numero: delMes(otro), mes: MESES[mes]! },
+        ano,
+        lectura.hoy,
+      );
+      return tramo === null || noEsElPrimero(lectura, tramo, NUMERADO) ? null : tramo;
+    },
   },
   {
     // «El 5 y 6 de mayo». «El 5 y 12 de mayo» son dos días sueltos, y se quedan escritos.
@@ -693,10 +716,15 @@ const FECHAS: readonly Regla[] = [
       `\\b(?:(del )|${PARA})(?:el |este )?(?:${DIA},? )?(?:el )?(?:dia )?(${CUAL})(?: de)? (${MES})${ANO}\\b`,
       'g',
     ),
-    leer: ({ grupos: [del, cual, mes = '', ano], antes, hoy }) =>
-      (del === '' || trasHueco(antes)) && !TRAS_UN_NUMERO.test(antes) && !TRAS_OTRO_DIA.test(antes)
+    leer: (lectura) => {
+      const { antes, hoy } = lectura;
+      const [del, cual, mes = '', ano] = lectura.grupos;
+      return (del === '' || trasHueco(antes)) &&
+        !esDeUnaLista(lectura) &&
+        !TRAS_OTRO_DIA.test(antes)
         ? enFechaConMes(diaYMes(delMes(cual), MESES[mes]!, ano, hoy))
-        : null,
+        : null;
+    },
   },
   {
     patron: /\b(?:para |desde )?(?:el )?(\d{4})-(\d{2})-(\d{2})\b/g,

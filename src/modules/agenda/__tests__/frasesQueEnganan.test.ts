@@ -1100,3 +1100,53 @@ describe('«aplazado hasta el lunes» sí es el lunes', () => {
     ['Send it no later than Wednesday at 5', 'Send it no later than Wednesday at 5', tarea()],
   ]);
 });
+
+describe('un número y una coma delante de la fecha no siempre son otro día', () => {
+  comprobar('es', [
+    [
+      'Predicar Efesios 2, domingo 14 de marzo a las 11',
+      'Predicar Efesios 2',
+      cita(DOMINGO, '11:00'),
+    ],
+    ['Cena para 20, viernes 12 de marzo a las 9', 'Cena para 20', cita('2027-03-12', '21:00')],
+    [
+      'Visita calle Mayor 5, viernes 12 de marzo a las 7',
+      'Visita calle Mayor 5',
+      cita('2027-03-12', '19:00'),
+    ],
+    ['Lección 3, el 14 de marzo a las 10', 'Lección 3', cita(DOMINGO, '10:00')],
+    // Pero estos sí son dos días, y no se elige uno.
+    ['Reunión el 5, 12 de mayo', 'Reunión el 5, 12 de mayo', {}],
+    ['Reunión el 5, 12 y domingo 14 de marzo', 'Reunión el 5, 12 y domingo 14 de marzo', {}],
+  ]);
+});
+
+describe('«Juan 3 - 21 de marzo» es el 21, y no del 3 al 21', () => {
+  const EL_21 = '2027-03-21';
+  comprobar('es', [
+    ['Predicar Juan 3 - 21 de marzo', 'Predicar Juan 3', { fecha: EL_21 }],
+    ['Mateo 5 - 21 de marzo a las 11', 'Mateo 5', cita(EL_21, '11:00')],
+    // También cuando el tres todavía no ha pasado.
+    ['Predicar Juan 3 - 21 de octubre', 'Predicar Juan 3', { fecha: '2027-10-21' }],
+    ['Predicar 1 Pedro 3 - 21 de octubre', 'Predicar 1 Pedro 3', { fecha: '2027-10-21' }],
+    ['Semana 2 - 15 de octubre', 'Semana 2', { fecha: '2027-10-15' }],
+    ['Mensaje 3 - 21 de marzo', 'Mensaje 3', { fecha: EL_21 }],
+    ['Equipo 1 - 20 de marzo a las 5', 'Equipo 1', cita('2027-03-20', '17:00')],
+    ['Reunión 2 - 14 de octubre', 'Reunión 2', { fecha: '2027-10-14' }],
+    // Lo que dura varios días los sigue durando, aunque haya empezado.
+    ['Ayuno 1 - 21 de marzo', 'Ayuno', { fecha: '2027-03-01', fechaFin: EL_21 }],
+    [
+      'Vacaciones Juan 10 - 14 de julio',
+      'Vacaciones Juan',
+      { fecha: '2027-07-10', fechaFin: '2027-07-14' },
+    ],
+    ['Clase del 10 - 14 de julio', 'Clase', { fecha: '2027-07-10', fechaFin: '2027-07-14' }],
+  ]);
+  comprobar('en', [
+    ['Matthew 5 - 14 March', 'Matthew 5', { fecha: DOMINGO }],
+    ['Team 2 - 14 March', 'Team 2', { fecha: DOMINGO }],
+    ['Preach John 3 - 21 October', 'Preach John 3', { fecha: '2027-10-21' }],
+    ['Camp 10 - 14 July', 'Camp', { fecha: '2027-07-10', fechaFin: '2027-07-14' }],
+    ['Class the 10th - 14th of July', 'Class', { fecha: '2027-07-10', fechaFin: '2027-07-14' }],
+  ]);
+});

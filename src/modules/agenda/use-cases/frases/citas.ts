@@ -93,6 +93,7 @@ function libroDe(numero: string, palabra: string, capitulo: number): Nombre | un
 
 const LIBRO =
   '((?:[123] ?|(?:i{1,3}|primera|segunda|tercera|first|second|third) )(?:de |a )?)?([a-z]+)';
+const TRAS_UN_LIBRO = new RegExp(`(^|[^a-z0-9])${LIBRO}\\.? $`);
 /** Lo que dice que eran horas aunque delante haya un nombre. */
 const SON_HORAS =
   '(?!\\d)(?!\\s?(?:[ap]\\.?\\s?m\\b|h\\b|hs\\b|hrs\\b)|\\s+(?:de|por|en) la (?:manana|tarde|noche|madrugada)\\b| in the | at night)';
@@ -120,11 +121,19 @@ function esDePersona({ codigo, numero }: Nombre, antes: string, pasaje: string):
   return hora === undefined || (Number(hora) < 24 && Number(minuto) % 5 === 0);
 }
 
+/** «Predicar Juan 3» es el evangelio, y «vacaciones Juan 10 - 14 de julio», las suyas. */
+const SE_ESTUDIA =
+  /(?:^|\b(?:predic|preach|lee|lect|read|estudi|stud|mensaje|message|serm|serie|clase|class|leccion|lesson|evangelio|gospel|ensen|teach|tema|topic|devocion|devotion|reflexion|exposicion)[a-z]*(?: (?:de|del|en|sobre|la|el|san|segun|of|on|in|the|from))* )$/;
+
 /** «Romanos 8 - 20 de marzo»: ese ocho es un capítulo, y no desde qué día. */
 export function esCapitulo(antes: string, numero: number): boolean {
-  const palabra = /([a-z]+)\.? $/.exec(antes)?.[1];
-  const libro = palabra === undefined ? undefined : libroDe('', palabra, numero);
-  return libro !== undefined && !TAMBIEN_PERSONAS.has(libro.codigo);
+  const nombrado = TRAS_UN_LIBRO.exec(antes);
+  if (nombrado === null) return false;
+  const [, borde = '', cual = '', palabra = ''] = nombrado;
+  const libro = libroDe(cual.replace(/(?: ?(?:de|a))? ?$/, ''), palabra, numero);
+  if (libro === undefined) return false;
+  const delante = antes.slice(0, nombrado.index + borde.length);
+  return cual !== '' || !TAMBIEN_PERSONAS.has(libro.codigo) || SE_ESTUDIA.test(delante);
 }
 
 /** La frase con los números de sus citas tapados, y del mismo largo. */
