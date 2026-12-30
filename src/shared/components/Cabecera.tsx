@@ -6,15 +6,20 @@ import { useWindowDimensions, View } from 'react-native';
 import { ALTO_OLA, LADO_DEL_ARCO, Ola, Orbita } from '@shared/components/dibujos/adornos';
 import { Icono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
-import { Texto } from '@shared/components/Texto';
+import { letraMaximaDe, Texto } from '@shared/components/Texto';
 import { SobreLaCabecera, useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
 /** Lo que se separa del borde de arriba, por debajo de la hora del teléfono. */
 export const AIRE_ARRIBA = 7;
 
-/** Lo que escribe una persona puede no caber en dos líneas de las grandes. */
+/**
+ * Lo que escribe una persona puede no caber en dos líneas de las grandes. En letras, con la
+ * de siempre y en el teléfono de `ANCHO_DE_REFERENCIA`.
+ */
 const TITULO_LARGO = 44;
+/** Lo que crece uno largo. La cabecera no se va al bajar: más sería quedarse sin pantalla. */
+const LETRA_DE_UNO_LARGO = 1.3;
 
 export interface AlPulsarTitulo {
   /** Qué hace. Ya traducido por quien llama. */
@@ -97,7 +102,10 @@ function Dentro({
   lateral,
 }: PropsCabecera) {
   const { colores, espaciado } = useTema();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const letra = Math.max(1, Math.min(fontScale, letraMaximaDe('tituloPrincipal')));
+  const esLargo =
+    ((titulo?.length ?? 0) * letra * ANCHO_DE_REFERENCIA) / (width - 2 * lateral) > TITULO_LARGO;
   const ola = conOla && !compacta;
   // El dibujo no crece: lo que la pantalla tenga de más es para lo escrito.
   const libre =
@@ -115,11 +123,15 @@ function Dentro({
   const escrito =
     titulo === null ? null : (
       <Texto
-        nivel={compacta || titulo.length > TITULO_LARGO ? 'tituloSecundario' : 'tituloPrincipal'}
+        nivel={compacta || esLargo ? 'tituloSecundario' : 'tituloPrincipal'}
         serif
         accessibilityRole="header"
         // Al lado de un dibujo hay menos sitio, y una palabra no se parte.
-        {...(libre === undefined ? {} : { maxFontSizeMultiplier: LETRA_JUNTO_AL_DIBUJO })}
+        {...(libre !== undefined
+          ? { maxFontSizeMultiplier: LETRA_JUNTO_AL_DIBUJO }
+          : esLargo
+            ? { maxFontSizeMultiplier: LETRA_DE_UNO_LARGO }
+            : {})}
         onTextLayout={({ nativeEvent: { lines } }) => {
           deVerdad.current = true;
           setAncho(Math.max(0, ...lines.map((linea) => linea.width)));

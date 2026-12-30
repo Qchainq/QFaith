@@ -165,3 +165,27 @@ describe('el título de un formulario', () => {
     expect(alLado()).toBe(junto);
   });
 });
+
+describe('el título de una cabecera, que no se va al bajar', () => {
+  const LARGO = 'Reunión con Marta y Julián en Salón 2';
+
+  it.each([
+    ['uno corto se queda grande con cualquier letra', 'Agenda', 1.6, 320, 'tituloPrincipal', 1.4],
+    ['uno largo cabe grande con la letra de siempre', LARGO, 1, 390, 'tituloPrincipal', 1.4],
+    [
+      'y con la letra grande se encoge, o no dejaría ver nada',
+      LARGO,
+      1.6,
+      320,
+      'tituloSecundario',
+      1.3,
+    ],
+    ['el que no cabe ni así ya empieza pequeño', LARGO.repeat(2), 1, 390, 'tituloSecundario', 1.3],
+  ] as const)('%s', (_, titulo, letra, ancho, nivel, tope) => {
+    conLetra(letra, ancho);
+    renderizar(<PantallaBase titulo={titulo} alVolver={jest.fn()} />);
+    const { style, maxFontSizeMultiplier } = screen.getByRole('header', { name: titulo }).props;
+    expect(StyleSheet.flatten(style).fontSize).toBe(tipografia.escala[nivel].tamano);
+    expect(maxFontSizeMultiplier).toBe(tope);
+  });
+});
