@@ -61,8 +61,9 @@ beforeEach(async () => {
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
   cliente = new QueryClient({
     defaultOptions: {
-      queries: { retry: false, networkMode: 'offlineFirst' },
-      mutations: { retry: false, networkMode: 'offlineFirst' },
+      // Sin `gcTime: 0`, lo que se guarda espera cinco minutos y Jest no se cierra.
+      queries: { retry: false, gcTime: 0, networkMode: 'offlineFirst' },
+      mutations: { retry: false, gcTime: 0, networkMode: 'offlineFirst' },
     },
   });
 });
