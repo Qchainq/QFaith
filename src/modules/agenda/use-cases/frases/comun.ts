@@ -148,6 +148,25 @@ export function diaYMes(
   return null;
 }
 
+/**
+ * De un día a otro, contando desde el último, que es de quien se dicen el mes y el año.
+ * Contando desde el primero, «del 28 al 2 de abril» eran once meses.
+ */
+export function deUnoAOtro(
+  /** Sin mes, es el del otro o, si el número baja, el de antes. */
+  uno: { readonly numero: number; readonly mes: number | undefined },
+  otro: { readonly numero: number; readonly mes: number },
+  ano: string | undefined,
+  hoy: string,
+): Hallazgo | null {
+  const fechaFin = diaYMes(otro.numero, otro.mes, ano, hoy);
+  if (fechaFin === null) return null;
+  const mes = uno.mes ?? (uno.numero > otro.numero ? otro.mes - 1 || 12 : otro.mes);
+  const suAno = mesDe(fechaFin).ano - (mes > otro.mes ? 1 : 0);
+  const fecha = diaYMes(uno.numero, mes, String(suAno), hoy);
+  return fecha === null || fecha > fechaFin ? null : { fecha, fechaFin };
+}
+
 /** Una fecha, o nada si no existe: el 31 de abril se queda en el título. */
 export const enFecha = (fecha: string | null): Hallazgo | null =>
   fecha === null ? null : { fecha };

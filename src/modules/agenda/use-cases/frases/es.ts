@@ -11,6 +11,7 @@ import { EL_ULTIMO } from '@shared/services/contenido/agenda';
 
 import {
   deSeguidas,
+  deUnoAOtro,
   diaYMes,
   enFecha,
   enFechaConMes,
@@ -465,10 +466,14 @@ const SIGUE_LA_FRASE = /^ (?!(?:con|en|para|a|por|sobre|y|hasta|desde)\b)[a-z]/;
 const esFraccion = (cifras: string, delante: string, despues: string): boolean =>
   delante === '' && FRACCION.test(cifras) && (cifras === '24/7' || SIGUE_LA_FRASE.test(despues));
 
+/** «Del 28 hasta el 2 de abril» es un tramo, y se lee entero. */
+const TRAS_EL_PRIMERO = new RegExp(`\\b(?:el|del) \\d{1,2}(?: de ${MES})? $`);
+
 const FINALES: readonly Regla[] = [
   {
     patron: new RegExp(`\\bhasta (?:el )?(?:dia )?(\\d{1,2})(?: de)? (${MES})${ANO}\\b`, 'g'),
-    leer: ({ grupos: [cual, mes = '', ano], hoy }) => {
+    leer: ({ grupos: [cual, mes = '', ano], antes, hoy }) => {
+      if (TRAS_EL_PRIMERO.test(antes)) return null;
       const hasta = diaYMes(Number(cual), MESES[mes]!, ano, hoy);
       return hasta === null ? null : { hasta };
     },
@@ -504,6 +509,8 @@ const noEsCuando = (entero: string, antes: string): boolean =>
 
 /** «Hasta el viernes» y «antes de mañana» no son ese día. */
 const NO_ES_ESE_DIA = new RegExp(`\\b(?:hasta|(?:antes|despues) del?) (?:el )?(?:${DIA},? )?$`);
+/** «Del 31 al 2 de mayo»: abril no los tiene, y el 2 de mayo solo no es lo que se dijo. */
+const TRAS_OTRO_DIA = new RegExp(`\\d\\s?(?:al?|hasta el|-|–)\\s?(?:${DIA} )?$`);
 
 const FECHAS: readonly Regla[] = [
   {
@@ -512,11 +519,13 @@ const FECHAS: readonly Regla[] = [
       `\\b(?:del |desde el |el )?(?:${DIA} )?(${CUAL})(?: de (${MES}))?\\s?(?:al|hasta el|a|-|–)\\s?(?:${DIA} )?(${CUAL})(?: de)? (${MES})${ANO}\\b`,
       'g',
     ),
-    leer: ({ grupos: [uno, mesDeUno = '', otro, mes = '', ano], hoy }) => {
-      const fecha = diaYMes(delMes(uno), MESES[mesDeUno === '' ? mes : mesDeUno]!, ano, hoy);
-      const fechaFin = fecha === null ? null : diaYMes(delMes(otro), MESES[mes]!, undefined, fecha);
-      return fecha === null || fechaFin === null ? null : { fecha, fechaFin };
-    },
+    leer: ({ grupos: [uno, mesDeUno = '', otro, mes = '', ano], hoy }) =>
+      deUnoAOtro(
+        { numero: delMes(uno), mes: MESES[mesDeUno] },
+        { numero: delMes(otro), mes: MESES[mes]! },
+        ano,
+        hoy,
+      ),
   },
   {
     // «El 5 y 6 de mayo». «El 5 y 12 de mayo» son dos días sueltos, y se quedan escritos.
@@ -565,7 +574,7 @@ const FECHAS: readonly Regla[] = [
       'g',
     ),
     leer: ({ grupos: [del, cual, mes = '', ano], antes, hoy }) =>
-      (del === '' || trasHueco(antes)) && !TRAS_UN_NUMERO.test(antes)
+      (del === '' || trasHueco(antes)) && !TRAS_UN_NUMERO.test(antes) && !TRAS_OTRO_DIA.test(antes)
         ? enFechaConMes(diaYMes(delMes(cual), MESES[mes]!, ano, hoy))
         : null,
   },
@@ -669,8 +678,10 @@ const FECHAS: readonly Regla[] = [
     leer: ({ hoy }) => ({ fecha: ultimoDiaDe(mesDe(hoy)) }),
   },
   {
-    patron:
-      /\b(?:para |desde )?(?:el (?:dia )?|dia )(\d{1,2})\b(?!\s?(?:%|[/:.]\d)| de [a-z]| y (?:el )?\d|, \d)/g,
+    patron: new RegExp(
+      `\\b(?:para |desde )?(?:el (?:dia )?|dia )(\\d{1,2})\\b(?!\\s?(?:%|[-/:.]\\d)| de [a-z]| del (?:proximo mes|mes [a-z])| y (?:el )?\\d|, \\d| (?:al?|hasta el) \\d{1,2}(?: de)? ${MES})`,
+      'g',
+    ),
     leer: ({ grupos: [cual], hoy }) => enFecha(proximoNumero(Number(cual), hoy)),
   },
 ];

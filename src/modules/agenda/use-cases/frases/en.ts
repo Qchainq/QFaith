@@ -11,6 +11,7 @@ import { EL_ULTIMO } from '@shared/services/contenido/agenda';
 
 import {
   deSeguidas,
+  deUnoAOtro,
   diaYMes,
   enFecha,
   enFechaConMes,
@@ -500,21 +501,30 @@ const NO_ES_UN_DIA = /\b(?:the|in|a|my|we|he|she|they|i|you|it) $/;
 const NO_ES_ESE_DIA = new RegExp(
   `\\b(?:${OTRO_SENTIDO} |${N} (?:day|week|month|year)s? )(?:the )?(?:${DIA_O_CORTO},? )?$`,
 );
+/** «From the 31st to the 2nd of May»: abril no los tiene, y el 2 de mayo solo no es lo que se dijo. */
+const TRAS_OTRO_DIA = new RegExp(
+  `\\d(?:st|nd|rd|th)?\\s?(?:to|through|until|-|–)\\s?(?:the )?(?:${DIA_O_CORTO},? )?$`,
+);
+/** «May 5 to 7 at the lake» son días; «May 5 to 7pm», no. */
+const NO_ES_LA_HORA = '(?!:| ?[ap]\\.? ?m\\b)';
 
 const FECHAS: readonly Regla[] = [
   {
     // «From May 5 to 7», «May 5-7», «from May 30 to June 2».
     patron: new RegExp(
-      `\\b(?:from )?(${MES}) ${CUAL}\\s?(?:to|-|–|until|through)\\s?(?:(${MES}) )?${CUAL}${ANO}\\b(?! ?[ap:])`,
+      `\\b(?:from )?(${MES}) ${CUAL}\\s?(?:to|-|–|until|through)\\s?(?:(${MES}) )?${CUAL}${ANO}\\b${NO_ES_LA_HORA}`,
       'g',
     ),
-    leer: ({ grupos: [mes = '', uno, otroMes = '', otro, ano], hoy }) => {
-      const fecha = diaYMes(Number(uno), MESES[mes]!, ano, hoy);
-      const fechaFin =
-        fecha === null
-          ? null
-          : diaYMes(Number(otro), MESES[otroMes === '' ? mes : otroMes]!, undefined, fecha);
-      return fecha === null || fechaFin === null ? null : { fecha, fechaFin };
+    leer: ({ grupos: [dicho = '', uno, otroMes = '', otro, ano], hoy }) => {
+      const mes = MESES[dicho]!;
+      // «March 30 to 2» acaba en abril.
+      const suMes = Number(uno) > Number(otro) ? (mes % 12) + 1 : mes;
+      return deUnoAOtro(
+        { numero: Number(uno), mes },
+        { numero: Number(otro), mes: MESES[otroMes] ?? suMes },
+        ano,
+        hoy,
+      );
     },
   },
   {
@@ -522,11 +532,13 @@ const FECHAS: readonly Regla[] = [
       `\\b(?:from )?(?:the )?${CUAL}\\s?(?:to|through|-|–)\\s?(?:the )?${CUAL} (?:of )?(${MES})${ANO}\\b`,
       'g',
     ),
-    leer: ({ grupos: [uno, otro, mes = '', ano], hoy }) => {
-      const fecha = diaYMes(Number(uno), MESES[mes]!, ano, hoy);
-      const fechaFin = fecha === null ? null : diaYMes(Number(otro), MESES[mes]!, undefined, fecha);
-      return fecha === null || fechaFin === null ? null : { fecha, fechaFin };
-    },
+    leer: ({ grupos: [uno, otro, mes = '', ano], hoy }) =>
+      deUnoAOtro(
+        { numero: Number(uno), mes: undefined },
+        { numero: Number(otro), mes: MESES[mes]! },
+        ano,
+        hoy,
+      ),
   },
   {
     patron: new RegExp(
@@ -571,10 +583,17 @@ const FECHAS: readonly Regla[] = [
       `\\b${PARA}(?:${DIA_O_CORTO},? )?(?:the )?(?:(${MES}) (?:the )?${CUAL}|${CUAL} (?:of )?(${MES}))${ANO}\\b(?!:| (?:and|&) \\d)`,
       'g',
     ),
-    leer: ({ grupos: [mesUno = '', uno = '', otro = '', mesDos = '', ano], hoy }) =>
-      enFechaConMes(
-        diaYMes(Number(uno === '' ? otro : uno), MESES[mesUno === '' ? mesDos : mesUno]!, ano, hoy),
-      ),
+    leer: ({ grupos: [mesUno = '', uno = '', otro = '', mesDos = '', ano], antes, hoy }) =>
+      TRAS_OTRO_DIA.test(antes)
+        ? null
+        : enFechaConMes(
+            diaYMes(
+              Number(uno === '' ? otro : uno),
+              MESES[mesUno === '' ? mesDos : mesUno]!,
+              ano,
+              hoy,
+            ),
+          ),
   },
   {
     patron: /\b(?:on |by )?(\d{4})-(\d{2})-(\d{2})\b/g,
@@ -677,9 +696,13 @@ const FECHAS: readonly Regla[] = [
   },
   {
     // Sin «on», solo si ahí acaba lo que dice: «read the 15th chapter» no es el día 15.
-    patron: /\b(on |by |from |starting )?the (\d{1,2})(?:st|nd|rd|th)\b/g,
-    leer: ({ grupos: [delante, cual], despues, hoy }) =>
-      delante === '' && !/^\s*(?:$|[,;\n]|(?:at|from|with)\b)/.test(despues)
+    patron: new RegExp(
+      `\\b(on |by |from |starting )?the (\\d{1,2})(?:st|nd|rd|th)\\b(?! of (?!(?:the|this) month)|\\s?(?:to|through|until|-|–)\\s?(?:the )?(?:${MES} \\d|\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MES}))`,
+      'g',
+    ),
+    leer: ({ grupos: [delante, cual], antes, despues, hoy }) =>
+      TRAS_EL_DIA.test(antes) ||
+      (delante === '' && !/^\s*(?:$|[,;\n]|(?:at|from|with)\b)/.test(despues))
         ? null
         : enFecha(proximoNumero(Number(cual), hoy)),
   },

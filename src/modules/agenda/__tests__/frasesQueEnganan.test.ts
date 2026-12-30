@@ -530,3 +530,44 @@ describe('el desayuno de las ocho, dicho a las diez, es el de mañana', () => {
   ]);
   comprobar('en', [["Men's breakfast at 7", "Men's breakfast", cita(MANANA, '07:00')]]);
 });
+
+describe('de un mes a otro, con un solo mes dicho', () => {
+  const DEL_28_AL_2 = { fecha: '2027-03-28', fechaFin: '2027-04-02' };
+  comprobar('es', [
+    ['Campamento del 28 al 2 de abril', 'Campamento', DEL_28_AL_2],
+    ['Campamento del 28 hasta el 2 de abril', 'Campamento', DEL_28_AL_2],
+    [
+      'Retiro del viernes 30 al domingo 2 de mayo',
+      'Retiro',
+      { fecha: '2027-04-30', fechaFin: '2027-05-02' },
+    ],
+    // El año es el del final.
+    [
+      'Viaje del 28 de diciembre al 2 de enero de 2028',
+      'Viaje',
+      { fecha: '2027-12-28', fechaFin: '2028-01-02' },
+    ],
+    // Abril no tiene 31.
+    ['Campamento del 31 al 2 de mayo', 'Campamento del 31 al 2 de mayo', {}],
+    ['Campamento el 31 al 2 de mayo', 'Campamento el 31 al 2 de mayo', {}],
+    // Lo que ya ha empezado no es lo del año que viene.
+    ['Campaña del 5 al 20 de marzo', 'Campaña', { fecha: '2027-03-05', fechaFin: '2027-03-20' }],
+  ]);
+  comprobar('en', [
+    ['Camp from the 28th to the 2nd of April', 'Camp', DEL_28_AL_2],
+    ['Camp March 28-2', 'Camp', DEL_28_AL_2],
+    ['Teen camp June 29 to 3', 'Teen camp', { fecha: '2027-06-29', fechaFin: '2027-07-03' }],
+    [
+      'Trip December 28 to January 2, 2028',
+      'Trip',
+      { fecha: '2027-12-28', fechaFin: '2028-01-02' },
+    ],
+    ['Camp from the 31st to the 2nd of May', 'Camp from the 31st to the 2nd of May', {}],
+    // «At» no es «a.m.».
+    [
+      'Camp May 31 to 2 at the lake',
+      'Camp at the lake',
+      { fecha: '2027-05-31', fechaFin: '2027-06-02' },
+    ],
+  ]);
+});
