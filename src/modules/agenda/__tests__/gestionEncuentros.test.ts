@@ -5,8 +5,10 @@ import { leerMarca } from '@shared/database/lecturaVigente';
 import { MAXIMO_DE_PASOS, type Paso } from '@shared/services/contenido/lider';
 
 import type { Apunte, BorradorApunte } from '../models/apunte';
+import { claveDeFormulario } from '../models/clave';
 import {
   acuerdosDe,
+  buscarLoDe,
   conLoCambiado,
   conSuId,
   deLaVez,
@@ -331,6 +333,7 @@ describe('cuando cambia la cita', () => {
       dia: string,
       alcance: Alcance,
       cambios: Partial<BorradorApunte>,
+      hoy: string = HOY,
     ): Promise<Apunte> => {
       const antes = (await todo.agenda.obtener(todo.reunion.id))!;
       const ahora = await cambiarDesde(
@@ -339,7 +342,7 @@ describe('cuando cambia la cita', () => {
         { ...antes, fecha: dia, ...cambios },
         alcance,
       );
-      await seguirALaCita(todo.donde, { antes, dia, alcance, ahora });
+      await seguirALaCita(todo.donde, { antes, dia, alcance, ahora, hoy });
       return ahora;
     };
     return { ...todo, cambiar };
@@ -364,7 +367,13 @@ describe('cuando cambia la cita', () => {
     const antes = (await todo.agenda.obtener(todo.reunion.id))!;
     const cual = { id: antes.id, dia: '2027-01-12' };
     const ahora = (await pasarA(todo.agenda, cual, '2027-01-13'))!;
-    await seguirALaCita(todo.donde, { antes, dia: cual.dia, alcance: 'soloEste', ahora });
+    await seguirALaCita(todo.donde, {
+      antes,
+      dia: cual.dia,
+      alcance: 'soloEste',
+      ahora,
+      hoy: HOY,
+    });
     expect(await donde(todo, ahora)).toEqual(['2027-01-13: b']);
   });
 
@@ -424,6 +433,7 @@ describe('cuando cambia la cita', () => {
       dia: '2027-01-12',
       alcance: 'siguientes',
       ahora,
+      hoy: HOY,
     });
     expect(await donde(todo, ahora)).toEqual(['2027-01-08: a']);
     // Al volver a escribir se encuentra, aunque su identificador saliera del otro día.
@@ -440,7 +450,7 @@ describe('cuando cambia la cita', () => {
     const ir = async (dia: string, fecha: string): Promise<Apunte> => {
       const antes = (await todo.agenda.obtener(todo.reunion.id))!;
       const ahora = await guardarApunte(todo.agenda, { ...antes, fecha });
-      await seguirALaCita(todo.donde, { antes, dia, alcance: 'siguientes', ahora });
+      await seguirALaCita(todo.donde, { antes, dia, alcance: 'siguientes', ahora, hoy: HOY });
       return ahora;
     };
     await ir('2027-01-12', '2027-01-13');
@@ -455,6 +465,74 @@ describe('cuando cambia la cita', () => {
     const nueva = await todo.cambiar('2027-01-12', 'siguientes', { fecha: '2027-01-13' });
     expect(await donde(todo, nueva)).toEqual(['2027-01-13: b']);
     expect(await donde(todo, todo.reunion)).toEqual(['2027-01-05: a', '2027-01-19: c']);
+  });
+
+  it('la de cada 31, cambiada en febrero, se queda con lo de febrero', async () => {
+    const todo = await conReunion({
+      fecha: '2027-01-31',
+      repeticion: { ...CADA_SEMANA, cada: 'mes' },
+    });
+    await poner(todo, de(todo.reunion, '2027-02-28'), punto('a'));
+    await poner(todo, de(todo.reunion, '2027-03-31'), punto('b'));
+    const nueva = await cambiarDesde(
+      todo.agenda,
+      { id: todo.reunion.id, dia: '2027-02-28' },
+      { ...todo.reunion, fecha: '2027-02-28', hora: '20:00' },
+      'siguientes',
+    );
+    await seguirALaCita(todo.donde, {
+      antes: todo.reunion,
+      dia: '2027-02-28',
+      alcance: 'siguientes',
+      ahora: nueva,
+      hoy: HOY,
+    });
+    expect(await donde(todo, nueva)).toEqual(['2027-02-28: a', '2027-03-31: b']);
+  });
+
+  it('lo ya hablado no se va a una reunión que no ha llegado, y se sigue encontrando', async () => {
+    const todo = await conTres();
+    const hoy = '2027-01-20';
+    const mensual = { ...CADA_SEMANA, cada: 'mes' } as const;
+    const misma = await todo.cambiar('2027-01-05', 'siguientes', { repeticion: mensual }, hoy);
+    expect(misma.id).toBe(todo.reunion.id);
+    expect(await donde(todo, misma)).toEqual(['2027-01-05: a', '2027-01-12: b', '2027-01-19: c']);
+
+    const [encuentros, apuntes] = [await todo.todos(), await todo.apuntes()];
+    const el12 = encuentros.find(({ dia }) => dia === '2027-01-12')!;
+    // Desde el buscador y desde la ficha de quien fue.
+    expect(conSuId(encuentros, el12.id)).toMatchObject({
+      puntos: [punto('b')],
+      personas: ['Julián', 'Marta'],
+    });
+    // Desde sus notas a medias, y desde la reunión siguiente.
+    const clave = claveDeFormulario({ id: misma.id, dia: '2027-01-12' });
+    expect(buscarLoDe(clave, { encuentros, apuntes })?.lo?.puntos).toEqual([punto('b')]);
+    expect(vezAnterior(encuentros, apuntes, de(misma, '2027-02-05'))?.dia).toBe('2027-01-19');
+  });
+
+  it('ni se junta con lo de otra que también hubo', async () => {
+    const todo = await conReunion({
+      fecha: '2027-01-05',
+      repeticion: { ...CADA_SEMANA, dias: [2, 4] },
+    });
+    await poner(todo, de(todo.reunion, '2027-01-05'), punto('a'));
+    await poner(todo, de(todo.reunion, '2027-01-12'), punto('b'));
+    await poner(todo, de(todo.reunion, '2027-01-14'), punto('c'));
+    const ahora = await cambiarDesde(
+      todo.agenda,
+      { id: todo.reunion.id, dia: '2027-01-05' },
+      { ...todo.reunion, fecha: '2027-01-07', repeticion: { ...CADA_SEMANA, dias: [4] } },
+      'siguientes',
+    );
+    await seguirALaCita(todo.donde, {
+      antes: todo.reunion,
+      dia: '2027-01-05',
+      alcance: 'siguientes',
+      ahora,
+      hoy: '2027-01-20',
+    });
+    expect(await donde(todo, ahora)).toEqual(['2027-01-07: a', '2027-01-12: b', '2027-01-14: c']);
   });
 
   it('borrar la cita no toca lo que se habló', async () => {

@@ -195,6 +195,84 @@ describe('cambiar lo que se repite', () => {
     ]);
   });
 
+  describe('al pasar la serie a otro día, los que se habían quitado van con ella', () => {
+    /** De los miércoles, con uno ya quitado, a otro día desde una de sus veces. */
+    async function sinUna(
+      quitada: string,
+      desde: string,
+      cambios: Partial<BorradorApunte>,
+      deEntrada: Partial<BorradorApunte> = {},
+    ): Promise<string[]> {
+      const { repositorio, reunion, queda } = await conReunion(deEntrada);
+      await quitarApunte(repositorio, { id: reunion.id, dia: quitada }, 'soloEste');
+      const cual = { id: reunion.id, dia: desde };
+      await cambiarDesde(repositorio, cual, { ...reunion, ...cambios }, 'siguientes');
+      return (await queda()).map((uno) => uno.slice(0, 10));
+    }
+
+    it('la que no hubo el miércoles tampoco la hay el jueves', async () => {
+      expect(await sinUna('2027-01-20', '2027-01-06', { fecha: '2027-01-07' })).toEqual([
+        '2026-12-30',
+        '2027-01-07',
+        '2027-01-14',
+        '2027-01-28',
+      ]);
+      // Desde la primera, que sigue siendo la misma cita.
+      expect(await sinUna('2027-01-20', '2026-12-30', { fecha: '2026-12-31' })).toEqual([
+        '2026-12-31',
+        '2027-01-07',
+        '2027-01-14',
+        '2027-01-28',
+      ]);
+    });
+
+    it('el día que se acaba de elegir es que la hay, aunque se hubiera quitado', async () => {
+      const desdeEl20 = ['2027-01-20', '2027-01-27'];
+      expect(await sinUna('2027-01-20', '2027-01-13', { fecha: '2027-01-20' })).toEqual([
+        '2026-12-30',
+        '2027-01-06',
+        ...desdeEl20,
+      ]);
+      expect(await sinUna('2027-01-20', '2026-12-30', { fecha: '2027-01-20' })).toEqual(desdeEl20);
+    });
+
+    it('no se quita otra en su lugar: ni la que sigue, ni la que ya había ese día', async () => {
+      const cadaDos = { ...CADA_SEMANA, intervalo: 2 };
+      expect(
+        await sinUna('2027-01-13', '2027-01-06', { fecha: '2027-01-06', repeticion: cadaDos }),
+      ).toEqual(['2026-12-30', '2027-01-06', '2027-01-20']);
+
+      // De miércoles y viernes a solo los viernes: el viernes ya la había, y la sigue habiendo.
+      const dosDias = { repeticion: { ...CADA_SEMANA, dias: [3, 5] } };
+      const viernes = { fecha: '2027-01-08', repeticion: { ...CADA_SEMANA, dias: [5] } };
+      expect(await sinUna('2027-01-20', '2027-01-06', viernes, dosDias)).toEqual([
+        '2026-12-30',
+        '2027-01-01',
+        '2027-01-08',
+        '2027-01-15',
+        '2027-01-22',
+        '2027-01-29',
+      ]);
+    });
+
+    it('y lo hecho de una tarea sigue hecho', async () => {
+      for (const [desde, fecha] of [
+        ['2027-01-06', '2027-01-07'],
+        ['2026-12-30', '2026-12-31'],
+      ] as const) {
+        const { repositorio, reunion } = await conReunion({ clase: 'tarea' });
+        await alternarHecha(repositorio, { id: reunion.id, dia: '2027-01-13' });
+        const nueva = await cambiarDesde(
+          repositorio,
+          { id: reunion.id, dia: desde },
+          { ...reunion, fecha },
+          'siguientes',
+        );
+        expect(nueva.hechas).toEqual(['2027-01-14']);
+      }
+    });
+  });
+
   it('si mientras tanto se borró, lo escrito se guarda igual', async () => {
     const { repositorio, reunion } = await conReunion();
     await repositorio.eliminar(reunion.id);

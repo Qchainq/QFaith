@@ -288,17 +288,24 @@ export interface CambioDeCita {
   readonly alcance: Alcance;
   /** Lo que ha quedado: el mismo, u otro si las de antes se quedan como estaban. */
   readonly ahora: Apunte;
+  readonly hoy: string;
 }
 
-/** En qué día de lo nuevo cae lo que era de otro. `null` si ya no hay ninguno. */
-function dondeCae(dia: string, { dia: desde, ahora }: CambioDeCita): string | null {
-  if (dia === desde) return ahora.fecha;
-  if (!seRepite(ahora) || ahora.fecha === null) return null;
+/** En qué día de lo nuevo cae lo que era de otro. `null` si no hay ninguno, y se queda. */
+function dondeCae(dia: string, { antes, dia: desde, ahora, hoy }: CambioDeCita): string | null {
+  if (ahora.fecha === null) return null;
   const serie = serieDe(ahora);
+  // Lo de cada 31, cambiado en febrero, cuenta desde enero: ese día está, pero saltado.
+  const primera = proximaVez(serie, ahora.fecha) ?? ahora.fecha;
+  if (dia === desde) return primera;
+  if (!seRepite(ahora)) return null;
   if (caeEn(serie, dia)) return dia;
   // La de cada martes que pasa a los lunes se adelanta un día, y no se va a la otra semana.
-  const corrido = moverDia(dia, diasEntre(desde, ahora.fecha));
-  return caeEn(serie, corrido) ? corrido : proximaVez(serie, dia);
+  const corrido = moverDia(dia, diasEntre(desde, primera));
+  const encaja = caeEn(serie, corrido);
+  if (dia >= hoy) return encaja ? corrido : proximaVez(serie, dia);
+  // Lo que ya se habló no es de una reunión que no ha llegado, ni de otra que también hubo.
+  return encaja && corrido < hoy && !tieneEsaVez(antes, corrido) ? corrido : null;
 }
 
 /**

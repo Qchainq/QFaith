@@ -20,7 +20,7 @@ import {
   type BorradorApunte,
   type ContenidoApunte,
 } from '../models/apunte';
-import { caeEn, diasEnQueCae, proximaVez } from '../models/repeticion';
+import { caeEn, diasEnQueCae, diasEntre, proximaVez } from '../models/repeticion';
 import type { RepositorioAgenda } from '../repositories/repositorioAgenda';
 
 export const ALCANCES = ['soloEste', 'siguientes'] as const;
@@ -144,6 +144,66 @@ function loHecho(
 
 const ahoraMismo = (): string => new Date().toISOString();
 
+/** Desde qué vez se cambia una serie, y a qué día se ha llevado esa. */
+interface VezCambiada {
+  readonly dia: string;
+  readonly elegido: string;
+}
+
+/**
+ * Los días quitados, o ya hechos, en la serie nueva: el mismo, o corrido lo que se corrió la vez
+ * que se cambia. El que ahí no tiene sitio se suelta: ponerlo en el siguiente que haya sería
+ * quitar una reunión que nadie ha quitado, y lo mismo si ese día ya la había.
+ */
+function enLaNueva(
+  dias: readonly string[],
+  antes: Apunte,
+  { fecha, repeticion }: Pick<ContenidoApunte, 'fecha' | 'repeticion'>,
+  vez: VezCambiada | null,
+): string[] {
+  const nueva = { fecha, repeticion, saltadas: [] };
+  const vieja = { ...serieDe(antes), saltadas: [] };
+  const corre = vez === null ? 0 : diasEntre(vez.dia, vez.elegido);
+  const suyos = dias.flatMap((uno) => {
+    if (caeEn(nueva, uno)) return [uno];
+    const corrido = moverDia(uno, corre);
+    return caeEn(nueva, corrido) && !caeEn(vieja, corrido) ? [corrido] : [];
+  });
+  return [...new Set(suyos)].sort();
+}
+
+/** Lo cambia entero. Los días que se habían quitado, y los hechos, van con la serie. */
+async function guardarEntero(
+  repositorio: RepositorioAgenda,
+  antes: Apunte | null,
+  { id, marca }: Pick<BorradorApunte, 'id' | 'marca'>,
+  contenido: Omit<ContenidoApunte, 'saltadas' | 'hechas'>,
+  vez: VezCambiada | null,
+  ahora: string,
+): Promise<Apunte> {
+  const susDias = (dias: readonly string[] = []): string[] =>
+    antes === null ? [] : enLaNueva(dias, antes, contenido, vez);
+  const { hechas, completadaEn } = loHecho(
+    antes && { ...antes, hechas: susDias(antes.hechas) },
+    contenido,
+    ahora,
+  );
+  return repositorio.guardar({
+    ...(id === undefined ? {} : { id }),
+    contenido: {
+      ...contenido,
+      ...(antes?.sigueA === undefined ? {} : { sigueA: antes.sigueA }),
+      saltadas:
+        contenido.repeticion === null
+          ? []
+          : susDias(antes?.saltadas).filter((uno) => uno !== vez?.elegido),
+      hechas: [...hechas],
+    },
+    completadaEn,
+    marca,
+  });
+}
+
 /** Guarda lo nuevo, o cambia entero algo que ya estaba. */
 export async function guardarApunte(
   repositorio: RepositorioAgenda,
@@ -152,18 +212,10 @@ export async function guardarApunte(
 ): Promise<Apunte> {
   const contenido = prepararApunte(borrador);
   const antes = borrador.id === undefined ? null : await repositorio.obtener(borrador.id);
-  const { hechas, completadaEn } = loHecho(antes, contenido, ahora);
-  return repositorio.guardar({
-    ...(borrador.id === undefined ? {} : { id: borrador.id }),
-    contenido: {
-      ...contenido,
-      ...(antes?.sigueA === undefined ? {} : { sigueA: antes.sigueA }),
-      saltadas: contenido.repeticion === null ? [] : [...(antes?.saltadas ?? [])],
-      hechas: [...hechas],
-    },
-    completadaEn,
-    marca: borrador.marca,
-  });
+  const dia = antes?.fecha ?? null;
+  const elegido = contenido.fecha;
+  const vez = dia === null || elegido === null || dia === elegido ? null : { dia, elegido };
+  return guardarEntero(repositorio, antes, borrador, contenido, vez, ahora);
 }
 
 /** Deja la serie sin una vez, o sin ninguna desde ella. Si no le queda ninguna, la quita. */
@@ -245,23 +297,33 @@ export async function cambiarDesde(
   const contenido = prepararApunte(
     alcance === 'soloEste' ? { ...borrador, repeticion: null } : borrador,
   );
-  const suyo = conSuNumero(antes, dia, contenido);
+  const elegido = contenido.fecha;
+  const vez = elegido === null ? null : { dia, elegido };
+  const { saltadas: sinContar = [], ...suyo } = conSuNumero(antes, dia, contenido) ?? {};
+  const queda = { ...contenido, ...suyo };
   // Desde la primera, «esta y las que vienen» son todas: es la misma.
   if (alcance === 'siguientes' && proximaVez(serieDe(antes), antes.fecha) === dia) {
-    return guardarApunte(repositorio, { ...borrador, ...suyo, id }, ahora);
+    return guardarEntero(repositorio, antes, { id, marca: borrador.marca }, queda, vez, ahora);
   }
 
   const hecha = contenido.clase === 'tarea' && antes.hechas.includes(dia);
   const sigue = contenido.repeticion !== null;
+  const desdeElla = (dias: readonly string[]): string[] =>
+    sigue
+      ? enLaNueva(
+          dias.filter((uno) => uno >= dia),
+          antes,
+          queda,
+          vez,
+        )
+      : [];
   const nuevo = await repositorio.guardar({
     contenido: {
-      ...contenido,
+      ...queda,
       sigueA: antes.id,
-      ...suyo,
-      saltadas: sigue
-        ? [...(suyo?.saltadas ?? []), ...antes.saltadas.filter((uno) => uno >= dia)]
-        : [],
-      hechas: sigue ? antes.hechas.filter((uno) => uno >= dia) : [],
+      // El día que se acaba de elegir es que la hay, aunque antes se hubiera quitado.
+      saltadas: [...sinContar, ...desdeElla(antes.saltadas).filter((uno) => uno !== elegido)],
+      hechas: desdeElla(antes.hechas),
     },
     completadaEn: hecha && !sigue ? ahora : null,
   });

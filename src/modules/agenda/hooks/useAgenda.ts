@@ -12,6 +12,7 @@ import { useAcciones } from '@modules/sermones/hooks/useSermones';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import type { DesdeFormulario } from '@shared/database/tipos';
 import { cargaFallida, type CargaFallida } from '@shared/errores/fallos';
+import { diaDe } from '@shared/i18n/fechas';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
 import type { Apunte, BorradorApunte } from '../models/apunte';
@@ -125,7 +126,8 @@ function useConSusEncuentros() {
     const antes = await repositorio.obtener(id);
     const ahora = await cambiar();
     if (antes !== null && ahora !== null) {
-      await seguirALaCita(donde, { antes, dia, alcance, ahora });
+      const hoy = diaDe(new Date().toISOString());
+      await seguirALaCita(donde, { antes, dia, alcance, ahora, hoy });
     }
     return ahora;
   };
