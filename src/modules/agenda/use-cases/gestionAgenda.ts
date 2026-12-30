@@ -16,8 +16,6 @@ import {
   LARGO_DE_UN_NOMBRE,
   LARGO_DEL_TITULO,
   MAXIMO_DE_PERSONAS,
-  MUDANZAS_QUE_SE_RECUERDAN,
-  mudanzasDe,
   seRepite,
   serieDe,
   type Apunte,
@@ -26,6 +24,7 @@ import {
 } from '../models/apunte';
 import { caeEn, diasEnQueCae, diasEntre, proximaVez } from '../models/repeticion';
 import type { RepositorioAgenda } from '../repositories/repositorioAgenda';
+import { deDondeViene, type VezCambiada } from './mudanzas';
 
 export const ALCANCES = ['soloEste', 'siguientes'] as const;
 export type Alcance = (typeof ALCANCES)[number];
@@ -154,12 +153,6 @@ function loHecho(
 
 const ahoraMismo = (): string => new Date().toISOString();
 
-/** Desde qué vez se cambia una serie, y a qué día se ha llevado esa. */
-interface VezCambiada {
-  readonly dia: string;
-  readonly elegido: string;
-}
-
 /**
  * Los días quitados, o ya hechos, en la serie nueva: el mismo, o corrido lo que se corrió la vez
  * que se cambia. El que ahí no tiene sitio se suelta: ponerlo en el siguiente que haya sería
@@ -180,34 +173,6 @@ function enLaNueva(
     return caeEn(nueva, corrido) && !caeEn(vieja, corrido) ? [corrido] : [];
   });
   return [...new Set(suyos)].sort();
-}
-
-/**
- * De dónde vienen las veces de lo nuevo, con la que ahora se mueve. Sin `id`, lo nuevo es otra
- * cita, y de las mudanzas de antes solo le tocan las de esa vez.
- *
- * Cuando no queda ninguna se dice con `null`, también en la que deja de repetirse: así se sabe
- * que lo de sus otros días no es de esta.
- */
-function deDondeViene(
-  antes: Apunte,
-  id: string | undefined,
-  nueva: Pick<ContenidoApunte, 'fecha' | 'repeticion' | 'saltadas'>,
-  vez: VezCambiada | null,
-): Pick<ContenidoApunte, 'vieneDe'> {
-  const deAntes = mudanzasDe(antes).flatMap((una) => {
-    if (una.a === vez?.dia) return [{ ...una, a: vez.elegido }];
-    const sigue = id !== undefined && una.a !== vez?.elegido && caeEn(serieDe(nueva), una.a);
-    return sigue ? [una] : [];
-  });
-  const esta = vez === null ? [] : [{ de: antes.id, dia: vez.dia, a: vez.elegido }];
-  // El día que la cita sigue teniendo no lo ha dejado libre: es de otra de sus veces, o ha vuelto
-  // a él. Anotado, lo de ese día se iría con esta en cuanto dejara de tenerlo.
-  const serie = serieDe(nueva);
-  const todas = [...deAntes, ...esta].filter(({ de, dia }) => de !== id || !caeEn(serie, dia));
-  if (todas.length > 0) return { vieneDe: todas.slice(-MUDANZAS_QUE_SE_RECUERDAN) };
-  const dejaDeRepetirse = seRepite(antes) && nueva.repeticion === null;
-  return antes.vieneDe !== undefined || dejaDeRepetirse ? { vieneDe: null } : {};
 }
 
 /** Lo cambia entero. Los días que se habían quitado, y los hechos, van con la serie. */

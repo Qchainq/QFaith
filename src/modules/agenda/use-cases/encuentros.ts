@@ -5,7 +5,14 @@
 // guardar, `gestionEncuentros.ts` las deja en una.
 import type { Paso } from '@shared/services/contenido/lider';
 
-import { mudanzasDe, seRepite, serieDe, type Apunte, type Ocasion } from '../models/apunte';
+import {
+  mudanzasDe,
+  seRepite,
+  serieDe,
+  type Apunte,
+  type Mudanza,
+  type Ocasion,
+} from '../models/apunte';
 import { claveDeFormulario, leerClaveDeFormulario } from '../models/clave';
 import {
   puntosPorTratar,
@@ -140,57 +147,80 @@ export const claveDeLoDe = ({ id, apunteId, dia }: DeQue): string =>
 export const tieneEsaVez = (apunte: Apunte, dia: string): boolean =>
   seRepite(apunte) ? caeEn(serieDe(apunte), dia) : apunte.fecha === dia;
 
-/** ¿La tendría si la serie no se hubiera cortado antes? La que se quitó suelta, no. */
-const seCortoAntes = (apunte: Apunte, dia: string): boolean => {
-  const { repeticion } = apunte;
-  if (repeticion === null || repeticion.hasta === null || dia <= repeticion.hasta) return false;
-  return caeEn(serieDe({ ...apunte, repeticion: { ...repeticion, hasta: null } }), dia);
-};
-
 /** Dónde está ahora la vez que se nombra. Si no se ha movido, es ella misma. */
 export type DondeEsta = <C extends CualVez>(cual: C) => C;
+
+/** Una serie que se quedó con las veces de otra desde un día, y a qué día se llevó la primera. */
+interface Corte extends Pick<Mudanza, 'dia' | 'a'> {
+  readonly nueva: Apunte;
+}
 
 /**
  * Lee de las citas a dónde fue cada vez que se movió, y qué serie se quedó con las que venían.
  *
  * Solo la que ya no está donde estaba: si aquel día vuelve a haberla, lo de ese día es suyo. Y
  * si dos teléfonos la movieron a la vez, va con la que se apuntó antes, la misma en los dos.
+ *
+ * Lo dicen las de ahora. La serie de la que salieron no hace falta: sin veces que le queden se
+ * va sola a la papelera, y lo que se escribió en ella tiene que seguir encontrándose.
  */
 export function crearDondeEsta(apuntes: readonly Apunte[]): DondeEsta {
   const porId = new Map(apuntes.map((apunte) => [apunte.id, apunte]));
   const fueA = new Map<string, CualVez>();
-  const salieronDe = new Map<string, readonly Apunte[]>();
+  const cortes = new Map<string, Corte[]>();
+  const cortar = (de: string, corte: Corte): void => {
+    cortes.set(de, [...(cortes.get(de) ?? []), corte]);
+  };
   const otras = apuntes.filter(({ sigueA, vieneDe }) => sigueA !== undefined || vieneDe?.length);
-  for (const apunte of otras.sort(porAntiguedad)) {
-    const { sigueA } = apunte;
-    if (sigueA !== undefined && seRepite(apunte)) {
-      salieronDe.set(sigueA, [...(salieronDe.get(sigueA) ?? []), apunte]);
-    }
-    for (const { de, dia, a } of mudanzasDe(apunte)) {
+  for (const nueva of otras.sort(porAntiguedad)) {
+    const { id, sigueA } = nueva;
+    const mudanzas = mudanzasDe(nueva);
+    for (const { de, dia, a, siguen } of mudanzas) {
+      if (siguen && seRepite(nueva)) cortar(de, { nueva, dia, a });
       const clave = claveDeFormulario({ id: de, dia });
       const era = porId.get(de);
       const sigueAlli = era !== undefined && tieneEsaVez(era, dia);
-      if (fueA.has(clave) || sigueAlli || !tieneEsaVez(apunte, a)) continue;
-      fueA.set(clave, { apunteId: apunte.id, dia: a });
+      if (fueA.has(clave) || sigueAlli || !tieneEsaVez(nueva, a)) continue;
+      fueA.set(clave, { apunteId: id, dia: a });
+    }
+    // La separó un teléfono que no anota esto, y no se sabe desde qué día.
+    const sinAnotar = !mudanzas.some(({ de }) => de === sigueA);
+    if (sigueA !== undefined && sinAnotar && seRepite(nueva)) {
+      cortar(sigueA, { nueva, dia: '', a: '' });
     }
   }
+  /** Las que se quedaron con lo de esa desde ese día o desde antes, la última la primera. */
+  const lasQueSiguen = ({ apunteId, dia }: CualVez): readonly string[] => {
+    const serie = porId.get(apunteId);
+    // La que se quitó suelta no era de ninguna de ellas.
+    if (serie?.saltadas.includes(dia)) return [];
+    // Si se cambió de día, ni el que dejó la primera ni al que se llevó son de otra: de esos dos
+    // solo vale lo que esté anotado.
+    const esSuya = (corte: Corte): boolean =>
+      corte.a === corte.dia || (dia !== corte.dia && dia !== corte.a);
+    return (cortes.get(apunteId) ?? [])
+      .filter((corte) => corte.dia <= dia && esSuya(corte))
+      .sort((uno, otro) => otro.dia.localeCompare(uno.dia) || porAntiguedad(uno.nueva, otro.nueva))
+      .map(({ nueva }) => nueva.id);
+  };
   const dondeFue = ({ apunteId, dia }: CualVez): CualVez | null => {
     const porMirar = [apunteId];
     for (const id of porMirar) {
+      const vez = { apunteId: id, dia };
+      const serie = porId.get(id);
+      if (serie !== undefined && tieneEsaVez(serie, dia)) return vez;
       const movida = fueA.get(claveDeFormulario({ id, dia }));
       if (movida !== undefined) return movida;
-      const serie = porId.get(id);
-      if (serie === undefined) continue;
-      if (id !== apunteId && tieneEsaVez(serie, dia)) return { apunteId: id, dia };
       // Cambiarla «desde esta» dejó las que venían en otra, que después ha podido cambiar igual.
-      const siguen = seCortoAntes(serie, dia) ? (salieronDe.get(id) ?? []) : [];
-      porMirar.push(...siguen.map((otra) => otra.id).filter((otra) => !porMirar.includes(otra)));
+      porMirar.push(...lasQueSiguen(vez).filter((otra) => !porMirar.includes(otra)));
     }
     return null;
   };
   return (cual) => {
     const vez = dondeFue(cual);
-    return vez === null ? cual : { ...cual, ...vez };
+    return vez === null || (vez.apunteId === cual.apunteId && vez.dia === cual.dia)
+      ? cual
+      : { ...cual, ...vez };
   };
 }
 
@@ -253,6 +283,14 @@ export function porTratarDeCadaVez(encuentros: readonly Encuentro[]): ReadonlyMa
  */
 function crearRaizDe(apuntes: readonly Apunte[]): (id: string) => string {
   const deQuien = new Map(apuntes.map(({ id, sigueA }) => [id, sigueA]));
+  // De las que ya están en la papelera lo dicen las que salieron de ellas.
+  for (const apunte of apuntes) {
+    const antes = mudanzasDe(apunte).map(({ de }) => de);
+    [...new Set(antes)].reduce<string | undefined>((madre, hija) => {
+      if (!deQuien.has(hija)) deQuien.set(hija, madre);
+      return hija;
+    }, undefined);
+  }
   return (id) => {
     const vistos = new Set<string>();
     let raiz = id;

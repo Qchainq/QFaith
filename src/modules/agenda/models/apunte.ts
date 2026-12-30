@@ -37,7 +37,13 @@ export const MAXIMO_DE_PERSONAS = 50;
 export const MUDANZAS_QUE_SE_RECUERDAN = 20;
 
 /** En qué cita y en qué día estaba una de sus veces, y en qué día está ahora. */
-const esquemaMudanza = z.object({ de: z.string().max(64), dia: esquemaDia, a: esquemaDia });
+const esquemaMudanza = z.object({
+  de: z.string().max(64),
+  dia: esquemaDia,
+  a: esquemaDia,
+  /** Se cambió «esta y las que vienen»: desde ese día, lo de aquella serie es de esta. */
+  siguen: z.literal(true).optional().catch(undefined),
+});
 export type Mudanza = z.infer<typeof esquemaMudanza>;
 
 /**
