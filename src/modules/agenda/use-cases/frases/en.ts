@@ -231,7 +231,8 @@ const diceCuando = (antes: string): boolean =>
 
 /** Si el día no se lee, su hora tampoco: «fast until Friday at 6pm» no es hoy a las 6. */
 const UN_DIA = `(?:${DIA_O_CORTO}|tomorrow)(?:,? (?:the )?\\d{1,2}(?:st|nd|rd|th)?)?|the \\d{1,2}(?:st|nd|rd|th)?`;
-const Y_SU_HORA = ',? (?:(?:at|around|by) )?$';
+const Y_SU_HORA =
+  ',? (?:(?:at|around|by|from) )?(?:\\d{1,2}(?::\\d{2})?\\s?(?:-|–|to|until)?\\s?)?$';
 const HASTA_UN_DIA = new RegExp(`\\b(?:until|till?) (?:${UN_DIA})${Y_SU_HORA}`);
 const ANTES_DE_UN_DIA = new RegExp(
   `\\b(?:before|after(?! tomorrow)|no later than) (?:${UN_DIA}|${MES} \\d{1,2}(?:st|nd|rd|th)?|\\d{1,2}\\/\\d{1,2})${Y_SU_HORA}`,

@@ -1154,6 +1154,8 @@ describe('«aplazado hasta el lunes» sí es el lunes', () => {
       cita(EL_JUEVES, '19:00', { fechaFin: '2027-03-13' }),
     ],
     ['Send it no later than Wednesday at 5', 'Send it no later than Wednesday at 5', tarea()],
+    ['Fast until Friday at 8 in the morning', 'Fast until Friday at 8 in the morning', {}],
+    ['Paint it before Friday 5-7pm', 'Paint it before Friday 5-7pm', tarea()],
   ]);
 });
 

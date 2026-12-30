@@ -266,7 +266,8 @@ const diceCuando = (antes: string): boolean =>
 const NO_ES_ESA_HORA = /\b(?:hasta|antes de|despues de) (?:las? )?$/;
 /** Si el día no se lee, su hora tampoco: «ayuno hasta el viernes a las 6» no es hoy a las 6. */
 const UN_DIA = `(?:${DIA}|(?:pasado )?manana)(?:,? \\d{1,2})?|\\d{1,2}`;
-const Y_SU_HORA = ',? (?:(?:a|sobre|hacia) las? )?$';
+const Y_SU_HORA =
+  ',? (?:(?:a|sobre|hacia|de)(?: las?)? )?(?:\\d{1,2}(?::\\d{2})?\\s?(?:-|–|a|en)?\\s?)?$';
 const HASTA_UN_DIA = new RegExp(`\\bhasta (?:el )?(?:${UN_DIA})${Y_SU_HORA}`);
 const ANTES_DE_UN_DIA = new RegExp(
   `\\b(?:antes|despues) del? (?:${UN_DIA}|\\d{1,2}(?: de ${MES}|\\/\\d{1,2}))${Y_SU_HORA}`,
