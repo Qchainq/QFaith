@@ -36,6 +36,9 @@ De todo esto, a nuestro servidor solo le llega un bloque cifrado que no podemos 
 - tus notas de la Biblia y las de los sermones, y lo que te propones a partir de ellos
 - tus reflexiones de los planes de lectura y la nota de cómo estás hoy
 - el nombre y la descripción de tus hábitos, y lo que apuntas al hacerlos
+- tus metas, lo que apuntas en ellas y por qué las quieres
+- los planes de lectura que haces a tu medida: su nombre, qué lees, qué días y a qué hora te
+  avisa
 - tu agenda, con su día y su hora
 - tus reuniones, las personas que apuntas y tus predicaciones
 - tus fotos, notas de voz y archivos, con su nombre
@@ -70,8 +73,10 @@ Esto viaja por una conexión cifrada, pero en el servidor queda de forma que pod
 - Tus dispositivos: el modelo, el sistema, un número al azar que los distingue y cuándo se
   conectaron por última vez.
 - Si entras en una iglesia: cuál es, con qué nombre te ven allí, tu papel, tus grupos, quién te
-  acompaña y a qué eventos te apuntas.
-- De quién has dejado de recibir oraciones, cuáles has quitado de tu lista, y si te hemos quitado
+  acompaña, a qué eventos te apuntas y a cuáles fuiste, si quien los organiza lo marca.
+- Si lees la Biblia con un grupo: en qué lectura participas y, solo si eliges compartirlo, qué has
+  leído y qué día.
+- De quién has dejado de recibir oraciones y pensamientos, cuáles has quitado de tu lista, y si te hemos quitado
   la posibilidad de compartir y hasta cuándo.
 
 **De lo que escribes: nunca el texto, pero sí esto**
@@ -86,7 +91,7 @@ Esto viaja por una conexión cifrada, pero en el servidor queda de forma que pod
 | Biblia | Qué versículos subrayas, marcas o comentas, el color y la traducción |
 | Memorial y biblioteca | La fecha, si es favorito y con qué oración u otra cosa va enlazado |
 | Sermones | A cuál corresponde cada nota. De lo que te propones, la fecha, el recordatorio y cuándo lo hiciste |
-| Planes | Cuál sigues, por qué día vas y cuáles terminaste |
+| Planes | Cuál sigues, cuándo lo empezaste, por qué día vas y cuáles terminaste. De uno hecho a tu medida, lo mismo, pero no qué lees |
 | Agenda | Cuándo marcaste algo como hecho |
 | Archivos | El tipo, el tamaño y a qué van adjuntos |
 | Acompañante | Cuántos mensajes hay, de quién es cada uno y cuántas preguntas haces al día |
@@ -136,11 +141,21 @@ Entrar en una iglesia es opcional. Si lo haces:
 
 - **Quienes la forman pueden ver** el nombre que pongas para ella, tu papel y desde cuándo estás.
   Quienes están en tus grupos ven que tú también estás. Quienes la dirigen ven además quién pide
-  entrar, quién está en cada grupo y quién se apunta a los eventos.
+  entrar, quién está en cada grupo y quién se apunta a los eventos. Quien lleva un grupo lo ve del
+  suyo.
+- **En un evento**, quien lo organiza puede marcar quién ha venido. Una semana después deja de ver
+  quién se apuntó y no vino.
 - **Nadie de tu iglesia ve** tu diario, tu agenda, tus notas, tu memorial, tus conversaciones,
-  cómo te sientes ni las oraciones que no compartes. Tampoco quienes la dirigen.
+  tus metas, qué lees, cómo te sientes ni las oraciones que no compartes. Tampoco quienes la
+  dirigen.
 
-Cuando compartes una oración, tu teléfono envía una copia cifrada para cada persona que la va a
+**Si creas el espacio de una iglesia**, lo que pones en él (su nombre, su ciudad, sus grupos, sus
+eventos y sus sermones) no va cifrado: es para quienes están en ella, y nosotros podríamos leerlo.
+No sale en ninguna lista. Se encuentra con su código.
+
+### Cuando compartes una oración
+
+Tu teléfono envía una copia cifrada para cada persona que la va a
 recibir. Nosotros vemos quién la envía, a quién, por dónde y cuándo, pero no lo que dice. Las
 claves que se usan para eso las reparte nuestro servidor, así que en lo que compartes confías
 también en que hagamos bien ese trabajo.
@@ -148,8 +163,26 @@ también en que hagamos bien ese trabajo.
 Puedes retirarla cuando quieras, y la copia se borra. Lo que alguien ya haya leído o copiado no
 lo podemos deshacer. Lo que escriba en la aplicación quien la recibe es suyo.
 
-Si alguien avisa de un abuso, recibimos quién avisa, de quién, qué oración es, por dónde se
-compartió, el motivo y la fecha. No recibimos lo que dice la oración.
+### Cuando lees la Biblia con un grupo
+
+También es opcional: nadie participa hasta que lo elige.
+
+- **El título, qué se lee y qué días** no van cifrados. Los ven quienes participan, el grupo o la
+  iglesia a quien se propone, quienes dirigen la iglesia y nosotros.
+- **Quién participa** solo lo ven quienes participan. Quien dirige la iglesia ve cuántas personas
+  hay, no quiénes son.
+- **Lo que has leído** no lo ve nadie de tu iglesia, salvo que elijas compartirlo. Entonces lo ven
+  quienes participan, y en el servidor queda sin cifrar. Si dejas de compartirlo, se borra.
+- **Lo que escribes sobre una lectura** se queda para ti. Si lo compartes, va cifrado, con una copia
+  para cada persona, como una oración.
+
+Al salir de la lectura, del grupo o de la iglesia se borra lo que habías compartido ahí.
+
+### Si alguien avisa de un abuso
+
+Recibimos quién avisa, de quién o de qué iglesia, de qué se avisa, por dónde se compartió, el motivo
+y la fecha. No recibimos lo que dice una oración ni un pensamiento. Sí podemos leer lo que no va
+cifrado: el título de una lectura en grupo y lo que publica una iglesia.
 
 ## 7. Con quién más se comparten datos
 
@@ -158,7 +191,7 @@ aplicación funcione:
 
 | Quién | Para qué | Qué recibe |
 | --- | --- | --- |
-| Supabase | Guarda las cuentas, los datos y los archivos | Lo de los apartados 2, 3 y 6. Lo del 2 y las oraciones que compartes, cifrado. Si usas el Acompañante, también pasa por aquí lo que se le envía, sin ese cifrado y sin guardarse |
+| Supabase | Guarda las cuentas, los datos y los archivos | Lo de los apartados 2, 3 y 6. Lo del 2, y las oraciones y los pensamientos que compartes, cifrado. Si usas el Acompañante, también pasa por aquí lo que se le envía, sin ese cifrado y sin guardarse |
 | [proveedor de correo] | Envía los códigos y los avisos de tu cuenta | Tu correo y el mensaje |
 | Apple o Google | Solo si entras con ellos: confirman quién eres | Que usas la aplicación. Nos dan tu correo y un identificador; Google, además, tu nombre y tu foto: no los usamos, pero quedan guardados con tu cuenta hasta que la elimines |
 | API.Bible | Da el texto de algunas traducciones | El capítulo o las palabras que buscas. Las pide nuestro servidor, sin decir quién eres |
@@ -211,6 +244,8 @@ funcionando. No pedimos tu ubicación ni tus contactos.
 | Lo que escribes | Mientras tengas la cuenta, o hasta que lo borres |
 | Lo que borras | 30 días en la papelera, por si cambias de idea. Después se elimina. Mientras tengas la cuenta queda apuntado qué tipo de cosa era y cuándo se borró, nunca lo que decía, para quitarlo también de tus otros dispositivos |
 | Lo que compartes | Hasta que lo retires o hasta la fecha que pongas |
+| Una lectura en grupo | Mientras alguien participe. Se borra a los 30 días de que se retire o de que no quede nadie |
+| Lo que publica una iglesia, y a qué eventos fuiste | [plazo de lo de una iglesia] |
 | Los avisos de abuso y los de respuestas del Acompañante | Un año desde que se revisan. Hasta que alguien los revise, no se borran |
 | La cuenta | 30 días desde que pides eliminarla. Después se borra con todo lo tuyo |
 | Las copias de seguridad del servidor | [plazo de las copias] más, y luego desaparecen |
@@ -231,7 +266,7 @@ La mayoría los tienes dentro de la aplicación, en **Perfil**:
 | Eliminar la cuenta | «Tu cuenta», «Eliminar la cuenta» |
 | Quitar un dispositivo | «Tu cuenta», «Dispositivos» |
 | Dejar de subir la copia | «Configuración», «Copia cifrada». Lo que ya subió sigue ahí, cifrado |
-| Dejar de compartir | En la oración, o al salir de la iglesia |
+| Dejar de compartir | En la oración, en la lectura en grupo, o al salir de la iglesia |
 | Retirar el permiso al Acompañante | Sal de él: vuelve a preguntar la próxima vez |
 | Dejar de entrar con Apple o Google | En los ajustes de tu cuenta de Apple o de Google |
 

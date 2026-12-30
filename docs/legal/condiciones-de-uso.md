@@ -54,8 +54,9 @@ compartirlo.
 
 ## 6. Compartir con otras personas
 
-Cuando compartes una oración, quien la recibe puede leerla, recordarla o copiarla. Retirarla
-hace que deje de verse en la aplicación, pero no deshace lo que ya se leyó.
+Cuando compartes una oración o lo que piensas de una lectura, quien lo recibe puede leerlo,
+recordarlo o copiarlo. Retirarlo hace que deje de verse en la aplicación, pero no deshace lo que ya
+se leyó.
 
 **No se puede compartir:**
 
@@ -69,12 +70,25 @@ hace que deje de verse en la aplicación, pero no deshace lo que ya se leyó.
 Tampoco se puede hacer uno pasar por otra persona o por una iglesia que no es la suya, intentar
 entrar en cuentas ajenas ni estropear el servicio.
 
-Si recibes algo así, puedes avisarnos desde esa misma oración y dejar de recibir de esa
-persona. Revisamos los avisos en [plazo: Apple espera que sea en 24 horas].
+Si recibes algo así, o lo ves en una iglesia, puedes avisarnos desde ahí mismo. También puedes dejar
+de recibir de esa persona. Revisamos los avisos en [plazo: Apple espera que sea en 24 horas].
 
-**No podemos leer lo que se comparte**, porque va cifrado. Al revisar un aviso solo contamos con
-quién avisa, quién compartió la oración, cuál es, por dónde, el motivo y la fecha. Por eso no
-podemos vigilarlo de antemano.
+**No podemos leer las oraciones ni los pensamientos que se comparten**, porque van cifrados. Al
+revisar un aviso solo contamos con quién avisa, quién lo compartió, cuál es, por dónde, el motivo y la
+fecha. Por eso no podemos vigilarlo de antemano. El título de una lectura en grupo y lo que publica
+una iglesia sí podemos leerlo, pero no lo revisamos antes de que se publique.
+
+**Si creas el espacio de una iglesia o la diriges:**
+
+- tienes que poder hablar en su nombre
+- respondes de lo que publicas: sus grupos, sus eventos y sus sermones
+- usa los nombres y las listas de asistencia solo para organizar la iglesia, y no los saques de ahí
+- entrar, participar y compartir es siempre voluntario: no se lo exijas a nadie
+
+[Qué acuerdo hace falta con cada iglesia sobre los datos de su gente: lo decide el profesional.]
+
+Podemos quitar lo que incumpla estas condiciones o cerrar el espacio de esa iglesia. Lo que cada
+persona escribió para sí no se toca.
 
 ## 7. Si alguien no cumple
 

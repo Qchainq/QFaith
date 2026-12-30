@@ -26,6 +26,7 @@ Se llaman igual en los cuatro documentos, para rellenarlos con buscar y reemplaz
 | `[región]` | La del proyecto de Supabase: *Project Settings → General* |
 | `[plazo de los registros técnicos]`, `[plazo de las copias]` | Los del plan de Supabase contratado |
 | `[autoridad de protección de datos]` | La del país |
+| `[plazo de lo de una iglesia]` | Se decide: ver debajo |
 | `[edad mínima]`, `[ley aplicable]`, `[tribunales]`, `[plazo…]` | Se deciden: ver debajo |
 
 Las frases largas entre corchetes son avisos para quien lo redacta. Al terminar no puede quedar
@@ -39,6 +40,9 @@ ninguno: `grep -n '\[' docs/legal/*-*.md` enseña los que faltan.
 - **Si puede cumplir lo que se promete**: revisar los avisos de abuso en un plazo, decir por qué
   se quita la posibilidad de compartir y avisar antes de los cambios. Todo eso se hace a mano.
   Un aviso que nadie revisa no se borra nunca: el año empieza a contar al revisarlo.
+- **Cuánto se guarda lo de una iglesia.** Hoy no se borra nada: ni sus eventos pasados, ni quién fue,
+  ni una iglesia cerrada. De quien elimina su cuenta sí se borra lo suyo. Si se promete un plazo, hay
+  que programarlo.
 
 ## Lo que decide el profesional
 
@@ -49,6 +53,8 @@ ninguno: `grep -n '\[' docs/legal/*-*.md` enseña los que faltan.
   «salud») y los versículos que se subrayan. Hay que justificarlo o cifrarlo.
 - **La responsabilidad**, los derechos de los consumidores y los acuerdos con Supabase, el
   proveedor de correo y el de IA: encargo del tratamiento y salida de datos de Europa.
+- **Qué papel tiene cada iglesia.** Quien la dirige ve nombres, grupos y asistencia. Puede ser
+  responsable de esos datos junto a nosotros, y entonces hace falta un acuerdo con cada una.
 - **Si hace falta una evaluación de impacto**, por tratar datos de religión.
 - **Las condiciones de Apple.** Se puede usar su contrato estándar o el propio, que tiene que
   llevar unas cláusulas mínimas. En los foros de Apple cuentan rechazos por no pedir que se

@@ -54,8 +54,9 @@ before sharing it.
 
 ## 6. Sharing with other people
 
-When you share a prayer, the person who receives it can read it, remember it or copy it. If you
-withdraw it, it’s no longer shown in the app, but that doesn’t undo what has already been read.
+When you share a prayer or what you think about a reading, the person who receives it can read it,
+remember it or copy it. If you withdraw it, it’s no longer shown in the app, but that doesn’t undo
+what has already been read.
 
 **You can’t share:**
 
@@ -69,12 +70,25 @@ withdraw it, it’s no longer shown in the app, but that doesn’t undo what has
 You also can’t pretend to be someone else or a church that isn’t yours, try to get into other
 people’s accounts or damage the service.
 
-If you receive something like this, you can report it to us from that same prayer and stop
-receiving from that person. We review reports within [plazo: Apple expects 24 hours].
+If you receive something like this, or see it in a church, you can report it to us right there. You
+can also stop receiving from that person. We review reports within [plazo: Apple expects 24 hours].
 
-**We can’t read what is shared**, because it’s encrypted. When we review a report we only have who
-is reporting, who shared the prayer, which one it is, how it was shared, the reason and the date.
-That’s why we can’t monitor it in advance.
+**We can’t read the prayers or thoughts people share**, because they’re encrypted. When we review a
+report we only have who is reporting, who shared it, which one it is, how it was shared, the reason
+and the date. That’s why we can’t monitor it in advance. We can read the title of a group reading and
+what a church publishes, but we don’t review it before it’s published.
+
+**If you create a church’s space or lead it:**
+
+- you need to be able to speak on its behalf
+- you’re responsible for what you publish: its groups, its events and its sermons
+- use the names and attendance lists only to organize the church, and don’t take them elsewhere
+- joining, taking part and sharing are always voluntary: don’t demand them of anyone
+
+[What agreement is needed with each church about its people’s data: for the lawyer to decide.]
+
+We may remove what breaks these terms, or close that church’s space. What each person wrote for
+themselves isn’t touched.
 
 ## 7. If someone doesn’t follow the rules
 

@@ -35,6 +35,9 @@ Of all this, our server only receives an encrypted block we can’t open:
 - your Bible notes and sermon notes, and what you decide to do because of them
 - your reflections on reading plans, and your note about how you are today
 - the name and description of your habits, and what you write when you do them
+- your goals, what you note down in them and why you want them
+- the reading plans you make for yourself: their name, what you read, which days and what time you
+  want a reminder
 - your calendar, including the day and time
 - your meetings, the people you add and your sermons
 - your photos, voice notes and files, including their names
@@ -68,8 +71,10 @@ This travels over an encrypted connection, but it is stored on the server in a f
 - Your devices: the model, the system, a random number that tells them apart and when they last
   connected.
 - If you join a church: which one, the name they see there, your role, your groups, who walks
-  alongside you and which events you sign up for.
-- Who you have stopped receiving prayers from, which ones you have removed from your list, and
+  alongside you, which events you sign up for and which ones you went to, if the organizer marks it.
+- If you read the Bible with a group: which reading you’re in and, only if you choose to share it,
+  what you’ve read and on which day.
+- Who you have stopped receiving prayers and thoughts from, which ones you have removed from your list, and
   whether we have stopped you from sharing and until when.
 
 **About what you write: never the text, but this**
@@ -84,7 +89,7 @@ This travels over an encrypted connection, but it is stored on the server in a f
 | Bible | Which verses you highlight, bookmark or write notes on, the color and the translation |
 | Memorial and life library | The date, whether it’s a favorite and which prayer or other item it’s linked to |
 | Sermons | Which one each note belongs to. For what you decide to do, the date, the reminder and when you did it |
-| Plans | Which one you’re following, which day you’re on and which ones you finished |
+| Plans | Which one you’re following, when you started it, which day you’re on and which ones you finished. For one you made yourself, the same, but not what you read |
 | Calendar | When you marked something as done |
 | Files | The type, the size and what they’re attached to |
 | Companion | How many messages there are, who wrote each one and how many questions you ask in a day |
@@ -135,11 +140,21 @@ Joining a church is optional. If you do:
 
 - **The people in it can see** the name you choose for it, your role and how long you’ve been in it.
   The people in your groups see that you’re in them too. Those who lead it also see who asks to
-  join, who is in each group and who signs up for events.
+  join, who is in each group and who signs up for events. Someone who leads a group sees this for
+  their own.
+- **At an event**, the organizer can mark who came. A week later they no longer see who signed up and
+  didn’t come.
 - **Nobody in your church sees** your journal, your calendar, your notes, your memorial, your
-  conversations, how you feel or the prayers you don’t share. Neither do those who lead it.
+  conversations, your goals, what you read, how you feel or the prayers you don’t share. Neither do
+  those who lead it.
 
-When you share a prayer, your phone sends an encrypted copy for each person who will receive it.
+**If you create a church’s space**, what you put in it (its name, its city, its groups, its events and
+its sermons) isn’t encrypted: it’s for the people in that church, and we could read it. It isn’t
+listed anywhere. People find it with its code.
+
+### When you share a prayer
+
+Your phone sends an encrypted copy for each person who will receive it.
 We see who sends it, to whom, through which group or person and when, but not what it says. Our
 server hands out the keys used for this, so with what you share you’re also trusting us to do that
 job well.
@@ -147,8 +162,26 @@ job well.
 You can withdraw it whenever you want, and the copy is deleted. We can’t undo what someone has
 already read or copied. Whatever the person who receives it writes in the app is theirs.
 
-If someone reports abuse, we receive who is reporting, who they’re reporting, which prayer it is,
-how it was shared, the reason and the date. We don’t receive what the prayer says.
+### When you read the Bible with a group
+
+This is optional too: nobody takes part until they choose to.
+
+- **The title, what is read and on which days** aren’t encrypted. The people taking part, the group or
+  church it’s proposed to, those who lead the church and we can see them.
+- **Who is taking part** is only visible to those taking part. Those who lead the church see how many
+  people there are, not who they are.
+- **What you’ve read** isn’t visible to anyone in your church unless you choose to share it. Then those
+  taking part see it, and it’s stored on the server unencrypted. If you stop sharing it, it’s deleted.
+- **What you write about a reading** stays with you. If you share it, it’s encrypted, with one copy for
+  each person, like a prayer.
+
+When you leave the reading, the group or the church, what you had shared there is deleted.
+
+### If someone reports abuse
+
+We receive who is reporting, which person or church they’re reporting, what the report is about, how
+it was shared, the reason and the date. We don’t receive what a prayer or a thought says. We can read
+what isn’t encrypted: the title of a group reading and what a church publishes.
 
 ## 7. Who else receives data
 
@@ -156,7 +189,7 @@ We don’t sell data or give it away for advertising. These services receive it 
 
 | Who | What for | What they receive |
 | --- | --- | --- |
-| Supabase | Stores accounts, data and files | What’s in sections 2, 3 and 6. What’s in section 2 and the prayers you share, encrypted. If you use the Companion, what is sent to it also goes through here, without that encryption and without being kept |
+| Supabase | Stores accounts, data and files | What’s in sections 2, 3 and 6. What’s in section 2, and the prayers and thoughts you share, encrypted. If you use the Companion, what is sent to it also goes through here, without that encryption and without being kept |
 | [proveedor de correo] | Sends codes and notices about your account | Your email and the message |
 | Apple or Google | Only if you sign in with them: they confirm who you are | That you use the app. They give us your email and an identifier; Google also gives us your name and photo: we don’t use them, but they’re kept with your account until you delete it |
 | API.Bible | Provides the text of some translations | The chapter or the words you search for. Our server asks for them, without saying who you are |
@@ -210,6 +243,8 @@ else keeps working. We don’t ask for your location or your contacts.
 | What you write | As long as you have an account, or until you delete it |
 | What you delete | 30 days in the trash, in case you change your mind. Then it’s removed. As long as you have an account, we keep a note of what kind of thing it was and when it was deleted, never what it said, so it can be removed from your other devices too |
 | What you share | Until you withdraw it, or until the date you set |
+| A group reading | As long as someone is taking part. It’s deleted 30 days after it’s withdrawn or nobody is left |
+| What a church publishes, and which events you went to | [plazo de lo de una iglesia] |
 | Abuse reports and reports about the Companion’s answers | One year after they’re reviewed. Until someone reviews them, they aren’t deleted |
 | Your account | 30 days after you ask to delete it. Then it’s erased with everything of yours |
 | Server backups | [plazo de las copias] longer, and then they disappear |
@@ -230,7 +265,7 @@ Most of them are inside the app, in **Profile**:
 | Delete your account | “Your account”, “Delete account” |
 | Remove a device | “Your account”, “Devices” |
 | Stop uploading the backup | “Settings”, “Encrypted backup”. What was already uploaded stays there, encrypted |
-| Stop sharing | In the prayer, or by leaving the church |
+| Stop sharing | In the prayer, in the group reading, or by leaving the church |
 | Withdraw the Companion’s permission | Leave it: it will ask again next time |
 | Stop signing in with Apple or Google | In your Apple or Google account settings |
 
