@@ -118,6 +118,10 @@ const mockServidor: {
 
 jest.mock('@shared/services/supabase/clienteSupabase', () => ({
   claveDeSesion: () => 'sesion',
+  // La sesión guardada la lleva el SDK, que aquí es de mentira: se suelta al salir.
+  soltarClienteSupabase: () => {
+    mockServidor.guardada = false;
+  },
   clienteSupabase: () => ({
     auth: {
       // Con el token caducado, que es lo normal horas después: sin red el SDK
@@ -129,11 +133,6 @@ jest.mock('@shared/services/supabase/clienteSupabase', () => ({
           return { data: { session: null }, error: { status: 400 } };
         }
         return { data: { session: { access_token: 't', user: mockUsuario } }, error: null };
-      },
-      signOut: async () => {
-        if (!mockServidor.red) return { error: { status: 0 } };
-        mockServidor.guardada = false;
-        return { error: null };
       },
       signInWithPassword: async ({ password }: { password: string }) => {
         if (password !== mockServidor.secreto) {
@@ -224,6 +223,7 @@ jest.mock('expo-notifications', () => ({
   },
   getAllScheduledNotificationsAsync: async () => [...mockAvisos.programados.values()],
   cancelAllScheduledNotificationsAsync: async () => mockAvisos.programados.clear(),
+  dismissAllNotificationsAsync: async () => undefined,
 }));
 
 // La carpeta que elegiría la persona en el selector del sistema.
@@ -726,6 +726,18 @@ it('quien cierra sesión sin red no vuelve a entrar al abrir', async () => {
   abrirDesdeCero();
   await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('onboarding'));
   expect(screen.queryByRole('button', { name: es.inicio.abrirPerfil })).toBeNull();
+});
+
+it('si se cerró la aplicación a mitad de salir, al abrirla ya no suena nada', async () => {
+  // Dio tiempo a olvidar la cuenta, pero no a retirar los avisos.
+  await borrarCuentaLocal();
+  mockServidor.guardada = false;
+  mockAvisos.programados.set('de antes', { identifier: 'de antes', trigger: null });
+
+  abrirDesdeCero();
+
+  expect(await screen.findByText(es.onboarding.bienvenidaTitulo)).toBeTruthy();
+  await waitFor(() => expect(mockAvisos.programados.size).toBe(0));
 });
 
 it('un recordatorio se pone, se cambia sin red y desaparece al salir', async () => {

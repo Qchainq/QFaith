@@ -10,6 +10,7 @@
 // él: dicen de quién es la cuenta y qué módulos usa.
 import { z } from 'zod';
 
+import { crearTurno } from '@shared/services/concurrencia/turno';
 import type { SecretoDeAcceso } from '@shared/services/crypto/contrasena';
 import {
   DOMINIOS_CIFRADO,
@@ -130,16 +131,36 @@ export async function leerCuentaLocal(): Promise<CuentaLocal | null> {
   }
 }
 
-export async function guardarCuentaLocal(cuenta: CuentaLocal): Promise<void> {
-  await almacenamientoSesionSegura.setItem(CLAVE, JSON.stringify(cuenta));
+// Cambiarla es leerla y volver a escribirla. Sin turno, un cambio que empezara antes de
+// cerrar sesión la volvería a escribir después, y la cuenta se abriría sola la próxima vez.
+const enTurno = crearTurno();
+
+const escribir = (cuenta: CuentaLocal): Promise<void> =>
+  almacenamientoSesionSegura.setItem(CLAVE, JSON.stringify(cuenta));
+
+export function guardarCuentaLocal(cuenta: CuentaLocal): Promise<void> {
+  return enTurno(() => escribir(cuenta));
 }
 
 /**
- * Apunta, o quita, lo que falta por subir de esta cuenta.
+ * Cambia la que hay guardada, sin que nada se cuele entre leerla y escribirla.
  *
- * `false` si la que hay guardada ya no es la suya. Escribirla entonces volvería a
- * abrir la aplicación a quien acaba de cerrar sesión.
+ * `false` si ya no es la de esta persona. Escribirla entonces volvería a abrir la
+ * aplicación a quien acaba de cerrar sesión.
  */
+export function cambiarCuentaLocal(
+  usuarioId: string,
+  cambio: (cuenta: CuentaLocal) => CuentaLocal,
+): Promise<boolean> {
+  return enTurno(async () => {
+    const cuenta = await leerCuentaLocal();
+    if (cuenta?.usuario.id !== usuarioId) return false;
+    await escribir(cambio(cuenta));
+    return true;
+  });
+}
+
+/** Apunta, o quita, lo que falta por subir de esta cuenta. `false` si ya no es la suya. */
 export async function guardarSobrePorSubir(
   usuarioId: string,
   sobrePorSubir: SobrePorSubir | null,
@@ -152,12 +173,9 @@ export async function apuntar(
   usuarioId: string,
   cambio: Partial<Omit<CuentaLocal, 'dispositivoId' | 'sobres'>>,
 ): Promise<boolean> {
-  const cuenta = await leerCuentaLocal();
-  if (cuenta?.usuario.id !== usuarioId) return false;
-  await guardarCuentaLocal({ ...cuenta, ...cambio });
-  return true;
+  return cambiarCuentaLocal(usuarioId, (cuenta) => ({ ...cuenta, ...cambio }));
 }
 
-export async function borrarCuentaLocal(): Promise<void> {
-  await almacenamientoSesionSegura.removeItem(CLAVE);
+export function borrarCuentaLocal(): Promise<void> {
+  return enTurno(() => almacenamientoSesionSegura.removeItem(CLAVE));
 }

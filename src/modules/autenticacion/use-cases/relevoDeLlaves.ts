@@ -62,7 +62,11 @@ export async function prepararRelevo(
   const { retirado } = await anunciarDispositivo(dependencias, usuario.id);
   if (retirado) throw errorAcceso('DISPOSITIVO_RETIRADO', 'errores.cuenta.vuelveAEntrar');
 
-  const enElServidor = await sobreAlDia(clienteDe(dependencias), usuario.id, deAntes.llaveDeSobre);
+  const enElServidor = await sobreAlDia(
+    clienteDe(dependencias, usuario.id),
+    usuario.id,
+    deAntes.llaveDeSobre,
+  );
 
   const deAhora = await derivarDeContrasena(nueva);
   exigirQueSigaAbierta();

@@ -25,12 +25,16 @@ export interface RespuestaProveedor {
   readonly referencia?: string;
 }
 
+/** El código del error con el que un proveedor dice que hoy ya no contesta más. */
+export const TOPE_DIARIO = 'IA_TOPE_DIARIO';
+
 export interface ProveedorIa {
   responder(peticion: PeticionProveedor): Promise<RespuestaProveedor>;
 }
 
 /** Por qué una respuesta salió como salió. Sirve para probar y para auditar. */
-export type OrigenRespuesta = 'proveedor' | 'crisis' | 'filtrada' | 'sinConexion' | 'sinServicio';
+export type OrigenRespuesta =
+  'proveedor' | 'crisis' | 'filtrada' | 'sinConexion' | 'sinServicio' | 'topeDiario';
 
 export interface RespuestaAsistente {
   readonly texto: string;

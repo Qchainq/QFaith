@@ -19,7 +19,13 @@ import { configuracion } from '@shared/constants/configuracion';
 import { ErrorApp } from '@shared/errores/erroresApp';
 
 import { MAXIMO_CARACTERES, MAXIMO_MENSAJES } from './politicaDatos';
-import type { MensajeIa, PeticionProveedor, ProveedorIa, RespuestaProveedor } from './tipos';
+import {
+  TOPE_DIARIO,
+  type MensajeIa,
+  type PeticionProveedor,
+  type ProveedorIa,
+  type RespuestaProveedor,
+} from './tipos';
 
 /**
  * Lo último de la conversación que admite la función, empezando por algo que
@@ -53,6 +59,7 @@ export interface OpcionesProveedorEdge {
 }
 
 interface CuerpoRespuesta {
+  readonly error?: unknown;
   readonly texto?: unknown;
   readonly referencia?: unknown;
 }
@@ -71,6 +78,13 @@ const sinServicio = (codigo: string): ErrorApp =>
     claveMensaje: 'ia.sinServicio',
     puedeReintentarse: true,
   });
+
+/** Lo ha dicho la función. Un 429 también lo da la plataforma, y ese se pasa en un rato. */
+async function esElTopeDelDia(respuesta: Response): Promise<boolean> {
+  if (respuesta.status !== 429) return false;
+  const cuerpo = (await respuesta.json().catch(() => null)) as CuerpoRespuesta | null;
+  return cuerpo?.error === 'tope_diario';
+}
 
 export function crearProveedorEdge(opciones: OpcionesProveedorEdge): ProveedorIa {
   const transporte = opciones.transporte ?? fetch;
@@ -110,6 +124,14 @@ export function crearProveedorEdge(opciones: OpcionesProveedorEdge): ProveedorIa
       clearTimeout(temporizador);
     }
 
+    if (await esElTopeDelDia(respuesta)) {
+      throw new ErrorApp({
+        codigo: TOPE_DIARIO,
+        categoria: 'servidor',
+        claveMensaje: 'ia.topeDiario',
+        puedeReintentarse: false,
+      });
+    }
     if (!respuesta.ok) throw sinServicio(`IA_${respuesta.status}`);
 
     const cuerpo = (await respuesta.json().catch(() => ({}))) as CuerpoRespuesta;

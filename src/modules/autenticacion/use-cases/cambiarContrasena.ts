@@ -34,6 +34,7 @@ import type { UsuarioSesion } from '@shared/state/estadoSesion';
 
 import { clienteDe, errorAcceso, type DependenciasAcceso } from './accesoACuenta';
 import { prepararRelevo } from './relevoDeLlaves';
+import { enTurnoDeCuenta } from './turnoDeCuenta';
 
 export interface CambioDeContrasena {
   readonly actual: string;
@@ -50,7 +51,15 @@ export interface CambioDeContrasena {
  */
 export type ResultadoDelCambio = 'hecho' | 'faltaSubir' | 'noSeSabe';
 
-export async function cambiarContrasena(
+export function cambiarContrasena(
+  dependencias: DependenciasAcceso,
+  usuario: UsuarioSesion,
+  cambio: CambioDeContrasena,
+): Promise<ResultadoDelCambio> {
+  return enTurnoDeCuenta(() => cambiar(dependencias, usuario, cambio));
+}
+
+async function cambiar(
   dependencias: DependenciasAcceso,
   usuario: UsuarioSesion,
   { actual, nueva }: CambioDeContrasena,
@@ -80,7 +89,7 @@ export async function cambiarContrasena(
 
   try {
     await subirSobreRecuperacion({
-      rest: clienteDe(dependencias),
+      rest: clienteDe(dependencias, usuario.id),
       usuarioId: usuario.id,
       sobreRecuperacion,
       sustituye: true,

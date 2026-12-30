@@ -14,13 +14,14 @@ import { hayCrisis } from '../deteccionCrisis';
 import { filtrar } from '../filtroRespuesta';
 import { FRASES_PROHIBIDAS, PROMPT_SISTEMA } from '../promptSistema';
 import { crearServicioIa } from '../servicioIa';
-import type { ProveedorIa } from '../tipos';
+import { TOPE_DIARIO, type ProveedorIa } from '../tipos';
 
 const TEXTOS = {
   crisis: es.ia.crisis,
   respaldo: es.ia.respaldo,
   sinConexion: es.ia.sinConexion,
   sinServicio: es.ia.sinServicio,
+  topeDiario: es.ia.topeDiario,
 };
 
 // Un proveedor que falla es un caso normal, no una excepción rara: el móvil
@@ -322,6 +323,47 @@ describe('una respuesta correcta pasa', () => {
     expect(respuesta.origen).toBe('sinServicio');
     expect(respuesta.texto).toBe(TEXTOS.sinServicio);
     expect(respuesta.texto).not.toMatch(/conexión/);
+  });
+
+  describe('con las respuestas de hoy agotadas', () => {
+    const agotado = () => {
+      const responder = jest.fn(async () => {
+        throw new ErrorApp({
+          codigo: TOPE_DIARIO,
+          categoria: 'servidor',
+          claveMensaje: 'ia.topeDiario',
+          puedeReintentarse: false,
+        });
+      });
+      const servicio = crearServicioIa({
+        proveedor: { responder },
+        textos: TEXTOS,
+        autorizadoEnviar: true,
+      });
+      return { servicio, responder };
+    };
+
+    it('lo dice, y no manda probar en unos minutos', async () => {
+      const respuesta = await agotado().servicio.responder(preguntar('hola'));
+
+      expect(respuesta).toEqual({
+        texto: TEXTOS.topeDiario,
+        origen: 'topeDiario',
+        categoriaSeguridad: null,
+      });
+      expect(respuesta.texto).not.toBe(TEXTOS.sinServicio);
+    });
+
+    it('una crisis se contesta igual, y sin preguntar al servidor si cabe', async () => {
+      const { servicio, responder } = agotado();
+      await servicio.responder(preguntar('hola'));
+      responder.mockClear();
+
+      const respuesta = await servicio.responder(preguntar('ya no quiero seguir viviendo'));
+
+      expect(respuesta).toMatchObject({ texto: TEXTOS.crisis, origen: 'crisis' });
+      expect(responder).not.toHaveBeenCalled();
+    });
   });
 
   it('un texto cotidiano no se confunde con una crisis', async () => {

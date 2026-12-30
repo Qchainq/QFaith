@@ -84,6 +84,24 @@ describe('proveedor por función Edge', () => {
     expect(JSON.stringify([String(fallo), fallo, (fallo as Error).cause])).not.toContain('aguanto');
   });
 
+  it('distingue el tope del día de un límite de la plataforma, que se pasa en un rato', async () => {
+    const con = (cuerpo: unknown) =>
+      crearProveedorEdge({
+        proveerToken: async () => 'token',
+        transporte: async () => respuesta(cuerpo, 429),
+      }).responder(PETICION);
+
+    await expect(con({ error: 'tope_diario' })).rejects.toMatchObject({
+      codigo: 'IA_TOPE_DIARIO',
+      claveMensaje: 'ia.topeDiario',
+      puedeReintentarse: false,
+    });
+    await expect(con({ error: 'otro' })).rejects.toMatchObject({
+      codigo: 'IA_429',
+      claveMensaje: 'ia.sinServicio',
+    });
+  });
+
   it('una respuesta vacía se trata como fallo, no como silencio del asistente', async () => {
     const proveedor = crearProveedorEdge({
       proveerToken: async () => 'token',

@@ -894,6 +894,7 @@
     "respaldo": "I’d rather not answer that. I can walk with you through what the Bible says and help you think it over, but that decision is yours and belongs with the people who know you.",
     "sinConexion": "I need a connection to reply. The rest of the app keeps working.",
     "sinServicio": "I couldn’t reply this time, and it’s not because of what you wrote. Your message is saved. Try again in a few minutes.",
+    "topeDiario": "That’s all I can reply to in one day. Your message is saved, and we can pick this up here tomorrow. The rest of the app works as usual. If you need to talk today, reach out to someone you trust.",
     "errores": {
       "sinAutorizacion": "We need your permission to send this conversation.",
       "envio": "We couldn’t save your message, so it wasn’t sent. It’s still written below.",

@@ -118,6 +118,8 @@ const TABLAS = [
   'completed_account_deletions',
   // Qué ha desaparecido de la papelera. Lo lee su dueño y nadie más.
   'purged_records',
+  // Cuántas preguntas van hoy al asistente. No la lee ni su dueño.
+  'assistant_usage',
 ];
 
 const comprobaciones = [];
@@ -390,7 +392,7 @@ async function faseAutenticada(cuentas) {
         encrypted_key: 'clave-envuelta-de-A',
         encryption_method: 'xchacha20poly1305',
       },
-      cabeceras: { Prefer: 'resolution=merge-duplicates' },
+      // Sin «inserta o actualiza»: un sobre no se puede cambiar (0032).
     }),
     peticion('/rest/v1/recovery_configurations', {
       token: a.token,

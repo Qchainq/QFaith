@@ -4,7 +4,7 @@
 // en el dispositivo.** Una aplicación móvil es un binario que cualquiera
 // puede abrir, así que una clave incrustada en ella es una clave publicada.
 //
-// Cuatro reglas gobiernan este archivo:
+// Cinco reglas gobiernan este archivo:
 //
 //   1. **El prompt lo pone el servidor.** El que llegue en la petición se
 //      descarta. Quien controla el cliente controla ese campo, y aceptarlo
@@ -14,19 +14,31 @@
 //   3. **Nunca se registra el contenido.** Ni en logs, ni en trazas, ni en el
 //      cuerpo de un error (invariante 2). Se registra que hubo una petición y
 //      cómo acabó, nada más.
-//   4. **Nada se persiste aquí.** La conversación se guarda cifrada en el
-//      dispositivo; esta función procesa y olvida.
+//   4. **De lo que se dice no se guarda nada.** La conversación se guarda cifrada
+//      en el dispositivo; esta función procesa y olvida. Lo único que queda es
+//      cuántas veces ha preguntado hoy cada persona.
+//   5. **Solo contesta a alguien con la sesión abierta, y hasta un tope al día.**
+//      Cada respuesta cuesta dinero (`permisoAsistente.ts`).
+//
+// Quien pide ayuda en una crisis no pasa por aquí: su respuesta la da el teléfono,
+// sin red y sin que nadie cuente nada.
 //
 // Variables de entorno necesarias (`supabase secrets set`):
 //   IA_URL       — extremo del proveedor.
 //   IA_CLAVE     — credencial del proveedor.
 //   IA_MODELO    — modelo a usar. **Cambiarlo obliga a volver a ejecutar la
 //                  batería de evaluación completa** (Documento 6).
+//   IA_TOPE_DIARIO — opcional. Preguntas por persona y día (en UTC). Se cuentan
+//                  antes de llamar al proveedor, también las que después fallen.
+//                  Con 0 no contesta a nadie.
+//
+// Necesita la migración 0032: sin ella no contesta a nadie.
 //
 // Deno, no Node: este archivo se ejecuta en el entorno de Supabase.
 // @ts-nocheck — el proyecto compila con la configuración de React Native, que
 // no conoce los tipos globales de Deno.
 /* eslint-disable */
+import { comprobarSesion, contarPregunta, topeDiario } from '../_shared/permisoAsistente.ts';
 import { PROMPT_SISTEMA } from '../_shared/prompt.ts';
 
 const MAXIMO_MENSAJES = 40;
@@ -57,19 +69,16 @@ function mensajesValidos(valor: unknown): valor is readonly MensajeEntrante[] {
         typeof mensaje.texto === 'string' &&
         mensaje.texto.length > 0 &&
         mensaje.texto.length <= MAXIMO_CARACTERES,
-    )
+    ) &&
+    // Se contesta a una persona. Acabando en algo del asistente, el modelo seguiría
+    // esa frase como si la hubiera empezado él.
+    valor[valor.length - 1].rol === 'usuario'
   );
 }
 
 Deno.serve(async (peticion: Request) => {
   if (peticion.method !== 'POST') {
     return respuesta({ error: 'metodo_no_permitido' }, 405);
-  }
-
-  // Sin sesión no se atiende a nadie. El token lo valida la plataforma, pero
-  // comprobarlo aquí evita gastar una llamada al proveedor si falta.
-  if (!(peticion.headers.get('Authorization') ?? '').startsWith('Bearer ')) {
-    return respuesta({ error: 'sin_sesion' }, 401);
   }
 
   const url = Deno.env.get('IA_URL');
@@ -81,6 +90,16 @@ Deno.serve(async (peticion: Request) => {
     return respuesta({ error: 'asistente_no_configurado' }, 503);
   }
 
+  // Todo lo que se pregunta aquí va con el token de la persona, nunca con la clave de
+  // servicio: así vale lo mismo que en el resto de la aplicación.
+  const permiso = {
+    url: Deno.env.get('SUPABASE_URL') ?? '',
+    apikey: peticion.headers.get('apikey') ?? Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+    autorizacion: peticion.headers.get('Authorization') ?? '',
+  };
+  const sinSesion = await comprobarSesion(permiso);
+  if (sinSesion !== null) return respuesta({ error: sinSesion.error }, sinSesion.estado);
+
   let cuerpo: { mensajes?: unknown };
   try {
     cuerpo = await peticion.json();
@@ -91,6 +110,9 @@ Deno.serve(async (peticion: Request) => {
   if (!mensajesValidos(cuerpo.mensajes)) {
     return respuesta({ error: 'peticion_invalida' }, 400);
   }
+
+  const noCabe = await contarPregunta(permiso, topeDiario(Deno.env.get('IA_TOPE_DIARIO')));
+  if (noCabe !== null) return respuesta({ error: noCabe.error }, noCabe.estado);
 
   let contestacion: Response;
   try {

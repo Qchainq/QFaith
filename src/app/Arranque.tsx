@@ -124,11 +124,18 @@ export function Arranque() {
   // durante la comprobación la lanzaría otra vez.
   const comprobando = useRef(false);
 
+  // Lo que se leyó está descifrado en la caché, y ahí seguiría varios minutos después de
+  // que ya no haya nadie dentro.
+  const olvidarLoLeido = useCallback((): void => {
+    consultas.clear();
+    useEstadoSincronizacion.getState().reiniciar();
+  }, [consultas]);
+
   const cerrarSesion = useCallback(
     async (como = salir): Promise<void> => {
-      // El contenido desaparece ya, sin esperar a nadie. Mientras el servidor
-      // contesta no se deja entrar otra vez: la salida, que llegaría después,
-      // cerraría la sesión nueva.
+      // El contenido desaparece ya, sin esperar a nadie. Hasta que termine no se deja
+      // entrar otra vez: la salida borra lo que hay guardado en el teléfono, y no puede
+      // coincidir con alguien que esté entrando.
       olvidarSesion();
       // Quien sale ya tiene cuenta. Ofrecerle crear otra parecería que la ha perdido.
       setModo('inicioSesion');
@@ -142,15 +149,21 @@ export function Arranque() {
         // Si el servidor no responde, la salida local ya está hecha: dejar a
         // alguien dentro porque no hay red sería peor.
       } finally {
-        // Lo que se leyó está descifrado en la caché, y ahí seguiría varios
-        // minutos después de salir.
-        consultas.clear();
-        useEstadoSincronizacion.getState().reiniciar();
+        olvidarLoLeido();
         setCargando(false);
       }
     },
-    [olvidarSesion, consultas],
+    [olvidarSesion, olvidarLoLeido],
   );
+
+  // Nadie ha cerrado sesión, pero ya no hay con qué abrirla. Lo que quedara de quien
+  // estaba no puede esperar a que vuelva: puede que la siguiente sea otra persona.
+  const quedarseSinNadie = useCallback((): void => {
+    olvidarSesion();
+    olvidarLoLeido();
+    // Si vuelve a entrar se programan otra vez. Y si falla, que no impida nada.
+    void avisos.olvidarTodo().catch(() => undefined);
+  }, [olvidarSesion, olvidarLoLeido]);
 
   // Una cuenta que se abrió con lo que había en el teléfono se comprueba con
   // el servidor en cuanto se puede: al entrar y cada vez que se desbloquea. Si
@@ -231,13 +244,13 @@ export function Arranque() {
           setModo('inicioSesion');
           setCorreoEscrito(paso.correo);
           setMensaje({ aviso: 'autenticacion.volverAEntrar' });
-          irASinSesion();
+          quedarseSinNadie();
           return;
         case 'sinSesion':
-          irASinSesion();
+          quedarseSinNadie();
       }
     },
-    [abrirSesion, arrancarBloqueada, comenzarRestauracion, irASinSesion],
+    [abrirSesion, arrancarBloqueada, comenzarRestauracion, irASinSesion, quedarseSinNadie],
   );
 
   const mostrarError = useCallback((causa: unknown): void => {
@@ -263,6 +276,7 @@ export function Arranque() {
         // Sin sesión guardada, primero se explica qué es la aplicación. Que
         // alguien vea el onboarding no revela nada de nadie.
         if (paso.tipo === 'sinSesion') {
+          quedarseSinNadie();
           irAOnboarding();
           // Quien cerró sesión con la eliminación en marcha también espera que
           // aquí no quede nada. Por detrás: no hay nadie esperando.
@@ -277,7 +291,7 @@ export function Arranque() {
         irAOnboarding();
       }
     })();
-  }, [fase, aplicarPaso, irAOnboarding]);
+  }, [fase, aplicarPaso, irAOnboarding, quedarseSinNadie]);
 
   const enviarCredenciales = useCallback(
     (credenciales: Credenciales): void => {

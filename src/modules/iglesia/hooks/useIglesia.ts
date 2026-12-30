@@ -45,9 +45,14 @@ export const clavesConsulta = {
 };
 
 export function useRepositorioIglesia(repositorio?: RepositorioIglesia): RepositorioIglesia {
+  const usuarioId = useUsuarioId();
   return useMemo(
-    () => repositorio ?? crearRepositorioIglesia(crearClienteRest({ proveerToken: tokenAcceso })),
-    [repositorio],
+    () =>
+      repositorio ??
+      crearRepositorioIglesia(
+        crearClienteRest({ proveerToken: async () => tokenAcceso(usuarioId) }),
+      ),
+    [repositorio, usuarioId],
   );
 }
 

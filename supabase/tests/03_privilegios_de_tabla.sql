@@ -30,6 +30,19 @@ declare
     ['authenticated', 'user_settings', 'DELETE'],
     ['authenticated', 'recovery_configurations', 'DELETE'],
     ['authenticated', 'account_deletion_requests', 'DELETE'],
+    -- Un dispositivo se retira y un sobre de clave se queda (0032). Si se pudieran
+    -- borrar, a quien le robaran una sesión le bastaría un momento para perder lo
+    -- escrito en cuanto cambiara de teléfono.
+    ['authenticated', 'devices', 'DELETE'],
+    ['authenticated', 'user_key_envelopes', 'UPDATE'],
+    ['authenticated', 'user_key_envelopes', 'DELETE'],
+    -- Se inserta por columnas: ver más abajo.
+    ['authenticated', 'user_key_envelopes', 'INSERT'],
+    -- Lo que se ha preguntado hoy al asistente lo cuenta la base.
+    ['authenticated', 'assistant_usage', 'SELECT'],
+    ['authenticated', 'assistant_usage', 'INSERT'],
+    ['authenticated', 'assistant_usage', 'UPDATE'],
+    ['authenticated', 'assistant_usage', 'DELETE'],
     -- La bitácora la escribe el trigger. Si el usuario pudiera tocarla,
     -- podría falsear revisiones y provocar que otro de sus dispositivos se
     -- saltara cambios.
@@ -170,9 +183,8 @@ declare
     ['journal_entries', 'SELECT'], ['journal_entries', 'INSERT'], ['journal_entries', 'UPDATE'],
     ['sync_change_log', 'SELECT'],
     ['audit_events', 'SELECT'],
-    ['devices', 'SELECT'], ['devices', 'INSERT'], ['devices', 'UPDATE'], ['devices', 'DELETE'],
-    ['user_key_envelopes', 'SELECT'], ['user_key_envelopes', 'INSERT'],
-    ['user_key_envelopes', 'DELETE'],
+    ['devices', 'SELECT'], ['devices', 'INSERT'], ['devices', 'UPDATE'],
+    ['user_key_envelopes', 'SELECT'],
     ['sync_conflicts', 'SELECT'], ['sync_conflicts', 'INSERT'], ['sync_conflicts', 'DELETE'],
     ['prayers', 'SELECT'], ['prayers', 'INSERT'], ['prayers', 'UPDATE'],
     ['prayer_updates', 'SELECT'], ['prayer_updates', 'INSERT'], ['prayer_updates', 'UPDATE'],
@@ -242,6 +254,27 @@ begin
   if not has_column_privilege('authenticated', 'public.prayer_shares', 'shared_via', 'INSERT') then
     raise exception 'authenticated necesita poder compartir';
   end if;
+end
+$$;
+
+-- De un sobre de clave se sube lo que es. Cuándo llegó lo dice el servidor: al haber
+-- dos de la misma clave vale el más antiguo, y uno falso no puede adelantarse.
+do $$
+declare
+  v_columna text;
+begin
+  for v_columna in
+    select attname from pg_attribute
+     where attrelid = 'public.user_key_envelopes'::regclass and attnum > 0 and not attisdropped
+  loop
+    if has_column_privilege('authenticated', 'public.user_key_envelopes', v_columna, 'INSERT')
+       <> (v_columna not in ('created_at', 'revoked_at')) then
+      raise exception 'user_key_envelopes.%: permiso de alta inesperado', v_columna;
+    end if;
+    if has_column_privilege('authenticated', 'public.user_key_envelopes', v_columna, 'UPDATE') then
+      raise exception 'user_key_envelopes.%: se puede cambiar un sobre', v_columna;
+    end if;
+  end loop;
 end
 $$;
 

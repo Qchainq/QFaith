@@ -61,6 +61,15 @@ jest.mock('@shared/services/supabase/repositorioDispositivos', () => ({
   asegurarDispositivo: async () => ({ id: 'dispositivo-1', retirado: false }),
 }));
 
+const mockRetirarAvisos = jest.fn(async () => undefined);
+jest.mock('@shared/services/notificaciones/notificacionesExpo', () => ({
+  crearNotificacionesExpo: () => ({
+    ...jest.requireActual('@shared/services/notificaciones/puertoNotificaciones')
+      .notificacionesNoDisponibles,
+    cancelarTodos: () => mockRetirarAvisos(),
+  }),
+}));
+
 const oyentes = new Set<(estado: AppStateStatus) => void>();
 const autenticar = jest.mocked(AutenticacionLocal.authenticateAsync);
 
@@ -217,6 +226,46 @@ describe('tras un rato fuera', () => {
     await desbloquear();
 
     expect(await screen.findByText(/Un buen día/)).toBeTruthy();
+  });
+
+  it('si ya no hay con qué abrirla, no queda nada de quien estaba', async () => {
+    let consultas: QueryClient | undefined;
+    const Sonda = () => {
+      consultas = useQueryClient();
+      return null;
+    };
+    const leido = () =>
+      (consultas?.getQueryCache().getAll() ?? []).flatMap(({ state }) =>
+        state.data === undefined ? [] : [JSON.stringify(state.data)],
+      );
+    renderizar(
+      <>
+        <Sonda />
+        <Arranque />
+      </>,
+    );
+    await screen.findByText(seguridad.bloqueado);
+    await desbloquear();
+    await abrirElDiarioYEscribir('Hoy he dado gracias');
+    fireEvent.changeText(screen.getByLabelText(diario.campoTitulo), 'Un buen día');
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await enInicio();
+    await abrir('diario');
+    await screen.findByText(/Un buen día/);
+    expect(leido().join()).toContain('Un buen día');
+    mockRetirarAvisos.mockClear();
+
+    await salirYVolver(61);
+    (AlmacenSeguro as unknown as { __almacen: Map<string, string> }).__almacen.delete(
+      'qfaith.clave_maestra',
+    );
+    await desbloquear();
+
+    // Se pide la contraseña, y puede que quien la escriba sea otra persona.
+    expect(await screen.findByText(/para abrir tu contenido en este teléfono/)).toBeTruthy();
+    expect(leido()).toEqual([]);
+    expect(mockRetirarAvisos).toHaveBeenCalled();
+    expect(useEstadoSesion.getState().usuario).toBeNull();
   });
 
   it('quien no se identifica no ve nada', async () => {

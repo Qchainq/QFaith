@@ -13,11 +13,27 @@
 import * as AlmacenSeguro from 'expo-secure-store';
 
 import { esErrorApp } from '@shared/errores/erroresApp';
+import { crearTurno } from '@shared/services/concurrencia/turno';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 
 import type { ClienteRest } from './rest';
 
 const IDENTIFICADOR_INSTALACION = 'qfaith.identificador_dispositivo';
+/** Dónde espera el identificador mientras se vuelve a guardar. */
+const EN_TRASLADO = `${IDENTIFICADOR_INSTALACION}.traslado`;
+/** Que el identificador ya está guardado de forma que no sale de este teléfono. */
+const SOLO_AQUI = `${IDENTIFICADOR_INSTALACION}.solo_aqui`;
+
+/**
+ * Como la clave maestra: no viaja en la copia de seguridad del teléfono.
+ *
+ * Si viajara, el teléfono nuevo diría ser el viejo. Para el servidor serían el mismo: lo
+ * que se escribiera en uno pisaría lo del otro sin avisar, y retirar el perdido retiraría
+ * también el que se tiene en la mano.
+ */
+const OPCIONES = {
+  keychainAccessible: AlmacenSeguro.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+} as const;
 
 export type Plataforma = 'ios' | 'android' | 'web';
 
@@ -35,22 +51,54 @@ export interface DispositivoAnunciado {
   readonly retirado: boolean;
 }
 
+const leer = (clave: string) => AlmacenSeguro.getItemAsync(clave, OPCIONES);
+const guardar = (clave: string, valor: string) =>
+  AlmacenSeguro.setItemAsync(clave, valor, OPCIONES);
+const borrar = (clave: string) => AlmacenSeguro.deleteItemAsync(clave, OPCIONES);
+
+// Dos a la vez podrían generar uno cada una, o leerlo mientras se vuelve a guardar.
+const enTurno = crearTurno();
+
 /**
- * Identificador estable de esta instalación.
+ * Identificador estable de este teléfono.
  *
- * Se genera al azar la primera vez y se guarda en el dispositivo. No procede
- * de ningún identificador del sistema operativo: dos instalaciones de la
- * misma persona en el mismo teléfono son dispositivos distintos, y
- * desinstalar borra el rastro.
+ * Se genera al azar la primera vez y se guarda en el almacén seguro. No procede de ningún
+ * identificador del sistema operativo ni se lleva a otro teléfono. En un iPhone sobrevive a
+ * desinstalar la aplicación, como todo lo que hay en su almacén; en Android, no.
  */
-export async function identificadorDeInstalacion(): Promise<string> {
-  const guardado = await AlmacenSeguro.getItemAsync(IDENTIFICADOR_INSTALACION);
-  if (guardado !== null) {
-    return guardado;
-  }
-  const nuevo = generarUuid();
-  await AlmacenSeguro.setItemAsync(IDENTIFICADOR_INSTALACION, nuevo);
-  return nuevo;
+export function identificadorDeInstalacion(): Promise<string> {
+  return enTurno(async () => {
+    const guardado = await leer(IDENTIFICADOR_INSTALACION);
+    if (guardado !== null && (await leer(SOLO_AQUI)) !== null) return guardado;
+
+    const conocido = guardado ?? (await leer(EN_TRASLADO));
+    if (conocido === null) {
+      const nuevo = generarUuid();
+      await guardar(IDENTIFICADOR_INSTALACION, nuevo);
+      await guardar(SOLO_AQUI, 'si');
+      return nuevo;
+    }
+    await dejarSoloAqui(conocido);
+    return conocido;
+  });
+}
+
+/**
+ * Vuelve a guardar el que dejó una versión anterior, para que deje de viajar.
+ *
+ * En iOS, escribir encima cambia el valor pero no con qué protección está: hay que borrarlo
+ * y crearlo otra vez. Se cambia la protección y **no el identificador**: con uno nuevo, el
+ * teléfono aparecería dos veces en la lista y retirar el de antes no serviría de nada.
+ *
+ * Antes de borrarlo queda guardado aparte, así que se corte donde se corte hay al menos uno,
+ * y la siguiente vez se termina. La señal de que está hecho se pone al final.
+ */
+async function dejarSoloAqui(identificador: string): Promise<void> {
+  await guardar(EN_TRASLADO, identificador);
+  await borrar(IDENTIFICADOR_INSTALACION);
+  await guardar(IDENTIFICADOR_INSTALACION, identificador);
+  await guardar(SOLO_AQUI, 'si');
+  await borrar(EN_TRASLADO);
 }
 
 /**
@@ -59,8 +107,13 @@ export async function identificadorDeInstalacion(): Promise<string> {
  * Retirar uno no tiene vuelta atrás. Quien vuelve a entrar en él con la
  * contraseña estrena otro, y el retirado se queda en la lista como lo que fue.
  */
-export async function olvidarIdentificador(): Promise<void> {
-  await AlmacenSeguro.deleteItemAsync(IDENTIFICADOR_INSTALACION);
+export function olvidarIdentificador(): Promise<void> {
+  return enTurno(async () => {
+    // El de aparte primero: si quedara, volvería a ser el de siempre.
+    await borrar(EN_TRASLADO);
+    await borrar(IDENTIFICADOR_INSTALACION);
+    await borrar(SOLO_AQUI);
+  });
 }
 
 /** ¿Falló porque a este dispositivo le han retirado el acceso? */

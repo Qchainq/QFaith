@@ -164,7 +164,12 @@ export function crearNotificacionesExpo(traducir: (clave: string) => string): Pu
     },
 
     async cancelarTodos() {
-      await Notificaciones.cancelAllScheduledNotificationsAsync();
+      await Promise.all([
+        Notificaciones.cancelAllScheduledNotificationsAsync(),
+        // Los que ya han salido se quedan en la pantalla bloqueada hasta que alguien los
+        // quite, y son de quien acaba de irse.
+        Notificaciones.dismissAllNotificationsAsync(),
+      ]);
     },
 
     alTocar(oyente) {

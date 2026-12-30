@@ -57,6 +57,105 @@ describe('identificador de instalación', () => {
 
     expect(trasReinstalar).not.toBe(primero);
   });
+
+  it('dos preguntas a la vez dan el mismo', async () => {
+    const [uno, otro] = await Promise.all([
+      identificadorDeInstalacion(),
+      identificadorDeInstalacion(),
+    ]);
+
+    expect(otro).toBe(uno);
+  });
+});
+
+/**
+ * Un almacén que se porta como el de iOS: cada cosa con su protección, y escribir encima de
+ * algo que ya existe **no** la cambia.
+ */
+describe('el identificador no viaja en la copia de seguridad del teléfono', () => {
+  const CLAVE = 'qfaith.identificador_dispositivo';
+  type Llavero = Map<string, { readonly valor: string; readonly soloAqui: boolean }>;
+  let llavero: Llavero;
+  let fotos: Llavero[];
+
+  beforeEach(() => {
+    llavero = new Map();
+    fotos = [];
+    const falso = AlmacenSeguro as jest.Mocked<typeof AlmacenSeguro>;
+    falso.getItemAsync.mockImplementation(async (clave) => llavero.get(clave)?.valor ?? null);
+    falso.setItemAsync.mockImplementation(async (clave, valor, opciones) => {
+      const soloAqui =
+        llavero.get(clave)?.soloAqui ??
+        opciones?.keychainAccessible === AlmacenSeguro.WHEN_UNLOCKED_THIS_DEVICE_ONLY;
+      llavero.set(clave, { valor, soloAqui });
+      fotos.push(new Map(llavero));
+    });
+    falso.deleteItemAsync.mockImplementation(async (clave) => {
+      llavero.delete(clave);
+      fotos.push(new Map(llavero));
+    });
+  });
+
+  afterEach(() => {
+    const falso = AlmacenSeguro as jest.Mocked<typeof AlmacenSeguro>;
+    falso.getItemAsync.mockImplementation(async (clave) => almacenInterno.get(clave) ?? null);
+    falso.setItemAsync.mockImplementation(async (clave, valor) => {
+      almacenInterno.set(clave, valor);
+    });
+    falso.deleteItemAsync.mockImplementation(async (clave) => {
+      almacenInterno.delete(clave);
+    });
+  });
+
+  /** Lo que llega a un teléfono nuevo restaurado de la copia de este. */
+  const enOtroTelefono = (deEste: Llavero): Llavero =>
+    new Map([...deEste].filter(([, { soloAqui }]) => !soloAqui));
+
+  it('el que se genera ahora se queda aquí: el teléfono nuevo estrena el suyo', async () => {
+    const deEste = await identificadorDeInstalacion();
+
+    llavero = enOtroTelefono(llavero);
+    expect(llavero.size).toBe(0);
+    expect(await identificadorDeInstalacion()).not.toBe(deEste);
+  });
+
+  it('el de una versión anterior es el mismo y deja de viajar, una sola vez', async () => {
+    llavero.set(CLAVE, { valor: 'el-de-siempre', soloAqui: false });
+
+    await expect(identificadorDeInstalacion()).resolves.toBe('el-de-siempre');
+    expect(enOtroTelefono(llavero).size).toBe(0);
+    expect([...llavero.keys()].sort()).toEqual([CLAVE, `${CLAVE}.solo_aqui`]);
+
+    fotos = [];
+    await expect(identificadorDeInstalacion()).resolves.toBe('el-de-siempre');
+    expect(fotos).toEqual([]);
+  });
+
+  it('si la aplicación se cierra a mitad, sigue siendo el mismo teléfono', async () => {
+    llavero.set(CLAVE, { valor: 'el-de-siempre', soloAqui: false });
+    await identificadorDeInstalacion();
+    const momentos = [...fotos];
+    expect(momentos).toHaveLength(5);
+
+    for (const momento of momentos) {
+      llavero = new Map(momento);
+      await expect(identificadorDeInstalacion()).resolves.toBe('el-de-siempre');
+      expect(enOtroTelefono(llavero).size).toBe(0);
+    }
+  });
+
+  it('olvidarlo no deja nada, tampoco lo que quedara a mitad', async () => {
+    llavero.set(CLAVE, { valor: 'el-de-siempre', soloAqui: false });
+    await identificadorDeInstalacion();
+    const momentos = [...fotos];
+
+    for (const momento of momentos) {
+      llavero = new Map(momento);
+      await olvidarIdentificador();
+      expect(llavero.size).toBe(0);
+    }
+    expect(await identificadorDeInstalacion()).not.toBe('el-de-siempre');
+  });
 });
 
 describe('dispositivo retirado', () => {

@@ -50,15 +50,21 @@ describe('almacenamiento seguro de la sesión', () => {
     });
   });
 
-  it('descarta el valor entero si falta un trozo', async () => {
+  it('descarta el valor entero si falta un trozo, y leerlo no borra nada', async () => {
     await almacenamientoSesionSegura.setItem(CLAVE, 'z'.repeat(5000));
-    // Simula un guardado interrumpido o un almacén dañado.
-    almacenInterno.delete(`${CLAVE}.1`);
+    // Un almacén dañado.
+    const trozo = [...almacenInterno.keys()].find((clave) => clave.endsWith('.1')) ?? '';
+    almacenInterno.delete(trozo);
+    const quedaban = almacenInterno.size;
 
     // Media sesión es peor que ninguna: el cliente creería tener
     // credenciales válidas y fallaría en cada petición.
     await expect(almacenamientoSesionSegura.getItem(CLAVE)).resolves.toBeNull();
-    expect(almacenInterno.size).toBe(0);
+    expect(almacenInterno.size).toBe(quedaban);
+
+    // Lo que quedó no sobrevive a guardar otra.
+    await almacenamientoSesionSegura.setItem(CLAVE, 'nueva');
+    expect([...almacenInterno.values()].some((valor) => valor.includes('z'))).toBe(false);
   });
 
   it('borra todos los trozos al eliminar', async () => {
@@ -101,5 +107,123 @@ describe('almacenamiento seguro de la sesión', () => {
     await expect(almacenamientoSesionSegura.getItem('sb:proyecto/auth token')).resolves.toBe(
       'valor',
     );
+  });
+});
+
+describe('leer y guardar a la vez', () => {
+  // Comparar textos de miles de letras llena la pantalla si falla: se compara su principio.
+  const deQuien = (valor: string | null) => (valor === null ? null : `${valor[0]}${valor.length}`);
+
+  it.each([
+    ['más corto', 5000, 100],
+    ['más largo', 2000, 5000],
+  ])('uno %s: se lee el de antes o el de ahora, y queda el de ahora', async (_caso, a, b) => {
+    // Es lo que pasa cuando el SDK renueva la sesión mientras se pide el token.
+    await almacenamientoSesionSegura.setItem(CLAVE, 'v'.repeat(a));
+    const guardando = almacenamientoSesionSegura.setItem(CLAVE, 'n'.repeat(b));
+    const lecturas: Promise<string | null>[] = [];
+    for (let vez = 0; vez < 40; vez += 1) {
+      lecturas.push(almacenamientoSesionSegura.getItem(CLAVE));
+      await Promise.resolve();
+    }
+    await guardando;
+
+    for (const leido of await Promise.all(lecturas)) {
+      expect([`v${a}`, `n${b}`]).toContain(deQuien(leido));
+    }
+    expect(deQuien(await almacenamientoSesionSegura.getItem(CLAVE))).toBe(`n${b}`);
+  });
+
+  it('salir mientras se guarda no deja la sesión dentro', async () => {
+    void almacenamientoSesionSegura.setItem(CLAVE, 'v'.repeat(5000));
+    await almacenamientoSesionSegura.removeItem(CLAVE);
+
+    expect(almacenInterno.size).toBe(0);
+  });
+});
+
+describe('si el sistema cierra la aplicación a mitad', () => {
+  /** Cómo estaba el almacén después de cada paso de una tarea. */
+  async function pasosDe(tarea: () => Promise<void>): Promise<Map<string, string>[]> {
+    const fotos = [new Map(almacenInterno)];
+    const { setItemAsync, deleteItemAsync } = AlmacenSeguro as jest.Mocked<typeof AlmacenSeguro>;
+    setItemAsync.mockImplementation(async (clave, valor) => {
+      almacenInterno.set(clave, valor);
+      fotos.push(new Map(almacenInterno));
+    });
+    deleteItemAsync.mockImplementation(async (clave) => {
+      almacenInterno.delete(clave);
+      fotos.push(new Map(almacenInterno));
+    });
+    await tarea();
+    // Una copia: lo que se guarde a partir de aquí también pasa por estos dobles.
+    return [...fotos];
+  }
+
+  const volverA = (foto: ReadonlyMap<string, string>): void => {
+    almacenInterno.clear();
+    foto.forEach((valor, clave) => almacenInterno.set(clave, valor));
+  };
+
+  it.each([
+    ['más corto', 5000, 100],
+    ['igual', 5000, 5000],
+    ['más largo', 100, 5000],
+  ])('al guardar uno %s, queda entero el de antes o el de ahora', async (_caso, a, b) => {
+    await almacenamientoSesionSegura.setItem(CLAVE, 'v'.repeat(a));
+    const fotos = await pasosDe(() => almacenamientoSesionSegura.setItem(CLAVE, 'n'.repeat(b)));
+
+    const leidos: (string | undefined)[] = [];
+    for (const foto of fotos) {
+      volverA(foto);
+      const leido = await almacenamientoSesionSegura.getItem(CLAVE);
+      leidos.push(leido?.[0]);
+      expect(leido === 'v'.repeat(a) || leido === 'n'.repeat(b)).toBe(true);
+
+      // Y lo que quedara a medias desaparece la siguiente vez, esté donde esté.
+      await almacenamientoSesionSegura.setItem(CLAVE, 'w');
+      expect([...almacenInterno.values()].some((valor) => /[vn]/.test(valor))).toBe(false);
+    }
+    expect(leidos[0]).toBe('v');
+    expect(leidos.at(-1)).toBe('n');
+  });
+
+  it('al salir, deja de haber sesión desde el primer momento', async () => {
+    await almacenamientoSesionSegura.setItem(CLAVE, 'v'.repeat(5000));
+    const [, ...fotos] = await pasosDe(() => almacenamientoSesionSegura.removeItem(CLAVE));
+
+    for (const foto of fotos) {
+      volverA(foto);
+      expect(await almacenamientoSesionSegura.getItem(CLAVE)).toBeNull();
+      await almacenamientoSesionSegura.removeItem(CLAVE);
+      expect(almacenInterno.size).toBe(0);
+    }
+  });
+});
+
+describe('lo que guardó una versión anterior', () => {
+  const deAntes = 'v'.repeat(4000);
+  beforeEach(() => {
+    almacenInterno.set(`${CLAVE}.0`, deAntes.slice(0, 1800));
+    almacenInterno.set(`${CLAVE}.1`, deAntes.slice(1800, 3600));
+    almacenInterno.set(`${CLAVE}.2`, deAntes.slice(3600));
+    almacenInterno.set(`${CLAVE}.n`, '3');
+  });
+
+  it('se sigue leyendo: actualizar no saca a nadie de su cuenta', async () => {
+    expect((await almacenamientoSesionSegura.getItem(CLAVE)) === deAntes).toBe(true);
+  });
+
+  it('no deja restos al guardar otra ni al salir', async () => {
+    const conLoDeAntes = new Map(almacenInterno);
+
+    await almacenamientoSesionSegura.setItem(CLAVE, 'nueva');
+    await expect(almacenamientoSesionSegura.getItem(CLAVE)).resolves.toBe('nueva');
+    expect([...almacenInterno.values()].some((valor) => valor.includes('vv'))).toBe(false);
+
+    almacenInterno.clear();
+    conLoDeAntes.forEach((valor, clave) => almacenInterno.set(clave, valor));
+    await almacenamientoSesionSegura.removeItem(CLAVE);
+    expect(almacenInterno.size).toBe(0);
   });
 });

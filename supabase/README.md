@@ -247,6 +247,24 @@ Mientras no se haga, de una cuenta eliminada quedarían sus archivos cifrados
 sin la clave que los abre: las fotos, audios y documentos que se adjuntan al
 escribir.
 
+## Asistente
+
+La función Edge `asistente` pregunta a la base de datos si quien escribe puede y
+cuántas veces lleva hoy. **Primero la migración 0032 y después
+`npx supabase functions deploy asistente`**: al revés no contesta a nadie hasta
+que esté la migración.
+
+El tope son 50 preguntas por persona y día (en UTC). Se cambia sin tocar el
+código:
+
+```bash
+npx supabase secrets set IA_TOPE_DIARIO=80
+```
+
+De lo que se pregunta no se guarda nada: `assistant_usage` tiene una fila por
+persona con el día y cuántas van. La ayuda en una crisis no gasta ni depende de
+esto: la da el teléfono, sin red.
+
 ## Dispositivos retirados
 
 La migración 0024 cierra la sesión de un dispositivo al retirarlo y añade a toda

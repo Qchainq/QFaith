@@ -18,6 +18,7 @@
 import { ErrorApp } from '@shared/errores/erroresApp';
 import {
   borrarCuentaLocal,
+  cambiarCuentaLocal,
   guardarCuentaLocal,
   leerCuentaLocal,
   type CuentaLocal,
@@ -77,6 +78,7 @@ import { sePuedePedirIdentificarse } from '@shared/services/keys/almacenSeguro';
 import { pideIdentificarseAlAbrir } from '@shared/services/seguridad/bloqueoAutomatico';
 import type { UsuarioSesion } from '@shared/state/estadoSesion';
 
+import { enTurnoDeCuenta } from './turnoDeCuenta';
 import type { Credenciales } from './validacion';
 
 /** Qué debe hacer la interfaz a continuación. */
@@ -119,8 +121,11 @@ export interface DependenciasAcceso {
   readonly rest?: ClienteRest;
 }
 
-export function clienteDe(dependencias: DependenciasAcceso): ClienteRest {
-  return dependencias.rest ?? crearClienteRest({ proveerToken: tokenAcceso });
+/** El de esta persona. Si entretanto entra otra, no manda nada en su nombre. */
+export function clienteDe(dependencias: DependenciasAcceso, usuarioId: string): ClienteRest {
+  return (
+    dependencias.rest ?? crearClienteRest({ proveerToken: async () => tokenAcceso(usuarioId) })
+  );
 }
 
 export function errorAcceso(codigo: string, claveMensaje: string): ErrorApp {
@@ -160,7 +165,7 @@ export async function anunciarDispositivo(
   usuarioId: string,
 ): Promise<DispositivoAnunciado> {
   return asegurarDispositivo({
-    rest: clienteDe(dependencias),
+    rest: clienteDe(dependencias, usuarioId),
     usuarioId,
     identificadorPublico: await identificadorDeInstalacion(),
     plataforma: dependencias.plataforma,
@@ -219,7 +224,7 @@ async function estrenarCuenta(
   llave: LlaveDeSobre,
   { sustituye }: { readonly sustituye: boolean },
 ): Promise<SiguientePaso> {
-  const rest = clienteDe(dependencias);
+  const rest = clienteDe(dependencias, usuario.id);
   const dispositivoId = await registrarDispositivo(dependencias, usuario.id);
   const { sobresClaves, sobreRecuperacion } = await inicializarCuenta({
     usuarioId: usuario.id,
@@ -293,7 +298,7 @@ export async function entrarConLlaves(
     vale: (sobre: SobreRecuperacion) => boolean = () => true,
   ): Promise<SiguientePaso | null> => {
     const { sobresClaves, sobreRecuperacion } = await descargarMaterialCuenta({
-      rest: clienteDe(dependencias),
+      rest: clienteDe(dependencias, usuario.id),
     });
     if (sobreRecuperacion === null || !vale(sobreRecuperacion)) return null;
     const llave = await derivarParaSobre({ sobre: sobreRecuperacion, contrasena: escrita });
@@ -352,7 +357,7 @@ async function abrirConLlave(
   usuario: UsuarioSesion,
   llave: LlaveDeSobre,
 ): Promise<SiguientePaso | null> {
-  const rest = clienteDe(dependencias);
+  const rest = clienteDe(dependencias, usuario.id);
   const usuarioId = usuario.id;
   const { sobresClaves, sobreRecuperacion } = await descargarMaterialCuenta({ rest });
   if (sobreRecuperacion === null) {
@@ -519,6 +524,8 @@ async function vale({ siSeCambio, nonceBase64 }: SobrePorSubir): Promise<boolean
   return !siSeCambio || (await marcaDeLaContrasena()) === nonceBase64;
 }
 
+export type ResultadoDeConfirmar = 'alDia' | 'sinRespuesta' | 'cerrada' | 'retirada';
+
 /**
  * Comprueba con el servidor una cuenta que se abrió sin preguntarle.
  *
@@ -530,17 +537,24 @@ async function vale({ siSeCambio, nonceBase64 }: SobrePorSubir): Promise<boolean
  * `retirada` es que alguien le quitó el acceso a este teléfono desde otro, que es
  * lo que se hace cuando se pierde. Además de salir hay que borrar la clave.
  */
-export async function confirmarCuenta(
+export function confirmarCuenta(
   dependencias: DependenciasAcceso,
   usuario: UsuarioSesion,
-): Promise<'alDia' | 'sinRespuesta' | 'cerrada' | 'retirada'> {
+): Promise<ResultadoDeConfirmar> {
+  return enTurnoDeCuenta(() => confirmar(dependencias, usuario));
+}
+
+async function confirmar(
+  dependencias: DependenciasAcceso,
+  usuario: UsuarioSesion,
+): Promise<ResultadoDeConfirmar> {
   try {
     const sesion = await comprobarSesion();
     if (sesion.tipo === 'sinRespuesta') return 'sinRespuesta';
     if (sesion.tipo === 'cerrada') return (await meRetiraron(usuario.id)) ? 'retirada' : 'cerrada';
     if (sesion.usuario.id !== usuario.id) return 'cerrada';
 
-    const rest = clienteDe(dependencias);
+    const rest = clienteDe(dependencias, usuario.id);
     const material = await descargarMaterialCuenta({ rest });
     const local = await leerCuentaLocal();
     const pendiente = local?.usuario.id === usuario.id ? local.sobrePorSubir : null;
@@ -572,29 +586,26 @@ export async function confirmarCuenta(
 
     // Si mientras tanto cerró sesión, la copia ya no está, y volver a
     // escribirla le dejaría la cuenta abierta en el próximo arranque.
-    const copia = await leerCuentaLocal();
-    if (copia?.usuario.id === usuario.id) {
-      const enElServidor = new Set(material.sobresClaves.map((sobre) => sobre.keyId));
-      // Si entretanto se ha empezado a cambiar la contraseña, lo que haya
-      // apuntado es de eso, y aquí todavía no se ha mirado.
-      const resuelto = copia.sobrePorSubir?.envoltorioBase64 === pendiente?.envoltorioBase64;
-      await recordarCuenta(
-        // La de la copia, y no con la que se empezó: puede haber cambiado de correo.
-        copia.usuario,
-        dispositivoId,
-        [
-          // Nunca se tira una clave porque el servidor no la mencione: puede ser
-          // la única copia que queda.
-          ...copia.sobres.filter((sobre) => !enElServidor.has(sobre.keyId)),
-          ...material.sobresClaves,
-          ...nuevos,
-        ],
-        {
-          sobrePorSubir: resuelto ? null : copia.sobrePorSubir,
-          correoPorCambiar: copia.correoPorCambiar,
-        },
-      );
-    }
+    const enElServidor = new Set(material.sobresClaves.map((sobre) => sobre.keyId));
+    await cambiarCuentaLocal(usuario.id, (copia) => ({
+      // Lo demás es lo de la copia, y no aquello con lo que se empezó: puede haber
+      // cambiado de correo.
+      ...copia,
+      dispositivoId,
+      sobres: [
+        // Nunca se tira una clave porque el servidor no la mencione: puede ser
+        // la única copia que queda.
+        ...copia.sobres.filter((sobre) => !enElServidor.has(sobre.keyId)),
+        ...material.sobresClaves,
+        ...nuevos,
+      ],
+      // Solo se da por resuelto lo que se ha mirado aquí.
+      sobrePorSubir:
+        copia.sobrePorSubir?.envoltorioBase64 === pendiente?.envoltorioBase64
+          ? null
+          : copia.sobrePorSubir,
+      // Si no se puede guardar, el siguiente arranque volverá a necesitar la red.
+    })).catch(() => undefined);
     return 'alDia';
   } catch (causa) {
     // Nunca se registra el motivo: puede llevar dentro datos de la cuenta

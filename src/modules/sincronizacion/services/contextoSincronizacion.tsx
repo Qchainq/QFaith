@@ -84,15 +84,16 @@ async function construirPorDefecto(parametros: {
   readonly dispositivoId: string;
 }): Promise<Sincronizacion> {
   const almacen = await crearAlmacenSqlite(await crearEjecutorExpo(), parametros.usuarioId);
+  const proveerToken = async () => tokenAcceso(parametros.usuarioId);
   const remoto = crearPuertoRemotoSupabase({
-    proveerToken: tokenAcceso,
+    proveerToken,
     usuarioId: parametros.usuarioId,
   });
   const almacenamientoLocal = crearAlmacenamientoDeArchivos(crearSistemaDeArchivosExpo());
   return {
     almacen,
     usuarioId: parametros.usuarioId,
-    almacenamientoRemoto: crearAlmacenamientoSupabase({ proveerToken: tokenAcceso }),
+    almacenamientoRemoto: crearAlmacenamientoSupabase({ proveerToken }),
     almacenamientoLocal,
     motor: crearMotorSincronizacion({
       almacen,

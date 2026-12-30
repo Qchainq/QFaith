@@ -19,7 +19,7 @@ import { ErrorApp, esErrorApp } from '@shared/errores/erroresApp';
 import { hayCrisis } from './deteccionCrisis';
 import { filtrar } from './filtroRespuesta';
 import { PROMPT_SISTEMA } from './promptSistema';
-import type { MensajeIa, ProveedorIa, RespuestaAsistente } from './tipos';
+import { TOPE_DIARIO, type MensajeIa, type ProveedorIa, type RespuestaAsistente } from './tipos';
 
 export interface OpcionesServicioIa {
   readonly proveedor: ProveedorIa;
@@ -37,6 +37,8 @@ export interface OpcionesServicioIa {
     readonly sinConexion: string;
     /** Hay conexión, pero el servicio no ha contestado. */
     readonly sinServicio: string;
+    /** Ha contestado, pero hoy ya no va a contestar más. */
+    readonly topeDiario: string;
   };
   /** El usuario autorizó enviar esta conversación al proveedor. */
   readonly autorizadoEnviar: boolean;
@@ -80,6 +82,14 @@ export function crearServicioIa(opciones: OpcionesServicioIa) {
         mensajes,
       });
     } catch (causa) {
+      // «Prueba en unos minutos» tendría a alguien probando hasta mañana.
+      if (esErrorApp(causa) && causa.codigo === TOPE_DIARIO) {
+        return {
+          texto: opciones.textos.topeDiario,
+          origen: 'topeDiario',
+          categoriaSeguridad: null,
+        };
+      }
       // Se avisa y no se bloquea nada más de la aplicación (Documento 6). Con
       // un servicio caído, hablar de la conexión mandaría a alguien a revisar
       // una red que funciona.

@@ -38,6 +38,7 @@ import type { UsuarioSesion } from '@shared/state/estadoSesion';
 
 import { errorAcceso, type DependenciasAcceso } from './accesoACuenta';
 import { prepararRelevo } from './relevoDeLlaves';
+import { enTurnoDeCuenta } from './turnoDeCuenta';
 import { revisarContrasenaNueva, type Credenciales } from './validacion';
 
 /** Lo más que Supabase deja durar un código. */
@@ -71,7 +72,15 @@ async function cambioEnMarcha(usuarioId: string, ahora: number): Promise<CorreoP
   return cambio === null || ahora - cambio.pedidoEn > CADUCA_MS ? null : cambio;
 }
 
-export async function pedirCambioDeCorreo(
+export function pedirCambioDeCorreo(
+  dependencias: DependenciasAcceso,
+  usuario: UsuarioSesion,
+  credenciales: Credenciales,
+): Promise<EstadoDelCambio> {
+  return enTurnoDeCuenta(() => empezar(dependencias, usuario, credenciales));
+}
+
+async function empezar(
   dependencias: DependenciasAcceso,
   usuario: UsuarioSesion,
   { correo, contrasena }: Credenciales,
@@ -96,8 +105,10 @@ export async function pedirCambioDeCorreo(
 }
 
 /** Otro código para el mismo correo. Ya no hace falta la contraseña. */
-export async function pedirOtroCodigo(usuario: UsuarioSesion): Promise<EstadoDelCambio> {
-  return pedir(usuario, { ...(await exigirCambio(usuario)), pedidoEn: Date.now() });
+export function pedirOtroCodigo(usuario: UsuarioSesion): Promise<EstadoDelCambio> {
+  return enTurnoDeCuenta(async () =>
+    pedir(usuario, { ...(await exigirCambio(usuario)), pedidoEn: Date.now() }),
+  );
 }
 
 async function pedir(usuario: UsuarioSesion, cambio: CorreoPorCambiar): Promise<EstadoDelCambio> {
@@ -119,7 +130,14 @@ async function pedir(usuario: UsuarioSesion, cambio: CorreoPorCambiar): Promise<
   }
 }
 
-export async function confirmarCambioDeCorreo(
+export function confirmarCambioDeCorreo(
+  usuario: UsuarioSesion,
+  recibido: CodigoRecibido,
+): Promise<EstadoDelCambio> {
+  return enTurnoDeCuenta(() => canjear(usuario, recibido));
+}
+
+async function canjear(
   usuario: UsuarioSesion,
   { en, codigo }: CodigoRecibido,
 ): Promise<EstadoDelCambio> {
@@ -145,7 +163,8 @@ async function terminar(
   usuario: UsuarioSesion,
   { correo }: CorreoPorCambiar,
 ): Promise<EstadoDelCambio> {
-  const deAhora = await terminarCambioDeCorreo(usuario);
+  // Ya se está en el turno: pedir otro sería esperarse a sí mismo.
+  const deAhora = await hacerLoQueFalte(usuario);
   return deAhora.correo === correo
     ? { tipo: 'hecho', usuario: deAhora }
     : { tipo: 'faltaTerminar' };
@@ -158,7 +177,11 @@ async function terminar(
  * falla nunca: lo que no se pueda hacer ahora se queda apuntado. El sobre no se sube
  * aquí, sino en `confirmarCuenta`, que ya sabe hacerlo sin pisar el de nadie.
  */
-export async function terminarCambioDeCorreo(usuario: UsuarioSesion): Promise<UsuarioSesion> {
+export function terminarCambioDeCorreo(usuario: UsuarioSesion): Promise<UsuarioSesion> {
+  return enTurnoDeCuenta(() => hacerLoQueFalte(usuario));
+}
+
+async function hacerLoQueFalte(usuario: UsuarioSesion): Promise<UsuarioSesion> {
   try {
     const local = await leerCuentaLocal();
     if (local?.usuario.id !== usuario.id) return usuario;

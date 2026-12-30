@@ -119,6 +119,8 @@ const mockServidor = {
   alHacer: null as ((que: string) => unknown) | null,
   /** Lo que da tiempo a hacer mientras se descarga. A esto sí se le espera. */
   alDescargar: null as (() => Promise<unknown>) | null,
+  /** Lo que tarda en llegarle la contraseña nueva. */
+  alLlegarLaNueva: null as (() => Promise<unknown>) | null,
 
   hacer(que: Operacion, datos: unknown, efecto: () => void) {
     this.recibido.push({ que, datos });
@@ -159,6 +161,7 @@ jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
   // `falla` además, tampoco se llega a cambiar.
   cambiarContrasena: async (datos: { actual: string; nueva: string; marca: string }) => {
     const noLlega = mockServidor.fallos.marca === 'falla';
+    await mockServidor.alLlegarLaNueva?.();
     try {
       mockServidor.hacer('cambiar', datos, () => {
         if (datos.actual !== mockServidor.secreto) throw new Error('no es la actual');
@@ -344,6 +347,9 @@ function pideLaAnterior(paso: SiguientePaso): ContrasenaAnterior {
   if (paso.tipo !== 'contrasenaAnterior') throw new Error(`no la pide: ${paso.tipo}`);
   return paso;
 }
+
+/** Lo bastante para que acabe cualquier cosa que no esté esperando a nadie. */
+const unRato = () => new Promise<void>((resolver) => setTimeout(resolver, 100));
 
 const LISTO = {
   tipo: 'listo',
@@ -835,6 +841,42 @@ describe('cambiar la contraseña estando dentro', () => {
     expect(servidor).toMatchObject({ secreto, recuperacion, sesion: null });
   });
 
+  it('una comprobación que empieza a mitad no tira la única copia del sobre', async () => {
+    // Es lo que pasa al desbloquear mientras se cambia. La contraseña llega, pero la
+    // respuesta se pierde: el sobre nuevo solo está en este teléfono.
+    let comprobando: Promise<unknown> = Promise.resolve();
+    servidor.alLlegarLaNueva = async () => {
+      servidor.alLlegarLaNueva = null;
+      comprobando = confirmar();
+      await unRato();
+    };
+    servidor.fallos = { cambiar: 'sinRespuesta' };
+
+    await expect(cambiar()).resolves.toBe('noSeSabe');
+    await expect(comprobando).resolves.toBe('alDia');
+
+    expect(await porSubir()).toBeNull();
+    await expect(enUnoNuevo(NUEVA)).resolves.toBe('listo');
+  });
+
+  it('se puede salir aunque haya una comprobación que no acaba', async () => {
+    let contestar: () => void = () => undefined;
+    servidor.alDescargar = () => {
+      servidor.alDescargar = null;
+      return new Promise<void>((resolver) => (contestar = resolver));
+    };
+    const comprobando = confirmar();
+    await unRato();
+
+    await salir();
+    expect(await leerCuentaLocal()).toBeNull();
+
+    contestar();
+    await comprobando;
+    // Y al acabar no le vuelve a abrir la cuenta.
+    expect(await leerCuentaLocal()).toBeNull();
+  });
+
   it('una comprobación que ya estaba en marcha no tira lo que se acaba de apuntar', async () => {
     const apuntado = { ...servidor.recuperacion!, enLugarDe: 'x', siSeCambio: true };
     let apuntar: Promise<unknown> = Promise.resolve();
@@ -1177,12 +1219,15 @@ describe('cambiar el correo estando dentro', () => {
 
   it('una comprobación que iba a medias no devuelve el correo de antes', async () => {
     await pedir();
+    let confirmando: Promise<unknown> = Promise.resolve();
     servidor.alDescargar = async () => {
       servidor.alDescargar = null;
-      await expect(confirmarCodigo()).resolves.toMatchObject({ tipo: 'hecho' });
+      confirmando = confirmarCodigo();
+      await unRato();
     };
-    // Empezó con el de antes y termina cuando ya es otro.
+    // Empezó con el de antes, y el código se escribe antes de que acabe.
     await confirmar();
+    await expect(confirmando).resolves.toMatchObject({ tipo: 'hecho' });
     expect((await guardado()).correo).toBe(OTRO);
     // Y quien pregunte con el de antes se entera.
     await expect(terminarCambioDeCorreo(USUARIO)).resolves.toEqual(YA_CON_EL);

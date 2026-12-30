@@ -7,7 +7,7 @@ import * as AlmacenSeguro from 'expo-secure-store';
 
 import type { SecretoDeAcceso } from '@shared/services/crypto/contrasena';
 
-import { reiniciarClienteSupabase } from '../../supabase/clienteSupabase';
+import { soltarClienteSupabase } from '../../supabase/clienteSupabase';
 import {
   confirmarCambioDeCorreo,
   cuentaEnVigor,
@@ -91,7 +91,7 @@ beforeEach(async () => {
   peticiones = [];
 });
 afterEach(() => {
-  reiniciarClienteSupabase();
+  soltarClienteSupabase();
   jest.restoreAllMocks();
 });
 

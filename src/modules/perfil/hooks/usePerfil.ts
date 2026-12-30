@@ -46,9 +46,17 @@ export const clavesConsulta = {
 };
 
 export function useRepositorioPerfil(repositorio?: RepositorioPerfil): RepositorioPerfil {
+  // Puede no haber nadie: las preferencias se piden también antes de entrar.
+  const usuarioId = useEstadoSesion((estado) => estado.usuario?.id);
   return useMemo(
-    () => repositorio ?? crearRepositorioPerfil(crearClienteRest({ proveerToken: tokenAcceso })),
-    [repositorio],
+    () =>
+      repositorio ??
+      crearRepositorioPerfil(
+        crearClienteRest({
+          proveerToken: async () => (usuarioId === undefined ? null : tokenAcceso(usuarioId)),
+        }),
+      ),
+    [repositorio, usuarioId],
   );
 }
 

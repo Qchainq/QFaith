@@ -6,12 +6,19 @@
 // Por aquí **no pasa la contraseña**, sino el secreto que sale de ella. La
 // persona escribe una sola, que abre las dos cosas: si se le diera al servidor
 // tal cual, podría abrir también el contenido (ver `contrasena.ts`).
+import { z } from 'zod';
+
 import { ErrorApp } from '@shared/errores/erroresApp';
 import type { SecretoDeAcceso } from '@shared/services/crypto/contrasena';
 import type { UsuarioSesion } from '@shared/state/estadoSesion';
 
 import { almacenamientoSesionSegura } from '../supabase/almacenamientoSesion';
-import { claveDeSesion, clienteDeUnSoloUso, clienteSupabase } from '../supabase/clienteSupabase';
+import {
+  claveDeSesion,
+  clienteDeUnSoloUso,
+  clienteSupabase,
+  soltarClienteSupabase,
+} from '../supabase/clienteSupabase';
 
 export interface CredencialesDeAcceso {
   readonly correo: string;
@@ -151,35 +158,75 @@ export async function iniciarSesion(credenciales: CredencialesDeAcceso): Promise
   return { usuario: comoUsuario(data.user, credenciales.correo), conSesion: true };
 }
 
+/** Lo que hace falta de una sesión guardada para cerrarla en el servidor. */
+const esquemaDeSesion = z.object({
+  access_token: z.string(),
+  refresh_token: z.string(),
+  /** En segundos. */
+  expires_at: z.number().optional(),
+});
+type SesionGuardada = z.infer<typeof esquemaDeSesion>;
+
+async function sesionGuardada(): Promise<SesionGuardada | null> {
+  try {
+    const bruto = await almacenamientoSesionSegura.getItem(claveDeSesion());
+    return bruto === null ? null : (esquemaDeSesion.safeParse(JSON.parse(bruto)).data ?? null);
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Cierra la sesión en el servidor y borra la local.
+ * Cierra la sesión de este teléfono, aquí y en el servidor.
+ *
+ * **Solo la de este teléfono.** El SDK, si no se le dice nada, cierra todas las de la
+ * persona: salir de una tableta prestada la echaba también de su propio móvil.
  *
  * No toca la clave maestra, que se queda en el almacén seguro de este teléfono.
  * Es lo que permite cambiar la contraseña sin perder nada a quien la olvide.
  * Para borrar también las claves de este dispositivo está `olvidarDispositivo()`
  * del servicio de claves.
  *
- * La local se borra **aunque el servidor no conteste**. Sin red y con el token
- * caducado, el SDK devuelve el error y la deja donde estaba: quien había
- * cerrado sesión seguía dentro la próxima vez que se abría la aplicación.
+ * **Primero se quita de aquí y después se avisa al servidor**, con el token que se acaba de
+ * leer y un cliente que solo vive en memoria. Al revés, quien cerraba la aplicación
+ * mientras se esperaba seguía dentro al volver; y una respuesta que llegara tarde borraba
+ * la sesión de quien hubiera entrado después.
  *
- * Y con un tope de espera: en ese mismo caso el SDK reintenta casi treinta
- * segundos, y salir no puede depender de la cobertura.
+ * Falla si el servidor no lo confirma en unos segundos. En el teléfono ya está hecho.
  */
 export async function cerrarSesion(): Promise<void> {
+  const guardada = await sesionGuardada();
+  soltarClienteSupabase();
+  await almacenamientoSesionSegura.removeItem(claveDeSesion());
+  if (guardada === null) return;
+
+  // Sin red y con el token caducado el SDK reintenta casi treinta segundos, y salir no
+  // puede depender de la cobertura. Si contesta después, tanto mejor: ya no hace nada aquí.
   let reloj: ReturnType<typeof setTimeout> | undefined;
-  const tope = new Promise<{ readonly error: ErrorProveedor }>((resolver) => {
-    reloj = setTimeout(() => resolver({ error: {} }), ESPERA_MAXIMA_AL_SALIR_MS);
+  const tope = new Promise<ErrorProveedor>((resolver) => {
+    reloj = setTimeout(() => resolver({}), ESPERA_MAXIMA_AL_SALIR_MS);
   });
   try {
-    const { error } = await Promise.race([clienteSupabase().auth.signOut(), tope]);
-    if (error !== null) {
-      await almacenamientoSesionSegura.removeItem(claveDeSesion());
-      throw traducir(error);
-    }
+    const error = await Promise.race([cerrarEnElServidor(guardada), tope]);
+    if (error !== null) throw traducir(error);
   } finally {
     clearTimeout(reloj);
   }
+}
+
+async function cerrarEnElServidor(guardada: SesionGuardada): Promise<ErrorProveedor | null> {
+  const { auth } = clienteDeUnSoloUso();
+  let token = guardada.access_token;
+  if (guardada.expires_at !== undefined && guardada.expires_at * 1000 <= Date.now()) {
+    // Con uno caducado el servidor no cierra nada, y el de renovar seguiría valiendo para
+    // quien lo hubiera copiado.
+    const { data, error } = await auth.refreshSession({ refresh_token: guardada.refresh_token });
+    if (error !== null) return yaEstabaCerrada(error) ? null : error;
+    if (data.session === null) return null;
+    token = data.session.access_token;
+  }
+  const { error } = await auth.admin.signOut(token, 'local');
+  return error === null || yaEstabaCerrada(error) ? null : error;
 }
 
 /**
@@ -351,6 +398,8 @@ export type EstadoSesionRemota =
 /** Los códigos con los que el servidor rechaza de verdad una sesión. */
 const RECHAZOS = new Set([400, 401, 403, 404]);
 
+const yaEstabaCerrada = ({ status }: ErrorProveedor): boolean => RECHAZOS.has(status ?? 0);
+
 function sinRespuesta(error: { readonly status?: number | undefined } | null | undefined): boolean {
   return error !== null && error !== undefined && !RECHAZOS.has(error.status ?? 0);
 }
@@ -380,13 +429,18 @@ export async function sesionActual(): Promise<UsuarioSesion | null> {
  * caducar, así que esto es lo que debe llamar la capa REST antes de cada
  * petición.
  *
+ * `usuarioId` es de quién tiene que ser. Con la sesión de otra persona guardada es como si
+ * no hubiera ninguna: algo que empezó antes de que una saliera y otra entrara no puede
+ * terminar en la cuenta equivocada. Solo se omite para lo que es igual para todo el mundo.
+ *
  * Que no se pueda refrescar por falta de red es un problema de red, no de
  * sesión: decirle a alguien en el metro que su sesión ha caducado es mentira.
  */
-export async function tokenAcceso(): Promise<string | null> {
+export async function tokenAcceso(usuarioId?: string): Promise<string | null> {
   const { data, error } = await clienteSupabase().auth.getSession();
-  const token = data.session?.access_token ?? null;
-  if (token === null && sinRespuesta(error)) {
+  const { session } = data;
+  if (session === null) {
+    if (!sinRespuesta(error)) return null;
     throw new ErrorApp({
       codigo: 'RED_NO_DISPONIBLE',
       categoria: 'conectividad',
@@ -394,5 +448,5 @@ export async function tokenAcceso(): Promise<string | null> {
       puedeReintentarse: true,
     });
   }
-  return token;
+  return usuarioId === undefined || session.user.id === usuarioId ? session.access_token : null;
 }

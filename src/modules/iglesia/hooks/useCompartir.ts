@@ -64,10 +64,14 @@ const alTerminar =
 function useRepositorioComparticion(
   repositorio?: RepositorioComparticion,
 ): RepositorioComparticion {
+  const usuarioId = useUsuarioId();
   return useMemo(
     () =>
-      repositorio ?? crearRepositorioComparticion(crearClienteRest({ proveerToken: tokenAcceso })),
-    [repositorio],
+      repositorio ??
+      crearRepositorioComparticion(
+        crearClienteRest({ proveerToken: async () => tokenAcceso(usuarioId) }),
+      ),
+    [repositorio, usuarioId],
   );
 }
 

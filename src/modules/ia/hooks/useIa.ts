@@ -58,20 +58,23 @@ export function useServicioIa(
   proveedor: ProveedorIa | undefined,
 ): (autorizadoEnviar: boolean) => ServicioIa {
   const { t } = useTranslation();
+  const { usuarioId } = useSincronizacion();
 
   return useCallback(
     (autorizadoEnviar) =>
       crearServicioIa({
-        proveedor: proveedor ?? crearProveedorEdge({ proveerToken: tokenAcceso }),
+        proveedor:
+          proveedor ?? crearProveedorEdge({ proveerToken: async () => tokenAcceso(usuarioId) }),
         textos: {
           crisis: t('ia.crisis'),
           respaldo: t('ia.respaldo'),
           sinConexion: t('ia.sinConexion'),
           sinServicio: t('ia.sinServicio'),
+          topeDiario: t('ia.topeDiario'),
         },
         autorizadoEnviar,
       }),
-    [proveedor, t],
+    [proveedor, usuarioId, t],
   );
 }
 

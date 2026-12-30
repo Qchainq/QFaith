@@ -14,36 +14,73 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import { configuracion } from '@shared/constants/configuracion';
 
-import { almacenamientoSesionSegura } from './almacenamientoSesion';
+import { almacenamientoSesionSegura, type AlmacenamientoSesion } from './almacenamientoSesion';
 
-let cliente: SupabaseClient | null = null;
+interface ClienteEnUso {
+  readonly cliente: SupabaseClient;
+  /** Desde aquí no vuelve a leer ni a escribir la sesión guardada. */
+  readonly desconectar: () => void;
+}
+
+let enUso: ClienteEnUso | null = null;
 
 /**
  * Dónde guarda el SDK la sesión.
  *
  * Es el nombre que usaría por defecto, y tiene que seguir siéndolo: cambiarlo
  * cerraría la sesión de todo el mundo. Se fija aquí para poder borrarla sin
- * pasar por el SDK cuando no hay red (ver `cerrarSesion`).
+ * pasar por el SDK (ver `cerrarSesion`).
  */
 export function claveDeSesion(): string {
   return `sb-${new URL(configuracion.supabase.url).hostname.split('.')[0]}-auth-token`;
 }
 
 export function clienteSupabase(): SupabaseClient {
-  if (cliente === null) {
-    cliente = createClient(configuracion.supabase.url, configuracion.supabase.claveAnonima, {
-      auth: {
-        storage: almacenamientoSesionSegura,
-        storageKey: claveDeSesion(),
-        autoRefreshToken: true,
-        persistSession: true,
-        // En una aplicación nativa no hay redirecciones con el token en la
-        // URL; activarlo solo abriría una vía de entrada que no usamos.
-        detectSessionInUrl: false,
-      },
-    });
-  }
-  return cliente;
+  enUso ??= crearCliente();
+  return enUso.cliente;
+}
+
+function crearCliente(): ClienteEnUso {
+  let conectado = true;
+  const storage: AlmacenamientoSesion = {
+    getItem: async (clave) => (conectado ? almacenamientoSesionSegura.getItem(clave) : null),
+    setItem: async (clave, valor) => {
+      if (conectado) await almacenamientoSesionSegura.setItem(clave, valor);
+    },
+    removeItem: async (clave) => {
+      if (conectado) await almacenamientoSesionSegura.removeItem(clave);
+    },
+  };
+  const cliente = createClient(configuracion.supabase.url, configuracion.supabase.claveAnonima, {
+    auth: {
+      storage,
+      storageKey: claveDeSesion(),
+      autoRefreshToken: true,
+      persistSession: true,
+      // En una aplicación nativa no hay redirecciones con el token en la
+      // URL; activarlo solo abriría una vía de entrada que no usamos.
+      detectSessionInUrl: false,
+    },
+  });
+  return {
+    cliente,
+    desconectar: () => {
+      conectado = false;
+      void cliente.auth.stopAutoRefresh();
+    },
+  };
+}
+
+/**
+ * Deja el cliente de ahora sin acceso a la sesión guardada. El siguiente empieza limpio.
+ *
+ * Puede tener a medias una renovación o una salida, y no hay forma de cortárselas. Al
+ * terminar guardaría la sesión de quien ya ha salido, o borraría la de quien ha entrado
+ * después.
+ */
+export function soltarClienteSupabase(): void {
+  enUso?.desconectar();
+  enUso = null;
 }
 
 /**
@@ -63,9 +100,4 @@ export function clienteDeUnSoloUso(): SupabaseClient {
       detectSessionInUrl: false,
     },
   });
-}
-
-/** Solo para pruebas: descarta la instancia memorizada. */
-export function reiniciarClienteSupabase(): void {
-  cliente = null;
 }

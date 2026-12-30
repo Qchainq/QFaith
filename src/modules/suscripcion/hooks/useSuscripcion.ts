@@ -13,6 +13,7 @@ import {
   crearRepositorioSuscripcion,
   type RepositorioSuscripcion,
 } from '@shared/services/suscripcion/repositorioSuscripcion';
+import { useEstadoSesion } from '@shared/state/estadoSesion';
 
 export const clavesConsulta = {
   suscripcion: () => ['suscripcion'] as const,
@@ -20,9 +21,15 @@ export const clavesConsulta = {
 };
 
 export function useRepositorioSuscripcion(): RepositorioSuscripcion {
+  const usuarioId = useEstadoSesion((estado) => estado.usuario?.id);
   return useMemo(
-    () => crearRepositorioSuscripcion(crearClienteRest({ proveerToken: tokenAcceso })),
-    [],
+    () =>
+      crearRepositorioSuscripcion(
+        crearClienteRest({
+          proveerToken: async () => (usuarioId === undefined ? null : tokenAcceso(usuarioId)),
+        }),
+      ),
+    [usuarioId],
   );
 }
 

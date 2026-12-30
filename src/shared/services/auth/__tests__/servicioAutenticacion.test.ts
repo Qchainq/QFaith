@@ -18,14 +18,22 @@ import { almacenamientoSesionSegura } from '../../supabase/almacenamientoSesion'
 const mockAuth = {
   signUp: jest.fn(),
   signInWithPassword: jest.fn(),
-  signOut: jest.fn(),
   getSession: jest.fn(),
 };
+const mockCerrar = jest.fn();
 
 jest.mock('../../supabase/clienteSupabase', () => ({
   clienteSupabase: () => ({ auth: mockAuth }),
+  clienteDeUnSoloUso: () => ({ auth: { admin: { signOut: mockCerrar } } }),
+  soltarClienteSupabase: () => undefined,
   claveDeSesion: () => 'sesion-guardada',
 }));
+
+const guardarSesion = () =>
+  almacenamientoSesionSegura.setItem(
+    'sesion-guardada',
+    JSON.stringify({ access_token: 'token', refresh_token: 'renovar' }),
+  );
 
 const CREDENCIALES = {
   correo: 'persona@ejemplo.test',
@@ -184,36 +192,30 @@ describe('sesión guardada', () => {
     await expect(sesionActual()).resolves.toEqual({ id: USUARIO.id, correo: USUARIO.email });
     await expect(tokenAcceso()).resolves.toBe('token-vigente');
   });
-
-  it('cerrar sesión propaga el fallo del proveedor traducido', async () => {
-    mockAuth.signOut.mockResolvedValue({ error: { code: 'over_request_rate_limit' } });
-
-    await expect(cerrarSesion()).rejects.toMatchObject({ codigo: 'DEMASIADOS_INTENTOS' });
-  });
-
-  it('cerrar sesión no falla cuando todo va bien', async () => {
-    mockAuth.signOut.mockResolvedValue({ error: null });
-
-    await expect(cerrarSesion()).resolves.toBeUndefined();
-  });
 });
 
-describe('salir sin red', () => {
-  beforeEach(() => almacenamientoSesionSegura.setItem('sesion-guardada', 'token'));
+// Lo demás de salir está en `cerrarSesion.test.ts`, con el SDK de verdad.
+describe('cerrar sesión', () => {
+  beforeEach(guardarSesion);
   const guardada = () => almacenamientoSesionSegura.getItem('sesion-guardada');
 
-  it('borra la sesión del teléfono aunque el servidor falle', async () => {
-    // El SDK la deja donde estaba, y al abrir la aplicación seguiría dentro.
-    mockAuth.signOut.mockResolvedValue({ error: { status: 0 } });
+  it('propaga el fallo del proveedor traducido, con la sesión ya borrada', async () => {
+    mockCerrar.mockResolvedValue({ error: { code: 'over_request_rate_limit', status: 429 } });
 
-    await expect(cerrarSesion()).rejects.toThrow();
+    await expect(cerrarSesion()).rejects.toMatchObject({ codigo: 'DEMASIADOS_INTENTOS' });
     expect(await guardada()).toBeNull();
+  });
+
+  it.each([401, 403, 404])('un %s es que ya estaba cerrada', async (status) => {
+    mockCerrar.mockResolvedValue({ error: { status } });
+
+    await expect(cerrarSesion()).resolves.toBeUndefined();
   });
 
   it('no espera más de cinco segundos', async () => {
     jest.useFakeTimers();
     try {
-      mockAuth.signOut.mockReturnValue(new Promise(() => undefined));
+      mockCerrar.mockReturnValue(new Promise(() => undefined));
       const salida = expect(cerrarSesion()).rejects.toThrow();
       await jest.advanceTimersByTimeAsync(5_000);
       await salida;

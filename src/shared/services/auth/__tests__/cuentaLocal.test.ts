@@ -7,6 +7,7 @@ import { DOMINIOS_CIFRADO } from '@shared/services/crypto/tipos';
 import {
   apuntar,
   borrarCuentaLocal,
+  cambiarCuentaLocal,
   guardarCuentaLocal,
   guardarSobrePorSubir,
   leerCuentaLocal,
@@ -126,6 +127,27 @@ describe('apuntar lo que falta por subir', () => {
     await borrarCuentaLocal();
     await expect(guardarSobrePorSubir(CUENTA.usuario.id, POR_SUBIR)).resolves.toBe(false);
     expect(almacen.size).toBe(0);
+  });
+
+  it('salir a la vez que se apunta algo no la deja escrita', async () => {
+    await guardarCuentaLocal(CUENTA);
+
+    await Promise.all([guardarSobrePorSubir(CUENTA.usuario.id, POR_SUBIR), borrarCuentaLocal()]);
+
+    expect(await leerCuentaLocal()).toBeNull();
+    expect(almacen.size).toBe(0);
+  });
+
+  it('dos cambios a la vez se guardan los dos', async () => {
+    await guardarCuentaLocal(CUENTA);
+    const usuario = { ...CUENTA.usuario, correo: 'otra@ejemplo.invalid' };
+
+    await Promise.all([
+      guardarSobrePorSubir(CUENTA.usuario.id, POR_SUBIR),
+      cambiarCuentaLocal(CUENTA.usuario.id, (cuenta) => ({ ...cuenta, usuario })),
+    ]);
+
+    expect(await leerCuentaLocal()).toEqual({ ...CUENTA, usuario, sobrePorSubir: POR_SUBIR });
   });
 
   it('uno apuntado antes de que se pudiera dudar es seguro', async () => {

@@ -137,7 +137,13 @@ describe('cuando el teléfono no puede guardar', () => {
         throw new Error('no debería llamarse');
       },
     },
-    textos: { crisis: 'ayuda', respaldo: 'r', sinConexion: 'sc', sinServicio: 'ss' },
+    textos: {
+      crisis: 'ayuda',
+      respaldo: 'r',
+      sinConexion: 'sc',
+      sinServicio: 'ss',
+      topeDiario: 'td',
+    },
     autorizadoEnviar: false,
   });
 

@@ -20,6 +20,8 @@ jest.mock('expo-notifications', () => ({
   getPermissionsAsync: jest.fn(),
   requestPermissionsAsync: jest.fn(),
   scheduleNotificationAsync: jest.fn(),
+  cancelAllScheduledNotificationsAsync: jest.fn(),
+  dismissAllNotificationsAsync: jest.fn(),
   getLastNotificationResponse: jest.fn(),
   clearLastNotificationResponse: jest.fn(),
   addNotificationResponseReceivedListener: jest.fn(),
@@ -121,6 +123,22 @@ it('las citas van en su propio canal, que asoma en lo alto de la pantalla', asyn
     expect.objectContaining({ trigger: expect.objectContaining({ channelId: 'agenda' }) }),
   );
   jest.restoreAllMocks();
+});
+
+describe('al salir', () => {
+  it('retira lo que iba a sonar y también lo que ya está en la pantalla bloqueada', async () => {
+    await puerto.cancelarTodos();
+
+    expect(sistema.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+    expect(sistema.dismissAllNotificationsAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('si una de las dos cosas falla, la otra se hace igual', async () => {
+    sistema.cancelAllScheduledNotificationsAsync.mockRejectedValueOnce(new Error('no se puede'));
+
+    await expect(puerto.cancelarTodos()).rejects.toThrow();
+    expect(sistema.dismissAllNotificationsAsync).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('al tocar un aviso', () => {
