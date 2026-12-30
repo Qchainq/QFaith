@@ -4,7 +4,7 @@
 // Sin ondas ni nada que se mueva: se está hablando, no mirando la pantalla.
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, Platform, ScrollView, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Platform, View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
@@ -36,8 +36,6 @@ export interface PropsHojaDeGrabar {
   readonly alAbrirAjustes?: () => void;
 }
 
-/** Tumbado o con la letra grande no cabe todo, y entonces se desplaza. */
-const PARTE_DE_LA_PANTALLA = 0.6;
 const ULTIMO_MINUTO = MAXIMO_SEGUNDOS - 60;
 
 function useLoQueLleva(segundos: () => number, corre: boolean): number {
@@ -63,7 +61,6 @@ export function HojaDeGrabar({
 }: PropsHojaDeGrabar) {
   const { t } = useTranslation();
   const { colores, espaciado, radios } = useTema();
-  const { height } = useWindowDimensions();
   const grabando = fase === 'grabando';
   const yaEsta = fase === 'sinGrabar' || fase === 'guardada';
   const lleva = useLoQueLleva(segundos, grabando);
@@ -76,11 +73,7 @@ export function HojaDeGrabar({
   }, [seDice]);
 
   return (
-    <ScrollView
-      bounces={false}
-      style={{ flexGrow: 0, maxHeight: height * PARTE_DE_LA_PANTALLA }}
-      contentContainerStyle={{ gap: espaciado.sm + espaciado.xs }}
-    >
+    <View style={{ gap: espaciado.sm + espaciado.xs }}>
       {yaEsta ? null : (
         <View style={{ alignItems: 'center', gap: espaciado.xs }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaciado.sm }}>
@@ -167,6 +160,6 @@ export function HojaDeGrabar({
           )}
         </>
       )}
-    </ScrollView>
+    </View>
   );
 }
