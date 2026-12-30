@@ -217,9 +217,19 @@ describe('algo abierto encima', () => {
     expect(screen.queryByText('Lo que se escribía')).toBeNull();
     expect(screen.getByText('Lo que se escribía', { includeHiddenElements: true })).toBeTruthy();
     // Cada sistema mira la suya.
-    expect(screen.UNSAFE_getByType(KeyboardAvoidingView).props).toMatchObject({
+    expect(screen.UNSAFE_getAllByType(KeyboardAvoidingView)[0]?.props).toMatchObject({
       accessibilityElementsHidden: true,
       importantForAccessibility: 'no-hide-descendants',
+    });
+  });
+
+  it('se aparta del teclado: si no, lo último quedaría detrás', () => {
+    abrir();
+    const [debajo, encima] = screen.UNSAFE_getAllByType(KeyboardAvoidingView);
+    // Un respiro más: aquí no hay barra, y cuenta con lo que deja libre abajo.
+    expect(encima?.props).toMatchObject({
+      behavior: 'padding',
+      keyboardVerticalOffset: debajo?.props.keyboardVerticalOffset - 8,
     });
   });
 

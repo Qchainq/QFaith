@@ -4,7 +4,7 @@
 // quedaría por encima del bloqueo.
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 
 import { BotonesDeCabecera } from '@shared/components/BotonesDeCabecera';
 import { ContextoHuecos, type Huecos } from '@shared/components/huecos';
@@ -37,33 +37,42 @@ export function CapaEncima({
   const { colores, espaciado } = useTema();
   const huecos = useMemo<Huecos>(() => ({ lateral, reservado: abajo }), [lateral, abajo]);
   return (
-    <View
+    // Lo de dentro puede tener dónde escribir: sin apartarse, el teclado taparía lo último.
+    <KeyboardAvoidingView
+      behavior="padding"
+      // El teclado tapa también lo que ya se deja libre abajo.
+      keyboardVerticalOffset={-abajo}
       accessibilityViewIsModal
       onAccessibilityEscape={alCerrar}
-      style={[
-        StyleSheet.absoluteFill,
-        {
+      style={[StyleSheet.absoluteFill, { backgroundColor: colores.fondo, zIndex: 2 }]}
+    >
+      <View
+        style={{
+          flex: 1,
           paddingTop: arriba,
           paddingBottom: abajo,
           paddingHorizontal: lateral,
           gap: espaciado.ml,
-          backgroundColor: colores.fondo,
-          zIndex: 2,
-        },
-      ]}
-    >
-      <View style={[styles.cabecera, { gap: espaciado.md }]}>
-        <Texto nivel="subtitulo" accessibilityRole="header" numberOfLines={2} style={styles.titulo}>
-          {titulo}
-        </Texto>
-        <BotonesDeCabecera
-          botones={[{ icono: 'cerrar', etiqueta: t('comun.cerrar'), alPulsar: alCerrar }]}
-        />
+        }}
+      >
+        <View style={[styles.cabecera, { gap: espaciado.md }]}>
+          <Texto
+            nivel="subtitulo"
+            accessibilityRole="header"
+            numberOfLines={2}
+            style={styles.titulo}
+          >
+            {titulo}
+          </Texto>
+          <BotonesDeCabecera
+            botones={[{ icono: 'cerrar', etiqueta: t('comun.cerrar'), alPulsar: alCerrar }]}
+          />
+        </View>
+        <View style={styles.cuerpo}>
+          <ContextoHuecos.Provider value={huecos}>{contenido}</ContextoHuecos.Provider>
+        </View>
       </View>
-      <View style={styles.cuerpo}>
-        <ContextoHuecos.Provider value={huecos}>{contenido}</ContextoHuecos.Provider>
-      </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
