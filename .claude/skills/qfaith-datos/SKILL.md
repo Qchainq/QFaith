@@ -1,7 +1,7 @@
 ---
 name: qfaith-datos
 description: >-
-  Modelo de datos oficial de QFaith: las 48 tablas de PostgreSQL/Supabase, sus
+  Modelo de datos oficial de QFaith: las 49 tablas de PostgreSQL/Supabase, sus
   campos, enumeraciones, restricciones, índices, campos comunes de
   sincronización y cifrado, reglas de RLS, soft delete y papelera, retención,
   búsqueda local sobre contenido cifrado, migraciones versionadas y entornos.
@@ -81,7 +81,7 @@ content_hash        TEXT NULL
 Valores exactos en el Documento 12. Créalas como tipos ENUM de PostgreSQL y
 valídalas también en TypeScript.
 
-## Las 48 tablas por grupo
+## Las 49 tablas por grupo
 
 | Grupo | Tablas |
 | --- | --- |
@@ -95,7 +95,7 @@ valídalas también en TypeScript.
 | Biblia | `bible_translations` · `bible_books` · `bible_verses` · `bible_highlights` · `bible_notes` · `bible_bookmarks` |
 | Planes | `reading_plans` · `reading_plan_days` · `user_reading_plans` · `reading_progress` |
 | Sermones | `sermons` · `sermon_notes` · `sermon_actions` |
-| IA | `ai_conversations` · `ai_messages` |
+| IA | `ai_conversations` · `ai_messages` · `assistant_usage` |
 | Biblioteca de Vida | `life_library_items` |
 | Iglesia | `churches` · `church_memberships` · `church_groups` · `group_memberships` · `church_events` · `event_registrations` · `mentor_relationships` |
 | Operación | `notifications` · `subscriptions` · `sync_change_log` · `sync_conflicts` · `audit_events` · `account_deletion_requests` |

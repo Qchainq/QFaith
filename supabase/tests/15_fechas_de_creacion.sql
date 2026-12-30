@@ -12,10 +12,12 @@ begin
     select c.table_name
       from information_schema.columns c
      where c.table_schema = 'public' and c.column_name = 'sync_revision'
+       -- Con su esquema: nadie promete que lo de arriba se mire antes, y las hay fuera de
+       -- `public` que con el nombre cambiado no existen.
        and not (
-         has_column_privilege('authenticated', format('public.%I', c.table_name), 'created_at', 'insert')
-         and has_column_privilege('authenticated', format('public.%I', c.table_name), 'created_at', 'select')
-         and has_column_privilege('authenticated', format('public.%I', c.table_name), 'updated_at', 'select')
+         has_column_privilege('authenticated', format('%I.%I', c.table_schema, c.table_name), 'created_at', 'insert')
+         and has_column_privilege('authenticated', format('%I.%I', c.table_schema, c.table_name), 'created_at', 'select')
+         and has_column_privilege('authenticated', format('%I.%I', c.table_schema, c.table_name), 'updated_at', 'select')
        )
   loop
     raise exception 'public.% no guarda o no devuelve cuándo se escribió', v_tabla;

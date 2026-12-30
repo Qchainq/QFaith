@@ -156,6 +156,8 @@ describe('compartir desde Oración', () => {
   it('se ve qué se envía y a cuántas personas, y le llega a quien se eligió', async () => {
     await llegarACompartir();
     await screen.findByRole('radio', { name: JOVENES });
+    // Sin nada compartido, qué pasa al cambiarla no viene a cuento.
+    expect(screen.queryByText(compartir.siLaCambias)).toBeNull();
 
     // Nada viene elegido, y sin elegir no se puede enviar.
     const elegida = (nombre: string) =>
@@ -179,6 +181,7 @@ describe('compartir desde Oración', () => {
 
     expect(await screen.findByText('Compartida con 1 persona.')).toBeTruthy();
     expect(screen.getByText('1 persona · Hasta que la retires')).toBeTruthy();
+    expect(screen.getByText(compartir.siLaCambias)).toBeTruthy();
     expect(await loQueLeeAna()).toEqual([
       expect.objectContaining({
         titulo: TITULO,

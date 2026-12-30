@@ -19,12 +19,7 @@ import {
 import { filtrar } from '../filtroRespuesta';
 import { FRASES_PROHIBIDAS, PROMPT_SISTEMA } from '../promptSistema';
 import { crearServicioIa } from '../servicioIa';
-import {
-  TOPE_DIARIO,
-  type MensajeIa,
-  type PeticionProveedor,
-  type ProveedorIa,
-} from '../tipos';
+import { TOPE_DIARIO, type MensajeIa, type PeticionProveedor, type ProveedorIa } from '../tipos';
 import {
   EN_CRISIS,
   EXPLICAR_LA_BIBLIA,

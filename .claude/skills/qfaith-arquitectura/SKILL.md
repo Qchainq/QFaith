@@ -57,8 +57,9 @@ src/
   shared/
     components/   # Design System; el catálogo está en `qfaith-design-system`
     theme/        # tokens, tema, tono del módulo, contraste y tamaño de pantalla
-    services/     # servicios únicos: analitica, auth, crypto, ia, keys,
-                  # notificaciones, red, seguridad, storage, supabase, suscripcion, sync
+    services/     # servicios únicos: analitica, audio, auth, contenido, crypto, ia,
+                  # keys, notificaciones, red, seguridad, storage, supabase,
+                  # suscripcion, sync
     database/     # almacén local (SQLite y en memoria), tipos y paginación
     state/        # Zustand: sesión, sincronización y tema
     navigation/   # tipos de navegación y a dónde vuelve cada pantalla
@@ -108,6 +109,9 @@ Existe exactamente **uno** de cada, en `shared/services/`:
 | Sincronización | Independiente de los demás módulos |
 | Criptografía | Único punto de cifrado/descifrado y derivación de claves |
 | Biometría | Face ID, Touch ID, huella, PIN |
+| Red (`red`) | Toda petición lleva límite de tiempo. Nadie llama a `fetch` por su cuenta |
+| Audio (`audio`) | Grabar y escuchar. Lo grabado se cifra y el temporal se borra, también si se corta |
+| Contenido cifrado (`contenido`) | El repositorio común de lo que va entero cifrado (`encounters`, `people`, `teachings`) y `cifrarConservando` |
 | Archivos (`storage`) | Se cifran en el dispositivo y se suben **ya cifrados**, siempre por este servicio y nunca desde una pantalla |
 
 Duplicar cualquiera de estos es un error de arquitectura, no un atajo.

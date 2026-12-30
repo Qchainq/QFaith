@@ -118,6 +118,34 @@ contenido privado** — solo identificadores.
 La sincronización incremental se hace pidiendo cambios con `revision >` la
 última conocida.
 
+**Las revisiones salen en orden** (migración 0033). Cada persona tiene un turno:
+una revisión no se ve hasta que se ven todas las anteriores. Sin eso, un teléfono
+que pregunta mientras otro escribe pasaría de largo un cambio y no lo pediría
+nunca más.
+
+### La marca de lo que se abrió
+
+Un formulario puede estar abierto un buen rato, y mientras tanto llegar otra
+versión. Al guardar se dice sobre cuál se escribía, o lo que llegó se pisa sin que
+nadie lo sepa.
+
+1. El borrador del módulo extiende `ConMarca` y el hook que guarda se tipa con
+   `DesdeFormulario<…>` (`@shared/database/tipos`): sin la marca no compila.
+2. `FormularioAbierto` da la `marca`; el contenedor la entrega y el repositorio la
+   pasa a `motor.registrarCambioLocal({ …, marca })` **sin mirarla**.
+3. `undefined` es «no viene de un formulario» (marcar una casilla, un favorito);
+   `null` es «al abrir no había nada».
+4. Cada formulario nuevo añade su fila en
+   `modules/borradores/__tests__/formulariosDePrueba.ts`.
+
+### Lo que esta versión no entiende
+
+Un teléfono sin actualizar puede corregir algo escrito por otro más nuevo. Lo que no
+conoce **se conserva**, no se borra: se cifra con `cifrarConservando`
+(`shared/services/contenido/conservar.ts`), y los datos en claro de lista cerrada
+pasan por `conservando`. Un campo opcional que se quita se dice con `null`: si solo
+falta, se entiende que esta versión no lo conoce y vuelve el de antes.
+
 ## Estados de un registro
 
 Nuevo · Modificado · Sincronizado · Pendiente · Eliminado · En conflicto

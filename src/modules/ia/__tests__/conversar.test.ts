@@ -8,6 +8,7 @@ import {
 } from '@shared/services/crypto/servicioCriptografia';
 import { MAXIMO_CARACTERES } from '@shared/services/ia/politicaDatos';
 import { crearServicioIa, type ServicioIa } from '@shared/services/ia/servicioIa';
+import { TOPE_DIARIO } from '@shared/services/ia/tipos';
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 
@@ -95,6 +96,15 @@ describe('enviar un mensaje', () => {
         puedeReintentarse: true,
       }),
     ],
+    [
+      'topeDiario',
+      new ErrorApp({
+        codigo: TOPE_DIARIO,
+        categoria: 'servidor',
+        claveMensaje: 'ia.topeDiario',
+        puedeReintentarse: false,
+      }),
+    ],
   ] as const)(
     'un fallo «%s» no se guarda como respuesta, y se puede reintentar',
     async (cual, fallo) => {
@@ -109,7 +119,13 @@ describe('enviar un mensaje', () => {
             return { texto: 'Aquí estoy.' };
           },
         },
-        textos: { crisis: 'ayuda', respaldo: 'r', sinConexion: 'sc', sinServicio: 'ss' },
+        textos: {
+          crisis: 'ayuda',
+          respaldo: 'r',
+          sinConexion: 'sc',
+          sinServicio: 'ss',
+          topeDiario: 'td',
+        },
         autorizadoEnviar: true,
       });
 

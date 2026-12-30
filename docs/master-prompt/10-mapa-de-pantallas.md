@@ -44,7 +44,8 @@ Memorial, Sermones, Iglesia y Biblioteca de Vida. También lo que está a medias
 ### 2. Agenda
 
 Día · Semana · Mes · Tareas («Para hoy», «Más adelante» y «Encargadas a otros») ·
-Apuntar · Detalle · Cambiar · Reunión (puntos por tratar, lo hablado y acuerdos)
+Apuntar · Detalle · Cambiar · Reunión (puntos por tratar, lo hablado y acuerdos) · Lo
+hablado una vez · Un acuerdo · Notas · Una charla sin cita
 
 **Personas** — A quién acompañas · Ficha (citas, tareas, oraciones, notas de sus charlas
 y cumpleaños) · Añadir y editar. **Predicaciones y enseñanzas** — Lo que viene y lo que
@@ -106,18 +107,20 @@ Se puede saltar, y desde cualquiera de las tres se llega a «Ya tengo cuenta».
 
 ## Autenticación
 
-Crear cuenta · Iniciar sesión · Recupera tu acceso · Abre lo que ya tenías · Desbloquear
+Crear cuenta · Iniciar sesión · Entrar con Apple o con Google (después: elegir la contraseña
+que abre el contenido, o escribirla si ya se tenía) · Recupera tu acceso · Abre lo que ya tenías · Desbloquear
 · Cambiar el correo · Cambiar la contraseña
 
 ## Lo que se abre encima
 
 El menú «+» · las acciones de un versículo · letra y traducción · la fecha y la hora · las
-preguntas antes de perder algo · «Hablar con alguien ahora»
+preguntas antes de perder algo · grabar una nota de voz · «Hablar con alguien ahora»
 
 ## Para después del lanzamiento
 
 Estaban en la primera versión de este documento y no entran en la primera de la
-aplicación: objetivos, audio de la Biblia, audio y video de los sermones, cursos y
+aplicación: objetivos, audio de la Biblia, oír y ver los sermones sin salir de la aplicación
+(hoy su enlace se abre fuera), cursos y
 noticias de la iglesia, planes hechos por la IA, y la lista de avisos recibidos. **No se
 desarrollan sin volver a ponerlas arriba.**
 

@@ -204,6 +204,9 @@ export function PantallaCompartir({
                 </Superficie>
               );
             })}
+            <Texto nivel="nota" tono="secundario">
+              {t('compartir.siLaCambias')}
+            </Texto>
           </Seccion>
         )}
 

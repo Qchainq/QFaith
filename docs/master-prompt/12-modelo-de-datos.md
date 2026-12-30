@@ -54,6 +54,11 @@ content_hash        TEXT NULL
 
 **El servidor no interpretará `encrypted_payload`.**
 
+`spiritual_pulses`, `bible_highlights`, `bible_bookmarks` y `life_library_items` tienen
+como clave primaria `(user_id, id)`: su identificador sale del día, del versículo o de lo
+que guardan, y el de una persona no puede ocupar el sitio del de otra. En las demás es
+aleatorio y basta con `id`.
+
 ## Enumeraciones principales
 
 | Enum | Valores |
@@ -883,6 +888,11 @@ checked_in_at TIMESTAMPTZ NULL
 
 **Restricciones:** `UNIQUE(event_id, user_id)`
 
+**Reglas:** se apunta quien está en la iglesia, y si el evento tiene `capacity` lo cuenta
+el servidor con la fila del evento bloqueada. `plazas_libres` dice cuántas quedan, nunca
+quién las ocupa. Al salir de la iglesia se anula lo que quede por delante; lo pasado se
+queda. Quien dirige ve quién se apunta, y la aplicación lo dice antes de hacerlo.
+
 ## 38. `mentor_relationships`
 
 ```sql
@@ -1092,6 +1102,13 @@ el teléfono por su nombre.
 Lo que prepara para predicar o enseñar: título, día, lugar, pasajes, idea central,
 bosquejo y pasos. Es distinto de `sermons`, que publica una iglesia, y de `sermon_notes`,
 que son las notas de quien escucha.
+
+## 49. `assistant_usage`
+
+Cuántas veces ha preguntado hoy alguien al asistente, para que el tope diario lo cuente
+el servidor y no el teléfono. Una fila por persona: `user_id`, `usage_date` y
+`request_count`. Nada más: ni qué se preguntó, ni a qué hora, ni otros días. Desde la
+aplicación no se lee ni se escribe; la escribe `fn_contar_consulta_ia`.
 
 ---
 
