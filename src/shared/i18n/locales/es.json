@@ -1118,6 +1118,9 @@
       "silencioDesde": "Sin avisos desde",
       "titulo": "Avisos",
       "asiSeVe": "Así se ve con el teléfono bloqueado",
+      "probar": "Probar un aviso",
+      "probando": "Llega en unos segundos. Bloquea el teléfono si quieres verlo ahí. Si está en silencio, no suena.",
+      "probarFallo": "No se pudo enviar el aviso de prueba. Inténtalo de nuevo.",
       "ahora": "ahora",
       "silencioNota": "De {{desde}} a {{hasta}} solo sonarán los de seguridad de tu cuenta.",
       "respaldoApagado": {
@@ -1887,8 +1890,10 @@
     },
     "visible": {
       "generico": {
-        "titulo": "Agenda de Líder",
-        "cuerpo": "Tienes un recordatorio."
+        "manana": "Buenos días",
+        "tarde": "Buenas tardes",
+        "noche": "Buenas noches",
+        "cuerpo": "Tienes un recordatorio. Tócalo para verlo."
       },
       "habito": {
         "titulo": "Tu hábito",

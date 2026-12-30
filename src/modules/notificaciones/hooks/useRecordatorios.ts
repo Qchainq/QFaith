@@ -17,6 +17,7 @@ import { usePeticionesConAviso } from '@modules/oracion/hooks/useOracion';
 import { usePersonas } from '@modules/personas/hooks/usePersonas';
 import { usePredicaciones } from '@modules/predicaciones/hooks/usePredicaciones';
 import { useAccionesConAviso } from '@modules/sermones/hooks/useSermones';
+import type { Detalle } from '@shared/services/notificaciones/contenidoVisible';
 import { esEspiritual } from '@shared/services/notificaciones/politica';
 import {
   decidirAvisos,
@@ -50,6 +51,12 @@ export function usePedirPermisoNotificaciones() {
     mutationFn: servicio.pedirPermiso,
     onSuccess: (permiso) => cliente.setQueryData(CLAVE_PERMISO, permiso),
   });
+}
+
+/** Uno de muestra, con el aspecto y el sonido de los de verdad. */
+export function useProbarAviso() {
+  const servicio = useNotificaciones();
+  return useMutation({ mutationFn: (detalle: Detalle) => servicio.probar(detalle) });
 }
 
 /**

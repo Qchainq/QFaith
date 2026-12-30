@@ -77,8 +77,47 @@ describe('lo que se programa', () => {
     await servicio.reprogramar([pedir('a')], ENCENDIDAS);
 
     expect([...programados.values()][0]?.claveTitulo).toBe(
-      'notificaciones.visible.generico.titulo',
+      'notificaciones.visible.generico.manana',
     );
+  });
+
+  it('saluda según la hora a la que suena, y no según la de ahora', async () => {
+    const { servicio, programados } = montar();
+
+    await servicio.reprogramar(
+      [pedir('a', 9 * 60), pedir('b', 15 * 60), pedir('c', 20 * 60)],
+      ENCENDIDAS,
+    );
+
+    expect([...programados.values()].map(({ claveTitulo }) => claveTitulo)).toEqual([
+      'notificaciones.visible.generico.manana',
+      'notificaciones.visible.generico.tarde',
+      'notificaciones.visible.generico.noche',
+    ]);
+  });
+});
+
+describe('el de muestra', () => {
+  const A_MEDIANOCHE = new Date(2026, 8, 5, 0, 20);
+
+  it('es como uno de la agenda, y llega aunque sea hora de silencio', async () => {
+    const { servicio, deMuestra } = montar();
+
+    await servicio.probar('generico', A_MEDIANOCHE);
+    await servicio.probar('area', A_MEDIANOCHE);
+
+    expect(deMuestra).toEqual([
+      {
+        claveTitulo: 'notificaciones.visible.generico.noche',
+        claveCuerpo: 'notificaciones.visible.generico.cuerpo',
+        minutoDelDia: 20,
+      },
+      {
+        claveTitulo: 'notificaciones.visible.agenda.titulo',
+        claveCuerpo: 'notificaciones.visible.agenda.cuerpo',
+        minutoDelDia: 20,
+      },
+    ]);
   });
 });
 

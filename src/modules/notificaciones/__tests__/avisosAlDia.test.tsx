@@ -227,7 +227,7 @@ describe('un hábito con recordatorio acaba programado', () => {
     await waitFor(() => expect(programados.size).toBe(1));
 
     expect([...programados.values()][0]?.claveTitulo).toBe(
-      'notificaciones.visible.generico.titulo',
+      'notificaciones.visible.generico.manana',
     );
   });
 

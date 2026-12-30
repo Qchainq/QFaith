@@ -24,16 +24,17 @@
 //
 // Las dos a la vez solo encajan de una manera, y conviene dejarla escrita
 // porque es una interpretación: **la vista previa decide cuánto se nombra el
-// área, nunca si se muestra contenido.** Apagada, el aviso dice «Tienes un
-// recordatorio en QFaith». Encendida, dice «Tu momento de oración». Lo de la
-// lista no sale en ninguno de los dos casos, y por eso ni siquiera entra en
-// este archivo.
+// área, nunca si se muestra contenido.** Apagada, el aviso saluda y dice que hay
+// un recordatorio. Encendida, dice «Tu momento de oración». Lo de la lista no
+// sale en ninguno de los dos casos, y por eso ni siquiera entra en este archivo.
 //
 // La opción existe porque hay motivos legítimos para quererla en los dos
 // sentidos: quien vive solo prefiere saber de qué va sin desbloquear, y quien
 // comparte casa prefiere que su teléfono no anuncie que lleva un diario
 // espiritual. Ninguna de las dos es la respuesta correcta para todos, y por
 // eso se pregunta. Lo que no se pregunta es lo otro: eso no sale nunca.
+import { MOMENTOS, type Momento } from '@shared/i18n/momentoDelDia';
+
 import type { Categoria } from './politica';
 
 /**
@@ -61,11 +62,15 @@ export interface ContenidoVisible {
  * que se usa ante cualquier categoría que este archivo no conozca: una
  * categoría nueva empieza siendo genérica hasta que alguien decida su texto a
  * conciencia, y no al revés.
+ *
+ * Saluda según la hora. No cuenta nada que no diga el reloj del teléfono, y
+ * «Buenos días» se recibe de otra manera que el nombre de una aplicación, que
+ * además ya está en el icono de al lado.
  */
-const GENERICO: ContenidoVisible = {
-  claveTitulo: 'notificaciones.visible.generico.titulo',
+const generico = (momento: Momento): ContenidoVisible => ({
+  claveTitulo: `notificaciones.visible.generico.${momento}`,
   claveCuerpo: 'notificaciones.visible.generico.cuerpo',
-};
+});
 
 /**
  * Textos por área, para cuando la persona ha pedido ver algo más.
@@ -134,23 +139,27 @@ const SEGURIDAD: ContenidoVisible = {
 };
 
 /**
- * Qué se enseña para esta categoría.
+ * Qué se enseña para esta categoría, en esta parte del día.
  *
- * Solo recibe la categoría y la preferencia. No hay parámetro por el que
- * pueda entrar nada de la persona, y esa ausencia es la garantía: las demás
- * reglas de este archivo se pueden incumplir por descuido, esta no se puede
- * incumplir sin cambiar la firma.
+ * Solo recibe la categoría, la preferencia y si es de mañana, de tarde o de
+ * noche. No hay parámetro por el que pueda entrar nada de la persona, y esa
+ * ausencia es la garantía: las demás reglas de este archivo se pueden incumplir
+ * por descuido, esta no se puede incumplir sin cambiar la firma.
  */
-export function contenidoVisible(categoria: Categoria, detalle: Detalle): ContenidoVisible {
+export function contenidoVisible(
+  categoria: Categoria,
+  detalle: Detalle,
+  momento: Momento,
+): ContenidoVisible {
   if (categoria === 'seguridad') return SEGURIDAD;
-  if (detalle !== 'area') return GENERICO;
-  return POR_AREA[categoria] ?? GENERICO;
+  if (detalle !== 'area') return generico(momento);
+  return POR_AREA[categoria] ?? generico(momento);
 }
 
 /** Todas las claves que este archivo puede llegar a pedir, para comprobarlas. */
 export const CLAVES_VISIBLES: readonly string[] = [
   ...new Set(
-    [GENERICO, SEGURIDAD, ...Object.values(POR_AREA)].flatMap((contenido) => [
+    [...MOMENTOS.map(generico), SEGURIDAD, ...Object.values(POR_AREA)].flatMap((contenido) => [
       contenido.claveTitulo,
       contenido.claveCuerpo,
     ]),

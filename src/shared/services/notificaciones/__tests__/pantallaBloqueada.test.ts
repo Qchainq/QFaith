@@ -41,17 +41,19 @@ describe('la vista previa nace apagada', () => {
     // la vista previa apagada eso tampoco sale.
     for (const categoria of CATEGORIAS) {
       if (categoria === 'seguridad') continue;
-      const visible = contenidoVisible(categoria, 'generico');
-      expect(visible.claveTitulo).toBe('notificaciones.visible.generico.titulo');
+      expect(contenidoVisible(categoria, 'generico', 'tarde')).toEqual({
+        claveTitulo: 'notificaciones.visible.generico.tarde',
+        claveCuerpo: 'notificaciones.visible.generico.cuerpo',
+      });
     }
   });
 
   it('encendida, nombra el área y nada más', () => {
-    expect(contenidoVisible('oracion', 'area').claveTitulo).toBe(
+    expect(contenidoVisible('oracion', 'area', 'noche').claveTitulo).toBe(
       'notificaciones.visible.oracion.titulo',
     );
-    expect(contenidoVisible('diario' as never, 'area').claveTitulo).toBe(
-      'notificaciones.visible.generico.titulo',
+    expect(contenidoVisible('diario' as never, 'area', 'noche').claveTitulo).toBe(
+      'notificaciones.visible.generico.noche',
     );
   });
 
@@ -59,7 +61,7 @@ describe('la vista previa nace apagada', () => {
     // Un aviso de inicio de sesión sospechoso que dijera «tienes un
     // recordatorio» no serviría de nada, y no habla del contenido de nadie.
     for (const detalle of ['generico', 'area'] as const) {
-      expect(contenidoVisible('seguridad', detalle).claveTitulo).toBe(
+      expect(contenidoVisible('seguridad', detalle, 'manana').claveTitulo).toBe(
         'notificaciones.visible.seguridad.titulo',
       );
     }
@@ -68,8 +70,8 @@ describe('la vista previa nace apagada', () => {
   it('una categoría que este archivo no conoce sale genérica', () => {
     // El valor seguro por defecto: un módulo nuevo empieza siendo discreto
     // hasta que alguien decida su texto a conciencia, no al revés.
-    expect(contenidoVisible('inventada' as never, 'area')).toEqual(
-      contenidoVisible('inventada' as never, 'generico'),
+    expect(contenidoVisible('inventada' as never, 'area', 'manana')).toEqual(
+      contenidoVisible('inventada' as never, 'generico', 'manana'),
     );
   });
 });

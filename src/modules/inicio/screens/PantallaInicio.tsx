@@ -21,6 +21,7 @@ import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import { TarjetaDestacada } from '@shared/components/TarjetaDestacada';
+import { momentoDelDia } from '@shared/i18n/momentoDelDia';
 import { useHoraLegible } from '@shared/i18n/useHoraLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
@@ -29,7 +30,6 @@ import { CabeceraDeInicio } from '../components/CabeceraDeInicio';
 import { HabitosDeHoy } from '../components/HabitosDeHoy';
 import { horaDelCielo } from '../use-cases/horaDelCielo';
 import { cuantoFalta, loDeHoy } from '../use-cases/loSiguiente';
-import { momentoDelDia } from '../use-cases/momentoDelDia';
 
 export interface PropsPantallaInicio {
   /** `null` si no lo ha puesto o este teléfono todavía no lo tiene. */

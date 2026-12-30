@@ -22,7 +22,7 @@ const XCODE_MINIMO = [26, 4];
  */
 const MARCA = join(RAIZ, '.expo/piezas-de-iphone');
 /** De lo que sale el proyecto de Xcode. Si no cambia, el que hay sirve. */
-const DE_DONDE_SALE = ['package-lock.json', 'app.config.ts', 'assets/icono'];
+const DE_DONDE_SALE = ['package-lock.json', 'app.config.ts', 'assets/icono', 'assets/sonido'];
 
 const VARIABLES = [
   'EXPO_PUBLIC_ENTORNO',

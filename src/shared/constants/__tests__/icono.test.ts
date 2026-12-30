@@ -3,7 +3,7 @@
 // Si falta un archivo o mide otra cosa, no se nota hasta compilar; y si el de
 // iPhone lleva transparencia, no se nota hasta que la tienda lo rechaza.
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import crearConfiguracion from '../../../../app.config';
 import { coloresClaro, coloresOscuro } from '../../theme/tokens';
@@ -64,4 +64,30 @@ it('la pantalla de arranque lleva los fondos del tema', () => {
   expect(oscuro.backgroundColor).toBe(coloresOscuro.fondo);
   expect(leer(arranque['image'] as string).transparencia).toBe(true);
   expect(leer(oscuro.image).transparencia).toBe(true);
+});
+
+describe('el sonido de los avisos', () => {
+  const [ruta = ''] = opciones('expo-notifications')['sounds'] as string[];
+  const datos = readFileSync(join(RAIZ, ruta));
+
+  it('es el que pide el servicio, con un nombre que Android admite', () => {
+    const servicio = readFileSync(
+      join(RAIZ, 'src/shared/services/notificaciones/notificacionesExpo.ts'),
+      'utf8',
+    );
+    expect(servicio).toContain(`'${basename(ruta)}'`);
+    expect(basename(ruta)).toMatch(/^[a-z][a-z0-9_]*\.wav$/);
+  });
+
+  it('es un WAV sin comprimir y corto: con más de 30 segundos, iOS pone el suyo', () => {
+    expect(datos.toString('latin1', 0, 4) + datos.toString('latin1', 8, 12)).toBe('RIFFWAVE');
+    expect(datos.readUInt16LE(20)).toBe(1);
+    const segundos = datos.readUInt32LE(40) / datos.readUInt32LE(28);
+    expect(segundos).toBeGreaterThan(1);
+    expect(segundos).toBeLessThan(5);
+  });
+});
+
+it('el aviso de Android lleva una imagen cuadrada en color', () => {
+  expect(leer('./assets/icono/aviso-grande.png')).toMatchObject({ ancho: 256, alto: 256 });
 });

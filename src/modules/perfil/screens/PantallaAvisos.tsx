@@ -16,12 +16,17 @@ import { useTema } from '@shared/theme/ProveedorTema';
 import { EleccionDeAjuste } from '../components/EleccionDeAjuste';
 import { PantallaDeAjustes, type PropsDeAjustes } from '../components/PantallaDeAjustes';
 import { VistaDelAviso } from '../components/VistaDelAviso';
+import type { DetalleNotificacion } from '../models/perfil';
 
 export interface PropsPantallaAvisos extends PropsDeAjustes {
   /** Si el teléfono no deja, encenderlos aquí no serviría de nada. */
   readonly permiso?: Permiso | undefined;
   readonly alPermitir: () => void;
   readonly alAbrirAjustesDelTelefono: () => void;
+  /** Hace llegar uno de muestra, para verlo y oírlo sin esperar a una cita. */
+  readonly alProbar: (detalle: DetalleNotificacion) => void;
+  /** Qué ha sido del último que se pidió. */
+  readonly muestra?: 'enviada' | 'fallida' | undefined;
 }
 
 /**
@@ -40,6 +45,8 @@ export function PantallaAvisos({
   permiso,
   alPermitir,
   alAbrirAjustesDelTelefono,
+  alProbar,
+  muestra,
   alCambiar,
   ...resto
 }: PropsPantallaAvisos) {
@@ -102,6 +109,18 @@ export function PantallaAvisos({
               <View style={{ gap: espaciado.sm + 2 }}>
                 <Rotulo texto={t('perfil.ajustes.asiSeVe')} />
                 <VistaDelAviso detalle={ajustes.detalleNotificacion} />
+                {permiso === 'concedido' ? (
+                  <Boton
+                    variante="secundario"
+                    icono="notificaciones"
+                    etiqueta={t('perfil.ajustes.probar')}
+                    onPress={() => alProbar(ajustes.detalleNotificacion)}
+                  />
+                ) : null}
+                {muestra === 'enviada' ? <Aviso texto={t('perfil.ajustes.probando')} /> : null}
+                {muestra === 'fallida' ? (
+                  <Aviso clase="error" texto={t('perfil.ajustes.probarFallo')} />
+                ) : null}
               </View>
               <EleccionDeAjuste
                 titulo={t('perfil.ajustes.silencio')}

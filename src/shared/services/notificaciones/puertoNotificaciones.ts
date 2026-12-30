@@ -46,14 +46,25 @@ export interface AvisoProgramable {
   readonly dia?: string;
 }
 
+/** Lo que hace falta para enseñar uno de muestra: qué dice y a qué hora. */
+export type AvisoDePrueba = Pick<AvisoProgramable, 'claveTitulo' | 'claveCuerpo' | 'minutoDelDia'>;
+
 export interface PuertoNotificaciones {
   permisoActual(): Promise<Permiso>;
   /** Pide el permiso del sistema. Solo se llama tras explicar para qué. */
   pedirPermiso(): Promise<Permiso>;
 
   programar(aviso: AvisoProgramable): Promise<void>;
+  /**
+   * Hace llegar uno de muestra dentro de unos segundos, igual que los de verdad. Al tocarlo
+   * se abre la aplicación y nada más.
+   */
+  probar(aviso: AvisoDePrueba): Promise<void>;
   cancelar(id: string): Promise<void>;
-  /** Los que hay programados ahora, para poder reprogramar sin duplicar. */
+  /**
+   * Los que hay programados ahora, para poder reprogramar sin duplicar. El de muestra no
+   * cuenta: volver a la aplicación mientras llega lo quitaría.
+   */
   programados(): Promise<readonly string[]>;
   cancelarTodos(): Promise<void>;
 
@@ -79,6 +90,7 @@ export const notificacionesNoDisponibles: PuertoNotificaciones = {
   permisoActual: async () => 'denegado',
   pedirPermiso: async () => 'denegado',
   programar: async () => undefined,
+  probar: async () => undefined,
   cancelar: async () => undefined,
   programados: async () => [],
   cancelarTodos: async () => undefined,

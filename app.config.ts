@@ -2,8 +2,17 @@
 // entornos llegan por variables de entorno; ninguno se escribe aquí en duro.
 // Este archivo nunca debe contener secretos: solo la clave pública anónima de
 // Supabase, que está pensada para vivir en el cliente y va acompañada de RLS.
+import { copyFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { withEntitlementsPlist, type ConfigPlugin } from 'expo/config-plugins';
+import {
+  AndroidConfig,
+  withAndroidManifest,
+  withDangerousMod,
+  withEntitlementsPlist,
+  type ConfigPlugin,
+} from 'expo/config-plugins';
 
 type Entorno = 'development' | 'test' | 'staging' | 'production';
 
@@ -55,6 +64,31 @@ const sinPermisosDeMas: ConfigPlugin = (config) =>
     for (const cual of PERMISOS_DE_MAS) delete conPermisos.modResults[cual];
     return conPermisos;
   });
+
+// La imagen en color de los avisos en Android, a la derecha del texto. `expo-notifications` sabe
+// enseñarla, pero su complemento solo pone la de un color.
+const imagenDeLosAvisos: ConfigPlugin<string> = (config, ruta) =>
+  withDangerousMod(
+    withAndroidManifest(config, (conManifiesto) => {
+      AndroidConfig.Manifest.addMetaDataItemToMainApplication(
+        AndroidConfig.Manifest.getMainApplicationOrThrow(conManifiesto.modResults),
+        'expo.modules.notifications.large_notification_icon',
+        '@drawable/aviso_grande',
+        'resource',
+      );
+      return conManifiesto;
+    }),
+    [
+      'android',
+      (conCarpeta) => {
+        const { projectRoot, platformProjectRoot } = conCarpeta.modRequest;
+        const dibujos = join(platformProjectRoot, 'app/src/main/res/drawable-nodpi');
+        mkdirSync(dibujos, { recursive: true });
+        copyFileSync(join(projectRoot, ruta), join(dibujos, 'aviso_grande.png'));
+        return conCarpeta;
+      },
+    ],
+  );
 
 // Lo que dice iOS al pedir cada permiso. Lo enseña el sistema, así que no puede
 // salir de los textos de la aplicación.
@@ -159,8 +193,16 @@ const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
         dark: { backgroundColor: '#0B1428', image: `${ICONOS}/arranque-oscuro.png` },
       },
     ],
-    // Android enseña el icono de un aviso en un solo color.
-    ['expo-notifications', { icon: `${ICONOS}/aviso.png`, color: '#24508F' }],
+    // Android enseña el icono de un aviso en un solo color. El sonido lo usa
+    // `notificacionesExpo`, que lo pide por este nombre.
+    [
+      'expo-notifications',
+      {
+        icon: `${ICONOS}/aviso.png`,
+        color: '#24508F',
+        sounds: ['./assets/sonido/amanecer.wav'],
+      },
+    ],
     'expo-localization',
     'expo-secure-store',
     [
@@ -228,4 +270,4 @@ const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
 // El último en quitar es el primero que se añade: así corre después de `expo-notifications` y
 // de `expo-apple-authentication`, que son quienes ponen los permisos.
 export default (contexto: ConfigContext): ExpoConfig =>
-  sinPermisosDeMas(crearConfiguracion(contexto));
+  sinPermisosDeMas(imagenDeLosAvisos(crearConfiguracion(contexto), `${ICONOS}/aviso-grande.png`));

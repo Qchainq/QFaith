@@ -1118,6 +1118,9 @@
       "silencioDesde": "No reminders from",
       "titulo": "Reminders",
       "asiSeVe": "How it looks on a locked phone",
+      "probar": "Try a notification",
+      "probando": "It arrives in a few seconds. Lock your phone if you’d like to see it there. On silent, it makes no sound.",
+      "probarFallo": "The test notification couldn’t be sent. Please try again.",
       "ahora": "now",
       "silencioNota": "From {{desde}} to {{hasta}}, only security alerts about your account will sound.",
       "respaldoApagado": {
@@ -1887,8 +1890,10 @@
     },
     "visible": {
       "generico": {
-        "titulo": "Agenda de Líder",
-        "cuerpo": "You have a reminder."
+        "manana": "Good morning",
+        "tarde": "Good afternoon",
+        "noche": "Good evening",
+        "cuerpo": "You have a reminder. Tap to see it."
       },
       "habito": {
         "titulo": "Your habit",

@@ -2,7 +2,7 @@
 // su forma de contar no es la de QFaith, y donde equivocarse no da ningún
 // error: solo un aviso que suena otro día o un permiso que nunca se pide.
 import * as Notificaciones from 'expo-notifications';
-import { Platform } from 'react-native';
+import { Image, Platform } from 'react-native';
 
 import { crearNotificacionesExpo } from '../notificacionesExpo';
 import type { AvisoProgramable, Cadencia } from '../puertoNotificaciones';
@@ -14,9 +14,12 @@ jest.mock('expo-notifications', () => ({
     WEEKLY: 'weekly',
     MONTHLY: 'monthly',
     DATE: 'date',
+    TIME_INTERVAL: 'timeInterval',
   },
   setNotificationHandler: jest.fn(),
   setNotificationChannelAsync: jest.fn(),
+  deleteNotificationChannelAsync: jest.fn(),
+  getAllScheduledNotificationsAsync: jest.fn(),
   getPermissionsAsync: jest.fn(),
   requestPermissionsAsync: jest.fn(),
   scheduleNotificationAsync: jest.fn(),
@@ -61,11 +64,10 @@ describe('el permiso', () => {
   it('en Android hay canal antes de preguntar, o no sale el diálogo', async () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     sistema.requestPermissionsAsync.mockImplementation(async () => {
-      expect(sistema.setNotificationChannelAsync).toHaveBeenCalledWith('recordatorios', {
-        name: '[notificaciones.canal]',
-        importance: 5,
-        enableVibrate: true,
-      });
+      expect(sistema.setNotificationChannelAsync).toHaveBeenCalledWith(
+        'recordatorios-amanecer',
+        expect.objectContaining({ name: '[notificaciones.canal]', importance: 5 }),
+      );
       return contesta('granted', true);
     });
 
@@ -75,7 +77,7 @@ describe('el permiso', () => {
 });
 
 describe('cuándo suena', () => {
-  const HORA = { channelId: 'recordatorios', hour: 8, minute: 5 };
+  const HORA = { channelId: 'recordatorios-amanecer', hour: 8, minute: 5 };
 
   it.each<[string, Cadencia, object]>([
     ['cada día', { tipo: 'diaria' }, { type: 'daily', ...HORA }],
@@ -88,7 +90,11 @@ describe('cuándo suena', () => {
       'un solo día, a esa hora de aquí',
       { tipo: 'unica', fecha: '2026-09-05' },
       // En Bogotá son las ocho y cinco.
-      { type: 'date', date: new Date('2026-09-05T13:05:00.000Z'), channelId: 'recordatorios' },
+      {
+        type: 'date',
+        date: new Date('2026-09-05T13:05:00.000Z'),
+        channelId: 'recordatorios-amanecer',
+      },
     ],
   ])('%s', async (_caso, cadencia, trigger) => {
     await puerto.programar({ ...AVISO, cadencia });
@@ -98,6 +104,7 @@ describe('cuándo suena', () => {
       content: {
         title: '[titulo]',
         body: '[cuerpo]',
+        sound: 'amanecer.wav',
         data: { ruta: 'Habitos', entidadId: 'habito-1', categoria: 'habito' },
       },
       trigger,
@@ -114,15 +121,104 @@ it('las citas van en su propio canal, que asoma en lo alto de la pantalla', asyn
     cadencia: { tipo: 'unica', fecha: '2026-09-05' },
   });
 
-  expect(sistema.setNotificationChannelAsync).toHaveBeenCalledWith('agenda', {
+  expect(sistema.setNotificationChannelAsync).toHaveBeenCalledWith('agenda-amanecer', {
     name: '[notificaciones.canalDeAgenda]',
     importance: 6,
+    sound: 'amanecer.wav',
     enableVibrate: true,
+    vibrationPattern: [0, 80, 120, 180],
+    enableLights: true,
+    lightColor: expect.any(String),
   });
   expect(sistema.scheduleNotificationAsync).toHaveBeenCalledWith(
-    expect.objectContaining({ trigger: expect.objectContaining({ channelId: 'agenda' }) }),
+    expect.objectContaining({ trigger: expect.objectContaining({ channelId: 'agenda-amanecer' }) }),
   );
   jest.restoreAllMocks();
+});
+
+it('los canales que sonaban como cualquier otro se quitan, y una sola vez', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  const nuevo = crearNotificacionesExpo((clave) => clave);
+  await nuevo.programar(AVISO);
+  await nuevo.programar({ ...AVISO, categoria: 'agenda' });
+
+  expect(sistema.deleteNotificationChannelAsync.mock.calls).toEqual([
+    ['recordatorios'],
+    ['agenda'],
+  ]);
+  jest.restoreAllMocks();
+});
+
+describe('el paisaje, en un iPhone', () => {
+  const adjuntos = () => sistema.scheduleNotificationAsync.mock.lastCall?.[0].content.attachments;
+  const desde = (donde: string) =>
+    jest
+      .spyOn(Image, 'resolveAssetSource')
+      .mockImplementation((cual) => ({
+        uri: `${donde}/${JSON.stringify(cual)}`,
+        width: 1,
+        height: 1,
+        scale: 1,
+      }));
+  afterEach(() => jest.restoreAllMocks());
+
+  it('es el de la hora a la que suena', async () => {
+    desde('file:///aplicacion');
+    const vistos = [];
+    for (const hora of [4, 8, 13, 17, 21]) {
+      await puerto.programar({ ...AVISO, minutoDelDia: hora * 60 });
+      vistos.push(adjuntos()?.[0]?.url);
+    }
+
+    const [noche, dia, , tarde] = vistos;
+    // A la una es de tarde, y el sol no se está poniendo.
+    expect(vistos).toEqual([noche, dia, dia, tarde, noche]);
+    expect(new Set(vistos).size).toBe(3);
+  });
+
+  it('si no está dentro de la aplicación, el aviso va sin él', async () => {
+    desde('http://localhost:8081');
+    await puerto.programar(AVISO);
+
+    expect(adjuntos()).toBeUndefined();
+  });
+
+  it('en Android no se manda: allí va puesto de antemano', async () => {
+    desde('file:///aplicacion');
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await puerto.programar(AVISO);
+
+    expect(adjuntos()).toBeUndefined();
+  });
+});
+
+describe('el de muestra', () => {
+  const MUESTRA = { claveTitulo: 'titulo', claveCuerpo: 'cuerpo', minutoDelDia: 600 };
+
+  it('llega en unos segundos, con el sonido y el canal de una cita', async () => {
+    await puerto.probar(MUESTRA);
+
+    expect(sistema.scheduleNotificationAsync).toHaveBeenCalledWith({
+      identifier: 'qfaith/aviso/muestra',
+      content: {
+        title: '[titulo]',
+        body: '[cuerpo]',
+        sound: 'amanecer.wav',
+        data: { muestra: true },
+      },
+      trigger: { type: 'timeInterval', seconds: 5, channelId: 'agenda-amanecer' },
+    });
+  });
+
+  it('no cuenta como programado: volver a la aplicación mientras llega lo quitaría', async () => {
+    sistema.getAllScheduledNotificationsAsync.mockResolvedValue(
+      ['aviso-1', 'qfaith/aviso/muestra'].map(
+        (identifier) => ({ identifier }) as Notificaciones.NotificationRequest,
+      ),
+    );
+
+    expect(await puerto.programados()).toEqual(['aviso-1']);
+  });
 });
 
 describe('con la aplicación abierta', () => {
@@ -145,6 +241,10 @@ describe('con la aplicación abierta', () => {
       shouldShowBanner: true,
       shouldPlaySound: true,
     });
+  });
+
+  it('el de muestra también suena, que para eso se ha pedido', async () => {
+    expect(await alLlegar({ muestra: true })).toMatchObject({ shouldPlaySound: true });
   });
 
   it.each([

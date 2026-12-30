@@ -3,10 +3,16 @@
 // No es una suite. Guarda lo que se le programa para poder mirar qué sonaría,
 // y cuenta las veces que se pregunta por el permiso.
 import type { AvisoTocado } from '../aperturaDeNotificacion';
-import type { AvisoProgramable, Permiso, PuertoNotificaciones } from '../puertoNotificaciones';
+import type {
+  AvisoDePrueba,
+  AvisoProgramable,
+  Permiso,
+  PuertoNotificaciones,
+} from '../puertoNotificaciones';
 
 export function puertoDePrueba(permiso: Permiso = 'concedido') {
   const programados = new Map<string, AvisoProgramable>();
+  const deMuestra: AvisoDePrueba[] = [];
   const oyentes = new Set<(tocado: AvisoTocado) => void>();
   const telefono = {
     permiso,
@@ -28,6 +34,9 @@ export function puertoDePrueba(permiso: Permiso = 'concedido') {
     programar: async (aviso) => {
       programados.set(aviso.id, aviso);
     },
+    probar: async (aviso) => {
+      deMuestra.push(aviso);
+    },
     cancelar: async (id) => {
       programados.delete(id);
     },
@@ -43,5 +52,5 @@ export function puertoDePrueba(permiso: Permiso = 'concedido') {
   /** La persona toca un aviso. */
   const tocar = (tocado: AvisoTocado) => oyentes.forEach((oyente) => oyente(tocado));
 
-  return { puerto, programados, telefono, oyentes, tocar };
+  return { puerto, programados, deMuestra, telefono, oyentes, tocar };
 }

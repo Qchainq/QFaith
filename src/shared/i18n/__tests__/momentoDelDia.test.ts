@@ -1,4 +1,4 @@
-import { momentoDelDia } from '../use-cases/momentoDelDia';
+import { momentoDelDia, momentoDelMinuto } from '../momentoDelDia';
 
 it.each([
   [4, 'noche'],
@@ -11,4 +11,5 @@ it.each([
 ] as const)('a las %s saluda de %s', (hora, momento) => {
   // La hora del teléfono, no la de UTC: en América serían cinco horas de más.
   expect(momentoDelDia(new Date(2026, 11, 27, hora, 30))).toBe(momento);
+  expect(momentoDelMinuto(hora * 60 + 30)).toBe(momento);
 });

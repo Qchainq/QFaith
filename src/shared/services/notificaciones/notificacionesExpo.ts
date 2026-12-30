@@ -18,12 +18,37 @@
 // operativo junto con la notificación programada, así que vale la misma regla
 // que para un push: lo que se meta ahí queda fuera del alcance de QFaith.
 import * as Notificaciones from 'expo-notifications';
-import { Platform } from 'react-native';
+import { Image, Platform } from 'react-native';
+
+import { escena } from '@shared/theme/tokens';
 
 import { leerAvisoTocado } from './aperturaDeNotificacion';
+import { imagenDeAviso } from './imagenesDeAviso';
 import type { Categoria } from './politica';
 import { instanteDe } from './programacion';
-import type { AvisoProgramable, Permiso, PuertoNotificaciones } from './puertoNotificaciones';
+import type {
+  AvisoDePrueba,
+  AvisoProgramable,
+  Permiso,
+  PuertoNotificaciones,
+} from './puertoNotificaciones';
+
+/**
+ * El sonido propio, el mismo en todos: así se sabe de quién es sin mirar el teléfono.
+ *
+ * Va dentro de la aplicación (`app.config.ts`), y lo hace `scripts/sonido-de-aviso.mjs`.
+ */
+const SONIDO = 'amanecer.wav';
+
+/** Dos toques, el segundo más largo. En milisegundos: espera, vibra, espera, vibra. */
+const VIBRACION = [0, 80, 120, 180];
+
+/** Cuánto tarda el de muestra: lo justo para bloquear el teléfono y verlo como se verá. */
+const SEGUNDOS_HASTA_LA_MUESTRA = 5;
+const ID_DE_LA_MUESTRA = 'qfaith/aviso/muestra';
+const MUESTRA = { muestra: true };
+const esLaMuestra = (datos: unknown): boolean =>
+  typeof datos === 'object' && datos !== null && 'muestra' in datos;
 
 /**
  * El estado del sistema, en los términos de QFaith.
@@ -50,12 +75,22 @@ const comoPermiso = ({
  * Las citas van en el suyo: asoman en lo alto de la pantalla, porque un aviso de «10
  * minutos antes» que se descubre una hora después no ha avisado. Y quien quiera callar
  * lo demás puede hacerlo sin quedarse sin ellas.
+ *
+ * El sonido es del canal, y Android no deja cambiárselo a uno que ya existe: para poner
+ * otro hay que estrenar identificador y retirar el anterior.
  */
 const CANALES = {
-  recordatorios: { clave: 'notificaciones.canal', importancia: 'DEFAULT' },
-  agenda: { clave: 'notificaciones.canalDeAgenda', importancia: 'HIGH' },
+  recordatorios: {
+    id: 'recordatorios-amanecer',
+    clave: 'notificaciones.canal',
+    importancia: 'DEFAULT',
+  },
+  agenda: { id: 'agenda-amanecer', clave: 'notificaciones.canalDeAgenda', importancia: 'HIGH' },
 } as const;
 type Canal = keyof typeof CANALES;
+
+/** Los que sonaban como cualquier otro. Sin quitarlos saldrían repetidos en los ajustes. */
+const CANALES_RETIRADOS = ['recordatorios', 'agenda'];
 
 const canalDe = (categoria: Categoria): Canal =>
   categoria === 'agenda' ? 'agenda' : 'recordatorios';
@@ -67,7 +102,7 @@ function disparadorDe({
   categoria,
 }: AvisoProgramable): Notificaciones.SchedulableNotificationTriggerInput {
   const { SchedulableTriggerInputTypes: tipos } = Notificaciones;
-  const channelId = canalDe(categoria);
+  const channelId = CANALES[canalDe(categoria)].id;
   const comun = {
     channelId,
     hour: Math.floor(minutoDelDia / 60),
@@ -91,6 +126,19 @@ function disparadorDe({
 }
 
 /**
+ * El paisaje de esa hora, que en un iPhone sale a la derecha del aviso.
+ *
+ * Solo si está dentro de la aplicación: con el servidor de desarrollo es una dirección web, y
+ * el sistema no va a buscarla. En Android va puesta de antemano (`app.config.ts`).
+ */
+function conPaisaje(minutoDelDia: number) {
+  if (Platform.OS !== 'ios') return {};
+  const url = Image.resolveAssetSource(imagenDeAviso(minutoDelDia))?.uri;
+  if (url === undefined || !url.startsWith('file://')) return {};
+  return { attachments: [{ identifier: 'paisaje', url, type: null }] };
+}
+
+/**
  * Traduce cada aviso al formato del sistema.
  *
  * `traducir` la inyecta quien construye el adaptador: la traducción vive en
@@ -110,22 +158,43 @@ export function crearNotificacionesExpo(traducir: (clave: string) => string): Pu
     handleNotification: async ({ request }) => ({
       shouldShowBanner: true,
       shouldShowList: true,
-      shouldPlaySound: leerAvisoTocado(request.content.data)?.categoria === 'agenda',
+      shouldPlaySound:
+        esLaMuestra(request.content.data) ||
+        leerAvisoTocado(request.content.data)?.categoria === 'agenda',
       shouldSetBadge: false,
     }),
   });
 
+  let retirados = false;
   async function prepararCanal(canal: Canal): Promise<void> {
     if (Platform.OS !== 'android') return;
-    const { clave, importancia } = CANALES[canal];
-    await Notificaciones.setNotificationChannelAsync(canal, {
+    if (!retirados) {
+      retirados = true;
+      await Promise.all(
+        CANALES_RETIRADOS.map((id) => Notificaciones.deleteNotificationChannelAsync(id)),
+      );
+    }
+    const { id, clave, importancia } = CANALES[canal];
+    await Notificaciones.setNotificationChannelAsync(id, {
       name: traducir(clave),
       importance: Notificaciones.AndroidImportance[importancia],
+      sound: SONIDO,
+      vibrationPattern: VIBRACION,
+      enableLights: true,
+      lightColor: escena.sol,
       // Si no se pide, el canal nace sin vibrar, y con el teléfono en vibración el aviso
       // no se notaría de ninguna manera.
       enableVibrate: true,
     });
   }
+
+  /** Cómo se ve y cómo suena cualquiera de ellos. */
+  const aspectoDe = ({ claveTitulo, claveCuerpo, minutoDelDia }: AvisoDePrueba) => ({
+    title: traducir(claveTitulo),
+    body: traducir(claveCuerpo),
+    sound: SONIDO,
+    ...conPaisaje(minutoDelDia),
+  });
 
   return {
     async permisoActual() {
@@ -145,8 +214,7 @@ export function crearNotificacionesExpo(traducir: (clave: string) => string): Pu
         // en lugar de sumar (Documento 13: las tareas de fondo son idempotentes).
         identifier: aviso.id,
         content: {
-          title: traducir(aviso.claveTitulo),
-          body: traducir(aviso.claveCuerpo),
+          ...aspectoDe(aviso),
           // Solo lo necesario para abrir. Ver la cabecera.
           data: {
             ruta: aviso.ruta,
@@ -159,13 +227,28 @@ export function crearNotificacionesExpo(traducir: (clave: string) => string): Pu
       });
     },
 
+    async probar(aviso) {
+      await prepararCanal('agenda');
+      await Notificaciones.scheduleNotificationAsync({
+        identifier: ID_DE_LA_MUESTRA,
+        content: { ...aspectoDe(aviso), data: MUESTRA },
+        trigger: {
+          type: Notificaciones.SchedulableTriggerInputTypes.TIME_INTERVAL,
+          seconds: SEGUNDOS_HASTA_LA_MUESTRA,
+          channelId: CANALES.agenda.id,
+        },
+      });
+    },
+
     async cancelar(id: string) {
       await Notificaciones.cancelScheduledNotificationAsync(id);
     },
 
     async programados() {
       const programadas = await Notificaciones.getAllScheduledNotificationsAsync();
-      return programadas.map((programada) => programada.identifier);
+      return programadas
+        .map((programada) => programada.identifier)
+        .filter((id) => id !== ID_DE_LA_MUESTRA);
     },
 
     async cancelarTodos() {

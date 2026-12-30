@@ -17,6 +17,7 @@ import { Texto } from '@shared/components/Texto';
 import { configuracion } from '@shared/constants/configuracion';
 import { ErrorApp } from '@shared/errores/erroresApp';
 import es from '@shared/i18n/locales/es.json';
+import { momentoDelDia } from '@shared/i18n/momentoDelDia';
 import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import type {
@@ -150,7 +151,7 @@ beforeEach(() => {
   ];
   pendiente = null;
   mockSePuedePedir = true;
-  permiso = 'concedido';
+  telefono = puertoDePrueba();
   sincronizacion = crearSincronizacionDePrueba({
     usuarioId: 'usuario-1',
     remoto: crearServidorEnMemoria(),
@@ -168,7 +169,7 @@ afterAll(() => {
 const alCambiarContrasena = jest.fn(async () => 'hecho' as const);
 
 const alAbrirModulo = jest.fn();
-let permiso: Parameters<typeof puertoDePrueba>[0];
+let telefono: ReturnType<typeof puertoDePrueba>;
 let sincronizacion: Sincronizacion;
 
 const conLoDemas = (nodo: ReactNode) => (
@@ -178,7 +179,7 @@ const conLoDemas = (nodo: ReactNode) => (
     construir={async () => sincronizacion}
     sincronizarEnSegundoPlano={false}
   >
-    <ProveedorNotificaciones servicio={crearServicioNotificaciones(puertoDePrueba(permiso).puerto)}>
+    <ProveedorNotificaciones servicio={crearServicioNotificaciones(telefono.puerto)}>
       {nodo}
     </ProveedorNotificaciones>
   </ProveedorSincronizacion>
@@ -435,30 +436,57 @@ describe('configuración', () => {
     montar();
     await ir('Configuración', 'Avisos');
     const { visible } = es.notificaciones;
-    const seVe = ({ titulo, cuerpo }: { titulo: string; cuerpo: string }) =>
-      screen.findByLabelText(`${titulo}. ${cuerpo}`);
+    const seVe = (titulo: string, cuerpo: string) => screen.findByLabelText(`${titulo}. ${cuerpo}`);
 
     // Privacidad por defecto: al principio no dice ni de qué es.
     expect((await interruptor('Decir de qué es')).props.value).toBe(false);
     expect(screen.getByText('Nunca lo que escribes')).toBeTruthy();
-    expect(await seVe(visible.generico)).toBeTruthy();
+    expect(
+      await seVe(visible.generico[momentoDelDia(new Date())], visible.generico.cuerpo),
+    ).toBeTruthy();
     await cambiar('Decir de qué es', true);
-    expect(await seVe(visible.oracion)).toBeTruthy();
+    expect(await seVe(visible.agenda.titulo, visible.agenda.cuerpo)).toBeTruthy();
   });
 
-  it('si el teléfono no los permite, se dice dónde se arregla', async () => {
-    permiso = 'denegado';
+  it('se puede hacer llegar uno, y sale como se ha elegido', async () => {
+    montar();
+    await ir('Configuración', 'Avisos');
+    await cambiar('Decir de qué es', true);
+    await waitFor(async () =>
+      expect((await interruptor('Decir de qué es')).props.value).toBe(true),
+    );
+    await pulsar(es.perfil.ajustes.probar);
+
+    expect(await screen.findByText(es.perfil.ajustes.probando)).toBeTruthy();
+    expect(telefono.deMuestra.map(({ claveTitulo }) => claveTitulo)).toEqual([
+      'notificaciones.visible.agenda.titulo',
+    ]);
+  });
+
+  it('si no se pudo pedir, se dice', async () => {
+    montar();
+    jest.spyOn(telefono.puerto, 'probar').mockRejectedValue(new Error('no hay sistema'));
+    await ir('Configuración', 'Avisos');
+    await pulsar(es.perfil.ajustes.probar);
+
+    expect(await screen.findByText(es.perfil.ajustes.probarFallo)).toBeTruthy();
+    expect(screen.queryByText(es.perfil.ajustes.probando)).toBeNull();
+  });
+
+  it('si el teléfono no los permite, se dice dónde se arregla, y no se ofrece probar', async () => {
+    telefono.telefono.permiso = 'denegado';
     const abrir = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
     montar();
     await ir('Configuración', 'Avisos');
     expect(await screen.findByText(es.recordatorio.situacion.denegado)).toBeTruthy();
+    expect(screen.queryByText(es.perfil.ajustes.probar)).toBeNull();
     await pulsar(es.recordatorio.abrirAjustes);
     expect(abrir).toHaveBeenCalledTimes(1);
     abrir.mockRestore();
   });
 
   it('si nunca se le ha preguntado, se pregunta desde aquí y la nota se va', async () => {
-    permiso = 'sinDecidir';
+    telefono.telefono.permiso = 'sinDecidir';
     montar();
     await ir('Configuración', 'Avisos');
     expect(await screen.findByText(es.recordatorio.situacion.sinPreguntar)).toBeTruthy();

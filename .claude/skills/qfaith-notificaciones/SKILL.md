@@ -43,6 +43,21 @@ de IA, detalles de crisis, notas de sermón privadas.
 La vista previa del contenido está **desactivada por defecto** y solo el
 usuario puede habilitarla.
 
+## Aspecto y sonido
+
+Un solo sonido y una sola vibración para todos, un paisaje según la hora y un
+saludo («Buenos días»). Detalle en el Documento 13, «Aspecto y sonido».
+
+- La imagen cambia **con la hora, nunca con el tema**: una por área contaría en la
+  pantalla bloqueada lo que el texto se calla.
+- En Android el sonido es del canal, y **no se puede cambiar en uno que ya
+  existe**: otro sonido, otro identificador en `CANALES`, y el viejo a
+  `CANALES_RETIRADOS`.
+- Sonido e imagen de Android van dentro de la aplicación: tras tocarlos hay que
+  volver a compilar.
+- «Probar un aviso» usa el mismo camino que los de verdad. Si añades algo al
+  aspecto, añádelo en `aspectoDe` para que valga también ahí.
+
 ## Tono
 
 Amable, breve, respetuoso, no invasivo, esperanzador.

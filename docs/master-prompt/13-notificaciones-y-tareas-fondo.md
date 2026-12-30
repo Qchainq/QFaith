@@ -99,6 +99,26 @@ respuestas de IA, detalles de crisis, notas de sermón privadas.
 | ✅ Permitidos | «Tienes un recordatorio en QFaith.» · «Tu tiempo personal está listo.» · «Hay una actualización de seguridad.» · «Tienes un evento próximo.» |
 | ❌ Prohibidos | «Recuerda orar por la enfermedad de María.» · «Llevas tres días sin leer la Biblia.» · «Tu diario sobre ansiedad está pendiente.» · «Dios quiere hablarte hoy.» |
 
+## Aspecto y sonido
+
+Un aviso de la aplicación se reconoce sin mirar y no se parece al de ninguna otra:
+
+- **Sonido propio**, el mismo en todos: cuatro notas suaves que suben y se posan. Se calcula
+  con `scripts/sonido-de-aviso.mjs`, así que no hay derechos de nadie. En Android es del
+  canal, y a uno que ya existe no se le puede cambiar: otro sonido pide otro identificador
+  de canal, y retirar el anterior.
+- **Vibración propia**: dos toques, el segundo más largo.
+- **El paisaje de esa hora** a la derecha: con sol, atardecer o luna, según a qué hora
+  suena. En Android es una sola imagen. Cambia con la hora y **nunca con el tema**: una
+  para la oración diría lo que el texto se calla. Lo dibuja
+  `scripts/imagenes-de-aviso.mjs`.
+- **Saluda**: «Buenos días», y debajo «Tienes un recordatorio. Tócalo para verlo.» Con
+  «Decir de qué es» encendido, el saludo deja sitio al nombre del área.
+
+En Configuración › Avisos se ve cómo queda, y **Probar un aviso** hace llegar uno de
+verdad en unos segundos, para oírlo y saber que llegan. No mira el horario de silencio:
+lo acaba de pedir quien tiene el teléfono en la mano.
+
 ## Tono de las notificaciones
 
 El tono deberá ser amable, breve, respetuoso, no invasivo y esperanzador.

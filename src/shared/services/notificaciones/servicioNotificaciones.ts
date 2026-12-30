@@ -14,6 +14,7 @@
 // de añadir y quitar deja restos en cuanto alguien se olvida de una llamada, y
 // los restos aquí son avisos que suenan cuando ya no tocaba.
 import { diaDeLaSemanaDe } from '@shared/i18n/calendario';
+import { momentoDelDia, momentoDelMinuto } from '@shared/i18n/momentoDelDia';
 
 import type { AvisoTocado } from './aperturaDeNotificacion';
 import { contenidoVisible, DETALLE_POR_DEFECTO, type Detalle } from './contenidoVisible';
@@ -165,7 +166,11 @@ export function decidirAvisos(
       return { pedido, avisos: [], motivo: 'notificaciones.errores.yaPaso' };
     }
 
-    const visible = contenidoVisible(categoria, preferencias.detalle);
+    const visible = contenidoVisible(
+      categoria,
+      preferencias.detalle,
+      momentoDelMinuto(minutoDelDia),
+    );
     const veredicto = puedeEnviarse({
       categoria,
       // Se valida la clave, que es lo que hay: el texto traducido no está
@@ -259,13 +264,28 @@ export function crearServicioNotificaciones(puerto: PuertoNotificaciones) {
     });
   }
 
+  /**
+   * Hace llegar un aviso de la agenda de muestra, para verlo y oírlo sin esperar a una cita.
+   *
+   * No mira el horario de silencio ni los límites: lo acaba de pedir quien tiene el
+   * teléfono en la mano, y uno que no llegara le diría que los avisos no funcionan.
+   */
+  function probar(detalle: Detalle, ahora: Date = new Date()): Promise<void> {
+    return enTurno(() =>
+      puerto.probar({
+        ...contenidoVisible('agenda', detalle, momentoDelDia(ahora)),
+        minutoDelDia: ahora.getHours() * 60 + ahora.getMinutes(),
+      }),
+    );
+  }
+
   /** Al cerrar sesión no debe quedar ni uno: son avisos sobre contenido. */
   const olvidarTodo = (): Promise<void> => enTurno(() => puerto.cancelarTodos());
 
   /** Avisa de cada aviso que alguien toca. Devuelve cómo dejar de escuchar. */
   const alTocar = (oyente: (tocado: AvisoTocado) => void): (() => void) => puerto.alTocar(oyente);
 
-  return { permiso, pedirPermiso, reprogramar, olvidarTodo, alTocar };
+  return { permiso, pedirPermiso, reprogramar, probar, olvidarTodo, alTocar };
 }
 
 export type ServicioNotificaciones = ReturnType<typeof crearServicioNotificaciones>;

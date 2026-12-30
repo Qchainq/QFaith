@@ -1,11 +1,15 @@
 // El aviso tal como lo enseña el teléfono bloqueado, para decidir con él delante si se
 // quiere que diga de qué es.
 import { LinearGradient } from 'expo-linear-gradient';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, View, type ImageSourcePropType } from 'react-native';
 
 import { CALLADO } from '@shared/components/dibujos/adornos';
 import { Texto } from '@shared/components/Texto';
+import { momentoDelDia } from '@shared/i18n/momentoDelDia';
+import { contenidoVisible } from '@shared/services/notificaciones/contenidoVisible';
+import { imagenDeAviso } from '@shared/services/notificaciones/imagenesDeAviso';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { DetalleNotificacion } from '../models/perfil';
@@ -13,19 +17,15 @@ import type { DetalleNotificacion } from '../models/perfil';
 const ICONO = require('../../../../assets/icono/icono.png') as ImageSourcePropType;
 const LADO = 38;
 
-/** Uno cualquiera de los que se ponen: los textos son los de verdad. */
-const EJEMPLO: Readonly<Record<DetalleNotificacion, 'generico' | 'oracion'>> = {
-  generico: 'generico',
-  area: 'oracion',
-};
-
 export function VistaDelAviso({ detalle }: { readonly detalle: DetalleNotificacion }) {
   const { t } = useTranslation();
   const { colores, escena, espaciado, radios } = useTema();
   const { sobre, sobreSecundario, cristal, cristalBorde } = colores.tonos.marino;
-  const ejemplo = EJEMPLO[detalle];
-  const titulo = t(`notificaciones.visible.${ejemplo}.titulo`);
-  const cuerpo = t(`notificaciones.visible.${ejemplo}.cuerpo`);
+  // Uno de la agenda a esta hora, que es el que llega al pulsar «Probar un aviso».
+  const [ahora] = useState(() => new Date());
+  const { claveTitulo, claveCuerpo } = contenidoVisible('agenda', detalle, momentoDelDia(ahora));
+  const titulo = t(claveTitulo);
+  const cuerpo = t(claveCuerpo);
 
   return (
     <View
@@ -69,6 +69,11 @@ export function VistaDelAviso({ detalle }: { readonly detalle: DetalleNotificaci
                 {cuerpo}
               </Texto>
             </View>
+            <Image
+              source={imagenDeAviso(ahora.getHours() * 60)}
+              resizeMode="cover"
+              style={{ width: LADO, height: LADO, borderRadius: radios.sm - 3 }}
+            />
           </View>
         </LinearGradient>
       </View>
