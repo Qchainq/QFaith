@@ -63,11 +63,15 @@ const PERMISOS = {
     NSFaceIDUsageDescription: 'Agenda de Líder usa Face ID para desbloquear tu contenido privado.',
     NSPhotoLibraryUsageDescription: 'Agenda de Líder guarda, cifradas, las fotos que elijas.',
     NSCameraUsageDescription: 'Agenda de Líder guarda, cifradas, las fotos que hagas desde aquí.',
+    NSMicrophoneUsageDescription:
+      'Agenda de Líder guarda, cifradas, las notas de voz que grabes desde aquí.',
   },
   en: {
     NSFaceIDUsageDescription: 'Agenda de Líder uses Face ID to unlock your private content.',
     NSPhotoLibraryUsageDescription: 'Agenda de Líder encrypts and keeps the photos you choose.',
     NSCameraUsageDescription: 'Agenda de Líder encrypts and keeps the photos you take here.',
+    NSMicrophoneUsageDescription:
+      'Agenda de Líder encrypts and keeps the voice notes you record here.',
   },
 };
 
@@ -170,8 +174,19 @@ const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
       {
         photosPermission: PERMISOS.es.NSPhotoLibraryUsageDescription,
         cameraPermission: PERMISOS.es.NSCameraUsageDescription,
-        // No se graba nada: sin esto, Android pediría también el micrófono.
-        microphonePermission: false,
+        // El de las notas de voz. Con `false`, este complemento quitaría el permiso que
+        // pone el de abajo.
+        microphonePermission: PERMISOS.es.NSMicrophoneUsageDescription,
+      },
+    ],
+    // Se graba y se escucha con la aplicación delante, y nunca detrás de otra. Sin decirlo
+    // aquí, el complemento pide permiso para seguir sonando.
+    [
+      'expo-audio',
+      {
+        microphonePermission: PERMISOS.es.NSMicrophoneUsageDescription,
+        enableBackgroundPlayback: false,
+        enableBackgroundRecording: false,
       },
     ],
     // Las dos tipografías del Documento 3, dentro de la aplicación. Sin esto

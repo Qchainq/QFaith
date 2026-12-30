@@ -66,6 +66,131 @@ jest.mock('expo-network', () => ({
   addNetworkStateListener: jest.fn(() => ({ remove: () => undefined })),
 }));
 
+// El micrófono y el altavoz. Lo que haría el teléfono lo hace la prueba, con `telefono`:
+// cuánto se lleva grabado, una llamada que la corta, un audio que termina. Graba y lee del
+// disco como el de verdad, para poder mirar qué queda en él.
+jest.mock('expo-audio', () => {
+  const enDisco = (uri) => new (require('expo-file-system').File)(uri);
+  const telefono = {
+    permiso: true,
+    /** Lo que se oye por el micrófono. */
+    voz: 'mi voz sin cifrar',
+    /** Está hablando por teléfono: no deja ni grabar ni reproducir. */
+    enLlamada: false,
+    modo: null,
+    activo: false,
+    grabadora: null,
+    reproductor: null,
+  };
+
+  class ConOyentes {
+    oyentes = new Set();
+    addListener(_evento, oyente) {
+      this.oyentes.add(oyente);
+      return { remove: () => this.oyentes.delete(oyente) };
+    }
+    emitir(estado) {
+      for (const oyente of [...this.oyentes]) oyente(estado);
+    }
+    release = jest.fn();
+  }
+
+  class AudioRecorder extends ConOyentes {
+    isRecording = false;
+    durationMillis = 0;
+    maximo = Infinity;
+    uri = null;
+    constructor(opciones) {
+      super();
+      this.opciones = opciones;
+      telefono.grabadora = this;
+    }
+    async prepareToRecordAsync() {
+      if (telefono.enLlamada) throw new Error('ocupado');
+      const { Directory, Paths } = require('expo-file-system');
+      new Directory(Paths.cache, 'ExpoAudio').create();
+      this.uri = `${new Directory(Paths.cache, 'ExpoAudio').uri}recording-1.m4a`;
+      enDisco(this.uri).create();
+    }
+    record({ forDuration }) {
+      this.maximo = forDuration;
+      this.isRecording = true;
+      enDisco(this.uri).write(new TextEncoder().encode(telefono.voz));
+    }
+    getStatus() {
+      return { isRecording: this.isRecording, durationMillis: this.durationMillis };
+    }
+    async stop() {
+      this.isRecording = false;
+      this.durationMillis = 0;
+    }
+    /** Pasa el tiempo. Al llegar al máximo se para sola, y vuelve a cero. */
+    lleva(segundos) {
+      this.durationMillis = segundos * 1000;
+      if (segundos >= this.maximo) void this.stop();
+    }
+  }
+
+  class AudioPlayer extends ConOyentes {
+    currentTime = 0;
+    duration = 65;
+    playing = false;
+    constructor({ uri }) {
+      super();
+      this.uri = uri;
+      this.suena = new TextDecoder().decode(enDisco(uri).bytesSync()) !== 'formato raro';
+      telefono.reproductor = this;
+    }
+    get currentStatus() {
+      return {
+        currentTime: this.currentTime,
+        duration: this.duration,
+        playing: this.playing,
+        didJustFinish: false,
+        isLoaded: this.suena,
+        error: this.suena ? null : 'no se puede',
+      };
+    }
+    play() {
+      if (telefono.enLlamada) throw new Error('ocupado');
+      this.playing = true;
+      this.emitir(this.currentStatus);
+    }
+    pause() {
+      this.playing = false;
+      this.emitir(this.currentStatus);
+    }
+    async seekTo(segundos) {
+      this.currentTime = segundos;
+    }
+    remove = jest.fn();
+    /** Pasa el tiempo. */
+    vaPor(segundos) {
+      this.currentTime = segundos;
+      this.emitir(this.currentStatus);
+    }
+    termina() {
+      this.playing = false;
+      this.emitir({ ...this.currentStatus, didJustFinish: true });
+    }
+  }
+
+  return {
+    telefono,
+    AudioModule: { AudioRecorder, AudioPlayer },
+    AudioQuality: { MEDIUM: 64 },
+    IOSOutputFormat: { MPEG4AAC: 'aac ' },
+    createAudioPlayer: jest.fn((fuente) => new AudioPlayer(fuente)),
+    requestRecordingPermissionsAsync: jest.fn(async () => ({ granted: telefono.permiso })),
+    setAudioModeAsync: jest.fn(async (modo) => {
+      telefono.modo = modo;
+    }),
+    setIsAudioActiveAsync: jest.fn(async (activo) => {
+      telefono.activo = activo;
+    }),
+  };
+});
+
 // La pantalla de aquí no se apaga nunca.
 jest.mock('expo-keep-awake', () => ({
   activateKeepAwakeAsync: jest.fn(async () => undefined),
