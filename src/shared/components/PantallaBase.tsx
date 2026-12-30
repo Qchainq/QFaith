@@ -27,7 +27,7 @@ import { ContextoHuecos, type Huecos } from '@shared/components/huecos';
 import { MenuDeCabecera, type AccionDeMenu } from '@shared/components/MenuDeCabecera';
 import { Pulsable } from '@shared/components/Pulsable';
 import { PreguntaDeSalida } from '@shared/components/PreguntaDeSalida';
-import { Texto } from '@shared/components/Texto';
+import { letraSinPartir, Texto } from '@shared/components/Texto';
 import { useAtras } from '@shared/navigation/atras';
 import { GuardiaDeRuta } from '@shared/navigation/GuardiaDeRuta';
 import { ProveedorSalida, type Salir } from '@shared/navigation/salida';
@@ -387,7 +387,12 @@ export function PantallaBase({
         ) : forma === 'clara' ? (
           <>
             {fila}
-            <Texto nivel="tituloPrincipal" serif accessibilityRole="header">
+            <Texto
+              nivel="tituloPrincipal"
+              serif
+              accessibilityRole="header"
+              maxFontSizeMultiplier={letraSinPartir(titulo, 'tituloPrincipal', width - 2 * lateral)}
+            >
               {titulo}
             </Texto>
           </>

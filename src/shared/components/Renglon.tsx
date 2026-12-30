@@ -2,13 +2,20 @@
 // Una sola disposición para `Fila` e `Interruptor`, que conviven en la misma
 // tarjeta: un punto de diferencia entre las dos se nota.
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { Emblema } from '@shared/components/Emblema';
 import type { NombreIcono } from '@shared/components/Icono';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA, type NombreTinte } from '@shared/theme/tokens';
+
+/**
+ * Lo que tiene que medir la pantalla, con la letra de siempre, para que quepa todo en una línea.
+ * Con menos, por estrecha o por la letra, partiría el título por la mitad de una palabra.
+ */
+const ANCHO_CON_VALOR = 300;
+const ANCHO_CON_EMBLEMA = 220;
 
 export interface PropsRenglon {
   readonly titulo: string;
@@ -31,6 +38,9 @@ export function Renglon({
   fin,
 }: PropsRenglon) {
   const { espaciado } = useTema();
+  const { width, fontScale } = useWindowDimensions();
+  const sitio = width / fontScale;
+  const valorAlLado = sitio >= ANCHO_CON_VALOR;
   return (
     <View
       style={{
@@ -41,7 +51,9 @@ export function Renglon({
         paddingVertical: espaciado.sm,
       }}
     >
-      {icono === undefined ? null : <Emblema icono={icono} tinte={tinte} />}
+      {icono === undefined || sitio < ANCHO_CON_EMBLEMA ? null : (
+        <Emblema icono={icono} tinte={tinte} />
+      )}
       <View style={{ flex: 1 }}>
         <Texto nivel="boton" tono={tono}>
           {titulo}
@@ -51,8 +63,13 @@ export function Renglon({
             {detalle}
           </Texto>
         )}
+        {valor === undefined || valorAlLado ? null : (
+          <Texto nivel="nota" tono="secundario">
+            {valor}
+          </Texto>
+        )}
       </View>
-      {valor === undefined ? null : (
+      {valor === undefined || !valorAlLado ? null : (
         // Encoge antes que el título: es lo que se puede leer dentro. Y nunca le quita más de
         // la mitad: un correo largo lo dejaría en una letra por renglón.
         <Texto

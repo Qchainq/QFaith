@@ -219,6 +219,7 @@ function Tarjeta({
   readonly alPulsar: () => void;
 }) {
   const { colores, espaciado, radios } = useTema();
+  const { fontScale } = useWindowDimensions();
   const { fondo, color } = destacada
     ? { fondo: undefined, color: colores.botones.azul.texto }
     : colores.tintes.dorado;
@@ -226,7 +227,8 @@ function Tarjeta({
     <Pulsable
       onPress={alPulsar}
       accessibilityLabel={`${rotulo}: ${valor}`}
-      estilo={{ flexGrow: 1, flexBasis: 140 }}
+      // Con la letra grande no caben dos por fila.
+      estilo={{ flexGrow: 1, flexBasis: 140 * Math.max(1, fontScale) }}
       estiloInterior={{
         flexGrow: 1,
         minHeight: 68,

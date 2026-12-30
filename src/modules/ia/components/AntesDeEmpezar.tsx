@@ -1,6 +1,6 @@
 // Qué es el acompañante, qué no es y qué sale del teléfono, antes de la primera palabra.
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
@@ -9,7 +9,8 @@ import type { NombreIcono } from '@shared/components/Icono';
 import { Ilustracion } from '@shared/components/Ilustracion';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Superficie } from '@shared/components/Superficie';
-import { Texto } from '@shared/components/Texto';
+import { letraSinPartir, Texto } from '@shared/components/Texto';
+import { medidaDe } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { NombreTinte } from '@shared/theme/tokens';
 
@@ -23,6 +24,8 @@ const PARTES = [
   readonly tinte: NombreTinte;
 }[];
 
+const ANCHO_DEL_TITULO = 300;
+
 export interface PropsAntesDeEmpezar {
   readonly alPermitir: () => void;
   /** Se puede escribir sin dar el permiso: pedir ayuda no puede depender de él. */
@@ -32,6 +35,9 @@ export interface PropsAntesDeEmpezar {
 export function AntesDeEmpezar({ alPermitir, alSeguirSinPermiso }: PropsAntesDeEmpezar) {
   const { t } = useTranslation();
   const { espaciado } = useTema();
+  const { width, height } = useWindowDimensions();
+  const titulo = t('ia.primeraVez.titulo');
+  const sitio = Math.min(ANCHO_DEL_TITULO, medidaDe(width, height).anchoDeContenido);
   return (
     <PantallaBase
       titulo={t('ia.titulo')}
@@ -56,9 +62,10 @@ export function AntesDeEmpezar({ alPermitir, alSeguirSinPermiso }: PropsAntesDeE
             nivel="tituloPrincipal"
             serif
             accessibilityRole="header"
-            style={{ textAlign: 'center', maxWidth: 300 }}
+            maxFontSizeMultiplier={letraSinPartir(titulo, 'tituloPrincipal', sitio)}
+            style={{ textAlign: 'center', maxWidth: ANCHO_DEL_TITULO }}
           >
-            {t('ia.primeraVez.titulo')}
+            {titulo}
           </Texto>
         </View>
         <Superficie separacion="ml">

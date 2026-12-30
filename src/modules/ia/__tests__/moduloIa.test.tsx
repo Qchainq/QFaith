@@ -5,7 +5,7 @@
 // cumple lo prometido. Un filtro perfecto no sirve de nada si la conversación
 // acaba legible en el servidor.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { AppState, Keyboard, type AppStateStatus } from 'react-native';
+import { AppState, Dimensions, Keyboard, type AppStateStatus } from 'react-native';
 
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 
@@ -256,6 +256,29 @@ describe('las sugerencias', () => {
       await screen.findByRole('button', { name: ia.sugerencias.seguir.sencillo.etiqueta }),
     ).toBeTruthy();
     expect(boton(ia.sugerencias.empezar.pasaje.etiqueta)).toBeNull();
+  });
+
+  it('en un teléfono bajo con la letra grande dejan su sitio a la respuesta', async () => {
+    const ventana = jest
+      .spyOn(Dimensions, 'get')
+      .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1.6 });
+    try {
+      montar();
+      await autorizar();
+      // Antes de la primera pregunta no hay nada que tapar.
+      expect(await screen.findByText(ia.descripcion)).toBeTruthy();
+      expect(boton(ia.sugerencias.empezar.pasaje.etiqueta)).toBeTruthy();
+
+      await escribir('Hablemos del bautismo.');
+      await screen.findByText('El Salmo 23 habla de eso.');
+      await waitFor(() => expect(screen.queryByText(ia.pensando)).toBeNull());
+      expect(boton(ia.sugerencias.seguir.sencillo.etiqueta)).toBeNull();
+      // Que no es una autoridad espiritual se sigue leyendo, con menos palabras.
+      expect(screen.queryByText(ia.descripcion)).toBeNull();
+      expect(screen.getByText(ia.descripcionBreve)).toBeTruthy();
+    } finally {
+      ventana.mockRestore();
+    }
   });
 
   it('sin el permiso no se ofrecen', async () => {

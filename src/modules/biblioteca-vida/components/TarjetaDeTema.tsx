@@ -1,9 +1,10 @@
-// Un tema, y cuánto se ha escrito de él. Dos por fila.
+// Un tema, y cuánto se ha escrito de él. Dos por fila, si caben sus nombres.
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
+import { medidaDe } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { NombreTinte } from '@shared/theme/tokens';
 
@@ -24,8 +25,8 @@ const TINTES: Readonly<Record<Tema, NombreTinte>> = {
   evangelismo: 'dorado',
 };
 
-/** Media pantalla para una palabra: más grande, «Evangelismo» se partiría. */
-const LETRA_MAXIMA = 1.15;
+/** Lo que mide «Evangelismo», la palabra más larga, con la letra de siempre. */
+const LA_MAS_LARGA = 124;
 /** El hueco entre la tarjeta y la línea que rodea a la elegida. Está siempre: nada se mueve. */
 const HUECO = 3;
 const LINEA = 2.5;
@@ -40,6 +41,10 @@ export interface PropsTarjetaDeTema extends TemaConTextos {
 export function TarjetaDeTema({ tema, cuantos, elegido, alPulsar }: PropsTarjetaDeTema) {
   const { t } = useTranslation();
   const { colores, espaciado, radios } = useTema();
+  const { width, height } = useWindowDimensions();
+  const margen = espaciado.md - 2;
+  const media = medidaDe(width, height).anchoDeContenido / 2 - SOBRESALE - 2 * margen;
+  const caben = media >= LA_MAS_LARGA;
   const { fondo, color } = colores.tintes[TINTES[tema]];
   const nombre = t(`biblioteca.temas.${tema}`);
   const cuantosHay = t('biblioteca.textos', { count: cuantos });
@@ -48,7 +53,7 @@ export function TarjetaDeTema({ tema, cuantos, elegido, alPulsar }: PropsTarjeta
       onPress={alPulsar}
       accessibilityLabel={`${nombre}, ${cuantosHay}`}
       accessibilityState={{ selected: elegido }}
-      estilo={{ width: '50%' }}
+      estilo={{ width: caben ? '50%' : '100%' }}
       estiloInterior={{
         padding: HUECO,
         borderWidth: LINEA,
@@ -60,7 +65,7 @@ export function TarjetaDeTema({ tema, cuantos, elegido, alPulsar }: PropsTarjeta
         style={{
           minHeight: 70,
           justifyContent: 'center',
-          paddingHorizontal: espaciado.md,
+          paddingHorizontal: margen,
           paddingVertical: espaciado.sm + espaciado.xs,
           borderRadius: radios.lg - LINEA,
           backgroundColor: fondo,
@@ -69,7 +74,8 @@ export function TarjetaDeTema({ tema, cuantos, elegido, alPulsar }: PropsTarjeta
         <Texto
           nivel="lectura"
           serif
-          maxFontSizeMultiplier={LETRA_MAXIMA}
+          // En media pantalla no crece más de lo que cabe esa palabra.
+          {...(caben ? { maxFontSizeMultiplier: media / LA_MAS_LARGA } : {})}
           style={{ color, fontWeight: '600' }}
         >
           {nombre}

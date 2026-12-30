@@ -938,6 +938,7 @@
   "ia": {
     "titulo": "Companion",
     "descripcion": "An AI that helps you study. It does not speak for God or replace your pastor.",
+    "descripcionBreve": "An AI. It does not speak for God.",
     "campoMensaje": "Ask about a passage",
     "enviar": "Send",
     "pensando": "Thinking…",

@@ -69,7 +69,7 @@ function Fila({
           </Texto>
         )}
         {pie === '' ? null : (
-          <Texto nivel="pie" tono="acento" numberOfLines={1} style={{ marginTop: 2 }}>
+          <Texto nivel="pie" tono="acento" numberOfLines={2} style={{ marginTop: 2 }}>
             {pie}
           </Texto>
         )}

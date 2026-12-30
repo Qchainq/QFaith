@@ -6,7 +6,7 @@ import { useWindowDimensions, View } from 'react-native';
 import { ALTO_OLA, LADO_DEL_ARCO, Ola, Orbita } from '@shared/components/dibujos/adornos';
 import { Icono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
-import { letraMaximaDe, Texto } from '@shared/components/Texto';
+import { letraMaximaDe, letraSinPartir, Texto } from '@shared/components/Texto';
 import { SobreLaCabecera, useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
@@ -60,6 +60,8 @@ export interface PropsCabecera {
 }
 
 const LADO_DE_LA_FLECHA = 20;
+/** El retrato del Perfil, con su órbita y lo que lo separa del nombre. */
+const ANCHO_DEL_RETRATO = 106;
 const LETRA_JUNTO_AL_DIBUJO = 1.1;
 /** Lo que mide lo escrito en el teléfono donde se tomó la medida de `anchoLibre`. */
 const ANCHO_DE_REFERENCIA = 350;
@@ -120,18 +122,23 @@ function Dentro({
   const flecha = alPulsarTitulo === undefined ? 0 : espaciado.sm + LADO_DE_LA_FLECHA;
   const cabeElArco = !sinArco && ancho !== null && lateral + ancho + flecha < width - LADO_DEL_ARCO;
 
+  const nivel = compacta || esLargo ? 'tituloSecundario' : 'tituloPrincipal';
+  const sitio =
+    (libre ?? width - 2 * lateral - (junto === undefined ? 0 : ANCHO_DEL_RETRATO)) - flecha;
+  const tope =
+    libre !== undefined
+      ? LETRA_JUNTO_AL_DIBUJO
+      : esLargo
+        ? LETRA_DE_UNO_LARGO
+        : letraMaximaDe(nivel);
+
   const escrito =
     titulo === null ? null : (
       <Texto
-        nivel={compacta || esLargo ? 'tituloSecundario' : 'tituloPrincipal'}
+        nivel={nivel}
         serif
         accessibilityRole="header"
-        // Al lado de un dibujo hay menos sitio, y una palabra no se parte.
-        {...(libre !== undefined
-          ? { maxFontSizeMultiplier: LETRA_JUNTO_AL_DIBUJO }
-          : esLargo
-            ? { maxFontSizeMultiplier: LETRA_DE_UNO_LARGO }
-            : {})}
+        maxFontSizeMultiplier={Math.min(tope, letraSinPartir(titulo, nivel, sitio))}
         onTextLayout={({ nativeEvent: { lines } }) => {
           deVerdad.current = true;
           setAncho(Math.max(0, ...lines.map((linea) => linea.width)));

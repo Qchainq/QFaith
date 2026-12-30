@@ -10,7 +10,7 @@
 //      debe ser visible y funcionar de verdad).
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
@@ -35,6 +35,12 @@ import type { Conversacion, Mensaje } from '../models/conversacion';
 import { conAyudaAlLado } from '../use-cases/ayudaAlLado';
 
 const SIN_GUARDAR = 'sin-guardar';
+
+/**
+ * Con menos alto que este, medido con la letra de siempre, entre lo fijo de arriba y lo de abajo
+ * no quedaría sitio para leer la respuesta. Que puede ser a quién llamar.
+ */
+const ALTO_PARA_TODO = 450;
 
 /** Por dónde empezar, y por dónde seguir. */
 const PARA_EMPEZAR = ['pasaje', 'devocional', 'contexto'] as const;
@@ -112,6 +118,7 @@ export function PantallaIa({
 }: PropsPantallaIa) {
   const { t, i18n } = useTranslation();
   const { espaciado } = useTema();
+  const { height, fontScale } = useWindowDimensions();
   // Lo que no se pudo guardar se ve en su sitio, como una más.
   const dichos = useMemo<readonly Dicho[]>(
     () =>
@@ -139,6 +146,7 @@ export function PantallaIa({
   const ultimo = dichos.at(-1);
   const pideAyuda = ultimo?.categoriaSeguridad === 'crisis';
   const abierta = conversacionId !== null || dichos.length > 0;
+  const apretada = abierta && height / fontScale < ALTO_PARA_TODO;
 
   // Solo la primera vez. Con algo ya hablado o a medio escribir, el permiso se pide sin
   // tapar nada.
@@ -201,7 +209,13 @@ export function PantallaIa({
 
   // Con algo escrito, tocar una sugerencia lo borraría.
   const sugerencias =
-    !autorizado || pensando || pideAyuda || borrador !== '' || ultimo?.rol === 'usuario'
+    !autorizado ||
+    // Salvo con una a medias, que lo que se quiere es el resto.
+    (apretada && ultimo?.cortada !== true) ||
+    pensando ||
+    pideAyuda ||
+    borrador !== '' ||
+    ultimo?.rol === 'usuario'
       ? []
       : abierta
         ? (ultimo?.cortada === true ? PARA_ACABAR : PARA_SEGUIR).map(
@@ -214,7 +228,7 @@ export function PantallaIa({
       forma="clara"
       titulo={t('ia.titulo')}
       // Nunca deja de verse: no es una autoridad espiritual.
-      descripcion={t('ia.descripcion')}
+      descripcion={t(apretada ? 'ia.descripcionBreve' : 'ia.descripcion')}
       // De una conversación se vuelve a la lista. Mientras se espera no: es de esta.
       {...(abierta && !pensando ? { alVolver: () => alAbrirConversacion(null) } : {})}
       sinPestanas={confirmandoBorrado}

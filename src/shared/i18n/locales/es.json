@@ -938,6 +938,7 @@
   "ia": {
     "titulo": "Acompañante",
     "descripcion": "Una IA que te ayuda a estudiar. No habla en nombre de Dios ni reemplaza a tu pastor.",
+    "descripcionBreve": "Una IA. No habla en nombre de Dios.",
     "campoMensaje": "Pregunta sobre un pasaje",
     "enviar": "Enviar",
     "pensando": "Pensando…",

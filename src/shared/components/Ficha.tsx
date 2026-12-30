@@ -71,6 +71,8 @@ export function Ficha({
         alignItems: 'center',
         gap: espaciado.xs + 2,
         paddingHorizontal: suelta ? espaciado.sm : espaciado.md - 1,
+        // Una de dos renglones no toca el borde.
+        paddingVertical: espaciado.xs,
         borderRadius: radios.completo,
         ...(suelta
           ? {}

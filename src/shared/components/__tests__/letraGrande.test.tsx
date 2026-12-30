@@ -7,10 +7,12 @@ import { renderizar } from '@shared/testing/renderizar';
 import { tipografia } from '@shared/theme/tokens';
 
 import { Boton } from '../Boton';
+import { Emblema } from '../Emblema';
+import { Fila } from '../Fila';
 import { HojaInferior } from '../HojaInferior';
 import { PantallaBase } from '../PantallaBase';
 import { Pareja } from '../Pareja';
-import { letraMaximaDe, Texto, type NivelTexto } from '../Texto';
+import { letraMaximaDe, letraSinPartir, Texto, type NivelTexto } from '../Texto';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions');
 const conLetra = (fontScale: number, width = 390): void =>
@@ -187,5 +189,39 @@ describe('el título de una cabecera, que no se va al bajar', () => {
     const { style, maxFontSizeMultiplier } = screen.getByRole('header', { name: titulo }).props;
     expect(StyleSheet.flatten(style).fontSize).toBe(tipografia.escala[nivel].tamano);
     expect(maxFontSizeMultiplier).toBe(tope);
+  });
+
+  it.each(['color', 'clara'] as const)('ninguna palabra suya se parte (%s)', (forma) => {
+    conLetra(1.6, 320);
+    renderizar(<PantallaBase forma={forma} titulo="Acompañante" alVolver={jest.fn()} />);
+    const { maxFontSizeMultiplier } = screen.getByRole('header', { name: 'Acompañante' }).props;
+    // Lo que mide esa palabra con la letra de los titulares, en puntos.
+    expect(206 * maxFontSizeMultiplier).toBeLessThanOrEqual(320 - 2 * 16);
+    expect(maxFontSizeMultiplier).toBeGreaterThan(1.2);
+  });
+
+  it('y con la letra de siempre no se toca, por larga que sea', () => {
+    expect(letraSinPartir('Acompañamiento', 'tituloPrincipal', 200)).toBe(1);
+  });
+});
+
+describe('una línea de una lista', () => {
+  const fila = <Fila icono="etiqueta" titulo="Familia" valor="2 entradas" alPulsar={jest.fn()} />;
+  const caja = (texto: string): ReactTestInstance | null => {
+    let arriba = screen.getByText(texto).parent;
+    while (arriba !== null && String(arriba.type) !== 'View') arriba = arriba.parent;
+    return arriba;
+  };
+
+  it.each([
+    ['cabe entera en un teléfono pequeño', 1, 320, false, true],
+    ['con la letra grande, lo que vale baja debajo del título', 1.6, 390, true, true],
+    ['y en uno pequeño, además, le deja su sitio el dibujo', 1.6, 320, true, false],
+    ['en una tableta cabe aunque la letra sea grande', 1.6, 820, false, true],
+  ])('%s', (_, letra, ancho, debajo, conDibujo) => {
+    conLetra(letra, ancho);
+    renderizar(fila);
+    expect(caja('2 entradas') === caja('Familia')).toBe(debajo);
+    expect(screen.UNSAFE_queryAllByType(Emblema)).toHaveLength(conDibujo ? 1 : 0);
   });
 });
