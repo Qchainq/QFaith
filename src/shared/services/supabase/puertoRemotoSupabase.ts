@@ -212,6 +212,9 @@ export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
   teachings: { tabla: 'teachings', columnasMetadatos: [], puedeFaltar: true },
 };
 
+/** De qué se sabe hasta dónde se ha leído. Ver `crearAlmacenSqlite`. */
+export const TIPOS_SINCRONIZADOS: readonly string[] = Object.keys(MAPEO_ENTIDADES);
+
 const COLUMNAS_COMUNES = [
   'id',
   'user_id',

@@ -15,7 +15,10 @@ import type { AlmacenLocal } from '@shared/database/tipos';
 import { crearEjecutorExpo } from '@shared/database/ejecutorExpo';
 import { tokenAcceso } from '@shared/services/auth/servicioAutenticacion';
 import { TIPOS_DERIVADOS } from '@shared/services/contenido/catalogo';
-import { crearPuertoRemotoSupabase } from '@shared/services/supabase/puertoRemotoSupabase';
+import {
+  crearPuertoRemotoSupabase,
+  TIPOS_SINCRONIZADOS,
+} from '@shared/services/supabase/puertoRemotoSupabase';
 import { crearAlmacenamientoSupabase } from '@shared/services/storage/almacenamientoSupabase';
 import { crearAlmacenamientoDeArchivos } from '@shared/services/storage/almacenamientoExpo';
 import { crearSistemaDeArchivosExpo } from '@shared/services/storage/sistemaDeArchivosExpo';
@@ -83,7 +86,11 @@ async function construirPorDefecto(parametros: {
   readonly usuarioId: string;
   readonly dispositivoId: string;
 }): Promise<Sincronizacion> {
-  const almacen = await crearAlmacenSqlite(await crearEjecutorExpo(), parametros.usuarioId);
+  const almacen = await crearAlmacenSqlite(
+    await crearEjecutorExpo(),
+    parametros.usuarioId,
+    TIPOS_SINCRONIZADOS,
+  );
   const proveerToken = async () => tokenAcceso(parametros.usuarioId);
   const remoto = crearPuertoRemotoSupabase({
     proveerToken,

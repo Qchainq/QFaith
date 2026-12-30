@@ -260,6 +260,14 @@ describe.each(IMPLEMENTACIONES)('almacén $nombre', ({ crear }) => {
     });
   });
 
+  it('corrige cuándo se escribió algo, si resulta que fue antes', async () => {
+    // Quien lo baja de otro teléfono puede no saberlo hasta más tarde.
+    await almacen.guardar(registro({ id: 'a', creadoEn: '2026-08-05T10:00:00.000Z' }));
+    await almacen.guardar(registro({ id: 'a', creadoEn: '2026-08-01T10:00:00.000Z' }));
+
+    expect((await almacen.obtener(TIPO, 'a'))?.creadoEn).toBe('2026-08-01T10:00:00.000Z');
+  });
+
   describe('conflictos', () => {
     it('guarda, lista y elimina', async () => {
       await almacen.guardarConflicto(conflicto('c1', 'a'));
@@ -540,6 +548,38 @@ describe('una base creada por una versión anterior', () => {
     };
     await almacen.guardarConflicto(nuevo);
     expect(await almacen.listarConflictos()).toContainEqual(nuevo);
+  });
+});
+
+describe('hasta dónde se ha leído', () => {
+  it('se vuelve a empezar si la versión nueva conoce algún tipo más', async () => {
+    const ejecutor = crearEjecutorNodeSqlite();
+    const anterior = await crearAlmacenSqlite(ejecutor, USUARIO, ['prayers', 'habits']);
+    await anterior.escribirCursorSincronizacion(5000);
+
+    const mismos = await crearAlmacenSqlite(ejecutor, USUARIO, ['habits', 'prayers']);
+    expect(await mismos.leerCursorSincronizacion()).toBe(5000);
+
+    const nueva = await crearAlmacenSqlite(ejecutor, USUARIO, ['habits', 'prayers', 'agenda']);
+    expect(await nueva.leerCursorSincronizacion()).toBe(0);
+    await nueva.escribirCursorSincronizacion(10);
+    expect(await nueva.leerCursorSincronizacion()).toBe(10);
+  });
+
+  it('vaciar se lleva también lo que dejaron otras versiones, y nada de otra cuenta', async () => {
+    const ejecutor = crearEjecutorNodeSqlite();
+    const deAntes = await crearAlmacenSqlite(ejecutor, USUARIO);
+    const deAhora = await crearAlmacenSqlite(ejecutor, USUARIO, ['prayers']);
+    const deOtra = await crearAlmacenSqlite(ejecutor, `${USUARIO}-otra`, ['prayers']);
+    for (const almacen of [deAntes, deAhora, deOtra]) {
+      await almacen.escribirCursorSincronizacion(7);
+    }
+
+    await deAhora.vaciar();
+
+    expect(await deAntes.leerCursorSincronizacion()).toBe(0);
+    expect(await deAhora.leerCursorSincronizacion()).toBe(0);
+    expect(await deOtra.leerCursorSincronizacion()).toBe(7);
   });
 });
 

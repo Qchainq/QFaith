@@ -248,15 +248,22 @@ async function ponerAlDia(ejecutor: EjecutorSql): Promise<void> {
  * que alguien dejó sin sincronizar se subía a la cuenta de quien entrara
  * después, y esa persona no recibía lo suyo porque el cursor iba por el de la
  * anterior.
+ *
+ * `tiposQueSeBajan` son los que conoce esta versión de la aplicación. El cursor es uno para
+ * todos: hasta dónde se ha leído **de ellos**. Con uno más, lo que otro teléfono hubiera
+ * escrito de ese tipo quedaría por detrás y no bajaría nunca. Por eso, si cambian, se
+ * vuelve a pedir todo una vez: lo que ya se tenía se reconoce por su revisión y no cambia.
  */
 export async function crearAlmacenSqlite(
   ejecutor: EjecutorSql,
   usuarioId: string,
+  tiposQueSeBajan: readonly string[] = [],
 ): Promise<AlmacenLocal> {
   await ejecutor.ejecutar(ESQUEMA);
   await ponerAlDia(ejecutor);
 
-  const claveCursor = `cursor:${usuarioId}`;
+  const claveCursorSinTipos = `cursor:${usuarioId}`;
+  const claveCursor = [claveCursorSinTipos, ...[...tiposQueSeBajan].sort()].join(':');
 
   return {
     async guardar(registro) {
@@ -291,6 +298,7 @@ export async function crearAlmacenSqlite(
            version         = excluded.version,
            revision_remota = excluded.revision_remota,
            estado          = excluded.estado,
+           creado_en       = excluded.creado_en,
            actualizado_en  = excluded.actualizado_en,
            eliminado_en    = excluded.eliminado_en,
            dispositivo_id  = excluded.dispositivo_id,
@@ -541,7 +549,11 @@ export async function crearAlmacenSqlite(
       await ejecutor.correr('delete from conflictos where usuario_id = ?', [usuarioId]);
       await ejecutor.correr('delete from descargas where usuario_id = ?', [usuarioId]);
       await ejecutor.correr('delete from borradores where usuario_id = ?', [usuarioId]);
-      await ejecutor.correr('delete from meta where clave = ?', [claveCursor]);
+      // También los que dejaron las versiones anteriores, que conocían otros tipos.
+      await ejecutor.correr("delete from meta where clave = ? or instr(clave, ? || ':') = 1", [
+        claveCursorSinTipos,
+        claveCursorSinTipos,
+      ]);
     },
   };
 }
