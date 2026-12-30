@@ -1678,7 +1678,7 @@
     "sinClave_other": "{{count}} people won’t receive it: they haven’t opened the new version of Agenda de Líder yet.",
     "sinNadie": "There’s no one it can reach right now.",
     "demasiadas": "That’s more than 500 people, and it can’t be sent to that many at once. Choose a group or a specific person.",
-    "loQueNoVeran": "It is encrypted for each person. The people you listed, the updates and the photos are not sent. Your original request does not change.",
+    "loQueNoVeran": "It is encrypted for each person. The people you listed, the updates, the photos and the voice notes are not sent. Your original request does not change.",
     "nombrados_one": "The text names {{nombres}}. Would they be fine with people knowing?",
     "nombrados_other": "The text names: {{nombres}}. Would they be fine with people knowing?",
     "hastaCuando": "Until when",

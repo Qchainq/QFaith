@@ -1678,7 +1678,7 @@
     "sinClave_other": "Hay {{count}} personas que no la recibirán: todavía no han abierto la versión nueva de Agenda de Líder.",
     "sinNadie": "Ahora mismo no hay nadie a quien le pueda llegar.",
     "demasiadas": "Son más de 500 personas, y no se puede enviar a tantas a la vez. Elige un grupo o a alguien en concreto.",
-    "loQueNoVeran": "Va cifrado a cada persona. No se envían las personas que apuntaste, los avances ni las fotos. Tu petición original no cambia.",
+    "loQueNoVeran": "Va cifrado a cada persona. No se envían las personas que apuntaste, los avances, las fotos ni las notas de voz. Tu petición original no cambia.",
     "nombrados_one": "En el texto nombras a {{nombres}}. ¿Le parecerá bien que se sepa?",
     "nombrados_other": "En el texto nombras a: {{nombres}}. ¿Les parecerá bien que se sepa?",
     "hastaCuando": "Hasta cuándo",

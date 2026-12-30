@@ -87,7 +87,6 @@ const DIBUJOS = {
   adjuntar: 'paperclip',
   audio: 'headphones',
   grabar: 'mic',
-  parar: 'square',
   reproducir: 'play',
   pausar: 'pause',
   atrasar: 'rotate-ccw',

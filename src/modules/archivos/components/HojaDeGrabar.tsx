@@ -144,7 +144,6 @@ export function HojaDeGrabar({
             <Boton etiqueta={t('comun.reintentar')} onPress={alReintentar} />
           ) : (
             <Boton
-              icono="parar"
               etiqueta={t('archivos.voz.parar')}
               onPress={alParar}
               cargando={fase === 'guardando'}
