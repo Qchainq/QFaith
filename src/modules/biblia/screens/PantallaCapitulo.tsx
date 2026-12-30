@@ -29,6 +29,7 @@ import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 import { HojaDeLetra } from '../components/HojaDeLetra';
 import { HojaDeVersiculo } from '../components/HojaDeVersiculo';
 import { NotaEscrita } from '../components/NotaEscrita';
+import { ParaMemorizar } from '../components/ParaMemorizar';
 import { TextoVersiculo } from '../components/TextoVersiculo';
 import { useEmpezarEn } from '../hooks/useEmpezarEn';
 import {
@@ -95,7 +96,7 @@ const SIN_FAVORITOS: ReadonlySet<number> = new Set();
 
 type Abierto =
   | { readonly que: 'versiculo'; readonly numero: number }
-  | { readonly que: 'comparar'; readonly numero: number }
+  | { readonly que: 'comparar' | 'memorizar'; readonly numero: number }
   | { readonly que: 'letra' };
 
 export function PantallaCapitulo({
@@ -211,6 +212,7 @@ export function PantallaCapitulo({
         alGuardar={() => alAlternarFavorito(elegido.numero)}
         conNota={notasDeVersiculo(notas, elegido.numero).length > 0}
         alAnotar={() => alAnotar(elegido.numero)}
+        alMemorizar={() => setAbierto({ que: 'memorizar', numero: elegido.numero })}
         alCopiar={alCopiar === null ? null : () => alCopiar(elegido)}
         alCompartir={alCompartir === null ? null : () => alCompartir(elegido)}
         alComparar={
@@ -268,11 +270,23 @@ export function PantallaCapitulo({
       ]}
       pie={pie}
       encima={
-        abierto?.que !== 'comparar' || elegido === undefined
+        elegido === undefined || (abierto?.que !== 'comparar' && abierto?.que !== 'memorizar')
           ? null
           : {
               titulo: `${titulo}:${elegido.numero}`,
-              contenido: <Desplazable>{enOtras?.(elegido.numero)}</Desplazable>,
+              contenido: (
+                <Desplazable>
+                  {abierto.que === 'comparar' ? (
+                    enOtras?.(elegido.numero)
+                  ) : (
+                    <ParaMemorizar
+                      texto={elegido.texto}
+                      atribucion={traduccion?.atribucion ?? null}
+                      letra={letra}
+                    />
+                  )}
+                </Desplazable>
+              ),
               alCerrar: () => setAbierto({ que: 'versiculo', numero: elegido.numero }),
             }
       }

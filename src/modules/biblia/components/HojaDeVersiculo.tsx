@@ -1,5 +1,5 @@
 // Lo que se puede hacer con el versículo que se acaba de tocar: marcarlo de un color,
-// guardarlo, escribir sobre él, sacarlo de aquí o verlo en otras traducciones.
+// guardarlo, escribir sobre él, aprendérselo, sacarlo de aquí o verlo en otras traducciones.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -36,6 +36,7 @@ export interface PropsHojaDeVersiculo {
   readonly alGuardar: () => void;
   readonly conNota: boolean;
   readonly alAnotar: () => void;
+  readonly alMemorizar: () => void;
   /** `null` si no se sabe de qué traducción es: no puede salir de aquí sin decirlo. */
   readonly alCopiar: (() => Promise<void>) | null;
   readonly alCompartir: (() => Promise<void>) | null;
@@ -52,6 +53,7 @@ export function HojaDeVersiculo({
   alGuardar,
   conNota,
   alAnotar,
+  alMemorizar,
   alCopiar,
   alCompartir,
   alComparar,
@@ -94,6 +96,7 @@ export function HojaDeVersiculo({
           nombre={t(conNota ? 'biblia.nota.abrir' : 'biblia.nota.escribir')}
           alPulsar={alAnotar}
         />
+        <Accion icono="ocultar" etiqueta={t('biblia.memorizar.memorizar')} alPulsar={alMemorizar} />
         {alCopiar === null ? null : (
           <Accion
             icono={copiado ? 'hecho' : 'copiar'}

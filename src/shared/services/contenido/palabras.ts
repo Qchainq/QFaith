@@ -12,6 +12,8 @@ const TILDES = /[\u0300-\u036f]/g;
 const SEPARADOR = '\\s!-/:-@\\[-`{-~¡¿«»“”‘’…–—·';
 const ENTRE_PALABRAS = new RegExp(`[${SEPARADOR}]+`);
 const UNA_PALABRA = new RegExp(`[^${SEPARADOR}]+`, 'g');
+/** Entera, con lo que lleve por dentro: «God’s» es una, y para buscar son dos. */
+const SUELTA = new RegExp(`[^${SEPARADOR}]+(?:['’-][^${SEPARADOR}]+)*`, 'g');
 
 /** Sin tildes ni mayúsculas. */
 export const igualar = (texto: string): string =>
@@ -22,6 +24,15 @@ export const palabrasDe = (texto: string): readonly string[] =>
   igualar(texto)
     .split(ENTRE_PALABRAS)
     .filter((palabra) => palabra !== '');
+
+/** Dónde empieza y acaba cada palabra al leerlas, sin las comas ni las comillas de alrededor. */
+export const sueltasDe = (
+  texto: string,
+): readonly { readonly desde: number; readonly hasta: number }[] =>
+  [...texto.matchAll(SUELTA)].map(({ 0: palabra, index }) => ({
+    desde: index,
+    hasta: index + palabra.length,
+  }));
 
 /** Un texto preparado para `tienePalabra`. Prepararlo una vez cuesta más que buscar cien. */
 export const prepararTexto = (texto: string): string =>

@@ -637,6 +637,16 @@
       "verMas": "Ver más traducciones",
       "enOtras": "Comparar con otras traducciones"
     },
+    "memorizar": {
+      "memorizar": "Memorizar",
+      "leer": "Léelo despacio un par de veces. Después tapa algunas palabras e intenta decirlo.",
+      "decir": "Intenta decirlo entero. Si alguna palabra no sale, tócala y la verás.",
+      "tapar": "Tapar algunas palabras",
+      "taparMas": "Tapar más palabras",
+      "otraVez": "Taparlas otra vez",
+      "ver": "Ver el versículo entero",
+      "todoTapado": "Todas las palabras están tapadas"
+    },
     "errores": {
       "notaVacia": "Escribe la nota antes de guardarla."
     },

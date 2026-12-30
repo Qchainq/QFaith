@@ -249,7 +249,10 @@ describe('escribir una nota', () => {
     await pulsar(nota.escribir);
     expect(await titulo(nota.titulo)).toBeTruthy();
     expect(await screen.findByText('Rut 3:5')).toBeTruthy();
-    expect(await estiloDe(5)).toMatchObject({ backgroundColor: coloresClaro.subrayados.verde });
+    // El texto y lo subrayado llegan por separado.
+    await waitFor(async () =>
+      expect(await estiloDe(5)).toMatchObject({ backgroundColor: coloresClaro.subrayados.verde }),
+    );
     expect(screen.queryByText(`Texto ${EN} v4.`)).toBeNull();
     // Se viene de leerlo, y aún no hay nada que eliminar.
     expect(boton('Rut 3:5')).toBeNull();

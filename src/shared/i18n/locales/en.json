@@ -637,6 +637,16 @@
       "verMas": "See more translations",
       "enOtras": "Compare with other translations"
     },
+    "memorizar": {
+      "memorizar": "Memorize",
+      "leer": "Read it slowly a couple of times. Then cover some of the words and try to say it.",
+      "decir": "Try to say the whole verse. If a word won’t come, tap it to see it.",
+      "tapar": "Cover some words",
+      "taparMas": "Cover more words",
+      "otraVez": "Cover them again",
+      "ver": "See the whole verse",
+      "todoTapado": "All the words are covered"
+    },
     "errores": {
       "notaVacia": "Write the note before saving it."
     },
