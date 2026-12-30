@@ -31,6 +31,19 @@ export interface PropsListaPorMarcar {
 /** Lo que ocupa una línea respecto a su letra, si no se le dice otra cosa. */
 const ALTO_DE_LETRA = 1.2;
 
+/** Con lo que se empieza cada línea en un mensaje o una nota: «- », «• », «1. ». */
+const VINETA = /^(?:[-–—*•·]\s*|\d{1,2}[.)]\s+)/;
+
+/** Lo que se pega de otro sitio, línea a línea. Con una sola no hay nada que repartir. */
+function lineasDe(escrito: string): readonly string[] {
+  const lineas = escrito.split('\n').filter((linea) => linea.trim() !== '');
+  return lineas.length < 2
+    ? [escrito.replace(/\s*\n\s*/g, ' ')]
+    : lineas.map((linea) => linea.trim().replace(VINETA, ''));
+}
+
+const nuevoPaso = (texto: string): Paso => ({ id: generarUuid(), texto, hecho: false });
+
 export const sinVacios = (pasos: readonly Paso[]): readonly Paso[] =>
   pasos.map((paso) => ({ ...paso, texto: paso.texto.trim() })).filter(({ texto }) => texto !== '');
 
@@ -52,10 +65,23 @@ export function ListaPorMarcar({
   };
   const ponerTras = (id: string | null): void => {
     if (pasos.length >= MAXIMO_DE_PASOS) return;
-    const otro: Paso = { id: generarUuid(), texto: '', hecho: false };
+    const otro = nuevoPaso('');
     const tras = id === null ? pasos.length : pasos.findIndex((paso) => paso.id === id) + 1;
     setNueva(otro.id);
     alCambiar([...pasos.slice(0, tras), otro, ...pasos.slice(tras)]);
+  };
+
+  /** Pegar una lista entera deja cada línea en la suya. */
+  const escribir = (id: string, escrito: string): void => {
+    const [primera = '', ...demas] = lineasDe(escrito).map((texto) =>
+      texto.slice(0, LARGO_DE_UN_PASO),
+    );
+    const caben = demas.slice(0, MAXIMO_DE_PASOS - pasos.length);
+    alCambiar(
+      pasos.flatMap((paso) =>
+        paso.id === id ? [{ ...paso, texto: primera }, ...caben.map(nuevoPaso)] : [paso],
+      ),
+    );
   };
 
   return (
@@ -67,9 +93,7 @@ export function ListaPorMarcar({
           campo={campo}
           quitar={quitar(paso.texto)}
           recienPuesta={paso.id === nueva}
-          alCambiar={(cambio) =>
-            alCambiar(pasos.map((otro) => (otro.id === paso.id ? { ...otro, ...cambio } : otro)))
-          }
+          alEscribir={(escrito) => escribir(paso.id, escrito)}
           alMarcar={() =>
             dejar(
               pasos.map((otro) => (otro.id === paso.id ? { ...otro, hecho: !otro.hecho } : otro)),
@@ -121,7 +145,7 @@ function Linea({
   campo,
   quitar,
   recienPuesta,
-  alCambiar,
+  alEscribir,
   alMarcar,
   alQuitar,
   alAcabar,
@@ -131,7 +155,7 @@ function Linea({
   readonly campo: string;
   readonly quitar: string;
   readonly recienPuesta: boolean;
-  readonly alCambiar: (cambio: Partial<Paso>) => void;
+  readonly alEscribir: (escrito: string) => void;
   readonly alMarcar: () => void;
   readonly alQuitar: () => void;
   readonly alAcabar: () => void;
@@ -158,11 +182,14 @@ function Linea({
         onChangeText={(escrito) => {
           // Escribir es usar la aplicación, y las teclas no llegan como toques.
           registrarActividad();
-          alCambiar({ texto: escrito.replace(/\s*\n\s*/g, ' ') });
+          // Hay teclados que con «siguiente» añaden un salto en vez de avisar.
+          if (escrito === `${texto}\n`) alAcabar();
+          else alEscribir(escrito);
         }}
         placeholder={campo}
         placeholderTextColor={colores.textoTenue}
-        maxLength={LARGO_DE_UN_PASO}
+        // Lo de cada línea se recorta al repartirlo: aquí cortaría la lista que se pega.
+        maxLength={LARGO_DE_UN_PASO * MAXIMO_DE_PASOS}
         maxFontSizeMultiplier={letraMaximaDe('texto')}
         keyboardAppearance={esOscuro ? 'dark' : 'light'}
         autoFocus={recienPuesta}

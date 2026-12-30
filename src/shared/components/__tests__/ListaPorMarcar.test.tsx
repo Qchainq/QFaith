@@ -96,8 +96,30 @@ it('el aspa para quitarla sale solo en la que se escribe', () => {
   expect(guardados()).toEqual(['Uno']);
 });
 
-it('un salto de línea pegado no parte el punto', () => {
+it('una lista pegada deja cada línea en la suya, sin sus viñetas', () => {
+  renderizar(<Lista de={[paso('Uno'), paso('Último')]} />);
+  fireEvent.changeText(linea(0), '- Presupuesto\n\n• Retiro de marzo\n 3. 1 Juan 4:7\n');
+  expect(textos()).toEqual(['Presupuesto', 'Retiro de marzo', '1 Juan 4:7', 'Último']);
+  fireEvent(linea(0), 'blur');
+  expect(guardados()).toEqual(textos());
+});
+
+it('un salto suelto no parte la línea, y lo que no cabe en ella se recorta', () => {
   renderizar(<Lista de={[paso('Uno')]} />);
-  fireEvent.changeText(linea(0), 'Uno\n y  dos');
-  expect(textos()).toEqual(['Uno y  dos']);
+  fireEvent.changeText(linea(0), '\n Uno  y dos');
+  expect(textos()).toEqual([' Uno  y dos']);
+  fireEvent.changeText(linea(0), 'a'.repeat(301));
+  expect(textos()).toEqual(['a'.repeat(300)]);
+});
+
+it('no se pasa del máximo al pegar', () => {
+  renderizar(<Lista de={Array.from({ length: 99 }, (_, i) => paso(`P${i}`))} />);
+  fireEvent.changeText(linea(98), 'Uno\nDos\nTres');
+  expect(textos().slice(97)).toEqual(['P97', 'Uno', 'Dos']);
+});
+
+it('con un teclado que pone un salto en vez de avisar también se pasa a la siguiente', () => {
+  renderizar(<Lista de={[paso('Uno')]} />);
+  fireEvent.changeText(linea(0), 'Uno\n');
+  expect(textos()).toEqual(['Uno', '']);
 });
