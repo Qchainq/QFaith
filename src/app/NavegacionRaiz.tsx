@@ -663,6 +663,18 @@ export function NavegacionRaiz({
                   })
                 }
                 alAbrirFuera={(renglon) => abrirDelDia(navigation.navigate, renglon, true)}
+                alAbrirPersonas={() =>
+                  navigation.navigate('Inicio', {
+                    screen: 'Personas',
+                    params: { volverA: 'Agenda' },
+                  })
+                }
+                alAbrirPredicaciones={() =>
+                  navigation.navigate('Inicio', {
+                    screen: 'Predicaciones',
+                    params: { volverA: 'Agenda' },
+                  })
+                }
               />
             </ProveedorTono>
           )}

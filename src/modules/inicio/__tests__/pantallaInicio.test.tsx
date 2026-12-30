@@ -147,6 +147,12 @@ describe('la agenda de hoy', () => {
     expect(screen.queryByText(inicio.sinHabitos.titulo)).toBeNull();
   });
 
+  it('y si queda algo por tratar en ella, cuánto', () => {
+    const cafe = renglon({ hora: '09:50', lugar: 'La Esquina', porTratar: 3 });
+    renderizar(pantalla({ deHoy: [cafe] }));
+    expect(screen.getByText('En 50 minutos · La Esquina · 3 puntos por tratar')).toBeTruthy();
+  });
+
   it('lo próximo va delante, con lo que falta y dónde es', () => {
     const cafe = renglon({ hora: '09:50', lugar: 'La Esquina' });
     const tarea = renglon({ de: 'tarea', id: 't1', titulo: 'Llamar a Luis', hecho: false });

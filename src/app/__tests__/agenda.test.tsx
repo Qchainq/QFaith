@@ -195,6 +195,57 @@ describe('desde la agenda', () => {
   });
 });
 
+describe('las reuniones', () => {
+  const { encuentro } = agenda;
+
+  it('lo que se habló se encuentra al buscar aunque la cita ya no esté, y se vuelve', async () => {
+    await apuntarDesdeInicio('Café con Julián hoy a las 11 de la mañana');
+    await pulsar('Café con Julián');
+    await pulsar(encuentro.escribirNotas);
+    await escribir(encuentro.queHablaron, 'El viaje de mayo');
+    await pulsar(comun.guardar);
+    await screen.findByText('El viaje de mayo');
+    await pulsar(comun.masOpciones);
+    await pulsar(agenda.detalle.borrar);
+    await enInicio();
+
+    await irA('agenda');
+    await enLaAgenda();
+    await pulsar(agenda.buscar);
+    await escribir(busqueda.campo, 'viaje');
+    await pulsar(/^Café con Julián/);
+    expect(await screen.findByRole('button', { name: encuentro.anadirAcuerdo })).toBeTruthy();
+    await pulsar(comun.volver);
+    expect((await screen.findByLabelText(busqueda.campo)).props.value).toBe('viaje');
+  });
+
+  it('lo que falta por tratar se ve en Inicio, y se sigue diciendo dónde es', async () => {
+    await crear('agenda');
+    await escribir(agenda.escribir.frase, 'Reunión con Julián hoy a las 11 de la mañana');
+    await pulsar(/^Lugar:/);
+    await escribir(agenda.escribir.lugar, 'La oficina');
+    await pulsar(comun.guardar);
+    await enInicio();
+    await pulsar(/^Reunión/);
+    await pulsar(encuentro.anadirPunto);
+    await escribir(encuentro.punto, 'El presupuesto');
+    await pulsar(comun.volver);
+    await enInicio();
+    expect(await screen.findByText(/oficina · 1 punto por tratar$/)).toBeTruthy();
+  });
+
+  it('de la agenda se va a las personas y a las predicaciones', async () => {
+    await irA('agenda');
+    await enLaAgenda();
+    await pulsar(es.personas.titulo);
+    expect(await screen.findByRole('header', { name: es.personas.titulo })).toBeTruthy();
+    await atras.pulsar();
+    await irA('agenda');
+    await pulsar(es.predicaciones.titulo);
+    expect(await screen.findByRole('header', { name: es.predicaciones.titulo })).toBeTruthy();
+  });
+});
+
 it('una petición está en la agenda si tiene aviso, se abre en su pestaña y se vuelve', async () => {
   const peticion = async (titulo: string, conAviso: boolean): Promise<void> => {
     await crear('peticion');

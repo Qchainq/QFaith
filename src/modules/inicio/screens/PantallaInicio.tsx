@@ -189,7 +189,13 @@ export function PantallaInicio({
             {siguiente === null ? null : (
               <TarjetaDestacada
                 titulo={siguiente.renglon.titulo}
-                detalle={[cuantoFalta(t, siguiente, legible), siguiente.renglon.lugar]
+                detalle={[
+                  cuantoFalta(t, siguiente, legible),
+                  siguiente.renglon.lugar,
+                  siguiente.renglon.porTratar === undefined
+                    ? null
+                    : t('agenda.porTratar', { count: siguiente.renglon.porTratar }),
+                ]
                   .filter(Boolean)
                   .join(' · ')}
                 alPulsar={() => alAbrirDelDia(siguiente.renglon)}
