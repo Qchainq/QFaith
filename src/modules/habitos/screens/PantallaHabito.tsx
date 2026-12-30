@@ -127,7 +127,7 @@ export function PantallaHabito({
           value={descripcion}
           onChangeText={(escrito) => cambiar({ descripcion: escrito })}
           multiline
-          numberOfLines={1}
+          lineas={1}
           autoCapitalize="sentences"
         />
         <Opciones

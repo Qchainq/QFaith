@@ -139,7 +139,7 @@ export function PantallaEditarNota({
           value={texto}
           onChangeText={(escrito) => cambiar({ texto: escrito })}
           multiline
-          numberOfLines={4}
+          lineas={4}
           autoCapitalize="sentences"
         />
         <View style={{ gap: espaciado.sm }}>

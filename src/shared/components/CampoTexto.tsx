@@ -14,7 +14,10 @@ import { registrarActividad } from '@shared/services/seguridad/actividad';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
-export interface PropsCampoTexto extends Omit<TextInputProps, 'style' | 'editable'> {
+export interface PropsCampoTexto extends Omit<
+  TextInputProps,
+  'style' | 'editable' | 'numberOfLines' | 'rows' | 'scrollEnabled'
+> {
   /** Ya traducida por quien llama. */
   readonly etiqueta: string;
   /** Mensaje de error ya traducido; su presencia activa el estado de error. */
@@ -27,6 +30,10 @@ export interface PropsCampoTexto extends Omit<TextInputProps, 'style' | 'editabl
   /** Una píldora sola, que dice dentro lo que se escribe en ella: buscar, o contar algo. */
   readonly enPildora?: NombreIcono | 'sinIcono';
   readonly deshabilitado?: boolean;
+  /** Las que se ven sin haber escrito nada, en los de varias. Crece con lo que se escribe. */
+  readonly lineas?: number;
+  /** Hasta dónde crece el que está fijo en la pantalla: desde ahí se desplaza por dentro. */
+  readonly lineasComoMucho?: number;
   /** Un botón pequeño dentro del campo, a la derecha. Solo en los de una línea. */
   readonly accesorio?: ReactNode;
 }
@@ -39,6 +46,8 @@ export function CampoTexto({
   enLaHoja,
   enPildora,
   deshabilitado = false,
+  lineas = 3,
+  lineasComoMucho,
   accesorio,
   onFocus,
   onBlur,
@@ -65,6 +74,9 @@ export function CampoTexto({
       : {}),
   };
 
+  const altoDe = (cuantas: number): number =>
+    escala.alturaLinea * cuantas + (suelto ? 0 : tema.espaciado.lg + tema.espaciado.xs);
+
   return (
     <View style={{ gap: tema.espaciado.sm - 2 }}>
       {suelto || enPildora !== undefined ? null : <Rotulo texto={etiqueta} opcional={opcional} />}
@@ -75,6 +87,11 @@ export function CampoTexto({
           {...(enPildora === 'buscar' ? { accessibilityRole: 'search' as const } : {})}
           maxFontSizeMultiplier={letraMaximaDe(nivel)}
           {...resto}
+          // Si se desplazara por dentro, en iPhone la pantalla no seguiría al cursor y se
+          // escribiría detrás del teclado.
+          {...(resto.multiline === true && lineasComoMucho === undefined
+            ? { scrollEnabled: false }
+            : {})}
           editable={!deshabilitado}
           onChangeText={(texto) => {
             // Escribir es usar la aplicación, y las teclas no llegan como toques.
@@ -115,15 +132,10 @@ export function CampoTexto({
               ...(accesorio === undefined
                 ? {}
                 : { paddingRight: AREA_TACTIL_MINIMA + tema.espaciado.xs }),
-              // iOS no hace caso de `numberOfLines`: sin un alto propio, un campo
-              // para contar algo largo nace del tamaño de una palabra.
-              ...(resto.multiline === true
-                ? {
-                    minHeight:
-                      escala.alturaLinea * (resto.numberOfLines ?? 3) +
-                      (suelto ? 0 : tema.espaciado.lg + tema.espaciado.xs),
-                  }
-                : {}),
+              // Con un alto y no con `numberOfLines`: ese es un tope, y lo que pasa de
+              // ahí se queda escondido dentro del campo.
+              ...(resto.multiline === true ? { minHeight: altoDe(lineas) } : {}),
+              ...(lineasComoMucho === undefined ? {} : { maxHeight: altoDe(lineasComoMucho) }),
               opacity: deshabilitado ? 0.5 : 1,
             },
           ]}

@@ -96,7 +96,7 @@ export function PantallaAvance({ titulo, aMedias, alGuardar, alCancelar }: Props
           onChangeText={(texto) => cambiar({ texto })}
           autoFocus
           multiline
-          numberOfLines={6}
+          lineas={6}
           autoCapitalize="sentences"
         />
       </Desplazable>

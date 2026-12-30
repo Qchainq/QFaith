@@ -30,7 +30,7 @@ export function CampoDeFrase({ etiqueta, ejemplo, valor, alCambiar }: PropsCampo
             value={valor}
             onChangeText={alCambiar}
             multiline
-            numberOfLines={2}
+            lineas={2}
             autoCapitalize="sentences"
           />
         </View>

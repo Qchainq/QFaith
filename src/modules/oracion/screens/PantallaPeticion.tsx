@@ -146,7 +146,7 @@ export function PantallaPeticion({
           value={detalle}
           onChangeText={(escrito) => cambiar({ detalle: escrito })}
           multiline
-          numberOfLines={3}
+          lineas={3}
           autoCapitalize="sentences"
         />
         <CampoDeNombres

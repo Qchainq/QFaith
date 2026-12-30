@@ -76,7 +76,7 @@ export function PantallaNotas({
           onChangeText={(escrito) => cambiar({ notas: escrito })}
           autoFocus={notas === ''}
           multiline
-          numberOfLines={6}
+          lineas={6}
           autoCapitalize="sentences"
         />
         <NotaPrivada texto={t('agenda.escribir.privacidad')} />

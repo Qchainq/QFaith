@@ -326,7 +326,7 @@ export function PantallaEntradaDiario({
             autoCapitalize="sentences"
             // Dos líneas para leerlo entero. «Intro» no lo parte: cierra el teclado.
             multiline
-            numberOfLines={1}
+            lineas={1}
             submitBehavior="blurAndSubmit"
           />
           <CampoTexto
@@ -336,7 +336,7 @@ export function PantallaEntradaDiario({
             value={cuerpo}
             onChangeText={(escrito) => cambiar({ cuerpo: escrito })}
             multiline
-            numberOfLines={6}
+            lineas={6}
             autoCapitalize="sentences"
           />
         </View>

@@ -145,7 +145,7 @@ export function PantallaEditarMemorial({
           value={relato}
           onChangeText={(escrito) => cambiar({ relato: escrito })}
           multiline
-          numberOfLines={3}
+          lineas={3}
           autoCapitalize="sentences"
         />
         <CampoFecha

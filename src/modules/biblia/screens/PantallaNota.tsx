@@ -85,7 +85,7 @@ export function PantallaNota({
           onChangeText={(texto) => cambiar({ texto })}
           autoFocus={esNueva}
           multiline
-          numberOfLines={6}
+          lineas={6}
           autoCapitalize="sentences"
         />
         <View style={{ flexGrow: 1 }} />

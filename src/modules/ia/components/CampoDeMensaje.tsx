@@ -37,7 +37,9 @@ export function CampoDeMensaje({
       onChangeText={alEscribir}
       enPildora="sinIcono"
       multiline
-      numberOfLines={1}
+      lineas={1}
+      // Está fijo encima del teclado: sin un tope no dejaría ver la conversación.
+      lineasComoMucho={6}
       deshabilitado={pensando}
       {...(demasiadoLargo ? { error: t('ia.errores.largo') } : {})}
       accesorio={

@@ -287,7 +287,7 @@ export function PantallaEditarPredicacion({
           value={idea}
           onChangeText={(escrito) => cambiar({ idea: escrito })}
           multiline
-          numberOfLines={2}
+          lineas={2}
           autoCapitalize="sentences"
         />
         <CampoTexto
@@ -296,7 +296,7 @@ export function PantallaEditarPredicacion({
           value={bosquejo}
           onChangeText={(escrito) => cambiar({ bosquejo: escrito })}
           multiline
-          numberOfLines={8}
+          lineas={8}
           autoCapitalize="sentences"
         />
         <View style={{ gap: espaciado.sm }}>

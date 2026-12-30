@@ -338,7 +338,7 @@ function AsiLaVeran({
             value={detalle}
             onChangeText={alEscribirDetalle}
             multiline
-            numberOfLines={5}
+            lineas={5}
             autoCapitalize="sentences"
             deshabilitado={inactivo}
             {...(largo ? { error: t('compartir.errores.textoLargo') } : {})}

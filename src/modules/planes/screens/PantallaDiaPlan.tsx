@@ -218,7 +218,7 @@ export function PantallaDiaPlan({
                   value={reflexion}
                   onChangeText={(escrito) => cambiar({ reflexion: escrito })}
                   multiline
-                  numberOfLines={5}
+                  lineas={5}
                 />
                 <NotaPrivada alineada="inicio" texto={t('planes.soloTu')} />
               </View>

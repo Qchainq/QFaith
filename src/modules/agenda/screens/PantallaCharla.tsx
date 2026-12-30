@@ -78,7 +78,7 @@ export function PantallaCharla({
           value={notas}
           onChangeText={(escrito) => cambiar({ notas: escrito })}
           multiline
-          numberOfLines={6}
+          lineas={6}
           autoCapitalize="sentences"
         />
         <NotaPrivada texto={t('agenda.escribir.privacidad')} />

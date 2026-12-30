@@ -135,7 +135,7 @@ export function PantallaEditarPersona({
           onChangeText={(escrito) => cambiar({ notas: escrito })}
           maxLength={LARGO_DE_LAS_NOTAS}
           multiline
-          numberOfLines={4}
+          lineas={4}
           autoCapitalize="sentences"
         />
         <NotaPrivada texto={t('personas.escribir.privacidad')} />

@@ -307,7 +307,7 @@ function EditorPulso({
             value={nota}
             onChangeText={(escrito) => cambiar({ nota: escrito })}
             multiline
-            numberOfLines={1}
+            lineas={1}
           />
         )}
       </Desplazable>

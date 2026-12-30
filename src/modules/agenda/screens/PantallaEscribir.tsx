@@ -230,7 +230,7 @@ export function PantallaEscribir({
             autoFocus={valores.frase === ''}
             // Dos líneas para leerla entera. «Intro» no la parte: cierra el teclado.
             multiline
-            numberOfLines={2}
+            lineas={2}
             submitBehavior="blurAndSubmit"
             returnKeyType="done"
           />
