@@ -228,8 +228,8 @@ describe('instalarla sin abrir Xcode', () => {
   it.each([
     ['las mismas piezas', 'a', 'a', false],
     ['otras', 'a', 'b', true],
-    // Se preparó antes de que se anotara: repetirlo todo por si acaso no ayuda a nadie.
-    ['sin nada anotado', null, 'b', false],
+    // No se sabe con qué se preparó, o se cortó a la mitad: darlo por bueno deja fuera lo nuevo.
+    ['sin nada anotado', null, 'b', true],
   ])('con %s solo se repite lo que tarda si hace falta', (_caso, marca, huella, esperado) => {
     expect(del(PREPARAR, 'hayPiezasNuevas', marca, huella)).toBe(esperado);
   });
@@ -251,23 +251,66 @@ describe('instalarla sin abrir Xcode', () => {
       vistas.push(huella());
     }
     expect(new Set(vistas).size).toBe(5);
+
+    // Lo deja el Finder al abrir la carpeta. No es de nadie, y costaría una compilación entera.
+    escribir('icono/.DS_Store', '1');
+    expect(huella()).toBe(vistas.at(-1));
+
+    mkdirSync(join(raiz, 'icono/dentro'));
+    escribir('icono/dentro/.DS_Store', '1');
+    expect(huella()).toBe(vistas.at(-1));
+    escribir('icono/dentro/otro.png', '1');
+    expect(huella()).toMatch(/^[0-9a-f]{64}$/);
+    expect(vistas).not.toContain(huella());
     rmSync(raiz, { recursive: true });
   });
 
   it.each([
-    ['el que se diga', ['iPhone de Ana'], '00008150-AAAA', 'iPhone de Ana'],
-    ['si no, el de la última vez', [], '00008150-AAAA\n', '00008150-AAAA'],
-    ['si no hay ninguno, el que se elija', [], null, null],
-  ])('en qué iPhone: %s', (_caso, argumentos, elDeSiempre, esperado) => {
-    expect(del(INSTALAR, 'enQueIphone', argumentos, elDeSiempre)).toBe(esperado);
+    ['el que se diga', ['iPhone de Ana'], '00008150-AAAA', 'iPhone de Ana', []],
+    ['si no, el de la última vez', [], '00008150-AAAA\n', '00008150-AAAA', []],
+    ['si no hay ninguno, el que se elija', [], null, null, []],
+    ['el que se elija, aunque haya uno de la última vez', ['elegir'], '00008150-AAAA', null, []],
+    [
+      'lo demás es para Expo',
+      ['--una', 'cosa'],
+      '00008150-AAAA',
+      '00008150-AAAA',
+      ['--una', 'cosa'],
+    ],
+  ])('en qué iPhone: %s', (_caso, argumentos, elDeSiempre, iphone, resto) => {
+    expect(del(INSTALAR, 'enQueIphone', argumentos, elDeSiempre)).toEqual({ iphone, resto });
   });
 
   it.each([
-    [1.2, 'noCabe'],
-    [4, 'justo'],
-    [12, 'bien'],
-  ])('con %d GB libres: %s', (libres, esperado) => {
-    expect(del(INSTALAR, 'comoVaDeSitio', libres)).toBe(esperado);
+    [1.2, false, 'noCabe'],
+    [4, false, 'justo'],
+    [8, false, 'bien'],
+    // Con piezas nuevas se compila todo, que ocupa como la primera vez.
+    [1.2, true, 'noCabe'],
+    [8, true, 'justo'],
+    [12, true, 'bien'],
+  ])('con %d GB libres, y piezas nuevas %s: %s', (libres, conPiezasNuevas, esperado) => {
+    expect(del(INSTALAR, 'comoVaDeSitio', libres, conPiezasNuevas)).toBe(esperado);
+  });
+
+  it('para hacer sitio solo toca lo que Xcode compiló de este proyecto', () => {
+    const carpeta = mkdtempSync(join(tmpdir(), 'compilado-'));
+    const compilado = (nombre: string, dentro: string) => {
+      mkdirSync(join(carpeta, nombre));
+      writeFileSync(join(carpeta, nombre, 'info.plist'), dentro);
+    };
+    const de = (ruta: string) =>
+      `<dict>\n\t<key>WorkspacePath</key>\n\t<string>${ruta}</string>\n</dict>\n`;
+    compilado('App-aaa', de('/Users/ana/Yo &amp; tú/ios/App.xcworkspace'));
+    compilado('App-bbb', de('/Users/ana/Otra/ios/App.xcworkspace'));
+    compilado('App-ccc', de('/Users/ana/Yo &amp; tú/ios-otro/App.xcworkspace'));
+    compilado('App-ddd', 'no se entiende');
+    mkdirSync(join(carpeta, 'ModuleCache.noindex'));
+
+    const suyo = (donde: string) => del(INSTALAR, 'loCompiladoDe', '/Users/ana/Yo & tú/ios', donde);
+    expect(suyo(carpeta)).toEqual([join(carpeta, 'App-aaa')]);
+    expect(suyo(join(carpeta, 'no-existe'))).toEqual([]);
+    rmSync(carpeta, { recursive: true });
   });
 
   it.each([PREPARAR, INSTALAR])('%s se para fuera de un Mac, y lo dice', (guion) => {

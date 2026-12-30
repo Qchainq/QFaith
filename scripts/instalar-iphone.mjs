@@ -9,8 +9,18 @@
 //   saber a qué servidor conectarse.
 // - Solo pide a Apple el permiso para instalar si el proyecto no tiene cuenta puesta. Él
 //   mismo la pone la primera vez, así que a los 7 días ya no lo renovaría.
-import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, statfsSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statfsSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -19,9 +29,10 @@ import {
   entornoParaXcode,
   hayPiezasNuevas,
   huellaDePiezas,
+  loGuardado,
   marcaDePiezas,
-  marcarPiezas,
   nombreDelProyecto,
+  parar,
   quitarElBloqueo,
 } from './preparar-iphone.mjs';
 
@@ -30,6 +41,10 @@ const VARIABLES = join(RAIZ, 'ios/.xcode.env.local');
 const AJUSTES = join(RAIZ, 'ios/instalar.xcconfig');
 /** El iPhone de la última vez. Se queda en este Mac: el número es de una persona. */
 const MI_IPHONE = join(RAIZ, '.expo/mi-iphone');
+/** Lo que se pone detrás para volver a la lista de iPhone. */
+const ELEGIR = 'elegir';
+/** Donde Xcode deja lo que compila, de todos los proyectos. */
+const COMPILADO = join(homedir(), 'Library/Developer/Xcode/DerivedData');
 const REGISTROS = ['xcodebuild.log', 'xcodebuild-error.log'].map((cual) =>
   join(RAIZ, '.expo', cual),
 );
@@ -69,25 +84,54 @@ export function motivoDelFallo(registro) {
   return [...new Set(texto)].slice(0, 80).join('\n');
 }
 
-/** En qué iPhone: el que se diga, el de la última vez o, si no hay, el que se elija. */
-export function enQueIphone(argumentos, elDeSiempre) {
-  const [cual] = argumentos;
-  if (cual !== undefined && !cual.startsWith('-')) return cual;
-  return elDeSiempre?.trim() || null;
+/**
+ * En qué iPhone: el que se diga, el de la última vez o, si no hay, el que se elija en la
+ * lista. Lo demás que se ponga detrás se le pasa a Expo.
+ */
+export function enQueIphone([cual, ...resto], elDeSiempre) {
+  if (cual === ELEGIR) return { iphone: null, resto };
+  if (cual !== undefined && !cual.startsWith('-')) return { iphone: cual, resto };
+  return {
+    iphone: elDeSiempre?.trim() || null,
+    resto: cual === undefined ? resto : [cual, ...resto],
+  };
 }
 
 /**
  * Qué decir del sitio que queda, en GB. Sin sitio la compilación se corta a la mitad, y el
- * error que sale habla de una pieza cualquiera.
+ * error que sale habla de una pieza cualquiera. Con piezas nuevas se compila todo otra vez,
+ * que ocupa como la primera.
  */
-export function comoVaDeSitio(libres) {
+export function comoVaDeSitio(libres, conPiezasNuevas = false) {
   if (libres < 2) return 'noCabe';
-  return libres < 6 ? 'justo' : 'bien';
+  return libres < (conPiezasNuevas ? 10 : 6) ? 'justo' : 'bien';
 }
 
+/**
+ * Las carpetas donde Xcode guardó lo que compiló de este proyecto. De quién es cada una lo
+ * apunta él dentro; la que no lo diga, o sea de otro, no se toca.
+ */
+export function loCompiladoDe(proyecto, carpeta) {
+  if (!existsSync(carpeta)) return [];
+  return readdirSync(carpeta, { withFileTypes: true })
+    .filter((una) => una.isDirectory())
+    .map(({ name }) => join(carpeta, name))
+    .filter((una) => {
+      const datos = join(una, 'info.plist');
+      if (!existsSync(datos)) return false;
+      const [, de] =
+        /<key>WorkspacePath<\/key>\s*<string>([^<]*)<\/string>/.exec(readFileSync(datos, 'utf8')) ??
+        [];
+      return de?.replaceAll('&amp;', '&').startsWith(`${proyecto}/`) === true;
+    });
+}
+
+/** Los registros de Xcode de esta vez. Sin ninguno, ni siquiera se ha llegado a compilar. */
+const registrosDesde = (cuando) =>
+  REGISTROS.filter((cual) => existsSync(cual) && statSync(cual).mtimeMs > cuando);
+
 /** Lo enseña y lo deja copiado, para poder pegarlo donde haga falta. */
-function contarElFallo(desde) {
-  const recientes = REGISTROS.filter((cual) => existsSync(cual) && statSync(cual).mtimeMs > desde);
+function contarElFallo(recientes) {
   const motivo = motivoDelFallo(recientes.map((cual) => readFileSync(cual, 'utf8')).join('\n'));
   if (motivo === '') return;
   const copiado = spawnSync('pbcopy', { input: motivo }).status === 0;
@@ -95,29 +139,71 @@ function contarElFallo(desde) {
   if (copiado) console.error('✓ Ya está copiado: pégalo donde estés pidiendo ayuda.\n');
 }
 
-function parar(...lineas) {
-  console.error(`\n✗ ${lineas.join('\n  ')}\n`);
-  process.exit(1);
+function sitioLibre() {
+  const { bavail, bsize } = statfsSync(RAIZ);
+  return (bavail * bsize) / 1e9;
 }
 
-/** Con lo que se guardó al preparar el proyecto. Si no sale bien, no se sigue. */
-function conLasVariables(orden, argumentos) {
-  const { status } = spawnSync(
-    'sh',
-    ['-c', '. "$0" && exec "$@"', VARIABLES, orden, ...argumentos],
-    {
-      cwd: RAIZ,
-      stdio: 'inherit',
-    },
-  );
-  if (status !== 0) process.exit(status ?? 1);
+/**
+ * Lo mira antes de empezar. Con piezas nuevas, lo que compiló la versión anterior ya no
+ * sirve: si el disco va justo se borra ahora, para no tener a la vez lo viejo y lo nuevo.
+ * De `node_modules` y de `ios/` no hace falta: lo primero que hacen `npm ci` y `prebuild` es
+ * quitar lo que hubiera.
+ */
+function mirarElSitio(conPiezasNuevas) {
+  let libres = sitioLibre();
+  if (conPiezasNuevas && comoVaDeSitio(libres, conPiezasNuevas) !== 'bien') {
+    const viejo = loCompiladoDe(join(RAIZ, 'ios'), COMPILADO);
+    if (viejo.length > 0) {
+      console.log('▸ Se hace sitio: se borra lo compilado de la versión anterior.');
+      try {
+        for (const carpeta of viejo) rmSync(carpeta, { recursive: true, force: true });
+      } catch {
+        // Xcode lo estará usando. Se sigue con el sitio que haya.
+      }
+      libres = sitioLibre();
+    }
+  }
+
+  const quedan = `En el disco quedan ${libres.toFixed(1).replace('.', ',')} GB libres`;
+  switch (comoVaDeSitio(libres, conPiezasNuevas)) {
+    case 'noCabe':
+      parar(`${quedan}, y así se cortaría a la mitad.`, 'Haz sitio, vacía la papelera y repítelo.');
+      break;
+    case 'justo':
+      console.warn(
+        `\n! ${quedan}${conPiezasNuevas ? ', y lo recomendable son unos 10' : ''}. Se intenta igual.` +
+          '\n  Si se corta con «No space left on device», es por eso: haz sitio, vacía la papelera y' +
+          '\n  repite lo mismo. No se pierde nada.',
+      );
+  }
 }
 
-function instalar() {
+/** Las piezas y el proyecto de Xcode, desde el principio. Si no sale bien, no se sigue. */
+function prepararDeNuevo() {
+  const correr = (orden, argumentos) =>
+    spawnSync(orden, argumentos, { cwd: RAIZ, stdio: 'inherit' }).status;
+
+  if (correr('npm', ['ci']) !== 0) {
+    parar(
+      'No se han podido instalar las piezas. El motivo está justo encima; suele ser que falta',
+      'sitio en el disco o que no hay conexión. Arréglalo y repite lo mismo: no se pierde nada.',
+    );
+  }
+  const preparar = [process.execPath, 'scripts/preparar-iphone.mjs', '--sin-abrir'];
+  // Si la otra vez se cortó ya no están, y las pone él con lo que guardó.
+  const estado = existsSync(VARIABLES)
+    ? correr('sh', ['-c', '. "$0" && exec "$@"', VARIABLES, ...preparar])
+    : correr(preparar[0], preparar.slice(1));
+  // Por qué, ya lo ha dicho él.
+  if (estado !== 0) process.exit(estado ?? 1);
+}
+
+async function instalar() {
   if (process.platform !== 'darwin') parar('Esto solo funciona en un Mac: Xcode no existe fuera.');
 
-  const nombre = nombreDelProyecto();
-  if (nombre === undefined || !existsSync(VARIABLES)) {
+  const aMedias = nombreDelProyecto() === undefined || !existsSync(VARIABLES);
+  if (aMedias && loGuardado().EXPO_PUBLIC_SUPABASE_URL === undefined) {
     parar('Falta preparar el proyecto. Ejecuta antes `npm run iphone`, como dice la guía.');
   }
 
@@ -135,32 +221,27 @@ function instalar() {
     );
   }
 
-  const { bavail, bsize } = statfsSync(RAIZ);
-  const libres = (bavail * bsize) / 1e9;
-  const sitio = comoVaDeSitio(libres);
-  const quedan = `En el disco quedan ${libres.toFixed(1)} GB libres`;
-  if (sitio === 'noCabe') {
-    parar(`${quedan}, y así se cortaría a la mitad.`, 'Haz sitio, vacía la papelera y repítelo.');
+  const conPiezasNuevas = aMedias || hayPiezasNuevas(marcaDePiezas(), huellaDePiezas());
+  if (conPiezasNuevas) {
+    console.log(
+      aMedias
+        ? '\n▸ La otra vez se quedó a medias, y se termina ahora. Esta vez tarda más;'
+        : '\n▸ Hay piezas nuevas y se instalan antes. Esta vez tarda más;',
+    );
+    console.log('  las siguientes serán rápidas.');
   }
-  if (sitio === 'justo') {
-    console.warn(`\n! ${quedan}. Si se corta con «No space left on device», es por eso.`);
-  }
-
-  if (hayPiezasNuevas(marcaDePiezas(), huellaDePiezas())) {
-    console.log('\n▸ Hay piezas nuevas. Se instalan antes, así que esta vez tarda más.');
-    conLasVariables('npm', ['ci']);
-    conLasVariables(process.execPath, ['scripts/preparar-iphone.mjs', '--sin-abrir']);
-    return instalar();
-  }
+  mirarElSitio(conPiezasNuevas);
+  if (conPiezasNuevas) prepararDeNuevo();
+  const nombre = nombreDelProyecto();
 
   const argumentos = process.argv.slice(2);
-  const iphone = enQueIphone(
-    argumentos,
-    existsSync(MI_IPHONE) ? readFileSync(MI_IPHONE, 'utf8') : null,
-  );
-  if (iphone !== null && argumentos.length === 0) {
-    console.log(`\n▸ En el iPhone de la última vez (${iphone}). Para otro, añade su nombre:`);
-    console.log('  npm run iphone:instalar -- "iPhone de Ana"\n');
+  if (argumentos[0] === ELEGIR) rmSync(MI_IPHONE, { force: true });
+  const elDeSiempre = existsSync(MI_IPHONE) ? readFileSync(MI_IPHONE, 'utf8') : null;
+  const { iphone, resto } = enQueIphone(argumentos, elDeSiempre);
+  const esElDeSiempre = iphone !== null && iphone !== argumentos[0];
+  if (esElDeSiempre) {
+    console.log(`\n▸ En el iPhone de la última vez: ${iphone}. Para elegir otro de la lista:`);
+    console.log(`  npm run iphone:instalar ${ELEGIR}\n`);
   }
 
   writeFileSync(VARIABLES, conEsteNode(readFileSync(VARIABLES, 'utf8'), process.execPath));
@@ -176,12 +257,15 @@ function instalar() {
   writeFileSync(proyecto, sinCuenta(comoEstaba));
 
   const empieza = Date.now();
-  const { status } = spawnSync(
+  let cortado = false;
+  process.on('SIGINT', () => (cortado = true));
+  // Con la terminal entera para él: sin ella, Expo la llena al dibujar cómo va.
+  const expo = spawn(
     'sh',
     [
       ...['-c', '. "$0" && exec "$@"', VARIABLES],
-      ...['npx', 'expo', 'run:ios', '--configuration', 'Release', '--no-install', '--no-bundler'],
-      ...['--device', ...(argumentos.length === 0 && iphone !== null ? [iphone] : argumentos)],
+      ...['npx', 'expo', 'run:ios', '--configuration', 'Release', '--no-install'],
+      ...['--no-bundler', '--device', ...(iphone === null ? [] : [iphone]), ...resto],
     ],
     {
       cwd: RAIZ,
@@ -193,19 +277,35 @@ function instalar() {
       },
     },
   );
+  const [codigo] = await once(expo, 'close');
 
   // Si se paró antes de volver a ponerla, que no se pierda la que se eligió en Xcode.
   if (cuentaElegida(readFileSync(proyecto, 'utf8')) === undefined) {
     writeFileSync(proyecto, comoEstaba);
   }
-  if (status === 0) {
+  if (codigo === 0) {
     // Solo ahora: un número mal escrito no se recuerda.
-    if (marcaDePiezas() === null) marcarPiezas();
     if (iphone !== null) writeFileSync(MI_IPHONE, iphone);
     return;
   }
-  contarElFallo(empieza);
-  process.exit(status ?? 1);
+  if (cortado) process.exit(130);
+  const recientes = registrosDesde(empieza);
+  if (iphone !== null && recientes.length === 0) {
+    parar(
+      `No ha llegado a compilar. Lo normal es que el Mac no encuentre ${esElDeSiempre ? 'el iPhone de la última vez' : 'ese iPhone'}:`,
+      `${iphone}. Conéctalo con el cable, desbloquéalo y repite lo mismo.`,
+      '',
+      'Si es otro iPhone, o le has cambiado el nombre, elígelo de la lista con esto:',
+      '',
+      `npm run iphone:instalar ${ELEGIR}`,
+    );
+  }
+  contarElFallo(recientes);
+  process.exit(codigo ?? 1);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) instalar();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  // Ctrl+C para lo que esté en marcha, y aquí se deja todo como estaba antes de salir.
+  process.on('SIGINT', () => undefined);
+  await instalar();
+}

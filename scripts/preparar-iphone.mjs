@@ -6,7 +6,15 @@
 // abrirse. Aquí se dejan donde Xcode sí las lee, en `ios/`, que nunca se sube.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -21,6 +29,11 @@ const XCODE_MINIMO = [26, 4];
  * carpeta que tampoco se sube.
  */
 const MARCA = join(RAIZ, '.expo/piezas-de-iphone');
+/**
+ * Lo que se puso la primera vez. `ios/` se borra al crear el proyecto de nuevo: si se
+ * cortara a la mitad habría que volver a escribirlo y a elegir la cuenta en Xcode.
+ */
+const GUARDADO = join(RAIZ, '.expo/para-iphone.json');
 /** De lo que sale el proyecto de Xcode. Si no cambia, el que hay sirve. */
 const DE_DONDE_SALE = ['package-lock.json', 'app.config.ts', 'assets/icono', 'assets/sonido'];
 
@@ -31,6 +44,14 @@ const VARIABLES = [
   'EXPO_PUBLIC_CORREO_AYUDA',
   'EXPO_PUBLIC_ENTRAR_CON_APPLE',
   'QFAITH_APPLE_GRATUITA',
+];
+
+/** Lo único que se guarda. Todo acaba dentro de la aplicación: aquí no hay nada secreto. */
+const SE_GUARDA = [
+  'EXPO_PUBLIC_SUPABASE_URL',
+  'EXPO_PUBLIC_SUPABASE_ANON_KEY',
+  'EXPO_PUBLIC_CORREO_AYUDA',
+  'QFAITH_APPLE_EQUIPO',
 ];
 
 /**
@@ -106,34 +127,56 @@ export function sirveEsteXcode(dice) {
   return Number(mayor) > minimo || (Number(mayor) === minimo && Number(menor ?? 0) >= minimoMenor);
 }
 
-/** Distinta en cuanto cambia una pieza, la configuración o un icono. */
+/**
+ * Distinta en cuanto cambia una pieza, la configuración o un icono.
+ *
+ * Lo que empieza por punto no cuenta: el Finder deja un `.DS_Store` en cada carpeta que se
+ * abre, y por mirar los iconos se volvería a instalar todo.
+ */
 export function huellaDe(raiz, rutas) {
   const huella = createHash('sha256');
-  const anotar = (ruta) => huella.update(`${ruta}\0`).update(readFileSync(join(raiz, ruta)));
-  for (const ruta of rutas) {
-    if (/\.\w+$/.test(ruta)) anotar(ruta);
-    else for (const dentro of readdirSync(join(raiz, ruta)).sort()) anotar(`${ruta}/${dentro}`);
-  }
+  const anotar = (ruta) => {
+    const entera = join(raiz, ruta);
+    if (!statSync(entera).isDirectory()) {
+      huella.update(`${ruta}\0`).update(readFileSync(entera));
+      return;
+    }
+    for (const dentro of readdirSync(entera).sort()) {
+      if (!dentro.startsWith('.')) anotar(`${ruta}/${dentro}`);
+    }
+  };
+  rutas.forEach(anotar);
   return huella.digest('hex');
 }
 
 /**
  * Si hace falta volver a instalar las piezas y a crear el proyecto, que es lo que tarda.
- * Sin marca se da por bueno el que hay: se preparó antes de que se anotara.
+ *
+ * Sin marca, también: o se preparó antes de que se anotara, y no se sabe con qué, o se
+ * cortó a la mitad. Darlo por bueno dejaría fuera lo nuevo sin que nadie se enterase.
  */
-export function hayPiezasNuevas(marca, huella) {
-  return marca !== null && marca !== huella;
-}
+export const hayPiezasNuevas = (marca, huella) => marca !== huella;
 
 export const marcaDePiezas = () => (existsSync(MARCA) ? readFileSync(MARCA, 'utf8') : null);
 export const huellaDePiezas = () => huellaDe(RAIZ, DE_DONDE_SALE);
 
-export function marcarPiezas() {
-  mkdirSync(join(RAIZ, '.expo'), { recursive: true });
-  writeFileSync(MARCA, huellaDePiezas());
+/** Lo que se puso la vez anterior, o nada. */
+export function loGuardado() {
+  try {
+    return JSON.parse(readFileSync(GUARDADO, 'utf8'));
+  } catch {
+    return {};
+  }
 }
 
-function parar(...lineas) {
+function guardar(variables) {
+  mkdirSync(join(RAIZ, '.expo'), { recursive: true });
+  const suyo = SE_GUARDA.map((nombre) => [nombre, variables[nombre]?.trim()]);
+  const dice = JSON.stringify(Object.fromEntries(suyo.filter(([, valor]) => valor)));
+  writeFileSync(GUARDADO, `${dice}\n`, { mode: 0o600 });
+}
+
+export function parar(...lineas) {
   console.error(`\n✗ ${lineas.join('\n  ')}\n`);
   process.exit(1);
 }
@@ -151,6 +194,12 @@ export function nombreDelProyecto() {
   if (!existsSync(IOS)) return undefined;
   const proyecto = readdirSync(IOS).find((nombre) => nombre.endsWith('.xcodeproj'));
   return proyecto?.replace('.xcodeproj', '');
+}
+
+function cuentaDelProyecto() {
+  const nombre = nombreDelProyecto();
+  const proyecto = join(IOS, `${nombre}.xcodeproj/project.pbxproj`);
+  return existsSync(proyecto) ? cuentaElegida(readFileSync(proyecto, 'utf8')) : undefined;
 }
 
 function comprobarElMac() {
@@ -178,8 +227,10 @@ function comprobarElMac() {
 function preparar({ sinAbrir }) {
   if (process.platform !== 'darwin') parar('Esto solo funciona en un Mac: Xcode no existe fuera.');
 
+  const deAntes = loGuardado();
   const variables = {
-    ...process.env,
+    ...deAntes,
+    ...Object.fromEntries(Object.entries(process.env).filter(([, valor]) => valor)),
     EXPO_PUBLIC_ENTORNO: 'staging',
     QFAITH_APPLE_GRATUITA: '1',
     // Apagado, y no sin poner: así manda sobre lo que diga un `.env`.
@@ -190,19 +241,26 @@ function preparar({ sinAbrir }) {
   comprobarElMac();
 
   // El proyecto se crea de nuevo cada vez, y con él se perdería la cuenta elegida.
-  const anterior = nombreDelProyecto();
-  const cuenta =
-    anterior &&
-    cuentaElegida(readFileSync(join(IOS, `${anterior}.xcodeproj/project.pbxproj`), 'utf8'));
+  const cuenta = cuentaDelProyecto() ?? deAntes.QFAITH_APPLE_EQUIPO;
   if (cuenta) variables.QFAITH_APPLE_EQUIPO = cuenta;
 
-  const ejecutar = (orden, argumentos, cwd = RAIZ) =>
-    execFileSync(orden, argumentos, {
-      cwd,
-      stdio: 'inherit',
-      // CocoaPods falla si la terminal no está en UTF-8.
-      env: { ...variables, CI: '1', LANG: 'en_US.UTF-8' },
-    });
+  const ejecutar = (orden, argumentos, cwd = RAIZ) => {
+    try {
+      execFileSync(orden, argumentos, {
+        cwd,
+        stdio: 'inherit',
+        // CocoaPods falla si la terminal no está en UTF-8.
+        env: { ...variables, CI: '1', LANG: 'en_US.UTF-8' },
+      });
+    } catch {
+      throw new Error('No ha terminado. El motivo está justo encima.');
+    }
+  };
+
+  // Antes de borrar nada. Y sin marca hasta el final: si algo se corta, la próxima vez se
+  // vuelve a hacer.
+  guardar(variables);
+  rmSync(MARCA, { force: true });
 
   console.log('\n▸ 1 de 3 · Creando el proyecto de Xcode');
   // Expo cambia dos órdenes de `package.json` al hacerlo. Se deja como estaba.
@@ -227,13 +285,22 @@ function preparar({ sinAbrir }) {
 
   const espacio = join(IOS, `${nombre}.xcworkspace`);
   if (!existsSync(espacio)) parar('CocoaPods no ha terminado de preparar el proyecto.');
-  // Lo último: si algo se corta antes, la próxima vez se vuelve a hacer.
-  marcarPiezas();
+  writeFileSync(MARCA, huellaDePiezas());
   if (sinAbrir) return;
   console.log('\n✓ Listo. Se abre Xcode: sigue en «Con una cuenta gratuita» de la guía.\n');
   ejecutar('open', [espacio]);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  preparar({ sinAbrir: process.argv.includes('--sin-abrir') });
+  // Ctrl+C para lo que esté en marcha, y aquí se deja todo como estaba antes de salir.
+  process.on('SIGINT', () => undefined);
+  try {
+    preparar({ sinAbrir: process.argv.includes('--sin-abrir') });
+  } catch ({ message }) {
+    parar(
+      message,
+      'Si habla de sitio («No space left on device»), libera espacio y vacía la papelera. Después,',
+      'repite lo mismo: no hay que volver a poner la dirección, la clave ni la cuenta de Apple.',
+    );
+  }
 }

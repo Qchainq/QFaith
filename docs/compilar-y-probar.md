@@ -164,9 +164,10 @@ cd ~/QFaith && npm run iphone:instalar
 ```
 
 Elige tu iPhone en la lista y pulsa Intro. Para que no lo pregunte más, dile una vez cuál es
-con `npm run iphone:instalar -- "iPhone de Ana"` (vale su nombre o su número). Si el Mac pide la contraseña para usar el
-llavero, es la de entrar en el Mac: escríbela y pulsa *Permitir siempre*. Si falta algo, lo
-dice. No uses `expo run:ios` a secas: compila sin las variables, y la aplicación no sabría a
+con `npm run iphone:instalar -- "iPhone de Ana"` (vale su nombre o su número). Para volver a la
+lista, porque es otro iPhone o le has cambiado el nombre: `npm run iphone:instalar elegir`. Si el
+Mac pide la contraseña para usar el llavero, es la de entrar en el Mac: escríbela y pulsa
+*Permitir siempre*. Si falta algo, lo dice. No uses `expo run:ios` a secas: compila sin las variables, y la aplicación no sabría a
 qué servidor conectarse.
 
 Si Xcode propone *«Update to recommended settings»*, di que no: bloquea la compilación de
@@ -180,8 +181,14 @@ cd ~/QFaith && git pull && npm run iphone:instalar
 ```
 
 Aprovecha lo ya compilado. Si la versión trae piezas nuevas las instala antes, y esa vez tarda
-más; `npm ci` y `npm run iphone` no hay que repetirlos. Tampoco borres los archivos temporales
-de Xcode (`DerivedData`) si no te falta sitio: ahí está lo que ahorra tiempo.
+más, casi como la primera; las siguientes vuelven a ser rápidas. `npm ci` y `npm run iphone` no
+hay que repetirlos. Si se corta a la mitad, repite la misma línea: la dirección, la clave pública
+y la cuenta de Apple quedan guardadas en `.expo/`, que no se sube.
+
+Antes de empezar mira el sitio que queda. Con piezas nuevas lo recomendable son unos 10 GB; si hay
+menos, borra lo que Xcode compiló de la versión anterior de esta aplicación, que ya no sirve, y
+nada de otros proyectos. No borres tú los archivos temporales de Xcode (`DerivedData`) si no te
+falta sitio: ahí está lo que ahorra tiempo.
 
 En el teléfono aparecerá como **Agenda de Líder (staging)**. Puede convivir con la de la tienda.
 
