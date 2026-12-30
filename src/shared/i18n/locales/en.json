@@ -182,6 +182,10 @@
       "pendiente": "Saved here, still to be sent",
       "sinConexion": "Offline, saved here",
       "error": "Saved here, not synced"
+    },
+    "sinBase": {
+      "titulo": "We couldn’t open your agenda",
+      "mensaje": "It’s still on this phone, and nothing has been deleted. Sometimes the phone is out of space: free up a little and try again."
     }
   },
   "seguridad": {

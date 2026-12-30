@@ -1,16 +1,25 @@
 // Lo que pasa alrededor de cada ronda: qué se ve de lo que llega, y qué si algo no va.
-import { act, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { useQuery } from '@tanstack/react-query';
 import { Text } from 'react-native';
 
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
+import { crearAlmacenSqlite } from '@shared/database/almacenSqlite';
+import type { EjecutorSql } from '@shared/database/ejecutorSql';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
+import {
+  crearPostgrestEnMemoria,
+  filaDe,
+  USUARIO,
+} from '@shared/services/supabase/__tests__/postgrestEnMemoria';
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 import {
   crearServidorEnMemoria,
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import es from '@shared/i18n/locales/es.json';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
+import { crearEjecutorNodeSqlite } from '@shared/testing/ejecutorNodeSqlite';
 import { renderizar } from '@shared/testing/renderizar';
 
 import {
@@ -24,6 +33,10 @@ jest.mock('@modules/perfil/hooks/usePerfil', () => ({
   useCopiaEnLaNube: () => ({ seSabe: true, encendida: true, soloConWifi: false }),
 }));
 
+jest.mock('@shared/services/auth/servicioAutenticacion', () => ({ tokenAcceso: async () => 't' }));
+let mockEjecutor: EjecutorSql;
+jest.mock('@shared/database/ejecutorExpo', () => ({ crearEjecutorExpo: async () => mockEjecutor }));
+
 const sobre = (texto: string): SobreCifrado => ({
   encryptedPayload: texto,
   encryptionVersion: 1,
@@ -34,7 +47,11 @@ const sobre = (texto: string): SobreCifrado => ({
 
 let servidor: ServidorEnMemoria;
 
+const { fetch } = globalThis;
+afterEach(() => void (globalThis.fetch = fetch));
+
 beforeEach(() => {
+  mockEjecutor = crearEjecutorNodeSqlite();
   servidor = crearServidorEnMemoria();
   useEstadoSincronizacion.getState().reiniciar();
 });
@@ -131,4 +148,56 @@ it('una ronda que acaba con la sesión ya cerrada no deja nada', async () => {
   expect(await almacen.listar('prayers')).toHaveLength(1);
   expect(await almacen.leerCursorSincronizacion()).toBe(0);
   expect(useEstadoSincronizacion.getState()).toEqual(alSalir);
+});
+
+describe('lo guardado en el teléfono', () => {
+  const { sinBase } = es.sincronizacion;
+  const pulsar = (name: string) =>
+    act(async () => void fireEvent.press(screen.getByRole('button', { name })));
+
+  it('si no se abre, se dice, y se puede volver a probar o salir', async () => {
+    const abierta = crearSincronizacionDePrueba({ usuarioId: 'ana', remoto: servidor });
+    const construir = jest
+      .fn(async () => abierta)
+      .mockRejectedValueOnce(new Error('database or disk is full'))
+      .mockRejectedValueOnce(new Error('database or disk is full'));
+    const alCerrarSesion = jest.fn();
+    renderizar(
+      <ProveedorSincronizacion
+        usuarioId="ana"
+        dispositivoId="movil"
+        construir={construir}
+        alCerrarSesion={alCerrarSesion}
+      >
+        <CuantasSeVen />
+      </ProveedorSincronizacion>,
+    );
+    expect(await screen.findByText(sinBase.titulo)).toBeTruthy();
+
+    await pulsar(es.perfil.cerrarSesion);
+    expect(alCerrarSesion).toHaveBeenCalledTimes(1);
+
+    await pulsar(es.comun.reintentar);
+    expect(await screen.findByText(sinBase.titulo)).toBeTruthy();
+    await pulsar(es.comun.reintentar);
+    expect(await screen.findByText('se ven 0')).toBeTruthy();
+    expect(screen.queryByText(sinBase.titulo)).toBeNull();
+  });
+
+  it('al estrenar un tipo se pide lo que ya hubiera de él', async () => {
+    // Por donde iba la versión anterior, que no decía qué tipos conocía.
+    const { transporte, escribir } = crearPostgrestEnMemoria();
+    escribir('prayers', filaDe(1, 'una oración'));
+    globalThis.fetch = transporte;
+    const deAntes = await crearAlmacenSqlite(mockEjecutor, USUARIO);
+    await deAntes.escribirCursorSincronizacion(1);
+
+    renderizar(
+      <ProveedorSincronizacion usuarioId={USUARIO} dispositivoId="movil">
+        <CuantasSeVen />
+      </ProveedorSincronizacion>,
+    );
+
+    expect(await screen.findByText('se ven 1')).toBeTruthy();
+  });
 });

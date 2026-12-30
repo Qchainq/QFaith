@@ -11,6 +11,7 @@
 // `accesoACuenta` (invariante 10).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 
 import type { ModoAcceso } from '@modules/autenticacion/screens/PantallaAcceso';
@@ -84,6 +85,7 @@ import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contex
 
 import { FlujoAutenticacion, type AccionesAutenticacion } from './FlujoAutenticacion';
 import { NavegacionRaiz } from './NavegacionRaiz';
+import { PantallaDeEspera } from './PantallaDeEspera';
 
 const DEPENDENCIAS: DependenciasAcceso = {
   plataforma: Platform.OS === 'android' ? 'android' : Platform.OS === 'ios' ? 'ios' : 'web',
@@ -117,6 +119,7 @@ export function Arranque() {
   const arrancarBloqueada = useEstadoSesion((estado) => estado.arrancarBloqueada);
   const ponerCorreo = useEstadoSesion((estado) => estado.cambiarCorreo);
   const consultas = useQueryClient();
+  const { t } = useTranslation();
   usePreferenciasPuestas(usuario?.id ?? null);
   const avisoPorAbrir = useAvisoTocado(avisos);
   // Desde la bienvenida, para que ya estén cuando se llegue a la pantalla de la cuenta.
@@ -537,7 +540,12 @@ export function Arranque() {
   return (
     <View style={styles.lleno}>
       <VigilanteBloqueo usuarioId={usuario.id} bloqueada={bloqueada} alBloquear={bloquear}>
-        <ProveedorSincronizacion usuarioId={usuario.id} dispositivoId={dispositivoId}>
+        <ProveedorSincronizacion
+          usuarioId={usuario.id}
+          dispositivoId={dispositivoId}
+          mientrasCarga={<PantallaDeEspera mensaje={t('comun.cargando')} />}
+          alCerrarSesion={() => void cerrarSesion()}
+        >
           {/*
             Los avisos van dentro de la sincronización porque salen de los
             hábitos, que viven en la base local. Y `AvisosAlDia` no pinta nada:

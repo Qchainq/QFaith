@@ -42,6 +42,7 @@ import {
 } from '@shared/services/keys/servicioClaves';
 
 import { usePuedeSincronizar } from '../hooks/usePuedeSincronizar';
+import { PantallaSinBase } from '../screens/PantallaSinBase';
 import { contarLoQueQueda, sincronizarConEstado } from '../use-cases/sincronizarConEstado';
 
 export interface Sincronizacion {
@@ -72,6 +73,8 @@ export interface PropsProveedorSincronizacion {
   }) => Promise<Sincronizacion>;
   /** Qué mostrar mientras la base local se abre. */
   readonly mientrasCarga?: ReactNode;
+  /** Para salir también cuando la base local no se abre. */
+  readonly alCerrarSesion?: () => void;
   /**
    * Sincronizar sola, al montar y cada intervalo.
    *
@@ -121,24 +124,34 @@ export function ProveedorSincronizacion({
   children,
   construir = construirPorDefecto,
   mientrasCarga = null,
+  alCerrarSesion,
   sincronizarEnSegundoPlano = true,
 }: PropsProveedorSincronizacion) {
   const consultas = useQueryClient();
   const puedeSincronizar = usePuedeSincronizar(usuarioId);
   const [sincronizacion, setSincronizacion] = useState<Sincronizacion | null>(null);
+  const [noSeAbre, setNoSeAbre] = useState(false);
+  const [intento, setIntento] = useState(0);
 
   useEffect(() => {
     let vigente = true;
     let motor: MotorSincronizacion | undefined;
     setSincronizacion(null);
+    setNoSeAbre(false);
 
     void (async () => {
-      const construida = await construir({ usuarioId, dispositivoId });
-      // Si la sesión cambió mientras se abría la base, esta instancia ya no
-      // vale: publicarla mezclaría el contenido de dos cuentas.
-      if (vigente) {
-        motor = construida.motor;
-        setSincronizacion(construida);
+      try {
+        const construida = await construir({ usuarioId, dispositivoId });
+        // Si la sesión cambió mientras se abría la base, esta instancia ya no
+        // vale: publicarla mezclaría el contenido de dos cuentas.
+        if (vigente) {
+          motor = construida.motor;
+          setSincronizacion(construida);
+        }
+      } catch {
+        // Sin espacio, por ejemplo. Nunca se empieza otra: ahí puede estar lo único que
+        // hay de lo que esta persona escribió.
+        if (vigente) setNoSeAbre(true);
       }
     })();
 
@@ -148,7 +161,7 @@ export function ProveedorSincronizacion({
       // quien haya entrado después, y guardándolo como si fuera de quien salió.
       motor?.parar();
     };
-  }, [usuarioId, dispositivoId, construir]);
+  }, [usuarioId, dispositivoId, construir, intento]);
 
   // Guardar encima de algo que había cambiado deja una decisión pendiente, y pasa también
   // con la copia apagada. Sin contarla aquí no se sabría hasta la ronda siguiente.
@@ -224,6 +237,15 @@ export function ProveedorSincronizacion({
       clearInterval(temporizador);
     };
   }, [sincronizacion, sincronizarEnSegundoPlano, puedeSincronizar]);
+
+  if (noSeAbre) {
+    return (
+      <PantallaSinBase
+        alReintentar={() => setIntento((anterior) => anterior + 1)}
+        {...(alCerrarSesion === undefined ? {} : { alCerrarSesion })}
+      />
+    );
+  }
 
   if (sincronizacion === null) {
     return <>{mientrasCarga}</>;
