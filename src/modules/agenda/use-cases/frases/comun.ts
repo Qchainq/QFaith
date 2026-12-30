@@ -39,6 +39,8 @@ export interface Hallazgo {
   readonly fecha?: string;
   /** La fecha se dijo con su número y su mes: «el 14 de mayo», y no «el sábado». */
   readonly conMes?: true;
+  /** La fecha solo sale del nombre, como en «Sunday school»: lo que se diga manda. */
+  readonly supuesta?: true;
   readonly fechaFin?: string;
   readonly empieza?: HoraDicha;
   readonly acaba?: HoraDicha;
@@ -164,6 +166,9 @@ export function proximoNumeroEn(numero: number, dia: number, hoy: string): strin
   return null;
 }
 
+/** Lo que empezó hace más ya no es lo de ahora: en mayo, «del 4 de septiembre» es el curso que viene. */
+const HACE_MUCHO = 60;
+
 /**
  * De un día a otro, contando desde el último, que es de quien se dicen el mes y el año.
  * Contando desde el primero, «del 28 al 2 de abril» eran once meses.
@@ -180,7 +185,43 @@ export function deUnoAOtro(
   const mes = uno.mes ?? (uno.numero > otro.numero ? otro.mes - 1 || 12 : otro.mes);
   const suAno = mesDe(fechaFin).ano - (mes > otro.mes ? 1 : 0);
   const fecha = diaYMes(uno.numero, mes, String(suAno), hoy);
+  const esElDeAhora = fecha !== null && diasEntre(fecha, hoy) <= HACE_MUCHO;
+  if (uno.mes !== undefined && (ano ?? '') === '' && !esElDeAhora) {
+    // También el 29 de febrero, que este año puede no existir.
+    const primero = diaYMes(uno.numero, uno.mes, undefined, hoy);
+    const ultimo = primero === null ? null : diaYMes(otro.numero, otro.mes, undefined, primero);
+    return primero === null || ultimo === null ? null : { fecha: primero, fechaFin: ultimo };
+  }
   return fecha === null || fecha > fechaFin ? null : { fecha, fechaFin };
+}
+
+const COMO_MUCHO_UN_MES = 31;
+
+/** «Del viernes 19 al domingo 21»: el próximo tramo en que coincidan, aunque haya empezado. */
+export function deDiaADia(
+  uno: { readonly numero: number; readonly dia: number },
+  /** Sin número, el primero que venga después. */
+  otro: { readonly numero: number | null; readonly dia: number },
+  hoy: string,
+): Hallazgo | null {
+  let desde = otro.numero === null ? hoy : moverDia(hoy, -COMO_MUCHO_UN_MES);
+  for (let i = 0; i < 24; i += 1) {
+    const fecha = proximoNumeroEn(uno.numero, uno.dia, desde);
+    if (fecha === null) return null;
+    const siguiente = moverDia(fecha, 1);
+    const fechaFin =
+      otro.numero === null ? proximoDia(otro.dia, fecha) : proximoNumero(otro.numero, siguiente);
+    if (
+      fechaFin !== null &&
+      fechaFin >= hoy &&
+      diaDeLaSemanaDe(fechaFin) === otro.dia &&
+      diasEntre(fecha, fechaFin) <= COMO_MUCHO_UN_MES
+    ) {
+      return { fecha, fechaFin };
+    }
+    desde = siguiente;
+  }
+  return null;
 }
 
 /** Una fecha, o nada si no existe: el 31 de abril se queda en el título. */

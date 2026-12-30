@@ -120,6 +120,13 @@ function esDePersona({ codigo, numero }: Nombre, antes: string, pasaje: string):
   return hora === undefined || (Number(hora) < 24 && Number(minuto) % 5 === 0);
 }
 
+/** «Romanos 8 - 20 de marzo»: ese ocho es un capítulo, y no desde qué día. */
+export function esCapitulo(antes: string, numero: number): boolean {
+  const palabra = /([a-z]+)\.? $/.exec(antes)?.[1];
+  const libro = palabra === undefined ? undefined : libroDe('', palabra, numero);
+  return libro !== undefined && !TAMBIEN_PERSONAS.has(libro.codigo);
+}
+
 /** La frase con los números de sus citas tapados, y del mismo largo. */
 export function taparCitas(plana: string): string {
   const tapar = (

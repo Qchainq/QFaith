@@ -716,6 +716,162 @@ describe('una «h» detrás del número es la hora, o lo que dura', () => {
   ]);
 });
 
+describe('cuánto dura, delante del día, no quita el día', () => {
+  const EL_LUNES = '2027-03-15';
+  comprobar('en', [
+    ['Fast 21 days starting March 15', 'Fast 21 days', { fecha: EL_LUNES }],
+    ['Fast 21 days starting Monday at 6am', 'Fast 21 days', cita(EL_LUNES, '06:00')],
+    ['Fast 3 days from Monday', 'Fast 3 days', { fecha: EL_LUNES }],
+    ['Vacation 2 weeks June 1', 'Vacation 2 weeks', { fecha: '2027-06-01' }],
+    [
+      'Prayer chain 2 days Friday to Sunday',
+      'Prayer chain 2 days',
+      { fecha: '2027-03-12', fechaFin: DOMINGO },
+    ],
+    [
+      'Workshop 2 days April 9 and 10 at 9am',
+      'Workshop 2 days',
+      cita('2027-04-09', '09:00', { fechaFin: '2027-04-10' }),
+    ],
+    // Desde hoy, son los días que faltan.
+    ['Exam 10 days from today', 'Exam 10 days from today', {}],
+    ['Coffee a week from tomorrow', 'Coffee a week from tomorrow', {}],
+  ]);
+});
+
+describe('un número con guion delante de la fecha no siempre es otro día', () => {
+  const EL_20 = '2027-03-20';
+  comprobar('en', [
+    ['Lesson 3 - March 20 at 7', 'Lesson 3', cita(EL_20, '19:00')],
+    ['Lesson 3 - 20 March at 7', 'Lesson 3', cita(EL_20, '19:00')],
+    ['Romans 8 - March 20 at 7', 'Romans 8', cita(EL_20, '19:00')],
+    ['Lesson 3 - Friday March 19 at 7pm', 'Lesson 3', cita('2027-03-19', '19:00')],
+    ['Lesson 3 March 20', 'Lesson 3', { fecha: EL_20 }],
+    // Lo de delante son horas.
+    ['Food drive 10-2 April 17', 'Food drive 10-2', { fecha: '2027-04-17' }],
+    // Y aquí la hora va detrás.
+    ['Concert March 20 - 7pm', 'Concert', cita(EL_20, '19:00')],
+    ['Concert March 20 - 7', 'Concert 7', { fecha: EL_20 }],
+  ]);
+  comprobar('es', [
+    ['Lección 4 - lunes 15 de marzo a las 7', 'Lección 4', cita('2027-03-15', '19:00')],
+    ['Romanos 8 - 20 de marzo', 'Romanos 8', { fecha: EL_20 }],
+    ['Reunión 15 - 17 de marzo', 'Reunión', { fecha: '2027-03-15', fechaFin: '2027-03-17' }],
+  ]);
+});
+
+describe('una hora o un importe detrás del día no es el día del mes', () => {
+  const EL_VIERNES = { fecha: '2027-03-12' };
+  comprobar('en', [
+    ['Meeting Friday 15.30', 'Meeting 15.30', EL_VIERNES],
+    ['Dinner Friday 15', 'Dinner 15', EL_VIERNES],
+    ['Pay Tom Friday 25.50', 'Pay Tom 25.50', tarea(EL_VIERNES)],
+  ]);
+
+  it('un número suelto se toma por el día si no hay que irse a dentro de medio año', () => {
+    const ver = (hoy: string) => {
+      const { titulo, fecha } = entender('en', 'Dentist Sunday 21', hoy);
+      return [titulo, fecha];
+    };
+    expect(ver('2026-12-30')).toEqual(['Dentist', '2027-02-21']);
+    expect(ver('2027-05-30')).toEqual(['Dentist 21', '2027-06-06']);
+  });
+});
+
+describe('de un día con su número a otro', () => {
+  const DEL_19_AL_21 = { fecha: '2027-03-19', fechaFin: '2027-03-21' };
+  comprobar('en', [
+    ['Retreat Friday the 19th - Sunday the 21st', 'Retreat', DEL_19_AL_21],
+    ['Retreat Friday the 19th through Sunday the 21st', 'Retreat', DEL_19_AL_21],
+    ['Retreat Fri 19th-Sun 21st', 'Retreat', DEL_19_AL_21],
+    ['Retreat Friday 19 to Sunday 21', 'Retreat', DEL_19_AL_21],
+    ['Retreat Friday the 19th to Sunday', 'Retreat', DEL_19_AL_21],
+    [
+      'Youth camp Thursday the 11th - Saturday the 13th at 5pm',
+      'Youth camp',
+      cita('2027-03-11', '17:00', { fechaFin: '2027-03-13' }),
+    ],
+  ]);
+  comprobar('es', [
+    ['Retiro del viernes 19 al domingo 21', 'Retiro', DEL_19_AL_21],
+    [
+      'Retiro del viernes 19 al domingo 21 a las 3',
+      'Retiro',
+      cita('2027-03-19', '15:00', { fechaFin: '2027-03-21' }),
+    ],
+  ]);
+});
+
+describe('detrás del día con su número puede venir cualquier cosa', () => {
+  const EL_12 = '2027-03-12';
+  comprobar('en', [
+    ['Saturday the 13th wedding at 4', 'Wedding', cita('2027-03-13', '16:00')],
+    ['Friday the 12th movie night at 7', 'Movie night', cita(EL_12, '19:00')],
+    ["Dinner Friday the 12th - Ana's house", "Dinner Ana's house", { fecha: EL_12 }],
+    ['Dinner Friday the 12th (Ana)', 'Dinner (Ana)', { fecha: EL_12 }],
+    ['Wedding Saturday the 20th — 4pm', 'Wedding', cita('2027-03-20', '16:00')],
+    ['Dentist Friday the 12th of this month', 'Dentist', { fecha: EL_12 }],
+    // Salvo si el número es de otra cosa.
+    ['Saturday the 13th annual picnic', 'The 13th annual picnic', { fecha: '2027-03-13' }],
+    ['Friday 1st and 2nd grade picnic', '1st and 2nd grade picnic', { fecha: EL_12 }],
+  ]);
+});
+
+describe('un curso que ya casi acaba no es el que viene', () => {
+  const EL_30_DE_MAYO = '2027-05-30';
+  it.each([
+    ['es', 'Curso bíblico del 15 de septiembre al 15 de junio', '2027-09-15', '2028-06-15'],
+    ['en', 'School year September 1 to June 30', '2027-09-01', '2028-06-30'],
+    // Lo que empezó hace poco sí es lo de ahora.
+    ['es', 'Campaña del 20 de abril al 15 de junio', '2027-04-20', '2027-06-15'],
+    ['en', 'Campaign April 20 to June 15', '2027-04-20', '2027-06-15'],
+  ])('%s: «%s»', (idioma, frase, fecha, fechaFin) => {
+    expect(entender(idioma, frase, EL_30_DE_MAYO)).toMatchObject({ fecha, fechaFin });
+  });
+
+  it('y si se repite, es la serie entera', () => {
+    const { titulo, fecha, repeticion } = entender(
+      'es',
+      'Escuela de líderes los sábados del 4 de septiembre al 19 de junio a las 9',
+      EL_30_DE_MAYO,
+    );
+    expect([titulo, fecha, repeticion?.hasta]).toEqual([
+      'Escuela de líderes',
+      '2027-09-04',
+      '2028-06-19',
+    ]);
+    // En inglés también se dice con «until», y no acaba antes de empezar.
+    expect(entender('en', 'Class September 4 until June 19', EL_30_DE_MAYO)).toMatchObject({
+      titulo: 'Class',
+      fecha: '2027-09-04',
+      fechaFin: '2028-06-19',
+    });
+  });
+
+  it('un 29 de febrero que todavía no ha llegado', () => {
+    const frase = 'Campamento del 29 de febrero al 3 de marzo';
+    expect(entender('es', frase, '2026-12-30')).toMatchObject({
+      titulo: 'Campamento',
+      fecha: '2028-02-29',
+      fechaFin: '2028-03-03',
+    });
+  });
+});
+
+describe('«Sunday school» sí es en domingo si no se dice otro día', () => {
+  comprobar('en', [
+    ['Sunday school at 9:30', 'Sunday school', cita(DOMINGO, '09:30')],
+    [
+      'Sunday school every Wednesday at 6',
+      'Sunday school',
+      cita('2027-03-10', '18:00', { repeticion: cadaSemana(3) }),
+    ],
+    // De los demás días no es un nombre.
+    ['Friday school play at 7', 'School play', cita('2027-03-12', '19:00')],
+    ['Monday school starts at 8', 'School starts', cita('2027-03-15', '08:00')],
+  ]);
+});
+
 describe('comprar pan para el desayuno no es de madrugada', () => {
   comprobar('es', [
     [
@@ -745,6 +901,29 @@ describe('«after» y «before» no siempre van con lo que sigue', () => {
   comprobar('en', [
     ['Church Sunday, lunch after at 1', 'Church lunch after', cita(DOMINGO, '13:00')],
     ['Rehearsal the day before at 6pm', 'Rehearsal the day before', cita(null, '18:00')],
+    ['Lunch after Sunday service', 'Lunch after service', { fecha: DOMINGO }],
+    ['Lunch after on Sunday', 'Lunch after', { fecha: DOMINGO }],
+  ]);
+});
+
+describe('lo que se queda escrito es solo lo que no se sabe', () => {
+  const EL_SABADO = '2027-03-13';
+  comprobar('es', [
+    [
+      'Este fin de semana de 9 a 12 limpieza del templo',
+      'De 9 a 12 limpieza del templo',
+      { fecha: EL_SABADO },
+    ],
+    ['Retiro este fin de semana de 2 días', 'Retiro de 2 días', { fecha: EL_SABADO }],
+    ['Almuerzo el domingo de la familia', 'Almuerzo de la familia', { fecha: DOMINGO }],
+    // Abril no tiene 31, y el 2 de mayo solo no es lo que se dijo.
+    ['Campamento del 31 de abril al 2 de mayo', 'Campamento del 31 de abril al 2 de mayo', {}],
+    ['Reunión el 5 - 6 - 2027', 'Reunión', { fecha: '2027-06-05' }],
+    ['Reunión el 31 - 4 - 2027', 'Reunión el 31 - 4 - 2027', {}],
+  ]);
+  comprobar('en', [
+    ['Meeting at the start of next month', 'Meeting', { fecha: '2027-04-01' }],
+    ['Dinner April 5 and 6', 'Dinner', { fecha: '2027-04-05', fechaFin: '2027-04-06' }],
   ]);
 });
 
