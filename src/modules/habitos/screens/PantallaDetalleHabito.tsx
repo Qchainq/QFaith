@@ -27,6 +27,9 @@ export interface PropsPantallaDetalleHabito {
   readonly fallo?: string | null;
   readonly alAlternarDia: (dia: string) => void;
   readonly alEditar: () => void;
+  /** En pausa, lo retoma. */
+  readonly alPausar: () => void;
+  readonly pausando?: boolean;
   readonly alVolver: () => void;
   /** Se ofrece en los de lectura. */
   readonly alAbrirBiblia?: (() => void) | undefined;
@@ -40,6 +43,8 @@ export function PantallaDetalleHabito({
   fallo = null,
   alAlternarDia,
   alEditar,
+  alPausar,
+  pausando = false,
   alVolver,
   alAbrirBiblia,
 }: PropsPantallaDetalleHabito) {
@@ -104,6 +109,19 @@ export function PantallaDetalleHabito({
             onPress={alAbrirBiblia}
           />
         )}
+        <View style={{ gap: espaciado.xs, alignItems: 'center' }}>
+          {habito.activo ? null : (
+            <Texto nivel="nota" tono="secundario" style={{ textAlign: 'center' }}>
+              {t('habitos.enPausa')}
+            </Texto>
+          )}
+          <Boton
+            variante={habito.activo ? 'texto' : 'secundario'}
+            etiqueta={t(habito.activo ? 'habitos.pausar' : 'habitos.retomar')}
+            deshabilitado={pausando}
+            onPress={alPausar}
+          />
+        </View>
       </Desplazable>
     </PantallaBase>
   );

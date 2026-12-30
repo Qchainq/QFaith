@@ -15,6 +15,7 @@ import {
   eliminarHabito,
   guardarHabito,
   listarHabitos,
+  pausarHabito,
   resumirHabito,
 } from '../use-cases/gestionHabitos';
 
@@ -120,6 +121,16 @@ export function useGuardarHabito() {
 
   return useMutation({
     mutationFn: (borrador: BorradorHabito) => guardarHabito(repositorio, borrador),
+    onSuccess: refrescar,
+  });
+}
+
+export function usePausarHabito() {
+  const repositorio = useRepositorioHabitos();
+  const refrescar = useRefresco();
+
+  return useMutation({
+    mutationFn: (habito: Habito) => pausarHabito(repositorio, habito),
     onSuccess: refrescar,
   });
 }

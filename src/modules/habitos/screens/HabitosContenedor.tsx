@@ -18,6 +18,7 @@ import {
   useEliminarHabito,
   useGuardarHabito,
   useHabitos,
+  usePausarHabito,
   useResumenes,
 } from '../hooks/useHabitos';
 import { esquemaFormularioHabito, type BorradorHabito, type Habito } from '../models/habito';
@@ -66,6 +67,7 @@ export function HabitosContenedor({
   const buscar = useBuscarHabito();
   const guardar = useGuardarHabito();
   const alternar = useAlternarDia();
+  const pausar = usePausarHabito();
   const dias = useDiasCumplidos(vista.nombre === 'detalle' ? vista.habitoId : null);
   const eliminar = useEliminarHabito();
 
@@ -73,12 +75,14 @@ export function HabitosContenedor({
 
   const abrir = (destino: Vista): void => {
     alternar.reset();
+    pausar.reset();
     setVisto(delAviso);
     setVista(destino);
   };
   const aLaLista = (): void => {
     olvidarFallo();
     alternar.reset();
+    pausar.reset();
     setVista({ nombre: 'lista' });
   };
 
@@ -103,9 +107,11 @@ export function HabitosContenedor({
           dias={dias.data}
           hoy={hoy}
           alReintentar={sinDias?.alReintentar}
-          fallo={falloDeLoUltimo([alternar, 'errores.cambio'])}
+          fallo={falloDeLoUltimo([alternar, 'errores.cambio'], [pausar, 'errores.cambio'])}
           alAlternarDia={(fecha) => alternar.mutate({ habitoId: habito.id, fecha })}
           alEditar={() => abrir({ nombre: 'formulario', clave: habito.id, habito })}
+          alPausar={() => pausar.mutate(habito)}
+          pausando={pausar.isPending}
           alVolver={aLaLista}
           alAbrirBiblia={alAbrirBiblia}
         />

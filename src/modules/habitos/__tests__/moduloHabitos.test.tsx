@@ -372,6 +372,24 @@ describe('los días que se hizo', () => {
     expect(await screen.findByRole('button', { name: HOY })).toBeTruthy();
   });
 
+  it('se deja en pausa y se retoma como estaba, con lo anotado', async () => {
+    await abrirLeer();
+    tocar(AYER);
+    await waitFor(() => expect(marcados()).toEqual([AYER]));
+
+    tocar(habitos.pausar);
+    expect(await screen.findByText(habitos.enPausa)).toBeTruthy();
+    expect(screen.getByText('Cada día · En pausa')).toBeTruthy();
+    expect(marcados()).toEqual([AYER]);
+    const [enPausa] = await sincronizacion.almacen.listar('habits');
+    expect(enPausa?.metadatos.is_active).toBe(false);
+
+    tocar(habitos.retomar);
+    expect(await screen.findByRole('button', { name: habitos.pausar })).toBeTruthy();
+    const [retomado] = await sincronizacion.almacen.listar('habits');
+    expect(retomado?.metadatos).toEqual({ ...enPausa?.metadatos, is_active: true });
+  });
+
   it('si se borra en otro teléfono mientras se mira, queda la lista', async () => {
     await abrirLeer();
     const [suyo] = await sincronizacion.almacen.listar('habits');

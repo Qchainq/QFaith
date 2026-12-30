@@ -208,6 +208,12 @@ describe('los hábitos', () => {
     ]);
   });
 
+  it('uno en pausa ya no toca, y los días que se hizo siguen ahí', () => {
+    const enPausa = habito({ activo: false });
+    const dias = entre({ habitos: [enPausa], cumplidos }, '2026-12-26', '2026-12-30');
+    expect([...dias].map(([dia, [uno]]) => [dia, uno?.hecho])).toEqual([['2026-12-27', true]]);
+  });
+
   it('hasta saber si está hecho no sale', () => {
     expect(enUnDia({ habitos: [habito()] })).toEqual([]);
   });

@@ -67,9 +67,11 @@ export function reunirDias(hay: LoQueHay, entre: Entre): ReadonlyMap<string, rea
   }
   const habitos = hay.habitos ?? [];
   const peticiones = hay.peticiones ?? [];
+  // Uno en pausa no toca hoy ni después, pero los días que se hizo siguen siendo suyos.
+  const comoFueron = habitos.map((habito) => ({ ...habito, activo: true }));
   if (habitos.length > 0 || peticiones.length > 0) {
     for (let dia = entre.desde; dia <= entre.hasta; dia = moverDia(dia, 1)) {
-      for (const habito of habitosDeHoy(habitos, dia)) {
+      for (const habito of habitosDeHoy(dia < entre.hoy ? comoFueron : habitos, dia)) {
         const hechos = hay.cumplidos?.get(habito.id);
         // Hasta saber si ya está hecho no se enseña: marcarlo entonces lo desmarcaría.
         if (hechos === undefined) continue;

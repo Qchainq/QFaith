@@ -104,6 +104,19 @@ export async function resumirHabito(
   };
 }
 
+/**
+ * Lo deja en pausa o lo retoma. En pausa no avisa ni sale en el día.
+ *
+ * Lo demás se queda como estaba, también la hora del aviso: retomarlo no es volver a
+ * configurarlo.
+ */
+export async function pausarHabito(
+  repositorio: RepositorioHabitos,
+  { id, titulo, descripcion, activo }: Habito,
+): Promise<Habito> {
+  return repositorio.guardar({ id, titulo, descripcion, activo: !activo });
+}
+
 export async function eliminarHabito(repositorio: RepositorioHabitos, id: string): Promise<void> {
   await repositorio.eliminar(id);
 }
