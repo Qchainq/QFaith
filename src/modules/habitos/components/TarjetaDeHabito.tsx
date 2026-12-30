@@ -15,6 +15,8 @@ import { SieteDias } from './SieteDias';
 
 export interface PropsTarjetaDeHabito {
   readonly habito: Habito;
+  /** Llegó al último día que se puso: ya no hay nada que marcar hoy. */
+  readonly terminado?: boolean;
   readonly resumen: ResumenHabito | undefined;
   readonly hoy: string;
   readonly alAbrir: () => void;
@@ -23,6 +25,7 @@ export interface PropsTarjetaDeHabito {
 
 export function TarjetaDeHabito({
   habito,
+  terminado = false,
   resumen,
   hoy,
   alAbrir,
@@ -35,7 +38,7 @@ export function TarjetaDeHabito({
   const comoEs = [
     t(`habitos.frecuencias.${frecuencia}`),
     ...(descripcion === '' ? [] : [descripcion]),
-    ...(activo ? [] : [t('habitos.pausado')]),
+    ...(terminado ? [t('habitos.terminado')] : activo ? [] : [t('habitos.pausado')]),
   ].join(' · ');
   // Sin ninguno todavía no se cuenta: «0 días» es un reproche con forma de dato.
   const cuantos =
@@ -56,7 +59,7 @@ export function TarjetaDeHabito({
           style={{
             minHeight: AREA_TACTIL_MINIMA,
             // El sitio del círculo, que va encima para poder tocarlo aparte.
-            paddingRight: AREA_TACTIL_MINIMA + espaciado.md,
+            paddingRight: terminado ? 0 : AREA_TACTIL_MINIMA + espaciado.md,
             gap: 1,
           }}
         >
@@ -65,8 +68,8 @@ export function TarjetaDeHabito({
             {comoEs}
           </Texto>
         </View>
-        {frecuencia === 'monthly' ? (
-          // De algo que se hace una vez al mes, una semana no dice nada.
+        {frecuencia === 'monthly' || terminado ? (
+          // De algo que se hace una vez al mes, o que ya acabó, una semana no dice nada.
           cuantos === null ? null : (
             <Texto nivel="pie" tono="acento">
               {cuantos}
@@ -76,17 +79,19 @@ export function TarjetaDeHabito({
           <SieteDias hechos={resumen?.ultimos ?? []} hoy={hoy} />
         )}
       </Pulsable>
-      <View style={{ position: 'absolute', top: espaciado.md, right: espaciado.md }}>
-        <Pulsable
-          onPress={alAlternarHoy}
-          accessibilityRole="checkbox"
-          accessibilityLabel={t('habitos.hechoHoyDe', { titulo })}
-          accessibilityState={{ checked: hecho }}
-          hitSlop={espaciado.sm}
-        >
-          <CirculoDeCasilla marcado={hecho} lado={AREA_TACTIL_MINIMA} />
-        </Pulsable>
-      </View>
+      {terminado ? null : (
+        <View style={{ position: 'absolute', top: espaciado.md, right: espaciado.md }}>
+          <Pulsable
+            onPress={alAlternarHoy}
+            accessibilityRole="checkbox"
+            accessibilityLabel={t('habitos.hechoHoyDe', { titulo })}
+            accessibilityState={{ checked: hecho }}
+            hitSlop={espaciado.sm}
+          >
+            <CirculoDeCasilla marcado={hecho} lado={AREA_TACTIL_MINIMA} />
+          </Pulsable>
+        </View>
+      )}
     </Superficie>
   );
 }

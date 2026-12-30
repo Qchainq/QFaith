@@ -60,14 +60,39 @@ function montar(respuestas: { estado: number; cuerpo: unknown }[] = []) {
 }
 
 describe('iglesia', () => {
-  it('el código se escapa antes de meterlo en la ruta', async () => {
-    const { iglesia, peticiones } = montar();
+  it('el código se pregunta a una función: las iglesias no se listan', async () => {
+    const { iglesia, peticiones } = montar([{ estado: 200, cuerpo: [{ id: 'i1' }] }]);
 
-    await iglesia.buscarPorCodigo('mi-iglesia&select=*');
+    expect(await iglesia.buscarPorCodigo('mi-iglesia')).toEqual({ id: 'i1' });
+    expect(peticiones).toHaveLength(1);
+    expect(peticiones[0]?.url).toContain('/rpc/iglesia_por_codigo');
+    expect(peticiones[0]?.cuerpo).toEqual({ p_codigo: 'mi-iglesia' });
+  });
 
+  it('con un servidor sin la 0039 se busca en la tabla, y el código se escapa', async () => {
+    const { iglesia, peticiones } = montar([
+      { estado: 404, cuerpo: { code: 'PGRST202' } },
+      { estado: 200, cuerpo: [{ id: 'i1' }] },
+    ]);
+
+    expect(await iglesia.buscarPorCodigo('mi-iglesia&select=*')).toEqual({ id: 'i1' });
     // Sin escapar, un código con `&` inyectaría parámetros en la consulta.
-    expect(peticiones[0]?.url).not.toContain('mi-iglesia&select=*');
-    expect(peticiones[0]?.url).toContain('mi-iglesia%26select');
+    expect(peticiones[1]?.url).not.toContain('mi-iglesia&select=*');
+    expect(peticiones[1]?.url).toContain('mi-iglesia%26select');
+  });
+
+  it('si buscar falla por otra cosa, no se busca dos veces', async () => {
+    const { iglesia, peticiones } = montar([{ estado: 503, cuerpo: null }]);
+    await expect(iglesia.buscarPorCodigo('mi-iglesia')).rejects.toMatchObject({
+      codigo: 'REST_503',
+    });
+    expect(peticiones).toHaveLength(1);
+  });
+
+  it('un grupo que se cerró no se da por bueno para compartir en él', async () => {
+    const { iglesia, peticiones } = montar();
+    await iglesia.gruposPorId(['g1', 'g2']);
+    expect(peticiones[0]?.urlLegible).toContain('id=in.(g1,g2)&status=eq.active');
   });
 
   it('unirse pide estar pendiente, y no dice con qué rol', async () => {
@@ -206,12 +231,14 @@ describe('iglesia', () => {
   });
 
   it('los eventos son los programados y los cancelados, en orden de calendario', async () => {
-    const { iglesia, peticiones } = montar();
+    const { iglesia, peticiones } = montar([
+      { estado: 200, cuerpo: [{ id: 'mañana' }, { id: 'ayer' }] },
+    ]);
 
-    await iglesia.eventos('iglesia-1');
-
+    expect(await iglesia.eventos('iglesia-1')).toEqual([{ id: 'ayer' }, { id: 'mañana' }]);
     expect(peticiones[0]?.urlLegible).toContain('status=in.(scheduled,cancelled)');
-    expect(peticiones[0]?.urlLegible).toContain('order=starts_at.asc');
+    // Si pasan de los que caben en una respuesta, faltan los antiguos.
+    expect(peticiones[0]?.urlLegible).toContain('order=starts_at.desc');
   });
 
   it('de las plazas se pregunta cuántas quedan, y nada más', async () => {

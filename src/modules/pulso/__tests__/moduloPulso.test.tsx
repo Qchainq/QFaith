@@ -128,6 +128,9 @@ describe('responder', () => {
 
     expect(await seRespondio('cansado')).toBeTruthy();
     expect(screen.getByText('Mateo 11:28')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Isaías 40:29' }).props.accessibilityHint).toBe(
+      es.pulso.etiquetas.memorizar,
+    );
     expect(screen.getByText(/El cansancio no se resuelve con más esfuerzo/)).toBeTruthy();
   });
 
@@ -292,6 +295,31 @@ describe('lo que se deja a medias', () => {
 
     expect(await seRespondio('triste')).toBeTruthy();
     await waitFor(async () => expect(await aMedias()).toEqual([]));
+  });
+
+  it('lo que se tocó en Inicio vuelve con la nota, aunque se entre por otro sitio', async () => {
+    const desdeInicio = (tocado?: string) => (
+      <ProveedorSincronizacion
+        usuarioId={USUARIO}
+        dispositivoId="dispositivo-1"
+        construir={construir}
+      >
+        <PulsoContenedor hoy={HOY} elegido={tocado} alLeer={alLeer} />
+      </ProveedorSincronizacion>
+    );
+    renderizar(desdeInicio('triste'));
+    await escribir(NOTA);
+    await dejar();
+
+    renderizar(desdeInicio());
+    expect(await escrito()).toBe(NOTA);
+    expect(elegido('Tristeza')).toBe(true);
+    screen.unmount();
+
+    // Y si vuelve a tocar otra, manda la de ahora.
+    renderizar(desdeInicio('enPaz'));
+    expect(await escrito()).toBe(NOTA);
+    expect(elegido('Paz')).toBe(true);
   });
 
   it('tocar un estado y marcharse no deja nada que terminar', async () => {

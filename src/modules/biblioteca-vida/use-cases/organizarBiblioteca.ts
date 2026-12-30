@@ -1,159 +1,173 @@
-// Organización de la Biblioteca de Vida.
+// Reunir lo que una persona ha escrito en toda la aplicación, para volver a encontrarlo.
 //
-// Recoge lo que publican los demás módulos, lo clasifica en el dispositivo y
-// guarda una ficha por registro de origen. Dos reglas mandan:
-//
-//   1. **No se duplica contenido.** Se guarda un resumen corto y los temas,
-//      nunca el texto completo. El original vive en su módulo.
-//   2. **Reclasificar actualiza, no acumula.** El identificador de la ficha
-//      se deriva del origen, así que pasar el organizador dos veces deja el
-//      mismo número de elementos.
-import type { AlmacenLocal } from '@shared/database/tipos';
+// De cada cosa se abre lo justo para saber de qué trata y qué pasajes cita, y eso es todo lo
+// que queda: ni el título ni el texto. Abrir miles lleva su tiempo en un teléfono, así que
+// lo que no ha cambiado desde la vez anterior no se abre otra vez.
+import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
+import { diaDe } from '@shared/i18n/fechas';
+import type { LlaveDeContenido } from '@shared/services/contenido/abrirContenido';
 import type { TipoContenido } from '@shared/services/contenido/catalogo';
-import { generarUuidDesde } from '@shared/services/crypto/aleatoriedad';
+import { describirContenido } from '@shared/services/contenido/describirContenido';
+import type { Referencia } from '@shared/services/contenido/referencia';
+import { crearRespiro } from '@shared/services/contenido/respiro';
 
 import {
-  resumir,
-  TEMAS,
-  type Aportacion,
-  type ElementoBiblioteca,
-  type FuenteBiblioteca,
+  ORIGENES,
+  TIPO_DEL_ORIGINAL,
+  type Correccion,
   type Origen,
+  type Pieza,
   type Tema,
 } from '../models/biblioteca';
-import type {
-  LecturaBiblioteca,
-  RepositorioBiblioteca,
-} from '../repositories/repositorioBiblioteca';
 import { clasificar } from './clasificador';
+import { sinRepetir, type CitasDe } from './pasajes';
 
-/** Dónde vive cada original: a él lleva su ficha. */
-export const TIPO_DEL_ORIGINAL = {
-  diario: 'journal_entries',
-  oracion: 'prayers',
-  habito: 'habits',
-  notaBiblica: 'bible_notes',
-} as const satisfies Record<Origen, TipoContenido>;
+/** Lo que se sabe de un registro sin volver a abrirlo. */
+export interface Leido {
+  /** El de su sobre. Si es otro, dice otra cosa. */
+  readonly nonce: string;
+  /** Hay algo escrito. Un día de lectura puede estar hecho sin haber anotado nada. */
+  readonly conTexto: boolean;
+  readonly temas: readonly Tema[];
+  readonly pasajes: readonly Referencia[];
+}
+export type YaLeido = ReadonlyMap<string, Leido>;
 
-/** De los que se hace ficha. De los otros dos, todavía ninguna. */
-const SE_ORGANIZAN: readonly TipoContenido[] = [
-  TIPO_DEL_ORIGINAL.diario,
-  TIPO_DEL_ORIGINAL.oracion,
-];
+export interface Biblioteca {
+  /** De lo último a lo primero. Lo que no tiene fecha, al final. */
+  readonly piezas: readonly Pieza[];
+  /** Lo que hay y este teléfono no puede abrir. */
+  readonly ilegibles: number;
+  /** Para la próxima vez. */
+  readonly leido: YaLeido;
+  /** Cuántos ha habido que abrir. */
+  readonly nuevos: number;
+}
 
-/** Los originales de los que se puede enseñar algo, y de qué son: ni borrados ni en el Arca. */
-export async function originalesALaVista(
-  almacen: AlmacenLocal,
-): Promise<ReadonlyMap<string, string>> {
-  const registros = await Promise.all(
-    Object.values(TIPO_DEL_ORIGINAL).map((tipo) => almacen.listar(tipo)),
+export interface DependenciasDeOrganizar extends LlaveDeContenido {
+  readonly almacen: Pick<AlmacenLocal, 'listar'>;
+  readonly citasDe: CitasDe;
+  /** Los temas puestos a mano, por el identificador del original. */
+  readonly correcciones: ReadonlyMap<string, Correccion>;
+}
+
+/** Lo del Arca se guarda para que no aparezca al mirar otra cosa: ni siquiera se abre. */
+const aLaVista = ({ metadatos }: RegistroLocal): boolean => metadatos.is_ark_protected !== true;
+
+const texto = (valor: unknown): string | null => (typeof valor === 'string' ? valor : null);
+
+function diaDeLaPieza(origen: Origen, { metadatos, creadoEn }: RegistroLocal): string | null {
+  // El que eligió quien lo escribió. Si no recuerda el de un recuerdo, no se le inventa.
+  if (origen === 'memorial') return texto(metadatos.occurred_on);
+  const elSuyo =
+    origen === 'diario'
+      ? metadatos.entry_date
+      : origen === 'lecturaDePlan'
+        ? metadatos.completed_at
+        : null;
+  return diaDe(texto(elSuyo) ?? creadoEn);
+}
+
+/** Lo que se dijo con una categoría o con el tipo de entrada no hay que adivinarlo. */
+const TEMA_DE_LO_ELEGIDO: Readonly<Record<string, Tema>> = {
+  familia: 'familia',
+  ministerio: 'servicio',
+  gratitude: 'gozo',
+};
+const temasElegidos = ({ metadatos }: RegistroLocal): readonly Tema[] =>
+  [metadatos.category_code, metadatos.entry_type].flatMap(
+    (codigo) => TEMA_DE_LO_ELEGIDO[String(codigo)] ?? [],
   );
-  return new Map(
-    registros
-      .flat()
-      .filter((registro) => registro.metadatos.is_ark_protected !== true)
-      .map(({ id, tipoEntidad }) => [id, tipoEntidad]),
-  );
-}
 
-export interface BibliotecaALaVista extends LecturaBiblioteca {
-  /** Lo escrito que todavía no tiene su ficha. */
-  readonly porOrganizar: number;
-}
+const porFecha = (a: Pieza, b: Pieza): number =>
+  (b.dia ?? '').localeCompare(a.dia ?? '') ||
+  b.registro.creadoEn.localeCompare(a.registro.creadoEn);
 
-/**
- * Las fichas, menos las de lo que ya no está a la vista.
- *
- * Una ficha lleva el título y un resumen, y sigue guardada hasta que se vuelva a
- * organizar. Sin esto, lo que se guarda en el Arca se seguiría leyendo aquí.
- */
-export async function listarBiblioteca(
-  repositorio: RepositorioBiblioteca,
-  aLaVista: ReadonlyMap<string, string>,
-): Promise<BibliotecaALaVista> {
-  const { elementos, ilegibles } = await repositorio.listar();
-  const conFicha = new Set(elementos.map(({ origenId }) => origenId));
-  return {
-    elementos: elementos.filter(({ origenId }) => aLaVista.has(origenId)),
-    ilegibles,
-    porOrganizar: [...aLaVista].filter(
-      ([id, tipo]) => (SE_ORGANIZAN as readonly string[]).includes(tipo) && !conFicha.has(id),
-    ).length,
-  };
-}
-
-export interface TemaConTextos {
-  readonly tema: Tema;
-  readonly cuantos: number;
-}
-
-/** De qué se ha escrito, y cuánto. Primero de lo que más; de lo que no hay nada, nada. */
-export function temasConTextos(elementos: readonly ElementoBiblioteca[]): readonly TemaConTextos[] {
-  return TEMAS.map((tema) => ({ tema, cuantos: filtrarPorTema(elementos, tema).length }))
-    .filter(({ cuantos }) => cuantos > 0)
-    .sort((a, b) => b.cuantos - a.cuantos);
-}
-
-/** Identificador estable de la ficha de un registro. */
-export function identificadorDeFicha(origen: string, origenId: string): string {
-  return generarUuidDesde(`biblioteca/${origen}/${origenId}`);
-}
-
-export interface ResumenOrganizacion {
-  readonly registrados: number;
-  readonly retirados: number;
-}
-
-/**
- * Pasa el organizador sobre todas las fuentes.
- *
- * Las fichas cuyo registro de origen ya no aparece se retiran: si alguien
- * borró una entrada del diario, su rastro en la Biblioteca tiene que
- * desaparecer también. Dejarlo sería una copia del contenido por la puerta de
- * atrás.
- */
 export async function organizar(
-  repositorio: RepositorioBiblioteca,
-  fuentes: readonly FuenteBiblioteca[],
-): Promise<ResumenOrganizacion> {
-  const aportaciones: Aportacion[] = [];
-  for (const fuente of fuentes) {
-    aportaciones.push(...(await fuente.aportaciones()));
+  dependencias: DependenciasDeOrganizar,
+  anterior: YaLeido,
+): Promise<Biblioteca> {
+  const { almacen, citasDe, correcciones } = dependencias;
+  const respirar = crearRespiro();
+  const leido = new Map<string, Leido>();
+  let ilegibles = 0;
+  let nuevos = 0;
+
+  function leer(tipo: TipoContenido, registro: RegistroLocal): Leido | null {
+    const {
+      legible,
+      titulo,
+      texto: cuerpo,
+      lista,
+      referencia,
+      enlazado,
+    } = describirContenido(dependencias, { ...registro, tipo });
+    if (!legible) return null;
+    const todo = [titulo, cuerpo, ...lista].filter((uno) => uno !== '').join('\n');
+    return {
+      nonce: registro.sobre.nonce,
+      conTexto: todo !== '',
+      temas: clasificar(todo),
+      pasajes: sinRepetir([
+        ...(referencia === null ? [] : [referencia]),
+        ...(enlazado?.valor.clase === 'pasajes' ? enlazado.valor.pasajes : []),
+        ...citasDe(todo),
+      ]),
+    };
   }
 
-  const vigentes = new Set<string>();
-  for (const aportacion of aportaciones) {
-    const id = identificadorDeFicha(aportacion.origen, aportacion.origenId);
-    vigentes.add(id);
-
-    await repositorio.registrar({
-      id,
-      origen: aportacion.origen,
-      origenId: aportacion.origenId,
-      ocurridoEn: aportacion.ocurridoEn,
-      contenido: {
-        titulo: aportacion.titulo.slice(0, 200),
-        // Un resumen corto, no el texto: la Biblioteca organiza, no copia.
-        resumen: resumir(aportacion.texto),
-        temas: [...clasificar(`${aportacion.titulo} ${aportacion.texto}`)],
-      },
-    });
+  async function abiertosDe(
+    tipo: TipoContenido,
+  ): Promise<readonly (readonly [RegistroLocal, Leido])[]> {
+    const abiertos: (readonly [RegistroLocal, Leido])[] = [];
+    for (const registro of (await almacen.listar(tipo)).filter(aLaVista)) {
+      const deAntes = anterior.get(registro.id);
+      const sirve = deAntes?.nonce === registro.sobre.nonce;
+      const suyo = sirve ? deAntes : leer(tipo, registro);
+      // No se recuerda que no se abrió: quizá era que la aplicación se estaba bloqueando.
+      if (suyo === null) ilegibles += 1;
+      else {
+        leido.set(registro.id, suyo);
+        abiertos.push([registro, suyo]);
+      }
+      if (!sirve) nuevos += 1;
+      await respirar();
+    }
+    return abiertos;
   }
 
-  const { elementos } = await repositorio.listar();
-  const huerfanos = elementos.filter((elemento) => !vigentes.has(elemento.id));
-  for (const huerfano of huerfanos) {
-    await repositorio.retirar(huerfano.id);
+  const avances = new Map<string, (readonly [RegistroLocal, Leido])[]>();
+  for (const avance of await abiertosDe('prayer_updates')) {
+    const peticion = String(avance[0].metadatos.prayer_id);
+    const suyos = avances.get(peticion);
+    if (suyos === undefined) avances.set(peticion, [avance]);
+    else suyos.push(avance);
   }
 
-  return { registrados: aportaciones.length, retirados: huerfanos.length };
-}
+  const piezas: Pieza[] = [];
+  for (const origen of ORIGENES) {
+    for (const [registro, suyo] of await abiertosDe(TIPO_DEL_ORIGINAL[origen])) {
+      const susAvances = avances.get(registro.id) ?? [];
+      if (!suyo.conTexto && susAvances.length === 0) continue;
+      // Un avance es parte de su petición: se escribe y se lee en ella.
+      const partes = [suyo, ...susAvances.map(([, avance]) => avance)];
+      const aMano = correcciones.get(registro.id);
+      piezas.push({
+        id: registro.id,
+        origen,
+        dia: diaDeLaPieza(origen, registro),
+        temas: aMano?.temas ?? [
+          ...new Set([...temasElegidos(registro), ...partes.flatMap(({ temas }) => temas)]),
+        ],
+        aMano: aMano !== undefined,
+        pasajes: sinRepetir(partes.flatMap(({ pasajes }) => pasajes)),
+        registro,
+        avances: susAvances
+          .map(([avance]) => avance)
+          .sort((a, b) => a.creadoEn.localeCompare(b.creadoEn)),
+      });
+    }
+  }
 
-/** Filtra por tema. Sin tema devuelve todo, en su orden cronológico. */
-export function filtrarPorTema(
-  elementos: readonly ElementoBiblioteca[],
-  tema: Tema | null,
-): readonly ElementoBiblioteca[] {
-  if (tema === null) return elementos;
-  return elementos.filter(({ temas }) => temas.includes(tema));
+  return { piezas: piezas.sort(porFecha), ilegibles, leido, nuevos };
 }

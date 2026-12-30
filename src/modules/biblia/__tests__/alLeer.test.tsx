@@ -330,8 +330,13 @@ describe('sacar un versículo de aquí', () => {
   });
 
   it('sin saber de qué traducción es, no se ofrece', async () => {
-    montar({ clave: 'retirada:RUT:3' });
-    await tocar('retirada RUT 3', 5);
+    // Llega el capítulo, pero no la lista que dice cómo se llama cada una.
+    fuera.antes = (ruta) =>
+      ruta.includes('bible_translations') && !ruta.includes('id=eq')
+        ? new Promise(() => undefined)
+        : Promise.resolve();
+    montar({ clave: 't1:RUT:3' });
+    await tocar('t1 RUT 3', 5);
     expect(await esperarBoton(guardar.poner)).toBeTruthy();
     expect(boton(compartir.copiar)).toBeNull();
     expect(boton(compartir.compartir)).toBeNull();

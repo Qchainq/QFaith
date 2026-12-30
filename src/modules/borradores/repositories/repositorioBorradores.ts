@@ -15,6 +15,7 @@ import type {
 } from '@shared/services/crypto/tipos';
 
 import {
+  CLAVE_INTERNA,
   tieneBorrador,
   type ContenidoBorrador,
   type LecturaBorrador,
@@ -58,7 +59,9 @@ export function crearRepositorioBorradores(dependencias: DependenciasBorradores)
   async function listar(): Promise<readonly Pendiente[]> {
     const borradores = await porTurno(() => almacen.listarBorradores());
     return borradores.flatMap(({ tipo, clave }) =>
-      tieneBorrador(tipo) && tipo !== 'ai_messages' ? [{ tipo, clave }] : [],
+      tieneBorrador(tipo) && tipo !== 'ai_messages' && !clave.startsWith(CLAVE_INTERNA)
+        ? [{ tipo, clave }]
+        : [],
     );
   }
 

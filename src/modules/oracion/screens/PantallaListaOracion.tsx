@@ -71,6 +71,8 @@ export function PantallaListaOracion({
     peticiones.slice(i * EN_UNA_TARJETA, (i + 1) * EN_UNA_TARJETA),
   );
   const conOrar = estado === 'active' && peticiones.length > 0;
+  // Sin ninguna no hay pestañas: se estuviera donde se estuviera, es empezar.
+  const vacia = todas.length === 0 ? 'active' : estado;
 
   return (
     <PantallaBase
@@ -119,11 +121,11 @@ export function PantallaListaOracion({
         }
         ListEmptyComponent={
           <EstadoVacio
-            icono={estado === 'answered' ? 'memorial' : 'oracion'}
-            tinte={estado === 'answered' ? 'dorado' : 'arcilla'}
+            icono={vacia === 'answered' ? 'memorial' : 'oracion'}
+            tinte={vacia === 'answered' ? 'dorado' : 'arcilla'}
             mensaje={t(todas.length === 0 ? 'oracion.sinPeticiones' : `oracion.vacias.${estado}`)}
           >
-            {estado === 'active' ? (
+            {vacia === 'active' ? (
               <Boton icono="anadir" etiqueta={t('oracion.nueva')} onPress={alCrear} />
             ) : null}
           </EstadoVacio>

@@ -11,11 +11,13 @@ import type { NombreIcono } from '@shared/components/Icono';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import { Texto } from '@shared/components/Texto';
+import { configuracion } from '@shared/constants/configuracion';
 import { useIntento } from '@shared/errores/fallos';
 
+import { SeccionLegal } from '../components/DocumentosLegales';
 import { HojaHablarAhora, TarjetaHablarAhora } from '../components/HablarAhora';
 import { Pregunta } from '../components/Pregunta';
-import { MOTIVOS, TEMAS, type Aplicacion, type Motivo } from '../models/ayuda';
+import { MOTIVOS, temasDeAyuda, type Aplicacion, type Motivo } from '../models/ayuda';
 
 const ICONO_DE: Readonly<Record<Motivo, NombreIcono>> = {
   pregunta: 'correo',
@@ -27,6 +29,8 @@ export interface PropsPantallaAyuda {
   /** A dónde se escribe. `null` si todavía no hay nadie al otro lado. */
   readonly correo: string | null;
   readonly aplicacion: Aplicacion;
+  /** Se sabe que se puede entrar con Google o con Apple. */
+  readonly conPuertas: boolean;
   /** Falla si el teléfono no tiene con qué abrir un correo. */
   readonly alEscribir: (motivo: Motivo) => Promise<void>;
   readonly alCopiarCorreo: () => Promise<void>;
@@ -38,6 +42,7 @@ export interface PropsPantallaAyuda {
 export function PantallaAyuda({
   correo,
   aplicacion,
+  conPuertas,
   alEscribir,
   alCopiarCorreo,
   alEscribirAAlguien,
@@ -64,14 +69,17 @@ export function PantallaAyuda({
       <Desplazable separacion="lg">
         <TarjetaHablarAhora alPulsar={() => setHablando(true)} />
 
-        {TEMAS.map(({ id, preguntas }, tema) => (
+        {temasDeAyuda(configuracion.acompanante, conPuertas).map(({ id, preguntas }, tema) => (
           <Seccion key={id} titulo={t(`ayuda.temas.${id}`)}>
             <GrupoFilas>
               {preguntas.map((una, cual) => (
                 <Pregunta
                   key={una}
                   pregunta={t(`ayuda.preguntas.${una}.pregunta`)}
-                  respuesta={t(`ayuda.preguntas.${una}.respuesta`)}
+                  // Con el Acompañante hay alguna que cuenta más. Las demás dicen lo mismo.
+                  respuesta={t(`ayuda.preguntas.${una}.respuesta`, {
+                    context: configuracion.acompanante ? 'conAcompanante' : '',
+                  })}
                   // La que más se hace, contestada antes de preguntarla.
                   abiertaDeEntrada={tema === 0 && cual === 0}
                 />
@@ -83,6 +91,8 @@ export function PantallaAyuda({
         {correo === null ? null : (
           <Escribirnos correo={correo} alEscribir={alEscribir} alCopiarCorreo={alCopiarCorreo} />
         )}
+
+        <SeccionLegal />
 
         <Texto nivel="pie" tono="tenue" style={{ textAlign: 'center' }}>
           {t('ayuda.version', { ...aplicacion })}

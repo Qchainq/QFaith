@@ -5,8 +5,10 @@ import {
   usePermisoNotificaciones,
   useProbarAviso,
 } from '@modules/notificaciones/hooks/useRecordatorios';
+import { useVolver } from '@shared/navigation/volver';
 
 import type { PropsDeAjustes } from '../components/PantallaDeAjustes';
+import { usePropsDeAjustes } from '../hooks/usePropsDeAjustes';
 import { PantallaAvisos } from './PantallaAvisos';
 
 export function AvisosContenedor(props: PropsDeAjustes) {
@@ -23,4 +25,11 @@ export function AvisosContenedor(props: PropsDeAjustes) {
       muestra={probar.isError ? 'fallida' : probar.isSuccess ? 'enviada' : undefined}
     />
   );
+}
+
+/** La misma, abierta encima de un formulario que dice que su aviso no sonará. */
+export function AvisosDesdeFuera() {
+  const { props } = usePropsDeAjustes();
+  const alVolver = useVolver();
+  return <AvisosContenedor {...props} alVolver={() => alVolver?.()} />;
 }

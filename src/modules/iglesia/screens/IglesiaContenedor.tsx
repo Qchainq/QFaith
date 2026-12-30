@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AvisoDeEvento } from '@modules/notificaciones/components/AvisoDeEvento';
 import { usePerfil } from '@modules/perfil/hooks/usePerfil';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { PantallaConError } from '@shared/components/PantallaConError';
@@ -179,6 +180,7 @@ export function IglesiaContenedor({ repositorio, comparticion }: PropsIglesiaCon
       sinRecibir={sinRecibir.data ?? []}
       grupos={grupos.data ?? []}
       eventos={porVenir}
+      avisoDe={(evento) => <AvisoDeEvento evento={evento} />}
       mentorias={mentorias.data ?? []}
       usuarioId={usuarioId}
       sinCargar={cargaFallida(recibidas, sinRecibir, solicitudes, grupos, eventos, mentorias)}

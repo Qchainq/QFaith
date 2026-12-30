@@ -81,14 +81,16 @@ export interface BorradorPulso extends ConMarca {
 /**
  * Acompañamiento que se ofrece según el estado.
  *
- * La lectura es un pasaje, para poder abrirlo. Lo demás son **claves de i18n**, no
- * texto: lo que se muestra pasa por traducción y por revisión, como todo lo que lee el
- * usuario. Y son cuatro cosas fijas por estado —lectura, reflexión, oración y acción— porque el Documento 6 lo pide
- * así y porque una respuesta que varía cada día invita a volver a mirar, que
- * es justo lo que no se busca.
+ * La lectura y lo que se puede memorizar son pasajes, para poder abrirlos. Lo demás son
+ * **claves de i18n**, no texto: lo que se muestra pasa por traducción y por revisión, como
+ * todo lo que lee el usuario. Y son cinco cosas fijas por estado porque el Documento 6 lo
+ * pide así y porque una respuesta que varía cada día invita a volver a mirar, que es justo
+ * lo que no se busca.
  */
 export interface Acompanamiento {
   readonly lectura: Referencia;
+  /** Un versículo corto, y distinto de lo que ya se propone leer cuando eso es uno solo. */
+  readonly memorizar: Referencia;
   readonly claveReflexion: string;
   readonly claveOracion: string;
   readonly claveAccion: string;
@@ -121,9 +123,22 @@ const LECTURAS: Readonly<Record<EstadoPulso, Referencia>> = {
   alejadoDeDios: pasaje('LUK', 15, 11, 24),
 };
 
+const PARA_MEMORIZAR: Readonly<Record<EstadoPulso, Referencia>> = {
+  enPaz: pasaje('JHN', 14, 27),
+  agradecido: pasaje('PSA', 103, 2),
+  ansioso: pasaje('1PE', 5, 7),
+  triste: pasaje('MAT', 5, 4),
+  cansado: pasaje('ISA', 40, 29),
+  tentado: pasaje('HEB', 4, 16),
+  confundido: pasaje('JAS', 1, 5),
+  necesitoDireccion: pasaje('PSA', 119, 105),
+  alejadoDeDios: pasaje('JER', 31, 3),
+};
+
 export function acompanamientoDe(estado: EstadoPulso): Acompanamiento {
   return {
     lectura: LECTURAS[estado],
+    memorizar: PARA_MEMORIZAR[estado],
     claveReflexion: `pulso.acompanamiento.${estado}.reflexion`,
     claveOracion: `pulso.acompanamiento.${estado}.oracion`,
     claveAccion: `pulso.acompanamiento.${estado}.accion`,

@@ -10,7 +10,7 @@
 import { crearClienteRest } from '@shared/services/supabase/rest';
 
 import { situacionDeAcceso, pareceConAcceso, SIEMPRE_DISPONIBLE } from '../estadoDeAcceso';
-import { pagosNoDisponibles } from '../puertoPagos';
+import { pagosEnUso, pagosNoDisponibles } from '../puertoPagos';
 import { crearRepositorioSuscripcion, type Suscripcion } from '../repositorioSuscripcion';
 
 const AHORA = new Date('2026-08-04T10:00:00.000Z');
@@ -211,6 +211,12 @@ describe('lo que no depende de haber pagado', () => {
 });
 
 describe('mientras no haya proveedor de pago', () => {
+  it('lo que usa la aplicación dice que no hay tienda, y con eso no se nombra', () => {
+    // Al conectar una, esta prueba cambia con `pagosEnUso`. Las pantallas, no.
+    expect(pagosEnUso).toBe(pagosNoDisponibles);
+    expect(pagosEnUso.disponible).toBe(false);
+  });
+
   it('no hay nada que comprar, y preguntarlo no rompe la pantalla', async () => {
     expect(await pagosNoDisponibles.productos()).toEqual([]);
   });

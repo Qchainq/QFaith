@@ -6,6 +6,8 @@
 // una fuga con forma de comodidad.
 import { z } from 'zod';
 
+import { CATEGORIAS, type CategoriaApagable } from '@shared/services/notificaciones/politica';
+
 export const TEMAS = ['system', 'light', 'dark'] as const;
 export type Tema = (typeof TEMAS)[number];
 
@@ -51,7 +53,19 @@ export interface Ajustes {
   readonly maxPromocionalesALaSemana: number;
   /** Sin esto no salen promocionales, aunque el interruptor general esté dado. */
   readonly aceptaPromocionales: boolean;
+  /** Los tipos de aviso que no quiere, uno a uno. Vacío de partida: los tiene todos. */
+  readonly avisosApagados: readonly CategoriaApagable[];
 }
+
+/** Un tramo que acaba donde empieza no calla nada: ver `enSilencio`. */
+export const hayHorasSinAvisos = ({
+  silencioDesde,
+  silencioHasta,
+}: Pick<Ajustes, 'silencioDesde' | 'silencioHasta'>): boolean => silencioDesde !== silencioHasta;
+
+/** La seguridad no se apaga, aunque lo diga una fila de fuera. */
+export const esCategoriaApagable = (valor: string): valor is CategoriaApagable =>
+  valor !== 'seguridad' && (CATEGORIAS as readonly string[]).includes(valor);
 
 export const DETALLES_NOTIFICACION = ['generico', 'area'] as const;
 export type DetalleNotificacion = (typeof DETALLES_NOTIFICACION)[number];

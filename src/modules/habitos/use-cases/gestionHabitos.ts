@@ -12,9 +12,11 @@ import {
   cumplidosRecientes,
   esquemaBorradorHabito,
   fechaDeHoy,
+  LARGO_DE_LA_NOTA,
   type BorradorHabito,
   type Habito,
 } from '../models/habito';
+import { estaTerminado } from './habitosDeHoy';
 import type { LecturaHabitos, RepositorioHabitos } from '../repositories/repositorioHabitos';
 
 function errorValidacion(claveMensaje: string): ErrorApp {
@@ -73,6 +75,26 @@ export async function alternarDia(
   return true;
 }
 
+/**
+ * Escribe cómo fue un día. Si no estaba anotado, queda anotado: nadie cuenta cómo le fue algo
+ * que no hizo.
+ */
+export async function anotarComoFue(
+  repositorio: RepositorioHabitos,
+  parametros: {
+    readonly habitoId: string;
+    readonly fecha: string;
+    readonly nota: string;
+    readonly hoy?: string;
+  },
+): Promise<void> {
+  const { habitoId, fecha, hoy = fechaDeHoy() } = parametros;
+  const nota = parametros.nota.trim();
+  if (!esDia(fecha) || fecha > hoy) throw errorValidacion('habitos.errores.fechaInvalida');
+  if (nota.length > LARGO_DE_LA_NOTA) throw errorValidacion('habitos.errores.notaLarga');
+  await repositorio.marcarCumplido({ habitoId, fecha, nota });
+}
+
 export interface ResumenHabito {
   readonly cumplidoHoy: boolean;
   /** Días cumplidos en la ventana. Nunca días perdidos. */
@@ -106,20 +128,27 @@ export async function resumirHabito(
 }
 
 /**
- * Lo deja en pausa o lo retoma. En pausa no avisa ni sale en el día.
+ * Lo deja en pausa o lo retoma. En pausa no avisa ni sale en el día. El que llegó a su último
+ * día se retoma sin fecha.
  *
  * Lo demás se queda como estaba, también la hora del aviso: retomarlo no es volver a
  * configurarlo.
  */
 export async function pausarHabito(
   repositorio: RepositorioHabitos,
-  { id, activo }: Pick<Habito, 'id' | 'activo'>,
+  { id, activo, fechaFin }: Pick<Habito, 'id' | 'activo' | 'fechaFin'>,
+  hoy: string = fechaDeHoy(),
 ): Promise<Habito> {
   // Se vuelve a leer: el de la lista puede ser de antes de corregirlo en otro teléfono.
   const vigente = await repositorio.obtener(id);
   if (vigente === null) throw errorValidacion('notificaciones.apertura.noExiste');
   const { titulo, descripcion } = vigente;
-  return repositorio.guardar({ id, titulo, descripcion, activo: !activo });
+  return repositorio.guardar({
+    id,
+    titulo,
+    descripcion,
+    ...(estaTerminado({ fechaFin }, hoy) ? { activo: true, fechaFin: null } : { activo: !activo }),
+  });
 }
 
 export async function eliminarHabito(repositorio: RepositorioHabitos, id: string): Promise<void> {

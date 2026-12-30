@@ -8,6 +8,7 @@ import { generarClaveMaestra } from '../servicioCriptografia';
 import {
   abrirSobreSellado,
   contextoDeComparticion,
+  contextoDePensamiento,
   derivarParDeCompartir,
   sellarPara,
 } from '../comparticion';
@@ -175,5 +176,45 @@ describe('sellar y abrir', () => {
         datosAsociados: CONTEXTO,
       }),
     ).toThrow();
+  });
+});
+
+describe('lo que alguien se lleva de una lectura en grupo', () => {
+  const SU_SITIO = { lecturaId: 'lectura-1', numero: 12, autorId: 'usuario-marta' };
+  const elisa = derivarParDeCompartir(generarClaveMaestra());
+  const sobre = sellarPara({
+    publicaDestinoBase64: elisa.publicaBase64,
+    contenido: 'Me quedo con la paciencia de Jacob.',
+    datosAsociados: contextoDePensamiento(SU_SITIO),
+  });
+  const abrirCon = (datosAsociados: string): string =>
+    abrirSobreSellado({ privada: elisa.privada, sobre, datosAsociados });
+
+  it('se abre en su sitio', () => {
+    expect(abrirCon(contextoDePensamiento(SU_SITIO))).toBe('Me quedo con la paciencia de Jacob.');
+  });
+
+  it.each([
+    ['otra lectura en grupo', { ...SU_SITIO, lecturaId: 'lectura-2' }],
+    ['otro día del plan', { ...SU_SITIO, numero: 1 }],
+    ['otra persona', { ...SU_SITIO, autorId: 'usuario-pablo' }],
+  ])('cambiar la copia a %s hace que no abra', (_a, sitio) => {
+    // Quien administra la base de datos podría poner en boca de alguien lo que escribió otra
+    // persona, o debajo de un pasaje lo que se dijo de otro.
+    expect(() => abrirCon(contextoDePensamiento(sitio))).toThrow();
+  });
+
+  it('ni pasa por una petición de oración, ni al revés', () => {
+    expect(() =>
+      abrirCon(
+        contextoDeComparticion({ peticionId: 'lectura-1/12', propietarioId: 'usuario-marta' }),
+      ),
+    ).toThrow();
+    // Aunque los identificadores se escogieran para que coincidiera todo lo demás.
+    expect(
+      contextoDeComparticion({ peticionId: 'a/1', propietarioId: 'b' }).startsWith(
+        'qfaith/lectura-en-grupo/',
+      ),
+    ).toBe(false);
   });
 });

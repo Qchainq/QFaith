@@ -11,6 +11,8 @@ export const ORIGENES = [
   'cumple',
   'predicacion',
   'ensenanza',
+  /** Algo que hay que hacer para tener lista una de las dos. */
+  'paso',
 ] as const;
 export type Origen = (typeof ORIGENES)[number];
 
@@ -34,6 +36,8 @@ export interface Renglon {
   readonly deCadaDia: boolean;
   /** De una cita, los puntos que quedan por tratar. Sin ninguno, no está. */
   readonly porTratar?: number;
+  /** De un paso, cómo se llama lo que se prepara: él solo dice «Repasarlo». */
+  readonly deQue?: string;
   /** Algo a lo que se iba a ir y la iglesia ha cancelado. */
   readonly cancelado?: true;
 }

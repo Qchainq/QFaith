@@ -23,6 +23,7 @@ export type HabitoConAviso = Pick<
   | 'frecuencia'
   | 'configuracion'
   | 'fechaInicio'
+  | 'fechaFin'
 >;
 
 /** Un hábito se repite: nunca avisa una sola vez. */
@@ -74,10 +75,25 @@ export function recordatorioDeHabito(habito: HabitoConAviso): RecordatorioPedido
     categoria: 'habito',
     recordatorio: { minutoDelDia, repeticion: repeticionDeHabito(habito) },
     ruta: 'Habitos',
+    ...(habito.fechaFin === null ? {} : { hastaEl: habito.fechaFin }),
   };
 }
 
+/** Los que pueden avisar, que son de los que hace falta saber si ya se han hecho hoy. */
+export const conAviso = <Uno extends HabitoConAviso>(habitos: readonly Uno[]): readonly Uno[] =>
+  habitos.filter((habito) => recordatorioDeHabito(habito) !== undefined);
+
+/**
+ * Los de todos. Del que ya está hecho hoy no se avisa hoy: recordarle a alguien lo que
+ * acaba de hacer es decirle que nadie se ha enterado.
+ */
 export const recordatoriosDeHabitos = (
   habitos: readonly HabitoConAviso[],
+  cumplidos: ReadonlyMap<string, readonly string[]> = new Map(),
+  hoy = '',
 ): readonly RecordatorioPedido[] =>
-  habitos.map(recordatorioDeHabito).filter((pedido) => pedido !== undefined);
+  habitos.flatMap((habito) => {
+    const pedido = recordatorioDeHabito(habito);
+    if (pedido === undefined) return [];
+    return cumplidos.get(habito.id)?.includes(hoy) === true ? { ...pedido, hechoEl: hoy } : pedido;
+  });

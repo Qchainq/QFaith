@@ -66,6 +66,21 @@ beforeEach(() => {
   pedidas.mockClear();
 });
 
+it('un hábito, por su nombre y por su nota, y lleva a él', async () => {
+  poner('habits', 'h1', { titulo: 'Leer un salmo', descripcion: 'Antes del café' });
+  const { documentos } = await preparar();
+
+  expect(documentos).toMatchObject([
+    {
+      grupo: 'habitos',
+      titulo: 'Leer un salmo',
+      textos: ['Antes del café'],
+      fecha: null,
+      destino: { a: 'registro', tipo: 'habits', clave: 'h1' },
+    },
+  ]);
+});
+
 it('una entrada: título, texto, etiquetas, temas y su fecha', async () => {
   poner(
     'journal_entries',
@@ -262,4 +277,76 @@ it('cada tipo se busca o se ha decidido que no', () => {
   Object.values(GRUPO_POR_TIPO)
     .filter((grupo) => grupo !== null)
     .forEach((grupo) => expect(es.busqueda.grupos).toHaveProperty(grupo));
+});
+
+describe('lo que se prepara para predicar', () => {
+  const PREDICACION = {
+    titulo: 'El buen pastor',
+    clase: 'predicacion',
+    fecha: '2027-01-10',
+    hora: null,
+    lugar: '',
+    pasajes: [],
+    idea: '',
+    bosquejo: '',
+    aviso: null,
+    pasos: [],
+  };
+  const palabras = async (): Promise<string> => JSON.stringify((await preparar()).documentos);
+
+  it('se busca en los bloques, en el estudio y en cómo fue', async () => {
+    poner('teachings', 't1', {
+      ...PREDICACION,
+      serie: 'Yo soy',
+      proposito: { sepa: 'alfarero', sienta: '', haga: '' },
+      estudio: { respuestas: [{ pregunta: 'queMeDice', texto: 'candil' }], apuntes: 'cayado' },
+      bloques: [{ id: 'b', clase: 'punto', titulo: 'Las llama', texto: 'por su nombre' }],
+      veces: [
+        {
+          id: 'v',
+          fecha: '2026-01-01',
+          lugar: 'Bodega',
+          minutos: 30,
+          comoFue: 'sereno',
+          cambiaria: '',
+        },
+      ],
+      pasos: [
+        { id: 'p1', texto: es.predicaciones.pasos.porDefecto.idea, hecho: false },
+        { id: 'p2', texto: 'Pedir el proyector', hecho: false },
+      ],
+    });
+    const todo = await palabras();
+    for (const suyo of [
+      'yo soy',
+      'alfarero',
+      'candil',
+      'cayado',
+      'las llama',
+      'por su nombre',
+      'bodega',
+      'sereno',
+      'proyector',
+    ]) {
+      expect(todo.toLowerCase()).toContain(suyo);
+    }
+    // Los pasos que pone la aplicación están en todas: no dicen nada de esta.
+    expect(todo).not.toContain(es.predicaciones.pasos.porDefecto.idea);
+  });
+
+  it('una ilustración suelta dice que lo es, y se abre como lo que es', async () => {
+    poner('teachings', 'i1', {
+      clase: 'ilustracion',
+      titulo: 'El faro',
+      texto: 'Una lámpara',
+      pasajes: [],
+    });
+    expect((await preparar()).documentos).toMatchObject([
+      {
+        clase: 'contenido.tipos.ilustracion',
+        titulo: 'El faro',
+        destino: { a: 'registro', tipo: 'teachings', clave: 'ilustracion:i1' },
+      },
+    ]);
+  });
 });

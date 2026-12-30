@@ -5,7 +5,7 @@ import { referenciaLegible } from '@shared/services/contenido/referencia';
 import type { Lugar } from '../models/biblia';
 import { pasajeDelDia, textoDelPasaje } from '../models/versiculoDelDia';
 import { useCapitulo, useLaQueTrae } from './useBiblia';
-import { useTraduccionesPorPreferencia } from './useTraduccionPreferida';
+import { useEnQueSeLee } from './useTraduccionPreferida';
 
 export interface VersiculoDelDia {
   readonly texto: string;
@@ -25,7 +25,7 @@ export function useVersiculoDelDia(dia: string): VersiculoDelDia | null {
   const { t } = useTranslation();
   const pasaje = pasajeDelDia(dia);
   const { libro, capitulo } = pasaje;
-  const enOrden = (useTraduccionesPorPreferencia() ?? []).map(({ traduccion }) => traduccion);
+  const enOrden = (useEnQueSeLee().enCual?.enOrden ?? []).map(({ traduccion }) => traduccion);
   // Si la que se lee no trae ese libro, otra en su mismo idioma antes que ninguna.
   const enSuIdioma = enOrden.filter(({ idioma }) => idioma === enOrden[0]?.idioma);
   const id = useLaQueTrae(

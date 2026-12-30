@@ -24,6 +24,14 @@ import {
 } from './agenda';
 import { esTipoDeContenido, type TipoContenido } from './catalogo';
 import { esquemaCumple, esquemaPasos, type Paso } from './lider';
+import {
+  CLASE_ILUSTRACION,
+  tallerPorEnsenar,
+  type Bloque,
+  type Ensayo,
+  type Respuesta,
+  type Vez,
+} from './predicacion';
 import { pasajesGuardados, type Referencia } from './referencia';
 import { sermonGuardado } from './sermonEnlazado';
 
@@ -34,8 +42,11 @@ type Formato = 'fecha' | 'hora' | 'siNo' | 'numero' | 'dias' | { readonly opcion
 
 export interface Ficha {
   readonly titulo?: string;
-  readonly texto?: string;
+  /** El campo donde está, o cómo se saca si está repartido entre varios. */
+  readonly texto?: string | ((contenido: Contenido) => string);
   readonly lista?: string;
+  /** Qué es, si en el mismo sitio se guardan cosas distintas. `null` si es lo de siempre. */
+  readonly queEs?: (contenido: Contenido) => string | null;
   /** Dónde está escrito a qué pasaje pertenece. */
   readonly pasaje?: readonly [inicio: string, fin: string | null];
   /** El dato que lo identifica cuando no tiene título: el día de un hábito. */
@@ -182,7 +193,10 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
     internos: [],
   },
   user_reading_plans: {
+    // Solo si es a medida: el de los del catálogo no está aquí.
+    titulo: 'nombre',
     identidad: 'started_at',
+    dentro: datosDeUnPlan,
     datos: {
       status: { opciones: 'planes.estado' },
       started_at: 'fecha',
@@ -194,6 +208,7 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
   reading_progress: {
     texto: 'reflexion',
     identidad: 'day_number',
+    pertenece: { campo: 'user_plan_id', tipo: 'user_reading_plans' },
     datos: { day_number: 'numero', completed_at: 'fecha' },
     internos: ['user_plan_id'],
   },
@@ -222,9 +237,19 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
   },
   teachings: {
     titulo: 'titulo',
-    texto: 'bosquejo',
+    texto: loQueSeDice,
+    queEs: ({ clase }) => (clase === CLASE_ILUSTRACION ? CLASE_ILUSTRACION : null),
     conEnlace: 'pasajes',
     dentro: datosDeUnaPredicacion,
+    datos: {},
+    internos: [],
+  },
+  goals: {
+    titulo: 'titulo',
+    texto: 'porque',
+    // Las que no llevan nombre son de una clase que lo dice todo: «Leer la Biblia».
+    identidad: 'clase',
+    dentro: datosDeUnaMeta,
     datos: {},
     internos: [],
   },
@@ -263,8 +288,26 @@ export type ValorVisible =
     }
   /** Cuántos minutos antes. */
   | { readonly clase: 'antelacion'; readonly minutos: number }
-  /** Líneas que se marcan, con las que ya lo están. */
-  | { readonly clase: 'pasos'; readonly pasos: readonly Pick<Paso, 'texto' | 'hecho'>[] }
+  /** Líneas que se marcan, con las que ya lo están y el día para el que se quieren. */
+  | {
+      readonly clase: 'pasos';
+      readonly pasos: readonly (Pick<Paso, 'texto' | 'hecho'> & { readonly dia?: string })[];
+    }
+  /** Cuánto se quiere que dure. */
+  | { readonly clase: 'minutos'; readonly minutos: number }
+  /** Las partes de un bosquejo y lo que lleva cada una. Lo escrito en ellas va en el texto. */
+  | {
+      readonly clase: 'bloques';
+      readonly bloques: readonly Pick<Bloque, 'clase' | 'titulo' | 'minutos' | 'pasajes'>[];
+    }
+  /** Lo que se contestó a cada pregunta del estudio. */
+  | { readonly clase: 'respuestas'; readonly respuestas: readonly Respuesta[] }
+  | {
+      readonly clase: 'ensayos';
+      readonly ensayos: readonly Pick<Ensayo, 'fecha' | 'segundos'>[];
+    }
+  /** Las veces que se dio, y lo que se contó de cada una. */
+  | { readonly clase: 'veces'; readonly veces: readonly Omit<Vez, 'id'>[] }
   /** `MM-DD`. */
   | { readonly clase: 'cumple'; readonly cumple: string }
   | { readonly clase: 'vacio' };
@@ -276,6 +319,8 @@ export interface Dato {
 
 export interface Descripcion {
   readonly tipo: TipoContenido;
+  /** Cómo se llama lo que es, si no es lo que dice su tipo. */
+  readonly queEs?: string;
   readonly legible: boolean;
   readonly titulo: string;
   readonly texto: string;
@@ -356,6 +401,8 @@ const literal = (escrito: string | null): ValorVisible =>
   escrito === null || escrito === '' ? VACIO : { clase: 'literal', texto: escrito };
 const antelacion = (minutos: number | null): ValorVisible =>
   minutos === null ? VACIO : { clase: 'antelacion', minutos };
+const fechas = (dias: readonly string[]): ValorVisible =>
+  dias.length === 0 ? VACIO : { clase: 'fechas', dias };
 const losPasos = esquemaPasos.catch([]);
 const porMarcar = (pasos: readonly Paso[]): ValorVisible =>
   pasos.length === 0
@@ -380,9 +427,6 @@ function datosDeLaAgenda(contenido: Contenido): readonly Dato[] {
     hechas,
     encargadaA,
   } = esquemaDatosDeAgenda.parse(contenido);
-  const fechas = (dias: readonly string[]): ValorVisible =>
-    dias.length === 0 ? VACIO : { clase: 'fechas', dias };
-
   return enumerar({
     clase: { clase: 'clave', clave: `agenda.clases.${clase}`, siFalta: clase },
     fecha: dia(fecha),
@@ -422,7 +466,28 @@ function datosDeUnaPersona(contenido: Contenido): readonly Dato[] {
   });
 }
 
+/** El bosquejo entero, se escribiera de una pieza o por bloques. O la historia, si es una. */
+function loQueSeDice(contenido: Contenido): string {
+  const { bosquejo, texto } = z
+    .object({ bosquejo: z.string().catch(''), texto: z.string().catch('') })
+    .parse(contenido);
+  if (contenido.clase === CLASE_ILUSTRACION) return texto.trim();
+  const { bloques } = tallerPorEnsenar.parse(contenido);
+  return [...bloques.flatMap((uno) => [uno.titulo, uno.texto]), bosquejo]
+    .map((parte) => parte.trim())
+    .filter((parte) => parte !== '')
+    .join('\n');
+}
+
+const varios = <V extends ValorVisible>(cuantos: readonly unknown[], valor: V): ValorVisible =>
+  cuantos.length === 0 ? VACIO : valor;
+
 function datosDeUnaPredicacion(contenido: Contenido): readonly Dato[] {
+  // De una historia suelta no hay más que lo que cuenta.
+  if (contenido.clase === CLASE_ILUSTRACION) return [];
+  const { serie, minutos, estudio, proposito, bloques, diasDePasos, ensayos, veces } =
+    tallerPorEnsenar.parse(contenido);
+  const diaDelPaso = new Map(diasDePasos.map((uno) => [uno.id, uno.dia]));
   const { clase, fecha, hora, lugar, idea, pasos, aviso } = z
     .object({
       clase: z.string().catch(''),
@@ -439,9 +504,93 @@ function datosDeUnaPredicacion(contenido: Contenido): readonly Dato[] {
     fecha: dia(fecha),
     hora: literal(hora),
     lugar: literal(lugar),
+    serie: literal(serie),
+    minutos: minutos === null ? VACIO : { clase: 'minutos', minutos },
     idea: literal(idea),
-    pasos: porMarcar(pasos),
+    ...Object.fromEntries(
+      (['sepa', 'sienta', 'haga'] as const).map((cual) => [cual, literal(proposito[cual])]),
+    ),
+    respuestas: varios(estudio.respuestas, {
+      clase: 'respuestas',
+      respuestas: estudio.respuestas,
+    }),
+    apuntes: literal(estudio.apuntes),
+    bloques: varios(bloques, {
+      clase: 'bloques',
+      bloques: bloques.map(({ clase: suya, titulo, minutos: suyos, pasajes }) => ({
+        clase: suya,
+        titulo,
+        minutos: suyos,
+        pasajes,
+      })),
+    }),
+    pasos: varios(pasos, {
+      clase: 'pasos',
+      pasos: pasos.map(({ id, texto, hecho }) => {
+        const suyo = diaDelPaso.get(id);
+        return { texto, hecho, ...(suyo === undefined ? {} : { dia: suyo }) };
+      }),
+    }),
     aviso: antelacion(aviso),
+    ensayos: varios(ensayos, {
+      clase: 'ensayos',
+      ensayos: ensayos.map(({ fecha: cuando, segundos }) => ({ fecha: cuando, segundos })),
+    }),
+    veces: varios(veces, {
+      clase: 'veces',
+      veces: veces.map(({ id: _, ...vez }) => vez),
+    }),
+  });
+}
+
+function datosDeUnPlan(contenido: Contenido): readonly Dato[] {
+  const { lecturas, orden, empieza, dias, aviso } = z
+    .object({
+      lecturas: z.array(z.unknown()).nullable().catch(null),
+      orden: z.string().catch(''),
+      empieza: esquemaDia.nullable().catch(null),
+      dias: diasElegidos.shape.dias.catch([]),
+      aviso: esquemaHora.nullable().catch(null),
+    })
+    .parse(contenido);
+  return enumerar({
+    // De uno del catálogo solo se elige cuándo.
+    ...(lecturas === null
+      ? {}
+      : {
+          lecturas: literal(String(lecturas.length)),
+          orden: { clase: 'clave', clave: `planes.orden.${orden}`, siFalta: orden },
+          empieza: dia(empieza),
+        }),
+    dias: { clase: 'dias', dias: dias.length === 7 ? [] : dias },
+    aviso: literal(aviso),
+  });
+}
+
+function datosDeUnaMeta(contenido: Contenido): readonly Dato[] {
+  const unDia = esquemaDia.nullable().catch(null);
+  const { clase, cuanto, ventana, hasta, empezada, marcas, pausada, cumplida } = z
+    .object({
+      clase: z.string().catch(''),
+      cuanto: z.number().nullable().catch(null),
+      ventana: z.string().catch(''),
+      hasta: unDia,
+      empezada: unDia,
+      marcas: z.array(z.object({ dia: esquemaDia })).catch([]),
+      pausada: unDia,
+      cumplida: unDia,
+    })
+    .parse(contenido);
+  return enumerar({
+    clase: { clase: 'clave', clave: `metas.clases.${clase}`, siFalta: clase },
+    cuanto: literal(cuanto === null ? null : String(cuanto)),
+    ventana: { clase: 'clave', clave: `metas.ventanas.${ventana}`, siFalta: ventana },
+    empezada: dia(empezada),
+    // Lo demás, solo si lo hay: casi ninguna lo tiene.
+    ...(hasta === null ? {} : { hasta: dia(hasta) }),
+    ...(marcas.length === 0 ? {} : { marcas: fechas(marcas.map((marca) => marca.dia)) }),
+    ...(pausada === null ? {} : { pausada: dia(pausada) }),
+    ...(cumplida === null ? {} : { cumplida: dia(cumplida) }),
   });
 }
 
@@ -488,6 +637,7 @@ export function describirContenido(
   };
   const lista = ficha.lista === undefined ? undefined : contenido[ficha.lista];
 
+  const queEs = ficha.queEs?.(contenido) ?? null;
   const enlazado = loEnlazado(ficha.conEnlace, contenido);
   const escritos = abierto.legible ? (ficha.dentro?.(contenido) ?? []) : [];
   const datos: readonly Dato[] = [
@@ -504,9 +654,10 @@ export function describirContenido(
 
   return {
     tipo: registro.tipo,
+    ...(queEs === null ? {} : { queEs }),
     legible: abierto.legible,
     titulo: textoDe(ficha.titulo),
-    texto: textoDe(ficha.texto),
+    texto: typeof ficha.texto === 'function' ? ficha.texto(contenido) : textoDe(ficha.texto),
     lista: Array.isArray(lista)
       ? lista.filter((elemento): elemento is string => typeof elemento === 'string')
       : [],
@@ -518,6 +669,10 @@ export function describirContenido(
     protegida: registro.metadatos.is_ark_protected === true,
   };
 }
+
+/** La clave de su nombre: «Entrada del diario», «Ilustración». */
+export const claveDeQueEs = ({ tipo, queEs }: Pick<Descripcion, 'tipo' | 'queEs'>): string =>
+  `contenido.tipos.${queEs ?? tipo}`;
 
 const LARGO_DEL_ROTULO = 80;
 

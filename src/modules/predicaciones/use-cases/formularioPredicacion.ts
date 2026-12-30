@@ -8,7 +8,6 @@ import {
   type PredicacionConAviso,
 } from '@modules/notificaciones/use-cases/recordatoriosDeAgenda';
 import { ErrorApp } from '@shared/errores/erroresApp';
-import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 import { leerHora } from '@shared/services/notificaciones/programacion';
 import type { RecordatorioPedido } from '@shared/services/notificaciones/servicioNotificaciones';
 
@@ -17,8 +16,7 @@ import type {
   FormularioPredicacion,
   Predicacion,
 } from '../models/predicacion';
-
-const PASOS_POR_DEFECTO = ['pasaje', 'estudio', 'idea', 'bosquejo', 'repaso'] as const;
+import { pasosPorDefecto } from './empezar';
 
 /** Con qué se empieza una nueva. Los pasos se guardan escritos: después son de cada uno. */
 export const formularioNuevo = (t: TFunction, dia = ''): FormularioPredicacion => ({
@@ -32,11 +30,7 @@ export const formularioNuevo = (t: TFunction, dia = ''): FormularioPredicacion =
   pasaje: '',
   idea: '',
   bosquejo: '',
-  pasos: PASOS_POR_DEFECTO.map((cual) => ({
-    id: generarUuid(),
-    texto: t(`predicaciones.pasos.porDefecto.${cual}`),
-    hecho: false,
-  })),
+  pasos: pasosPorDefecto(t),
 });
 
 export const formularioDe = (predicacion: Predicacion): FormularioPredicacion => ({

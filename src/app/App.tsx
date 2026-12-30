@@ -12,6 +12,7 @@ import { ProveedorTema, useTema } from '@shared/theme/ProveedorTema';
 
 import { Arranque } from './Arranque';
 import { BarrasDelSistema } from './BarrasDelSistema';
+import { RescateDeRaiz } from './Rescate';
 
 const i18n = inicializarI18n();
 
@@ -59,8 +60,11 @@ export default function App() {
         <QueryClientProvider client={clienteConsultas}>
           <ProveedorTema>
             <BarrasDelSistema />
+            {/* La red va dentro del fondo: es él quien quita la imagen de arranque. */}
             <Fondo>
-              <Arranque />
+              <RescateDeRaiz>
+                <Arranque />
+              </RescateDeRaiz>
             </Fondo>
           </ProveedorTema>
         </QueryClientProvider>

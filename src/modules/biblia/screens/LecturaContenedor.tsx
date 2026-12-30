@@ -39,6 +39,10 @@ export interface PropsLecturaContenedor {
   readonly titulo: string;
   /** `null` mientras no se sepa. */
   readonly traduccion: Traduccion | null;
+  /** Por qué se lee en esta, si se pidió otra. Ya traducido. */
+  readonly aviso: string | null;
+  /** Lo pedido no está, y se busca en cuál leerlo. */
+  readonly mirando: boolean;
   /** Con las que se puede comparar. */
   readonly otras: readonly Traduccion[];
   /** El versículo por el que se abre, si no es por el principio. */
@@ -58,6 +62,8 @@ export function LecturaContenedor({
   lugar,
   titulo,
   traduccion,
+  aviso,
+  mirando,
   otras,
   empezarEn,
   sitio,
@@ -148,6 +154,7 @@ export function LecturaContenedor({
           ? null
           : { nombre: traduccion.nombre, atribucion: atribucionDe(traduccion) }
       }
+      aviso={aviso}
       empezarEn={empezarEn}
       sitio={sitio}
       notas={lasNotas}
@@ -163,7 +170,7 @@ export function LecturaContenedor({
         [marcar, 'errores.cambio'],
         [quitarMarcador, 'errores.cambio'],
       )}
-      cargando={versiculos.isPending}
+      cargando={versiculos.isPending || mirando}
       error={
         versiculos.isLoadingError
           ? mensajeDeFallo(versiculos.error, 'errores.cargar', 'biblia.sinConexion')

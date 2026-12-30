@@ -14,10 +14,12 @@ import type { AlmacenLocal, Descarga } from '@shared/database/tipos';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
 
-import type { Libro, Lugar, Versiculo } from '../models/biblia';
+import type { Libro, Lugar, Traduccion, Versiculo } from '../models/biblia';
 import type { BibliaGuardada } from '../models/bibliaGuardada';
 
 export const TIPO_BIBLIA_GUARDADA = 'bible_translations';
+/** En cuál quiere leer la persona. Aparte: puede no estar descargada. */
+const LA_ELEGIDA = { tipo: 'bible_choice', id: 'elegida' } as const;
 /** Uno por traducción, para poder quitar todo su texto de una vez. */
 export const tipoDeTexto = (traduccionId: string): string => `bible_verses:${traduccionId}`;
 
@@ -104,6 +106,18 @@ export function crearRepositorioBibliaGuardada(dependencias: DependenciasBibliaG
     return (await almacen.listarDescargas(TIPO_BIBLIA_GUARDADA)).flatMap(
       (descarga) => abrir(descarga, clave, esquemaBiblia) ?? [],
     );
+  }
+
+  /** La que se eligió en este teléfono. `null` si nunca se ha elegido ninguna. */
+  async function elegida(): Promise<Traduccion | null> {
+    const descarga = await almacen.obtenerDescarga(LA_ELEGIDA.tipo, LA_ELEGIDA.id);
+    if (descarga === null) return null;
+    return abrir(descarga, dependencias.claveNotas(), esquemaBiblia.shape.traduccion);
+  }
+
+  /** Va entera, y no solo cuál es: sin conexión, o si deja de publicarse, hay que nombrarla. */
+  async function elegir(traduccion: Traduccion): Promise<void> {
+    await almacen.guardarDescargas([cerrar(LA_ELEGIDA.tipo, LA_ELEGIDA.id, traduccion, '')]);
   }
 
   async function libros(traduccionId: string): Promise<readonly Libro[] | null> {
@@ -208,7 +222,18 @@ export function crearRepositorioBibliaGuardada(dependencias: DependenciasBibliaG
     return retirada;
   }
 
-  return { listar, libros, capitulo, recorrer, anotar, guardarLibro, quitar, retirar };
+  return {
+    listar,
+    elegida,
+    elegir,
+    libros,
+    capitulo,
+    recorrer,
+    anotar,
+    guardarLibro,
+    quitar,
+    retirar,
+  };
 }
 
 export type RepositorioBibliaGuardada = ReturnType<typeof crearRepositorioBibliaGuardada>;

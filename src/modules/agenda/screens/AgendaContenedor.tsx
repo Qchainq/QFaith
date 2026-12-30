@@ -21,6 +21,7 @@ import {
   ultimoDiaDe,
   type Mes,
 } from '@shared/i18n/calendario';
+import { diaDeLaSemanaEnFrase } from '@shared/i18n/fechas';
 import type { PorSeguir } from '@shared/navigation/tipos';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
@@ -32,6 +33,7 @@ import {
   useBuscarApunte,
   useGuardarApunte,
   usePasarA,
+  usePonerDeNuevo,
   useQuitarApunte,
 } from '../hooks/useAgenda';
 import { elDiaDe, useAhora } from '../hooks/useAhora';
@@ -59,7 +61,7 @@ import {
   formularioDe,
   formularioNuevo,
 } from '../use-cases/formularioApunte';
-import { sonTodas, type CualApunte } from '../use-cases/gestionAgenda';
+import { sonTodas, type Alcance, type CualApunte, type Quitado } from '../use-cases/gestionAgenda';
 import { reunirDias, reunirTareas } from '../use-cases/reunirDias';
 import { EscribirDeEncuentro } from './EscribirDeEncuentro';
 import { DIAS_DE_LA_SEMANA, PantallaAgenda, type VistaDeAgenda } from './PantallaAgenda';
@@ -105,6 +107,13 @@ type Abierto =
 
 const NADA: Abierto = { nombre: 'nada' };
 
+/** Lo que se acaba de quitar de algo que se repite, y cómo se dice. */
+interface RecienQuitado {
+  readonly quitado: Quitado;
+  readonly titulo: string;
+  readonly como: 'soloEste' | 'siguientes' | 'siguientesPasado' | 'entera';
+}
+
 export interface PropsAgendaContenedor {
   /** Inyectable para las pruebas: evita depender de la red. */
   readonly repositorioIglesia?: RepositorioIglesia;
@@ -127,7 +136,7 @@ function suVez(apunte: Apunte, hoy: string, delAviso: string | undefined): strin
   const serie = serieDe(apunte);
   return delAviso !== undefined && diasEnQueCae(serie, delAviso, delAviso).length > 0
     ? delAviso
-    : (proximaVez(serie, hoy) ?? fecha);
+    : (proximaVez(serie, hoy) ?? diasEnQueCae(serie, fecha, hoy).at(-1) ?? fecha);
 }
 
 export function AgendaContenedor({
@@ -151,6 +160,8 @@ export function AgendaContenedor({
   const dia = elegido ?? hoy;
   const [mes, setMes] = useState<Mes | null>(null);
   const [abierto, setAbierto] = useState<Abierto>(NADA);
+  // Hasta que se haga otra cosa.
+  const [recienQuitado, setRecienQuitado] = useState<RecienQuitado | null>(null);
 
   const { hay, ilegibles, cargando, sinCargar, sinEventos } = useAgenda(repositorioIglesia);
   const buscar = useBuscarApunte();
@@ -159,6 +170,7 @@ export function AgendaContenedor({
   const { marcar, fallo, olvidarFallo } = useMarcar();
   const pasar = usePasarA();
   const quitar = useQuitarApunte();
+  const deshacer = usePonerDeNuevo();
   const quitarEncuentro = useQuitarEncuentro();
   const reuniones = useReunion(hay.apuntes, hoy);
   const conocidos = useNombresConocidos();
@@ -171,22 +183,28 @@ export function AgendaContenedor({
   };
   const debajo = 'debajo' in abierto ? abierto.debajo : undefined;
   const cerrar = (): void => setAbierto(debajo ?? NADA);
+  const olvidarLoQuitado = (): void => {
+    deshacer.reset();
+    setRecienQuitado(null);
+  };
   const abrir = (otro: Abierto): void => {
     olvidarFallo();
     alternarTarea.reset();
     pasar.reset();
     quitar.reset();
+    olvidarLoQuitado();
     quitarEncuentro.reset();
     reuniones.olvidarFallo();
     setAbierto(otro);
   };
   const abrirApunte = ({ id, dia: suDia }: CualApunte): void =>
     abrir({ nombre: 'apunte', id, dia: suDia });
-  const abrirNuevo = (con?: string): Abierto => ({
+  // El día que se mira aquí solo cuenta desde aquí: quien viene de otro sitio no lo está viendo.
+  const abrirNuevo = (deFuera = false, con?: string): Abierto => ({
     nombre: 'formulario',
     clave: CLAVE_NUEVO,
     partida:
-      con !== undefined
+      deFuera || con !== undefined
         ? { clase: 'cita', fecha: hoy }
         : vista === 'tareas'
           ? { clase: 'tarea', fecha: '' }
@@ -194,7 +212,8 @@ export function AgendaContenedor({
     con,
   });
 
-  usePorSeguir(porSeguir, (clave, { dia: delAviso, escribir, con }) => {
+  usePorSeguir(porSeguir, (clave, { dia: delAviso, escribir, con, regresar }) => {
+    setRecienQuitado(null);
     // Con algo abierto no se cierra: se perdería.
     setAbierto((antes) => {
       if (antes.nombre === 'formulario' || antes.nombre === 'deEncuentro') return antes;
@@ -205,14 +224,14 @@ export function AgendaContenedor({
           ? { nombre: 'encuentro', id: deEncuentro }
           : { nombre: 'deEncuentro', clave: deEncuentro, con };
       }
-      if (clave === CLAVE_NUEVO) return abrirNuevo(con);
+      if (clave === CLAVE_NUEVO) return abrirNuevo(regresar === true, con);
       const deUnaVez = leerClaveDeFormulario(clave);
       return deUnaVez === null
         ? { nombre: 'apunte', id: clave, dia: null, delAviso }
         : { nombre: 'formulario', clave, partida: { clase: 'cita', fecha: deUnaVez.dia } };
     });
   });
-  useRegresar(porSeguir, abierto.nombre === 'nada', alRegresar);
+  const quedarseAqui = useRegresar(porSeguir, abierto.nombre === 'nada', alRegresar);
 
   // Un mes y la semana que se ve de él. Lo que se mira puede estar en otro mes.
   const entre = useMemo(() => {
@@ -273,7 +292,7 @@ export function AgendaContenedor({
               if (cual === null) return null;
               const serie = await buscar(cual.id);
               // Cambiarla desde una de sus veces guarda otra, y el motor no compara con esta.
-              return serie !== null && seRepite(serie) && !sonTodas(serie, cual.dia, alcance)
+              return serie !== null && seRepite(serie) && !sonTodas(serie, cual.dia, alcance, hoy)
                 ? formularioDe(serie, partida.fecha)
                 : null;
             }}
@@ -427,6 +446,33 @@ export function AgendaContenedor({
         },
       );
     };
+    const borrar = (alcance: Alcance): void =>
+      quitar.mutate(
+        { ...cual, alcance },
+        {
+          onSuccess: (quitado) => {
+            if (quitado === null) {
+              cerrar();
+              return;
+            }
+            // Solo se puede deshacer ahora: se va a su día de la agenda, que es donde se dice.
+            const como = alcance === 'siguientes' && cual.dia < hoy ? 'siguientesPasado' : alcance;
+            setRecienQuitado({
+              quitado,
+              titulo: apunte.titulo,
+              como: quitado.entera ? 'entera' : como,
+            });
+            quedarseAqui();
+            sitio.current = 0;
+            if (vista !== 'tareas' || apunte.clase === 'cita') {
+              if (vista === 'tareas') setVista('dia');
+              const ultimo = vista === 'semana' ? moverDia(dia, DIAS_DE_LA_SEMANA - 1) : dia;
+              if (cual.dia < dia || cual.dia > ultimo) irAlDia(cual.dia);
+            }
+            setAbierto(NADA);
+          },
+        },
+      );
     const sePuedeMover = cual.dia !== '' && cual.dia <= hoy && !estaHecha(ocasion);
     const una = loDeLaCita(apunte, cual.dia, encuentros);
     const deDonde = apunte.acuerdoDe === '' ? null : conSuId(encuentros, apunte.acuerdoDe);
@@ -472,7 +518,7 @@ export function AgendaContenedor({
         alMarcar={() => alternarTarea.mutate(cual)}
         alPasarAHoy={sePuedeMover && cual.dia < hoy ? () => void moverA(hoy) : undefined}
         alPasarAManana={sePuedeMover ? () => void moverA(moverDia(hoy, 1)) : undefined}
-        alBorrar={(alcance) => quitar.mutate({ ...cual, alcance }, { onSuccess: cerrar })}
+        alBorrar={borrar}
       />
     );
   }
@@ -488,7 +534,20 @@ export function AgendaContenedor({
       cargando={cargando}
       sinEventos={sinEventos}
       // Lo último que se escribió en una reunión pudo no guardarse, ya con ella cerrada.
-      fallo={fallo ?? falloDeLoUltimo(...reuniones.intentadas)}
+      fallo={fallo ?? falloDeLoUltimo([deshacer, 'errores.cambio'], ...reuniones.intentadas)}
+      recienQuitado={
+        recienQuitado === null
+          ? null
+          : {
+              texto: t(`agenda.quitado.${recienQuitado.como}`, {
+                titulo: recienQuitado.titulo,
+                dia: diaDeLaSemanaEnFrase(recienQuitado.quitado.dia, i18n.language),
+              }),
+              deshaciendo: deshacer.isPending,
+              alDeshacer: () =>
+                deshacer.mutate(recienQuitado.quitado, { onSuccess: olvidarLoQuitado }),
+            }
+      }
       sitio={sitio}
       alCambiarVista={(otra) => {
         sitio.current = 0;
@@ -503,9 +562,13 @@ export function AgendaContenedor({
       }}
       alMarcar={(renglon) => {
         reuniones.olvidarFallo();
+        olvidarLoQuitado();
         marcar(renglon);
       }}
-      alApuntar={() => setAbierto(abrirNuevo())}
+      alApuntar={() => {
+        olvidarLoQuitado();
+        setAbierto(abrirNuevo());
+      }}
       alBuscar={alBuscar}
       alAbrirPersonas={alAbrirPersonas}
       alAbrirPredicaciones={alAbrirPredicaciones}

@@ -14,7 +14,7 @@ import {
   TIPOS_EVENTO,
   type EventoAnalitica,
 } from '../eventos';
-import { analiticaNoDisponible, type ContextoAnalitica } from '../puertoAnalitica';
+import { analiticaEnUso, analiticaNoDisponible, type ContextoAnalitica } from '../puertoAnalitica';
 import { crearServicioAnalitica } from '../servicioAnalitica';
 
 const CONTEXTO: ContextoAnalitica = {
@@ -37,6 +37,7 @@ function montar(opciones?: { readonly fallaElEnvio?: boolean }) {
     contexto: CONTEXTO,
     alRechazar: (tipo) => rechazados.push(tipo),
     puerto: {
+      disponible: true,
       enviar: async (evento, contexto) => {
         if (opciones?.fallaElEnvio === true) throw new Error('el proveedor no responde');
         enviados.push({ evento, contexto });
@@ -355,6 +356,11 @@ describe('la analítica no rompe la aplicación', () => {
     await servicio.consentir(true);
 
     await expect(servicio.registrar({ tipo: 'sesion.iniciada' })).resolves.toBe(false);
+  });
+
+  it('la que usa la aplicación dice que no hay a dónde enviar, y con eso no se pregunta', () => {
+    expect(analiticaEnUso).toBe(analiticaNoDisponible);
+    expect(analiticaEnUso.disponible).toBe(false);
   });
 
   it('sin proveedor configurado tampoco', async () => {

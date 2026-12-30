@@ -3,10 +3,17 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { AuthenticationType, supportedAuthenticationTypesAsync } from 'expo-local-authentication';
 import { useState } from 'react';
-import { AppState, Platform, type AppStateStatus } from 'react-native';
+import { AppState, Linking, Platform, type AppStateStatus } from 'react-native';
 
+import { configuracion } from '@shared/constants/configuracion';
 import { ErrorApp } from '@shared/errores/erroresApp';
 import es from '@shared/i18n/locales/es.json';
+import {
+  demasiadoPequenos,
+  interactivosDe,
+  sinNombre,
+  sinRol,
+} from '@shared/testing/accesibilidad';
 import { simularBotonAtras } from '@shared/testing/botonAtras';
 import { renderizar } from '@shared/testing/renderizar';
 
@@ -17,7 +24,7 @@ import { PantallaEscribirContrasena } from '../PantallaEscribirContrasena';
 import { PantallaOnboarding, type PasoDeBienvenida } from '../PantallaOnboarding';
 import { PantallaRestaurar } from '../PantallaRestaurar';
 
-const { onboarding, autenticacion, comun, errores, perfil, seguridad } = es;
+const { onboarding, autenticacion, comun, errores, legal, perfil, seguridad } = es;
 const boton = (name: string) => screen.getByRole('button', { name });
 const pulsar = (name: string) => fireEvent.press(boton(name));
 const campo = (etiqueta: string) => screen.getByLabelText(etiqueta);
@@ -124,6 +131,80 @@ describe('PantallaAcceso', () => {
     fireEvent.press(guardada());
     pulsar(autenticacion.crearCuenta);
     expect(alEnviar.mock.calls).toEqual([[{ correo: CORREO, contrasena: BUENA }]]);
+  });
+
+  describe('lo que se acepta al crear la cuenta', () => {
+    const CONDICIONES = 'https://ejemplo.invalid/condiciones';
+    const PRIVACIDAD = 'https://ejemplo.invalid/privacidad';
+    const publicar = (condiciones: string | null, privacidad: string | null) => {
+      jest.replaceProperty(configuracion.legal, 'condiciones', condiciones);
+      jest.replaceProperty(configuracion.legal, 'privacidad', privacidad);
+    };
+    const enlaces = () =>
+      interactivosDe(screen.UNSAFE_root)
+        .map(({ nombre }) => nombre)
+        .filter(
+          (nombre) => nombre === legal.condiciones.titulo || nombre === legal.privacidad.titulo,
+        );
+    let abrir: jest.SpyInstance;
+    beforeEach(() => {
+      abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('se dice junto al botón, y cada documento se abre', async () => {
+      publicar(CONDICIONES, PRIVACIDAD);
+      montar();
+      expect(
+        screen.getByText(`${legal.condiciones.alCrear} ${legal.privacidad.alCrear}`),
+      ).toBeTruthy();
+      await act(async () => pulsar(legal.condiciones.titulo));
+      await act(async () => pulsar(legal.privacidad.titulo));
+      expect(abrir.mock.calls).toEqual([[CONDICIONES], [PRIVACIDAD]]);
+      expect(boton(legal.privacidad.titulo).props.accessibilityHint).toBe(legal.enElNavegador);
+      expect(screen.queryByText(legal.sinAbrir)).toBeNull();
+
+      const todos = interactivosDe(screen.UNSAFE_root);
+      expect([demasiadoPequenos(todos), sinNombre(todos), sinRol(todos)]).toEqual([[], [], []]);
+    });
+
+    it('del que no está publicado no se dice nada', () => {
+      publicar(null, null);
+      montar();
+      expect(enlaces()).toEqual([]);
+      expect(JSON.stringify(screen.toJSON())).not.toMatch(/condiciones de uso|política de/i);
+
+      screen.unmount();
+      publicar(null, PRIVACIDAD);
+      montar();
+      expect(screen.getByText(legal.privacidad.alCrear)).toBeTruthy();
+      expect(enlaces()).toEqual([legal.privacidad.titulo]);
+    });
+
+    it('a quien ya tiene cuenta no se le vuelve a decir', () => {
+      publicar(CONDICIONES, PRIVACIDAD);
+      montar({ modo: 'inicioSesion' });
+      expect(enlaces()).toEqual([]);
+    });
+
+    it('si el teléfono no puede abrirlo, se dice', async () => {
+      publicar(CONDICIONES, PRIVACIDAD);
+      abrir.mockRejectedValueOnce(new Error('no hay navegador'));
+      montar();
+      await act(async () => pulsar(legal.privacidad.titulo));
+      expect(screen.getByText(legal.sinAbrir)).toBeTruthy();
+      await act(async () => pulsar(legal.privacidad.titulo));
+      expect(screen.queryByText(legal.sinAbrir)).toBeNull();
+    });
+
+    it('mientras se crea, no se sale a otra parte', () => {
+      publicar(CONDICIONES, PRIVACIDAD);
+      montar({ cargando: true });
+      expect([apagado(legal.condiciones.titulo), apagado(legal.privacidad.titulo)]).toEqual([
+        true,
+        true,
+      ]);
+    });
   });
 
   it('antes de crearla pide que la guarde: después no tiene remedio', () => {
@@ -671,6 +752,16 @@ describe('entrar con Google o con Apple', () => {
       expect(screen.getByText(new RegExp(CORREO))).toBeTruthy();
       expect(screen.getByText(autenticacion.nadieTexto)).toBeTruthy();
       expect(screen.queryByText(puertas.elegir.correoDeApple)).toBeNull();
+    });
+
+    it('aquí también se crea la cuenta: dice lo que se acepta y deja leerlo', async () => {
+      const abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+      jest.replaceProperty(configuracion.legal, 'condiciones', 'https://ejemplo.invalid/uso');
+      montar();
+      expect(screen.getByText(legal.condiciones.alCrear)).toBeTruthy();
+      await pulsarYEsperar(legal.condiciones.titulo);
+      expect(abrir).toHaveBeenCalledWith('https://ejemplo.invalid/uso');
+      jest.restoreAllMocks();
     });
 
     it('si el correo lo ha hecho Apple, avisa de que hay que apuntarlo', () => {

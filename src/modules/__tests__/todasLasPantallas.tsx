@@ -3,12 +3,21 @@
 // En un solo sitio: con una lista en cada prueba, la que se olvida de una
 // pantalla nueva sigue en verde sin haberla mirado.
 import { screen, waitFor } from '@testing-library/react-native';
+import { ActivityIndicator } from 'react-native';
 
 import { AgendaContenedor } from '@modules/agenda/screens/AgendaContenedor';
 import { PantallaCharla } from '@modules/agenda/screens/PantallaCharla';
 import { PantallaEncuentro } from '@modules/agenda/screens/PantallaEncuentro';
 import { CambiarCorreoContenedor } from '@modules/autenticacion/screens/CambiarCorreoContenedor';
+import { PantallaAcceso, type ModoAcceso } from '@modules/autenticacion/screens/PantallaAcceso';
 import { PantallaCambiarContrasena } from '@modules/autenticacion/screens/PantallaCambiarContrasena';
+import { PantallaConfirmarCorreo } from '@modules/autenticacion/screens/PantallaConfirmarCorreo';
+import { PantallaContrasenaOlvidada } from '@modules/autenticacion/screens/PantallaContrasenaOlvidada';
+import { PantallaDesbloqueo } from '@modules/autenticacion/screens/PantallaDesbloqueo';
+import { PantallaElegirContrasena } from '@modules/autenticacion/screens/PantallaElegirContrasena';
+import { PantallaEscribirContrasena } from '@modules/autenticacion/screens/PantallaEscribirContrasena';
+import { PantallaOnboarding } from '@modules/autenticacion/screens/PantallaOnboarding';
+import { PantallaRestaurar } from '@modules/autenticacion/screens/PantallaRestaurar';
 import { AyudaContenedor } from '@modules/ayuda/screens/AyudaContenedor';
 import { BibliaContenedor } from '@modules/biblia/screens/BibliaContenedor';
 import { BibliotecaContenedor } from '@modules/biblioteca-vida/screens/BibliotecaContenedor';
@@ -16,7 +25,9 @@ import { BusquedaContenedor } from '@modules/busqueda/screens/BusquedaContenedor
 import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
 import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContenedor';
 import { HabitosContenedor } from '@modules/habitos/screens/HabitosContenedor';
+import type { Mensaje } from '@modules/ia/models/conversacion';
 import { IaContenedor } from '@modules/ia/screens/IaContenedor';
+import { PantallaConversacionesDeAntes } from '@modules/ia/screens/PantallaConversacionesDeAntes';
 import { CompartirContenedor } from '@modules/iglesia/screens/CompartirContenedor';
 import { IglesiaContenedor } from '@modules/iglesia/screens/IglesiaContenedor';
 import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
@@ -29,6 +40,7 @@ import { charla, cita, persona, peticion } from '@modules/personas/__tests__/deE
 import { PantallaFicha } from '@modules/personas/screens/PantallaFicha';
 import { PersonasContenedor } from '@modules/personas/screens/PersonasContenedor';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
+import { tallerVacio } from '@modules/predicaciones/models/predicacion';
 import { PantallaPreparar } from '@modules/predicaciones/screens/PantallaPreparar';
 import { PredicacionesContenedor } from '@modules/predicaciones/screens/PredicacionesContenedor';
 import { ProgresoContenedor } from '@modules/progreso/screens/ProgresoContenedor';
@@ -38,6 +50,7 @@ import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/s
 import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { PorDecidirContenedor } from '@modules/sincronizacion/screens/PorDecidirContenedor';
 import { SuscripcionContenedor } from '@modules/suscripcion/screens/SuscripcionContenedor';
+import { configuracion } from '@shared/constants/configuracion';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import { notificacionesNoDisponibles } from '@shared/services/notificaciones/puertoNotificaciones';
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
@@ -47,6 +60,13 @@ import { crearIglesiaEnMemoria } from '@shared/testing/iglesiaEnMemoria';
 import { renderizar } from '@shared/testing/renderizar';
 
 const nada = (): undefined => undefined;
+const nadaPronto = async (): Promise<void> => undefined;
+
+// Sin direcciones no salen los enlaces a lo legal, y nadie los miraría.
+jest.replaceProperty(configuracion, 'legal', {
+  condiciones: 'https://ejemplo.invalid/uso',
+  privacidad: 'https://ejemplo.invalid/privacidad',
+});
 
 /** Con todo lo que puede llegar a haber en pantalla. */
 const unaIglesia = crearIglesiaEnMemoria();
@@ -76,6 +96,55 @@ const reunion = {
   notas: 'Falta reservar el salón.',
 };
 const acuerdo = cita('Llamar al salón', [], { clase: 'tarea', encargadaA: 'Marta' });
+
+const unMensaje = (id: string, lo: Partial<Mensaje>): Mensaje => ({
+  id,
+  conversacionId: 'c1',
+  rol: 'asistente',
+  texto: 'El Salmo 23 habla del descanso.',
+  categoriaSeguridad: null,
+  cortada: false,
+  creadoEn: reunion.creadoEn,
+  ...lo,
+});
+/** Lo que se habló con el Acompañante, apagado: la lista, o una abierta. */
+const deAntes = (conversacionId: string | null) => (
+  <PantallaConversacionesDeAntes
+    conversaciones={[
+      {
+        id: 'c1',
+        titulo: 'Hablemos del descanso',
+        tipo: 'general',
+        creadaEn: reunion.creadoEn,
+        actualizadaEn: reunion.creadoEn,
+      },
+    ]}
+    conversacionId={conversacionId}
+    mensajes={[
+      unMensaje('m1', { rol: 'usuario', texto: '¿Qué dice la Biblia del suicidio?' }),
+      unMensaje('m2', { cortada: true }),
+      unMensaje('m3', { categoriaSeguridad: 'crisis' }),
+    ]}
+    alAbrirConversacion={nada}
+    alReintentarCarga={nada}
+    alPedirBorrado={nada}
+    alConfirmarBorrado={nada}
+    alCancelarBorrado={nada}
+  />
+);
+
+const conCuenta = { puerta: 'google', correo: 'ana@ejemplo.invalid' } as const;
+const acceso = (modo: ModoAcceso) => (
+  <PantallaAcceso
+    modo={modo}
+    puertas={['google', 'apple']}
+    alEnviar={nada}
+    alCambiarModo={nada}
+    alVolver={nada}
+    alOlvidarContrasena={nada}
+    alEntrarPorPuerta={nada}
+  />
+);
 
 /** Todas las que una persona puede abrir. */
 export const PANTALLAS = [
@@ -190,6 +259,7 @@ export const PANTALLAS = [
           bosquejo: 'Primero, lo que ya pasó.',
           pasos: reunion.puntos,
           aviso: null,
+          ...tallerVacio(),
           creadoEn: reunion.creadoEn,
           actualizadoEn: reunion.creadoEn,
         }}
@@ -211,6 +281,8 @@ export const PANTALLAS = [
   ['Biblioteca de vida', BibliotecaContenedor],
   ['Memorial', MemorialContenedor],
   ['Acompañante', IaContenedor],
+  ['Lo que se habló con el Acompañante', () => deAntes(null)],
+  ['Una conversación de antes', () => deAntes('c1')],
   ['Iglesia, dentro', () => <IglesiaContenedor {...enUnaIglesia()} />],
   [
     'Compartir',
@@ -247,6 +319,63 @@ export const PANTALLAS = [
   ['Progreso', () => <ProgresoContenedor alAbrir={nada} alVolver={nada} />],
   ['Suscripción', () => <SuscripcionContenedor alVolver={nada} />],
   ['Ayuda', () => <AyudaContenedor correo="ayuda@ejemplo.invalid" alVolver={nada} />],
+  // Antes de entrar.
+  ['Bienvenida', () => <PantallaOnboarding paso={0} alCambiarPaso={nada} alTerminar={nada} />],
+  ['Crear la cuenta', () => acceso('registro')],
+  ['Entrar', () => acceso('inicioSesion')],
+  [
+    'Confirmar el correo',
+    () => (
+      <PantallaConfirmarCorreo
+        correo="ana@ejemplo.invalid"
+        enviado
+        alConfirmar={nadaPronto}
+        alDecirQueYaEsta={nadaPronto}
+        alPedirOtro={nadaPronto}
+        alOlvidarContrasena={nada}
+        alCorregirCorreo={nada}
+        alVolver={nada}
+      />
+    ),
+  ],
+  [
+    'Olvidé mi contraseña',
+    () => (
+      <PantallaContrasenaOlvidada
+        crearRecuperacion={() => ({
+          pedirCodigo: nadaPronto,
+          terminar: async () => ({ tipo: 'contrasenaCambiada' }),
+        })}
+        alTerminar={nada}
+        alVolver={nada}
+      />
+    ),
+  ],
+  [
+    'Elegir la contraseña',
+    () => <PantallaElegirContrasena {...conCuenta} alElegir={nadaPronto} alDejarlo={nada} />,
+  ],
+  [
+    'Escribir la contraseña',
+    () => (
+      <PantallaEscribirContrasena
+        {...conCuenta}
+        alAbrir={nadaPronto}
+        alNoRecordarla={nada}
+        alDejarlo={nada}
+      />
+    ),
+  ],
+  [
+    'Abrir lo de antes',
+    () => (
+      <PantallaRestaurar alAbrir={nadaPronto} alEmpezarDeNuevo={nadaPronto} alCancelar={nada} />
+    ),
+  ],
+  [
+    'Desbloquear',
+    () => <PantallaDesbloqueo alDesbloquear={async () => true} alCerrarSesion={nada} />,
+  ],
 ] as const;
 
 const avisos = crearServicioNotificaciones(notificacionesNoDisponibles);
@@ -278,6 +407,10 @@ export async function montarPantalla(Componente: UnaPantalla) {
       </ProveedorNotificaciones>
     </ProveedorSincronizacion>,
   );
-  await waitFor(() => expect(titulos()).not.toHaveLength(0));
+  await waitFor(() => {
+    expect(titulos()).not.toHaveLength(0);
+    // Mientras carga ya hay título, y nada más que mirar.
+    expect(screen.UNSAFE_queryAllByType(ActivityIndicator)).toHaveLength(0);
+  });
   return montada;
 }

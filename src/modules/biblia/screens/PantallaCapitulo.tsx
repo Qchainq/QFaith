@@ -53,6 +53,8 @@ export interface PropsPantallaCapitulo {
   readonly versiculos: readonly Versiculo[];
   /** `null` mientras no se sepa cuál es. */
   readonly traduccion?: { readonly nombre: string; readonly atribucion: string } | null;
+  /** Por qué se lee en esta traducción, si se pidió otra. Ya traducido. */
+  readonly aviso?: string | null;
   /** El versículo por el que se abre. Sin decirlo, por el principio. */
   readonly empezarEn?: number | undefined;
   /** Por dónde se iba, al volver de escribir una nota. */
@@ -104,6 +106,7 @@ export function PantallaCapitulo({
   titulo,
   versiculos,
   traduccion = null,
+  aviso = null,
   empezarEn,
   sitio,
   fallo = null,
@@ -293,6 +296,11 @@ export function PantallaCapitulo({
       }
     >
       <Desplazable separacion="lg" ref={cuerpo} sitio={sitio}>
+        {aviso === null ? null : (
+          <Texto nivel="nota" tono="secundario">
+            {aviso}
+          </Texto>
+        )}
         <AvisoDeCarga carga={sinLoMio} />
         {elTexto()}
         {notas.length === 0 ? null : (

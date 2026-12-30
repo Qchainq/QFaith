@@ -66,7 +66,11 @@ export function useServicioIa(
     (autorizadoEnviar) =>
       crearServicioIa({
         proveedor:
-          proveedor ?? crearProveedorEdge({ proveerToken: async () => tokenAcceso(usuarioId) }),
+          proveedor ??
+          crearProveedorEdge({
+            proveerToken: async () => tokenAcceso(usuarioId),
+            siNoQuiere: t('ia.respaldo'),
+          }),
         textos: {
           crisis: t('ia.crisis'),
           respaldo: t('ia.respaldo'),

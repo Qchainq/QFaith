@@ -27,7 +27,7 @@ import { OpcionesDeLoRecibido } from '../components/OpcionesDeLoRecibido';
 import { PeticionesRecibidas } from '../components/PeticionesRecibidas';
 import { SolicitudesPorContestar } from '../components/SolicitudesPorContestar';
 import { SuSituacion } from '../components/SuSituacion';
-import { TarjetaDeEvento } from '../components/TarjetaDeEvento';
+import { TarjetaDeEvento, type PropsTarjetaDeEvento } from '../components/TarjetaDeEvento';
 import type { AccionSobreLoRecibido, Recibida, Recibidas, SinRecibir } from '../models/compartir';
 import type { Evento, Grupo, Mentoria, Solicitud } from '../models/iglesia';
 import type { AccionDeIglesia, IglesiaConRol } from '../use-cases/gestionIglesia';
@@ -44,7 +44,7 @@ const MONTADO = 58;
 /** Y lo que se levanta el dibujo para que no lo tape. */
 const ALZA = 21;
 
-export interface PropsPantallaIglesia extends IglesiaConRol {
+export interface PropsPantallaIglesia extends IglesiaConRol, Pick<PropsTarjetaDeEvento, 'avisoDe'> {
   /** Las demás a las que se pertenece. */
   readonly otras: readonly IglesiaConRol[];
   readonly parte: Parte;
@@ -105,6 +105,7 @@ export function PantallaIglesia({
   alOrar,
   alHacer,
   alHacerConLoRecibido,
+  avisoDe,
 }: PropsPantallaIglesia) {
   const { t } = useTranslation();
   const [abierto, setAbierto] = useState<Abierto | null>(null);
@@ -227,7 +228,7 @@ export function PantallaIglesia({
     >
       <Desplazable>
         {siguiente === undefined ? null : (
-          <TarjetaDeEvento evento={siguiente} conQuienLoVe {...acciones} />
+          <TarjetaDeEvento evento={siguiente} conQuienLoVe {...acciones} avisoDe={avisoDe} />
         )}
         {dentro ? null : (
           <SuSituacion membresia={membresia} trabajando={trabajando} alRetirar={salir} />
@@ -289,7 +290,12 @@ export function PantallaIglesia({
         )}
 
         {dentro && parte === 'eventos' && (eventos.length > 0 || sinCargar === null) ? (
-          <EventosDeIglesia hayMas={siguiente !== undefined} eventos={despues} {...acciones} />
+          <EventosDeIglesia
+            hayMas={siguiente !== undefined}
+            eventos={despues}
+            {...acciones}
+            avisoDe={avisoDe}
+          />
         ) : null}
 
         {dentro && parte !== 'grupos' ? null : (

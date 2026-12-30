@@ -44,7 +44,7 @@ import {
 
 import { AQuienSeEncarga } from '../components/AQuienSeEncarga';
 import { useDeQueHoraAQueHora } from '../components/aspecto';
-import { PreguntaDeAlcance } from '../components/PreguntaDeAlcance';
+import { ayudaDeAlcance, PreguntaDeAlcance } from '../components/PreguntaDeAlcance';
 import {
   CLASES,
   LARGO_DE_LAS_NOTAS,
@@ -168,6 +168,9 @@ export function PantallaEscribir({
     JSON.stringify(repeticion) !==
     JSON.stringify(cambiarAMano(formulario.partida, { fecha }, cuando).repeticion);
 
+  // De una serie, el día desde el que se cambia, y no al que se lleva.
+  const yaPaso = esDeUnaSerie && partida.fecha !== '' && partida.fecha < hoy;
+
   const fila = (
     cual: Fila,
     icono: NombreIcono,
@@ -211,6 +214,7 @@ export function PantallaEscribir({
         preguntando ? (
           <PreguntaDeAlcance
             titulo={t('agenda.alcance.titulo')}
+            yaPaso={yaPaso}
             trabajando={enMarcha}
             alCerrar={() => setPreguntando(false)}
             alElegir={(alcance) => void guardar(alcance)}
@@ -429,7 +433,7 @@ export function PantallaEscribir({
         </Tramo>
 
         <NotaPrivada texto={t('agenda.escribir.privacidad')} />
-        {esDeUnaSerie && cambiaLaSerie ? <Aviso texto={t('agenda.alcance.ayuda')} /> : null}
+        {esDeUnaSerie && cambiaLaSerie ? <Aviso texto={t(ayudaDeAlcance(yaPaso))} /> : null}
       </Desplazable>
     </PantallaBase>
   );

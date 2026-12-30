@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AlCrearLaCuenta } from '@modules/ayuda/components/DocumentosLegales';
 import { Acuerdo } from '@shared/components/Acuerdo';
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
@@ -98,6 +99,9 @@ export function PantallaElegirContrasena({
           deshabilitado={ocupado}
           {...(faltaGuardarla ? { error: t('autenticacion.faltaGuardarla') } : {})}
         />
+
+        {/* Quien ha llegado desde «Iniciar sesión» no ha pasado por donde se dice. */}
+        <AlCrearLaCuenta deshabilitado={ocupado} />
 
         {error === null ? null : <Aviso clase="error" texto={t(error)} />}
 

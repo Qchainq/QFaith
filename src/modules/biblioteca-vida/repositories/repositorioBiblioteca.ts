@@ -1,11 +1,10 @@
-// Repositorio de la Biblioteca de Vida.
+// Los temas que la persona ha puesto a mano, uno por cada cosa que ha corregido.
 //
-// Guarda referencias clasificadas, no copias. El identificador del elemento
-// se deriva del origen para que reclasificar actualice la ficha existente en
-// lugar de crear otra: el esquema tiene una restricción única por
-// (usuario, tipo de origen, origen) y dos dispositivos chocarían con ella.
-import type { AlmacenLocal, Metadatos, RegistroLocal } from '@shared/database/tipos';
+// El identificador se deriva del original: corregir otra vez cambia la misma ficha, y dos
+// teléfonos que corrigen lo mismo hablan de la misma (el esquema solo admite una por origen).
+import type { AlmacenLocal } from '@shared/database/tipos';
 import { cifrarConservando, sobreQueSeCorrige } from '@shared/services/contenido/conservar';
+import { generarUuidDesde } from '@shared/services/crypto/aleatoriedad';
 import { descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido, VinculoRegistro } from '@shared/services/crypto/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
@@ -13,9 +12,10 @@ import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizac
 import {
   esquemaContenidoElemento,
   ORIGENES,
-  type ContenidoElemento,
-  type ElementoBiblioteca,
+  type Correccion,
   type Origen,
+  type Pieza,
+  type Tema,
 } from '../models/biblioteca';
 
 export const TIPO_ELEMENTO = 'life_library_items';
@@ -28,13 +28,20 @@ export interface DependenciasRepositorioBiblioteca {
   readonly claveHash: () => Uint8Array;
 }
 
-export interface LecturaBiblioteca {
-  readonly elementos: readonly ElementoBiblioteca[];
-  readonly ilegibles: number;
+export interface FichasGuardadas {
+  readonly correcciones: readonly Correccion[];
+  /**
+   * Las que hacían solas las versiones de antes, con el título y un trozo de lo escrito. Ya
+   * no hacen falta, y son una copia que nadie pidió.
+   */
+  readonly deAntes: readonly string[];
 }
 
 const esOrigen = (valor: unknown): valor is Origen =>
   typeof valor === 'string' && (ORIGENES as readonly string[]).includes(valor);
+
+export const identificadorDeFicha = (origen: Origen, origenId: string): string =>
+  generarUuidDesde(`biblioteca/${origen}/${origenId}`);
 
 export function crearRepositorioBiblioteca(dependencias: DependenciasRepositorioBiblioteca) {
   const { motor, almacen, usuarioId } = dependencias;
@@ -45,119 +52,66 @@ export function crearRepositorioBiblioteca(dependencias: DependenciasRepositorio
     entidadId,
   });
 
-  function aElemento(registro: RegistroLocal): ElementoBiblioteca | null {
-    let contenido: ContenidoElemento;
-    try {
-      contenido = esquemaContenidoElemento.parse(
-        JSON.parse(
-          descifrar({
-            sobre: registro.sobre,
-            clave: dependencias.claveBiblioteca(),
-            vinculo: vinculo(registro.id),
-          }),
-        ),
-      );
-    } catch {
-      return null;
+  async function listar(): Promise<FichasGuardadas> {
+    const correcciones: Correccion[] = [];
+    const deAntes: string[] = [];
+    for (const { id, sobre, metadatos } of await almacen.listar(TIPO_ELEMENTO)) {
+      const { source_type: origen, source_id: origenId } = metadatos;
+      let temas: readonly Tema[] | undefined;
+      try {
+        temas = esquemaContenidoElemento.parse(
+          JSON.parse(
+            descifrar({ sobre, clave: dependencias.claveBiblioteca(), vinculo: vinculo(id) }),
+          ),
+        ).temasAMano;
+      } catch {
+        // La que no se abre, o la que ha escrito una versión más nueva con un tema que aquí
+        // no existe, se deja como está: los temas de eso salen solos.
+        continue;
+      }
+      if (temas === undefined) deAntes.push(id);
+      else if (esOrigen(origen) && typeof origenId === 'string') {
+        correcciones.push({ id, origen, origenId, temas });
+      }
     }
-
-    const origen = registro.metadatos.source_type;
-    const origenId = registro.metadatos.source_id;
-    if (!esOrigen(origen) || typeof origenId !== 'string') {
-      return null;
-    }
-
-    return {
-      id: registro.id,
-      ...contenido,
-      origen,
-      origenId,
-      ocurridoEn:
-        typeof registro.metadatos.occurred_at === 'string' ? registro.metadatos.occurred_at : null,
-      esFavorito: registro.metadatos.is_favorite === true,
-      actualizadoEn: registro.actualizadoEn,
-    };
+    return { correcciones, deAntes };
   }
 
-  function metadatosDe(parametros: {
-    readonly origen: Origen;
-    readonly origenId: string;
-    readonly ocurridoEn: string | null;
-    readonly esFavorito: boolean;
-  }): Metadatos {
-    return {
-      source_type: parametros.origen,
-      source_id: parametros.origenId,
-      occurred_at: parametros.ocurridoEn,
-      is_favorite: parametros.esFavorito,
-    };
-  }
-
-  async function listar(): Promise<LecturaBiblioteca> {
-    const registros = await almacen.listar(TIPO_ELEMENTO);
-    const elementos: ElementoBiblioteca[] = [];
-    let ilegibles = 0;
-
-    for (const registro of registros) {
-      const elemento = aElemento(registro);
-      if (elemento === null) ilegibles += 1;
-      else elementos.push(elemento);
-    }
-
-    // Cronología descendente: la Biblioteca es un recorrido, no un archivo.
-    elementos.sort((a, b) =>
-      (b.ocurridoEn ?? b.actualizadoEn).localeCompare(a.ocurridoEn ?? a.actualizadoEn),
-    );
-
-    return { elementos, ilegibles };
-  }
-
-  /**
-   * Crea o actualiza la ficha de un registro de origen.
-   *
-   * El identificador viene de quien llama y es estable para el mismo origen,
-   * porque reclasificar tiene que actualizar la ficha, no duplicarla.
-   */
-  async function registrar(parametros: {
-    readonly id: string;
-    readonly origen: Origen;
-    readonly origenId: string;
-    readonly contenido: ContenidoElemento;
-    readonly ocurridoEn: string | null;
-    readonly esFavorito?: boolean;
-  }): Promise<ElementoBiblioteca> {
-    const registro = await motor.registrarCambioLocal({
-      id: parametros.id,
+  /** Lo que ha elegido la persona, y manda sobre lo que se reconozca en el texto. */
+  async function corregir(
+    { origen, id: origenId }: Pick<Pieza, 'origen' | 'id'>,
+    temas: readonly Tema[],
+  ): Promise<void> {
+    const id = identificadorDeFicha(origen, origenId);
+    await motor.registrarCambioLocal({
+      id,
       tipoEntidad: TIPO_ELEMENTO,
       sobre: cifrarConservando({
         esquema: esquemaContenidoElemento,
-        contenido: parametros.contenido,
-        habia: await sobreQueSeCorrige(almacen, TIPO_ELEMENTO, parametros.id),
+        contenido: { titulo: '', resumen: '', temas: [], temasAMano: [...temas] },
+        habia: await sobreQueSeCorrige(almacen, TIPO_ELEMENTO, id),
         clave: dependencias.claveBiblioteca(),
         claveHash: dependencias.claveHash(),
-        vinculo: vinculo(parametros.id),
+        vinculo: vinculo(id),
       }),
-      metadatos: metadatosDe({
-        origen: parametros.origen,
-        origenId: parametros.origenId,
-        ocurridoEn: parametros.ocurridoEn,
-        esFavorito: parametros.esFavorito ?? false,
-      }),
+      metadatos: {
+        source_type: origen,
+        source_id: origenId,
+        occurred_at: null,
+        is_favorite: false,
+      },
     });
-
-    const guardado = aElemento(registro);
-    if (guardado === null) {
-      throw new Error('El elemento recién guardado no se puede releer');
-    }
-    return guardado;
   }
 
-  /** Retira la ficha cuyo registro de origen ya no existe. */
-  async function retirar(id: string): Promise<void> {
+  const retirar = async (id: string): Promise<void> => {
     await motor.registrarEliminacionLocal(TIPO_ELEMENTO, id);
-  }
+  };
 
-  return { listar, registrar, retirar };
+  /** Quita lo elegido a mano: manda otra vez lo que se reconozca en el texto. */
+  const volverALosSuyos = ({ origen, id }: Pick<Pieza, 'origen' | 'id'>): Promise<void> =>
+    retirar(identificadorDeFicha(origen, id));
+
+  return { listar, corregir, retirar, volverALosSuyos };
 }
 
 export type RepositorioBiblioteca = ReturnType<typeof crearRepositorioBiblioteca>;

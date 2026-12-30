@@ -39,6 +39,15 @@ async function comoLaDejaOtraVersion(
     tipoEntidad: tipo,
     sobre: cifrar({
       contenido: JSON.stringify({ ...contenido, ...deMas.contenido }),
+      // Las dos versiones comparan igual: lo que anota la aplicación no cuenta.
+      ...(tipo === 'reading_progress'
+        ? {
+            paraComparar: JSON.stringify({
+              reflexion: (contenido as { reflexion?: string }).reflexion,
+              ...deMas.contenido,
+            }),
+          }
+        : {}),
       clave: claveDeDominio(DOMINIO_POR_TIPO[tipo]),
       claveHash: telefono.claveHash(),
       vinculo: { usuarioId: USUARIO, tipoEntidad: tipo, entidadId: id },

@@ -9,13 +9,16 @@ import { join } from 'node:path';
 import { ErrorApp } from '@shared/errores/erroresApp';
 
 import { MAXIMO_CARACTERES, MAXIMO_MENSAJES } from '../politicaDatos';
-import { crearProveedorEdge } from '../proveedorEdge';
+import { crearProveedorEdge as crear, type OpcionesProveedorEdge } from '../proveedorEdge';
 import type { MensajeIa } from '../tipos';
 
 const PETICION = {
   promptSistema: 'instrucciones',
   mensajes: [{ rol: 'usuario' as const, texto: 'Hola' }],
 };
+
+const crearProveedorEdge = (opciones: Partial<OpcionesProveedorEdge>) =>
+  crear({ proveerToken: async () => 'token', siNoQuiere: 'Prefiero no responder.', ...opciones });
 
 function respuesta(cuerpo: unknown, estado = 200): Response {
   return {
@@ -124,6 +127,14 @@ describe('proveedor por función Edge', () => {
       codigo: 'IA_429',
       claveMensaje: 'ia.sinServicio',
     });
+  });
+
+  it('si el modelo no quiere contestar se dice eso, y no que pruebe más tarde', async () => {
+    const con = (cuerpo: unknown) =>
+      crearProveedorEdge({ transporte: async () => respuesta(cuerpo) }).responder(PETICION);
+
+    expect(await con({ rechazada: true })).toEqual({ texto: 'Prefiero no responder.' });
+    await expect(con({ rechazada: 'sí' })).rejects.toMatchObject({ categoria: 'servidor' });
   });
 
   it('una respuesta vacía se trata como fallo, no como silencio del asistente', async () => {

@@ -86,6 +86,19 @@ escribe otra persona necesita estas tres cosas: las tiendas las exigen.
 - Compartir una petición **no concede acceso al diario ni a ningún otro
   contenido**.
 
+### Leer la Biblia en grupo (migración 0038)
+
+Qué lee el grupo es vida de la iglesia y va en claro; lo de cada persona, no.
+
+- **Participar es lo único que deja ver a los demás.** Quien lidera y no participa ve la ficha y
+  cuántas personas hay, para poder retirar una inapropiada. Nada más, y no se amplía.
+- El avance existe solo si se comparte: apagarlo borra las marcas. **Nunca enseñes quién falta**,
+  ni a quien organiza: el servidor no lo dice, y deducirlo restando es lo mismo.
+- «Lo que me llevo» es una copia sellada por persona, como una petición. Un pensamiento por
+  lectura, sin respuestas: no es un chat.
+- Salir, por donde sea, acaba en un solo disparador (`fn_al_dejar_una_lectura`), que borra,
+  retira y pasa la organización. Lo que se añada al irse va ahí.
+
 ## Mentores
 
 `mentor_relationships`. La pide quien será acompañado; la acepta quien acompaña.

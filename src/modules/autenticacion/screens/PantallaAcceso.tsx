@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AlCrearLaCuenta } from '@modules/ayuda/components/DocumentosLegales';
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { Acuerdo } from '@shared/components/Acuerdo';
@@ -165,6 +166,8 @@ export function PantallaAcceso({
             estilo={{ alignSelf: 'flex-start', marginTop: -tema.espaciado.sm }}
           />
         )}
+
+        {registrando ? <AlCrearLaCuenta deshabilitado={ocupado} /> : null}
 
         {errorGeneral === undefined ? null : <Aviso clase="error" texto={t(errorGeneral)} />}
 

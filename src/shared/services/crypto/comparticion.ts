@@ -156,3 +156,17 @@ export const contextoDeComparticion = (parametros: {
   readonly peticionId: string;
   readonly propietarioId: string;
 }): string => `qfaith/comparticion/${parametros.propietarioId}/${parametros.peticionId}`;
+
+/**
+ * Lo mismo, para lo que alguien se lleva de una lectura en grupo.
+ *
+ * Ata la copia a la lectura, a cuál de ellas es y a quien la escribió. El principio es otro que
+ * el de las oraciones: ninguna petición, se llame como se llame, da el mismo contexto.
+ */
+export const contextoDePensamiento = (parametros: {
+  readonly lecturaId: string;
+  /** Cuál de las del plan, contando desde 1. */
+  readonly numero: number;
+  readonly autorId: string;
+}): string =>
+  `qfaith/lectura-en-grupo/pensamiento/${parametros.autorId}/${parametros.lecturaId}/${parametros.numero}`;

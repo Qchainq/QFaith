@@ -88,6 +88,10 @@ no vibrar, mantener pendientes para entrega posterior cuando sea apropiado.
 Las alertas críticas de seguridad podrán ser una excepción, según preferencia
 del usuario y capacidades del sistema operativo.
 
+En la aplicación se eligen las dos horas y también no tener ninguna: hay quien ora a las
+cinco y necesita que a esa hora ya suene. Los días de aplicación quedan para después del
+lanzamiento.
+
 ## Privacidad en pantalla bloqueada
 
 **Nunca mostrar directamente:** texto de una oración, nombre de una persona

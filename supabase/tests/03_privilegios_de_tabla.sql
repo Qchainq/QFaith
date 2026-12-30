@@ -43,6 +43,11 @@ declare
     ['authenticated', 'assistant_usage', 'INSERT'],
     ['authenticated', 'assistant_usage', 'UPDATE'],
     ['authenticated', 'assistant_usage', 'DELETE'],
+    -- De una respuesta del asistente se avisa con una función, que pone el tope (0036).
+    ['authenticated', 'ai_response_reports', 'SELECT'],
+    ['authenticated', 'ai_response_reports', 'INSERT'],
+    ['authenticated', 'ai_response_reports', 'UPDATE'],
+    ['authenticated', 'ai_response_reports', 'DELETE'],
     -- La bitácora la escribe el trigger. Si el usuario pudiera tocarla,
     -- podría falsear revisiones y provocar que otro de sus dispositivos se
     -- saltara cambios.
@@ -78,10 +83,15 @@ declare
     -- se cancelan y las comparticiones se revocan. Un borrado físico dejaría
     -- al otro lado sin forma de saber que algo cambió.
     ['authenticated', 'churches', 'DELETE'],
-    -- Crear una iglesia no es una operación de cliente: la da de alta un
-    -- proceso administrativo. Si cualquiera pudiera, el buscador de iglesias
-    -- se llenaría de entradas falsas con nombres de iglesias reales.
+    -- La iglesia, sus grupos y sus eventos se escriben con las funciones de la 0039,
+    -- que miran quién lo pide. Con la tabla, quien lidera cambiaría también el código,
+    -- el estado o a qué iglesia pertenece un grupo.
     ['authenticated', 'churches', 'INSERT'],
+    ['authenticated', 'churches', 'UPDATE'],
+    ['authenticated', 'church_groups', 'INSERT'],
+    ['authenticated', 'church_groups', 'UPDATE'],
+    ['authenticated', 'church_events', 'INSERT'],
+    ['authenticated', 'church_events', 'UPDATE'],
     ['authenticated', 'church_memberships', 'DELETE'],
     ['authenticated', 'church_groups', 'DELETE'],
     ['authenticated', 'group_memberships', 'DELETE'],
@@ -105,6 +115,7 @@ declare
     ['authenticated', 'encounters', 'DELETE'],
     ['authenticated', 'people', 'DELETE'],
     ['authenticated', 'teachings', 'DELETE'],
+    ['authenticated', 'goals', 'DELETE'],
     -- Las notificaciones las escribe el servidor. Si el cliente pudiera,
     -- cualquiera se fabricaría un aviso de seguridad falso a nombre de otro.
     ['authenticated', 'notifications', 'INSERT'],
@@ -198,13 +209,13 @@ declare
     ['ai_conversations', 'UPDATE'],
     ['ai_messages', 'SELECT'], ['ai_messages', 'INSERT'], ['ai_messages', 'UPDATE'],
     ['memorials', 'SELECT'], ['memorials', 'INSERT'], ['memorials', 'UPDATE'],
-    ['churches', 'SELECT'], ['churches', 'UPDATE'],
+    ['churches', 'SELECT'],
     ['church_memberships', 'SELECT'], ['church_memberships', 'INSERT'],
     ['church_memberships', 'UPDATE'],
-    ['church_groups', 'SELECT'], ['church_groups', 'INSERT'], ['church_groups', 'UPDATE'],
+    ['church_groups', 'SELECT'],
     ['group_memberships', 'SELECT'], ['group_memberships', 'INSERT'],
     ['group_memberships', 'UPDATE'],
-    ['church_events', 'SELECT'], ['church_events', 'INSERT'], ['church_events', 'UPDATE'],
+    ['church_events', 'SELECT'],
     ['event_registrations', 'SELECT'], ['event_registrations', 'INSERT'],
     ['event_registrations', 'UPDATE'],
     ['mentor_relationships', 'SELECT'], ['mentor_relationships', 'INSERT'],
@@ -219,6 +230,7 @@ declare
     ['encounters', 'SELECT'], ['encounters', 'INSERT'], ['encounters', 'UPDATE'],
     ['people', 'SELECT'], ['people', 'INSERT'], ['people', 'UPDATE'],
     ['teachings', 'SELECT'], ['teachings', 'INSERT'], ['teachings', 'UPDATE'],
+    ['goals', 'SELECT'], ['goals', 'INSERT'], ['goals', 'UPDATE'],
     ['notifications', 'SELECT'], ['notifications', 'UPDATE'],
     ['spiritual_pulses', 'SELECT'], ['spiritual_pulses', 'INSERT'],
     ['spiritual_pulses', 'UPDATE']

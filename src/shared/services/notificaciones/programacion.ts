@@ -14,6 +14,7 @@
 //
 // Lo que suena una sola vez sí es un instante, y se saca del calendario del teléfono:
 // ese día, a esa hora, donde esté la persona al programarlo.
+import { diaDeLaSemanaDe } from '@shared/i18n/calendario';
 
 /** Minutos desde medianoche, hora local. */
 export type MinutoDelDia = number;
@@ -35,6 +36,26 @@ export interface Recordatorio {
 }
 
 export const MINUTOS_POR_DIA = 1440;
+
+/**
+ * Hasta dónde se mira, y se programa lo que va suelto. Quien no abra la aplicación en este
+ * tiempo deja de recibir lo suelto; lo que se repite sigue.
+ */
+export const DIAS_POR_DELANTE = 60;
+
+/** ¿Le toca sonar ese día? */
+export function tocaEse(repeticion: Repeticion, fecha: string): boolean {
+  switch (repeticion.tipo) {
+    case 'diaria':
+      return true;
+    case 'semanal':
+      return repeticion.dias.includes(diaDeLaSemanaDe(fecha));
+    case 'mensual':
+      return repeticion.dia === Number(fecha.slice(8));
+    case 'unica':
+      return repeticion.fecha === fecha;
+  }
+}
 
 /** El instante de un día y una hora, en el huso del teléfono. */
 export function instanteDe(fecha: string, minutoDelDia: MinutoDelDia): Date {

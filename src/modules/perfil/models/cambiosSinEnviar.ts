@@ -6,6 +6,7 @@
 // (invariante 5). Mientras tanto aquí se ve lo que eligió aquí, y el servidor
 // conserva lo otro.
 import type { CambioSinEnviar, Copia, ValorDeColumna } from '@shared/database/copiaDeCuenta';
+import { COLUMNA_DE_APAGADAS, combinarApagadas } from '@shared/services/notificaciones/apagadas';
 
 export type Columnas = Readonly<Record<string, ValorDeColumna>>;
 
@@ -78,14 +79,34 @@ export function anotar<Fila extends object>(
   return { fila: copia.fila, cambios };
 }
 
+const comoLinea = (valor: ValorDeColumna): string => (typeof valor === 'string' ? valor : '');
+
+/**
+ * Los tipos de aviso son varios interruptores en una sola columna. Apagar aquí los de los
+ * hábitos y allí los de la oración no es una duda: caben los dos, y se juntan.
+ */
+function juntar(fila: object, columna: string, cambio: CambioSinEnviar): CambioSinEnviar {
+  if (columna !== COLUMNA_DE_APAGADAS || !enDuda(fila, columna, cambio)) return cambio;
+  const { antes, ahora, enviado = antes } = cambio;
+  const alli = comoLinea(valorDe(fila, columna));
+  return {
+    antes: alli,
+    ahora: combinarApagadas({
+      vistas: [comoLinea(antes), comoLinea(enviado)],
+      aqui: comoLinea(ahora),
+      alli,
+    }),
+  };
+}
+
 /** Lo que queda pendiente al saber lo que dice ahora el servidor. */
 export function recibir<Fila extends object>(copia: Copia<Fila> | null, fila: Fila): Copia<Fila> {
   return {
     fila,
     cambios: Object.fromEntries(
-      Object.entries(copia?.cambios ?? {}).filter(
-        ([columna, { ahora }]) => ahora !== valorDe(fila, columna),
-      ),
+      Object.entries(copia?.cambios ?? {})
+        .map(([columna, cambio]) => [columna, juntar(fila, columna, cambio)] as const)
+        .filter(([columna, { ahora }]) => ahora !== valorDe(fila, columna)),
     ),
   };
 }

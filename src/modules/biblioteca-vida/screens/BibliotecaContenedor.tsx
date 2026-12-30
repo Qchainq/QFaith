@@ -1,21 +1,28 @@
-// Contenedor del módulo.
-import { useRef, useState } from 'react';
+// Contenedor del módulo: abre lo que se va a ver, y nada más.
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { claveDeDia } from '@modules/planes/models/plan';
+import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
+import { diaDe, fechaBreve } from '@shared/i18n/fechas';
+import { rotuloDe } from '@shared/services/contenido/describirContenido';
+import { fragmento } from '@shared/services/contenido/palabras';
+import { referenciaLegible, type Referencia } from '@shared/services/contenido/referencia';
+import { claveDeDominio } from '@shared/services/keys/servicioClaves';
 
-import { useBiblioteca, useOrganizar } from '../hooks/useBiblioteca';
-import type { Tema } from '../models/biblioteca';
-import {
-  filtrarPorTema,
-  temasConTextos,
-  TIPO_DEL_ORIGINAL,
-} from '../use-cases/organizarBiblioteca';
-import { PantallaBiblioteca } from './PantallaBiblioteca';
+import { HojaDeTemas } from '../components/HojaDeTemas';
+import type { Linea } from '../components/TarjetaDePieza';
+import { useBiblioteca, useCorregirTemas, useNombreDelPlan } from '../hooks/useBiblioteca';
+import { TIPO_DEL_ORIGINAL, type Pieza, type TipoOriginal } from '../models/biblioteca';
+import { abrirPieza, type PiezaAbierta } from '../use-cases/abrirPieza';
+import { pasajesQueVuelven } from '../use-cases/vistas';
+import { PantallaBiblioteca, type Vista } from './PantallaBiblioteca';
+import { PantallaPasaje } from './PantallaPasaje';
 
 export interface Original {
-  readonly tipo: (typeof TIPO_DEL_ORIGINAL)[keyof typeof TIPO_DEL_ORIGINAL];
+  readonly tipo: TipoOriginal;
   readonly clave: string;
 }
 
@@ -23,42 +30,149 @@ export interface PropsBibliotecaContenedor {
   /** Abre lo que se escribió, en su sitio. Al cerrarlo se sigue aquí. */
   readonly alAbrir?: (original: Original) => void;
   readonly alBuscar?: () => void;
+  /** Lleva a leer un pasaje a la Biblia. */
+  readonly alLeer?: (pasaje: Referencia) => void;
 }
 
-export function BibliotecaContenedor({ alAbrir, alBuscar }: PropsBibliotecaContenedor = {}) {
-  const { t } = useTranslation();
-  const [elegido, setElegido] = useState<Tema | null>(null);
+function originalDe({ id, origen, registro }: Pieza): Original {
+  const { user_plan_id: inscripcionId, day_number: numero } = registro.metadatos;
+  return {
+    tipo: TIPO_DEL_ORIGINAL[origen],
+    // Un día de lectura se abre por su plan y su número.
+    clave: origen === 'lecturaDePlan' ? claveDeDia(String(inscripcionId), Number(numero)) : id,
+  };
+}
+
+const enUnaLinea = (texto: string): string =>
+  fragmento(texto, [])
+    .map(({ texto: trozo }) => trozo)
+    .join('');
+
+export function BibliotecaContenedor({
+  alAbrir,
+  alBuscar,
+  alLeer,
+}: PropsBibliotecaContenedor = {}) {
+  const { t, i18n } = useTranslation();
+  const { usuarioId } = useSincronizacion();
+  const planDe = useNombreDelPlan();
+  const [vista, setVista] = useState<Vista>('temas');
+  const [pasaje, setPasaje] = useState<string | null>(null);
+  const [corrigiendo, setCorrigiendo] = useState<string | null>(null);
   const sitio = useRef(0);
+  const sitioDelPasaje = useRef(0);
   const consulta = useBiblioteca();
-  const organizar = useOrganizar();
+  const corregir = useCorregirTemas();
+
+  // Lo abierto se queda mientras no cambie: al pintar otra vez no se vuelve a descifrar.
+  const { abierta, lineaDe } = useMemo(() => {
+    const abiertas = new WeakMap<Pieza, PiezaAbierta>();
+    const abrir = (pieza: Pieza): PiezaAbierta => {
+      const ya = abiertas.get(pieza) ?? abrirPieza({ usuarioId, claveDeDominio }, pieza);
+      abiertas.set(pieza, ya);
+      return ya;
+    };
+    const lineas = (pieza: Pieza): Linea => {
+      const { origen, dia, registro } = pieza;
+      const { titulo, texto, referencia } = abrir(pieza);
+      const deDonde = t(`biblioteca.origenes.${origen}`);
+      const suyo =
+        referencia !== null
+          ? referenciaLegible(t, referencia)
+          : origen === 'lecturaDePlan'
+            ? (planDe(registro.metadatos.user_plan_id) ?? '')
+            : titulo;
+      const [, ...debajo] = texto.trim().split('\n');
+      return {
+        titulo:
+          suyo ||
+          (rotuloDe({ titulo: '', texto, protegida: false }) ??
+            t(`contenido.tipos.${registro.tipoEntidad}`)),
+        // Sin título hace de él la primera línea, y no se repite.
+        fragmento: enUnaLinea(suyo === '' ? debajo.join('\n') : texto),
+        donde:
+          dia === null
+            ? deDonde
+            : t('biblioteca.deDonde', {
+                origen: deDonde,
+                fecha: fechaBreve(dia, i18n.language, diaDe(new Date().toISOString())),
+              }),
+      };
+    };
+    return { abierta: abrir, lineaDe: lineas };
+  }, [usuarioId, t, i18n.language, planDe]);
 
   const sinCargar = cargaFallida(consulta);
   if (sinCargar !== null) {
     return <PantallaConError titulo={t('biblioteca.titulo')} carga={sinCargar} />;
   }
 
-  const elementos = consulta.data?.elementos ?? [];
-  const temas = temasConTextos(elementos);
-  // Al volver a organizar puede quedarse sin ninguno, y ya no habría dónde quitarlo.
-  const tema = temas.some((uno) => uno.tema === elegido) ? elegido : null;
+  const piezas = consulta.data?.piezas ?? [];
+  const pieza = piezas.find(({ id }) => id === corrigiendo);
+  const comunes = {
+    lineaDe,
+    alAbrir: alAbrir === undefined ? undefined : (una: Pieza) => alAbrir(originalDe(una)),
+    alCorregir: ({ id }: Pieza): void => {
+      corregir.reset();
+      setCorrigiendo(id);
+    },
+    fallo: falloDeLoUltimo([corregir, 'biblioteca.corregir.sinGuardar']),
+    pie:
+      pieza === undefined ? undefined : (
+        <HojaDeTemas
+          key={pieza.id}
+          titulo={lineaDe(pieza).titulo}
+          temas={pieza.temas}
+          aMano={pieza.aMano}
+          guardando={corregir.isPending}
+          alGuardar={(temas) =>
+            corregir.mutate({ pieza, temas }, { onSuccess: () => setCorrigiendo(null) })
+          }
+          alCerrar={() => {
+            corregir.reset();
+            setCorrigiendo(null);
+          }}
+        />
+      ),
+  };
+
+  const elPasaje = pasajesQueVuelven(piezas).find(({ clave }) => clave === pasaje);
+  // Si lo que lo citaba se ha borrado, se vuelve a la lista.
+  if (elPasaje !== undefined) {
+    return (
+      <PantallaPasaje
+        {...comunes}
+        cual={elPasaje}
+        sitio={sitioDelPasaje}
+        alLeer={alLeer}
+        alVolver={() => {
+          setCorrigiendo(null);
+          setPasaje(null);
+        }}
+      />
+    );
+  }
+
   return (
     <PantallaBiblioteca
-      elementos={filtrarPorTema(elementos, tema)}
-      temas={temas}
-      temaActivo={tema}
-      porOrganizar={consulta.data?.porOrganizar ?? 0}
+      {...comunes}
+      piezas={piezas}
+      deHoy={consulta.data?.deHoy ?? []}
+      vista={vista}
       ilegibles={consulta.data?.ilegibles ?? 0}
       cargando={consulta.isPending}
-      organizando={organizar.isPending}
-      fallo={falloDeLoUltimo([organizar, 'biblioteca.sinOrganizar'])}
       sitio={sitio}
-      alElegirTema={setElegido}
-      alOrganizar={() => organizar.mutate()}
-      alAbrir={
-        alAbrir === undefined
-          ? undefined
-          : ({ origen, origenId }) => alAbrir({ tipo: TIPO_DEL_ORIGINAL[origen], clave: origenId })
-      }
+      loUltimoDe={(una) => enUnaLinea(abierta(una).avances.at(-1) ?? '')}
+      alCambiarVista={(otra) => {
+        // Lo de una vista no está a la misma altura en otra.
+        sitio.current = 0;
+        setCorrigiendo(null);
+        setVista(otra);
+      }}
+      alVerPasaje={(clave) => {
+        sitioDelPasaje.current = 0;
+        setPasaje(clave);
+      }}
       alBuscar={alBuscar}
     />
   );

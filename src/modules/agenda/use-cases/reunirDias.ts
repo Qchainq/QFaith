@@ -13,7 +13,9 @@ import type { Evento } from '@modules/iglesia/models/iglesia';
 import { repeticionDeHabito } from '@modules/notificaciones/use-cases/recordatoriosDeHabitos';
 import type { Peticion } from '@modules/oracion/models/peticion';
 import type { Persona } from '@modules/personas/models/persona';
+import { claveDePaso } from '@modules/predicaciones/models/clave';
 import type { Predicacion } from '@modules/predicaciones/models/predicacion';
+import { pasosConDia } from '@modules/predicaciones/use-cases/taller';
 import type { AccionSermon } from '@modules/sermones/models/sermon';
 import { diaDeLaSemanaDe, moverDia } from '@shared/i18n/calendario';
 import { diaDe } from '@shared/i18n/fechas';
@@ -69,6 +71,7 @@ export function reunirDias(hay: LoQueHay, entre: Entre): ReadonlyMap<string, rea
   }
   for (const predicacion of hay.predicaciones ?? []) {
     if (predicacion.fecha !== null) poner(predicacion.fecha, dePredicacion(predicacion));
+    for (const renglon of dePasos(predicacion, entre.hoy)) poner(renglon.dia, renglon);
   }
   for (const persona of hay.personas ?? []) {
     if (persona.cumple === null) continue;
@@ -114,7 +117,10 @@ export interface Tareas {
 }
 
 /** Todo lo que hay por hacer. De lo que se repite, solo la próxima vez. */
-export function reunirTareas({ apuntes, acciones = [] }: LoQueHay, hoy: string): Tareas {
+export function reunirTareas(
+  { apuntes, acciones = [], predicaciones = [] }: LoQueHay,
+  hoy: string,
+): Tareas {
   const hechas: { readonly cuando: string; readonly renglon: Renglon }[] = [];
   const porHacer: Renglon[] = [];
 
@@ -133,6 +139,14 @@ export function reunirTareas({ apuntes, acciones = [] }: LoQueHay, hoy: string):
   for (const accion of acciones) {
     if (accion.completadaEn === null) porHacer.push(deAccion(accion));
     else hechas.push({ cuando: accion.completadaEn, renglon: deAccion(accion) });
+  }
+
+  for (const predicacion of predicaciones) {
+    for (const renglon of dePasos(predicacion, hoy)) {
+      if (renglon.hecho !== true) porHacer.push(renglon);
+      // Los de hoy se quedan a la vista para poder corregirlos. Cuándo se marcó no se guarda.
+      else if (renglon.dia === hoy) hechas.push({ cuando: predicacion.actualizadoEn, renglon });
+    }
   }
 
   const todas = porHacer.sort((a, b) => a.dia.localeCompare(b.dia) || porHora(a, b));
@@ -297,6 +311,28 @@ const dePredicacion = (predicacion: Predicacion): Renglon => ({
   hora: predicacion.hora,
   lugar: predicacion.lugar,
 });
+
+/**
+ * Los pasos que tienen día. De los que se quedaron sin hacer no se dice nada, ni tampoco
+ * cuando ya se dio: la predicación se preparó como se preparó.
+ */
+const dePasos = (predicacion: Predicacion, hoy: string): readonly Renglon[] =>
+  pasosConDia(predicacion).flatMap(({ id, texto, hecho, dia }) =>
+    dia === null ||
+    (!hecho && (dia < hoy || (predicacion.fecha !== null && predicacion.fecha < hoy)))
+      ? []
+      : [
+          {
+            ...SIN_MAS,
+            de: 'paso',
+            id: claveDePaso(predicacion.id, id),
+            dia,
+            titulo: texto,
+            hecho,
+            deQue: predicacion.titulo,
+          },
+        ],
+  );
 
 const deCumple = ({ id, nombre }: Pick<Persona, 'id' | 'nombre'>, dia: string): Renglon => ({
   ...SIN_MAS,

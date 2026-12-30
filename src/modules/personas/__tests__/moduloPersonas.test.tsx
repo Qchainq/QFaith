@@ -257,6 +257,16 @@ describe('la lista', () => {
     await screen.findByRole('button', { name: 'Rosa' });
     expect(screen.queryByLabelText(personas.buscarNombre)).toBeNull();
   });
+
+  it('en cuanto hay alguien, el «+» es el de la barra: la cabecera no lleva otro', async () => {
+    await ponerPersona('Rosa');
+    montar();
+    await screen.findByRole('button', { name: 'Rosa' });
+    expect(boton(personas.nueva)).toBeNull();
+    expect(boton(personas.buscar)).toBeTruthy();
+    await llegar({ clave: 'nuevo' });
+    expect(await screen.findByLabelText(escribir.nombre)).toBeTruthy();
+  });
 });
 
 describe('a quien ya se nombra', () => {

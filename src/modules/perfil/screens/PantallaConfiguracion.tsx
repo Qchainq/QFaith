@@ -4,10 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { Texto } from '@shared/components/Texto';
+import { CATEGORIAS_QUE_AVISAN, esEspiritual } from '@shared/services/notificaciones/politica';
 
 import { ElegirTema } from '../components/ElegirTema';
 import { PantallaDeAjustes, type PropsDeAjustes } from '../components/PantallaDeAjustes';
-import type { Ajustes } from '../models/perfil';
+import { hayHorasSinAvisos, type Ajustes } from '../models/perfil';
 import { plazoEnPalabras } from './plazoEnPalabras';
 
 export type DestinoDeConfiguracion = 'avisos' | 'bloqueo' | 'copia';
@@ -18,6 +19,15 @@ export interface PropsPantallaConfiguracion extends PropsDeAjustes {
   readonly alAbrir: (destino: DestinoDeConfiguracion) => void;
 }
 
+/** Los tipos que no están apagados, ni uno a uno ni por querer ninguno al día. */
+const losQuePuedenSonar = ({ notificaciones, avisosApagados, maxEspiritualesAlDia }: Ajustes) =>
+  CATEGORIAS_QUE_AVISAN.filter(
+    (tipo) =>
+      notificaciones &&
+      !avisosApagados.includes(tipo) &&
+      (maxEspiritualesAlDia > 0 || !esEspiritual(tipo)),
+  );
+
 export function PantallaConfiguracion({
   alCambiar,
   alAbrir,
@@ -26,10 +36,20 @@ export function PantallaConfiguracion({
 }: PropsPantallaConfiguracion) {
   const { t } = useTranslation();
 
-  const losAvisos = ({ notificaciones, maxEspiritualesAlDia }: Ajustes): string =>
-    notificaciones
-      ? t('perfil.resumen.avisos.hasta', { count: maxEspiritualesAlDia })
-      : t('perfil.resumen.avisos.apagados');
+  const losAvisos = (ajustes: Ajustes): string => {
+    const suenan = losQuePuedenSonar(ajustes);
+    const cuantos = { count: ajustes.maxEspiritualesAlDia };
+    if (suenan.length === 0) return t('perfil.resumen.avisos.apagados');
+    if (!suenan.includes('agenda')) return t('perfil.resumen.avisos.sinAgenda', cuantos);
+    // El máximo al día no va con ella.
+    if (suenan.length === 1) return t('perfil.resumen.avisos.soloAgenda');
+    return t(
+      hayHorasSinAvisos(ajustes)
+        ? 'perfil.resumen.avisos.hasta'
+        : 'perfil.resumen.avisos.cualquierHora',
+      cuantos,
+    );
+  };
   const elBloqueo = ({ bloqueoBiometrico, segundosBloqueo }: Ajustes): string => {
     if (!puedeIdentificarse) return t('perfil.resumen.bloqueo.nada');
     if (segundosBloqueo === 0) {

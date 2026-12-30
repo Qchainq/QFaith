@@ -48,6 +48,26 @@ export const CATEGORIAS = [
 ] as const;
 export type Categoria = (typeof CATEGORIAS)[number];
 
+/** Las que se pueden apagar: todas menos la seguridad. La base guarda esta misma lista. */
+export type CategoriaApagable = Exclude<Categoria, 'seguridad'>;
+
+/**
+ * Las que hoy avisan de algo, en el orden en que se ofrecen en Configuración.
+ *
+ * No están las demás a propósito: un interruptor de algo que nadie manda es una promesa
+ * que no se cumple. Al programar avisos de otra hay que añadirla aquí, con sus textos.
+ */
+export const CATEGORIAS_QUE_AVISAN = [
+  'agenda',
+  'habito',
+  'oracion',
+  'sermon',
+] as const satisfies readonly CategoriaApagable[];
+export type CategoriaQueAvisa = (typeof CATEGORIAS_QUE_AVISAN)[number];
+
+export const esDeLasQueAvisan = (categoria: Categoria): categoria is CategoriaQueAvisa =>
+  (CATEGORIAS_QUE_AVISAN as readonly Categoria[]).includes(categoria);
+
 /** Categorías que cuentan para el máximo diario de avisos espirituales. */
 const ESPIRITUALES: readonly Categoria[] = ['habito', 'oracion', 'devocional', 'lectura', 'sermon'];
 
@@ -215,6 +235,8 @@ export interface Contexto {
   readonly aceptaPromocionales: boolean;
   /** El usuario apagó las notificaciones por completo. */
   readonly notificacionesActivas: boolean;
+  /** Los tipos que ha apagado uno a uno. */
+  readonly apagadas: ReadonlySet<Categoria>;
 }
 
 /**
@@ -234,6 +256,10 @@ export function puedeEnviarse(contexto: Contexto): Veredicto {
 
   if (!contexto.notificacionesActivas) {
     return { aceptado: false, motivo: 'notificaciones.errores.desactivadas' };
+  }
+
+  if (contexto.apagadas.has(contexto.categoria)) {
+    return { aceptado: false, motivo: 'notificaciones.errores.tipoApagado' };
   }
 
   if (enSilencio(contexto.silencio, contexto.minutoLocal)) {

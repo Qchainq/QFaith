@@ -128,13 +128,15 @@ it.each([
   expect(terminar).not.toHaveBeenCalled();
 });
 
-it('quien ya tiene un código no necesita pedir otro', () => {
+it('quien ya tiene un código no necesita pedir otro, y no se le dice que llegará', () => {
   const { pedirCodigo } = montar(CORREO);
 
   fireEvent.press(boton('Ya tengo un código'));
 
   expect(campo('Código del correo')).toBeTruthy();
   expect(pedirCodigo).not.toHaveBeenCalled();
+  expect(screen.queryByText(/te llegará un código/)).toBeNull();
+  expect(screen.getByText(/Escribe el código que te enviamos a/)).toBeTruthy();
 });
 
 it.each([

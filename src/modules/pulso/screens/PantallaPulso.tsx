@@ -138,7 +138,7 @@ function YaRespondido({
   const tema = useTema();
   const legible = useFechaLegible();
   const acompanamiento = acompanamientoDe(estado);
-  const { lectura } = acompanamiento;
+  const { lectura, memorizar } = acompanamiento;
   const titulo = t(otroDia === null ? `pulso.hoy.${estado}` : `pulso.eseDia.${estado}`);
 
   return (
@@ -174,6 +174,13 @@ function YaRespondido({
               detalle={t(`pulso.etiquetas.${parte}`)}
             />
           ))}
+          <Fila
+            icono="guardado"
+            tinte="azul"
+            titulo={referenciaLegible(t, memorizar)}
+            detalle={t('pulso.etiquetas.memorizar')}
+            alPulsar={() => alLeer(memorizar)}
+          />
         </GrupoFilas>
 
         {/* Sugerencia tranquila, sin alarma y sin diagnóstico. No es Modo
@@ -223,7 +230,9 @@ function EditorPulso({
   const legible = useFechaLegible();
 
   const formulario = useFormulario<FormularioPulso>({
-    partida: { estado: tocado ?? pulso?.estado ?? null, nota: pulso?.nota ?? '' },
+    partida: { estado: pulso?.estado ?? null, nota: pulso?.nota ?? '' },
+    // Lo que se tocó en Inicio es un cambio más: contarlo como guardado lo perdería al volver.
+    ...(tocado === null ? {} : { alEntrar: { estado: tocado } }),
     // Hasta en blanco se compara con lo que haya: hoy se pudo responder también en
     // otro teléfono.
     esNuevo: false,

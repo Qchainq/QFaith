@@ -17,9 +17,15 @@ import type { Sitio } from '@shared/components/sitio';
 import { claveDeMotivo } from '@shared/services/notificaciones/aperturaDeNotificacion';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { IdeasDeHabito } from '../components/IdeasDeHabito';
 import { TarjetaDeHabito } from '../components/TarjetaDeHabito';
 import type { Habito } from '../models/habito';
+import type { Idea } from '../models/ideas';
 import type { ResumenHabito } from '../use-cases/gestionHabitos';
+import { agruparHabitos, type Grupo } from '../use-cases/habitosDeHoy';
+
+type Renglon =
+  { readonly encabezado: Grupo } | { readonly habito: Habito; readonly terminado: boolean };
 
 export interface PropsPantallaHabitos {
   readonly habitos: readonly Habito[];
@@ -35,7 +41,8 @@ export interface PropsPantallaHabitos {
   readonly fallo?: string | null;
   /** Por dónde se iba en la lista. */
   readonly sitio?: Sitio;
-  readonly alCrear: () => void;
+  /** Con una idea, ya puesta en el formulario. */
+  readonly alCrear: (idea?: Idea) => void;
   /** Día a día, con lo demás que toca: el calendario de todos a la vez. */
   readonly alVerAgenda?: (() => void) | undefined;
   readonly alAbrir: (habito: Habito) => void;
@@ -74,6 +81,17 @@ export function PantallaHabitos({
     );
   }
 
+  const grupos = agruparHabitos(habitos, hoy);
+  const [primero] = grupos;
+  // Si todo es para hoy, decirlo encima no añade nada.
+  const conNombre = grupos.length > 1 || primero?.grupo !== 'hoy';
+  const renglones = grupos.flatMap(({ grupo, habitos: suyos }): readonly Renglon[] => [
+    ...(conNombre ? [{ encabezado: grupo }] : []),
+    ...suyos.map((habito) => ({ habito, terminado: grupo === 'terminados' })),
+  ]);
+  const deHoy = primero?.grupo === 'hoy' ? primero.habitos : [];
+  const yaEstaLoDeHoy =
+    deHoy.length > 0 && deHoy.every(({ id }) => resumenes[id]?.cumplidoHoy === true);
   const veces = habitos.reduce((suma, { id }) => suma + (resumenes[id]?.ultimos.length ?? 0), 0);
 
   return (
@@ -88,9 +106,9 @@ export function PantallaHabitos({
       }
     >
       <Lista
-        data={habitos}
+        data={renglones}
         sitio={sitio}
-        keyExtractor={(habito) => habito.id}
+        keyExtractor={(uno) => ('encabezado' in uno ? uno.encabezado : uno.habito.id)}
         alPrincipio={
           ilegibles > 0 || yaNoEsta ? (
             <View style={{ marginBottom: tema.espaciado.md, gap: tema.espaciado.md }}>
@@ -103,28 +121,39 @@ export function PantallaHabitos({
         }
         ListEmptyComponent={
           <EstadoVacio icono="habitos" tinte="oliva" mensaje={t('habitos.sinHabitos')}>
-            <Boton icono="anadir" etiqueta={t('habitos.nuevo')} onPress={alCrear} />
+            <Boton icono="anadir" etiqueta={t('habitos.nuevo')} onPress={() => alCrear()} />
+            <IdeasDeHabito alElegir={alCrear} />
           </EstadoVacio>
         }
-        renderItem={({ item }) => (
-          <TarjetaDeHabito
-            habito={item}
-            resumen={resumenes[item.id]}
-            hoy={hoy}
-            alAbrir={() => alAbrir(item)}
-            alAlternarHoy={() => alAlternarHoy(item.id)}
-          />
-        )}
+        renderItem={({ item }) =>
+          'encabezado' in item ? (
+            <Texto nivel="subtitulo" accessibilityRole="header">
+              {t(`habitos.grupos.${item.encabezado}`)}
+            </Texto>
+          ) : (
+            <TarjetaDeHabito
+              habito={item.habito}
+              terminado={item.terminado}
+              resumen={resumenes[item.habito.id]}
+              hoy={hoy}
+              alAbrir={() => alAbrir(item.habito)}
+              alAlternarHoy={() => alAlternarHoy(item.habito.id)}
+            />
+          )
+        }
         ListFooterComponent={
           // Entre todos, y solo si hay algo que contar.
           veces === 0 ? null : (
-            <Texto
-              nivel="etiqueta"
-              tono="acento"
-              style={{ textAlign: 'center', marginTop: tema.espaciado.ml }}
-            >
-              {t('habitos.enSieteDias', { count: veces })}
-            </Texto>
+            <View style={{ marginTop: tema.espaciado.ml, gap: tema.espaciado.xs }}>
+              {yaEstaLoDeHoy ? (
+                <Texto serif style={{ textAlign: 'center' }} accessibilityLiveRegion="polite">
+                  {t('habitos.loDeHoyEsta')}
+                </Texto>
+              ) : null}
+              <Texto nivel="etiqueta" tono="acento" style={{ textAlign: 'center' }}>
+                {t('habitos.enSieteDias', { count: veces })}
+              </Texto>
+            </View>
           )
         }
       />

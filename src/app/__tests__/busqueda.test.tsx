@@ -496,7 +496,6 @@ describe('de un módulo a otro', () => {
     await pulsar(comun.guardar);
     await enInicio();
     await abrir('biblioteca');
-    await pulsar(biblioteca.organizar);
     await pulsar('Con mi hermano');
     expect((await screen.findByLabelText(diario.campoTitulo)).props.value).toBe('Con mi hermano');
 

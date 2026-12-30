@@ -109,3 +109,7 @@ La especificación son los quince documentos de
 [`docs/auditoria-fase-3.md`](docs/auditoria-fase-3.md) revisa los veinticinco
 criterios de la definición final, uno a uno, y dice de qué depende cada uno de
 los que faltan.
+
+[`docs/legal/`](docs/legal/README.md) tiene los borradores de la política de
+privacidad y de las condiciones de uso, en español y en inglés. **No valen
+hasta que los revise un abogado.**

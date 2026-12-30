@@ -147,6 +147,16 @@ describe('lo que no merece una pregunta', () => {
     },
   );
 
+  it('empezado en los dos, vale lo hecho en el que se acabó', () => {
+    // En la tableta se marcó un capítulo de la lectura; en el teléfono se leyó entera.
+    const aMedias = v('t', { completed_at: null });
+    const leida = v('t', { completed_at: HOY });
+    expect(fusionar(undefined, aMedias, leida)?.metadatos).toEqual({ completed_at: HOY });
+    expect(fusionar(undefined, leida, aMedias)?.metadatos).toEqual({ completed_at: HOY });
+    // Con algo en común se sabe que alguien la desmarcó.
+    expect(fusionar(leida, leida, aMedias)?.metadatos).toEqual({ completed_at: null });
+  });
+
   it('un plan va por el día más avanzado', () => {
     const dia = (n: number) => v(null, { current_day: n });
     expect(fusionar(dia(3), dia(4), dia(6))?.metadatos).toEqual({ current_day: 6 });

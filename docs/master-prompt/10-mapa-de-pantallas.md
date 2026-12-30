@@ -39,9 +39,12 @@ Una barra flotante: **Inicio · Agenda · (+) · Biblia · Oración**
 
 ### 1. Inicio
 
-Saludo, buscar y retrato · versículo del día · la agenda de hoy · cómo está tu corazón
-· hábitos de hoy · accesos a Personas, Predicaciones, Acompañante, Diario, Planes,
+Saludo, buscar y retrato · versículo del día · tu semana · tus metas · la agenda de hoy ·
+la lectura de hoy · hábitos de hoy · cómo está tu corazón · accesos a Personas, Predicaciones, Acompañante, Diario, Planes,
 Memorial, Sermones, Iglesia y Biblioteca de Vida. También lo que está a medias: algo sin terminar de escribir, cambios por decidir.
+
+**Tus metas** — Las que tienes en marcha y las cumplidas · Nueva meta · Una meta (cómo va y
+por qué la quieres). Se abren desde Inicio y desde Tu progreso.
 
 ### 2. Agenda
 
@@ -121,15 +124,15 @@ preguntas antes de perder algo · grabar una nota de voz · «Hablar con alguien
 ## Para después del lanzamiento
 
 Estaban en la primera versión de este documento y no entran en la primera de la
-aplicación: objetivos, audio de la Biblia, oír y ver los sermones sin salir de la aplicación
+aplicación: audio de la Biblia, oír y ver los sermones sin salir de la aplicación
 (hoy su enlace se abre fuera), cursos y
 noticias de la iglesia, planes hechos por la IA, y la lista de avisos recibidos. **No se
 desarrollan sin volver a ponerlas arriba.**
 
 ## Búsqueda global
 
-Permitirá buscar: agenda, diario, oraciones, memorial, notas de la Biblia, sermones y
-planes, y desde ahí ir a la Biblia con lo mismo. **Se busca en el teléfono.** Lo único que
+Permitirá buscar: agenda, personas, predicaciones, diario, oraciones, hábitos, memorial,
+notas de la Biblia, sermones y planes, y desde ahí ir a la Biblia con lo mismo. **Se busca en el teléfono.** Lo único que
 sale es una búsqueda en una traducción sin descargar, y se dice antes.
 
 ## Flujo de navegación

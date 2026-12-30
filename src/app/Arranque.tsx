@@ -27,6 +27,7 @@ import {
   olvidarEsteDispositivo,
   salir,
   type Bloqueada,
+  type ConfirmarCorreo,
   type ContrasenaAnterior,
   type DependenciasAcceso,
   type ElegirContrasena,
@@ -111,10 +112,11 @@ export function Arranque() {
   const fase = useEstadoSesion((estado) => estado.fase);
   const usuario = useEstadoSesion((estado) => estado.usuario);
   const dispositivoId = useEstadoSesion((estado) => estado.dispositivoId);
-  const irAOnboarding = useEstadoSesion((estado) => estado.irAOnboarding);
-  const irASinSesion = useEstadoSesion((estado) => estado.irASinSesion);
+  const pasarAOnboarding = useEstadoSesion((estado) => estado.irAOnboarding);
+  const pasarASinSesion = useEstadoSesion((estado) => estado.irASinSesion);
   const olvidarContrasena = useEstadoSesion((estado) => estado.olvidarContrasena);
   const comenzarAltaDeCuenta = useEstadoSesion((estado) => estado.comenzarAltaDeCuenta);
+  const confirmarCorreo = useEstadoSesion((estado) => estado.confirmarCorreo);
   const comenzarRestauracion = useEstadoSesion((estado) => estado.comenzarRestauracion);
   const elegirContrasena = useEstadoSesion((estado) => estado.elegirContrasena);
   const escribirContrasena = useEstadoSesion((estado) => estado.escribirContrasena);
@@ -139,6 +141,8 @@ export function Arranque() {
   // Lleva dentro la llave de la contraseña nueva: no va al estado global, y se
   // suelta en cuanto se sale de la pantalla que la usa.
   const contrasenaAnterior = useRef<ContrasenaAnterior | null>(null);
+  /** La cuenta está creada, y falta el código. También lleva dentro las llaves. */
+  const [sinConfirmar, setSinConfirmar] = useState<ConfirmarCorreo | null>(null);
   // Estaba entrando, y antes de abrir nada tiene que identificarse.
   const entrandoBloqueada = useRef<Bloqueada | null>(null);
   const [entrandoPor, setEntrandoPor] = useState<Puerta | null>(null);
@@ -146,6 +150,27 @@ export function Arranque() {
   const [identificado, setIdentificado] = useState<ElegirContrasena | EscribirContrasena | null>(
     null,
   );
+
+  // Al fallar la raíz se quita esto y se monta otro (ver `RescateDeRaiz`). Lo que siguiera en
+  // marcha ya no puede decir en qué fase se está: el paso que la acompaña se ha ido con él, y
+  // el de ahora no sabría qué enseñar.
+  const montado = useRef(true);
+  useEffect(() => {
+    montado.current = true;
+    return () => {
+      montado.current = false;
+    };
+  }, []);
+  const irAOnboarding = useCallback((): void => {
+    if (montado.current) pasarAOnboarding();
+  }, [pasarAOnboarding]);
+  const irASinSesion = useCallback((): void => {
+    if (montado.current) pasarASinSesion();
+  }, [pasarASinSesion]);
+
+  // El código que confirma el correo abre una sesión que solo vive en ese paso. Si se sale sin
+  // haberlo terminado, por donde sea, se cierra.
+  useEffect(() => () => void sinConfirmar?.dejarlo(), [sinConfirmar]);
 
   // El arranque se comprueba una sola vez. Sin esto, cualquier redibujado
   // durante la comprobación la lanzaría otra vez.
@@ -190,6 +215,7 @@ export function Arranque() {
   // Nadie ha cerrado sesión, pero ya no hay con qué abrirla. Lo que quedara de quien
   // estaba no puede esperar a que vuelva: puede que la siguiente sea otra persona.
   const quedarseSinNadie = useCallback((): void => {
+    if (!montado.current) return;
     olvidarSesion();
     olvidarLoLeido();
     // Si vuelve a entrar se programan otra vez. Y si falla, que no impida nada.
@@ -274,9 +300,11 @@ export function Arranque() {
 
   const aplicarPaso = useCallback(
     (paso: SiguientePaso): void => {
+      if (!montado.current) return;
       contrasenaAnterior.current = paso.tipo === 'contrasenaAnterior' ? paso : null;
       entrandoBloqueada.current = paso.tipo === 'bloqueada' ? paso : null;
       setIdentificado('conContrasena' in paso ? paso : null);
+      setSinConfirmar(paso.tipo === 'confirmarCorreo' ? paso : null);
       switch (paso.tipo) {
         case 'listo':
           abrirSesion(paso.usuario, paso.dispositivoId);
@@ -295,10 +323,8 @@ export function Arranque() {
           arrancarBloqueada(paso.usuario);
           return;
         case 'confirmarCorreo':
-          // Al volver ya tiene cuenta: lo que le toca es entrar.
-          setModo('inicioSesion');
-          setMensaje({ aviso: 'errores.cuenta.correoSinConfirmar' });
-          irASinSesion();
+          setCorreoEscrito(paso.correo);
+          confirmarCorreo();
           return;
         case 'volverAEntrar':
           setModo('inicioSesion');
@@ -319,9 +345,9 @@ export function Arranque() {
       abrirSesion,
       arrancarBloqueada,
       comenzarRestauracion,
+      confirmarCorreo,
       elegirContrasena,
       escribirContrasena,
-      irASinSesion,
       quedarseSinNadie,
     ],
   );
@@ -432,10 +458,10 @@ export function Arranque() {
   // acceso, y quien escribió mal la contraseña no vería nada.
   const seguirDesde = useCallback(
     async (que: (paso: ContrasenaAnterior) => Promise<SiguientePaso>): Promise<void> => {
-      if (contrasenaAnterior.current === null) return;
-      aplicarPaso(await que(contrasenaAnterior.current));
+      if (contrasenaAnterior.current === null) irASinSesion();
+      else aplicarPaso(await que(contrasenaAnterior.current));
     },
-    [aplicarPaso],
+    [aplicarPaso, irASinSesion],
   );
 
   const alRecuperarContrasena = useCallback(
@@ -491,7 +517,7 @@ export function Arranque() {
     const actual = useEstadoSesion.getState().usuario;
     const identificado = await pedirDesbloqueoBiometrico(i18n.t('seguridad.desbloquearMotivo'));
     // Sin saber de quién es la sesión no se abre nada, aunque la huella valga.
-    if (!identificado || actual === null) return false;
+    if (!identificado || actual === null || !montado.current) return false;
 
     // Quien estaba entrando sigue por donde iba. Si falla se queda aquí, y se puede repetir.
     const seguir = entrandoBloqueada.current?.seguir;
@@ -500,6 +526,7 @@ export function Arranque() {
       aplicarPaso(paso);
       return true;
     }
+    if (!montado.current) return false;
     abrirSesion(actual);
     // Puede llevar horas sin abrirse, y entretanto haberse retirado desde otro.
     setPorConfirmar(true);
@@ -528,6 +555,9 @@ export function Arranque() {
       alOlvidarContrasena: (correo) => {
         setMensaje({});
         setCorreoEscrito(correo);
+        setSinConfirmar(null);
+        // La cuenta ya existe: al volver, o si después no se puede entrar, no toca crearla.
+        setModo('inicioSesion');
         olvidarContrasena();
       },
       crearRecuperacion: () => crearRecuperacionDeContrasena(DEPENDENCIAS),
@@ -535,6 +565,19 @@ export function Arranque() {
       puertas,
       entrandoPor,
       alEntrarPorPuerta: entrarPor,
+      correoSinConfirmar: sinConfirmar,
+      alConfirmarCorreo: async (codigo) => {
+        if (sinConfirmar !== null) aplicarPaso(await sinConfirmar.conCodigo(codigo));
+      },
+      alDecirQueYaEstaConfirmado: async () => {
+        if (sinConfirmar !== null) aplicarPaso(await sinConfirmar.yaConfirmado());
+      },
+      alPedirOtroCodigo: async () => sinConfirmar?.pedirOtro(),
+      alDejarDeConfirmar: (elegido) => {
+        setSinConfirmar(null);
+        setModo(elegido);
+        irASinSesion();
+      },
       identificado,
       alDarContrasena: async (contrasena) => {
         if (identificado !== null) aplicarPaso(await identificado.conContrasena(contrasena));
@@ -556,6 +599,8 @@ export function Arranque() {
       puertas,
       entrandoPor,
       entrarPor,
+      sinConfirmar,
+      irASinSesion,
       identificado,
       seguirDesde,
       aplicarPaso,

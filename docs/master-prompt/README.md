@@ -18,7 +18,7 @@ aquí.
 | 9 | [Backend y API](09-backend-y-api.md) | Servicios por módulo, versionado, errores, rate limit, caché |
 | 10 | [Mapa de pantallas](10-mapa-de-pantallas.md) | Navegación completa, onboarding, modales, búsqueda global |
 | 11 | [Desarrollo funcional de módulos](11-desarrollo-funcional-modulos.md) | Comportamiento de cada módulo e integraciones cruzadas |
-| 12 | [Modelo de datos](12-modelo-de-datos.md) | **49 tablas**, campos, enums, índices, RLS, retención, migraciones |
+| 12 | [Modelo de datos](12-modelo-de-datos.md) | **56 tablas**, campos, enums, índices, RLS, retención, migraciones |
 | 13 | [Notificaciones y tareas de fondo](13-notificaciones-y-tareas-fondo.md) | Prioridades, privacidad en pantalla bloqueada, idempotencia, widgets |
 | 14 | [Ejecución, pruebas y publicación](14-ejecucion-pruebas-publicacion.md) | MVP, testing, cobertura, rendimiento, legal, CI/CD, DoD |
 
@@ -37,11 +37,11 @@ Casos ya resueltos:
 
 ## Aplazado para después del lanzamiento
 
-- **«Objetivos» del Perfil** (Documentos 10 y 11). Decidido en diciembre de 2026.
-  Ningún documento dice qué guardan, y el 12 no les da tabla. Hasta entonces, los
-  hábitos y lo que uno se propone en un sermón cubren casi lo mismo. Al retomarlo hay
-  que definir antes qué son y dónde se guardan; irán cifrados, como el resto de lo
-  personal (Documento 5).
+- **Un devocional escrito para cada día en Inicio** (Documento 11). Lo cubren la lectura de
+  hoy y el versículo del día. Uno propio pide a alguien que los escriba y los revise.
+
+Los **«Objetivos»** estaban aquí y entraron en diciembre de 2026, a petición del dueño, con
+el nombre de «Tus metas» (Documento 11, módulo 12).
 
 ## Cómo usar esto sin gastar tokens
 

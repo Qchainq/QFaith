@@ -3,6 +3,7 @@
 // Para contar no abre nada: le basta con las fechas, que van en claro en la base local. Solo
 // abre lo último de cada clase, para decir cuál fue. Tampoco guarda nada, ni sale nada de
 // aquí: el recuento no existe en ningún otro sitio.
+import { TIPO_MARCADOR } from '@modules/biblia/repositories/repositorioMarcasBiblicas';
 import { TIPO_ENTIDAD as TIPO_DIARIO } from '@modules/diario/repositories/repositorioDiario';
 import { TIPO_HABITO, TIPO_REGISTRO } from '@modules/habitos/repositories/repositorioHabitos';
 import { TIPO_MEMORIAL } from '@modules/memorial/repositories/repositorioMemorial';
@@ -26,10 +27,8 @@ interface Fuente {
   readonly tipo: TipoContenido;
   /** Un día o un instante. Si no lo hay, es que aún no se ha hecho. */
   readonly cuando: (registro: RegistroLocal) => ValorMetadato | undefined;
-  /** De qué forma parte. Si eso se ha borrado, ya no se ve en ningún sitio. */
+  /** De qué forma parte, que es quien tiene el nombre. Si se ha borrado, ya no se ve. */
   readonly parteDe?: { readonly tipo: TipoContenido; readonly campo: string };
-  /** El nombre lo tiene aquello de lo que forma parte, o no lo tiene nadie. */
-  readonly nombre?: 'deLoQueForma' | 'ninguno';
 }
 
 const FUENTES: Readonly<Record<CosaHecha, Fuente>> = {
@@ -37,19 +36,13 @@ const FUENTES: Readonly<Record<CosaHecha, Fuente>> = {
     tipo: TIPO_REGISTRO,
     cuando: ({ metadatos }) => metadatos.completion_date,
     parteDe: { tipo: TIPO_HABITO, campo: 'habit_id' },
-    nombre: 'deLoQueForma',
   },
   lecturas: {
     tipo: TIPO_PROGRESO,
     cuando: ({ metadatos }) => metadatos.completed_at,
     parteDe: { tipo: TIPO_INSCRIPCION, campo: 'user_plan_id' },
-    nombre: 'ninguno',
   },
-  planes: {
-    tipo: TIPO_INSCRIPCION,
-    cuando: ({ metadatos }) => metadatos.completed_at,
-    nombre: 'ninguno',
-  },
+  planes: { tipo: TIPO_INSCRIPCION, cuando: ({ metadatos }) => metadatos.completed_at },
   oraciones: { tipo: TIPO_PETICION, cuando: ({ metadatos }) => metadatos.answered_at },
   // El día en que se guardó. Lo que se recuerda puede ser de hace años.
   memoriales: { tipo: TIPO_MEMORIAL, cuando: ({ creadoEn }) => creadoEn },
@@ -61,15 +54,17 @@ const FUENTES: Readonly<Record<CosaHecha, Fuente>> = {
   propositos: { tipo: TIPO_ACCION, cuando: ({ metadatos }) => metadatos.completed_at },
 };
 
+/**
+ * Para apuntar algo hoy hay que tocarlo hoy: lo que lleva sin tocarse desde antes no puede ser
+ * de estos días. Un día de margen, porque aquí se cuenta en UTC.
+ */
+const tocadoDesde = (desde: string | null): { readonly desde?: string } =>
+  desde === null ? {} : { desde: moverDia(desde, -1) };
+
 export function crearRepositorioProgreso(almacen: AlmacenLocal) {
   async function deCada(que: CosaHecha, desde: string | null): Promise<readonly Hecho[]> {
-    const { tipo, cuando, parteDe, nombre } = FUENTES[que];
-    // Para apuntar algo hoy hay que tocarlo hoy: lo que lleva sin tocarse desde antes no
-    // puede ser de estos días. Un día de margen, porque aquí se cuenta en UTC.
-    const registros = await almacen.listar(
-      tipo,
-      desde === null ? {} : { desde: moverDia(desde, -1) },
-    );
+    const { tipo, cuando, parteDe } = FUENTES[que];
+    const registros = await almacen.listar(tipo, tocadoDesde(desde));
     const vigentes =
       parteDe === undefined || registros.length === 0
         ? null
@@ -79,12 +74,14 @@ export function crearRepositorioProgreso(almacen: AlmacenLocal) {
       const valor = cuando(registro);
       if (typeof valor !== 'string') return [];
       let de: Hecho['de'] = { tipo, id: registro.id };
+      let suyo: Pick<Hecho, 'parteDe'> = {};
       if (parteDe !== undefined && vigentes !== null) {
         const id = registro.metadatos[parteDe.campo];
         if (typeof id !== 'string' || !vigentes.has(id)) return [];
         de = { tipo: parteDe.tipo, id };
+        suyo = { parteDe: id };
       }
-      return [{ que, dia: diaDe(valor), cuando: valor, de: nombre === 'ninguno' ? null : de }];
+      return [{ que, dia: diaDe(valor), cuando: valor, de, ...suyo }];
     });
   }
 
@@ -94,6 +91,21 @@ export function crearRepositorioProgreso(almacen: AlmacenLocal) {
       const todos: Hecho[] = [];
       for (const que of COSAS_HECHAS) todos.push(...(await deCada(que, desde)));
       return todos;
+    },
+
+    /**
+     * Los días en que se dio por leído un capítulo de la Biblia, sin que fuera de un plan.
+     *
+     * Aparte, porque en Progreso las lecturas son las de los planes, y así se llaman allí.
+     * Como `hechos`, puede traer alguno de antes de `desde`: los quita quien cuenta.
+     */
+    async diasConCapitulo(desde: string | null): Promise<readonly string[]> {
+      const marcadores = await almacen.listar(TIPO_MARCADOR, tocadoDesde(desde));
+      // Con versículo es un favorito, y no dice que se haya leído nada.
+      const capitulos = marcadores.filter(
+        ({ metadatos }) => typeof metadatos.verse_number !== 'number',
+      );
+      return [...new Set(capitulos.map(({ creadoEn }) => diaDe(creadoEn)))];
     },
 
     /** Cómo se llama, o `null` si no lo tiene, no se puede abrir o es del Arca. */

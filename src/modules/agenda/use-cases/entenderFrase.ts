@@ -49,6 +49,8 @@ export interface Entendido {
 const UN_DIA = 1440;
 const MEDIO_DIA = 720;
 const DIAS_DE_LA_SEMANA = 7;
+/** Las horas del reloj, que da dos vueltas al día. */
+const MEDIA_VUELTA = 12;
 
 /** Sin tildes ni mayúsculas, y del mismo largo. */
 const aplanar = (frase: string): string =>
@@ -170,6 +172,7 @@ function reconocer(
           antes: resto.slice(0, encontrado.index),
           despues: resto.slice(fin),
           hoy,
+          hallado,
         });
         if (leido === null) continue;
         // Lo que ya se sabía no se cambia, y lo que no aporta nada se queda en el título.
@@ -291,7 +294,7 @@ function conFranja(hora: number, franja: Franja): number {
 /** En minutos desde que empieza el día. `ahora` solo si es para hoy. */
 function lasHoras(
   { empieza, acaba, dura, franja }: Hallazgo,
-  { deManana, deTarde, esAlEmpezarElDia }: Lengua,
+  { deManana, deTarde, deNoche, esAlEmpezarElDia }: Lengua,
   pistas: string,
   ahora: number | null,
 ): { readonly empieza: number; readonly acaba: number | null } | null {
@@ -316,7 +319,10 @@ function lasHoras(
     if (acaba !== undefined && acaba.franja !== null && fin !== null) {
       // «De 5 a 7 de la tarde»: la tarde es de las dos. «De 11 a 1 de la tarde», no.
       const comoElFin = enMinutos(empieza, conFranja(empieza.hora, acaba.franja));
-      return comoElFin < fin ? comoElFin : enMinutos(empieza, empieza.hora);
+      if (comoElFin < fin) return comoElFin;
+      // «De 7 a 4 de la madrugada» son nueve horas, y no veintiuna.
+      const deDia = enMinutos(empieza, empieza.hora);
+      return empieza.hora < 12 && deDia >= fin ? deDia + MEDIO_DIA : deDia;
     }
     if (empieza.hora === 12) return enMinutos(empieza, 12);
     const temprano = enMinutos(empieza, empieza.hora);
@@ -326,6 +332,11 @@ function lasHoras(
       if (temprano < sale && sale <= temprano + MEDIO_DIA) return temprano;
     }
     const esDeTarde = deTarde.test(pistas);
+    // «Trabajo de 7 a 4»: por la tarde se pasaría de la medianoche, y nadie ha dicho que sea de
+    // noche.
+    const sePasaria =
+      acaba?.exacta === false && enMinutos(acaba, acaba.hora % MEDIA_VUELTA) <= temprano;
+    if (sePasaria && !esDeTarde && !deNoche.test(pistas)) return temprano;
     // Un desayuno a las ocho, escrito a las diez, es el de mañana y no a las ocho de la tarde.
     if (!esDeTarde && esAlEmpezarElDia(pistas, empieza.hora)) return temprano;
     const [una, otra] =

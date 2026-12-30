@@ -253,6 +253,95 @@ export async function pedirCodigoDeRecuperacion(correo: string): Promise<void> {
 /** Dónde se apunta, en los datos de la cuenta, qué sobre va con la contraseña. */
 const MARCA = 'sobre';
 
+/** El cliente de `clienteDeUnSoloUso`, con la sesión que ha abierto un código. */
+type SesionDeUnCodigo = ReturnType<typeof clienteDeUnSoloUso>['auth'];
+
+/** Devuelve el error, si no ha podido. */
+async function ponerLaNueva(
+  auth: SesionDeUnCodigo,
+  nueva: SecretoDeAcceso,
+  actual?: SecretoDeAcceso,
+): Promise<ErrorProveedor | null> {
+  const { error } = await auth.updateUser({
+    password: nueva,
+    ...(actual === undefined ? {} : { current_password: actual }),
+    // Todavía no hay sobre que vaya con ella. Es para que los teléfonos en los que se
+    // escribió la de antes sepan que ya no es esa.
+    data: { [MARCA]: aBase64(generarBytesAleatorios(24)) },
+  });
+  // Si ya es esa, no hay nada que cambiar. Puede ser la de siempre, o que
+  // el intento anterior llegara y su respuesta se perdiera por el camino.
+  return error?.code === 'same_password' ? null : error;
+}
+
+/** El correo ya está confirmado. La sesión que abrió el código solo vive aquí, en memoria. */
+export interface AltaConfirmada {
+  /** Se puede repetir si falla. Al terminar, cierra esa sesión. */
+  readonly ponerContrasena: (secreto: SecretoDeAcceso) => Promise<void>;
+  /** La cierra sin haber terminado. No falla. */
+  readonly cerrar: () => Promise<void>;
+}
+
+/**
+ * Canjea el código que confirma el correo de una cuenta nueva. Solo sirve una vez.
+ *
+ * Es un código y no un enlace por lo mismo que en `pedirCodigoDeRecuperacion`. La sesión que
+ * abre no es la de la aplicación: a la cuenta se entra después, por el camino de siempre.
+ *
+ * **Falta poner la contraseña de quien tiene el código.** Al volver a darse de alta con un
+ * correo sin confirmar, el servidor manda otro código pero se queda con la primera
+ * contraseña. Quien empezó ayer con otra no podría entrar; y si la primera la puso alguien
+ * que no es el dueño del correo, le quedaría abierta la cuenta. Va aparte para poder
+ * repetirlo si se corta: el código ya no se puede volver a canjear.
+ */
+export async function confirmarAlta(parametros: {
+  readonly correo: string;
+  readonly codigo: string;
+}): Promise<AltaConfirmada> {
+  const { auth } = clienteDeUnSoloUso();
+  const { data, error } = await auth.verifyOtp({
+    email: parametros.correo,
+    token: parametros.codigo,
+    type: 'email',
+  });
+  if (error !== null) throw traducir(error, 'errores.generico');
+  if (data.session === null) throw errorAutenticacion('SESION_NO_EMITIDA', 'errores.generico');
+
+  const cerrar = async (): Promise<void> => {
+    await auth.signOut({ scope: 'local' }).catch(() => undefined);
+  };
+  return {
+    async ponerContrasena(secreto) {
+      // También como la de ahora, que casi siempre lo es. Si el proyecto la pide para
+      // cambiarla, sin ella rechazaría a todo el mundo antes de ver que es la misma.
+      const alPonerla = await ponerLaNueva(auth, secreto, secreto);
+      if (alPonerla !== null) {
+        throw esDefinitivo(alPonerla)
+          ? errorAutenticacion(
+              'CONTRASENA_SIN_PONER',
+              'autenticacion.confirmarCorreo.faltaContrasena',
+            )
+          : traducir(alPonerla, 'errores.generico');
+      }
+      await cerrar();
+    },
+    cerrar,
+  };
+}
+
+/**
+ * Pide otro código para confirmar una cuenta nueva.
+ *
+ * Tampoco dice si la hay: pedirlo muy seguido solo da error cuando existe y está sin
+ * confirmar. Y el código anterior sigue sirviendo.
+ */
+export async function pedirOtroCodigoDeAlta(correo: string): Promise<void> {
+  const { error } = await clienteDeUnSoloUso().auth.resend({ type: 'signup', email: correo });
+  if (error !== null && error.code !== 'over_email_send_rate_limit') {
+    throw traducir(error, 'errores.generico');
+  }
+}
+
 /**
  * Cambia la contraseña de quien está dentro. Cierra sus demás sesiones.
  *
@@ -293,6 +382,10 @@ export async function cambiarContrasena(parametros: {
 /** El servidor ha contestado que no. Sin esto no se sabe si llegó a hacerse. */
 const laRechazo = ({ status }: ErrorProveedor): boolean =>
   status !== undefined && status >= 400 && status < 500;
+
+/** Además, repetirlo daría lo mismo. No es así si solo ha tardado o se ha pedido demasiado. */
+const esDefinitivo = (error: ErrorProveedor): boolean =>
+  laRechazo(error) && error.status !== 408 && error.status !== 429;
 
 export interface CuentaEnVigor {
   readonly correo: string;
@@ -375,17 +468,8 @@ export async function canjearCodigoDeRecuperacion(parametros: {
 
   return {
     async cambiarContrasena(nueva) {
-      const { error: alCambiar } = await auth.updateUser({
-        password: nueva,
-        // Todavía no hay sobre que vaya con ella. Es para que los teléfonos en los que se
-        // escribió la de antes sepan que ya no es esa.
-        data: { [MARCA]: aBase64(generarBytesAleatorios(24)) },
-      });
-      // Si ya es esa, no hay nada que cambiar. Puede ser la de siempre, o que
-      // el intento anterior llegara y su respuesta se perdiera por el camino.
-      if (alCambiar !== null && alCambiar.code !== 'same_password') {
-        throw traducir(alCambiar, 'errores.generico');
-      }
+      const alCambiar = await ponerLaNueva(auth, nueva);
+      if (alCambiar !== null) throw traducir(alCambiar, 'errores.generico');
       // Quien cambia la contraseña porque otra persona la sabía espera que esa
       // persona se quede fuera. El servidor ya cierra las demás al cambiarla;
       // esto cubre el caso de que fuera la misma, y cierra también esta.

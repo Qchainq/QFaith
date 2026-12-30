@@ -10,6 +10,7 @@ import { Desplazable } from '@shared/components/Desplazable';
 import { EntradaDeBusqueda } from '@shared/components/EntradaDeBusqueda';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { Icono } from '@shared/components/Icono';
 import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Pulsable } from '@shared/components/Pulsable';
@@ -19,7 +20,7 @@ import { Segmentos } from '@shared/components/Segmentos';
 import { Texto } from '@shared/components/Texto';
 import type { Sitio } from '@shared/components/sitio';
 import type { CargaFallida } from '@shared/errores/fallos';
-import { medidaDe } from '@shared/theme/dimensiones';
+import { esLetraGrande, medidaDe } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
@@ -36,6 +37,8 @@ export interface Retirada {
 export interface PropsPantallaLibros {
   /** El nombre de la que se está leyendo. `null` si no hay ninguna, o aún no se sabe. */
   readonly traduccion: string | null;
+  /** Por qué se lee en esa y no en la elegida. Ya traducido. */
+  readonly aviso?: string | null;
   readonly alVerTraducciones: () => void;
   readonly alVerHistorial: () => void;
   readonly alBuscar?: (() => void) | undefined;
@@ -48,6 +51,8 @@ export interface PropsPantallaLibros {
   readonly sinLoMio?: CargaFallida | null;
   readonly retiradas: readonly Retirada[];
   readonly libros: readonly Libro[];
+  /** Cuántos capítulos lleva leídos de un libro. */
+  readonly leidosDe: (libro: Libro) => number;
   readonly testamento: Libro['testamento'];
   readonly alElegirTestamento: (testamento: Libro['testamento']) => void;
   readonly alAbrirLibro: (libro: Libro) => void;
@@ -62,11 +67,14 @@ export interface PropsPantallaLibros {
 /** Lo que pide el nombre de un libro para leerse entero. */
 const ANCHO_DE_LIBRO = 101;
 const MAXIMO_DE_COLUMNAS = 6;
+/** Lo que piden los nombres de los dos testamentos, uno al lado del otro. */
+const PARA_LOS_DOS_ENTEROS = 320;
 /** Los más largos van con la letra de un pie: partidos en dos se leen peor. */
-const NOMBRE_LARGO = 13;
+const NOMBRE_LARGO = 12;
 
 export function PantallaLibros({
   traduccion,
+  aviso = null,
   alVerTraducciones,
   alVerHistorial,
   alBuscar,
@@ -76,6 +84,7 @@ export function PantallaLibros({
   sinLoMio = null,
   retiradas,
   libros,
+  leidosDe,
   testamento,
   alElegirTestamento,
   alAbrirLibro,
@@ -86,6 +95,10 @@ export function PantallaLibros({
 }: PropsPantallaLibros) {
   const { t } = useTranslation();
   const { espaciado } = useTema();
+  const { width, height, fontScale } = useWindowDimensions();
+  // «Antiguo Testame…» es peor que «Antiguo».
+  const sinSitio =
+    esLetraGrande(fontScale) || medidaDe(width, height).anchoDeContenido < PARA_LOS_DOS_ENTEROS;
   const base = {
     titulo: t('biblia.titulo'),
     botones: [
@@ -145,6 +158,11 @@ export function PantallaLibros({
   // Lo suyo está en el teléfono: ni espera a la red ni desaparece sin ella.
   const loMio = (
     <>
+      {aviso === null ? null : (
+        <Texto nivel="nota" tono="secundario">
+          {aviso}
+        </Texto>
+      )}
       {avisos}
       <AvisoDeCarga carga={sinLoMio} />
       {tarjetas}
@@ -187,8 +205,16 @@ export function PantallaLibros({
               <Segmentos
                 nombre={t('biblia.testamentos')}
                 opciones={[
-                  { valor: 'antiguo', etiqueta: t('biblia.antiguoTestamento') },
-                  { valor: 'nuevo', etiqueta: t('biblia.nuevoTestamento') },
+                  {
+                    valor: 'antiguo',
+                    etiqueta: t(sinSitio ? 'biblia.antiguo' : 'biblia.antiguoTestamento'),
+                    nombre: t('biblia.antiguoTestamento'),
+                  },
+                  {
+                    valor: 'nuevo',
+                    etiqueta: t(sinSitio ? 'biblia.nuevo' : 'biblia.nuevoTestamento'),
+                    nombre: t('biblia.nuevoTestamento'),
+                  },
                 ]}
                 valor={testamento}
                 color="marino"
@@ -199,7 +225,7 @@ export function PantallaLibros({
         }
         renderItem={({ item: { parte, libros: suyos } }) => (
           <Seccion titulo={t(`biblia.partes.${parte}`)}>
-            <Rejilla libros={suyos} alAbrir={alAbrirLibro} />
+            <Rejilla libros={suyos} leidosDe={leidosDe} alAbrir={alAbrirLibro} />
           </Seccion>
         )}
       />
@@ -254,13 +280,15 @@ function Tarjeta({
 
 function Rejilla({
   libros,
+  leidosDe,
   alAbrir,
 }: {
   readonly libros: readonly Libro[];
+  readonly leidosDe: (libro: Libro) => number;
   readonly alAbrir: (libro: Libro) => void;
 }) {
-  const { colores, espaciado, radios } = useTema();
   const { width, height, fontScale } = useWindowDimensions();
+  const { espaciado } = useTema();
   // Con la letra grande caben menos por fila. En una tableta, más.
   const hueco = espaciado.sm;
   const caben =
@@ -274,30 +302,12 @@ function Rejilla({
       {filas.map((fila) => (
         <View key={fila[0]?.codigo} style={{ flexDirection: 'row', gap: espaciado.sm }}>
           {fila.map((libro) => (
-            <Pulsable
+            <UnLibro
               key={libro.codigo}
-              onPress={() => alAbrir(libro)}
-              accessibilityLabel={libro.nombre}
-              estilo={{ flex: 1 }}
-              estiloInterior={{
-                minHeight: AREA_TACTIL_MINIMA,
-                justifyContent: 'center',
-                paddingHorizontal: espaciado.xs + 2,
-                borderRadius: radios.completo,
-                backgroundColor: colores.fondoElevado,
-                boxShadow: colores.fichaSombra,
-              }}
-            >
-              <Texto
-                nivel={libro.nombre.length > NOMBRE_LARGO ? 'pie' : 'etiqueta'}
-                numberOfLines={2}
-                adjustsFontSizeToFit
-                minimumFontScale={0.8}
-                style={{ textAlign: 'center', fontWeight: '600' }}
-              >
-                {libro.nombre}
-              </Texto>
-            </Pulsable>
+              libro={libro}
+              leidos={leidosDe(libro)}
+              alAbrir={() => alAbrir(libro)}
+            />
           ))}
           {/* Los últimos no se estiran a todo lo ancho. */}
           {Array.from({ length: columnas - fila.length }, (_, i) => (
@@ -306,5 +316,71 @@ function Rejilla({
         </View>
       ))}
     </View>
+  );
+}
+
+/** Del que no se ha leído nada no se dice nada: no es una lista de lo que falta. */
+function UnLibro({
+  libro: { nombre, capitulos },
+  leidos,
+  alAbrir,
+}: {
+  readonly libro: Libro;
+  readonly leidos: number;
+  readonly alAbrir: () => void;
+}) {
+  const { t } = useTranslation();
+  const { colores, espaciado, radios } = useTema();
+  const entero = leidos === capitulos;
+  const cuantos = { leidos, total: capitulos };
+  return (
+    <Pulsable
+      onPress={alAbrir}
+      accessibilityLabel={nombre}
+      {...(leidos === 0
+        ? {}
+        : {
+            accessibilityValue: {
+              text: entero ? t('biblia.lectura.leido') : t('biblia.capitulos.llevas', cuantos),
+            },
+          })}
+      estilo={{ flex: 1 }}
+      estiloInterior={{
+        flexGrow: 1,
+        minHeight: AREA_TACTIL_MINIMA,
+        justifyContent: 'center',
+        paddingHorizontal: espaciado.xs + 2,
+        paddingVertical: espaciado.xs,
+        borderRadius: radios.completo,
+        backgroundColor: colores.fondoElevado,
+        boxShadow: colores.fichaSombra,
+      }}
+    >
+      <Texto
+        nivel={nombre.length > NOMBRE_LARGO ? 'pie' : 'etiqueta'}
+        // Una palabra sola no se parte: se encoge.
+        numberOfLines={nombre.includes(' ') ? 2 : 1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+        style={{ textAlign: 'center', fontWeight: '600' }}
+      >
+        {nombre}
+      </Texto>
+      {leidos === 0 ? null : (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: espaciado.xs,
+          }}
+        >
+          {entero ? <Icono nombre="hecho" color={colores.acento} tamano={13} /> : null}
+          <Texto nivel="pie" tono="acento">
+            {entero ? t('biblia.lectura.leido') : t('biblia.capitulos.van', cuantos)}
+          </Texto>
+        </View>
+      )}
+    </Pulsable>
   );
 }

@@ -606,22 +606,28 @@ describe('cuando la cita cambia', () => {
       ahora: 'Falta el salón',
     });
     const [suyo] = await guardados();
-    // Desde la primera son todas: no se pregunta a cuántas.
     const vista = montar({ clave: claveDeFormulario({ id, dia: '2026-12-15' }) });
     await pulsar(/^Se repite:/);
     await pulsar('Cada mes, el tercer martes');
     await pulsar('Guardar');
-    await waitFor(async () =>
-      expect((await laAgenda().obtener(id))?.repeticion).toMatchObject({ cada: 'mes' }),
-    );
+    // La de los martes se queda con el que ya pasó, que es donde está lo que se habló.
+    const mensual = await waitFor(async () => {
+      const una = (await laAgenda().leer()).apuntes.find(
+        ({ repeticion }) => repeticion?.cada === 'mes',
+      );
+      expect(una?.id).toBeDefined();
+      return una!;
+    });
+    expect(mensual.id).not.toBe(id);
     expect(await guardados()).toEqual([suyo]);
     vista.unmount();
 
     // Desde el buscador o la ficha de alguien, y desde la reunión que viene.
     const otra = montar({ clave: claveDeEncuentro(suyo!.id) });
     expect(await screen.findByText('Falta el salón')).toBeTruthy();
+    expect(await screen.findByText('Martes, 22 de diciembre')).toBeTruthy();
     otra.unmount();
-    montar({ clave: id });
+    montar({ clave: mensual.id });
     expect(await screen.findByText('Martes, 19 de enero')).toBeTruthy();
     expect(screen.queryByText('Falta el salón')).toBeNull();
     await pulsar(encuentro.verAnterior);

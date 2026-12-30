@@ -68,7 +68,7 @@ describe('lo que no se ha podido traer', () => {
   it('se vuelve a pedir solo lo que falta', () => {
     const bien = consulta(false);
     const mal = consulta(true, new Error('no'));
-    const peor = consulta(true, errorApp('permisos', 'errores.permisos'));
+    const peor = consulta(true, errorApp('permisos', 'errores.generico'));
 
     const carga = cargaFallida(bien, mal, peor);
     carga?.alReintentar();

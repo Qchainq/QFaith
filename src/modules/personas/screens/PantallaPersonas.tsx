@@ -93,22 +93,11 @@ export function PantallaPersonas({
       descripcion={t('personas.descripcion')}
       conCandado
       fallo={fallo}
-      // Sin nadie no hay nada que buscar.
+      // Sin nadie no hay nada que buscar. Para añadir está el «+» de la barra.
       botones={
-        personas.length === 0
+        personas.length === 0 || alBuscar === undefined
           ? []
-          : [
-              ...(alBuscar === undefined
-                ? []
-                : [
-                    {
-                      icono: 'buscar' as const,
-                      etiqueta: t('personas.buscar'),
-                      alPulsar: alBuscar,
-                    },
-                  ]),
-              { icono: 'anadir', etiqueta: t('personas.nueva'), alPulsar: alCrear },
-            ]
+          : [{ icono: 'buscar', etiqueta: t('personas.buscar'), alPulsar: alBuscar }]
       }
       bajoElTitulo={
         sonMuchas ? (

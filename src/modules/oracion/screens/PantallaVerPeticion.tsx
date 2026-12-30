@@ -76,7 +76,7 @@ export function PantallaVerPeticion({
   const legible = useFechaLegible();
   const cuandoSuena = useCuandoSuena();
   const { error, intentar } = useIntento();
-  const { titulo, detalle, personas, pasajes, estado, aviso, respondidaEn } = peticion;
+  const { titulo, detalle, personas, pasajes, estado, aviso, creadaEn, respondidaEn } = peticion;
 
   const cambiarA = (otro: EstadoPeticion): void =>
     void intentar(() => alCambiarEstado(otro), 'errores.cambio');
@@ -184,6 +184,10 @@ export function PantallaVerPeticion({
           ) : (
             <Avances avances={avances} />
           )}
+          {/* Donde empieza el recorrido. Visto desde la respuesta, es lo que más dice. */}
+          <Texto nivel="nota" tono="secundario">
+            {t('oracion.escritaEl', { fecha: legible(creadaEn) })}
+          </Texto>
         </Seccion>
 
         {adjuntos?.enLaHoja}

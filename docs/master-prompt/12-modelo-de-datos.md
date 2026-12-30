@@ -126,12 +126,17 @@ biometric_lock_enabled BOOLEAN NOT NULL DEFAULT FALSE
 auto_lock_seconds      INTEGER NOT NULL DEFAULT 60
 cloud_backup_enabled   BOOLEAN NOT NULL DEFAULT TRUE
 wifi_only_downloads    BOOLEAN NOT NULL DEFAULT FALSE
+muted_notification_categories TEXT[] NOT NULL DEFAULT '{}'
 created_at             TIMESTAMPTZ NOT NULL
 updated_at             TIMESTAMPTZ NOT NULL
 ```
 
 **Reglas:** solo el propietario puede leer o modificar. Los ajustes sensibles
 no deben contener PIN, claves ni secretos.
+
+`muted_notification_categories` son los tipos de aviso que la persona ha apagado,
+de una lista cerrada; vacío, los recibe todos. `seguridad` no se puede apagar
+(migración 0035).
 
 ## 4. `devices`
 
@@ -383,7 +388,7 @@ directamente, y siempre a partir de una copia recibida.
 | --- | --- | --- |
 | `user_blocks` | `user_id`, `blocked_user_id`: de quién no se quiere recibir | Solo quien lo decide |
 | `hidden_prayer_shares` | `user_id`, `prayer_share_id`: copias quitadas de la lista | Solo quien las quita |
-| `abuse_reports` | Quién avisa, de quién, qué petición, por dónde llegó, motivo y cuándo se revisó. **Nunca el texto** | Solo el panel |
+| `abuse_reports` | Quién avisa, de quién, qué es (`content_type`) y cuál, por dónde llegó, motivo y cuándo se revisó. **Nunca el texto** | Solo el panel |
 | `sharing_suspensions` | `user_id`, `suspended_until`: quién no puede compartir | Solo el panel |
 
 **Reglas:**
@@ -395,6 +400,13 @@ directamente, y siempre a partir de una copia recibida.
 - La persona de la que se avisa la pone el servidor a partir de la copia.
 - Suspender afecta solo a compartir. Nunca a lo privado.
 - Un aviso revisado se borra al año. Uno sin revisar no se borra.
+- Las cuatro valen también para la lectura en grupo (migración 0038). `content_type` es
+  `prayer`, `reading_thought` o `group_reading`, y `prayer_id`, el identificador de lo que
+  sea. Dejar de recibir de alguien es de la persona: calla sus oraciones y sus lecturas, se
+  haga desde donde se haga.
+- Desde la 0039, también `church`, `church_group`, `church_event` y `sermon`. Entonces
+  `shared_via_id` es la iglesia y `reported_user_id` va vacío, y solo entonces: de lo que publica
+  una iglesia responde ella, y no una persona.
 
 ## 13. `memorials`
 
@@ -628,19 +640,43 @@ reflection_questions JSONB NULL
 
 ## 24. `user_reading_plans`
 
+Los planes que sigue cada persona: del catálogo, o hechos a medida (migración 0037).
+
 ```sql
-id           UUID PRIMARY KEY
-user_id      UUID NOT NULL
-plan_id      UUID NOT NULL
-started_at   DATE NOT NULL
-current_day  INTEGER NOT NULL DEFAULT 1
-completed_at DATE NULL
-status       VARCHAR(20) NOT NULL
-created_at   TIMESTAMPTZ NOT NULL
-updated_at   TIMESTAMPTZ NOT NULL
+id                 UUID PRIMARY KEY
+user_id            UUID NOT NULL
+plan_id            UUID NULL              -- nulo: es a medida, y va entero en el sobre
+started_at         DATE NOT NULL
+current_day        INTEGER NOT NULL DEFAULT 1
+completed_at       DATE NULL
+status             VARCHAR(20) NOT NULL
+encrypted_payload  TEXT NULL              -- obligatorio si no hay plan_id
+encryption_version SMALLINT NOT NULL DEFAULT 1
+key_id             UUID NULL
+nonce              TEXT NULL
+content_hash       TEXT NULL
+created_at         TIMESTAMPTZ NOT NULL
+updated_at         TIMESTAMPTZ NOT NULL
 ```
 
-**Restricciones:** evitar inscripciones activas duplicadas al mismo plan.
+**Contenido cifrado:**
+
+- **A medida:** nombre, qué se eligió leer, las lecturas ya repartidas (`GEN 1-3|MAT 1`), el
+  orden, los días de la semana, desde cuándo, la hora del aviso, el grupo con el que se lee y
+  de qué plan es otra vuelta.
+- **Del catálogo:** solo los días de la semana y la hora del aviso. Sin ellos no hay sobre.
+
+**Restricciones:** una sola inscripción viva a un mismo plan del catálogo; a medida se pueden
+llevar varios. Sin `plan_id` tiene que haber sobre, y un sobre lleva su clave y su nonce.
+
+**Reglas:**
+
+- **El plan avanza cuando se lee, nunca por calendario.** Las fechas de lo que falta se
+  calculan en el teléfono cada vez, desde hoy, y no se guardan.
+- Guarda las lecturas repartidas, y no solo con qué se repartieron: así una versión nueva que
+  reparta de otra manera no cambia lo que alguien ya va siguiendo.
+- Si el servidor no tiene todavía la 0037, los planes a medida esperan en el teléfono, sin
+  perderse, y lo demás se sigue sincronizando.
 
 ## 25. `reading_progress`
 
@@ -655,7 +691,13 @@ created_at           TIMESTAMPTZ NOT NULL
 updated_at           TIMESTAMPTZ NOT NULL
 ```
 
+**Contenido cifrado:** la reflexión, qué capítulos del día van marcados (`hechos`) y el ánimo
+que se dijo al grupo al marcarlo (`animo`).
+
 **Restricciones:** `UNIQUE(user_plan_id, day_number)`
+
+**Reglas:** un día sin `completed_at` está a medias, no leído. Empezado en dos teléfonos sin
+conexión, vale lo hecho en el que se acabó.
 
 ## 26. `sermons`
 
@@ -679,7 +721,10 @@ deleted_at         TIMESTAMPTZ NULL
 ```
 
 **Reglas:** los sermones institucionales pueden ser públicos para miembros. Los
-sermones personales deberán protegerse según su privacidad.
+sermones personales deberán protegerse según su privacidad. Los de una iglesia se escriben con
+`guardar_sermon` y `retirar_sermon` (`archived`), nunca en la tabla; llevan título, y sus
+direcciones son `https`. `bible_references` es una lista de pasajes como se leen:
+`["Mateo 18:21-35"]`, veinte como mucho.
 
 ## 27. `sermon_notes`
 
@@ -794,11 +839,23 @@ city          TEXT NULL
 address       TEXT NULL
 timezone      TEXT NOT NULL
 contact_email TEXT NULL
-website_url   TEXT NULL
-status        VARCHAR(20) NOT NULL
+website_url   TEXT NULL                  -- solo https
+status        VARCHAR(20) NOT NULL       -- active | suspended | closed
+retired_slugs TEXT[] NOT NULL DEFAULT '{}'
 created_at    TIMESTAMPTZ NOT NULL
 updated_at    TIMESTAMPTZ NOT NULL
 ```
+
+**Reglas** (migración 0039):
+
+- **La iglesia, sus grupos y sus eventos se escriben solo con funciones del servidor**, que miran
+  quién llama y qué le toca. Quién puede qué está en el Documento 8.
+- No se pueden listar. La ve quien está en ella o lo ha pedido; los demás, con
+  `iglesia_por_codigo` y su código.
+- `slug` es el código. `retired_slugs` son los diez últimos que dejó: ninguna otra los puede coger.
+- `suspended` se pone desde el panel: nadie la encuentra ni organiza nada en ella. `closed` es
+  para siempre, y no deja a nadie dentro.
+- `timezone` es la hora de sus reuniones: con ella se repite un evento cada semana.
 
 ## 33. `church_memberships`
 
@@ -821,7 +878,12 @@ updated_at        TIMESTAMPTZ NOT NULL
 permisos institucionales se definirán por separado. Quien pide entrar queda
 `pending` y `member`, ponga lo que ponga; aceptar es de quien lidera, y nadie se
 acepta a sí mismo ni se cambia el rol. El nombre lo escribe cada persona y lo ven
-las de su iglesia.
+las de su iglesia; al salir se borra.
+
+En la tabla, a otra persona solo se le contesta si sigue `pending`. Los encargos se dan con
+`dar_encargo`, que bloquea la iglesia: de dos personas que se lo quitan a la vez, la segunda ya no
+puede. Sacar a alguien es `sacar_de_la_iglesia` (`inactive`), y se lleva lo mismo que salir. Al
+irse la última persona que administra, un disparador lo pasa a otra con encargo.
 
 ## 34. `church_groups`
 
@@ -837,6 +899,12 @@ status           VARCHAR(20) NOT NULL
 created_at       TIMESTAMPTZ NOT NULL
 updated_at       TIMESTAMPTZ NOT NULL
 ```
+
+`meeting_schedule` es `{"dias": [2, 4], "hora": "19:30", "lugar": "…"}`: los días, de 1, lunes, a
+7, en orden y puede no haber ninguno; la hora y el lugar pueden ser nulos. La hora es la de allí.
+
+**Reglas:** lo lleva `leader_user_id`, que está en el grupo con `role = 'leader'`; se cambia con
+`poner_quien_lo_lleva` y se vacía si esa persona sale. En uno `closed` no se entra ni se comparte.
 
 ## 35. `group_memberships`
 
@@ -862,6 +930,7 @@ iglesia.
 id                    UUID PRIMARY KEY
 church_id             UUID NOT NULL
 group_id              UUID NULL
+series_id             UUID NULL                  -- lo comparten los de «cada semana»
 title                 TEXT NOT NULL
 description           TEXT NULL
 location              TEXT NULL
@@ -891,7 +960,10 @@ checked_in_at TIMESTAMPTZ NULL
 **Reglas:** se apunta quien está en la iglesia, y si el evento tiene `capacity` lo cuenta
 el servidor con la fila del evento bloqueada. `plazas_libres` dice cuántas quedan, nunca
 quién las ocupa. Al salir de la iglesia se anula lo que quede por delante; lo pasado se
-queda. Quien dirige ve quién se apunta, y la aplicación lo dice antes de hacerlo.
+queda. En la tabla cada persona ve solo la suya. Quien organiza el evento ve quién se apunta con
+`quien_viene`, y la aplicación lo dice antes de hacerlo; quién ha venido se marca con
+`marcar_asistencia`. A la semana del evento `quien_viene` ya solo devuelve a quienes vinieron.
+`cuantos_vienen` los cuenta.
 
 ## 38. `mentor_relationships`
 
@@ -1110,6 +1182,107 @@ el servidor y no el teléfono. Una fila por persona: `user_id`, `usage_date` y
 `request_count`. Nada más: ni qué se preguntó, ni a qué hora, ni otros días. Desde la
 aplicación no se lee ni se escribe; la escribe `fn_contar_consulta_ia`.
 
+## 50. `ai_response_reports`
+
+Avisos de una respuesta del Acompañante que no está bien.
+
+```sql
+id              UUID PRIMARY KEY
+user_id         UUID NULL REFERENCES auth.users(id) ON DELETE SET NULL
+reason          VARCHAR(20) NOT NULL
+prompt_version  SMALLINT NULL
+created_at      TIMESTAMPTZ NOT NULL
+reviewed_at     TIMESTAMPTZ NULL
+```
+
+**Reglas:** nunca el texto, ni el de la respuesta ni el de la pregunta. `reason` es
+`offensive`, `harmful`, `false`, `speaks_for_god` u `other`. Se avisa con la función
+`avisar_de_una_respuesta`, veinte veces por persona y día como mucho; desde la aplicación no
+se lee. Se revisan desde el panel, y un año después de revisados se borran.
+
+## 51. `group_readings`
+
+Leer la Biblia en grupo (Documento 8): qué se lee, desde cuándo y con quién. De la migración
+0038, como las cinco siguientes. Va **en claro**, igual que un evento. El plan de cada persona
+sigue cifrado en `user_reading_plans`.
+
+```sql
+id                    UUID PRIMARY KEY            -- lo pone el teléfono
+church_id             UUID NOT NULL REFERENCES churches(id) ON DELETE CASCADE
+group_id              UUID NULL REFERENCES church_groups(id) ON DELETE CASCADE
+audience              VARCHAR(20) NOT NULL        -- group | church | invited
+organizer_user_id     UUID NULL REFERENCES auth.users(id) ON DELETE SET NULL
+title                 TEXT NOT NULL               -- 1 a 80 letras
+title_author_user_id  UUID NULL REFERENCES auth.users(id) ON DELETE SET NULL
+readings              TEXT[] NOT NULL             -- 1 a 1189, cada una «GEN 1-3|MAT 1»
+starts_on             DATE NOT NULL
+weekdays              SMALLINT[] NOT NULL         -- 1 lunes … 7 domingo
+pauses                JSONB NOT NULL DEFAULT '[]' -- [{desde, hasta}], 12 como mucho
+join_code             VARCHAR(8) NULL UNIQUE      -- solo con invitación
+status                VARCHAR(20) NOT NULL        -- active | finished
+created_at, updated_at, finished_at, deleted_at
+```
+
+**Reglas:** la ficha la ve quien participa, las personas del grupo o de la iglesia a las que se
+ofrece, y quien lidera la iglesia, que puede retirarla. `join_code` y `title_author_user_id` no
+se leen en la tabla: el código se lo da a quien participa la función `lecturas_en_grupo`, y
+quién escribió el título solo sirve para saber de quién es un aviso. Las lecturas no cambian
+después de creada. Diez en marcha por persona, y quinientas personas en cada una.
+
+## 52. `group_reading_members`
+
+Quién participa: `reading_id`, `user_id`, `joined_at`, `left_at` y `shares_progress`, falso si
+no se dice otra cosa. **Solo la lee quien participa. Quien lidera la iglesia, tampoco.** Que
+alguien no comparta su avance no lo sabe nadie más.
+
+## 53. `group_reading_marks`
+
+Qué ha leído quien ha querido compartirlo: `reading_id`, `user_id`, `reading_number`, `read_on`
+y `cheer`, un ánimo de una lista cerrada (`amen`, `did_me_good`, `thanks_for_reading`,
+`praying_for_group`). Dejar de compartir **las borra**, no las esconde. No hay forma de pedir
+quién falta.
+
+## 54. `group_reading_thoughts`
+
+Lo que alguien se lleva de una lectura, con la misma forma que `prayer_shares`: una copia
+sellada en el teléfono para cada persona que participa, también para quien lo escribe.
+
+```sql
+id                        UUID PRIMARY KEY
+reading_id                UUID NOT NULL REFERENCES group_readings(id) ON DELETE CASCADE
+reading_number            INTEGER NOT NULL
+author_user_id            UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE
+recipient_user_id         UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE
+encrypted_shared_payload  TEXT NOT NULL
+encrypted_content_key     TEXT NOT NULL
+nonce                     TEXT NOT NULL
+created_at                TIMESTAMPTZ NOT NULL
+revoked_at                TIMESTAMPTZ NULL
+
+UNIQUE(reading_id, reading_number, author_user_id, recipient_user_id)
+```
+
+**Reglas:** cada cual lee solo su copia, y solo mientras las dos personas participan, quien la
+escribió puede compartir y no se ha dejado de recibir de ella. Al retirarla se borra lo que
+lleva dentro, y la fila a los treinta días. El sobre va atado a la lectura, al número y a quien
+lo escribió: movido de sitio, no abre.
+
+## 55. `hidden_reading_thoughts`
+
+`user_id` y `thought_id`: pensamientos que alguien ha quitado de su lista. Como
+`hidden_prayer_shares`, solo lo sabe quien lo hace.
+
+## 56. `reading_code_attempts`
+
+Cuántos códigos de invitación que no existen ha probado hoy cada persona, para que no se puedan
+buscar a ciegas: veinte al día, en UTC. Una fila por persona: `user_id`, `attempt_date` y
+`failed_count`. Nunca qué códigos. No la lee nadie.
+
+**Al irse.** Salir de la lectura, del grupo o de la iglesia, y pedir la eliminación de la
+cuenta, borran las marcas de esa persona, retiran sus pensamientos y los que había recibido, y
+pasan la organización a quien más tiempo lleva. En una de toda la iglesia, antes a quien la
+lidere. Si no queda nadie, se cierra. Se escribe siempre con funciones del servidor.
+
 ---
 
 ## Relaciones principales
@@ -1128,7 +1301,10 @@ una referencia en Biblioteca de Vida.
 **Un sermón puede tener:** muchas notas personales, muchas acciones prácticas.
 
 **Una iglesia puede tener:** muchos miembros, muchos grupos, muchos eventos,
-muchos sermones.
+muchos sermones, muchas lecturas en grupo.
+
+**Una lectura en grupo tiene:** quienes participan, lo que cada cual ha querido compartir de su
+avance y sus pensamientos sellados.
 
 ## Row Level Security
 

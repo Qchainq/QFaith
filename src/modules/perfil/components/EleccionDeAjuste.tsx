@@ -9,7 +9,7 @@ import { useTema } from '@shared/theme/ProveedorTema';
 export interface PropsEleccionDeAjuste {
   /** Ya traducido por quien llama. */
   readonly titulo: string;
-  readonly nota: string;
+  readonly nota?: string;
   readonly ofrecidos: readonly number[];
   readonly valor: number;
   readonly etiquetaDe: (valor: number) => string;
@@ -45,9 +45,11 @@ export function EleccionDeAjuste({
         valor={String(valor)}
         alElegir={(cual) => alElegir(Number(cual))}
       />
-      <Texto nivel="nota" tono="secundario">
-        {nota}
-      </Texto>
+      {nota === undefined ? null : (
+        <Texto nivel="nota" tono="secundario">
+          {nota}
+        </Texto>
+      )}
     </View>
   );
 }

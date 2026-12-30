@@ -194,7 +194,7 @@ export function crearRepositorioHabitos(dependencias: DependenciasRepositorioHab
       frecuencia: borrador.frecuencia ?? existente?.frecuencia ?? 'daily',
       configuracion: borrador.configuracion ?? existente?.configuracion ?? { dias: [] },
       fechaInicio: borrador.fechaInicio ?? existente?.fechaInicio ?? ahora().slice(0, 10),
-      fechaFin: existente?.fechaFin ?? null,
+      fechaFin: borrador.fechaFin === undefined ? (existente?.fechaFin ?? null) : borrador.fechaFin,
       recordatorioActivo: borrador.recordatorioActivo ?? existente?.recordatorioActivo ?? false,
       horaRecordatorio:
         borrador.horaRecordatorio === undefined
@@ -311,7 +311,40 @@ export function crearRepositorioHabitos(dependencias: DependenciasRepositorioHab
       .sort((a, b) => b.localeCompare(a));
   }
 
-  return { listar, obtener, guardar, eliminar, marcarCumplido, deshacerCumplido, diasCumplidos };
+  /** Lo de un día, con lo que se escribió de él. */
+  async function delDia(habitoId: string, fecha: string): Promise<RegistroHabito | null> {
+    const id = (await registrosDe(habitoId)).find((registro) => registro.fecha === fecha)?.id;
+    const registro = id === undefined ? null : await obtenerVigente(almacen, TIPO_REGISTRO, id);
+    return registro === null ? null : aRegistro(registro);
+  }
+
+  /**
+   * Lo que se escribió de cada día desde ese, de lo más reciente a lo más antiguo.
+   *
+   * Abre cada registro, y con los años son miles: solo hace falta al mirar uno por dentro.
+   */
+  async function notasDesde(habitoId: string, desde: string): Promise<readonly RegistroHabito[]> {
+    return (await almacen.listar(TIPO_REGISTRO))
+      .filter(
+        ({ metadatos: { habit_id: suyo, completion_date: dia } }) =>
+          suyo === habitoId && typeof dia === 'string' && dia >= desde,
+      )
+      .flatMap((registro) => aRegistro(registro) ?? [])
+      .filter(({ nota }) => nota.trim() !== '')
+      .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  }
+
+  return {
+    listar,
+    obtener,
+    guardar,
+    eliminar,
+    marcarCumplido,
+    deshacerCumplido,
+    diasCumplidos,
+    delDia,
+    notasDesde,
+  };
 }
 
 export type RepositorioHabitos = ReturnType<typeof crearRepositorioHabitos>;

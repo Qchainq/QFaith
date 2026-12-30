@@ -72,12 +72,17 @@ export interface RegistroHabito {
 
 export const esquemaContenidoRegistro = z.object({ nota: z.string() });
 
+/** Para decir cómo fue. Lo largo tiene su sitio en el diario. */
+export const LARGO_DE_LA_NOTA = 1000;
+
 export interface BorradorHabito extends ContenidoHabito, ConMarca {
   readonly id?: string;
   readonly categoria?: CategoriaHabito | null;
   readonly frecuencia?: Frecuencia;
   readonly configuracion?: ConfiguracionRepeticion;
   readonly fechaInicio?: string;
+  /** El último día, si se propone por un tiempo: cuarenta días de oración. */
+  readonly fechaFin?: string | null;
   readonly activo?: boolean;
   /**
    * Si este hábito avisa, y a qué hora local.
@@ -104,6 +109,11 @@ export const esquemaBorradorHabito = z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, 'habitos.errores.fechaInvalida')
       .optional(),
+    fechaFin: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'habitos.errores.fechaInvalida')
+      .nullable()
+      .optional(),
     recordatorioActivo: z.boolean().optional(),
     horaRecordatorio: z
       .string()
@@ -125,12 +135,31 @@ export const esquemaFormularioHabito = z.object({
   frecuencia: z.enum(FRECUENCIAS),
   /** Lo que se dejó a medias antes de que se pudieran elegir no los trae. */
   dias: esquemaConfiguracion.shape.dias.default([]),
+  /** El último día, o vacío si no tiene fin. */
+  hasta: z.string().default(''),
   recordar: z.boolean(),
   /** Puede estar a medio escribir. */
   hora: z.string(),
 });
 
 export type FormularioHabito = z.infer<typeof esquemaFormularioHabito>;
+
+export const esquemaFormularioComoFue = z.object({ nota: z.string() });
+export type FormularioComoFue = z.infer<typeof esquemaFormularioComoFue>;
+
+/** Lo que se cuenta de un día se deja a medias aparte del propio hábito. */
+const DE_UN_DIA = 'como-fue:';
+export const claveDeComoFue = (habitoId: string, fecha: string): string =>
+  `${DE_UN_DIA}${habitoId}:${fecha}`;
+
+/** De qué hábito y de qué día, o `null` si esa clave es de otra cosa. */
+export function diaDeComoFue(
+  clave: string,
+): { readonly habitoId: string; readonly fecha: string } | null {
+  if (!clave.startsWith(DE_UN_DIA)) return null;
+  const [habitoId = '', fecha = ''] = clave.slice(DE_UN_DIA.length).split(':');
+  return { habitoId, fecha };
+}
 
 /** Día de hoy en el calendario del dispositivo, no en UTC. */
 export function fechaDeHoy(ahora: Date = new Date()): string {

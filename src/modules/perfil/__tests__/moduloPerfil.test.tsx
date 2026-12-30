@@ -18,6 +18,7 @@ import { configuracion } from '@shared/constants/configuracion';
 import { ErrorApp } from '@shared/errores/erroresApp';
 import es from '@shared/i18n/locales/es.json';
 import { momentoDelDia } from '@shared/i18n/momentoDelDia';
+import { analiticaNoDisponible } from '@shared/services/analitica/puertoAnalitica';
 import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
 import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import type {
@@ -27,6 +28,8 @@ import type {
   FilaPerfil,
   RepositorioPerfil,
 } from '@shared/services/supabase/repositorioPerfil';
+import { pagosNoDisponibles } from '@shared/services/suscripcion/puertoPagos';
+import * as suscripciones from '@shared/services/suscripcion/repositorioSuscripcion';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { ACCIONES_DEL_PERFIL } from '@shared/testing/accionesDelPerfil';
@@ -36,7 +39,7 @@ import { renderizar } from '@shared/testing/renderizar';
 import { useAjustes, useCopiaEnLaNube } from '../hooks/usePerfil';
 import type { Perfil } from '../models/perfil';
 import { PantallaEditarPerfil } from '../screens/PantallaEditarPerfil';
-import { PerfilContenedor } from '../screens/PerfilContenedor';
+import { PerfilContenedor, type PropsPerfilContenedor } from '../screens/PerfilContenedor';
 import { aPerfil } from '../use-cases/gestionPerfil';
 
 const AHORA = new Date('2026-08-03T00:00:00.000Z');
@@ -135,6 +138,7 @@ beforeEach(() => {
     max_summaries_per_day: 1,
     max_promotional_per_week: 1,
     promotional_consent: false,
+    muted_notification_categories: '',
     font_scale: 1,
   };
   dispositivos = [
@@ -195,6 +199,7 @@ const conLoDemas = (nodo: ReactNode) => (
 const montar = (
   alCerrarSesion?: (quitarLaClave: boolean) => Promise<void>,
   repo: RepositorioPerfil = repositorio(),
+  conectado: Pick<PropsPerfilContenedor, 'pagos' | 'analitica'> = {},
 ) =>
   renderizar(
     conLoDemas(
@@ -205,6 +210,7 @@ const montar = (
         alCambiarContrasena={alCambiarContrasena}
         alAbrirModulo={alAbrirModulo}
         {...(alCerrarSesion === undefined ? {} : { alCerrarSesion })}
+        {...conectado}
       />,
     ),
   );
@@ -237,8 +243,30 @@ describe('portada', () => {
   it('de un vistazo dice cómo está lo suyo', async () => {
     montar();
     expect(await pista('Papelera')).toBe('Vacía');
-    expect(await pista('Suscripción')).toBe('Todo lo tuyo funciona sin pagar');
     expect(await pista(es.progreso.titulo)).toBeTruthy();
+  });
+
+  it('sin tienda conectada la suscripción no se nombra, ni se pregunta por ella', async () => {
+    const actual = jest.fn(async () => null);
+    const repositorioSuyo = jest
+      .spyOn(suscripciones, 'crearRepositorioSuscripcion')
+      .mockReturnValue({ actual });
+    const sinTienda = montar();
+    expect(await pista('Papelera')).toBe('Vacía');
+    expect(screen.queryByText(es.suscripcion.titulo)).toBeNull();
+    expect(actual).not.toHaveBeenCalled();
+    sinTienda.unmount();
+
+    montar(undefined, repositorio(), { pagos: { ...pagosNoDisponibles, disponible: true } });
+    await waitFor(() => expect(actual).toHaveBeenCalled());
+    repositorioSuyo.mockRestore();
+  });
+
+  it('con una, aparece y se abre', async () => {
+    montar(undefined, repositorio(), { pagos: { ...pagosNoDisponibles, disponible: true } });
+    expect(await pista(es.suscripcion.titulo)).toBe(es.suscripcion.breve.sinSaber);
+    await pulsar(es.suscripcion.titulo);
+    expect(await screen.findByRole('header', { name: es.suscripcion.titulo })).toBeTruthy();
   });
 
   it('se puede cambiar la contraseña y volver', async () => {
@@ -415,8 +443,21 @@ describe('configuración', () => {
     expect((await interruptor('Usar solo wifi')).props.value).toBe(true);
   });
 
-  it('la analítica aparece apagada y dice que no incluye lo que escribes', async () => {
+  it('sin a dónde enviarlas no se pregunta por las estadísticas, y lo elegido no se toca', async () => {
+    ajustes = { ...ajustes, analytics_enabled: true };
     montar();
+    await ir('Configuración', 'Copia y datos');
+    await cambiar('Usar solo wifi', true);
+    await waitFor(() => expect(ajustes.wifi_only_downloads).toBe(true));
+
+    expect(screen.queryByText('Estadísticas anónimas')).toBeNull();
+    expect(ajustes.analytics_enabled).toBe(true);
+  });
+
+  it('con destino, aparecen apagadas y dicen que no incluyen lo que escribes', async () => {
+    montar(undefined, repositorio(), {
+      analitica: { ...analiticaNoDisponible, disponible: true },
+    });
     await ir('Configuración', 'Copia y datos');
 
     expect((await interruptor('Estadísticas anónimas')).props.value).toBe(false);
@@ -505,8 +546,35 @@ describe('configuración', () => {
     await elegir('Sin avisos desde 23:00');
 
     await elegida('Sin avisos desde 23:00');
-    expect(screen.getByText(/^De 23:00 a 07:00 solo sonarán/)).toBeTruthy();
+    expect(screen.getByText('De 23:00 a 07:00 no sonará ninguno.')).toBeTruthy();
     await waitFor(() => expect(ajustes.quiet_from_minute).toBe(1380));
+  });
+
+  it('se elige también cuándo vuelven a sonar, para quien ora temprano', async () => {
+    montar();
+    await ir('Configuración', 'Avisos');
+    await elegida('Vuelven a sonar a las 07:00');
+    await elegir('Vuelven a sonar a las 05:00');
+
+    await elegida('Vuelven a sonar a las 05:00');
+    expect(screen.getByText('De 22:00 a 05:00 no sonará ninguno.')).toBeTruthy();
+    await waitFor(() => expect(ajustes.quiet_to_minute).toBe(300));
+  });
+
+  it('se puede quedar sin horas de silencio, y volver a tenerlas', async () => {
+    montar();
+    await ir('Configuración', 'Avisos');
+    const { silencio, silencioNinguno } = es.perfil.ajustes;
+    await cambiar(silencio, false);
+
+    expect(await screen.findByText(silencioNinguno)).toBeTruthy();
+    // Sin ellas no hay horas que elegir.
+    expect(screen.queryByText(es.perfil.ajustes.silencioDesde)).toBeNull();
+    await waitFor(() => expect(ajustes.quiet_from_minute).toBe(ajustes.quiet_to_minute));
+
+    await cambiar(silencio, true);
+    await elegida('Sin avisos desde 22:00');
+    await elegida('Vuelven a sonar a las 07:00');
   });
 
   it('el techo diario se puede bajar, incluso hasta ninguno', async () => {
@@ -520,7 +588,24 @@ describe('configuración', () => {
     await elegida('Ninguno');
   });
 
-  it('solo se ofrece lo que hace algo: novedades no manda nadie todavía', async () => {
+  it('cada tipo de aviso se apaga y se enciende por su cuenta', async () => {
+    montar();
+    await ir('Configuración', 'Avisos');
+    const { habito, oracion } = es.perfil.ajustes.tipos;
+    expect((await interruptor(habito.nombre)).props.value).toBe(true);
+
+    await cambiar(habito.nombre, false);
+    await cambiar(oracion.nombre, false);
+    await waitFor(() => expect(ajustes.muted_notification_categories).toBe('habito,oracion'));
+    expect((await interruptor('Agenda')).props.value).toBe(true);
+
+    await cambiar(habito.nombre, true);
+    await waitFor(() => expect(ajustes.muted_notification_categories).toBe('oracion'));
+    expect((await interruptor(habito.nombre)).props.value).toBe(true);
+    expect((await interruptor(oracion.nombre)).props.value).toBe(false);
+  });
+
+  it('solo se ofrece lo que hace algo: lo que nadie avisa todavía no tiene interruptor', async () => {
     montar();
     await ir('Configuración', 'Avisos');
 
@@ -528,7 +613,15 @@ describe('configuración', () => {
     const nombres = screen
       .getAllByRole('switch')
       .map(({ props }) => props.accessibilityLabel as string);
-    expect(nombres).toEqual(['Recordatorios y avisos', 'Decir de qué es']);
+    expect(nombres).toEqual([
+      'Recordatorios y avisos',
+      'Decir de qué es',
+      'Agenda',
+      'Hábitos',
+      'Oración',
+      'Sermones',
+      'Horas sin avisos',
+    ]);
   });
 
   it('en un teléfono sin nada con que identificarse, el interruptor no se queda encendido en falso', async () => {

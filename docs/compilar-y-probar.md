@@ -25,20 +25,31 @@ En el panel de Supabase, y en este orden:
 
 1. **Cambia la clave secreta** si ha pasado por un chat, un correo o una captura:
    *Project Settings → API*.
-2. **Aplica las migraciones que falten.** Mira cuál fue la última:
+2. **Aplica las migraciones que falten.** Son los cambios de la base de datos, y van
+   numerados. Para ver en cuál está la tuya, abre *SQL Editor*, pega esto y pulsa **Run**:
 
    ```sql
-   select version from public.schema_migrations order by version;
+   select max(version) as la_ultima from public.schema_migrations;
    ```
 
-   Si es la 0030, pega entero
-   [`migraciones-pendientes.sql`](../supabase/migraciones-pendientes.sql) en el editor
-   de SQL y ejecútalo una vez. Si es otra, mira
-   [cómo generar las que faltan](../supabase/README.md#aplicar-el-esquema).
+   | Lo que contesta | Qué hacer |
+   | --- | --- |
+   | Empieza por **0034** | Abre [`migraciones-pendientes.sql`](../supabase/migraciones-pendientes.sql), que trae de la 0035 en adelante. Cópialo entero, pégalo en *SQL Editor* y pulsa **Run**, una sola vez |
+   | Empieza por otro número | Ese archivo no te sirve: [saca el tuyo](#si-tu-base-está-en-otro-número) |
+   | Que `schema_migrations` no existe, o nada | Si el proyecto es nuevo y está vacío, lo mismo con [`esquema-completo.sql`](../supabase/esquema-completo.sql), que las trae todas |
+
+   El panel puede avisar de que hay una «operación destructiva»: se acepta. Al terminar,
+   repite la pregunta del principio: tiene que salir un número más alto. **Si da un error, no
+   se ha cambiado nada.** Vuelve a mirar en qué número estás.
 3. **Configura los correos** de
-   [«Olvidé mi contraseña»](../supabase/README.md#correo-de-olvidé-mi-contraseña) y de
+   [confirmar una cuenta nueva](../supabase/README.md#correo-para-confirmar-una-cuenta-nueva),
+   de [«Olvidé mi contraseña»](../supabase/README.md#correo-de-olvidé-mi-contraseña) y de
    [cambiar el correo](../supabase/README.md#cambiar-el-correo-desde-el-perfil). Puedes
-   dejarlo para después, pero hasta entonces esas dos cosas no funcionan.
+   dejarlo para después, pero hasta entonces las dos últimas cosas no funcionan, y al crear
+   una cuenta llega un enlace en vez de un código.
+4. **Pon la Biblia y los planes de lectura.** La aplicación no los trae dentro, y sin ellos esas
+   dos pantallas salen vacías. Son unos minutos: primero [la Biblia](poner-la-biblia.md) y
+   después [los planes](poner-los-planes.md).
 
 El correo que trae Supabase de fábrica solo llega a los miembros del proyecto. Para la
 primera prueba, crea la cuenta con el mismo correo con el que entras en Supabase.
@@ -50,6 +61,23 @@ cuenta con un correo que no es suyo.
 
 Para que se pueda entrar con Google o con Apple hay que
 [configurarlo aparte](entrar-con-apple-y-google.md). No hace falta para empezar.
+
+### Si tu base está en otro número
+
+Hace falta el proyecto en el ordenador ([paso 2](#2-preparar-el-ordenador)). Súmale uno al
+número que te ha salido: si es la 0030, la primera que te falta es la **0031**. Ponla en esta
+línea, en la Terminal del Mac:
+
+```sh
+cd ~/QFaith && git pull && npm run -s sql:pendientes 0031 && pbcopy < supabase/migraciones-pendientes.sql && git checkout -- supabase/migraciones-pendientes.sql
+```
+
+Deja copiadas las que faltan, desde esa hasta la última. Pégalas en *SQL Editor* y pulsa
+**Run**, una sola vez.
+
+- Si dice «No hay migraciones desde la…», no te falta ninguna.
+- Si al pegarlas sale «Antes de esto falta aplicar la migración…», el número era más bajo.
+  No se ha cambiado nada: repítelo con el que dice ahí.
 
 ## 2. Preparar el ordenador
 
@@ -200,7 +228,7 @@ Por orden: si falla uno de los primeros, lo demás no se puede juzgar.
 | --- | --- | --- |
 | 1 | Abrirla | Se abre, con la letra y los colores de las capturas |
 | 2 | **Crear cuenta y cronometrar** | Tarda unos segundos: ahí se hacen las llaves. Apunta cuántos |
-| 3 | Confirmar el correo y entrar | El enlace del correo puede acabar en una página en blanco: el correo ya está confirmado. Vuelve y entra |
+| 3 | Confirmar el correo con el código que llega | Se entra sin volver a escribir la contraseña. Si llega un enlace, falta la plantilla del paso 1: ábrelo, aunque acabe en una página en blanco, vuelve y toca «Ya lo he confirmado». Si cierras la aplicación antes de escribirlo, entra con el mismo correo y la misma contraseña y te lo vuelve a pedir. Si habías creado la cuenta dos veces con contraseñas distintas, con la segunda no se entra todavía: toca «Crear cuenta» otra vez y usa el código nuevo |
 | 4 | Escribir en el diario, cerrar la aplicación del todo y abrirla | Pide huella o cara, y lo escrito sigue ahí |
 | 5 | Dejarla abierta y cambiar a otra aplicación | En la lista de aplicaciones abiertas no se lee nada tuyo |
 | 6 | Modo avión: escribir, cerrar, abrir, quitar el modo avión | No se pierde nada, y al volver la red se sube solo |
@@ -215,8 +243,8 @@ Por orden: si falla uno de los primeros, lo demás no se puede juzgar.
 | 15 | Eliminar la cuenta | Dice cuándo se borrará y deja cancelarlo |
 
 **Lo que hoy estará vacío o no responderá**, y no es un fallo: la Biblia y los planes
-(faltan los textos), la IA, la suscripción y los avisos enviados desde el servidor
-(faltan los proveedores), y la iglesia si no has creado ninguna en Supabase.
+si aún no los has puesto (punto 4 del paso 1), la IA, la suscripción y los avisos enviados
+desde el servidor (faltan los proveedores), y la iglesia si no has creado ninguna en Supabase.
 
 ## 6. Cómo contar un fallo
 

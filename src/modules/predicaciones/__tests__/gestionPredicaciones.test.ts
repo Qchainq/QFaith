@@ -7,6 +7,7 @@ import {
   LARGO_DEL_BOSQUEJO,
   LARGO_DEL_LUGAR,
   LARGO_DEL_TITULO,
+  tallerVacio,
   type BorradorPredicacion,
   type ContenidoPredicacion,
   type Predicacion,
@@ -37,6 +38,7 @@ const BORRADOR: BorradorPredicacion = {
 };
 const una = (cambio: Partial<Predicacion> = {}): Predicacion => ({
   ...BORRADOR,
+  ...tallerVacio(),
   id: 'p1',
   creadoEn: '2026-12-01T10:00:00.000Z',
   actualizadoEn: '2026-12-01T10:00:00.000Z',
@@ -130,7 +132,7 @@ it('los tres grupos, cada uno en su orden', () => {
 
 it('para otra vez: lo mismo, sin fecha y con los pasos por hacer', () => {
   const antes = una();
-  const nueva = paraOtraVez(antes);
+  const nueva = paraOtraVez(antes, new Date('2026-12-29T15:00:00.000Z'));
   expect(nueva).toMatchObject({
     titulo: antes.titulo,
     lugar: antes.lugar,

@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 
 import type { Renglon } from '@modules/agenda/models/renglon';
 import type { Pendiente } from '@modules/borradores/models/borrador';
+import { configuracion } from '@shared/constants/configuracion';
 import es from '@shared/i18n/locales/es.json';
 import {
   demasiadoPequenos,
@@ -193,6 +194,29 @@ describe('los hábitos de hoy', () => {
     renderizar(pantalla());
     pulsar(inicio.sinHabitos.titulo);
     expect(acciones.alAbrir).toHaveBeenCalledWith('habitos');
+  });
+});
+
+describe('los accesos', () => {
+  const { ia, ...losDemas } = inicio.accesos;
+  const acompanante = (encendido: boolean) =>
+    jest.replaceProperty(configuracion, 'acompanante', encendido);
+  afterEach(() => jest.restoreAllMocks());
+
+  it('con el Acompañante encendido, está y lleva a él', () => {
+    acompanante(true);
+    renderizar(pantalla());
+    pulsar(ia);
+    expect(acciones.alAbrir).toHaveBeenCalledWith('ia');
+  });
+
+  it('apagado no se nombra, y los demás siguen todos', () => {
+    acompanante(false);
+    renderizar(pantalla());
+    expect(screen.queryByText(ia)).toBeNull();
+    for (const nombre of [losDemas.personas, losDemas.diario, losDemas.biblioteca]) {
+      expect(screen.getByRole('button', { name: nombre })).toBeTruthy();
+    }
   });
 });
 

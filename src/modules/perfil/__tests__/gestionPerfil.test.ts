@@ -60,6 +60,7 @@ const AJUSTES: FilaAjustes = {
   max_summaries_per_day: 1,
   max_promotional_per_week: 1,
   promotional_consent: false,
+  muted_notification_categories: '',
 };
 
 interface Espia {
@@ -264,6 +265,7 @@ describe('ajustes', () => {
         quiet_from_minute: 5000,
         quiet_to_minute: -1,
         max_spiritual_per_day: 90,
+        muted_notification_categories: 'del_futuro,habito,seguridad',
       }),
     ).toMatchObject({
       tema: 'system',
@@ -271,6 +273,25 @@ describe('ajustes', () => {
       silencioDesde: 1320,
       silencioHasta: 420,
       maxEspiritualesAlDia: 3,
+      avisosApagados: ['habito'],
+    });
+  });
+
+  it('de partida no hay ningún tipo de aviso apagado', () => {
+    expect(AJUSTES_POR_DEFECTO.avisosApagados).toEqual([]);
+  });
+
+  it('tocar dos tipos seguidos deja los dos, y lo que esta versión no conoce sigue', async () => {
+    const { cuenta, cambios } = await enElTelefono({
+      leerAjustes: async () => ({ ...AJUSTES, muted_notification_categories: 'agenda,del_futuro' }),
+    });
+    await Promise.all([
+      guardarAjustes(cuenta, 'usuario-1', { avisos: { habito: false } }),
+      guardarAjustes(cuenta, 'usuario-1', { avisos: { oracion: false, agenda: true } }),
+    ]);
+
+    await expect(cambios('ajustes')).resolves.toEqual({
+      muted_notification_categories: 'del_futuro,habito,oracion',
     });
   });
 });

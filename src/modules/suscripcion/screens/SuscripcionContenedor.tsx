@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
-import type { PuertoPagos } from '@shared/services/suscripcion/puertoPagos';
+import { pagosEnUso, type PuertoPagos } from '@shared/services/suscripcion/puertoPagos';
 import type { RepositorioSuscripcion } from '@shared/services/suscripcion/repositorioSuscripcion';
 
 import { PantallaSuscripcion } from './PantallaSuscripcion';
@@ -23,11 +23,11 @@ export interface PropsSuscripcionContenedor {
 
 export function SuscripcionContenedor({
   alVolver,
-  pagos,
+  pagos = pagosEnUso,
   repositorio,
 }: PropsSuscripcionContenedor) {
   const { t } = useTranslation();
-  const suscripcion = useSuscripcionActual(repositorio);
+  const suscripcion = useSuscripcionActual(pagos, repositorio);
   const productos = useProductos(pagos);
   const comprar = useComprar(pagos);
   const restaurar = useRestaurarCompras(pagos);
@@ -45,7 +45,7 @@ export function SuscripcionContenedor({
     <PantallaSuscripcion
       suscripcion={suscripcion.data ?? null}
       productos={productos.data ?? []}
-      cargando={suscripcion.isPending}
+      cargando={pagos.disponible && suscripcion.isPending}
       sinProductos={cargaFallida(productos)}
       nadaQueRestaurar={restaurar.data?.length === 0}
       fallo={falloDeLoUltimo(
@@ -55,7 +55,7 @@ export function SuscripcionContenedor({
       comprando={comprar.isPending}
       restaurando={restaurar.isPending}
       alComprar={(productoId) => comprar.mutate(productoId)}
-      alRestaurar={() => restaurar.mutate()}
+      alRestaurar={pagos.disponible ? () => restaurar.mutate() : null}
       alVolver={alVolver}
     />
   );

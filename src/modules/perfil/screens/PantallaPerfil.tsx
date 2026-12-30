@@ -42,8 +42,11 @@ export interface PropsPantallaPerfil {
   readonly sincronizacion?: SituacionDeSincronizacion | null;
   /** Los últimos siete días en media línea, ya escrita. */
   readonly progreso: string;
-  /** `sinSaber` si no se ha podido preguntar: a quien paga no se le dice que no. */
-  readonly suscripcion: SituacionDeAcceso | 'sinSaber';
+  /**
+   * `sinSaber` si no se ha podido preguntar: a quien paga no se le dice que no. `null` mientras
+   * no haya con qué pagarla: entonces no se nombra.
+   */
+  readonly suscripcion: SituacionDeAcceso | 'sinSaber' | null;
   /** `undefined` mientras no se sepa. */
   readonly enPapelera?: number | undefined;
   readonly alAbrir: (destino: DestinoDelPerfil) => void;
@@ -133,13 +136,15 @@ export function PantallaPerfil({
             detalle={t('perfil.detalles.cuenta')}
             alPulsar={() => alAbrir('cuenta')}
           />
-          <Fila
-            icono="suscripcion"
-            tinte="dorado"
-            titulo={t('suscripcion.titulo')}
-            detalle={t(`suscripcion.breve.${suscripcion}`)}
-            alPulsar={() => alAbrir('suscripcion')}
-          />
+          {suscripcion === null ? null : (
+            <Fila
+              icono="suscripcion"
+              tinte="dorado"
+              titulo={t('suscripcion.titulo')}
+              detalle={t(`suscripcion.breve.${suscripcion}`)}
+              alPulsar={() => alAbrir('suscripcion')}
+            />
+          )}
           <Fila
             icono="exportar"
             tinte="oliva"

@@ -18,6 +18,7 @@ const ASPECTO: Readonly<Record<Grupo, Aspecto>> = {
   diario: ASPECTO_DE_CONTENIDO.journal_entries,
   oracion: ASPECTO_DE_CONTENIDO.prayers,
   habitos: ASPECTO_DE_CONTENIDO.habits,
+  metas: ASPECTO_DE_CONTENIDO.goals,
   memorial: ASPECTO_DE_CONTENIDO.memorials,
   biblia: ASPECTO_DE_CONTENIDO.bible_notes,
   sermones: ASPECTO_DE_CONTENIDO.sermon_notes,

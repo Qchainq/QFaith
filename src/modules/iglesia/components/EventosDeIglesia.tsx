@@ -6,9 +6,9 @@ import { NotaPrivada } from '@shared/components/NotaPrivada';
 
 import type { Evento } from '../models/iglesia';
 import type { AccionDeIglesia } from '../use-cases/gestionIglesia';
-import { TarjetaDeEvento } from './TarjetaDeEvento';
+import { TarjetaDeEvento, type PropsTarjetaDeEvento } from './TarjetaDeEvento';
 
-export interface PropsEventosDeIglesia {
+export interface PropsEventosDeIglesia extends Pick<PropsTarjetaDeEvento, 'avisoDe'> {
   /** Los de después del próximo, que está arriba. */
   readonly eventos: readonly Evento[];
   /** Hay alguno, aunque aquí debajo no quede ninguno. */
@@ -17,7 +17,13 @@ export interface PropsEventosDeIglesia {
   readonly alHacer: (accion: AccionDeIglesia) => void;
 }
 
-export function EventosDeIglesia({ eventos, hayMas, trabajando, alHacer }: PropsEventosDeIglesia) {
+export function EventosDeIglesia({
+  eventos,
+  hayMas,
+  trabajando,
+  alHacer,
+  avisoDe,
+}: PropsEventosDeIglesia) {
   const { t } = useTranslation();
   return (
     <>
@@ -28,6 +34,7 @@ export function EventosDeIglesia({ eventos, hayMas, trabajando, alHacer }: Props
           conDescripcion
           trabajando={trabajando}
           alHacer={alHacer}
+          avisoDe={avisoDe}
         />
       ))}
       <CajaPunteada

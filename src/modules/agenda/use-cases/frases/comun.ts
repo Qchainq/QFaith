@@ -67,6 +67,8 @@ export interface Lectura {
   readonly antes: string;
   readonly despues: string;
   readonly hoy: string;
+  /** Lo que ya han entendido los temas de antes. */
+  readonly hallado: Hallazgo;
 }
 
 export interface Regla {
@@ -95,6 +97,8 @@ export interface Lengua {
   /** Palabras que dicen si es por la mañana o por la tarde. */
   readonly deManana: RegExp;
   readonly deTarde: RegExp;
+  /** Lo que suele acabar pasada la medianoche. «De siete a cuatro», sin más, es un trabajo. */
+  readonly deNoche: RegExp;
   /** Es el desayuno, o levantarse. «Comprar pan para el desayuno» solo lo nombra. */
   readonly esAlEmpezarElDia: (frase: string, hora: number) => boolean;
   /** Lo que se queda colgando al quitar lo de alrededor. */
@@ -110,8 +114,14 @@ const LETRAS = 'A-Za-zÀ-ÖØ-öø-ÿ';
 const MAYUSCULAS = 'A-ZÀ-ÖØ-Þ';
 /** Con su punto: sin contarlo, «con la Dra. Ruiz» era quedar con alguien llamado «Dra». */
 const TRATAMIENTO =
-  '(?:(?:Dra?|Sra?|Srta|Prof|Lic|Ing|Arq|Hno|Hna|Pbro|Pr|Rev|Mrs?|Ms|St|Sto|Sta)\\. )?';
-const NOMBRE = `${TRATAMIENTO}[${MAYUSCULAS}][${LETRAS}'’-]*(?: [${MAYUSCULAS}][${LETRAS}'’-]*)*`;
+  '(?:(?:D|Dña|Dra?|Sra?|Srta|Prof|Lic|Ing|Arq|Hno|Hna|Pbro|Pr|Rev|Mrs?|Ms|St|Sto|Sta)\\. )?';
+/**
+ * «María del Carmen», «Pedro de la Cruz», «Jan van der Berg». Con mayúscula detrás: en «Marta de
+ * la iglesia», lo de detrás no es de su nombre.
+ */
+const EN_MEDIO = '(?:(?:del|de(?: l[ao]s?)?|d[aio]s?|du|van(?: de[rn]?)?|von(?: de[rnm])?) )?';
+const PALABRA = `[${MAYUSCULAS}][${LETRAS}'’-]*`;
+const NOMBRE = `${TRATAMIENTO}${PALABRA}(?: ${EN_MEDIO}${PALABRA})*`;
 
 /** «con Marta, Luis y Ana Ruiz». */
 export const nombresTras = (palabra: string, y: string): RegExp =>
@@ -312,6 +322,36 @@ export function ordinalDelMes(
   const primero = enEl(mes === undefined ? este : { ano: este.ano, mes });
   if (primero >= hoy) return primero;
   return enEl(mes === undefined ? moverMes(este, 1) : { ano: este.ano + 1, mes });
+}
+
+/**
+ * Lo que se repite solo durante un mes, o de un mes a otro: desde cuándo y hasta cuándo.
+ *
+ * Los de ahora si aún queda alguno, y si no, los del año que viene. `null` si no se repite por
+ * semanas ni por días: «el 5 de cada mes en enero» no se entiende.
+ */
+export function duranteUnMes(
+  mes: number,
+  /** El último, si se dicen dos. */
+  otro: number | undefined,
+  ano: string | undefined,
+  { hallado: { repite }, hoy }: Pick<Lectura, 'hallado' | 'hoy'>,
+): Hallazgo | null {
+  if (repite === undefined || !['semana', 'dia'].includes(repite.cada)) return null;
+  const { dias = [] } = repite;
+  const cuantosMeses = ((otro ?? mes) - mes + 12) % 12;
+  const enElAno = (cual: number): Hallazgo | null => {
+    const hasta = ultimoDiaDe(moverMes({ ano: cual, mes }, cuantosMeses));
+    const primero = primerDiaDe({ ano: cual, mes });
+    let fecha = primero < hoy && hoy <= hasta ? hoy : primero;
+    while (dias.length > 0 && !dias.includes(diaDeLaSemanaDe(fecha))) fecha = moverDia(fecha, 1);
+    return fecha <= hasta ? { fecha, hasta } : null;
+  };
+  if (ano !== undefined && ano !== '') return enElAno(Number(ano));
+  const este = mesDe(hoy).ano;
+  // De noviembre a febrero, dicho en enero, empezó el año pasado.
+  const candidatos = [este - 1, este, este + 1].map(enElAno);
+  return candidatos.find((uno) => uno !== null && (uno.fecha ?? '') >= hoy) ?? null;
 }
 
 /** Hasta aquí, varios días seguidos son algo que dura. Más ya es un horario. */

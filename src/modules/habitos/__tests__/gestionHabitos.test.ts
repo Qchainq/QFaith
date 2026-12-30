@@ -2,10 +2,11 @@
 // (invariante 12). Estas pruebas la fijan para que no se erosione.
 import { esErrorApp } from '@shared/errores/erroresApp';
 
-import { cumplidosRecientes, fechaDeHoy, type Habito } from '../models/habito';
+import { cumplidosRecientes, fechaDeHoy, LARGO_DE_LA_NOTA, type Habito } from '../models/habito';
 import type { RepositorioHabitos } from '../repositories/repositorioHabitos';
 import {
   alternarDia,
+  anotarComoFue,
   guardarHabito,
   pausarHabito,
   resumirHabito,
@@ -41,7 +42,7 @@ const VALIDO = {
 };
 
 describe('pausar', () => {
-  const DE_LA_LISTA = { id: 'h', activo: true, titulo: 'Leer', descripcion: '' };
+  const DE_LA_LISTA = { id: 'h', activo: true, titulo: 'Leer', descripcion: '', fechaFin: null };
 
   it('solo cambia eso: lo que se corrigió en otro teléfono se queda', async () => {
     const { repositorio, guardar } = repositorioFalso();
@@ -59,6 +60,18 @@ describe('pausar', () => {
       descripcion: 'Sin prisa.',
       activo: false,
     });
+  });
+
+  it('retomar uno que llegó a su último día le quita la fecha, o seguiría terminado', async () => {
+    const { repositorio, guardar } = repositorioFalso();
+    const terminado = { ...DE_LA_LISTA, fechaFin: '2026-12-24' };
+    jest.mocked(repositorio.obtener).mockResolvedValue(terminado as Habito);
+
+    await pausarHabito(repositorio, terminado, '2026-12-30');
+
+    expect(guardar).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'h', activo: true, fechaFin: null }),
+    );
   });
 
   it('si ya no está, se dice: escribirlo lo traería de vuelta', async () => {
@@ -162,6 +175,41 @@ describe('alternar un día', () => {
       alternarDia(repositorio, { habitoId: 'h', fecha, hoy: '2026-08-02' }),
     ).rejects.toMatchObject({ claveMensaje: 'habitos.errores.fechaInvalida' });
     expect(marcados.size).toBe(0);
+  });
+});
+
+describe('contar cómo fue', () => {
+  const contar = (repositorio: RepositorioHabitos, cambios: { fecha?: string; nota?: string }) =>
+    anotarComoFue(repositorio, {
+      habitoId: 'h',
+      fecha: '2026-08-01',
+      nota: ' El salmo 23. ',
+      hoy: '2026-08-02',
+      ...cambios,
+    });
+
+  it('se guarda con su día, sin los espacios de los lados', async () => {
+    const { repositorio } = repositorioFalso(['2026-08-01']);
+
+    await contar(repositorio, {});
+
+    expect(repositorio.marcarCumplido).toHaveBeenCalledWith({
+      habitoId: 'h',
+      fecha: '2026-08-01',
+      nota: 'El salmo 23.',
+    });
+  });
+
+  it('ni de mañana, ni más largo de lo que cabe', async () => {
+    const { repositorio } = repositorioFalso();
+
+    await expect(contar(repositorio, { fecha: '2026-08-03' })).rejects.toMatchObject({
+      claveMensaje: 'habitos.errores.fechaInvalida',
+    });
+    await expect(
+      contar(repositorio, { nota: 'a'.repeat(LARGO_DE_LA_NOTA + 1) }),
+    ).rejects.toMatchObject({ claveMensaje: 'habitos.errores.notaLarga' });
+    expect(repositorio.marcarCumplido).not.toHaveBeenCalled();
   });
 });
 

@@ -12,30 +12,42 @@ import { Boton } from '@shared/components/Boton';
 import { BotonesDeCabecera } from '@shared/components/BotonesDeCabecera';
 import { AIRE_ARRIBA } from '@shared/components/Cabecera';
 import { ALTO_HASTA_LA_LUNA, Noche } from '@shared/components/dibujos/Noche';
+import { Ficha } from '@shared/components/Ficha';
 import { Nombres } from '@shared/components/Nombres';
 import { Pareja } from '@shared/components/Pareja';
 import { Texto } from '@shared/components/Texto';
 import { useIntento } from '@shared/errores/fallos';
+import { diaDe } from '@shared/i18n/fechas';
+import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useAtras } from '@shared/navigation/atras';
+import {
+  claveDeReferencia,
+  referenciaLegible,
+  type Referencia,
+} from '@shared/services/contenido/referencia';
 import { useMarco } from '@shared/state/estadoMarco';
 import { medidaDe } from '@shared/theme/dimensiones';
 import { ProveedorTono, SobreLaCabecera, useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 import { useMovimientoReducido } from '@shared/theme/useMovimientoReducido';
 
-import type { EstadoPeticion, Peticion } from '../models/peticion';
+import type { AvancePeticion, EstadoPeticion, Peticion } from '../models/peticion';
 
 export interface PropsMomentoDeOrar {
   readonly peticion: Peticion;
   /** Por cuál se va, de cuántas. */
   readonly numero: number;
   readonly total: number;
+  /** Lo último que se anotó: por cómo está ahora es por lo que se ora. */
+  readonly ultimoAvance: AvancePeticion | null;
   /** Lo que la lleva al Memorial, si se acaba de dar por respondida. */
   readonly recuerdo: ReactNode;
   readonly alAmen: () => void;
   readonly alAnotar: () => void;
   readonly alCambiarEstado: (estado: EstadoPeticion) => Promise<void>;
   readonly alEditar: () => void;
+  /** Abre un pasaje en la Biblia. */
+  readonly alLeer?: ((pasaje: Referencia) => void) | undefined;
   readonly alCerrar: () => void;
 }
 
@@ -50,14 +62,16 @@ export function MomentoDeOrar(props: PropsMomentoDeOrar) {
 }
 
 function Dentro({
-  peticion: { id, titulo, detalle, personas, estado },
+  peticion: { id, titulo, detalle, personas, pasajes, estado },
   numero,
   total,
+  ultimoAvance,
   recuerdo,
   alAmen,
   alAnotar,
   alCambiarEstado,
   alEditar,
+  alLeer,
   alCerrar,
 }: PropsMomentoDeOrar) {
   const { t } = useTranslation();
@@ -66,6 +80,7 @@ function Dentro({
   const { width, height } = useWindowDimensions();
   const { lateral } = medidaDe(width, height);
   const quieto = useMovimientoReducido();
+  const legible = useFechaLegible();
   const { error, intentar } = useIntento();
   useMarco({ arriba: 'light', abajo: 'light', sinPestanas: true });
   useAtras(() => {
@@ -155,6 +170,38 @@ function Dentro({
             </Texto>
           )}
           <Nombres nombres={personas} centrados />
+          {ultimoAvance === null ? null : (
+            <View
+              accessible
+              accessibilityLabel={`${legible(diaDe(ultimoAvance.creadoEn))}. ${ultimoAvance.texto}`}
+              style={{ alignItems: 'center', gap: espaciado.xs, maxWidth: 270 }}
+            >
+              <Texto nivel="pie" style={{ color: escena.sobreSecundario }}>
+                {legible(diaDe(ultimoAvance.creadoEn))}
+              </Texto>
+              <Texto style={{ textAlign: 'center' }}>{ultimoAvance.texto}</Texto>
+            </View>
+          )}
+          {pasajes.length === 0 || alLeer === undefined ? null : (
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                gap: espaciado.sm,
+              }}
+            >
+              {pasajes.map((pasaje) => (
+                <Ficha
+                  key={claveDeReferencia(pasaje)}
+                  accion
+                  icono="biblia"
+                  etiqueta={referenciaLegible(t, pasaje)}
+                  alPulsar={() => alLeer(pasaje)}
+                />
+              ))}
+            </View>
+          )}
         </Animated.View>
       </ScrollView>
 

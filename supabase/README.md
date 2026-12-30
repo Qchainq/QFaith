@@ -15,9 +15,10 @@ añadirse ninguna.**
 | `esquema-completo.sql` | Generado. Todas las migraciones concatenadas, para una base **vacía**. Regenerar con `npm run sql:combinar`. |
 | `migraciones-pendientes.sql` | Generado. Solo de una migración en adelante, para una base que ya tiene parte aplicada. Regenerar con `npm run sql:pendientes 0006`. |
 | `biblia/` | La Reina-Valera 1909 y lo que la carga. Los pasos, en [`docs/poner-la-biblia.md`](../docs/poner-la-biblia.md). |
+| `planes/` | Los 18 planes de lectura, en español y en inglés, y lo que los carga. Se puede repetir. Los pasos, en [`docs/poner-los-planes.md`](../docs/poner-los-planes.md). |
 | `correos/` | Plantillas para pegar en el panel de Supabase. |
 | `tests/00_sustituto_auth.sql` | Sustituto local del esquema `auth`. Solo para PostgreSQL local: **nunca se aplica a un proyecto real.** |
-| `tests/01_…` a `14_….sql` | Baterías de aislamiento, eliminación de cuenta, papelera, dispositivos retirados, compartir en la iglesia y dejar de recibir. |
+| `tests/01_…` en adelante | Baterías de aislamiento, eliminación de cuenta, papelera, dispositivos retirados, compartir en la iglesia, dejar de recibir y leer en grupo, entre otras. |
 | `tests/ejecutar-pruebas.sh` | Recrea una base limpia, aplica las migraciones y corre las baterías. |
 
 ## Aplicar el esquema
@@ -69,6 +70,12 @@ poner: no las toques a mano, porque al ponerse al día desharía el cambio.
 
 ## Escribir un plan de lectura
 
+Los que trae la aplicación están en [`planes/cargar-planes.sql`](planes/cargar-planes.sql), y ahí
+se añaden y se corrigen: el archivo explica cómo, y
+`src/shared/services/contenido/__tests__/planesPublicados.test.ts` los vigila. Cómo se publican
+está en [`docs/poner-los-planes.md`](../docs/poner-los-planes.md). Lo de abajo es cómo quedan en la
+base.
+
 Las lecturas de cada día van en `reading_plan_days.bible_references`:
 
 ```json
@@ -80,6 +87,28 @@ El libro se escribe con su código internacional (USFM): `GEN`, `PSA`, `MAT`,
 `src/shared/i18n/locales/es.json`. La aplicación pone el nombre en el idioma de
 la persona. Un código que no esté en la lista se enseña tal cual. Los versículos
 son opcionales.
+
+## Correo para confirmar una cuenta nueva
+
+Con «Confirm email» encendido, que es como tiene que estar, no se entra hasta demostrar que
+el correo es de quien crea la cuenta. La aplicación también pide un **código**. En
+**Authentication**:
+
+1. **Emails → Templates → Confirm signup.** Pega
+   [`correos/confirmar-correo.html`](correos/confirmar-correo.html) como cuerpo y pon de
+   asunto «Tu código para Agenda de Líder · Your Agenda de Líder code». Lo que importa es
+   `{{ .Token }}`: es el código.
+2. El servicio de correo propio y la caducidad de 3600 segundos son los mismos que en
+   [«Olvidé mi contraseña»](#correo-de-olvidé-mi-contraseña). Sin el primero, a nadie de
+   fuera del proyecto le llega el código y no puede entrar.
+
+Mientras no esté pegada llega el correo de fábrica, con un enlace que puede acabar en una
+página que no existe. El correo queda confirmado igual: se vuelve a la aplicación y se toca
+«Ya lo he confirmado».
+
+Entre un correo y el siguiente a la misma persona, Supabase hace esperar un rato (*Minimum
+interval per user*). La aplicación no lo cuenta como fallo, porque solo pasa cuando la cuenta
+existe y lo delataría.
 
 ## Correo de «Olvidé mi contraseña»
 
@@ -264,10 +293,22 @@ escribir.
 
 ## Asistente
 
+Está apagado hasta que se contrate un proveedor de IA. Todo lo que hay que hacer, con lo que
+va antes, está en [`docs/encender-el-acompanante.md`](../docs/encender-el-acompanante.md).
+
 La función Edge `asistente` pregunta a la base de datos si quien escribe puede y
-cuántas veces lleva hoy. **Primero la migración 0032 y después
-`npx supabase functions deploy asistente`**: al revés no contesta a nadie hasta
-que esté la migración.
+cuántas veces lleva hoy. **Primero la migración 0032 y después la función**: al revés no
+contesta a nadie hasta que esté la migración. Desde el panel se publica en un solo archivo,
+con la orden de la guía. Con la herramienta de Supabase, en los tres que son:
+
+```bash
+npx supabase functions deploy asistente --no-verify-jwt
+```
+
+Sin `--no-verify-jwt` la plataforma solo deja pasar las sesiones firmadas a la antigua. La
+función comprueba la sesión ella misma.
+
+La clave va en `x-api-key` si `IA_URL` es la de Anthropic, y si no como `Authorization: Bearer`.
 
 El tope son 50 preguntas por persona y día (en UTC). Se cambia sin tocar el
 código:
@@ -276,9 +317,15 @@ código:
 npx supabase secrets set IA_TOPE_DIARIO=80
 ```
 
+Con `0` no contesta a nadie: es la manera de pararlo sin publicar otra versión.
+
 De lo que se pregunta no se guarda nada: `assistant_usage` tiene una fila por
 persona con el día y cuántas van. La ayuda en una crisis no gasta ni depende de
 esto: la da el teléfono, sin red.
+
+Desde la 0036, de una respuesta mala se puede avisar. Llega el motivo, la fecha y la versión
+de las instrucciones, nunca el texto. **Alguien tiene que mirarlos**, y
+[la guía dice cómo](../docs/encender-el-acompanante.md#7-probarlo).
 
 ## Dispositivos retirados
 
@@ -299,17 +346,26 @@ select s.id from auth.sessions s join public.devices d on d.session_id = s.id
 
 ## Iglesias
 
-Las iglesias, los grupos, los eventos y los sermones se crean por ahora desde el
-panel, y los roles se dan ahí. La primera persona que lidera también:
+Desde la 0039 **una iglesia la crea cualquiera desde la aplicación**, y quien la crea reparte los
+encargos y lleva los grupos, los eventos y los sermones. No hace falta el panel. Hasta que la
+migración está puesta, la aplicación dice que esa parte aún no está disponible.
+
+**Aplícala a la vez que publicas la aplicación nueva.** Las versiones de antes buscan las iglesias
+en la tabla, que ya no se puede listar, y no encuentran ninguna por su código. Quien ya está en
+una no nota nada.
+
+Si una iglesia se queda sin nadie con encargo, nadie desde la aplicación puede coger el mando. Se
+da aquí, después de comprobar por otro medio que esa persona es de allí:
 
 ```sql
--- Después de que haya pedido entrar desde la aplicación.
-update public.church_memberships set role = 'pastor', membership_status = 'active',
-    joined_at = now()
- where church_id = '…' and user_id = '…';
+update public.church_memberships set role = 'administrator'
+ where church_id = '…' and user_id = '…' and membership_status = 'active';
 ```
 
-A partir de ahí, quien lidera acepta a las demás desde «Iglesia».
+Lo que cabe en cada campo lo exige la tabla también desde el panel, pero solo a lo que se escribe
+desde ahora. Para encontrar lo que se escribió antes y no cumple, `validate constraint` sobre
+`churches_textos_caben`, `churches_web_valida`, `church_groups_horario_valido` y las demás: no
+cambia nada, y falla si queda algo.
 
 **Aplica la migración 0026 antes de dar a nadie el código de una iglesia.** Hasta
 ella, cualquiera con cuenta podía darse de alta como `pastor` y `active`. No abría
@@ -323,7 +379,8 @@ select church_id, user_id, role, membership_status, created_at
 ```
 
 La 0026 programa otro trabajo diario, `qfaith-limpiar-comparticiones`, que borra
-las copias caducadas.
+las copias caducadas. Desde la 0038 borra también lo que ya no hace falta de las lecturas en
+grupo.
 
 ### Avisos de abuso
 
@@ -334,11 +391,12 @@ atiendan en 24 horas. La aplicación no los enseña en ningún sitio. Hasta que 
 ```sql
 -- Lo que falta por mirar. Varias personas avisando de la misma es lo que más dice.
 select r.reported_user_id, m.display_name, count(distinct r.reporter_user_id) as avisan,
-       array_agg(distinct r.reason) as motivos, min(r.created_at) as desde
+       array_agg(distinct r.content_type) as de_que, array_agg(distinct r.reason) as motivos,
+       min(r.created_at) as desde
   from public.abuse_reports r
   left join public.church_memberships m
     on m.user_id = r.reported_user_id and m.membership_status = 'active'
- where r.reviewed_at is null
+ where r.reviewed_at is null and r.reported_user_id is not null
  group by 1, 2 order by avisan desc, desde;
 
 -- Que deje de poder compartir. Lo que ya compartió deja de verse. Con
@@ -353,6 +411,47 @@ update public.abuse_reports set reviewed_at = now()
 
 No se puede ver el texto: está cifrado para quien lo recibió. Si hace falta saber
 más, hay que preguntárselo a quien avisó.
+
+Desde la 0038, `content_type` dice de qué es el aviso: una oración (`prayer`), algo escrito en
+una lectura en grupo (`reading_thought`) o **el título de una** (`group_reading`). El título sí se
+ve, porque va en claro, y si no debe estar se retira la lectura entera. Con eso se borra también
+lo que compartieron quienes participaban; el plan de cada persona sigue en su teléfono.
+
+```sql
+select r.created_at, r.reason, l.id, l.title, l.deleted_at is not null as ya_retirada
+  from public.abuse_reports r join public.group_readings l on l.id = r.prayer_id
+ where r.content_type = 'group_reading' and r.reviewed_at is null;
+
+update public.group_readings set deleted_at = now() where id = '…';
+```
+
+Una lectura retirada se borra a los treinta días, salvo que haya un aviso sin mirar.
+
+Desde la 0039 también se avisa **de una iglesia, un grupo, un evento o un sermón**. Esos no
+señalan a nadie y se miran aparte. Lo que publican va en claro, así que se puede leer:
+
+```sql
+select r.created_at, r.reason, r.content_type, i.id as iglesia, i.name, i.status,
+       coalesce(g.name, e.title, s.title, i.name) as que, e.description, s.public_summary
+  from public.abuse_reports r
+  join public.churches i on i.id = r.shared_via_id
+  left join public.church_groups g on g.id = r.prayer_id
+  left join public.church_events e on e.id = r.prayer_id
+  left join public.sermons s on s.id = r.prayer_id
+ where r.reviewed_at is null and r.reported_user_id is null
+ order by r.created_at;
+
+-- Parar una iglesia entera: nadie la encuentra, deja de verse y nadie organiza nada en ella.
+-- Con `active` vuelve a como estaba.
+update public.churches set status = 'suspended' where id = '…';
+
+-- O solo eso.
+update public.church_events set status = 'cancelled', deleted_at = now() where id = '…';
+update public.sermons set publication_status = 'archived' where id = '…';
+
+update public.abuse_reports set reviewed_at = now()
+ where prayer_id = '…' and reviewed_at is null;
+```
 
 ## Papelera
 

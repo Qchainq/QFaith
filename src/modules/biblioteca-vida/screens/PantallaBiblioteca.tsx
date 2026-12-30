@@ -1,78 +1,63 @@
-// Lo que se ha escrito, por temas. Pantalla pura.
+// Lo que se ha escrito, para volver a encontrarlo. Pantalla pura.
 //
-// Aquí no se lee nada: cada ficha lleva a su original.
-import { useState } from 'react';
+// Aquí no se lee nada entero: cada cosa lleva a su original.
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
-import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
-import { Fila } from '@shared/components/Fila';
-import { GrupoFilas } from '@shared/components/GrupoFilas';
-import type { NombreIcono } from '@shared/components/Icono';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { Seccion } from '@shared/components/Seccion';
+import { Segmentos } from '@shared/components/Segmentos';
 import type { Sitio } from '@shared/components/sitio';
-import { diaDe, fechaBreve } from '@shared/i18n/fechas';
-import { useTema } from '@shared/theme/ProveedorTema';
-import type { NombreTinte } from '@shared/theme/tokens';
+import { diaDe } from '@shared/i18n/fechas';
 
-import { SOBRESALE, TarjetaDeTema } from '../components/TarjetaDeTema';
-import type { ElementoBiblioteca, Origen, Tema } from '../models/biblioteca';
-import type { TemaConTextos } from '../use-cases/organizarBiblioteca';
+import type { ConPiezas } from '../components/ListaDePiezas';
+import { UnDiaComoHoy } from '../components/UnDiaComoHoy';
+import { VistaDeFechas } from '../components/VistaDeFechas';
+import { VistaDePasajes } from '../components/VistaDePasajes';
+import { VistaDeRespuestas } from '../components/VistaDeRespuestas';
+import { VistaDeTemas } from '../components/VistaDeTemas';
+import type { Pieza } from '../models/biblioteca';
 
-export interface PropsPantallaBiblioteca {
-  /** Los del tema elegido, o todos. */
-  readonly elementos: readonly ElementoBiblioteca[];
-  readonly temas: readonly TemaConTextos[];
-  readonly temaActivo: Tema | null;
-  /** Lo escrito que todavía no está aquí. */
-  readonly porOrganizar: number;
+export const VISTAS = ['temas', 'fechas', 'respuestas', 'pasajes'] as const;
+export type Vista = (typeof VISTAS)[number];
+
+export interface PropsPantallaBiblioteca extends ConPiezas {
+  readonly piezas: readonly Pieza[];
+  /** Lo de este mismo día en otros años. */
+  readonly deHoy: readonly Pieza[];
+  readonly vista: Vista;
   readonly ilegibles: number;
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
   readonly cargando?: boolean;
-  readonly organizando?: boolean;
   /** Por dónde se iba en la lista. */
   readonly sitio?: Sitio;
-  readonly alElegirTema: (tema: Tema | null) => void;
-  readonly alOrganizar: () => void;
-  readonly alAbrir?: ((elemento: ElementoBiblioteca) => void) | undefined;
+  readonly loUltimoDe: (pieza: Pieza) => string;
+  /** Lo que se abre encima para corregir algo. */
+  readonly pie?: ReactNode;
+  readonly alCambiarVista: (vista: Vista) => void;
+  readonly alVerPasaje: (clave: string) => void;
   readonly alBuscar?: (() => void) | undefined;
 }
 
-const ASPECTO: Readonly<Record<Origen, { icono: NombreIcono; tinte: NombreTinte }>> = {
-  diario: { icono: 'diario', tinte: 'acento' },
-  oracion: { icono: 'oracion', tinte: 'arcilla' },
-  habito: { icono: 'habitos', tinte: 'oliva' },
-  notaBiblica: { icono: 'biblia', tinte: 'acento' },
-};
-
-const TEMAS_A_LA_VISTA = 4;
-const DE_UNA_VEZ = 20;
-
 export function PantallaBiblioteca({
-  elementos,
-  temas,
-  temaActivo,
-  porOrganizar,
+  piezas,
+  deHoy,
+  vista,
   ilegibles,
   fallo = null,
   cargando = false,
-  organizando = false,
   sitio,
-  alElegirTema,
-  alOrganizar,
-  alAbrir,
+  loUltimoDe,
+  pie,
+  alCambiarVista,
+  alVerPasaje,
   alBuscar,
+  ...conPiezas
 }: PropsPantallaBiblioteca) {
-  const { t, i18n } = useTranslation();
-  const { espaciado } = useTema();
-  const [todosLosTemas, setTodosLosTemas] = useState(false);
-  const [cuantos, setCuantos] = useState(DE_UNA_VEZ);
-
+  const { t } = useTranslation();
   const comunes = {
     titulo: t('biblioteca.titulo'),
     descripcion: t('biblioteca.descripcion'),
@@ -80,29 +65,7 @@ export function PantallaBiblioteca({
   };
   if (cargando) return <PantallaBase {...comunes} mensajeCargando={t('biblioteca.cargando')} />;
 
-  const hoy = diaDe(new Date().toISOString());
-  const elegido = temas.findIndex(({ tema }) => tema === temaActivo);
-  // El elegido no puede quedarse detrás de «Ver más temas»: no se sabría cuál es.
-  const plegados = !todosLosTemas && elegido < TEMAS_A_LA_VISTA;
-  const elegirTema = (tema: Tema | null): void => {
-    setCuantos(DE_UNA_VEZ);
-    alElegirTema(tema);
-  };
-  const boton = (
-    <Boton
-      variante={porOrganizar > 0 ? 'primario' : 'secundario'}
-      etiqueta={t(
-        organizando
-          ? 'biblioteca.organizando'
-          : porOrganizar > 0
-            ? 'biblioteca.organizar'
-            : 'biblioteca.organizarOtraVez',
-      )}
-      cargando={organizando}
-      onPress={alOrganizar}
-    />
-  );
-
+  const vacia = piezas.length === 0;
   return (
     <PantallaBase
       {...comunes}
@@ -112,95 +75,54 @@ export function PantallaBiblioteca({
           ? []
           : [{ icono: 'buscar', etiqueta: t('biblioteca.buscar'), alPulsar: alBuscar }]
       }
+      {...(vacia
+        ? {}
+        : {
+            bajoElTitulo: (
+              <Segmentos
+                nombre={t('biblioteca.vistas.titulo')}
+                opciones={VISTAS.map((valor) => ({
+                  valor,
+                  etiqueta: t(`biblioteca.vistas.${valor}`),
+                }))}
+                valor={vista}
+                alElegir={alCambiarVista}
+              />
+            ),
+          })}
+      pie={pie}
     >
-      <Desplazable separacion="lg" sitio={sitio}>
+      {/* Otra forma de mirarlo empieza por arriba. */}
+      <Desplazable key={vista} separacion="lg" sitio={sitio}>
         {ilegibles > 0 ? <Aviso texto={t('biblioteca.ilegibles', { count: ilegibles })} /> : null}
-        {elementos.length === 0 ? (
+        {vacia ? (
           <EstadoVacio
             icono="biblioteca"
             tinte="dorado"
-            titulo={t(porOrganizar > 0 ? 'biblioteca.porEmpezarTitulo' : 'biblioteca.vaciaTitulo')}
-            mensaje={
-              porOrganizar > 0
-                ? t('biblioteca.porEmpezar', { count: porOrganizar })
-                : t('biblioteca.sinElementos')
-            }
-          >
-            {porOrganizar > 0 ? boton : null}
-          </EstadoVacio>
-        ) : (
+            titulo={t('biblioteca.vaciaTitulo')}
+            mensaje={t('biblioteca.sinElementos')}
+          />
+        ) : vista === 'temas' ? (
           <>
-            {temas.length === 0 ? null : (
-              <View style={{ gap: espaciado.sm }}>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    flexWrap: 'wrap',
-                    marginHorizontal: -SOBRESALE,
-                    marginTop: -SOBRESALE,
-                  }}
-                >
-                  {(plegados ? temas.slice(0, TEMAS_A_LA_VISTA) : temas).map((uno) => (
-                    <TarjetaDeTema
-                      key={uno.tema}
-                      {...uno}
-                      elegido={uno.tema === temaActivo}
-                      alPulsar={() => elegirTema(uno.tema === temaActivo ? null : uno.tema)}
-                    />
-                  ))}
-                </View>
-                {temas.length <= TEMAS_A_LA_VISTA || elegido >= TEMAS_A_LA_VISTA ? null : (
-                  <Boton
-                    variante="texto"
-                    compacto
-                    etiqueta={t(plegados ? 'biblioteca.verMasTemas' : 'biblioteca.verMenosTemas')}
-                    onPress={() => setTodosLosTemas(plegados)}
-                  />
-                )}
-              </View>
-            )}
-            <Seccion
-              titulo={t(temaActivo === null ? 'biblioteca.todo' : `biblioteca.temas.${temaActivo}`)}
-              {...(temaActivo === null
-                ? {}
-                : {
-                    accion: {
-                      etiqueta: t('biblioteca.verTodo'),
-                      alPulsar: () => elegirTema(null),
-                    },
-                  })}
-            >
-              <GrupoFilas>
-                {elementos.slice(0, cuantos).map((elemento) => {
-                  const origen = t(`biblioteca.origenes.${elemento.origen}`);
-                  return (
-                    <Fila
-                      key={elemento.id}
-                      {...ASPECTO[elemento.origen]}
-                      titulo={elemento.titulo === '' ? elemento.resumen : elemento.titulo}
-                      detalle={
-                        elemento.ocurridoEn === null
-                          ? origen
-                          : t('biblioteca.deDonde', {
-                              origen,
-                              fecha: fechaBreve(diaDe(elemento.ocurridoEn), i18n.language, hoy),
-                            })
-                      }
-                      {...(alAbrir === undefined ? {} : { alPulsar: () => alAbrir(elemento) })}
-                    />
-                  );
-                })}
-              </GrupoFilas>
-              {elementos.length <= cuantos ? null : (
-                <Boton
-                  variante="texto"
-                  etiqueta={t('biblioteca.verMas')}
-                  onPress={() => setCuantos(cuantos + DE_UNA_VEZ)}
-                />
-              )}
-            </Seccion>
-            {boton}
+            <UnDiaComoHoy
+              piezas={deHoy}
+              hoy={diaDe(new Date().toISOString())}
+              lineaDe={conPiezas.lineaDe}
+              alAbrir={conPiezas.alAbrir}
+            />
+            <VistaDeTemas piezas={piezas} {...conPiezas} />
           </>
+        ) : vista === 'fechas' ? (
+          <VistaDeFechas piezas={piezas} {...conPiezas} />
+        ) : vista === 'respuestas' ? (
+          <VistaDeRespuestas
+            piezas={piezas}
+            lineaDe={conPiezas.lineaDe}
+            loUltimoDe={loUltimoDe}
+            alAbrir={conPiezas.alAbrir}
+          />
+        ) : (
+          <VistaDePasajes piezas={piezas} alVer={alVerPasaje} />
         )}
       </Desplazable>
     </PantallaBase>

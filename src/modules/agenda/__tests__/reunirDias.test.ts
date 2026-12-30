@@ -1,7 +1,8 @@
 import type { Habito } from '@modules/habitos/models/habito';
 import type { Evento } from '@modules/iglesia/models/iglesia';
 import type { Peticion } from '@modules/oracion/models/peticion';
-import type { Predicacion } from '@modules/predicaciones/models/predicacion';
+import { claveDePaso } from '@modules/predicaciones/models/clave';
+import { tallerVacio, type Predicacion } from '@modules/predicaciones/models/predicacion';
 import type { AccionSermon } from '@modules/sermones/models/sermon';
 
 import type { Apunte } from '../models/apunte';
@@ -396,6 +397,7 @@ describe('lo que se va a predicar', () => {
     bosquejo: '',
     pasos: [],
     aviso: null,
+    ...tallerVacio(),
     creadoEn: '2026-12-01T00:00:00.000Z',
     actualizadoEn: '2026-12-01T00:00:00.000Z',
   };
@@ -416,6 +418,85 @@ describe('lo que se va a predicar', () => {
 
   it('sin día todavía, no sale', () => {
     expect(enEnero([{ ...sembrador, fecha: null }]).size).toBe(0);
+  });
+
+  describe('y sus pasos con día', () => {
+    const conPasos = (
+      fecha: string | null,
+      pasos: readonly [string, string | null, boolean][],
+    ) => ({
+      ...sembrador,
+      fecha,
+      pasos: pasos.map(([texto, , hecho]) => ({ id: texto, texto, hecho })),
+      diasDePasos: pasos.flatMap(([texto, dia]) => (dia === null ? [] : [{ id: texto, dia }])),
+    });
+    const AYER = '2026-12-28';
+    const enCadaDia = (predicacion: Predicacion) =>
+      [
+        ...reunirDias(
+          { apuntes: [], predicaciones: [predicacion] },
+          { desde: AYER, hasta: '2027-01-04', hoy: HOY },
+        ),
+      ].map(([dia, suyos]) => [dia, titulos(suyos)]);
+
+    it('están en el suyo, se marcan y dicen de cuál son', () => {
+      const [paso] = enUnDia({
+        predicaciones: [conPasos('2027-01-10', [['Repasar', HOY, false]])],
+      });
+      expect(paso).toMatchObject({
+        de: 'paso',
+        id: claveDePaso('sembrador', 'Repasar'),
+        hora: null,
+        hecho: false,
+        deQue: 'El sembrador',
+      });
+    });
+
+    it('de los días que ya pasaron, solo los que se hicieron', () => {
+      expect(
+        enCadaDia(
+          conPasos('2027-01-10', [
+            ['Leer', AYER, true],
+            ['Estudiar', AYER, false],
+            ['Repasar', '2027-01-04', false],
+            ['Sin día', null, false],
+          ]),
+        ),
+      ).toEqual([
+        [AYER, ['Leer']],
+        ['2027-01-04', ['Repasar']],
+      ]);
+    });
+
+    it('cuando ya se dio, lo que faltaba no se sigue pidiendo', () => {
+      expect(enCadaDia(conPasos(AYER, [['Repasar', '2027-01-04', false]]))).toEqual([
+        [AYER, ['El sembrador']],
+      ]);
+      // Sin fecha puesta, sus días valen igual.
+      expect(enCadaDia(conPasos(null, [['Repasar', HOY, false]]))).toEqual([[HOY, ['Repasar']]]);
+    });
+
+    it('entre las tareas, los de hoy y los que vienen. Lo de antes no se reclama', () => {
+      const tareas = reunirTareas(
+        {
+          apuntes: [],
+          predicaciones: [
+            conPasos('2027-01-10', [
+              ['Leer', AYER, false],
+              ['Estudiar', HOY, false],
+              ['La idea', HOY, true],
+              ['Repasar', '2027-01-04', false],
+              ['De ayer', AYER, true],
+            ]),
+          ],
+        },
+        HOY,
+      );
+      expect(titulos(tareas.deAntes)).toEqual([]);
+      expect(titulos(tareas.paraHoy)).toEqual(['Estudiar']);
+      expect(titulos(tareas.masAdelante)).toEqual(['Repasar']);
+      expect(titulos(tareas.hechas)).toEqual(['La idea']);
+    });
   });
 });
 

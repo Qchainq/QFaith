@@ -153,7 +153,12 @@ export function crearRepositorioAgenda(dependencias: DependenciasRepositorioAgen
     await motor.registrarEliminacionLocal(TIPO_AGENDA, id);
   }
 
-  return { leer, obtener, guardar, marcar, eliminar };
+  /** La saca de la papelera, tal como se fue. */
+  async function restaurar(id: string): Promise<void> {
+    await motor.registrarRestauracionLocal(TIPO_AGENDA, id);
+  }
+
+  return { leer, obtener, guardar, marcar, eliminar, restaurar };
 }
 
 export type RepositorioAgenda = ReturnType<typeof crearRepositorioAgenda>;

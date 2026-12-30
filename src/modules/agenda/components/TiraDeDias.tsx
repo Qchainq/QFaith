@@ -1,7 +1,7 @@
 // Los siete días de una semana, para pasar de uno a otro de un toque.
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { Icono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
@@ -16,6 +16,7 @@ import {
   mesDe,
   moverDia,
 } from '@shared/i18n/calendario';
+import { esLetraGrande } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA, type NombreTinte } from '@shared/theme/tokens';
 
@@ -46,6 +47,25 @@ export function TiraDeDias({ dia, hoy, alElegir, tintes, decir }: PropsTiraDeDia
   const empieza = inicioDeLaSemana(idioma);
   const iniciales = escribir.inicialesDeLaSemana(empieza);
   const primero = empiezaLaSemana(dia, empieza);
+  // Con la letra grande no cabe junto al mes. Al final, para que al salir no se muevan bajo el
+  // dedo ni las flechas ni los días.
+  const debajo = esLetraGrande(useWindowDimensions().fontScale);
+  const irAHoy =
+    dia === hoy ? null : (
+      <Pulsable
+        onPress={() => alElegir(hoy)}
+        accessibilityLabel={t('agenda.irAHoy')}
+        estiloInterior={{
+          minHeight: AREA_TACTIL_MINIMA,
+          justifyContent: 'center',
+          paddingHorizontal: tema.espaciado.sm,
+        }}
+      >
+        <Texto nivel="etiqueta" tono="acento">
+          {t('agenda.irAHoy')}
+        </Texto>
+      </Pulsable>
+    );
 
   return (
     <Superficie
@@ -56,21 +76,7 @@ export function TiraDeDias({ dia, hoy, alElegir, tintes, decir }: PropsTiraDeDia
         <Texto nivel="boton" style={{ flex: 1 }}>
           {escribir.mes(mesDe(dia))}
         </Texto>
-        {dia === hoy ? null : (
-          <Pulsable
-            onPress={() => alElegir(hoy)}
-            accessibilityLabel={t('agenda.irAHoy')}
-            estiloInterior={{
-              minHeight: AREA_TACTIL_MINIMA,
-              justifyContent: 'center',
-              paddingHorizontal: tema.espaciado.sm,
-            }}
-          >
-            <Texto nivel="etiqueta" tono="acento">
-              {t('agenda.irAHoy')}
-            </Texto>
-          </Pulsable>
-        )}
+        {debajo ? null : irAHoy}
         {(
           [
             ['volver', t('agenda.semanaAnterior'), -7],
@@ -135,6 +141,7 @@ export function TiraDeDias({ dia, hoy, alElegir, tintes, decir }: PropsTiraDeDia
           );
         })}
       </View>
+      {debajo ? irAHoy : null}
     </Superficie>
   );
 }

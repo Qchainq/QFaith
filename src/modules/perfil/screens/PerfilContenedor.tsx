@@ -25,30 +25,31 @@ import { useSituacionDeSincronizacion } from '@modules/sincronizacion/hooks/useS
 import { PorDecidirContenedor } from '@modules/sincronizacion/screens/PorDecidirContenedor';
 import { useSuscripcionActual } from '@modules/suscripcion/hooks/useSuscripcion';
 import { SuscripcionContenedor } from '@modules/suscripcion/screens/SuscripcionContenedor';
-import { esErrorApp } from '@shared/errores/erroresApp';
 import { cargaFallida } from '@shared/errores/fallos';
+import { analiticaEnUso, type PuertoAnalitica } from '@shared/services/analitica/puertoAnalitica';
 import { usePuedeIdentificarse } from '@shared/services/seguridad/usePuedeIdentificarse';
 import type { RepositorioPerfil } from '@shared/services/supabase/repositorioPerfil';
 import { situacionDeAcceso } from '@shared/services/suscripcion/estadoDeAcceso';
+import { pagosEnUso, type PuertoPagos } from '@shared/services/suscripcion/puertoPagos';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 
 import type { PropsDeAjustes } from '../components/PantallaDeAjustes';
 import {
-  useAjustes,
   useCancelarEliminacion,
   useDispositivos,
   useEliminacionPendiente,
-  useGuardarAjustes,
   useGuardarPerfil,
   usePerfil,
   useRevocarDispositivo,
   useSolicitarEliminacion,
 } from '../hooks/usePerfil';
+import { usePropsDeAjustes } from '../hooks/usePropsDeAjustes';
 import { AvisosContenedor } from './AvisosContenedor';
 import { BloqueoContenedor } from './BloqueoContenedor';
+import { ConversacionesDeAntes } from './ConversacionesDeAntes';
+import { CopiaYDatosContenedor } from './CopiaYDatosContenedor';
 import { PantallaConfiguracion, type DestinoDeConfiguracion } from './PantallaConfiguracion';
-import { PantallaCopiaYDatos } from './PantallaCopiaYDatos';
 import { PantallaDispositivos } from './PantallaDispositivos';
 import { PantallaEditarPerfil } from './PantallaEditarPerfil';
 import { PantallaEliminarCuenta } from './PantallaEliminarCuenta';
@@ -59,11 +60,14 @@ import {
   type PropsPantallaTuCuenta,
 } from './PantallaTuCuenta';
 
-type Vista = DestinoDelPerfil | DestinoDeLaCuenta | DestinoDeConfiguracion;
+type Vista = DestinoDelPerfil | DestinoDeLaCuenta | DestinoDeConfiguracion | 'conversaciones';
 
 export interface PropsPerfilContenedor {
   /** Inyectable para las pruebas: evita depender de la red. */
   readonly repositorio?: RepositorioPerfil;
+  /** Inyectables para las pruebas: con uno conectado se ofrece lo que sin él no se nombra. */
+  readonly pagos?: PuertoPagos;
+  readonly analitica?: PuertoAnalitica;
   readonly alCerrarSesion?: PropsPantallaTuCuenta['alCerrarSesion'];
   /** Cambiarla toca la sesión y las claves, que son del arranque. */
   readonly alCambiarContrasena: PropsPantallaCambiarContrasena['alCambiar'];
@@ -75,6 +79,8 @@ export interface PropsPerfilContenedor {
 
 export function PerfilContenedor({
   repositorio,
+  pagos = pagosEnUso,
+  analitica = analiticaEnUso,
   alCerrarSesion,
   alCambiarContrasena,
   cambioDeCorreo,
@@ -85,7 +91,6 @@ export function PerfilContenedor({
   /** Por dónde se ha llegado a la que se ve. Vacío es la portada. */
   const [camino, setCamino] = useState<readonly Vista[]>([]);
   const [confirmandoBorrado, setConfirmandoBorrado] = useState(false);
-  const [errorAjustes, setErrorAjustes] = useState<string | null>(null);
 
   const correo = useEstadoSesion((estado) => estado.usuario?.correo ?? '');
   const usuarioId = useEstadoSesion((estado) => estado.usuario?.id ?? '');
@@ -94,24 +99,22 @@ export function PerfilContenedor({
   const situacion = useSituacionDeSincronizacion(usuarioId);
   const porSubir = useEstadoSincronizacion((estado) => estado.porSubir);
   const semana = useLoHecho('semana', fechaDeHoy(ahora ?? new Date()));
-  const suscripcion = useSuscripcionActual();
+  const suscripcion = useSuscripcionActual(pagos);
   const enPapelera = useCuantoEnPapelera();
 
   const perfil = usePerfil(repositorio);
-  const ajustes = useAjustes(repositorio);
+  const ajustes = usePropsDeAjustes(repositorio);
   const dispositivos = useDispositivos(repositorio);
   const pendiente = useEliminacionPendiente(repositorio);
 
   const guardarPerfil = useGuardarPerfil(repositorio);
-  const guardarAjustes = useGuardarAjustes(repositorio);
   const puedeIdentificarse = usePuedeIdentificarse();
   const revocar = useRevocarDispositivo(repositorio);
   const solicitar = useSolicitarEliminacion(repositorio);
   const cancelar = useCancelarEliminacion(repositorio);
 
   const abrir = (vista: Vista): void => {
-    // Lo que falló la última vez que se entró no es de ahora.
-    setErrorAjustes(null);
+    ajustes.olvidarFallo();
     setConfirmandoBorrado(false);
     revocar.reset();
     solicitar.reset();
@@ -119,7 +122,7 @@ export function PerfilContenedor({
     setCamino([...camino, vista]);
   };
   const volver = (): void => {
-    setErrorAjustes(null);
+    ajustes.olvidarFallo();
     setCamino(camino.slice(0, -1));
   };
   const conAhora = ahora === undefined ? {} : { ahora };
@@ -127,23 +130,7 @@ export function PerfilContenedor({
   // que todavía no ha salido de aquí.
   const sincronizacion = perfil.sinEnviar ? ({ en: 'pendiente' } as const) : situacion;
 
-  const deAjustes: PropsDeAjustes = {
-    ajustes: ajustes.data ?? null,
-    cargando: ajustes.isPending,
-    sinEnviar: ajustes.sinEnviar,
-    error: errorAjustes,
-    alCambiar: (cambio) => {
-      setErrorAjustes(null);
-      guardarAjustes.mutate(cambio, {
-        // Un fallo al encender la biometría no puede quedar en silencio:
-        // el interruptor volvería a su sitio y parecería un error de la
-        // aplicación en vez de un dispositivo sin huella configurada.
-        onError: (causa) =>
-          setErrorAjustes(esErrorApp(causa) ? causa.claveMensaje : 'errores.generico'),
-      });
-    },
-    alVolver: volver,
-  };
+  const deAjustes: PropsDeAjustes = { ...ajustes.props, alVolver: volver };
 
   switch (camino.at(-1)) {
     case 'editar':
@@ -181,12 +168,16 @@ export function PerfilContenedor({
       return <BloqueoContenedor {...deAjustes} />;
     case 'copia':
       return (
-        <PantallaCopiaYDatos
+        <CopiaYDatosContenedor
           {...deAjustes}
           sincronizacion={sincronizacion}
+          conEstadisticas={analitica.disponible}
+          alAbrirConversaciones={() => abrir('conversaciones')}
           alExportar={() => abrir('exportar')}
         />
       );
+    case 'conversaciones':
+      return <ConversacionesDeAntes alVolver={volver} />;
     case 'cuenta':
       return (
         <PantallaTuCuenta
@@ -249,7 +240,7 @@ export function PerfilContenedor({
         />
       );
     case 'suscripcion':
-      return <SuscripcionContenedor alVolver={volver} />;
+      return <SuscripcionContenedor pagos={pagos} alVolver={volver} />;
     case 'exportar':
       return <ExportarContenedor alVolver={volver} />;
     case 'porDecidir':
@@ -277,7 +268,11 @@ export function PerfilContenedor({
       sincronizacion={sincronizacion}
       progreso={progresoEnBreve(semana.cuentas, t, i18n.language)}
       suscripcion={
-        suscripcion.data === undefined ? 'sinSaber' : situacionDeAcceso(suscripcion.data)
+        !pagos.disponible
+          ? null
+          : suscripcion.data === undefined
+            ? 'sinSaber'
+            : situacionDeAcceso(suscripcion.data)
       }
       enPapelera={enPapelera}
       alAbrir={abrir}

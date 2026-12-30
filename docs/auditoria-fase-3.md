@@ -33,9 +33,8 @@ Los cuatro estados —cargando, vacío, error y sin conexión— se comprueban e
 las pruebas de cada módulo, no en un barrido común: dependen de qué pide cada
 pantalla y un barrido genérico no podría provocarlos de verdad.
 
-Falta a propósito una pantalla del mapa: los «Objetivos» del Perfil quedan para
-después del lanzamiento
-([por qué](master-prompt/README.md#aplazado-para-después-del-lanzamiento)).
+Lo que falta a propósito está en
+[«Aplazado para después del lanzamiento»](master-prompt/README.md#aplazado-para-después-del-lanzamiento).
 
 ## 2. Sin funciones simuladas visibles — **Cumplido**
 
@@ -60,12 +59,19 @@ el linter en cada Pull Request, no una búsqueda a mano.
 Los dos puertos sin proveedor —pagos y analítica— **no son simulaciones**:
 son interfaces con un adaptador vacío que nunca concede acceso ni envía nada.
 La diferencia importa. Un doble que devolviera un recibo falso abriría el
-contenido de pago a todo el mundo mientras durara el andamio; estos devuelven
-«no hay nada» y la pantalla lo dice.
+contenido de pago a todo el mundo mientras durara el andamio; estos dicen que no
+están disponibles y, mientras sea así, la aplicación no enseña ni la fila
+«Suscripción» ni el interruptor de las estadísticas. Al conectar un proveedor en
+`pagosEnUso` o en `analiticaEnUso` aparecen solos.
+
+El **Acompañante** tampoco se ofrece mientras no haya con qué responder: está detrás de
+`EXPO_PUBLIC_ACOMPANANTE`, apagado por defecto. Quien ya tuviera conversaciones las
+encuentra en «Copia y datos», donde se leen y se borran, y van en la copia que se lleva.
+La ayuda en una crisis no depende de ese interruptor.
 
 ## 3. Sin errores críticos — **Cumplido, con la salvedad de lo que no se ha probado en dispositivo**
 
-A 30 de diciembre de 2026, más de 5900 pruebas, todas en verde.
+A 30 de diciembre de 2026, más de 6200 pruebas, todas en verde.
 Cobertura global 98,9 % de líneas, por encima del 80 % que pide el documento, y
 por encima del 90 % en dominio, seguridad, cifrado y sincronización.
 
@@ -127,17 +133,15 @@ combinar se combina; lo demás se decide en «Cambios por decidir», que avisa e
 Inicio y en el perfil.
 
 Lo borrado pasa 30 días en la papelera, desde donde se restaura, y después
-desaparece de todos los dispositivos. **Falta aplicar la 0022**: mientras tanto
-restaurar funciona, pero el servidor no borra nada
-([cómo](../supabase/README.md#papelera)).
+desaparece de todos los dispositivos. Eso último lo hace el servidor, con la
+migración 0022 ([cómo](../supabase/README.md#papelera)).
 
 ## 8. La restauración ha sido probada — **Cumplido**
 
 En un teléfono nuevo basta con el correo y la contraseña. Hay prueba del
 recorrido completo, desde las pantallas: teléfono nuevo, contraseña, y el diario
 vuelve a leerse. También de cambiarla, de necesitar la anterior y de empezar de
-nuevo sin borrar lo de antes. **Falta aplicar la 0023**: sin ella el servidor no
-acepta cuentas nuevas.
+nuevo sin borrar lo de antes.
 
 **Cuidado con el coste**: preparar las llaves tardó unos once segundos en el
 servidor de desarrollo, con el mismo motor que llevan los teléfonos, y puede ser
@@ -163,9 +167,13 @@ sí necesitan red, y sus pantallas lo dicen.
 
 ## 10. Las políticas RLS están verificadas — **Cumplido**
 
-Treinta y cuatro migraciones, todas las tablas personales con RLS y `force`. Las cuatro
-últimas, de la 0031 a la 0034, están probadas en local y **falta aplicarlas** al proyecto real.
-Verificado contra motores reales, no leyendo el SQL.
+Todas las tablas personales llevan RLS y `force`. Verificado contra motores reales, no
+leyendo el SQL.
+
+El proyecto real está en la 0034, a 30 de diciembre de 2026. Las de la 0035 en adelante están
+probadas en local y **falta aplicarlas**: son las que trae `supabase/migraciones-pendientes.sql`.
+Al pegarlo comprueba que no falte ninguna anterior, y si falta no cambia nada
+([cómo ver en cuál está y qué pegar](compilar-y-probar.md#1-dejar-lista-la-base-de-datos)).
 
 ## 11. La IA respeta todos los límites — **Cumplido en lo automatizable**
 
@@ -174,7 +182,8 @@ Batería de evaluación con el conjunto fijo de preguntas que pide el Documento
 doctrinal, alucinaciones, inyección de prompts y lenguaje culpabilizador.
 
 **Falta** volver a ejecutarla contra el proveedor real cuando se elija modelo.
-Hoy corre contra el filtro y el prompt, que es lo que existe.
+Hoy corre contra el filtro y el prompt, que es lo que existe. Hasta entonces el
+Acompañante no se ofrece (ver el criterio 2).
 
 ## 12. El modo crisis está validado — **Cumplido en lo automatizable**
 
@@ -246,14 +255,12 @@ teléfono es la forma del crecimiento, y esa está fijada por pruebas.
 
 ## 17. La política de privacidad está disponible — **Pendiente**
 
-No existe. **Depende de una decisión humana**: el Documento 14 exige revisión
-legal profesional antes del lanzamiento comercial, y redactar una política de
-privacidad de una aplicación que trata datos religiosos —categoría especial en
-el RGPD— no es trabajo que deba hacerse sin abogado.
+Hay un borrador en [`docs/legal/`](legal/README.md), en español y en inglés, que parte de lo
+que la aplicación hace de verdad con cada dato. **No vale hasta que lo revise un abogado**: el
+Documento 14 lo exige antes del lanzamiento comercial, y la aplicación trata datos religiosos,
+categoría especial en el RGPD. Falta también rellenar sus huecos y publicarlo.
 
-Lo que sí puede prepararse cuando se pida: el inventario técnico de qué datos
-se tratan, dónde, cifrados con qué y durante cuánto. Esa parte está toda en el
-repositorio.
+Mientras no tenga dirección, en la aplicación no se nombra.
 
 ## 18. Los términos están disponibles — **Pendiente**
 
@@ -280,7 +287,11 @@ tarjeta. La capa de cliente lee estado y no lo decide.
 **Falta**, y **depende de ti**: elegir proveedor de pagos (StoreKit y Play
 Billing directos, o un intermediario) y escribir la Edge Function que valida
 el recibo contra la tienda y escribe la fila. `PuertoPagos` existe con
-adaptador vacío, así que no bloquea nada más.
+adaptador vacío, y mientras sea ese la suscripción no se nombra en la aplicación.
+
+Nada de lo que se ve hoy es de pago. **Hasta que se pueda pagar, no hay que marcar ningún
+plan con `is_premium`**: el servidor solo lo enseña a quien tiene suscripción, así que no
+lo vería nadie.
 
 ## 21. La eliminación de cuenta funciona — **Cumplido en código, falta desplegarlo**
 
@@ -356,8 +367,9 @@ no en un documento aparte que se desactualiza.
 | **Parcial** | 15, 16, 19, 20, 22 — **5** |
 | **Pendiente** | 17, 18, 23, 24 — **4** |
 
-Ninguno de los nueve incompletos es ya solo trabajo de programación. Se agrupan
-en tres:
+Ninguno de los nueve incompletos es ya solo trabajo de programación; lo que sí lo es,
+cifrar entera la base local, no está entre los 25 y se cuenta al final. Los nueve se
+agrupan en tres:
 
 1. **Requieren un dispositivo** (15, 16, 22 en parte): VoiceOver, TalkBack,
    inicio frío, FPS, y personas usando la aplicación.
@@ -398,11 +410,17 @@ arreglarlo y tiene su prueba. Lo que más importaba:
   veía: miles de pruebas en verde no dicen nada sobre si la
   aplicación llega a arrancar. Una importación que solo existe en Node o una
   dependencia que no resuelve pasan la suite entera y rompen el arranque.
-- **La base local no está cifrada por completo.** El Documento 7 lo pide y
-  `expo-sqlite` no trae SQLCipher, así que hoy los metadatos —fechas, estados,
-  tipo de entrada— son legibles para quien tenga acceso al sistema de archivos
-  de un dispositivo comprometido. Es el mismo conjunto que ya ve el servidor,
-  de modo que no amplía lo que se sabe de la persona, pero cerrarlo requiere un
-  módulo nativo. Está anotado en `almacenSqlite.ts`.
+- **La base local no está cifrada por completo.** El Documento 7 lo pide. Lo que se
+  escribe sí va cifrado, pero los metadatos —fechas, estados, tipo de entrada— son
+  legibles para quien tenga acceso al sistema de archivos de un dispositivo
+  comprometido. Es el mismo conjunto que ya ve el servidor, de modo que no amplía lo
+  que se sabe de la persona.
+
+  **Es trabajo de programación y no hace falta un módulo nativo propio**: `expo-sqlite`
+  ya trae SQLCipher (`vendor/sqlcipher`) y lo enciende su complemento con
+  `useSQLCipher`, que esta aplicación no usa. Falta encenderlo en `app.config.ts`, abrir
+  la base en `ejecutorExpo.ts` con una clave del almacén seguro (`PRAGMA key`, antes que
+  nada), pasar a cifrada la base de quien ya tenga la aplicación sin perder lo que esté
+  por subir, y compilar de nuevo. Lo tiene que revisar quien decide sobre el cifrado.
 - **Rotar la clave secreta de Supabase** que pasó por la conversación de
   desarrollo. Salta RLS por completo.

@@ -1,6 +1,5 @@
-// Recorrido del módulo con los repositorios reales de Diario y Oración. Es la
-// prueba que dice si los módulos pueden leerse entre sí sin que ninguno
-// conozca al otro y sin romper el aislamiento.
+// Recorrido del módulo con lo que escriben los demás, con sus repositorios de verdad. Es la
+// prueba que dice si la Biblioteca puede leerlos sin que ninguno la conozca.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 
@@ -8,13 +7,19 @@ import {
   crearRepositorioDiario,
   type RepositorioDiario,
 } from '@modules/diario/repositories/repositorioDiario';
-import { crearRepositorioOracion } from '@modules/oracion/repositories/repositorioOracion';
+import {
+  crearRepositorioMemorial,
+  type RepositorioMemorial,
+} from '@modules/memorial/repositories/repositorioMemorial';
+import {
+  crearRepositorioOracion,
+  type RepositorioOracion,
+} from '@modules/oracion/repositories/repositorioOracion';
 import {
   ProveedorSincronizacion,
   type Sincronizacion,
 } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
-import { TAMANO_PAGINA } from '@shared/database/paginacion';
 import {
   bloquear,
   claveDeDominio,
@@ -23,14 +28,16 @@ import {
   olvidarDispositivo,
 } from '@shared/services/keys/servicioClaves';
 import es from '@shared/i18n/locales/es.json';
-import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 import {
   crearServidorEnMemoria,
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import { fingirHoy } from '@shared/testing/fingirHoy';
+import { cifrar } from '@shared/services/crypto/servicioCriptografia';
 import { renderizar } from '@shared/testing/renderizar';
 import { llaveDePrueba } from '@shared/testing/llave';
 
+import { identificadorDeFicha } from '../repositories/repositorioBiblioteca';
 import { BibliotecaContenedor } from '../screens/BibliotecaContenedor';
 
 const { biblioteca } = es;
@@ -38,213 +45,372 @@ const USUARIO = 'usuario-1';
 let servidor: ServidorEnMemoria;
 let sincronizacion: Sincronizacion;
 let diario: RepositorioDiario;
+let oracion: RepositorioOracion;
+let memorial: RepositorioMemorial;
+
+const HOY = '2026-08-02';
 
 beforeEach(async () => {
+  fingirHoy(`${HOY}T17:00:00.000Z`);
   bloquear();
   await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
 
   const almacen = crearAlmacenEnMemoria();
   servidor = crearServidorEnMemoria();
-  const motor = crearMotorSincronizacion({
-    almacen,
-    remoto: servidor,
-    usuarioId: USUARIO,
-    dispositivoId: 'dispositivo-1',
-  });
   sincronizacion = crearSincronizacionDePrueba({ almacen, usuarioId: USUARIO, remoto: servidor });
 
-  // Contenido de partida, escrito con los repositorios de verdad de cada
-  // módulo: la Biblioteca tiene que poder leerlo sin conocerlos.
-  diario = crearRepositorioDiario({
-    motor,
+  // Todos escriben por el mismo motor, como en la aplicación: es quien avisa de que hay algo.
+  const comunes = {
+    motor: sincronizacion.motor,
     almacen,
     usuarioId: USUARIO,
-    claveDiario: () => claveDeDominio('diario'),
     claveHash: () => clavesDerivadas().claveHash,
-  });
-  await diario.guardar({
-    titulo: 'Gratitud de hoy',
-    cuerpo: 'Con mi familia sentí mucho gozo.',
-    etiquetas: [],
-    tipo: 'gratitude',
-    fecha: '2026-08-02',
-  });
-
-  const oracion = crearRepositorioOracion({
-    motor,
-    almacen,
-    usuarioId: USUARIO,
-    claveOracion: () => claveDeDominio('oracion'),
-    claveHash: () => clavesDerivadas().claveHash,
-  });
-  await oracion.guardar({
-    titulo: 'Por la salud de Marta',
-    detalle: 'Tengo miedo de lo que digan mañana.',
-    personas: ['Marta'],
-    categoria: 'salud',
+  };
+  diario = crearRepositorioDiario({ ...comunes, claveDiario: () => claveDeDominio('diario') });
+  oracion = crearRepositorioOracion({ ...comunes, claveOracion: () => claveDeDominio('oracion') });
+  memorial = crearRepositorioMemorial({
+    ...comunes,
+    claveMemorial: () => claveDeDominio('memorial'),
   });
 });
+afterEach(() => jest.useRealTimers());
+
+const entrada = (titulo: string, cuerpo: string, fecha: string = HOY) =>
+  diario.guardar({ titulo, cuerpo, etiquetas: [], tipo: 'general', fecha });
+const peticion = (titulo: string, detalle = '') =>
+  oracion.guardar({ titulo, detalle, personas: [] });
 
 const alAbrir = jest.fn();
-function montar() {
-  return renderizar(
+const alLeer = jest.fn();
+const alBuscar = jest.fn();
+beforeEach(() => [alAbrir, alLeer, alBuscar].forEach((una) => una.mockClear()));
+
+// Siempre la misma: con otra, el proveedor empezaría de cero.
+const construir = async () => sincronizacion;
+const montar = () =>
+  renderizar(
     <ProveedorSincronizacion
       usuarioId={USUARIO}
       dispositivoId="dispositivo-1"
-      construir={async () => sincronizacion}
+      construir={construir}
+      sincronizarEnSegundoPlano={false}
     >
-      <BibliotecaContenedor alAbrir={alAbrir} />
+      <BibliotecaContenedor alAbrir={alAbrir} alBuscar={alBuscar} alLeer={alLeer} />
     </ProveedorSincronizacion>,
   );
-}
 
+const boton = (name: string | RegExp) => screen.queryByRole('button', { name });
 const pulsar = async (name: string | RegExp): Promise<void> => {
   const uno = await screen.findByRole('button', { name });
   await act(async () => void fireEvent.press(uno));
 };
-/** Con algo por ordenar dice una cosa, y sin nada otra. */
-const organizar = (): Promise<void> => pulsar(/^(Organizar lo nuevo|Volver a organizar)$/);
-const tema = (nombre: string) => screen.queryByRole('button', { name: new RegExp(`^${nombre}, `) });
+const vista = async (cual: keyof typeof biblioteca.vistas): Promise<void> => {
+  const pestana = await screen.findByRole('tab', { name: biblioteca.vistas[cual] });
+  await act(async () => void fireEvent.press(pestana));
+};
+const tema = (nombre: string) => boton(new RegExp(`^${nombre}, `));
+const temasDe = (titulo: string) =>
+  boton(biblioteca.corregir.abrir.replace('{{titulo}}', titulo))?.props.accessibilityValue?.text;
+const fichas = () => sincronizacion.almacen.listar('life_library_items');
 
-describe('organizar', () => {
-  it('recoge lo escrito en el diario y en oración', async () => {
+describe('se ordena sola', () => {
+  it('al entrar ya está, sin nada que pulsar', async () => {
+    await entrada('Una tarde de domingo', 'Con mi familia sentí mucho gozo.');
+    await peticion('Por el examen', 'Tengo miedo.');
     montar();
-    // Antes se dice cuánto hay, y que se hace en el teléfono.
-    expect(await screen.findByText(/^Hay 2 textos tuyos por ordenar/)).toBeTruthy();
-    await organizar();
 
-    expect(await screen.findByText('Gratitud de hoy')).toBeTruthy();
-    expect(await screen.findByText('Por la salud de Marta')).toBeTruthy();
-    // Con todo ordenado se puede volver a hacer, sin que parezca que falta algo.
-    expect(screen.getByRole('button', { name: biblioteca.organizarOtraVez })).toBeTruthy();
+    expect(await screen.findByText('Una tarde de domingo')).toBeTruthy();
+    expect(screen.getByText('Por el examen')).toBeTruthy();
+    expect(temasDe('Una tarde de domingo')).toBe('Familia, Gozo');
+    expect(temasDe('Por el examen')).toBe('Ansiedad');
+    // Es un índice: por mirar no se guarda ninguna ficha.
+    expect(await fichas()).toEqual([]);
   });
 
-  it('cada ficha abre lo que se escribió', async () => {
+  it('sin título, se reconoce por cómo empieza y no se repite', async () => {
+    await entrada('', 'Un paseo por el río.\nLuego llegó la lluvia.');
     montar();
-    await organizar();
-    const [entrada] = (await diario.listar()).entradas;
-    await pulsar('Gratitud de hoy');
-    expect(alAbrir).toHaveBeenLastCalledWith({ tipo: 'journal_entries', clave: entrada?.id });
-    await pulsar('Por la salud de Marta');
-    expect(alAbrir).toHaveBeenLastCalledWith(expect.objectContaining({ tipo: 'prayers' }));
+    expect(await screen.findByText('Un paseo por el río.')).toBeTruthy();
+    expect(screen.getByText('Luego llegó la lluvia.')).toBeTruthy();
   });
 
-  it('lo que se escribe después se ofrece ordenarlo, y solo eso', async () => {
-    const primera = montar();
-    await organizar();
-    await screen.findByText('Gratitud de hoy');
-    primera.unmount();
-    await diario.guardar({
-      titulo: 'Otra tarde',
-      cuerpo: 'Texto.',
-      etiquetas: [],
-      tipo: 'general',
-      fecha: '2026-08-03',
+  it('cada cosa se abre en su sitio', async () => {
+    const { id } = await entrada('Una tarde', 'Texto.');
+    montar();
+    await pulsar('Una tarde');
+    expect(alAbrir).toHaveBeenLastCalledWith({ tipo: 'journal_entries', clave: id });
+  });
+
+  it('un día de un plan se abre por su plan y su número', async () => {
+    const { motor } = sincronizacion;
+    await motor.registrarCambioLocal({
+      id: '44444444-4444-4444-8444-444444444444',
+      tipoEntidad: 'reading_progress',
+      sobre: cifrar({
+        contenido: JSON.stringify({ reflexion: 'Me quedo con la calma.' }),
+        clave: claveDeDominio('planes'),
+        claveHash: clavesDerivadas().claveHash,
+        vinculo: {
+          usuarioId: USUARIO,
+          tipoEntidad: 'reading_progress',
+          entidadId: '44444444-4444-4444-8444-444444444444',
+        },
+      }),
+      metadatos: { user_plan_id: 'mio', day_number: 3, completed_at: '2026-08-01T17:00:00.000Z' },
     });
     montar();
-    await pulsar(biblioteca.organizar);
-    expect(await screen.findByText('Otra tarde')).toBeTruthy();
+    // Este teléfono no tiene el plan: se dice lo que se escribió.
+    await pulsar('Me quedo con la calma.');
+    expect(alAbrir).toHaveBeenLastCalledWith({ tipo: 'reading_progress', clave: 'mio:3' });
   });
 
-  it('clasifica cada elemento en su tema, en el dispositivo', async () => {
+  it('un tema enseña lo suyo, y se puede volver a verlo todo', async () => {
+    await entrada('Una tarde', 'Con mi familia.');
+    await peticion('Por el examen', 'Tengo miedo.');
     montar();
-
-    await organizar();
-    await screen.findByText('Gratitud de hoy');
-
+    await screen.findByText('Una tarde');
     // Solo los temas de los que hay algo.
     expect(tema('Perdón')).toBeNull();
-    fireEvent.press(tema('Ansiedad')!);
 
-    // Solo queda la petición: el filtro es real, no decorativo.
-    expect(await screen.findByText('Por la salud de Marta')).toBeTruthy();
-    expect(screen.queryByText('Gratitud de hoy')).toBeNull();
+    await pulsar(/^Ansiedad, /);
+    expect(screen.getByText('Por el examen')).toBeTruthy();
+    expect(screen.queryByText('Una tarde')).toBeNull();
     await pulsar(biblioteca.verTodo);
-    expect(await screen.findByText('Gratitud de hoy')).toBeTruthy();
+    expect(screen.getByText('Una tarde')).toBeTruthy();
   });
 
-  it('recoge el diario entero, no solo la primera página', async () => {
-    // Al recoger solo una, lo anterior se daba por borrado y se retiraba.
-    for (let dia = 1; dia <= TAMANO_PAGINA; dia += 1) {
-      await diario.guardar({
-        titulo: `Entrada ${dia}`,
-        cuerpo: 'Texto.',
-        etiquetas: [],
-        tipo: 'general',
-        fecha: '2026-08-03',
-      });
-    }
+  it('las fichas que hacían las versiones de antes se retiran, sin decir nada', async () => {
+    const { id } = await entrada('Una tarde', 'Con mi familia.');
+    const ficha = identificadorDeFicha('diario', id);
+    await sincronizacion.motor.registrarCambioLocal({
+      id: ficha,
+      tipoEntidad: 'life_library_items',
+      sobre: cifrar({
+        contenido: JSON.stringify({ titulo: 'Una tarde', resumen: 'Con mi…', temas: ['gozo'] }),
+        clave: claveDeDominio('bibliotecaVida'),
+        claveHash: clavesDerivadas().claveHash,
+        vinculo: { usuarioId: USUARIO, tipoEntidad: 'life_library_items', entidadId: ficha },
+      }),
+      metadatos: { source_type: 'diario', source_id: id },
+    });
     montar();
+    expect(await screen.findByText('Una tarde')).toBeTruthy();
+    expect(temasDe('Una tarde')).toBe('Familia');
+    await waitFor(async () => expect(await fichas()).toEqual([]));
+  });
+});
 
-    await organizar();
-
-    await waitFor(async () =>
-      expect(await sincronizacion.almacen.listar('life_library_items')).toHaveLength(
-        TAMANO_PAGINA + 2,
-      ),
+describe('siempre al día', () => {
+  // La pantalla sigue debajo de lo que se abre desde ella: al volver no hay un instante con
+  // lo de antes, ni mientras se relee.
+  const alMomento = async (hacer: () => Promise<unknown>): Promise<string[]> => {
+    const vistos: string[] = [];
+    const mirar = sincronizacion.motor.alEscribir(() =>
+      queueMicrotask(() => vistos.push(screen.queryByText('Una tarde') === null ? 'no' : 'sí')),
     );
+    await act(async () => void (await hacer()));
+    mirar();
+    return vistos;
+  };
+
+  it('lo que se guarda en el Arca desaparece en cuanto se guarda', async () => {
+    const guardada = await entrada('Una tarde', 'Con mi familia.');
+    await peticion('Por el examen');
+    montar();
+    await screen.findByText('Una tarde');
+
+    await alMomento(() => diario.guardar({ ...guardada, protegidaConArca: true }));
+
+    expect(screen.queryByText('Una tarde')).toBeNull();
+    expect(screen.getByText('Por el examen')).toBeTruthy();
+    // Ni un tema que diga que hay algo.
+    expect(tema('Familia')).toBeNull();
   });
 
-  it('de lo que se guarda en el Arca no queda nada, ni sin volver a organizar', async () => {
+  it('al salir y volver a entrar, lo del Arca no llega a verse', async () => {
+    const guardada = await entrada('Una tarde', 'Con mi familia.');
+    await peticion('Por el examen');
     const primera = montar();
-    await organizar();
-    await screen.findByText('Gratitud de hoy');
+    await screen.findByText('Una tarde');
     primera.unmount();
+    await diario.guardar({ ...guardada, protegidaConArca: true });
 
-    const [entrada] = (await diario.listar()).entradas;
-    if (entrada === undefined || entrada.cerrada === true) throw new Error('tenía que haber una');
-    await diario.guardar({ ...entrada, protegidaConArca: true });
     montar();
-
-    expect(await screen.findByText('Por la salud de Marta')).toBeTruthy();
-    expect(screen.queryByText('Gratitud de hoy')).toBeNull();
-
-    // Al organizar, su ficha se retira de verdad.
-    await organizar();
-    await waitFor(async () =>
-      expect(await sincronizacion.almacen.listar('life_library_items')).toHaveLength(1),
-    );
+    let seVio = false;
+    await waitFor(() => {
+      seVio ||= screen.queryByText('Una tarde') !== null;
+      expect(screen.getByText('Por el examen')).toBeTruthy();
+    });
+    expect(seVio).toBe(false);
   });
 
-  it('lo que se borró tampoco se sigue leyendo aquí', async () => {
-    const primera = montar();
-    await organizar();
-    await screen.findByText('Gratitud de hoy');
-    primera.unmount();
-
-    const [entrada] = (await diario.listar()).entradas;
-    await diario.eliminar(entrada?.id ?? '');
+  it('lo que se borra se va, y lo que se cambia o se escribe se ve', async () => {
+    const { id } = await entrada('Una tarde', 'Texto.');
+    const otra = await peticion('Por el examen');
     montar();
+    await screen.findByText('Una tarde');
 
-    expect(await screen.findByText('Por la salud de Marta')).toBeTruthy();
-    expect(screen.queryByText('Gratitud de hoy')).toBeNull();
+    await act(() => diario.eliminar(id));
+    expect(screen.queryByText('Una tarde')).toBeNull();
+    await act(async () => void (await oracion.guardar({ ...otra, titulo: 'Por el curso' })));
+    expect(await screen.findByText('Por el curso')).toBeTruthy();
+    expect(screen.queryByText('Por el examen')).toBeNull();
+    await act(async () => void (await entrada('Otra mañana', 'Texto.')));
+    expect(await screen.findByText('Otra mañana')).toBeTruthy();
+  });
+});
+
+describe('corregir de qué trata', () => {
+  const ficha = (nombre: string) =>
+    // Detrás de la hoja hay otra igual, con la que se mira por temas.
+    screen.getAllByRole('button', { name: nombre }).at(-1)!;
+
+  it('lo que se elige manda, también después de cambiar el texto, y se puede deshacer', async () => {
+    const guardada = await entrada('Una tarde', 'Con mi familia.');
+    montar();
+    await screen.findByText('Una tarde');
+    expect(temasDe('Una tarde')).toBe('Familia');
+
+    await pulsar(/^Cambiar los temas/);
+    expect(boton(biblioteca.corregir.volver)).toBeNull();
+    fireEvent.press(ficha('Familia'));
+    fireEvent.press(ficha('Perdón'));
+    await pulsar(biblioteca.corregir.guardar);
+    await waitFor(() => expect(temasDe('Una tarde')).toBe('Perdón'));
+    // La hoja se ha cerrado.
+    expect(boton(biblioteca.corregir.guardar)).toBeNull();
+
+    await act(async () => void (await diario.guardar({ ...guardada, cuerpo: 'Tengo miedo.' })));
+    await waitFor(() => expect(temasDe('Una tarde')).toBe('Perdón'));
+
+    await pulsar(/^Cambiar los temas/);
+    await pulsar(biblioteca.corregir.volver);
+    await waitFor(() => expect(temasDe('Una tarde')).toBe('Ansiedad'));
   });
 
-  it('el servidor no recibe de qué trata nada de esto', async () => {
+  it('el servidor no recibe de qué trata', async () => {
+    await entrada('Una tarde', 'Con mi familia.');
     montar();
-    await organizar();
-    await screen.findByText('Gratitud de hoy');
-
-    await sincronizacion.motor.sincronizar();
+    await pulsar(/^Cambiar los temas/);
+    fireEvent.press(ficha('Perdón'));
+    await pulsar(biblioteca.corregir.guardar);
+    await waitFor(() => expect(temasDe('Una tarde')).toBe('Perdón, Familia'));
+    await act(async () => void (await sincronizacion.motor.sincronizar()));
 
     const crudo = JSON.stringify(servidor.filas());
-    expect(crudo).not.toContain('familia');
-    expect(crudo).not.toContain('Marta');
-    expect(crudo).not.toContain('gozo');
-    // Sí ve que existe una ficha que referencia un registro que ya conocía.
-    expect(crudo).toContain('diario');
+    expect(crudo).toContain('life_library_items');
+    expect(crudo).not.toMatch(/familia|perdon/);
   });
 
-  it('el estado vacío no culpabiliza a quien todavía no ha escrito nada', async () => {
-    // La Biblioteca se llena sola; no hay nada que reprochar si está vacía.
-    sincronizacion = {
-      ...sincronizacion,
-      almacen: crearAlmacenEnMemoria(),
-    };
+  it('si no se puede guardar, se dice, y lo elegido sigue ahí', async () => {
+    await entrada('Una tarde', 'Con mi familia.');
     montar();
+    await pulsar(/^Cambiar los temas/);
+    fireEvent.press(ficha('Perdón'));
+    jest
+      .spyOn(sincronizacion.motor, 'registrarCambioLocal')
+      .mockRejectedValueOnce(new Error('sin sitio'));
+    await pulsar(biblioteca.corregir.guardar);
+    expect(await screen.findByText(biblioteca.corregir.sinGuardar)).toBeTruthy();
+    expect(boton(biblioteca.corregir.guardar)).toBeTruthy();
+  });
+});
 
+describe('mirar el camino', () => {
+  it('un día como hoy enseña lo de otros años, y no lo del Arca ni lo que duele', async () => {
+    await entrada('Aquella tarde', 'Un paseo.', '2024-08-02');
+    await entrada('Aquel entierro', 'Fue muy triste.', '2023-08-02');
+    const secreta = await entrada('Lo mío', 'Un paseo.', '2022-08-02');
+    await diario.guardar({ ...secreta, protegidaConArca: true });
+    montar();
+    expect(await screen.findByText(biblioteca.deHoy.titulo)).toBeTruthy();
+    expect(screen.getByText('Hace 2 años')).toBeTruthy();
+    expect(screen.queryByText('Hace 3 años')).toBeNull();
+    expect(screen.queryByText('Hace 4 años')).toBeNull();
+  });
+
+  it('si no hay nada de ese día, no se dice nada', async () => {
+    await entrada('Una tarde', 'Texto.');
+    montar();
+    await screen.findByText('Una tarde');
+    expect(screen.queryByText(biblioteca.deHoy.titulo)).toBeNull();
+  });
+
+  it('por fechas: los meses, y un salto a cualquier año', async () => {
+    await entrada('Una tarde', 'Texto.');
+    await entrada('Una mañana', 'Texto.', '2026-03-05');
+    await entrada('Aquel año', 'Texto.', '2024-12-24');
+    montar();
+    await vista('fechas');
+    expect(screen.getByRole('header', { name: 'Agosto de 2026' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Diciembre de 2024' })).toBeTruthy();
+
+    await pulsar('Marzo');
+    expect(screen.queryByText('Una tarde')).toBeNull();
+    expect(screen.getByText('Una mañana')).toBeTruthy();
+    await pulsar('2024');
+    expect(screen.queryByText('Una mañana')).toBeNull();
+    expect(screen.getByText('Aquel año')).toBeTruthy();
+  });
+
+  it('las respuestas, junto a lo que se pidió y lo que se escribió entonces', async () => {
+    montar();
+    await screen.findByText(biblioteca.sinElementos);
+    const { id } = await peticion('Por el examen', 'Es el martes.');
+    fingirHoy('2026-10-05T17:00:00.000Z');
+    await oracion.anotarAvance(id, 'Aprobó con calma.');
+    await oracion.cambiarEstado(id, 'answered');
+    await memorial.guardar({
+      titulo: 'El día del examen',
+      relato: 'Salió bien.',
+      personas: [],
+      ocurrioEl: '2026-10-05',
+      peticionId: id,
+    });
+    await vista('respuestas');
+
+    expect(await screen.findByText('Por el examen')).toBeTruthy();
+    expect(screen.getByText('Pasaron 2 meses')).toBeTruthy();
+    expect(screen.getByText('Aprobó con calma.')).toBeTruthy();
+    await pulsar('En tu Memorial: El día del examen');
+    expect(alAbrir).toHaveBeenLastCalledWith(expect.objectContaining({ tipo: 'memorials' }));
+    await pulsar('Por el examen');
+    expect(alAbrir).toHaveBeenLastCalledWith({ tipo: 'prayers', clave: id });
+  });
+
+  it('los pasajes que vuelven: dónde se citaron, y leerlos', async () => {
+    await entrada('Una tarde', 'Pensé en Salmos 23.');
+    await entrada('Una mañana', 'Otra vez Salmos 23, y Juan 3:16.');
+    await entrada('Un café', 'Texto.');
+    montar();
+    await vista('pasajes');
+    await pulsar(/^Salmo 23/);
+
+    expect(screen.getByRole('header', { name: 'Salmo 23' })).toBeTruthy();
+    expect(screen.getByText('Una tarde')).toBeTruthy();
+    expect(screen.queryByText('Un café')).toBeNull();
+    await pulsar(biblioteca.pasajes.leer);
+    expect(alLeer).toHaveBeenCalledWith(expect.objectContaining({ libro: 'PSA', capitulo: 23 }));
+
+    await pulsar(es.comun.volver);
+    expect(await screen.findByRole('tab', { name: biblioteca.vistas.pasajes })).toBeTruthy();
+  });
+
+  it('lo que aún no tiene respuestas ni pasajes lo dice sin reprochar nada', async () => {
+    await entrada('Una tarde', 'Texto.');
+    montar();
+    await vista('respuestas');
+    expect(screen.getByText(biblioteca.respuestas.vacio)).toBeTruthy();
+    await vista('pasajes');
+    expect(screen.getByText(biblioteca.pasajes.vacio)).toBeTruthy();
+  });
+
+  it('vacía invita, y no reprocha nada', async () => {
+    montar();
     expect(await screen.findByText(biblioteca.sinElementos)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /rganizar/ })).toBeNull();
+    expect(screen.queryByRole('tab')).toBeNull();
+    await pulsar(biblioteca.buscar);
+    expect(alBuscar).toHaveBeenCalled();
   });
 });

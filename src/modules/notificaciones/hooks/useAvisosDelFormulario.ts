@@ -3,6 +3,7 @@ import { Linking } from 'react-native';
 
 import { useGuardarAjustes } from '@modules/perfil/hooks/usePerfil';
 import { falloDeLoUltimo } from '@shared/errores/fallos';
+import { useIrAAvisos } from '@shared/navigation/irAAvisos';
 import { DETALLE_POR_DEFECTO } from '@shared/services/notificaciones/contenidoVisible';
 import { LIMITES_MAXIMOS, SILENCIO_POR_DEFECTO } from '@shared/services/notificaciones/politica';
 import { aHora } from '@shared/services/notificaciones/programacion';
@@ -30,6 +31,7 @@ export function useAvisosDelFormulario(): AvisosParaFormulario {
   const pedirPermiso = usePedirPermisoNotificaciones();
   const preferencias = usePreferenciasDeAviso();
   const ajustes = useGuardarAjustes();
+  const alIrAAvisos = useIrAAvisos();
   const silencio = preferencias?.silencio ?? SILENCIO_POR_DEFECTO;
 
   return {
@@ -39,8 +41,12 @@ export function useAvisosDelFormulario(): AvisosParaFormulario {
       maximo: (preferencias?.limites ?? LIMITES_MAXIMOS).espiritualesAlDia,
       detalle: preferencias?.detalle ?? DETALLE_POR_DEFECTO,
       error: falloDeLoUltimo([ajustes, 'errores.cambio']),
-      alEncender: () => ajustes.mutate({ notificaciones: true }),
+      alEncender: (tipo) =>
+        ajustes.mutate(
+          tipo === undefined ? { notificaciones: true } : { avisos: { [tipo]: true } },
+        ),
       alAbrirAjustes: () => void Linking.openSettings(),
+      alIrAAvisos,
     },
     trasGuardar: async (pedido) => {
       if (pedido !== undefined && situacionDe(pedido) === 'porPedir') {

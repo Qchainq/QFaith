@@ -11,6 +11,7 @@ import { Interruptor } from '@shared/components/Interruptor';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import type { Detalle } from '@shared/services/notificaciones/contenidoVisible';
+import type { CategoriaQueAvisa } from '@shared/services/notificaciones/politica';
 import type { RecordatorioPedido } from '@shared/services/notificaciones/servicioNotificaciones';
 import { useTema } from '@shared/theme/ProveedorTema';
 
@@ -29,8 +30,11 @@ export interface AvisosDelFormulario {
   readonly detalle: Detalle;
   /** Clave de i18n, si encender los avisos ha fallado. */
   readonly error: string | null;
-  readonly alEncender: () => void;
+  /** Los de un tipo, o todos si no se dice ninguno. */
+  readonly alEncender: (tipo?: CategoriaQueAvisa) => void;
   readonly alAbrirAjustes: () => void;
+  /** A donde se cambian el silencio y el máximo. El formulario se queda abierto debajo. */
+  readonly alIrAAvisos?: (() => void) | undefined;
 }
 
 export interface PropsSeccionRecordatorio {

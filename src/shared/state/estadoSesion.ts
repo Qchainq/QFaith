@@ -20,6 +20,7 @@ export type FaseSesion =
   | 'sinSesion'
   | 'contrasenaOlvidada'
   | 'preparandoCuenta'
+  | 'confirmandoCorreo'
   | 'eligiendoContrasena'
   | 'escribiendoContrasena'
   | 'restaurando'
@@ -47,6 +48,8 @@ interface EstadoSesion {
   irASinSesion(): void;
   olvidarContrasena(): void;
   comenzarAltaDeCuenta(): void;
+  /** La cuenta está creada, y falta el código que ha llegado a su correo. */
+  confirmarCorreo(): void;
   /** Google o Apple han dicho quién es, y a la cuenta le falta la contraseña. */
   elegirContrasena(): void;
   /** Lo mismo, pero ya la tiene: hace falta para abrir lo escrito en este teléfono. */
@@ -77,6 +80,7 @@ export const useEstadoSesion = create<EstadoSesion>((set) => ({
   irASinSesion: () => set({ fase: 'sinSesion' }),
   olvidarContrasena: () => set({ fase: 'contrasenaOlvidada' }),
   comenzarAltaDeCuenta: () => set({ fase: 'preparandoCuenta' }),
+  confirmarCorreo: () => set({ fase: 'confirmandoCorreo' }),
   elegirContrasena: () => set({ fase: 'eligiendoContrasena' }),
   escribirContrasena: () => set({ fase: 'escribiendoContrasena' }),
   comenzarRestauracion: () => set({ fase: 'restaurando' }),

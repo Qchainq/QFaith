@@ -1,6 +1,7 @@
 // Apuntar, cambiar y quitar. Lo delicado es lo que se repite: que cambiar una vez no
 // cambie las que ya pasaron.
 import { AVISO_MAXIMO } from '@shared/services/contenido/agenda';
+import { fingirHoy } from '@shared/testing/fingirHoy';
 
 import type { BorradorApunte } from '../models/apunte';
 import { acabaEl, estaHecha, serieDe } from '../models/apunte';
@@ -10,11 +11,16 @@ import {
   cambiarDesde,
   guardarApunte,
   pasarA,
+  ponerDeNuevo,
   prepararApunte,
   quitarApunte,
 } from '../use-cases/gestionAgenda';
 
 import { CADA_SEMANA, CITA, montarAgenda, TAREA } from './enMemoria';
+
+/** Miércoles, a mediodía en Bogotá: el día de la primera reunión. */
+beforeEach(() => fingirHoy('2026-12-30T17:00:00.000Z'));
+afterEach(() => jest.useRealTimers());
 
 const errorDe = (cambios: Partial<BorradorApunte>): string => {
   try {
@@ -304,6 +310,163 @@ describe('cambiar lo que se repite', () => {
   });
 });
 
+describe('desde un día que ya pasó', () => {
+  /** Reunión de los miércoles desde el 30 de diciembre, y hoy es jueves 28 de enero. */
+  async function yaEmpezada(cambios: Partial<BorradorApunte> = {}) {
+    const montada = await conReunion(cambios);
+    fingirHoy('2027-01-28T17:00:00.000Z');
+    const { repositorio, reunion } = montada;
+    const cambiar = (
+      dia: string,
+      cambio: Partial<BorradorApunte> = {},
+      id = reunion.id,
+    ): ReturnType<typeof cambiarDesde> =>
+      cambiarDesde(
+        repositorio,
+        { id, dia },
+        { ...reunion, fecha: dia, titulo: 'Equipo', ...cambio },
+        'siguientes',
+      );
+    /** «Día título», de todo lo que hay, hasta mediados de febrero. */
+    const queda = async () =>
+      (await repositorio.leer()).apuntes
+        .flatMap((uno) =>
+          diasEnQueCae(serieDe(uno), '2026-12-01', '2027-02-15').map(
+            (dia) => `${dia} ${uno.titulo}`,
+          ),
+        )
+        .sort();
+    return { ...montada, cambiar, queda };
+  }
+
+  it('cambia ese y los de hoy en adelante: los de en medio se quedan como fueron', async () => {
+    const { cambiar, queda } = await yaEmpezada();
+    await cambiar('2027-01-06');
+    expect(await queda()).toEqual([
+      '2026-12-30 Reunión',
+      '2027-01-06 Equipo',
+      '2027-01-13 Reunión',
+      '2027-01-20 Reunión',
+      '2027-01-27 Reunión',
+      '2027-02-03 Equipo',
+      '2027-02-10 Equipo',
+    ]);
+  });
+
+  it('también desde la primera de todas', async () => {
+    const { cambiar, queda } = await yaEmpezada();
+    await cambiar('2026-12-30');
+    expect(await queda()).toEqual([
+      '2026-12-30 Equipo',
+      '2027-01-06 Reunión',
+      '2027-01-13 Reunión',
+      '2027-01-20 Reunión',
+      '2027-01-27 Reunión',
+      '2027-02-03 Equipo',
+      '2027-02-10 Equipo',
+    ]);
+  });
+
+  it('la última que pasó, y la de hoy, como siempre: no hay ninguna en medio', async () => {
+    const { cambiar, queda, repositorio } = await yaEmpezada();
+    const nueva = await cambiar('2027-01-27');
+    expect(nueva.saltadas).toEqual([]);
+    expect((await queda()).slice(3)).toEqual([
+      '2027-01-20 Reunión',
+      '2027-01-27 Equipo',
+      '2027-02-03 Equipo',
+      '2027-02-10 Equipo',
+    ]);
+    expect((await repositorio.leer()).apuntes).toHaveLength(2);
+  });
+
+  it('al pasarla de día, o al cambiar cada cuánto, no aparece nada en días pasados', async () => {
+    const alJueves = await yaEmpezada();
+    await alJueves.cambiar('2027-01-06', { fecha: '2027-01-07' });
+    expect(await alJueves.queda()).toEqual([
+      '2026-12-30 Reunión',
+      '2027-01-07 Equipo',
+      '2027-01-13 Reunión',
+      '2027-01-20 Reunión',
+      '2027-01-27 Reunión',
+      '2027-01-28 Equipo',
+      '2027-02-04 Equipo',
+      '2027-02-11 Equipo',
+    ]);
+
+    // De los miércoles a los lunes y miércoles, desde el último que pasó.
+    const dosDias = await yaEmpezada();
+    await dosDias.cambiar('2027-01-20', { repeticion: { ...CADA_SEMANA, dias: [1, 3] } });
+    expect((await dosDias.queda()).slice(3)).toEqual([
+      '2027-01-20 Equipo',
+      '2027-01-27 Reunión',
+      '2027-02-01 Equipo',
+      '2027-02-03 Equipo',
+      '2027-02-08 Equipo',
+      '2027-02-10 Equipo',
+      '2027-02-15 Equipo',
+    ]);
+  });
+
+  it('si deja de repetirse, o acaba, lo pasado sigue ahí y lo que venía no', async () => {
+    for (const repeticion of [null, { ...CADA_SEMANA, hasta: '2027-01-13' }]) {
+      const { cambiar, queda } = await yaEmpezada();
+      await cambiar('2027-01-06', { repeticion });
+      expect(await queda()).toEqual([
+        '2026-12-30 Reunión',
+        '2027-01-06 Equipo',
+        '2027-01-13 Reunión',
+        '2027-01-20 Reunión',
+        '2027-01-27 Reunión',
+      ]);
+    }
+  });
+
+  it('una que ya había acabado no revive', async () => {
+    const { cambiar, queda } = await yaEmpezada({
+      repeticion: { ...CADA_SEMANA, hasta: '2027-01-20' },
+    });
+    await cambiar('2027-01-06', { repeticion: { ...CADA_SEMANA, hasta: '2027-01-20' } });
+    expect(await queda()).toEqual([
+      '2026-12-30 Reunión',
+      '2027-01-06 Equipo',
+      '2027-01-13 Reunión',
+      '2027-01-20 Reunión',
+    ]);
+  });
+
+  it('de una tarea, lo hecho sigue hecho donde estaba', async () => {
+    const { repositorio, reunion, cambiar } = await yaEmpezada({ clase: 'tarea' });
+    for (const dia of ['2027-01-06', '2027-01-13']) {
+      await alternarHecha(repositorio, { id: reunion.id, dia });
+    }
+    expect((await cambiar('2027-01-06')).hechas).toEqual(['2027-01-06']);
+    expect((await repositorio.obtener(reunion.id))?.hechas).toContain('2027-01-13');
+  });
+
+  it('al quitar desde ella, se va esa y las de hoy en adelante', async () => {
+    const { repositorio, reunion, queda } = await yaEmpezada();
+    await quitarApunte(repositorio, { id: reunion.id, dia: '2027-01-13' }, 'siguientes');
+    expect(await queda()).toEqual([
+      '2026-12-30 Reunión',
+      '2027-01-06 Reunión',
+      '2027-01-20 Reunión',
+      '2027-01-27 Reunión',
+    ]);
+  });
+
+  it('desde la primera tampoco se lleva las que pasaron', async () => {
+    const { repositorio, reunion, queda } = await yaEmpezada();
+    await quitarApunte(repositorio, { id: reunion.id, dia: '2026-12-30' }, 'siguientes');
+    expect(await queda()).toEqual([
+      '2027-01-06 Reunión',
+      '2027-01-13 Reunión',
+      '2027-01-20 Reunión',
+      '2027-01-27 Reunión',
+    ]);
+  });
+});
+
 describe('lo de cada 31, cambiado en un mes que no llega', () => {
   const EL_31 = { ...CADA_SEMANA, cada: 'mes' } as const;
 
@@ -452,6 +615,61 @@ describe('quitar', () => {
     const { id, fecha } = await guardarApunte(repositorio, CITA);
     await quitarApunte(repositorio, { id, dia: fecha! }, 'soloEste');
     expect(await repositorio.obtener(id)).toBeNull();
+  });
+});
+
+describe('deshacer lo quitado', () => {
+  it.each([
+    ['solo una', '2027-01-06', 'soloEste', '2026-12-30T17:00:00.000Z'],
+    ['desde una en adelante', '2027-01-13', 'siguientes', '2026-12-30T17:00:00.000Z'],
+    ['desde una que ya pasó', '2027-01-06', 'siguientes', '2027-01-22T17:00:00.000Z'],
+    ['todas, que van a la papelera', '2026-12-30', 'siguientes', '2026-12-30T17:00:00.000Z'],
+  ] as const)('%s: vuelve a estar como estaba', async (_, dia, alcance, ahora) => {
+    const hasta = '2027-03-31';
+    const { repositorio, reunion, queda } = await conReunion({
+      repeticion: { ...CADA_SEMANA, hasta },
+    });
+    await quitarApunte(repositorio, { id: reunion.id, dia: '2027-01-20' }, 'soloEste');
+    const antes = await repositorio.obtener(reunion.id);
+    const habia = await queda();
+    fingirHoy(ahora);
+
+    const quitado = (await quitarApunte(repositorio, { id: reunion.id, dia }, alcance))!;
+    expect(await queda()).not.toEqual(habia);
+    await ponerDeNuevo(repositorio, quitado);
+
+    expect(await queda()).toEqual(habia);
+    expect(await repositorio.obtener(reunion.id)).toMatchObject({
+      saltadas: antes!.saltadas,
+      repeticion: { hasta },
+    });
+  });
+
+  it('lo que haya cambiado mientras tanto se queda', async () => {
+    const { repositorio, reunion, queda } = await conReunion();
+    const cual = { id: reunion.id, dia: '2027-01-06' };
+    const quitado = (await quitarApunte(repositorio, cual, 'soloEste'))!;
+    const llegado = (await repositorio.obtener(reunion.id))!;
+    await guardarApunte(repositorio, { ...llegado, titulo: 'Equipo' });
+    await ponerDeNuevo(repositorio, quitado);
+    expect(await queda()).toHaveLength(5);
+    expect((await repositorio.obtener(reunion.id))?.titulo).toBe('Equipo');
+  });
+
+  it('si ya no está, se dice', async () => {
+    const { repositorio, reunion } = await conReunion();
+    const cual = { id: reunion.id, dia: '2027-01-06' };
+    const quitado = (await quitarApunte(repositorio, cual, 'soloEste'))!;
+    await repositorio.eliminar(reunion.id);
+    await expect(ponerDeNuevo(repositorio, quitado)).rejects.toMatchObject({
+      claveMensaje: 'agenda.detalle.noExiste',
+    });
+  });
+
+  it('lo que no se repite va a la papelera, y de ahí se recupera', async () => {
+    const { repositorio } = montarAgenda();
+    const { id, fecha } = await guardarApunte(repositorio, CITA);
+    expect(await quitarApunte(repositorio, { id, dia: fecha! }, 'siguientes')).toBeNull();
   });
 });
 

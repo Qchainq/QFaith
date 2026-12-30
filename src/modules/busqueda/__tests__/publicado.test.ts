@@ -1,6 +1,9 @@
 // Lo que publican QFaith y la iglesia, junto a lo propio.
+import { inscripcionDePrueba, planPropioDePrueba } from '@modules/planes/__tests__/planesDePrueba';
 import type { Inscripcion, Plan } from '@modules/planes/models/plan';
+import { conLosPropios } from '@modules/planes/use-cases/planDesdeLecturas';
 import type { Sermon } from '@modules/sermones/models/sermon';
+import { inicializarI18n } from '@shared/i18n';
 
 import { planesQueSeEncuentran, sermonesQueSeEncuentran } from '../use-cases/publicado';
 
@@ -13,15 +16,8 @@ const plan = (id: string, titulo = id): Plan => ({
   dias: 7,
   esDePago: false,
 });
-const inscripcion = (id: string, cambio: Partial<Inscripcion> = {}): Inscripcion => ({
-  id,
-  planId: 'p1',
-  diaActual: 3,
-  estado: 'active',
-  empezadoEn: '2026-01-01',
-  completadoEn: null,
-  ...cambio,
-});
+const inscripcion = (id: string, cambio: Partial<Inscripcion> = {}): Inscripcion =>
+  inscripcionDePrueba({ id, planId: 'p1', diaActual: 3, empezadoEn: '2026-01-01', ...cambio });
 const destinoCon = (...inscripciones: Inscripcion[]) =>
   planesQueSeEncuentran([plan('p1')], inscripciones)[0]?.destino;
 
@@ -49,6 +45,24 @@ it('el mismo plan, del catálogo y del teléfono, sale una vez', () => {
   const vistos = planesQueSeEncuentran([plan('p1'), plan('p2'), plan('p1', 'Guardado')], []);
   expect(vistos.map(({ titulo }) => titulo)).toEqual(['Guardado', 'p2']);
   expect(vistos[1]).toMatchObject({ palabras: ' p2 una semana en calma', grupo: 'planes' });
+});
+
+it('uno a medida se encuentra por su nombre y por lo que se lee, y se abre donde va', () => {
+  const propia = inscripcionDePrueba({
+    id: 'mio',
+    planId: 'mio',
+    diaActual: 2,
+    propio: planPropioDePrueba({ nombre: 'Con mi madre' }),
+  });
+  const t = inicializarI18n().getFixedT('es');
+  const planes = [...conLosPropios(t, 'es', new Map(), [propia]).values()].map((uno) => uno.plan);
+  expect(planesQueSeEncuentran(planes, [propia])).toMatchObject([
+    {
+      titulo: 'Con mi madre',
+      palabras: ' con mi madre rut y judas',
+      destino: { a: 'registro', tipo: 'reading_progress', clave: 'mio:2' },
+    },
+  ]);
 });
 
 it('un sermón se encuentra por quien predicó aunque no tenga título', () => {

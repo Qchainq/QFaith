@@ -38,6 +38,7 @@ import {
   reanudarSesion,
   salir,
   type Bloqueada,
+  type ConfirmarCorreo,
   type ContrasenaAnterior,
   type DependenciasSalida,
   type SiguientePaso,
@@ -86,6 +87,9 @@ type Operacion =
   | 'marca'
   | 'pedirCorreo'
   | 'codigo'
+  | 'confirmarAlta'
+  | 'ponerContrasena'
+  | 'otroCodigo'
   | 'entrar'
   | 'meRetiraron';
 
@@ -115,6 +119,16 @@ const mockServidor = {
   sobres: [] as SobreClavePersistido[],
   recuperacion: null as SobreRecuperacion | null,
   confirmaCorreo: false,
+  /** La cuenta está creada y su correo todavía no es de nadie. */
+  sinConfirmar: false,
+  /** El último que se ha mandado. `null`: gastado, caducado o nunca lo hubo. */
+  codigoDeAlta: null as string | null,
+  codigosMandados: 0,
+  mandarCodigo() {
+    if (!this.sinConfirmar) return;
+    this.codigosMandados += 1;
+    this.codigoDeAlta = String(100_000 + this.codigosMandados);
+  },
   /** Lo que falla la próxima vez. `sinRespuesta`: se hace, pero no se sabe. */
   fallos: {} as Partial<Record<Operacion, 'falla' | 'sinRespuesta' | Error>>,
   /** Todo lo que ha recibido, en orden. */
@@ -141,24 +155,50 @@ const mockServidor = {
 };
 const servidor = mockServidor;
 
+const mockRechazo = (codigo: string, claveMensaje: string) =>
+  new ErrorApp({ codigo, categoria: 'autenticacion', claveMensaje, puedeReintentarse: false });
+
 jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
   registrar: async ({ correo, secreto }: { correo: string; secreto: string }) => {
     mockServidor.recibido.push({ que: 'registrar', datos: { correo, secreto } });
-    mockServidor.secreto = secreto;
-    mockServidor.correo = correo;
+    // Como el de verdad: si ya hay cuenta contesta lo mismo, y no toca su contraseña ni
+    // cuando todavía está sin confirmar.
+    if (!mockServidor.confirmaCorreo || mockServidor.secreto === null) {
+      mockServidor.secreto = secreto;
+      mockServidor.correo = correo;
+      mockServidor.sinConfirmar = mockServidor.confirmaCorreo;
+    }
+    mockServidor.mandarCodigo();
     if (!mockServidor.confirmaCorreo) mockServidor.sesion = USUARIO;
     return { usuario: USUARIO, conSesion: !mockServidor.confirmaCorreo };
+  },
+  confirmarAlta: async (datos: { correo: string; codigo: string }) => {
+    mockServidor.hacer('confirmarAlta', datos, () => {
+      if (datos.correo !== mockServidor.correo || datos.codigo !== mockServidor.codigoDeAlta) {
+        throw mockRechazo('CODIGO_NO_VALIDO', 'errores.cuenta.codigoNoValido');
+      }
+      mockServidor.codigoDeAlta = null;
+      mockServidor.sinConfirmar = false;
+    });
+    return {
+      ponerContrasena: async (secreto: string) =>
+        mockServidor.hacer('ponerContrasena', secreto, () => {
+          mockServidor.secreto = secreto;
+        }),
+      cerrar: async () => undefined,
+    };
+  },
+  pedirOtroCodigoDeAlta: async (correo: string) => {
+    mockServidor.hacer('otroCodigo', correo, () => mockServidor.mandarCodigo());
   },
   iniciarSesion: async ({ correo, secreto }: { correo: string; secreto: string }) => {
     mockServidor.hacer('entrar', { correo, secreto }, () => undefined);
     if (secreto !== mockServidor.secreto || correo !== mockServidor.correo) {
-      const { ErrorApp } = jest.requireActual('@shared/errores/erroresApp');
-      throw new ErrorApp({
-        codigo: 'CREDENCIALES_INVALIDAS',
-        categoria: 'autenticacion',
-        claveMensaje: 'errores.cuenta.credencialesInvalidas',
-        puedeReintentarse: false,
-      });
+      throw mockRechazo('CREDENCIALES_INVALIDAS', 'errores.cuenta.credencialesInvalidas');
+    }
+    // Solo se lo dice a quien ha escrito bien la contraseña.
+    if (mockServidor.sinConfirmar) {
+      throw mockRechazo('CORREO_SIN_CONFIRMAR', 'errores.cuenta.correoSinConfirmar');
     }
     mockServidor.sesion = mockServidor.dueno ?? { ...USUARIO, correo };
     return { usuario: mockServidor.sesion, conSesion: true };
@@ -237,6 +277,8 @@ const mockIdentificarse = async (que: string) => {
   const quien = mockServidor.quienDicen;
   if (quien !== null) {
     mockServidor.sesion = quien;
+    // Ellos ya han comprobado el correo.
+    mockServidor.sinConfirmar = false;
     // Una cuenta que nace por ahí tiene el correo que ellos dicen.
     if (mockServidor.correo === '') mockServidor.correo = quien.correo;
   }
@@ -403,6 +445,9 @@ beforeEach(async () => {
     sobres: [],
     recuperacion: null,
     confirmaCorreo: false,
+    sinConfirmar: false,
+    codigoDeAlta: null,
+    codigosMandados: 0,
     fallos: {},
     recibido: [],
     alSubirSobres: null,
@@ -442,21 +487,6 @@ describe('crear cuenta', () => {
       ({ que }) => que !== 'registrar' && que !== 'entrar',
     );
     expect(JSON.stringify(fueraDelAcceso)).not.toContain(servidor.secreto);
-  });
-
-  it('si hay que confirmar el correo, las claves se estrenan al volver', async () => {
-    // Sin sesión no hay token, y sin token no se pueden subir los sobres.
-    servidor.confirmaCorreo = true;
-
-    await expect(crear()).resolves.toEqual({ tipo: 'confirmarCorreo' });
-    expect(loQueRecibio()).toEqual(['registrar']);
-    expect(estaDesbloqueada()).toBe(false);
-
-    await expect(entrar()).resolves.toEqual(LISTO);
-    const nota = escribir('hola');
-    await coger('segundo');
-    await entrar();
-    expect(seLee(nota)).toBe(true);
   });
 
   it('si no se puede dar de alta el teléfono, todavía no crea claves', async () => {
@@ -516,6 +546,7 @@ describe('crear cuenta', () => {
   it('si otro teléfono se adelantó, no pisa lo suyo', async () => {
     servidor.confirmaCorreo = true;
     await crear();
+    servidor.sinConfirmar = false;
     // Los dos entran a la vez: cuando este va a subir, el otro ya lo ha hecho.
     servidor.alSubirSobres = () => {
       servidor.alSubirSobres = null;
@@ -526,6 +557,201 @@ describe('crear cuenta', () => {
 
     expect(servidor.recuperacion?.envoltorioBase64).toBe('de-otro');
     expect(estaDesbloqueada()).toBe(false);
+  });
+});
+
+describe('si hay que confirmar el correo', () => {
+  beforeEach(() => {
+    servidor.confirmaCorreo = true;
+  });
+
+  function pideElCodigo(paso: SiguientePaso): ConfirmarCorreo {
+    if (paso.tipo !== 'confirmarCorreo') throw new Error(`no lo pide: ${paso.tipo}`);
+    return paso;
+  }
+  const elQueLlego = () => servidor.codigoDeAlta ?? 'no llegó ninguno';
+
+  it('con el código se entra y se estrenan las claves, sin volver a derivar nada', async () => {
+    // Sin sesión no hay token, y sin token no se pueden subir los sobres.
+    const paso = pideElCodigo(await crear());
+    expect(paso.correo).toBe(USUARIO.correo);
+    expect(loQueRecibio()).toEqual(['registrar']);
+    expect(estaDesbloqueada()).toBe(false);
+
+    const derivar = jest.fn();
+    servidor.alDerivar = derivar;
+    await expect(paso.conCodigo(elQueLlego())).resolves.toEqual(LISTO);
+
+    expect(derivar).not.toHaveBeenCalled();
+    expect(loQueRecibio().slice(1)).toEqual([
+      'confirmarAlta',
+      'ponerContrasena',
+      'entrar',
+      'descargar',
+      'dispositivo',
+      'sobres',
+      'recuperacion',
+      'marca',
+    ]);
+    const nota = escribir('hola');
+    await coger('segundo');
+    await expect(entrar()).resolves.toEqual(LISTO);
+    expect(seLee(nota)).toBe(true);
+  });
+
+  it('mientras tanto no se guarda nada en el teléfono, y la contraseña no sale de él', async () => {
+    const antes = JSON.stringify([...almacen]);
+
+    const paso = pideElCodigo(await crear());
+    expect(JSON.stringify([...almacen])).toBe(antes);
+
+    await paso.conCodigo(elQueLlego());
+    expect(JSON.stringify(servidor.recibido)).not.toContain(CONTRASENA);
+  });
+
+  it('con uno que no es lo dice, y no se entra', async () => {
+    const paso = pideElCodigo(await crear());
+
+    await expect(paso.conCodigo('000000')).rejects.toMatchObject({
+      claveMensaje: 'errores.cuenta.codigoNoValido',
+    });
+    expect(servidor.sesion).toBeNull();
+    expect(estaDesbloqueada()).toBe(false);
+
+    await expect(paso.conCodigo(elQueLlego())).resolves.toEqual(LISTO);
+  });
+
+  it('si ha caducado se pide otro, y con ese se entra', async () => {
+    const paso = pideElCodigo(await crear());
+    const caducado = elQueLlego();
+    servidor.codigoDeAlta = null;
+    await expect(paso.conCodigo(caducado)).rejects.toMatchObject({ codigo: 'CODIGO_NO_VALIDO' });
+
+    await paso.pedirOtro();
+
+    expect(servidor.recibido.at(-1)).toEqual({ que: 'otroCodigo', datos: USUARIO.correo });
+    expect(elQueLlego()).not.toBe(caducado);
+    await expect(paso.conCodigo(elQueLlego())).resolves.toEqual(LISTO);
+  });
+
+  it('si no se puede pedir otro, se dice', async () => {
+    const paso = pideElCodigo(await crear());
+    servidor.fallos = { otroCodigo: 'falla' };
+
+    await expect(paso.pedirOtro()).rejects.toThrow('falla otroCodigo');
+  });
+
+  it('un fallo que no es del código se dice tal cual, sin probar a entrar', async () => {
+    const paso = pideElCodigo(await crear());
+    servidor.fallos = { confirmarAlta: 'falla' };
+
+    await expect(paso.conCodigo(elQueLlego())).rejects.toThrow('falla confirmarAlta');
+
+    expect(loQueRecibio()).toEqual(['registrar', 'confirmarAlta']);
+  });
+
+  it('confirmado y sin poder entrar, el segundo intento no gasta otro código', async () => {
+    const paso = pideElCodigo(await crear());
+    const codigo = elQueLlego();
+    servidor.fallos = { entrar: 'falla' };
+    await expect(paso.conCodigo(codigo)).rejects.toThrow('falla entrar');
+
+    await expect(paso.conCodigo(codigo)).resolves.toEqual(LISTO);
+
+    expect(loQueRecibio().filter((que) => que === 'confirmarAlta')).toHaveLength(1);
+  });
+
+  it('si solo se perdió la respuesta, repetir el mismo código entra', async () => {
+    const paso = pideElCodigo(await crear());
+    const codigo = elQueLlego();
+    servidor.fallos = { confirmarAlta: 'sinRespuesta' };
+    await expect(paso.conCodigo(codigo)).rejects.toThrow('sin respuesta de confirmarAlta');
+
+    // El servidor lo rechaza por gastado, pero el correo ya está confirmado.
+    await expect(paso.conCodigo(codigo)).resolves.toEqual(LISTO);
+  });
+
+  it('quien lo confirma por su cuenta lo dice y entra; si aún no, se le explica', async () => {
+    const paso = pideElCodigo(await crear());
+    await expect(paso.yaConfirmado()).rejects.toMatchObject({
+      claveMensaje: 'autenticacion.confirmarCorreo.todaviaNo',
+    });
+
+    servidor.sinConfirmar = false;
+
+    await expect(paso.yaConfirmado()).resolves.toEqual(LISTO);
+  });
+
+  it('si se cierra la aplicación a medias, al entrar se llega a lo mismo', async () => {
+    await crear();
+    await cerrarYAbrir();
+    await expect(reanudarSesion()).resolves.toEqual({ tipo: 'sinSesion' });
+
+    const paso = pideElCodigo(await entrar());
+
+    expect(paso.correo).toBe(USUARIO.correo);
+    expect(estaDesbloqueada()).toBe(false);
+    await paso.pedirOtro();
+    await expect(paso.conCodigo(elQueLlego())).resolves.toEqual(LISTO);
+  });
+
+  it('sin la contraseña buena no se sabe ni que está sin confirmar', async () => {
+    await crear();
+
+    await expect(entrar(NUEVA)).rejects.toMatchObject({ codigo: 'CREDENCIALES_INVALIDAS' });
+  });
+
+  it('si se vuelve a crear con otra contraseña, la que vale es la de quien tiene el código', async () => {
+    // El servidor se queda con la primera, que pudo ponerla alguien que no es su dueño.
+    await crear();
+    await cerrarYAbrir();
+    const paso = pideElCodigo(
+      await crearCuenta(DEPENDENCIAS, { correo: USUARIO.correo, contrasena: NUEVA }),
+    );
+
+    await expect(paso.conCodigo(elQueLlego())).resolves.toEqual(LISTO);
+
+    await coger('segundo');
+    await expect(entrar(CONTRASENA)).rejects.toMatchObject({ codigo: 'CREDENCIALES_INVALIDAS' });
+    await expect(entrar(NUEVA)).resolves.toEqual(LISTO);
+  });
+
+  describe('y ese correo ya tenía cuenta', () => {
+    let nota: Escrito;
+
+    beforeEach(async () => {
+      servidor.confirmaCorreo = false;
+      await crear();
+      nota = escribir('de antes');
+      servidor.confirmaCorreo = true;
+      await coger('segundo');
+    });
+
+    it('no se distingue de una nueva, y a la de antes no le pasa nada', async () => {
+      const { secreto } = servidor;
+      const paso = pideElCodigo(
+        await crearCuenta(DEPENDENCIAS, { correo: USUARIO.correo, contrasena: NUEVA }),
+      );
+      expect(servidor.codigosMandados).toBe(0);
+      await paso.pedirOtro();
+      expect(servidor.codigosMandados).toBe(0);
+
+      await expect(paso.conCodigo('123456')).rejects.toMatchObject({ codigo: 'CODIGO_NO_VALIDO' });
+      await expect(paso.yaConfirmado()).rejects.toMatchObject({
+        claveMensaje: 'autenticacion.confirmarCorreo.todaviaNo',
+      });
+
+      expect(servidor.secreto).toBe(secreto);
+      await expect(entrar()).resolves.toEqual(LISTO);
+      expect(seLee(nota)).toBe(true);
+    });
+
+    it('quien la creó dos veces con la misma contraseña entra en la suya', async () => {
+      const paso = pideElCodigo(await crear());
+
+      await expect(paso.yaConfirmado()).resolves.toEqual(LISTO);
+      expect(seLee(nota)).toBe(true);
+    });
   });
 });
 

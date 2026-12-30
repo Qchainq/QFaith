@@ -3,7 +3,11 @@
 // Se prueba a conciencia porque es lo que impide que la aplicación acabe
 // pareciéndose a las que hacen esto mal. Cada regla que se rompa aquí saldría
 // a la pantalla bloqueada de alguien.
+import { readFileSync } from 'node:fs';
+
 import {
+  CATEGORIAS,
+  CATEGORIAS_QUE_AVISAN,
   enSilencio,
   limitesValidos,
   LIMITES_MAXIMOS,
@@ -24,6 +28,7 @@ const CONTEXTO_BASE: Contexto = {
   consumo: { espiritualesHoy: 0, resumenesHoy: 0, promocionalesEstaSemana: 0 },
   aceptaPromocionales: false,
   notificacionesActivas: true,
+  apagadas: new Set(),
 };
 
 const con = (cambios: Partial<Contexto>): Contexto => ({ ...CONTEXTO_BASE, ...cambios });
@@ -256,6 +261,34 @@ describe('apagarlas del todo', () => {
       puedeEnviarse(con({ categoria: 'seguridad', texto: 'Has fallado en proteger tu cuenta.' }))
         .aceptado,
     ).toBe(false);
+  });
+});
+
+describe('apagar un tipo', () => {
+  it('calla los de ese tipo y no los demás, y dice por qué', () => {
+    const apagadas = new Set<Categoria>(['oracion']);
+
+    expect(puedeEnviarse(con({ categoria: 'oracion', apagadas })).motivo).toBe(
+      'notificaciones.errores.tipoApagado',
+    );
+    expect(puedeEnviarse(con({ categoria: 'habito', apagadas })).aceptado).toBe(true);
+    expect(puedeEnviarse(con({ categoria: 'agenda', apagadas })).aceptado).toBe(true);
+  });
+
+  it('con todos apagados la seguridad sigue llegando, aunque también figure', () => {
+    const aviso = { categoria: 'seguridad', texto: 'Hay una actividad que revisar.' } as const;
+    expect(puedeEnviarse(con({ ...aviso, apagadas: new Set(CATEGORIAS) })).aceptado).toBe(true);
+  });
+
+  it('la base deja apagar exactamente las que aquí se pueden apagar', () => {
+    // Una de más aquí y la base rechazaría el envío entero: también el tema y el bloqueo.
+    const sql = readFileSync('supabase/migrations/0035_avisos_por_tipo.sql', 'utf8');
+    const [, lista = ''] = /<@ array\[([^\]]+)\]/.exec(sql) ?? [];
+    const enLaBase = [...lista.matchAll(/'(\w+)'/g)].map(([, cual]) => cual);
+
+    expect(enLaBase).toEqual(CATEGORIAS.filter((cual) => cual !== 'seguridad'));
+    expect(sql).toContain(`cardinality(muted_notification_categories) <= ${enLaBase.length}`);
+    expect(enLaBase).toEqual(expect.arrayContaining([...CATEGORIAS_QUE_AVISAN]));
   });
 });
 

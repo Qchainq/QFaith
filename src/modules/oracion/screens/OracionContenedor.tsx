@@ -40,7 +40,7 @@ import {
   type EstadoPeticion,
   type Peticion,
 } from '../models/peticion';
-import { MomentoDeOrar } from './MomentoDeOrar';
+import { MomentoDeOrar, type PropsMomentoDeOrar } from './MomentoDeOrar';
 import { PantallaAvance } from './PantallaAvance';
 import { PantallaListaOracion } from './PantallaListaOracion';
 import { PantallaPeticion } from './PantallaPeticion';
@@ -269,7 +269,7 @@ export function OracionContenedor({
     const peticion = cola[Math.min(va, cola.length - 1)];
     if (peticion !== undefined) {
       return (
-        <MomentoDeOrar
+        <Orar
           {...conPeticion(peticion)}
           peticion={peticion}
           numero={Math.min(va, cola.length - 1) + 1}
@@ -278,6 +278,7 @@ export function OracionContenedor({
             if (va + 1 >= cola.length) volver();
             else setAbiertas((antes) => [...antes.slice(0, -1), { ...vista, va: va + 1 }]);
           }}
+          alLeer={alLeer}
           alCerrar={volver}
         />
       );
@@ -312,6 +313,12 @@ export function OracionContenedor({
 function NoEsta() {
   const { t } = useTranslation();
   return <EstadoVacio icono="oracion" mensaje={t('notificaciones.apertura.noExiste')} />;
+}
+
+/** Los avances de cada una se leen al llegar a ella. No se la hace esperar por ellos. */
+function Orar(props: Omit<PropsMomentoDeOrar, 'ultimoAvance'>) {
+  const avances = useAvances(props.peticion.id);
+  return <MomentoDeOrar {...props} ultimoAvance={avances.data?.[0] ?? null} />;
 }
 
 /** Aparte porque sus fotos y sus avances solo se leen con ella delante. */

@@ -60,6 +60,142 @@ describe('lo que escribe otro teléfono', () => {
   });
 });
 
+describe('un plan de lectura, que antes no tenía dónde guardar nada escrito', () => {
+  const EN_CLARO = { current_day: 1, status: 'active', started_at: '2026-08-01' };
+  const A_MEDIDA = { ...EN_CLARO, plan_id: null };
+  const DEL_CATALOGO = { ...EN_CLARO, plan_id: 'plan-1' };
+  const LAS_NUEVAS = ['encrypted_payload', 'encryption_version', 'key_id', 'nonce', 'content_hash'];
+
+  /** Un servidor al que aún no se le ha puesto la migración 0037. */
+  const servidorDeAntes = () => {
+    const servidor = crearPostgrestEnMemoria();
+    LAS_NUEVAS.forEach((columna) => servidor.faltan.add(`user_reading_plans.${columna}`));
+    return servidor;
+  };
+  type Aparato = Awaited<ReturnType<typeof crearAparato>>;
+  const guardar = (
+    { motor }: Aparato,
+    n: number,
+    texto: string,
+    metadatos: Metadatos,
+    tipoEntidad = 'user_reading_plans',
+  ) => motor.registrarCambioLocal({ id: idDe(n), tipoEntidad, sobre: sobreDe(texto), metadatos });
+  const plan = ({ almacen }: Aparato, n: number) => almacen.obtener('user_reading_plans', idDe(n));
+
+  it('si el servidor aún no lo tiene, lo del catálogo va y viene como antes', async () => {
+    const servidor = servidorDeAntes();
+    servidor.escribir('user_reading_plans', { id: idDe(9), ...DEL_CATALOGO });
+    const movil = await crearAparato({ transporte: servidor.transporte });
+    await guardar(movil, 1, 'con aviso', DEL_CATALOGO);
+    await guardar(movil, 2, 'lo escrito', { user_plan_id: idDe(1) }, 'reading_progress');
+
+    expect(await movil.motor.sincronizar()).toMatchObject({ rechazados: 0, recibidos: 1 });
+
+    expect(servidor.de('user_reading_plans').get(idDe(1))).toMatchObject(DEL_CATALOGO);
+    expect(servidor.de('reading_progress').get(idDe(2))).toBeDefined();
+    expect(await plan(movil, 9)).toMatchObject({ metadatos: DEL_CATALOGO });
+    // El aviso sigue en el teléfono, también después de avanzar en otro.
+    servidor.escribir('user_reading_plans', { id: idDe(1), current_day: 2 });
+    await movil.motor.sincronizar();
+    expect(await plan(movil, 1)).toMatchObject({
+      sobre: sobreDe('con aviso'),
+      metadatos: { current_day: 2 },
+    });
+  });
+
+  it('uno a medida espera con sus días, no para lo demás, y sube cuando se puede', async () => {
+    const servidor = servidorDeAntes();
+    const movil = await crearAparato({ transporte: servidor.transporte });
+    await guardar(movil, 1, 'mi plan', A_MEDIDA);
+    await guardar(movil, 2, 'lo escrito', { user_plan_id: idDe(1) }, 'reading_progress');
+    await guardar(movil, 3, 'entrada', {}, 'journal_entries');
+
+    await movil.motor.sincronizar();
+
+    expect(servidor.de('user_reading_plans').size).toBe(0);
+    expect(servidor.de('reading_progress').size).toBe(0);
+    expect(servidor.de('journal_entries').size).toBe(1);
+    expect(await movil.motor.quedaPorSubir()).toBe(true);
+    expect(await movil.motor.rechazadosPendientes()).toEqual([]);
+    expect(await plan(movil, 1)).toMatchObject({ sobre: sobreDe('mi plan') });
+
+    servidor.faltan.clear();
+    await movil.motor.sincronizar();
+    await movil.motor.sincronizar();
+
+    expect(servidor.de('user_reading_plans').get(idDe(1))).toMatchObject({
+      encrypted_payload: 'mi plan',
+      plan_id: null,
+    });
+    expect(servidor.de('reading_progress').size).toBe(1);
+    expect(await movil.motor.quedaPorSubir()).toBe(false);
+  });
+
+  it('lo que bajó una versión que no sabía pedirlo llega entero al actualizar', async () => {
+    const servidor = crearPostgrestEnMemoria();
+    servidor.escribir('user_reading_plans', filaDe(1, 'mi plan', A_MEDIDA));
+    servidor.escribir('user_reading_plans', filaDe(2, 'con aviso', DEL_CATALOGO));
+    const ejecutor = crearEjecutorNodeSqlite();
+    const anterior = await crearAparato({
+      // La de antes no nombraba esas columnas, así que no le llegaban.
+      transporte: (async (direccion: string, peticion: RequestInit) => {
+        const respuesta = await servidor.transporte(direccion, peticion);
+        if (!direccion.includes('/user_reading_plans?')) return respuesta;
+        const filas = JSON.parse(await respuesta.text()) as Record<string, unknown>[];
+        filas.forEach((fila) => LAS_NUEVAS.forEach((columna) => delete fila[columna]));
+        return { status: respuesta.status, text: async () => JSON.stringify(filas) };
+      }) as unknown as typeof fetch,
+      tipos: TIPOS_SINCRONIZADOS.filter((tipo) => tipo !== 'user_reading_plans+sobre'),
+      ejecutor,
+    });
+    await anterior.motor.sincronizar();
+    expect(await plan(anterior, 1)).toMatchObject({ sobre: { encryptedPayload: '' } });
+    // Y se leyó un día sin red antes de actualizar.
+    await anterior.motor.registrarCambioLocal({
+      id: idDe(2),
+      tipoEntidad: 'user_reading_plans',
+      sobre: (await plan(anterior, 2))?.sobre ?? sobreDe('no'),
+      metadatos: { ...DEL_CATALOGO, current_day: 2 },
+    });
+
+    const movil = await crearAparato({ transporte: servidor.transporte, ejecutor });
+    await movil.motor.sincronizar();
+
+    expect(await plan(movil, 1)).toMatchObject({
+      estado: 'sincronizado',
+      sobre: { encryptedPayload: 'mi plan' },
+    });
+    // Avanzar no ha quitado el aviso, ni allí ni aquí.
+    expect(servidor.de('user_reading_plans').get(idDe(2))).toMatchObject({
+      encrypted_payload: 'con aviso',
+      current_day: 2,
+    });
+    expect(await plan(movil, 2)).toMatchObject({ metadatos: { current_day: 2 } });
+    await movil.motor.sincronizar();
+    expect(await plan(movil, 2)).toMatchObject({ sobre: { encryptedPayload: 'con aviso' } });
+  });
+
+  it('el aviso sube aunque en lo demás los dos teléfonos ya coincidan', async () => {
+    const servidor = crearPostgrestEnMemoria();
+    servidor.escribir('user_reading_plans', { id: idDe(1), ...DEL_CATALOGO });
+    const movil = await crearAparato({ transporte: servidor.transporte });
+    await movil.motor.sincronizar();
+    // Los dos leyeron hoy, y aquí además se eligió una hora.
+    await guardar(movil, 1, 'con aviso', { ...DEL_CATALOGO, current_day: 2 });
+    servidor.escribir('user_reading_plans', { id: idDe(1), current_day: 2 });
+
+    await movil.motor.sincronizar();
+    await movil.motor.sincronizar();
+
+    expect(servidor.de('user_reading_plans').get(idDe(1))).toMatchObject({
+      encrypted_payload: 'con aviso',
+      current_day: 2,
+    });
+    expect(await movil.motor.conflictosPendientes()).toEqual([]);
+    expect(await movil.motor.sincronizar()).toMatchObject({ enviados: 0, recibidos: 0 });
+  });
+});
+
 describe('una petición que no contesta nunca', () => {
   beforeEach(() => void jest.useFakeTimers());
   afterEach(() => void jest.useRealTimers());

@@ -17,6 +17,7 @@ import {
   deSeguidas,
   deUnoAOtro,
   diaYMes,
+  duranteUnMes,
   enFecha,
   enFechaConMes,
   MINUTOS_POR,
@@ -608,6 +609,37 @@ const REPETICIONES: readonly Regla[] = [
   },
 ];
 
+/**
+ * «Cada martes de enero», «los martes a las 7 en marzo», «de enero a marzo». Pegado a lo que se
+ * repite o a su hora, o delante de todo: «preparar el retiro de enero cada martes» no acaba.
+ */
+const MESES_EN_QUE_SE_REPITE: readonly Regla[] = [
+  {
+    patron: new RegExp(
+      `\\b(?:(?:en|durante)(?: todo)?(?: el mes de)?|del?(?: mes de)?) (${MES})(?: (?:a|hasta|y) (${MES}))?${ANO}\\b(?! \\d)`,
+      'g',
+    ),
+    leer: (lectura) => {
+      const { grupos, entero, antes } = lectura;
+      const [mes = '', otro = '', ano] = grupos;
+      const alPrincipio = antes.trim() === '' && !entero.startsWith('de');
+      if (!trasHueco(antes) && !alPrincipio) return null;
+      const [uno, dos] = [MESES[mes]!, MESES[otro]];
+      // «De enero y marzo» no son seguidos, y no se elige uno.
+      if (/ y /.test(entero) && dos !== (uno % 12) + 1) return null;
+      return duranteUnMes(uno, dos, ano, lectura);
+    },
+  },
+  {
+    patron:
+      /\b(?:(?:(?:de|en|durante) )?(este) mes|(?:del|(?:en|durante) el) (?:mes (?:que viene|proximo|siguiente)|proximo mes))\b/g,
+    leer: (lectura) => {
+      const { ano, mes } = moverMes(mesDe(lectura.hoy), lectura.grupos[0] === '' ? 1 : 0);
+      return trasHueco(lectura.antes) ? duranteUnMes(mes, undefined, String(ano), lectura) : null;
+    },
+  },
+];
+
 const LA_QUE_VIENE = '(?:la semana (?:que viene|proxima|siguiente)|la proxima semana)';
 const lunesQueViene = (hoy: string): string => moverDia(hoy, 8 - diaDeLaSemanaDe(hoy));
 
@@ -1046,6 +1078,7 @@ export const ES: Lengua = {
       FRANJAS_DICHAS,
     ),
     REPETICIONES,
+    MESES_EN_QUE_SE_REPITE,
     // «Aplazada hasta el 15 de marzo» es el 15, y no de aquí al 15.
     salvoSi(({ antes }) => TRAS_APLAZAR.test(antes), FINALES),
     salvoSi(({ antes }) => NO_ES_ESE_DIA.test(antes) && !diceCuando(antes), FECHAS),
@@ -1066,6 +1099,8 @@ export const ES: Lengua = {
   // Las formas de «cenar» una a una: «el centro» no es una de ellas.
   deTarde:
     /^(?!.*\bsanta cena\b).*\b(?:cen(?:as?|o|amos|emos|ar\w*)|merend\w*|meriendas?|vigilia|noche)\b/,
+  deNoche:
+    /\b(?:fiestas?|bodas?|veladas?|verbenas?|conciertos?|discoteca|nochebuena|nochevieja|velorio|velatorio|nocturn[ao]s?|madrugada)\b/,
   colgante: /(?:^|\s)(?:el|la|los|las|a|al|de|del|en|para|por|desde|hasta|sobre|y|que)$/i,
   alEmpezar: /^(?:que|de) /i,
   conQuien: nombresTras('con', '[ye]'),

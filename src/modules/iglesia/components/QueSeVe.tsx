@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { Icono } from '@shared/components/Icono';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import { configuracion } from '@shared/constants/configuracion';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 const LADOS = [
@@ -37,7 +38,10 @@ export function QueSeVe() {
               </Texto>
             </View>
             <Texto nivel="nota" style={{ color }}>
-              {t(`iglesia.queSeVe.${cual}.texto`)}
+              {t(`iglesia.queSeVe.${cual}.texto`, {
+                // Con él hay algo más que nunca ve.
+                context: configuracion.acompanante ? 'conAcompanante' : '',
+              })}
             </Texto>
           </Superficie>
         );

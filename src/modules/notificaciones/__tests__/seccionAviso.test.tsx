@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import en from '@shared/i18n/locales/en.json';
 import es from '@shared/i18n/locales/es.json';
+import { CATEGORIAS_QUE_AVISAN } from '@shared/services/notificaciones/politica';
 import {
   demasiadoPequenos,
   interactivosDe,
@@ -14,6 +15,7 @@ import { renderizar, usarIdioma } from '@shared/testing/renderizar';
 
 import { SeccionAviso } from '../components/SeccionAviso';
 import type { AvisosDelFormulario } from '../components/SeccionRecordatorio';
+import type { SituacionDeAviso } from '../hooks/useRecordatorios';
 import { comoSeEscribe } from '../models/aviso';
 import { pedidoDeOracion } from '../use-cases/recordatoriosConAviso';
 
@@ -24,14 +26,17 @@ jest.mock('expo-localization', () => ({
 }));
 
 const situacionDe = jest.fn();
+const alEncender = jest.fn();
+const alIrAAvisos = jest.fn();
 const AVISOS: AvisosDelFormulario = {
   situacionDe,
   silencio: { desde: '22:00', hasta: '07:00' },
   maximo: 3,
   detalle: 'generico',
   error: null,
-  alEncender: () => undefined,
+  alEncender,
   alAbrirAjustes: () => undefined,
+  alIrAAvisos,
 };
 
 function Seccion({ detalle = AVISOS.detalle }: Partial<Pick<AvisosDelFormulario, 'detalle'>>) {
@@ -54,6 +59,8 @@ afterEach(() => act(() => usarIdioma('es')));
 
 beforeEach(() => {
   mockDeDoce = false;
+  alEncender.mockReset();
+  alIrAAvisos.mockReset();
   situacionDe.mockReset();
   situacionDe.mockReturnValue(null);
 });
@@ -92,6 +99,77 @@ it('mientras no se sepa cuándo, pregunta solo si se podría avisar', () => {
     ruta: 'Oracion',
     recordatorio: { minutoDelDia: 480, repeticion: { tipo: 'semanal', dias: [2] } },
   });
+});
+
+it.each(CATEGORIAS_QUE_AVISAN)('si los de su tipo están apagados se dice: %s', (tipo) => {
+  situacionDe.mockReturnValue(`apagados_${tipo}`);
+  renderizar(<Seccion />);
+  encender('Recordármelo');
+
+  expect(screen.getByText(es.recordatorio.situacion[`apagados_${tipo}`])).toBeTruthy();
+  // Solo se encienden esos: los demás tipos se quedan como la persona los puso.
+  pulsar(es.recordatorio.encenderTipo);
+  expect(alEncender).toHaveBeenLastCalledWith(tipo);
+  expect(screen.queryByRole('button', { name: es.recordatorio.encender })).toBeNull();
+});
+
+it('apagados todos, se encienden todos y no uno suelto', () => {
+  situacionDe.mockReturnValue('apagados');
+  renderizar(<Seccion />);
+  encender('Recordármelo');
+  pulsar(es.recordatorio.encender);
+  expect(alEncender).toHaveBeenLastCalledWith();
+});
+
+describe('si no va a sonar, se dice por qué y se puede cambiar ahí mismo', () => {
+  const { maximo, cambiarMaximo, cambiarSilencio } = es.recordatorio;
+  const con = (situacion: SituacionDeAviso): void => {
+    situacionDe.mockReturnValue(situacion);
+    renderizar(<Seccion />);
+    encender('Recordármelo');
+  };
+
+  it('por las horas sin avisos', () => {
+    con('silencio');
+    pulsar(cambiarSilencio);
+    expect(alIrAAvisos).toHaveBeenCalledTimes(1);
+  });
+
+  it('por el máximo, diciendo qué días', () => {
+    con({ quien: 'este', dias: [{ cada: 1 }, { fecha: '2999-10-15' }] });
+    expect(
+      screen.getByText(/^Ese aviso no sonará los lunes y el 15 oct 2999, porque .* de 3 al día/),
+    ).toBeTruthy();
+    expect(screen.getByText(maximo.juntos)).toBeTruthy();
+    pulsar(cambiarMaximo);
+    expect(alIrAAvisos).toHaveBeenCalledTimes(1);
+  });
+
+  it('muchos días no se dicen todos', () => {
+    con({ quien: 'este', dias: [1, 2, 4, 6].map((cada) => ({ cada })) });
+    expect(
+      screen.getByText(/no sonará los lunes, los martes, los jueves y algún día más,/),
+    ).toBeTruthy();
+  });
+
+  it('si el que calla es otro, no se dice que sea este', () => {
+    con({ quien: 'otro', dias: [{ cada: 4 }] });
+    expect(screen.getByText(/otro de tus recordatorios no sonará los jueves/)).toBeTruthy();
+    expect(screen.queryByText(/Ese aviso/)).toBeNull();
+  });
+
+  it('si no va a sonar ningún día', () => {
+    con({ quien: 'este', dias: null });
+    expect(screen.getByText('Ese aviso no sonará: ya tienes tu máximo de 3 al día.')).toBeTruthy();
+  });
+});
+
+it('en inglés los días sin sitio también', async () => {
+  await usarIdioma('en');
+  situacionDe.mockReturnValue({ quien: 'este', dias: [{ cada: 1 }, { cada: 4 }] });
+  renderizar(<Seccion />);
+  encender('Remind me');
+  expect(screen.getByText(/won’t sound on Mondays and on Thursdays, because/)).toBeTruthy();
 });
 
 it.each([

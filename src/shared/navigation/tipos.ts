@@ -1,6 +1,8 @@
 // Rutas tipadas. Ninguna pantalla existe si no está en el Documento 10.
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
+import type { LoSenalado } from '@shared/services/notificaciones/puertoNotificaciones';
+
 /** Qué se abre al llegar a un módulo desde fuera de él. Cada petición es otro objeto. */
 export interface PorSeguir {
   /** La del registro, o la del formulario que se quedó a medias. */
@@ -40,8 +42,7 @@ export type InicioParamList = {
   Personas: Partial<ParametrosDeEscritura> | undefined;
   Predicaciones: Partial<ParametrosDeEscritura> | undefined;
   Diario: ParametrosDeEscritura | undefined;
-  /** O algo a medias, o el hábito del que hablaba el aviso que se ha tocado. */
-  Habitos: ParametrosDeEscritura | { readonly delAviso: string } | undefined;
+  Habitos: ParametrosDeEscritura | undefined;
   Biblioteca: undefined;
   Memorial: Partial<ParametrosDeEscritura> | undefined;
   Iglesia: VolverA | undefined;
@@ -53,6 +54,10 @@ export type InicioParamList = {
   Acompanante: undefined;
   PorDecidir: undefined;
   Perfil: undefined;
+  /** Lo que había en un aviso de varias cosas a la misma hora. */
+  VariosAvisos: { readonly junto: readonly LoSenalado[] };
+  /** Desde un formulario cuyo aviso no va a sonar, que se queda abierto debajo. */
+  Avisos: VolverA | undefined;
 };
 
 export type PestanasParamList = {

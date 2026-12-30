@@ -2,6 +2,7 @@
 import { ErrorApp } from '@shared/errores/erroresApp';
 import { diaDe } from '@shared/i18n/fechas';
 import type { Paso } from '@shared/services/contenido/lider';
+import { MAXIMO_DE_VECES, type Vez } from '@shared/services/contenido/predicacion';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 import { aHora } from '@shared/services/notificaciones/programacion';
 
@@ -12,25 +13,18 @@ import {
   LARGO_DEL_TITULO,
   type BorradorPredicacion,
   type ContenidoPredicacion,
+  type LoDeSiempre,
   type Predicacion,
 } from '../models/predicacion';
+import { noVale } from './noVale';
 import { juntarPasos, type CambioDePasos } from './pasos';
 
-function noVale(falta: string): never {
-  throw new ErrorApp({
-    codigo: 'PREDICACION_INVALIDA',
-    categoria: 'validacion',
-    claveMensaje: `predicaciones.errores.${falta}`,
-    puedeReintentarse: false,
-  });
-}
-
-/** Lo escrito, comprobado y listo para guardar. Lanza si no vale. */
+/** Lo del formulario, comprobado y listo para guardar. Lanza si no vale. */
 export function prepararContenido({
   id: _,
   marca: __,
   ...borrador
-}: BorradorPredicacion): ContenidoPredicacion {
+}: BorradorPredicacion): LoDeSiempre {
   const titulo = borrador.titulo.trim();
   const lugar = borrador.lugar.trim();
   const idea = borrador.idea.trim();
@@ -87,13 +81,43 @@ export async function loQueHay(
   });
 }
 
-/** Lo mismo para otro día: sin fecha y con los pasos por hacer. */
-export const paraOtraVez = (predicacion: Predicacion): ContenidoPredicacion => ({
+/**
+ * Las veces que se ha dado, de la primera a la última.
+ *
+ * Cuenta también la que ya pasó aunque no se haya apuntado cómo fue: se dio igual.
+ */
+export function vecesDe(
+  predicacion: Pick<Predicacion, 'id' | 'fecha' | 'hora' | 'lugar' | 'veces'>,
+  ahora: Date,
+): readonly Vez[] {
+  const { id, fecha, lugar, veces } = predicacion;
+  const sinApuntar =
+    fecha !== null && yaSeDio(predicacion, ahora) && !veces.some((una) => una.fecha === fecha);
+  const todas = sinApuntar
+    ? // Siempre la misma mientras no se apunte: dos teléfonos no pueden contarla dos veces.
+      [...veces, { id: `${id}:${fecha}`.slice(0, 64), ...SIN_CONTAR, fecha, lugar }]
+    : veces;
+  return [...todas].sort((una, otra) => porTexto(una.fecha, otra.fecha));
+}
+
+/** De una vez que se dio, lo que se puede contar después. */
+const SIN_CONTAR = { minutos: null, comoFue: '', cambiaria: '' } as const;
+
+/**
+ * Lo mismo para otro día: sin fecha, con los pasos por hacer y con su historia.
+ *
+ * Se lleva las veces que se dio, que es lo que hace falta para darla mejor. Los ensayos no:
+ * eran para aquel día.
+ */
+export const paraOtraVez = (predicacion: Predicacion, ahora: Date): ContenidoPredicacion => ({
   ...predicacion,
   fecha: null,
   hora: null,
   aviso: null,
   pasos: predicacion.pasos.map(({ texto }) => ({ id: generarUuid(), texto, hecho: false })),
+  diasDePasos: [],
+  ensayos: [],
+  veces: vecesDe(predicacion, ahora).slice(-MAXIMO_DE_VECES),
 });
 
 export const cuantosQuedan = (pasos: readonly Paso[]): number =>

@@ -7,7 +7,11 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
 import es from '@shared/i18n/locales/es.json';
-import type { ProductoTienda, PuertoPagos } from '@shared/services/suscripcion/puertoPagos';
+import {
+  pagosNoDisponibles,
+  type ProductoTienda,
+  type PuertoPagos,
+} from '@shared/services/suscripcion/puertoPagos';
 import type {
   RepositorioSuscripcion,
   Suscripcion,
@@ -24,6 +28,7 @@ const repositorioCon = (suscripcion: Suscripcion | null): RepositorioSuscripcion
 
 /** Tienda con lo que se le diga, y que nunca concede acceso por sí sola. */
 const tiendaCon = (productos: readonly ProductoTienda[]): PuertoPagos => ({
+  disponible: true,
   productos: async () => productos,
   comprar: async () => null,
   restaurar: async () => [],
@@ -43,7 +48,7 @@ const montar = (opciones: { suscripcion?: Suscripcion | null; pagos?: PuertoPago
     <SuscripcionContenedor
       alVolver={() => undefined}
       repositorio={repositorioCon(opciones.suscripcion ?? null)}
-      {...(opciones.pagos === undefined ? {} : { pagos: opciones.pagos })}
+      pagos={opciones.pagos ?? tiendaCon([])}
     />,
   );
 
@@ -103,20 +108,32 @@ describe('el tono', () => {
   });
 });
 
-describe('sin proveedor de pago', () => {
-  it('lo dice en vez de enseñar un botón que no hace nada', async () => {
-    montar();
+describe('sin tienda conectada', () => {
+  it('lo dice, sin botones que no hacen nada y sin preguntar al servidor', async () => {
+    const actual = jest.fn(async () => null);
+    renderizar(
+      <SuscripcionContenedor
+        alVolver={() => undefined}
+        repositorio={{ actual }}
+        pagos={pagosNoDisponibles}
+      />,
+    );
 
     expect(await screen.findByText(suscripcion.noDisponible)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Suscribirme' })).toBeNull();
+    expect(screen.queryByRole('button', { name: suscripcion.comprar })).toBeNull();
+    expect(screen.queryByRole('button', { name: suscripcion.restaurar })).toBeNull();
+    expect(actual).not.toHaveBeenCalled();
   });
+});
 
+describe('con tienda y nada a la venta', () => {
   it('restaurar compras sigue estando a la vista', async () => {
     // Cambiar de teléfono no puede obligar a pagar dos veces, y esconderlo lo
     // haría en la práctica.
     montar();
 
-    expect(await screen.findByRole('button', { name: 'Ya pagué en otro teléfono' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: suscripcion.restaurar })).toBeTruthy();
+    expect(screen.getByText(suscripcion.noDisponible)).toBeTruthy();
   });
 });
 
@@ -247,7 +264,13 @@ describe('cuando algo no sale', () => {
         terminaAlAcabarElPeriodo: false,
         enGraciaHasta: null,
       });
-    renderizar(<SuscripcionContenedor alVolver={() => undefined} repositorio={{ actual }} />);
+    renderizar(
+      <SuscripcionContenedor
+        alVolver={() => undefined}
+        repositorio={{ actual }}
+        pagos={tiendaCon([])}
+      />,
+    );
 
     expect(await screen.findByText(/^No pudimos abrir esta parte/)).toBeTruthy();
     expect(screen.queryByText(suscripcion.estado.sinSuscripcion)).toBeNull();
@@ -278,17 +301,17 @@ describe('cuando algo no sale', () => {
     await pulsar('Ya pagué en otro teléfono');
 
     expect(await screen.findByText(/^No pudimos consultar la tienda/)).toBeTruthy();
-    expect(screen.queryByText(/^No encontramos ninguna/)).toBeNull();
+    expect(screen.queryByText(suscripcion.nadaQueRestaurar)).toBeNull();
   });
 
   it('buscar y no encontrar también se dice', async () => {
     montar();
     expect(await screen.findByText(suscripcion.estado.sinSuscripcion)).toBeTruthy();
-    expect(screen.queryByText(/^No encontramos ninguna/)).toBeNull();
+    expect(screen.queryByText(suscripcion.nadaQueRestaurar)).toBeNull();
 
     await pulsar('Ya pagué en otro teléfono');
 
-    expect(await screen.findByText(/^No encontramos ninguna suscripción/)).toBeTruthy();
+    expect(await screen.findByText(suscripcion.nadaQueRestaurar)).toBeTruthy();
   });
 
   it('los precios que no llegan se pueden volver a pedir', async () => {

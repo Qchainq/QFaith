@@ -45,6 +45,13 @@ function loUltimo(mensajes: readonly MensajeIa[]): readonly MensajeIa[] {
 export interface OpcionesProveedorEdge {
   /** Token del usuario. Sin sesión no se llama a nada. */
   readonly proveerToken: () => Promise<string | null>;
+  /**
+   * Lo que se lee cuando el modelo no quiere contestar, ya traducido.
+   *
+   * No es que el servicio falle: decir «prueba en unos minutos» haría repetir una pregunta
+   * que no va a tener respuesta.
+   */
+  readonly siNoQuiere: string;
   /** Inyectable para las pruebas. */
   readonly transporte?: typeof fetch;
   readonly url?: string;
@@ -62,6 +69,7 @@ export interface OpcionesProveedorEdge {
 interface CuerpoRespuesta {
   readonly error?: unknown;
   readonly texto?: unknown;
+  readonly rechazada?: unknown;
   readonly referencia?: unknown;
   readonly cortada?: unknown;
 }
@@ -137,6 +145,7 @@ export function crearProveedorEdge(opciones: OpcionesProveedorEdge): ProveedorIa
     if (!respuesta.ok) throw sinServicio(`IA_${respuesta.status}`);
 
     const cuerpo = (await respuesta.json().catch(() => ({}))) as CuerpoRespuesta;
+    if (cuerpo.rechazada === true) return { texto: opciones.siNoQuiere };
     if (typeof cuerpo.texto !== 'string' || cuerpo.texto.trim().length === 0) {
       throw sinServicio('IA_SIN_TEXTO');
     }

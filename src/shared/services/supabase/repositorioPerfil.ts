@@ -11,7 +11,13 @@
 // se cifra.** Un interruptor de tema no lo escribió nadie.
 //
 // Lo que nunca entra aquí: PIN, claves, tokens ni nada derivado de ellos.
-import type { ClienteRest } from './rest';
+import {
+  COLUMNA_DE_APAGADAS,
+  deUnaLinea,
+  enUnaLinea,
+} from '@shared/services/notificaciones/apagadas';
+
+import type { ClienteRest, RespuestaRest } from './rest';
 
 export interface FilaPerfil {
   readonly id: string;
@@ -40,7 +46,13 @@ export interface FilaAjustes {
   readonly max_summaries_per_day: number;
   readonly max_promotional_per_week: number;
   readonly promotional_consent: boolean;
+  /** Los tipos de aviso apagados. En la base es una lista; aquí, una línea (`apagadas.ts`). */
+  readonly muted_notification_categories: string;
 }
+/** Como viene de la base, que hasta la migración 0035 no conoce esa columna. */
+type FilaDeLaBase = Omit<FilaAjustes, typeof COLUMNA_DE_APAGADAS> & {
+  readonly [COLUMNA_DE_APAGADAS]?: readonly string[];
+};
 
 export interface FilaDispositivo {
   readonly id: string;
@@ -67,6 +79,23 @@ const COLUMNAS_AJUSTES =
   'max_spiritual_per_day,max_summaries_per_day,max_promotional_per_week,promotional_consent';
 const COLUMNAS_DISPOSITIVO = 'id,device_name,platform,status,last_seen_at,revoked_at';
 const COLUMNAS_ELIMINACION = 'id,requested_at,scheduled_for,status';
+
+/**
+ * Lo que contesta PostgREST si no conoce una columna: el primero al pedirla, que lo dice
+ * Postgres; el segundo al escribirla.
+ */
+const NO_CONOCE_LA_COLUMNA: readonly (string | null)[] = ['42703', 'PGRST204'];
+
+/** Que allí sigan justo esos, en el orden que sea: ni falta ninguno ni hay otro. */
+function siSiguen(apagadas: string): string {
+  const lista = encodeURIComponent(`{${apagadas}}`);
+  return `${COLUMNA_DE_APAGADAS}=cs.${lista}&${COLUMNA_DE_APAGADAS}=cd.${lista}`;
+}
+
+const comoAjustes = ({ [COLUMNA_DE_APAGADAS]: apagadas = [], ...fila }: FilaDeLaBase) => ({
+  ...fila,
+  [COLUMNA_DE_APAGADAS]: enUnaLinea(apagadas),
+});
 
 export function crearRepositorioPerfil(rest: ClienteRest) {
   async function exigir<T>(
@@ -107,26 +136,76 @@ export function crearRepositorioPerfil(rest: ClienteRest) {
     return fila;
   }
 
+  /**
+   * Con los tipos apagados y, si la base todavía no tiene dónde guardarlos, sin ellos.
+   *
+   * PostgREST rechaza la petición entera, y con ella se quedarían sin sincronizar el tema o
+   * el bloqueo. Lo apagado se lee entonces como nada, así que lo elegido aquí sigue
+   * pendiente de enviar, y llega en la primera vuelta después de aplicar la migración.
+   */
+  async function conApagadasSiSePuede(
+    pedir: (conApagadas: boolean) => Promise<RespuestaRest<FilaDeLaBase>>,
+  ): Promise<RespuestaRest<FilaAjustes>> {
+    const primera = await pedir(true);
+    const respuesta = NO_CONOCE_LA_COLUMNA.includes(primera.codigo) ? await pedir(false) : primera;
+    return { ...respuesta, filas: respuesta.filas.map(comoAjustes) };
+  }
+
+  const columnasDeAjustes = (conApagadas: boolean): string =>
+    conApagadas ? `${COLUMNAS_AJUSTES},${COLUMNA_DE_APAGADAS}` : COLUMNAS_AJUSTES;
+
   async function leerAjustes(usuarioId: string): Promise<FilaAjustes | null> {
-    const respuesta = await rest.peticion<FilaAjustes>({
-      metodo: 'GET',
-      ruta: `/user_settings?user_id=eq.${usuarioId}&select=${COLUMNAS_AJUSTES}`,
-    });
+    const respuesta = await conApagadasSiSePuede((conApagadas) =>
+      rest.peticion<FilaDeLaBase>({
+        metodo: 'GET',
+        ruta: `/user_settings?user_id=eq.${usuarioId}&select=${columnasDeAjustes(conApagadas)}`,
+      }),
+    );
     return (await exigir(respuesta, 'leer:user_settings'))[0] ?? null;
   }
 
+  /**
+   * Solo lo que cambia. Devuelve `null`, sin guardar nada, si cambian los tipos apagados y
+   * allí ya no están los de `leida`, que es la fila tal como se leyó.
+   *
+   * Cada una de las demás columnas es un ajuste, y ahí vale el último. Esta lleva varios
+   * interruptores y se manda entera: si otro teléfono apaga uno entre la lectura y el envío,
+   * mandarla lo volvería a encender sin que nadie se enterara (invariante 5).
+   */
   async function guardarAjustes(
     usuarioId: string,
     cambios: Readonly<Record<string, string | number | boolean | null>>,
-  ): Promise<FilaAjustes> {
-    const respuesta = await rest.peticion<FilaAjustes>({
-      metodo: 'POST',
-      ruta: `/user_settings?on_conflict=user_id&select=${COLUMNAS_AJUSTES}`,
-      cuerpo: { user_id: usuarioId, ...cambios },
-      prefer: 'resolution=merge-duplicates,return=representation',
+    leida: FilaAjustes | null = null,
+  ): Promise<FilaAjustes | null> {
+    const { [COLUMNA_DE_APAGADAS]: apagadas, ...resto } = cambios;
+    const respuesta = await conApagadasSiSePuede((conApagadas) => {
+      const columnas = `select=${columnasDeAjustes(conApagadas)}`;
+      const lista =
+        conApagadas && typeof apagadas === 'string'
+          ? { [COLUMNA_DE_APAGADAS]: deUnaLinea(apagadas) }
+          : null;
+      if (lista !== null && leida !== null) {
+        return rest.peticion<FilaDeLaBase>({
+          metodo: 'PATCH',
+          ruta:
+            `/user_settings?user_id=eq.${usuarioId}` +
+            `&${siSiguen(leida[COLUMNA_DE_APAGADAS])}&${columnas}`,
+          cuerpo: { ...resto, ...lista },
+          prefer: 'return=representation',
+        });
+      }
+      // Si no había fila, con la lista solo se crea: la que haya llegado antes no se pisa.
+      const siYaHay = lista === null ? 'merge-duplicates' : 'ignore-duplicates';
+      return rest.peticion<FilaDeLaBase>({
+        metodo: 'POST',
+        ruta: `/user_settings?on_conflict=user_id&${columnas}`,
+        cuerpo: { user_id: usuarioId, ...resto, ...lista },
+        prefer: `resolution=${siYaHay},return=representation`,
+      });
     });
 
     const fila = (await exigir(respuesta, 'guardar:user_settings'))[0];
+    if (fila === undefined && apagadas !== undefined) return null;
     if (fila === undefined) {
       throw rest.comoError(
         { estado: respuesta.estado, filas: [], codigo: 'SIN_FILA' },

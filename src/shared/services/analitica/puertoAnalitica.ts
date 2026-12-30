@@ -32,6 +32,11 @@ export interface ContextoAnalitica {
 }
 
 export interface PuertoAnalitica {
+  /**
+   * Si hay a dónde enviarlas. Sin destino no se enseña el interruptor: pediría permiso para
+   * algo que no ocurre.
+   */
+  readonly disponible: boolean;
   enviar(evento: EventoAnalitica, contexto: ContextoAnalitica): Promise<void>;
   /**
    * Borra lo que el proveedor tenga de esta ejecución.
@@ -51,6 +56,10 @@ export interface PuertoAnalitica {
  * comporta como si la analítica estuviera apagada, que es el estado seguro.
  */
 export const analiticaNoDisponible: PuertoAnalitica = {
+  disponible: false,
   enviar: async () => undefined,
   olvidar: async () => undefined,
 };
+
+/** A dónde van en la aplicación. Al elegir proveedor se cambia aquí y en ningún otro sitio. */
+export const analiticaEnUso: PuertoAnalitica = analiticaNoDisponible;

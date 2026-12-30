@@ -52,6 +52,13 @@ export interface PropsPantallaAgenda {
   readonly sinEventos?: CargaFallida | null;
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
+  /** Lo que se acaba de quitar de algo que se repite: solo se puede deshacer ahora. */
+  readonly recienQuitado?: {
+    /** Ya traducido. */
+    readonly texto: string;
+    readonly deshaciendo: boolean;
+    readonly alDeshacer: () => void;
+  } | null;
   readonly sitio?: Sitio;
   readonly alCambiarVista: (vista: VistaDeAgenda) => void;
   readonly alElegirDia: (dia: string) => void;
@@ -69,6 +76,7 @@ const NADA: readonly Renglon[] = [];
 export function PantallaAgenda(props: PropsPantallaAgenda) {
   const { vista, ilegibles = 0, cargando = false, sinEventos = null, fallo = null } = props;
   const { alCambiarVista, alBuscar, alAbrirPersonas, alAbrirPredicaciones, sitio } = props;
+  const { recienQuitado = null } = props;
   const { t } = useTranslation();
 
   const cuerpos: Record<VistaDeAgenda, () => React.JSX.Element> = {
@@ -98,6 +106,17 @@ export function PantallaAgenda(props: PropsPantallaAgenda) {
       {cargando ? undefined : (
         // Cada vista empieza por arriba: el sitio de una no es el de otra.
         <Desplazable key={vista} separacion="ml" sitio={sitio}>
+          {recienQuitado === null ? null : (
+            <Aviso clase="hecho" texto={recienQuitado.texto}>
+              <Boton
+                compacto
+                variante="texto"
+                etiqueta={t('agenda.quitado.deshacer')}
+                cargando={recienQuitado.deshaciendo}
+                onPress={recienQuitado.alDeshacer}
+              />
+            </Aviso>
+          )}
           {cuerpos[vista]()}
           {vista === 'tareas' ? null : (
             <AvisoDeCarga carga={sinEventos} texto={t('agenda.sinIglesia')} />

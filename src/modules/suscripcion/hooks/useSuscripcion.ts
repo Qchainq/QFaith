@@ -8,7 +8,7 @@ import { useMemo } from 'react';
 
 import { tokenAcceso } from '@shared/services/auth/servicioAutenticacion';
 import { crearClienteRest } from '@shared/services/supabase/rest';
-import { pagosNoDisponibles, type PuertoPagos } from '@shared/services/suscripcion/puertoPagos';
+import { pagosEnUso, type PuertoPagos } from '@shared/services/suscripcion/puertoPagos';
 import {
   crearRepositorioSuscripcion,
   type RepositorioSuscripcion,
@@ -33,17 +33,22 @@ export function useRepositorioSuscripcion(): RepositorioSuscripcion {
   );
 }
 
-export function useSuscripcionActual(repositorio?: RepositorioSuscripcion) {
+/** Sin una tienda detrás no se pregunta: no hay forma de que exista ninguna. */
+export function useSuscripcionActual(
+  pagos: PuertoPagos = pagosEnUso,
+  repositorio?: RepositorioSuscripcion,
+) {
   const propio = useRepositorioSuscripcion();
   const usado = repositorio ?? propio;
 
   return useQuery({
     queryKey: clavesConsulta.suscripcion(),
     queryFn: () => usado.actual(),
+    enabled: pagos.disponible,
   });
 }
 
-export function useProductos(pagos: PuertoPagos = pagosNoDisponibles) {
+export function useProductos(pagos: PuertoPagos = pagosEnUso) {
   return useQuery({
     queryKey: clavesConsulta.productos(),
     queryFn: () => pagos.productos(),
@@ -58,7 +63,7 @@ export function useProductos(pagos: PuertoPagos = pagosNoDisponibles) {
  * tienda. Si todavía no lo ha hecho, la lectura dirá que no hay suscripción, y
  * eso es correcto: es lo que hay hasta que se valide.
  */
-export function useComprar(pagos: PuertoPagos = pagosNoDisponibles) {
+export function useComprar(pagos: PuertoPagos = pagosEnUso) {
   const cliente = useQueryClient();
 
   return useMutation({
@@ -70,7 +75,7 @@ export function useComprar(pagos: PuertoPagos = pagosNoDisponibles) {
 }
 
 /** Restaurar compras. Cambiar de teléfono no puede obligar a pagar dos veces. */
-export function useRestaurarCompras(pagos: PuertoPagos = pagosNoDisponibles) {
+export function useRestaurarCompras(pagos: PuertoPagos = pagosEnUso) {
   const cliente = useQueryClient();
 
   return useMutation({

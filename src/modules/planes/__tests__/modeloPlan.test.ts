@@ -4,62 +4,98 @@
 // nunca cuando pasa el tiempo.** Es lo que separa un acompañamiento de una
 // deuda, y el invariante 12 no admite lo segundo.
 import {
+  claveDePasaje,
   comoReferencia,
   diasAtras,
   diasDelCamino,
   diasLeidos,
+  porLeer,
   posicionEnPlan,
-  siguienteDia,
-  terminaElPlan,
-  type DiaCompletado,
-  type Inscripcion,
+  trasLeer,
+  trasPararla,
 } from '../models/plan';
-
-const inscripcion = (extra: Partial<Inscripcion> = {}): Inscripcion => ({
-  id: 'inscripcion-1',
-  planId: 'plan-1',
-  diaActual: 1,
-  estado: 'active',
-  empezadoEn: '2026-08-01',
-  completadoEn: null,
-  ...extra,
-});
-
-const dia = (numero: number, completado: string | null): DiaCompletado => ({
-  inscripcionId: 'inscripcion-1',
-  numero,
-  completadoEn: completado,
-  reflexion: '',
-  ilegible: false,
-});
+import { diaDePrueba as dia, inscripcionDePrueba as inscripcion } from './planesDePrueba';
 
 describe('cómo avanza un plan', () => {
   it('completar el día en el que estás lo mueve uno adelante', () => {
-    expect(siguienteDia({ diaActual: 3, diaCompletado: 3, totalDias: 30 })).toBe(4);
+    expect(trasLeer({ diaActual: 3, diaCompletado: 3, totalDias: 30 })).toEqual({
+      diaActual: 4,
+      termina: false,
+    });
   });
 
   it('completar un día anterior no empuja el plan', () => {
     // Volver sobre el día 1 estando en el 5 —para releerlo o para rellenar un
     // hueco— no es avanzar. Si lo fuera, rellenar huecos saltaría contenido.
-    expect(siguienteDia({ diaActual: 5, diaCompletado: 1, totalDias: 30 })).toBe(5);
+    expect(trasLeer({ diaActual: 5, diaCompletado: 1, totalDias: 30 }).diaActual).toBe(5);
   });
 
-  it('completar un día posterior tampoco', () => {
-    expect(siguienteDia({ diaActual: 2, diaCompletado: 9, totalDias: 30 })).toBe(2);
+  it('completar un día posterior tampoco, ni aunque sea el último', () => {
+    expect(trasLeer({ diaActual: 2, diaCompletado: 9, totalDias: 30 }).diaActual).toBe(2);
+    expect(trasLeer({ diaActual: 2, diaCompletado: 30, totalDias: 30 })).toEqual({
+      diaActual: 2,
+      termina: false,
+    });
   });
 
-  it('el último día no lleva a un día que no existe', () => {
+  it('el último día lo termina, y no lleva a uno que no existe', () => {
     // Estar en el «día 31 de 30» sería una pantalla vacía y un plan que no
     // sabe que terminó.
-    expect(siguienteDia({ diaActual: 30, diaCompletado: 30, totalDias: 30 })).toBe(30);
+    const alFinal = { diaActual: 30, termina: true };
+    expect(trasLeer({ diaActual: 30, diaCompletado: 30, totalDias: 30 })).toEqual(alFinal);
+    expect(trasLeer({ diaActual: 29, diaCompletado: 29, totalDias: 30 }).termina).toBe(false);
   });
 
   it('un plan de un solo día se resuelve en ese día', () => {
-    expect(siguienteDia({ diaActual: 1, diaCompletado: 1, totalDias: 1 })).toBe(1);
-    expect(terminaElPlan({ diaCompletado: 1, totalDias: 1 })).toBe(true);
+    expect(trasLeer({ diaActual: 1, diaCompletado: 1, totalDias: 1 })).toEqual({
+      diaActual: 1,
+      termina: true,
+    });
   });
 
-  it('el resultado solo depende de los tres números', () => {
+  it('al volver a los que se saltaron, no hay que marcar otra vez los de en medio', () => {
+    // Se fue con el grupo del 3 al 6, leyó hasta el 8 y ahora vuelve a por el 4 y el 5.
+    const leidos = new Set([1, 2, 3, 6, 7, 8]);
+    expect(trasLeer({ diaActual: 4, diaCompletado: 4, totalDias: 30, leidos }).diaActual).toBe(5);
+    expect(
+      trasLeer({ diaActual: 5, diaCompletado: 5, totalDias: 30, leidos: leidos.add(4) }).diaActual,
+    ).toBe(9);
+  });
+
+  it('si todo lo de después ya está leído, está terminado', () => {
+    const leidos = new Set([1, 2, 4, 5]);
+    expect(trasLeer({ diaActual: 3, diaCompletado: 3, totalDias: 5, leidos }).termina).toBe(true);
+  });
+
+  it('quien vuelve a uno ya leído para seguir desde ahí va al de al lado', () => {
+    const leidos = new Set([1, 2, 3, 4]);
+    expect(trasLeer({ diaActual: 2, diaCompletado: 2, totalDias: 5, leidos }).diaActual).toBe(3);
+  });
+
+  it('lo que queda por delante es justo lo que irá tocando', () => {
+    for (const leidos of [new Set<number>(), new Set([1, 3, 4]), new Set([2, 3]), new Set([5])]) {
+      for (const inicio of [1, 2, 3]) {
+        const visto: number[] = [];
+        const van = new Set(leidos);
+        let donde = { diaActual: inicio, termina: false };
+        while (!donde.termina) {
+          visto.push(donde.diaActual);
+          donde = trasLeer({
+            diaActual: donde.diaActual,
+            diaCompletado: donde.diaActual,
+            totalDias: 5,
+            leidos: van,
+          });
+          van.add(visto.at(-1) ?? 0);
+        }
+        // Releyendo desde uno ya leído se van cruzando con los nuevos: se comprueba el resto.
+        if (leidos.has(inicio)) continue;
+        expect(porLeer({ diaActual: inicio, totalDias: 5, leidos })).toEqual(visto);
+      }
+    }
+  });
+
+  it('el resultado solo depende de los números', () => {
     // Es la forma de decir que el calendario no interviene: la misma llamada
     // da lo mismo hoy, mañana y dentro de un año. Si algún día alguien metiera
     // aquí una resta de fechas, tendría que cambiar la firma para hacerlo, y
@@ -69,19 +105,38 @@ describe('cómo avanza un plan', () => {
     // la prueba del repositorio, con reloj controlado.
     const entradas = { diaActual: 3, diaCompletado: 3, totalDias: 30 };
 
-    expect(siguienteDia(entradas)).toBe(siguienteDia({ ...entradas }));
-    expect(siguienteDia(entradas)).toBe(4);
+    expect(trasLeer(entradas)).toEqual(trasLeer({ ...entradas }));
   });
 });
 
-describe('cuándo termina', () => {
-  it('el último día lo termina', () => {
-    expect(terminaElPlan({ diaCompletado: 30, totalDias: 30 })).toBe(true);
+describe('las vueltas a un plan', () => {
+  const hecho = { diasLeidos: 3, quedanDias: true };
+
+  it('dos planes a medida no son vueltas del mismo por no estar en el catálogo', () => {
+    const uno = inscripcion({ id: 'a', planId: 'a', recorrido: 'a', estado: 'completed' });
+    const otro = inscripcion({ id: 'b', planId: 'b', recorrido: 'b' });
+    expect(trasPararla(uno, [otro, uno], hecho)).toEqual({
+      reemplazada: false,
+      sePuedeRepetir: true,
+    });
   });
 
-  it('uno intermedio no', () => {
-    expect(terminaElPlan({ diaCompletado: 29, totalDias: 30 })).toBe(false);
+  it('la que se dejó y se volvió a empezar ya solo se relee', () => {
+    const primera = inscripcion({ id: 'a', planId: 'a', recorrido: 'a', estado: 'abandoned' });
+    const segunda = inscripcion({ id: 'b', planId: 'b', recorrido: 'a' });
+    expect(trasPararla(primera, [segunda, primera], hecho)).toEqual({
+      reemplazada: true,
+      sePuedeRepetir: false,
+    });
   });
+});
+
+it('cada pasaje tiene su marca, sea un capítulo entero o unos versículos', () => {
+  expect(claveDePasaje({ libro: 'MAT', capitulo: 6 })).toBe('MAT 6');
+  expect(
+    claveDePasaje({ libro: 'MAT', capitulo: 6, versiculoInicial: 25, versiculoFinal: 34 }),
+  ).toBe('MAT 6:25-34');
+  expect(claveDePasaje({ libro: 'MAT', capitulo: 6, versiculoInicial: 25 })).toBe('MAT 6:25');
 });
 
 describe('lo que se cuenta y lo que no', () => {

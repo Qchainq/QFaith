@@ -27,6 +27,7 @@ function puertoDePrueba() {
   const enviados: { evento: EventoAnalitica; contexto: ContextoAnalitica }[] = [];
   let olvidos = 0;
   const puerto: PuertoAnalitica = {
+    disponible: true,
     enviar: async (evento, contexto) => {
       enviados.push({ evento, contexto });
     },

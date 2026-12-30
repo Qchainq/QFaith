@@ -31,6 +31,8 @@ export const DOMINIO_POR_TIPO = {
   encounters: 'agenda',
   people: 'agenda',
   teachings: 'agenda',
+  // Una meta es de la familia de los hábitos, y se abre con su clave (migración 0041).
+  goals: 'habito',
 } as const satisfies Readonly<Record<string, DominioCifrado>>;
 
 export type TipoContenido = keyof typeof DOMINIO_POR_TIPO;
@@ -39,14 +41,6 @@ export const TIPOS_DE_CONTENIDO = Object.keys(DOMINIO_POR_TIPO) as readonly Tipo
 
 export const esTipoDeContenido = (tipo: string): tipo is TipoContenido =>
   Object.hasOwn(DOMINIO_POR_TIPO, tipo);
-
-/**
- * Los que se calculan a partir de otros.
- *
- * La ficha de la Biblioteca de Vida es un resumen de algo que vive en otro
- * módulo, y se rehace sola. Ni se pregunta por ella ni se restaura.
- */
-export const TIPOS_DERIVADOS: readonly TipoContenido[] = ['life_library_items'];
 
 /** Qué es aquello a lo que se adjunta un archivo, según su `owner_type`. */
 export const TIPO_DEL_DUENO = {

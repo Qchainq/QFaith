@@ -1,15 +1,15 @@
 // Qué avisos salen de lo apuntado. Hora de Bogotá, que no cambia; lo del cambio de hora se
 // mira contando los días en el calendario.
 import type { Repeticion } from '@shared/services/contenido/agenda';
-import { aHora } from '@shared/services/notificaciones/programacion';
+import { avisosParaProgramar, decidirAvisos } from '@shared/services/notificaciones/planDeAvisos';
+import { aHora, DIAS_POR_DELANTE } from '@shared/services/notificaciones/programacion';
 import {
-  decidirAvisos,
   PREFERENCIAS_POR_DEFECTO,
+  type Preferencias,
   type RecordatorioPedido,
 } from '@shared/services/notificaciones/servicioNotificaciones';
 
 import {
-  DIAS_POR_DELANTE,
   MAXIMO_PROGRAMADOS,
   proximoAvisoDe,
   recordatoriosDeAgenda,
@@ -43,6 +43,9 @@ const cada = (cambio: Partial<Repeticion>): Repeticion => ({
 });
 const cuando = ({ recordatorio: { repeticion, minutoDelDia } }: RecordatorioPedido): string =>
   `${repeticion.tipo === 'unica' ? repeticion.fecha : repeticion.tipo} ${aHora(minutoDelDia)}`;
+const PREFERENCIAS: Preferencias = { ...PREFERENCIAS_POR_DEFECTO, activas: true };
+const programar = (pedidos: readonly RecordatorioPedido[], preferencias = PREFERENCIAS) =>
+  avisosParaProgramar(decidirAvisos(pedidos, preferencias, AHORA), preferencias, AHORA);
 const suenan = (...apuntes: readonly ApunteConAviso[]): readonly string[] =>
   recordatoriosDeAgenda({ apuntes }, AHORA).map(cuando);
 
@@ -120,8 +123,7 @@ describe('lo que se repite', () => {
 
   it('cada vez es un aviso distinto para el teléfono', () => {
     const pedidos = recordatoriosDeAgenda({ apuntes: [cita({ repeticion: cada({}) })] }, AHORA);
-    const avisos = decidirAvisos(pedidos, { ...PREFERENCIAS_POR_DEFECTO, activas: true }, AHORA);
-    const ids = avisos.flatMap((decision) => decision.avisos.map(({ id }) => id));
+    const ids = programar(pedidos).map(({ id }) => id);
 
     expect(new Set(ids).size).toBe(pedidos.length);
   });
@@ -178,31 +180,29 @@ describe('lo que no son apuntes', () => {
 
 describe('la política', () => {
   const con = (cambio: Partial<ApunteConAviso>, detalle: 'generico' | 'area' = 'area') =>
-    decidirAvisos(
-      recordatoriosDeAgenda({ apuntes: [cita(cambio)] }, AHORA),
-      { ...PREFERENCIAS_POR_DEFECTO, activas: true, detalle },
-      AHORA,
-    );
+    programar(recordatoriosDeAgenda({ apuntes: [cita(cambio)] }, AHORA), {
+      ...PREFERENCIAS,
+      detalle,
+    });
 
   it('el máximo diario es de lo espiritual: la cuarta cita del día también avisa', () => {
     const citas = ['12:00', '13:00', '15:00', '17:00', '19:00'].map((hora, id) =>
       cita({ id: `cita-${id}`, hora }),
     );
-    const decisiones = decidirAvisos(
-      recordatoriosDeAgenda({ apuntes: citas }, AHORA),
-      { ...PREFERENCIAS_POR_DEFECTO, activas: true },
-      AHORA,
-    );
-    expect(decisiones.flatMap(({ avisos }) => avisos)).toHaveLength(5);
+    expect(programar(recordatoriosDeAgenda({ apuntes: citas }, AHORA))).toHaveLength(5);
   });
 
   it('respeta el horario de silencio', () => {
-    expect(con({ hora: '23:00' })[0]?.motivo).toBe('notificaciones.errores.enSilencio');
+    const deNoche = recordatoriosDeAgenda({ apuntes: [cita({ hora: '23:00' })] }, AHORA);
+    expect(decidirAvisos(deNoche, PREFERENCIAS, AHORA)[0]?.motivo).toBe(
+      'notificaciones.errores.enSilencio',
+    );
+    expect(programar(deNoche)).toEqual([]);
   });
 
   it('dice que es de la agenda solo si se ha pedido, y nunca de qué', () => {
-    expect(con({}, 'generico')[0]?.avisos[0]?.claveCuerpo).toMatch(/generico/);
-    const [aviso] = con({})[0]?.avisos ?? [];
+    expect(con({}, 'generico')[0]?.claveCuerpo).toMatch(/generico/);
+    const [aviso] = con({});
     expect(aviso?.claveCuerpo).toBe('notificaciones.visible.agenda.cuerpo');
     expect(Object.keys(aviso ?? {}).sort()).toEqual([
       'cadencia',

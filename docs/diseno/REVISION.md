@@ -151,7 +151,7 @@ las láminas: ya estaban, o los trajo el propio cambio. Todos están corregidos.
 | Con el teléfono en 12 horas se leía «5:00 p. m.», pero al cambiarla había que escribir «17:00». Quien pusiera «5:30» pensando en la tarde la guardaba de madrugada | Se escribe «5:30» y al lado se elige «a. m.» o «p. m.» |
 | «Lo siguiente», Inicio, el horario de silencio y la pregunta de qué ajuste se queda ponían la hora en 24 aunque el teléfono la tuviera en 12 | Como la tenga el teléfono, en todas partes |
 | Al borrar una petición o un apunte a medio editar, su borrador se quedaba guardado | Se va con ellos |
-| La traducción de la Biblia cambiaba sola al descargar otra | Solo cambia si se elige |
+| La traducción de la Biblia cambiaba sola al descargar otra, o al abrir algo leído en otra | Solo cambia si se elige, y se recuerda. Si ahora no se puede leer, se usa otra mientras tanto y se dice |
 | Un pasaje escrito en el otro idioma («John 3:16» con la app en español) daba error | Se entienden los dos |
 | El medidor daba por segura una contraseña repetida, como «sol mar sol mar» | Hacen falta también letras distintas |
 | «Nueva conversación» no hacía nada mientras se esperaba una respuesta | No se ofrece hasta que llega, para que la respuesta no se quede sin su conversación |

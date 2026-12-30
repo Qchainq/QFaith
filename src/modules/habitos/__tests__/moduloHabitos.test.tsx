@@ -71,7 +71,6 @@ const alAbrirBiblia = jest.fn();
 const alVerAgenda = jest.fn();
 const construir = async (): Promise<Sincronizacion> => sincronizacion;
 interface Llegada {
-  readonly delAviso?: string | null;
   readonly porSeguir?: PorSeguir;
 }
 const modulo = (llegada: Llegada = {}) => (
@@ -82,12 +81,7 @@ const modulo = (llegada: Llegada = {}) => (
     sincronizarEnSegundoPlano={false}
   >
     <ProveedorNotificaciones servicio={crearServicioNotificaciones(avisos.puerto)}>
-      <HabitosContenedor
-        alAbrirBiblia={alAbrirBiblia}
-        alVerAgenda={alVerAgenda}
-        delAviso={null}
-        {...llegada}
-      />
+      <HabitosContenedor alAbrirBiblia={alAbrirBiblia} alVerAgenda={alVerAgenda} {...llegada} />
     </ProveedorNotificaciones>
   </ProveedorSincronizacion>
 );
@@ -525,8 +519,11 @@ describe('el recordatorio', () => {
     await guardar();
     await screen.findByText('Leer');
 
+    // A la misma hora llegan juntos: cuentan como uno.
     await encender('Orar');
-    expect(await screen.findByText(/Tu máximo es 1 recordatorio al día/)).toBeTruthy();
+    expect(await screen.findByText('Cada día, 08:00')).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText('¿A qué hora?'), '9:00');
+    expect(await screen.findByText(/ya tienes tu máximo de 1 al día/)).toBeTruthy();
 
     // El que ya estaba, abierto otra vez, no compite consigo mismo.
     await pulsar('Cerrar');
@@ -625,52 +622,249 @@ describe('qué días', () => {
 });
 
 describe('al llegar desde un aviso', () => {
-  const titulos = () =>
-    screen
-      .getAllByRole('button', { name: /^(Leer|Orar|Caminar)$/ })
-      .map(({ props }) => (props as { accessibilityLabel: string }).accessibilityLabel);
-
-  it('el suyo está el primero, listo para marcarlo, y los demás siguen en su orden', async () => {
-    const primera = montar();
-    for (const titulo of ['Leer', 'Orar', 'Caminar']) {
-      await crearHabito(titulo);
-      await screen.findByRole('button', { name: titulo });
-    }
-    const antes = titulos();
-    const ultimo = antes[2] ?? '';
+  const NO_ESTA = 'Eso ya no está disponible.';
+  const idDe = async (titulo: string): Promise<string> => {
     const { habitos: guardados } = await crearRepositorioHabitos({
       ...sincronizacion,
       usuarioId: USUARIO,
       claveHabito: () => claveDeDominio('habito'),
       claveHash: () => clavesDerivadas().claveHash,
     }).listar();
-    const suyo = guardados.find(({ titulo }) => titulo === ultimo);
-    primera.unmount();
+    return guardados.find((uno) => uno.titulo === titulo)?.id ?? '';
+  };
+  const abierto = (titulo: string) => screen.findByRole('header', { name: titulo });
 
-    montar({ delAviso: suyo?.id ?? null });
-    await screen.findByRole('button', { name: ultimo });
-    expect(titulos()).toEqual([ultimo, antes[0], antes[1]]);
-    expect(screen.queryByText('Eso ya no está disponible.')).toBeNull();
+  it('se abre el suyo, listo para marcarlo, aunque hubiera otro abierto', async () => {
+    montar();
+    await crearHabito('Leer');
+    await crearHabito('Orar');
+    await pulsar('Leer');
+    await abierto('Leer');
 
-    // Si se borra desde aquí, quien lo ha borrado ya sabe que no está.
-    fireEvent.press(screen.getByRole('button', { name: ultimo }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Editar hábito' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Eliminar' }));
-    await esperarQueSeVaya(() => screen.queryByRole('button', { name: 'Eliminar' }));
-    await esperarQueSeVaya(() => screen.queryByRole('button', { name: ultimo }));
-    expect(titulos()).toEqual([antes[0], antes[1]]);
-    expect(screen.queryByText('Eso ya no está disponible.')).toBeNull();
+    await llegar({ clave: await idDe('Orar') });
+    await abierto('Orar');
+    fireEvent.press(
+      await screen.findByRole('checkbox', { name: habitos.hechoHoy, checked: false }),
+    );
+    expect(
+      await screen.findByRole('checkbox', { name: habitos.hechoHoy, checked: true }),
+    ).toBeTruthy();
+
+    // Tocar otra vez el del primero también.
+    await llegar({ clave: await idDe('Leer') });
+    await abierto('Leer');
+  });
+
+  it('si se está escribiendo en otro no se cierra: se perdería', async () => {
+    montar();
+    await crearHabito('Leer');
+    const leer = await idDe('Leer');
+    await nuevo('Orar');
+
+    await llegar({ clave: leer });
+
+    expect(screen.getByLabelText(habitos.campoTitulo).props.value).toBe('Orar');
+  });
+
+  it('si solo estaba abierto el formulario, sí', async () => {
+    montar();
+    await crearHabito('Leer');
+    await pulsar('Leer');
+    await pulsar(habitos.editar);
+    await screen.findByLabelText(habitos.campoTitulo);
+
+    await llegar({ clave: await idDe('Leer') });
+
+    await screen.findByRole('checkbox', { name: habitos.hechoHoy });
   });
 
   it('si ya no existe se dice sin contar cuál era, y los demás siguen ahí', async () => {
-    const primera = montar();
+    montar();
     await crearHabito('Leer');
-    await screen.findByRole('button', { name: 'Leer' });
-    primera.unmount();
+    expect(screen.queryByText(NO_ESTA)).toBeNull();
 
-    montar({ delAviso: '3f2504e0-4f89-41d3-9a0c-0305e82c3301' });
+    await llegar({ clave: '3f2504e0-4f89-41d3-9a0c-0305e82c3301' });
 
-    expect(await screen.findByText('Eso ya no está disponible.')).toBeTruthy();
+    expect(await screen.findByText(NO_ESTA)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Leer' })).toBeTruthy();
+  });
+
+  it('quien lo borra ya sabe que no está, y no se le dice', async () => {
+    montar();
+    await crearHabito('Leer');
+    await llegar({ clave: await idDe('Leer') });
+    await pulsar(habitos.editar);
+    await pulsar(habitos.eliminar);
+
+    await screen.findByText(habitos.sinHabitos);
+    expect(screen.queryByText(NO_ESTA)).toBeNull();
+  });
+});
+
+describe('contar cómo fue', () => {
+  beforeEach(() => {
+    fingirHoy('2026-12-28T15:00:00.000Z');
+  });
+  afterEach(() => jest.useRealTimers());
+
+  const HOY = habitos.comoFue.hoy;
+  const escribir = async (texto: string): Promise<void> => {
+    fireEvent.changeText(await screen.findByLabelText(habitos.comoFue.campo), texto);
+    await guardar();
+  };
+
+  it('solo se ofrece de lo hecho, y queda con su día, cifrado', async () => {
+    montar();
+    await crearHabito('Leer');
+    await pulsar('Leer');
+    await screen.findByRole('checkbox', { name: habitos.hechoHoy });
+    expect(boton(HOY)).toBeNull();
+
+    fireEvent.press(screen.getByRole('checkbox', { name: habitos.hechoHoy }));
+    await pulsar(HOY);
+    await escribir('El salmo del pastor');
+
+    expect(await screen.findByText('El salmo del pastor')).toBeTruthy();
+    // Ya está contado: se sigue desde él.
+    expect(boton(HOY)).toBeNull();
+    const guardados = await sincronizacion.almacen.listar('habit_logs');
+    expect(guardados).toHaveLength(1);
+    expect(JSON.stringify(guardados)).not.toContain('pastor');
+
+    await pulsar(habitos.hoy);
+    expect((await screen.findByLabelText(habitos.comoFue.campo)).props.value).toBe(
+      'El salmo del pastor',
+    );
+  });
+
+  it('también del día que se acaba de tocar en el calendario', async () => {
+    montar();
+    await crearHabito('Leer');
+    await pulsar('Leer');
+    fireEvent.press(
+      await screen.findByRole('button', { name: 'Domingo, 27 de diciembre de 2026' }),
+    );
+
+    await pulsar('¿Cómo fue el 27 de diciembre de 2026?');
+    await escribir('Con toda la familia');
+
+    expect(await screen.findByText('Con toda la familia')).toBeTruthy();
+  });
+
+  it('quitar el día y volver a ponerlo no pierde lo escrito', async () => {
+    montar();
+    await crearHabito('Leer');
+    await pulsar('Leer');
+    const deHoyMismo = (checked: boolean) =>
+      screen.findByRole('checkbox', { name: habitos.hechoHoy, checked });
+    fireEvent.press(await deHoyMismo(false));
+    await pulsar(HOY);
+    await escribir('El salmo del pastor');
+
+    fireEvent.press(await deHoyMismo(true));
+    await esperarQueSeVaya(() => screen.queryByText('El salmo del pastor'));
+    fireEvent.press(await deHoyMismo(false));
+
+    expect(await screen.findByText('El salmo del pastor')).toBeTruthy();
+  });
+
+  it('salir a medias no lo pierde', async () => {
+    montar();
+    await crearHabito('Leer');
+    await pulsar('Leer');
+    fireEvent.press(await screen.findByRole('checkbox', { name: habitos.hechoHoy }));
+    await pulsar(HOY);
+    fireEvent.changeText(await screen.findByLabelText(habitos.comoFue.campo), 'A medias');
+    await act(async () => montada.unmount());
+
+    montar();
+    await pulsar('Leer');
+    await pulsar(HOY);
+    expect((await screen.findByLabelText(habitos.comoFue.campo)).props.value).toBe('A medias');
+  });
+});
+
+describe('para quien empieza', () => {
+  it('una idea se toca y ya está escrita, y se puede cambiar', async () => {
+    montar();
+    await pulsar(habitos.ideas.gracias);
+
+    const campo = await screen.findByLabelText(habitos.campoTitulo);
+    expect(campo.props.value).toBe(habitos.ideas.gracias);
+    expect(
+      screen.getByRole('button', { name: 'Categoría: Gratitud', selected: true }),
+    ).toBeTruthy();
+    // Con algo escrito ya no hacen falta, y vuelven si se borra.
+    expect(boton(habitos.ideas.salmo)).toBeNull();
+    fireEvent.changeText(campo, '');
+    expect(boton(habitos.ideas.salmo)).toBeTruthy();
+  });
+
+  it('a quien está corrigiendo uno no se le proponen', async () => {
+    montar();
+    await crearHabito('Leer');
+    await pulsar('Leer');
+    await pulsar(habitos.editar);
+    fireEvent.changeText(await screen.findByLabelText(habitos.campoTitulo), '');
+
+    expect(boton(habitos.ideas.salmo)).toBeNull();
+  });
+});
+
+describe('la lista, por grupos', () => {
+  it('con todos para hoy no hay encabezados; en pausa se va al suyo', async () => {
+    montar();
+    await crearHabito('Leer');
+    await crearHabito('Orar');
+    expect(screen.queryByRole('header', { name: habitos.grupos.hoy })).toBeNull();
+
+    await pulsar('Orar');
+    await pulsar(habitos.pausar);
+    await screen.findByRole('button', { name: habitos.retomar });
+    await llegar({ clave: 'x' });
+
+    expect(await screen.findByRole('header', { name: habitos.grupos.hoy })).toBeTruthy();
+    expect(screen.getByRole('header', { name: habitos.grupos.enPausa })).toBeTruthy();
+  });
+
+  it('cuando lo de hoy está hecho, se dice; mientras falte algo, nada', async () => {
+    montar();
+    await crearHabito('Leer');
+    await crearHabito('Orar');
+    await marcarHoy('Leer');
+    await queEste('Leer', true);
+    expect(screen.queryByText(habitos.loDeHoyEsta)).toBeNull();
+
+    await marcarHoy('Orar');
+    expect(await screen.findByText(habitos.loDeHoyEsta)).toBeTruthy();
+  });
+});
+
+describe('por un tiempo', () => {
+  beforeEach(() => {
+    fingirHoy('2026-12-28T15:00:00.000Z');
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('se le pone un último día, y al pasar se puede seguir sin fecha', async () => {
+    montar();
+    await nuevo('Ayunar');
+    fireEvent.press(screen.getByLabelText(new RegExp(`^${habitos.campoHasta}`)));
+    await pulsar('Miércoles, 30 de diciembre de 2026');
+    await guardar();
+    await pulsar('Ayunar');
+    expect(await screen.findByText(/Hasta el 30 de diciembre de 2026/)).toBeTruthy();
+    await act(async () => montada.unmount());
+
+    fingirHoy('2026-12-31T15:00:00.000Z');
+    montar();
+    expect(await screen.findByRole('header', { name: habitos.grupos.terminados })).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    await pulsar('Ayunar');
+    expect(await screen.findByText(/Era hasta el 30 de diciembre de 2026/)).toBeTruthy();
+
+    await pulsar(habitos.retomar);
+    expect(await screen.findByRole('checkbox', { name: habitos.hechoHoy })).toBeTruthy();
+    expect(screen.queryByText(/30 de diciembre de 2026/)).toBeNull();
   });
 });

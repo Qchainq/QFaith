@@ -27,6 +27,8 @@ let ajustes: FilaAjustes | null;
 let enviados: object[];
 /** Se ejecuta con el envío recién llegado y la respuesta sin salir. */
 let alEnviar: () => Promise<void>;
+/** Se ejecuta con los ajustes ya leídos y nada enviado todavía. */
+let alLeer: () => void;
 
 const conRed = <T>(hacer: () => T) =>
   red ? Promise.resolve(hacer()) : Promise.reject(new Error('sin red'));
@@ -41,10 +43,19 @@ const remoto = {
       await alEnviar();
       return respuesta;
     }),
-  leerAjustes: () => conRed(() => ajustes),
-  guardarAjustes: (usuarioId: string, cambios: object) =>
+  leerAjustes: () =>
+    conRed(() => {
+      const leida = ajustes;
+      alLeer();
+      return leida;
+    }),
+  guardarAjustes: (usuarioId: string, cambios: object, leida: FilaAjustes | null) =>
     conRed(async () => {
       enviados.push(cambios);
+      // Lo que hace `repositorioPerfil` con la lista: solo entra si sigue la que se leyó.
+      const siguenIgual =
+        ajustes?.muted_notification_categories === leida?.muted_notification_categories;
+      if ('muted_notification_categories' in cambios && !siguenIgual) return null;
       ajustes = { ...(ajustes ?? { user_id: usuarioId, ...AJUSTES_DE_PARTIDA }), ...cambios };
       const respuesta = ajustes;
       await alEnviar();
@@ -79,6 +90,7 @@ beforeEach(async () => {
   ajustes = { user_id: ANA, ...AJUSTES_DE_PARTIDA };
   enviados = [];
   alEnviar = async () => undefined;
+  alLeer = () => undefined;
   await cuenta.ponerAlDia(ANA);
 });
 
@@ -313,6 +325,145 @@ describe('con otro dispositivo', () => {
   });
 });
 
+describe('los tipos de aviso apagados', () => {
+  const apagar = (muted_notification_categories: string) =>
+    cuenta.ajustes.anotar(ANA, { muted_notification_categories });
+  const apagados = async () => (await verAjustes())?.muted_notification_categories;
+
+  it('una copia de antes de que se pudieran elegir es «ninguno apagado»', async () => {
+    const guardada = JSON.parse(almacen.get(`qfaith.ajustes.${ANA}`)!);
+    delete guardada.fila.muted_notification_categories;
+    almacen.set(`qfaith.ajustes.${ANA}`, JSON.stringify(guardada));
+
+    expect(await apagados()).toBe('');
+    expect((await verAjustes())?.theme).toBe('system');
+  });
+
+  it('unos aquí y otros allí se juntan, sin preguntar', async () => {
+    await apagar('habito');
+    desdeOtro({ muted_notification_categories: 'oracion' });
+    await cuenta.ponerAlDia(ANA);
+
+    expect(await dudasDeAjustes()).toEqual([]);
+    expect(ajustes?.muted_notification_categories).toBe('habito,oracion');
+    expect(await apagados()).toBe('habito,oracion');
+    expect(await pendientes()).toEqual({});
+  });
+
+  it('encender uno aquí no enciende el que se apagó allí', async () => {
+    desdeOtro({ muted_notification_categories: 'habito' });
+    await cuenta.ponerAlDia(ANA);
+    await apagar('');
+    desdeOtro({ muted_notification_categories: 'agenda,habito' });
+    await cuenta.ponerAlDia(ANA);
+
+    expect(ajustes?.muted_notification_categories).toBe('agenda');
+    expect(await apagados()).toBe('agenda');
+  });
+
+  describe('si otro teléfono apaga uno entre que este lee y envía', () => {
+    /** Lo que apaga cada vez que se lee. Al acabarse, deja de tocar nada. */
+    const mientrasTanto = (...tandas: string[]) => {
+      alLeer = () => {
+        const muted_notification_categories = tandas.shift();
+        if (muted_notification_categories !== undefined) {
+          desdeOtro({ muted_notification_categories });
+        }
+      };
+    };
+
+    it('no se pierde ninguno de los dos', async () => {
+      await apagar('habito');
+      mientrasTanto('oracion');
+      await cuenta.ponerAlDia(ANA);
+
+      expect(ajustes?.muted_notification_categories).toBe('habito,oracion');
+      expect(await apagados()).toBe('habito,oracion');
+      expect(await dudasDeAjustes()).toEqual([]);
+      expect(await pendientes()).toEqual({});
+    });
+
+    it('tampoco si es quien estrena los ajustes de la cuenta', async () => {
+      ajustes = null;
+      almacen.clear();
+      await cuenta.ponerAlDia(ANA);
+      await apagar('habito');
+      alLeer = () => {
+        ajustes ??= {
+          user_id: ANA,
+          ...AJUSTES_DE_PARTIDA,
+          muted_notification_categories: 'oracion',
+        };
+      };
+      await cuenta.ponerAlDia(ANA);
+
+      expect(ajustes).toMatchObject({ muted_notification_categories: 'habito,oracion' });
+    });
+
+    it('lo demás que iba en ese envío llega también', async () => {
+      await apagar('habito');
+      await cuenta.ajustes.anotar(ANA, { theme: 'dark' });
+      mientrasTanto('oracion');
+      await cuenta.ponerAlDia(ANA);
+
+      expect(ajustes).toMatchObject({
+        theme: 'dark',
+        muted_notification_categories: 'habito,oracion',
+      });
+      expect(await dudasDeAjustes()).toEqual([]);
+    });
+
+    it('si pasa una y otra vez, lo deja para la próxima vuelta sin perder nada', async () => {
+      await apagar('habito');
+      mientrasTanto('oracion', 'agenda,oracion', 'agenda', 'oracion', 'agenda,oracion');
+      await expect(cuenta.ponerAlDia(ANA)).rejects.toMatchObject({ puedeReintentarse: true });
+      expect(enviados.length).toBeLessThan(5);
+      expect(await apagados()).toContain('habito');
+
+      alLeer = () => undefined;
+      desdeOtro({ muted_notification_categories: 'agenda,oracion' });
+      await cuenta.ponerAlDia(ANA);
+      expect(ajustes?.muted_notification_categories).toBe('agenda,habito,oracion');
+    });
+  });
+
+  it('si allí ya es lo mismo, no hay nada que enviar', async () => {
+    await apagar('habito');
+    desdeOtro({ muted_notification_categories: 'habito' });
+    await cuenta.ponerAlDia(ANA);
+
+    expect(enviados).toEqual([]);
+    expect(await pendientes()).toEqual({});
+  });
+
+  it('con una base que aún no los guarda, quedan aquí y llegan cuando ya puede', async () => {
+    let sabe = false;
+    const deAntes = crearRepositorioCuenta({
+      ...remoto,
+      // Lo que hace `repositorioPerfil` mientras falta la columna.
+      guardarAjustes: (quien, { muted_notification_categories: suyos, ...cambios }, leida) =>
+        remoto.guardarAjustes(
+          quien,
+          { ...cambios, ...(sabe ? { muted_notification_categories: suyos ?? '' } : {}) },
+          leida,
+        ),
+    });
+    await apagar('habito');
+    await cuenta.ajustes.anotar(ANA, { theme: 'dark' });
+    await deAntes.ponerAlDia(ANA);
+    await deAntes.ponerAlDia(ANA);
+
+    expect(ajustes).toMatchObject({ theme: 'dark', muted_notification_categories: '' });
+    expect(await apagados()).toBe('habito');
+    expect(await dudasDeAjustes()).toEqual([]);
+
+    sabe = true;
+    await deAntes.ponerAlDia(ANA);
+    expect(ajustes?.muted_notification_categories).toBe('habito');
+    expect(await pendientes()).toEqual({});
+  });
+});
+
 it('si allí vuelve a cambiar mientras se elige, se pregunta otra vez', async () => {
   await cuenta.ajustes.anotar(ANA, { auto_lock_seconds: 0 });
   desdeOtro({ auto_lock_seconds: 300 });
@@ -409,10 +560,9 @@ it('los valores de partida son los que pone la base', () => {
     .map((archivo) => readFileSync(`${carpeta}/${archivo}`, 'utf8'))
     .join('\n');
   for (const [columna, valor] of Object.entries(AJUSTES_DE_PARTIDA)) {
-    const enLaBase = new RegExp(`\\b${columna} [^\\n]*not null default '?([\\w.]+)'?`).exec(sql);
-    expect([columna, String(Number(enLaBase?.[1]) || enLaBase?.[1])]).toEqual([
-      columna,
-      String(valor),
-    ]);
+    const enLaBase = new RegExp(`\\b${columna} [^\\n]*not null default '?([\\w.]+|{})'?`).exec(sql);
+    // La lista vacía de la base es aquí una línea vacía (`apagadas.ts`).
+    const suyo = enLaBase?.[1]?.replace('{}', '');
+    expect([columna, String(Number(suyo) || suyo)]).toEqual([columna, String(valor)]);
   }
 });

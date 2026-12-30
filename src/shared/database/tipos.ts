@@ -130,8 +130,8 @@ export interface ConflictoLocal {
  *
  * No es un `RegistroLocal`: no lo ha escrito nadie de aquí, no tiene versiones
  * ni se sube nunca. Va cifrado igual. El contenido es público, pero haberlo
- * bajado dice qué está leyendo esta persona. Las últimas lecturas de la Biblia, que
- * tampoco salen del teléfono, se guardan aquí por lo mismo.
+ * bajado dice qué está leyendo esta persona. Las últimas lecturas de la Biblia y la
+ * traducción elegida, que tampoco salen del teléfono, se guardan aquí por lo mismo.
  */
 export interface Descarga {
   readonly tipo: string;

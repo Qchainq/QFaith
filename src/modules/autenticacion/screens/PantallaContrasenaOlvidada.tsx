@@ -13,6 +13,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { mensajeDeFallo } from '@shared/errores/fallos';
 
+import { CampoCodigo } from '../components/CampoCodigo';
 import { CampoContrasenaNueva } from '../components/CampoContrasenaNueva';
 import { Espera } from '../components/Espera';
 import type {
@@ -57,6 +58,8 @@ export function PantallaContrasenaOlvidada({
   const [ocupado, setOcupado] = useState<'pidiendo' | 'cambiando' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reenviado, setReenviado] = useState(false);
+  /** Con «Ya tengo un código» no se manda ninguno, y no se puede decir que llegará. */
+  const [enviado, setEnviado] = useState(false);
 
   const correoLeido = esquemaCorreo.safeParse(correo);
   const codigoLeido = esquemaCodigo.safeParse(codigo);
@@ -89,6 +92,7 @@ export function PantallaContrasenaOlvidada({
     await intentar('pidiendo', async () => {
       await recuperacion.pedirCodigo(correoLeido.data);
       setPaso('codigo');
+      setEnviado(true);
       setReenviado(otraVez);
     });
   };
@@ -169,6 +173,7 @@ export function PantallaContrasenaOlvidada({
                 tocar('correo')();
                 if (!correoLeido.success) return;
                 setError(null);
+                setEnviado(false);
                 setPaso('codigo');
               }}
             />
@@ -182,18 +187,18 @@ export function PantallaContrasenaOlvidada({
         ) : (
           <>
             <Texto nivel="texto">
-              {t('autenticacion.recuperar.pideCodigo', { correo: correoLeido.data ?? correo })}
+              {t(
+                enviado
+                  ? 'autenticacion.recuperar.pideCodigo'
+                  : 'autenticacion.recuperar.pideElQueTienes',
+                { correo: correoLeido.data ?? correo },
+              )}
             </Texto>
 
-            <CampoTexto
-              etiqueta={t('autenticacion.recuperar.codigo')}
+            <CampoCodigo
               value={codigo}
               onChangeText={setCodigo}
               onBlur={tocar('codigo')}
-              keyboardType="number-pad"
-              textContentType="oneTimeCode"
-              autoComplete="one-time-code"
-              autoCorrect={false}
               deshabilitado={ocupado !== null}
               {...errorDe('codigo', primerError(codigoLeido))}
             />

@@ -1,5 +1,7 @@
 // Marcar algo del día, sea de lo que sea: cada cosa se guarda en su sitio.
 import { useAlternarDia } from '@modules/habitos/hooks/useHabitos';
+import { useMarcarPaso } from '@modules/predicaciones/hooks/usePredicaciones';
+import { leerClaveDePaso } from '@modules/predicaciones/models/clave';
 import { useAlternarHecha } from '@modules/sermones/hooks/useSermones';
 import { falloDeLoUltimo } from '@shared/errores/fallos';
 
@@ -17,22 +19,27 @@ export function useMarcar(): Marcar {
   const tarea = useAlternarTarea();
   const habito = useAlternarDia();
   const accion = useAlternarHecha();
+  const paso = useMarcarPaso();
   return {
-    marcar: ({ de, id, dia }) => {
+    marcar: ({ de, id, dia, hecho }) => {
+      const suPaso = de === 'paso' ? leerClaveDePaso(id) : null;
       if (de === 'habito') {
         habito.mutate({ habitoId: id, fecha: dia });
       } else if (de === 'sermon') accion.mutate(id);
+      else if (suPaso !== null) paso.mutate({ ...suPaso, hecho: hecho !== true });
       else tarea.mutate({ id, dia });
     },
     fallo: falloDeLoUltimo(
       [tarea, 'errores.cambio'],
       [habito, 'errores.cambio'],
       [accion, 'errores.cambio'],
+      [paso, 'errores.cambio'],
     ),
     olvidarFallo: () => {
       tarea.reset();
       habito.reset();
       accion.reset();
+      paso.reset();
     },
   };
 }

@@ -24,6 +24,7 @@ import {
   usePredicaciones,
   useUsarOtraVez,
 } from '../hooks/usePredicaciones';
+import { leerClaveDeParte } from '../models/clave';
 import { esquemaFormularioPredicacion } from '../models/predicacion';
 import { TIPO_PREDICACION } from '../repositories/repositorioPredicaciones';
 import { avisoPedido } from '../use-cases/formularioPredicacion';
@@ -40,9 +41,10 @@ type Vista =
 
 /** Lo que se pide al llegar desde fuera: seguir escribiendo, o mirar. */
 const vistaDe = ({ clave, escribir, dia }: PorSeguir): Vista =>
-  clave === CLAVE_NUEVO || escribir === true
+  clave === CLAVE_NUEVO || (escribir === true && leerClaveDeParte(clave) === null)
     ? { nombre: 'escribir', clave, dia }
-    : { nombre: 'ver', id: clave };
+    : // Lo que quedó sin guardar en una parada es de su predicación.
+      { nombre: 'ver', id: leerClaveDeParte(clave)?.id ?? clave };
 
 export interface PropsPredicacionesContenedor {
   /** Lo que se quiere abrir al llegar: algo a medias, encontrado al buscar, o una nueva. */

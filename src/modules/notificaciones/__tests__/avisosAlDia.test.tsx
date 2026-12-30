@@ -5,7 +5,7 @@
 // que es lo que se rompe en silencio: que **están conectadas**. Un servicio
 // impecable al que no llama nadie pasa todas sus pruebas y no programa nada,
 // y eso es exactamente lo que pasaba antes de este archivo.
-import { act, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { AppState } from 'react-native';
 
@@ -19,6 +19,7 @@ import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/s
 import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import type { AlmacenLocal } from '@shared/database/tipos';
+import es from '@shared/i18n/locales/es.json';
 import {
   bloquear,
   claveDeDominio,
@@ -43,6 +44,8 @@ import { renderizar } from '@shared/testing/renderizar';
 import { Texto } from '@shared/components/Texto';
 import { llaveDePrueba } from '@shared/testing/llave';
 
+import { SituacionDelAviso } from '../components/SituacionDelAviso';
+import { useAvisosDelFormulario } from '../hooks/useAvisosDelFormulario';
 import { AvisosAlDia } from '../services/AvisosAlDia';
 import { ProveedorNotificaciones } from '../services/contextoNotificaciones';
 
@@ -50,8 +53,10 @@ const USUARIO = 'usuario-1';
 
 /** Lo que el perfil devuelve. Solo hace falta el interruptor. */
 const mockAjustes = jest.fn();
+const mockGuardar = jest.fn();
 jest.mock('@modules/perfil/hooks/usePerfil', () => ({
   useAjustes: () => mockAjustes(),
+  useGuardarAjustes: () => ({ error: null, reset: () => undefined, mutate: mockGuardar }),
   useCopiaEnLaNube: () => ({ encendida: true, soloConWifi: false }),
 }));
 
@@ -73,6 +78,7 @@ const AJUSTES: Pick<
   | 'maxResumenesAlDia'
   | 'maxPromocionalesALaSemana'
   | 'aceptaPromocionales'
+  | 'avisosApagados'
 > = {
   notificaciones: true,
   detalleNotificacion: 'generico',
@@ -82,7 +88,16 @@ const AJUSTES: Pick<
   maxResumenesAlDia: 1,
   maxPromocionalesALaSemana: 1,
   aceptaPromocionales: false,
+  avisosApagados: [],
 };
+
+/** Un formulario cualquiera que pregunta por uno de hábitos a las ocho. */
+function Formulario() {
+  const { avisos } = useAvisosDelFormulario();
+  const recordatorio = { minutoDelDia: 480, repeticion: { tipo: 'diaria' } } as const;
+  const pedido = { entidadId: 'h1', categoria: 'habito', ruta: 'Habitos', recordatorio } as const;
+  return <SituacionDelAviso situacion={avisos.situacionDe(pedido)} avisos={avisos} />;
+}
 
 async function montar(parametros: {
   /** `undefined`: este teléfono todavía no los ha recibido. */
@@ -116,6 +131,7 @@ async function montar(parametros: {
     >
       <ProveedorNotificaciones servicio={crearServicioNotificaciones(parametros.puerto)}>
         <AvisosAlDia />
+        <Formulario />
         <Texto nivel="texto">montado</Texto>
       </ProveedorNotificaciones>
     </ProveedorSincronizacion>,
@@ -143,6 +159,8 @@ async function crearHabito(parametros: {
   readonly hora: string | null;
   /** Con servidor, además se sube: es el otro teléfono de la persona. */
   readonly remoto?: ServidorEnMemoria;
+  /** Qué día está ya hecho. */
+  readonly hechoEl?: string;
 }): Promise<void> {
   const motor = crearMotorSincronizacion({
     almacen: parametros.almacen,
@@ -158,7 +176,7 @@ async function crearHabito(parametros: {
     claveHash: () => clavesDerivadas().claveHash,
   });
 
-  await repositorio.guardar({
+  const { id: habitoId } = await repositorio.guardar({
     titulo: parametros.titulo,
     descripcion: '',
     categoria: null,
@@ -168,6 +186,9 @@ async function crearHabito(parametros: {
     recordatorioActivo: parametros.hora !== null,
     horaRecordatorio: parametros.hora,
   });
+  if (parametros.hechoEl !== undefined) {
+    await repositorio.marcarCumplido({ habitoId, fecha: parametros.hechoEl });
+  }
   if (parametros.remoto !== undefined) await motor.sincronizar();
 }
 
@@ -250,6 +271,40 @@ describe('un hábito con recordatorio acaba programado', () => {
     expect(programados.size).toBe(0);
   });
 
+  it('con los de su tipo apagados tampoco, y en su formulario se dice y se encienden', async () => {
+    const almacen = crearAlmacenEnMemoria();
+    const { puerto, programados } = puertoDePrueba();
+    await crearHabito({ almacen, titulo: 'Leer por la mañana', hora: '08:00' });
+
+    await montar({
+      notificacionesActivas: true,
+      puerto,
+      almacen,
+      ajustes: { avisosApagados: ['habito'] },
+    });
+    expect(await screen.findByText(es.recordatorio.situacion.apagados_habito)).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: es.recordatorio.encenderTipo }));
+    expect(mockGuardar).toHaveBeenCalledWith({ avisos: { habito: true } });
+
+    await new Promise((resolver) => setTimeout(resolver, 50));
+    expect(programados.size).toBe(0);
+  });
+
+  it('apagar los de otro tipo no toca los suyos', async () => {
+    const almacen = crearAlmacenEnMemoria();
+    const { puerto, programados } = puertoDePrueba();
+    await crearHabito({ almacen, titulo: 'Leer por la mañana', hora: '08:00' });
+
+    await montar({
+      notificacionesActivas: true,
+      puerto,
+      almacen,
+      ajustes: { avisosApagados: ['agenda', 'oracion', 'sermon'] },
+    });
+    await waitFor(() => expect(programados.size).toBe(1));
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('el horario de silencio del perfil también', async () => {
     // Con el silencio abarcando la hora del recordatorio, no se programa.
     const almacen = crearAlmacenEnMemoria();
@@ -289,6 +344,31 @@ const volver = () =>
   act(() =>
     jest.mocked(AppState.addEventListener).mock.calls.forEach(([, avisar]) => avisar('active')),
   );
+
+describe('el que ya está hecho hoy', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('no vuelve a avisar hoy, y al volver otro día suena como siempre', async () => {
+    // Martes, a las siete de la mañana en Bogotá.
+    fingirHoy('2026-09-01T12:00:00.000Z');
+    jest.mocked(AppState.addEventListener).mockClear();
+    const almacen = crearAlmacenEnMemoria();
+    const { puerto, programados } = puertoDePrueba();
+    await crearHabito({ almacen, titulo: 'Leer', hora: '20:00', hechoEl: '2026-09-01' });
+
+    await montar({ notificacionesActivas: true, puerto, almacen });
+    await waitFor(() => expect(programados.size).toBeGreaterThan(1));
+    const cadencias = () => [...programados.values()].map(({ cadencia }) => cadencia);
+    // Los otros seis días siguen repitiéndose, y los martes van sueltos desde el que viene.
+    expect(cadencias().filter(({ tipo }) => tipo === 'semanal')).toHaveLength(6);
+    expect(cadencias()).toContainEqual({ tipo: 'unica', fecha: '2026-09-08' });
+    expect(cadencias()).not.toContainEqual({ tipo: 'unica', fecha: '2026-09-01' });
+
+    fingirHoy('2026-09-02T12:00:00.000Z');
+    volver();
+    await waitFor(() => expect(cadencias()).toEqual([{ tipo: 'diaria' }]));
+  });
+});
 
 describe('lo de la agenda también', () => {
   afterEach(() => {
@@ -438,10 +518,11 @@ describe('una oración y un propósito también', () => {
     await waitFor(() => expect(programados.size).toBe(1));
   });
 
-  it('si no caben todos, los hábitos van antes', async () => {
+  it('si no caben todos, los hábitos van antes y después las oraciones', async () => {
     const almacen = crearAlmacenEnMemoria();
     const { puerto, programados } = puertoDePrueba();
-    await sermonesDe(almacen).guardarAccion({ texto: 'Llamar', aviso: AVISO });
+    const texto = 'Llamar';
+    await sermonesDe(almacen).guardarAccion({ texto, aviso: { ...AVISO, hora: '10:00' } });
     await oracionDe(almacen).guardar({ titulo: 'Uno', detalle: '', personas: [], aviso: AVISO });
     await crearHabito({ almacen, titulo: 'Leer', hora: '08:00' });
 
@@ -453,10 +534,25 @@ describe('una oración y un propósito también', () => {
     });
     await screen.findByText('montado');
     await waitFor(() => expect(programados.size).toBe(3));
-    expect([...new Set([...programados.values()].map(({ ruta }) => ruta))]).toEqual([
+    expect([...programados.values()].map(({ ruta }) => ruta)).toEqual([
       'Habitos',
       'Oracion',
+      'Oracion',
     ]);
+  });
+
+  it('los de la misma hora llegan en un solo aviso, que lleva a los dos', async () => {
+    const almacen = crearAlmacenEnMemoria();
+    const { puerto, programados } = puertoDePrueba();
+    const cadaDia = { hora: '08:00', dias: [], fecha: null };
+    await oracionDe(almacen).guardar({ titulo: 'Uno', detalle: '', personas: [], aviso: cadaDia });
+    await crearHabito({ almacen, titulo: 'Leer', hora: '08:00' });
+
+    await montar({ notificacionesActivas: true, puerto, almacen });
+    await waitFor(() => expect(programados.size).toBe(1));
+    const [aviso] = [...programados.values()];
+    expect(aviso?.junto?.map(({ ruta }) => ruta)).toEqual(['Habitos', 'Oracion']);
+    expect(aviso?.claveCuerpo).toBe('notificaciones.visible.generico.varios');
   });
 });
 

@@ -74,6 +74,7 @@ export const clavesConsulta = {
   capitulo: (traduccionId: string, libro: string, capitulo: number) =>
     ['biblia', 'capitulo', traduccionId, libro, capitulo] as const,
   guardadas: (usuarioId: string) => ['biblia', usuarioId, 'guardadas'] as const,
+  elegida: (usuarioId: string) => ['biblia', usuarioId, 'elegida'] as const,
   /** Sin `ids`, la de cualquiera. */
   traer: (usuarioId: string, ids?: readonly string[]) =>
     ['biblia', usuarioId, 'traer', ...(ids === undefined ? [] : [ids])] as const,
@@ -179,6 +180,9 @@ export function useLibros(traduccionId: string | null) {
   return useQuery({
     ...consultaDeLibros(fuentes, traduccionId ?? ''),
     enabled: traduccionId !== null,
+    // Nadie avisa de que el servidor vuelve a contestar.
+    refetchInterval: ({ state }) =>
+      state.status === 'error' ? configuracion.descargas.insistirMs : false,
   });
 }
 

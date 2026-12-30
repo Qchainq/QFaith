@@ -43,6 +43,7 @@ export function useNotificaciones(): ServicioNotificaciones {
 export function preferenciasDesdePerfil(ajustes: Ajustes): Preferencias {
   return {
     activas: ajustes.notificaciones,
+    apagadas: new Set(ajustes.avisosApagados),
     detalle: ajustes.detalleNotificacion,
     silencio: { desdeMinuto: ajustes.silencioDesde, hastaMinuto: ajustes.silencioHasta },
     // Se recortan aquí aunque el caso de uso ya lo haga al guardar: es la

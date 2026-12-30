@@ -17,6 +17,7 @@ import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useMomentoLegible } from '@shared/i18n/useMomentoLegible';
+import { claveDeQueEs } from '@shared/services/contenido/describirContenido';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import { VersionDescrita } from '../components/VersionDescrita';
@@ -140,7 +141,7 @@ export function PantallaElegirVersion({
   return (
     <PantallaBase
       forma="centrada"
-      titulo={mismoTitulo ? titulo : t(`contenido.tipos.${versiones.tipo}`)}
+      titulo={mismoTitulo ? titulo : t(claveDeQueEs(versiones.local.contenido))}
       alVolver={alVolver}
       sinPestanas
       pie={

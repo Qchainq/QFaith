@@ -48,7 +48,8 @@ export interface PropsPantallaSuscripcion {
   readonly comprando?: boolean;
   readonly restaurando?: boolean;
   readonly alComprar: (productoId: string) => void;
-  readonly alRestaurar: () => void;
+  /** `null` sin tienda conectada: no habría dónde buscarlas. */
+  readonly alRestaurar: (() => void) | null;
   readonly alVolver: () => void;
 }
 
@@ -185,12 +186,14 @@ export function PantallaSuscripcion({
           </Superficie>
         ))}
 
-        <Boton
-          variante="texto"
-          etiqueta={restaurando ? t('suscripcion.restaurando') : t('suscripcion.restaurar')}
-          onPress={alRestaurar}
-          deshabilitado={restaurando}
-        />
+        {alRestaurar === null ? null : (
+          <Boton
+            variante="texto"
+            etiqueta={restaurando ? t('suscripcion.restaurando') : t('suscripcion.restaurar')}
+            onPress={alRestaurar}
+            deshabilitado={restaurando}
+          />
+        )}
         {nadaQueRestaurar ? <Aviso texto={t('suscripcion.nadaQueRestaurar')} /> : null}
       </Desplazable>
     </PantallaBase>

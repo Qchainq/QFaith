@@ -45,6 +45,8 @@ const deSiempre = () => ({
   averiado: false,
   /** Las traducciones de las que no llega el texto. */
   sinTexto: [] as readonly string[],
+  /** Los libros que no trae cada una. */
+  sinLibro: {} as Readonly<Record<string, readonly string[]>>,
   /** Las que hay en API.Bible y todavía no están en la lista. */
   porPoner: [] as readonly TraduccionPublicada[],
   /** Lo que tarda en contestar. */
@@ -99,6 +101,12 @@ async function funcion(
   };
 }
 
+/** De la que no se publica no llega nada: ni libros ni texto. */
+const queTrae = (suya: string): readonly LibroPublicado[] =>
+  fuera.traducciones.some(({ id }) => id === suya)
+    ? fuera.libros.filter(({ codigo }) => fuera.sinLibro[suya]?.includes(codigo) !== true)
+    : [];
+
 async function peticion({ ruta }: { readonly ruta: string }) {
   const responder = (filas: readonly unknown[]) => ({ estado: 200, codigo: null, filas });
   const de = (campo: string): string => new RegExp(`${campo}=eq\\.(\\w+)`).exec(ruta)?.[1] ?? '';
@@ -107,10 +115,13 @@ async function peticion({ ruta }: { readonly ruta: string }) {
   await fuera.antes(ruta);
   if (!fuera.hayRed) throw sinConexion();
   if (fuera.averiado) return noContesta;
-  if (ruta.includes('bible_translations')) return responder(fuera.traducciones);
+  if (ruta.includes('bible_translations')) {
+    const una = /[&?]id=eq\.([^&]+)/.exec(ruta)?.[1];
+    return responder(fuera.traducciones.filter(({ id }) => una === undefined || id === una));
+  }
   if (ruta.includes('bible_books')) {
     return responder(
-      fuera.libros.map(({ codigo, nombre, testamento, capitulos }, orden) => ({
+      queTrae(de('translation_id')).map(({ codigo, nombre, testamento, capitulos }, orden) => ({
         book_code: codigo,
         book_name: nombre,
         testament: testamento,
@@ -123,20 +134,24 @@ async function peticion({ ruta }: { readonly ruta: string }) {
   if (!ruta.includes('bible_verses')) return noContesta;
   const suya = de('translation_id');
   const libro = de('book_code');
-  const capitulo = Number(de('chapter_number'));
-  pedidos.push(`${suya} ${libro} ${capitulo}`);
+  const capitulo = de('chapter_number');
+  // Sin decir cuál, es el libro entero: se está descargando.
+  if (capitulo !== '') pedidos.push(`${suya} ${libro} ${capitulo}`);
   if (fuera.sinTexto.includes(suya)) return noContesta;
-  const hay = fuera.libros.some(
-    ({ codigo, capitulos }) => codigo === libro && capitulo <= capitulos,
+  const cuantos = queTrae(suya).find(({ codigo }) => codigo === libro)?.capitulos ?? 0;
+  const capitulos = Array.from({ length: cuantos }, (_, i) => i + 1).filter(
+    (uno) => capitulo === '' || uno === Number(capitulo),
   );
   const numeros = fuera.versiculos[suya] ?? Array.from({ length: 12 }, (_, i) => i + 1);
   return responder(
-    (hay ? numeros : []).map((numero) => ({
-      book_code: libro,
-      chapter_number: capitulo,
-      verse_number: numero,
-      verse_text: `Texto ${suya} ${libro} ${capitulo} v${numero}.`,
-    })),
+    capitulos.flatMap((uno) =>
+      numeros.map((numero) => ({
+        book_code: libro,
+        chapter_number: uno,
+        verse_number: numero,
+        verse_text: `Texto ${suya} ${libro} ${uno} v${numero}.`,
+      })),
+    ),
   );
 }
 

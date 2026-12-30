@@ -24,11 +24,7 @@
 // es motivo para que alguien no pueda escribir en su diario, y una excepción
 // que suba desde aquí acabaría en un sitio donde nadie la espera.
 import { esEventoPermitido, type EventoAnalitica } from './eventos';
-import {
-  analiticaNoDisponible,
-  type ContextoAnalitica,
-  type PuertoAnalitica,
-} from './puertoAnalitica';
+import { analiticaEnUso, type ContextoAnalitica, type PuertoAnalitica } from './puertoAnalitica';
 
 export interface DependenciasAnalitica {
   readonly puerto?: PuertoAnalitica;
@@ -44,7 +40,7 @@ export interface DependenciasAnalitica {
 }
 
 export function crearServicioAnalitica(dependencias: DependenciasAnalitica) {
-  const puerto = dependencias.puerto ?? analiticaNoDisponible;
+  const puerto = dependencias.puerto ?? analiticaEnUso;
   let consentida = false;
 
   /** El estado que ha decidido la persona, no el que le convenga a nadie. */

@@ -37,6 +37,7 @@ import { crearRepositorioPlanesGuardados } from '../repositories/repositorioPlan
 import { crearRepositorioSeguimiento } from '../repositories/repositorioSeguimiento';
 import { PlanesContenedor } from '../screens/PlanesContenedor';
 import { PlanesAlDia } from '../services/PlanesAlDia';
+import { planPropioDePrueba } from './planesDePrueba';
 
 const { planes } = es;
 const USUARIO = 'usuario-1';
@@ -1192,6 +1193,37 @@ describe('sin conexión', () => {
       await pulsar('Marcar como leído');
     }
     expect(await screen.findByText(leerElDia(4))).toBeTruthy();
+  });
+
+  it('uno a medida se lee como los demás, y al recordarlo está lo escrito', async () => {
+    caida();
+    const seguimiento = crearRepositorioSeguimiento({
+      motor: sincronizacion.motor,
+      almacen: sincronizacion.almacen,
+      usuarioId: USUARIO,
+      clavePlanes: () => claveDeDominio('planes'),
+      claveHash: () => clavesDerivadas().claveHash,
+    });
+    await seguimiento.crearPropio(
+      planPropioDePrueba({ nombre: 'Rut con mi madre', lecturas: ['RUT 1-2', 'RUT 3-4'] }),
+    );
+    montar();
+
+    // El suyo está entero aunque el catálogo no haya llegado.
+    expect(await screen.findByText('Rut con mi madre')).toBeTruthy();
+    expect(screen.getByText('Rut 1–2')).toBeTruthy();
+    expect(screen.getByText(/^Día 1 de 2 · Unos \d+ minutos$/)).toBeTruthy();
+
+    await abrirElDia(1);
+    await pulsar('Rut 2');
+    expect(alLeer).toHaveBeenLastCalledWith(expect.objectContaining({ libro: 'RUT', capitulo: 2 }));
+    fireEvent.changeText(screen.getByLabelText(CAMPO), REFLEXION);
+    await pulsar('Marcar como leído');
+    await abrirElDia(2);
+    await pulsar('Marcar como leído');
+
+    await pulsar(planes.verDiasLeidos);
+    expect(await screen.findByDisplayValue(REFLEXION)).toBeTruthy();
   });
 
   it('al cambiar de idioma el plan conserva su título y no se da por terminado', async () => {

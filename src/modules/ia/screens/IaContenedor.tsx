@@ -17,8 +17,10 @@ import { FormularioAbierto } from '@modules/borradores/components/FormularioAbie
 import { useFormulario } from '@modules/borradores/hooks/useFormulario';
 import { CLAVE_NUEVO, type AMedias } from '@modules/borradores/models/borrador';
 import type { Referencia } from '@shared/services/contenido/referencia';
+import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 import type { ProveedorIa } from '@shared/services/ia/tipos';
 
+import { AvisarDeRespuesta } from '../components/AvisarDeRespuesta';
 import {
   useBorrarMemoria,
   useConversaciones,
@@ -28,14 +30,16 @@ import {
   useServicioIa,
 } from '../hooks/useIa';
 import { esquemaMensajeSinEnviar, type MensajeSinEnviar } from '../models/conversacion';
+import type { RepositorioAvisos } from '../repositories/repositorioAvisos';
 import { esDemasiadoLargo } from '../use-cases/conversar';
 import { PantallaIa } from './PantallaIa';
 
 export interface PropsIaContenedor {
   /** Abre un pasaje en la Biblia. Al cerrarlo se vuelve aquí, que sigue igual. */
   readonly alLeer?: (pasaje: Referencia) => void;
-  /** Inyectable para las pruebas: evita depender del proveedor real. */
+  /** Inyectables para las pruebas: evitan depender del proveedor real y de la red. */
   readonly proveedor?: ProveedorIa;
+  readonly avisos?: RepositorioAvisos;
 }
 
 export function IaContenedor(props: PropsIaContenedor = {}) {
@@ -56,6 +60,7 @@ export function IaContenedor(props: PropsIaContenedor = {}) {
 
 function Conversar({
   proveedor,
+  avisos,
   alLeer,
   aMedias,
 }: PropsIaContenedor & { readonly aMedias?: AMedias<MensajeSinEnviar> }) {
@@ -70,6 +75,8 @@ function Conversar({
   const [autorizado, setAutorizado] = useState(false);
   const [sinPermiso, setSinPermiso] = useState(false);
   const [confirmandoBorrado, setConfirmandoBorrado] = useState(false);
+  /** El aviso que se está preparando. No dice de cuál de las respuestas: tampoco se envía. */
+  const [avisoId, setAvisoId] = useState<string | null>(null);
 
   const conversaciones = useConversaciones();
   const mensajes = useMensajes(conversacionId);
@@ -125,6 +132,17 @@ function Conversar({
       }}
       alSeguirSinPermiso={() => setSinPermiso(true)}
       alLeer={alLeer}
+      alAvisar={() => setAvisoId(generarUuid())}
+      hoja={
+        avisoId === null ? null : (
+          <AvisarDeRespuesta
+            key={avisoId}
+            id={avisoId}
+            repositorio={avisos}
+            alCerrar={() => setAvisoId(null)}
+          />
+        )
+      }
       alReintentarCarga={() => {
         void mensajes.refetch();
         void conversaciones.refetch();
@@ -138,10 +156,12 @@ function Conversar({
         // Lo que se estaba escribiendo se queda en el campo. Lo que no se pudo
         // guardar era de la otra conversación.
         enviar.reset();
+        setAvisoId(null);
         setConversacionId(id);
       }}
       alPedirBorrado={() => {
         borrar.reset();
+        setAvisoId(null);
         setConfirmandoBorrado(true);
       }}
       alCancelarBorrado={() => setConfirmandoBorrado(false)}

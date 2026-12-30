@@ -12,23 +12,30 @@ import { useTranslation } from 'react-i18next';
 import { AppState } from 'react-native';
 
 import { useApuntes } from '@modules/agenda/hooks/useAgenda';
-import { useHabitos } from '@modules/habitos/hooks/useHabitos';
+import { useCumplidos, useHabitos } from '@modules/habitos/hooks/useHabitos';
 import { usePeticionesConAviso } from '@modules/oracion/hooks/useOracion';
 import { usePersonas } from '@modules/personas/hooks/usePersonas';
 import { usePredicaciones } from '@modules/predicaciones/hooks/usePredicaciones';
 import { useAccionesConAviso } from '@modules/sermones/hooks/useSermones';
+import { diaDe } from '@shared/i18n/fechas';
 import type { Detalle } from '@shared/services/notificaciones/contenidoVisible';
-import { esEspiritual } from '@shared/services/notificaciones/politica';
 import {
-  decidirAvisos,
-  type RecordatorioPedido,
-} from '@shared/services/notificaciones/servicioNotificaciones';
+  esDeLasQueAvisan,
+  esEspiritual,
+  type CategoriaQueAvisa,
+} from '@shared/services/notificaciones/politica';
+import { decidirAvisos } from '@shared/services/notificaciones/planDeAvisos';
+import type { RecordatorioPedido } from '@shared/services/notificaciones/servicioNotificaciones';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 
 import { useNotificaciones, usePreferenciasDeAviso } from '../services/contextoNotificaciones';
+import { comoCita } from '../use-cases/avisosDeEventos';
+import { loQuePasaDelMaximo, type PasaDelMaximo } from '../use-cases/maximoAlDia';
 import { recordatorioDeAccion, recordatorioDePeticion } from '../use-cases/recordatoriosConAviso';
 import { recordatoriosDeAgenda } from '../use-cases/recordatoriosDeAgenda';
-import { recordatoriosDeHabitos } from '../use-cases/recordatoriosDeHabitos';
+import { conAviso, recordatoriosDeHabitos } from '../use-cases/recordatoriosDeHabitos';
+
+import { useAvisosDeEventos } from './useAvisosDeEventos';
 
 const CLAVE_PERMISO = ['notificaciones', 'permiso'] as const;
 
@@ -74,6 +81,9 @@ function usePedidos(): LoPedido | undefined {
   const apuntes = useApuntes().data?.apuntes;
   const personas = usePersonas().data?.todos;
   const predicaciones = usePredicaciones().data?.todos;
+  const eventos = useAvisosDeEventos().data;
+  // Mientras no se sepa si uno ya está hecho hoy, se avisa de él: callar sin saber sería peor.
+  const cumplidos = useCumplidos(useMemo(() => conAviso(habitos ?? []), [habitos]));
   return useMemo(
     () =>
       habitos === undefined ||
@@ -81,16 +91,23 @@ function usePedidos(): LoPedido | undefined {
       acciones === undefined ||
       apuntes === undefined ||
       personas === undefined ||
-      predicaciones === undefined
+      predicaciones === undefined ||
+      eventos === undefined
         ? undefined
         : (ahora) =>
             [
-              ...recordatoriosDeHabitos(habitos),
-              ...peticiones.map(recordatorioDePeticion),
+              ...recordatoriosDeHabitos(habitos, cumplidos, diaDe(ahora.toISOString())),
+              // Las que llevan más tiempo, antes: cambiar una no puede callar a otra.
+              ...[...peticiones]
+                .sort((una, otra) => una.creadaEn.localeCompare(otra.creadaEn))
+                .map(recordatorioDePeticion),
               ...acciones.map(recordatorioDeAccion),
-              ...recordatoriosDeAgenda({ apuntes, personas, predicaciones }, ahora),
+              ...recordatoriosDeAgenda(
+                { apuntes, personas, predicaciones, eventos: eventos.map(comoCita) },
+                ahora,
+              ),
             ].filter((pedido) => pedido !== undefined),
-    [habitos, peticiones, acciones, apuntes, personas, predicaciones],
+    [habitos, cumplidos, peticiones, acciones, apuntes, personas, predicaciones, eventos],
   );
 }
 
@@ -155,7 +172,14 @@ export function useRecordatorios(): void {
 
 /** Por qué un recordatorio no sonaría, o qué falta para que suene. */
 export type SituacionDeAviso =
-  'apagados' | 'denegado' | 'pasado' | 'silencio' | 'limite' | 'porPedir';
+  | 'apagados'
+  /** Los demás suenan, pero los de este tipo no. */
+  | `apagados_${CategoriaQueAvisa}`
+  | 'denegado'
+  | 'pasado'
+  | 'silencio'
+  | PasaDelMaximo
+  | 'porPedir';
 
 /**
  * Dice qué pasaría con un recordatorio encendido antes de guardarlo.
@@ -173,25 +197,21 @@ export function useSituacionDeAviso(): (
   return useCallback(
     (este) => {
       if (preferencias?.activas === false) return 'apagados';
+      const tipo = este?.categoria;
+      if (tipo !== undefined && preferencias?.apagadas.has(tipo) && esDeLasQueAvisan(tipo)) {
+        return `apagados_${tipo}`;
+      }
       if (permiso === 'denegado') return 'denegado';
 
       if (preferencias !== undefined && este !== undefined) {
-        const esEste = ({ entidadId }: RecordatorioPedido) => entidadId === este.entidadId;
+        const ahora = new Date();
+        const [solo] = decidirAvisos([este], preferencias, ahora);
+        if (solo?.motivo === 'notificaciones.errores.yaPaso') return 'pasado';
+        if (solo?.motivo === 'notificaciones.errores.enSilencio') return 'silencio';
         // Lo que no es espiritual no cuenta para el máximo, así que lo demás le da igual.
-        const otros = esEspiritual(este.categoria) ? (pedidos?.(new Date()) ?? []) : [];
-        const quedarian = otros.some(esEste)
-          ? otros.map((otro) => (esEste(otro) ? este : otro))
-          : [...otros, este];
-        const decisiones = decidirAvisos(quedarian, preferencias);
-
-        const suyo = decisiones.find(({ pedido }) => esEste(pedido));
-        if (suyo?.motivo === 'notificaciones.errores.yaPaso') return 'pasado';
-        if (suyo?.motivo === 'notificaciones.errores.enSilencio') return 'silencio';
-        // Pasarse del máximo puede callar este o uno más reciente: en los dos
-        // casos hay que decirlo.
-        if (decisiones.some(({ motivo }) => motivo === 'notificaciones.errores.limiteAlcanzado')) {
-          return 'limite';
-        }
+        const otros = esEspiritual(este.categoria) ? pedidos?.(ahora) : undefined;
+        const maximo = loQuePasaDelMaximo(este, otros ?? [], preferencias, ahora);
+        if (maximo !== null) return maximo;
       }
 
       return permiso === 'sinDecidir' || permiso === 'aplazado' ? 'porPedir' : null;

@@ -50,12 +50,19 @@ it.each(subidas)('%s tiene una restricción única sobre %s', (tabla, columnas) 
 describe('lo que se sincroniza cabe en su tabla', () => {
   const entidades = Object.entries(MAPEO_ENTIDADES);
 
-  /** Nombre y definición de cada columna, tal y como la crea la migración. */
+  /** Lo que se le ha cambiado a una tabla después de crearla. */
+  const cambiosDe = (tabla: string): string =>
+    [...migraciones.matchAll(new RegExp(`^alter table public\\.${tabla}\\n([^;]*);`, 'gm'))]
+      .map(([, cambios = '']) => cambios)
+      .join('\n');
+
+  /** Nombre y definición de cada columna, tal y como la crean las migraciones. */
   const columnasReales = (tabla: string): ReadonlyMap<string, string> =>
     new Map(
-      [...cuerpoDe(tabla).matchAll(/^ {2}(?!constraint )(\w+) (.+)$/gm)].map(
-        ([, nombre = '', definicion = '']) => [nombre, definicion] as const,
-      ),
+      [
+        ...cuerpoDe(tabla).matchAll(/^ {2}(?!constraint )(\w+) (.+)$/gm),
+        ...cambiosDe(tabla).matchAll(/^ {2}add column (\w+) (.+)$/gm),
+      ].map(([, nombre = '', definicion = '']) => [nombre, definicion] as const),
     );
 
   it.each(entidades)('%s no pide columnas que no existen', (_tipo, mapeo) => {

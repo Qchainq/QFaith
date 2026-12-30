@@ -1,9 +1,10 @@
 // Puente entre las pantallas de Hábitos y los casos de uso.
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import type { DesdeFormulario } from '@shared/database/tipos';
+import { moverDia } from '@shared/i18n/calendario';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
 import type { BorradorHabito, Habito } from '../models/habito';
@@ -13,6 +14,7 @@ import {
 } from '../repositories/repositorioHabitos';
 import {
   alternarDia,
+  anotarComoFue,
   eliminarHabito,
   guardarHabito,
   listarHabitos,
@@ -26,6 +28,8 @@ export const clavesConsulta = {
   resumen: (usuarioId: string, habitoId: string, hoy: string) =>
     ['habitos', usuarioId, 'resumen', habitoId, hoy] as const,
   dias: (usuarioId: string, habitoId: string) => ['habitos', usuarioId, 'dias', habitoId] as const,
+  notas: (usuarioId: string, habitoId: string, desde: string) =>
+    ['habitos', usuarioId, 'notas', habitoId, desde] as const,
 };
 
 export function useRepositorioHabitos(): RepositorioHabitos {
@@ -81,6 +85,33 @@ export function useDiasCumplidos(habitoId: string | null) {
     queryFn: () => repositorio.diasCumplidos(habitoId ?? ''),
     enabled: habitoId !== null,
   });
+}
+
+/** Hasta dónde se abren las notas de entrada: cada una es un registro que descifrar. */
+const DIAS_DE_NOTAS = 90;
+
+/** Lo que se escribió de los últimos días, y cómo ver lo de antes. */
+export function useNotasDeHabito(habitoId: string, hoy: string) {
+  const repositorio = useRepositorioHabitos();
+  const { usuarioId } = useSincronizacion();
+  const [todas, setTodas] = useState(false);
+  const desde = todas ? '' : moverDia(hoy, -DIAS_DE_NOTAS);
+
+  return {
+    desde,
+    verTodas: () => setTodas(true),
+    consulta: useQuery({
+      queryKey: clavesConsulta.notas(usuarioId, habitoId, desde),
+      queryFn: () => repositorio.notasDesde(habitoId, desde),
+      // Al pedir las de antes, las que ya se leían no desaparecen mientras llegan.
+      placeholderData: (antes) => antes,
+    }),
+  };
+}
+
+/** Lo que ya se escribió de un día, para seguirlo. */
+export function useBuscarDia(): RepositorioHabitos['delDia'] {
+  return useRepositorioHabitos().delDia;
 }
 
 /** Lo mismo de varios a la vez. El que falte es que todavía no se sabe. */
@@ -145,6 +176,22 @@ export function useAlternarDia() {
     scope: { id: 'habitos.dias' },
     mutationFn: (cual: { readonly habitoId: string; readonly fecha?: string }) =>
       alternarDia(repositorio, cual),
+    onSuccess: refrescar,
+  });
+}
+
+export function useAnotarComoFue() {
+  const repositorio = useRepositorioHabitos();
+  const refrescar = useRefresco();
+
+  return useMutation({
+    // Con los toques del calendario: los dos escriben el mismo día.
+    scope: { id: 'habitos.dias' },
+    mutationFn: (que: {
+      readonly habitoId: string;
+      readonly fecha: string;
+      readonly nota: string;
+    }) => anotarComoFue(repositorio, que),
     onSuccess: refrescar,
   });
 }

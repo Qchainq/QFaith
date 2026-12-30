@@ -42,6 +42,13 @@ export interface ReciboCompra {
 }
 
 export interface PuertoPagos {
+  /**
+   * Si hay una tienda detrás.
+   *
+   * De esto depende que la suscripción exista para la persona. Sin tienda no se enseña ni se
+   * pregunta por ella al servidor: una puerta a algo que no se puede hacer no ayuda a nadie.
+   */
+  readonly disponible: boolean;
   productos(): Promise<readonly ProductoTienda[]>;
   /** Abre el diálogo de la tienda. `null` si la persona lo cancela. */
   comprar(productoId: string): Promise<ReciboCompra | null>;
@@ -52,13 +59,21 @@ export interface PuertoPagos {
 /**
  * Implementación vacía, mientras no haya proveedor.
  *
- * No lanza: una pantalla que pregunte por los productos debe poder pintarse y
- * decir que ahora mismo no hay nada que comprar, no romperse. Y **nunca
+ * No lanza: quien pregunte por los productos recibe que no hay ninguno. Y **nunca
  * concede acceso**: devolver un recibo falso aquí sería abrir el contenido de
  * pago a todo el mundo mientras dure el andamio.
  */
 export const pagosNoDisponibles: PuertoPagos = {
+  disponible: false,
   productos: async () => [],
   comprar: async () => null,
   restaurar: async () => [],
 };
+
+/**
+ * Con qué se cobra en la aplicación.
+ *
+ * Al elegir proveedor se cambia aquí y en ningún otro sitio: la fila del perfil, su pantalla y
+ * la consulta al servidor aparecen solas.
+ */
+export const pagosEnUso: PuertoPagos = pagosNoDisponibles;

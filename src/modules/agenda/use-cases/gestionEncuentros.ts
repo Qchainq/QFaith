@@ -34,7 +34,13 @@ import {
   type DeQue,
   type LoDeLaVez,
 } from './encuentros';
-import { guardarApunte, pasarAcuerdos, prepararApunte, type Alcance } from './gestionAgenda';
+import {
+  esDeLosSiguientes,
+  guardarApunte,
+  pasarAcuerdos,
+  prepararApunte,
+  type Alcance,
+} from './gestionAgenda';
 
 export interface DondeSeGuardan {
   readonly encuentros: Pick<RepositorioEncuentros, 'leer' | 'eliminar' | 'idParaCrear'> & {
@@ -312,7 +318,7 @@ export interface CambioDeCita {
 }
 
 /** En qué día de lo nuevo cae lo que era de otro. `null` si no hay ninguno, y se queda. */
-function dondeCae(dia: string, { antes, dia: desde, ahora, hoy }: CambioDeCita): string | null {
+function dondeCae(dia: string, { dia: desde, ahora }: CambioDeCita): string | null {
   if (ahora.fecha === null) return null;
   const serie = serieDe(ahora);
   // Lo de cada 31, cambiado en febrero, cuenta desde enero: ese día está, pero saltado.
@@ -322,29 +328,28 @@ function dondeCae(dia: string, { antes, dia: desde, ahora, hoy }: CambioDeCita):
   if (caeEn(serie, dia)) return dia;
   // La de cada martes que pasa a los lunes se adelanta un día, y no se va a la otra semana.
   const corrido = moverDia(dia, diasEntre(desde, primera));
-  const encaja = caeEn(serie, corrido);
-  if (dia >= hoy) return encaja ? corrido : proximaVez(serie, dia);
-  // Lo que ya se habló no es de una reunión que no ha llegado, ni de otra que también hubo.
-  return encaja && corrido < hoy && !tieneEsaVez(antes, corrido) ? corrido : null;
+  return caeEn(serie, corrido) ? corrido : proximaVez(serie, dia);
 }
 
 /**
  * Lo que se habló, o se quiere hablar, va con la cita que se queda con su día.
  *
  * - «Solo este día» guarda una cita aparte: va con ella lo de ese día, y nada más.
- * - «Este y los siguientes» guarda otra serie: va con ella lo de ese día en adelante.
+ * - «Este y los siguientes» guarda otra serie: va con ella lo de ese día y lo que venga. Lo de
+ *   los días que pasaron en medio se queda en la suya, que los conserva.
  * - Si la cita sigue siendo la misma, todo sigue en ella.
  *
  * Lo de una vez que ya no existe se queda como está, igual que al borrar la cita.
  */
 export async function seguirALaCita(donde: DondeSeGuardan, cambio: CambioDeCita): Promise<void> {
-  const { antes, dia, alcance, ahora } = cambio;
+  const { antes, dia, alcance, ahora, hoy } = cambio;
   const leSigue = (encuentro: Encuentro): boolean => {
     if (encuentro.apunteId !== antes.id) return false;
     if (encuentro.dia === dia) return true;
     // Lo de un día que ya se había quitado no era de ninguna de sus veces.
     if (!tieneEsaVez(antes, encuentro.dia)) return false;
-    return ahora.id === antes.id || (alcance === 'siguientes' && encuentro.dia > dia);
+    if (ahora.id === antes.id) return true;
+    return alcance === 'siguientes' && esDeLosSiguientes(encuentro.dia, dia, hoy);
   };
   // Lo que otro teléfono dejó donde estaba antes también se mueve con ella.
   const { apuntes } = await donde.agenda.leer();

@@ -24,7 +24,6 @@ import { crearAlmacenSqlite } from '@shared/database/almacenSqlite';
 import type { AlmacenLocal } from '@shared/database/tipos';
 import { crearEjecutorExpo } from '@shared/database/ejecutorExpo';
 import { tokenAcceso } from '@shared/services/auth/servicioAutenticacion';
-import { TIPOS_DERIVADOS } from '@shared/services/contenido/catalogo';
 import {
   crearPuertoRemotoSupabase,
   TIPOS_SINCRONIZADOS,
@@ -45,6 +44,8 @@ import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 
 import { olvidarBytes } from '@modules/archivos/use-cases/adjuntosDe';
 import { crearRepositorioArchivos } from '@modules/archivos/repositories/repositorioArchivos';
+import { juntarMetasDeOtroTelefono } from '@modules/metas/use-cases/juntarMetas';
+import { juntarLoDeOtroTelefono } from '@modules/predicaciones/use-cases/juntarVersiones';
 import {
   claveDeDominio,
   clavesDerivadas,
@@ -135,7 +136,6 @@ async function construirPorDefecto(parametros: {
       usuarioId: parametros.usuarioId,
       dispositivoId: parametros.dispositivoId,
       tamanoLote: configuracion.sincronizacion.tamanoLote,
-      tiposDerivados: TIPOS_DERIVADOS,
       alQuedarPorSubir: () => useEstadoSincronizacion.getState().anotarPorSubir(true),
       alQuitar: (registro) => olvidarBytes(almacenamientoLocal, registro),
     }),
@@ -164,6 +164,33 @@ async function subirArchivos(
   const { porSubir } = await archivos.subirPendientes(seguir);
   return porSubir > 0;
 }
+
+/**
+ * Lo que dos teléfonos cambiaron en partes distintas de la misma predicación, junto. Va
+ * aquí porque es al traer lo del otro cuando se sabe. Devuelve si ha juntado algo.
+ */
+const juntarPredicaciones = async ({
+  motor,
+  almacen,
+  usuarioId,
+}: Sincronizacion): Promise<boolean> =>
+  (await juntarLoDeOtroTelefono({
+    motor,
+    almacen,
+    usuarioId,
+    clave: () => claveDeDominio('agenda'),
+    claveHash: () => clavesDerivadas().claveHash,
+  })) > 0;
+
+/** Lo mismo con lo que cada teléfono apuntó en una meta. */
+const juntarMetas = async ({ motor, almacen, usuarioId }: Sincronizacion): Promise<boolean> =>
+  (await juntarMetasDeOtroTelefono({
+    motor,
+    almacen,
+    usuarioId,
+    clave: () => claveDeDominio('habito'),
+    claveHash: () => clavesDerivadas().claveHash,
+  })) > 0;
 
 export function ProveedorSincronizacion({
   ref,
@@ -258,6 +285,15 @@ export function ProveedorSincronizacion({
     const ritmo = empezarRitmo({
       ronda: async () => {
         await sincronizarConEstado(motor, undefined, [
+          async () => {
+            if (await juntarPredicaciones(sincronizacion)) void consultas.invalidateQueries();
+            // Lo que se junta queda en la cola, y ya cuenta como pendiente de subir.
+            return false;
+          },
+          async () => {
+            if (await juntarMetas(sincronizacion)) void consultas.invalidateQueries();
+            return false;
+          },
           // La copia se ha podido apagar, o irse la wifi, mientras viajaba lo demás.
           () => subirArchivos(sincronizacion, () => vigente),
         ]);
@@ -276,7 +312,7 @@ export function ProveedorSincronizacion({
       dejarDeOir();
       suscripcion.remove();
     };
-  }, [sincronizacion, sincronizarEnSegundoPlano, puedeSincronizar]);
+  }, [sincronizacion, sincronizarEnSegundoPlano, puedeSincronizar, consultas]);
 
   useImperativeHandle(
     ref,

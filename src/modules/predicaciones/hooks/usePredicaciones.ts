@@ -6,23 +6,39 @@ import { useCallback, useMemo } from 'react';
 
 import { useOlvidarLoAMedias } from '@modules/borradores/hooks/useBorradores';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
-import type { DesdeFormulario, MarcaDeVersion } from '@shared/database/tipos';
-import type { Lectura } from '@shared/services/contenido/repositorioCifrado';
+import type { DesdeFormulario } from '@shared/database/tipos';
+import type { Ensayo, Vez } from '@shared/services/contenido/predicacion';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
-import type { BorradorPredicacion, ContenidoPredicacion, Predicacion } from '../models/predicacion';
+import { leerClaveDeParte } from '../models/clave';
+import type {
+  BorradorIlustracion,
+  BorradorPredicacion,
+  Ilustracion,
+  Predicacion,
+  PredicacionPorGuardar,
+} from '../models/predicacion';
 import {
   crearRepositorioPredicaciones,
   TIPO_PREDICACION,
+  type LecturaDePredicaciones,
   type RepositorioPredicaciones,
 } from '../repositories/repositorioPredicaciones';
+import {
+  cambiarPredicacion,
+  cambiarSegunHaya,
+  guardarFormulario,
+} from '../use-cases/cambiarPredicacion';
 import {
   guardarPasos,
   loQueHay,
   paraOtraVez,
   prepararContenido,
 } from '../use-cases/gestionPredicaciones';
+import { prepararIlustracion } from '../use-cases/ilustraciones';
+import { conEnsayo, conVez } from '../use-cases/despues';
 import type { CambioDePasos } from '../use-cases/pasos';
+import type { CambioDelTaller } from '../use-cases/taller';
 
 export const clavesDePredicaciones = {
   todo: (usuarioId: string) => ['predicaciones', usuarioId] as const,
@@ -44,76 +60,165 @@ export function useRepositorioPredicaciones(): RepositorioPredicaciones {
   );
 }
 
-/** Todas. Al releer solo se abre lo que haya cambiado. */
-export function usePredicaciones() {
+/** Todas de una vez: las predicaciones, las enseñanzas y las ilustraciones sueltas. */
+function useLectura<T>(elegir: (lectura: LecturaDePredicaciones) => T) {
   const repositorio = useRepositorioPredicaciones();
   const { usuarioId } = useSincronizacion();
   const cliente = useQueryClient();
   const queryKey = clavesDePredicaciones.lista(usuarioId);
   return useQuery({
     queryKey,
-    queryFn: () => repositorio.leer(cliente.getQueryData<Lectura<ContenidoPredicacion>>(queryKey)),
+    // Al releer solo se abre lo que haya cambiado.
+    queryFn: () => repositorio.leer(cliente.getQueryData<LecturaDePredicaciones>(queryKey)),
+    select: elegir,
     // Lleva dentro un mapa: compararlo dato a dato costaría más que volver a pintar.
     structuralSharing: false,
   });
 }
+
+const todoLoLeido = (lectura: LecturaDePredicaciones): LecturaDePredicaciones => lectura;
+const lasIlustraciones = ({ ilustraciones }: LecturaDePredicaciones): readonly Ilustracion[] =>
+  ilustraciones;
+
+/** Las predicaciones y las enseñanzas, en `data.todos`. Las ilustraciones van aparte. */
+export const usePredicaciones = () => useLectura(todoLoLeido);
+
+/** «Tus ilustraciones»: las que se apuntan sueltas. */
+export const useIlustraciones = () => useLectura(lasIlustraciones);
 
 /** Una sola, para quien llega a ella sin pasar por la lista. */
 export function useBuscarPredicacion(): (id: string) => Promise<Predicacion | null> {
   return useRepositorioPredicaciones().obtener;
 }
 
-/** El único sitio desde el que se escribe una. Sin `id`, es nueva. */
-function useEscribir() {
-  const repositorio = useRepositorioPredicaciones();
-  return useCallback(
-    (
-      id: string | undefined,
-      contenido: ContenidoPredicacion,
-      marca?: MarcaDeVersion,
-    ): Promise<Predicacion> =>
-      repositorio.guardar({ ...(id === undefined ? {} : { id }), contenido, marca }),
-    [repositorio],
-  );
+export function useBuscarIlustracion(): (id: string) => Promise<Ilustracion | null> {
+  return useRepositorioPredicaciones().obtenerIlustracion;
 }
 
 function useRefresco(): () => Promise<void> {
   const { usuarioId } = useSincronizacion();
   const cliente = useQueryClient();
-  return () => cliente.invalidateQueries({ queryKey: clavesDePredicaciones.todo(usuarioId) });
+  return useCallback(
+    () => cliente.invalidateQueries({ queryKey: clavesDePredicaciones.todo(usuarioId) }),
+    [cliente, usuarioId],
+  );
 }
 
+/** El formulario. No toca nada de lo que se hace en el taller. */
 export function useGuardarPredicacion() {
-  const escribir = useEscribir();
+  const repositorio = useRepositorioPredicaciones();
   const refrescar = useRefresco();
   return useMutation({
     mutationFn: async (borrador: DesdeFormulario<BorradorPredicacion>) =>
-      escribir(borrador.id, prepararContenido(borrador), borrador.marca),
+      guardarFormulario(repositorio, borrador.id, prepararContenido(borrador), borrador.marca),
     // Se espera: al volver, lo escrito ya está en su sitio.
     onSuccess: refrescar,
   });
 }
 
+/** Una nueva, con lo que den `paraEmpezar` o `soloLaIdea`. */
+export function useCrearPredicacion() {
+  const repositorio = useRepositorioPredicaciones();
+  const refrescar = useRefresco();
+  return useMutation({
+    mutationFn: (contenido: PredicacionPorGuardar) => repositorio.guardar({ contenido }),
+    onSuccess: refrescar,
+  });
+}
+
+/**
+ * Cambia unas partes del taller sobre lo que haya guardado.
+ *
+ * Mientras se escribe se usa `useParteDelTaller`, que lo hace solo. Esto es para lo que se
+ * cambia de un toque desde otro sitio.
+ */
+export function useCambiarPredicacion() {
+  const repositorio = useRepositorioPredicaciones();
+  const refrescar = useRefresco();
+  return useMutation({
+    mutationFn: async ({ id, ...cambio }: CambioDelTaller & { readonly id: string }) => {
+      const guardada = await cambiarPredicacion(repositorio, id, cambio);
+      // Sin esperarla, y antes de contestar: lo que se estuviera releyendo ya es viejo.
+      void refrescar();
+      return guardada;
+    },
+  });
+}
+
 /** De una en una: marcar dos pasos seguidos no puede perder el primero. */
 export function useGuardarPasos() {
-  const { obtener } = useRepositorioPredicaciones();
-  const escribir = useEscribir();
+  const repositorio = useRepositorioPredicaciones();
   const refrescar = useRefresco();
   return useMutation({
     scope: { id: 'predicaciones.pasos' },
     mutationFn: ({ id, ...cambio }: CambioDePasos & { readonly id: string }) =>
-      guardarPasos({ obtener, escribir }, id, cambio),
+      repositorio.porTurno(() =>
+        guardarPasos(
+          {
+            obtener: repositorio.obtener,
+            escribir: (cual, contenido) => repositorio.guardar({ id: cual, contenido }),
+          },
+          id,
+          cambio,
+        ),
+      ),
     onSuccess: () => void refrescar(),
   });
 }
 
-/** Una nueva con lo mismo. La de antes no se toca. */
-export function useUsarOtraVez() {
-  const { obtener } = useRepositorioPredicaciones();
-  const escribir = useEscribir();
+/** Marca un paso, o lo desmarca, desde fuera de su pantalla: la agenda. */
+export function useMarcarPaso() {
+  const repositorio = useRepositorioPredicaciones();
   const refrescar = useRefresco();
   return useMutation({
-    mutationFn: async (id: string) => escribir(undefined, paraOtraVez(await loQueHay(obtener, id))),
+    scope: { id: 'predicaciones.pasos' },
+    mutationFn: ({
+      predicacionId,
+      pasoId,
+      hecho,
+    }: {
+      readonly predicacionId: string;
+      readonly pasoId: string;
+      readonly hecho: boolean;
+    }) =>
+      cambiarSegunHaya(repositorio, predicacionId, ({ pasos }) => ({
+        pasos: pasos.map((paso) => (paso.id === pasoId ? { ...paso, hecho } : paso)),
+      })),
+    onSuccess: refrescar,
+  });
+}
+
+/** Un ensayo que acaba. Se guardan los últimos. */
+export function useApuntarEnsayo() {
+  const repositorio = useRepositorioPredicaciones();
+  const refrescar = useRefresco();
+  return useMutation({
+    mutationFn: ({ id, ensayo }: { readonly id: string; readonly ensayo: Ensayo }) =>
+      cambiarSegunHaya(repositorio, id, ({ ensayos }) => ({ ensayos: conEnsayo(ensayos, ensayo) })),
+    onSuccess: refrescar,
+  });
+}
+
+/** Cómo fue una vez que se dio. La que ya estaba apuntada se corrige. */
+export function useApuntarVez() {
+  const repositorio = useRepositorioPredicaciones();
+  const refrescar = useRefresco();
+  return useMutation({
+    mutationFn: ({ id, vez }: { readonly id: string; readonly vez: Vez }) =>
+      cambiarSegunHaya(repositorio, id, ({ veces }) => ({ veces: conVez(veces, vez) })),
+    onSuccess: refrescar,
+  });
+}
+
+/** Una nueva con lo mismo y con su historia. La de antes no se toca. */
+export function useUsarOtraVez() {
+  const repositorio = useRepositorioPredicaciones();
+  const refrescar = useRefresco();
+  return useMutation({
+    mutationFn: async (id: string) =>
+      repositorio.guardar({
+        contenido: paraOtraVez(await loQueHay(repositorio.obtener, id), new Date()),
+      }),
     onSuccess: refrescar,
   });
 }
@@ -126,8 +231,29 @@ export function useEliminarPredicacion() {
   return useMutation({
     mutationFn: async (id: string) => {
       await eliminar(id);
-      await olvidar(TIPO_PREDICACION, (clave) => clave === id);
+      await olvidar(
+        TIPO_PREDICACION,
+        (clave) => clave === id || leerClaveDeParte(clave)?.id === id,
+      );
     },
     onSuccess: refrescar,
   });
 }
+
+/** Sin `id`, es nueva. */
+export function useGuardarIlustracion() {
+  const repositorio = useRepositorioPredicaciones();
+  const refrescar = useRefresco();
+  return useMutation({
+    mutationFn: async (borrador: DesdeFormulario<BorradorIlustracion>) =>
+      repositorio.guardarIlustracion({
+        ...(borrador.id === undefined ? {} : { id: borrador.id }),
+        contenido: prepararIlustracion(borrador),
+        marca: borrador.marca,
+      }),
+    onSuccess: refrescar,
+  });
+}
+
+/** Va a la papelera. Las predicaciones que la usan llevan su copia, y no cambian. */
+export const useEliminarIlustracion = useEliminarPredicacion;

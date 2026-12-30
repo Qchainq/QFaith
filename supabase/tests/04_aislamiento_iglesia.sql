@@ -295,8 +295,11 @@ begin
   if (select count(*) from public.church_groups) <> 0 then
     raise exception 'FALLO DE AISLAMIENTO: alguien de fuera ve los grupos de la iglesia';
   end if;
-  -- Sí puede ver la iglesia: es lo que le permite encontrarla para unirse.
-  if (select count(*) from public.churches) <> 1 then
+  if (select count(*) from public.churches) <> 0 then
+    raise exception 'FALLO DE AISLAMIENTO: alguien de fuera puede listar las iglesias';
+  end if;
+  -- Con el código sí la encuentra: es lo que le permite unirse.
+  if (select count(*) from public.iglesia_por_codigo('iglesia-de-prueba')) <> 1 then
     raise exception 'Una iglesia activa debería poder encontrarse para unirse a ella';
   end if;
 end $$;
@@ -332,10 +335,9 @@ set role authenticated;
 
 select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', false);
 
-insert into public.sermons (id, church_id, title, speaker_name, publication_status)
-  values ('eeeeeeee-0000-4000-8000-000000000001',
-          'aaaaaaaa-0000-4000-8000-000000000001',
-          'Sobre el perdón', 'Pablo', 'published');
+select public.guardar_sermon('eeeeeeee-0000-4000-8000-000000000001',
+  'aaaaaaaa-0000-4000-8000-000000000001', 'Sobre el perdón', 'Pablo',
+  null, null, null, null, null, true);
 
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
 
@@ -384,9 +386,8 @@ begin
 end $$;
 
 -- Un borrador no se enseña a nadie mientras no se publique.
-insert into public.sermons (id, church_id, title, publication_status)
-  values ('eeeeeeee-0000-4000-8000-000000000002',
-          'aaaaaaaa-0000-4000-8000-000000000001', 'Borrador', 'draft');
+select public.guardar_sermon('eeeeeeee-0000-4000-8000-000000000002',
+  'aaaaaaaa-0000-4000-8000-000000000001', 'Borrador', null, null, null, null, null, null, false);
 
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
 do $$

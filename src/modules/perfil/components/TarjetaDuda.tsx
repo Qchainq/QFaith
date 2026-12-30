@@ -62,6 +62,11 @@ function describir(
         nombre: t('perfil.ajustes.silencioDesde'),
         leer: (valor) => horaLegible(aHora(Number(valor))),
       };
+    case 'quiet_to_minute':
+      return {
+        nombre: t('perfil.ajustes.silencioHasta'),
+        leer: (valor) => horaLegible(aHora(Number(valor))),
+      };
     case 'max_spiritual_per_day':
       return {
         nombre: t('perfil.ajustes.maxDiarios'),

@@ -5,11 +5,18 @@
 import type { TFunction } from 'i18next';
 
 import { escrituraDelCalendario } from '@shared/i18n/calendario';
-import { fechaBreve, fechaLegible } from '@shared/i18n/fechas';
+import { diaDe, fechaBreve, fechaLegible } from '@shared/i18n/fechas';
 
 import { antelacionLegible, repeticionLegible } from './agenda';
-import { rotuloDe, type Dato, type Descripcion, type ValorVisible } from './describirContenido';
+import {
+  claveDeQueEs,
+  rotuloDe,
+  type Dato,
+  type Descripcion,
+  type ValorVisible,
+} from './describirContenido';
 import { diaDelCumple } from './lider';
+import type { Bloque } from './predicacion';
 import { referenciaLegible } from './referencia';
 
 /** Más días seguidos no los lee nadie. */
@@ -21,6 +28,25 @@ export function cumpleLegible(cumple: string, idioma: string): string {
   // Del mismo año que él: así no se escribe ninguno.
   return fechaBreve(dia, idioma, dia);
 }
+
+/** «Ilustración», y si tiene título, «Ilustración: la oveja». */
+export function nombreDelBloque(
+  t: TFunction,
+  { clase, titulo }: Pick<Bloque, 'clase' | 'titulo'>,
+): string {
+  const nombre = t(`predicaciones.bloques.${clase}.nombre`);
+  return titulo.trim() === ''
+    ? nombre
+    : t('predicaciones.bloques.conTitulo', { clase: nombre, titulo: titulo.trim() });
+}
+
+/** Lo que se sabe de algo, detrás de su nombre: «Punto: las llama (Juan 10:3 · 5 min)». */
+const conDetalle = (t: TFunction, que: string, detalles: readonly string[]): string => {
+  const escritos = detalles.filter((uno) => uno.trim() !== '').join(' · ');
+  return escritos === '' ? que : t('contenido.conDetalle', { que, detalle: escritos });
+};
+const enMinutos = (t: TFunction, minutos: number | null): string =>
+  minutos === null ? '' : t('contenido.minutos', { count: minutos });
 
 /** «Categoría: Familia», en el idioma de la persona. */
 export function textoDelDato(t: TFunction, idioma: string, { campo, valor }: Dato): string {
@@ -59,7 +85,48 @@ function valorLegible(t: TFunction, idioma: string, valor: ValorVisible): string
       return antelacionLegible(t, valor.minutos);
     case 'pasos':
       return valor.pasos
-        .map(({ texto, hecho }) => (hecho ? t('contenido.pasoHecho', { texto }) : texto))
+        .map(({ texto, hecho, dia }) =>
+          conDetalle(t, hecho ? t('contenido.pasoHecho', { texto }) : texto, [
+            dia === undefined ? '' : fechaLegible(dia, idioma),
+          ]),
+        )
+        .join(' · ');
+    case 'minutos':
+      return enMinutos(t, valor.minutos);
+    case 'bloques':
+      return valor.bloques
+        .map((bloque) =>
+          conDetalle(t, nombreDelBloque(t, bloque), [
+            ...bloque.pasajes.map((uno) => referenciaLegible(t, uno)),
+            enMinutos(t, bloque.minutos),
+          ]),
+        )
+        .join(' · ');
+    case 'respuestas':
+      return valor.respuestas
+        .map(({ pregunta, texto }) =>
+          // Una que esta versión no conozca se enseña sin su pregunta: lo escrito es lo que vale.
+          `${t(`predicaciones.estudio.preguntas.${pregunta}`, { defaultValue: '' })} ${texto}`.trim(),
+        )
+        .join(' · ');
+    case 'ensayos':
+      return valor.ensayos
+        .map(({ fecha, segundos }) =>
+          conDetalle(t, fechaLegible(diaDe(fecha), idioma), [
+            enMinutos(t, Math.max(1, Math.round(segundos / 60))),
+          ]),
+        )
+        .join(' · ');
+    case 'veces':
+      return valor.veces
+        .map(({ fecha, lugar, minutos, comoFue, cambiaria }) =>
+          conDetalle(t, fechaLegible(fecha, idioma), [
+            lugar,
+            enMinutos(t, minutos),
+            comoFue,
+            cambiaria,
+          ]),
+        )
         .join(' · ');
     case 'cumple':
       return cumpleLegible(valor.cumple, idioma);
@@ -82,7 +149,7 @@ export function presentar(
   de: string | null = null,
 ): Presentacion {
   const { referencia, identidad } = contenido;
-  const tipo = t(`contenido.tipos.${contenido.tipo}`);
+  const tipo = t(claveDeQueEs(contenido));
   // Lo que no tiene ni título ni texto se reconoce por el pasaje que marca.
   const nombre =
     rotuloDe(contenido) ?? (referencia === null ? null : referenciaLegible(t, referencia));

@@ -125,6 +125,12 @@ añadas una puerta trasera para "ayudarle".
 - **Google y Apple solo dicen quién es** (`entrarPorPuerta.ts`). Lo escrito lo abre la
   contraseña, que se elige la primera vez y se pide en un teléfono nuevo o retirado. Nada
   de lo que den ellos puede servir para abrir: podrían abrirlo ellos.
+- **El correo de una cuenta nueva se confirma con un código** (`confirmarAlta`), y la sesión
+  que abre no se guarda. Con ella se pone la contraseña de quien tiene el código: al repetir
+  el alta el servidor se queda con la primera, y esa pudo ponerla otra persona. **Hasta que
+  esté puesta no se da por confirmado**: si se corta, se repite eso antes de entrar.
+- Aquí nunca se dice si un correo ya tenía cuenta, pero **el servidor deja averiguarlo** a
+  quien le hable sin la aplicación, con un alta y una entrada. Es un límite conocido.
 - **Tener la clave en el teléfono no basta para entrar.** El almacén guarda dos señas de la
   última vez que la contraseña se escribió en él (`guardarContrasenaEscrita`: la marca del
   servidor y el nonce del sobre). Si alguna ha cambiado, se pide. Se apuntan **solo** con la

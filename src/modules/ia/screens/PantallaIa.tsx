@@ -10,29 +10,26 @@
 //      debe ser visible y funcionar de verdad).
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { Ficha, Fichas } from '@shared/components/Ficha';
-import { HojaInferior } from '@shared/components/HojaInferior';
-import { Lista } from '@shared/components/Lista';
 import { NotaPrivada } from '@shared/components/NotaPrivada';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { TarjetaPulsable } from '@shared/components/TarjetaPulsable';
-import { Texto } from '@shared/components/Texto';
-import { diaDe, fechaBreve } from '@shared/i18n/fechas';
 import type { Referencia } from '@shared/services/contenido/referencia';
 import type { RespuestaAsistente, SinRespuesta } from '@shared/services/ia/tipos';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { Anteriores } from '../components/Anteriores';
 import { AntesDeEmpezar } from '../components/AntesDeEmpezar';
-import { AyudaAlLado, Burbuja, Pensando } from '../components/Burbuja';
+import { Pensando } from '../components/Burbuja';
 import { CampoDeMensaje } from '../components/CampoDeMensaje';
+import { Dichos, type Dicho } from '../components/Dichos';
+import { HojaDeBorrarMemoria } from '../components/HojaDeBorrarMemoria';
 import type { Conversacion, Mensaje } from '../models/conversacion';
-import { conAyudaAlLado } from '../use-cases/ayudaAlLado';
 
 const SIN_GUARDAR = 'sin-guardar';
 
@@ -47,8 +44,6 @@ const PARA_EMPEZAR = ['pasaje', 'devocional', 'contexto'] as const;
 const PARA_SEGUIR = ['sencillo', 'otrosPasajes', 'pregunta'] as const;
 /** Lo primero que se quiere de una respuesta a medias es el resto. */
 const PARA_ACABAR = ['continuar', ...PARA_SEGUIR] as const;
-
-type Dicho = Pick<Mensaje, 'id' | 'rol' | 'texto' | 'categoriaSeguridad' | 'cortada'>;
 
 export interface PropsPantallaIa {
   readonly mensajes: readonly Mensaje[];
@@ -84,6 +79,10 @@ export interface PropsPantallaIa {
   readonly alConfirmarBorrado: () => void;
   readonly alCancelarBorrado: () => void;
   readonly alLeer?: ((pasaje: Referencia) => void) | undefined;
+  /** Avisar de una respuesta del Acompañante que no está bien. */
+  readonly alAvisar?: () => void;
+  /** Algo que se hace sin dejar de ver la conversación, en el sitio de escribir. */
+  readonly hoja?: ReactNode;
 }
 
 export function PantallaIa({
@@ -115,8 +114,10 @@ export function PantallaIa({
   alConfirmarBorrado,
   alCancelarBorrado,
   alLeer,
+  alAvisar,
+  hoja = null,
 }: PropsPantallaIa) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { espaciado } = useTema();
   const { height, fontScale } = useWindowDimensions();
   // Lo que no se pudo guardar se ve en su sitio, como una más.
@@ -135,7 +136,6 @@ export function PantallaIa({
           ],
     [mensajes, sinGuardar],
   );
-  const conAyuda = useMemo(() => conAyudaAlLado(dichos), [dichos]);
 
   if (cargando) {
     return (
@@ -231,7 +231,7 @@ export function PantallaIa({
       descripcion={t(apretada ? 'ia.descripcionBreve' : 'ia.descripcion')}
       // De una conversación se vuelve a la lista. Mientras se espera no: es de esta.
       {...(abierta && !pensando ? { alVolver: () => alAbrirConversacion(null) } : {})}
-      sinPestanas={confirmandoBorrado}
+      sinPestanas={confirmandoBorrado || hoja !== null}
       menu={[
         // Mientras se espera una respuesta no se cambia: es de esta conversación.
         ...(abierta && !pensando
@@ -252,17 +252,15 @@ export function PantallaIa({
       ]}
       pie={
         confirmandoBorrado ? (
-          <HojaInferior titulo={t('ia.borrarMemoria')} alCerrar={alCancelarBorrado}>
-            <Texto>{t('ia.confirmarBorrado')}</Texto>
-            {falloAlBorrar ? <Aviso clase="error" texto={t('ia.errores.borrado')} /> : null}
-            <Boton
-              destructivo
-              etiqueta={t('ia.borrarTodo')}
-              onPress={alConfirmarBorrado}
-              cargando={borrando}
-              deshabilitado={pensando}
-            />
-          </HojaInferior>
+          <HojaDeBorrarMemoria
+            borrando={borrando}
+            fallo={falloAlBorrar}
+            deshabilitada={pensando}
+            alConfirmar={alConfirmarBorrado}
+            alCancelar={alCancelarBorrado}
+          />
+        ) : hoja !== null ? (
+          hoja
         ) : (
           <>
             {avisoDeBorrador}
@@ -293,55 +291,28 @@ export function PantallaIa({
       }
     >
       {abierta ? (
-        <Lista
+        <Dichos
           // Otra conversación empieza por su propio final.
           key={conversacionId}
-          data={dichos}
-          hastaAbajo={false}
-          sigue="ultimo"
-          separacion="md"
-          keyExtractor={(mensaje) => mensaje.id}
-          ListEmptyComponent={falloAlCargar ? sinCargar : null}
-          ListFooterComponent={
-            alFinal === null ? null : <View style={{ marginTop: espaciado.md }}>{alFinal}</View>
+          dichos={dichos}
+          notaDe={({ id, cortada }) =>
+            id === SIN_GUARDAR
+              ? t('ia.errores.respuestaSinGuardar')
+              : cortada
+                ? t('ia.cortada')
+                : undefined
           }
-          renderItem={({ item }) => (
-            <View style={{ gap: espaciado.md }}>
-              <Burbuja
-                propia={item.rol === 'usuario'}
-                texto={item.texto}
-                esCrisis={item.categoriaSeguridad === 'crisis'}
-                alLeer={alLeer}
-                {...(item.id === SIN_GUARDAR
-                  ? { nota: t('ia.errores.respuestaSinGuardar') }
-                  : item.cortada
-                    ? { nota: t('ia.cortada') }
-                    : {})}
-              />
-              {conAyuda.has(item.id) ? <AyudaAlLado /> : null}
-            </View>
-          )}
+          alFinal={alFinal}
+          siNoHay={falloAlCargar ? sinCargar : null}
+          alLeer={alLeer}
+          alAvisar={alAvisar}
         />
       ) : (
-        <Lista
-          key="inicio"
-          data={conversaciones}
-          hastaAbajo={false}
-          separacion="sm"
-          keyExtractor={({ id }) => id}
-          alPrincipio={
-            permiso === null && conversaciones.length === 0 ? undefined : (
-              <View style={{ gap: espaciado.lg }}>
-                {permiso}
-                {conversaciones.length === 0 ? null : (
-                  <Texto nivel="subtitulo" accessibilityRole="header">
-                    {t('ia.anteriores')}
-                  </Texto>
-                )}
-              </View>
-            )
-          }
-          ListEmptyComponent={
+        <Anteriores
+          conversaciones={conversaciones}
+          alAbrir={alAbrirConversacion}
+          antes={permiso}
+          siNoHay={
             falloAlCargar ? (
               sinCargar
             ) : permiso === null ? (
@@ -353,16 +324,6 @@ export function PantallaIa({
               />
             ) : null
           }
-          renderItem={({ item: { id, titulo, actualizadaEn } }) => (
-            <TarjetaPulsable etiqueta={titulo} alPulsar={() => alAbrirConversacion(id)}>
-              <Texto nivel="boton" numberOfLines={2}>
-                {titulo}
-              </Texto>
-              <Texto nivel="nota" tono="secundario">
-                {fechaBreve(diaDe(actualizadaEn), i18n.language, diaDe(new Date().toISOString()))}
-              </Texto>
-            </TarjetaPulsable>
-          )}
         />
       )}
     </PantallaBase>

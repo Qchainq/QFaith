@@ -27,14 +27,17 @@ export interface PropsBurbuja {
   readonly nota?: string;
   /** Abre en la Biblia un pasaje de los que nombra. */
   readonly alLeer?: ((pasaje: Referencia) => void) | undefined;
+  /** Avisar de una respuesta que no está bien. */
+  readonly alAvisar?: (() => void) | undefined;
 }
 
-export function Burbuja({ propia, texto, esCrisis, nota, alLeer }: PropsBurbuja) {
+export function Burbuja({ propia, texto, esCrisis, nota, alLeer, alAvisar }: PropsBurbuja) {
   const { t } = useTranslation();
   const { colores, espaciado } = useTema();
   // Debajo de «llama a emergencias» solo se ofrece cómo hacerlo: nada que leer ni que seguir
-  // hablando.
-  const conPasajes = !propia && !esCrisis && alLeer !== undefined;
+  // hablando. Tampoco avisar: eso no lo ha escrito la IA.
+  const delModelo = !propia && !esCrisis;
+  const conPasajes = delModelo && alLeer !== undefined;
   const pasajes = useMemo(
     () => (conPasajes ? pasajesCitados(t, texto) : []),
     [conPasajes, t, texto],
@@ -86,6 +89,19 @@ export function Burbuja({ propia, texto, esCrisis, nota, alLeer }: PropsBurbuja)
           </Pulsable>
         );
       })}
+      {delModelo && alAvisar !== undefined ? (
+        <Pulsable
+          onPress={alAvisar}
+          accessibilityLabel={t('ia.avisar.titulo')}
+          // Está siempre y casi nunca hace falta: se ve, y no compite con lo que se lee.
+          estilo={{ alignSelf: 'flex-start', marginVertical: -espaciado.sm }}
+          estiloInterior={{ minHeight: AREA_TACTIL_MINIMA, justifyContent: 'center' }}
+        >
+          <Texto nivel="pie" tono="secundario">
+            {t('ia.avisar.titulo')}
+          </Texto>
+        </Pulsable>
+      ) : null}
     </Globo>
   );
 }

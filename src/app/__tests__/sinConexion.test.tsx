@@ -614,7 +614,8 @@ it('una Biblia a medio descargar se termina sola al abrir, y se lee sin red', as
   mockServidor.bibliaAMedias = false;
   const segunda = abrirDesdeCero();
   await enInicio();
-  await waitFor(() => expect(guardados()).toHaveLength(1 + 2));
+  // Ella, sus dos libros, y cuál se ha elegido.
+  await waitFor(() => expect(guardados()).toHaveLength(1 + 2 + 1));
   expect(JSON.stringify(guardados())).not.toMatch(/Ejemplo|Traducción|Libro/);
   segunda.cerrar();
 
@@ -787,6 +788,8 @@ describe('tocar el aviso de un hábito', () => {
       fireEvent(screen.getByLabelText(recordatorio.titulo), 'valueChange', true);
       const encender = screen.queryByRole('button', { name: recordatorio.encender });
       if (encender !== null) fireEvent.press(encender);
+      // Los de la misma hora son un solo aviso, y ese no es de ninguno.
+      if (titulo === 'Orar') await escribir(recordatorio.hora, '21');
       await pulsar(comun.guardar);
       await conHabitoGuardado();
     }
@@ -803,7 +806,12 @@ describe('tocar el aviso de un hábito', () => {
     screen
       .getAllByRole('button', { name: /^(Leer|Orar)$/ })
       .map(({ props }) => (props as { accessibilityLabel: string }).accessibilityLabel);
-  const enHabitos = () => screen.queryAllByRole('header', { name: habitos.titulo });
+  const enHabitos = () => screen.queryAllByRole('button', { name: habitos.editar });
+  /** Se abre el suyo, donde se marca, y no la lista. */
+  const enEl = async (titulo: string) => {
+    await screen.findByRole('button', { name: habitos.editar });
+    expect(screen.getByRole('header', { name: titulo })).toBeTruthy();
+  };
   const enLaLista = () => screen.findByRole('header', { name: habitos.titulo });
 
   it('con la aplicación cerrada: la abre, pide identificarse y lleva a él, también sin red', async () => {
@@ -817,9 +825,10 @@ describe('tocar el aviso de un hábito', () => {
     await screen.findByRole('button', { name: /^Abrir/ });
     expect(enHabitos()).toHaveLength(0);
     await desbloquear();
-    await enLaLista();
-    await waitFor(() => expect(titulos()[0]).toBe(titulo));
+    await enEl(titulo);
     // Se puede volver a la portada, como si se hubiera llegado desde ella.
+    await pulsar(comun.volver);
+    await enLaLista();
     await pulsar(comun.volver);
     await enInicio();
     primera.cerrar();
@@ -839,8 +848,9 @@ describe('tocar el aviso de un hábito', () => {
 
     act(() => mockAvisos.oyentes.forEach((oyente) => oyente(aviso)));
 
+    await enEl(titulo);
+    await pulsar(comun.volver);
     await enLaLista();
-    await waitFor(() => expect(titulos()[0]).toBe(titulo));
     await pulsar(comun.volver);
     expect(await screen.findByDisplayValue('A medias')).toBeTruthy();
 
@@ -878,12 +888,8 @@ it('se puede llevar su contenido sin red, del perfil al archivo, y volver', asyn
   await pulsar(comun.volver);
   expect(await enElPerfil()).toBeTruthy();
 
-  // La suscripción tampoco tenía salida.
-  await pulsar(es.suscripcion.titulo);
-  // Mientras carga, el botón es otro: pulsarlo justo al cambiar no llega a nadie.
-  await screen.findByRole('button', { name: comun.reintentar });
-  await pulsar(comun.volver);
-  expect(await enElPerfil()).toBeTruthy();
+  // Todavía no se puede pagar nada, y no se enseña una puerta que no lleva a ningún sitio.
+  expect(screen.queryByText(es.suscripcion.titulo)).toBeNull();
 });
 
 it('el perfil dice dónde está lo escrito: al día con red, y aquí cuando no la hay', async () => {

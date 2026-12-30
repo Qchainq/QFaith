@@ -1,7 +1,7 @@
 ---
 name: qfaith-datos
 description: >-
-  Modelo de datos oficial de QFaith: las 49 tablas de PostgreSQL/Supabase, sus
+  Modelo de datos oficial de QFaith: las 56 tablas de PostgreSQL/Supabase, sus
   campos, enumeraciones, restricciones, índices, campos comunes de
   sincronización y cifrado, reglas de RLS, soft delete y papelera, retención,
   búsqueda local sobre contenido cifrado, migraciones versionadas y entornos.
@@ -81,7 +81,7 @@ content_hash        TEXT NULL
 Valores exactos en el Documento 12. Créalas como tipos ENUM de PostgreSQL y
 valídalas también en TypeScript.
 
-## Las 49 tablas por grupo
+## Las 56 tablas por grupo
 
 | Grupo | Tablas |
 | --- | --- |
@@ -94,8 +94,9 @@ valídalas también en TypeScript.
 | Diario | `journal_entries` · `private_media` |
 | Biblia | `bible_translations` · `bible_books` · `bible_verses` · `bible_highlights` · `bible_notes` · `bible_bookmarks` |
 | Planes | `reading_plans` · `reading_plan_days` · `user_reading_plans` · `reading_progress` |
+| Lectura en grupo | `group_readings` · `group_reading_members` · `group_reading_marks` · `group_reading_thoughts` · `hidden_reading_thoughts` · `reading_code_attempts` |
 | Sermones | `sermons` · `sermon_notes` · `sermon_actions` |
-| IA | `ai_conversations` · `ai_messages` · `assistant_usage` |
+| IA | `ai_conversations` · `ai_messages` · `assistant_usage` · `ai_response_reports` |
 | Biblioteca de Vida | `life_library_items` |
 | Iglesia | `churches` · `church_memberships` · `church_groups` · `group_memberships` · `church_events` · `event_registrations` · `mentor_relationships` |
 | Operación | `notifications` · `subscriptions` · `sync_change_log` · `sync_conflicts` · `audit_events` · `account_deletion_requests` |

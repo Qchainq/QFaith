@@ -40,7 +40,9 @@ import { TIPO_ENTIDAD as TIPO_ENTRADA_DIARIO } from '@modules/diario/repositorie
 import { TIPO_HABITO, TIPO_REGISTRO } from '@modules/habitos/repositories/repositorioHabitos';
 import { TIPO_CONVERSACION, TIPO_MENSAJE } from '@modules/ia/repositories/repositorioIa';
 import { TIPO_MEMORIAL } from '@modules/memorial/repositories/repositorioMemorial';
+import { TIPO_META } from '@modules/metas/repositories/repositorioMetas';
 import { TIPO_AVANCE, TIPO_PETICION } from '@modules/oracion/repositories/repositorioOracion';
+import { planPropioDePrueba } from '@modules/planes/__tests__/planesDePrueba';
 import {
   TIPO_INSCRIPCION,
   TIPO_PROGRESO,
@@ -146,6 +148,7 @@ describe('cobertura de módulos', () => {
       TIPO_ENCUENTRO,
       TIPO_PERSONA,
       TIPO_PREDICACION,
+      TIPO_META,
     ];
     const exportables = new Set<string>(TIPOS_DE_CONTENIDO);
 
@@ -186,6 +189,7 @@ describe('cobertura de módulos', () => {
       TIPO_ENCUENTRO,
       TIPO_PERSONA,
       TIPO_PREDICACION,
+      TIPO_META,
     ]);
 
     const sobrantes = TIPOS_DE_CONTENIDO.filter((tipo) => !tiposReales.has(tipo));
@@ -197,6 +201,19 @@ describe('cobertura de módulos', () => {
     const invalidos = Object.values(DOMINIO_POR_TIPO).filter((dominio) => !dominios.has(dominio));
     expect(invalidos).toEqual([]);
   });
+});
+
+it('un plan a medida sale entero, con lo que se eligió', async () => {
+  const { escribir, exportar } = montar();
+  const contenido = planPropioDePrueba({ aviso: '07:30' });
+  const metadatos = { plan_id: null, current_day: 2, status: 'active' };
+  await escribir({ tipo: 'user_reading_plans', dominio: 'planes', contenido, metadatos });
+
+  const { modulos } = await exportar();
+
+  expect(modulos.find(({ tipo }) => tipo === 'user_reading_plans')?.registros).toMatchObject([
+    { contenido, datos: metadatos },
+  ]);
 });
 
 describe('lo que nunca puede salir', () => {

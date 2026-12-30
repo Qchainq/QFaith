@@ -32,6 +32,7 @@ import {
 import {
   marcaDeLaContrasena,
   cambiarContrasena as ponerContrasena,
+  sesionActual,
 } from '@shared/services/auth/servicioAutenticacion';
 import { generarBytesAleatorios } from '@shared/services/crypto/aleatoriedad';
 import { aBase64 } from '@shared/services/crypto/codificacion';
@@ -72,6 +73,11 @@ import {
 import { enTurnoDeCuenta } from './turnoDeCuenta';
 
 export { puertasAbiertas, type Puerta } from '@shared/services/auth/puertas';
+
+/** ¿Se ha entrado alguna vez por una en la cuenta de quien está dentro? Lo dice su sesión. */
+export async function seVinoPorUna(): Promise<boolean> {
+  return (await sesionActual())?.porPuerta === true;
+}
 
 /** Quién es y por dónde ha venido. */
 interface Identificado {

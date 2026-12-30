@@ -9,6 +9,7 @@ import { EmblemaLleno } from '@shared/components/Emblema';
 import type { NombreIcono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
+import { configuracion } from '@shared/constants/configuracion';
 import { medidaDe } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
 import type { NombreTono } from '@shared/theme/tokens';
@@ -51,15 +52,28 @@ export function columnasDeAccesos(ancho: number, fontScale: number): 2 | 3 {
   return ancho / 3 / Math.max(1, fontScale) < COLUMNA_MINIMA ? 2 : 3;
 }
 
-export function Accesos({ alAbrir }: { readonly alAbrir: (acceso: Acceso) => void }) {
+export interface PropsAccesos {
+  readonly alAbrir: (acceso: Acceso) => void;
+}
+
+export function Accesos({ alAbrir }: PropsAccesos) {
   const { t } = useTranslation();
   const { espaciado } = useTema();
   const { width, height, fontScale } = useWindowDimensions();
   const porLinea = columnasDeAccesos(medidaDe(width, height).anchoDeContenido, fontScale);
+  const accesos = ACCESOS.filter(({ acceso }) => acceso !== 'ia' || configuracion.acompanante);
 
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: espaciado.ml }}>
-      {ACCESOS.map(({ acceso, icono, tono }) => (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        // La última línea no siempre se llena: en medio no parece que falte uno.
+        justifyContent: 'center',
+        rowGap: espaciado.ml,
+      }}
+    >
+      {accesos.map(({ acceso, icono, tono }) => (
         <Pulsable
           key={acceso}
           onPress={() => alAbrir(acceso)}

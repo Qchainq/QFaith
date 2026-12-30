@@ -15,6 +15,8 @@ export const GRUPOS = [
   'predicaciones',
   'diario',
   'oracion',
+  'habitos',
+  'metas',
   'memorial',
   'notas',
   'sermones',
@@ -39,6 +41,9 @@ export const GRUPO_POR_TIPO: Readonly<Record<TipoContenido, Grupo | null>> = {
   journal_entries: 'diario',
   prayers: 'oracion',
   prayer_updates: 'oracion',
+  // El Documento 10 no lo nombra, y quien lo escribió lo busca igual.
+  habits: 'habitos',
+  goals: 'metas',
   memorials: 'memorial',
   bible_notes: 'notas',
   bible_highlights: 'notas',
@@ -47,11 +52,12 @@ export const GRUPO_POR_TIPO: Readonly<Record<TipoContenido, Grupo | null>> = {
   reading_progress: 'planes',
   // Es un resumen de lo de arriba. Lo que aporta, los temas, ya se busca en ello.
   life_library_items: null,
-  // No llevan nada escrito.
+  // No lleva nada escrito.
   bible_bookmarks: null,
+  // Los planes que se siguen se encuentran con los publicados, los hechos a medida también:
+  // ver `publicado.ts`.
   user_reading_plans: null,
   // El Documento 10 no los nombra.
-  habits: null,
   habit_logs: null,
   ai_conversations: null,
   ai_messages: null,
@@ -63,7 +69,7 @@ export const GRUPO_POR_TIPO: Readonly<Record<TipoContenido, Grupo | null>> = {
 export type Destino =
   | {
       readonly a: 'registro';
-      readonly tipo: Exclude<Pendiente['tipo'], 'spiritual_pulses' | 'habits'>;
+      readonly tipo: Exclude<Pendiente['tipo'], 'spiritual_pulses'>;
       readonly clave: string;
     }
   | {

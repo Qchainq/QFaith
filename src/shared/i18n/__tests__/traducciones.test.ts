@@ -73,7 +73,11 @@ describe('lo que se traduce y lo que se usa', () => {
   const archivos = readdirSync('src', { recursive: true, encoding: 'utf8' })
     .filter((ruta) => /\.tsx?$/.test(ruta))
     .map((ruta) => ({ ruta, texto: readFileSync(join('src', ruta), 'utf8') }));
-  const codigo = archivos.map(({ texto }) => texto).join('\n');
+  // Sin las pruebas: que una nombre un texto no es que alguien lo vea.
+  const codigo = archivos
+    .filter(({ ruta }) => !/__tests__|testing/.test(ruta))
+    .map(({ texto }) => texto)
+    .join('\n');
   const citadas = new Set([...codigo.matchAll(/['"`](\w+(?:\.\w+)+)['"`]/g)].map(([, c]) => c));
   // `pulso.estados.${estado}`: con el principio basta.
   const aTrozos = [

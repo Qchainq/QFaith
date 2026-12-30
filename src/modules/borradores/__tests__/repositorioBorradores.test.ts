@@ -135,6 +135,8 @@ it('lista lo que hay a medias, lo último primero, y solo de lo que sabe abrir',
   await dejar('journal_entries', 'a', 3);
   // Un mensaje sin enviar no es algo que haya que terminar.
   await dejar('ai_messages', 'nuevo', 4);
+  // Ni el cronómetro que está en marcha, que solo se apunta para no perder la cuenta.
+  await dejar('teachings', 'interno:cronometro', 5);
 
   expect(await repositorioDe().listar()).toEqual([
     { tipo: 'journal_entries', clave: 'a' },

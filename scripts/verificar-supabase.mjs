@@ -101,6 +101,7 @@ const TABLAS = [
   'encounters',
   'people',
   'teachings',
+  'goals',
   'notifications',
   'spiritual_pulses',
   'private_media',
@@ -120,6 +121,25 @@ const TABLAS = [
   'purged_records',
   // Cuántas preguntas van hoy al asistente. No la lee ni su dueño.
   'assistant_usage',
+  // Quién ha avisado de una respuesta del asistente, y por qué. Tampoco la lee nadie.
+  'ai_response_reports',
+  // A quién se ha dejado de recibir, y lo que hace falta para atender un abuso.
+  'user_blocks',
+  'hidden_prayer_shares',
+  'abuse_reports',
+  'sharing_suspensions',
+  // Leer la Biblia en grupo. Quién participa, qué ha leído y qué se lleva lo ve solo quien
+  // participa; cuántos códigos se han probado, nadie.
+  'group_readings',
+  'group_reading_members',
+  'group_reading_marks',
+  'group_reading_thoughts',
+  'hidden_reading_thoughts',
+  'reading_code_attempts',
+  // El texto bíblico no es de nadie, pero sin sesión tampoco se alcanza.
+  'bible_translations',
+  'bible_books',
+  'bible_verses',
 ];
 
 const comprobaciones = [];
@@ -537,7 +557,7 @@ async function faseAutenticada(cuentas) {
       cuerpo: { user_id: a.id, due_date: '2026-09-05', ...sobre('A') },
     }),
     // De una cita, ni el día: va todo en el sobre.
-    ...['agenda_items', 'encounters', 'people', 'teachings'].map((tabla) =>
+    ...['agenda_items', 'encounters', 'people', 'teachings', 'goals'].map((tabla) =>
       peticion(`/rest/v1/${tabla}`, {
         token: a.token,
         metodo: 'POST',
@@ -567,6 +587,7 @@ async function faseAutenticada(cuentas) {
     'encounters',
     'people',
     'teachings',
+    'goals',
   ]) {
     // La comprobación solo tiene valor si A sí ve algo ahí.
     const vistoPorA = await peticion(`/rest/v1/${tabla}?select=*`, { token: a.token });

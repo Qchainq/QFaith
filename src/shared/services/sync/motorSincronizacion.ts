@@ -34,7 +34,7 @@ import type {
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
 
-import { estaBorrada, fusionar, mismaVersion, sobreConContenido } from './fusion';
+import { estaBorrada, faltaElSobre, fusionar, mismaVersion, sobreConContenido } from './fusion';
 import {
   FALTA_LO_QUE_NOMBRA,
   type CambioEntrante,
@@ -58,11 +58,6 @@ export interface OpcionesMotor {
   readonly usuarioId: string;
   readonly dispositivoId: string;
   readonly tamanoLote?: number;
-  /**
-   * Tipos que se calculan a partir de otros. Si chocan no se pregunta: se
-   * coge la del servidor, y la próxima vez que se calculen quedarán al día.
-   */
-  readonly tiposDerivados?: readonly string[];
   /** Se ha guardado algo aquí que el servidor todavía no tiene. */
   readonly alQuedarPorSubir?: () => void;
   /** Se va de este teléfono para siempre. Lo que cuelgue de él tiene que irse también. */
@@ -71,10 +66,20 @@ export interface OpcionesMotor {
   readonly ahora?: () => string;
 }
 
+interface CambioLocal {
+  readonly id: string;
+  readonly tipoEntidad: string;
+  readonly sobre: SobreCifrado;
+  readonly metadatos?: Metadatos;
+  readonly marca?: MarcaDeVersion | undefined;
+}
+
 /** Lo que hay que saber de algo que la persona acaba de guardar aquí. */
 export interface EscrituraAqui {
   /** No se ha podido juntar con lo que había: espera una decisión. */
   readonly porDecidir: boolean;
+  /** Qué ha cambiado. `null` al decidir entre dos versiones, que puede tocar más de uno. */
+  readonly de: Pick<RegistroLocal, 'tipoEntidad' | 'id'> | null;
 }
 
 export type EleccionConflicto =
@@ -163,7 +168,7 @@ interface VersionRemota extends VersionRegistro {
 export function crearMotorSincronizacion(opciones: OpcionesMotor) {
   const { almacen, remoto, usuarioId, dispositivoId } = opciones;
   const tamanoLote = opciones.tamanoLote ?? 100;
-  const derivados = new Set(opciones.tiposDerivados ?? []);
+  const sinSobre = new Set(remoto.sinSobre);
   const ahora = opciones.ahora ?? (() => new Date().toISOString());
 
   /** Primero lo que cuelga: al revés, un corte a medias lo dejaría sin nadie que lo quite. */
@@ -409,14 +414,10 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     recibida: VersionRemota,
   ): Promise<'combinado' | 'conflicto'> {
     const remoto = await conSusVinculos(recibida, local);
-    let combinada = derivados.has(local.tipoEntidad) ? null : fusionar(local.base, local, remoto);
-    if (
-      combinada === null &&
-      (derivados.has(local.tipoEntidad) ||
-        // Se borró en los dos sitios: no hay nada que elegir. Pero antes se ha mirado si
-        // solo uno había escrito: en la papelera se queda lo último, por si se arrepiente.
-        (estaBorrada(local) && estaBorrada(remoto)))
-    ) {
+    let combinada = fusionar(local.base, local, remoto);
+    // Se borró en los dos sitios: no hay nada que elegir. Pero antes se ha mirado si solo uno
+    // había escrito: en la papelera se queda lo último, por si se arrepiente.
+    if (combinada === null && estaBorrada(local) && estaBorrada(remoto)) {
       combinada = { ...versionDe(remoto), sobre: sobreConContenido(remoto.sobre, local.sobre) };
     }
 
@@ -436,7 +437,11 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     // Lo que falte por decidir con algo de aquí sigue sin decidirse.
     const siguePorDecidir = abiertos.length > (anterior === undefined ? 0 : 1);
 
-    const yaEstaArriba = !siguePorDecidir && mismaVersion(combinada, remoto);
+    const yaEstaArriba =
+      !siguePorDecidir &&
+      mismaVersion(combinada, remoto) &&
+      // Los datos coinciden, pero lo escrito aún no ha llegado.
+      (sinSobre.has(local.tipoEntidad) || !faltaElSobre(combinada, remoto));
     if (!yaEstaArriba && !siguePorDecidir) quedaPorSubir = true;
     await almacen.guardar({
       ...local,
@@ -478,14 +483,8 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
    * `marca` es cómo estaba lo que se cambia cuando se leyó. Con ella, si lo guardado ya
    * no es eso, no se pisa. Sin ella se guarda sin mirar: vale para quien lo acaba de leer.
    */
-  async function guardarCambio(parametros: {
-    readonly id?: string;
-    readonly tipoEntidad: string;
-    readonly sobre: SobreCifrado;
-    readonly metadatos?: Metadatos;
-    readonly marca?: MarcaDeVersion | undefined;
-  }): Promise<RegistroLocal> {
-    const id = parametros.id ?? generarUuid();
+  async function guardarCambio(parametros: CambioLocal): Promise<RegistroLocal> {
+    const { id } = parametros;
     const existente = await almacen.obtener(parametros.tipoEntidad, id);
     const instante = ahora();
 
@@ -712,8 +711,23 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     const local = await almacen.obtener(cambio.tipoEntidad, cambio.id);
 
     if (local !== null && local.revisionRemota >= cambio.revision) {
-      // Ya lo teníamos: repetir una descarga no debe cambiar nada.
-      return 'ignorado';
+      const { sobre } = cambio;
+      if (
+        local.revisionRemota > cambio.revision ||
+        sobre === null ||
+        !faltaElSobre({ sobre }, local)
+      ) {
+        // Ya lo teníamos: repetir una descarga no debe cambiar nada.
+        return 'ignorado';
+      }
+      // Lo bajó una versión de la aplicación que no sabía que esto tuviera algo escrito. Es
+      // lo que ya había allí, así que cuenta también como lo que se tenía en común.
+      await almacen.guardar({
+        ...local,
+        sobre,
+        ...(local.base === undefined ? {} : { base: { ...local.base, sobre } }),
+      });
+      return 'aplicado';
     }
 
     if (cambio.operacion === 'purge') {
@@ -788,7 +802,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       id: cambio.id,
       usuarioId,
       tipoEntidad: cambio.tipoEntidad,
-      sobre: cambio.sobre,
+      sobre: local === null ? cambio.sobre : sobreConContenido(cambio.sobre, local.sobre),
       metadatos: (await conSusVinculos(cambio, local)).metadatos,
       version: cambio.version,
       revisionRemota: cambio.revision,
@@ -1131,6 +1145,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
 
   /** Lo que hace la persona, que es lo que deja algo por subir. */
   async function escribirAqui<T extends RegistroLocal | null | boolean | void>(
+    de: EscrituraAqui['de'],
     tarea: () => Promise<T>,
   ): Promise<T> {
     const resultado = await enTurno(tarea);
@@ -1138,7 +1153,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     if (parado) return resultado;
     opciones.alQuedarPorSubir?.();
     const porDecidir = typeof resultado === 'object' && resultado?.estado === 'conflicto';
-    alGuardarse.forEach((avisar) => avisar({ porDecidir }));
+    alGuardarse.forEach((avisar) => avisar({ porDecidir, de }));
     return resultado;
   }
 
@@ -1156,19 +1171,22 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       alCambiarAlgo.add(avisar);
       return () => alCambiarAlgo.delete(avisar);
     },
-    registrarCambioLocal: (parametros: Parameters<typeof guardarCambio>[0]) =>
-      escribirAqui(() => guardarCambio(parametros)),
+    registrarCambioLocal: ({
+      id = generarUuid(),
+      ...cambio
+    }: Omit<CambioLocal, 'id'> & Partial<Pick<CambioLocal, 'id'>>) =>
+      escribirAqui({ tipoEntidad: cambio.tipoEntidad, id }, () => guardarCambio({ ...cambio, id })),
     registrarDatosLocales: (tipoEntidad: string, id: string, datos: Metadatos) =>
-      escribirAqui(() => guardarDatos(tipoEntidad, id, datos)),
+      escribirAqui({ tipoEntidad, id }, () => guardarDatos(tipoEntidad, id, datos)),
     registrarEliminacionLocal: (
       tipoEntidad: string,
       id: string,
       { seFueCon = null }: { readonly seFueCon?: string | null } = {},
-    ) => escribirAqui(() => guardarEliminacion(tipoEntidad, id, seFueCon)),
+    ) => escribirAqui({ tipoEntidad, id }, () => guardarEliminacion(tipoEntidad, id, seFueCon)),
     registrarRestauracionLocal: (tipoEntidad: string, id: string) =>
-      escribirAqui(() => guardarRestauracion(tipoEntidad, id)),
+      escribirAqui({ tipoEntidad, id }, () => guardarRestauracion(tipoEntidad, id)),
     registrarReintento: (tipoEntidad: string, id: string) =>
-      escribirAqui(() => guardarReintento(tipoEntidad, id)),
+      escribirAqui({ tipoEntidad, id }, () => guardarReintento(tipoEntidad, id)),
     quedaPorSubir: async (): Promise<boolean> => {
       for (const registro of await almacen.pendientesDeEnvio()) {
         if (!(await seFueConOtro(registro))) return true;
@@ -1186,7 +1204,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     },
     estaParado: (): boolean => parado,
     resolverConflicto: (parametros: Parameters<typeof aplicarDecision>[0]) =>
-      escribirAqui(() => aplicarDecision(parametros)),
+      escribirAqui(null, () => aplicarDecision(parametros)),
     conflictosPendientes: () => almacen.listarConflictos(),
     /** Lo que el servidor no ha querido y no tiene otra versión con la que elegir. */
     rechazadosPendientes: async (): Promise<readonly RegistroLocal[]> => {

@@ -16,6 +16,7 @@ import {
   TIPO_PLAN_GUARDADO,
 } from '../repositories/repositorioPlanesGuardados';
 import { traerPlanes } from '../use-cases/traerPlanes';
+import { inscripcionDePrueba, planPropioDePrueba } from './planesDePrueba';
 
 const USUARIO = 'usuario-1';
 const HOY = '2026-08-10T12:00:00.000Z';
@@ -49,14 +50,8 @@ const dia = (
   ],
   preguntas: ['¿Qué te llevas?'],
 });
-const inscripcion = (planId: string, estado: EstadoInscripcion = 'active'): Inscripcion => ({
-  id: `inscripcion-${planId}-${estado}`,
-  planId,
-  diaActual: 1,
-  estado,
-  empezadoEn: '2026-08-01',
-  completadoEn: null,
-});
+const inscripcion = (planId: string, estado: EstadoInscripcion = 'active'): Inscripcion =>
+  inscripcionDePrueba({ id: `inscripcion-${planId}-${estado}`, planId, estado });
 
 let almacen: AlmacenLocal;
 beforeEach(async () => {
@@ -127,6 +122,14 @@ describe('lo que falta', () => {
     await expect(traer(inscripcion('a'), inscripcion('b'))).rejects.toThrow('se cortó');
 
     expect([...(await guardados.listar()).keys()]).toEqual(['b']);
+  });
+
+  it('uno a medida no se le pide a nadie', async () => {
+    const { traer, catalogo } = montar([plan('a')]);
+
+    await traer(inscripcion('a'), inscripcionDePrueba({ propio: planPropioDePrueba() }));
+
+    expect(catalogo.planesPorId).toHaveBeenCalledWith(['a']);
   });
 
   it('lo que ya no se publica y nunca se tuvo no se guarda ni es un fallo', async () => {

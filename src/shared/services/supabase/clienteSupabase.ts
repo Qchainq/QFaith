@@ -13,6 +13,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import { configuracion } from '@shared/constants/configuracion';
+import { conLimite } from '@shared/services/red/conLimite';
 
 import { almacenamientoSesionSegura, type AlmacenamientoSesion } from './almacenamientoSesion';
 
@@ -34,6 +35,31 @@ let enUso: ClienteEnUso | null = null;
 export function claveDeSesion(): string {
   return `sb-${new URL(configuracion.supabase.url).hostname.split('.')[0]}-auth-token`;
 }
+
+/**
+ * El `fetch` de los dos clientes, con límite. El SDK no pone ninguno, y con una red que acepta
+ * la conexión y no contesta la pantalla se quedaba girando hasta que cortara el teléfono.
+ *
+ * Vale el mismo para todo porque por aquí solo pasa la cuenta: poco que mandar y poco que leer.
+ * Los archivos van por `almacenamientoSupabase`, que les da más tiempo a los grandes.
+ *
+ * Al agotarse falla como sin red, que es como lo entiende el SDK y como se le explica a la
+ * persona. Si es él quien cancela, se corta en ese momento.
+ */
+const fetchConLimite: typeof fetch = (entrada, opciones) =>
+  conLimite(
+    configuracion.red.limiteMs,
+    async (corte) => {
+      const suya = opciones?.signal ?? null;
+      const signal = suya === null ? corte : AbortSignal.any([corte, suya]);
+      const respuesta = await fetch(entrada, { ...opciones, signal });
+      // Se lee aquí, y no cuando el SDK quiera: puede cortarse después de empezar a llegar.
+      const cuerpo = await respuesta.text();
+      // Una respuesta sin cuerpo no admite ni uno vacío.
+      return new Response(cuerpo === '' ? null : cuerpo, respuesta);
+    },
+    () => new TypeError('Sin respuesta a tiempo'),
+  );
 
 export function clienteSupabase(): SupabaseClient {
   enUso ??= crearCliente();
@@ -61,6 +87,7 @@ function crearCliente(): ClienteEnUso {
       // URL; activarlo solo abriría una vía de entrada que no usamos.
       detectSessionInUrl: false,
     },
+    global: { fetch: fetchConLimite },
   });
   return {
     cliente,
@@ -99,5 +126,6 @@ export function clienteDeUnSoloUso(): SupabaseClient {
       persistSession: false,
       detectSessionInUrl: false,
     },
+    global: { fetch: fetchConLimite },
   });
 }

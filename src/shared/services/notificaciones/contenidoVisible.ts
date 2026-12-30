@@ -72,6 +72,12 @@ const generico = (momento: Momento): ContenidoVisible => ({
   claveCuerpo: 'notificaciones.visible.generico.cuerpo',
 });
 
+/** Lo mismo cuando a esa hora hay más de una cosa. Que son varias, y ni cuántas ni cuáles. */
+const genericoDeVarios = (momento: Momento): ContenidoVisible => ({
+  ...generico(momento),
+  claveCuerpo: 'notificaciones.visible.generico.varios',
+});
+
 /**
  * Textos por área, para cuando la persona ha pedido ver algo más.
  *
@@ -115,6 +121,7 @@ const POR_AREA: Readonly<Partial<Record<Categoria, ContenidoVisible>>> = {
     claveTitulo: 'notificaciones.visible.respaldo.titulo',
     claveCuerpo: 'notificaciones.visible.respaldo.cuerpo',
   },
+  // Varias cosas distintas a la misma hora, que llegan en un solo aviso.
   resumen: {
     claveTitulo: 'notificaciones.visible.resumen.titulo',
     claveCuerpo: 'notificaciones.visible.resumen.cuerpo',
@@ -152,16 +159,19 @@ export function contenidoVisible(
   momento: Momento,
 ): ContenidoVisible {
   if (categoria === 'seguridad') return SEGURIDAD;
-  if (detalle !== 'area') return generico(momento);
+  if (detalle !== 'area') {
+    return categoria === 'resumen' ? genericoDeVarios(momento) : generico(momento);
+  }
   return POR_AREA[categoria] ?? generico(momento);
 }
 
 /** Todas las claves que este archivo puede llegar a pedir, para comprobarlas. */
 export const CLAVES_VISIBLES: readonly string[] = [
   ...new Set(
-    [...MOMENTOS.map(generico), SEGURIDAD, ...Object.values(POR_AREA)].flatMap((contenido) => [
-      contenido.claveTitulo,
-      contenido.claveCuerpo,
-    ]),
+    [
+      ...MOMENTOS.flatMap((momento) => [generico(momento), genericoDeVarios(momento)]),
+      SEGURIDAD,
+      ...Object.values(POR_AREA),
+    ].flatMap((contenido) => [contenido.claveTitulo, contenido.claveCuerpo]),
   ),
 ];

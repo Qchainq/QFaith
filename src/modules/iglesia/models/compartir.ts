@@ -28,7 +28,7 @@ export interface Destino extends Camino {
   readonly nombre: string | null;
   /**
    * Con qué nombre me ven a mí ahí. Es el que puse en esa iglesia, y no el de mi perfil:
-   * el del perfil no sale del teléfono sin cifrar.
+   * ese no se le enseña a nadie.
    */
   readonly miNombre: string | null;
 }

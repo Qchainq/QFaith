@@ -18,7 +18,8 @@ import {
 } from '../hooks/useBiblia';
 import { useBibliasEnElTelefono } from '../hooks/useBibliaGuardada';
 import { useLecturas } from '../hooks/useLecturas';
-import { useTraduccionPreferida } from '../hooks/useTraduccionPreferida';
+import { useOtraDondeLeer, type EnVezDe } from '../hooks/useOtraDondeLeer';
+import { useEnQueSeLee } from '../hooks/useTraduccionPreferida';
 import {
   capitulosLeidos,
   claveDeLugar,
@@ -31,7 +32,6 @@ import {
   type Libro,
   type Lugar,
 } from '../models/biblia';
-import { juntarTraducciones } from '../models/bibliaGuardada';
 import type { FiltroDeLoGuardado } from '../models/guardado';
 import { GuardadoContenedor, useLoGuardado } from './GuardadoContenedor';
 import { HistorialContenedor } from './HistorialContenedor';
@@ -60,6 +60,7 @@ type Vista =
   | {
       readonly nombre: 'lectura';
       readonly lugar: Lugar;
+      readonly enVezDe?: EnVezDe | undefined;
       /** El versículo por el que se abre, si no es por el principio. */
       readonly empezarEn?: number | undefined;
       /** Sin decirlo, de elegir libro y capítulo. */
@@ -81,9 +82,12 @@ function sigueAbierto(vista: Vista): boolean {
   return 'desde' in vista && vista.desde !== undefined && sigueAbierto(vista.desde);
 }
 
+/** En la que se quería leer, aunque se esté leyendo en otra. */
+const laPedida = ({ lugar, enVezDe }: Lectura): string =>
+  enVezDe?.traduccionId ?? lugar.traduccionId;
+
 export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibliaContenedor = {}) {
   const { t } = useTranslation();
-  const [elegida, setElegida] = useState<string | null>(null);
   const [vista, setVista] = useState<Vista>(LOS_LIBROS);
   const [sinGuardar, setSinGuardar] = useState(false);
   const [filtro, setFiltro] = useState<FiltroDeLoGuardado>('todo');
@@ -91,28 +95,48 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
 
   const deFuera = useTraducciones();
   const enElTelefono = useBibliasEnElTelefono();
-  // Sin conexión, y mientras no contesta nadie, están las que ya se han bajado.
-  const traducciones = juntarTraducciones(deFuera.data ?? [], enElTelefono.guardadas);
   useTraduccionesAlDia(vista.nombre === 'traducciones');
   const lecturas = useLecturas();
   const marcadores = useMarcadores();
   const guardado = useLoGuardado('todo');
 
-  // Siempre hay una puesta: la que se elija, la de lo último que se leyó o la que más
-  // convenga. Hasta saberlo no se abre nada: cambiarla después movería lo que se lee.
-  const preferida = useTraduccionPreferida();
-  const laDeAntes = lecturas.data?.[0]?.traduccionId;
-  const traduccionId = lecturas.isPending
-    ? elegida
-    : (elegida ??
-      traducciones.find(({ id }) => id === laDeAntes)?.id ??
-      preferida?.traduccion.id ??
-      null);
-  // Y ya puesta, solo la cambia la persona: al acabar de descargar otra, esa pasaría a ser
-  // la que más conviene.
-  if (elegida === null && traduccionId !== null && !deFuera.isPending) setElegida(traduccionId);
-  const activa = traducciones.find(({ id }) => id === traduccionId) ?? null;
-  const libros = useLibros(traduccionId);
+  // En cuál se lee al entrar. Abrir algo en otra no la cambia: solo la cambia elegirla.
+  const enQueSeLee = useEnQueSeLee();
+  const { traducciones, enCual: enCualSeLee, elegida, alElegir, sinConexion } = enQueSeLee;
+  const enOrden = enCualSeLee?.enOrden ?? [];
+  const activa = enOrden[0]?.traduccion ?? null;
+  const traduccionId = activa?.id ?? null;
+  // Todo se pide en la elegida, también si ahora no se puede: así, en cuanto se pueda, lo
+  // siguiente vuelve a ser suyo.
+  const enLaQueSeQuiere = enCualSeLee?.enVezDe?.id ?? traduccionId;
+  /**
+   * Quien no ha elegido nunca tiene una puesta igual. Se da por elegida en cuanto otra podría
+   * ocupar su sitio: donde se descargan, y al leer algo de otra.
+   */
+  const quedarseConLaPuesta = (): void => {
+    if (elegida === null && activa !== null) alElegir(activa);
+  };
+
+  // Una vez se empieza a leer en otra se queda: volver a la suya con el texto delante
+  // movería lo que se lee.
+  const leyendo = vista.nombre === 'lectura' ? vista : null;
+  const { otra, mirando } = useOtraDondeLeer(
+    leyendo === null || leyendo.enVezDe !== undefined ? null : leyendo.lugar,
+    enQueSeLee,
+  );
+  if (leyendo !== null && otra !== null) setVista({ ...leyendo, ...otra });
+
+  /** En la que se están viendo los libros y los capítulos. */
+  const laDe = (cual: Vista): string | null => {
+    if (cual.nombre === 'lectura') return cual.lugar.traduccionId;
+    return 'desde' in cual && cual.desde !== undefined ? laDe(cual.desde) : traduccionId;
+  };
+  const laQueSeVe = laDe(vista);
+  const susLibros = useLibros(laQueSeVe);
+  // Los de una se parecen mucho a los de otra. Mientras llegan, los de la que está aquí.
+  const laDeAqui = enOrden.find(({ enElTelefono: estaAqui }) => estaAqui)?.traduccion.id ?? null;
+  const losDeAqui = useLibros(susLibros.isPending ? laDeAqui : null);
+  const libros = susLibros.isPending && losDeAqui.data !== undefined ? losDeAqui : susLibros;
   const abrirFuera = useMutation({ mutationFn: (enlace: string) => Linking.openURL(enlace) });
 
   const enLosLibros = useRef(0);
@@ -130,11 +154,15 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
       libroElegido.current = otra.libro;
       enLosCapitulos.current = 0;
     }
+    if (otra.nombre === 'traducciones') quedarseConLaPuesta();
     setVista(otra);
   };
-  const leer = (lugar: Lugar, como: Pick<Lectura, 'empezarEn' | 'desde'> = {}): void => {
+  const leer = (
+    lugar: Lugar,
+    como: Pick<Lectura, 'empezarEn' | 'desde' | 'enVezDe'> = {},
+  ): void => {
     enLaLectura.current = 0;
-    setElegida(lugar.traduccionId);
+    if (lugar.traduccionId !== traduccionId) quedarseConLaPuesta();
     irA({ nombre: 'lectura', lugar, ...como });
   };
 
@@ -152,9 +180,9 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
       return;
     }
     const { traduccionId: suya, ...donde } = lugarDeClave(clave);
-    const lugar = { traduccionId: suya === '' ? (traduccionId ?? '') : suya, ...donde };
+    const lugar = { traduccionId: suya === '' ? (enLaQueSeQuiere ?? '') : suya, ...donde };
     enLaLectura.current = 0;
-    setElegida(lugar.traduccionId);
+    if (lugar.traduccionId !== traduccionId) quedarseConLaPuesta();
     setVista(
       escribir === true
         ? {
@@ -170,13 +198,20 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
   const libroCon = (codigo: string): Libro | undefined =>
     libros.data?.find((uno) => uno.codigo === codigo);
   const nombreDe = (cual: Lugar): string => tituloDeCapitulo(t, cual, libroCon(cual.libro)?.nombre);
-  /** Puede haberse guardado en una que ya no se publica. Se lee en la que haya. */
-  const enCual = (suya: string | null): string | null =>
-    (traducciones.find(({ id }) => id === suya) ?? activa ?? traducciones[0])?.id ?? null;
+  /** Puede haberse guardado en una que ya no se publica, o que ahora no llega. */
+  const enCual = (suya: string | null): string | null => {
+    const una = enOrden.find(({ traduccion }) => traduccion.id === suya);
+    const [primera] = enOrden;
+    const seLee = una?.enElTelefono === true || !sinConexion || primera?.enElTelefono !== true;
+    return (seLee ? una : undefined)?.traduccion.id ?? primera?.traduccion.id ?? null;
+  };
   const [ultima] = lecturas.data ?? [];
+  const enQue = (id: string): string | undefined =>
+    [...traducciones, ...(elegida === null ? [] : [elegida])].find((una) => una.id === id)?.nombre;
 
   if (vista.nombre === 'traducciones') {
     const { desde } = vista;
+    const puesta = desde.nombre === 'lectura' ? laPedida(desde) : (elegida?.id ?? traduccionId);
     const faltan = cargaFallida(deFuera);
     return (
       <PantallaTraducciones
@@ -186,17 +221,17 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
           // El de las de fuera es su aviso de derechos entero. Se lee abajo, y al pie de cada
           // capítulo; aquí estorbaría para elegir.
           editor: vieneDeFuera(una) ? null : una.editor,
-          enUso: una.id === traduccionId,
+          enUso: una.id === puesta,
           situacion: enElTelefono.situacionDe(una),
           pidiendo: enElTelefono.pidiendo === una.id,
           motivo: enElTelefono.motivo,
           alElegir: () => {
+            alElegir(una);
             // En el mismo capítulo, si se venía de leer.
             if (desde.nombre === 'lectura') {
               leer({ ...desde.lugar, traduccionId: una.id }, { desde: desde.desde });
               return;
             }
-            setElegida(una.id);
             irA(desde);
           },
           alDescargar: () => enElTelefono.pedir(una),
@@ -217,7 +252,7 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
   }
 
   const porElegir = vista.nombre === 'capitulos' ? libroCon(vista.libro) : undefined;
-  if (vista.nombre === 'capitulos' && porElegir !== undefined && traduccionId !== null) {
+  if (vista.nombre === 'capitulos' && porElegir !== undefined && enLaQueSeQuiere !== null) {
     const { desde } = vista;
     const libro = porElegir.codigo;
     return (
@@ -235,7 +270,11 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
         alElegir={(capitulo) => {
           // Quien pide otro capítulo ya no está en lo que vino a buscar.
           olvidarDeDonde();
-          leer({ traduccionId, libro, capitulo });
+          leer({
+            traduccionId: desde.nombre === 'lectura' ? laPedida(desde) : enLaQueSeQuiere,
+            libro,
+            capitulo,
+          });
         }}
         alVolver={() => irA(desde)}
       />
@@ -301,6 +340,14 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
   }
 
   if (vista.nombre !== 'lectura') {
+    // La que se usa mientras tanto está a la vista, arriba. Falta decir por qué es esa.
+    const avisoDeOtraEnLaPortada = (): string | null => {
+      const pedida = enCualSeLee?.enVezDe ?? null;
+      if (pedida === null || activa === null) return null;
+      return traducciones.some(({ id }) => id === pedida.id)
+        ? t('biblia.enVezDe.enLaPortada', { pedida: pedida.nombre })
+        : t('biblia.enVezDe.yaNoSePublica', { pedida: pedida.nombre, nombre: activa.nombre });
+    };
     const seguir =
       traduccionId === null
         ? null
@@ -322,10 +369,18 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
         alVerTraducciones={() => irA({ nombre: 'traducciones', desde: LOS_LIBROS })}
         alVerHistorial={() => irA(EL_HISTORIAL)}
         alBuscar={alBuscar}
+        aviso={avisoDeOtraEnLaPortada()}
         seguir={
           seguir === null
             ? null
-            : { nombre: nombreDe(seguir), alAbrir: () => leer(seguir, { desde: LOS_LIBROS }) }
+            : {
+                nombre: nombreDe(seguir),
+                alAbrir: () =>
+                  leer(
+                    { ...seguir, traduccionId: enLaQueSeQuiere ?? seguir.traduccionId },
+                    { desde: LOS_LIBROS },
+                  ),
+              }
         }
         guardados={guardado.pasajes.length}
         alVerLoGuardado={() => irA(LO_GUARDADO)}
@@ -338,6 +393,11 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
             alEnterarse: () => enElTelefono.quitar(id),
           }))}
         libros={libros.data ?? []}
+        leidosDe={({ codigo, capitulos }) =>
+          // Otra traducción puede partirlo en más.
+          [...capitulosLeidos(marcadores.data ?? [], codigo)].filter((uno) => uno <= capitulos)
+            .length
+        }
         testamento={
           testamento ??
           (seguir === null ? undefined : libroCon(seguir.libro)?.testamento) ??
@@ -350,8 +410,11 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
         alAbrirLibro={(libro) => {
           if (hayQueElegir(libro)) {
             irA({ nombre: 'capitulos', libro: libro.codigo, desde: LOS_LIBROS });
-          } else if (traduccionId !== null) {
-            leer({ traduccionId, libro: libro.codigo, capitulo: 1 }, { desde: LOS_LIBROS });
+          } else if (enLaQueSeQuiere !== null) {
+            leer(
+              { traduccionId: enLaQueSeQuiere, libro: libro.codigo, capitulo: 1 },
+              { desde: LOS_LIBROS },
+            );
           }
         }}
         sitio={enLosLibros}
@@ -369,15 +432,45 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
     );
   }
 
-  const { lugar, empezarEn, desde } = vista;
+  const { lugar, enVezDe, empezarEn, desde } = vista;
   const elLibro = libroCon(lugar.libro);
   const conCapitulos = elLibro !== undefined && hayQueElegir(elLibro) ? elLibro.codigo : null;
   const suTraduccion = traducciones.find(({ id }) => id === lugar.traduccionId) ?? null;
   const { anterior, siguiente } = vecinosDe(libros.data ?? [], lugar);
-  const paso = (otro: Lugar | null) =>
-    otro === null ? null : { nombre: nombreDe(otro), alIr: () => leer(otro, { desde }) };
+  // De la que ya no está se avisa una vez, y se sigue en esta.
+  const seSigue = enVezDe?.porque === 'yaNoEsta' ? undefined : enVezDe;
+  const paso = (otro: Lugar | null) => {
+    if (otro === null) return null;
+    // En cuanto se pueda, en la que se quería. Si no contestaba, se sigue en esta: volver a
+    // esperar en cada capítulo no dejaría leer.
+    const yaSePuede =
+      (enVezDe?.porque === 'sinConexion' && !sinConexion) ||
+      (enVezDe?.porque === 'noLoTrae' && otro.libro !== lugar.libro);
+    return {
+      nombre: nombreDe(otro),
+      alIr: () =>
+        yaSePuede
+          ? leer({ ...otro, traduccionId: laPedida(vista) }, { desde })
+          : leer(otro, { desde, enVezDe: seSigue }),
+    };
+  };
   // Al volver a él, donde se estaba: el versículo por el que se abrió ya se leyó.
-  const este: Vista = { nombre: 'lectura', lugar, desde };
+  const este: Vista = { nombre: 'lectura', lugar, enVezDe, desde };
+  const avisoDeOtra = (): string | null => {
+    if (enVezDe === undefined) return null;
+    const nombre = suTraduccion?.nombre ?? '';
+    const pedida = enQue(enVezDe.traduccionId);
+    // De la que está en la lista, o se eligió, se sabe el nombre. De las demás, no.
+    if (enVezDe.porque === 'yaNoEsta') {
+      return pedida === undefined
+        ? t('biblia.enVezDe.yaNoEsta', { nombre })
+        : t('biblia.enVezDe.yaNoSePublica', { pedida, nombre });
+    }
+    if (pedida === undefined) return t('biblia.enVezDe.ahoraNoEsa', { nombre });
+    return enVezDe.porque === 'noLoTrae'
+      ? t('biblia.enVezDe.noLoTrae', { pedida, nombre })
+      : t('biblia.enVezDe.ahoraNo', { pedida, nombre });
+  };
   const verNota = (cual: CualNota): void => irA({ nombre: 'nota', cual, desde: este });
 
   return (
@@ -387,6 +480,8 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
       lugar={lugar}
       titulo={nombreDe(lugar)}
       traduccion={suTraduccion}
+      aviso={avisoDeOtra()}
+      mirando={mirando}
       otras={suTraduccion === null ? [] : lasDemas(traducciones, suTraduccion)}
       empezarEn={empezarEn}
       sitio={enLaLectura}

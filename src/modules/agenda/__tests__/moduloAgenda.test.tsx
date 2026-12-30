@@ -3,6 +3,9 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { AJUSTES_POR_DEFECTO } from '@modules/perfil/use-cases/gestionPerfil';
+import { claveDePaso } from '@modules/predicaciones/models/clave';
+import { tallerVacio } from '@modules/predicaciones/models/predicacion';
+import { crearRepositorioPredicaciones } from '@modules/predicaciones/repositories/repositorioPredicaciones';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 import {
   ProveedorSincronizacion,
@@ -84,12 +87,15 @@ afterAll(() => useEstadoSesion.getState().cerrarSesion());
 
 const sinIglesia = { misIglesias: async () => [], misMembresias: async () => [] } as never;
 
-function montar(porSeguir?: PorSeguir) {
-  return renderizar(
+/** Siempre la misma: con otra, al volver a pintar empezaría de nuevo. */
+const construir = async (): Promise<Sincronizacion> => sincronizacion;
+
+function laAgenda(porSeguir?: PorSeguir) {
+  return (
     <ProveedorSincronizacion
       usuarioId={USUARIO}
       dispositivoId="dispositivo-1"
-      construir={async () => sincronizacion}
+      construir={construir}
     >
       <ProveedorNotificaciones servicio={crearServicioNotificaciones(telefono.puerto)}>
         <AgendaContenedor
@@ -99,9 +105,10 @@ function montar(porSeguir?: PorSeguir) {
           alAbrirFuera={alAbrirFuera}
         />
       </ProveedorNotificaciones>
-    </ProveedorSincronizacion>,
+    </ProveedorSincronizacion>
   );
 }
+const montar = (porSeguir?: PorSeguir) => renderizar(laAgenda(porSeguir));
 
 const repositorio = () =>
   crearRepositorioAgenda({
@@ -535,6 +542,145 @@ describe('lo que se repite', () => {
     await pulsar(alcance.siguientes);
     expect(await screen.findByText(agenda.vacio.dia.titulo)).toBeTruthy();
   });
+
+  describe('al borrar unos días, se dice qué pasa y se puede deshacer', () => {
+    const { deshacer } = agenda.quitado;
+    const loQuitado = (cual: keyof typeof agenda.quitado, dia = ''): string =>
+      agenda.quitado[cual].replace('{{titulo}}', 'Reunión').replace('{{dia}}', dia);
+
+    it('solo este día: vuelve a estar, y el aviso se va', async () => {
+      montar();
+      await pulsar(agenda.semanaSiguiente);
+      await pulsar(reunion);
+      await eliminar();
+      expect(await screen.findByText(`${alcance.ayuda} ${alcance.alBorrar}`)).toBeTruthy();
+      await pulsar(alcance.soloEste);
+
+      expect(await screen.findByText(loQuitado('soloEste', 'martes, 5 de enero'))).toBeTruthy();
+      expect(screen.queryByRole('button', { name: reunion })).toBeNull();
+      await pulsar(deshacer);
+      expect(await screen.findByRole('button', { name: reunion })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: deshacer })).toBeNull();
+    });
+
+    it('este y los siguientes: vuelven todos', async () => {
+      montar();
+      await pulsar(agenda.semanaSiguiente);
+      await pulsar(reunion);
+      await eliminar();
+      await pulsar(alcance.siguientes);
+      expect(await screen.findByText(loQuitado('siguientes', 'martes, 5 de enero'))).toBeTruthy();
+      await pulsar(deshacer);
+      await pulsar(agenda.semanaSiguiente);
+      expect(await screen.findByRole('button', { name: reunion })).toBeTruthy();
+    });
+
+    it('todos, desde el primero: se dice que está en la papelera, y también vuelve', async () => {
+      montar();
+      await pulsar(reunion);
+      await eliminar();
+      expect(await screen.findByText(`${alcance.ayuda} ${alcance.alBorrarTodas}`)).toBeTruthy();
+      await pulsar(alcance.siguientes);
+      expect(await screen.findByText(loQuitado('entera'))).toBeTruthy();
+      expect((await repositorio().leer()).apuntes).toEqual([]);
+      await pulsar(deshacer);
+      expect(await screen.findByRole('button', { name: reunion })).toBeTruthy();
+    });
+
+    it('al pasar a otra cosa, el aviso se va', async () => {
+      montar();
+      await pulsar(reunion);
+      await eliminar();
+      await pulsar(alcance.soloEste);
+      expect(await screen.findByRole('button', { name: deshacer })).toBeTruthy();
+      await pulsar(APUNTAR);
+      await pulsar('Cerrar');
+      expect(await screen.findByText(agenda.vacio.dia.titulo)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: deshacer })).toBeNull();
+    });
+
+    it('si se llegó desde otro sitio, se queda en ese día de la agenda', async () => {
+      const [{ id } = { id: '' }] = (await repositorio().leer()).apuntes;
+      fingirHoy('2026-12-30T15:00:00.000Z');
+      montar({ clave: id, regresar: true });
+      expect(await screen.findByText('Martes, 5 de enero')).toBeTruthy();
+      await eliminar();
+      await pulsar(alcance.soloEste);
+      await pulsar(deshacer);
+      expect(await screen.findByRole('button', { name: reunion })).toBeTruthy();
+      expect(alRegresar).not.toHaveBeenCalled();
+    });
+
+    it('si no se puede deshacer se dice, y se puede volver a intentar', async () => {
+      const [{ id } = { id: '' }] = (await repositorio().leer()).apuntes;
+      montar();
+      await pulsar(reunion);
+      await eliminar();
+      await pulsar(alcance.soloEste);
+      await screen.findByRole('button', { name: deshacer });
+      // La borraron del todo en otro teléfono.
+      await repositorio().eliminar(id);
+      await pulsar(deshacer);
+      expect(await screen.findByText(detalle.noExiste)).toBeTruthy();
+      expect(screen.getByRole('button', { name: deshacer })).toBeTruthy();
+    });
+  });
+
+  describe('desde un día que ya pasó', () => {
+    /** Pasadas tres semanas: hubo los días 29, 5 y 12, y el próximo es el 19. */
+    const enLaDel5 = async (): Promise<void> => {
+      fingirHoy('2027-01-14T15:00:00.000Z');
+      montar();
+      await pulsar(agenda.semanaAnterior);
+      await pulsar(/^Martes, 5 de enero/);
+      await pulsar(reunion);
+    };
+    const cuando = async () =>
+      (await repositorio().leer()).apuntes.map(({ hora, saltadas, repeticion }) => [
+        hora,
+        saltadas,
+        repeticion?.hasta,
+      ]);
+
+    it('al cambiar se dice que es ese y los de hoy en adelante, y así es', async () => {
+      await enLaDel5();
+      await pulsar(detalle.editar);
+      await pulsar(/^Hora:/);
+      await poner(escribir.empieza, '18:00');
+      await pulsar('Guardar');
+      expect(await screen.findByText(alcance.ayudaPasado)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: alcance.siguientes })).toBeNull();
+      await pulsar(alcance.siguientesPasado);
+      expect(await screen.findByText(/^18:00 – 19:00/)).toBeTruthy();
+      expect(await cuando()).toEqual([
+        ['19:00', ['2027-01-05'], '2027-01-13'],
+        ['18:00', ['2027-01-12'], null],
+      ]);
+    });
+
+    it('también si lo que cambia es cada cuánto, que no se pregunta', async () => {
+      await enLaDel5();
+      await pulsar(detalle.editar);
+      await pulsar(/^Se repite:/);
+      await pulsar('Cada 2 semanas, martes');
+      expect(await screen.findByText(alcance.ayudaPasado)).toBeTruthy();
+    });
+
+    it('al borrar, igual; y se puede deshacer', async () => {
+      await enLaDel5();
+      const antes = await cuando();
+      await eliminar();
+      expect(await screen.findByText(`${alcance.ayudaPasado} ${alcance.alBorrar}`)).toBeTruthy();
+      await pulsar(alcance.siguientesPasado);
+      expect(
+        await screen.findByText(/«Reunión» ya no está el martes, 5 de enero, ni/),
+      ).toBeTruthy();
+      expect(await cuando()).toEqual([['19:00', ['2027-01-05'], '2027-01-13']]);
+      await pulsar(agenda.quitado.deshacer);
+      expect(await screen.findByRole('button', { name: reunion })).toBeTruthy();
+      expect(await cuando()).toEqual(antes);
+    });
+  });
 });
 
 it('una cita suelta va a la papelera sin preguntar: de ahí se recupera', async () => {
@@ -576,6 +722,36 @@ describe('al llegar desde otro sitio', () => {
     expect(await screen.findByLabelText(escribir.frase)).toBeTruthy();
     await pulsar('Cerrar');
     await waitFor(() => expect(alRegresar).toHaveBeenCalledTimes(1));
+  });
+
+  describe('con otro día elegido en la agenda', () => {
+    async function mirandoEl5(nuevo: PorSeguir): Promise<void> {
+      const vista = montar();
+      await pulsar(agenda.semanaSiguiente);
+      expect(await elDia('Martes, 5 de enero')).toBeTruthy();
+      vista.rerender(laAgenda(nuevo));
+      expect(await screen.findByLabelText(escribir.frase)).toBeTruthy();
+    }
+
+    it('lo nuevo pedido desde fuera es para hoy', async () => {
+      await mirandoEl5({ clave: 'nuevo', regresar: true });
+      expect(screen.getByRole('button', { name: 'Día: Martes, 29 de diciembre' })).toBeTruthy();
+    });
+
+    it('con el «+» de la barra y la agenda delante, para el día que se mira', async () => {
+      await mirandoEl5({ clave: 'nuevo' });
+      expect(screen.getByRole('button', { name: 'Día: Martes, 5 de enero' })).toBeTruthy();
+    });
+
+    it('aunque en la agenda se estuvieran viendo las tareas, desde fuera es una cita', async () => {
+      const vista = montar();
+      await verComo('tareas');
+      vista.rerender(laAgenda({ clave: 'nuevo', regresar: true }));
+      expect(
+        await screen.findByRole('button', { name: 'Día: Martes, 29 de diciembre' }),
+      ).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Hora: Todo el día' })).toBeTruthy();
+    });
   });
 });
 
@@ -649,5 +825,66 @@ describe('si el aviso va a sonar, se sabe antes de guardar', () => {
     await act(async () => contestar());
     await esperarQueSeVaya(() => screen.queryByLabelText(escribir.frase));
     expect(await sincronizacion.almacen.listar('agenda_items')).toHaveLength(1);
+  });
+});
+
+describe('los pasos de una predicación', () => {
+  const predicaciones = () =>
+    crearRepositorioPredicaciones({
+      motor: sincronizacion.motor,
+      almacen: sincronizacion.almacen,
+      usuarioId: USUARIO,
+      clave: () => claveDeDominio('agenda'),
+      claveHash: () => clavesDerivadas().claveHash,
+    });
+  const conUnPasoHoy = () =>
+    predicaciones().guardar({
+      contenido: {
+        titulo: 'El sembrador',
+        clase: 'predicacion',
+        fecha: '2027-01-10',
+        hora: null,
+        lugar: '',
+        pasajes: [],
+        idea: '',
+        bosquejo: '',
+        aviso: null,
+        ...tallerVacio(),
+        pasos: [{ id: 'repasar', texto: 'Repasarlo en voz alta', hecho: false }],
+        diasDePasos: [{ id: 'repasar', dia: '2026-12-29' }],
+      },
+    });
+
+  it('se ven en su día, se marcan ahí y se abre lo que se prepara', async () => {
+    const { id } = await conUnPasoHoy();
+    montar();
+    const renglon = await screen.findByRole('button', { name: 'Repasarlo en voz alta' });
+    expect(renglon.props.accessibilityHint).toBe(`${agenda.origen.paso} · El sembrador`);
+
+    const casilla = (checked: boolean) =>
+      screen.findByRole('checkbox', { name: 'Repasarlo en voz alta', checked });
+    const marcar = async (antes: boolean) => {
+      const una = await casilla(antes);
+      await act(async () => void fireEvent.press(una));
+      await casilla(!antes);
+    };
+    await marcar(false);
+    expect((await predicaciones().obtener(id))?.pasos[0]?.hecho).toBe(true);
+    await marcar(true);
+    expect((await predicaciones().obtener(id))?.pasos[0]?.hecho).toBe(false);
+
+    await pulsar('Repasarlo en voz alta');
+    expect(alAbrirFuera).toHaveBeenCalledWith(
+      expect.objectContaining({ de: 'paso', id: claveDePaso(id, 'repasar') }),
+    );
+  });
+
+  it('están también entre las tareas', async () => {
+    await conUnPasoHoy();
+    montar();
+    await verComo('tareas');
+    expect(
+      await screen.findByRole('checkbox', { name: 'Repasarlo en voz alta', checked: false }),
+    ).toBeTruthy();
   });
 });

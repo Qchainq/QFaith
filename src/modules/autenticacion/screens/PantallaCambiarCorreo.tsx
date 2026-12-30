@@ -15,6 +15,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 import { mensajeDeFallo } from '@shared/errores/fallos';
 
+import { CampoCodigo } from '../components/CampoCodigo';
 import { Espera } from '../components/Espera';
 import type { CodigoRecibido, EstadoDelCambio } from '../use-cases/cambiarCorreo';
 import { CLAVE_NO_ES_LA_ACTUAL } from '../use-cases/relevoDeLlaves';
@@ -206,17 +207,12 @@ export function PantallaCambiarCorreo({
             ? t('autenticacion.cambiarCorreo.pideElOtro', { correo })
             : t('autenticacion.cambiarCorreo.pideCodigo', { correo: direccion })}
         </Texto>
-        <CampoTexto
+        <CampoCodigo
           // Otro correo, otro campo: el lector de pantalla lo lee como nuevo.
           key={paso}
-          etiqueta={t('autenticacion.recuperar.codigo')}
           value={codigo}
           onChangeText={setCodigo}
           onBlur={() => setTocado('codigo')}
-          keyboardType="number-pad"
-          textContentType="oneTimeCode"
-          autoComplete="one-time-code"
-          autoCorrect={false}
           deshabilitado={ocupado !== null}
           {...(tocado === 'codigo' && codigo.length > 0 && faltaEnElCodigo !== null
             ? { error: t(faltaEnElCodigo) }

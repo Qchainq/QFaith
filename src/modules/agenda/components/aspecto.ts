@@ -28,6 +28,7 @@ export const TINTE_DE: Readonly<Record<Origen, NombreTinte>> = {
   cumple: 'arcilla',
   predicacion: 'azul',
   ensenanza: 'azul',
+  paso: 'dorado',
 };
 
 type DeQueHora = Pick<Renglon, 'hora' | 'horaFin'>;

@@ -414,19 +414,6 @@ describe('alta de cuenta', () => {
     expect(mockAcceso.confirmarCuenta).not.toHaveBeenCalled();
   });
 
-  it('avisa cuando falta confirmar el correo y vuelve al acceso', async () => {
-    mockAcceso.crearCuenta.mockResolvedValue({ tipo: 'confirmarCorreo' });
-    useEstadoSesion.setState({ fase: 'sinSesion' });
-    renderizar(<Arranque />);
-
-    rellenarYEnviar();
-
-    await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('sinSesion'));
-    expect(screen.getByText(/Confirma tu correo/)).toBeTruthy();
-    // Al volver ya tiene cuenta. Ofrecerle crearla otra vez daría un error.
-    expect(screen.getByRole('header', { name: autenticacion.entrarTitulo })).toBeTruthy();
-  });
-
   it.each([
     [
       'autenticacion' as const,
@@ -458,6 +445,260 @@ describe('alta de cuenta', () => {
       expect(screen.getByText('Algo no ha salido bien. Inténtalo de nuevo.')).toBeTruthy(),
     );
     expect(screen.queryByText(/ECONNREFUSED/)).toBeNull();
+  });
+});
+
+describe('confirmar el correo', () => {
+  const { confirmarCorreo, cambiarCorreo } = autenticacion;
+  const paso = {
+    tipo: 'confirmarCorreo',
+    correo: CREDENCIALES.correo,
+    enviado: true,
+    conCodigo: jest.fn(),
+    pedirOtro: jest.fn(),
+    yaConfirmado: jest.fn(),
+    dejarlo: jest.fn(),
+  };
+  const DENTRO = { tipo: 'listo', usuario: USUARIO, dispositivoId: 'dispositivo-1' };
+  const pulsar = async (name: string) =>
+    act(async () => fireEvent.press(screen.getByRole('button', { name })));
+  const escribirElCodigo = () =>
+    fireEvent.changeText(screen.getByLabelText('Código del correo'), '123456');
+
+  beforeEach(() => {
+    paso.conCodigo.mockReset().mockResolvedValue(DENTRO);
+    paso.pedirOtro.mockReset().mockResolvedValue(undefined);
+    paso.yaConfirmado.mockReset().mockResolvedValue(DENTRO);
+    paso.dejarlo.mockReset().mockResolvedValue(undefined);
+    mockAcceso.crearCuenta.mockResolvedValue(paso);
+    mockAcceso.entrarConCuenta.mockReset();
+    useEstadoSesion.setState({ fase: 'sinSesion' });
+  });
+
+  async function crearla(): Promise<void> {
+    renderizar(<Arranque />);
+    rellenarYEnviar();
+    await screen.findByRole('header', { name: confirmarCorreo.titulo });
+  }
+
+  it('al crear la cuenta pide el código, y con él se entra', async () => {
+    await crearla();
+    expect(useEstadoSesion.getState().fase).toBe('confirmandoCorreo');
+    expect(screen.getByText(new RegExp(CREDENCIALES.correo))).toBeTruthy();
+
+    escribirElCodigo();
+    await pulsar('Confirmar');
+
+    expect(paso.conCodigo).toHaveBeenCalledWith('123456');
+    expect(useEstadoSesion.getState()).toMatchObject({ fase: 'lista', usuario: USUARIO });
+  });
+
+  it('si no vale se dice ahí mismo, y se puede pedir otro', async () => {
+    paso.conCodigo.mockRejectedValueOnce(
+      new ErrorApp({
+        codigo: 'CODIGO_NO_VALIDO',
+        categoria: 'autenticacion',
+        claveMensaje: 'errores.cuenta.codigoNoValido',
+        puedeReintentarse: false,
+      }),
+    );
+    await crearla();
+    escribirElCodigo();
+    await pulsar('Confirmar');
+    expect(screen.getByText(es.errores.cuenta.codigoNoValido)).toBeTruthy();
+    expect(useEstadoSesion.getState().fase).toBe('confirmandoCorreo');
+
+    await pulsar('Enviar otro código');
+
+    expect(paso.pedirOtro).toHaveBeenCalledTimes(1);
+  });
+
+  it('quien lo confirmó con un enlace lo dice y entra', async () => {
+    await crearla();
+
+    await pulsar(confirmarCorreo.yaConfirmado);
+
+    expect(useEstadoSesion.getState().fase).toBe('lista');
+  });
+
+  it('al entrar con una que se quedó sin confirmar se llega a lo mismo', async () => {
+    mockAcceso.entrarConCuenta.mockResolvedValue(paso);
+    renderizar(<Arranque />);
+    await pulsar(autenticacion.yaTengoCuenta);
+    fireEvent.changeText(screen.getByLabelText(autenticacion.correo), CREDENCIALES.correo);
+    fireEvent.changeText(screen.getByLabelText(autenticacion.contrasena), CREDENCIALES.contrasena);
+
+    await pulsar(autenticacion.iniciarSesion);
+
+    expect(screen.getByRole('header', { name: confirmarCorreo.titulo })).toBeTruthy();
+  });
+
+  it('volver lleva a entrar: la cuenta ya está creada', async () => {
+    await crearla();
+
+    await pulsar('Volver');
+
+    expect(screen.getByRole('header', { name: autenticacion.entrarTitulo })).toBeTruthy();
+    expect(screen.getByLabelText(autenticacion.correo).props.value).toBe(CREDENCIALES.correo);
+  });
+
+  it('si el correo estaba mal se vuelve a crear, con lo escrito para corregirlo', async () => {
+    await crearla();
+
+    await pulsar(cambiarCorreo.otraVez);
+
+    expect(screen.getByRole('header', { name: autenticacion.crearTitulo })).toBeTruthy();
+    expect(screen.getByLabelText(autenticacion.correo).props.value).toBe(CREDENCIALES.correo);
+  });
+});
+
+describe('confirmar el correo: lo que queda abierto', () => {
+  const { confirmarCorreo, cambiarCorreo } = autenticacion;
+  const SIN_PONER = new ErrorApp({
+    codigo: 'CONTRASENA_SIN_PONER',
+    categoria: 'autenticacion',
+    claveMensaje: 'autenticacion.confirmarCorreo.faltaContrasena',
+    puedeReintentarse: false,
+  });
+  const dejarlo = jest.fn();
+  const pulsar = async (name: string) =>
+    act(async () => fireEvent.press(screen.getByRole('button', { name })));
+
+  async function sinPoderPonerla() {
+    dejarlo.mockReset().mockResolvedValue(undefined);
+    mockAcceso.crearCuenta.mockResolvedValue({
+      tipo: 'confirmarCorreo',
+      correo: CREDENCIALES.correo,
+      enviado: true,
+      conCodigo: jest.fn().mockRejectedValue(SIN_PONER),
+      pedirOtro: jest.fn(),
+      yaConfirmado: jest.fn().mockRejectedValue(SIN_PONER),
+      dejarlo,
+    });
+    useEstadoSesion.setState({ fase: 'sinSesion' });
+    const montado = renderizar(<Arranque />);
+    rellenarYEnviar();
+    await screen.findByRole('header', { name: confirmarCorreo.titulo });
+    await pulsar(confirmarCorreo.yaConfirmado);
+    expect(dejarlo).not.toHaveBeenCalled();
+    return montado;
+  }
+
+  it('lleva a elegir otra contraseña con el correo puesto, y al terminar a entrar', async () => {
+    await sinPoderPonerla();
+
+    await pulsar(autenticacion.olvideContrasena);
+
+    expect(useEstadoSesion.getState().fase).toBe('contrasenaOlvidada');
+    expect(screen.getByLabelText(autenticacion.correo).props.value).toBe(CREDENCIALES.correo);
+    expect(dejarlo).toHaveBeenCalledTimes(1);
+
+    // La cuenta ya está creada: ofrecerle crearla otra vez sería volver a empezar.
+    await pulsar('Volver');
+    expect(screen.getByRole('header', { name: autenticacion.entrarTitulo })).toBeTruthy();
+  });
+
+  it.each(['Volver', cambiarCorreo.otraVez])('«%s» cierra lo que abrió el código', async (como) => {
+    await sinPoderPonerla();
+    await pulsar(como);
+    expect(dejarlo).toHaveBeenCalledTimes(1);
+  });
+
+  it('y que se quite todo, también', async () => {
+    const { unmount } = await sinPoderPonerla();
+    unmount();
+    expect(dejarlo).toHaveBeenCalledTimes(1);
+  });
+});
+
+it('sin nada que abrir con la contraseña anterior se vuelve a entrar, y no se calla', async () => {
+  useEstadoSesion.setState({ fase: 'restaurando' });
+  renderizar(<Arranque />);
+  fireEvent.changeText(screen.getByLabelText('Contraseña anterior'), 'la de antes');
+  await act(async () =>
+    fireEvent.press(screen.getByRole('button', { name: 'Abrir mi contenido' })),
+  );
+  expect(useEstadoSesion.getState().fase).toBe('sinSesion');
+});
+
+describe('lo que termina cuando ya no está quien lo empezó', () => {
+  // Al fallar la raíz se quita todo y se monta otro `Arranque`. El de antes ya no puede decir
+  // en qué fase se está: el paso que la acompaña se ha ido con él.
+  const DENTRO = { tipo: 'listo', usuario: USUARIO, dispositivoId: 'dispositivo-1' };
+
+  function aMedias(): [Promise<unknown>, (valor: unknown) => void, (causa: Error) => void] {
+    let contestar = (_: unknown): void => undefined;
+    let fallar = (_: Error): void => undefined;
+    const espera = new Promise((resolver, rechazar) => {
+      contestar = resolver;
+      fallar = rechazar;
+    });
+    return [espera, contestar, fallar];
+  }
+
+  it.each([
+    ['falta el código', { tipo: 'confirmarCorreo', correo: CREDENCIALES.correo }],
+    ['se entra', DENTRO],
+    ['no hay nadie', { tipo: 'sinSesion' }],
+    ['falla', new Error('no contesta')],
+  ])('crear la cuenta, y %s', async (_que, final) => {
+    const [espera, contestar, fallar] = aMedias();
+    mockAcceso.crearCuenta.mockReturnValue(espera);
+    useEstadoSesion.setState({ fase: 'sinSesion' });
+    const { unmount } = renderizar(<Arranque />);
+    rellenarYEnviar();
+    unmount();
+    useEstadoSesion.setState({ fase: 'onboarding' });
+
+    await act(async () => (final instanceof Error ? fallar(final) : contestar(final)));
+
+    expect(useEstadoSesion.getState()).toMatchObject({ fase: 'onboarding', usuario: null });
+  });
+
+  it.each([
+    ['entrar', { tipo: 'reabierta' }],
+    ['volver a preguntar', { tipo: 'volverAEntrar', correo: USUARIO.correo }],
+  ])('desbloquear, y toca %s', async (_que, paso) => {
+    const [espera, contestar] = aMedias();
+    mockAcceso.reabrirSesion.mockReturnValue(espera);
+    useEstadoSesion.setState({ fase: 'bloqueada', usuario: USUARIO });
+    const { unmount } = renderizar(<Arranque />);
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Abrir' })));
+    expect(mockAcceso.reabrirSesion).toHaveBeenCalled();
+    unmount();
+
+    await act(async () => contestar(paso));
+
+    expect(useEstadoSesion.getState()).toMatchObject({ fase: 'bloqueada', usuario: USUARIO });
+  });
+
+  it('y si aún se estaba identificando, no se abren las claves', async () => {
+    const [espera, contestar] = aMedias();
+    mockAcceso.reabrirSesion.mockClear();
+    jest.mocked(AutenticacionLocal.authenticateAsync).mockReturnValueOnce(espera as never);
+    useEstadoSesion.setState({ fase: 'bloqueada', usuario: USUARIO });
+    const { unmount } = renderizar(<Arranque />);
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Abrir' })));
+    unmount();
+
+    await act(async () => contestar({ success: true }));
+
+    expect(mockAcceso.reabrirSesion).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no hay nadie', { tipo: 'sinSesion' }],
+    ['falla', new Error('no se lee')],
+  ])('mirar quién hay al abrir, y %s', async (_que, final) => {
+    const [espera, contestar, fallar] = aMedias();
+    mockAcceso.reanudarSesion.mockReturnValue(espera);
+    const { unmount } = renderizar(<Arranque />);
+    unmount();
+    useEstadoSesion.setState({ fase: 'bloqueada', usuario: USUARIO });
+
+    await act(async () => (final instanceof Error ? fallar(final) : contestar(final)));
+
+    expect(useEstadoSesion.getState()).toMatchObject({ fase: 'bloqueada', usuario: USUARIO });
   });
 });
 

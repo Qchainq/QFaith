@@ -412,6 +412,26 @@ describe('lo que ya se ha leído', () => {
     expect(await cuenta.sincronizacion.almacen.listar('bible_bookmarks')).toEqual([]);
   });
 
+  it('en los libros se ve cuánto se lleva de cada uno, y del que no, nada', async () => {
+    await leido({ libro: 'RUT', capitulo: 1 });
+    await leido({ libro: 'RUT', capitulo: 1, traduccionId: 't2' });
+    await leido({ libro: 'RUT', capitulo: 3 });
+    // De una traducción que lo numera distinto: no se puede llevar más de los que hay.
+    await leido({ libro: 'RUT', capitulo: 9 });
+    await leido({ libro: 'OBA', capitulo: 1 });
+    montar();
+    const loQueLleva = async (libro: string) => {
+      const { props } = await esperarBoton(libro);
+      return props.accessibilityValue?.text;
+    };
+    // Lo que sigue a Abdías es de Juan, y se abre por ahí.
+    expect(await loQueLleva('Juan')).toBeUndefined();
+    await pulsar(biblia.antiguoTestamento, 'tab');
+    expect(await loQueLleva('Rut')).toBe('2 de 4 capítulos leídos');
+    expect(screen.getByText('2 de 4')).toBeTruthy();
+    expect(await loQueLleva('Abdías')).toBe(biblia.lectura.leido);
+  });
+
   it('vale en cualquier traducción, y se quita de todas', async () => {
     fuera.traducciones = [traduccion('t1'), traduccion('t2')];
     await leido();

@@ -23,6 +23,7 @@ import type {
 
 import {
   anotar,
+  conCambios,
   marcarEnvio,
   porEnviar,
   recibir,
@@ -59,10 +60,18 @@ export const AJUSTES_DE_PARTIDA: Omit<FilaAjustes, 'user_id'> = {
   max_summaries_per_day: LIMITES_MAXIMOS.resumenesAlDia,
   max_promotional_per_week: LIMITES_MAXIMOS.promocionalesALaSemana,
   promotional_consent: false,
+  // Ninguno apagado. Es también como se leen las copias de antes de que se pudiera elegir.
+  muted_notification_categories: '',
 };
 
 /** Cuánto se espera al servidor antes de dejarlo para la próxima vez. */
 export const LIMITE_DE_ESPERA_MS = configuracion.red.limiteMs;
+
+/**
+ * Cuántas veces se intenta enviar algo que otro teléfono está cambiando a la vez. Con una
+ * de más basta casi siempre: tienen que coincidir en lo que dura una petición.
+ */
+const INTENTOS_DE_ENVIO = 3;
 
 /**
  * Cada cosa detrás de la anterior de su misma clave.
@@ -111,7 +120,12 @@ function crearParte<Fila extends object>(opciones: {
   readonly parte: ParteDeCuenta;
   readonly partida: (usuarioId: string) => Fila;
   readonly leerRemoto: (usuarioId: string) => Promise<Fila | null>;
-  readonly guardarRemoto: (usuarioId: string, cambios: Columnas) => Promise<Fila>;
+  /** `null` si allí ya no está lo que se leyó, y por eso no se ha guardado nada. */
+  readonly guardarRemoto: (
+    usuarioId: string,
+    cambios: Columnas,
+    leida: Fila | null,
+  ) => Promise<Fila | null>;
   /** Lo que se da por elegido en una cuenta que todavía no tiene nada. */
   readonly alEstrenar?: () => Columnas;
 }) {
@@ -145,7 +159,7 @@ function crearParte<Fila extends object>(opciones: {
     });
   };
 
-  async function ponerAlDia(usuarioId: string): Promise<void> {
+  async function ponerAlDia(usuarioId: string, intentos = INTENTOS_DE_ENVIO): Promise<void> {
     const remota = await aTiempo(leerRemoto(usuarioId));
     const copia = await cambiar(usuarioId, (previa) => {
       const recibida = recibir(previa, remota ?? partida(usuarioId));
@@ -157,7 +171,17 @@ function crearParte<Fila extends object>(opciones: {
 
     const envio = porEnviar(copia);
     if (Object.keys(envio).length === 0) return;
-    const guardada = await aTiempo(guardarRemoto(usuarioId, envio));
+    const guardada = await aTiempo(guardarRemoto(usuarioId, envio, remota));
+    if (guardada === null) {
+      // Al leer otra vez, `recibir` junta lo de aquí con lo que ha llegado allí.
+      if (intentos > 1) return ponerAlDia(usuarioId, intentos - 1);
+      throw new ErrorApp({
+        codigo: 'CUENTA_CAMBIANDO',
+        categoria: 'sincronizacion',
+        claveMensaje: 'errores.generico',
+        puedeReintentarse: true,
+      });
+    }
     // Sobre la copia de ahora y no la de antes: mientras viajaba se ha podido
     // cambiar algo más.
     await cambiar(usuarioId, (previa) => recibir(previa, guardada));
@@ -165,8 +189,17 @@ function crearParte<Fila extends object>(opciones: {
 
   return {
     leer,
-    anotar: async (usuarioId: string, valores: Columnas, vista?: Columnas): Promise<void> => {
-      await cambiar(usuarioId, (copia) => anotar(conocida(copia), valores, vista));
+    /** `valores` puede salir de lo que haya en ese momento, cuando solo se cambia una parte. */
+    anotar: async (
+      usuarioId: string,
+      valores: Columnas | ((fila: Fila) => Columnas),
+      vista?: Columnas,
+    ): Promise<void> => {
+      await cambiar(usuarioId, (previa) => {
+        const copia = conocida(previa);
+        const cuales = typeof valores === 'function' ? valores(conCambios(copia)) : valores;
+        return anotar(copia, cuales, vista);
+      });
     },
     resolver: async (usuarioId: string, duda: Duda, eleccion: 'aqui' | 'alli'): Promise<void> => {
       await cambiar(usuarioId, (copia) => resolver(conocida(copia), duda, eleccion));

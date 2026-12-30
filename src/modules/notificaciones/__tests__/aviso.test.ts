@@ -1,4 +1,9 @@
 // De lo que se escribe en el formulario a lo que se guarda, y vuelta.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { CATEGORIAS_QUE_AVISAN } from '@shared/services/notificaciones/politica';
+
 import {
   avisoParaGuardar,
   comoSeEscribe,
@@ -80,6 +85,14 @@ describe('encendido y sin terminar no sonaría nunca: se dice qué falta', () =>
 });
 
 describe('de qué se avisa', () => {
+  it('se puede apagar cada tipo del que se avisa, y ninguno más', () => {
+    // Uno de más en Avisos sería un interruptor que no hace nada.
+    const carpeta = join(__dirname, '../use-cases');
+    const codigo = readdirSync(carpeta).map((uno) => readFileSync(join(carpeta, uno), 'utf8'));
+    const tipos = codigo.join('').matchAll(/categoria: '(\w+)'/g);
+    expect([...tipos].map(([, tipo]) => tipo).sort()).toEqual([...CATEGORIAS_QUE_AVISAN]);
+  });
+
   const aviso = { hora: '08:30', dias: [], fecha: null };
   const recordatorio = { minutoDelDia: 510, repeticion: { tipo: 'diaria' } };
 

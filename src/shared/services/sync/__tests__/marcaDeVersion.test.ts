@@ -402,14 +402,20 @@ describe.each(ALMACENES)('guardar lo que se abrió hace un rato ($donde)', ({ cr
     await tableta.guardar('de la tableta');
     await tableta.sincronizar();
     await telefono.sincronizar();
-    const avisos: boolean[] = [];
-    const dejar = telefono.motor.alEscribir(({ porDecidir }) => avisos.push(porDecidir));
+    const avisos: unknown[] = [];
+    const dejar = telefono.motor.alEscribir(({ porDecidir, de }) => {
+      avisos.push([porDecidir, de?.id ?? null]);
+    });
 
     await telefono.guardar('del teléfono', {}, marca);
     await telefono.decidir('conservar_local');
     dejar();
     await telefono.guardar('otra cosa');
 
-    expect(avisos).toEqual([true, false]);
+    expect(avisos).toEqual([
+      [true, ID],
+      // Decidir puede tocar más de uno: no se dice cuál.
+      [false, null],
+    ]);
   });
 });

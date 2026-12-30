@@ -65,13 +65,19 @@ function mismoContenido(a: VersionRegistro, b: VersionRegistro): boolean {
 export const estaBorrada = (version: VersionRegistro): boolean => version.eliminadoEn !== null;
 
 /**
- * El sobre que viene del servidor, o el de aquí si allí no se guarda.
+ * El sobre que viene del servidor, o el de aquí si allí no lo hay.
  *
- * Hay tablas sin sobre porque no tienen nada privado. De ellas vuelve vacío, y
- * eso no significa que alguien haya borrado el texto.
+ * Hay tablas sin sobre porque no tienen nada privado, y otras que lo tuvieron más tarde. De
+ * ellas vuelve vacío, y eso no significa que alguien haya borrado el texto.
  */
 export const sobreConContenido = (remoto: SobreCifrado, propio: SobreCifrado): SobreCifrado =>
   sinSobre(remoto) ? propio : remoto;
+
+/** ¿Hay algo escrito aquí que allí no está? */
+export const faltaElSobre = (
+  aqui: Pick<VersionRegistro, 'sobre'>,
+  alli: Pick<VersionRegistro, 'sobre'>,
+): boolean => sinSobre(alli.sobre) && !sinSobre(aqui.sobre);
 
 /** ¿Tiene ya el servidor justo esto? */
 export const mismaVersion = (local: VersionRegistro, remota: VersionRegistro): boolean =>
@@ -106,6 +112,15 @@ const SIN_PREGUNTAR: Readonly<Record<string, typeof elPrimero>> = {
   // Lo anota la aplicación al subir el archivo. Si uno lo sabe subido, lo está.
   upload_status: loSubido,
 };
+
+/**
+ * Cuándo se hizo algo, si los dos lo empezaron sin saber el uno del otro.
+ *
+ * Quien marca un capítulo en la tableta y en el teléfono da la lectura por leída la ha leído.
+ * Nadie ha dicho lo contrario: el que no lo tiene es que no llegó a acabarla allí. Con algo en
+ * común sí se sabe quién lo quitó, y no se pasa por aquí.
+ */
+const LO_HECHO: ReadonlySet<string> = new Set(['completed_at']);
 
 /** Lo que cambia solo, sin que nadie haya hecho nada. */
 const SIN_AUTOR: ReadonlySet<string> = new Set(['upload_status']);
@@ -157,7 +172,10 @@ export function fusionar(
       metadatos[clave] = valor;
       continue;
     }
-    const acordado = SIN_PREGUNTAR[clave]?.(valor, remoto) ?? null;
+    const acordado =
+      base === undefined && LO_HECHO.has(clave) && (valor === null || remoto === null)
+        ? (valor ?? remoto)
+        : (SIN_PREGUNTAR[clave]?.(valor, remoto) ?? null);
     if (acordado === null) return null;
     metadatos[clave] = acordado;
   }

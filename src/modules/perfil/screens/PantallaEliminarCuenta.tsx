@@ -10,7 +10,7 @@
 // protege de la decisión impulsiva, y todo lo demás sería retener a alguien
 // por cansancio.
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
@@ -25,6 +25,9 @@ import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import { DIAS_DE_GRACIA, diasHastaElBorrado, type SolicitudEliminacion } from '../models/perfil';
+
+/** Menos alto que esto, contando la letra, y el pie taparía lo que hay que leer antes. */
+const ALTO_CON_TODO_ABAJO = 440;
 
 export type FalloEliminacion = 'errorConsultar' | 'errorSolicitar' | 'errorCancelar';
 
@@ -61,9 +64,23 @@ export function PantallaEliminarCuenta({
 }: PropsPantallaEliminarCuenta) {
   const { t } = useTranslation();
   const { espaciado } = useTema();
+  const { height, fontScale } = useWindowDimensions();
+  const cabeAbajo = height / fontScale >= ALTO_CON_TODO_ABAJO;
 
   const elFallo =
     fallo === null ? null : <Aviso clase="error" texto={t(`perfil.eliminar.${fallo}`)} />;
+
+  const plazo = (
+    <NotaPrivada icono="historial" texto={t('perfil.eliminar.plazo', { count: DIAS_DE_GRACIA })} />
+  );
+  const solicitar = (
+    <Boton
+      variante="secundario"
+      destructivo
+      etiqueta={t('perfil.eliminar.solicitar')}
+      onPress={alPedirConfirmacion}
+    />
+  );
 
   const pie =
     confirmando && pendiente === null ? (
@@ -82,17 +99,9 @@ export function PantallaEliminarCuenta({
         {elFallo}
         {pendiente === null ? (
           <>
-            <NotaPrivada
-              icono="historial"
-              texto={t('perfil.eliminar.plazo', { count: DIAS_DE_GRACIA })}
-            />
+            {cabeAbajo ? plazo : null}
             <Boton etiqueta={t('perfil.eliminar.conservar')} onPress={alVolver} />
-            <Boton
-              variante="secundario"
-              destructivo
-              etiqueta={t('perfil.eliminar.solicitar')}
-              onPress={alPedirConfirmacion}
-            />
+            {cabeAbajo ? solicitar : null}
           </>
         ) : (
           // Cancelar tiene que ser lo más fácil de esta pantalla: es el único
@@ -150,6 +159,13 @@ export function PantallaEliminarCuenta({
             />
           </GrupoFilas>
         </Seccion>
+
+        {pendiente !== null || cabeAbajo ? null : (
+          <>
+            {plazo}
+            {solicitar}
+          </>
+        )}
       </Desplazable>
     </PantallaBase>
   );

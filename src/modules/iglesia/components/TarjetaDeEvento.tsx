@@ -1,4 +1,5 @@
 // Un evento anunciado: cuándo, dónde, y si se va.
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useWindowDimensions, View } from 'react-native';
 
@@ -24,15 +25,20 @@ export interface PropsTarjetaDeEvento {
   /** Dice quién se entera de que se va. En la primera: repetirlo en todas cansa. */
   readonly conQuienLoVe?: boolean;
   readonly alHacer: (accion: AccionDeIglesia) => void;
+  /** Si se quiere aviso. Sin nada si no se va a ir. */
+  readonly avisoDe?: ((evento: Evento) => ReactNode) | undefined;
 }
 
 export function TarjetaDeEvento({
-  evento: { id, titulo, descripcion, lugar, comienzaEn, estado, aforo, plazasLibres, inscrito },
+  evento,
   trabajando,
   conDescripcion = false,
   conQuienLoVe = false,
   alHacer,
+  avisoDe,
 }: PropsTarjetaDeEvento) {
+  const { id, titulo, descripcion, lugar, comienzaEn, estado, aforo, plazasLibres, inscrito } =
+    evento;
   const { t, i18n } = useTranslation();
   const { colores, espaciado, radios } = useTema();
   const hora = useHoraLegible();
@@ -122,6 +128,7 @@ export function TarjetaDeEvento({
           {t('iglesia.eventos.quienLoVe')}
         </Texto>
       ) : null}
+      {avisoDe?.(evento)}
     </Superficie>
   );
 }

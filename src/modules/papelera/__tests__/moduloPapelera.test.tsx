@@ -13,6 +13,7 @@ import type { BorradorEntrada } from '@modules/diario/models/entradaDiario';
 import { crearRepositorioDiario } from '@modules/diario/repositories/repositorioDiario';
 import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
 import { crearRepositorioIa } from '@modules/ia/repositories/repositorioIa';
+import { planPropioDePrueba } from '@modules/planes/__tests__/planesDePrueba';
 import { crearRepositorioSeguimiento } from '@modules/planes/repositories/repositorioSeguimiento';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
@@ -512,6 +513,21 @@ describe('cuando ya hay otro igual', () => {
     expect(await restaurar(movil.papelera, { tipo: 'user_reading_plans', id: viejo.id })).toBe(
       'restaurado',
     );
+  });
+
+  it('uno a medida vuelve con su nombre y sus días, aunque haya otros en marcha', async () => {
+    const propio = planPropioDePrueba({ nombre: 'Rut con mi madre' });
+    const { id } = await movil.planes.crearPropio(propio);
+    await movil.planes.completarDia({ inscripcionId: id, numero: 1, totalDias: 5 });
+    await movil.planes.retirar(id);
+    await movil.planes.crearPropio(planPropioDePrueba());
+
+    const [borrado] = await listarPapelera(movil.papelera, new Date());
+    expect(borrado?.contenido.titulo).toBe('Rut con mi madre');
+    expect(await restaurar(movil.papelera, { tipo: 'user_reading_plans', id })).toBe('restaurado');
+
+    expect(await movil.planes.obtener(id)).toMatchObject({ propio, diaActual: 2 });
+    expect(await movil.planes.diasDe(id)).toHaveLength(1);
   });
 
   it('ni uno en marcha impide recuperar el que ya se terminó', async () => {

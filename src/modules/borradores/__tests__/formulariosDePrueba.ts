@@ -17,6 +17,9 @@ import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositor
 import { guardarHabito } from '@modules/habitos/use-cases/gestionHabitos';
 import { crearRepositorioMemorial } from '@modules/memorial/repositories/repositorioMemorial';
 import { guardarMemorial } from '@modules/memorial/use-cases/gestionMemoriales';
+import { formularioDe } from '@modules/metas/models/meta';
+import { crearRepositorioMetas } from '@modules/metas/repositories/repositorioMetas';
+import { guardarMeta } from '@modules/metas/use-cases/gestionMetas';
 import { crearRepositorioOracion } from '@modules/oracion/repositories/repositorioOracion';
 import { guardarPeticion } from '@modules/oracion/use-cases/gestionPeticiones';
 import { crearRepositorioPersonas } from '@modules/personas/repositories/repositorioPersonas';
@@ -119,6 +122,19 @@ const FORMULARIOS: Readonly<
       descripcion,
       marca,
     });
+    return id;
+  },
+  goals: async (aparato, porque, marca) => {
+    const repositorio = crearRepositorioMetas({
+      ...aparato,
+      clave: () => claveDeDominio('habito'),
+    });
+    const { id } = await guardarMeta(
+      repositorio,
+      // Sin identificador es nueva, y se lo pone el repositorio: aquí hace falta saberlo.
+      { ...formularioDe({ clase: 'leer', cuanto: 4 }), id: ID, porque, marca },
+      DIA,
+    );
     return id;
   },
   sermon_notes: async (aparato, texto, marca) => {

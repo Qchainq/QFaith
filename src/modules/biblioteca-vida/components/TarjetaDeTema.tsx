@@ -9,10 +9,10 @@ import { useTema } from '@shared/theme/ProveedorTema';
 import type { NombreTinte } from '@shared/theme/tokens';
 
 import type { Tema } from '../models/biblioteca';
-import type { TemaConTextos } from '../use-cases/organizarBiblioteca';
+import type { TemaConTextos } from '../use-cases/vistas';
 
 /** Siempre el mismo, para reconocerlo aunque cambie de sitio. No dice nada del tema. */
-const TINTES: Readonly<Record<Tema, NombreTinte>> = {
+export const TINTE_DE_TEMA: Readonly<Record<Tema, NombreTinte>> = {
   familia: 'acento',
   esperanza: 'dorado',
   perdon: 'arcilla',
@@ -45,7 +45,7 @@ export function TarjetaDeTema({ tema, cuantos, elegido, alPulsar }: PropsTarjeta
   const margen = espaciado.md - 2;
   const media = medidaDe(width, height).anchoDeContenido / 2 - SOBRESALE - 2 * margen;
   const caben = media >= LA_MAS_LARGA;
-  const { fondo, color } = colores.tintes[TINTES[tema]];
+  const { fondo, color } = colores.tintes[TINTE_DE_TEMA[tema]];
   const nombre = t(`biblioteca.temas.${tema}`);
   const cuantosHay = t('biblioteca.textos', { count: cuantos });
   return (

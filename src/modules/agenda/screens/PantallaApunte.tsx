@@ -10,14 +10,14 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
-import { diaDeLaSemanaLegible } from '@shared/i18n/fechas';
+import { diaDe, diaDeLaSemanaLegible } from '@shared/i18n/fechas';
 import { antelacionLegible, repeticionLegible } from '@shared/services/contenido/agenda';
 
 import { useDeQueHoraAQueHora } from '../components/aspecto';
 import { LoDeLaReunion, type PropsLoDeLaReunion } from '../components/LoDeLaReunion';
 import { PreguntaDeAlcance } from '../components/PreguntaDeAlcance';
 import { acabaEl, estaHecha, seRepite, type Ocasion } from '../models/apunte';
-import type { Alcance } from '../use-cases/gestionAgenda';
+import { sonTodas, type Alcance } from '../use-cases/gestionAgenda';
 
 export interface PropsPantallaApunte {
   readonly ocasion: Ocasion;
@@ -59,6 +59,7 @@ export function PantallaApunte({
   const ultimo = acabaEl(ocasion);
   const aQueHora = useDeQueHoraAQueHora()(apunte);
   const legible = (cual: string): string => diaDeLaSemanaLegible(cual, idioma);
+  const hoy = diaDe(new Date().toISOString());
 
   return (
     <PantallaBase
@@ -93,6 +94,12 @@ export function PantallaApunte({
         borrando ? (
           <PreguntaDeAlcance
             titulo={t('agenda.detalle.preguntaSerie')}
+            yaPaso={dia < hoy}
+            nota={t(
+              sonTodas(apunte, dia, 'siguientes', hoy)
+                ? 'agenda.alcance.alBorrarTodas'
+                : 'agenda.alcance.alBorrar',
+            )}
             destructiva
             alCerrar={() => setBorrando(false)}
             alElegir={(alcance) => {

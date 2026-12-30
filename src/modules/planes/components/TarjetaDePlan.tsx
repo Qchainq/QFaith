@@ -13,6 +13,7 @@ import { enumerar } from '@shared/i18n/enumerar';
 import { referenciaLegible } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { minutosDeLectura } from '../models/lectura';
 import {
   comoReferencia,
   posicionEnPlan,
@@ -70,10 +71,13 @@ export function TarjetaDePlan({
   const lectura =
     soloSeRelee || dia === null
       ? ''
-      : enumerar(
-          dia.referencias.map((una) => referenciaLegible(t, comoReferencia(una))),
-          i18n.language,
-        );
+      : dia.lectura !== undefined
+        ? // En uno a medida el título ya dice qué capítulos son.
+          t('planes.lectura.minutos', { count: minutosDeLectura(dia.lectura) })
+        : enumerar(
+            dia.referencias.map((una) => referenciaLegible(t, comoReferencia(una))),
+            i18n.language,
+          );
 
   const otraVez = sePuedeRepetir ? (
     <Boton

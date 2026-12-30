@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { Platform, StyleSheet, View } from 'react-native';
 
+import es from '@shared/i18n/locales/es.json';
 import { useEstadoApariencia } from '@shared/state/estadoApariencia';
 import { coloresClaro, coloresOscuro } from '@shared/theme/tokens';
 
@@ -16,7 +17,8 @@ jest.mock('expo', () => ({
   requireOptionalNativeModule: (nombre: string) =>
     nombre === 'BarraDeArriba' ? { ponerOscura: mockAndroid11 } : null,
 }));
-jest.mock('../Arranque', () => ({ Arranque: () => null }));
+const mockArranque = jest.fn(() => null);
+jest.mock('../Arranque', () => ({ Arranque: () => mockArranque() }));
 // Se pide al cargar el archivo, antes de cualquier prueba: hay que apuntarlo aparte.
 jest.mock('expo-splash-screen', () => {
   const imagen = { espera: false };
@@ -29,6 +31,7 @@ jest.mock('expo-splash-screen', () => {
 // El de verdad no pinta nada hasta que un teléfono le dice sus márgenes.
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children,
+  useSafeAreaInsets: () => ({ top: 47, left: 0, right: 0, bottom: 34 }),
 }));
 jest.mock('expo-status-bar', () => ({
   StatusBar: ({ style }: { style: string }) => {
@@ -79,6 +82,25 @@ it('la imagen de arranque espera a la primera pantalla, y entonces se retira', (
   expect(SplashScreen.hide).not.toHaveBeenCalled();
   fireEvent(screen.UNSAFE_getByType(View), 'layout');
   expect(SplashScreen.hide).toHaveBeenCalledTimes(1);
+});
+
+// La imagen de arranque tapa todo lo demás. Si se quedara, nadie vería que algo ha fallado.
+it('si falla lo primero que se dibuja, se retira igual y se ve cómo seguir', () => {
+  jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  mockArranque.mockImplementation(() => {
+    throw new Error('no se dibuja');
+  });
+  jest.mocked(SplashScreen.hide).mockClear();
+
+  render(<App />);
+  fireEvent(screen.UNSAFE_getAllByType(View)[0]!, 'layout');
+
+  expect(SplashScreen.hide).toHaveBeenCalledTimes(1);
+  expect(screen.getByText(es.rescate.titulo)).toBeTruthy();
+  mockArranque.mockReturnValue(null);
+  fireEvent.press(screen.getByRole('button', { name: es.rescate.abrir }));
+  expect(screen.queryByText(es.rescate.titulo)).toBeNull();
+  jest.restoreAllMocks();
 });
 
 // Entre una pantalla y la siguiente se ve lo de detrás: sin color, un fogonazo blanco.

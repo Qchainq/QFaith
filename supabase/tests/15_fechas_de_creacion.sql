@@ -9,16 +9,21 @@ declare
   v_tabla text;
 begin
   for v_tabla in
-    select c.table_name
-      from information_schema.columns c
-     where c.table_schema = 'public' and c.column_name = 'sync_revision'
-       -- Con su esquema: nadie promete que lo de arriba se mire antes, y las hay fuera de
-       -- `public` que con el nombre cambiado no existen.
-       and not (
-         has_column_privilege('authenticated', format('%I.%I', c.table_schema, c.table_name), 'created_at', 'insert')
-         and has_column_privilege('authenticated', format('%I.%I', c.table_schema, c.table_name), 'created_at', 'select')
-         and has_column_privilege('authenticated', format('%I.%I', c.table_schema, c.table_name), 'updated_at', 'select')
-       )
+    -- Primero cuáles son, y después sus permisos: preguntar por una columna en una tabla que
+    -- no la tiene es un error. En un solo `where`, Postgres elige qué mira antes, y no
+    -- siempre elige lo mismo: esta prueba fallaba unas veces sí y otras no.
+    with sincronizadas as materialized (
+      select c.table_name, format('%I.%I', c.table_schema, c.table_name) as tabla
+        from information_schema.columns c
+       where c.table_schema = 'public' and c.column_name = 'sync_revision'
+    )
+    select s.table_name
+      from sincronizadas s
+     where not (
+       has_column_privilege('authenticated', s.tabla, 'created_at', 'insert')
+       and has_column_privilege('authenticated', s.tabla, 'created_at', 'select')
+       and has_column_privilege('authenticated', s.tabla, 'updated_at', 'select')
+     )
   loop
     raise exception 'public.% no guarda o no devuelve cuándo se escribió', v_tabla;
   end loop;

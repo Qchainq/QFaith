@@ -239,6 +239,7 @@ export function crearNotificacionesExpo(traducir: (clave: string) => string): Pu
             entidadId: aviso.entidadId,
             categoria: aviso.categoria,
             ...(aviso.dia === undefined ? {} : { dia: aviso.dia }),
+            ...(aviso.junto === undefined ? {} : { junto: aviso.junto }),
           },
         },
         trigger: disparadorDe(aviso),

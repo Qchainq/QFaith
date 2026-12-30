@@ -17,11 +17,13 @@ import { Boton } from '@shared/components/Boton';
 import { DiasDeLaSemana } from '@shared/components/DiasDeLaSemana';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Opciones } from '@shared/components/Opciones';
+import { CampoFecha } from '@shared/components/CampoFecha';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { useIntento } from '@shared/errores/fallos';
 import { leerHora } from '@shared/services/notificaciones/programacion';
 
+import { IdeasDeHabito } from '../components/IdeasDeHabito';
 import {
   CATEGORIAS_HABITO,
   fechaDeHoy,
@@ -32,9 +34,12 @@ import {
   type FormularioHabito,
   type Habito,
 } from '../models/habito';
+import type { Idea } from '../models/ideas';
 
 export interface PropsPantallaHabito {
   readonly habito?: Habito;
+  /** Con la que se empieza, si se ha tocado una. */
+  readonly idea?: Idea | undefined;
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioHabito>;
   readonly avisos: AvisosDelFormulario;
@@ -45,6 +50,7 @@ export interface PropsPantallaHabito {
 
 export function PantallaHabito({
   habito,
+  idea,
   aMedias,
   avisos,
   alGuardar,
@@ -52,6 +58,11 @@ export function PantallaHabito({
   alEliminar,
 }: PropsPantallaHabito) {
   const { t } = useTranslation();
+  const deIdea = (una: Idea) => ({
+    titulo: t(`habitos.ideas.${una.clave}`),
+    categoria: una.categoria,
+    frecuencia: una.frecuencia,
+  });
 
   const formulario = useFormulario<FormularioHabito>({
     partida: {
@@ -60,14 +71,16 @@ export function PantallaHabito({
       categoria: habito?.categoria ?? null,
       frecuencia: habito?.frecuencia ?? 'daily',
       dias: habito?.configuracion.dias ?? [],
+      hasta: habito?.fechaFin ?? '',
       recordar: habito?.recordatorioActivo ?? false,
       hora: habito?.horaRecordatorio ?? HORA_PROPUESTA,
     },
+    ...(idea === undefined ? {} : { alEntrar: deIdea(idea) }),
     esNuevo: habito === undefined,
     aMedias,
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
-  const { titulo, descripcion, categoria, frecuencia, dias, recordar, hora } = valores;
+  const { titulo, descripcion, categoria, frecuencia, dias, hasta, recordar, hora } = valores;
   const { error, enMarcha, intentar } = useIntento();
 
   // Lo mismo que se guardará, para decir antes de guardar cuándo va a sonar.
@@ -79,6 +92,7 @@ export function PantallaHabito({
     frecuencia,
     configuracion: { dias: seEligenDias(frecuencia) ? dias : [] },
     fechaInicio: habito?.fechaInicio ?? fechaDeHoy(),
+    fechaFin: hasta === '' ? null : hasta,
   };
 
   const repeticion = repeticionDeHabito(programado);
@@ -92,6 +106,7 @@ export function PantallaHabito({
         categoria,
         frecuencia,
         configuracion: programado.configuracion,
+        fechaFin: programado.fechaFin,
         recordatorioActivo: recordar,
         // Apagado, una hora a medio escribir no puede impedir guardar.
         horaRecordatorio: recordar ? leerHora(hora) : (habito?.horaRecordatorio ?? null),
@@ -121,6 +136,9 @@ export function PantallaHabito({
           onChangeText={(escrito) => cambiar({ titulo: escrito })}
           autoCapitalize="sentences"
         />
+        {habito === undefined && titulo.trim() === '' ? (
+          <IdeasDeHabito alElegir={(una) => cambiar(deIdea(una))} />
+        ) : null}
         <CampoTexto
           etiqueta={t('habitos.campoDescripcion')}
           opcional
@@ -158,6 +176,13 @@ export function PantallaHabito({
           valor={categoria}
           // Tocar la que está puesta la quita.
           alElegir={(elegida) => cambiar({ categoria: elegida === categoria ? null : elegida })}
+        />
+        <CampoFecha
+          etiqueta={t('habitos.campoHasta')}
+          opcional
+          cuando="porVenir"
+          valor={hasta}
+          alCambiar={(dia) => cambiar({ hasta: dia })}
         />
 
         <SeccionRecordatorio

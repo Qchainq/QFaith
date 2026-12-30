@@ -665,21 +665,6 @@ describe('lo que se pulsa y no sale', () => {
     },
   );
 
-  it('organizar la biblioteca', async () => {
-    await conUnaPeticion();
-    screen.unmount();
-    montar(<BibliotecaContenedor />);
-    await screen.findByRole('button', { name: biblioteca.organizar });
-
-    const espia = jest.spyOn(sincronizacion.almacen, 'listar').mockImplementation(lleno);
-    await pulsar(biblioteca.organizar);
-    expect(await screen.findByText(biblioteca.sinOrganizar)).toBeTruthy();
-
-    espia.mockRestore();
-    await pulsar(biblioteca.organizar);
-    await esperarQueSeVaya(() => screen.queryByText(biblioteca.sinOrganizar));
-  });
-
   it('el detalle técnico no se enseña nunca', async () => {
     montar(<PlanesContenedor />);
     await screen.findByRole('button', { name: planes.empezar });

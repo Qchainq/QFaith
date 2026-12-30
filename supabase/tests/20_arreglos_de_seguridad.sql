@@ -227,18 +227,16 @@ select pg_temp.debe('anularlo',
   (select status = 'cancelled' from public.event_registrations where user_id = auth.uid()));
 select pg_temp.debe('y volver a apuntarse', pg_temp.apuntarse() = 'registered');
 
--- Quien lidera pasa lista, y nada más.
+-- Quien lidera pasa lista con su función (0039). En las inscripciones de otra persona no entra.
 select pg_temp.soy(3);
-select pg_temp.no_puede('quien lidera puso la inscripción a nombre de otra persona',
-  $$update public.event_registrations set user_id = '20000000-0000-4000-8000-000000000003'
-     where user_id = '20000000-0000-4000-8000-000000000002'$$);
-update public.event_registrations set status = 'attended', checked_in_at = now()
- where user_id = '20000000-0000-4000-8000-000000000002';
-select pg_temp.debe('quien lidera anota quién ha venido',
-  (select status = 'attended' and checked_in_at is not null from public.event_registrations
-    where user_id = '20000000-0000-4000-8000-000000000002'));
+update public.event_registrations set user_id = auth.uid();
+select public.marcar_asistencia('20000000-0000-4000-8000-0000000000e1',
+  '20000000-0000-4000-8000-000000000002', true);
 
 select pg_temp.soy(2);
+select pg_temp.debe('quien lidera anota quién ha venido',
+  (select status = 'attended' and checked_in_at is not null from public.event_registrations
+    where user_id = auth.uid()));
 select pg_temp.debe('apuntarse otra vez no borra que estuvo', pg_temp.apuntarse() = 'attended');
 select pg_temp.no_puede('alguien cambió la hora a la que le anotaron',
   'update public.event_registrations set checked_in_at = null');

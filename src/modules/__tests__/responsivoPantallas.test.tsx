@@ -61,8 +61,11 @@ function valoresDeEstilo(nodo: unknown, propiedad: string): unknown[] {
     props?: Record<string, unknown>;
     children?: readonly unknown[];
   }): void => {
-    const valor = estiloPlano(elemento.props?.style)[propiedad];
-    if (valor !== undefined) encontrados.push(valor);
+    // El de lo que se desplaza va aparte, y en las pruebas no llega a ningún `style`.
+    for (const estilo of [elemento.props?.style, elemento.props?.contentContainerStyle]) {
+      const valor = estiloPlano(estilo)[propiedad];
+      if (valor !== undefined) encontrados.push(valor);
+    }
     for (const hijo of elemento.children ?? []) {
       if (typeof hijo === 'object' && hijo !== null) {
         recorrer(hijo as Parameters<typeof recorrer>[0]);

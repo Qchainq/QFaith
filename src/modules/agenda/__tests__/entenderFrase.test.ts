@@ -422,6 +422,274 @@ describe('sin decir el día', () => {
   });
 });
 
+/** Que la frase diga exactamente eso, en español y en inglés. */
+const dice = (idioma: string, casos: readonly Caso[]): void => {
+  it.each(casos)(`${idioma}: «%s»`, (frase, titulo, resto) => {
+    expect(entender(idioma, frase)).toEqual({ ...NADA, titulo, ...resto });
+  });
+};
+
+describe('un nombre con «de», «del» o «de la» es un solo nombre', () => {
+  const con = (...personas: string[]) => ({ personas });
+  dice('es', [
+    [
+      'Café con María del Carmen mañana',
+      'Café con María del Carmen',
+      { fecha: '2026-12-30', ...con('María del Carmen') },
+    ],
+    [
+      'Reunión con Pedro de la Cruz el lunes',
+      'Reunión con Pedro de la Cruz',
+      { fecha: '2027-01-04', ...con('Pedro de la Cruz') },
+    ],
+    [
+      'Cena con María de los Ángeles Soto, Juan de Dios y María del Mar mañana a las 9',
+      'Cena con María de los Ángeles Soto, Juan de Dios y María del Mar',
+      cita(
+        '2026-12-30',
+        '21:00',
+        con('María de los Ángeles Soto', 'Juan de Dios', 'María del Mar'),
+      ),
+    ],
+    [
+      'Café con Rosa de las Heras y Leo van Dijk',
+      'Café con Rosa de las Heras y Leo van Dijk',
+      con('Rosa de las Heras', 'Leo van Dijk'),
+    ],
+    [
+      'Reunión con D. José de la Fuente mañana',
+      'Reunión con D. José de la Fuente',
+      { fecha: '2026-12-30', ...con('D. José de la Fuente') },
+    ],
+    // Lo que va detrás con minúscula no es de su nombre.
+    [
+      'Café con Marta de la iglesia mañana',
+      'Café con Marta de la iglesia',
+      { fecha: '2026-12-30', ...con('Marta') },
+    ],
+    [
+      'Café con Marta de la iglesia de Sevilla',
+      'Café con Marta de la iglesia de Sevilla',
+      con('Marta'),
+    ],
+    [
+      'Visita con Luis del 3 al 5 de marzo',
+      'Visita con Luis',
+      {
+        fecha: '2027-03-03',
+        fechaFin: '2027-03-05',
+        ...con('Luis'),
+      },
+    ],
+  ]);
+  dice('en', [
+    [
+      'Coffee with Maria del Carmen tomorrow',
+      'Coffee with Maria del Carmen',
+      { fecha: '2026-12-30', ...con('Maria del Carmen') },
+    ],
+    [
+      'Lunch with Jan van der Berg, Otto von Braun and Ana dos Santos tomorrow at 1',
+      'Lunch with Jan van der Berg, Otto von Braun and Ana dos Santos',
+      cita('2026-12-30', '13:00', con('Jan van der Berg', 'Otto von Braun', 'Ana dos Santos')),
+    ],
+    ['Lunch with Marta in January', 'Lunch with Marta in January', con('Marta')],
+  ]);
+});
+
+describe('de siete a cuatro se trabaja por la mañana', () => {
+  const LUNES = '2027-01-04';
+  dice('es', [
+    ['Trabajo el lunes de 7 a 4', 'Trabajo', cita(LUNES, '07:00', { horaFin: '16:00' })],
+    // Hoy a las siete ya ha pasado: es mañana, y no esta noche.
+    ['Colegio de 7 a 2', 'Colegio', cita('2026-12-30', '07:00', { horaFin: '14:00' })],
+    ['Colegio hoy de 7 a 2', 'Colegio', cita(HOY, '07:00', { horaFin: '14:00' })],
+    [
+      'Colegio de lunes a viernes de 7 a 2',
+      'Colegio',
+      cita('2026-12-30', '07:00', {
+        horaFin: '14:00',
+        repeticion: cada('semana', { dias: [1, 2, 3, 4, 5] }),
+      }),
+    ],
+    // Si acaba antes de la medianoche, sigue siendo por la tarde.
+    ['Ensayo el lunes de 7 a 9', 'Ensayo', cita(LUNES, '19:00', { horaFin: '21:00' })],
+    ...(
+      [
+        ['Vigilia el lunes de 7 a 4', 'Vigilia'],
+        ['Turno de noche el lunes de 7 a 4', 'Turno de noche'],
+        ['Fiesta el lunes de 7 a 4', 'Fiesta'],
+      ] as const
+    ).map(
+      ([frase, titulo]) => [frase, titulo, cita(LUNES, '19:00', { horaFin: '04:00' })] as const,
+    ),
+    [
+      'Trabajo el lunes de 7 a 4 de la madrugada',
+      'Trabajo',
+      cita(LUNES, '19:00', { horaFin: '04:00' }),
+    ],
+  ]);
+  dice('en', [
+    ['Work Monday 7 to 4', 'Work', cita(LUNES, '07:00', { horaFin: '16:00' })],
+    ['Work on Monday from 7 to 4', 'Work', cita(LUNES, '07:00', { horaFin: '16:00' })],
+    ['Night shift Monday 7 to 4', 'Night shift', cita(LUNES, '19:00', { horaFin: '04:00' })],
+    ['Party on Monday from 7 to 2', 'Party', cita(LUNES, '19:00', { horaFin: '02:00' })],
+  ]);
+});
+
+describe('durante cuánto tiempo se repite', () => {
+  dice('en', [
+    [
+      'Practice every day at 7 for 3 weeks',
+      'Practice',
+      {
+        clase: 'cita',
+        fecha: HOY,
+        hora: '19:00',
+        repeticion: cada('dia', { hasta: '2027-01-18' }),
+      },
+    ],
+    [
+      'Read the Bible every morning for 21 days',
+      'Read the Bible',
+      {
+        clase: 'cita',
+        fecha: '2026-12-30',
+        hora: '09:00',
+        repeticion: cada('dia', { hasta: '2027-01-19' }),
+      },
+    ],
+    // Lo que dura es lo que se compra, y no cuántas semanas se compra.
+    [
+      'Buy food for 3 days every Friday',
+      'Buy food for 3 days',
+      {
+        clase: 'tarea',
+        fecha: '2027-01-01',
+        repeticion: cada('semana', { dias: [5] }),
+      },
+    ],
+  ]);
+});
+
+describe('lo que se repite solo durante un mes', () => {
+  const MARTES = { dias: [2] };
+  dice('es', [
+    [
+      'Curso cada martes de enero a las 7',
+      'Curso',
+      cita('2027-01-05', '19:00', {
+        repeticion: cada('semana', { ...MARTES, hasta: '2027-01-31' }),
+      }),
+    ],
+    [
+      'Curso los martes a las 7 en marzo',
+      'Curso',
+      cita('2027-03-02', '19:00', {
+        repeticion: cada('semana', { ...MARTES, hasta: '2027-03-31' }),
+      }),
+    ],
+    [
+      'En febrero, curso los martes',
+      'Curso',
+      { fecha: '2027-02-02', repeticion: cada('semana', { ...MARTES, hasta: '2027-02-28' }) },
+    ],
+    [
+      'Ayuno todos los días de enero de 2028',
+      'Ayuno',
+      { fecha: '2028-01-01', repeticion: cada('dia', { hasta: '2028-01-31' }) },
+    ],
+    [
+      'Curso cada martes de enero a marzo',
+      'Curso',
+      { fecha: '2027-01-05', repeticion: cada('semana', { ...MARTES, hasta: '2027-03-31' }) },
+    ],
+    [
+      'Curso cada martes del mes que viene',
+      'Curso',
+      { fecha: '2027-01-05', repeticion: cada('semana', { ...MARTES, hasta: '2027-01-31' }) },
+    ],
+    [
+      'Curso cada jueves de este mes',
+      'Curso',
+      { fecha: '2026-12-31', repeticion: cada('semana', { dias: [4], hasta: '2026-12-31' }) },
+    ],
+    // Lo que queda de este mes. Si ya no queda ninguno, el del año que viene.
+    [
+      'Curso cada jueves de diciembre',
+      'Curso',
+      { fecha: '2026-12-31', repeticion: cada('semana', { dias: [4], hasta: '2026-12-31' }) },
+    ],
+    [
+      'Curso cada lunes de diciembre',
+      'Curso',
+      { fecha: '2027-12-06', repeticion: cada('semana', { dias: [1], hasta: '2027-12-31' }) },
+    ],
+    // De noviembre a febrero ya ha empezado, y «junio y agosto» no son de uno a otro.
+    [
+      'Ensayo cada martes de noviembre a febrero',
+      'Ensayo',
+      { fecha: HOY, repeticion: cada('semana', { ...MARTES, hasta: '2027-02-28' }) },
+    ],
+    [
+      'Curso los martes de junio y agosto',
+      'Curso de junio y agosto',
+      { fecha: HOY, repeticion: cada('semana', MARTES) },
+    ],
+    // Sin nada que se repita, el mes se queda escrito.
+    ['Curso de enero', 'Curso de enero', {}],
+    [
+      'Preparar el retiro de enero cada martes',
+      'Preparar el retiro de enero',
+      { clase: 'tarea', fecha: HOY, repeticion: cada('semana', MARTES) },
+    ],
+    [
+      'Pagar la luz el 5 de cada mes en enero',
+      'Pagar la luz en enero',
+      { clase: 'tarea', fecha: '2027-01-05', repeticion: cada('mes') },
+    ],
+  ]);
+  dice('en', [
+    [
+      'Class Tuesdays in January',
+      'Class',
+      { fecha: '2027-01-05', repeticion: cada('semana', { ...MARTES, hasta: '2027-01-31' }) },
+    ],
+    [
+      'Class every Tuesday next month',
+      'Class',
+      { fecha: '2027-01-05', repeticion: cada('semana', { ...MARTES, hasta: '2027-01-31' }) },
+    ],
+    [
+      'Class every Tuesday from January to March',
+      'Class',
+      { fecha: '2027-01-05', repeticion: cada('semana', { ...MARTES, hasta: '2027-03-31' }) },
+    ],
+    [
+      'Class every Tuesday from January',
+      'Class from January',
+      { fecha: HOY, repeticion: cada('semana', MARTES) },
+    ],
+    [
+      'Class every Tuesday at 7pm in March',
+      'Class',
+      cita('2027-03-02', '19:00', {
+        repeticion: cada('semana', { ...MARTES, hasta: '2027-03-31' }),
+      }),
+    ],
+    [
+      'In February, class on Tuesdays',
+      'Class',
+      { fecha: '2027-02-02', repeticion: cada('semana', { ...MARTES, hasta: '2027-02-28' }) },
+    ],
+    [
+      'Plan the January retreat every Tuesday',
+      'Plan the January retreat',
+      { clase: 'tarea', fecha: HOY, repeticion: cada('semana', MARTES) },
+    ],
+  ]);
+});
+
 describe('lo raro', () => {
   it('vacía, no dice nada', () => {
     expect(entender('es', '')).toEqual(NADA);

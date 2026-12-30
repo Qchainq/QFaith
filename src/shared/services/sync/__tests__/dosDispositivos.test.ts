@@ -36,7 +36,6 @@ const crearServidorEnMemoria = () => crearServidor(() => new Date((reloj += 1)).
 function dispositivo(
   remoto: PuertoRemoto,
   nombre: string,
-  tiposDerivados?: readonly string[],
   alQuitar?: (registro: RegistroLocal) => Promise<void>,
 ) {
   const almacen = crearAlmacenEnMemoria();
@@ -46,7 +45,6 @@ function dispositivo(
     usuarioId: 'usuario',
     dispositivoId: nombre,
     ahora: () => new Date((reloj += 1)).toISOString(),
-    ...(tiposDerivados === undefined ? {} : { tiposDerivados }),
     ...(alQuitar === undefined ? {} : { alQuitar }),
   });
   const registro = async (id = ID) => almacen.obtener(TIPO, id);
@@ -234,19 +232,6 @@ describe('lo que se puede juntar no se pregunta', () => {
 
     expect(await movil.motor.conflictosPendientes()).toEqual([]);
     expect(await movil.ve()).toMatchObject({ texto: 'en el móvil', estado: 'sincronizado' });
-  });
-
-  it('lo que se calcula solo no se pregunta: vale lo de arriba', async () => {
-    const servidor = crearServidorEnMemoria();
-    const movil = dispositivo(servidor, 'movil', [TIPO]);
-    const tableta = dispositivo(servidor, 'tableta', [TIPO]);
-    await movil.guardar('ficha del móvil');
-    await tableta.guardar('ficha de la tableta');
-    await movil.sincronizar();
-    const resumen = await tableta.sincronizar();
-
-    expect(resumen.conflictos).toBe(0);
-    expect(await tableta.ve()).toMatchObject({ texto: 'ficha del móvil', estado: 'sincronizado' });
   });
 });
 
@@ -773,7 +758,7 @@ describe('cuando el servidor cumple el plazo', () => {
   it('lo que colgaba de él se quita antes, en cada teléfono', async () => {
     const servidor = crearServidorEnMemoria();
     const orden: string[] = [];
-    const movil = dispositivo(servidor, 'movil', undefined, async ({ id }) => {
+    const movil = dispositivo(servidor, 'movil', async ({ id }) => {
       orden.push(`${id === ID ? 'suyo' : 'otro'}, y ${(await movil.registro()) ? 'sigue' : 'no'}`);
     });
     await movil.guardar('antes');

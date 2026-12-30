@@ -15,7 +15,7 @@
 // El orden importa. Al crear una cuenta, las claves se generan **después** de
 // tener sesión: si el servidor rechaza el alta a mitad, no queda una clave
 // maestra huérfana en el dispositivo apuntando a una cuenta que no existe.
-import { ErrorApp } from '@shared/errores/erroresApp';
+import { ErrorApp, esErrorApp } from '@shared/errores/erroresApp';
 import {
   borrarCuentaLocal,
   cambiarCuentaLocal,
@@ -28,11 +28,14 @@ import { recordarEliminacion } from '@shared/services/auth/eliminacionesPedidas'
 import {
   cerrarSesion as cerrarSesionRemota,
   comprobarSesion,
+  confirmarAlta,
   iniciarSesion as iniciarSesionRemota,
   marcaDeLaContrasena,
+  pedirOtroCodigoDeAlta,
   registrar,
   sesionActual,
   tokenAcceso,
+  type AltaConfirmada,
 } from '@shared/services/auth/servicioAutenticacion';
 import {
   derivarDeContrasena,
@@ -100,7 +103,7 @@ export type SiguientePaso =
   | ElegirContrasena
   | EscribirContrasena
   | Bloqueada
-  | { readonly tipo: 'confirmarCorreo' }
+  | ConfirmarCorreo
   /** Hay sesión, pero aquí no hay con qué abrir: hace falta la contraseña. */
   | {
       readonly tipo: 'volverAEntrar';
@@ -109,6 +112,27 @@ export type SiguientePaso =
       readonly porPuerta?: true;
     }
   | { readonly tipo: 'sinSesion' };
+
+/**
+ * La cuenta está creada, y falta demostrar que el correo es suyo.
+ *
+ * Lleva dentro las llaves ya derivadas, igual que `ContrasenaAnterior`, para no volver a
+ * pedir la contraseña. Solo están en memoria: quien cierre la aplicación a medias llega otra
+ * vez aquí al entrar con la contraseña que tenga el servidor, que es la del primer alta.
+ */
+export interface ConfirmarCorreo {
+  readonly tipo: 'confirmarCorreo';
+  readonly correo: string;
+  /** Si se acaba de mandar uno. Al entrar con una cuenta de antes, no se manda ninguno. */
+  readonly enviado: boolean;
+  /** Si falla después de canjearlo, se puede repetir sin otro código. */
+  readonly conCodigo: (codigo: string) => Promise<SiguientePaso>;
+  readonly pedirOtro: () => Promise<void>;
+  /** Para quien lo haya confirmado por su cuenta, con un enlace o en otro teléfono. */
+  readonly yaConfirmado: () => Promise<SiguientePaso>;
+  /** Al salir de aquí, se haya terminado o no: el código pudo dejar una sesión abierta. */
+  readonly dejarlo: () => Promise<void>;
+}
 
 /** Hay cuenta, pero antes de abrir nada tiene que identificarse. */
 export interface Bloqueada {
@@ -181,6 +205,9 @@ export function errorAcceso(codigo: string, claveMensaje: string): ErrorApp {
     puedeReintentarse: false,
   });
 }
+
+const esElError = (causa: unknown, codigo: string): boolean =>
+  esErrorApp(causa) && causa.codigo === codigo;
 
 /** Lo del servidor, cuando ya hay algo escrito. */
 interface MaterialDeCuenta {
@@ -294,7 +321,10 @@ async function registrarDispositivo(
  *
  * Si el proyecto exige confirmar el correo, no hay sesión y no se puede
  * continuar: sin token no se pueden subir los sobres. Las claves se estrenan
- * cuando vuelva y entre.
+ * cuando lo confirme.
+ *
+ * Si ese correo ya tenía cuenta el servidor contesta lo mismo y no manda nada, para no decir
+ * a cualquiera quién la tiene. Por eso aquí tampoco se distingue.
  */
 export async function crearCuenta(
   dependencias: DependenciasAcceso,
@@ -303,9 +333,93 @@ export async function crearCuenta(
   const llaves = await derivarDeContrasena({ correo, contrasena });
   const alta = await registrar({ correo, secreto: llaves.secretoDeAcceso });
   if (!alta.conSesion) {
-    return { tipo: 'confirmarCorreo' };
+    return faltaConfirmar(dependencias, correo, llaves, { enviado: true });
   }
   return estrenarCuenta(dependencias, alta.usuario, llaves.llaveDeSobre, { sustituye: false });
+}
+
+function faltaConfirmar(
+  dependencias: DependenciasAcceso,
+  correo: string,
+  llaves: LlavesDeContrasena,
+  { enviado }: Pick<ConfirmarCorreo, 'enviado'>,
+): ConfirmarCorreo {
+  // El código solo se puede canjear una vez. Si después falla algo —sin red, por ejemplo—, el
+  // segundo intento sigue desde ahí: primero la contraseña y luego entrar. Entrar sin haberla
+  // puesto dejaría valiendo la del primer alta, que pudo ser de otra persona.
+  let sinContrasena: AltaConfirmada | null = null;
+  let confirmado = false;
+  let dejado = false;
+
+  const cerrar = async (): Promise<void> => {
+    const abierta = sinContrasena;
+    sinContrasena = null;
+    await abierta?.cerrar();
+  };
+
+  /**
+   * `siNoEsta`: lo que se dice si el correo está sin confirmar **o la contraseña no es la
+   * suya**. Es lo mismo a propósito: distinguirlos diría si ese correo ya tenía cuenta.
+   */
+  const entrar = async (siNoEsta: ErrorApp): Promise<SiguientePaso> => {
+    const paso = await entrarConLlaves(dependencias, correo, llaves).catch((causa: unknown) => {
+      throw esElError(causa, 'CREDENCIALES_INVALIDAS') ? siNoEsta : causa;
+    });
+    // Ya está en la pantalla que lo pide. Volver a ella sin decir nada parecería que el
+    // botón no hace nada.
+    if (paso.tipo === 'confirmarCorreo') throw siNoEsta;
+    return paso;
+  };
+
+  const seguir = async (): Promise<SiguientePaso> => {
+    if (sinContrasena !== null) {
+      try {
+        await sinContrasena.ponerContrasena(llaves.secretoDeAcceso);
+      } catch (causa) {
+        // Ya no hay nadie que vaya a repetirlo.
+        if (dejado) await cerrar();
+        throw causa;
+      }
+      sinContrasena = null;
+      confirmado = true;
+    }
+    return entrar(errorAcceso('TODAVIA_NO_SE_ENTRA', 'autenticacion.confirmarCorreo.todaviaNo'));
+  };
+
+  return {
+    tipo: 'confirmarCorreo',
+    correo,
+    enviado,
+
+    async conCodigo(codigo) {
+      if (sinContrasena === null && !confirmado) {
+        try {
+          sinContrasena = await confirmarAlta({ correo, codigo });
+        } catch (causa) {
+          if (!esErrorApp(causa) || causa.codigo !== 'CODIGO_NO_VALIDO') throw causa;
+          // Un código gastado se rechaza igual que uno malo. Si el intento de antes llegó y lo
+          // que se perdió fue la respuesta, ya se puede entrar.
+          return entrar(causa);
+        }
+      }
+      return seguir();
+    },
+
+    async pedirOtro() {
+      // A un correo confirmado el servidor no le manda nada, y contesta igual.
+      if (sinContrasena !== null || confirmado) {
+        throw errorAcceso('CORREO_YA_CONFIRMADO', 'autenticacion.confirmarCorreo.yaEsta');
+      }
+      await pedirOtroCodigoDeAlta(correo);
+    },
+
+    yaConfirmado: seguir,
+
+    async dejarlo() {
+      dejado = true;
+      await cerrar();
+    },
+  };
 }
 
 /**
@@ -382,14 +496,25 @@ export async function entrarConCuenta(
  *
  * `contrasena` es para cuando se entra con la de siempre y lo que cambió fue el
  * correo. Sin ella se preguntaría por «la anterior», que es la misma.
+ *
+ * Con el correo sin confirmar no se entra, pero la contraseña es la buena: el servidor la
+ * comprueba antes de decirlo. Lo que toca es el código, y no un error sin salida.
  */
 export async function entrarConLlaves(
   dependencias: DependenciasAcceso,
   correo: string,
-  { secretoDeAcceso, llaveDeSobre }: LlavesDeContrasena,
+  llaves: LlavesDeContrasena,
   contrasena?: string,
 ): Promise<SiguientePaso> {
-  const { usuario } = await iniciarSesionRemota({ correo, secreto: secretoDeAcceso });
+  const { secretoDeAcceso, llaveDeSobre } = llaves;
+  const sesion = await iniciarSesionRemota({ correo, secreto: secretoDeAcceso }).catch(
+    (causa: unknown) => {
+      if (esElError(causa, 'CORREO_SIN_CONFIRMAR')) return null;
+      throw causa;
+    },
+  );
+  if (sesion === null) return faltaConfirmar(dependencias, correo, llaves, { enviado: false });
+  const { usuario } = sesion;
   const abierta = await abrirConLlave(dependencias, usuario, llaveDeSobre);
   if (abierta !== null) return abierta;
 

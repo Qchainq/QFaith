@@ -26,6 +26,12 @@ const descripcion = (cambio: Partial<Descripcion> = {}): Descripcion => ({
 const presentada = (cambio: Partial<Descripcion>, de?: string) =>
   presentar(t(), 'es', descripcion(cambio), de);
 
+it('una ilustración suelta se llama por lo que es', () => {
+  expect(
+    presentada({ tipo: 'teachings', queEs: 'ilustracion', titulo: 'La lámpara del faro' }),
+  ).toEqual({ titulo: 'La lámpara del faro', detalle: 'Ilustración' });
+});
+
 describe('cada clase de valor se lee en palabras', () => {
   it.each<[string, ValorVisible, string]>([
     ['un texto', { clase: 'literal', texto: 'Tal cual' }, 'Categoría: Tal cual'],
@@ -49,6 +55,61 @@ describe('cada clase de valor se lee en palabras', () => {
     ['una clave nueva', { clase: 'clave', clave: 'no.existe', siFalta: 'xyz' }, 'Categoría: xyz'],
   ])('%s', (_caso, valor, seLee) => {
     expect(dato('category_code', valor)).toBe(seLee);
+  });
+
+  it('lo de una predicación, con sus nombres y no con sus códigos', () => {
+    const juan = { libro: 'JHN', capitulo: 10, versiculoInicio: 11, versiculoFin: null };
+    expect(
+      dato('bloques', {
+        clase: 'bloques',
+        bloques: [
+          { clase: 'introduccion', titulo: '', minutos: 5, pasajes: [] },
+          { clase: 'punto', titulo: 'Las llama', minutos: null, pasajes: [juan] },
+          { clase: 'libre', titulo: '', minutos: null, pasajes: [] },
+        ],
+      }),
+    ).toBe(
+      'Partes del bosquejo: Introducción (5 min) · Punto: Las llama (Juan 10:11) · Texto libre',
+    );
+    expect(
+      dato('respuestas', {
+        clase: 'respuestas',
+        respuestas: [
+          { pregunta: 'queSeRepite', texto: 'La voz' },
+          { pregunta: 'la que vendrá', texto: 'Otra' },
+        ],
+      }),
+    ).toBe('Lo que contestaste: ¿Qué se repite? La voz · Otra');
+    expect(dato('minutos', { clase: 'minutos', minutos: 35 })).toBe('Cuánto dura: 35 min');
+    expect(
+      dato('pasos', {
+        clase: 'pasos',
+        pasos: [
+          { texto: 'Leerlo', hecho: true, dia: '2027-01-05' },
+          { texto: 'Repasarlo', hecho: false },
+        ],
+      }),
+    ).toBe('Preparación: Leerlo (hecho) (5 de enero de 2027) · Repasarlo');
+    expect(
+      dato('ensayos', {
+        clase: 'ensayos',
+        ensayos: [{ fecha: '2027-01-09T12:00:00.000Z', segundos: 1_690 }],
+      }),
+    ).toBe('Ensayos: 9 de enero de 2027 (28 min)');
+    expect(
+      dato('veces', {
+        clase: 'veces',
+        veces: [
+          {
+            fecha: '2027-01-10',
+            lugar: 'Salón grande',
+            minutos: null,
+            comoFue: 'Bien',
+            cambiaria: '',
+          },
+        ],
+      }),
+    ).toBe('Las veces que la diste: 10 de enero de 2027 (Salón grande · Bien)');
   });
 
   it('de muchos días sueltos, los últimos y cuántos más hay', () => {

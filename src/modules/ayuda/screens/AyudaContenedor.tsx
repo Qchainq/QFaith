@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import { useTranslation } from 'react-i18next';
 import { Linking, Platform } from 'react-native';
 
+import { useHayPuertas } from '@modules/autenticacion/hooks/usePuertas';
 import { configuracion } from '@shared/constants/configuracion';
 import { copiarTexto } from '@shared/services/compartir/texto';
 
@@ -27,11 +28,13 @@ export function AyudaContenedor({
   alVolver,
 }: PropsAyudaContenedor) {
   const { t } = useTranslation();
+  const conPuertas = useHayPuertas();
 
   return (
     <PantallaAyuda
       correo={correo}
       aplicacion={APLICACION}
+      conPuertas={conPuertas}
       alEscribir={async (motivo) => {
         if (correo === null) return;
         await Linking.openURL(

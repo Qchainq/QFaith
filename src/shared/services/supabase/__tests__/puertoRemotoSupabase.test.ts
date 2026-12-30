@@ -334,36 +334,35 @@ describe('cuando la escritura no afecta a ninguna fila', () => {
 });
 
 describe('tablas que no guardan el sobre en las columnas comunes', () => {
-  const inscripcion = cambio({
-    tipoEntidad: 'user_reading_plans',
+  const favorito = cambio({
+    tipoEntidad: 'bible_bookmarks',
     operacion: 'create',
     versionBase: 0,
     metadatos: {
-      plan_id: 'plan-1',
-      current_day: 1,
-      status: 'active',
-      started_at: '2026-08-02',
-      completed_at: null,
+      translation_id: 'traduccion-1',
+      book_code: 'PSA',
+      chapter_number: 23,
+      verse_number: 1,
     },
   });
-  const filaInscripcion = (parciales: Record<string, unknown> = {}) => ({
+  const filaFavorito = (parciales: Record<string, unknown> = {}) => ({
     id: ENTIDAD,
     version: 1,
     sync_revision: 9,
     deleted_at: null,
     last_modified_device_id: null,
-    ...inscripcion.metadatos,
+    ...favorito.metadatos,
     ...parciales,
   });
 
   it('sin nada privado, el sobre ni se manda ni se pide', async () => {
     // Mandarlo a una tabla sin esas columnas es un rechazo seguro.
-    const { puerto, peticiones } = crearPuerto([{ estado: 201, cuerpo: [filaInscripcion()] }]);
+    const { puerto, peticiones } = crearPuerto([{ estado: 201, cuerpo: [filaFavorito()] }]);
 
-    const [resultado] = await puerto.enviar([inscripcion]);
+    const [resultado] = await puerto.enviar([favorito]);
 
     expect(resultado?.estado).toBe('aceptado');
-    expect(peticiones[0]?.cuerpo).toMatchObject({ plan_id: 'plan-1', status: 'active' });
+    expect(peticiones[0]?.cuerpo).toMatchObject({ book_code: 'PSA', verse_number: 1 });
     expect(JSON.stringify(peticiones[0])).not.toMatch(/encrypted_payload|nonce|content_hash/);
   });
 
@@ -371,8 +370,8 @@ describe('tablas que no guardan el sobre en las columnas comunes', () => {
     const { transporte } = crearTransporte([]);
     const conFila = crearPuertoRemotoSupabase({
       transporte: (async (url: string, init?: RequestInit) =>
-        String(url).includes('/user_reading_plans?')
-          ? ({ status: 200, text: async () => JSON.stringify([filaInscripcion()]) } as Response)
+        String(url).includes('/bible_bookmarks?')
+          ? ({ status: 200, text: async () => JSON.stringify([filaFavorito()]) } as Response)
           : transporte(url, init)) as unknown as typeof fetch,
       proveerToken: async () => 'token',
       url: 'https://proyecto.supabase.co',
@@ -384,16 +383,16 @@ describe('tablas que no guardan el sobre en las columnas comunes', () => {
 
     expect(cambios).toHaveLength(1);
     expect(cambios[0]?.sobre?.encryptedPayload).toBe('');
-    expect(cambios[0]?.metadatos).toMatchObject({ plan_id: 'plan-1', current_day: 1 });
+    expect(cambios[0]?.metadatos).toMatchObject({ book_code: 'PSA', verse_number: 1 });
   });
 
   it('reconoce el reenvío comparando los datos, que es lo único que hay', async () => {
     const { puerto } = crearPuerto([
       { estado: 409, cuerpo: { code: '23505' } },
-      { estado: 200, cuerpo: [filaInscripcion()] },
+      { estado: 200, cuerpo: [filaFavorito()] },
     ]);
 
-    const [resultado] = await puerto.enviar([inscripcion]);
+    const [resultado] = await puerto.enviar([favorito]);
 
     expect(resultado).toMatchObject({
       estado: 'aceptado',
@@ -407,12 +406,12 @@ describe('tablas que no guardan el sobre en las columnas comunes', () => {
   it('y no da por suyo lo que cambió otro dispositivo', async () => {
     const { puerto } = crearPuerto([
       { estado: 409, cuerpo: { code: '23505' } },
-      { estado: 200, cuerpo: [filaInscripcion({ current_day: 5 })] },
+      { estado: 200, cuerpo: [filaFavorito({ verse_number: 5 })] },
     ]);
 
-    const [resultado] = await puerto.enviar([inscripcion]);
+    const [resultado] = await puerto.enviar([favorito]);
 
-    expect(resultado).toMatchObject({ estado: 'conflicto', metadatosRemotos: { current_day: 5 } });
+    expect(resultado).toMatchObject({ estado: 'conflicto', metadatosRemotos: { verse_number: 5 } });
   });
 
   it('el nombre de un archivo viaja cifrado y vuelve igual', async () => {

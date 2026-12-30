@@ -5,8 +5,8 @@
 // programan sueltas las próximas veces, y se vuelve a hacer cada vez que se abre la
 // aplicación.
 //
-// Con ellas van los cumpleaños y las predicaciones, que también son de la agenda y tienen
-// que caber entre todos.
+// Con ellas van los cumpleaños, las predicaciones y los eventos de la iglesia, que también
+// son de la agenda y tienen que caber entre todos.
 //
 // Como con los hábitos, lo que se manda es el identificador y nunca de qué trata. De un
 // cumpleaños, tampoco de quién es.
@@ -19,6 +19,7 @@ import { diaDe } from '@shared/i18n/fechas';
 import { AVISO_MAXIMO } from '@shared/services/contenido/agenda';
 import {
   aMinutoDelDia,
+  DIAS_POR_DELANTE,
   instanteDe,
   MINUTOS_POR_DIA,
 } from '@shared/services/notificaciones/programacion';
@@ -26,9 +27,6 @@ import type { RecordatorioPedido } from '@shared/services/notificaciones/servici
 
 /** Lo que no tiene hora se cuenta desde las nueve de la mañana. */
 const SIN_HORA = 9 * 60;
-
-/** Hasta dónde se programa. Quien no abra la aplicación en este tiempo deja de recibirlos. */
-export const DIAS_POR_DELANTE = 60;
 
 /** Un iPhone solo guarda 64 de cada aplicación, y han de caber los hábitos y lo demás. */
 export const MAXIMO_PROGRAMADOS = 40;
@@ -117,11 +115,13 @@ export interface LoQueAvisa {
   readonly apuntes: readonly ApunteConAviso[];
   readonly personas?: readonly PersonaConAviso[];
   readonly predicaciones?: readonly PredicacionConAviso[];
+  /** Los de la iglesia a los que se va a ir, ya como citas. */
+  readonly eventos?: readonly ApunteConAviso[];
 }
 
 /** Los próximos, por orden. De una tarea hecha ya no se avisa. */
 export function recordatoriosDeAgenda(
-  { apuntes, personas = [], predicaciones = [] }: LoQueAvisa,
+  { apuntes, personas = [], predicaciones = [], eventos = [] }: LoQueAvisa,
   ahora: Date,
 ): readonly RecordatorioPedido[] {
   const hoy = diaDe(ahora.toISOString());
@@ -130,6 +130,7 @@ export function recordatoriosDeAgenda(
     ...apuntes.map((apunte) => ({ apunte, ruta: 'Agenda' as const })),
     ...personas.map(avisoDeCumple).filter((uno) => uno !== null),
     ...predicaciones.map(avisoDePredicacion),
+    ...eventos.map((apunte) => ({ apunte, ruta: 'Iglesia' as const })),
   ];
   return todos
     .flatMap((este) => {

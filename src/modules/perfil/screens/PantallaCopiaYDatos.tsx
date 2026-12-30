@@ -17,11 +17,19 @@ import { PantallaDeAjustes, type PropsDeAjustes } from '../components/PantallaDe
 export interface PropsPantallaCopiaYDatos extends PropsDeAjustes {
   /** `null` si todavía no hay nada que decir. */
   readonly sincronizacion?: SituacionDeSincronizacion | null;
+  /** Si las estadísticas tienen a dónde ir. Si no, no se pregunta por ellas. */
+  readonly conEstadisticas?: boolean;
+  /** Las que se tuvieron con el Acompañante, si ya no hay otra forma de llegar a ellas. */
+  readonly conversaciones?: number;
+  readonly alAbrirConversaciones: () => void;
   readonly alExportar: () => void;
 }
 
 export function PantallaCopiaYDatos({
   sincronizacion = null,
+  conEstadisticas = false,
+  conversaciones = 0,
+  alAbrirConversaciones,
   alExportar,
   alCambiar,
   ...resto
@@ -48,13 +56,15 @@ export function PantallaCopiaYDatos({
               valor={ajustes.soloConWifi}
               alCambiar={(valor) => alCambiar({ soloConWifi: valor })}
             />
-            <Interruptor
-              icono="medir"
-              etiqueta={t('perfil.ajustes.analitica')}
-              explicacion={t('perfil.ajustes.analiticaNota')}
-              valor={ajustes.analitica}
-              alCambiar={(valor) => alCambiar({ analitica: valor })}
-            />
+            {conEstadisticas ? (
+              <Interruptor
+                icono="medir"
+                etiqueta={t('perfil.ajustes.analitica')}
+                explicacion={t('perfil.ajustes.analiticaNota')}
+                valor={ajustes.analitica}
+                alCambiar={(valor) => alCambiar({ analitica: valor })}
+              />
+            ) : null}
           </GrupoFilas>
           {ajustes.respaldoEnNube ? null : (
             <Aviso
@@ -72,6 +82,15 @@ export function PantallaCopiaYDatos({
               detalle={t('perfil.detalles.exportacion')}
               alPulsar={alExportar}
             />
+            {/* Ahí dentro se leen y se borran. */}
+            {conversaciones === 0 ? null : (
+              <Fila
+                icono="ia"
+                titulo={t('ia.titulo')}
+                detalle={t('exportacion.grupos.ia.cuantos', { count: conversaciones })}
+                alPulsar={alAbrirConversaciones}
+              />
+            )}
           </GrupoFilas>
           {/* Apagada, ya lo dice el aviso de arriba. */}
           {sincronizacion === null || !ajustes.respaldoEnNube ? null : (

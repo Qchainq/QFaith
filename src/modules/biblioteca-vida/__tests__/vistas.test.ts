@@ -1,0 +1,177 @@
+// Las formas de mirar lo escrito.
+import type { Referencia } from '@shared/services/contenido/referencia';
+
+import {
+  comoHoy,
+  delTema,
+  desdeElMes,
+  mesesConTextos,
+  pasajesQueVuelven,
+  respuestas,
+  temasConTextos,
+  transcurrido,
+} from '../use-cases/vistas';
+import { piezaDePrueba as pieza } from './piezasDePrueba';
+
+describe('por temas', () => {
+  const piezas = [
+    pieza('a', 'diario', '2026-08-02', { temas: ['gozo', 'familia'] }),
+    pieza('b', 'oracion', '2026-08-01', { temas: ['familia'] }),
+    pieza('c', 'memorial', null),
+  ];
+
+  it('primero de lo que más se ha escrito, y nada de lo que no hay', () => {
+    expect(temasConTextos(piezas)).toEqual([
+      { tema: 'familia', cuantos: 2 },
+      { tema: 'gozo', cuantos: 1 },
+    ]);
+  });
+
+  it('un tema enseña lo suyo, y sin elegir ninguno se ve todo', () => {
+    expect(delTema(piezas, 'gozo').map(({ id }) => id)).toEqual(['a']);
+    expect(delTema(piezas, null)).toHaveLength(3);
+  });
+});
+
+describe('por fechas', () => {
+  const piezas = [
+    pieza('a', 'diario', '2026-08-20'),
+    pieza('b', 'oracion', '2026-08-01'),
+    pieza('c', 'notaSermon', '2025-12-24'),
+    pieza('d', 'diario', '2025-03-02'),
+    pieza('e', 'memorial', null),
+  ];
+
+  it('salta solo a los meses en los que hay algo', () => {
+    expect(mesesConTextos(piezas)).toEqual(['2026-08', '2025-12', '2025-03']);
+  });
+
+  it('desde un mes se sigue bajando hacia atrás, y lo que no tiene fecha queda al final', () => {
+    expect(desdeElMes(piezas, '2025-12').map(({ id }) => id)).toEqual(['c', 'd', 'e']);
+    expect(desdeElMes(piezas, null).map(({ id }) => id)).toEqual(['e']);
+  });
+});
+
+describe('cuánto pasó', () => {
+  it.each([
+    ['2026-08-01', '2026-08-01', 'dias', 0],
+    ['2026-08-01', '2026-08-02', 'dias', 1],
+    ['2026-08-01', '2026-08-14', 'dias', 13],
+    ['2026-08-01', '2026-08-15', 'semanas', 2],
+    ['2026-08-01', '2026-09-28', 'semanas', 8],
+    ['2026-01-15', '2026-03-16', 'meses', 2],
+    ['2026-01-31', '2026-04-30', 'meses', 2],
+    ['2025-01-10', '2026-12-10', 'meses', 23],
+    ['2024-01-10', '2026-01-09', 'meses', 23],
+    ['2024-01-10', '2026-01-10', 'anos', 2],
+    // Se respondió antes de escribirla aquí.
+    ['2026-08-05', '2026-08-01', 'dias', 0],
+  ] as const)('de %s a %s: %s, %i', (desde, hasta, unidad, cuantos) => {
+    expect(transcurrido(desde, hasta)).toEqual({ unidad, cuantos });
+  });
+});
+
+describe('las respuestas', () => {
+  it('lo que se pidió, cuánto pasó y lo que se escribió en el Memorial', () => {
+    const recuerdo = pieza('m', 'memorial', '2026-07-01', { metadatos: { prayer_id: 'a' } });
+    const a = pieza('a', 'oracion', '2026-05-01', {
+      metadatos: { answered_at: '2026-07-01T17:00:00.000Z' },
+    });
+    const b = pieza('b', 'oracion', '2026-08-01', {
+      metadatos: { answered_at: '2026-08-03T17:00:00.000Z' },
+    });
+    const enEspera = pieza('c', 'oracion', '2026-08-01', { metadatos: { answered_at: null } });
+
+    // De la última respondida a la primera.
+    expect(respuestas([b, enEspera, recuerdo, a])).toEqual([
+      {
+        peticion: b,
+        pedidaEl: '2026-08-01',
+        respondidaEl: '2026-08-03',
+        paso: { unidad: 'dias', cuantos: 2 },
+        recuerdo: null,
+      },
+      {
+        peticion: a,
+        pedidaEl: '2026-05-01',
+        respondidaEl: '2026-07-01',
+        paso: { unidad: 'meses', cuantos: 2 },
+        recuerdo,
+      },
+    ]);
+  });
+});
+
+describe('los pasajes que vuelven', () => {
+  const salmo = (
+    versiculoInicio: number | null,
+    versiculoFin: number | null = null,
+  ): Referencia => ({
+    libro: 'PSA',
+    capitulo: 23,
+    versiculoInicio,
+    versiculoFin,
+  });
+  const juan: Referencia = { libro: 'JHN', capitulo: 3, versiculoInicio: 16, versiculoFin: null };
+
+  it('primero el que está en más textos, y cada texto cuenta una vez', () => {
+    const a = pieza('a', 'diario', '2026-08-02', { pasajes: [juan, salmo(1), salmo(4)] });
+    const b = pieza('b', 'oracion', '2026-08-01', { pasajes: [salmo(1, 3)] });
+    expect(pasajesQueVuelven([a, b])).toEqual([
+      // Con líneas distintas, el capítulo entero.
+      { clave: 'PSA:23', pasaje: salmo(null), piezas: [a, b] },
+      { clave: 'JHN:3', pasaje: juan, piezas: [a] },
+    ]);
+  });
+});
+
+describe('un día como hoy', () => {
+  const HOY = '2026-08-02';
+  const nada = () => 'Una tarde tranquila.';
+  const ver = (piezas: Parameters<typeof comoHoy>[0], loQueDice = nada) =>
+    comoHoy(piezas, HOY, loQueDice).map(({ id }) => id);
+
+  it('lo de este mismo día en otros años, del más cercano al más lejano', () => {
+    expect(
+      ver([
+        pieza('hoy', 'diario', HOY),
+        pieza('ayer', 'diario', '2026-08-01'),
+        pieza('uno', 'diario', '2025-08-02'),
+        pieza('cerca', 'diario', '2025-08-03'),
+        pieza('siete', 'memorial', '2019-08-02'),
+        pieza('nunca', 'memorial', null),
+      ]),
+    ).toEqual(['uno', 'siete']);
+  });
+
+  it('lo que pesaba no sale a buscar a nadie', () => {
+    expect(
+      ver([
+        pieza('a', 'diario', '2025-08-02', { temas: ['ansiedad'] }),
+        pieza('b', 'diario', '2025-08-02', { metadatos: { entry_type: 'private_confession' } }),
+        pieza('c', 'oracion', '2025-08-02', { metadatos: { category_code: 'salud' } }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it.each([
+    'Hoy enterramos al abuelo.',
+    'Me he quedado sin trabajo.',
+    'Nos divorciamos.',
+    'We lost the baby.',
+    'Mom’s funeral was today.',
+    'No quiero seguir viviendo.',
+  ])('tampoco lo que lo dice con otras palabras: «%s»', (texto) => {
+    expect(ver([pieza('a', 'diario', '2025-08-02')], () => texto)).toEqual([]);
+  });
+
+  it('solo se abre lo que podría enseñarse', () => {
+    const abrir = jest.fn(nada);
+    comoHoy(
+      [pieza('ayer', 'diario', '2026-08-01'), pieza('uno', 'diario', '2025-08-02')],
+      HOY,
+      abrir,
+    );
+    expect(abrir).toHaveBeenCalledTimes(1);
+  });
+});

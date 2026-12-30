@@ -2,11 +2,14 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
+import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
+import { AJUSTES_POR_DEFECTO } from '@modules/perfil/use-cases/gestionPerfil';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 import {
   ProveedorSincronizacion,
   type Sincronizacion,
 } from '@modules/sincronizacion/services/contextoSincronizacion';
+import { configuracion } from '@shared/constants/configuracion';
 import es from '@shared/i18n/locales/es.json';
 import { derivarParDeCompartir } from '@shared/services/crypto/comparticion';
 import { generarUuidDesde } from '@shared/services/crypto/aleatoriedad';
@@ -17,6 +20,8 @@ import {
   olvidarDispositivo,
   parDeCompartir,
 } from '@shared/services/keys/servicioClaves';
+import { puertoDePrueba } from '@shared/services/notificaciones/__tests__/puertoDePrueba';
+import { crearServicioNotificaciones } from '@shared/services/notificaciones/servicioNotificaciones';
 import type { RepositorioComparticion } from '@shared/services/supabase/repositorioComparticion';
 import type { FilaEvento, RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 import {
@@ -44,8 +49,11 @@ const { iglesia: textos, compartir, comun } = es;
 const { recibidas, sinRecibir } = compartir;
 
 const mockPerfil: { nombre: string | null } = { nombre: null };
+const mockAjustes = AJUSTES_POR_DEFECTO;
 jest.mock('@modules/perfil/hooks/usePerfil', () => ({
   usePerfil: () => ({ data: mockPerfil }),
+  useAjustes: () => ({ data: mockAjustes }),
+  useGuardarAjustes: () => ({ error: null, reset: () => undefined, mutate: () => undefined }),
   useCopiaEnLaNube: () => ({ encendida: true, soloConWifi: false }),
 }));
 
@@ -88,10 +96,12 @@ const montar = (
       construir={construir}
       sincronizarEnSegundoPlano={false}
     >
-      <IglesiaContenedor
-        repositorio={repositorioDeIglesia}
-        comparticion={repositorioDeComparticion}
-      />
+      <ProveedorNotificaciones servicio={crearServicioNotificaciones(puertoDePrueba().puerto)}>
+        <IglesiaContenedor
+          repositorio={repositorioDeIglesia}
+          comparticion={repositorioDeComparticion}
+        />
+      </ProveedorNotificaciones>
     </ProveedorSincronizacion>,
   );
 };
@@ -171,6 +181,15 @@ describe('sin iglesia', () => {
 
     expect(await screen.findByText(textos.queSeVe.no.texto)).toBeTruthy();
     expect(screen.getByText(textos.queSeVe.si.texto)).toBeTruthy();
+  });
+
+  it('con el Acompañante encendido, lo que se habla con él tampoco lo ve', async () => {
+    const encendido = jest.replaceProperty(configuracion, 'acompanante', true);
+    montar();
+
+    expect(await screen.findByText(textos.queSeVe.no.texto_conAcompanante)).toBeTruthy();
+    expect(screen.getByText(textos.queSeVe.si.texto)).toBeTruthy();
+    encendido.restore();
   });
 
   it('no presiona para unirse a nada', async () => {

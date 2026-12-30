@@ -31,24 +31,30 @@ export type Cadencia =
   | { readonly tipo: 'mensual'; readonly dia: number }
   | { readonly tipo: 'unica'; readonly fecha: string };
 
+/** Algo de lo que se avisa: qué es y dónde se abre. Nunca contenido. */
+export interface LoSenalado {
+  /** A dónde lleva al tocarlo. De la lista cerrada. */
+  readonly ruta: Ruta;
+  /** Identificador opaco de la entidad, para poder abrirla. */
+  readonly entidadId: string;
+  readonly categoria: Categoria;
+  /** De qué día es la vez de la que avisa, si es de algo que se repite. */
+  readonly dia?: string | undefined;
+}
+
 /** Un aviso listo para programar. Sin texto libre: solo claves. */
-export interface AvisoProgramable {
+export interface AvisoProgramable extends LoSenalado {
   /**
    * Identificador estable. Programar dos veces el mismo sustituye, no suma.
    */
   readonly id: string;
-  readonly categoria: Categoria;
   readonly claveTitulo: string;
   readonly claveCuerpo: string;
   /** Hora local. El sistema la mantiene aunque cambie la hora o el país. */
   readonly minutoDelDia: MinutoDelDia;
   readonly cadencia: Cadencia;
-  /** A dónde lleva al tocarlo. De la lista cerrada. */
-  readonly ruta: Ruta;
-  /** Identificador opaco de la entidad, para poder abrirla. Nunca contenido. */
-  readonly entidadId: string;
-  /** De qué día es la vez de la que avisa, si es de algo que se repite. */
-  readonly dia?: string;
+  /** Todo de lo que avisa, si a esa hora hay más de una cosa. */
+  readonly junto?: readonly LoSenalado[];
 }
 
 /** Lo que hace falta para enseñar uno de muestra: qué dice y a qué hora. */

@@ -25,8 +25,10 @@ export interface Hecho {
   readonly dia: string;
   /** El instante entero si se sabe, para ordenar lo de un mismo día. */
   readonly cuando: string;
-  /** El registro donde está escrito su nombre. Un plan no lleva el suyo encima. */
+  /** El registro donde está escrito su nombre. Un plan del catálogo no lleva el suyo encima. */
   readonly de: { readonly tipo: TipoContenido; readonly id: string } | null;
+  /** De qué plan o de qué hábito es, si es de alguno. */
+  readonly parteDe?: string;
 }
 
 export interface Cuenta {

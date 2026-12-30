@@ -6,15 +6,19 @@
 import { clasificar } from '@modules/biblioteca-vida/use-cases/clasificador';
 import type { Tema } from '@modules/biblioteca-vida/models/biblioteca';
 import { claveDeDia } from '@modules/planes/models/plan';
+import { claveDeIlustracion } from '@modules/predicaciones/models/clave';
+import { esPasoPorDefecto } from '@modules/predicaciones/use-cases/empezar';
 import { claveDeAccion } from '@modules/sermones/models/sermon';
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import type { LlaveDeContenido } from '@shared/services/contenido/abrirContenido';
 import type { TipoContenido } from '@shared/services/contenido/catalogo';
 import {
+  claveDeQueEs,
   describirContenido,
   type Descripcion,
 } from '@shared/services/contenido/describirContenido';
 import { prepararTexto } from '@shared/services/contenido/palabras';
+import { CLASE_ILUSTRACION } from '@shared/services/contenido/predicacion';
 import { crearRespiro } from '@shared/services/contenido/respiro';
 
 import { GRUPO_POR_TIPO, type Destino, type Documento, type Grupo } from '../models/busqueda';
@@ -57,12 +61,40 @@ const texto = (valor: unknown): string | null => (typeof valor === 'string' ? va
 function datoDe({ datos }: Descripcion, campo: string): string | null {
   const valor = datos.find((dato) => dato.campo === campo)?.valor;
   if (valor?.clase === 'fecha') return valor.dia;
-  if (valor?.clase === 'pasos') return valor.pasos.map(({ texto: uno }) => uno).join(' · ');
+  if (valor?.clase === 'pasos') {
+    // Los que pone la aplicación están en todas: buscar «pasaje» las traería a todas.
+    const suyos = valor.pasos.filter(({ texto: uno }) => !esPasoPorDefecto(uno));
+    return suyos.map(({ texto: uno }) => uno).join(' · ');
+  }
+  if (valor?.clase === 'respuestas') {
+    return valor.respuestas.map(({ texto: una }) => una).join(' · ');
+  }
+  if (valor?.clase === 'veces') {
+    return valor.veces
+      .flatMap(({ lugar, comoFue, cambiaria }) => [lugar, comoFue, cambiaria])
+      .filter((uno) => uno !== '')
+      .join(' · ');
+  }
   return valor?.clase === 'literal' ? valor.texto : null;
 }
 
 /** Lo que se escribe aparte del texto, y también se busca. */
-const DENTRO = ['lugar', 'idea', 'puntos', 'encargadaA', 'nombresDeAntes'] as const;
+const DENTRO = [
+  'lugar',
+  'idea',
+  'puntos',
+  'encargadaA',
+  'nombresDeAntes',
+  // Lo que se escribe preparando una predicación, y lo que se cuenta después de darla.
+  'serie',
+  'sepa',
+  'sienta',
+  'haga',
+  'respuestas',
+  'apuntes',
+  'pasos',
+  'veces',
+] as const;
 
 /** Lo que no se busca aunque esté: ni siquiera se abre. */
 const fuera = ({ metadatos }: RegistroLocal): boolean =>
@@ -93,12 +125,19 @@ function destinoDe(tipo: TipoContenido, { registro, contenido }: Abierto): Desti
     case 'agenda_items':
     case 'encounters':
     case 'people':
-    case 'teachings':
     case 'journal_entries':
     case 'prayers':
+    case 'habits':
+    case 'goals':
     case 'memorials':
     case 'sermon_notes':
       return { a: 'registro', tipo, clave: id };
+    case 'teachings':
+      return {
+        a: 'registro',
+        tipo,
+        clave: contenido.queEs === CLASE_ILUSTRACION ? claveDeIlustracion(id) : id,
+      };
     case 'reading_progress': {
       const { user_plan_id: inscripcionId, day_number: numero } = metadatos;
       return typeof inscripcionId === 'string' && typeof numero === 'number'
@@ -137,7 +176,9 @@ function fechaDe(tipo: TipoContenido, { registro, contenido }: Abierto): string 
     case 'encounters':
       return datoDe(contenido, 'dia');
     case 'people':
-      // No es de ningún día.
+    case 'habits':
+    case 'goals':
+      // No son de ningún día.
       return null;
     case 'journal_entries':
       return texto(metadatos.entry_date) ?? creadoEn;
@@ -168,7 +209,7 @@ function aDocumento(
   return {
     id: `${tipo}:${abierto.registro.id}`,
     grupo,
-    clase: `contenido.tipos.${tipo}`,
+    clase: claveDeQueEs(abierto.contenido),
     titulo: abierto.contenido.titulo,
     referencia: abierto.contenido.referencia,
     delPlan:

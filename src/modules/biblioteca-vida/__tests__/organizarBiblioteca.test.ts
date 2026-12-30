@@ -1,208 +1,249 @@
-// Las dos reglas del módulo: no se copia contenido y reclasificar actualiza
-// en lugar de acumular.
-import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
-import {
-  cifrar,
-  crearClaveContenido,
-  derivarClaves,
-  descifrar,
-  generarClaveMaestra,
-} from '@shared/services/crypto/servicioCriptografia';
-import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
-import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
+// Reunir lo escrito: qué entra, con qué fecha, de qué trata y qué se queda fuera.
+import type { Metadatos, RegistroLocal } from '@shared/database/tipos';
+import { inicializarI18n } from '@shared/i18n';
+import type { TipoContenido } from '@shared/services/contenido/catalogo';
+import { fingirHoy } from '@shared/testing/fingirHoy';
 
-import type { Aportacion, FuenteBiblioteca } from '../models/biblioteca';
-import { crearRepositorioBiblioteca, TIPO_ELEMENTO } from '../repositories/repositorioBiblioteca';
-import { identificadorDeFicha, organizar } from '../use-cases/organizarBiblioteca';
+import type { Correccion, Tema } from '../models/biblioteca';
+import { organizar, type Biblioteca } from '../use-cases/organizarBiblioteca';
+import { crearCitasDe } from '../use-cases/pasajes';
+import { claveDeDominio, registroDePrueba, USUARIO } from './piezasDePrueba';
 
-const USUARIO = 'usuario-1';
+const citasDe = crearCitasDe(inicializarI18n().getFixedT('es'));
+const pedidas = jest.fn();
+let guardado: RegistroLocal[];
+let correcciones: Map<string, Correccion>;
 
-function montar() {
-  const almacen = crearAlmacenEnMemoria();
-  const servidor = crearServidorEnMemoria();
-  const motor = crearMotorSincronizacion({
-    almacen,
-    remoto: servidor,
-    usuarioId: USUARIO,
-    dispositivoId: 'dispositivo-1',
-  });
-  const derivadas = derivarClaves(generarClaveMaestra());
-  const clave = crearClaveContenido('bibliotecaVida');
-
-  const vinculo = (entidadId: string) => ({
-    usuarioId: USUARIO,
-    tipoEntidad: TIPO_ELEMENTO,
-    entidadId,
-  });
-
-  return {
-    almacen,
-    servidor,
-    motor,
-    abrirFicha: async (id: string): Promise<object> => {
-      const { sobre } = (await almacen.obtener(TIPO_ELEMENTO, id))!;
-      return JSON.parse(descifrar({ sobre, clave, vinculo: vinculo(id) })) as object;
-    },
-    cifrarFicha: (id: string, contenido: object) =>
-      cifrar({
-        contenido: JSON.stringify(contenido),
-        clave,
-        claveHash: derivadas.claveHash,
-        vinculo: vinculo(id),
-      }),
-    repositorio: crearRepositorioBiblioteca({
-      motor,
-      almacen,
-      usuarioId: USUARIO,
-      claveBiblioteca: () => clave,
-      claveHash: () => derivadas.claveHash,
-    }),
-  };
-}
-
-const fuente = (aportaciones: readonly Aportacion[]): FuenteBiblioteca => ({
-  aportaciones: async () => aportaciones,
-});
-
-const ENTRADA: Aportacion = {
-  origen: 'diario',
-  origenId: '11111111-1111-4111-8111-111111111111',
-  titulo: 'Gratitud de hoy',
-  texto: 'Con mi familia sentí mucho gozo. '.repeat(20),
-  ocurridoEn: '2026-08-02T10:00:00.000Z',
+const poner = (
+  tipo: TipoContenido,
+  id: string,
+  contenido: object,
+  metadatos?: Metadatos,
+  cambio?: Partial<RegistroLocal>,
+): void => {
+  guardado = guardado.filter((otro) => otro.id !== id);
+  guardado.push(registroDePrueba(tipo, id, contenido, metadatos, cambio));
 };
+const entrada = (id: string, contenido: object, metadatos: Metadatos = {}): void =>
+  poner(
+    'journal_entries',
+    id,
+    { titulo: '', cuerpo: '', etiquetas: [], ...contenido },
+    { entry_date: '2026-08-02', entry_type: 'general', is_ark_protected: false, ...metadatos },
+  );
+const peticion = (id: string, contenido: object, metadatos: Metadatos = {}): void =>
+  poner(
+    'prayers',
+    id,
+    { titulo: '', detalle: '', personas: [], ...contenido },
+    { status: 'active', answered_at: null, category_code: null, ...metadatos },
+  );
 
-describe('no se copia contenido', () => {
-  it('guarda un resumen corto, no el texto completo', async () => {
-    const { repositorio } = montar();
+const ordenar = (anterior?: Biblioteca): Promise<Biblioteca> =>
+  organizar(
+    {
+      almacen: {
+        listar: async (tipo) => guardado.filter(({ tipoEntidad }) => tipoEntidad === tipo),
+      },
+      usuarioId: USUARIO,
+      claveDeDominio: (dominio) => {
+        pedidas(dominio);
+        return claveDeDominio(dominio);
+      },
+      citasDe,
+      correcciones,
+    },
+    anterior?.leido ?? new Map(),
+  );
+const suya = async (id: string) => (await ordenar()).piezas.find((pieza) => pieza.id === id);
+const temasDe = async (id: string): Promise<readonly Tema[]> => (await suya(id))?.temas ?? [];
 
-    await organizar(repositorio, [fuente([ENTRADA])]);
-
-    const { elementos } = await repositorio.listar();
-    expect(elementos[0]?.resumen.length).toBeLessThanOrEqual(160);
-    expect(elementos[0]?.resumen.length).toBeLessThan(ENTRADA.texto.length);
-  });
-
-  it('el resumen tampoco sale en claro del dispositivo', async () => {
-    const { repositorio, almacen } = montar();
-
-    await organizar(repositorio, [fuente([ENTRADA])]);
-
-    const registros = await almacen.listar(TIPO_ELEMENTO);
-    const crudo = JSON.stringify(registros);
-    expect(crudo).not.toContain('familia');
-    expect(crudo).not.toContain('Gratitud');
-    // La referencia al registro de origen sí: el servidor ya lo conocía.
-    expect(crudo).toContain(ENTRADA.origenId);
-  });
-
-  it('clasifica en temas a partir del texto descifrado', async () => {
-    const { repositorio } = montar();
-
-    await organizar(repositorio, [fuente([ENTRADA])]);
-
-    const { elementos } = await repositorio.listar();
-    expect(elementos[0]?.temas).toEqual(expect.arrayContaining(['familia', 'gozo']));
-  });
+beforeEach(() => {
+  guardado = [];
+  correcciones = new Map();
+  pedidas.mockClear();
 });
 
-describe('reclasificar', () => {
-  it('pasar el organizador dos veces no duplica nada', async () => {
-    const { repositorio } = montar();
+describe('todo lo suyo', () => {
+  it('reúne el diario, las peticiones, el Memorial, las notas y lo escrito al leer un plan', async () => {
+    entrada('d', { cuerpo: 'Una tarde tranquila.' });
+    peticion('o', { titulo: 'Por el examen' });
+    poner('memorials', 'm', { titulo: 'La casa', relato: 'Llegó.', personas: [] });
+    poner('sermon_notes', 's', { titulo: 'El domingo', notas: 'Tres ideas.' });
+    poner('bible_notes', 'b', { texto: 'Vuelvo aquí.' }, { bible_references: [] });
+    poner('reading_progress', 'p', { reflexion: 'Me quedo con esto.' }, { day_number: 3 });
 
-    await organizar(repositorio, [fuente([ENTRADA])]);
-    await organizar(repositorio, [fuente([ENTRADA])]);
+    const { piezas, ilegibles } = await ordenar();
 
-    expect((await repositorio.listar()).elementos).toHaveLength(1);
+    expect(piezas.map(({ origen }) => origen).sort()).toEqual([
+      'diario',
+      'lecturaDePlan',
+      'memorial',
+      'notaBiblica',
+      'notaSermon',
+      'oracion',
+    ]);
+    expect(ilegibles).toBe(0);
   });
 
-  it('el identificador de la ficha es estable entre dispositivos', async () => {
-    // Dos dispositivos calculan el mismo identificador sin coordinarse, que
-    // es lo que evita duplicar la ficha al sincronizar.
-    expect(identificadorDeFicha('diario', ENTRADA.origenId)).toBe(
-      identificadorDeFicha('diario', ENTRADA.origenId),
+  it('un día de lectura hecho sin escribir nada no es algo que volver a leer', async () => {
+    poner('reading_progress', 'p', { reflexion: '' }, { day_number: 3 });
+    expect((await ordenar()).piezas).toEqual([]);
+  });
+
+  it('lo que se fue anotando de una petición va con ella, y también dice de qué trata', async () => {
+    peticion('o', { titulo: 'Por el examen' });
+    const avance = (id: string, texto: string, creadoEn: string): void =>
+      poner('prayer_updates', id, { texto }, { prayer_id: 'o' }, { creadoEn });
+    avance('a2', 'Ya tengo más esperanza.', '2026-08-09T15:00:00.000Z');
+    avance('a1', 'Leí Salmos 23.', '2026-08-04T15:00:00.000Z');
+
+    const { piezas } = await ordenar();
+
+    expect(piezas).toHaveLength(1);
+    expect(piezas[0]?.temas).toEqual(['esperanza']);
+    expect(piezas[0]?.pasajes).toMatchObject([{ libro: 'PSA', capitulo: 23 }]);
+    expect(piezas[0]?.avances.map(({ id }) => id)).toEqual(['a1', 'a2']);
+  });
+
+  it('lo que no se puede abrir se cuenta y no tumba lo demás', async () => {
+    entrada('bien', { cuerpo: 'Texto.' });
+    entrada('mal', { cuerpo: 'Texto.' });
+    guardado = guardado.map((uno) =>
+      uno.id === 'mal' ? { ...uno, usuarioId: 'otro', id: 'x' } : uno,
     );
-    expect(identificadorDeFicha('diario', ENTRADA.origenId)).not.toBe(
-      identificadorDeFicha('oracion', ENTRADA.origenId),
+    const { piezas, ilegibles, leido } = await ordenar();
+    expect(piezas.map(({ id }) => id)).toEqual(['bien']);
+    expect(ilegibles).toBe(1);
+    // Quizá era que la aplicación se estaba bloqueando: la próxima vez se vuelve a intentar.
+    expect(leido.has('x')).toBe(false);
+  });
+});
+
+describe('el Arca', () => {
+  it('no se abre, ni se dice que está', async () => {
+    entrada('d', { cuerpo: 'Solo para mí.' }, { is_ark_protected: true });
+    expect(await ordenar()).toMatchObject({ piezas: [], ilegibles: 0, nuevos: 0 });
+    expect(pedidas).not.toHaveBeenCalled();
+  });
+
+  it('de lo que pasa al Arca no se recuerda ni de qué trataba', async () => {
+    entrada('d', { cuerpo: 'Con mi familia.' });
+    const antes = await ordenar();
+    expect(antes.leido.get('d')?.temas).toEqual(['familia']);
+    entrada('d', { cuerpo: 'Con mi familia.' }, { is_ark_protected: true });
+    expect((await ordenar(antes)).leido.size).toBe(0);
+  });
+});
+
+describe('la fecha es la de lo que cuenta', () => {
+  it('de una entrada, el día que se eligió, y no el de cuando se tecleó', async () => {
+    entrada('d', { cuerpo: 'Texto.' }, { entry_date: '2019-05-04' });
+    expect(await suya('d')).toMatchObject({ dia: '2019-05-04' });
+  });
+
+  it('de un recuerdo, la suya; y si no se acuerda, ninguna', async () => {
+    const recuerdo = { titulo: 'La casa', relato: 'Llegó.', personas: [] };
+    poner('memorials', 'con', recuerdo, { occurred_on: '2001-12-24' });
+    poner('memorials', 'sin', recuerdo, { occurred_on: null });
+    const { piezas } = await ordenar();
+    // Lo que no tiene fecha, al final.
+    expect(piezas.map(({ id, dia }) => [id, dia])).toEqual([
+      ['con', '2001-12-24'],
+      ['sin', null],
+    ]);
+  });
+
+  it('de lo demás, el día en que se escribió, en el huso del teléfono', async () => {
+    fingirHoy('2026-09-05T18:00:00.000Z');
+    // Las once de la noche en Bogotá, que en UTC ya es el día siguiente.
+    peticion('o', { titulo: 'Por el examen' });
+    guardado = guardado.map((uno) => ({ ...uno, creadoEn: '2026-08-02T04:00:00.000Z' }));
+    expect(await suya('o')).toMatchObject({ dia: '2026-08-01' });
+    jest.useRealTimers();
+  });
+
+  it('va de lo último a lo primero', async () => {
+    entrada('mayo', { cuerpo: 'Texto.' }, { entry_date: '2026-05-01' });
+    entrada('julio', { cuerpo: 'Texto.' }, { entry_date: '2026-07-01' });
+    entrada('junio', { cuerpo: 'Texto.' }, { entry_date: '2026-06-01' });
+    const { piezas } = await ordenar();
+    expect(piezas.map(({ id }) => id)).toEqual(['julio', 'junio', 'mayo']);
+  });
+});
+
+describe('de qué trata', () => {
+  it('lo que se dijo con la categoría o con el tipo no hay que adivinarlo', async () => {
+    peticion('o', { titulo: 'Por Marta' }, { category_code: 'familia' });
+    entrada('d', { cuerpo: 'Una tarde tranquila.' }, { entry_type: 'gratitude' });
+    expect(await temasDe('o')).toEqual(['familia']);
+    expect(await temasDe('d')).toEqual(['gozo']);
+  });
+
+  it('lo que puso la persona manda, aunque cambie el texto o no haya elegido ninguno', async () => {
+    entrada('d', { cuerpo: 'Con mi familia.' });
+    correcciones.set('d', { id: 'f', origen: 'diario', origenId: 'd', temas: ['perdon'] });
+    expect(await suya('d')).toMatchObject({ temas: ['perdon'], aMano: true });
+    entrada('d', { cuerpo: 'Me da miedo.' });
+    expect(await suya('d')).toMatchObject({ temas: ['perdon'], aMano: true });
+    correcciones.set('d', { id: 'f', origen: 'diario', origenId: 'd', temas: [] });
+    expect(await suya('d')).toMatchObject({ temas: [], aMano: true });
+  });
+});
+
+describe('los pasajes', () => {
+  it('el de la nota, los enlazados y los que se nombran, sin repetirse', async () => {
+    const pasaje = { libro: 'JHN', capitulo: 3, versiculoInicio: 16, versiculoFin: null };
+    poner(
+      'bible_notes',
+      'b',
+      { texto: 'Como en Juan 3:16 y en Salmos 23.' },
+      {
+        bible_references: [pasaje],
+      },
     );
+    expect((await suya('b'))?.pasajes).toEqual([
+      pasaje,
+      { libro: 'PSA', capitulo: 23, versiculoInicio: null, versiculoFin: null },
+    ]);
   });
 
-  it('actualiza la ficha cuando el original cambia', async () => {
-    const { repositorio } = montar();
-    await organizar(repositorio, [fuente([ENTRADA])]);
-
-    await organizar(repositorio, [fuente([{ ...ENTRADA, titulo: 'Título corregido' }])]);
-
-    const { elementos } = await repositorio.listar();
-    expect(elementos).toHaveLength(1);
-    expect(elementos[0]?.titulo).toBe('Título corregido');
+  it('un nombre de persona con un número al lado no es un pasaje', async () => {
+    entrada('d', { cuerpo: 'Hoy vi a Juan 3 veces, y son los números 5 y 8.' });
+    expect((await suya('d'))?.pasajes).toEqual([]);
   });
 });
 
-describe('lo que llega de otra versión de la aplicación', () => {
-  it('volver a clasificar no quita lo que aquí no se conoce', async () => {
-    const { repositorio, motor, abrirFicha, cifrarFicha } = montar();
-    await organizar(repositorio, [fuente([ENTRADA])]);
-    const id = identificadorDeFicha(ENTRADA.origen, ENTRADA.origenId);
-    await motor.registrarCambioLocal({
-      id,
-      tipoEntidad: TIPO_ELEMENTO,
-      sobre: cifrarFicha(id, { ...(await abrirFicha(id)), lugar: 'En casa' }),
-    });
+describe('volver a entrar', () => {
+  it('lo que no ha cambiado no se abre otra vez', async () => {
+    entrada('d', { cuerpo: 'Con mi familia.' });
+    peticion('o', { titulo: 'Por el examen' });
+    const antes = await ordenar();
+    expect(antes.nuevos).toBe(2);
+    pedidas.mockClear();
 
-    await organizar(repositorio, [fuente([{ ...ENTRADA, titulo: 'Otro título' }])]);
-
-    expect(await abrirFicha(id)).toMatchObject({ titulo: 'Otro título', lugar: 'En casa' });
-  });
-});
-
-describe('originales que desaparecen', () => {
-  it('retira la ficha cuyo registro de origen ya no está', async () => {
-    // Si alguien borró una entrada del diario, su rastro en la Biblioteca
-    // tiene que irse también: dejarlo sería una copia por la puerta de atrás.
-    const { repositorio } = montar();
-    await organizar(repositorio, [fuente([ENTRADA])]);
-
-    const resumen = await organizar(repositorio, [fuente([])]);
-
-    expect(resumen.retirados).toBe(1);
-    expect((await repositorio.listar()).elementos).toHaveLength(0);
-  });
-});
-
-describe('varias fuentes', () => {
-  it('compone lo que publica cada módulo sin que se conozcan entre sí', async () => {
-    const { repositorio } = montar();
-    const peticion: Aportacion = {
-      origen: 'oracion',
-      origenId: '22222222-2222-4222-8222-222222222222',
-      titulo: 'Por la salud de Marta',
-      texto: 'Tengo miedo de lo que digan mañana.',
-      ocurridoEn: '2026-08-01T10:00:00.000Z',
-    };
-
-    await organizar(repositorio, [fuente([ENTRADA]), fuente([peticion])]);
-
-    const { elementos } = await repositorio.listar();
-    expect(elementos.map((elemento) => elemento.origen).sort()).toEqual(['diario', 'oracion']);
-    // Y cada una se clasifica por su cuenta.
-    expect(elementos.find((elemento) => elemento.origen === 'oracion')?.temas).toContain(
-      'ansiedad',
-    );
+    const otra = await ordenar(antes);
+    expect(otra.nuevos).toBe(0);
+    expect(pedidas).not.toHaveBeenCalled();
+    expect(otra.piezas).toEqual(antes.piezas);
   });
 
-  it('ordena por cronología, de lo más reciente a lo más antiguo', async () => {
-    const { repositorio } = montar();
-    const antigua: Aportacion = {
-      ...ENTRADA,
-      origenId: '33333333-3333-4333-8333-333333333333',
-      titulo: 'Antigua',
-      ocurridoEn: '2026-01-01T10:00:00.000Z',
-    };
+  it('lo que se cambia y lo que se borra queda al día', async () => {
+    entrada('d', { cuerpo: 'Con mi familia.' });
+    entrada('otra', { cuerpo: 'Texto.' });
+    const antes = await ordenar();
+    entrada('d', { cuerpo: 'Tuve miedo.' });
+    guardado = guardado.filter(({ id }) => id !== 'otra');
 
-    await organizar(repositorio, [fuente([antigua, ENTRADA])]);
+    const otra = await ordenar(antes);
+    expect(otra.nuevos).toBe(1);
+    expect(otra.piezas.map(({ id, temas }) => [id, temas])).toEqual([['d', ['ansiedad']]]);
+    expect([...otra.leido.keys()]).toEqual(['d']);
+  });
 
-    const { elementos } = await repositorio.listar();
-    expect(elementos[0]?.titulo).toBe('Gratitud de hoy');
+  it('de lo que hay que recordar no se guarda nada de lo escrito', async () => {
+    entrada('d', { titulo: 'La casa azul', cuerpo: 'Con mi familia.' });
+    const { leido } = await ordenar();
+    expect(JSON.stringify([...leido])).not.toMatch(/azul|Con mi/);
   });
 });

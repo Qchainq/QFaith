@@ -3,6 +3,7 @@
 // o dejar a alguien atrapado sin salida, así que se prueba fase por fase.
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
+import { ErrorApp } from '@shared/errores/erroresApp';
 import es from '@shared/i18n/locales/es.json';
 import { renderizar } from '@shared/testing/renderizar';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
@@ -25,6 +26,11 @@ function accionesDePrueba(): AccionesAutenticacion {
     puertas: [],
     entrandoPor: null,
     alEntrarPorPuerta: jest.fn(),
+    correoSinConfirmar: null,
+    alConfirmarCorreo: jest.fn(async () => undefined),
+    alDecirQueYaEstaConfirmado: jest.fn(async () => undefined),
+    alPedirOtroCodigo: jest.fn(async () => undefined),
+    alDejarDeConfirmar: jest.fn(),
     identificado: null,
     alDarContrasena: jest.fn(async () => undefined),
     alAbrirConAnterior: jest.fn(async () => undefined),
@@ -84,6 +90,18 @@ describe('cada fase muestra su pantalla', () => {
 });
 
 describe('salidas sin callejones', () => {
+  // Con la pantalla de rescate puede acabar de crear la cuenta un `Arranque` que ya no está.
+  it.each(['confirmandoCorreo', 'eligiendoContrasena', 'escribiendoContrasena'] as const)(
+    '«%s» sin lo que necesita lleva a entrar, y no a una pantalla vacía',
+    (fase) => {
+      useEstadoSesion.setState({ fase });
+      montar();
+
+      expect(useEstadoSesion.getState().fase).toBe('sinSesion');
+      expect(screen.getByLabelText(autenticacion.correo)).toBeTruthy();
+    },
+  );
+
   it('de la bienvenida se va a crear la cuenta o a entrar, y al volver está el mismo paso', () => {
     useEstadoSesion.setState({ fase: 'onboarding' });
     const { alElegirModo } = montar();
@@ -123,6 +141,47 @@ describe('salidas sin callejones', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
 
     expect(useEstadoSesion.getState().fase).toBe('sinSesion');
+  });
+
+  it('con el correo sin confirmar se escribe el código, se pide otro o se deja', async () => {
+    useEstadoSesion.setState({ fase: 'confirmandoCorreo' });
+    const correo = 'ana@ejemplo.invalid';
+    const acciones = montar({
+      ...accionesDePrueba(),
+      correoSinConfirmar: { correo, enviado: true },
+    });
+    expect(screen.getByText(new RegExp(correo))).toBeTruthy();
+    const pulsar = async (name: string) =>
+      act(async () => fireEvent.press(screen.getByRole('button', { name })));
+
+    fireEvent.changeText(screen.getByLabelText('Código del correo'), '123456');
+    await pulsar('Confirmar');
+    expect(acciones.alConfirmarCorreo).toHaveBeenCalledWith('123456');
+    await pulsar('Enviar otro código');
+    expect(acciones.alPedirOtroCodigo).toHaveBeenCalledTimes(1);
+    await pulsar(autenticacion.confirmarCorreo.yaConfirmado);
+    expect(acciones.alDecirQueYaEstaConfirmado).toHaveBeenCalledTimes(1);
+
+    jest.mocked(acciones.alConfirmarCorreo).mockRejectedValueOnce(
+      new ErrorApp({
+        codigo: 'CONTRASENA_SIN_PONER',
+        categoria: 'autenticacion',
+        claveMensaje: 'autenticacion.confirmarCorreo.faltaContrasena',
+        puedeReintentarse: false,
+      }),
+    );
+    fireEvent.changeText(screen.getByLabelText('Código del correo'), '123456');
+    await pulsar('Confirmar');
+    await pulsar(autenticacion.olvideContrasena);
+    expect(acciones.alOlvidarContrasena).toHaveBeenCalledWith(correo);
+
+    // Corregir el correo es crear otra cuenta. Volver, entrar en la que ya está creada.
+    await pulsar(autenticacion.cambiarCorreo.otraVez);
+    await pulsar(comun.volver);
+    expect(jest.mocked(acciones.alDejarDeConfirmar).mock.calls).toEqual([
+      ['registro'],
+      ['inicioSesion'],
+    ]);
   });
 
   it('desde la contraseña anterior se puede abrir, empezar de nuevo o volver', async () => {

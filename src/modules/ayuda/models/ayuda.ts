@@ -4,13 +4,30 @@
 // y a veces es justo por eso por lo que la busca.
 
 /** Las preguntas, por temas. Sus textos están en i18n, con estos mismos nombres. */
-export const TEMAS = [
+const TODOS = [
   { id: 'privacidad', preguntas: ['quienLee', 'iglesia', 'ia', 'puertas', 'arca'] },
   { id: 'telefono', preguntas: ['olvide', 'estreno', 'perdido', 'sinConexion'] },
   { id: 'guardado', preguntas: ['aSalvo', 'borrado', 'llevar'] },
   { id: 'avisos', preguntas: ['noLlegan'] },
   { id: 'cuenta', preguntas: ['eliminar'] },
 ] as const;
+
+type Tema = (typeof TODOS)[number];
+
+/** Lo que no se ofrece no se explica: ni el Acompañante, ni entrar con Google o con Apple. */
+export const temasDeAyuda = (
+  conAcompanante: boolean,
+  conPuertas: boolean,
+): readonly {
+  readonly id: Tema['id'];
+  readonly preguntas: readonly Tema['preguntas'][number][];
+}[] =>
+  TODOS.map(({ id, preguntas }) => ({
+    id,
+    preguntas: preguntas.filter(
+      (una) => (una !== 'ia' || conAcompanante) && (una !== 'puertas' || conPuertas),
+    ),
+  }));
 
 export const MOTIVOS = ['pregunta', 'error', 'idea'] as const;
 export type Motivo = (typeof MOTIVOS)[number];

@@ -21,11 +21,14 @@ import type { LecturaAgenda } from '../repositories/repositorioAgenda';
 import {
   alternarHecha,
   cambiarDesde,
+  esDeLosSiguientes,
   guardarApunte,
   pasarA,
+  ponerDeNuevo,
   quitarApunte,
   type Alcance,
   type CualApunte,
+  type Quitado,
 } from '../use-cases/gestionAgenda';
 import { seguirALaCita, type CambioDeCita } from '../use-cases/gestionEncuentros';
 import type { LoQueHay } from '../use-cases/reunirDias';
@@ -121,13 +124,14 @@ function useConSusEncuentros() {
   const donde = useDondeSeGuardan();
   return async <A extends Apunte | null>(
     { id, dia, alcance }: CualApunte & Pick<CambioDeCita, 'alcance'>,
-    cambiar: () => Promise<A>,
+    cambiar: (enEste: string) => Promise<A>,
   ): Promise<A> => {
+    // El mismo para las dos cosas, también si en medio dan las doce.
+    const enEste = new Date().toISOString();
     const antes = await repositorio.obtener(id);
-    const ahora = await cambiar();
+    const ahora = await cambiar(enEste);
     if (antes !== null && ahora !== null) {
-      const hoy = diaDe(new Date().toISOString());
-      await seguirALaCita(donde, { antes, dia, alcance, ahora, hoy });
+      await seguirALaCita(donde, { antes, dia, alcance, ahora, hoy: diaDe(enEste) });
     }
     return ahora;
   };
@@ -148,7 +152,9 @@ export function useGuardarApunte() {
     mutationFn: ({ borrador, desde }: CambioDeApunte) =>
       desde === undefined
         ? guardarApunte(repositorio, borrador)
-        : conSusEncuentros(desde, () => cambiarDesde(repositorio, desde, borrador, desde.alcance)),
+        : conSusEncuentros(desde, (enEste) =>
+            cambiarDesde(repositorio, desde, borrador, desde.alcance, enEste),
+          ),
     // Se espera: al volver, lo apuntado ya está en su sitio. También si falla a medias: se
     // enseña lo que haya quedado.
     onSettled: refrescar,
@@ -184,15 +190,30 @@ export function useQuitarApunte() {
   const olvidar = useOlvidarLoAMedias();
   return useMutation({
     mutationFn: async ({ alcance, ...cual }: CualApunte & { readonly alcance: Alcance }) => {
-      await quitarApunte(repositorio, cual, alcance);
+      const ahora = new Date().toISOString();
+      const quitado = await quitarApunte(repositorio, cual, alcance, ahora);
       // Si se repite y no se quita entero, lo de los demás días sigue valiendo.
-      const queda = (await repositorio.obtener(cual.id)) !== null;
+      const queda = quitado !== null && !quitado.entera;
       await olvidar('agenda_items', (clave) => {
         const suyo = leerClaveDeFormulario(clave);
         if (suyo?.id !== cual.id) return false;
-        return !queda || (alcance === 'soloEste' ? suyo.dia === cual.dia : suyo.dia >= cual.dia);
+        if (!queda) return true;
+        return alcance === 'soloEste'
+          ? suyo.dia === cual.dia
+          : esDeLosSiguientes(suyo.dia, cual.dia, diaDe(ahora));
       });
+      return quitado;
     },
+    onSuccess: refrescar,
+  });
+}
+
+/** Deshace lo último que se quitó de algo que se repite. */
+export function usePonerDeNuevo() {
+  const repositorio = useRepositorioAgenda();
+  const refrescar = useRefresco();
+  return useMutation({
+    mutationFn: (quitado: Quitado) => ponerDeNuevo(repositorio, quitado),
     onSuccess: refrescar,
   });
 }

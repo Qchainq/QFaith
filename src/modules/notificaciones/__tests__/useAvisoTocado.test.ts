@@ -57,6 +57,7 @@ it.each<FaseSesion>([
   'sinSesion',
   'contrasenaOlvidada',
   'preparandoCuenta',
+  'confirmandoCorreo',
   'restaurando',
 ])('sin nadie dentro (%s) se olvida: quien entre después puede ser otra persona', (fase) => {
   const { tocar, porAbrir, pasarA } = montar(fase);

@@ -5,7 +5,7 @@
 // dependería solo de RLS para no tocar filas ajenas, y un `DELETE` en lugar
 // del `PATCH` dejaría al dispositivo revocado indistinguible de uno nuevo.
 import { crearClienteRest } from '../rest';
-import { crearRepositorioPerfil } from '../repositorioPerfil';
+import { crearRepositorioPerfil, type FilaAjustes } from '../repositorioPerfil';
 
 const USUARIO = '11111111-1111-4111-8111-111111111111';
 
@@ -13,6 +13,7 @@ interface PeticionRegistrada {
   readonly url: string;
   readonly metodo: string;
   readonly cuerpo: Record<string, unknown> | null;
+  readonly prefer: string | null;
 }
 
 function montar(respuestas: { estado: number; cuerpo: unknown }[]) {
@@ -23,6 +24,7 @@ function montar(respuestas: { estado: number; cuerpo: unknown }[]) {
       url: String(url),
       metodo: init?.method ?? 'GET',
       cuerpo: typeof init?.body === 'string' ? JSON.parse(init.body) : null,
+      prefer: new Headers(init?.headers).get('Prefer'),
     });
     const siguiente = respuestas.shift() ?? { estado: 200, cuerpo: [] };
     return {
@@ -95,6 +97,137 @@ describe('ajustes', () => {
 
     const enviado = JSON.stringify(peticiones[0]?.cuerpo);
     expect(enviado).not.toMatch(/pin|clave|key|token|secret/i);
+  });
+});
+
+describe('los tipos de aviso apagados', () => {
+  const FILA = { user_id: USUARIO, theme: 'dark' };
+
+  it('en la base son una lista, y aquí una línea siempre en el mismo orden', async () => {
+    const lista = { muted_notification_categories: ['oracion', 'habito'] };
+    const { repositorio, peticiones } = montar([
+      { estado: 200, cuerpo: [{ ...FILA, ...lista }] },
+      { estado: 200, cuerpo: [{ ...FILA, ...lista }] },
+    ]);
+    const linea = { muted_notification_categories: 'habito,oracion' };
+
+    expect(await repositorio.leerAjustes(USUARIO)).toEqual({ ...FILA, ...linea });
+    expect(await repositorio.guardarAjustes(USUARIO, linea)).toEqual({ ...FILA, ...linea });
+    expect(peticiones[0]?.url).toContain(',muted_notification_categories');
+    expect(peticiones[1]?.cuerpo).toEqual({
+      user_id: USUARIO,
+      muted_notification_categories: ['habito', 'oracion'],
+    });
+  });
+
+  it('volver a encenderlos todos envía la lista vacía, y no una con un hueco', async () => {
+    const { repositorio, peticiones } = montar([{ estado: 200, cuerpo: [FILA] }]);
+
+    await repositorio.guardarAjustes(USUARIO, { muted_notification_categories: '' });
+
+    expect(peticiones[0]?.cuerpo?.muted_notification_categories).toEqual([]);
+  });
+
+  describe('la lista se manda entera, así que solo entra si allí sigue la que se leyó', () => {
+    const LEIDA = {
+      ...FILA,
+      muted_notification_categories: 'agenda,habito',
+    } as unknown as FilaAjustes;
+    const cambios = { theme: 'light', muted_notification_categories: 'agenda' };
+
+    it('se pide así, y sin que importe el orden en que estén', async () => {
+      const { repositorio, peticiones } = montar([{ estado: 200, cuerpo: [FILA] }]);
+
+      await repositorio.guardarAjustes(USUARIO, cambios, LEIDA);
+
+      const { searchParams } = new URL(peticiones[0]?.url ?? '');
+      expect(peticiones[0]?.metodo).toBe('PATCH');
+      expect(searchParams.get('user_id')).toBe(`eq.${USUARIO}`);
+      expect(searchParams.getAll('muted_notification_categories')).toEqual([
+        'cs.{agenda,habito}',
+        'cd.{agenda,habito}',
+      ]);
+      expect(peticiones[0]?.cuerpo).toEqual({
+        theme: 'light',
+        muted_notification_categories: ['agenda'],
+      });
+    });
+
+    it('si allí ya hay otra, no se guarda nada y lo dice', async () => {
+      const { repositorio, peticiones } = montar([{ estado: 200, cuerpo: [] }]);
+
+      expect(await repositorio.guardarAjustes(USUARIO, cambios, LEIDA)).toBeNull();
+      expect(peticiones).toHaveLength(1);
+    });
+
+    it('si no había ninguna fila, solo la crea: no pisa la que llegue antes', async () => {
+      const { repositorio, peticiones } = montar([{ estado: 200, cuerpo: [] }]);
+
+      expect(await repositorio.guardarAjustes(USUARIO, cambios, null)).toBeNull();
+      expect(peticiones[0]?.metodo).toBe('POST');
+      expect(peticiones[0]?.prefer).toContain('resolution=ignore-duplicates');
+    });
+
+    it('lo que no toca la lista se guarda como siempre', async () => {
+      const { repositorio, peticiones } = montar([{ estado: 200, cuerpo: [FILA] }]);
+
+      await repositorio.guardarAjustes(USUARIO, { theme: 'light' }, LEIDA);
+
+      expect(peticiones[0]?.metodo).toBe('POST');
+      expect(peticiones[0]?.prefer).toContain('resolution=merge-duplicates');
+    });
+
+    it('sin la columna en la base no hay nada que comprobar', async () => {
+      const { repositorio, peticiones } = montar([
+        { estado: 400, cuerpo: { code: '42703' } },
+        { estado: 200, cuerpo: [FILA] },
+      ]);
+
+      expect(await repositorio.guardarAjustes(USUARIO, cambios, LEIDA)).not.toBeNull();
+      expect(peticiones[1]?.metodo).toBe('POST');
+      expect(peticiones[1]?.url).not.toContain('muted_notification_categories');
+      expect(peticiones[1]?.cuerpo).toEqual({ user_id: USUARIO, theme: 'light' });
+      expect(peticiones[1]?.prefer).toContain('resolution=merge-duplicates');
+    });
+  });
+
+  describe('si la base todavía no tiene la columna', () => {
+    const alPedirla = { estado: 400, cuerpo: { code: '42703' } };
+    const alEscribirla = { estado: 400, cuerpo: { code: 'PGRST204' } };
+
+    it('lo demás se lee igual, y no hay ninguno apagado', async () => {
+      const { repositorio, peticiones } = montar([alPedirla, { estado: 200, cuerpo: [FILA] }]);
+
+      expect(await repositorio.leerAjustes(USUARIO)).toEqual({
+        ...FILA,
+        muted_notification_categories: '',
+      });
+      expect(peticiones[1]?.url).not.toContain('muted_notification_categories');
+    });
+
+    it.each([
+      ['al escribirla', alEscribirla],
+      ['al pedirla de vuelta', alPedirla],
+    ])('lo demás se guarda igual, falle %s', async (_cuando, primera) => {
+      const { repositorio, peticiones } = montar([primera, { estado: 200, cuerpo: [FILA] }]);
+
+      await repositorio.guardarAjustes(USUARIO, {
+        theme: 'dark',
+        muted_notification_categories: 'habito',
+      });
+
+      expect(peticiones[1]?.cuerpo).toEqual({ user_id: USUARIO, theme: 'dark' });
+      expect(peticiones[1]?.url).not.toContain('muted_notification_categories');
+    });
+
+    it('otro fallo no se toma por ese', async () => {
+      const { repositorio, peticiones } = montar([{ estado: 400, cuerpo: { code: '23514' } }]);
+
+      await expect(repositorio.guardarAjustes(USUARIO, { theme: 'x' })).rejects.toMatchObject({
+        name: 'ErrorApp',
+      });
+      expect(peticiones).toHaveLength(1);
+    });
   });
 });
 

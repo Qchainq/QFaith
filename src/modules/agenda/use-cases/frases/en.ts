@@ -17,6 +17,7 @@ import {
   deSeguidas,
   deUnoAOtro,
   diaYMes,
+  duranteUnMes,
   enFecha,
   enFechaConMes,
   MINUTOS_POR,
@@ -27,6 +28,7 @@ import {
   proximoNumero,
   proximoNumeroEn,
   salvoSi,
+  trasHueco,
   unaDe,
   vanSeguidos,
   yaHaEmpezado,
@@ -385,6 +387,10 @@ const ENCARGOS: readonly Regla[] = [
 
 const TODO_EL_DIA: readonly Regla[] = [{ patron: /\ball day(?: long)?\b/g, leer: () => ({}) }];
 
+/** «Practice every day at 7 for 3 weeks»: lo que dura es la repetición, y no cada vez. */
+const TRAS_REPETIRSE = new RegExp(
+  `\\b(?:(?:every|each) (?:other |${N} )?(?:day|morning|afternoon|evening|night|week|month|weekday|weekend|${DIA})s?|daily|weekly|(?:mon|tues|wednes|thurs|fri|satur|sun|week)days|weekends)\\s*$`,
+);
 const DURACIONES: readonly Regla[] = [
   {
     patron: new RegExp(`\\bfor ${CUANTO}\\b`, 'g'),
@@ -392,7 +398,7 @@ const DURACIONES: readonly Regla[] = [
       const dura = minutosDe(cuantos, unidad, pico);
       // «Buy food for 3 days» no es estar tres días comprando.
       const esEncargo = SE_HACE.test(/[a-z]+/.exec(antes)?.[0] ?? '');
-      return dura >= MINUTOS_POR.dia && esEncargo ? null : { dura };
+      return dura >= MINUTOS_POR.dia && esEncargo && !TRAS_REPETIRSE.test(antes) ? null : { dura };
     },
   },
 ];
@@ -537,6 +543,36 @@ const REPETICIONES: readonly Regla[] = [
           ({ daily: 'dia', weekly: 'semana', monthly: 'mes' } as const)[como as 'daily'] ?? 'ano',
       },
     }),
+  },
+];
+
+/**
+ * «Tuesdays in January», «every Tuesday at 7 in March», «from January to March». Pegado a lo que
+ * se repite o a su hora, o delante de todo.
+ */
+const MESES_EN_QUE_SE_REPITE: readonly Regla[] = [
+  {
+    patron: new RegExp(
+      `\\b(?:in|of|during|from)(?: the month of)? (${MES})(?: (to|through|until|till|and) (${MES}))?${ANO}\\b(?! \\d)`,
+      'g',
+    ),
+    leer: (lectura) => {
+      const { grupos, entero, antes } = lectura;
+      const [mes = '', hasta = '', otro = '', ano] = grupos;
+      if (!trasHueco(antes) && antes.trim() !== '') return null;
+      // «From January», sin más, no dice cuándo acaba.
+      if (entero.startsWith('from') && otro === '') return null;
+      const [uno, dos] = [MESES[mes]!, MESES[otro]];
+      if (hasta === 'and' && dos !== (uno % 12) + 1) return null;
+      return duranteUnMes(uno, dos, ano, lectura);
+    },
+  },
+  {
+    patron: /\b(?:(?:in|of|during) )?(this|next) month\b(?!['’])/g,
+    leer: (lectura) => {
+      const { ano, mes } = moverMes(mesDe(lectura.hoy), lectura.grupos[0] === 'next' ? 1 : 0);
+      return trasHueco(lectura.antes) ? duranteUnMes(mes, undefined, String(ano), lectura) : null;
+    },
   },
 ];
 
@@ -1102,6 +1138,7 @@ export const EN: Lengua = {
       FRANJAS_DICHAS,
     ),
     REPETICIONES,
+    MESES_EN_QUE_SE_REPITE,
     // «Postponed until March 15» es el 15, y no de aquí al 15.
     salvoSi(({ antes }) => TRAS_APLAZAR.test(antes), FINALES),
     [...salvoSi(noEsEseDia, FECHAS), ESCUELA_DOMINICAL],
@@ -1118,6 +1155,8 @@ export const EN: Lengua = {
       AL_AMANECER.test(frase) ||
       (hora >= PRIMER_DESAYUNO && DESAYUNO.test(frase))),
   deTarde: /\b(?:dinner|supper|vigil|night|evening)\b/,
+  deNoche:
+    /\b(?:party|parties|weddings?|concerts?|overnight|nightclub|lock-?in|christmas eve|new year['’]?s eve)\b/,
   colgante: /(?:^|\s)(?:the|a|an|at|on|in|by|for|from|to|of|and|until|till|every)$/i,
   alEmpezar: /^(?:to|that|about) /i,
   conQuien: nombresTras('with', 'and'),

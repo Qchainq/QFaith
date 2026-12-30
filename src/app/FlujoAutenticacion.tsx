@@ -3,10 +3,11 @@
 // Cada fase tiene exactamente una pantalla. Concentrarlo aquí evita que cada
 // pantalla decida por su cuenta a dónde ir, que es como aparecen los estados
 // imposibles, como contenido visible antes de desbloquear.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PantallaAcceso, type ModoAcceso } from '@modules/autenticacion/screens/PantallaAcceso';
+import { PantallaConfirmarCorreo } from '@modules/autenticacion/screens/PantallaConfirmarCorreo';
 import { PantallaContrasenaOlvidada } from '@modules/autenticacion/screens/PantallaContrasenaOlvidada';
 import { PantallaElegirContrasena } from '@modules/autenticacion/screens/PantallaElegirContrasena';
 import { PantallaEscribirContrasena } from '@modules/autenticacion/screens/PantallaEscribirContrasena';
@@ -16,6 +17,7 @@ import {
   type PasoDeBienvenida,
 } from '@modules/autenticacion/screens/PantallaOnboarding';
 import { PantallaRestaurar } from '@modules/autenticacion/screens/PantallaRestaurar';
+import type { ConfirmarCorreo } from '@modules/autenticacion/use-cases/accesoACuenta';
 import type { Puerta } from '@modules/autenticacion/use-cases/entrarPorPuerta';
 import type {
   PasoTrasContrasena,
@@ -44,6 +46,13 @@ export interface AccionesAutenticacion {
   readonly puertas: readonly Puerta[];
   readonly entrandoPor: Puerta | null;
   readonly alEntrarPorPuerta: (puerta: Puerta) => void;
+  /** El correo de la cuenta que se acaba de crear, mientras falta su código. */
+  readonly correoSinConfirmar: Pick<ConfirmarCorreo, 'correo' | 'enviado'> | null;
+  readonly alConfirmarCorreo: (codigo: string) => Promise<void>;
+  readonly alDecirQueYaEstaConfirmado: () => Promise<void>;
+  readonly alPedirOtroCodigo: () => Promise<void>;
+  /** A la pantalla de crear la cuenta, si el correo no era ese, o a la de entrar. */
+  readonly alDejarDeConfirmar: (modo: ModoAcceso) => void;
   /** Quién es, según Google o Apple, mientras falta la contraseña. */
   readonly identificado: { readonly puerta: Puerta; readonly correo: string } | null;
   readonly alDarContrasena: (contrasena: string) => Promise<void>;
@@ -62,6 +71,18 @@ export function FlujoAutenticacion({ acciones }: { readonly acciones: AccionesAu
   const irAOnboarding = useEstadoSesion((estado) => estado.irAOnboarding);
   // Quien vuelve atrás desde la cuenta encuentra el paso que dejó.
   const [paso, setPaso] = useState<PasoDeBienvenida>(0);
+
+  // Lo que necesita esa fase no está. No debería pasar, y si pasa se empieza por entrar: una
+  // pantalla vacía, sin un botón, obligaría a cerrar la aplicación.
+  const faltaSuPaso =
+    fase === 'confirmandoCorreo'
+      ? acciones.correoSinConfirmar === null
+      : (fase === 'eligiendoContrasena' || fase === 'escribiendoContrasena') &&
+        acciones.identificado === null;
+  useEffect(() => {
+    // Si mientras se pintaba ha cambiado la fase, ya no hay nada que arreglar.
+    if (faltaSuPaso && useEstadoSesion.getState().fase === fase) irASinSesion();
+  }, [faltaSuPaso, fase, irASinSesion]);
 
   switch (fase) {
     case 'comprobando':
@@ -111,6 +132,23 @@ export function FlujoAutenticacion({ acciones }: { readonly acciones: AccionesAu
 
     case 'preparandoCuenta':
       return <PantallaDeEspera mensaje={t('seguridad.generandoClaves')} />;
+
+    case 'confirmandoCorreo': {
+      const { correoSinConfirmar } = acciones;
+      return correoSinConfirmar === null ? null : (
+        <PantallaConfirmarCorreo
+          correo={correoSinConfirmar.correo}
+          enviado={correoSinConfirmar.enviado}
+          alConfirmar={acciones.alConfirmarCorreo}
+          alDecirQueYaEsta={acciones.alDecirQueYaEstaConfirmado}
+          alPedirOtro={acciones.alPedirOtroCodigo}
+          alCorregirCorreo={() => acciones.alDejarDeConfirmar('registro')}
+          alOlvidarContrasena={() => acciones.alOlvidarContrasena(correoSinConfirmar.correo)}
+          // Ya tiene cuenta: lo que le toca es entrar.
+          alVolver={() => acciones.alDejarDeConfirmar('inicioSesion')}
+        />
+      );
+    }
 
     case 'eligiendoContrasena':
       return acciones.identificado === null ? null : (

@@ -116,6 +116,8 @@ export interface PuertoRemoto {
   /** Qué tiene que estar antes en el servidor, por tipo de entidad. */
   readonly referencias?: Readonly<Record<string, readonly Referencia[]>>;
   readonly adjuntos?: Adjuntos;
+  /** De qué no guarda el sobre. De los demás, que vuelva vacío es que allí no lo hay. */
+  readonly sinSobre?: readonly string[];
   /** Sube unos cambios, en orden, y devuelve el resultado de cada uno. */
   enviar(cambios: readonly CambioSaliente[]): Promise<readonly ResultadoCambio[]>;
   /** Descarga los cambios posteriores a una revisión. */

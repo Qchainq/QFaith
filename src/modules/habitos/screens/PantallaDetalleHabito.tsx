@@ -2,21 +2,29 @@
 //
 // El calendario es el historial, y se corrige en él. Los días sin anotar no llevan
 // marca ninguna ni se cuentan: no haberlo hecho no está mal (invariante 12).
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Boton } from '@shared/components/Boton';
 import { Calendario } from '@shared/components/Calendario';
+import { Casilla } from '@shared/components/Casilla';
 import { Desplazable } from '@shared/components/Desplazable';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { ComoFue, type PropsComoFue } from '../components/ComoFue';
 import { desdeCuandoSeAnota, type Habito } from '../models/habito';
+import { estaTerminado } from '../use-cases/habitosDeHoy';
 
-export interface PropsPantallaDetalleHabito {
+export interface PropsPantallaDetalleHabito extends Pick<
+  PropsComoFue,
+  'notas' | 'sinNotas' | 'alEscribir' | 'alVerAntes'
+> {
   readonly habito: Habito;
   /** Del más reciente al más antiguo. `undefined` mientras no se sabe. */
   readonly dias: readonly string[] | undefined;
@@ -27,7 +35,7 @@ export interface PropsPantallaDetalleHabito {
   readonly fallo?: string | null;
   readonly alAlternarDia: (dia: string) => void;
   readonly alEditar: () => void;
-  /** En pausa, lo retoma. */
+  /** En pausa o terminado, lo retoma. */
   readonly alPausar: () => void;
   readonly pausando?: boolean;
   readonly alVolver: () => void;
@@ -39,6 +47,10 @@ export function PantallaDetalleHabito({
   habito,
   dias,
   hoy,
+  notas,
+  sinNotas,
+  alEscribir,
+  alVerAntes,
   alReintentar,
   fallo = null,
   alAlternarDia,
@@ -52,11 +64,22 @@ export function PantallaDetalleHabito({
   const { espaciado } = useTema();
   const legible = useFechaLegible();
 
-  const { titulo, descripcion, frecuencia, categoria } = habito;
+  // De qué día se ofrece contar algo: el último que se ha tocado, y si no, hoy.
+  const [tocado, setTocado] = useState(hoy);
+
+  const { titulo, descripcion, frecuencia, categoria, fechaFin } = habito;
+  const terminado = estaTerminado(habito, hoy);
+  const enMarcha = habito.activo && !terminado;
   const comoEs = [
     t(`habitos.frecuencias.${frecuencia}`),
     ...(categoria === null ? [] : [t(`habitos.categorias.${categoria}`)]),
-    ...(habito.activo ? [] : [t('habitos.pausado')]),
+    ...(terminado
+      ? [t('habitos.terminado')]
+      : habito.activo
+        ? fechaFin === null
+          ? []
+          : [t('habitos.hasta', { fecha: legible(fechaFin) })]
+        : [t('habitos.pausado')]),
   ].join(' · ');
   const comun = { titulo, descripcion: comoEs, alVolver };
 
@@ -73,6 +96,7 @@ export function PantallaDetalleHabito({
   }
 
   const primero = dias.at(-1);
+  const elDia = [tocado, hoy].find((dia) => dias.includes(dia)) ?? null;
   return (
     <PantallaBase
       {...comun}
@@ -81,6 +105,19 @@ export function PantallaDetalleHabito({
     >
       <Desplazable separacion="ml">
         {descripcion === '' ? null : <Texto>{descripcion}</Texto>}
+        {enMarcha ? (
+          // Lo primero, que es a lo que se viene desde el aviso.
+          <Superficie relleno="md">
+            <Casilla
+              etiqueta={t('habitos.hechoHoy')}
+              marcada={dias.includes(hoy)}
+              alCambiar={() => {
+                setTocado(hoy);
+                alAlternarDia(hoy);
+              }}
+            />
+          </Superficie>
+        ) : null}
         <Calendario
           tarjeta="fuera"
           elegidos={dias}
@@ -89,7 +126,10 @@ export function PantallaDetalleHabito({
           desde={desdeCuandoSeAnota([habito.fechaInicio, hoy, ...dias])}
           hasta={hoy}
           contar={(count) => t('habitos.dias.anotados', { count })}
-          alElegir={alAlternarDia}
+          alElegir={(dia) => {
+            setTocado(dia);
+            alAlternarDia(dia);
+          }}
         />
         <View style={{ gap: espaciado.xs, alignItems: 'center' }}>
           <Texto nivel="nota" tono="secundario" style={{ textAlign: 'center', maxWidth: 230 }}>
@@ -101,6 +141,14 @@ export function PantallaDetalleHabito({
             </Texto>
           )}
         </View>
+        <ComoFue
+          notas={notas}
+          {...(sinNotas === undefined ? {} : { sinNotas })}
+          dia={elDia}
+          hoy={hoy}
+          alEscribir={alEscribir}
+          alVerAntes={alVerAntes}
+        />
         {alAbrirBiblia === undefined || categoria !== 'lectura' ? null : (
           <Boton
             variante="secundario"
@@ -110,14 +158,16 @@ export function PantallaDetalleHabito({
           />
         )}
         <View style={{ gap: espaciado.xs, alignItems: 'center' }}>
-          {habito.activo ? null : (
+          {enMarcha ? null : (
             <Texto nivel="nota" tono="secundario" style={{ textAlign: 'center' }}>
-              {t('habitos.enPausa')}
+              {terminado
+                ? t('habitos.alTerminar', { fecha: legible(fechaFin ?? hoy) })
+                : t('habitos.enPausa')}
             </Texto>
           )}
           <Boton
-            variante={habito.activo ? 'texto' : 'secundario'}
-            etiqueta={t(habito.activo ? 'habitos.pausar' : 'habitos.retomar')}
+            variante={enMarcha ? 'texto' : 'secundario'}
+            etiqueta={t(enMarcha ? 'habitos.pausar' : 'habitos.retomar')}
             deshabilitado={pausando}
             onPress={alPausar}
           />

@@ -17,6 +17,7 @@ export const TIPOS_CON_BORRADOR = [
   'reading_progress',
   'spiritual_pulses',
   'habits',
+  'goals',
   'sermon_actions',
   'agenda_items',
   'encounters',
@@ -29,6 +30,12 @@ export type TipoConBorrador = (typeof TIPOS_CON_BORRADOR)[number];
 
 export const tieneBorrador = (tipo: string): tipo is TipoConBorrador =>
   (TIPOS_CON_BORRADOR as readonly string[]).includes(tipo);
+
+/**
+ * Así empieza lo que la aplicación recuerda por su cuenta y no es un formulario: por dónde
+ * iba el cronómetro de una predicación. Se guarda igual, y no se ofrece terminarlo.
+ */
+export const CLAVE_INTERNA = 'interno:';
 
 /** Con qué se abre el formulario de algo que todavía no existe. */
 export const CLAVE_NUEVO = 'nuevo';

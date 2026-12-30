@@ -105,6 +105,18 @@ describe('cada cuánto avisa', () => {
   });
 });
 
+it('del que ya está hecho hoy se dice, para que hoy no avise', () => {
+  const pedir = (dias: readonly string[]) =>
+    recordatoriosDeHabitos([BASE], new Map([[BASE.id, dias]]), '2026-09-01')[0]?.hechoEl;
+
+  expect(pedir(['2026-09-01', '2026-08-31'])).toBe('2026-09-01');
+  expect(pedir(['2026-08-31'])).toBeUndefined();
+});
+
+it('el que tiene último día lo lleva, para que no avise después', () => {
+  expect(recordatoriosDeHabitos([con({ fechaFin: '2026-10-10' })])[0]?.hastaEl).toBe('2026-10-10');
+});
+
 describe('lo que no viaja', () => {
   it('el recordatorio no lleva nada que la persona haya escrito', () => {
     // El hábito **sí** tiene título y descripción —«Dejar de beber», «Llamar

@@ -43,7 +43,10 @@ describe('la vista previa nace apagada', () => {
       if (categoria === 'seguridad') continue;
       expect(contenidoVisible(categoria, 'generico', 'tarde')).toEqual({
         claveTitulo: 'notificaciones.visible.generico.tarde',
-        claveCuerpo: 'notificaciones.visible.generico.cuerpo',
+        // De varias cosas a la vez se dice que son varias, y nada más.
+        claveCuerpo: `notificaciones.visible.generico.${
+          categoria === 'resumen' ? 'varios' : 'cuerpo'
+        }`,
       });
     }
   });

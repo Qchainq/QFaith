@@ -8,7 +8,13 @@ import { MAPEO_ENTIDADES } from '@shared/services/supabase/puertoRemotoSupabase'
 
 import { abrirContenido, cerrarConOtroId } from '../abrirContenido';
 import { DOMINIO_POR_TIPO, TIPOS_DE_CONTENIDO, type TipoContenido } from '../catalogo';
-import { deQueCuelga, describirContenido, FICHAS, rotuloDe } from '../describirContenido';
+import {
+  claveDeQueEs,
+  deQueCuelga,
+  describirContenido,
+  FICHAS,
+  rotuloDe,
+} from '../describirContenido';
 
 const USUARIO = 'usuario';
 const ID = 'registro';
@@ -92,7 +98,65 @@ describe('lo de un líder, que va entero dentro', () => {
   it('de una predicación, todo lo que se elige', () => {
     expect(
       Object.keys(valores('teachings', { titulo: 'El sembrador', clase: 'predicacion' })).sort(),
-    ).toEqual(['aviso', 'clase', 'fecha', 'hora', 'idea', 'lugar', 'pasos']);
+    ).toEqual(
+      [
+        ...['apuntes', 'aviso', 'bloques', 'clase', 'ensayos', 'fecha', 'haga', 'hora', 'idea'],
+        ...['lugar', 'minutos', 'pasos', 'respuestas', 'sepa', 'serie', 'sienta', 'veces'],
+      ].sort(),
+    );
+  });
+
+  it('de una predicación, su bosquejo entero aunque esté por partes', () => {
+    const parte = { pasajes: [], minutos: 5, deIlustracion: null, guia: '' };
+    const { texto, queEs, datos } = describir('teachings', {
+      titulo: 'El sembrador',
+      clase: 'predicacion',
+      bosquejo: 'Lo que ya había',
+      bloques: [
+        { ...parte, id: 'a', clase: 'punto', titulo: 'La semilla', texto: 'Cae en todas partes' },
+        { ...parte, id: 'b', clase: 'libre', titulo: '', texto: ' ' },
+      ],
+      pasos: [{ id: 'uno', texto: 'Leerlo', hecho: false }],
+      diasDePasos: [{ id: 'uno', dia: '2027-01-05' }],
+    });
+    expect(texto).toBe('La semilla\nCae en todas partes\nLo que ya había');
+    expect(queEs).toBeUndefined();
+    expect(datos.find(({ campo }) => campo === 'pasos')?.valor).toEqual({
+      clase: 'pasos',
+      pasos: [{ texto: 'Leerlo', hecho: false, dia: '2027-01-05' }],
+    });
+  });
+
+  it('si no se entiende una parte, se enseñan las demás', () => {
+    const { texto, datos } = describir('teachings', {
+      titulo: 'El sembrador',
+      clase: 'predicacion',
+      bosquejo: '',
+      serie: 'Parábolas',
+      bloques: [{ clase: 'la que vendrá', texto: 'Lo escrito', pasajes: 'otra cosa' }],
+      veces: 'otra cosa',
+    });
+    expect(texto).toBe('Lo escrito');
+    expect(datos.find(({ campo }) => campo === 'serie')?.valor).toMatchObject({
+      texto: 'Parábolas',
+    });
+  });
+
+  it('una ilustración suelta dice que lo es, y no lleva nada de una predicación', () => {
+    const suelta = describir('teachings', {
+      clase: 'ilustracion',
+      titulo: 'La lámpara del faro',
+      texto: 'La encendía también las noches sin barcos.',
+      pasajes: [],
+    });
+    expect(suelta).toMatchObject({
+      queEs: 'ilustracion',
+      titulo: 'La lámpara del faro',
+      texto: 'La encendía también las noches sin barcos.',
+      datos: [],
+    });
+    expect(claveDeQueEs(suelta)).toBe('contenido.tipos.ilustracion');
+    expect(es.contenido.tipos).toHaveProperty('ilustracion');
   });
 
   it.each(['encounters', 'people', 'teachings', 'agenda_items'] as const)(
@@ -104,6 +168,50 @@ describe('lo de un líder, que va entero dentro', () => {
       }
     },
   );
+});
+
+describe('un plan de lectura', () => {
+  const valoresDe = (contenido: unknown) =>
+    Object.fromEntries(
+      describir('user_reading_plans', contenido, { status: 'active' }).escritos.map(
+        ({ campo, valor }) => [campo, valor],
+      ),
+    );
+
+  it('a medida: cómo se llama, cuánto es y cuándo se lee', () => {
+    const contenido = {
+      nombre: 'Romanos con Marta',
+      lecturas: ['ROM 1', 'ROM 2-3'],
+      orden: 'seguido',
+      empieza: '2026-08-03',
+      dias: [1, 3, 5],
+      aviso: '07:30',
+    };
+    expect(rotuloDe(describir('user_reading_plans', contenido))).toBe('Romanos con Marta');
+    expect(valoresDe(contenido)).toEqual({
+      lecturas: { clase: 'literal', texto: '2' },
+      orden: { clase: 'clave', clave: 'planes.orden.seguido', siFalta: 'seguido' },
+      empieza: { clase: 'fecha', dia: '2026-08-03' },
+      dias: { clase: 'dias', dias: [1, 3, 5] },
+      aviso: { clase: 'literal', texto: '07:30' },
+    });
+    expect(es).toHaveProperty('planes.orden.seguido');
+    Object.keys(valoresDe(contenido)).forEach((campo) =>
+      expect(es.contenido.campos).toHaveProperty(campo),
+    );
+  });
+
+  it('del catálogo, solo lo que se elige; y si no se ha elegido nada, cada día y sin aviso', () => {
+    expect(valoresDe({ aviso: '07:30', dias: [1, 2, 3, 4, 5, 6, 7] })).toEqual({
+      dias: { clase: 'dias', dias: [] },
+      aviso: { clase: 'literal', texto: '07:30' },
+    });
+    expect(valoresDe({})).toEqual({
+      dias: { clase: 'dias', dias: [] },
+      aviso: { clase: 'vacio' },
+    });
+    expect(rotuloDe(describir('user_reading_plans', {}))).toBeNull();
+  });
 });
 
 describe('cuándo suena el recordatorio', () => {
@@ -382,6 +490,13 @@ describe('de qué cuelga', () => {
     expect(await de({ prayer_id: 'p1' })).toBe('Por la entrevista');
     expect(await de({ prayer_id: 'no-está' })).toBeNull();
     expect(await de({})).toBeNull();
+  });
+
+  it('lo escrito en un día dice de qué plan es, si es a medida', async () => {
+    const dia = { tipoEntidad: 'reading_progress', metadatos: { user_plan_id: 'p1' } };
+    const aMedida = await guardar('user_reading_plans', 'p1', { nombre: 'Romanos', lecturas: [] });
+    expect(await deQueCuelga(aMedida, dia)).toBe('Romanos');
+    expect(await deQueCuelga(await guardar('user_reading_plans', 'p1', {}), dia)).toBeNull();
   });
 
   it('lo que no cuelga de nada no lo dice', async () => {

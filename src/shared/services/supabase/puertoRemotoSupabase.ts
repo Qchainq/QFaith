@@ -21,7 +21,7 @@ import { configuracion } from '@shared/constants/configuracion';
 import type { Metadatos, OperacionSincronizacion, ValorMetadato } from '@shared/database/tipos';
 import { TIPO_DEL_DUENO } from '@shared/services/contenido/catalogo';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
-import { mismaVersion } from '@shared/services/sync/fusion';
+import { faltaElSobre, mismaVersion } from '@shared/services/sync/fusion';
 import type {
   Adjuntos,
   CambioEntrante,
@@ -57,6 +57,14 @@ interface MapeoEntidad {
    *     comunes describen otra cosa.
    */
   readonly sobre?: 'ninguno' | { readonly enColumna: string };
+  /**
+   * Las columnas del sobre son posteriores a la tabla: puede que el servidor no las tenga
+   * todavía. Mientras no estén se trabaja sin ellas, como antes de que las hubiera.
+   *
+   * Lo que sin sobre no diría nada espera en el teléfono: es lo que no lleva puesta la
+   * columna `salvoSinColumna`.
+   */
+  readonly sobreTardio?: { readonly salvoSinColumna: string };
   /** Las columnas que nombran a algo que la tabla exige que exista. Ver `Referencia`. */
   readonly referencias?: readonly Referencia[];
   /**
@@ -184,8 +192,10 @@ export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
   },
   user_reading_plans: {
     tabla: 'user_reading_plans',
+    // Por dónde va, y cuál es si es del catálogo. En uno a medida `plan_id` es nulo: cómo se
+    // llama, qué se lee y cuándo van en el sobre (migración 0037).
     columnasMetadatos: ['plan_id', 'started_at', 'current_day', 'completed_at', 'status'],
-    sobre: 'ninguno',
+    sobreTardio: { salvoSinColumna: 'plan_id' },
   },
   reading_progress: {
     tabla: 'reading_progress',
@@ -224,14 +234,28 @@ export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
   encounters: { tabla: 'encounters', columnasMetadatos: [], puedeFaltar: true },
   people: { tabla: 'people', columnasMetadatos: [], puedeFaltar: true },
   teachings: { tabla: 'teachings', columnasMetadatos: [], puedeFaltar: true },
+  // Tampoco de qué es una meta, ni si se cumplió (migración 0041).
+  goals: { tabla: 'goals', columnasMetadatos: [], puedeFaltar: true },
 };
 
-/** De qué se sabe hasta dónde se ha leído. Ver `crearAlmacenSqlite`. */
-export const TIPOS_SINCRONIZADOS: readonly string[] = Object.keys(MAPEO_ENTIDADES);
+/**
+ * De qué se sabe hasta dónde se ha leído. Ver `crearAlmacenSqlite`.
+ *
+ * El sobre que una tabla no tenía cuenta aparte: lo que se bajó sin saber pedirlo hay que
+ * pedirlo otra vez al actualizar la aplicación.
+ */
+export const TIPOS_SINCRONIZADOS: readonly string[] = Object.entries(MAPEO_ENTIDADES).flatMap(
+  ([tipo, { sobreTardio }]) => (sobreTardio === undefined ? [tipo] : [tipo, `${tipo}+sobre`]),
+);
 
 const REFERENCIAS = Object.fromEntries(
   Object.entries(MAPEO_ENTIDADES).map(([tipo, { referencias = [] }]) => [tipo, referencias]),
 );
+
+/** Los que el servidor devuelve siempre sin sobre, porque no tienen dónde ponerlo. */
+const SIN_SOBRE = Object.entries(MAPEO_ENTIDADES)
+  .filter(([, { sobre }]) => sobre === 'ninguno')
+  .map(([tipo]) => tipo);
 
 const ADJUNTOS: Adjuntos = {
   tipo: 'private_media',
@@ -276,6 +300,9 @@ interface FilaPurga {
   readonly entity_id: string;
   readonly revision: number;
 }
+
+/** Lo que contestan Postgres y PostgREST cuando se nombra una columna que no existe. */
+const FALTA_UNA_COLUMNA: ReadonlySet<string> = new Set(['42703', 'PGRST204']);
 
 /** Lo que recibe el dispositivo cuando no hay nada cifrado que abrir. */
 const SOBRE_VACIO: SobreCifrado = {
@@ -333,9 +360,13 @@ export const columnasDe = (mapeo: MapeoEntidad): readonly string[] => [
 
 const seleccion = (mapeo: MapeoEntidad): string => columnasDe(mapeo).join(',');
 
-/** Cómo viaja el sobre hacia la tabla. */
+/**
+ * Cómo viaja el sobre hacia la tabla.
+ *
+ * Vacío no viaja: es que aquí no se sabe de ninguno, y no que haya que quitar el de allí.
+ */
 function filaDeSobre(sobre: SobreCifrado, mapeo: MapeoEntidad): Record<string, ValorMetadato> {
-  if (mapeo.sobre === 'ninguno') return {};
+  if (mapeo.sobre === 'ninguno' || sobre.encryptedPayload === '') return {};
   if (mapeo.sobre !== undefined) return { [mapeo.sobre.enColumna]: JSON.stringify(sobre) };
   return {
     encrypted_payload: sobre.encryptedPayload,
@@ -391,19 +422,20 @@ const BORRADO = 'borrado';
  * marcara la oración como respondida parecería cosa nuestra: se daría por
  * enviado lo de aquí y no llegaría ni lo uno ni lo otro.
  */
-const traeLoMismo = (remota: FilaRemota, cambio: CambioSaliente, mapeo: MapeoEntidad): boolean =>
-  mismaVersion(
-    {
-      sobre: cambio.sobre,
-      metadatos: cambio.metadatos,
-      eliminadoEn: cambio.operacion === 'delete' ? BORRADO : null,
-    },
-    {
-      sobre: sobreDe(remota, mapeo),
-      metadatos: metadatosDe(remota, mapeo),
-      eliminadoEn: remota.deleted_at,
-    },
-  );
+function traeLoMismo(remota: FilaRemota, cambio: CambioSaliente, mapeo: MapeoEntidad): boolean {
+  const deAqui = {
+    sobre: cambio.sobre,
+    metadatos: cambio.metadatos,
+    eliminadoEn: cambio.operacion === 'delete' ? BORRADO : null,
+  };
+  const deAlli = {
+    sobre: sobreDe(remota, mapeo),
+    metadatos: metadatosDe(remota, mapeo),
+    eliminadoEn: remota.deleted_at,
+  };
+  if (mapeo.sobre !== 'ninguno' && faltaElSobre(deAqui, deAlli)) return false;
+  return mismaVersion(deAqui, deAlli);
+}
 
 /**
  * Un instante escrito como los de aquí. El servidor los da con otra zona y otros
@@ -443,8 +475,36 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
   const rest = crearClienteRest(opciones);
   const ahora = opciones.ahora ?? (() => new Date().toISOString());
 
-  function filaDe(cambio: CambioSaliente): Record<string, ValorMetadato> {
+  /**
+   * Pide unas filas y, si la tabla aún no tiene las columnas del sobre, las pide sin ellas.
+   *
+   * No se recuerda que faltaban: la migración puede llegar en cualquier momento, y desde
+   * entonces lo que se escribe ahí hay que verlo.
+   */
+  async function conElSobreQueHaya(
+    mapeo: MapeoEntidad,
+    pedir: (mapeo: MapeoEntidad) => Promise<RespuestaRest<FilaRemota>>,
+  ): Promise<RespuestaRest<FilaRemota>> {
+    const respuesta = await pedir(mapeo);
+    if (mapeo.sobreTardio === undefined || !FALTA_UNA_COLUMNA.has(respuesta.codigo ?? '')) {
+      return respuesta;
+    }
+    return pedir({ ...mapeo, sobre: 'ninguno' });
+  }
+
+  /** Lo mismo al escribir. Lo que sin el sobre no diría nada no sale así: espera. */
+  const escribir = (
+    cambio: CambioSaliente,
+    pedir: (mapeo: MapeoEntidad) => Promise<RespuestaRest<FilaRemota>>,
+  ): Promise<RespuestaRest<FilaRemota>> => {
     const mapeo = mapeoDe(cambio.tipoEntidad);
+    const { salvoSinColumna } = mapeo.sobreTardio ?? {};
+    return salvoSinColumna !== undefined && (cambio.metadatos[salvoSinColumna] ?? null) === null
+      ? pedir(mapeo)
+      : conElSobreQueHaya(mapeo, pedir);
+  };
+
+  function filaDe(cambio: CambioSaliente, mapeo: MapeoEntidad): Record<string, ValorMetadato> {
     const fila: Record<string, ValorMetadato> = {
       id: cambio.id,
       user_id: opciones.usuarioId,
@@ -462,10 +522,12 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
 
   async function leerRemota(tipoEntidad: string, id: string): Promise<FilaRemota | null> {
     const mapeo = mapeoDe(tipoEntidad);
-    const respuesta = await rest.peticion<FilaRemota>({
-      metodo: 'GET',
-      ruta: `/${mapeo.tabla}?id=eq.${encodeURIComponent(id)}&select=${seleccion(mapeo)}`,
-    });
+    const respuesta = await conElSobreQueHaya(mapeo, (conCual) =>
+      rest.peticion({
+        metodo: 'GET',
+        ruta: `/${mapeo.tabla}?id=eq.${encodeURIComponent(id)}&select=${seleccion(conCual)}`,
+      }),
+    );
     if (respuesta.estado >= 400) {
       throw rest.comoError(respuesta, `leer:${mapeo.tabla}`);
     }
@@ -569,12 +631,14 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
     const mapeo = mapeoDe(cambio.tipoEntidad);
 
     if (cambio.operacion === 'create') {
-      const respuesta = await rest.peticion<FilaRemota>({
-        metodo: 'POST',
-        ruta: `/${mapeo.tabla}?select=${seleccion(mapeo)}`,
-        cuerpo: { ...filaDe(cambio), created_at: cambio.creadoEn },
-        prefer: 'return=representation',
-      });
+      const respuesta = await escribir(cambio, (conCual) =>
+        rest.peticion({
+          metodo: 'POST',
+          ruta: `/${mapeo.tabla}?select=${seleccion(conCual)}`,
+          cuerpo: { ...filaDe(cambio, conCual), created_at: cambio.creadoEn },
+          prefer: 'return=representation',
+        }),
+      );
 
       // 23505 es clave duplicada: la fila ya existe. Casi siempre es el
       // reenvío de una creación cuya respuesta se perdió.
@@ -602,20 +666,21 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
     // filtro de versión y de revisión. Lo que cambia es la marca de borrado, y va siempre:
     // sin ella, sacar algo de la papelera lo dejaría borrado en el servidor.
     // La fecha que vale es la que pone él (migración 0022).
-    const cuerpo = filaDe(cambio);
-    // `id` y `user_id` no se reescriben: van en el filtro y en las políticas.
-    delete cuerpo.id;
-    delete cuerpo.user_id;
-    cuerpo.deleted_at = cambio.operacion === 'delete' ? ahora() : null;
-
-    const respuesta = await rest.peticion<FilaRemota>({
-      metodo: 'PATCH',
-      ruta:
-        `/${mapeo.tabla}?id=eq.${encodeURIComponent(cambio.id)}` +
-        `&version=eq.${cambio.versionBase}&sync_revision=lte.${cambio.revisionBase}` +
-        `&select=${seleccion(mapeo)}`,
-      cuerpo,
-      prefer: 'return=representation',
+    const respuesta = await escribir(cambio, (conCual) => {
+      const cuerpo = filaDe(cambio, conCual);
+      // `id` y `user_id` no se reescriben: van en el filtro y en las políticas.
+      delete cuerpo.id;
+      delete cuerpo.user_id;
+      cuerpo.deleted_at = cambio.operacion === 'delete' ? ahora() : null;
+      return rest.peticion({
+        metodo: 'PATCH',
+        ruta:
+          `/${mapeo.tabla}?id=eq.${encodeURIComponent(cambio.id)}` +
+          `&version=eq.${cambio.versionBase}&sync_revision=lte.${cambio.revisionBase}` +
+          `&select=${seleccion(conCual)}`,
+        cuerpo,
+        prefer: 'return=representation',
+      });
     });
 
     if (respuesta.estado >= 400) {
@@ -697,6 +762,7 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
   return {
     referencias: REFERENCIAS,
     adjuntos: ADJUNTOS,
+    sinSobre: SIN_SOBRE,
 
     async enviar(cambios) {
       // En serie y en el orden que da el motor: eliminar, actualizar, crear.
@@ -721,13 +787,15 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
       // más bajo está necesariamente dentro de lo descargado.
       const porTabla = await Promise.all([
         ...Object.entries(MAPEO_ENTIDADES).map(async ([tipoEntidad, mapeo]) => {
-          const respuesta = await rest.peticion<FilaRemota>({
-            metodo: 'GET',
-            ruta:
-              `/${mapeo.tabla}?sync_revision=gt.${desdeRevision}&sync_revision=lte.${hasta}` +
-              `&select=${seleccion(mapeo)}&order=sync_revision.asc&limit=${limite}`,
-            limiteMs: configuracion.red.limiteDeLoteMs,
-          });
+          const respuesta = await conElSobreQueHaya(mapeo, (conCual) =>
+            rest.peticion({
+              metodo: 'GET',
+              ruta:
+                `/${mapeo.tabla}?sync_revision=gt.${desdeRevision}&sync_revision=lte.${hasta}` +
+                `&select=${seleccion(conCual)}&order=sync_revision.asc&limit=${limite}`,
+              limiteMs: configuracion.red.limiteDeLoteMs,
+            }),
+          );
           if (respuesta.estado === 404 && mapeo.puedeFaltar === true) return [];
           if (respuesta.estado >= 400) {
             throw rest.comoError(respuesta, `descargar:${mapeo.tabla}`);

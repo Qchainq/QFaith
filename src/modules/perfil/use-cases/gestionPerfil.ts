@@ -22,9 +22,10 @@
 import { ErrorApp } from '@shared/errores/erroresApp';
 import { claveDeValidacion } from '@shared/errores/validacion';
 import { recordarEliminacion } from '@shared/services/auth/eliminacionesPedidas';
+import { conAvisos, deUnaLinea } from '@shared/services/notificaciones/apagadas';
 // La política de notificaciones es la dueña de estos topes: repetirlos aquí
 // como números sueltos crearía dos verdades que se separarían.
-import { limitesValidos } from '@shared/services/notificaciones/politica';
+import { limitesValidos, type CategoriaApagable } from '@shared/services/notificaciones/politica';
 import { MINUTOS_POR_DIA } from '@shared/services/notificaciones/programacion';
 import { sePuedePedirIdentificarse } from '@shared/services/keys/almacenSeguro';
 import type {
@@ -49,6 +50,7 @@ import {
   type EstadoDispositivo,
   type Idioma,
   type Perfil,
+  esCategoriaApagable,
   esDetalleNotificacion,
   type DetalleNotificacion,
   type SolicitudEliminacion,
@@ -116,6 +118,7 @@ export function aAjustes(fila: FilaAjustes): Ajustes {
     // Documento 13 permite.
     ...limitesLeidos(fila),
     aceptaPromocionales: fila.promotional_consent,
+    avisosApagados: deUnaLinea(fila.muted_notification_categories).filter(esCategoriaApagable),
   };
 }
 
@@ -219,6 +222,11 @@ export interface CambioAjustes {
   readonly maxResumenesAlDia?: number;
   readonly maxPromocionalesALaSemana?: number;
   readonly aceptaPromocionales?: boolean;
+  /**
+   * Solo los tipos que se encienden o se apagan. No la lista entera: dos interruptores
+   * tocados seguidos saldrían de la misma pantalla, y el segundo desharía el primero.
+   */
+  readonly avisos?: Readonly<Partial<Record<CategoriaApagable, boolean>>>;
 }
 
 /**
@@ -290,7 +298,12 @@ export async function guardarAjustes(
     cuerpo.promotional_consent = cambio.aceptaPromocionales;
   }
 
-  await repositorio.ajustes.anotar(usuarioId, cuerpo);
+  const { avisos } = cambio;
+  await repositorio.ajustes.anotar(usuarioId, ({ muted_notification_categories: apagadas }) =>
+    avisos === undefined
+      ? cuerpo
+      : { ...cuerpo, muted_notification_categories: conAvisos(apagadas, avisos) },
+  );
 }
 
 export async function listarDispositivos(

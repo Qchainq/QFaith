@@ -119,13 +119,26 @@ export function crearRepositorioIglesia(rest: ClienteRest) {
     return respuesta.filas;
   }
 
-  /** Busca una iglesia por su código. Es lo único visible sin pertenecer. */
+  /**
+   * Busca una iglesia por su código. Es lo único visible sin pertenecer.
+   *
+   * Desde la migración 0039 las iglesias no se pueden listar, y se pregunta con una función.
+   * Con un servidor que aún no la tiene, se busca en la tabla como antes.
+   */
   async function buscarPorCodigo(slug: string): Promise<FilaIglesia | null> {
     const respuesta = await rest.peticion<FilaIglesia>({
+      metodo: 'POST',
+      ruta: '/rpc/iglesia_por_codigo',
+      cuerpo: { p_codigo: slug },
+    });
+    if (respuesta.codigo !== 'PGRST202') {
+      return exigir(respuesta, 'buscar:churches')[0] ?? null;
+    }
+    const enLaTabla = await rest.peticion<FilaIglesia>({
       metodo: 'GET',
       ruta: `/churches?slug=eq.${encodeURIComponent(slug)}&select=${COL_IGLESIA}`,
     });
-    return exigir(respuesta, 'buscar:churches')[0] ?? null;
+    return exigir(enLaTabla, 'buscar:churches')[0] ?? null;
   }
 
   async function misMembresias(usuarioId: string): Promise<readonly FilaMembresia[]> {
@@ -278,11 +291,12 @@ export function crearRepositorioIglesia(rest: ClienteRest) {
     return exigir(respuesta, 'leer:church_groups');
   }
 
+  /** De esos, los que siguen abiertos: en uno cerrado no se comparte ni se entra. */
   async function gruposPorId(ids: readonly string[]): Promise<readonly FilaGrupo[]> {
     if (ids.length === 0) return [];
     const respuesta = await rest.peticion<FilaGrupo>({
       metodo: 'GET',
-      ruta: `/church_groups?id=in.(${ids.join(',')})&select=${COL_GRUPO}`,
+      ruta: `/church_groups?id=in.(${ids.join(',')})&status=eq.active&select=${COL_GRUPO}`,
     });
     return exigir(respuesta, 'leer:church_groups');
   }
@@ -354,9 +368,10 @@ export function crearRepositorioIglesia(rest: ClienteRest) {
       metodo: 'GET',
       ruta:
         `/church_events?church_id=eq.${iglesiaId}&status=in.(scheduled,cancelled)` +
-        `&select=${COL_EVENTO}&order=starts_at.asc`,
+        // El servidor da mil como mucho. Si no caben, que falten los antiguos y no los que vienen.
+        `&select=${COL_EVENTO}&order=starts_at.desc`,
     });
-    return exigir(respuesta, 'leer:church_events');
+    return [...exigir(respuesta, 'leer:church_events')].reverse();
   }
 
   async function plazasLibres(iglesiaId: string): Promise<readonly FilaPlazas[]> {
@@ -471,8 +486,8 @@ export function crearRepositorioIglesia(rest: ClienteRest) {
    * Los sermones que una iglesia ha publicado.
    *
    * La política deja que el liderazgo vea también sus borradores. Aquí no se piden:
-   * la aplicación no tiene dónde escribirlos ni publicarlos, y saldrían entre los
-   * demás como si ya los viera todo el mundo.
+   * saldrían entre los demás como si ya los viera todo el mundo. Quien los prepara los
+   * tiene en `repositorioOrganizarIglesia`.
    */
   async function sermones(iglesiaId: string): Promise<readonly FilaSermon[]> {
     const respuesta = await rest.peticion<FilaSermon>({

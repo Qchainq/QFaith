@@ -17,6 +17,7 @@ const DIBUJOS = {
   // Los módulos.
   diario: 'feather',
   habitos: 'check-circle',
+  metas: 'target',
   iglesia: 'users',
   sermones: 'mic',
   servicio: 'gift',
@@ -37,6 +38,7 @@ const DIBUJOS = {
   seguridad: 'shield',
   notificaciones: 'bell',
   apariencia: 'moon',
+  silencio: 'moon',
   idioma: 'globe',
   nube: 'cloud',
   wifi: 'wifi',

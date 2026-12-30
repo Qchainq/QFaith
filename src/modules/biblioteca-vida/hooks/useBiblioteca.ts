@@ -1,108 +1,175 @@
-// Puente entre la pantalla de la Biblioteca y los casos de uso.
+// Puente entre la Biblioteca y los casos de uso.
 //
-// Aquí se compone lo que publican los demás módulos. La Biblioteca no importa
-// nada del Diario ni de Oración: cada uno se adapta al contrato `Aportacion`
-// en este archivo, que es el único punto donde los tres se tocan.
+// Se ordena sola: al entrar, y cada vez que se escribe algo en cualquier parte de la
+// aplicación. No hay nada que pulsar ni una lista vieja que enseñar.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { useRepositorioDiario } from '@modules/diario/hooks/useDiario';
-import { entradasFueraDelArca } from '@modules/diario/use-cases/gestionEntradas';
-import { useRepositorioOracion } from '@modules/oracion/hooks/useOracion';
+import { useMisPlanes, usePlanesGuardados } from '@modules/planes/hooks/usePlanes';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import { diaDe } from '@shared/i18n/fechas';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
-import type { FuenteBiblioteca } from '../models/biblioteca';
+import { TIPO_DEL_ORIGINAL, type Pieza, type Tema } from '../models/biblioteca';
 import {
   crearRepositorioBiblioteca,
   type RepositorioBiblioteca,
 } from '../repositories/repositorioBiblioteca';
-import { listarBiblioteca, organizar, originalesALaVista } from '../use-cases/organizarBiblioteca';
+import { crearRepositorioIndice } from '../repositories/repositorioIndice';
+import { abrirPieza, loQueDice } from '../use-cases/abrirPieza';
+import { VERSION_DEL_CLASIFICADOR } from '../use-cases/clasificador';
+import { organizar, type Biblioteca } from '../use-cases/organizarBiblioteca';
+import { crearCitasDe } from '../use-cases/pasajes';
+import { comoHoy } from '../use-cases/vistas';
 
 export const clavesConsulta = {
   biblioteca: (usuarioId: string) => ['biblioteca', usuarioId] as const,
 };
 
-export function useRepositorioBiblioteca(): RepositorioBiblioteca {
+/** Abrir menos que esto otra vez cuesta menos que volver a guardar el índice entero. */
+const MERECE_GUARDARSE = 25;
+
+export interface LaBiblioteca extends Biblioteca {
+  /** Lo que se escribió este mismo día en otros años. */
+  readonly deHoy: readonly Pieza[];
+  /** Fichas de las versiones de antes, que se retiran solas. */
+  readonly deAntes: readonly string[];
+}
+
+function useRepositorios() {
   const { motor, almacen, usuarioId } = useSincronizacion();
-
-  return useMemo(
-    () =>
-      crearRepositorioBiblioteca({
-        motor,
-        almacen,
-        usuarioId,
-        claveBiblioteca: () => claveDeDominio('bibliotecaVida'),
-        claveHash: () => clavesDerivadas().claveHash,
-      }),
-    [motor, almacen, usuarioId],
-  );
+  return useMemo(() => {
+    const comunes = {
+      almacen,
+      usuarioId,
+      claveBiblioteca: () => claveDeDominio('bibliotecaVida'),
+      claveHash: () => clavesDerivadas().claveHash,
+    };
+    return {
+      fichas: crearRepositorioBiblioteca({ ...comunes, motor }),
+      indice: crearRepositorioIndice({ ...comunes, hechoCon: VERSION_DEL_CLASIFICADOR }),
+    };
+  }, [motor, almacen, usuarioId]);
 }
 
-/**
- * Fuentes disponibles.
- *
- * Cada módulo se adapta aquí, y solo aquí. Añadir uno nuevo es añadir un
- * adaptador a esta lista, sin tocar la Biblioteca ni el módulo de origen.
- */
-export function useFuentes(): readonly FuenteBiblioteca[] {
-  const diario = useRepositorioDiario();
-  const oracion = useRepositorioOracion();
+export const useRepositorioBiblioteca = (): RepositorioBiblioteca => useRepositorios().fichas;
 
-  return useMemo(
-    () => [
-      {
-        async aportaciones() {
-          return (await entradasFueraDelArca(diario)).map((entrada) => ({
-            origen: 'diario' as const,
-            origenId: entrada.id,
-            titulo: entrada.titulo,
-            texto: `${entrada.cuerpo} ${entrada.etiquetas.join(' ')}`,
-            ocurridoEn: entrada.creadaEn,
-          }));
-        },
-      },
-      {
-        async aportaciones() {
-          const { peticiones } = await oracion.listar();
-          return peticiones.map((peticion) => ({
-            origen: 'oracion' as const,
-            origenId: peticion.id,
-            titulo: peticion.titulo,
-            texto: peticion.detalle,
-            ocurridoEn: peticion.creadaEn,
-          }));
-        },
-      },
-    ],
-    [diario, oracion],
-  );
-}
+const sin = (piezas: readonly Pieza[], id: string): readonly Pieza[] =>
+  piezas.filter((pieza) => pieza.id !== id);
+
+const SE_MIRA: ReadonlySet<string> = new Set([
+  ...Object.values(TIPO_DEL_ORIGINAL),
+  'prayer_updates',
+]);
 
 export function useBiblioteca() {
-  const repositorio = useRepositorioBiblioteca();
-  const { almacen, usuarioId } = useSincronizacion();
+  const { t } = useTranslation();
+  const { motor, almacen, usuarioId } = useSincronizacion();
+  const { fichas, indice } = useRepositorios();
+  const cliente = useQueryClient();
+  const queryKey = useMemo(() => clavesConsulta.biblioteca(usuarioId), [usuarioId]);
+  const citasDe = useMemo(() => crearCitasDe(t), [t]);
 
-  return useQuery({
-    queryKey: clavesConsulta.biblioteca(usuarioId),
-    queryFn: async () => listarBiblioteca(repositorio, await originalesALaVista(almacen)),
-    // Se lee cada vez que se entra: lo que se acaba de guardar en el Arca no puede
-    // seguir aquí porque quede de la vez anterior.
+  const consulta = useQuery({
+    queryKey,
+    queryFn: async (): Promise<LaBiblioteca> => {
+      const { correcciones, deAntes } = await fichas.listar();
+      const yaLeido = cliente.getQueryData<LaBiblioteca>(queryKey)?.leido ?? (await indice.leer());
+      const biblioteca = await organizar(
+        {
+          almacen,
+          usuarioId,
+          claveDeDominio,
+          citasDe,
+          correcciones: new Map(correcciones.map((una) => [una.origenId, una])),
+        },
+        yaLeido,
+      );
+      // De lo que se ha borrado o está en el Arca no se conserva ni de qué trataba.
+      const sobra = [...yaLeido.keys()].some((id) => !biblioteca.leido.has(id));
+      if (sobra || biblioteca.nuevos >= MERECE_GUARDARSE) {
+        // Es para ir más deprisa la próxima vez. Sin sitio donde guardarlo, se vuelve a hacer.
+        void indice.guardar(biblioteca.leido).catch(() => undefined);
+      }
+      const abrir = (pieza: Pieza): string =>
+        loQueDice(abrirPieza({ usuarioId, claveDeDominio }, pieza));
+      return {
+        ...biblioteca,
+        deAntes,
+        deHoy: comoHoy(biblioteca.piezas, diaDe(new Date().toISOString()), abrir),
+      };
+    },
+    // Se mira cada vez que se entra, y al salir no queda en memoria.
     staleTime: 0,
     gcTime: 0,
+    // Comparar miles de piezas una a una cuesta más que cambiarlas.
+    structuralSharing: false,
+  });
+
+  // La pantalla sigue montada debajo de lo que se abre desde ella, y al volver —o al empezar
+  // a deslizar para volver— se ve antes de que nada se relea. Lo que se toca desaparece al
+  // guardarlo, y vuelve cuando se ha mirado cómo ha quedado: así lo que se acaba de guardar
+  // en el Arca o de borrar no se ve ni un instante.
+  useEffect(
+    () =>
+      motor.alEscribir(({ de }) => {
+        if (de === null) {
+          // Se ha decidido entre dos versiones, y no se sabe de cuál de ellas.
+          void cliente.resetQueries({ queryKey });
+          return;
+        }
+        if (!SE_MIRA.has(de.tipoEntidad)) return;
+        cliente.setQueryData<LaBiblioteca>(queryKey, (antes) =>
+          antes === undefined
+            ? undefined
+            : { ...antes, piezas: sin(antes.piezas, de.id), deHoy: sin(antes.deHoy, de.id) },
+        );
+        void cliente.invalidateQueries({ queryKey });
+      }),
+    [motor, cliente, queryKey],
+  );
+
+  // Una vez, y sin decirlo: nadie las hizo. Si se corta, la próxima vez siguen ahí.
+  const retirando = useRef(false);
+  const deAntes = consulta.data?.deAntes;
+  useEffect(() => {
+    if (deAntes === undefined || deAntes.length === 0 || retirando.current) return;
+    retirando.current = true;
+    void (async () => {
+      for (const id of deAntes) await fichas.retirar(id);
+    })().catch(() => undefined);
+  }, [deAntes, fichas]);
+
+  return consulta;
+}
+
+/** Pone los temas a mano o, con `null`, vuelve a los que se reconozcan en el texto. */
+export function useCorregirTemas() {
+  const fichas = useRepositorioBiblioteca();
+  const { usuarioId } = useSincronizacion();
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      pieza,
+      temas,
+    }: {
+      readonly pieza: Pick<Pieza, 'id' | 'origen'>;
+      readonly temas: readonly Tema[] | null;
+    }) => (temas === null ? fichas.volverALosSuyos(pieza) : fichas.corregir(pieza, temas)),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: clavesConsulta.biblioteca(usuarioId) }),
   });
 }
 
-export function useOrganizar() {
-  const repositorio = useRepositorioBiblioteca();
-  const fuentes = useFuentes();
-  const { usuarioId } = useSincronizacion();
-  const cliente = useQueryClient();
-
-  return useMutation({
-    mutationFn: () => organizar(repositorio, fuentes),
-    onSuccess: () => {
-      void cliente.invalidateQueries({ queryKey: clavesConsulta.biblioteca(usuarioId) });
+/** Cómo se llama el plan de un día de lectura, si este teléfono lo tiene. */
+export function useNombreDelPlan(): (inscripcionId: unknown) => string | null {
+  const mios = useMisPlanes().data;
+  const guardados = usePlanesGuardados().data;
+  return useMemo(
+    () => (inscripcionId) => {
+      const planId = mios?.find(({ id }) => id === inscripcionId)?.planId;
+      return planId === undefined ? null : (guardados?.get(planId)?.plan.titulo ?? null);
     },
-  });
+    [mios, guardados],
+  );
 }

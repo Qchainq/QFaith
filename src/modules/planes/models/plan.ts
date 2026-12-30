@@ -3,12 +3,13 @@
 // El módulo está partido en dos mitades que conviene no mezclar:
 //
 //   · **El plan** es catálogo. Lo escribe QFaith o una iglesia, no es de
-//     nadie, no se cifra y no se sincroniza.
+//     nadie, no se cifra y no se sincroniza. El que alguien se hace a medida
+//     (`planPropio.ts`) sí es suyo: va cifrado dentro de su seguimiento.
 //
 //   · **El seguimiento** es de la persona. Por dónde va, qué días completó y
 //     qué escribió al reflexionar. Se cifra y viaja por el motor.
 //
-// La regla que gobierna todo lo demás está en `siguienteDia`: **un plan avanza
+// La regla que gobierna todo lo demás está en `trasLeer`: **un plan avanza
 // cuando alguien lo lee, nunca cuando pasa el tiempo.** Si empiezas un plan de
 // treinta días y lo dejas el tercero, un mes después sigues en el tercero.
 // El plan te espera. Contar días de calendario convertiría un acompañamiento
@@ -16,6 +17,8 @@
 import { z } from 'zod';
 
 import type { Referencia } from '@shared/services/contenido/referencia';
+
+import type { AjustesDePlan, PlanPropio } from './planPropio';
 
 /** Quién escribió el plan. */
 export const AUTORES_PLAN = ['qfaith', 'church', 'user'] as const;
@@ -99,12 +102,31 @@ export interface DiaPlan {
   readonly contenido: string;
   readonly referencias: readonly ReferenciaPlan[];
   readonly preguntas: readonly string[];
+  /**
+   * `GEN 1-3|MAT 1`, si es de un plan a medida: con ella se dice «Génesis 1–3» en vez de
+   * nombrar cada capítulo. Ver `lectura.ts`.
+   */
+  readonly lectura?: string;
 }
 
 /** El recorrido de una persona por un plan. */
-export interface Inscripcion {
+export interface Inscripcion extends AjustesDePlan {
   readonly id: string;
+  /**
+   * El del catálogo. En uno a medida, el de la propia inscripción: su plan es solo suyo, y
+   * así se busca igual que los demás.
+   */
   readonly planId: string;
+  /**
+   * Lo que tienen en común todas las vueltas al mismo plan. En el catálogo es el plan; en uno
+   * a medida, la primera vez que se leyó.
+   */
+  readonly recorrido: string;
+  readonly esPropio: boolean;
+  /** `null` si es del catálogo, o si es a medida y aquí no se puede abrir. */
+  readonly propio: PlanPropio | null;
+  /** Lo que lleva dentro no se puede abrir en este teléfono. Ni está vacío ni se sustituye. */
+  readonly ilegible: boolean;
   readonly diaActual: number;
   readonly estado: EstadoInscripcion;
   readonly empezadoEn: string;
@@ -124,15 +146,15 @@ export interface TrasPararla {
  * Se repite desde la última, se terminara o se dejara. De una que se dejó sin leer nada no
  * hay nada que volver a empezar: basta con retomarla.
  *
- * @param vueltas Todas las del plan, de la más reciente a la más antigua.
+ * @param vueltas Todas, de cualquier plan, de la más reciente a la más antigua.
  */
 export function trasPararla(
   inscripcion: Inscripcion,
   vueltas: readonly Inscripcion[],
   { diasLeidos: leidos, quedanDias }: { readonly diasLeidos: number; readonly quedanDias: boolean },
 ): TrasPararla {
-  const ultima = vueltas.find(({ planId }) => planId === inscripcion.planId)?.id === inscripcion.id;
-  const { estado, diaActual } = inscripcion;
+  const { estado, diaActual, recorrido } = inscripcion;
+  const ultima = vueltas.find((una) => una.recorrido === recorrido)?.id === inscripcion.id;
   return {
     reemplazada: estado === 'abandoned' && !ultima,
     sePuedeRepetir:
@@ -148,14 +170,33 @@ export interface DiaCompletado {
   readonly numero: number;
   readonly completadoEn: string | null;
   readonly reflexion: string;
+  /**
+   * Los pasajes que ya se han leído, cada uno por su clave (`claveDePasaje`): `GEN 1`. A medio
+   * leer dicen por dónde se va; en uno leído de un plan a medida, qué se leyó de verdad,
+   * aunque después se haya repartido de otra manera.
+   */
+  readonly hechos: readonly string[];
+  /** Lo que se dijo al grupo al marcarla, de una lista cerrada. `null` si nada. */
+  readonly animo: string | null;
   /** Hay algo escrito que aquí no se puede abrir. No es lo mismo que vacío. */
   readonly ilegible: boolean;
 }
 
-/** Lo único cifrado del módulo. */
+/** Con qué se marca un pasaje como leído: `GEN 1`, o `MAT 6:25-34` si no es el capítulo entero. */
+export function claveDePasaje(pasaje: ReferenciaPlan): string {
+  const { libro, capitulo, versiculoInicial: inicio, versiculoFinal: fin } = pasaje;
+  if (inicio === undefined) return `${libro} ${capitulo}`;
+  return `${libro} ${capitulo}:${inicio}${fin === undefined || fin === inicio ? '' : `-${fin}`}`;
+}
+
+/** Lo que va dentro del sobre de un día. */
 export const esquemaContenidoProgreso = z.object({
   reflexion: z.string().default(''),
+  hechos: z.array(z.string()).default([]),
+  animo: z.string().nullable().default(null),
 });
+
+export type ContenidoProgreso = z.infer<typeof esquemaContenidoProgreso>;
 
 /** Lo que hay en el formulario de un día. */
 export const esquemaFormularioDia = z.object({ reflexion: z.string() });
@@ -189,33 +230,60 @@ export const estaViva = ({ estado }: Inscripcion): boolean => VIVOS.includes(est
 export const diasAtras = ({ estado, diaActual }: Inscripcion, totalDias: number): number =>
   estado === 'completed' ? totalDias : diaActual - 1;
 
+/** A dónde va el plan después de leer un día. */
+export interface TrasLeer {
+  readonly diaActual: number;
+  /** No queda ninguno por delante. */
+  readonly termina: boolean;
+}
+
 /**
  * A qué día pasa la inscripción tras completar uno.
  *
- * Tres cosas que hace y una que no:
+ * Cuatro cosas que hace y una que no:
  *
- *   · Avanza solo si se completó el día en el que se estaba. Marcar un día
- *     anterior —porque alguien vuelve a leerlo o rellena un hueco— no empuja
- *     el plan hacia delante.
- *   · No pasa del último día: ahí el plan está terminado, no en el día 31 de
- *     30.
- *   · **No mira el calendario en ningún caso.** Es lo que hace que dejar un
- *     plan y volver semanas después no cueste nada.
+ *   · Avanza solo si se completó el día en el que se estaba. Marcar otro —porque alguien
+ *     vuelve a leerlo, o se adelanta— no empuja el plan.
+ *   · Los que ya se leyeron más adelante se saltan: quien se fue con el grupo y después vuelve
+ *     a los que se dejó no tiene que marcar otra vez los de en medio.
+ *   · Pero si el que se acaba de leer ya estaba leído, es que se ha vuelto a él para leerlo de
+ *     nuevo desde ahí, y entonces va al de al lado.
+ *   · No pasa del último día: ahí el plan está terminado, no en el día 31 de 30.
+ *   · **No mira el calendario en ningún caso.** Es lo que hace que dejar un plan y volver
+ *     semanas después no cueste nada.
  */
-export function siguienteDia(parametros: {
+export function trasLeer(parametros: {
   readonly diaActual: number;
   readonly diaCompletado: number;
   readonly totalDias: number;
-}): number {
-  if (parametros.diaCompletado !== parametros.diaActual) return parametros.diaActual;
-  return Math.min(parametros.diaActual + 1, parametros.totalDias);
+  /** Los que ya estaban leídos antes de este. */
+  readonly leidos?: ReadonlySet<number>;
+}): TrasLeer {
+  const { diaActual, diaCompletado, totalDias, leidos = new Set<number>() } = parametros;
+  if (diaCompletado !== diaActual) return { diaActual, termina: false };
+  let siguiente = diaActual + 1;
+  if (!leidos.has(diaCompletado)) while (leidos.has(siguiente)) siguiente += 1;
+  return { diaActual: Math.min(siguiente, totalDias), termina: siguiente > totalDias };
 }
 
-/** ¿Completar este día termina el plan? */
-export const terminaElPlan = (parametros: {
-  readonly diaCompletado: number;
+/**
+ * Las que quedan por delante, empezando por la que toca, tal como las va a ir dando `trasLeer`.
+ *
+ * Las de antes no están: si se saltó alguna, sigue ahí para quien quiera volver, y nadie se la
+ * cuenta.
+ */
+export function porLeer(parametros: {
+  readonly diaActual: number;
   readonly totalDias: number;
-}): boolean => parametros.diaCompletado >= parametros.totalDias;
+  readonly leidos: ReadonlySet<number>;
+}): readonly number[] {
+  const { diaActual, totalDias, leidos } = parametros;
+  const releyendo = leidos.has(diaActual);
+  return Array.from(
+    { length: Math.max(0, totalDias - diaActual + 1) },
+    (_, i) => diaActual + i,
+  ).filter((numero) => releyendo || !leidos.has(numero));
+}
 
 /**
  * Cuántos días de este plan ha leído la persona.

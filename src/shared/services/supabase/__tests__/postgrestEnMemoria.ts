@@ -46,6 +46,7 @@ const AJENAS: Readonly<Record<string, readonly [columna: string, tabla: string]>
   habit_logs: ['habit_id', 'habits'],
   sermon_actions: ['sermon_note_id', 'sermon_notes'],
   sermon_notes: ['sermon_id', 'sermons'],
+  reading_progress: ['user_plan_id', 'user_reading_plans'],
   bible_highlights: ['translation_id', 'bible_translations'],
 };
 
@@ -68,6 +69,8 @@ function cumple(fila: Readonly<Record<string, unknown>>, filtros: URLSearchParam
 
 export function crearPostgrestEnMemoria(antesDeLeer: (tabla: string) => void = () => undefined) {
   const tablas = new Map<string, Map<string, Fila>>();
+  /** Las que todavía no ha puesto ninguna migración: `tabla.columna`. */
+  const faltan = new Set<string>();
   const bitacora: { readonly revision: number }[] = [];
   const de = (tabla: string): Map<string, Fila> => {
     const filas = tablas.get(tabla) ?? new Map<string, Fila>();
@@ -110,8 +113,12 @@ export function crearPostgrestEnMemoria(antesDeLeer: (tabla: string) => void = (
   const transporte = (async (direccion: string, peticion: RequestInit) => {
     const { pathname, searchParams } = new URL(direccion);
     const tabla = pathname.split('/').at(-1) ?? '';
+    const pedidas = (searchParams.get('select') ?? '').split(',');
+    const alguna = (columnas: readonly string[]): boolean =>
+      columnas.some((columna) => faltan.has(`${tabla}.${columna}`));
 
     if (peticion.method === 'GET') {
+      if (alguna(pedidas)) return responder(400, { code: '42703' });
       // Cada tabla se lee en su propio momento: entre una y otra puede escribir otro.
       antesDeLeer(tabla);
       const filas: readonly Readonly<Record<string, unknown>>[] =
@@ -127,6 +134,8 @@ export function crearPostgrestEnMemoria(antesDeLeer: (tabla: string) => void = (
     }
 
     const cuerpo = JSON.parse(String(peticion.body)) as Record<string, unknown>;
+    if (alguna(Object.keys(cuerpo))) return responder(400, { code: 'PGRST204' });
+    if (alguna(pedidas)) return responder(400, { code: '42703' });
     const falta = leFaltaAQuienApunta(tabla, cuerpo);
     if (peticion.method === 'POST') {
       const id = String(cuerpo.id);
@@ -143,7 +152,7 @@ export function crearPostgrestEnMemoria(antesDeLeer: (tabla: string) => void = (
     );
   }) as unknown as typeof fetch;
 
-  return { transporte, escribir, purgar, de };
+  return { transporte, escribir, purgar, de, faltan };
 }
 
 /** Un teléfono de verdad en todo menos en la red. */

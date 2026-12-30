@@ -3,6 +3,7 @@ import { crearRepositorioDiario } from '@modules/diario/repositories/repositorio
 import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
 import { crearRepositorioMemorial } from '@modules/memorial/repositories/repositorioMemorial';
 import { crearRepositorioOracion } from '@modules/oracion/repositories/repositorioOracion';
+import { planPropioDePrueba } from '@modules/planes/__tests__/planesDePrueba';
 import { crearRepositorioSeguimiento } from '@modules/planes/repositories/repositorioSeguimiento';
 import { crearRepositorioSermones } from '@modules/sermones/repositories/repositorioNotasSermon';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
@@ -91,6 +92,7 @@ describe('de dónde sale', () => {
       remoto: crearServidorEnMemoria(),
     });
     const comun = { motor, almacen, usuarioId, claveHash };
+    const clavePlanes = de('planes');
     const progreso = crearRepositorioProgreso(almacen);
     return {
       almacen,
@@ -98,13 +100,24 @@ describe('de dónde sale', () => {
       habitos: crearRepositorioHabitos({ ...comun, claveHabito: de('habito') }),
       oraciones: crearRepositorioOracion({ ...comun, claveOracion: de('oracion') }),
       memorial: crearRepositorioMemorial({ ...comun, claveMemorial: de('memorial') }),
-      planes: crearRepositorioSeguimiento({ ...comun, clavePlanes: de('planes') }),
+      planes: crearRepositorioSeguimiento({ ...comun, clavePlanes }),
       diario: crearRepositorioDiario({ ...comun, claveDiario: de('diario') }),
       sermones: crearRepositorioSermones({ ...comun, claveSermon: de('notaSermon') }),
       contado: async (desde: string | null = null) =>
         Object.fromEntries(
           contar(await progreso.hechos(desde), desde).map(({ que, veces }) => [que, veces]),
         ),
+      ultimoDe: async (cual: CosaHecha) => {
+        const cuenta = contar(await progreso.hechos(null), null).find(({ que }) => que === cual);
+        if (cuenta === undefined) throw new Error(`no hay ${cual}`);
+        return progreso.nombreDe(cuenta.ultimo, {
+          usuarioId,
+          claveDeDominio: (dominio) => {
+            if (dominio !== 'planes') throw new Error('solo se abre lo de los planes');
+            return clavePlanes();
+          },
+        });
+      },
     };
   }
 
@@ -181,6 +194,21 @@ describe('de dónde sale', () => {
     await habitos.eliminar(habitoId);
     await motor.registrarEliminacionLocal('user_reading_plans', inscripcionId);
     expect(await contado()).toEqual({});
+  });
+
+  it('de un plan a medida se dice cuál; de uno del catálogo, que no lleva su nombre, no', async () => {
+    const { planes, ultimoDe } = montar();
+    const { id: inscripcionId } = await planes.crearPropio(
+      planPropioDePrueba({ nombre: 'Judas', lecturas: ['JUD 1'] }),
+    );
+    await planes.completarDia({ inscripcionId, numero: 1, totalDias: 1 });
+    expect(await ultimoDe('lecturas')).toBe('Judas');
+    expect(await ultimoDe('planes')).toBe('Judas');
+
+    fingirHoy('2026-08-16T21:00:00.000Z');
+    const { id: delCatalogo } = await planes.empezar('plan-1');
+    await planes.completarDia({ inscripcionId: delCatalogo, numero: 1, totalDias: 9 });
+    expect(await ultimoDe('lecturas')).toBeNull();
   });
 
   it('el día es el de quien lo hizo, y no el de Londres', async () => {

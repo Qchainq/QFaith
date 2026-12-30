@@ -105,14 +105,14 @@ select pg_temp.soy(3);
 select pg_temp.no_cabe('volver a apuntarse se saltó el aforo', 1);
 
 -- Rebajar el aforo no echa a nadie: repetir que se va sigue valiendo.
-select pg_temp.soy(1);
+reset role;
 update public.church_events set capacity = 1 where id = pg_temp.evento(1);
+set role authenticated;
 select pg_temp.soy(2);
 select pg_temp.voy(1);
 select pg_temp.debe('nunca quedan menos de cero', pg_temp.quedan(1) = 0);
 select pg_temp.soy(1);
-update public.event_registrations set status = 'attended'
- where event_id = pg_temp.evento(1) and user_id = '22000000-0000-4000-8000-000000000002';
+select public.marcar_asistencia(pg_temp.evento(1), '22000000-0000-4000-8000-000000000002', true);
 select pg_temp.no_cabe('quien ya ha llegado dejó de ocupar su plaza', 1);
 
 -- A quien no es de la iglesia no se le dice ni si queda sitio.
@@ -147,9 +147,8 @@ select pg_temp.debe('los demás siguen apuntados',
   pg_temp.como_quedo() = 'e1:registered e2:registered');
 select pg_temp.soy(1);
 select pg_temp.debe('quien la dirige ya no la ve entre los que van',
-  not exists (select 1 from public.event_registrations
-    where user_id = '22000000-0000-4000-8000-000000000002' and event_id = pg_temp.evento(2)
-      and status = 'registered'));
+  not exists (select 1 from public.quien_viene(pg_temp.evento(2))
+    where user_id = '22000000-0000-4000-8000-000000000002'));
 
 reset role;
 

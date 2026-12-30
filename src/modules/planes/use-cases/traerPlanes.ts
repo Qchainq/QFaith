@@ -35,7 +35,9 @@ function haCaducado({ descargadoEn }: PlanGuardado, ahora: Date): boolean {
  * escribió al leerlo sigue siendo de quien lo escribió.
  */
 export async function traerPlanes(parametros: ParametrosTraerPlanes): Promise<void> {
-  const { inscripciones, catalogo, guardados } = parametros;
+  const { catalogo, guardados } = parametros;
+  // Uno a medida no está en ningún catálogo: va entero en su inscripción.
+  const inscripciones = parametros.inscripciones.filter(({ esPropio }) => !esPropio);
   const ahora = (parametros.ahora ?? (() => new Date()))();
 
   const tengo = await guardados.listar();

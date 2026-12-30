@@ -16,8 +16,8 @@ mostrar únicamente información importante. Nunca saturar al usuario.
 
 **Componentes:** saludo personalizado, lo siguiente que se tiene, el día completo
 (citas, tareas, hábitos, oraciones y lo de los sermones), versículo del día, Pulso
-Espiritual, devocional recomendado, accesos rápidos, resumen semanal, Biblioteca
-de Vida.
+Espiritual, la lectura de hoy, accesos rápidos, resumen semanal («Tu semana»), tus metas,
+Biblioteca de Vida.
 
 **Acciones:** apuntar en la agenda, marcar lo hecho, leer devocional, registrar hábito, iniciar oración, abrir Biblia,
 abrir IA, crear nota, agregar oración.
@@ -95,8 +95,8 @@ solicitudes de oración.
 
 ## Módulo 9 — Perfil
 
-**Funciones:** información personal, objetivos, privacidad, seguridad,
-suscripción, progreso, dispositivos.
+**Funciones:** información personal, privacidad, seguridad, suscripción, progreso (con «Tus
+metas»), dispositivos.
 
 ## Módulo 10 — Configuración
 
@@ -117,7 +117,9 @@ entendido y se cambia ahí mismo. Lo que se cambia a mano ya no lo mueve la fras
 
 **Lo que se repite.** Cada día, semana, mes o año, cada cuántos, qué días, el primer
 domingo o el último, y hasta cuándo. Al cambiar o borrar se pregunta si es solo ese
-día o también los siguientes. Los que ya pasaron no se tocan.
+día o también los siguientes. Los que ya pasaron no se tocan: desde uno pasado, cambian
+ese y los de hoy en adelante. Los días sueltos que se borran no van a la papelera, y se
+pueden deshacer justo después.
 
 **Lo de otros sitios.** Hábitos, oraciones con aviso, lo que uno se propone en un
 sermón y los eventos de su iglesia aparecen en su día. No se copian: se leen de donde
@@ -128,6 +130,27 @@ atrasada ni se cuenta cuántas quedan sin hacer.
 
 **Privacidad.** Se cifra entera, también el día y la hora. Ni la iglesia ni la empresa
 pueden leerla, y nadie puede ver la agenda de otra persona.
+
+## Módulo 12 — Tu semana y tus metas
+
+**Objetivo:** que quien abre la aplicación vea lo que ya va haciendo y hacia dónde quiere ir,
+y que le den ganas de seguir.
+
+**Tu semana**, en Inicio: los siete últimos días y hasta tres cosas de las que sí ha hecho
+(hábitos, lectura, personas, tareas, oraciones respondidas, diario). Lo que no se ha hecho no
+sale, ni siquiera con un cero.
+
+**Tus metas:** hasta cinco en marcha, y tres en Inicio. Puede ser leer unos días por semana,
+cuidar un hábito, ver a las personas que se acompaña, escribir, terminar un plan, preparar una
+predicación, o algo propio que se apunta a mano. Las demás se cuentan solas, en el teléfono, con
+lo que ya hay en cada módulo.
+
+**Lo que no hace.** No hay rachas que se pierdan, ni porcentajes, ni rojo, ni «te falta». Una
+semana floja no borra nada: se cuenta la de ahora. Orar no se mide, y cómo está el corazón
+tampoco. No avisa de una meta sin cumplir.
+
+**Privacidad.** Van cifradas enteras, también de qué clase son y si se cumplieron. Ni la iglesia
+ni la empresa las ven, y no se comparan con las de nadie.
 
 ## Integraciones
 

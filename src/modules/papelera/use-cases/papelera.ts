@@ -53,6 +53,7 @@ export const TRATO: Readonly<Record<TipoContenido, Trato>> = {
   journal_entries: CON_ADJUNTOS,
   prayers: CON_ADJUNTOS,
   habits: { clase: 'si' },
+  goals: { clase: 'si' },
   memorials: CON_ADJUNTOS,
   spiritual_pulses: { clase: 'si' },
   sermon_notes: CON_ADJUNTOS,
@@ -178,6 +179,8 @@ async function yaHayOtroIgual(
 ): Promise<boolean> {
   const campos = NO_SE_REPITE[tipo];
   if (campos === undefined || !ocupaSuSitio(tipo, registro)) return false;
+  // De los hechos a medida se puede tener cuantos se quiera: ninguno es el mismo que otro.
+  if (tipo === 'user_reading_plans' && (registro.metadatos.plan_id ?? null) === null) return false;
   return (await almacen.listar(tipo)).some(
     (otro) =>
       ocupaSuSitio(tipo, otro) &&

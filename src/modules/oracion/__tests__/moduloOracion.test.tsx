@@ -197,6 +197,18 @@ describe('la lista', () => {
     expect(boton(oracion.nueva)).toBeNull();
   });
 
+  it('al eliminar la última desde «Archivadas», se puede escribir otra', async () => {
+    await conUna('Por el viaje');
+    await delMenu(oracion.archivar);
+    await pulsar(es.comun.volver);
+    pestana(oracion.cuales.archived);
+    await pulsar('Por el viaje');
+    await delMenu(oracion.eliminar);
+    expect(await screen.findByText(oracion.sinPeticiones)).toBeTruthy();
+    await pulsar(oracion.nueva);
+    expect(await screen.findByLabelText(oracion.campoTitulo)).toBeTruthy();
+  });
+
   it('lo nuevo se ve al guardarlo, aunque se estuvieran mirando las respondidas', async () => {
     montar();
     await escribirPeticion('Por el viaje');
@@ -545,6 +557,17 @@ describe('pasajes de la Biblia', () => {
     await esperarQueSeVaya(() => boton('Juan 3:16'));
   });
 
+  it('al orar está a mano, y se lee sin dejar de estar orando', async () => {
+    montar();
+    await nueva('Por el viaje');
+    await apuntar('Juan 3:16');
+    await pulsar('Guardar');
+    await pulsar(new RegExp(`^${oracion.orarAhora}`));
+    await pulsar('Juan 3:16');
+    expect(alLeer).toHaveBeenCalledWith(JUAN);
+    expect(boton(oracion.momento.amen)).toBeTruthy();
+  });
+
   it('con la tecla de aceptar se añade, si solo puede ser uno', async () => {
     montar();
     await nueva('Por el viaje');
@@ -610,6 +633,25 @@ describe('avances de una petición', () => {
     // Y el siguiente empieza en blanco.
     await pulsar(oracion.anotarAvance);
     expect((await screen.findByLabelText(oracion.campoAvance)).props.value).toBe('');
+  });
+
+  it('al orar se tiene delante lo último, y no todo el recorrido', async () => {
+    await conUna('Por el viaje');
+    await anotar('Ya hay billetes');
+    fingirHoy('2026-09-06T18:00:00.000Z');
+    await anotar('Sale el jueves');
+    await pulsar(oracion.orarAhora);
+    await screen.findByRole('button', { name: oracion.momento.amen });
+    expect(await screen.findByLabelText('6 de septiembre de 2026. Sale el jueves')).toBeTruthy();
+    expect(screen.queryByText('Ya hay billetes')).toBeNull();
+  });
+
+  it('dice desde cuándo está escrita, también cuando ya tiene respuesta', async () => {
+    await conUna('Por el viaje');
+    const desde = oracion.escritaEl.replace('{{fecha}}', '5 de septiembre de 2026');
+    expect(await screen.findByText(desde)).toBeTruthy();
+    await pulsar(oracion.marcarRespondida);
+    expect(await screen.findByText(desde)).toBeTruthy();
   });
 
   it('vacío no se guarda, y se dice', async () => {

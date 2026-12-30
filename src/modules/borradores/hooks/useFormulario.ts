@@ -39,6 +39,8 @@ export interface Formulario<V> {
 export interface ParametrosFormulario<V> {
   /** Lo que hay guardado, tal como se escribe. En uno nuevo, con qué se empieza. */
   readonly partida: V;
+  /** Lo que ya se ha tocado en la pantalla de antes. Manda sobre lo que hubiera a medias. */
+  readonly alEntrar?: Partial<V>;
   readonly esNuevo: boolean;
   /**
    * Qué parte dolería perder. Sin decirlo, todo. Lo que no cuente se copia con lo
@@ -78,7 +80,7 @@ export function useFormulario<V extends Readonly<Record<string, unknown>>>(
   const { aMedias, loQueCuenta = (todo) => todo } = parametros;
   const [inicio] = useState(() => comoEmpezar(parametros));
   const [partida, setPartida] = useState<V>(inicio.partida);
-  const [valores, setValores] = useState<V>(inicio.valores);
+  const [valores, setValores] = useState<V>({ ...inicio.valores, ...parametros.alEntrar });
   const [aviso, setAviso] = useState(inicio.aviso);
 
   const ahora = JSON.stringify(valores);
