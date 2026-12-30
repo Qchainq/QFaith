@@ -724,6 +724,7 @@ it('quien cierra sesión sin red no vuelve a entrar al abrir', async () => {
   await guardarAjustesBloqueo(mockUsuario.id, { pedirAlAbrir: true, segundosDeEspera: 0 });
   const segunda = abrirDesdeCero();
   await pulsar(es.perfil.cerrarSesion);
+  await pulsar(es.seguridad.salirSi);
   await waitFor(() => expect(useEstadoSesion.getState().fase).toBe('sinSesion'));
   // La salida sigue por detrás; hay que dejarla terminar.
   await unRato();
@@ -992,6 +993,7 @@ it('el tema y el idioma elegidos se notan, siguen al volver a abrir y se van al 
 
   // Quien coja el teléfono después no hereda ninguno de los dos.
   await pulsar('Sign out');
+  await pulsar('Yes, sign out');
   await screen.findByRole('button', { name: es.autenticacion.iniciarSesion });
   expect(tema()).toBe('system');
   await unRato();
