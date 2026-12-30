@@ -388,6 +388,23 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     return registro;
   }
 
+  /**
+   * Cambia solo unos datos de lo que haya ahora.
+   *
+   * Para lo que se anota al acabar algo que ha tardado, como subir un archivo: entretanto
+   * han podido cambiar los demás, o haberse borrado, y entonces no hay nada que anotar.
+   */
+  async function guardarDatos(
+    tipoEntidad: string,
+    id: string,
+    datos: Metadatos,
+  ): Promise<RegistroLocal | null> {
+    const existente = await almacen.obtener(tipoEntidad, id);
+    if (existente === null || existente.eliminadoEn !== null) return null;
+    const { sobre, metadatos } = existente;
+    return guardarCambio({ id, tipoEntidad, sobre, metadatos: { ...metadatos, ...datos } });
+  }
+
   /** Saca algo de la papelera, tal y como estaba. */
   async function guardarRestauracion(
     tipoEntidad: string,
@@ -839,6 +856,8 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     },
     registrarCambioLocal: (parametros: Parameters<typeof guardarCambio>[0]) =>
       escribirAqui(() => guardarCambio(parametros)),
+    registrarDatosLocales: (tipoEntidad: string, id: string, datos: Metadatos) =>
+      escribirAqui(() => guardarDatos(tipoEntidad, id, datos)),
     registrarEliminacionLocal: (tipoEntidad: string, id: string) =>
       escribirAqui(() => guardarEliminacion(tipoEntidad, id)),
     registrarRestauracionLocal: (tipoEntidad: string, id: string) =>

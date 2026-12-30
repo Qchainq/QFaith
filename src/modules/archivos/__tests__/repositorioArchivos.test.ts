@@ -43,7 +43,7 @@ interface Subida {
   readonly contenido: Uint8Array;
 }
 
-function montar(opciones: { fallaLaRed?: boolean } = {}) {
+function montar(opciones: { fallaLaRed?: boolean; alSubir?: () => Promise<void> } = {}) {
   const almacen = crearAlmacenEnMemoria();
   const derivadas = derivarClaves(generarClaveMaestra());
   const claveMedios = crearClaveContenido('medios');
@@ -55,6 +55,7 @@ function montar(opciones: { fallaLaRed?: boolean } = {}) {
   const remoto: AlmacenamientoRemoto = {
     subir: async ({ ruta, contenido }) => {
       if (opciones.fallaLaRed === true) throw new Error('sin red');
+      await opciones.alSubir?.();
       subidas.push({ ruta, contenido });
       enElCubo.set(ruta, contenido);
     },
@@ -282,6 +283,48 @@ describe('sin conexión', () => {
     await repositorio.subirPendientes();
 
     expect(subidas).toHaveLength(0);
+  });
+
+  it('el que se quita mientras sube sigue quitado, y el que se quita antes no sube', async () => {
+    const quitar: string[] = [];
+    const { repositorio, almacen, subidas } = montar({
+      alSubir: async () => {
+        for (const id of quitar.splice(0)) await repositorio.retirar(id);
+      },
+    });
+    const adjuntar = (texto: string) =>
+      repositorio.adjuntar({
+        origen: 'memorial',
+        origenId: MEMORIAL,
+        tipo: 'application/pdf',
+        nombre: NOMBRE,
+        contenido: bytesDe(texto),
+      });
+    quitar.push((await adjuntar('una')).id, (await adjuntar('otra')).id);
+
+    await repositorio.subirPendientes();
+
+    expect(subidas).toHaveLength(1);
+    expect(await almacen.listar(TIPO_ARCHIVO)).toEqual([]);
+    expect(await almacen.listarEliminados()).toHaveLength(2);
+  });
+
+  it('lo que cambie en la ficha mientras sube se conserva', async () => {
+    const { repositorio, almacen } = montar({
+      alSubir: async () => {
+        const [ficha] = await almacen.listar(TIPO_ARCHIVO);
+        const metadatos = { ...ficha!.metadatos, owner_id: 'otro-memorial' };
+        await almacen.guardar({ ...ficha!, metadatos });
+      },
+    });
+    await adjuntarCarta(repositorio);
+
+    await repositorio.subirPendientes();
+
+    expect((await almacen.listar(TIPO_ARCHIVO))[0]?.metadatos).toMatchObject({
+      owner_id: 'otro-memorial',
+      upload_status: 'uploaded',
+    });
   });
 
   it('el que está en otro teléfono no se toca: lo subirá quien lo tiene', async () => {

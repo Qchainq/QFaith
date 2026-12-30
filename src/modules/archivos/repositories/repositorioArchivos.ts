@@ -260,15 +260,6 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
     return archivo;
   }
 
-  async function marcarEstado(registro: RegistroLocal, estado: EstadoSubida): Promise<void> {
-    await motor.registrarCambioLocal({
-      id: registro.id,
-      tipoEntidad: TIPO_ARCHIVO,
-      sobre: registro.sobre,
-      metadatos: { ...registro.metadatos, upload_status: estado },
-    });
-  }
-
   /**
    * Sube lo que quedó pendiente.
    *
@@ -283,8 +274,11 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
     let subidos = 0;
     let porSubir = 0;
 
-    for (const registro of registros) {
+    for (const { id } of registros) {
       if (!seguir()) break;
+      // El anterior ha podido tardar minutos: este se ha podido quitar mientras tanto.
+      const registro = await obtenerVigente(almacen, TIPO_ARCHIVO, id);
+      if (registro === null) continue;
       const estado = registro.metadatos.upload_status;
       const ruta = registro.metadatos.storage_path;
       if (estado === 'uploaded' || typeof ruta !== 'string') continue;
@@ -298,7 +292,8 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
 
       try {
         await remoto.subir({ ruta, contenido });
-        await marcarEstado(registro, 'uploaded');
+        const subido: EstadoSubida = 'uploaded';
+        await motor.registrarDatosLocales(TIPO_ARCHIVO, id, { upload_status: subido });
         subidos += 1;
       } catch {
         // Se deja en `pending`, no en `failed`: el intento siguiente lo
