@@ -230,7 +230,9 @@ const COMO_MUCHO_UN_MES = 31;
 export function deDiaADia(
   uno: { readonly numero: number; readonly dia: number | null },
   /** Sin número, el primero que venga después. */
-  otro: { readonly numero: number | null; readonly dia: number },
+  otro:
+    | { readonly numero: number; readonly dia: number | null }
+    | { readonly numero: null; readonly dia: number },
   hoy: string,
 ): Hallazgo | null {
   let desde = otro.numero === null ? hoy : moverDia(hoy, -COMO_MUCHO_UN_MES);
@@ -246,7 +248,7 @@ export function deDiaADia(
     if (
       fechaFin !== null &&
       fechaFin >= hoy &&
-      diaDeLaSemanaDe(fechaFin) === otro.dia &&
+      (otro.dia === null || diaDeLaSemanaDe(fechaFin) === otro.dia) &&
       diasEntre(fecha, fechaFin) <= COMO_MUCHO_UN_MES
     ) {
       return { fecha, fechaFin };

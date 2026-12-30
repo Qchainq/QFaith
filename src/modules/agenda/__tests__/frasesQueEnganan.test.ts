@@ -618,8 +618,12 @@ describe('en inglés, el día de la semana con su número', () => {
     ['Sunday 2nd service at 11', '2nd service', cita(DOMINGO, '11:00')],
     ['Saturday 5th grade picnic', '5th grade picnic', { fecha: '2027-03-13' }],
     ['Friday 20 chairs to the hall', '20 chairs to the hall', { fecha: '2027-03-12' }],
+    ['Sunday the 2nd service', 'The 2nd service', { fecha: DOMINGO }],
+    ['Sunday the 2nd service is at 11:30', 'The 2nd service is', cita(DOMINGO, '11:30')],
+    ['This Sunday the 1st service starts at 8', 'The 1st service starts', cita(DOMINGO, '08:00')],
+    ['Saturday the 2nd group meets at 5', 'The 2nd group meets', cita('2027-03-13', '17:00')],
     // Si no se sabe, tampoco vale solo el día de la semana.
-    ['Sunday the 2nd service', 'Sunday the 2nd service', {}],
+    ['Saturday the 2nd wedding', 'Saturday the 2nd wedding', {}],
     ['Meeting Friday, April 31', 'Meeting Friday, April 31', {}],
     ['Meeting last Friday the 5th', 'Meeting last Friday the 5th', {}],
   ]);
@@ -792,6 +796,31 @@ describe('de un día con su número a otro', () => {
       'Youth camp',
       cita('2027-03-11', '17:00', { fechaFin: '2027-03-13' }),
     ],
+    // El segundo, sin repetir qué día es.
+    ['Retreat Friday the 19th-21st', 'Retreat', DEL_19_AL_21],
+    ['Retreat Friday the 19th to 21st', 'Retreat', DEL_19_AL_21],
+    ['Retreat Friday the 19th - 21st', 'Retreat', DEL_19_AL_21],
+    ['Retreat Friday the 19th thru the 21st', 'Retreat', DEL_19_AL_21],
+    [
+      'Conference Thursday the 11th-13th at 9am',
+      'Conference',
+      cita('2027-03-11', '09:00', { fechaFin: '2027-03-13' }),
+    ],
+    [
+      'Retreat Friday-Sunday the 12th-14th',
+      'Retreat the 12th-14th',
+      { fecha: '2027-03-12', fechaFin: DOMINGO },
+    ],
+    ['Retreat Friday 12-14', 'Retreat', cita('2027-03-12', '12:00', { horaFin: '14:00' })],
+    ['Study Friday the 12th - 3rd chapter', 'Study 3rd chapter', tarea({ fecha: '2027-03-12' })],
+    // Un número que puede ser la hora no es un viernes de aquí a siete meses.
+    [
+      'Youth lock-in Friday 8 to Saturday 9',
+      'Youth lock-in 8 to Saturday 9',
+      { fecha: '2027-03-12' },
+    ],
+    ['Garage sale Friday 9 to Saturday 3', 'Garage sale 9 to Saturday 3', { fecha: '2027-03-12' }],
+    ['Retreat Friday 12 to Sunday 14', 'Retreat', { fecha: '2027-03-12', fechaFin: DOMINGO }],
     // Cambiarlo de día no es que dure varios.
     ['Move the 19th to Sunday the 21st at 5', 'Move the 19th', cita('2027-03-21', '17:00')],
   ]);

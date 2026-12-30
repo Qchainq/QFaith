@@ -603,12 +603,18 @@ const NUMERADO: Numerado = {
 /** «Friday the 12th grade graduation» y «the 25th anniversary»: el número no es del día. */
 const NO_ES_SU_NUMERO =
   '(?! (?:annual|anniversary|birthday|grade|graders?|floor|street)\\b| of (?!(?:the|this|next) month\\b))';
+/** «Sunday the 2nd service is at 11:30»: el segundo es de los cultos. */
+const CUAL_DE_ELLOS =
+  '[1-6](?:st|nd|rd|th) (?:services?|mass|teams?|groups?|class|rehearsals?|sessions?|shifts?|choirs?|meeting|half|round|reading|bus|crew)\\b';
 /** Si detrás va una fecha que no se ha entendido, el día de la semana solo tampoco vale. */
 const CON_SU_FECHA =
-  `,? (?:(?:morning|afternoon|evening|night),? )?(?:the (?:[12]?\\d|3[01])(?:st|nd|rd|th)?\\b${NO_ES_SU_NUMERO}|` +
+  `,? (?:(?:morning|afternoon|evening|night),? )?(?:the (?!${CUAL_DE_ELLOS})(?:[12]?\\d|3[01])(?:st|nd|rd|th)?\\b${NO_ES_SU_NUMERO}|` +
   `(?:the )?(?:${MES} \\d|\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MES}\\b|\\d{1,2}(?:\\/\\d|-\\d{1,2}-\\d)))`;
 /** «The 12th» y «12». Lo que lleva detrás dice que es otra cosa. */
 const CON_NUMERO = '(\\d{1,2})(?:st|nd|rd|th)?\\b(?![-/.:,]\\d|%)';
+/** «Friday-Sunday the 12th-14th»: el 12 es el viernes. */
+const DESDE_OTRO_DIA = new RegExp(`\\b${unaDe(DIAS)}\\b\\.?(?:,| and| &|\\s?(?:${A}|[-–—]))\\s?$`);
+const ES_UN_ORDINAL = /\bthe \d|\d(?:st|nd|rd|th)\b/;
 const DIA_CON_NUMERO = `(${unaDe(DIAS)})\\b\\.?,? (?:the )?${CON_NUMERO}`;
 
 /** «Move rehearsal from Friday the 12th to Sunday the 14th» no dura tres días. */
@@ -699,19 +705,46 @@ const FECHAS: readonly Regla[] = [
     ),
     leer: ({
       grupos: [dia = '', uno = '', sinDia, soloDia = '', otroDia = '', otro],
+      entero,
       antes,
       hoy,
-    }) =>
-      cambiaDeDia(antes)
-        ? null
-        : deDiaADia(
-            { numero: Number(uno || sinDia), dia: DIAS[dia as keyof typeof DIAS] ?? null },
-            {
-              numero: soloDia === '' ? Number(otro) : null,
-              dia: DIAS[(soloDia === '' ? otroDia : soloDia) as keyof typeof DIAS]!,
-            },
-            hoy,
-          ),
+    }) => {
+      const suDia = DIAS[(soloDia === '' ? otroDia : soloDia) as keyof typeof DIAS]!;
+      const tramo = deDiaADia(
+        { numero: Number(uno || sinDia), dia: DIAS[dia as keyof typeof DIAS] ?? null },
+        soloDia === '' ? { numero: Number(otro), dia: suDia } : { numero: null, dia: suDia },
+        hoy,
+      );
+      if (tramo?.fecha === undefined || cambiaDeDia(antes)) return null;
+      // «Lock-in Friday 8 to Saturday 9» son las horas, salvo si esos son los días que vienen.
+      const puedenSerHoras =
+        !ES_UN_ORDINAL.test(entero) && Math.max(Number(uno), Number(otro)) <= 12;
+      return puedenSerHoras && tramo.fecha > moverDia(hoy, 7) ? null : tramo;
+    },
+  },
+  {
+    // «Friday the 12th-14th», «Friday the 12th to the 14th». «Friday 12-14» son horas.
+    patron: new RegExp(
+      `\\b(?:from )?(${unaDe(DIAS)})\\b\\.?,? (?:the )?(\\d{1,2})(?:st|nd|rd|th)?(\\s*(?:${A}|-|–|—)\\s*(?:the )?)${CON_NUMERO}(?! (?:of )?${MES}\\b)${NO_ES_SU_NUMERO}`,
+      'g',
+    ),
+    leer: ({ grupos: [dia = '', uno, enMedio = '', otro], entero, antes, despues, hoy }) => {
+      const seguidos = /^[-–—]$/.test(enMedio) && Number(uno) < Number(otro);
+      const elOtro = entero.slice(entero.lastIndexOf(enMedio));
+      if (!ES_UN_ORDINAL.test(seguidos ? entero : elOtro)) return null;
+      if (cambiaDeDia(antes) || DESDE_OTRO_DIA.test(antes)) return null;
+      const numero = Number(uno);
+      const tramo = deDiaADia(
+        { numero, dia: DIAS[dia as keyof typeof DIAS]! },
+        { numero: Number(otro), dia: null },
+        hoy,
+      );
+      // «Friday the 12th - 3rd chapter» y «Saturday 2nd to 4th shift» no son un tramo.
+      const deOtraCosa =
+        SIGUE_UN_NOMBRE.test(despues) &&
+        (/^ /.test(enMedio) || tramo?.fecha !== proximoNumero(numero, hoy));
+      return deOtraCosa ? null : tramo;
+    },
   },
   {
     patron: new RegExp(
