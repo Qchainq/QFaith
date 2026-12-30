@@ -1,4 +1,5 @@
 // Escribir una petición, o cambiar lo escrito.
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -30,9 +31,14 @@ import {
   type FormularioPeticion,
   type Peticion,
 } from '../models/peticion';
+import { personasCon } from '../use-cases/pedirPor';
 
 export interface PropsPantallaPeticion {
   readonly peticion?: Peticion;
+  /** Por quién es una nueva, si se viene de su ficha. */
+  readonly con?: string | undefined;
+  /** A quién se acompaña, para proponer su nombre. */
+  readonly conocidos?: readonly string[];
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioPeticion>;
   /** Sus fotos y archivos, que se guardan aparte. */
@@ -48,6 +54,8 @@ export interface PropsPantallaPeticion {
 
 export function PantallaPeticion({
   peticion,
+  con,
+  conocidos = [],
   aMedias,
   adjuntos,
   avisos,
@@ -67,7 +75,7 @@ export function PantallaPeticion({
       conAdjuntos: false,
       titulo: peticion?.titulo ?? '',
       detalle: peticion?.detalle ?? '',
-      personas: (peticion?.personas ?? []).join(', '),
+      personas: peticion === undefined ? (con ?? '') : peticion.personas.join(', '),
       categoria: peticion?.categoria ?? null,
       aviso: comoSeEscribe(peticion?.aviso ?? null),
       pasajes: peticion?.pasajes ?? [],
@@ -82,6 +90,11 @@ export function PantallaPeticion({
   const { titulo, detalle, personas, categoria, aviso } = valores;
   const { error, intentar } = useIntento();
   useAnotarQueHayAdjuntos(esNueva, adjuntos, cambiar);
+  // Una vez, al abrir: si después se la quita, quitada queda.
+  const [conElla] = useState(() => personasCon(aMedias?.contenido?.valores.personas, con));
+  useEffect(() => {
+    if (conElla !== null) cambiar({ personas: conElla });
+  }, [conElla, cambiar]);
 
   // De la que ya no está activa no se avisa.
   const conAviso = (peticion === undefined || peticion.estado === 'active') && avisos !== undefined;
@@ -144,6 +157,7 @@ export function PantallaPeticion({
           anadir={t('oracion.persona')}
           campo={t('oracion.nombreDePersona')}
           quitar={(nombre) => t('oracion.quitarPersona', { nombre })}
+          conocidos={conocidos}
           valor={personas}
           alCambiar={(linea) => cambiar({ personas: linea })}
         />

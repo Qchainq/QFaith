@@ -14,6 +14,7 @@ import type { BorradorMemorial, Memorial } from '@modules/memorial/models/memori
 import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
 import { useAvisosDelFormulario } from '@modules/notificaciones/hooks/useAvisosDelFormulario';
 import { recordatorioDePeticion } from '@modules/notificaciones/use-cases/recordatoriosConAviso';
+import { useNombresConocidos } from '@modules/personas/hooks/usePersonas';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { PantallaConError } from '@shared/components/PantallaConError';
@@ -50,13 +51,19 @@ type Vista =
   | { readonly nombre: 'ver'; readonly id: string }
   /** Por las que se ora esta vez: siguen siendo esas aunque una se dé por respondida. */
   | { readonly nombre: 'orar'; readonly ids: readonly string[]; readonly va: number }
-  | { readonly nombre: 'escribir'; readonly clave: string; readonly peticion?: Peticion }
+  | {
+      readonly nombre: 'escribir';
+      readonly clave: string;
+      readonly peticion?: Peticion;
+      /** Por quién, si se viene de su ficha. */
+      readonly con?: string | undefined;
+    }
   | { readonly nombre: 'avance'; readonly id: string }
   | { readonly nombre: 'compartir'; readonly peticion: Peticion }
   | { readonly nombre: 'recordar'; readonly memorial: Memorial | BorradorMemorial };
 
 /** Lo que se pide al llegar desde fuera: seguir escribiendo, o mirar. */
-function vistasDe({ clave, escribir }: PorSeguir): readonly Vista[] {
+function vistasDe({ clave, escribir, con }: PorSeguir): readonly Vista[] {
   if (esClaveDeAvance(clave)) {
     const id = peticionDelAvance(clave);
     return [
@@ -65,7 +72,7 @@ function vistasDe({ clave, escribir }: PorSeguir): readonly Vista[] {
     ];
   }
   return clave === CLAVE_NUEVO || escribir === true
-    ? [{ nombre: 'escribir', clave }]
+    ? [{ nombre: 'escribir', clave, con }]
     : [{ nombre: 'ver', id: clave }];
 }
 
@@ -95,6 +102,7 @@ export function OracionContenedor({
   const [sinGuardar, setSinGuardar] = useState(false);
   const consulta = usePeticiones();
   const enMemorial = useCuantosDePeticiones();
+  const conocidos = useNombresConocidos();
   const buscar = useBuscarPeticion();
   const guardar = useGuardarPeticion();
   const cambiarEstado = useCambiarEstadoPeticion();
@@ -173,6 +181,8 @@ export function OracionContenedor({
               <PantallaPeticion
                 {...conEllos}
                 {...(peticion === undefined ? {} : { peticion })}
+                con={vista.con}
+                conocidos={conocidos}
                 avisos={avisos}
                 alLeer={alLeer}
                 guardando={guardar.isPending}

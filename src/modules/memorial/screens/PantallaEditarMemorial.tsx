@@ -29,6 +29,8 @@ import type { BorradorMemorial, FormularioMemorial, Memorial } from '../models/m
 export interface PropsPantallaEditarMemorial {
   /** Memorial existente, o el borrador que trae una oración respondida. */
   readonly memorial?: Memorial | BorradorMemorial;
+  /** A quién se acompaña, para proponer su nombre. */
+  readonly conocidos?: readonly string[];
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioMemorial>;
   /** Sus fotos y archivos, que se guardan aparte. */
@@ -52,6 +54,7 @@ const idDe = (memorial: Memorial | BorradorMemorial | undefined): string | undef
 
 export function PantallaEditarMemorial({
   memorial,
+  conocidos = [],
   aMedias,
   adjuntos,
   peticion,
@@ -157,6 +160,7 @@ export function PantallaEditarMemorial({
           anadir={t('oracion.persona')}
           campo={t('oracion.nombreDePersona')}
           quitar={(nombre) => t('oracion.quitarPersona', { nombre })}
+          conocidos={conocidos}
           valor={personas}
           alCambiar={(linea) => cambiar({ personas: linea })}
         />

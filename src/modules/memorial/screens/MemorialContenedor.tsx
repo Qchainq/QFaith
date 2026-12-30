@@ -11,6 +11,7 @@ import { FormularioAbierto } from '@modules/borradores/components/FormularioAbie
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
 import { usePeticiones } from '@modules/oracion/hooks/useOracion';
+import { useNombresConocidos } from '@modules/personas/hooks/usePersonas';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
@@ -74,6 +75,7 @@ export function MemorialContenedor({
   const consulta = useMemoriales();
   // Solo para decir de cuál viene cada uno: si no se pueden leer, se dice sin su nombre.
   const peticiones = usePeticiones();
+  const conocidos = useNombresConocidos();
   const buscar = useBuscarMemorial();
   const guardar = useGuardarMemorial();
   const alternar = useAlternarFavorito();
@@ -142,6 +144,7 @@ export function MemorialContenedor({
             <PantallaEditarMemorial
               {...(memorial === undefined ? {} : { memorial })}
               {...conEllos}
+              conocidos={conocidos}
               peticion={{
                 campo: (valor, acciones) => <PeticionDeOrigen valor={valor} {...acciones} />,
                 elegir: (alElegir) => <ElegirPeticion alElegir={alElegir} />,
