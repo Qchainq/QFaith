@@ -113,7 +113,8 @@ describe('guardadas', () => {
     expect(guardado).toHaveLength(1);
     const { sobre, ...enClaro } = guardado[0]!;
     expect(enClaro).toEqual({ tipo: TIPO_LECTURAS, id: 'ultimas', descargadoEn: '' });
-    expect(JSON.stringify(sobre)).not.toMatch(/RUT|JHN|leidaEn/);
+    // Sueltas: en un texto cifrado, tres letras seguidas salen por casualidad.
+    expect(JSON.stringify(sobre)).not.toMatch(/\bRUT\b|\bJHN\b|leidaEn/);
     expect(await almacen.pendientesDeEnvio()).toEqual([]);
   });
 
