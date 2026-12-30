@@ -235,6 +235,7 @@ export function deDiaADia(
     | { readonly numero: null; readonly dia: number },
   hoy: string,
 ): Hallazgo | null {
+  if (uno.numero === otro.numero) return null;
   let desde = otro.numero === null ? hoy : moverDia(hoy, -COMO_MUCHO_UN_MES);
   for (let i = 0; i < 24; i += 1) {
     const fecha =
@@ -249,6 +250,9 @@ export function deDiaADia(
       fechaFin !== null &&
       fechaFin >= hoy &&
       (otro.dia === null || diaDeLaSemanaDe(fechaFin) === otro.dia) &&
+      // «Del 30 al 31», en abril, no es del 30 de abril al 31 de mayo.
+      (otro.numero === null ||
+        uno.numero < otro.numero === (mesDe(fecha).mes === mesDe(fechaFin).mes)) &&
       diasEntre(fecha, fechaFin) <= COMO_MUCHO_UN_MES
     ) {
       return { fecha, fechaFin };
@@ -256,6 +260,23 @@ export function deDiaADia(
     desde = siguiente;
   }
   return null;
+}
+
+const elDeAhoraOElProximo = (uno: number, otro: number, hoy: string): Hallazgo | null =>
+  deDiaADia({ numero: uno, dia: null }, { numero: otro, dia: null }, hoy);
+
+/** «Del 26 al 28», dicho el 27: pueden ser los de ahora o los del mes que viene. */
+export const yaHaEmpezado = (uno: number, otro: number, hoy: string): boolean =>
+  (elDeAhoraOElProximo(uno, otro, hoy)?.fecha ?? hoy) < hoy;
+
+/** «Del 26 al 28», sin decir nada más: los próximos. Si no se sabe cuáles son, no se elige. */
+export const deNumeroANumero = (uno: number, otro: number, hoy: string): Hallazgo | null =>
+  yaHaEmpezado(uno, otro, hoy) ? null : elDeAhoraOElProximo(uno, otro, hoy);
+
+/** «Del 26 al 28 del mes que viene». */
+export function delMesQueViene(uno: number, otro: number, hoy: string): Hallazgo | null {
+  const { ano, mes } = moverMes(mesDe(hoy), 1);
+  return deUnoAOtro({ numero: uno, mes: undefined }, { numero: otro, mes }, String(ano), hoy);
 }
 
 /** Una fecha, o nada si no existe: el 31 de abril se queda en el título. */

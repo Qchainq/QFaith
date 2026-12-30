@@ -12,6 +12,8 @@ import { EL_ULTIMO } from '@shared/services/contenido/agenda';
 import { esCapitulo } from './citas';
 import {
   deDiaADia,
+  delMesQueViene,
+  deNumeroANumero,
   deSeguidas,
   deUnoAOtro,
   diaYMes,
@@ -28,7 +30,9 @@ import {
   trasHueco,
   unaDe,
   vanSeguidos,
+  yaHaEmpezado,
   type Franja,
+  type Hallazgo,
   type HoraDicha,
   type Lectura,
   type Lengua,
@@ -274,11 +278,48 @@ const ANTES_DE_UN_DIA = new RegExp(
 );
 /** «Desde el jueves hasta el sábado a las 7» y «cada martes hasta el 30 a las 7» sí dicen su día. */
 const DICE_OTRO_DIA = new RegExp(
-  `\\b(?:cada|todos|todas|desde|hoy|manana|${DIA}|\\d{1,2} de ${MES})\\b[^]*\\bhasta\\b`,
+  `\\b(?:cada|todos|todas|desde|hoy|manana|${DIA}|(?:el|del|dias?) \\d{1,2}|\\d{1,2} de ${MES})\\b[^]*\\bhasta\\b`,
 );
-const esDeUnDiaSinLeer = ({ antes }: Lectura): boolean =>
-  ANTES_DE_UN_DIA.test(antes) ||
-  (HASTA_UN_DIA.test(antes) && !HASTA_ES_CUANDO.test(antes) && !DICE_OTRO_DIA.test(antes));
+/** «El domingo en 8 días», «el viernes en dos semanas», «de hoy en ocho». */
+const EL_DIA_EN_CUANTO = new RegExp(
+  `\\b(este |proximo )?(${DIA}|hoy|manana),? (?:en|dentro de) (?:(ocho|8)(?: dias)?|quince|15|${N} (?:dias?|semanas?|mes(?:es)?))${Y_SU_HORA}`,
+);
+/** «Del 26 al 28», «el 26 al 28», «los días 26 al 28». */
+const LOS_DIAS = '(?:(?:del|desde el|a partir del|el)(?: dia)?|(?:los )?dias)';
+const AL = '(?:al|hasta el)(?: dia)?';
+const DE_UN_NUMERO_A_OTRO = new RegExp(
+  `\\b(?:(?:del |desde el |el )?(${DIA}),?|${LOS_DIAS}) (\\d{1,2}) ${AL} (\\d{1,2})\\b${Y_SU_HORA}`,
+);
+/** «Los lunes del 5 al 30 a las 7»: no se sabe de qué mes es el 5, pero la hora es la de los lunes. */
+const TRAS_DECIR_CUANDO = new RegExp(
+  `\\b(?:cada|todos|todas|hoy|manana|fin de semana|finde|${DIA})\\b`,
+);
+const esDeDiasSinLeer = (lectura: Lectura): boolean => {
+  const { antes, hoy } = lectura;
+  const [, este, elDia = '', ocho] = EL_DIA_EN_CUANTO.exec(antes) ?? [];
+  if (elDia !== '') {
+    return este !== undefined || ocho === undefined || enOchoDias(elDia, hoy) === null;
+  }
+  const tramo = DE_UN_NUMERO_A_OTRO.exec(antes);
+  if (tramo === null) return false;
+  const [entero, dia, uno, otro] = tramo;
+  const suyo = { ...lectura, entero, antes: antes.slice(0, tramo.index) };
+  if (TRAS_DECIR_CUANDO.test(suyo.antes)) return false;
+  // «Cambiar el ensayo del 12 al 14 a las 7» no se lee; con «hasta el 14», es el 14.
+  if (cambiaDeDia(suyo)) return !entero.includes('hasta');
+  return (
+    dia === undefined &&
+    yaHaEmpezado(Number(uno), Number(otro), hoy) &&
+    !diceCual(suyo) &&
+    !sonNumerosDe(suyo.antes, Number(uno))
+  );
+};
+const esDeUnDiaSinLeer = (lectura: Lectura): boolean =>
+  ANTES_DE_UN_DIA.test(lectura.antes) ||
+  (HASTA_UN_DIA.test(lectura.antes) &&
+    !HASTA_ES_CUANDO.test(lectura.antes) &&
+    !DICE_OTRO_DIA.test(lectura.antes)) ||
+  esDeDiasSinLeer(lectura);
 /** Y entonces «en la tarde» es de esa hora: no dice cuándo empieza. */
 const DE_OTRA_HORA = new RegExp(`\\b(?:hasta|antes de|despues de) las? ${HORA} $`);
 
@@ -482,7 +523,7 @@ const REPETICIONES: readonly Regla[] = [
     patron: new RegExp(
       `\\b(?:(?:el |los |cada )?(?:dias? )?(${CUAL}) de (?:cada mes|todos los meses)|` +
         `(?:cada mes|todos los meses),? el (?:dia )?(${CUAL})|` +
-        '(?:cada|los|todos los) dias? (\\d{1,2})(?! (?:veces|[a-z]{4,}s)\\b))(?![\\da-z])(?! de| y \\d|, \\d)',
+        '(?:cada|los|todos los) dias? (\\d{1,2})(?! (?:veces|[a-z]{4,}s)\\b))(?![\\da-z])(?! de| y \\d|, \\d| (?:al|hasta el) \\d)',
       'g',
     ),
     leer: ({ grupos, antes, hoy }) => {
@@ -570,6 +611,18 @@ const REPETICIONES: readonly Regla[] = [
 const LA_QUE_VIENE = '(?:la semana (?:que viene|proxima|siguiente)|la proxima semana)';
 const lunesQueViene = (hoy: string): string => moverDia(hoy, 8 - diaDeLaSemanaDe(hoy));
 
+/** «En ocho días» y «en ocho», y no «en ocho iglesias» ni «en 8 de Octubre». */
+const SIN_DECIR_DE_QUE =
+  '\\b(?: dias\\b(?! de [a-z])|(?! (?:de [a-z]|(?!con\\b|dias\\b)[a-z]{3,})))';
+/**
+ * «El domingo en 8 días» no es este domingo: es el de la semana que viene. Dicho un viernes, «el
+ * jueves en 8 días» puede ser el que viene o el siguiente, y no se elige.
+ */
+const enOchoDias = (dia: string, hoy: string): string | null => {
+  const cual = DIAS[dia] ?? 0;
+  return cual < diaDeLaSemanaDe(hoy) ? null : moverDia(lunesQueViene(hoy), cual - 1);
+};
+
 /** «14/5», «14/05/28» y, con guiones, solo con el año entero: «5-6» puede ser de cinco a seis. */
 const CIFRAS =
   '(\\d{1,2})(?:\\/(\\d{1,2})(?:\\/(\\d{4}|\\d{2}))?|\\s?-\\s?(\\d{1,2})\\s?-\\s?(20\\d{2}))';
@@ -630,7 +683,7 @@ const NO_ES_ESE_DIA = new RegExp(`\\b(?:hasta|(?:antes|despues) del?) (?:el )?(?
 /** «El viernes 20 sillas» son veinte sillas, salvo que el próximo 20 caiga en viernes. */
 const DE_VARIOS = /^ (?!(?:antes|despues|tras|los|las)\b)[a-z]{2,}s\b/;
 /** Si detrás va una fecha que no se ha entendido, el día de la semana solo tampoco vale. */
-const CON_SU_FECHA = `,? (?:el |dia )?\\d{1,2}(?:\\/\\d|\\s?-\\s?\\d{1,2}\\s?-\\s?\\d| de ${MES})`;
+const CON_SU_FECHA = `,? (?:el |dia )?\\d{1,2}(?:\\/\\d|\\s?-\\s?\\d{1,2}\\s?-\\s?\\d| de ${MES}| ${AL} \\d)`;
 /**
  * «Del 31 al 2 de mayo» y «del 31 de abril al 2 de mayo»: abril no los tiene, y el 2 de mayo
  * solo no es lo que se dijo. «Tema 4 - 2 de mayo», sí.
@@ -640,12 +693,46 @@ const TRAS_OTRO_DIA = new RegExp(
     `(?:\\b(?:el|del|${DIA},?) \\d{1,2}|\\d de ${MES})\\s?[-–—]|\\d[-–])\\s?(?:${DIA},? )?$`,
 );
 /** Una fecha que no existe, o un tramo que no se ha entendido: «el 31 - 4 - 2027». */
-const SIGUE_OTRA_COSA = `\\s?(?:%|[-/:.,]\\d|-\\s?\\d{1,2}\\s?-\\s?\\d)| (?:al?|hasta el) (?:${DIA} )?\\d{1,2}(?: de)? ${MES}`;
+const SIGUE_OTRA_COSA = `\\s?(?:%|[-/:.,]\\d|-\\s?\\d{1,2}\\s?-\\s?\\d)| (?:al?|hasta el) (?:${DIA} )?\\d{1,2}(?: de)? ${MES}| ${AL} (?:[12]?\\d|3[01])\\b(?!\\s?%)`;
 /** «Lección 4 - 15 de marzo»: el cuatro es de la lección. */
 const TRAS_LO_NUMERADO =
   /\b(?:leccion|tema|clase|capitulo|parte|modulo|unidad|sesion|nivel|grupo|aula|sala|salon|estudio|numero|mensaje|sermon|predica|predicacion|serie|episodio|semana|equipo|celula|fase|etapa|paso|punto|ronda|mesa|pagina|libro|tomo|volumen|n[.º°]+|#) ?$/;
 const esElNumeroDe = (antes: string, numero: number): boolean =>
   TRAS_LO_NUMERADO.test(antes) || esCapitulo(antes, numero);
+/** «Salmos del 26 al 28», «páginas del 3 al 5» y «contar del 1 al 10» no son días. */
+const TRAS_LO_QUE_SE_NUMERA =
+  /\b(?:capitulos?|versiculos?|paginas?|salmos?|lecciones|temas|himnos|coros|numeros?|puntos|pasos|preguntas|ejercicios|articulos|episodios|unidades|modulos|niveles|grados|cursos|grupos|mesas|aulas|salas|salones|filas|asientos|habitaciones|casas|pisos?|tomos|libros|notas?|escala|leer|repasar|memorizar|estudiar|cantar|copiar|imprimir|contar|puntuar|valorar|calificar|subir|bajar) $/;
+/** Pero «viaje a Roma del 3 al 7» no va de Romanos, ni «vacaciones de Reyes» de la Biblia. */
+const TRAS_IRSE = /\b(?:viaje|vacaciones|retiro|campamento|congreso)s?(?: [a-z]+){0,3} $/;
+const sonNumerosDe = (antes: string, numero: number): boolean =>
+  TRAS_LO_QUE_SE_NUMERA.test(antes) || (esCapitulo(antes, numero) && !TRAS_IRSE.test(antes));
+/** El 12 al 14, y si son los del mes que viene. «Niños del 3 al 5 grado» no son días. */
+const DE_UNO_A_OTRO =
+  `(\\d{1,2})\\s*${AL}\\s*(\\d{1,2})\\b(?:( del (?:mes (?:que viene|proximo|siguiente)|proximo mes)\\b)|` +
+  `(?!(?: de)? ${MES}\\b| del | (?:grado|ano|piso|nivel|curso|capitulo|versiculo)s?\\b|${SIGUE_OTRA_COSA}))` +
+  // Si detrás va otro tramo, no se elige uno.
+  '(?!(?:,| y|, y)(?: el| del)? \\d)';
+/** «Este fin de semana del 12 al 14»: si esos días no lo cogen, algo no se ha entendido. */
+const esDeFinDeSemana = (tramo: Hallazgo | null, este: boolean, hoy: string): boolean => {
+  const { fecha = '', fechaFin = '' } = tramo ?? {};
+  if (fecha === '') return false;
+  const sabado = moverDia(fecha, 6 - diaDeLaSemanaDe(fecha));
+  return sabado <= fechaFin && (!este || sabado <= moverDia(hoy, 6));
+};
+const SE_ESTA_EN_ELLO =
+  /^[^a-z]*(?:[a-z]+|(?:orar|ayunar|interceder|velar|descansar|trabajar|ensayar|cuidar|servir|evangelizar)\b.*) $/;
+/** «Preparar el retiro del 26 al 28» dice qué retiro es. «Orar por Ana del 26 al 28», cuándo. */
+const diceCual = ({ entero, antes }: Lectura): boolean =>
+  entero.startsWith('del ') &&
+  seHace(/[a-z]+/.exec(antes)?.[0] ?? '') &&
+  !SE_ESTA_EN_ELLO.test(antes) &&
+  !trasHueco(antes);
+const noEsUnTramo = (lectura: Lectura): boolean =>
+  cambiaDeDia(lectura) ||
+  diceCual(lectura) ||
+  esDeUnaLista(lectura) ||
+  // «Leer Romanos del 5 al 7 y del 12 al 14»: los primeros están tapados.
+  /#(?:,| y) $/.test(lectura.antes);
 const NUMERADO: Numerado = {
   esElNumeroDe,
   duraPoco: /\b(?:reunion|junta|culto|servicio|charla|cita|ensayo|visita|cena) $/,
@@ -659,7 +746,7 @@ const FECHAS: readonly Regla[] = [
   {
     // «Del 5 al 7 de marzo», «10 al 14 de julio», «10-14 julio».
     patron: new RegExp(
-      `\\b(?:del |desde el |el )?(?:${DIA} )?(${CUAL})(?: de (${MES}))?\\s?(?:al|hasta el|a|-|–)\\s?(?:${DIA} )?(${CUAL})(?: de)? (${MES})${ANO}\\b`,
+      `\\b(?:del |desde el |el |(?:los )?dias )?(?:${DIA} )?(${CUAL})(?: de (${MES}))?\\s?(?:al|hasta el|a|-|–)\\s?(?:${DIA} )?(${CUAL})(?: de)? (${MES})${ANO}\\b`,
       'g',
     ),
     leer: (lectura) => {
@@ -761,6 +848,37 @@ const FECHAS: readonly Regla[] = [
     },
   },
   {
+    // «Viernes 12 al 14».
+    patron: new RegExp(
+      `\\b(?:del |desde el |el |este )?(${DIA}),? (?:el |del |dia )?${DE_UNO_A_OTRO}(?! de (?:este|cada|todos)\\b)`,
+      'g',
+    ),
+    leer: (lectura) => {
+      const { entero, antes, hoy } = lectura;
+      const [dia = '', primero, ultimo, queViene = ''] = lectura.grupos;
+      if (noEsCuando(entero, antes) || noEsUnTramo(lectura)) return null;
+      const [uno, otro] = [Number(primero), Number(ultimo)];
+      if (queViene === '') {
+        return deDiaADia({ numero: uno, dia: DIAS[dia]! }, { numero: otro, dia: null }, hoy);
+      }
+      const tramo = delMesQueViene(uno, otro, hoy);
+      return diaDeLaSemanaDe(tramo?.fecha ?? hoy) === DIAS[dia] ? tramo : null;
+    },
+  },
+  {
+    // «Del 26 al 28», «los días 26 al 28 del mes que viene». «Del 3 al 5 de primaria», no.
+    patron: new RegExp(`\\b(?:(el|este) fin de semana )?${LOS_DIAS} ${DE_UNO_A_OTRO}(?! de )`, 'g'),
+    leer: (lectura) => {
+      const { antes, hoy } = lectura;
+      const [finde = '', primero, ultimo, queViene = ''] = lectura.grupos;
+      const [uno, otro] = [Number(primero), Number(ultimo)];
+      if (noEsUnTramo(lectura) || sonNumerosDe(antes, uno)) return null;
+      const tramo =
+        queViene === '' ? deNumeroANumero(uno, otro, hoy) : delMesQueViene(uno, otro, hoy);
+      return finde === '' || esDeFinDeSemana(tramo, finde === 'este', hoy) ? tramo : null;
+    },
+  },
+  {
     // Con el número y el día de la semana, el próximo en que coincidan.
     patron: new RegExp(
       `\\b(?:(del )|${PARA})(?:el |este )?(${DIA}),? (?:el |dia )?(\\d{1,2})\\b(?! de|${SIGUE_OTRA_COSA})`,
@@ -776,7 +894,8 @@ const FECHAS: readonly Regla[] = [
   },
   {
     patron: new RegExp(
-      `\\b(la |cada )?${PARA}(hoy|pasado manana|manana)(?: mismo)?(?:,? ${DIA})?\\b`,
+      // «De hoy en ocho» no es hoy, y no todos cuentan igual cuál es.
+      `\\b(la |cada )?${PARA}(hoy|pasado manana|manana)(?: mismo)?(?:,? ${DIA})?\\b(?! en (?:ocho|8|quince|15)${SIN_DECIR_DE_QUE})`,
       'g',
     ),
     leer: ({ grupos: [antes, cual], hoy }) =>
@@ -787,6 +906,19 @@ const FECHAS: readonly Regla[] = [
   {
     patron: /\besta (manana|tarde|noche|madrugada)\b/g,
     leer: ({ grupos: [franja = ''], hoy }) => ({ fecha: hoy, franja: FRANJAS[franja]! }),
+  },
+  {
+    // «El domingo en 8 días». Y en México, «el domingo en ocho».
+    patron: new RegExp(
+      `\\b(?:(del )|${PARA})(?:el )?(${DIA}),? (?:en|dentro de) (?:ocho|8)${SIN_DECIR_DE_QUE}`,
+      'g',
+    ),
+    leer: ({ grupos: [del, dia = ''], entero, antes, hoy }) =>
+      (del !== '' && !trasHueco(antes)) ||
+      noEsCuando(entero, antes) ||
+      /\b(?:este|proximo) $/.test(antes)
+        ? null
+        : enFecha(enOchoDias(dia, hoy)),
   },
   {
     patron: new RegExp(`\\b(?:dentro de|en) ${CUANTO}\\b`, 'g'),
@@ -836,7 +968,8 @@ const FECHAS: readonly Regla[] = [
   {
     patron:
       /\b(?:para )?(?:el |dia )*(\d{1,2}) del (?:mes (?:que viene|proximo|siguiente)|proximo mes)\b/g,
-    leer: ({ grupos: [cual], hoy }) => {
+    leer: ({ grupos: [cual], antes, hoy }) => {
+      if (TRAS_OTRO_DIA.test(antes) && !CAMBIA_DE_DIA.test(antes)) return null;
       const { ano, mes } = moverMes(mesDe(hoy), 1);
       return enFecha(diaYMes(Number(cual), mes, String(ano), hoy));
     },

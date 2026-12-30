@@ -668,7 +668,7 @@ describe('de qué semana y de qué mes', () => {
     ['Dentista el 15 del mes que viene', 'Dentista', { fecha: '2027-04-15' }],
     ['Dentista el 31 del mes que viene', 'Dentista el 31 del mes que viene', {}],
     ['Dentista la semana que viene el jueves a las 5', 'Dentista', cita('2027-03-18', '17:00')],
-    ['Culto el domingo en 8 días', 'Culto el domingo en 8 días', {}],
+    ['Culto el domingo en 15 días', 'Culto el domingo en 15 días', {}],
     ['Culto el domingo en una casa', 'Culto en una casa', { fecha: DOMINGO }],
     ['Notas del culto el domingo pasado', 'Notas del culto el domingo pasado', {}],
     [
@@ -1275,5 +1275,337 @@ describe('en inglés, el día que es del acto y el mediodía pegado al día', ()
       'Snacks for the team game night',
       { fecha: '2027-03-12' },
     ],
+  ]);
+});
+
+/** Las mismas comprobaciones, diciendo cada una qué día es hoy. */
+type CasoDeOtroDia = readonly [hoy: string, ...caso: Caso];
+const comprobarOtroDia = (idioma: string, casos: readonly CasoDeOtroDia[]): void => {
+  it.each(casos)('el %s, «%s»', (hoy, frase, titulo, resto) => {
+    expect(entender(idioma, frase, hoy)).toEqual({ ...NADA, titulo, ...resto });
+  });
+};
+
+describe('«viernes 12 al 14» son tres días, y no solo el viernes', () => {
+  const DEL_12_AL_14 = { fecha: '2027-03-12', fechaFin: DOMINGO };
+  comprobar('es', [
+    ['Retiro viernes 12 al 14', 'Retiro', DEL_12_AL_14],
+    ['Retiro el viernes 12 al 14', 'Retiro', DEL_12_AL_14],
+    ['Retiro del viernes 12 al 14', 'Retiro', DEL_12_AL_14],
+    ['Retiro este viernes 12 al 14', 'Retiro', DEL_12_AL_14],
+    ['Retiro viernes 12 hasta el 14', 'Retiro', DEL_12_AL_14],
+    ['Retiro viernes 12 al 14 de jóvenes', 'Retiro de jóvenes', DEL_12_AL_14],
+    // Con su hora, delante, detrás y en medio, y con el sitio.
+    [
+      'Retiro viernes 12 al 14 a las 9 en la sierra',
+      'Retiro en la sierra',
+      cita('2027-03-12', '09:00', { fechaFin: DOMINGO }),
+    ],
+    [
+      'Retiro a las 9 del viernes 12 al 14',
+      'Retiro',
+      cita('2027-03-12', '09:00', { fechaFin: DOMINGO }),
+    ],
+    [
+      'Retiro viernes 12 a las 7 al 14',
+      'Retiro',
+      cita('2027-03-12', '19:00', { fechaFin: DOMINGO }),
+    ],
+    [
+      'Viaje a Santo Domingo viernes 12 al 14 con Ana',
+      'Viaje a Santo Domingo con Ana',
+      { ...DEL_12_AL_14, personas: ['Ana'] },
+    ],
+    [
+      'Retiro viernes 16 al 18 del mes que viene',
+      'Retiro',
+      { fecha: '2027-04-16', fechaFin: '2027-04-18' },
+    ],
+    // El 16 de abril no es lunes.
+    ['Retiro lunes 16 al 18 del mes que viene', 'Retiro lunes 16 al 18 del mes que viene', {}],
+    // Cambiarlo de día no es que dure varios, ni es el día que era.
+    [
+      'Cambiar el ensayo el viernes 12 al 14 a las 7',
+      'Cambiar el ensayo el viernes 12 al 14 a las 7',
+      tarea(),
+    ],
+    // Y esto sigue siendo lo que era.
+    ['Ensayo viernes 12-14', 'Ensayo', cita('2027-03-12', '12:00', { horaFin: '14:00' })],
+    ['Retiro viernes 12', 'Retiro', { fecha: '2027-03-12' }],
+    ['Rebajas viernes 12 al 50%', 'Rebajas al 50%', { fecha: '2027-03-12' }],
+    ['Retiro viernes 29 al 31 de abril', 'Retiro viernes 29 al 31 de abril', {}],
+  ]);
+  comprobarOtroDia('es', [
+    // De un mes a otro, de un año a otro, y cuando ya ha empezado.
+    [
+      '2027-05-25',
+      'Retiro viernes 28 al 2',
+      'Retiro',
+      { fecha: '2027-05-28', fechaFin: '2027-06-02' },
+    ],
+    [
+      '2026-12-29',
+      'Retiro jueves 31 al 3',
+      'Retiro',
+      { fecha: '2026-12-31', fechaFin: '2027-01-03' },
+    ],
+    ['2027-03-13', 'Retiro viernes 12 al 14', 'Retiro', DEL_12_AL_14],
+    // El 30 de abril es viernes, y abril no tiene 31.
+    [
+      '2027-04-10',
+      'Retiro viernes 30 al 31',
+      'Retiro',
+      { fecha: '2027-07-30', fechaFin: '2027-07-31' },
+    ],
+  ]);
+  comprobarOtroDia('en', [
+    [
+      '2027-04-10',
+      'Retreat Friday the 30th-31st',
+      'Retreat',
+      { fecha: '2027-07-30', fechaFin: '2027-07-31' },
+    ],
+  ]);
+});
+
+describe('«del 26 al 28», sin decir el mes, son los próximos', () => {
+  const DEL_26_AL_28 = { fecha: '2027-03-26', fechaFin: '2027-03-28' };
+  comprobar('es', [
+    ['Retiro de jóvenes del 26 al 28', 'Retiro de jóvenes', DEL_26_AL_28],
+    ['Retiro el 26 al 28', 'Retiro', DEL_26_AL_28],
+    ['Retiro desde el 26 hasta el 28', 'Retiro', DEL_26_AL_28],
+    ['Retiro del día 26 al día 28', 'Retiro', DEL_26_AL_28],
+    // Sin que «los días 26» sea cada mes.
+    ['Retiro los días 26 al 28', 'Retiro', DEL_26_AL_28],
+    ['Retiro los días 26 al 28 de marzo', 'Retiro', DEL_26_AL_28],
+    ['Retiro el fin de semana del 26 al 28', 'Retiro', DEL_26_AL_28],
+    [
+      'Retiro del 26 al 28 a las 9 en la sierra',
+      'Retiro en la sierra',
+      cita('2027-03-26', '09:00', { fechaFin: '2027-03-28' }),
+    ],
+    [
+      'Retiro del 26 hasta el 28 de 9 a 12',
+      'Retiro',
+      cita('2027-03-26', '09:00', { horaFin: '12:00', fechaFin: '2027-03-28' }),
+    ],
+    [
+      'Orar por la iglesia del 12 al 21',
+      'Orar por la iglesia',
+      tarea({ fecha: '2027-03-12', fechaFin: '2027-03-21' }),
+    ],
+    [
+      'Ensayo los martes del 16 al 30 a las 7',
+      'Ensayo',
+      cita('2027-03-16', '19:00', {
+        repeticion: cada('semana', { dias: [2], hasta: '2027-03-30' }),
+      }),
+    ],
+    ['Viaje a Roma del 12 al 14', 'Viaje a Roma', { fecha: '2027-03-12', fechaFin: DOMINGO }],
+    [
+      'Retiro del 26 al 28 del mes que viene',
+      'Retiro',
+      { fecha: '2027-04-26', fechaFin: '2027-04-28' },
+    ],
+  ]);
+  comprobarOtroDia('es', [
+    ['2027-03-26', 'Retiro del 26 al 28', 'Retiro', DEL_26_AL_28],
+    [
+      '2027-03-29',
+      'Retiro del 26 al 28',
+      'Retiro',
+      { fecha: '2027-04-26', fechaFin: '2027-04-28' },
+    ],
+    // De un mes a otro y de un año a otro. Febrero no tiene 30, ni abril 31.
+    ['2027-03-09', 'Retiro del 28 al 2', 'Retiro', { fecha: '2027-03-28', fechaFin: '2027-04-02' }],
+    ['2026-12-29', 'Retiro del 30 al 2', 'Retiro', { fecha: '2026-12-30', fechaFin: '2027-01-02' }],
+    ['2026-12-29', 'Retiro del 8 al 10', 'Retiro', { fecha: '2027-01-08', fechaFin: '2027-01-10' }],
+    ['2027-02-10', 'Retiro del 30 al 2', 'Retiro', { fecha: '2027-03-30', fechaFin: '2027-04-02' }],
+    [
+      '2027-04-10',
+      'Retiro del 30 al 31',
+      'Retiro',
+      { fecha: '2027-05-30', fechaFin: '2027-05-31' },
+    ],
+    // El 27 pueden ser los de ahora o los del mes que viene. Su hora tampoco es de hoy.
+    ['2027-03-27', 'Retiro del 26 al 28', 'Retiro del 26 al 28', {}],
+    ['2027-03-27', 'Retiro el 26 al 28', 'Retiro el 26 al 28', {}],
+    ['2027-03-27', 'Retiro del 26 al 28 a las 9', 'Retiro del 26 al 28 a las 9', {}],
+    [
+      '2027-03-27',
+      'Retiro del 26 al 28 de marzo a las 9',
+      'Retiro',
+      cita('2027-03-26', '09:00', { fechaFin: '2027-03-28' }),
+    ],
+    // El 12 de abril es lunes: ese fin de semana no se sabe cuál es.
+    [
+      '2027-04-06',
+      'Retiro el fin de semana del 12 al 14',
+      'Retiro el fin de semana del 12 al 14',
+      {},
+    ],
+  ]);
+
+  describe('si es que son días', () => {
+    comprobar('es', [
+      ['Leer salmos del 12 al 14', 'Leer salmos del 12 al 14', tarea()],
+      ['Leer salmos del 12 al 14 a las 7', 'Leer salmos del 12 al 14', tarea({ hora: '19:00' })],
+      ['Estudiar Romanos del 12 al 14', 'Estudiar Romanos del 12 al 14', tarea()],
+      ['Leer Romanos del 5 al 7 y del 12 al 14', 'Leer Romanos del 5 al 7 y del 12 al 14', tarea()],
+      ['Lecciones del 10 al 12', 'Lecciones del 10 al 12', {}],
+      ['Niños del 3 al 5 de primaria', 'Niños del 3 al 5 de primaria', {}],
+      ['Niños del 3 al 5 grado', 'Niños del 3 al 5 grado', {}],
+      ['Retiro del 40 al 45', 'Retiro del 40 al 45', {}],
+      // Dice qué retiro es, y no cuándo se prepara.
+      ['Preparar el retiro del 26 al 28', 'Preparar el retiro del 26 al 28', tarea()],
+      ['Cambiar el ensayo del 12 al 14 a las 7', 'Cambiar el ensayo del 12 al 14 a las 7', tarea()],
+      // Aquí la hora es la de los lunes, aunque el tramo no se lea.
+      [
+        'Cambiar el ensayo los lunes del 5 al 30 a las 7',
+        'Cambiar el ensayo del 5 al 30',
+        tarea({ fecha: '2027-03-15', hora: '19:00', repeticion: cadaSemana(1) }),
+      ],
+      // Dos tramos no caben, ni la mitad de uno que no existe.
+      ['Retiro del 12 al 14 y del 19 al 21', 'Retiro del 12 al 14 y del 19 al 21', {}],
+      ['Retiro del 29 al 31 de abril', 'Retiro del 29 al 31 de abril', {}],
+      ['Retiro del 29 al 31 del mes que viene', 'Retiro del 29 al 31 del mes que viene', {}],
+      // Sin nada delante puede ser cualquier cosa.
+      ['Retiro 26 al 28', 'Retiro 26 al 28', {}],
+      ['Clase los días 5', 'Clase', { fecha: '2027-04-05', repeticion: cada('mes') }],
+    ]);
+  });
+});
+
+describe('«el domingo en 8 días» es el de la semana que viene', () => {
+  const EL_21 = '2027-03-21';
+  comprobar('es', [
+    ['Culto domingo en 8 días a las 10', 'Culto', cita(EL_21, '10:00')],
+    ['Culto el domingo en 8 días', 'Culto', { fecha: EL_21 }],
+    ['Culto el domingo en ocho a las 10', 'Culto', cita(EL_21, '10:00')],
+    ['Culto a las 10 el domingo dentro de ocho días', 'Culto', cita(EL_21, '10:00')],
+    [
+      'Café con Marta el jueves en 8 días en la plaza a las 5',
+      'Café con Marta en la plaza',
+      cita('2027-03-18', '17:00', { personas: ['Marta'] }),
+    ],
+    // El lunes ya ha pasado: puede ser el que viene o el siguiente. Y su hora no es de hoy.
+    ['Culto el lunes en 8 días', 'Culto el lunes en 8 días', {}],
+    ['Culto el lunes en 8 días a las 7', 'Culto el lunes en 8 días a las 7', {}],
+    ['Culto el domingo en 15 días a las 10', 'Culto el domingo en 15 días a las 10', {}],
+    ['Culto este domingo en 8 días', 'Culto este domingo en 8 días', {}],
+    ['La reunión del domingo en 8 días', 'La reunión del domingo en 8 días', {}],
+    ['Reunión el domingo en 8 iglesias', 'Reunión el domingo en 8 iglesias', {}],
+    // «De hoy en ocho» no es hoy.
+    ['Café de hoy en ocho a las 4', 'Café de hoy en ocho a las 4', {}],
+    ['Café hoy en 8 días', 'Café hoy en 8 días', {}],
+    ['Culto hoy en 8 iglesias', 'Culto en 8 iglesias', { fecha: HOY }],
+    ['Examen en ocho días', 'Examen', { fecha: '2027-03-17' }],
+  ]);
+  comprobarOtroDia('es', [
+    ['2027-03-13', 'Culto domingo en 8 días', 'Culto', { fecha: EL_21 }],
+    ['2027-03-14', 'Culto domingo en 8 días', 'Culto', { fecha: EL_21 }],
+    ['2027-03-12', 'Ayuno viernes en 8 días', 'Ayuno', { fecha: '2027-03-19' }],
+    ['2026-12-30', 'Culto domingo en 8 días a las 10', 'Culto', cita('2027-01-10', '10:00')],
+  ]);
+});
+
+describe('«the 12th-14th» son tres días también sin el día de la semana', () => {
+  const DEL_12_AL_14 = { fecha: '2027-03-12', fechaFin: DOMINGO };
+  comprobar('en', [
+    ['Retreat the 12th-14th', 'Retreat', DEL_12_AL_14],
+    ['Retreat on the 12th-14th', 'Retreat', DEL_12_AL_14],
+    ['Retreat the 12th-14', 'Retreat', DEL_12_AL_14],
+    ['Retreat from the 12th to the 14th', 'Retreat', DEL_12_AL_14],
+    ['Retreat the 12th through the 14th in Dallas', 'Retreat in Dallas', DEL_12_AL_14],
+    [
+      'Retreat the 12th-14th at 9 at the lake',
+      'Retreat at the lake',
+      cita('2027-03-12', '09:00', { fechaFin: DOMINGO }),
+    ],
+    [
+      'Retreat the 12th-14th of next month',
+      'Retreat',
+      { fecha: '2027-04-12', fechaFin: '2027-04-14' },
+    ],
+    // Cambiarlo de día es el segundo, como con el día de la semana.
+    [
+      'Move rehearsal from the 12th to the 14th at 7',
+      'Move rehearsal from the 12th',
+      cita(DOMINGO, '19:00'),
+    ],
+    // Cursos, capítulos y pisos no son días, ni dos tramos caben en uno.
+    ['Picnic for the 3rd-5th grade', 'Picnic for the 3rd-5th grade', {}],
+    ['Read the 3rd-5th chapters', 'Read the 3rd-5th chapters', tarea()],
+    ['Clean from the 1st to the 5th floor', 'Clean from the 1st to the 5th floor', tarea()],
+    ['Retreat the 5th-7th and the 12th-14th', 'Retreat the 5th-7th and the 12th-14th', {}],
+    ['Study on the 12th - 3rd chapter', 'Study 3rd chapter', tarea({ fecha: '2027-03-12' })],
+    ['Meeting on the 12th', 'Meeting', { fecha: '2027-03-12' }],
+  ]);
+  comprobarOtroDia('en', [
+    [
+      '2026-12-29',
+      'Retreat the 30th-2nd',
+      'Retreat',
+      { fecha: '2026-12-30', fechaFin: '2027-01-02' },
+    ],
+    [
+      '2027-04-10',
+      'Retreat the 30th-31st',
+      'Retreat',
+      { fecha: '2027-05-30', fechaFin: '2027-05-31' },
+    ],
+    ['2027-03-13', 'Retreat the 12th-14th', 'Retreat the 12th-14th', {}],
+    ['2027-03-13', 'Retreat on the 12th-14th at 9', 'Retreat on the 12th-14th at 9', {}],
+    ['2027-03-13', 'Retreat from the 12th to the 14th', 'Retreat from the 12th to the 14th', {}],
+  ]);
+});
+
+describe('detrás del día con su número, un curso o una hora suelta', () => {
+  const EL_12 = '2027-03-12';
+  comprobar('en', [
+    ['Friday the 12th-14th Grade 5 class', 'Grade 5 class', { fecha: EL_12, fechaFin: DOMINGO }],
+    [
+      'Friday the 12th-14th Grade 5 class at 4',
+      'Grade 5 class',
+      cita(EL_12, '16:00', { fechaFin: DOMINGO }),
+    ],
+    ['Friday the 19th Grade 5 class', 'Grade 5 class', { fecha: '2027-03-19' }],
+    ['Friday the 12th grade graduation', 'The 12th grade graduation', { fecha: EL_12 }],
+    // El cinco puede ser la hora o el día en que acaba: se ve, y se decide.
+    ['Meeting Friday the 12th-5', 'Meeting 5', { fecha: EL_12 }],
+    ['Meeting Friday the 12th-5 in Dallas', 'Meeting 5 in Dallas', { fecha: EL_12 }],
+    ['Meeting Friday the 12th-5pm', 'Meeting', cita(EL_12, '17:00')],
+    ['Meeting Friday the 12th-14', 'Meeting', { fecha: EL_12, fechaFin: DOMINGO }],
+    ['Meeting Friday the 12th-6-2027', 'Meeting Friday the 12th-6-2027', {}],
+    ['Meeting Friday 6-5-2027', 'Meeting Friday 6-5-2027', {}],
+  ]);
+});
+
+describe('«a week from today» es dentro de siete días', () => {
+  const EL_16 = '2027-03-16';
+  comprobar('en', [
+    ['Meet Luis a week from today at 4', 'Meet Luis', cita(EL_16, '16:00')],
+    ['Meet Luis at 4 one week from today', 'Meet Luis', cita(EL_16, '16:00')],
+    [
+      'Coffee with Marta a week from today at the plaza',
+      'Coffee with Marta at the plaza',
+      { fecha: EL_16, personas: ['Marta'] },
+    ],
+    // Puede ser cuánto dura, y no se elige.
+    ['Fast a week from today', 'Fast a week from today', {}],
+    [
+      'Vacation for a week from today',
+      'Vacation',
+      { clase: 'cita', fecha: HOY, fechaFin: '2027-03-15' },
+    ],
+    // Lo que no se lee se queda con su hora, que no es de hoy.
+    ['Meet Luis a week from tomorrow at 4', 'Meet Luis a week from tomorrow at 4', {}],
+    ['Exam 10 days from today at 4', 'Exam 10 days from today at 4', {}],
+    ['Dentist Friday in two weeks at 4', 'Dentist Friday in two weeks at 4', {}],
+    ['Fast 3 days from Monday at 6am', 'Fast 3 days', cita('2027-03-15', '06:00')],
+    ['Fast for 10 days from today at 6am', 'Fast', cita(HOY, '06:00', { fechaFin: '2027-03-18' })],
+  ]);
+  comprobarOtroDia('en', [
+    ['2026-12-29', 'Meet Luis a week from today at 4', 'Meet Luis', cita('2027-01-05', '16:00')],
   ]);
 });
