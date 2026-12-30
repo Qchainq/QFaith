@@ -2800,6 +2800,81 @@
     "clases": {
       "predicacion": "Predicación",
       "ensenanza": "Enseñanza"
+    },
+    "cargando": "Abriendo lo que preparas…",
+    "ilegibles_one": "Hay {{count}} que no se puede abrir en este teléfono.",
+    "ilegibles_other": "Hay {{count}} que no se pueden abrir en este teléfono.",
+    "buscar": "Buscar",
+    "nueva": "Preparar una nueva",
+    "editar": "Editar",
+    "escribir": "Escribir",
+    "vacio": {
+      "titulo": "Aquí irá lo que prepares",
+      "texto": "Una predicación o una enseñanza, con sus pasajes, su bosquejo y los pasos para tenerla lista."
+    },
+    "grupos": {
+      "vienen": "Lo que viene",
+      "sinFecha": "Sin fecha",
+      "yaDadas": "Ya las diste"
+    },
+    "verMas": "Ver más",
+    "verMasDe": "Ver más: {{grupo}}",
+    "yaLaDiste": "Ya la diste",
+    "dentroDe_one": "Dentro de {{count}} día",
+    "dentroDe_other": "Dentro de {{count}} días",
+    "pasajes": "Pasajes",
+    "pasos": {
+      "titulo": "Pasos para tenerla lista",
+      "lista": "Lista",
+      "quedan_one": "Queda {{count}} paso",
+      "quedan_other": "Quedan {{count}} pasos",
+      "deCual": "Preparación de {{titulo}}",
+      "uno": "Paso",
+      "anadir": "Añadir un paso",
+      "quitar": "Quitar {{texto}}",
+      "porDefecto": {
+        "pasaje": "Elegir el pasaje",
+        "estudio": "Estudiarlo",
+        "idea": "Escribir la idea central",
+        "bosquejo": "Hacer el bosquejo",
+        "repaso": "Repasarla"
+      }
+    },
+    "idea": {
+      "titulo": "Idea central",
+      "ayuda": "Lo que quieres que quede, en una frase.",
+      "escribir": "Escribir la idea central"
+    },
+    "bosquejo": {
+      "titulo": "Bosquejo",
+      "ayuda": "Lo que vas a tener delante al hablar.",
+      "escribir": "Escribir el bosquejo",
+      "leer": "Leer",
+      "leerSolo": "Leer solo el bosquejo"
+    },
+    "otraVez": {
+      "accion": "Usarla otra vez",
+      "hecha": "Esta es nueva: no tiene fecha y sus pasos están sin marcar. La otra se queda como estaba."
+    },
+    "eliminar": {
+      "accion": "Eliminar",
+      "pregunta": "¿Quieres eliminarla?",
+      "ayuda": "Se queda 30 días en la papelera, por si cambias de idea."
+    },
+    "formulario": {
+      "nueva": "Preparar",
+      "titulo": "Título",
+      "clase": "Qué es",
+      "quitarDia": "Dejarla sin fecha",
+      "avisoPrivado": "En la pantalla bloqueada no sale el título, solo que se acerca algo de tu agenda.",
+      "privacidad": "Se cifra en tu teléfono. Solo lo lees tú."
+    },
+    "errores": {
+      "sinTitulo": "Escribe un título. Puedes cambiarlo después.",
+      "tituloLargo": "El título es demasiado largo. Puedes poner el resto en la idea central.",
+      "lugarLargo": "El lugar es demasiado largo. Con el nombre basta.",
+      "ideaLarga": "La idea central es demasiado larga. Puedes poner el resto en el bosquejo.",
+      "bosquejoLargo": "El bosquejo es demasiado largo para guardarlo entero. Puedes repartirlo en dos."
     }
   }
 }

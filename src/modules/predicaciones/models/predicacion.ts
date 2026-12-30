@@ -37,3 +37,22 @@ export type Predicacion = Readonly<Guardado<ContenidoPredicacion>>;
 export interface BorradorPredicacion extends ContenidoPredicacion {
   readonly id?: string;
 }
+
+/**
+ * Lo que hay en el formulario mientras se escribe. Vacío es que no está puesto, y puede
+ * haber algo a medias: una hora sin terminar, un pasaje sin añadir o un paso sin nada.
+ */
+export const esquemaFormularioPredicacion = z.object({
+  titulo: z.string(),
+  clase: z.enum(CLASES_DE_PREDICACION),
+  fecha: z.string(),
+  hora: z.string(),
+  aviso: esquemaAntelacion.nullable(),
+  lugar: z.string(),
+  pasajes: z.array(esquemaReferencia),
+  pasaje: z.string(),
+  idea: z.string(),
+  bosquejo: z.string(),
+  pasos: z.array(z.object({ id: z.string(), texto: z.string(), hecho: z.boolean() })),
+});
+export type FormularioPredicacion = z.infer<typeof esquemaFormularioPredicacion>;

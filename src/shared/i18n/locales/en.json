@@ -2800,6 +2800,81 @@
     "clases": {
       "predicacion": "Sermon",
       "ensenanza": "Teaching"
+    },
+    "cargando": "Opening what you’re preparing…",
+    "ilegibles_one": "{{count}} of them can’t be opened on this phone.",
+    "ilegibles_other": "{{count}} of them can’t be opened on this phone.",
+    "buscar": "Search",
+    "nueva": "Prepare a new one",
+    "editar": "Edit",
+    "escribir": "Write",
+    "vacio": {
+      "titulo": "What you prepare will be here",
+      "texto": "A sermon or a teaching, with its passages, its outline and the steps to get it ready."
+    },
+    "grupos": {
+      "vienen": "Coming up",
+      "sinFecha": "No date",
+      "yaDadas": "Already given"
+    },
+    "verMas": "See more",
+    "verMasDe": "See more: {{grupo}}",
+    "yaLaDiste": "Already given",
+    "dentroDe_one": "In {{count}} day",
+    "dentroDe_other": "In {{count}} days",
+    "pasajes": "Passages",
+    "pasos": {
+      "titulo": "Steps to get it ready",
+      "lista": "Ready",
+      "quedan_one": "{{count}} step left",
+      "quedan_other": "{{count}} steps left",
+      "deCual": "Preparation of {{titulo}}",
+      "uno": "Step",
+      "anadir": "Add a step",
+      "quitar": "Remove {{texto}}",
+      "porDefecto": {
+        "pasaje": "Choose the passage",
+        "estudio": "Study it",
+        "idea": "Write the main idea",
+        "bosquejo": "Write the outline",
+        "repaso": "Go over it"
+      }
+    },
+    "idea": {
+      "titulo": "Main idea",
+      "ayuda": "What you want people to take with them, in one sentence.",
+      "escribir": "Write the main idea"
+    },
+    "bosquejo": {
+      "titulo": "Outline",
+      "ayuda": "What you’ll have in front of you as you speak.",
+      "escribir": "Write the outline",
+      "leer": "Read",
+      "leerSolo": "Read only the outline"
+    },
+    "otraVez": {
+      "accion": "Use it again",
+      "hecha": "This is a new one: it has no date and its steps are unchecked. The other one stays as it was."
+    },
+    "eliminar": {
+      "accion": "Delete",
+      "pregunta": "Do you want to delete it?",
+      "ayuda": "It stays in the trash for 30 days, in case you change your mind."
+    },
+    "formulario": {
+      "nueva": "Prepare",
+      "titulo": "Title",
+      "clase": "What it is",
+      "quitarDia": "Leave it without a date",
+      "avisoPrivado": "The lock screen doesn’t show the title, only that something on your calendar is coming up.",
+      "privacidad": "Encrypted on your phone. Only you can read it."
+    },
+    "errores": {
+      "sinTitulo": "Write a title. You can change it later.",
+      "tituloLargo": "The title is too long. You can put the rest in the main idea.",
+      "lugarLargo": "The place is too long. Its name is enough.",
+      "ideaLarga": "The main idea is too long. You can put the rest in the outline.",
+      "bosquejoLargo": "The outline is too long to save in one piece. You can split it in two."
     }
   }
 }
