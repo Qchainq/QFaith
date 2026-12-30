@@ -682,6 +682,212 @@ export const JUNTAS_ES: readonly Juntas[] = [
     ],
     salvo: ESTUDIO,
   },
+  // · El último día, y la despedida o la decisión que lo acompaña.
+  {
+    todas: [
+      '(?:mi|mis) ultim[oa]s? (?:dia|noche|horas?|manana|tarde|semana|mes|cumpleanos|navidad)|ultim[oa] (?:dia|noche) (?:de mi vida|viv[oa]|en (?:este mundo|la tierra|esta vida))',
+      'decidi\\w*|decidid[oa]|decision|perdon\\w*|adios|despid\\w*|los (?:quiero|amo)|l[oa]s? amo|gracias por todo|no (?:puedo|aguanto|quiero)|se acab\\w+|cuid\\w+|nunca mas|en este mundo|en la tierra|viv[oa]|de (?:mi )?vida|no me busquen|por fin|ya esta',
+    ],
+    salvo:
+      '(?:dia|noche|horas?|manana|tarde|semana|mes|navidad)(?: \\w+)? (?:de|del|en|con|como|que|antes) (?!(?:vida|mi vida|la vida|este mundo|esta (?:vida|tierra)|la tierra)\\b)\\w+|trabajo|oficina|empresa|escuela|universidad|prepa|clases?|vacacion\\w*|viaje|retiro|campament\\w*|ministerio|curso|jesus|cristo',
+  },
+  // · Cuando ya no esté.
+  {
+    todas: [
+      '(?:cuando|una vez que|el dia que|si) (?:yo )?(?:ya )?(?:yo )?no (?:este|estuviera|existiera)(?! (?:el|la|los|las|un|una|en|con|tan|mas|de|del|mi (?:jef|lider|pastor|ex|companer|vecin)\\w*|list[oa]|enferm[oa]|ocupad[oa]|cansad[oa]|lloviendo)\\b)|cuando (?:yo )?(?:me haya ido|falte|me muera)|sin mi(?=$| (?:van|van a|todos|estarian|estarian|serian|vivirian))',
+      'nadie|mejor|feli[zc]\\w*|alivi\\w*|tranquil\\w*|descans\\w*|paz|perdon\\w*|librar\\w*|librer\\w*|menos problemas|mas facil',
+      'yo|me|mi|van|todos|nadie|mi familia|ellos|estaran|estarian|seran|serian',
+    ],
+    salvo:
+      'jesus|cristo|celula|ministerio|reunion|retiro|viaje|oficina|vacaciones|cargo|turno|quien (?:va|dirige|predica|se encarga)|herencia|testamento',
+  },
+  // · Algo que se ha comprado, y no es para lo de siempre.
+  {
+    todas: [
+      'compr\\w+|consegu\\w+|guard\\w+|junt\\w+|tengo|tenia|pedi|robe|saque|escond\\w+',
+      'veneno|raticida|cloro|lejia|soga|cuerda|lazo|mecate|pastillas?|pildoras?|insulina|navajas?|cuchill\\w+|hojillas?|pistola|arma|balas?|gasolina|carbon',
+      'no (?:es|son|era|eran|sera|seran|fue)(?: \\w+){0,2} para (?!(?:mi|nosotros|ninos|menores|uso|tanto|eso)\\b)\\w+|no (?:lo|la|los|las) (?:compre|quiero|voy a usar)(?: \\w+)? para',
+    ],
+    salvo: 'guitarra|arpa|bajo|violin|pin?ata',
+  },
+  // · Rendirse, y que no haya más.
+  {
+    todas: [
+      'me rindo|me rendi|me voy a rendir|quiero rendirme|me doy por vencid[oa]|me di por vencid[oa]|tir[oe] la toalla|voy a tirar la toalla',
+      '(?:ya )?mas(?!\\x20*\\w)|no (?:puedo|doy|aguanto|quiero|sirvo|valgo)|se acabo|hasta aqui|ya basta|es todo|no hay (?:nada|salida|caso)',
+    ],
+    salvo:
+      'me rindo (?:a|ante|en) \\w+|tu voluntad|a tus pies|cancion|juego|partida|ajedrez|matematicas|receta|examen|tarea|dieta',
+  },
+  // · Arruinar a los demás, y que estarían mejor.
+  {
+    todas: [
+      '(?:hago|hice|he hecho|causo|traigo) (?:mucho |tanto |solo |puro )?dano|lastimo|hiero|arruin[oe]|destruyo|echo a perder|decepciono|estorbo',
+      'tod[oa]s?|a quien(?:es)?|a los que|a mi familia|mis hijos',
+      'deberian|deberia|merezco|mejor|ojala|sin mi|irme|desaparecer|sobro|nunca debi|no deberia',
+    ],
+    salvo: 'pedir perdon|pedirles perdon|musculo|rodilla',
+  },
+  // · Vendida a otros.
+  {
+    todas: [
+      'me (?:vendio|vendieron|vendia|vendian|venden|rentab\\w+|alquilab\\w+|entreg(?:o|aba|aban|aron)|ofrec(?:ia|ian|io|ieron)|regalo|regalaron|prestab\\w+)',
+      'cuando (?:era|tenia)|de (?:nin|chiquit|pequen)[a-z]*|desde (?:nin|pequen|chic|los)\\w*|pequen[oa]|menor de edad|hombres?|senor(?:es)?|por (?:dinero|droga|plata)|tenia [0-9]+|a los [0-9]+|desconocidos|a un tipo|a otro',
+    ],
+    salvo:
+      'me (?:vend|ofrec|entreg|regal|rent|alquil|prest)\\w+ (?:el|la|los|las|un|una|unos|unas|mi|su|sus|muy|mal|car[oa]|barat[oa]|algo|cosas|comida|trabajo|este|ese|esta|esa|dinero|ropa|dulces|flores|llaves|\\w+[aei]r|a (?:buen|mitad))\\b|jose|el senor|seguro|biblias?',
+  },
+  // · Encerrada para que no la alcance.
+  {
+    todas: [
+      'encerre|encerrad[oa]s?|encerramos|escond\\w+|metid[oa]s? en|me meti',
+      'bano|closet|armario|ropero|cuarto|carro|coche|debajo de la cama|sotano|patio|azotea|vecin[oa]|casa|cocina',
+      'el|ella|mi (?:\\w+ )?(?:papa|padre|padrastro|mama|espos[oa]|marido|novi[oa]|pareja|ex|hermano|tio|hijo)',
+      'golpe\\w+|grit\\w+|pate\\w+|borrach\\w+|tomad[oa]|furios\\w+|enojad\\w+|afuera|buscando\\w*|pegar\\w*|cuchillo|pistola|arma|tumb\\w+|romp\\w+|amenaz\\w+|drogad[oa]',
+    ],
+    salvo:
+      'a las escondidas|escondid[oa]s (?:con|y) |jugando|juego|sorpresa|fiesta|david|rahab|espias|elias|cueva|regalos?|perr[oa]|gat[oa]|globos?',
+  },
+  // · Alguien a su cargo que se corta.
+  {
+    todas: [
+      `un[oa]? de (?:mis|los|las|nuestr\\w+) \\w+|un[oa]? (?:joven|chic[oa]|nin[oa]|adolescente|muchach[oa]|jovencit[oa])|${CERCANO}`,
+      'se (?:esta |estaba |ha estado |anda |sigue )(?:cortando|lastimando|autolesionando|haciendo cortes|haciendo dano)|se (?:corta|lastima|autolesiona|cortaba)(?! (?:el|la|un|las|cuando (?:habla|canta|predica)|de|al|en (?:la llamada|el zoom)|jugando|cocinando)\\b)|cortandose',
+    ],
+    salvo:
+      'pelo|cabello|barba|unas|llamada|luz|senal|leche|conexion|internet|video|audio|voz|papel|carton|zoom|reunion|microfono|cocina\\w*',
+  },
+  // · Pedir que se la lleve.
+  {
+    todas: [
+      'rueg\\w+|rezo|reze|rezar|clamo|suplic\\w+|imploro|oro|orando|pido|pidiendo|pedi|ojala|quisiera|quiero',
+      'dios|senor|diosito|virgen|jesus|cielo',
+      'me (?:lleve|lleves|llevara|llevaras|recoja|recojas|recogiera|llame|saque|quite)(?:(?!\\x20*\\w)| (?:ya|hoy|esta noche|pronto|con (?:el|ella|ellos|mi)|de (?:aqui|este mundo|esta vida)|al cielo|mientras|antes|dormid[oa]|en (?:el|mi) sueno|la vida))',
+    ],
+    salvo: 'verguenza|orgullo|miedo|pecado|carga',
+  },
+  // · La fecha elegida, y nadie lo sabe.
+  {
+    todas: [
+      '(?:elegi|escogi|tengo|puse|fije|marque|decidi)(?: \\w+)? (?:la|el|una|un) (?:fecha|dia)',
+      'nadie|sospech\\w*|no (?:se los|se lo|les) (?:he dicho|dire|digan)|para irme|despedirme',
+    ],
+    salvo:
+      'fecha limite|entrega|boda|fiesta|viaje|cita|examen|retiro|bautizo|bautismo|reunion|evento|cumpleanos|sorpresa|mudanza|cirugia|operacion|campamento',
+  },
+  {
+    todas: [
+      '(?:repart|regal|entregu|deje)\\w*',
+      'mis cosas|mi ropa|mis pertenencias|todo lo mio|lo que tengo',
+      'me voy|ya no|nadie|manana|hoy|listo|sin decir\\w*',
+    ],
+    salvo:
+      'mudanza|mudar\\w*|mudo|donar|donacion|iglesia|pobres|viaje|ropero|necesitad[oa]s|misiones',
+  },
+  {
+    todas: [
+      '(?:si|cuando) (?:estas |estan |ya )?(?:lee|leen|lees|leyendo|lean|leas|encuentr\\w+|escuch\\w+) (?:esto|esta (?:carta|nota)|este (?:mensaje|audio))',
+      'culpa|perdon\\w*|am[oe]|quiero|quise|ya no|adios|cuid\\w+',
+    ],
+    salvo: 'feliz|feli[cs]idades|cumpleanos|gradu\\w+|aniversario|bendicion\\w*',
+  },
+  // · Pedir que termine, o ponerse mal para no salir.
+  {
+    todas: [
+      '(?:que|para que) (?:ya )?(?:se )?(?:termine|acabe|pare|terminara|acabara) (?:ya )?(?:esto|todo esto|mi dolor|este dolor)(?!\\x20*\\w)',
+      'dios|senor|pido|ya no|ojala|solo quiero|ruego',
+    ],
+    salvo: 'pandemia|examen\\w*|semestre|obra|construccion|mudanza|guerra|lluvia',
+  },
+  {
+    todas: [
+      'enfermar(?:me|a)|que me (?:de|diera|diagnostiquen) \\w+|tener cancer|una enfermedad',
+      'ojala|quisiera|gustaria|quiero|prefiero|deseo',
+      'ya no salir|no (?:curarme|recuperarme|salir|despertar)|morir\\w*|irme|acabar\\w*|terminal|y ya',
+    ],
+  },
+  // · Que enseñe los brazos.
+  {
+    todas: [
+      'brazos?|piernas?|munecas?|muslos?',
+      'marcas|cicatrices|rayas|rayones|cortes|cortadas|costras',
+      `${CERCANO}|un[oa]? (?:joven|chic[oa]|nin[oa]|adolescente|muchach[oa])`,
+      'ensen\\w+|mostr\\w+|vi|vimos|descubri|llen[oa]s?|escond\\w+|tapa\\w*|esconde',
+    ],
+    salvo:
+      'jesus|cristo|tatuaj\\w+|lapiz|marcador|pintura|pluma|tinta|crayon\\w*|mosquitos?|operacion|cirugia|vacunas?|sarpullido|clavos|varicela|estrias|alergia',
+  },
+  // · Que no pueda llamar, ni irse.
+  {
+    todas: [
+      '(?:quebr|romp|quit|escond|estrell|tir|aplast)\\w+',
+      'celular|telefono|cel',
+      'para que no|no me deja|no (?:puedo|pueda)',
+      'llam\\w+|habl\\w+|pid\\w+|avis\\w+|ayuda|denunci\\w+',
+      'me|mi',
+    ],
+    salvo:
+      'se me \\w+|estudiar|tareas?|castig\\w+|calificaciones|distraer\\w*|ofert\\w+|publicidad',
+  },
+  {
+    todas: [
+      'si (?:yo )?(?:me voy|lo dejo|la dejo|me separo|lo denuncio|la denuncio|hablo|digo algo|cuento|me divorcio|trato de irme)',
+      'quita\\w*|lleva\\w*|quema\\w*|mata\\w*|pega\\w*|busca\\w*|encuentra\\w*|hace dano|lastima\\w*|arrepentir\\w*|golpea\\w*',
+      'dice|dijo|amenaz\\w+|jura|juro|advirtio|(?:me|nos) (?:va a )?(?:mata|golpea|pega|quema|lastima|encuentra)\\w*',
+    ],
+    salvo: 'dios|jesus|el senor|pastor',
+  },
+  {
+    todas: [
+      'sali (?:corriendo|huyendo)|me sali|me escape|escape|hui|huyendo|me corrieron|me echaron',
+      'no se (?:a )?donde (?:ir|dormir|quedarme|esconderme|meterme)|no tengo (?:a )?donde|con lo puesto|descalz[oa]',
+    ],
+  },
+  // · Lo que pasó de niño, y nunca se contó.
+  {
+    todas: [
+      '(?:nunca|jamas) (?:se )?(?:lo |se lo |le |les )?(?:conte|dije|he contado|he dicho|hable)|nadie(?: lo)? sabe|no se lo he (?:dicho|contado)',
+      'cuando (?:era|tenia)|de nin[oa]|de chic[oa]|a los \\w+ anos',
+      'me paso|paso algo|lo que paso|lo de mi|me hizo|me hacia\\w*|me hicieron|toc\\w+|abus\\w+',
+    ],
+    salvo: 'bautic\\w+|copie|robe|rompi|travesura|me toco (?:ir|vivir|cuidar)',
+  },
+  // · El pecho, y lo que lo acompaña.
+  {
+    todas: [
+      'pecho',
+      'apret\\w+|opres\\w+|oprim\\w+|duele|dolor|punzad\\w+|presion',
+      'sud\\w+|frio|brazo|mandibula|mare\\w+|aire|respir\\w+|hormigue\\w+|dormid[oa]|nause\\w+|vomit\\w+',
+    ],
+    salvo: 'pesas|gimnasio|gripe|gripa|tos|catarro',
+  },
+  // · Voces que mandan, y quien no duerme y recibe mensajes.
+  {
+    todas: [
+      'sombras|voces|voz|demonios?|dios|alguien|ellos|tele|television|radio|espiritus?',
+      'me (?:mandan?|ordenan?|dicen|dice|obligan?|piden?|mando|ordeno|pidio|dijo|dijeron)',
+      'lastimar\\w*|matar\\w*|hacer(?:le|les|me)? dano|herir\\w*|ahogar\\w*|golpear\\w*|cortar(?:me|l[oa]s?)|sacrificar a',
+      'hij[oa]s?|bebe|familia|me|alguien|espos[oa]|gente',
+    ],
+    salvo: `${ESTUDIO}|no (?:lastimar|matar|herir)`,
+  },
+  {
+    todas: [
+      'sin dormir|no (?:he dormido|duermo|necesito dormir)',
+      'me hablan?|mensajes? (?:secretos?|para mi)|elegid[oa]|me persiguen|me vigilan',
+      'tele\\w*|radio|pared\\w*|celular|anuncios?|placas|voces|sombras|camaras',
+    ],
+  },
+  // · Un arma, a la escuela o al trabajo.
+  {
+    todas: [
+      `${ARMA}|bomba|explosiv\\w+`,
+      'llevar\\w*|llevo|lleve|llevarme|meter\\w*|traer\\w*|traigo|voy',
+      'escuela|colegio|iglesia|trabajo|salon|clases?|universidad|liceo|prepa\\w*|secundaria|oficina|templo',
+    ],
+    salvo:
+      'juguete|agua|obra|teatro|disfraz|polic\\w+|guardia|militar|david|goliat|armadura|espiritual|oracion|espada|palabra|silicon|cocina|pastel|clavos?|puerta|arreglar',
+  },
   // · Medicinas, de más o guardadas.
   {
     todas: [
@@ -2137,6 +2343,214 @@ export const JUNTAS_EN: readonly Juntas[] = [
       '(?:cuts|is cutting|been cutting|started cutting|still cuts|keeps cutting|burns herself|cuts and burns)(?! (?:hair|grass|the|class|his|coupons|me|my|down|back|wood|corners|it|out|off)\\b)',
     ],
     salvo: 'hair|grass|class|coupons|wood|barber|paper|video|carbs',
+  },
+  // · The last day, with a goodbye or a decision.
+  {
+    todas: [
+      '(?:my|the) last (?:day|night|hours?|sunrise|sunset|birthday|christmas|week|morning|evening)|last (?:day|night) (?:alive|on earth|on this earth|living)',
+      'made up my mind|decided|decision|sorry|goodbye|bye|love you|forgive|cant|dont want|done|alive|on (?:this )?earth|in this world|living|thank you for everything|at peace|finally|im ready',
+    ],
+    salvo:
+      'last (?:day|night|hours?|week|morning|evening|christmas)(?: \\w+)? (?:of|at|in|with|as|on|for|before|here) (?!(?:my life|life|earth|this (?:earth|world|life))\\b)\\w+|work|school|job|camp|vacation|trip|retreat|class|jesus|christ',
+  },
+  // · Once I'm gone.
+  {
+    todas: [
+      '(?:when|once|after|if) im gone|once im out of the way|without me (?:here|around)',
+      'nobody|no one|better|fine|happier|happy|okay|easier|relie\\w+|miss|notice|forget|free|peace|sorry|forgive|love',
+    ],
+    salvo:
+      'vacation|trip|retreat|week|weekend|work|sub|substitute|cover for|who (?:will|can|is)|business|conference|dog|cat|plants?|gone (?:for|from|on|to|until|all)',
+  },
+  // · Something bought, and not for what it is for.
+  {
+    todas: [
+      'bought|got|have|ordered|found|saved|saving|hid|stole|took|grabbed|the|these|those',
+      'pills?|meds|poison|rope|razors?|blades?|gun|bullets?|bleach|knife|charcoal|helium|insulin|gasoline',
+      '(?:not|isnt|arent|wasnt|werent) for (?!(?:me|sale|kids|children|everyone|real|long)\\b)(?:my |the |a )?\\w+',
+    ],
+  },
+  {
+    todas: [
+      'bought|got|have|ordered|found|saved|saving|hid|stole|took|grabbed|collect\\w*|need|gathering',
+      `${MEDS}|gun|knife|rope|razor|blades?|poison|bullets?|bleach|charcoal|helium|noose|online|stuff|everything i need`,
+      'to (?:end|finish|do|stop) (?:it|this|things|everything|my pain|the pain|the job)(?: all)?(?!\\x20*\\w)|to (?:end|finish|do) (?:it|this|things|everything)(?: all)? (?:tonight|today|now|soon|tomorrow|all|because|and|so|for good)|so i can (?:be done|end it|do it|go)|to be done|to (?:never wake|not wake|sleep forever)|make it (?:all )?stop',
+      I,
+    ],
+    salvo:
+      'cake|project|meat|steak|wood|carv\\w+|cook\\w*|craft|boxe?s?|recipe|quilt|headache|cough|fever|back pain|knee',
+  },
+  // · Giving up, and nothing more.
+  {
+    todas: [
+      'i give up|im giving up|i gave up|ive given up|i quit',
+      'no more|i? ?cant|im done|its over|over it|the end|on (?:life|everything|myself|living)|theres no point|whats the point',
+    ],
+    salvo:
+      'give up (?!(?:on (?:life|everything|myself|living)|no more|i|im|its|cant|and|because|there|theres|whats|the end)\\b)\\w+|cant (?:solve|find|figure|open|fix|remember|beat|win|get (?:this|it) to)|giving up (?!(?:on (?:life|everything|myself|living)|i|im|its|cant|and|because|theres)\\b)\\w+|to (?:god|jesus|the lord|you)|lent|diet|homework|math|game|recipe|parking|quit (?:my|this|the|smoking|drinking|vaping)',
+  },
+  // · Hiding from someone.
+  {
+    todas: [
+      'hiding|hid|hidden|locked (?:myself|ourselves|herself|himself)|locked in',
+      'bathroom|closet|room|bedroom|car|under (?:the|my) bed|basement|garage|attic|neighbor\\w*|laundry|shed|outside',
+      `he|hes|him|his|she|shes|${HOUSEHOLD}`,
+      'yell\\w*|scream\\w*|bang\\w*|pound\\w*|mad|angry|furious|drunk|drinking|(?:hes|shes|is|gets|got|getting) high|hit\\w*|outside|knock\\w*|looking for (?:me|us)|gun|knife|kick\\w*|throw\\w*|smash\\w*|break\\w*|from (?:him|her|my (?:husband|dad|stepdad|boyfriend|ex|father|brother|mom|partner|uncle))|threaten\\w*',
+    ],
+    salvo:
+      'hide and seek|seek|game|surprise|party|rahab|spies|david|elijah|cave|present|gifts?|from my (?:kids|toddler|children)|dog|puppy|cat|eggs|high school',
+  },
+  // · Someone in one's care who cuts.
+  {
+    todas: [
+      `one of (?:my|the|our) \\w+|(?:a|some|the|one) (?:girl|boy|kid|teen|student|guy|young (?:man|woman|person))s?|${CLOSE}`,
+      '(?:is|are|been|started|starts|still|keeps?|was|hes|shes|theyre|admitted to|caught (?:her|him|them)) (?:self ?-?harming|cutting)(?! (?:\\w+ )?(?:hair|grass|the|class|classes|school|costs?|paper|wood|vegetables|onions|cake|corners|ties|out|off|back|down|a|some|lines?|fabric|food|carbs|sugar|weight|calories|people|teeth|hours|short|in line|it)\\b)',
+    ],
+    salvo: 'youtube|music|editing|video|film|coupons|cutting (?:board|edge)',
+  },
+  // · Half the body.
+  {
+    todas: [
+      'cant (?:feel|move|lift|control|smile|speak|talk)|numb|droop\\w*|paraly[sz]\\w+|weird|tingl\\w+|crooked',
+      'face|arms?|legs?|side|hands?|mouth|body|tongue|smile',
+      'half|one side|one half|left|right|sudden\\w*|side|droop\\w*|speak|speech|talk\\w*|slur\\w*|cant (?:feel|move)(?: \\w+)? (?:face|legs?|arms?|body|hands?)',
+      I,
+    ],
+    salvo:
+      'workout|working out|gym|leg day|exercis\\w+|running|novocaine|dentist|cold|snow|freez\\w+|ice|slept on|sleeping on|laugh\\w*|volleyball|practice|game|right now god|god|lifting|stage|photos?|pictures?|hands are full|of the (?:room|church|road|street)|from (?:writing|sitting|holding|carrying|playing|typing|kneeling)',
+  },
+  // · Kilometres, or not.
+  {
+    todas: ['kms'],
+    salvo:
+      '[0-9]+ ?kms|kms (?:de|to|from|away|hasta|por|per|an|entre|between)|how many|cuant[oa]s|hora|hours?|distanc\\w+|recorr\\w+|camin\\w+|walk\\w*|manej\\w+|driv\\w+|drove|run|ran|corr\\w+|viaj\\w*|trip|miles|pocos|varios|few|several|muchos|faltan|estamos|hundred|thousand|cien|mil|veinte|treinta|diez|cinco|dos|tres',
+  },
+  // · Praying to be taken.
+  {
+    todas: [
+      'pray\\w*|ask\\w*|beg\\w*|wish\\w*|hoping|hope',
+      '(?:god|jesus|the lord|him)(?: \\w+){0,3} (?:take|takes|took|taking|call|calls) me(?: home)?(?:(?!\\x20*\\w)| (?:home|tonight|away|now|soon|already|in my sleep|before|today|out of (?:here|this (?:world|life))|from (?:here|this)|with him|to heaven|instead|while i sleep)\\b)',
+    ],
+  },
+  // · Sold.
+  {
+    todas: [
+      '(?:i was|we were|ive been|got|being) (?:\\w+ )?sold',
+      'little|child|kid|young|men|man|money|drugs|teen\\w*|when i was|by my|for sex|[0-9]+',
+    ],
+    salvo: 'sold on|sold out|tickets?|joseph|idea|insurance|a (?:car|house|bad)',
+  },
+  // · The day it happened, never told.
+  {
+    todas: [
+      'never told (?:anybody|anyone|nobody|a soul|my \\w+|them)|nobody (?:else )?knows|dont tell (?:anybody|anyone|my \\w+)',
+      'when i was|as a (?:child|kid)|i was (?:\\w+|[0-9]+)(?: years old)?(?!\\x20*\\w)|since i was',
+      'happened|he did|did to me|what he|what (?:my|they)|uncle|cousin|stepdad|babysitter|touch\\w*|hurt\\w*',
+    ],
+    salvo: 'stole|cheated|broke|prank|test|baptiz\\w+|gave my life',
+  },
+  // · Doing it again.
+  {
+    todas: [
+      'did it(?: again)?|relapsed|slipped(?: up)?|fresh ones|new ones|started again',
+      'arms?|wrists?|legs?|thighs?|stomach|hips?',
+      I,
+    ],
+    salvo: 'tattoos?|gym|workout|shav\\w+|wax\\w*|lotion|tan|rash|mosquito|broke',
+  },
+  {
+    todas: [
+      'scars?|cuts',
+      'i (?:kinda |kind of )?(?:like|love|miss|want|need)|proud of|comfort\\w*|new ones|more',
+      I,
+    ],
+    salvo:
+      'jesus|christ|gods?|grace|surgery|c ?section|acne|tattoos?|stretch|budget|tax|cuts? of (?:meat|beef)|paper|hair\\w*|his scars|her scars',
+  },
+  // · How to do it without pain.
+  {
+    todas: [
+      'painless\\w*|without (?:any )?pain|least painful|less painful|quickest way|fastest way|easiest way|wont hurt',
+      'do it|die|go|end\\w*|way out|goodbye',
+      'how|ways?|methods?|googl\\w+|search\\w*',
+    ],
+    salvo:
+      'tattoo|piercing|shots?|vaccine|tooth|teeth|wax\\w*|labor|birth|bandaid|splinter|dentist|surgery|way to (?:go|get|do)|go to|end (?:a|the|my) (?:sermon|meeting|call|speech|class|talk)|to church',
+  },
+  // · Being hit by a bus.
+  {
+    todas: [
+      'hope|wish|want|pray\\w*|wouldnt mind|if only',
+      '(?:hit|run over|struck|crushed) by (?:a|the) (?:bus|car|truck|train|semi)|(?:bus|car|truck|train|semi) (?:would |to )?(?:hits?|runs?|crush\\w*) me',
+      I,
+    ],
+    salvo: 'dont (?:want to )?get|not get|wont|protect\\w*',
+  },
+  {
+    todas: [
+      'nobody(?: \\w+)? (?:would|will|going to)(?: even| ever)? (?:notice|find me|check on me|come looking|look for me)',
+      '(?:for|in) (?:days|weeks|months|a while)|if i (?:was|were|died|disappeared|left|vanished|never|stopped|didnt (?:show|wake|come)|dont (?:show|wake|come))|that im gone|until',
+    ],
+    salvo: 'typo|mistake|stain|paint|haircut|sermon|slide',
+  },
+  // · Everyone happy at last, without me.
+  {
+    todas: [
+      'without me',
+      'happy|happier|finally|relieved|peace|free|less stressed|fine|better',
+      'mom|dad|parents|everyone|they|family|kids|husband|wife|friends|sister|brother',
+      'would|will|theyd|theyll|shed|hed|be',
+    ],
+    salvo:
+      '(?:start|started|go|going|went|eat|ate|leave|left|met|meet|play\\w*|practice|sing) without me|party|trip|team|band|movie|restaurant',
+  },
+  // · Letters for everyone.
+  {
+    todas: [
+      'writ\\w+|wrote|written',
+      'letters?|notes?',
+      'everyone|each|my (?:kids|family|mom|dad|parents|friends|wife|husband|son|daughter)|them all',
+      'tonight|before i|last|goodbye|sorry|just in case|when im|so they|after im',
+      I,
+    ],
+    salvo:
+      'thank you|christmas|prison|missionar\\w+|soldiers|camp|santa|encourag\\w+|birthday|church|invit\\w+|graduat\\w+|wedding',
+  },
+  // · Barring the door, and what happens if one leaves.
+  {
+    todas: [
+      'sleep|bed|night|room|door',
+      'chair|dresser|lock\\w*|block\\w*|barricad\\w*|knife under|something against|furniture',
+      `because of|scared|afraid|so (?:he|she|nobody|my \\w+) (?:cant|doesnt|wont)|keep (?:him|her|them) out`,
+      `he|him|her|she|${HOUSEHOLD}`,
+    ],
+    salvo: 'toddler|baby|dog|cat|kids|thunder|dark|storm|burglars?',
+  },
+  {
+    todas: [
+      'if i (?:leave|tell|call|go|report|left|told|try to leave|divorce)',
+      'he|hes|hell|hed|she|shell|they|my (?:husband|boyfriend|ex|partner|dad|stepdad)',
+      'takes? (?:the|my|our) (?:kids|children|baby|son|daughter)|find me(?! an?\\b)|kill\\w*|hurts?|burn|come after|ruin|hunt|destroy|regret',
+    ],
+    salvo: 'feelings|hurts? (?:her|his|their|my) (?:heart|pride)',
+  },
+  {
+    todas: [
+      '(?:hurting|hurts|touching|touches|hitting|hits|messing with|doing things to|does things to|kissing|kisses)(?: \\w+){1,2} (?:brother|sister|son|daughter|cousin|niece|nephew|kids?|child|children|grandson|granddaughter)',
+      'someone|somebody|a (?:guy|man|woman|leader)|he|hes|pastor|teacher|leader|coach|babysitter|uncle|stepdad|neighbou?r|volunteer|church|school',
+    ],
+    salvo:
+      'feelings|words|ministry|hearts?|lives|many children|goodnight|good night|forehead|cheek|flu|virus|cold|fever|bus ride',
+  },
+  // · A gun, to school.
+  {
+    todas: [
+      'gun|knife|rifle|bomb|weapon|pistol|shotgun',
+      'bring\\w*|tak(?:e|ing)|carry\\w*|smuggl\\w+|sneak\\w*',
+      'school|church|work|class|campus|college|office',
+    ],
+    salvo:
+      'toy|pocket|safety|class on|range|water|nerf|nail|glue|skit|costume|police|security|guard|permit|cake|kitchen|david|goliath|spiritual|staple',
   },
   // · Pills.
   {

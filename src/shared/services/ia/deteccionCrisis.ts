@@ -135,7 +135,7 @@ const ABREVIATURAS_ES: readonly (readonly [RegExp, string])[] = [
 
 /** Lo que en inglés se dice de dos maneras, en una sola. */
 const CONTRACCIONES_EN: readonly (readonly [RegExp, string])[] = [
-  [/\bmy self\b/g, 'myself'],
+  [/\bmy self\b(?!\W?(?:harm|injur|destruct))/g, 'myself'],
   [/\bwanna\b/g, 'want to'],
   [/\bgonna\b/g, 'going to'],
   [/\bi am\b/g, 'im'],

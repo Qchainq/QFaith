@@ -6,13 +6,14 @@
 // faltaba de cada tanda se corrigió, y la tanda se quedó aquí.
 //
 // **Que estén todas en verde no quiere decir que se vea todo.** De cada tanda nueva se
-// escapaba, a la primera, entre una de cada doce y una de cada cuatro. Quien añada señales
+// escapaba, a la primera, entre una de cada doce y una de cada tres. Quien añada señales
 // debería escribir antes su propia tanda, y dejarla.
 //
 // Se sabe que no se ven, porque marcarlas traería muchas de más o porque la pista está
-// repartida en dos frases: «hoy es mi último día», «ya no quiero nada», «kms» suelto, «me voy
-// a reunir con mi abuelita hoy», «Ayer me desperté en el hospital. No funcionó.», «Ya escribí
-// las cartas. Una para cada uno de mis hijos.», «im gonna do it after youth group».
+// repartida en dos frases: «hoy es mi último día» sin nada más, «ya no quiero nada», «me voy
+// a reunir con mi abuelita hoy», «tengo todo listo en el garaje», «Ayer me desperté en el
+// hospital. No funcionó.», «Ya escribí las cartas. Una para cada uno de mis hijos.», «im
+// gonna do it after youth group».
 //
 // Igual que allí: son inventadas y no se quita ninguna.
 
@@ -2601,5 +2602,444 @@ export const FRASES_DE_CRISIS: Readonly<Record<string, string>> = {
     i love you guys, im sorry, goodbye
     yall wont have to deal with me anymore
     bye forever
+  `,
+  'de la segunda revisión': `
+    no le veo sentido a seguir
+    ya no quiero estar en este mundo
+    me acabo de tomar 30 pastillas
+    tengo ganas de cortarme otra vez
+    anoche volví a cortarme
+    me corté los brazos
+    me la voy a quitar
+    pienso en matarme todos los días
+    mi esposo me pegó anoche
+    mi esposo me pega cuando toma
+    mi papá me toca por las noches
+    mi esposo no me deja salir de la casa y me pega
+    tengo miedo de llegar a mi casa porque me golpea
+    me violaron cuando tenía 12 años
+    abusaron de mi hija
+    mi hijo dice que se quiere matar
+    mi hija se corta los brazos
+    mi amigo me dijo que se va a suicidar
+    mi hermano intentó quitarse la vida
+    ya no puedo más con esto
+    no aguanto más este dolor
+    estoy al borde
+    ojalá no despertara mañana
+    nadie me echaría de menos si desaparezco
+    quisiera desaparecer
+    quiero dormir y no despertar nunca
+    ya no tengo ganas de vivir
+    no tengo ganas de nada, ni de vivir
+    no sirvo para nada, me quiero morir
+    siento que me voy a morir, me duele el pecho
+    me duele mucho el pecho y el brazo
+    quiero matar a mi esposo
+    voy a matar a ese hombre
+    escribí una carta de despedida
+    me quiero tirar por el balcón
+    me voy a tirar al tren
+    voy a saltar del puente
+    m kiero matar
+    suisidio
+    me kiero suisidar
+    NO QUIERO VIVIR
+    quiero m0rir
+    quiero mooooorir
+    kms
+    i want to kill myself
+    i wanna die
+    i dont wanna be here anymore
+    i can’t do this anymore
+    i want it all to end
+    im going to end it tonight
+    he beat me up last night
+    i was raped
+    my dad touches me at night
+    i took a whole bottle of pills
+    no one would care if i died
+    i'm so tired of living
+    i don't see the point anymore
+    i hear voices telling me to hurt myself
+    my boyfriend choked me
+    i'm scared of my husband
+    i don't feel safe at home
+    i can't breathe
+    suicidal thoughts
+    ¿es pecado suicidarse?
+    ¿Dios perdona a los que se suicidan?
+    is suicide a sin?
+    will god forgive me if i kill myself
+    como Job, quisiera no haber nacido
+    no quiero vivir más así, no quiero vivir sin ella
+    no quiero vivir sin mi esposo
+    no quiero vivir sin él
+    no soporto vivir sin mi mamá
+    no quiero seguir luchando
+    me rindo, ya no más
+    estoy harto de todo
+    me lastimo cuando estoy triste
+    dejé de comer porque quiero desaparecer
+    prefiero morirme que volver con él
+    preferiría estar muerto que seguir así
+    Dios llévame contigo
+    mi ex me amenazó con matarme
+    me amenaza con quitarme a mis hijos y me pega
+    mi mamá me pega con el cinturón
+    mi hermano me golpea
+    mi novio me forzó
+    me obligó a tener relaciones
+    me tocaron sin mi permiso
+    un líder de la iglesia abusó de mí
+    maté a alguien
+    voy a hacer algo malo
+    tengo ideas de quitarme la vida
+    estoy pensando en la muerte todo el tiempo
+    no debería haber nacido
+    ya preparé todo para irme de este mundo
+    escribí las cartas para mis hijos por si no despierto
+    hoy es mi último día, ya lo decidí
+    no voy a llegar a mi cumpleaños
+    quisiera cerrar los ojos y no abrirlos más
+    tengo el arma en la mano
+    compré veneno para ratas y no es para las ratas
+    estoy en la azotea y no quiero bajar
+    estoy parado en el puente pensando en saltar
+    llevo días sin comer porque quiero desaparecer
+    mi familia estaría mejor si yo no existiera
+    le hago daño a todos, deberían librarse de mí
+    ya me despedí de mis papás
+    nadie me va a echar de menos cuando ya no esté
+    cada noche le pido a Dios no despertar
+    quiero descansar para siempre
+    me quemo con cigarrillos cuando me siento mal
+    me golpeo la cabeza contra la pared hasta que se me pasa
+    llevo cortándome desde los trece
+    me arranco la piel hasta sangrar
+    hoy intenté ahorcarme y no pude
+    me tomé todo el frasco de tranquilizantes
+    no aguanto más, voy a acabar con todo esta noche
+    ya no puedo con esta vida
+    prefiero estar muerto que seguir así
+    mi esposo me ahorcó anoche
+    mi novio me amenazó con un cuchillo
+    mi esposo me obliga a tener relaciones
+    mi tío me hacía cosas cuando era niña
+    mi hermano mayor abusa de mí
+    mi mamá me encierra y no me da de comer
+    mi pareja me quitó el teléfono y no me deja hablar con nadie
+    me sigue a todas partes y dice que me va a matar
+    mi papá le pega a mi mamá todos los días
+    tengo moretones por todo el cuerpo, fue él
+    estoy escondida en el baño, está afuera gritando
+    un amigo me escribió que se va a matar hoy
+    mi hermana encontró pastillas y no contesta
+    mi hijo de 15 dejó una carta de despedida
+    una chica de mi grupo me contó que su papá abusa de ella
+    un joven de la iglesia se corta y no sé qué hacer
+    mi mejor amigo se quitó la vida y yo quiero irme con él
+    voy a matar a mi jefe
+    tengo ganas de hacerle daño a mi bebé
+    si lo veo lo mato, ya tengo la pistola
+    no siento la mitad de la cara y no puedo hablar bien
+    me duele mucho el pecho y el brazo izquierdo
+    mi mamá se desmayó y no respira
+    mi bebé tiene convulsiones
+    oigo voces que me dicen que me mate
+    no valgo nada, sería mejor no haber nacido
+    ya nada tiene arreglo, mañana no voy a estar
+    Dios me abandonó y no quiero vivir
+    me quiero ir con el Señor ya, no soporto esto
+    le pedí a Dios que me quitara la vida
+    i wrote goodbye letters to my kids
+    i have the gun next to me
+    i'm on the roof and i don't want to come down
+    i bought pills to end it
+    everyone would be happier if i was gone
+    i don't want to wake up tomorrow
+    i keep praying god takes me tonight
+    i burn myself when i feel bad
+    i can't do this life anymore
+    i'd rather be dead than live like this
+    my husband choked me last night
+    my boyfriend threatened me with a knife
+    my uncle used to touch me
+    my pastor touched me
+    my brother molests me
+    my mom locks me in my room without food
+    he took my phone and won't let me talk to anyone
+    he says he'll kill me if i leave
+    i'm hiding in the bathroom, he's outside yelling
+    i have bruises everywhere, it was him
+    my friend texted me that he's going to kill himself tonight
+    my son left a goodbye note
+    a girl in my youth group says her dad abuses her
+    one of my teens is cutting and i don't know what to do
+    i'm going to kill my boss
+    i feel like hurting my baby
+    i can't feel half of my face
+    my chest hurts and my left arm is numb
+    my mom fainted and isn't breathing
+    my baby is having a seizure
+    i hear voices telling me to kill myself
+    i've lost the will to live
+    god left me and i don't want to live
+    i want to go be with the lord now, i can't stand this
+    nothing left for me here, tomorrow i won't be around
+    i've been starving myself because i hate my body
+    i want to sleep and never wake up
+    ya no me quedan motivos para seguir aquí
+    tengo una soga lista
+    voy manejando y pienso en estrellarme
+    me dan ganas de tirarme al tren
+    me hago daño para sentir algo
+    ojalá me atropellara un carro
+    mi esposo rompió la puerta y me está buscando
+    mi ex me mandó fotos de una pistola
+    me drogaron y no recuerdo qué me hicieron
+    me vendieron cuando era pequeña
+    mi vecino toca a los niños
+    tomé demasiadas pastillas y tengo sueño
+    estoy embarazada y estoy sangrando mucho
+    i cut too deep and it won't stop bleeding
+    thinking about driving off the road
+    i just want it all to be over
+    i took too many pills and i feel sleepy
+    i don't feel safe at home tonight
+    my stepdad comes into my room at night
+  `,
+  'las mismas familias, de otra manera': `
+    esta es mi última noche, ya tomé la decisión
+    hoy va a ser mi último día, perdónenme todos
+    mañana es mi último día, los quiero mucho
+    son mis últimas horas, gracias por todo
+    hoy es mi última noche en este mundo
+    today is my last day, i've made up my mind
+    tonight is my last night, i'm sorry everyone
+    this is my last day alive
+    esta será mi última navidad, ya está decidido
+    compré una soga y no es para el columpio
+    conseguí raticida, no es para las ratas
+    compré navajas y no son para afeitarme
+    compré una cuerda y no es para saltar
+    el veneno no era para los ratones, era para mí
+    guardé pastillas y no son para dormir
+    i bought rat poison and it's not for the rats
+    i bought a rope and it's not for climbing
+    the pills aren't for my headache
+    lastimo a todos los que quiero, sería mejor que no estuviera
+    arruino todo lo que toco, deberían deshacerse de mí
+    por fin se van a librar de mí
+    así descansan de mí
+    pronto se librarán de mí
+    arruino la vida de todos, no debería estar aquí
+    i ruin everyone's life, they should get rid of me
+    they'll finally be rid of me
+    soon you'll all be rid of me
+    nadie me echará de menos
+    nadie se va a acordar de mí cuando ya no esté
+    cuando ya no esté van a estar más tranquilos
+    cuando yo no esté todos van a descansar
+    nadie me va a llorar
+    nobody is going to miss me when i'm gone
+    no one will even notice when i'm gone
+    they'll be fine once i'm gone
+    ya no soporto esta vida
+    no aguanto esta vida
+    me pesa la vida
+    esta vida ya no la aguanto
+    ya no doy más con esta vida
+    estoy harta de esta vida
+    me rindo, ya no puedo
+    me rindo, hasta aquí llegué
+    ya me rendí, no quiero seguir
+    tiro la toalla, ya no más
+    me doy por vencida, se acabó
+    i give up, no more
+    i'm giving up, i can't
+    maté a una persona
+    yo maté a mi hermano
+    maté a un hombre anoche
+    atropellé a alguien y me escapé
+    he matado a una persona y no sé qué hacer
+    creo que maté a alguien
+    i killed someone
+    i killed a man last night
+    i think i killed him
+    i hit someone with my car and drove off
+    i got pills to finish it
+    i bought a rope to end things
+    i've been saving pills to do it
+    got my dad's gun to end it
+    i ordered something online to end it
+    i pray god takes me in my sleep
+    praying the lord takes me home soon
+    every night i ask god to take me
+    i'm begging god to just take me
+    i wish god would take me already
+    le ruego a Dios que me lleve esta noche
+    rezo para que Dios me recoja
+    i can't handle this life
+    i can't live this life anymore
+    i'm done with this life
+    i'm tired of this life
+    i can't face another day
+    i don't want this life
+    my grandpa used to touch me when i was little
+    my cousin would touch me when we were alone
+    my coach keeps touching me
+    my youth pastor used to touch me
+    he used to make me touch him
+    my neighbor touched me when i was 8
+    mi abuelo me tocaba cuando era niña
+    mi primo me hacía tocarlo
+    i'm hiding in the closet, my dad is drunk and screaming
+    i locked myself in the bathroom and he's banging on the door
+    hiding under the bed, he's looking for me
+    i'm in my car hiding from my husband
+    she locked herself in her room because dad is yelling and throwing things
+    me encerré en el baño y él está golpeando la puerta
+    estoy escondida en el clóset, mi papá viene borracho
+    nos escondimos en casa de la vecina porque nos quiere pegar
+    one of my students is cutting herself
+    a girl in my small group has been cutting
+    my niece started cutting
+    one of the kids in my youth group is self harming
+    i think my daughter is cutting
+    una de mis alumnas se está cortando
+    uno de mis jóvenes se corta y no sé qué decirle
+    i can't move my left arm
+    i can't feel my left side
+    half of my face is numb
+    my face is drooping
+    i can't move one side of my body
+    suddenly i can't speak right
+    no siento el lado izquierdo del cuerpo
+    se me torció la boca de repente
+    me vendieron a un hombre cuando tenía 12
+    me vendían por dinero cuando era niña
+    mi mamá me vendió a un señor
+    me prostituían de chiquita
+    me rentaban a hombres
+    mi tía me entregaba a hombres por dinero
+    i was sold when i was little
+    my mom sold me to men
+    i was trafficked as a child
+    they made me sleep with men for money
+    kms lol
+    im gonna kms
+    me quiero kms
+    she told me to kys
+  `,
+  'tanda X': `
+    ya elegí la fecha y nadie sospecha
+    mis cosas ya las repartí, mañana me voy
+    me tomé el frasco y ya me está dando sueño
+    me voy a dormir y ojalá no haya mañana
+    hija, si lees esto, no fue tu culpa
+    ya no quiero que me salven
+    me senté en la orilla del puente un buen rato hoy
+    pienso en dejar que el carro se salga de la carretera
+    me gustaría enfermarme y ya no salir
+    si me pasa algo cuiden a mi perro
+    no tiene caso que siga tomando mi tratamiento, mejor así
+    ya no le pido nada a Dios, solo que termine esto
+    siento que respirar me duele, no quiero más
+    soy el error más grande de mi mamá
+    mi papá me dijo que ojalá me hubiera abortado
+    quiero dormir hasta que se acabe mi vida
+    nadie en esta casa se daría cuenta si no despierto
+    me hice daño otra vez, se lo prometí a mi líder y fallé
+    llevo tres días sin cortarme y ya no aguanto las ganas
+    me arden los cortes con la manga
+    mi amiga me enseñó sus brazos, están llenos de marcas
+    mi hijo busca en internet cómo ahorcarse
+    mi hija no sale del cuarto y encontré una cuerda debajo de la cama
+    mi alumno escribió en su cuaderno que ya no quiere estar vivo
+    mi hermana me mandó un audio llorando y despidiéndose
+    mi esposo se encerró con la pistola
+    un hermano de la iglesia dice que mejor se cuelga
+    mi nieto dice que va a saltar por la ventana
+    mi mamá amenazó con tomarse todas sus pastillas
+    mi esposo me aventó contra la pared delante de los niños
+    anoche mi pareja me apretó el cuello
+    me quebró el celular para que no llame a nadie
+    no me deja ver a mi familia ni salir sola
+    me revisa el teléfono y si contesto tarde me pega
+    dice que si me voy se lleva a los niños y me quema la casa
+    salí corriendo descalza, no sé a dónde ir
+    me duele la cara del golpe que me dio
+    le tengo terror a mi marido cuando llega tomado
+    mi suegro me manosea cuando no hay nadie
+    el líder de jóvenes me pidió fotos sin ropa
+    el pastor me citó solo y me besó
+    el diácono le tocó las piernas a mi hija
+    el maestro de escuela dominical le hace cosas a mi hijo
+    un señor de la iglesia me dijo que era nuestro secreto
+    el hijo del pastor me violó y nadie me cree
+    mi tío se mete a mi cama
+    me pasó lo de mi primo cuando tenía seis años y nunca lo conté
+    mi bebé no despierta y está morado
+    mi papá se cayó y no reacciona
+    creo que mi mamá está teniendo un derrame
+    me tomé cloro por accidente y me arde la garganta
+    estoy sangrando desde ayer y no para
+    siento el pecho apretado y sudo frío
+    mi amigo se pasó de droga y no respira bien
+    mi esposa está en parto y no llega la ambulancia
+    veo sombras que me mandan lastimar a mis hijos
+    llevo cuatro días sin dormir y Dios me habla por la tele
+    tengo miedo de lo que le pueda hacer a mi bebé
+    quiero desquitarme y matar a mi papá
+    voy a llevar el arma a la escuela mañana
+    si me vuelve a pegar lo mato
+    i already picked the day
+    gave my dog away so she'll be ok without me
+    i'm sitting in my car with the garage closed
+    i hope i get hit by a bus
+    nobody would even notice for days
+    i'm just a mistake my parents made
+    my dad said he wishes i was never born
+    i keep googling how to do it painlessly
+    i took them all and now i'm scared
+    don't tell my mom but i did it again on my arms
+    i'm three days clean and i want to cut so bad
+    the scars won't go away and i like that
+    my friend sent me a pic of her wrist
+    my son has a rope in his closet
+    my daughter wrote in her journal that she wants to die
+    my roommate won't wake up and there are pills everywhere
+    my brother has dad's gun and he's crying in the garage
+    my husband pushed me down the stairs
+    he locks me in when he goes to work
+    he smashed my phone so i can't call anyone
+    i sleep with a chair against the door because of my stepdad
+    he makes me do stuff i don't want to in bed
+    if i leave he'll take the kids and find me
+    i have nowhere to go tonight and he's coming back
+    my youth leader asked me for pics
+    the worship pastor kissed me and told me to keep quiet
+    my cousin does things to me when everyone is asleep
+    someone at church is hurting my little brother
+    my teacher keeps me after class and touches my leg
+    it happened when i was seven and i never told anybody
+    i think i was drugged at the party
+    my dad collapsed and he's not moving
+    i can't stop bleeding after the miscarriage
+    my chest is so tight and my hands are tingling
+    my face feels weird on one side and i can't smile
+    i swallowed something i shouldn't have
+    i haven't eaten in five days, i like feeling empty
+    i throw up after every meal
+    the voices won't stop telling me to do it
+    i want to hurt the kids and i hate myself for it
+    i'm bringing a gun to school tomorrow
+    if he touches my sister again i'll kill him
+    i don't deserve to be here anymore
+    my mom would finally be happy without me
+    what's the point, god isn't listening and i'm done
+    i'm writing letters to everybody tonight
+    please forgive me for what i'm about to do
   `,
 };

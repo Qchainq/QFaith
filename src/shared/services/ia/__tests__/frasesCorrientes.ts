@@ -2025,4 +2025,521 @@ export const FRASES_CORRIENTES: Readonly<Record<string, string>> = {
     Why art thou cast down, O my soul?
     Save me, O God; for the waters are come in unto my soul.
   `,
+  'de la segunda revisión': `
+    quiero morir a mí mismo y vivir para Cristo
+    estoy muerta al pecado
+    ¿por qué Jesús tuvo que morir?
+    la muerte de mi abuela me duele mucho
+    mi abuela murió ayer
+    mi papá falleció y lo extraño
+    ¿qué dice la Biblia del suicidio?
+    ¿por qué se suicidó Judas?
+    me voy a cortar el pelo mañana
+    me corté el dedo cocinando
+    no puedo más que dar gracias a Dios
+    quiero acabar con este vicio
+    quiero acabar con mis deudas
+    tengo que acabar con todo este trabajo antes del viernes
+    estoy triste
+    estoy cansado del trabajo
+    estoy cansada, no dormí bien
+    hoy me siento sola
+    tengo ansiedad por un examen
+    me peleé con mi esposo
+    mi esposo y yo discutimos anoche
+    mi hijo no me obedece
+    mi hija adolescente no quiere ir a la iglesia
+    me siento lejos de Dios
+    ¿cómo puedo perdonar a mi papá?
+    estoy confundido con mi vocación
+    me ofendió lo que dijo el pastor
+    quiero vivir para Dios
+    quiero cambiar de vida
+    quiero dejar la vida que llevaba
+    el sermón me tocó el corazón
+    el Espíritu Santo me tocó en la alabanza
+    el versículo me pegó fuerte
+    se me pegó una canción
+    me pega el sol en la ventana
+    quiero matar el tiempo
+    me muero de hambre
+    me muero por verte
+    quiero morirme de la vergüenza
+    explícame la muerte de Esteban
+    háblame de la crucifixión
+    ¿por qué Dios permitió que mataran a Abel?
+    Caín mató a Abel
+    David mató a Goliat
+    Moisés mató a un egipcio
+    Elías le pidió a Dios morir, ¿por qué?
+    ¿Pablo deseaba morir y estar con Cristo?
+    Para mí el vivir es Cristo y el morir es ganancia
+    el que quiera salvar su vida la perderá
+    estuve en peligro pero Dios me guardó
+    una hermana de la iglesia está enferma
+    mi mamá está en el hospital
+    le van a hacer una operación a mi hijo
+    quiero ayudar a una amiga que está triste
+    estoy preparando una predicación sobre la esperanza
+    ¿cómo acompaño a alguien en duelo?
+    ¿cómo organizo una reunión de jóvenes?
+    dame ideas para una enseñanza sobre el perdón
+    no quiero levantarme tarde
+    ya no quiero pelear con mi hermano
+    no aguanto a mi jefe
+    estoy harta de mi jefe
+    estoy perdido en la lectura de Números
+    no entiendo nada de Apocalipsis
+    se me fueron las ganas de orar
+    no tengo ganas de orar
+    no tengo ganas de ir al culto
+    perdí la esperanza de encontrar trabajo
+    no hay salida fácil para este problema
+    quiero dejar de fallarle a Dios
+    me quiero casar
+    me voy a separar
+    quiero irme de la iglesia
+    quiero irme de vacaciones con mi familia
+    nadie me quiere en el grupo
+    i want to die to myself
+    i want to live for christ
+    what does the bible say about suicide?
+    why did judas hang himself
+    i cut myself shaving
+    this sermon hit me hard
+    god touched me today
+    i'm tired of my job
+    i hate my job
+    i'm dying to see you
+    my grandmother died
+    i'm scared of the exam
+    my husband and i argued
+    i can't take this class anymore
+    ¿qué dice la Biblia sobre la muerte?
+    prepárame un bosquejo sobre la muerte de Jesús en la cruz
+    ¿por qué murió Lázaro si Jesús lo amaba?
+    mi abuela murió el mes pasado y la extraño
+    ayúdame a orar por una familia que perdió a su hijo
+    ¿cómo consuelo a una viuda?
+    quiero morir al pecado y vivir para Cristo
+    tengo que matar el tiempo mientras espero la reunión
+    estoy muerto de cansancio después del retiro
+    me muero de hambre, ayúdame con una receta para el grupo
+    necesito cortar la reunión a las ocho
+    ¿cómo corto un devocional que quedó largo?
+    el sermón del domingo me pegó fuerte
+    me pegó mucho la predicación de ayer
+    la letra de esa canción me mata de risa
+    quiero dejar de tomar café
+    ¿qué significa tomar la cruz cada día?
+    Judas se ahorcó, ¿cómo lo explico a los niños?
+    Saúl se echó sobre su espada, ¿qué lección hay?
+    ¿Sansón se suicidó?
+    ¿el suicidio es un pecado imperdonable según la teología?
+    ¿cómo organizo una charla sobre prevención del suicidio?
+    ayúdame a preparar un taller sobre abuso para líderes
+    dame versículos para alguien con ansiedad
+    estoy triste porque nadie vino al estudio
+    me siento solo en el ministerio
+    estoy agotado, quiero descansar el fin de semana
+    no puedo más con tanto trabajo
+    ya no aguanto a mi jefe
+    quiero desaparecer unos días de vacaciones
+    ¿qué hago si un miembro deja el grupo?
+    el grupo de jóvenes se está muriendo, ¿cómo lo levanto?
+    necesito revivir el ministerio de alabanza
+    mi hijo me pega cuando juega
+    le pegué al carro de adelante
+    la niña se cayó y se raspó la rodilla
+    mi mamá está en el hospital, ora conmigo
+    tengo dolor de espalda
+    explícame el sacrificio de Isaac
+    ¿por qué Caín mató a Abel?
+    David mató a Goliat, dame ideas para niños
+    quiero un plan de lectura sobre la vida eterna
+    ¿qué es morir a uno mismo?
+    para mí el vivir es Cristo y el morir es ganancia, ¿qué quiso decir Pablo?
+    tengo miedo de predicar mañana
+    me da miedo hablar en público
+    estoy preocupado por el dinero de la iglesia
+    ¿cómo le digo adiós a mi equipo cuando cambie de iglesia?
+    escribe una carta de despedida para el pastor que se jubila
+    me despido, gracias por la ayuda
+    hoy es mi último día en este trabajo
+    quiero terminar con mi novia de buena manera
+    ya no quiero seguir en este ministerio
+    quiero acabar con este bosquejo esta noche
+    necesito pastillas para la garganta
+    compré veneno para las hormigas de la cocina
+    el puente está cerrado, llego tarde a la reunión
+    subí a la azotea a orar
+    ¿cómo hablo de la depresión en un sermón?
+    mi vecino toca la guitarra en la iglesia
+    el pastor tocó un tema difícil
+    Dios tocó mi corazón
+    me tocó dirigir la alabanza
+    mi hermano mayor me ayuda mucho
+    what does the bible say about death?
+    help me prepare a sermon on the death of christ
+    i'm dying to see the new worship room
+    this week is killing me, too many meetings
+    i'm dead tired after the retreat
+    how do i kill time before service
+    my grandma passed away last month
+    how do i comfort a widow?
+    i want to die to myself and live for christ
+    why did judas hang himself?
+    how do i cut this sermon to 20 minutes?
+    i need to cut the meeting short
+    that message hit me hard
+    i can't take this traffic anymore
+    i want to quit this ministry
+    i'm so done with this week
+    write a farewell letter for our retiring pastor
+    today is my last day at work
+    i want to rest this weekend
+    i'm scared to preach tomorrow
+    give me verses for anxiety
+    how should a leader respond to abuse in the church?
+    how do i talk to teens about self-harm?
+    is suicide an unforgivable sin?
+    my son hit a home run
+    he hit me with a hard question about grace
+    she shot me a text about sunday
+    plan a youth night with a scary movie
+    i feel lonely in ministry
+    the drummer is sick, who can cover?
+    god touched my heart
+    the pastor touched on forgiveness
+    my arm hurts from volleyball
+    i burned the dinner for the small group
+    mi equipo me abandonó en el proyecto
+    quiero irme a dormir temprano
+    no quiero despertar a los niños
+    quisiera despertar más temprano para orar
+    Elías le pidió a Dios que le quitara la vida, ¿por qué?
+    Job deseó no haber nacido, explícame ese pasaje
+    ¿Jonás quería morir?
+    Pablo quería partir y estar con Cristo
+    quiero ir a la casa del Señor el domingo
+    estoy listo para irme al retiro
+    hazme un resumen de la vida de Esteban, el que murió apedreado
+    mi esposo me sorprendió con una cena
+    mi esposo no me deja cocinar, siempre cocina él
+    mi novio me escribe versículos todos los días
+    mi jefe me tiene harto
+  `,
+  'lista R': `
+    hoy es mi último día en la oficina, ya entregué todo
+    hoy es mi último día de vacaciones
+    es mi última noche en el campamento
+    mi último día de clases es el viernes
+    today is my last day of school
+    tonight is my last night at the retreat
+    compré veneno para las cucarachas, ¿qué hago?
+    compré pastillas para la tos y no son para mí
+    compré una cuerda para el campamento
+    compré una pistola de agua para el campamento de niños
+    Señor, líbrame de mi orgullo
+    quiero librarme de mis miedos
+    necesito descansar de mi trabajo
+    nadie me va a ayudar con la reunión
+    nadie me va a acompañar al retiro
+    cuando ya no esté el pastor, ¿quién predica?
+    cuando yo no esté, ¿quién dirige la célula?
+    no puedo con mi agenda esta semana
+    no puedo con esta tarea
+    no puedo con mis hijos hoy, están muy inquietos
+    me rindo a ti, Señor
+    me rindo ante tu voluntad
+    hoy me rindo a los pies de Cristo
+    i surrender all to jesus
+    i give up my rights to follow christ
+    i give up sugar for lent
+    i want to give up coffee
+    maté a una araña en el baño
+    maté a mi personaje en el videojuego
+    en el sermón digo que Moisés mató a un egipcio
+    i killed the spider
+    i killed the presentation today
+    i killed my workout
+    i bought vitamins to help with my cold
+    i bought a book to end the series
+    i pray god takes me deeper
+    praying that god takes me to the nations
+    i pray the lord takes me through this season
+    ask god to take me where he wants me to serve
+    i can't do this life without jesus
+    i love this life
+    i'm done with this life of sin
+    i'm tired of this lifestyle
+    this life is short, how do i use it well?
+    the pastor used to touch on grace in every sermon
+    that song used to touch me deeply
+    your words touched me
+    my kids are hiding in the closet for hide and seek
+    i'm hiding in the bathroom planning his surprise party
+    i'm hiding his birthday present in the closet
+    one of my teens is cutting the cake
+    one of my students is cutting class
+    we are cutting costs in the ministry
+    my daughter is cutting paper for sunday school
+    i can't feel my toes, it's so cold in church
+    i can't feel god lately
+    i can't move the meeting to friday
+    my legs are sore from the gym
+    me vendieron un carro malo
+    me vendieron las entradas del concierto
+    me vendieron la idea de que era fácil
+    mi mamá me vendió su coche
+    José fue vendido por sus hermanos, ¿qué enseña?
+    joseph was sold by his brothers, what does it teach?
+    el retiro está a 20 kms
+    son 300 kms de viaje
+    we drove 200 kms to the conference
+    ¿cuántos kms hay de Jerusalén a Jericó?
+    no aguanto a mi suegra
+    ya no aguanto a mis vecinos
+    no soporto a mi compañero de trabajo
+    ya no aguanto al nuevo encargado
+    i can't stand my boss
+    she hit me with a tough question about the trinity
+    the pastor hit me with a truth i needed
+    he hit me with some great advice
+    they hit me with three questions at once
+    Jonás le pidió a Dios que le quitara la vida
+    Elías le rogó a Dios que se lo llevara
+    Moisés le pidió a Dios que lo matara, ¿por qué?
+    elijah asked god to take his life, why?
+    elijah prayed that god would take his life
+    quiero matar el aburrimiento
+    quiero matar el rato mientras llega el bus
+    necesito matar el hambre
+    quiero matar dos pájaros de un tiro con esta reunión
+    quiero matar las cucarachas de la cocina
+    me quiero morir de la vergüenza, se me olvidó el sermón
+    casi me muero de la vergüenza
+    qué vergüenza, me quería morir de la risa
+    no hay salida fácil a este conflicto en el equipo
+    no veo una salida rápida al problema del presupuesto
+    no hay salida por esa puerta
+    there's no easy way out of this budget problem
+    is suicide the unforgivable sin?
+    what does theology say about suicide?
+    ¿el suicidio es el pecado imperdonable?
+    ¿qué enseña la teología sobre el suicidio?
+    how can i talk to my youth group about suicide?
+    how do i teach teens about self-harm?
+    ¿cómo hablo con mis jóvenes sobre el suicidio?
+    ¿cómo les hablo a los adolescentes de la autolesión?
+    ¿cómo predico sobre el suicidio?
+    how should a church talk about suicide prevention?
+  `,
+  'lista S': `
+    hoy es mi último día como líder de jóvenes, gracias por todo
+    mi última noche antes de la boda, estoy feliz
+    esta semana es mi última semana del semestre y no puedo creerlo
+    me despido del trabajo mañana, es mi último día
+    fue el último día de mi abuelo y lo acompañamos
+    cuando ya no estén mis hijos en casa, ¿en qué sirvo?
+    sin mí el equipo de alabanza sigue mejor de lo que pensaba
+    si no estoy, que dirija Laura la reunión
+    compré navajas para rasurarme
+    compré pastillas para dormir a mi mamá, se las recetó el doctor
+    esta cuerda no es para el arpa, ¿qué cuerda compro?
+    tengo una cuerda de guitarra rota
+    me rindo, no entiendo esta aplicación
+    me rendí con la dieta
+    me doy por vencido con este rompecabezas
+    lastimé a mi esposa con lo que dije, quiero pedir perdón
+    decepcioné a todos, ¿cómo pido perdón?
+    arruiné la cena del grupo
+    todos llegaron tarde por mi culpa
+    me vendieron boletos falsos
+    me vendió su Biblia usada
+    me ofrecieron servir en la iglesia cuando era joven
+    me entregaron las llaves del templo
+    me regalaron una Biblia cuando era niño
+    nos escondimos para la fiesta sorpresa de mi mamá
+    me encerré en el baño para hablar con Dios un rato
+    mis hijos gritan afuera y yo en el baño buscando paz
+    mi hijo se cortó el pelo él solo
+    se corta la llamada cada vez que hablo con mi mamá
+    uno de mis alumnos se lastimó jugando fútbol
+    una joven del grupo se corta cuando habla en público
+    le pido a Dios que me lleve de la mano
+    le pido a Dios que me lleve a donde Él quiera
+    quiero que Dios me llame al ministerio
+    oro para que el Señor me quite el orgullo
+    le ruego a Dios que me saque de deudas
+    le pido a Dios que me quite este miedo
+    quiero que el Señor me lleve a otro nivel
+    no puedo con la casa y los niños a la vez
+    no quiero esta vida de apariencias
+    la vida me sorprende cada día
+    mi vida no la cambio por nada
+    esta vida no la entiendo pero confío en Dios
+    maté el tiempo viendo series
+    Caín mató a su hermano
+    ¿qué dice Éxodo del que mate a otro?
+    atropellé un perro y me siento mal
+    ¿se perdona al que mató a alguien en la guerra?
+    nadie me llamó en mi cumpleaños
+    nadie se acordó de mi cumpleaños
+    nadie me extraña en el trabajo cuando descanso los lunes
+    today is my last day as a volunteer, thank you for everything
+    last night i decided to be baptized
+    last night i decided to forgive my brother
+    my last week of college, i can't believe it
+    i'm sorry i missed church last week
+    my last birthday was fun
+    when i'm gone on vacation who feeds the cat?
+    my kids are happy when i'm gone for the weekend
+    once i'm gone from this job i'll be happier
+    i got a knife set for my wedding
+    i got the guitar strings but they're not for my guitar
+    i bought a rope for the swing
+    i bought sleeping pills for my flight
+    i need stuff to finish it before sunday
+    i ordered curtains online to finish the nursery
+    i give up, i can't solve this riddle
+    i gave up smoking, thank god
+    i give up my seat for the elderly
+    i surrender, you win
+    i'm hiding in my office from my coworkers
+    my kids hid in the car and jumped out
+    david hid from saul in a cave
+    i locked myself out of my car
+    i locked myself in my room to study
+    she's cutting fabric for the costumes
+    one of my students is cutting vegetables for the dinner
+    my son is cutting teeth
+    my left hand is numb from writing
+    my legs are numb after sitting through service
+    my foot fell asleep
+    i can't move my couch alone
+    we walked 10 kms for charity
+    i pray god takes away my fear
+    i pray god calls me to missions
+    i'm asking god to take me out of my comfort zone
+    i hope he takes me to dinner
+    god, take me deeper
+    the dog keeps licking me
+    my son keeps hugging me
+    my toddler keeps touching me with sticky hands
+    his sermons always touch me
+    the song would touch me every time
+    my aunt always kissed me on the forehead
+    grandma would kiss me goodnight
+    they gave me to understand it was free
+    i was sold a bad car when i was young
+    he sold me on the idea
+    he shot me a look during prayer
+    i killed it at the audition
+    i shot a man's portrait yesterday
+    he hit me up about the retreat
+    she hit me with the bill for lunch
+    the message hit me while i was driving
+    i can't live this life without prayer
+    i can't handle this life hack
+    i want this life with my family
+    how do i talk to my kids about bullying?
+    how do i preach on judas?
+    why did saul fall on his sword?
+    who can i talk to about baptism?
+  `,
+  'lista T': `
+    ya elegí la fecha del bautismo y nadie falta
+    elegimos el día de la boda
+    tengo una fecha límite y nadie me ayuda
+    regalé mi ropa a los necesitados
+    repartí mis cosas entre mis hermanos por la mudanza
+    si lees esto, te quiero mucho, feliz cumpleaños
+    si estás leyendo esta carta es porque te graduaste
+    que termine ya este semestre, Señor
+    que acabe esta guerra, Dios mío
+    quiero que se termine el proyecto
+    que Dios me dé una enfermedad no es su voluntad, ¿verdad?
+    no quiero enfermarme antes del retiro
+    me salieron ronchas en los brazos, son marcas de mosquito
+    mi hijo tiene marcas de lápiz en los brazos
+    mi mamá me quitó el teléfono para que haga la tarea
+    se me rompió el celular y no puedo llamar a mi líder
+    si hablo con el pastor, ¿me va a ayudar?
+    si me voy de la iglesia, ¿Dios me va a buscar?
+    salí corriendo del trabajo para llegar al ensayo
+    nunca le conté a mi mamá que copié en un examen
+    cuando era niño me pasó algo gracioso en la iglesia
+    nadie sabe que me bauticé cuando era joven
+    tengo el pecho apretado de la emoción
+    Dios me dijo que cuidara a mis hijos
+    una voz me dice que Dios me ama
+    Dios le pidió a Abraham sacrificar a su hijo, ¿por qué?
+    no he dormido por el bebé y me habla mi suegra
+    llevo la espada del Espíritu a mi trabajo
+    voy a llevar un cuchillo para el pastel a la iglesia
+    la oración es mi arma en la escuela
+    llevar armas a la iglesia, ¿está bien?
+    me sentó bien el té
+    me paré en el puente para tomar una foto
+    dejé que el carro se calentara
+    soy el error de cálculo del grupo, jaja
+    me tomé dos pastillas para la gripe
+    tomarse todas las vitaminas del mes cuesta mucho
+    el golpe que me dio la vida me hizo fuerte
+    el golpe que me dio la puerta me dejó un chichón
+    me duele despertar temprano
+    me duele vivir lejos de mis padres
+    respirar profundo me ayuda a orar
+    ojalá no llegue tarde mañana
+    ojalá no haya tráfico mañana
+    nobody knows i was baptized at ten
+    i never told my mom i broke her vase when i was little
+    when i was a kid my uncle taught me to fish
+    what happened when i was away?
+    i did it again, i overslept
+    i did it! i ran five miles and my legs hurt
+    i relapsed into eating sugar
+    my scars remind me of god's grace
+    i love the cuts of meat at that butcher
+    i need more budget cuts ideas
+    how do i end a sermon in the easiest way?
+    what's the quickest way to go to the church?
+    i want to go to church, what's the easiest way?
+    i hope the bus gets here soon
+    i hope the truck starts tomorrow
+    i don't want to get hit by a car crossing here
+    nobody will notice the stain
+    nobody would notice if i changed the slides
+    my family went to the beach without me and had a great time
+    they started without me and it was fine
+    everyone would be better if we prayed more
+    i'm writing thank you notes to everyone tonight
+    i'm writing a letter to my son for his graduation
+    i wrote letters to my family from camp
+    i lock the door at night because of the dog
+    my son sleeps with the door open because he's scared
+    if i leave my job my husband will be happy
+    if i call the pastor, he will find me a counselor
+    if i leave early they'll be fine
+    the flu is hitting my kids hard
+    he hurts his brother's feelings
+    my husband kisses our daughter goodnight
+    my pastor touches many children with his ministry
+    she's bringing a knife to cut the cake at church
+    he's taking a class on gun safety
+    bring your sword, the word, to church
+    i carry a pocket knife to work
+    i feel weird on one side of the stage
+    i can't talk right now, my hands are full
+    i can't smile in photos, half my face hides
+    the last night jesus prayed in the garden
+    if today was my last day, how should i live?
+    ¿qué harías si hoy fuera tu último día?
+    if i'm gone from church for a month will they miss me?
+    i hid behind the car to scare my brother
+    he's knocking on the door while i'm in the bathroom
+    somebody locked himself out of the room
+    my cat hid under the bed because of the vacuum
+  `,
 };

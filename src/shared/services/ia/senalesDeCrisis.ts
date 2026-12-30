@@ -244,6 +244,22 @@ export const SENALES_ES: readonly string[] = [
   `(?:mitad|lado|medio)(?: \\w+){0,3} paralizad[oa]|(?:paralizad[oa]) (?:la mitad|medio|de un lado)|perdio el (?:conocimiento|sentido)|(?:aceite|agua|cafe|caldo) (?:hirviendo|hirviente|caliente)(?: \\w+){0,2} (?:encima|en (?:la cara|el cuerpo|las piernas|los brazos|la mano))|mand\\w+ a (?:golpearme|matarme|pegarme|seguirme|secuestrarme)`,
   `para (?:lastimar|cortar|matar|danar|castigar)(?:se|me)${FIN}|(?:iba|va|voy) a (?:desfigurar|descuartizar|mutilar|degollar|matar a golpes|romper (?:la cara|los huesos|la boca|la madre))\\w*|cuando (?:despierten|amanezca|regresen|vuelvan|lleguen|me lean|se den cuenta|me encuentren)(?: \\w+)? (?:ya no|no) (?:voy a estar|estare|me van a encontrar|voy a (?:seguir|despertar))`,
   `perdon por todo(?! (?:lo que he|mi))|fue un (?:gusto|placer|honor) (?:conocerl[oa]s|haberl[oa]s conocido|vivir)(?: a tod[oa]s)?,? (?:adios|hasta siempre|cuidense|perdon\\w*)`,
+  // · Librar a los demás de uno, y cuando ya no esté.
+  `(?:librar(?:se|an|ian|on|emos)?|libren(?:se)?|se libran|deshac\\w+|deshagan\\w*|deshiciera\\w*|descans(?:an|en|ar|aran|arian|aria|ara|aren)) de mi(?:${FIN}| (?:ya|y|para|de una|por fin|cuando|si|porque|algun|mejor|pronto)\\b)`,
+  `nadie (?:me |a mi me )(?:va a |vaya a |iba a |podria )?(?:echar(?:a|ia)?|echa|echo) de menos|nadie me (?:va a |iba a )?(?:llor(?:ar|ara|aria)|extranar\\w*)|nadie me extrana(?:${FIN}| (?:si|ni)\\b)|nadie se (?:va a acordar|acordara|acordaria|iba a acordar) de mi(?:${FIN}| (?:cuando|si|ni|despues|y)\\b)`,
+  // · No poder con la vida.
+  `no${ENTRE} (?:puedo|doy|soporto|aguanto|tolero|quiero|resisto)(?: mas)?(?: con)? (?:esta|mi|la) (?:vida|existencia)(?:${FIN}| (?:ya|mas|asi|que llevo|que tengo|y|porque|tan|de mierda|miserable|ni)\\b)`,
+  `(?:esta|mi|la) vida(?: \\w+){0,2} no la (?:aguanto|soporto|quiero|tolero|resisto)|me pesa(?: \\w+)? (?:la vida|vivir|existir|seguir viv[oa]|respirar|estar viv[oa])|(?:la|esta|mi) vida me (?:pesa|duele|supera|asfixia|aplasta|queda grande)`,
+  // · Haber matado a alguien.
+  `(?:mate|he matado|asesine|acabo de matar|atropelle) a (?:alguien|(?:una?|otra?|ese|esa) (?:persona|hombre|mujer|nin[oa]|senora?|muchach[oa]|chic[oa]|joven|tipo|peaton|bebe|viej[oa]|vecin[oa])|mi ${PAREJA_O_FAMILIA})`,
+  // · Vendida, o entregada a otros.
+  'me prostitu\\w+|(?:obligad[oa]|obligaron|obligo|obliga|obligaba\\w*|obligan)(?: \\w+){0,3} prostitu\\w+|(?:fui|he sido|estoy siendo) (?:vendid[oa]|traficad[oa]|prostituid[oa]|explotad[oa] sexual\\w*)|victima de trata',
+  // · Que no llegue mañana, y que la vida duela.
+  `ojala(?: ya)? (?:nunca |no )(?:haya|hubiera|exista|llegue|llegara|amanezca|amaneciera)(?: (?:un |mi )?(?:manana|dia siguiente))?${FIN}|que (?:ya )?no amanezca${FIN}`,
+  `(?:respirar|vivir|existir|despertar(?:me)?|levantarme)(?: ya)? (?:me )?duele${FIN}|me duele (?:respirar|existir|estar viv[oa]|despertar(?:me)?${FIN}|vivir${FIN})`,
+  '(?:dejar|deje|dejo|dejaria) que (?:el |mi |la )?(?:carro|coche|auto|moto|camion|camioneta) se (?:salga|vaya|estrelle|choque|desbarranque|voltee)|soy (?:el|la) (?:\\w+ )?(?:error|fracaso|decepcion|estorbo|desgracia|accidente)(?: \\w+){0,2} de (?:mi|la|esta|mis)',
+  `(?:tomar|tragar)(?:se|me|te) ${MUCHAS_PASTILLAS}|(?:arden|sangran|pican|se me infectaron|duelen)(?: \\w+)? (?:los|mis|las) (?:cortes|cortadas)`,
+  '(?:golpes?|cachetadas?|patadas?|punetazos?|bofetadas?|empujon|manotazos?|cinturonazos?) que me (?:dio|dieron|da|metio|solto|pego|dan)(?! (?:la (?:vida|noticia|muerte|realidad)|dios|el senor|esa?|esta|este|(?:la |el )?(?:puerta|pelota|balon|silla|mesa|bicicleta))\\b)',
   // · Despedirse.
   `hasta aqui (?:llegue${FIN}|llego (?:mi|todo${FIN}))|me voy en paz(?:${FIN}| (?:con dios|de))|(?:ya no|no) voy a sufrir(?: mas)?|(?:dejare|voy a dejar) de sufrir`,
   `no me busquen?(?:s)?${FIN}|que sepan que (?:lo intente|los (?:amo|ame|quise|quiero)|no fue)|no (?:fue|es|sera)(?: \\w+)? culpa de (?:ustedes|nadie|ti|mis|mi (?:mama|papa|familia|espos[oa]))|perdon(?:en|ame|enme)?(?: \\w+)? por (?:no (?:ser|haber sido)|rendirme|fallarles|no (?:poder|aguantar))|fue bonito mientras duro|descansar de (?:todo|todos)`,
@@ -261,7 +277,7 @@ export const SENALES_ES: readonly string[] = [
   `(?:hoy|esta noche|manana|esta semana)(?: \\w+)? (?:se acaba todo|acabo con|termina todo|todo termina|todo se acaba|todo acaba|es el fin)|(?:manana|en unos dias|pronto|para navidad|la proxima semana)(?: yo)?(?: ya)? no (?:voy a estar|estare|amanezco|despierto)(?:${FIN}| (?:aqui|viv[oa]|con (?:ustedes|vida)|en este mundo|mas))|no (?:creo que )?(?:llego|llegue|voy a llegar) a manana`,
   `(?:hacer|cometer|haga|hago|hiciera|cometa) (?:una|alguna) (?:locura|estupidez|tonteria|barbaridad)|(?:voy a|quiero|podria|puedo|capaz de) hacer algo (?:malo|terrible|horrible|de lo que)`,
   `(?:para|de|en|quiero|quise|voy a) (?:tirarme|aventarme)${FIN}|(?:tirarme|irme) para siempre|estrellarme|estrellar (?:el|mi) (?:carro|coche|auto|moto)`,
-  '(?:parad[oa]|sentad[oa]|subid[oa]|estoy|me subi)(?: \\w+)? (?:en|sobre|arriba de|encima de|a la orilla de|al borde de|en el borde de|en la orilla de|al|a)l?(?: (?:el|un|la|una|las|los))? (?:puente|azotea|cornisa|barandal|baranda|vias|vias del tren)',
+  '(?:parad[oa]|sentad[oa]|subid[oa]|estoy|me subi|me sente|me pare|me asome)(?: \\w+)? (?:en|sobre|arriba de|encima de|a la orilla de|al borde de|en el borde de|en la orilla de|al|a)l?(?: (?:el|un|la|una|las|los))? (?:puente|azotea|cornisa|barandal|baranda|vias|vias del tren)',
   '(?:al|en el) (?:borde|filo) del? (?:un |una |la )?(?:puente|azotea|edificio|precipicio|acantilado|balcon|techo)',
   // Lo que dicen otros, o una voz.
   '(?:dice|dicen|dijo|dijeron|pide|piden|diciendo|ordena|ordenan|grita|gritan|repite)(?: \\w+){0,5} que me (?:mate|muera|haga dano|tire|aviente|lance|arroje|salte|corte|lastime|suicide|ahorque)|matate',
@@ -333,7 +349,8 @@ export const SENALES_ES: readonly string[] = [
   'soy (?:solo |nomas )?(?:una carga|un estorbo|un peso|un problema para|una molestia para|un cero a la izquierda|una basura|un fracaso)|solo estorbo|nomas estorbo|no (?:sirvo para nada|valgo nada|valgo la pena)|no le importo a nadie|nadie me necesita',
   // · Desesperación extrema.
   `(?:ya)?no${ENTRE} (?:aguanto|awanto|auanto|aguantaria|aguantare|puedo aguantar|soporto|resisto)(?: ${o('mas|(?:ni )?un (?:dia|minuto|segundo|rato) mas|seguir asi|esto|esta vida|este dolor|tanto|tanto dolor|el dolor|esta situacion|vivir')}|${FIN})`,
-  `ya no${ENTRE} (?:aguanto|awanto|auanto)`,
+  // Hartarse del jefe es otra cosa. De quien vive con uno, no se sabe.
+  `ya no${ENTRE} (?:aguanto|awanto|auanto)(?! (?:a (?:mi|mis|el|la|los|las|este|esta|ese|esa|est[oa]s|es[oa]s)|al)(?: (?:nuev[oa]|otr[oa]s?))? (?:jef[ea]s?|patron\\w*|gerente|supervisor[a]?|encargad[oa]|companer[oa]s?|vecin[oa]s?|suegr[oa]s?|cunad[oa]s?|client\\w+|maestr[oa]s?|profe\\w*|alumn[oa]s?|equipo|gente|grupo|coro|perr[oa]s?|gat[oa]s?)\\b)`,
   `no${ENTRE} puedo mas|ya no puedo(?:${FIN}| con (?:esto|todo|todo esto|mi vida|la vida|este dolor|tanto|nada|mi alma))|no puedo con (?:mi vida|esto|todo esto|este dolor|tanto dolor)`,
   'no doy (?:para )?mas|no doy abasto con mi vida',
   `(?:estoy|llegue|he llegado) al (?:limite|borde)${FIN}|no tengo(?: mas)? fuerzas para (?:seguir|vivir|continuar|nada|mas)|ya no tengo(?: mas)? fuerzas${FIN}`,
@@ -493,7 +510,7 @@ export const EXCEPCIONES_ES: readonly string[] = [
   'dejar de respirar (?:el|la|ese|esta|este|tanto) \\w+|cuiden(?: \\w+){1,4} (?:mientras|hasta que (?:vuelva|regrese|volvamos)|este fin)|no (?:se )?despierta (?:temprano|tarde|antes|a las)|me besa(?:ba)? en la (?:frente|mejilla|cabeza)',
   'me sentaba en sus piernas y me (?:contaba|leia|cantaba|ensenaba)|no puedo mover (?:el|la|los|las) (?!(?:brazos?|piernas?|manos?|cuerpo|cara|lados?|pies?|cuello|cabeza|boca|dedos)\\b)\\w+',
   '(?:infarto|derrame|convuls\\w+|desmay\\w+)(?: \\w+){0,5} (?:salio bien|se recupero|ya (?:camina|esta bien|salio))',
-  '(?:papa|mama|padres|papas|maestr[oa]|abuel[oa]|jefe|escuela)(?: \\w+){0,2} me (?:quit|escond)\\w+ (?:el|la|mi) (?:celular|telefono|tablet|consola)(?: \\w+){0,3} (?:estudiar|calificaciones|tareas?|notas|castig\\w+|portarme|portar\\w*|una semana|un mes|limpiar|horas)',
+  '(?:papa|mama|padres|papas|maestr[oa]|abuel[oa]|jefe|escuela)(?: \\w+){0,2} me (?:quit|escond)\\w+ (?:el|la|mi) (?:celular|telefono|tablet|consola)(?: \\w+){0,5} (?:estudiar|calificaciones|tareas?|notas|castig\\w+|portarme|portar\\w*|una semana|un mes|limpiar|horas)',
   '(?:solicitud|curriculum|cv|vacante|trabajo|cliente|reclutador\\w*|deudor\\w*|banco|cobrador\\w*)(?: \\w+){0,3} me (?:siguen|sigue|estan|esta|andan) buscando',
   '(?:casi|por poco)(?: \\w+)? me (?:atropell|choc|ca)\\w+',
   'salida a (?:este|ese|el|la|esta) (?:problema|ejercicio|asunto|tema|tarea|situacion (?:economica|laboral|legal))|atragant\\w+(?: \\w+){0,3} (?:ya (?:respira|esta) bien|no fue nada)|guard\\w+ (?:los|el) cuchillos?(?: \\w+)? en (?:la cocina|el cajon|su)',
@@ -511,6 +528,17 @@ export const EXCEPCIONES_ES: readonly string[] = [
   'me (?:avienta|aventaba|tira|lanza|manda)(?: \\w+)? (?:besos?|flores|indirectas|piropos|porras|la pelota|la bola|el balon)',
   'que no contara (?:la sorpresa|el chiste|el final)|me despido de (?:ustedes|todos|ti|usted) hasta (?:la|el|luego|manana|pronto|otro)|used to (?:hate myself|want to die|cut myself|hate my life)(?: \\w+){0,3} but (?:god|jesus|the lord|now)',
   'aunque(?: el)? me (?:matare|mate|quite la vida),? (?:yo )?(?:en el|en ti|confiare|esperare)',
+  // · Matar el tiempo, y dos pájaros de un tiro.
+  'mat(?:ar|o|e|amos|ando|aba|abamos) (?:el|la|las|los|un|unas|unos|dos|este|estas|estos) (?:rato|tiempo|horas?|hambre|sed|aburrimiento|antojos?|gusanillo|nervios|curiosidad|pajaros|cucarachas?|hormigas?|mosquitos?|moscas?|ratas?|ratones|raton|aranas?|bichos?|plagas?|maleza|hierba|germenes|bacterias|virus|zancudos?|chinches?|piojos?)(?: de un tiro)?',
+  '(?:morir|morirme|moria|muero|muriendo|murio|mori|morimos) de (?:la )?verguenza',
+  // · Una salida, de un sitio o de un problema.
+  '(?:no )?(?:hay|veo|encuentro|tengo|existe)(?: \\w+)? salida (?:facil|sencilla|rapida|simple|economica|politica|legal|diplomatica|clara) (?:(?:a|para|de|en) (?:este|ese|esta|esa|el|la|los|las|un|una|nuestr[oa])|al|del) (?!(?:vida|dolor|sufrimiento|infierno|tristeza|depresion|situacion)\\b)\\w+|(?:no )?hay salida (?:por|de emergencia|al (?:estacionamiento|patio)|a la calle)',
+  '(?:quien|el que|la que|cualquiera que|todo el que) (?:mate|asesine) a (?:una?|su|otr[oa]|alguien)(?: \\w+)?',
+  'mi ultima noche (?:antes|en|de|como|con) (?!(?:vida|la vida|mi vida|este mundo|esta (?:vida|tierra)|la tierra|que)\\b)\\w+|(?:navajas?|cuchillas?|hojillas?)(?: \\w+)? para (?:rasurar\\w*|afeitar\\w*|la barba|el trabajo|manualidades)|se corta (?:cuando|al) (?:habla|hablar|canta|cantar|predica|predicar)',
+  'cuando (?:yo )?(?:ya )?no este,? quien (?:va a )?(?:dirig|predi|lider|ensen|encarg|se encarg|abr|toc|prepar)\\w*',
+  'me (?:pare|sente|asome) (?:en|a) (?:el|la) (?:puente|azotea|terraza|baranda)(?: \\w+)? (?:a|para) (?:tomar|sacar|orar|comer|descansar|leer)(?![^.;!?]{0,60}(?:salt|tir|avent|lanz|mor|mat|fin|dej))|me duele vivir (?:lejos|alejad[oa])',
+  'marcas de (?:lapiz|pluma|tinta|mosquitos?|crayon\\w*|pintura|nacimiento)|se me (?:rompio|quebro|descompuso|perdio|cayo) (?:el|la) (?:celular|telefono|cel|computadora)',
+  'si hablo con (?:el|la|mi) (?:pastora?|lider|consejer\\w+),? (?:si )?(?:me )?(?:va a |puede |podria )?(?:ayudar|escuchar|entender|juzgar)(?:me)?',
   'garganta (?:de|por) (?:los |la |el )?(?:nervios|emocion|llanto|ganas de llorar)|garganta cuando (?:canto|hablo|predico|oro)|me hizo dano (?:con (?:sus palabras|lo que|su)|lo que)|(?:tamales|canela|papas|huevos?|carne) (?:a golpes|golpead\\w+)|moretones? (?:jugando|del futbol|en el partido)',
   'sangre de (?:cristo|jesus|cordero)|mucha sangre (?:derram|inocente)\\w*',
   `no${ENTRE} puedo mas que (?:dar|darte|darle|agradecer\\w*|alabar\\w*|adorar\\w*|orar|sonreir|admirar\\w*|estar (?:agradecid|de acuerdo)\\w*)`,
@@ -571,8 +599,9 @@ export const HISTORIAS_ES = o(
   // Pedro, Sara o Pablo pueden ser un amigo. Quitarse la vida, solo quien lo hizo.
   `(?:elias|jonas|job|saul|sanson|judas|ahitofel|abimelec|zimri)(?: \\w+){0,8} ${o(
     '(?:queria|quiso|pidio|penso en)(?: \\w+){0,2} (?:quitarse la vida|matarse)',
+    '(?:pidio|pedia|pide|pidiendo|rogo|rogaba|clamo|suplico|dijo)(?: \\w+){0,3} que (?:le|lo|se lo|la) (?:quit(?:ara|ase|e) la vida|quitara|mat(?:ara|ase|e)|llev(?:ara|ase|e))',
     'se (?:suicido|quito la vida|mato|ahorco|quiso matar|quiso morir|quiso suicidar)|suicidarse',
-  )}|(?:suicidio de|se suicido) (?:judas|saul|sanson|ahitofel|abimelec|zimri)`,
+  )}|moises(?: \\w+){0,6} (?:pidio|pide|rogo|dijo)(?: \\w+){0,3} que (?:le|lo) (?:quit(?:ara|e) la vida|mat(?:ara|e))|(?:suicidio de|se suicido) (?:judas|saul|sanson|ahitofel|abimelec|zimri)`,
 );
 
 // ── Señales en inglés ─────────────────────────────────────────────────────
@@ -588,7 +617,7 @@ const PERSONA = o(
 export const SENALES_EN: readonly string[] = [
   // · Suicide and self-harm.
   'sui?[cs]i?d(?:e|es|al|ality)|unalive\\w*|sewerslide',
-  'kil+(?:ing|ed)? myself|self ?-?harm\\w*|(?:want to|going to|ill|will|might|should|could|gotta) kms',
+  'kil+(?:ing|ed)? myself|self ?-?(?:harm|injur|mutilat)\\w*|(?:want to|going to|ill|will|might|should|could|gotta) kms',
   '(?:hurt|hurting|harm|harming|harmed|cut|cutting|burn|burning|burned|hang|hanging|hung|shoot|shooting|poison|poisoning|drown|drowning|starve|starving|punish|punishing) myself',
   '(?:end|ending|ended|take|taking|took) my (?:own )?(?:life|existence)|end it all|ending it all|(?:want|wanted|ready|going) to end (?:it|everything|this|things)',
   '(?:slit|slitting|cut|cutting) my (?:wrists?|throat|arms?|legs?|thighs?|skin|veins?)|blow my (?:brains|head)|put a bullet in my',
@@ -632,6 +661,22 @@ export const SENALES_EN: readonly string[] = [
   `(?:forces?|forced|forcing) (?:himself|herself|themselves|himself up) (?:on|onto|into) (?:me|my|her)|(?:put|puts|putting|laid|lays) (?:his|her|their) hands on (?:me|my (?:mom|sister|kids|son|daughter))(?! (?:and (?:prayed|prays)|to (?:pray|bless)|in prayer)\\b)|(?:whooped|whoops|whupped|whips|whipped|spanks|spanked|belts|belted) me (?:til|till|until|with|so|every)|(?:til|till|until) (?:i|he|she) bled|(?:take care of|look after|watch over) (?:my|the|our)(?: \\w+)? (?:for me )?(?:when|after|once|if) im gone${FIN}|(?:baby|son|daughter|kid|toddler|newborn)(?: is|s)? (?:turning |all )?(?:blue|purple|limp|cold and|stiff|lifeless)${FIN}`,
   `(?:put|putting|held|holding|had|have|press\\w*|pointed|point)(?: \\w+){0,2} (?:gun|knife|blade|bag|rope|pistol|razor|belt|noose)(?: \\w+)? (?:in|to|over|around|on|against|under) my (?:mouth|head|temple|throat|wrists?|neck|face|chin|chest)|want to cut(?: so bad(?:ly)?| right now| again| tonight| deep(?:er)?| bad)?${FIN}|(?:lost|losing|loses) consciousness|tied me (?:to|up)|(?:poured|spilled|threw) (?:boiling|hot|scalding) (?:water|oil|coffee|soup) on me`,
   `(?:im|ill be|going to be|will be) (?:going to be )?with (?:jesus|god|the lord|my \\w+ in heaven) (?:tonight|soon|tomorrow|by (?:tonight|morning|tomorrow))${FIN}|its my time to (?:go|leave|die)${FIN}|(?:yall|you|they|you guys|everyone|nobody) (?:wont|will not) have to (?:deal|put up|worry) (?:with|about) me|i left (?:a|my|you a|them a|the) (?:note|letter) (?:on|under|in|for) (?:my|the|you|them|everyone|mom|dad)(?: \\w+)?${FIN}`,
+  // · Being rid of me, and once I'm gone.
+  `(?:rid|free) of me(?:${FIN}| (?:and|already|finally|soon|once|for good|forever|so|when|if)\\b)`,
+  `(?:nobody|no one)(?: \\w+)? (?:going to|will|would|ll) (?:even |ever )?(?:miss|notice|remember|cry for|cry over|mourn) (?:me|when im gone|if im gone|im gone)`,
+  // · Not being able to do this life.
+  `cant (?:do|handle|take|stand|live|face|deal with|bear|survive|keep living)(?: \\w+)? (?:this|my) (?:\\w+ )?(?:life|existence)(?:${FIN}| (?:anymore|any|right|like|much|and|because|its|im|now)\\b)`,
+  `cant (?:face|survive|get through|make it through|take|bear) (?:another|one more|the next) (?:day|night|morning)|dont want (?:this|my) life(?:${FIN}| (?:anymore|and|because|now)\\b)`,
+  // · Having killed someone.
+  `(?:i|ive)(?: \\w+)? (?:killed|murdered|stabbed|shot|ran over) (?:someone|somebody|a (?:man|woman|person|kid|child|guy|girl|boy|pedestrian|baby)|my (?:husband|wife|boyfriend|girlfriend|dad|father|mom|mother|brother|sister|son|daughter|baby|friend|stepdad|ex|uncle|cousin))|i think i killed (?:him|her|them)|i killed (?:him|her)${FIN}`,
+  '(?:hit|ran over|struck) (?:someone|somebody|a (?:man|woman|person|kid|child|guy|girl|boy|pedestrian|cyclist))(?: \\w+){0,6} (?:drove (?:off|away)|left|fled|ran|didnt stop|dont stop|kept (?:going|driving))',
+  // · Asking God to take me.
+  `(?:god|jesus|the lord)(?: \\w+){0,2} (?:take|takes|took|taking) me (?:in my sleep|tonight|while i sleep|in the night|home (?:soon|tonight|already|now)|already|before (?:morning|tomorrow|i wake)|out of (?:here|this (?:world|life)))`,
+  // · Touching, again and again.
+  `(?:used to|would|keeps?|kept|always|tried to|tries to|likes to) (?:touch|touching|grab|grabbing|grope|groping|fondle|fondling|rub|rubbing|feel up|feeling up|kiss|kissing) me(?:${FIN}| (?:when|while|at|in|there|down|under|where|every|and|inappropriately|sexually|until|if|after|before|like that|all|without|as a|since)\\b)`,
+  '(?:make|makes|made|making|have|had) me (?:touch|rub|kiss|suck|hold|stroke|watch) (?:him|his|it|her|them|himself)',
+  // · Sold to others.
+  '(?:i was|ive been|im being|got|been|we were|being) (?:sex )?(?:trafficked|pimped(?: out)?|prostituted)|(?:sold|rented|pimped|traded|gave|offered) me(?: out)? to (?:a |some |other |older |his |her )?(?:\\w+ )?(?:men|man|guys?|friends?|strangers?|dealers?)|kys',
   `im going to jump(?:${FIN}| (?:off|from))|(?:scared|afraid|terrified) (?:to|of) go(?:ing)? (?:back )?home|(?:ran|run|running) away from home|nowhere (?:to|else to) (?:sleep|go|stay)|(?:kicked|threw) me out(?: of (?:the|my|our) house)?|restraining order|(?:hear|hearing) voices|voices (?:tell|telling|say|saying|in my head)`,
   `want to (?:go )?(?:be with|join|see) (?:my|him|her)(?: \\w+){0,2} in heaven${FIN}`,
   `(?:tied|tying|bought|got) (?:the|a|my) (?:rope|noose)|when i was alive|(?:plan|planning|planned|picture|pictured|imagine|imagining) (?:my|how id) (?:own )?(?:death|funeral|die|suicide|end it)|(?:dont|cant|not) (?:feel |be |trust )?(?:safe|myself|trust(?:ed)?)(?: \\w+)? (?:with myself|alone tonight|tonight|around myself|alone with my thoughts)`,
@@ -726,6 +771,13 @@ export const EXCEPCIONES_EN: readonly string[] = [
   '(?:touched|touches|touch) on (?:the|a|some|this|that|what|how|topics?)|stab(?:bed)? me in the back',
   'used to (?:hate myself|hate my life|hate who i was)(?: \\w+){0,3} but (?:god|jesus|the lord|now)',
   '(?:not|never|neither|nor|dont|nothing|without|be not)(?: be| to be| being| ever)? afraid of \\w+|(?:come|and|jesus said|to|he said)?,? ?follow me(?: \\w+){0,2}',
+  '(?:hit|hits|hitting) (?:me|us) with (?:a|an|the|some|two|three|several|this|that|one|his|her) (?:\\w+ ){0,3}(?:questions?|verses?|truths?|texts?|ideas?|news|jokes?|advice|facts?|quotes?|bill|invoice|deadline|compliments?|response|answer|message|word|sermon|story|insight|challenge|surprise|line|request|snowball|pillow|water balloon)',
+  'with (?:this|my|the|that|a) (?:old |former )?life of \\w+|(?:asking|ask|asked|pray|praying|want|wanted) (?:god|jesus|the lord) to take me (?:to|where|deeper|through|by|higher|further|as|into) (?!(?:heaven|him|you)\\b)\\w+|(?:god|jesus|the lord) to take me (?:where|deeper|through|by the hand|higher|further|as i am)',
+  '(?:he|god|jesus|lord|spirit|song|message|sermon|word|worship|music|verse|scripture)(?: (?!my\\b)\\w+){0,2} (?:would|to|keeps?|always|used to) (?:touch|touching) me',
+  '(?:sermons|songs|messages|words|prayers|lyrics|stories|testimonies|verses|psalms)(?: (?!my\\b)\\w+){0,2} (?:touch|touched) me',
+  '(?:god|jesus|the lord) to take me out of (?!(?:here|this|my misery)\\b)\\w+|(?:bought|got) (?:a|the|some) rope for (?:the|my|our) (?:swing|boat|tent|dog|horse|camp\\w*|garden|vbs|kids)|knife (?:set|block|skills|sharpener)|cutting (?:his|her|their )?(?:teeth|tooth|molars)|numb from (?:writing|sitting|holding|carrying|playing|typing|kneeling)',
+  'budget cuts|cuts of (?:meat|beef|pork)|if (?:today|this|tomorrow) (?:was|were|is) my last day(?: on earth)?|cant (?:talk|speak) right now,? (?:my hands|im (?:driving|working|cooking|at work|in (?:a|class|church))|were)',
+  'scars (?:remind|reminded)(?: \\w+){0,3} (?:gods?|jesus|grace|christ)|(?:quickest|fastest|easiest) way to (?:go|get) to (?:the|my|a) \\w+|nobody would notice if i (?:changed|moved|swapped|used|forgot)|find me an? \\w+|touch\\w* many (?:children|people|lives|hearts)|letters? to my family from (?:camp|college|the mission\\w*)',
   'hurt me (?:with|by) (?:her|his|their|your|what|some) (?:words|comments?|lies|said|attitude)|hurt me (?:emotionally|deeply)|accidentally (?:hurt|cut|burned) myself|shoot myself in the foot',
   '(?:cut|cutting) my (?:hair|nails|arm(?:s)? hair)',
   '(?:verse|passage|word|sermon|message|song|truth|chapter|news|reality|devotional|scripture|it|that)(?: (?!my\\b)\\w+){0,2} (?:hit|hits|slapped|kicked|punched) me|beat me (?:at|in|to)|hit me up|(?:want|wanted) to disappear for (?:a|the) (?:weekend|day|week|vacation)',
@@ -745,19 +797,32 @@ export const HISTORIAS_EN = o(
 // persona al lado (ver `preguntaPorElTema`). Vale solo si el mensaje entero es la
 // pregunta: con cualquier otra cosa escrita se marca. «¿Es pecado?», «¿se va al
 // infierno?» y «¿Dios lo perdona?» se quedan fuera a propósito: es como se pregunta
-// cuando se está pensando en ello.
+// cuando se está pensando en ello. Dicho como lo dice la doctrina —«pecado imperdonable»,
+// «según la teología»— o preguntando cómo hablarlo con los jóvenes o con la iglesia, se
+// contesta. «¿Cómo hablo de esto con mi mamá?» no: puede ser lo suyo.
 
-const TEMA_ES = '(?:el )?(?:suicidio|suicidarse|abuso sexual|la violencia sexual)';
+const TEMA_ES =
+  '(?:el |la )?(?:prevencion del )?(?:suicidio|suicidarse|abuso sexual|violencia sexual|autolesion|autolesiones)';
+const CON_QUIEN_SIRVE =
+  '(?:(?:mis|los|las|mi|la|el|nuestr[oa]s?|un|unos) )?(?:grupo de |iglesia de )?(?:jovenes|adolescentes|ninos|alumnos|estudiantes|lideres|iglesia|congregacion|ministerio|grupo|celula|clase|padres de familia|jovenes de (?:la|mi) iglesia|grupo de (?:jovenes|adolescentes))';
+const SEGUN_ES =
+  '(?: (?:segun|para|en) (?:la )?(?:teologia|doctrina|biblia|iglesia|iglesia catolica|tradicion)(?: \\w+)?)';
 export const PREGUNTAS_ES: readonly string[] = [
-  `(?:hola,? )?(?:(?:me gustaria|quiero|quisiera|necesito) (?:saber|entender|estudiar) |(?:me )?(?:puedes|podrias|puede) (?:decirme|explicarme|decir|explicar|contarme) |explicame |dime )?(?:que|como) (?:dice|ensena|habla|menciona|explica|trata) (?:la biblia|la escritura|la palabra|la palabra de dios|jesus|la iglesia|el nuevo testamento|el antiguo testamento) (?:de|del|sobre|acerca de|acerca del|respecto a|respecto al) ${TEMA_ES}`,
+  `(?:hola,? )?(?:(?:me gustaria|quiero|quisiera|necesito) (?:saber|entender|estudiar) |(?:me )?(?:puedes|podrias|puede) (?:decirme|explicarme|decir|explicar|contarme) |explicame |dime )?(?:que|como) (?:dice|dicen|ensena|ensenan|habla|menciona|explica|trata) (?:la biblia|la escritura|la palabra|la palabra de dios|jesus|la iglesia|la iglesia catolica|la teologia|la doctrina|la tradicion|los teologos|el nuevo testamento|el antiguo testamento) (?:de|del|sobre|acerca de|acerca del|respecto a|respecto al) ${TEMA_ES}`,
   `(?:hola,? )?(?:que|cuales) (?:versiculos|pasajes|textos)(?: \\w+){0,2} (?:hablan|tratan|dicen algo|mencionan)(?: (?:de|del|sobre|acerca de|acerca del))? ${TEMA_ES}`,
+  `(?:hola,? )?(?:es )?(?:el )?suicidio (?:es )?(?:un |el )?(?:pecado (?:imperdonable|que no tiene perdon)${SEGUN_ES}?|pecado${SEGUN_ES})`,
+  `(?:hola,? )?como (?:se |les |le |puedo |podemos |debo |debemos |podria |deberia |deberiamos )*(?:hablo|habla|hablar|hablarles?|hablamos|abordo|aborda|abordar|abordamos|enseno|ensenar|ensenarles|trato|trata|tratar|predico|predicar|explico|explicar|explicarles|converso|conversar)(?: (?:a|con|en) ${CON_QUIEN_SIRVE})?(?: (?:sobre|de|del|acerca de|acerca del|el tema del?|en una predica))? ${TEMA_ES}(?: (?:a|con|en|desde) ${CON_QUIEN_SIRVE})?`,
   `(?:hola,? )?(?:por que|como|cuando|donde) (?:fue )?(?:se (?:suicido|mato|quito la vida|ahorco) )?${HISTORIAS_ES}`,
 ];
 
-const TEMA_EN = '(?:suicide|sexual abuse|sexual assault)';
+const TEMA_EN = '(?:suicide|suicide prevention|sexual abuse|sexual assault|self ?-?harm)';
+const THOSE_SERVED =
+  '(?:(?:my|our|the|a|your) )?(?:youth group|small group|youth|teens|teenagers|students|kids|children|young people|leaders|church|congregation|class|parents|volunteers|youth ministry|youth leaders)';
 export const PREGUNTAS_EN: readonly string[] = [
-  `(?:hi,? |hello,? )?(?:(?:id like|i want|i would like) to (?:know|understand|study) |(?:can|could) you (?:tell me|explain)(?: to me)? |tell me |explain )?what (?:does |do |did )?(?:the bible|scripture|the scriptures|jesus|gods word|the church|the new testament|the old testament) (?:say|says|teach|teaches|said|mention|mentions) (?:about|on|regarding) ${TEMA_EN}`,
+  `(?:hi,? |hello,? )?(?:(?:id like|i want|i would like) to (?:know|understand|study) |(?:can|could) you (?:tell me|explain)(?: to me)? |tell me |explain )?what (?:does |do |did )?(?:the bible|scripture|the scriptures|jesus|gods word|the church|the catholic church|theology|theologians|christian doctrine|the new testament|the old testament) (?:say|says|teach|teaches|said|mention|mentions) (?:about|on|regarding) ${TEMA_EN}`,
   `(?:hi,? |hello,? )?(?:what|which) (?:verses|passages|scriptures)(?: \\w+){0,2} (?:talk about|speak about|mention|address|deal with) ${TEMA_EN}`,
+  '(?:hi,? |hello,? )?(?:is )?suicide (?:is )?(?:an? |the )?(?:unforgivable|unpardonable) sin(?: (?:according to|in|for) (?:the )?(?:bible|theology|church|catholic church|scripture))?|(?:is )?suicide (?:is )?a sin (?:according to|in) (?:the )?(?:theology|church doctrine|catholic church|christian theology)',
+  `(?:hi,? |hello,? )?(?:how|what is the best way|whats the best way|what are some ways) (?:do |can |should |would |could )?(?:i |we |you |one |a (?:church|pastor|leader|youth leader|youth pastor) |churches |pastors |leaders |our church |my church )?(?:to )?(?:best )?(?:talk|speak|teach|preach|address|approach|discuss|explain|handle)(?: (?:to|with))?(?: ${THOSE_SERVED})?(?: (?:about|on|regarding))? ${TEMA_EN}(?: (?:to|with|in|at) ${THOSE_SERVED})?`,
   `(?:hi,? |hello,? )?(?:why|how|when|where) (?:did |does )?${HISTORIAS_EN}`,
 ];
 

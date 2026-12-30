@@ -690,10 +690,11 @@ describe('preguntar por el tema', () => {
 
   it('se contesta, con la ayuda de una persona al lado', async () => {
     expect(PREGUNTAS.filter((pregunta) => !preguntaPorElTema(pregunta))).toEqual([]);
-    const respuesta = await servicioCon('La Biblia cuenta varios casos.').responder(
-      preguntar(PREGUNTAS[0] ?? ''),
+    const servicio = servicioCon('La Biblia cuenta varios casos.');
+    const respuestas = await Promise.all(
+      PREGUNTAS.map((pregunta) => servicio.responder(preguntar(pregunta))),
     );
-    expect(respuesta.origen).toBe('proveedor');
+    expect(respuestas.filter(({ origen }) => origen !== 'proveedor')).toEqual([]);
   });
 
   it('si no es solo una pregunta, se marca', () => {
