@@ -7,7 +7,7 @@
 // un detalle: es la diferencia entre confiar en que tus cosas están a salvo y
 // no saberlo.
 //
-// Dos reglas:
+// Tres reglas:
 //
 //   1. **Un fallo de red no es un error del usuario.** Se registra la clave
 //      de i18n del mensaje, nunca el mensaje técnico: puede llevar dentro
@@ -16,6 +16,10 @@
 //   2. **Sincronizar nunca lanza hacia arriba.** Quien lo llama suele ser un
 //      temporizador o el arranque, y una excepción ahí tumbaría la pantalla
 //      por no tener cobertura. El resultado se cuenta en el estado.
+//
+//   3. **Con la sesión cerrada no se cuenta nada.** El estado es uno para toda la
+//      aplicación: una ronda que acabara después le contaría a quien entre lo que le
+//      quedaba por subir a quien salió.
 import { esErrorApp } from '@shared/errores/erroresApp';
 import type {
   MotorSincronizacion,
@@ -63,6 +67,7 @@ export async function sincronizarConEstado(
     for (const tarea of tareas) {
       if (await tarea().catch(() => true)) quedaDeLasTareas = true;
     }
+    if (motor.estaParado()) return { correcta: false };
     useEstadoSincronizacion.getState().terminar({
       enviados: resumen.enviados,
       recibidos: resumen.recibidos,
@@ -71,6 +76,7 @@ export async function sincronizarConEstado(
 
     return { correcta: true, resumen };
   } catch (causa) {
+    if (motor.estaParado()) return { correcta: false };
     useEstadoSincronizacion
       .getState()
       .fallar(esErrorApp(causa) ? causa.claveMensaje : 'errores.sinConexion');
@@ -92,6 +98,7 @@ export async function contarLoQueQueda(
     motor.rechazadosPendientes(),
     motor.quedaPorSubir(),
   ]);
+  if (motor.estaParado()) return;
   const estado = useEstadoSincronizacion.getState();
   estado.anotarPorDecidir(conflictos.length + rechazados.length);
   estado.anotarPorSubir(quedaPorSubir || quedaAparte);

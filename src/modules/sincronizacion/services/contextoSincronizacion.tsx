@@ -129,6 +129,7 @@ export function ProveedorSincronizacion({
 
   useEffect(() => {
     let vigente = true;
+    let motor: MotorSincronizacion | undefined;
     setSincronizacion(null);
 
     void (async () => {
@@ -136,12 +137,16 @@ export function ProveedorSincronizacion({
       // Si la sesión cambió mientras se abría la base, esta instancia ya no
       // vale: publicarla mezclaría el contenido de dos cuentas.
       if (vigente) {
+        motor = construida.motor;
         setSincronizacion(construida);
       }
     })();
 
     return () => {
       vigente = false;
+      // Una ronda dura lo que tarde la red. Sin esto seguiría pidiendo con la sesión de
+      // quien haya entrado después, y guardándolo como si fuera de quien salió.
+      motor?.parar();
     };
   }, [usuarioId, dispositivoId, construir]);
 

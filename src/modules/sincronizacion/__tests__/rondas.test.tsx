@@ -100,3 +100,35 @@ it('lo que llegó antes de cortarse la red se ve sin volver a abrir', async () =
   expect(await screen.findByText('se ven 2')).toBeTruthy();
   expect(useEstadoSincronizacion.getState().fase).toBe('error');
 });
+
+it('una ronda que acaba con la sesión ya cerrada no deja nada', async () => {
+  await desdeOtro(1);
+  const almacen = crearAlmacenEnMemoria();
+  let contestar: () => void = () => undefined;
+  const cuandoConteste = new Promise<void>((resolver) => (contestar = resolver));
+  const deAqui = crearSincronizacionDePrueba({
+    usuarioId: 'ana',
+    almacen,
+    remoto: {
+      ...servidor,
+      descargar: async (pedido) => {
+        await cuandoConteste;
+        return servidor.descargar(pedido);
+      },
+    },
+  });
+  await deAqui.motor.registrarCambioLocal({ tipoEntidad: 'prayers', sobre: sobre('de aquí') });
+  const { unmount } = montar(async () => deAqui);
+  await screen.findByText('se ven 1');
+
+  // Lo que hace el arranque al cerrar sesión.
+  unmount();
+  useEstadoSincronizacion.getState().reiniciar();
+  const alSalir = useEstadoSincronizacion.getState();
+  await act(async () => contestar());
+  await act(async () => new Promise((resolver) => setTimeout(resolver, 20)));
+
+  expect(await almacen.listar('prayers')).toHaveLength(1);
+  expect(await almacen.leerCursorSincronizacion()).toBe(0);
+  expect(useEstadoSincronizacion.getState()).toEqual(alSalir);
+});

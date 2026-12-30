@@ -178,6 +178,19 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     await almacen.quitar(registro.tipoEntidad, registro.id);
   }
 
+  let parado = false;
+
+  /**
+   * Corta la ronda si la sesión para la que se hacía ya no está.
+   *
+   * Se mira antes de pedir y antes de guardar lo que contestan: con la sesión cerrada, la
+   * respuesta puede ser de otra persona, o llegar a un teléfono que ya se vació. Lo que no
+   * se llegue a anotar se vuelve a pedir la próxima vez.
+   */
+  function exigirQueSiga(): void {
+    if (parado) throw new Error('La sesión de esta sincronización ya no está');
+  }
+
   let cola: Promise<unknown> = Promise.resolve();
   /** La ronda en marcha ha dejado algo listo que el servidor aún no tiene. */
   let quedaPorSubir = false;
@@ -291,6 +304,13 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     cola = resultado.catch(() => undefined);
     return resultado;
   }
+
+  /** Lo mismo, con lo que ha contestado el servidor. */
+  const enTurnoDeLaRonda = <T>(tarea: () => Promise<T>): Promise<T> =>
+    enTurno(() => {
+      exigirQueSiga();
+      return tarea();
+    });
 
   /**
    * Los conflictos que esperan una decisión sobre este registro.
@@ -814,8 +834,9 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       const metadatos = await loQueSePuedeDecir(registro, subirUno);
       if (metadatos === null) return;
 
+      exigirQueSiga();
       const resultado = await mandar(registro, metadatos);
-      const desenlace = await enTurno(async () => {
+      const desenlace = await enTurnoDeLaRonda(async () => {
         const comoQueda = await aplicarResultado(registro, resultado);
         const queda = await almacen.obtener(tipoEntidad, id);
         const acabaDeLlegar = registro.revisionRemota === 0 && (queda?.revisionRemota ?? 0) > 0;
@@ -870,7 +891,9 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       return await ejecutarCiclo(recuento);
     } finally {
       const { recibidos, conflictos, rechazados } = recuento;
-      if (recibidos + conflictos + rechazados > 0) alCambiarAlgo.forEach((avisar) => avisar());
+      if (!parado && recibidos + conflictos + rechazados > 0) {
+        alCambiarAlgo.forEach((avisar) => avisar());
+      }
     }
   }
 
@@ -888,14 +911,16 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     let quedanCambios = true;
     while (quedanCambios) {
       const cursor = await almacen.leerCursorSincronizacion();
+      exigirQueSiga();
       const descarga = await remoto.descargar({ desdeRevision: cursor, limite: tamanoLote });
 
       for (const cambio of descarga.cambios) {
-        const desenlace = await enTurno(() => guardarCambioEntrante(cambio));
+        const desenlace = await enTurnoDeLaRonda(() => guardarCambioEntrante(cambio));
         if (desenlace === 'aplicado') recuento.recibidos += 1;
         if (desenlace === 'conflicto') recuento.conflictos += 1;
       }
 
+      exigirQueSiga();
       await almacen.escribirCursorSincronizacion(descarga.revisionFinal);
 
       // Un lote sin llenar es el último. Y si el cursor no avanza se para
@@ -907,7 +932,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       quedaPorSubir = false;
       await subir(recuento);
     }
-    await enTurno(vaciarPapeleraLocal);
+    await enTurnoDeLaRonda(vaciarPapeleraLocal);
 
     return {
       ...recuento,
@@ -1042,6 +1067,8 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     tarea: () => Promise<T>,
   ): Promise<T> {
     const resultado = await enTurno(tarea);
+    // Lo que se guarda justo al salir se guarda, pero ya no hay a quién decírselo.
+    if (parado) return resultado;
     opciones.alQuedarPorSubir?.();
     const porDecidir = resultado?.estado === 'conflicto';
     alGuardarse.forEach((avisar) => avisar({ porDecidir }));
@@ -1079,6 +1106,15 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       return false;
     },
     sincronizar,
+    /**
+     * La sesión se ha cerrado. No pide nada más, y lo que esté en camino no se guarda.
+     *
+     * Quien entre después lleva otro motor. Este no vuelve a andar.
+     */
+    parar(): void {
+      parado = true;
+    },
+    estaParado: (): boolean => parado,
     resolverConflicto: (parametros: Parameters<typeof aplicarDecision>[0]) =>
       escribirAqui(() => aplicarDecision(parametros)),
     conflictosPendientes: () => almacen.listarConflictos(),

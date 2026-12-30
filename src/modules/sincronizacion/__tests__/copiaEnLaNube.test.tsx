@@ -35,6 +35,8 @@ const sincronizacion = {
     quedaPorSubir: async () => false,
     alEscribir: () => () => undefined,
     alLlegar: () => () => undefined,
+    parar: () => undefined,
+    estaParado: () => false,
   } as unknown as MotorSincronizacion,
 } as Sincronizacion;
 const construir = async () => sincronizacion;

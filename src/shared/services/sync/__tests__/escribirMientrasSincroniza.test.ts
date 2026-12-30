@@ -494,3 +494,57 @@ it('lo que el servidor rechazó del todo se vuelve a intentar al editarlo', asyn
   await movil.escribir('dos');
   expect((await movil.motor.sincronizar()).enviados).toBe(1);
 });
+
+describe('cerrar la sesión con una ronda en marcha', () => {
+  /** El servidor guarda lo que se le manda, y la sesión se cierra antes de que conteste. */
+  async function salirMientrasSube() {
+    const servidor = crearServidorEnMemoria();
+    const pedidos: string[] = [];
+    const movil = montar({
+      enviar: async (cambios) => {
+        pedidos.push('enviar');
+        const resultados = await servidor.enviar(cambios);
+        movil.motor.parar();
+        return resultados;
+      },
+      descargar: async (pedido) => {
+        pedidos.push('descargar');
+        return servidor.descargar(pedido);
+      },
+    });
+    await movil.escribir('una');
+    await movil.escribir('otra', '33333333-3333-4333-8333-333333333333');
+    const ronda = movil.motor.sincronizar();
+    await expect(ronda).rejects.toThrow();
+    return { servidor, movil, pedidos };
+  }
+
+  it('no se pide nada más, ni se anota lo que contesten', async () => {
+    const { movil, pedidos } = await salirMientrasSube();
+
+    expect(pedidos).toEqual(['enviar']);
+    expect(await movil.estado()).toBe('nuevo');
+    await expect(movil.motor.sincronizar()).rejects.toThrow();
+    expect(pedidos).toEqual(['enviar']);
+  });
+
+  it('al volver a entrar se sube lo que faltaba, sin conflictos', async () => {
+    const { servidor, movil } = await salirMientrasSube();
+    const deVuelta = crearMotorSincronizacion({
+      almacen: movil.almacen,
+      remoto: servidor,
+      usuarioId: 'usuario',
+      dispositivoId: 'movil',
+    });
+
+    expect(await deVuelta.sincronizar()).toMatchObject({ conflictos: 0, rechazados: 0 });
+    expect(enElServidor(servidor)).toEqual(['una', 'otra']);
+    expect(await deVuelta.quedaPorSubir()).toBe(false);
+  });
+
+  it('lo que se guarda en ese momento se queda guardado', async () => {
+    const { movil } = await salirMientrasSube();
+    await movil.escribir('lo último');
+    expect(await movil.texto()).toBe('lo último');
+  });
+});
