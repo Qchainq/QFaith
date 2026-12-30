@@ -114,6 +114,18 @@ describe('lo que se le deja a Xcode', () => {
     expect(del(PREPARAR, 'queSeInstaleEntera', '<Otra/>')).toBe('FALLA');
   });
 
+  it('Xcode no le prohíbe a React Native tocar sus piezas, lo tenga puesto o no', () => {
+    const proyecto = (ajuste: string) =>
+      `\t\t\tbuildSettings = {\n${ajuste}\t\t\t\tSWIFT_VERSION = 5.0;\n\t\t\t};\n`;
+    const apagado = proyecto('\t\t\t\tENABLE_USER_SCRIPT_SANDBOXING = NO;\n');
+
+    expect(del(PREPARAR, 'sinBloqueo', proyecto(''))).toBe(apagado);
+    expect(
+      del(PREPARAR, 'sinBloqueo', proyecto('\t\t\t\tENABLE_USER_SCRIPT_SANDBOXING = YES;\n')),
+    ).toBe(apagado);
+    expect(del(PREPARAR, 'sinBloqueo', apagado)).toBe(apagado);
+  });
+
   it('encuentra la cuenta de la vez anterior', () => {
     expect(del(PREPARAR, 'cuentaElegida', '\t\tDEVELOPMENT_TEAM = ABCDE12345;\n')).toBe(
       'ABCDE12345',

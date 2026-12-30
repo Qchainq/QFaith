@@ -59,6 +59,30 @@ export function queSeInstaleEntera(esquema) {
   return conRelease;
 }
 
+/**
+ * Que Xcode deje a React Native leer y cambiar sus propias piezas al compilar. Él lo
+ * bloquea si se acepta su aviso «Update to recommended settings», y entonces la
+ * compilación se para con «EPERM: operation not permitted».
+ */
+export function sinBloqueo(proyectoDeXcode) {
+  return proyectoDeXcode
+    .replace(/^[ \t]*ENABLE_USER_SCRIPT_SANDBOXING = [^;\n]*;\n/gm, '')
+    .replace(
+      /^([ \t]*)buildSettings = \{\n/gm,
+      '$1buildSettings = {\n$1\tENABLE_USER_SCRIPT_SANDBOXING = NO;\n',
+    );
+}
+
+/** Lo quita del proyecto de la aplicación y del de sus piezas. */
+export function quitarElBloqueo(nombre) {
+  for (const cual of [`${nombre}.xcodeproj`, 'Pods/Pods.xcodeproj']) {
+    const proyecto = join(IOS, cual, 'project.pbxproj');
+    if (existsSync(proyecto)) {
+      writeFileSync(proyecto, sinBloqueo(readFileSync(proyecto, 'utf8')));
+    }
+  }
+}
+
 /** La cuenta de Apple que se eligió en Xcode la vez anterior, si hubo una. */
 export function cuentaElegida(proyectoDeXcode) {
   return /DEVELOPMENT_TEAM = "?([A-Z0-9]{10})"?;/.exec(proyectoDeXcode)?.[1];
@@ -155,6 +179,7 @@ function preparar() {
 
   console.log('\n▸ 3 de 3 · Descargando las piezas de iPhone (la primera vez tarda)');
   ejecutar('pod', ['install'], IOS);
+  quitarElBloqueo(nombre);
 
   const espacio = join(IOS, `${nombre}.xcworkspace`);
   if (!existsSync(espacio)) parar('CocoaPods no ha terminado de preparar el proyecto.');

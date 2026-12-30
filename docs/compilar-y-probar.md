@@ -165,6 +165,9 @@ llavero, es la de entrar en el Mac: escríbela y pulsa *Permitir siempre*. Si fa
 dice. No uses `expo run:ios` a secas: compila sin las variables, y la aplicación no sabría a
 qué servidor conectarse.
 
+Si Xcode propone *«Update to recommended settings»*, di que no: bloquea la compilación de
+React Native. Los dos comandos lo deshacen si ya lo aceptaste.
+
 Cuando caduque, repite ese comando o pulsa ▶. Para instalar una versión nueva, haz
 `git pull` en `~/QFaith` y repite desde `npm ci`.
 

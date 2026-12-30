@@ -11,10 +11,16 @@ import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { cuentaElegida, entornoParaXcode, nombreDelProyecto } from './preparar-iphone.mjs';
+import {
+  cuentaElegida,
+  entornoParaXcode,
+  nombreDelProyecto,
+  quitarElBloqueo,
+} from './preparar-iphone.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const VARIABLES = join(RAIZ, 'ios/.xcode.env.local');
+const AJUSTES = join(RAIZ, 'ios/instalar.xcconfig');
 const REGISTROS = ['xcodebuild.log', 'xcodebuild-error.log'].map((cual) =>
   join(RAIZ, '.expo', cual),
 );
@@ -44,7 +50,8 @@ export function motivoDelFallo(registro) {
   const elegidas = new Set();
   lineas.forEach((linea, i) => {
     const antes = /^Command \w+ failed/.test(linea) ? 15 : 0;
-    if (!antes && !/\berror: |^\w*Error: |errSec|build commands failed/.test(linea)) return;
+    if (!antes && !/\berror: |^\w*Error: |errSec|deny\(\d|build commands failed/.test(linea))
+      return;
     for (let j = Math.max(0, i - antes); j <= i + 3; j += 1) elegidas.add(j);
   });
   const texto = lineas.filter(
@@ -92,6 +99,11 @@ function instalar() {
 
   writeFileSync(VARIABLES, conEsteNode(readFileSync(VARIABLES, 'utf8'), process.execPath));
 
+  // En el proyecto, para cuando se use el botón ▶; y aquí también para cualquier pieza que
+  // no lo lea de ahí: lo que dice este archivo manda sobre todo lo demás.
+  quitarElBloqueo(nombre);
+  writeFileSync(AJUSTES, 'ENABLE_USER_SCRIPT_SANDBOXING = NO\n');
+
   const proyecto = join(RAIZ, `ios/${nombre}.xcodeproj/project.pbxproj`);
   const comoEstaba = readFileSync(proyecto, 'utf8');
   const cuenta = cuentaElegida(comoEstaba);
@@ -108,7 +120,11 @@ function instalar() {
     {
       cwd: RAIZ,
       stdio: 'inherit',
-      env: { ...process.env, ...(cuenta ? { QFAITH_APPLE_EQUIPO: cuenta } : {}) },
+      env: {
+        ...process.env,
+        XCODE_XCCONFIG_FILE: AJUSTES,
+        ...(cuenta ? { QFAITH_APPLE_EQUIPO: cuenta } : {}),
+      },
     },
   );
 
