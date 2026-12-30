@@ -113,7 +113,7 @@ export const esquemaBorrador = z.object({
     .max(200, 'diario.errores.tituloLargo'),
   cuerpo: z.string().trim().min(1, 'diario.errores.cuerpoVacio'),
   etiquetas: z
-    .array(z.string().trim().min(1).max(60))
+    .array(z.string().trim().min(1).max(60, 'diario.errores.etiquetaLarga'))
     .max(20, 'diario.errores.demasiadasEtiquetas'),
   tipo: z.enum(TIPOS_ENTRADA),
   fecha: esquemaFecha,

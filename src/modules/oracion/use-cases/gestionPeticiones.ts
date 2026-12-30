@@ -5,6 +5,7 @@
 // producto del Documento 12, y ponerla en la pantalla la dejaría a merced de
 // que alguien la reimplemente distinto en otro sitio.
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { claveDeValidacion } from '@shared/errores/validacion';
 
 import {
   esquemaBorradorPeticion,
@@ -48,7 +49,7 @@ export async function guardarPeticion(
   });
 
   if (!validado.success) {
-    throw errorValidacion(validado.error.issues[0]?.message ?? 'errores.validacion');
+    throw errorValidacion(claveDeValidacion(validado.error));
   }
 
   const { categoria, pasajes, ...datos } = validado.data;

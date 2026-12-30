@@ -9,6 +9,7 @@
 // Por eso lo que se compone aquí es una vista de lectura, no un registro:
 // `SermonConNotas` no se persiste en ninguna parte.
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { claveDeValidacion } from '@shared/errores/validacion';
 import type { FilaSermon, RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
 import {
@@ -91,7 +92,7 @@ export async function guardarNota(
     pasajes: borrador.pasajes,
   });
   if (!validado.success) {
-    throw errorValidacion(validado.error.issues[0]?.message ?? 'errores.validacion');
+    throw errorValidacion(claveDeValidacion(validado.error));
   }
 
   return repositorio.guardarNota({
@@ -122,7 +123,7 @@ export async function guardarAccion(
     fechaLimite: borrador.fechaLimite ?? null,
   });
   if (!validado.success) {
-    throw errorValidacion(validado.error.issues[0]?.message ?? 'errores.validacion');
+    throw errorValidacion(claveDeValidacion(validado.error));
   }
 
   return repositorio.guardarAccion({

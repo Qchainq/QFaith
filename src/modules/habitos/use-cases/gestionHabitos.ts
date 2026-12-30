@@ -5,6 +5,7 @@
 // perdidos ni rachas rotas, y no debe añadirse ninguna: el dato no existe en
 // el esquema justamente para que no se pueda calcular por descuido.
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { claveDeValidacion } from '@shared/errores/validacion';
 import { esDia, moverDia } from '@shared/i18n/calendario';
 
 import {
@@ -40,7 +41,7 @@ export async function guardarHabito(
 
   const validado = esquemaBorradorHabito.safeParse(datos);
   if (!validado.success) {
-    throw errorValidacion(validado.error.issues[0]?.message ?? 'errores.validacion');
+    throw errorValidacion(claveDeValidacion(validado.error));
   }
 
   const { titulo, descripcion } = validado.data;

@@ -54,7 +54,7 @@ export const esquemaBorradorMemorial = z.object({
     .max(200, 'memorial.errores.tituloLargo'),
   relato: z.string().trim(),
   personas: z
-    .array(z.string().trim().min(1).max(120))
+    .array(z.string().trim().min(1).max(120, 'memorial.errores.personaLarga'))
     .max(50, 'memorial.errores.demasiadasPersonas'),
   ocurrioEl: z.string().refine(esDia, 'memorial.errores.fechaInvalida').nullable().optional(),
 });

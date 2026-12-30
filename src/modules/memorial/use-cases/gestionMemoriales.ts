@@ -7,6 +7,7 @@
 // no lo reescribe. El recuerdo de cómo se vivió algo no debería cambiar
 // porque alguien retoque después el texto de lo que pidió.
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { claveDeValidacion } from '@shared/errores/validacion';
 import { diaDe } from '@shared/i18n/fechas';
 
 import type { Peticion } from '@modules/oracion/models/peticion';
@@ -50,7 +51,7 @@ export async function guardarMemorial(
   });
 
   if (!validado.success) {
-    throw errorValidacion(validado.error.issues[0]?.message ?? 'errores.validacion');
+    throw errorValidacion(claveDeValidacion(validado.error));
   }
 
   const { ocurrioEl, ...resto } = validado.data;

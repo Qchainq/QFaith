@@ -96,8 +96,9 @@ export const esquemaPerfil = z.object({
     .regex(/^[A-Z]{2}$/, 'perfil.errores.paisInvalido')
     .nullable(),
   anoNacimiento: z
-    .number()
-    .int()
+    // Lo que no se entiende como número llega aquí como `NaN`.
+    .number('perfil.errores.anoInvalido')
+    .int('perfil.errores.anoInvalido')
     .min(1900, 'perfil.errores.anoInvalido')
     .max(new Date().getUTCFullYear(), 'perfil.errores.anoInvalido')
     .nullable(),

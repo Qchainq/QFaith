@@ -356,10 +356,10 @@ describe('editar el perfil', () => {
     await waitFor(() => expect(perfil.country_code).toBeNull());
   });
 
-  it('un año que no puede ser no se guarda, y se explica', async () => {
+  it.each(['1050', '19o0', '19.5'])('%s no es un año: no se guarda, y se explica', async (ano) => {
     montar();
     await pulsar('Editar perfil');
-    fireEvent.changeText(screen.getByLabelText('Año de nacimiento'), '1050');
+    fireEvent.changeText(screen.getByLabelText('Año de nacimiento'), ano);
     await pulsar('Guardar');
     expect(await screen.findByText('Ese año no parece correcto.')).toBeTruthy();
     expect(perfil.birth_year).toBe(1990);

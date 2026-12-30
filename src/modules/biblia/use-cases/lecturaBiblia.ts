@@ -5,6 +5,7 @@
 // vuelca a su respaldo cifrado y no se trata como contenido suyo. Lo suyo son
 // sus notas, que sí van cifradas y sí se respaldan.
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { claveDeValidacion } from '@shared/errores/validacion';
 
 import {
   esquemaBorradorNota,
@@ -76,7 +77,7 @@ export async function guardarNota(
     throw new ErrorApp({
       codigo: 'NOTA_INVALIDA',
       categoria: 'validacion',
-      claveMensaje: validado.error.issues[0]?.message ?? 'errores.validacion',
+      claveMensaje: claveDeValidacion(validado.error),
       puedeReintentarse: false,
     });
   }

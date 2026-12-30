@@ -115,8 +115,8 @@ export const esquemaBorradorPeticion = z.object({
     .max(200, 'oracion.errores.tituloLargo'),
   detalle: z.string().trim(),
   personas: z
-    .array(z.string().trim().min(1).max(120))
+    .array(z.string().trim().min(1).max(120, 'oracion.errores.personaLarga'))
     .max(50, 'oracion.errores.demasiadasPersonas'),
   categoria: z.enum(CATEGORIAS_PETICION).nullable(),
-  pasajes: z.array(esquemaReferencia).max(MAXIMO_DE_PASAJES),
+  pasajes: z.array(esquemaReferencia).max(MAXIMO_DE_PASAJES, 'biblia.errores.demasiadosPasajes'),
 });

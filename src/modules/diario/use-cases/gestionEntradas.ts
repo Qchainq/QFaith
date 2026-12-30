@@ -4,6 +4,7 @@
 // regla del dominio y no de la pantalla. Si mañana se crea una entrada desde
 // una notificación o desde la IA, la regla sigue aplicándose sin duplicarla.
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { claveDeValidacion } from '@shared/errores/validacion';
 
 import { esquemaBorrador, type BorradorEntrada, type EntradaDiario } from '../models/entradaDiario';
 import { claveDeEtiqueta } from '../models/etiquetas';
@@ -67,8 +68,7 @@ export async function guardarEntrada(
   });
 
   if (!validado.success) {
-    const primero = validado.error.issues[0];
-    throw errorValidacion(primero?.message ?? 'errores.validacion');
+    throw errorValidacion(claveDeValidacion(validado.error));
   }
 
   return repositorio.guardar({

@@ -20,6 +20,7 @@
 // El perfil y los ajustes se guardan primero en el teléfono; los dispositivos
 // y la eliminación solo existen en el servidor y sin red no se pueden tocar.
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { claveDeValidacion } from '@shared/errores/validacion';
 import { recordarEliminacion } from '@shared/services/auth/eliminacionesPedidas';
 // La política de notificaciones es la dueña de estos topes: repetirlos aquí
 // como números sueltos crearía dos verdades que se separarían.
@@ -185,7 +186,7 @@ export async function guardarPerfil(
   });
 
   if (!validado.success) {
-    throw errorValidacion(validado.error.issues[0]?.message ?? 'errores.validacion');
+    throw errorValidacion(claveDeValidacion(validado.error));
   }
 
   // Un nombre en blanco es «sin nombre», no una cadena vacía: guardarla

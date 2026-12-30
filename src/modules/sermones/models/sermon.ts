@@ -94,8 +94,10 @@ export const esquemaBorradorNota = z
   .object({
     titulo: z.string().trim().max(200, 'sermones.errores.temaLargo'),
     texto: z.string().trim(),
-    destacados: z.array(z.string().trim().min(1).max(300, 'sermones.errores.fraseLarga')).max(50),
-    pasajes: z.array(esquemaReferencia).max(MAXIMO_DE_PASAJES),
+    destacados: z
+      .array(z.string().trim().min(1).max(300, 'sermones.errores.fraseLarga'))
+      .max(50, 'sermones.errores.demasiadasFrases'),
+    pasajes: z.array(esquemaReferencia).max(MAXIMO_DE_PASAJES, 'biblia.errores.demasiadosPasajes'),
   })
   // Solo el tema ya dice algo: en mitad de una predicación, a veces no da para más.
   .refine(({ titulo, texto, destacados }) => titulo + texto + destacados.join('') !== '', {

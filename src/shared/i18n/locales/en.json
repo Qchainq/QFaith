@@ -425,7 +425,8 @@
       "tituloLargo": "That title is too long.",
       "cuerpoVacio": "Write something before saving.",
       "demasiadasEtiquetas": "That’s too many tags.",
-      "fechaInvalida": "That date isn’t valid."
+      "fechaInvalida": "That date isn’t valid.",
+      "etiquetaLarga": "One of the tags is too long."
     },
     "cifrado": "Encrypted on your phone",
     "todo": "All",
@@ -473,7 +474,8 @@
       "tituloVacio": "Write what you want to pray about.",
       "tituloLargo": "That’s too long for a title.",
       "demasiadasPersonas": "That’s too many people for one request.",
-      "avanceVacio": "Write the update before saving it."
+      "avanceVacio": "Write the update before saving it.",
+      "personaLarga": "One of the names is too long. You can put it in the details."
     },
     "campoAvance": "What happened?",
     "sinAvances": "You haven’t written anything about this prayer yet.",
@@ -690,7 +692,8 @@
       "todoTapado": "All the words are covered"
     },
     "errores": {
-      "notaVacia": "Write the note before saving it."
+      "notaVacia": "Write the note before saving it.",
+      "demasiadosPasajes": "That’s too many passages."
     },
     "descarga": {
       "descargar": "Download to read offline",
@@ -1047,7 +1050,8 @@
       "tituloVacio": "Write at least a few words about what happened.",
       "tituloLargo": "The title is too long.",
       "demasiadasPersonas": "That’s too many people for a single memorial.",
-      "fechaInvalida": "That day does not exist. Choose it in the calendar."
+      "fechaInvalida": "That day does not exist. Choose it in the calendar.",
+      "personaLarga": "One of the names is too long. You can put it in what you tell."
     },
     "editar": "Your memory",
     "escribir": "Save a memory",
@@ -1838,7 +1842,8 @@
       "fechaInvalida": "That day does not exist. Choose it in the calendar.",
       "temaLargo": "The topic is too long.",
       "fraseLarga": "That line is too long. You can put it above, in what you take away.",
-      "sinAbrir": "It couldn’t be opened. That link may no longer exist."
+      "sinAbrir": "It couldn’t be opened. That link may no longer exist.",
+      "demasiadasFrases": "That’s too many lines for one note. You can put them above, in what you take away."
     },
     "deTuIglesia": "From your church",
     "enlace": {

@@ -12,6 +12,7 @@ import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
 import { ErrorApp } from '@shared/errores/erroresApp';
 import { cifrarConservando, sobreQueSeCorrige } from '@shared/services/contenido/conservar';
+import { claveDeValidacion } from '@shared/errores/validacion';
 import {
   abrirTextoOpcional,
   sobreQueConserva,
@@ -118,7 +119,7 @@ export function crearRepositorioPulso(dependencias: DependenciasRepositorioPulso
       throw new ErrorApp({
         codigo: 'PULSO_INVALIDO',
         categoria: 'validacion',
-        claveMensaje: contenido.error.issues[0]?.message ?? 'errores.validacion',
+        claveMensaje: claveDeValidacion(contenido.error),
         puedeReintentarse: false,
       });
     }
