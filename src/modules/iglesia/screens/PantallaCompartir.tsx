@@ -53,8 +53,8 @@ export interface PropsPantallaCompartir {
   /** `undefined` mientras se cuenta. */
   readonly alcance: Alcance | undefined;
   readonly sinAlcance?: CargaFallida | null;
-  /** Con qué nombre la verán. `null` si no se ha puesto ninguno. */
-  readonly nombre?: string | null;
+  /** Con qué nombre la verán. `null` si no se ha puesto ninguno; sin él, aún no se sabe. */
+  readonly nombre: string | null | undefined;
   readonly titulo: string;
   readonly detalle: string;
   readonly duracion: Duracion;
@@ -86,7 +86,7 @@ export function PantallaCompartir({
   elegido,
   alcance,
   sinAlcance = null,
-  nombre = null,
+  nombre,
   titulo,
   detalle,
   duracion,
@@ -303,7 +303,7 @@ function AsiLaVeran({
   alEscribirTitulo,
   alEscribirDetalle,
 }: {
-  readonly nombre: string | null;
+  readonly nombre: string | null | undefined;
   readonly titulo: string;
   readonly detalle: string;
   readonly inactivo: boolean;
@@ -344,11 +344,13 @@ function AsiLaVeran({
       ) : (
         <Superficie relleno="md">
           <View style={{ flexDirection: 'row', gap: espaciado.sm + espaciado.xs }}>
-            <Monograma nombre={nombre} />
+            <Monograma nombre={nombre ?? null} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Texto nivel="pie" tono="secundario">
-                {nombre ?? t('compartir.sinNombre')}
-              </Texto>
+              {nombre === undefined ? null : (
+                <Texto nivel="pie" tono="secundario">
+                  {nombre ?? t('compartir.sinNombre')}
+                </Texto>
+              )}
               <Texto nivel="boton">{titulo}</Texto>
               {detalle.trim() === '' ? null : (
                 <Texto nivel="nota" tono="secundario">

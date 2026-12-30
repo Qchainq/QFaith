@@ -281,9 +281,10 @@ export function crearIglesiaEnMemoria() {
             (una.mentor_user_id === usuarioId &&
               !(una.status === 'pending' && bloqueada(yo, una.mentee_user_id))),
         ),
-      pedirMentoria: async ({ mentorId, usuarioId }) => {
+      pedirMentoria: async ({ iglesiaId, mentorId, usuarioId }) => {
         datos.mentorias.push({
           id: nuevoId('mentoria'),
+          church_id: iglesiaId,
           mentor_user_id: mentorId,
           mentee_user_id: usuarioId,
           status: 'pending',
@@ -417,10 +418,15 @@ export function crearIglesiaEnMemoria() {
     datos,
     para,
     /** Mete a alguien en la iglesia, ya aceptado. */
-    entra: (usuarioId: string, nombre: string | null, role = 'member'): void => {
+    entra: (
+      usuarioId: string,
+      nombre: string | null,
+      role = 'member',
+      iglesiaId = 'iglesia-1',
+    ): void => {
       datos.membresias.push({
         id: nuevoId('membresia'),
-        church_id: 'iglesia-1',
+        church_id: iglesiaId,
         user_id: usuarioId,
         role,
         membership_status: 'active',

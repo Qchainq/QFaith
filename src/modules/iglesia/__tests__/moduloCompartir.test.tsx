@@ -54,7 +54,8 @@ jest.mock('@shared/services/supabase/repositorioComparticion', () => ({
   crearRepositorioComparticion: () => mockRepos.comparticion,
 }));
 const mockCopia = { encendida: true };
-const mockPerfil: { nombre: string | null } = { nombre: 'Marta' };
+/** El nombre del perfil no lo ve nadie de la iglesia: aquí es otro, para que se note. */
+const mockPerfil = { nombre: 'Marta María Ruiz Soto' };
 jest.mock('@modules/perfil/hooks/usePerfil', () => ({
   ...jest.requireActual('@modules/perfil/hooks/usePerfil'),
   usePerfil: () => ({ data: mockPerfil }),
@@ -80,7 +81,6 @@ beforeEach(async () => {
     .getState()
     .abrirSesion({ id: MARTA, correo: 'marta@ejemplo.invalid' }, 'dispositivo-1');
   mockCopia.encendida = true;
-  mockPerfil.nombre = 'Marta';
   servidor = crearServidorEnMemoria();
   sincronizacion = crearSincronizacionDePrueba({ usuarioId: MARTA, remoto: servidor });
 
@@ -253,9 +253,32 @@ describe('compartir desde Oración', () => {
   });
 
   it('quien no ha puesto su nombre lo ve antes de enviarla', async () => {
-    mockPerfil.nombre = null;
+    iglesia.datos.membresias.find((una) => una.user_id === MARTA)!.display_name = null;
     await llegarACompartir();
     expect(await screen.findByText(compartir.sinNombre)).toBeTruthy();
+  });
+
+  it('con un nombre distinto en cada iglesia, se ve el de donde se envía', async () => {
+    iglesia.datos.iglesias.push({
+      ...iglesia.datos.iglesias[0]!,
+      id: 'iglesia-2',
+      name: 'La otra iglesia',
+    });
+    iglesia.entra(MARTA, 'Hna. Ruiz', 'member', 'iglesia-2');
+    await llegarACompartir();
+    await screen.findByRole('radio', { name: JOVENES });
+    // Sin elegir dónde no se sabe con cuál: no se dice ninguno.
+    for (const nombre of ['Marta', 'Hna. Ruiz', compartir.sinNombre]) {
+      expect(screen.queryByText(nombre)).toBeNull();
+    }
+
+    await elegir(`${compartir.con.church}, La otra iglesia`);
+    expect(await screen.findByText('Hna. Ruiz')).toBeTruthy();
+    await conJovenes();
+    expect(screen.getByText('Marta')).toBeTruthy();
+    await enviar();
+    await screen.findByText('Compartida con 1 persona.');
+    expect((await loQueLeeAna())[0]?.de).toBe('Marta');
   });
 });
 

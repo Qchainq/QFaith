@@ -88,6 +88,7 @@ export const aEvento = (fila: FilaEvento, inscrito: boolean): Evento => ({
 
 export const aMentoria = (fila: FilaMentoria, nombre: string | null): Mentoria => ({
   id: fila.id,
+  iglesiaId: fila.church_id,
   mentorId: fila.mentor_user_id,
   acompanadoId: fila.mentee_user_id,
   estado:

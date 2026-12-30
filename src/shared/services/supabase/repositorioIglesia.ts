@@ -70,6 +70,8 @@ export interface FilaInscripcion {
 
 export interface FilaMentoria {
   readonly id: string;
+  /** Vacía si la iglesia ya no existe. */
+  readonly church_id: string | null;
   readonly mentor_user_id: string;
   readonly mentee_user_id: string;
   readonly status: string;
@@ -97,7 +99,7 @@ const COL_EVENTO =
   'id,church_id,title,description,location,starts_at,ends_at,capacity,' +
   'registration_required,status';
 const COL_INSCRIPCION = 'id,event_id,user_id,status';
-const COL_MENTORIA = 'id,mentor_user_id,mentee_user_id,status';
+const COL_MENTORIA = 'id,church_id,mentor_user_id,mentee_user_id,status';
 const COL_SERMON =
   'id,church_id,title,speaker_name,sermon_date,public_summary,bible_references,' +
   'audio_path,video_url,publication_status';

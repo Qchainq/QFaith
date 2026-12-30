@@ -253,15 +253,16 @@ describe('a quién llega cada camino', () => {
   it('ofrece los sitios en los que se está, de menos gente a más', async () => {
     iglesia.datos.mentorias.push({
       id: 'm1',
+      church_id: 'iglesia-1',
       mentor_user_id: 'elisa',
       mentee_user_id: MARTA,
       status: 'active',
     });
     expect(await destinosPosibles(iglesia.para(MARTA).iglesia, MARTA)).toEqual([
-      { via: 'mentor', id: 'm1', nombre: 'Elisa' },
-      { via: 'pastor', id: 'iglesia-1', nombre: 'Iglesia de prueba' },
-      { via: 'group', id: 'g1', nombre: 'Jóvenes' },
-      { via: 'church', id: 'iglesia-1', nombre: 'Iglesia de prueba' },
+      { via: 'mentor', id: 'm1', nombre: 'Elisa', miNombre: 'Marta' },
+      { via: 'pastor', id: 'iglesia-1', nombre: 'Iglesia de prueba', miNombre: 'Marta' },
+      { via: 'group', id: 'g1', nombre: 'Jóvenes', miNombre: 'Marta' },
+      { via: 'church', id: 'iglesia-1', nombre: 'Iglesia de prueba', miNombre: 'Marta' },
     ]);
     expect(await quienes({ via: 'mentor', id: 'm1' })).toEqual(['elisa']);
     expect(await quienes({ via: 'pastor', id: 'iglesia-1' })).toEqual(['elisa']);
@@ -273,8 +274,20 @@ describe('a quién llega cada camino', () => {
     iglesia.datos.membresias[0]!.membership_status = 'pending';
     iglesia.datos.deGrupo[0]!.status = 'pending';
     iglesia.datos.mentorias.push(
-      { id: 'm1', mentor_user_id: 'elisa', mentee_user_id: MARTA, status: 'pending' },
-      { id: 'm2', mentor_user_id: MARTA, mentee_user_id: 'ana', status: 'active' },
+      {
+        id: 'm1',
+        church_id: 'iglesia-1',
+        mentor_user_id: 'elisa',
+        mentee_user_id: MARTA,
+        status: 'pending',
+      },
+      {
+        id: 'm2',
+        church_id: 'iglesia-1',
+        mentor_user_id: MARTA,
+        mentee_user_id: 'ana',
+        status: 'active',
+      },
     );
     expect(await destinosPosibles(iglesia.para(MARTA).iglesia, MARTA)).toEqual([]);
   });

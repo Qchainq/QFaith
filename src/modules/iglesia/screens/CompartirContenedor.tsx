@@ -1,7 +1,6 @@
 // Contenedor de «Compartir esta oración». Se abre desde una petición guardada.
 import { useEffect, useState } from 'react';
 
-import { usePerfil } from '@modules/perfil/hooks/usePerfil';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import type { RepositorioComparticion } from '@shared/services/supabase/repositorioComparticion';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
@@ -13,7 +12,13 @@ import {
   useDondeEsta,
   useRetirar,
 } from '../hooks/useCompartir';
-import { caducidad, claveDeCamino, nombresEnElTexto, type Duracion } from '../models/compartir';
+import {
+  caducidad,
+  claveDeCamino,
+  miNombreEn,
+  nombresEnElTexto,
+  type Duracion,
+} from '../models/compartir';
 import { PantallaCompartir } from './PantallaCompartir';
 
 export interface PropsCompartirContenedor {
@@ -45,7 +50,6 @@ export function CompartirContenedor({
   const [elegido, setElegido] = useState<string | null>(null);
   const [enviada, setEnviada] = useState<{ personas: number; faltan: number } | null>(null);
 
-  const perfil = usePerfil();
   const destinos = useDestinos(repositorio);
   const donde = useDondeEsta(peticion.id, comparticion);
   const destino = destinos.data?.find((uno) => claveDeCamino(uno) === elegido) ?? null;
@@ -67,7 +71,7 @@ export function CompartirContenedor({
       elegido={elegido}
       alcance={alcance.data}
       sinAlcance={cargaFallida(alcance)}
-      nombre={perfil.data?.nombre ?? null}
+      nombre={miNombreEn(destinos.data ?? [], destino)}
       titulo={titulo}
       detalle={detalle}
       duracion={duracion}

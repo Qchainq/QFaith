@@ -81,6 +81,7 @@ export interface Evento {
 
 export interface Mentoria {
   readonly id: string;
+  readonly iglesiaId: string | null;
   readonly mentorId: string;
   readonly acompanadoId: string;
   readonly estado: 'pending' | 'active' | 'ended' | 'rejected';

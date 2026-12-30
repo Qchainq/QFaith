@@ -26,6 +26,26 @@ export type ContenidoCompartido = z.infer<typeof esquemaContenidoCompartido>;
 export interface Destino extends Camino {
   /** El de la iglesia o el grupo; en un acompañamiento, el de quien acompaña. */
   readonly nombre: string | null;
+  /**
+   * Con qué nombre me ven a mí ahí. Es el que puse en esa iglesia, y no el de mi perfil:
+   * el del perfil no sale del teléfono sin cifrar.
+   */
+  readonly miNombre: string | null;
+}
+
+/**
+ * Con qué nombre la verán. Antes de elegir dónde, solo se sabe si es el mismo en todas
+ * partes: si no lo es, `undefined`, que no es lo mismo que no haber puesto ninguno.
+ */
+export function miNombreEn(
+  destinos: readonly Destino[],
+  elegido: Destino | null,
+): string | null | undefined {
+  if (elegido !== null) return elegido.miNombre;
+  const [primero, ...resto] = destinos;
+  return resto.every(({ miNombre }) => miNombre === primero?.miNombre)
+    ? primero?.miNombre
+    : undefined;
 }
 
 export const claveDeCamino = ({ via, id }: Camino): string => `${via}:${id}`;

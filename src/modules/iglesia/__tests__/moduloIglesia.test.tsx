@@ -133,6 +133,7 @@ const conMentora = (status = 'active'): void => {
   iglesia.entra('elisa', 'Elisa', 'mentor');
   iglesia.datos.mentorias.push({
     id: 'mentoria-1',
+    church_id: 'iglesia-1',
     mentor_user_id: 'elisa',
     mentee_user_id: MARTA,
     status,
@@ -385,6 +386,7 @@ describe('contestar a quien lo pide', () => {
     });
     iglesia.datos.mentorias.push({
       id: 'de-ana',
+      church_id: 'iglesia-1',
       mentor_user_id: MARTA,
       mentee_user_id: 'ana',
       status: 'pending',
@@ -703,6 +705,7 @@ describe('no querer recibir', () => {
     const { mentorias } = textos;
     iglesia.datos.mentorias.push({
       id: 'mentoria-1',
+      church_id: 'iglesia-1',
       mentor_user_id: 'ana',
       mentee_user_id: MARTA,
       status: 'active',

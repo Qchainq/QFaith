@@ -63,21 +63,38 @@ export async function destinosPosibles(
   const dentro = gruposMios.filter((fila) => fila.status === 'active');
   const grupos = await repositorio.gruposPorId(dentro.map((fila) => fila.group_id));
   const activas = iglesias.filter(({ membresia }) => membresia.estado === 'active');
+  const miNombreEn = new Map(
+    activas.map(({ iglesia, membresia }) => [iglesia.id, membresia.nombre]),
+  );
+  const enSuIglesia = (iglesiaId: string | null): string | null =>
+    miNombreEn.get(iglesiaId ?? '') ?? null;
 
   return [
     ...mentorias
       .filter((una) => una.estado === 'active' && una.acompanadoId === usuarioId)
-      .map(({ id, nombre }): Destino => ({ via: 'mentor', id, nombre })),
+      .map(({ id, nombre, iglesiaId }): Destino => ({
+        via: 'mentor',
+        id,
+        nombre,
+        miNombre: enSuIglesia(iglesiaId),
+      })),
     ...activas.map(({ iglesia }): Destino => ({
       via: 'pastor',
       id: iglesia.id,
       nombre: iglesia.nombre,
+      miNombre: enSuIglesia(iglesia.id),
     })),
-    ...grupos.map(({ id, name }): Destino => ({ via: 'group', id, nombre: name })),
+    ...grupos.map(({ id, name, church_id }): Destino => ({
+      via: 'group',
+      id,
+      nombre: name,
+      miNombre: enSuIglesia(church_id),
+    })),
     ...activas.map(({ iglesia }): Destino => ({
       via: 'church',
       id: iglesia.id,
       nombre: iglesia.nombre,
+      miNombre: enSuIglesia(iglesia.id),
     })),
   ];
 }

@@ -50,6 +50,7 @@ unaIglesia.entra('usuario-2', 'Ana');
 unaIglesia.grupo('g1', 'Jóvenes', 'usuario-1', 'usuario-2');
 unaIglesia.datos.mentorias.push({
   id: 'm1',
+  church_id: 'iglesia-1',
   mentor_user_id: 'usuario-1',
   mentee_user_id: 'usuario-2',
   status: 'pending',
