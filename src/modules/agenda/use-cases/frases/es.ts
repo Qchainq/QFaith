@@ -728,6 +728,13 @@ const esInfinitivo = (palabra: string): boolean => {
   return verbo.length > 4 || VERBO_CORTO.test(verbo);
 };
 
+const LEVANTARSE =
+  /^[^a-z]*(?:madrugar|levantar(?:me|te|se|nos)|despertar(?:me|te|se|nos|l[aeo]s?| a))\b(?!.*\bsiesta\b)|\bde (?:madrugada|amanecer)\b/;
+const PRIMER_DESAYUNO = 5;
+/** «Desayuno de varones» y «quedar a desayunar», y no «organizar el desayuno» ni «pan para el desayuno». */
+const DESAYUNO =
+  /^[^a-z]*(?:(?:ir|quedar|salir|vernos|reunirnos) (?:a|para) |(?:el|un|mi|gran) )?desayun/;
+
 export const ES: Lengua = {
   temas: [
     AVISOS,
@@ -750,6 +757,8 @@ export const ES: Lengua = {
   // Levantarse, y no «levantar la ofrenda».
   deManana:
     /\b(?:desayun\w*|madrug\w*|levantar(?:me|te|se|nos)|despertar(?:me|te|se|nos|l[aeo]s?| a)|despertador|amanecer)\b/,
+  esAlEmpezarElDia: (frase, hora) =>
+    LEVANTARSE.test(frase) || (hora >= PRIMER_DESAYUNO && DESAYUNO.test(frase)),
   // La santa cena es un culto, y suele ser por la mañana.
   // Las formas de «cenar» una a una: «el centro» no es una de ellas.
   deTarde:

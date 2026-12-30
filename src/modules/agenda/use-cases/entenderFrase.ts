@@ -287,7 +287,7 @@ function conFranja(hora: number, franja: Franja): number {
 /** En minutos desde que empieza el día. `ahora` solo si es para hoy. */
 function lasHoras(
   { empieza, acaba, dura, franja }: Hallazgo,
-  { deManana, deTarde }: Lengua,
+  { deManana, deTarde, esAlEmpezarElDia }: Lengua,
   pistas: string,
   ahora: number | null,
 ): { readonly empieza: number; readonly acaba: number | null } | null {
@@ -318,9 +318,9 @@ function lasHoras(
     const temprano = enMinutos(empieza, empieza.hora);
     const esDeTarde = deTarde.test(pistas);
     // Un desayuno a las ocho, escrito a las diez, es el de mañana y no a las ocho de la tarde.
-    if (!esDeTarde && deManana.test(pistas)) return temprano;
+    if (!esDeTarde && esAlEmpezarElDia(pistas, empieza.hora)) return temprano;
     const [una, otra] =
-      !esDeTarde && empieza.hora >= 8
+      !esDeTarde && (deManana.test(pistas) || empieza.hora >= 8)
         ? [temprano, temprano + MEDIO_DIA]
         : [temprano + MEDIO_DIA, temprano];
     return ahora !== null && una <= ahora && otra > ahora ? otra : una;

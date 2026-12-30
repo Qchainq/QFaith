@@ -715,3 +715,28 @@ describe('una «h» detrás del número es la hora, o lo que dura', () => {
     ['Estudiar 3 h mañana', 'Estudiar 3 h', tarea({ fecha: MANANA })],
   ]);
 });
+
+describe('comprar pan para el desayuno no es de madrugada', () => {
+  comprobar('es', [
+    [
+      'Reunión para organizar el desayuno a las 4',
+      'Reunión para organizar el desayuno',
+      cita(null, '16:00'),
+    ],
+    [
+      'Comprar pan para el desayuno a las 6',
+      'Comprar pan para el desayuno',
+      tarea({ hora: '18:00' }),
+    ],
+    ['Levantarme de la siesta a las 5', 'Levantarme de la siesta', tarea({ hora: '17:00' })],
+    ['Despertarme a las 5', 'Despertarme', tarea({ fecha: MANANA, hora: '05:00' })],
+  ]);
+  comprobar('en', [
+    [
+      'Meeting about the prayer breakfast at 4',
+      'Meeting about the prayer breakfast',
+      cita(null, '16:00'),
+    ],
+    ['Prayer breakfast at 6:30', 'Prayer breakfast', cita(MANANA, '06:30')],
+  ]);
+});

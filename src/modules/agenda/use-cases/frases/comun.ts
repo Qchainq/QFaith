@@ -90,6 +90,8 @@ export interface Lengua {
   /** Palabras que dicen si es por la mañana o por la tarde. */
   readonly deManana: RegExp;
   readonly deTarde: RegExp;
+  /** Es el desayuno, o levantarse. «Comprar pan para el desayuno» solo lo nombra. */
+  readonly esAlEmpezarElDia: (frase: string, hora: number) => boolean;
   /** Lo que se queda colgando al quitar lo de alrededor. */
   readonly colgante: RegExp;
   /** Y lo que se queda delante de un encargo: «Recuérdame mañana que…». */
