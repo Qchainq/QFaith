@@ -127,7 +127,6 @@ export function PersonasContenedor({
               .map(({ nombre }) => nombre)}
             aMedias={aMedias}
             avisos={avisos}
-            guardando={guardar.isPending}
             alGuardar={async (borrador) => {
               const guardada = await guardar.mutateAsync(borrador);
               await trasGuardar(proximoAvisoDeCumple(guardada, new Date()));

@@ -32,13 +32,10 @@ export function PantallaEscribirContrasena({
 }: PropsPantallaEscribirContrasena) {
   const { t } = useTranslation();
   const [contrasena, setContrasena] = useState('');
-  const [ocupado, setOcupado] = useState(false);
-  const { error, intentar } = useIntento();
+  const { error, enMarcha: ocupado, intentar } = useIntento();
 
   const abrir = async (): Promise<void> => {
-    setOcupado(true);
     await intentar(() => alAbrir(contrasena), 'errores.generico');
-    setOcupado(false);
   };
 
   return (

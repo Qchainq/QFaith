@@ -39,8 +39,7 @@ export function PantallaElegirContrasena({
   const [tocada, setTocada] = useState(false);
   const [guardada, setGuardada] = useState(false);
   const [faltaGuardarla, setFaltaGuardarla] = useState(false);
-  const [ocupado, setOcupado] = useState(false);
-  const { error, intentar } = useIntento();
+  const { error, enMarcha: ocupado, intentar } = useIntento();
 
   const falta = revisarContrasenaNueva(contrasena, correo);
 
@@ -48,9 +47,7 @@ export function PantallaElegirContrasena({
     setTocada(true);
     setFaltaGuardarla(!guardada);
     if (falta !== null || !guardada) return;
-    setOcupado(true);
     await intentar(() => alElegir(contrasena), 'errores.generico');
-    setOcupado(false);
   };
 
   return (

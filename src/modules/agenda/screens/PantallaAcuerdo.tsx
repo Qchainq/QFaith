@@ -36,7 +36,6 @@ export interface PropsPantallaAcuerdo {
   /** Los nombres que se proponen al encargárselo a alguien que no estaba. */
   readonly conocidos?: readonly string[];
   readonly aMedias?: AMedias<FormularioAcuerdo>;
-  readonly guardando?: boolean;
   readonly alGuardar: (valores: FormularioAcuerdo) => Promise<void>;
   readonly alCancelar: () => void;
 }
@@ -45,7 +44,6 @@ export function PantallaAcuerdo({
   partida,
   conocidos = [],
   aMedias,
-  guardando = false,
   alGuardar,
   alCancelar,
 }: PropsPantallaAcuerdo) {
@@ -58,7 +56,7 @@ export function PantallaAcuerdo({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { que, quien, paraCuando } = valores;
-  const { error, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento();
   const [pedidaOtra, setPedidaOtra] = useState(false);
   const deLaCita = [...new Set(partida.deLaCita)];
   // Con quién era ha podido cambiar desde que se dejó a medias. Quien ya estaba elegido sigue.
@@ -72,8 +70,8 @@ export function PantallaAcuerdo({
       alDescartar={() => void descartar()}
       fallo={error}
       guardar={{
-        etiqueta: t(guardando ? 'comun.guardando' : 'comun.guardar'),
-        cargando: guardando,
+        etiqueta: t(enMarcha ? 'comun.guardando' : 'comun.guardar'),
+        cargando: enMarcha,
         alPulsar: () =>
           void intentar(async () => {
             if (esOtra && quien.trim() === '') sinDecirQuien();

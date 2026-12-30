@@ -20,7 +20,6 @@ export interface PropsPantallaCharla {
   readonly esNueva: boolean;
   readonly conocidos: readonly string[];
   readonly aMedias?: AMedias<FormularioCharla>;
-  readonly guardando?: boolean;
   readonly alGuardar: (valores: FormularioCharla) => Promise<void>;
   readonly alCancelar: () => void;
 }
@@ -30,7 +29,6 @@ export function PantallaCharla({
   esNueva,
   conocidos,
   aMedias,
-  guardando = false,
   alGuardar,
   alCancelar,
 }: PropsPantallaCharla) {
@@ -38,7 +36,7 @@ export function PantallaCharla({
   const formulario = useFormulario<FormularioCharla>({ partida, esNuevo: esNueva, aMedias });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { dia, personas, notas } = valores;
-  const { error, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento();
   return (
     <PantallaBase
       titulo={t(esNueva ? 'agenda.encuentro.charlaNueva' : 'agenda.encuentro.editarCharla')}
@@ -48,8 +46,8 @@ export function PantallaCharla({
       alDescartar={() => void descartar()}
       fallo={error}
       guardar={{
-        etiqueta: t(guardando ? 'comun.guardando' : 'comun.guardar'),
-        cargando: guardando,
+        etiqueta: t(enMarcha ? 'comun.guardando' : 'comun.guardar'),
+        cargando: enMarcha,
         alPulsar: () =>
           void intentar(async () => {
             await alGuardar(valores);

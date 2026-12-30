@@ -91,7 +91,6 @@ export function EscribirDeEncuentro({
               esNuevo={registro === undefined}
               dia={registro?.de.dia ?? leerClaveDeFormulario(cual)?.dia ?? hoy}
               aMedias={aMedias}
-              guardando={escribirNotas.isPending}
               alGuardar={async (valores) => {
                 const de = registro?.de ?? deLoEscrito(cual, valores);
                 if (de !== null) {
@@ -122,7 +121,6 @@ export function EscribirDeEncuentro({
             partida={formularioDeAcuerdo(registro?.de ?? SIN_CITA)}
             conocidos={conocidos}
             aMedias={aMedias}
-            guardando={acordar.isPending}
             alGuardar={async (valores) => {
               await acordar.mutateAsync({
                 de: registro?.de ?? deLoEscrito(cual, valores),
@@ -155,7 +153,6 @@ export function EscribirDeEncuentro({
             esNueva={lo === null}
             conocidos={conocidos}
             aMedias={aMedias}
-            guardando={guardarCharla.isPending}
             alGuardar={async ({ dia, personas, notas }) => {
               const id = await guardarCharla.mutateAsync({
                 ...(lo === null ? {} : { id: lo.ids[0] }),

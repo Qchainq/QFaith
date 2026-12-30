@@ -39,7 +39,6 @@ export interface PropsPantallaEditarPersona {
   readonly aMedias?: AMedias<FormularioPersona>;
   /** Para decir antes de guardar si el aviso va a sonar. */
   readonly avisos: AvisosDelFormulario;
-  readonly guardando?: boolean;
   readonly alGuardar: (borrador: BorradorPersona) => Promise<void>;
   readonly alCancelar: () => void;
 }
@@ -49,7 +48,6 @@ export function PantallaEditarPersona({
   nombresDeOtras,
   aMedias,
   avisos,
-  guardando = false,
   alGuardar,
   alCancelar,
 }: PropsPantallaEditarPersona) {
@@ -61,7 +59,7 @@ export function PantallaEditarPersona({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { nombre, mes, dia, avisoDeCumple, notas } = valores;
-  const { error, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento();
 
   const suId = persona?.id ?? '';
   const cumple = cumpleDe({ mes, dia });
@@ -86,9 +84,9 @@ export function PantallaEditarPersona({
       alDescartar={() => void descartar()}
       fallo={error}
       guardar={{
-        etiqueta: t(guardando ? 'comun.guardando' : 'comun.guardar'),
+        etiqueta: t(enMarcha ? 'comun.guardando' : 'comun.guardar'),
         alPulsar: () => void guardar(),
-        cargando: guardando,
+        cargando: enMarcha,
       }}
     >
       <Desplazable separacion="ml">

@@ -21,7 +21,6 @@ export interface PropsPantallaNotas {
   readonly esNuevo: boolean;
   readonly dia: string;
   readonly aMedias?: AMedias<FormularioNotas>;
-  readonly guardando?: boolean;
   readonly alGuardar: (valores: FormularioNotas) => Promise<void>;
   readonly alCancelar: () => void;
 }
@@ -31,7 +30,6 @@ export function PantallaNotas({
   esNuevo,
   dia,
   aMedias,
-  guardando = false,
   alGuardar,
   alCancelar,
 }: PropsPantallaNotas) {
@@ -45,7 +43,7 @@ export function PantallaNotas({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { titulo, deLaCita, notas } = valores;
-  const { error, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento();
   return (
     <PantallaBase
       titulo={t('agenda.encuentro.notas')}
@@ -56,8 +54,8 @@ export function PantallaNotas({
       alDescartar={() => void descartar()}
       fallo={error}
       guardar={{
-        etiqueta: t(guardando ? 'comun.guardando' : 'comun.guardar'),
-        cargando: guardando,
+        etiqueta: t(enMarcha ? 'comun.guardando' : 'comun.guardar'),
+        cargando: enMarcha,
         alPulsar: () =>
           void intentar(async () => {
             await alGuardar(valores);

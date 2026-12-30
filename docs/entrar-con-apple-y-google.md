@@ -25,7 +25,8 @@ En el panel de Supabase, *Authentication → Sign In / Providers → Email*:
    otra persona y esperar a que su dueño entrara con Google: los dos acabarían en la misma.
    Por eso, **mientras esté apagado los botones no salen**, aunque lo demás esté bien.
 2. **Borra las cuentas de prueba** que se crearan con esa opción apagada, en *Authentication
-   → Users*. Sus correos no los comprobó nadie.
+   → Users*. Sus correos no los comprobó nadie. La que hiciste con tu propio correo puedes
+   dejarla: sabes que es tuyo.
 3. **Deja apagada «Require current password when updating»**, que es como viene. Encendida,
    quien se quede a mitad al elegir su contraseña tendría que pasar por «Olvidé mi
    contraseña».

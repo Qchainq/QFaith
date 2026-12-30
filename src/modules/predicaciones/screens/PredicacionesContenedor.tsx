@@ -112,7 +112,6 @@ export function PredicacionesContenedor({
             dia={dia}
             aMedias={aMedias}
             avisos={avisos}
-            guardando={guardar.isPending}
             alGuardar={async (borrador) => {
               await trasGuardar(avisoPedido(await guardar.mutateAsync(borrador), new Date()));
               volver();

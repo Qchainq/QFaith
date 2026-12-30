@@ -58,7 +58,6 @@ export interface PropsPantallaEditarPredicacion {
   readonly dia?: string | undefined;
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioPredicacion>;
-  readonly guardando?: boolean;
   /** Para decir antes de guardar si el aviso va a sonar. */
   readonly avisos: AvisosDelFormulario;
   readonly alGuardar: (borrador: BorradorPredicacion) => Promise<void>;
@@ -73,7 +72,6 @@ export function PantallaEditarPredicacion({
   predicacion,
   dia,
   aMedias,
-  guardando = false,
   avisos,
   alGuardar,
   alCancelar,
@@ -97,7 +95,7 @@ export function PantallaEditarPredicacion({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { titulo, clase, fecha, hora, aviso, lugar, idea, bosquejo, pasos } = valores;
-  const { error, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento();
   const [abierta, setAbierta] = useState<FilaAbierta | null>(null);
 
   const ahora = new Date();
@@ -148,7 +146,7 @@ export function PantallaEditarPredicacion({
       guardar={{
         etiqueta: t('comun.guardar'),
         alPulsar: () => void guardar(),
-        cargando: guardando,
+        cargando: enMarcha,
       }}
     >
       <Desplazable separacion="ml">
