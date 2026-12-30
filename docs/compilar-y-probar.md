@@ -123,7 +123,7 @@ nada.
 No hacen falta ni la cuenta de Expo ni la de pago. A cambio, **deja de abrirse a los 7
 días** y hay que volver a instalarla; lo escrito no se pierde.
 
-Una sola vez, en el Mac:
+Una sola vez, en el Mac, con unos 10 GB libres en el disco:
 
 1. **Xcode** 26.4 o más nuevo, de la App Store. Ábrelo una vez y deja que instale lo que
    pida, con iOS marcado.

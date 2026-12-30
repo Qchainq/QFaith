@@ -70,7 +70,10 @@ Cobertura global 98,9 % de líneas, por encima del 80 % que pide el documento, y
 por encima del 90 % en dominio, seguridad, cifrado y sincronización.
 
 Lo que no puede afirmarse desde aquí: que no haya errores críticos **en un
-teléfono**. Nada de esto ha corrido en un iPhone ni en un Android reales.
+teléfono**. El 30 de diciembre de 2026 se instaló y se abrió por primera vez en un iPhone
+de verdad, compilada con Xcode 27 y una cuenta de Apple gratuita. Falta pasar en él la lista de «Qué
+probar primero» de [`compilar-y-probar.md`](compilar-y-probar.md), y no ha corrido en
+ningún Android que no sea simulado.
 
 ## 4. Sin vulnerabilidades críticas conocidas — **Cumplido**
 
