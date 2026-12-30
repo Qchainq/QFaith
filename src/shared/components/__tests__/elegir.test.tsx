@@ -234,6 +234,12 @@ describe('HojaInferior', () => {
     expect(alCerrar).toHaveBeenCalledTimes(1);
     expect(atras.salirDeLaAplicacion).not.toHaveBeenCalled();
   });
+
+  it('y con el gesto de volver de VoiceOver', () => {
+    montar();
+    fireEvent(screen.getByText('Lo de dentro'), 'accessibilityEscape');
+    expect(alCerrar).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('Interruptor', () => {

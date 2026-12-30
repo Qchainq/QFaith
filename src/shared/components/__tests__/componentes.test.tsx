@@ -432,6 +432,12 @@ describe('PantallaBase', () => {
     expect(alPulsar).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Eliminar')).toBeNull();
     expect(screen.getByRole('header', { name: 'Petición' })).toBeTruthy();
+
+    // Quien no ve la pantalla lo cierra sin elegir con el gesto de volver.
+    abrir();
+    fireEvent(screen.getByText('Eliminar'), 'accessibilityEscape');
+    expect(alPulsar).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Eliminar')).toBeNull();
   });
 
   it('lo fijo va con la cabecera: lo que sube no pasa por detrás', () => {

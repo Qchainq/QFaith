@@ -81,6 +81,7 @@ export function MenuCrear({ alElegir, alCerrar, abajo }: PropsMenuCrear) {
       />
       <Animated.View
         accessibilityViewIsModal
+        onAccessibilityEscape={alCerrar}
         style={[
           styles.tarjeta,
           {

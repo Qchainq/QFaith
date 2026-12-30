@@ -24,6 +24,7 @@ export function PreguntaDeSalida({ alSeguir, alSalir, abajo, lateral }: PropsPre
   return (
     <View
       accessibilityViewIsModal
+      onAccessibilityEscape={alSeguir}
       style={[
         StyleSheet.absoluteFill,
         styles.fondo,

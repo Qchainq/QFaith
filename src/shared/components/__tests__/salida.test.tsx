@@ -134,6 +134,16 @@ describe('la pregunta', () => {
     expect(atras.salirDeLaAplicacion).not.toHaveBeenCalled();
   });
 
+  it('el gesto de volver de VoiceOver es seguir editando', () => {
+    renderizar(<Formulario />);
+    escribir('Lo de hoy');
+    pulsar('Volver');
+    fireEvent(screen.getByText('¿Salir sin guardar?'), 'accessibilityEscape');
+
+    expect(pregunta()).toBeNull();
+    expect(alVolver).not.toHaveBeenCalled();
+  });
+
   it('mientras está, el lector de pantalla no llega a lo de detrás', () => {
     renderizar(<Formulario />);
     escribir('Lo de hoy');
@@ -213,10 +223,16 @@ describe('algo abierto encima', () => {
     });
   });
 
-  it('volver atrás lo cierra, sin salir y sin preguntar por lo que hay debajo', async () => {
+  it.each([
+    ['volver atrás', () => atras.pulsar()],
+    [
+      'el gesto de volver de VoiceOver',
+      () => fireEvent(screen.getByText('La foto'), 'accessibilityEscape'),
+    ],
+  ])('%s lo cierra, sin salir y sin preguntar por lo que hay debajo', async (_como, vuelve) => {
     abrir(true);
 
-    await atras.pulsar();
+    await vuelve();
 
     expect(alCerrar).toHaveBeenCalledTimes(1);
     expect(alVolver).not.toHaveBeenCalled();

@@ -2,7 +2,7 @@
 //
 // El fallo que esto vigila solo se veía en un teléfono: allí ganaban los
 // `start: 0` y `end: 0` de React Navigation, y la barra iba de borde a borde.
-import { screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
@@ -138,6 +138,11 @@ describe('el «+»', () => {
     await atras.pulsar();
     expect(abierto()).toBe(false);
     expect(atras.salirDeLaAplicacion).not.toHaveBeenCalled();
+
+    // Y el gesto de volver de VoiceOver.
+    await pulsar(es.crear.abrir);
+    fireEvent(screen.getByRole('button', { name: opciones[0]! }), 'accessibilityEscape');
+    expect(abierto()).toBe(false);
 
     // Y tocar una pestaña, también.
     await pulsar(es.crear.abrir);

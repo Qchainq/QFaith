@@ -39,6 +39,7 @@ export function CapaEncima({
   return (
     <View
       accessibilityViewIsModal
+      onAccessibilityEscape={alCerrar}
       style={[
         StyleSheet.absoluteFill,
         {

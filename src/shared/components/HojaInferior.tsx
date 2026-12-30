@@ -46,6 +46,7 @@ export function HojaInferior({ titulo, alCerrar, children }: PropsHojaInferior) 
 
   return (
     <View
+      onAccessibilityEscape={alCerrar}
       style={{
         marginHorizontal: -SOBRESALE,
         // Llega casi hasta el borde: la franja del sistema queda dentro de ella.

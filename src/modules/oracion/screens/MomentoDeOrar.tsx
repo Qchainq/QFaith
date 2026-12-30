@@ -93,7 +93,10 @@ function Dentro({
     void intentar(() => alCambiarEstado(otro), 'errores.cambio');
 
   return (
-    <View style={{ flex: 1, backgroundColor: escena.lomasDeNoche[1] }}>
+    <View
+      onAccessibilityEscape={alCerrar}
+      style={{ flex: 1, backgroundColor: escena.lomasDeNoche[1] }}
+    >
       <Noche lunaCubierta={altoDelTexto > libre} />
       <View
         style={{

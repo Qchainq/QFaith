@@ -32,7 +32,11 @@ export interface PropsMenuDeCabecera {
 export function MenuDeCabecera({ acciones, alCerrar, arriba, lateral }: PropsMenuDeCabecera) {
   const { colores, espaciado, radios } = useTema();
   return (
-    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, styles.encima]}>
+    <View
+      accessibilityViewIsModal
+      onAccessibilityEscape={alCerrar}
+      style={[StyleSheet.absoluteFill, styles.encima]}
+    >
       <Pressable
         onPress={alCerrar}
         // Quien no ve la pantalla cierra con el gesto de volver, o eligiendo.

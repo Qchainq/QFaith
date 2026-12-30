@@ -443,6 +443,10 @@ describe('el momento de orar', () => {
     expect(screen.queryByText('1 de 1')).toBeNull();
     await pulsar(es.comun.cerrar);
     // Se abrió desde ella: a ella se vuelve.
+    await pulsar(oracion.orarAhora);
+
+    // Y con el gesto de volver de VoiceOver, igual.
+    fireEvent(await screen.findByRole('button', { name: momento.amen }), 'accessibilityEscape');
     expect(await screen.findByRole('button', { name: oracion.orarAhora })).toBeTruthy();
   });
 
