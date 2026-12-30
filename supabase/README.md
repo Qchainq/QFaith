@@ -14,6 +14,7 @@ añadirse ninguna.**
 | `migrations/000*.sql` | Fuente. Se aplican en orden. |
 | `esquema-completo.sql` | Generado. Todas las migraciones concatenadas, para una base **vacía**. Regenerar con `npm run sql:combinar`. |
 | `migraciones-pendientes.sql` | Generado. Solo de una migración en adelante, para una base que ya tiene parte aplicada. Regenerar con `npm run sql:pendientes 0006`. |
+| `biblia/` | La Reina-Valera 1909 y lo que la carga. Los pasos, en [`docs/poner-la-biblia.md`](../docs/poner-la-biblia.md). |
 | `correos/` | Plantillas para pegar en el panel de Supabase. |
 | `tests/00_sustituto_auth.sql` | Sustituto local del esquema `auth`. Solo para PostgreSQL local: **nunca se aplica a un proyecto real.** |
 | `tests/01_…` a `14_….sql` | Baterías de aislamiento, eliminación de cuenta, papelera, dispositivos retirados, compartir en la iglesia y dejar de recibir. |
