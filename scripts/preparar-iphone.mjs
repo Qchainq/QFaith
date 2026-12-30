@@ -1,0 +1,153 @@
+// `npm run iphone`: deja la aplicación lista en Xcode para instalarla en un iPhone con
+// una cuenta de Apple gratuita. Solo funciona en un Mac.
+//
+// Hace falta porque Xcode, abierto desde el Dock, no ve las variables de la terminal:
+// sin ellas la aplicación se compila sin saber a qué servidor conectarse y se cierra al
+// abrirse. Aquí se dejan donde Xcode sí las lee, en `ios/`, que nunca se sube.
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import { problemasDelEntorno } from './comprobar-entorno.mjs';
+
+const RAIZ = fileURLToPath(new URL('..', import.meta.url));
+const IOS = join(RAIZ, 'ios');
+const XCODE_MINIMO = [26, 4];
+
+const VARIABLES = [
+  'EXPO_PUBLIC_ENTORNO',
+  'EXPO_PUBLIC_SUPABASE_URL',
+  'EXPO_PUBLIC_SUPABASE_ANON_KEY',
+  'EXPO_PUBLIC_CORREO_AYUDA',
+  'QFAITH_APPLE_GRATUITA',
+];
+
+const entreComillas = (valor) => `'${valor.replaceAll("'", "'\\''")}'`;
+
+/** Lo que Xcode lee antes de compilar (`ios/.xcode.env.local`). */
+export function entornoParaXcode(variables, node) {
+  return [['NODE_BINARY', node], ...VARIABLES.map((nombre) => [nombre, variables[nombre]?.trim()])]
+    .filter(([, valor]) => valor)
+    .map(([nombre, valor]) => `export ${nombre}=${entreComillas(valor)}\n`)
+    .join('');
+}
+
+/**
+ * Que el botón ▶ instale la aplicación entera. Como viene, la deja a medias y le pide el
+ * resto al Mac cada vez que se abre: al desenchufar el cable dejaría de funcionar.
+ */
+export function queSeInstaleEntera(esquema) {
+  const conRelease = esquema.replace(
+    /(<LaunchAction\s+buildConfiguration = ")[^"]+"/,
+    '$1Release"',
+  );
+  if (!/<LaunchAction\s+buildConfiguration = "Release"/.test(conRelease)) {
+    throw new Error('El proyecto de Xcode no tiene la forma esperada.');
+  }
+  return conRelease;
+}
+
+/** La cuenta de Apple que se eligió en Xcode la vez anterior, si hubo una. */
+export function cuentaElegida(proyectoDeXcode) {
+  return /DEVELOPMENT_TEAM = "?([A-Z0-9]{10})"?;/.exec(proyectoDeXcode)?.[1];
+}
+
+/** @returns {boolean} si esa versión («Xcode 26.4.1») sirve para esta aplicación. */
+export function sirveEsteXcode(dice) {
+  const [, mayor, menor] = /Xcode (\d+)(?:\.(\d+))?/.exec(dice) ?? [];
+  if (mayor === undefined) return false;
+  const [minimo, minimoMenor] = XCODE_MINIMO;
+  return Number(mayor) > minimo || (Number(mayor) === minimo && Number(menor ?? 0) >= minimoMenor);
+}
+
+function parar(...lineas) {
+  console.error(`\n✗ ${lineas.join('\n  ')}\n`);
+  process.exit(1);
+}
+
+function loQueDice(orden, ...argumentos) {
+  try {
+    return execFileSync(orden, argumentos, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch {
+    return null;
+  }
+}
+
+function nombreDelProyecto() {
+  if (!existsSync(IOS)) return undefined;
+  const proyecto = readdirSync(IOS).find((nombre) => nombre.endsWith('.xcodeproj'));
+  return proyecto?.replace('.xcodeproj', '');
+}
+
+function comprobarElMac() {
+  const xcode = loQueDice('xcodebuild', '-version');
+  if (xcode === null) {
+    parar(
+      'No encuentro Xcode. Ábrelo una vez, acepta sus condiciones y espera a que termine de',
+      'instalar lo que pida. Si ya lo hiciste, ejecuta esto y vuelve a probar:',
+      '',
+      'sudo xcode-select --switch /Applications/Xcode.app',
+    );
+  }
+  if (!sirveEsteXcode(xcode)) {
+    parar(
+      `Hace falta Xcode ${XCODE_MINIMO.join('.')} o más nuevo, y tienes ${xcode.split('\n')[0]}.`,
+      'Actualízalo desde la App Store y vuelve a probar.',
+    );
+  }
+  if (loQueDice('pod', '--version') === null) {
+    parar('Falta CocoaPods. Instálalo con esto y vuelve a probar:', '', 'brew install cocoapods');
+  }
+}
+
+function preparar() {
+  if (process.platform !== 'darwin') parar('Esto solo funciona en un Mac: Xcode no existe fuera.');
+
+  const variables = { ...process.env, EXPO_PUBLIC_ENTORNO: 'staging', QFAITH_APPLE_GRATUITA: '1' };
+  const problemas = problemasDelEntorno(variables);
+  if (problemas.length > 0) parar(...problemas);
+  comprobarElMac();
+
+  // El proyecto se crea de nuevo cada vez, y con él se perdería la cuenta elegida.
+  const anterior = nombreDelProyecto();
+  const cuenta =
+    anterior &&
+    cuentaElegida(readFileSync(join(IOS, `${anterior}.xcodeproj/project.pbxproj`), 'utf8'));
+  if (cuenta) variables.QFAITH_APPLE_EQUIPO = cuenta;
+
+  const ejecutar = (orden, argumentos, cwd = RAIZ) =>
+    execFileSync(orden, argumentos, {
+      cwd,
+      stdio: 'inherit',
+      // CocoaPods falla si la terminal no está en UTF-8.
+      env: { ...variables, CI: '1', LANG: 'en_US.UTF-8' },
+    });
+
+  console.log('\n▸ 1 de 3 · Creando el proyecto de Xcode');
+  // Expo cambia dos órdenes de `package.json` al hacerlo. Se deja como estaba.
+  const manifiesto = join(RAIZ, 'package.json');
+  const comoEstaba = readFileSync(manifiesto);
+  try {
+    ejecutar('npx', ['expo', 'prebuild', '--platform', 'ios', '--no-install']);
+  } finally {
+    writeFileSync(manifiesto, comoEstaba);
+  }
+
+  console.log('\n▸ 2 de 3 · Dejándolo listo para tu iPhone');
+  const nombre = nombreDelProyecto();
+  if (nombre === undefined) parar('No se ha creado el proyecto de Xcode.');
+  const esquema = join(IOS, `${nombre}.xcodeproj/xcshareddata/xcschemes/${nombre}.xcscheme`);
+  writeFileSync(esquema, queSeInstaleEntera(readFileSync(esquema, 'utf8')));
+  writeFileSync(join(IOS, '.xcode.env.local'), entornoParaXcode(variables, process.execPath));
+
+  console.log('\n▸ 3 de 3 · Descargando las piezas de iPhone (la primera vez tarda)');
+  ejecutar('pod', ['install'], IOS);
+
+  const espacio = join(IOS, `${nombre}.xcworkspace`);
+  if (!existsSync(espacio)) parar('CocoaPods no ha terminado de preparar el proyecto.');
+  console.log('\n✓ Listo. Se abre Xcode: sigue en «Con una cuenta gratuita» de la guía.\n');
+  ejecutar('open', [espacio]);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) preparar();

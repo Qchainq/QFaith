@@ -3,6 +3,7 @@
 // Este archivo nunca debe contener secretos: solo la clave pública anónima de
 // Supabase, que está pensada para vivir en el cliente y va acompañada de RLS.
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import { withEntitlementsPlist, type ConfigPlugin } from 'expo/config-plugins';
 
 type Entorno = 'development' | 'test' | 'staging' | 'production';
 
@@ -21,6 +22,26 @@ const identificadorPorEntorno: Record<Entorno, string> = {
   staging: 'com.qchainq.agendadelider.staging',
   production: 'com.qchainq.agendadelider',
 };
+
+// La pone `npm run iphone`, que instala la aplicación con una cuenta de Apple gratuita.
+// Lleva identificador propio: el que se registra con una cuenta gratuita puede quedar
+// atado a ella, y el de verdad hará falta con la de pago.
+const conCuentaGratuita = process.env.QFAITH_APPLE_GRATUITA === '1';
+
+const identificadorDeIos = conCuentaGratuita
+  ? `${identificadorPorEntorno[entorno]}.gratuita`
+  : identificadorPorEntorno[entorno];
+
+// La cuenta que se eligió en Xcode, para no tener que elegirla otra vez.
+const equipoDeApple = process.env.QFAITH_APPLE_EQUIPO;
+
+// Apple no deja recibir avisos del servidor con una cuenta gratuita, y con el permiso
+// puesto se niega a firmar. Los recordatorios los programa el teléfono: no lo usan.
+const sinAvisosDelServidor: ConfigPlugin = (config) =>
+  withEntitlementsPlist(config, (conPermisos) => {
+    delete conPermisos.modResults['aps-environment'];
+    return conPermisos;
+  });
 
 // Lo que dice iOS al pedir cada permiso. Lo enseña el sistema, así que no puede
 // salir de los textos de la aplicación.
@@ -80,7 +101,8 @@ const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
       tinted: `${ICONOS}/icono-tintado.png`,
     },
     supportsTablet: true,
-    bundleIdentifier: identificadorPorEntorno[entorno],
+    bundleIdentifier: identificadorDeIos,
+    ...(equipoDeApple ? { appleTeamId: equipoDeApple } : {}),
   },
   // En el idioma del teléfono. iOS exige además un texto sin traducir: es el que
   // reciben los complementos, más abajo.
@@ -106,6 +128,9 @@ const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
     permissions: ['android.permission.SCHEDULE_EXACT_ALARM'],
   },
   plugins: [
+    // Compilada con Xcode 27, iOS 27 cierra al abrir la aplicación que no lo tenga. En
+    // Expo 58 ya viene puesto, y entonces sobra.
+    ['expo-build-properties', { ios: { enableSceneSupport: true } }],
     [
       'expo-splash-screen',
       {
@@ -171,4 +196,9 @@ const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
   },
 });
 
-export default crearConfiguracion;
+// El último en quitar es el primero que se añade: así corre después de `expo-notifications`,
+// que es quien pone el permiso.
+export default (contexto: ConfigContext): ExpoConfig => {
+  const config = crearConfiguracion(contexto);
+  return conCuentaGratuita ? sinAvisosDelServidor(config) : config;
+};

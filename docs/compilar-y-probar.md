@@ -13,7 +13,7 @@ compilado todavía. Esta guía explica cómo compilarla y qué mirar primero.
 | --- | --- | --- |
 | Un ordenador con [Node.js](https://nodejs.org) 22 y [Git](https://git-scm.com) | Sí | Sí |
 | Cuenta de [Expo](https://expo.dev/signup), gratuita | Sí | Sí |
-| Cuenta de desarrollador de Apple, 99 USD al año | No | **Sí, también para probar** |
+| Cuenta de desarrollador de Apple, 99 USD al año | No | Sí, salvo con [una cuenta gratuita y un Mac](#con-una-cuenta-gratuita-y-un-mac) |
 
 **Empieza por Android** si puedes: es más rápido y no cuesta nada. La compilación se
 hace en los servidores de Expo, así que el ordenador puede ser cualquiera. El plan
@@ -42,6 +42,11 @@ En el panel de Supabase, y en este orden:
 
 El correo que trae Supabase de fábrica solo llega a los miembros del proyecto. Para la
 primera prueba, crea la cuenta con el mismo correo con el que entras en Supabase.
+
+Si entras en Supabase con GitHub o con un correo oculto de Apple, puede que no te llegue.
+Para probar, apaga *Authentication → Sign In / Providers → Email → Confirm email*, y
+**vuelve a encenderlo antes de que entre nadie más**: apagado, cualquiera puede crear una
+cuenta con un correo que no es suyo.
 
 ## 2. Preparar el ordenador
 
@@ -112,6 +117,45 @@ Si pregunta *«iOS app only uses standard/exempt encryption?»*, responde que **
 confírmalo. Es una declaración para Apple y la aplicación cifra por su cuenta, así que esa
 respuesta la tiene que revisar un profesional antes de publicar. Para probar no cambia
 nada.
+
+#### Con una cuenta gratuita y un Mac
+
+No hacen falta ni la cuenta de Expo ni la de pago. A cambio, **deja de abrirse a los 7
+días** y hay que volver a instalarla; lo escrito no se pierde.
+
+Una sola vez, en el Mac:
+
+1. **Xcode** 26.4 o más nuevo, de la App Store. Ábrelo una vez y deja que instale lo que
+   pida, con iOS marcado.
+2. [**Node.js**](https://nodejs.org), la versión que pone LTS.
+3. [**Homebrew**](https://brew.sh/es), y con él CocoaPods: `brew install cocoapods`.
+
+Después, en la Terminal, con la dirección y la clave pública de Supabase entre las
+comillas:
+
+```sh
+git clone --branch claude/skills-setup-token-optimization-tjze3p https://github.com/Qchainq/QFaith.git ~/QFaith
+cd ~/QFaith
+npm ci
+EXPO_PUBLIC_SUPABASE_URL="https://tu-proyecto.supabase.co" EXPO_PUBLIC_SUPABASE_ANON_KEY="la clave publishable" npm run iphone
+```
+
+Al terminar se abre Xcode. Solo la primera vez:
+
+1. *Xcode → Settings → Accounts*: añade tu cuenta de Apple.
+2. En la columna de la izquierda, toca el nombre del proyecto, el primero de la lista. En
+   *Signing & Capabilities*, elige en **Team** el que lleva tu nombre y «(Personal Team)».
+3. Conecta el iPhone con el cable, desbloquéalo y di que confías en el ordenador.
+4. En el iPhone: *Ajustes → Privacidad y seguridad → Modo de desarrollador*. Se reinicia.
+
+Y para instalarla:
+
+1. Arriba, en el centro de Xcode, elige tu iPhone y pulsa **▶**. La primera vez tarda.
+2. Si el iPhone dice que el desarrollador no es de confianza: *Ajustes → General → VPN y
+   gestión de dispositivos*, toca tu cuenta, confía en ella y vuelve a pulsar ▶.
+
+Cuando caduque, conecta el iPhone, abre Xcode y pulsa ▶. Para instalar una versión nueva,
+haz `git pull` en `~/QFaith` y repite desde `npm ci`.
 
 En el teléfono aparecerá como **Agenda de Líder (staging)**. Puede convivir con la de la tienda.
 

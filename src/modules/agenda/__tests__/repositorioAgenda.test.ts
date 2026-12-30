@@ -4,7 +4,11 @@ import { guardarApunte, alternarHecha } from '../use-cases/gestionAgenda';
 import { CADA_SEMANA, CITA, montarAgenda, TAREA } from './enMemoria';
 
 describe('lo que sale del teléfono', () => {
+  afterEach(() => jest.useRealTimers());
+
   it('no lleva nada de la cita: ni el día, ni la hora, ni cada cuánto', async () => {
+    // Cuándo se guardó sí se ve, y si coincidiera con la cita parecería que se escapa.
+    jest.useFakeTimers({ now: new Date('2026-03-04T08:09:10.111Z'), advanceTimers: true });
     const { repositorio, motor, servidor } = montarAgenda();
     await guardarApunte(repositorio, {
       ...CITA,
