@@ -235,10 +235,13 @@ const HASTA_UN_DIA = new RegExp(`\\b(?:until|till?) (?:${UN_DIA})${Y_SU_HORA}`);
 const ANTES_DE_UN_DIA = new RegExp(
   `\\b(?:before|after(?! tomorrow)|no later than) (?:${UN_DIA}|${MES} \\d{1,2}(?:st|nd|rd|th)?|\\d{1,2}\\/\\d{1,2})${Y_SU_HORA}`,
 );
-const EN_CADA_UNO = /\b(?:every|each|daily)\b/;
+/** «Thursday until Saturday at 7» y «every Tuesday until the 30th at 7» sí dicen su día. */
+const DICE_OTRO_DIA = new RegExp(
+  `\\b(?:every|each|daily|today|tomorrow|${DIA_O_CORTO}|the \\d{1,2}(?:st|nd|rd|th)|${MES} \\d{1,2})\\b[^]*\\b(?:until|till?)\\b`,
+);
 const esDeUnDiaSinLeer = ({ antes }: Lectura): boolean =>
   ANTES_DE_UN_DIA.test(antes) ||
-  (HASTA_UN_DIA.test(antes) && !HASTA_ES_CUANDO.test(antes) && !EN_CADA_UNO.test(antes));
+  (HASTA_UN_DIA.test(antes) && !HASTA_ES_CUANDO.test(antes) && !DICE_OTRO_DIA.test(antes));
 const noEsEsaHora = (lectura: Lectura): boolean => {
   const { antes, entero } = lectura;
   return (
@@ -732,7 +735,7 @@ const FECHAS: readonly Regla[] = [
       const seguidos = /^[-–—]$/.test(enMedio) && Number(uno) < Number(otro);
       const elOtro = entero.slice(entero.lastIndexOf(enMedio));
       if (!ES_UN_ORDINAL.test(seguidos ? entero : elOtro)) return null;
-      if (cambiaDeDia(antes) || DESDE_OTRO_DIA.test(antes)) return null;
+      if (DESDE_OTRO_DIA.test(antes) || (cambiaDeDia(antes) && !/[-–—]/.test(enMedio))) return null;
       const numero = Number(uno);
       const tramo = deDiaADia(
         { numero, dia: DIAS[dia as keyof typeof DIAS]! },

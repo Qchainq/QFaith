@@ -1126,6 +1126,11 @@ describe('«aplazado hasta el lunes» sí es el lunes', () => {
     ],
     ['Ayuno hasta mañana por la noche', 'Ayuno hasta mañana por la noche', {}],
     [
+      'Ayuno desde el jueves hasta el sábado a las 7',
+      'Ayuno',
+      cita(EL_JUEVES, '19:00', { fechaFin: '2027-03-13' }),
+    ],
+    [
       'Entregar el informe antes del viernes a las 5',
       'Entregar el informe antes del viernes a las 5',
       tarea(),
@@ -1142,6 +1147,11 @@ describe('«aplazado hasta el lunes» sí es el lunes', () => {
     ['No practice until Thursday at 7', 'No practice', cita(EL_JUEVES, '19:00')],
     ['I have until Friday to finish it', 'I have to finish it', { fecha: EL_VIERNES }],
     ['Church fast until Friday at 6pm', 'Church fast until Friday at 6pm', {}],
+    [
+      'Church fast Thursday until Saturday at 7',
+      'Church fast',
+      cita(EL_JUEVES, '19:00', { fechaFin: '2027-03-13' }),
+    ],
     ['Send it no later than Wednesday at 5', 'Send it no later than Wednesday at 5', tarea()],
   ]);
 });

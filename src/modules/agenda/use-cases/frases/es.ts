@@ -271,10 +271,13 @@ const HASTA_UN_DIA = new RegExp(`\\bhasta (?:el )?(?:${UN_DIA})${Y_SU_HORA}`);
 const ANTES_DE_UN_DIA = new RegExp(
   `\\b(?:antes|despues) del? (?:${UN_DIA}|\\d{1,2}(?: de ${MES}|\\/\\d{1,2}))${Y_SU_HORA}`,
 );
-const EN_CADA_UNO = /\b(?:cada|todos|todas)\b/;
+/** «Desde el jueves hasta el sábado a las 7» y «cada martes hasta el 30 a las 7» sí dicen su día. */
+const DICE_OTRO_DIA = new RegExp(
+  `\\b(?:cada|todos|todas|desde|hoy|manana|${DIA}|\\d{1,2} de ${MES})\\b[^]*\\bhasta\\b`,
+);
 const esDeUnDiaSinLeer = ({ antes }: Lectura): boolean =>
   ANTES_DE_UN_DIA.test(antes) ||
-  (HASTA_UN_DIA.test(antes) && !HASTA_ES_CUANDO.test(antes) && !EN_CADA_UNO.test(antes));
+  (HASTA_UN_DIA.test(antes) && !HASTA_ES_CUANDO.test(antes) && !DICE_OTRO_DIA.test(antes));
 /** Y entonces «en la tarde» es de esa hora: no dice cuándo empieza. */
 const DE_OTRA_HORA = new RegExp(`\\b(?:hasta|antes de|despues de) las? ${HORA} $`);
 
