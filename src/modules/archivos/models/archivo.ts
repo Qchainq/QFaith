@@ -62,6 +62,8 @@ export interface Archivo {
   readonly nombre: string;
   /** JPEG pequeño en base64, para enseñarlo sin abrirlo. Vacía si no es una foto. */
   readonly miniatura: string;
+  /** Lo que dura una nota de voz grabada aquí. Cero en todo lo demás. */
+  readonly segundos: number;
   readonly tamanoBytes: number;
   readonly estadoSubida: EstadoSubida;
   readonly creadoEn: string;
@@ -74,6 +76,7 @@ export interface BorradorArchivo {
   readonly tipo: string;
   readonly nombre: string;
   readonly miniatura?: string;
+  readonly segundos?: number;
   readonly contenido: Uint8Array;
 }
 
@@ -87,6 +90,8 @@ export interface BorradorArchivo {
 export const esquemaContenidoArchivo = z.object({
   nombre: z.string().default(''),
   miniatura: z.string().default(''),
+  // Va aquí y no en los metadatos: cuánto habla alguien también es cosa suya.
+  segundos: z.number().nonnegative().default(0),
 });
 
 export type ContenidoArchivo = z.infer<typeof esquemaContenidoArchivo>;
@@ -132,6 +137,10 @@ export const rutaEnCubo = (usuarioId: string, archivoId: string): string =>
   `${usuarioId}/${archivoId}`;
 
 export const esFoto = ({ tipo }: Pick<Archivo, 'tipo'>): boolean => tipo.startsWith('image/');
+export const esAudio = ({ tipo }: Pick<Archivo, 'tipo'>): boolean => tipo.startsWith('audio/');
+/** Un audio grabado aquí, y no elegido de los que ya había en el teléfono. */
+export const esNotaDeVoz = (archivo: Pick<Archivo, 'tipo' | 'segundos'>): boolean =>
+  esAudio(archivo) && archivo.segundos > 0;
 
 /**
  * Lo mismo, llamado de otra manera por según qué teléfono.

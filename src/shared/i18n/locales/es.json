@@ -249,7 +249,13 @@
       "sinSubir": "Este archivo sigue solo en el teléfono donde se añadió. Llegará aquí cuando ese teléfono tenga conexión.",
       "sinGuardar": "No hemos podido guardarlo en el teléfono. Mira si queda espacio y prueba de nuevo.",
       "fotoIlegible": "Hay una foto que no hemos podido abrir. Prueba con otra.",
-      "sinCamara": "Agenda de Líder no tiene permiso para usar la cámara. Puedes dárselo en los ajustes del teléfono."
+      "sinCamara": "Agenda de Líder no tiene permiso para usar la cámara. Puedes dárselo en los ajustes del teléfono.",
+      "sinMicrofono": "Agenda de Líder no tiene permiso para usar el micrófono. Puedes dárselo en los ajustes del teléfono.",
+      "sinGrabar": "Ahora mismo no se puede grabar. Si estás en una llamada, prueba al terminar.",
+      "grabacionVacia": "La grabación ha sido tan corta que no hay nada que guardar.",
+      "grabacionRota": "El teléfono cortó la grabación y no se ha podido recuperar.",
+      "noSuena": "Este teléfono no puede reproducir este audio. Puedes guardar una copia y abrirla con otra aplicación.",
+      "audioOcupado": "Ahora mismo no se puede reproducir. Si estás en una llamada, prueba al terminar."
     }
   },
   "onboarding": {
@@ -2012,7 +2018,8 @@
     "origen": {
       "fotos": "Elegir fotos",
       "camara": "Hacer una foto",
-      "documento": "Audio o documento"
+      "documento": "Audio o documento",
+      "voz": "Grabar una nota de voz"
     },
     "anadiendo": "Guardando lo que has elegido…",
     "fotoDe": "Foto {{numero}} de {{total}}",
@@ -2035,7 +2042,41 @@
     "deDonde": {
       "fotos": "Foto",
       "camara": "Cámara",
-      "documento": "Archivo"
+      "documento": "Archivo",
+      "voz": "Grabar"
+    },
+    "voz": {
+      "nota": "Nota de voz",
+      "notaDe": "Nota de voz {{numero}} de {{total}}",
+      "grabando": "Grabando",
+      "guardando": "Guardando lo que has grabado",
+      "sinGuardar": "Sin guardar",
+      "sinGrabar": "No se ha grabado",
+      "abrirAjustes": "Abrir los ajustes del teléfono",
+      "entendido": "Entendido",
+      "tiempo": "Tiempo grabado: {{tiempo}}",
+      "hasta_one": "Hasta {{count}} minuto. Se guarda cifrada.",
+      "hasta_other": "Hasta {{count}} minutos. Se guarda cifrada.",
+      "acabando": "Queda menos de un minuto.",
+      "parar": "Parar y guardar",
+      "descartar": "Descartar",
+      "pregunta": "¿Descartar lo que has grabado? No se podrá recuperar.",
+      "seguir": "Seguir grabando",
+      "guardada": "Nota de voz guardada",
+      "cortada": "La grabación se paró sola. Lo que llevabas se ha guardado.",
+      "completa": "La grabación llegó al máximo. Se ha guardado entera.",
+      "escuchar": "Escuchar",
+      "pausar": "Pausar",
+      "atrasar": "Atrasar 15 segundos",
+      "adelantar": "Adelantar 15 segundos",
+      "salto": "15 s",
+      "avance": "Avance",
+      "vaPor": "{{va}} de {{dura}}",
+      "minutos_one": "{{count}} minuto",
+      "minutos_other": "{{count}} minutos",
+      "segundos_one": "{{count}} segundo",
+      "segundos_other": "{{count}} segundos",
+      "minutosYSegundos": "{{minutos}} y {{segundos}}"
     }
   },
   "planes": {

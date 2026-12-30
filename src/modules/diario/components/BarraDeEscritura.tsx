@@ -1,13 +1,14 @@
-// Lo que se puede hacer mientras se escribe, siempre a la vista: poner una foto, decir de
-// qué sermón se habla y ver quién va a poder leerlo.
+// Lo que se puede hacer mientras se escribe, siempre a la vista: poner una foto, grabar una
+// nota de voz, decir de qué sermón se habla y ver quién va a poder leerlo.
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { ORIGENES } from '@modules/archivos/components/Adjuntos';
 import type { AdjuntosDelFormulario } from '@modules/archivos/hooks/useAdjuntosDelFormulario';
 import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
+import { medidaDe } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
@@ -20,6 +21,18 @@ export interface PropsBarraDeEscritura {
   readonly alVerArca: () => void;
 }
 
+/** Lo que ocupa cada letra puesta en dos renglones, y lo que rodea al texto. */
+const POR_LETRA = 2.9;
+const CANDADO = 14;
+
+/**
+ * Si quién puede leerlo cabe escrito al lado de los botones. Si no, se queda el candado
+ * solo: se sigue pudiendo tocar, y el lector de pantalla lo dice igual.
+ */
+export function cabeEscrito(sitio: number, texto: string, fontScale: number): boolean {
+  return sitio / fontScale >= texto.length * POR_LETRA;
+}
+
 export function BarraDeEscritura({
   adjuntos,
   alEnlazarSermon,
@@ -29,13 +42,25 @@ export function BarraDeEscritura({
 }: PropsBarraDeEscritura) {
   const { t } = useTranslation();
   const { colores, espaciado, radios } = useTema();
+  const { width, height, fontScale } = useWindowDimensions();
+  const quienLoLee = t(enArca ? 'diario.enElArca' : 'diario.soloTu');
+  const botones =
+    (adjuntos === undefined ? 0 : ORIGENES.length) + (alEnlazarSermon === undefined ? 0 : 1);
+  const escrito = cabeEscrito(
+    medidaDe(width, height).anchoDeContenido -
+      botones * AREA_TACTIL_MINIMA -
+      espaciado.xs * 5 -
+      CANDADO,
+    quienLoLee,
+    fontScale,
+  );
   return (
     <View
       style={{
         flexDirection: 'row',
         alignItems: 'center',
         minHeight: 56,
-        paddingHorizontal: espaciado.sm,
+        paddingHorizontal: escrito ? espaciado.xs : 0,
         borderRadius: radios.xl,
         backgroundColor: colores.ficha,
         boxShadow: colores.sombraFlotante,
@@ -54,7 +79,8 @@ export function BarraDeEscritura({
           ))}
       {alEnlazarSermon === undefined ? null : (
         <Accion
-          icono="sermones"
+          // Un micrófono, que es el de los sermones, aquí ya es el de grabar.
+          icono="predicacion"
           etiqueta={t('sermones.enlace.enlazar')}
           alPulsar={alEnlazarSermon}
         />
@@ -69,24 +95,28 @@ export function BarraDeEscritura({
           minHeight: AREA_TACTIL_MINIMA,
           flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'flex-end',
-          gap: espaciado.sm - 2,
-          paddingHorizontal: espaciado.sm,
+          justifyContent: escrito ? 'flex-end' : 'center',
+          gap: espaciado.xs,
+          paddingHorizontal: escrito ? espaciado.xs : 0,
         }}
       >
         <Icono
           nombre={enArca ? 'seguridad' : 'privacidad'}
           color={enArca ? colores.acento : colores.textoSecundario}
-          tamano={14}
+          tamano={escrito ? CANDADO : 20}
         />
-        <Texto
-          nivel="pie"
-          tono={enArca ? 'acento' : 'secundario'}
-          numberOfLines={2}
-          style={{ flexShrink: 1 }}
-        >
-          {t(enArca ? 'diario.enElArca' : 'diario.soloTu')}
-        </Texto>
+        {escrito ? (
+          <Texto
+            nivel="pie"
+            tono={enArca ? 'acento' : 'secundario'}
+            numberOfLines={2}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+            style={{ flexShrink: 1 }}
+          >
+            {quienLoLee}
+          </Texto>
+        ) : null}
       </Pulsable>
     </View>
   );

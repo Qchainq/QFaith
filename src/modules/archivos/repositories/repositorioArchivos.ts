@@ -109,7 +109,7 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
     }
     if (!esTipoAdmitido(metadatos.mime_type)) return null;
 
-    let contenido: ContenidoArchivo = { nombre: '', miniatura: '' };
+    let contenido: ContenidoArchivo = { nombre: '', miniatura: '', segundos: 0 };
     // Un nombre que no abre no invalida el archivo: los bytes siguen siendo
     // recuperables y es más importante poder abrirlos que saber cómo se
     // llamaban.
@@ -125,7 +125,7 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
           ),
         );
       } catch {
-        // Se queda sin nombre ni miniatura.
+        // Se queda sin nombre, sin miniatura y sin saber lo que dura.
       }
     }
 
@@ -229,6 +229,7 @@ export function crearRepositorioArchivos(dependencias: DependenciasRepositorioAr
           esquemaContenidoArchivo.parse({
             nombre: borrador.nombre,
             miniatura: borrador.miniatura,
+            segundos: borrador.segundos,
           }),
         ),
         clave: dependencias.claveMedios(),

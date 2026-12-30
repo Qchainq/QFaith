@@ -3,7 +3,7 @@ import { diaDe } from '@shared/i18n/fechas';
 
 import { esFoto, type Archivo, type TipoArchivo } from './archivo';
 
-const EXTENSION: Readonly<Record<TipoArchivo, string>> = {
+export const EXTENSION: Readonly<Record<TipoArchivo, string>> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/heic': 'heic',

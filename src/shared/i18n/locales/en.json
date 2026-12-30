@@ -249,7 +249,13 @@
       "sinSubir": "This file is still only on the phone it was added from. It will get here once that phone is online.",
       "sinGuardar": "We couldn’t save it on this phone. Check if there’s space left and try again.",
       "fotoIlegible": "There’s a photo we couldn’t open. Try another one.",
-      "sinCamara": "Agenda de Líder doesn’t have permission to use the camera. You can allow it in your phone’s settings."
+      "sinCamara": "Agenda de Líder doesn’t have permission to use the camera. You can allow it in your phone’s settings.",
+      "sinMicrofono": "Agenda de Líder doesn’t have permission to use the microphone. You can allow it in your phone’s settings.",
+      "sinGrabar": "Recording isn’t possible right now. If you’re on a call, try once it ends.",
+      "grabacionVacia": "The recording was so short that there’s nothing to keep.",
+      "grabacionRota": "The phone cut the recording off and we couldn’t recover it.",
+      "noSuena": "This phone can’t play this audio. You can save a copy and open it with another app.",
+      "audioOcupado": "Playing isn’t possible right now. If you’re on a call, try once it ends."
     }
   },
   "onboarding": {
@@ -2012,7 +2018,8 @@
     "origen": {
       "fotos": "Choose photos",
       "camara": "Take a photo",
-      "documento": "Audio or document"
+      "documento": "Audio or document",
+      "voz": "Record a voice note"
     },
     "anadiendo": "Saving what you chose…",
     "fotoDe": "Photo {{numero}} of {{total}}",
@@ -2035,7 +2042,41 @@
     "deDonde": {
       "fotos": "Photo",
       "camara": "Camera",
-      "documento": "File"
+      "documento": "File",
+      "voz": "Record"
+    },
+    "voz": {
+      "nota": "Voice note",
+      "notaDe": "Voice note {{numero}} of {{total}}",
+      "grabando": "Recording",
+      "guardando": "Saving what you recorded",
+      "sinGuardar": "Not saved",
+      "sinGrabar": "Nothing was recorded",
+      "abrirAjustes": "Open your phone’s settings",
+      "entendido": "Got it",
+      "tiempo": "Recorded time: {{tiempo}}",
+      "hasta_one": "Up to {{count}} minute. It’s kept encrypted.",
+      "hasta_other": "Up to {{count}} minutes. It’s kept encrypted.",
+      "acabando": "Less than a minute left.",
+      "parar": "Stop and save",
+      "descartar": "Discard",
+      "pregunta": "Discard what you recorded? You won’t be able to get it back.",
+      "seguir": "Keep recording",
+      "guardada": "Voice note saved",
+      "cortada": "The recording stopped by itself. What you had has been saved.",
+      "completa": "The recording reached its limit. All of it has been saved.",
+      "escuchar": "Listen",
+      "pausar": "Pause",
+      "atrasar": "Go back 15 seconds",
+      "adelantar": "Skip ahead 15 seconds",
+      "salto": "15 s",
+      "avance": "Progress",
+      "vaPor": "{{va}} of {{dura}}",
+      "minutos_one": "{{count}} minute",
+      "minutos_other": "{{count}} minutes",
+      "segundos_one": "{{count}} second",
+      "segundos_other": "{{count}} seconds",
+      "minutosYSegundos": "{{minutos}} and {{segundos}}"
     }
   },
   "planes": {

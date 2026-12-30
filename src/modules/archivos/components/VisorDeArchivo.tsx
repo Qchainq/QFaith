@@ -1,8 +1,9 @@
 // Un archivo abierto, encima del formulario del que cuelga.
 //
 // Encima y no en otra pantalla: lo que se estuviera escribiendo sigue debajo.
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
@@ -12,12 +13,14 @@ import { Texto } from '@shared/components/Texto';
 import type { CargaFallida } from '@shared/errores/fallos';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import { esFoto, tamanoLegible, type Archivo } from '../models/archivo';
+import { esAudio, esFoto, tamanoLegible, type Archivo } from '../models/archivo';
 
 export interface PropsVisorDeArchivo {
   readonly archivo: Archivo;
   /** La foto entera, cuando ya se ha abierto. Mientras, se ve la miniatura. */
   readonly foto: string | null;
+  /** De un audio. */
+  readonly reproductor?: ReactNode;
   readonly sinAbrir?: CargaFallida | null;
   readonly alGuardarCopia: () => void;
   readonly guardando?: boolean;
@@ -31,6 +34,7 @@ export interface PropsVisorDeArchivo {
 export function VisorDeArchivo({
   archivo,
   foto,
+  reproductor = null,
   sinAbrir = null,
   alGuardarCopia,
   guardando = false,
@@ -47,8 +51,8 @@ export function VisorDeArchivo({
 
   return (
     <View style={{ flex: 1, gap: tema.espaciado.md }}>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        {esFoto(archivo) && imagen !== null ? (
+      {esFoto(archivo) && imagen !== null ? (
+        <View style={{ flex: 1 }}>
           <Image
             source={{ uri: imagen }}
             resizeMode="contain"
@@ -56,20 +60,28 @@ export function VisorDeArchivo({
             accessibilityLabel={t('archivos.tipos.image/jpeg')}
             style={{ width: '100%', height: '100%' }}
           />
-        ) : (
-          <View style={{ alignItems: 'center', gap: tema.espaciado.sm }}>
-            <Emblema
-              icono={
-                esFoto(archivo) ? 'foto' : archivo.tipo.startsWith('audio/') ? 'audio' : 'documento'
-              }
-              tinte="neutro"
-            />
-            <Texto nivel="nota" tono="secundario">
-              {tamanoLegible(archivo.tamanoBytes, i18n.language)}
-            </Texto>
-          </View>
-        )}
-      </View>
+        </View>
+      ) : (
+        // Con la letra grande, un audio y sus botones no caben sin desplazarse.
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: tema.espaciado.sm,
+          }}
+        >
+          <Emblema
+            icono={esFoto(archivo) ? 'foto' : esAudio(archivo) ? 'audio' : 'documento'}
+            tinte="neutro"
+          />
+          <Texto nivel="nota" tono="secundario">
+            {tamanoLegible(archivo.tamanoBytes, i18n.language)}
+          </Texto>
+          {reproductor}
+        </ScrollView>
+      )}
 
       {sinAbrir === null ? null : <AvisoDeCarga carga={sinAbrir} />}
       {error === null ? null : <Aviso clase="error" texto={t(error)} />}

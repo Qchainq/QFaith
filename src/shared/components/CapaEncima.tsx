@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 
 import { BotonesDeCabecera } from '@shared/components/BotonesDeCabecera';
+import { HojaInferior } from '@shared/components/HojaInferior';
 import { ContextoHuecos, type Huecos } from '@shared/components/huecos';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -16,6 +17,8 @@ export interface Encima {
   readonly titulo: string;
   readonly contenido: ReactNode;
   readonly alCerrar: () => void;
+  /** Lo que ocupa, abajo, y lo demás se intuye detrás. Sin decirlo, la pantalla entera. */
+  readonly comoHoja?: boolean;
 }
 
 export interface PropsCapaEncima extends Encima {
@@ -29,6 +32,7 @@ export function CapaEncima({
   titulo,
   contenido,
   alCerrar,
+  comoHoja = false,
   arriba,
   abajo,
   lateral,
@@ -36,6 +40,28 @@ export function CapaEncima({
   const { t } = useTranslation();
   const { colores, espaciado } = useTema();
   const huecos = useMemo<Huecos>(() => ({ lateral, reservado: abajo }), [lateral, abajo]);
+  if (comoHoja) {
+    return (
+      <View
+        accessibilityViewIsModal
+        style={[
+          StyleSheet.absoluteFill,
+          styles.abajo,
+          {
+            paddingTop: arriba,
+            paddingBottom: abajo,
+            paddingHorizontal: lateral,
+            backgroundColor: colores.velo,
+            zIndex: 2,
+          },
+        ]}
+      >
+        <HojaInferior titulo={titulo} alCerrar={alCerrar}>
+          {contenido}
+        </HojaInferior>
+      </View>
+    );
+  }
   return (
     // Lo de dentro puede tener dónde escribir: sin apartarse, el teclado taparía lo último.
     <KeyboardAvoidingView
@@ -80,4 +106,5 @@ const styles = StyleSheet.create({
   cabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   titulo: { flexShrink: 1 },
   cuerpo: { flex: 1 },
+  abajo: { justifyContent: 'flex-end' },
 });

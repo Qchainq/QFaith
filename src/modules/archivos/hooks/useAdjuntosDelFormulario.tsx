@@ -1,6 +1,6 @@
-// Las fotos y los archivos de lo que se está escribiendo.
+// Las fotos, las notas de voz y los archivos de lo que se está escribiendo.
 //
-// Se guardan **al elegirlos**, cifrados, y no al pulsar «Guardar»: hasta entonces
+// Se guardan **al elegirlos o al grabarlas**, cifrados, y no al pulsar «Guardar»: hasta entonces
 // tendrían que esperar en claro en algún sitio. Si al final no se guarda, se retiran.
 import { useMutation } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -10,14 +10,18 @@ import type { Encima } from '@shared/components/CapaEncima';
 import { cargaFallida, falloDeLoUltimo, mensajeDeFallo } from '@shared/errores/fallos';
 import { aBase64 } from '@shared/services/crypto/codificacion';
 import { guardarEnCarpeta } from '@shared/services/storage/guardarEnCarpeta';
+import type { Grabado } from '@shared/services/audio/puertoAudio';
 import type { DeDonde } from '@shared/services/storage/selectorDeArchivos';
 import { selectorDeArchivosExpo } from '@shared/services/storage/selectorDeArchivosExpo';
 import { selectorDeCarpetaExpo } from '@shared/services/storage/selectorDeCarpetaExpo';
 import { hastaDesbloquear } from '@shared/state/hastaDesbloquear';
 
-import { Adjuntos, type PropsAdjuntos } from '../components/Adjuntos';
+import { Adjuntos, type FormaDeAnadir, type PropsAdjuntos } from '../components/Adjuntos';
+import { EscucharAudio } from '../components/EscucharAudio';
+import { rotuloDe } from '../components/rotulo';
 import { VisorDeArchivo } from '../components/VisorDeArchivo';
 import {
+  esAudio,
   esFoto,
   TAMANO_MAXIMO_BYTES,
   tipoConocido,
@@ -26,6 +30,7 @@ import {
   type OrigenArchivo,
 } from '../models/archivo';
 import { nombreDeCopia } from '../models/copia';
+import { useGrabarNota } from './useGrabarNota';
 import { useAdjuntos, useReleerAdjuntos, useRepositorioArchivos } from './useArchivos';
 
 const ADMITE = { tipos: TIPOS_QUE_SE_PIDEN, maximoBytes: TAMANO_MAXIMO_BYTES };
@@ -35,7 +40,7 @@ export interface AdjuntosDelFormulario {
   readonly seccion: ReactNode;
   /** Lo puesto, sin botones, para una hoja que los lleva en otro sitio. */
   readonly enLaHoja: ReactNode;
-  readonly alAnadir: (deDonde: DeDonde) => void;
+  readonly alAnadir: (forma: FormaDeAnadir) => void;
   readonly anadiendo: boolean;
   readonly encima: Encima | null;
   /** `undefined` mientras no se sabe. */
@@ -72,6 +77,12 @@ export function useAdjuntosDelFormulario(
       }),
     onSettled: releer,
   });
+  const grabar = useGrabarNota(async ({ tipo, contenido, segundos }: Grabado) => {
+    await hastaDesbloquear();
+    if (descartado.current) return;
+    await repositorio.adjuntar({ tipo, contenido, segundos, nombre: '', origen, origenId });
+    await releer();
+  });
   const retirar = useMutation({
     mutationFn: (id: string) => repositorio.retirar(id),
     onSuccess: async () => {
@@ -104,7 +115,6 @@ export function useAdjuntosDelFormulario(
   }, [repositorio, origen, origenId]);
 
   const lista = consulta.data ?? [];
-  const fotos = lista.filter(esFoto);
   const abierto = lista.find(({ id }) => id === abiertoId);
 
   const abrir = (id: string): void => {
@@ -118,32 +128,38 @@ export function useAdjuntosDelFormulario(
   const comunes: PropsAdjuntos = {
     adjuntos: lista,
     sinAdjuntos: cargaFallida(consulta),
-    alAnadir: (deDonde) => anadir.mutate(deDonde),
+    alAnadir: (forma) => {
+      if (forma === 'voz') {
+        anadir.reset();
+        grabar.alGrabar();
+      } else {
+        anadir.mutate(forma);
+      }
+    },
     anadiendo: anadir.isPending,
+    ocupado: grabar.abriendo || grabar.pendiente,
     error: falloDeLoUltimo([anadir, 'errores.guardar']),
     alAbrir: abrir,
   };
 
   return {
     origenId,
-    hay: anadir.isPending ? true : consulta.data === undefined ? undefined : lista.length > 0,
+    hay:
+      anadir.isPending || grabar.pendiente
+        ? true
+        : consulta.data === undefined
+          ? undefined
+          : lista.length > 0,
     retirarTodos,
     alAnadir: comunes.alAnadir,
-    anadiendo: anadir.isPending,
+    anadiendo: anadir.isPending || comunes.ocupado === true,
     seccion: <Adjuntos {...comunes} />,
     enLaHoja: <Adjuntos {...comunes} enLaHoja />,
     encima:
       abierto === undefined
-        ? null
+        ? grabar.hoja
         : {
-            titulo: esFoto(abierto)
-              ? t('archivos.fotoDe', {
-                  numero: fotos.indexOf(abierto) + 1,
-                  total: fotos.length,
-                })
-              : abierto.nombre.length > 0
-                ? abierto.nombre
-                : t(`archivos.tipos.${abierto.tipo}`),
+            titulo: rotuloDe(t, abierto, lista),
             alCerrar: () => {
               abrirFoto.reset();
               setAbiertoId(null);
@@ -152,6 +168,11 @@ export function useAdjuntosDelFormulario(
               <VisorDeArchivo
                 archivo={abierto}
                 foto={abrirFoto.data ?? null}
+                reproductor={
+                  esAudio(abierto) ? (
+                    <EscucharAudio key={abierto.id} archivo={abierto} leer={repositorio.abrir} />
+                  ) : null
+                }
                 sinAbrir={
                   abrirFoto.isError
                     ? {
