@@ -12,7 +12,10 @@ import {
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { bajarHasta, seAbrePor } from '@shared/testing/desplazamiento';
 import { renderizar } from '@shared/testing/renderizar';
+import { rebajar } from '@shared/theme/contraste';
 import { coloresClaro } from '@shared/theme/tokens';
+
+import { PARTE_DEL_COLOR } from '../hooks/useIntensidadDeSubrayado';
 
 import {
   alBuscar,
@@ -60,6 +63,8 @@ const citas = () =>
     .getAllByRole('button')
     .map(({ props }) => String(props.accessibilityLabel))
     .filter((nombre) => /^(Rut|Juan) \d/.test(nombre));
+const suave = (estilo: 'verde'): string =>
+  rebajar(coloresClaro.subrayados[estilo], PARTE_DEL_COLOR.claro.suave, coloresClaro.fondoElevado);
 const filtrar = (cual: keyof typeof guardado.filtros) => pulsar(guardado.filtros[cual], 'tab');
 const lista = () => screen.getByTestId('lista-guardado');
 
@@ -79,7 +84,7 @@ it('todo junto, lo último primero, cada cosa con lo que tiene', async () => {
   expect(await elTexto('t1 JHN 1', 2)).toBeTruthy();
   expect(citas()).toEqual(['Rut 2', favorito('Juan 1:2'), 'Rut 3:5']);
   const texto = await elTexto('t1 RUT 3', 5);
-  expect(JSON.stringify(texto.props.style)).toContain(coloresClaro.subrayados.verde);
+  expect(JSON.stringify(texto.props.style)).toContain(suave('verde'));
   expect(noSeLee('t1 RUT 3', 4)).toBe(true);
   expect(await screen.findByText('Todo el capítulo')).toBeTruthy();
   // De un capítulo entero no se trae el texto, y con una sola traducción no se nombra.

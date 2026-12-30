@@ -282,7 +282,7 @@ export function PantallaCapitulo({
                   ) : (
                     <ParaMemorizar
                       texto={elegido.texto}
-                      atribucion={traduccion?.atribucion ?? null}
+                      atribucion={traduccion?.nombre ?? null}
                       letra={letra}
                     />
                   )}

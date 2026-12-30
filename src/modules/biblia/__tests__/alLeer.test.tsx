@@ -1,6 +1,7 @@
 // Lo que se hace con un versículo mientras se lee: subrayarlo, guardarlo, copiarlo y
 // escribir una nota.
 import { act, screen, waitFor } from '@testing-library/react-native';
+import * as AlmacenSeguro from 'expo-secure-store';
 import { Share } from 'react-native';
 
 import es from '@shared/i18n/locales/es.json';
@@ -14,9 +15,16 @@ import {
 } from '@shared/testing/accesibilidad';
 import { simularBotonAtras } from '@shared/testing/botonAtras';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
+import { rebajar } from '@shared/theme/contraste';
 import { coloresClaro } from '@shared/theme/tokens';
 
-import { claveDeNotaNueva } from '../models/biblia';
+import {
+  elegirIntensidad,
+  PARTE_DEL_COLOR,
+  useEstadoIntensidad,
+  type Intensidad,
+} from '../hooks/useIntensidadDeSubrayado';
+import { claveDeNotaNueva, type EstiloSubrayado } from '../models/biblia';
 import {
   boton,
   cuenta,
@@ -58,6 +66,13 @@ const guardados = (tipo: 'highlights' | 'bookmarks' | 'notes') =>
 const aMedias = () => cuenta.sincronizacion.almacen.listarBorradores();
 const estiloDe = async (versiculo: number) =>
   Object.assign({}, ...[(await elTexto(EN, versiculo)).props.style].flat(9).filter(Boolean));
+/** De qué color se ve, sobre el blanco de la hoja. */
+const tinte = (estilo: EstiloSubrayado, intensidad: Intensidad = 'suave'): string =>
+  rebajar(
+    coloresClaro.subrayados[estilo],
+    PARTE_DEL_COLOR.claro[intensidad],
+    coloresClaro.fondoElevado,
+  );
 const seRompe = () =>
   jest
     .spyOn(cuenta.sincronizacion.motor, 'registrarCambioLocal')
@@ -68,7 +83,88 @@ const todoAccesible = () => {
   }
 };
 
-beforeEach(() => mockCopiar.mockClear());
+const INTENSIDAD = 'qfaith.subrayado_intensidad';
+/** Como al abrir la aplicación: aún no se ha leído lo que se eligió. */
+const alAbrirse = () => useEstadoIntensidad.setState({ intensidad: 'suave', sabida: false });
+
+beforeEach(async () => {
+  mockCopiar.mockClear();
+  await AlmacenSeguro.deleteItemAsync(INTENSIDAD);
+  alAbrirse();
+});
+
+describe('cuánto se nota el color', () => {
+  const { intensidad } = marcas;
+  const puesta = (nombre: string): boolean =>
+    screen.getByRole('radio', { name: nombre }).props.accessibilityState.checked === true;
+
+  it('de entrada es suave; se elige otra ahí mismo, y cambia todo lo ya subrayado', async () => {
+    await unSubrayado(4);
+    await abrir(5);
+    await pulsar(estilos.verde);
+    await esperarBoton(quitar(estilos.verde));
+    expect(puesta(intensidad.suave)).toBe(true);
+    expect(await estiloDe(5)).toMatchObject({ backgroundColor: tinte('verde') });
+
+    await pulsar(intensidad.fuerte, 'radio');
+    expect(puesta(intensidad.fuerte)).toBe(true);
+    expect(await estiloDe(5)).toMatchObject({ backgroundColor: coloresClaro.subrayados.verde });
+    expect(await estiloDe(4)).toMatchObject({ backgroundColor: coloresClaro.subrayados.amarillo });
+
+    await pulsar(intensidad.media, 'radio');
+    expect(await estiloDe(5)).toMatchObject({ backgroundColor: tinte('verde', 'media') });
+    // Es cómo se pinta: lo guardado ni cambia ni se vuelve a enviar.
+    expect(await guardados('highlights')).toHaveLength(2);
+    todoAccesible();
+  });
+
+  it('se recuerda para la próxima vez', async () => {
+    elegirIntensidad('fuerte');
+    alAbrirse();
+    await unSubrayado(5, { estilo: 'azul' });
+    await abrir();
+    await waitFor(async () =>
+      expect(await estiloDe(5)).toMatchObject({ backgroundColor: coloresClaro.subrayados.azul }),
+    );
+  });
+
+  it('lo que se elige mientras se estaba leyendo lo guardado es lo que vale', async () => {
+    let contestar = (_valor: string): void => undefined;
+    jest
+      .mocked(AlmacenSeguro.getItemAsync)
+      .mockImplementationOnce(() => new Promise((listo) => (contestar = listo)));
+    await unSubrayado(5);
+    await abrir();
+    act(() => elegirIntensidad('media'));
+    await act(async () => contestar('fuerte'));
+    expect(await estiloDe(5)).toMatchObject({ backgroundColor: tinte('amarillo', 'media') });
+  });
+
+  it.each([
+    ['no se entiende', () => AlmacenSeguro.setItemAsync(INTENSIDAD, 'chillona')],
+    [
+      'no se puede leer',
+      async () =>
+        void jest.mocked(AlmacenSeguro.getItemAsync).mockRejectedValueOnce(new Error('cerrado')),
+    ],
+  ])('si lo guardado %s, suave', async (_caso, preparar) => {
+    await unSubrayado(5);
+    await preparar();
+    await abrir();
+    await waitFor(() => expect(useEstadoIntensidad.getState().sabida).toBe(true));
+    expect(await estiloDe(5)).toMatchObject({ backgroundColor: tinte('amarillo') });
+  });
+
+  it('si no se puede guardar, vale mientras la aplicación siga abierta', async () => {
+    jest.mocked(AlmacenSeguro.setItemAsync).mockRejectedValueOnce(new Error('sin sitio'));
+    await unSubrayado(5);
+    await abrir(5);
+    await pulsar(intensidad.fuerte, 'radio');
+    expect(await estiloDe(5)).toMatchObject({
+      backgroundColor: coloresClaro.subrayados.amarillo,
+    });
+  });
+});
 
 describe('subrayar', () => {
   it('se elige el color, se ve en el texto y la hoja sigue abierta para lo demás', async () => {
@@ -79,7 +175,7 @@ describe('subrayar', () => {
 
     await pulsar(estilos.verde);
     expect(await esperarBoton(quitar(estilos.verde))).toBeTruthy();
-    expect(await estiloDe(5)).toMatchObject({ backgroundColor: coloresClaro.subrayados.verde });
+    expect(await estiloDe(5)).toMatchObject({ backgroundColor: tinte('verde') });
     expect(await estiloDe(4)).not.toHaveProperty('backgroundColor');
     expect(boton(guardar.poner)).toBeTruthy();
 
@@ -95,7 +191,7 @@ describe('subrayar', () => {
     await pulsar(estilos.azul);
     await esperarBoton(quitar(estilos.azul));
     expect(boton(quitar(estilos.verde))).toBeNull();
-    expect(await estiloDe(5)).toMatchObject({ backgroundColor: coloresClaro.subrayados.azul });
+    expect(await estiloDe(5)).toMatchObject({ backgroundColor: tinte('azul') });
     expect(await guardados('highlights')).toHaveLength(1);
   });
 
@@ -121,8 +217,8 @@ describe('subrayar', () => {
     await abrir(5);
     await pulsar(estilos.verde);
     await esperarBoton(quitar(estilos.verde));
-    expect(await estiloDe(5)).toMatchObject({ backgroundColor: coloresClaro.subrayados.verde });
-    expect(await estiloDe(6)).toMatchObject({ backgroundColor: coloresClaro.subrayados.amarillo });
+    expect(await estiloDe(5)).toMatchObject({ backgroundColor: tinte('verde') });
+    expect(await estiloDe(6)).toMatchObject({ backgroundColor: tinte('amarillo') });
   });
 
   it('se quita con el mismo toque', async () => {
@@ -138,7 +234,7 @@ describe('subrayar', () => {
     await unSubrayado(5, { traduccionId: 't2', estilo: 'verde' });
     await abrir();
     await waitFor(async () =>
-      expect(await estiloDe(5)).toMatchObject({ backgroundColor: coloresClaro.subrayados.verde }),
+      expect(await estiloDe(5)).toMatchObject({ backgroundColor: tinte('verde') }),
     );
   });
 
@@ -251,7 +347,7 @@ describe('escribir una nota', () => {
     expect(await screen.findByText('Rut 3:5')).toBeTruthy();
     // El texto y lo subrayado llegan por separado.
     await waitFor(async () =>
-      expect(await estiloDe(5)).toMatchObject({ backgroundColor: coloresClaro.subrayados.verde }),
+      expect(await estiloDe(5)).toMatchObject({ backgroundColor: tinte('verde') }),
     );
     expect(screen.queryByText(`Texto ${EN} v4.`)).toBeNull();
     // Se viene de leerlo, y aún no hay nada que eliminar.

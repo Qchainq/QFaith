@@ -7,6 +7,7 @@ import {
   crearRepositorioMarcasBiblicas,
   TIPO_MARCADOR,
 } from '@modules/biblia/repositories/repositorioMarcasBiblicas';
+import { pasajeDelDia } from '@modules/biblia/models/versiculoDelDia';
 import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
 import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
@@ -40,6 +41,7 @@ const AHORA = new Date(`${HOY}T15:00:00.000Z`);
 // El de ese día es Lamentaciones 3:22-23, o el que toque: la prueba lo pregunta.
 const mockCapitulo = jest.fn();
 const mockTraducciones = jest.fn();
+const mockLibros = jest.fn();
 jest.mock('@shared/services/supabase/rest', () => ({
   crearClienteRest: () => ({
     peticion: async ({ ruta }: { ruta: string }) => ({
@@ -48,7 +50,9 @@ jest.mock('@shared/services/supabase/rest', () => ({
         ? mockTraducciones()
         : ruta.startsWith('/bible_verses')
           ? mockCapitulo(ruta)
-          : [],
+          : ruta.startsWith('/bible_books')
+            ? mockLibros(ruta)
+            : [],
       codigo: null,
     }),
     comoError: () => new Error('fallo del servidor'),
@@ -68,6 +72,7 @@ let sincronizacion: Sincronizacion;
 beforeEach(async () => {
   mockTraducciones.mockReset().mockReturnValue([traduccion('en', 'en'), traduccion('es', 'es')]);
   mockCapitulo.mockReset().mockReturnValue([]);
+  mockLibros.mockReset().mockReturnValue([]);
   useEstadoSesion
     .getState()
     .abrirSesion({ id: 'usuario-1', correo: 'ana@ejemplo.invalid' }, 'dispositivo-1');
@@ -147,14 +152,48 @@ describe('el versículo del día', () => {
     });
   };
 
-  it('se enseña en el idioma de la persona, con su cita y de quién es', async () => {
+  it('se enseña en el idioma de la persona, con su cita y el nombre de la traducción', async () => {
     conTexto();
     montarInicio();
     expect(await screen.findByText(biblia.delDia.titulo)).toBeTruthy();
-    expect(screen.getByText(/· Traducción es · Editorial de prueba$/)).toBeTruthy();
+    expect(screen.getByText(/· Traducción es$/)).toBeTruthy();
+    // El aviso de quien la publica ocupa media pantalla: está al pie de su capítulo.
+    expect(screen.queryByText(/Editorial de prueba/)).toBeNull();
     expect(mockCapitulo.mock.calls.every(([ruta]) => /translation_id=eq\.es/.test(ruta))).toBe(
       true,
     );
+  });
+
+  it('si la que toca es solo el Nuevo Testamento, sale de otra en su idioma', async () => {
+    conTexto();
+    const { libro } = pasajeDelDia(HOY);
+    const traen = (codigo: string) => [
+      { book_code: codigo, book_name: codigo, testament: 'nuevo', book_order: 1, chapter_count: 9 },
+    ];
+    mockTraducciones.mockReturnValue(
+      ['a', 'b', 'c'].map((id) => traduccion(id, 'es')).concat(traduccion('en', 'en')),
+    );
+    mockLibros.mockImplementation((ruta: string) =>
+      traen(/translation_id=eq\.b/.test(ruta) ? libro : 'OTRO'),
+    );
+    const { unmount } = montarInicio();
+    expect(await screen.findByText(/· Traducción b$/)).toBeTruthy();
+    // De la primera no se llega a pedir el texto, y de la que va después, ni los libros.
+    expect(mockCapitulo.mock.calls.every(([ruta]) => /translation_id=eq\.b/.test(ruta))).toBe(true);
+    expect(mockLibros).toHaveBeenCalledTimes(2);
+    unmount();
+
+    // Y si no lo trae ninguna de las suyas, no se pasa a otro idioma.
+    mockCapitulo.mockClear();
+    mockLibros.mockImplementation((ruta: string) =>
+      traen(/translation_id=eq\.en/.test(ruta) ? libro : 'OTRO'),
+    );
+    montarInicio();
+    await waitFor(() => expect(mockLibros).toHaveBeenCalledTimes(5));
+    await screen.findByText(es.pulso.pregunta);
+    await act(async () => new Promise((ya) => setTimeout(ya, 20)));
+    expect(screen.queryByText(biblia.delDia.titulo)).toBeNull();
+    expect(mockCapitulo).not.toHaveBeenCalled();
   });
 
   it('al tocarlo se abre por ahí su capítulo', async () => {
@@ -188,7 +227,7 @@ describe('el versículo del día', () => {
     await act(async () => new Promise((ya) => setTimeout(ya, 20)));
     expect(mockCapitulo).not.toHaveBeenCalled();
     await act(async () => seguir());
-    expect(await screen.findByText(/· Traducción en · Editorial de prueba$/)).toBeTruthy();
+    expect(await screen.findByText(/· Traducción en$/)).toBeTruthy();
     expect(mockCapitulo.mock.calls.every(([ruta]) => /translation_id=eq\.en/.test(ruta))).toBe(
       true,
     );

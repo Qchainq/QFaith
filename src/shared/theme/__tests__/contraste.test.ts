@@ -17,6 +17,7 @@ import {
   MINIMOS_AA,
   opacidad,
   razonDeContraste,
+  rebajar,
 } from '../contraste';
 
 const TEMAS: readonly (readonly [string, TemaColores])[] = [
@@ -207,6 +208,20 @@ describe.each(TEMAS)('tema %s', (_nombre, tema) => {
     it.each(colores)('el texto sigue leyéndose sobre %s', (_estilo, color) => {
       const razon = razonDeContraste(tema.textoPrincipal, color);
       expect(razon).toBeGreaterThanOrEqual(MINIMOS_AA.texto);
+    });
+
+    // Con la intensidad que se elija: rebajado, un color se acerca al de la página.
+    it.each(colores)('y sobre %s rebajado, sin que deje de verse que está', (_estilo, color) => {
+      for (const parte of [0.4, 0.65, 0.7, 0.85]) {
+        const suave = rebajar(color, parte, tema.fondoElevado);
+        expect(suave).toMatch(/^#[0-9a-f]{6}$/);
+        expect(razonDeContraste(tema.textoPrincipal, suave)).toBeGreaterThanOrEqual(
+          MINIMOS_AA.texto,
+        );
+        expect(suave).not.toBe(tema.fondoElevado.toLowerCase());
+      }
+      expect(rebajar(color, 1, tema.fondoElevado)).toBe(color);
+      expect(rebajar('transparent', 0.4, tema.fondoElevado)).toBe('transparent');
     });
 
     it('los seis estilos existen en los dos temas', () => {

@@ -43,6 +43,14 @@ export function componer(encima: string, debajo: string): string | null {
   return `#${mezcla.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
 }
 
+/** Un color rebajado sobre un fondo, ya opaco. Con `parte` 1 queda como estaba. */
+export function rebajar(color: string, parte: number, fondo: string): string {
+  const rgb = canales(color);
+  // Lo que no se puede medir, como `transparent`, no se puede rebajar.
+  if (rgb === null || parte >= 1) return color;
+  return componer(`rgba(${rgb.join(', ')}, ${parte})`, fondo) ?? color;
+}
+
 /** Luminancia relativa (WCAG 2.1, 1.4.3). */
 export function luminancia(color: string): number | null {
   const rgb = canales(color);

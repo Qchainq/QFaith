@@ -11,7 +11,7 @@ import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import { useTextosDe } from '../hooks/useBiblia';
-import { atribucionDe, type Lugar, type Traduccion } from '../models/biblia';
+import type { Lugar, Traduccion } from '../models/biblia';
 
 /** Con más a la vez, en un teléfono ya no se compara: se baja. */
 const DE_UNA_VEZ = 3;
@@ -41,7 +41,7 @@ export function EnOtrasTraducciones({ lugar, versiculo, otras }: PropsEnOtrasTra
         return (
           <View key={traduccion.id} style={{ gap: tema.espaciado.xs }}>
             <Texto nivel="etiqueta" tono="secundario">
-              {atribucionDe(traduccion)}
+              {traduccion.nombre}
             </Texto>
             {suyo === undefined ? (
               <Texto nivel="nota" tono="tenue">
@@ -50,6 +50,12 @@ export function EnOtrasTraducciones({ lugar, versiculo, otras }: PropsEnOtrasTra
             ) : (
               <Texto nivel="lectura" serif>
                 {suyo.texto}
+              </Texto>
+            )}
+            {traduccion.editor === null ? null : (
+              // De quién es, sin que el aviso ocupe más que el versículo.
+              <Texto nivel="pie" tono="tenue" numberOfLines={1}>
+                {traduccion.editor}
               </Texto>
             )}
           </View>

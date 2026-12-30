@@ -195,7 +195,9 @@ describe('comparar un versículo', () => {
 
     expect(await elTexto('t2 RUT 3', 2)).toBeTruthy();
     expect(await titulo('Rut 3:2')).toBeTruthy();
-    expect(screen.getByText('Traducción t2 · Editorial t2')).toBeTruthy();
+    expect(screen.getByText('Traducción t2')).toBeTruthy();
+    // De quién es también se dice, en un renglón: hay avisos que ocupan más que el versículo.
+    expect(screen.getByText('Editorial t2').props.numberOfLines).toBe(1);
     expect(noSeLee('t2 RUT 3', 1) && noSeLee('t2 RUT 3', 3)).toBe(true);
     expect(pedidos).toEqual(['t1 RUT 3', 't2 RUT 3']);
     for (const malos of [sinNombre, sinRol, demasiadoPequenos]) {
@@ -219,9 +221,9 @@ describe('comparar un versículo', () => {
     await pulsar(comparar.enOtras);
     const nombres = () =>
       screen
-        .getAllByText(/^Traducción \w+ · /)
+        .getAllByText(/^Traducción \w+$/)
         .map(({ props }) => String(props.children).split(' ')[1])
-        // La primera es la que se está leyendo, al pie del capítulo.
+        // La que se está leyendo, si sale, es la de la cabecera.
         .filter((id) => id !== 't1');
     await elTexto('en1 RUT 3', 2);
     expect(nombres()).toEqual(['t2', 't3', 'en1']);
@@ -239,7 +241,7 @@ describe('comparar un versículo', () => {
     await abrir();
     await pulsar(comparar.enOtras);
     expect(await screen.findByText(comparar.sinVersiculo)).toBeTruthy();
-    expect(screen.getByText('Traducción t2 · Editorial t2')).toBeTruthy();
+    expect(screen.getByText('Traducción t2')).toBeTruthy();
   });
 
   it('la que no llega no se lleva a las demás, y se puede volver a pedir', async () => {
@@ -251,7 +253,7 @@ describe('comparar un versículo', () => {
     await screen.findByText(comparar.sinTexto);
     // No se dice que no lo tiene: no se sabe.
     expect(screen.queryByText(comparar.sinVersiculo)).toBeNull();
-    expect(screen.queryByText('Traducción t2 · Editorial t2')).toBeNull();
+    expect(screen.queryByText('Editorial t2')).toBeNull();
 
     fuera.sinTexto = [];
     await pulsar(comun.reintentar);

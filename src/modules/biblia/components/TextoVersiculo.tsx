@@ -5,6 +5,7 @@ import type { TextStyle } from 'react-native';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { useColorDeSubrayado } from '../hooks/useIntensidadDeSubrayado';
 import { subrayadosDe, type Versiculo } from '../models/biblia';
 import type { SubrayadoSituado } from '../models/guardado';
 
@@ -37,6 +38,7 @@ export function TextoVersiculo({
 }: PropsTextoVersiculo) {
   const { t } = useTranslation();
   const { colores, tipografia } = useTema();
+  const colorDe = useColorDeSubrayado();
   const { tamano, alturaLinea } = tipografia.escala.lectura;
   const medida = { fontSize: tamano * letra, lineHeight: alturaLinea * letra };
 
@@ -83,11 +85,7 @@ export function TextoVersiculo({
         nivel="lectura"
         serif
         // Por dentro de la línea: el color sigue los renglones, y no hace un bloque.
-        style={[
-          medida,
-          linea,
-          color === undefined ? null : { backgroundColor: colores.subrayados[color] },
-        ]}
+        style={[medida, linea, color === undefined ? null : { backgroundColor: colorDe(color) }]}
       >
         {texto}
       </Texto>

@@ -736,6 +736,12 @@
         "naranja": "Coral",
         "subrayado": "Underline only"
       },
+      "intensidad": {
+        "titulo": "Color strength",
+        "suave": "Soft",
+        "media": "Medium",
+        "fuerte": "Strong"
+      },
       "letraDeLaRaya": "U"
     },
     "delDia": {

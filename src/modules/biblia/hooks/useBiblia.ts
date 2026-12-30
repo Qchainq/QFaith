@@ -69,6 +69,8 @@ export const clavesConsulta = {
   traducciones: () => ['biblia', 'traducciones'] as const,
   alDia: () => ['biblia', 'alDia'] as const,
   libros: (traduccionId: string) => ['biblia', 'libros', traduccionId] as const,
+  laQueTrae: (libro: string, ids: readonly string[]) =>
+    ['biblia', 'laQueTrae', libro, ids] as const,
   capitulo: (traduccionId: string, libro: string, capitulo: number) =>
     ['biblia', 'capitulo', traduccionId, libro, capitulo] as const,
   guardadas: (usuarioId: string) => ['biblia', usuarioId, 'guardadas'] as const,
@@ -185,6 +187,27 @@ export function useTraerLibros(): (traduccionId: string) => Promise<readonly Lib
   const fuentes = useFuentesDelTexto();
   const cliente = useQueryClient();
   return (traduccionId) => cliente.fetchQuery(consultaDeLibros(fuentes, traduccionId));
+}
+
+/**
+ * La primera de estas que trae ese libro: hay traducciones que son solo el Nuevo Testamento.
+ * Se mira en orden y se para en cuanto aparece, que casi siempre es en la primera.
+ */
+export function useLaQueTrae(libro: string, ids: readonly string[]) {
+  const traerLibros = useTraerLibros();
+  return useQuery({
+    queryKey: clavesConsulta.laQueTrae(libro, ids),
+    queryFn: async () => {
+      for (const id of ids) {
+        const libros = await traerLibros(id);
+        // Sin la lista no se sabe qué trae: se intenta.
+        if (libros.length === 0 || libros.some(({ codigo }) => codigo === libro)) return id;
+      }
+      return null;
+    },
+    enabled: ids.length > 0,
+    ...TEXTO_PUBLICO,
+  });
 }
 
 const consultaDeCapitulo = (fuentes: FuentesDelTexto, lugar: Lugar) => ({

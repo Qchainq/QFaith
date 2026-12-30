@@ -736,6 +736,12 @@
         "naranja": "Coral",
         "subrayado": "Solo subrayado"
       },
+      "intensidad": {
+        "titulo": "Intensidad del color",
+        "suave": "Suave",
+        "media": "Media",
+        "fuerte": "Fuerte"
+      },
       "letraDeLaRaya": "S"
     },
     "delDia": {

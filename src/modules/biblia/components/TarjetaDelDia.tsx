@@ -12,6 +12,9 @@ import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
 import type { VersiculoDelDia } from '../hooks/useVersiculoDelDia';
 
+/** Ni un pasaje largo ni una letra grande se quedan con toda la pantalla: tocándolo se abre. */
+const RENGLONES = 6;
+
 export interface PropsTarjetaDelDia {
   readonly versiculo: Pick<VersiculoDelDia, 'texto' | 'cita' | 'atribucion'>;
   /** Si ya está entre los favoritos. `null` si todavía no se sabe. */
@@ -61,7 +64,7 @@ export function TarjetaDelDia({
         <Texto nivel="etiqueta" tono="acento">
           {t('biblia.delDia.titulo')}
         </Texto>
-        <Texto nivel="lectura" serif style={{ lineHeight: 30 }}>
+        <Texto nivel="lectura" serif numberOfLines={RENGLONES} style={{ lineHeight: 28 }}>
           {texto}
         </Texto>
       </Pulsable>
@@ -74,7 +77,7 @@ export function TarjetaDelDia({
           marginBottom: -espaciado.sm,
         }}
       >
-        <Texto nivel="nota" tono="secundario" style={{ flex: 1 }}>
+        <Texto nivel="nota" tono="secundario" numberOfLines={2} style={{ flex: 1 }}>
           {t('biblia.delDia.cita', { cita, traduccion: atribucion })}
         </Texto>
         {boton(

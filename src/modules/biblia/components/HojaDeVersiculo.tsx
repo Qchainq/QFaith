@@ -8,11 +8,18 @@ import { Aviso } from '@shared/components/Aviso';
 import { HojaInferior } from '@shared/components/HojaInferior';
 import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
+import { Segmentos } from '@shared/components/Segmentos';
 import { Texto } from '@shared/components/Texto';
 import { useIntento } from '@shared/errores/fallos';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
+import {
+  elegirIntensidad,
+  INTENSIDADES,
+  useColorDeSubrayado,
+  useIntensidadDeSubrayado,
+} from '../hooks/useIntensidadDeSubrayado';
 import type { EstiloSubrayado } from '../models/biblia';
 
 /** En el orden en que se ofrecen: los colores, y la raya al final. */
@@ -61,6 +68,7 @@ export function HojaDeVersiculo({
 }: PropsHojaDeVersiculo) {
   const { t } = useTranslation();
   const { espaciado } = useTema();
+  const intensidad = useIntensidadDeSubrayado();
   const [copiado, setCopiado] = useState(false);
   const { error, intentar } = useIntento();
 
@@ -128,6 +136,17 @@ export function HojaDeVersiculo({
           />
         ))}
       </View>
+      {/* Con los colores y no en Configuración: es aquí donde se ve que son demasiado. */}
+      <Segmentos
+        esAjuste
+        nombre={t('biblia.marcas.intensidad.titulo')}
+        opciones={INTENSIDADES.map((valor) => ({
+          valor,
+          etiqueta: t(`biblia.marcas.intensidad.${valor}`),
+        }))}
+        valor={intensidad}
+        alElegir={elegirIntensidad}
+      />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
         {acciones.map((accion) => (
           <Accion key={accion.icono} deTresEnTres={acciones.length > EN_UNA_LINEA} {...accion} />
@@ -191,6 +210,7 @@ function Color({
 }) {
   const { t } = useTranslation();
   const { colores, radios } = useTema();
+  const colorDe = useColorDeSubrayado();
   const nombre = t(`biblia.marcas.estilos.${estilo}`);
   const esRaya = estilo === 'subrayado';
   return (
@@ -204,11 +224,14 @@ function Color({
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: radios.completo,
-        borderWidth: puesto ? 2 : esRaya ? 1 : 0,
-        borderColor: puesto ? colores.acento : colores.textoSecundario,
-        ...(esRaya
-          ? {}
-          : { backgroundColor: colores.subrayados[estilo], boxShadow: colores.fichaSombra }),
+        borderWidth: puesto ? 2 : 1,
+        // Suave, un color casi no se distingue de la hoja: el borde dice que ahí hay algo.
+        borderColor: puesto
+          ? colores.acento
+          : esRaya
+            ? colores.textoSecundario
+            : colores.subrayados[estilo],
+        ...(esRaya ? {} : { backgroundColor: colorDe(estilo), boxShadow: colores.fichaSombra }),
       }}
     >
       {puesto ? (

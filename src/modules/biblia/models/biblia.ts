@@ -26,7 +26,12 @@ export interface Traduccion {
   readonly revision: string;
 }
 
-/** De quién es el texto. Tiene que verse allí donde se enseñe. */
+/**
+ * De quién es el texto, con el aviso entero de quien lo publica: puede ocupar media pantalla.
+ *
+ * Va al pie del capítulo y en «Traducciones». Donde se cita un versículo suelto basta el
+ * nombre de la traducción, y desde ahí se llega al capítulo.
+ */
 export const atribucionDe = ({ nombre, editor }: Traduccion): string =>
   editor === null ? nombre : `${nombre} · ${editor}`;
 
