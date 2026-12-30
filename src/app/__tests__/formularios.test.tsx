@@ -15,6 +15,7 @@ import type { Peticion } from '@modules/oracion/models/peticion';
 import { PantallaAvance } from '@modules/oracion/screens/PantallaAvance';
 import { PantallaPeticion } from '@modules/oracion/screens/PantallaPeticion';
 import { PantallaEditarPerfil } from '@modules/perfil/screens/PantallaEditarPerfil';
+import { PantallaEditarPersona } from '@modules/personas/screens/PantallaEditarPersona';
 import { PantallaEditarNota } from '@modules/sermones/screens/PantallaEditarNota';
 import { PantallaAccion } from '@modules/sermones/screens/PantallaAccion';
 import { diaDe } from '@shared/i18n/fechas';
@@ -74,7 +75,7 @@ const elegir = (titulo: string, opcion: string) => ({
     void fireEvent.press(screen.getByRole('button', { name: `${titulo}: ${opcion}` })),
 });
 
-const { diario, memorial, habitos, sermones, perfil, oracion, biblia, comun } = es;
+const { diario, memorial, habitos, sermones, perfil, personas, oracion, biblia, comun } = es;
 
 const FORMULARIOS: readonly {
   readonly nombre: string;
@@ -128,6 +129,30 @@ const FORMULARIOS: readonly {
       escribir(memorial.campoRelato),
       { que: memorial.campoPersonas, hacer: () => ponerPersonas('Luis') },
       { que: memorial.campoFecha, hacer: () => elegirDia(memorial.campoFecha, '2026-03-14') },
+    ],
+  },
+  {
+    nombre: 'personas',
+    pantalla: (
+      <PantallaEditarPersona
+        nombresDeOtras={[]}
+        alGuardar={nada}
+        alCancelar={salir}
+        avisos={AVISOS}
+      />
+    ),
+    cambios: [
+      escribir(personas.escribir.nombre),
+      escribir(personas.ficha.notas),
+      {
+        que: personas.escribir.cumple,
+        hacer: () => {
+          fireEvent.press(
+            screen.getByRole('button', { name: new RegExp(`^${personas.escribir.cumple}`) }),
+          );
+          pulsar(`${personas.escribir.mes}: Enero`);
+        },
+      },
     ],
   },
   {

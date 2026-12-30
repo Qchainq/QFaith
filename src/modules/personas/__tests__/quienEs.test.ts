@@ -1,5 +1,5 @@
 // De quién es un nombre escrito a mano.
-import { crearQuienEs, estaEntre } from '../use-cases/quienEs';
+import { crearQuienEs, crearReconocer, estaEntre } from '../use-cases/quienEs';
 
 const persona = (id: string, nombre: string, nombresDeAntes: string[] = []) => ({
   id,
@@ -41,4 +41,13 @@ it('se busca entre todos los que se nombran', () => {
   const quienEs = crearQuienEs([RUIZ, JOSE]);
   expect(estaEntre(JOSE, ['Rosa', 'pepe'], quienEs)).toBe(true);
   expect(estaEntre(JOSE, ['Rosa', 'Marta'], quienEs)).toBe(false);
+});
+
+it('de lo que podría ser de varias se sabe de cuáles', () => {
+  const reconocer = crearReconocer([RUIZ, GIL, JOSE]);
+  expect(reconocer('marta')).toEqual({ suyas: [], dudosas: [RUIZ, GIL] });
+  expect(reconocer('Rosa')).toEqual({ suyas: [], dudosas: [] });
+  // Que una empiece igual por dos de sus nombres no la hace dos.
+  const ana = persona('ana', 'Ana Gil', ['Ana López']);
+  expect(crearReconocer([ana])('Ana')).toEqual({ suyas: [ana], dudosas: [] });
 });

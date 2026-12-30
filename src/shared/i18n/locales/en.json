@@ -2708,7 +2708,92 @@
     "cambiar": "Change to {{parte}}"
   },
   "personas": {
-    "titulo": "People"
+    "titulo": "People",
+    "descripcion": "Those you walk alongside. Only you can see this.",
+    "nueva": "Add someone",
+    "editar": "Edit their page",
+    "cargando": "Opening your people…",
+    "buscar": "Search your things",
+    "buscarNombre": "Search by name",
+    "nadieAsi": "There’s no one with that name. Try just the beginning.",
+    "ilegibles_one": "There is {{count}} person that can’t be opened on this phone.",
+    "ilegibles_other": "There are {{count}} people that can’t be opened on this phone.",
+    "faltaAlgo": "We couldn’t open all the appointments, talks and prayers. Nothing has been deleted: you can try again.",
+    "verMas": "See more",
+    "verMasDe": "See more: {{que}}",
+    "vacio": {
+      "titulo": "The people you walk alongside",
+      "texto": "For each one you’ll have their appointments, their prayers and what you talked about at hand."
+    },
+    "seNombran": {
+      "titulo": "You also mention",
+      "texto": "They appear in your appointments or prayers. One tap gives them their own page.",
+      "anadir": "Add {{nombre}}",
+      "ocultar": "Not now",
+      "ocultarNombre": "Don’t suggest these names right now"
+    },
+    "cuando": {
+      "hoy": "Today",
+      "manana": "Tomorrow",
+      "ayer": "Yesterday",
+      "otro": "On {{dia}}",
+      "conHora": "{{cuando}}, {{hora}}"
+    },
+    "cita": {
+      "sinHora": "{{cuando}}, {{titulo}}",
+      "aLas": "{{cuando}}, {{titulo}} at {{hora}}",
+      "aLaUna": "{{cuando}}, {{titulo}} at {{hora}}"
+    },
+    "cumple": {
+      "hoy": "Birthday today",
+      "manana": "Birthday tomorrow",
+      "otro": "Birthday on {{dia}}"
+    },
+    "charla": {
+      "hoy": "You talked today",
+      "ayer": "You talked yesterday",
+      "otro": "You talked on {{dia}}"
+    },
+    "ficha": {
+      "proponerCita": "Suggest an appointment",
+      "anotarCharla": "Write down a talk",
+      "pedir": "Pray for {{nombre}}",
+      "proximas": "Coming up",
+      "pasadas": "Earlier appointments",
+      "encargos": "What you asked them to do",
+      "oraciones_one": "{{count}} prayer for {{nombre}}",
+      "oraciones_other": "{{count}} prayers for {{nombre}}",
+      "charlas": "From your talks",
+      "notas": "Notes",
+      "cumple": "Birthday on {{dia}}",
+      "conAviso": "Reminder the day before",
+      "escrito": "“{{nombre}}”",
+      "dudosos": "Some things are under {{nombres}} and we can’t tell whose they are. If you add the last name where you wrote them, they’ll show up here.",
+      "compartidos": "You have someone else with the same name, so anything under {{nombres}} shows up on both pages.",
+      "quitar": "Remove from People",
+      "quitarPregunta": "Their page will go to the trash, and you have 30 days to recover it. Their appointments, prayers and what you talked about stay where they are.",
+      "quitarConfirmar": "Remove their page"
+    },
+    "escribir": {
+      "nombre": "Name",
+      "elDeAntes": "What you wrote under the earlier name will stay on their page.",
+      "yaHay": "You already have someone with this name. If it’s another person, a last name will tell them apart.",
+      "cumple": "Birthday",
+      "sinCumple": "No birthday",
+      "faltaElDia": "{{mes}}, no day yet",
+      "mes": "Month",
+      "dia": "Day",
+      "quitarCumple": "Remove the birthday",
+      "avisar": "Remind me the day before",
+      "avisoPrivado": "The reminder doesn’t say whose it is: their name never shows on the lock screen.",
+      "privacidad": "Encrypted on your phone. Only you can read it."
+    },
+    "errores": {
+      "sinNombre": "Write their name.",
+      "nombreLargo": "That name is too long.",
+      "notasLargas": "The notes are too long.",
+      "sinDia": "Choose the day of their birthday too, or remove it."
+    }
   },
   "predicaciones": {
     "titulo": "Sermons and teachings",

@@ -9,27 +9,53 @@ import type { Persona } from '../models/persona';
 
 type ConNombre = Pick<Persona, 'id' | 'nombre' | 'nombresDeAntes'>;
 
-const seguido = (nombre: string): string => palabrasDe(nombre).join(' ');
+/** Como se comparan dos nombres: sin tildes, mayúsculas ni espacios de más. */
+export const seguido = (nombre: string): string => palabrasDe(nombre).join(' ');
 
-/** Las que se llaman así. Casi siempre una o ninguna; varias si se llaman igual del todo. */
+export interface Reconocido<P> {
+  /** Las que se llaman así. Casi siempre una o ninguna; varias si se llaman igual del todo. */
+  readonly suyas: readonly P[];
+  /** Cuando podría ser de varias y no se sabe de cuál, todas ellas. */
+  readonly dudosas: readonly P[];
+}
+
+export function crearReconocer<P extends ConNombre>(
+  personas: readonly P[],
+): (escrito: string) => Reconocido<P> {
+  const iguales = new Map<string, P[]>();
+  /** Por el principio de cada nombre, en palabras enteras: «Mar» no es Marta. */
+  const empiezan = new Map<string, P[]>();
+  const poner = (donde: Map<string, P[]>, como: string, persona: P): void => {
+    const ya = donde.get(como);
+    if (ya === undefined) donde.set(como, [persona]);
+    // Las de una misma van seguidas: con mirar la última basta para no repetirla.
+    else if (ya.at(-1) !== persona) ya.push(persona);
+  };
+  for (const persona of personas) {
+    for (const nombre of [persona.nombre, ...persona.nombresDeAntes]) {
+      const palabras = palabrasDe(nombre);
+      if (palabras.length === 0) continue;
+      poner(iguales, palabras.join(' '), persona);
+      for (let cuantas = 1; cuantas < palabras.length; cuantas += 1) {
+        poner(empiezan, palabras.slice(0, cuantas).join(' '), persona);
+      }
+    }
+  }
+  return (escrito) => {
+    const buscado = seguido(escrito);
+    const suyas = iguales.get(buscado);
+    if (suyas !== undefined) return { suyas, dudosas: [] };
+    const varias = empiezan.get(buscado) ?? [];
+    return varias.length > 1 ? { suyas: [], dudosas: varias } : { suyas: varias, dudosas: [] };
+  };
+}
+
+/** Las que se llaman así. Lo que podría ser de varias no es de ninguna. */
 export type QuienEs<P> = (escrito: string) => readonly P[];
 
 export function crearQuienEs<P extends ConNombre>(personas: readonly P[]): QuienEs<P> {
-  const conocidas = personas.map((persona) => ({
-    persona,
-    nombres: [persona.nombre, ...persona.nombresDeAntes].map(seguido).filter((uno) => uno !== ''),
-  }));
-  return (escrito) => {
-    const buscado = seguido(escrito);
-    if (buscado === '') return [];
-    const iguales = conocidas.filter(({ nombres }) => nombres.includes(buscado));
-    if (iguales.length > 0) return iguales.map(({ persona }) => persona);
-    // Por palabras enteras: «Mar» no es Marta.
-    const empiezan = conocidas.filter(({ nombres }) =>
-      nombres.some((nombre) => nombre.startsWith(`${buscado} `)),
-    );
-    return empiezan.length === 1 ? empiezan.map(({ persona }) => persona) : [];
-  };
+  const reconocer = crearReconocer(personas);
+  return (escrito) => reconocer(escrito).suyas;
 }
 
 /** ¿Está entre los que se nombran? */

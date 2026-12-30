@@ -23,6 +23,7 @@ import { ProveedorNotificaciones } from '@modules/notificaciones/services/contex
 import { OracionContenedor } from '@modules/oracion/screens/OracionContenedor';
 import { PapeleraContenedor } from '@modules/papelera/screens/PapeleraContenedor';
 import { PerfilContenedor } from '@modules/perfil/screens/PerfilContenedor';
+import { PersonasContenedor } from '@modules/personas/screens/PersonasContenedor';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
 import { ProgresoContenedor } from '@modules/progreso/screens/ProgresoContenedor';
 import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
@@ -78,6 +79,18 @@ export const PANTALLAS = [
   [
     'Agenda',
     () => <AgendaContenedor porSeguir={undefined} alRegresar={nada} alAbrirFuera={nada} />,
+  ],
+  [
+    'Personas',
+    () => (
+      <PersonasContenedor
+        alAbrirDeLaAgenda={nada}
+        alAbrirOracion={nada}
+        alProponerCita={nada}
+        alAnotarCharla={nada}
+        alPedirOracion={nada}
+      />
+    ),
   ],
   ['Búsqueda', () => <BusquedaContenedor alAbrir={nada} />],
   ['Diario', DiarioContenedor],

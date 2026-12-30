@@ -2708,7 +2708,92 @@
     "cambiar": "Cambiar a {{parte}}"
   },
   "personas": {
-    "titulo": "Personas"
+    "titulo": "Personas",
+    "descripcion": "A quién acompañas. Solo lo ves tú.",
+    "nueva": "Añadir a alguien",
+    "editar": "Editar su ficha",
+    "cargando": "Abriendo tus personas…",
+    "buscar": "Buscar en lo tuyo",
+    "buscarNombre": "Buscar por el nombre",
+    "nadieAsi": "No hay nadie con ese nombre. Prueba solo con el principio.",
+    "ilegibles_one": "Hay {{count}} persona que no se puede abrir en este teléfono.",
+    "ilegibles_other": "Hay {{count}} personas que no se pueden abrir en este teléfono.",
+    "faltaAlgo": "No hemos podido abrir todas las citas, charlas y oraciones. No se ha borrado nada: puedes intentarlo de nuevo.",
+    "verMas": "Ver más",
+    "verMasDe": "Ver más: {{que}}",
+    "vacio": {
+      "titulo": "Las personas que acompañas",
+      "texto": "De cada una tendrás a mano sus citas, sus oraciones y lo que hablaron."
+    },
+    "seNombran": {
+      "titulo": "También las nombras",
+      "texto": "Salen en tus citas o en tus oraciones. Con un toque tienen su ficha.",
+      "anadir": "Añadir a {{nombre}}",
+      "ocultar": "Ahora no",
+      "ocultarNombre": "No proponer estos nombres ahora"
+    },
+    "cuando": {
+      "hoy": "Hoy",
+      "manana": "Mañana",
+      "ayer": "Ayer",
+      "otro": "El {{dia}}",
+      "conHora": "{{cuando}}, {{hora}}"
+    },
+    "cita": {
+      "sinHora": "{{cuando}}, {{titulo}}",
+      "aLas": "{{cuando}}, {{titulo}} a las {{hora}}",
+      "aLaUna": "{{cuando}}, {{titulo}} a la {{hora}}"
+    },
+    "cumple": {
+      "hoy": "Hoy cumple años",
+      "manana": "Mañana cumple años",
+      "otro": "El {{dia}} cumple años"
+    },
+    "charla": {
+      "hoy": "Hablaron hoy",
+      "ayer": "Hablaron ayer",
+      "otro": "Hablaron el {{dia}}"
+    },
+    "ficha": {
+      "proponerCita": "Proponer una cita",
+      "anotarCharla": "Anotar una charla",
+      "pedir": "Pedir por {{nombre}}",
+      "proximas": "Próximas citas",
+      "pasadas": "Citas de antes",
+      "encargos": "Lo que le encargaste",
+      "oraciones_one": "{{count}} oración por {{nombre}}",
+      "oraciones_other": "{{count}} oraciones por {{nombre}}",
+      "charlas": "De sus charlas",
+      "notas": "Notas",
+      "cumple": "Cumple años el {{dia}}",
+      "conAviso": "Aviso el día antes",
+      "escrito": "«{{nombre}}»",
+      "dudosos": "Hay cosas a nombre de {{nombres}} que no sabemos de cuál son. Si añades el apellido donde las apuntaste, saldrán aquí.",
+      "compartidos": "Tienes a otra persona con el mismo nombre, así que lo que hay a nombre de {{nombres}} sale en las dos fichas.",
+      "quitar": "Quitar de Personas",
+      "quitarPregunta": "Su ficha irá a la papelera, y tienes 30 días para recuperarla. Sus citas, sus oraciones y lo que hablaron se quedan donde están.",
+      "quitarConfirmar": "Quitar su ficha"
+    },
+    "escribir": {
+      "nombre": "Nombre",
+      "elDeAntes": "Lo que apuntaste con el nombre de antes seguirá en su ficha.",
+      "yaHay": "Ya tienes a alguien con este nombre. Si es otra persona, con el apellido las distinguirás.",
+      "cumple": "Cumpleaños",
+      "sinCumple": "Sin cumpleaños",
+      "faltaElDia": "{{mes}}, falta el día",
+      "mes": "Mes",
+      "dia": "Día",
+      "quitarCumple": "Quitar el cumpleaños",
+      "avisar": "Avisarme el día antes",
+      "avisoPrivado": "El aviso no dice de quién es: su nombre no sale en la pantalla bloqueada.",
+      "privacidad": "Se cifra en tu teléfono. Solo lo lees tú."
+    },
+    "errores": {
+      "sinNombre": "Escribe cómo se llama.",
+      "nombreLargo": "El nombre es demasiado largo.",
+      "notasLargas": "Las notas son demasiado largas.",
+      "sinDia": "Elige también qué día es su cumpleaños, o quítalo."
+    }
   },
   "predicaciones": {
     "titulo": "Predicaciones y enseñanzas",

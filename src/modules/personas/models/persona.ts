@@ -8,7 +8,8 @@
 // en ningún aviso y no hay manera de compartirlo.
 import { z } from 'zod';
 
-import { esquemaCumple } from '@shared/services/contenido/lider';
+import { mesDe, ultimoDiaDe } from '@shared/i18n/calendario';
+import { diaDelCumple, esquemaCumple } from '@shared/services/contenido/lider';
 import type { Guardado } from '@shared/services/contenido/repositorioCifrado';
 
 export const LARGO_DEL_NOMBRE = 120;
@@ -33,4 +34,38 @@ export type Persona = Readonly<Guardado<ContenidoPersona>>;
 /** Lo que se escribe. Los nombres de antes los lleva quien guarda. */
 export interface BorradorPersona extends Omit<ContenidoPersona, 'nombresDeAntes'> {
   readonly id?: string;
+}
+
+/**
+ * Lo que hay en el formulario. El mes y el día van sueltos: entre tocar uno y otro todavía
+ * no hay una fecha, y lo que se deja a medias tiene que volver igual.
+ */
+export const esquemaFormularioPersona = z.object({
+  nombre: z.string(),
+  mes: z.number().int().min(1).max(12).nullable(),
+  dia: z.number().int().min(1).max(31).nullable(),
+  avisoDeCumple: z.boolean(),
+  notas: z.string(),
+});
+export type FormularioPersona = z.infer<typeof esquemaFormularioPersona>;
+
+const con2 = (numero: number): string => String(numero).padStart(2, '0');
+
+/** Cuántos días tiene un mes. Febrero, 29: hay quien cumple años entonces. */
+export const diasDelMes = (mes: number): number =>
+  Number(ultimoDiaDe(mesDe(diaDelCumple(`${con2(mes)}-01`))).slice(8));
+
+/** `MM-DD`, o `null` si falta el mes o el día. */
+export const cumpleDe = ({ mes, dia }: Pick<FormularioPersona, 'mes' | 'dia'>): string | null =>
+  mes === null || dia === null ? null : `${con2(mes)}-${con2(dia)}`;
+
+export function formularioDe(persona: ContenidoPersona | undefined): FormularioPersona {
+  const [mes = null, dia = null] = persona?.cumple?.split('-').map(Number) ?? [];
+  return {
+    nombre: persona?.nombre ?? '',
+    mes,
+    dia,
+    avisoDeCumple: persona?.avisoDeCumple ?? false,
+    notas: persona?.notas ?? '',
+  };
 }
