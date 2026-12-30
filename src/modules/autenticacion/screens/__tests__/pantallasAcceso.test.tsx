@@ -379,25 +379,27 @@ describe('PantallaDesbloqueo', () => {
     expect(await screen.findByText(errores.cuenta.sinConexion)).toBeTruthy();
   });
 
-  it('pide identificarse sola al volver a primer plano, y solo una vez', async () => {
+  it('no se abre sola: ni al aparecer ni al volver a ella, solo al pulsar', async () => {
     const oyentes = new Set<(estado: AppStateStatus) => void>();
     jest.mocked(AppState.addEventListener).mockImplementation((_tipo, oyente) => {
       oyentes.add(oyente);
       return { remove: () => oyentes.delete(oyente) };
     });
-    const alDesbloquear = jest.fn(async () => false);
+    const { currentState } = AppState;
+    Object.assign(AppState, { currentState: 'active' });
+    const alDesbloquear = jest.fn(async () => true);
     renderizar(<PantallaDesbloqueo alDesbloquear={alDesbloquear} alCerrarSesion={jest.fn()} />);
+    await act(async () => {
+      for (const estado of ['background', 'active'] as const) {
+        oyentes.forEach((oyente) => oyente(estado));
+      }
+    });
     expect(alDesbloquear).not.toHaveBeenCalled();
 
-    const emitir = async (estado: AppStateStatus) =>
-      act(async () => oyentes.forEach((oyente) => oyente(estado)));
-    await emitir('active');
-    // El propio diálogo del sistema saca a la aplicación de primer plano. Si
-    // cada vuelta lo pidiera otra vez, cancelarlo sería imposible.
-    await emitir('inactive');
-    await emitir('active');
-
-    expect(alDesbloquear).toHaveBeenCalledTimes(1);
+    fireEvent.press(screen.getByRole('button', { name: /^Abrir/ }));
+    await waitFor(() => expect(alDesbloquear).toHaveBeenCalledTimes(1));
+    Object.assign(AppState, { currentState });
+    jest.restoreAllMocks();
   });
 
   it('mientras se abre no se puede cerrar sesión', async () => {

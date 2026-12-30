@@ -44,7 +44,9 @@ function Cerrada({
     if (esQuienDice) alAbrir();
     return esQuienDice;
   }, [alAbrir, t]);
-  const { intentando, claveError, intentar } = useIdentificarse(identificar);
+  const { intentando, claveError, intentar } = useIdentificarse(identificar, {
+    alAparecer: true,
+  });
 
   return (
     <PantallaBase titulo={t('arca.titulo')} descripcion={t('arca.descripcion')} alVolver={alVolver}>

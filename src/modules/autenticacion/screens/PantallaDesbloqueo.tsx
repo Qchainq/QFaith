@@ -4,6 +4,10 @@
 // privado sigue cifrado. La biometría solo desbloquea la clave local; si el
 // dispositivo no la tiene configurada, la aplicación sigue siendo usable y
 // el bloqueo recae en el PIN del sistema (Documento 5).
+//
+// Se abre al pulsar el botón, y no sola al aparecer. El rostro se reconoce tan deprisa que la
+// pantalla no llegaba a verse, y parecía que cualquiera podía entrar (decisión del propietario
+// del producto).
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 

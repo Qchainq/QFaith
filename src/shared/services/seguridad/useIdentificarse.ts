@@ -1,8 +1,4 @@
 // Pedir a quien está delante que se identifique.
-//
-// Se pide solo al aparecer la pantalla, para que abrir sea mirar el teléfono y
-// no pulsar un botón cada vez. Una sola vez: quien lo cancela no puede
-// encontrarse el diálogo volviendo a salir en bucle.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -15,8 +11,17 @@ export interface Identificacion {
   readonly intentar: () => Promise<void>;
 }
 
-/** `identificar` devuelve si es quien dice ser. Puede lanzar con el motivo ya clasificado. */
-export function useIdentificarse(identificar: () => Promise<boolean>): Identificacion {
+/**
+ * `identificar` devuelve si es quien dice ser. Puede lanzar con el motivo ya clasificado.
+ *
+ * `alAparecer` lo pide sin esperar a que se pulse nada, para donde ya se ha pulsado algo que
+ * lo anuncia. Una sola vez: quien lo cancela no puede encontrarse el diálogo volviendo a
+ * salir en bucle.
+ */
+export function useIdentificarse(
+  identificar: () => Promise<boolean>,
+  { alAparecer = false }: { readonly alAparecer?: boolean } = {},
+): Identificacion {
   const [intentando, setIntentando] = useState(false);
   const [claveError, setClaveError] = useState<string | null>(null);
   const enMarcha = useRef(false);
@@ -41,6 +46,7 @@ export function useIdentificarse(identificar: () => Promise<boolean>): Identific
   // bloqueo puede saltar con ella en segundo plano. Entonces se espera.
   const yaSePidio = useRef(false);
   useEffect(() => {
+    if (!alAparecer) return;
     const pedirUnaVez = (): void => {
       if (yaSePidio.current) return;
       yaSePidio.current = true;
@@ -51,7 +57,7 @@ export function useIdentificarse(identificar: () => Promise<boolean>): Identific
       if (estado === 'active') pedirUnaVez();
     });
     return () => suscripcion.remove();
-  }, [intentar]);
+  }, [alAparecer, intentar]);
 
   return { intentando, claveError, intentar };
 }

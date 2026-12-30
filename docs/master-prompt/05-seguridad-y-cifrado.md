@@ -63,6 +63,10 @@ Compatible con Face ID, Touch ID, huella y PIN.
 
 **La biometría únicamente desbloqueará la clave local.**
 
+Se pide al abrir la aplicación y tras un minuto sin usarla, salvo que se cambie. El diálogo
+del teléfono no sale solo: espera a que se pulse «Abrir» (decisión del propietario del
+producto).
+
 ### Mientras se lee
 
 Quien predica con el bosquejo delante, o lee en voz alta, pasa minutos sin tocar la
