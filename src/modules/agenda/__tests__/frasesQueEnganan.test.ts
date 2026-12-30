@@ -455,3 +455,78 @@ describe('ni un verbo, ni un nombre', () => {
     ],
   ]);
 });
+
+describe('«hasta las 6» y «antes de las 6» no son a las 6', () => {
+  const EL_LUNES = '2027-03-15';
+  const EL_VIERNES = '2027-03-12';
+  comprobar('es', [
+    ['Ayuno mañana hasta las 6 de la tarde', 'Ayuno hasta las 6 de la tarde', { fecha: MANANA }],
+    [
+      'Turno de limpieza hasta las 8 de la noche el lunes',
+      'Turno de limpieza hasta las 8 de la noche',
+      { fecha: EL_LUNES },
+    ],
+    ['Ayuno mañana hasta las 6 en la tarde', 'Ayuno hasta las 6 en la tarde', { fecha: MANANA }],
+    ['Vigilia el viernes hasta las 6 am', 'Vigilia hasta las 6 am', { fecha: EL_VIERNES }],
+    [
+      'Pasar por la farmacia antes de las 6 de la tarde',
+      'Pasar por la farmacia antes de las 6 de la tarde',
+      tarea(),
+    ],
+    // Diciendo a qué hora empieza, es cuándo acaba.
+    ['Reunión 9 am hasta la 1 pm', 'Reunión', cita(MANANA, '09:00', { horaFin: '13:00' })],
+  ]);
+  comprobar('en', [
+    ['Meeting until 5pm tomorrow', 'Meeting until 5pm', { fecha: MANANA }],
+    ['Cleaning shift until 8pm Monday', 'Cleaning shift until 8pm', { fecha: EL_LUNES }],
+    ['Fast tomorrow until around 5pm', 'Fast until around 5pm', { fecha: MANANA }],
+    ['Fast tomorrow until 5 in the afternoon', 'Fast until 5 in the afternoon', { fecha: MANANA }],
+    ['Stop by the pharmacy before 6pm', 'Stop by the pharmacy before 6pm', {}],
+    ['Meeting 9am until 1pm Friday', 'Meeting', cita(EL_VIERNES, '09:00', { horaFin: '13:00' })],
+  ]);
+});
+
+describe('ni «hasta el viernes» ni «antes del viernes» son el viernes', () => {
+  comprobar('es', [
+    ['Ayuno congregacional hasta el viernes', 'Ayuno congregacional hasta el viernes', {}],
+    ['Ayuno hasta mañana', 'Ayuno hasta mañana', {}],
+    ['Ayuno hasta el 15', 'Ayuno hasta el 15', {}],
+    ['Entregar el informe antes del 15/4', 'Entregar el informe antes del 15/4', tarea()],
+    ['Entregar el informe antes de mañana', 'Entregar el informe antes de mañana', tarea()],
+    // Empieza hoy, y no el día en que se acaba.
+    [
+      'Orar cada día hasta el viernes a las 6 de la tarde',
+      'Orar hasta el viernes',
+      tarea({ fecha: HOY, hora: '18:00', repeticion: cada('dia') }),
+    ],
+  ]);
+  comprobar('en', [
+    ['Call Julian before Friday', 'Call Julian before Friday', tarea()],
+    ['Call Tom after Friday', 'Call Tom after Friday', tarea()],
+    [
+      'Send the invitations no later than Wednesday',
+      'Send the invitations no later than Wednesday',
+      tarea(),
+    ],
+    ['Renew passport before April 20', 'Renew passport before April 20', tarea()],
+    ['Finish before Friday the 19th', 'Finish before Friday the 19th', tarea()],
+    ['Church fast until Friday', 'Church fast until Friday', {}],
+    ['Lunch after church Sunday', 'Lunch after church', { fecha: DOMINGO }],
+    [
+      'Take the car to the shop the day after tomorrow at 8:30',
+      'Take the car to the shop',
+      tarea({ fecha: '2027-03-11', hora: '08:30' }),
+    ],
+  ]);
+});
+
+describe('el desayuno de las ocho, dicho a las diez, es el de mañana', () => {
+  comprobar('es', [
+    ['Desayuno de varones a las 7', 'Desayuno de varones', cita(MANANA, '07:00')],
+    ['Levantarme a las 6', 'Levantarme', tarea({ fecha: MANANA, hora: '06:00' })],
+    // Si se dice que es hoy, es hoy.
+    ['Desayuno hoy a las 8', 'Desayuno', cita(HOY, '08:00')],
+    ['Reunión a las 8', 'Reunión', cita(null, '20:00')],
+  ]);
+  comprobar('en', [["Men's breakfast at 7", "Men's breakfast", cita(MANANA, '07:00')]]);
+});

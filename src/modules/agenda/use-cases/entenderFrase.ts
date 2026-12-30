@@ -305,8 +305,11 @@ function lasHoras(
     }
     if (empieza.hora === 12) return enMinutos(empieza, 12);
     const temprano = enMinutos(empieza, empieza.hora);
+    const esDeTarde = deTarde.test(pistas);
+    // Un desayuno a las ocho, escrito a las diez, es el de mañana y no a las ocho de la tarde.
+    if (!esDeTarde && deManana.test(pistas)) return temprano;
     const [una, otra] =
-      !deTarde.test(pistas) && (deManana.test(pistas) || empieza.hora >= 8)
+      !esDeTarde && empieza.hora >= 8
         ? [temprano, temprano + MEDIO_DIA]
         : [temprano + MEDIO_DIA, temprano];
     return ahora !== null && una <= ahora && otra > ahora ? otra : una;

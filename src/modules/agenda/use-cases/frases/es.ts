@@ -19,6 +19,7 @@ import {
   ordinalDelMes,
   proximoDia,
   proximoNumero,
+  salvoTras,
   trasHueco,
   unaDe,
   vanSeguidos,
@@ -192,6 +193,11 @@ const DE_MUJERES =
   /^ (?:(?!(?:todas|las|estas|horas)\b)[a-z]+as|mujeres|madres|jovenes|lideres|tribus)\b/;
 /** «Domingo 10 a 12»: con el día delante son horas. */
 const TRAS_EL_DIA = new RegExp(`\\b(?:${DIA}|hoy|manana),? $`);
+
+/** «Hasta las 6 de la tarde» es cuándo acaba, y «antes de las 6», ninguna de las dos cosas. */
+const NO_ES_ESA_HORA = /\b(?:hasta|antes de|despues de) (?:las? )?$/;
+/** Y entonces «en la tarde» es de esa hora: no dice cuándo empieza. */
+const DE_OTRA_HORA = new RegExp(`\\b(?:hasta|antes de|despues de) las? ${HORA} $`);
 
 const HORAS: readonly Regla[] = [
   {
@@ -496,6 +502,9 @@ const noEsCuando = (entero: string, antes: string): boolean =>
   /^(?:lu|ma|mi|ju|vi|sa|do)/.test(entero) &&
   (TRAS_UN_ORDEN.test(antes) || TRAS_UN_NOMBRE.test(antes));
 
+/** «Hasta el viernes» y «antes de mañana» no son ese día. */
+const NO_ES_ESE_DIA = new RegExp(`\\b(?:hasta|(?:antes|despues) del?) (?:el )?(?:${DIA},? )?$`);
+
 const FECHAS: readonly Regla[] = [
   {
     // «Del 5 al 7 de marzo», «10 al 14 de julio», «10-14 julio».
@@ -688,12 +697,12 @@ export const ES: Lengua = {
     AVISOS,
     ENCARGOS,
     TODO_EL_DIA,
-    HORAS,
+    salvoTras(NO_ES_ESA_HORA, HORAS),
     DURACIONES,
-    FRANJAS_DICHAS,
+    salvoTras(DE_OTRA_HORA, FRANJAS_DICHAS),
     REPETICIONES,
     FINALES,
-    FECHAS,
+    salvoTras(NO_ES_ESE_DIA, FECHAS),
   ],
   // Solo si se trata de eso: la fiesta de cumpleaños del sábado no es cada año.
   anual: /^[^a-z]*(?:el |mi |su |tu )?(?:cumpleanos|cumple|aniversario)\b/,

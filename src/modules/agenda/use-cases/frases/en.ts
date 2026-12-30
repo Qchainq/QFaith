@@ -19,6 +19,7 @@ import {
   ordinalDelMes,
   proximoDia,
   proximoNumero,
+  salvoTras,
   unaDe,
   vanSeguidos,
   type Franja,
@@ -196,6 +197,12 @@ const dosHoras = ({ grupos: [empieza = '', acaba = ''] }: { grupos: readonly str
   empieza: horaDicha(empieza),
   ...(acaba === '' ? {} : { acaba: horaDicha(acaba) }),
 });
+
+/** «Until 5pm» es cuándo acaba, y «before 5pm», ninguna de las dos cosas. */
+const OTRO_SENTIDO = '(?:until|till|til|before|after|no later than)(?: (?:about|around|at|on))?';
+const NO_ES_ESA_HORA = new RegExp(`\\b${OTRO_SENTIDO} $`);
+/** Y entonces «in the afternoon» es de esa hora: no dice cuándo empieza. */
+const DE_OTRA_HORA = new RegExp(`\\b${OTRO_SENTIDO} ${HORA} $`);
 
 const HORAS: readonly Regla[] = [
   {
@@ -489,6 +496,11 @@ const DICE_QUE_ES_UN_DIA = /\b(?:on|by|this|next|from|starting) $/;
 const DETRAS_DE_UN_DIA = /^\s*(?:$|[,;\n]|\d|(?:at|from|morning|afternoon|evening|night)\b)/;
 const NO_ES_UN_DIA = /\b(?:the|in|a|my|we|he|she|they|i|you|it) $/;
 
+/** «Before Friday», «until Friday» y «a week from Friday» no son ese día. */
+const NO_ES_ESE_DIA = new RegExp(
+  `\\b(?:${OTRO_SENTIDO} |${N} (?:day|week|month|year)s? )(?:the )?(?:${DIA_O_CORTO},? )?$`,
+);
+
 const FECHAS: readonly Regla[] = [
   {
     // «From May 5 to 7», «May 5-7», «from May 30 to June 2».
@@ -681,12 +693,12 @@ export const EN: Lengua = {
     AVISOS,
     ENCARGOS,
     TODO_EL_DIA,
-    HORAS,
+    salvoTras(NO_ES_ESA_HORA, HORAS),
     DURACIONES,
-    FRANJAS_DICHAS,
+    salvoTras(DE_OTRA_HORA, FRANJAS_DICHAS),
     REPETICIONES,
     FINALES,
-    FECHAS,
+    salvoTras(NO_ES_ESE_DIA, FECHAS),
   ],
   // Solo si se trata de eso: ni la fiesta, ni el regalo, ni ir a él son cada año.
   anual:
