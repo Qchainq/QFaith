@@ -73,8 +73,22 @@ export interface CambioEntrante {
   readonly actualizadoEn: string | null;
 }
 
+/** Un dato que nombra a otro registro: el servidor no lo admite si no lo tiene. */
+export interface Referencia {
+  readonly columna: string;
+  /** Qué es aquello que nombra. Sin él, algo que no se sincroniza: un sermón publicado. */
+  readonly tipo?: string;
+  /** Puede ir vacío: lo que lo nombra vale igual sin él. */
+  readonly opcional?: true;
+}
+
+/** Por qué se rechaza algo que nombra a otro registro que el servidor no tiene. */
+export const FALTA_LO_QUE_NOMBRA = '23503';
+
 export interface PuertoRemoto {
-  /** Sube un lote de cambios y devuelve el resultado de cada uno. */
+  /** Qué tiene que estar antes en el servidor, por tipo de entidad. */
+  readonly referencias?: Readonly<Record<string, readonly Referencia[]>>;
+  /** Sube unos cambios, en orden, y devuelve el resultado de cada uno. */
   enviar(cambios: readonly CambioSaliente[]): Promise<readonly ResultadoCambio[]>;
   /** Descarga los cambios posteriores a una revisión. */
   descargar(parametros: {

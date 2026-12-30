@@ -44,6 +44,8 @@ const AJENAS: Readonly<Record<string, readonly [columna: string, tabla: string]>
   prayer_updates: ['prayer_id', 'prayers'],
   habit_logs: ['habit_id', 'habits'],
   sermon_actions: ['sermon_note_id', 'sermon_notes'],
+  sermon_notes: ['sermon_id', 'sermons'],
+  bible_highlights: ['translation_id', 'bible_translations'],
 };
 
 const responder = (estado: number, cuerpo: unknown): Response =>
@@ -89,6 +91,15 @@ export function crearPostgrestEnMemoria(antesDeLeer: (tabla: string) => void = (
     return nueva;
   };
 
+  /** Cumple su plazo en la papelera: se va, y queda el aviso. */
+  const purgar = (tabla: string, id: string): void => {
+    de(tabla).delete(id);
+    const revision = bitacora.length + 1;
+    bitacora.push({ revision });
+    const aviso = { id, version: 1, entity_type: tabla, entity_id: id, revision };
+    de('purged_records').set(`${tabla}:${id}`, aviso);
+  };
+
   const leFaltaAQuienApunta = (tabla: string, fila: Record<string, unknown>): boolean => {
     const [columna, otra] = AJENAS[tabla] ?? [];
     const apunta = columna === undefined ? null : (fila[columna] ?? null);
@@ -115,20 +126,23 @@ export function crearPostgrestEnMemoria(antesDeLeer: (tabla: string) => void = (
     }
 
     const cuerpo = JSON.parse(String(peticion.body)) as Record<string, unknown>;
-    if (leFaltaAQuienApunta(tabla, cuerpo)) return responder(409, { code: '23503' });
+    const falta = leFaltaAQuienApunta(tabla, cuerpo);
     if (peticion.method === 'POST') {
       const id = String(cuerpo.id);
       if (de(tabla).has(id)) return responder(409, { code: '23505' });
+      if (falta) return responder(409, { code: '23503' });
       return responder(201, [escribir(tabla, { ...cuerpo, id })]);
     }
     const tocada = [...de(tabla).values()].find((fila) => cumple(fila, searchParams));
+    // Como Postgres: si no hay fila que cambiar, no hay nada que comprobar.
+    if (tocada !== undefined && falta) return responder(409, { code: '23503' });
     return responder(
       200,
       tocada === undefined ? [] : [escribir(tabla, { ...cuerpo, id: tocada.id })],
     );
   }) as unknown as typeof fetch;
 
-  return { transporte, escribir, de };
+  return { transporte, escribir, purgar, de };
 }
 
 /** Un teléfono de verdad en todo menos en la red. */
@@ -136,12 +150,14 @@ export async function crearAparato({
   transporte,
   tipos = TIPOS_SINCRONIZADOS,
   ejecutor = crearEjecutorNodeSqlite(),
+  ahora = () => new Date().toISOString(),
 }: {
   readonly transporte: typeof fetch;
   /** Los que conoce la versión instalada. */
   readonly tipos?: readonly string[];
   /** El mismo, para seguir con la base de antes. */
   readonly ejecutor?: EjecutorSql;
+  readonly ahora?: () => string;
 }) {
   const almacen = await crearAlmacenSqlite(ejecutor, USUARIO, tipos);
   const motor = crearMotorSincronizacion({
@@ -155,6 +171,7 @@ export async function crearAparato({
     }),
     usuarioId: USUARIO,
     dispositivoId: 'movil',
+    ahora,
   });
   return { almacen, motor };
 }

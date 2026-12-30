@@ -3,6 +3,7 @@
 // Cada pieza tiene sus pruebas. Lo de aquí solo se ve con las tres a la vez: qué se pierde
 // o se queda atascado cuando la red o el otro teléfono no acompañan.
 import { configuracion } from '@shared/constants/configuracion';
+import type { Metadatos } from '@shared/database/tipos';
 import { crearEjecutorNodeSqlite } from '@shared/testing/ejecutorNodeSqlite';
 
 import { TIPOS_SINCRONIZADOS } from '../puertoRemotoSupabase';
@@ -89,4 +90,192 @@ describe('una petición que no contesta nunca', () => {
 
     expect(servidor.de('journal_entries').size).toBe(1);
   });
+});
+
+describe('lo que nombra a algo que el servidor no tiene', () => {
+  let servidor: ReturnType<typeof crearPostgrestEnMemoria>;
+  let aparato: Awaited<ReturnType<typeof crearAparato>>;
+  let dia: number;
+
+  beforeEach(async () => {
+    servidor = crearPostgrestEnMemoria();
+    dia = 0;
+    aparato = await crearAparato({
+      transporte: servidor.transporte,
+      ahora: () => new Date(Date.UTC(2026, 7, 1 + dia)).toISOString(),
+    });
+  });
+
+  const guardar = (tipoEntidad: string, n: number, metadatos: Metadatos = {}) =>
+    aparato.motor.registrarCambioLocal({
+      id: idDe(n),
+      tipoEntidad,
+      sobre: sobreDe(`${tipoEntidad} ${n}`),
+      metadatos,
+    });
+  const quitar = (tipoEntidad: string, n: number) =>
+    aparato.motor.registrarEliminacionLocal(tipoEntidad, idDe(n));
+  const recuperar = (tipoEntidad: string, n: number) =>
+    aparato.motor.registrarRestauracionLocal(tipoEntidad, idDe(n));
+  const aqui = (tipoEntidad: string, n: number) => aparato.almacen.obtener(tipoEntidad, idDe(n));
+  const arriba = (tabla: string, n: number) => servidor.de(tabla).get(idDe(n));
+
+  it('aquello va antes, aunque se haya tocado después', async () => {
+    await guardar('prayers', 1, { status: 'active' });
+    await guardar('prayer_updates', 2, { prayer_id: idDe(1) });
+    dia += 1;
+    await guardar('prayers', 1, { status: 'answered' });
+
+    const { rechazados } = await aparato.motor.sincronizar();
+
+    expect(rechazados).toBe(0);
+    expect(arriba('prayer_updates', 2)).toMatchObject({ prayer_id: idDe(1) });
+  });
+
+  describe('si se borró aquí sin haber subido', () => {
+    /** Una oración respondida, su memorial, y la oración a la papelera. Todo sin red. */
+    const memorialDeUnaBorrada = async () => {
+      await guardar('prayers', 1, { status: 'answered' });
+      await guardar('memorials', 2, { prayer_id: idDe(1), is_favorite: false });
+      await quitar('prayers', 1);
+      await aparato.motor.sincronizar();
+    };
+
+    it('lo que puede ir sin ello sube sin decirlo, y aquí se sigue sabiendo', async () => {
+      await memorialDeUnaBorrada();
+
+      expect(arriba('memorials', 2)).toMatchObject({ prayer_id: null });
+      expect(await aqui('memorials', 2)).toMatchObject({
+        estado: 'sincronizado',
+        metadatos: { prayer_id: idDe(1) },
+      });
+      expect(await aparato.motor.quedaPorSubir()).toBe(false);
+    });
+
+    it('si vuelve de la papelera, vuelve también el vínculo', async () => {
+      await memorialDeUnaBorrada();
+      await recuperar('prayers', 1);
+
+      await aparato.motor.sincronizar();
+
+      expect(arriba('prayers', 1)).toBeDefined();
+      expect(arriba('memorials', 2)).toMatchObject({ prayer_id: idDe(1), version: 2 });
+      expect((await aqui('memorials', 2))?.estado).toBe('sincronizado');
+      // Y no se queda dándole vueltas.
+      expect(await aparato.motor.sincronizar()).toMatchObject({ enviados: 0, recibidos: 0 });
+    });
+
+    it.each([
+      ['antes de recuperarla', false],
+      ['justo mientras se recupera', true],
+    ])('el vínculo aguanta lo que cambie otro teléfono %s', async (_caso, recuperadaAntes) => {
+      await memorialDeUnaBorrada();
+      if (recuperadaAntes) await recuperar('prayers', 1);
+      servidor.escribir('memorials', { id: idDe(2), is_favorite: true });
+      if (!recuperadaAntes) {
+        await aparato.motor.sincronizar();
+        expect((await aqui('memorials', 2))?.metadatos).toEqual({
+          prayer_id: idDe(1),
+          is_favorite: true,
+        });
+        await recuperar('prayers', 1);
+      }
+
+      await aparato.motor.sincronizar();
+
+      expect(arriba('memorials', 2)).toMatchObject({ prayer_id: idDe(1), is_favorite: true });
+      expect(await aparato.motor.conflictosPendientes()).toEqual([]);
+    });
+
+    it('lo que no puede ir sin ello espera sin contar como pendiente, y vuelve con ello', async () => {
+      await guardar('habits', 1, { frequency: 'daily' });
+      await guardar('habit_logs', 2, { habit_id: idDe(1), completed: true });
+      await quitar('habits', 1);
+
+      const { rechazados } = await aparato.motor.sincronizar();
+      expect(rechazados).toBe(0);
+      expect(await aparato.motor.quedaPorSubir()).toBe(false);
+
+      await recuperar('habits', 1);
+      expect(await aparato.motor.quedaPorSubir()).toBe(true);
+      await aparato.motor.sincronizar();
+      expect(arriba('habit_logs', 2)).toMatchObject({ habit_id: idDe(1) });
+      expect(await aparato.motor.quedaPorSubir()).toBe(false);
+    });
+
+    it('y al cumplir su plazo se van juntos', async () => {
+      await guardar('habits', 1, { frequency: 'daily' });
+      await guardar('habit_logs', 2, { habit_id: idDe(1), completed: true });
+      await guardar('memorials', 3);
+      await quitar('habits', 1);
+      dia += 31;
+
+      await aparato.motor.sincronizar();
+
+      expect(await aqui('habits', 1)).toBeNull();
+      expect(await aqui('habit_logs', 2)).toBeNull();
+      expect(await aqui('memorials', 3)).not.toBeNull();
+    });
+  });
+
+  it('si se purgó allí mientras aquí se escribía en ello sin red, vuelve entero', async () => {
+    servidor.escribir('prayers', filaDe(1, 'oración', { status: 'active' }));
+    await aparato.motor.sincronizar();
+    servidor.purgar('prayers', idDe(1));
+    await guardar('prayer_updates', 2, { prayer_id: idDe(1) });
+
+    await aparato.motor.sincronizar();
+    await aparato.motor.sincronizar();
+
+    expect(arriba('prayers', 1)).toMatchObject({ encrypted_payload: 'oración' });
+    expect(arriba('prayer_updates', 2)).toBeDefined();
+    expect(await aparato.motor.rechazadosPendientes()).toEqual([]);
+  });
+
+  it('un sermón que su iglesia retiró no deja la nota sin subir', async () => {
+    await guardar('sermon_notes', 1, { sermon_id: idDe(9) });
+
+    await aparato.motor.sincronizar();
+
+    expect(arriba('sermon_notes', 1)).toMatchObject({ sermon_id: null });
+    expect((await aqui('sermon_notes', 1))?.metadatos).toEqual({ sermon_id: idDe(9) });
+  });
+
+  it('lo que no se va a arreglar solo se dice, en vez de reintentarlo siempre', async () => {
+    await guardar('bible_highlights', 1, { translation_id: idDe(9) });
+
+    await aparato.motor.sincronizar();
+
+    expect(await aparato.motor.quedaPorSubir()).toBe(false);
+    expect(await aparato.motor.rechazadosPendientes()).toHaveLength(1);
+  });
+});
+
+it('con una red que se corta a cada poco, lo que ya subió no se vuelve a mandar', async () => {
+  const servidor = crearPostgrestEnMemoria();
+  let quedan = 0;
+  const { motor } = await crearAparato({
+    transporte: ((direccion: string, peticion: RequestInit) => {
+      quedan -= 1;
+      return quedan < 0
+        ? Promise.reject(new TypeError('Network request failed'))
+        : servidor.transporte(direccion, peticion);
+    }) as unknown as typeof fetch,
+  });
+  for (let n = 1; n <= 10; n += 1) {
+    await motor.registrarCambioLocal({
+      id: idDe(n),
+      tipoEntidad: 'journal_entries',
+      sobre: sobreDe(`entrada ${n}`),
+    });
+  }
+
+  const arriba: number[] = [];
+  for (let ronda = 0; ronda < 3; ronda += 1) {
+    quedan = 4;
+    await motor.sincronizar().catch(() => undefined);
+    arriba.push(servidor.de('journal_entries').size);
+  }
+
+  expect(arriba).toEqual([4, 8, 10]);
 });

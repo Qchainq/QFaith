@@ -14,6 +14,8 @@
 //    duplica registros ni pierde cambios.
 // 5. Mientras se sube se puede seguir escribiendo. Lo que se edite durante el
 //    envío no lo pisa la respuesta: se queda pendiente para la ronda siguiente.
+//    Y cada respuesta se anota según llega: con mala cobertura, lo que subió antes
+//    del corte ya no se vuelve a mandar.
 // 6. Mientras se escribe puede llegar otra versión. Quien abre un formulario se
 //    queda con una marca de lo que leyó y la entrega al guardar: si lo guardado ya
 //    no es eso, se combinan o decide la persona. Ver `MarcaDeVersion`.
@@ -26,13 +28,21 @@ import type {
   Metadatos,
   OperacionSincronizacion,
   RegistroLocal,
+  ValorMetadato,
   VersionRegistro,
 } from '@shared/database/tipos';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
 
 import { estaBorrada, fusionar, mismaVersion, sobreConContenido } from './fusion';
-import type { CambioEntrante, CambioSaliente, PuertoRemoto, ResultadoCambio } from './puertoRemoto';
+import {
+  FALTA_LO_QUE_NOMBRA,
+  type CambioEntrante,
+  type CambioSaliente,
+  type PuertoRemoto,
+  type Referencia,
+  type ResultadoCambio,
+} from './puertoRemoto';
 
 export interface ResumenSincronizacion {
   readonly enviados: number;
@@ -172,6 +182,103 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
   /** La ronda en marcha ha dejado algo listo que el servidor aún no tiene. */
   let quedaPorSubir = false;
 
+  const referenciasDe = (tipoEntidad: string): readonly Referencia[] =>
+    remoto.referencias?.[tipoEntidad] ?? [];
+
+  /** Aquello que nombra, si es de lo que se guarda aquí y está. */
+  async function nombrado(
+    { columna, tipo }: Referencia,
+    metadatos: Metadatos,
+  ): Promise<RegistroLocal | null> {
+    const id = metadatos[columna];
+    return tipo === undefined || typeof id !== 'string' ? null : almacen.obtener(tipo, id);
+  }
+
+  /**
+   * Cuelga de algo que se borró aquí sin haber subido nunca.
+   *
+   * El servidor no lo admitiría, y no hay nada que esperar mientras aquello siga en la
+   * papelera: se va con ello, y si vuelve, sube detrás.
+   */
+  async function seFueConOtro({
+    tipoEntidad,
+    metadatos,
+    eliminadoEn,
+  }: RegistroLocal): Promise<boolean> {
+    // Lo borrado no necesita que aquello exista.
+    if (eliminadoEn !== null) return false;
+    for (const referencia of referenciasDe(tipoEntidad)) {
+      if (referencia.opcional === true) continue;
+      const otro = await nombrado(referencia, metadatos);
+      if (otro !== null && otro.revisionRemota === 0 && otro.eliminadoEn !== null) return true;
+    }
+    return false;
+  }
+
+  /** Los que nombran a este registro: los que pueden ir sin él, o los que no. */
+  async function losQueNombranA(
+    { tipoEntidad, id }: RegistroLocal,
+    puedenIrSinEl: boolean,
+  ): Promise<readonly { readonly registro: RegistroLocal; readonly columna: string }[]> {
+    const encontrados: { readonly registro: RegistroLocal; readonly columna: string }[] = [];
+    for (const [tipo, referencias] of Object.entries(remoto.referencias ?? {})) {
+      for (const { columna, tipo: nombra, opcional = false } of referencias) {
+        if (nombra !== tipoEntidad || opcional !== puedenIrSinEl) continue;
+        for (const registro of await almacen.listar(tipo, { incluirEliminados: true })) {
+          if (registro.metadatos[columna] === id) encontrados.push({ registro, columna });
+        }
+      }
+    }
+    return encontrados;
+  }
+
+  /** Lo que cuelga de este, sigue aquí y el servidor no ha llegado a tener. */
+  const loQueNoLlegoASubir = async (de: RegistroLocal): Promise<readonly RegistroLocal[]> =>
+    (await losQueNombranA(de, false))
+      .map(({ registro }) => registro)
+      .filter(({ revisionRemota }) => revisionRemota === 0);
+
+  /**
+   * Lo que llega del servidor, con lo que aquí se sabe que nombra.
+   *
+   * Lo que nombra a algo que el servidor no tiene sube sin decirlo, y vuelve sin decirlo.
+   * Aquí el vínculo se conserva: si aquello llega a subir, se le vuelve a poner.
+   */
+  async function conSusVinculos<T extends Pick<VersionRegistro, 'metadatos'>>(
+    llega: T,
+    local: RegistroLocal | null,
+  ): Promise<T> {
+    const vinculos: Record<string, string> = {};
+    for (const referencia of referenciasDe(local?.tipoEntidad ?? '')) {
+      const { columna } = referencia;
+      const id = local?.metadatos[columna];
+      if (typeof id !== 'string' || (llega.metadatos[columna] ?? null) !== null) continue;
+      const otro = await nombrado(referencia, local?.metadatos ?? {});
+      if (otro !== null && otro.revisionRemota === 0) vinculos[columna] = id;
+    }
+    return { ...llega, metadatos: { ...llega.metadatos, ...vinculos } };
+  }
+
+  /**
+   * Algo acaba de llegar al servidor por primera vez: lo que lo nombraba y subió antes,
+   * sin decirlo, ya lo puede decir.
+   */
+  async function devolverVinculos(subido: RegistroLocal): Promise<void> {
+    for (const { registro, columna } of await losQueNombranA(subido, true)) {
+      if (registro.revisionRemota === 0) continue;
+      const base = registro.base ?? versionDe(registro);
+      const estabaAlDia = registro.estado === 'sincronizado';
+      if (estabaAlDia) quedaPorSubir = true;
+      await almacen.guardar({
+        ...registro,
+        ...(estabaAlDia
+          ? { estado: estadoPorSubir(registro), version: versionAlEditar(registro) }
+          : {}),
+        base: { ...base, metadatos: { ...base.metadatos, [columna]: null } },
+      });
+    }
+  }
+
   /**
    * Leer un registro y volver a guardarlo, de uno en uno.
    *
@@ -236,8 +343,9 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
    */
   async function resolverChoque(
     local: RegistroLocal,
-    remoto: VersionRemota,
+    recibida: VersionRemota,
   ): Promise<'combinado' | 'conflicto'> {
+    const remoto = await conSusVinculos(recibida, local);
     let combinada: VersionRegistro | null;
     if (
       derivados.has(local.tipoEntidad) ||
@@ -541,11 +649,14 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     if (cambio.operacion === 'purge') {
       // Con revisión 0 el servidor no lo conocía: no es de esto de lo que avisa.
       if (local === null || local.revisionRemota === 0) return 'ignorado';
-      if (local.estado === 'sincronizado') {
+      const quedaAlgoSuyo = async (): Promise<boolean> =>
+        (await loQueNoLlegoASubir(local)).some(({ eliminadoEn }) => eliminadoEn === null);
+      if (local.estado === 'sincronizado' && !(await quedaAlgoSuyo())) {
         await quitarDelTodo(local);
         return 'aplicado';
       }
-      // Se borró en otro sitio hace un mes, y aquí se ha seguido escribiendo.
+      // Se borró en otro sitio hace un mes, y aquí se ha seguido escribiendo: en él, o en
+      // algo que cuelga de él.
       // Lo escrito no se pierde: vuelve a subir como algo nuevo. Y si aquí se
       // borró después, su plazo cuenta desde que se borró aquí.
       const abiertos = await conflictosDe(local);
@@ -597,7 +708,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       usuarioId,
       tipoEntidad: cambio.tipoEntidad,
       sobre: cambio.sobre,
-      metadatos: cambio.metadatos,
+      metadatos: (await conSusVinculos(cambio, local)).metadatos,
       version: cambio.version,
       revisionRemota: cambio.revision,
       estado: 'sincronizado',
@@ -619,37 +730,106 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     rechazados: number;
   }
 
+  const cambioDe = (registro: RegistroLocal, metadatos: Metadatos): CambioSaliente => ({
+    id: registro.id,
+    tipoEntidad: registro.tipoEntidad,
+    operacion: operacionDe(registro),
+    sobre: registro.sobre,
+    metadatos,
+    // El servidor compara contra la última versión que confirmamos, no
+    // contra la local, que ya incluye los cambios sin enviar.
+    versionBase: registro.version - 1,
+    dispositivoId: registro.dispositivoId,
+    creadoEn: registro.creadoEn,
+  });
+
+  /**
+   * Lo que se le puede decir al servidor de este registro, o `null` si tiene que esperar.
+   *
+   * Nada puede nombrar a algo que él no tenga. Si aquello está por subir, va antes. Si no
+   * va a subir —se borró aquí sin haber llegado nunca, o no se lo admiten—, lo que lo
+   * nombra se manda sin decirlo cuando puede ir sin ello, y si no, espera.
+   */
+  async function loQueSePuedeDecir(
+    registro: RegistroLocal,
+    subirAntes: (otro: RegistroLocal) => Promise<void>,
+  ): Promise<Metadatos | null> {
+    if (registro.eliminadoEn !== null) return registro.metadatos;
+    const metadatos: Record<string, ValorMetadato> = { ...registro.metadatos };
+    for (const referencia of referenciasDe(registro.tipoEntidad)) {
+      let otro = await nombrado(referencia, registro.metadatos);
+      if (otro !== null && otro.revisionRemota === 0) {
+        await subirAntes(otro);
+        otro = await nombrado(referencia, registro.metadatos);
+      }
+      // Si aquí no está, no se sabe: puede que él sí lo tenga.
+      if (otro === null || otro.revisionRemota > 0) continue;
+      if (referencia.opcional !== true) return null;
+      metadatos[referencia.columna] = null;
+    }
+    return metadatos;
+  }
+
+  /**
+   * Manda un registro. Si le falta algo que nombra y puede ir sin ello, va sin ello.
+   *
+   * Lo que falta es de lo que aquí tampoco hay: un sermón que su iglesia retiró, o algo que
+   * ya salió de la papelera. En este teléfono se sigue diciendo.
+   */
+  async function mandar(
+    registro: RegistroLocal,
+    metadatos: Metadatos,
+  ): Promise<ResultadoCambio | undefined> {
+    const [resultado] = await remoto.enviar([cambioDe(registro, metadatos)]);
+    if (resultado?.estado !== 'rechazado' || resultado.motivo !== FALTA_LO_QUE_NOMBRA) {
+      return resultado;
+    }
+    const opcionales = referenciasDe(registro.tipoEntidad).filter(
+      ({ columna, opcional }) => opcional === true && (metadatos[columna] ?? null) !== null,
+    );
+    if (opcionales.length > 0) {
+      const sinEllos = Object.fromEntries(opcionales.map(({ columna }) => [columna, null]));
+      return mandar(registro, { ...metadatos, ...sinEllos });
+    }
+    // Si aquello está aquí es que se acaba de purgar allí: el aviso llega en esta ronda, y
+    // con él se arregla. Si no, no se va a arreglar solo, y callarlo sería dejarlo sin
+    // copia para siempre: que se vea en lo que hay por decidir.
+    for (const referencia of referenciasDe(registro.tipoEntidad)) {
+      if ((await nombrado(referencia, metadatos)) !== null) return resultado;
+    }
+    return { ...resultado, reintentable: false };
+  }
+
   /** Envía todo lo que está sin subir. */
   async function subir(recuento: Recuento): Promise<void> {
-    const pendientes = await almacen.pendientesDeEnvio();
+    const yaVistos = new Set<string>();
 
-    for (let inicio = 0; inicio < pendientes.length; inicio += tamanoLote) {
-      const lote = pendientes.slice(inicio, inicio + tamanoLote);
-      const cambios: CambioSaliente[] = lote.map((registro) => ({
-        id: registro.id,
-        tipoEntidad: registro.tipoEntidad,
-        operacion: operacionDe(registro),
-        sobre: registro.sobre,
-        metadatos: registro.metadatos,
-        // El servidor compara contra la última versión que confirmamos, no
-        // contra la local, que ya incluye los cambios sin enviar.
-        versionBase: registro.version - 1,
-        dispositivoId: registro.dispositivoId,
-        creadoEn: registro.creadoEn,
-      }));
+    async function subirUno({ tipoEntidad, id }: RegistroLocal): Promise<void> {
+      if (yaVistos.has(`${tipoEntidad}:${id}`)) return;
+      yaVistos.add(`${tipoEntidad}:${id}`);
+      // Como esté ahora: ha podido cambiar mientras viajaban los de antes.
+      const registro = await almacen.obtener(tipoEntidad, id);
+      if (registro === null) return;
+      if (registro.estado === 'sincronizado' || registro.estado === 'conflicto') return;
+      const metadatos = await loQueSePuedeDecir(registro, subirUno);
+      if (metadatos === null) return;
 
-      const resultados = await remoto.enviar(cambios);
-      const porId = new Map(resultados.map((resultado) => [resultado.id, resultado]));
-
-      for (const registro of lote) {
-        const desenlace = await enTurno(() => aplicarResultado(registro, porId.get(registro.id)));
-        if (desenlace === 'aceptado') recuento.enviados += 1;
-        // Al combinar entra aquí algo del otro dispositivo.
-        if (desenlace === 'combinado') recuento.recibidos += 1;
-        if (desenlace === 'conflicto') recuento.conflictos += 1;
-        if (desenlace === 'rechazado') recuento.rechazados += 1;
-      }
+      const resultado = await mandar(registro, metadatos);
+      const desenlace = await enTurno(async () => {
+        const comoQueda = await aplicarResultado(registro, resultado);
+        const queda = await almacen.obtener(tipoEntidad, id);
+        const acabaDeLlegar = registro.revisionRemota === 0 && (queda?.revisionRemota ?? 0) > 0;
+        if (acabaDeLlegar) await devolverVinculos(registro);
+        return comoQueda;
+      });
+      if (desenlace === 'aceptado') recuento.enviados += 1;
+      // Al combinar entra aquí algo del otro dispositivo.
+      if (desenlace === 'combinado') recuento.recibidos += 1;
+      if (desenlace === 'conflicto') recuento.conflictos += 1;
+      if (desenlace === 'rechazado') recuento.rechazados += 1;
     }
+
+    for (const registro of await almacen.pendientesDeEnvio()) await subirUno(registro);
   }
 
   /**
@@ -667,6 +847,10 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       if (registro.estado !== 'sincronizado' || registro.eliminadoEn === null) continue;
       const espera = registro.revisionRemota === 0 ? DIAS_DE_PAPELERA : 2 * DIAS_DE_PAPELERA;
       if (instante - new Date(registro.eliminadoEn).getTime() > espera * 86_400_000) {
+        // Como hace el servidor: con algo se va lo que no puede estar sin ello.
+        if (registro.revisionRemota === 0) {
+          for (const suyo of await loQueNoLlegoASubir(registro)) await quitarDelTodo(suyo);
+        }
         await quitarDelTodo(registro);
       }
     }
@@ -864,7 +1048,12 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       escribirAqui(() => guardarRestauracion(tipoEntidad, id)),
     registrarReintento: (tipoEntidad: string, id: string) =>
       escribirAqui(() => guardarReintento(tipoEntidad, id)),
-    quedaPorSubir: async (): Promise<boolean> => (await almacen.pendientesDeEnvio()).length > 0,
+    quedaPorSubir: async (): Promise<boolean> => {
+      for (const registro of await almacen.pendientesDeEnvio()) {
+        if (!(await seFueConOtro(registro))) return true;
+      }
+      return false;
+    },
     sincronizar,
     resolverConflicto: (parametros: Parameters<typeof aplicarDecision>[0]) =>
       escribirAqui(() => aplicarDecision(parametros)),

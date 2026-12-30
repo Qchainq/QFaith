@@ -73,4 +73,18 @@ describe('lo que se sincroniza cabe en su tabla', () => {
     expect(obligatorias.length).toBeGreaterThan(0);
     expect(obligatorias.filter((columna) => !enviadas.has(columna))).toEqual([]);
   });
+
+  it.each(entidades)('%s dice a qué otros registros nombra', (_tipo, mapeo) => {
+    // Sin decirlo, lo que nombra a algo que el servidor no tiene no subiría nunca.
+    const exigidas = [...columnasReales(mapeo.tabla)].flatMap(([columna, definicion]) => {
+      const nombra = /references public\.(\w+)/.exec(definicion)?.[1];
+      if (nombra === undefined || nombra === 'devices') return [];
+      const tipo = MAPEO_ENTIDADES[nombra] === undefined ? {} : { tipo: nombra };
+      const opcional = /not null/.test(definicion) ? {} : { opcional: true };
+      // Lo que ni se sincroniza ni puede faltar no tiene arreglo desde aquí.
+      return 'tipo' in tipo || 'opcional' in opcional ? [{ columna, ...tipo, ...opcional }] : [];
+    });
+
+    expect(mapeo.referencias ?? []).toEqual(exigidas);
+  });
 });

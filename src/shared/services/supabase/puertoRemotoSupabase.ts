@@ -25,6 +25,7 @@ import type {
   CambioEntrante,
   CambioSaliente,
   PuertoRemoto,
+  Referencia,
   ResultadoCambio,
 } from '@shared/services/sync/puertoRemoto';
 
@@ -54,6 +55,8 @@ interface MapeoEntidad {
    *     comunes describen otra cosa.
    */
   readonly sobre?: 'ninguno' | { readonly enColumna: string };
+  /** Las columnas que nombran a algo que la tabla exige que exista. Ver `Referencia`. */
+  readonly referencias?: readonly Referencia[];
   /**
    * La tabla es posterior a la aplicación: puede que el servidor no la tenga todavía.
    * Mientras no esté no hay nada que traer de ella, y lo demás se sigue sincronizando.
@@ -84,6 +87,7 @@ export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
     // La petición a la que pertenece es lo único que el servidor necesita
     // saber: el texto del avance va dentro del sobre.
     columnasMetadatos: ['prayer_id'],
+    referencias: [{ columna: 'prayer_id', tipo: 'prayers' }],
   },
   habits: {
     tabla: 'habits',
@@ -102,6 +106,7 @@ export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
   habit_logs: {
     tabla: 'habit_logs',
     columnasMetadatos: ['habit_id', 'completion_date', 'completed', 'completed_at'],
+    referencias: [{ columna: 'habit_id', tipo: 'habits' }],
   },
   ai_conversations: {
     tabla: 'ai_conversations',
@@ -112,6 +117,7 @@ export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
     // `safety_category` marca que hubo Modo Crisis, nada más. No describe el
     // contenido ni clasifica a la persona.
     columnasMetadatos: ['conversation_id', 'role', 'safety_category'],
+    referencias: [{ columna: 'conversation_id', tipo: 'ai_conversations' }],
   },
   life_library_items: {
     tabla: 'life_library_items',
@@ -129,6 +135,7 @@ export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
       'verse_start',
       'verse_end',
     ],
+    referencias: [{ columna: 'translation_id', opcional: true }],
   },
   spiritual_pulses: {
     tabla: 'spiritual_pulses',
@@ -140,17 +147,20 @@ export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
     tabla: 'sermon_notes',
     // Solo de qué sermón es. El texto de la nota va dentro del sobre.
     columnasMetadatos: ['sermon_id'],
+    referencias: [{ columna: 'sermon_id', opcional: true }],
   },
   sermon_actions: {
     tabla: 'sermon_actions',
     // La fecha va en claro porque la necesita el recordatorio; el texto no.
     columnasMetadatos: ['sermon_note_id', 'due_date', 'completed_at', 'reminder_enabled'],
+    referencias: [{ columna: 'sermon_note_id', tipo: 'sermon_notes', opcional: true }],
   },
   memorials: {
     tabla: 'memorials',
     // La petición de origen y la fecha del recuerdo son lo único que el
     // servidor ve: el relato entero va dentro del sobre.
     columnasMetadatos: ['prayer_id', 'occurred_on', 'is_favorite'],
+    referencias: [{ columna: 'prayer_id', tipo: 'prayers', opcional: true }],
   },
   bible_highlights: {
     tabla: 'bible_highlights',
@@ -179,6 +189,7 @@ export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
     tabla: 'reading_progress',
     // Qué día y cuándo. La reflexión va en el sobre.
     columnasMetadatos: ['user_plan_id', 'day_number', 'completed_at'],
+    referencias: [{ columna: 'user_plan_id', tipo: 'user_reading_plans' }],
   },
   private_media: {
     tabla: 'private_media',
@@ -215,6 +226,10 @@ export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
 
 /** De qué se sabe hasta dónde se ha leído. Ver `crearAlmacenSqlite`. */
 export const TIPOS_SINCRONIZADOS: readonly string[] = Object.keys(MAPEO_ENTIDADES);
+
+const REFERENCIAS = Object.fromEntries(
+  Object.entries(MAPEO_ENTIDADES).map(([tipo, { referencias = [] }]) => [tipo, referencias]),
+);
 
 const COLUMNAS_COMUNES = [
   'id',
@@ -668,6 +683,8 @@ export function crearPuertoRemotoSupabase(opciones: OpcionesPuertoSupabase): Pue
   }
 
   return {
+    referencias: REFERENCIAS,
+
     async enviar(cambios) {
       // En serie y en el orden que da el motor: eliminar, actualizar, crear.
       // En paralelo, dos cambios de la misma entidad podrían aplicarse al
