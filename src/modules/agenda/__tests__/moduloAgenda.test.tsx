@@ -333,7 +333,7 @@ describe('una tarea', () => {
 
     await pulsar(detalle.marcar);
     const marcar = screen.getByRole('button', { name: detalle.marcar });
-    expect(marcar.props.accessibilityState.disabled).toBe(true);
+    await waitFor(() => expect(marcar.props.accessibilityState.disabled).toBe(true));
     fireEvent.press(marcar);
     await act(async () => escribir());
 
