@@ -82,7 +82,7 @@ it('lo que termina de cargar no borra «Falta el título» si deja todo como est
         claveMensaje: 'falta.titulo',
         puedeReintentarse: false,
       });
-    });
+    }, 'comun.errorGuardar');
   });
   const aviso = result.current.error;
   expect(aviso).not.toBeNull();
