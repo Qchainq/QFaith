@@ -170,8 +170,8 @@ sí necesitan red, y sus pantallas lo dicen.
 Todas las tablas personales llevan RLS y `force`. Verificado contra motores reales, no
 leyendo el SQL.
 
-El proyecto real está en la 0034, a 30 de diciembre de 2026. Las de la 0035 en adelante están
-probadas en local y **falta aplicarlas**: son las que trae `supabase/migraciones-pendientes.sql`.
+El proyecto real está en la 0044, la última, a 31 de diciembre de 2026, y con los planes de
+lectura puestos. Las que vengan después se pegan con `supabase/migraciones-pendientes.sql`.
 Al pegarlo comprueba que no falte ninguna anterior, y si falta no cambia nada
 ([cómo ver en cuál está y qué pegar](compilar-y-probar.md#1-dejar-lista-la-base-de-datos)).
 
