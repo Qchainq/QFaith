@@ -632,6 +632,25 @@ describe('Llevarla', () => {
     }
   });
 
+  it('con un nombre que puede herir no se propone ni se renombra', async () => {
+    const FEO = 'Rut, mierda';
+    const hiere = { claveMensaje: 'errores.loQueHiere.alPublicar' };
+    await expect(
+      proponerLectura(luis.fuentes, {
+        id: ID,
+        sitio: { alcance: 'group', id: 'jueves' },
+        plan: planPropioDePrueba({ nombre: FEO }),
+        comparto: false,
+      }),
+    ).rejects.toMatchObject(hiere);
+    await proponer(luis);
+    const { titulo } = await laFicha(ana);
+    await expect(
+      hacerEnLaLectura(luis.fuentes, 'luis', ID, { hacer: 'renombrar', titulo: FEO }),
+    ).rejects.toMatchObject(hiere);
+    expect((await laFicha(ana)).titulo).toBe(titulo);
+  });
+
   it('se renombra y se termina, y ya no se une nadie más', async () => {
     await proponer(luis);
     const ficha = await laFicha(ana);

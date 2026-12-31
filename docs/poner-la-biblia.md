@@ -69,8 +69,8 @@ podría sacarla de ahí. La tiene Supabase, y una función llamada `Biblia` preg
 6. Instala la última versión de la aplicación, ábrela con conexión y entra en **Biblia**. Si ya
    tenías otra traducción, toca su nombre: las nuevas salen en «Solo con conexión».
 
-Al cambiar las traducciones en API.Bible no hay que tocar nada: la lista se pone al día al
-abrirla. La que se quite deja de salir, y los favoritos y las notas que tenga se conservan.
+Al cambiar las traducciones en API.Bible no hay que tocar nada: la lista se pone al día sola,
+en tres horas como mucho. La que se quite deja de salir, y los favoritos y las notas que tenga se conservan.
 
 Solo se traen las que están en español. Para añadir otros idiomas, crea otro secreto llamado
 `API_BIBLE_IDIOMAS` con sus códigos de tres letras: `spa,eng`.
@@ -82,6 +82,9 @@ Solo se traen las que están en español. Para añadir otros idiomas, crea otro 
 - **Son 5.000 consultas al mes entre todas las personas**, unas 160 al día. Cada capítulo que
   se abre gasta una, y también comparar, el versículo del día y buscar. Al acabarse, esas
   traducciones dejan de leerse hasta que se renueve; la que esté descargada sigue igual.
+- **Cada persona puede hacer 100 al día**, para que una sola no gaste las de todas. Se cambia
+  con un secreto llamado `API_BIBLE_AL_DIA`. Las cuenta la base de datos desde la migración
+  0045; sin ella se lee igual, pero nadie las cuenta.
 - **La Reina-Valera 1960 no está en API.Bible.** Se pide a la Sociedad Bíblica Americana.
 - A API.Bible le llega qué capítulo o qué palabras se piden, y nunca quién. La aplicación lo
   dice en la pantalla de traducciones y antes de buscar.
@@ -98,6 +101,7 @@ En Supabase, *Edge Functions → Biblia → Logs*. La función escribe por qué 
 | `cuenta_suspendida` | API.Bible ha parado la cuenta. Escríbeles |
 | `sin_permiso_en_la_base` | En *SQL Editor*, ejecuta la orden de debajo de esta tabla |
 | `sin_cupo` | Se han gastado las consultas del día o del mes |
+| `demasiadas_hoy` | Alguien ha llegado a su tope del día. A las demás personas no les afecta |
 | `sin_texto` | Ha contestado de una forma que la función no entiende. Hay que corregirla |
 | `api_bible_no_contesta` | Es cosa de ellos. Prueba más tarde |
 

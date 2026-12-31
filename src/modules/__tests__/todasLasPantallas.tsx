@@ -78,6 +78,7 @@ const nadaPronto = async (): Promise<void> => undefined;
 jest.replaceProperty(configuracion, 'legal', {
   condiciones: 'https://ejemplo.invalid/uso',
   privacidad: 'https://ejemplo.invalid/privacidad',
+  edadMinima: 16,
 });
 
 /** Con todo lo que puede llegar a haber en pantalla. */

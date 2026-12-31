@@ -358,8 +358,8 @@ export const useSalirYBorrarElPlan = () =>
 
 export function useEnviarPensamiento(lecturaId: string, numero: number) {
   const { usuarioId } = useSincronizacion();
-  return useAccion((fuentes, texto: string) =>
-    enviarPensamiento(fuentes, { lecturaId, numero, texto, usuarioId }),
+  return useAccion((fuentes, escrito: { readonly texto: string; readonly aSabiendas: boolean }) =>
+    enviarPensamiento(fuentes, { lecturaId, numero, ...escrito, usuarioId }),
   );
 }
 

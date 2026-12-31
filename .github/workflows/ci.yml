@@ -11,6 +11,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Solo lee el repositorio. Sin decirlo, cada paso recibiría lo que tenga puesto la cuenta, y una
+# acción o una dependencia comprometida podría escribir en él.
+permissions:
+  contents: read
+
 jobs:
   calidad:
     name: Lint, formato, tipos y pruebas
@@ -100,6 +105,10 @@ jobs:
   secretos:
     name: Escaneo de secretos
     runs-on: ubuntu-latest
+    # En un PR, la acción pregunta qué cambios trae.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:

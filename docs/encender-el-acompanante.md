@@ -38,8 +38,9 @@ La función habla con la API de Anthropic, la de los modelos Claude.
    entienden una de las cosas que pide la función.
 6. Mira en el contrato **cuánto tiempo guarda las conversaciones** y si las usa para entrenar.
    Depende del modelo: `claude-opus-5-6` obliga a guardarlas 30 días.
-7. Antes de publicar, pon eso y el nombre de la empresa en la
-   [política de privacidad](legal/README.md). Pide también que se ponga el nombre en la pantalla
+7. Antes de encenderlo para otras personas, devuelve a la política y a las condiciones
+   [lo que decían del Acompañante](legal/si-se-enciende-el-acompanante.md), con eso y con el nombre
+   de la empresa, y que lo revise un abogado. Pide también que se ponga el nombre en la pantalla
    que pide el permiso: hoy dice «el proveedor de la IA» (`ia.primeraVez.envio`, en los textos).
 
 ## 3. Preparar la base de datos
@@ -54,7 +55,7 @@ select to_regclass('public.assistant_usage') is not null as esta_la_0032,
 Las dos tienen que decir `true`. La 0032 cuenta las preguntas de cada día, y sin ella no contesta
 a nadie. La 0036 recibe los avisos de quien vea una respuesta mala.
 
-A 30 de diciembre de 2026 la base está en la 0034, así que lo normal es que la primera diga
+A 30 de diciembre de 2026 la base está en la 0044, así que lo normal es que la primera diga
 `true` y la segunda `false`. Si alguna dice `false`, aplica las que faltan:
 [aquí está cómo ver en cuál estás y qué pegar](compilar-y-probar.md#1-dejar-lista-la-base-de-datos).
 

@@ -20,7 +20,7 @@ agenda, tus reuniones y lo que quieras compartir con tu iglesia.
   tú u otra persona estáis en peligro, llama a los servicios de emergencia de tu país.
 - **No es ayuda médica, psicológica, legal ni económica.** Para eso hacen falta profesionales.
 - **No sustituye a la Biblia, ni a tu iglesia, ni a tu pastor.**
-- **No habla en nombre de Dios.** Tampoco lo hace el Acompañante.
+- **No habla en nombre de Dios.**
 - **No representa a ninguna iglesia.** Cada iglesia que la usa responde de lo que publica y de
   cómo se organiza.
 
@@ -78,6 +78,10 @@ revisar un aviso solo contamos con quién avisa, quién lo compartió, cuál es,
 fecha. Por eso no podemos vigilarlo de antemano. El título de una lectura en grupo y lo que publica
 una iglesia sí podemos leerlo, pero no lo revisamos antes de que se publique.
 
+Antes de enviar algo a otras personas, la aplicación mira en tu teléfono si lleva insultos o
+amenazas. Si los hay, te avisa o no deja publicarlo. No nos dice qué ha encontrado, ni a nosotros ni
+a nadie, y no lo encuentra todo.
+
 **Si creas el espacio de una iglesia o la diriges:**
 
 - tienes que poder hablar en su nombre
@@ -99,23 +103,7 @@ podrá llevárselo.
 Solo cerraríamos una cuenta entera por algo grave o porque nos obligue la ley. Siempre que la
 ley lo permita, avisaríamos antes con tiempo para llevarse una copia.
 
-## 8. El Acompañante
-
-[Quitar este apartado, y lo que se dice de él en los demás, si se publica con el Acompañante
-apagado.]
-
-El Acompañante es una inteligencia artificial, no una persona.
-
-- Sirve para estudiar pasajes y preparar devocionales. **Puede equivocarse**, también al citar
-  la Biblia: compruébalo en tu Biblia y habla con tu pastor.
-- No da consejo médico, psicológico, legal ni pastoral.
-- Trata de reconocer cuándo alguien necesita ayuda urgente y le dice a quién acudir, pero puede
-  no darse cuenta. No cuentes con él para una emergencia.
-- Si contesta algo que no está bien, puedes avisarnos desde esa misma respuesta.
-- Hay un tope de preguntas al día.
-- No lo uses para hacer daño ni para saltarte sus límites.
-
-## 9. Los textos de la Biblia
+## 8. Los textos de la Biblia
 
 Algunas traducciones son de dominio público. Otras son de sus editoriales, que nos dejan
 mostrarlas, y siguen siendo suyas. Puedes leerlas, y copiar o compartir versículos dentro de
@@ -125,7 +113,7 @@ con programas.
 Una traducción puede dejar de estar disponible si su editorial o el servicio que la da así lo
 deciden. Tus notas y tus subrayados se conservan.
 
-## 10. La aplicación
+## 9. La aplicación
 
 Te damos permiso para usarla en tus dispositivos, de forma personal. El programa, el nombre y el
 diseño son de [responsable]. No puedes venderla ni hacer pasar por tuya una copia. [Licencia del
@@ -134,7 +122,7 @@ código, si se publica.]
 Hoy no hay nada que pagar dentro de la aplicación. Si algún día lo hay, verás el precio antes y
 decidirás tú.
 
-## 11. Que funcione
+## 10. Que funcione
 
 Hacemos lo posible para que funcione siempre, pero no podemos prometerlo. Puede haber fallos,
 averías o momentos en los que el servidor no conteste. Lo que escribes se guarda primero en tu
@@ -146,13 +134,13 @@ uses como único aviso para algo de lo que dependa tu salud.
 Podemos cambiar o quitar funciones. Si dejáramos de ofrecer Agenda de Líder, avisaríamos con
 [plazo] para que puedas llevarte lo tuyo.
 
-## 12. Dejar de usarla
+## 11. Dejar de usarla
 
 Puedes eliminar tu cuenta cuando quieras en «Perfil», «Tu cuenta», «Eliminar la cuenta».
 Tienes 30 días para cambiar de idea. Después se borra todo y no se puede recuperar. Borrar la
 aplicación del teléfono no elimina la cuenta.
 
-## 13. De qué respondemos
+## 12. De qué respondemos
 
 [Lo redacta el profesional, según la ley aplicable. Lo que sigue es solo la idea.]
 
@@ -161,12 +149,12 @@ derechos que tienes como consumidor. Fuera de eso, no respondemos de lo que se p
 olvidado la contraseña, de lo que otras personas hagan con lo que les compartes, ni de las
 decisiones que alguien tome a partir de lo que lea en la aplicación.
 
-## 14. Si cambian estas condiciones
+## 13. Si cambian estas condiciones
 
 Pondremos aquí la versión nueva con su fecha. Si el cambio es importante, te avisaremos con
 [plazo] antes. Si no te parece bien, puedes llevarte lo tuyo y eliminar tu cuenta.
 
-## 15. Ley y desacuerdos
+## 14. Ley y desacuerdos
 
 Se aplica la ley de [ley aplicable]. Si hay un desacuerdo, escríbenos antes a [correo] y lo
 intentamos resolver. Si no, deciden los tribunales de [tribunales], sin quitarte el derecho a ir
@@ -175,6 +163,6 @@ a los de donde vives cuando la ley te lo da.
 [Si la aplicación se publica en el App Store con condiciones propias: las cláusulas mínimas que
 pide Apple.]
 
-## 16. Contacto
+## 15. Contacto
 
 [responsable] · [dirección] · [correo]

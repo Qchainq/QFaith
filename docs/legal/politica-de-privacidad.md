@@ -11,8 +11,6 @@ Fecha: [fecha de publicación]
   tenemos la llave para leerlo. La abre tu contraseña.
 - **Algunos datos no van cifrados así**, porque la aplicación los necesita para funcionar:
   fechas, categorías, recordatorios y cómo dijiste que te sentías ese día. Están todos más abajo.
-- **Si usas el Acompañante, lo que le escribes sí se lee fuera de tu teléfono**, porque sin leerlo
-  no se puede contestar. Solo pasa si das permiso.
 - **No hay publicidad, ni rastreo, ni estadísticas de uso.** No vendemos tus datos.
 - **Puedes llevarte lo tuyo, corregirlo y borrarlo** desde la propia aplicación.
 - Agenda de Líder habla de tu fe. La ley protege esos datos de forma especial, y aquí te
@@ -42,11 +40,6 @@ De todo esto, a nuestro servidor solo le llega un bloque cifrado que no podemos 
 - tu agenda, con su día y su hora
 - tus reuniones, las personas que apuntas y tus predicaciones
 - tus fotos, notas de voz y archivos, con su nombre
-
-**Tus conversaciones con el Acompañante** también se guardan así. Pero cuando le preguntas algo,
-los últimos mensajes de esa conversación pasan por nuestro servidor sin este cifrado, camino de
-la inteligencia artificial que contesta. Solo ocurre si das permiso, y nuestro servidor no los
-guarda. Está explicado en el apartado 8.
 
 La llave se guarda en el almacén seguro de tu teléfono. En el servidor hay una copia cerrada
 con tu contraseña, y tu contraseña no nos llega: tu teléfono nos envía otra clave que saca de
@@ -78,6 +71,9 @@ Esto viaja por una conexión cifrada, pero en el servidor queda de forma que pod
   leído y qué día.
 - De quién has dejado de recibir oraciones y pensamientos, cuáles has quitado de tu lista, y si te hemos quitado
   la posibilidad de compartir y hasta cuándo.
+- Cuánto usas en un día lo que tiene un tope: cuántas veces lees o buscas en una traducción que no
+  has descargado, cuántos códigos de iglesia pruebas y cuánto ocupa lo que guardas. Solo el número
+  del último día. Sirve para que una sola cuenta no deje sin servicio a las demás.
 
 **De lo que escribes: nunca el texto, pero sí esto**
 
@@ -88,20 +84,20 @@ Esto viaja por una conexión cifrada, pero en el servidor queda de forma que pod
 | Oraciones | La categoría (por ejemplo, familia o salud), si sigue abierta, si fue respondida o la archivaste y cuándo, su recordatorio y si la compartes |
 | Cómo estás hoy | **El estado de ánimo que eliges** (por ejemplo, en paz o triste) y su fecha |
 | Hábitos | La categoría (por ejemplo, oración o ayuno), qué días, a qué hora y cuáles hiciste |
-| Biblia | Qué versículos subrayas, marcas o comentas, el color y la traducción |
+| Biblia | Qué versículos subrayas, marcas o comentas, el color y la traducción. Qué capítulos marcas como leídos, y qué día |
 | Memorial y biblioteca | La fecha, si es favorito y con qué oración u otra cosa va enlazado |
 | Sermones | A cuál corresponde cada nota. De lo que te propones, la fecha, el recordatorio y cuándo lo hiciste |
 | Planes | Cuál sigues, cuándo lo empezaste, por qué día vas y cuáles terminaste. De uno hecho a tu medida, lo mismo, pero no qué lees |
 | Agenda | Cuándo marcaste algo como hecho |
 | Archivos | El tipo, el tamaño y a qué van adjuntos |
-| Acompañante | Cuántos mensajes hay, de quién es cada uno y cuántas preguntas haces al día |
 
 Estos datos pueden decir algo de tu fe, de cómo te sientes o de tu salud. Los usamos solo para
 que la aplicación funcione y se ponga al día entre tus dispositivos. No los miramos para
 conocerte ni para hacer perfiles.
 
 **Lo que lees.** Si lees o buscas en una traducción que no has descargado, tu teléfono pide ese
-capítulo o esas palabras a nuestro servidor. No lo apuntamos en tu cuenta.
+capítulo o esas palabras a nuestro servidor. No apuntamos en tu cuenta cuáles son. Lo único que
+queda de lo que lees es lo que tú marcas: los capítulos leídos y los versículos.
 
 **Datos técnicos.** El servicio donde se guarda todo anota datos de cada conexión, como la
 dirección IP y qué se pidió, para funcionar y protegerse. Se conservan [plazo de los registros técnicos].
@@ -125,7 +121,6 @@ Al cerrar la sesión, lo escrito sigue guardado y cifrado en ese teléfono. Si e
 | Guardar lo que escribes y llevarlo a tus otros dispositivos | Apartados 2 y 3 | [por decidir; ver debajo] |
 | Avisarte cuando lo pides | Horas y ajustes de los avisos | [por decidir] |
 | Que puedas compartir con tu iglesia | Apartado 6 | [por decidir; ver debajo] |
-| Responderte con el Acompañante, si lo permites | La conversación que envías | [por decidir; ver debajo] |
 | Proteger las cuentas y atender los avisos de abuso | Conexiones, avisos de abuso | [por decidir] |
 
 **Tus creencias son datos especialmente protegidos** (artículo 9 del Reglamento general de
@@ -145,9 +140,8 @@ Entrar en una iglesia es opcional. Si lo haces:
   suyo.
 - **En un evento**, quien lo organiza puede marcar quién ha venido. Una semana después deja de ver
   quién se apuntó y no vino.
-- **Nadie de tu iglesia ve** tu diario, tu agenda, tus notas, tu memorial, tus conversaciones,
-  tus metas, qué lees, cómo te sientes ni las oraciones que no compartes. Tampoco quienes la
-  dirigen.
+- **Nadie de tu iglesia ve** tu diario, tu agenda, tus notas, tu memorial, tus metas, qué lees,
+  cómo te sientes ni las oraciones que no compartes. Tampoco quienes la dirigen.
 
 **Si creas el espacio de una iglesia**, lo que pones en él (su nombre, su ciudad, sus grupos, sus
 eventos y sus sermones) no va cifrado: es para quienes están en ella, y nosotros podríamos leerlo.
@@ -191,11 +185,10 @@ aplicación funcione:
 
 | Quién | Para qué | Qué recibe |
 | --- | --- | --- |
-| Supabase | Guarda las cuentas, los datos y los archivos | Lo de los apartados 2, 3 y 6. Lo del 2, y las oraciones y los pensamientos que compartes, cifrado. Si usas el Acompañante, también pasa por aquí lo que se le envía, sin ese cifrado y sin guardarse |
+| Supabase | Guarda las cuentas, los datos y los archivos | Lo de los apartados 2, 3 y 6. Lo del 2, y las oraciones y los pensamientos que compartes, cifrado. |
 | [proveedor de correo] | Envía los códigos y los avisos de tu cuenta | Tu correo y el mensaje |
 | Apple o Google | Solo si entras con ellos: confirman quién eres | Que usas la aplicación. Nos dan tu correo y un identificador; Google, además, tu nombre y tu foto: no los usamos, pero quedan guardados con tu cuenta hasta que la elimines |
 | API.Bible | Da el texto de algunas traducciones | El capítulo o las palabras que buscas. Las pide nuestro servidor, sin decir quién eres |
-| [proveedor de IA] | Solo si usas el Acompañante y lo permites | La conversación que tienes abierta |
 
 Apple y Google también intervienen en la descarga de la aplicación, según sus propias
 políticas.
@@ -206,26 +199,7 @@ entregar el bloque que no sabemos abrir.
 **Dónde están.** Los datos se guardan en [región]. [Si salen del Espacio Económico Europeo: a
 qué países y con qué garantías.]
 
-## 8. El Acompañante
-
-[Quitar este apartado, y lo que se dice de él en los demás, si se publica con el Acompañante
-apagado.]
-
-El Acompañante responde con inteligencia artificial de [proveedor de IA].
-
-- Te pide permiso cada vez que entras. Sin él no se envía nada.
-- Se envían los últimos mensajes de la conversación abierta, 40 como mucho, y unas
-  instrucciones que son iguales para todo el mundo. No se envían tu nombre, tu correo, tu
-  diario, tus oraciones ni tus notas. Lo que tú escribas en el mensaje sí se envía.
-- Si lo que escribes parece una emergencia, tu teléfono te muestra a quién acudir, y ese
-  mensaje no se envía. Es un filtro automático y puede fallar.
-- Lo que se envía pasa por nuestro servidor, que pide la respuesta y te la devuelve. No lo guarda.
-  [Cuánto tiempo lo guarda el proveedor de IA y si lo usa para entrenar, según el contrato.]
-- La conversación se guarda cifrada con lo demás. Puedes borrarla con «Borrar toda la memoria».
-- Si nos avisas de una respuesta que no está bien, recibimos tu cuenta, el motivo, la fecha y la
-  versión del Acompañante. No recibimos la respuesta ni lo que escribiste.
-
-## 9. Los permisos del teléfono
+## 8. Los permisos del teléfono
 
 | Permiso | Para qué |
 | --- | --- |
@@ -237,7 +211,7 @@ El Acompañante responde con inteligencia artificial de [proveedor de IA].
 Se piden cuando hacen falta, y puedes quitarlos en los ajustes de tu teléfono. Lo demás sigue
 funcionando. No pedimos tu ubicación ni tus contactos.
 
-## 10. Cuánto tiempo se guardan
+## 9. Cuánto tiempo se guardan
 
 | Qué | Cuánto |
 | --- | --- |
@@ -246,15 +220,15 @@ funcionando. No pedimos tu ubicación ni tus contactos.
 | Lo que compartes | Hasta que lo retires o hasta la fecha que pongas |
 | Una lectura en grupo | Mientras alguien participe. Se borra a los 30 días de que se retire o de que no quede nadie |
 | Lo que publica una iglesia, y a qué eventos fuiste | [plazo de lo de una iglesia] |
-| Los avisos de abuso y los de respuestas del Acompañante | Un año desde que se revisan. Hasta que alguien los revise, no se borran |
+| Los avisos de abuso | Un año desde que se revisan. Hasta que alguien los revise, no se borran |
 | La cuenta | 30 días desde que pides eliminarla. Después se borra con todo lo tuyo |
 | Las copias de seguridad del servidor | [plazo de las copias] más, y luego desaparecen |
 
 De una cuenta eliminada guardamos un número al azar y la fecha, para poder demostrar que se
-hizo. No dicen de quién era. Si habías avisado de un abuso o de una respuesta del Acompañante, el
-aviso se queda, pero sin decir que fuiste tú.
+hizo. No dicen de quién era. Si habías avisado de un abuso, el aviso se queda, pero sin
+decir que fuiste tú.
 
-## 11. Tus derechos, y cómo usarlos
+## 10. Tus derechos, y cómo usarlos
 
 La mayoría los tienes dentro de la aplicación, en **Perfil**:
 
@@ -267,7 +241,6 @@ La mayoría los tienes dentro de la aplicación, en **Perfil**:
 | Quitar un dispositivo | «Tu cuenta», «Dispositivos» |
 | Dejar de subir la copia | «Configuración», «Copia cifrada». Lo que ya subió sigue ahí, cifrado |
 | Dejar de compartir | En la oración, en la lectura en grupo, o al salir de la iglesia |
-| Retirar el permiso al Acompañante | Sal de él: vuelve a preguntar la próxima vez |
 | Dejar de entrar con Apple o Google | En los ajustes de tu cuenta de Apple o de Google |
 
 **Si ya no tienes la aplicación**, escribe a [correo] desde el correo de tu cuenta y pide que
@@ -282,18 +255,18 @@ legible: la copia legible la hace tu teléfono.
 
 Si crees que no lo hacemos bien, puedes reclamar ante [autoridad de protección de datos].
 
-## 12. Menores
+## 11. Menores
 
 Agenda de Líder es para personas de [edad mínima] años o más. [Qué pasa por debajo de esa edad:
 permiso de los padres, o no se puede usar.] Si sabes de un menor que la usa sin ese permiso,
 escribe a [correo].
 
-## 13. Si esto cambia
+## 12. Si esto cambia
 
 Pondremos aquí la versión nueva con su fecha. Si el cambio es importante, te avisaremos
 [cómo: en la aplicación, por correo] antes de que se aplique, y si hace falta tu permiso, te lo
 pediremos.
 
-## 14. Contacto
+## 13. Contacto
 
 [responsable] · [dirección] · [correo]

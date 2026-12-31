@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { PantallaConError } from '@shared/components/PantallaConError';
+import { eraEseAviso } from '@shared/services/contenido/loQueHiere';
 
 import { useEnviarPensamiento, type LoDelServidor } from '../hooks/useLecturaEnGrupo';
 import { claveDelGrupo } from '../models/clave';
@@ -69,7 +70,11 @@ export function EscribirAlGrupoContenedor({
           escrito={mio?.texto ?? ''}
           aMedias={aMedias}
           alEnviar={async (texto) => {
-            const { personas, sinClave } = await enviar.mutateAsync(texto);
+            const { personas, sinClave } = await enviar.mutateAsync({
+              texto,
+              // Se avisó de que puede herir, y ha vuelto a pulsar sin cambiarlo.
+              aSabiendas: eraEseAviso(enviar.error) && enviar.variables?.texto === texto,
+            });
             alEnviado(
               [
                 personas === 0

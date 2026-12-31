@@ -70,6 +70,12 @@ export function problemasDelEntorno(variables) {
       problemas.push(`Falta ${nombre}, o no empieza por https://. Las tiendas piden ${que}.`);
     }
   }
+  const edad = variables.EXPO_PUBLIC_EDAD_MINIMA?.trim();
+  if (edad ? !/^1[3-8]$/.test(edad) : entorno === 'production') {
+    problemas.push(
+      'Falta EXPO_PUBLIC_EDAD_MINIMA, o no es un número del 13 al 18. Es la que piden las condiciones.',
+    );
+  }
   const correo = variables.EXPO_PUBLIC_CORREO_AYUDA?.trim();
   if (correo ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) : entorno === 'production') {
     problemas.push('Falta EXPO_PUBLIC_CORREO_AYUDA, o no es un correo. Es a donde se pide ayuda.');

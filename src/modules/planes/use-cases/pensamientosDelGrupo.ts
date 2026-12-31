@@ -6,6 +6,7 @@
 import { z } from 'zod';
 
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { avisarSiPuedeHerir } from '@shared/services/contenido/loQueHiere';
 import { crearRespiro } from '@shared/services/contenido/respiro';
 import { limpiar } from '@shared/services/crypto/codificacion';
 import {
@@ -128,6 +129,8 @@ export async function enviarPensamiento(
     readonly lecturaId: string;
     readonly numero: number;
     readonly texto: string;
+    /** Ya se le ha avisado de que ese texto puede herir, y lo envía igual. */
+    readonly aSabiendas?: boolean;
     readonly usuarioId: string;
   },
 ): Promise<PensamientoEnviado> {
@@ -138,6 +141,7 @@ export async function enviarPensamiento(
       ? errorAlEscribir('PENSAMIENTO_VACIO', 'sinEscribir')
       : errorAlEscribir('PENSAMIENTO_LARGO', 'largo');
   }
+  avisarSiPuedeHerir(escrito.data.texto, parametros.aSabiendas ?? false);
 
   const destinatarios = await explicando(grupo.destinatarios(lecturaId));
   const contenido = JSON.stringify(escrito.data);

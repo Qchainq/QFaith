@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
+import { eraEseAviso } from '@shared/services/contenido/loQueHiere';
 import type { RepositorioComparticion } from '@shared/services/supabase/repositorioComparticion';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
@@ -57,6 +58,11 @@ export function CompartirContenedor({
   const compartir = useCompartir(peticion.id, comparticion);
   const retirar = useRetirar(peticion.id, comparticion);
 
+  // Se avisó de que puede herir, y ha vuelto a pulsar sin cambiarlo.
+  const loUltimo = compartir.variables?.contenido;
+  const aSabiendas =
+    eraEseAviso(compartir.error) && loUltimo?.titulo === titulo && loUltimo.detalle === detalle;
+
   const sinEnviar = titulo !== partida.titulo || detalle !== partida.detalle;
   useEffect(() => {
     alTocar?.(sinEnviar);
@@ -100,6 +106,7 @@ export function CompartirContenedor({
             camino: { via: destino.via, id: destino.id },
             personas,
             caducaEn: caducidad(duracion, new Date()),
+            aSabiendas,
           },
           {
             onSuccess: (cuantas) => {

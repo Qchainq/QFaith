@@ -1,6 +1,6 @@
 // Predicar, con la aplicación entera y sin conexión: del «+» al púlpito, y qué pasa si el
 // teléfono la cierra a mitad.
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { DatabaseSync } from 'node:sqlite';
 
 import { act, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
@@ -38,19 +38,9 @@ jest.mock('@shared/services/supabase/rest', () => ({
 }));
 
 let mockBase: DatabaseSync;
-jest.mock('expo-sqlite', () => ({
-  openDatabaseAsync: async () => ({
-    execAsync: async (sql: string) =>
-      mockBase.exec(sql.replace(/pragma journal_mode = WAL;?/i, '')),
-    runAsync: async (sql: string, valores: SQLInputValue[] = []) =>
-      mockBase.prepare(sql).run(...valores),
-    getAllAsync: async (sql: string, valores: SQLInputValue[] = []) =>
-      mockBase.prepare(sql).all(...valores),
-    getFirstAsync: async (sql: string, valores: SQLInputValue[] = []) =>
-      mockBase.prepare(sql).get(...valores) ?? null,
-    closeAsync: async () => undefined,
-  }),
-}));
+jest.mock('expo-sqlite', () =>
+  jest.requireActual('@shared/testing/expoSqlite').expoSqliteSobre(() => mockBase),
+);
 
 const MINUTO = 60_000;
 const pasan = (minutos: number): void => {

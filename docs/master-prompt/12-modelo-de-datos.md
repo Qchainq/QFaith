@@ -1362,6 +1362,19 @@ lee su dueño, y se va con su cuenta.
 
 ---
 
+## 60. `daily_usage`
+
+Cuánto lleva hoy cada persona de lo que tiene un tope, para que una sola cuenta no gaste lo de
+todas. Una fila por persona y cosa: `user_id`, `kind`, `usage_date` y `amount`.
+
+`kind` es `biblia` (consultas a API.Bible), `codigo` (códigos de iglesia probados) o `escrito`
+(bytes guardados). Nada más: ni qué se leía, ni qué se escribió, ni a qué hora, ni otros días.
+Desde la aplicación no se lee ni se escribe.
+
+Todo texto que la aplicación escribe en una tabla lleva su tope de tamaño, en bytes de lo
+cifrado: 2 MB el contenido, 3 MB cada versión de un conflicto, 200 KB la ficha de un archivo con su
+miniatura y 4 KB lo demás (0045).
+
 ## Relaciones principales
 
 **Un usuario tiene:** un perfil, una configuración, muchos dispositivos, muchos

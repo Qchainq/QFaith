@@ -121,6 +121,8 @@ const TABLAS = [
   'purged_records',
   // Cuántas preguntas van hoy al asistente. No la lee ni su dueño.
   'assistant_usage',
+  // Cuánto lleva hoy cada persona de lo que tiene un tope. Tampoco.
+  'daily_usage',
   // Quién ha avisado de una respuesta del asistente, y por qué. Tampoco la lee nadie.
   'ai_response_reports',
   // A quién se ha dejado de recibir, y lo que hace falta para atender un abuso.

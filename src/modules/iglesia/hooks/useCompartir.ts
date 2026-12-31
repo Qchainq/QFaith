@@ -136,6 +136,8 @@ export interface Envio {
   readonly camino: Camino;
   readonly personas: Alcance['personas'];
   readonly caducaEn: string | null;
+  /** Ya se le ha avisado de que ese texto puede herir, y lo envía igual. */
+  readonly aSabiendas: boolean;
 }
 
 export function useCompartir(peticionId: string, repositorio?: RepositorioComparticion) {

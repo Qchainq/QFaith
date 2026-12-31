@@ -6,7 +6,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { AlCrearLaCuenta } from '@modules/ayuda/components/DocumentosLegales';
+import {
+  AlCrearLaCuenta,
+  useAcuerdosDeLaCuenta,
+} from '@modules/ayuda/components/DocumentosLegales';
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { Acuerdo } from '@shared/components/Acuerdo';
@@ -75,6 +78,7 @@ export function PantallaAcceso({
   const [contrasena, setContrasena] = useState('');
   const [guardada, setGuardada] = useState(false);
   const [faltaGuardarla, setFaltaGuardarla] = useState(false);
+  const acuerdos = useAcuerdosDeLaCuenta();
   const [tocados, setTocados] = useState<{ correo: boolean; contrasena: boolean }>({
     correo: false,
     contrasena: false,
@@ -94,7 +98,9 @@ export function PantallaAcceso({
     setTocados({ correo: true, contrasena: true });
     // Nadie puede abrirle lo suyo si la pierde: se pregunta ahora, que tiene remedio.
     setFaltaGuardarla(registrando && !guardada);
+    const aceptado = !registrando || acuerdos.comprobar();
     if (!resultadoCorreo.success || falta !== null || (registrando && !guardada)) return;
+    if (!aceptado) return;
     alEnviar({ correo: resultadoCorreo.data, contrasena });
   };
 
@@ -167,7 +173,7 @@ export function PantallaAcceso({
           />
         )}
 
-        {registrando ? <AlCrearLaCuenta deshabilitado={ocupado} /> : null}
+        {registrando ? <AlCrearLaCuenta acuerdos={acuerdos} deshabilitado={ocupado} /> : null}
 
         {errorGeneral === undefined ? null : <Aviso clase="error" texto={t(errorGeneral)} />}
 

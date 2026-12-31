@@ -246,6 +246,26 @@ describe('compartir desde Oración', () => {
     expect(inactivo(compartir.enviar)).toBe(false);
   });
 
+  it('si puede herir se avisa antes, y se envía al volver a pulsar sin cambiarlo', async () => {
+    const DURO = 'Hoy me han llamado puta. Oren por mí.';
+    await cambiarLoQueVeran();
+    await conJovenes();
+    await escribir(oracion.campoDetalle, DURO);
+    await enviar();
+    expect(await screen.findByText(es.errores.loQueHiere.alEnviar)).toBeTruthy();
+    expect(await loQueLeeAna()).toEqual([]);
+
+    // Cambiado, es otro texto: se vuelve a avisar.
+    await escribir(oracion.campoDetalle, `${DURO} Gracias.`);
+    await enviar();
+    expect(await screen.findByText(es.errores.loQueHiere.alEnviar)).toBeTruthy();
+    expect(await loQueLeeAna()).toEqual([]);
+
+    await enviar();
+    await screen.findByText(/^Compartida con 1 persona/);
+    expect(await loQueLeeAna()).toMatchObject([{ detalle: `${DURO} Gracias.` }]);
+  });
+
   it('sin título no se puede enviar, y el campo sigue delante para ponerlo', async () => {
     await cambiarLoQueVeran();
     await conJovenes();

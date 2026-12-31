@@ -57,6 +57,9 @@ const deSiempre = () => ({
   falla: null as { estado: number; message?: string } | null,
   /** Solo al pedir los libros. */
   sinLibros: false,
+  /** Lo que dice la base al apuntar una consulta. `null`: no tiene la migración 0045. */
+  cabeHoy: true as boolean | null,
+  topes: [] as unknown[],
   peticiones: [] as { url: URL; metodo: string; cabeceras: Headers; opciones: RequestInit }[],
 });
 let mundo = deSiempre();
@@ -78,6 +81,12 @@ function enLaBase(url: URL, metodo: string, cuerpo: unknown, quien: string): Res
         .filter((fila) => (deServicio || fila.is_active) && (id === undefined || fila.id === id))
         .map((fila) => ({ ...fila, bible_books: (mundo.libros[fila.id] ?? []).slice(0, 1) })),
     );
+  }
+  if (url.pathname.endsWith('/rpc/fn_contar_consulta_biblia')) {
+    if (deServicio) return responder({ code: '42501' }, 403);
+    if (mundo.cabeHoy === null) return responder({ code: 'PGRST202' }, 404);
+    mundo.topes.push((cuerpo as { p_tope: unknown }).p_tope);
+    return responder(mundo.cabeHoy);
   }
   if (!deServicio) return responder({ code: '42501' }, 403);
   const updated_at = new Date().toISOString();
@@ -487,5 +496,60 @@ describe('el catálogo', () => {
     entorno['SUPABASE_SERVICE_ROLE_KEY'] = 'ya-no-vale';
     entorno['SUPABASE_SECRET_KEYS'] = claves;
     expect((await catalogo()).datos).toEqual({ cambios: true });
+  });
+});
+
+describe('el tope de cada persona', () => {
+  beforeEach(() => {
+    ponerEnElCatalogo();
+    mundo.contenido = [parrafo('p', numero('1'), texto('RUT.2.1', 'Uno.'))];
+  });
+
+  it.each([
+    ['un capítulo', () => leer()],
+    ['una búsqueda', () => buscar(['uno'])],
+    ['la lista', () => pedir({ pide: 'catalogo' })],
+  ])('%s gasta una, y al llegar al tope no se pregunta a API.Bible', async (_, hacer) => {
+    expect((await hacer()).estado).toBe(200);
+    expect(mundo.topes).toEqual([100]);
+
+    for (const una of mundo.filas) una.updated_at = '2026-01-01T00:00:00Z';
+    mundo.peticiones = [];
+    mundo.cabeHoy = false;
+    expect(await hacer()).toEqual({ estado: 429, datos: { error: 'demasiadas_hoy' } });
+    expect(aApiBible()).toEqual([]);
+  });
+
+  it('se puede cambiar, y si está mal escrito vale el de siempre', async () => {
+    entorno['API_BIBLE_AL_DIA'] = '25';
+    await leer();
+    entorno['API_BIBLE_AL_DIA'] = 'muchas';
+    await leer();
+    expect(mundo.topes).toEqual([25, 100]);
+  });
+
+  it('con la base sin poner al día, se sigue leyendo', async () => {
+    mundo.cabeHoy = null;
+    expect((await leer()).estado).toBe(200);
+  });
+
+  it('la lista no se vuelve a pedir en tres horas, salvo que falten libros', async () => {
+    const hace = (minutos: number) => new Date(Date.now() - minutos * 60_000).toISOString();
+    mundo.libros[NUESTRA] = [{ book_code: 'RUT' }];
+    mundo.filas[0]!.updated_at = hace(170);
+    await pedir({ pide: 'catalogo' });
+    expect(aApiBible()).toEqual([]);
+
+    mundo.libros[NUESTRA] = [];
+    await pedir({ pide: 'catalogo' });
+    expect(aApiBible()).not.toEqual([]);
+  });
+
+  it('lo que contesta no se lo guarda nadie de camino', async () => {
+    const { headers } = await atender(new Request(SUPABASE, { method: 'GET' }));
+    expect(headers.get('cache-control')).toBe('no-store');
+    expect(headers.get('x-content-type-options')).toBe('nosniff');
+    // Sin permiso para otras webs: aquí solo pregunta la aplicación.
+    expect(headers.get('access-control-allow-origin')).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-// Los huecos de los textos legales se rellenan con buscar y reemplazar, en los cuatro a la vez.
+// Los huecos de los textos legales se rellenan con buscar y reemplazar, en los seis a la vez.
 //
 // Uno partido en dos renglones no lo encuentra nadie: el documento se publicaría con el
 // hueco puesto, y justo en el idioma que quien lo rellena no lee.
@@ -16,6 +16,7 @@ const veces = (texto: string, hueco: string): number => texto.split(hueco).lengt
 it.each([
   ['politica-de-privacidad', 'privacy-policy'],
   ['condiciones-de-uso', 'terms-of-use'],
+  ['eliminar-la-cuenta', 'delete-your-account'],
 ])('los huecos de «%s» y «%s» son los mismos, y ninguno está partido', (enEspanol, enIngles) => {
   expect(HUECOS.length).toBeGreaterThan(8);
   for (const archivo of [enEspanol, enIngles]) {

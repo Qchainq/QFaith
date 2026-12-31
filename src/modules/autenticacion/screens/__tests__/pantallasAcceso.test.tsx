@@ -136,10 +136,14 @@ describe('PantallaAcceso', () => {
   describe('lo que se acepta al crear la cuenta', () => {
     const CONDICIONES = 'https://ejemplo.invalid/condiciones';
     const PRIVACIDAD = 'https://ejemplo.invalid/privacidad';
-    const publicar = (condiciones: string | null, privacidad: string | null) => {
+    const publicar = (condiciones: string | null, privacidad: string | null, edad?: number) => {
       jest.replaceProperty(configuracion.legal, 'condiciones', condiciones);
       jest.replaceProperty(configuracion.legal, 'privacidad', privacidad);
+      jest.replaceProperty(configuracion.legal, 'edadMinima', edad ?? null);
     };
+    const casilla = (name: string) => screen.getByRole('checkbox', { name });
+    const marcada = (name: string): boolean =>
+      casilla(name).props.accessibilityState.checked as boolean;
     const enlaces = () =>
       interactivosDe(screen.UNSAFE_root)
         .map(({ nombre }) => nombre)
@@ -152,12 +156,55 @@ describe('PantallaAcceso', () => {
     });
     afterEach(() => jest.restoreAllMocks());
 
-    it('se dice junto al botón, y cada documento se abre', async () => {
+    it('sin aceptar las dos cosas no se crea, y cada una dice que falta', () => {
+      publicar(CONDICIONES, PRIVACIDAD);
+      const { alEnviar } = montar();
+      rellenar();
+      fireEvent.press(guardada());
+      // Ninguna viene marcada: aceptar es algo que hace la persona.
+      expect([marcada(legal.condiciones.acepto), marcada(legal.privacidad.acepto)]).toEqual([
+        false,
+        false,
+      ]);
+      expect(screen.queryByText(legal.faltaAceptar)).toBeNull();
+
+      pulsar(autenticacion.crearCuenta);
+      expect(screen.getAllByText(legal.faltaAceptar)).toHaveLength(2);
+      expect(casilla(legal.privacidad.acepto).props.accessibilityHint).toBe(legal.faltaAceptar);
+
+      fireEvent.press(casilla(legal.condiciones.acepto));
+      pulsar(autenticacion.crearCuenta);
+      expect(screen.getAllByText(legal.faltaAceptar)).toHaveLength(1);
+      expect(alEnviar).not.toHaveBeenCalled();
+
+      fireEvent.press(casilla(legal.privacidad.acepto));
+      expect(screen.queryByText(legal.faltaAceptar)).toBeNull();
+      pulsar(autenticacion.crearCuenta);
+      expect(alEnviar).toHaveBeenCalledTimes(1);
+    });
+
+    it('se puede desmarcar, y entonces vuelve a faltar', () => {
+      publicar(CONDICIONES, null);
+      const { alEnviar } = montar();
+      rellenar();
+      fireEvent.press(guardada());
+      fireEvent.press(casilla(legal.condiciones.acepto));
+      fireEvent.press(casilla(legal.condiciones.acepto));
+      pulsar(autenticacion.crearCuenta);
+      expect(alEnviar).not.toHaveBeenCalled();
+      expect(screen.getByText(legal.faltaAceptar)).toBeTruthy();
+    });
+
+    it('con una edad mínima, se confirma con las condiciones', () => {
+      publicar(CONDICIONES, PRIVACIDAD, 16);
+      montar();
+      expect(casilla('Tengo 16 años o más y acepto las condiciones de uso.')).toBeTruthy();
+      expect(screen.queryByText(legal.condiciones.acepto)).toBeNull();
+    });
+
+    it('cada documento se abre', async () => {
       publicar(CONDICIONES, PRIVACIDAD);
       montar();
-      expect(
-        screen.getByText(`${legal.condiciones.alCrear} ${legal.privacidad.alCrear}`),
-      ).toBeTruthy();
       await act(async () => pulsar(legal.condiciones.titulo));
       await act(async () => pulsar(legal.privacidad.titulo));
       expect(abrir.mock.calls).toEqual([[CONDICIONES], [PRIVACIDAD]]);
@@ -177,7 +224,7 @@ describe('PantallaAcceso', () => {
       screen.unmount();
       publicar(null, PRIVACIDAD);
       montar();
-      expect(screen.getByText(legal.privacidad.alCrear)).toBeTruthy();
+      expect(casilla(legal.privacidad.acepto)).toBeTruthy();
       expect(enlaces()).toEqual([legal.privacidad.titulo]);
     });
 
@@ -754,13 +801,20 @@ describe('entrar con Google o con Apple', () => {
       expect(screen.queryByText(puertas.elegir.correoDeApple)).toBeNull();
     });
 
-    it('aquí también se crea la cuenta: dice lo que se acepta y deja leerlo', async () => {
+    it('aquí también se crea la cuenta: hay que aceptarlo, y se puede leer', async () => {
       const abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
       jest.replaceProperty(configuracion.legal, 'condiciones', 'https://ejemplo.invalid/uso');
-      montar();
-      expect(screen.getByText(legal.condiciones.alCrear)).toBeTruthy();
+      const { alElegir } = montar();
       await pulsarYEsperar(legal.condiciones.titulo);
       expect(abrir).toHaveBeenCalledWith('https://ejemplo.invalid/uso');
+
+      rellenar();
+      await pulsarYEsperar(autenticacion.crearCuenta);
+      expect(screen.getByText(legal.faltaAceptar)).toBeTruthy();
+      expect(alElegir).not.toHaveBeenCalled();
+      fireEvent.press(screen.getByRole('checkbox', { name: legal.condiciones.acepto }));
+      await pulsarYEsperar(autenticacion.crearCuenta);
+      expect(alElegir).toHaveBeenCalledTimes(1);
       jest.restoreAllMocks();
     });
 

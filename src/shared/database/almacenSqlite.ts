@@ -13,13 +13,8 @@
 // que son contenido público bajado para leerlo sin conexión, y los borradores,
 // que son lo que se estaba escribiendo. Ver `Descarga` y `BorradorLocal`.
 //
-// El Documento 7 pide además que la base local esté cifrada por completo.
-// Todavía no lo está: los metadatos (fechas, estados, tipo de entrada) quedan
-// legibles para quien tenga acceso al sistema de archivos de un dispositivo
-// comprometido. Es el mismo conjunto que ya ve el servidor, de modo que no
-// amplía lo que se sabe del usuario. `expo-sqlite` trae SQLCipher, pero hay que
-// encenderlo al compilar y pasar a cifrada la base de quien ya tenga la
-// aplicación: está explicado en docs/auditoria-fase-3.md.
+// Los metadatos (fechas, estados, de qué es cada cosa) van aquí en claro porque hacen falta
+// para buscar. Lo que los protege es que el archivo entero está cifrado: ver `baseCifrada`.
 import type { EjecutorSql, ValorSql } from './ejecutorSql';
 import type {
   AlmacenLocal,

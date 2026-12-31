@@ -331,6 +331,30 @@ Desde la 0036, de una respuesta mala se puede avisar. Llega el motivo, la fecha 
 de las instrucciones, nunca el texto. **Alguien tiene que mirarlos**, y
 [la guía dice cómo](../docs/encender-el-acompanante.md#7-probarlo).
 
+## Topes
+
+Desde la migración 0045, una sola cuenta no puede gastar lo de todas:
+
+| Qué | Tope por persona |
+| --- | --- |
+| Consultas a API.Bible | 100 al día (`API_BIBLE_AL_DIA`) |
+| Códigos de iglesia probados | 60 al día |
+| Lo que se escribe en la base | 20 MB al día, y 2 MB cada registro |
+| Archivos | 1 GB entre todos, y 50 MB cada uno |
+
+Están muy por encima de lo que gasta nadie. Lo que no cabe se queda en el teléfono y se vuelve
+a intentar. `daily_usage` guarda solo el número de hoy, sin decir de qué.
+
+**Una columna nueva que se pueda escribir desde la aplicación necesita su tope, y una tabla
+nueva, su disparador** `…_medida`; la batería 45 falla si se olvida. Para ver si alguien llega
+a un tope:
+
+```sql
+select kind, count(*) as personas, max(amount) as lo_mas
+  from public.daily_usage
+ where usage_date = (now() at time zone 'utc')::date group by kind;
+```
+
 ## Dispositivos retirados
 
 La migración 0024 cierra la sesión de un dispositivo al retirarlo y añade a toda

@@ -11,6 +11,7 @@
 //   · Se envía a las personas que se enseñaron, ni una más. Si mientras tanto
 //     alguna se fue, el servidor lo rechaza entero y hay que volver a mirar.
 import { ErrorApp, esErrorApp } from '@shared/errores/erroresApp';
+import { avisarSiPuedeHerir } from '@shared/services/contenido/loQueHiere';
 import { crearRespiro } from '@shared/services/contenido/respiro';
 import {
   abrirSobreSellado,
@@ -135,6 +136,8 @@ export async function compartirPeticion(
     readonly camino: Camino;
     readonly personas: Alcance['personas'];
     readonly caducaEn: string | null;
+    /** Ya se le ha avisado de que ese texto puede herir, y lo envía igual. */
+    readonly aSabiendas?: boolean;
     /** Sube lo que quede por subir. Las copias cuelgan de la petición. */
     readonly subir: () => Promise<unknown>;
   },
@@ -148,6 +151,10 @@ export async function compartirPeticion(
       validado.error.issues[0]?.message ?? 'errores.generico',
     );
   }
+  avisarSiPuedeHerir(
+    `${validado.data.titulo}\n${validado.data.detalle}`,
+    parametros.aSabiendas ?? false,
+  );
 
   if (!(await repositorio.estaEnLaNube(peticionId))) {
     await subir();

@@ -9,6 +9,7 @@ import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { configuracion } from '@shared/constants/configuracion';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import { crearAlmacenSqlite } from '@shared/database/almacenSqlite';
+import { abrirBaseCifrada, descartarBaseSinClave } from '@shared/database/baseCifrada';
 import type { EjecutorSql } from '@shared/database/ejecutorSql';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
 import {
@@ -26,6 +27,7 @@ import es from '@shared/i18n/locales/es.json';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import { crearEjecutorNodeSqlite } from '@shared/testing/ejecutorNodeSqlite';
 import { renderizar } from '@shared/testing/renderizar';
+import { crearTelefono } from '@shared/testing/telefonoConBase';
 
 import {
   ProveedorSincronizacion,
@@ -40,7 +42,11 @@ jest.mock('@modules/perfil/hooks/usePerfil', () => ({ useCopiaEnLaNube: () => mo
 
 jest.mock('@shared/services/auth/servicioAutenticacion', () => ({ tokenAcceso: async () => 't' }));
 let mockEjecutor: EjecutorSql;
-jest.mock('@shared/database/ejecutorExpo', () => ({ crearEjecutorExpo: async () => mockEjecutor }));
+const mockBase = { abrir: async () => mockEjecutor, empezarOtra: async () => undefined as void };
+jest.mock('@shared/database/ejecutorExpo', () => ({
+  crearEjecutorExpo: () => mockBase.abrir(),
+  empezarOtraBase: () => mockBase.empezarOtra(),
+}));
 
 const sobre = (texto: string): SobreCifrado => ({
   encryptedPayload: texto,
@@ -57,6 +63,7 @@ afterEach(() => void (globalThis.fetch = fetch));
 
 beforeEach(() => {
   mockEjecutor = crearEjecutorNodeSqlite();
+  mockBase.abrir = async () => mockEjecutor;
   servidor = crearServidorEnMemoria();
   useEstadoSincronizacion.getState().reiniciar();
 });
@@ -187,6 +194,67 @@ describe('lo guardado en el teléfono', () => {
     await pulsar(es.comun.reintentar);
     expect(await screen.findByText('se ven 0')).toBeTruthy();
     expect(screen.queryByText(sinBase.titulo)).toBeNull();
+  });
+
+  describe('si falta la clave con la que se abre', () => {
+    const { sinLlave } = sinBase;
+    let telefono: ReturnType<typeof crearTelefono>;
+    beforeEach(async () => {
+      const { transporte, escribir } = crearPostgrestEnMemoria();
+      escribir('prayers', filaDe(1, 'una oración'));
+      globalThis.fetch = transporte;
+
+      telefono = crearTelefono();
+      mockBase.abrir = () => abrirBaseCifrada(telefono.abrirAplicacion().piezas);
+      mockBase.empezarOtra = () => descartarBaseSinClave(telefono.abrirAplicacion().piezas);
+      await crearAlmacenSqlite(await mockBase.abrir(), USUARIO);
+    });
+    afterEach(() => telefono.tirar());
+
+    const alAbrir = () =>
+      renderizar(
+        <ProveedorSincronizacion usuarioId={USUARIO} dispositivoId="movil">
+          <CuantasSeVen />
+        </ProveedorSincronizacion>,
+      );
+
+    it('se cuenta qué se pierde, y solo entonces se empieza otra', async () => {
+      telefono.llavero.clave = null;
+      const antes = telefono.leer('qfaith.db');
+      alAbrir();
+      expect(await screen.findByText(sinLlave.titulo)).toBeTruthy();
+
+      await pulsar(es.comun.reintentar);
+      expect(await screen.findByText(sinLlave.mensaje)).toBeTruthy();
+      await pulsar(sinLlave.empezar);
+      expect(screen.getByText(sinLlave.pregunta)).toBeTruthy();
+      expect(telefono.leer('qfaith.db')).toEqual(antes);
+
+      await pulsar(sinLlave.confirmar);
+      // Lo que había en la cuenta, que ha vuelto a bajar.
+      expect(await screen.findByText('se ven 1')).toBeTruthy();
+      expect(telefono.leer('qfaith.db')).not.toEqual(antes);
+    });
+
+    it('si no se ha podido quitar, se vuelve a ofrecer', async () => {
+      telefono.llavero.clave = null;
+      mockBase.empezarOtra = async () => Promise.reject(new Error('no se puede'));
+      alAbrir();
+      await screen.findByText(sinLlave.titulo);
+
+      await pulsar(sinLlave.empezar);
+      await pulsar(sinLlave.confirmar);
+
+      expect(await screen.findByRole('button', { name: sinLlave.empezar })).toBeTruthy();
+    });
+
+    it('si es otra cosa, no se ofrece', async () => {
+      telefono.llavero.clave = 'b'.repeat(64);
+      alAbrir();
+
+      expect(await screen.findByText(sinBase.titulo)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: sinLlave.empezar })).toBeNull();
+    });
   });
 
   it('al estrenar un tipo se pide lo que ya hubiera de él', async () => {

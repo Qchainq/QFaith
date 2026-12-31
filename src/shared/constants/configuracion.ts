@@ -73,6 +73,8 @@ const esquemaConfiguracion = z.object({
     // obligatorios; sin dirección no se enseña un enlace que no lleva a nada.
     privacidad: z.url({ protocol: /^https$/ }).nullable(),
     condiciones: z.url({ protocol: /^https$/ }).nullable(),
+    // Los años que piden las condiciones. Se pregunta al crear la cuenta, junto a ellas.
+    edadMinima: z.number().int().min(13).max(18).nullable(),
   }),
   iglesia: z.object({
     // Quien ha pedido entrar y tiene la pantalla delante, cada cuánto ve si le han contestado.
@@ -140,6 +142,7 @@ function leerConfiguracion(): Configuracion {
     legal: {
       privacidad: process.env.EXPO_PUBLIC_URL_PRIVACIDAD || null,
       condiciones: process.env.EXPO_PUBLIC_URL_CONDICIONES || null,
+      edadMinima: Number(process.env.EXPO_PUBLIC_EDAD_MINIMA) || null,
     },
     iglesia: { esperandoMs: 20 * 1000 },
     borradores: {

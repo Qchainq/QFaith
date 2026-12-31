@@ -2,7 +2,7 @@
 //
 // El fallo que esto vigila: una sola pantalla que fallaba dejaba la aplicación en blanco. Y
 // el que podría traer arreglarlo: que un fallo sirviera para saltarse el bloqueo.
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { DatabaseSync } from 'node:sqlite';
 import { inspect } from 'node:util';
 
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
@@ -83,19 +83,9 @@ jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
 
 // La misma cada vez que se abre, como el archivo de un teléfono.
 let mockBase: DatabaseSync;
-jest.mock('expo-sqlite', () => ({
-  openDatabaseAsync: async () => ({
-    execAsync: async (sql: string) =>
-      mockBase.exec(sql.replace(/pragma journal_mode = WAL;?/i, '')),
-    runAsync: async (sql: string, valores: SQLInputValue[] = []) =>
-      mockBase.prepare(sql).run(...valores),
-    getAllAsync: async (sql: string, valores: SQLInputValue[] = []) =>
-      mockBase.prepare(sql).all(...valores),
-    getFirstAsync: async (sql: string, valores: SQLInputValue[] = []) =>
-      mockBase.prepare(sql).get(...valores) ?? null,
-    closeAsync: async () => undefined,
-  }),
-}));
+jest.mock('expo-sqlite', () =>
+  jest.requireActual('@shared/testing/expoSqlite').expoSqliteSobre(() => mockBase),
+);
 
 const oyentes = new Set<(estado: AppStateStatus) => void>();
 let consola: jest.SpyInstance[];

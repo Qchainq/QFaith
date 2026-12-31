@@ -34,6 +34,8 @@
 //   API_BIBLE_IDIOMAS — opcional. En qué idiomas se ofrecen, con los códigos de API.Bible y
 //                       separados por comas. Sin decirlo, `spa`. Con `spa,eng`, también en
 //                       inglés: son varias decenas.
+//   API_BIBLE_AL_DIA  — opcional. Cuántas consultas puede hacer cada persona en un día. Sin
+//                       decirlo, 100. Las cuenta la base de datos (migración 0045).
 //
 // Deno, no Node: este archivo se ejecuta en el entorno de Supabase.
 // @ts-nocheck — el proyecto compila con la configuración de React Native, que
@@ -61,8 +63,15 @@ const NUEVO_TESTAMENTO = new Set(
   ).split(' '),
 );
 
-/** Mientras no pase esto, no se vuelve a preguntar qué traducciones hay. */
-const VIGENCIA_DEL_CATALOGO_MS = 5 * 60 * 1000;
+/**
+ * Mientras no pase esto, no se vuelve a preguntar qué traducciones hay. Cada cinco minutos, la
+ * lista sola se llevaría más consultas al mes de las que da el plan gratuito.
+ */
+const VIGENCIA_DEL_CATALOGO_MS = 3 * 60 * 60 * 1000;
+/** Si alguna se quedó a medias, sin sus libros. */
+const VIGENCIA_A_MEDIAS_MS = 5 * 60 * 1000;
+/** Cuánto puede pedir cada persona en un día. Se cambia con el secreto `API_BIBLE_AL_DIA`. */
+const CONSULTAS_AL_DIA = 100;
 const LIMITE_MS = 12 * 1000;
 const MAXIMO_DE_VERSICULOS = 100;
 
@@ -81,7 +90,12 @@ class NoSePuede extends Error {
 function respuesta(cuerpo: unknown, estado = 200): Response {
   return new Response(JSON.stringify(cuerpo), {
     status: estado,
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      // Va para quien lo ha pedido: que no lo guarde nadie de camino.
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
   });
 }
 
@@ -105,6 +119,8 @@ function comoServicio(): Permiso {
   }
   return { apikey: clave, autorizacion: `Bearer ${clave}`, deServicio: true };
 }
+
+const NO_LO_TIENE = 'la_base_no_lo_tiene';
 
 async function enLaBase(
   { apikey, autorizacion, deServicio }: Permiso,
@@ -132,6 +148,7 @@ async function enLaBase(
       ? new NoSePuede('sin_permiso_en_la_base', 503)
       : new NoSePuede('sin_sesion', 401);
   }
+  if (contestacion.status === 404) throw new NoSePuede(NO_LO_TIENE, 503);
   if (!contestacion.ok) throw new NoSePuede('base_no_disponible', 503);
   // Al guardar sin pedir que lo devuelva, contesta en blanco.
   const texto = await contestacion.text();
@@ -139,6 +156,26 @@ async function enLaBase(
 }
 
 // ── API.Bible ────────────────────────────────────────────────────────────
+
+/**
+ * Apunta una consulta de esta persona, y corta si hoy ya no le quedan.
+ *
+ * Las de API.Bible son para todas: sin esto, una sola cuenta podría acabar con las del mes.
+ */
+async function contar(quien: Permiso): Promise<void> {
+  let cabe: unknown;
+  try {
+    cabe = await enLaBase(quien, '/rpc/fn_contar_consulta_biblia', {
+      method: 'POST',
+      cuerpo: { p_tope: Number(Deno.env.get('API_BIBLE_AL_DIA')) || CONSULTAS_AL_DIA },
+    });
+  } catch (causa) {
+    // Falta la migración 0045. Mejor sin contar que dejar a todo el mundo sin leer.
+    if (causa instanceof NoSePuede && causa.motivo === NO_LO_TIENE) return;
+    throw causa;
+  }
+  if (cabe !== true) throw new NoSePuede('demasiadas_hoy', 429);
+}
 
 async function enApiBible(ruta: string, parametros: Record<string, string>): Promise<any> {
   const clave = Deno.env.get('API_BIBLE_KEY') ?? '';
@@ -220,7 +257,7 @@ function librosDe(traduccionId: string, libros: any[]): any[] {
  * no se ve, y la próxima vez sigue por ahí. Las que ya no están se retiran sin borrarlas,
  * porque hay notas y subrayados hechos en ellas.
  */
-async function ponerAlDia(): Promise<{ readonly cambios: boolean }> {
+async function ponerAlDia(quien: Permiso): Promise<{ readonly cambios: boolean }> {
   const servicio = comoServicio();
   const todas = await enLaBase(
     servicio,
@@ -228,7 +265,10 @@ async function ponerAlDia(): Promise<{ readonly cambios: boolean }> {
   );
   const deAntes = todas.filter(({ code }) => DE_API_BIBLE.test(code));
   const laUltima = Math.max(0, ...deAntes.map(({ updated_at }) => Date.parse(updated_at)));
-  if (Date.now() - laUltima < VIGENCIA_DEL_CATALOGO_MS) return { cambios: false };
+  const aMedias = deAntes.some(({ bible_books }) => (bible_books ?? []).length === 0);
+  const vigencia = aMedias ? VIGENCIA_A_MEDIAS_MS : VIGENCIA_DEL_CATALOGO_MS;
+  if (Date.now() - laUltima < vigencia) return { cambios: false };
+  await contar(quien);
 
   const yaLaHay = todas.some(({ code, is_active }) => code === LA_MISMA.aqui && is_active);
   const hay: any[] = [];
@@ -421,7 +461,7 @@ Deno.serve(async (peticion: Request) => {
   try {
     if (pide === 'catalogo') {
       await enLaBase(quien, '/bible_translations?select=id&limit=1');
-      return respuesta(await ponerAlDia());
+      return respuesta(await ponerAlDia(quien));
     }
 
     if (!UUID.test(cuerpo.traduccion)) throw new NoSePuede('peticion_invalida', 400);
@@ -430,6 +470,7 @@ Deno.serve(async (peticion: Request) => {
       `/bible_translations?id=eq.${cuerpo.traduccion}&select=code`,
     );
     if (!DE_API_BIBLE.test(suya?.code)) throw new NoSePuede('no_esta', 404);
+    await contar(quien);
     return respuesta(await (pide === 'capitulo' ? capitulo : buscar)(suya.code, cuerpo));
   } catch (causa) {
     const { motivo, estado } =

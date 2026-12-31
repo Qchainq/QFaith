@@ -2,7 +2,7 @@
 //
 // La base es la misma cada vez que se abre, como el archivo de un teléfono: lo
 // que aparezca al volver tiene que haber pasado por ella.
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { DatabaseSync } from 'node:sqlite';
 
 import { act, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
@@ -40,19 +40,9 @@ jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
 }));
 
 let mockBase: DatabaseSync;
-jest.mock('expo-sqlite', () => ({
-  openDatabaseAsync: async () => ({
-    execAsync: async (sql: string) =>
-      mockBase.exec(sql.replace(/pragma journal_mode = WAL;?/i, '')),
-    runAsync: async (sql: string, valores: SQLInputValue[] = []) =>
-      mockBase.prepare(sql).run(...valores),
-    getAllAsync: async (sql: string, valores: SQLInputValue[] = []) =>
-      mockBase.prepare(sql).all(...valores),
-    getFirstAsync: async (sql: string, valores: SQLInputValue[] = []) =>
-      mockBase.prepare(sql).get(...valores) ?? null,
-    closeAsync: async () => undefined,
-  }),
-}));
+jest.mock('expo-sqlite', () =>
+  jest.requireActual('@shared/testing/expoSqlite').expoSqliteSobre(() => mockBase),
+);
 
 const oyentes = new Set<(estado: AppStateStatus) => void>();
 

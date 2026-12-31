@@ -12,6 +12,7 @@ import { misIglesias } from '@modules/iglesia/use-cases/gestionIglesia';
 import { esLiderazgo } from '@modules/iglesia/models/iglesia';
 import { ErrorApp, esErrorApp } from '@shared/errores/erroresApp';
 import { diaDe } from '@shared/i18n/fechas';
+import { exigirQueNoHiera } from '@shared/services/contenido/loQueHiere';
 import { generarUuidDesde } from '@shared/services/crypto/aleatoriedad';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 import {
@@ -351,6 +352,7 @@ export async function proponerLectura(
   { grupo, seguimiento }: Pick<FuentesDelGrupo, 'grupo' | 'seguimiento'>,
   { id, sitio, plan, comparto, enVezDe = [] }: Propuesta,
 ): Promise<{ readonly inscripcionId: string; readonly codigo: string | null }> {
+  exigirQueNoHiera(plan.nombre);
   for (const otra of enVezDe) {
     try {
       await grupo.retirar(otra);
@@ -600,6 +602,7 @@ export async function hacerEnLaLectura(
     case 'quitarDescanso':
       return explicando(grupo.quitarDescanso({ lecturaId, desde: accion.desde }));
     case 'renombrar':
+      exigirQueNoHiera(accion.titulo);
       return explicando(grupo.renombrar({ lecturaId, titulo: accion.titulo.trim() }));
     case 'terminar':
       return explicando(grupo.terminar(lecturaId));

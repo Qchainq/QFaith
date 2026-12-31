@@ -4,7 +4,7 @@
 // que le habla, que contestan lo que contestan de verdad cuando no hay red. El
 // resto es lo que lleva la aplicación, incluida una base local que sobrevive a
 // cerrarla, porque sin eso no se estaría probando un arranque.
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { DatabaseSync } from 'node:sqlite';
 
 import { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
@@ -173,20 +173,10 @@ jest.mock('@shared/services/supabase/clienteSupabase', () => ({
 
 // La misma base cada vez que se abre, como el archivo de un teléfono.
 let mockBase: DatabaseSync | undefined;
-const mockAbrirBase = async () => {
-  const base = (mockBase ??= new DatabaseSync(':memory:'));
-  return {
-    execAsync: async (sql: string) => base.exec(sql.replace(/pragma journal_mode = WAL;?/i, '')),
-    runAsync: async (sql: string, valores: SQLInputValue[] = []) =>
-      base.prepare(sql).run(...valores),
-    getAllAsync: async (sql: string, valores: SQLInputValue[] = []) =>
-      base.prepare(sql).all(...valores),
-    getFirstAsync: async (sql: string, valores: SQLInputValue[] = []) =>
-      base.prepare(sql).get(...valores) ?? null,
-    closeAsync: async () => undefined,
-  };
-};
-jest.mock('expo-sqlite', () => ({ openDatabaseAsync: () => mockAbrirBase() }));
+const mockLaBase = () => (mockBase ??= new DatabaseSync(':memory:'));
+jest.mock('expo-sqlite', () =>
+  jest.requireActual('@shared/testing/expoSqlite').expoSqliteSobre(() => mockLaBase()),
+);
 
 // El sistema de avisos no existe fuera de un teléfono. Como el de verdad,
 // recuerda lo programado y el permiso aunque la aplicación se cierre.

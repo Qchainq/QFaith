@@ -75,6 +75,13 @@ module.exports = {
       functions: 90,
       lines: 90,
     },
+    // Aquí está pasar a cifrada la base de quien ya tenía la aplicación.
+    'src/shared/database/baseCifrada.ts': {
+      statements: 90,
+      branches: 85,
+      functions: 90,
+      lines: 90,
+    },
     'src/shared/services/sync/**/*.ts': {
       statements: 90,
       branches: 85,

@@ -1,5 +1,6 @@
 // Los datos de la iglesia y su código, para quien la administra.
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { exigirQueNoHiera } from '@shared/services/contenido/loQueHiere';
 import type {
   DatosDeIglesia,
   FichaDeIglesia,
@@ -62,6 +63,7 @@ export async function cambiarElCodigo(
       puedeReintentarse: false,
     });
   }
+  exigirQueNoHiera(validado.data);
   const cambiado = await repositorio.cambiarCodigo(iglesiaId, validado.data);
   return cambiado.cogido ? { cogido: true, propuesta: cambiado.propuesta } : { cogido: false };
 }

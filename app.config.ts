@@ -205,6 +205,10 @@ const crearConfiguracion = ({ config }: ConfigContext): ExpoConfig => ({
     ],
     'expo-localization',
     'expo-secure-store',
+    // La base del teléfono va cifrada entera: esto compila SQLCipher en lugar de SQLite, en
+    // las dos plataformas. Sin él la aplicación no abre la base (`baseCifrada`), porque
+    // SQLite a secas no hace caso de la clave y lo guardaría todo a la vista sin avisar.
+    ['expo-sqlite', { useSQLCipher: true }],
     [
       'expo-local-authentication',
       {

@@ -26,6 +26,7 @@ const PARA_LA_TIENDA = {
   EXPO_PUBLIC_CORREO_AYUDA: 'ayuda@ejemplo.test',
   EXPO_PUBLIC_URL_PRIVACIDAD: 'https://ejemplo.test/privacidad',
   EXPO_PUBLIC_URL_CONDICIONES: 'https://ejemplo.test/condiciones',
+  EXPO_PUBLIC_EDAD_MINIMA: '16',
 };
 
 function comprobar(variables: Record<string, string>) {
@@ -101,6 +102,7 @@ describe('comprobar el entorno antes de compilar', () => {
     'EXPO_PUBLIC_CORREO_AYUDA',
     'EXPO_PUBLIC_URL_PRIVACIDAD',
     'EXPO_PUBLIC_URL_CONDICIONES',
+    'EXPO_PUBLIC_EDAD_MINIMA',
   ] as const)('sin %s no hay versión para las tiendas, pero sí para probar', (nombre) => {
     expect(comprobar(PARA_LA_TIENDA)).toMatchObject({ pasa: true });
 
@@ -114,6 +116,8 @@ describe('comprobar el entorno antes de compilar', () => {
     ['EXPO_PUBLIC_CORREO_AYUDA', 'ayuda en ejemplo'],
     ['EXPO_PUBLIC_URL_PRIVACIDAD', 'http://ejemplo.test/privacidad'],
     ['EXPO_PUBLIC_URL_CONDICIONES', 'ejemplo.test/condiciones'],
+    ['EXPO_PUBLIC_EDAD_MINIMA', '12'],
+    ['EXPO_PUBLIC_EDAD_MINIMA', 'dieciséis'],
   ])('con %s mal escrita no compila ni para probar', (nombre, valor) => {
     const { pasa, dice } = comprobar({ ...COMPLETO, [nombre]: valor });
     expect(pasa).toBe(false);

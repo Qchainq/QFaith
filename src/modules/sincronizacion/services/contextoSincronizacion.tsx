@@ -21,8 +21,9 @@ import {
 import { AppState } from 'react-native';
 
 import { crearAlmacenSqlite } from '@shared/database/almacenSqlite';
+import { esBaseSinClave } from '@shared/database/baseCifrada';
+import { crearEjecutorExpo, empezarOtraBase } from '@shared/database/ejecutorExpo';
 import type { AlmacenLocal } from '@shared/database/tipos';
-import { crearEjecutorExpo } from '@shared/database/ejecutorExpo';
 import { tokenAcceso } from '@shared/services/auth/servicioAutenticacion';
 import {
   crearPuertoRemotoSupabase,
@@ -238,7 +239,7 @@ export function ProveedorSincronizacion({
   const consultas = useQueryClient();
   const puedeSincronizar = usePuedeSincronizar(usuarioId);
   const [sincronizacion, setSincronizacion] = useState<Sincronizacion | null>(null);
-  const [noSeAbre, setNoSeAbre] = useState(false);
+  const [noSeAbre, setNoSeAbre] = useState<'sinClave' | 'otraCosa' | null>(null);
   const [intento, setIntento] = useState(0);
   /** El que hace su última ronda. Se para él solo al acabarla. */
   const seDespide = useRef<MotorSincronizacion | undefined>(undefined);
@@ -247,7 +248,7 @@ export function ProveedorSincronizacion({
     let vigente = true;
     let motor: MotorSincronizacion | undefined;
     setSincronizacion(null);
-    setNoSeAbre(false);
+    setNoSeAbre(null);
 
     void (async () => {
       try {
@@ -258,10 +259,10 @@ export function ProveedorSincronizacion({
           motor = construida.motor;
           setSincronizacion(construida);
         }
-      } catch {
-        // Sin espacio, por ejemplo. Nunca se empieza otra: ahí puede estar lo único que
-        // hay de lo que esta persona escribió.
-        if (vigente) setNoSeAbre(true);
+      } catch (causa) {
+        // Sin espacio, por ejemplo. Nunca se empieza otra sin preguntar: ahí puede estar lo
+        // único que hay de lo que esta persona escribió.
+        if (vigente) setNoSeAbre(esBaseSinClave(causa) ? 'sinClave' : 'otraCosa');
       }
     })();
 
@@ -389,10 +390,20 @@ export function ProveedorSincronizacion({
     [sincronizacion, puedeSincronizar],
   );
 
-  if (noSeAbre) {
+  if (noSeAbre !== null) {
+    const reintentar = () => setIntento((anterior) => anterior + 1);
     return (
       <PantallaSinBase
-        alReintentar={() => setIntento((anterior) => anterior + 1)}
+        alReintentar={reintentar}
+        {...(noSeAbre === 'sinClave'
+          ? {
+              // Si no se ha podido tirar, al volver a abrirla se ve otra vez esto.
+              alEmpezarDeNuevo: () =>
+                void empezarOtraBase()
+                  .catch(() => undefined)
+                  .then(reintentar),
+            }
+          : {})}
         {...(alCerrarSesion === undefined ? {} : { alCerrarSesion })}
       />
     );

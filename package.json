@@ -23,6 +23,8 @@
     "empaquetar": "expo export --platform all --output-dir dist-ci",
     "iphone": "node scripts/preparar-iphone.mjs",
     "iphone:instalar": "node scripts/instalar-iphone.mjs",
+    "paginas": "node --no-warnings scripts/paginas-web.mjs",
+    "fichas": "node scripts/comprobar-fichas.mjs",
     "eas-build-pre-install": "node scripts/comprobar-entorno.mjs",
     "verify": "npm run lint && npm run format:check && npm run typecheck && npm run test",
     "sql:combinar": "bash scripts/combinar-migraciones.sh",

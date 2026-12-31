@@ -20,6 +20,7 @@ acaba en el teléfono de cada persona. Ahí solo puede ir lo que ya es público:
 | `EXPO_PUBLIC_CORREO_AYUDA` | A dónde escribe quien necesita ayuda. Sin ella, la pantalla de Ayuda no ofrece escribir |
 | `EXPO_PUBLIC_URL_PRIVACIDAD` | Dónde se lee la política de privacidad. Obligatoria para publicar |
 | `EXPO_PUBLIC_URL_CONDICIONES` | Dónde se leen las condiciones de uso. Obligatoria para publicar |
+| `EXPO_PUBLIC_EDAD_MINIMA` | Los años que piden las condiciones, de 13 a 18. Se confirman al crear la cuenta. Obligatoria para publicar |
 | `EXPO_PUBLIC_ACOMPANANTE` | `1` para enseñar el Acompañante. Solo con la función `asistente` publicada y su proveedor configurado |
 | `EXPO_PUBLIC_ENTRAR_CON_APPLE` | `1` para ofrecer entrar con Apple. Hace falta una cuenta de desarrollador de pago |
 
@@ -86,6 +87,8 @@ identificador del proyecto en Expo; lo demás está en `app.config.ts`.
 | `npm test` | Solo las pruebas |
 | `npm run medir` | Mide el rendimiento contra los presupuestos del Documento 14 |
 | `npm run ia:evaluar` | Pregunta a un modelo de verdad y deja las respuestas para leerlas. Cuesta dinero |
+| `npm run paginas` | Hace las páginas web de privacidad, condiciones, ayuda y eliminar la cuenta. Con `-- --vista-previa`, como borrador |
+| `npm run fichas` | Cuenta si caben los textos de App Store y Google Play |
 | `npm run empaquetar` | Empaqueta para iOS y Android: comprueba que la aplicación arranca |
 | `bash supabase/tests/ejecutar-pruebas.sh` | Migraciones y aislamiento sobre un PostgreSQL local |
 | `npm run supabase:verificar` | Lo mismo contra el proyecto real |
@@ -110,6 +113,10 @@ La especificación son los quince documentos de
 [`docs/auditoria-fase-3.md`](docs/auditoria-fase-3.md) revisa los veinticinco
 criterios de la definición final, uno a uno, y dice de qué depende cada uno de
 los que faltan.
+
+[`docs/lista-de-seguridad.md`](docs/lista-de-seguridad.md) repasa dieciocho
+comprobaciones de seguridad —claves, permisos, formularios, dependencias— y dice
+qué se mira en cada una y qué le toca a quien publica.
 
 [`docs/legal/`](docs/legal/README.md) tiene los borradores de la política de
 privacidad y de las condiciones de uso, en español y en inglés. **No valen

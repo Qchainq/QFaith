@@ -6,7 +6,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { AlCrearLaCuenta } from '@modules/ayuda/components/DocumentosLegales';
+import {
+  AlCrearLaCuenta,
+  useAcuerdosDeLaCuenta,
+} from '@modules/ayuda/components/DocumentosLegales';
 import { Acuerdo } from '@shared/components/Acuerdo';
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
@@ -40,6 +43,7 @@ export function PantallaElegirContrasena({
   const [tocada, setTocada] = useState(false);
   const [guardada, setGuardada] = useState(false);
   const [faltaGuardarla, setFaltaGuardarla] = useState(false);
+  const acuerdos = useAcuerdosDeLaCuenta();
   const { error, enMarcha: ocupado, intentar } = useIntento();
 
   const falta = revisarContrasenaNueva(contrasena, correo);
@@ -47,7 +51,8 @@ export function PantallaElegirContrasena({
   const enviar = async (): Promise<void> => {
     setTocada(true);
     setFaltaGuardarla(!guardada);
-    if (falta !== null || !guardada) return;
+    const aceptado = acuerdos.comprobar();
+    if (falta !== null || !guardada || !aceptado) return;
     await intentar(() => alElegir(contrasena), 'errores.generico');
   };
 
@@ -100,8 +105,8 @@ export function PantallaElegirContrasena({
           {...(faltaGuardarla ? { error: t('autenticacion.faltaGuardarla') } : {})}
         />
 
-        {/* Quien ha llegado desde «Iniciar sesión» no ha pasado por donde se dice. */}
-        <AlCrearLaCuenta deshabilitado={ocupado} />
+        {/* Entrar con Google o Apple no pasa por donde se acepta: es aquí donde se crea. */}
+        <AlCrearLaCuenta acuerdos={acuerdos} deshabilitado={ocupado} />
 
         {error === null ? null : <Aviso clase="error" texto={t(error)} />}
 

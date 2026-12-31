@@ -10,6 +10,8 @@ dist/
 # Salida de `npx expo export`, tanto en local como en integración continua.
 dist-ci/
 web-build/
+# Lo que hace `npm run paginas`.
+paginas-web/
 *.jsbundle
 # Los proyectos nativos se generan a partir de `app.config.ts`. Si se subieran, se
 # compilarían tal cual y la configuración dejaría de contar.
@@ -23,6 +25,9 @@ web-build/
 !.env.example
 *.pem
 *.p12
+*.p8
+*.key
+*.jks
 *.mobileprovision
 *.keystore
 !debug.keystore

@@ -514,6 +514,18 @@ describe('lo que me llevo', () => {
     await tocar(grupo.llevo.enviar);
   };
 
+  it('si puede herir se avisa antes, y se envía al volver a pulsar sin cambiarlo', async () => {
+    const DURO = 'También a ella la llamarían puta.';
+    abrirla();
+    await tocar(grupo.llevo.escribir);
+    await escribo(DURO);
+    expect(await screen.findByText(es.errores.loQueHiere.alEnviar)).toBeTruthy();
+    expect(datos().copias).toHaveLength(0);
+    await tocar(grupo.llevo.enviar);
+    expect(await screen.findByText('Le ha llegado a 1 persona.')).toBeTruthy();
+    expect(await screen.findByText(DURO)).toBeTruthy();
+  });
+
   it('se escribe, llega sellado, se cambia y se quita para todos', async () => {
     abrirla();
     await tocar(grupo.llevo.escribir);

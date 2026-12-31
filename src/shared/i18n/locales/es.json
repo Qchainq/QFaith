@@ -240,7 +240,14 @@
     },
     "sinBase": {
       "titulo": "No hemos podido abrir tu agenda",
-      "mensaje": "Sigue en este teléfono, y no se ha borrado nada. A veces es que falta espacio: libera un poco y prueba otra vez."
+      "mensaje": "Sigue en este teléfono, y no se ha borrado nada. A veces es que falta espacio: libera un poco y prueba otra vez.",
+      "sinLlave": {
+        "titulo": "A tu agenda le falta su llave",
+        "mensaje": "Lo que hay en este teléfono se abre con una llave que ya no está en él. Suele pasar al estrenar uno con la copia del anterior. Lo que tenías guardado en tu cuenta puede volver a bajar.",
+        "empezar": "Empezar de nuevo en este teléfono",
+        "pregunta": "Se quitará de este teléfono lo que ya no se puede abrir y bajará lo que haya en tu cuenta. Lo que no llegó a subirse solo está en el teléfono donde lo escribiste: si aún lo tienes, ábrelo antes con conexión.",
+        "confirmar": "Quitarlo y empezar de nuevo"
+      }
     }
   },
   "seguridad": {
@@ -277,6 +284,10 @@
     "validacion": "Revisa los datos e inténtalo de nuevo.",
     "autenticacion": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
     "servidor": "El servicio no está disponible ahora mismo. Inténtalo en unos minutos.",
+    "loQueHiere": {
+      "alPublicar": "Esto lo verán otras personas, y lleva palabras que pueden herir. Cámbialas para seguir.",
+      "alEnviar": "Lleva palabras que pueden herir a quien lo lea. Cámbialas o, si te hacen falta para contarlo, envíalo otra vez."
+    },
     "cifrado": {
       "claveInvalida": "No pudimos preparar tu espacio privado. Inténtalo de nuevo.",
       "claveNoCorresponde": "No pudimos abrir este contenido en este dispositivo.",
@@ -4201,13 +4212,15 @@
     "condiciones": {
       "titulo": "Condiciones de uso",
       "detalle": "Qué es Agenda de Líder y qué no es",
-      "alCrear": "Al crear tu cuenta, entres como entres, aceptas las condiciones de uso."
+      "acepto": "Acepto las condiciones de uso.",
+      "aceptoConEdad": "Tengo {{edad}} años o más y acepto las condiciones de uso."
     },
     "privacidad": {
       "titulo": "Política de privacidad",
       "detalle": "Qué guardamos, para qué y cómo borrarlo",
-      "alCrear": "La política de privacidad explica qué guardamos y qué no podemos leer."
+      "acepto": "Acepto que se guarden datos sobre mi fe y cómo me siento, como explica la política de privacidad."
     },
+    "faltaAceptar": "Para crear la cuenta hace falta que lo aceptes.",
     "sinAbrir": "No se ha podido abrir la página. Inténtalo de nuevo."
   },
   "repeticion": {

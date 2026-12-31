@@ -240,7 +240,14 @@
     },
     "sinBase": {
       "titulo": "We couldn’t open your agenda",
-      "mensaje": "It’s still on this phone, and nothing has been deleted. Sometimes the phone is out of space: free up a little and try again."
+      "mensaje": "It’s still on this phone, and nothing has been deleted. Sometimes the phone is out of space: free up a little and try again.",
+      "sinLlave": {
+        "titulo": "Your agenda is missing its key",
+        "mensaje": "What’s on this phone opens with a key that is no longer here. It usually happens when you set up a new phone from the old one’s backup. What was saved to your account can be downloaded again.",
+        "empezar": "Start again on this phone",
+        "pregunta": "What can no longer be opened will be removed from this phone, and what’s in your account will be downloaded. Anything that wasn’t uploaded is only on the phone where you wrote it: if you still have it, open it there first while online.",
+        "confirmar": "Remove it and start again"
+      }
     }
   },
   "seguridad": {
@@ -277,6 +284,10 @@
     "validacion": "Please check the details and try again.",
     "autenticacion": "Your session expired. Please sign in again.",
     "servidor": "The service isn’t available right now. Try again in a few minutes.",
+    "loQueHiere": {
+      "alPublicar": "Other people will see this, and it has words that can hurt. Change them to continue.",
+      "alEnviar": "It has words that can hurt whoever reads it. Change them or, if you need them to tell it, send it again."
+    },
     "cifrado": {
       "claveInvalida": "We couldn’t prepare your private space. Please try again.",
       "claveNoCorresponde": "We couldn’t open this content on this device.",
@@ -4201,13 +4212,15 @@
     "condiciones": {
       "titulo": "Terms of use",
       "detalle": "What Agenda de Líder is and what it isn’t",
-      "alCrear": "By creating your account, however you sign in, you accept the terms of use."
+      "acepto": "I accept the terms of use.",
+      "aceptoConEdad": "I’m {{edad}} or older and I accept the terms of use."
     },
     "privacidad": {
       "titulo": "Privacy policy",
       "detalle": "What we keep, why, and how to delete it",
-      "alCrear": "The privacy policy explains what we keep and what we can’t read."
+      "acepto": "I agree to data about my faith and how I feel being stored, as the privacy policy explains."
     },
+    "faltaAceptar": "You need to accept this to create your account.",
     "sinAbrir": "We couldn’t open the page. Please try again."
   },
   "repeticion": {

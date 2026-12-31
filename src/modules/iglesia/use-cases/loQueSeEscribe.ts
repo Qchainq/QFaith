@@ -1,7 +1,9 @@
 // Comprobar lo que se ha escrito en un formulario de la iglesia, antes de mandarlo.
 //
-// El servidor vuelve a mirarlo todo. Esto es para decir qué falta, y no solo que algo no vale.
+// El servidor vuelve a mirarlo todo menos una cosa: si lo escrito puede herir a alguien. Lo que
+// pasa por aquí lo ve toda la iglesia, y se mira antes de que salga del teléfono.
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { exigirQueNoHiera } from '@shared/services/contenido/loQueHiere';
 import { igualar } from '@shared/services/contenido/palabras';
 
 import { esquemaNombre } from '../models/iglesia';
@@ -17,6 +19,7 @@ export const noVale = (claveMensaje: string): ErrorApp =>
 /** Sin los espacios de alrededor. Vacío es que no se ha puesto. */
 export const oNada = (escrito: string): string | null => {
   const limpio = escrito.trim();
+  exigirQueNoHiera(limpio);
   return limpio === '' ? null : limpio;
 };
 
@@ -48,7 +51,10 @@ export function codigoDeLoEscrito(escrito: string): string {
 /** Con el que se ve a alguien en una iglesia. */
 export function nombreValido(nombre: string): string {
   const validado = esquemaNombre.safeParse(nombre);
-  if (validado.success) return validado.data;
+  if (validado.success) {
+    exigirQueNoHiera(validado.data);
+    return validado.data;
+  }
   throw noVale(validado.error.issues[0]?.message ?? 'iglesia.errores.nombreVacio');
 }
 

@@ -1,6 +1,6 @@
 // Un evento de la iglesia, con la aplicación entera: de la agenda se va a él y se vuelve, y sin
 // conexión sigue estando a la vista.
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { DatabaseSync } from 'node:sqlite';
 
 import { screen } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
@@ -52,19 +52,9 @@ jest.mock('@shared/services/supabase/repositorioIglesia', () => ({
 }));
 
 let mockBase: DatabaseSync;
-jest.mock('expo-sqlite', () => ({
-  openDatabaseAsync: async () => ({
-    execAsync: async (sql: string) =>
-      mockBase.exec(sql.replace(/pragma journal_mode = WAL;?/i, '')),
-    runAsync: async (sql: string, valores: SQLInputValue[] = []) =>
-      mockBase.prepare(sql).run(...valores),
-    getAllAsync: async (sql: string, valores: SQLInputValue[] = []) =>
-      mockBase.prepare(sql).all(...valores),
-    getFirstAsync: async (sql: string, valores: SQLInputValue[] = []) =>
-      mockBase.prepare(sql).get(...valores) ?? null,
-    closeAsync: async () => undefined,
-  }),
-}));
+jest.mock('expo-sqlite', () =>
+  jest.requireActual('@shared/testing/expoSqlite').expoSqliteSobre(() => mockBase),
+);
 
 const abrirDesdeCero = (): void => {
   bloquear();

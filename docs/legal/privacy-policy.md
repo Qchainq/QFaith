@@ -11,8 +11,6 @@ Date: [fecha de publicación]
   have the key to read it. Your password opens it.
 - **Some data isn’t encrypted that way**, because the app needs it to work: dates, categories,
   reminders and how you said you felt that day. All of it is listed below.
-- **If you use the Companion, what you write to it is read outside your phone**, because it can’t
-  be answered without reading it. That only happens if you allow it.
 - **There are no ads, no tracking and no usage statistics.** We don’t sell your data.
 - **You can take your data with you, correct it and delete it** from the app itself.
 - Agenda de Líder is about your faith. The law gives that kind of data special protection, and
@@ -41,11 +39,6 @@ Of all this, our server only receives an encrypted block we can’t open:
 - your calendar, including the day and time
 - your meetings, the people you add and your sermons
 - your photos, voice notes and files, including their names
-
-**Your conversations with the Companion** are saved this way too. But when you ask it something, the
-latest messages of that conversation go through our server without this encryption, on their way to
-the artificial intelligence that answers. That only happens if you allow it, and our server doesn’t
-keep them. Section 8 explains it.
 
 The key is kept in your phone’s secure storage. The server has a copy locked with your password,
 and your password never reaches us: your phone sends us a different key derived from it, one that
@@ -76,6 +69,9 @@ This travels over an encrypted connection, but it is stored on the server in a f
   what you’ve read and on which day.
 - Who you have stopped receiving prayers and thoughts from, which ones you have removed from your list, and
   whether we have stopped you from sharing and until when.
+- How much you use in a day of what has a limit: how many times you read or search in a translation
+  you haven’t downloaded, how many church codes you try and how much space what you save takes up.
+  Only the number for the last day. It keeps a single account from leaving the others without service.
 
 **About what you write: never the text, but this**
 
@@ -86,20 +82,20 @@ This travels over an encrypted connection, but it is stored on the server in a f
 | Prayers | The category (for example, family or health), whether it’s still open, whether it was answered or you archived it and when, its reminder and whether you share it |
 | How you are today | **The mood you choose** (for example, at peace or sad) and its date |
 | Habits | The category (for example, prayer or fasting), which days, at what time and which ones you did |
-| Bible | Which verses you highlight, bookmark or write notes on, the color and the translation |
+| Bible | Which verses you highlight, bookmark or write notes on, the color and the translation. Which chapters you mark as read, and on which day |
 | Memorial and life library | The date, whether it’s a favorite and which prayer or other item it’s linked to |
 | Sermons | Which one each note belongs to. For what you decide to do, the date, the reminder and when you did it |
 | Plans | Which one you’re following, when you started it, which day you’re on and which ones you finished. For one you made yourself, the same, but not what you read |
 | Calendar | When you marked something as done |
 | Files | The type, the size and what they’re attached to |
-| Companion | How many messages there are, who wrote each one and how many questions you ask in a day |
 
 This data may say something about your faith, how you feel or your health. We only use it to make
 the app work and to keep your devices up to date. We don’t look at it to learn about you or to
 build profiles.
 
 **What you read.** If you read or search in a translation you haven’t downloaded, your phone asks
-our server for that chapter or those words. We don’t record it in your account.
+our server for that chapter or those words. We don’t record which ones in your account. All that
+remains of what you read is what you mark: the chapters you’ve read and the verses.
 
 **Technical data.** The service that stores everything logs some data about each connection, such
 as the IP address and what was requested, to run and to protect itself. It’s kept for
@@ -124,7 +120,6 @@ borrowed, use “Remove my key from here” when you leave.
 | Keeping what you write and taking it to your other devices | Sections 2 and 3 | [to be decided; see below] |
 | Reminding you when you ask us to | Reminder times and settings | [to be decided] |
 | Letting you share with your church | Section 6 | [to be decided; see below] |
-| Answering you with the Companion, if you allow it | The conversation you send | [to be decided; see below] |
 | Protecting accounts and handling abuse reports | Connections, abuse reports | [to be decided] |
 
 **Your beliefs are specially protected data** (Article 9 of the General Data Protection
@@ -144,8 +139,8 @@ Joining a church is optional. If you do:
   their own.
 - **At an event**, the organizer can mark who came. A week later they no longer see who signed up and
   didn’t come.
-- **Nobody in your church sees** your journal, your calendar, your notes, your memorial, your
-  conversations, your goals, what you read, how you feel or the prayers you don’t share. Neither do
+- **Nobody in your church sees** your journal, your calendar, your notes, your memorial,
+  your goals, what you read, how you feel or the prayers you don’t share. Neither do
   those who lead it.
 
 **If you create a church’s space**, what you put in it (its name, its city, its groups, its events and
@@ -189,11 +184,10 @@ We don’t sell data or give it away for advertising. These services receive it 
 
 | Who | What for | What they receive |
 | --- | --- | --- |
-| Supabase | Stores accounts, data and files | What’s in sections 2, 3 and 6. What’s in section 2, and the prayers and thoughts you share, encrypted. If you use the Companion, what is sent to it also goes through here, without that encryption and without being kept |
+| Supabase | Stores accounts, data and files | What’s in sections 2, 3 and 6. What’s in section 2, and the prayers and thoughts you share, encrypted. |
 | [proveedor de correo] | Sends codes and notices about your account | Your email and the message |
 | Apple or Google | Only if you sign in with them: they confirm who you are | That you use the app. They give us your email and an identifier; Google also gives us your name and photo: we don’t use them, but they’re kept with your account until you delete it |
 | API.Bible | Provides the text of some translations | The chapter or the words you search for. Our server asks for them, without saying who you are |
-| [proveedor de IA] | Only if you use the Companion and allow it | The conversation you have open |
 
 Apple and Google are also involved when you download the app, under their own policies.
 
@@ -203,28 +197,7 @@ over the block we can’t open.
 **Where it is.** The data is stored in [región]. [If it leaves the European Economic Area: to which
 countries and with which safeguards.]
 
-## 8. The Companion
-
-[Remove this section, and what the others say about it, if the app is published with the Companion
-turned off.]
-
-The Companion answers with artificial intelligence from [proveedor de IA].
-
-- It asks for your permission every time you go in. Without it, nothing is sent.
-- The latest messages of the open conversation are sent, 40 at most, along with instructions that
-  are the same for everyone. Your name, your email, your journal, your prayers and your notes are
-  not sent. Whatever you write in the message is.
-- If what you write looks like an emergency, your phone shows you who to turn to, and that message
-  is not sent. It’s an automatic filter and it can fail.
-- What is sent goes through our server, which asks for the answer and passes it back to you. It
-  doesn’t keep it. [How long the AI provider keeps it and whether it’s used for training, according
-  to the contract.]
-- The conversation is saved encrypted, like everything else. You can delete it with “Erase all
-  memory”.
-- If you report an answer that isn’t right, we receive your account, the reason, the date and the
-  Companion’s version. We don’t receive the answer or what you wrote.
-
-## 9. Phone permissions
+## 8. Phone permissions
 
 | Permission | What for |
 | --- | --- |
@@ -236,7 +209,7 @@ The Companion answers with artificial intelligence from [proveedor de IA].
 They’re requested when they’re needed, and you can remove them in your phone’s settings. Everything
 else keeps working. We don’t ask for your location or your contacts.
 
-## 10. How long it’s kept
+## 9. How long it’s kept
 
 | What | How long |
 | --- | --- |
@@ -245,15 +218,14 @@ else keeps working. We don’t ask for your location or your contacts.
 | What you share | Until you withdraw it, or until the date you set |
 | A group reading | As long as someone is taking part. It’s deleted 30 days after it’s withdrawn or nobody is left |
 | What a church publishes, and which events you went to | [plazo de lo de una iglesia] |
-| Abuse reports and reports about the Companion’s answers | One year after they’re reviewed. Until someone reviews them, they aren’t deleted |
+| Abuse reports | One year after they’re reviewed. Until someone reviews them, they aren’t deleted |
 | Your account | 30 days after you ask to delete it. Then it’s erased with everything of yours |
 | Server backups | [plazo de las copias] longer, and then they disappear |
 
 For a deleted account we keep a random number and the date, so we can show it was done. They don’t
-say whose it was. If you had reported abuse or one of the Companion’s answers, the report stays, but
-without saying it was you.
+say whose it was. If you had reported abuse, the report stays, but without saying it was you.
 
-## 11. Your rights, and how to use them
+## 10. Your rights, and how to use them
 
 Most of them are inside the app, in **Profile**:
 
@@ -266,7 +238,6 @@ Most of them are inside the app, in **Profile**:
 | Remove a device | “Your account”, “Devices” |
 | Stop uploading the backup | “Settings”, “Encrypted backup”. What was already uploaded stays there, encrypted |
 | Stop sharing | In the prayer, in the group reading, or by leaving the church |
-| Withdraw the Companion’s permission | Leave it: it will ask again next time |
 | Stop signing in with Apple or Google | In your Apple or Google account settings |
 
 **If you no longer have the app**, write to [correo] from your account’s email and ask us to delete
@@ -281,17 +252,17 @@ makes the readable copy.
 
 If you think we’re not doing this well, you can complain to [autoridad de protección de datos].
 
-## 12. Children
+## 11. Children
 
 Agenda de Líder is for people aged [edad mínima] or over. [What happens below that age: parental
 permission, or it can’t be used.] If you know of a child using it without that permission, write to
 [correo].
 
-## 13. If this changes
+## 12. If this changes
 
 We’ll post the new version here with its date. If the change is important, we’ll let you know
 [how: in the app, by email] before it applies, and if we need your permission, we’ll ask for it.
 
-## 14. Contact
+## 13. Contact
 
 [responsable] · [dirección] · [correo]

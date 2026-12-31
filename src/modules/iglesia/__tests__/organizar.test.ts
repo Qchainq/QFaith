@@ -28,6 +28,7 @@ import {
 } from '../use-cases/eventos';
 import { formularioDeGrupo, grupoQueSeGuarda } from '../use-cases/grupos';
 import { juntarConLoDeAhora } from '../use-cases/juntarConLoDeAhora';
+import { nombreValido } from '../use-cases/loQueSeEscribe';
 import { buscarPersonas, conSuNombre, ordenarPersonas } from '../use-cases/personas';
 
 const conClave = (claveMensaje: string) => expect.objectContaining({ claveMensaje });
@@ -362,6 +363,35 @@ describe('las personas', () => {
         [una('Zoe'), una('Pablo')],
       ).map(({ nombre }) => nombre),
     ).toEqual(['Pablo', 'Zoe', null]);
+  });
+});
+
+describe('lo que ve toda la iglesia no puede herir a nadie', () => {
+  const FEO = 'Vaya mierda';
+  const grupo = { ...formularioDeGrupo('g1', undefined), nombre: 'Coro' };
+  const evento = {
+    ...formularioDeEvento('e1', undefined),
+    titulo: 'Vigilia',
+    fecha: '2026-09-03',
+    hora: '19:00',
+  };
+
+  it.each([
+    ['el nombre de un grupo', () => grupoQueSeGuarda({ ...grupo, nombre: FEO }, 'i1')],
+    ['de qué va un grupo', () => grupoQueSeGuarda({ ...grupo, descripcion: FEO }, 'i1')],
+    ['el título de un evento', () => eventoQueSeGuarda({ ...evento, titulo: FEO })],
+    ['lo que se cuenta de un evento', () => eventoQueSeGuarda({ ...evento, descripcion: FEO })],
+    ['cómo se llama alguien', () => nombreValido(FEO)],
+  ])('%s', (_, guardar) => {
+    expect(guardar).toThrow(conClave('errores.loQueHiere.alPublicar'));
+  });
+
+  it('ni el código, que se dice en voz alta', async () => {
+    const cambiarCodigo = jest.fn();
+    await expect(cambiarElCodigo({ cambiarCodigo }, 'i1', 'mierda')).rejects.toEqual(
+      conClave('errores.loQueHiere.alPublicar'),
+    );
+    expect(cambiarCodigo).not.toHaveBeenCalled();
   });
 });
 
