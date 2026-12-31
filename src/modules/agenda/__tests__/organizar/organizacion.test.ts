@@ -110,6 +110,7 @@ describe('cómo acompaña Inicio', () => {
       pasos: null,
       ritmo: 'normal',
       accesos: null,
+      rapidos: null,
     });
   });
 
@@ -119,12 +120,14 @@ describe('cómo acompaña Inicio', () => {
     ['un paso que no se conoce', { pasos: ['lee', 'baila'] }, { pasos: null }],
     ['un ritmo que no se conoce', { ritmo: 'veloz' }, { ritmo: 'normal' }],
     ['más accesos de los que caben', { accesos: ['a', 'b', 'c', 'd', 'e'] }, { accesos: null }],
+    ['más apuntes de los que caben', { rapidos: ['a', 'b', 'c', 'd', 'e'] }, { rapidos: null }],
   ])('%s no deja sin abrir lo demás', (_que, escrito, leido) => {
     const elegido = {
       experiencia: 'liderazgo',
       pasos: ['ora'],
       ritmo: 'breve',
       accesos: ['diario'],
+      rapidos: [],
     };
     expect(esquemaOrganizacion.parse({ clase: 'inicio', ...elegido, ...escrito })).toEqual({
       clase: 'inicio',

@@ -1,13 +1,16 @@
 // Qué se le propone a cada quien mientras no elija, y qué pasa con lo que eligió.
 import { PASOS_DEL_CAMINO } from '@modules/agenda/models/organizacion';
 
+import { CREABLES, creablesAMano } from '../models/creables';
 import { MODULOS, modulosQueHay, type Modulo } from '../models/modulos';
 import {
   accesosDe,
   alternarAcceso,
   alternarPaso,
+  alternarRapido,
   experienciaDe,
   pasosDe,
+  rapidosDe,
   type LoQueUsa,
 } from '../use-cases/experienciaDe';
 
@@ -104,6 +107,43 @@ describe('los accesos', () => {
     const llenos = ['diario', 'metas', 'planes', 'iglesia'] as const;
     expect(alternarAcceso(llenos, 'sermones')).toBe(llenos);
     expect(alternarAcceso(llenos, 'planes')).toEqual(['diario', 'metas', 'iglesia']);
+  });
+});
+
+describe('lo que se apunta de un toque', () => {
+  const lleva = { finanzas: true };
+  const noLleva = { finanzas: false };
+
+  it('lo del dinero, en cuanto lleva aquí sus cuentas; antes, nada', () => {
+    expect(rapidosDe(null, lleva)).toEqual(['gasto', 'ingreso']);
+    expect(rapidosDe(null, noLleva)).toEqual([]);
+  });
+
+  it('lo que eligió, en su orden, aunque no sea nada', () => {
+    expect(rapidosDe(['peticion', 'gasto', 'agenda'], lleva)).toEqual([
+      'peticion',
+      'gasto',
+      'agenda',
+    ]);
+    expect(rapidosDe([], lleva)).toEqual([]);
+  });
+
+  it('sin cuentas, lo del dinero no sale aunque lo tuviera puesto', () => {
+    expect(rapidosDe(['gasto', 'diario'], noLleva)).toEqual(['diario']);
+    expect(creablesAMano(false)).not.toContain('gasto');
+    expect(creablesAMano(false)).not.toContain('ingreso');
+    expect(creablesAMano(true)).toEqual(CREABLES);
+  });
+
+  it('lo que no se conoce y lo repetido no se cuela', () => {
+    expect(rapidosDe(['viaje', 'gasto', 'gasto'], lleva)).toEqual(['gasto']);
+  });
+
+  it('se ponen y se quitan, cuatro como mucho, y se puede quedar sin ninguno', () => {
+    expect(alternarRapido(['gasto'], 'diario')).toEqual(['gasto', 'diario']);
+    expect(alternarRapido(['gasto'], 'gasto')).toEqual([]);
+    const llenos = ['gasto', 'ingreso', 'agenda', 'diario'] as const;
+    expect(alternarRapido(llenos, 'meta')).toBe(llenos);
   });
 });
 

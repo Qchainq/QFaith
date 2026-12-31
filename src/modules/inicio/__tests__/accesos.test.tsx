@@ -1,4 +1,5 @@
-// Los cuatro accesos de Inicio: que quepan sin cortar ningún nombre, y que lleven a todo lo demás.
+// El cuadro de accesos rápidos: que quepan sin cortar ningún nombre, que se vea lo que se apunta y que
+// lleve a todo lo demás.
 import { fireEvent, screen } from '@testing-library/react-native';
 import { useWindowDimensions } from 'react-native';
 
@@ -12,7 +13,8 @@ import {
 } from '@shared/testing/accesibilidad';
 import { renderizar, usarIdioma } from '@shared/testing/renderizar';
 
-import { Accesos, anchosDeAccesos } from '../components/Accesos';
+import { Accesos, anchosDeAccesos, MuestraDeAccesos } from '../components/Accesos';
+import type { Creable } from '../models/creables';
 import type { Modulo } from '../models/modulos';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -50,7 +52,8 @@ describe('cuánto mide cada uno', () => {
 
   it('en un teléfono corriente caben los de cualquier experiencia, en los dos idiomas', () => {
     for (const textos of [es, en as typeof es]) {
-      expect(anchosDeAccesos(nombres(textos, DE_QUIEN_LIDERA), 350, 1)).not.toBeNull();
+      // Dentro de su tarjeta.
+      expect(anchosDeAccesos(nombres(textos, DE_QUIEN_LIDERA), 318, 1)).not.toBeNull();
     }
   });
 
@@ -60,9 +63,14 @@ describe('cuánto mide cada uno', () => {
   });
 });
 
-const montar = (accesos: readonly Modulo[] = DE_QUIEN_LIDERA) => {
-  const acciones = { alAbrir: jest.fn(), alVerTodos: jest.fn() };
-  renderizar(<Accesos accesos={accesos} {...acciones} />);
+const montar = (accesos: readonly Modulo[] = DE_QUIEN_LIDERA, rapidos: readonly Creable[] = []) => {
+  const acciones = {
+    alAbrir: jest.fn(),
+    alApuntar: jest.fn(),
+    alCambiar: jest.fn(),
+    alVerTodos: jest.fn(),
+  };
+  renderizar(<Accesos accesos={accesos} rapidos={rapidos} {...acciones} />);
   return acciones;
 };
 const boton = (name: string) => screen.getByRole('button', { name });
@@ -82,15 +90,34 @@ it('«Ver todos» lleva a todo lo demás', () => {
   expect(alVerTodos).toHaveBeenCalledTimes(1);
 });
 
+it('lo que se apunta dice qué se va a hacer, y no se confunde con un sitio', () => {
+  const { alApuntar, alAbrir, alCambiar } = montar(['diario'], ['diario', 'gasto']);
+  // Dos «diario»: uno abre el diario y otro empieza una entrada.
+  expect(screen.getByText(es.inicio.accesos.diario)).toBeTruthy();
+  expect(screen.getByText(es.crear.diario.corto)).toBeTruthy();
+  fireEvent.press(boton(es.crear.diario.titulo));
+  fireEvent.press(boton(es.crear.gasto.titulo));
+  expect(alApuntar.mock.calls).toEqual([['diario'], ['gasto']]);
+  expect(alAbrir).not.toHaveBeenCalled();
+  fireEvent.press(boton(es.inicio.accesos.cambiarNombre));
+  expect(alCambiar).toHaveBeenCalledTimes(1);
+});
+
+it('la muestra se ve, y no se pulsa ni se lee', () => {
+  renderizar(<MuestraDeAccesos accesos={['diario']} rapidos={['gasto']} />);
+  expect(screen.queryByRole('button')).toBeNull();
+  expect(screen.getByText(es.crear.gasto.corto, { includeHiddenElements: true })).toBeTruthy();
+});
+
 it('mientras no se sepan los suyos, ya se puede ir a todo', () => {
   montar([]);
-  expect(screen.getAllByRole('button')).toHaveLength(1);
+  expect(screen.getAllByRole('button')).toHaveLength(2);
   expect(boton(es.inicio.accesos.verTodosNombre)).toBeTruthy();
 });
 
 it('en un teléfono estrecho y con la letra grande se aciertan y dicen a dónde van', () => {
   conPantalla(320, 1.6);
-  montar();
+  montar(DE_QUIEN_LIDERA, ['agenda', 'predicacion', 'gasto', 'sermon']);
   const vistos = interactivosDe(screen.UNSAFE_root);
   expect(sinNombre(vistos)).toEqual([]);
   expect(sinRol(vistos)).toEqual([]);

@@ -68,6 +68,8 @@ const abrirInicio = async () => {
       alAbrirProgreso={nada}
       alAbrirMetas={nada}
       alExplorar={nada}
+      alApuntar={nada}
+      alCambiarAccesos={nada}
       alPersonalizar={nada}
       alComenzar={nada}
       alReflexionar={nada}
@@ -178,7 +180,7 @@ it('se quitan desde «Mi Inicio» y no vuelven solas; se ponen otra vez ahí o d
   expect(await screen.findByRole('button', { name: fila('Luz') })).toBeTruthy();
   primera.unmount();
 
-  const mio = todo.montarOtra(<MiInicioContenedor />);
+  const mio = todo.montarOtra(<MiInicioContenedor alAbrirAccesos={nada} />);
   const salen = () => screen.findByRole('switch', { name: es.miInicio.personas.nombre });
   const interruptor = await salen();
   await act(async () => void fireEvent(interruptor, 'valueChange', false));

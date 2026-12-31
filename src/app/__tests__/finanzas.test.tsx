@@ -2,7 +2,8 @@
 // buscador y a la papelera.
 import { DatabaseSync } from 'node:sqlite';
 
-import { screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import * as AutenticacionLocal from 'expo-local-authentication';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { AccessibilityInfo } from 'react-native';
 
@@ -43,6 +44,7 @@ jest.mock('expo-sqlite', () =>
   jest.requireActual('@shared/testing/expoSqlite').expoSqliteSobre(() => mockBase),
 );
 
+const autenticar = jest.mocked(AutenticacionLocal.authenticateAsync);
 let atras: ReturnType<typeof simularBotonAtras>;
 
 beforeEach(async () => {
@@ -153,4 +155,60 @@ it('un pago fijo sale en la agenda sin su cifra, y desde ella se apunta', async 
   await waitFor(() =>
     expect(screen.queryByRole('button', { name: /^Por pagar, Arriendo/ })).toBeNull(),
   );
+});
+
+describe('a mano, en Inicio', () => {
+  const { cambiarNombre } = es.inicio.accesos;
+  const { gasto, ingreso, peticion } = es.crear;
+  const hay = (nombre: string) => screen.queryByRole('button', { name: nombre }) !== null;
+
+  it('antes de llevar cuentas no se habla de dinero; después se apunta desde ahí, y se cambia', async () => {
+    await screen.findByRole('button', { name: cambiarNombre });
+    expect(hay(gasto.titulo)).toBe(false);
+    await decir('Gasté 45.000 pesos en mercado');
+    await pulsar(movimientos.frase.guardar);
+    await estaEn('inicio');
+
+    // De un toque, y al guardar se sigue en Inicio.
+    await pulsar(ingreso.titulo);
+    await escribir(movimientos.frase.campo, 'Recibí 2 millones de sueldo');
+    await pulsar(movimientos.frase.guardar);
+    await waitFor(() => expect(screen.queryByLabelText(movimientos.frase.campo)).toBeNull());
+    await enInicio();
+
+    // Pone otra cosa en su lugar, y al volver ya está.
+    await pulsar(cambiarNombre);
+    await titulo(es.misAccesos.apuntar.titulo);
+    await pulsar(ingreso.titulo);
+    await pulsar(peticion.titulo);
+    await atras.pulsar();
+    await enInicio();
+    await waitFor(() => expect(hay(ingreso.titulo)).toBe(false));
+    expect(hay(gasto.titulo)).toBe(true);
+    await pulsar(peticion.titulo);
+    await screen.findByLabelText(es.oracion.campoTitulo);
+    await pulsar(comun.cerrar);
+    await estaEn('inicio');
+  });
+
+  it('con su llave puesta, el atajo también la pide', async () => {
+    await decir('Gasté 45.000 pesos en mercado');
+    await pulsar(movimientos.frase.guardar);
+    await estaEn('inicio');
+    await pulsar(finanzas.titulo);
+    await pulsar(finanzas.resumen.partes.ajustes);
+    const llave = await screen.findByRole('switch', { name: finanzas.ajustes.conLlave.titulo });
+    await act(async () => void fireEvent(llave, 'valueChange', true));
+    await atras.pulsar();
+    await atras.pulsar();
+    await enInicio();
+
+    autenticar.mockResolvedValue({ success: false, error: 'user_cancel' });
+    await pulsar(gasto.titulo);
+    await titulo(es.arca.titulo);
+    expect(screen.queryByLabelText(movimientos.frase.campo)).toBeNull();
+    autenticar.mockResolvedValue({ success: true });
+    await pulsar(es.arca.identificarme);
+    expect(await screen.findByLabelText(movimientos.frase.campo)).toBeTruthy();
+  });
 });

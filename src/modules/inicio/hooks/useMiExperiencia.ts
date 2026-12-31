@@ -15,8 +15,15 @@ import { usePersonas } from '@modules/personas/hooks/usePersonas';
 import { usePredicaciones } from '@modules/predicaciones/hooks/usePredicaciones';
 import { falloDeLoUltimo, type CargaFallida } from '@shared/errores/fallos';
 
+import { creablesAMano, type Creable } from '../models/creables';
 import type { Modulo } from '../models/modulos';
-import { accesosDe, experienciaDe, pasosDe, type LoQueUsa } from '../use-cases/experienciaDe';
+import {
+  accesosDe,
+  experienciaDe,
+  pasosDe,
+  rapidosDe,
+  type LoQueUsa,
+} from '../use-cases/experienciaDe';
 import { useLeAcompanan, useModulosQueHay } from './useModulosQueHay';
 
 /** Lo que se cambia de una vez. Lo que no se diga se queda como está. */
@@ -37,6 +44,12 @@ export interface MiExperiencia {
   readonly accesos: readonly Modulo[];
   /** Todo lo que se puede abrir. */
   readonly hay: readonly Modulo[];
+  /** Lo que se apunta de un toque desde Inicio. Vacío también mientras no se sepa. */
+  readonly rapidos: readonly Creable[];
+  /** Todo lo que se podría poner ahí. */
+  readonly seApunta: readonly Creable[];
+  /** Lleva aquí sus cuentas. */
+  readonly llevaCuentas: boolean;
   /** A cuántas personas acompaña. */
   readonly personas: number;
   readonly cargando: boolean;
@@ -98,6 +111,8 @@ export function useMiExperiencia(): MiExperiencia {
       experiencia,
       pasos: pasosDe(inicio.pasos),
       accesos: cargando ? [] : accesosDe({ experiencia, elegidos: inicio.accesos, hay, usa }),
+      rapidos: cargando ? [] : rapidosDe(inicio.rapidos, usa),
+      seApunta: creablesAMano(llevaCuentas),
     };
   }, [inicio, hay, cargando, cuantasPersonas, cuantasPredicaciones, leAcompanan, llevaCuentas]);
 
@@ -107,6 +122,7 @@ export function useMiExperiencia(): MiExperiencia {
     porElegir: !cargando && organizado.sinCargar === null && inicio.experiencia === null,
     inicio,
     hay,
+    llevaCuentas,
     personas: cuantasPersonas,
     cargando,
     sinCargar: organizado.sinCargar,

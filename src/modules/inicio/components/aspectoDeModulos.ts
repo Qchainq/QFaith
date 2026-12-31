@@ -2,6 +2,7 @@ import type { Experiencia, PasoElegible } from '@modules/agenda/models/organizac
 import type { NombreIcono } from '@shared/components/Icono';
 import type { NombreTono } from '@shared/theme/tokens';
 
+import type { Creable } from '../models/creables';
 import type { Modulo } from '../models/modulos';
 
 /** El color es el de su pantalla (`TONOS`, en la navegación): la puerta es como el cuarto. */
@@ -29,6 +30,22 @@ export const ASPECTO_DE_MODULO = {
   finanzas: { icono: 'finanzas', tono: 'oliva' },
   mayordomia: { icono: 'birrete', tono: 'oliva' },
 } as const satisfies Record<Modulo, { readonly icono: NombreIcono; readonly tono: NombreTono }>;
+
+/** El color, el del módulo donde queda. El dibujo, el de lo que se hace: apuntar no es ir. */
+export const ASPECTO_DE_CREABLE = {
+  agenda: { icono: 'calendario', tono: 'marino' },
+  persona: { icono: 'persona', tono: 'arcilla' },
+  predicacion: { icono: 'predicacion', tono: 'azul' },
+  diario: { icono: 'diario', tono: 'azul' },
+  peticion: { icono: 'oracion', tono: 'arcilla' },
+  gasto: { icono: 'sale', tono: 'oliva' },
+  ingreso: { icono: 'entra', tono: 'oliva' },
+  habito: { icono: 'hecho', tono: 'oliva' },
+  meta: { icono: 'metas', tono: 'oliva' },
+  plan: { icono: 'planes', tono: 'oliva' },
+  recuerdo: { icono: 'memorial', tono: 'dorado' },
+  sermon: { icono: 'sermones', tono: 'azul' },
+} as const satisfies Record<Creable, { readonly icono: NombreIcono; readonly tono: NombreTono }>;
 
 export const ASPECTO_DE_EXPERIENCIA = {
   espiritual: { icono: 'amanecer', tinte: 'dorado' },

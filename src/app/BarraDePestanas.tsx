@@ -21,7 +21,7 @@ import { elMarco, useEstadoMarco } from '@shared/state/estadoMarco';
 import { BARRA_PESTANAS, separacionDeLaBarra } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import { MenuCrear, type Creable } from './MenuCrear';
+import { MenuCrear, type DelMenu } from './MenuCrear';
 
 type NombreDePestana = keyof PestanasParamList;
 
@@ -40,7 +40,7 @@ const LETRA_MAXIMA = 1.15;
 
 export interface PropsBarraDePestanas extends BottomTabBarProps {
   /** Se ha elegido empezar algo, y desde qué pestaña. */
-  readonly alCrear: (que: Creable, desde: NombreDePestana) => void;
+  readonly alCrear: (que: DelMenu, desde: NombreDePestana) => void;
 }
 
 export function BarraDePestanas({ state, descriptors, navigation, alCrear }: PropsBarraDePestanas) {

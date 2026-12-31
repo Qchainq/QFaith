@@ -116,9 +116,10 @@ it('mientras se escribe no está: ahí se guarda o se cierra', async () => {
 });
 
 describe('el «+»', () => {
-  const opciones = Object.values(es.crear).flatMap((una) =>
-    typeof una === 'string' ? [] : [una.titulo],
-  );
+  const opciones = Object.values(es.crear)
+    .flatMap((una) => (typeof una === 'string' || !('titulo' in una) ? [] : [una.titulo]))
+    // Un sitio, y no algo que se empiece: con sus dos botones dentro.
+    .concat(es.finanzas.titulo);
   const abierto = () => screen.queryByRole('button', { name: opciones[0]! }) !== null;
 
   it('enseña todo lo que se puede empezar, y se cierra sin elegir nada', async () => {
@@ -192,5 +193,18 @@ describe('el «+»', () => {
     await estaEn('oracion');
     await irA('inicio');
     await enInicio();
+  });
+
+  it('las cuentas se abren desde él, y al salir se vuelve a donde se estaba', async () => {
+    const atras = simularBotonAtras();
+    await entrar();
+    await irA('biblia');
+    await pulsar(es.crear.abrir);
+    await pulsar(es.finanzas.titulo);
+    expect(
+      await screen.findByRole('header', { name: es.finanzas.empezar.moneda.titulo }),
+    ).toBeTruthy();
+    await atras.pulsar();
+    await estaEn('biblia');
   });
 });

@@ -5,10 +5,12 @@
 import {
   ACCESOS_A_LA_VISTA,
   PASOS_DEL_CAMINO,
+  RAPIDOS_A_LA_VISTA,
   type Experiencia,
   type PasoElegible,
 } from '@modules/agenda/models/organizacion';
 
+import { creablesAMano, DE_LAS_CUENTAS, type Creable } from '../models/creables';
 import { puedeSerAcceso, type Modulo } from '../models/modulos';
 
 /** Con estas ya no es que acompañe a alguien: lleva un grupo. */
@@ -85,6 +87,20 @@ export function accesosDe({ experiencia, elegidos, hay, usa }: ParaLosAccesos): 
 }
 
 /**
+ * Lo que se apunta de un toque desde Inicio. Sin elegir, lo del dinero en cuanto lleva aquí sus
+ * cuentas, que es lo que se apunta varias veces al día; los demás tienen el «+». Lo elegido que hoy no
+ * toque no se cambia por otra cosa: aquí un hueco no se nota.
+ */
+export function rapidosDe(
+  elegidos: readonly string[] | null,
+  { finanzas }: Pick<LoQueUsa, 'finanzas'>,
+): readonly Creable[] {
+  if (elegidos === null) return finanzas ? DE_LAS_CUENTAS : [];
+  const hay = creablesAMano(finanzas);
+  return [...new Set(elegidos.flatMap((elegido) => hay.filter((uno) => uno === elegido)))];
+}
+
+/**
  * Lo que quiere en «Tu camino de hoy»: lo que eligió o, si no, de todo. Cuál va antes cuando no
  * cabe lo decide su experiencia, al preparar el camino.
  */
@@ -106,4 +122,10 @@ export function alternarAcceso(puestos: readonly Modulo[], modulo: Modulo): read
     return puestos.length < ACCESOS_A_LA_VISTA ? [...puestos, modulo] : puestos;
   }
   return puestos.length === 1 ? puestos : puestos.filter((uno) => uno !== modulo);
+}
+
+/** Lo pone al final si cabe, o lo quita. Se puede quedar sin ninguno. */
+export function alternarRapido(puestos: readonly Creable[], que: Creable): readonly Creable[] {
+  if (puestos.includes(que)) return puestos.filter((uno) => uno !== que);
+  return puestos.length < RAPIDOS_A_LA_VISTA ? [...puestos, que] : puestos;
 }

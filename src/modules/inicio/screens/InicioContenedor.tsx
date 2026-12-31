@@ -52,6 +52,7 @@ import type { DeQueEsLaReflexion } from '@shared/services/contenido/reflexionGua
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
 import { useMiExperiencia } from '../hooks/useMiExperiencia';
+import type { Creable } from '../models/creables';
 import type { Modulo } from '../models/modulos';
 import { dondeSeLee } from '../use-cases/dondeSeLee';
 import { PantallaInicio } from './PantallaInicio';
@@ -64,6 +65,10 @@ export interface PropsInicioContenedor {
   readonly alBuscar: () => void;
   readonly alAbrir: (modulo: Modulo) => void;
   readonly alExplorar: () => void;
+  /** Abre en blanco lo que se quiere apuntar. Al cerrarlo se vuelve aquí. */
+  readonly alApuntar: (que: Creable) => void;
+  /** Lleva a donde se elige qué se tiene a mano. */
+  readonly alCambiarAccesos: () => void;
   /** Abre «Mi Inicio», donde cada quien lo pone a su manera. */
   readonly alPersonalizar: () => void;
   /** Abre el camino de hoy, por el paso que se haya tocado. */
@@ -203,6 +208,7 @@ export function InicioContenedor({
       personas={personas ?? []}
       predicaciones={hay.predicaciones ?? []}
       accesos={mio.accesos}
+      rapidos={mio.rapidos}
       reflexionado={reflexionado}
       versiculo={versiculo}
       versiculoGuardado={favorito.guardado}
@@ -243,6 +249,8 @@ export function InicioContenedor({
       alBuscar={acciones.alBuscar}
       alAbrir={yendose(acciones.alAbrir)}
       alExplorar={yendose(acciones.alExplorar)}
+      alApuntar={yendose(acciones.alApuntar)}
+      alCambiarAccesos={yendose(acciones.alCambiarAccesos)}
       alPersonalizar={yendose(acciones.alPersonalizar)}
       alElegirExperiencia={(experiencia) => mio.cambiar({ experiencia })}
       alComenzar={yendose(acciones.alComenzar)}

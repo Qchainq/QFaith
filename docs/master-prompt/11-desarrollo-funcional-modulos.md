@@ -378,7 +378,7 @@ se dice.
 aplicación), Comprensión, Educación y Aplicación, que acaba en algo que se puede hacer ahí mismo.
 
 **En lo demás.** Los pagos salen en la Agenda y en Inicio, por su nombre y sin cifras. Se apunta con el
-«+», se encuentra al buscar, se recupera de la papelera y va en la copia. De una deuda se puede hacer una
+«+» y, quien ya lleva sus cuentas, desde los accesos rápidos de Inicio; se encuentra al buscar, se recupera de la papelera y va en la copia. De una deuda se puede hacer una
 petición, y una saldada o un ahorro cumplido se puede guardar en el Memorial.
 
 **Lo que no hace.** No mueve dinero, no se conecta con bancos, no recomienda productos, no promete

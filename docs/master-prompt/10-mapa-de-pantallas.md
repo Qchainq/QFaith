@@ -31,11 +31,12 @@ puede cerrar la sesión, que se pregunta antes.
 
 Una barra flotante: **Inicio · Agenda · (+) · Biblia · Oración**
 
-- El **«+»** crea algo desde cualquier sitio: apuntar en la agenda, un gasto o un ingreso, preparar una
+- El **«+»** crea algo desde cualquier sitio: apuntar en la agenda, preparar una
   predicación, añadir una persona, escribir en el diario, añadir una petición, empezar un
   hábito, ponerse una meta, guardar un recuerdo o anotar un sermón. Ninguna cabecera lleva otro «+»,
   salvo las listas de «Organizar», donde se crea lo que es de toda la iglesia; las listas vacías,
-  un botón para empezar.
+  un botón para empezar. *Mis finanzas* va en él con su nombre y se abre desde ahí, con Gasto e Ingreso
+  dentro: sueltos entre lo demás no decían que aquí se llevan las cuentas.
 - El **Perfil** se abre desde el retrato de Inicio, arriba a la derecha.
 - La barra se quita al escribir, al leer un capítulo y en el momento de orar.
 
@@ -57,16 +58,20 @@ hoy?», y **no todo lo que existe sale en él**. De arriba abajo:
    Al pie, y sin estorbar, lo que quedó a medio escribir y una sola pregunta cada vez: primero «¿En
    qué quieres que te acompañe?» y después, si aún no hay metas, «¿Qué te gustaría cuidar?». Un toque
    la guarda, y ya es parte del camino.
-3. **¿Cómo está tu corazón hoy?** — Paz, gratitud, ansiedad o más respuestas. Tocar una ya es
+3. **Accesos rápidos** — Un cuadro con dos partes, que cada quien cambia desde él mismo («Cambiar»).
+   *A dónde ir*: cuatro, los que encajan con para qué se quiere Inicio o los que elija; no se mira cuáles
+   usa más. *Qué apuntar*: hasta cuatro, o ninguno; se abre el formulario derecho y al cerrarlo se vuelve
+   a Inicio. **Gasto e Ingreso salen solos en cuanto alguien lleva aquí sus cuentas, y antes ni se
+   ofrecen.** Nunca enseñan una cifra, y con la llave de Finanzas puesta la piden. «Ver todos» abre
+   *Explorar*. Va detrás del camino, que es lo primero: al final de la pantalla no serían rápidos.
+4. **¿Cómo está tu corazón hoy?** — Paz, gratitud, ansiedad o más respuestas. Tocar una ya es
    responder: se guarda y lleva a la lectura. Allí, «Cambiar mi respuesta» y «Contar algo más». Lo
    que ya se hubiera contado hoy no se pierde.
-4. **Tu día en orden** — Lo próximo, lo que más importa y con quién se tiene algo. Sin nada, no sale.
+5. **Tu día en orden** — Lo próximo, lo que más importa y con quién se tiene algo. Sin nada, no sale.
    A quien lidera, además, lo que predica en los siete días que vienen y por dónde va.
-5. **Tu semana** — Hasta tres columnas, lo que queda por hacer hoy, y *Tu reflexión de la semana*.
+6. **Tu semana** — Hasta tres columnas, lo que queda por hacer hoy, y *Tu reflexión de la semana*.
    Van antes las metas elegidas. En el sitio que dejan, la lectura, la oración o el diario, y lo
    demás. De la oración se cuentan las peticiones escritas y las respondidas, nunca cuánto se ora.
-6. **Accesos** — Cuatro, y «Ver todos», que abre *Explorar*. Los que encajan con para qué se quiere
-   Inicio, o los que cada quien elija: no se mira cuáles usa más.
 
 Lo que ya es un paso del camino no se repite más abajo.
 
@@ -90,8 +95,8 @@ O la de la semana: ¿Qué has aprendido durante estos días? Quedan en el Diario
 comunidad · Mi organización · Mi mayordomía.
 
 **Mi Inicio** — Para qué se quiere (*Mi vida espiritual*, *Mi crecimiento y discipulado* o *Mi vida
-de liderazgo*), qué pasos lleva el camino, con cuánta calma, los cuatro accesos y si salen las
-personas. Es la misma aplicación para todos: cambia el orden. Se abre desde Explorar, desde el camino
+de liderazgo*), qué pasos lleva el camino, con cuánta calma, y si salen las
+personas. Lleva también a los accesos rápidos. Es la misma aplicación para todos: cambia el orden. Se abre desde Explorar, desde el camino
 y desde el Perfil. Sin elegir, se propone la que encaja con lo que se usa.
 
 | | Debajo del camino | Líneas en el día | Sin nada elegido, el camino acaba en |
@@ -184,8 +189,8 @@ Presentación y permiso, la primera vez · Conversación · Conversaciones anter
 ## Mis finanzas, desde Inicio
 
 Tiene identidad propia y acceso directo: su categoría en Explorar, con dos puertas (*Mis finanzas* y
-*Mayordomía*), Gasto e Ingreso en el «+», y su sitio entre los cuatro accesos de Inicio en cuanto alguien
-lleva aquí sus cuentas, salvo que haya elegido otros. **La barra de abajo no cambia:** con un sexto sitio
+*Mayordomía*), su sitio en el «+», con Gasto e Ingreso, y en Inicio, en cuanto alguien lleva aquí sus
+cuentas, su acceso (salvo que haya elegido otros) y los dos botones de apuntar. **La barra de abajo no cambia:** con un sexto sitio
 los nombres dejan de caber.
 
 - **Primeros pasos** — En qué moneda · Dónde está tu dinero, y cuánto hay · Qué quieres primero. Se
@@ -213,7 +218,8 @@ los nombres dejan de caber.
 | **Tu camino de hoy** | Un paso cada vez · El final |
 | **Reflexionar** | Sobre un versículo · Sobre la semana |
 | **Explorar** | Los módulos por categorías |
-| **Mi Inicio**, también desde el Perfil | Para qué lo quieres, tu camino, tu ritmo, tus accesos y tus personas |
+| **Mi Inicio**, también desde el Perfil | Para qué lo quieres, tu camino, tu ritmo y tus personas |
+| **Accesos rápidos**, desde su cuadro y desde *Mi Inicio* | Cómo quedan, qué apuntar de un toque y a dónde ir |
 | **Pulso** | Cómo está tu corazón · Un pasaje, una reflexión, una oración guiada y un paso pequeño · Cómo estás ahora |
 | **Diario** | Entradas · Nueva y editar · Calendario · Etiquetas · Arca |
 | **Hábitos** | Los de hoy · Nuevo y editar, con ideas para empezar · El mes de un hábito · Cómo fue un día |

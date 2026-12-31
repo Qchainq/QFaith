@@ -49,6 +49,8 @@ export type InicioParamList = {
   Explorar: undefined;
   /** Cómo quiere cada quien que le acompañe Inicio. */
   MiInicio: undefined;
+  /** Qué quiere tener a mano en Inicio: a dónde ir y qué apuntar. */
+  Accesos: undefined;
   /** Se abre encima de lo que hubiera en Inicio. Si se pide desde otra pestaña, se vuelve a ella. */
   Busqueda: VolverA | undefined;
   Personas: Partial<ParametrosDeEscritura> | undefined;

@@ -63,6 +63,7 @@ import { PANTALLAS_DEL_TALLER } from '@modules/predicaciones/__tests__/pantallas
 import { tallerVacio } from '@modules/predicaciones/models/predicacion';
 import { PantallaTaller } from '@modules/predicaciones/screens/PantallaTaller';
 import { PredicacionesContenedor } from '@modules/predicaciones/screens/PredicacionesContenedor';
+import { AccesosContenedor } from '@modules/inicio/screens/AccesosContenedor';
 import { ExplorarContenedor } from '@modules/inicio/screens/ExplorarContenedor';
 import { MiInicioContenedor } from '@modules/inicio/screens/MiInicioContenedor';
 import { CaminoContenedor } from '@modules/camino/screens/CaminoContenedor';
@@ -266,6 +267,8 @@ export const PANTALLAS = [
         alAbrirProgreso={nada}
         alAbrirMetas={nada}
         alExplorar={nada}
+        alApuntar={nada}
+        alCambiarAccesos={nada}
         alPersonalizar={nada}
         alComenzar={nada}
         alReflexionar={nada}
@@ -304,7 +307,8 @@ export const PANTALLAS = [
     () => <ReflexionContenedor que={{ de: 'semana' }} alTerminar={nada} />,
   ],
   ['Explorar', () => <ExplorarContenedor alAbrir={nada} alBuscar={nada} alPersonalizar={nada} />],
-  ['Mi Inicio', () => <MiInicioContenedor />],
+  ['Mi Inicio', () => <MiInicioContenedor alAbrirAccesos={nada} />],
+  ['Accesos rápidos', () => <AccesosContenedor />],
   [
     'Agenda',
     () => <AgendaContenedor porSeguir={undefined} alRegresar={nada} alAbrirFuera={nada} />,

@@ -117,7 +117,7 @@
       "sermones": "Sermones",
       "biblioteca": "Biblioteca",
       "miProceso": "Mi proceso",
-      "titulo": "Accesos",
+      "titulo": "Accesos rápidos",
       "verTodos": "Ver todos",
       "verTodosNombre": "Ver todo lo que hay en la aplicación",
       "habitos": "Hábitos",
@@ -128,7 +128,9 @@
       "tareas": "Tareas",
       "horario": "Horario",
       "finanzas": "Finanzas",
-      "mayordomia": "Mayordomía"
+      "mayordomia": "Mayordomía",
+      "cambiar": "Cambiar",
+      "cambiarNombre": "Cambiar tus accesos rápidos"
     },
     "abrirPerfil": "Tu perfil",
     "personas": {
@@ -5485,51 +5487,66 @@
     "abrir": "Crear algo nuevo",
     "agenda": {
       "titulo": "Apuntar en la agenda",
-      "detalle": "Una cita o algo por hacer"
+      "detalle": "Una cita o algo por hacer",
+      "corto": "Cita o tarea"
     },
     "persona": {
       "titulo": "Añadir una persona",
-      "detalle": "Alguien a quien acompañas"
+      "detalle": "Alguien a quien acompañas",
+      "corto": "Persona"
     },
     "predicacion": {
       "titulo": "Preparar una predicación",
-      "detalle": "O una enseñanza"
+      "detalle": "O una enseñanza",
+      "corto": "Predicación"
     },
     "diario": {
       "titulo": "Escribir en el diario",
-      "detalle": "Lo que quieres recordar"
+      "detalle": "Lo que quieres recordar",
+      "corto": "Escribir"
     },
     "peticion": {
       "titulo": "Añadir una petición",
-      "detalle": "Por alguien o por ti"
+      "detalle": "Por alguien o por ti",
+      "corto": "Petición"
     },
     "habito": {
       "titulo": "Empezar un hábito",
-      "detalle": "Algo que quieras cultivar"
+      "detalle": "Algo que quieras cultivar",
+      "corto": "Hábito"
     },
     "recuerdo": {
       "titulo": "Guardar un recuerdo",
-      "detalle": "Lo que Dios ha hecho"
+      "detalle": "Lo que Dios ha hecho",
+      "corto": "Recuerdo"
     },
     "sermon": {
       "titulo": "Anotar un sermón",
-      "detalle": "Lo que te llevas de hoy"
+      "detalle": "Lo que te llevas de hoy",
+      "corto": "Notas de sermón"
     },
     "meta": {
       "titulo": "Ponerte una meta",
-      "detalle": "Algo que quieras cuidar"
+      "detalle": "Algo que quieras cuidar",
+      "corto": "Meta"
     },
     "plan": {
       "titulo": "Crear un plan de lectura",
-      "detalle": "Qué leer, y en cuánto tiempo"
+      "detalle": "Qué leer, y en cuánto tiempo",
+      "corto": "Plan de lectura"
     },
     "gasto": {
       "titulo": "Apuntar un gasto",
-      "detalle": "En una frase, o paso a paso"
+      "detalle": "En una frase, o paso a paso",
+      "corto": "Gasto"
     },
     "ingreso": {
       "titulo": "Apuntar un ingreso",
-      "detalle": "Lo que has recibido"
+      "detalle": "Lo que has recibido",
+      "corto": "Ingreso"
+    },
+    "finanzas": {
+      "detalle": "Cómo van tus cuentas"
     }
   },
   "hora": {
@@ -7477,13 +7494,7 @@
         "detalle": "Para quedarte más tiempo, sobre todo al orar."
       }
     },
-    "accesos": {
-      "titulo": "Tus accesos",
-      "descripcion": "Hasta cuatro, al final de Inicio. Lo demás sigue en «Ver todos».",
-      "llenos": "Ya tienes cuatro. Quita uno para poner otro.",
-      "alMenosUno": "Deja al menos uno.",
-      "volver": "Volver a los propuestos"
-    },
+    "accesos": "A dónde ir y qué apuntar de un toque",
     "personas": {
       "nombre": "Tus personas en Inicio",
       "detalle": "Con quién te ves y quién cumple años. Solo en este teléfono."
@@ -9988,6 +9999,22 @@
           "detalle": "Cómo el tiempo trabaja a favor, y también en contra"
         }
       }
+    }
+  },
+  "misAccesos": {
+    "descripcion": "Lo que tienes a mano en Inicio. Se guarda al tocarlo.",
+    "orden": "Así queda en Inicio, en el orden en que lo eliges.",
+    "llenos": "Ya tienes cuatro. Quita uno para poner otro.",
+    "volver": "Volver a los propuestos",
+    "apuntar": {
+      "titulo": "Para apuntar",
+      "descripcion": "Se abre listo para escribir. Hasta cuatro, o ninguno.",
+      "sinCuentas": "Cuando lleves aquí tus finanzas, también podrás poner Gasto e Ingreso."
+    },
+    "ir": {
+      "titulo": "Para ir",
+      "descripcion": "Hasta cuatro. Lo demás sigue en «Ver todos».",
+      "alMenosUno": "Deja al menos uno."
     }
   }
 }

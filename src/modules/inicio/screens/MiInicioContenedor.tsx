@@ -3,9 +3,11 @@
 import { useSalenEnInicio } from '@modules/personas/hooks/useSalenEnInicio';
 
 import { useMiExperiencia } from '../hooks/useMiExperiencia';
-import { PantallaMiInicio } from './PantallaMiInicio';
+import { PantallaMiInicio, type PropsPantallaMiInicio } from './PantallaMiInicio';
 
-export function MiInicioContenedor() {
+export function MiInicioContenedor({
+  alAbrirAccesos,
+}: Pick<PropsPantallaMiInicio, 'alAbrirAccesos'>) {
   const mia = useMiExperiencia();
   const enInicio = useSalenEnInicio();
   return (
@@ -14,9 +16,6 @@ export function MiInicioContenedor() {
       propuesta={mia.experiencia}
       pasos={mia.pasos}
       ritmo={mia.inicio.ritmo}
-      accesos={mia.accesos}
-      accesosSuyos={mia.inicio.accesos !== null}
-      hay={mia.hay}
       // A quien no acompaña a nadie, esto no le diría nada.
       personas={mia.personas === 0 ? null : enInicio.salen}
       cargando={mia.cargando}
@@ -24,6 +23,7 @@ export function MiInicioContenedor() {
       fallo={mia.fallo ?? enInicio.fallo}
       alCambiar={mia.cambiar}
       alCambiarPersonas={enInicio.cambiar}
+      alAbrirAccesos={alAbrirAccesos}
     />
   );
 }

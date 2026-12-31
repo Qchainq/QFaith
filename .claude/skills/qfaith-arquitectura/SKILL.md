@@ -146,8 +146,8 @@ antes de subirlo.
 
 Una barra flotante con cuatro pestañas y el «+» de crear en medio: **Inicio · Agenda
 · (+) · Biblia · Oración**. No se añade otra: con seis cosas se amontonaba. El Perfil se
-abre desde el retrato de Inicio, y los demás módulos, desde **Explorar**, la búsqueda y los
-cuatro accesos que cada quien elige. Todo lo demás es navegación interna. Están en
+abre desde el retrato de Inicio, y los demás módulos, desde **Explorar**, la búsqueda y el
+cuadro de accesos rápidos que cada quien elige. Todo lo demás es navegación interna. Están en
 `src/app/BarraDePestanas.tsx`, `MenuCrear.tsx` y `NavegacionRaiz.tsx`; las rutas, en
 `src/shared/navigation/tipos.ts`.
 

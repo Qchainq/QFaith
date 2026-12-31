@@ -117,7 +117,7 @@
       "sermones": "Sermons",
       "biblioteca": "Library",
       "miProceso": "My journey",
-      "titulo": "Shortcuts",
+      "titulo": "Quick access",
       "verTodos": "See all",
       "verTodosNombre": "See everything in the app",
       "habitos": "Habits",
@@ -128,7 +128,9 @@
       "tareas": "Tasks",
       "horario": "Hours",
       "finanzas": "Finances",
-      "mayordomia": "Stewardship"
+      "mayordomia": "Stewardship",
+      "cambiar": "Change",
+      "cambiarNombre": "Change your quick access"
     },
     "abrirPerfil": "Your profile",
     "personas": {
@@ -5485,51 +5487,66 @@
     "abrir": "Create something new",
     "agenda": {
       "titulo": "Add to your calendar",
-      "detalle": "An appointment or something to do"
+      "detalle": "An appointment or something to do",
+      "corto": "Event or task"
     },
     "persona": {
       "titulo": "Add a person",
-      "detalle": "Someone you walk with"
+      "detalle": "Someone you walk with",
+      "corto": "Person"
     },
     "predicacion": {
       "titulo": "Prepare a sermon",
-      "detalle": "Or a teaching"
+      "detalle": "Or a teaching",
+      "corto": "Sermon"
     },
     "diario": {
       "titulo": "Write in your journal",
-      "detalle": "What you want to remember"
+      "detalle": "What you want to remember",
+      "corto": "Write"
     },
     "peticion": {
       "titulo": "Add a prayer request",
-      "detalle": "For someone else or for you"
+      "detalle": "For someone else or for you",
+      "corto": "Prayer request"
     },
     "habito": {
       "titulo": "Start a habit",
-      "detalle": "Something you want to grow"
+      "detalle": "Something you want to grow",
+      "corto": "Habit"
     },
     "recuerdo": {
       "titulo": "Keep a memory",
-      "detalle": "What God has done"
+      "detalle": "What God has done",
+      "corto": "Memory"
     },
     "sermon": {
       "titulo": "Take sermon notes",
-      "detalle": "What you take with you today"
+      "detalle": "What you take with you today",
+      "corto": "Sermon notes"
     },
     "meta": {
       "titulo": "Set yourself a goal",
-      "detalle": "Something you want to care for"
+      "detalle": "Something you want to care for",
+      "corto": "Goal"
     },
     "plan": {
       "titulo": "Create a reading plan",
-      "detalle": "What to read, and how long to take"
+      "detalle": "What to read, and how long to take",
+      "corto": "Reading plan"
     },
     "gasto": {
       "titulo": "Record an expense",
-      "detalle": "In one sentence, or step by step"
+      "detalle": "In one sentence, or step by step",
+      "corto": "Expense"
     },
     "ingreso": {
       "titulo": "Record income",
-      "detalle": "What you’ve received"
+      "detalle": "What you’ve received",
+      "corto": "Income"
+    },
+    "finanzas": {
+      "detalle": "How your accounts are doing"
     }
   },
   "hora": {
@@ -7477,13 +7494,7 @@
         "detalle": "To stay longer, above all in prayer."
       }
     },
-    "accesos": {
-      "titulo": "Your shortcuts",
-      "descripcion": "Up to four, at the bottom of Home. The rest is still under “See all”.",
-      "llenos": "You already have four. Remove one to add another.",
-      "alMenosUno": "Keep at least one.",
-      "volver": "Go back to the suggested ones"
-    },
+    "accesos": "Where to go and what to note in one tap",
     "personas": {
       "nombre": "Your people on Home",
       "detalle": "Who you’re meeting and whose birthday it is. Only on this phone."
@@ -9988,6 +9999,22 @@
           "detalle": "How time works for you, and against you too"
         }
       }
+    }
+  },
+  "misAccesos": {
+    "descripcion": "What you keep at hand on Home. Saved as you tap.",
+    "orden": "This is how it looks on Home, in the order you choose.",
+    "llenos": "You already have four. Remove one to add another.",
+    "volver": "Go back to the suggested ones",
+    "apuntar": {
+      "titulo": "To note down",
+      "descripcion": "Opens ready to write. Up to four, or none.",
+      "sinCuentas": "Once you keep your finances here, you can add Expense and Income too."
+    },
+    "ir": {
+      "titulo": "To go to",
+      "descripcion": "Up to four. The rest is still under “See all”.",
+      "alMenosUno": "Keep at least one."
     }
   }
 }

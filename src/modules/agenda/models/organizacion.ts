@@ -115,6 +115,8 @@ export const RITMOS = ['breve', 'normal', 'conCalma'] as const;
 export type Ritmo = (typeof RITMOS)[number];
 
 export const ACCESOS_A_LA_VISTA = 4;
+/** Lo que se puede apuntar derecho desde Inicio. */
+export const RAPIDOS_A_LA_VISTA = 4;
 
 /** Cómo quiere que le acompañe Inicio. */
 export const esquemaMiInicio = z.object({
@@ -131,6 +133,12 @@ export const esquemaMiInicio = z.object({
   ritmo: z.enum(RITMOS).catch('normal'),
   /** Los módulos que tiene a mano (`Modulo`, en Inicio). `null`: los de su experiencia. */
   accesos: z.array(z.string().min(1).max(30)).max(ACCESOS_A_LA_VISTA).nullable().catch(null),
+  /**
+   * Lo que quiere poder apuntar de un toque (`Creable`, en Inicio). Puede ser nada. `null`: lo que
+   * se le propone por lo que usa. Va aparte de los accesos: una versión que no lo conozca lo deja
+   * como está, y lo que ya tuviera a mano no cambia.
+   */
+  rapidos: z.array(z.string().min(1).max(30)).max(RAPIDOS_A_LA_VISTA).nullable().catch(null),
 });
 export type ContenidoMiInicio = Readonly<z.infer<typeof esquemaMiInicio>>;
 

@@ -26,7 +26,9 @@ export const estaEn = (cual: keyof typeof es.navegacion) =>
   );
 
 /** Con el «+», desde donde se esté. */
-export async function crear(que: Exclude<keyof typeof es.crear, 'abrir'>): Promise<void> {
+export async function crear(
+  que: Exclude<keyof typeof es.crear, 'abrir' | 'finanzas'>,
+): Promise<void> {
   await pulsar(es.crear.abrir);
   await pulsar(es.crear[que].titulo);
 }

@@ -40,6 +40,7 @@ import { HabitosContenedor } from '@modules/habitos/screens/HabitosContenedor';
 import { IaContenedor } from '@modules/ia/screens/IaContenedor';
 import { IglesiaContenedor } from '@modules/iglesia/screens/IglesiaContenedor';
 import { esAcceso, PESTANA_DE, type Acceso, type Modulo } from '@modules/inicio/models/modulos';
+import { AccesosContenedor } from '@modules/inicio/screens/AccesosContenedor';
 import { ExplorarContenedor } from '@modules/inicio/screens/ExplorarContenedor';
 import { InicioContenedor } from '@modules/inicio/screens/InicioContenedor';
 import { MiInicioContenedor } from '@modules/inicio/screens/MiInicioContenedor';
@@ -92,7 +93,7 @@ import type { Referencia } from '@shared/services/contenido/referencia';
 import type { DeQueEsLaReflexion } from '@shared/services/contenido/reflexionGuardada';
 
 import { BarraDePestanas } from './BarraDePestanas';
-import type { Creable } from './MenuCrear';
+import type { DelMenu } from './MenuCrear';
 import { PestanaBiblia } from './PestanaBiblia';
 import { PulsoConCamino } from './PulsoConCamino';
 import { RescateDePantalla } from './Rescate';
@@ -144,6 +145,7 @@ const TONOS: Readonly<Record<keyof InicioParamList, NombreTono>> = {
   Reflexion: 'azul',
   Explorar: 'marino',
   MiInicio: 'marino',
+  Accesos: 'marino',
   Busqueda: 'marino',
   Personas: 'arcilla',
   MiProceso: 'arcilla',
@@ -169,6 +171,7 @@ const TONOS: Readonly<Record<keyof InicioParamList, NombreTono>> = {
 /** Las de la persona y su cuenta llevan una loma en la cabecera. */
 const CON_OLA: ReadonlySet<keyof InicioParamList> = new Set([
   'MiInicio',
+  'Accesos',
   'PorDecidir',
   'Perfil',
   'VariosAvisos',
@@ -533,19 +536,20 @@ function abrirDelDia(
   }
 }
 
-/** Abre en blanco lo que se ha elegido en el «+». Al cerrarlo se sigue donde se estaba. */
+/** Abre en blanco lo que se ha elegido en el «+» o en Inicio. Al cerrarlo se sigue donde se estaba. */
 function crear(
   navegar: NavigationProp<PestanasParamList>['navigate'],
-  que: Creable,
+  que: DelMenu,
   desde: { readonly pestana: keyof PestanasParamList; readonly pantalla: string | undefined },
 ): void {
+  const volverA = desde.pestana === 'Inicio' ? {} : { volverA: desde.pestana };
   const parametros = (destino: string, clave: string = CLAVE_NUEVO): ParametrosDeEscritura => ({
     // Desde su propia lista se vuelve a ella, que ya es lo que hace al cerrarse.
     porSeguir: {
       clave,
       ...(desde.pantalla === destino ? {} : { regresar: true as const }),
     },
-    ...(desde.pestana === 'Inicio' || desde.pestana === destino ? {} : { volverA: desde.pestana }),
+    ...(desde.pestana === destino ? {} : volverA),
   });
   switch (que) {
     case 'agenda':
@@ -571,6 +575,10 @@ function crear(
       return;
     case 'plan':
       navegar('Inicio', { screen: 'Planes', params: parametros('Planes') });
+      return;
+    case 'finanzas':
+      // El módulo, y no un formulario: por donde estuviera, o por sus primeros pasos.
+      navegar('Inicio', { screen: 'Finanzas', params: volverA });
       return;
     case 'gasto':
     case 'ingreso':
@@ -715,6 +723,12 @@ function NavegacionInicio({
             alAbrir={(modulo) => abrirModulo(navigation, modulo)}
             alExplorar={() => navigation.navigate('Explorar')}
             alPersonalizar={() => navigation.navigate('MiInicio')}
+            alCambiarAccesos={() => navigation.navigate('Accesos')}
+            alApuntar={(que) => {
+              const pestanas = pestanasDe(navigation);
+              if (pestanas === undefined) return;
+              crear(pestanas.navigate, que, { pestana: 'Inicio', pantalla: 'Portada' });
+            }}
             alComenzar={(desde) =>
               navigation.navigate('Camino', desde === undefined ? undefined : { desde })
             }
@@ -775,8 +789,16 @@ function NavegacionInicio({
       </PilaInicio.Screen>
       <PilaInicio.Screen
         name="MiInicio"
-        component={MiInicioContenedor}
         options={{ title: t('miInicio.titulo'), headerShown: false }}
+      >
+        {({ navigation }) => (
+          <MiInicioContenedor alAbrirAccesos={() => navigation.navigate('Accesos')} />
+        )}
+      </PilaInicio.Screen>
+      <PilaInicio.Screen
+        name="Accesos"
+        component={AccesosContenedor}
+        options={{ title: t('inicio.accesos.titulo'), headerShown: false }}
       />
       <PilaInicio.Screen
         name="Busqueda"

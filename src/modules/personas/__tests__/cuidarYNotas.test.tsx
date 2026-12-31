@@ -398,6 +398,8 @@ const Inicio = () => (
     alAbrirProgreso={nada}
     alAbrirMetas={nada}
     alExplorar={nada}
+    alApuntar={nada}
+    alCambiarAccesos={nada}
     alPersonalizar={nada}
     alComenzar={nada}
     alReflexionar={nada}

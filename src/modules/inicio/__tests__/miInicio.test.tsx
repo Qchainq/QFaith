@@ -2,10 +2,9 @@
 // se elige puede dejar Inicio vacío.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
-import { MI_INICIO_SUPUESTO, type ContenidoMiInicio } from '@modules/agenda/models/organizacion';
+import type { ContenidoMiInicio } from '@modules/agenda/models/organizacion';
 import { crearRepositorioOrganizacion } from '@modules/agenda/repositories/repositorioOrganizacion';
 import {
-  boton,
   prepararPersonas,
   pulsar,
   USUARIO,
@@ -28,6 +27,7 @@ import { MiInicioContenedor } from '../screens/MiInicioContenedor';
 const { miInicio } = es;
 const { espiritual, liderazgo, discipulado } = miInicio.experiencias;
 
+const alAbrirAccesos = jest.fn();
 let todo: PersonasDePrueba;
 beforeEach(async () => {
   await usarIdioma('es');
@@ -58,12 +58,9 @@ const paso = (cual: keyof typeof miInicio.pasos) =>
   screen.getByRole('switch', { name: miInicio.pasos[cual].nombre });
 const mover = (nodo: ReturnType<typeof paso>, valor: boolean) =>
   act(async () => void fireEvent(nodo, 'valueChange', valor));
-const acceso = (nombre: string) => screen.getByRole('button', { name: nombre });
-const puesto = (nombre: string) => acceso(nombre).props.accessibilityState.selected as boolean;
-const apagado = (nombre: string) => acceso(nombre).props.accessibilityState.disabled as boolean;
 
 async function montar(): Promise<{ unmount: () => void }> {
-  const montado = todo.montarOtra(<MiInicioContenedor />);
+  const montado = todo.montarOtra(<MiInicioContenedor alAbrirAccesos={alAbrirAccesos} />);
   await screen.findByRole('header', { name: miInicio.experiencia.titulo });
   return montado;
 }
@@ -88,14 +85,11 @@ describe('la experiencia', () => {
         miInicio.experiencia.propuesta.replace('{{nombre}}', () => discipulado.nombre),
       ),
     ).toBeTruthy();
-    expect(puesto(es.personas.titulo)).toBe(true);
 
     await pulsar(conDetalle(espiritual), 'radio');
     expect(elegida(espiritual)).toBe(true);
     expect(screen.getByText(miInicio.experiencia.nada)).toBeTruthy();
-    // Los accesos, que no había tocado, son ya los de esta. Los pasos son los de todos.
-    await waitFor(() => expect(puesto(es.memorial.titulo)).toBe(true));
-    expect(puesto(es.personas.titulo)).toBe(false);
+    // Los pasos son los de todos.
     expect(paso('atiende').props.value).toBe(true);
     await waitFor(async () =>
       expect(await guardado()).toMatchObject({
@@ -141,56 +135,29 @@ describe('su camino', () => {
   });
 });
 
-describe('sus accesos', () => {
-  it('con cuatro puestos no cabe otro hasta quitar uno, y se puede volver a los propuestos', async () => {
-    await montar();
-    expect(screen.getByText(miInicio.accesos.llenos)).toBeTruthy();
-    expect(apagado(es.metas.titulo)).toBe(true);
-    expect(boton(miInicio.accesos.volver)).toBeNull();
-
-    await pulsar(es.planes.titulo);
-    expect(puesto(es.planes.titulo)).toBe(false);
-    expect(apagado(es.metas.titulo)).toBe(false);
-    await pulsar(es.metas.titulo);
-    await waitFor(async () =>
-      expect(await guardado()).toMatchObject({
-        accesos: ['diario', 'habitos', 'memorial', 'metas'],
-      }),
-    );
-
-    await pulsar(miInicio.accesos.volver);
-    expect(puesto(es.planes.titulo)).toBe(true);
-    await waitFor(async () => expect(await guardado()).toMatchObject({ accesos: null }));
-  });
-
-  it('el último no se quita', async () => {
-    await repositorio().cambiar(MI_INICIO_SUPUESTO, (lo) => ({ ...lo, accesos: ['metas'] }));
-    await montar();
-    expect(screen.getByText(miInicio.accesos.alMenosUno)).toBeTruthy();
-    await pulsar(es.metas.titulo);
-    expect(puesto(es.metas.titulo)).toBe(true);
-  });
-
-  it('lo que ya está en la barra de abajo no se ofrece', async () => {
-    await montar();
-    for (const { titulo } of [es.biblia, es.oracion, es.agenda]) expect(boton(titulo)).toBeNull();
-  });
+it('sus accesos se eligen en su pantalla, y desde aquí se llega', async () => {
+  await montar();
+  await pulsar(es.inicio.accesos.titulo);
+  expect(alAbrirAccesos).toHaveBeenCalledTimes(1);
 });
 
 describe('lo que se toca seguido', () => {
   it('dos cosas antes de que se guarde la primera: valen las dos', async () => {
     await montar();
-    const [lee, planes] = [paso('lee'), acceso(es.planes.titulo)];
+    const [lee, breve] = [
+      paso('lee'),
+      screen.getByRole('radio', { name: miInicio.ritmo.breve.nombre }),
+    ];
     await act(async () => {
       fireEvent(lee, 'valueChange', false);
-      fireEvent.press(planes);
+      fireEvent.press(breve);
     });
     expect(paso('lee').props.value).toBe(false);
-    expect(puesto(es.planes.titulo)).toBe(false);
+    expect(screen.getByText(miInicio.ritmo.breve.detalle)).toBeTruthy();
     await waitFor(async () =>
       expect(await guardado()).toMatchObject({
         pasos: ['ora', 'atiende', 'reflexiona'],
-        accesos: ['diario', 'habitos', 'memorial'],
+        ritmo: 'breve',
       }),
     );
   });
@@ -241,7 +208,7 @@ it('todo tiene nombre y se acierta con el dedo', async () => {
 
 it('en inglés', async () => {
   await usarIdioma('en');
-  todo.montarOtra(<MiInicioContenedor />);
+  todo.montarOtra(<MiInicioContenedor alAbrirAccesos={alAbrirAccesos} />);
   expect(await screen.findByText(en.miInicio.camino.descripcion)).toBeTruthy();
   expect(screen.getByText(en.miInicio.experiencias.liderazgo.paraQuien)).toBeTruthy();
 });

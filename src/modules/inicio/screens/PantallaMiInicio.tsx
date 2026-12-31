@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import {
-  ACCESOS_A_LA_VISTA,
   EXPERIENCIAS,
   PASOS_DEL_CAMINO,
   RITMOS,
@@ -15,10 +14,9 @@ import {
   type Ritmo,
 } from '@modules/agenda/models/organizacion';
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
-import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Elecciones } from '@shared/components/Elecciones';
-import { Ficha, Fichas } from '@shared/components/Ficha';
+import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { Interruptor } from '@shared/components/Interruptor';
 import { NotaPrivada } from '@shared/components/NotaPrivada';
@@ -26,15 +24,13 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Rotulo } from '@shared/components/Rotulo';
 import { Seccion } from '@shared/components/Seccion';
 import { Segmentos } from '@shared/components/Segmentos';
-import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import type { CargaFallida } from '@shared/errores/fallos';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import { ASPECTO_DE_MODULO, ASPECTO_DE_PASO, claveDelNombre } from '../components/aspectoDeModulos';
+import { ASPECTO_DE_PASO } from '../components/aspectoDeModulos';
 import type { CambioDeMiInicio } from '../hooks/useMiExperiencia';
-import { porCategorias, puedeSerAcceso, type Modulo } from '../models/modulos';
-import { alternarAcceso, alternarPaso } from '../use-cases/experienciaDe';
+import { alternarPaso } from '../use-cases/experienciaDe';
 
 export interface PropsPantallaMiInicio {
   /** `null` mientras no haya elegido: entonces vale `propuesta`, por lo que usa. */
@@ -42,14 +38,12 @@ export interface PropsPantallaMiInicio {
   readonly propuesta: Experiencia;
   readonly pasos: readonly PasoElegible[];
   readonly ritmo: Ritmo;
-  readonly accesos: readonly Modulo[];
-  /** Los accesos los eligió él: puede volver a los que se le proponen. */
-  readonly accesosSuyos: boolean;
-  readonly hay: readonly Modulo[];
   /** Si sus personas salen en Inicio. `null` si no tiene a nadie, o si aún no se sabe. */
   readonly personas: boolean | null;
   readonly alCambiar: (cambio: CambioDeMiInicio) => void;
   readonly alCambiarPersonas: (salen: boolean) => void;
+  /** Lleva a donde se elige qué se tiene a mano. */
+  readonly alAbrirAccesos: () => void;
   readonly cargando?: boolean;
   readonly sinCargar?: CargaFallida | null;
   /** Clave de i18n de lo último que se tocó y no se pudo guardar. */
@@ -61,12 +55,10 @@ export function PantallaMiInicio({
   propuesta,
   pasos,
   ritmo,
-  accesos,
-  accesosSuyos,
-  hay,
   personas,
   alCambiar,
   alCambiarPersonas,
+  alAbrirAccesos,
   cargando = false,
   sinCargar = null,
   fallo = null,
@@ -83,8 +75,6 @@ export function PantallaMiInicio({
       </PantallaBase>
     );
   }
-  const llenos = accesos.length >= ACCESOS_A_LA_VISTA;
-
   return (
     <PantallaBase {...base} cabeceraSeVa>
       <Desplazable separacion="xl">
@@ -142,52 +132,14 @@ export function PantallaMiInicio({
           </View>
         </Seccion>
 
-        <Seccion
-          titulo={t('miInicio.accesos.titulo')}
-          descripcion={t('miInicio.accesos.descripcion')}
-        >
-          <Superficie separacion="md">
-            {porCategorias(hay.filter(puedeSerAcceso)).map(({ categoria, modulos }) => (
-              <View key={categoria} style={{ gap: espaciado.sm }}>
-                <Rotulo texto={t(`explorar.categorias.${categoria}.titulo`)} />
-                <Fichas>
-                  {modulos.map((modulo) => {
-                    const puesto = accesos.includes(modulo);
-                    return (
-                      <Ficha
-                        key={modulo}
-                        icono={ASPECTO_DE_MODULO[modulo].icono}
-                        etiqueta={t(`inicio.accesos.${modulo}`)}
-                        nombre={t(claveDelNombre(modulo))}
-                        elegida={puesto}
-                        deshabilitada={llenos && !puesto}
-                        alPulsar={() =>
-                          alCambiar({ accesos: [...alternarAcceso(accesos, modulo)] })
-                        }
-                      />
-                    );
-                  })}
-                </Fichas>
-              </View>
-            ))}
-          </Superficie>
-          {llenos ? (
-            <Nota texto={t('miInicio.accesos.llenos')} />
-          ) : accesos.length === 1 ? (
-            <Nota texto={t('miInicio.accesos.alMenosUno')} />
-          ) : null}
-          {accesosSuyos ? (
-            <Boton
-              compacto
-              variante="texto"
-              etiqueta={t('miInicio.accesos.volver')}
-              onPress={() => alCambiar({ accesos: null })}
-            />
-          ) : null}
-        </Seccion>
-
-        {personas === null ? null : (
-          <GrupoFilas>
+        <GrupoFilas>
+          <Fila
+            icono="accesos"
+            titulo={t('inicio.accesos.titulo')}
+            detalle={t('miInicio.accesos')}
+            alPulsar={alAbrirAccesos}
+          />
+          {personas === null ? null : (
             <Interruptor
               icono="persona"
               tinte="arcilla"
@@ -196,8 +148,8 @@ export function PantallaMiInicio({
               valor={personas}
               alCambiar={alCambiarPersonas}
             />
-          </GrupoFilas>
-        )}
+          )}
+        </GrupoFilas>
 
         <NotaPrivada texto={t('miInicio.privado')} />
       </Desplazable>

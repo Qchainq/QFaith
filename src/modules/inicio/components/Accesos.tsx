@@ -1,20 +1,26 @@
-// Lo que cada quien tiene a mano, y la puerta a todo lo demás.
+// El cuadro de accesos rápidos: a dónde va cada quien, lo que apunta de un toque y la puerta a todo
+// lo demás.
 //
-// Cuatro, y no todo lo que hay: Inicio acompaña el día y no es un catálogo. Lo demás se alcanza
-// desde «Ver todos», ordenado por para qué sirve.
+// Cuatro sitios, y no todo lo que hay: Inicio acompaña el día y no es un catálogo. Lo demás se
+// alcanza desde «Ver todos», ordenado por para qué sirve. Y se cambia desde aquí mismo: lo que hay
+// que ir a buscar a unos ajustes, para quien no sabe que existe, no se puede cambiar.
 import { useTranslation } from 'react-i18next';
 import { useWindowDimensions, View } from 'react-native';
 
 import { EmblemaLleno, MEDIDAS } from '@shared/components/Emblema';
+import { Ficha } from '@shared/components/Ficha';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Seccion } from '@shared/components/Seccion';
+import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { anchoEscrito } from '@shared/theme/anchoDeLetra';
 import { medidaDe } from '@shared/theme/dimensiones';
 import { espaciado, tipografia } from '@shared/theme/tokens';
 
+import type { Creable } from '../models/creables';
 import type { Modulo } from '../models/modulos';
 import { ASPECTO_DE_MODULO, claveDelNombre } from './aspectoDeModulos';
+import { PorApuntar } from './PorApuntar';
 
 /** Lo que se puede encoger un nombre sin que se note. */
 const LO_QUE_ENCOGE = 0.85;
@@ -48,16 +54,31 @@ export function anchosDeAccesos(
   return anchos;
 }
 
-export interface PropsFilaDeAccesos {
+/** El aire de la tarjeta, por los dos lados. */
+const RELLENO = 'md';
+
+interface PropsFilaDeAccesos {
   readonly accesos: readonly Modulo[];
   readonly alAbrir: (modulo: Modulo) => void;
 }
 
+export interface PropsAccesos extends PropsFilaDeAccesos {
+  /** Lo que se apunta de un toque. Puede no haber nada. */
+  readonly rapidos: readonly Creable[];
+  readonly alApuntar: (que: Creable) => void;
+  /** Lleva a donde se eligen unos y otros. */
+  readonly alCambiar: () => void;
+  readonly alVerTodos: () => void;
+}
+
 export function Accesos({
   accesos,
+  rapidos,
   alAbrir,
+  alApuntar,
+  alCambiar,
   alVerTodos,
-}: PropsFilaDeAccesos & { readonly alVerTodos: () => void }) {
+}: PropsAccesos) {
   const { t } = useTranslation();
   return (
     <Seccion
@@ -68,16 +89,46 @@ export function Accesos({
         alPulsar: alVerTodos,
       }}
     >
-      <FilaDeAccesos accesos={accesos} alAbrir={alAbrir} />
+      <Superficie relleno={RELLENO} separacion="md">
+        <FilaDeAccesos accesos={accesos} alAbrir={alAbrir} />
+        <PorApuntar cuales={rapidos} alApuntar={alApuntar}>
+          <Ficha
+            suelta
+            accion
+            icono="configuracion"
+            etiqueta={t('inicio.accesos.cambiar')}
+            nombre={t('inicio.accesos.cambiarNombre')}
+            alPulsar={alCambiar}
+          />
+        </PorApuntar>
+      </Superficie>
     </Seccion>
   );
 }
+
+/** Cómo queda, para verlo mientras se elige. No se pulsa ni se lee: abajo ya se dice lo puesto. */
+export function MuestraDeAccesos({ accesos, rapidos }: Pick<PropsAccesos, 'accesos' | 'rapidos'>) {
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ pointerEvents: 'none' }}
+    >
+      <Superficie relleno={RELLENO} separacion="md">
+        <FilaDeAccesos accesos={accesos} alAbrir={nada} />
+        {rapidos.length === 0 ? null : <PorApuntar cuales={rapidos} alApuntar={nada} />}
+      </Superficie>
+    </View>
+  );
+}
+const nada = (): void => undefined;
 
 function FilaDeAccesos({ accesos, alAbrir }: PropsFilaDeAccesos) {
   const { t } = useTranslation();
   const { width, height, fontScale } = useWindowDimensions();
   const nombres = accesos.map((acceso) => t(`inicio.accesos.${acceso}`));
-  const anchos = anchosDeAccesos(nombres, medidaDe(width, height).anchoDeContenido, fontScale);
+  const ancho = medidaDe(width, height).anchoDeContenido - 2 * espaciado[RELLENO];
+  const anchos = anchosDeAccesos(nombres, ancho, fontScale);
   return (
     <View
       style={{

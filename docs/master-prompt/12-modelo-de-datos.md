@@ -1396,7 +1396,7 @@ miniatura y 4 KB lo demás (0045).
 
 Cómo organiza alguien su tiempo (0046): con qué horas cuenta cada día y cuál descansa, las semanas
 que ha preparado, lo que más le importa de un día y cómo quiere que le acompañe Inicio (para qué lo
-quiere, los pasos de su camino, su ritmo y sus accesos). Y su foto de perfil. Los mismos campos que
+quiere, los pasos de su camino, su ritmo, sus accesos y lo que apunta de un toque). Y su foto de perfil. Los mismos campos que
 `encounters`, y ninguno suelto.
 
 **Reglas:**

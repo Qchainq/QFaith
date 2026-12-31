@@ -64,6 +64,8 @@ const PANTALLAS = [
         alAbrirProgreso={() => undefined}
         alAbrirMetas={() => undefined}
         alExplorar={() => undefined}
+        alApuntar={() => undefined}
+        alCambiarAccesos={() => undefined}
         alPersonalizar={() => undefined}
         alComenzar={() => undefined}
         alReflexionar={() => undefined}

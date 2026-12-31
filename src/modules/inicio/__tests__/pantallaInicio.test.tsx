@@ -42,6 +42,8 @@ const acciones = {
   alCompartirVersiculo: jest.fn(),
   alAbrir: jest.fn(),
   alExplorar: jest.fn(),
+  alApuntar: jest.fn(),
+  alCambiarAccesos: jest.fn(),
   alVerSemana: jest.fn(),
   alReflexionarSobreLaSemana: jest.fn(),
   alAbrirCifra: jest.fn(),
@@ -225,17 +227,17 @@ const vanEnEseOrden = (...textos: readonly string[]): void => {
 };
 
 describe('el orden', () => {
-  it('primero Dios, después el camino, el corazón, el día, la semana y, al final, lo demás', () => {
+  it('primero Dios y su camino; a mano, lo suyo; y después el corazón, el día y la semana', () => {
     renderizar(
       pantalla({ versiculo: VERSICULO, deHoy: [renglon({ hora: '09:50' })], metas: SIN_METAS }),
     );
     vanEnEseOrden(
       VERSICULO.texto,
       camino.titulo,
+      inicio.accesos.titulo,
       pulso.pregunta,
       inicio.tuDia,
       es.semana.titulo,
-      inicio.accesos.titulo,
     );
   });
 
@@ -436,6 +438,23 @@ describe('los accesos', () => {
     expect(screen.queryByText(inicio.accesos.memorial)).toBeNull();
     pulsar(inicio.accesos.verTodosNombre);
     expect(acciones.alExplorar).toHaveBeenCalledTimes(1);
+  });
+
+  it('lo que se apunta de un toque se abre derecho, y se cambia desde ahí', () => {
+    renderizar(pantalla({ rapidos: ['gasto', 'ingreso'] }));
+    pulsar(es.crear.gasto.titulo);
+    pulsar(es.crear.ingreso.titulo);
+    expect(acciones.alApuntar.mock.calls).toEqual([['gasto'], ['ingreso']]);
+    pulsar(inicio.accesos.cambiarNombre);
+    expect(acciones.alCambiarAccesos).toHaveBeenCalledTimes(1);
+  });
+
+  it('a quien no lleva cuentas no se le habla de dinero', () => {
+    renderizar(pantalla());
+    expect(screen.queryByText(es.crear.gasto.corto)).toBeNull();
+    expect(screen.queryByText(es.crear.ingreso.corto)).toBeNull();
+    // Y puede poner lo que quiera.
+    expect(screen.getByText(inicio.accesos.cambiar)).toBeTruthy();
   });
 });
 

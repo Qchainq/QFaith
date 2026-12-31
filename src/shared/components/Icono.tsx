@@ -74,6 +74,7 @@ const DIBUJOS = {
   subrayar: 'edit-3',
   editar: 'edit-2',
   mas: 'more-horizontal',
+  accesos: 'grid',
   indice: 'list',
   guardado: 'bookmark',
   archivar: 'archive',

@@ -37,6 +37,7 @@ import { Accesos } from '../components/Accesos';
 import { CabeceraDeInicio } from '../components/CabeceraDeInicio';
 import { ElegirExperiencia } from '../components/ElegirExperiencia';
 import { TuDia } from '../components/TuDia';
+import type { Creable } from '../models/creables';
 import type { Modulo } from '../models/modulos';
 import { horaDelCielo } from '../use-cases/horaDelCielo';
 import type { QueVaAntes } from '../use-cases/loQueCabe';
@@ -109,6 +110,8 @@ export interface PropsPantallaInicio {
    */
   readonly ofrecimiento?: ReactNode;
   readonly accesos: readonly Modulo[];
+  /** Lo que apunta de un toque. */
+  readonly rapidos?: readonly Creable[];
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
   readonly alAbrirPerfil: () => void;
@@ -132,6 +135,9 @@ export interface PropsPantallaInicio {
   readonly alCompartirVersiculo: () => void;
   readonly alAbrir: (modulo: Modulo) => void;
   readonly alExplorar: () => void;
+  /** Abre en blanco lo que se quiere apuntar. */
+  readonly alApuntar: (que: Creable) => void;
+  readonly alCambiarAccesos: () => void;
   readonly alVerSemana: () => void;
   readonly alReflexionarSobreLaSemana: () => void;
   /** Lo que hay detrás de una cifra de la semana. */
@@ -215,6 +221,7 @@ export function PantallaInicio({
   faltaPermiso = false,
   ofrecimiento = null,
   accesos,
+  rapidos = [],
   fallo = null,
   alAbrirPerfil,
   alAbrirPorDecidir,
@@ -235,6 +242,8 @@ export function PantallaInicio({
   alCompartirVersiculo,
   alAbrir,
   alExplorar,
+  alApuntar,
+  alCambiarAccesos,
   alVerSemana,
   alReflexionarSobreLaSemana,
   alAbrirCifra,
@@ -409,11 +418,19 @@ export function PantallaInicio({
 
         {faltaPermiso ? <PermitirAvisos alPermitir={alPermitirAvisos} /> : null}
 
+        {/* Detrás del camino, que es lo primero, y antes que lo demás: al final no serían rápidos. */}
+        <Accesos
+          accesos={accesos}
+          rapidos={rapidos}
+          alAbrir={alAbrir}
+          alApuntar={alApuntar}
+          alCambiar={alCambiarAccesos}
+          alVerTodos={alExplorar}
+        />
+
         {secciones.map((cual) => (
           <Fragment key={cual}>{porSecciones[cual]}</Fragment>
         ))}
-
-        <Accesos accesos={accesos} alAbrir={alAbrir} alVerTodos={alExplorar} />
       </Desplazable>
     </PantallaBase>
   );

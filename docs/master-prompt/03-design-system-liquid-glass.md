@@ -145,7 +145,8 @@ Arriba, bajo, el cielo de la hora que es con el saludo y una frase breve; el sol
 las cumbres, y de noche es la luna llena. Montado en la ladera, el versículo del día.
 
 Debajo, **el camino de hoy**, que es lo que más pesa de la pantalla: ninguna otra tarjeta lleva
-paisaje ni botón entero. Después, cómo está el corazón, el día en orden, la semana y cuatro accesos.
+paisaje ni botón entero. Después, el cuadro de accesos rápidos —círculos para ir a un sitio, fichas para
+apuntar algo—, cómo está el corazón, el día en orden y la semana.
 Lo que no hay no ocupa sitio. En un teléfono corriente, sin deslizar, se ven el versículo y el camino.
 
 ## Biblia
