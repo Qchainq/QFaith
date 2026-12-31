@@ -15,6 +15,8 @@ import { crearRepositorioNotasBiblicas } from '@modules/biblia/repositories/repo
 import { guardarNota as guardarNotaBiblica } from '@modules/biblia/use-cases/lecturaBiblia';
 import { crearRepositorioDiario } from '@modules/diario/repositories/repositorioDiario';
 import { guardarEntrada } from '@modules/diario/use-cases/gestionEntradas';
+import { crearRepositorioFinanzas } from '@modules/finanzas/repositories/repositorioFinanzas';
+import { guardarMovimiento, movimientoEnBlanco } from '@modules/finanzas/use-cases/apuntar';
 import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
 import { guardarHabito } from '@modules/habitos/use-cases/gestionHabitos';
 import { crearRepositorioMemorial } from '@modules/memorial/repositories/repositorioMemorial';
@@ -83,6 +85,21 @@ const FORMULARIOS: Readonly<
       tipo: 'general',
       fecha: DIA,
       marca,
+    });
+    return id;
+  },
+  finance_records: async (aparato, nota, marca) => {
+    const repositorio = crearRepositorioFinanzas({
+      ...aparato,
+      clave: () => claveDeDominio('finanzas'),
+    });
+    const contenido = movimientoEnBlanco('COP', DIA, { valor: 45000, categoria: 'otros', nota });
+    // Lo que no se ha guardado todavía no se puede cambiar: el primero nace sin identificador.
+    const suyo = (await repositorio.leer(undefined)).todos[0];
+    const { id } = await guardarMovimiento(repositorio, {
+      ...(suyo === undefined ? {} : { id: suyo.id }),
+      contenido,
+      marca: marca ?? null,
     });
     return id;
   },

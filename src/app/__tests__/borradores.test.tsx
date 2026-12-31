@@ -257,6 +257,27 @@ it('a un hábito y a un avance de una petición también', async () => {
   expect((await screen.findByLabelText(oracion.campoAvance)).props.value).toBe('Ya tiene fecha');
 });
 
+it('un gasto sin terminar también, y el teléfono no guarda a la vista ni qué ni cuánto', async () => {
+  const { escribir: campos, frase } = es.finanzas.movimientos;
+  const { cerrar } = abrirDesdeCero();
+  await enInicio();
+  await crear('gasto');
+  await escribir(frase.campo, 'Gasté 45.000 pesos en mercado');
+  await pulsar(frase.cambiar);
+  await escribir(campos.descripcion, 'Mercado de la semana');
+  await pasarASegundoPlano();
+  cerrar();
+  expect(JSON.stringify(enElTelefono())).not.toMatch(/Mercado|45000/);
+
+  abrirDesdeCero();
+  await loOfrece('finance_records');
+  expect(screen.queryByText(/Mercado|45/)).toBeNull();
+  await pulsar(borradores.seguir.finance_records);
+  expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
+  expect(screen.getByLabelText(campos.descripcion).props.value).toBe('Mercado de la semana');
+  expect(screen.getByLabelText(campos.cuanto).props.value).toBe('45.000');
+});
+
 it('una semana a medio preparar sigue por la pregunta en que se dejó', async () => {
   const { indice, semana } = es.agenda.organizar;
   const { cerrar } = abrirDesdeCero();

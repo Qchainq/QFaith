@@ -236,6 +236,7 @@ const ICONO_DE = {
   lectura: 'lectura',
   oracion: 'oracion',
   cumple: 'servicio',
+  pago: 'finanzas',
 } as const;
 
 const CIFRA = 34;

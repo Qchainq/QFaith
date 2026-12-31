@@ -12,7 +12,7 @@ import { AJUSTES_POR_DEFECTO } from '../use-cases/gestionPerfil';
 
 const { avisos: textos } = es.perfil.resumen;
 const TODOS = CATEGORIAS_QUE_AVISAN;
-const menosLaAgenda = TODOS.filter((tipo) => tipo !== 'agenda');
+const soloCon = (...cuales: readonly string[]) => TODOS.filter((tipo) => !cuales.includes(tipo));
 const con = (texto: string, count: number) => texto.replace('{{count}}', String(count));
 
 function dice(cambio: Partial<Ajustes>): string {
@@ -39,12 +39,13 @@ it.each<[string, Partial<Ajustes>, string]>([
   ['con el general apagado', { notificaciones: false }, textos.apagados],
   ['con todos los tipos apagados', { avisosApagados: TODOS }, textos.apagados],
   [
-    'con el máximo en ninguno y la agenda apagada',
-    { maxEspiritualesAlDia: 0, avisosApagados: ['agenda'] },
+    'con el máximo en ninguno, y sin la agenda ni los pagos',
+    { maxEspiritualesAlDia: 0, avisosApagados: ['agenda', 'finanzas'] },
     textos.apagados,
   ],
-  ['con el máximo en ninguno', { maxEspiritualesAlDia: 0 }, textos.soloAgenda],
-  ['con la agenda y nada más', { avisosApagados: menosLaAgenda }, textos.soloAgenda],
+  ['con el máximo en ninguno', { maxEspiritualesAlDia: 0 }, textos.soloAgendaYPagos],
+  ['con la agenda y nada más', { avisosApagados: soloCon('agenda') }, textos.soloAgenda],
+  ['con los pagos y nada más', { avisosApagados: soloCon('finanzas') }, textos.soloPagos],
   ['sin la agenda', { avisosApagados: ['agenda'] }, con(textos.sinAgenda_other, 3)],
   [
     'sin la agenda y uno al día',

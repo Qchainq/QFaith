@@ -120,6 +120,7 @@ declare
     ['authenticated', 'goals', 'DELETE'],
     ['authenticated', 'agenda_plans', 'DELETE'],
     ['authenticated', 'accompaniment_records', 'DELETE'],
+    ['authenticated', 'finance_records', 'DELETE'],
     -- Se escriben y se leen con las funciones de la 0047, que miran quién llama.
     ['authenticated', 'accompaniment_invites', 'SELECT'],
     ['authenticated', 'accompaniment_invites', 'INSERT'],
@@ -244,6 +245,8 @@ declare
     ['teachings', 'SELECT'], ['teachings', 'INSERT'], ['teachings', 'UPDATE'],
     ['goals', 'SELECT'], ['goals', 'INSERT'], ['goals', 'UPDATE'],
     ['agenda_plans', 'SELECT'], ['agenda_plans', 'INSERT'], ['agenda_plans', 'UPDATE'],
+    ['finance_records', 'SELECT'], ['finance_records', 'INSERT'],
+    ['finance_records', 'UPDATE'],
     ['notifications', 'SELECT'], ['notifications', 'UPDATE'],
     ['spiritual_pulses', 'SELECT'], ['spiritual_pulses', 'INSERT'],
     ['spiritual_pulses', 'UPDATE']

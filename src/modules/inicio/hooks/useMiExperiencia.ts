@@ -9,6 +9,8 @@ import type {
   Experiencia,
   PasoElegible,
 } from '@modules/agenda/models/organizacion';
+import { useFinanzas } from '@modules/finanzas/hooks/useFinanzas';
+import { estaVacio } from '@modules/finanzas/models/finanzas';
 import { usePersonas } from '@modules/personas/hooks/usePersonas';
 import { usePredicaciones } from '@modules/predicaciones/hooks/usePredicaciones';
 import { falloDeLoUltimo, type CargaFallida } from '@shared/errores/fallos';
@@ -50,6 +52,7 @@ export function useMiExperiencia(): MiExperiencia {
   const predicaciones = usePredicaciones();
   const registros = useRegistros();
   const leAcompanan = useLeAcompanan();
+  const finanzas = useFinanzas();
   const hay = useModulosQueHay();
   const guardar = useCambiarMiInicio();
   const { mutateAsync } = guardar;
@@ -74,14 +77,21 @@ export function useMiExperiencia(): MiExperiencia {
   const inicio = useMemo(() => ({ ...organizado.inicio, ...tocado }), [organizado.inicio, tocado]);
   const cuantasPersonas = personas.data?.todos.length ?? 0;
   const cuantasPredicaciones = predicaciones.data?.todos.length ?? 0;
+  const llevaCuentas = finanzas.mias !== null && !estaVacio(finanzas.mias.finanzas);
   const cargando =
-    organizado.cargando || personas.isPending || predicaciones.isPending || registros.isPending;
+    organizado.cargando ||
+    personas.isPending ||
+    predicaciones.isPending ||
+    registros.isPending ||
+    // Si no se pueden abrir, los accesos no las esperan.
+    (finanzas.mias === null && finanzas.sinCargar === null);
 
   const propuesto = useMemo(() => {
     const usa: LoQueUsa = {
       personas: cuantasPersonas,
       predicaciones: cuantasPredicaciones,
       leAcompanan,
+      finanzas: llevaCuentas,
     };
     const experiencia = experienciaDe(inicio.experiencia, usa);
     return {
@@ -89,7 +99,7 @@ export function useMiExperiencia(): MiExperiencia {
       pasos: pasosDe(inicio.pasos),
       accesos: cargando ? [] : accesosDe({ experiencia, elegidos: inicio.accesos, hay, usa }),
     };
-  }, [inicio, hay, cargando, cuantasPersonas, cuantasPredicaciones, leAcompanan]);
+  }, [inicio, hay, cargando, cuantasPersonas, cuantasPredicaciones, leAcompanan, llevaCuentas]);
 
   return {
     ...propuesto,

@@ -18,6 +18,7 @@ export const GRUPOS = [
   'oracion',
   'habitos',
   'metas',
+  'finanzas',
   'memorial',
   'notas',
   'sermones',
@@ -47,6 +48,8 @@ export const GRUPO_POR_TIPO: Readonly<Record<TipoContenido, Grupo | null>> = {
   // El Documento 10 no lo nombra, y quien lo escribió lo busca igual.
   habits: 'habitos',
   goals: 'metas',
+  // Lo que se le puso a un gasto, a una cuenta o a una deuda. Los ajustes y el presupuesto, no.
+  finance_records: 'finanzas',
   memorials: 'memorial',
   bible_notes: 'notas',
   bible_highlights: 'notas',

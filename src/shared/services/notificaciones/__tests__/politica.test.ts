@@ -282,7 +282,7 @@ describe('apagar un tipo', () => {
 
   it('la base deja apagar exactamente las que aquí se pueden apagar', () => {
     // Una de más aquí y la base rechazaría el envío entero: también el tema y el bloqueo.
-    const sql = readFileSync('supabase/migrations/0035_avisos_por_tipo.sql', 'utf8');
+    const sql = readFileSync('supabase/migrations/0048_finanzas.sql', 'utf8');
     const [, lista = ''] = /<@ array\[([^\]]+)\]/.exec(sql) ?? [];
     const enLaBase = [...lista.matchAll(/'(\w+)'/g)].map(([, cual]) => cual);
 

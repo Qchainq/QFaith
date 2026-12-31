@@ -66,7 +66,8 @@ const pedidoDe = ({ apunte, ruta }: ConAviso, dia: string): RecordatorioPedido =
   const cuando = suenaA(apunte, apunte.aviso ?? 0, dia);
   return {
     entidadId: apunte.id,
-    categoria: 'agenda',
+    // Quien apaga los avisos de su dinero no apaga los de sus citas.
+    ...(ruta === 'Finanzas' ? { categoria: 'finanzas' } : { categoria: 'agenda' }),
     ruta,
     dia,
     recordatorio: {
@@ -124,11 +125,13 @@ export interface LoQueAvisa {
   readonly predicaciones?: readonly PredicacionConAviso[];
   /** Los de la iglesia a los que se va a ir, ya como citas. */
   readonly eventos?: readonly ApunteConAviso[];
+  /** Los pagos, las cuotas y lo que se aparta, sin las veces que ya se pagaron. */
+  readonly pagos?: readonly ApunteConAviso[];
 }
 
 /** Los próximos, por orden. De una tarea hecha ya no se avisa. */
 export function recordatoriosDeAgenda(
-  { apuntes, personas = [], predicaciones = [], eventos = [] }: LoQueAvisa,
+  { apuntes, personas = [], predicaciones = [], eventos = [], pagos = [] }: LoQueAvisa,
   ahora: Date,
 ): readonly RecordatorioPedido[] {
   const hoy = diaDe(ahora.toISOString());
@@ -138,6 +141,7 @@ export function recordatoriosDeAgenda(
     ...personas.map(avisoDeCumple).filter((uno) => uno !== null),
     ...predicaciones.map(avisoDePredicacion),
     ...eventos.map((apunte) => ({ apunte, ruta: 'Iglesia' as const })),
+    ...pagos.map((apunte) => ({ apunte, ruta: 'Finanzas' as const })),
   ];
   return todos
     .flatMap((este) => {

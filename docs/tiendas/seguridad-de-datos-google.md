@@ -7,7 +7,7 @@ lo mismo que la [política](../legal/politica-de-privacidad.md)**, y sale de los
 **Por qué no son iguales las dos.** Google dice que no hace falta declarar lo que va cifrado de
 extremo a extremo, si solo pueden leerlo quien lo envía y quien lo recibe
 ([explicación](https://support.google.com/googleplay/android-developer/answer/10787469)). Apple no
-hace esa excepción. Por eso las fotos y las notas de voz salen en la de Apple y no en esta.
+hace esa excepción. Por eso las fotos, las notas de voz y las finanzas salen en la de Apple y no en esta.
 
 ## Las preguntas generales
 
@@ -51,7 +51,7 @@ que no ofrece funciones de salud.
 | Calendario | La agenda es la de la aplicación y va cifrada. No se lee la del teléfono |
 | Contactos | No se leen los del teléfono |
 | Ubicación, aproximada o precisa | No se pide ni se saca de la IP |
-| Datos financieros | No hay nada que pagar |
+| Información financiera | No hay nada que pagar. Lo que se apunta en «Mis finanzas» va cifrado de extremo a extremo. Si quien revise lo legal prefiere decirlo igual, es «Otra información financiera», opcional |
 | Historial de búsqueda en la aplicación | Lo que se busca en una traducción sin descargar se contesta y no se guarda en la cuenta |
 | Interacciones con la aplicación, aplicaciones instaladas, navegación | No hay estadísticas de uso |
 | Rendimiento: fallos y diagnósticos | No se envían |

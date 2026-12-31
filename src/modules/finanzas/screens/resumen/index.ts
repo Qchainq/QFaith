@@ -1,0 +1,1 @@
+export { PantallaResumen } from './PantallaResumen';

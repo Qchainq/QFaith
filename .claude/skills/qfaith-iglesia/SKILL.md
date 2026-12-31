@@ -41,7 +41,8 @@ acceso a contenido espiritual privado — ni siquiera `administrator`.
 ## Lo que la iglesia NUNCA podrá ver
 
 Diario · oraciones privadas · notas personales · memorial · conversaciones con
-IA · reflexiones · Biblioteca de Vida.
+IA · reflexiones · Biblioteca de Vida · finanzas: ni cuánto diezma, ofrenda o
+dona alguien, ni si lo hace.
 
 Esto no es configurable. No existe un ajuste, un rol ni una política que lo
 habilite.

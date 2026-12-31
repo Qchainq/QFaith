@@ -39,6 +39,7 @@ export const CATEGORIAS = [
   'lectura',
   'sermon',
   'agenda',
+  'finanzas',
   'evento',
   'iglesia',
   'seguridad',
@@ -59,6 +60,7 @@ export type CategoriaApagable = Exclude<Categoria, 'seguridad'>;
  */
 export const CATEGORIAS_QUE_AVISAN = [
   'agenda',
+  'finanzas',
   'habito',
   'lectura',
   'oracion',
@@ -81,6 +83,9 @@ const PRIORIDAD_POR_CATEGORIA: Readonly<Record<Categoria, Prioridad>> = {
   // Una hora concreta que alguien ha pedido. No es un momento espiritual: no cuenta para
   // el máximo diario, porque callar la tercera cita del día sería perderla.
   agenda: 'alta',
+  // Se ha pedido, y con su día: que se pase un pago cuesta dinero. Tampoco es un momento
+  // espiritual.
+  finanzas: 'alta',
   evento: 'alta',
   iglesia: 'normal',
   // Nunca se rebaja: un inicio de sesión sospechoso tiene que llegar.

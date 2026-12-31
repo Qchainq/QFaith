@@ -1,8 +1,11 @@
 // Puente entre las pantallas de la agenda y los casos de uso.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useOlvidarLoAMedias } from '@modules/borradores/hooks/useBorradores';
+import { useFinanzas } from '@modules/finanzas/hooks/useFinanzas';
+import type { Vez } from '@modules/finanzas/use-cases/pagos';
 import { useCumplidos, useHabitos } from '@modules/habitos/hooks/useHabitos';
 import { useEventosDeMisIglesias } from '@modules/iglesia/hooks/useIglesia';
 import { usePeticionesConAviso } from '@modules/oracion/hooks/useOracion';
@@ -32,7 +35,7 @@ import {
   type Quitado,
 } from '../use-cases/gestionAgenda';
 import { seguirALaCita, type CambioDeCita } from '../use-cases/gestionEncuentros';
-import type { LoQueHay } from '../use-cases/reunirDias';
+import type { LoQueHay, LoQueSePaga } from '../use-cases/reunirDias';
 import { EN_FILA, useDondeSeGuardan, useEncuentros, useRefrescarEncuentros } from './useEncuentros';
 import { clavesDeAgenda, useRepositorioAgenda } from './useRepositorioAgenda';
 
@@ -68,6 +71,21 @@ export interface AgendaEntera {
 
 const NINGUNO: readonly never[] = [];
 
+/** Lo que hay que pagar, dicho sin cifras. Con las finanzas bajo llave, tampoco a quién. */
+function useLoQueSePaga(): LoQueSePaga | undefined {
+  const { t } = useTranslation();
+  const { mias } = useFinanzas();
+  return useMemo(() => {
+    if (mias === null) return undefined;
+    const { finanzas, libro } = mias;
+    const comoSeLlama = ({ compromiso: { de, nombre } }: Vez): string => {
+      if (finanzas.ajustes.conLlave) return t('agenda.pago.reservado');
+      return de === 'aporte' ? t('agenda.pago.apartar', { nombre }) : nombre;
+    };
+    return { finanzas, libro, comoSeLlama };
+  }, [mias, t]);
+}
+
 /**
  * Lo que hay en la agenda y lo que tiene día en los demás sitios.
  *
@@ -85,6 +103,7 @@ export function useAgenda(hoy: string, repositorioIglesia?: RepositorioIglesia):
   const predicaciones = usePredicaciones().data?.todos ?? NINGUNO;
   const lecturaDeEncuentros = useEncuentros().data;
   const encuentros = lecturaDeEncuentros?.todos ?? NINGUNO;
+  const pagos = useLoQueSePaga();
   const { eventos: deLaIglesia, sinCargar: sinEventos } =
     useEventosDeMisIglesias(repositorioIglesia);
 
@@ -102,6 +121,7 @@ export function useAgenda(hoy: string, repositorioIglesia?: RepositorioIglesia):
         personas,
         predicaciones,
         encuentros,
+        ...(pagos === undefined ? {} : { pagos }),
       }),
       [
         suyos,
@@ -114,6 +134,7 @@ export function useAgenda(hoy: string, repositorioIglesia?: RepositorioIglesia):
         personas,
         predicaciones,
         encuentros,
+        pagos,
       ],
     ),
     ilegibles: (apuntes.data?.ilegibles ?? 0) + (lecturaDeEncuentros?.ilegibles ?? 0),

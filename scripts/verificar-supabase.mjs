@@ -108,6 +108,7 @@ const TABLAS = [
   'accompaniment_records',
   'accompaniment_invites',
   'accompaniment_sheets',
+  'finance_records',
   'notifications',
   'spiritual_pulses',
   'private_media',
@@ -573,6 +574,7 @@ async function faseAutenticada(cuentas) {
       'goals',
       'agenda_plans',
       'accompaniment_records',
+      'finance_records',
     ].map((tabla) =>
       peticion(`/rest/v1/${tabla}`, {
         token: a.token,
@@ -606,6 +608,7 @@ async function faseAutenticada(cuentas) {
     'goals',
     'agenda_plans',
     'accompaniment_records',
+    'finance_records',
   ]) {
     // La comprobación solo tiene valor si A sí ve algo ahí.
     const vistoPorA = await peticion(`/rest/v1/${tabla}?select=*`, { token: a.token });

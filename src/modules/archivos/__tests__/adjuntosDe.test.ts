@@ -1,5 +1,7 @@
 // Borrar algo que lleva fotos: se van con ello, y solo las suyas.
 import { crearRepositorioDiario } from '@modules/diario/repositories/repositorioDiario';
+import { crearRepositorioFinanzas } from '@modules/finanzas/repositories/repositorioFinanzas';
+import { movimientoEnBlanco } from '@modules/finanzas/use-cases/apuntar';
 import { crearRepositorioMemorial } from '@modules/memorial/repositories/repositorioMemorial';
 import { crearRepositorioOracion } from '@modules/oracion/repositories/repositorioOracion';
 import { crearRepositorioSermones } from '@modules/sermones/repositories/repositorioNotasSermon';
@@ -39,6 +41,10 @@ function montar() {
     claveSermon: () => claveDeDominio('notaSermon'),
   });
   const diario = crearRepositorioDiario({ ...comun, claveDiario: () => claveDeDominio('diario') });
+  const finanzas = crearRepositorioFinanzas({
+    ...comun,
+    clave: () => claveDeDominio('finanzas'),
+  });
   return {
     archivos: crearRepositorioArchivos({
       ...comun,
@@ -72,6 +78,11 @@ function montar() {
         sermones.guardarNota({ id, titulo: '', texto: 'a', destacados: [], pasajes: [] }),
       eliminar: sermones.eliminarNota,
     },
+    finance: {
+      guardar: (id: string) =>
+        finanzas.guardar({ id, contenido: movimientoEnBlanco('COP', '2026-08-01') }),
+      eliminar: finanzas.eliminar,
+    },
   };
 }
 
@@ -81,7 +92,7 @@ beforeEach(async () => {
   await inicializarCuenta({ usuarioId, llave: llaveDePrueba() });
 });
 
-it.each<[OrigenArchivo]>([['journal'], ['prayer'], ['memorial'], ['sermon_note']])(
+it.each<[OrigenArchivo]>([['journal'], ['prayer'], ['memorial'], ['sermon_note'], ['finance']])(
   '%s se lleva los suyos al borrarse, y deja los de otro',
   async (origen) => {
     const { archivos, [origen]: modulo } = montar();

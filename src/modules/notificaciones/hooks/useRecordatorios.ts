@@ -13,6 +13,8 @@ import { AppState } from 'react-native';
 
 import { useApuntes } from '@modules/agenda/hooks/useAgenda';
 import { useOrganizado } from '@modules/agenda/hooks/useOrganizar';
+import { useFinanzas } from '@modules/finanzas/hooks/useFinanzas';
+import { pagosConAviso } from '@modules/finanzas/use-cases/avisos';
 import { useCumplidos, useHabitos } from '@modules/habitos/hooks/useHabitos';
 import { usePeticionesConAviso } from '@modules/oracion/hooks/useOracion';
 import { usePersonas } from '@modules/personas/hooks/usePersonas';
@@ -89,6 +91,7 @@ function usePedidos(): LoPedido | undefined {
   const personas = usePersonas().data?.todos;
   const predicaciones = usePredicaciones().data?.todos;
   const eventos = useAvisosDeEventos().data;
+  const finanzas = useFinanzas().mias;
   const { horario, semanas, dias, cargando, sinCargar } = useOrganizado();
   // Sin poder leerlo se da uno supuesto, que no pide ningún aviso: callaría los que hay.
   const conOrganizado = !cargando && sinCargar === null;
@@ -104,6 +107,7 @@ function usePedidos(): LoPedido | undefined {
       personas === undefined ||
       predicaciones === undefined ||
       eventos === undefined ||
+      finanzas === null ||
       !conOrganizado
         ? undefined
         : (ahora) => {
@@ -117,7 +121,13 @@ function usePedidos(): LoPedido | undefined {
                 .map(recordatorioDePeticion),
               ...acciones.map(recordatorioDeAccion),
               ...recordatoriosDeAgenda(
-                { apuntes, personas, predicaciones, eventos: eventos.map(comoCita) },
+                {
+                  apuntes,
+                  personas,
+                  predicaciones,
+                  eventos: eventos.map(comoCita),
+                  pagos: pagosConAviso(finanzas),
+                },
                 ahora,
               ),
               ...recordatoriosDeOrganizar({ horario, semanas, dias }, hoy),
@@ -134,6 +144,7 @@ function usePedidos(): LoPedido | undefined {
       personas,
       predicaciones,
       eventos,
+      finanzas,
       horario,
       semanas,
       dias,

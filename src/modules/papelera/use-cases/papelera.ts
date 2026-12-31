@@ -16,6 +16,7 @@ import {
   describirContenido,
   type Descripcion,
 } from '@shared/services/contenido/describirContenido';
+import { finanzasBajoLlave } from '@shared/services/contenido/finanzasBajoLlave';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
 export interface DependenciasPapelera extends LlaveDeContenido {
@@ -56,6 +57,7 @@ export const TRATO: Readonly<Record<TipoContenido, Trato>> = {
   prayers: CON_ADJUNTOS,
   habits: { clase: 'si' },
   goals: { clase: 'si' },
+  finance_records: CON_ADJUNTOS,
   memorials: CON_ADJUNTOS,
   spiritual_pulses: { clase: 'si' },
   sermon_notes: CON_ADJUNTOS,
@@ -128,21 +130,27 @@ async function duenoDe(
   return obtenerVigente(almacen, tipo, String(id));
 }
 
-/** Con quién se comparte y a quién atender se cambian, no se borran: solo se van con la persona. */
+/** Lo que se cambia y no se borra: solo se va con lo que lo lleva, o al empezar de nuevo. */
 const NUNCA_SUELTOS: ReadonlySet<string | undefined> = new Set([
+  // Con quién se comparte y a quién atender se van con la persona.
   'acompanamiento_vinculo',
   'acompanamiento_atencion',
+  'finanzas_ajustes',
 ]);
 
-/** Si lo de un acompañamiento se saca suelto. Lo de quien está en la papelera, con ella. */
+/** Los que son varias cosas en un mismo tipo: hay que abrirlos para saber cuál es. */
+const SON_VARIAS_COSAS: ReadonlySet<TipoContenido> = new Set([
+  'accompaniment_records',
+  'finance_records',
+]);
+
+/** Si se saca suelto. Lo de un acompañamiento cuya persona está en la papelera, con ella. */
 async function saleSuelto(
   dependencias: LlaveDeContenido & Pick<DependenciasPapelera, 'almacen'>,
   registro: RegistroLocal,
+  tipo: TipoContenido,
 ): Promise<boolean> {
-  const { queEs, cuelgaDe } = describirContenido(dependencias, {
-    ...registro,
-    tipo: 'accompaniment_records',
-  });
+  const { queEs, cuelgaDe } = describirContenido(dependencias, { ...registro, tipo });
   if (NUNCA_SUELTOS.has(queEs)) return false;
   return (
     cuelgaDe === null ||
@@ -170,11 +178,15 @@ async function loRecuperable(
     if (registro.estado === 'conflicto' || eliminadoEn === null) continue;
     const dueno = tipo === 'private_media' ? await duenoDe(almacen, registro) : null;
     if (tipo === 'private_media' && dueno === null) continue;
-    if (tipo === 'accompaniment_records' && !(await saleSuelto(dependencias, registro))) continue;
+    if (SON_VARIAS_COSAS.has(tipo) && !(await saleSuelto(dependencias, registro, tipo))) continue;
     lista.push({ registro, tipo, eliminadoEn, dueno });
   }
   return lista;
 }
+
+/** De ellas, o un recibo suyo. */
+const esDeFinanzas = (tipo: TipoContenido, dueno: RegistroLocal | null): boolean =>
+  tipo === 'finance_records' || dueno?.tipoEntidad === 'finance_records';
 
 /** Cuántas cosas hay. */
 export const contarPapelera = async (
@@ -186,14 +198,20 @@ export async function listarPapelera(
   dependencias: DependenciasPapelera,
   ahora: Date,
 ): Promise<readonly EnPapelera[]> {
-  return (await loRecuperable(dependencias)).map(({ registro, tipo, eliminadoEn, dueno }) => {
+  const lista = await loRecuperable(dependencias);
+  const bajoLlave =
+    lista.some(({ tipo, dueno }) => esDeFinanzas(tipo, dueno)) &&
+    (await finanzasBajoLlave(dependencias));
+  return lista.map(({ registro, tipo, eliminadoEn, dueno }) => {
     const contenido = describirContenido(dependencias, { ...registro, tipo });
     return {
       id: registro.id,
       tipo,
       // El nombre de lo que se quitó de una entrada del Arca es cosa del Arca.
       contenido:
-        dueno?.metadatos.is_ark_protected === true ? { ...contenido, protegida: true } : contenido,
+        dueno?.metadatos.is_ark_protected === true || (bajoLlave && esDeFinanzas(tipo, dueno))
+          ? { ...contenido, protegida: true }
+          : contenido,
       diasQueQuedan: diasQueQuedan(eliminadoEn, ahora),
     };
   });

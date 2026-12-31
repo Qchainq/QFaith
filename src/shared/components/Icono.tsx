@@ -97,6 +97,7 @@ const DIBUJOS = {
   pausar: 'pause',
   atrasar: 'rotate-ccw',
   adelantar: 'rotate-cw',
+  saltar: 'skip-forward',
   documento: 'file-text',
   ayuda: 'help-circle',
   idea: 'edit',
@@ -109,6 +110,22 @@ const DIBUJOS = {
   ocaso: 'sunset',
   bandera: 'flag',
   pasoA: 'corner-down-right',
+  // El dinero.
+  entra: 'arrow-down-left',
+  sale: 'arrow-up-right',
+  traspaso: 'shuffle',
+  tarjeta: 'credit-card',
+  presupuesto: 'pie-chart',
+  tendencia: 'trending-up',
+  porciento: 'percent',
+  compras: 'shopping-bag',
+  electricidad: 'zap',
+  reparar: 'tool',
+  salud: 'activity',
+  cine: 'film',
+  alegria: 'smile',
+  paquete: 'package',
+  llave: 'key',
 } as const;
 
 interface Trazo {
@@ -136,6 +153,51 @@ const PROPIOS = {
     { d: 'M9.4 8h5.2' },
     { d: 'M12 11.8v8.4' },
     { d: 'M7.6 20.4h8.8' },
+  ],
+  // Una billetera.
+  finanzas: [
+    {
+      d: 'M17 7.6V5.4a1.6 1.6 0 0 0-1.6-1.6H5a2 2 0 0 0 0 3.8h13.6a2 2 0 0 1 2 2v8.6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5.7',
+    },
+    { d: 'M20.6 11.7h-4.2a2.1 2.1 0 0 0 0 4.2h4.2' },
+  ],
+  banco: [
+    { d: 'M3 9.4L12 4l9 5.4z' },
+    { d: 'M5.6 9.6v7.6' },
+    { d: 'M10 9.6v7.6' },
+    { d: 'M14 9.6v7.6' },
+    { d: 'M18.4 9.6v7.6' },
+    { d: 'M3 20.2h18' },
+  ],
+  billete: [
+    { d: 'M2.6 6.4h18.8v11.2H2.6z' },
+    { d: 'M14.6 12a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 0 1 5.2 0z' },
+    { d: 'M5.9 12h.01' },
+    { d: 'M18.1 12h.01' },
+  ],
+  cubiertos: [
+    { d: 'M7 3.2v17.6' },
+    { d: 'M4.4 3.2v4.4a2.6 2.6 0 0 0 5.2 0V3.2' },
+    { d: 'M17.2 20.8v-6.2h-2.8V7.4c0-2.4 1.2-3.9 2.8-4.2v11.4' },
+  ],
+  bus: [
+    { d: 'M5.2 4.2h13.6a1.8 1.8 0 0 1 1.8 1.8v11.2H3.4V6a1.8 1.8 0 0 1 1.8-1.8z' },
+    { d: 'M3.4 11.4h17.2' },
+    { d: 'M7 17.4v2.4' },
+    { d: 'M17 17.4v2.4' },
+    { d: 'M7.4 14.4h.01' },
+    { d: 'M16.6 14.4h.01' },
+  ],
+  birrete: [
+    { d: 'M2.2 9.2L12 4.4l9.8 4.8L12 14z' },
+    { d: 'M6.4 11.6v4.8c3 2.4 8.2 2.4 11.2 0v-4.8' },
+    { d: 'M21.8 9.2v5.6' },
+  ],
+  // Lo que se siembra y crece.
+  brote: [
+    { d: 'M12 21v-8.4' },
+    { d: 'M12 13.4C11.8 9.2 9.4 7 5 6.8c0 4.4 2.4 6.8 7 6.6z' },
+    { d: 'M12 10.8c.2-3.8 2.6-6 7-6.2 0 4.2-2.6 6.4-7 6.2z' },
   ],
   // Una bombilla: por donde entra la idea.
   luz: [

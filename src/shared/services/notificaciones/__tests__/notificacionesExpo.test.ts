@@ -266,6 +266,11 @@ describe('con la aplicación abierta', () => {
     });
   });
 
+  it('el de un pago también: no enterarse puede costar dinero', async () => {
+    const pago = { ...DE_LA_AGENDA, ruta: 'Finanzas', categoria: 'finanzas' };
+    expect(await alLlegar(pago)).toMatchObject({ shouldPlaySound: true });
+  });
+
   it('el de muestra también suena, que para eso se ha pedido', async () => {
     expect(await alLlegar({ muestra: true })).toMatchObject({ shouldPlaySound: true });
   });

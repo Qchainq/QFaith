@@ -115,6 +115,11 @@ const POR_AREA: Readonly<Partial<Record<Categoria, ContenidoVisible>>> = {
     claveTitulo: 'notificaciones.visible.agenda.titulo',
     claveCuerpo: 'notificaciones.visible.agenda.cuerpo',
   },
+  // Ni a quién, ni cuánto: se lee con el teléfono bloqueado.
+  finanzas: {
+    claveTitulo: 'notificaciones.visible.finanzas.titulo',
+    claveCuerpo: 'notificaciones.visible.finanzas.cuerpo',
+  },
   evento: {
     claveTitulo: 'notificaciones.visible.evento.titulo',
     claveCuerpo: 'notificaciones.visible.evento.cuerpo',

@@ -33,6 +33,9 @@ import { claveDeLibro, claveDeLugar, claveSinTraduccion } from '@modules/biblia/
 import { CaminoContenedor } from '@modules/camino/screens/CaminoContenedor';
 import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
 import { BibliotecaContenedor } from '@modules/biblioteca-vida/screens/BibliotecaContenedor';
+import { claveDe, claveDeParte } from '@modules/finanzas/models/clave';
+import { FinanzasContenedor } from '@modules/finanzas/screens/FinanzasContenedor';
+import type { Afuera } from '@modules/finanzas/services/contextoFinanzas';
 import { HabitosContenedor } from '@modules/habitos/screens/HabitosContenedor';
 import { IaContenedor } from '@modules/ia/screens/IaContenedor';
 import { IglesiaContenedor } from '@modules/iglesia/screens/IglesiaContenedor';
@@ -113,6 +116,8 @@ const RUTAS = {
   pulso: 'Pulso',
   metas: 'Metas',
   progreso: 'Progreso',
+  finanzas: 'Finanzas',
+  mayordomia: 'Finanzas',
 } as const satisfies Record<Acceso, keyof InicioParamList>;
 
 /** A dónde lleva cada cosa del progreso: a una pantalla de esta pila, o a otra pestaña. */
@@ -146,6 +151,7 @@ const TONOS: Readonly<Record<keyof InicioParamList, NombreTono>> = {
   Diario: 'azul',
   Habitos: 'oliva',
   Metas: 'oliva',
+  Finanzas: 'oliva',
   Biblioteca: 'dorado',
   Memorial: 'dorado',
   Iglesia: 'arcilla',
@@ -239,6 +245,9 @@ function abrirEnSuModulo(
     case 'goals':
       navegacion.navigate('Metas', parametros);
       return;
+    case 'finance_records':
+      navegacion.navigate('Finanzas', parametros);
+      return;
     case 'sermon_actions':
       navegacion.navigate('Sermones', parametros);
   }
@@ -246,6 +255,13 @@ function abrirEnSuModulo(
 
 /** Abre un módulo entero, desde Explorar o desde un acceso. */
 function abrirModulo(navegacion: NativeStackNavigationProp<InicioParamList>, modulo: Modulo): void {
+  if (modulo === 'mayordomia') {
+    // Es una parte de las finanzas, con puerta propia. Al cerrarla se vuelve a donde se tocó.
+    navegacion.navigate('Finanzas', {
+      porSeguir: { clave: claveDeParte('mayordomia'), regresar: true },
+    });
+    return;
+  }
   if (esAcceso(modulo)) {
     navegacion.navigate(RUTAS[modulo]);
     return;
@@ -434,10 +450,37 @@ function irAHacerlo(
   }
 }
 
+/** Lo que se hace desde las finanzas en otro módulo. Al cerrarlo se vuelve a ellas. */
+function salirDeFinanzas(
+  navegacion: NativeStackNavigationProp<InicioParamList>,
+  destino: Afuera,
+): void {
+  const pestanas = pestanasDe(navegacion);
+  switch (destino.a) {
+    case 'biblia':
+      leerPasaje(pestanas, destino.pasaje);
+      return;
+    case 'reflexion':
+      reflexionarSobre(navegacion, { de: 'pasaje', pasaje: destino.pasaje });
+      return;
+    case 'oracion':
+      pestanas?.navigate('Oracion', { porSeguir: { clave: CLAVE_NUEVO, regresar: true } });
+      return;
+    case 'persona':
+      abrirPersona(navegacion, destino.id);
+      return;
+    case 'agenda':
+      pestanas?.navigate('Agenda');
+      return;
+    case 'buscar':
+      navegacion.navigate('Busqueda');
+  }
+}
+
 /** Abre algo del día en el sitio donde vive. Al cerrarlo se vuelve a la pestaña de antes. */
 function abrirDelDia(
   navegar: NavigationProp<PestanasParamList>['navigate'],
-  { de, id }: Pick<Renglon, 'de' | 'id'>,
+  { de, id, dia }: Pick<Renglon, 'de' | 'id' | 'dia'>,
   desdeLaAgenda: boolean,
 ): void {
   const volverA = desdeLaAgenda ? { volverA: 'Agenda' as const } : {};
@@ -478,6 +521,13 @@ function abrirDelDia(
         params: { ...porSeguir(leerClaveDePaso(id)?.predicacionId ?? id), ...volverA },
       });
       return;
+    case 'pago':
+      navegar('Inicio', {
+        screen: 'Finanzas',
+        // Por la vez de ese día: el mismo arriendo está en todos los meses.
+        params: { porSeguir: { ...porSeguir(id).porSeguir, dia }, ...volverA },
+      });
+      return;
     case 'iglesia':
       navegar('Inicio', { screen: 'Iglesia', params: { ...porSeguir(id), ...volverA } });
   }
@@ -489,10 +539,10 @@ function crear(
   que: Creable,
   desde: { readonly pestana: keyof PestanasParamList; readonly pantalla: string | undefined },
 ): void {
-  const parametros = (destino: string): ParametrosDeEscritura => ({
+  const parametros = (destino: string, clave: string = CLAVE_NUEVO): ParametrosDeEscritura => ({
     // Desde su propia lista se vuelve a ella, que ya es lo que hace al cerrarse.
     porSeguir: {
-      clave: CLAVE_NUEVO,
+      clave,
       ...(desde.pantalla === destino ? {} : { regresar: true as const }),
     },
     ...(desde.pestana === 'Inicio' || desde.pestana === destino ? {} : { volverA: desde.pestana }),
@@ -521,6 +571,13 @@ function crear(
       return;
     case 'plan':
       navegar('Inicio', { screen: 'Planes', params: parametros('Planes') });
+      return;
+    case 'gasto':
+    case 'ingreso':
+      navegar('Inicio', {
+        screen: 'Finanzas',
+        params: parametros('Finanzas', claveDe('movimiento', { como: que })),
+      });
       return;
     case 'recuerdo':
       navegar('Inicio', { screen: 'Memorial', params: parametros('Memorial') });
@@ -564,6 +621,14 @@ function abrirLoSenalado(
           clave: claveDelAviso(entidadId),
           ...como,
           ...(dia === undefined ? {} : { dia }),
+        },
+      });
+      return;
+    case 'Finanzas':
+      navegar('Inicio', {
+        screen: ruta,
+        params: {
+          porSeguir: { clave: entidadId, ...como, ...(dia === undefined ? {} : { dia }) },
         },
       });
       return;
@@ -816,6 +881,18 @@ function NavegacionInicio({
             porSeguir={route.params?.porSeguir}
             alRegresar={() => cerrar(navigation, route.params)}
             alIrA={(clase, id) => irAHacerlo(navigation, clase, id)}
+          />
+        )}
+      </PilaInicio.Screen>
+      <PilaInicio.Screen
+        name="Finanzas"
+        options={{ title: t('finanzas.titulo'), headerShown: false }}
+      >
+        {({ route, navigation }) => (
+          <FinanzasContenedor
+            porSeguir={route.params?.porSeguir}
+            alRegresar={() => cerrar(navigation, route.params)}
+            afuera={(destino) => salirDeFinanzas(navigation, destino)}
           />
         )}
       </PilaInicio.Screen>

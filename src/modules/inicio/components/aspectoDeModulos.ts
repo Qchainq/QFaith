@@ -26,6 +26,8 @@ export const ASPECTO_DE_MODULO = {
   semana: { icono: 'organizar', tono: 'marino' },
   tareas: { icono: 'tarea', tono: 'marino' },
   horario: { icono: 'historial', tono: 'marino' },
+  finanzas: { icono: 'finanzas', tono: 'oliva' },
+  mayordomia: { icono: 'birrete', tono: 'oliva' },
 } as const satisfies Record<Modulo, { readonly icono: NombreIcono; readonly tono: NombreTono }>;
 
 export const ASPECTO_DE_EXPERIENCIA = {
@@ -56,6 +58,8 @@ export function claveDelNombre(modulo: Modulo): string {
       return 'agenda.vistas.tareas';
     case 'horario':
       return 'agenda.organizar.horario.titulo';
+    case 'mayordomia':
+      return 'finanzas.mayordomia.titulo';
     default:
       return `${modulo}.titulo`;
   }

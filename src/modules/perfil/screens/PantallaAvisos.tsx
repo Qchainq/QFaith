@@ -77,6 +77,7 @@ const ASPECTO: Readonly<
   lectura: { icono: 'planes', tinte: 'oliva' },
   oracion: { icono: 'oracion', tinte: 'arcilla' },
   sermon: { icono: 'sermones', tinte: 'azul' },
+  finanzas: { icono: 'finanzas', tinte: 'oliva' },
 };
 
 export function PantallaAvisos({

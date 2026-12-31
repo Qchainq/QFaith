@@ -52,18 +52,18 @@ select pg_temp.debe('quien no ha elegido nada los tiene todos', pg_temp.apagados
 select pg_temp.apagar(array['habito', 'oracion']);
 select pg_temp.debe('se guardan los que se apagan', pg_temp.apagados() = array['habito', 'oracion']);
 select pg_temp.apagar(array[
-  'habito', 'oracion', 'devocional', 'lectura', 'sermon', 'agenda',
+  'habito', 'oracion', 'devocional', 'lectura', 'sermon', 'agenda', 'finanzas',
   'evento', 'iglesia', 'respaldo', 'resumen', 'promocional'
 ]);
-select pg_temp.debe('se pueden apagar todos los que hay', cardinality(pg_temp.apagados()) = 11);
+select pg_temp.debe('se pueden apagar todos los que hay', cardinality(pg_temp.apagados()) = 12);
 
 select pg_temp.no_entra('se pudo apagar la seguridad', array['seguridad']);
 select pg_temp.no_entra('se pudo apagar la seguridad entre otros', array['habito', 'seguridad']);
 select pg_temp.no_entra('entró un tipo que no existe', array['Por la salud de Marta']);
 select pg_temp.no_entra('entró un hueco', array['habito', null]);
 select pg_temp.no_entra('entró un nulo en vez de una lista', null);
-select pg_temp.no_entra('entró el mismo sin fin', array_fill('habito'::text, array[12]));
-select pg_temp.debe('lo que no entra no cambia nada', cardinality(pg_temp.apagados()) = 11);
+select pg_temp.no_entra('entró el mismo sin fin', array_fill('habito'::text, array[13]));
+select pg_temp.debe('lo que no entra no cambia nada', cardinality(pg_temp.apagados()) = 12);
 
 select pg_temp.apagar('{}');
 select pg_temp.debe('se pueden volver a encender', pg_temp.apagados() = '{}');

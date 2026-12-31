@@ -39,6 +39,7 @@ import {
 import { TIPO_NOTA as TIPO_NOTA_BIBLICA } from '@modules/biblia/repositories/repositorioNotasBiblicas';
 import { TIPO_ELEMENTO } from '@modules/biblioteca-vida/repositories/repositorioBiblioteca';
 import { TIPO_ENTIDAD as TIPO_ENTRADA_DIARIO } from '@modules/diario/repositories/repositorioDiario';
+import { TIPO_FINANZAS } from '@modules/finanzas/repositories/repositorioFinanzas';
 import { TIPO_HABITO, TIPO_REGISTRO } from '@modules/habitos/repositories/repositorioHabitos';
 import { TIPO_CONVERSACION, TIPO_MENSAJE } from '@modules/ia/repositories/repositorioIa';
 import { TIPO_MEMORIAL } from '@modules/memorial/repositories/repositorioMemorial';
@@ -153,6 +154,7 @@ describe('cobertura de módulos', () => {
       TIPO_PREDICACION,
       TIPO_META,
       TIPO_ACOMPANAMIENTO,
+      TIPO_FINANZAS,
     ];
     const exportables = new Set<string>(TIPOS_DE_CONTENIDO);
 
@@ -196,6 +198,7 @@ describe('cobertura de módulos', () => {
       TIPO_PREDICACION,
       TIPO_META,
       TIPO_ACOMPANAMIENTO,
+      TIPO_FINANZAS,
     ]);
 
     const sobrantes = TIPOS_DE_CONTENIDO.filter((tipo) => !tiposReales.has(tipo));
@@ -220,6 +223,46 @@ it('un plan a medida sale entero, con lo que se eligió', async () => {
   expect(modulos.find(({ tipo }) => tipo === 'user_reading_plans')?.registros).toMatchObject([
     { contenido, datos: metadatos },
   ]);
+});
+
+it('las finanzas salen con las cifras como se leen, cada una en su moneda', async () => {
+  const { escribir, exportar } = montar();
+  const deFinanzas = (id: string, contenido: unknown) =>
+    escribir({ tipo: TIPO_FINANZAS, dominio: 'finanzas', id, contenido });
+  await deFinanzas('en-dolares', { clase: 'cuenta', moneda: 'USD', inicial: 1250 });
+  await deFinanzas('en-pesos', {
+    clase: 'cuenta',
+    moneda: 'COP',
+    inicial: 45_000,
+    cuadres: [{ dia: '2026-08-01', saldo: 40_000, diferencia: -5000 }],
+  });
+  const cambio = { tipo: 'traspaso', valor: 80_000, valorDestino: 2050 };
+  await deFinanzas('cambio', {
+    clase: 'movimiento',
+    moneda: 'COP',
+    cuentaDestino: 'en-dolares',
+    ...cambio,
+    cambios: [{ ...cambio, valor: 90_000 }],
+  });
+  await deFinanzas('pago', {
+    clase: 'movimiento',
+    moneda: 'COP',
+    deudaId: 'deuda',
+    valor: 400_000,
+    valorDestino: 9999,
+    interes: 1050,
+  });
+  await deFinanzas('deuda', { clase: 'deuda', moneda: 'USD', cuota: 9999, cuotas: 12, tasa: 28.5 });
+
+  const { modulos } = await exportar();
+  const suyos = modulos.find(({ tipo }) => tipo === TIPO_FINANZAS)?.registros ?? [];
+  expect(Object.fromEntries(suyos.map(({ id, contenido }) => [id, contenido]))).toMatchObject({
+    'en-dolares': { inicial: 12.5 },
+    'en-pesos': { inicial: 45_000, cuadres: [{ saldo: 40_000, diferencia: -5000 }] },
+    cambio: { valor: 80_000, valorDestino: 20.5, cambios: [{ valor: 90_000 }] },
+    pago: { valor: 400_000, valorDestino: 99.99, interes: 10.5 },
+    deuda: { cuota: 99.99, cuotas: 12, tasa: 28.5 },
+  });
 });
 
 it('una persona sale con todo lo que se sabe de ella, también cada cuánto se la quiere ver', async () => {

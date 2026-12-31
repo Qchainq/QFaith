@@ -35,6 +35,8 @@ export const DOMINIO_POR_TIPO = {
   agenda_plans: 'agenda',
   // El proceso de una persona, y lo de quien es acompañado (migración 0047).
   accompaniment_records: 'agenda',
+  // Con clave propia: con la de otro módulo, rotar una obligaría a rotar las dos (migración 0048).
+  finance_records: 'finanzas',
   // Una meta es de la familia de los hábitos, y se abre con su clave (migración 0041).
   goals: 'habito',
 } as const satisfies Readonly<Record<string, DominioCifrado>>;
@@ -52,4 +54,6 @@ export const TIPO_DEL_DUENO = {
   prayer: 'prayers',
   memorial: 'memorials',
   sermon_note: 'sermon_notes',
+  // Lo que se adjunta es el recibo de un movimiento.
+  finance: 'finance_records',
 } as const satisfies Readonly<Record<string, TipoContenido>>;

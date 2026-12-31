@@ -108,7 +108,13 @@ export const loQueQuedo = (
 // ── Lo que más importa ───────────────────────────────────────────────────
 
 /** Tienen su propio sitio, o no son algo que se elija: un cumpleaños llega solo. */
-const NO_SE_ELIGE: ReadonlySet<Origen> = new Set(['habito', 'lectura', 'oracion', 'cumple']);
+const NO_SE_ELIGE: ReadonlySet<Origen> = new Set([
+  'habito',
+  'lectura',
+  'oracion',
+  'cumple',
+  'pago',
+]);
 /** Lo que se puede traer de otro día. Una cita tiene el suyo. */
 const SE_TRAE: ReadonlySet<Origen> = new Set(['tarea', 'sermon']);
 

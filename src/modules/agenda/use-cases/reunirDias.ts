@@ -7,6 +7,9 @@
 // que se hizo; no los hábitos que no se marcaron, ni lo que tocaba leer, ni las oraciones que
 // tocaban (invariante 12). Una tarea sin hacer sí sigue en su día, porque ahí la puso alguien y ahí
 // la buscará.
+import type { Finanzas } from '@modules/finanzas/models/finanzas';
+import type { Libro } from '@modules/finanzas/use-cases/libro';
+import { vecesEntre, type Vez } from '@modules/finanzas/use-cases/pagos';
 import type { Habito } from '@modules/habitos/models/habito';
 import { habitosDeHoy } from '@modules/habitos/use-cases/habitosDeHoy';
 import type { Evento } from '@modules/iglesia/models/iglesia';
@@ -49,6 +52,14 @@ export interface LoQueHay {
   readonly predicaciones?: readonly Predicacion[];
   /** Lo que se quiere hablar en las citas. */
   readonly encuentros?: readonly Encuentro[];
+  readonly pagos?: LoQueSePaga;
+}
+
+export interface LoQueSePaga {
+  readonly finanzas: Finanzas;
+  readonly libro: Libro;
+  /** Quien le puso llave a sus finanzas no quiere leer aquí a quién le debe. */
+  readonly comoSeLlama: (vez: Vez) => string;
 }
 
 export interface Entre {
@@ -87,6 +98,14 @@ export function reunirDias(hay: LoQueHay, entre: Entre): ReadonlyMap<string, rea
     if (persona.cumple === null) continue;
     for (const dia of diasEnQueCae(serieDelCumple(persona.cumple), entre.desde, entre.hasta)) {
       poner(dia, deCumple(persona, dia));
+    }
+  }
+  if (hay.pagos !== undefined) {
+    const { finanzas, libro, comoSeLlama } = hay.pagos;
+    for (const vez of vecesEntre(finanzas, libro, entre)) {
+      // Lo que entra no se paga, y la vez que se saltó no hay que pagarla.
+      if (vez.compromiso.de === 'ingreso' || vez.estado === 'saltada') continue;
+      poner(vez.dia, dePago(vez, comoSeLlama(vez)));
     }
   }
   const planes = hay.planes ?? [];
@@ -206,6 +225,7 @@ const TODO_EL_DIA: ReadonlySet<Origen> = new Set([
   'cumple',
   'predicacion',
   'ensenanza',
+  'pago',
 ]);
 
 /** Lo que es todo el día, antes. Lo que está por hacer sin hora, después. */
@@ -417,6 +437,15 @@ const deCumple = ({ id, nombre }: Pick<Persona, 'id' | 'nombre'>, dia: string): 
   id,
   dia,
   titulo: nombre,
+});
+
+const dePago = ({ compromiso, dia, estado }: Vez, titulo: string): Renglon => ({
+  ...SIN_MAS,
+  de: 'pago',
+  id: compromiso.id,
+  dia,
+  titulo,
+  pagado: estado === 'pagada',
 });
 
 function ponerEvento(evento: Evento, poner: Poner): void {

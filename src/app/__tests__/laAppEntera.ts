@@ -46,7 +46,8 @@ export async function abrir(
     | 'iglesia'
     | 'sermones'
     | 'biblioteca'
-    | 'metas',
+    | 'metas'
+    | 'finanzas',
 ): Promise<void> {
   if (!A_MANO.has(modulo)) await pulsar(es.inicio.accesos.verTodosNombre);
   await pulsar(es[modulo].titulo);

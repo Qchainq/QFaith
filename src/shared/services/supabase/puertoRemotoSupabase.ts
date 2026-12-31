@@ -244,6 +244,8 @@ export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
     columnasMetadatos: [],
     puedeFaltar: true,
   },
+  // Ni qué es cada una: diría quién tiene deudas y quién da (migración 0048).
+  finance_records: { tabla: 'finance_records', columnasMetadatos: [], puedeFaltar: true },
 };
 
 /**

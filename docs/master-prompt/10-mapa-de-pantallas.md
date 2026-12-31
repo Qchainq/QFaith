@@ -31,7 +31,7 @@ puede cerrar la sesión, que se pregunta antes.
 
 Una barra flotante: **Inicio · Agenda · (+) · Biblia · Oración**
 
-- El **«+»** crea algo desde cualquier sitio: apuntar en la agenda, preparar una
+- El **«+»** crea algo desde cualquier sitio: apuntar en la agenda, un gasto o un ingreso, preparar una
   predicación, añadir una persona, escribir en el diario, añadir una petición, empezar un
   hábito, ponerse una meta, guardar un recuerdo o anotar un sermón. Ninguna cabecera lleva otro «+»,
   salvo las listas de «Organizar», donde se crea lo que es de toda la iglesia; las listas vacías,
@@ -87,7 +87,7 @@ días se anduvo: no hay racha que perder.
 O la de la semana: ¿Qué has aprendido durante estos días? Quedan en el Diario.
 
 **Explorar** — Todos los módulos, por categorías: Mi fe · Mi crecimiento · Mi liderazgo · Mi
-comunidad · Mi organización.
+comunidad · Mi organización · Mi mayordomía.
 
 **Mi Inicio** — Para qué se quiere (*Mi vida espiritual*, *Mi crecimiento y discipulado* o *Mi vida
 de liderazgo*), qué pasos lleva el camino, con cuánta calma, los cuatro accesos y si salen las
@@ -181,6 +181,29 @@ Compartir con mi iglesia
 
 Presentación y permiso, la primera vez · Conversación · Conversaciones anteriores
 
+## Mis finanzas, desde Inicio
+
+Tiene identidad propia y acceso directo: su categoría en Explorar, con dos puertas (*Mis finanzas* y
+*Mayordomía*), Gasto e Ingreso en el «+», y su sitio entre los cuatro accesos de Inicio en cuanto alguien
+lleva aquí sus cuentas, salvo que haya elegido otros. **La barra de abajo no cambia:** con un sexto sitio
+los nombres dejan de caber.
+
+- **Primeros pasos** — En qué moneda · Dónde está tu dinero, y cuánto hay · Qué quieres primero. Se
+  puede saltar.
+- **Portada** — Lo que queda del mes, lo que entró y lo que salió, lo disponible, ahorros, deudas,
+  presupuesto, lo que se ha dado y patrimonio «según lo que has apuntado»; los próximos pagos, lo último y
+  una enseñanza. Lo que no hay no ocupa sitio: en su lugar va **un** próximo paso.
+- **Movimientos** — La lista por meses, buscar y filtrar · Uno, con sus cambios · Apuntar, con una frase o
+  a mano: gasto, ingreso, traspaso, apartar, pagar una deuda.
+- **Cuentas** — Todas · Una · Nueva y editar · Cuadrar.
+- **Presupuesto** — El mes · Escribirlo · Mover de una categoría a otra.
+- **Pagos** — Los próximos treinta días y los que se repiten · Uno, y pagarlo · Nuevo y editar.
+- **Deudas** — Todas · Una · Nueva y editar · El plan, con sus dos métodos · Guardar en el Memorial.
+- **Ahorros** — Todos · Uno · Nuevo y editar · Guardar en el Memorial.
+- **Generosidad** · **Informes**, y guardar los movimientos en una hoja de cálculo · **Mayordomía**, con
+  sus diez temas, y un tema.
+- **Ajustes** — Moneda, categorías, identificarse para entrar y tapar las cifras.
+
 ## Desde Inicio
 
 | Módulo | Pantallas |
@@ -259,7 +282,7 @@ ponerlas arriba.**
 
 ## Búsqueda global
 
-Permitirá buscar: agenda, personas, predicaciones, diario, oraciones, hábitos, metas, memorial,
+Permitirá buscar: agenda, personas, predicaciones, diario, oraciones, hábitos, metas, finanzas, memorial,
 notas de la Biblia, sermones y planes, y desde ahí ir a la Biblia con lo mismo. **Se busca en el teléfono.** Lo único que
 sale es una búsqueda en una traducción sin descargar, y se dice antes. Desde la Biblia se abre ya
 puesta en ella. Con el nombre de un libro («salmos», «corintios») se va a elegir su capítulo.

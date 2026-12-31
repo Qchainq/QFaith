@@ -4,7 +4,8 @@
 // descripción ya hecha.
 import type { TFunction } from 'i18next';
 
-import { escrituraDelCalendario } from '@shared/i18n/calendario';
+import { escrituraDelCalendario, mesDe } from '@shared/i18n/calendario';
+import { escribirDinero } from '@shared/i18n/dinero';
 import { diaDe, fechaBreve, fechaLegible } from '@shared/i18n/fechas';
 import { horaLegible } from '@shared/i18n/horas';
 import { minutosLegibles } from '@shared/i18n/minutos';
@@ -91,6 +92,8 @@ function valorLegible(t: TFunction, idioma: string, valor: ValorVisible): string
       return valor.texto;
     case 'fecha':
       return fechaLegible(valor.dia, idioma);
+    case 'mes':
+      return escrituraDelCalendario(idioma).mes(mesDe(`${valor.mes}-01`));
     case 'vacio':
       return t('contenido.sinPoner');
     case 'dias':
@@ -161,6 +164,11 @@ function valorLegible(t: TFunction, idioma: string, valor: ValorVisible): string
         .join(' · ');
     case 'cumple':
       return cumpleLegible(valor.cumple, idioma);
+    case 'dinero':
+      return escribirDinero(valor.valor, valor.moneda, idioma, { conCodigo: true });
+    case 'registro':
+      // Quien enseña dos versiones le pone antes su nombre. Si ya no está, no lo tiene.
+      return t('contenido.sinNombre');
     case 'foto':
       return t('contenido.fotoPuesta');
     case 'clave':

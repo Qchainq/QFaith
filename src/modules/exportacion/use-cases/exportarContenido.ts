@@ -10,6 +10,7 @@
 // De las fotos y los archivos sale aquí la ficha. Los bytes van aparte, al guardar la
 // copia: ver `guardarCopia`.
 import { abrirNotaParaLlevar } from '@modules/acompanamiento/use-cases/notas';
+import { cifrasParaLlevar } from '@modules/finanzas/use-cases/cifrasParaLlevar';
 import type { CuentaGuardada } from '@modules/perfil/use-cases/cuentaGuardada';
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { abrirContenido } from '@shared/services/contenido/abrirContenido';
@@ -127,7 +128,8 @@ export async function exportarContenido(
       });
     }
 
-    modulos.push({ tipo, registros: exportados, ilegibles });
+    const registrosDeAqui = tipo === 'finance_records' ? cifrasParaLlevar(exportados) : exportados;
+    modulos.push({ tipo, registros: registrosDeAqui, ilegibles });
     resumen[tipo] = exportados.length;
     ilegiblesEnTotal += ilegibles;
   }

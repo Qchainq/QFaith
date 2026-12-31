@@ -56,6 +56,7 @@ export const RUTAS = [
   'Agenda',
   'Personas',
   'Predicaciones',
+  'Finanzas',
 ] as const;
 export type Ruta = (typeof RUTAS)[number];
 

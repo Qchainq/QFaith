@@ -23,7 +23,13 @@
 import { z } from 'zod';
 
 /** A qué se puede adjuntar un archivo (Documento 12, tabla 15). */
-export const ORIGENES_ARCHIVO = ['journal', 'prayer', 'memorial', 'sermon_note'] as const;
+export const ORIGENES_ARCHIVO = [
+  'journal',
+  'prayer',
+  'memorial',
+  'sermon_note',
+  'finance',
+] as const;
 export type OrigenArchivo = (typeof ORIGENES_ARCHIVO)[number];
 
 /**

@@ -15,6 +15,7 @@ const usa = (mas: Partial<LoQueUsa> = {}): LoQueUsa => ({
   personas: 0,
   predicaciones: 0,
   leAcompanan: false,
+  finanzas: false,
   ...mas,
 });
 
@@ -56,6 +57,19 @@ describe('los accesos', () => {
     expect(de('liderazgo', null, { leAcompanan: true })[0]).toBe('personas');
   });
 
+  it('quien lleva aquí sus cuentas las tiene a mano, y lo suyo va delante', () => {
+    const lleva = { finanzas: true };
+    expect(de('espiritual', null, lleva)).toEqual(['diario', 'planes', 'habitos', 'finanzas']);
+    expect(de('liderazgo', null, lleva)).toEqual([
+      'personas',
+      'predicaciones',
+      'iglesia',
+      'finanzas',
+    ]);
+    // Si eligió otros, no se le cuelan.
+    expect(de('espiritual', ['metas', 'diario'], lleva)).toEqual(['metas', 'diario']);
+  });
+
   it('los que eligió, en su orden, y tantos como eligió', () => {
     expect(de('liderazgo', ['sermones', 'metas'])).toEqual(['sermones', 'metas']);
   });
@@ -71,7 +85,7 @@ describe('los accesos', () => {
   });
 
   it('lo que no se conoce, lo repetido y lo que ya está en la barra no se cuela', () => {
-    expect(de('espiritual', ['finanzas', 'biblia', 'metas', 'metas'])).toEqual([
+    expect(de('espiritual', ['dinero', 'biblia', 'metas', 'metas'])).toEqual([
       'metas',
       'diario',
       'planes',

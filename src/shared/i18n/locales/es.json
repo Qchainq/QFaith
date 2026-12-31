@@ -71,7 +71,8 @@
       "user_reading_plans": "Seguir con tu plan de lectura",
       "agenda_plans": "Seguir preparando la semana",
       "accompaniment_records": "Seguir con lo de un acompañamiento",
-      "reflexion": "Seguir con tu reflexión"
+      "reflexion": "Seguir con tu reflexión",
+      "finance_records": "Seguir con lo de tus finanzas"
     },
     "recuperado": "Esto es lo que estabas escribiendo. Todavía no está guardado.",
     "cambiado": "Esto es lo que estabas escribiendo, pero lo que ya tenías guardado ha cambiado después. Si guardas, se queda lo que ves aquí. Si sales sin guardar, se queda lo otro.",
@@ -125,7 +126,9 @@
       "pulso": "Pulso",
       "semana": "Planear semana",
       "tareas": "Tareas",
-      "horario": "Horario"
+      "horario": "Horario",
+      "finanzas": "Finanzas",
+      "mayordomia": "Mayordomía"
     },
     "abrirPerfil": "Tu perfil",
     "personas": {
@@ -161,7 +164,7 @@
     "campo": "Qué quieres encontrar",
     "ejemplo": "Una palabra o Juan 3:16",
     "borrar": "Borrar lo escrito",
-    "queSeBusca": "Busca en tu agenda, tus personas, tus predicaciones, tu diario, tus oraciones, tus hábitos, tus metas, tu memorial, tus notas, tus sermones y tus planes. También puedes ir a un pasaje de la Biblia o a cualquier parte de la aplicación.",
+    "queSeBusca": "Busca en tu agenda, tus personas, tus predicaciones, tu diario, tus oraciones, tus hábitos, tus metas, tu memorial, tus notas, tus sermones, tus planes y tus finanzas. También puedes ir a un pasaje de la Biblia o a cualquier parte de la aplicación.",
     "queSeBuscaEnLaBiblia": "Escribe un pasaje, como «Juan 3:16», el nombre de un libro o una palabra. También salen tus notas de la Biblia.",
     "privacidad": "Se busca dentro de este teléfono. Lo que guardas en el Arca no sale aquí.",
     "pasajes": "Ir al pasaje",
@@ -181,7 +184,8 @@
       "memorial": "Memorial",
       "notas": "Notas de la Biblia",
       "sermones": "Sermones",
-      "planes": "Planes de lectura"
+      "planes": "Planes de lectura",
+      "finanzas": "Finanzas"
     },
     "masEn": "Más en {{grupo}}",
     "diaDelPlan": "{{plan}}, día {{numero}}",
@@ -212,7 +216,8 @@
       "notas": "Biblia",
       "memorial": "Memorial",
       "sermones": "Sermones",
-      "planes": "Planes"
+      "planes": "Planes",
+      "finanzas": "Finanzas"
     },
     "soloEn": "Buscar solo en {{donde}}",
     "enTodo": "Buscar en todo",
@@ -1011,7 +1016,8 @@
       "apagados_sermon": "Tienes apagados los avisos de sermones. Enciéndelos para que este suene.",
       "denegado": "Este teléfono no permite avisos de Agenda de Líder. Puedes permitirlos en sus ajustes.",
       "pasado": "El momento de ese aviso ya ha pasado, así que no sonará. Puedes elegir otro.",
-      "silencio": "Ese aviso no sonará: tus horas sin avisos van de {{desde}} a {{hasta}}. Puedes elegir otra hora o cambiarlas."
+      "silencio": "Ese aviso no sonará: tus horas sin avisos van de {{desde}} a {{hasta}}. Puedes elegir otra hora o cambiarlas.",
+      "apagados_finanzas": "Tienes apagados los avisos de tus finanzas. Enciéndelos para que este suene."
     },
     "maximo": {
       "ninguno": "Has elegido que no te llegue ninguno de estos avisos.",
@@ -1313,7 +1319,7 @@
     },
     "letra": {
       "titulo": "Cómo lees",
-      "tamano": "Letra al {{porciento}} %",
+      "tamano": "Letra al {{porciento}} %",
       "muestra": "Aa",
       "sinApagarse": "Que no se apague mientras lees",
       "sinApagarseAyuda": "La pantalla sigue encendida y sin bloquear, hasta una hora sin tocarla. No la dejes sola: tu cuenta queda abierta."
@@ -1692,6 +1698,10 @@
         "sermon": {
           "nombre": "Sermones",
           "deQue": "Lo que te propusiste al escucharlos"
+        },
+        "finanzas": {
+          "nombre": "Finanzas",
+          "deQue": "Pagos, cuotas y lo que quieras apartar. Nunca dicen cuánto ni a quién"
         }
       },
       "silencioDesde": "Sin avisos desde",
@@ -2086,7 +2096,9 @@
         "hasta_one": "Uno al día y silencio de noche",
         "hasta_other": "Hasta {{count}} al día y silencio de noche",
         "cualquierHora_one": "Uno al día, a cualquier hora",
-        "cualquierHora_other": "Hasta {{count}} al día, a cualquier hora"
+        "cualquierHora_other": "Hasta {{count}} al día, a cualquier hora",
+        "soloPagos": "Solo los de tus pagos",
+        "soloAgendaYPagos": "Los de tu agenda y tus pagos"
       },
       "bloqueo": {
         "abrirYEspera": "Al abrir, y tras {{plazo}} sin usarla",
@@ -2915,6 +2927,10 @@
       "manana": {
         "titulo": "Tu día siguiente",
         "cuerpo": "Puedes dejarlo preparado en un momento."
+      },
+      "finanzas": {
+        "titulo": "Tus finanzas",
+        "cuerpo": "Se acerca algo que tienes apuntado."
       }
     },
     "apertura": {
@@ -3957,6 +3973,11 @@
         "nombre": "Acompañamiento",
         "cuantos_one": "{{count}} apunte de un proceso",
         "cuantos_other": "{{count}} apuntes de procesos"
+      },
+      "finanzas": {
+        "nombre": "Finanzas",
+        "cuantos_one": "{{count}} apunte",
+        "cuantos_other": "{{count}} apuntes"
       }
     },
     "aviso": {
@@ -4052,7 +4073,23 @@
       "acompanamiento_atencion": "Persona a la que cuidar más",
       "acompanamiento_mio": "Mi proceso",
       "agenda_inicio": "Mi Inicio",
-      "agenda_retrato": "Tu foto de perfil"
+      "agenda_retrato": "Tu foto de perfil",
+      "finance_records": "Algo de tus finanzas",
+      "finanzas_ajustes": "Ajustes de tus finanzas",
+      "finanzas_cuenta": "Cuenta",
+      "finanzas_fijo": "Pago fijo",
+      "finanzas_presupuesto": "Presupuesto",
+      "finanzas_deuda": "Deuda",
+      "finanzas_ahorro": "Ahorro",
+      "finanzas_ingreso": "Ingreso",
+      "finanzas_gasto": "Gasto",
+      "finanzas_traspaso": "Traspaso",
+      "finanzas_aporte": "Apartado para un ahorro",
+      "finanzas_retiro": "Sacado de un ahorro",
+      "finanzas_pago": "Pago de una deuda",
+      "finanzas_prestamo": "Préstamo recibido",
+      "finanzas_ajuste": "Ajuste de una cuenta",
+      "finanzas_movimiento": "Movimiento"
     },
     "campos": {
       "entry_type": "Tipo",
@@ -4160,7 +4197,38 @@
       "miNombre": "Con qué nombre te ve",
       "experiencia": "Para qué te ayuda Inicio",
       "despues": "Cómo estabas después",
-      "foto": "Foto"
+      "foto": "Foto",
+      "valor": "Valor",
+      "categoria": "Categoría",
+      "dar": "Para qué se da",
+      "cuenta": "Cuenta",
+      "cuentaDestino": "La otra cuenta",
+      "deuda": "Deuda",
+      "ahorro": "Ahorro",
+      "interes": "Intereses",
+      "persona": "Persona",
+      "inicial": "Con cuánto empezó",
+      "tipo": "Tipo",
+      "desde": "Desde",
+      "cerrada": "Cerrada",
+      "primera": "Primera vez",
+      "enPausa": "En pausa",
+      "cuota": "Cuota",
+      "tasa": "Tasa de interés",
+      "cada": "La tasa es",
+      "valorInicial": "Cuánto se pidió",
+      "cupo": "Cupo",
+      "objetivo": "Objetivo",
+      "aporte": "Cuánto se aparta",
+      "para": "Para el día",
+      "cerrado": "Terminado",
+      "mes": "Mes",
+      "ingreso": "Lo que se espera recibir",
+      "presupuestado": "Presupuestado",
+      "moneda": "Moneda",
+      "conLlave": "Pide identificarse",
+      "tapadas": "Cifras tapadas",
+      "extra": "Para pagar de más cada mes"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "De «{{titulo}}»",
@@ -4176,7 +4244,8 @@
     "conDetalle": "{{que}} ({{detalle}})",
     "minutos": "{{count}} min",
     "minutosYSegundos": "{{tiempo}} min",
-    "fotoPuesta": "puesta"
+    "fotoPuesta": "puesta",
+    "sinNombre": "Una que ya no está"
   },
   "porDecidir": {
     "titulo": "Cambios por decidir",
@@ -4488,7 +4557,8 @@
       "cumple": "Cumpleaños",
       "predicacion": "Predicación",
       "ensenanza": "Enseñanza",
-      "paso": "Preparación"
+      "paso": "Preparación",
+      "pago": "Pago"
     },
     "dias": {
       "hoy": "Hoy, {{dia}}",
@@ -5403,6 +5473,12 @@
       "ninguno": "En los siguientes 30 días no vemos un hueco así de largo dentro de tu horario.",
       "masAdelante": "Buscar más adelante",
       "puesto": "Puesto: {{hueco}}"
+    },
+    "pago": {
+      "porPagar": "Por pagar",
+      "pagado": "Pagado",
+      "apartar": "Apartar para {{nombre}}",
+      "reservado": "Un pago tuyo"
     }
   },
   "crear": {
@@ -5446,6 +5522,14 @@
     "plan": {
       "titulo": "Crear un plan de lectura",
       "detalle": "Qué leer, y en cuánto tiempo"
+    },
+    "gasto": {
+      "titulo": "Apuntar un gasto",
+      "detalle": "En una frase, o paso a paso"
+    },
+    "ingreso": {
+      "titulo": "Apuntar un ingreso",
+      "detalle": "Lo que has recibido"
     }
   },
   "hora": {
@@ -7434,6 +7518,10 @@
       "organizacion": {
         "titulo": "Mi organización",
         "detalle": "Para que haya tiempo para lo que importa"
+      },
+      "finanzas": {
+        "titulo": "Mi mayordomía",
+        "detalle": "Cuidar bien lo que Dios ha puesto en tus manos"
       }
     },
     "paraQue": {
@@ -7456,7 +7544,9 @@
       "agenda": "Tus citas y lo que trae cada día",
       "semana": "Decide con calma qué va primero",
       "tareas": "Lo que tienes por hacer, con fecha o sin ella",
-      "horario": "Con qué horas cuentas, y cuándo descansas"
+      "horario": "Con qué horas cuentas, y cuándo descansas",
+      "finanzas": "Lo que entra, lo que sale, lo que debes y lo que das",
+      "mayordomia": "Lo que la Biblia enseña sobre el dinero, tema a tema"
     },
     "tambien": {
       "biblia": "palabra escritura versículos libros favoritos subrayados",
@@ -7478,7 +7568,9 @@
       "agenda": "calendario citas reuniones",
       "semana": "organizar planificar",
       "tareas": "pendientes por hacer",
-      "horario": "horas descanso disponibilidad"
+      "horario": "horas descanso disponibilidad",
+      "finanzas": "dinero plata gastos ingresos presupuesto deudas ahorro cuentas pagos diezmo ofrenda economía",
+      "mayordomia": "dinero finanzas generosidad administración contentamiento honestidad trabajo lecciones"
     }
   },
   "reflexion": {
@@ -7927,5 +8019,1975 @@
     "cuantos_other": "{{count}} pasos",
     "quedan_one": "Te queda {{count}} paso",
     "quedan_other": "Te quedan {{count}} pasos"
+  },
+  "finanzas": {
+    "titulo": "Mis finanzas",
+    "lema": "Aprende a administrar con sabiduría lo que Dios ha puesto en tus manos.",
+    "categorias": {
+      "salario": "Salario",
+      "negocio": "Negocio",
+      "comisiones": "Comisiones",
+      "ventas": "Ventas",
+      "honorarios": "Honorarios",
+      "arriendos": "Arriendos",
+      "otrosIngresos": "Otros ingresos",
+      "alimentacion": "Alimentación",
+      "vivienda": "Vivienda",
+      "transporte": "Transporte",
+      "servicios": "Servicios públicos",
+      "educacion": "Educación",
+      "salud": "Salud",
+      "familia": "Familia",
+      "iglesia": "Iglesia",
+      "entretenimiento": "Entretenimiento",
+      "compras": "Compras",
+      "impuestos": "Impuestos",
+      "generosidad": "Generosidad",
+      "deudas": "Deudas",
+      "otros": "Otros",
+      "tuya": "Una tuya"
+    },
+    "destinos": {
+      "diezmo": "Diezmo",
+      "ofrenda": "Ofrenda",
+      "necesidad": "Ayuda a quien lo necesita",
+      "donacion": "Donación",
+      "misiones": "Misiones",
+      "ministerio": "Apoyo a un ministerio",
+      "ayudaFamiliar": "Ayuda familiar"
+    },
+    "tiposDeCuenta": {
+      "efectivo": "Efectivo",
+      "banco": "Cuenta bancaria",
+      "ahorros": "Cuenta de ahorros",
+      "billetera": "Billetera digital",
+      "otra": "Otra"
+    },
+    "clasesDePago": {
+      "arriendo": "Arriendo",
+      "servicios": "Servicios públicos",
+      "internet": "Internet",
+      "telefonia": "Telefonía",
+      "credito": "Crédito",
+      "tarjeta": "Tarjeta",
+      "seguro": "Seguro",
+      "matricula": "Matrícula",
+      "impuestos": "Impuestos",
+      "suscripcion": "Suscripción",
+      "otro": "Otro"
+    },
+    "clasesDeDeuda": {
+      "prestamo": "Préstamo",
+      "tarjeta": "Tarjeta de crédito",
+      "persona": "Con una persona",
+      "otra": "Otra"
+    },
+    "paraQueSeAhorra": {
+      "emergencia": "Fondo de emergencia",
+      "vivienda": "Vivienda",
+      "vehiculo": "Vehículo",
+      "estudios": "Estudios",
+      "viaje": "Viajar",
+      "emprender": "Emprender",
+      "hijos": "Hijos",
+      "jubilacion": "Jubilación",
+      "otro": "Otra cosa"
+    },
+    "tasas": {
+      "anual": "Al año",
+      "mensual": "Al mes"
+    },
+    "tipos": {
+      "ingreso": "Ingreso",
+      "gasto": "Gasto",
+      "traspaso": "Traspaso",
+      "aporte": "Apartado para un ahorro",
+      "retiro": "Sacado de un ahorro",
+      "pago": "Pago de una deuda",
+      "prestamo": "Préstamo recibido",
+      "ajuste": "Ajuste"
+    },
+    "cargando": "Abriendo tus finanzas…",
+    "tapada": "Cifra tapada",
+    "lineaDeAhorro": "Ahorro",
+    "campo": {
+      "enContra": "Está en contra. Cambiar a favor",
+      "aFavor": "Está a favor. Cambiar a en contra"
+    },
+    "elegir": {
+      "categoria": "Categoría",
+      "masCategorias": "Ver todas",
+      "sinCuenta": "Sin decir"
+    },
+    "cuando": {
+      "cadaCuanto": "¿Cada cuánto?",
+      "unaVez": "Una sola vez",
+      "semana": "Cada semana",
+      "dosSemanas": "Cada dos semanas",
+      "mes": "Cada mes",
+      "dosMeses": "Cada dos meses",
+      "tresMeses": "Cada tres meses",
+      "seisMeses": "Cada seis meses",
+      "ano": "Cada año",
+      "otra": "Como está ahora",
+      "hasta": "Hasta cuándo",
+      "aviso": "Recordármelo",
+      "sinAviso": "No",
+      "eseDia": "Ese día",
+      "privacidad": "El aviso no dice cuánto es ni a quién se le paga."
+    },
+    "mayordomia": {
+      "temas": {
+        "administracion": {
+          "titulo": "Administración",
+          "resumen": "Cuidar bien lo poco, y lo que no es tuyo",
+          "palabra": "Jesús habla de ser fiel con lo pequeño. La confianza no depende de cuánto tiene alguien, sino de cómo trata lo que pasa por sus manos. Y pone el dinero en su lugar: se nos confía por un tiempo, y no es la riqueza verdadera.",
+          "contexto": "Estas palabras cierran una historia difícil: la de un administrador al que despiden y que actúa con astucia antes de irse (Lucas 16:1-9). Jesús no celebra su engaño. Se fija en que supo prever, y desde ahí pregunta qué hacemos nosotros con lo que tenemos a cargo.",
+          "lectura": "A veces se lee como una fórmula: sé fiel con poco dinero y recibirás mucho. El pasaje no dice eso. Lo que pone frente al dinero es la riqueza verdadera, y el versículo que sigue avisa de que no se puede servir a los dos señores. Tampoco mide a nadie por lo que tiene.",
+          "aplicacion": "Ser fiel en lo poco puede empezar por algo así de pequeño:",
+          "puntos": {
+            "mirar": {
+              "titulo": "Saber en qué se va",
+              "texto": "Administrar empieza por mirar. Casi nadie calcula bien de memoria lo que gasta: los pagos pequeños y frecuentes se olvidan. Apuntarlos unas semanas da una imagen real, sin cambiar nada todavía."
+            },
+            "disponible": {
+              "titulo": "Lo que hay no es todo lo que puedes gastar",
+              "texto": "Del dinero de una cuenta, una parte ya tiene destino: el arriendo que vence, la cuota, lo que apartas. Lo disponible de verdad es lo que queda después de eso."
+            },
+            "ajeno": {
+              "titulo": "Lo que es de otros",
+              "texto": "El dinero de la caja del trabajo, de un grupo o de un familiar se lleva aparte y con cuentas claras. Mezclarlo con lo tuyo complica las cosas aunque haya buena intención."
+            }
+          }
+        },
+        "diligencia": {
+          "titulo": "Diligencia",
+          "resumen": "Pensarlo antes y avanzar sin prisa",
+          "palabra": "El proverbio compara dos maneras de hacer las cosas: la de quien piensa y trabaja con constancia, y la de quien se precipita. La primera suele llevar a tener lo necesario; la segunda, a que falte.",
+          "contexto": "Proverbios recoge sabiduría de la experiencia en frases cortas. Dicen lo que suele pasar, no lo que pasa siempre. El mismo libro reconoce que el trabajo de una persona pobre puede perderse por una injusticia, y no por descuido (Proverbios 13:23).",
+          "lectura": "No es una promesa de que quien trabaje mucho se hará rico, ni la prueba de que a quien le va mal no se ha esforzado. Hay enfermedades, despidos y países en crisis. Lo que enseña es el valor de la constancia frente al apuro.",
+          "aplicacion": "La constancia se construye con algo que se pueda repetir:",
+          "puntos": {
+            "apuro": {
+              "titulo": "El precio del apuro",
+              "texto": "Las decisiones de dinero que se toman con prisa suelen salir más caras: la compra de último minuto, el préstamo que se firma sin leer, el negocio que «se cierra hoy». Esperar un día antes de una compra grande ya cambia muchas."
+            },
+            "repetir": {
+              "titulo": "Lo pequeño, repetido",
+              "texto": "Apuntar un gasto lleva segundos. Repasar la semana, diez minutos. Lo que cambia las cuentas no es un gran esfuerzo un día, sino algo pequeño que se repite."
+            },
+            "puesto": {
+              "titulo": "Que no dependa de acordarse",
+              "texto": "Un pago con recordatorio o un aporte con fecha no necesitan fuerza de voluntad. Decidirlo una vez y dejarlo puesto evita recargos y olvidos."
+            }
+          }
+        },
+        "deudas": {
+          "titulo": "Deudas",
+          "resumen": "Qué cuesta deber, y cómo recuperar el aire",
+          "palabra": "El proverbio observa algo que conoce cualquiera que haya debido dinero: quien presta tiene poder sobre quien recibe. Deber quita libertad para decidir, y conviene saberlo antes de firmar.",
+          "contexto": "Cuando se escribió, quien no podía pagar podía perder su tierra o acabar trabajando para su acreedor. Por eso la ley de Israel protegía al deudor: no permitía cobrar intereses a la persona pobre y mandaba perdonar deudas cada siete años (Éxodo 22:25; Deuteronomio 15:1-2).",
+          "lectura": "El proverbio describe, no prohíbe. No dice que deber sea pecado, y la propia Biblia da por hecho que se presta y se pide. Hay creyentes que prefieren no endeudarse nunca y se apoyan en Romanos 13:8; otros entienden que ese texto habla de cumplir con lo que se debe. Coinciden en pagar lo acordado y en no tomarse una deuda a la ligera. Y deber no dice nada de la fe de nadie: muchas deudas nacen de una enfermedad, de un despido o de ayudar.",
+          "aplicacion": "No hace falta resolverlo todo hoy. Saber cuánto debes, y a quién, ya es un paso:",
+          "puntos": {
+            "intereses": {
+              "titulo": "Qué son los intereses",
+              "texto": "Es lo que cobra quien presta por dejarte usar su dinero. Se dicen en porcentaje, al mes o al año, y no es lo mismo: un 2 % al mes es casi un 27 % al año, porque los intereses que no se pagan también dan intereses. Para comparar dos préstamos, mira la tasa anual con todo incluido: seguros, cuota de manejo y comisiones."
+            },
+            "capacidad": {
+              "titulo": "Cuánto puedes pagar",
+              "texto": "Tu capacidad de pago es lo que te queda cada mes después de lo necesario: casa, comida, transporte, salud y las cuotas que ya tienes. Si la cuota nueva solo cabe cuando todo sale bien, no cabe. Haz la cuenta con un mes flojo, no con el mejor."
+            },
+            "responsable": {
+              "titulo": "Antes de endeudarte",
+              "texto": "Piensa para qué es: no pesa igual algo que durará años, o que te ayuda a trabajar, que una compra que se olvida antes de acabar de pagarla. Compara al menos dos ofertas, pregunta cuánto habrás pagado en total y qué pasa si te atrasas, y no firmes con prisa."
+            },
+            "riesgos": {
+              "titulo": "Dónde se complica",
+              "texto": "Pagar solo el mínimo de la tarjeta alarga la deuda durante años. Un préstamo para pagar otro solo ayuda si es más barato y el viejo no se vuelve a usar. Ser fiador es responder por una deuda como si fuera tuya. Y los préstamos informales, como el «gota a gota», cobran muchísimo y pueden traer amenazas: si estás en uno, cuéntaselo a alguien de confianza y busca ayuda de las autoridades."
+            },
+            "estrategias": {
+              "titulo": "Cómo recuperar estabilidad",
+              "texto": "Primero, no sumes deuda nueva y apunta todas las que tienes. Paga el mínimo de cada una y pon lo que puedas de más en una sola: la más pequeña, para verla desaparecer pronto (bola de nieve), o la de tasa más alta, para pagar menos intereses (avalancha). Si no alcanzas, habla con quien te prestó antes de atrasarte: muchas entidades aceptan cambiar el plazo o la cuota."
+            }
+          }
+        },
+        "generosidad": {
+          "titulo": "Generosidad",
+          "resumen": "Dar con libertad y con alegría",
+          "palabra": "Pablo deja la decisión en el corazón de cada persona. Dar nace de haberlo pensado, sin tristeza ni obligación. Lo que el texto destaca no es la cifra, sino la alegría de quien da.",
+          "contexto": "Pablo está reuniendo una ayuda para creyentes pobres de Jerusalén, y escribe a una iglesia que se había ofrecido a participar. En el capítulo anterior pone de ejemplo a los de Macedonia, que dieron siendo pobres, y aclara que no se trata de que unos pasen apuros para que otros estén cómodos (2 Corintios 8:1-15).",
+          "lectura": "El versículo anterior habla de sembrar y cosechar, y a veces se usa para pedir dinero a cambio de una bendición económica. En el texto, lo que se recibe es para poder seguir haciendo el bien, no para enriquecerse. Sobre el diezmo hay más de una lectura entre creyentes: hay quien lo ve como una práctica que sigue vigente, y quien lo ve como parte de la ley antigua que hoy orienta, pero no obliga. Aquí no tomamos partido: es una convicción tuya.",
+          "aplicacion": "Lo que apuntes aquí no lo ve nadie más, tampoco tu iglesia:",
+          "puntos": {
+            "presupuesto": {
+              "titulo": "Dar también se planea",
+              "texto": "Lo que se decide con calma se da con más libertad que lo que se pide de repente. Ponerle un lugar en tu presupuesto, el que tú decidas, ayuda a que sea algo pensado y no un impulso."
+            },
+            "necesario": {
+              "titulo": "Sin descuidar lo necesario",
+              "texto": "Dar no debería dejar a tu familia sin comida ni sumar una deuda. Si este mes no se puede con dinero, también se da tiempo, compañía o un plato de comida."
+            },
+            "presion": {
+              "titulo": "Cuándo es presión",
+              "texto": "Si alguien te promete que recibirás más si das, te dice que te irá mal si no lo haces o quiere que se sepa cuánto diste, eso es presión. Puedes decir que no, preguntar en qué se usa el dinero y tomarte tu tiempo."
+            }
+          }
+        },
+        "contentamiento": {
+          "titulo": "Contentamiento",
+          "resumen": "En paz con mucho o con poco",
+          "palabra": "Pablo cuenta que aprendió a estar en paz en la abundancia y en la escasez. No le salió solo: lo aprendió. Y su fuerza no venía de que cambiaran las circunstancias, sino de Cristo.",
+          "contexto": "Escribe desde la cárcel para agradecer una ayuda que le enviaron. No finge que no le hiciera falta: les dice que hicieron bien en acompañarlo en su dificultad (Filipenses 4:14). Estar en paz no le impide recibir ayuda.",
+          "lectura": "La frase más conocida de este pasaje se usa a menudo como «todo me va a salir bien». En su sitio dice otra cosa: puedo pasar por todo esto, lo bueno y lo difícil, sostenido por Cristo. No promete un ascenso ni una compra. Y estar en paz tampoco es resignarse a una injusticia: se puede agradecer y, a la vez, buscar un salario mejor.",
+          "aplicacion": "Mirar en qué se va el dinero, sin reñirte, ayuda a ver qué te da de verdad lo que buscabas:",
+          "puntos": {
+            "deseo": {
+              "titulo": "Necesidad y gusto",
+              "texto": "Separar lo que hace falta de lo que apetece no es para prohibirse lo segundo, sino para que no compita con la comida o el arriendo. Un gusto previsto se disfruta más que uno que luego pesa."
+            },
+            "comparar": {
+              "titulo": "Gastar por comparación",
+              "texto": "Mucho gasto sale de mirar a los demás: el teléfono de un amigo, la fiesta de una foto. Las fotos no enseñan las cuotas. Antes de comprar, sirve pensar si lo querrías igual si nadie fuera a verlo."
+            },
+            "crecer": {
+              "titulo": "Cuando entra más",
+              "texto": "Al ganar más, los gastos suelen crecer a la misma velocidad, y al final queda lo mismo. Decidir de antemano qué harás con un aumento, aunque sea con una parte, evita que se vaya solo."
+            }
+          }
+        },
+        "ahorro": {
+          "titulo": "Ahorro y previsión",
+          "resumen": "Guardar en el buen tiempo para el difícil",
+          "palabra": "La hormiga trabaja y guarda en verano sin que nadie la mande. El proverbio invita a mirar algo pequeño y aprender de ello: prepararse cuando se puede, para cuando no se pueda.",
+          "contexto": "Se lo dice a quien podría hacer algo y lo va dejando para luego. No habla de quien no gana lo suficiente: no poder ahorrar cuando apenas alcanza para comer no es pereza.",
+          "lectura": "Guardar no es lo mismo que acumular. Jesús contó la historia de un hombre que llenó sus graneros y puso en ellos toda su seguridad (Lucas 12:16-21). La Biblia sostiene las dos cosas: prever es sabio, y lo guardado no puede ser en lo que uno confía.",
+          "aplicacion": "Empieza por una cantidad que puedas mantener:",
+          "puntos": {
+            "primero": {
+              "titulo": "Primero apartar, luego gastar",
+              "texto": "Si se ahorra lo que sobra, casi nunca sobra. Apartar una cantidad el mismo día que llega el dinero, aunque sea pequeña, hace que el resto del mes se ajuste a lo que queda."
+            },
+            "paraQue": {
+              "titulo": "Un ahorro con nombre",
+              "texto": "Cuesta menos no tocar lo que tiene un para qué: un fondo para imprevistos, la matrícula, un viaje. Cada uno con su cifra y, si la tiene, su fecha."
+            },
+            "donde": {
+              "titulo": "Dónde guardarlo",
+              "texto": "Lo que puedas necesitar mañana va en un sitio seguro del que se saque fácil. Lo que no tocarás en años puede ir donde rinda algo. Pregunta siempre si la entidad está vigilada por el Estado y si tus ahorros tienen un seguro."
+            }
+          }
+        },
+        "honestidad": {
+          "titulo": "Honestidad",
+          "resumen": "Cuentas claras con los demás y contigo",
+          "palabra": "Las balanzas falsas eran la trampa más común del mercado: una pesa alterada, y quien compraba pagaba de más sin saberlo. El proverbio dice que a Dios le importa lo que pasa en el mostrador, y no solo en el culto.",
+          "contexto": "El engaño lo sufrían sobre todo quienes menos tenían. Por eso la ley y los profetas vuelven una y otra vez a las pesas justas (Levítico 19:35-36; Amós 8:4-6).",
+          "lectura": "Habla de comerciantes, y sirve para cualquier trato en el que uno sabe algo que el otro no: vender algo con una falla, inflar una factura, callar una comisión. No es una lupa para sospechar de los demás; es una pregunta para las cuentas propias.",
+          "aplicacion": "Un trato queda claro cuando los dos lo ven igual:",
+          "puntos": {
+            "escrito": {
+              "titulo": "Los acuerdos, por escrito",
+              "texto": "Entre amigos y familiares se suele prestar de palabra, y ahí se rompen relaciones. Un mensaje que diga cuánto es, cuándo se devuelve y qué pasa si no se puede protege a los dos."
+            },
+            "letra": {
+              "titulo": "Leer lo que se firma",
+              "texto": "Lo que más importa suele ir en letra pequeña: la tasa después de los primeros meses, los seguros añadidos, la multa por cancelar. Pedir que te lo expliquen no es desconfiar."
+            },
+            "contigo": {
+              "titulo": "Honestidad contigo",
+              "texto": "Unas cuentas maquilladas solo engañan a quien las lleva. Apuntar también lo que incomoda es lo que permite decidir. Aquí no lo ve nadie más."
+            }
+          }
+        },
+        "trabajo": {
+          "titulo": "Trabajo",
+          "resumen": "Trabajar bien, sin que el trabajo lo sea todo",
+          "palabra": "Pablo invita a trabajar de corazón, como para el Señor. Cualquier tarea honrada tiene dignidad, también la que nadie ve o la que se paga poco.",
+          "contexto": "Se lo escribe a personas esclavizadas, que no habían elegido su trabajo ni cobraban por él. Les recuerda que su valor no lo pone su dueño, y enseguida pide a los amos justicia y un trato igual (Colosenses 3:22 a 4:1).",
+          "lectura": "Este texto se usó durante siglos para justificar abusos, y no da para eso. Trabajar de corazón no obliga a aguantar un maltrato, un sueldo que no llega o jornadas sin fin: reclamar lo justo también es honrado (Santiago 5:4). Y tu valor no depende de lo que produces: quien busca empleo, cuida a alguien o no puede trabajar vale lo mismo.",
+          "aplicacion": "Conocer lo que entra de verdad es la base de todo lo demás:",
+          "puntos": {
+            "llega": {
+              "titulo": "Lo que ganas y lo que te llega",
+              "texto": "Del salario se suelen descontar salud, pensión y, a veces, impuestos. Haz tus planes con lo que te llega a la mano, y mira el recibo de pago: ahí se ve si te están haciendo los aportes."
+            },
+            "variable": {
+              "titulo": "Si tus ingresos cambian",
+              "texto": "Quien vende, cobra por horas o trabaja por su cuenta no gana igual cada mes. Una forma de manejarlo es hacer el presupuesto con un mes flojo y guardar parte de los buenos para completarlo."
+            },
+            "negocio": {
+              "titulo": "Separar lo del negocio",
+              "texto": "En un negocio, lo que vendes no es lo que ganas: antes salen la mercancía, el arriendo y los impuestos. Tener una cuenta para el negocio y otra para la casa deja ver si de verdad queda algo."
+            }
+          }
+        },
+        "prudencia": {
+          "titulo": "Prudencia",
+          "resumen": "Ver venir el problema y prepararse",
+          "palabra": "La persona prudente ve el peligro y se cubre; la ingenua sigue de largo y lo sufre. Prever no es vivir con miedo: es mirar hacia delante mientras todavía se puede hacer algo.",
+          "contexto": "El mismo dicho aparece casi igual en Proverbios 22:3. En un mundo sin seguros ni hospitales, una mala cosecha o un robo podían hundir a una familia. Anticiparse era una forma de cuidar a los suyos.",
+          "lectura": "No dice que todo lo malo se pueda evitar. Hay golpes que nadie ve venir, y sufrirlos no es haber sido imprudente. Tampoco opone la fe a prepararse: José guardó grano durante siete años antes del hambre (Génesis 41). Confiar en Dios y tener un plan van juntos.",
+          "aplicacion": "Un poco de margen hoy evita un préstamo mañana:",
+          "puntos": {
+            "previsibles": {
+              "titulo": "Imprevistos que sí se ven venir",
+              "texto": "Una llanta gastada, la matrícula, el impuesto del carro: no se sabe el día exacto, pero se sabe que llegarán. Sumar lo de todo el año y dividirlo entre doce los convierte en un pago más."
+            },
+            "seguro": {
+              "titulo": "Para qué sirve un seguro",
+              "texto": "Pagas poco cada cierto tiempo para no tener que pagar mucho de golpe. Tiene sentido para lo que no podrías cubrir: una hospitalización, un incendio, que falte quien sostiene la casa. Mira qué cubre, qué no y cuánto pones tú."
+            },
+            "estafas": {
+              "titulo": "Reconocer una estafa",
+              "texto": "Suelen parecerse: mucha ganancia, sin riesgo y hay que decidir ya. También piden claves o códigos por teléfono, o que traigas a más gente. Que lo ofrezca alguien de la iglesia o de la familia no lo hace seguro: a esa persona también pudieron engañarla."
+            }
+          }
+        },
+        "planificacion": {
+          "titulo": "Planificación",
+          "resumen": "Hacer la cuenta antes de empezar",
+          "palabra": "Jesús pregunta quién empieza a construir una torre sin sentarse antes a calcular si le alcanza. Hacer la cuenta no es falta de entusiasmo: es tomarse en serio lo que se empieza.",
+          "contexto": "Jesús no está dando un consejo de construcción. Habla a una multitud de lo que cuesta seguirlo, y usa el cálculo como ejemplo de algo que todos entienden (Lucas 14:25-33).",
+          "lectura": "Por eso este texto no es una lección de finanzas, ni promete que lo bien planeado saldrá bien. Lo traemos aquí por el ejemplo: Jesús da por hecho que una persona sensata calcula antes de empezar. Lo principal del pasaje es otra cosa, y vale la pena leerlo entero.",
+          "aplicacion": "Un plan cabe en unos minutos:",
+          "puntos": {
+            "presupuesto": {
+              "titulo": "Qué es un presupuesto",
+              "texto": "Es decidir a dónde irá el dinero antes de que llegue. Se pone lo que esperas recibir, lo que no se puede mover y lo que sí, y se ajusta hasta que cuadre. No tiene que salir bien a la primera: el segundo mes ya se parece más a tu vida."
+            },
+            "completo": {
+              "titulo": "El costo completo",
+              "texto": "Casi nada cuesta solo su precio. Un carro trae seguro, gasolina y taller; una mascota, comida y veterinario; una fiesta, lo que no estaba en la lista. Súmalo antes de decidir."
+            },
+            "corregir": {
+              "titulo": "Un plan se corrige",
+              "texto": "Cambian los precios, el trabajo y las prioridades. Repasarlo una vez al mes y mover una cifra no es fallar: es para lo que sirve."
+            }
+          }
+        }
+      },
+      "lecciones": {
+        "fondoDeEmergencia": {
+          "titulo": "Fondo de emergencia",
+          "resumen": "Para que un imprevisto no se vuelva una deuda",
+          "intro": "Es dinero apartado solo para lo que no esperas: quedarte sin trabajo, una enfermedad, un arreglo que no puede esperar. No está para rendir, sino para estar.",
+          "aplicacion": "Lo primero es que exista, aunque tenga poco:",
+          "puntos": {
+            "cuanto": {
+              "titulo": "Cuánto guardar",
+              "texto": "Se suele hablar de tres a seis meses de gastos necesarios. Es una orientación, no una regla: depende de si tu ingreso es fijo, de cuántas personas viven de él y de con qué ayuda cuentas. Y no hace falta llegar de golpe: tener lo que cuesta un arreglo en la casa ya evita más de un préstamo."
+            },
+            "donde": {
+              "titulo": "Dónde tenerlo",
+              "texto": "En un sitio del que puedas sacarlo el mismo día, y separado de lo que gastas a diario. Ni metido en algo que puede bajar de valor, ni tan a mano que se vaya sin darte cuenta."
+            },
+            "usarlo": {
+              "titulo": "Usarlo y reponerlo",
+              "texto": "Si llega la emergencia, úsalo con tranquilidad: para eso era. Después, vuelve a apartar poco a poco. Si además tienes una deuda cara, una opción es juntar primero un fondo pequeño, bajar la deuda y completarlo después."
+            }
+          }
+        },
+        "ahorroProgramado": {
+          "titulo": "Ahorro programado",
+          "resumen": "Apartar siempre lo mismo, sin tener que pensarlo",
+          "intro": "Consiste en decidir una cantidad y un día, y apartarla siempre igual. No depende de que sobre ni de acordarse: se trata como un pago más, solo que es para ti.",
+          "aplicacion": "Decídelo una vez y déjalo puesto:",
+          "puntos": {
+            "dia": {
+              "titulo": "Elige el día",
+              "texto": "El mejor suele ser el mismo en que te pagan, o el siguiente. Si cobras cada quince días, parte la cantidad en dos. Si tus ingresos cambian, pon una que quepa en un mes flojo y suma más cuando vaya bien."
+            },
+            "cantidad": {
+              "titulo": "Elige la cantidad",
+              "texto": "Una que puedas mantener. Es mejor poco todos los meses que mucho dos veces y tener que sacarlo. Siempre se puede subir: por ejemplo, cuando acabes de pagar una cuota, sigue apartando lo mismo."
+            },
+            "puesto": {
+              "titulo": "Déjalo puesto",
+              "texto": "Muchos bancos pasan el dinero solos de una cuenta a otra. Aquí puedes decir cuánto y cada cuándo, y te lo recordamos el día que toque. La aplicación no mueve tu dinero: lo apartas tú."
+            }
+          }
+        },
+        "interesCompuesto": {
+          "titulo": "Interés compuesto",
+          "resumen": "Cuando los intereses también dan intereses",
+          "intro": "Si guardas dinero donde da intereses y no los sacas, al mes siguiente esos intereses también ganan. Al principio casi no se nota; con los años, sí. Es la misma cuenta que hace crecer una deuda que no se paga.",
+          "aplicacion": "Ahora, con lo tuyo:",
+          "puntos": {
+            "tiempo": {
+              "titulo": "El tiempo es lo que más ayuda",
+              "texto": "Como cada mes se cuenta sobre todo lo anterior, empezar antes con poco puede rendir más que empezar tarde con más. Por eso sirve para lo que está lejos, como la jubilación, y casi nada para lo de dentro de tres meses."
+            },
+            "contra": {
+              "titulo": "Cuando va en contra",
+              "texto": "En una tarjeta o un préstamo la cuenta es la misma, pero la pagas tú, y normalmente con una tasa mucho más alta que la que da un ahorro. Por eso suele convenir más bajar una deuda cara que buscar rendimiento."
+            },
+            "cuidado": {
+              "titulo": "Lo que la cuenta no dice",
+              "texto": "Las tasas cambian, hay comisiones e impuestos, y los precios suben: con la misma cifra, dentro de diez años se compra menos. Nadie puede asegurarte una ganancia alta, rápida y sin riesgo. Si alguien lo hace, desconfía."
+            }
+          }
+        }
+      },
+      "titulo": "Mayordomía bíblica",
+      "descripcion": "Lo que la Biblia enseña, y cómo llevarlo a tu dinero",
+      "porQue": {
+        "titulo": "Por qué está esto aquí",
+        "texto": "Un mayordomo es quien cuida lo que otro le confió. Llevar las cuentas dice cuánto hay; esto ayuda a pensar para qué. Cada tema parte de un pasaje, explica lo que hay que saber de dinero y acaba en algo que puedes hacer hoy."
+      },
+      "loQueNoDice": {
+        "titulo": "Lo que el dinero no dice de ti",
+        "texto": "Tener más no es prueba de ser más espiritual, y pasar apuros no es falta de fe. En la Biblia hay creyentes con mucho y creyentes sin nada. Aquí se aprende a administrar lo que haya, sea lo que sea."
+      },
+      "paraAhora": {
+        "empezar": "Para empezar",
+        "seguir": "Para seguir",
+        "porque": {
+          "deudas": "Llevas aquí lo que debes",
+          "ahorro": "Tienes un ahorro en marcha",
+          "planificacion": "Ya tienes un presupuesto",
+          "generosidad": "Has apuntado lo que das"
+        }
+      },
+      "temasTitulo": "Los temas",
+      "temasDescripcion": "En el orden que quieras. No hay que leerlos todos.",
+      "leccionesTitulo": "Aprender a ahorrar",
+      "leccionesDescripcion": "Tres ideas que sirven toda la vida.",
+      "leido": "Leído",
+      "partes": {
+        "palabra": {
+          "titulo": "La Palabra",
+          "descripcion": "Qué enseña la Biblia"
+        },
+        "comprension": {
+          "titulo": "Comprensión",
+          "descripcion": "El principio, en su contexto"
+        },
+        "educacion": {
+          "titulo": "Educación",
+          "descripcion": "Lo que conviene saber de dinero"
+        },
+        "aplicacion": {
+          "titulo": "Aplicación",
+          "descripcion": "Algo que puedes hacer con lo tuyo"
+        }
+      },
+      "elContexto": "De dónde sale",
+      "comoLeerlo": "Cómo leerlo",
+      "loQueHayQueSaber": "Lo que hay que saber",
+      "leerEnSuCapitulo": "Leerlo en su capítulo",
+      "llevarlo": {
+        "titulo": "Para quedarte con ello",
+        "reflexion": "Reflexionar sobre este pasaje",
+        "reflexionDetalle": "Tres preguntas, y a tu diario",
+        "oracion": "Llevarlo a la oración",
+        "oracionDetalle": "Una petición nueva, con tus palabras"
+      },
+      "marcar": "Marcar como leído",
+      "quitarMarca": "Quitar la marca de leído",
+      "siguiente": "Siguiente: {{tema}}",
+      "suTema": "El pasaje sobre el ahorro",
+      "suTemaDetalle": "De qué habla la Biblia cuando habla de guardar",
+      "noEsta": "Este tema no está en esta versión de la aplicación. Puede que haga falta actualizarla.",
+      "nota": "Es educación general. Para una decisión importante, como un crédito grande o una inversión, habla con alguien que conozca tu caso.",
+      "pasos": {
+        "anotarCuenta": {
+          "titulo": "Apunta dónde está tu dinero",
+          "detalle": "Con una cuenta y lo que hay en ella basta para empezar"
+        },
+        "cuadrarCuenta": {
+          "titulo": "Compara «{{nombre}}» con lo que hay de verdad",
+          "detalle": "Mira cuánto tiene hoy y deja aquí lo mismo"
+        },
+        "cuentaAparte": {
+          "titulo": "Abre una cuenta para tu negocio",
+          "detalle": "Si trabajas por tu cuenta, así no se mezcla con lo de casa"
+        },
+        "apuntarGasto": {
+          "titulo": "Apunta un gasto de hoy",
+          "detalle": "Uno solo ya es empezar"
+        },
+        "verMovimientos": {
+          "titulo": "Repasa lo que llevas apuntado",
+          "detalle": "Un vistazo a los últimos días, por si falta algo"
+        },
+        "apuntarIngreso": {
+          "titulo": "Apunta lo que te ha llegado",
+          "detalle": "Lo que recibiste de verdad, ya con los descuentos"
+        },
+        "verInformes": {
+          "titulo": "Mira en qué se ha ido este mes",
+          "detalle": "Por categorías, de más a menos"
+        },
+        "ponerPago": {
+          "titulo": "Deja puesto un pago que se repite",
+          "detalle": "El arriendo o el internet, con su día y su aviso"
+        },
+        "verPagos": {
+          "titulo": "Mira qué vence pronto",
+          "detalle": "Tus pagos de los próximos 30 días"
+        },
+        "revisarSuscripciones": {
+          "titulo": "Repasa tus suscripciones",
+          "detalle": "Por si hay alguna que ya no usas"
+        },
+        "anotarDeuda": {
+          "titulo": "Apunta algo que debas",
+          "detalle": "A quién, cuánto y con qué interés. Si no debes nada, sigue de largo"
+        },
+        "verPlan": {
+          "titulo": "Compara cómo salir de tus deudas",
+          "detalle": "Bola de nieve y avalancha, con tus números"
+        },
+        "completarTasa": {
+          "titulo": "Averigua la tasa de «{{nombre}}»",
+          "detalle": "Sale en el extracto. Con ella se sabe cuánto te cuesta"
+        },
+        "anotarPrestamo": {
+          "titulo": "Apunta un préstamo entre conocidos",
+          "detalle": "Lo que te hayan prestado: cuánto es y cuándo lo devuelves"
+        },
+        "repasarAcuerdo": {
+          "titulo": "Repasa lo que acordaste con {{nombre}}",
+          "detalle": "Cuánto queda y para cuándo"
+        },
+        "apuntarAyuda": {
+          "titulo": "Apunta una ayuda que hayas dado",
+          "detalle": "Si quieres. Aquí no hay una cantidad correcta"
+        },
+        "verGenerosidad": {
+          "titulo": "Mira lo que has podido dar",
+          "detalle": "Y las enseñanzas sobre dar. Solo lo ves tú"
+        },
+        "hacerPresupuesto": {
+          "titulo": "Haz el presupuesto de este mes",
+          "detalle": "Lo que esperas recibir, y a dónde irá"
+        },
+        "verPresupuesto": {
+          "titulo": "Repasa el presupuesto de este mes",
+          "detalle": "Por si hay algo que mover"
+        },
+        "crearFondo": {
+          "titulo": "Empieza un fondo de emergencia",
+          "detalle": "Con la cantidad que puedas, aunque sea pequeña"
+        },
+        "verFondo": {
+          "titulo": "Mira cómo va tu fondo",
+          "detalle": "«{{nombre}}»: lo que hay apartado"
+        },
+        "crearAhorro": {
+          "titulo": "Ponle cifra a un plan",
+          "detalle": "Lo que cuesta, para cuándo y cuánto apartar"
+        },
+        "verAhorro": {
+          "titulo": "Mira cómo va «{{nombre}}»",
+          "detalle": "Lo que hay apartado y lo que falta"
+        },
+        "ponerDia": {
+          "titulo": "Ponle día a «{{nombre}}»",
+          "detalle": "Cuánto apartar y cada cuándo, con su aviso"
+        }
+      },
+      "ejemplo": {
+        "titulo": "La misma deuda, pagada de dos maneras",
+        "intro": "Alguien debe {{debe}} con un interés del {{tasa}} % al mes, y no vuelve a usar la tarjeta.",
+        "manera": "Pagando {{cuota}} al mes",
+        "resultado": "Acaba en {{meses}} meses y paga {{intereses}} de intereses",
+        "noBaja": "Con {{cuota}} al mes no acabaría nunca: solo cubre los intereses.",
+        "nota": "Es un ejemplo con números redondos."
+      },
+      "fondo": {
+        "titulo": "¿Y en tu caso?",
+        "texto": "Según lo que has apuntado, gastas unos {{alMes}} al mes. Tres meses serían {{tres}}, y seis, {{seis}}.",
+        "nota": "Cuenta todo lo que gastas. Si una parte no es necesaria, te haría falta menos.",
+        "sinDatos": "Cuando lleves un mes entero apuntando tus gastos, aquí verás cuánto sería con tus números."
+      },
+      "juntar": {
+        "titulo": "Haz la cuenta",
+        "aporte": "Cuánto apartarías cada vez",
+        "ritmo": "Cada cuánto",
+        "meses_one": "En {{count}} mes",
+        "meses_other": "En {{count}} meses",
+        "anos_one": "En {{count}} año",
+        "anos_other": "En {{count}} años",
+        "nota": "Sin contar intereses. Es lo que tú habrías puesto."
+      },
+      "compuesto": {
+        "titulo": "Haz la cuenta",
+        "deEjemplo": "Son números de ejemplo: pon los tuyos.",
+        "inicial": "Lo que ya tienes",
+        "aporte": "Lo que apartas al mes",
+        "tasa": "Tasa al año (%)",
+        "tasaRara": "Escribe un número, como 5 o 5,5",
+        "anos": "Durante cuánto tiempo",
+        "anosValor_one": "{{count}} año",
+        "anosValor_other": "{{count}} años",
+        "tendrias": "Tendrías",
+        "puesto": "Lo que habrías puesto tú",
+        "intereses": "Lo que habrían dado los intereses",
+        "nota": "Es una cuenta con una tasa que no cambia. No descuenta comisiones ni impuestos, ni que los precios suben. No es una promesa de lo que vas a ganar."
+      }
+    },
+    "presupuesto": {
+      "titulo": "Presupuesto",
+      "cambiar": "Cambiar el presupuesto",
+      "ilegibles_one": "Hay 1 apunte que este teléfono no puede abrir, y no está contado aquí.",
+      "ilegibles_other": "Hay {{count}} apuntes que este teléfono no puede abrir, y no están contados aquí.",
+      "privado": "Solo lo ves tú. Se guarda cifrado.",
+      "queda": {
+        "ahora": "Puedes gastar todavía",
+        "paso": "Quedó sin gastar",
+        "porVenir": "Para gastar ese mes"
+      },
+      "deMas": {
+        "ahora": "Has gastado más de lo que habías pensado",
+        "paso": "Se gastó más de lo que habías pensado",
+        "porVenir": "Ya has gastado más de lo que habías pensado"
+      },
+      "llevas": "Gastado {{gastado}} de {{total}}",
+      "alDia_one": "Hoy es el último día del mes.",
+      "alDia_other": "Quedan {{count}} días, contando hoy: son unos {{valor}} al día.",
+      "conLoAhorrado": "Aparte, {{valor}} se pagaron con lo que habías ahorrado.",
+      "elDeOtroMes": "Sigue valiendo el último que guardaste: {{mes}}.",
+      "porCategoria": "En qué",
+      "linea": {
+        "sinLinea": "No estaba en el presupuesto",
+        "pasada": "{{valor}} más de lo que habías pensado",
+        "cerca": "Queda poco: {{valor}}",
+        "queda": "Disponible: {{valor}}",
+        "gastado": "Gastado: {{gastado}}",
+        "deCuanto": "Gastado {{gastado}} de {{total}}",
+        "porCiento": "{{parte}} %",
+        "antes": "El mes anterior: {{valor}}",
+        "pista": "Abre los movimientos"
+      },
+      "sinLinea": {
+        "titulo": "Fuera del presupuesto",
+        "detalle": "Has gastado en algo con lo que no contabas. Puedes tomarlo de otra categoría, o darle su línea."
+      },
+      "sePasan_one": "Una categoría va por encima de lo que habías pensado: {{cuales}}. Puedes tomar algo de otra, solo este mes.",
+      "sePasan_other": "Hay {{count}} categorías por encima de lo que habías pensado: {{cuales}}. Puedes tomar algo de otras, solo este mes.",
+      "sePasaron_one": "Una categoría quedó por encima de lo que habías pensado: {{cuales}}.",
+      "sePasaron_other": "Hay {{count}} categorías por encima de lo que habías pensado: {{cuales}}.",
+      "reorganizar": {
+        "ofrecer": "Tomar de otra categoría",
+        "ofrecerPara": "Tomar de otra categoría para {{categoria}}",
+        "titulo": "Para {{categoria}}",
+        "explica": "Hacen falta {{valor}} para cubrirlo. Se mueve solo este mes: el siguiente queda como estaba. ¿De dónde lo tomas?",
+        "quedan": "Disponible: {{valor}}",
+        "cuanto": "Cuánto",
+        "noHayTanto": "En {{categoria}} hay disponibles {{valor}}.",
+        "mover": "Mover solo este mes",
+        "deNinguna": "Este mes no hay otra categoría con algo disponible. Puedes dejarlo así, o cambiar el presupuesto: hay meses que salen distintos.",
+        "otraMoneda": "El presupuesto guardado de este mes está en otra moneda. Ábrelo en «Cambiar el presupuesto» antes de mover nada."
+      },
+      "movido": {
+        "dicho": "Este mes has movido algo entre categorías: {{cuales}}. El siguiente queda como estaba.",
+        "deshacer": "Dejarlo como estaba"
+      },
+      "ingreso": {
+        "titulo": "Lo que entra y lo que apartas",
+        "esperas": "Esperas recibir",
+        "haEntrado": "Ha entrado",
+        "porRepartir": "Por repartir",
+        "porRepartirDetalle": "De lo que esperas recibir, no está en ninguna línea.",
+        "deMas": "Repartido de más",
+        "deMasDetalle": "Las líneas suman más de lo que esperas recibir.",
+        "todoRepartido": "Está todo repartido",
+        "todoRepartidoDetalle": "Las líneas suman justo lo que esperas recibir."
+      },
+      "ahorro": {
+        "llevas": "Has apartado {{apartado}} de {{total}}",
+        "hecho": "Ya has apartado lo que querías: {{apartado}} de {{total}}",
+        "tomado": "Este mes has tomado {{valor}} de lo ahorrado"
+      },
+      "meses": {
+        "titulo": "Mes a mes",
+        "loGastado": "Lo gastado",
+        "loPrevisto": "Lo que habías pensado",
+        "gastado": "{{mes}}: gastado {{gastado}}",
+        "gastadoDe": "{{mes}}: gastado {{gastado}} de {{total}}",
+        "medio_one": "El último mes entero gastaste unos {{valor}}.",
+        "medio_other": "En los últimos {{count}} meses enteros gastaste unos {{valor}} al mes."
+      },
+      "vacio": {
+        "titulo": "Decide antes a dónde va",
+        "mensaje": "Un presupuesto es ponerle nombre a tu dinero antes de gastarlo. Las cifras las pones tú: no hay un reparto que valga para todas las casas.",
+        "empezar": "Hacer mi presupuesto",
+        "vienesGastando": "Lo que vienes gastando",
+        "puedesPartir": "Sale de lo que has apuntado. Puedes partir de ahí y cambiar lo que quieras."
+      },
+      "unosAlMes": "unos {{valor}} al mes",
+      "escribir": {
+        "guardar": "Guardar",
+        "vacio": "Pon al menos una cifra en alguna categoría.",
+        "ingreso": "Lo que esperas recibir",
+        "sueleEntrar": "Suelen entrar {{valor}}. Usarlo",
+        "enQue": "En qué piensas gastarlo",
+        "partir_one": "Puedes partir de lo que vienes gastando y cambiar lo que quieras. Es 1 categoría.",
+        "partir_other": "Puedes partir de lo que vienes gastando y cambiar lo que quieras. Son {{count}} categorías.",
+        "faltan_one": "Hay 1 categoría en la que vienes gastando y que aquí no tiene cifra.",
+        "faltan_other": "Hay {{count}} categorías en las que vienes gastando y que aquí no tienen cifra.",
+        "poner": "Poner lo que vengo gastando",
+        "vienes": "Vienes gastando unos {{valor}} al mes",
+        "movido": "Este mes la dejaste en {{valor}}. Si cambias la cifra, vale la nueva.",
+        "anadir": "Añadir una categoría",
+        "quitar": "Quitar {{categoria}}",
+        "ahorrarYDar": "Ahorrar y dar",
+        "ahorrarYDarDetalle": "Solo si quieres contar con ello. Cuánto es cosa tuya.",
+        "repartido": "Repartido: {{valor}}",
+        "porRepartir": "Quedan {{valor}} por repartir",
+        "deMas": "{{valor}} más de lo que esperas recibir",
+        "todoRepartido": "Está todo repartido",
+        "hastaCuando": "Vale para este mes y los siguientes, hasta que guardes otro. Los meses de antes no cambian.",
+        "otraMoneda": "El que tenías de este mes está en {{antes}}, y ahora usas {{ahora}}. Al guardar, este queda en su lugar.",
+        "eliminar": "Eliminar este presupuesto",
+        "eliminarPregunta": "Va a la papelera, y puedes recuperarlo durante 30 días. Lo que has gastado no se toca. Si hay uno de un mes anterior, vuelve a valer.",
+        "eliminarSi": "Eliminar"
+      },
+      "ejemplo": {
+        "ver": "Ver un ejemplo",
+        "aviso": "Son cifras inventadas, en pesos colombianos, para hacerse una idea. No es un reparto recomendado: lo que en una casa sobra, en otra no llega."
+      },
+      "aparte": "Este presupuesto va en {{moneda}}. Lo que gastaste en {{otras}} no está sumado aquí."
+    },
+    "generosidad": {
+      "titulo": "Generosidad",
+      "descripcion": "Lo que das, solo para ti",
+      "tiempo": {
+        "nombre": "De cuándo",
+        "mes": "Mes",
+        "ano": "Año",
+        "todo": "Todo"
+      },
+      "desdeSiempre": "Todo lo apuntado",
+      "hasDado": "Lo que diste · {{cuando}}",
+      "nada": "De este tiempo no hay nada apuntado. Apuntarlo es cosa tuya: aquí nadie lo espera ni lo revisa.",
+      "ilegibles_one": "Hay 1 apunte que este teléfono no puede abrir, y no está contado aquí.",
+      "ilegibles_other": "Hay {{count}} apuntes que este teléfono no puede abrir, y no están contados aquí.",
+      "apuntar": "Apuntar algo que di",
+      "sinDecir": "Sin decir a qué",
+      "apuntado": "Lo que has apuntado",
+      "verTodo": "Ver todo",
+      "privado": {
+        "titulo": "Esto solo lo ves tú",
+        "texto": "Ni tu iglesia, ni tus líderes, ni nosotros podemos ver cuánto das, a qué ni a quién. No se comparte con nadie ni entra en ninguna estadística."
+      },
+      "ensenanzas": {
+        "titulo": "Aprender sobre dar",
+        "detalle": "Seis ideas breves, y dónde leerlas en la Biblia.",
+        "leer": "Leer {{pasaje}}",
+        "voluntad": {
+          "titulo": "Dar porque quieres",
+          "texto": "En la Biblia, dar nace de una decisión pensada, no de una obligación. Lo que cuenta es la disposición, y se da de lo que uno tiene. Puedes tomarte tu tiempo, orarlo y decidir tú."
+        },
+        "generosidad": {
+          "titulo": "La generosidad no es una cantidad",
+          "texto": "Jesús se fijó en una viuda que dio muy poco, y lo tuvo por mucho. También es generoso quien da su tiempo, su mesa o su atención. Y hay temporadas en las que toca recibir, que no es menos digno."
+        },
+        "necesitado": {
+          "titulo": "Ayudar a quien lo necesita",
+          "texto": "La fe se nota también en lo que hacemos cuando alguien cercano pasa necesidad. Ayudar bien es hacerlo con respeto: preguntar qué hace falta, no humillar y no ir contándolo."
+        },
+        "administracion": {
+          "titulo": "Dar y administrar bien",
+          "texto": "Dar y cuidar de tu casa no se pelean. Se puede apartar algo con orden, según lo que has recibido, y sin que ayudar a otros te deje a ti en apuros. No hace falta endeudarse para dar."
+        },
+        "motivos": {
+          "titulo": "Qué te mueve a dar",
+          "texto": "Jesús invitó a dar sin buscar que nos vean. Dar no compra el favor de Dios ni asegura que vaya a llegar más dinero, y dar poco no te hace menos amado. De vez en cuando, vale la pena preguntarse qué nos mueve."
+        },
+        "presion": {
+          "titulo": "Generosidad no es presión",
+          "texto": "Pablo animó a dar, y aclaró que no era una orden. Si alguien te pide dinero con miedo, con prisa o prometiendo una bendición a cambio, puedes decir que no. Puedes preguntar en qué se usa y hablarlo con alguien de confianza. Sobre el diezmo, las iglesias enseñan cosas distintas: escucha a quien te pastorea, lee y decide en conciencia."
+        }
+      }
+    },
+    "informes": {
+      "titulo": "Informes",
+      "ver": "Ver",
+      "moneda": "Moneda",
+      "ilegibles_one": "Hay 1 apunte que este teléfono no puede abrir, y no está contado aquí.",
+      "ilegibles_other": "Hay {{count}} apuntes que este teléfono no puede abrir, y no están contados aquí.",
+      "segunLoApuntado": "Sale de lo que has apuntado, no de tu banco. Solo lo ves tú.",
+      "vacio": {
+        "titulo": "Aquí verás a dónde va",
+        "mensaje": "Con lo primero que apuntes empieza a contarse solo.",
+        "apuntar": "Apuntar un movimiento"
+      },
+      "mesSinNada": "De este mes no hay ingresos ni gastos apuntados.",
+      "enCurso": "El mes va por el día {{dia}}: todavía no está entero.",
+      "desdeEl": "Empezaste a apuntar el {{dia}}. De los días de antes no se sabe nada.",
+      "mesSinSaber": "{{mes}}: sin apuntar",
+      "verLasDemas_one": "Ver 1 más",
+      "verLasDemas_other": "Ver {{count}} más",
+      "frases": {
+        "sinIngresos": {
+          "ahora": "Este mes has gastado {{gastos}}. No hay ingresos apuntados.",
+          "paso": "Ese mes gastaste {{gastos}}. No hay ingresos apuntados."
+        },
+        "entroMas": {
+          "ahora": "Este mes ha entrado más de lo que ha salido: {{valor}} de diferencia.",
+          "paso": "Ese mes entró más de lo que salió: {{valor}} de diferencia."
+        },
+        "salioMas": {
+          "ahora": "Este mes ha salido más de lo que ha entrado: {{valor}} de diferencia.",
+          "paso": "Ese mes salió más de lo que entró: {{valor}} de diferencia."
+        },
+        "igual": "Salió lo mismo que entró.",
+        "comoAntes": {
+          "mismosDias": "Hasta hoy has gastado lo mismo que en esos días del mes anterior.",
+          "entero": "Gastaste lo mismo que el mes anterior."
+        },
+        "gastasteMenos": {
+          "mismosDias": "Hasta hoy has gastado {{valor}} menos que en esos días del mes anterior.",
+          "entero": "Gastaste {{valor}} menos que el mes anterior."
+        },
+        "gastasteMas": {
+          "mismosDias": "Hasta hoy has gastado {{valor}} más que en esos días del mes anterior.",
+          "entero": "Gastaste {{valor}} más que el mes anterior."
+        },
+        "menosEn": "Donde más bajó fue en {{categoria}}: {{valor}} menos.",
+        "masEn": "Donde más subió fue en {{categoria}}: {{valor}} más."
+      },
+      "entroYSalio": {
+        "titulo": "Lo que entró y lo que salió",
+        "entro": "Ingresos",
+        "salio": "Gastos",
+        "quedaron": "Entró más de lo que salió",
+        "faltaron": "Salió más de lo que entró",
+        "paraOir": "{{mes}}: ingresos {{ingresos}}, gastos {{gastos}}"
+      },
+      "enQueSeFue": {
+        "titulo": "En qué se fue",
+        "ver": "Ver los movimientos del mes"
+      },
+      "previsto": {
+        "titulo": "Lo previsto y lo real",
+        "ver": "Ver el presupuesto",
+        "queda": "Disponible: {{valor}}",
+        "deMas": "Es {{valor}} más de lo que habías pensado.",
+        "sinEl": "Hacer un presupuesto",
+        "sinElDetalle": "Así podrás comparar lo que piensas gastar con lo que gastas.",
+        "pasadas": "Por encima de lo que habías pensado: {{cuales}}."
+      },
+      "dado": {
+        "titulo": "Lo que diste",
+        "detalle": "Solo lo ves tú"
+      },
+      "ahorros": {
+        "titulo": "Ahorros",
+        "ver": "Ver los ahorros",
+        "sinSaber": "De este mes no hay ahorros apuntados.",
+        "apartaste": "Ese mes apartaste {{valor}}.",
+        "tomaste": "Ese mes tomaste {{valor}} de lo ahorrado."
+      },
+      "deudas": {
+        "titulo": "Deudas",
+        "ver": "Ver las deudas",
+        "sinSaber": "De este mes no hay deudas apuntadas.",
+        "bajaron": "Debes {{valor}} menos que al acabar el mes anterior.",
+        "subieron": "Debes {{valor}} más que al acabar el mes anterior."
+      },
+      "viene": {
+        "titulo": "Lo que viene",
+        "ver": "Ver los próximos pagos",
+        "nada": "En los próximos 30 días no hay ningún pago apuntado.",
+        "suma_one": "En los próximos 30 días hay 1 pago: {{valor}}.",
+        "suma_other": "En los próximos 30 días hay {{count}} pagos: {{valor}} en total.",
+        "sinValor_one": "De 1 no se sabe todavía cuánto será.",
+        "sinValor_other": "De {{count}} no se sabe todavía cuánto será.",
+        "para": "Para el {{dia}}",
+        "era": "Era para el {{dia}}, y no consta como pagado"
+      },
+      "exportar": {
+        "titulo": "Llevarte tus movimientos",
+        "detalle": "En un archivo CSV, que se abre con cualquier hoja de cálculo.",
+        "cuales": "Cuáles",
+        "todo": "Todos",
+        "sinCifrar": {
+          "titulo": "Este archivo sale sin cifrar",
+          "texto": "Lleva tus cifras, tus notas y los nombres que hayas apuntado, y puede leerlo quien lo abra. Guárdalo donde solo entres tú, y bórralo cuando no te haga falta."
+        },
+        "guardar_one": "Guardar 1 movimiento",
+        "guardar_other": "Guardar {{count}} movimientos",
+        "guardado": "El archivo está en la carpeta que elegiste.",
+        "motivo": "Identifícate para sacar tus movimientos a un archivo.",
+        "archivo": "Movimientos - {{cuando}}",
+        "columnas": {
+          "dia": "Día",
+          "tipo": "Tipo",
+          "categoria": "Categoría",
+          "descripcion": "Descripción",
+          "valor": "Valor",
+          "moneda": "Moneda",
+          "gasto": "Cuenta como gasto",
+          "cuenta": "Cuenta",
+          "aCuenta": "A la cuenta",
+          "llego": "Llegó",
+          "deuda": "Deuda",
+          "intereses": "Intereses",
+          "ahorro": "Ahorro",
+          "destino": "A qué se dio",
+          "persona": "Persona",
+          "etiquetas": "Etiquetas",
+          "nota": "Nota"
+        }
+      }
+    },
+    "monedas": {
+      "COP": "Peso colombiano",
+      "MXN": "Peso mexicano",
+      "USD": "Dólar estadounidense",
+      "EUR": "Euro",
+      "ARS": "Peso argentino",
+      "PEN": "Sol peruano",
+      "VES": "Bolívar venezolano",
+      "CLP": "Peso chileno",
+      "GTQ": "Quetzal guatemalteco",
+      "BOB": "Boliviano",
+      "CUP": "Peso cubano",
+      "DOP": "Peso dominicano",
+      "HNL": "Lempira hondureño",
+      "PYG": "Guaraní paraguayo",
+      "NIO": "Córdoba nicaragüense",
+      "CRC": "Colón costarricense",
+      "PAB": "Balboa panameño",
+      "UYU": "Peso uruguayo",
+      "BRL": "Real brasileño",
+      "CAD": "Dólar canadiense",
+      "GBP": "Libra esterlina"
+    },
+    "empezar": {
+      "paso": "Paso {{cual}} de {{de}}",
+      "saltar": "Saltar",
+      "saltarNombre": "Saltar los primeros pasos",
+      "seguir": "Seguir",
+      "sinCuentas": "Seguir sin apuntar cuentas",
+      "empezar": "Empezar",
+      "entrar": "Entrar en mis finanzas",
+      "privado": "Es tuyo y va cifrado desde este teléfono. No lo ve nadie más: ni nosotros ni tu iglesia.",
+      "moneda": {
+        "titulo": "¿En qué moneda llevas tus cuentas?",
+        "intro": "Son tres preguntas cortas, y todo se puede cambiar después.",
+        "todas": "Ver todas las monedas",
+        "otras": "Si usas más de una, cada cuenta puede tener la suya."
+      },
+      "cuentas": {
+        "titulo": "¿Dónde está tu dinero?",
+        "intro": "Toca los sitios donde tienes algo y pon cuánto hay hoy. Más o menos sirve.",
+        "donde": "Dónde",
+        "cuanto": "Cuánto hay en {{nombre}}",
+        "enBlanco": "Si ahora no lo sabes, déjalo en blanco: empieza en cero y lo pones después.",
+        "total": "Entre todo, {{total}}",
+        "yaEstan": "Ya tienes apuntado: {{nombres}}. No se cambia nada de eso.",
+        "masTarde": "Las tarjetas de crédito van con las deudas, y otras cuentas se añaden cuando quieras.",
+        "nombres": {
+          "efectivo": "Efectivo",
+          "banco": "Banco",
+          "nequi": "Nequi",
+          "daviplata": "Daviplata",
+          "billetera": "Billetera digital",
+          "ahorros": "Ahorros"
+        }
+      },
+      "primero": {
+        "titulo": "¿Qué te gustaría hacer primero?",
+        "intro": "Empezamos por ahí. Lo demás sigue en su sitio para cuando lo necesites.",
+        "elige": "Elige una",
+        "registrar": {
+          "titulo": "Saber en qué se va mi dinero",
+          "detalle": "Apuntar lo que gasto y lo que recibo"
+        },
+        "presupuesto": {
+          "titulo": "Decidir a dónde va antes de gastarlo",
+          "detalle": "Hacer un presupuesto sencillo"
+        },
+        "deudas": {
+          "titulo": "Ordenar lo que debo",
+          "detalle": "Verlo junto y encontrar por dónde salir"
+        },
+        "ahorro": {
+          "titulo": "Empezar a guardar algo",
+          "detalle": "Para un imprevisto o para un plan"
+        }
+      }
+    },
+    "ajustes": {
+      "titulo": "Ajustes de finanzas",
+      "comoSeVe": "Cómo se ve",
+      "moneda": {
+        "titulo": "Moneda principal",
+        "detalle": "La del resumen y el presupuesto",
+        "hoja": "Elige tu moneda principal",
+        "aviso": "Lo que ya apuntaste se queda en su moneda: nada se convierte. El resumen y el presupuesto pasan a la que elijas."
+      },
+      "tapadas": {
+        "titulo": "Tapar las cifras",
+        "detalle": "Se ven puntos en lugar de números, por si hay alguien al lado"
+      },
+      "privacidad": "Privacidad",
+      "conLlave": {
+        "titulo": "Pedir que me identifique al entrar",
+        "detalle": "Tu huella, tu rostro o el código del teléfono, cada vez que abras tus finanzas o vuelvas a ellas",
+        "sinCodigo": "Este teléfono no tiene código, huella ni rostro. Mientras sea así, tus finanzas se abrirán sin preguntar, aunque esto esté encendido. Ponle uno en los ajustes del teléfono."
+      },
+      "quienLoVe": {
+        "titulo": "Qué se guarda y quién lo ve",
+        "nadie": "Solo tú. Ni nosotros, ni tu iglesia, ni quien te acompaña pueden leerlo. Si tienes la copia encendida, a la nube llega cifrado: se sabe que hay algo guardado, pero no qué es ni cuánto.",
+        "queSeGuarda": "Se guarda lo que tú escribes: cuentas, movimientos, pagos, deudas, ahorros, presupuestos y recibos. Se cifra en este teléfono antes de salir de él.",
+        "sinBanco": "No nos conectamos con tu banco ni movemos dinero. Las cifras son las que apuntas aquí, y pueden no coincidir con las del banco si falta algo.",
+        "borrar": "Lo que borras pasa 30 días en la papelera, por si te arrepientes."
+      },
+      "personal": {
+        "titulo": "Este espacio es personal",
+        "texto": "Todavía no hay uno para la familia ni para un negocio. Si los añadimos, irán aparte, y nada de lo tuyo pasará a ellos sin que tú lo decidas. Mientras tanto, una cuenta con su nombre ayuda a no mezclarlos."
+      },
+      "aTuManera": "A tu manera",
+      "categorias": {
+        "titulo": "Categorías",
+        "detalle": "Añade las tuyas y esconde las que no uses"
+      },
+      "avisos": {
+        "titulo": "Avisos",
+        "detalle": "Cuáles te llegan y a qué horas no"
+      },
+      "primerosPasos": {
+        "titulo": "Repetir los primeros pasos",
+        "detalle": "Moneda, cuentas y por dónde empezar. No borra nada"
+      },
+      "lasCategorias": {
+        "titulo": "Categorías",
+        "de": "De qué",
+        "gasto": "Gastos",
+        "ingreso": "Ingresos",
+        "nueva": "Nueva categoría",
+        "tuyas": "Las tuyas",
+        "sinTuyas": "Si te falta alguna, ponla con tu nombre: «Mascotas», «Uniformes», lo que uses.",
+        "deSerie": "Las que ya vienen",
+        "deSerieDetalle": "Las que apagues dejan de ofrecerse al apuntar. Lo que tengas en ellas se queda igual.",
+        "retiradas": "Retiradas",
+        "retiradasDetalle": "Ya no se ofrecen. Lo que apuntaste en ellas sigue ahí, con su nombre.",
+        "recuperar": "Recuperar «{{nombre}}»",
+        "hojaNueva": {
+          "gasto": "Nueva categoría de gasto",
+          "ingreso": "Nueva categoría de ingreso"
+        },
+        "hojaCambiar": "Cambiar la categoría",
+        "nombre": "Nombre",
+        "ejemplo": {
+          "gasto": "Mascotas",
+          "ingreso": "Clases particulares"
+        },
+        "crear": "Crear",
+        "cambiaEnTodo": "El nombre cambia en todo lo que ya apuntaste con ella.",
+        "retirar": "Retirar",
+        "retirarExplica": "Deja de ofrecerse al apuntar. No se borra nada, y la puedes recuperar.",
+        "errores": {
+          "vacia": "Escribe un nombre.",
+          "repetida": "Ya hay una categoría con ese nombre.",
+          "retirada": "Ya tienes una retirada con ese nombre. La puedes recuperar más abajo.",
+          "escondida": "Ya viene una con ese nombre, apagada. La puedes encender más abajo.",
+          "muchas": "Has llegado al máximo de categorías propias. Puedes cambiarle el nombre a una."
+        },
+        "siempre": "Siempre"
+      }
+    },
+    "elDia": "el {{dia}}",
+    "resumen": {
+      "queda": "Te queda para gastar en {{mes}}",
+      "porEncima": "Por encima de lo que planeaste para {{mes}}",
+      "gastadoDe": "Llevas {{gastado}} de {{total}}.",
+      "aparteAhorrado": "Aparte, {{cuanto}} que pagaste con lo que habías ahorrado.",
+      "disponible": "Disponible",
+      "disponibleExplica": "Lo que hay en tus cuentas, sin contar lo que apartaste.",
+      "delMes": "Lo que va quedando de {{mes}}",
+      "delMesExplica": "Lo que entró menos lo que salió. Con tus cuentas apuntadas verás cuánto tienes.",
+      "sinNada": "Apunta lo primero que entre o salga, y aquí irás viendo cómo vas.",
+      "tapar": "Tapar las cifras",
+      "destapar": "Ver las cifras",
+      "esteMes": "Este mes",
+      "ingresos": "Ingresos",
+      "gastos": "Gastos",
+      "generosidad": "Generosidad",
+      "loQueTienes": "Lo que tienes",
+      "ahorros": "Ahorros",
+      "deudas": "Deudas",
+      "patrimonio": "Patrimonio",
+      "patrimonioExplica": "El patrimonio es lo que tienes menos lo que debes, según lo apuntado aquí.",
+      "viene": "Lo que viene",
+      "verTodo": "Ver todo",
+      "verPagos_one": "Ver el pago que viene",
+      "verPagos_other": "Ver los {{count}} pagos que vienen",
+      "otrasMonedas": "En otras monedas",
+      "otrasMonedasExplica": "Van aparte: no se suman con lo demás.",
+      "palabra": "Palabra para hoy",
+      "abrirTema": "Abre el tema: {{tema}}",
+      "todo": "Todo lo de tus finanzas",
+      "partes": {
+        "movimientos": "Movimientos",
+        "cuentas": "Cuentas",
+        "presupuesto": "Presupuesto",
+        "pagos": "Pagos",
+        "deudas": "Deudas",
+        "ahorros": "Ahorros",
+        "generosidad": "Generosidad",
+        "informes": "Informes",
+        "mayordomia": "Mayordomía",
+        "ajustes": "Ajustes"
+      },
+      "paso": {
+        "movimiento": {
+          "titulo": "Apunta tu primer gasto",
+          "detalle": "Dilo como lo dirías: «Gasté 45.000 en mercado»."
+        },
+        "cuenta": {
+          "titulo": "Añade dónde tienes el dinero",
+          "detalle": "Efectivo, banco o billetera. Así sabrás cuánto hay disponible."
+        },
+        "presupuesto": {
+          "titulo": "Decide en qué irá este mes",
+          "detalle": "Un presupuesto sencillo, con lo que ya sabes."
+        },
+        "deuda": {
+          "titulo": "Apunta lo que debes",
+          "detalle": "Verlo junto es el comienzo del camino para salir."
+        },
+        "plan": {
+          "titulo": "Elige por cuál deuda empezar",
+          "detalle": "Dos maneras de hacerlo, con tus propias cifras."
+        },
+        "ahorro": {
+          "titulo": "Empieza a apartar para algo",
+          "detalle": "Un imprevisto, un viaje, un estudio. Poco también cuenta."
+        },
+        "cuadrar": {
+          "titulo": "Compara «{{cuenta}}» con lo que hay",
+          "detalle": "Un minuto, y sabrás si lo apuntado coincide."
+        },
+        "tema": {
+          "titulo": "Una lección para ti"
+        }
+      }
+    },
+    "movimientos": {
+      "titulo": "Movimientos",
+      "lema": "Lo que entra, lo que sale y lo que cambia de sitio.",
+      "nuevo": "Nuevo movimiento",
+      "vacio": {
+        "titulo": "Aún no hay movimientos",
+        "mensaje": "Empieza por lo último en lo que gastaste. Con una frase basta.",
+        "crear": "Apuntar el primero"
+      },
+      "tipos": {
+        "gasto": "Gasto",
+        "ingreso": "Ingreso",
+        "traspaso": "Entre mis cuentas",
+        "aporte": "Apartar",
+        "retiro": "Sacar de un ahorro",
+        "pago": "Pagar deuda",
+        "prestamo": "Me prestaron"
+      },
+      "nuevos": {
+        "gasto": "Nuevo gasto",
+        "ingreso": "Nuevo ingreso",
+        "traspaso": "Pasar dinero entre cuentas",
+        "aporte": "Apartar para un ahorro",
+        "retiro": "Sacar de un ahorro",
+        "pago": "Pagar una deuda",
+        "prestamo": "Préstamo recibido"
+      },
+      "lista": {
+        "buscar": "Buscar un movimiento",
+        "filtrar": "Filtrar",
+        "entro": "Entró {{cuanto}}",
+        "salio": "Salió {{cuanto}}",
+        "quitar": "Quitar el filtro {{filtro}}",
+        "quitarTodos": "Quitar los filtros",
+        "laQueYaNoEsta": "Una que ya no está",
+        "nadaAsi": "No hay ningún movimiento así.",
+        "ver_one": "Ver {{count}} movimiento",
+        "ver_other": "Ver {{count}} movimientos",
+        "por": {
+          "tipo": "Qué fue",
+          "categoria": "Categoría",
+          "cuenta": "Cuenta",
+          "etiqueta": "Etiqueta",
+          "persona": "Persona"
+        }
+      },
+      "frase": {
+        "campo": "Dilo con una frase",
+        "ejemplo": "Gasté 45.000 pesos en mercado",
+        "entendi": "Esto es lo que entendí:",
+        "guardar": "Guardar así",
+        "cambiar": "Cambiar algo",
+        "completar": "Completar"
+      },
+      "falta": {
+        "valor": "Falta decir cuánto fue.",
+        "elegirDeuda": "Elige de qué deuda se trata.",
+        "elegirAhorro": "Elige de qué ahorro se trata.",
+        "dosCuentas": "Elige de qué cuenta sale y a cuál llega.",
+        "cuantoLlego": "Falta decir cuánto fue en la otra moneda.",
+        "interesDeMas": "Los intereses no pueden ser más que lo que pagaste.",
+        "masDeLoApartado": "En ese ahorro hay apuntado menos que eso. Pon solo lo que salió de él.",
+        "aunNoHaSido": "Esa fecha aún no ha llegado. Si es algo que toca pagar, ponlo en Pagos."
+      },
+      "escribir": {
+        "nuevo": "Nuevo movimiento",
+        "cambiar": "Cambiar el movimiento",
+        "cuanto": "Cuánto",
+        "dia": "Fecha",
+        "descripcion": "Descripción",
+        "paraDar": "Para qué fue",
+        "deDonde": "De dónde sale",
+        "aDonde": "A dónde llega",
+        "paraQue": "Para qué ahorro",
+        "deCual": "De qué ahorro",
+        "queDeuda": "Qué deuda",
+        "quienPresta": "Qué deuda crece",
+        "cuantoLlego": "Cuánto llegó",
+        "cuantoSalio": "Cuánto salió del ahorro",
+        "aporteEnSuSitio": "El dinero se queda en «{{cuenta}}», apartado para este ahorro.",
+        "retiroEnSuSitio": "El dinero sigue en «{{cuenta}}», y vuelve a estar disponible.",
+        "pasaDe": "El dinero pasa de {{de}} a {{a}}.",
+        "fueraDeTusCuentas": "fuera de tus cuentas",
+        "interes": "De ahí, intereses y cargos",
+        "interesAyuda": "Calculado con la tasa que apuntaste. Si tu recibo dice otra cifra, pon esa.",
+        "masDetalles": "Añadir recibo, notas y más",
+        "persona": "Con quién",
+        "etiquetas": "Etiquetas",
+        "etiqueta": "Etiqueta",
+        "nuevaEtiqueta": "Escribe la etiqueta",
+        "quitarEtiqueta": "Quitar la etiqueta {{nombre}}",
+        "nota": "Notas",
+        "conLoApartado": "Pagado con lo que apartaste para",
+        "conNada": "Nada en especial",
+        "seRepite": "Se repite",
+        "seRepiteDetalle": "Quedará también en tus pagos fijos.",
+        "primeraVez": "Primera vez",
+        "privado": "Se cifra en tu teléfono. Solo tú puedes leerlo.",
+        "esDeDar": "¿Es un diezmo o una ofrenda? Ponlo en Generosidad y lo verás junto.",
+        "aGenerosidad": "Pasarlo a Generosidad"
+      },
+      "vez": {
+        "pregunta": "¿Es «{{nombre}}»?",
+        "pago": "Ese pago tocaba {{dia}}.",
+        "ingreso": "Ese ingreso se esperaba {{dia}}.",
+        "cuota": "Esa cuota tocaba {{dia}}.",
+        "aporte": "Pensabas apartarlo {{dia}}.",
+        "si": "Sí, es ese",
+        "no": "No, es otra cosa"
+      },
+      "uno": {
+        "cuadrado": "Cuadrado",
+        "apuntado": "Apuntado",
+        "cuadradoExplica": "Comparaste la cuenta después de apuntarlo, y desde entonces no ha cambiado.",
+        "apuntadoExplica": "Es lo que apuntaste. Al cuadrar la cuenta sabrás si coincide con lo que hay.",
+        "sinCuentaExplica": "No dice de qué cuenta es, así que no cambia ningún saldo.",
+        "dia": "Fecha",
+        "paraDar": "Para qué fue",
+        "deDonde": "De dónde salió",
+        "aDonde": "A dónde llegó",
+        "enCual": "En qué cuenta",
+        "conTarjeta": "Con qué se pagó",
+        "deuda": "Deuda",
+        "conAhorro": "Con lo que apartaste para",
+        "ahorro": "Ahorro",
+        "llegaron": "Llegaron",
+        "salieron": "Salieron del ahorro",
+        "interes": "De ahí, intereses y cargos",
+        "esLaVez": "Pago fijo, el del {{dia}}",
+        "pareceVez": "¿Es «{{nombre}}»? Tocaba {{dia}} y sigue pendiente.",
+        "comprobante": "Comprobante",
+        "repetir": "Repetirlo hoy",
+        "hacerFijo": "Hacerlo fijo",
+        "historial": "Lo que ha cambiado",
+        "apuntadoEl": "Lo apuntaste el {{dia}}.",
+        "cambiadoEl": "Cambiado el {{dia}}",
+        "antes": "Antes: {{como}}",
+        "masCambios": "Ver todos los cambios",
+        "eliminar": "Eliminar el movimiento",
+        "eliminarPregunta": "¿Eliminar este movimiento?",
+        "eliminarDetalle": "Los saldos se vuelven a contar sin él. Estará 30 días en la papelera.",
+        "volveraPendiente": "El pago del que es volverá a salir pendiente."
+      }
+    },
+    "cuentas": {
+      "titulo": "Cuentas",
+      "lema": "Dónde está tu dinero, y cuánto hay en cada sitio.",
+      "nueva": "Nueva cuenta",
+      "otra": "Añadir otra cuenta",
+      "enTusCuentas": "En tus cuentas",
+      "enAhorro": "En tus cuentas de ahorro",
+      "conApartado": "De ahí, {{cuanto}} ya están apartados para tus ahorros.",
+      "ademasAhorro": "Aparte, {{cuanto}} en cuentas de ahorro.",
+      "paraUsar": "De cada día",
+      "paraGuardar": "De ahorro",
+      "traspaso": "Traspasar",
+      "cerradas_one": "{{count}} cuenta cerrada",
+      "cerradas_other": "{{count}} cuentas cerradas",
+      "loApuntado": "Es lo que suma lo apuntado aquí.",
+      "vacio": {
+        "titulo": "Empieza por donde guardas tu dinero",
+        "mensaje": "El efectivo del bolsillo, el banco, Nequi. No se conecta con ninguno: tú dices cuánto hay.",
+        "crear": "Añadir la primera"
+      },
+      "sugeridas": {
+        "nequi": "Nequi",
+        "daviplata": "Daviplata"
+      },
+      "una": {
+        "saldo": "Saldo según lo apuntado",
+        "apartado": "De ahí, {{cuanto}} apartados para {{para}}.",
+        "sinCuadrar": "Aún no la has comparado con lo que hay de verdad.",
+        "cuadrada": "La cuadraste {{dia}}.",
+        "cuadrar": "Cuadrar la cuenta",
+        "verCuadres": "Ver las veces que la cuadraste",
+        "ocultarCuadres": "Ocultar",
+        "traspasar": "Traspasar a otra cuenta",
+        "movimientos": "Movimientos",
+        "verTodos": "Ver todos",
+        "sinMovimientos": "Aún no hay nada apuntado en ella.",
+        "empezo": "Empezó con {{cuanto}} el {{dia}}.",
+        "deAntes_one": "Hay {{count}} movimiento de antes de ese día, que no cambia el saldo.",
+        "deAntes_other": "Hay {{count}} movimientos de antes de ese día, que no cambian el saldo.",
+        "nota": "Notas",
+        "cambiar": "Cambiar la cuenta",
+        "cerrar": "Cerrar la cuenta",
+        "reabrir": "Volver a abrirla",
+        "cerrada": "Está cerrada: no cuenta en tus totales. Sus movimientos siguen aquí.",
+        "eliminar": "Eliminar la cuenta",
+        "eliminarPregunta": "¿Eliminar esta cuenta?",
+        "eliminarSinNada": "No tiene movimientos. Estará 30 días en la papelera.",
+        "eliminarDetalle_one": "Su movimiento se queda en tus gastos e ingresos, pero ya no dirá de qué cuenta es. Si solo has dejado de usarla, puedes cerrarla. Estará 30 días en la papelera.",
+        "eliminarDetalle_other": "Sus {{count}} movimientos se quedan en tus gastos e ingresos, pero ya no dirán de qué cuenta son. Si solo has dejado de usarla, puedes cerrarla. Estará 30 días en la papelera."
+      },
+      "escribir": {
+        "tipo": "Qué es",
+        "nombre": "Nombre",
+        "cuantoHay": "Cuánto hay ahora",
+        "conCuanto": "Con cuánto empezó",
+        "desde": "Desde qué día la llevas",
+        "desdeHoy": "Empieza a contar hoy. Si no lo sabes exacto, pon algo cercano: luego podrás cuadrarla.",
+        "loDeAntes": "Lo apuntado antes de ese día no cambia el saldo.",
+        "tarjeta": "¿Es una tarjeta de crédito? Eso va en Deudas: lo que tiene no es tuyo, es lo que debes.",
+        "irADeudas": "Añadirla en Deudas",
+        "privada": "Se cifra en tu teléfono. No escribas aquí claves ni números de tarjeta."
+      },
+      "cuadrar": {
+        "titulo": "Cuadrar la cuenta",
+        "pregunta": "¿Cuánto hay de verdad en «{{cuenta}}»?",
+        "explica": "Mira tu banco o cuenta el efectivo. Aquí van {{cuanto}} apuntados.",
+        "deVerdad": "Lo que hay de verdad",
+        "coincide": "Coincide con lo apuntado.",
+        "igual": "Coincidía",
+        "faltaba": "Había {{cuanto}} menos",
+        "sobraba": "Había {{cuanto}} más",
+        "hayMenos": "Hay {{cuanto}} menos de lo apuntado",
+        "hayMas": "Hay {{cuanto}} más de lo apuntado",
+        "queFue": "Qué fue",
+        "gastoOlvidado": "Un gasto sin apuntar",
+        "ingresoOlvidado": "Un ingreso sin apuntar",
+        "noSe": "No lo sé",
+        "unAjuste": "Se apunta como un ajuste. No cuenta como gasto ni como ingreso.",
+        "sinApuntar": "Encontrado al cuadrar",
+        "alCuadrar": "Ajuste al cuadrar"
+      }
+    },
+    "pagos": {
+      "titulo": "Pagos",
+      "anadir": "Añadir un pago",
+      "anadirIngreso": "Añadir un ingreso fijo",
+      "privada": "Se cifra en tu teléfono antes de guardarse. Solo tú puedes leerlo.",
+      "ilegibles_one": "Hay {{count}} apunte que no se pudo abrir en este teléfono. No está en estas cuentas.",
+      "ilegibles_other": "Hay {{count}} apuntes que no se pudieron abrir en este teléfono. No están en estas cuentas.",
+      "vacio": {
+        "titulo": "Que nada te tome por sorpresa",
+        "mensaje": "Apunta lo que pagas cada mes, como el arriendo o la luz, y verás aquí lo que viene."
+      },
+      "ver": {
+        "titulo": "Qué ver",
+        "proximos": "Lo que viene",
+        "mes": "El mes",
+        "fijos": "Lo fijo"
+      },
+      "proximos": {
+        "enTreinta": "Para los próximos {{dias}} días",
+        "nada": "No hay nada por pagar",
+        "sinValor_one": "Y {{count}} más que aún no se sabe cuánto será.",
+        "sinValor_other": "Y {{count}} más que aún no se sabe cuánto serán.",
+        "disponible": "Según lo que has apuntado, tienes {{valor}} disponibles.",
+        "deAntes": "De días pasados",
+        "deAntesDetalle": "No consta qué pasó con ellos. Si ya los pagaste, solo falta apuntarlo.",
+        "loQueViene": "Lo que viene",
+        "loQueLlega": "Lo que llega",
+        "loQueLlegaDetalle": "Tócalo cuando lo recibas, y se suma a tu cuenta.",
+        "yaPagado": "Ya pagado",
+        "verMovimientos": "Ver todos los movimientos"
+      },
+      "pasadas": {
+        "accion": "Dar por pasados",
+        "titulo": "Dar por pasados",
+        "detalle_one": "Deja de aparecer como pendiente {{count}}. No se apunta ningún movimiento ni cambia ninguna cuenta.",
+        "detalle_other": "Dejan de aparecer como pendientes {{count}}. No se apunta ningún movimiento ni cambia ninguna cuenta.",
+        "boton": "Dar por pasados"
+      },
+      "mes": {
+        "conAlgo_one": "{{dia}}, {{count}} pago o ingreso",
+        "conAlgo_other": "{{dia}}, {{count}} pagos o ingresos",
+        "marcas": {
+          "porPagar": "Por pagar",
+          "hecho": "Hecho",
+          "llega": "Por recibir"
+        },
+        "nadaEseDia": "Ese día no hay nada apuntado.",
+        "enTotal": "En todo el mes",
+        "total": {
+          "porPagar": "Por pagar",
+          "hecho": "Pagado y apartado",
+          "llega": "Por recibir"
+        },
+        "nada": "Nada"
+      },
+      "fijos": {
+        "pago": "Lo que pagas",
+        "ingreso": "Lo que recibes",
+        "anadir": "Añadir",
+        "sin": {
+          "pago": "Aquí estarán el arriendo, los servicios y todo lo que pagas cada cierto tiempo.",
+          "ingreso": "Si recibes un sueldo o algo fijo, apúntalo y sabrás con qué cuentas."
+        },
+        "enPausa": "En pausa",
+        "deOtroSitio": "Cuotas y ahorros",
+        "deOtroSitioDetalle": "Salen de tus deudas y de tus ahorros, y se cambian allí."
+      },
+      "fila": {
+        "pendiente": {
+          "pago": "Toca {{dia}}",
+          "ingreso": "Llega {{dia}}",
+          "cuota": "La cuota toca {{dia}}",
+          "aporte": "Toca apartar {{dia}}"
+        },
+        "vencida": {
+          "pago": "Tocaba {{dia}}",
+          "ingreso": "Se esperaba {{dia}}",
+          "cuota": "La cuota tocaba {{dia}}",
+          "aporte": "Tocaba apartar {{dia}}"
+        },
+        "pagada": {
+          "pago": "Pagado {{dia}}",
+          "ingreso": "Recibido {{dia}}",
+          "cuota": "Cuota pagada {{dia}}",
+          "aporte": "Apartado {{dia}}"
+        },
+        "saltada": {
+          "pago": "No hubo pago {{dia}}",
+          "ingreso": "No hubo ingreso {{dia}}",
+          "cuota": "No hubo cuota {{dia}}",
+          "aporte": "No se apartó {{dia}}"
+        },
+        "sinSaber": "Sin decir",
+        "yaEsta": "Ya está: {{que}}"
+      },
+      "vez": {
+        "sinSaber": "Aún no se sabe cuánto será.",
+        "masOMenos": "Más o menos: cambia cada vez.",
+        "noConsta": {
+          "pago": "No consta que se pagara. Puede que solo falte apuntarlo.",
+          "ingreso": "No consta que llegara. Puede que solo falte apuntarlo.",
+          "cuota": "No consta que se pagara. Puede que solo falte apuntarla. Si no pudiste, hablar pronto con quien te prestó suele abrir opciones.",
+          "aporte": "No consta que se apartara. Puede que solo falte apuntarlo."
+        },
+        "ya": {
+          "pago": "Ya lo pagué",
+          "ingreso": "Ya lo recibí",
+          "cuota": "Ya pagué la cuota",
+          "aporte": "Ya lo aparté"
+        },
+        "noHubo": "Esta vez no hubo",
+        "siHubo": "Volver a contar con esta",
+        "verMovimiento": "Ver el movimiento"
+      },
+      "pagar": {
+        "cual": {
+          "pendiente": {
+            "pago": "El pago que toca {{dia}}",
+            "ingreso": "El ingreso que llega {{dia}}",
+            "cuota": "La cuota que toca {{dia}}",
+            "aporte": "Lo que toca apartar {{dia}}"
+          },
+          "vencida": {
+            "pago": "El pago que tocaba {{dia}}",
+            "ingreso": "El ingreso que se esperaba {{dia}}",
+            "cuota": "La cuota que tocaba {{dia}}",
+            "aporte": "Lo que tocaba apartar {{dia}}"
+          }
+        },
+        "cuanto": {
+          "pago": "¿Cuánto pagaste?",
+          "ingreso": "¿Cuánto recibiste?",
+          "cuota": "¿Cuánto pagaste?",
+          "aporte": "¿Cuánto apartaste?"
+        },
+        "sueleSer": "Suele ser {{valor}}.",
+        "loDeSiempre": "Poner {{valor}}",
+        "interes": "De eso, intereses",
+        "interesSinTasa": "Si lo sabes. Lo demás baja la deuda.",
+        "interesCalculado": "Calculado con la tasa que apuntaste. Si tu recibo dice otra cifra, cámbiala.",
+        "cuenta": {
+          "pago": "¿De qué cuenta salió?",
+          "ingreso": "¿A qué cuenta llegó?",
+          "cuota": "¿De qué cuenta salió?",
+          "aporte": "¿De qué cuenta salió?"
+        },
+        "soloReserva": "Es la misma cuenta donde guardas este ahorro: el dinero no se mueve, solo queda apartado.",
+        "cuantoLlego": "¿Cuánto llegó a {{cuenta}}?",
+        "cuantoSalio": "¿Cuánto salió de {{cuenta}}?",
+        "dia": {
+          "pago": "¿Qué día lo pagaste?",
+          "ingreso": "¿Qué día lo recibiste?",
+          "cuota": "¿Qué día la pagaste?",
+          "aporte": "¿Qué día lo apartaste?"
+        },
+        "apuntar": {
+          "pago": "Apuntar el pago",
+          "ingreso": "Apuntar el ingreso",
+          "cuota": "Apuntar la cuota",
+          "aporte": "Apuntar lo apartado"
+        }
+      },
+      "uno": {
+        "cambiar": "Cambiar",
+        "pausar": "Dejar en pausa",
+        "seguir": "Volver a contar con él",
+        "enPausa": "Está en pausa: no aparece entre lo que viene ni te avisa.",
+        "eliminar": "Mover a la papelera",
+        "eliminarPregunta": "¿Moverlo a la papelera?",
+        "eliminarDetalle": "Deja de aparecer entre lo que viene. Los movimientos que ya apuntaste se quedan. Puedes recuperarlo durante 30 días.",
+        "noHayMas": "Ya no quedan más veces.",
+        "otrasDeAntes": "Otros de días pasados",
+        "comoEs": "Cómo es",
+        "valor": "Valor",
+        "varia": "Cambia cada vez",
+        "ponerLaMedia": "Últimamente ha sido {{valor}}. Cambiar el valor",
+        "clase": "Qué es",
+        "deQueCuenta": "Sale de",
+        "aQueCuenta": "Llega a",
+        "aviso": "Recordatorio",
+        "avisoALas": "{{cuando}}, a las {{hora}}",
+        "persona": "Con quién",
+        "vecesDePago": "Pagos anteriores",
+        "vecesDeIngreso": "Ingresos anteriores",
+        "deMedia": "De media, {{valor}} cada vez.",
+        "verTodas_one": "Ver {{count}}",
+        "verTodas_other": "Ver las {{count}}",
+        "verTodos_one": "Ver {{count}} movimiento",
+        "verTodos_other": "Ver los {{count}} movimientos"
+      },
+      "eliminar": {
+        "boton": "Mover a la papelera"
+      },
+      "escribir": {
+        "nuevo": "Pago o ingreso fijo",
+        "queEs": "Qué es",
+        "de": {
+          "pago": "Lo pago",
+          "ingreso": "Lo recibo"
+        },
+        "quePagas": "¿Qué pagas?",
+        "mejorComoDeuda": "Si quieres ver cuánto te falta y cuándo terminarías, apúntalo como una deuda.",
+        "nombre": "Nombre",
+        "valor": "¿Cuánto es?",
+        "valorMasOMenos": "¿Cuánto suele ser?",
+        "varia": "No siempre es lo mismo",
+        "variaDetalle": "Como la luz o el agua. Te preguntará cuánto fue cada vez.",
+        "cuando": {
+          "pago": "¿Qué día se paga?",
+          "ingreso": "¿Qué día llega?"
+        },
+        "proxima": {
+          "pago": "Próximo pago",
+          "ingreso": "Próximo ingreso"
+        },
+        "cuenta": {
+          "pago": "¿De qué cuenta sale?",
+          "ingreso": "¿A qué cuenta llega?"
+        },
+        "masDetalles": "Más detalles",
+        "paraDar": "Es para dar",
+        "moneda": "Moneda",
+        "otraMoneda": "Otra",
+        "persona": "¿Con quién tiene que ver?",
+        "anadirPersona": "Añadir a alguien",
+        "nombreDePersona": "Nombre",
+        "quitarPersona": "Quitar a {{nombre}}",
+        "nota": "Nota"
+      },
+      "errores": {
+        "sinNombre": "Ponle un nombre para reconocerlo.",
+        "nombreLargo": "El nombre es demasiado largo. Acórtalo un poco.",
+        "notaLarga": "La nota es demasiado larga. Acórtala un poco.",
+        "personaLarga": "Hay demasiados nombres. Quita alguno.",
+        "sinValor": "Escribe cuánto es, o marca que no siempre es lo mismo.",
+        "sinCuanto": "Escribe cuánto fue.",
+        "sinCuantoSalio": "Escribe también cuánto fue en la moneda de la cuenta."
+      },
+      "celebrar": {
+        "deuda": {
+          "titulo": "Terminaste de pagarla",
+          "detalle": "Da gracias por el camino recorrido. Si quieres, guárdalo en tu Memorial para recordarlo.",
+          "recuerdo": "Terminé de pagar: {{nombre}}"
+        },
+        "ahorro": {
+          "titulo": "Llegaste a lo que querías",
+          "detalle": "Lo juntaste poco a poco. Si quieres, guárdalo en tu Memorial para recordarlo.",
+          "recuerdo": "Lo que logré ahorrar: {{nombre}}"
+        },
+        "yaGuardado": "Está guardado en tu Memorial.",
+        "guardar": "Guardarlo en mi Memorial",
+        "ver": "Ver el recuerdo"
+      }
+    },
+    "deudas": {
+      "titulo": "Deudas",
+      "anadir": "Añadir una deuda",
+      "vacio": {
+        "titulo": "Ponerlo en orden ya es empezar",
+        "mensaje": "Apunta lo que debes y verás cuánto falta, cuándo terminarías y por cuál empezar. Con calma, y solo para ti."
+      },
+      "lista": {
+        "debes": "Lo que falta por pagar, según lo apuntado",
+        "nadaPorPagar": "No debes nada",
+        "enCuotas": "Cada mes se van {{valor}} en cuotas.",
+        "proximaCuota": "Próxima cuota",
+        "plan": "Un plan para salir de ellas",
+        "planSinElegir": "Compara dos formas de pagarlas con tus cifras",
+        "planElegido": "{{nombre}}: terminarías en {{mes}}",
+        "porPagar": "Por pagar",
+        "sinDeber": "Ya no debes",
+        "paraElCamino": "Para el camino",
+        "leccion": "Qué dice la Biblia de las deudas",
+        "leccionDetalle": "Y cómo salir de ellas paso a paso",
+        "orar": "Orar por esto",
+        "orarDetalle": "Se abre Oración. No se copia ninguna cifra"
+      },
+      "fila": {
+        "cuotaAtras": "La cuota tocaba {{dia}}",
+        "proxima": "Próxima cuota {{dia}}",
+        "avance": "{{por}} % pagado"
+      },
+      "estado": {
+        "saldada": "Pagada del todo",
+        "sinSaldo": "Ahora no debes nada en ella",
+        "cuotaAtras": "Hay una cuota de la que no consta el pago",
+        "alDia": "Al día"
+      },
+      "una": {
+        "queda": "Falta por pagar",
+        "avance": "Lo que llevas pagado de {{nombre}}",
+        "hasPagado": "Has pagado {{pagado}} de {{total}}: el {{por}} %.",
+        "cuotasPagadas_one": "{{pagadas}} de {{count}} cuota pagada.",
+        "cuotasPagadas_other": "{{pagadas}} de {{count}} cuotas pagadas.",
+        "cupoUsado": "Cupo usado de {{nombre}}",
+        "cupo": "Quedan {{libre}} libres de un cupo de {{cupo}}.",
+        "deMas": "Consta que pagaste {{valor}} de más. Si no es así, puedes poner lo que dice tu banco.",
+        "cambiar": "Cambiar",
+        "eliminar": "Mover a la papelera",
+        "eliminarPregunta": "¿Moverla a la papelera?",
+        "eliminarDetalle": "Los pagos que ya apuntaste se quedan en tus movimientos. Puedes recuperarla durante 30 días.",
+        "sinCuotasYQueda": "Según lo apuntado, las cuotas ya se terminaron y todavía queda algo. Compara con lo que dice tu banco: puede ser solo una diferencia de intereses.",
+        "otrasCuotas": "Otras cuotas de días pasados",
+        "apuntarPago": "Apuntar un pago",
+        "abonar": "Abonar algo extra",
+        "compra": "Apuntar una compra con ella",
+        "pedirMas": "Me prestaron más",
+        "historial": "Historial",
+        "sinHistorial": "Cuando apuntes un pago, aparecerá aquí.",
+        "loApuntado": "Cómo es",
+        "valorInicial": "Valor inicial",
+        "debiasAlApuntarla": "Debías al apuntarla",
+        "tasa": "Interés",
+        "tasaEs": {
+          "anual": "{{tasa}} % al año",
+          "mensual": "{{tasa}} % al mes"
+        },
+        "equivale": {
+          "anual": "Es un {{tasa}} % al año",
+          "mensual": "Es un {{tasa}} % al mes"
+        },
+        "sinInteres": "Sin intereses",
+        "cuota": "Cuota",
+        "pagoMinimo": "Pago mínimo",
+        "cuotasQueQuedan": "Cuotas que quedan"
+      },
+      "noBaja": {
+        "titulo": "Así no llega a bajar",
+        "enUna": "Los intereses de un mes son unos {{interes}}, y en cuotas pagas {{cuota}} al mes. Mientras sea así, lo que debes no baja. No es culpa tuya no haberlo visto: casi nunca se explica. Hay cosas que se pueden hacer:",
+        "enVarias_one": "En {{nombres}}, los intereses de cada mes se llevan la cuota entera. Hay cosas que se pueden hacer:",
+        "enVarias_other": "En {{nombres}}, los intereses de cada mes se llevan la cuota entera. Hay cosas que se pueden hacer:",
+        "acreedor": "Habla con quien te prestó. Pedir una tasa más baja o un plazo distinto es algo que se hace todos los días.",
+        "cuota": "Si puedes, paga algo más que la cuota: todo lo que pase de los intereses baja la deuda.",
+        "sinMas": "Mientras tanto, no la uses para nada nuevo.",
+        "acompanado": "No lo lleves a solas: cuéntaselo a alguien de confianza que sepa de cuentas."
+      },
+      "tabla": {
+        "titulo": "Cuota a cuota",
+        "resumen_one": "Con {{count}} cuota más terminarías hacia el {{dia}}. En intereses se irían unos {{intereses}}.",
+        "resumen_other": "Con {{count}} cuotas más terminarías hacia el {{dia}}. En intereses se irían unos {{intereses}}.",
+        "resumenSinDia_one": "Terminarías con {{count}} cuota más. En intereses se irían unos {{intereses}}.",
+        "resumenSinDia_other": "Terminarías con {{count}} cuotas más. En intereses se irían unos {{intereses}}.",
+        "muyLarga": "Con esta cuota son más de 240. Pagar un poco más cada vez la acorta mucho.",
+        "cuota": "Cuota {{numero}}",
+        "loQueBaja": "Parte de la cuota que baja la deuda",
+        "detalle": "Baja la deuda {{capital}} · Intereses {{interes}} · Queda {{queda}}",
+        "verMas_one": "Ver {{count}} más",
+        "verMas_other": "Ver {{count}} más",
+        "supone": "Es un cálculo aproximado con la cuota y la tasa que apuntaste. Tu banco cuenta por días y puede sumar seguros o comisiones.",
+        "suponeTarjeta": "Es un cálculo aproximado: pagando siempre esta cantidad y sin comprar nada más con ella. Tu banco cuenta por días y puede sumar seguros o comisiones."
+      },
+      "cuadrar": {
+        "titulo": "Poner lo que dice el banco",
+        "detalle": "Según lo apuntado faltan {{valor}}. Si tu extracto dice otra cifra, escríbela y se corrige sin cambiar tus cuentas.",
+        "cuanto": "¿Cuánto falta por pagar?",
+        "sube": "La deuda sube {{valor}}.",
+        "baja": "La deuda baja {{valor}}.",
+        "boton": "Dejarlo así",
+        "descripcion": "Según el banco"
+      },
+      "escribir": {
+        "queEs": "¿Qué es?",
+        "acreedor": "¿A quién se la debes?",
+        "acreedorEjemplo": {
+          "prestamo": "El banco o la entidad",
+          "tarjeta": "El nombre de la tarjeta",
+          "persona": "Su nombre",
+          "otra": "Un nombre para reconocerla"
+        },
+        "saldo": "¿Cuánto debes hoy?",
+        "saldoAlApuntar": "Cuánto debías al apuntarla",
+        "saldoAyuda": "Lo que falta hoy sale de esto y de tus pagos. Si no coincide con tu banco, corrígelo desde la deuda.",
+        "tasa": "Interés (%)",
+        "tasaEs": "Cada cuánto es ese interés",
+        "tasaAyuda": "Está en tu contrato o en tu extracto. Si no tiene, pon 0.",
+        "cuotaAyuda": "Lo que pagas cada vez.",
+        "minimoAyuda": "Lo menos que te piden pagar cada mes.",
+        "conDia": "Tiene un día de pago",
+        "conDiaDetalle": "Aparecerá en tus pagos y podrás pedir que te avise.",
+        "cupo": "Cupo de la tarjeta",
+        "cuotas": "¿Cuántas cuotas son en total?",
+        "pagadas": "¿Cuántas llevas pagadas?",
+        "valorInicialAyuda": "Lo que te prestaron al principio. Sirve para ver cuánto has avanzado.",
+        "desde": "Desde qué día se cuenta"
+      },
+      "errores": {
+        "sinAcreedor": "Escribe a quién se la debes.",
+        "acreedorLargo": "El nombre es demasiado largo. Acórtalo un poco.",
+        "sinSaldo": "Escribe cuánto debes.",
+        "tasaRara": "Escribe el interés solo con números, como 26,8.",
+        "cuotasRaras": "Escribe las cuotas con un número entero.",
+        "masPagadas": "Las cuotas pagadas no pueden ser más que el total."
+      },
+      "plan": {
+        "titulo": "Plan para pagarlas",
+        "intro": "Dos formas conocidas de ordenar los pagos, con tus propias cifras. Las dos funcionan: la que sirve es la que puedas sostener.",
+        "deDondeSale": "Debes {{saldo}}, y tus cuotas suman {{cuotas}} al mes.",
+        "extra": "¿Podrías pagar algo más al mes?",
+        "extraAyuda": "Lo que pondrías además de las cuotas. Prueba con distintas cifras.",
+        "extraDePrueba": "En esta moneda sirve para hacer la cuenta, y no se guarda.",
+        "guardarExtra": "Guardar esta cifra en mi plan",
+        "sinCuota": "Falta la cuota de {{nombres}}. Sin ella, la cuenta se queda corta.",
+        "sinTasa": "No está el interés de {{nombres}}, y se cuenta como si no tuviera.",
+        "sinDeudas": "Aquí verás un plan si algún día lo necesitas.",
+        "comoAhora": {
+          "nombre": "Como vas ahora",
+          "detalle": "Cada una con su cuota, y nada más."
+        },
+        "bola": {
+          "nombre": "Bola de nieve",
+          "detalle": "Pagas las cuotas de todas, y lo extra va a la más pequeña. Cuando se acaba, su cuota pasa a la siguiente. Se nota pronto, y eso anima.",
+          "elegir": "Seguir la bola de nieve"
+        },
+        "avalancha": {
+          "nombre": "Avalancha",
+          "detalle": "Pagas las cuotas de todas, y lo extra va a la de más interés. Cuando se acaba, su cuota pasa a la siguiente. Es la que menos intereses paga.",
+          "elegir": "Seguir la avalancha"
+        },
+        "juntas": {
+          "nombre": "Con lo extra",
+          "detalle": "La cuota de siempre, y además lo extra cada mes."
+        },
+        "elTuyo": "Tu plan",
+        "seAcaba": "Terminarías en {{mes}}: {{tiempo}}.",
+        "noSeAcaba": "Con lo apuntado no se llega a terminar.",
+        "intereses": "En intereses se irían unos {{valor}}.",
+        "sinIntereses": "Sin intereses de por medio.",
+        "orden": "En qué orden se acabarían",
+        "enElOrden": "{{puesto}}. {{nombre}}, en {{mes}}",
+        "meses_one": "{{count}} mes",
+        "meses_other": "{{count}} meses",
+        "anos_one": "{{count}} año",
+        "anos_other": "{{count}} años",
+        "anosYMeses": "{{anos}} y {{meses}}",
+        "unaSola": "Con una sola deuda, las dos formas son la misma. Lo que la acorta es pagar algo más cada mes.",
+        "diferencia": {
+          "titulo": "En qué se diferencian para ti",
+          "ninguna": "Con tus cifras, las dos salen igual. Elige la que más te anime.",
+          "soloIntereses": "Con la avalancha pagarías unos {{valor}} menos en intereses.",
+          "soloAntes": "Con la bola de nieve, la primera se acaba {{tiempo}} antes.",
+          "lasDos": "Con la avalancha pagarías unos {{valor}} menos en intereses. Con la bola de nieve, la primera se acaba {{tiempo}} antes."
+        },
+        "esteMes": {
+          "titulo": "Qué hacer este mes",
+          "minimos": "Paga la cuota de todas: {{valor}} al mes.",
+          "extra": "Y los {{valor}} de más, a {{nombre}}.",
+          "siSobra": "Si un mes te sobra algo, ponlo en {{nombre}}.",
+          "abonar": "Abonar a {{nombre}}"
+        },
+        "curva": {
+          "titulo": "Así iría bajando",
+          "nombre": "Lo que debes baja de {{valor}} hoy a nada en {{mes}}",
+          "hoy": "Hoy, {{valor}}"
+        },
+        "supone": {
+          "titulo": "Qué se supone",
+          "detalle": "Es un cálculo aproximado para orientarte, y no una promesa.",
+          "apuntado": "Parte de lo que has apuntado tú, no de lo que dice tu banco.",
+          "tasas": "Las tasas de interés no cambian.",
+          "cuotas": "Todos los meses se pagan todas las cuotas.",
+          "liberadas": "En los dos planes, cuando una deuda se acaba, su cuota pasa a la siguiente.",
+          "sinMas": "No se pide nada más ni se compra con las tarjetas.",
+          "sinGastos": "No cuenta seguros, comisiones ni intereses por retraso."
+        }
+      }
+    },
+    "ahorros": {
+      "titulo": "Ahorros",
+      "anadir": "Empezar un ahorro",
+      "vacio": {
+        "titulo": "Un poco cada vez, con un propósito",
+        "mensaje": "Ahorrar es planear, más que guardar lo que sobre. Elige para qué, y verás cuánto apartar."
+      },
+      "empezarPorEmergencia": "Empezar por un fondo de emergencia",
+      "otroMotivo": "Ahorrar para otra cosa",
+      "sinEmergencia": "¿Y un fondo para imprevistos? Te ayuda a calcular de cuánto.",
+      "lista": {
+        "llevas": "Llevas apartado",
+        "alMes": "Tu plan es apartar {{valor}} al mes.",
+        "proximo": "Lo próximo que toca apartar",
+        "enMarcha": "En marcha",
+        "cerrados": "Terminados"
+      },
+      "fila": {
+        "cerrado": "Terminado",
+        "cumplido": "Ya tienes lo que querías",
+        "sinObjetivo": "Sin una cifra a la que llegar",
+        "avance": "{{por}} % de {{total}}"
+      },
+      "uno": {
+        "llevas": "Llevas apartado",
+        "deCuanto": "de {{total}}",
+        "deCuantoPara": "de {{total}}, para el {{fecha}}",
+        "avance": "Lo que llevas de {{nombre}}",
+        "falta": "Llevas el {{por}} %. Faltan {{valor}}.",
+        "pasoLaFecha": "La fecha que pusiste ya pasó. Puedes ponerle otra cuando quieras: lo que has apartado sigue aquí.",
+        "alcanza": "Con lo que apartas, llegas para el {{fecha}}.",
+        "haceFaltaAlMes": "Para llegar el {{fecha}}, harían falta {{valor}} al mes.",
+        "haceFaltaCadaVez": "Para llegar el {{fecha}}, harían falta {{valor}} cada vez.",
+        "llegarias": "Con lo que apartas ahora, llegarías hacia el {{fecha}}.",
+        "cambiar": "Cambiar",
+        "eliminar": "Mover a la papelera",
+        "eliminarPregunta": "¿Moverlo a la papelera?",
+        "eliminarDetalle": "Lo apartado vuelve a contar como disponible, y los movimientos se quedan. Puedes recuperarlo durante 30 días.",
+        "otrasVeces": "Otras veces de días pasados",
+        "apartar": "Apartar",
+        "apartarAparte": "Apartar algo más",
+        "pagarConEl": "Pagar con él",
+        "sacar": "Sacar",
+        "movimientos": "Movimientos",
+        "sinMovimientos": "Cuando apartes algo, aparecerá aquí.",
+        "donde": "¿Dónde lo guardas?",
+        "aporte": "Apartas",
+        "yaTenias": "Ya tenías al empezar"
+      },
+      "cerrar": {
+        "titulo": "Darlo por terminado",
+        "boton": "Darlo por terminado",
+        "detalle": "Se queda aquí con su historia, y deja de pedirte que apartes.",
+        "detalleConSaldo": "Se queda aquí con su historia, y deja de pedirte que apartes. Los {{valor}} que tiene vuelven a contar como disponibles.",
+        "reabrir": "Retomarlo",
+        "estaCerrado": "Lo diste por terminado. Lo que quedaba cuenta como disponible."
+      },
+      "crece": {
+        "titulo": "¿Y si diera intereses?",
+        "tasa": "Interés al año (%)",
+        "tasaAyuda": "Pon el que te ofrezcan en tu banco, para ver qué haría el tiempo.",
+        "enAnos_one": "En {{count}} año: {{total}}",
+        "enAnos_other": "En {{count}} años: {{total}}",
+        "sinIntereses": "Todo puesto por ti.",
+        "deEso": "{{puesto}} puestos por ti y {{intereses}} de intereses.",
+        "supone": "Es un ejemplo, no una promesa. Supone que apartas {{valor}} al mes, que no sacas nada y que el interés no cambia. No cuenta impuestos, comisiones ni la subida de los precios."
+      },
+      "emergencia": {
+        "titulo": "¿De cuánto?",
+        "alMes": "Lo que gastas en un mes, más o menos",
+        "aOjo": "A ojo basta. Lo podrás cambiar.",
+        "deDondeSale_one": "Sale de los gastos que apuntaste el mes pasado. Puedes cambiarlo.",
+        "deDondeSale_other": "Sale de la media de tus gastos de los últimos {{count}} meses. Puedes cambiarlo.",
+        "meses_one": "{{count}} mes de gastos",
+        "meses_other": "{{count}} meses de gastos",
+        "referencia": "Se suele hablar de tres a seis meses. Es una referencia, no una regla: juntar uno ya cambia cómo se vive un imprevisto."
+      },
+      "escribir": {
+        "paraQue": "¿Para qué quieres ahorrar?",
+        "paraQueDetalle": "Con un porqué es más fácil seguir cuando cuesta.",
+        "cambiarPara": "Tócalo para cambiarlo",
+        "nombre": "Nombre",
+        "nombreEjemplo": "Un piano, un regalo, una mudanza…",
+        "objetivo": "¿Cuánto quieres juntar?",
+        "yaTienes": "¿Tienes ya algo apartado?",
+        "yaTienesAyuda": "Lo que ya guardas para esto. No se mueve de su cuenta.",
+        "fecha": "¿Para cuándo?",
+        "aporte": "¿Cuánto apartarías cada vez?",
+        "usarLoQueHaceFalta": "Apartar {{valor}}",
+        "conDia": "Apartarlo un día fijo",
+        "conDiaDetalle": "Aparecerá en tus pagos y podrás pedir que te avise.",
+        "proxima": "La próxima vez"
+      },
+      "errores": {
+        "sinNombre": "Dale un nombre para reconocerlo."
+      },
+      "ideas": {
+        "emergencia": "Para cuando algo no sale como esperabas",
+        "vivienda": "La cuota inicial, o arreglar la que tienes",
+        "vehiculo": "Comprarlo sin endeudarte, o con menos deuda",
+        "estudios": "Un curso, una carrera, los tuyos o los de alguien",
+        "viaje": "Descansar, visitar a los tuyos o ir a servir",
+        "emprender": "Para empezar con algo propio",
+        "hijos": "Lo que van a necesitar cuando crezcan",
+        "jubilacion": "Para cuando trabajes menos",
+        "otro": "Dale tú el nombre"
+      },
+      "aprender": {
+        "titulo": "Para aprender",
+        "ahorro": {
+          "titulo": "Ahorrar con propósito",
+          "detalle": "Qué dice la Biblia de guardar y de confiar"
+        },
+        "fondoDeEmergencia": {
+          "titulo": "El fondo de emergencia",
+          "detalle": "Qué es, de cuánto y por dónde empezar"
+        },
+        "ahorroProgramado": {
+          "titulo": "El ahorro programado",
+          "detalle": "Apartar primero, y no lo que sobre"
+        },
+        "interesCompuesto": {
+          "titulo": "El interés compuesto",
+          "detalle": "Cómo el tiempo trabaja a favor, y también en contra"
+        }
+      }
+    }
   }
 }

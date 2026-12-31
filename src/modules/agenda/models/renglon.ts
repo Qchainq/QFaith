@@ -16,6 +16,8 @@ export const ORIGENES = [
   'ensenanza',
   /** Algo que hay que hacer para tener lista una de las dos. */
   'paso',
+  /** Algo que se paga ese día. Cuánto es se ve en las finanzas, y no aquí. */
+  'pago',
 ] as const;
 export type Origen = (typeof ORIGENES)[number];
 
@@ -44,6 +46,11 @@ export interface Renglon {
    * plan.
    */
   readonly deQue?: string;
+  /**
+   * Si ya se pagó. No es `hecho`: para marcarlo hay que decir con qué cuenta y cuánto fue, y eso se
+   * hace en las finanzas.
+   */
+  readonly pagado?: boolean;
   /** Algo a lo que se iba a ir y la iglesia ha cancelado. */
   readonly cancelado?: true;
   // Lo de organizarse. Casi nada lo dice, y entonces no está.
@@ -62,7 +69,13 @@ export interface Renglon {
 }
 
 const DE_LA_IGLESIA: ReadonlySet<Origen> = new Set(['iglesia', 'predicacion', 'ensenanza', 'paso']);
-const DE_UNO_MISMO: ReadonlySet<Origen> = new Set(['habito', 'lectura', 'oracion', 'sermon']);
+const DE_UNO_MISMO: ReadonlySet<Origen> = new Set([
+  'habito',
+  'lectura',
+  'oracion',
+  'sermon',
+  'pago',
+]);
 const DE_CADA_BLOQUE: Readonly<Record<ClaseDeBloque, Ambito | null>> = {
   oracion: 'personal',
   estudio: 'personal',

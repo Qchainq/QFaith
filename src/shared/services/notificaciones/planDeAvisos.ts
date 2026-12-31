@@ -324,12 +324,19 @@ function comoAviso(
   const { categoria } = primero;
   const todosIguales = demas.every((otro) => otro.categoria === categoria);
   const algunaCita = pedidos.some((uno) => uno.categoria === 'agenda');
+  const algunPago = pedidos.some((uno) => uno.categoria === 'finanzas');
   return {
     id: identificadorDe(`juntos/${minutoDelDia}`, cadencia),
     ...loSenalado(primero),
     // Si una es de la agenda suena como las de la agenda: callarla porque a esa hora también
     // toca orar sería perder la cita.
-    categoria: algunaCita ? 'agenda' : todosIguales ? categoria : 'resumen',
+    categoria: algunaCita
+      ? 'agenda'
+      : algunPago
+        ? 'finanzas'
+        : todosIguales
+          ? categoria
+          : 'resumen',
     ...contenidoVisible(
       todosIguales && detalle === 'area' ? categoria : 'resumen',
       detalle,

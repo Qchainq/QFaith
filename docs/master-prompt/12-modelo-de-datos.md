@@ -491,8 +491,8 @@ deleted_at             TIMESTAMPTZ NULL
 
 **Reglas:** el archivo se cifra antes de subirse. Storage nunca recibirá el
 archivo original abierto. No usar URLs públicas. Acceso mediante rutas privadas
-y autorización temporal. `owner_type` podrá ser `journal`, `prayer`, `memorial`
-o `sermon_note`.
+y autorización temporal. `owner_type` podrá ser `journal`, `prayer`, `memorial`,
+`sermon_note` o `finance` (la foto de un recibo, 0048).
 
 En `encrypted_original_name` va, junto al nombre y dentro del mismo sobre, la
 miniatura de las fotos (240 px): así se reconocen en otro dispositivo sin
@@ -1471,11 +1471,47 @@ sellado (`encrypted_payload`, `ephemeral_public_key`, `nonce`) y `content_hash`.
   Quien es acompañado, lo que contesta y propone, y los avances que decida uno a uno. Nunca las
   notas, los avances ni el balance de quien acompaña.
 
+## 65. `finance_records`
+
+Las finanzas de cada persona (0048): dónde está el dinero, lo que entra y sale, los pagos que se
+repiten, el presupuesto, las deudas y lo que se ahorra. Los mismos campos que `encounters`, y ninguno
+suelto.
+
+Cada fila es una de estas cosas, y cuál es **va cifrado**:
+
+| Clase | Qué guarda |
+| --- | --- |
+| `cuenta` | Nombre, de qué tipo es, moneda, lo que había el día que se empezó y las veces que se cuadró |
+| `movimiento` | Un ingreso, un gasto, un traspaso o un arreglo: cuánto, qué día, de qué es, de qué cuenta, con quién, etiquetas, nota y los últimos veinte cambios |
+| `fijo` | Algo que toca cada tanto: cuánto suele ser, cuándo, con cuánta antelación avisar y qué veces se dejaron pasar |
+| `presupuesto` | Lo que se piensa para un mes, por categorías, con lo de ahorrar y lo de dar |
+| `deuda` | A quién, cuánto era, cuánto queda, interés, cuota y cuántas |
+| `ahorro` | Para qué, cuánto hace falta, para cuándo, cuánto se quiere apartar y en qué cuenta |
+| `ajustes` | Moneda, categorías propias o quitadas, si se pide identificarse, si se tapan las cifras y qué temas de mayordomía se leyeron |
+
+**Reglas:**
+
+- **Una columna con la clase diría quién tiene deudas y cuántas; una de categoría, quién diezma.** El
+  servidor no necesita saber nada de esto: las cuentas las hace el teléfono, y avisa el teléfono.
+- **Solo la lee su dueño.** No hay política para el liderazgo ni debe añadirse ninguna: cuánto diezma,
+  ofrenda o dona alguien es suyo. Tampoco una suma, ni un «sí o no».
+- **Una fila por movimiento, y no una hoja por mes.** Uno apuntado en cada teléfono son dos apuntes y
+  no un desacuerdo.
+- **El saldo no se guarda: se calcula.** Guardarlo sería tener dos verdades, y dos teléfonos a la vez
+  las harían distintas. Sale de lo que había al empezar y de lo apuntado desde ese día.
+- Un traspaso entre cuentas propias es una sola fila, y no cuenta como ingreso ni como gasto.
+- Las cantidades son enteros en la unidad más pequeña de su moneda. Monedas distintas nunca se suman.
+- El identificador del presupuesto de un mes, el de los ajustes y el de cada vez que se paga algo salen
+  de un código con clave: pagar el mismo recibo en dos teléfonos sin conexión lo apunta una sola vez.
+- Todo lleva `espacio`, que hoy es siempre `personal`. Está desde el primer día para que lo de una
+  familia o un negocio no se mezcle nunca con lo propio.
+- Los ajustes y los presupuestos no van sueltos a la papelera. Lo demás, sí, y vuelve con sus recibos.
+
 ## Relaciones principales
 
 **Un usuario tiene:** un perfil, una configuración, muchos dispositivos, muchos
 hábitos, muchos registros de hábitos, muchas oraciones, muchas entradas del
-diario, muchos memoriales, muchas citas y tareas, muchas notas bíblicas, muchas conversaciones con IA,
+diario, muchos memoriales, muchas citas y tareas, muchos movimientos de dinero, muchas notas bíblicas, muchas conversaciones con IA,
 muchas pertenencias a iglesias o grupos.
 
 **Una oración puede tener:** muchas actualizaciones, muchos archivos, varios

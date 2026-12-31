@@ -38,6 +38,8 @@ Of all this, our server only receives an encrypted block we can’t open:
   want a reminder
 - your calendar, including the day and time, and how you plan your time
 - your meetings, the people you add and your sermons
+- your finances: what comes in and goes out, your accounts, your debts, what you save and what you
+  give, with the photos of your receipts
 - what you note down about someone you walk with, and your own journey if someone walks with you
 - your photos, voice notes and files, including their names
 
@@ -144,8 +146,8 @@ Joining a church is optional. If you do:
 - **At an event**, the organizer can mark who came. A week later they no longer see who signed up and
   didn’t come.
 - **Nobody in your church sees** your journal, your calendar, your notes, your memorial,
-  your goals, what you read, how you feel or the prayers you don’t share. Neither do
-  those who lead it.
+  your goals, what you read, how you feel or the prayers you don’t share. Nor your finances: not how
+  much you give, nor whether you give. Neither do those who lead it.
 
 **If you create a church’s space**, what you put in it (its name, its city, its groups, its events and
 its sermons) isn’t encrypted: it’s for the people in that church, and we could read it. It isn’t

@@ -21,6 +21,7 @@ export const ASPECTO_DE_CONTENIDO: Readonly<Record<TipoContenido, Aspecto>> = {
   habits: { icono: 'habitos', tinte: 'oliva' },
   habit_logs: { icono: 'habitos', tinte: 'oliva' },
   goals: { icono: 'metas', tinte: 'oliva' },
+  finance_records: { icono: 'finanzas', tinte: 'oliva' },
   memorials: { icono: 'memorial', tinte: 'dorado' },
   life_library_items: { icono: 'biblioteca', tinte: 'dorado' },
   bible_notes: { icono: 'lectura', tinte: 'azul' },

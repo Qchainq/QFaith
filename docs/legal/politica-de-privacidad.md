@@ -39,6 +39,8 @@ De todo esto, a nuestro servidor solo le llega un bloque cifrado que no podemos 
   avisa
 - tu agenda, con su día y su hora, y cómo organizas tu tiempo
 - tus reuniones, las personas que apuntas y tus predicaciones
+- tus finanzas: cuánto entra y sale, tus cuentas, tus deudas, lo que ahorras y lo que das, con las
+  fotos de tus recibos
 - lo que apuntas de alguien a quien acompañas, y tu propio proceso si alguien te acompaña a ti
 - tus fotos, notas de voz y archivos, con su nombre
 
@@ -145,7 +147,8 @@ Entrar en una iglesia es opcional. Si lo haces:
 - **En un evento**, quien lo organiza puede marcar quién ha venido. Una semana después deja de ver
   quién se apuntó y no vino.
 - **Nadie de tu iglesia ve** tu diario, tu agenda, tus notas, tu memorial, tus metas, qué lees,
-  cómo te sientes ni las oraciones que no compartes. Tampoco quienes la dirigen.
+  cómo te sientes ni las oraciones que no compartes. Tampoco tus finanzas: ni cuánto das, ni si das.
+  Quienes la dirigen, tampoco.
 
 **Si creas el espacio de una iglesia**, lo que pones en él (su nombre, su ciudad, sus grupos, sus
 eventos y sus sermones) no va cifrado: es para quienes están en ella, y nosotros podríamos leerlo.

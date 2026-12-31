@@ -40,9 +40,14 @@ export function PantallaConfiguracion({
     const suenan = losQuePuedenSonar(ajustes);
     const cuantos = { count: ajustes.maxEspiritualesAlDia };
     if (suenan.length === 0) return t('perfil.resumen.avisos.apagados');
-    if (!suenan.includes('agenda')) return t('perfil.resumen.avisos.sinAgenda', cuantos);
-    // El máximo al día no va con ella.
-    if (suenan.length === 1) return t('perfil.resumen.avisos.soloAgenda');
+    const conAgenda = suenan.includes('agenda');
+    const conPagos = suenan.includes('finanzas');
+    // El máximo al día no va con ellos.
+    if (suenan.length === Number(conAgenda) + Number(conPagos)) {
+      const cuales = !conPagos ? 'soloAgenda' : conAgenda ? 'soloAgendaYPagos' : 'soloPagos';
+      return t(`perfil.resumen.avisos.${cuales}`);
+    }
+    if (!conAgenda) return t('perfil.resumen.avisos.sinAgenda', cuantos);
     return t(
       hayHorasSinAvisos(ajustes)
         ? 'perfil.resumen.avisos.hasta'

@@ -5,7 +5,14 @@
 import type { OtraPestana } from '@shared/navigation/tipos';
 
 /** En el orden en que se enseñan: primero, estar con Dios. */
-export const CATEGORIAS = ['fe', 'crecimiento', 'liderazgo', 'comunidad', 'organizacion'] as const;
+export const CATEGORIAS = [
+  'fe',
+  'crecimiento',
+  'liderazgo',
+  'comunidad',
+  'organizacion',
+  'finanzas',
+] as const;
 export type Categoria = (typeof CATEGORIAS)[number];
 
 export const MODULOS_DE = {
@@ -14,6 +21,7 @@ export const MODULOS_DE = {
   liderazgo: ['personas', 'predicaciones'],
   comunidad: ['iglesia', 'sermones'],
   organizacion: ['agenda', 'semana', 'tareas', 'horario'],
+  finanzas: ['finanzas', 'mayordomia'],
 } as const satisfies Record<Categoria, readonly string[]>;
 
 export type Modulo = (typeof MODULOS_DE)[Categoria][number];

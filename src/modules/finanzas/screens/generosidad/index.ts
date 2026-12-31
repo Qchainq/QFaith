@@ -1,0 +1,1 @@
+export { PantallaGenerosidad } from './PantallaGenerosidad';

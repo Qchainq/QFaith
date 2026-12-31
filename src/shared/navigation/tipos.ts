@@ -58,6 +58,8 @@ export type InicioParamList = {
   Diario: ParametrosDeEscritura | undefined;
   Habitos: ParametrosDeEscritura | undefined;
   Metas: Partial<ParametrosDeEscritura> | undefined;
+  /** También «Mayordomía», que es una parte suya. */
+  Finanzas: Partial<ParametrosDeEscritura> | undefined;
   Biblioteca: undefined;
   Memorial: Partial<ParametrosDeEscritura> | undefined;
   Iglesia: Partial<ParametrosDeEscritura> | undefined;

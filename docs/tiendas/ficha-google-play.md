@@ -168,5 +168,5 @@ En *Contenido de la aplicación* pregunta además:
 | Público objetivo | `[edad mínima]` en adelante, y que no está dirigida a niños |
 | Seguridad de los datos | [seguridad-de-datos-google.md](seguridad-de-datos-google.md) |
 | Aplicaciones de salud | Es obligatorio contestar aunque no lo sea. **No ofrece funciones de salud**: «cómo está tu corazón» solo apunta un estado de ánimo, sin consejos ni medidas. Míralo con quien revise lo legal, porque Google tiene un apartado de salud mental |
-| Funciones financieras | Ninguna |
+| Funciones financieras | «Mis finanzas» es un cuaderno: apunta gastos, presupuesto, deudas y ahorros. **No mueve dinero, no presta, no se conecta con bancos y no recomienda productos**, así que de lo que Google llama funciones financieras no ofrece ninguna. Al abrir el formulario mira la lista: si hay una opción de presupuesto o de gestión de gastos, es esa. Consúltalo con quien revise lo legal |
 | Noticias, gobierno, identificador publicitario | No. La aplicación no usa el identificador publicitario |

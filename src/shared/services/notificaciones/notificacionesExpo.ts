@@ -107,8 +107,10 @@ type Canal = keyof typeof CANALES;
 /** Los que sonaban como cualquier otro. Sin quitarlos saldrían repetidos en los ajustes. */
 const CANALES_RETIRADOS = ['recordatorios', 'agenda'];
 
-const canalDe = (categoria: Categoria): Canal =>
-  categoria === 'agenda' ? 'agenda' : 'recordatorios';
+/** De estas se depende: una reunión a la que no se llega, un recibo que se corta. */
+const conHora = (categoria: Categoria | undefined): boolean =>
+  categoria === 'agenda' || categoria === 'finanzas';
+const canalDe = (categoria: Categoria): Canal => (conHora(categoria) ? 'agenda' : 'recordatorios');
 
 /** La repetición, en los términos del sistema. */
 function disparadorDe({
@@ -165,7 +167,7 @@ export function crearNotificacionesExpo(traducir: (clave: string) => string): Pu
   // contrario. Se enseñan: quien pidió que le avisaran a las ocho no tiene por qué estar
   // mirando justo esa pantalla.
   //
-  // Suenan solo los de la agenda. Quien está escribiendo en el diario media hora antes de
+  // Suenan solo los de la agenda y los de los pagos. Quien está escribiendo en el diario media hora antes de
   // una reunión es precisamente quien no mira el reloj, y en Android lo que se pide sin
   // sonido tampoco asoma: se queda en un icono arriba del todo. Lo demás no es de una hora
   // de la que se dependa, y no interrumpe a quien ya está dentro.
@@ -175,7 +177,7 @@ export function crearNotificacionesExpo(traducir: (clave: string) => string): Pu
       shouldShowList: true,
       shouldPlaySound:
         esLaMuestra(request.content.data) ||
-        leerAvisoTocado(request.content.data)?.categoria === 'agenda',
+        conHora(leerAvisoTocado(request.content.data)?.categoria),
       shouldSetBadge: false,
     }),
   });

@@ -41,8 +41,9 @@ comportamiento. Nunca deberán convertirse en una herramienta adictiva.
 11. Modo crisis, únicamente bajo condiciones estrictas
 12. Actualizaciones importantes de la aplicación
 13. Citas y tareas de la agenda
+14. Pagos y aportes de «Mis finanzas»
 
-En la primera versión avisan la agenda, los hábitos, los planes de lectura, la oración, lo que
+En la primera versión avisan la agenda, los pagos, los hábitos, los planes de lectura, la oración, lo que
 uno se propone al escuchar un sermón y los eventos de iglesia a los que se va: **todo se programa en el
 teléfono** y nada necesita servidor. Cada sección dice, al final, qué hay hoy y qué queda
 para después del lanzamiento.
@@ -61,7 +62,7 @@ promocional.**
 
 ### Prioridad alta
 
-Evento próximo confirmado. Cita o tarea de la agenda. Recordatorio solicitado
+Evento próximo confirmado. Cita o tarea de la agenda. Un pago que vence. Recordatorio solicitado
 expresamente. Plan que el usuario configuró con hora concreta. Acción de
 seguridad pendiente.
 
@@ -82,8 +83,8 @@ silencio, días activos, frecuencia máxima, canal de entrega.
 
 La configuración deberá sincronizarse entre dispositivos cuando corresponda.
 
-Hoy, en Configuración › Avisos: el interruptor general, uno por tipo (agenda, hábitos,
-lectura, oración y sermones), si el aviso dice de qué es, las horas sin avisos y el máximo al día.
+Hoy, en Configuración › Avisos: el interruptor general, uno por tipo (agenda, finanzas,
+hábitos, lectura, oración y sermones), si el aviso dice de qué es, las horas sin avisos y el máximo al día.
 Viaja con la cuenta. Los que no avisan todavía no tienen interruptor: uno que no hace nada
 engaña. **Para después:** días activos, y elegir sonido, vibración o canal en la aplicación
 (en Android ya se hace en los ajustes del teléfono, porque cada canal es suyo).
@@ -262,6 +263,19 @@ apagados: preparar la semana, el día que se eligió, y preparar mañana, cada d
 - **Se callan solos** cuando ya está preparado, o cuando se dijo que esta vez no.
 - Al tocarlos se abre su herramienta. El texto dice eso y nada más: ni cuánto hay, ni qué.
 
+## Pagos y aportes
+
+De un pago que se repite, de la cuota de una deuda y de lo que se quiere apartar para un ahorro, avisa
+el teléfono solo si se pide: ese día, un día, tres días o una semana antes, a la hora que se elija.
+
+- **El aviso nunca dice cuánto es, de qué es ni a quién se le debe.** Ni que es de dinero, salvo que se
+  encienda «Decir de qué es», y entonces solo el área.
+- Lo que ya está pagado no avisa, ni lo que esta vez se dejó pasar.
+- No cuenta para el máximo diario, porque callarlo puede costar un recargo, y suena como los de la
+  agenda. Tiene su propio interruptor: quien no quiere avisos de su dinero sigue teniendo los de sus
+  citas.
+- Vencido no se avisa otra vez, ni se cuentan los días que lleva: se ve en Pagos, sin rojo ni prisa.
+
 ## Eventos de iglesia
 
 Podrán enviarse notificaciones por: inscripción confirmada, cambio de horario,
@@ -339,7 +353,7 @@ La primera versión no manda ninguna.
 
 ## Notificaciones locales
 
-Se utilizarán para: agenda, hábitos, oración, devocional, lectura, sermón,
+Se utilizarán para: agenda, pagos, hábitos, oración, devocional, lectura, sermón,
 recordatorios personales.
 
 **Ventajas:** funcionan sin Internet, mantienen mayor privacidad, reducen

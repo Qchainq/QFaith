@@ -109,6 +109,17 @@ Cuenta.
 Respaldo automático. Restauración. Múltiples dispositivos. Resolución de
 conflictos. Sincronización incremental. Funcionamiento offline.
 
+### Mis finanzas
+
+Escuela de mayordomía y cuaderno de cuentas: lo que entra y lo que sale, dónde está el dinero, el
+presupuesto del mes, los pagos que vienen, las deudas, lo que se ahorra y lo que se da, con lo que la
+Biblia enseña sobre administrar. Se construye en tres etapas; la primera es **Finanzas esenciales**, y
+qué lleva cada una está en el Documento 11, Módulo 15.
+
+No enseña solo a conseguir más dinero: enseña a administrar, a vivir con responsabilidad y a ser
+generoso. **Nunca presenta la prosperidad como prueba de fe ni las dificultades como falta de ella.**
+La iglesia no puede ver cuánto da nadie.
+
 ## Funciones diferenciadoras
 
 - Memorial de Respuestas de Dios.

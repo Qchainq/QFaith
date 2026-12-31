@@ -681,6 +681,7 @@ describe('configuración', () => {
       'Recordatorios y avisos',
       'Decir de qué es',
       'Agenda',
+      'Finanzas',
       'Hábitos',
       'Lectura',
       'Oración',

@@ -30,7 +30,14 @@ export function entreCualesElegir(hay: LoQueHay): readonly Ambito[] {
   }
   if (dichos.size === 0) return NINGUNO;
   if (hayAlgo(hay.eventos) || hayAlgo(hay.predicaciones)) dichos.add('ministerio');
-  if ([hay.habitos, hay.planes, hay.peticiones, hay.acciones].some(hayAlgo)) dichos.add('personal');
+  const propias = [
+    hay.habitos,
+    hay.planes,
+    hay.peticiones,
+    hay.acciones,
+    hay.pagos?.finanzas.fijos,
+  ];
+  if (propias.some(hayAlgo)) dichos.add('personal');
   return AMBITOS.filter((ambito) => dichos.has(ambito));
 }
 

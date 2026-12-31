@@ -10,6 +10,8 @@
 import { z } from 'zod';
 
 import type { AlmacenLocal, Metadatos, RegistroLocal, ValorMetadato } from '@shared/database/tipos';
+import { esDia } from '@shared/i18n/calendario';
+import { esMoneda, MONEDA_DE_SERIE, type Moneda } from '@shared/i18n/dinero';
 import { diaDe } from '@shared/i18n/fechas';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
 import { avisoGuardado } from '@shared/services/notificaciones/aviso';
@@ -21,10 +23,12 @@ import {
   esquemaDia,
   esquemaHora,
   esquemaJornada,
+  esquemaRepeticion,
   type Jornada,
   type Repeticion,
 } from './agenda';
 import { esTipoDeContenido, type TipoContenido } from './catalogo';
+import { CLASES_DE_FINANZAS, esCategoriaDeSerie, TIPOS_DE_MOVIMIENTO } from './finanzas';
 import { CADA_CUANTO, esquemaCumple, esquemaPasos, type Paso } from './lider';
 import {
   CLASE_ILUSTRACION,
@@ -43,7 +47,8 @@ type Contenido = Readonly<Record<string, unknown>>;
 type Formato = 'fecha' | 'hora' | 'siNo' | 'numero' | 'dias' | { readonly opciones: string };
 
 export interface Ficha {
-  readonly titulo?: string;
+  /** El campo donde está, o cómo se saca si no siempre es el mismo. */
+  readonly titulo?: string | ((contenido: Contenido) => string);
   /** El campo donde está, o cómo se saca si está repartido entre varios. */
   readonly texto?: string | ((contenido: Contenido) => string);
   readonly lista?: string;
@@ -52,7 +57,7 @@ export interface Ficha {
   /** Dónde está escrito a qué pasaje pertenece. */
   readonly pasaje?: readonly [inicio: string, fin: string | null];
   /** El dato que lo identifica cuando no tiene título: el día de un hábito. */
-  readonly identidad?: string;
+  readonly identidad?: readonly string[];
   readonly pertenece?: { readonly campo: string; readonly tipo: TipoContenido };
   /** Lo mismo, cuando de quién es también va dentro de lo cifrado. */
   readonly cuelgaDe?: (contenido: Contenido) => LoQueLleva | null;
@@ -134,7 +139,7 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
   },
   habit_logs: {
     texto: 'nota',
-    identidad: 'completion_date',
+    identidad: ['completion_date'],
     pertenece: { campo: 'habit_id', tipo: 'habits' },
     datos: { completion_date: 'fecha', completed: 'siNo' },
     internos: ['habit_id', 'completed_at'],
@@ -196,7 +201,7 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
   },
   spiritual_pulses: {
     texto: 'nota',
-    identidad: 'pulse_date',
+    identidad: ['pulse_date'],
     dentro: datosDeUnPulso,
     datos: {
       pulse_date: 'fecha',
@@ -208,7 +213,7 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
   user_reading_plans: {
     // Solo si es a medida: el de los del catálogo no está aquí.
     titulo: 'nombre',
-    identidad: 'started_at',
+    identidad: ['started_at'],
     dentro: datosDeUnPlan,
     datos: {
       status: { opciones: 'planes.estado' },
@@ -220,7 +225,7 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
   },
   reading_progress: {
     texto: 'reflexion',
-    identidad: 'day_number',
+    identidad: ['day_number'],
     pertenece: { campo: 'user_plan_id', tipo: 'user_reading_plans' },
     datos: { day_number: 'numero', completed_at: 'fecha' },
     internos: ['user_plan_id'],
@@ -239,7 +244,7 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
       const { data } = z.enum(CLASES_DE_LO_ORGANIZADO).safeParse(clase);
       return data === undefined ? null : `agenda_${data}`;
     },
-    identidad: 'dia',
+    identidad: ['dia'],
     dentro: datosDeLoOrganizado,
     datos: {},
     internos: [],
@@ -268,7 +273,7 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
       return data === undefined ? null : `acompanamiento_${data}`;
     },
     // Un proceso, por cuándo empezó. Lo demás, por su día.
-    identidad: 'dia',
+    identidad: ['dia'],
     dentro: datosDeUnAcompanamiento,
     cuelgaDe: ({ personaId }) =>
       typeof personaId === 'string' ? { tipo: 'people', id: personaId } : null,
@@ -290,14 +295,32 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
     titulo: 'titulo',
     texto: 'porque',
     // Las que no llevan nombre son de una clase que lo dice todo: «Leer la Biblia».
-    identidad: 'clase',
+    identidad: ['clase'],
     dentro: datosDeUnaMeta,
+    datos: {},
+    internos: [],
+  },
+  finance_records: {
+    // Cada cosa se llama en su campo: a quién se le debe, qué se compró, el nombre de una cuenta.
+    titulo: ({ descripcion, acreedor, nombre }) =>
+      [descripcion, acreedor, nombre].find((uno) => typeof uno === 'string') ?? '',
+    texto: 'nota',
+    lista: 'etiquetas',
+    queEs: ({ clase, tipo }) => {
+      const { data } = z.enum(CLASES_DE_FINANZAS).safeParse(clase);
+      if (data === undefined) return null;
+      const movimiento = z.enum(TIPOS_DE_MOVIMIENTO).safeParse(tipo);
+      return `finanzas_${data === 'movimiento' && movimiento.success ? movimiento.data : data}`;
+    },
+    // Un presupuesto no tiene nombre: se reconoce por su mes.
+    identidad: ['valor', 'mes'],
+    dentro: datosDeFinanzas,
     datos: {},
     internos: [],
   },
   private_media: {
     titulo: 'nombre',
-    identidad: 'mime_type',
+    identidad: ['mime_type'],
     datos: { mime_type: { opciones: 'archivos.tipos' } },
     internos: [
       'owner_type',
@@ -317,6 +340,8 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
 export type ValorVisible =
   | { readonly clase: 'literal'; readonly texto: string }
   | { readonly clase: 'fecha'; readonly dia: string }
+  /** Un mes entero: «2026-08». */
+  | { readonly clase: 'mes'; readonly mes: string }
   | { readonly clase: 'clave'; readonly clave: string; readonly siFalta: string }
   /** De la semana, de 1 a 7. Ninguno es cada día. */
   | { readonly clase: 'dias'; readonly dias: readonly number[] }
@@ -354,6 +379,10 @@ export type ValorVisible =
   | { readonly clase: 'veces'; readonly veces: readonly Omit<Vez, 'id'>[] }
   /** `MM-DD`. */
   | { readonly clase: 'cumple'; readonly cumple: string }
+  /** En la parte más pequeña de su moneda. */
+  | { readonly clase: 'dinero'; readonly valor: number; readonly moneda: Moneda }
+  /** Otra cosa suya, que se dice por su nombre: de qué cuenta sale un gasto. */
+  | { readonly clase: 'registro'; readonly tipo: TipoContenido; readonly id: string }
   /** Un JPEG pequeño en base64. Con palabras no se sabe cuál es: hay que verla. */
   | { readonly clase: 'foto'; readonly foto: string }
   | { readonly clase: 'vacio' };
@@ -726,6 +755,144 @@ function datosDeUnAcompanamiento(contenido: Contenido): readonly Dato[] {
   }
 }
 
+/** Lo que tiene cualquiera de sus clases. Cada una enseña lo suyo. */
+function datosDeFinanzas(contenido: Contenido): readonly Dato[] {
+  const { clase } = contenido;
+  const moneda = esMoneda(contenido.moneda) ? contenido.moneda : MONEDA_DE_SERIE;
+  const texto = (campo: string): string | null => {
+    const valor = contenido[campo];
+    return typeof valor === 'string' && valor !== '' ? valor : null;
+  };
+  const unDia = (campo: string): ValorVisible =>
+    dia(esquemaDia.nullable().catch(null).parse(contenido[campo]));
+  const dinero = (campo: string): ValorVisible => {
+    const valor = contenido[campo];
+    return typeof valor === 'number' ? { clase: 'dinero', valor, moneda } : VACIO;
+  };
+  const otra = (campo: string): ValorVisible => {
+    const id = texto(campo);
+    return id === null ? VACIO : { clase: 'registro', tipo: 'finance_records', id };
+  };
+  /** Solo si está: de un gasto en efectivo no hay que decir que no es de ninguna deuda. */
+  const siHay = (campos: Readonly<Record<string, ValorVisible>>) =>
+    Object.fromEntries(Object.entries(campos).filter(([, valor]) => valor.clase !== 'vacio'));
+  const deUna = (campo: string, lista: string): ValorVisible => {
+    const valor = texto(campo);
+    return valor === null
+      ? VACIO
+      : { clase: 'clave', clave: `finanzas.${lista}.${valor}`, siFalta: valor };
+  };
+  const categoria = texto('categoria');
+  const enQue: ValorVisible =
+    categoria === null
+      ? VACIO
+      : esCategoriaDeSerie(categoria)
+        ? { clase: 'clave', clave: `finanzas.categorias.${categoria}`, siFalta: categoria }
+        : // Una suya: su nombre está en los ajustes, y aquí no se abren.
+          { clase: 'clave', clave: 'finanzas.categorias.tuya', siFalta: '' };
+  const cuando = z
+    .object({
+      primera: esquemaDia,
+      repeticion: esquemaRepeticion.nullable().catch(null),
+      aviso: esquemaAntelacion.nullable().catch(null),
+    })
+    .nullable()
+    .catch(null)
+    .parse(contenido.cuando ?? null);
+  const suCuando = {
+    primera: dia(cuando?.primera ?? null),
+    ...siHay({
+      repeticion:
+        cuando === null || cuando.repeticion === null
+          ? VACIO
+          : { clase: 'repeticion', repeticion: cuando.repeticion, fecha: cuando.primera },
+      aviso: antelacion(cuando?.aviso ?? null),
+    }),
+  };
+  switch (clase) {
+    case 'movimiento':
+      return enumerar({
+        valor: dinero('valor'),
+        dia: unDia('dia'),
+        ...siHay({
+          categoria: enQue,
+          dar: deUna('dar', 'destinos'),
+          cuenta: otra('cuenta'),
+          cuentaDestino: otra('cuentaDestino'),
+          deuda: otra('deudaId'),
+          ahorro: otra('ahorroId'),
+          interes: contenido.interes === 0 ? VACIO : dinero('interes'),
+          persona: literal(texto('persona')),
+        }),
+      });
+    case 'cuenta':
+      return enumerar({
+        inicial: dinero('inicial'),
+        tipo: deUna('tipo', 'tiposDeCuenta'),
+        desde: unDia('desde'),
+        cerrada: valorVisible(contenido.cerrada === true, 'siNo'),
+      });
+    case 'fijo':
+      return enumerar({
+        valor: dinero('valor'),
+        ...suCuando,
+        ...siHay({
+          categoria: enQue,
+          cuenta: otra('cuenta'),
+          persona: literal(texto('persona')),
+        }),
+        enPausa: valorVisible(contenido.enPausa === true, 'siNo'),
+      });
+    case 'deuda': {
+      const { tasa } = contenido;
+      return enumerar({
+        inicial: dinero('inicial'),
+        cuota: dinero('cuota'),
+        tasa: typeof tasa === 'number' ? literal(`${tasa} %`) : VACIO,
+        cada: deUna('tasaEs', 'tasas'),
+        desde: unDia('desde'),
+        ...suCuando,
+        ...siHay({ valorInicial: dinero('valorInicial'), cupo: dinero('cupo') }),
+      });
+    }
+    case 'ahorro':
+      return enumerar({
+        objetivo: dinero('objetivo'),
+        inicial: dinero('inicial'),
+        aporte: dinero('aporte'),
+        para: unDia('fecha'),
+        ...suCuando,
+        ...siHay({ cuenta: otra('cuenta') }),
+        cerrado: valorVisible(contenido.cerrado === true, 'siNo'),
+      });
+    case 'ajustes':
+      return enumerar({
+        moneda: literal(moneda),
+        conLlave: valorVisible(contenido.conLlave === true, 'siNo'),
+        tapadas: valorVisible(contenido.tapadas === true, 'siNo'),
+        extra: dinero('extra'),
+      });
+    case 'presupuesto': {
+      const mes = texto('mes');
+      const lineas = z
+        .array(z.object({ categoria: z.string(), valor: z.number() }))
+        .catch([])
+        .parse(contenido.lineas);
+      return enumerar({
+        mes: mes === null || !esDia(`${mes}-01`) ? VACIO : { clase: 'mes', mes },
+        ingreso: dinero('ingreso'),
+        presupuestado: {
+          clase: 'dinero',
+          valor: lineas.reduce((total, { valor }) => total + valor, 0),
+          moneda,
+        },
+      });
+    }
+    default:
+      return [];
+  }
+}
+
 /** El bosquejo entero, se escribiera de una pieza o por bloques. O la historia, si es una. */
 function loQueSeDice(contenido: Contenido): string {
   const { bosquejo, texto } = z
@@ -916,13 +1083,14 @@ export function describirContenido(
     tipo: registro.tipo,
     ...(queEs === null ? {} : { queEs }),
     legible: abierto.legible,
-    titulo: textoDe(ficha.titulo),
+    titulo:
+      typeof ficha.titulo === 'function' ? ficha.titulo(contenido).trim() : textoDe(ficha.titulo),
     texto: typeof ficha.texto === 'function' ? ficha.texto(contenido) : textoDe(ficha.texto),
     lista: Array.isArray(lista)
       ? lista.filter((elemento): elemento is string => typeof elemento === 'string')
       : [],
     referencia: referenciaDe(ficha, registro.metadatos),
-    identidad: datos.find((dato) => dato.campo === ficha.identidad) ?? null,
+    identidad: datos.find(({ campo }) => ficha.identidad?.includes(campo)) ?? null,
     datos,
     escritos,
     enlazado,
@@ -972,6 +1140,23 @@ export async function deQueCuelga(
   return padre === null
     ? null
     : rotuloDe(describirContenido(llave, { ...padre, tipo: lleva.tipo }));
+}
+
+/** Lo otro suyo que nombra, por su nombre: de qué cuenta sale un gasto, de qué deuda es un pago. */
+export async function conSusNombres(
+  llave: LlaveDeContenido & { readonly almacen: Pick<AlmacenLocal, 'obtener'> },
+  contenido: Descripcion,
+): Promise<Descripcion> {
+  const datos = await Promise.all(
+    contenido.datos.map(async (dato): Promise<Dato> => {
+      if (dato.valor.clase !== 'registro') return dato;
+      const { tipo, id } = dato.valor;
+      const suyo = await llave.almacen.obtener(tipo, id);
+      const nombre = suyo === null ? null : rotuloDe(describirContenido(llave, { ...suyo, tipo }));
+      return nombre === null ? dato : { ...dato, valor: { clase: 'literal', texto: nombre } };
+    }),
+  );
+  return { ...contenido, datos };
 }
 
 function quienLoLleva(

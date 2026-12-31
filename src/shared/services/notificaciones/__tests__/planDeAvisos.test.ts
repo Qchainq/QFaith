@@ -348,6 +348,15 @@ describe('lo de la misma hora es un solo aviso', () => {
   });
 });
 
+it('un pago a la vez que un hábito suena como los pagos, y con una cita, como las citas', () => {
+  const comunes = [pedir('a'), pedir('p', 600, elDia(LUNES), { categoria: 'finanzas' })];
+  const elLunes = (pedidos: Parameters<typeof programar>[0]) =>
+    programar(pedidos).find(({ junto }) => junto !== undefined);
+  expect(elLunes(comunes)?.categoria).toBe('finanzas');
+  const cita = pedir('cita', 600, elDia(LUNES), { categoria: 'agenda', ruta: 'Agenda' });
+  expect(elLunes([...comunes, cita])?.categoria).toBe('agenda');
+});
+
 describe('lo que tiene último día', () => {
   const HASTA = moverDia(HOY, 39);
   const CUARENTA = pedir('a', 600, CADA_DIA, { hastaEl: HASTA });

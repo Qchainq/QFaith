@@ -67,8 +67,9 @@ export function loDeHoy(
     readonly cuantas?: number;
   } = {},
 ): LoDeHoy {
-  // Los hábitos tienen su sitio en «Tu semana».
-  const cabe = (uno: Renglon): boolean => uno.de !== 'habito' && !yaEstan.has(claveDe(uno));
+  // Los hábitos tienen su sitio en «Tu semana». Y lo que ya se pagó ya no espera a nadie.
+  const cabe = (uno: Renglon): boolean =>
+    uno.de !== 'habito' && uno.pagado !== true && !yaEstan.has(claveDe(uno));
   const habitos = deHoy.filter(({ de }) => de === 'habito');
   const resto = deHoy.filter(cabe);
   const claves = new Set(elegidas.map(claveDe));

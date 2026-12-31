@@ -101,11 +101,13 @@ export function RenglonDeAgenda({
 
   const aQueHora = esSinHora(renglon)
     ? t('agenda.sinHora')
-    : hora === null
-      ? horaFin === null
-        ? t('agenda.todoElDia')
-        : t('agenda.hasta', { hora: legible(horaFin) })
-      : legible(hora);
+    : renglon.pagado !== undefined
+      ? t(renglon.pagado ? 'agenda.pago.pagado' : 'agenda.pago.porPagar')
+      : hora === null
+        ? horaFin === null
+          ? t('agenda.todoElDia')
+          : t('agenda.hasta', { hora: legible(horaFin) })
+        : legible(hora);
   const detalle = [
     cancelado === true ? t('agenda.cancelado') : null,
     bandera === undefined ? null : t(`agenda.prioridades.${prioridad}`),

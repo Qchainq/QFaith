@@ -49,6 +49,7 @@ import { olvidarBytes } from '@modules/archivos/use-cases/adjuntosDe';
 import { crearRepositorioArchivos } from '@modules/archivos/repositories/repositorioArchivos';
 import { juntarTemasDeOtroTelefono } from '@modules/biblioteca-vida/use-cases/juntarCorrecciones';
 import { juntarOrganizacionDeOtroTelefono } from '@modules/agenda/use-cases/organizar/juntarOrganizacion';
+import { juntarFinanzasDeOtroTelefono } from '@modules/finanzas/use-cases/juntarFinanzas';
 import { juntarMetasDeOtroTelefono } from '@modules/metas/use-cases/juntarMetas';
 import { crearRepositorioSeguimiento } from '@modules/planes/repositories/repositorioSeguimiento';
 import { acomodarPlanes } from '@modules/planes/use-cases/acomodarPlanes';
@@ -234,6 +235,16 @@ const juntarAcompanamientos = async ({
     claveHash: () => clavesDerivadas().claveHash,
   })) > 0;
 
+/** Y con el mismo movimiento, cuenta o presupuesto. */
+const juntarFinanzas = async ({ motor, almacen, usuarioId }: Sincronizacion): Promise<boolean> =>
+  (await juntarFinanzasDeOtroTelefono({
+    motor,
+    almacen,
+    usuarioId,
+    clave: () => claveDeDominio('finanzas'),
+    claveHash: () => clavesDerivadas().claveHash,
+  })) > 0;
+
 /** Y con los temas que cada uno le puso a algo de la Biblioteca de Vida. */
 const juntarTemas = async ({ motor, almacen, usuarioId }: Sincronizacion): Promise<boolean> =>
   (await juntarTemasDeOtroTelefono({
@@ -384,6 +395,10 @@ export function ProveedorSincronizacion({
           },
           async () => {
             if (await juntarAcompanamientos(sincronizacion)) void consultas.invalidateQueries();
+            return false;
+          },
+          async () => {
+            if (await juntarFinanzas(sincronizacion)) void consultas.invalidateQueries();
             return false;
           },
           async () => {

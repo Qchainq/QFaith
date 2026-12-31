@@ -50,7 +50,16 @@ const DE_UNA_META = 'meta:';
 const DE_UNA_VEZ = 'vez:';
 /** Un plan de lectura que se terminó. */
 const DE_UN_PLAN = 'plan:';
-const claveDe = ({ id, peticionId = null, metaId, vezId, planId }: BorradorMemorial): string =>
+/** Una deuda que se terminó de pagar, o un ahorro cumplido. */
+const DE_LAS_FINANZAS = 'finanza:';
+const claveDe = ({
+  id,
+  peticionId = null,
+  metaId,
+  vezId,
+  planId,
+  finanzaId,
+}: BorradorMemorial): string =>
   id ??
   (peticionId !== null
     ? DE_UNA_PETICION + peticionId
@@ -60,10 +69,14 @@ const claveDe = ({ id, peticionId = null, metaId, vezId, planId }: BorradorMemor
         ? DE_UNA_VEZ + vezId
         : planId !== undefined
           ? DE_UN_PLAN + planId
-          : CLAVE_NUEVO);
+          : finanzaId !== undefined
+            ? DE_LAS_FINANZAS + finanzaId
+            : CLAVE_NUEVO);
 const esClaveDeNuevo = (clave: string): boolean =>
   clave === CLAVE_NUEVO ||
-  [DE_UNA_PETICION, DE_UNA_META, DE_UNA_VEZ, DE_UN_PLAN].some((de) => clave.startsWith(de));
+  [DE_UNA_PETICION, DE_UNA_META, DE_UNA_VEZ, DE_UN_PLAN, DE_LAS_FINANZAS].some((de) =>
+    clave.startsWith(de),
+  );
 
 export interface PropsMemorialContenedor {
   /** Con qué abrir directamente el editor. Al cerrarlo se regresa. */

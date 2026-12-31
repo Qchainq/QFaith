@@ -19,6 +19,7 @@ import {
   describirContenido,
   type Descripcion,
 } from '@shared/services/contenido/describirContenido';
+import { finanzasBajoLlave } from '@shared/services/contenido/finanzasBajoLlave';
 import { prepararTexto } from '@shared/services/contenido/palabras';
 import { CLASE_ILUSTRACION } from '@shared/services/contenido/predicacion';
 import { crearRespiro } from '@shared/services/contenido/respiro';
@@ -105,6 +106,8 @@ const DENTRO = [
   'balance',
   'propuestos',
   'avances',
+  // Con quién es un gasto.
+  'persona',
 ] as const;
 
 /** De un acompañamiento, lo que se escribe para volver a ello. */
@@ -112,6 +115,12 @@ const SE_BUSCA: ReadonlySet<string | undefined> = new Set([
   'acompanamiento_proceso',
   'acompanamiento_avance',
   'acompanamiento_mio',
+]);
+
+/** De las finanzas, lo que no se encontraría por ninguna palabra suya. */
+const NO_SE_BUSCA: ReadonlySet<string | undefined> = new Set([
+  'finanzas_ajustes',
+  'finanzas_presupuesto',
 ]);
 
 /** Lo que no se busca aunque esté: ni siquiera se abre. */
@@ -149,6 +158,7 @@ function destinoDe(tipo: TipoContenido, { registro, contenido }: Abierto): Desti
     case 'goals':
     case 'memorials':
     case 'sermon_notes':
+    case 'finance_records':
       return { a: 'registro', tipo, clave: id };
     case 'teachings':
       return {
@@ -198,6 +208,7 @@ function fechaDe(tipo: TipoContenido, { registro, contenido }: Abierto): string 
       return datoDe(contenido, 'fecha');
     case 'encounters':
     case 'accompaniment_records':
+    case 'finance_records':
       return datoDe(contenido, 'dia');
     case 'people':
     case 'habits':
@@ -225,7 +236,9 @@ function aDocumento(
   avances: readonly Abierto[],
   aMano: readonly Tema[] | undefined,
 ): Documento | null {
-  if (tipo === 'accompaniment_records' && !SE_BUSCA.has(abierto.contenido.queEs)) return null;
+  const { queEs } = abierto.contenido;
+  if (tipo === 'accompaniment_records' && !SE_BUSCA.has(queEs)) return null;
+  if (NO_SE_BUSCA.has(queEs)) return null;
   const destino = destinoDe(tipo, abierto);
   // Un subrayado sin nota, o un día sin reflexión.
   if (destino === null || (abierto.contenido.titulo === '' && abierto.textos.length === 0)) {
@@ -266,7 +279,9 @@ export async function prepararIndice(
   const porTipo = new Map<TipoContenido, readonly Abierto[]>();
   let ilegibles = 0;
 
+  const bajoLlave = await finanzasBajoLlave(dependencias);
   for (const tipo of TIPOS) {
+    if (bajoLlave && tipo === 'finance_records') continue;
     const deEste: Abierto[] = [];
     for (const registro of await dependencias.almacen.listar(tipo)) {
       if (fuera(registro)) continue;

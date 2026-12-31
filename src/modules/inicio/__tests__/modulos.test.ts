@@ -39,9 +39,9 @@ it('está todo lo que se alcanzaba desde Inicio, y cada cosa una sola vez', () =
   expect(new Set(MODULOS).size).toBe(MODULOS.length);
 });
 
-it('no se ofrece lo que no existe: finanzas no está', () => {
-  expect(CATEGORIAS).toHaveLength(5);
-  expect([...CATEGORIAS, ...MODULOS].filter((uno) => /finan/i.test(uno))).toEqual([]);
+it('a las finanzas se entra por su sitio, y a lo que enseña la Biblia sobre ellas también', () => {
+  const suya = porCategorias(MODULOS).find(({ categoria }) => categoria === 'finanzas');
+  expect(suya?.modulos).toEqual(['finanzas', 'mayordomia']);
 });
 
 it('lo que no lleva a ninguna parte no sale', () => {

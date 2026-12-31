@@ -329,6 +329,66 @@ chat: no hay respuestas.
 **Privacidad.** El plan de cada persona va cifrado entero: qué lee, cada cuánto y lo que escribe. Lo
 que lee un grupo es de la iglesia, como un evento, y el servidor lo ve.
 
+## Módulo 15 — Mis finanzas
+
+**Lema:** «Aprende a administrar con sabiduría lo que Dios ha puesto en tus manos.»
+
+**Objetivo:** acompañar a alguien a administrar mejor: vivir con responsabilidad, ser generoso y decidir
+con calma. Es a la vez un cuaderno de cuentas y una escuela, y ninguna de las dos cosas va sola.
+
+**Tres etapas.** Se construyen en orden, y lo de las siguientes no se anuncia dentro de la aplicación:
+
+| Etapa | Qué lleva |
+| --- | --- |
+| 1 · Finanzas esenciales | Ingresos y gastos, categorías, cuentas y saldos, presupuesto del mes, pagos que vienen, deudas, metas de ahorro, generosidad, los diez temas de mayordomía e informes básicos |
+| 2 · Crecer | Escuela por niveles, diagnóstico, los primeros noventa días, finanzas de la familia, cierre del mes, informes en PDF y Excel, reconocer el texto de un recibo y acompañante financiero |
+| 3 · Ampliar | Patrimonio con bienes, emprendimientos, simuladores, traer extractos, conciliar con el banco y largo plazo |
+
+**Empezar** son tres preguntas: en qué moneda, dónde está el dinero y cuánto hay, y qué se quiere
+primero. Todas se pueden saltar. Quien llega no encuentra apartados vacíos, sino **un** próximo paso.
+
+**Apuntar** cuesta una frase: «Gasté 45.000 pesos en mercado» se entiende en el teléfono, sin conexión y
+sin IA, y se enseña antes de guardar. La foto del recibo se guarda cifrada con el gasto.
+
+**Cómo se cuenta.** Son reglas y no gustos: si dos pantallas contaran distinto, no se creería ninguna.
+
+- El saldo de una cuenta es lo que había al empezar, más lo que entra, menos lo que sale.
+- Pasar dinero entre cuentas propias, apartarlo para un ahorro o recibir un préstamo no es ingreso ni gasto.
+- Lo que se compra con tarjeta cuenta como gasto el día de la compra. Al pagar la tarjeta no se vuelve a contar.
+- Los intereses de una cuota no bajan lo que se debe.
+- Lo que se paga con lo ahorrado para ello no gasta el presupuesto del mes.
+- Monedas distintas nunca se suman: cada una va aparte.
+- **Disponible** es lo que hay en las cuentas que no son de ahorro, menos lo que en ellas está apartado.
+
+**Lo apuntado no es lo que dice el banco.** Nunca se llama «verificado» a un saldo: se dice «según lo que
+has apuntado». Cuadrar una cuenta es mirar cuánto hay de verdad y escribirlo; si no coincide, se ofrece
+buscar el gasto que falta o apuntar la diferencia, y queda a la vista.
+
+**El presupuesto** se escribe una vez y sigue valiendo los meses siguientes. Si una categoría se pasa, se
+dice sin rojo y se ofrece mover de otra, solo para ese mes. **No se recomienda ningún porcentaje:** no hay
+un reparto que valga para todas las personas.
+
+**Las deudas** se ven con lo que queda, lo que cuestan y cuándo acabarían. Los dos métodos, bola de nieve
+y avalancha, se calculan con sus propias deudas y se comparan por tiempo e intereses. Es una estimación y
+se dice.
+
+**Dar** se ve por meses y por año, y a qué. No hay meta, ni porcentaje, ni comparación.
+
+**Mayordomía.** Diez temas, cada uno con La Palabra (la referencia, que se lee en la Biblia de la
+aplicación), Comprensión, Educación y Aplicación, que acaba en algo que se puede hacer ahí mismo.
+
+**En lo demás.** Los pagos salen en la Agenda y en Inicio, por su nombre y sin cifras. Se apunta con el
+«+», se encuentra al buscar, se recupera de la papelera y va en la copia. De una deuda se puede hacer una
+petición, y una saldada o un ahorro cumplido se puede guardar en el Memorial.
+
+**Lo que no hace.** No mueve dinero, no se conecta con bancos, no recomienda productos, no promete
+rentabilidades ni pone nota a nadie. No presenta la prosperidad como prueba de fe ni las dificultades como
+falta de ella, y no avergüenza a quien debe.
+
+**Privacidad.** Va cifrado entero, hasta qué es cada cosa. Ni la empresa ni la iglesia pueden saber cuánto
+gana, debe o da alguien. Se puede pedir que se identifique para entrar, y entonces fuera del módulo no se
+dice nada de lo que hay; y tapar las cifras, para abrirlo delante de otra persona.
+
 ## Integraciones
 
 Todos los módulos deberán integrarse entre sí. Por ejemplo:

@@ -17,6 +17,7 @@ export const DOMINIOS_CIFRADO = [
   'medios',
   'planes',
   'agenda',
+  'finanzas',
 ] as const;
 
 export type DominioCifrado = (typeof DOMINIOS_CIFRADO)[number];

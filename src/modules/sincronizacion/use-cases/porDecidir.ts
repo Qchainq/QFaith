@@ -11,11 +11,13 @@ import type { AlmacenLocal, ConflictoLocal, RegistroLocal } from '@shared/databa
 import { cerrarConOtroId, type LlaveDeContenido } from '@shared/services/contenido/abrirContenido';
 import { esTipoDeContenido, type TipoContenido } from '@shared/services/contenido/catalogo';
 import {
+  conSusNombres,
   deQueCuelga,
   describirContenido,
   type Dato,
   type Descripcion,
 } from '@shared/services/contenido/describirContenido';
+import { finanzasBajoLlave } from '@shared/services/contenido/finanzasBajoLlave';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
@@ -34,6 +36,7 @@ export interface DependenciasPorDecidir extends LlaveDeContenido {
  * habría que marcar dos cada día, y un día de un plan no puede existir dos
  * veces: ahí hay que elegir.
  */
+// De las finanzas, ninguno: el mismo gasto dos veces se restaría dos veces.
 const PUEDEN_SER_DOS: readonly TipoContenido[] = [
   'journal_entries',
   'prayers',
@@ -113,21 +116,27 @@ const distintosDe = (propia: Descripcion, otra: Descripcion): readonly Dato[] =>
       ),
   );
 
-function compararVersiones(
+async function compararVersiones(
   dependencias: DependenciasPorDecidir,
   conflicto: ConflictoLocal,
   tipo: TipoContenido,
   registro: RegistroLocal,
-): Omit<DosVersiones, 'de'> {
+): Promise<Omit<DosVersiones, 'de'>> {
   // La de aquí es la del registro y no la que se guardó al chocar: ha podido
   // seguir escribiendo.
-  const local = describirContenido(dependencias, { ...registro, tipo });
-  const remota = describirContenido(dependencias, {
-    tipo,
-    id: registro.id,
-    sobre: conflicto.sobreRemoto,
-    metadatos: conflicto.metadatosRemotos ?? registro.metadatos,
-  });
+  const local = await conSusNombres(
+    dependencias,
+    describirContenido(dependencias, { ...registro, tipo }),
+  );
+  const remota = await conSusNombres(
+    dependencias,
+    describirContenido(dependencias, {
+      tipo,
+      id: registro.id,
+      sobre: conflicto.sobreRemoto,
+      metadatos: conflicto.metadatosRemotos ?? registro.metadatos,
+    }),
+  );
   const borradaAlli = conflicto.eliminadoRemotoEn ?? null;
   const cambiaLoEscrito =
     !local.legible ||
@@ -170,17 +179,29 @@ export async function listarPorDecidir(
 ): Promise<readonly PorDecidir[]> {
   const { motor, almacen } = dependencias;
   const lista: PorDecidir[] = [];
+  const conflictos = await motor.conflictosPendientes();
+  const rechazados = await motor.rechazadosPendientes();
+  const bajoLlave =
+    [...conflictos, ...rechazados].some(({ tipoEntidad }) => tipoEntidad === 'finance_records') &&
+    (await finanzasBajoLlave(dependencias));
+  /** De unas finanzas con llave no se dice nada hasta que se identifica. */
+  const conSuLlave = (tipo: TipoContenido, contenido: Descripcion): Descripcion =>
+    bajoLlave && tipo === 'finance_records' ? { ...contenido, protegida: true } : contenido;
 
-  for (const conflicto of await motor.conflictosPendientes()) {
+  for (const conflicto of conflictos) {
     const registro = await almacen.obtener(conflicto.tipoEntidad, conflicto.entidadId);
     if (registro === null || !esTipoDeContenido(conflicto.tipoEntidad)) continue;
+    const tipo = conflicto.tipoEntidad;
+    const dos = await compararVersiones(dependencias, conflicto, tipo, registro);
     lista.push({
-      ...compararVersiones(dependencias, conflicto, conflicto.tipoEntidad, registro),
+      ...dos,
+      local: { ...dos.local, contenido: conSuLlave(tipo, dos.local.contenido) },
+      remota: { ...dos.remota, contenido: conSuLlave(tipo, dos.remota.contenido) },
       de: await deQueCuelga(dependencias, registro),
     });
   }
 
-  for (const registro of await motor.rechazadosPendientes()) {
+  for (const registro of rechazados) {
     if (!esTipoDeContenido(registro.tipoEntidad)) continue;
     const tipo = registro.tipoEntidad;
     lista.push({
@@ -188,7 +209,7 @@ export async function listarPorDecidir(
       id: registro.id,
       tipo,
       de: await deQueCuelga(dependencias, registro),
-      contenido: describirContenido(dependencias, { ...registro, tipo }),
+      contenido: conSuLlave(tipo, describirContenido(dependencias, { ...registro, tipo })),
     });
   }
 

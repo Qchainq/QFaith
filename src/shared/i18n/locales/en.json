@@ -71,7 +71,8 @@
       "user_reading_plans": "Continue your reading plan",
       "agenda_plans": "Continue planning your week",
       "accompaniment_records": "Carry on with someone’s journey",
-      "reflexion": "Continue your reflection"
+      "reflexion": "Continue your reflection",
+      "finance_records": "Continue with your finances"
     },
     "recuperado": "This is what you were writing. It isn’t saved yet.",
     "cambiado": "This is what you were writing, but what you already had saved has changed since. If you save, what you see here stays. If you leave without saving, the other one stays.",
@@ -125,7 +126,9 @@
       "pulso": "Pulse",
       "semana": "Plan my week",
       "tareas": "Tasks",
-      "horario": "Hours"
+      "horario": "Hours",
+      "finanzas": "Finances",
+      "mayordomia": "Stewardship"
     },
     "abrirPerfil": "Your profile",
     "personas": {
@@ -161,7 +164,7 @@
     "campo": "What you want to find",
     "ejemplo": "A word or John 3:16",
     "borrar": "Clear the text",
-    "queSeBusca": "Search your calendar, your people, the sermons you prepare, your journal, your prayers, your habits, your goals, your memorial, your notes, your sermons and your plans. You can also go to a Bible passage or to any part of the app.",
+    "queSeBusca": "Search your calendar, your people, the sermons you prepare, your journal, your prayers, your habits, your goals, your memorial, your notes, your sermons, your plans and your finances. You can also go to a Bible passage or to any part of the app.",
     "queSeBuscaEnLaBiblia": "Write a passage, like “John 3:16”, the name of a book, or a word. Your Bible notes show up too.",
     "privacidad": "The search stays on this phone. What you keep in the Ark does not show up here.",
     "pasajes": "Go to the passage",
@@ -181,7 +184,8 @@
       "memorial": "Memorial",
       "notas": "Bible notes",
       "sermones": "Sermons",
-      "planes": "Reading plans"
+      "planes": "Reading plans",
+      "finanzas": "Finances"
     },
     "masEn": "More in {{grupo}}",
     "diaDelPlan": "{{plan}}, day {{numero}}",
@@ -212,7 +216,8 @@
       "notas": "Bible",
       "memorial": "Memorial",
       "sermones": "Sermons",
-      "planes": "Plans"
+      "planes": "Plans",
+      "finanzas": "Finances"
     },
     "soloEn": "Search only in {{donde}}",
     "enTodo": "Search everywhere",
@@ -1011,7 +1016,8 @@
       "apagados_sermon": "Your sermon reminders are turned off. Turn them on so this one can sound.",
       "denegado": "This phone doesn’t allow reminders from Agenda de Líder. You can allow them in its settings.",
       "pasado": "The time for that reminder has already gone by, so it won’t sound. You can pick another one.",
-      "silencio": "That reminder won’t sound: your quiet hours run from {{desde}} to {{hasta}}. You can pick another time or change those hours."
+      "silencio": "That reminder won’t sound: your quiet hours run from {{desde}} to {{hasta}}. You can pick another time or change those hours.",
+      "apagados_finanzas": "Your finance reminders are turned off. Turn them on so this one can sound."
     },
     "maximo": {
       "ninguno": "You’ve chosen not to get any of these reminders.",
@@ -1692,6 +1698,10 @@
         "sermon": {
           "nombre": "Sermons",
           "deQue": "What you set out to do after one"
+        },
+        "finanzas": {
+          "nombre": "Finances",
+          "deQue": "Payments, installments and what you want to set aside. They never say how much or to whom"
         }
       },
       "silencioDesde": "No reminders from",
@@ -2086,7 +2096,9 @@
         "hasta_one": "One a day, and quiet at night",
         "hasta_other": "Up to {{count}} a day, and quiet at night",
         "cualquierHora_one": "One a day, at any time",
-        "cualquierHora_other": "Up to {{count}} a day, at any time"
+        "cualquierHora_other": "Up to {{count}} a day, at any time",
+        "soloPagos": "Only your payments",
+        "soloAgendaYPagos": "Your calendar and your payments"
       },
       "bloqueo": {
         "abrirYEspera": "On open, and after {{plazo}} unused",
@@ -2915,6 +2927,10 @@
       "manana": {
         "titulo": "Your next day",
         "cuerpo": "You can get it ready in a moment."
+      },
+      "finanzas": {
+        "titulo": "Your finances",
+        "cuerpo": "Something you noted down is coming up."
       }
     },
     "apertura": {
@@ -3957,6 +3973,11 @@
         "nombre": "Walking with others",
         "cuantos_one": "{{count}} entry from a journey",
         "cuantos_other": "{{count}} entries from journeys"
+      },
+      "finanzas": {
+        "nombre": "Finances",
+        "cuantos_one": "{{count}} entry",
+        "cuantos_other": "{{count}} entries"
       }
     },
     "aviso": {
@@ -4052,7 +4073,23 @@
       "acompanamiento_atencion": "Someone to look after more",
       "acompanamiento_mio": "My journey",
       "agenda_inicio": "My Home",
-      "agenda_retrato": "Your profile photo"
+      "agenda_retrato": "Your profile photo",
+      "finance_records": "Something from your finances",
+      "finanzas_ajustes": "Your finance settings",
+      "finanzas_cuenta": "Account",
+      "finanzas_fijo": "Recurring payment",
+      "finanzas_presupuesto": "Budget",
+      "finanzas_deuda": "Debt",
+      "finanzas_ahorro": "Savings goal",
+      "finanzas_ingreso": "Income",
+      "finanzas_gasto": "Expense",
+      "finanzas_traspaso": "Transfer",
+      "finanzas_aporte": "Set aside for savings",
+      "finanzas_retiro": "Taken from savings",
+      "finanzas_pago": "Debt payment",
+      "finanzas_prestamo": "Loan received",
+      "finanzas_ajuste": "Account adjustment",
+      "finanzas_movimiento": "Transaction"
     },
     "campos": {
       "entry_type": "Type",
@@ -4160,7 +4197,38 @@
       "miNombre": "The name they see you by",
       "experiencia": "What Home helps you with",
       "despues": "How you were afterwards",
-      "foto": "Photo"
+      "foto": "Photo",
+      "valor": "Amount",
+      "categoria": "Category",
+      "dar": "What it’s given for",
+      "cuenta": "Account",
+      "cuentaDestino": "The other account",
+      "deuda": "Debt",
+      "ahorro": "Savings goal",
+      "interes": "Interest",
+      "persona": "Person",
+      "inicial": "Starting amount",
+      "tipo": "Type",
+      "desde": "Since",
+      "cerrada": "Closed",
+      "primera": "First time",
+      "enPausa": "Paused",
+      "cuota": "Installment",
+      "tasa": "Interest rate",
+      "cada": "The rate is",
+      "valorInicial": "Amount borrowed",
+      "cupo": "Credit limit",
+      "objetivo": "Target",
+      "aporte": "How much is set aside",
+      "para": "By",
+      "cerrado": "Finished",
+      "mes": "Month",
+      "ingreso": "Expected income",
+      "presupuestado": "Budgeted",
+      "moneda": "Currency",
+      "conLlave": "Asks for identification",
+      "tapadas": "Amounts hidden",
+      "extra": "Extra to pay each month"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "From “{{titulo}}”",
@@ -4176,7 +4244,8 @@
     "conDetalle": "{{que}} ({{detalle}})",
     "minutos": "{{count}} min",
     "minutosYSegundos": "{{tiempo}} min",
-    "fotoPuesta": "added"
+    "fotoPuesta": "added",
+    "sinNombre": "One that’s no longer here"
   },
   "porDecidir": {
     "titulo": "Changes to review",
@@ -4488,7 +4557,8 @@
       "cumple": "Birthday",
       "predicacion": "Sermon",
       "ensenanza": "Teaching",
-      "paso": "Preparation"
+      "paso": "Preparation",
+      "pago": "Payment"
     },
     "dias": {
       "hoy": "Today, {{dia}}",
@@ -5403,6 +5473,12 @@
       "ninguno": "We don’t see a slot that long within your schedule in the next 30 days.",
       "masAdelante": "Look further ahead",
       "puesto": "Set for {{hueco}}"
+    },
+    "pago": {
+      "porPagar": "To pay",
+      "pagado": "Paid",
+      "apartar": "Set aside for {{nombre}}",
+      "reservado": "One of your payments"
     }
   },
   "crear": {
@@ -5446,6 +5522,14 @@
     "plan": {
       "titulo": "Create a reading plan",
       "detalle": "What to read, and how long to take"
+    },
+    "gasto": {
+      "titulo": "Record an expense",
+      "detalle": "In one sentence, or step by step"
+    },
+    "ingreso": {
+      "titulo": "Record income",
+      "detalle": "What you’ve received"
     }
   },
   "hora": {
@@ -7434,6 +7518,10 @@
       "organizacion": {
         "titulo": "My planning",
         "detalle": "So there is time for what matters"
+      },
+      "finanzas": {
+        "titulo": "My stewardship",
+        "detalle": "Taking good care of what God has placed in your hands"
       }
     },
     "paraQue": {
@@ -7456,7 +7544,9 @@
       "agenda": "Your appointments and what each day brings",
       "semana": "Decide calmly what comes first",
       "tareas": "What you have to do, with or without a date",
-      "horario": "The hours you count on, and when you rest"
+      "horario": "The hours you count on, and when you rest",
+      "finanzas": "What comes in, what goes out, what you owe and what you give",
+      "mayordomia": "What the Bible teaches about money, topic by topic"
     },
     "tambien": {
       "biblia": "word scripture verses books favorites highlights",
@@ -7478,7 +7568,9 @@
       "agenda": "schedule appointments meetings",
       "semana": "organize planning",
       "tareas": "pending to do",
-      "horario": "schedule rest availability"
+      "horario": "schedule rest availability",
+      "finanzas": "money expenses income budget debts savings accounts payments tithe offering economy",
+      "mayordomia": "money finances generosity stewardship contentment honesty work lessons"
     }
   },
   "reflexion": {
@@ -7927,5 +8019,1975 @@
     "cuantos_other": "{{count}} steps",
     "quedan_one": "{{count}} step to go",
     "quedan_other": "{{count}} steps to go"
+  },
+  "finanzas": {
+    "titulo": "My finances",
+    "lema": "Learn to manage wisely what God has placed in your hands.",
+    "categorias": {
+      "salario": "Salary",
+      "negocio": "Business",
+      "comisiones": "Commissions",
+      "ventas": "Sales",
+      "honorarios": "Professional fees",
+      "arriendos": "Rental income",
+      "otrosIngresos": "Other income",
+      "alimentacion": "Food",
+      "vivienda": "Housing",
+      "transporte": "Transport",
+      "servicios": "Utilities",
+      "educacion": "Education",
+      "salud": "Health",
+      "familia": "Family",
+      "iglesia": "Church",
+      "entretenimiento": "Entertainment",
+      "compras": "Shopping",
+      "impuestos": "Taxes",
+      "generosidad": "Generosity",
+      "deudas": "Debts",
+      "otros": "Other",
+      "tuya": "One of yours"
+    },
+    "destinos": {
+      "diezmo": "Tithe",
+      "ofrenda": "Offering",
+      "necesidad": "Help for someone in need",
+      "donacion": "Donation",
+      "misiones": "Missions",
+      "ministerio": "Support for a ministry",
+      "ayudaFamiliar": "Family support"
+    },
+    "tiposDeCuenta": {
+      "efectivo": "Cash",
+      "banco": "Bank account",
+      "ahorros": "Savings account",
+      "billetera": "Digital wallet",
+      "otra": "Other"
+    },
+    "clasesDePago": {
+      "arriendo": "Rent",
+      "servicios": "Utilities",
+      "internet": "Internet",
+      "telefonia": "Phone",
+      "credito": "Loan",
+      "tarjeta": "Card",
+      "seguro": "Insurance",
+      "matricula": "Tuition",
+      "impuestos": "Taxes",
+      "suscripcion": "Subscription",
+      "otro": "Other"
+    },
+    "clasesDeDeuda": {
+      "prestamo": "Loan",
+      "tarjeta": "Credit card",
+      "persona": "With a person",
+      "otra": "Other"
+    },
+    "paraQueSeAhorra": {
+      "emergencia": "Emergency fund",
+      "vivienda": "Home",
+      "vehiculo": "Vehicle",
+      "estudios": "Studies",
+      "viaje": "Travel",
+      "emprender": "Starting a business",
+      "hijos": "Children",
+      "jubilacion": "Retirement",
+      "otro": "Something else"
+    },
+    "tasas": {
+      "anual": "Per year",
+      "mensual": "Per month"
+    },
+    "tipos": {
+      "ingreso": "Income",
+      "gasto": "Expense",
+      "traspaso": "Transfer",
+      "aporte": "Set aside for savings",
+      "retiro": "Taken from savings",
+      "pago": "Debt payment",
+      "prestamo": "Loan received",
+      "ajuste": "Adjustment"
+    },
+    "cargando": "Opening your finances…",
+    "tapada": "Hidden amount",
+    "lineaDeAhorro": "Savings",
+    "campo": {
+      "enContra": "It’s negative. Change to positive",
+      "aFavor": "It’s positive. Change to negative"
+    },
+    "elegir": {
+      "categoria": "Category",
+      "masCategorias": "See all",
+      "sinCuenta": "Not set"
+    },
+    "cuando": {
+      "cadaCuanto": "How often?",
+      "unaVez": "Just once",
+      "semana": "Every week",
+      "dosSemanas": "Every two weeks",
+      "mes": "Every month",
+      "dosMeses": "Every two months",
+      "tresMeses": "Every three months",
+      "seisMeses": "Every six months",
+      "ano": "Every year",
+      "otra": "As it is now",
+      "hasta": "Until when",
+      "aviso": "Remind me",
+      "sinAviso": "No",
+      "eseDia": "On the day",
+      "privacidad": "The reminder never says how much it is or who gets paid."
+    },
+    "mayordomia": {
+      "temas": {
+        "administracion": {
+          "titulo": "Stewardship",
+          "resumen": "Looking after what is small, and what isn’t yours",
+          "palabra": "Jesus talks about being faithful with small things. Trust doesn’t depend on how much someone has, but on how they treat what passes through their hands. And he puts money in its place: it is entrusted to us for a time, and it isn’t true wealth.",
+          "contexto": "These words close a difficult story: a manager who is dismissed and acts shrewdly before he leaves (Luke 16:1-9). Jesus doesn’t celebrate his dishonesty. He points to the man’s foresight, and from there asks what we do with the things in our care.",
+          "lectura": "It is sometimes read as a formula: be faithful with a little money and you’ll receive a lot. The passage doesn’t say that. What it sets against money is true wealth, and the next verse warns that no one can serve both masters. Nor does it measure anyone by what they have.",
+          "aplicacion": "Being faithful in little can start with something this small:",
+          "puntos": {
+            "mirar": {
+              "titulo": "Knowing where it goes",
+              "texto": "Managing starts with looking. Hardly anyone gets their spending right from memory: small, frequent payments are forgotten. Writing them down for a few weeks gives a true picture, without changing anything yet."
+            },
+            "disponible": {
+              "titulo": "What’s there isn’t all yours to spend",
+              "texto": "Part of the money in an account already has somewhere to go: the rent that’s due, an installment, what you set aside. What’s really available is what’s left after that."
+            },
+            "ajeno": {
+              "titulo": "What belongs to others",
+              "texto": "Money from the till at work, from a group or from a relative is kept apart, with clear records. Mixing it with yours complicates things even when you mean well."
+            }
+          }
+        },
+        "diligencia": {
+          "titulo": "Diligence",
+          "resumen": "Thinking first and moving without haste",
+          "palabra": "The proverb compares two ways of doing things: that of someone who thinks and works steadily, and that of someone who rushes. The first usually leads to having what is needed; the second, to going without.",
+          "contexto": "Proverbs gathers wisdom from experience in short sayings. They describe what tends to happen, not what always happens. The same book recognizes that a poor person’s work can be lost to injustice, and not to carelessness (Proverbs 13:23).",
+          "lectura": "It isn’t a promise that those who work hard will become rich, nor proof that someone who is struggling hasn’t tried. There are illnesses, layoffs and countries in crisis. What it teaches is the value of steadiness over haste.",
+          "aplicacion": "Steadiness is built with something you can repeat:",
+          "puntos": {
+            "apuro": {
+              "titulo": "What haste costs",
+              "texto": "Money decisions made in a hurry tend to cost more: the last-minute purchase, the loan signed without reading, the deal that “closes today.” Waiting a day before a big purchase already changes many of them."
+            },
+            "repetir": {
+              "titulo": "Small things, repeated",
+              "texto": "Writing down an expense takes seconds. Going over the week, ten minutes. What changes your finances isn’t one big effort, but something small that you repeat."
+            },
+            "puesto": {
+              "titulo": "So it doesn’t depend on remembering",
+              "texto": "A payment with a reminder or a deposit with a date doesn’t need willpower. Deciding once and leaving it set avoids late fees and forgetting."
+            }
+          }
+        },
+        "deudas": {
+          "titulo": "Debt",
+          "resumen": "What owing costs, and how to breathe again",
+          "palabra": "The proverb notes something anyone who has owed money knows: the one who lends has power over the one who receives. Owing takes away freedom to decide, and it’s good to know that before signing.",
+          "contexto": "When it was written, someone who couldn’t pay could lose their land or end up working for the lender. That’s why Israel’s law protected debtors: it didn’t allow charging interest to a poor person, and it called for forgiving debts every seven years (Exodus 22:25; Deuteronomy 15:1-2).",
+          "lectura": "The proverb describes; it doesn’t forbid. It doesn’t say that owing is a sin, and the Bible itself takes lending and borrowing for granted. Some believers prefer never to go into debt and look to Romans 13:8; others understand that text as being about meeting what you owe. They agree on paying what was promised and on not taking debt lightly. And owing says nothing about anyone’s faith: many debts come from an illness, a layoff or helping someone.",
+          "aplicacion": "You don’t need to solve everything today. Knowing how much you owe, and to whom, is already a step:",
+          "puntos": {
+            "intereses": {
+              "titulo": "What interest is",
+              "texto": "It’s what a lender charges for letting you use their money. It’s given as a percentage, per month or per year, and they aren’t the same: 2% a month is almost 27% a year, because unpaid interest earns interest too. To compare two loans, look at the yearly rate with everything included: insurance, account fees and commissions."
+            },
+            "capacidad": {
+              "titulo": "How much you can pay",
+              "texto": "Your ability to pay is what you have left each month after the essentials: home, food, transportation, health and the installments you already have. If the new one only fits when everything goes well, it doesn’t fit. Work it out with a lean month, not your best one."
+            },
+            "responsable": {
+              "titulo": "Before you borrow",
+              "texto": "Think about what it’s for: something that will last for years, or that helps you work, doesn’t weigh the same as a purchase you’ll forget before you finish paying for it. Compare at least two offers, ask how much you’ll have paid in total and what happens if you fall behind, and don’t sign in a hurry."
+            },
+            "riesgos": {
+              "titulo": "Where it gets complicated",
+              "texto": "Paying only the credit card minimum stretches the debt over years. A loan to pay off another only helps if it’s cheaper and the old one isn’t used again. Being a guarantor means answering for a debt as if it were yours. And informal lenders, or loan sharks, charge a great deal and may bring threats: if you’re in one of those loans, tell someone you trust and seek help from the authorities."
+            },
+            "estrategias": {
+              "titulo": "How to get back on your feet",
+              "texto": "First, don’t add new debt, and write down all the ones you have. Pay the minimum on each and put whatever extra you can into just one: the smallest, to see it gone soon (snowball), or the one with the highest rate, to pay less interest (avalanche). If you can’t make it, talk to the lender before you fall behind: many will agree to change the term or the installment."
+            }
+          }
+        },
+        "generosidad": {
+          "titulo": "Generosity",
+          "resumen": "Giving freely and gladly",
+          "palabra": "Paul leaves the decision in each person’s heart. Giving comes from having thought it through, without sadness or obligation. What the text highlights isn’t the amount, but the joy of the giver.",
+          "contexto": "Paul is gathering help for poor believers in Jerusalem, and he writes to a church that had offered to take part. In the previous chapter he points to the Macedonians, who gave while being poor, and makes clear that the aim isn’t for some to be hard-pressed so that others are at ease (2 Corinthians 8:1-15).",
+          "lectura": "The verse before it speaks of sowing and reaping, and it’s sometimes used to ask for money in exchange for a financial blessing. In the text, what is received is for going on doing good, not for getting rich. On tithing there is more than one reading among believers: some see it as a practice that still stands, and some as part of the old law that guides today but doesn’t bind. We don’t take sides here: it’s your own conviction.",
+          "aplicacion": "No one else sees what you write here, not even your church:",
+          "puntos": {
+            "presupuesto": {
+              "titulo": "Giving can be planned too",
+              "texto": "What is decided calmly is given more freely than what is asked for all of a sudden. Giving it a place in your budget, whatever you decide, helps make it something thought through and not an impulse."
+            },
+            "necesario": {
+              "titulo": "Without neglecting what’s needed",
+              "texto": "Giving shouldn’t leave your family without food or add a debt. If money isn’t possible this month, time, company or a plate of food are also giving."
+            },
+            "presion": {
+              "titulo": "When it’s pressure",
+              "texto": "If someone promises you’ll receive more if you give, says things will go badly if you don’t, or wants people to know how much you gave, that’s pressure. You can say no, ask what the money is used for and take your time."
+            }
+          }
+        },
+        "contentamiento": {
+          "titulo": "Contentment",
+          "resumen": "At peace with much or with little",
+          "palabra": "Paul tells how he learned to be at peace in plenty and in need. It didn’t come naturally: he learned it. And his strength didn’t come from his circumstances changing, but from Christ.",
+          "contexto": "He writes from prison to give thanks for help he was sent. He doesn’t pretend he had no need of it: he tells them they did well to share in his trouble (Philippians 4:14). Being at peace doesn’t keep him from receiving help.",
+          "lectura": "The best-known line of this passage is often used to mean “everything will go my way.” Where it stands it says something else: I can go through all of this, the good and the hard, held up by Christ. It doesn’t promise a promotion or a purchase. And being at peace isn’t giving in to injustice either: you can be thankful and still look for better pay.",
+          "aplicacion": "Looking at where the money goes, without scolding yourself, helps you see what really gives you what you were after:",
+          "puntos": {
+            "deseo": {
+              "titulo": "Needs and treats",
+              "texto": "Telling what you need from what you’d like isn’t about forbidding the second, but about keeping it from competing with food or rent. A treat you planned for is enjoyed more than one that weighs on you later."
+            },
+            "comparar": {
+              "titulo": "Spending by comparison",
+              "texto": "A lot of spending comes from looking at others: a friend’s phone, the party in a photo. Photos don’t show the installments. Before buying, it helps to think whether you’d want it just as much if no one were going to see it."
+            },
+            "crecer": {
+              "titulo": "When more comes in",
+              "texto": "When we earn more, spending tends to grow just as fast, and in the end the same is left. Deciding beforehand what you’ll do with a raise, even with part of it, keeps it from slipping away."
+            }
+          }
+        },
+        "ahorro": {
+          "titulo": "Saving and foresight",
+          "resumen": "Setting aside in good times for hard ones",
+          "palabra": "The ant works and stores in summer without anyone telling it to. The proverb invites us to look at something small and learn from it: getting ready while you can, for when you can’t.",
+          "contexto": "It’s said to someone who could do something and keeps putting it off. It isn’t about someone who doesn’t earn enough: not being able to save when there’s barely enough to eat isn’t laziness.",
+          "lectura": "Saving isn’t the same as hoarding. Jesus told the story of a man who filled his barns and placed all his security in them (Luke 12:16-21). The Bible holds both together: planning ahead is wise, and what we’ve stored can’t be what we trust in.",
+          "aplicacion": "Start with an amount you can keep up:",
+          "puntos": {
+            "primero": {
+              "titulo": "Set aside first, spend after",
+              "texto": "If you save what’s left over, there’s hardly ever anything left. Setting aside an amount the same day the money arrives, even a small one, makes the rest of the month fit what remains."
+            },
+            "paraQue": {
+              "titulo": "Savings with a name",
+              "texto": "It’s easier not to touch money that has a purpose: a fund for the unexpected, school fees, a trip. Each one with its amount and, if it has one, its date."
+            },
+            "donde": {
+              "titulo": "Where to keep it",
+              "texto": "What you might need tomorrow goes somewhere safe and easy to withdraw from. What you won’t touch for years can go where it earns something. Always ask whether the institution is supervised by the state and whether your savings are insured."
+            }
+          }
+        },
+        "honestidad": {
+          "titulo": "Honesty",
+          "resumen": "Clear accounts with others and with yourself",
+          "palabra": "False scales were the most common trick in the market: an altered weight, and the buyer paid too much without knowing. The proverb says that God cares about what happens at the counter, and not only in worship.",
+          "contexto": "Those who had the least suffered most from the deceit. That’s why the law and the prophets come back again and again to honest weights (Leviticus 19:35-36; Amos 8:4-6).",
+          "lectura": "It speaks of merchants, and it applies to any deal where one person knows something the other doesn’t: selling something with a fault, padding an invoice, keeping quiet about a commission. It isn’t a magnifying glass for suspecting others; it’s a question for our own accounts.",
+          "aplicacion": "A deal is clear when both people see it the same way:",
+          "puntos": {
+            "escrito": {
+              "titulo": "Agreements, in writing",
+              "texto": "Among friends and family we often lend on our word, and that’s where relationships break. A message saying how much it is, when it will be returned and what happens if it can’t be protects both."
+            },
+            "letra": {
+              "titulo": "Reading what you sign",
+              "texto": "What matters most is usually in the small print: the rate after the first months, the added insurance, the fee for canceling. Asking for an explanation isn’t being distrustful."
+            },
+            "contigo": {
+              "titulo": "Honesty with yourself",
+              "texto": "Dressed-up accounts only fool the person who keeps them. Writing down what’s uncomfortable too is what lets you decide. No one else sees it here."
+            }
+          }
+        },
+        "trabajo": {
+          "titulo": "Work",
+          "resumen": "Working well, without work being everything",
+          "palabra": "Paul invites people to work from the heart, as for the Lord. Any honest task has dignity, including the one nobody sees or the one that pays little.",
+          "contexto": "He writes it to enslaved people, who hadn’t chosen their work and weren’t paid for it. He reminds them that their worth isn’t set by their owner, and right after he asks masters for justice and fair treatment (Colossians 3:22 to 4:1).",
+          "lectura": "This text was used for centuries to justify abuse, and it doesn’t support that. Working from the heart doesn’t oblige anyone to put up with mistreatment, unpaid wages or endless hours: claiming what is fair is honorable too (James 5:4). And your worth doesn’t depend on what you produce: someone looking for a job, caring for someone or unable to work is worth just as much.",
+          "aplicacion": "Knowing what really comes in is the base for everything else:",
+          "puntos": {
+            "llega": {
+              "titulo": "What you earn and what reaches you",
+              "texto": "Health, pension and sometimes taxes are usually taken out of a salary. Make your plans with what actually reaches you, and look at your pay slip: it shows whether your contributions are being made."
+            },
+            "variable": {
+              "titulo": "If your income varies",
+              "texto": "Someone who sells, is paid by the hour or is self-employed doesn’t earn the same every month. One way to handle it is to budget for a lean month and keep part of the good ones to top it up."
+            },
+            "negocio": {
+              "titulo": "Keeping the business apart",
+              "texto": "In a business, what you sell isn’t what you earn: stock, rent and taxes go out first. Having one account for the business and another for home shows whether anything is really left."
+            }
+          }
+        },
+        "prudencia": {
+          "titulo": "Prudence",
+          "resumen": "Seeing trouble coming and getting ready",
+          "palabra": "The prudent person sees danger and takes cover; the naive one walks on and suffers it. Planning ahead isn’t living in fear: it’s looking forward while something can still be done.",
+          "contexto": "The same saying appears almost word for word in Proverbs 22:3. In a world without insurance or hospitals, a bad harvest or a theft could ruin a family. Thinking ahead was a way of caring for your own.",
+          "lectura": "It doesn’t say that everything bad can be avoided. Some blows no one sees coming, and suffering them doesn’t mean you were careless. Nor does it set faith against being prepared: Joseph stored grain for seven years before the famine (Genesis 41). Trusting God and having a plan go together.",
+          "aplicacion": "A little margin today saves a loan tomorrow:",
+          "puntos": {
+            "previsibles": {
+              "titulo": "Surprises you can see coming",
+              "texto": "A worn tire, school fees, the car tax: you don’t know the exact day, but you know they’ll come. Adding up the whole year and dividing by twelve turns them into one more payment."
+            },
+            "seguro": {
+              "titulo": "What insurance is for",
+              "texto": "You pay a little every so often to avoid paying a lot all at once. It makes sense for what you couldn’t cover: a hospital stay, a fire, losing the person who supports the home. Look at what it covers, what it doesn’t and how much you pay yourself."
+            },
+            "estafas": {
+              "titulo": "Spotting a scam",
+              "texto": "They tend to look alike: big gains, no risk and you have to decide now. They also ask for passwords or codes over the phone, or for you to bring in more people. Coming from someone at church or in the family doesn’t make it safe: that person may have been fooled too."
+            }
+          }
+        },
+        "planificacion": {
+          "titulo": "Planning",
+          "resumen": "Working it out before you start",
+          "palabra": "Jesus asks who begins to build a tower without first sitting down to work out whether they can afford it. Counting the cost isn’t a lack of enthusiasm: it’s taking seriously what you begin.",
+          "contexto": "Jesus isn’t giving building advice. He is speaking to a crowd about what it costs to follow him, and uses the calculation as an example everyone understands (Luke 14:25-33).",
+          "lectura": "So this text isn’t a finance lesson, nor does it promise that what is well planned will turn out well. We bring it here for the example: Jesus takes it for granted that a sensible person works things out before starting. The heart of the passage is something else, and it’s worth reading in full.",
+          "aplicacion": "A plan fits in a few minutes:",
+          "puntos": {
+            "presupuesto": {
+              "titulo": "What a budget is",
+              "texto": "It’s deciding where the money will go before it arrives. You put down what you expect to receive, what can’t be moved and what can, and adjust until it adds up. It doesn’t have to come out right the first time: the second month already looks more like your life."
+            },
+            "completo": {
+              "titulo": "The full cost",
+              "texto": "Hardly anything costs only its price. A car brings insurance, gas and repairs; a pet, food and the vet; a party, what wasn’t on the list. Add it up before you decide."
+            },
+            "corregir": {
+              "titulo": "A plan gets corrected",
+              "texto": "Prices, work and priorities change. Going over it once a month and moving a figure isn’t failing: it’s what it’s for."
+            }
+          }
+        }
+      },
+      "lecciones": {
+        "fondoDeEmergencia": {
+          "titulo": "Emergency fund",
+          "resumen": "So a surprise doesn’t become a debt",
+          "intro": "It’s money set aside only for what you don’t expect: losing your job, an illness, a repair that can’t wait. It isn’t there to earn, but to be there.",
+          "aplicacion": "The first thing is for it to exist, even with a little in it:",
+          "puntos": {
+            "cuanto": {
+              "titulo": "How much to keep",
+              "texto": "People often talk about three to six months of essential spending. That’s a guide, not a rule: it depends on whether your income is steady, how many people live on it and what help you can count on. And you don’t need to get there at once: having what a home repair costs already avoids more than one loan."
+            },
+            "donde": {
+              "titulo": "Where to keep it",
+              "texto": "Somewhere you can withdraw it the same day, and apart from what you spend daily. Not in something that can lose value, nor so close at hand that it goes without you noticing."
+            },
+            "usarlo": {
+              "titulo": "Using it and refilling it",
+              "texto": "If the emergency comes, use it with peace of mind: that’s what it was for. Afterward, set aside again little by little. If you also have an expensive debt, one option is to build a small fund first, bring the debt down and complete the fund later."
+            }
+          }
+        },
+        "ahorroProgramado": {
+          "titulo": "Scheduled saving",
+          "resumen": "Setting aside the same amount, without having to think",
+          "intro": "It means deciding an amount and a day, and always setting it aside the same way. It doesn’t depend on having some left over or on remembering: you treat it like one more payment, only it’s for you.",
+          "aplicacion": "Decide once and leave it set:",
+          "puntos": {
+            "dia": {
+              "titulo": "Choose the day",
+              "texto": "The best is usually the day you get paid, or the next one. If you’re paid every two weeks, split the amount in two. If your income varies, choose one that fits a lean month and add more when things go well."
+            },
+            "cantidad": {
+              "titulo": "Choose the amount",
+              "texto": "One you can keep up. A little every month is better than a lot twice and having to take it out. You can always raise it: for example, when you finish paying an installment, keep setting the same amount aside."
+            },
+            "puesto": {
+              "titulo": "Leave it set",
+              "texto": "Many banks move the money from one account to another on their own. Here you can say how much and how often, and we’ll remind you on the day. The app doesn’t move your money: you’re the one who sets it aside."
+            }
+          }
+        },
+        "interesCompuesto": {
+          "titulo": "Compound interest",
+          "resumen": "When interest earns interest too",
+          "intro": "If you keep money where it earns interest and don’t take it out, the next month that interest earns as well. At first you barely notice; over the years, you do. It’s the same math that makes an unpaid debt grow.",
+          "aplicacion": "Now, with your own:",
+          "puntos": {
+            "tiempo": {
+              "titulo": "Time is what helps most",
+              "texto": "Since each month is counted on everything before it, starting earlier with a little can bring more than starting late with more. That’s why it’s useful for what is far off, like retirement, and hardly at all for something three months away."
+            },
+            "contra": {
+              "titulo": "When it works against you",
+              "texto": "On a card or a loan the math is the same, but you’re the one paying, and usually at a much higher rate than savings earn. That’s why it usually makes more sense to bring down an expensive debt than to look for returns."
+            },
+            "cuidado": {
+              "titulo": "What the math doesn’t say",
+              "texto": "Rates change, there are fees and taxes, and prices rise: the same figure buys less in ten years. No one can guarantee you a high, quick gain without risk. If someone does, be wary."
+            }
+          }
+        }
+      },
+      "titulo": "Biblical stewardship",
+      "descripcion": "What the Bible teaches, and how to bring it to your money",
+      "porQue": {
+        "titulo": "Why this is here",
+        "texto": "A steward is someone who looks after what another has entrusted to them. Keeping accounts tells you how much there is; this helps you think about what it’s for. Each topic starts from a passage, explains what you need to know about money and ends in something you can do today."
+      },
+      "loQueNoDice": {
+        "titulo": "What money doesn’t say about you",
+        "texto": "Having more isn’t proof of being more spiritual, and going through hardship isn’t a lack of faith. In the Bible there are believers with plenty and believers with nothing. Here you learn to manage what there is, whatever it is."
+      },
+      "paraAhora": {
+        "empezar": "To begin",
+        "seguir": "To continue",
+        "porque": {
+          "deudas": "You keep what you owe here",
+          "ahorro": "You have savings under way",
+          "planificacion": "You already have a budget",
+          "generosidad": "You’ve written down what you give"
+        }
+      },
+      "temasTitulo": "The topics",
+      "temasDescripcion": "In any order you like. You don’t have to read them all.",
+      "leccionesTitulo": "Learning to save",
+      "leccionesDescripcion": "Three ideas that last a lifetime.",
+      "leido": "Read",
+      "partes": {
+        "palabra": {
+          "titulo": "The Word",
+          "descripcion": "What the Bible teaches"
+        },
+        "comprension": {
+          "titulo": "Understanding",
+          "descripcion": "The principle, in its context"
+        },
+        "educacion": {
+          "titulo": "Learning",
+          "descripcion": "What’s good to know about money"
+        },
+        "aplicacion": {
+          "titulo": "Putting it into practice",
+          "descripcion": "Something you can do with your own"
+        }
+      },
+      "elContexto": "Where it comes from",
+      "comoLeerlo": "How to read it",
+      "loQueHayQueSaber": "What there is to know",
+      "leerEnSuCapitulo": "Read it in its chapter",
+      "llevarlo": {
+        "titulo": "To keep it with you",
+        "reflexion": "Reflect on this passage",
+        "reflexionDetalle": "Three questions, and into your journal",
+        "oracion": "Take it to prayer",
+        "oracionDetalle": "A new request, in your own words"
+      },
+      "marcar": "Mark as read",
+      "quitarMarca": "Remove the read mark",
+      "siguiente": "Next: {{tema}}",
+      "suTema": "The passage on saving",
+      "suTemaDetalle": "What the Bible says when it talks about setting aside",
+      "noEsta": "This topic isn’t in this version of the app. You may need to update it.",
+      "nota": "This is general education. For an important decision, such as a large loan or an investment, talk to someone who knows your situation.",
+      "pasos": {
+        "anotarCuenta": {
+          "titulo": "Write down where your money is",
+          "detalle": "One account and what’s in it is enough to begin"
+        },
+        "cuadrarCuenta": {
+          "titulo": "Compare “{{nombre}}” with what’s really there",
+          "detalle": "See how much it has today and set the same here"
+        },
+        "cuentaAparte": {
+          "titulo": "Open an account for your business",
+          "detalle": "If you’re self-employed, it won’t mix with the money for home"
+        },
+        "apuntarGasto": {
+          "titulo": "Write down one expense from today",
+          "detalle": "Just one is already a start"
+        },
+        "verMovimientos": {
+          "titulo": "Go over what you’ve written down",
+          "detalle": "A look at the last few days, in case something is missing"
+        },
+        "apuntarIngreso": {
+          "titulo": "Write down what has come in",
+          "detalle": "What you actually received, after deductions"
+        },
+        "verInformes": {
+          "titulo": "See where this month has gone",
+          "detalle": "By category, from most to least"
+        },
+        "ponerPago": {
+          "titulo": "Set up a payment that repeats",
+          "detalle": "Rent or internet, with its day and its reminder"
+        },
+        "verPagos": {
+          "titulo": "See what’s due soon",
+          "detalle": "Your payments for the next 30 days"
+        },
+        "revisarSuscripciones": {
+          "titulo": "Go over your subscriptions",
+          "detalle": "In case there’s one you no longer use"
+        },
+        "anotarDeuda": {
+          "titulo": "Write down something you owe",
+          "detalle": "To whom, how much and at what interest. If you owe nothing, skip this"
+        },
+        "verPlan": {
+          "titulo": "Compare ways out of your debts",
+          "detalle": "Snowball and avalanche, with your numbers"
+        },
+        "completarTasa": {
+          "titulo": "Find out the rate on “{{nombre}}”",
+          "detalle": "It’s on the statement. With it you’ll know what it costs you"
+        },
+        "anotarPrestamo": {
+          "titulo": "Write down a loan between people you know",
+          "detalle": "What you were lent: how much and when you’ll return it"
+        },
+        "repasarAcuerdo": {
+          "titulo": "Go over what you agreed with {{nombre}}",
+          "detalle": "How much is left and by when"
+        },
+        "apuntarAyuda": {
+          "titulo": "Write down some help you gave",
+          "detalle": "If you’d like. There’s no right amount here"
+        },
+        "verGenerosidad": {
+          "titulo": "See what you’ve been able to give",
+          "detalle": "And the teachings on giving. Only you see it"
+        },
+        "hacerPresupuesto": {
+          "titulo": "Make this month’s budget",
+          "detalle": "What you expect to receive, and where it will go"
+        },
+        "verPresupuesto": {
+          "titulo": "Go over this month’s budget",
+          "detalle": "In case there’s something to move"
+        },
+        "crearFondo": {
+          "titulo": "Start an emergency fund",
+          "detalle": "With whatever amount you can, even a small one"
+        },
+        "verFondo": {
+          "titulo": "See how your fund is going",
+          "detalle": "“{{nombre}}”: what’s set aside"
+        },
+        "crearAhorro": {
+          "titulo": "Put a figure on a plan",
+          "detalle": "What it costs, by when and how much to set aside"
+        },
+        "verAhorro": {
+          "titulo": "See how “{{nombre}}” is going",
+          "detalle": "What’s set aside and what’s left"
+        },
+        "ponerDia": {
+          "titulo": "Give “{{nombre}}” a day",
+          "detalle": "How much to set aside and how often, with a reminder"
+        }
+      },
+      "ejemplo": {
+        "titulo": "The same debt, paid in two ways",
+        "intro": "Someone owes {{debe}} at {{tasa}}% interest a month, and doesn’t use the card again.",
+        "manera": "Paying {{cuota}} a month",
+        "resultado": "It’s over in {{meses}} months, with {{intereses}} paid in interest",
+        "noBaja": "With {{cuota}} a month it would never end: it only covers the interest.",
+        "nota": "It’s an example with round numbers."
+      },
+      "fondo": {
+        "titulo": "And in your case?",
+        "texto": "Going by what you’ve written down, you spend about {{alMes}} a month. Three months would be {{tres}}, and six, {{seis}}.",
+        "nota": "It counts everything you spend. If part of it isn’t essential, you’d need less.",
+        "sinDatos": "Once you’ve written down your expenses for a full month, you’ll see here how much it would be with your numbers."
+      },
+      "juntar": {
+        "titulo": "Work it out",
+        "aporte": "How much you’d set aside each time",
+        "ritmo": "How often",
+        "meses_one": "In {{count}} month",
+        "meses_other": "In {{count}} months",
+        "anos_one": "In {{count}} year",
+        "anos_other": "In {{count}} years",
+        "nota": "Not counting interest. It’s what you would have put in."
+      },
+      "compuesto": {
+        "titulo": "Work it out",
+        "deEjemplo": "These are example numbers: put in your own.",
+        "inicial": "What you already have",
+        "aporte": "What you set aside a month",
+        "tasa": "Yearly rate (%)",
+        "tasaRara": "Enter a number, such as 5 or 5.5",
+        "anos": "For how long",
+        "anosValor_one": "{{count}} year",
+        "anosValor_other": "{{count}} years",
+        "tendrias": "You’d have",
+        "puesto": "What you’d have put in",
+        "intereses": "What interest would have added",
+        "nota": "This assumes a rate that never changes. It doesn’t take off fees or taxes, or the fact that prices rise. It isn’t a promise of what you’ll earn."
+      }
+    },
+    "presupuesto": {
+      "titulo": "Budget",
+      "cambiar": "Change the budget",
+      "ilegibles_one": "There’s 1 entry this phone can’t open, and it isn’t counted here.",
+      "ilegibles_other": "There are {{count}} entries this phone can’t open, and they aren’t counted here.",
+      "privado": "Only you can see it. It’s stored encrypted.",
+      "queda": {
+        "ahora": "You can still spend",
+        "paso": "Left unspent",
+        "porVenir": "To spend that month"
+      },
+      "deMas": {
+        "ahora": "You’ve spent more than you had planned",
+        "paso": "More was spent than you had planned",
+        "porVenir": "You’ve already spent more than you had planned"
+      },
+      "llevas": "Spent {{gastado}} of {{total}}",
+      "alDia_one": "Today is the last day of the month.",
+      "alDia_other": "{{count}} days left, counting today: about {{valor}} a day.",
+      "conLoAhorrado": "Separately, {{valor}} was paid with what you had saved.",
+      "elDeOtroMes": "The last one you saved still applies: {{mes}}.",
+      "porCategoria": "By category",
+      "linea": {
+        "sinLinea": "It wasn’t in the budget",
+        "pasada": "{{valor}} more than you had planned",
+        "cerca": "Not much left: {{valor}}",
+        "queda": "Available: {{valor}}",
+        "gastado": "Spent: {{gastado}}",
+        "deCuanto": "Spent {{gastado}} of {{total}}",
+        "porCiento": "{{parte}}%",
+        "antes": "The month before: {{valor}}",
+        "pista": "Opens the transactions"
+      },
+      "sinLinea": {
+        "titulo": "Outside the budget",
+        "detalle": "You’ve spent on something you hadn’t planned. You can take it from another category, or give it its own line."
+      },
+      "sePasan_one": "One category is above what you had planned: {{cuales}}. You can take something from another one, just this month.",
+      "sePasan_other": "{{count}} categories are above what you had planned: {{cuales}}. You can take something from others, just this month.",
+      "sePasaron_one": "One category ended above what you had planned: {{cuales}}.",
+      "sePasaron_other": "{{count}} categories are above what you had planned: {{cuales}}.",
+      "reorganizar": {
+        "ofrecer": "Take from another category",
+        "ofrecerPara": "Take from another category for {{categoria}}",
+        "titulo": "For {{categoria}}",
+        "explica": "It takes {{valor}} to cover it. It moves just this month: the next one stays as it was. Where will you take it from?",
+        "quedan": "Available: {{valor}}",
+        "cuanto": "How much",
+        "noHayTanto": "{{categoria}} has {{valor}} available.",
+        "mover": "Move just this month",
+        "deNinguna": "No other category has anything available this month. You can leave it as it is, or change the budget: some months turn out differently.",
+        "otraMoneda": "The budget saved for this month is in another currency. Open it with “Change the budget” before moving anything."
+      },
+      "movido": {
+        "dicho": "This month you’ve moved something between categories: {{cuales}}. The next one stays as it was.",
+        "deshacer": "Put it back as it was"
+      },
+      "ingreso": {
+        "titulo": "What comes in and what you set aside",
+        "esperas": "You expect to receive",
+        "haEntrado": "Has come in",
+        "porRepartir": "Left to assign",
+        "porRepartirDetalle": "Of what you expect to receive, it isn’t in any line.",
+        "deMas": "Assigned beyond that",
+        "deMasDetalle": "The lines add up to more than you expect to receive.",
+        "todoRepartido": "It’s all assigned",
+        "todoRepartidoDetalle": "The lines add up to exactly what you expect to receive."
+      },
+      "ahorro": {
+        "llevas": "You’ve set aside {{apartado}} of {{total}}",
+        "hecho": "You’ve set aside what you wanted: {{apartado}} of {{total}}",
+        "tomado": "This month you’ve taken {{valor}} from your savings"
+      },
+      "meses": {
+        "titulo": "Month by month",
+        "loGastado": "Spent",
+        "loPrevisto": "What you had planned",
+        "gastado": "{{mes}}: spent {{gastado}}",
+        "gastadoDe": "{{mes}}: spent {{gastado}} of {{total}}",
+        "medio_one": "In the last full month you spent about {{valor}}.",
+        "medio_other": "Over the last {{count}} full months you spent about {{valor}} a month."
+      },
+      "vacio": {
+        "titulo": "Decide beforehand where it goes",
+        "mensaje": "A budget is giving your money a name before you spend it. You set the figures: no single split fits every home.",
+        "empezar": "Make my budget",
+        "vienesGastando": "What you’ve been spending",
+        "puedesPartir": "It comes from what you’ve noted down. You can start there and change whatever you like."
+      },
+      "unosAlMes": "about {{valor}} a month",
+      "escribir": {
+        "guardar": "Save",
+        "vacio": "Put at least one figure in a category.",
+        "ingreso": "What you expect to receive",
+        "sueleEntrar": "Usually {{valor}} comes in. Use it",
+        "enQue": "What you plan to spend it on",
+        "partir_one": "You can start from what you’ve been spending and change whatever you like. It’s 1 category.",
+        "partir_other": "You can start from what you’ve been spending and change whatever you like. It’s {{count}} categories.",
+        "faltan_one": "There’s 1 category you’ve been spending on that has no figure here.",
+        "faltan_other": "There are {{count}} categories you’ve been spending on that have no figure here.",
+        "poner": "Use what I’ve been spending",
+        "vienes": "You’ve been spending about {{valor}} a month",
+        "movido": "This month you left it at {{valor}}. If you change the figure, the new one applies.",
+        "anadir": "Add a category",
+        "quitar": "Remove {{categoria}}",
+        "ahorrarYDar": "Saving and giving",
+        "ahorrarYDarDetalle": "Only if you’d like to plan for it. How much is up to you.",
+        "repartido": "Assigned: {{valor}}",
+        "porRepartir": "{{valor}} left to assign",
+        "deMas": "{{valor}} more than you expect to receive",
+        "todoRepartido": "It’s all assigned",
+        "hastaCuando": "It applies to this month and the following ones, until you save another. Earlier months don’t change.",
+        "otraMoneda": "The one you had for this month is in {{antes}}, and you now use {{ahora}}. When you save, this one takes its place.",
+        "eliminar": "Delete this budget",
+        "eliminarPregunta": "It goes to the trash, and you can recover it for 30 days. What you’ve spent isn’t touched. If there’s one from an earlier month, it applies again.",
+        "eliminarSi": "Delete"
+      },
+      "ejemplo": {
+        "ver": "See an example",
+        "aviso": "These are made-up figures, in Colombian pesos, just to get an idea. It isn’t a recommended split: what’s plenty in one home falls short in another."
+      },
+      "aparte": "This budget is in {{moneda}}. What you spent in {{otras}} isn’t added here."
+    },
+    "generosidad": {
+      "titulo": "Generosity",
+      "descripcion": "What you give, just for you",
+      "tiempo": {
+        "nombre": "When",
+        "mes": "Month",
+        "ano": "Year",
+        "todo": "All"
+      },
+      "desdeSiempre": "Everything noted",
+      "hasDado": "What you gave · {{cuando}}",
+      "nada": "Nothing is noted for this period. Noting it is up to you: nobody here expects it or checks it.",
+      "ilegibles_one": "There’s 1 entry this phone can’t open, and it isn’t counted here.",
+      "ilegibles_other": "There are {{count}} entries this phone can’t open, and they aren’t counted here.",
+      "apuntar": "Note something I gave",
+      "sinDecir": "Not specified",
+      "apuntado": "What you’ve noted",
+      "verTodo": "See all",
+      "privado": {
+        "titulo": "Only you can see this",
+        "texto": "Not your church, not your leaders, not us: nobody can see how much you give, for what or to whom. It isn’t shared with anyone and doesn’t go into any statistics."
+      },
+      "ensenanzas": {
+        "titulo": "Learning about giving",
+        "detalle": "Six short ideas, and where to read them in the Bible.",
+        "leer": "Read {{pasaje}}",
+        "voluntad": {
+          "titulo": "Giving because you want to",
+          "texto": "In the Bible, giving comes from a considered decision, not from obligation. What counts is the willingness, and we give out of what we have. You can take your time, pray about it and decide for yourself."
+        },
+        "generosidad": {
+          "titulo": "Generosity isn’t an amount",
+          "texto": "Jesus noticed a widow who gave very little, and saw it as a great deal. Giving your time, your table or your attention is generous too. And there are seasons for receiving, which is no less worthy."
+        },
+        "necesitado": {
+          "titulo": "Helping those in need",
+          "texto": "Faith also shows in what we do when someone close is in need. Helping well means helping with respect: asking what’s needed, not humiliating anyone and not talking about it."
+        },
+        "administracion": {
+          "titulo": "Giving and managing well",
+          "texto": "Giving and caring for your home don’t compete. You can set something aside in an orderly way, according to what you’ve received, and without helping others leaving you in trouble. There’s no need to go into debt to give."
+        },
+        "motivos": {
+          "titulo": "What moves you to give",
+          "texto": "Jesus invited us to give without seeking to be seen. Giving doesn’t buy God’s favour or guarantee that more money will come, and giving little doesn’t make you less loved. Now and then, it’s worth asking what moves us."
+        },
+        "presion": {
+          "titulo": "Generosity isn’t pressure",
+          "texto": "Paul encouraged giving, and made clear it wasn’t a command. If someone asks you for money using fear, urgency or the promise of a blessing in return, you can say no. You can ask what it’s used for and talk it over with someone you trust. Churches teach different things about tithing: listen to those who pastor you, read and decide in good conscience."
+        }
+      }
+    },
+    "informes": {
+      "titulo": "Reports",
+      "ver": "See",
+      "moneda": "Currency",
+      "ilegibles_one": "There’s 1 entry this phone can’t open, and it isn’t counted here.",
+      "ilegibles_other": "There are {{count}} entries this phone can’t open, and they aren’t counted here.",
+      "segunLoApuntado": "It comes from what you’ve noted, not from your bank. Only you can see it.",
+      "vacio": {
+        "titulo": "Here you’ll see where it goes",
+        "mensaje": "It starts adding up by itself with the first thing you note.",
+        "apuntar": "Note a transaction"
+      },
+      "mesSinNada": "No income or expenses are noted for this month.",
+      "enCurso": "The month is on day {{dia}}: it isn’t complete yet.",
+      "desdeEl": "You started noting on {{dia}}. Nothing is known about the days before.",
+      "mesSinSaber": "{{mes}}: not noted",
+      "verLasDemas_one": "See 1 more",
+      "verLasDemas_other": "See {{count}} more",
+      "frases": {
+        "sinIngresos": {
+          "ahora": "This month you’ve spent {{gastos}}. No income is noted.",
+          "paso": "That month you spent {{gastos}}. No income is noted."
+        },
+        "entroMas": {
+          "ahora": "This month more has come in than gone out: a difference of {{valor}}.",
+          "paso": "That month more came in than went out: a difference of {{valor}}."
+        },
+        "salioMas": {
+          "ahora": "This month more has gone out than come in: a difference of {{valor}}.",
+          "paso": "That month more went out than came in: a difference of {{valor}}."
+        },
+        "igual": "The same amount went out as came in.",
+        "comoAntes": {
+          "mismosDias": "So far you’ve spent the same as in those days of the month before.",
+          "entero": "You spent the same as the month before."
+        },
+        "gastasteMenos": {
+          "mismosDias": "So far you’ve spent {{valor}} less than in those days of the month before.",
+          "entero": "You spent {{valor}} less than the month before."
+        },
+        "gastasteMas": {
+          "mismosDias": "So far you’ve spent {{valor}} more than in those days of the month before.",
+          "entero": "You spent {{valor}} more than the month before."
+        },
+        "menosEn": "It went down most in {{categoria}}: {{valor}} less.",
+        "masEn": "It went up most in {{categoria}}: {{valor}} more."
+      },
+      "entroYSalio": {
+        "titulo": "What came in and what went out",
+        "entro": "Income",
+        "salio": "Expenses",
+        "quedaron": "More came in than went out",
+        "faltaron": "More went out than came in",
+        "paraOir": "{{mes}}: income {{ingresos}}, expenses {{gastos}}"
+      },
+      "enQueSeFue": {
+        "titulo": "Where it went",
+        "ver": "See the month’s transactions"
+      },
+      "previsto": {
+        "titulo": "Planned and actual",
+        "ver": "See the budget",
+        "queda": "Available: {{valor}}",
+        "deMas": "That’s {{valor}} more than you had planned.",
+        "sinEl": "Make a budget",
+        "sinElDetalle": "That way you can compare what you plan to spend with what you spend.",
+        "pasadas": "Above what you had planned: {{cuales}}."
+      },
+      "dado": {
+        "titulo": "What you gave",
+        "detalle": "Only you can see it"
+      },
+      "ahorros": {
+        "titulo": "Savings",
+        "ver": "See your savings",
+        "sinSaber": "No savings are noted for this month.",
+        "apartaste": "That month you set aside {{valor}}.",
+        "tomaste": "That month you took {{valor}} from your savings."
+      },
+      "deudas": {
+        "titulo": "Debts",
+        "ver": "See your debts",
+        "sinSaber": "No debts are noted for this month.",
+        "bajaron": "You owe {{valor}} less than at the end of the month before.",
+        "subieron": "You owe {{valor}} more than at the end of the month before."
+      },
+      "viene": {
+        "titulo": "What’s coming",
+        "ver": "See the upcoming payments",
+        "nada": "No payments are noted for the next 30 days.",
+        "suma_one": "There’s 1 payment in the next 30 days: {{valor}}.",
+        "suma_other": "There are {{count}} payments in the next 30 days: {{valor}} in total.",
+        "sinValor_one": "The amount of 1 isn’t known yet.",
+        "sinValor_other": "The amount of {{count}} isn’t known yet.",
+        "para": "Due {{dia}}",
+        "era": "It was due {{dia}}, and isn’t noted as paid"
+      },
+      "exportar": {
+        "titulo": "Take your transactions with you",
+        "detalle": "In a CSV file, which opens with any spreadsheet.",
+        "cuales": "Which ones",
+        "todo": "All",
+        "sinCifrar": {
+          "titulo": "This file isn’t encrypted",
+          "texto": "It has your figures, your notes and any names you’ve noted, and whoever opens it can read it. Keep it where only you have access, and delete it when you no longer need it."
+        },
+        "guardar_one": "Save 1 transaction",
+        "guardar_other": "Save {{count}} transactions",
+        "guardado": "The file is in the folder you chose.",
+        "motivo": "Identify yourself to save your transactions to a file.",
+        "archivo": "Transactions - {{cuando}}",
+        "columnas": {
+          "dia": "Date",
+          "tipo": "Type",
+          "categoria": "Category",
+          "descripcion": "Description",
+          "valor": "Amount",
+          "moneda": "Currency",
+          "gasto": "Counts as expense",
+          "cuenta": "Account",
+          "aCuenta": "To account",
+          "llego": "Received",
+          "deuda": "Debt",
+          "intereses": "Interest",
+          "ahorro": "Savings goal",
+          "destino": "Given to",
+          "persona": "Person",
+          "etiquetas": "Tags",
+          "nota": "Note"
+        }
+      }
+    },
+    "monedas": {
+      "COP": "Colombian peso",
+      "MXN": "Mexican peso",
+      "USD": "US dollar",
+      "EUR": "Euro",
+      "ARS": "Argentine peso",
+      "PEN": "Peruvian sol",
+      "VES": "Venezuelan bolívar",
+      "CLP": "Chilean peso",
+      "GTQ": "Guatemalan quetzal",
+      "BOB": "Bolivian boliviano",
+      "CUP": "Cuban peso",
+      "DOP": "Dominican peso",
+      "HNL": "Honduran lempira",
+      "PYG": "Paraguayan guaraní",
+      "NIO": "Nicaraguan córdoba",
+      "CRC": "Costa Rican colón",
+      "PAB": "Panamanian balboa",
+      "UYU": "Uruguayan peso",
+      "BRL": "Brazilian real",
+      "CAD": "Canadian dollar",
+      "GBP": "British pound"
+    },
+    "empezar": {
+      "paso": "Step {{cual}} of {{de}}",
+      "saltar": "Skip",
+      "saltarNombre": "Skip the first steps",
+      "seguir": "Continue",
+      "sinCuentas": "Continue without adding accounts",
+      "empezar": "Begin",
+      "entrar": "Go to my finances",
+      "privado": "It’s yours, and it’s encrypted from this phone. No one else sees it: not us, and not your church.",
+      "moneda": {
+        "titulo": "Which currency do you use?",
+        "intro": "Just three short questions, and you can change everything later.",
+        "todas": "See all currencies",
+        "otras": "If you use more than one, each account can have its own."
+      },
+      "cuentas": {
+        "titulo": "Where is your money?",
+        "intro": "Tap the places where you have some and enter how much is there today. Roughly is fine.",
+        "donde": "Where",
+        "cuanto": "How much is in {{nombre}}",
+        "enBlanco": "If you don’t know right now, leave it blank: it starts at zero and you can fill it in later.",
+        "total": "All together, {{total}}",
+        "yaEstan": "You already have: {{nombres}}. None of that changes.",
+        "masTarde": "Credit cards go with debts, and you can add other accounts whenever you like.",
+        "nombres": {
+          "efectivo": "Cash",
+          "banco": "Bank",
+          "nequi": "Nequi",
+          "daviplata": "Daviplata",
+          "billetera": "Digital wallet",
+          "ahorros": "Savings"
+        }
+      },
+      "primero": {
+        "titulo": "What would you like to do first?",
+        "intro": "We’ll begin there. Everything else stays in place for when you need it.",
+        "elige": "Choose one",
+        "registrar": {
+          "titulo": "Know where my money goes",
+          "detalle": "Write down what I spend and receive"
+        },
+        "presupuesto": {
+          "titulo": "Decide where it goes before spending it",
+          "detalle": "Make a simple budget"
+        },
+        "deudas": {
+          "titulo": "Sort out what I owe",
+          "detalle": "See it all together and find a way out"
+        },
+        "ahorro": {
+          "titulo": "Start setting something aside",
+          "detalle": "For the unexpected or for a plan"
+        }
+      }
+    },
+    "ajustes": {
+      "titulo": "Finance settings",
+      "comoSeVe": "How it looks",
+      "moneda": {
+        "titulo": "Main currency",
+        "detalle": "The one for the summary and the budget",
+        "hoja": "Choose your main currency",
+        "aviso": "What you’ve already written down stays in its currency: nothing is converted. The summary and the budget switch to the one you choose."
+      },
+      "tapadas": {
+        "titulo": "Hide the amounts",
+        "detalle": "Dots are shown instead of numbers, in case someone is next to you"
+      },
+      "privacidad": "Privacy",
+      "conLlave": {
+        "titulo": "Ask me to identify myself when I open it",
+        "detalle": "Your fingerprint, your face or the phone’s passcode, each time you open your finances or come back to them",
+        "sinCodigo": "This phone has no passcode, fingerprint or face set up. While that’s the case, your finances will open without asking, even if this is on. Set one up in the phone’s settings."
+      },
+      "quienLoVe": {
+        "titulo": "What is kept and who sees it",
+        "nadie": "Only you. We can’t read it, and neither can your church or whoever walks with you. If backup is on, it reaches the cloud encrypted: it’s known that something is stored, but not what it is or how much.",
+        "queSeGuarda": "What’s kept is what you write: accounts, transactions, payments, debts, savings, budgets and receipts. It’s encrypted on this phone before it leaves it.",
+        "sinBanco": "We don’t connect to your bank or move money. The figures are the ones you write here, and they may not match the bank’s if something is missing.",
+        "borrar": "What you delete spends 30 days in the trash, in case you change your mind."
+      },
+      "personal": {
+        "titulo": "This space is personal",
+        "texto": "There isn’t one for family or for a business yet. If we add them, they’ll be separate, and nothing of yours will move into them unless you decide it. Meanwhile, an account with its own name helps keep them apart."
+      },
+      "aTuManera": "Your way",
+      "categorias": {
+        "titulo": "Categories",
+        "detalle": "Add your own and hide the ones you don’t use"
+      },
+      "avisos": {
+        "titulo": "Notifications",
+        "detalle": "Which ones you get and when to stay quiet"
+      },
+      "primerosPasos": {
+        "titulo": "Go through the first steps again",
+        "detalle": "Currency, accounts and where to begin. It doesn’t delete anything"
+      },
+      "lasCategorias": {
+        "titulo": "Categories",
+        "de": "For what",
+        "gasto": "Expenses",
+        "ingreso": "Income",
+        "nueva": "New category",
+        "tuyas": "Yours",
+        "sinTuyas": "If one is missing, add it with your own name: “Pets,” “Uniforms,” whatever you use.",
+        "deSerie": "The ones already here",
+        "deSerieDetalle": "The ones you turn off stop being offered when you write something down. What you have in them stays the same.",
+        "retiradas": "Retired",
+        "retiradasDetalle": "They’re no longer offered. What you wrote in them is still there, under its name.",
+        "recuperar": "Bring back “{{nombre}}”",
+        "hojaNueva": {
+          "gasto": "New expense category",
+          "ingreso": "New income category"
+        },
+        "hojaCambiar": "Change the category",
+        "nombre": "Name",
+        "ejemplo": {
+          "gasto": "Pets",
+          "ingreso": "Private lessons"
+        },
+        "crear": "Create",
+        "cambiaEnTodo": "The name changes in everything you’ve already written with it.",
+        "retirar": "Retire",
+        "retirarExplica": "It stops being offered when you write something down. Nothing is deleted, and you can bring it back.",
+        "errores": {
+          "vacia": "Enter a name.",
+          "repetida": "There’s already a category with that name.",
+          "retirada": "You already have a retired one with that name. You can bring it back below.",
+          "escondida": "One with that name is already here, turned off. You can turn it on below.",
+          "muchas": "You’ve reached the maximum number of your own categories. You can rename one."
+        },
+        "siempre": "Always"
+      }
+    },
+    "elDia": "on {{dia}}",
+    "resumen": {
+      "queda": "Left to spend in {{mes}}",
+      "porEncima": "Above what you planned for {{mes}}",
+      "gastadoDe": "You’ve used {{gastado}} of {{total}}.",
+      "aparteAhorrado": "Separately, {{cuanto}} you paid with savings.",
+      "disponible": "Available",
+      "disponibleExplica": "What’s in your accounts, not counting what you set aside.",
+      "delMes": "What’s left of {{mes}} so far",
+      "delMesExplica": "What came in minus what went out. Add your accounts to see how much you have.",
+      "sinNada": "Record the first thing that comes in or goes out, and you’ll see here how you’re doing.",
+      "tapar": "Hide amounts",
+      "destapar": "Show amounts",
+      "esteMes": "This month",
+      "ingresos": "Income",
+      "gastos": "Spending",
+      "generosidad": "Generosity",
+      "loQueTienes": "What you have",
+      "ahorros": "Savings",
+      "deudas": "Debts",
+      "patrimonio": "Net worth",
+      "patrimonioExplica": "Net worth is what you have minus what you owe, based on what’s recorded here.",
+      "viene": "Coming up",
+      "verTodo": "See all",
+      "verPagos_one": "See the upcoming payment",
+      "verPagos_other": "See the {{count}} upcoming payments",
+      "otrasMonedas": "In other currencies",
+      "otrasMonedasExplica": "Kept apart: they aren’t added to the rest.",
+      "palabra": "A word for today",
+      "abrirTema": "Opens the topic: {{tema}}",
+      "todo": "Everything in your finances",
+      "partes": {
+        "movimientos": "Transactions",
+        "cuentas": "Accounts",
+        "presupuesto": "Budget",
+        "pagos": "Payments",
+        "deudas": "Debts",
+        "ahorros": "Savings",
+        "generosidad": "Generosity",
+        "informes": "Reports",
+        "mayordomia": "Stewardship",
+        "ajustes": "Settings"
+      },
+      "paso": {
+        "movimiento": {
+          "titulo": "Record your first expense",
+          "detalle": "Say it your way: “Spent 45 on groceries.”"
+        },
+        "cuenta": {
+          "titulo": "Add where your money is",
+          "detalle": "Cash, bank or wallet. Then you’ll know what’s available."
+        },
+        "presupuesto": {
+          "titulo": "Decide where this month goes",
+          "detalle": "A simple budget, with what you already know."
+        },
+        "deuda": {
+          "titulo": "Write down what you owe",
+          "detalle": "Seeing it together is the start of the way out."
+        },
+        "plan": {
+          "titulo": "Choose which debt to start with",
+          "detalle": "Two ways to do it, with your own numbers."
+        },
+        "ahorro": {
+          "titulo": "Start setting something aside",
+          "detalle": "An emergency, a trip, a course. A little counts too."
+        },
+        "cuadrar": {
+          "titulo": "Check “{{cuenta}}” against what’s there",
+          "detalle": "One minute, and you’ll know if your records match."
+        },
+        "tema": {
+          "titulo": "A lesson for you"
+        }
+      }
+    },
+    "movimientos": {
+      "titulo": "Transactions",
+      "lema": "What comes in, what goes out and what moves around.",
+      "nuevo": "New transaction",
+      "vacio": {
+        "titulo": "No transactions yet",
+        "mensaje": "Start with the last thing you spent on. One sentence is enough.",
+        "crear": "Record the first one"
+      },
+      "tipos": {
+        "gasto": "Expense",
+        "ingreso": "Income",
+        "traspaso": "Between my accounts",
+        "aporte": "Set aside",
+        "retiro": "Take from savings",
+        "pago": "Pay a debt",
+        "prestamo": "I borrowed"
+      },
+      "nuevos": {
+        "gasto": "New expense",
+        "ingreso": "New income",
+        "traspaso": "Move money between accounts",
+        "aporte": "Set aside for savings",
+        "retiro": "Take from savings",
+        "pago": "Pay a debt",
+        "prestamo": "Loan received"
+      },
+      "lista": {
+        "buscar": "Search transactions",
+        "filtrar": "Filter",
+        "entro": "In {{cuanto}}",
+        "salio": "Out {{cuanto}}",
+        "quitar": "Remove the filter {{filtro}}",
+        "quitarTodos": "Clear filters",
+        "laQueYaNoEsta": "One that’s gone",
+        "nadaAsi": "No transactions like that.",
+        "ver_one": "See {{count}} transaction",
+        "ver_other": "See {{count}} transactions",
+        "por": {
+          "tipo": "What it was",
+          "categoria": "Category",
+          "cuenta": "Account",
+          "etiqueta": "Tag",
+          "persona": "Person"
+        }
+      },
+      "frase": {
+        "campo": "Say it in a sentence",
+        "ejemplo": "Spent 45 dollars on groceries",
+        "entendi": "Here’s what I understood:",
+        "guardar": "Save this",
+        "cambiar": "Change something",
+        "completar": "Complete it"
+      },
+      "falta": {
+        "valor": "Tell us how much it was.",
+        "elegirDeuda": "Choose which debt it is.",
+        "elegirAhorro": "Choose which savings it is.",
+        "dosCuentas": "Choose the account it leaves and the one it reaches.",
+        "cuantoLlego": "Tell us how much it was in the other currency.",
+        "interesDeMas": "Interest can’t be more than what you paid.",
+        "masDeLoApartado": "Less than that is recorded in those savings. Enter only what came out of them.",
+        "aunNoHaSido": "That date hasn’t come yet. If it’s something to pay later, add it in Payments."
+      },
+      "escribir": {
+        "nuevo": "New transaction",
+        "cambiar": "Edit transaction",
+        "cuanto": "Amount",
+        "dia": "Date",
+        "descripcion": "Description",
+        "paraDar": "What it was for",
+        "deDonde": "Where it comes from",
+        "aDonde": "Where it goes",
+        "paraQue": "For which savings",
+        "deCual": "From which savings",
+        "queDeuda": "Which debt",
+        "quienPresta": "Which debt grows",
+        "cuantoLlego": "How much arrived",
+        "cuantoSalio": "How much left the savings",
+        "aporteEnSuSitio": "The money stays in “{{cuenta}},” set aside for these savings.",
+        "retiroEnSuSitio": "The money is still in “{{cuenta}},” and it’s available again.",
+        "pasaDe": "The money goes from {{de}} to {{a}}.",
+        "fueraDeTusCuentas": "outside your accounts",
+        "interes": "Of that, interest and fees",
+        "interesAyuda": "Worked out from the rate you entered. If your statement shows another amount, use that one.",
+        "masDetalles": "Add receipt, notes and more",
+        "persona": "With whom",
+        "etiquetas": "Tags",
+        "etiqueta": "Tag",
+        "nuevaEtiqueta": "Write the tag",
+        "quitarEtiqueta": "Remove the tag {{nombre}}",
+        "nota": "Notes",
+        "conLoApartado": "Paid with what you set aside for",
+        "conNada": "Nothing in particular",
+        "seRepite": "It repeats",
+        "seRepiteDetalle": "It will also be in your recurring payments.",
+        "primeraVez": "First time",
+        "privado": "Encrypted on your phone. Only you can read it.",
+        "esDeDar": "Is it a tithe or an offering? Put it in Generosity and you’ll see it all together.",
+        "aGenerosidad": "Move it to Generosity"
+      },
+      "vez": {
+        "pregunta": "Is it “{{nombre}}”?",
+        "pago": "That payment was due {{dia}}.",
+        "ingreso": "That income was expected {{dia}}.",
+        "cuota": "That installment was due {{dia}}.",
+        "aporte": "You planned to set it aside {{dia}}.",
+        "si": "Yes, that’s it",
+        "no": "No, it’s something else"
+      },
+      "uno": {
+        "cuadrado": "Matched",
+        "apuntado": "Recorded",
+        "cuadradoExplica": "You compared the account after recording it, and it hasn’t changed since.",
+        "apuntadoExplica": "It’s what you recorded. When you check the account you’ll know if it matches.",
+        "sinCuentaExplica": "It doesn’t say which account it’s from, so it doesn’t change any balance.",
+        "dia": "Date",
+        "paraDar": "What it was for",
+        "deDonde": "Where it came from",
+        "aDonde": "Where it went",
+        "enCual": "Which account",
+        "conTarjeta": "What it was paid with",
+        "deuda": "Debt",
+        "conAhorro": "With what you set aside for",
+        "ahorro": "Savings",
+        "llegaron": "Arrived",
+        "salieron": "Left the savings",
+        "interes": "Of that, interest and fees",
+        "esLaVez": "Recurring, the one for {{dia}}",
+        "pareceVez": "Is it “{{nombre}}”? It was due {{dia}} and is still pending.",
+        "comprobante": "Receipt",
+        "repetir": "Repeat it today",
+        "hacerFijo": "Make it recurring",
+        "historial": "What has changed",
+        "apuntadoEl": "You recorded it on {{dia}}.",
+        "cambiadoEl": "Changed on {{dia}}",
+        "antes": "Before: {{como}}",
+        "masCambios": "See all changes",
+        "eliminar": "Delete transaction",
+        "eliminarPregunta": "Delete this transaction?",
+        "eliminarDetalle": "Balances are recalculated without it. It stays in the trash for 30 days.",
+        "volveraPendiente": "The payment it belongs to will be pending again."
+      }
+    },
+    "cuentas": {
+      "titulo": "Accounts",
+      "lema": "Where your money is, and how much is in each place.",
+      "nueva": "New account",
+      "otra": "Add another account",
+      "enTusCuentas": "In your accounts",
+      "enAhorro": "In your savings accounts",
+      "conApartado": "Of that, {{cuanto}} is already set aside for your savings.",
+      "ademasAhorro": "Separately, {{cuanto}} in savings accounts.",
+      "paraUsar": "Everyday",
+      "paraGuardar": "Savings",
+      "traspaso": "Transfer",
+      "cerradas_one": "{{count}} closed account",
+      "cerradas_other": "{{count}} closed accounts",
+      "loApuntado": "It’s what your records here add up to.",
+      "vacio": {
+        "titulo": "Start with where you keep your money",
+        "mensaje": "The cash in your pocket, the bank, Nequi. It doesn’t connect to any of them: you say how much there is.",
+        "crear": "Add the first one"
+      },
+      "sugeridas": {
+        "nequi": "Nequi",
+        "daviplata": "Daviplata"
+      },
+      "una": {
+        "saldo": "Balance based on your records",
+        "apartado": "Of that, {{cuanto}} set aside for {{para}}.",
+        "sinCuadrar": "You haven’t compared it with what’s really there yet.",
+        "cuadrada": "You checked it {{dia}}.",
+        "cuadrar": "Check the balance",
+        "verCuadres": "See the times you checked it",
+        "ocultarCuadres": "Hide",
+        "traspasar": "Transfer to another account",
+        "movimientos": "Transactions",
+        "verTodos": "See all",
+        "sinMovimientos": "Nothing recorded in it yet.",
+        "empezo": "It started with {{cuanto}} on {{dia}}.",
+        "deAntes_one": "There’s {{count}} transaction from before that day, which doesn’t change the balance.",
+        "deAntes_other": "There are {{count}} transactions from before that day, which don’t change the balance.",
+        "nota": "Notes",
+        "cambiar": "Edit account",
+        "cerrar": "Close account",
+        "reabrir": "Reopen it",
+        "cerrada": "It’s closed: it doesn’t count in your totals. Its transactions are still here.",
+        "eliminar": "Delete account",
+        "eliminarPregunta": "Delete this account?",
+        "eliminarSinNada": "It has no transactions. It stays in the trash for 30 days.",
+        "eliminarDetalle_one": "Its transaction stays in your spending and income, but won’t say which account it’s from. If you’ve just stopped using it, you can close it. It stays in the trash for 30 days.",
+        "eliminarDetalle_other": "Its {{count}} transactions stay in your spending and income, but won’t say which account they’re from. If you’ve just stopped using it, you can close it. It stays in the trash for 30 days."
+      },
+      "escribir": {
+        "tipo": "What it is",
+        "nombre": "Name",
+        "cuantoHay": "How much is there now",
+        "conCuanto": "How much it started with",
+        "desde": "Tracking it since",
+        "desdeHoy": "It starts counting today. If you don’t know exactly, enter something close: you can check it later.",
+        "loDeAntes": "Anything recorded before that day doesn’t change the balance.",
+        "tarjeta": "Is it a credit card? That goes in Debts: what it holds isn’t yours, it’s what you owe.",
+        "irADeudas": "Add it in Debts",
+        "privada": "Encrypted on your phone. Don’t write passwords or card numbers here."
+      },
+      "cuadrar": {
+        "titulo": "Check the balance",
+        "pregunta": "How much is really in “{{cuenta}}”?",
+        "explica": "Look at your bank or count the cash. {{cuanto}} is recorded here.",
+        "deVerdad": "What’s really there",
+        "coincide": "It matches your records.",
+        "igual": "It matched",
+        "faltaba": "There was {{cuanto}} less",
+        "sobraba": "There was {{cuanto}} more",
+        "hayMenos": "There’s {{cuanto}} less than recorded",
+        "hayMas": "There’s {{cuanto}} more than recorded",
+        "queFue": "What it was",
+        "gastoOlvidado": "An unrecorded expense",
+        "ingresoOlvidado": "Unrecorded income",
+        "noSe": "I don’t know",
+        "unAjuste": "It’s recorded as an adjustment. It doesn’t count as spending or income.",
+        "sinApuntar": "Found when checking",
+        "alCuadrar": "Adjustment when checking"
+      }
+    },
+    "pagos": {
+      "titulo": "Payments",
+      "anadir": "Add a payment",
+      "anadirIngreso": "Add regular income",
+      "privada": "It’s encrypted on your phone before it’s saved. Only you can read it.",
+      "ilegibles_one": "{{count}} entry couldn’t be opened on this phone. It isn’t included in these figures.",
+      "ilegibles_other": "{{count}} entries couldn’t be opened on this phone. They aren’t included in these figures.",
+      "vacio": {
+        "titulo": "So nothing catches you by surprise",
+        "mensaje": "Add what you pay every month, like rent or electricity, and you’ll see here what’s coming."
+      },
+      "ver": {
+        "titulo": "What to show",
+        "proximos": "Coming up",
+        "mes": "The month",
+        "fijos": "Regular"
+      },
+      "proximos": {
+        "enTreinta": "For the next {{dias}} days",
+        "nada": "Nothing to pay",
+        "sinValor_one": "Plus {{count}} more without an amount yet.",
+        "sinValor_other": "Plus {{count}} more without an amount yet.",
+        "disponible": "According to what you’ve recorded, you have {{valor}} available.",
+        "deAntes": "From past days",
+        "deAntesDetalle": "There’s no record of what happened with these. If you already paid them, just note it down.",
+        "loQueViene": "Coming up",
+        "loQueLlega": "Coming in",
+        "loQueLlegaDetalle": "Tap it when you receive it, and it’s added to your account.",
+        "yaPagado": "Already paid",
+        "verMovimientos": "See all transactions"
+      },
+      "pasadas": {
+        "accion": "Mark as past",
+        "titulo": "Mark as past",
+        "detalle_one": "{{count}} will stop showing as pending. No transaction is recorded and no account changes.",
+        "detalle_other": "{{count}} will stop showing as pending. No transactions are recorded and no accounts change.",
+        "boton": "Mark as past"
+      },
+      "mes": {
+        "conAlgo_one": "{{dia}}, {{count}} payment or income",
+        "conAlgo_other": "{{dia}}, {{count}} payments or income",
+        "marcas": {
+          "porPagar": "To pay",
+          "hecho": "Done",
+          "llega": "To receive"
+        },
+        "nadaEseDia": "Nothing recorded for that day.",
+        "enTotal": "For the whole month",
+        "total": {
+          "porPagar": "To pay",
+          "hecho": "Paid and set aside",
+          "llega": "To receive"
+        },
+        "nada": "Nothing"
+      },
+      "fijos": {
+        "pago": "What you pay",
+        "ingreso": "What you receive",
+        "anadir": "Add",
+        "sin": {
+          "pago": "Your rent, utilities and everything you pay regularly will be here.",
+          "ingreso": "If you get a salary or anything regular, add it and you’ll know what you can count on."
+        },
+        "enPausa": "Paused",
+        "deOtroSitio": "Installments and savings",
+        "deOtroSitioDetalle": "They come from your debts and savings, and you change them there."
+      },
+      "fila": {
+        "pendiente": {
+          "pago": "Due {{dia}}",
+          "ingreso": "Arrives {{dia}}",
+          "cuota": "Installment due {{dia}}",
+          "aporte": "To set aside {{dia}}"
+        },
+        "vencida": {
+          "pago": "Was due {{dia}}",
+          "ingreso": "Was expected {{dia}}",
+          "cuota": "Installment was due {{dia}}",
+          "aporte": "Was to be set aside {{dia}}"
+        },
+        "pagada": {
+          "pago": "Paid {{dia}}",
+          "ingreso": "Received {{dia}}",
+          "cuota": "Installment paid {{dia}}",
+          "aporte": "Set aside {{dia}}"
+        },
+        "saltada": {
+          "pago": "No payment {{dia}}",
+          "ingreso": "No income {{dia}}",
+          "cuota": "No installment {{dia}}",
+          "aporte": "Nothing set aside {{dia}}"
+        },
+        "sinSaber": "Not set",
+        "yaEsta": "Done: {{que}}"
+      },
+      "vez": {
+        "sinSaber": "The amount isn’t known yet.",
+        "masOMenos": "Roughly: it changes each time.",
+        "noConsta": {
+          "pago": "There’s no record of it being paid. It may just need to be noted down.",
+          "ingreso": "There’s no record of it arriving. It may just need to be noted down.",
+          "cuota": "There’s no record of it being paid. It may just need to be noted down. If you couldn’t, talking soon with your lender often opens up options.",
+          "aporte": "There’s no record of it being set aside. It may just need to be noted down."
+        },
+        "ya": {
+          "pago": "I paid it",
+          "ingreso": "I received it",
+          "cuota": "I paid this installment",
+          "aporte": "I set it aside"
+        },
+        "noHubo": "Not this time",
+        "siHubo": "Count this one again",
+        "verMovimiento": "See the transaction"
+      },
+      "pagar": {
+        "cual": {
+          "pendiente": {
+            "pago": "The payment due {{dia}}",
+            "ingreso": "The income due {{dia}}",
+            "cuota": "The installment due {{dia}}",
+            "aporte": "What’s to be set aside {{dia}}"
+          },
+          "vencida": {
+            "pago": "The payment that was due {{dia}}",
+            "ingreso": "The income that was expected {{dia}}",
+            "cuota": "The installment that was due {{dia}}",
+            "aporte": "What was to be set aside {{dia}}"
+          }
+        },
+        "cuanto": {
+          "pago": "How much did you pay?",
+          "ingreso": "How much did you receive?",
+          "cuota": "How much did you pay?",
+          "aporte": "How much did you set aside?"
+        },
+        "sueleSer": "It’s usually {{valor}}.",
+        "loDeSiempre": "Use {{valor}}",
+        "interes": "Of that, interest",
+        "interesSinTasa": "If you know it. The rest brings the debt down.",
+        "interesCalculado": "Worked out from the rate you entered. If your statement says something else, change it.",
+        "cuenta": {
+          "pago": "Which account did it come from?",
+          "ingreso": "Which account did it go to?",
+          "cuota": "Which account did it come from?",
+          "aporte": "Which account did it come from?"
+        },
+        "soloReserva": "This is the same account where you keep these savings: the money doesn’t move, it’s just set aside.",
+        "cuantoLlego": "How much reached {{cuenta}}?",
+        "cuantoSalio": "How much came out of {{cuenta}}?",
+        "dia": {
+          "pago": "What day did you pay it?",
+          "ingreso": "What day did you receive it?",
+          "cuota": "What day did you pay it?",
+          "aporte": "What day did you set it aside?"
+        },
+        "apuntar": {
+          "pago": "Record the payment",
+          "ingreso": "Record the income",
+          "cuota": "Record the installment",
+          "aporte": "Record what was set aside"
+        }
+      },
+      "uno": {
+        "cambiar": "Edit",
+        "pausar": "Pause",
+        "seguir": "Resume",
+        "enPausa": "It’s paused: it doesn’t show in what’s coming and won’t remind you.",
+        "eliminar": "Move to trash",
+        "eliminarPregunta": "Move it to the trash?",
+        "eliminarDetalle": "It stops showing in what’s coming. The transactions you’ve already recorded stay. You can restore it for 30 days.",
+        "noHayMas": "There are no more dates left.",
+        "otrasDeAntes": "Others from past days",
+        "comoEs": "Details",
+        "valor": "Amount",
+        "varia": "Changes each time",
+        "ponerLaMedia": "Lately it’s been {{valor}}. Change the amount",
+        "clase": "What it is",
+        "deQueCuenta": "Paid from",
+        "aQueCuenta": "Goes to",
+        "aviso": "Reminder",
+        "avisoALas": "{{cuando}}, at {{hora}}",
+        "persona": "Who with",
+        "vecesDePago": "Past payments",
+        "vecesDeIngreso": "Past income",
+        "deMedia": "{{valor}} each time, on average.",
+        "verTodas_one": "See {{count}}",
+        "verTodas_other": "See all {{count}}",
+        "verTodos_one": "See {{count}} transaction",
+        "verTodos_other": "See all {{count}} transactions"
+      },
+      "eliminar": {
+        "boton": "Move to trash"
+      },
+      "escribir": {
+        "nuevo": "Regular payment or income",
+        "queEs": "What it is",
+        "de": {
+          "pago": "I pay it",
+          "ingreso": "I receive it"
+        },
+        "quePagas": "What do you pay?",
+        "mejorComoDeuda": "If you want to see how much is left and when you’d finish, add it as a debt.",
+        "nombre": "Name",
+        "valor": "How much is it?",
+        "valorMasOMenos": "How much is it usually?",
+        "varia": "It’s not always the same",
+        "variaDetalle": "Like electricity or water. You’ll be asked how much it was each time.",
+        "cuando": {
+          "pago": "What day is it paid?",
+          "ingreso": "What day does it arrive?"
+        },
+        "proxima": {
+          "pago": "Next payment",
+          "ingreso": "Next income"
+        },
+        "cuenta": {
+          "pago": "Which account does it come from?",
+          "ingreso": "Which account does it go to?"
+        },
+        "masDetalles": "More details",
+        "paraDar": "It’s for giving",
+        "moneda": "Currency",
+        "otraMoneda": "Other",
+        "persona": "Who does it involve?",
+        "anadirPersona": "Add someone",
+        "nombreDePersona": "Name",
+        "quitarPersona": "Remove {{nombre}}",
+        "nota": "Note"
+      },
+      "errores": {
+        "sinNombre": "Give it a name so you’ll recognize it.",
+        "nombreLargo": "The name is too long. Shorten it a little.",
+        "notaLarga": "The note is too long. Shorten it a little.",
+        "personaLarga": "There are too many names. Remove one.",
+        "sinValor": "Enter how much it is, or mark that it’s not always the same.",
+        "sinCuanto": "Enter how much it was.",
+        "sinCuantoSalio": "Also enter how much it was in the account’s currency."
+      },
+      "celebrar": {
+        "deuda": {
+          "titulo": "You’ve paid it off",
+          "detalle": "Give thanks for how far you’ve come. If you like, save it in your Memorial to remember it.",
+          "recuerdo": "Paid off: {{nombre}}"
+        },
+        "ahorro": {
+          "titulo": "You reached your goal",
+          "detalle": "You put it together little by little. If you like, save it in your Memorial to remember it.",
+          "recuerdo": "What I managed to save: {{nombre}}"
+        },
+        "yaGuardado": "It’s saved in your Memorial.",
+        "guardar": "Save it in my Memorial",
+        "ver": "See the memory"
+      }
+    },
+    "deudas": {
+      "titulo": "Debts",
+      "anadir": "Add a debt",
+      "vacio": {
+        "titulo": "Getting it in order is already a start",
+        "mensaje": "Add what you owe and you’ll see how much is left, when you’d finish and which to start with. Calmly, and just for you."
+      },
+      "lista": {
+        "debes": "What’s left to pay, based on what you’ve recorded",
+        "nadaPorPagar": "You don’t owe anything",
+        "enCuotas": "Installments take {{valor}} each month.",
+        "proximaCuota": "Next installment",
+        "plan": "A plan to get out of debt",
+        "planSinElegir": "Compare two ways to pay them with your own figures",
+        "planElegido": "{{nombre}}: you’d finish in {{mes}}",
+        "porPagar": "To pay",
+        "sinDeber": "Nothing owed",
+        "paraElCamino": "For the journey",
+        "leccion": "What the Bible says about debt",
+        "leccionDetalle": "And how to get out step by step",
+        "orar": "Pray about this",
+        "orarDetalle": "Opens Prayer. No figures are copied"
+      },
+      "fila": {
+        "cuotaAtras": "Installment was due {{dia}}",
+        "proxima": "Next installment {{dia}}",
+        "avance": "{{por}}% paid"
+      },
+      "estado": {
+        "saldada": "Fully paid",
+        "sinSaldo": "You don’t owe anything on it right now",
+        "cuotaAtras": "There’s an installment with no record of payment",
+        "alDia": "Up to date"
+      },
+      "una": {
+        "queda": "Left to pay",
+        "avance": "How much you’ve paid of {{nombre}}",
+        "hasPagado": "You’ve paid {{pagado}} of {{total}}: {{por}}%.",
+        "cuotasPagadas_one": "{{pagadas}} of {{count}} installment paid.",
+        "cuotasPagadas_other": "{{pagadas}} of {{count}} installments paid.",
+        "cupoUsado": "Credit used on {{nombre}}",
+        "cupo": "{{libre}} left of a {{cupo}} credit limit.",
+        "deMas": "It looks like you paid {{valor}} too much. If that’s not right, you can enter what your bank says.",
+        "cambiar": "Edit",
+        "eliminar": "Move to trash",
+        "eliminarPregunta": "Move it to the trash?",
+        "eliminarDetalle": "The payments you’ve already recorded stay in your transactions. You can restore it for 30 days.",
+        "sinCuotasYQueda": "Based on what you’ve recorded, the installments are over and something is still left. Compare it with what your bank says: it may just be a difference in interest.",
+        "otrasCuotas": "Other installments from past days",
+        "apuntarPago": "Record a payment",
+        "abonar": "Pay something extra",
+        "compra": "Record a purchase with it",
+        "pedirMas": "I was lent more",
+        "historial": "History",
+        "sinHistorial": "When you record a payment, it’ll show up here.",
+        "loApuntado": "Details",
+        "valorInicial": "Original amount",
+        "debiasAlApuntarla": "Owed when you added it",
+        "tasa": "Interest",
+        "tasaEs": {
+          "anual": "{{tasa}}% a year",
+          "mensual": "{{tasa}}% a month"
+        },
+        "equivale": {
+          "anual": "That’s {{tasa}}% a year",
+          "mensual": "That’s {{tasa}}% a month"
+        },
+        "sinInteres": "No interest",
+        "cuota": "Installment",
+        "pagoMinimo": "Minimum payment",
+        "cuotasQueQuedan": "Installments left"
+      },
+      "noBaja": {
+        "titulo": "This way it doesn’t go down",
+        "enUna": "One month’s interest is about {{interes}}, and you pay {{cuota}} a month in installments. While that’s the case, what you owe doesn’t go down. It’s not your fault if you hadn’t noticed: it’s rarely explained. There are things you can do:",
+        "enVarias_one": "For {{nombres}}, each month’s interest takes the whole installment. There are things you can do:",
+        "enVarias_other": "For {{nombres}}, each month’s interest takes the whole installment. There are things you can do:",
+        "acreedor": "Talk to your lender. Asking for a lower rate or a different term is something people do every day.",
+        "cuota": "If you can, pay a little more than the installment: anything beyond the interest brings the debt down.",
+        "sinMas": "In the meantime, don’t use it for anything new.",
+        "acompanado": "Don’t carry it alone: tell someone you trust who’s good with finances."
+      },
+      "tabla": {
+        "titulo": "Installment by installment",
+        "resumen_one": "With {{count}} more installment you’d finish around {{dia}}. About {{intereses}} would go to interest.",
+        "resumen_other": "With {{count}} more installments you’d finish around {{dia}}. About {{intereses}} would go to interest.",
+        "resumenSinDia_one": "You’d finish with {{count}} more installment. About {{intereses}} would go to interest.",
+        "resumenSinDia_other": "You’d finish with {{count}} more installments. About {{intereses}} would go to interest.",
+        "muyLarga": "With this installment there are more than 240. Paying a little more each time shortens it a lot.",
+        "cuota": "Installment {{numero}}",
+        "loQueBaja": "Share of the installment that brings the debt down",
+        "detalle": "Off the debt {{capital}} · Interest {{interes}} · Left {{queda}}",
+        "verMas_one": "See {{count}} more",
+        "verMas_other": "See {{count}} more",
+        "supone": "This is an estimate using the installment and rate you entered. Your bank counts by days and may add insurance or fees.",
+        "suponeTarjeta": "This is an estimate: always paying this amount and buying nothing more with it. Your bank counts by days and may add insurance or fees."
+      },
+      "cuadrar": {
+        "titulo": "Enter what the bank says",
+        "detalle": "Based on what you’ve recorded, {{valor}} is left. If your statement says something else, enter it and it’s corrected without changing your accounts.",
+        "cuanto": "How much is left to pay?",
+        "sube": "The debt goes up by {{valor}}.",
+        "baja": "The debt goes down by {{valor}}.",
+        "boton": "Set it to this",
+        "descripcion": "According to the bank"
+      },
+      "escribir": {
+        "queEs": "What is it?",
+        "acreedor": "Who do you owe it to?",
+        "acreedorEjemplo": {
+          "prestamo": "The bank or lender",
+          "tarjeta": "The name of the card",
+          "persona": "Their name",
+          "otra": "A name to recognize it"
+        },
+        "saldo": "How much do you owe today?",
+        "saldoAlApuntar": "How much you owed when you added it",
+        "saldoAyuda": "What’s left today comes from this and your payments. If it doesn’t match your bank, correct it from the debt screen.",
+        "tasa": "Interest (%)",
+        "tasaEs": "How often that interest applies",
+        "tasaAyuda": "It’s in your contract or statement. If there’s none, enter 0.",
+        "cuotaAyuda": "What you pay each time.",
+        "minimoAyuda": "The least you’re asked to pay each month.",
+        "conDia": "It has a payment day",
+        "conDiaDetalle": "It’ll show in your payments and you can ask to be reminded.",
+        "cupo": "Card credit limit",
+        "cuotas": "How many installments in total?",
+        "pagadas": "How many have you paid?",
+        "valorInicialAyuda": "What you were lent at the start. It helps show how far you’ve come.",
+        "desde": "Counting from"
+      },
+      "errores": {
+        "sinAcreedor": "Enter who you owe it to.",
+        "acreedorLargo": "The name is too long. Shorten it a little.",
+        "sinSaldo": "Enter how much you owe.",
+        "tasaRara": "Enter the interest using only numbers, like 26.8.",
+        "cuotasRaras": "Enter the installments as a whole number.",
+        "masPagadas": "Installments paid can’t be more than the total."
+      },
+      "plan": {
+        "titulo": "Plan to pay them off",
+        "intro": "Two well-known ways to order your payments, using your own figures. Both work: the right one is the one you can keep up.",
+        "deDondeSale": "You owe {{saldo}}, and your installments add up to {{cuotas}} a month.",
+        "extra": "Could you pay a little more each month?",
+        "extraAyuda": "What you’d add on top of the installments. Try different figures.",
+        "extraDePrueba": "In this currency it’s just for the calculation, and isn’t saved.",
+        "guardarExtra": "Save this figure in my plan",
+        "sinCuota": "The installment for {{nombres}} is missing. Without it, the calculation falls short.",
+        "sinTasa": "The interest for {{nombres}} is missing, so it’s counted as if there were none.",
+        "sinDeudas": "You’ll see a plan here if you ever need one.",
+        "comoAhora": {
+          "nombre": "The way you’re going now",
+          "detalle": "Each one with its installment, and nothing more."
+        },
+        "bola": {
+          "nombre": "Snowball",
+          "detalle": "You pay every installment, and anything extra goes to the smallest debt. When it’s gone, its installment moves to the next. You see results early, and that’s encouraging.",
+          "elegir": "Follow the snowball"
+        },
+        "avalancha": {
+          "nombre": "Avalanche",
+          "detalle": "You pay every installment, and anything extra goes to the one with the highest interest. When it’s gone, its installment moves to the next. It pays the least interest.",
+          "elegir": "Follow the avalanche"
+        },
+        "juntas": {
+          "nombre": "With the extra",
+          "detalle": "The usual installment, plus the extra each month."
+        },
+        "elTuyo": "Your plan",
+        "seAcaba": "You’d finish in {{mes}}: {{tiempo}}.",
+        "noSeAcaba": "Based on what you’ve recorded, it doesn’t get paid off.",
+        "intereses": "About {{valor}} would go to interest.",
+        "sinIntereses": "No interest involved.",
+        "orden": "The order they’d be paid off",
+        "enElOrden": "{{puesto}}. {{nombre}}, in {{mes}}",
+        "meses_one": "{{count}} month",
+        "meses_other": "{{count}} months",
+        "anos_one": "{{count}} year",
+        "anos_other": "{{count}} years",
+        "anosYMeses": "{{anos}} and {{meses}}",
+        "unaSola": "With just one debt, both ways are the same. What shortens it is paying a little more each month.",
+        "diferencia": {
+          "titulo": "How they differ for you",
+          "ninguna": "With your figures, both come out the same. Choose the one that encourages you most.",
+          "soloIntereses": "With the avalanche you’d pay about {{valor}} less in interest.",
+          "soloAntes": "With the snowball, the first one is gone {{tiempo}} sooner.",
+          "lasDos": "With the avalanche you’d pay about {{valor}} less in interest. With the snowball, the first one is gone {{tiempo}} sooner."
+        },
+        "esteMes": {
+          "titulo": "What to do this month",
+          "minimos": "Pay every installment: {{valor}} a month.",
+          "extra": "And the extra {{valor}}, to {{nombre}}.",
+          "siSobra": "If you have something left over one month, put it toward {{nombre}}.",
+          "abonar": "Pay toward {{nombre}}"
+        },
+        "curva": {
+          "titulo": "How it would go down",
+          "nombre": "What you owe goes from {{valor}} today to nothing in {{mes}}",
+          "hoy": "Today, {{valor}}"
+        },
+        "supone": {
+          "titulo": "What this assumes",
+          "detalle": "It’s an estimate to guide you, not a promise.",
+          "apuntado": "It starts from what you’ve recorded, not from what your bank says.",
+          "tasas": "Interest rates don’t change.",
+          "cuotas": "Every installment is paid every month.",
+          "liberadas": "In both plans, when a debt is paid off, its installment moves to the next.",
+          "sinMas": "Nothing more is borrowed and the cards aren’t used.",
+          "sinGastos": "It doesn’t include insurance, fees or late-payment interest."
+        }
+      }
+    },
+    "ahorros": {
+      "titulo": "Savings",
+      "anadir": "Start saving",
+      "vacio": {
+        "titulo": "A little each time, with a purpose",
+        "mensaje": "Saving is planning, more than keeping what’s left over. Choose what for, and you’ll see how much to set aside."
+      },
+      "empezarPorEmergencia": "Start with an emergency fund",
+      "otroMotivo": "Save for something else",
+      "sinEmergencia": "How about a fund for the unexpected? We’ll help you work out how much.",
+      "lista": {
+        "llevas": "You’ve set aside",
+        "alMes": "Your plan is to set aside {{valor}} a month.",
+        "proximo": "Next to set aside",
+        "enMarcha": "In progress",
+        "cerrados": "Finished"
+      },
+      "fila": {
+        "cerrado": "Finished",
+        "cumplido": "You have what you were aiming for",
+        "sinObjetivo": "No target amount",
+        "avance": "{{por}}% of {{total}}"
+      },
+      "uno": {
+        "llevas": "You’ve set aside",
+        "deCuanto": "of {{total}}",
+        "deCuantoPara": "of {{total}}, by {{fecha}}",
+        "avance": "How far along {{nombre}} is",
+        "falta": "You’re at {{por}}%. {{valor}} to go.",
+        "pasoLaFecha": "The date you set has passed. You can set a new one whenever you like: what you’ve set aside is still here.",
+        "alcanza": "With what you set aside, you’ll get there by {{fecha}}.",
+        "haceFaltaAlMes": "To get there by {{fecha}}, you’d need {{valor}} a month.",
+        "haceFaltaCadaVez": "To get there by {{fecha}}, you’d need {{valor}} each time.",
+        "llegarias": "With what you set aside now, you’d get there around {{fecha}}.",
+        "cambiar": "Edit",
+        "eliminar": "Move to trash",
+        "eliminarPregunta": "Move it to the trash?",
+        "eliminarDetalle": "What you set aside counts as available again, and the transactions stay. You can restore it for 30 days.",
+        "otrasVeces": "Others from past days",
+        "apartar": "Set aside",
+        "apartarAparte": "Set aside something more",
+        "pagarConEl": "Pay with it",
+        "sacar": "Take out",
+        "movimientos": "Transactions",
+        "sinMovimientos": "When you set something aside, it’ll show up here.",
+        "donde": "Where do you keep it?",
+        "aporte": "You set aside",
+        "yaTenias": "You already had"
+      },
+      "cerrar": {
+        "titulo": "Mark as finished",
+        "boton": "Mark as finished",
+        "detalle": "It stays here with its history, and stops asking you to set money aside.",
+        "detalleConSaldo": "It stays here with its history, and stops asking you to set money aside. The {{valor}} in it counts as available again.",
+        "reabrir": "Pick it up again",
+        "estaCerrado": "You marked it as finished. What was left counts as available."
+      },
+      "crece": {
+        "titulo": "What if it earned interest?",
+        "tasa": "Yearly interest (%)",
+        "tasaAyuda": "Enter what your bank offers, to see what time would do.",
+        "enAnos_one": "In {{count}} year: {{total}}",
+        "enAnos_other": "In {{count}} years: {{total}}",
+        "sinIntereses": "All of it put in by you.",
+        "deEso": "{{puesto}} put in by you and {{intereses}} in interest.",
+        "supone": "This is an example, not a promise. It assumes you set aside {{valor}} a month, take nothing out and the interest doesn’t change. It doesn’t include taxes, fees or rising prices."
+      },
+      "emergencia": {
+        "titulo": "How much?",
+        "alMes": "What you spend in a month, roughly",
+        "aOjo": "A rough guess is enough. You can change it.",
+        "deDondeSale_one": "It comes from the expenses you recorded last month. You can change it.",
+        "deDondeSale_other": "It’s the average of your expenses over the last {{count}} months. You can change it.",
+        "meses_one": "{{count}} month of expenses",
+        "meses_other": "{{count}} months of expenses",
+        "referencia": "People often talk about three to six months. It’s a reference, not a rule: even one already changes how you face the unexpected."
+      },
+      "escribir": {
+        "paraQue": "What do you want to save for?",
+        "paraQueDetalle": "With a reason, it’s easier to keep going when it’s hard.",
+        "cambiarPara": "Tap to change it",
+        "nombre": "Name",
+        "nombreEjemplo": "A piano, a gift, a move…",
+        "objetivo": "How much do you want to save?",
+        "yaTienes": "Do you already have something set aside?",
+        "yaTienesAyuda": "What you already keep for this. It doesn’t leave its account.",
+        "fecha": "By when?",
+        "aporte": "How much would you set aside each time?",
+        "usarLoQueHaceFalta": "Set aside {{valor}}",
+        "conDia": "Set it aside on a fixed day",
+        "conDiaDetalle": "It’ll show in your payments and you can ask to be reminded.",
+        "proxima": "Next time"
+      },
+      "errores": {
+        "sinNombre": "Give it a name so you’ll recognize it."
+      },
+      "ideas": {
+        "emergencia": "For when things don’t go as you expected",
+        "vivienda": "A down payment, or fixing up the one you have",
+        "vehiculo": "To buy it without debt, or with less",
+        "estudios": "A course or a degree, yours or someone else’s",
+        "viaje": "To rest, visit family or go and serve",
+        "emprender": "To start something of your own",
+        "hijos": "What they’ll need as they grow",
+        "jubilacion": "For when you work less",
+        "otro": "Name it yourself"
+      },
+      "aprender": {
+        "titulo": "To learn",
+        "ahorro": {
+          "titulo": "Saving with purpose",
+          "detalle": "What the Bible says about saving and trusting"
+        },
+        "fondoDeEmergencia": {
+          "titulo": "The emergency fund",
+          "detalle": "What it is, how much and where to start"
+        },
+        "ahorroProgramado": {
+          "titulo": "Planned saving",
+          "detalle": "Set aside first, not what’s left over"
+        },
+        "interesCompuesto": {
+          "titulo": "Compound interest",
+          "detalle": "How time works for you, and against you too"
+        }
+      }
+    }
   }
 }

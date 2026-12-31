@@ -21,6 +21,8 @@ export interface LoQueUsa {
   readonly predicaciones: number;
   /** Alguien le acompaña a él. */
   readonly leAcompanan: boolean;
+  /** Lleva aquí sus cuentas. */
+  readonly finanzas: boolean;
 }
 
 /** La que eligió o, mientras no elija, la que se parece a lo que hace. */
@@ -37,13 +39,29 @@ const ACCESOS_DE: Readonly<Record<Experiencia, readonly Modulo[]>> = {
   liderazgo: ['personas', 'predicaciones', 'iglesia', 'diario', 'planes'],
 };
 
-/** En «Mi crecimiento», quien es acompañado y no acompaña a nadie entra por su proceso. */
-const propuestosEn = (experiencia: Experiencia, { personas, leAcompanan }: LoQueUsa) =>
-  ACCESOS_DE[experiencia].map((modulo): Modulo =>
+/** Los que van delante de sus finanzas: lo suyo con Dios y con los demás sigue siendo lo primero. */
+const ANTES_QUE_LAS_CUENTAS = ACCESOS_A_LA_VISTA - 1;
+
+/**
+ * En «Mi crecimiento», quien es acompañado y no acompaña a nadie entra por su proceso. Y quien
+ * lleva sus cuentas aquí las tiene a mano, sin tener que ir a elegirlo: se apunta a diario.
+ */
+function propuestosEn(
+  experiencia: Experiencia,
+  { personas, leAcompanan, finanzas }: LoQueUsa,
+): readonly Modulo[] {
+  const suyos = ACCESOS_DE[experiencia].map((modulo): Modulo =>
     experiencia === 'discipulado' && modulo === 'personas' && personas === 0 && leAcompanan
       ? 'miProceso'
       : modulo,
   );
+  if (!finanzas) return suyos;
+  return [
+    ...suyos.slice(0, ANTES_QUE_LAS_CUENTAS),
+    'finanzas',
+    ...suyos.slice(ANTES_QUE_LAS_CUENTAS),
+  ];
+}
 
 export interface ParaLosAccesos {
   readonly experiencia: Experiencia;

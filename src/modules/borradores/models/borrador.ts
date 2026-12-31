@@ -25,6 +25,7 @@ export const TIPOS_CON_BORRADOR = [
   'encounters',
   'people',
   'accompaniment_records',
+  'finance_records',
   'teachings',
   'ai_messages',
 ] as const satisfies readonly TipoContenido[];
