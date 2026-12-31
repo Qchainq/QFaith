@@ -47,6 +47,7 @@ if [[ ${#ARCHIVOS[@]} -eq 0 ]]; then
   echo "✗ No hay migraciones desde la $DESDE" >&2
   exit 1
 fi
+ULTIMA="$(basename "${ARCHIVOS[${#ARCHIVOS[@]} - 1]}" .sql)"
 
 {
   printf -- '-- ═══════════════════════════════════════════════════════════════════════\n'
@@ -66,6 +67,11 @@ fi
     printf '\ndo $$\nbegin\n'
     printf "  if not exists (select 1 from public.schema_migrations where version = '%s') then\n" "$ANTERIOR"
     printf "    raise exception 'Antes de esto falta aplicar la migración %s. No se ha cambiado nada.';\n" "$ANTERIOR"
+    printf '  end if;\n'
+    # Pegarlas dos veces pararía igual, en la primera cosa que ya existe, pero con un error
+    # que parece una avería.
+    printf "  if exists (select 1 from public.schema_migrations where version = '%s') then\n" "$ULTIMA"
+    printf "    raise exception 'Estas migraciones ya están puestas. No hay que hacer nada más.';\n"
     printf '  end if;\nend $$;\n'
   fi
 
@@ -99,6 +105,9 @@ fi
     fi
   done
   printf -- 'on conflict (version) do nothing;\n'
+
+  # Lo último que contesta es lo que enseña el panel.
+  printf "\nselect 'LISTO: la base de datos está al día.' as que_ha_pasado, '%s' as la_ultima;\n" "$ULTIMA"
 } > "$DESTINO"
 
 echo "✓ $DESTINO regenerado ($(wc -l < "$DESTINO") líneas, ${#ARCHIVOS[@]} migraciones)"

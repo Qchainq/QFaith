@@ -17,6 +17,9 @@ begin
   if not exists (select 1 from public.schema_migrations where version = '0034_al_salir_de_la_iglesia') then
     raise exception 'Antes de esto falta aplicar la migración 0034_al_salir_de_la_iglesia. No se ha cambiado nada.';
   end if;
+  if exists (select 1 from public.schema_migrations where version = '0044_lectura_en_grupo_a_prueba') then
+    raise exception 'Estas migraciones ya están puestas. No hay que hacer nada más.';
+  end if;
 end $$;
 
 -- ───────────────────────────────────────────────────────────
@@ -4591,3 +4594,5 @@ insert into public.schema_migrations (version) values
   ('0043_releer_un_capitulo'),
   ('0044_lectura_en_grupo_a_prueba')
 on conflict (version) do nothing;
+
+select 'LISTO: la base de datos está al día.' as que_ha_pasado, '0044_lectura_en_grupo_a_prueba' as la_ultima;

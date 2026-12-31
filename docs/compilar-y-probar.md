@@ -38,9 +38,9 @@ En el panel de Supabase, y en este orden:
    | Empieza por otro número | Ese archivo no te sirve: [saca el tuyo](#si-tu-base-está-en-otro-número) |
    | Que `schema_migrations` no existe, o nada | Si el proyecto es nuevo y está vacío, lo mismo con [`esquema-completo.sql`](../supabase/esquema-completo.sql), que las trae todas |
 
-   El panel puede avisar de que hay una «operación destructiva»: se acepta. Al terminar,
-   repite la pregunta del principio: tiene que salir un número más alto. **Si da un error, no
-   se ha cambiado nada.** Vuelve a mirar en qué número estás.
+   El panel puede avisar de que hay una «operación destructiva»: se acepta. Al terminar tiene
+   que decir «LISTO». Si contesta «Estas migraciones ya están puestas», ya lo habías hecho.
+   **Con cualquier otro error no se ha cambiado nada:** vuelve a mirar en qué número estás.
 3. **Configura los correos** de
    [confirmar una cuenta nueva](../supabase/README.md#correo-para-confirmar-una-cuenta-nueva),
    de [«Olvidé mi contraseña»](../supabase/README.md#correo-de-olvidé-mi-contraseña) y de

@@ -11048,3 +11048,5 @@ insert into public.schema_migrations (version) values
   ('0043_releer_un_capitulo'),
   ('0044_lectura_en_grupo_a_prueba')
 on conflict (version) do nothing;
+
+select 'LISTO: la base de datos está al día.' as que_ha_pasado, '0044_lectura_en_grupo_a_prueba' as la_ultima;
