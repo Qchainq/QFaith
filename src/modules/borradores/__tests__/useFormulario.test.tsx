@@ -3,6 +3,8 @@ import { act, renderHook } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import { configuracion } from '@shared/constants/configuracion';
+import { useIntento } from '@shared/errores/fallos';
+import { ErrorApp } from '@shared/errores/erroresApp';
 
 import { useFormulario } from '../hooks/useFormulario';
 import type { AMedias, ContenidoBorrador } from '../models/borrador';
@@ -66,6 +68,31 @@ function montar({
   };
 }
 const pasan = (ms: number): Promise<void> => act(async () => jest.advanceTimersByTime(ms));
+
+it('lo que termina de cargar no borra «Falta el título» si deja todo como estaba', async () => {
+  const { result } = renderHook(() => {
+    const formulario = useFormulario<Valores>({ partida: VACIO, esNuevo: true });
+    return { ...formulario, ...useIntento(formulario.valores) };
+  });
+  await act(async () => {
+    await result.current.intentar(async () => {
+      throw new ErrorApp({
+        codigo: 'FALTA',
+        categoria: 'validacion',
+        claveMensaje: 'falta.titulo',
+        puedeReintentarse: false,
+      });
+    });
+  });
+  const aviso = result.current.error;
+  expect(aviso).not.toBeNull();
+
+  act(() => result.current.cambiar({ titulo: '' }));
+  expect(result.current.error).toBe(aviso);
+  // Al escribir algo, sí se va.
+  act(() => result.current.cambiar({ titulo: 'Gracias' }));
+  expect(result.current.error).toBeNull();
+});
 
 describe('mientras se escribe', () => {
   it('queda una copia al poco, con lo último y con de qué se partía', async () => {

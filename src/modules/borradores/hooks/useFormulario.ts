@@ -170,7 +170,13 @@ export function useFormulario<V extends Readonly<Record<string, unknown>>>(
   }, [descartar, partida]);
 
   const cambiar = useCallback((cambio: Partial<V>): void => {
-    setValores((antes) => ({ ...antes, ...cambio }));
+    // Poner lo que ya había no es cambiar nada: si lo pareciera, se borraría «Falta el título» al
+    // terminar de cargar las fotos, sin que nadie haya escrito.
+    setValores((antes) =>
+      Object.entries(cambio).every(([campo, valor]) => Object.is(antes[campo], valor))
+        ? antes
+        : { ...antes, ...cambio },
+    );
   }, []);
 
   return {
