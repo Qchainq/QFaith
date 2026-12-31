@@ -5,7 +5,7 @@
 // queda. A cambio no lo entiende todo, y por eso lo entendido siempre se enseña antes de
 // guardarlo y se puede cambiar.
 import { mesDe, moverDia, moverMes } from '@shared/i18n/calendario';
-import type { Repeticion } from '@shared/services/contenido/agenda';
+import type { ClaseDeBloque, Prioridad, Repeticion } from '@shared/services/contenido/agenda';
 import { aHora } from '@shared/services/notificaciones/programacion';
 
 import type { Clase } from '../models/apunte';
@@ -18,6 +18,7 @@ import {
   type HoraDicha,
   type Lengua,
   type Repite,
+  type Temas,
 } from './frases/comun';
 import { EN } from './frases/en';
 import { ES } from './frases/es';
@@ -31,6 +32,12 @@ export interface CuandoSeEscribe {
   readonly ahora: number;
   /** El día que se está mirando, que es el que vale si no se dice otro. */
   readonly dia: string;
+  /** Lo que se ha dicho a mano que es: manda sobre lo que parezca. */
+  readonly elegida?: Clase | undefined;
+  /** Y para qué se aparta el rato. */
+  readonly bloque?: ClaseDeBloque | null | undefined;
+  /** Lo que es si la frase no lo deja claro. */
+  readonly siNoSeSabe?: Clase | undefined;
 }
 
 /** Lo que se ha entendido. Lo que no se ha dicho es `null`. */
@@ -44,6 +51,13 @@ export interface Entendido {
   readonly personas: readonly string[];
   readonly repeticion: Repeticion | null;
   readonly aviso: number | null;
+  readonly bloque: ClaseDeBloque | null;
+  readonly prioridad: Prioridad | null;
+  /** En minutos, los dos. */
+  readonly traslado: number | null;
+  readonly lleva: number | null;
+  /** Todo lo escrito dice cuándo es, y nada qué: el título es la frase entera. */
+  readonly sinTitulo: boolean;
 }
 
 const UN_DIA = 1440;
@@ -51,6 +65,7 @@ const MEDIO_DIA = 720;
 const DIAS_DE_LA_SEMANA = 7;
 /** Las horas del reloj, que da dos vueltas al día. */
 const MEDIA_VUELTA = 12;
+const AL_EMPEZAR_EL_DIA = 5;
 
 /** Sin tildes ni mayúsculas, y del mismo largo. */
 const aplanar = (frase: string): string =>
@@ -65,7 +80,11 @@ export function entenderFrase(escrita: string, cuando: CuandoSeEscribe): Entendi
   const frase = escrita.normalize('NFC');
   const lengua = LENGUAS[cuando.idioma.slice(0, 2)] ?? ES;
   const plana = aplanar(frase);
-  const { hallado, resto } = reconocer(taparCitas(plana), lengua, cuando.hoy);
+  const { clase, hallado, resto } = conLoSuyo(
+    reconocer(taparCitas(plana), lengua, cuando.hoy),
+    lengua,
+    cuando,
+  );
 
   const titulo = loQueQueda(frase, resto, lengua, hallado.esTarea === true);
   const personas = personasEn(frase, resto, lengua);
@@ -94,7 +113,12 @@ export function entenderFrase(escrita: string, cuando: CuandoSeEscribe): Entendi
   const soloHoy = desde === cuando.hoy && repite === null;
   const horas =
     pronto === null
-      ? lasHoras(hallado, lengua, pistas, soloHoy ? cuando.ahora : null)
+      ? lasHoras(
+          { ...hallado, bloque: hallado.bloque ?? cuando.bloque ?? undefined },
+          lengua,
+          pistas,
+          soloHoy ? cuando.ahora : null,
+        )
       : { empieza: pronto % UN_DIA, acaba: null };
 
   // Sin nada que repetir, «hasta el 30» es cuándo acaba.
@@ -121,7 +145,7 @@ export function entenderFrase(escrita: string, cuando: CuandoSeEscribe): Entendi
 
   return {
     titulo: titulo === '' ? frase.trim() : titulo,
-    clase: queEs(hallado, resto, lengua),
+    clase,
     fecha,
     fechaFin,
     hora: horas === null ? null : aHora(horas.empieza % UN_DIA),
@@ -129,7 +153,27 @@ export function entenderFrase(escrita: string, cuando: CuandoSeEscribe): Entendi
     personas,
     repeticion,
     aviso: hallado.aviso ?? null,
+    bloque: hallado.bloque ?? null,
+    prioridad: hallado.prioridad ?? null,
+    traslado: hallado.traslado ?? null,
+    lleva: hallado.lleva ?? null,
+    sinTitulo: titulo === '',
   };
+}
+
+/** Cuándo es ya se sabe. Ahora qué es, y lo que solo se dice de eso. */
+function conLoSuyo(
+  leido: Leido,
+  lengua: Lengua,
+  { hoy, elegida, siNoSeSabe = 'cita' }: CuandoSeEscribe,
+): Leido & { readonly clase: Clase | null } {
+  const clase = queEs(leido.hallado, leido.resto, lengua);
+  if ((elegida ?? clase) !== 'tarea') {
+    const deCita = pasar(leido, lengua.deCitas, hoy);
+    if (deCita.hallado.bloque !== undefined) return { ...deCita, clase: 'cita' };
+    if ((elegida ?? clase ?? siNoSeSabe) === 'cita') return { ...deCita, clase };
+  }
+  return { ...pasar(leido, lengua.deTareas, hoy), clase };
 }
 
 /** «Los martes del 5 al 30 de abril» son varios martes, y no uno que dura todo el mes. */
@@ -152,21 +196,26 @@ const esLaMedianoche = ({ empieza, franja }: Hallazgo): boolean =>
   empieza !== undefined &&
   (empieza.hora === 24 || (empieza.hora === 12 && (empieza.franja ?? franja) === 'noche'));
 
+/** Lo que se sabe, y lo que queda de la frase por entender. */
+interface Leido {
+  readonly hallado: Hallazgo;
+  readonly resto: string;
+}
+
 /** Pasa los temas uno a uno. Lo que uno reconoce ya no lo ve el siguiente. */
-function reconocer(
-  plana: string,
-  lengua: Lengua,
+function pasar(
+  leido: Leido,
+  temas: Temas,
   hoy: string,
-): { readonly hallado: Hallazgo; readonly resto: string } {
-  let resto = plana;
-  let hallado: Hallazgo = {};
-  let laHora: readonly [desde: number, hasta: number] = [0, 0];
-  for (const tema of lengua.temas) {
+  alHallar?: (nuevo: readonly string[], desde: number, hasta: number) => void,
+): Leido {
+  let { hallado, resto } = leido;
+  for (const tema of temas) {
     buscar: for (const { patron, leer } of tema) {
       for (const encontrado of resto.matchAll(patron)) {
         const [entero, ...grupos] = encontrado;
         const fin = encontrado.index + entero.length;
-        const leido = leer({
+        const dicho = leer({
           grupos: grupos.map((grupo: string | undefined) => grupo ?? ''),
           entero,
           antes: resto.slice(0, encontrado.index),
@@ -174,17 +223,32 @@ function reconocer(
           hoy,
           hallado,
         });
-        if (leido === null) continue;
+        if (dicho === null) continue;
+        const { seQueda = false, ...loDicho } = dicho;
         // Lo que ya se sabía no se cambia, y lo que no aporta nada se queda en el título.
-        const nuevo = Object.keys(leido).filter((clave) => !(clave in hallado));
-        if (nuevo.length === 0 && Object.keys(leido).length > 0) continue;
-        if (nuevo.includes('empieza')) laHora = [encontrado.index, fin];
-        hallado = { ...leido, ...hallado };
-        resto = resto.slice(0, encontrado.index) + HUECO.repeat(entero.length) + resto.slice(fin);
+        const nuevo = Object.keys(loDicho).filter((clave) => !(clave in hallado));
+        if (nuevo.length === 0 && Object.keys(loDicho).length > 0) continue;
+        alHallar?.(nuevo, encontrado.index, fin);
+        hallado = { ...loDicho, ...hallado };
+        if (!seQueda)
+          resto = resto.slice(0, encontrado.index) + HUECO.repeat(entero.length) + resto.slice(fin);
         break buscar;
       }
     }
   }
+  return { hallado, resto };
+}
+
+function reconocer(plana: string, lengua: Lengua, hoy: string): Leido {
+  let laHora: readonly [desde: number, hasta: number] = [0, 0];
+  const { hallado, resto } = pasar(
+    { hallado: {}, resto: plana },
+    lengua.temas,
+    hoy,
+    (nuevo, desde, hasta) => {
+      if (nuevo.includes('empieza')) laHora = [desde, hasta];
+    },
+  );
   if (hallado.repite?.orden === undefined || !esLaMedianoche(hallado)) return { hallado, resto };
 
   // La noche del primer viernes acaba en un sábado que no siempre es el primero: eso no se
@@ -242,7 +306,8 @@ function queEs(hallado: Hallazgo, resto: string, lengua: Lengua): Clase | null {
   if (hallado.esTarea === true) return 'tarea';
   // Lo que acaba, dura: se está en ello.
   if (hallado.acaba !== undefined || hallado.dura !== undefined) return 'cita';
-  const primera = /[a-z]+/.exec(resto.replace(/\n+/g, ' '))?.[0] ?? '';
+  const loQueSeDice = resto.replace(/\n+/g, ' ').replace(lengua.deEntrada, '');
+  const primera = /[a-z]+/.exec(loQueSeDice)?.[0] ?? '';
   if (lengua.seHace(primera)) return 'tarea';
   return hallado.empieza === undefined && hallado.dentroDe === undefined ? null : 'cita';
 }
@@ -293,7 +358,13 @@ function conFranja(hora: number, franja: Franja): number {
 
 /** En minutos desde que empieza el día. `ahora` solo si es para hoy. */
 function lasHoras(
-  { empieza, acaba, dura, franja }: Hallazgo,
+  {
+    empieza,
+    acaba,
+    dura,
+    franja,
+    bloque,
+  }: Omit<Hallazgo, 'bloque'> & { readonly bloque: ClaseDeBloque | undefined },
   { deManana, deTarde, deNoche, esAlEmpezarElDia }: Lengua,
   pistas: string,
   ahora: number | null,
@@ -339,8 +410,10 @@ function lasHoras(
     if (sePasaria && !esDeTarde && !deNoche.test(pistas)) return temprano;
     // Un desayuno a las ocho, escrito a las diez, es el de mañana y no a las ocho de la tarde.
     if (!esDeTarde && esAlEmpezarElDia(pistas, empieza.hora)) return temprano;
+    // Quien se aparta un rato para orar a las seis y media lo hace antes de empezar el día.
+    const antesDeTodo = bloque === 'oracion' && empieza.hora >= AL_EMPEZAR_EL_DIA;
     const [una, otra] =
-      !esDeTarde && (deManana.test(pistas) || empieza.hora >= 8)
+      !esDeTarde && (antesDeTodo || deManana.test(pistas) || empieza.hora >= 8)
         ? [temprano, temprano + MEDIO_DIA]
         : [temprano + MEDIO_DIA, temprano];
     return ahora !== null && una <= ahora && otra > ahora ? otra : una;

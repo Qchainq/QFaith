@@ -31,7 +31,7 @@ export interface Momento {
 }
 
 /** Hasta cuándo algo está al caer: lo de esta semana. */
-const DIAS_DE_PRONTO = 7;
+export const DIAS_DE_PRONTO = 7;
 
 /** ¿Pasó ya esa vez? Lo que no dice a qué hora acaba, al acabar el día o cuando empezó. */
 function haPasado({ apunte, dia }: Ocasion, { hoy, hora }: Momento): boolean {

@@ -10,9 +10,11 @@ export interface PropsLoDelDia extends PropsRenglones, Pick<PropsSeccion, 'titul
   readonly accion?: NonNullable<PropsSeccion['accion']>;
   /** Lo que se enseña si no hay nada. */
   readonly siNada: ReactNode;
+  /** Lo que se dice del día entero, justo debajo de sus horas. */
+  readonly children?: ReactNode;
 }
 
-export function LoDelDia({ titulo, accion, siNada, renglones, ...resto }: PropsLoDelDia) {
+export function LoDelDia({ titulo, accion, siNada, renglones, children, ...resto }: PropsLoDelDia) {
   const { t } = useTranslation();
   const sinHora = renglones.filter(esSinHora);
   const conHora = renglones.filter((renglon) => !sinHora.includes(renglon));
@@ -26,6 +28,7 @@ export function LoDelDia({ titulo, accion, siNada, renglones, ...resto }: PropsL
         ) : (
           <Renglones renglones={juntos ? renglones : conHora} {...resto} />
         )}
+        {children}
       </Seccion>
       {juntos ? null : (
         <Seccion titulo={t('agenda.sinHora')}>

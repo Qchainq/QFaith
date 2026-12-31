@@ -14,10 +14,22 @@ import { diaDe, diaDeLaSemanaLegible } from '@shared/i18n/fechas';
 import { antelacionLegible, repeticionLegible } from '@shared/services/contenido/agenda';
 
 import { useDeQueHoraAQueHora } from '../components/aspecto';
+import { useSalida } from '../components/escribir/useSalida';
 import { LoDeLaReunion, type PropsLoDeLaReunion } from '../components/LoDeLaReunion';
+import { useDuracionLegible } from '../components/organizar/aspecto';
 import { PreguntaDeAlcance } from '../components/PreguntaDeAlcance';
 import { acabaEl, estaHecha, seRepite, type Ocasion } from '../models/apunte';
+import { ambitoDe } from '../models/renglon';
+import { queEs } from '../use-cases/formularioApunte';
 import { sonTodas, type Alcance } from '../use-cases/gestionAgenda';
+
+/** Otra tarea, que va antes o después que esta. */
+export interface OtraTarea {
+  readonly id: string;
+  readonly titulo: string;
+  readonly hecha: boolean;
+  readonly alAbrir: () => void;
+}
 
 export interface PropsPantallaApunte {
   readonly ocasion: Ocasion;
@@ -29,6 +41,13 @@ export interface PropsPantallaApunte {
   /** De una tarea que se acordó, la reunión de la que salió. */
   readonly salioDe?:
     { readonly titulo: string; readonly dia: string; readonly alAbrir: () => void } | undefined;
+  /** De un rato apartado para prepararla, la predicación. */
+  readonly paraPreparar?:
+    | { readonly titulo: string; readonly dia: string | null; readonly alAbrir: () => void }
+    | undefined;
+  /** Lo que hay que hacer antes que esta tarea, y lo que no puede empezar hasta que esté. */
+  readonly vanAntes?: readonly OtraTarea[];
+  readonly laEsperan?: readonly OtraTarea[];
   readonly alVolver: () => void;
   readonly alEditar: () => void;
   readonly alMarcar: () => void;
@@ -44,6 +63,9 @@ export function PantallaApunte({
   fallo = null,
   reunion,
   salioDe,
+  paraPreparar,
+  vanAntes = [],
+  laEsperan = [],
   alVolver,
   alEditar,
   alMarcar,
@@ -56,6 +78,20 @@ export function PantallaApunte({
   const [borrando, setBorrando] = useState(false);
   const { apunte, dia } = ocasion;
   const { lugar, personas, notas, aviso, repeticion, encargadaA } = apunte;
+  const { ambito, bloque, prioridad, lleva, traslado } = apunte;
+  const duracion = useDuracionLegible();
+  const sal = useSalida()(apunte.hora, traslado);
+  const deQueEs = ambitoDe({
+    de: apunte.clase,
+    ...(ambito === null ? {} : { ambito }),
+    ...(bloque === null ? {} : { bloque }),
+  });
+  // «Bloque de tiempo · Familia», y no «Familia» dos veces.
+  const queEsEsto = new Set([
+    t(`agenda.escribir.que.${queEs(apunte)}`),
+    ...(bloque === null || bloque === 'preparacion' ? [] : [t(`agenda.bloques.${bloque}`)]),
+    ...(deQueEs === null ? [] : [t(`agenda.ambitos.${deQueEs}`)]),
+  ]);
   const ultimo = acabaEl(ocasion);
   const aQueHora = useDeQueHoraAQueHora()(apunte);
   const legible = (cual: string): string => diaDeLaSemanaLegible(cual, idioma);
@@ -64,7 +100,7 @@ export function PantallaApunte({
   return (
     <PantallaBase
       titulo={apunte.titulo}
-      descripcion={t(`agenda.clases.${apunte.clase}`)}
+      descripcion={[...queEsEsto].join(' · ')}
       fallo={fallo}
       alVolver={alVolver}
       volverInactivo={trabajando}
@@ -136,6 +172,22 @@ export function PantallaApunte({
                     .join(' · '),
                 })}
           />
+          {traslado === null || sal === null ? null : (
+            <Fila
+              icono="accion"
+              titulo={sal}
+              detalle={t('agenda.escribir.trasladoDe', { cuanto: duracion(traslado) })}
+            />
+          )}
+          {prioridad === null || prioridad === 'normal' ? null : (
+            <Fila icono="bandera" titulo={t(`agenda.prioridades.${prioridad}`)} />
+          )}
+          {lleva === null ? null : (
+            <Fila
+              icono="duracion"
+              titulo={t('agenda.escribir.llevaTanto', { cuanto: duracion(lleva) })}
+            />
+          )}
           {lugar === '' ? null : <Fila icono="lugar" titulo={lugar} />}
           {personas.length === 0 ? null : <Fila icono="perfil" titulo={personas.join(', ')} />}
           {encargadaA === '' ? null : (
@@ -155,7 +207,39 @@ export function PantallaApunte({
               alPulsar={salioDe.alAbrir}
             />
           )}
+          {paraPreparar === undefined ? null : (
+            <Fila
+              icono="predicacion"
+              titulo={t('agenda.detalle.paraPreparar', { titulo: paraPreparar.titulo })}
+              {...(paraPreparar.dia === null ? {} : { detalle: legible(paraPreparar.dia) })}
+              alPulsar={paraPreparar.alAbrir}
+            />
+          )}
         </GrupoFilas>
+
+        {(
+          [
+            ['esperaA', vanAntes],
+            ['laEsperan', laEsperan],
+          ] as const
+        ).map(([cual, tareas]) =>
+          tareas.length === 0 ? null : (
+            <Seccion key={cual} titulo={t(`agenda.detalle.${cual}`)}>
+              <GrupoFilas>
+                {tareas.map(({ id, titulo, hecha, alAbrir }) => (
+                  <Fila
+                    key={id}
+                    icono={hecha ? 'hecho' : 'tarea'}
+                    tinte={hecha ? 'oliva' : 'dorado'}
+                    titulo={titulo}
+                    {...(hecha ? { detalle: t('agenda.escribir.yaHecha') } : {})}
+                    alPulsar={alAbrir}
+                  />
+                ))}
+              </GrupoFilas>
+            </Seccion>
+          ),
+        )}
 
         {notas === '' ? null : (
           <Seccion titulo={t('agenda.escribir.notas')}>

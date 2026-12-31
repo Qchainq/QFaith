@@ -16,6 +16,7 @@ import {
   esquemaDia,
   esquemaHora,
   esquemaRepeticion,
+  LO_DE_ORGANIZAR,
 } from '@shared/services/contenido/agenda';
 
 import { diasEntre, type Serie } from './repeticion';
@@ -75,6 +76,7 @@ export const esquemaContenidoApunte = z.object({
   acuerdoDe: z.string().max(64).catch(''),
   /** De una tarea, a quién se le encargó. Vacío si es de quien la apunta. */
   encargadaA: z.string().max(LARGO_DE_UN_NOMBRE).catch(''),
+  ...LO_DE_ORGANIZAR,
   /** De qué serie se separó, al cambiar una vez o las que venían. Es la misma reunión. */
   sigueA: z.string().max(64).optional().catch(undefined),
   /**
@@ -93,8 +95,40 @@ export interface Apunte extends ContenidoApunte {
   readonly actualizadoEn: string;
 }
 
-/** Lo que se guarda. Las excepciones no se escriben: las ponen las acciones. */
-export interface BorradorApunte extends Omit<ContenidoApunte, 'saltadas' | 'hechas'>, ConMarca {
+const LO_DE_ORGANIZARSE = Object.keys(LO_DE_ORGANIZAR) as readonly (keyof typeof LO_DE_ORGANIZAR)[];
+/** De qué es, cuánto corre, cuánto lleva: casi nada de lo que se apunta lo dice. */
+export type LoDeOrganizar = Pick<ContenidoApunte, keyof typeof LO_DE_ORGANIZAR>;
+
+export const SIN_ORGANIZAR: LoDeOrganizar = {
+  ambito: null,
+  prioridad: null,
+  bloque: null,
+  traslado: null,
+  lleva: null,
+  esperaA: [],
+  preparaA: '',
+};
+
+/** Lo que diga el primero que lo diga. Quien no lo nombra no lo está quitando. */
+export function loDeOrganizar(
+  ...deQuienes: readonly (Partial<LoDeOrganizar> | null | undefined)[]
+): LoDeOrganizar {
+  const dicho = LO_DE_ORGANIZARSE.map((campo) => [
+    campo,
+    deQuienes.find((uno) => uno?.[campo] !== undefined)?.[campo] ?? SIN_ORGANIZAR[campo],
+  ]);
+  return Object.fromEntries(dicho) as LoDeOrganizar;
+}
+
+/**
+ * Lo que se guarda. Las excepciones no se escriben: las ponen las acciones. Y de lo de
+ * organizarse, lo que no se nombre se queda como estaba.
+ */
+export interface BorradorApunte
+  extends
+    Omit<ContenidoApunte, 'saltadas' | 'hechas' | keyof LoDeOrganizar>,
+    Partial<LoDeOrganizar>,
+    ConMarca {
   readonly id?: string;
 }
 

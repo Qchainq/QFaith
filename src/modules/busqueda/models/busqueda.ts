@@ -54,6 +54,8 @@ export const GRUPO_POR_TIPO: Readonly<Record<TipoContenido, Grupo | null>> = {
   life_library_items: null,
   // No lleva nada escrito.
   bible_bookmarks: null,
+  // Tampoco: son horas y días. Lo que se apuntó al prepararla se encuentra en la agenda.
+  agenda_plans: null,
   // Los planes que se siguen se encuentran con los publicados, los hechos a medida también:
   // ver `publicado.ts`.
   user_reading_plans: null,

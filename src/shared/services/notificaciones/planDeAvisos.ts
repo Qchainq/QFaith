@@ -317,7 +317,7 @@ function comoAviso(
     return {
       id: identificadorDe(primero.entidadId, cadencia),
       ...loSenalado(primero),
-      ...contenidoVisible(primero.categoria, detalle, momento),
+      ...contenidoVisible(primero.categoria, detalle, momento, primero.asunto),
       ...comun,
     };
   }

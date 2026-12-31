@@ -12,7 +12,14 @@ import {
   ultimoDiaDe,
   type Mes,
 } from '@shared/i18n/calendario';
-import { EL_ULTIMO, type Cada } from '@shared/services/contenido/agenda';
+import {
+  EL_ULTIMO,
+  LO_QUE_LLEVA_MAXIMO,
+  TRASLADO_MAXIMO,
+  type Cada,
+  type ClaseDeBloque,
+  type Prioridad,
+} from '@shared/services/contenido/agenda';
 
 import { diasEntre, porOrden } from '../../models/repeticion';
 
@@ -54,6 +61,14 @@ export interface Hallazgo {
   readonly hasta?: string;
   readonly aviso?: number;
   readonly esTarea?: true;
+  /** Es un rato que se aparta, y para qué. */
+  readonly bloque?: ClaseDeBloque;
+  readonly prioridad?: Prioridad;
+  /** Los minutos que se tarda en llegar, y los que lleva hacerlo. */
+  readonly traslado?: number;
+  readonly lleva?: number;
+  /** Se entiende y sigue escrito: en «orar 15 minutos», los minutos son lo que se hace. */
+  readonly seQueda?: true;
 }
 
 /** Donde había algo que ya se ha entendido. */
@@ -87,9 +102,19 @@ export const salvoSi = (
     leer: (lectura) => (cambia(lectura) ? null : leer(lectura)),
   }));
 
+export type Temas = readonly (readonly Regla[])[];
+
 export interface Lengua {
   /** Por temas. De cada tema vale la primera regla que acierte, y las demás no se miran. */
-  readonly temas: readonly (readonly Regla[])[];
+  readonly temas: Temas;
+  /**
+   * Lo que solo dice algo de una cita o de una tarea. En la otra se queda en el título: una
+   * reunión no se guarda como urgente, y callarlo sería perderlo.
+   */
+  readonly deCitas: Temas;
+  readonly deTareas: Temas;
+  /** «Urgente:», «Sin prisa,». Se mira qué es por lo que va detrás. */
+  readonly deEntrada: RegExp;
   /** Lo que se repite cada año sin que nadie lo diga. Mira lo que queda de la frase. */
   readonly anual: RegExp;
   /** «Llamar a Juan» se hace; a «Cenar con Juan» se va. Mira la primera palabra. */
@@ -109,6 +134,47 @@ export interface Lengua {
   readonly conQuien: RegExp;
   readonly entreNombres: RegExp;
 }
+
+// ── Lo de organizarse ────────────────────────────────────────────────────
+
+/** Ahí acaba lo que se dice: detrás no hay nada más de lo mismo. */
+export const FIN_DE_TROZO = '(?=\\s*(?:$|[,.;:!)\\n]))';
+/** Va aparte de lo de delante: tras una coma, un paréntesis, un guion o algo ya entendido. */
+export const vaAparte = (antes: string): boolean => /(?:[,;:(.\n]|\s[-–—])\s*$/.test(antes);
+
+/**
+ * De cada día, o casi, y de tal a tal hora: así se dice lo que uno se aparta. «Oración cada día a
+ * las 6» o «del 5 al 20 de abril» lo mismo es de la iglesia.
+ */
+export const esDeCadaDiaConSuRato = ({ repite, acaba, dura, hasta }: Hallazgo): boolean =>
+  repite !== undefined &&
+  hasta === undefined &&
+  (acaba !== undefined || (dura ?? MINUTOS_POR.dia) < MINUTOS_POR.dia) &&
+  repite.intervalo === undefined &&
+  (repite.cada === 'dia' || (repite.cada === 'semana' && (repite.dias?.length ?? 0) >= 5));
+
+/** Con hora se sabe cuándo hay que salir. Sin ella no se guarda, y se queda escrito. */
+export const elCamino = (
+  minutos: number,
+  { empieza, franja, dentroDe }: Hallazgo,
+): Hallazgo | null =>
+  minutos >= 1 && minutos <= TRASLADO_MAXIMO && (empieza ?? franja ?? dentroDe) !== undefined
+    ? { traslado: Math.round(minutos) }
+    : null;
+
+export const loQueLleva = (minutos: number): Pick<Hallazgo, 'lleva'> | null =>
+  minutos >= 1 && minutos <= LO_QUE_LLEVA_MAXIMO ? { lleva: Math.round(minutos) } : null;
+
+/** «Café a las 5, 30 min» dura eso, si no se ha dicho cuándo acaba. */
+export const loQueDuraLaCita = (
+  minutos: number,
+  { empieza, acaba, dura, traslado }: Hallazgo,
+): Hallazgo | null =>
+  empieza === undefined || acaba !== undefined || dura !== undefined || traslado !== undefined
+    ? null
+    : minutos >= 1 && minutos < MINUTOS_POR.dia
+      ? { dura: minutos }
+      : null;
 
 const LETRAS = 'A-Za-zÀ-ÖØ-öø-ÿ';
 const MAYUSCULAS = 'A-ZÀ-ÖØ-Þ';

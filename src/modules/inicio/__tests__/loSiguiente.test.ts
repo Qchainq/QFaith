@@ -65,6 +65,26 @@ describe('loDeHoy', () => {
     expect(lista).toEqual([]);
   });
 
+  it('lo que más importa va aparte, sin repetirse, y lo demás se cuenta', () => {
+    const recibo = tarea('recibo', false);
+    const pan = tarea('pan', true);
+    const cafe = renglon('17:00', { id: 'cafe' });
+    const dia = loDeHoy([cafe, tarea('regar', false), recibo, pan], a('09:00'), [], [pan, recibo]);
+    expect(dia.siguiente?.renglon).toBe(cafe);
+    expect(dia.importan).toEqual([pan, recibo]);
+    expect(dia.lista).toEqual([]);
+    expect(dia.mas).toBe(1);
+  });
+
+  it('si lo próximo es lo que más importa, sale una vez: donde se pueda marcar', () => {
+    const cafe = renglon('17:00', { id: 'cafe' });
+    const recibo = tarea('recibo', false, '10:00');
+    const conCita = loDeHoy([cafe], a('09:00'), [], [cafe]);
+    expect([conCita.siguiente?.renglon, conCita.importan]).toEqual([cafe, []]);
+    const conTarea = loDeHoy([recibo, cafe], a('09:00'), [], [recibo]);
+    expect([conTarea.siguiente?.renglon, conTarea.importan]).toEqual([cafe, [recibo]]);
+  });
+
   it('de las que no caben se dice cuántas son', () => {
     const horas = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00'];
     const citas = horas.map((hora) => renglon(hora, { id: hora }));

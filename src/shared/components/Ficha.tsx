@@ -134,8 +134,8 @@ export interface PropsFichas {
 export function Fichas({ children, enLinea = false }: PropsFichas) {
   const { espaciado } = useTema();
   const { lateral } = useHuecos();
-  // Al abrirse, la elegida se ve. Después manda el dedo: quien toca una ya la está viendo. Lo
-  // que mide la línea y dónde está la elegida pueden llegar en cualquier orden.
+  // Al abrirse, la elegida se ve; de varias, la primera. Después manda el dedo: quien toca una ya
+  // la está viendo. Lo que mide la línea y dónde están las elegidas llega en cualquier orden.
   const linea = useRef<ScrollView>(null);
   const ancho = useRef<number | null>(null);
   const elegida = useRef<LayoutRectangle | null>(null);
@@ -150,7 +150,7 @@ export function Fichas({ children, enLinea = false }: PropsFichas) {
   }, [lateral]);
   const alColocarElegida = useCallback(
     (caja: LayoutRectangle): void => {
-      elegida.current = caja;
+      if (elegida.current === null || caja.x < elegida.current.x) elegida.current = caja;
       siSeSabe();
     },
     [siSeSabe],

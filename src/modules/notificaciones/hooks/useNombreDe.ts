@@ -1,5 +1,8 @@
 // Cómo se llama lo que señalaba un aviso. Con la aplicación ya abierta y desbloqueada.
+import { useTranslation } from 'react-i18next';
+
 import { useApuntes } from '@modules/agenda/hooks/useAgenda';
+import { herramientaDelAviso } from '@modules/agenda/models/clave';
 import { useHabitos } from '@modules/habitos/hooks/useHabitos';
 import { useEventosDeMisIglesias } from '@modules/iglesia/hooks/useIglesia';
 import { usePeticionesConAviso } from '@modules/oracion/hooks/useOracion';
@@ -18,6 +21,7 @@ export function useNombreDe(): {
   readonly sinCargar: CargaFallida | null;
   readonly nombreDe: NombreDe;
 } {
+  const { t } = useTranslation();
   const habitos = useHabitos();
   const peticiones = usePeticionesConAviso();
   const acciones = useAccionesConAviso();
@@ -57,8 +61,12 @@ export function useNombreDe(): {
           return suyo(peticiones.data, ({ titulo }) => titulo);
         case 'Sermones':
           return suyo(acciones.data, ({ texto }) => texto);
-        case 'Agenda':
-          return suyo(apuntes.data?.apuntes, ({ titulo }) => titulo);
+        case 'Agenda': {
+          const herramienta = herramientaDelAviso(entidadId);
+          return herramienta === null
+            ? suyo(apuntes.data?.apuntes, ({ titulo }) => titulo)
+            : t(`agenda.organizar.${herramienta}.titulo`);
+        }
         case 'Personas':
           return suyo(personas.data?.todos, ({ nombre }) => nombre);
         case 'Predicaciones':

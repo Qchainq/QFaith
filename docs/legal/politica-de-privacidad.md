@@ -37,7 +37,7 @@ De todo esto, a nuestro servidor solo le llega un bloque cifrado que no podemos 
 - tus metas, lo que apuntas en ellas y por qué las quieres
 - los planes de lectura que haces a tu medida: su nombre, qué lees, qué días y a qué hora te
   avisa
-- tu agenda, con su día y su hora
+- tu agenda, con su día y su hora, y cómo organizas tu tiempo
 - tus reuniones, las personas que apuntas y tus predicaciones
 - tus fotos, notas de voz y archivos, con su nombre
 

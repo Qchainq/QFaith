@@ -12,7 +12,7 @@ diciembre de 2026. Lo que protege el contenido (cifrado, claves, quién ve qué)
 | 2 | Variables de entorno | Los `.env` no se suben. Tampoco `*.p8`, `*.key` ni `*.jks` | `.gitignore` |
 | 3 | Rutas de administrador | No hay ninguna: ni panel, ni pantalla, ni función que lea lo de otra persona | — |
 | 4 | Inicio de sesión | Supabase Auth, con el correo confirmado. Los intentos los limita Supabase, y la aplicación lo explica | `src/modules/autenticacion` |
-| 5 | Cada persona, lo suyo | RLS en las 64 tablas, también para quien las creó, y sin permisos para quien no ha entrado | `supabase/tests/`, con dos personas |
+| 5 | Cada persona, lo suyo | RLS en las 65 tablas, también para quien las creó, y sin permisos para quien no ha entrado | `supabase/tests/`, con dos personas |
 | 6 | Formularios | Se validan con zod y con máximos, y la base de datos vuelve a medirlos | `supabase/tests/45_topes.sql` |
 | 7 | XSS | No hay páginas web dentro de la aplicación, ni `eval`, ni HTML escrito a mano. Las páginas públicas no llevan guiones y su política los prohíbe | `paginasWeb.test.ts` |
 | 8 | Límite de peticiones | Biblia, acompañante, escritura, archivos y códigos de iglesia tienen tope por persona | [Topes](../supabase/README.md#topes) |

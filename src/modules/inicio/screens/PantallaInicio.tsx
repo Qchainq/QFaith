@@ -32,6 +32,7 @@ import { AvisoPulsable } from '@shared/components/AvisoPulsable';
 import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Rotulo } from '@shared/components/Rotulo';
 import { Seccion } from '@shared/components/Seccion';
 import { TarjetaDestacada } from '@shared/components/TarjetaDestacada';
 import { momentoDelDia } from '@shared/i18n/momentoDelDia';
@@ -64,6 +65,8 @@ export interface PropsPantallaInicio {
   readonly conHabitos?: boolean;
   /** Lo de ayer, por si algo de anoche sigue en marcha. */
   readonly deAyer?: readonly Renglon[];
+  /** Lo que más importa hoy, si se eligió al preparar el día. */
+  readonly importantes?: readonly Renglon[];
   /** El día que es. */
   readonly hoy: string;
   /**
@@ -89,6 +92,11 @@ export interface PropsPantallaInicio {
   readonly aMedias?: readonly Pendiente[];
   /** Hay recordatorios puestos, y al teléfono no se le ha preguntado si puede avisar. */
   readonly faltaPermiso?: boolean;
+  /**
+   * Preparar la semana, o el día, o repasar lo que quedó: ya hecho. Solo sale si no hay otra
+   * cosa que pida algo: con dos tarjetas que piden, ninguna se lee.
+   */
+  readonly ofrecimiento?: ReactNode;
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
   readonly alAbrirPerfil: () => void;
@@ -130,6 +138,7 @@ export function PantallaInicio({
   deHoy = null,
   conHabitos = true,
   deAyer = [],
+  importantes = [],
   hoy: dia,
   semana,
   metas,
@@ -140,6 +149,7 @@ export function PantallaInicio({
   esperanRespuesta = 0,
   aMedias = [],
   faltaPermiso = false,
+  ofrecimiento = null,
   fallo = null,
   alAbrirPerfil,
   alAbrirPorDecidir,
@@ -177,9 +187,12 @@ export function PantallaInicio({
   const tumbado = orientacion === 'horizontal' && tamano !== 'amplio';
   const montado = tumbado ? 0 : height < ALTO_JUSTO ? MONTADO_JUSTO : MONTADO;
 
-  const hoy = deHoy === null ? null : loDeHoy(deHoy, ahora, deAyer);
+  const hoy = deHoy === null ? null : loDeHoy(deHoy, ahora, deAyer, importantes);
   const siguiente = hoy?.siguiente ?? null;
   const legible = useHoraLegible();
+  const sinMetasAun = metas?.vacia === true && semana === null;
+  const algoPide =
+    porDecidir > 0 || esperanRespuesta > 0 || faltaPermiso || aMedias.length > 0 || sinMetasAun;
   // Lo primero va sobre el paisaje, y ha de ser una tarjeta.
   const corazon = (
     <ComoEstaTuCorazon
@@ -265,12 +278,14 @@ export function PantallaInicio({
           </Aviso>
         )}
 
+        {algoPide ? null : ofrecimiento}
+
         {/* Sin metas aún no se sabe qué toca hasta contar la semana: si hay algo, una línea. */}
         {metas === null ? null : metas === undefined ? (
           <SitioDeTusMetas />
         ) : metas.vacia && semana === undefined ? (
           <SitioDePonerUna />
-        ) : metas.vacia && semana === null ? (
+        ) : sinMetasAun ? (
           <QueTeGustariaCuidar alElegir={alPonerMeta} alElegirOtra={() => alPonerMeta()} />
         ) : (
           <TusMetas
@@ -284,7 +299,8 @@ export function PantallaInicio({
         )}
 
         {/* Sin nada apuntado no se dice: la agenda ya tiene su pestaña. */}
-        {hoy === null || (siguiente === null && hoy.lista.length === 0) ? null : (
+        {hoy === null ||
+        (siguiente === null && hoy.importan.length === 0 && hoy.lista.length === 0) ? null : (
           <Seccion
             titulo={t('inicio.tuAgenda')}
             accion={{ etiqueta: t('inicio.verAgenda'), alPulsar: alVerAgenda }}
@@ -303,6 +319,20 @@ export function PantallaInicio({
                   .join(' · ')}
                 alPulsar={() => alAbrirDelDia(siguiente.renglon)}
               />
+            )}
+            {hoy.importan.length === 0 ? null : (
+              <>
+                <Rotulo texto={t('agenda.ver.importa.hoy')} />
+                <Renglones
+                  renglones={hoy.importan}
+                  // Con hora de acabar ya se dice entera.
+                  cuando={({ hora, horaFin }) =>
+                    hora === null || horaFin !== null ? null : legible(hora)
+                  }
+                  alAbrir={alAbrirDelDia}
+                  alMarcar={alMarcar}
+                />
+              </>
             )}
             {hoy.lista.length === 0 ? null : (
               <Renglones renglones={hoy.lista} alAbrir={alAbrirDelDia} alMarcar={alMarcar} />

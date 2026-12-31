@@ -27,8 +27,11 @@ export interface PropsPantallaDatos {
   readonly series: readonly string[];
   readonly avisos: AvisosDelFormulario;
   readonly alTocar: (sinGuardar: boolean) => void;
-  /** Lleva el aviso que se ha dejado puesto, por si hay que pedir permiso para darlo. */
-  readonly alVolver: (pedido: RecordatorioPedido | undefined) => void;
+  /**
+   * Lleva el aviso que se ha dejado puesto, por si hay que pedir permiso para darlo, y el día
+   * que se le ha dado aquí a la que no tenía ninguno.
+   */
+  readonly alVolver: (pedido: RecordatorioPedido | undefined, conDia: string | undefined) => void;
 }
 
 export function PantallaDatos({
@@ -48,6 +51,9 @@ export function PantallaDatos({
    */
   const [horaEscrita, setHoraEscrita] = useState<string | null>(null);
   const [malaHora, setMalaHora] = useState(false);
+  const [noTenia] = useState(predicacion.fecha === null);
+  /** El que ha puesto esta persona: el que llegue de otro teléfono no lo ha puesto ella aquí. */
+  const [puesto, setPuesto] = useState('');
 
   const escritos: LoDeCuandoYDonde = {
     fecha: valores.fecha ?? '',
@@ -59,6 +65,7 @@ export function PantallaDatos({
   const escribir = ({ fecha, hora, ...demas }: Partial<LoDeCuandoYDonde>): void => {
     setMalaHora(false);
     if (hora !== undefined) setHoraEscrita(hora);
+    if (fecha !== undefined) setPuesto(fecha);
     cambiar({
       ...demas,
       ...(fecha === undefined ? {} : { fecha: fecha === '' ? null : fecha }),
@@ -94,7 +101,12 @@ export function PantallaDatos({
       deCual={predicacion.titulo}
       guardado={guardado}
       alTocar={alTocar}
-      alVolver={() => alVolver(avisoDeLoEscrito(escritos, new Date()))}
+      alVolver={() =>
+        alVolver(
+          avisoDeLoEscrito(escritos, new Date()),
+          noTenia && puesto !== '' ? puesto : undefined,
+        )
+      }
     >
       {() => (
         <Desplazable separacion="ml">

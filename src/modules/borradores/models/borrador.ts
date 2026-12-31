@@ -21,6 +21,7 @@ export const TIPOS_CON_BORRADOR = [
   'goals',
   'sermon_actions',
   'agenda_items',
+  'agenda_plans',
   'encounters',
   'people',
   'teachings',

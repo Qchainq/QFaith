@@ -36,7 +36,7 @@ Of all this, our server only receives an encrypted block we can’t open:
 - your goals, what you note down in them and why you want them
 - the reading plans you make for yourself: their name, what you read, which days and what time you
   want a reminder
-- your calendar, including the day and time
+- your calendar, including the day and time, and how you plan your time
 - your meetings, the people you add and your sermons
 - your photos, voice notes and files, including their names
 

@@ -118,6 +118,7 @@ declare
     ['authenticated', 'people', 'DELETE'],
     ['authenticated', 'teachings', 'DELETE'],
     ['authenticated', 'goals', 'DELETE'],
+    ['authenticated', 'agenda_plans', 'DELETE'],
     -- Las notificaciones las escribe el servidor. Si el cliente pudiera,
     -- cualquiera se fabricaría un aviso de seguridad falso a nombre de otro.
     ['authenticated', 'notifications', 'INSERT'],
@@ -232,6 +233,7 @@ declare
     ['people', 'SELECT'], ['people', 'INSERT'], ['people', 'UPDATE'],
     ['teachings', 'SELECT'], ['teachings', 'INSERT'], ['teachings', 'UPDATE'],
     ['goals', 'SELECT'], ['goals', 'INSERT'], ['goals', 'UPDATE'],
+    ['agenda_plans', 'SELECT'], ['agenda_plans', 'INSERT'], ['agenda_plans', 'UPDATE'],
     ['notifications', 'SELECT'], ['notifications', 'UPDATE'],
     ['spiritual_pulses', 'SELECT'], ['spiritual_pulses', 'INSERT'],
     ['spiritual_pulses', 'UPDATE']

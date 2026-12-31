@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { AppState } from 'react-native';
 
 import { useApuntes } from '@modules/agenda/hooks/useAgenda';
+import { useOrganizado } from '@modules/agenda/hooks/useOrganizar';
 import { useCumplidos, useHabitos } from '@modules/habitos/hooks/useHabitos';
 import { usePeticionesConAviso } from '@modules/oracion/hooks/useOracion';
 import { usePersonas } from '@modules/personas/hooks/usePersonas';
@@ -36,6 +37,7 @@ import { recordatorioDeAccion, recordatorioDePeticion } from '../use-cases/recor
 import { recordatoriosDeAgenda } from '../use-cases/recordatoriosDeAgenda';
 import { conAviso, recordatoriosDeHabitos } from '../use-cases/recordatoriosDeHabitos';
 import { recordatoriosDeLectura } from '../use-cases/recordatoriosDeLectura';
+import { recordatoriosDeOrganizar } from '../use-cases/recordatoriosDeOrganizar';
 
 import { useAvisosDeEventos } from './useAvisosDeEventos';
 
@@ -87,6 +89,9 @@ function usePedidos(): LoPedido | undefined {
   const personas = usePersonas().data?.todos;
   const predicaciones = usePredicaciones().data?.todos;
   const eventos = useAvisosDeEventos().data;
+  const { horario, semanas, dias, cargando, sinCargar } = useOrganizado();
+  // Sin poder leerlo se da uno supuesto, que no pide ningún aviso: callaría los que hay.
+  const conOrganizado = !cargando && sinCargar === null;
   // Mientras no se sepa si uno ya está hecho hoy, se avisa de él: callar sin saber sería peor.
   const cumplidos = useCumplidos(useMemo(() => conAviso(habitos ?? []), [habitos]));
   return useMemo(
@@ -98,7 +103,8 @@ function usePedidos(): LoPedido | undefined {
       apuntes === undefined ||
       personas === undefined ||
       predicaciones === undefined ||
-      eventos === undefined
+      eventos === undefined ||
+      !conOrganizado
         ? undefined
         : (ahora) => {
             const hoy = diaDe(ahora.toISOString());
@@ -114,6 +120,7 @@ function usePedidos(): LoPedido | undefined {
                 { apuntes, personas, predicaciones, eventos: eventos.map(comoCita) },
                 ahora,
               ),
+              ...recordatoriosDeOrganizar({ horario, semanas, dias }, hoy),
             ].filter((pedido) => pedido !== undefined);
           },
     [
@@ -127,6 +134,10 @@ function usePedidos(): LoPedido | undefined {
       personas,
       predicaciones,
       eventos,
+      horario,
+      semanas,
+      dias,
+      conOrganizado,
     ],
   );
 }

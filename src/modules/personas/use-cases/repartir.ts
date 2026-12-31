@@ -21,6 +21,8 @@ export interface LoSuyo {
   readonly citas: readonly Apunte[];
   /** Las tareas que se le encargaron. */
   readonly encargos: readonly Apunte[];
+  /** Las que la nombran y son de quien las apuntó: llamarla, escribirle. */
+  readonly tareas: readonly Apunte[];
   readonly encuentros: readonly Encuentro[];
   readonly peticiones: readonly Peticion[];
   /** Nombres que podrían ser suyos o de otra. Lo que hay a nombre de ellos no está aquí. */
@@ -39,6 +41,7 @@ export interface Reparto {
 const NADA: LoSuyo = {
   citas: [],
   encargos: [],
+  tareas: [],
   encuentros: [],
   peticiones: [],
   dudosos: [],
@@ -48,6 +51,7 @@ const NADA: LoSuyo = {
 interface Montones {
   readonly citas: Apunte[];
   readonly encargos: Apunte[];
+  readonly tareas: Apunte[];
   readonly encuentros: Encuentro[];
   readonly peticiones: Peticion[];
   /** Por cómo se comparan: «Marta» y «marta» es el mismo. */
@@ -63,6 +67,7 @@ export function repartir(personas: readonly Persona[], hay: LoQueHay): Reparto {
       {
         citas: [],
         encargos: [],
+        tareas: [],
         encuentros: [],
         peticiones: [],
         dudosos: new Map(),
@@ -108,7 +113,7 @@ export function repartir(personas: readonly Persona[], hay: LoQueHay): Reparto {
     if (apunte.clase === 'cita') dar(apunte.personas, ({ citas }) => citas.push(apunte));
     else if (apunte.encargadaA !== '') {
       dar([apunte.encargadaA], ({ encargos }) => encargos.push(apunte));
-    }
+    } else dar(apunte.personas, ({ tareas }) => tareas.push(apunte));
   }
   for (const encuentro of hay.encuentros) {
     dar(encuentro.personas, ({ encuentros }) => encuentros.push(encuentro));

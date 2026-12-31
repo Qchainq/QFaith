@@ -83,7 +83,7 @@ beforeEach(async () => {
   telefono = puertoDePrueba('sinDecidir');
   servidor = crearServidorEnMemoria();
   sincronizacion = crearSincronizacionDePrueba({ usuarioId: USUARIO, remoto: servidor });
-  useNombresPropuestos.setState({ seProponen: true });
+  useNombresPropuestos.setState({ seProponen: true, aQuienBuscar: true });
   oyentes.clear();
   jest.mocked(AppState.addEventListener).mockImplementation((_tipo, oyente) => {
     oyentes.add(oyente);
@@ -120,6 +120,7 @@ const ponerPersona = (nombre: string, mas: Partial<ContenidoPersona> = {}) =>
       nombresDeAntes: [],
       cumple: null,
       avisoDeCumple: false,
+      cadaCuanto: null,
       notas: '',
       ...mas,
     },
@@ -185,7 +186,8 @@ const poner = async (etiqueta: string, texto: string): Promise<void> => {
 };
 const valorDe = (etiqueta: string): string => screen.getByLabelText(etiqueta).props.value;
 const linea = async (nombre: string): Promise<string | undefined> =>
-  (await screen.findByRole('button', { name: nombre })).props.accessibilityValue?.text;
+  // Por cómo se lee: arriba puede salir también entre a quienes buscar.
+  (await screen.findByLabelText(nombre)).props.accessibilityValue?.text;
 const guardadas = () =>
   crearRepositorioPersonas(conClave())
     .leer()
@@ -592,6 +594,192 @@ describe('añadir y corregir', () => {
     expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
     expect(valorDe(escribir.nombre)).toBe('Rosa');
     expect(boton('Cumpleaños: Marzo, falta el día')).toBeTruthy();
+  });
+});
+
+describe('cada cuánto quiero verle', () => {
+  const elegir = (cual: string) => pulsar(`${escribir.cadaCuanto}: ${cual}`);
+
+  it('se dice si se quiere, se ve en su ficha, se cambia y se quita', async () => {
+    montar();
+    await pulsar(personas.nueva);
+    await poner(escribir.nombre, 'Rosa');
+    // Para qué es, a la vista antes de abrirlo.
+    expect(screen.getByText(escribir.paraQueEs)).toBeTruthy();
+    await pulsar(escribir.cadaCuanto);
+    await elegir(personas.cadaCuanto.mes);
+    await pulsar(comun.guardar);
+
+    await enLaLista();
+    fireEvent.press(await screen.findByLabelText('Rosa'));
+    expect(await screen.findByText(ficha.verle.mes)).toBeTruthy();
+    expect((await guardadas())[0]?.cadaCuanto).toBe('mes');
+    await sincronizacion.motor.sincronizar();
+    expect(servidor.filas()).toHaveLength(1);
+    expect(JSON.stringify(servidor.filas())).not.toMatch(/cadaCuanto|"mes"/);
+
+    // Corregir otra cosa no lo toca.
+    await pulsar(personas.editar);
+    await poner(escribir.nombre, 'Rosa Gil');
+    await pulsar(comun.guardar);
+    await cabecera('Rosa Gil');
+    expect(screen.getByText(ficha.verle.mes)).toBeTruthy();
+
+    await pulsar(personas.editar);
+    await pulsar(`${escribir.cadaCuanto}: ${personas.cadaCuanto.mes}`);
+    await elegir(escribir.cuandoSurja);
+    await pulsar(comun.guardar);
+    await cabecera('Rosa Gil');
+    expect(screen.queryByText(ficha.verle.mes)).toBeNull();
+    expect((await guardadas())[0]?.cadaCuanto).toBeNull();
+  });
+
+  it('lo dejado a medias lo recuerda', async () => {
+    montar();
+    await pulsar(personas.nueva);
+    await poner(escribir.nombre, 'Rosa');
+    await pulsar(escribir.cadaCuanto);
+    await elegir(personas.cadaCuanto.dosSemanas);
+    await matar();
+    montar({ clave: 'nuevo', escribir: true });
+    expect(await screen.findByText(borradores.recuperado)).toBeTruthy();
+    expect(boton(`${escribir.cadaCuanto}: ${personas.cadaCuanto.dosSemanas}`)).toBeTruthy();
+    await pulsar(comun.guardar);
+    await waitFor(async () => expect((await guardadas())[0]?.cadaCuanto).toBe('dosSemanas'));
+  });
+});
+
+describe('a quién podrías buscar esta semana', () => {
+  const { paraBuscar } = personas;
+  const apuntes = async () =>
+    (
+      await crearRepositorioAgenda({
+        ...deSesion(),
+        claveAgenda: () => claveDeDominio('agenda'),
+      }).leer()
+    ).apuntes;
+
+  it('sin haber dicho nada de nadie, no sale nada', async () => {
+    await ponerPersona('Rosa');
+    await ponerApunte({ titulo: 'Visita', fecha: '2026-03-02', personas: ['Rosa'] });
+    montar();
+    expect(await linea('Rosa')).toBe('El 2 de marzo, visita');
+    expect(screen.queryByText(paraBuscar.titulo)).toBeNull();
+    expect(screen.queryByText(paraBuscar.todas)).toBeNull();
+  });
+
+  it('dice a quién y por qué, y nunca cuánto hace', async () => {
+    await ponerPersona('Bea', { cumple: '12-31' });
+    await ponerPersona('Rosa', { cadaCuanto: 'mes' });
+    await ponerPersona('Luis');
+    await ponerPersona('Pablo');
+    await ponerPeticion('Por su viaje', ['Luis']);
+    await ponerApunte({ titulo: 'Traer las sillas', encargadaA: 'Pablo' }, TAREA);
+    await ponerCharla('2026-06-12', ['Rosa'], 'Está mejor.');
+    montar();
+    await screen.findByText(paraBuscar.titulo);
+    expect(screen.getByLabelText('Abrir la ficha de Bea').props.accessibilityValue).toEqual({
+      text: 'El jueves cumple años',
+    });
+    expect(screen.getByText(paraBuscar.toca.mes)).toBeTruthy();
+    // Dos de entrada: las demás, al pedirlas.
+    expect(screen.queryByText(paraBuscar.oracion)).toBeNull();
+    await pulsar(`Ver más: ${paraBuscar.titulo}`);
+    expect(screen.getByText(paraBuscar.oracion)).toBeTruthy();
+    expect(screen.getByText(paraBuscar.encargo)).toBeTruthy();
+    expect(screen.getByRole('header', { name: paraBuscar.todas })).toBeTruthy();
+    expect(screen.queryByText(/hace \d|días|sin contacto|atrasad/i)).toBeNull();
+
+    fireEvent.press(screen.getByLabelText('Abrir la ficha de Rosa'));
+    await cabecera('Rosa');
+  });
+
+  it('de un toque: una cita, o apuntarse una llamada; y se deshace', async () => {
+    await ponerPersona('Rosa', { cadaCuanto: 'semana' });
+    montar();
+    await pulsar('Proponer una cita con Rosa');
+    expect(alSalir.alProponerCita).toHaveBeenCalledWith('Rosa');
+
+    await pulsar('Apuntarme llamar a Rosa');
+    expect(await screen.findByText(/^Llamar a Rosa queda en tus tareas/)).toBeTruthy();
+    const [tarea] = await apuntes();
+    expect(tarea).toMatchObject({
+      clase: 'tarea',
+      titulo: 'Llamar a Rosa',
+      personas: ['Rosa'],
+      fecha: null,
+      completadaEn: null,
+    });
+    // Ya se ha acordado de ella: no se insiste.
+    expect(boton('Apuntarme llamar a Rosa')).toBeNull();
+    await pulsar(paraBuscar.abrirla);
+    expect(alSalir.alAbrirDeLaAgenda).toHaveBeenCalledWith(tarea?.id);
+
+    await pulsar(paraBuscar.deshacer);
+    expect(await screen.findByRole('button', { name: 'Apuntarme llamar a Rosa' })).toBeTruthy();
+    expect(screen.queryByText(/queda en tus tareas/)).toBeNull();
+    expect(await apuntes()).toEqual([]);
+
+    await pulsar('Apuntarme escribir a Rosa');
+    expect(await screen.findByText(/^Escribir a Rosa queda en tus tareas/)).toBeTruthy();
+    expect((await apuntes()).map(({ titulo }) => titulo)).toEqual(['Escribir a Rosa']);
+  });
+
+  it('lo apuntado se dice donde estaba ella, y no arriba, que no se vería', async () => {
+    await ponerPersona('Ana', { cadaCuanto: 'semana' });
+    await ponerPersona('Luis', { cadaCuanto: 'semana' });
+    await ponerPersona('Rosa', { cadaCuanto: 'semana' });
+    montar();
+    await pulsar('Apuntarme llamar a Luis');
+    await screen.findByText(/^Llamar a Luis queda en tus tareas/);
+    const enOrden = screen
+      .getAllByText(/queda en tus tareas|^Llamada$/)
+      .map(({ props }) => String(props.children).slice(0, 12));
+    expect(enOrden).toEqual(['Llamada', 'Llamar a Lui', 'Llamada']);
+  });
+
+  it('si no se puede apuntar se dice, y ella sigue ahí', async () => {
+    await ponerPersona('Rosa', { cadaCuanto: 'semana' });
+    montar();
+    await screen.findByText(paraBuscar.titulo);
+    const espia = noSeGuarda();
+    await pulsar('Apuntarme llamar a Rosa');
+    expect(await screen.findByText(errores.guardar)).toBeTruthy();
+    espia.mockRestore();
+    await pulsar('Apuntarme llamar a Rosa');
+    expect(await screen.findByText(/queda en tus tareas/)).toBeTruthy();
+    expect(screen.queryByText(errores.guardar)).toBeNull();
+    expect(await apuntes()).toHaveLength(1);
+  });
+
+  it('se puede decir que ahora no, y no insiste', async () => {
+    await ponerPersona('Rosa', { cadaCuanto: 'semana' });
+    montar();
+    await pulsar(paraBuscar.ocultarNombre);
+    expect(screen.queryByText(paraBuscar.titulo)).toBeNull();
+    montada.unmount();
+    montar();
+    expect(await linea('Rosa')).toBeUndefined();
+    expect(screen.queryByText(paraBuscar.titulo)).toBeNull();
+  });
+
+  it('sin haber podido abrir la agenda no se propone a nadie: quizá ya tenga su cita', async () => {
+    await ponerPersona('Rosa', { cadaCuanto: 'semana' });
+    noSeLee('agenda_items');
+    montar();
+    expect(await screen.findByText(personas.faltaAlgo)).toBeTruthy();
+    expect(screen.queryByText(paraBuscar.titulo)).toBeNull();
+  });
+
+  it('se usa con un lector de pantalla y con un dedo cualquiera', async () => {
+    await ponerPersona('Rosa', { cadaCuanto: 'semana' });
+    await ponerPersona('Luis', { cadaCuanto: 'mes' });
+    montar();
+    await pulsar('Apuntarme llamar a Rosa');
+    await screen.findByText(/queda en tus tareas/);
+    const todos = interactivosDe(screen.UNSAFE_root);
+    expect(todos.map(({ nombre }) => nombre)).toContain('Apuntarme escribir a Luis');
+    expect([sinNombre(todos), sinRol(todos), demasiadoPequenos(todos)]).toEqual([[], [], []]);
   });
 });
 

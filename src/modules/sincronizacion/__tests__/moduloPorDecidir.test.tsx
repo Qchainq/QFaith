@@ -386,6 +386,32 @@ it('de una cita que se ha pasado a dos horas distintas se ven las dos horas', as
   });
 });
 
+it('de alguien a quien se quiere ver cada cierto tiempo, se ve cada cuánto en las dos', async () => {
+  const rosa = (cadaCuanto: string | null) => ({ nombre: 'Rosa', cumple: '01-14', cadaCuanto });
+  await movil.escribir('people', rosa(null));
+  await movil.motor.sincronizar();
+  await chocar(
+    () => tableta.escribir('people', rosa('mes')),
+    () => movil.escribir('people', rosa('semana')),
+  );
+  montar();
+  await pulsar('Ver las dos versiones');
+
+  expect(await screen.findByText('Cada cuánto quiero verle: Cada mes')).toBeTruthy();
+  expect(screen.getByText('Cada cuánto quiero verle: Cada semana')).toBeTruthy();
+  expect(screen.queryByText(/14 de enero/)).toBeNull();
+
+  await pulsar('Quedarme con la del otro dispositivo');
+  await pulsar('Sí, quedarme con esta');
+  await waitFor(async () => {
+    const { sobre, estado } = (await movil.sincronizacion.almacen.obtener('people', ID))!;
+    expect(estado).not.toBe('conflicto');
+    expect(
+      abrirContenido({ usuarioId: USUARIO, claveDeDominio }, { tipo: 'people', id: ID, sobre }),
+    ).toMatchObject({ legible: true, contenido: { cadaCuanto: 'mes' } });
+  });
+});
+
 describe('una de las dos se borró', () => {
   async function borrarAlliYEscribirAqui() {
     await movil.escribir('memorials', { titulo: 'Antes' });

@@ -20,6 +20,7 @@ import { Fila } from '../Fila';
 import { HojaInferior } from '../HojaInferior';
 import { PantallaBase } from '../PantallaBase';
 import { Pareja } from '../Pareja';
+import { Seccion } from '../Seccion';
 import { Segmentos } from '../Segmentos';
 import { letraMaximaDe, letraSinPartir, Texto, type NivelTexto } from '../Texto';
 
@@ -55,6 +56,26 @@ it('el tope llega a lo que se pinta, y se puede bajar donde hay menos sitio', ()
   );
   expect(screen.getByText('Bienvenida').props.maxFontSizeMultiplier).toBe(letraMaximaDe('portada'));
   expect(screen.getByText('Inicio').props.maxFontSizeMultiplier).toBe(1.1);
+});
+
+it('lo que va al lado del título de una parte baja si con la letra grande no cabe', () => {
+  for (const [letra, comoVa] of [
+    [1, 'nowrap'],
+    [1.6, 'wrap'],
+  ] as const) {
+    conLetra(letra);
+    const { unmount } = renderizar(
+      <Seccion titulo="A quién buscar" accion={{ etiqueta: 'Ahora no', alPulsar: jest.fn() }}>
+        {null}
+      </Seccion>,
+    );
+    const linea = screen
+      .UNSAFE_getAllByType(View)
+      .map(({ props }) => StyleSheet.flatten(props.style))
+      .find((estilo) => estilo?.justifyContent === 'space-between');
+    expect(linea?.flexWrap).toBe(comoVa);
+    unmount();
+  }
 });
 
 describe('dos botones que valen lo mismo', () => {

@@ -5,11 +5,15 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { TarjetaDeLoQueToca } from '@modules/agenda/components/organizar/TarjetaDeLoQueToca';
 import { useAgenda } from '@modules/agenda/hooks/useAgenda';
 import { useAhora } from '@modules/agenda/hooks/useAhora';
+import { useLoQueToca } from '@modules/agenda/hooks/useLoQueToca';
 import { useMarcar } from '@modules/agenda/hooks/useMarcar';
+import { useOrganizado } from '@modules/agenda/hooks/useOrganizar';
 import type { Renglon } from '@modules/agenda/models/renglon';
-import { reunirDias } from '@modules/agenda/use-cases/reunirDias';
+import { reunirDias, reunirTareas } from '@modules/agenda/use-cases/reunirDias';
+import { loQueMasImporta } from '@modules/agenda/use-cases/ver/elDia';
 import { useGuardarElDelDia } from '@modules/biblia/hooks/useGuardarElDelDia';
 import { useVersiculoDelDia, type VersiculoDelDia } from '@modules/biblia/hooks/useVersiculoDelDia';
 import { usePendientes } from '@modules/borradores/hooks/useBorradores';
@@ -62,6 +66,8 @@ export interface PropsInicioContenedor {
   /** Abre algo de hoy en el sitio donde vive. */
   readonly alAbrirDelDia: (renglon: Renglon) => void;
   readonly alVerAgenda: () => void;
+  /** Abre en la Agenda una de sus herramientas: `manana`, o `semana/2027-01-04`. */
+  readonly alOrganizar: (cual: string) => void;
   readonly alIrA: (pestana: Exclude<OtraPestana, 'Agenda'>) => void;
   /** Todo lo que se ha ido haciendo. */
   readonly alAbrirProgreso: () => void;
@@ -103,11 +109,23 @@ export function InicioContenedor({
   const pedirPermiso = usePedirPermisoNotificaciones();
 
   const { hay } = agenda;
-  const { deHoy, deAyer } = useMemo(() => {
+  const organizado = useOrganizado();
+  const elegidas = organizado.dias.get(hoy)?.importantes;
+  const { deHoy, deAyer, importantes } = useMemo(() => {
     const ayer = moverDia(hoy, -1);
     const dias = reunirDias(hay, { desde: ayer, hasta: hoy, hoy });
-    return { deHoy: dias.get(hoy) ?? [], deAyer: dias.get(ayer) ?? [] };
-  }, [hay, hoy]);
+    return {
+      deHoy: dias.get(hoy) ?? [],
+      deAyer: dias.get(ayer) ?? [],
+      importantes: loQueMasImporta(dias, hoy, elegidas ?? []),
+    };
+  }, [hay, hoy, elegidas]);
+  const cuantasDeAntes = useMemo(() => reunirTareas(hay, hoy).deAntes.length, [hay, hoy]);
+  const ofrecido = useLoQueToca(
+    organizado,
+    { hoy, ahora: ahora.getHours() * 60 + ahora.getMinutes() },
+    cuantasDeAntes,
+  );
   const lecturas = deHoy.filter(({ de }) => de === 'lectura');
   const conAlgo = semana?.dias.some((dia) => dia.conAlgo) ?? false;
   /** Se va a otra parte, donde quizá lo arregle: a la vuelta ya no viene a cuento. */
@@ -138,6 +156,7 @@ export function InicioContenedor({
       deHoy={agenda.cargando || agenda.sinCargar !== null ? null : deHoy}
       conHabitos={agenda.conHabitos}
       deAyer={deAyer}
+      importantes={importantes}
       hoy={hoy}
       // Sin nada en siete días no hay semana que enseñar: queda el paisaje.
       semana={semana === null && recientes.sinCargar === null ? undefined : conAlgo ? semana : null}
@@ -163,6 +182,22 @@ export function InicioContenedor({
       esperanRespuesta={esperanRespuesta}
       aMedias={unoDeCadaTipo(aMedias.data ?? [])}
       faltaPermiso={faltaPermiso}
+      ofrecimiento={
+        // A quien no lleva aquí su agenda no se le pide que la organice.
+        ofrecido === null || agenda.cargando || hay.apuntes.length === 0 ? null : (
+          <TarjetaDeLoQueToca
+            toca={ofrecido.toca}
+            alEmpezar={yendose(() =>
+              acciones.alOrganizar(
+                ofrecido.toca.que === 'semana'
+                  ? `semana/${ofrecido.toca.lunes}`
+                  : ofrecido.toca.que,
+              ),
+            )}
+            alDejar={ofrecido.alDejar}
+          />
+        )
+      }
       fallo={delMarcar.fallo ?? delHoySi.fallo ?? favorito.fallo ?? compartir.error}
       ahora={ahora}
       alMarcar={marcar}

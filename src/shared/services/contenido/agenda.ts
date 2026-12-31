@@ -40,6 +40,61 @@ export const esquemaRepeticion = z.object({
 });
 export type Repeticion = z.infer<typeof esquemaRepeticion>;
 
+// ── Para organizar el tiempo ─────────────────────────────────────────────
+
+/** De qué parte de la vida es algo. Lo de la iglesia y lo de casa no se mezclan. */
+export const AMBITOS = ['ministerio', 'familia', 'personal', 'trabajo'] as const;
+export type Ambito = (typeof AMBITOS)[number];
+
+/** Cuánto corre algo por hacer, de más a menos. */
+export const PRIORIDADES = ['urgente', 'importante', 'normal', 'baja'] as const;
+export type Prioridad = (typeof PRIORIDADES)[number];
+
+/** Para qué se aparta un rato que no es una cita con nadie. */
+export const BLOQUES = [
+  'oracion',
+  'estudio',
+  'familia',
+  'descanso',
+  /** Preparar una predicación o una enseñanza. */
+  'preparacion',
+  /** Ponerse con lo que hay por hacer. */
+  'pendientes',
+] as const;
+export type ClaseDeBloque = (typeof BLOQUES)[number];
+
+const UN_DIA = 24 * 60;
+/** Lo que se tarda en llegar. Más de medio día ya no es un traslado, es un viaje. */
+export const TRASLADO_MAXIMO = UN_DIA / 2;
+/** Lo que se le echa a algo por hacer. */
+export const LO_QUE_LLEVA_MAXIMO = UN_DIA;
+export const MAXIMO_DE_ESPERAS = 20;
+
+/**
+ * Lo que se añadió para organizar el tiempo. Lo que falta, o no se entiende, es `null`: un
+ * teléfono sin actualizar no lo escribe, y el que sí lo sabe no pierde nada.
+ */
+export const LO_DE_ORGANIZAR = {
+  ambito: z.enum(AMBITOS).nullable().catch(null),
+  prioridad: z.enum(PRIORIDADES).nullable().catch(null),
+  /** Un rato apartado. `null` es una cita. */
+  bloque: z.enum(BLOQUES).nullable().catch(null),
+  /** Los minutos que se tarda en llegar. */
+  traslado: z.number().int().min(1).max(TRASLADO_MAXIMO).nullable().catch(null),
+  /** Los minutos que lleva hacerlo. */
+  lleva: z.number().int().min(1).max(LO_QUE_LLEVA_MAXIMO).nullable().catch(null),
+  /** Las tareas que tienen que estar hechas antes. */
+  esperaA: z.array(z.string().min(1).max(64)).max(MAXIMO_DE_ESPERAS).catch([]),
+  /** De un rato apartado para prepararla, qué predicación. Vacío si no es de ninguna. */
+  preparaA: z.string().max(64).catch(''),
+} as const;
+
+/** Desde y hasta qué hora se cuenta con alguien, dentro del mismo día. */
+export const esquemaJornada = z
+  .object({ desde: esquemaHora, hasta: esquemaHora })
+  .refine(({ desde, hasta }) => desde < hasta);
+export type Jornada = Readonly<z.infer<typeof esquemaJornada>>;
+
 const DE_LUNES_A_VIERNES = '1,2,3,4,5';
 
 /** «Cada martes», «Cada 2 meses, el primer domingo», «Cada año, hasta el 1 de mayo de 2027». */
@@ -129,5 +184,6 @@ export const esquemaDatosDeAgenda = z.object({
   saltadas: z.array(esquemaDia).catch([]),
   hechas: z.array(esquemaDia).catch([]),
   encargadaA: z.string().catch(''),
+  ...LO_DE_ORGANIZAR,
 });
 export type DatosDeAgenda = z.infer<typeof esquemaDatosDeAgenda>;

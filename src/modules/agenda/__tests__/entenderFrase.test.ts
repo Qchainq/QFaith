@@ -14,6 +14,11 @@ const NADA: Entendido = {
   personas: [],
   repeticion: null,
   aviso: null,
+  bloque: null,
+  prioridad: null,
+  traslado: null,
+  lleva: null,
+  sinTitulo: false,
 };
 const cada = (
   cual: 'dia' | 'semana' | 'mes' | 'ano',
@@ -692,7 +697,7 @@ describe('lo que se repite solo durante un mes', () => {
 
 describe('lo raro', () => {
   it('vacía, no dice nada', () => {
-    expect(entender('es', '')).toEqual(NADA);
+    expect(entender('es', '')).toEqual({ ...NADA, sinTitulo: true });
   });
 
   it('si solo se dice cuándo, el título es la frase', () => {

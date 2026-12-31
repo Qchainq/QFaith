@@ -1,0 +1,156 @@
+// A quién se podría buscar esta semana, y por qué. De un toque se propone una cita o se queda
+// apuntado llamarle o escribirle.
+//
+// El porqué es lo que se quiere con esa persona. **Nunca cuánto hace**: no es la cuenta de a
+// quién se ha dejado de lado (invariante 12).
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+
+import { Aviso } from '@shared/components/Aviso';
+import { Boton } from '@shared/components/Boton';
+import { Ficha, Fichas } from '@shared/components/Ficha';
+import { Pareja } from '@shared/components/Pareja';
+import { Texto } from '@shared/components/Texto';
+import { useTema } from '@shared/theme/ProveedorTema';
+
+import type { RecienApuntada } from '../hooks/useBuscarle';
+import type { Persona } from '../models/persona';
+import type { PorAcompanar } from '../use-cases/acompanar';
+import { SIN_VERSE, type SinVerse } from '../use-cases/buscarle';
+import { useLoQueSeDice } from './aspecto';
+import { FilaDePersona } from './FilaDePersona';
+import { Primeras } from './Primeras';
+
+/** Pocas: debajo va la lista, que es a lo que se suele venir. */
+const DE_ENTRADA = 2;
+
+export interface PropsParaBuscar {
+  /** Las primeras, por las que tienen día. */
+  readonly propuestas: readonly PorAcompanar[];
+  /** Lo que se acaba de apuntar, para decirlo y poder deshacerlo. */
+  readonly recien: RecienApuntada | null;
+  readonly trabajando: boolean;
+  readonly alProponerCita: (nombre: string) => void;
+  readonly alApuntar: (persona: Persona, como: SinVerse, lugar: number) => void;
+  readonly alDeshacer: () => void;
+  readonly alAbrirTarea: (id: string) => void;
+  readonly alOcultar: () => void;
+}
+
+export function ParaBuscar({
+  propuestas,
+  recien,
+  trabajando,
+  hoy,
+  alProponerCita,
+  alApuntar,
+  alDeshacer,
+  alAbrirTarea,
+  alOcultar,
+  alAbrir,
+}: PropsParaBuscar & {
+  readonly hoy: string;
+  readonly alAbrir: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  const { espaciado } = useTema();
+  const porque = usePorque(hoy);
+  const aviso =
+    recien === null ? null : (
+      <Aviso
+        clase="hecho"
+        texto={t(`personas.paraBuscar.apuntado.${recien.como}`, { nombre: recien.nombre })}
+      >
+        <Pareja>
+          <Boton
+            variante="texto"
+            compacto
+            etiqueta={t('personas.paraBuscar.abrirla')}
+            deshabilitado={trabajando}
+            onPress={() => alAbrirTarea(recien.id)}
+          />
+          <Boton
+            variante="texto"
+            compacto
+            etiqueta={t('personas.paraBuscar.deshacer')}
+            cargando={trabajando}
+            onPress={alDeshacer}
+          />
+        </Pareja>
+      </Aviso>
+    );
+  if (propuestas.length === 0) return aviso;
+  return (
+    <View style={{ gap: espaciado.ml }}>
+      <Primeras
+        titulo={t('personas.paraBuscar.titulo')}
+        accion={{
+          etiqueta: t('personas.paraBuscar.ocultar'),
+          nombre: t('personas.paraBuscar.ocultarNombre'),
+          alPulsar: alOcultar,
+        }}
+        todas={propuestas}
+        deEntrada={DE_ENTRADA}
+        enSuLugar={
+          recien === null
+            ? undefined
+            : {
+                lugar: recien.lugar,
+                aviso: (
+                  <View key="recien" style={{ paddingVertical: espaciado.sm + espaciado.xs }}>
+                    {aviso}
+                  </View>
+                ),
+              }
+        }
+        pintar={(una) => {
+          const { id, nombre } = una.persona;
+          return (
+            <View key={id} style={{ paddingBottom: espaciado.sm + espaciado.xs }}>
+              <FilaDePersona
+                nombre={nombre}
+                nombreParaLeer={t('personas.paraBuscar.abrir', { nombre })}
+                linea={porque(una)}
+                alAbrir={() => alAbrir(id)}
+              />
+              <Fichas>
+                <Ficha
+                  accion
+                  etiqueta={t('personas.paraBuscar.cita')}
+                  nombre={t('personas.paraBuscar.queHace.cita', { nombre })}
+                  deshabilitada={trabajando}
+                  alPulsar={() => alProponerCita(nombre)}
+                />
+                {SIN_VERSE.map((como) => (
+                  <Ficha
+                    key={como}
+                    accion
+                    etiqueta={t(`personas.paraBuscar.${como}`)}
+                    nombre={t(`personas.paraBuscar.queHace.${como}`, { nombre })}
+                    deshabilitada={trabajando}
+                    alPulsar={() => alApuntar(una.persona, como, propuestas.indexOf(una))}
+                  />
+                ))}
+              </Fichas>
+            </View>
+          );
+        }}
+      />
+      <Texto nivel="subtitulo" accessibilityRole="header">
+        {t('personas.paraBuscar.todas')}
+      </Texto>
+    </View>
+  );
+}
+
+function usePorque(hoy: string): (una: PorAcompanar) => string {
+  const { t } = useTranslation();
+  const decir = useLoQueSeDice(hoy);
+  return ({ persona: { cadaCuanto }, porque, dia }) => {
+    if (porque === 'cumple') return decir({ que: 'cumple', dia: dia ?? hoy });
+    // A quien «toca» siempre se le ha dicho cada cuánto.
+    return porque === 'toca'
+      ? t(`personas.paraBuscar.toca.${cadaCuanto ?? 'mes'}`)
+      : t(`personas.paraBuscar.${porque}`);
+  };
+}

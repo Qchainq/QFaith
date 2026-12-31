@@ -12,6 +12,7 @@
 //      entregando también todo lo que suba en el futuro.
 import { TIPO_AGENDA } from '@modules/agenda/repositories/repositorioAgenda';
 import { TIPO_ENCUENTRO } from '@modules/agenda/repositories/repositorioEncuentros';
+import { TIPO_ORGANIZACION } from '@modules/agenda/repositories/repositorioOrganizacion';
 import { TIPO_PERSONA } from '@modules/personas/repositories/repositorioPersonas';
 import { TIPO_PREDICACION } from '@modules/predicaciones/repositories/repositorioPredicaciones';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
@@ -146,6 +147,7 @@ describe('cobertura de módulos', () => {
       TIPO_ARCHIVO,
       TIPO_AGENDA,
       TIPO_ENCUENTRO,
+      TIPO_ORGANIZACION,
       TIPO_PERSONA,
       TIPO_PREDICACION,
       TIPO_META,
@@ -187,6 +189,7 @@ describe('cobertura de módulos', () => {
       TIPO_ARCHIVO,
       TIPO_AGENDA,
       TIPO_ENCUENTRO,
+      TIPO_ORGANIZACION,
       TIPO_PERSONA,
       TIPO_PREDICACION,
       TIPO_META,
@@ -213,6 +216,24 @@ it('un plan a medida sale entero, con lo que se eligió', async () => {
 
   expect(modulos.find(({ tipo }) => tipo === 'user_reading_plans')?.registros).toMatchObject([
     { contenido, datos: metadatos },
+  ]);
+});
+
+it('una persona sale con todo lo que se sabe de ella, también cada cuánto se la quiere ver', async () => {
+  const { escribir, exportar } = montar();
+  const contenido = {
+    nombre: 'Rosa',
+    nombresDeAntes: ['Rosita'],
+    cumple: '01-14',
+    avisoDeCumple: true,
+    cadaCuanto: 'mes',
+    notas: 'Le gusta el té.',
+  };
+  await escribir({ tipo: TIPO_PERSONA, dominio: 'agenda', contenido });
+
+  const { modulos } = await exportar();
+  expect(modulos.find(({ tipo }) => tipo === TIPO_PERSONA)?.registros).toMatchObject([
+    { contenido },
   ]);
 });
 

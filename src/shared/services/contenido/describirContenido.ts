@@ -20,10 +20,12 @@ import {
   esquemaDatosDeAgenda,
   esquemaDia,
   esquemaHora,
+  esquemaJornada,
+  type Jornada,
   type Repeticion,
 } from './agenda';
 import { esTipoDeContenido, type TipoContenido } from './catalogo';
-import { esquemaCumple, esquemaPasos, type Paso } from './lider';
+import { CADA_CUANTO, esquemaCumple, esquemaPasos, type Paso } from './lider';
 import {
   CLASE_ILUSTRACION,
   tallerPorEnsenar,
@@ -220,6 +222,15 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
     datos: { completed_at: 'fecha' },
     internos: [],
   },
+  agenda_plans: {
+    // No tiene nombre: es el horario, una semana o un día, y eso dice cuál es.
+    queEs: ({ clase }) =>
+      clase === 'horario' || clase === 'semana' || clase === 'dia' ? `agenda_${clase}` : null,
+    identidad: 'dia',
+    dentro: datosDeLoOrganizado,
+    datos: {},
+    internos: [],
+  },
   encounters: {
     titulo: 'titulo',
     texto: 'notas',
@@ -279,6 +290,8 @@ export type ValorVisible =
   /** De la semana, de 1 a 7. Ninguno es cada día. */
   | { readonly clase: 'dias'; readonly dias: readonly number[] }
   | { readonly clase: 'pasajes'; readonly pasajes: readonly Referencia[] }
+  /** De lunes a domingo, desde y hasta qué hora. `null`, ese día no. */
+  | { readonly clase: 'jornadas'; readonly jornadas: readonly (Jornada | null)[] }
   /** Días sueltos. Los que sean, y los que quepan. */
   | { readonly clase: 'fechas'; readonly dias: readonly string[] }
   | {
@@ -426,7 +439,19 @@ function datosDeLaAgenda(contenido: Contenido): readonly Dato[] {
     saltadas,
     hechas,
     encargadaA,
+    ambito,
+    prioridad,
+    bloque,
+    traslado,
+    lleva,
+    esperaA,
+    preparaA,
   } = esquemaDatosDeAgenda.parse(contenido);
+  const deLaAgenda = (campo: string, cual: string): ValorVisible => ({
+    clase: 'clave',
+    clave: `agenda.${campo}.${cual}`,
+    siFalta: cual,
+  });
   return enumerar({
     clase: { clase: 'clave', clave: `agenda.clases.${clase}`, siFalta: clase },
     fecha: dia(fecha),
@@ -440,6 +465,53 @@ function datosDeLaAgenda(contenido: Contenido): readonly Dato[] {
     hechas: fechas(hechas),
     // Casi todo es de quien lo apunta: solo se dice si no.
     ...(encargadaA === '' ? {} : { encargadaA: literal(encargadaA) }),
+    ...(ambito === null ? {} : { ambito: deLaAgenda('ambitos', ambito) }),
+    ...(prioridad === null ? {} : { prioridad: deLaAgenda('prioridades', prioridad) }),
+    ...(bloque === null ? {} : { bloque: deLaAgenda('bloques', bloque) }),
+    ...(traslado === null ? {} : { traslado: { clase: 'minutos', minutos: traslado } }),
+    ...(lleva === null ? {} : { lleva: { clase: 'minutos', minutos: lleva } }),
+    // De las que se espera, y de lo que prepara, aquí solo se sabe que las hay.
+    ...(esperaA.length === 0 ? {} : { esperaA: literal(String(esperaA.length)) }),
+    ...(preparaA === '' ? {} : { preparaA: valorVisible(true, 'siNo') }),
+  });
+}
+
+function datosDeLoOrganizado(contenido: Contenido): readonly Dato[] {
+  const unDia = esquemaDia.nullable().catch(null);
+  const unaHora = esquemaHora.nullable().catch(null);
+  if (contenido.clase === 'semana') {
+    const { lunes, preparadaEl, apuntes } = z
+      .object({ lunes: unDia, preparadaEl: unDia, apuntes: z.array(z.unknown()).catch([]) })
+      .parse(contenido);
+    return enumerar({
+      dia: dia(lunes),
+      preparadaEl: dia(preparadaEl),
+      apuntados: literal(String(apuntes.length)),
+    });
+  }
+  if (contenido.clase === 'dia') {
+    const { dia: cual, importantes } = z
+      .object({ dia: unDia, importantes: z.array(z.unknown()).catch([]) })
+      .parse(contenido);
+    return enumerar({ dia: dia(cual), importantes: literal(String(importantes.length)) });
+  }
+  const { jornadas, descanso, respiro, avisoDeSemana, avisoDeManana, preparacion } = z
+    .object({
+      jornadas: z.array(esquemaJornada.nullable().catch(null)).catch([]),
+      descanso: z.number().nullable().catch(null),
+      respiro: z.number().catch(0),
+      avisoDeSemana: unaHora,
+      avisoDeManana: unaHora,
+      preparacion: z.object({ minutos: z.number() }).nullable().catch(null),
+    })
+    .parse(contenido);
+  return enumerar({
+    jornadas: jornadas.length === 0 ? VACIO : { clase: 'jornadas', jornadas },
+    descanso: descanso === null ? VACIO : { clase: 'dias', dias: [descanso] },
+    respiro: { clase: 'minutos', minutos: respiro },
+    preparar: preparacion === null ? VACIO : { clase: 'minutos', minutos: preparacion.minutos },
+    avisoDeSemana: literal(avisoDeSemana),
+    avisoDeManana: literal(avisoDeManana),
   });
 }
 
@@ -451,10 +523,11 @@ function datosDeUnEncuentro(contenido: Contenido): readonly Dato[] {
 }
 
 function datosDeUnaPersona(contenido: Contenido): readonly Dato[] {
-  const { cumple, avisoDeCumple, nombresDeAntes } = z
+  const { cumple, avisoDeCumple, cadaCuanto, nombresDeAntes } = z
     .object({
       cumple: esquemaCumple.nullable().catch(null),
       avisoDeCumple: z.boolean().catch(false),
+      cadaCuanto: z.enum(CADA_CUANTO).nullable().catch(null),
       nombresDeAntes: z.array(z.string()).catch([]),
     })
     .parse(contenido);
@@ -462,6 +535,9 @@ function datosDeUnaPersona(contenido: Contenido): readonly Dato[] {
     cumple: cumple === null ? VACIO : { clase: 'cumple', cumple },
     // Sin cumpleaños no hay de qué avisar.
     ...(cumple === null ? {} : { avisoDeCumple: valorVisible(avisoDeCumple, 'siNo') }),
+    ...(cadaCuanto === null
+      ? {}
+      : { cadaCuanto: valorVisible(cadaCuanto, { opciones: 'personas.cadaCuanto' }) }),
     ...(nombresDeAntes.length === 0 ? {} : { nombresDeAntes: literal(nombresDeAntes.join(', ')) }),
   });
 }

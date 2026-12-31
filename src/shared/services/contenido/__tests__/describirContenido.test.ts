@@ -6,6 +6,7 @@ import es from '@shared/i18n/locales/es.json';
 import { cifrar, crearClaveContenido } from '@shared/services/crypto/servicioCriptografia';
 import { MAPEO_ENTIDADES } from '@shared/services/supabase/puertoRemotoSupabase';
 
+import { AMBITOS, BLOQUES, PRIORIDADES } from '../agenda';
 import { abrirContenido, cerrarConOtroId } from '../abrirContenido';
 import { DOMINIO_POR_TIPO, TIPOS_DE_CONTENIDO, type TipoContenido } from '../catalogo';
 import {
@@ -15,6 +16,7 @@ import {
   FICHAS,
   rotuloDe,
 } from '../describirContenido';
+import { CADA_CUANTO } from '../lider';
 
 const USUARIO = 'usuario';
 const ID = 'registro';
@@ -42,6 +44,16 @@ const cerrar = (tipo: TipoContenido, contenido: unknown, id = ID) =>
 
 const describir = (tipo: TipoContenido, contenido: unknown, metadatos: Metadatos = {}) =>
   describirContenido(llave, { tipo, id: ID, sobre: cerrar(tipo, contenido), metadatos });
+
+const LO_DE_ORGANIZARSE = {
+  ambito: 'familia',
+  prioridad: 'urgente',
+  bloque: 'oracion',
+  traslado: 20,
+  lleva: 90,
+  esperaA: ['una', 'otra'],
+  preparaA: 'sermon',
+};
 
 describe('la tabla cubre todo lo que se sincroniza', () => {
   it.each(TIPOS_DE_CONTENIDO)('%s: cada columna se enseña o se dice que es interna', (tipo) => {
@@ -93,6 +105,19 @@ describe('lo de un líder, que va entero dentro', () => {
     expect(valores('people', { nombre: 'Rosa', cumple: null })).toEqual({
       cumple: { clase: 'vacio' },
     });
+  });
+
+  it('de una persona, cada cuánto se la quiere ver, solo si se ha dicho', () => {
+    const { cadaCuanto } = valores('people', { nombre: 'Rosa', cadaCuanto: 'dosSemanas' });
+    expect(cadaCuanto).toMatchObject({ clave: 'personas.cadaCuanto.dosSemanas' });
+    expect(es.personas.cadaCuanto).toHaveProperty('dosSemanas');
+    expect(es.contenido.campos).toHaveProperty('cadaCuanto');
+    // Ni sin decirlo, ni lo que pusiera un teléfono con otra versión.
+    for (const otra of [null, 'cadaRato']) {
+      expect(valores('people', { nombre: 'Rosa', cadaCuanto: otra })).not.toHaveProperty(
+        'cadaCuanto',
+      );
+    }
   });
 
   it('de una predicación, todo lo que se elige', () => {
@@ -162,12 +187,27 @@ describe('lo de un líder, que va entero dentro', () => {
   it.each(['encounters', 'people', 'teachings', 'agenda_items'] as const)(
     '%s: todo lo de dentro tiene su texto',
     (tipo) => {
-      const lleno = { cumple: '01-14', nombresDeAntes: ['Ro'], encargadaA: 'Marta' };
+      const lleno = {
+        cumple: '01-14',
+        cadaCuanto: 'mes',
+        nombresDeAntes: ['Ro'],
+        encargadaA: 'Marta',
+        ...LO_DE_ORGANIZARSE,
+      };
       for (const { campo } of describir(tipo, lleno).datos) {
         expect(es.contenido.campos).toHaveProperty(campo);
       }
     },
   );
+
+  it('de una persona, cada cuánto se la quiere ver; y si no se dijo, nada', () => {
+    const cada = CADA_CUANTO[0];
+    expect(valores('people', { nombre: 'Rosa', cumple: null, cadaCuanto: cada })).toMatchObject({
+      cadaCuanto: { clase: 'clave', clave: `personas.cadaCuanto.${cada}` },
+    });
+    CADA_CUANTO.forEach((una) => expect(es).toHaveProperty(`personas.cadaCuanto.${una}`));
+    expect(valores('people', { nombre: 'Rosa', cumple: null })).not.toHaveProperty('cadaCuanto');
+  });
 });
 
 describe('un plan de lectura', () => {
@@ -295,6 +335,33 @@ describe('un apunte de la agenda', () => {
     Object.keys(raro).forEach((campo) => expect(es.contenido.campos).toHaveProperty(campo));
   });
 
+  it('de lo de organizarse, solo lo que se dijo', () => {
+    const { ambito, prioridad, bloque, traslado, lleva, esperaA, preparaA } = datosDe({
+      ...reunion,
+      ...LO_DE_ORGANIZARSE,
+    });
+    expect({ ambito, prioridad, bloque, traslado, lleva, esperaA, preparaA }).toEqual({
+      ambito: { clase: 'clave', clave: 'agenda.ambitos.familia', siFalta: 'familia' },
+      prioridad: { clase: 'clave', clave: 'agenda.prioridades.urgente', siFalta: 'urgente' },
+      bloque: { clase: 'clave', clave: 'agenda.bloques.oracion', siFalta: 'oracion' },
+      traslado: { clase: 'minutos', minutos: 20 },
+      lleva: { clase: 'minutos', minutos: 90 },
+      // Son identificadores: a quien elige entre dos versiones solo le dice cuántas hay.
+      esperaA: { clase: 'literal', texto: '2' },
+      preparaA: { clase: 'clave', clave: 'contenido.si', siFalta: '' },
+    });
+    // Un teléfono sin actualizar no lo escribe, y uno más nuevo puede decir algo que aquí no se
+    // sabe: se calla eso, y no el apunte.
+    const deOtro = { ambito: 'otro', prioridad: 7, traslado: -5, esperaA: [], preparaA: '' };
+    expect(datosDe({ ...reunion, ...deOtro })).toEqual(datosDe(reunion));
+  });
+
+  it('cada cosa que se puede elegir tiene su nombre', () => {
+    AMBITOS.forEach((uno) => expect(es).toHaveProperty(`agenda.ambitos.${uno}`));
+    PRIORIDADES.forEach((una) => expect(es).toHaveProperty(`agenda.prioridades.${una}`));
+    BLOQUES.forEach((uno) => expect(es).toHaveProperty(`agenda.bloques.${uno}`));
+  });
+
   it('lo que no se abre no dice nada de sí mismo', () => {
     const { escritos } = describirContenido(llave, {
       tipo: 'agenda_items',
@@ -303,6 +370,82 @@ describe('un apunte de la agenda', () => {
       metadatos: {},
     });
     expect(escritos).toEqual([]);
+  });
+});
+
+describe('cómo se organiza el tiempo', () => {
+  const JORNADA = { desde: '08:00', hasta: '21:00' };
+  const contar = (contenido: unknown) => describir('agenda_plans', contenido);
+  const datosDe = (contenido: unknown) =>
+    Object.fromEntries(contar(contenido).datos.map(({ campo, valor }) => [campo, valor]));
+  const horario = {
+    clase: 'horario',
+    jornadas: [JORNADA, null],
+    descanso: 1,
+    respiro: 15,
+    avisoDeSemana: '20:00',
+    avisoDeManana: null,
+    preparacion: { minutos: 240, rato: null },
+  };
+  const semana = { clase: 'semana', lunes: '2027-01-04', preparadaEl: null, apuntes: ['a', 'b'] };
+  const dia = { clase: 'dia', dia: '2027-01-05', importantes: ['a'], preparado: true };
+
+  it('no tiene título: se llama por lo que es, y de qué día', () => {
+    expect(claveDeQueEs(contar(horario))).toBe('contenido.tipos.agenda_horario');
+    expect(contar(horario).identidad).toBeNull();
+    for (const [que, uno, cual] of [
+      ['agenda_semana', semana, '2027-01-04'],
+      ['agenda_dia', dia, '2027-01-05'],
+    ] as const) {
+      expect(claveDeQueEs(contar(uno))).toBe(`contenido.tipos.${que}`);
+      expect(contar(uno).identidad).toEqual({
+        campo: 'dia',
+        valor: { clase: 'fecha', dia: cual },
+      });
+    }
+    // Uno que traiga una versión más nueva sigue diciendo de qué va.
+    expect(claveDeQueEs(contar({ clase: 'mes' }))).toBe('contenido.tipos.agenda_plans');
+    ['agenda_horario', 'agenda_semana', 'agenda_dia', 'agenda_plans'].forEach((que) =>
+      expect(es.contenido.tipos).toHaveProperty(que),
+    );
+  });
+
+  it('del horario, sus horas, su descanso y sus avisos', () => {
+    expect(datosDe(horario)).toEqual({
+      jornadas: { clase: 'jornadas', jornadas: [JORNADA, null] },
+      descanso: { clase: 'dias', dias: [1] },
+      respiro: { clase: 'minutos', minutos: 15 },
+      preparar: { clase: 'minutos', minutos: 240 },
+      avisoDeSemana: { clase: 'literal', texto: '20:00' },
+      avisoDeManana: { clase: 'vacio' },
+    });
+  });
+
+  it('de una semana y de un día, cuánto hay, y no con sus identificadores', () => {
+    expect(datosDe(semana)).toEqual({
+      dia: { clase: 'fecha', dia: '2027-01-04' },
+      preparadaEl: { clase: 'vacio' },
+      apuntados: { clase: 'literal', texto: '2' },
+    });
+    expect(datosDe(dia)).toEqual({
+      dia: { clase: 'fecha', dia: '2027-01-05' },
+      importantes: { clase: 'literal', texto: '1' },
+    });
+  });
+
+  it('cada dato tiene su texto, y lo que no se entiende no estorba', () => {
+    const raro = datosDe({ ...horario, jornadas: 'todas', respiro: 'poco', preparacion: 3 });
+    expect(raro).toMatchObject({
+      jornadas: { clase: 'vacio' },
+      respiro: { clase: 'minutos', minutos: 0 },
+      preparar: { clase: 'vacio' },
+      descanso: { clase: 'dias', dias: [1] },
+    });
+    [horario, semana, dia].forEach((uno) =>
+      Object.keys(datosDe(uno)).forEach((campo) =>
+        expect(es.contenido.campos).toHaveProperty(campo),
+      ),
+    );
   });
 });
 

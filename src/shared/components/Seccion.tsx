@@ -1,10 +1,11 @@
 // Un bloque de una pantalla, con su título y, si hace falta, una acción al lado.
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
+import { esLetraGrande } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
@@ -23,6 +24,7 @@ export interface PropsSeccion {
 
 export function Seccion({ titulo, descripcion, accion, children }: PropsSeccion) {
   const tema = useTema();
+  const letraGrande = esLetraGrande(useWindowDimensions().fontScale);
   return (
     <View style={{ gap: tema.espaciado.sm + tema.espaciado.xs }}>
       <View>
@@ -31,7 +33,10 @@ export function Seccion({ titulo, descripcion, accion, children }: PropsSeccion)
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: tema.espaciado.md,
+            // Si no cabe al lado, debajo: el título se quedaría en una palabra por renglón.
+            flexWrap: letraGrande ? 'wrap' : 'nowrap',
+            columnGap: tema.espaciado.md,
+            rowGap: tema.espaciado.sm,
           }}
         >
           <Texto nivel="subtitulo" accessibilityRole="header" style={{ flexShrink: 1 }}>

@@ -5,11 +5,15 @@ import {
   borradorDe,
   cambiarAMano,
   conFrase,
+  conLoSobrentendido,
+  elegirQue,
+  esquemaFormularioApunte,
   formaDe,
   FORMAS,
   formularioDe,
   formularioNuevo,
   horaMas,
+  queEs,
   repeticionDe,
   type FormularioApunte,
 } from '../use-cases/formularioApunte';
@@ -174,6 +178,120 @@ describe('a mano', () => {
     expect(diaria.repeticion).not.toBeNull();
     expect(aMano(diaria, { fecha: '' }).repeticion).toBeNull();
   });
+});
+
+describe('qué se apunta', () => {
+  const elegir = (valores: FormularioApunte, que: Parameters<typeof elegirQue>[1]) =>
+    elegirQue(valores, que, CUANDO);
+  const ver = (valores: FormularioApunte, traslado: number | null = null) =>
+    conLoSobrentendido(valores, { nombreDelBloque: 'Oración', traslado }, CUANDO);
+
+  it('un rato apartado es una cita con su bloque', () => {
+    const rato = elegir(CITA_NUEVA, 'bloque');
+    expect(queEs(rato)).toBe('bloque');
+    expect(rato).toMatchObject({ clase: 'cita', bloque: 'oracion', titulo: '' });
+    expect(queEs(elegir(rato, 'cita'))).toBe('cita');
+    expect(elegir(rato, 'tarea')).toMatchObject({ clase: 'tarea', bloque: null });
+  });
+
+  it('se llama como lo que es mientras no se escriba otra cosa, y dura lo que suele', () => {
+    const rato = aMano(elegir(CITA_NUEVA, 'bloque'), { hora: '18:30' });
+    expect(ver(rato)).toMatchObject({ titulo: 'Oración', horaFin: '19:00', aviso: 10 });
+    expect(aMano(rato, { bloque: 'familia' }).horaFin).toBe('20:30');
+    // La que se ha dicho no se toca.
+    const conFin = aMano(rato, { horaFin: '19:15' });
+    expect(aMano(conFin, { bloque: 'familia' }).horaFin).toBe('19:15');
+    expect(ver(aMano(rato, { titulo: 'Vigilia' })).titulo).toBe('Vigilia');
+  });
+
+  it('con el bloque elegido basta con escribir cuándo', () => {
+    const rato = elegir(escrito('Todos los días de 6:30 a 7:00'), 'bloque');
+    expect(ver(rato)).toMatchObject({
+      titulo: 'Oración',
+      hora: '06:30',
+      horaFin: '07:00',
+      repeticion: { cada: 'dia' },
+    });
+    expect(escrito('Mañana a las 7', rato)).toMatchObject({ hora: '07:00', horaFin: '07:30' });
+  });
+
+  it('no se propone un aviso a una hora sin avisos, y el que se pide se queda', () => {
+    const enSilencio = () => true;
+    const sobrentendido = { nombreDelBloque: 'Oración', traslado: null, enSilencio };
+    const con = (valores: FormularioApunte) =>
+      conLoSobrentendido(valores, sobrentendido, CUANDO).aviso;
+    expect(con(escrito('Tiempo de oración a las 6:30 am'))).toBeNull();
+    expect(con(escrito('Tiempo de oración a las 6:30 am, avísame 10 minutos antes'))).toBe(10);
+    // A una cita hay que llegar: se avisa de que no va a sonar.
+    expect(con(escrito('Vuelo a las 6:30 am'))).toBe(30);
+  });
+
+  it('el aviso que pide la frase no se va por cambiar otra cosa a mano', () => {
+    const pedido = escrito('Café mañana a las 5, avísame una hora antes');
+    expect(aMano(pedido, { lugar: 'Salón 2' }).aviso).toBe(60);
+    expect(aMano(pedido, { hora: '18:00' }).aviso).toBe(60);
+  });
+
+  it('la frase dice el bloque, y elegir otra cosa manda', () => {
+    const dicho = escrito('Tiempo de oración todos los días de 6:30 a 7:00');
+    expect(dicho).toMatchObject({
+      titulo: 'Tiempo de oración',
+      bloque: 'oracion',
+      hora: '06:30',
+      horaFin: '07:00',
+      aviso: 10,
+    });
+    expect(elegir(dicho, 'cita')).toMatchObject({ clase: 'cita', bloque: null });
+  });
+
+  it('de una tarea se entiende la prisa; al decir que es una cita, se queda escrita', () => {
+    const tarea = escrito('Llamar al contador, urgente, 20 min');
+    expect(tarea).toMatchObject({ titulo: 'Llamar al contador', prioridad: 'urgente', lleva: 20 });
+    expect(elegir(tarea, 'cita')).toMatchObject({
+      titulo: 'Llamar al contador, urgente, 20 min',
+      prioridad: null,
+      lleva: null,
+    });
+    expect(elegir(elegir(tarea, 'cita'), 'tarea')).toMatchObject({
+      titulo: 'Llamar al contador',
+      prioridad: 'urgente',
+    });
+  });
+
+  it('el rato para preparar una predicación vuelve a serlo', () => {
+    const rato = { ...CITA_NUEVA, bloque: 'preparacion' as const, preparaA: 'sermon' };
+    expect(elegir(elegir(rato, 'tarea'), 'bloque')).toMatchObject({
+      bloque: 'preparacion',
+      preparaA: 'sermon',
+    });
+  });
+
+  it('lo que se tardó otra vez se propone con hora, y lo que se dice manda', () => {
+    const cafe = escrito('Café con Marta mañana a las 5');
+    expect(ver(cafe, 45)).toMatchObject({ traslado: 45, aviso: 60 });
+    expect(ver(cafe, 20)).toMatchObject({ traslado: 20, aviso: 30 });
+    expect(ver(escrito('Café mañana'), 45).traslado).toBeNull();
+    expect(ver(escrito('Café mañana a las 5, 10 min para llegar'), 45).traslado).toBe(10);
+    expect(ver(aMano(cafe, { traslado: null }), 45)).toMatchObject({ traslado: null, aviso: 30 });
+    // El aviso que se eligió o se dijo no lo mueve el camino.
+    expect(ver(escrito('Café mañana a las 5, avísame 30 minutos antes'), 45).aviso).toBe(30);
+    expect(ver(aMano(cafe, { aviso: 0 }), 45).aviso).toBe(0);
+  });
+});
+
+it('lo que se dejó a medias antes de que hubiera bloques se abre bien', () => {
+  const {
+    ambito: _,
+    prioridad: __,
+    bloque: ___,
+    traslado: ____,
+    lleva: _____,
+    esperaA: ______,
+    preparaA: _______,
+    avisoPedido: ________,
+    ...deAntes
+  } = escrito('Café con Marta mañana a las 5');
+  expect(esquemaFormularioApunte.parse(deAntes)).toEqual(escrito('Café con Marta mañana a las 5'));
 });
 
 describe('lo ya guardado', () => {

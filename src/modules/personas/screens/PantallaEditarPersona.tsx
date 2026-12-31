@@ -1,4 +1,5 @@
 // Añadir a alguien, o corregir lo que se sabe de ella.
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
@@ -16,6 +17,7 @@ import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useIntento } from '@shared/errores/fallos';
 
+import { CampoDeCadaCuanto } from '../components/CampoDeCadaCuanto';
 import { CampoDeCumple } from '../components/CampoDeCumple';
 import {
   cumpleDe,
@@ -58,8 +60,13 @@ export function PantallaEditarPersona({
     aMedias,
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
-  const { nombre, mes, dia, avisoDeCumple, notas } = valores;
+  const { nombre, mes, dia, avisoDeCumple, cadaCuanto, notas } = valores;
   const { error, enMarcha, intentar } = useIntento(valores);
+  const [abierto, setAbierto] = useState<'cumple' | 'cadaCuanto' | null>(null);
+  const alternar = (cual: 'cumple' | 'cadaCuanto') => ({
+    abierto: abierto === cual,
+    alAlternar: () => setAbierto(abierto === cual ? null : cual),
+  });
 
   const suId = persona?.id ?? '';
   const cumple = cumpleDe({ mes, dia });
@@ -109,7 +116,7 @@ export function PantallaEditarPersona({
 
         <Tramo>
           <GrupoFilas>
-            <CampoDeCumple mes={mes} dia={dia} alCambiar={cambiar} />
+            <CampoDeCumple mes={mes} dia={dia} alCambiar={cambiar} {...alternar('cumple')} />
             {cumple === null ? null : (
               <Interruptor
                 icono="notificaciones"
@@ -127,6 +134,15 @@ export function PantallaEditarPersona({
             <SituacionDelAviso situacion={situacion} avisos={avisos} />
           </Superficie>
         )}
+        <Tramo>
+          <GrupoFilas>
+            <CampoDeCadaCuanto
+              valor={cadaCuanto}
+              alCambiar={(cada) => cambiar({ cadaCuanto: cada })}
+              {...alternar('cadaCuanto')}
+            />
+          </GrupoFilas>
+        </Tramo>
 
         <CampoTexto
           etiqueta={t('personas.ficha.notas')}

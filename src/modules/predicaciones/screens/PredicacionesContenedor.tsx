@@ -20,6 +20,7 @@ import type { Referencia } from '@shared/services/contenido/referencia';
 import { ProveedorTono } from '@shared/theme/ProveedorTema';
 
 import { SIN_LEER } from '../components/HojaDelPasaje';
+import { TiempoDelTaller, type PropsTiempoDelTaller } from '../components/TiempoDelTaller';
 import { useLoQueNoSeGuardo } from '../hooks/useLoQueNoSeGuardo';
 import { useLoQueQuedoAMedias } from '../hooks/useLoQueQuedoAMedias';
 import {
@@ -28,6 +29,12 @@ import {
   usePredicaciones,
   useUsarOtraVez,
 } from '../hooks/usePredicaciones';
+import {
+  useApartarTiempo,
+  useMinutosApartados,
+  useTiempoApartado,
+  type RatosApartados,
+} from '../hooks/useTiempoParaPreparar';
 import { leerClaveDeIlustracion, leerClaveDelPulpito, leerClaveDeParte } from '../models/clave';
 import { esquemaFormularioEmpezar } from '../models/formularioEmpezar';
 import { TIPO_PREDICACION } from '../repositories/repositorioPredicaciones';
@@ -49,6 +56,7 @@ import { PantallaPasos } from './PantallaPasos';
 import { PantallaPulpito } from './PantallaPulpito';
 import { PantallaSerie } from './PantallaSerie';
 import { PantallaTaller, type PropsPantallaTaller } from './PantallaTaller';
+import { ApartarTiempoContenedor, TiempoApartadoContenedor } from './TiempoContenedor';
 
 /** Lo que se abre sobre la lista. Al cerrar una cosa se ve la de debajo. */
 type Vista =
@@ -58,8 +66,17 @@ type Vista =
       readonly dia?: string | undefined;
       readonly yaSeSabe?: LoQueYaSeSabe;
     }
-  /** Una por dentro: el camino. */
-  | { readonly nombre: 'ver'; readonly id: string; readonly recienSacada?: true }
+  /** Una por dentro: el camino. `conDia`: el que se le acaba de dar aquí. */
+  | {
+      readonly nombre: 'ver';
+      readonly id: string;
+      readonly recienSacada?: true;
+      readonly conDia?: string | undefined;
+      readonly recien?: RatosApartados | undefined;
+    }
+  /** El tiempo apartado para prepararla. */
+  | { readonly nombre: 'tiempo'; readonly id: string; readonly recien?: RatosApartados | undefined }
+  | { readonly nombre: 'apartar'; readonly id: string }
   | { readonly nombre: 'parada'; readonly id: string; readonly parada: Parada }
   | { readonly nombre: 'datos'; readonly id: string }
   | { readonly nombre: 'pasos'; readonly id: string }
@@ -106,6 +123,8 @@ export interface PropsPredicacionesContenedor {
   readonly alLeer?: (pasaje: Referencia) => void;
   /** Una cita nueva en la Agenda. Al cerrarla, igual. */
   readonly alCitar?: () => void;
+  /** Una que ya está en ella. */
+  readonly alAbrirCita?: (id: string) => void;
 }
 
 export function PredicacionesContenedor({
@@ -114,6 +133,7 @@ export function PredicacionesContenedor({
   alBuscar,
   alLeer,
   alCitar,
+  alAbrirCita,
 }: PropsPredicacionesContenedor) {
   const { t } = useTranslation();
   const [abiertas, setAbiertas] = useState<readonly Vista[]>([]);
@@ -129,6 +149,7 @@ export function PredicacionesContenedor({
   const crear = useCrearPredicacion();
   const usarOtraVez = useUsarOtraVez();
   const eliminar = useEliminarPredicacion();
+  const apartado = useMinutosApartados();
   const { avisos, trasGuardar, olvidarFallo } = useAvisosDelFormulario();
 
   // Puede haber otra abierta. Si solo se estaba mirando, se cambia por la que se pide; si tiene
@@ -140,9 +161,11 @@ export function PredicacionesContenedor({
   useRegresar(porSeguir, vista === undefined, alRegresar);
 
   const abrir = (otra: Vista): void =>
-    // Al volver, lo recién sacado de otra ya no es nuevo.
+    // Al volver, lo recién sacado de otra ya no es nuevo, ni lo que se acababa de apartar.
     setAbiertas((antes) => [
-      ...antes.map((una) => (una.nombre === 'ver' ? { nombre: una.nombre, id: una.id } : una)),
+      ...antes.map((una) =>
+        una.nombre === 'ver' || una.nombre === 'tiempo' ? { nombre: una.nombre, id: una.id } : una,
+      ),
       otra,
     ]);
   /** En el sitio de la que se ve: volver lleva a la de debajo, y no a otra parecida. */
@@ -155,6 +178,20 @@ export function PredicacionesContenedor({
     setSinGuardar(false);
     setAbiertas((antes) => antes.slice(0, -1));
   };
+  /** Lo que acaba de pasarle a una, para decirlo en lo que queda a la vista de ella. */
+  const contarDe = (
+    cual: string,
+    que: { readonly conDia?: string; readonly recien?: RatosApartados | undefined },
+  ): void =>
+    setAbiertas((antes) =>
+      antes.map((una, i) =>
+        i === antes.length - 1 &&
+        (una.nombre === 'ver' || una.nombre === 'tiempo') &&
+        una.id === cual
+          ? { nombre: una.nombre, id: una.id, ...que }
+          : una,
+      ),
+    );
 
   if (vista?.nombre === 'empezar') {
     const { dia, yaSeSabe } = vista;
@@ -179,7 +216,9 @@ export function PredicacionesContenedor({
               olvidarFallo();
               // Una idea se apunta y ya está. Lo demás se empieza a preparar.
               if (soloIdea) volver();
-              else cambiarPor({ nombre: 'ver', id: guardada.id });
+              else {
+                cambiarPor({ nombre: 'ver', id: guardada.id, conDia: guardada.fecha ?? undefined });
+              }
             }}
             alCancelar={volver}
           />
@@ -205,6 +244,7 @@ export function PredicacionesContenedor({
         predicaciones={todos}
         ilegibles={ilegibles}
         ahora={ahora}
+        apartado={apartado}
         seVen={seVen}
         alVerMas={(grupo) => setSeVen({ ...seVen, [grupo]: seVen[grupo] + DE_UNA_VEZ })}
         sitio={sitio}
@@ -321,10 +361,41 @@ export function PredicacionesContenedor({
         series={seriesDe(todos).map(({ nombre }) => nombre)}
         avisos={avisos}
         alTocar={setSinGuardar}
-        alVolver={(pedido) => {
+        alVolver={(pedido, conDia) => {
           void trasGuardar(pedido);
           volver();
+          if (conDia !== undefined) contarDe(id, { conDia });
         }}
+      />
+    );
+  }
+  if (vista.nombre === 'tiempo') {
+    return (
+      <TiempoApartadoContenedor
+        key={id}
+        predicacion={predicacion}
+        ahora={ahora}
+        recien={vista.recien}
+        alApartarse={(recien) => contarDe(id, { recien })}
+        alApartar={() => abrir({ nombre: 'apartar', id })}
+        alAbrirRato={alAbrirCita}
+        alVolver={volver}
+      />
+    );
+  }
+  if (vista.nombre === 'apartar') {
+    return (
+      <ApartarTiempoContenedor
+        key={id}
+        predicacion={predicacion}
+        ahora={ahora}
+        avisos={avisos}
+        alApartarse={async (recien, pedido) => {
+          await trasGuardar(pedido);
+          volver();
+          contarDe(id, { recien });
+        }}
+        alVolver={volver}
       />
     );
   }
@@ -395,6 +466,11 @@ export function PredicacionesContenedor({
       predicacion={predicacion}
       ahora={ahora}
       recienSacada={vista.recienSacada === true}
+      conDia={vista.conDia}
+      recien={vista.recien}
+      alApartarse={(recien) => contarDe(id, { recien })}
+      alVerlo={() => abrir({ nombre: 'tiempo', id })}
+      alApartar={() => abrir({ nombre: 'apartar', id })}
       trabajando={usarOtraVez.isPending || eliminar.isPending}
       alIr={(parada) => abrir({ nombre: 'parada', id, parada })}
       alCambiarDatos={() => abrir({ nombre: 'datos', id })}
@@ -413,11 +489,43 @@ export function PredicacionesContenedor({
   );
 }
 
-function Camino(props: Omit<PropsPantallaTaller, 'recuperado' | 'sinGuardar'>) {
-  const { id } = props.predicacion;
+function Camino({
+  conDia,
+  recien,
+  alApartarse,
+  alVerlo,
+  alApartar,
+  alEliminar,
+  ...props
+}: Omit<PropsPantallaTaller, 'recuperado' | 'sinGuardar' | 'tiempo' | 'ratos' | 'alEliminar'> &
+  Omit<PropsTiempoDelTaller, 'predicacion' | 'ahora'> & {
+    readonly alEliminar: () => Promise<void>;
+  }) {
+  const { predicacion, ahora } = props;
+  const { id } = predicacion;
   const recuperado = useLoQueQuedoAMedias(id);
   const [sinGuardar] = useLoQueNoSeGuardo(id);
-  return <PantallaTaller {...props} recuperado={recuperado} sinGuardar={sinGuardar} />;
+  const tiempo = useTiempoApartado(predicacion, ahora);
+  const { quitar } = useApartarTiempo(predicacion, ahora);
+  const quedan = tiempo === null ? [] : [...tiempo.porVenir, ...tiempo.fuera];
+  return (
+    <PantallaTaller
+      {...props}
+      recuperado={recuperado}
+      sinGuardar={sinGuardar}
+      ratos={quedan.length}
+      alEliminar={async (conSusRatos) => {
+        // Antes que ella: si algo falla, sigue aquí para volver a intentarlo.
+        if (conSusRatos) await quitar(quedan);
+        await alEliminar();
+      }}
+      tiempo={
+        <TiempoDelTaller
+          {...{ predicacion, ahora, conDia, recien, alApartarse, alVerlo, alApartar }}
+        />
+      }
+    />
+  );
 }
 
 function NoEsta() {

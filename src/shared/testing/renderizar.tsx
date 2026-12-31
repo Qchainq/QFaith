@@ -4,7 +4,7 @@
 // se pruebe en las condiciones en que va a ejecutarse y no en un entorno
 // artificial. No se incluye en la aplicación ni cuenta para cobertura.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, type RenderOptions } from '@testing-library/react-native';
+import { configure, render, type RenderOptions } from '@testing-library/react-native';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
@@ -13,6 +13,10 @@ import { inicializarI18n } from '@shared/i18n';
 import { ProveedorTema } from '@shared/theme/ProveedorTema';
 
 const i18n = inicializarI18n();
+
+// Lo que se espera a que algo aparezca. Con el segundo de fábrica, una máquina con todas las
+// suites a la vez tumba pruebas que están bien. No alarga las que pasan: se sale en cuanto está.
+configure({ asyncUtilTimeout: 3500 });
 
 /** Márgenes fijos: las pruebas no deben depender del recorte de un modelo. */
 const METRICAS: Metrics = {

@@ -91,7 +91,9 @@ describe('de qué se avisa', () => {
     const carpeta = join(__dirname, '../use-cases');
     const codigo = readdirSync(carpeta).map((uno) => readFileSync(join(carpeta, uno), 'utf8'));
     const tipos = codigo.join('').matchAll(/categoria: '(\w+)'/g);
-    expect([...tipos].map(([, tipo]) => tipo).sort()).toEqual([...CATEGORIAS_QUE_AVISAN]);
+    // De la agenda avisan dos cosas: lo apuntado en ella y organizarse.
+    const cuales = new Set([...tipos].map(([, tipo]) => tipo));
+    expect([...cuales].sort()).toEqual([...CATEGORIAS_QUE_AVISAN]);
   });
 
   const aviso = { hora: '08:30', dias: [], fecha: null };

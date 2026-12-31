@@ -63,6 +63,7 @@ export function prepararPersona(
     cumple: escrito.cumple,
     // Sin fecha no hay de qué avisar.
     avisoDeCumple: escrito.cumple !== null && escrito.avisoDeCumple,
+    cadaCuanto: escrito.cadaCuanto === undefined ? (antes?.cadaCuanto ?? null) : escrito.cadaCuanto,
     notas,
   };
 }

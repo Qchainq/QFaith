@@ -21,6 +21,7 @@ const DIBUJOS = {
   iglesia: 'users',
   sermones: 'mic',
   servicio: 'gift',
+  trabajo: 'briefcase',
   planes: 'map',
   pulso: 'sun',
   persona: 'user',

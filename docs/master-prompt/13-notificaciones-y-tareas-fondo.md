@@ -255,6 +255,13 @@ la mañana.
 - En Android van en un canal propio, para poder callar los demás sin perder estos. Suena
   y vibra: mucha gente lleva el teléfono siempre en vibración.
 
+**Para organizarse** hay dos más, que se piden en «Mi horario» y mientras tanto están
+apagados: preparar la semana, el día que se eligió, y preparar mañana, cada día.
+
+- Son de la agenda para todo: su interruptor, su canal, y fuera del máximo diario.
+- **Se callan solos** cuando ya está preparado, o cuando se dijo que esta vez no.
+- Al tocarlos se abre su herramienta. El texto dice eso y nada más: ni cuánto hay, ni qué.
+
 ## Eventos de iglesia
 
 Podrán enviarse notificaciones por: inscripción confirmada, cambio de horario,

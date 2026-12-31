@@ -112,6 +112,32 @@ describe('cada clase de valor se lee en palabras', () => {
     ).toBe('Las veces que la diste: 10 de enero de 2027 (Salón grande · Bien)');
   });
 
+  it('lo de organizarse de un apunte', () => {
+    const clave = (cual: string): ValorVisible => ({ clase: 'clave', clave: cual, siFalta: '' });
+    expect(dato('ambito', clave('agenda.ambitos.familia'))).toBe('De qué es: Familia');
+    expect(dato('prioridad', clave('agenda.prioridades.urgente'))).toBe('Prioridad: Urgente');
+    expect(dato('bloque', clave('agenda.bloques.oracion'))).toBe('Tiempo para: Oración');
+    expect(dato('traslado', { clase: 'minutos', minutos: 20 })).toBe('Para llegar: 20 min');
+    expect(dato('lleva', { clase: 'minutos', minutos: 90 })).toBe('Cuánto lleva: 90 min');
+  });
+
+  it('las horas con las que se cuenta: los días iguales, juntos', () => {
+    const [larga, corta] = [
+      { desde: '08:00', hasta: '21:00' },
+      { desde: '09:00', hasta: '14:00' },
+    ];
+    const jornadas = (...cuales: readonly (typeof larga | null)[]) =>
+      dato('jornadas', { clase: 'jornadas', jornadas: cuales });
+    expect(jornadas(larga, larga, larga, larga, larga, corta, null)).toBe(
+      'Horas con las que cuentas: Lunes–Viernes 08:00–21:00 · Sábado 09:00–14:00',
+    );
+    // Con un día suelto en medio no se juntan los de los lados.
+    expect(jornadas(larga, null, larga)).toBe(
+      'Horas con las que cuentas: Lunes 08:00–21:00 · Miércoles 08:00–21:00',
+    );
+    expect(jornadas(null, null)).toBe('Horas con las que cuentas: Sin poner');
+  });
+
   it('de muchos días sueltos, los últimos y cuántos más hay', () => {
     const dias = Array.from({ length: 7 }, (_, i) => `2026-07-0${i + 1}`);
     const seLee = dato('category_code', { clase: 'fechas', dias });
@@ -133,6 +159,23 @@ describe('cómo se presenta en una lista', () => {
   it('sin título ni texto, por el pasaje que marca', () => {
     const referencia = { libro: 'JHN', capitulo: 3, versiculoInicio: 16, versiculoFin: 16 };
     expect(presentada({ tipo: 'bible_highlights', referencia }).titulo).toBe('Juan 3:16');
+  });
+
+  it('el horario, una semana o un día preparados, por lo que son y de cuándo', () => {
+    const de = (queEs: string, dia?: string) =>
+      presentada({
+        tipo: 'agenda_plans',
+        queEs,
+        ...(dia === undefined
+          ? {}
+          : { identidad: { campo: 'dia', valor: { clase: 'fecha', dia } } }),
+      });
+    expect(de('agenda_horario')).toEqual({ titulo: 'Mi horario', detalle: '' });
+    expect(de('agenda_semana', '2027-01-04')).toEqual({
+      titulo: 'Semana preparada',
+      detalle: 'Día: 4 de enero de 2027',
+    });
+    expect(de('agenda_dia', '2027-01-05').titulo).toBe('Lo importante de un día');
   });
 
   it('sin nada, solo qué es, y no dos veces', () => {

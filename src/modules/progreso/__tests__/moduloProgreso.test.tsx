@@ -117,6 +117,7 @@ const montarInicio = () =>
       alAbrirPorDecidir={() => undefined}
       alAbrirDelDia={() => undefined}
       alVerAgenda={() => undefined}
+      alOrganizar={() => undefined}
       alSeguir={() => undefined}
       alLeer={alLeer}
       alIrA={() => undefined}

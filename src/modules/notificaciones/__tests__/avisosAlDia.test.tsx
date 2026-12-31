@@ -9,7 +9,13 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { AppState } from 'react-native';
 
+import {
+  HORARIO_SUPUESTO,
+  type ContenidoDiaPreparado,
+  type ContenidoHorario,
+} from '@modules/agenda/models/organizacion';
 import { crearRepositorioAgenda } from '@modules/agenda/repositories/repositorioAgenda';
+import { crearRepositorioOrganizacion } from '@modules/agenda/repositories/repositorioOrganizacion';
 import { guardarApunte } from '@modules/agenda/use-cases/gestionAgenda';
 import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
 import { crearRepositorioOracion } from '@modules/oracion/repositories/repositorioOracion';
@@ -514,6 +520,79 @@ describe('lo de la agenda también', () => {
   });
 });
 
+describe('los de organizarse', () => {
+  afterEach(() => jest.useRealTimers());
+
+  const organizacionDe = (almacen: AlmacenLocal) =>
+    crearRepositorioOrganizacion({
+      motor: crearMotorSincronizacion({
+        almacen,
+        remoto: crearServidorEnMemoria(),
+        usuarioId: USUARIO,
+        dispositivoId: 'dispositivo-1',
+      }),
+      almacen,
+      usuarioId: USUARIO,
+      clave: () => claveDeDominio('agenda'),
+      claveHash: () => clavesDerivadas().claveHash,
+    });
+  const conHorario = (almacen: AlmacenLocal, cambio: Partial<ContenidoHorario>) =>
+    organizacionDe(almacen).cambiar(HORARIO_SUPUESTO, (suyo) => ({ ...suyo, ...cambio }));
+  const vistos = (programados: ReadonlyMap<string, AvisoProgramable>) =>
+    [...programados.values()].map(({ minutoDelDia, cadencia }) => [minutoDelDia / 60, cadencia]);
+
+  it('los que están en el horario se programan, y se van al cerrar sesión', async () => {
+    fingirHoy('2026-12-29T15:00:00.000Z');
+    const almacen = crearAlmacenEnMemoria();
+    const { puerto, programados } = puertoDePrueba();
+    await conHorario(almacen, { avisoDeSemana: '18:00', avisoDeManana: '21:00' });
+
+    await montar({ notificacionesActivas: true, puerto, almacen });
+    await waitFor(() => expect(programados.size).toBe(2));
+    expect(vistos(programados)).toEqual([
+      [18, { tipo: 'semanal', dia: 7 }],
+      [21, { tipo: 'diaria' }],
+    ]);
+
+    await crearServicioNotificaciones(puerto).olvidarTodo();
+    expect(programados.size).toBe(0);
+  });
+
+  it('con mañana ya preparado, esta noche no suena', async () => {
+    fingirHoy('2026-12-29T15:00:00.000Z');
+    const almacen = crearAlmacenEnMemoria();
+    const { puerto, programados } = puertoDePrueba();
+    await conHorario(almacen, { avisoDeManana: '21:00' });
+    await organizacionDe(almacen).cambiar<ContenidoDiaPreparado>(
+      { clase: 'dia', dia: '2026-12-30', importantes: [], preparado: false, repasado: false },
+      (suyo) => ({ ...suyo, preparado: true }),
+    );
+
+    await montar({ notificacionesActivas: true, puerto, almacen });
+    await waitFor(() => expect(programados.size).toBeGreaterThan(6));
+    const cuando = vistos(programados).map(([, cadencia]) => cadencia);
+    expect(cuando).not.toContainEqual({ tipo: 'diaria' });
+    expect(cuando).not.toContainEqual({ tipo: 'unica', fecha: '2026-12-29' });
+    expect(cuando).toContainEqual({ tipo: 'unica', fecha: '2027-01-05' });
+  });
+
+  it('apagados los de la agenda, tampoco suenan', async () => {
+    const almacen = crearAlmacenEnMemoria();
+    const { puerto, programados } = puertoDePrueba();
+    await conHorario(almacen, { avisoDeSemana: '18:00' });
+    await crearHabito({ almacen, titulo: 'Leer', hora: '08:00' });
+
+    await montar({
+      notificacionesActivas: true,
+      puerto,
+      almacen,
+      ajustes: { avisosApagados: ['agenda'] },
+    });
+    await waitFor(() => expect(programados.size).toBe(1));
+    expect(vistos(programados)).toEqual([[8, { tipo: 'diaria' }]]);
+  });
+});
+
 describe('una oración y un propósito también', () => {
   const AVISO = { hora: '09:00', dias: [1, 4], fecha: null };
   const dependencias = (almacen: AlmacenLocal) => ({
@@ -660,21 +739,24 @@ describe('no saber no es lo mismo que «ninguno»', () => {
     expect([...programados.keys()]).toEqual(['de-antes']);
   });
 
-  it.each(['prayers', 'sermon_actions'])('si falta por leer %s, no se toca nada', async (tipo) => {
-    const { puerto, almacen, programados } = await conUnoPuesto();
-    const listar = almacen.listar.bind(almacen);
-    jest
-      .spyOn(almacen, 'listar')
-      .mockImplementation((cual, ...resto) =>
-        cual === tipo ? new Promise(() => undefined) : listar(cual, ...resto),
-      );
+  it.each(['prayers', 'sermon_actions', 'agenda_plans'])(
+    'si falta por leer %s, no se toca nada',
+    async (tipo) => {
+      const { puerto, almacen, programados } = await conUnoPuesto();
+      const listar = almacen.listar.bind(almacen);
+      jest
+        .spyOn(almacen, 'listar')
+        .mockImplementation((cual, ...resto) =>
+          cual === tipo ? new Promise(() => undefined) : listar(cual, ...resto),
+        );
 
-    await montar({ notificacionesActivas: true, puerto, almacen });
-    await screen.findByText('montado');
-    await esperar();
+      await montar({ notificacionesActivas: true, puerto, almacen });
+      await screen.findByText('montado');
+      await esperar();
 
-    expect([...programados.keys()]).toEqual(['de-antes']);
-  });
+      expect([...programados.keys()]).toEqual(['de-antes']);
+    },
+  );
 
   it('con la aplicación bloqueada tampoco: sin claves no se leen los hábitos', async () => {
     const { puerto, almacen, programados } = await conUnoPuesto();

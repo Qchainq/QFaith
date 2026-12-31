@@ -9,6 +9,7 @@ import { crearRepositorioAgenda, type RepositorioAgenda } from '../repositories/
 export const clavesDeAgenda = {
   todo: (usuarioId: string) => ['agenda', usuarioId] as const,
   apuntes: (usuarioId: string) => ['agenda', usuarioId, 'apuntes'] as const,
+  organizacion: (usuarioId: string) => ['agenda', usuarioId, 'organizacion'] as const,
 };
 
 export function useRepositorioAgenda(): RepositorioAgenda {

@@ -49,6 +49,12 @@ export type Detalle = (typeof DETALLES)[number];
 /** Privacidad por defecto: sin vista previa mientras nadie diga lo contrario. */
 export const DETALLE_POR_DEFECTO: Detalle = 'generico';
 
+/**
+ * Lo que de una categoría necesita otras palabras, también de una lista cerrada. «Se acerca algo
+ * que tienes apuntado» no vale para ponerse a organizar la semana.
+ */
+export type Asunto = 'semana' | 'manana';
+
 export interface ContenidoVisible {
   /** Clave de i18n del título. Nunca un literal (invariante 8). */
   readonly claveTitulo: string;
@@ -132,6 +138,17 @@ const POR_AREA: Readonly<Partial<Record<Categoria, ContenidoVisible>>> = {
   },
 };
 
+const POR_ASUNTO: Readonly<Record<Asunto, ContenidoVisible>> = {
+  semana: {
+    claveTitulo: 'notificaciones.visible.semana.titulo',
+    claveCuerpo: 'notificaciones.visible.semana.cuerpo',
+  },
+  manana: {
+    claveTitulo: 'notificaciones.visible.manana.titulo',
+    claveCuerpo: 'notificaciones.visible.manana.cuerpo',
+  },
+};
+
 /**
  * Texto de seguridad. **No depende de la vista previa.**
  *
@@ -148,20 +165,23 @@ const SEGURIDAD: ContenidoVisible = {
 /**
  * Qué se enseña para esta categoría, en esta parte del día.
  *
- * Solo recibe la categoría, la preferencia y si es de mañana, de tarde o de
- * noche. No hay parámetro por el que pueda entrar nada de la persona, y esa
- * ausencia es la garantía: las demás reglas de este archivo se pueden incumplir
- * por descuido, esta no se puede incumplir sin cambiar la firma.
+ * Solo recibe la categoría, la preferencia, si es de mañana, de tarde o de
+ * noche, y un asunto de los de arriba. No hay parámetro por el que pueda entrar
+ * nada de la persona, y esa ausencia es la garantía: las demás reglas de este
+ * archivo se pueden incumplir por descuido, esta no se puede incumplir sin
+ * cambiar la firma.
  */
 export function contenidoVisible(
   categoria: Categoria,
   detalle: Detalle,
   momento: Momento,
+  asunto?: Asunto,
 ): ContenidoVisible {
   if (categoria === 'seguridad') return SEGURIDAD;
   if (detalle !== 'area') {
     return categoria === 'resumen' ? genericoDeVarios(momento) : generico(momento);
   }
+  if (asunto !== undefined) return POR_ASUNTO[asunto];
   return POR_AREA[categoria] ?? generico(momento);
 }
 
@@ -172,6 +192,7 @@ export const CLAVES_VISIBLES: readonly string[] = [
       ...MOMENTOS.flatMap((momento) => [generico(momento), genericoDeVarios(momento)]),
       SEGURIDAD,
       ...Object.values(POR_AREA),
+      ...Object.values(POR_ASUNTO),
     ].flatMap((contenido) => [contenido.claveTitulo, contenido.claveCuerpo]),
   ),
 ];

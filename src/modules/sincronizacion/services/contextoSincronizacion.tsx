@@ -47,6 +47,7 @@ import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import { olvidarBytes } from '@modules/archivos/use-cases/adjuntosDe';
 import { crearRepositorioArchivos } from '@modules/archivos/repositories/repositorioArchivos';
 import { juntarTemasDeOtroTelefono } from '@modules/biblioteca-vida/use-cases/juntarCorrecciones';
+import { juntarOrganizacionDeOtroTelefono } from '@modules/agenda/use-cases/organizar/juntarOrganizacion';
 import { juntarMetasDeOtroTelefono } from '@modules/metas/use-cases/juntarMetas';
 import { crearRepositorioSeguimiento } from '@modules/planes/repositories/repositorioSeguimiento';
 import { acomodarPlanes } from '@modules/planes/use-cases/acomodarPlanes';
@@ -204,6 +205,20 @@ const juntarMetas = async ({ motor, almacen, usuarioId }: Sincronizacion): Promi
     claveHash: () => clavesDerivadas().claveHash,
   })) > 0;
 
+/** Y con el horario, la semana o el día que cada uno organizó. */
+const juntarOrganizacion = async ({
+  motor,
+  almacen,
+  usuarioId,
+}: Sincronizacion): Promise<boolean> =>
+  (await juntarOrganizacionDeOtroTelefono({
+    motor,
+    almacen,
+    usuarioId,
+    clave: () => claveDeDominio('agenda'),
+    claveHash: () => clavesDerivadas().claveHash,
+  })) > 0;
+
 /** Y con los temas que cada uno le puso a algo de la Biblioteca de Vida. */
 const juntarTemas = async ({ motor, almacen, usuarioId }: Sincronizacion): Promise<boolean> =>
   (await juntarTemasDeOtroTelefono({
@@ -337,6 +352,10 @@ export function ProveedorSincronizacion({
           },
           async () => {
             if (await juntarTemas(sincronizacion)) void consultas.invalidateQueries();
+            return false;
+          },
+          async () => {
+            if (await juntarOrganizacion(sincronizacion)) void consultas.invalidateQueries();
             return false;
           },
           async () => {

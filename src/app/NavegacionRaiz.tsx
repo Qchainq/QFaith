@@ -18,7 +18,12 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Renglon } from '@modules/agenda/models/renglon';
-import { CHARLA_NUEVA, claveDeEncuentro } from '@modules/agenda/models/clave';
+import {
+  CHARLA_NUEVA,
+  claveDelAviso,
+  claveDeEncuentro,
+  claveDeOrganizar,
+} from '@modules/agenda/models/clave';
 import { AgendaContenedor } from '@modules/agenda/screens/AgendaContenedor';
 import { CLAVE_NUEVO, type Pendiente } from '@modules/borradores/models/borrador';
 import type { Destino } from '@modules/busqueda/models/busqueda';
@@ -160,6 +165,9 @@ function abrirEnSuModulo(
   switch (tipo) {
     case 'agenda_items':
       pestanas?.navigate('Agenda', parametros);
+      return;
+    case 'agenda_plans':
+      pestanas?.navigate('Agenda', { porSeguir: { clave: claveDeOrganizar(clave), ...como } });
       return;
     case 'encounters':
       pestanas?.navigate('Agenda', { porSeguir: { clave: claveDeEncuentro(clave), ...como } });
@@ -458,7 +466,11 @@ function abrirLoSenalado(
       return;
     case 'Agenda':
       navegar(ruta, {
-        porSeguir: { clave: entidadId, ...como, ...(dia === undefined ? {} : { dia }) },
+        porSeguir: {
+          clave: claveDelAviso(entidadId),
+          ...como,
+          ...(dia === undefined ? {} : { dia }),
+        },
       });
       return;
     case 'Habitos':
@@ -519,6 +531,9 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
               if (pestanas !== undefined) abrirDelDia(pestanas.navigate, renglon, false);
             }}
             alVerAgenda={() => pestanasDe(navigation)?.navigate('Agenda')}
+            alOrganizar={(clave) =>
+              abrirEnSuModulo(navigation, { tipo: 'agenda_plans', clave }, { regresar: true })
+            }
             alIrA={(pestana) => pestanasDe(navigation)?.navigate(pestana)}
             alAbrirProgreso={() => navigation.navigate('Progreso')}
             alAbrirMetas={(clave) =>
@@ -600,6 +615,9 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
               pestanasDe(navigation)?.navigate('Agenda', {
                 porSeguir: { clave: CLAVE_NUEVO, regresar: true },
               })
+            }
+            alAbrirCita={(clave) =>
+              pestanasDe(navigation)?.navigate('Agenda', { porSeguir: { clave, regresar: true } })
             }
           />
         )}

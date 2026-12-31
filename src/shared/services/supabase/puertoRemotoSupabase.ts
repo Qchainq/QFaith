@@ -236,6 +236,8 @@ export const MAPEO_ENTIDADES: Readonly<Record<string, MapeoEntidad>> = {
   teachings: { tabla: 'teachings', columnasMetadatos: [], puedeFaltar: true },
   // Tampoco de qué es una meta, ni si se cumplió (migración 0041).
   goals: { tabla: 'goals', columnasMetadatos: [], puedeFaltar: true },
+  // Ni qué es cada fila: diría quién prepara su semana (migración 0046).
+  agenda_plans: { tabla: 'agenda_plans', columnasMetadatos: [], puedeFaltar: true },
 };
 
 /**

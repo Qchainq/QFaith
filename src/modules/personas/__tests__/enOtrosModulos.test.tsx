@@ -65,7 +65,14 @@ const deSesion = () => ({
 });
 const ponerPersona = (nombre: string) =>
   crearRepositorioPersonas({ ...deSesion(), clave: () => claveDeDominio('agenda') }).guardar({
-    contenido: { nombre, nombresDeAntes: [], cumple: null, avisoDeCumple: false, notas: '' },
+    contenido: {
+      nombre,
+      nombresDeAntes: [],
+      cumple: null,
+      avisoDeCumple: false,
+      cadaCuanto: null,
+      notas: '',
+    },
   });
 const peticiones = async () =>
   (

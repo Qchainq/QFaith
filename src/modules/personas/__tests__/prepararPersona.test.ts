@@ -19,7 +19,13 @@ import {
 import { crearRepositorioPersonas } from '../repositories/repositorioPersonas';
 import { borradorDe, guardarPersona, prepararPersona } from '../use-cases/prepararPersona';
 
-const VACIA = { nombre: 'Marta', cumple: null, avisoDeCumple: false, notas: '' };
+const VACIA = {
+  nombre: 'Marta',
+  cumple: null,
+  avisoDeCumple: false,
+  cadaCuanto: null,
+  notas: '',
+} as const;
 const guardada = (mas: Partial<ContenidoPersona> = {}): ContenidoPersona => ({
   ...VACIA,
   nombresDeAntes: [],

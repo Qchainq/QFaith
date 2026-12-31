@@ -50,3 +50,58 @@ export function leerQueSeEscribe(clave: string): QueSeEscribe {
   if (clave.startsWith(DE_ACUERDO)) return { que: 'acuerdo', cual: clave.slice(DE_ACUERDO.length) };
   return { que: leerClaveDeFormulario(clave) === null ? 'charla' : 'notas', cual: clave };
 }
+
+/** Lo que hay para organizar el tiempo. Cada una es una pantalla. */
+export const HERRAMIENTAS = [
+  'indice',
+  'semana',
+  'manana',
+  'repasar',
+  'compromisos',
+  'cuandoPuedo',
+  'reparto',
+  'horario',
+] as const;
+export type Herramienta = (typeof HERRAMIENTAS)[number];
+
+const DE_ORGANIZAR = 'organizar:';
+
+/** Una de las herramientas, desde fuera de la agenda. Detrás de `/`, de cuándo es. */
+export const claveDeOrganizar = (cual: string): string => `${DE_ORGANIZAR}${cual}`;
+
+export interface QueSeOrganiza {
+  readonly que: Herramienta;
+  /** El lunes de la semana que se prepara, si se dice. */
+  readonly cuando: string | null;
+}
+
+/** Cuál es, o `null` si lo que se nombra es otra cosa. */
+export function leerClaveDeOrganizar(clave: string): QueSeOrganiza | null {
+  if (!clave.startsWith(DE_ORGANIZAR)) return null;
+  const [cual, cuando = null] = clave.slice(DE_ORGANIZAR.length).split('/');
+  const que = HERRAMIENTAS.find((una) => una === cual);
+  return { que: que ?? 'indice', cuando };
+}
+
+/**
+ * Con qué se nombra una herramienta en un aviso del teléfono, que solo lleva identificadores:
+ * con palabras se sabría desde fuera de qué avisa, y al tocarlo no se abriría.
+ */
+export const IDENTIFICADOR_EN_AVISOS = {
+  semana: '6f1d0a52-3c5e-4b7a-9d21-0e8a4c6b1f01',
+  manana: '6f1d0a52-3c5e-4b7a-9d21-0e8a4c6b1f02',
+} as const satisfies Partial<Record<Herramienta, string>>;
+export type HerramientaQueAvisa = keyof typeof IDENTIFICADOR_EN_AVISOS;
+
+/** De cuál es ese identificador, o `null` si es de algo apuntado. */
+export const herramientaDelAviso = (entidadId: string): HerramientaQueAvisa | null =>
+  (['semana', 'manana'] as const).find((una) => IDENTIFICADOR_EN_AVISOS[una] === entidadId) ?? null;
+
+/** Lo que abre un aviso de la agenda: una herramienta, o algo apuntado. */
+export function claveDelAviso(entidadId: string): string {
+  const herramienta = herramientaDelAviso(entidadId);
+  return herramienta === null ? entidadId : claveDeOrganizar(herramienta);
+}
+
+/** El borrador de una semana a medio preparar. */
+export const claveDeSemana = (lunes: string): string => `semana/${lunes}`;

@@ -29,11 +29,13 @@ import { renderizar, usarIdioma } from '@shared/testing/renderizar';
 
 import { Aviso } from '../Aviso';
 import { Boton } from '../Boton';
+import { BotonesDeCabecera } from '../BotonesDeCabecera';
 import { BotonConPregunta } from '../BotonConPregunta';
 import { CampoTexto } from '../CampoTexto';
 import { Casilla } from '../Casilla';
 import { Desplazable, Tramo } from '../Desplazable';
 import { DiasDeLaSemana } from '../DiasDeLaSemana';
+import { Ficha, Fichas } from '../Ficha';
 import { Icono } from '../Icono';
 import { Lista, type PropsLista } from '../Lista';
 import type { Sitio } from '../sitio';
@@ -520,6 +522,30 @@ describe('Opciones', () => {
   });
 });
 
+describe('Fichas en una línea', () => {
+  it('con varias elegidas, al abrirse se ve la primera', () => {
+    renderizar(
+      <Fichas enLinea>
+        {['Lunes', 'Martes', 'Jueves'].map((dia) => (
+          <Ficha key={dia} etiqueta={dia} elegida={dia !== 'Lunes'} alPulsar={jest.fn()} />
+        ))}
+      </Fichas>,
+    );
+    const linea = screen.UNSAFE_getByType(ScrollView);
+    const deslizar = jest.spyOn(linea.instance as ScrollView, 'scrollTo').mockReturnValue();
+    const mide = (donde: typeof linea, layout: object): void => {
+      fireEvent(donde, 'layout', { nativeEvent: { layout } });
+    };
+
+    mide(screen.getByRole('button', { name: 'Martes' }), { x: 400, width: 100 });
+    mide(screen.getByRole('button', { name: 'Jueves' }), { x: 600, width: 100 });
+    mide(linea, { width: 320 });
+    const { x } = deslizar.mock.calls[0]?.[0] as { x: number };
+    expect(x).toBeGreaterThan(300);
+    expect(x).toBeLessThanOrEqual(400);
+  });
+});
+
 describe('Casilla', () => {
   it('dice si está hecha con algo más que el color', () => {
     const alCambiar = jest.fn();
@@ -974,5 +1000,25 @@ describe('Tramos', () => {
   it('con muchos no pinta una barra que diría que lo de antes está hecho', () => {
     renderizar(<Tramos etiqueta="Lectura 50 de 90" total={90} hechos={new Set()} actual={50} />);
     expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+});
+
+describe('BotonesDeCabecera', () => {
+  it('lo que hay puesto se lee al lado del dibujo, y lo dice el lector de pantalla', () => {
+    const alPulsar = jest.fn();
+    renderizar(
+      <BotonesDeCabecera
+        botones={[
+          { icono: 'etiqueta', etiqueta: 'Ver por partes', texto: 'Familia', alPulsar },
+          { icono: 'buscar', etiqueta: 'Buscar', alPulsar: jest.fn() },
+        ]}
+      />,
+    );
+
+    const boton = screen.getByRole('button', { name: 'Ver por partes' });
+    expect(within(boton).getByText('Familia')).toBeTruthy();
+    expect(boton.props.accessibilityValue).toEqual({ text: 'Familia' });
+    fireEvent.press(boton);
+    expect(alPulsar).toHaveBeenCalledTimes(1);
   });
 });

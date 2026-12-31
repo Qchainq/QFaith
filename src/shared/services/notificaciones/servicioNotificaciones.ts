@@ -16,7 +16,12 @@
 import { momentoDelDia } from '@shared/i18n/momentoDelDia';
 
 import type { AvisoTocado } from './aperturaDeNotificacion';
-import { contenidoVisible, DETALLE_POR_DEFECTO, type Detalle } from './contenidoVisible';
+import {
+  contenidoVisible,
+  DETALLE_POR_DEFECTO,
+  type Asunto,
+  type Detalle,
+} from './contenidoVisible';
 import { avisosParaProgramar, decidirAvisos } from './planDeAvisos';
 import {
   LIMITES_MAXIMOS,
@@ -44,6 +49,8 @@ export interface RecordatorioPedido extends LoSenalado {
   readonly hastaEl?: string;
   /** Tramos en que no toca, con los dos días incluidos. */
   readonly descansos?: readonly { readonly desde: string; readonly hasta: string }[];
+  /** Si lo que se dice en su categoría no le vale. */
+  readonly asunto?: Asunto;
   /** De cuándo es lo que se recuerda. Entre los de su tipo, los de antes tienen sitio antes. */
   readonly creadoEn?: string;
 }

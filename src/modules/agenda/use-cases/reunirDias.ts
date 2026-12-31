@@ -33,6 +33,7 @@ import type { Encuentro } from '../models/encuentro';
 import { claveDe, type Origen, type Renglon } from '../models/renglon';
 import { diasEnQueCae, diasEntre, proximaVez, serieDelCumple } from '../models/repeticion';
 import { crearDondeEsta, enSuSitio, porTratarDeCadaVez } from './encuentros';
+import { crearLoQueEspera, type LoQueEspera } from './organizar/esperas';
 
 export interface LoQueHay {
   readonly apuntes: readonly Apunte[];
@@ -69,9 +70,10 @@ export function reunirDias(hay: LoQueHay, entre: Entre): ReadonlyMap<string, rea
   const porTratar = porTratarDeCadaVez(
     enSuSitio(hay.encuentros ?? [], crearDondeEsta(hay.apuntes)),
   );
+  const loQueEspera = crearLoQueEspera(hay.apuntes);
   for (const apunte of hay.apuntes) {
     // Lo que tiene otra persona no es del día de quien lo encargó: está aparte, en las tareas.
-    if (apunte.encargadaA === '') ponerApunte(apunte, entre, porTratar, poner);
+    if (apunte.encargadaA === '') ponerApunte(apunte, entre, { porTratar, loQueEspera }, poner);
   }
   for (const evento of hay.eventos ?? []) ponerEvento(evento, poner);
   for (const accion of hay.acciones ?? []) {
@@ -147,18 +149,19 @@ export function reunirTareas(
 ): Tareas {
   const hechas: { readonly cuando: string; readonly renglon: Renglon }[] = [];
   const porHacer: Renglon[] = [];
+  const loQueEspera = crearLoQueEspera(apuntes);
 
   for (const apunte of apuntes) {
     if (apunte.clase !== 'tarea') continue;
     if (!seRepite(apunte)) {
-      const renglon = deApunte(apunte, apunte.fecha ?? '');
+      const renglon = deApunte(apunte, apunte.fecha ?? '', loQueEspera);
       if (apunte.completadaEn === null) porHacer.push(renglon);
       else hechas.push({ cuando: apunte.completadaEn, renglon });
       continue;
     }
     const saltadas = [...apunte.saltadas, ...apunte.hechas];
     const dia = proximaVez({ ...serieDe(apunte), saltadas }, hoy);
-    if (dia !== null) porHacer.push(deApunte(apunte, dia));
+    if (dia !== null) porHacer.push(deApunte(apunte, dia, loQueEspera));
   }
   for (const accion of acciones) {
     if (accion.completadaEn === null) porHacer.push(deAccion(accion));
@@ -252,7 +255,10 @@ const esUnaNoche = (mas: number, hora: string | null, horaFin: string | null): b
 function ponerApunte(
   apunte: Apunte,
   { desde, hasta, hoy }: Entre,
-  porTratar: ReadonlyMap<string, number>,
+  {
+    porTratar,
+    loQueEspera,
+  }: { readonly porTratar: ReadonlyMap<string, number>; readonly loQueEspera: LoQueEspera },
   poner: Poner,
 ): void {
   const mas = diasDeMas(apunte);
@@ -265,7 +271,7 @@ function ponerApunte(
         ? 0
         : (porTratar.get(claveDeFormulario({ id: apunte.id, dia })) ?? 0);
     ponerSeguidos(
-      { ...deApunte(apunte, dia), ...(quedan === 0 ? {} : { porTratar: quedan }) },
+      { ...deApunte(apunte, dia, loQueEspera), ...(quedan === 0 ? {} : { porTratar: quedan }) },
       seguidos,
       poner,
     );
@@ -283,7 +289,7 @@ const SIN_MAS = {
   deCadaDia: false,
 } as const satisfies Partial<Renglon>;
 
-const deApunte = (apunte: Apunte, dia: string): Renglon => ({
+const deApunte = (apunte: Apunte, dia: string, loQueEspera: LoQueEspera): Renglon => ({
   ...SIN_MAS,
   de: apunte.clase,
   id: apunte.id,
@@ -295,7 +301,25 @@ const deApunte = (apunte: Apunte, dia: string): Renglon => ({
   encargadaA: apunte.encargadaA,
   hecho: apunte.clase === 'tarea' ? estaHecha({ apunte, dia }) : null,
   deCadaDia: apunte.repeticion?.cada === 'dia' && apunte.repeticion.intervalo === 1,
+  ...loOrganizado(apunte, loQueEspera),
 });
+
+/** Solo lo que se haya dicho: lo demás no está. */
+function loOrganizado(
+  apunte: Apunte,
+  loQueEspera: LoQueEspera,
+): Pick<Renglon, 'ambito' | 'prioridad' | 'bloque' | 'traslado' | 'lleva' | 'espera'> {
+  const { ambito, prioridad, bloque, traslado, lleva } = apunte;
+  const espera = loQueEspera(apunte)[0]?.titulo;
+  return {
+    ...(ambito === null ? {} : { ambito }),
+    ...(prioridad === null ? {} : { prioridad }),
+    ...(bloque === null ? {} : { bloque }),
+    ...(traslado === null ? {} : { traslado }),
+    ...(lleva === null ? {} : { lleva }),
+    ...(espera === undefined ? {} : { espera }),
+  };
+}
 
 const deHabito = (habito: Habito, dia: string, hecho: boolean | null): Renglon => ({
   ...SIN_MAS,
@@ -355,7 +379,7 @@ const deAccion = (accion: AccionSermon): Renglon => ({
   hecho: accion.completadaEn !== null,
 });
 
-const dePredicacion = (predicacion: Predicacion): Renglon => ({
+export const dePredicacion = (predicacion: Predicacion): Renglon => ({
   ...SIN_MAS,
   de: predicacion.clase,
   id: predicacion.id,

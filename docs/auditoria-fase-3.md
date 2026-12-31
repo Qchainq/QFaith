@@ -170,8 +170,9 @@ sí necesitan red, y sus pantallas lo dicen.
 Todas las tablas personales llevan RLS y `force`. Verificado contra motores reales, no
 leyendo el SQL.
 
-El proyecto real está en la 0044, la última, a 31 de diciembre de 2026, y con los planes de
-lectura puestos. Las que vengan después se pegan con `supabase/migraciones-pendientes.sql`.
+El proyecto real está en la 0044 a 31 de diciembre de 2026, y con los planes de lectura
+puestos. Las que faltan se pegan de una vez con `supabase/migraciones-pendientes.sql`: la 0045,
+los topes, y la 0046, cómo organiza cada persona su tiempo.
 Al pegarlo comprueba que no falte ninguna anterior, y si falta no cambia nada
 ([cómo ver en cuál está y qué pegar](compilar-y-probar.md#1-dejar-lista-la-base-de-datos)).
 
@@ -277,7 +278,9 @@ que la aplicación hace de verdad con cada dato. **No vale hasta que lo revise u
 Documento 14 lo exige antes del lanzamiento comercial, y la aplicación trata datos religiosos,
 categoría especial en el RGPD. Falta también rellenar sus huecos y publicarlo.
 
-Mientras no tenga dirección, en la aplicación no se nombra.
+`npm run paginas` saca de ese borrador las páginas listas para subir, y no deja publicarlas con
+huecos sin rellenar. Mientras no tengan dirección, en la aplicación no se nombran; con ella salen
+en el Perfil y al crear la cuenta, donde hay que aceptarlas.
 
 ## 18. Los términos están disponibles — **Pendiente**
 
@@ -301,10 +304,11 @@ no la hay de escritura, y además se le revoca el privilegio—. Periodo de
 gracia, cancelación con el periodo pagado hasta el final, y nunca datos de
 tarjeta. La capa de cliente lee estado y no lo decide.
 
-**Falta**, y **depende de ti**: elegir proveedor de pagos (StoreKit y Play
-Billing directos, o un intermediario) y escribir la Edge Function que valida
-el recibo contra la tienda y escribe la fila. `PuertoPagos` existe con
-adaptador vacío, y mientras sea ese la suscripción no se nombra en la aplicación.
+**La aplicación sale gratis**, por decisión de quien la dirige, así que el cobro no bloquea nada.
+Para cobrar algún día hay que elegir proveedor de pagos (StoreKit y Play Billing directos, o un
+intermediario) y escribir la Edge Function que valida el recibo contra la tienda y escribe la
+fila. `PuertoPagos` existe con adaptador vacío, y mientras sea ese la suscripción no se nombra
+en la aplicación.
 
 Nada de lo que se ve hoy es de pago. **Hasta que se pueda pagar, no hay que marcar ningún
 plan con `is_premium`**: el servidor solo lo enseña a quien tiene suscripción, así que no
@@ -357,8 +361,9 @@ cuentas de desarrollador. **Depende de ti.**
 
 ## 24. App Store y Google Play preparados — **Pendiente**
 
-Requiere cuentas, certificados, capturas, fichas y declaraciones de datos.
-**Depende de ti.** Falta también la declaración de Apple sobre el cifrado, que tiene que
+Requiere cuentas y certificados, que **dependen de ti**. Hay un borrador de las fichas, de las
+declaraciones de datos y de las capturas en [`docs/tiendas/`](tiendas/README.md), que se rehace
+justo antes de publicar. Falta también la declaración de Apple sobre el cifrado, que tiene que
 revisar un profesional: la aplicación cifra por su cuenta. Y, con «Entrar con Apple»
 encendido, anular ese permiso al eliminar la cuenta, que necesita una clave que solo da la
 cuenta de pago ([detalle](entrar-con-apple-y-google.md#pendiente-antes-de-publicarlo)).

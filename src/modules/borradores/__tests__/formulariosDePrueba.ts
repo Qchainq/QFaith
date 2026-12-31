@@ -65,7 +65,8 @@ export type Guardar = (
 ) => Promise<string>;
 
 const FORMULARIOS: Readonly<
-  Record<Exclude<TipoConBorrador, 'ai_messages' | 'prayer_updates'>, Guardar>
+  // Preparar la semana no corrige nada: apunta cosas nuevas. Ver `prepararSemana.test.tsx`.
+  Record<Exclude<TipoConBorrador, 'ai_messages' | 'prayer_updates' | 'agenda_plans'>, Guardar>
 > = {
   journal_entries: async (aparato, cuerpo, marca) => {
     const repositorio = crearRepositorioDiario({

@@ -9,12 +9,12 @@ import {
   diaDeLaSemanaEnFrase,
   diaDeLaSemanaLegible,
   diaDesdeHoy,
+  diaEnFrase,
   fechaBreve,
 } from '@shared/i18n/fechas';
 import { useHoraLegible } from '@shared/i18n/useHoraLegible';
 import type { NombreTinte } from '@shared/theme/tokens';
 
-import type { ContenidoEncuentro } from '../models/encuentro';
 import type { Origen, Renglon } from '../models/renglon';
 
 export const TINTE_DE: Readonly<Record<Origen, NombreTinte>> = {
@@ -63,7 +63,23 @@ export function useTituloDelDia(hoy: string): (dia: string) => string {
 }
 
 /** Para cuándo es algo por hacer: «Mañana, 20:00», «El sábado». Sin día, `null`. */
-export function useParaCuando(hoy: string): (renglon: Renglon) => string | null {
+/** Un día en medio de una frase: «hoy», «el jueves». */
+export function useDiaEnMedio(hoy: string): (dia: string) => string {
+  const { t, i18n } = useTranslation();
+  return (dia) => {
+    const visto = diaEnFrase(dia, i18n.language, hoy);
+    const partes = { dia: visto.cual === 'otro' ? visto.escrito : '' };
+    const suelto = t(`agenda.cuando.${visto.cual}`, partes);
+    // En inglés empieza por el nombre del día, que lleva mayúscula también ahí.
+    return partes.dia !== '' && suelto.startsWith(partes.dia)
+      ? suelto
+      : suelto.charAt(0).toLocaleLowerCase(i18n.language) + suelto.slice(1);
+  };
+}
+
+export function useParaCuando(
+  hoy: string,
+): (renglon: Pick<Renglon, 'dia' | 'hora'>) => string | null {
   const { t, i18n } = useTranslation();
   const legible = useHoraLegible();
   return ({ dia, hora }) => {
@@ -88,9 +104,10 @@ export function useParaElDia(hoy: string): (dia: string) => string {
 }
 
 /** Cómo se llama lo de una vez. Una charla que no estaba apuntada, por con quién fue. */
-export function useTituloDeEncuentro(): (
-  de: Pick<ContenidoEncuentro, 'titulo' | 'personas'>,
-) => string {
+export function useTituloDeEncuentro(): (de: {
+  readonly titulo: string;
+  readonly personas: readonly string[];
+}) => string {
   const { t, i18n } = useTranslation();
   return ({ titulo, personas }) => {
     if (titulo !== '') return titulo;

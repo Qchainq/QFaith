@@ -11,22 +11,27 @@ import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { falloDeLoUltimo } from '@shared/errores/fallos';
+import { moverDia } from '@shared/i18n/calendario';
 import { horaDe } from '@shared/i18n/horas';
 import type { PorSeguir } from '@shared/navigation/tipos';
 
+import { useBuscarle } from '../hooks/useBuscarle';
 import { useLoSuyo } from '../hooks/useLoSuyo';
 import { useNombresPropuestos } from '../hooks/useNombresPropuestos';
 import { useBuscarPersona, useEliminarPersona, useGuardarPersona } from '../hooks/usePersonas';
 import { esquemaFormularioPersona } from '../models/persona';
 import { TIPO_PERSONA } from '../repositories/repositorioPersonas';
+import { paraAcompanar, type PorAcompanar } from '../use-cases/acompanar';
 import { proximoAvisoDeCumple } from '../use-cases/avisoDeCumple';
-import { enOrden } from '../use-cases/loQueViene';
+import { DIAS_DE_PRONTO, enOrden } from '../use-cases/loQueViene';
 import { PantallaEditarPersona } from './PantallaEditarPersona';
 import { PantallaFicha } from './PantallaFicha';
 import { PantallaPersonas } from './PantallaPersonas';
 
 /** Los más nombrados. Más ya no se miran. */
 const SE_PROPONEN = 4;
+
+const NADIE: readonly PorAcompanar[] = [];
 
 /** Lo que se abre sobre la lista. Al cerrar una cosa se ve la de debajo. */
 type Vista =
@@ -81,7 +86,18 @@ export function PersonasContenedor({
   // Aparte de la del formulario: su fallo es de la lista.
   const anadir = useGuardarPersona();
   const eliminar = useEliminarPersona();
-  const { seProponen, dejarDeProponer } = useNombresPropuestos();
+  const { seProponen, dejarDeProponer, aQuienBuscar, dejarDeProponerAQuien } =
+    useNombresPropuestos();
+  // Sin haber podido abrir las citas, se propondría a quien ya la tiene.
+  const conPropuestas = aQuienBuscar && !cargando && faltaAlgo === null;
+  const propuestas = useMemo(
+    () =>
+      conPropuestas
+        ? paraAcompanar(personas, reparto, momento, moverDia(momento.hoy, DIAS_DE_PRONTO - 1))
+        : NADIE,
+    [conPropuestas, personas, reparto, momento],
+  );
+  const buscarle = useBuscarle(hoy);
   const { avisos, trasGuardar, olvidarFallo } = useAvisosDelFormulario();
 
   const abrir = (otra: Vista): void => {
@@ -192,7 +208,17 @@ export function PersonasContenedor({
       ilegibles={ilegibles}
       cargando={cargando}
       faltaAlgo={faltaAlgo}
-      fallo={falloDeLoUltimo([anadir, 'errores.guardar'])}
+      fallo={falloDeLoUltimo([anadir, 'errores.guardar']) ?? buscarle.fallo}
+      paraBuscar={{
+        propuestas,
+        recien: buscarle.recien,
+        trabajando: buscarle.trabajando,
+        alProponerCita,
+        alApuntar: buscarle.apuntar,
+        alDeshacer: buscarle.deshacer,
+        alAbrirTarea: alAbrirDeLaAgenda,
+        alOcultar: dejarDeProponerAQuien,
+      }}
       seNombran={seProponen ? reparto.sinFicha.slice(0, SE_PROPONEN) : []}
       anadiendo={anadir.isPending}
       buscado={buscado}

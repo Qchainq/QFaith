@@ -10,7 +10,7 @@ import { z } from 'zod';
 
 import type { ConMarca } from '@shared/database/tipos';
 import { mesDe, ultimoDiaDe } from '@shared/i18n/calendario';
-import { diaDelCumple, esquemaCumple } from '@shared/services/contenido/lider';
+import { CADA_CUANTO, diaDelCumple, esquemaCumple } from '@shared/services/contenido/lider';
 import type { Guardado } from '@shared/services/contenido/repositorioCifrado';
 
 export const LARGO_DEL_NOMBRE = 120;
@@ -26,14 +26,23 @@ export const esquemaContenidoPersona = z.object({
   cumple: esquemaCumple.nullable().catch(null),
   /** Avisar el día antes. */
   avisoDeCumple: z.boolean().catch(false),
+  /** Cada cuánto se le quiere ver, o `null` si no se ha dicho: casi nunca. */
+  cadaCuanto: z.enum(CADA_CUANTO).nullable().catch(null),
   notas: z.string().max(LARGO_DE_LAS_NOTAS),
 });
 export type ContenidoPersona = z.infer<typeof esquemaContenidoPersona>;
 
 export type Persona = Readonly<Guardado<ContenidoPersona>>;
 
-/** Lo que se escribe. Los nombres de antes los lleva quien guarda. */
-export interface BorradorPersona extends Omit<ContenidoPersona, 'nombresDeAntes'>, ConMarca {
+/**
+ * Lo que se escribe. Los nombres de antes los lleva quien guarda, y sin decir cada cuánto se
+ * queda como estaba.
+ */
+export interface BorradorPersona
+  extends
+    Omit<ContenidoPersona, 'nombresDeAntes' | 'cadaCuanto'>,
+    Partial<Pick<ContenidoPersona, 'cadaCuanto'>>,
+    ConMarca {
   readonly id?: string;
 }
 
@@ -46,6 +55,8 @@ export const esquemaFormularioPersona = z.object({
   mes: z.number().int().min(1).max(12).nullable(),
   dia: z.number().int().min(1).max(31).nullable(),
   avisoDeCumple: z.boolean(),
+  // Lo que se dejó a medias antes de que existiera no lo dice.
+  cadaCuanto: z.enum(CADA_CUANTO).nullable().default(null),
   notas: z.string(),
 });
 export type FormularioPersona = z.infer<typeof esquemaFormularioPersona>;
@@ -67,6 +78,7 @@ export function formularioDe(persona: ContenidoPersona | undefined): FormularioP
     mes,
     dia,
     avisoDeCumple: persona?.avisoDeCumple ?? false,
+    cadaCuanto: persona?.cadaCuanto ?? null,
     notas: persona?.notas ?? '',
   };
 }

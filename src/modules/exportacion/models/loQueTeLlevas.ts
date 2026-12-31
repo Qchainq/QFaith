@@ -30,6 +30,8 @@ export type Grupo = (typeof GRUPOS)[number];
  */
 const GRUPO_DE: Readonly<Record<TipoContenido, Grupo | null>> = {
   agenda_items: 'agenda',
+  // El horario y las semanas preparadas van con ella.
+  agenda_plans: null,
   encounters: 'reuniones',
   people: 'personas',
   teachings: 'predicaciones',

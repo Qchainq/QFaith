@@ -1,6 +1,6 @@
 // Lo que se ve en Inicio según lo que haya, y a dónde lleva cada cosa.
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { ScrollView } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 import type { ReactElement } from 'react';
 
 import type { Renglon } from '@modules/agenda/models/renglon';
@@ -278,6 +278,36 @@ it('a quien lleva una iglesia se le dice que alguien espera, y lleva a ella', ()
   expect(acciones.alAbrir).toHaveBeenCalledWith('iglesia');
   rerender(pantalla());
   expect(screen.queryByText(/espera/)).toBeNull();
+});
+
+describe('lo que se ofrece organizar', () => {
+  const ofrecimiento = <Text>Lo que toca</Text>;
+
+  it('sale si nada más pide algo', () => {
+    renderizar(pantalla({ ofrecimiento }));
+    expect(screen.getByText('Lo que toca')).toBeTruthy();
+  });
+
+  it.each([
+    ['algo por decidir', { porDecidir: 1 }],
+    ['quien espera en la iglesia', { esperanRespuesta: 1 }],
+    ['los avisos sin permiso', { faltaPermiso: true }],
+  ] as const)('espera su turno si hay %s', (_que, cambio) => {
+    renderizar(pantalla({ ofrecimiento, ...cambio }));
+    expect(screen.queryByText('Lo que toca')).toBeNull();
+  });
+});
+
+it('lo que más importa hoy se dice, y se marca ahí mismo', () => {
+  const recibo = renglon({ de: 'tarea', id: 'r1', titulo: 'Mandar el recibo', hecho: false });
+  const pan = renglon({ de: 'tarea', id: 'r2', titulo: 'Comprar pan', hecho: false });
+  renderizar(pantalla({ deHoy: [recibo, pan], importantes: [recibo] }));
+  expect(screen.getByText(es.agenda.ver.importa.hoy)).toBeTruthy();
+  pulsar('Mandar el recibo', 'checkbox');
+  expect(acciones.alMarcar).toHaveBeenCalledWith(recibo);
+  expect(screen.queryByText('Comprar pan')).toBeNull();
+  pulsar('Y 1 cosa más');
+  expect(acciones.alVerAgenda).toHaveBeenCalledTimes(1);
 });
 
 it('buscar y el retrato están arriba, y lo que falla se dice', () => {

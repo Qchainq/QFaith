@@ -1,7 +1,7 @@
 // Cómo se dice en Inicio lo próximo que hay.
 import type { TFunction } from 'i18next';
 
-import type { Renglon } from '@modules/agenda/models/renglon';
+import { claveDe, type Renglon } from '@modules/agenda/models/renglon';
 import { loSiguiente } from '@modules/agenda/use-cases/reunirDias';
 import { aHora, aMinutoDelDia } from '@shared/services/notificaciones/programacion';
 
@@ -23,6 +23,8 @@ export function siguienteDe(deHoy: readonly Renglon[], ahora: Date): Siguiente |
 export interface LoDeHoy {
   /** Lo que se enseña destacado. */
   readonly siguiente: Siguiente | null;
+  /** Lo que se eligió para hoy, por su orden. Con algo aquí, `lista` no lleva nada. */
+  readonly importan: readonly Renglon[];
   /** Lo demás que queda, o que se puede marcar. Unos pocos: entero está en la agenda. */
   readonly lista: readonly Renglon[];
   /** Lo que queda sin enseñar: se dice cuánto, para que nada se quede fuera sin que se note. */
@@ -54,10 +56,20 @@ export function loDeHoy(
   ahora: Date,
   /** La vigilia de diez a dos está solo en el día en que empieza, y a las doce y media sigue. */
   deAyer: readonly Renglon[] = [],
+  /** Lo que más importa, si se eligió. */
+  elegidas: readonly Renglon[] = [],
 ): LoDeHoy {
   const habitos = deHoy.filter(({ de }) => de === 'habito');
   const resto = deHoy.filter(({ de }) => !CON_SU_SITIO.has(de));
-  const siguiente = siguienteDe(resto, ahora);
+  const claves = new Set(elegidas.map(claveDe));
+  // La tarjeta no se marca: lo elegido que se marca va con su círculo, aunque sea lo próximo.
+  const siguiente = siguienteDe(
+    resto.filter((uno) => uno.hecho === null || !claves.has(claveDe(uno))),
+    ahora,
+  );
+  const importan = elegidas.filter(
+    (uno) => siguiente === null || claveDe(uno) !== claveDe(siguiente.renglon),
+  );
   const minuto = aHora(ahora.getHours() * 60 + ahora.getMinutes());
   const deAnoche = deAyer.filter(
     (renglon) =>
@@ -72,15 +84,13 @@ export function loDeHoy(
     ...resto.filter(
       (renglon) =>
         renglon !== siguiente?.renglon &&
+        !claves.has(claveDe(renglon)) &&
         (renglon.hecho !== null || hastaCuando(renglon) >= minuto),
     ),
   ];
-  return {
-    siguiente,
-    habitos,
-    lista: enTotal.slice(0, EN_INICIO),
-    mas: Math.max(0, enTotal.length - EN_INICIO),
-  };
+  // Tres cosas elegidas entre otras tres dejan de distinguirse: lo demás se cuenta.
+  const lista = importan.length === 0 ? enTotal.slice(0, EN_INICIO) : [];
+  return { siguiente, importan, habitos, lista, mas: enTotal.length - lista.length };
 }
 
 const UNA_HORA = 60;

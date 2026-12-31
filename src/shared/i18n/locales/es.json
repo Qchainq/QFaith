@@ -68,7 +68,8 @@
       "encounters": "Seguir con lo de una reunión",
       "people": "Seguir con la ficha de una persona",
       "teachings": "Seguir con lo que preparabas",
-      "user_reading_plans": "Seguir con tu plan de lectura"
+      "user_reading_plans": "Seguir con tu plan de lectura",
+      "agenda_plans": "Seguir preparando la semana"
     },
     "recuperado": "Esto es lo que estabas escribiendo. Todavía no está guardado.",
     "cambiado": "Esto es lo que estabas escribiendo, pero lo que ya tenías guardado ha cambiado después. Si guardas, se queda lo que ves aquí. Si sales sin guardar, se queda lo otro.",
@@ -1661,7 +1662,7 @@
         "titulo": "Qué avisos quieres",
         "agenda": {
           "nombre": "Agenda",
-          "deQue": "Citas, tareas, cumpleaños, predicaciones y eventos de tu iglesia"
+          "deQue": "Citas, tareas, cumpleaños, predicaciones, eventos de tu iglesia y preparar tu semana"
         },
         "habito": {
           "nombre": "Hábitos",
@@ -2867,6 +2868,14 @@
       "seguridad": {
         "titulo": "Seguridad",
         "cuerpo": "Hay una actividad de tu cuenta que conviene revisar."
+      },
+      "semana": {
+        "titulo": "Tu semana",
+        "cuerpo": "Puedes dejarla preparada cuando te venga bien."
+      },
+      "manana": {
+        "titulo": "Tu día siguiente",
+        "cuerpo": "Puedes dejarlo preparado en un momento."
       }
     },
     "apertura": {
@@ -3900,7 +3909,11 @@
       "encounters": "Reunión o charla",
       "people": "Persona",
       "teachings": "Predicación o enseñanza",
-      "ilustracion": "Ilustración"
+      "ilustracion": "Ilustración",
+      "agenda_plans": "Cómo organizas tu tiempo",
+      "agenda_horario": "Mi horario",
+      "agenda_semana": "Semana preparada",
+      "agenda_dia": "Lo importante de un día"
     },
     "campos": {
       "entry_type": "Tipo",
@@ -3974,7 +3987,24 @@
       "lecturas": "Lecturas",
       "orden": "En qué orden",
       "empieza": "Empieza el",
-      "dias": "Qué días"
+      "dias": "Qué días",
+      "ambito": "De qué es",
+      "prioridad": "Prioridad",
+      "bloque": "Tiempo para",
+      "traslado": "Para llegar",
+      "lleva": "Cuánto lleva",
+      "esperaA": "Va después de",
+      "preparaA": "Prepara",
+      "preparadaEl": "Preparada el",
+      "apuntados": "Cosas apuntadas",
+      "importantes": "Lo más importante",
+      "jornadas": "Horas con las que cuentas",
+      "descanso": "Día de descanso",
+      "respiro": "Entre una cosa y otra",
+      "preparar": "Para preparar una predicación",
+      "avisoDeSemana": "Aviso para preparar la semana",
+      "avisoDeManana": "Aviso para preparar mañana",
+      "cadaCuanto": "Cada cuánto quiero verle"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "De «{{titulo}}»",
@@ -4313,7 +4343,14 @@
       "verHechas_other": "Ver {{count}} hechas",
       "paraHoy": "Para hoy",
       "masAdelante": "Más adelante",
-      "encargadas": "Encargadas a otros"
+      "encargadas": "Encargadas a otros",
+      "repasar": "Repasar",
+      "repasarNombre": "Repasar las de días anteriores",
+      "esperan": "Esperan a otra",
+      "espera": "Espera a «{{titulo}}»",
+      "seguir": "Ver por persona",
+      "verMas_one": "Ver {{count}} más",
+      "verMas_other": "Ver {{count}} más"
     },
     "detalle": {
       "editar": "Editar",
@@ -4325,7 +4362,10 @@
       "preguntaSerie": "Se repite. ¿Qué quieres eliminar?",
       "noExiste": "Esto ya no está en tu agenda.",
       "encargadaA": "Encargada a {{quien}}",
-      "salioDe": "De «{{titulo}}»"
+      "salioDe": "De «{{titulo}}»",
+      "esperaA": "Antes hay que hacer",
+      "laEsperan": "Después de esta",
+      "paraPreparar": "Para «{{titulo}}»"
     },
     "alcance": {
       "titulo": "Se repite. ¿Qué quieres cambiar?",
@@ -4390,7 +4430,47 @@
       "quitarEncargo": "La hago yo",
       "persona": "Persona",
       "nombreDePersona": "Nombre de la persona",
-      "quitarPersona": "Quitar a {{nombre}}"
+      "quitarPersona": "Quitar a {{nombre}}",
+      "que": {
+        "cita": "Cita",
+        "bloque": "Bloque de tiempo",
+        "tarea": "Tarea"
+      },
+      "paraQue": "Para qué",
+      "cadaCuanto": "¿Se repite?",
+      "ambito": "De qué es",
+      "sinAmbito": "Sin decir de qué es",
+      "noDecirlo": "Sin decir",
+      "prioridad": "Prioridad",
+      "sinPrioridad": "Prioridad normal",
+      "comoElegir": {
+        "urgente": "No puede esperar.",
+        "importante": "Merece su tiempo, aunque no corra prisa.",
+        "normal": "Cuando le toque.",
+        "baja": "Si queda un rato."
+      },
+      "lleva": "Cuánto lleva",
+      "llevaTanto": "Lleva {{cuanto}}",
+      "sinLleva": "Sin decir cuánto lleva",
+      "traslado": "Tiempo para llegar",
+      "trasladoDe": "{{cuanto}} para llegar",
+      "sinTraslado": "Sin contar el camino",
+      "salA": "Sal a las {{hora}}",
+      "salLaVispera": "Sal la noche de antes, a las {{hora}}",
+      "esperaA": "Antes hay que",
+      "sinEspera": "Nada que hacer antes",
+      "queVaAntes": "¿Qué tarea va antes?",
+      "quitarEspera": "Quitar «{{titulo}}»",
+      "buscarTarea": "Buscar una tarea",
+      "ningunaTarea": "Ninguna tarea tuya se llama así.",
+      "mas": "Más",
+      "otraVez": "Otra vez pusiste {{cuanto}} para este lugar.",
+      "antes": "Antes: {{titulos}}",
+      "yaHecha": "Ya está hecha",
+      "ejemplos": {
+        "bloque": "Todos los días de 6:30 a 7:00",
+        "tarea": "Llamar al contador el jueves, 20 min"
+      }
     },
     "errores": {
       "sinTitulo": "Escribe qué quieres apuntar.",
@@ -4476,6 +4556,675 @@
       "sinCargar": "No hemos podido abrir lo que hay escrito de tus reuniones.",
       "ilegibles_one": "Hay {{count}} reunión con algo escrito que no se puede abrir en este teléfono.",
       "ilegibles_other": "Hay {{count}} reuniones con algo escrito que no se puede abrir en este teléfono."
+    },
+    "ambitos": {
+      "ministerio": "Ministerio",
+      "familia": "Familia",
+      "personal": "Personal",
+      "trabajo": "Trabajo"
+    },
+    "prioridades": {
+      "urgente": "Urgente",
+      "importante": "Importante",
+      "normal": "Normal",
+      "baja": "Baja"
+    },
+    "bloques": {
+      "oracion": "Oración",
+      "estudio": "Estudio",
+      "familia": "Familia",
+      "descanso": "Descanso",
+      "preparacion": "Preparar una predicación",
+      "pendientes": "Pendientes"
+    },
+    "organizar": {
+      "hueco": "{{dia}} · {{horas}}",
+      "horas": "{{horas}} h",
+      "horasYMinutos": "{{horas}} h {{minutos}} min",
+      "indice": {
+        "titulo": "Organizar mi tiempo",
+        "detalle": "Prepara la semana, mañana y lo que quedó pendiente",
+        "descripcion": "Todo a su hora, y lo importante primero.",
+        "pendiente": "Lo que queda por hacer",
+        "tiempo": "Tu tiempo",
+        "semana": {
+          "porPreparar": "Del {{desde}} al {{hasta}}, por preparar",
+          "preparada": "Del {{desde}} al {{hasta}}, preparada"
+        },
+        "manana": {
+          "lista": "Ya está preparado",
+          "empieza": "Empieza a las {{hora}}",
+          "sinHora_one": "{{count}} cosa, sin hora",
+          "sinHora_other": "{{count}} cosas, sin hora",
+          "abierto": "Sin nada apuntado"
+        },
+        "repasar": {
+          "deAntes_one": "{{count}} cosa quedó de otro día",
+          "deAntes_other": "{{count}} cosas quedaron de otros días",
+          "sinDia_one": "{{count}} cosa sin día puesto",
+          "sinDia_other": "{{count}} cosas sin día puesto",
+          "nada": "Todo en su sitio"
+        },
+        "compromisos": {
+          "titulo": "Lo acordado con otros",
+          "abiertos_one": "{{count}} compromiso abierto",
+          "abiertos_other": "{{count}} compromisos abiertos",
+          "nada": "Nada pendiente con nadie"
+        },
+        "cuandoPuedo": {
+          "titulo": "Encontrar un rato libre",
+          "detalle": "Para una visita, una llamada o lo que haga falta"
+        },
+        "reparto": {
+          "detalle": "Ministerio, familia, trabajo y tú"
+        },
+        "horario": {
+          "dicho": "Tus horas, tu descanso y los avisos",
+          "sinDecir": "Di tus horas y acertaremos más"
+        }
+      },
+      "semana": {
+        "titulo": "Preparar mi semana",
+        "queSemana": "Qué semana preparas",
+        "esta": "Esta semana",
+        "queViene": "La que viene",
+        "paso": "{{cual}} de {{de}}",
+        "dejarlo": "Dejarlo para luego",
+        "siguiente": "Siguiente",
+        "pasar": "Pasar a la siguiente",
+        "verMiSemana": "Ver mi semana",
+        "seguimos": "Seguimos donde lo dejaste.",
+        "deNuevo": "Empezar de nuevo",
+        "yaPreparada": "Esta semana ya la preparaste. Lo que añadas ahora se suma a lo que hay.",
+        "yaPaso": {
+          "titulo": "Esa semana ya pasó",
+          "texto": "Lo que quedó a medias ya no hace falta. Empezamos con la que tienes por delante.",
+          "otra": "Preparar la de ahora"
+        },
+        "dia": {
+          "hoy": "hoy",
+          "manana": "mañana",
+          "otro": "el {{dia}}"
+        },
+        "todosLosDias": "todos los días",
+        "yaPuesto": "Ya tienes: {{cuando}}",
+        "nuevo": "Nuevo",
+        "cambia": "Cambia de día",
+        "quitar": "Quitar «{{titulo}}»",
+        "masPersonas_one": "{{count}} persona más",
+        "masPersonas_other": "{{count}} personas más",
+        "antes": {
+          "esta": "Esta semana {{que}}. Buen motivo para dar gracias.",
+          "pasada": "La semana pasada {{que}}. Buen motivo para dar gracias.",
+          "dos": "{{una}}, y {{otra}}",
+          "con": "estuviste con {{quien}}",
+          "citas_one": "tuviste {{count}} cita",
+          "citas_other": "tuviste {{count}} citas",
+          "hechas_one": "sacaste adelante {{count}} cosa",
+          "hechas_other": "sacaste adelante {{count}} cosas"
+        },
+        "preguntas": {
+          "compromisos": "¿Qué compromisos tienes esta semana?",
+          "personas": "¿Qué personas necesitan acompañamiento?",
+          "ensenanza": "¿Qué enseñanza debes preparar?",
+          "dios": "¿Qué tiempo vas a dedicar a Dios?",
+          "pendientes": "¿Qué responsabilidades tienes pendientes?",
+          "familia": "¿Qué espacio vas a reservar para tu familia?"
+        },
+        "queDias": "Qué días",
+        "queDia": "Qué día",
+        "queHora": "A qué hora",
+        "queMomento": "En qué momento",
+        "hora": "Hora",
+        "cuantoRato": "Cuánto rato",
+        "momentos": {
+          "manana": "Mañana",
+          "tarde": "Tarde",
+          "noche": "Noche",
+          "hora": "A una hora"
+        },
+        "cadaSemana": "Todas las semanas",
+        "cadaSemanaDetalle": "Queda puesto también en las que vienen.",
+        "compromisos": {
+          "campo": "Añadir un compromiso",
+          "ejemplo": "Dentista el jueves a las 5",
+          "anadir": "Añadir el compromiso",
+          "ayuda": "Escríbelo como lo dirías: con su día y su hora, si los sabes.",
+          "entendido": "«{{titulo}}», {{cuando}}.",
+          "fuera": "Es de otra semana, pero queda apuntado igual.",
+          "queDia": "¿Qué día es «{{titulo}}»?",
+          "ponerEl": "Poner «{{titulo}}» {{dia}}",
+          "cuandoQuepa": "Cuando quepa",
+          "sinDia": "Sin día",
+          "nada": "Todavía no hay nada en tu agenda esa semana. Si tienes algo fijo, empieza por ahí.",
+          "verMas_one": "Ver {{count}} más",
+          "verMas_other": "Ver {{count}} más"
+        },
+        "personas": {
+          "campo": "Añadir a otra persona",
+          "ejemplo": "Su nombre",
+          "anadir": "Añadir a esta persona",
+          "nadie": "Piensa en quién te necesita estos días, y escribe su nombre.",
+          "sinCargar": "No hemos podido abrir tus personas. Puedes escribir su nombre.",
+          "como": "Cómo quieres acompañar a {{nombre}}",
+          "visita": "Visita",
+          "cafe": "Café",
+          "llamada": "Llamada",
+          "mensaje": "Mensaje",
+          "porque": {
+            "cumple": "Cumple años {{cuando}}",
+            "oracion": "Está en tus oraciones",
+            "encargo": "Tiene algo que le encargaste",
+            "toca": {
+              "semana": "Querías verle cada semana",
+              "dosSemanas": "Querías verle cada dos semanas",
+              "mes": "Querías verle cada mes",
+              "tresMeses": "Querías verle cada tres meses"
+            }
+          }
+        },
+        "ensenanza": {
+          "campo": "Añadir otra",
+          "ejemplo": "La clase de jóvenes, el sábado",
+          "anadir": "Añadir la enseñanza",
+          "nada": "No tienes ninguna predicación con día cercano. Si preparas otra cosa, escríbela aquí.",
+          "es": "Es {{cuando}}",
+          "conRato": "Es {{cuando}} · ya tiene {{cuanto}}",
+          "paraCuando": "Para cuándo",
+          "sinDia": "Sin día",
+          "cuanto": "Cuánto le apartas",
+          "enRatos": "Lo repartimos en ratos de {{rato}}."
+        },
+        "dios": {
+          "oracion": "Oración",
+          "estudio": "Estudio de la Biblia",
+          "empieza": "Enciende lo que quieras apartar. Diez minutos ya son un rato con Dios."
+        },
+        "pendientes": {
+          "campo": "Añadir algo que hacer",
+          "ejemplo": "Llamar al banco",
+          "anadir": "Añadir la tarea",
+          "nada": "No tienes nada apuntado por hacer. Si algo te ronda la cabeza, escríbelo y sácalo de ahí.",
+          "nuevas": "Lo que acabas de añadir",
+          "deOtroDia": "De otros días",
+          "sinDia": "Sin día",
+          "deLaSemana": "Ya puestas esa semana",
+          "elegirTodas": "Elegir todas",
+          "soltarTodas": "Quitar todas",
+          "para": "Para {{cuando}}",
+          "verMas_one": "Ver {{count}} más",
+          "verMas_other": "Ver {{count}} más",
+          "prioridad": "Prioridad",
+          "prioridadDe": "Prioridad de «{{titulo}}»: {{valor}}",
+          "cuantoLleva": "Cuánto lleva",
+          "minutosDe": "Lo que lleva «{{titulo}}»: {{valor}}"
+        },
+        "familia": {
+          "descanso": "Tu día de descanso",
+          "descansoDetalle": "Ese día no te proponemos trabajo.",
+          "ninguno": "Ninguno",
+          "siempre": "Que sea siempre el {{dia}}",
+          "siempreNinguno": "Que sea siempre así"
+        },
+        "enLaAgenda": {
+          "oracion": "Tiempo de oración",
+          "estudio": "Estudio de la Biblia",
+          "familia": "Con mi familia",
+          "pendientes": "Pendientes",
+          "preparar": "Preparar «{{titulo}}»",
+          "acompanar": {
+            "visita": "Visitar a {{nombre}}",
+            "cafe": "Café con {{nombre}}",
+            "llamada": "Llamar a {{nombre}}",
+            "mensaje": "Escribir a {{nombre}}"
+          }
+        },
+        "propuesta": {
+          "titulo": "Así queda tu semana",
+          "guardar": "Guardar mi semana",
+          "asi": "Dejarla así",
+          "sinContestar": "No has añadido nada, y también vale. Esto es lo que ya tienes.",
+          "supuestas": "Hemos contado con tus días de {{desde}} a {{hasta}}. Dinos los tuyos.",
+          "descansas": "Descansas",
+          "libre": "Libre",
+          "otrosDias": "Y para más adelante:",
+          "sinSitio_one": "Hay {{count}} cosa que no cabe",
+          "sinSitio_other": "Hay {{count}} cosas que no caben",
+          "ponerla": "Ponerle día",
+          "ponerlaA": "Ponerle día a «{{titulo}}»",
+          "dejarla": "Esta semana no",
+          "dejarlaA": "Esta semana no: «{{titulo}}»",
+          "volverAPoner_one": "Has quitado {{count}} · Volver a ponerla",
+          "volverAPoner_other": "Has quitado {{count}} · Volver a ponerlas",
+          "choque": {
+            "encima": "Coincide con «{{titulo}}»",
+            "quizas": "Puede coincidir con «{{titulo}}»",
+            "sinLlegar": "Muy justo con «{{titulo}}»: faltan {{minutos}} para llegar"
+          },
+          "ambitos": {
+            "personal": "Dios y tú",
+            "familia": "Familia",
+            "ministerio": "Ministerio",
+            "trabajo": "Trabajo",
+            "sinDecir": "Lo demás"
+          },
+          "hoja": {
+            "otraHora": "O a otra hora",
+            "deVarios": "Es de varios días, y los días se cambian en su pregunta.",
+            "noCabe": "Ese día ya está completo. Si le pones hora, se queda ahí y te decimos con qué coincide.",
+            "suPregunta": "Cambiar los días",
+            "quitar": "Esta semana no"
+          },
+          "sinSitioDetalle_one": "No pasa nada: ponle un día tú, o déjala para otra semana.",
+          "sinSitioDetalle_other": "No pasa nada: ponles un día tú, o déjalas para otra semana."
+        },
+        "cierre": {
+          "titulo": "Tu semana está lista",
+          "loPrimero": "Dios y tu familia ya tienen su sitio. Lo demás irá llegando, un día cada vez.",
+          "texto": "Ya está en tu agenda. Un día cada vez.",
+          "sinNada": "La dejamos como estaba. Si surge algo, aquí estamos.",
+          "verAgenda": "Ver mi agenda",
+          "deshacer": "Deshacer",
+          "personas_one": "Alguien a quien acompañar",
+          "personas_other": "{{count}} personas a quienes acompañar",
+          "compromisos_one": "{{count}} compromiso",
+          "compromisos_other": "{{count}} compromisos",
+          "tareas_one": "{{count}} tarea con su día",
+          "tareas_other": "{{count}} tareas con su día"
+        },
+        "rango": "Del {{desde}} al {{hasta}}"
+      },
+      "manana": {
+        "titulo": "Preparar mañana",
+        "tituloDeHoy": "Preparar hoy",
+        "cual": "Qué día preparar",
+        "paso": "Paso {{paso}} de {{total}}",
+        "seguir": "Seguir",
+        "ficha": "{{que}}: {{titulo}}",
+        "pasos": {
+          "dia": {
+            "manana": "Así viene mañana",
+            "hoy": "Así viene hoy"
+          },
+          "quedo": {
+            "manana": "Lo que quedó de hoy",
+            "hoy": "Lo que quedó de ayer",
+            "detalle": "Dale otro sitio, o déjalo como está."
+          },
+          "importa": {
+            "manana": "Lo que más importa mañana",
+            "hoy": "Lo que más importa hoy",
+            "detalle": "Hasta tres cosas. Lo demás, si se puede."
+          }
+        },
+        "empieza": {
+          "manana": "Empiezas a las {{hora}}",
+          "hoy": "Lo primero, a las {{hora}}"
+        },
+        "con": "«{{titulo}}»",
+        "libre": "{{cuanto}} libres",
+        "vacio": {
+          "manana": "Mañana está abierto",
+          "hoy": "Hoy está abierto",
+          "detalle": "No tienes nada apuntado. Es un buen día para lo que más te importa."
+        },
+        "descanso": {
+          "manana": "Mañana descansas",
+          "hoy": "Hoy descansas",
+          "detalle": "Es tu día de descanso y no tienes nada apuntado."
+        },
+        "sinHoras": {
+          "manana": "Mañana, a tu ritmo",
+          "hoy": "Hoy, a tu ritmo",
+          "detalle_one": "Tienes {{count}} cosa que no es de ninguna hora.",
+          "detalle_other": "Tienes {{count}} cosas y ninguna a una hora fija."
+        },
+        "loQueHay": {
+          "manana": "Lo que hay mañana",
+          "hoy": "Lo que hay hoy"
+        },
+        "todas": {
+          "manana": "Pasarlas todas a mañana",
+          "hoy": "Pasarlas todas a hoy"
+        },
+        "lugar": {
+          "1": "Lo primero",
+          "2": "Lo segundo",
+          "3": "Lo tercero"
+        },
+        "elige": {
+          "1": "Elige lo primero",
+          "2": "Otra, si quieres",
+          "3": "Y una más, si quieres"
+        },
+        "quitarla": "Quitar «{{titulo}}» de las que más importan",
+        "llenas": "Con tres es suficiente. Quita una si quieres cambiarla.",
+        "nueva": {
+          "etiqueta": "Escribe otra",
+          "ejemplo": "O escribe otra",
+          "anadir": "Añadir a las que más importan"
+        },
+        "entre": {
+          "manana": "De lo que hay mañana",
+          "hoy": "De lo que hay hoy",
+          "pendientes": "De lo pendiente"
+        },
+        "rato": "¿Apartas {{cuanto}} para «{{titulo}}»?",
+        "guardar": {
+          "manana": "Dejar mañana preparado",
+          "hoy": "Empezar el día"
+        },
+        "fin": {
+          "titulo": {
+            "manana": "Mañana está listo",
+            "hoy": "Tu día está listo"
+          },
+          "sales": "Sales a las {{salir}}, para llegar a las {{hora}}",
+          "despedida": {
+            "manana": "Ya está apuntado: no hace falta que lo lleves en la cabeza. Que descanses.",
+            "hoy": "Una cosa cada vez, y con calma. Que tengas un buen día."
+          },
+          "cambiar": "Cambiar algo",
+          "cerrar": {
+            "manana": "Hasta mañana",
+            "hoy": "Cerrar"
+          },
+          "verlo": {
+            "manana": "Ver mañana en la agenda",
+            "hoy": "Ver el día en la agenda"
+          }
+        },
+        "hasta": "Hasta las {{hora}}"
+      },
+      "repasar": {
+        "titulo": "Repasar lo pendiente",
+        "cual": "{{cual}} de {{total}}",
+        "anterior": "Anterior",
+        "siguiente": "Siguiente",
+        "quitar": "Quitarla",
+        "verla": "Verla entera",
+        "lleva": "Lleva {{cuanto}}",
+        "encargar": "Encargársela",
+        "casilla": {
+          "hoy": "Hoy",
+          "manana": "Mañana",
+          "otroDia": "Otro día",
+          "hecha": "Ya está",
+          "sinDia": "Sin día",
+          "encargar": "Encargarla"
+        },
+        "era": {
+          "ayer": "Era para ayer",
+          "otro": "Era {{paraCuando}}",
+          "sinDia": "Todavía sin día"
+        },
+        "queda": {
+          "pasar": "Queda {{paraCuando}}",
+          "sinDia": "Queda sin día",
+          "encargar": "Se encarga {{quien}}",
+          "hecha": "Ya está hecha",
+          "quitar": "En la papelera"
+        },
+        "deshacer": "Deshacer",
+        "deshacerNombre": "Deshacer: {{titulo}}",
+        "resumen": {
+          "hoy_one": "{{count}} para hoy",
+          "hoy_other": "{{count}} para hoy",
+          "manana_one": "{{count}} para mañana",
+          "manana_other": "{{count}} para mañana",
+          "otroDia_one": "{{count}} para otro día",
+          "otroDia_other": "{{count}} para otros días",
+          "sinDia_one": "{{count}} sin día",
+          "sinDia_other": "{{count}} sin día",
+          "encargar_one": "{{count}} encargada",
+          "encargar_other": "{{count}} encargadas",
+          "hecha_one": "{{count}} ya hecha",
+          "hecha_other": "{{count}} ya hechas",
+          "quitar_one": "{{count}} quitada",
+          "quitar_other": "{{count}} quitadas"
+        },
+        "fin": {
+          "titulo": "Cada cosa en su sitio",
+          "igual": "Se quedan como estaban",
+          "sinCambios": "No hay prisa. Aquí estarán cuando quieras mirarlas.",
+          "resumen": "Así han quedado: {{resumen}}.",
+          "comoEstaban_one": "La otra sigue como estaba.",
+          "comoEstaban_other": "Las otras {{count}} siguen como estaban."
+        },
+        "verElDia": "Ver mi día",
+        "verSinDia_one": "Mirar la que no tiene día",
+        "verSinDia_other": "Mirar las {{count}} que no tienen día",
+        "nada": {
+          "titulo": "No quedó nada de otros días",
+          "todo": "Todo está en su sitio. Si quieres, deja mañana preparado.",
+          "conDia": "Quedan las que apuntaste sin ponerles día. Míralas cuando quieras."
+        },
+        "saltar": "Saltar"
+      },
+      "compromisos": {
+        "titulo": "Lo acordado con otros",
+        "descripcion": "Lo que se acordó hacer, y quién lo tiene.",
+        "mios": "Lo que tengo yo",
+        "deQuien": "Lo tiene {{quien}}",
+        "de": "De «{{reunion}}»",
+        "para": {
+          "hoy": "Para hoy",
+          "manana": "Para mañana",
+          "ayer": "Era para ayer",
+          "otro": "Para el {{dia}}",
+          "pasado": "Era para el {{dia}}"
+        },
+        "yaVa": "Se habla {{dia}} en «{{reunion}}»",
+        "cumplidos_one": "Ver {{count}} cumplido",
+        "cumplidos_other": "Ver {{count}} cumplidos",
+        "losCumplidos": "Cumplidos estos días",
+        "proxima": {
+          "llevar_one": "Hablarlo en «{{reunion}}»",
+          "llevar_other": "Hablar de las {{count}} en «{{reunion}}»",
+          "ver": "Se habla en «{{reunion}}»",
+          "quedar": "Apuntar una cita con {{quien}}",
+          "sinReunion": "Para poder hablarlo."
+        },
+        "hoja": {
+          "paraCuando": "Para cuándo",
+          "llevar": "Hablarlo en «{{reunion}}»",
+          "queda": "{{cuando}} · Punto por tratar",
+          "quitar": "No llevarlo a «{{reunion}}»",
+          "verReunion": "Ver «{{reunion}}»",
+          "deDonde": "De donde salió, {{dia}}",
+          "abrir": "Ver la tarea entera"
+        },
+        "vacio": {
+          "titulo": "Nada pendiente de una reunión",
+          "texto": "Cuando en una cita se acuerde algo, apúntalo en ella como acuerdo: sale aquí, con quién lo tiene."
+        }
+      },
+      "cuandoPuedo": {
+        "titulo": "Encontrar un rato libre",
+        "dura": "¿Cuánto rato?",
+        "momento": "¿A qué hora?",
+        "momentos": {
+          "da": "Da igual",
+          "manana": "Mañana",
+          "tarde": "Tarde",
+          "noche": "Noche"
+        },
+        "dias": "¿Qué días?",
+        "entre": {
+          "semana": "7 días",
+          "dosSemanas": "14 días",
+          "mes": "30 días"
+        },
+        "hay": "Tienes sitio",
+        "toca": "Toca una hora para apuntar algo en ella.",
+        "apuntar": "Apuntar algo el {{dia}}, {{horas}}",
+        "nada": "No queda un rato de {{cuanto}} en esos días.",
+        "masDias": "Mirar 30 días",
+        "horario": "Se busca dentro de estas horas.",
+        "compartir": "Mandar cuándo puedo",
+        "hoja": {
+          "titulo": "Mandar cuándo puedo",
+          "elige": "Qué días mandas",
+          "seManda": "Esto es lo que se manda",
+          "aviso": "Solo van días y horas. Lo que tienes apuntado no sale de aquí.",
+          "ninguno": "Elige al menos un día.",
+          "accion": "Compartir",
+          "fallo": "No se ha podido abrir el menú de compartir. Prueba otra vez."
+        },
+        "texto": {
+          "rato": "de {{desde}} a {{hasta}}",
+          "uno": "Puedo el {{dia}}, {{horas}}.",
+          "varios": "Puedo estos días:",
+          "dia": "{{dia}}: {{horas}}",
+          "elDia": "{{semana}} {{dia}}"
+        }
+      },
+      "reparto": {
+        "titulo": "En qué se va mi tiempo",
+        "anterior": "Semana anterior",
+        "siguiente": "Semana siguiente",
+        "semana": "{{desde}} – {{hasta}}",
+        "estaSemana": "Esta semana",
+        "nada": "Nada con hora",
+        "sinDecir": "Sin decir",
+        "deCadaParte": "{{parte}}, {{cuanto}}",
+        "comoSeCuenta": "Cuenta lo que tiene hora. Dos cosas a la vez de lo mismo cuentan una vez.",
+        "apartar": "Apartar tiempo",
+        "vacio": {
+          "titulo": "Esta semana no tiene nada con hora",
+          "texto": "Lo que apuntes con su hora se suma aquí, por partes de tu vida."
+        }
+      },
+      "horario": {
+        "titulo": "Mi horario",
+        "paraQue": "Dinos con qué horas cuentas. Así, al buscarte un hueco, no te propondremos horas que no son.",
+        "horas": "Con qué horas cuentas",
+        "deLunesAViernes": "De lunes a viernes",
+        "cuento": "Cuento con este día",
+        "cuentoConEsos": "Cuento con estos días",
+        "desde": "Desde las",
+        "hasta": "Hasta las",
+        "alReves": "La de acabar tiene que ir después de la de empezar.",
+        "no": "Sin horas",
+        "descansas": "Descansas",
+        "menosElDeDescanso": "{{horas}}, menos el {{dia}}, que descansas",
+        "sueltos": "Poner cada día por separado",
+        "igualar": "Todos como el {{dia}}, de lunes a viernes",
+        "descanso": "Tu día de descanso",
+        "descansoDetalle": "Ese día no te proponemos nada de fuera. Para Dios y para tu familia sigue habiendo sitio.",
+        "ninguno": "Ninguno",
+        "respiro": "Respiro entre una cosa y otra",
+        "respiroDetalle": "Un rato libre después de cada cita, para no ir corriendo.",
+        "seguido": "Sin respiro",
+        "predicacion": "Preparar una predicación",
+        "predicacionDetalle": "Con esto te apartamos el tiempo antes de que llegue el día.",
+        "cuantoTardas": "Cuánto tardas",
+        "enRatosDe": "En ratos de",
+        "sola": "Apartarlo al ponerle fecha",
+        "solaDetalle": "Sin preguntarte. Después lo cambias o lo quitas cuando quieras.",
+        "semanaEl": "Qué día preparas la semana",
+        "semanaElDetalle": "Ese día te lo recordamos al abrir la agenda."
+      },
+      "toca": {
+        "ahoraNo": "Ahora no",
+        "semana": {
+          "titulo": "Prepara tu semana",
+          "detalle": "Seis preguntas y te proponemos cómo organizarla."
+        },
+        "manana": {
+          "titulo": "Deja mañana preparado",
+          "detalle": "Lo que te espera y lo que más te importa."
+        },
+        "repasar": {
+          "titulo": "Repasa lo pendiente",
+          "detalle_one": "Hay {{count}} cosa de días anteriores. Decide qué hacer con ella.",
+          "detalle_other": "Hay {{count}} cosas de días anteriores. Decide qué hacer con cada una."
+        },
+        "hoy": {
+          "titulo": "Empieza el día con todo claro",
+          "detalle": "Cómo viene hoy y lo que más te importa."
+        }
+      },
+      "avisos": {
+        "titulo": "Que te lo recuerde el teléfono",
+        "descripcion": "Solo si quieres. Cuando ya lo tienes preparado, no suena.",
+        "proximo": "El próximo suena {{cuando}}.",
+        "estaVezNo": "Esta vez no hace falta: el próximo suena {{cuando}}.",
+        "semana": {
+          "paraQue": "Un aviso el día en que preparas la semana.",
+          "hora": "¿A qué hora, para la semana?"
+        },
+        "manana": {
+          "paraQue": "Un aviso al acabar el día, para dejar listo el siguiente.",
+          "hora": "¿A qué hora, para el día siguiente?"
+        }
+      }
+    },
+    "ver": {
+      "rato": "Apartado",
+      "sal": "Sal a las {{hora}}",
+      "importa": {
+        "hoy": "Lo que más importa hoy",
+        "manana": "Lo que más importa mañana"
+      },
+      "filtro": {
+        "nombre": "Qué ver",
+        "todo": "Todo",
+        "nada": "No hay nada de «{{que}}» aquí.",
+        "solo": "Solo ves «{{que}}»",
+        "soloYMas_one": "Hay {{count}} cosa más de otra parte. Toca para verla.",
+        "soloYMas_other": "Hay {{count}} cosas más de otras partes. Toca para verlas.",
+        "verTodo": "Toca para verlo todo.",
+        "abrir": "Ver por partes"
+      },
+      "deQue": {
+        "faltan_one": "{{count}} cosa sin decir de qué es",
+        "faltan_other": "{{count}} cosas sin decir de qué son",
+        "comoVa": "De un toque cada una.",
+        "titulo": "¿De qué es?",
+        "van": "{{cual}} de {{de}}",
+        "saltar": "Saltarla",
+        "anterior": "La anterior"
+      },
+      "choque": {
+        "encima": "«{{uno}}» y «{{otro}}» coinciden {{cuanto}}.",
+        "quizas": "«{{uno}}» y «{{otro}}» pueden coincidir.",
+        "sinLlegar": "Entre «{{uno}}» y «{{otro}}» faltan {{cuanto}} para llegar.",
+        "varios_one": "En {{count}} momento se juntan dos cosas.",
+        "varios_other": "En {{count}} momentos se juntan dos cosas.",
+        "titulo": "Se juntan",
+        "queHacer": "Toca la que quieras cambiar.",
+        "asi": "Está bien así",
+        "linea": {
+          "encima": "Se juntan «{{uno}}» y «{{otro}}»",
+          "quizas": "Puede que se junten «{{uno}}» y «{{otro}}»",
+          "sinLlegar": "Poco tiempo entre «{{uno}}» y «{{otro}}»"
+        }
+      },
+      "libre": {
+        "titulo": "Tienes libre",
+        "apuntar": "Apuntar algo de {{horas}}"
+      },
+      "yaPuedes": "Ya puedes empezar: {{titulo}}"
+    },
+    "choque": {
+      "encima": "A esa hora tienes «{{titulo}}» ({{cuando}}). Coinciden {{cuanto}}.",
+      "quizas": "Puede que coincida con «{{titulo}}» ({{cuando}}): no sabemos a qué hora acaba lo primero.",
+      "alLlegar": "Antes tienes «{{titulo}}» ({{cuando}}). Para llegar a tiempo te faltarían {{cuanto}}.",
+      "alSalir": "Después tienes «{{titulo}}» ({{cuando}}). Para llegar a tiempo te faltarían {{cuanto}}.",
+      "yMas_one": "Y se junta con {{count}} cosa más.",
+      "yMas_other": "Y se junta con {{count}} cosas más.",
+      "esaVez": "Como se repite, miramos solo la primera vez: {{dia}}.",
+      "esaVezDeLaSerie": "Como se repite, miramos solo la de ese día: {{dia}}.",
+      "descanso": "Es tu día de descanso.",
+      "sinHoras": "Es un día con el que no cuentas en tu horario.",
+      "horas": "Queda fuera de tu horario.",
+      "buscarOtro": "Buscar otro hueco",
+      "buscar": "Buscar un hueco",
+      "cabe": "Aquí te cabe",
+      "ninguno": "En los siguientes 30 días no vemos un hueco así de largo dentro de tu horario.",
+      "masAdelante": "Buscar más adelante",
+      "puesto": "Puesto: {{hueco}}"
     }
   },
   "crear": {
@@ -4594,7 +5343,13 @@
       "compartidos": "Tienes a otra persona con el mismo nombre, así que lo que hay a nombre de {{nombres}} sale en las dos fichas.",
       "quitar": "Quitar de Personas",
       "quitarPregunta": "Su ficha irá a la papelera, y tienes 30 días para recuperarla. Sus citas, sus oraciones y lo que hablaron se quedan donde están.",
-      "quitarConfirmar": "Quitar su ficha"
+      "quitarConfirmar": "Quitar su ficha",
+      "verle": {
+        "semana": "Quieres verle cada semana",
+        "dosSemanas": "Quieres verle cada dos semanas",
+        "mes": "Quieres verle cada mes",
+        "tresMeses": "Quieres verle cada tres meses"
+      }
     },
     "escribir": {
       "nombre": "Nombre",
@@ -4608,13 +5363,55 @@
       "quitarCumple": "Quitar el cumpleaños",
       "avisar": "Avisarme el día antes",
       "avisoPrivado": "El aviso no dice de quién es: su nombre no sale en la pantalla bloqueada.",
-      "privacidad": "Se cifra en tu teléfono. Solo lo lees tú."
+      "privacidad": "Se cifra en tu teléfono. Solo lo lees tú.",
+      "cadaCuanto": "Cada cuánto quiero verle",
+      "paraQueEs": "Para acordarte de buscarle. No lleva la cuenta de nada.",
+      "cuandoSurja": "Cuando surja"
     },
     "errores": {
       "sinNombre": "Escribe cómo se llama.",
       "nombreLargo": "El nombre es demasiado largo.",
       "notasLargas": "Las notas son demasiado largas.",
       "sinDia": "Elige también qué día es su cumpleaños, o quítalo."
+    },
+    "cadaCuanto": {
+      "semana": "Cada semana",
+      "dosSemanas": "Cada dos semanas",
+      "mes": "Cada mes",
+      "tresMeses": "Cada tres meses"
+    },
+    "paraBuscar": {
+      "titulo": "A quién podrías buscar esta semana",
+      "ocultar": "Ahora no",
+      "ocultarNombre": "No proponer a nadie ahora",
+      "todas": "Todas tus personas",
+      "toca": {
+        "semana": "Te gustaría verle cada semana",
+        "dosSemanas": "Te gustaría verle cada dos semanas",
+        "mes": "Te gustaría verle cada mes",
+        "tresMeses": "Te gustaría verle cada tres meses"
+      },
+      "oracion": "Le llevas en tus oraciones",
+      "encargo": "Le encargaste algo: quizá agradezca una mano",
+      "cita": "Cita",
+      "llamada": "Llamada",
+      "mensaje": "Mensaje",
+      "queHace": {
+        "cita": "Proponer una cita con {{nombre}}",
+        "llamada": "Apuntarme llamar a {{nombre}}",
+        "mensaje": "Apuntarme escribir a {{nombre}}"
+      },
+      "tarea": {
+        "llamada": "Llamar a {{nombre}}",
+        "mensaje": "Escribir a {{nombre}}"
+      },
+      "apuntado": {
+        "llamada": "Llamar a {{nombre}} queda en tus tareas, para cuando puedas.",
+        "mensaje": "Escribir a {{nombre}} queda en tus tareas, para cuando puedas."
+      },
+      "deshacer": "Deshacer",
+      "abrir": "Abrir la ficha de {{nombre}}",
+      "abrirla": "Abrir la tarea"
     }
   },
   "predicaciones": {
@@ -5221,6 +6018,72 @@
       "seguir": "Seguir preparando",
       "sinFecha": "Todavía sin fecha",
       "vasPor": "Por aquí vas: {{parada}}"
+    },
+    "preparar": {
+      "titulo": "Tiempo para prepararla",
+      "cita": "Preparar «{{titulo}}»",
+      "ofrecer": "¿Te aparto tiempo para prepararla?",
+      "ofrecerAyuda": "Unos ratos antes de ese día. Los ves y los cambias antes de guardarlos.",
+      "enTotal": "{{tiempo}} en total",
+      "conProximo": "{{tiempo}} en total. El próximo rato:\n{{cuando}}",
+      "apartado": "Para prepararla: {{tiempo}}",
+      "cuanto": "¿Cuánto tiempo quieres?",
+      "cuantoMas": "¿Cuánto tiempo más quieres?",
+      "como": "Cómo repartirlo",
+      "deCuanto": "Ratos de {{rato}}, {{momento}}",
+      "cadaRato": "Cada rato, de",
+      "mejor": "Mejor",
+      "momento": {
+        "cualquiera": "a cualquier hora",
+        "manana": "por la mañana",
+        "tarde": "por la tarde",
+        "noche": "por la noche"
+      },
+      "serian": "Serían estos",
+      "serianAyuda": "Toca uno para cambiarlo o quitarlo.",
+      "rato": "Rato",
+      "queDia": "Qué día",
+      "aQueHora": "A qué hora",
+      "quitarRato": "Quitar este rato",
+      "quitarEse": "Quitar el rato: {{cuando}}",
+      "sinSitio": "No queda ningún hueco antes de ese día, en las horas de tu horario. Prueba con ratos más cortos.",
+      "quitadosTodos": "Los has quitado todos. Elige cuánto tiempo quieres y saldrán otros.",
+      "faltan": "No queda sitio para {{tiempo}} más antes de ese día. Con esto ya puedes ir avanzando.",
+      "quedan": "Quedarán en tu agenda, y ahí también puedes cambiarlos. El teléfono te avisa 10 minutos antes de cada uno.",
+      "seMueven_one": "El rato que ya no caía antes de ese día se mueve aquí.",
+      "seMueven_other": "Los {{count}} ratos que ya no caían antes de ese día se mueven aquí.",
+      "apartar": "Apartar",
+      "apartados_one": "Listo: {{count}} rato apartado, {{tiempo}} en total.",
+      "apartados_other": "Listo: {{count}} ratos apartados, {{tiempo}} en total.",
+      "deshacer": "Deshacer",
+      "fuera_one": "{{count}} rato para prepararla ya no cae antes de su día. Tú decides qué hacer con él.",
+      "fuera_other": "{{count}} ratos para prepararla ya no caen antes de su día. Tú decides qué hacer con ellos.",
+      "sinDia_one": "Ya no tiene fecha, y en tu agenda sigue {{count}} rato para prepararla.",
+      "sinDia_other": "Ya no tiene fecha, y en tu agenda siguen {{count}} ratos para prepararla.",
+      "repartir": "Repartir de nuevo",
+      "quitarlos_one": "Quitarlo de la agenda",
+      "quitarlos_other": "Quitarlos de la agenda",
+      "quitados_one": "{{count}} rato quitado de tu agenda.",
+      "quitados_other": "{{count}} ratos quitados de tu agenda.",
+      "porVenir": "Por venir",
+      "ninguno": "No hay ningún rato por venir.",
+      "tenidos": "Ya le has dedicado {{tiempo}}.",
+      "mas": "Apartar más tiempo",
+      "sinDiaPorDelante": "Cuando tenga una fecha por delante, aquí podrás apartar tiempo para prepararla.",
+      "alEliminar_one": "En tu agenda queda {{count}} rato para prepararla.",
+      "alEliminar_other": "En tu agenda quedan {{count}} ratos para prepararla.",
+      "eliminarCon_one": "Eliminarla y quitar el rato",
+      "eliminarCon_other": "Eliminarla y quitar los ratos",
+      "eliminarSolo": "Eliminarla y dejar los ratos",
+      "unDia": "{{semana}} {{numero}}",
+      "paraPrepararla": "Para prepararla",
+      "momentos": {
+        "cualquiera": "A cualquier hora",
+        "manana": "Por la mañana",
+        "tarde": "Por la tarde",
+        "noche": "Por la noche"
+      },
+      "elRato": "{{dia}}\n{{horas}}"
     }
   }
 }

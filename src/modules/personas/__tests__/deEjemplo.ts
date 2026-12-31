@@ -1,5 +1,5 @@
 // Personas, citas y oraciones de mentira, ya abiertas.
-import type { Apunte } from '@modules/agenda/models/apunte';
+import { SIN_ORGANIZAR, type Apunte } from '@modules/agenda/models/apunte';
 import type { Encuentro } from '@modules/agenda/models/encuentro';
 import type { Peticion } from '@modules/oracion/models/peticion';
 
@@ -13,6 +13,7 @@ export const persona = (nombre: string, mas: Partial<Persona> = {}): Persona => 
   nombresDeAntes: [],
   cumple: null,
   avisoDeCumple: false,
+  cadaCuanto: null,
   notas: '',
   creadoEn: CUANDO,
   actualizadoEn: CUANDO,
@@ -36,6 +37,7 @@ export const cita = (titulo: string, personas: string[], mas: Partial<Apunte> = 
   hechas: [],
   acuerdoDe: '',
   encargadaA: '',
+  ...SIN_ORGANIZAR,
   completadaEn: null,
   creadoEn: CUANDO,
   actualizadoEn: CUANDO,

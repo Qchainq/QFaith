@@ -111,6 +111,13 @@ export const avisoDePredicacion = ({ id, fecha, hora, aviso }: PredicacionConAvi
   apunte: { ...COMO_UNA_CITA, id, fecha, hora, aviso },
 });
 
+/** De una cita que todavía no se ha guardado, y que no se repite. */
+export const avisoDeUnaCita = (
+  cuando: Pick<ApunteConAviso, 'fecha' | 'hora' | 'aviso'>,
+  ahora: Date,
+): RecordatorioPedido | undefined =>
+  proximoAvisoDe({ ...COMO_UNA_CITA, id: 'esta', ...cuando }, ahora);
+
 export interface LoQueAvisa {
   readonly apuntes: readonly ApunteConAviso[];
   readonly personas?: readonly PersonaConAviso[];

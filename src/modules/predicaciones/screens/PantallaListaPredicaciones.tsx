@@ -5,6 +5,7 @@
 // (invariante 12).
 import { useTranslation } from 'react-i18next';
 
+import { useDuracionLegible } from '@modules/agenda/components/organizar/aspecto';
 import { diasEntre } from '@modules/agenda/models/repeticion';
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
@@ -39,6 +40,8 @@ export interface PropsPantallaListaPredicaciones {
   /** Las que hay y no se pueden abrir aquí. */
   readonly ilegibles: number;
   readonly ahora: Date;
+  /** Los minutos que hay apartados para preparar cada una. */
+  readonly apartado?: ReadonlyMap<string, number>;
   readonly seVen: CuantasSeVen;
   readonly alVerMas: (grupo: GrupoLargo) => void;
   /** Por dónde se iba en la lista. */
@@ -55,6 +58,7 @@ export function PantallaListaPredicaciones({
   predicaciones,
   ilegibles,
   ahora,
+  apartado,
   seVen,
   alVerMas,
   sitio,
@@ -65,6 +69,7 @@ export function PantallaListaPredicaciones({
   alBuscar,
 }: PropsPantallaListaPredicaciones) {
   const { t } = useTranslation();
+  const duracion = useDuracionLegible();
   const hoy = diaDe(ahora.toISOString());
   const cuando = useCuando(hoy);
   const grupos = repartir(predicaciones, ahora);
@@ -72,6 +77,10 @@ export function PantallaListaPredicaciones({
   const vacia = predicaciones.length === 0;
   const laDeAhora = conLaQueSeEsta(grupos);
 
+  const suTiempo = ({ id }: Predicacion): string => {
+    const minutos = apartado?.get(id) ?? 0;
+    return minutos === 0 ? '' : t('predicaciones.preparar.apartado', { tiempo: duracion(minutos) });
+  };
   const enCuantos = ({ fecha }: Predicacion): string => {
     const faltan = fecha === null ? 0 : diasEntre(hoy, fecha);
     return faltan > 1 && faltan <= SE_CUENTAN ? t('predicaciones.dentroDe', { count: faltan }) : '';
@@ -143,6 +152,7 @@ export function PantallaListaPredicaciones({
               t('predicaciones.lista.vasPor', {
                 parada: t(`predicaciones.paradas.${paradaEnLaQueVa(laDeAhora)}.nombre`),
               }),
+              suTiempo(laDeAhora),
             ]
               .filter((parte) => parte !== '')
               .join('\n')}

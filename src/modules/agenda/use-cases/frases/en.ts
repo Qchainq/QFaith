@@ -7,7 +7,7 @@ import {
   primerDiaDe,
   ultimoDiaDe,
 } from '@shared/i18n/calendario';
-import { EL_ULTIMO } from '@shared/services/contenido/agenda';
+import { EL_ULTIMO, type ClaseDeBloque, type Prioridad } from '@shared/services/contenido/agenda';
 
 import { esCapitulo } from './citas';
 import {
@@ -18,8 +18,13 @@ import {
   deUnoAOtro,
   diaYMes,
   duranteUnMes,
+  elCamino,
   enFecha,
   enFechaConMes,
+  esDeCadaDiaConSuRato,
+  FIN_DE_TROZO,
+  loQueDuraLaCita,
+  loQueLleva,
   MINUTOS_POR,
   noEsElPrimero,
   nombresTras,
@@ -30,6 +35,7 @@ import {
   salvoSi,
   trasHueco,
   unaDe,
+  vaAparte,
   vanSeguidos,
   yaHaEmpezado,
   type Franja,
@@ -1126,6 +1132,150 @@ const DESAYUNO = new RegExp(
     'breakfast\\b(?! (?:clean|committee|plan|prep|set|shop|team))',
 );
 
+// ── Lo de organizarse ────────────────────────────────────────────────────
+
+/** «Prayer time with the youth» es una reunión: el rato propio acaba ahí. */
+const SOLO_ESO = `(?: alone)?${FIN_DE_TROZO}`;
+/** En familia se está en el parque o con los abuelos. En la iglesia, es un culto. */
+const CON_ELLOS = `(?:${FIN_DE_TROZO}|(?= (?:at|in|with) )(?!.*\\b(?:church|chapel|congregation)\\b))`;
+const RATOS: readonly (readonly [bloque: ClaseDeBloque, dicho: string])[] = [
+  [
+    'oracion',
+    `(?:(?:prayer|quiet|devotional) time|time (?:of|for|in) prayer|time to pray|time (?:alone )?with (?:god|the lord))${SOLO_ESO}`,
+  ],
+  ['estudio', `(?:(?:bible )?study time|time (?:of|for|to) (?:bible )?study)${SOLO_ESO}`],
+  [
+    'familia',
+    `(?:family time|time (?:with|for) (?:the |my |our )?family|time as a family)${CON_ELLOS}`,
+  ],
+  ['descanso', `(?:rest time|down ?time|time (?:to|for|of) rest)${SOLO_ESO}`],
+  ['pendientes', `(?:time for (?:my )?to-?dos|to-?do time)${SOLO_ESO}`],
+];
+/** Dicho con una sola palabra, solo si es de cada día: «Prayer Thursday at 7» es un culto. */
+const DE_CADA_DIA: Readonly<Record<string, ClaseDeBloque>> = {
+  prayer: 'oracion',
+  pray: 'oracion',
+  devotions: 'oracion',
+  devotional: 'oracion',
+  study: 'estudio',
+  family: 'familia',
+  rest: 'descanso',
+};
+const UN = '(?:(?:some|a|my|our) )?';
+const APARTAR = `(?:block|set aside|save|make|reserve) (?:off |out )?(?=${UN}(?:${RATOS.map(([, dicho]) => dicho).join('|')}))`;
+
+const BLOQUES_DICHOS: readonly Regla[] = [
+  ...RATOS.map(([bloque, dicho]): Regla => ({
+    patron: new RegExp(`^[^a-z]*${UN}${dicho}`, 'g'),
+    // Así se llama: «Prayer time».
+    leer: () => ({ bloque, seQueda: true }),
+  })),
+  {
+    patron: new RegExp(`^[^a-z]*(${unaDe(DE_CADA_DIA)})${FIN_DE_TROZO}`, 'g'),
+    leer: ({ grupos: [cual = ''], despues, hallado }) =>
+      esDeCadaDiaConSuRato(hallado) && !/[a-z]/.test(despues)
+        ? { bloque: DE_CADA_DIA[cual]!, seQueda: true }
+        : null,
+  },
+];
+
+/** Lo que se tarda es de minutos o de horas. */
+const UN_POCO = `(?:(?:about|around) )?(half an|${N}(?: and a half)?)[\\s-]?(minutes?|mins?|hours?)( and a half)?\\b`;
+
+const CAMINOS: readonly Regla[] = [
+  {
+    patron: new RegExp(
+      `\\b(?:(?:with|and|allow|allowing|it takes|takes|a|an) )?${UN_POCO} (?:to get there|to get to|to arrive|of travel|travel(?: time)?|drive(?: there)?|away|commute|there)\\b`,
+      'g',
+    ),
+    leer: ({ grupos: [cuantos, unidad, pico], hallado }) =>
+      elCamino(minutosDe(cuantos, unidad, pico), hallado),
+  },
+];
+
+const LO_QUE_DURA_LA_CITA: readonly Regla[] = [
+  {
+    patron: new RegExp(`\\b(?:lasts )?${UN_POCO}${FIN_DE_TROZO}`, 'g'),
+    leer: ({ grupos: [cuantos, unidad, pico], antes, hallado }) =>
+      vaAparte(antes) ? loQueDuraLaCita(minutosDe(cuantos, unidad, pico), hallado) : null,
+  },
+];
+
+const SIN_PRISA = "(?:(?:there['’]?s )?no (?:rush|hurry)|(?:it['’]?s )?not urgent)";
+/** Lo demás que se dice es que no corre prisa. */
+const PRIORIDAD_DE: Readonly<Record<string, Prioridad>> = {
+  urgent: 'urgente',
+  important: 'importante',
+};
+/** «Do something urgent», «fix the most urgent»: ahí dice qué. */
+const DICE_QUE_ES =
+  /\b(?:something|anything|nothing|more|most|less|so|very|is|be|not|a|an|the|and|or|of) $/;
+const CON_OBJETO = /[a-z]+[^a-z]+[a-z]/;
+
+const PRIORIDADES_DICHAS: readonly Regla[] = [
+  {
+    // «Urgent: call Ana», y no «Urgent call with Ana».
+    patron: new RegExp(`^\\s*(urgent|important|${SIN_PRISA})\\b!*\\s*[:,.–—-]`, 'g'),
+    leer: ({ grupos: [como = ''] }) => ({ prioridad: PRIORIDAD_DE[como] ?? 'baja' }),
+  },
+  {
+    patron: new RegExp(`\\b(?:and )?${SIN_PRISA}${FIN_DE_TROZO}`, 'g'),
+    leer: () => ({ prioridad: 'baja' }),
+  },
+  {
+    patron: new RegExp(
+      `\\b(?:(?:and|it[\'’]?s) )?(?:very )?(urgent|important)${FIN_DE_TROZO}`,
+      'g',
+    ),
+    leer: ({ grupos: [como = ''], antes }) =>
+      vaAparte(antes) ? { prioridad: PRIORIDAD_DE[como]! } : null,
+  },
+  {
+    patron: new RegExp(`\\burgent(?:ly)?${FIN_DE_TROZO}`, 'g'),
+    leer: ({ antes }) =>
+      CON_OBJETO.test(antes) && !DICE_QUE_ES.test(antes) ? { prioridad: 'urgente' } : null,
+  },
+];
+
+/** «Read 15 minutes»: los minutos son lo que se hace, y sin ellos la frase se queda coja. */
+const TRAS_LO_QUE_SE_MIDE =
+  /^[^a-z]*(?:pray|read|study|practi[cs]e|write|clean|memorize|review)\s+$/;
+/** «Ask for 30 minutes», «extend the rehearsal 30 minutes»: es cuánto se mueve, o qué se pide. */
+const MIDE_OTRA_COSA =
+  /^[^a-z]*(?:add|ask|book|cancel|cook|give|move|order|record|reserve|schedule|set|shorten|extend|delay)\b/;
+/** «The 20 minutes», «every 20 min», «in the first 30 minutes». */
+const ES_DE_LO_DE_DELANTE =
+  /\b(?:of|the|at|in|on|by|every|each|first|last|next|other|another|more|less|within|and|or|to|than|from|with) $/;
+
+const LO_QUE_LLEVA: readonly Regla[] = [
+  {
+    patron: new RegExp(`\\b${UN_POCO}${FIN_DE_TROZO}`, 'g'),
+    leer: ({ grupos: [cuantos, unidad, pico], antes }) => {
+      const lleva = TRAS_LO_QUE_SE_MIDE.test(antes)
+        ? loQueLleva(minutosDe(cuantos, unidad, pico))
+        : null;
+      return lleva && { ...lleva, seQueda: true };
+    },
+  },
+  {
+    patron: new RegExp(
+      `(?:\\(\\s*)?\\b(?:it )?(?:(?:takes|will take|should take) )?${UN_POCO}(?:\\s*\\))?${FIN_DE_TROZO}`,
+      'g',
+    ),
+    leer: ({ grupos: [cuantos, unidad, pico], entero, antes }) =>
+      entero.startsWith('(') || vaAparte(antes)
+        ? loQueLleva(minutosDe(cuantos, unidad, pico))
+        : null,
+  },
+  {
+    patron: new RegExp(`\\b${UN_POCO}${FIN_DE_TROZO}`, 'g'),
+    leer: ({ grupos: [cuantos, unidad, pico], antes }) =>
+      CON_OBJETO.test(antes) && !MIDE_OTRA_COSA.test(antes) && !ES_DE_LO_DE_DELANTE.test(antes)
+        ? loQueLleva(minutosDe(cuantos, unidad, pico))
+        : null,
+  },
+];
+
 export const EN: Lengua = {
   temas: [
     AVISOS,
@@ -1143,6 +1293,16 @@ export const EN: Lengua = {
     salvoSi(({ antes }) => TRAS_APLAZAR.test(antes), FINALES),
     [...salvoSi(noEsEseDia, FECHAS), ESCUELA_DOMINICAL],
   ],
+  deCitas: [
+    [{ patron: new RegExp(`^\\s*${APARTAR}`, 'g'), leer: () => ({}) }],
+    BLOQUES_DICHOS,
+    CAMINOS,
+    LO_QUE_DURA_LA_CITA,
+  ],
+  deTareas: [PRIORIDADES_DICHAS, LO_QUE_LLEVA],
+  deEntrada: new RegExp(
+    `^\\s*(?:(?:urgent|important|${SIN_PRISA})\\b!*\\s*[:,.–—-]+\\s*|${APARTAR})`,
+  ),
   // Solo si se trata de eso: ni la fiesta, ni el regalo, ni ir a él son cada año.
   anual:
     /^[^a-z]*(?!(?:attend|celebrate|visit|host|join|enjoy) )(?:(?:my|our|the) )?(?:(?:[a-z-]+ )?[a-z-]+['’]s? )?(?:wedding |church )?(?:birthday|anniversary)\b(?! (?:[a-z]+ )?(?:party|gift|present|cake|card|dinner|lunch|service)\b)/,

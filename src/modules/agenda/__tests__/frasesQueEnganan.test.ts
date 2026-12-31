@@ -16,6 +16,11 @@ const NADA: Entendido = {
   personas: [],
   repeticion: null,
   aviso: null,
+  bloque: null,
+  prioridad: null,
+  traslado: null,
+  lleva: null,
+  sinTitulo: false,
 };
 const cada = (
   cual: 'dia' | 'semana' | 'mes' | 'ano',
@@ -202,7 +207,11 @@ describe('un día de cada mes', () => {
     ],
     ['Junta el segundo día hábil de cada mes', 'Junta el segundo día hábil de cada mes', {}],
     ['Pagar los días 5 y 20 de cada mes', 'Pagar los días 5 y 20 de cada mes', tarea()],
-    ['Orar cada día 15 minutos', 'Orar 15 minutos', tarea({ fecha: HOY, repeticion: cada('dia') })],
+    [
+      'Orar cada día 15 minutos',
+      'Orar 15 minutos',
+      tarea({ fecha: HOY, repeticion: cada('dia'), lleva: 15 }),
+    ],
   ]);
   comprobar('en', [
     ['Rent on the first of every month', 'Rent', { fecha: '2027-04-01', repeticion: cada('mes') }],
@@ -1608,4 +1617,241 @@ describe('«a week from today» es dentro de siete días', () => {
   comprobarOtroDia('en', [
     ['2026-12-29', 'Meet Luis a week from today at 4', 'Meet Luis', cita('2027-01-05', '16:00')],
   ]);
+});
+
+describe('un rato que se aparta, y lo que solo lo parece', () => {
+  const OCHO = cita(MANANA, '08:00');
+  comprobar('es', [
+    [
+      'Tiempo de oración todos los días de 6:30 a 7:00',
+      'Tiempo de oración',
+      cita(MANANA, '06:30', { horaFin: '07:00', repeticion: cada('dia'), bloque: 'oracion' }),
+    ],
+    [
+      'Oración todos los días de 6:30 a 7:00',
+      'Oración',
+      cita(MANANA, '06:30', { horaFin: '07:00', repeticion: cada('dia'), bloque: 'oracion' }),
+    ],
+    [
+      'Tiempo en familia en el parque el domingo a las 5',
+      'Tiempo en familia en el parque',
+      cita(DOMINGO, '17:00', { bloque: 'familia' }),
+    ],
+    [
+      'Apartar tiempo para la familia el domingo',
+      'Tiempo para la familia',
+      { clase: 'cita', fecha: DOMINGO, bloque: 'familia' },
+    ],
+    [
+      'Tiempo de oración mañana a las 6',
+      'Tiempo de oración',
+      cita(MANANA, '06:00', { bloque: 'oracion' }),
+    ],
+    [
+      'Tiempo de oración mañana a las 6 de la tarde',
+      'Tiempo de oración',
+      cita(MANANA, '18:00', { bloque: 'oracion' }),
+    ],
+    ['Tiempo de oración a las 6', 'Tiempo de oración', cita(null, '18:00', { bloque: 'oracion' })],
+    [
+      'Un rato para pendientes mañana de 9 a 10',
+      'Un rato para pendientes',
+      cita(MANANA, '09:00', { horaFin: '10:00', bloque: 'pendientes' }),
+    ],
+    [
+      'Tiempo de descanso mañana a las 8, media hora',
+      'Tiempo de descanso',
+      { ...OCHO, horaFin: '08:30', bloque: 'descanso' },
+    ],
+    // Con otros, por otros o de otros: es una reunión.
+    ['Tiempo de oración con los jóvenes mañana a las 8', 'Tiempo de oración con los jóvenes', OCHO],
+    [
+      'Tiempo de estudio con Marta mañana a las 8',
+      'Tiempo de estudio con Marta',
+      { ...OCHO, personas: ['Marta'] },
+    ],
+    ['Estudio con Marta mañana a las 8', 'Estudio con Marta', { ...OCHO, personas: ['Marta'] }],
+    ['Tiempo con la familia Ruiz mañana a las 8', 'Tiempo con la familia Ruiz', OCHO],
+    ['Tiempo en familia en la iglesia mañana a las 8', 'Tiempo en familia en la iglesia', OCHO],
+    ['Tiempo de descanso del equipo mañana a las 8', 'Tiempo de descanso del equipo', OCHO],
+    ['Oración mañana a las 8', 'Oración', OCHO],
+    [
+      'Oración los martes de 7 a 8',
+      'Oración',
+      cita(HOY, '19:00', { horaFin: '20:00', repeticion: cadaSemana(2) }),
+    ],
+    ['Familia Ruiz mañana a las 8', 'Familia Ruiz', OCHO],
+    [
+      'Apartar tiempo para el informe mañana',
+      'Apartar tiempo para el informe',
+      tarea({ fecha: MANANA }),
+    ],
+  ]);
+  comprobar('en', [
+    [
+      'Prayer time every day 6:30-7am',
+      'Prayer time',
+      cita(MANANA, '06:30', { horaFin: '07:00', repeticion: cada('dia'), bloque: 'oracion' }),
+    ],
+    [
+      'Block family time tomorrow at 5',
+      'Family time',
+      cita(MANANA, '17:00', { bloque: 'familia' }),
+    ],
+    [
+      'Time to rest tomorrow at 5, 30 min',
+      'Time to rest',
+      cita(MANANA, '17:00', { horaFin: '17:30', bloque: 'descanso' }),
+    ],
+    [
+      'Prayer time with the youth tomorrow at 5',
+      'Prayer time with the youth',
+      cita(MANANA, '17:00'),
+    ],
+    [
+      'Study with Marta tomorrow from 5 to 6',
+      'Study with Marta',
+      cita(MANANA, '17:00', { horaFin: '18:00', personas: ['Marta'] }),
+    ],
+    ['Family time at church tomorrow at 5', 'Family time at church', cita(MANANA, '17:00')],
+    ['Prayer tomorrow at 5', 'Prayer', cita(MANANA, '17:00')],
+  ]);
+});
+
+describe('lo que corre prisa, y lo que se llama así', () => {
+  comprobar('es', [
+    ['Llamar al contador, urgente', 'Llamar al contador', tarea({ prioridad: 'urgente' })],
+    ['Llamar al contador urgente', 'Llamar al contador', tarea({ prioridad: 'urgente' })],
+    ['Urgente: llamar al contador', 'Llamar al contador', tarea({ prioridad: 'urgente' })],
+    ['Urgente llamar al contador', 'Llamar al contador', tarea({ prioridad: 'urgente' })],
+    [
+      'Pagar el seguro mañana, muy importante',
+      'Pagar el seguro',
+      tarea({ fecha: MANANA, prioridad: 'importante' }),
+    ],
+    ['Ordenar el garaje sin prisa', 'Ordenar el garaje', tarea({ prioridad: 'baja' })],
+    ['Ordenar el garaje, no es urgente', 'Ordenar el garaje', tarea({ prioridad: 'baja' })],
+    [
+      'Recuérdame lo del seguro, sin prisa',
+      'Lo del seguro',
+      tarea({ aviso: 0, prioridad: 'baja' }),
+    ],
+    // Es cómo es la reunión, y una reunión no se guarda como urgente: se queda escrito.
+    [
+      'Reunión urgente de la familia Ruiz mañana a las 8',
+      'Reunión urgente de la familia Ruiz',
+      cita(MANANA, '08:00'),
+    ],
+    ['Importante reunión mañana a las 8', 'Importante reunión', cita(MANANA, '08:00')],
+    [
+      'Reunión de líderes mañana a las 8, urgente',
+      'Reunión de líderes urgente',
+      cita(MANANA, '08:00'),
+    ],
+    ['Hacer lo más urgente', 'Hacer lo más urgente', tarea()],
+    ['Decir algo importante', 'Decir algo importante', tarea()],
+    ['Enviar el informe importante', 'Enviar el informe importante', tarea()],
+    ['Leer el salmo sin prisa', 'Leer el salmo sin prisa', tarea()],
+    ['Orar sin prisa', 'Orar sin prisa', tarea()],
+  ]);
+  comprobar('en', [
+    ['Call the accountant, urgent', 'Call the accountant', tarea({ prioridad: 'urgente' })],
+    ['Urgent: call the accountant', 'Call the accountant', tarea({ prioridad: 'urgente' })],
+    ['Clean the garage, no rush', 'Clean the garage', tarea({ prioridad: 'baja' })],
+    ['Clean the garage, not urgent', 'Clean the garage', tarea({ prioridad: 'baja' })],
+    [
+      'Pay the insurance tomorrow, important',
+      'Pay the insurance',
+      tarea({ fecha: MANANA, prioridad: 'importante' }),
+    ],
+    [
+      'Urgent call with Ana tomorrow at 5',
+      'Urgent call with Ana',
+      cita(MANANA, '17:00', { personas: ['Ana'] }),
+    ],
+    ['Do something important', 'Do something important', tarea()],
+    ['Send the most urgent', 'Send the most urgent', tarea()],
+    [
+      'Urgent meeting of the Ruiz family tomorrow at 5',
+      'Urgent meeting of the Ruiz family',
+      cita(MANANA, '17:00'),
+    ],
+  ]);
+});
+
+describe('lo que lleva una tarea, y otros minutos', () => {
+  comprobar('es', [
+    ['Preparar el acta, 30 min', 'Preparar el acta', tarea({ lleva: 30 })],
+    ['Preparar el acta (una hora y media)', 'Preparar el acta', tarea({ lleva: 90 })],
+    ['Preparar el acta 45 minutos', 'Preparar el acta', tarea({ lleva: 45 })],
+    [
+      'Preparar el acta mañana, unos 20 min, urgente',
+      'Preparar el acta',
+      tarea({ fecha: MANANA, lleva: 20, prioridad: 'urgente' }),
+    ],
+    ['Leer 20 minutos', 'Leer 20 minutos', tarea({ lleva: 20 })],
+    ['Preparar una charla de 30 minutos', 'Preparar una charla de 30 minutos', tarea()],
+    ['Adelantar el ensayo 30 minutos', 'Adelantar el ensayo 30 minutos', tarea()],
+    ['Pedir una hora', 'Pedir una hora', tarea()],
+    ['Pedir al médico una hora', 'Pedir al médico una hora', tarea()],
+    ['Preparar el viaje, 3 días', 'Preparar el viaje, 3 días', tarea()],
+    ['Avisar a los 20 minutos', 'Avisar a los 20 minutos', tarea()],
+    ['Comprar 20 minutos de saldo', 'Comprar 20 minutos de saldo', tarea()],
+    // De una cita es lo que dura.
+    ['Café mañana a las 5, 30 min', 'Café', cita(MANANA, '17:00', { horaFin: '17:30' })],
+    ['Café mañana de 5 a 6, 30 min', 'Café 30 min', cita(MANANA, '17:00', { horaFin: '18:00' })],
+  ]);
+  comprobar('en', [
+    ['Prepare the minutes, 30 min', 'Prepare the minutes', tarea({ lleva: 30 })],
+    ['Prepare the minutes (half an hour)', 'Prepare the minutes', tarea({ lleva: 30 })],
+    ['Read 20 minutes', 'Read 20 minutes', tarea({ lleva: 20 })],
+    ['Prepare a talk of 30 minutes', 'Prepare a talk of 30 minutes', tarea()],
+    ['Extend the rehearsal 30 minutes', 'Extend the rehearsal 30 minutes', {}],
+    ['Coffee tomorrow at 5, 30 min', 'Coffee', cita(MANANA, '17:00', { horaFin: '17:30' })],
+  ]);
+});
+
+describe('lo que se tarda en llegar', () => {
+  const CINCO = cita(MANANA, '17:00', { traslado: 20 });
+  comprobar('es', [
+    ['Café mañana a las 5, 20 min para llegar', 'Café', CINCO],
+    ['Café mañana a las 5 y 20 minutos de camino', 'Café', CINCO],
+    ['Café mañana a las 5, tardo 20 min', 'Café', CINCO],
+    [
+      'Boda el domingo a las 12, media hora para llegar, con Marta',
+      'Boda con Marta',
+      cita(DOMINGO, '12:00', { traslado: 30, personas: ['Marta'] }),
+    ],
+    // Sin hora no se sabe cuándo salir: se queda escrito, y no se pierde.
+    ['Café mañana, 20 min para llegar', 'Café 20 min para llegar', { fecha: MANANA }],
+    ['Comprar el pan, 20 min para llegar', 'Comprar el pan, 20 min para llegar', tarea()],
+    ['Café mañana a las 5, 20 min antes', 'Café', cita(MANANA, '17:00', { aviso: 20 })],
+  ]);
+  comprobar('en', [
+    ['Coffee tomorrow at 5, 20 min to get there', 'Coffee', CINCO],
+    ['Coffee tomorrow at 5, 20 minutes away', 'Coffee', CINCO],
+    ['Coffee tomorrow at 5, 20-minute drive', 'Coffee', CINCO],
+    ['Coffee tomorrow, 20 min to get there', 'Coffee 20 min to get there', { fecha: MANANA }],
+  ]);
+});
+
+it('lo que se ha elegido a mano manda sobre lo que parezca la frase', () => {
+  const con = (frase: string, mas: Partial<Parameters<typeof entenderFrase>[1]>) =>
+    entenderFrase(frase, { idioma: 'es', hoy: HOY, ahora: 600, dia: HOY, ...mas });
+  // De una tarea que se ha dicho que es cita no se guarda si corre prisa: se queda escrito.
+  expect(con('Llamar a Juan, urgente', { elegida: 'cita' })).toMatchObject({
+    titulo: 'Llamar a Juan, urgente',
+    prioridad: null,
+  });
+  expect(con('Tiempo de oración, 20 min', { elegida: 'tarea' })).toMatchObject({
+    titulo: 'Tiempo de oración',
+    bloque: null,
+    lleva: 20,
+  });
+  expect(con('El contador, urgente', { siNoSeSabe: 'tarea' })).toMatchObject({
+    titulo: 'El contador',
+    clase: null,
+    prioridad: 'urgente',
+  });
+  expect(con('Mañana de 5 a 6', {})).toMatchObject({ titulo: 'Mañana de 5 a 6', sinTitulo: true });
 });

@@ -8,12 +8,27 @@ import { z } from 'zod';
 import { diaDeLaSemanaDe, moverDia } from '@shared/i18n/calendario';
 import { proximoAvisoDe } from '@modules/notificaciones/use-cases/recordatoriosDeAgenda';
 import { ErrorApp } from '@shared/errores/erroresApp';
-import { EL_ULTIMO, esquemaAntelacion, esquemaRepeticion } from '@shared/services/contenido/agenda';
-import type { Repeticion } from '@shared/services/contenido/agenda';
+import {
+  AMBITOS,
+  ANTELACIONES,
+  BLOQUES,
+  EL_ULTIMO,
+  esquemaAntelacion,
+  esquemaRepeticion,
+  PRIORIDADES,
+} from '@shared/services/contenido/agenda';
+import type { ClaseDeBloque, Repeticion } from '@shared/services/contenido/agenda';
 import { aHora, aMinutoDelDia, leerHora } from '@shared/services/notificaciones/programacion';
 import type { RecordatorioPedido } from '@shared/services/notificaciones/servicioNotificaciones';
 
-import { CLASES, diasDeMas, type Apunte, type BorradorApunte } from '../models/apunte';
+import {
+  CLASES,
+  diasDeMas,
+  loDeOrganizar,
+  SIN_ORGANIZAR,
+  type Apunte,
+  type BorradorApunte,
+} from '../models/apunte';
 import { diasEntre, ordenDe } from '../models/repeticion';
 import { entenderFrase, type CuandoSeEscribe } from './entenderFrase';
 
@@ -29,6 +44,13 @@ const CAMPOS = [
   'notas',
   'aviso',
   'repeticion',
+  'ambito',
+  'prioridad',
+  'bloque',
+  'traslado',
+  'lleva',
+  'esperaA',
+  'preparaA',
 ] as const;
 type Campo = (typeof CAMPOS)[number];
 
@@ -61,16 +83,41 @@ export const esquemaFormularioApunte = z.object({
   acuerdoDe: z.string().default(''),
   /** A quién se le encarga una tarea. */
   encargadaA: z.string().default(''),
+  // Lo de organizarse. Lo que se dejó a medias antes de que existiera no lo dice.
+  ambito: z.enum(AMBITOS).nullable().default(null),
+  prioridad: z.enum(PRIORIDADES).nullable().default(null),
+  bloque: z.enum(BLOQUES).nullable().default(null),
+  /** En minutos, los dos. */
+  traslado: z.number().int().nullable().default(null),
+  lleva: z.number().int().nullable().default(null),
+  /** Los identificadores de las tareas que van antes. */
+  esperaA: z.array(z.string()).default([]),
+  /** No se escribe aquí: la lleva un rato que se apartó para prepararla. */
+  preparaA: z.string().default(''),
+  /** El aviso lo dice la frase: ya no es una propuesta. */
+  avisoPedido: z.boolean().default(false),
   /** Lo que se ha cambiado a mano. */
   aMano: z.array(z.enum(CAMPOS)),
 });
 export type FormularioApunte = z.infer<typeof esquemaFormularioApunte>;
-type Datos = Pick<FormularioApunte, Campo>;
+/** Lo que se puede poner a mano, o traer puesto de otra pantalla. */
+export type DatosDeApunte = Pick<FormularioApunte, Campo>;
+type Datos = DatosDeApunte;
 
 /** Lo que dura una cita mientras no se diga otra cosa. */
 const LO_QUE_DURA = 60;
+/** Y lo que uno se suele apartar para cada cosa. */
+const DURA_UN_BLOQUE: Readonly<Partial<Record<ClaseDeBloque, number>>> = {
+  oracion: 30,
+  familia: 120,
+};
+export const loQueSuele = (bloque: ClaseDeBloque | null): number =>
+  (bloque === null ? undefined : DURA_UN_BLOQUE[bloque]) ?? LO_QUE_DURA;
+
 /** El que se propone para una cita, y los que siguen si es tan pronto que ya habría pasado. */
-const AVISOS_DE_CITA = [30, 10, 0] as const;
+const AVISOS_DE_CITA: readonly number[] = [30, 10, 0];
+/** A lo que uno se aparta en casa no hay que ir. */
+const AVISOS_DE_UN_BLOQUE: readonly number[] = [10, 0];
 const UN_DIA = 1440;
 
 /** El momento en que se escribe: el día y los minutos que han pasado de él. */
@@ -78,7 +125,14 @@ export type Ahora = Pick<CuandoSeEscribe, 'hoy' | 'ahora'>;
 
 /** Con hora se avisa. Sin ella no se sabe cuándo, y hay que pedirlo. */
 function avisoSupuesto(
-  { clase, fecha, hora, repeticion }: Pick<Datos, 'clase' | 'fecha' | 'hora' | 'repeticion'>,
+  {
+    clase,
+    fecha,
+    hora,
+    repeticion,
+    bloque,
+    traslado,
+  }: Pick<Datos, 'clase' | 'fecha' | 'hora' | 'repeticion' | 'bloque' | 'traslado'>,
   { hoy, ahora }: Ahora,
 ): number | null {
   if (hora === '') return null;
@@ -86,8 +140,13 @@ function avisoSupuesto(
   // Para «un café en un cuarto de hora», media hora antes no sirve. De lo que se repite
   // sí: el de hoy no llega, y todos los demás sí.
   const empieza = fecha === hoy && repeticion === null ? enMinutos(hora) : null;
-  const llega = AVISOS_DE_CITA.find((aviso) => empieza === null || empieza - aviso > ahora);
-  return llega ?? AVISOS_DE_CITA[0];
+  const deSuyo = bloque === null ? AVISOS_DE_CITA : AVISOS_DE_UN_BLOQUE;
+  const [suyo = 0] = deSuyo;
+  // Si se tarda una hora en llegar, media hora antes ya es tarde.
+  const conCamino = ANTELACIONES.find((aviso) => aviso !== null && aviso >= (traslado ?? 0)) ?? 0;
+  const avisos = conCamino > suyo ? [conCamino, ...deSuyo] : deSuyo;
+  const llega = avisos.find((aviso) => empieza === null || empieza - aviso > ahora);
+  return llega ?? avisos[0] ?? 0;
 }
 
 const SIN_NADA = {
@@ -104,6 +163,8 @@ const SIN_NADA = {
   repeticion: null,
   acuerdoDe: '',
   encargadaA: '',
+  avisoPedido: false,
+  ...SIN_ORGANIZAR,
 } as const;
 
 /** `con`: es con esa persona, lo diga la frase o no. */
@@ -117,6 +178,13 @@ export const formularioNuevo = (
   aMano: con === '' ? [] : ['personas'],
   partida,
 });
+
+/** Uno nuevo con algo ya puesto: un hueco que se ha elegido, para qué es. La frase no lo toca. */
+export const formularioConEsto = (
+  partida: FormularioApunte['partida'],
+  yaSabido: Partial<DatosDeApunte>,
+  cuando: Ahora,
+): FormularioApunte => cambiarAMano(formularioNuevo(partida), yaSabido, cuando);
 
 /** Lo guardado, como se escribe. De lo que se repite, la vez que se está cambiando. */
 export function formularioDe(apunte: Apunte, dia: string): FormularioApunte {
@@ -142,6 +210,7 @@ export function formularioDe(apunte: Apunte, dia: string): FormularioApunte {
     repeticion: apunte.repeticion,
     acuerdoDe: apunte.acuerdoDe,
     encargadaA: apunte.encargadaA,
+    ...loDeOrganizar(apunte),
     // Todo es suyo: cambiar una cosa no puede mover las demás por su cuenta.
     aMano: [...CAMPOS],
   };
@@ -172,6 +241,7 @@ export function cambiarAMano(
 ): FormularioApunte {
   const aMano = CAMPOS.filter((campo) => campo in cambio || valores.aMano.includes(campo));
   const nuevo: FormularioApunte = { ...valores, ...cambio, aMano };
+  if ('bloque' in cambio && !aMano.includes('horaFin')) nuevo.dura = loQueSuele(nuevo.bloque);
 
   // Una cita es siempre de algún día.
   if (nuevo.clase === 'cita' && nuevo.fecha === '')
@@ -197,9 +267,16 @@ export function cambiarAMano(
   if ('fecha' in cambio && !('repeticion' in cambio)) {
     nuevo.repeticion = conSuDia(valores.repeticion, valores.fecha, nuevo.fecha);
   }
-  if (!aMano.includes('aviso')) nuevo.aviso = avisoSupuesto(nuevo, cuando);
+  if (seProponeAviso(nuevo)) nuevo.aviso = avisoSupuesto(nuevo, cuando);
   return conRepeticionDe(nuevo);
 }
+
+/** Nadie lo ha pedido: se propone, y cambia con lo demás. */
+const seProponeAviso = ({
+  aMano,
+  avisoPedido,
+}: Pick<FormularioApunte, 'aMano' | 'avisoPedido'>): boolean =>
+  !avisoPedido && !aMano.includes('aviso');
 
 const esDeLosUltimosDelMes = (dia: string): boolean =>
   moverDia(dia, 7).slice(0, 7) !== dia.slice(0, 7);
@@ -235,37 +312,114 @@ function conSuDia(repeticion: Repeticion | null, antes: string, ahora: string): 
 export function conFrase(
   valores: FormularioApunte,
   frase: string,
-  cuando: Omit<CuandoSeEscribe, 'dia'>,
+  cuando: Omit<CuandoSeEscribe, 'dia' | 'elegida' | 'bloque'>,
 ): FormularioApunte {
   const { partida, aMano } = valores;
   const esSuyo = (campo: Campo): boolean => aMano.includes(campo);
-  const dicho = entenderFrase(frase, { ...cuando, dia: partida.fecha || cuando.hoy });
+  const dicho = entenderFrase(frase, {
+    ...cuando,
+    dia: partida.fecha || cuando.hoy,
+    elegida: esSuyo('clase') ? valores.clase : undefined,
+    bloque: esSuyo('bloque') ? valores.bloque : null,
+    siNoSeSabe: cuando.siNoSeSabe ?? partida.clase,
+  });
 
   const clase = esSuyo('clase') ? valores.clase : (dicho.clase ?? partida.clase);
+  const bloque = esSuyo('bloque') ? valores.bloque : dicho.bloque;
   const hora = esSuyo('hora') ? valores.hora : (dicho.hora ?? '');
   // Lo que tiene hora es de algún día, aunque no se diga cuál.
   const siNoSeDice = hora !== '' || clase === 'cita' ? cuando.hoy : '';
   const fecha = dicho.fecha ?? (partida.fecha || siNoSeDice);
   const entendido: Datos = {
+    ...SIN_ORGANIZAR,
     clase,
-    titulo: dicho.titulo,
+    // «De 6:30 a 7:00», con el bloque ya elegido: se llama como él.
+    titulo: dicho.sinTitulo && bloque !== null ? '' : dicho.titulo,
     fecha,
     fechaFin: dicho.fechaFin !== null && dicho.fechaFin > fecha ? dicho.fechaFin : '',
     hora,
-    horaFin: clase === 'tarea' ? '' : (dicho.horaFin ?? horaMas(hora, LO_QUE_DURA)),
+    horaFin: clase === 'tarea' ? '' : (dicho.horaFin ?? horaMas(hora, loQueSuele(bloque))),
     lugar: '',
     personas: dicho.personas.join(', '),
     notas: '',
     aviso: dicho.aviso,
     repeticion: dicho.repeticion,
+    bloque: dicho.bloque,
+    prioridad: dicho.prioridad,
+    traslado: dicho.traslado,
+    lleva: dicho.lleva,
   };
   const suyo = Object.fromEntries(aMano.map((campo) => [campo, valores[campo]]));
-  const puesto = { ...valores, ...entendido, ...suyo, frase };
-  if (!esSuyo('aviso')) puesto.aviso ??= avisoSupuesto(puesto, cuando);
+  const avisoPedido = dicho.aviso !== null;
+  const puesto = { ...valores, ...entendido, ...suyo, frase, avisoPedido };
+  if (seProponeAviso(puesto)) puesto.aviso = avisoSupuesto(puesto, cuando);
   return conRepeticionDe({
     ...puesto,
-    dura: esSuyo('horaFin') ? valores.dura : (loQueDura(hora, puesto.horaFin) ?? LO_QUE_DURA),
+    dura: esSuyo('horaFin')
+      ? valores.dura
+      : (loQueDura(hora, puesto.horaFin) ?? loQueSuele(bloque)),
   });
+}
+
+// ── Qué se apunta ────────────────────────────────────────────────────────
+
+/** Un rato apartado se guarda como una cita, y se elige como otra cosa: a una cita se va. */
+export const QUE_SE_APUNTA = ['cita', 'bloque', 'tarea'] as const;
+export type QueSeApunta = (typeof QUE_SE_APUNTA)[number];
+
+export const queEs = ({ clase, bloque }: Pick<Datos, 'clase' | 'bloque'>): QueSeApunta =>
+  clase === 'tarea' ? 'tarea' : bloque === null ? 'cita' : 'bloque';
+
+/** Lo elige a mano. La frase se vuelve a leer: de una tarea dice cosas que de una cita no. */
+export function elegirQue(
+  valores: FormularioApunte,
+  que: QueSeApunta,
+  cuando: Parameters<typeof conFrase>[2],
+): FormularioApunte {
+  if (que === queEs(valores)) return valores;
+  // De un rato para preparar una predicación se vuelve a él, y no a otro.
+  const suBloque = valores.preparaA === '' ? 'oracion' : 'preparacion';
+  const nuevo = cambiarAMano(
+    valores,
+    {
+      clase: que === 'tarea' ? 'tarea' : 'cita',
+      bloque: que === 'bloque' ? suBloque : null,
+    },
+    cuando,
+  );
+  return valores.frase === '' ? nuevo : conFrase(nuevo, valores.frase, cuando);
+}
+
+export interface LoSobrentendido {
+  /** El nombre del bloque elegido, en el idioma de la persona. */
+  readonly nombreDelBloque: string;
+  /** Lo que se tardó otra vez en ir a ese sitio. */
+  readonly traslado: number | null;
+  /** A esa hora ha pedido que no suene nada. */
+  readonly enSilencio?: (valores: FormularioApunte) => boolean;
+}
+
+/**
+ * Lo escrito, con lo que se sobrentiende: es lo que se ve y lo que se guarda. Se calcula aparte
+ * para que cambie con lo que lo decía: al pasar de oración a estudio, el nombre también pasa.
+ */
+export function conLoSobrentendido(
+  valores: FormularioApunte,
+  { nombreDelBloque, traslado, enSilencio }: LoSobrentendido,
+  cuando: Ahora,
+): FormularioApunte {
+  const { aMano } = valores;
+  const puesto = { ...valores };
+  if (valores.titulo.trim() === '' && valores.bloque !== null) puesto.titulo = nombreDelBloque;
+  if (valores.clase === 'cita' && valores.hora !== '' && !aMano.includes('traslado')) {
+    puesto.traslado ??= traslado;
+  }
+  if (seProponeAviso(valores)) {
+    puesto.aviso = avisoSupuesto(puesto, cuando);
+    // Orar a las seis y media, antes de que suene nada: no se propone un aviso que no sonaría.
+    if (puesto.bloque !== null && enSilencio?.(puesto) === true) puesto.aviso = null;
+  }
+  return puesto;
 }
 
 /** El próximo aviso de lo escrito, o nada si no lo hay o todavía no se entiende cuándo es. */
@@ -316,6 +470,9 @@ export function borradorDe(valores: FormularioApunte): BorradorApunte {
     repeticion: valores.repeticion,
     acuerdoDe: valores.acuerdoDe,
     encargadaA: valores.encargadaA,
+    ...loDeOrganizar(valores),
+    // Un rato que ya es para la familia no cuenta como tiempo de preparar el sermón.
+    preparaA: valores.bloque === 'preparacion' ? valores.preparaA : '',
   };
 }
 

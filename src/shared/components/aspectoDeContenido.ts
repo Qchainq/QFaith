@@ -10,6 +10,7 @@ export interface Aspecto {
 
 export const ASPECTO_DE_CONTENIDO: Readonly<Record<TipoContenido, Aspecto>> = {
   agenda_items: { icono: 'calendario', tinte: 'azul' },
+  agenda_plans: { icono: 'planes', tinte: 'azul' },
   encounters: { icono: 'reunion', tinte: 'azul' },
   people: { icono: 'persona', tinte: 'arcilla' },
   teachings: { icono: 'predicacion', tinte: 'azul' },

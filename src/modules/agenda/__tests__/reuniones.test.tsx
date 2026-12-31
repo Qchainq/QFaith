@@ -726,6 +726,7 @@ const MARTA = {
   nombresDeAntes: [],
   cumple: '12-29',
   avisoDeCumple: false,
+  cadaCuanto: null,
   notas: '',
 };
 

@@ -6,9 +6,10 @@ import type { TFunction } from 'i18next';
 
 import { escrituraDelCalendario } from '@shared/i18n/calendario';
 import { diaDe, fechaBreve, fechaLegible } from '@shared/i18n/fechas';
+import { horaLegible } from '@shared/i18n/horas';
 import { minutosLegibles } from '@shared/i18n/minutos';
 
-import { antelacionLegible, repeticionLegible } from './agenda';
+import { antelacionLegible, repeticionLegible, type Jornada } from './agenda';
 import {
   claveDeQueEs,
   rotuloDe,
@@ -49,6 +50,33 @@ const conDetalle = (t: TFunction, que: string, detalles: readonly string[]): str
 const enMinutos = (t: TFunction, minutos: number | null): string =>
   minutos === null ? '' : minutosLegibles(t, minutos);
 
+/**
+ * «lun–vie 8:00–21:00 · sáb 9:00–14:00». Los días seguidos con las mismas horas van juntos, y
+ * de los que no se cuenta con nadie no se dice nada.
+ */
+export function jornadasLegibles(
+  t: TFunction,
+  idioma: string,
+  jornadas: readonly (Jornada | null)[],
+): string {
+  const { diaDeLaSemana } = escrituraDelCalendario(idioma);
+  const tramos: { readonly horas: string; desde: number; hasta: number }[] = [];
+  jornadas.forEach((jornada, i) => {
+    if (jornada === null) return;
+    const horas = `${horaLegible(jornada.desde, idioma, true)}–${horaLegible(jornada.hasta, idioma, true)}`;
+    const ultimo = tramos.at(-1);
+    if (ultimo?.horas === horas && ultimo.hasta === i) ultimo.hasta = i + 1;
+    else tramos.push({ horas, desde: i + 1, hasta: i + 1 });
+  });
+  if (tramos.length === 0) return t('contenido.sinPoner');
+  return tramos
+    .map(({ horas, desde, hasta }) => {
+      const dias = desde === hasta ? [desde] : [desde, hasta];
+      return `${dias.map(diaDeLaSemana).join('–')} ${horas}`;
+    })
+    .join(' · ');
+}
+
 /** «Categoría: Familia», en el idioma de la persona. */
 export function textoDelDato(t: TFunction, idioma: string, { campo, valor }: Dato): string {
   return t('contenido.dato', {
@@ -80,6 +108,8 @@ function valorLegible(t: TFunction, idioma: string, valor: ValorVisible): string
       const mas = valor.dias.length - DIAS_A_LA_VISTA;
       return mas > 0 ? t('contenido.yMas', { count: mas, escritos }) : escritos;
     }
+    case 'jornadas':
+      return jornadasLegibles(t, idioma, valor.jornadas);
     case 'repeticion':
       return repeticionLegible(t, idioma, valor.repeticion, valor.fecha);
     case 'antelacion':

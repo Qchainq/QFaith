@@ -14,6 +14,7 @@ import { crearRepositorioDiario } from '@modules/diario/repositories/repositorio
 import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
 import { crearRepositorioIa } from '@modules/ia/repositories/repositorioIa';
 import { planPropioDePrueba } from '@modules/planes/__tests__/planesDePrueba';
+import { crearRepositorioPersonas } from '@modules/personas/repositories/repositorioPersonas';
 import { crearRepositorioSeguimiento } from '@modules/planes/repositories/repositorioSeguimiento';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
@@ -62,6 +63,7 @@ function dispositivo(remoto: PuertoRemoto, nombre: string) {
       claveMedios: () => claveDeDominio('medios'),
       claveEnvoltorio: () => clavesDerivadas().claveEnvoltorio,
     }),
+    personas: crearRepositorioPersonas({ ...comun, clave: () => claveDeDominio('agenda') }),
     diario: crearRepositorioDiario({ ...comun, claveDiario: () => claveDeDominio('diario') }),
     habitos: crearRepositorioHabitos({ ...comun, claveHabito: () => claveDeDominio('habito') }),
     ia: crearRepositorioIa({ ...comun, claveIa: () => claveDeDominio('ia') }),
@@ -308,6 +310,27 @@ describe('restaurar', () => {
     await restaurar(movil.papelera, { tipo: 'user_reading_plans', id });
 
     expect((await movil.planes.diasDe(id)).map(({ numero }) => numero)).toEqual([1]);
+  });
+
+  it('una persona vuelve como estaba, también con cada cuánto se la quiere ver', async () => {
+    const contenido = {
+      nombre: 'Rosa',
+      nombresDeAntes: ['Rosita'],
+      cumple: '01-14',
+      avisoDeCumple: true,
+      cadaCuanto: 'mes',
+      notas: 'Le gusta el té.',
+    } as const;
+    const { id } = await movil.personas.guardar({
+      contenido: { ...contenido, nombresDeAntes: [...contenido.nombresDeAntes] },
+    });
+    await movil.personas.eliminar(id);
+    montar();
+    expect(await screen.findByText('Rosa')).toBeTruthy();
+
+    await restaurar(movil.papelera, { tipo: 'people', id });
+
+    expect(await movil.personas.obtener(id)).toMatchObject(contenido);
   });
 
   it('un hábito vuelve con los días que se cumplieron', async () => {

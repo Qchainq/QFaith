@@ -60,6 +60,25 @@ Día · Semana · Mes · Tareas («Para hoy», «Más adelante» y «Encargadas 
 Apuntar · Detalle · Cambiar · Reunión (puntos por tratar, lo hablado y acuerdos) · Lo
 hablado una vez · Un acuerdo · Notas · Una charla sin cita
 
+**Organizar mi tiempo** — La agenda no solo guarda lo que hay: ayuda a decidir qué cabe. Se abre
+desde la Agenda, y cada cosa también cuando le toca, con una tarjeta que se puede dejar.
+
+- *Preparar mi semana*: seis preguntas (compromisos, personas, enseñanza, tiempo con Dios,
+  pendientes y familia), la semana que sale, y guardarla entera de una vez, con deshacer.
+- *Preparar mañana*: lo que hay, lo que quedó de hoy y hasta tres cosas que más importan.
+- *Repasar lo pendiente*: una a una, lo que quedó de otro día.
+- *Lo acordado con otros*: lo que salió de las reuniones, lo propio y lo de cada persona.
+- *Encontrar un rato libre*: los huecos que hay, para apuntar algo o mandárselos a alguien.
+- *En qué se va mi tiempo*: las horas de una semana, por ministerio, familia, personal y trabajo.
+- *Mi horario*: con qué horas se cuenta, qué día se descansa y qué avisos se quieren.
+
+En la propia Agenda, un botón arriba deja ver solo una parte (ministerio, familia, personal o
+trabajo) y dice siempre cuánto queda sin ver. El día enseña además lo que se junta, los ratos
+libres y a qué hora hay que salir.
+
+Nada de esto apunta algo sin enseñarlo antes, ni impide poner dos cosas a la vez: lo dice. Nunca
+cuenta días de retraso ni compara semanas.
+
 **Personas** — A quién acompañas · Ficha (citas, tareas, oraciones, notas de sus charlas
 y cumpleaños) · Añadir y editar. **Predicaciones y enseñanzas** — La
 que toca, lo que viene, ideas sin fecha y lo que ya se dio · Empezar una, o apuntar solo la

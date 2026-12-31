@@ -81,6 +81,28 @@ it('un hábito, por su nombre y por su nota, y lleva a él', async () => {
   ]);
 });
 
+it('una persona, por su nombre, el de antes y sus notas; cada cuánto verla no se busca', async () => {
+  poner('people', 'r1', {
+    nombre: 'Rosa Díaz',
+    nombresDeAntes: ['Rosita'],
+    cumple: '01-14',
+    avisoDeCumple: true,
+    cadaCuanto: 'semana',
+    notas: 'Le gusta el té.',
+  });
+  const { documentos } = await preparar();
+
+  expect(documentos).toMatchObject([
+    {
+      grupo: 'personas',
+      titulo: 'Rosa Díaz',
+      palabras: ' rosa diaz le gusta el te rosita',
+      fecha: null,
+      destino: { a: 'registro', tipo: 'people', clave: 'r1' },
+    },
+  ]);
+});
+
 it('una entrada: título, texto, etiquetas, temas y su fecha', async () => {
   poner(
     'journal_entries',

@@ -2,7 +2,7 @@
 // parada. Se entra por cualquiera.
 //
 // Donde no hay nada se dice para qué sirve, y no que falte (invariante 12).
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Aviso } from '@shared/components/Aviso';
@@ -41,6 +41,10 @@ export interface PropsPantallaTaller {
   readonly sinGuardar?: ParteDelTaller | undefined;
   /** Mientras se copia o se elimina. */
   readonly trabajando?: boolean;
+  /** El tiempo apartado para prepararla, o la oferta de apartarlo. */
+  readonly tiempo?: ReactNode;
+  /** Los ratos que le quedan apartados en la agenda: al eliminarla se pregunta por ellos. */
+  readonly ratos?: number;
   readonly alIr: (parada: Parada) => void;
   readonly alCambiarDatos: () => void;
   readonly alVerPasos: () => void;
@@ -50,7 +54,7 @@ export interface PropsPantallaTaller {
   /** «¿Cómo fue?», y las veces que se ha dado. */
   readonly alContar: () => void;
   readonly alUsarOtraVez: () => Promise<void>;
-  readonly alEliminar: () => Promise<void>;
+  readonly alEliminar: (conSusRatos: boolean) => Promise<void>;
   readonly alVolver: () => void;
 }
 
@@ -61,6 +65,8 @@ export function PantallaTaller({
   recuperado = false,
   sinGuardar,
   trabajando = false,
+  tiempo,
+  ratos = 0,
   alIr,
   alCambiarDatos,
   alVerPasos,
@@ -92,6 +98,11 @@ export function PantallaTaller({
   const siguiente = pasosConDia(predicacion).find(({ hecho }) => !hecho);
   const suDia = siguiente === undefined ? null : diaDeUnPaso(siguiente);
 
+  const eliminar = (conSusRatos: boolean): void =>
+    void intentar(() => alEliminar(conSusRatos), 'errores.eliminar').then((bien) => {
+      // La hoja taparía el aviso.
+      if (!bien) setHoja(null);
+    });
   const usarOtraVez = (): void => {
     if (!trabajando) void intentar(alUsarOtraVez, 'errores.cambio');
   };
@@ -159,18 +170,32 @@ export function PantallaTaller({
             <Texto nivel="nota" tono="secundario" style={{ textAlign: 'center' }}>
               {t('predicaciones.eliminar.ayuda')}
             </Texto>
+            {ratos === 0 ? null : (
+              <Texto nivel="nota" tono="secundario" style={{ textAlign: 'center' }}>
+                {t('predicaciones.preparar.alEliminar', { count: ratos })}
+              </Texto>
+            )}
             <Boton
               variante="secundario"
               destructivo
-              etiqueta={t('predicaciones.eliminar.accion')}
+              etiqueta={t(
+                ratos === 0
+                  ? 'predicaciones.eliminar.accion'
+                  : 'predicaciones.preparar.eliminarCon',
+                { count: ratos },
+              )}
               cargando={trabajando}
-              onPress={() =>
-                void intentar(alEliminar, 'errores.eliminar').then((bien) => {
-                  // La hoja taparía el aviso.
-                  if (!bien) setHoja(null);
-                })
-              }
+              onPress={() => eliminar(ratos > 0)}
             />
+            {ratos === 0 ? null : (
+              <Boton
+                variante="secundario"
+                destructivo
+                etiqueta={t('predicaciones.preparar.eliminarSolo')}
+                deshabilitado={trabajando}
+                onPress={() => eliminar(false)}
+              />
+            )}
           </HojaInferior>
         ) : undefined
       }
@@ -209,6 +234,8 @@ export function PantallaTaller({
         ) : null}
 
         {ultima === null ? null : <LaUltimaVez vez={ultima} previstos={minutos} hoy={hoy} />}
+
+        {tiempo}
 
         <CaminoDelTaller
           predicacion={predicacion}

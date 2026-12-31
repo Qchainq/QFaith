@@ -1,4 +1,5 @@
 // Lo que se lee de una cosa en un día de la agenda, venga de donde venga.
+import type { Ambito, ClaseDeBloque, Prioridad } from '@shared/services/contenido/agenda';
 
 /** De dónde sale. Cada uno tiene su color y su nombre: el color solo no lo diría. */
 export const ORIGENES = [
@@ -45,6 +46,43 @@ export interface Renglon {
   readonly deQue?: string;
   /** Algo a lo que se iba a ir y la iglesia ha cancelado. */
   readonly cancelado?: true;
+  // Lo de organizarse. Casi nada lo dice, y entonces no está.
+  /** De qué parte de la vida se ha dicho que es. Lo que se sobrentiende: `ambitoDe`. */
+  readonly ambito?: Ambito;
+  /** De una tarea, si corre más o menos de lo normal. */
+  readonly prioridad?: Prioridad;
+  /** Es un rato apartado, y para qué. */
+  readonly bloque?: ClaseDeBloque;
+  /** Los minutos que se tarda en llegar. */
+  readonly traslado?: number;
+  /** Los minutos que lleva hacerlo. */
+  readonly lleva?: number;
+  /** De una tarea que no se puede empezar aún, cómo se llama la que tiene que acabar antes. */
+  readonly espera?: string;
+}
+
+const DE_LA_IGLESIA: ReadonlySet<Origen> = new Set(['iglesia', 'predicacion', 'ensenanza', 'paso']);
+const DE_UNO_MISMO: ReadonlySet<Origen> = new Set(['habito', 'lectura', 'oracion', 'sermon']);
+const DE_CADA_BLOQUE: Readonly<Record<ClaseDeBloque, Ambito | null>> = {
+  oracion: 'personal',
+  estudio: 'personal',
+  familia: 'familia',
+  descanso: 'personal',
+  preparacion: 'ministerio',
+  // Lo que hay por hacer es de todo.
+  pendientes: null,
+};
+
+/** De qué parte de la vida es. `null` si no se ha dicho y no se puede saber. */
+export function ambitoDe({
+  de,
+  ambito,
+  bloque,
+}: Pick<Renglon, 'de' | 'ambito' | 'bloque'>): Ambito | null {
+  if (ambito !== undefined) return ambito;
+  if (bloque !== undefined) return DE_CADA_BLOQUE[bloque];
+  if (DE_LA_IGLESIA.has(de)) return 'ministerio';
+  return DE_UNO_MISMO.has(de) ? 'personal' : null;
 }
 
 /** Con esto no se confunden dos en una misma lista. */

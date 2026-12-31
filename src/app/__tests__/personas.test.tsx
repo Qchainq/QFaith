@@ -92,7 +92,9 @@ it('se añade con el «+», y desde su ficha se pide por ella y se vuelve', asyn
   await atras.pulsar();
   await enSuFicha();
   await atras.pulsar();
-  expect(await screen.findByRole('button', { name: 'Rosa' })).toBeTruthy();
+  // Está en la lista, y también entre quienes se podría buscar: ya se pide por ella.
+  expect(await screen.findAllByRole('button', { name: 'Rosa' })).toHaveLength(2);
+  expect(screen.getByText(personas.paraBuscar.oracion)).toBeTruthy();
   await atras.pulsar();
   await enInicio();
 });

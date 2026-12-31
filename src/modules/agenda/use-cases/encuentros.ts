@@ -281,7 +281,7 @@ export function porTratarDeCadaVez(encuentros: readonly Encuentro[]): ReadonlyMa
  * Cambiar la reunión «desde enero» guarda otra serie, y mover una sola vez, una cita suelta.
  * Para quien va es la misma reunión, y lo que quedó pendiente en diciembre sigue pendiente.
  */
-function crearRaizDe(apuntes: readonly Apunte[]): (id: string) => string {
+export function crearRaizDe(apuntes: readonly Apunte[]): (id: string) => string {
   const deQuien = new Map(apuntes.map(({ id, sigueA }) => [id, sigueA]));
   // De las que ya están en la papelera lo dicen las que salieron de ellas.
   for (const apunte of apuntes) {

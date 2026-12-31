@@ -13,6 +13,7 @@ import { ErrorApp } from '@shared/errores/erroresApp';
 
 import {
   diasDeMas,
+  loDeOrganizar,
   LARGO_DE_LAS_NOTAS,
   LARGO_DEL_LUGAR,
   LARGO_DE_UN_NOMBRE,
@@ -23,6 +24,7 @@ import {
   type Apunte,
   type BorradorApunte,
   type ContenidoApunte,
+  type LoDeOrganizar,
 } from '../models/apunte';
 import { caeEn, diasEnQueCae, diasEntre, proximaVez, type Serie } from '../models/repeticion';
 import type { RepositorioAgenda } from '../repositories/repositorioAgenda';
@@ -52,6 +54,24 @@ function noVale(falta: string): never {
     claveMensaje: `agenda.errores.${falta}`,
     puedeReintentarse: false,
   });
+}
+
+/** Lo de organizarse que le toca a cada clase: a una cita se va, y una tarea se hace. */
+function loDeOrganizarDe(borrador: BorradorApunte): LoDeOrganizar {
+  const { ambito, prioridad, bloque, traslado, lleva, esperaA, preparaA } = loDeOrganizar(borrador);
+  const esTarea = borrador.clase === 'tarea';
+  const conHora = borrador.fecha !== null && borrador.hora !== null;
+  return {
+    ambito,
+    // Lo normal es no decir nada.
+    prioridad: esTarea && prioridad !== 'normal' ? prioridad : null,
+    lleva: esTarea ? lleva : null,
+    esperaA: esTarea ? [...new Set(esperaA)].filter((id) => id !== borrador.id) : [],
+    bloque: esTarea ? null : bloque,
+    // Sin hora a la que llegar no hay de qué salir antes.
+    traslado: esTarea || !conHora ? null : traslado,
+    preparaA: esTarea || bloque === null ? '' : preparaA,
+  };
 }
 
 /** Lo escrito, comprobado y con lo que se sobrentiende ya puesto. Lanza si no vale. */
@@ -84,6 +104,7 @@ export function prepararApunte(
     acuerdoDe: borrador.acuerdoDe,
     encargadaA,
     personas,
+    ...loDeOrganizarDe(borrador),
   };
 
   if (borrador.fecha === null) {
@@ -234,8 +255,8 @@ export async function guardarApunte(
   borrador: BorradorApunte,
   ahora: string = ahoraMismo(),
 ): Promise<Apunte> {
-  const contenido = prepararApunte(borrador);
   const antes = borrador.id === undefined ? null : await repositorio.obtener(borrador.id);
+  const contenido = prepararApunte({ ...borrador, ...loDeOrganizar(borrador, antes) });
   const dia = antes?.fecha ?? null;
   const elegido = contenido.fecha;
   const vez = dia === null || elegido === null || dia === elegido ? null : { dia, elegido };
@@ -335,9 +356,11 @@ export async function cambiarDesde(
   if (antes === null || !seRepite(antes) || antes.fecha === null) {
     return guardarApunte(repositorio, { ...borrador, id }, ahora);
   }
-  const contenido = prepararApunte(
-    alcance === 'soloEste' ? { ...borrador, repeticion: null } : borrador,
-  );
+  const contenido = prepararApunte({
+    ...borrador,
+    ...loDeOrganizar(borrador, antes),
+    ...(alcance === 'soloEste' ? { repeticion: null } : {}),
+  });
   const hoy = diaDe(ahora);
   const elegido = contenido.fecha;
   const vez = elegido === null ? null : { dia, elegido };

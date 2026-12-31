@@ -1,9 +1,10 @@
 // Tocar un recordatorio lleva a lo suyo, con la aplicación entera.
 import { DatabaseSync } from 'node:sqlite';
 
-import { act, screen } from '@testing-library/react-native';
+import { act, cleanup, screen } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
 
+import { IDENTIFICADOR_EN_AVISOS } from '@modules/agenda/models/clave';
 import es from '@shared/i18n/locales/es.json';
 import { guardarCuentaLocal } from '@shared/services/auth/cuentaLocal';
 import { bloquear, inicializarCuenta } from '@shared/services/keys/servicioClaves';
@@ -15,9 +16,9 @@ import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { Arranque } from '../Arranque';
-import { abrir, crear, enInicio, escribir, estaEn, pulsar } from './laAppEntera';
+import { abrir, crear, desbloquear, enInicio, escribir, estaEn, pulsar } from './laAppEntera';
 
-const { agenda, comun, notificaciones, oracion, perfil, sermones } = es;
+const { agenda, comun, notificaciones, oracion, perfil, seguridad, sermones } = es;
 /** Casi todo pasa sin red. La iglesia no se puede empezar sin ella. */
 let mockLlaveDeLaRed: string | null = null;
 const mockUsuario = { id: 'usuario-1', correo: 'ana@ejemplo.invalid' };
@@ -120,6 +121,54 @@ it('el de una cita la abre en su próxima vez, y al volver se está en la agenda
   expect(screen.getAllByText('Café con Marta').length).toBeGreaterThan(0);
   await pulsar(comun.volver);
   expect(await screen.findByRole('tab', { name: agenda.vistas.semana })).toBeTruthy();
+});
+
+describe('los de organizarse', () => {
+  const de = (cual: keyof typeof IDENTIFICADOR_EN_AVISOS) => ({
+    ruta: 'Agenda' as const,
+    categoria: 'agenda' as const,
+    entidadId: IDENTIFICADOR_EN_AVISOS[cual],
+  });
+  /** Lo que solo tiene esa herramienta, a cualquier hora del día. */
+  const SUYO = {
+    semana: agenda.organizar.semana.queSemana,
+    manana: agenda.organizar.manana.cual,
+  } as const;
+  const abierta = (cual: keyof typeof IDENTIFICADOR_EN_AVISOS) =>
+    screen.findByLabelText(SUYO[cual]);
+
+  it.each(['semana', 'manana'] as const)(
+    'el de %s abre su herramienta, y al volver se está en la agenda',
+    async (cual) => {
+      await tocar(de(cual));
+      expect(await abierta(cual)).toBeTruthy();
+      await pulsar(new RegExp(`^(${comun.volver}|${comun.cerrar})$`));
+      expect(await screen.findByRole('tab', { name: agenda.vistas.semana })).toBeTruthy();
+      await estaEn('agenda');
+    },
+  );
+
+  it('con la aplicación cerrada y el bloqueo puesto, espera a que se abra', async () => {
+    cleanup();
+    await guardarAjustesBloqueo(mockUsuario.id, { pedirAlAbrir: true, segundosDeEspera: 0 });
+    bloquear();
+    useEstadoSesion.setState({ fase: 'comprobando', usuario: null, dispositivoId: null });
+    renderizar(<Arranque />);
+    // El teléfono lo entrega nada más arrancar, sin saber aún quién hay dentro.
+    await tocar(de('manana'));
+
+    expect(await screen.findByText(seguridad.bloqueado)).toBeTruthy();
+    expect(screen.queryByLabelText(SUYO.manana)).toBeNull();
+    await desbloquear();
+    expect(await abierta('manana')).toBeTruthy();
+  });
+
+  it('los dos a la misma hora: se ve cuáles son, y cada uno abre lo suyo', async () => {
+    await tocar({ ...de('semana'), junto: [de('semana'), de('manana')] });
+    expect(await screen.findByText(es.variosAvisos.descripcion)).toBeTruthy();
+    await pulsar(new RegExp(`^${agenda.organizar.manana.titulo}`));
+    expect(await abierta('manana')).toBeTruthy();
+  });
 });
 
 it('el de un evento lo abre encima de lo que se escribía, que sigue ahí al volver', async () => {

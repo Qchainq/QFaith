@@ -1,6 +1,5 @@
 // El día de un cumpleaños: el mes y el día, y nada más. Un calendario obligaría a pasar por
 // un año, y para felicitar a alguien no hace falta saber cuántos cumple.
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
 
@@ -18,12 +17,13 @@ const MESES = Array.from({ length: 12 }, (_, i) => i + 1);
 
 export interface PropsCampoDeCumple extends MesYDia {
   readonly alCambiar: (cumple: MesYDia) => void;
+  readonly abierto: boolean;
+  readonly alAlternar: () => void;
 }
 
 /** Va en un `GrupoFilas`, como cualquier `FilaDesplegable`. */
-export function CampoDeCumple({ mes, dia, alCambiar }: PropsCampoDeCumple) {
+export function CampoDeCumple({ mes, dia, alCambiar, abierto, alAlternar }: PropsCampoDeCumple) {
   const { t, i18n } = useTranslation();
-  const [abierto, setAbierto] = useState(false);
   const { nombreDelMes } = escrituraDelCalendario(i18n.language);
   const cumple = cumpleDe({ mes, dia });
 
@@ -40,7 +40,7 @@ export function CampoDeCumple({ mes, dia, alCambiar }: PropsCampoDeCumple) {
       }
       vacia={mes === null}
       abierta={abierto}
-      alAlternar={() => setAbierto(!abierto)}
+      alAlternar={alAlternar}
     >
       <Opciones<number | null>
         titulo={t('personas.escribir.mes')}
@@ -65,7 +65,7 @@ export function CampoDeCumple({ mes, dia, alCambiar }: PropsCampoDeCumple) {
             valor={dia}
             alElegir={(elegido) => {
               alCambiar({ mes, dia: elegido });
-              setAbierto(false);
+              alAlternar();
               // Los días desaparecen: sin esto no se sabría si ha valido.
               const puesto = cumpleDe({ mes, dia: elegido });
               if (puesto !== null) {
@@ -78,7 +78,7 @@ export function CampoDeCumple({ mes, dia, alCambiar }: PropsCampoDeCumple) {
             etiqueta={t('personas.escribir.quitarCumple')}
             onPress={() => {
               alCambiar({ mes: null, dia: null });
-              setAbierto(false);
+              alAlternar();
             }}
           />
         </>

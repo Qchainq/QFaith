@@ -4,7 +4,7 @@
 // que aparezca al volver tiene que haber pasado por ella.
 import { DatabaseSync } from 'node:sqlite';
 
-import { act, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { AppState, type AppStateStatus } from 'react-native';
 
@@ -246,6 +246,33 @@ it('a un hábito y a un avance de una petición también', async () => {
   abrirDesdeCero();
   await pulsar(borradores.seguir.prayer_updates);
   expect((await screen.findByLabelText(oracion.campoAvance)).props.value).toBe('Ya tiene fecha');
+});
+
+it('una semana a medio preparar sigue por la pregunta en que se dejó', async () => {
+  const { indice, semana } = es.agenda.organizar;
+  const { cerrar } = abrirDesdeCero();
+  await enInicio();
+  await irA('agenda');
+  await pulsar(new RegExp(`^${indice.titulo}`));
+  await pulsar(new RegExp(`^${semana.titulo}`));
+  await screen.findByText(semana.preguntas.compromisos);
+  await escribir(semana.compromisos.campo, 'Dentista');
+  for (let i = 0; i < 3; i += 1) {
+    await pulsar(new RegExp(`^(${semana.siguiente}|${semana.pasar})$`));
+  }
+  const oracionDeLaSemana = await screen.findByRole('switch', { name: semana.dios.oracion });
+  await act(async () => void fireEvent(oracionDeLaSemana, 'valueChange', true));
+  await pasarASegundoPlano();
+  cerrar();
+  expect(JSON.stringify(enElTelefono())).not.toContain('Dentista');
+
+  abrirDesdeCero();
+  await pulsar(borradores.seguir.agenda_plans);
+  expect(await screen.findByText(semana.preguntas.dios)).toBeTruthy();
+  expect(screen.getByText(semana.seguimos)).toBeTruthy();
+  expect(screen.getByRole('switch', { name: semana.dios.oracion }).props.value).toBe(true);
+  for (let i = 0; i < 3; i += 1) await pulsar(comun.volver);
+  expect(await screen.findByText('Dentista')).toBeTruthy();
 });
 
 it('con varias cosas a medias hay un botón para cada una', async () => {

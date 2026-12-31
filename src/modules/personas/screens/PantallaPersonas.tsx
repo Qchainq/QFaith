@@ -15,6 +15,7 @@ import type { CargaFallida } from '@shared/errores/fallos';
 import { palabrasDe, prepararTexto, tienePalabra } from '@shared/services/contenido/palabras';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { ParaBuscar, type PropsParaBuscar } from '../components/ParaBuscar';
 import { SeNombran } from '../components/SeNombran';
 import { TarjetaDePersonas } from '../components/TarjetaDePersonas';
 import type { EnLaLista } from '../use-cases/loQueViene';
@@ -33,6 +34,7 @@ export interface PropsPantallaPersonas {
   /** Lo de la agenda o la oración que no se ha podido traer. */
   readonly faltaAlgo?: CargaFallida | null;
   readonly fallo?: string | null;
+  readonly paraBuscar: PropsParaBuscar;
   /** A quién se nombra y no está aquí. */
   readonly seNombran: readonly string[];
   readonly anadiendo?: boolean;
@@ -56,6 +58,7 @@ export function PantallaPersonas({
   cargando = false,
   faltaAlgo = null,
   fallo = null,
+  paraBuscar,
   seNombran,
   anadiendo = false,
   buscado,
@@ -83,6 +86,9 @@ export function PantallaPersonas({
           const preparado = prepararTexto([nombre, ...nombresDeAntes].join(' '));
           return palabras.every((una) => tienePalabra(preparado, una));
         });
+  // Quien busca a alguien ya sabe a quién.
+  const seProponen =
+    palabras.length === 0 && (paraBuscar.propuestas.length > 0 || paraBuscar.recien !== null);
   const tarjetas = Array.from({ length: Math.ceil(visibles.length / EN_UNA_TARJETA) }, (_, i) =>
     visibles.slice(i * EN_UNA_TARJETA, (i + 1) * EN_UNA_TARJETA),
   );
@@ -119,12 +125,13 @@ export function PantallaPersonas({
         sitio={sitio}
         keyExtractor={([primera]) => primera?.persona.id ?? ''}
         alPrincipio={
-          ilegibles === 0 && faltaAlgo === null ? null : (
-            <View style={{ gap: espaciado.md }}>
+          ilegibles === 0 && faltaAlgo === null && !seProponen ? null : (
+            <View style={{ gap: espaciado.ml }}>
               {ilegibles === 0 ? null : (
                 <Aviso texto={t('personas.ilegibles', { count: ilegibles })} />
               )}
               <AvisoDeCarga carga={faltaAlgo} texto={t('personas.faltaAlgo')} />
+              {seProponen ? <ParaBuscar {...paraBuscar} hoy={hoy} alAbrir={alAbrir} /> : null}
             </View>
           )
         }

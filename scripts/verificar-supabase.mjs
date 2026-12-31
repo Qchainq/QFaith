@@ -102,6 +102,7 @@ const TABLAS = [
   'people',
   'teachings',
   'goals',
+  'agenda_plans',
   'notifications',
   'spiritual_pulses',
   'private_media',
@@ -559,7 +560,7 @@ async function faseAutenticada(cuentas) {
       cuerpo: { user_id: a.id, due_date: '2026-09-05', ...sobre('A') },
     }),
     // De una cita, ni el día: va todo en el sobre.
-    ...['agenda_items', 'encounters', 'people', 'teachings', 'goals'].map((tabla) =>
+    ...['agenda_items', 'encounters', 'people', 'teachings', 'goals', 'agenda_plans'].map((tabla) =>
       peticion(`/rest/v1/${tabla}`, {
         token: a.token,
         metodo: 'POST',
@@ -590,6 +591,7 @@ async function faseAutenticada(cuentas) {
     'people',
     'teachings',
     'goals',
+    'agenda_plans',
   ]) {
     // La comprobación solo tiene valor si A sí ve algo ahí.
     const vistoPorA = await peticion(`/rest/v1/${tabla}?select=*`, { token: a.token });

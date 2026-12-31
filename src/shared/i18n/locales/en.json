@@ -68,7 +68,8 @@
       "encounters": "Continue with your meeting",
       "people": "Continue with someone’s page",
       "teachings": "Continue with what you were preparing",
-      "user_reading_plans": "Continue your reading plan"
+      "user_reading_plans": "Continue your reading plan",
+      "agenda_plans": "Continue planning your week"
     },
     "recuperado": "This is what you were writing. It isn’t saved yet.",
     "cambiado": "This is what you were writing, but what you already had saved has changed since. If you save, what you see here stays. If you leave without saving, the other one stays.",
@@ -1661,7 +1662,7 @@
         "titulo": "Which reminders you want",
         "agenda": {
           "nombre": "Calendar",
-          "deQue": "Appointments, tasks, birthdays, preaching and events at your church"
+          "deQue": "Appointments, tasks, birthdays, preaching, events at your church and preparing your week"
         },
         "habito": {
           "nombre": "Habits",
@@ -2867,6 +2868,14 @@
       "seguridad": {
         "titulo": "Security",
         "cuerpo": "There’s account activity worth reviewing."
+      },
+      "semana": {
+        "titulo": "Your week",
+        "cuerpo": "You can get it ready whenever it suits you."
+      },
+      "manana": {
+        "titulo": "Your next day",
+        "cuerpo": "You can get it ready in a moment."
       }
     },
     "apertura": {
@@ -3900,7 +3909,11 @@
       "encounters": "Meeting or talk",
       "people": "Person",
       "teachings": "Sermon or teaching",
-      "ilustracion": "Illustration"
+      "ilustracion": "Illustration",
+      "agenda_plans": "How you organize your time",
+      "agenda_horario": "My hours",
+      "agenda_semana": "Planned week",
+      "agenda_dia": "What matters in a day"
     },
     "campos": {
       "entry_type": "Type",
@@ -3974,7 +3987,24 @@
       "lecturas": "Readings",
       "orden": "In what order",
       "empieza": "Starts on",
-      "dias": "Which days"
+      "dias": "Which days",
+      "ambito": "Area of life",
+      "prioridad": "Priority",
+      "bloque": "Time for",
+      "traslado": "To get there",
+      "lleva": "How long it takes",
+      "esperaA": "Comes after",
+      "preparaA": "Prepares",
+      "preparadaEl": "Planned on",
+      "apuntados": "Things added",
+      "importantes": "What matters most",
+      "jornadas": "Hours you’re available",
+      "descanso": "Day of rest",
+      "respiro": "Between one thing and the next",
+      "preparar": "To prepare a sermon",
+      "avisoDeSemana": "Reminder to plan the week",
+      "avisoDeManana": "Reminder to plan tomorrow",
+      "cadaCuanto": "How often to see them"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "From “{{titulo}}”",
@@ -4313,7 +4343,14 @@
       "verHechas_other": "See {{count}} done",
       "paraHoy": "For today",
       "masAdelante": "Later on",
-      "encargadas": "Assigned to others"
+      "encargadas": "Assigned to others",
+      "repasar": "Review",
+      "repasarNombre": "Review the ones from earlier days",
+      "esperan": "Waiting on another",
+      "espera": "Waiting on “{{titulo}}”",
+      "seguir": "See by person",
+      "verMas_one": "See {{count}} more",
+      "verMas_other": "See {{count}} more"
     },
     "detalle": {
       "editar": "Edit",
@@ -4325,7 +4362,10 @@
       "preguntaSerie": "It repeats. What do you want to delete?",
       "noExiste": "This is no longer in your calendar.",
       "encargadaA": "Assigned to {{quien}}",
-      "salioDe": "From “{{titulo}}”"
+      "salioDe": "From “{{titulo}}”",
+      "esperaA": "To do first",
+      "laEsperan": "After this one",
+      "paraPreparar": "For “{{titulo}}”"
     },
     "alcance": {
       "titulo": "It repeats. What do you want to change?",
@@ -4390,7 +4430,47 @@
       "quitarEncargo": "I’ll do it",
       "persona": "Person",
       "nombreDePersona": "Name of the person",
-      "quitarPersona": "Remove {{nombre}}"
+      "quitarPersona": "Remove {{nombre}}",
+      "que": {
+        "cita": "Appointment",
+        "bloque": "Time block",
+        "tarea": "Task"
+      },
+      "paraQue": "What for",
+      "cadaCuanto": "Does it repeat?",
+      "ambito": "Part of life",
+      "sinAmbito": "No part of life chosen",
+      "noDecirlo": "Leave it out",
+      "prioridad": "Priority",
+      "sinPrioridad": "Normal priority",
+      "comoElegir": {
+        "urgente": "It can’t wait.",
+        "importante": "It deserves time, even if there’s no rush.",
+        "normal": "When its turn comes.",
+        "baja": "If there’s time left."
+      },
+      "lleva": "How long it takes",
+      "llevaTanto": "Takes {{cuanto}}",
+      "sinLleva": "No length chosen",
+      "traslado": "Time to get there",
+      "trasladoDe": "{{cuanto}} to get there",
+      "sinTraslado": "No travel time",
+      "salA": "Leave at {{hora}}",
+      "salLaVispera": "Leave the night before, at {{hora}}",
+      "esperaA": "Do first",
+      "sinEspera": "Nothing to do first",
+      "queVaAntes": "Which task goes first?",
+      "quitarEspera": "Remove “{{titulo}}”",
+      "buscarTarea": "Find a task",
+      "ningunaTarea": "None of your tasks has that name.",
+      "mas": "More",
+      "otraVez": "Last time you set {{cuanto}} for this place.",
+      "antes": "First: {{titulos}}",
+      "yaHecha": "Already done",
+      "ejemplos": {
+        "bloque": "Every day from 6:30 to 7:00",
+        "tarea": "Call the accountant on Thursday, 20 min"
+      }
     },
     "errores": {
       "sinTitulo": "Write what you want to add.",
@@ -4476,6 +4556,675 @@
       "sinCargar": "We couldn’t open what you have written about your meetings.",
       "ilegibles_one": "There is {{count}} meeting with something written that can’t be opened on this phone.",
       "ilegibles_other": "There are {{count}} meetings with something written that can’t be opened on this phone."
+    },
+    "ambitos": {
+      "ministerio": "Ministry",
+      "familia": "Family",
+      "personal": "Personal",
+      "trabajo": "Work"
+    },
+    "prioridades": {
+      "urgente": "Urgent",
+      "importante": "Important",
+      "normal": "Normal",
+      "baja": "Low"
+    },
+    "bloques": {
+      "oracion": "Prayer",
+      "estudio": "Study",
+      "familia": "Family",
+      "descanso": "Rest",
+      "preparacion": "Preparing a sermon",
+      "pendientes": "To-dos"
+    },
+    "organizar": {
+      "hueco": "{{dia}} · {{horas}}",
+      "horas": "{{horas}} h",
+      "horasYMinutos": "{{horas}} h {{minutos}} min",
+      "indice": {
+        "titulo": "Organize my time",
+        "detalle": "Plan your week and tomorrow, and go over what’s left",
+        "descripcion": "Everything in its time, and what matters first.",
+        "pendiente": "What’s left to do",
+        "tiempo": "Your time",
+        "semana": {
+          "porPreparar": "{{desde}} to {{hasta}}, not planned yet",
+          "preparada": "{{desde}} to {{hasta}}, planned"
+        },
+        "manana": {
+          "lista": "Already planned",
+          "empieza": "Starts at {{hora}}",
+          "sinHora_one": "{{count}} thing, no set time",
+          "sinHora_other": "{{count}} things, no set time",
+          "abierto": "Nothing written down"
+        },
+        "repasar": {
+          "deAntes_one": "{{count}} thing left from another day",
+          "deAntes_other": "{{count}} things left from other days",
+          "sinDia_one": "{{count}} thing without a day",
+          "sinDia_other": "{{count}} things without a day",
+          "nada": "Everything in its place"
+        },
+        "compromisos": {
+          "titulo": "Agreed with others",
+          "abiertos_one": "{{count}} open commitment",
+          "abiertos_other": "{{count}} open commitments",
+          "nada": "Nothing pending with anyone"
+        },
+        "cuandoPuedo": {
+          "titulo": "Find some free time",
+          "detalle": "For a visit, a call or whatever you need"
+        },
+        "reparto": {
+          "detalle": "Ministry, family, work and you"
+        },
+        "horario": {
+          "dicho": "Your hours, your rest and reminders",
+          "sinDecir": "Tell us your hours and we’ll get closer"
+        }
+      },
+      "semana": {
+        "titulo": "Plan my week",
+        "queSemana": "Which week you’re planning",
+        "esta": "This week",
+        "queViene": "Next week",
+        "paso": "{{cual}} of {{de}}",
+        "dejarlo": "Leave it for later",
+        "siguiente": "Next",
+        "pasar": "Skip to the next one",
+        "verMiSemana": "See my week",
+        "seguimos": "Picking up where you left off.",
+        "deNuevo": "Start again",
+        "yaPreparada": "You’ve already planned this week. Anything you add now goes on top of what’s there.",
+        "yaPaso": {
+          "titulo": "That week has passed",
+          "texto": "You no longer need what was left unfinished. Let’s start with the one ahead of you.",
+          "otra": "Plan the current one"
+        },
+        "dia": {
+          "hoy": "today",
+          "manana": "tomorrow",
+          "otro": "on {{dia}}"
+        },
+        "todosLosDias": "every day",
+        "yaPuesto": "You already have: {{cuando}}",
+        "nuevo": "New",
+        "cambia": "New day",
+        "quitar": "Remove “{{titulo}}”",
+        "masPersonas_one": "{{count}} other person",
+        "masPersonas_other": "{{count}} other people",
+        "antes": {
+          "esta": "This week {{que}}. A good reason to give thanks.",
+          "pasada": "Last week {{que}}. A good reason to give thanks.",
+          "dos": "{{una}}, and {{otra}}",
+          "con": "you spent time with {{quien}}",
+          "citas_one": "you had {{count}} appointment",
+          "citas_other": "you had {{count}} appointments",
+          "hechas_one": "you got {{count}} thing done",
+          "hechas_other": "you got {{count}} things done"
+        },
+        "preguntas": {
+          "compromisos": "What commitments do you have this week?",
+          "personas": "Who needs someone alongside them?",
+          "ensenanza": "What teaching do you need to prepare?",
+          "dios": "What time will you give to God?",
+          "pendientes": "What responsibilities are still open?",
+          "familia": "What time will you set aside for your family?"
+        },
+        "queDias": "Which days",
+        "queDia": "Which day",
+        "queHora": "What time",
+        "queMomento": "When in the day",
+        "hora": "Time",
+        "cuantoRato": "For how long",
+        "momentos": {
+          "manana": "Morning",
+          "tarde": "Afternoon",
+          "noche": "Evening",
+          "hora": "At a set time"
+        },
+        "cadaSemana": "Every week",
+        "cadaSemanaDetalle": "It stays in the weeks to come too.",
+        "compromisos": {
+          "campo": "Add a commitment",
+          "ejemplo": "Dentist on Thursday at 5pm",
+          "anadir": "Add the commitment",
+          "ayuda": "Write it as you’d say it, with its day and time if you know them.",
+          "entendido": "“{{titulo}}”, {{cuando}}.",
+          "fuera": "It’s in another week, but we’ll note it all the same.",
+          "queDia": "What day is “{{titulo}}”?",
+          "ponerEl": "Put “{{titulo}}” {{dia}}",
+          "cuandoQuepa": "Wherever it fits",
+          "sinDia": "Any day",
+          "nada": "There’s nothing in your calendar for that week yet. If something is already fixed, start there.",
+          "verMas_one": "See {{count}} more",
+          "verMas_other": "See {{count}} more"
+        },
+        "personas": {
+          "campo": "Add someone else",
+          "ejemplo": "Their name",
+          "anadir": "Add this person",
+          "nadie": "Think of who needs you these days, and write their name.",
+          "sinCargar": "We couldn’t open your people. You can write their name.",
+          "como": "How you’d like to be there for {{nombre}}",
+          "visita": "Visit",
+          "cafe": "Coffee",
+          "llamada": "Call",
+          "mensaje": "Message",
+          "porque": {
+            "cumple": "Their birthday is {{cuando}}",
+            "oracion": "They’re in your prayers",
+            "encargo": "They have something you asked of them",
+            "toca": {
+              "semana": "You wanted to see them every week",
+              "dosSemanas": "You wanted to see them every two weeks",
+              "mes": "You wanted to see them every month",
+              "tresMeses": "You wanted to see them every three months"
+            }
+          }
+        },
+        "ensenanza": {
+          "campo": "Add another",
+          "ejemplo": "Youth class on Saturday",
+          "anadir": "Add the teaching",
+          "nada": "You have no sermon coming up soon. If you’re preparing something else, write it here.",
+          "es": "It’s {{cuando}}",
+          "conRato": "It’s {{cuando}} · {{cuanto}} set aside already",
+          "paraCuando": "For when",
+          "sinDia": "No day",
+          "cuanto": "How much time to set aside",
+          "enRatos": "We’ll split it into stretches of {{rato}}."
+        },
+        "dios": {
+          "oracion": "Prayer",
+          "estudio": "Bible study",
+          "empieza": "Turn on what you’d like to set aside. Ten minutes is already time with God."
+        },
+        "pendientes": {
+          "campo": "Add something to do",
+          "ejemplo": "Call the bank",
+          "anadir": "Add the task",
+          "nada": "You have nothing noted to do. If something is on your mind, write it down and let it go.",
+          "nuevas": "What you’ve just added",
+          "deOtroDia": "From other days",
+          "sinDia": "No day",
+          "deLaSemana": "Already in that week",
+          "elegirTodas": "Choose all",
+          "soltarTodas": "Remove all",
+          "para": "For {{cuando}}",
+          "verMas_one": "See {{count}} more",
+          "verMas_other": "See {{count}} more",
+          "prioridad": "Priority",
+          "prioridadDe": "Priority of “{{titulo}}”: {{valor}}",
+          "cuantoLleva": "How long it takes",
+          "minutosDe": "Time for “{{titulo}}”: {{valor}}"
+        },
+        "familia": {
+          "descanso": "Your day of rest",
+          "descansoDetalle": "We won’t suggest any work that day.",
+          "ninguno": "None",
+          "siempre": "Make it always {{dia}}",
+          "siempreNinguno": "Always keep it this way"
+        },
+        "enLaAgenda": {
+          "oracion": "Prayer time",
+          "estudio": "Bible study",
+          "familia": "With my family",
+          "pendientes": "Things to do",
+          "preparar": "Prepare “{{titulo}}”",
+          "acompanar": {
+            "visita": "Visit {{nombre}}",
+            "cafe": "Coffee with {{nombre}}",
+            "llamada": "Call {{nombre}}",
+            "mensaje": "Message {{nombre}}"
+          }
+        },
+        "propuesta": {
+          "titulo": "This is your week",
+          "guardar": "Save my week",
+          "asi": "Leave it as it is",
+          "sinContestar": "You haven’t added anything, and that’s fine too. This is what you already have.",
+          "supuestas": "We’ve counted on your days from {{desde}} to {{hasta}}. Tell us yours.",
+          "descansas": "You rest",
+          "libre": "Free",
+          "otrosDias": "And further ahead:",
+          "sinSitio_one": "There’s {{count}} thing that doesn’t fit",
+          "sinSitio_other": "There are {{count}} things that don’t fit",
+          "ponerla": "Give it a day",
+          "ponerlaA": "Give “{{titulo}}” a day",
+          "dejarla": "Not this week",
+          "dejarlaA": "Not this week: “{{titulo}}”",
+          "volverAPoner_one": "You removed {{count}} · Put it back",
+          "volverAPoner_other": "You removed {{count}} · Put them back",
+          "choque": {
+            "encima": "Same time as “{{titulo}}”",
+            "quizas": "May overlap with “{{titulo}}”",
+            "sinLlegar": "Very tight with “{{titulo}}”: you’d need {{minutos}} more to get there"
+          },
+          "ambitos": {
+            "personal": "You and God",
+            "familia": "Family",
+            "ministerio": "Ministry",
+            "trabajo": "Work",
+            "sinDecir": "Everything else"
+          },
+          "hoja": {
+            "otraHora": "Or at another time",
+            "deVarios": "It falls on several days, and you change those in its question.",
+            "noCabe": "That day is already full. If you give it a time, it stays there and we’ll tell you what it overlaps with.",
+            "suPregunta": "Change the days",
+            "quitar": "Not this week"
+          },
+          "sinSitioDetalle_one": "That’s all right: give it a day yourself, or leave it for another week.",
+          "sinSitioDetalle_other": "That’s all right: give them a day yourself, or leave them for another week."
+        },
+        "cierre": {
+          "titulo": "Your week is ready",
+          "loPrimero": "God and your family already have their place. The rest will come, one day at a time.",
+          "texto": "It’s in your calendar now. One day at a time.",
+          "sinNada": "We’ve left it as it was. If something comes up, we’re here.",
+          "verAgenda": "See my calendar",
+          "deshacer": "Undo",
+          "personas_one": "Someone to walk alongside",
+          "personas_other": "{{count}} people to walk alongside",
+          "compromisos_one": "{{count}} commitment",
+          "compromisos_other": "{{count}} commitments",
+          "tareas_one": "{{count}} task with its day",
+          "tareas_other": "{{count}} tasks with their day"
+        },
+        "rango": "{{desde}} to {{hasta}}"
+      },
+      "manana": {
+        "titulo": "Plan tomorrow",
+        "tituloDeHoy": "Plan today",
+        "cual": "Which day to plan",
+        "paso": "Step {{paso}} of {{total}}",
+        "seguir": "Continue",
+        "ficha": "{{que}}: {{titulo}}",
+        "pasos": {
+          "dia": {
+            "manana": "Tomorrow at a glance",
+            "hoy": "Today at a glance"
+          },
+          "quedo": {
+            "manana": "Left over from today",
+            "hoy": "Left over from yesterday",
+            "detalle": "Give it another place, or leave it as it is."
+          },
+          "importa": {
+            "manana": "What matters most tomorrow",
+            "hoy": "What matters most today",
+            "detalle": "Up to three things. The rest, if you can."
+          }
+        },
+        "empieza": {
+          "manana": "You start at {{hora}}",
+          "hoy": "First up, at {{hora}}"
+        },
+        "con": "“{{titulo}}”",
+        "libre": "{{cuanto}} free",
+        "vacio": {
+          "manana": "Tomorrow is open",
+          "hoy": "Today is open",
+          "detalle": "You have nothing written down. A good day for what matters most to you."
+        },
+        "descanso": {
+          "manana": "Tomorrow you rest",
+          "hoy": "Today you rest",
+          "detalle": "It’s your day off and you have nothing written down."
+        },
+        "sinHoras": {
+          "manana": "Tomorrow, at your pace",
+          "hoy": "Today, at your pace",
+          "detalle_one": "You have {{count}} thing with no set time.",
+          "detalle_other": "You have {{count}} things, none at a set time."
+        },
+        "loQueHay": {
+          "manana": "On for tomorrow",
+          "hoy": "On for today"
+        },
+        "todas": {
+          "manana": "Move them all to tomorrow",
+          "hoy": "Move them all to today"
+        },
+        "lugar": {
+          "1": "First",
+          "2": "Second",
+          "3": "Third"
+        },
+        "elige": {
+          "1": "Choose the first",
+          "2": "Another, if you like",
+          "3": "And one more, if you like"
+        },
+        "quitarla": "Remove “{{titulo}}” from what matters most",
+        "llenas": "Three is enough. Remove one if you want to change it.",
+        "nueva": {
+          "etiqueta": "Write another",
+          "ejemplo": "Or write another",
+          "anadir": "Add to what matters most"
+        },
+        "entre": {
+          "manana": "From tomorrow",
+          "hoy": "From today",
+          "pendientes": "From what’s left"
+        },
+        "rato": "Set aside {{cuanto}} for “{{titulo}}”?",
+        "guardar": {
+          "manana": "Save tomorrow’s plan",
+          "hoy": "Start the day"
+        },
+        "fin": {
+          "titulo": {
+            "manana": "Tomorrow is ready",
+            "hoy": "Your day is ready"
+          },
+          "sales": "You leave at {{salir}}, to be there at {{hora}}",
+          "despedida": {
+            "manana": "It’s written down: no need to carry it in your head. Rest well.",
+            "hoy": "One thing at a time, without rushing. Have a good day."
+          },
+          "cambiar": "Change something",
+          "cerrar": {
+            "manana": "See you tomorrow",
+            "hoy": "Close"
+          },
+          "verlo": {
+            "manana": "See tomorrow in the calendar",
+            "hoy": "See the day in the calendar"
+          }
+        },
+        "hasta": "Until {{hora}}"
+      },
+      "repasar": {
+        "titulo": "Go over what’s left",
+        "cual": "{{cual}} of {{total}}",
+        "anterior": "Previous",
+        "siguiente": "Next",
+        "quitar": "Remove it",
+        "verla": "See it in full",
+        "lleva": "Takes {{cuanto}}",
+        "encargar": "Assign it",
+        "casilla": {
+          "hoy": "Today",
+          "manana": "Tomorrow",
+          "otroDia": "Another day",
+          "hecha": "Done",
+          "sinDia": "No day",
+          "encargar": "Assign it"
+        },
+        "era": {
+          "ayer": "It was for yesterday",
+          "otro": "It was {{paraCuando}}",
+          "sinDia": "No day yet"
+        },
+        "queda": {
+          "pasar": "Now {{paraCuando}}",
+          "sinDia": "Now without a day",
+          "encargar": "{{quien}} will take care of it",
+          "hecha": "Already done",
+          "quitar": "In the trash"
+        },
+        "deshacer": "Undo",
+        "deshacerNombre": "Undo: {{titulo}}",
+        "resumen": {
+          "hoy_one": "{{count}} for today",
+          "hoy_other": "{{count}} for today",
+          "manana_one": "{{count}} for tomorrow",
+          "manana_other": "{{count}} for tomorrow",
+          "otroDia_one": "{{count}} for another day",
+          "otroDia_other": "{{count}} for other days",
+          "sinDia_one": "{{count}} without a day",
+          "sinDia_other": "{{count}} without a day",
+          "encargar_one": "{{count}} assigned",
+          "encargar_other": "{{count}} assigned",
+          "hecha_one": "{{count}} already done",
+          "hecha_other": "{{count}} already done",
+          "quitar_one": "{{count}} removed",
+          "quitar_other": "{{count}} removed"
+        },
+        "fin": {
+          "titulo": "Everything in its place",
+          "igual": "They stay as they were",
+          "sinCambios": "There’s no rush. They’ll be here whenever you want to look at them.",
+          "resumen": "This is how they ended up: {{resumen}}.",
+          "comoEstaban_one": "The other one stays as it was.",
+          "comoEstaban_other": "The other {{count}} stay as they were."
+        },
+        "verElDia": "See my day",
+        "verSinDia_one": "Look at the one without a day",
+        "verSinDia_other": "Look at the {{count}} without a day",
+        "nada": {
+          "titulo": "Nothing left from other days",
+          "todo": "Everything is in its place. If you like, plan tomorrow.",
+          "conDia": "There are still the ones you wrote down without a day. Look at them whenever you like."
+        },
+        "saltar": "Skip"
+      },
+      "compromisos": {
+        "titulo": "Agreed with others",
+        "descripcion": "What was agreed, and who has it.",
+        "mios": "What I have",
+        "deQuien": "{{quien}} has it",
+        "de": "From “{{reunion}}”",
+        "para": {
+          "hoy": "For today",
+          "manana": "For tomorrow",
+          "ayer": "It was for yesterday",
+          "otro": "For {{dia}}",
+          "pasado": "It was for {{dia}}"
+        },
+        "yaVa": "To discuss {{dia}} at “{{reunion}}”",
+        "cumplidos_one": "See {{count}} done",
+        "cumplidos_other": "See {{count}} done",
+        "losCumplidos": "Done these days",
+        "proxima": {
+          "llevar_one": "Discuss it at “{{reunion}}”",
+          "llevar_other": "Discuss these {{count}} at “{{reunion}}”",
+          "ver": "To discuss at “{{reunion}}”",
+          "quedar": "Add a meeting with {{quien}}",
+          "sinReunion": "So you can talk about it."
+        },
+        "hoja": {
+          "paraCuando": "For when",
+          "llevar": "Discuss it at “{{reunion}}”",
+          "queda": "{{cuando}} · Point to discuss",
+          "quitar": "Don’t take it to “{{reunion}}”",
+          "verReunion": "See “{{reunion}}”",
+          "deDonde": "Where it came from, {{dia}}",
+          "abrir": "See the whole task"
+        },
+        "vacio": {
+          "titulo": "Nothing pending from a meeting",
+          "texto": "When something is agreed at a meeting, write it there as an agreement: it shows up here, with who has it."
+        }
+      },
+      "cuandoPuedo": {
+        "titulo": "Find some free time",
+        "dura": "How long?",
+        "momento": "What time?",
+        "momentos": {
+          "da": "Any time",
+          "manana": "Morning",
+          "tarde": "Afternoon",
+          "noche": "Evening"
+        },
+        "dias": "Which days?",
+        "entre": {
+          "semana": "7 days",
+          "dosSemanas": "14 days",
+          "mes": "30 days"
+        },
+        "hay": "You have room",
+        "toca": "Tap a time to add something to it.",
+        "apuntar": "Add something on {{dia}}, {{horas}}",
+        "nada": "There isn’t a {{cuanto}} slot on those days.",
+        "masDias": "Look at 30 days",
+        "horario": "It looks within these hours.",
+        "compartir": "Send when I’m free",
+        "hoja": {
+          "titulo": "Send when I’m free",
+          "elige": "Which days to send",
+          "seManda": "This is what gets sent",
+          "aviso": "Only days and times go out. What you’ve written stays here.",
+          "ninguno": "Choose at least one day.",
+          "accion": "Share",
+          "fallo": "The share menu couldn’t be opened. Try again."
+        },
+        "texto": {
+          "rato": "from {{desde}} to {{hasta}}",
+          "uno": "I’m free on {{dia}}, {{horas}}.",
+          "varios": "I’m free on these days:",
+          "dia": "{{dia}}: {{horas}}",
+          "elDia": "{{semana}}, {{dia}}"
+        }
+      },
+      "reparto": {
+        "titulo": "Where my time goes",
+        "anterior": "Previous week",
+        "siguiente": "Next week",
+        "semana": "{{desde}} – {{hasta}}",
+        "estaSemana": "This week",
+        "nada": "Nothing with a time",
+        "sinDecir": "No category",
+        "deCadaParte": "{{parte}}, {{cuanto}}",
+        "comoSeCuenta": "It counts what has a time. Two things at once in the same category count once.",
+        "apartar": "Set time aside",
+        "vacio": {
+          "titulo": "Nothing with a time this week",
+          "texto": "Whatever you add with a time gets counted here, by each part of your life."
+        }
+      },
+      "horario": {
+        "titulo": "My hours",
+        "paraQue": "Tell us which hours you can count on. That way, when we look for a gap, we won’t suggest times that don’t work.",
+        "horas": "Hours you can count on",
+        "deLunesAViernes": "Monday to Friday",
+        "cuento": "I can count on this day",
+        "cuentoConEsos": "I can count on these days",
+        "desde": "From",
+        "hasta": "Until",
+        "alReves": "The end has to come after the start.",
+        "no": "No hours",
+        "descansas": "You rest",
+        "menosElDeDescanso": "{{horas}}, except {{dia}}, when you rest",
+        "sueltos": "Set each day separately",
+        "igualar": "Make Monday to Friday all like {{dia}}",
+        "descanso": "Your day of rest",
+        "descansoDetalle": "We won’t suggest any outside commitments that day. There’s still room for God and your family.",
+        "ninguno": "None",
+        "respiro": "Breathing space between things",
+        "respiroDetalle": "A little free time after each appointment, so you’re not rushing.",
+        "seguido": "No gap",
+        "predicacion": "Preparing a sermon",
+        "predicacionDetalle": "We use this to set time aside before the day comes.",
+        "cuantoTardas": "How long it takes you",
+        "enRatosDe": "In stretches of",
+        "sola": "Set it aside when I give it a date",
+        "solaDetalle": "Without asking. You can change it or remove it whenever you like.",
+        "semanaEl": "The day you plan your week",
+        "semanaElDetalle": "We’ll remind you that day when you open the calendar."
+      },
+      "toca": {
+        "ahoraNo": "Not now",
+        "semana": {
+          "titulo": "Plan your week",
+          "detalle": "Six questions, and we suggest how to organize it."
+        },
+        "manana": {
+          "titulo": "Get tomorrow ready",
+          "detalle": "What’s ahead and what matters most to you."
+        },
+        "repasar": {
+          "titulo": "Go over what’s left",
+          "detalle_one": "There’s {{count}} thing from earlier days. Decide what to do with it.",
+          "detalle_other": "There are {{count}} things from earlier days. Decide what to do with each one."
+        },
+        "hoy": {
+          "titulo": "Start the day with a clear view",
+          "detalle": "What today looks like and what matters most to you."
+        }
+      },
+      "avisos": {
+        "titulo": "Let your phone remind you",
+        "descripcion": "Only if you want. Once it’s ready, it stays quiet.",
+        "proximo": "The next one sounds {{cuando}}.",
+        "estaVezNo": "No need this time: the next one sounds {{cuando}}.",
+        "semana": {
+          "paraQue": "A reminder on the day you plan your week.",
+          "hora": "What time, for the week?"
+        },
+        "manana": {
+          "paraQue": "A reminder at the end of the day, to get the next one ready.",
+          "hora": "What time, for the next day?"
+        }
+      }
+    },
+    "ver": {
+      "rato": "Set aside",
+      "sal": "Leave at {{hora}}",
+      "importa": {
+        "hoy": "What matters most today",
+        "manana": "What matters most tomorrow"
+      },
+      "filtro": {
+        "nombre": "What to show",
+        "todo": "All",
+        "nada": "Nothing from “{{que}}” here.",
+        "solo": "You’re only seeing “{{que}}”",
+        "soloYMas_one": "There’s {{count}} more thing from another part. Tap to see it.",
+        "soloYMas_other": "There are {{count}} more things from other parts. Tap to see them.",
+        "verTodo": "Tap to see everything.",
+        "abrir": "See by part of life"
+      },
+      "deQue": {
+        "faltan_one": "{{count}} thing without a category",
+        "faltan_other": "{{count}} things without a category",
+        "comoVa": "One tap each.",
+        "titulo": "What is it part of?",
+        "van": "{{cual}} of {{de}}",
+        "saltar": "Skip it",
+        "anterior": "Previous"
+      },
+      "choque": {
+        "encima": "“{{uno}}” and “{{otro}}” overlap by {{cuanto}}.",
+        "quizas": "“{{uno}}” and “{{otro}}” may overlap.",
+        "sinLlegar": "Between “{{uno}}” and “{{otro}}” you’re {{cuanto}} short to get there.",
+        "varios_one": "Two things overlap at {{count}} time.",
+        "varios_other": "Two things overlap at {{count}} different times.",
+        "titulo": "They overlap",
+        "queHacer": "Tap the one you want to change.",
+        "asi": "It’s fine as it is",
+        "linea": {
+          "encima": "“{{uno}}” and “{{otro}}” overlap",
+          "quizas": "“{{uno}}” and “{{otro}}” may overlap",
+          "sinLlegar": "Little time between “{{uno}}” and “{{otro}}”"
+        }
+      },
+      "libre": {
+        "titulo": "You’re free",
+        "apuntar": "Add something at {{horas}}"
+      },
+      "yaPuedes": "You can start now: {{titulo}}"
+    },
+    "choque": {
+      "encima": "You have “{{titulo}}” at that time ({{cuando}}). They overlap by {{cuanto}}.",
+      "quizas": "It may overlap with “{{titulo}}” ({{cuando}}): we don’t know when the first one ends.",
+      "alLlegar": "Before this you have “{{titulo}}” ({{cuando}}). You’d be {{cuanto}} short to get there on time.",
+      "alSalir": "After this you have “{{titulo}}” ({{cuando}}). You’d be {{cuanto}} short to get there on time.",
+      "yMas_one": "And it runs into {{count}} more thing.",
+      "yMas_other": "And it runs into {{count}} more things.",
+      "esaVez": "Since it repeats, we only check the first time: {{dia}}.",
+      "esaVezDeLaSerie": "Since it repeats, we only check that day: {{dia}}.",
+      "descanso": "It’s your day of rest.",
+      "sinHoras": "It’s a day you don’t count on in your schedule.",
+      "horas": "It’s outside your schedule.",
+      "buscarOtro": "Find another slot",
+      "buscar": "Find a free slot",
+      "cabe": "It fits here",
+      "ninguno": "We don’t see a slot that long within your schedule in the next 30 days.",
+      "masAdelante": "Look further ahead",
+      "puesto": "Set for {{hueco}}"
     }
   },
   "crear": {
@@ -4594,7 +5343,13 @@
       "compartidos": "You have someone else with the same name, so anything under {{nombres}} shows up on both pages.",
       "quitar": "Remove from People",
       "quitarPregunta": "Their page will go to the trash, and you have 30 days to recover it. Their appointments, prayers and what you talked about stay where they are.",
-      "quitarConfirmar": "Remove their page"
+      "quitarConfirmar": "Remove their page",
+      "verle": {
+        "semana": "You’d like to see them every week",
+        "dosSemanas": "You’d like to see them every two weeks",
+        "mes": "You’d like to see them every month",
+        "tresMeses": "You’d like to see them every three months"
+      }
     },
     "escribir": {
       "nombre": "Name",
@@ -4608,13 +5363,55 @@
       "quitarCumple": "Remove the birthday",
       "avisar": "Remind me the day before",
       "avisoPrivado": "The reminder doesn’t say whose it is: their name never shows on the lock screen.",
-      "privacidad": "Encrypted on your phone. Only you can read it."
+      "privacidad": "Encrypted on your phone. Only you can read it.",
+      "cadaCuanto": "How often I’d like to see them",
+      "paraQueEs": "To help you remember to reach out. It doesn’t keep score.",
+      "cuandoSurja": "Whenever it comes up"
     },
     "errores": {
       "sinNombre": "Write their name.",
       "nombreLargo": "That name is too long.",
       "notasLargas": "The notes are too long.",
       "sinDia": "Choose the day of their birthday too, or remove it."
+    },
+    "cadaCuanto": {
+      "semana": "Every week",
+      "dosSemanas": "Every two weeks",
+      "mes": "Every month",
+      "tresMeses": "Every three months"
+    },
+    "paraBuscar": {
+      "titulo": "Who you could reach out to this week",
+      "ocultar": "Not now",
+      "ocultarNombre": "Don’t suggest anyone now",
+      "todas": "Everyone",
+      "toca": {
+        "semana": "You’d like to see them every week",
+        "dosSemanas": "You’d like to see them every two weeks",
+        "mes": "You’d like to see them every month",
+        "tresMeses": "You’d like to see them every three months"
+      },
+      "oracion": "They’re in your prayers",
+      "encargo": "You asked them for something: they may welcome a hand",
+      "cita": "Appointment",
+      "llamada": "Call",
+      "mensaje": "Message",
+      "queHace": {
+        "cita": "Suggest an appointment with {{nombre}}",
+        "llamada": "Add a task to call {{nombre}}",
+        "mensaje": "Add a task to write to {{nombre}}"
+      },
+      "tarea": {
+        "llamada": "Call {{nombre}}",
+        "mensaje": "Write to {{nombre}}"
+      },
+      "apuntado": {
+        "llamada": "Calling {{nombre}} is in your tasks, for whenever you can.",
+        "mensaje": "Writing to {{nombre}} is in your tasks, for whenever you can."
+      },
+      "deshacer": "Undo",
+      "abrir": "Open {{nombre}}’s page",
+      "abrirla": "Open the task"
     }
   },
   "predicaciones": {
@@ -5221,6 +6018,72 @@
       "seguir": "Keep preparing",
       "sinFecha": "No date yet",
       "vasPor": "Where you are: {{parada}}"
+    },
+    "preparar": {
+      "titulo": "Time to prepare it",
+      "cita": "Prepare “{{titulo}}”",
+      "ofrecer": "Set aside time to prepare it?",
+      "ofrecerAyuda": "A few blocks before that day. You see them and change them before saving.",
+      "enTotal": "{{tiempo}} in total",
+      "conProximo": "{{tiempo}} in total. Next block:\n{{cuando}}",
+      "apartado": "To prepare it: {{tiempo}}",
+      "cuanto": "How much time do you want?",
+      "cuantoMas": "How much more time do you want?",
+      "como": "How to spread it",
+      "deCuanto": "Blocks of {{rato}}, {{momento}}",
+      "cadaRato": "Each block",
+      "mejor": "Best time",
+      "momento": {
+        "cualquiera": "at any time",
+        "manana": "in the morning",
+        "tarde": "in the afternoon",
+        "noche": "in the evening"
+      },
+      "serian": "These would be the blocks",
+      "serianAyuda": "Tap one to change it or remove it.",
+      "rato": "Block",
+      "queDia": "Which day",
+      "aQueHora": "What time",
+      "quitarRato": "Remove this block",
+      "quitarEse": "Remove the block: {{cuando}}",
+      "sinSitio": "There’s no free gap left before that day within your hours. Try shorter blocks.",
+      "quitadosTodos": "You’ve removed them all. Choose how much time you want and others will come up.",
+      "faltan": "There’s no room for {{tiempo}} more before that day. This is enough to start moving forward.",
+      "quedan": "They’ll be in your calendar, where you can change them too. Your phone will remind you 10 minutes before each one.",
+      "seMueven_one": "The block that no longer fell before that day moves here.",
+      "seMueven_other": "The {{count}} blocks that no longer fell before that day move here.",
+      "apartar": "Set aside",
+      "apartados_one": "Done: {{count}} block set aside, {{tiempo}} in total.",
+      "apartados_other": "Done: {{count}} blocks set aside, {{tiempo}} in total.",
+      "deshacer": "Undo",
+      "fuera_one": "{{count}} block to prepare it no longer falls before its day. You decide what to do with it.",
+      "fuera_other": "{{count}} blocks to prepare it no longer fall before its day. You decide what to do with them.",
+      "sinDia_one": "It no longer has a date, and {{count}} block to prepare it is still in your calendar.",
+      "sinDia_other": "It no longer has a date, and {{count}} blocks to prepare it are still in your calendar.",
+      "repartir": "Spread them again",
+      "quitarlos_one": "Remove it from the calendar",
+      "quitarlos_other": "Remove them from the calendar",
+      "quitados_one": "{{count}} block removed from your calendar.",
+      "quitados_other": "{{count}} blocks removed from your calendar.",
+      "porVenir": "Coming up",
+      "ninguno": "There are no blocks coming up.",
+      "tenidos": "You’ve already given it {{tiempo}}.",
+      "mas": "Set aside more time",
+      "sinDiaPorDelante": "Once it has a date ahead, you’ll be able to set aside time to prepare it here.",
+      "alEliminar_one": "There’s still {{count}} block to prepare it in your calendar.",
+      "alEliminar_other": "There are still {{count}} blocks to prepare it in your calendar.",
+      "eliminarCon_one": "Delete it and remove the block",
+      "eliminarCon_other": "Delete it and remove the blocks",
+      "eliminarSolo": "Delete it and keep the blocks",
+      "unDia": "{{semana}} {{numero}}",
+      "paraPrepararla": "Prep time",
+      "momentos": {
+        "cualquiera": "At any time",
+        "manana": "In the morning",
+        "tarde": "In the afternoon",
+        "noche": "In the evening"
+      },
+      "elRato": "{{dia}}\n{{horas}}"
     }
   }
 }

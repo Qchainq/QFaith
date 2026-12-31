@@ -53,7 +53,7 @@ export interface PropsPantallaFicha {
 }
 
 export function PantallaFicha({
-  persona: { nombre, notas, cumple, avisoDeCumple },
+  persona: { nombre, notas, cumple, avisoDeCumple, cadaCuanto },
   suyo,
   momento: { hoy, hora },
   faltaAlgo = null,
@@ -210,14 +210,23 @@ export function PantallaFicha({
             </Superficie>
           </Seccion>
         )}
-        {cumple === null ? null : (
+        {cumple === null && cadaCuanto === null ? null : (
           <GrupoFilas>
-            <Fila
-              icono="servicio"
-              tinte="oliva"
-              titulo={t('personas.ficha.cumple', { dia: cumpleLegible(cumple, idioma) })}
-              {...(avisoDeCumple ? { detalle: t('personas.ficha.conAviso') } : {})}
-            />
+            {cadaCuanto === null ? null : (
+              <Fila
+                icono="repetir"
+                tinte="arcilla"
+                titulo={t(`personas.ficha.verle.${cadaCuanto}`)}
+              />
+            )}
+            {cumple === null ? null : (
+              <Fila
+                icono="servicio"
+                tinte="oliva"
+                titulo={t('personas.ficha.cumple', { dia: cumpleLegible(cumple, idioma) })}
+                {...(avisoDeCumple ? { detalle: t('personas.ficha.conAviso') } : {})}
+              />
+            )}
           </GrupoFilas>
         )}
 

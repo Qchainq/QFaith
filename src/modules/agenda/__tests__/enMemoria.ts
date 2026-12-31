@@ -8,7 +8,7 @@ import {
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
-import type { BorradorApunte } from '../models/apunte';
+import { SIN_ORGANIZAR, type BorradorApunte, type LoDeOrganizar } from '../models/apunte';
 import { crearRepositorioAgenda } from '../repositories/repositorioAgenda';
 
 const USUARIO = 'usuario-1';
@@ -39,7 +39,8 @@ export function montarAgenda() {
   return { servidor, claveAgenda, enUnTelefono, ...enUnTelefono('dispositivo-1') };
 }
 
-export const CITA: BorradorApunte = {
+export const CITA: BorradorApunte & LoDeOrganizar = {
+  ...SIN_ORGANIZAR,
   clase: 'cita',
   titulo: 'Café con Marta',
   fecha: '2026-12-30',
@@ -55,7 +56,7 @@ export const CITA: BorradorApunte = {
   encargadaA: '',
 };
 
-export const TAREA: BorradorApunte = {
+export const TAREA: BorradorApunte & LoDeOrganizar = {
   ...CITA,
   clase: 'tarea',
   titulo: 'Reservar el salón',

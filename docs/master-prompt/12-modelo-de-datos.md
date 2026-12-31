@@ -1157,6 +1157,10 @@ sync_revision           BIGINT NOT NULL DEFAULT 0
   vida de alguien.
 - También va cifrado si es cita o tarea, cómo se repite, qué días se ha saltado y, de
   una tarea que se repite, cuáles se ha hecho.
+- Y lo que sirve para organizarse: de qué es (ministerio, familia, personal o trabajo), si es un
+  tiempo apartado y para qué, cuánto se tarda en llegar, cuánto corre y cuánto lleva una tarea, a
+  qué otras espera, y qué predicación prepara. Que alguien aparte tiempo para su familia, o que no
+  lo haga, no lo sabe el servidor.
 - `completed_at` es el único dato suelto. Permite marcar una tarea en un teléfono
   mientras se corrige en otro sin tener que elegir entre las dos versiones.
 - Lo que la agenda enseña de otros módulos no se guarda aquí.
@@ -1374,6 +1378,22 @@ Desde la aplicación no se lee ni se escribe.
 Todo texto que la aplicación escribe en una tabla lleva su tope de tamaño, en bytes de lo
 cifrado: 2 MB el contenido, 3 MB cada versión de un conflicto, 200 KB la ficha de un archivo con su
 miniatura y 4 KB lo demás (0045).
+
+## 61. `agenda_plans`
+
+Cómo organiza alguien su tiempo (0046): con qué horas cuenta cada día y cuál descansa, las semanas
+que ha preparado, y lo que más le importa de un día. Los mismos campos que `encounters`, y ninguno
+suelto.
+
+**Reglas:**
+
+- **Una tabla para las tres cosas, y cuál es cada fila va cifrado.** Una columna con la clase diría
+  quién prepara su semana y quién no; otra con el día, cuáles.
+- El identificador sale de un código con clave, como el de `encounters`: dos teléfonos sin conexión
+  hablan de la misma semana, y sin la clave no se sabe de cuál.
+- Las citas y las tareas que salen de preparar la semana son de `agenda_items`. Aquí no se copian.
+- Si dos teléfonos lo cambian a la vez, se junta en el teléfono lo que se puede juntar.
+- Se cifra con la clave de la agenda y solo la lee su dueño.
 
 ## Relaciones principales
 

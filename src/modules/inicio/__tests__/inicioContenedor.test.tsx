@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { crearRepositorioMarcasBiblicas } from '@modules/biblia/repositories/repositorioMarcasBiblicas';
 import type { BorradorApunte } from '@modules/agenda/models/apunte';
 import { crearRepositorioAgenda } from '@modules/agenda/repositories/repositorioAgenda';
+import { crearRepositorioOrganizacion } from '@modules/agenda/repositories/repositorioOrganizacion';
 import { guardarApunte } from '@modules/agenda/use-cases/gestionAgenda';
 import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
 import { formularioDe } from '@modules/metas/models/meta';
@@ -122,6 +123,7 @@ const inicioA = (
         alAbrirPorDecidir={nada}
         alAbrirDelDia={nada}
         alVerAgenda={nada}
+        alOrganizar={nada}
         alSeguir={nada}
         alLeer={nada}
         alIrA={nada}
@@ -193,6 +195,57 @@ describe('en un teléfono estrenado, con las citas ya bajadas de la nube', () =>
     montarCon(permiso);
     expect(await screen.findByText('Café')).toBeTruthy();
     expect(screen.queryByText(nota)).toBeNull();
+  });
+});
+
+describe('lo que se ofrece organizar', () => {
+  const { toca } = es.agenda.organizar;
+  // Con alguna meta puesta: hasta entonces, lo que invita es ponerse la primera.
+  beforeEach(() =>
+    guardarMeta(
+      crearRepositorioMetas({
+        ...sincronizacion,
+        clave: () => claveDeDominio('habito'),
+        claveHash: () => clavesDerivadas().claveHash,
+      }),
+      formularioDe({ clase: 'diario', cuanto: 2 }),
+      '2026-12-30',
+    ),
+  );
+  const elDia = (dia: string) =>
+    crearRepositorioOrganizacion({
+      ...sincronizacion,
+      clave: () => claveDeDominio('agenda'),
+      claveHash: () => clavesDerivadas().claveHash,
+    })
+      .leer()
+      .then(({ todos }) => todos.find((uno) => uno.clase === 'dia' && uno.dia === dia));
+
+  it('por la noche, dejar mañana preparado; y con «Ahora no» se va y no vuelve', async () => {
+    await apuntar({ titulo: 'Café', fecha: '2026-12-31', hora: '17:00' });
+    const alOrganizar = jest.fn();
+    renderizar(inicioA('2026-12-30T21:00', avisos, { alOrganizar }));
+    fireEvent.press(await screen.findByRole('button', { name: toca.manana.titulo }));
+    expect(alOrganizar).toHaveBeenCalledWith('manana');
+
+    fireEvent.press(screen.getByRole('button', { name: toca.ahoraNo }));
+    await waitFor(() => expect(screen.queryByText(toca.manana.titulo)).toBeNull());
+    expect(await elDia('2026-12-31')).toMatchObject({ preparado: true, importantes: [] });
+  });
+
+  it('el domingo, la semana que viene', async () => {
+    await apuntar({ titulo: 'Café', fecha: '2026-12-31', hora: '17:00' });
+    const alOrganizar = jest.fn();
+    renderizar(inicioA('2027-01-03T17:00', avisos, { alOrganizar }));
+    fireEvent.press(await screen.findByRole('button', { name: toca.semana.titulo }));
+    expect(alOrganizar).toHaveBeenCalledWith('semana/2027-01-04');
+  });
+
+  it('a quien no tiene nada en la agenda no se le ofrece', async () => {
+    renderizar(inicioA('2026-12-30T21:00'));
+    expect(await screen.findByText(es.pulso.pregunta)).toBeTruthy();
+    await act(async () => undefined);
+    expect(screen.queryByText(toca.manana.titulo)).toBeNull();
   });
 });
 

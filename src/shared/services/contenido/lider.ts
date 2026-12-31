@@ -33,6 +33,13 @@ export const esquemaCumple = z
   .regex(/^\d{2}-\d{2}$/)
   .refine((cumple) => esDia(diaDelCumple(cumple)));
 
+/**
+ * Cada cuánto quiere alguien ver a una persona. Lo elige quien la acompaña, y es para
+ * acordarse: ni una cuenta atrás ni un deber (invariante 12).
+ */
+export const CADA_CUANTO = ['semana', 'dosSemanas', 'mes', 'tresMeses'] as const;
+export type CadaCuanto = (typeof CADA_CUANTO)[number];
+
 /** Las dos clases de lo que se prepara. */
 export const CLASES_DE_PREDICACION = ['predicacion', 'ensenanza'] as const;
 export type ClaseDePredicacion = (typeof CLASES_DE_PREDICACION)[number];
